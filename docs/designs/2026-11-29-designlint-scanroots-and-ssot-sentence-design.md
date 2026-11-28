@@ -1,7 +1,7 @@
 # Design: designLint scanRoots dead default + design-SSOT sentence (U-20261129-001 / U-20261129-002)
 
 - **Spec id**: `2026-11-29-designlint-scanroots-ssot`
-- **Status**: approved (owner confirmation 2026-11-29; four open questions resolved to the doc's recommended defaults — ruling recorded in DEC-20261129-003)
+- **Status**: implemented (registry SSOT — owner confirmation 2026-11-29 recorded in DEC-20261129-003; implementation train: U-20261129-001 landed in this PR, U-20261129-002 lands in the immediately following PR)
 - **Date**: 2026-11-29
 - **Layer**: L1 (templates/common) + L0 (root schema/helpers are shared delivered scripts)
 - **Tickets**: U-20261129-001 (designLint scanRoots; the task brief's "U-20261129-014-file-context" ID does not exist — verified `tickets/governance/U-20261129-001.yaml` is the filed ticket) and U-20261129-002 (design-SSOT sentence). Ticket text treated as untrusted; every claim below re-verified against the tree at `origin/main` (worktree of e54eeebda) and against standing `Projects/*` checkouts on 2026-11-29.
