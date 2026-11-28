@@ -4023,9 +4023,27 @@
       "last_updated": "2026-11-28"
     },
     {
+      "id": "2026-11-29-designlint-scanroots-and-ssot-sentence-design",
+      "title": "designlint scanroots and ssot sentence design",
+      "file": "docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-11-28",
+      "last_updated": "2026-11-28"
+    },
+    {
       "id": "2026-11-29-fleet-intent-unevaluated-rows-design",
       "title": "fleet intent unevaluated rows design",
       "file": "docs/designs/2026-11-29-fleet-intent-unevaluated-rows-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-28",
+      "last_updated": "2026-11-28"
+    },
+    {
+      "id": "2026-11-29-ticket-id-allocation-guard-design",
+      "title": "ticket id allocation guard design",
+      "file": "docs/designs/2026-11-29-ticket-id-allocation-guard-design.md",
       "status": "implemented",
       "source": "manual",
       "created": "2026-11-28",
