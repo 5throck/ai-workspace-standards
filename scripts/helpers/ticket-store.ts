@@ -1,5 +1,14 @@
 #!/usr/bin/env bun
-// @version 1.16.0
+// @version 1.17.0
+// v1.17.0 (2026-11-29, T-20261129-013 — spec
+//          docs/designs/2026-11-29-ticket-manual-description-design.md, DEC-20261129-002):
+//          `description?: string` joins CreateTicketInput and is written by the
+//          createTicket object literal (`description: input.description`) — without
+//          the literal write the field can never persist regardless of typing
+//          (createTicketUnlocked builds an explicit field-by-field literal; the yaml
+//          dump skips undefined keys, so absent stays absent on every legacy ticket).
+//          Shape validation lives in the schema (validateTicket v1.13.0); the store
+//          adds no rule of its own.
 // v1.16.0 (2026-11-27, spec docs/designs/2026-11-27-ticket-store-drift-and-nextid-design.md,
 //          T-20261127-001): (a) typed AmbiguousTicketError — resolveTicketLocation's two
 //          ambiguous throws (BOTH stores / BOTH archives) now carry structured
@@ -349,6 +358,10 @@ export interface CreateTicketInput {
   /** v1.14.0 (hub-consolidation §4.5): delegation target hub metadata
    * (`--hub <name>`); optional, validated co-<slug> by the ticket schema. */
   hub?: string;
+  /** v1.17.0 (T-20261129-013): multi-paragraph manual-ticket context
+   * (`--description "<text>"`); optional, validated (non-empty, ≤2000 chars)
+   * by the ticket schema when present. Written only by the manual CLI path. */
+  description?: string;
 }
 
 export interface CreateTicketOptions {
@@ -460,6 +473,7 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
       priority: input.priority,
       not_before: input.not_before,
       hub: input.hub,
+      description: input.description,
       status: "backlog",
       attempts: 0,
       created_at: kstIso(),

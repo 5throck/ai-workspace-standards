@@ -1,7 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-11-28T17:52:51.868Z
-**Generated**: 2026-11-28T17:50:36.717Z
+**Generated**: 2026-11-28T22:23:25.299Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -215,7 +214,7 @@
 | test-runner.ts | 1.24.0 | scripts/test-runner.ts | fs, os, path |
 | test-scaffold-delivery-parity.ts | 1.0.0 | scripts/test-scaffold-delivery-parity.ts | path, url |
 | test-variant-readiness.ts | 1.0.0 | scripts/test-variant-readiness.ts | child_process, fs, os, path |
-| ticket.ts | 1.17.0 | scripts/ticket.ts | js-yaml, path |
+| ticket.ts | 1.18.0 | scripts/ticket.ts | js-yaml, path |
 | translate-readme.ts | 1.0.0 | scripts/translate-readme.ts | bun, crypto, fs, path, url |
 | typecheck.ts | 1.2.0 | scripts/typecheck.ts | fs, path |
 | upgrade-project.ts | 1.128.0 | scripts/upgrade-project.ts | child_process, crypto, fs, path |
