@@ -8272,7 +8272,11 @@
       "version": "1.2.3",
       "mirrors": [
         "templates/co-safety/skills/script-lifecycle-manager/SKILL.md"
-      ]
+      ],
+      "usage": {
+        "sessions": 1,
+        "last_used": "2026-11-29"
+      }
     },
     {
       "id": "skill:co-safety/signal-detector",
@@ -9325,7 +9329,11 @@
         ".agents/skills/script-lifecycle-manager/SKILL.md",
         ".codex/skills/script-lifecycle-manager/SKILL.md",
         ".hermes/skills/script-lifecycle-manager/SKILL.md"
-      ]
+      ],
+      "usage": {
+        "sessions": 1,
+        "last_used": "2026-11-29"
+      }
     },
     {
       "id": "skill:root/security-scan",
