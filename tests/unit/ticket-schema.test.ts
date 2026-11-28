@@ -104,6 +104,64 @@ describe('validateTicket', () => {
     const ticket = { ...rest, kind: 'manual', title: 'x' };
     expect(() => validateTicket(ticket)).toThrow(/schemaVersion/);
   });
+
+  // ── v1.13.0 description (T-20261129-013, DEC-20261129-002) ──
+  test('accepts a manual ticket carrying a multi-line description', () => {
+    const ticket = { ...base, kind: 'manual', title: 'prose ticket', description: 'multi\nline prose' };
+    expect(() => validateTicket(ticket)).not.toThrow();
+  });
+
+  test('rejects a whitespace-only description, naming the non-empty + cap shape', () => {
+    const ticket = { ...base, kind: 'manual', title: 'x', description: '   ' };
+    expect(() => validateTicket(ticket)).toThrow(/non-empty string of at most 2000 chars/);
+  });
+
+  test('rejects a 2001-char description and the message names the 2000 cap (Q1 ruling)', () => {
+    const ticket = { ...base, kind: 'manual', title: 'x', description: 'x'.repeat(2001) };
+    expect(() => validateTicket(ticket)).toThrow(/at most 2000 chars/);
+  });
+
+  test('accepts exactly 2000 chars (cap boundary)', () => {
+    const ticket = { ...base, kind: 'manual', title: 'x', description: 'x'.repeat(2000) };
+    expect(() => validateTicket(ticket)).not.toThrow();
+  });
+
+  test('rejects a non-string description', () => {
+    const ticket = { ...base, kind: 'manual', title: 'x', description: 42 };
+    expect(() => validateTicket(ticket)).toThrow(/non-empty string of at most 2000 chars/);
+  });
+
+  test('accepts a description on an upstream ticket (kind manual) — Q3: no description-vs-upstream invariant', () => {
+    const ticket = {
+      ...base,
+      id: 'U-20260716-001',
+      kind: 'manual',
+      title: 'upstream report',
+      description: 'context prose',
+      upstream: {
+        project: 'co-test',
+        variant: 'co-test',
+        template_version: '0.8.3',
+        source: 'project/co-test',
+        trust: 'untrusted',
+        suspected_layer: 'L2',
+        symptom: 'Description and upstream block coexist without a new invariant.',
+        affected_paths: ['scripts/ticket.ts'],
+        triage: 'inbox',
+        flagged: false,
+        triage_reasons: [],
+        dedupe_key: 'd'.repeat(64),
+        duplicates: [],
+      },
+    };
+    expect(() => validateTicket(ticket)).not.toThrow();
+  });
+
+  test('legacy tolerance: absence of the field validates unchanged (back-compat contract)', () => {
+    const ticket = { ...base, kind: 'manual', title: 'pre-v1.13 ticket' };
+    expect('description' in ticket).toBe(false);
+    expect(() => validateTicket(ticket)).not.toThrow();
+  });
 });
 
 describe('validateTicket attempts ↔ history (T-20260917-003)', () => {

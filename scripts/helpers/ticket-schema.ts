@@ -1,5 +1,17 @@
 #!/usr/bin/env bun
-// @version 1.12.0
+// @version 1.13.0
+// v1.13.0 (2026-11-29, T-20261129-013 — spec
+//          docs/designs/2026-11-29-ticket-manual-description-design.md, DEC-20261129-002):
+//          optional `description?: string` ticket field — multi-paragraph context for
+//          manual tickets, written by `ticket.ts create --manual <title> --description
+//          "<text>"` and rendered by `ticket.ts show`. Additive-optional (the v1.10.0
+//          sev / v1.11.0 hub tolerance precedent): validated when present as a
+//          non-empty trimmed string of at most 2000 chars — the cap aligned with the
+//          upstream prose fields (upstream.symptom 20-2000, upstream.repro <=2000),
+//          not blocked_reason's 500, because a description is multi-paragraph by
+//          intent (Q1 ruling); present-on-any-kind with no description-vs-upstream
+//          invariant (Q3 ruling); absence stays valid on every pre-existing ticket,
+//          so CURRENT_SCHEMA_VERSION stays 1 — no migration.
 // v1.12.0 (2026-11-08, spec docs/designs/2026-11-08-gw-tenant-loop-and-hardening-design.md
 //          §3.3, WP1): upstream.project accepts the gateway tenant namespace
 //          (^gw-[0-9a-f]{12}$) alongside ^co-[a-z0-9-]{1,40}$ — a tenant-resolved
@@ -200,6 +212,13 @@ export interface Ticket {
    * written by `ticket.ts create --hub <name>`; the create path refuses the
    * write when the hub's state file reads UNAVAILABLE. Pure metadata. */
   hub?: string;
+  /** v1.13.0 (T-20261129-013, spec 2026-11-29-ticket-manual-description):
+   * multi-paragraph context for a manual ticket, written by
+   * `ticket.ts create --manual <title> --description "<text>"`. Optional and
+   * additive — a ticket without the field parses exactly as before. Only the
+   * manual CLI path writes it; the service path keeps `inputs.description`;
+   * `upstream.symptom` remains the canonical symptom surface (Q3, DEC-20261129-002). */
+  description?: string;
   /** Failure-retry count — derivable from history: every failed → waiting
    *  transition is one retry. validateTicket enforces the equality so the
    *  field cannot drift into unmaintained state (T-20260917-003). */
@@ -417,6 +436,17 @@ export function validateTicket(obj: unknown): asserts obj is Ticket {
   // v1.11.0 (hub-consolidation §4.5): optional delegation-target hub metadata.
   if (t.hub !== undefined && (typeof t.hub !== "string" || !/^co-[a-z0-9-]{1,40}$/.test(t.hub))) {
     fail(`ticket.hub must match co-<slug>: ${JSON.stringify(t.hub)}`);
+  }
+  // v1.13.0 (T-20261129-013, DEC-20261129-002): optional manual-ticket description,
+  // validated when present on any kind (Q3: upstream tickets are kind manual, so the
+  // rule reaches them too — no separate description-vs-upstream invariant). The cap
+  // aligns with the upstream prose fields (symptom 20-2000, repro ≤2000), not
+  // blocked_reason's 500, because a description is multi-paragraph by intent.
+  if (
+    t.description !== undefined &&
+    (typeof t.description !== "string" || t.description.trim() === "" || t.description.length > 2000)
+  ) {
+    fail("ticket.description must be a non-empty string of at most 2000 chars");
   }
   if (typeof t.attempts !== "number" || t.attempts < 0) fail("ticket.attempts must be a non-negative number");
   if (t.not_before !== undefined && (typeof t.not_before !== "string" || !ISO_DATE_PATTERN.test(t.not_before))) {

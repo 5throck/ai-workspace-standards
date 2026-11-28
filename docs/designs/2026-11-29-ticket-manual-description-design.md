@@ -3,11 +3,11 @@
 - **Spec ID**: `2026-11-29-ticket-manual-description`
 - **Date**: 2026-11-29
 - **Author**: Automation Engineer + Architect (Design Gate Row 0, draft)
-- **Status**: approved (owner confirmation 2026-11-29; Q1 cap 2000, Q2 show-only rendering, Q3 upstream allowed — recorded in DEC-20261129-002)
+- **Status**: implemented (owner approval 2026-11-29 recorded in DEC-20261129-002; implemented the same day by the follow-up train — Q1 cap 2000, Q2 show-only rendering, Q3 upstream allowed)
 - **Tickets**: T-20261129-013 (filed this session)
 - **Related**: `docs/designs/2026-08-16-governance-backlog-design.md` (manual-kind governance tickets), `docs/designs/2026-10-01-upstream-request-mcp-design.md` §5 (upstream block on kind: manual — adjacent surface, unchanged), AGENTS.md §3.7.5 (L0-only scope of `tickets/` + `scripts/ticket.ts`)
 
-2026-11-29 amendment: approved by the owner on 2026-11-29 (status line updated to `approved`; ruling recorded in DEC-20261129-002). Implementation follows immediately in the same train (branch `feat/ticket-manual-description`, change table §4 as written). The three open questions (§10) resolve to the recommended options: Q1 the length cap is 2000 chars (aligned with the upstream prose-field caps, not `blocked_reason`'s 500), Q2 rendering is show-only — `list` stays a one-line summary with no description column, Q3 `description` is allowed on upstream tickets (kind: manual) with no new invariant — `upstream.symptom` remains the canonical symptom surface.
+2026-11-29 amendment: approved by the owner on 2026-11-29 (status line updated to `approved`; ruling recorded in DEC-20261129-002). Implementation follows immediately in the same train (branch `feat/ticket-manual-description`, change table §4 as written). The three open questions (§10) resolve to the recommended options: Q1 the length cap is 2000 chars (aligned with the upstream prose-field caps, not `blocked_reason`'s 500), Q2 rendering is show-only — `list` stays a one-line summary with no description column, Q3 `description` is allowed on upstream tickets (kind: manual) with no new invariant — `upstream.symptom` remains the canonical symptom surface. Status line updated to `implemented` when the implementation PR landed (registry flip of the same day).
 
 ## 0. Conclusion
 
