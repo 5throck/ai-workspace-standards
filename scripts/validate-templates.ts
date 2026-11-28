@@ -1,8 +1,23 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.89.0
+ * @version 1.90.0
  *
+ * v1.90.0 (2026-11-29, U-20261129-001 — spec
+ *          docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md,
+ *          DEC-20261129-003): the workspace-schema hash-parity canonicalization
+ *          (T-20261026-017) gains a second sanctioned delta — designLint
+ *          .scanRoots is normalized away on both sides before comparison,
+ *          because the value is checkout-scoped configuration: the L1 copy
+ *          (templates/common) now carries [] (the honest fleet-wide default,
+ *          per-checkout resolution via helpers/design-lint-roots.ts) while the
+ *          L0 copy keeps ["templates/co-design/playground/src"] (exists at the
+ *          workspace root; arms the root gate's template-tree scan). The L1
+ *          copy's _notes.root_allowlist_divergence documents both deltas.
+ *          canonicalWsSchemaForParity is exported (collectSyncDetectionIssues
+ *          precedent) so tests/unit/design-lint-config-defaults.test.ts pins
+ *          the sanctioned-delta acceptance AND that unrelated divergence still
+ *          fails. Prior: v1.89.0 (2026-11-28, T-20261128-004 — design
  * v1.89.0 (2026-11-28, T-20261128-004 — design
  *          docs/designs/2026-11-28-origin-l2-drift-design.md §3.3): the
  *          variant-common-shadow allowlist gains entry class "fork" for the
@@ -4640,11 +4655,12 @@ function checkDeprecatedVersionBump(variant: string, manifest: VariantManifest):
  * After normalization the two copies must be semantically identical — any
  * OTHER divergence is real drift and still fails both parity checks.
  */
-function canonicalWsSchemaForParity(raw: string, level: "root" | "l1"): string {
+export function canonicalWsSchemaForParity(raw: string, level: "root" | "l1"): string {
   const obj = JSON.parse(raw) as Record<string, unknown>;
   const clone = JSON.parse(JSON.stringify(obj)) as {
     rootAllowlist?: { files?: string[] };
     _notes?: Record<string, unknown>;
+    designLint?: { scanRoots?: unknown };
   };
   if (level === "root") {
     const files = clone.rootAllowlist?.files;
@@ -4654,6 +4670,16 @@ function canonicalWsSchemaForParity(raw: string, level: "root" | "l1"): string {
     }
   } else {
     if (clone._notes) delete clone._notes.root_allowlist_divergence;
+  }
+  // Second sanctioned delta (U-20261129-001, DEC-20261129-003): designLint
+  // .scanRoots is checkout-scoped configuration, not contract — the L1 copy
+  // carries [] (the honest fleet-wide default: per-checkout resolution) while
+  // the L0 copy keeps ["templates/co-design/playground/src"], a path that
+  // exists at the workspace root and arms the root gate's template-tree scan.
+  // Normalized away on BOTH sides so the pair compares clean; each copy's
+  // actual value is pinned by tests/unit/design-lint-config-defaults.test.ts.
+  if (clone.designLint && typeof clone.designLint === "object") {
+    delete clone.designLint.scanRoots;
   }
   const canon = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(canon);
