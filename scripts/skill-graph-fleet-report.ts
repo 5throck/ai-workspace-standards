@@ -2,6 +2,22 @@
 /**
  * skill-graph-fleet-report.ts — Read-only fleet analytics over per-project skill graphs
  * (skill-graph-analytics skill Step 1).
+ * @version 2.9.1 (2026-11-29, T-20261129-014 — design
+ *          docs/designs/2026-11-29-fleet-intent-unevaluated-rows-design.md):
+ *          buildIntentMap no longer conflates "project graph not loaded this
+ *          run" with "capability absent from a loaded graph". A run from a
+ *          checkout whose gitignored Projects/ is absent (the nightly runner's
+ *          sanctioned detached origin/main worktree) or whose project graph
+ *          failed to load (skipped[]) has NO evidence about a row's capability;
+ *          treating that as the fail-closed "capability absent" throw FATALed
+ *          every run on a healthy registry (the 2026-11-29 03:00 sweep —
+ *          i18n-audit@co-price, first intent-registry-bearing run after the
+ *          11-26 landing). Such rows are now returned unevaluated, warned to
+ *          stderr naming the row, and excluded from the intent map — an
+ *          uncovered pair keeps surfacing as ordinary divergence, so the design's
+ *          no-false-silence rule holds. A row whose project graph IS loaded and
+ *          lacks the capability still throws (fail-closed contract unchanged).
+ *          Pinned by tests/unit/skill-intent-registry.test.ts.
  * @version 2.9.0 (2026-11-26, spec
  *          docs/designs/2026-11-26-skill-drift-structural-fixes-design.md §4.3 S3):
  *          the skill-intent registry — new L0-only docs/skill-intent.json in the
@@ -234,7 +250,7 @@ import { PLATFORM_MIRROR_DIRS } from "./lib/platforms.ts";
 import { capabilityOf, loadSkillGraph, nameOf, upgradeSkillGraph } from "./lib/skill-graph-compat.ts";
 import type { SkillGraphNodeV2, SkillGraphV2 } from "./lib/skill-graph-compat.ts";
 
-const VERSION = "2.9.0";
+const VERSION = "2.9.1";
 
 /** Convergence threshold: a capability carried by >= this many project graphs is a candidate. */
 export const CONVERGENCE_THRESHOLD = 3;
@@ -549,19 +565,42 @@ export function loadSkillIntent(root: string = "."): LoadSkillIntentResult {
   return { ok: true, registry: validated.registry };
 }
 
+/** Result of buildIntentMap: the evaluable intent map plus the rows that could
+ * not be evaluated this run (v2.9.1, T-20261129-014 — design
+ * docs/designs/2026-11-29-fleet-intent-unevaluated-rows-design.md). */
+export interface BuildIntentMapResult {
+  /** Evaluable rows keyed `capability@project` — the classification intent map. */
+  map: Map<string, SkillIntentEntry>;
+  /** Rows whose project's graph was NOT loaded this run: the run has no evidence
+   * about the capability either way (the checkout's Projects/ is absent — e.g. a
+   * detached runner/PR worktree — or the project's graph file was unreadable and
+   * landed in skipped[]). Excluded from the map (an uncovered pair keeps surfacing
+   * as ordinary divergence — no false silence) and reported by the caller. */
+  unevaluated: Array<{ key: string; row: SkillIntentEntry }>;
+}
+
 /**
  * Existence validation over a schema-valid registry (S3, fail-closed — design §4.3):
  * every row's project must be a fleet member (lib/fleet.ts isFleetMember) and every
- * row's capability must exist in that project's graph THIS RUN (projectCaps). Throws
- * naming the offending row; the run exits non-zero. Returns the intent map keyed
- * `capability@project`. A row whose pair later re-converges is inert by design —
- * validation is existence-based, not divergence-based.
+ * row's capability must exist in that project's graph THIS RUN (projectCaps). A row
+ * whose project graph IS loaded and lacks the capability throws naming the row
+ * (the run exits non-zero). A row whose project graph was NOT LOADED this run is
+ * not evidence of absence — it is returned unevaluated (v2.9.1, T-20261129-014:
+ * the 2026-11-29 nightly runner ran the fleet report from a detached origin/main
+ * worktree where gitignored Projects/ does not exist; listFleetProjects returned
+ * [] while the name-based isFleetMember kept passing, so every seeded row hit the
+ * capability-absent throw and the run FATALed on a healthy registry — the 11-28
+ * sweep had recorded i18n-audit@co-price converged-intent from a fleet-visible
+ * run). Returns the intent map keyed `capability@project` plus the unevaluated
+ * rows. A row whose pair later re-converges is inert by design — validation is
+ * existence-based, not divergence-based.
  */
 export function buildIntentMap(
   registry: SkillIntentRegistry,
   projectCaps: Map<string, Map<string, Set<string | null>>>,
-): Map<string, SkillIntentEntry> {
+): BuildIntentMapResult {
   const map = new Map<string, SkillIntentEntry>();
+  const unevaluated: BuildIntentMapResult["unevaluated"] = [];
   for (const row of registry.entries) {
     const key = `${row.capability}@${row.project}`;
     if (!isFleetMember(row.project)) {
@@ -570,14 +609,20 @@ export function buildIntentMap(
       );
     }
     const caps = projectCaps.get(row.project);
-    if (!caps || !caps.has(row.capability)) {
+    if (!caps) {
+      // v2.9.1 (T-20261129-014): no loaded graph for this project THIS RUN —
+      // absence of evidence is not evidence of absence; defer to the caller.
+      unevaluated.push({ key, row });
+      continue;
+    }
+    if (!caps.has(row.capability)) {
       throw new Error(
         `skill-intent registry: ${key} names a capability absent from ${row.project}'s graph this run — fix or remove the row`,
       );
     }
     map.set(key, row);
   }
-  return map;
+  return { map, unevaluated };
 }
 
 /**
@@ -3453,7 +3498,20 @@ Read-only over all inputs.`);
   }
   if (intentLoad.ok) {
     try {
-      intentMap = buildIntentMap(intentLoad.registry, projectCaps);
+      const built = buildIntentMap(intentLoad.registry, projectCaps);
+      intentMap = built.map;
+      // v2.9.1 (T-20261129-014): rows whose project graph was not loaded this run
+      // are not evaluable — warn loudly (each row named) and proceed without them;
+      // an uncovered pair keeps surfacing as ordinary divergence, so no false
+      // silence is introduced (design
+      // docs/designs/2026-11-29-fleet-intent-unevaluated-rows-design.md §4).
+      for (const { key, row } of built.unevaluated) {
+        console.warn(
+          `⚠️  skill-graph-fleet-report: skill-intent row ${key} not evaluable this run — ` +
+            `${row.project}'s graph was not loaded (Projects/ absent from this checkout or its graph unreadable); ` +
+            `the row is excluded from the intent map and any divergence it would cover keeps surfacing`,
+        );
+      }
     } catch (err) {
       console.error(`❌ skill-graph-fleet-report: ${(err as Error).message}`);
       process.exit(1);
