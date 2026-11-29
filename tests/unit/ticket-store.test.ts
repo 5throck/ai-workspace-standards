@@ -494,7 +494,13 @@ describe('ticket.ts CLI — manual --description + show (subprocess, T-20261129-
       // The multi-line prose is ONE quoted argv element; parseFlags binds it.
       const ok = runCli(['create', '--manual', 'described ticket', '--description', 'line one\nline two'], root);
       expect(ok.code).toBe(0);
-      const created = readdirSync(gov)[0].replace(/\.yaml$/, '');
+      // T-20261130-001: v1.19.0 flock mode leaves `.ticket-lock.flock` persisted
+      // in the store dir (by design), and APFS/CI directory enumeration may
+      // return it first — select the created TICKET file, never blindly entry[0]
+      // (entry[0] = `.ticket-lock.flock` made this test ENOENT on
+      // `.ticket-lock.flock.yaml`, PR #2268 macos run 46281485466; main CI had
+      // passed 3x on 2026-11-29 by enumeration luck).
+      const created = readdirSync(gov).find((n) => n.endsWith('.yaml'))!.replace(/\.yaml$/, '');
       expect(readFileSync(join(gov, `${created}.yaml`), 'utf-8')).toMatch(/^description:/m);
 
       const show = runCli(['show', created], root);
