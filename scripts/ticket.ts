@@ -1,5 +1,20 @@
 #!/usr/bin/env bun
-// @version 1.18.0
+// @version 1.19.0
+// v1.19.0 (2026-11-29, T-20261129-021 — spec
+//          docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-C/§3-D,
+//          DEC-20261129-005): two surface additions. (1) `restore-file
+//          <sourcePath> [storeDir]` — the sanctioned LOCKED byte-identical
+//          restore (helpers/ticket-store.ts restoreTicketFile, pair-locked:
+//          id-pattern guard, live-target exists-refusal, write-to-temp +
+//          renameSync copy, schema-validate warn-only) so gate-repair flows
+//          replace raw `cp` (dev-sync 3.88's guidance names this subcommand);
+//          storeDir derives from the source path when omitted (a
+//          governance/-segment path → governance store, else service store).
+//          (2) `doctor` gains the Locks section — inspectTicketLocks per store
+//          (held/free/stale, holder, mode) plus the resolved lock mode
+//          (doctor-only ruling: no standalone locks subcommand until
+//          demonstrated need; the dispatch's "status" arm — no status
+//          subcommand exists, doctor is the diagnostic surface).
 // v1.18.0 (2026-11-29, T-20261129-013 — spec
 //          docs/designs/2026-11-29-ticket-manual-description-design.md, DEC-20261129-002):
 //          `--description "<text>"` joins the manual-create branch (passed through to
@@ -95,7 +110,8 @@
 //         docs/designs/2026-08-16-governance-backlog-design.md (not_before / --ready / --kind),
 //         docs/designs/2026-10-01-upstream-request-mcp-design.md (§14.1)
 
-import { resolve, join, dirname } from "node:path";
+import { resolve, join, dirname, sep } from "node:path";
+import { existsSync } from "node:fs";
 import {
   createTicket,
   listTickets,
@@ -113,6 +129,9 @@ import {
   archiveCandidates,
   archiveTickets,
   restoreTicket,
+  restoreTicketFile,
+  inspectTicketLocks,
+  resolveTicketLockMode,
   DEFAULT_ARCHIVE_DAYS,
   repairTicketHistory,
   loadKanbanAliases,
@@ -711,6 +730,27 @@ try {
           `\n${archivedCount} archived ticket(s) in tickets/archive and tickets/governance/archive — list with 'list --archived'.`,
         );
       }
+      // v1.19.0 (T-20261129-021, spec
+      // docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-D,
+      // DEC-20261129-005 default ③): Locks section — the lock observability
+      // surface lands HERE (doctor is the store-status diagnostic surface;
+      // the dispatch's "status" arm; no standalone locks subcommand until
+      // demonstrated need). Report-only: held/free/stale per store, holder,
+      // mode. A flock `free + STALE` row is a crashed holder's leftover owner
+      // file — informational (the kernel holds no lock; no takeover needed).
+      console.log(`\nLocks (mode=${resolveTicketLockMode()}):`);
+      for (const dir of [ticketsDir, governanceDir]) {
+        for (const r of inspectTicketLocks(dir)) {
+          const statePart = r.held
+            ? `HELD by ${r.holder ?? "unknown"}${r.pid !== undefined ? ` (pid ${r.pid})` : ""}${r.at ? ` since ${r.at}` : ""}`
+            : "free";
+          const stalePart = r.stale ? " STALE" : "";
+          const agePart = r.ageMs !== undefined ? ` age=${Math.round(r.ageMs)}ms` : "";
+          const modePart = r.mode ? ` mode=${r.mode}` : "";
+          const kindPart = r.kind === "free" ? "" : ` ${r.kind}`;
+          console.log(`  ${dir}:${kindPart} ${statePart}${stalePart}${agePart}${modePart}`);
+        }
+      }
       break;
     }
     case "board": {
@@ -834,9 +874,39 @@ ${lanes
       );
       break;
     }
+    case "restore-file": {
+      // v1.19.0 (T-20261129-021, spec
+      // docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-C): the
+      // sanctioned LOCKED byte-identical restore for gate-repair flows —
+      // replaces raw `cp` in dev-sync 3.88's verbatim-restore guidance. The
+      // pair lock makes the exists-refusal → atomic-rename window
+      // before-the-fact mutual exclusion instead of the bump guard's
+      // after-the-fact defense. storeDir derivation when omitted: a source
+      // path under a governance/ segment restores into the governance store,
+      // otherwise the service store (explicit storeDir always wins).
+      const [sourceArg, storeArg] = rest;
+      if (!sourceArg) {
+        fail(
+          "usage: ticket.ts restore-file <sourcePath> [storeDir] — sourcePath basename must match ^(T|U)-\\d{8}-\\d{3,4}\\.yaml$",
+        );
+      }
+      const sourcePath = resolve(sourceArg);
+      if (!existsSync(sourcePath)) fail(`source not found: ${sourcePath}`);
+      let targetStoreDir: string;
+      if (storeArg) {
+        targetStoreDir = resolve(storeArg);
+      } else {
+        targetStoreDir = sourcePath.includes(`${sep}governance${sep}`) ? governanceDir : ticketsDir;
+      }
+      const restored = restoreTicketFile(targetStoreDir, sourcePath);
+      console.log(
+        `✅ ${restored.id} restored into ${targetStoreDir === governanceDir ? "tickets/governance" : "tickets"} (pair-locked, byte-identical)`,
+      );
+      break;
+    }
     default:
       console.log(
-        "usage: bun scripts/ticket.ts <create|list|show|next|move|triage|resolve|reprioritize|board|doctor|archive|repair-history> ...",
+        "usage: bun scripts/ticket.ts <create|list|show|next|move|triage|resolve|reprioritize|board|doctor|archive|restore-file|repair-history> ...",
       );
       process.exit(cmd ? 1 : 0);
   }

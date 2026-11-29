@@ -1,5 +1,20 @@
 #!/usr/bin/env bun
-// @version 1.16.0
+// @version 1.17.0
+// v1.17.0 (2026-11-29, T-20261129-021 — spec
+//          docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-B,
+//          DEC-20261129-005): the merge path's ticket lock switches from the
+//          SYNC single-store withTicketLock to the ASYNC PAIR lock
+//          (withTicketPairLockAsync) — inside the already-async
+//          dispatchToolCall, the `await Bun.sleep` wait loop keeps the event
+//          loop serving other requests while a ticket lock is contended (the
+//          sync path froze ALL request handling for up to the 5s fail-closed
+//          deadline), and the pair scope matches the store-pair-wide id
+//          namespace the store's own mutations lock since v1.18.0. Lock
+//          acquisition ORDER unchanged (intake lock outer, ticket lock
+//          inner) — the existing deadlock-freedom argument stands. The
+//          server's own intake lock (mkdir + sleepSync(25)) is a separate
+//          mechanism, explicitly untouched this delivery (DEC-20261129-005
+//          default ④ — separate follow-up).
 // v1.16.0 (2026-11-27, T-20261127-001b — spec
 //          docs/designs/2026-11-27-ticket-store-drift-and-nextid-design.md §4):
 //          nextSeqForToday widens its max-seq scan from the governance live store
@@ -191,7 +206,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { load, dump, JSON_SCHEMA } from "js-yaml";
 import {
-  withTicketLock,
+  withTicketPairLockAsync,
   readTicket,
   reprioritizeTicket,
   loadKanbanAliases,
@@ -212,7 +227,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
 /** T-20261002-008 (M1): single version constant — the @version header above and
  * serverInfo.version must stay identical; a unit test pins the two literals. */
-export const SERVER_VERSION = "1.16.0";
+export const SERVER_VERSION = "1.17.0";
 
 // TEST-ONLY SEAM: UPSTREAM_WORKSPACE_ROOT overrides the workspace root that is otherwise
 // derived from this script's path. It exists so tests can run the real server against a
@@ -880,7 +895,16 @@ function lockMkdirFaultCount(): number {
   return 0;
 }
 
-function withIntakeLock<T>(fn: () => T): T {
+// v1.17.0 (T-20261129-021, spec
+// docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-B): the callback
+// may be async. The ACQUISITION/RELEASE mechanics below are untouched
+// (mkdir + sleepSync(25) poll, stale takeover, fail-closed — DEC-20261129-005
+// default ④); only the HOLD window learns to span the callback's awaits, so the
+// inner async ticket pair lock (merge path) can park on `await Bun.sleep`
+// without the process losing the intake lock's cross-process exclusion. When fn
+// returns a Promise, release runs after it settles — the directory-based lock is
+// held for the operation's true duration, exactly as the sync contract held it.
+function withIntakeLock<T>(fn: () => T | Promise<T>): T | Promise<T> {
   // The LOGS_DIR creation is itself a win32 EPERM site under the same pressure —
   // same treatment as the audit append (v1.10.1), under the lock-scoped transient set.
   withFsRetry(() => mkdirSync(LOGS_DIR, { recursive: true }), 3, "lock logs dir", LOCK_TRANSIENT);
@@ -961,16 +985,22 @@ function withIntakeLock<T>(fn: () => T): T {
   } catch {
     /* stolen between mkdir and owner write — release below is a no-op */
   }
-  try {
-    return fn();
-  } finally {
+  const release = (): void => {
     try {
       const owner = JSON.parse(readFileSync(join(INTAKE_LOCK_DIR, "owner"), "utf-8")) as { token?: string };
       if (owner.token === token) rmSync(INTAKE_LOCK_DIR, { recursive: true, force: true });
     } catch {
       /* lock already gone (stale-taken) — nothing to release */
     }
+  };
+  const result = fn();
+  if (result instanceof Promise) {
+    // Async callback: hold the lock until the operation settles, then release
+    // with the same owner-token discipline as the sync path.
+    return result.finally(release);
   }
+  release();
+  return result;
 }
 
 /** T-20261001-017 — audit-log retention (design Q6 decision): daily `.jsonl` audit
@@ -1337,7 +1367,11 @@ function identityAuditFields(id: ResolvedIdentity): Record<string, unknown> {
   };
 }
 
-function handleCreateRequest(params: unknown, cwd: string, identity: IdentityResult): Outcome {
+// v1.17.0 (T-20261129-021, spec docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md
+// §3-B): ASYNC — the merge path below holds the async ticket pair lock, so the
+// handler must be async for the `await Bun.sleep` wait loop to serve other requests
+// while contended (the sync signature froze the whole event loop here).
+async function handleCreateRequest(params: unknown, cwd: string, identity: IdentityResult): Promise<Outcome> {
   // Identity: cwd first, then client-attested roots/list, then a self-declared project_root
   // (resolveIdentity). Self-declared tickets are forced flagged so PM sees identity was not
   // attested by the client.
@@ -1382,7 +1416,7 @@ function handleCreateRequest(params: unknown, cwd: string, identity: IdentityRes
   // append are read-then-write — the whole accept/merge/reject path runs under the intake
   // lock so parallel server instances serialize (id allocation itself stays EEXIST-retried).
   try {
-    return withIntakeLock(() => {
+    return await withIntakeLock(async () => {
       // Caps: hard cap counts accepted tickets AND merges; soft cap counts new tickets only.
       // v1.15.0 (design §3.3): `project` is the resolved name opaquely — for a
       // tenant filing that is the tenant id (gw-<12hex>), so the per-project caps
@@ -1411,7 +1445,17 @@ function handleCreateRequest(params: unknown, cwd: string, identity: IdentityRes
       // SHARED ticket lock so a concurrent PM triage/resolve (ticket-store) cannot be
       // silently overwritten. Always nested INSIDE the intake lock (ordering
       // intake -> ticket is never inverted, so no deadlock).
-      const dup = withTicketLock(ticketsDir(), `merge:${dedupeHash.slice(0, 8)}`, () => {
+      // v1.17.0 (T-20261129-021, spec
+      // docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-B): the
+      // ticket lock is now the ASYNC PAIR lock — the wait loop `await
+      // Bun.sleep`s so a contended lock no longer freezes ALL request
+      // handling for up to the fail-closed deadline (this is a long-lived
+      // server and the merge path was its highest-traffic contention point),
+      // and the pair scope covers the store-pair-wide id namespace the way
+      // the store's own mutations have since v1.18.0. The intake lock
+      // (mkdirSync + sleepSync(25) above) is a SEPARATE mechanism, explicitly
+      // untouched this delivery (DEC-20261129-005 default ④).
+      const dup = await withTicketPairLockAsync(ticketsDir(), `merge:${dedupeHash.slice(0, 8)}`, () => {
         const found = loadUpstreamTickets().find(
           ({ ticket }) => ticket.status !== "done" && ticket.upstream.dedupe_key === dedupeHash,
         );
@@ -1930,7 +1974,7 @@ async function dispatchToolCall(params: unknown): Promise<Outcome> {
   const toolName = toolParams.name;
   if (toolName === "upstream_request_create") {
     const cwd = process.cwd();
-    return handleCreateRequest(toolParams.arguments, cwd, await resolveIdentity(toolParams.arguments, cwd));
+    return await handleCreateRequest(toolParams.arguments, cwd, await resolveIdentity(toolParams.arguments, cwd));
   }
   if (toolName === "upstream_request_status")
     return handleStatusRequest(toolParams.arguments, await resolveIdentity(toolParams.arguments, process.cwd()));
