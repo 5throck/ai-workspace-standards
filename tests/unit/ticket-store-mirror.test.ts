@@ -344,7 +344,7 @@ describe('ticket.ts mirror-store CLI (subprocess, T-20261129-028 §5.7)', () => 
     const dry = runCli(['mirror-store', '--from', sourceRoot, '--dry-run'], targetRoot);
     expect(dry.code).toBe(0);
     expect(dry.out).toContain('dry run — nothing written');
-    expect(dry.out).toContain('[copy] tickets/T-20261129-701.yaml');
+    expect(dry.out).toContain(`[copy] ${join('tickets', 'T-20261129-701.yaml')}`);
     expect(existsSync(join(targetRoot, 'tickets', 'T-20261129-701.yaml'))).toBe(false);
 
     // Apply: byte-identical files land in the target workspace.
@@ -371,7 +371,9 @@ describe('ticket.ts mirror-store CLI (subprocess, T-20261129-028 §5.7)', () => 
     expect(absentOnly.code).toBe(0);
     expect(absentOnly.out).toContain('--absent-only: conflicts NOT applied');
     expect(absentOnly.out).toContain('1 copied');
-    expect(absentOnly.out + absentOnly.err).toContain('[conflict-skipped] tickets/governance/T-20261129-702.yaml');
+    expect(absentOnly.out + absentOnly.err).toContain(
+      `[conflict-skipped] ${join('tickets', 'governance', 'T-20261129-702.yaml')}`,
+    );
     expect(readFileSync(conflictPath, 'utf-8')).toBe('diverged');
     expect(readFileSync(join(targetRoot, 'tickets', 'T-20261129-709.yaml'), 'utf-8')).toBe(
       T_BYTES('T-20261129-709', 'new service ticket'),
