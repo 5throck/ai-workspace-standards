@@ -174,6 +174,15 @@ tickets/*.yaml
 # Shared ticket locks (T-20261002-005) — transient, never committed
 tickets/.ticket-lock
 tickets/governance/.ticket-lock
+# flock-mode lock artifacts (ticket-store v1.19.0, T-20261129-029) — same
+# transient class: the kernel-lock file, the best-effort owner record, and the
+# mkdir-mode stale-takeover renames, for both the service and governance stores
+tickets/.ticket-lock.flock
+tickets/governance/.ticket-lock.flock
+tickets/.ticket-lock.owner
+tickets/governance/.ticket-lock.owner
+tickets/.ticket-lock.stale-*
+tickets/governance/.ticket-lock.stale-*
 # Service ticket archive (spec 2026-10-04-ticket-archive-design) — service
 # tickets are ephemeral, so their archive stays local-only like the live store;
 # tickets/*.yaml above covers direct children only, not this subdirectory.

@@ -15,6 +15,7 @@ import {
   repairedAtHead,
   owedBlocks,
 } from '../../scripts/helpers/memory-union-verify.ts';
+import { rmWithRetry } from '../helpers/rm-with-retry.ts';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -49,7 +50,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  rmSync(root, { recursive: true, force: true });
+  // EBUSY-retry + best-effort escalation (T-20261129-026): a bare rmSync here
+  // hit Windows AV/indexer open handles (run 46225506990) and poisoned the
+  // NEXT test (MP-T4 timeout) — a Temp dir left behind must never throw.
+  rmWithRetry(root);
 });
 
 function git(args: string[], cwd: string = root): void {
@@ -1052,7 +1056,7 @@ describe('absentOk exit-128 classification (v1.6.0, U-20261120-001)', () => {
       expect(cap.infos).toEqual([]); // strict failures never enter the absent collector
     } finally {
       cap.restore();
-      rmSync(plain, { recursive: true, force: true });
+      rmWithRetry(plain); // same EBUSY-class teardown hardening (T-20261129-026)
     }
   });
 
@@ -1253,7 +1257,7 @@ describe('owedBlocks merged-present sparing (T-20261123-009)', () => {
     // previous branch, and leftover history would leak the prior fixture's
     // merges into this fixture's sweep window. (The wording avoids quoting the
     // census's two literal grep substrings on purpose.)
-    rmSync(join(root, '.git'), { recursive: true, force: true });
+    rmWithRetry(join(root, '.git')); // EBUSY-retry (T-20261129-026); leftover .git here would fail the pin on results, not on a poison-throw
     git(['init', '-q', '-b', 'main']);
     git(['config', 'user.name', 'test']);
     git(['config', 'user.email', 'test@example.com']);
@@ -1273,7 +1277,7 @@ describe('owedBlocks merged-present sparing (T-20261123-009)', () => {
     writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${block('C', 'gamma')}\n`);
     expect(owedBlocks({ sinceDays: 365, maxCommits: 20, cwd: root })).toEqual([]);
     // zero window disables the sweep → []
-    rmSync(join(root, '.git'), { recursive: true, force: true }); // orphan prior sub-fixture history
+    rmWithRetry(join(root, '.git')); // orphan prior sub-fixture history (EBUSY-retry, T-20261129-026)
     setupMergeDeliveredFixture({ skipPlainLoss: true, branch: 'side-c' });
     expect(owedBlocks({ sinceDays: 0, maxCommits: 20, cwd: root })).toEqual([]);
   });
