@@ -1,4 +1,26 @@
-// @version 1.55.0
+// @version 1.56.0
+// v1.56.0 (2026-11-29, U-20261129-005 — spec
+//          docs/designs/2026-11-29-graph-delta-log-l0-promotion-design.md):
+//          NEW STEP 4.64 — Graph Delta Log, inserted between 4.63 (skill
+//          registry sync) and the 4.65 Skill Graph Gate. Runs the delivered
+//          generator scripts/graph-delta-log.ts (v1.1.0, unchanged) in the
+//          only window where its committed-vs-derived docs/skill-graph.json
+//          diff can be non-empty — before 4.65's generate overwrites the
+//          file — persisting docs/graph-deltas/<YYYY>/<date>-<commit>-<scope>.json
+//          when the diff is non-empty (ADR-0084 Decision 7). Advisory by
+//          contract: the generator exits 0 on every failure mode and a
+//          non-zero exit here is a WARN, never a sync failure. Scope is
+//          variant.json's name falling back to 'common' (the generator's
+//          documented root default — absent at the workspace root, the
+//          variant name inside a project checkout), so one delivered wiring
+//          serves both layers. Idempotent per run: same-HEAD re-runs
+//          overwrite the same record; an empty diff writes nothing. This
+//          promotes the invocation co-safety proved at L3 (T-20261030-007,
+//          PR #226, step 4.64, evicted 2026-11-19 by core-script
+//          standardization adjudication T-20261119-003) to L0, where
+//          delivery makes it inherited by every variant instead of
+//          variant-owned. Provenance design:
+//          Projects/co-safety/docs/designs/2026-10-31-graph-delta-log-wiring-design.md.
 // v1.55.0 (2026-11-28, U-20261128-005 — spec
 //          docs/designs/2026-11-28-sync-worktree-robustness-design.md §5):
 //          NEW STEP 3.94 — worktree environment prep (self-provisioning),
@@ -2223,6 +2245,45 @@ if (isWorkspaceRoot && fs.existsSync("scripts/sync-skill-registries.ts")) {
       if (regSyncErr) console.warn(regSyncErr);
     }
   }
+}
+
+// 4.64 Graph Delta Log — capture the structural diff between the committed
+//     docs/skill-graph.json and a freshly built graph BEFORE the 4.65 gate
+//     regenerates the file (the only window in the pipeline where that diff
+//     can be non-empty). Persists
+//     docs/graph-deltas/<YYYY>/<YYYY-MM-DD>-<commit>-<scope>.json when the
+//     diff is non-empty (ADR-0084 Decision 7, design §5.5); the record is
+//     staged by step 6.5 as pipeline output and lands in this run's commit.
+//     MUST be advisory: the generator exits 0 on every failure mode, and a
+//     non-zero exit here is a WARN, never a sync failure — the channel is
+//     evidence, not a build gate. Scope is variant.json's name, falling back
+//     to 'common' (the generator's documented root default — absent at the
+//     workspace root, the variant name inside a project checkout), so one
+//     delivered wiring serves both layers. Idempotent per run: same-HEAD
+//     re-runs overwrite the same record file; an empty diff writes nothing.
+//     Promoted to L0 per U-20261129-005. Provenance: co-safety
+//     docs/designs/2026-10-31-graph-delta-log-wiring-design.md (T-20261030-007,
+//     PR #226; project-local step evicted 2026-11-19 by T-20261119-003).
+//     Design: docs/designs/2026-11-29-graph-delta-log-l0-promotion-design.md
+if (fs.existsSync("scripts/graph-delta-log.ts")) {
+  console.log("📋 Step 4.64: Graph delta log...");
+  let deltaScope = "common";
+  try {
+    const variantCfg = JSON.parse(fs.readFileSync("variant.json", "utf-8"));
+    if (variantCfg && typeof variantCfg.name === "string" && variantCfg.name) deltaScope = variantCfg.name;
+  } catch {
+    /* keep 'common' when variant.json is absent or unreadable */
+  }
+  const deltaRes = await $`bun scripts/graph-delta-log.ts --scope ${deltaScope}`.nothrow();
+  if (deltaRes.exitCode !== 0) {
+    console.warn(
+      `${YELLOW}⚠️  Step 4.64: graph-delta-log exited ${deltaRes.exitCode} — continuing sync (non-blocking)${RESET}`,
+    );
+  } else {
+    console.log(`${GREEN}✓ Step 4.64: graph delta check complete (record written only on non-empty diff)${RESET}`);
+  }
+} else {
+  console.log("📋 Step 4.64: skipped — graph-delta-log not present in this context");
 }
 
 // 4.65 Skill Graph Gate — generates and verifies skill relationship graph (ADR-0060
