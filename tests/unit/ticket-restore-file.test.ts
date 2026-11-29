@@ -17,6 +17,7 @@ import {
   resetTicketLockModeForTest,
   withTicketPairLock,
 } from '../../scripts/helpers/ticket-store.ts';
+import { flockAvailable } from '../../scripts/helpers/flock.ts';
 
 let root: string;
 let serviceDir: string;
@@ -29,7 +30,10 @@ beforeEach(() => {
   governanceDir = join(root, 'tickets', 'governance');
   mkdirSync(serviceDir, { recursive: true });
   mkdirSync(governanceDir, { recursive: true });
-  process.env.TICKET_LOCK_MODE = 'flock';
+  // Windows has no flock(2) (design divergence row): the restore contract is
+  // mode-independent, so run flock where the kernel primitive exists and the
+  // documented mkdir fallback where it does not — identical assertions.
+  process.env.TICKET_LOCK_MODE = flockAvailable() ? 'flock' : 'mkdir';
   resetTicketLockModeForTest();
 });
 
