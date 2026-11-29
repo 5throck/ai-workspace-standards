@@ -1,21 +1,21 @@
 ---
 sync_version: 1
-content_hash: 01860a1689156aecaa551873c56ea08ab6275f157ea95ea821faed89395fcd26
+content_hash: e3357d0da8f0d588886645b759a934526b526cdfedd0186118530f982eb9a637
 ---
 
 # [Project Name]
 
-[Project Description]
+> **Language**: **English** · [한국어](README_ko.md)
+> **Status**: [✅ Stable — vX.Y.Z or ⚠️ Beta — vX.Y.Z]
+> [Project Description]
 
-## Project Characteristics
+## Overview
+
+[Project Description — one paragraph. See docs/context.md for full architecture and standards.]
+
+### Project Characteristics
 
 [Project Characteristics]
-
-## How to Use This Project
-
-1. **Review configuration**: Update `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` to reflect your project's specific roles and goals.
-2. **Update scripts**: Review `scripts/` (e.g., `dev-sync.ts`, `audit.ts`) and replace any placeholder logic with project-specific requirements.
-3. **Initialize memory**: Start your `memory/MEMORY.md` index.
 
 ## Quick Start
 
@@ -27,14 +27,99 @@ git config core.hooksPath .githooks
 bun install
 ```
 
-## Documentation
+### For Claude Code users:
 
-- **Project context & architecture** → [`docs/context.md`](docs/context.md)
-- **Agent index** → [`AGENTS.md`](AGENTS.md)
-- **Change history** → [`CHANGELOG.md`](CHANGELOG.md)
-- **Workspace standards** → [`docs/context.md`](docs/context.md)
-- **Claude Code config** → [`CLAUDE.md`](CLAUDE.md)
-- **Gemini CLI config** → [`GEMINI.md`](GEMINI.md)
+See `CLAUDE.md` for detailed instructions.
+
+### For Gemini CLI users:
+
+See `GEMINI.md` for detailed instructions.
+
+### First tasks after scaffolding
+
+1. **Review configuration**: Update `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` to reflect your project's specific roles and goals.
+2. **Update scripts**: Review `scripts/` (e.g., `dev-sync.ts`, `audit.ts`) and replace any placeholder logic with project-specific requirements.
+3. **Initialize memory**: Start your `memory/MEMORY.md` index.
+
+## Team Mission
+
+**Mission:** [Project Mission — one or two sentences.]
+
+## Meet the AI Team
+
+Your partners consist of specialized agents, each with a distinct role. The **Project Manager (PM)** is your single point of entry — they orchestrate the rest of the team.
+
+| Agent | Role | Tier | Model |
+|-------|------|------|-------|
+| **PM** | Project Manager — workflow orchestration, dispatch, quality gates | high | inherit |
+| **[agent-name]** | [Agent role description] | [tier] | inherit |
+
+## Skills
+
+Project skills live in `skills/` (registry: `skills/SKILLS.md`); fleet/common skills are inherited from the workspace template. Highlights:
+
+- **[skill-name]**: [Skill purpose]
+- _(Project-specific skill highlights — replace this line.)_
+
+## Automation and Scripts
+
+Registered TypeScript scripts run with Bun (`bun scripts/<name>.ts`); the authoritative registry is [`scripts/SCRIPTS.md`](scripts/SCRIPTS.md). Highlights:
+
+- `scripts/audit.ts` — the governance audit gate run by CI
+- `scripts/dev-sync.ts` — the `/sync` pipeline (lifecycle, audit, publish, commit, PR)
+- `scripts/test-runner.ts` — declared test suites (drives the CI unit-tests job)
+- `scripts/verify-readme-sync.ts` — README.md ↔ README_ko.md translation-hash parity gate
+- _(Project-specific script highlights — replace this line.)_
+
+## Testing and CI
+
+CI (`.github/workflows/ci.yml`) runs on PRs and pushes to `main`, plus manual `workflow_dispatch`:
+
+| Job | What it runs |
+|-----|--------------|
+| Documentation Audit | `bun scripts/audit.ts` |
+| Dependency Audit | vulnerability audit + external-dependency manifest gate |
+| Secret Scan | gitleaks |
+| Unit Tests | `bun scripts/test-runner.ts all` |
+
+Locally: `bun run test:unit`, `bun run test` (integration), `bun run test:e2e` (scenarios).
+
+## Documentation Map
+
+| Path | Contents |
+|------|----------|
+| [`docs/context.md`](docs/context.md) | Project context & architecture; workspace standards |
+| [`AGENTS.md`](AGENTS.md) | Agent index |
+| [`CHANGELOG.md`](CHANGELOG.md) | Change history |
+| [`CLAUDE.md`](CLAUDE.md) | Claude Code config |
+| [`GEMINI.md`](GEMINI.md) | Gemini CLI config |
+
+## What's New
+
+- _(Add dated highlights here after each release — e.g. `**vX.Y.Z** (YYYY-MM-DD) — summary`.)_
+
+## How to Collaborate
+
+Working with the team is structured to maximize quality and prevent collisions:
+
+### A. The PM Gateway
+
+Always start your requests by talking to the **PM**. Do not invoke specialist agents directly. The PM will analyze your request and bring in the right experts.
+
+### B. Available Commands
+
+Daily operations are driven by slash commands (registered as Skills by Claude Code and Gemini CLI):
+
+- `/sync "feat: ..."` — Full pipeline: memlog → changelog → audit → commit → PR.
+- `/changelog "..."` — Add an entry to `CHANGELOG.md`.
+- `/memlog "summary"` — Append a summary to today's session log.
+- `meeting-facilitation` — Run a structured, inline multi-agent discussion (skill; the legacy `/meeting` slash command is retired).
+
+## Variant Type
+
+**Type**: [collaboration | development | security | ...]
+
+[One sentence on what this project/variant focuses on.]
 
 ## Contributing
 
