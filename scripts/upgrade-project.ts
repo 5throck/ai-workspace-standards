@@ -1,5 +1,20 @@
 #!/usr/bin/env bun
-// @version 1.128.0
+// @version 1.129.0
+// v1.129.0 (2026-11-29, T-20261129-001 — design
+//           docs/designs/2026-11-28-external-llm-config-design.md D2/D6):
+//           EXTERNAL DEPS pass — the V11 external-config presence gate and
+//           D5-generalized gitignore coverage. (1) Per-dep loop, BEFORE the
+//           upstream check / compatibility_test / any pin move: a dep
+//           declaring config.mode "required" without a present, parseable,
+//           requires-complete config file FAILs the dep — pin HELD, selftest
+//           NOT run, remediation message recorded (an honest gate cannot
+//           bless a pin whose declared runtime config is absent;
+//           optional-degrade → one INFO line, proceed). File-based, so the
+//           verdict is identical in the operator session and the 03:00
+//           batch. (2) The D5 gitignore coverage call now also covers
+//           declared external-config paths (files appended as exact lines).
+//           Dormant for the current fleet — no dependency declares config
+//           (design G6 zero behavior change).
 // v1.128.0 (2026-11-28, T-20261128-003 — design
 //           docs/designs/2026-11-28-origin-l2-drift-design.md §4.2/§4.3):
 //           additive base-section seeding in DOCS_MERGE. Template base-region
@@ -1766,6 +1781,7 @@ import {
   migrateManifestV1ToV2,
   preInstallGate,
   evaluateLicensePolicy,
+  evaluateConfigRequirement,
   classifySeedDivergence,
   resolveSeedTarget,
   type ExternalDepEntry,
@@ -5164,12 +5180,15 @@ function runExternalDepsPass(ctx: ExternalDepsPassCtx): { changed: number; failu
     }
   }
 
-  // 3. install_dir .gitignore coverage (D5) — an external clone committed into
-  //    the project defeats the entire distribution model.
+  // 3. install_dir + external-config .gitignore coverage (D5, generalized by
+  //    v1.129.0 / T-20261129-001 to declared config paths — design
+  //    docs/designs/2026-11-28-external-llm-config-design.md D2) — an external
+  //    clone committed into the project defeats the entire distribution model,
+  //    and a committed config file would leak the secret it carries.
   const gi = ensureGitignoreCoverage(
     projectDir,
     manifest!.dependencies.map((d) => d.install_dir),
-    { dryRun },
+    { dryRun, configPaths: manifest!.dependencies.filter((d) => d.config).map((d) => d.config!.path) },
   );
   if (gi.appended.length > 0) {
     console.log(`  GITIGNORE  appended coverage for: ${gi.appended.join(", ")}${dryRun ? "  (would append)" : ""}`);
@@ -5178,7 +5197,7 @@ function runExternalDepsPass(ctx: ExternalDepsPassCtx): { changed: number; failu
       "PROJECT_STATE",
       "EXTERNAL DEPS",
       "UPDATE",
-      `.gitignore coverage appended for install_dir(s): ${gi.appended.join(", ")} (D5 — an external clone must never be committed)`,
+      `.gitignore coverage appended for install_dir(s)${manifest!.dependencies.some((d) => d.config) ? " / config path(s)" : ""}: ${gi.appended.join(", ")} (D5/D2 — an external clone and a declared config file must never be committed)`,
       "WARN",
     );
     changed++;
@@ -5266,6 +5285,30 @@ function runExternalDepsPass(ctx: ExternalDepsPassCtx): { changed: number; failu
       console.log(`  ⚠️  ${licVerdict.message}`);
       record(MANIFEST_REL, "PROJECT_STATE", "EXTERNAL DEPS", "SKIP", `dep ${dep.id}: ${licVerdict.message}`, "WARN");
     }
+    // v1.129.0 — V11 external-config presence gate (T-20261129-001, design
+    // docs/designs/2026-11-28-external-llm-config-design.md D6): a dep
+    // declaring config.mode "required" must have its config file present,
+    // parseable and complete BEFORE the upstream check, the compatibility
+    // test, or any pin move — an honest gate cannot bless a pin whose
+    // declared runtime config is absent. FAIL → dep fails, pin HELD, the
+    // selftest is NOT run. optional-degrade → one INFO line, proceed.
+    // File-based, so the verdict is identical in the operator session and in
+    // the 03:00 batch. Dormant for the current fleet (no dep declares config).
+    const cfgGate = evaluateConfigRequirement(dep, projectDir);
+    if (cfgGate && cfgGate.severity === "fail") {
+      console.log(`  ⚠️  ${cfgGate.message} — pin ${dep.pin} HELD, compatibility test not run (V11)`);
+      record(
+        MANIFEST_REL,
+        "PROJECT_STATE",
+        "EXTERNAL DEPS",
+        "SKIP",
+        `dep ${dep.id}: required external config failed the V11 presence gate — ${cfgGate.message}; pin ${dep.pin} held, compatibility_test not run (T-20261129-001)`,
+        "WARN",
+      );
+      failures++;
+      continue;
+    }
+    if (cfgGate) console.log(`  INFO   ${cfgGate.message}`);
     const upstream = checkUpstreamTags(dep);
     const seedDep = seedDepsById.get(dep.id);
     const seedRes = resolveSeedTarget(dep, seedDep, upstream);

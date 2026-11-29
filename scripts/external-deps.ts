@@ -1,5 +1,16 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.1.0
+// v1.1.0 (2026-11-29, T-20261129-001 — design
+//          docs/designs/2026-11-28-external-llm-config-design.md D6): verify
+//          surfaces check V11 (external-config presence gate) via the lib's
+//          verifyProjectExternalDeps — required-mode config must exist, parse
+//          as KEY=VALUE (loadEnv semantics) and declare every `requires` name
+//          with a non-empty value; values are NEVER read, compared, logged,
+//          or emitted (value-blind by construction). V11 is offline and
+//          file-based, so it runs in BOTH verify legs (--manifest-only
+//          included). optional-degrade → INFO-class rows only. No subcommand,
+//          flag or exit-code change — rows flow through the existing
+//          findings printer.
 /**
  * external-deps.ts — project-side CLI for the external-dependency standard
  * (design docs/designs/2026-11-07-external-deps-standard-design.md §5.3;
@@ -17,13 +28,16 @@
  * Subcommands:
  *   list           print id, pin, commit, license, usage, adapter, install state. Offline.
  *   install        clone (or fetch + checkout) each entry at its pin, write the
- *                  resolved commit back, ensure .gitignore coverage. Idempotent.
+ *                  resolved commit back, ensure .gitignore coverage (install_dirs
+ *                  AND declared external-config paths). Idempotent.
  *                  NEVER moves a pin (only the upgrade pass does, after the
  *                  compatibility test). The pre-install gate (license policy +
  *                  external/<id> convention, R3) refuses a gated entry. Network.
- *   verify         checks V1-V9 (standard §5.3); `--manifest-only` runs the
- *                  offline manifest checks only (V1-V5 + V3a — the commit-time
- *                  and CI legs). Exit 1 on any FAIL.
+ *   verify         checks V1-V11 (standard §5.3; V10 market_scope and V11
+ *                  external-config presence, T-20261121-001 / T-20261129-001);
+ *                  `--manifest-only` runs the offline checks only (V1-V5 + V3a
+ *                  + V10 + V11 — the commit-time and CI legs). Exit 1 on any
+ *                  FAIL.
  *   check-updates  git ls-remote per entry; REPORTS newer release tags, never
  *                  writes the manifest. Network. Exit 0 (1 only when the
  *                  manifest itself is invalid).
