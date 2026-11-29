@@ -34,7 +34,15 @@
  *        both servers end up in the merged file, the preserved list names the
  *        project-only entry, and the template server arrives (design D6).
  *
- * @version 1.7.0
+ * v1.8.0 (2026-11-29, U-20261129-003/-004 — adjudication T-20261129-006, spec
+ *         docs/designs/2026-11-29-variant-json-backfill-design.md): new VARIANT.JSON
+ *         SEED-WHEN-ABSENT describe block — upgrade-policy v1.58.0 reclassified
+ *         variant.json PROJECT_STATE → ADD_IF_MISSING. Engine fixtures: absent →
+ *         seeded byte-identical to templates/<variant>/variant.json (NEW decision
+ *         row); project-authored → withheld byte-for-byte (SEED_SKIP, project-wins);
+ *         dry-run parity (reported, nothing written).
+ *
+ * @version 1.8.0
  * v1.7.1 (2026-11-16): baseline-copy race fix — CI run 43786496770 (macos-latest)
  *         failed with `ENOENT: lstat ...\.git/objects/maintenance.lock` because
  *         `git commit` in the module-level baseline can trigger background
@@ -876,6 +884,99 @@ describe('upgrade-project.ts TRAIL MIGRATION TOLERANCE', () => {
       const settings = JSON.parse(readFileSync(join(tmp, '.claude', 'settings.json'), 'utf8'));
       expect(JSON.stringify(settings.hooks)).not.toContain('graft-hooks.cjs');
       expect(settings.permissions.allow).toContain('Bash(my-project-tool *)');
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 300000);
+});
+
+// ============================================================================
+// VARIANT.JSON SEED-WHEN-ABSENT (U-20261129-003/-004 — adjudication
+// T-20261129-006, upgrade-policy v1.58.0, spec
+// docs/designs/2026-11-29-variant-json-backfill-design.md): the registry SSOT
+// reclassified PROJECT_STATE_FILES → ADD_IF_MISSING_FILES. Engine fixtures:
+// (a) a project without variant.json gets the template copy seeded (NEW
+// decision row, byte-identical to templates/<variant>/variant.json); (b) a
+// project WITH a variant.json keeps its own bytes (SEED_SKIP, project-wins);
+// (c) dry-run parity — the seed is reported, nothing written.
+// ============================================================================
+describe('upgrade-project.ts VARIANT.JSON SEED-WHEN-ABSENT (U-20261129-003/-004)', () => {
+  const templateVariantJsonPath = join(workspaceRoot, 'templates', VARIANT, 'variant.json');
+
+  function readDecisionLog(tmp: string): Array<{ path: string; verdict: string; policy?: string; detail: string }> {
+    const manifest = JSON.parse(readFileSync(join(tmp, '.claude', 'last-upgrade-delivery.json'), 'utf8'));
+    return manifest.decisions ?? [];
+  }
+
+  test('absent variant.json is seeded byte-identical to the template, NEW decision row (apply mode)', () => {
+    const tmp = freshFromBaseline(); // baseline carries no variant.json
+    try {
+      expect(existsSync(join(tmp, 'variant.json'))).toBe(false);
+      git(tmp, 'add', '-A');
+      git(tmp, 'commit', '-q', '-m', 'chore: pre-v1.58.0 project (no variant.json)');
+
+      const result = runUpgrade(tmp);
+      expect(result.status).toBe(0);
+      expect(result.out).toContain('add-if-missing seed');
+
+      // Seeded bytes == template bytes (the delivery-gap backfill contract).
+      expect(existsSync(join(tmp, 'variant.json'))).toBe(true);
+      const seeded = readFileSync(join(tmp, 'variant.json'), 'utf8');
+      expect(seeded).toBe(readFileSync(templateVariantJsonPath, 'utf8'));
+      const seededManifest = JSON.parse(seeded) as { name?: string };
+      expect(seededManifest.name).toBe(VARIANT);
+
+      // Decision log records the add-if-missing NEW row for the path.
+      const decisions = readDecisionLog(tmp);
+      const row = decisions.find((d) => d.path === 'variant.json');
+      expect(row).toBeDefined();
+      expect(row!.verdict).toBe('NEW');
+      expect(row!.detail).toContain('add-if-missing seed delivered');
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 300000);
+
+  test('project-authored variant.json is withheld byte-for-byte, SEED_SKIP decision row (project-wins)', () => {
+    const tmp = freshFromBaseline();
+    try {
+      const authored = JSON.stringify({
+        name: VARIANT,
+        version: '9.9.9-local',
+        consumption: 'fleet',
+        skill_manifest: { variant_specific: [{ name: 'project-adopted-skill', used_by_agents: ['pm'], phases: [1] }] },
+        lifecycle: { statusSince: '2026-01-01', lastTransition: 'project-authored pin' },
+      }, null, 2) + '\n';
+      writeFileSync(join(tmp, 'variant.json'), authored);
+      git(tmp, 'add', '-A');
+      git(tmp, 'commit', '-q', '-m', 'chore: project-authored variant.json');
+
+      const result = runUpgrade(tmp);
+      expect(result.status).toBe(0);
+
+      // Byte-for-byte survival — no template copy landed over the project's file.
+      expect(readFileSync(join(tmp, 'variant.json'), 'utf8')).toBe(authored);
+
+      const decisions = readDecisionLog(tmp);
+      const row = decisions.find((d) => d.path === 'variant.json');
+      expect(row).toBeDefined();
+      expect(row!.verdict).toBe('SEED_SKIP');
+      expect(row!.detail).toContain('project copy exists');
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 300000);
+
+  test('dry-run parity: absent variant.json reported as seed, nothing written', () => {
+    const tmp = freshFromBaseline();
+    try {
+      git(tmp, 'add', '-A');
+      git(tmp, 'commit', '-q', '-m', 'chore: baseline for dry-run seed parity');
+
+      const result = runUpgrade(tmp, ['--dry-run']);
+      expect(result.status).toBe(0);
+      expect(result.out).toContain('add-if-missing seed');
+      expect(existsSync(join(tmp, 'variant.json'))).toBe(false);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

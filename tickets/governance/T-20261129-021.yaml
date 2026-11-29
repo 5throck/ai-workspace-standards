@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: T-20261129-021
+kind: manual
+title: >-
+  ticket-store semaphore v2 — flock-primary locking, async MCP path, locked
+  restore, observability (owner-approved design
+  2026-11-29-ticket-lock-semaphore-v2)
+priority: high
+status: running
+attempts: 0
+created_at: '2026-11-29T10:07:14.106+09:00'
+history:
+  - at: '2026-11-29T10:07:14.106+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-29T10:07:16.595+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T10:07:16.613+09:00'
+    from: waiting
+    to: running
+result: null
+error: null

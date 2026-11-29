@@ -1,0 +1,47 @@
+schemaVersion: 1
+id: U-20261129-004
+kind: manual
+title: Upstream request from co-news
+priority: normal
+status: backlog
+attempts: 0
+created_at: 2026-11-29T07:46:06.974+09:00
+history:
+  - at: 2026-11-29T07:46:06.974+09:00
+    from: null
+    to: backlog
+result: null
+error: null
+upstream:
+  project: co-news
+  variant: co-news
+  template_version: 0.32.2
+  source: project/co-news
+  trust: untrusted
+  suspected_layer: L1
+  symptom: 'Projects/co-news has no root variant.json, and it was never present at any point in git history (git log --all -- variant.json is empty) — a delivery gap, not a local deletion. The variant template owns the file: templates/co-news/variant.json exists at the workspace root with the full SSOT content. Root cause is workspace-side delivery classification: scripts/lib/upgrade-policy.ts lists variant.json in PROJECT_STATE_FILES ("Project runtime / generated state — exists in projects but is never template-delivered"), so the only delivery path is the scaffold-time stub write in scripts/create-l3-scaffold.ts; projects scaffolded before that stub existed never receive it, and upgrades preserve-but-never-create it. Impact in this repo: variant.json is the registry SSOT for skill_manifest, hub.consumes declarations, designLint per-variant override and lifecycle state; consumers that silently degrade when it is absent include scripts/generate-skill-graph.ts (scope detection keys on existsSync(variant.json)), scripts/design-lint.ts, scripts/qa-gate.ts, scripts/verify-scripts.ts, scripts/verify-platform-lifecycle.ts, and scripts/dev-sync.ts (project-scope and worktree-prep gating). Tooling silently degrades instead of failing loudly. Suggested fix: reclassify variant.json delivery as seed-when-absent/withhold-when-present (the existing ADD_IF_MISSING_FILES mechanism) so upgrade backfills from the variant template copy when absent and never overwrites project-authored content otherwise; then backfill Projects/co-news/variant.json from templates/co-news/variant.json. Same defect affects Projects/co-hr (filed separately from that scope); Projects/co-abap-plugin is excluded by design (DEC-20261107-01, plugin distribution project). Ticket: T-20261129-006.'
+  affected_paths:
+    - variant.json
+    - scripts/generate-skill-graph.ts
+    - scripts/design-lint.ts
+    - scripts/qa-gate.ts
+    - scripts/verify-scripts.ts
+    - scripts/verify-platform-lifecycle.ts
+    - scripts/dev-sync.ts
+  identity_source: self_declared
+  triage: inbox
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - identity:self_declared
+    - info:in_last_delivery variant.json=false
+    - info:in_last_delivery scripts/generate-skill-graph.ts=false
+    - info:in_last_delivery scripts/design-lint.ts=false
+    - info:in_last_delivery scripts/qa-gate.ts=false
+    - info:in_last_delivery scripts/verify-scripts.ts=false
+    - info:in_last_delivery scripts/verify-platform-lifecycle.ts=false
+    - info:in_last_delivery scripts/dev-sync.ts=true
+  dedupe_key: 06d337f5507355232b11d8b41c2a1ec1c9d74dacc0d884eef3cc570b0fd3622e
+  duplicates:
+    - project: co-news
+      at: 2026-11-29T07:46:06.974+09:00

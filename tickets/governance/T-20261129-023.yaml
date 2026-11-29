@@ -1,0 +1,43 @@
+schemaVersion: 1
+id: T-20261129-023
+kind: manual
+title: >-
+  co-architect variant template shadow still carries the dead designLint
+  scanRoots default — U-20261129-001 fixed templates/common only;
+  co-design/co-game got variant.json designLint blocks but co-architect (which
+  HAS a workspace-declared UI at src/agent/index.html per T-20261129-002) needs
+  its variant.json block (roots: src/agent) or its schema-shadow copy healed;
+  found during the T-20261129-002 design-system triage
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-11-29T10:59:49.985+09:00'
+history:
+  - at: '2026-11-29T10:59:49.985+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-29T11:40:51.588+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T11:40:51.608+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-29T11:53:12.486+09:00'
+    from: review
+    to: done
+result: >-
+  Landed PR #2257 (merge 44efe6236, head d1fb9d76f, real CI green: gitleaks +
+  test matrix macos/ubuntu/windows): templates/co-architect/variant.json gains
+  designLint {enabled:true, scanRoots:[src/agent]} (workspace-declared UI
+  src/agent/index.html per T-20261129-002 triage); the only variant-shipped
+  schema shadow templates/co-architect/docs/workspace-schema.json healed to the
+  #2249 fleet default (scanRoots [], canonical description + two-delta _notes
+  note, byte-equal to templates/common); design doc
+  2026-11-29-designlint-scanroots-and-ssot-sentence-design amendment 2
+  (supersedes OQ2 co-architect half; corrects SS1.1 variants-carry-none claim;
+  co-price unaffected) + spec-register --update refresh;
+  tests/unit/design-lint-config-defaults.test.ts v1.1.0 pins (block shape-valid
+  + shadow heal + description parity). validate-templates.ts 0 errors; unit
+  suite 394 files / 5598 tests green; typecheck 0 errors. Landed from isolated
+  worktree t023-coarchitect-designlint-a5038, removed after merge.
+error: null
