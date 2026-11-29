@@ -1,4 +1,15 @@
-// @version 1.56.1
+// @version 1.57.0
+// v1.57.0 (2026-11-29, T-20261129-024 — spec
+//          docs/designs/2026-11-29-memory-union-merge-enumeration-design.md):
+//          steps 2 and 3.88 bump their merge-sweep valve 20 -> 500. With
+//          memory-union-verify v1.9.0, `maxCommits` is the sweep's LOUD hard
+//          safety valve over the date-window enumeration (the helper no
+//          longer truncates the git log by count): 20 silently evicted
+//          interior redo merges — 694bc44d22cc sat at position 49 of 129
+//          memory-touching merges in the 7-day window on 2026-11-29 main —
+//          so their union debt was never scanned (3.88) nor spared (step 2).
+//          Two-line parameter change; step semantics, tiers and repair
+//          guidance unchanged.
 // v1.56.1 (2026-11-29, T-20261129-021 — spec
 //          docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-C):
 //          the step 3.88 blocking-arm repair guidance gains the locked-restore
@@ -1184,7 +1195,11 @@ if (hasMarkerForBranch) {
   // by design (fail-safe failure direction: content preserved), which also
   // keeps this step free of GATE_3_88_ACTIVATED_AT — declared after step 2 in
   // this top-level-await script and would TDZ if referenced earlier.
-  const owed = owedBlocks({ sinceDays: 7, maxCommits: 20 });
+  // T-20261129-024: maxCommits is the sweep's LOUD hard safety valve (not a
+  // window cap — see memory-union-verify v1.9.0); sized above any plausible
+  // 7-day flood so it never fires in practice. 20 silently evicted interior
+  // redo merges from the sweep (694bc44d at position 49 of 129 on 2026-11-29).
+  const owed = owedBlocks({ sinceDays: 7, maxCommits: 500 });
   const segmentSource = `<!-- dev-sync:session branch=${sessionBranch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} -->[\\s\\S]*?(?=\\n---\\n|$)`;
   // A same-branch segment parses to exactly one block (no internal '\n---\n';
   // the leading marker comment is not a '## ' line). A segment is owed iff it
@@ -1573,7 +1588,8 @@ if (fs.existsSync(path.join("memory"))) {
 //     band; absent memory/ is a documented no-op (fresh scaffolds).
 const GATE_3_88_ACTIVATED_AT = "2026-11-05T07:00:00+09:00"; // gate landing instant (PR #1856 commit 2)
 if (fs.existsSync(path.join("memory"))) {
-  const merges = unionScan({ sinceDays: 7, maxCommits: 20, activationIso: GATE_3_88_ACTIVATED_AT });
+  // T-20261129-024: valve sizing — see the owedBlocks call in step 2.
+  const merges = unionScan({ sinceDays: 7, maxCommits: 500, activationIso: GATE_3_88_ACTIVATED_AT });
   const blocking = merges.filter((r) => r.tier === "blocking");
   const historical = merges.filter((r) => r.tier === "historical");
   const repaired = merges.filter((r) => r.tier === "repaired-at-head");
