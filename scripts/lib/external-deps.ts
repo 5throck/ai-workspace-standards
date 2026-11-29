@@ -1,4 +1,19 @@
-// @version 1.5.0
+// @version 1.6.0
+// v1.6.0 (2026-11-29, U-20261129-006 — upstream request from co-newbiz,
+//          independently reproduced on a local fixture repo): fix the
+//          upstream newest-tag selector's inverted sort comparator in
+//          checkUpstreamTags. The comparator returned 1 when a is NEWER
+//          than b, i.e. ascending (oldest-first) order, so `[0]` selected
+//          the OLDEST tag strictly newer than the pin instead of the
+//          newest — the interface doc's contract ("Newest tag strictly
+//          newer than the pin, if any") was violated whenever upstream is
+//          more than one semver step ahead: the D3 update pass then
+//          advances a pin only one step per run (co-newbiz needed two
+//          compat-gated passes v1.0.0→v1.0.1→v1.0.2; single-step bumps
+//          masked the bug everywhere else). Fix: flip to descending
+//          (newest-first) so `[0]` is the true newest. Regression test
+//          pins a two-step-ahead fixture (tests/unit/external-deps.test.ts).
+//          No other behavior change; byte-identical L0/L1 maintained.
 // v1.5.0 (2026-11-29, T-20261129-001 — design
 //          docs/designs/2026-11-28-external-llm-config-design.md, approved
 //          DEC-20261129-001): DORMANT external-LLM configuration support.
@@ -1246,9 +1261,13 @@ export function checkUpstreamTags(entry: Pick<ExternalDepEntry, "repo" | "pin">)
     .filter(Boolean)
     .map((l) => l.split(/\t/)[1]?.replace(/^refs\/tags\//, "") ?? "")
     .filter((t) => t.length > 0 && !t.endsWith("^{}"));
+  // U-20261129-006: descending (newest-first) — `[0]` must be the TRUE
+  // newest tag strictly newer than the pin, not the oldest. The previous
+  // ascending comparator made the D3 update pass advance one semver step
+  // per run whenever upstream was more than one step ahead.
   const newer = tags
     .filter((t) => isNewerTag(t, entry.pin))
-    .sort((a, b) => (isNewerTag(a, b) ? 1 : isNewerTag(b, a) ? -1 : 0))[0];
+    .sort((a, b) => (isNewerTag(a, b) ? -1 : isNewerTag(b, a) ? 1 : 0))[0];
   return { ok: true, tags, newer };
 }
 
