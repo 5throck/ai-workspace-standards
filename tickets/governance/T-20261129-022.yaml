@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: T-20261129-022
+kind: manual
+title: fleet prune-merged-branches tool — dry-run default, safe -d only
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-11-29T10:16:15.953+09:00'
+history:
+  - at: '2026-11-29T10:16:15.953+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-29T10:16:35.650+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T10:16:35.667+09:00'
+    from: waiting
+    to: running
+  - at: '2026-11-29T11:11:44.076+09:00'
+    from: running
+    to: review
+  - at: '2026-11-29T11:11:48.951+09:00'
+    from: review
+    to: done
+result: >-
+  Shipped scripts/prune-merged-branches.ts v1.0.0 (PR #2254, merged e2d660652):
+  fleet-wide LOCAL merged-branch pruner — dry-run default, --apply deletes via
+  git branch -d only, --json/--repo/--root surfaces; all design §3 rails (never
+  default/current/worktree branches, fetch --prune then --merged main
+  candidates, REBASE_HEAD/MERGE_HEAD skip, full reporting). Tests: 9 fixture-git
+  tests under FM1/FM2 adoption + registry row; suite 394 files/5594 green;
+  real-fleet dry run validated (16 repos, 72 candidates, mid-merge repos
+  skipped, zero state changes — --apply left to operator review by design). Spec
+  2026-11-29-prune-merged-branches implemented. Incident inside the train: one
+  dev-sync run staged transient store yamls via git add -A — reverted forward
+  in-branch (59983938b) before merge; tip tree verified free of foreign ticket
+  files.
+error: null

@@ -6,7 +6,13 @@
  * it), never template-delivered and never a frozen-at-scaffold artifact.
  * Guard the neighbors of the same sets so the move did not disturb them.
  *
- * @version 1.0.0
+ * v1.1.0 (2026-11-29, U-20261129-003/-004 — spec
+ *         docs/designs/2026-11-29-variant-json-backfill-design.md): variant.json
+ *         left PROJECT_STATE_FILES for ADD_IF_MISSING_FILES (seed-when-absent,
+ *         withhold-when-present) — dropped from the neighbor pin; the lockfiles
+ *         and package.json stay PROJECT_STATE.
+ *
+ * @version 1.1.0
  */
 import { describe, test, expect } from 'bun:test';
 import { resolveClaim } from '../../scripts/lib/upgrade-policy.ts';
@@ -25,7 +31,9 @@ describe('resolveClaim: scripts-snapshot.json (U-20261006-001)', () => {
   });
 
   test('former PROJECT_STATE neighbors keep their classification', () => {
-    for (const rel of ['package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'variant.json']) {
+    // v1.1.0 (U-20261129-003/-004): variant.json moved to ADD_IF_MISSING — it is
+    // pinned in upgrade-policy.test.ts, not here.
+    for (const rel of ['package.json', 'bun.lock', 'bun.lockb', 'package-lock.json']) {
       expect(resolveClaim(rel).policy).toBe('PROJECT_STATE');
     }
   });

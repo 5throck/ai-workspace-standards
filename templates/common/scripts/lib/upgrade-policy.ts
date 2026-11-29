@@ -1,4 +1,18 @@
-// @version 1.57.0
+// @version 1.58.0
+// v1.58.0 (2026-11-29, U-20261129-003/-004 — adjudication T-20261129-006, spec
+//          docs/designs/2026-11-29-variant-json-backfill-design.md): `variant.json`
+//          moves PROJECT_STATE_FILES → ADD_IF_MISSING_FILES (seed-when-absent /
+//          withhold-when-present on the TEMPLATE TREE SYNC pass — the docs/project.md
+//          v1.12.0 and .trail-wiring v1.38.0 precedent). variant.json is the registry
+//          SSOT (skill_manifest, hub.consumes, designLint per-variant override,
+//          lifecycle) and every variant template carries a copy, but the PROJECT_STATE
+//          claim made upgrades preserve-but-never-create it: pre-stub projects
+//          (co-hr, co-news — scaffolded via the legacy new-project path, whose final
+//          cleanup also deletes the file) lacked it forever and every consumer keyed
+//          on it silently degraded. A project copy that exists is never overwritten
+//          (project-wins: the engine records SEED_SKIP; the file is project-operated
+//          state — consumption stamps, skill_manifest pins, lifecycle blocks stay).
+//          Data-only reclassification — no resolver, engine, or verdict change.
 // v1.57.0 (2026-11-28, T-20261128-003 — design
 //           docs/designs/2026-11-28-origin-l2-drift-design.md §4.2):
 //           DecisionVerdict gains "BASE_SECTION_SEEDED" — the DOCS_MERGE
@@ -686,10 +700,27 @@ const ADD_IF_MISSING_FILES = new Set([
   ".trail/hook.cjs",
   ".trail/README.md",
   ".trail/.gitignore",
+  // v1.58.0 (U-20261129-003/-004 — adjudication T-20261129-006, spec
+  // docs/designs/2026-11-29-variant-json-backfill-design.md): the registry
+  // SSOT joins the seed-when-absent class. Every variant template carries
+  // templates/<variant>/variant.json, so the effective-template walk
+  // enumerates it per variant project: absent → seeded (NEW decision row,
+  // byte copy of the template manifest); present → withheld (SEED_SKIP,
+  // project-wins — consumption stamps, skill_manifest pins, lifecycle
+  // blocks and designLint overrides are project-operated state). Fixes the
+  // permanent delivery gap on pre-stub projects (co-hr, co-news — the
+  // legacy new-project path also deletes the file in its final cleanup,
+  // scaffold-markers NEW_PROJECT_CLEANUP_FILES; the first post-v1.58.0
+  // upgrade heals that shape too). Fleet-excluded non-members
+  // (co-abap-plugin, DEC-20261107-01) are unreachable through fleet
+  // machinery — the reclassification cannot reach them.
+  "variant.json",
 ]);
 
-/** Project runtime / generated state — exists in projects but is never template-delivered. */
-const PROJECT_STATE_FILES = new Set(["package.json", "bun.lock", "bun.lockb", "package-lock.json", "variant.json"]);
+/** Project runtime / generated state — exists in projects but is never template-delivered.
+ *  v1.58.0: variant.json left this set for ADD_IF_MISSING_FILES (seed-when-absent,
+ *  withhold-when-present) — see the claim-site comment above. */
+const PROJECT_STATE_FILES = new Set(["package.json", "bun.lock", "bun.lockb", "package-lock.json"]);
 
 /** Project files the scaffold/upgrade flows REGENERATE in place
  *  (T-20260916-010: docs/VERSION_MANIFEST.md joined — templates stopped
