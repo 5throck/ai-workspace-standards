@@ -86,11 +86,14 @@ function seedSourceStore(): { service: string; gov: string; svcArchive: string; 
   writeFileSync(govArchive, T_BYTES('U-20261121-003', 'governance archived'), 'utf-8');
   // Lock objects + atomic-write residue in BOTH live dirs: transient state of
   // the source tree — never mirror (stale locks must not resurrect as fresh).
+  // File-form artifacts only here: a live `.ticket-lock` DIRECTORY with a fresh
+  // owner record would BLOCK the apply's mkdir-mode lock acquisition on
+  // Windows (no flock; stale takeover needs 30s) — the mkdir-dir simulation
+  // lives solely in the pair-lock-discipline test below (T-20261130 CI run
+  // 46286732560 windows leg).
   for (const dir of [join(sourceRoot, 'tickets'), join(sourceRoot, 'tickets', 'governance')]) {
     writeFileSync(join(dir, '.ticket-lock.flock'), 'flock-owner-json', 'utf-8');
     writeFileSync(join(dir, '.ticket-lock.owner'), 'flock-owner-json', 'utf-8');
-    mkdirSync(join(dir, '.ticket-lock'), { recursive: true });
-    writeFileSync(join(dir, '.ticket-lock', 'owner'), '{"pid":999999}', 'utf-8');
     writeFileSync(join(dir, 'T-20261129-701.yaml.tmp-424242-1'), 'crash residue', 'utf-8');
   }
   // Outside the mirror scope entirely: must not travel.
