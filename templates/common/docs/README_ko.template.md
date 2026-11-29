@@ -46,7 +46,7 @@ lang_reason: source-material
 
 ## 자동화와 스크립트
 
-등록된 TypeScript 스크립트는 Bun으로 실행합니다(`bun scripts/<name>.ts`). 공식 레지스트리는 [`scripts/SCRIPTS.md`](scripts/SCRIPTS.md)입니다. 주요 항목:
+등록된 TypeScript 스크립트는 Bun으로 실행합니다(`bun scripts/<name>.ts`). 공식 레지스트리는 [`scripts/SCRIPTS.md`](../scripts/SCRIPTS.md)입니다. 주요 항목:
 
 - `scripts/audit.ts` — CI에서 실행하는 거버넌스 감사 게이트
 - `scripts/dev-sync.ts` — `/sync` 파이프라인(라이프사이클, 감사, 게시, 커밋, PR)

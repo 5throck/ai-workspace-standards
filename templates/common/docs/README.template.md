@@ -44,7 +44,7 @@ See `GEMINI.md` for detailed instructions.
 
 ## Automation and Scripts
 
-Registered TypeScript scripts run with Bun (`bun scripts/<name>.ts`); the authoritative registry is [`scripts/SCRIPTS.md`](scripts/SCRIPTS.md). Highlights:
+Registered TypeScript scripts run with Bun (`bun scripts/<name>.ts`); the authoritative registry is [`scripts/SCRIPTS.md`](../scripts/SCRIPTS.md). Highlights:
 
 - `scripts/audit.ts` — the governance audit gate run by CI
 - `scripts/dev-sync.ts` — the `/sync` pipeline (lifecycle, audit, publish, commit, PR)
