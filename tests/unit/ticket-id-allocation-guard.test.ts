@@ -17,7 +17,7 @@ import { test, expect, describe, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createTicket } from '../../scripts/helpers/ticket-store.ts';
+import { createTicket, resetTicketLockModeForTest } from '../../scripts/helpers/ticket-store.ts';
 
 let root: string;
 let serviceDir: string;
@@ -44,6 +44,23 @@ afterEach(() => {
 });
 
 describe('createTicket id allocation guard (T-20261129-016)', () => {
+  // v1.19.0 test adaptation (spec 2026-11-29-ticket-lock-semaphore-v2-design.md
+  // §3-A backward-compat ruling, DEC-20261129-005 default ②): the pair-lock
+  // fail-closed test below SIMULATES the mkdir lock (hand-built
+  // governanceDir/.ticket-lock + owner file) — under flock-primary that object
+  // does not block (flock and mkdir are different mechanisms). Setup-only:
+  // force the documented fallback mode for this describe; assertions are
+  // unchanged.
+  const prevMode = process.env.TICKET_LOCK_MODE;
+  beforeEach(() => {
+    process.env.TICKET_LOCK_MODE = 'mkdir';
+    resetTicketLockModeForTest();
+  });
+  afterEach(() => {
+    if (prevMode === undefined) delete process.env.TICKET_LOCK_MODE;
+    else process.env.TICKET_LOCK_MODE = prevMode;
+    resetTicketLockModeForTest();
+  });
   // The dispatch's named repro: whatever else happens, a second sequential
   // create must mint max+1 — it must never re-mint the first create's id
   // (the scan-missed-existing-file class).
