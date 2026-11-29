@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.17.0
+// @version 1.18.0
+// v1.18.0 (2026-11-29, T-20261129-013 — spec
+//          docs/designs/2026-11-29-ticket-manual-description-design.md, DEC-20261129-002):
+//          `--description "<text>"` joins the manual-create branch (passed through to
+//          createTicket; bare flag is a usage error) and `show` renders a Description
+//          block when the field is present — show-only per the Q2 ruling, `list` stays
+//          one-line. Service path untouched (its multi-paragraph surface remains
+//          `--inputs '{"description": ...}'`).
 // v1.17.0 (2026-11-27, T-20261127-001a — spec
 //          docs/designs/2026-11-27-ticket-store-drift-and-nextid-design.md §3.2):
 //          doctor's referenced-id drift arm gains the AMBIGUOUS block (report-only,
@@ -322,15 +329,29 @@ try {
         const title = positional[0];
         if (!title)
           fail(
-            'usage: ticket.ts create --manual "<title>" [--priority low|normal|high|urgent] [--priority-alias P0|P1|P2|P3] [--not-before YYYY-MM-DD] [--hub co-<slug>] [--allow-duplicate]',
+            'usage: ticket.ts create --manual "<title>" [--priority low|normal|high|urgent] [--priority-alias P0|P1|P2|P3] [--not-before YYYY-MM-DD] [--hub co-<slug>] [--description "<text>"] [--allow-duplicate]',
           );
+        // v1.18.0 (T-20261129-013): --description carries the multi-paragraph
+        // manual-ticket context as one quoted argv element (literal newlines are
+        // fine — parseFlags binds any next token not starting with `--`). Shape
+        // (non-empty, ≤2000 chars) is enforced by validateTicket at the store.
+        // Same parser limitation as --result/--error: text whose first characters
+        // are `--` cannot be passed (accepted, consistent with existing flags).
+        // A bare --description (no value token) is a usage error, not a silent drop
+        // — the operator's prose would otherwise vanish without a trace.
+        const descriptionFlag = flags.description;
+        let description: string | undefined;
+        if (descriptionFlag !== undefined) {
+          if (descriptionFlag === true) fail('--description requires a quoted value: --description "<text>"');
+          description = String(descriptionFlag);
+        }
         // v1.15.0 (DEC-20261104-02 ruling 5): the store refuses an exact
         // normalized-title duplicate by default (DuplicateTicketError naming the
         // existing id); --allow-duplicate is the reviewed escape for the
         // legitimate re-file-after-archive case.
         const t = createTicket(
           governanceDir,
-          { kind: "manual", title, priority, not_before: notBefore, hub: hubName },
+          { kind: "manual", title, priority, not_before: notBefore, hub: hubName, description },
           { allowDuplicate: flags["allow-duplicate"] === true },
         );
         console.log(
@@ -477,6 +498,12 @@ try {
         console.log(`   Service: ${ticket.service}`);
       } else {
         console.log(`   Title: ${ticket.title}`);
+      }
+      // v1.18.0 (T-20261129-013): render the multi-paragraph description when
+      // present (show-only per DEC-20261129-002 Q2 — `list` stays one-line).
+      if (ticket.description) {
+        console.log("   Description:");
+        for (const line of ticket.description.split("\n")) console.log(`     ${line}`);
       }
       console.log(`   Created: ${ticket.created_at}`);
       if (ticket.not_before) console.log(`   Not before: ${ticket.not_before}`);

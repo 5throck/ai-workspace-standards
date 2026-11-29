@@ -5,7 +5,7 @@
   "description": "co-work variant — document/deck scripts (canonical SVG deck quality gate + PPTX compiler, standup synthesizer support)",
   "private": true,
   "scripts": {
-    "test": "bun test scripts/deck/tests/"
+    "test": "bun test scripts/deck/tests/ scripts/humanize/tests/"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",

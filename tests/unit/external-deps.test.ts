@@ -108,7 +108,7 @@ function git(args: string[], cwd: string): void {
 }
 
 /** Tiny local fixture repo: one commit tagged v6.8.0, a second tagged v6.9.0. */
-function createFixtureRepo(dir: string, opts: { secondTag?: boolean } = {}): string {
+function createFixtureRepo(dir: string, opts: { secondTag?: boolean; thirdTag?: boolean } = {}): string {
   fs.mkdirSync(dir, { recursive: true });
   // Fixture-suite self-assertion (spec 2026-11-09-repo-integrity-mode1-detector-design
   // §3.5): FM1 first (hostile caller env fails LOUDLY pre-write), FM2 right after init.
@@ -124,6 +124,14 @@ function createFixtureRepo(dir: string, opts: { secondTag?: boolean } = {}): str
     git(['add', '-A'], dir);
     git(['-c', 'user.email=fixture@test', '-c', 'user.name=Fixture', 'commit', '-q', '-m', 'v6.9.0 content'], dir);
     git(['tag', 'v6.9.0'], dir);
+  }
+  if (opts.thirdTag) {
+    // U-20261129-006: a third tag makes upstream >1 semver step ahead of the
+    // v6.8.0 pin — the shape that exposed the inverted-selector defect.
+    fs.writeFileSync(path.join(dir, 'newest.txt'), 'newest\n');
+    git(['add', '-A'], dir);
+    git(['-c', 'user.email=fixture@test', '-c', 'user.name=Fixture', 'commit', '-q', '-m', 'v6.10.0 content'], dir);
+    git(['tag', 'v6.10.0'], dir);
   }
   return dir;
 }
@@ -477,6 +485,20 @@ describe('checkUpstreamTags / checkPinDrift / runCompatibilityTest (D3 core)', (
     const bogus = checkUpstreamTags({ repo: fileUrl(path.join(scratchRoot, 'missing')), pin: 'v1.0.0' });
     expect(bogus.ok).toBe(false);
     expect(bogus.error).toBeTruthy();
+  });
+
+  test('U-20261129-006: newest-tag selector picks the TRUE newest when upstream is >1 semver step ahead', () => {
+    // Regression for the inverted sort comparator (v1.5.0 and earlier): the
+    // ascending order made [0] the OLDEST tag newer than the pin, so a pin
+    // lagging two steps (v6.8.0 behind v6.9.0 + v6.10.0) advanced only one
+    // step per update pass (observed live: co-newbiz needed two compat-gated
+    // passes to go v1.0.0 → v1.0.2). Single-step fixtures masked the defect —
+    // this two-step-ahead shape is the pinned regression.
+    const repo = createFixtureRepo(path.join(scratchRoot, 'fixture-repo-multi'), { thirdTag: true });
+    const check = checkUpstreamTags({ repo: fileUrl(repo), pin: 'v6.8.0' });
+    expect(check.ok).toBe(true);
+    expect(check.tags).toContain('v6.10.0');
+    expect(check.newer).toBe('v6.10.0');
   });
 
   test('pin drift tripwire: recorded commit vs clone HEAD', () => {

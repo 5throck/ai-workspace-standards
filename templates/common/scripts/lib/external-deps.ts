@@ -1,4 +1,45 @@
-// @version 1.4.0
+// @version 1.6.0
+// v1.6.0 (2026-11-29, U-20261129-006 — upstream request from co-newbiz,
+//          independently reproduced on a local fixture repo): fix the
+//          upstream newest-tag selector's inverted sort comparator in
+//          checkUpstreamTags. The comparator returned 1 when a is NEWER
+//          than b, i.e. ascending (oldest-first) order, so `[0]` selected
+//          the OLDEST tag strictly newer than the pin instead of the
+//          newest — the interface doc's contract ("Newest tag strictly
+//          newer than the pin, if any") was violated whenever upstream is
+//          more than one semver step ahead: the D3 update pass then
+//          advances a pin only one step per run (co-newbiz needed two
+//          compat-gated passes v1.0.0→v1.0.1→v1.0.2; single-step bumps
+//          masked the bug everywhere else). Fix: flip to descending
+//          (newest-first) so `[0]` is the true newest. Regression test
+//          pins a two-step-ahead fixture (tests/unit/external-deps.test.ts).
+//          No other behavior change; byte-identical L0/L1 maintained.
+// v1.5.0 (2026-11-29, T-20261129-001 — design
+//          docs/designs/2026-11-28-external-llm-config-design.md, approved
+//          DEC-20261129-001): DORMANT external-LLM configuration support.
+//          D1: optional per-dep `config` field on schema-v2 entries — { path,
+//          requires, mode, materialize } — parse-time validated (path
+//          non-empty / project-relative / no '.' or '..' segments / outside
+//          every install_dir; requires = non-empty array of env-style key
+//          names; mode ∈ {required, optional-degrade}; materialize ∈
+//          {clone-env}; unknown subfields AND unknown enum values are parse
+//          errors). Deliberately NOT in V2_CONTRACT_FIELDS — the v1→v2
+//          migration never fabricates a config declaration; the field spreads
+//          via channel-2c verbatim adoption like market_scope. NO seed or
+//          project declares config today — the mechanism lands dormant with
+//          zero behavior change (design G6). D2: ensureGitignoreCoverage is
+//          generalized to declared config paths (opts.configPaths — files are
+//          appended as exact paths, install_dirs keep the trailing '/'); the
+//          config file is the single on-disk copy of the secret and must
+//          never be committed. D6: verify check V11 (evaluateConfigRequirement)
+//          — for config.mode required the config file must exist, parse as
+//          KEY=VALUE lines (loadEnv semantics: comments, optional 'export '
+//          prefix, quoted values — parseEnvKeys) and declare every `requires`
+//          name with a non-empty value (empty values rejected, OQ3 — nothing
+//          deeper); VALUES ARE NEVER READ, COMPARED, LOGGED, OR EMITTED (the
+//          gate is value-blind by construction). optional-degrade → INFO/PASS
+//          rows only. V3 gains a second row per config-declaring dep (the
+//          config path must be .gitignore-covered, same D5 rationale).
 // v1.4.0 (2026-11-21, T-20261121-001 — design
 //          docs/designs/2026-11-21-external-deps-market-scope-design.md):
 //          advisory `market_scope?: string[]` on schema-v2 entries — PHASE 1
@@ -86,7 +127,7 @@
  * on PATH. No code-level workaround (documented in the consumers' WARN text).
  */
 
-import { mkdirSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, existsSync, readFileSync, readdirSync, writeFileSync, statSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -114,6 +155,168 @@ export type ExternalDepUsage = (typeof USAGE_VALUES)[number];
  * (phase 1 metadata only).
  */
 export const KNOWN_MARKET_SCOPES = ["KR", "ko-language"] as const;
+
+// ── External-LLM config (v1.5.0, T-20261129-001 — design
+//    docs/designs/2026-11-28-external-llm-config-design.md D1/D2/D6) ────────────
+
+/** `config.mode` enum (D1): `required` = the dep cannot run its declared LLM
+ *  mode without the config file (missing → typed error + gate FAIL);
+ *  `optional-degrade` = missing config degrades by design (one-line notice,
+ *  upstream-native). Unknown values are parse errors. */
+export const DEP_CONFIG_MODES = ["required", "optional-degrade"] as const;
+export type ExternalDepConfigMode = (typeof DEP_CONFIG_MODES)[number];
+
+/** `config.materialize` enum (D1): `clone-env` = the adapter links the config
+ *  file to `<install_dir>/.env` (symlink) at serve time. Unknown values are
+ *  parse errors. */
+export const DEP_CONFIG_MATERIALIZATIONS = ["clone-env"] as const;
+export type ExternalDepConfigMaterialization = (typeof DEP_CONFIG_MATERIALIZATIONS)[number];
+
+/** Env-style key name (POSIX env identifier shape) — what `config.requires`
+ *  may declare and what parseEnvKeys accepts as a key. */
+export const ENV_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/**
+ * The optional per-dependency external-config declaration (D1). The file at
+ * `path` (project-relative, OUTSIDE every install_dir — the single on-disk
+ * copy of the secret, gitignored per D2) carries the upstream `.env.sample`
+ * 4-tuple; `requires` names exactly the keys the V11 gate checks (names only
+ * — values are never read, compared, logged, or emitted).
+ */
+export interface ExternalDepConfig {
+  /** Project-relative config file path (e.g. `external-config/humanize.env`). */
+  path: string;
+  /** Non-empty env-style key names the gate verifies present (OQ3: non-empty
+   *  values; nothing deeper). */
+  requires: string[];
+  /** required = missing config FAILs gate + typed startup error;
+   *  optional-degrade = one-line notice, proceed. */
+  mode: ExternalDepConfigMode;
+  /** How the adapter surfaces the file to the clone (currently clone-env only). */
+  materialize: ExternalDepConfigMaterialization;
+}
+
+/**
+ * Parse a config file's text into KEY names — loadEnv semantics (upstream
+ * `serve.ts` loadEnv: `#` comments, optional `export ` prefix, optional
+ * single/double-quoted values). VALUE-BLIND BY CONSTRUCTION: the result
+ * carries key NAMES and an emptiness flag only — never a value.
+ */
+export function parseEnvKeys(text: string): { keys: string[]; emptyKeys: string[]; malformedLines: number[] } {
+  const lastEmpty = new Map<string, boolean>();
+  const order: string[] = [];
+  const malformedLines: number[] = [];
+  for (const [i, rawLine] of text.split(/\r?\n/).entries()) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const unwrapped = /^export\s+/.test(line) ? line.replace(/^export\s+/, "") : line;
+    const eq = unwrapped.indexOf("=");
+    const key = eq <= 0 ? "" : unwrapped.slice(0, eq).trim();
+    if (!key || !ENV_KEY_RE.test(key)) {
+      malformedLines.push(i + 1);
+      continue;
+    }
+    let value = unwrapped.slice(eq + 1).trim();
+    if (
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (!order.includes(key)) order.push(key);
+    lastEmpty.set(key, value.length === 0);
+  }
+  const keys: string[] = [];
+  const emptyKeys: string[] = [];
+  for (const k of order) {
+    keys.push(k);
+    if (lastEmpty.get(k)) emptyKeys.push(k);
+  }
+  return { keys, emptyKeys, malformedLines };
+}
+
+/** D4 remediation message for a required config file being absent (names the
+ *  config path and the upstream `.env.sample` to create it from). */
+export function requiredConfigAbsentMessage(id: string, configPath: string, installDir: string): string {
+  return `${id}: LLM config required by external-deps.json (config.path ${configPath}) — file absent; create it from ${installDir}/.env.sample`;
+}
+
+/**
+ * V11 (D6): evaluate one entry's config declaration against the project disk.
+ * Returns null when the entry declares NO config (no row — existing verify
+ * output stays byte-stable, criterion 1). The check reads key NAMES only:
+ * values are never read into memory beyond the emptiness flag, never
+ * compared, never logged, never emitted. File-based, so the verdict is
+ * identical in the operator session and in the 03:00 batch (design §4.2 D6).
+ */
+export function evaluateConfigRequirement(
+  entry: ExternalDepEntry,
+  projectDir: string,
+): { severity: GateSeverity; message: string } | null {
+  const cfg = entry.config;
+  if (!cfg) return null;
+  const abs = join(projectDir, cfg.path);
+  if (!existsSync(abs) || !isConfigPathAFile(abs)) {
+    if (cfg.mode === "optional-degrade") {
+      return {
+        severity: "pass",
+        message: `${entry.id}: LLM mode unconfigured (${cfg.path} absent) — optional-degrade; the rules engine is unaffected`,
+      };
+    }
+    return {
+      severity: "fail",
+      message: requiredConfigAbsentMessage(entry.id, cfg.path, entry.install_dir),
+    };
+  }
+  let text: string;
+  try {
+    text = readFileSync(abs, "utf8");
+  } catch {
+    return {
+      severity: "fail",
+      message: `${entry.id}: LLM config at ${cfg.path} exists but is unreadable — fix its permissions or recreate it from ${entry.install_dir}/.env.sample`,
+    };
+  }
+  const { keys, emptyKeys, malformedLines } = parseEnvKeys(text);
+  if (malformedLines.length > 0) {
+    return {
+      severity: "fail",
+      message: `${entry.id}: LLM config at ${cfg.path} is not parseable as KEY=VALUE lines (loadEnv semantics: '#' comments, optional 'export ' prefix, quoted values) — ${malformedLines.length} malformed line(s) at line ${malformedLines.slice(0, 5).join(", ")}; recreate it from ${entry.install_dir}/.env.sample`,
+    };
+  }
+  const missing = cfg.requires.filter((k) => !keys.includes(k));
+  if (missing.length > 0) {
+    return {
+      severity: cfg.mode === "optional-degrade" ? "warn" : "fail",
+      message:
+        `${entry.id}: LLM config at ${cfg.path} is missing required key(s): ${missing.join(", ")} — ` +
+        (cfg.mode === "optional-degrade"
+          ? `degrading (optional-degrade); the rules engine is unaffected`
+          : `recreate it from ${entry.install_dir}/.env.sample`),
+    };
+  }
+  const empty = cfg.requires.filter((k) => emptyKeys.includes(k));
+  if (empty.length > 0) {
+    return {
+      severity: cfg.mode === "optional-degrade" ? "warn" : "fail",
+      message: `${entry.id}: LLM config at ${cfg.path} has an EMPTY value for required key(s): ${empty.join(", ")} — fill every declared key (the gate never reads or emits values)`,
+    };
+  }
+  return {
+    severity: "pass",
+    message: `${entry.id}: LLM config present at ${cfg.path} (${cfg.mode}; all declared keys present — values never read)`,
+  };
+}
+
+/** True when the path exists and is NOT a directory (a directory at the
+ *  config path is treated as absent — the gate checks a FILE). */
+function isConfigPathAFile(abs: string): boolean {
+  try {
+    return !statSync(abs).isDirectory();
+  } catch {
+    return false;
+  }
+}
 
 /** A deliberately excluded part of the upstream repo (standard §5.2). */
 export interface ExcludedComponent {
@@ -160,6 +363,11 @@ export interface ExternalDepEntry {
    *  nothing gates on it. Unknown values are legal (new-market flexibility)
    *  and WARN via verify V10. */
   market_scope?: string[];
+  /** Optional external-LLM config declaration (v1.5.0, T-20261129-001, design
+   *  docs/designs/2026-11-28-external-llm-config-design.md D1) — dormant:
+   *  NO current dependency declares it (G6 zero behavior change). Not in
+   *  V2_CONTRACT_FIELDS — migration never fabricates a declaration. */
+  config?: ExternalDepConfig;
 }
 
 export interface ExternalDepsManifest {
@@ -192,7 +400,9 @@ export const ENTRY_FIELDS_V1 = [
   "compatibility_test",
   "propagation",
 ] as const;
-/** v2 entry fields (standard §5.2) — the v1 set plus the contract fields. */
+/** v2 entry fields (standard §5.2) — the v1 set plus the contract fields.
+ *  v1.5.0 (T-20261129-001): adds the optional `config` declaration (dormant —
+ *  design docs/designs/2026-11-28-external-llm-config-design.md D1). */
 export const ENTRY_FIELDS_V2 = [
   ...ENTRY_FIELDS_V1,
   "license",
@@ -201,12 +411,15 @@ export const ENTRY_FIELDS_V2 = [
   "excluded_components",
   "license_decision",
   "market_scope",
+  "config",
 ] as const;
 /** The CURRENT (writer) schema's field set. */
 export const ENTRY_FIELDS = ENTRY_FIELDS_V2;
 /** v2 fields a v1 → v2 migration takes from the template seed (standard §5.6).
- *  `market_scope` is deliberately NOT here (T-20261121-001): it is advisory
- *  metadata that spreads via channel-2c verbatim adoption, not migration. */
+ *  `market_scope` (T-20261121-001) and `config` (T-20261129-001) are
+ *  deliberately NOT here: market_scope is advisory metadata and config is a
+ *  project declaration — both spread via channel-2c verbatim adoption, and
+ *  the migration NEVER fabricates a config declaration. */
 export const V2_CONTRACT_FIELDS = ["license", "usage", "adapter", "excluded_components", "license_decision"] as const;
 const REQUIRED_ENTRY_FIELDS: ReadonlyArray<string> = ["id", "repo", "pin", "install", "install_dir", "propagation"];
 const REQUIRED_ENTRY_FIELDS_V2_EXTRA: ReadonlyArray<string> = ["license", "usage", "adapter"];
@@ -266,6 +479,71 @@ export function validateInstallDir(installDir: string, origin: string): void {
   if (parts.some((p) => p === ".." || p === ".")) {
     throw typeErr(origin, `install_dir '${installDir}' must not contain '.' or '..' segments`);
   }
+}
+
+/**
+ * D1 config-declaration validation (v1.5.0, T-20261129-001 — design
+ * docs/designs/2026-11-28-external-llm-config-design.md). Strict: unknown
+ * subfields AND unknown enum values are parse errors (the strict-parser
+ * precedent). Throws with a precise message on any malformed shape.
+ */
+export function validateConfigDeclaration(cfg: unknown, origin: string): ExternalDepConfig {
+  if (!isPlainObject(cfg)) {
+    throw typeErr(origin, `config must be an object with path, requires, mode, materialize (got: ${typeof cfg})`);
+  }
+  const keys = Object.keys(cfg).sort();
+  if (keys.join(",") !== "materialize,mode,path,requires") {
+    throw typeErr(origin, `config must have exactly path, requires, mode, materialize (got: ${keys.join(", ")})`);
+  }
+  const path = cfg.path;
+  if (typeof path !== "string" || path.length === 0) {
+    throw typeErr(origin, `config.path must be a non-empty string`);
+  }
+  if (path.includes("\\")) {
+    throw typeErr(origin, `config.path '${path}' must use forward slashes (project-relative POSIX form)`);
+  }
+  if (isAbsolute(path) || path.startsWith("/")) {
+    throw typeErr(origin, `config.path '${path}' must be project-relative, not absolute`);
+  }
+  const segments = path.split("/").filter((p) => p.length > 0);
+  if (segments.length === 0) throw typeErr(origin, `config.path is empty`);
+  if (segments.some((p) => p === ".." || p === ".")) {
+    throw typeErr(origin, `config.path '${path}' must not contain '.' or '..' segments (no traversal)`);
+  }
+  const requires = cfg.requires;
+  if (!Array.isArray(requires) || requires.length === 0) {
+    throw typeErr(origin, `config.requires must be a non-empty array of env-style key names`);
+  }
+  const seen = new Set<string>();
+  for (let i = 0; i < requires.length; i++) {
+    const k = requires[i];
+    if (typeof k !== "string" || !ENV_KEY_RE.test(k)) {
+      throw typeErr(
+        origin,
+        `config.requires[${i}] must be an env-style key name ([A-Za-z_][A-Za-z0-9_]*, non-empty; got: ${JSON.stringify(k)})`,
+      );
+    }
+    if (seen.has(k)) throw typeErr(origin, `config.requires declares duplicate key '${k}'`);
+    seen.add(k);
+  }
+  if (!(DEP_CONFIG_MODES as readonly string[]).includes(cfg.mode as never)) {
+    throw typeErr(
+      origin,
+      `config.mode must be one of [${DEP_CONFIG_MODES.join(", ")}] (got: ${JSON.stringify(cfg.mode)})`,
+    );
+  }
+  if (!(DEP_CONFIG_MATERIALIZATIONS as readonly string[]).includes(cfg.materialize as never)) {
+    throw typeErr(
+      origin,
+      `config.materialize must be one of [${DEP_CONFIG_MATERIALIZATIONS.join(", ")}] (got: ${JSON.stringify(cfg.materialize)})`,
+    );
+  }
+  return {
+    path: path as string,
+    requires: requires as string[],
+    mode: cfg.mode as ExternalDepConfigMode,
+    materialize: cfg.materialize as ExternalDepConfigMaterialization,
+  };
 }
 
 /** Shell metacharacters — the command templates are tokenized and executed as an
@@ -597,17 +875,30 @@ export function parseExternalDepsManifest(
         }
         entry.market_scope = ms as string[];
       }
+      // config (v1.5.0, T-20261129-001, design D1): optional external-LLM
+      // config declaration, strict-validated. Dormant — no current entry
+      // declares it (design G6).
+      if (rawEntry.config !== undefined) {
+        entry.config = validateConfigDeclaration(rawEntry.config, `${at} (${id}) config`);
+      }
     }
     return entry;
   });
 
-  // Cross-entry rules: adapter outside every install_dir; R3 collisions.
+  // Cross-entry rules: adapter AND config.path outside every install_dir;
+  // R3 collisions.
   const installDirs = dependencies.map((d) => normalizeRel(d.install_dir));
   for (const dep of dependencies) {
     if (dep.adapter && isUnderAnyInstallDir(normalizeRel(dep.adapter), installDirs)) {
       throw typeErr(
         origin,
         `entry '${dep.id}': adapter '${dep.adapter}' sits under an install_dir — the adapter is OUR file and must live outside every external clone (standard §5.2)`,
+      );
+    }
+    if (dep.config && isUnderAnyInstallDir(normalizeRel(dep.config.path), installDirs)) {
+      throw typeErr(
+        origin,
+        `entry '${dep.id}': config.path '${dep.config.path}' sits under an install_dir — the config file is OUR file (the single on-disk copy of the secret) and must live outside every external clone (D1/D2, design 2026-11-28-external-llm-config)`,
       );
     }
   }
@@ -970,9 +1261,13 @@ export function checkUpstreamTags(entry: Pick<ExternalDepEntry, "repo" | "pin">)
     .filter(Boolean)
     .map((l) => l.split(/\t/)[1]?.replace(/^refs\/tags\//, "") ?? "")
     .filter((t) => t.length > 0 && !t.endsWith("^{}"));
+  // U-20261129-006: descending (newest-first) — `[0]` must be the TRUE
+  // newest tag strictly newer than the pin, not the oldest. The previous
+  // ascending comparator made the D3 update pass advance one semver step
+  // per run whenever upstream was more than one step ahead.
   const newer = tags
     .filter((t) => isNewerTag(t, entry.pin))
-    .sort((a, b) => (isNewerTag(a, b) ? 1 : isNewerTag(b, a) ? -1 : 0))[0];
+    .sort((a, b) => (isNewerTag(a, b) ? -1 : isNewerTag(b, a) ? 1 : 0))[0];
   return { ok: true, tags, newer };
 }
 
@@ -1139,25 +1434,33 @@ export function readGitignore(projectDir: string): string {
 }
 
 /**
- * Ensure every manifest install_dir is covered by the project .gitignore (D5).
- * Returns the dirs that were (or in dry-run, would be) appended.
+ * Ensure every manifest install_dir — and every declared external-config path
+ * (v1.5.0, T-20261129-001, design D2 generalization of D5) — is covered by the
+ * project .gitignore. install_dirs are appended as `<dir>/` lines; config
+ * paths are FILES and are appended as exact `<path>` lines (the config file is
+ * the single on-disk copy of the secret and must never be committed). Returns
+ * the paths that were (or in dry-run, would be) appended.
  */
 export function ensureGitignoreCoverage(
   projectDir: string,
   installDirs: string[],
-  opts: { dryRun?: boolean } = {},
+  opts: { dryRun?: boolean; configPaths?: string[] } = {},
 ): { appended: string[] } {
   const appended: string[] = [];
-  if (installDirs.length === 0) return { appended };
+  const configPaths = opts.configPaths ?? [];
+  if (installDirs.length === 0 && configPaths.length === 0) return { appended };
   let content = readGitignore(projectDir);
-  const missing = installDirs.filter((d) => !isGitignoreCovered(content, d));
+  const missingDirs = installDirs.filter((d) => !isGitignoreCovered(content, d));
+  const missingConfigs = configPaths.filter((p) => !isGitignoreCovered(content, p));
+  const missing = [...missingDirs, ...missingConfigs];
   if (missing.length === 0) return { appended };
   if (opts.dryRun) return { appended: missing };
   if (content.length > 0 && !content.endsWith("\n")) content += "\n";
   if (content.length === 0)
     content =
       "# External-dependency install dirs (design 2026-11-07-external-deps-machinery, D5) — never commit an external clone\n";
-  for (const d of missing) content += `${d}/\n`;
+  for (const d of missingDirs) content += `${d}/\n`;
+  for (const p of missingConfigs) content += `${p}\n`;
   writeFileSync(join(projectDir, ".gitignore"), content, "utf8");
   return { appended: missing };
 }
@@ -1263,7 +1566,7 @@ export function fetchProjectExternalDeps(
   result.gitignoreAppended = ensureGitignoreCoverage(
     projectDir,
     selected.map((d) => d.install_dir),
-    { dryRun: opts.dryRun },
+    { dryRun: opts.dryRun, configPaths: selected.filter((d) => d.config).map((d) => d.config!.path) },
   ).appended;
   return result;
 }
@@ -1271,7 +1574,7 @@ export function fetchProjectExternalDeps(
 // ── Verify (standard §5.3 — V1-V10; backs scripts/external-deps.ts verify) ────
 
 export interface VerifyFinding {
-  check: "V1" | "V2" | "V3" | "V3a" | "V4" | "V5" | "V6" | "V7" | "V8" | "V9" | "V10";
+  check: "V1" | "V2" | "V3" | "V3a" | "V4" | "V5" | "V6" | "V7" | "V8" | "V9" | "V10" | "V11";
   id: string | null;
   severity: GateSeverity;
   message: string;
@@ -1404,8 +1707,8 @@ export function scanExcludedComponents(
 
 /**
  * Run the standard §5.3 verify checks over a project. `manifestOnly` limits
- * the run to the offline manifest checks (V1-V5 + V3a + V10) — the commit-time
- * and CI legs (E3/E4). Never touches the network.
+ * the run to the offline manifest checks (V1-V5 + V3a + V10 + V11) — the
+ * commit-time and CI legs (E3/E4). Never touches the network.
  */
 export function verifyProjectExternalDeps(
   projectDir: string,
@@ -1460,6 +1763,26 @@ export function verifyProjectExternalDeps(
             message: `${dep.id}: ${dep.install_dir} is NOT covered by .gitignore — an external clone must never be committed (D5)`,
           },
     );
+    // D2 generalization (v1.5.0, T-20261129-001): a declared config path is the
+    // single on-disk copy of the secret — same never-commit rationale as the
+    // clone itself. Absent config → no row (output stays byte-stable).
+    if (dep.config) {
+      findings.push(
+        isGitignoreCovered(gitignore, dep.config.path)
+          ? {
+              check: "V3",
+              id: dep.id,
+              severity: "pass",
+              message: `${dep.id}: config path ${dep.config.path} covered by .gitignore`,
+            }
+          : {
+              check: "V3",
+              id: dep.id,
+              severity: "fail",
+              message: `${dep.id}: config path ${dep.config.path} is NOT covered by .gitignore — the external-config file carries secrets and must never be committed (D2)`,
+            },
+      );
+    }
     const conv = evaluateInstallDirConvention(dep);
     findings.push({ check: "V3a", id: dep.id, severity: conv.severity, message: conv.message });
     if (dep.adapter) {
@@ -1515,6 +1838,13 @@ export function verifyProjectExternalDeps(
             },
       );
     }
+    // V11 (v1.5.0, T-20261129-001, design D6): external-config presence gate.
+    // Offline + file-based (operator session and 03:00 batch agree); absent
+    // config declaration → no row (criterion 1); required + absent/malformed
+    // → FAIL with the D4 remediation message; optional-degrade → INFO-class
+    // rows only. VALUE-BLIND: key names and emptiness flags only.
+    const cfgCheck = evaluateConfigRequirement(dep, projectDir);
+    if (cfgCheck) findings.push({ check: "V11", id: dep.id, severity: cfgCheck.severity, message: cfgCheck.message });
     if (opts.manifestOnly) continue;
 
     const dest = resolve(projectDir, dep.install_dir);

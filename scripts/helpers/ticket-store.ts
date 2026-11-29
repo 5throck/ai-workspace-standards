@@ -1,5 +1,39 @@
 #!/usr/bin/env bun
-// @version 1.16.0
+// @version 1.18.0
+// v1.18.0 (2026-11-29, T-20261129-016 — ticket-store id allocator race):
+//          two hardening changes to create's id allocation. (1) PAIR-SCOPED
+//          LOCK: createTicket held only the lock of its target directory
+//          (`tickets/governance/.ticket-lock` for manual creates,
+//          `tickets/.ticket-lock` for service creates) while nextSeqGuess
+//          allocates from ONE namespace scanned across BOTH stores + BOTH
+//          archives (v1.4.1/v1.16.0) — a service create and a governance
+//          create in flight together took different locks, could both guess
+//          the same seq, and (writing DIFFERENT paths) both succeeded past
+//          the linkSync EEXIST backstop: a duplicate id across stores that
+//          resurfaces as AmbiguousTicketError / move shadowing. create now
+//          runs under withTicketPairLock — both live-store locks, canonical
+//          service-then-governance order, so the scan's subject is covered by
+//          the mutual exclusion (2026-11-29 03:28/03:33 incident: two
+//          sequential manual creates both minted T-20261129-014; within one
+//          tree the EEXIST retry makes an overwrite impossible, so the first
+//          file must have been removed/never-materialized between the two
+//          writes — the existence guard below is the last-mile backstop for
+//          exactly that class). (2) CANDIDATE EXISTENCE GUARD: the allocation
+//          loop now skips (bumps past) a candidate id whose file existsSync
+//          at write time — closing the TOCTOU window between the readdir
+//          scan and the write for writers that do not go through linkSync
+//          (restoreTicket, repair tooling, out-of-band copies). The
+//          documented residual limit (spec §2, T-20261127-001b) is
+//          unchanged: a DIFFERENT checkout's tree is invisible here.
+// v1.17.0 (2026-11-29, T-20261129-013 — spec
+//          docs/designs/2026-11-29-ticket-manual-description-design.md, DEC-20261129-002):
+//          `description?: string` joins CreateTicketInput and is written by the
+//          createTicket object literal (`description: input.description`) — without
+//          the literal write the field can never persist regardless of typing
+//          (createTicketUnlocked builds an explicit field-by-field literal; the yaml
+//          dump skips undefined keys, so absent stays absent on every legacy ticket).
+//          Shape validation lives in the schema (validateTicket v1.13.0); the store
+//          adds no rule of its own.
 // v1.16.0 (2026-11-27, spec docs/designs/2026-11-27-ticket-store-drift-and-nextid-design.md,
 //          T-20261127-001): (a) typed AmbiguousTicketError — resolveTicketLocation's two
 //          ambiguous throws (BOTH stores / BOTH archives) now carry structured
@@ -198,8 +232,16 @@ function readLockOwner(lockDir: string): string {
  * whose lock was stolen after a pathological >30s operation cannot delete the
  * new holder's lock. NOT re-entrant: nested calls deadlock on the timeout. */
 export function withTicketLock<T>(dir: string, holder: string, fn: () => T): T {
-  mkdirSync(dir, { recursive: true });
-  const lockDir = join(dir, ".ticket-lock");
+  return withSingleTicketLock(dir, holder, fn);
+}
+
+/** v1.18.0 (T-20261129-016): single-directory lock body extracted from
+ * withTicketLock so the pair lock can compose two acquisitions. Semantics
+ * byte-identical to the historical withTicketLock (stale takeover, owner
+ * token release, poll deadline). */
+function withSingleTicketLock<T>(lockParent: string, holder: string, fn: () => T): T {
+  mkdirSync(lockParent, { recursive: true });
+  const lockDir = join(lockParent, ".ticket-lock");
   const token = randomBytes(8).toString("hex");
   const deadline = Date.now() + ticketLockTimeoutMs();
   for (;;) {
@@ -252,6 +294,25 @@ export function withTicketLock<T>(dir: string, holder: string, fn: () => T): T {
       /* lock already gone (stale-taken) — nothing to release */
     }
   }
+}
+
+/** v1.18.0 (T-20261129-016): pair-scoped lock for store operations that read or
+ * allocate across BOTH live stores — the same pair `storeScanDirs` derives.
+ * The id namespace is store-pair-wide (v1.4.1/v1.16.0 scans) but the historical
+ * per-directory lock let a service create (tickets/.ticket-lock) and a
+ * governance create (tickets/governance/.ticket-lock) run concurrently against
+ * one namespace: both could guess the same seq and both succeed past the
+ * linkSync EEXIST backstop (different target paths never collide) — a
+ * duplicate id across stores. Both live-store locks are taken in CANONICAL
+ * order (service first, governance second — every caller goes through this one
+ * function, so the acquisition order is total and deadlock-free) and released
+ * in reverse. Archives stay unlocked: their writers (archive/restore) carry
+ * their own discipline, and the candidate-existence guard in
+ * createTicketUnlocked is the last-mile backstop. */
+export function withTicketPairLock<T>(dir: string, holder: string, fn: () => T): T {
+  const governanceDir = basename(dir) === "governance" ? dir : join(dir, "governance");
+  const serviceDir = basename(dir) === "governance" ? dirname(dir) : dir;
+  return withSingleTicketLock(serviceDir, holder, () => withSingleTicketLock(governanceDir, holder, fn));
 }
 
 /** T-20261001-017 — raw parse WITHOUT validateTicket. The repair path for a corrupt or
@@ -349,6 +410,10 @@ export interface CreateTicketInput {
   /** v1.14.0 (hub-consolidation §4.5): delegation target hub metadata
    * (`--hub <name>`); optional, validated co-<slug> by the ticket schema. */
   hub?: string;
+  /** v1.17.0 (T-20261129-013): multi-paragraph manual-ticket context
+   * (`--description "<text>"`); optional, validated (non-empty, ≤2000 chars)
+   * by the ticket schema when present. Written only by the manual CLI path. */
+  description?: string;
 }
 
 export interface CreateTicketOptions {
@@ -429,9 +494,13 @@ function findDuplicateByTitle(dir: string, input: CreateTicketInput): Ticket | n
  * (fails EEXIST on an id collision — no empty-file window), retrying on EEXIST.
  * v1.15.0: the whole operation runs under the shared ticket lock, and an exact
  * normalized-title duplicate across both stores is refused (DuplicateTicketError)
- * unless opts.allowDuplicate is set. */
+ * unless opts.allowDuplicate is set.
+ * v1.18.0 (T-20261129-016): the lock is PAIR-scoped (withTicketPairLock) — the
+ * allocation scan reads both live stores, so the mutual exclusion must cover
+ * both; the historical per-target-directory lock let service and governance
+ * creates race one namespace under different locks. */
 export function createTicket(dir: string, input: CreateTicketInput, opts: CreateTicketOptions = {}): Ticket {
-  return withTicketLock(dir, "create", () => createTicketUnlocked(dir, input, opts));
+  return withTicketPairLock(dir, "create", () => createTicketUnlocked(dir, input, opts));
 }
 
 /** Core create — caller MUST already hold the ticket lock (see withTicketLock). */
@@ -450,6 +519,14 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
     const seq = nextSeqGuess(dir, prefix) + attempt;
     const id = `${prefix}-${String(seq).padStart(3, "0")}`;
     const path = ticketPath(dir, id);
+    // v1.18.0 (T-20261129-016): candidate existence guard — bump until free.
+    // The scan (nextSeqGuess) and the write are not atomic against writers
+    // that materialize files without going through this loop's linkSync
+    // (restoreTicket, repair tooling, an out-of-band copy landing between the
+    // readdir and the write): a candidate whose path existsSync at write time
+    // is skipped, never overwritten. The linkSync EEXIST below remains the
+    // concurrency backstop; this guard catches the missed-scan shapes.
+    if (existsSync(path)) continue;
     const ticket: Ticket = {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       id,
@@ -460,6 +537,7 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
       priority: input.priority,
       not_before: input.not_before,
       hub: input.hub,
+      description: input.description,
       status: "backlog",
       attempts: 0,
       created_at: kstIso(),

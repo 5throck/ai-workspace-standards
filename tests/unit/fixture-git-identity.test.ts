@@ -98,6 +98,7 @@ const TESTS_UNIT_DIR = join(REPO_ROOT, "tests", "unit");
  */
 const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "external-deps-cli.test.ts",
+  "external-deps-negative-config-gate.test.ts",
   "external-deps-reconcile-adoption.test.ts",
   "external-deps.test.ts",
   "fixture-git-identity.test.ts",
@@ -131,6 +132,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "validate-decisions-gitignore.test.ts",
   "validate-decisions.test.ts",
   "workspace-hygiene.test.ts",
+  "prune-merged-branches.test.ts",
 ];
 
 /** The pin, factored so the planted-file test can run it against a scratch root. */

@@ -149,5 +149,11 @@
     "profiles_dir": "docs/countries",
     "supported": [],
     "default": null
+  },
+  "designLint": {
+    "enabled": true,
+    "scanRoots": [
+      "playground/src"
+    ]
   }
 }
