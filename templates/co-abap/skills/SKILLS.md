@@ -6,12 +6,12 @@ Curated registry for the co-abap skills (T-20260925-005). One row per skill dire
 
 | skill | version | status | owner | last_reviewed | removal-date | notes |
 |-------|---------|--------|-------|---------------|--------------|-------|
-| `abap-code-review` | 1.0.0 | active | code-writer | 2026-08-25 | — | co-abap only — Use when reviewing ABAP source for Clean ABAP conformance before object activation, transport… |
-| `abap-dev` | 1.2.0 | active | code-writer | 2026-10-12 | — | co-abap only — Use when working on SAP ABAP development tasks — provides specialized workflows for BAPI… |
-| `desktop-app-fallback` | 1.0.0 | active | test-runner | 2026-08-15 | — | co-abap only — Manual Post-Write QA chain for Claude Code Desktop App (hooks don't fire) |
-| `dump-monitor` | 1.0.0 | active | devops-admin | 2026-08-15 | — | co-abap only — Use when checking SAP system health, investigating reported errors, or performing a periodic… |
-| `performance-tuning` | 1.0.0 | active | dba | 2026-08-15 | — | co-abap only — Use when investigating slow ABAP programs, expensive SQL statements, or reviewing performance risk… |
-| `post-write-chain` | 1.1.0 | active | test-runner | 2026-08-15 | — | co-abap only — Use after ANY WriteSource, EditSource, or Activate operation on SAP ABAP objects |
+| `abap-code-review` | 1.0.2 | active | code-writer | 2026-10-12 | — | co-abap only — Use when reviewing ABAP source for Clean ABAP conformance before object activation, transport… |
+| `abap-dev` | 1.3.0 | active | code-writer | 2026-10-12 | — | co-abap only — Use when working on SAP ABAP development tasks — provides specialized workflows for BAPI… |
+| `desktop-app-fallback` | 1.0.1 | active | test-runner | 2026-10-10 | — | co-abap only — Manual Post-Write QA chain for Claude Code Desktop App (hooks don't fire) |
+| `dump-monitor` | 1.0.1 | active | devops-admin | 2026-10-10 | — | co-abap only — Use when checking SAP system health, investigating reported errors, or performing a periodic… |
+| `performance-tuning` | 1.0.1 | active | dba | 2026-10-10 | — | co-abap only — Use when investigating slow ABAP programs, expensive SQL statements, or reviewing performance risk… |
+| `post-write-chain` | 1.3.2 | active | test-runner | 2026-10-10 | — | co-abap only — Use after ANY WriteSource, EditSource, or Activate operation on SAP ABAP objects |
 | `sap-co` | 1.0.0 | active | co-analyst | 2026-08-15 | — | co-abap only — Use when working on CO module tasks — cost center accounting, internal orders, CO-PA profitability… |
 | `sap-fi` | 1.0.0 | active | fi-analyst | 2026-08-15 | — | co-abap only — Use when working on FI module tasks — journal entries, account determination, G/L, accounts… |
 | `sap-le` | 1.0.0 | active | le-analyst | 2026-08-15 | — | co-abap only — Use when working on LE module tasks — shipping, transport, warehouse management, delivery… |
