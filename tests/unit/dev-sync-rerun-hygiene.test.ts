@@ -48,7 +48,10 @@
  * single-line HTML comment (the marker) does not fail the block-start
  * well-formedness rule, while prose still does.
  *
- * @version 1.0.0
+ * @version 1.1.0 (1.1.0: memory-driver prelude gains the T-20261129-025 free
+ *          variables — s0Paths/snapshotFailed/agentStagedAtStart recomputed
+ *          with production command shapes, plus DRIVER_SNAPSHOT_FAIL and
+ *          DRIVER_CREATE_AFTER_S0 hooks; every pre-1.1.0 case unchanged.)
  */
 import { describe, test, expect, afterEach } from 'bun:test';
 import * as fs from 'node:fs';
@@ -198,6 +201,7 @@ function buildMemoryDriver(block: string): string {
     `const fs = nodeFs;`,
     `import * as nodePath from 'node:path';`,
     `const path = nodePath;`,
+    `import { parseStatusPorcelain } from ${JSON.stringify(gitStatusLibPath)};`,
     `const GREEN = '\\x1b[32m';`,
     `const RED = '\\x1b[31m';`,
     `const YELLOW = '\\x1b[33m';`,
@@ -205,6 +209,31 @@ function buildMemoryDriver(block: string): string {
     `const DIM = '\\x1b[2m';`,
     `const RESET = '\\x1b[0m';`,
     `const msg = process.env.DRIVER_MSG || 'test: default subject';`,
+    // T-20261129-025: the step-2 block now consumes the pre-flight S0 snapshot
+    // (s0Paths / snapshotFailed) and the start-of-run staged set
+    // (agentStagedAtStart) — free variables computed BEFORE the sliced region
+    // in production. The prelude recomputes them from the scratch repo with the
+    // same command shapes as the production pre-flight, so tests control them
+    // by arranging the repo before the driver runs; DRIVER_SNAPSHOT_FAIL
+    // forces the fail-open path, DRIVER_CREATE_AFTER_S0 creates a file between
+    // the S0 snapshot and the block's own status capture (the deterministic
+    // post-S0 shape).
+    `let s0Paths = new Set<string>();`,
+    `let snapshotFailed = false;`,
+    `try {`,
+    `  const s0Res = await $\`git status --porcelain=v1 -z -uall\`.quiet().nothrow();`,
+    `  if (s0Res.exitCode !== 0) throw new Error(s0Res.stderr.toString());`,
+    `  s0Paths = parseStatusPorcelain(s0Res.stdout.toString());`,
+    `} catch {`,
+    `  snapshotFailed = true;`,
+    `}`,
+    `if (process.env.DRIVER_SNAPSHOT_FAIL === '1') snapshotFailed = true;`,
+    `if (process.env.DRIVER_CREATE_AFTER_S0) nodeFs.writeFileSync(process.env.DRIVER_CREATE_AFTER_S0, 'after-s0\\n');`,
+    `let agentStagedAtStart = null;`,
+    `if (process.env.DRIVER_SNAPSHOT_FAIL !== '1') {`,
+    `  const stagedRes = await $\`git diff --cached --name-only -z\`.quiet().nothrow();`,
+    `  if (stagedRes.exitCode === 0) agentStagedAtStart = stagedRes.stdout.toString().split('\\0').filter(Boolean);`,
+    `}`,
     // T-20261118-003: the step-2 replace path consults the union gate's debt
     // inventory (owedBlocks) and classifies segments with parseBlocks — both
     // free variables the verbatim block references. The namespace fallback
@@ -221,12 +250,16 @@ function buildMemoryDriver(block: string): string {
   ].join('\n');
 }
 
-function runMemoryDriver(repo: ScratchRepo, msg: string): { exitCode: number; stdout: string } {
+function runMemoryDriver(
+  repo: ScratchRepo,
+  msg: string,
+  env: Record<string, string> = {},
+): { exitCode: number; stdout: string } {
   const driverPath = path.join(repo.root, '.driver-memory.ts');
   fs.writeFileSync(driverPath, buildMemoryDriver(extractMemoryBlock()));
   const proc = Bun.spawnSync([process.execPath, driverPath], {
     cwd: repo.root,
-    env: { ...process.env, TZ: 'UTC', DRIVER_MSG: msg },
+    env: { ...process.env, TZ: 'UTC', DRIVER_MSG: msg, ...env },
     stdout: 'pipe',
     stderr: 'pipe',
   });

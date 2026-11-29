@@ -81,7 +81,9 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // v1.56.0 (2026-11-29, U-20261129-005): step 4.64 Graph Delta Log bump — pin moved.
     // v1.56.1 (2026-11-29, T-20261129-021): 3.88 guidance wording gains the
     // restore-file pointer — pin moved.
-    expect(src).toMatch(/@version 1\.56\.1/);
+    // v1.57.0 (2026-11-29, T-20261129-025): step 2 session-block pre-existing
+    // exclusion — pin moved.
+    expect(src).toMatch(/@version 1\.57\.0/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });
