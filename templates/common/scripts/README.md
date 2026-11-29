@@ -48,6 +48,23 @@ never modifies the tree, never pushes.
 **Usage**: `bun scripts/resync-audit.ts [--project <path>]... [--json] [--snapshot-dir <dir>]`
 **Runs automatically**: never automatic — operator-invoked via the `project-resync` skill
 
+#### `prune-merged-branches.ts`
+**Purpose**: Fleet-wide LOCAL merged-branch pruner (design
+docs/designs/2026-11-29-prune-merged-branches-design.md, T-20261129-022). For each fleet
+member repo (enumerated via fleet-list.ts --json — never hardcoded), reports and optionally
+deletes LOCAL branches fully merged into the repo's default branch (main). DRY RUN by
+default — nothing is deleted without --apply. Safety rails: `git branch -d` ONLY (the safe
+flag — git refuses unmerged; the force spelling appears nowhere in the script); never the
+default branch or the currently checked out branch; branches checked out in ANY worktree
+(git worktree list --porcelain) are protected; git fetch --prune first (failure warns, does
+not block — candidate math reads local refs only) then git branch --merged <default>
+defines the candidates; repos with an in-progress REBASE_HEAD/MERGE_HEAD are skipped
+entirely (a dirty tree or non-default checkout is still safe — branch deletion does not
+touch the working tree). Per-repo report: candidates, deleted, skipped (with reasons).
+**Usage**: `bun scripts/prune-merged-branches.ts [--apply] [--json] [--repo Projects/co-x] [--root <path>]`
+**Runs automatically**: never automatic — operator-invoked (fleet hygiene; wiring into the
+nightly loop would be a separate owner decision, design §8)
+
 #### `skill-graph-fleet-report.ts`
 **Purpose**: Read-only fleet analytics over the per-project skill-graph projections
 (skill-graph-analytics skill Step 1). Loads the root `docs/skill-graph.json` plus every
