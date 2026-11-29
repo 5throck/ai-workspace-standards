@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: 733fa8d1759d5ba2ff9ee528ef3934b98ca17767b1c2a1a552aee4ef34f41596
+translated_from_hash: 65fd44fdaee293c82ec223be465a5351afe84b3c61e529575e09906c67ba6022
 lang: ko
 lang_reason: source-material
 ---

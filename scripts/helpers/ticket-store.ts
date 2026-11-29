@@ -1,5 +1,31 @@
 #!/usr/bin/env bun
-// @version 1.19.0
+// @version 1.20.0
+// v1.20.0 (2026-11-29, T-20261129-028 — spec
+//          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
+//          mirrorTicketStore(sourceRoot, targetRoot, opts) + planTicketStoreMirror
+//          — the sanctioned store-resolution companion to §3-C's
+//          restoreTicketFile. Fresh detached git worktrees share .git but NOT
+//          the store's untracked/ignored halves (service tickets + archive are
+//          gitignored; governance yamls created post-branch-point are
+//          untracked), so dev-sync 3.87 FATALed on every fresh-worktree train
+//          (7+ on 2026-11-29 alone) and agents fell back to unsanctioned raw
+//          `cp`. mirrorTicketStore copies the four store subtrees (service
+//          live + service archive + governance live + governance archive)
+//          byte-identically into the invoking tree — lock objects
+//          (.ticket-lock*) and atomic-write residue (*.tmp-*) excluded — under
+//          the SOURCE pair lock (withTicketPairLock, canonical service→
+//          governance order) with the plan re-computed inside the lock,
+//          skipping byte-identical targets and refusing ALL-OR-NOTHING (zero
+//          partial writes) when any target exists with differing bytes. A
+//          transport, not a repair: mirrored bytes are never re-dumped or
+//          re-validated, and nothing is staged. Option (a) — root-anchored
+//          store resolution — was rejected in the spec: root discovery inside
+//          a worktree resolves to that worktree's own empty tickets/, and
+//          aliasing the shared checkout's store across trees would put two
+//          trees' writers on one lock scope (the lost-update class §3-B
+//          closed). dev-sync 3.87/3.88 auto-mirror ruled OFF — gates stay
+//          read-only/lock-free; their fix strings name
+//          `ticket.ts mirror-store --from <main-checkout-root>` instead.
 // v1.19.0 (2026-11-29, T-20261129-021, spec
 //          docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md,
 //          DEC-20261129-005 — the four approved defaults: auto mode,
@@ -187,6 +213,7 @@ import {
   rmSync,
   linkSync,
   unlinkSync,
+  type Dirent,
 } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { join, dirname, basename, relative, resolve, isAbsolute } from "node:path";
@@ -1635,6 +1662,238 @@ export function restoreTicketFile(targetStoreDir: string, sourcePath: string): T
     );
   }
   return readTicketRaw(targetStoreDir, id);
+}
+
+// ── v1.20.0 (T-20261129-028): sanctioned store mirror for fresh worktrees ─────
+// Spec docs/designs/2026-11-29-ticket-store-root-resolution-design.md. A fresh
+// detached git worktree shares .git but NOT untracked/ignored files, so the
+// live store's gitignored halves (tickets/*.yaml, tickets/archive/) and the
+// not-yet-committed governance yamls physically exist only in the checkout
+// they were created in. dev-sync 3.87 resolves its stores cwd-relative, so
+// every fresh-worktree landing train FATALed until the store was hand-copied.
+// This helper is the sanctioned form of that copy — see the header changelog
+// for the option-(a) rejection and the auto-mirror ruling.
+
+/** One file in a mirror plan. */
+export interface MirrorEntry {
+  /** Path relative to the workspace root (e.g. tickets/T-20261129-001.yaml). */
+  relPath: string;
+  /** copy = target absent; skip-identical = target bytes equal; conflict =
+   * target exists with differing bytes (blocks an apply, all-or-nothing). */
+  action: "copy" | "skip-identical" | "conflict";
+  source: string;
+  target: string;
+  /** Byte sizes, when both sides exist (conflict and skip-identical rows). */
+  sourceBytes?: number;
+  targetBytes?: number;
+}
+
+export interface MirrorPlan {
+  entries: MirrorEntry[];
+  copyCount: number;
+  skipCount: number;
+  conflicts: MirrorEntry[];
+  /** Non-regular entries (symlinks etc.) observed and skipped, never followed. */
+  skippedIrregular: string[];
+}
+
+/** The four mirrored subtrees, relative to the workspace root, in canonical
+ * order (service first, governance second — mirrors the pair-lock order).
+ * The two LIVE store roots are non-recursive by design: a live store is a
+ * flat directory of <id>.yaml files plus lock artifacts, and recursing would
+ * drag in arbitrary sibling content (an agent's scratch dir under tickets/
+ * must not travel). The two ARCHIVE roots recurse (archive layouts may nest). */
+const MIRROR_REL_DIRS: Array<{ rel: string; recursive: boolean }> = [
+  { rel: join("tickets"), recursive: false },
+  { rel: join("tickets", "archive"), recursive: true },
+  { rel: join("tickets", "governance"), recursive: false },
+  { rel: join("tickets", "governance", "archive"), recursive: true },
+];
+
+/** Lock objects (.ticket-lock dir, .ticket-lock.flock, .ticket-lock.owner) and
+ * atomic-write residue (${final}.tmp-${pid}-${ts}) never mirror — transient
+ * state of the SOURCE tree, and stale lock artifacts must not resurrect as
+ * fresh ones. */
+function isMirrorExcluded(name: string): boolean {
+  return name.startsWith(".ticket-lock") || name.includes(".tmp-");
+}
+
+function walkMirrorDir(absDir: string, relDir: string, targetRoot: string, plan: MirrorPlan, recursive: boolean): void {
+  let dirents: Dirent[];
+  try {
+    dirents = readdirSync(absDir, { withFileTypes: true });
+  } catch {
+    return; // absent subtree contributes nothing (fresh worktree archives)
+  }
+  for (const entry of dirents) {
+    if (isMirrorExcluded(entry.name)) continue;
+    const abs = join(absDir, entry.name);
+    const rel = join(relDir, entry.name);
+    if (!entry.isFile()) {
+      if (entry.isDirectory() && recursive) walkMirrorDir(abs, rel, targetRoot, plan, recursive);
+      else if (!entry.isDirectory()) plan.skippedIrregular.push(rel);
+      continue;
+    }
+    const target = join(targetRoot, rel);
+    // A ticket store contains ticket yaml files — nothing else travels.
+    // Non-yaml entries (.DS_Store, editor scratch) are local noise of the
+    // source tree (dogfood finding, T-20261129-028 apply train).
+    if (!entry.name.endsWith(".yaml")) continue;
+    let sourceBytes: Buffer;
+    try {
+      sourceBytes = readFileSync(abs);
+    } catch {
+      continue; // vanished mid-walk — the re-plan inside the lock is authoritative
+    }
+    if (!existsSync(target)) {
+      plan.entries.push({ relPath: rel, action: "copy", source: abs, target });
+      plan.copyCount++;
+      continue;
+    }
+    const targetBytes = readFileSync(target);
+    if (sourceBytes.equals(targetBytes)) {
+      plan.entries.push({
+        relPath: rel,
+        action: "skip-identical",
+        source: abs,
+        target,
+        sourceBytes: sourceBytes.length,
+        targetBytes: targetBytes.length,
+      });
+      plan.skipCount++;
+    } else {
+      plan.entries.push({
+        relPath: rel,
+        action: "conflict",
+        source: abs,
+        target,
+        sourceBytes: sourceBytes.length,
+        targetBytes: targetBytes.length,
+      });
+      plan.conflicts.push(plan.entries[plan.entries.length - 1]);
+    }
+  }
+}
+
+/** Module-level context for the walker (the walk signature stays two-arg so
+ * tests can call planTicketStoreMirror without plumbing). Set per call. */
+let MIRROR_PLAN_CONTEXT = { targetRoot: "" };
+
+/** Read-only plan of what mirrorTicketStore would do. Lock-free (best-effort
+ * view, consistent with the dry-run convention); an APPLY always re-plans
+ * inside the source pair lock — a plan computed outside is stale by
+ * definition. */
+export function planTicketStoreMirror(sourceRoot: string, targetRoot: string): MirrorPlan {
+  const sourceTickets = join(resolve(sourceRoot), "tickets");
+  const targetTickets = join(resolve(targetRoot), "tickets");
+  assertMirrorRoots(sourceTickets, targetTickets);
+  const plan: MirrorPlan = { entries: [], copyCount: 0, skipCount: 0, conflicts: [], skippedIrregular: [] };
+  const resolvedTargetRoot = resolve(targetRoot);
+  for (const { rel, recursive } of MIRROR_REL_DIRS) {
+    walkMirrorDir(join(resolve(sourceRoot), rel), rel, resolvedTargetRoot, plan, recursive);
+  }
+  return plan;
+}
+
+/** Shared pre-lock validation for both plan and apply: the source store must
+ * exist, and the two resolved stores must neither coincide nor contain one
+ * another (cross-tree aliasing / self-mirror guard). */
+function assertMirrorRoots(sourceTickets: string, targetTickets: string): void {
+  if (!existsSync(sourceTickets)) {
+    throw new Error(`[ticket-store] mirror-store: source store not found at ${sourceTickets}`);
+  }
+  if (
+    sourceTickets === targetTickets ||
+    isInside(sourceTickets, targetTickets) ||
+    isInside(targetTickets, sourceTickets)
+  ) {
+    throw new Error(
+      `[ticket-store] mirror-store: source and target stores overlap (${sourceTickets} vs ${targetTickets}) — refusing (self/overlap guard)`,
+    );
+  }
+}
+
+/** Containment probe without symlink resolution (path-shape only — the walk
+ * above never follows symlinks). */
+function isInside(parent: string, child: string): boolean {
+  const rel = relative(parent, child);
+  return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
+}
+
+/** v1.20.0 (T-20261129-028, spec
+ * docs/designs/2026-11-29-ticket-store-root-resolution-design.md): the
+ * sanctioned byte-identical store mirror from a source workspace (usually the
+ * shared checkout) into the invoking tree (usually a fresh detached worktree)
+ * — the store-resolution companion to §3-C's restoreTicketFile.
+ *
+ * Contract:
+ * 1. Scope is exactly the four store subtrees (service live, service archive,
+ *    governance live, governance archive); lock objects (.ticket-lock*) and
+ *    atomic-write residue (*.tmp-*) are excluded at every level.
+ * 2. The SOURCE pair lock is held for the whole apply (withTicketPairLock,
+ *    canonical service→governance order, holder "mirror-store") and the plan
+ *    is re-computed INSIDE it — a concurrent create/move cannot tear the
+ *    copy. The TARGET store is not locked: it is the invoking train's own
+ *    fresh tree (documented; no cross-tree lock scope).
+ * 3. All-or-nothing by default: any conflict (target exists, differing bytes)
+ *    throws listing every conflict with both byte sizes and writes NOTHING —
+ *    the mirrored tree must not silently diverge from the live store.
+ *    opts.absentOnly (CLI --absent-only) is the ONE explicit exception, added
+ *    on the apply train's own dogfood (T-20261129-028, design §3.1 amendment):
+ *    against a foreign-occupied main checkout the conflicts are the SOURCE
+ *    side's in-flight tracked-ticket edits the target legitimately does not
+ *    take, and refusing wholesale also withholds the conflict-free payload
+ *    (the gitignored service store + untracked governance yamls — exactly
+ *    what a fresh worktree lacks). absentOnly copies only target-absent
+ *    files, never overwrites, and the caller reports the skipped conflicts
+ *    loudly; default mode is unchanged.
+ * 4. Byte identity by construction: readFileSync → `<target>.tmp-…` →
+ *    renameSync; content is never re-dumped or schema-validated (a transport,
+ *    not a repair — restoreTicketFile owns the repair semantics).
+ * 5. Nothing is staged — no git invocation anywhere in this path; residency
+ *    is governed by the existing .gitignore rules, and the sync pipeline owns
+ *    staging. */
+export function mirrorTicketStore(
+  sourceRoot: string,
+  targetRoot: string,
+  opts: { apply?: boolean; absentOnly?: boolean } = {},
+): MirrorPlan {
+  const apply = opts.apply !== false;
+  const absentOnly = opts.absentOnly === true;
+  if (!apply) return planTicketStoreMirror(sourceRoot, targetRoot);
+  // Validate BEFORE the lock: lock acquisition mkdirs its lock dir, which
+  // would otherwise materialize <source>/tickets/ out of thin air and let a
+  // missing source store slip past validation.
+  const sourceTickets = join(resolve(sourceRoot), "tickets");
+  const targetTickets = join(resolve(targetRoot), "tickets");
+  assertMirrorRoots(sourceTickets, targetTickets);
+  const plan = withTicketPairLock(sourceTickets, "mirror-store", () => {
+    // Re-plan INSIDE the lock: the authoritative snapshot.
+    const fresh = planTicketStoreMirror(sourceRoot, targetRoot);
+    if (fresh.conflicts.length > 0 && !absentOnly) {
+      const lines = fresh.conflicts
+        .map((c) => `   ${c.relPath}: source ${c.sourceBytes} bytes vs target ${c.targetBytes} bytes`)
+        .join("\n");
+      throw new Error(
+        `[ticket-store] mirror-store: ${fresh.conflicts.length} conflicting file(s) — refusing (all-or-nothing, nothing written):\n${lines}\n` +
+          `   Inspect each divergence: the mirrored tree must not silently diverge from the live store. ` +
+          `Resolve consciously (align or remove the target file), pass --dry-run to survey first, ` +
+          `or pass --absent-only when the conflicts are the SOURCE side's in-flight tracked edits ` +
+          `the target tree legitimately does not take (e.g. a foreign-occupied main checkout) — ` +
+          `absent-only copies only the files the target tree lacks and never overwrites.`,
+      );
+    }
+    for (const entry of fresh.entries) {
+      if (entry.action !== "copy") continue;
+      mkdirSync(dirname(entry.target), { recursive: true });
+      const bytes = readFileSync(entry.source);
+      const tmpPath = `${entry.target}.tmp-${process.pid}-${Date.now()}`;
+      writeFileSync(tmpPath, bytes);
+      renameSync(tmpPath, entry.target);
+    }
+    return fresh;
+  });
+  return plan;
 }
 
 export function loadCatalog(catalogPath: string): Catalog {

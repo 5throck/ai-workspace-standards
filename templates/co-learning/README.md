@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: c405f4ff57f59faf19800e03df7a9761021cdb461d623211e26c23af8c21ded8
+content_hash: df60c3e966c7888ec960801d0a194cd5a4edf5eb24fa088f54a4fce8eff0f696
 ---
 
 # co-learning
@@ -122,4 +122,4 @@ This variant focuses on learning and assessment workflows: question-bank quality
 
 ---
 
-*Last Updated: 2026-11-29*
+*Last Updated: 2026-11-30*

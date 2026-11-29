@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: af70cf2d1d21894fc52868811e543aba901f65ff639a4e3bf4dcbe654786fd82
+content_hash: 9f085aeb11c4edeb7940575e11b7415f4b3279a346f798af1355afafff81c67b
 ---
 
 # co-deck
@@ -136,4 +136,4 @@ This variant focuses on lecture and presentation material production — from re
 
 ---
 
-*Last Updated: 2026-11-29*
+*Last Updated: 2026-11-30*

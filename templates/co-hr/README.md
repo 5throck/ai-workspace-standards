@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 5c8a040ef195e29fad1ae280db80838cad94d7744293fd07b787fe72d9092e00
+content_hash: a128a0779093434b8e3a0cfa0dfd2534fb5565389e9ec9971648564d25dd368b
 ---
 
 # co-hr
@@ -142,4 +142,4 @@ See `scripts/helpers/variant-governance-rules.ts` for promotion criteria.
 
 ---
 
-*Last Updated: 2026-11-29*
+*Last Updated: 2026-11-30*

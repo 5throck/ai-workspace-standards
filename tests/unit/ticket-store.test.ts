@@ -494,13 +494,16 @@ describe('ticket.ts CLI — manual --description + show (subprocess, T-20261129-
       // The multi-line prose is ONE quoted argv element; parseFlags binds it.
       const ok = runCli(['create', '--manual', 'described ticket', '--description', 'line one\nline two'], root);
       expect(ok.code).toBe(0);
-      // T-20261130-001: v1.19.0 flock mode leaves `.ticket-lock.flock` persisted
-      // in the store dir (by design), and APFS/CI directory enumeration may
-      // return it first — select the created TICKET file, never blindly entry[0]
-      // (entry[0] = `.ticket-lock.flock` made this test ENOENT on
-      // `.ticket-lock.flock.yaml`, PR #2268 macos run 46281485466; main CI had
-      // passed 3x on 2026-11-29 by enumeration luck).
-      const created = readdirSync(gov).find((n) => n.endsWith('.yaml'))!.replace(/\.yaml$/, '');
+      // Select by the ticket-id grammar, not readdir order: in flock mode the
+      // persistent `.ticket-lock.flock` artifact shares the dir and its
+      // birth-time/enumeration ordering made readdir[0] flaky — found INDEPENDENTLY
+      // by both landing trains: T-20261130-001 (PR #2268, ENOENT on
+      // `.ticket-lock.flock.yaml`, macos run 46281485466) and the T-20261129-028
+      // mirror-store train (reproducible in-process). The grammar match is the
+      // stricter of the two fixes (never matches a non-ticket .yaml).
+      const yamlName = readdirSync(gov).find((n) => /^(T|U)-\d{8}-\d{3,4}\.yaml$/.test(n));
+      expect(yamlName).toBeDefined();
+      const created = yamlName!.replace(/\.yaml$/, '');
       expect(readFileSync(join(gov, `${created}.yaml`), 'utf-8')).toMatch(/^description:/m);
 
       const show = runCli(['show', created], root);

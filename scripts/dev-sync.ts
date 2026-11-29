@@ -1,4 +1,28 @@
-// @version 1.58.0
+// @version 1.59.0
+// v1.59.0 (2026-11-29, T-20261129-028 — spec
+//          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
+//          fresh-worktree store story for the 3.x gates. Step 3.87 resolves
+//          its stores cwd-relative (memory/, tickets/, tickets/governance are
+//          path.join'd, not root-discovered), and a fresh detached git
+//          worktree shares .git but NOT the store's untracked/ignored halves
+//          (service tickets + archive gitignored; post-branch-point governance
+//          yamls untracked) — so every fresh-worktree landing train FATALed
+//          3.87 until the store was hand-cp'd (7+ trains on 2026-11-29; one
+//          agent misread the degradation as lost tickets and proposed
+//          rewriting memory citations — rejected). Two wording-surface
+//          changes, no detection/exit semantics touched: (1) step 3.88's Arm
+//          A blocking fix string gains the store-presence pointer —
+//          `bun scripts/ticket.ts mirror-store --from <main-checkout-root>`
+//          (ticket.ts v1.20.0, the sanctioned source-pair-locked
+//          byte-identical mirror; restore-file's store-resolution companion) —
+//          so the verbatim-restore recipe no longer dead-ends into 3.87 in a
+//          storeless worktree; (2) the step 3.87 header documents the
+//          degradation and the AUTO-MIRROR RULING: guidance-only, the gates
+//          stay read-only/lock-free (an implicit mirror would mutate state and
+//          take pair locks inside this band and wedge on a foreign-occupied
+//          source store). Option (a) — root-anchored store resolution — was
+//          rejected in the spec: root discovery inside a worktree resolves to
+//          that worktree's own empty tickets/.
 // v1.58.0 (2026-11-29, T-20261129-024 — spec
 //          docs/designs/2026-11-29-memory-union-merge-enumeration-design.md):
 //          steps 2 and 3.88 bump their merge-sweep valve 20 -> 500. With
@@ -1568,6 +1592,23 @@ if (!generatorRun.ok) {
 //     references that do not match the id shape are out of scope. Absent
 //     memory/ (fresh scaffold) is a documented no-op; absent stores make every
 //     cited id unresolved, which is exactly the silent-loss signal.
+//     v1.59.0 (T-20261129-028, spec
+//     docs/designs/2026-11-29-ticket-store-root-resolution-design.md): the
+//     silent-loss signal has a benign twin — a FRESH DETACHED WORKTREE. The
+//     store dirs here are cwd-relative (path.join, not root-discovered), and
+//     a worktree shares .git but NOT the store's untracked/ignored halves, so
+//     every fresh-worktree landing train FATALed here until the store was
+//     hand-copied (7+ trains on 2026-11-29; one agent misread it as lost
+//     tickets and proposed rewriting memory citations — rejected). The
+//     sanctioned remedy is `bun scripts/ticket.ts mirror-store --from
+//     <main-checkout-root>` (ticket.ts v1.20.0: byte-identical, source
+//     pair-locked, all-or-nothing on conflicts, nothing staged; companion to
+//     restore-file). AUTO-MIRROR RULING: guidance-only — this band stays
+//     read-only/lock-free; dev-sync never mirrors implicitly (an implicit
+//     mirror would mutate state under pair locks here and wedge on a
+//     foreign-occupied source store; spec §3.3). Root-anchored store
+//     resolution was rejected: root discovery inside a worktree resolves to
+//     that worktree's own empty tickets/.
 if (fs.existsSync(path.join("memory"))) {
   const drift = await driftCheck({
     memoryDir: path.join("memory"),
@@ -1626,7 +1667,7 @@ if (fs.existsSync(path.join("memory"))) {
       console.error(`   ${r.file} @ merge ${r.commit.slice(0, 12)}:`);
       for (const f of r.findings) console.error(`     [${f.kind}] ${f.detail}`);
       console.error(
-        `   Fix: compare git show ${r.commit}:${r.file} against git show ${r.commit}^1:${r.file} and git show ${r.commit}^2:${r.file}; restore the named block(s) INTO ${r.file} in the working tree as separate '---'-delimited block(s), verbatim, then re-run /sync — the repair is committed forward (the session-block replace spares union-owed blocks). For a named block that cites ticket-file repair, prefer the locked path — the workspace-root ticket CLI's restore-file subcommand (ticket.ts restore-file <sourcePath> [storeDir]; byte-identical restore under the ticket pair lock; spec 2026-11-29-ticket-lock-semaphore-v2 §3-C; workspace root only).`,
+        `   Fix: compare git show ${r.commit}:${r.file} against git show ${r.commit}^1:${r.file} and git show ${r.commit}^2:${r.file}; restore the named block(s) INTO ${r.file} in the working tree as separate '---'-delimited block(s), verbatim, then re-run /sync — the repair is committed forward (the session-block replace spares union-owed blocks). For a named block that cites ticket-file repair, prefer the locked path — the workspace-root ticket CLI's restore-file subcommand (ticket.ts restore-file <sourcePath> [storeDir]; byte-identical restore under the ticket pair lock; spec 2026-11-29-ticket-lock-semaphore-v2 §3-C; workspace root only). Running in a fresh git worktree? The live ticket store's gitignored/untracked halves exist only in the checkout they were created in — first bring the store into THIS tree with bun scripts/ticket.ts mirror-store --from <main-checkout-root> (byte-identical, source pair-locked; spec 2026-11-29-ticket-store-root-resolution-design), so the restored blocks' citations resolve at step 3.87.`,
       );
     }
     if (import.meta.main) process.exit(1);

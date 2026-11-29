@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 3e34f94786db7067bda63b66b34a08752cec223f0d3d4670dca6fe8dfedc180e
+content_hash: 2bc60c8f4ffb44fcebe414fcd56e20b2e7f4eed8bfb1ee2fb2e88255b9a8b531
 ---
 
 # co-architect
@@ -183,4 +183,4 @@ See `scripts/helpers/variant-governance-rules.ts` for promotion criteria.
 
 ---
 
-*Last Updated: 2026-11-29*
+*Last Updated: 2026-11-30*

@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 2b56ddffb27fb40e49da30d55c97046b611b8bb2b5d15e676f707606b46f394d
+content_hash: 0479c206e8067fcc73435d3cbfb4792193f218d623c5811884d37639a8b90236
 ---
 
 # co-work
@@ -124,4 +124,4 @@ This variant focuses on general work, research, documentation, and project coord
 
 ---
 
-*Last Updated: 2026-11-29*
+*Last Updated: 2026-11-30*

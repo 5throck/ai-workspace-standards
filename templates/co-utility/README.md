@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 04afd45a2700d79e888dec2335a160dd55bc01428212c32421e0a9493b048b26
+content_hash: 4453750f7c648e66e79b4832f1c287f964b1c967ef658b844bd9c741e0cbac5b
 ---
 
 # co-utility
@@ -131,4 +131,4 @@ See `scripts/helpers/variant-governance-rules.ts` for promotion criteria.
 
 ---
 
-*Last Updated: 2026-11-29*
+*Last Updated: 2026-11-30*

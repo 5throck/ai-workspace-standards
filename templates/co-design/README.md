@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: c4168c1cb184d37e737ddbe383e3e5b5d2403c5ed06d33881ceb05e17b593242
+content_hash: fa82d24cc0cd968fd41794244e91ae6ecdf5461c360e31c48edb8848908230b4
 ---
 
 # co-design
@@ -134,4 +134,4 @@ This variant focuses on UI/UX design, design systems, prototyping, and design ha
 
 ---
 
-*Last Updated: 2026-11-29*
+*Last Updated: 2026-11-30*
