@@ -1,0 +1,92 @@
+schemaVersion: 1
+id: U-20261129-005
+kind: manual
+title: Upstream request from co-safety
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-11-29T07:55:14.602+09:00'
+history:
+  - at: '2026-11-29T07:55:14.602+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-29T10:06:49.513+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T10:06:49.534+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-29T10:06:49.534+09:00'
+    from: review
+    to: done
+result: >-
+  Graph Delta Log invocation promoted to L0: dev-sync.ts v1.56.0 step 4.64 runs
+  the delivered generator before the 4.65 skill-graph gate (co-safety contract
+  re-homed; variants inherit via delivery)
+error: null
+upstream:
+  project: co-safety
+  variant: co-safety
+  template_version: 0.32.2
+  source: project/co-safety
+  trust: untrusted
+  suspected_layer: L2
+  symptom: >-
+    Variant projects' Graph Delta Log evidence channel is structurally dead
+    after core-script standardization. co-safety delivered step 4.64
+    (graph-delta-log.ts invocation before the 4.65 skill-graph gate) on
+    2026-10-31 per approved design
+    docs/designs/2026-10-31-graph-delta-log-wiring-design.md (PR #226, ticket
+    T-20261030-007). The template 0.30.0 wave delivery (2026-11-19, adjudication
+    T-20261119-003: dev-sync.ts adopt-template 1.52.0 core standardization)
+    evicted the project-local step, correctly per the
+    variant-content-in-delivered-core-script policy. Since then: no
+    graph-delta-log invocation exists in the root dev-sync, the delivered common
+    template dev-sync, or any co-* project copy; docs/graph-deltas/ has never
+    received a record anywhere. Consequence: the ADR-0084 Decision 7 requirement
+    (delta log written on every sync when the diff is non-empty) is unmet for
+    all variants; native M2/M4 Graph Delta Log verification (>=90-day
+    accumulated span) remains structurally unreachable — the clock cannot even
+    start. Expected: a delivered (L1/L2) mechanism so variants accumulate delta
+    records — e.g. the step promoted into the common template dev-sync (guarded,
+    like the root 4.65 pattern), or a sanctioned variant-owned hook wired via
+    variant.json script_manifest.
+  affected_paths:
+    - scripts/dev-sync.ts
+    - scripts/graph-delta-log.ts
+    - docs/graph-deltas/
+    - docs/designs/2026-10-31-graph-delta-log-wiring-design.md
+  identity_source: self_declared
+  repro: >-
+    In Projects/co-safety (or any variant): grep -c graph-delta-log
+    scripts/dev-sync.ts -> 0; ls docs/graph-deltas/ -> No such file or
+    directory. The generator scripts/graph-delta-log.ts v1.1.0 is delivered and
+    correct but nothing invokes it on any sync run in any variant or at the
+    workspace root.
+  triage: ready
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - identity:self_declared
+    - 'path_not_template_managed: docs/graph-deltas/'
+    - >-
+      path_not_template_managed:
+      docs/designs/2026-10-31-graph-delta-log-wiring-design.md
+    - info:in_last_delivery scripts/dev-sync.ts=true
+    - info:in_last_delivery scripts/graph-delta-log.ts=false
+    - info:in_last_delivery docs/graph-deltas/=false
+    - >-
+      info:in_last_delivery
+      docs/designs/2026-10-31-graph-delta-log-wiring-design.md=false
+  dedupe_key: cf27858a41aa908764d4d95e33ae8dedfb19bdb55b331f66eecd8427f11fa389
+  duplicates:
+    - project: co-safety
+      at: '2026-11-29T07:55:14.602+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2252
+    template_version: unreleased
+    summary: >-
+      Graph Delta Log invocation promoted to L0: dev-sync.ts v1.56.0 step 4.64
+      runs the delivered generator before the 4.65 skill-graph gate (co-safety
+      contract re-homed; variants inherit via delivery)

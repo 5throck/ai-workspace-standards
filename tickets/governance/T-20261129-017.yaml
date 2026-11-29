@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: T-20261129-017
+kind: manual
+title: >-
+  co-newbiz 0.32.2 wave SKIP (2026-11-29 nightly): dry-run exit 1, decision log
+  47 ERROR entries / 130 conflict lines — the 0.30.0-to-0.32.2 jump surfaces the
+  documented humanize pin divergence (external-deps v1.0.0 vs seeds v1.0.2,
+  external-LLM design OQ5) plus two versions of accumulated divergence; needs
+  operator-oversight wave, not an unattended run
+priority: normal
+status: review
+attempts: 0
+created_at: '2026-11-29T07:20:10.967+09:00'
+history:
+  - at: '2026-11-29T07:20:10.967+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-29T10:20:00.533+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T10:20:00.551+09:00'
+    from: waiting
+    to: review
+result: null
+error: null

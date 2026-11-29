@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: T-20261129-022
+kind: manual
+title: fleet prune-merged-branches tool — dry-run default, safe -d only
+priority: normal
+status: running
+attempts: 0
+created_at: '2026-11-29T10:16:15.953+09:00'
+history:
+  - at: '2026-11-29T10:16:15.953+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-29T10:16:35.650+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T10:16:35.667+09:00'
+    from: waiting
+    to: running
+result: null
+error: null
