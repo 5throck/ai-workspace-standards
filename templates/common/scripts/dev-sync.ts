@@ -1,5 +1,5 @@
-// @version 1.57.0
-// v1.57.0 (2026-11-29, T-20261129-024 — spec
+// @version 1.58.0
+// v1.58.0 (2026-11-29, T-20261129-024 — spec
 //          docs/designs/2026-11-29-memory-union-merge-enumeration-design.md):
 //          steps 2 and 3.88 bump their merge-sweep valve 20 -> 500. With
 //          memory-union-verify v1.9.0, `maxCommits` is the sweep's LOUD hard
@@ -9,7 +9,18 @@
 //          memory-touching merges in the 7-day window on 2026-11-29 main —
 //          so their union debt was never scanned (3.88) nor spared (step 2).
 //          Two-line parameter change; step semantics, tiers and repair
-//          guidance unchanged.
+//          guidance unchanged. (Renumbered 1.57.0 -> 1.58.0 at the #2262
+//          merge: main's T-20261129-025 entry landed in the 1.57.0 slot
+//          first.)
+// v1.57.0 (2026-11-29, T-20261129-025 — spec
+//          docs/designs/2026-11-29-session-block-preexisting-exclusion-design.md):
+//          step 2's session-block ## Changes list excludes paths already dirty
+//          at run start that the session did NOT stage as task work
+//          (s0Paths \ agentStagedAtStart) — untracked leftovers of earlier
+//          sessions and unstaged residue no longer read as this session's
+//          changes; staged task work and post-S0 changes are listed unchanged.
+//          Fail-open on snapshot/index read failure (empty exclusion ⇒ the
+//          pre-1.57.0 behavior). Wording of the block format unchanged.
 // v1.56.1 (2026-11-29, T-20261129-021 — spec
 //          docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-C):
 //          the step 3.88 blocking-arm repair guidance gains the locked-restore
@@ -1104,14 +1115,28 @@ try {
 
 let fileLines = "- N/A";
 if (gitStatus) {
-  fileLines = gitStatus
+  // T-20261129-025 (spec docs/designs/2026-11-29-session-block-preexisting-exclusion-design.md):
+  // the session block records THIS session's footprint, not the whole tree's dirt.
+  // Exclude paths already dirty at run start (S0) that the agent did NOT stage as
+  // task work — untracked leftovers of earlier sessions and unstaged residue
+  // predate the session. Staged task work (agentStagedAtStart) and anything that
+  // became dirty after S0 stay listed. Fail-open: unreadable S0 (snapshotFailed)
+  // or unreadable index (agentStagedAtStart === null) ⇒ empty exclusion ⇒ the
+  // pre-1.57.0 list-everything behavior. A fully-excluded run degrades to the
+  // "- N/A" default below — correct for a no-tree-change run.
+  const preExisting = new Set<string>();
+  if (!snapshotFailed && agentStagedAtStart !== null) {
+    for (const p of s0Paths) preExisting.add(p);
+    for (const p of agentStagedAtStart) preExisting.delete(p);
+  }
+  const kept = gitStatus
     .split("\n")
     .filter(Boolean)
-    .map((line) => {
-      const f = line.replace(/^.{2}\s+/, "").trim();
-      return `- \`${f}\` — modified`;
-    })
-    .join("\n");
+    .map((line) => line.replace(/^.{2}\s+/, "").trim())
+    .filter((f) => !preExisting.has(f));
+  if (kept.length > 0) {
+    fileLines = kept.map((f) => `- \`${f}\` — modified`).join("\n");
+  }
 }
 
 let separator = "";
