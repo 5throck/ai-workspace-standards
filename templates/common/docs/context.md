@@ -136,8 +136,10 @@ Standard package managers for each platform:
 
 UI-bearing projects derive their own design system via the Design Foundation framework — see
 `docs/design-foundation.md` (specification) and `docs/design-tokens.template.css` (token scaffold).
-The project's design system SSOT is `docs/design.md`, which must contain a `design_decisions`
-record; token architecture is Primitive → Semantic (`[data-theme]` mapping) → Component.
+UI-bearing projects instantiate their design system SSOT per the Design Foundation framework
+(`docs/design-foundation.md`): single-file `docs/design.md` (default shape) or a governed
+`docs/design/` suite (§4b) — in either shape the SSOT must carry the `design_decisions` record.
+Token architecture is Primitive → Semantic (`[data-theme]` mapping) → Component.
 The `design-foundation` skill walks through the derivation procedure.
 
 ### Accessibility Standards
@@ -600,4 +602,4 @@ See the workspace governance documentation (Governance Enforcement Layers) and A
 
 ---
 
-*context.md version: 2.18 — Low tier restored to gemini-3.8-flash per owner ruling (2026-11-28: gemini-4-argon considered and not adopted); 2.17 — Gemini tier ids updated to the Gemini 4 material-named series (high gemini-4-carbon, medium gemini-4-hydrogen) — spec docs/designs/2026-11-28-tier-model-mapping-refresh-design.md; 2.16 — Standard Root Files adds README_ko.md (delivered-file parity: templates/README_ko.md ships to variants; U-20261112-006); 2.15 — Agent Frontmatter section added (U-20261112-002); 2.14 — Supported Surfaces section delivered to projects (footer bump: the section was added at 2.13 without a version bump, so same-version project copies never received it; T-20261001-021)*
+*context.md version: 2.19 — Design Foundation SSOT sentence reworded to the declared-shape rule: the SSOT surface is instantiated per design-foundation.md §4b (single-file `docs/design.md` default or a governed `docs/design/` suite) instead of naming `docs/design.md` as a universal path (U-20261129-002, spec docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md); 2.18 — Low tier restored to gemini-3.8-flash per owner ruling (2026-11-28: gemini-4-argon considered and not adopted); 2.17 — Gemini tier ids updated to the Gemini 4 material-named series (high gemini-4-carbon, medium gemini-4-hydrogen) — spec docs/designs/2026-11-28-tier-model-mapping-refresh-design.md; 2.16 — Standard Root Files adds README_ko.md (delivered-file parity: templates/README_ko.md ships to variants; U-20261112-006); 2.15 — Agent Frontmatter section added (U-20261112-002); 2.14 — Supported Surfaces section delivered to projects (footer bump: the section was added at 2.13 without a version bump, so same-version project copies never received it; T-20261001-021)*
