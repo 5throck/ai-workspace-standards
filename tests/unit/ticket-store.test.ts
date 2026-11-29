@@ -494,7 +494,11 @@ describe('ticket.ts CLI — manual --description + show (subprocess, T-20261129-
       // The multi-line prose is ONE quoted argv element; parseFlags binds it.
       const ok = runCli(['create', '--manual', 'described ticket', '--description', 'line one\nline two'], root);
       expect(ok.code).toBe(0);
-      const created = readdirSync(gov)[0].replace(/\.yaml$/, '');
+      // Select the created TICKET yaml, not any store-dir entry: the v2 lock
+      // semaphore keeps a persistent `.ticket-lock.flock` dotfile in the store
+      // (kernel flock — release is closeSync-only, flock.ts), which sorts
+      // before the yaml and made this blind `[0]` pick ENOENT on darwin.
+      const created = readdirSync(gov).filter((f) => f.endsWith('.yaml') && !f.startsWith('.'))[0]!.replace(/\.yaml$/, '');
       expect(readFileSync(join(gov, `${created}.yaml`), 'utf-8')).toMatch(/^description:/m);
 
       const show = runCli(['show', created], root);

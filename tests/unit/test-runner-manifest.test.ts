@@ -109,6 +109,66 @@ describe("manifest validation (FC4)", () => {
   });
 });
 
+describe("fileBudgets validation (v1.26.0, U-20261129-008)", () => {
+  test("a valid map (both slots, one slot only) validates empty", () => {
+    expect(
+      validateTestSuitesManifest({ ...base(), fileBudgets: { "axe.test.ts": { suite: 900000, test: 60000 }, "b.test.ts": { test: 45000 } } }),
+    ).toEqual([]);
+  });
+
+  test("the map itself must be an object", () => {
+    for (const bad of [[], "axe.test.ts", 900000, null]) {
+      const e = validateTestSuitesManifest({ ...base(), fileBudgets: bad });
+      expect(e.join("\n")).toContain('"fileBudgets" must be an object mapping test-file basenames');
+    }
+  });
+
+  test("keys must be plain basenames, not paths (the runtime looks up by basename)", () => {
+    for (const key of ["tests/scenarios/axe.test.ts", "tests\\e2e\\axe.test.ts", "../axe.test.ts", "C:\\axe.test.ts", ""]) {
+      const e = validateTestSuitesManifest({ ...base(), fileBudgets: { [key]: { suite: 900000 } } });
+      expect(e.join("\n")).toContain('key must be a test-file basename, not a path');
+    }
+  });
+
+  test("values must be objects setting at least one known slot", () => {
+    const fb = (value: unknown) => validateTestSuitesManifest({ ...base(), fileBudgets: { "axe.test.ts": value } });
+    for (const bad of [900000, "900000", [], null]) {
+      expect(fb(bad).join("\n")).toContain('value must be an object with optional "suite" and "test" budgets');
+    }
+    expect(fb({}).join("\n")).toContain('value must set at least one of "suite", "test"');
+    expect(fb({ wall: 900000 }).join("\n")).toContain('unknown budget slot "wall" ("suite" and "test" only)');
+  });
+
+  test("slots must be positive integers (milliseconds)", () => {
+    const fb = (slot: string, value: unknown) =>
+      validateTestSuitesManifest({ ...base(), fileBudgets: { "axe.test.ts": { [slot]: value } } });
+    for (const bad of [0, -1, 1.5, "900000", null]) {
+      expect(fb("suite", bad).join("\n")).toContain('"suite" must be a positive integer (milliseconds)');
+      expect(fb("test", bad).join("\n")).toContain('"test" must be a positive integer (milliseconds)');
+    }
+  });
+
+  test("behavioral: a declared budget reaches a BUILTIN suite via include and kills at the declared wall", async () => {
+    // The U-20261129-008 shape: axe-sweep.test.ts lives in tests/scenarios (the
+    // builtin scenarios suite, builtin wall 300000); the project cannot
+    // re-declare the suite (RESERVED_SUITE_NAMES), so the manifest-level
+    // fileBudgets is the only delivered surface. A file sleeping past a
+    // declared 1500ms budget must be killed citing 1500, not the builtin wall.
+    const root = fixture();
+    write(root, "tests/scenarios/axe-slow.test.ts", `import { test, expect } from "bun:test";\ntest("axe", async () => { await Bun.sleep(10000); expect(1).toBe(1); });\n`);
+    write(
+      root,
+      "test-suites.json",
+      JSON.stringify({ ...base(), include: ["scenarios"], fileBudgets: { "axe-slow.test.ts": { suite: 1500, test: 60000 } } }),
+    );
+    const r = await run(root, "scenarios");
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("TIMEOUT (1500ms)");
+    expect(r.err).toContain("Test timed out after 1500ms");
+    expect(field(summaryOf(r.out), "files_failed")).toBe("1");
+  });
+});
+
 describe("declared suites", () => {
   test("bun-test: flat files in each listed directory, one verdict for all", async () => {
     const root = fixture();
