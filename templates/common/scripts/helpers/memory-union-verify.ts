@@ -1,5 +1,42 @@
 #!/usr/bin/env bun
-// @version 1.7.0
+// @version 1.8.0
+// v1.8.0 (2026-11-29, T-20261129-019 — design
+//          docs/designs/2026-11-29-memory-union-satisfaction-design.md):
+//          the dropped-block satisfaction defect. The gate's findings
+//          enumerate drops against the MERGED BLOB
+//          (droppedBlocks(ours, theirs, merged) inside verifyUnion), but
+//          repairedAtHead's v1.1.0 satisfaction enumerated drops against the
+//          FULL parent union vs the WORKING TREE. When a merge DELIVERED a
+//          parent block that the worktree later lost (the non-merge-loss
+//          class the gate's own design §5.3 documents as undetectable), that
+//          block was never printed by the findings yet still failed the
+//          predicate: restoring every NAMED block left the group FATAL
+//          forever — the printed Fix guidance was unsatisfiable. Evidence
+//          (2026-11-29): merges 694bc44d/85391583d/ef741b7db/5b0130650 (the
+//          #2235/#2238 redo trains) — byte-for-byte restores of the named
+//          'Skills Used' blocks in two worktrees kept the gate failing,
+//          because the docs branch's 'Session Summary' block (delivered by
+//          the merge, later lost by the redo chain) sat in the full-union
+//          debt the findings never mention. This is the v1.5.0 head-side
+//          principle (owedBlocks keys on MERGE-TIME debt, not worktree debt,
+//          or sparing is "unfireable in the very deadlock it exists to
+//          close") applied to the repair predicate: repairedAtHead now takes
+//          `merged` and its satisfaction set is exactly the printed debt —
+//          droppedBlocks(ours, theirs, merged) — checked against the head
+//          content under the UNCHANGED match rules (exact text, or
+//          heading+firstLine for headed blocks, plus the un-headed
+//          absorption tolerance). The match rule is now one shared
+//          matchesAny() used by droppedBlocks, repairedAtHead and
+//          owedBlocks' oursCarries (three drift-prone copies before —
+//          the satisfaction predicate MUST use the same matcher the
+//          findings use). Not changed: droppedBlocks itself, verifyUnion
+//          findings, owedBlocks entries, all tier arms, the window bounds
+//          (7 days/20 merges — already bounded). Signature note: `merged`
+//          is REQUIRED (repaired semantics are meaningless without the
+//          merge blob the damage is measured on); the only callers are
+//          unionScan's two tier arms + tests. Pinned by RV-T1..T3 and
+//          T19-E2E (RED at 1.7.0 / GREEN at 1.8.0) in
+//          tests/unit/memory-union-verify.test.ts.
 // v1.7.0 (2026-11-23, T-20261123-009 — design
 //          docs/designs/2026-11-23-fleet-graph-machinery-batch-design.md §2): the
 //          step-2 sparing inventory learns the merge-delivered class. The PR #2160
@@ -365,6 +402,18 @@ export function verifyUnion(opts: { file: string; ours: string; theirs: string; 
   return findings;
 }
 
+/** The v1.8.0 shared block-presence matcher (T-20261129-019): exact trimmed
+ * text first, then heading+firstLine for headed blocks — ONE definition used
+ * by droppedBlocks, repairedAtHead and owedBlocks' oursCarries, so the
+ * satisfaction predicate cannot drift from the matcher the findings use
+ * (three verbatim copies before this version). */
+function matchesAny(candidates: MemoryBlock[], block: MemoryBlock): boolean {
+  return (
+    candidates.some((m) => m.text === block.text) ||
+    candidates.some((m) => m.heading === block.heading && m.heading !== "" && m.firstLine === block.firstLine)
+  );
+}
+
 /** The parent-owed blocks MISSING from `head` content under verifyUnion's
  * strict rules (exact text, or heading+firstLine for headed blocks).
  * Parent-labeled so repair tooling can attribute the debt. */
@@ -374,16 +423,13 @@ export function droppedBlocks(
   head: string,
 ): Array<{ parent: "ours" | "theirs"; block: MemoryBlock }> {
   const headBlocks = parseBlocks(head);
-  const matchesHead = (block: MemoryBlock): boolean =>
-    headBlocks.some((m) => m.text === block.text) ||
-    headBlocks.some((m) => m.heading === block.heading && m.heading !== "" && m.firstLine === block.firstLine);
   const dropped: Array<{ parent: "ours" | "theirs"; block: MemoryBlock }> = [];
   for (const [parent, content] of [
     ["ours", ours],
     ["theirs", theirs],
   ] as const) {
     for (const block of parseBlocks(content)) {
-      if (matchesHead(block)) continue;
+      if (matchesAny(headBlocks, block)) continue;
       dropped.push({ parent, block });
     }
   }
@@ -403,7 +449,7 @@ export interface OwedBlock {
   /** Which parent owes the block. For "merge-drop" entries this is the parent
    * whose block is missing from the merged blob. For "merged-present" entries
    * it is INFORMATIONAL-ONLY: "ours" when the ours parent carries the block
-   * verbatim (droppedBlocks.matchesHead fingerprint rules), "theirs"
+   * verbatim (the matchesAny fingerprint rules), "theirs"
    * otherwise (a resolution-authored block in neither parent gets "theirs"). */
   parent: "ours" | "theirs";
   /** The owed block (text / heading / firstLine — droppedBlocks' match keys). */
@@ -472,12 +518,11 @@ export function owedBlocks(opts: { sinceDays: number; maxCommits: number; cwd?: 
       }
       // v1.7.0 merged-present: the blocks the merge DELIVERED into the
       // committed state. `parent` is informational-only — ours when the ours
-      // parent carries the block under matchesHead's fingerprint rules (exact
-      // text, or heading+firstLine for headed blocks), "theirs" otherwise.
+      // parent carries the block under the matchesAny fingerprint rules
+      // (exact text, or heading+firstLine for headed blocks), "theirs"
+      // otherwise.
       const oursBlocks = parseBlocks(ours ?? "");
-      const oursCarries = (block: MemoryBlock): boolean =>
-        oursBlocks.some((m) => m.text === block.text) ||
-        oursBlocks.some((m) => m.heading === block.heading && m.heading !== "" && m.firstLine === block.firstLine);
+      const oursCarries = (block: MemoryBlock): boolean => matchesAny(oursBlocks, block);
       for (const block of parseBlocks(merged)) {
         owed.push({
           commit: target.commit,
@@ -494,21 +539,35 @@ export function owedBlocks(opts: { sinceDays: number; maxCommits: number; cwd?: 
 }
 
 /**
- * The T-20261105-002 repair-completion predicate: TRUE when every
- * parent-owed block from droppedBlocks(ours, theirs, head) is accounted for
- * in the working-tree/head content under the strict rules PLUS the
- * absorption tolerance — an UN-HEADED parent block (the single-line
- * pause-window-note class) counts as restored when its trimmed text appears
- * VERBATIM inside the head content (absorbed into a headed session block).
- * Headed parent blocks are NEVER satisfied by containment: a heading must
- * match by heading+firstLine, so containment alone cannot fake a headed
- * block's presence.
+ * The T-20261105-002 repair-completion predicate, v1.8.0 semantics
+ * (T-20261129-019): TRUE when every block of the PRINTED merge-time debt —
+ * droppedBlocks(ours, theirs, merged), the exact enumeration verifyUnion's
+ * findings tier on — is accounted for in the working-tree/head content
+ * under the strict rules PLUS the absorption tolerance. Before v1.8.0 the
+ * predicate enumerated the FULL parent union vs the worktree, silently
+ * re-opening the undetectable non-merge-loss class (design §5.3) inside the
+ * satisfaction check: a merge-delivered block later lost from the worktree
+ * is never printed by the findings, so demanding it made the printed Fix
+ * guidance unsatisfiable (the 2026-11-29 redo-train FATAL loop).
+ *
+ * Match rules (unchanged, now shared as matchesAny): exact trimmed text, or
+ * heading+firstLine for headed blocks; an UN-HEADED debt block (the
+ * single-line pause-window-note class) additionally counts as restored when
+ * its trimmed text appears VERBATIM inside the head content (absorbed into
+ * a headed session block). Headed debt is NEVER satisfied by containment: a
+ * heading must match by heading+firstLine, so containment alone cannot fake
+ * a headed block's presence.
+ *
+ * `merged` is REQUIRED: repair semantics are meaningless without the merge
+ * blob the damage (and the printed findings) are measured on.
  */
-export function repairedAtHead(opts: { ours: string; theirs: string; head: string }): boolean {
-  const { ours, theirs, head } = opts;
-  const dropped = droppedBlocks(ours, theirs, head);
+export function repairedAtHead(opts: { ours: string; theirs: string; merged: string; head: string }): boolean {
+  const { ours, theirs, merged, head } = opts;
+  const dropped = droppedBlocks(ours, theirs, merged); // the PRINTED debt, not the worktree delta
   if (dropped.length === 0) return true;
+  const headBlocks = parseBlocks(head);
   for (const { block } of dropped) {
+    if (matchesAny(headBlocks, block)) continue;
     if (block.heading !== "") return false; // headed debt: strict rule only
     if (!head.includes(block.text)) return false; // un-headed debt: absorbed verbatim?
   }
@@ -760,7 +819,7 @@ export function unionScan(opts: {
         let effectiveTier: MergeScanResult["tier"] = tier;
         try {
           const worktreeContent = readFileSync(join(cwd, file), "utf8");
-          if (repairedAtHead({ ours: ours ?? "", theirs: theirs ?? "", head: worktreeContent })) {
+          if (repairedAtHead({ ours: ours ?? "", theirs: theirs ?? "", merged, head: worktreeContent })) {
             effectiveTier = "repaired-at-head";
           }
         } catch {
@@ -771,7 +830,7 @@ export function unionScan(opts: {
           // destroyed), so the repaired-at-head check runs against it.
           try {
             const archivedContent = readFileSync(join(cwd, "memory", "archive", basename(file)), "utf8");
-            if (repairedAtHead({ ours: ours ?? "", theirs: theirs ?? "", head: archivedContent })) {
+            if (repairedAtHead({ ours: ours ?? "", theirs: theirs ?? "", merged, head: archivedContent })) {
               effectiveTier = "repaired-at-head";
             }
           } catch {
