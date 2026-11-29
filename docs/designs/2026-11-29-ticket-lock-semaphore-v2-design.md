@@ -2,7 +2,7 @@
 
 - **Spec id**: `2026-11-29-ticket-lock-semaphore-v2`
 - **Date**: 2026-11-29
-- **Status**: approved (owner confirmation 2026-11-29; defaults: auto mode, mkdir-mode test setup, doctor-only, intake-async deferred)
+- **Status**: implemented (landed via PR #2256, merge 5cd173e76, 2026-11-29; approval DEC-20261129-005)
 - **Author**: architect (dispatched per PM Gateway; design-only — no implementation in this delivery)
 - **Landing order**: AFTER `fix/ticket-store-id-allocation` (ticket-store v1.18.0, T-20261129-016 — `withTicketPairLock` + candidate-existence guard). This spec builds directly on v1.18.0's lock structure (`withSingleTicketLock`, pair composition); none of it applies to v1.16.0.
 - **Scope**: L0-only — `scripts/helpers/ticket-store.ts`, a new FFI helper, `scripts/mcp-upstream-server.ts` (lock call sites only), `scripts/ticket.ts` (doctor surface + restore-file subcommand), `scripts/dev-sync.ts` (repair-guidance wording only). `@l2-propagate: false` preserved.
