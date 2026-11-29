@@ -1,5 +1,24 @@
 #!/usr/bin/env bun
-// @version 1.1.1
+// @version 1.2.0
+// v1.2.0 (2026-11-29, T-20261129-001 — spec
+//          docs/designs/2026-11-28-external-llm-config-design.md D3/D4):
+//          external-LLM config materialization (DORMANT — the manifest
+//          declares no config today, so every code path is a no-op and no
+//          behavior changes). Pre-spawn step in `serve` and pre-fetch step in
+//          `analyze`: when external-deps.json declares a `config` block for
+//          humanize, materialize <install_dir>/.env as a RELATIVE SYMLINK to
+//          the declared project file (idempotent every run — recreated
+//          fresh, so a pin re-fetch cannot strand a stale link); a REAL file
+//          found at .env (e.g. written by the upstream UI /env-save) is left
+//          untouched with a WARNING naming both surfaces. mode required +
+//          missing file → typed error naming the remediation
+//          (create from external/humanize/.env.sample) with the DISTINCT
+//          exit code 4; mode optional-degrade + missing → one-line degrade
+//          notice, proceed. File contents are NEVER printed. Doctrine
+//          amendment (narrow, recorded in docs/co-work.context.md): the
+//          adapter may manage <install_dir>/.env as runtime configuration
+//          state, exactly as the upstream's own /env-save does — no other
+//          clone file is ever touched.
 // v1.1.1 (2026-11-27, T-20261127-004): Humanize upstream v1.0.1 relocated the
 //          rule engine from the clone root into engine/ (rules.js → engine/rules.js,
 //          prompt.js → engine/prompt.js, chunking.js → engine/chunking.js; adds
@@ -41,8 +60,8 @@
  * never block a build.
  */
 
-import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 export const HUMANIZE_DIR = "external/humanize";
@@ -81,6 +100,132 @@ export function missingKeyFiles(projectDir: string): string[] {
     .map((f) => f.path);
 }
 
+// ── External-LLM config (v1.2.0, T-20261129-001 — spec
+//    docs/designs/2026-11-28-external-llm-config-design.md D3/D4; DORMANT:
+//    the manifest declares no config today — readConfigDeclaration returns
+//    null and every path below is a no-op) ──────────────────────────────────────
+
+/** Distinct exit code (D4) for a DECLARED-REQUIRED config being absent.
+ *  0/1/2 are already taken by this adapter's contract; 4 is new. */
+export const REQUIRED_CONFIG_EXIT = 4;
+
+/** The manifest `config` declaration shape the adapter consumes. */
+export interface HumanizeConfigDeclaration {
+  path: string;
+  requires: string[];
+  mode: "required" | "optional-degrade";
+}
+
+/** D4 typed error for a required config file being absent (names the
+ *  remediation: create it from the upstream .env.sample). */
+export function requiredConfigErrorMessage(configPath: string): string {
+  return `humanize: LLM config required by external-deps.json (config.path ${configPath}) — file absent; create it from ${HUMANIZE_DIR}/.env.sample`;
+}
+
+/** D4 one-line degrade notice for an optional-degrade config being absent. */
+export function degradedConfigMessage(configPath: string): string {
+  return `humanize: LLM mode unconfigured (${configPath} absent) — rules engine unaffected`;
+}
+
+/** D3 real-file warning (both surfaces named, contents NEVER printed). */
+export function realFileConfigWarning(configPath: string): string {
+  return `humanize: WARNING — ${HUMANIZE_DIR}/.env is a real file (likely written by the upstream UI /env-save); external-deps.json config.path declares ${configPath} — left untouched; the two surfaces may diverge`;
+}
+
+/**
+ * Tolerant read of the humanize entry's optional `config` declaration in
+ * external-deps.json. The manifest was strictly validated by the external-deps
+ * machinery at install/upgrade time; the adapter only needs a tolerant read
+ * (missing file / unreadable JSON / no entry / no config block → null — the
+ * dormant no-op). Values live in the config FILE, never in the manifest.
+ */
+export function readConfigDeclaration(projectDir: string): HumanizeConfigDeclaration | null {
+  try {
+    const doc = JSON.parse(readFileSync(join(projectDir, "external-deps.json"), "utf8")) as {
+      dependencies?: Array<Record<string, unknown>>;
+    };
+    const dep = doc.dependencies?.find((d) => d && d["id"] === "humanize");
+    const cfg = dep?.["config"] as Record<string, unknown> | undefined;
+    if (!cfg || typeof cfg.path !== "string" || cfg.path.length === 0 || !Array.isArray(cfg.requires)) return null;
+    return {
+      path: cfg.path,
+      requires: cfg.requires.filter((k): k is string => typeof k === "string"),
+      mode: cfg.mode === "optional-degrade" ? "optional-degrade" : "required",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export type ConfigMaterialization =
+  | { status: "not-declared" }
+  | { status: "materialized"; envPath: string; target: string }
+  | { status: "real-file"; message: string }
+  | { status: "degraded"; message: string }
+  | { status: "required-missing"; message: string }
+  | { status: "error"; message: string };
+
+/**
+ * D3 materialization: when the manifest declares `config` for humanize and
+ * the config file exists, ensure <install_dir>/.env is a RELATIVE SYMLINK to
+ * it. Idempotent every run (recreated fresh, so a pin re-fetch cannot strand
+ * a stale link). A real file found at .env is LEFT UNTOUCHED (D3: the
+ * upstream UI's /env-save owns that state) with a warning naming both
+ * surfaces. NEVER prints file contents — the returned statuses carry only
+ * paths and messages.
+ */
+export function materializeConfig(projectDir: string): ConfigMaterialization {
+  const decl = readConfigDeclaration(projectDir);
+  if (!decl) return { status: "not-declared" };
+  const configAbs = resolve(projectDir, decl.path);
+  if (!existsSync(configAbs)) {
+    if (decl.mode === "optional-degrade") {
+      return { status: "degraded", message: degradedConfigMessage(decl.path) };
+    }
+    return { status: "required-missing", message: requiredConfigErrorMessage(decl.path) };
+  }
+  const cloneDir = join(projectDir, HUMANIZE_DIR);
+  const envPath = join(cloneDir, ".env");
+  const target = relative(cloneDir, configAbs).split("\\").join("/");
+  try {
+    const st = lstatSync(envPath);
+    if (!st.isSymbolicLink()) {
+      return { status: "real-file", message: realFileConfigWarning(decl.path) };
+    }
+  } catch {
+    /* absent — create below */
+  }
+  try {
+    rmSync(envPath, { force: true });
+    mkdirSync(cloneDir, { recursive: true });
+    symlinkSync(target, envPath);
+  } catch (err) {
+    // Symlink-creation can fail on restricted filesystems; degrade loudly but
+    // never fatally (the lint itself is offline and unaffected).
+    return {
+      status: "error",
+      message: `humanize: WARNING — could not materialize the config symlink (${(err as Error).message}); proceeding — LLM mode may be unconfigured`,
+    };
+  }
+  return { status: "materialized", envPath, target };
+}
+
+/**
+ * D3/D4 pre-spawn gate shared by `serve` and `analyze`: prints the degrade
+ * notice / real-file warning and returns the abort exit code for a
+ * required-missing config, or null to proceed.
+ */
+function applyConfigGate(projectDir: string): number | null {
+  const mat = materializeConfig(projectDir);
+  if (mat.status === "required-missing") {
+    console.error(mat.message);
+    return REQUIRED_CONFIG_EXIT;
+  }
+  if (mat.status === "degraded") console.log(mat.message);
+  else if (mat.status === "real-file" || mat.status === "error") console.warn(mat.message);
+  return null;
+}
+
 /** Top-N findings, highest severity (1 first) then highest count. */
 export function topPatterns(result: AnalyzeResult, n = 5): Finding[] {
   return [...result.findings].sort((a, b) => a.severity - b.severity || b.count - a.count).slice(0, n);
@@ -104,11 +249,15 @@ function cmdServe(projectDir: string, port: number): number {
     console.error(`humanize: clone missing at ${HUMANIZE_DIR} — run: bun scripts/external-deps.ts install --id humanize`);
     return 1;
   }
+  // D3/D4 pre-spawn config gate (v1.2.0, T-20261129-001): required-missing
+  // config → typed error + exit 4; optional-degrade → notice + proceed.
+  const gate = applyConfigGate(projectDir);
+  if (gate !== null) return gate;
   const r = spawnSync("bun", ["serve.ts", "--port", String(port)], { cwd, stdio: "inherit" });
   return r.status ?? 1;
 }
 
-async function cmdAnalyze(file: string | undefined, url: string, json: boolean): Promise<number> {
+async function cmdAnalyze(projectDir: string, file: string | undefined, url: string, json: boolean): Promise<number> {
   if (!file) {
     console.error("usage: analyze <file> [--url U] [--json]");
     return 2;
@@ -117,6 +266,11 @@ async function cmdAnalyze(file: string | undefined, url: string, json: boolean):
     console.error(`humanize: file not found: ${file}`);
     return 2;
   }
+  // D3/D4 config gate (v1.2.0, T-20261129-001) — declared-required config
+  // being absent aborts loudly (exit 4) even on the --url override path; the
+  // lint posture itself stays advisory and unchanged.
+  const gate = applyConfigGate(projectDir);
+  if (gate !== null) return gate;
   const text = readFileSync(file, "utf8");
   let result: AnalyzeResult;
   try {
@@ -170,7 +324,7 @@ async function main(argv: string[]): Promise<number> {
       const valueFlags = new Set(["--url", "--project"]);
       const file = rest.find((a, i) => !a.startsWith("--") && !valueFlags.has(rest[i - 1] ?? ""));
       const url = flag(rest, "--url") ?? process.env.HUMANIZE_URL ?? `http://localhost:${DEFAULT_PORT}`;
-      return cmdAnalyze(file, url, json);
+      return cmdAnalyze(projectDir, file, url, json);
     }
     case "selftest":
       return cmdSelftest(projectDir);
