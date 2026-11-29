@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.1.0
 // design-lint-config-defaults.test.ts — U-20261129-001 config-truth pins (spec
 // docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md,
 // DEC-20261129-003). The engine (helpers/design-lint-roots.ts) was already
@@ -16,14 +16,22 @@
 //   3. canonicalWsSchemaForParity accepts the sanctioned scanRoots divergence
 //      AND still fails on unrelated divergence (the normalization must not
 //      become a blanket exemption).
-//   4. The two UI-bearing variant templates declare configured roots in their
-//      variant.json designLint blocks, and both blocks pass
+//   4. The UI-bearing variant templates declare configured roots in their
+//      variant.json designLint blocks, and the blocks pass
 //      validateDesignLintOverride (the shape audit.ts's gate consumes).
 //   5. The gate's fallback annotation is unaffected: an empty configured set
 //      with a conventional root present resolves source=conventional-fallback;
 //      with nothing present it skips loudly (engine pins live in
 //      design-lint-roots.test.ts — here we pin the wiring the new default
 //      feeds).
+// v1.1.0 (2026-11-29, T-20261129-023): co-architect joins pin 4 and gains the
+//   shadow-heal pins — the only variant-shipped workspace-schema.json shadow
+//   (templates/co-architect/docs/workspace-schema.json) still carried the dead
+//   scanRoots default after U-20261129-001; it is healed to the fleet default
+//   and co-architect's variant.json declares its workspace-declared UI root
+//   (src/agent — project-authored UI per the T-20261129-002 triage, so the
+//   root is pinned against the template's own workspace-declared software
+//   layer, not a template-tree path).
 import { describe, expect, test } from 'bun:test';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -98,6 +106,41 @@ describe('UI-bearing variants declare configured roots (option b)', () => {
       expect(checked.config.scanRoots).toEqual(['src']);
     }
     expect(existsSync(join(ROOT, 'templates/co-game/src'))).toBe(true);
+  });
+
+  test('co-architect: enabled true, scanRoots ["src/agent"], shape-valid (T-20261129-023)', () => {
+    const block = designLintOf('templates/co-architect/variant.json');
+    const checked = validateDesignLintOverride(block);
+    expect(checked.ok).toBe(true);
+    if (checked.ok) {
+      expect(checked.config.enabled).toBe(true);
+      expect(checked.config.scanRoots).toEqual(['src/agent']);
+    }
+    // co-architect's UI is project-authored — the template tree ships no
+    // src/ tree (unlike co-design/co-game), so the declared root is pinned
+    // against the template's own workspace-declared software layer: the
+    // context doc names src/agent/ (T-20261129-002 triage: the ungoverned
+    // UI lives at src/agent/index.html in the deployed project).
+    const contextDoc = readFileSync(
+      join(ROOT, 'templates/co-architect/docs/co-architect.context.md'),
+      'utf-8',
+    );
+    expect(contextDoc).toContain('src/agent/');
+  });
+});
+
+describe('co-architect schema shadow healed (T-20261129-023)', () => {
+  test('the only variant-shipped workspace-schema shadow carries the fleet default, not the dead root', () => {
+    const dl = designLintOf('templates/co-architect/docs/workspace-schema.json');
+    expect(dl.enabled).toBe(true);
+    expect(dl.scanRoots).toEqual([]);
+    expect(JSON.stringify(dl)).not.toContain('templates/co-design/playground/src');
+  });
+
+  test('the shadow shares the canonical designLint block description (parity surface)', () => {
+    expect(designLintOf('templates/co-architect/docs/workspace-schema.json').description).toBe(
+      designLintOf('templates/common/docs/workspace-schema.json').description,
+    );
   });
 });
 

@@ -215,5 +215,11 @@
         "minimum_version": "1.1.1"
       }
     ]
+  },
+  "designLint": {
+    "enabled": true,
+    "scanRoots": [
+      "src/agent"
+    ]
   }
 }
