@@ -390,6 +390,171 @@ describe('unionScan on a synthetic git fixture (design §7 step-3.88 integration
   });
 });
 
+// ── ENUM: redo-chain merge enumeration (T-20261129-024, v1.9.0) ──────────────
+// The window behind steps 2 and 3.88 was a HEAD-rooted `git log -n maxCommits`
+// prefix — a recency-ordered slice of ancestry. Interior redo merges (created
+// on the PR branch by merging main INTO the branch, landed on main only via
+// the final redo merge's SECOND parent — the #2235 shape) are older-dated
+// than the merge flood and silently fell past the cap: their union debt was
+// never scanned. v1.9.0 enumerates the whole `--since` date window (no count
+// truncation) with maxCommits demoted to a LOUD hard safety valve.
+
+describe('listMemoryMerges redo-chain enumeration (T-20261129-024, ENUM-T1..T4)', () => {
+  /** Fixture git helpers with explicit commit dates — enumeration order is
+   * commit-date order, so the redo-chain shape (interior merge OLDER than a
+   * flood of newer merges) must be staged deterministically. */
+  function gitEnv(args: string[], iso: string): void {
+    const res = Bun.spawnSync(['git', ...args], {
+      cwd: root,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: { ...process.env, GIT_AUTHOR_DATE: iso, GIT_COMMITTER_DATE: iso },
+    });
+    if (res.exitCode !== 0) {
+      throw new Error(`git ${args.join(' ')} failed: ${res.stderr.toString()}`);
+    }
+  }
+
+  function initRepoLocal(): void {
+    git(['init', '-q', '-b', 'main']);
+    git(['config', 'user.name', 'test']);
+    git(['config', 'user.email', 'test@example.com']);
+    git(['config', 'commit.gpgsign', 'false']);
+  }
+
+  /** A conflict-stopping merge exits non-zero — that IS the success signal;
+   * the resolution write + commit completes the merge. */
+  function mergeAllowConflict(args: string[]): void {
+    Bun.spawnSync(['git', ...args], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+  }
+
+  function commitAllAt(msg: string, iso: string): void {
+    git(['add', '-A']);
+    gitEnv(['commit', '-q', '-m', msg], iso);
+  }
+
+  /** ISO date `minutesAgo` minutes before now — larger = older commit. */
+  function isoAt(minutesAgo: number): string {
+    return new Date(Date.now() - minutesAgo * 60_000).toISOString();
+  }
+
+  function revParse(): string {
+    return Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root, stdout: 'pipe' }).stdout.toString().trim();
+  }
+
+  /** The #2235 redo-chain shape: base with a shared tail; a side branch
+   * appends block C; main appends block B (divergence); the INTERIOR redo
+   * merge merges main INTO the side branch and drops B; `fillers` newer
+   * memory-touching merges flood main (new filler files — added files
+   * produce no findings, keeping the scan clean); finally the redo merge
+   * merges side INTO main and drops C. Every commit gets an explicit date:
+   * interior (60min ago) oldest, fillers (37-58min) middle, redo (30min)
+   * newest — so the interior merge sorts at position fillers+2, past any
+   * small `-n` cap. Returns the interior and redo merge SHAs. */
+  function setupRedoChain(fillers: number): { interiorSha: string; redoSha: string } {
+    initRepoLocal();
+    const a = block('A', 'alpha');
+    const b = block('B', 'beta');
+    const c = block('C', 'gamma');
+    writeFileSync(join(memoryDir, '2026-11-29.md'), `${a}\n---\nSHARED-TAIL\n`);
+    commitAllAt('base', isoAt(120));
+    git(['checkout', '-q', '-b', 'side']);
+    writeFileSync(join(memoryDir, '2026-11-29.md'), `${a}\n---\n${c}\n---\nSHARED-TAIL-C\n`);
+    commitAllAt('side appends C', isoAt(119));
+    git(['checkout', '-q', 'main']);
+    writeFileSync(join(memoryDir, '2026-11-29.md'), `${a}\n---\n${b}\n---\nSHARED-TAIL-B\n`);
+    commitAllAt('main appends B', isoAt(118));
+    // interior redo merge: main INTO side, resolution drops B — the interior
+    // merge carries the union debt and is reachable from main only via the
+    // redo merge's second parent.
+    git(['checkout', '-q', 'side']);
+    gitAllowConflict(['merge', '--no-commit', '--no-ff', 'main']);
+    writeFileSync(join(memoryDir, '2026-11-29.md'), `${a}\n---\n${c}\n---\nSHARED-TAIL-C\n`);
+    commitAllAt('interior redo merge (drops B)', isoAt(60));
+    const interiorSha = revParse();
+    // flood: `fillers` memory-touching merges on main, all NEWER than the
+    // interior merge. Each filler file is a WELL-FORMED block absent from
+    // both parents — an added file with no parent blocks produces no
+    // findings, keeping the fixture's scan clean apart from the two redo
+    // merges under test.
+    git(['checkout', '-q', 'main']);
+    for (let i = 0; i < fillers; i++) {
+      git(['checkout', '-q', '-b', `filler-${i}`]);
+      writeFileSync(join(memoryDir, `filler-${i}.md`), block(`F${i}`, `filler ${i}`));
+      commitAllAt(`filler ${i} adds file`, isoAt(58 - i));
+      git(['checkout', '-q', 'main']);
+      gitEnv(['merge', '--no-ff', '-q', '-m', `merge filler ${i}`, `filler-${i}`], isoAt(58 - i));
+    }
+    // redo merge: side INTO main, resolution drops C — the merge whose
+    // second parent is the interior merge.
+    gitAllowConflict(['merge', '--no-commit', '--no-ff', 'side']);
+    writeFileSync(join(memoryDir, '2026-11-29.md'), `${a}\n---\n${b}\n---\nSHARED-TAIL-B\n`);
+    commitAllAt('redo merge (drops C)', isoAt(30));
+    const redoSha = revParse();
+    return { interiorSha, redoSha };
+  }
+
+  test('ENUM-T1: production sizing enumerates the WHOLE date window — interior redo merge included and scanned', () => {
+    // 22 fillers put the interior merge at position 24 of 24 in commit-date
+    // order — the shape the v1.8.0 `-n 20` prefix silently evicted (live
+    // evidence: origin/main 2026-11-29, 694bc44d at position 49 of 129).
+    // v1.9.0 has no count truncation: with the production valve sizing the
+    // entire window is enumerated. (The parameter semantics changed with the
+    // fix — maxCommits is now the loud valve — so the cross-version RED pin
+    // is ENUM-T4's loud-truncation property, not this coverage pin.)
+    const { interiorSha, redoSha } = setupRedoChain(22);
+    const merges = listMemoryMerges({ sinceDays: 2, maxCommits: 500, cwd: root });
+    // full-window coverage: redo + 22 fillers + interior = 24 merges
+    expect(merges).toHaveLength(24);
+    const interior = merges.find((m) => m.commit === interiorSha);
+    expect(interior).toBeDefined();
+    // the interior merge's union debt is scanned: it dropped main's block B
+    const results = unionScan({ sinceDays: 2, maxCommits: 500, cwd: root });
+    const interiorFinding = results.find((r) => r.commit === interiorSha);
+    expect(interiorFinding).toBeDefined();
+    expect(interiorFinding?.findings.some((f) => f.kind === 'dropped-block')).toBe(true);
+    // and the redo merge itself is still scanned (drops side's block C)
+    const redoFinding = results.find((r) => r.commit === redoSha);
+    expect(redoFinding).toBeDefined();
+    expect(redoFinding?.findings.some((f) => f.kind === 'dropped-block')).toBe(true);
+  });
+
+  test('ENUM-T2: interior merge reachable only via the redo merge second parent is enumerated (no flood)', () => {
+    const { interiorSha } = setupRedoChain(0);
+    const merges = listMemoryMerges({ sinceDays: 2, maxCommits: 20, cwd: root });
+    const interior = merges.find((m) => m.commit === interiorSha);
+    expect(interior).toBeDefined();
+    // second-parent shape: the interior merge carries TWO parents and is not
+    // on main's first-parent chain
+    expect(interior?.parents).toHaveLength(2);
+  });
+
+  test('ENUM-T3: bounded-window off-switch preserved on the redo-chain fixture', () => {
+    setupRedoChain(22);
+    expect(listMemoryMerges({ sinceDays: 0, maxCommits: 100, cwd: root })).toEqual([]);
+    expect(listMemoryMerges({ sinceDays: 2, maxCommits: 0, cwd: root })).toEqual([]);
+    expect(unionScan({ sinceDays: 0, maxCommits: 100, cwd: root })).toEqual([]);
+  });
+
+  test('ENUM-T4: the hard safety valve truncates loudly, never silently (RED at 1.8.0 / GREEN at 1.9.0)', () => {
+    setupRedoChain(22);
+    const warnings: string[] = [];
+    const orig = console.warn;
+    console.warn = (msg: unknown) => warnings.push(String(msg));
+    let targets: ReturnType<typeof listMemoryMerges>;
+    try {
+      // valve at 5 < 24 enumerated merges → truncate + WARN (hard bound holds)
+      targets = listMemoryMerges({ sinceDays: 2, maxCommits: 5, cwd: root });
+    } finally {
+      console.warn = orig;
+    }
+    expect(targets).toHaveLength(5);
+    expect(warnings.some((w) => w.includes('hard safety valve'))).toBe(true);
+    // and the off-switch still wins over the valve
+    expect(listMemoryMerges({ sinceDays: 2, maxCommits: -1, cwd: root })).toEqual([]);
+  });
+});
+
 // ── wellFormedScan (Arm B plumbing) ──────────────────────────────────────────
 
 describe('wellFormedScan (Arm B worktree sweep)', () => {
