@@ -411,24 +411,29 @@ describe('wellFormedScan (Arm B worktree sweep)', () => {
 
 describe('repairedAtHead (T-20261105-002 repair-completion predicate)', () => {
   const PAUSE = 'governance ticket batch paused for tonight (user request); resumes 2026-11-03 04:00 KST';
+  // v1.8.0 signature: `merged` models the merge blob the findings tier on
+  // (the debt these fixtures answer is the merge-time drop of the second
+  // block — the make-dropping-merge shape: one parent deletes the block,
+  // the merge takes the deletion).
+  const MERGE_DROPPED_SECOND = `${block('A', 'alpha')}\n`;
 
   test('un-headed parent block absorbed verbatim into a headed head block → repaired', () => {
     const ours = `${block('A', 'alpha')}\n---\n${PAUSE}\n`;
     const head = `${block('A', 'alpha')}\n---\n## Session Summary\n\n${PAUSE}\n\n## Changes\n\nnone.\n`;
-    expect(repairedAtHead({ ours, theirs: ours, head })).toBe(true);
+    expect(repairedAtHead({ ours, theirs: ours, merged: MERGE_DROPPED_SECOND, head })).toBe(true);
   });
 
   test('block fully absent from head → not repaired', () => {
     const ours = `${block('A', 'alpha')}\n---\n${PAUSE}\n`;
     const head = `${block('A', 'alpha')}\n`;
-    expect(repairedAtHead({ ours, theirs: ours, head })).toBe(false);
+    expect(repairedAtHead({ ours, theirs: ours, merged: MERGE_DROPPED_SECOND, head })).toBe(false);
   });
 
   test('headed parent block restored by heading+firstLine → repaired (strict path unchanged)', () => {
     const dropped = block('B', 'beta');
     const ours = `${block('A', 'alpha')}\n---\n${dropped}\n`;
     const head = `${block('A', 'alpha')}\n---\n${dropped}\n`;
-    expect(repairedAtHead({ ours, theirs: ours, head })).toBe(true);
+    expect(repairedAtHead({ ours, theirs: ours, merged: MERGE_DROPPED_SECOND, head })).toBe(true);
   });
 
   test('headed parent block present only as a substring → NOT repaired (containment cannot fake a heading)', () => {
@@ -436,12 +441,82 @@ describe('repairedAtHead (T-20261105-002 repair-completion predicate)', () => {
     const ours = `${block('A', 'alpha')}\n---\n${dropped}\n`;
     // head merely quotes B's body text inside an unrelated block — no heading match
     const head = `${block('A', 'alpha')}\n---\n## Session Summary\n\nB beta quoted: beta — decision recorded.\n`;
-    expect(repairedAtHead({ ours, theirs: ours, head })).toBe(false);
+    expect(repairedAtHead({ ours, theirs: ours, merged: MERGE_DROPPED_SECOND, head })).toBe(false);
   });
 
   test('no dropped blocks → vacuously repaired', () => {
     const clean = block('A', 'alpha');
-    expect(repairedAtHead({ ours: clean, theirs: clean, head: clean })).toBe(true);
+    expect(repairedAtHead({ ours: clean, theirs: clean, merged: clean, head: clean })).toBe(true);
+  });
+});
+
+// ── repairedAtHead satisfaction = the PRINTED merge-time debt (v1.8.0,
+//    T-20261129-019) ──────────────────────────────────────────────────────────
+//
+// The 2026-11-29 defect: the gate's findings enumerate drops against the
+// MERGED BLOB (droppedBlocks(ours, theirs, merged) inside verifyUnion), but
+// v1.1.0's satisfaction predicate enumerated drops against the FULL parent
+// union vs the WORKING TREE. When a merge DELIVERED a parent block that the
+// worktree later lost (the non-merge-loss class — undetectable by the gate's
+// own documented limits, design §5.3), that block was never printed by the
+// findings yet still failed the predicate: restoring every NAMED block left
+// the finding FATAL forever — the printed Fix guidance was unsatisfiable
+// (merges 694bc44d/85391583d/ef741b7db/5b0130650, two worktrees, byte-for-byte
+// restores). This is the v1.5.0 head-side principle applied to the repair
+// predicate: the debt that matters is what the findings print.
+
+describe('repairedAtHead satisfaction = the printed merge-time debt (T-20261129-019)', () => {
+  test('RV-T1 (the morning shape): merge-delivered block lost from the worktree does NOT block the printed debt repair', () => {
+    const a = block('A', 'alpha'); // ours-only; the merge DELIVERED it (in the merged blob)
+    const c = block('C', 'gamma'); // theirs-only; the merge DROPPED it — the printed finding
+    const ours = `${a}`;
+    const theirs = `${c}`;
+    const merged = `${a}`; // side-taken resolution: delivers A, drops C
+    // the guidance-following restore: C back verbatim as a top-level fragment;
+    // the merge-delivered A is absent from the worktree (later non-merge loss —
+    // the redo-chain class the gate never prints). v1.7.0 semantics returned
+    // FALSE here (A failed the full-union check) — the unsatisfiable FATAL.
+    const headRestored = `${c}`;
+    expect(repairedAtHead({ ours, theirs, merged, head: headRestored })).toBe(true);
+    // and the full-union posture is still honored where it IS satisfiable:
+    expect(repairedAtHead({ ours, theirs, merged, head: `${a}\n---\n${c}` })).toBe(true);
+    // the printed debt itself still blocks when unrestored:
+    expect(repairedAtHead({ ours, theirs, merged, head: `${a}` })).toBe(false);
+  });
+
+  test('RV-T2 (comment-leading block): marker-less and marker-carrying restores both satisfy — fallback and exact paths', () => {
+    const a = block('A', 'alpha');
+    // the dev-sync 1.50.0 session marker: the parent blob's block carries it
+    const marked = `<!-- dev-sync:session branch=x -->\n${block('C', 'gamma')}`;
+    const ours = `${a}\n---\n${marked}`;
+    const theirs = `${a}`;
+    const merged = `${a}`; // the merge dropped the marked block
+    // restore WITHOUT the marker: exact text differs → heading+firstLine
+    // fallback must carry the satisfaction (verifyWellFormed's v1.3.0 comment
+    // skip covers well-formedness only — the matcher never needed it, because
+    // heading/firstLine extraction is comment-independent by construction)
+    const headMarkerless = `${a}\n---\n${block('C', 'gamma')}`;
+    expect(repairedAtHead({ ours, theirs, merged, head: headMarkerless })).toBe(true);
+    // restore WITH the marker: exact-text path
+    const headMarked = `${a}\n---\n${marked}`;
+    expect(repairedAtHead({ ours, theirs, merged, head: headMarked })).toBe(true);
+  });
+
+  test('RV-T3 (match-rule strictness): reflow satisfies via fallback; a different first line does NOT', () => {
+    const a = block('A', 'alpha');
+    const c = block('C', 'gamma');
+    const ours = `${a}\n---\n${c}`;
+    const theirs = `${a}`;
+    const merged = `${a}`; // the merge dropped C
+    // cosmetic reflow: heading + first content line intact → fallback satisfies
+    const reflowed = c.replace('\n\n## Open Issues', '\n## Open Issues');
+    expect(repairedAtHead({ ours, theirs, merged, head: `${a}\n---\n${reflowed}` })).toBe(true);
+    // same heading, DIFFERENT first content line → no match path fires → the
+    // printed debt still blocks (no relaxation of the matcher). (A rewrite
+    // that keeps heading+firstLine is the documented fallback blind spot —
+    // accepted by design, see the verifyUnion suite.)
+    const rewritten = block('OTHER SUMMARY', 'different session entirely');
+    expect(repairedAtHead({ ours, theirs, merged, head: `${a}\n---\n${rewritten}` })).toBe(false);
   });
 });
 
@@ -486,6 +561,35 @@ describe('unionScan repaired-at-head tier (T-20261105-002)', () => {
     expect(repaired).toHaveLength(1);
     expect(repaired[0].tier).toBe('repaired-at-head');
     expect(repaired[0].findings.some((f) => f.kind === 'dropped-block')).toBe(true);
+  });
+
+  test('T19-E2E (T-20261129-019 restore-then-pass): a merge-delivered block lost by a later non-merge commit does NOT keep the printed debt FATAL', () => {
+    // The 2026-11-29 morning shape end-to-end: the resolution drops C (the
+    // printed debt), the merge DELIVERS A, and a later PLAIN (non-merge)
+    // commit removes A from the committed state — the undetectable loss class
+    // (design §5.3) that v1.7.0 satisfaction illegally re-opened as an
+    // unprintable, unrepairable FATAL. The guidance-following restore names
+    // exactly the printed blocks; the gate must PASS.
+    localDroppingMerge();
+    const mergeSha = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root, stdout: 'pipe', stderr: 'pipe' })
+      .stdout.toString()
+      .trim();
+    // the later non-merge loss: A vanishes from the committed state
+    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('B', 'beta')}\n---\nSHARED-TAIL-B\n`);
+    localCommit('plain commit drops merge-delivered A (the redo-chain loss class)');
+    // the guidance-following restore: exactly the PRINTED blocks (C and its
+    // SHARED-TAIL-C marker) back verbatim as top-level fragments, STAGED —
+    // pins that satisfaction reads the working tree, not the index shape
+    const c = block('C', 'gamma');
+    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('B', 'beta')}\n---\nSHARED-TAIL-B\n---\n${c}\n---\nSHARED-TAIL-C\n`);
+    localGit(['add', '-A']);
+    // RED at v1.7.0: tier stayed 'blocking' (A failed the full-union check)
+    const scan = unionScan({ sinceDays: 365, maxCommits: 20, activationIso: '2000-01-01T00:00:00Z', cwd: root });
+    expect(scan).toHaveLength(1);
+    expect(scan[0].commit).toBe(mergeSha);
+    expect(scan[0].tier).toBe('repaired-at-head'); // GREEN: the printed debt is satisfied
+    // the finding itself is still reported (INFO-tier visibility, ages out)
+    expect(scan[0].findings.some((f) => f.kind === 'dropped-block' && f.detail.includes('"C"'))).toBe(true);
   });
 
   test('archival deletion with a MEMORY.md tombstone re-tiers repaired-at-head; clobber deletion stays blocking (v1.1.1)', () => {

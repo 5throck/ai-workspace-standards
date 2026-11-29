@@ -565,10 +565,11 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
    * The T-20261118-003 merge shape: `main` commits a branch=main session block
    * plus a second block; `fix/x` deletes the main block; the --no-ff merge
    * back takes the deletion (ours unchanged since the base) → the merge blob
-   * drops a block a parent owes. Returns { ours, theirs } blob contents for
-   * the repairedAtHead / unionScan assertions.
+   * drops a block a parent owes. Returns { ours, theirs, merged } blob
+   * contents for the repairedAtHead / unionScan assertions (merged = the
+   * merge blob the v1.8.0 satisfaction debt enumerates against).
    */
-  function makeDroppingMergeRepo(name: string, owed: string, other: string): { repo: ScratchRepo; ours: string; theirs: string } {
+  function makeDroppingMergeRepo(name: string, owed: string, other: string): { repo: ScratchRepo; ours: string; theirs: string; merged: string } {
     const repo = makeMainRepo(name);
     fs.mkdirSync(path.join(repo.root, 'memory'));
     fs.writeFileSync(dayLogPath(repo), `${owed}\n---\n${other}\n`);
@@ -590,14 +591,15 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
     };
     const ours = blob('HEAD^1');
     const theirs = blob('HEAD^2');
-    expect(blob('HEAD').includes(owed)).toBe(false); // the merge really dropped it
-    return { repo, ours, theirs };
+    const merged = blob('HEAD');
+    expect(merged.includes(owed)).toBe(false); // the merge really dropped it
+    return { repo, ours, theirs, merged };
   }
 
   test('DL-T1: restored gate-owed block survives the replace; repairedAtHead credits it; gate tiers repaired-at-head', async () => {
     const owed = sessionBlock('main', 'chore: owed main session');
     const other = sessionBlock('feature/other', 'chore: other branch session');
-    const { repo, ours, theirs } = makeDroppingMergeRepo('dlt1', owed, other);
+    const { repo, ours, theirs, merged } = makeDroppingMergeRepo('dlt1', owed, other);
     // the guidance-prescribed repair: restore the owed block verbatim as a
     // separate '---'-delimited block in the working tree, then re-run /sync
     fs.writeFileSync(dayLogPath(repo), `${other}\n---\n${owed}\n`);
@@ -620,7 +622,7 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
     // repair predicate and the gate tiers the group repaired-at-head
     const { repairedAtHead, unionScan, verifyWellFormed } = await import(unionVerifyPath);
     expect(verifyWellFormed({ file: 'day.md', content })).toEqual([]);
-    expect(repairedAtHead({ ours, theirs, head: content })).toBe(true);
+    expect(repairedAtHead({ ours, theirs, merged, head: content })).toBe(true);
     const scan = unionScan({ sinceDays: 365, maxCommits: 20, activationIso: '2000-01-01T00:00:00+00:00', cwd: repo.root });
     expect(scan).toHaveLength(1);
     expect(scan[0].tier).toBe('repaired-at-head');
@@ -680,7 +682,7 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
   test('DL-T4 (all-owed): every same-branch segment owed → append-path fall-through, nothing destroyed', async () => {
     const owed = sessionBlock('main', 'chore: owed main session');
     const other = sessionBlock('feature/other', 'chore: other branch session');
-    const { repo, ours, theirs } = makeDroppingMergeRepo('dlt4', owed, other);
+    const { repo, ours, theirs, merged } = makeDroppingMergeRepo('dlt4', owed, other);
     fs.writeFileSync(dayLogPath(repo), `${other}\n---\n${owed}\n`);
 
     const result = runMemoryDriver(repo, 'chore: fresh sync run subject');
@@ -699,6 +701,6 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
     expect(countHeadings(content, '## Skills Used')).toBe(1);
     // and the gate still credits the untouched restoration
     const { repairedAtHead } = await import(unionVerifyPath);
-    expect(repairedAtHead({ ours, theirs, head: content })).toBe(true);
+    expect(repairedAtHead({ ours, theirs, merged, head: content })).toBe(true);
   });
 });
