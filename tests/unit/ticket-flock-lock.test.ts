@@ -25,7 +25,13 @@ import {
   inspectTicketLocks,
   createTicket,
 } from '../../scripts/helpers/ticket-store.ts';
-import { tryLockExclusive, unlockExclusive } from '../../scripts/helpers/flock.ts';
+import { tryLockExclusive, unlockExclusive, flockAvailable } from '../../scripts/helpers/flock.ts';
+
+// Windows has no flock(2) — the design's documented mkdir-fallback platform.
+// Every kernel-flock-dependent test is gated on flockAvailable() so the suite
+// runs everywhere and exercises flock exactly where it exists; mkdir-mode
+// coverage runs on every platform (the triage + id-guard suites force mkdir).
+const FLOCK_OK = flockAvailable();
 
 let dir: string;
 const prevMode = process.env.TICKET_LOCK_MODE;
@@ -43,7 +49,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-describe('flock helper (kernel primitive)', () => {
+describe.skipIf(!FLOCK_OK)('flock helper (kernel primitive)', () => {
   test('same-process nested acquisition on a NEW fd blocks (NOT re-entrant per open-file-description)', () => {
     const lockPath = join(dir, 'probe.flock');
     const fd = tryLockExclusive(lockPath);
@@ -124,10 +130,10 @@ describe('lock-mode resolution (TICKET_LOCK_MODE)', () => {
     expect(() => resolveTicketLockMode()).toThrow(/invalid TICKET_LOCK_MODE/);
   });
 
-  test('auto resolves to flock on this platform (bun:ffi libc load succeeds)', () => {
+  test('auto resolves per platform: flock where the FFI loads, mkdir where it does not (Windows)', () => {
     process.env.TICKET_LOCK_MODE = 'auto';
     resetTicketLockModeForTest();
-    expect(resolveTicketLockMode()).toBe('flock');
+    expect(resolveTicketLockMode()).toBe(FLOCK_OK ? 'flock' : 'mkdir');
   });
 });
 
@@ -163,7 +169,7 @@ describe('backoff schedule (design §3-E, loose bounds)', () => {
   });
 });
 
-describe('store-level flock mode (mutual exclusion + owner file + observability)', () => {
+describe.skipIf(!FLOCK_OK)('store-level flock mode (mutual exclusion + owner file + observability)', () => {
   test('withTicketLock in flock mode: nested acquisition fails closed with the PINNED error text; owner file lifecycle', async () => {
     const root = dir;
     mkdirSync(join(root, 'tickets'), { recursive: true });
@@ -266,7 +272,7 @@ describe('store-level flock mode (mutual exclusion + owner file + observability)
 });
 
 describe('async pair lock parity (design §3-B)', () => {
-  test('concurrent async acquisitions serialize: no critical-section overlap, all complete', async () => {
+  test.skipIf(!FLOCK_OK)('concurrent async acquisitions serialize: no critical-section overlap, all complete', async () => {
     const store = join(dir, 'store-async');
     mkdirSync(store, { recursive: true });
     const sections: Array<{ start: number; end: number; id: number }> = [];
