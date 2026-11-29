@@ -45,7 +45,7 @@ a {
 
 .pg-section {
   margin-top: var(--spacing-xl);
-  border-top: var(--focus-ring-offset) solid var(--color-secondary);
+  border-top: var(--border-width-sm) solid var(--color-secondary);
   padding-top: var(--spacing-md);
 }
 
@@ -81,7 +81,7 @@ a {
 .pg-swatch {
   height: 4rem;
   border-radius: var(--border-radius-sm);
-  border: var(--focus-ring-offset) solid var(--color-secondary);
+  border: var(--border-width-sm) solid var(--color-secondary);
 }
 
 .pg-caption {
@@ -127,13 +127,13 @@ a {
   justify-content: center;
   padding-bottom: var(--spacing-xs);
   border-radius: var(--border-radius-md);
-  border: var(--focus-ring-offset) solid var(--color-secondary);
+  border: var(--border-width-sm) solid var(--color-secondary);
 }
 
 .pg-missing {
   margin-top: var(--spacing-xl);
   padding: var(--spacing-lg);
-  border: var(--focus-ring-offset) solid var(--color-warning);
+  border: var(--border-width-sm) solid var(--color-warning);
   border-radius: var(--border-radius-md);
 }
 
@@ -156,20 +156,28 @@ a {
   border: none;
   border-radius: var(--button-radius);
   cursor: pointer;
-  transition: filter var(--motion-duration-fast) ease;
+  transition: background-color var(--motion-duration-fast) ease;
 }
 
-.pg-btn:hover { filter: brightness(0.9); }
+.pg-btn:hover { background: var(--button-hover-bg); }
+.pg-btn:active { background: var(--button-active-bg); }
+.pg-btn--ghost:hover { background: var(--button-ghost-hover-bg); }
+
+/* Disabled: attribute + secondary bg + not-allowed cursor — never color-only */
+.pg-btn:disabled {
+  background: var(--button-disabled-bg);
+  cursor: not-allowed;
+}
 
 .pg-btn--ghost {
   color: var(--button-ghost-fg);
   background: transparent;
-  border: var(--focus-ring-offset) solid var(--button-ghost-border);
+  border: var(--border-width-sm) solid var(--button-ghost-border);
 }
 
 .pg-card {
   padding: var(--card-padding);
-  border: var(--focus-ring-offset) solid var(--card-border);
+  border: var(--border-width-sm) solid var(--card-border);
   border-radius: var(--card-radius);
   background: var(--card-bg);
   box-shadow: var(--card-shadow);
@@ -189,8 +197,15 @@ a {
   font: inherit;
   color: var(--input-fg);
   background: var(--input-bg);
-  border: var(--focus-ring-offset) solid var(--input-border);
+  border: var(--border-width-sm) solid var(--input-border);
   border-radius: var(--input-radius);
+}
+
+.pg-field .pg-input::placeholder { color: var(--input-placeholder-fg); }
+
+/* Invalid: aria-invalid + role="alert" text carry the cue; the border is supplementary */
+.pg-field .pg-input[aria-invalid="true"] {
+  border-color: var(--input-border-invalid);
 }
 
 .pg-table {
@@ -203,8 +218,10 @@ a {
   text-align: left;
   line-height: var(--typography-line-height-tight);
   padding: var(--table-padding);
-  border-bottom: var(--focus-ring-offset) solid var(--table-border);
+  border-bottom: var(--border-width-sm) solid var(--table-border);
 }
+
+.pg-table tr:hover { background: var(--table-row-hover-bg); }
 
 .pg-modal-backdrop {
   position: fixed;
@@ -218,7 +235,8 @@ a {
 .pg-modal-backdrop.is-open { display: flex; }
 
 .pg-modal {
-  width: min(28rem, calc(100% - 2 * var(--spacing-lg)));
+  /* width is catalog-fixed (35rem) — fixed-dimensions exemption, docs/component-primitives.md */
+  width: min(35rem, calc(100% - 2 * var(--spacing-lg)));
   padding: var(--modal-padding);
   border-radius: var(--modal-radius);
   background: var(--modal-bg);
@@ -244,7 +262,7 @@ a {
   gap: var(--spacing-sm);
   padding: var(--pagestate-padding);
   margin-bottom: var(--spacing-sm);
-  border: var(--focus-ring-offset) dashed var(--pagestate-border);
+  border: var(--border-width-sm) dashed var(--pagestate-border);
   border-radius: var(--pagestate-radius);
 }
 
@@ -303,7 +321,7 @@ a {
   gap: var(--spacing-md);
   min-width: 16rem;
   padding: var(--toast-padding-y) var(--toast-padding-x);
-  border: var(--focus-ring-offset) solid var(--color-secondary);
+  border: var(--border-width-sm) solid var(--color-secondary);
   border-radius: var(--toast-radius);
   background: var(--color-background);
   box-shadow: var(--toast-shadow);
@@ -337,7 +355,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-xs);
-  border-bottom: var(--focus-ring-offset) solid var(--tabs-border);
+  border-bottom: var(--border-width-sm) solid var(--tabs-border);
 }
 
 .pg-tab {
@@ -345,21 +363,22 @@ a {
   padding: var(--spacing-sm) var(--spacing-md);
   font: inherit;
   color: var(--tabs-fg);
-  background: transparent;
+  background: var(--tabs-inactive-bg);
   border: none;
-  border-bottom: calc(var(--focus-ring-offset) * 2) solid transparent;
+  border-bottom: var(--border-width-md) solid transparent;
   cursor: pointer;
 }
 
 .pg-tab[aria-selected="true"] {
   color: var(--tabs-fg-selected);
+  background: var(--tabs-active-bg);
   border-bottom-color: var(--tabs-underline);
   font-weight: var(--typography-font-weight-bold);
 }
 
 .pg-tabpanel {
   padding: var(--tabs-panel-padding);
-  border: var(--focus-ring-offset) solid var(--tabs-border);
+  border: var(--border-width-sm) solid var(--tabs-border);
   border-top: none;
   border-radius: 0 0 var(--tabs-panel-radius) var(--tabs-panel-radius);
 }
@@ -372,7 +391,7 @@ a {
   gap: var(--spacing-sm);
   padding: var(--spacing-md);
   margin-bottom: var(--spacing-sm);
-  border: var(--focus-ring-offset) solid var(--color-secondary);
+  border: var(--border-width-sm) solid var(--color-secondary);
   border-radius: var(--border-radius-md);
 }
 
@@ -410,7 +429,7 @@ a {
 
 .pg-table-scroll {
   overflow-x: auto;
-  border: var(--focus-ring-offset) solid var(--color-secondary);
+  border: var(--border-width-sm) solid var(--color-secondary);
   border-radius: var(--border-radius-md);
 }
 

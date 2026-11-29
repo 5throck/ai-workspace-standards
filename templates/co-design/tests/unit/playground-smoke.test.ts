@@ -100,6 +100,13 @@ describe("playground render smoke (P2)", () => {
     // component layer emitted and consumed
     expect(cssText).toContain("--button-primary-bg");
     expect(cssText).toContain("var(--toast-success-bg)");
+    // state-layer tokens (spec 2026-11-29-state-tokens-and-contract-reconciliation-design)
+    expect(cssText).toContain("--border-width-sm");
+    expect(cssText).toContain("--color-primary-hover");
+    expect(cssText).toContain("--button-hover-bg");
+    expect(cssText).toContain("--input-placeholder-fg");
+    expect(cssText).toContain("--tabs-inactive-bg");
+    expect(cssText).toContain("--table-row-hover-bg");
   });
 
   test("pattern inventory is consistent across doc and registries", () => {
@@ -134,18 +141,44 @@ describe("playground render smoke (P2)", () => {
       expect(tokens.semantic.typography["line-height"][s]).toBeDefined();
     }
     expect(tokens.semantic.typography["numeric-variant"]).toBe("tabular-nums");
+    // border-width primitive + mirrored semantic map, semantic state colors
+    // (state-layer ruling, spec 2026-11-29-state-tokens-and-contract-reconciliation-design)
+    for (const step of ["sm", "md"]) {
+      expect(tokens.primitive["border-width"][step]).toBeDefined();
+      expect(tokens.semantic["border-width"][step]).toBeDefined();
+    }
+    expect(tokens.semantic.color["primary-hover"]).toBeDefined();
+    expect(tokens.semantic.color["primary-active"]).toBeDefined();
+    // dark-theme primary-active E2 override (spec 2026-11-29 §2a addendum,
+    // 2026-11-29): the dark preset re-declares ONLY the color-group key
+    // primary-active — the DESIGN-R2-legal override shape (themes may
+    // override the color group) — raising dark :active to ≥ 4.5:1 (4.92:1
+    // computed) while the global 80% mix keeps light on blue-600
+    expect(tokens.themes?.dark?.color?.["primary-active"]).toBeDefined();
     // component layer: materialized (backlog item closed 2026-09-27) — every
-    // component token MUST reference ONLY semantic-layer variables
+    // component token MUST reference ONLY semantic-layer variables. A
+    // `color-mix(…)` composite is additionally legal (state-layer ruling,
+    // 2026-11-29) when EVERY var() it references is a semantic token.
     const SEMANTIC_PREFIXES = ["--color-", "--typography-", "--spacing-", "--border-radius-", "--shadow-", "--motion-", "--target-size", "--focus-"];
+    const PRIMITIVE_VAR_RE = /^--(color-(blue|gray|green|amber|red|neutral|ink)|text-size|weight|space|radius|elevation|duration)-/;
     for (const [component, group] of Object.entries(tokens.component ?? {})) {
       expect(Object.keys(group as object).length).toBeGreaterThan(0);
       for (const [key, value] of Object.entries(group as Record<string, string>)) {
-        expect(value).toMatch(/^var\(--/);
-        expect(SEMANTIC_PREFIXES.some((pre) => value.startsWith(`var(${pre}`))).toBe(true);
-        expect(value).not.toMatch(/^var\(--(color-(blue|gray|green|amber|red|neutral|ink)|text-size|weight|space|radius|elevation|duration)-/); // no primitive bypass
+        if (value.startsWith("color-mix(")) {
+          const refs = [...value.matchAll(/var\((--[a-zA-Z0-9-]+)/g)].map((m) => m[1]!);
+          expect(refs.length).toBeGreaterThan(0);
+          for (const ref of refs) {
+            expect(SEMANTIC_PREFIXES.some((pre) => ref.startsWith(pre))).toBe(true);
+            expect(ref).not.toMatch(PRIMITIVE_VAR_RE); // no primitive bypass
+          }
+        } else {
+          expect(value).toMatch(/^var\(--/);
+          expect(SEMANTIC_PREFIXES.some((pre) => value.startsWith(`var(${pre}`))).toBe(true);
+          expect(value.slice(4)).not.toMatch(PRIMITIVE_VAR_RE); // no primitive bypass
+        }
       }
     }
-    for (const name of ["button", "card", "input", "badge", "table", "modal", "tabs", "pagestate", "toast"]) {
+    for (const name of ["button", "card", "input", "field", "badge", "table", "modal", "tabs", "pagestate", "toast"]) {
       expect(tokens.component?.[name]).toBeDefined();
     }
   });
