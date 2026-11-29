@@ -496,8 +496,11 @@ describe('ticket.ts CLI — manual --description + show (subprocess, T-20261129-
       expect(ok.code).toBe(0);
       // Select by the ticket-id grammar, not readdir order: in flock mode the
       // persistent `.ticket-lock.flock` artifact shares the dir and its
-      // birth-time ordering made readdir[0] flaky on APFS (T-20261129-028
-      // train: flake exposed while landing the mirror-store suite).
+      // birth-time/enumeration ordering made readdir[0] flaky — found INDEPENDENTLY
+      // by both landing trains: T-20261130-001 (PR #2268, ENOENT on
+      // `.ticket-lock.flock.yaml`, macos run 46281485466) and the T-20261129-028
+      // mirror-store train (reproducible in-process). The grammar match is the
+      // stricter of the two fixes (never matches a non-ticket .yaml).
       const yamlName = readdirSync(gov).find((n) => /^(T|U)-\d{8}-\d{3,4}\.yaml$/.test(n));
       expect(yamlName).toBeDefined();
       const created = yamlName!.replace(/\.yaml$/, '');

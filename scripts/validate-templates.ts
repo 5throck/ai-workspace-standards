@@ -1,8 +1,15 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.90.0
+ * @version 1.91.0
  *
+ * v1.91.0 (2026-11-29, spec
+ *          docs/designs/2026-11-29-template-readme-skeleton-refresh-design.md):
+ *          WS-08 README Standard extended from 7 to 11 required top-level sections
+ *          (adds Automation and Scripts / Testing and CI / Documentation Map /
+ *          What's New, +KO mirrors), reflecting the T-20261129-027 fleet README
+ *          refresh structure. All 16 variant templates brought into conformance
+ *          in the same change; severity stays hard FAIL.
  * v1.90.0 (2026-11-29, U-20261129-001 — spec
  *          docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md,
  *          DEC-20261129-003): the workspace-schema hash-parity canonicalization
@@ -7870,7 +7877,7 @@ function checkVariantIndexCoverage(manifests: Map<string, VariantManifest>): voi
 // The FIRST check to consult governance.variantValidationPolicy: when WS-08 is listed
 // in `warningOnly` it emits WARN (non-blocking, used during rollout); otherwise FAIL.
 // H2 parity between EN/KO is transitively enforced — both files are checked against a
-// required set of equal size (7), so individual missing/extra conformance implies parity.
+// required set of equal size (11), so individual missing/extra conformance implies parity.
 // Frontmatter hash presence is delegated to Check 11 (checkReadmePresence).
 function checkReadmeStandard(variant: string): void {
   if (!JSON_MODE) console.log(`\n=== Check WS-08: README standard conformance in ${variant} ===`);
@@ -7881,16 +7888,35 @@ function checkReadmeStandard(variant: string): void {
     else fail(variant, "WS-08", msg, fix);
   };
 
+  // 2026-11-29 (spec 2026-11-29-template-readme-skeleton-refresh): extended 7 → 11 per the
+  // fleet README refresh structure (T-20261129-027 follow-up). Sections 6-9 ship as static
+  // fleet-generic content in templates/common/docs/README{,_ko}.template.md.
   const EN_H2 = [
     "Overview",
     "Quick Start",
     "Team Mission",
     "Meet the AI Team",
     "Skills",
+    "Automation and Scripts",
+    "Testing and CI",
+    "Documentation Map",
+    "What's New",
     "How to Collaborate",
     "Variant Type",
   ];
-  const KO_H2 = ["개요", "빠른 시작", "팀 미션", "AI 팀 소개", "스킬", "협업 방법", "변형 유형"];
+  const KO_H2 = [
+    "개요",
+    "빠른 시작",
+    "팀 미션",
+    "AI 팀 소개",
+    "스킬",
+    "자동화와 스크립트",
+    "테스트와 CI",
+    "문서 지도",
+    "새 소식",
+    "협업 방법",
+    "변형 유형",
+  ];
   const STATUS_RE_EN = /^> \*\*Status\*\*: (✅ Stable|⚠️ Beta) — v\d+\.\d+\.\d+$/m;
   const STATUS_RE_KO = /^> \*\*상태\*\*: (✅ Stable|⚠️ Beta) — v\d+\.\d+\.\d+$/m;
 
@@ -7923,7 +7949,7 @@ function checkReadmeStandard(variant: string): void {
     if (extra.length) {
       report(
         `templates/${variant}/${label} has non-standard top-level section(s): ${extra.join(", ")}`,
-        `Remove or demote (to ###) the non-standard ## section(s); only the 7 standard top-level sections are allowed`,
+        `Remove or demote (to ###) the non-standard ## section(s); only the 11 standard top-level sections are allowed`,
       );
       issuesFound++;
     }

@@ -7,6 +7,7 @@
 | Date | Summary |
 |------|---------|
 | [2026-11-30](2026-11-30.md) | feat(ticket-store): sanctioned mirror-store for fresh-worktree trains (T-20261129-028) |
+| [2026-11-30](2026-11-30.md) | fix(ticket-infra): EBUSY-resilient test teardown + .flock gitignore (T-20261129-026/029) |
 | [2026-11-29](2026-11-29.md) | chore(governance): land U-20261128 upstream request batch (001-006) + skill-graph refresh |
 | [2026-11-29](2026-11-29.md) | docs: approve external-LLM config design (2026-11-29 owner ruling, implementation deferred to T-20261129-001) |
 | [2026-11-28](2026-11-28.md) | fix(lifecycle): fresh-scaffold staleness attribution — agent-lifecycle-audit v1.9.2 → v1.10.0 (spec 2026-11-27-fresh-scaffold-staleness-attribution-design) |

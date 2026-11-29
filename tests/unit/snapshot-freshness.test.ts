@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   assessSnapshotFreshness,
+  snapshotFreshnessGateApplies,
   WARN_AFTER_DAYS,
   FAIL_AFTER_DAYS,
 } from '../../scripts/lib/snapshot-freshness.ts';
@@ -132,5 +133,46 @@ describe('assessSnapshotFreshness (T-20261123-008 intent, design §3)', () => {
   test('threshold constants: WARN_AFTER_DAYS=8, FAIL_AFTER_DAYS=15 (named, exported)', () => {
     expect(WARN_AFTER_DAYS).toBe(8);
     expect(FAIL_AFTER_DAYS).toBe(15);
+  });
+});
+
+// ── Gate activation discriminator (U-20261129-007 — design
+//    docs/designs/2026-11-29-snapshot-gate-domain-templates-discriminator-design.md) ──
+
+describe('snapshotFreshnessGateApplies (U-20261129-007)', () => {
+  test('U7-T1: workspace root (templates/ + templates/common) → gate arms — fail-closed preserved', () => {
+    expect(snapshotFreshnessGateApplies({ templatesDirExists: true, templatesCommonDirExists: true })).toBe(true);
+  });
+
+  test('U7-T2: project with a DOMAIN templates/ dir, no common → self-skip (the co-newbiz collision)', () => {
+    // Projects/co-newbiz layout: templates/deliverables/ business content exists,
+    // templates/common does not — the bare templates/ marker armed the root-only
+    // gate and FAILed every project audit on the missing snapshot dir.
+    expect(snapshotFreshnessGateApplies({ templatesDirExists: true, templatesCommonDirExists: false })).toBe(false);
+  });
+
+  test('U7-T3: ordinary project without any templates/ dir → self-skip', () => {
+    expect(snapshotFreshnessGateApplies({ templatesDirExists: false, templatesCommonDirExists: false })).toBe(false);
+  });
+
+  test('U7-T4: totality pin — (false, true) conservatively does NOT arm (unreachable on a real fs; the AND requires the full tree)', () => {
+    expect(snapshotFreshnessGateApplies({ templatesDirExists: false, templatesCommonDirExists: true })).toBe(false);
+  });
+
+  test('U7-T5: the fix is the DISCRIMINATOR, not the assessment — a project-shaped fixture still fails when handed the dir directly', () => {
+    // Project layout: a domain templates/deliverables/ dir, no snapshot dir.
+    // If the gate ever arms in such a context, the assessment must still fail
+    // loudly (this pins that we did not silence the gate's failure signal —
+    // only stopped arming it where it does not belong).
+    const projectRoot = mkdtempSync(join(tmpdir(), 'snapshot-freshness-u7-'));
+    try {
+      mkdirSync(join(projectRoot, 'templates', 'deliverables'), { recursive: true });
+      const r = assessSnapshotFreshness({ dir: join(projectRoot, 'memory', 'skill-graph-metrics'), todayIso: TODAY });
+      expect(r.status).toBe('fail');
+      expect(r.detail).toContain('missing snapshot directory');
+      expect(r.latest).toBeNull();
+    } finally {
+      rmSync(projectRoot, { recursive: true, force: true });
+    }
   });
 });

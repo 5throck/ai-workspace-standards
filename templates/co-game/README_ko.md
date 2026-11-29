@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: aac00b1598663e64bfef61962a702ec4ccafbae0729b83c26c43c3d4b315761f
+translated_from_hash: 65fd44fdaee293c82ec223be465a5351afe84b3c61e529575e09906c67ba6022
 lang: ko
 lang_reason: source-material
 ---
@@ -60,6 +60,44 @@ Vanilla TypeScript 기반 HTML5 Canvas 게임 개발을 위한 variant입니다.
 - **sound-synth**: Web Audio API 및 jsfxr 파라미터 명세를 사용한 절차적 8비트 레트로 사운드 이펙트 및 오디오 합성 규칙.
 - **arcade-physics**: 아케이드 물리 규칙 — 결정론적 고정 타임스텝 적분, 충돌 응답, 장르별 튜닝 이동 상수.
 
+## 자동화와 스크립트
+
+등록된 TypeScript 스크립트는 Bun으로 실행합니다(`bun scripts/<name>.ts`). 공식 레지스트리는 [`scripts/SCRIPTS.md`](scripts/SCRIPTS.md)입니다. 주요 항목:
+
+- `scripts/audit.ts` — CI에서 실행하는 거버넌스 감사 게이트
+- `scripts/dev-sync.ts` — `/sync` 파이프라인(라이프사이클, 감사, 게시, 커밋, PR)
+- `scripts/test-runner.ts` — 선언된 테스트 스위트(CI 유닛 테스트 작업 구동)
+- `scripts/verify-readme-sync.ts` — README.md ↔ README_ko.md 번역 해시 정합성 게이트
+- _(변형별 스크립트 하이라이트 — 이 줄을 교체하세요.)_
+
+## 테스트와 CI
+
+CI(`.github/workflows/ci.yml`)는 PR과 `main` 푸시, 수동 `workflow_dispatch`에서 실행됩니다:
+
+| 작업 | 실행 내용 |
+|------|-----------|
+| 문서 감사 | `bun scripts/audit.ts` |
+| 의존성 감사 | 취약점 감사 + 외부 의존성 매니페스트 게이트 |
+| 시크릿 스캔 | gitleaks |
+| 유닛 테스트 | `bun scripts/test-runner.ts all` |
+
+로컬 실행: `bun run test:unit`, `bun run test`(통합), `bun run test:e2e`(시나리오).
+
+## 문서 지도
+
+| 경로 | 내용 |
+|------|------|
+| `docs/context.md` | SSOT 아키텍처, 표준, 워크플로 |
+| `docs/user-guide.md` (+ `_ko`) | 작업 중심 안내 |
+| `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | 스킬 간 관계, 스킬/스크립트 SSOT |
+| `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | 거버넌스 및 설계 산출물 |
+
+_(변형별 문서 경로 — 이 표를 확장하세요.)_
+
+## 새 소식
+
+- _(릴리스마다 날짜가 표시된 하이라이트를 추가하세요 — 예: `**vX.Y.Z** (YYYY-MM-DD) — 요약`.)_
+
 ## 협업 방법
 
 협업 방식은 품질을 극대화하고 충돌을 방지하도록 구조화되어 있습니다. 표준 워크플로는 다음과 같습니다:
@@ -98,4 +136,4 @@ Vanilla TypeScript 기반 HTML5 Canvas 게임 개발을 위한 variant입니다.
 
 ---
 
-*최근 갱신: 2026-11-10*
+*최근 갱신: 2026-11-29*

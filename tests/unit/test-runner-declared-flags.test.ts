@@ -164,6 +164,37 @@ describe("FILE_TIME_BUDGETS composition (resolveFileBudgets contract)", () => {
       test: 45000,
     });
   });
+
+  // v1.26.0 (U-20261129-008, design
+  // 2026-11-29-test-runner-manifest-file-budgets-design §2.1): the manifest's
+  // fileBudgets slot fills between the fleet row and the suite wall.
+  test("manifest fileBudgets > suite wall; fleet row > manifest; slots independent; CLI wins (v1.26.0)", () => {
+    const mb = { "axe.test.ts": { suite: 900000, test: 60000 } };
+    // Manifest budget fills the suite slot above the builtin suite wall...
+    expect(resolveFileBudgets("tests/scenarios/axe.test.ts", 300000, undefined, {}, mb)).toEqual({
+      suite: 900000,
+      test: 60000,
+    });
+    // ...and slots resolve independently: a test-only declaration leaves the
+    // suite wall untouched and lifts only the per-test ceiling.
+    expect(resolveFileBudgets("tests/scenarios/axe.test.ts", 300000, undefined, {}, { "axe.test.ts": { test: 60000 } })).toEqual({
+      suite: 300000,
+      test: 60000,
+    });
+    // A fleet FILE_TIME_BUDGETS row outranks the manifest declaration (a
+    // project cannot silently undercut a Design-Gate-reviewed fleet row).
+    expect(
+      resolveFileBudgets("axe.test.ts", 300000, undefined, { "axe.test.ts": { suite: 60000, test: 15000 } }, mb),
+    ).toEqual({ suite: 60000, test: 15000 });
+    // Partial overlap: the row wins its slots, the manifest fills the rest.
+    expect(
+      resolveFileBudgets("axe.test.ts", 300000, undefined, { "axe.test.ts": { suite: 60000 } }, { "axe.test.ts": { suite: 900000, test: 60000 } }),
+    ).toEqual({ suite: 60000, test: 60000 });
+    // A sibling without any declaration stays on the suite wall + default ceiling.
+    expect(resolveFileBudgets("other.test.ts", 300000, undefined, {}, mb)).toEqual({ suite: 300000, test: 15000 });
+    // The CLI flag still wins over manifest budgets too.
+    expect(resolveFileBudgets("axe.test.ts", 300000, 45000, {}, mb)).toEqual({ suite: 45000, test: 45000 });
+  });
 });
 
 describe("backward-compat golden (pre-v1.24.0 manifests parse identically)", () => {
@@ -195,6 +226,17 @@ describe("backward-compat golden (pre-v1.24.0 manifests parse identically)", () 
   test("the minimal manifest parses to the pinned defaults", () => {
     expect(validateTestSuitesManifest(base())).toEqual([]);
     expect(parseTestSuitesManifest(JSON.stringify(base())).manifest).toEqual({ version: 1, include: [], suites: [], quarantine: [] });
+  });
+
+  test("a v1.26.0 manifest with fileBudgets validates empty and parses to the pinned object", () => {
+    const raw = {
+      ...base(),
+      include: ["scenarios"],
+      fileBudgets: { "axe-sweep.test.ts": { suite: 900000, test: 60000 }, "per-test-only.test.ts": { test: 60000 } },
+    };
+    expect(validateTestSuitesManifest(raw)).toEqual([]);
+    expect(parseTestSuitesManifest(JSON.stringify(raw)).errors).toEqual([]);
+    expect(parseTestSuitesManifest(JSON.stringify(raw)).manifest).toEqual(raw);
   });
 
   test("a declared bun-test suite WITHOUT the new keys still runs parallel (default walls)", async () => {
