@@ -27,15 +27,20 @@ const CLI = join(REPO_ROOT, 'scripts', 'prune-merged-branches.ts');
 // redirect into the outer repository, and the FM1/FM2 probes convert a
 // broken harness into a loud setup failure before any write happens.
 
+// CI runners carry no global git identity — every fixture git spawn (init,
+// commit, MERGE especially: a failed `git merge --no-ff` silently un-merges a
+// branch and flips the whole candidate set) injects the identity per command.
+const IDENTITY = ['-c', 'user.email=t@t', '-c', 'user.name=t'];
+
 /** git inside a fixture repo; identity is injected per command. */
 function git(dir: string, args: string[]): { status: number; stdout: string; stderr: string } {
-  const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf-8', env: gitCleanEnv() });
+  const r = spawnSync('git', ['-C', dir, ...IDENTITY, ...args], { encoding: 'utf-8', env: gitCleanEnv() });
   return { status: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
 function commitAll(dir: string, message: string): void {
   git(dir, ['add', '-A']);
-  const r = git(dir, ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', message]);
+  const r = git(dir, ['commit', '-qm', message]);
   if (r.status !== 0) throw new Error(`fixture commit failed in ${dir}: ${r.stderr}`);
 }
 
