@@ -21,6 +21,7 @@ import {
   moveTicket,
   setUpstreamTriage,
   setUpstreamResolution,
+  resetTicketLockModeForTest,
 } from '../../scripts/helpers/ticket-store.ts';
 import type { Ticket } from '../../scripts/helpers/ticket-schema.ts';
 
@@ -204,6 +205,23 @@ describe('setUpstreamTriage / setUpstreamResolution validate-before-write (T-202
 });
 
 describe('withTicketLock (T-20261002-005, H4)', () => {
+  // v1.19.0 test adaptation (spec 2026-11-29-ticket-lock-semaphore-v2-design.md
+  // §3-A backward-compat ruling, DEC-20261129-005 default ②): these tests
+  // SIMULATE the mkdir lock directly (hand-built .ticket-lock dirs + owner
+  // files) — under flock-primary those objects do not block (flock and mkdir
+  // are different mechanisms). Setup-only: force the documented fallback mode
+  // for this describe; ASSERTIONS are unchanged and the stale-takeover test is
+  // re-scoped explicitly as the fallback-path test.
+  const prevMode = process.env.TICKET_LOCK_MODE;
+  beforeEach(() => {
+    process.env.TICKET_LOCK_MODE = 'mkdir';
+    resetTicketLockModeForTest();
+  });
+  afterEach(() => {
+    if (prevMode === undefined) delete process.env.TICKET_LOCK_MODE;
+    else process.env.TICKET_LOCK_MODE = prevMode;
+    resetTicketLockModeForTest();
+  });
   test('mutations release the lock on success', () => {
     writeUpstreamTicket({ id: 'U-20261002-961' });
     setUpstreamTriage(dir, 'U-20261002-961', 'ready');
