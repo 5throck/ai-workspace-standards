@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: T-20261129-025
+kind: manual
+title: >-
+  dev-sync session memory blocks list pre-existing untracked files as session
+  changes — observed in co-consult PR #142's commit (W3b sweep); a hardening
+  pass should exclude files that were untracked before the session started from
+  the session-block change list
+priority: low
+status: review
+attempts: 0
+created_at: '2026-11-29T17:31:05.347+09:00'
+history:
+  - at: '2026-11-29T17:31:05.347+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-29T18:10:20.686+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T18:10:20.709+09:00'
+    from: waiting
+    to: review
+result: null
+error: null
