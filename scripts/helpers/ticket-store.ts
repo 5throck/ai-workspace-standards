@@ -1,5 +1,61 @@
 #!/usr/bin/env bun
-// @version 1.18.0
+// @version 1.19.0
+// v1.19.0 (2026-11-29, T-20261129-021, spec
+//          docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md,
+//          DEC-20261129-005 — the four approved defaults: auto mode,
+//          mkdir-mode test setup, doctor-only observability, intake-lock async
+//          deferred): (A) flock-primary locking. withSingleTicketLock is
+//          MODE-DISPATCHED by resolveTicketLockMode() (TICKET_LOCK_MODE env
+//          auto|flock|mkdir, default auto = flock when the bun:ffi libc load
+//          succeeds, mkdir otherwise; invalid values throw). flock mode
+//          (scripts/helpers/flock.ts) takes `.ticket-lock.flock` via kernel
+//          LOCK_EX|LOCK_NB — NO EEXIST, NO mtime check, NO stale takeover:
+//          the kernel holds the lock until the fd closes, so a >30s
+//          synchronous operation can never lose mutual exclusion mid-flight
+//          (the mkdir takeover residual of v1.8.0), and a kill -9 holder's
+//          lock is kernel-released for the next waiter (two-process probe
+//          pinned by tests/unit/ticket-flock-lock.test.ts). The mkdir
+//          semaphore survives as the fallback (Windows / FFI-unavailable /
+//          explicit mkdir) with its stale-takeover residual documented as the
+//          accepted fallback-path behavior. flock mode best-effort writes
+//          `<storeDir>/.ticket-lock.owner` ({pid, token, holder, at, mode})
+//          for observability only (D) — it never gates exclusion; release
+//          removes it when the token still matches ours. NOT re-entrant in
+//          both modes (flock is per open-file-description; a nested
+//          acquisition blocks on itself). Mode-mixing residual (flock holders
+//          and mkdir holders do not exclude each other) is accepted and made
+//          detectable via the owner file's mode field (design §4).
+//          (B) async acquisition: withTicketLockAsync /
+//          withTicketPairLockAsync — same acquisition/release semantics,
+//          `await Bun.sleep` wait loops, fn may be sync or async (awaited
+//          before release). The MCP server's merge path switches to the async
+//          pair lock so a contended ticket lock no longer blocks the event
+//          loop; the CLI keeps the sync path (short-lived process).
+//          (C) restoreTicketFile(targetStoreDir, sourcePath) — the sanctioned
+//          LOCKED byte-identical restore (pair-locked): id-pattern guard
+//          (^(T|U)-\d{8}-\d{3,4}\.yaml$), live-target existence refusal
+//          (restoreTicket's error text), write-to-temp + renameSync copy, and
+//          a parse/validate pass that WARNS on stderr instead of refusing
+//          (repairs legitimately re-materialize historical bytes predating a
+//          schema bump). Consumed by `ticket.ts restore-file` and the dev-sync
+//          3.88 repair guidance. The v1.18.0 existsSync bump guard stays
+//          unchanged (defense in depth).
+//          (D) inspectTicketLocks(storeDir): LockReport[] — flock probe
+//          (LOCK_EX|LOCK_NB, held iff it fails; a successful probe lock is
+//          released immediately), mkdir existsSync + mtime age vs
+//          TICKET_LOCK_STALE_MS, owner-file holder/pid/at/mode surfaced; an
+//          unheld flock object with a leftover owner file reports free + stale
+//          owner (crashed-holder footprint — no takeover heuristic exists on
+//          this path). Surfaced in `ticket.ts doctor` as a Locks section
+//          (doctor-only ruling). Both modes record acquisition wait and emit
+//          a stderr warning when the wait exceeds 1000ms — warning only,
+//          never gating; pair-lock acquisitions report separately.
+//          (E) backoff with jitter in ALL wait loops (sync flock, sync mkdir,
+//          async both): delay = min(20ms * 2^attempt, 200ms ceiling) *
+//          (0.5 + rand()*0.5) — decorrelates the thundering herd (six
+//          concurrent agents polled one 20ms cadence on 2026-11-29);
+//          worst-case per-waiter latency is bounded by the ceiling. The
+//          fail-closed deadline and its error text are unchanged.
 // v1.18.0 (2026-11-29, T-20261129-016 — ticket-store id allocator race):
 //          two hardening changes to create's id allocation. (1) PAIR-SCOPED
 //          LOCK: createTicket held only the lock of its target directory
@@ -164,6 +220,7 @@ import {
   type ReprioritizeActor,
 } from "./reprioritize.ts";
 import { kstDate, kstIso } from "./kst-time.ts";
+import { flockAvailable, tryLockExclusive, unlockExclusive } from "./flock.ts";
 
 const MAX_YAML_BYTES = 64 * 1024;
 const PRIORITY_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
@@ -203,11 +260,18 @@ function writeTicketAtomic(dir: string, ticket: Ticket): void {
 // The server's merge path and this store's read-modify-write mutations previously
 // used different (or no) locks, so concurrent processes could silently drop each
 // other's writes (lost triage, lost duplicates entry, lost resolution). Every
-// existing-ticket mutation now runs under ONE per-directory mkdir lock, shared
+// existing-ticket mutation now runs under ONE per-directory lock, shared
 // with the server by import. Fail-CLOSED on timeout: ticket mutations are
 // sub-second, and a silent fail-open is exactly the lost-update class this closes.
+// v1.19.0 (spec 2026-11-29-ticket-lock-semaphore-v2 §3-A): the lock primitive is
+// MODE-DISPATCHED — flock (kernel LOCK_EX|LOCK_NB on `.ticket-lock.flock`,
+// death-safe, no takeover heuristic) when available, the historical mkdir
+// semaphore (`.ticket-lock` dir, stale takeover retained) as the documented
+// fallback. TICKET_LOCK_MODE=auto|flock|mkdir selects (default auto).
 const TICKET_LOCK_STALE_MS = 30_000;
 const TICKET_LOCK_POLL_MS = 20;
+const TICKET_LOCK_BACKOFF_CEILING_MS = 200;
+const TICKET_LOCK_CONTENTION_WARN_MS = 1000;
 
 function ticketLockTimeoutMs(): number {
   const raw = process.env.TICKET_LOCK_TIMEOUT_MS;
@@ -216,34 +280,197 @@ function ticketLockTimeoutMs(): number {
   return 5000;
 }
 
-function readLockOwner(lockDir: string): string {
+/** v1.19.0 §3-E: backoff base, env-overridable under the historical name. */
+function ticketLockPollMs(): number {
+  const raw = process.env.TICKET_LOCK_POLL_MS;
+  if (raw === undefined || raw === "") return TICKET_LOCK_POLL_MS;
+  if (/^\d{1,4}$/.test(raw.trim())) return parseInt(raw, 10);
+  return TICKET_LOCK_POLL_MS;
+}
+
+/** v1.19.0 §3-E: jittered exponential backoff for EVERY wait loop — sync
+ * flock retries, sync mkdir retries, and the async variants (same schedule).
+ * delay = min(base * 2^attempt, 200ms) * (0.5 + rand()*0.5): decorrelates the
+ * thundering herd (six concurrent agents polled the same 20ms cadence), and
+ * the ceiling bounds worst-case per-waiter latency. Exported as a pinned
+ * test seam (tests/unit/ticket-flock-lock.test.ts pins the loose bounds). */
+export function ticketLockBackoffMs(attempt: number): number {
+  const raw = Math.min(ticketLockPollMs() * 2 ** attempt, TICKET_LOCK_BACKOFF_CEILING_MS);
+  return raw * (0.5 + Math.random() * 0.5);
+}
+
+export type TicketLockMode = "flock" | "mkdir";
+
+/** v1.19.0 §3-A: lock-mode resolution, computed once per process (sticky).
+ * `auto` = flock when the bun:ffi libc load succeeds, mkdir otherwise
+ * (Windows / no-FFI builds). `mkdir` forces the legacy path (tests / ops);
+ * `flock` forces the kernel path. Any other value throws — a typo'd env must
+ * not silently pick a mode. */
+export function resolveTicketLockMode(): TicketLockMode {
+  if (resolvedTicketLockMode !== undefined) return resolvedTicketLockMode;
+  const raw = (process.env.TICKET_LOCK_MODE ?? "auto").trim().toLowerCase();
+  let mode: TicketLockMode;
+  if (raw === "flock") mode = "flock";
+  else if (raw === "mkdir") mode = "mkdir";
+  else if (raw === "auto" || raw === "") mode = flockAvailable() ? "flock" : "mkdir";
+  else {
+    throw new Error(
+      `[ticket-store] invalid TICKET_LOCK_MODE ${JSON.stringify(process.env.TICKET_LOCK_MODE)} — expected auto|flock|mkdir`,
+    );
+  }
+  resolvedTicketLockMode = mode;
+  return mode;
+}
+
+let resolvedTicketLockMode: TicketLockMode | undefined;
+
+/** Test seam: re-arms mode resolution so a test can flip
+ * TICKET_LOCK_MODE between cases without process pollution. */
+export function resetTicketLockModeForTest(): void {
+  resolvedTicketLockMode = undefined;
+}
+
+/** Owner-file path for flock mode (a FILE cannot hold JSON inside, so the
+ * owner record lives beside `.ticket-lock.flock`). Never gates exclusion —
+ * observability only (design §3-A / §3-D). */
+function flockOwnerPath(lockParent: string): string {
+  return join(lockParent, ".ticket-lock.owner");
+}
+
+interface LockOwnerRecord {
+  pid?: number;
+  token?: string;
+  holder?: string;
+  at?: string;
+  mode?: string;
+}
+
+function readOwnerRecord(lockParent: string, flockMode: boolean): LockOwnerRecord | null {
   try {
-    const owner = JSON.parse(readFileSync(join(lockDir, "owner"), "utf-8")) as { pid?: number; holder?: string };
-    return `pid ${owner.pid ?? "?"} (${owner.holder ?? "unknown"})`;
+    const path = flockMode ? flockOwnerPath(lockParent) : join(lockParent, ".ticket-lock", "owner");
+    return JSON.parse(readFileSync(path, "utf-8")) as LockOwnerRecord;
   } catch {
-    return "unknown holder";
+    return null;
   }
 }
 
-/** Runs `fn` while holding the per-directory ticket lock (`<dir>/.ticket-lock`).
- * Stale locks (>30s, crashed holder) are taken over by ATOMIC RENAME — exactly one
- * waiter wins the rename, so two waiters can never both "remove" the same lock.
- * Release only removes a lock whose owner token still matches ours, so a holder
- * whose lock was stolen after a pathological >30s operation cannot delete the
- * new holder's lock. NOT re-entrant: nested calls deadlock on the timeout. */
+function ownerDescription(lockParent: string, flockMode: boolean): string {
+  const owner = readOwnerRecord(lockParent, flockMode);
+  return owner ? `pid ${owner.pid ?? "?"} (${owner.holder ?? "unknown"})` : "unknown holder";
+}
+
+function writeOwnerRecord(lockParent: string, token: string, holder: string, mode: TicketLockMode): void {
+  const path = mode === "flock" ? flockOwnerPath(lockParent) : join(lockParent, ".ticket-lock", "owner");
+  try {
+    writeFileSync(path, JSON.stringify({ pid: process.pid, token, holder, at: kstIso(), mode }), "utf-8");
+  } catch {
+    /* best-effort observability — never gates exclusion or release correctness */
+  }
+}
+
+/** Removes the owner record when the token still matches ours (same release
+ * discipline as the mkdir lock's owner-token guard — protects the D reader
+ * from reporting a dead owner after a takeover-by-death). */
+function releaseOwnerRecord(lockParent: string, token: string, flockMode: boolean): void {
+  try {
+    const owner = readOwnerRecord(lockParent, flockMode);
+    if (owner?.token === token) {
+      const path = flockMode ? flockOwnerPath(lockParent) : join(lockParent, ".ticket-lock", "owner");
+      rmSync(path, { force: true });
+    }
+  } catch {
+    /* already gone */
+  }
+}
+
+/** v1.19.0 §3-D: contention is visible. Warning only — never throws, never
+ * gates; pair lock reports each acquisition's wait separately (design §3-D).
+ * `heldBy` must be captured BEFORE this holder's owner record overwrites the
+ * previous holder's — the warning names who BLOCKED us, never ourselves. */
+function warnLockContention(lockParent: string, waitedMs: number, heldBy: string): void {
+  if (waitedMs > TICKET_LOCK_CONTENTION_WARN_MS) {
+    console.error(`[ticket-store] lock contention: waited ${waitedMs}ms for ${lockParent} (held by ${heldBy})`);
+  }
+}
+
+/** Runs `fn` while holding the per-directory ticket lock. Stale mkdir locks
+ * (>30s, crashed holder) are taken over by ATOMIC RENAME — exactly one
+ * waiter wins the rename, so two waiters can never both "remove" the same
+ * lock. Release only removes a lock whose owner token still matches ours, so
+ * a holder whose lock was stolen after a pathological >30s operation cannot
+ * delete the new holder's lock. NOT re-entrant: nested calls deadlock on the
+ * timeout. v1.19.0: mode-dispatched (flock-primary; the mkdir body is the
+ * historical semantics with the §3-E backoff in its wait loop). */
 export function withTicketLock<T>(dir: string, holder: string, fn: () => T): T {
   return withSingleTicketLock(dir, holder, fn);
 }
 
 /** v1.18.0 (T-20261129-016): single-directory lock body extracted from
- * withTicketLock so the pair lock can compose two acquisitions. Semantics
- * byte-identical to the historical withTicketLock (stale takeover, owner
- * token release, poll deadline). */
+ * withTicketLock so the pair lock can compose two acquisitions.
+ * v1.19.0: dispatches on the resolved lock mode. */
 function withSingleTicketLock<T>(lockParent: string, holder: string, fn: () => T): T {
+  if (resolveTicketLockMode() === "flock") return withSingleTicketLockFlock(lockParent, holder, fn);
+  return withSingleTicketLockMkdir(lockParent, holder, fn);
+}
+
+/** v1.19.0 §3-A flock mode. Acquire loop: tryLockExclusive → on a held lock,
+ * back off (§3-E) and retry until the fail-closed deadline. NO EEXIST, NO
+ * mtime check, NO stale takeover — the kernel holds the lock until the fd
+ * closes, so a >30s synchronous operation cannot lose mutual exclusion
+ * mid-flight and a kill -9 holder's lock is kernel-released (probe step 4).
+ * A crashed holder leaves only a stale `.ticket-lock.owner` file, reported by
+ * inspectTicketLocks as `free (stale owner)`. */
+function withSingleTicketLockFlock<T>(lockParent: string, holder: string, fn: () => T): T {
+  mkdirSync(lockParent, { recursive: true });
+  const lockPath = join(lockParent, ".ticket-lock.flock");
+  const token = randomBytes(8).toString("hex");
+  const deadline = Date.now() + ticketLockTimeoutMs();
+  const startedAt = Date.now();
+  let attempt = 0;
+  let seenHolder = "unknown holder";
+  let fd: number;
+  for (;;) {
+    const probed = tryLockExclusive(lockPath);
+    if (probed !== null) {
+      fd = probed;
+      break;
+    }
+    seenHolder = ownerDescription(lockParent, true);
+    if (Date.now() >= deadline) {
+      throw new Error(
+        `[ticket-store] could not acquire the ticket lock at ${lockPath} within ${ticketLockTimeoutMs()}ms ` +
+          `(held by ${seenHolder}) — retry, and check for a stuck server process`,
+      );
+    }
+    Bun.sleepSync(ticketLockBackoffMs(attempt++));
+  }
+  writeOwnerRecord(lockParent, token, holder, "flock");
+  warnLockContention(lockParent, Date.now() - startedAt, seenHolder);
+  try {
+    return fn();
+  } finally {
+    releaseOwnerRecord(lockParent, token, true);
+    try {
+      unlockExclusive(fd);
+    } catch {
+      /* fd already closed — the kernel released the lock with it */
+    }
+  }
+}
+
+/** v1.19.0 §3-A mkdir fallback: byte-identical to the v1.18.0 body (stale
+ * takeover, owner-token release, fail-closed deadline) with ONE designed
+ * change — the §3-E jittered backoff replaces the fixed 20ms poll. The
+ * stale-takeover mid-flight-mutex break for >30s operations REMAINS on this
+ * path and is the documented fallback-mode residual (it is the status quo). */
+function withSingleTicketLockMkdir<T>(lockParent: string, holder: string, fn: () => T): T {
   mkdirSync(lockParent, { recursive: true });
   const lockDir = join(lockParent, ".ticket-lock");
   const token = randomBytes(8).toString("hex");
   const deadline = Date.now() + ticketLockTimeoutMs();
+  const startedAt = Date.now();
+  let attempt = 0;
+  let seenHolder = "unknown holder";
   for (;;) {
     try {
       mkdirSync(lockDir);
@@ -270,22 +497,133 @@ function withSingleTicketLock<T>(lockParent: string, holder: string, fn: () => T
           /* another waiter won the rename, or already removed it — wait */
         }
       }
+      seenHolder = ownerDescription(lockParent, false);
       if (Date.now() >= deadline) {
         throw new Error(
           `[ticket-store] could not acquire the ticket lock at ${lockDir} within ${ticketLockTimeoutMs()}ms ` +
-            `(held by ${readLockOwner(lockDir)}) — retry, and check for a stuck server process`,
+            `(held by ${seenHolder}) — retry, and check for a stuck server process`,
         );
       }
-      Bun.sleepSync(TICKET_LOCK_POLL_MS);
+      Bun.sleepSync(ticketLockBackoffMs(attempt++));
     }
   }
-  try {
-    writeFileSync(join(lockDir, "owner"), JSON.stringify({ pid: process.pid, token, holder, at: kstIso() }), "utf-8");
-  } catch {
-    /* the lock was stolen between mkdir and owner write — release below is a no-op */
-  }
+  writeOwnerRecord(lockParent, token, holder, "mkdir");
+  warnLockContention(lockParent, Date.now() - startedAt, seenHolder);
   try {
     return fn();
+  } finally {
+    try {
+      const owner = JSON.parse(readFileSync(join(lockDir, "owner"), "utf-8")) as { token?: string };
+      if (owner.token === token) rmSync(lockDir, { recursive: true, force: true });
+    } catch {
+      /* lock already gone (stale-taken) — nothing to release */
+    }
+  }
+}
+
+/** v1.19.0 §3-B: async twin of withTicketLock — same acquisition/release
+ * semantics per mode, but the wait loop `await Bun.sleep`s (the event loop
+ * keeps serving while contended) and `fn` may be sync or async (the result is
+ * awaited before release). NOT re-entrant, unchanged. */
+export function withTicketLockAsync<T>(dir: string, holder: string, fn: () => T | Promise<T>): Promise<T> {
+  return withSingleTicketLockAsync(dir, holder, fn);
+}
+
+function withSingleTicketLockAsync<T>(lockParent: string, holder: string, fn: () => T | Promise<T>): Promise<T> {
+  if (resolveTicketLockMode() === "flock") return withSingleTicketLockFlockAsync(lockParent, holder, fn);
+  return withSingleTicketLockMkdirAsync(lockParent, holder, fn);
+}
+
+async function withSingleTicketLockFlockAsync<T>(
+  lockParent: string,
+  holder: string,
+  fn: () => T | Promise<T>,
+): Promise<T> {
+  mkdirSync(lockParent, { recursive: true });
+  const lockPath = join(lockParent, ".ticket-lock.flock");
+  const token = randomBytes(8).toString("hex");
+  const deadline = Date.now() + ticketLockTimeoutMs();
+  const startedAt = Date.now();
+  let attempt = 0;
+  let seenHolder = "unknown holder";
+  let fd: number;
+  for (;;) {
+    const probed = tryLockExclusive(lockPath);
+    if (probed !== null) {
+      fd = probed;
+      break;
+    }
+    seenHolder = ownerDescription(lockParent, true);
+    if (Date.now() >= deadline) {
+      throw new Error(
+        `[ticket-store] could not acquire the ticket lock at ${lockPath} within ${ticketLockTimeoutMs()}ms ` +
+          `(held by ${seenHolder}) — retry, and check for a stuck server process`,
+      );
+    }
+    await Bun.sleep(ticketLockBackoffMs(attempt++));
+  }
+  writeOwnerRecord(lockParent, token, holder, "flock");
+  warnLockContention(lockParent, Date.now() - startedAt, seenHolder);
+  try {
+    return await fn();
+  } finally {
+    releaseOwnerRecord(lockParent, token, true);
+    try {
+      unlockExclusive(fd);
+    } catch {
+      /* fd already closed — the kernel released the lock with it */
+    }
+  }
+}
+
+async function withSingleTicketLockMkdirAsync<T>(
+  lockParent: string,
+  holder: string,
+  fn: () => T | Promise<T>,
+): Promise<T> {
+  mkdirSync(lockParent, { recursive: true });
+  const lockDir = join(lockParent, ".ticket-lock");
+  const token = randomBytes(8).toString("hex");
+  const deadline = Date.now() + ticketLockTimeoutMs();
+  const startedAt = Date.now();
+  let attempt = 0;
+  let seenHolder = "unknown holder";
+  for (;;) {
+    try {
+      mkdirSync(lockDir);
+      break;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+      let stale = false;
+      try {
+        stale = Date.now() - statSync(lockDir).mtimeMs > TICKET_LOCK_STALE_MS;
+      } catch {
+        /* vanished between EEXIST and stat — loop and retry mkdir */
+      }
+      if (stale) {
+        try {
+          const stalePath = `${lockDir}.stale-${process.pid}-${Date.now()}`;
+          renameSync(lockDir, stalePath);
+          rmSync(stalePath, { recursive: true, force: true });
+          continue;
+        } catch {
+          /* another waiter won the rename, or already removed it — wait */
+        }
+      }
+      seenHolder = ownerDescription(lockParent, false);
+      if (Date.now() >= deadline) {
+        throw new Error(
+          `[ticket-store] could not acquire the ticket lock at ${lockDir} within ${ticketLockTimeoutMs()}ms ` +
+            `(held by ${seenHolder}) — retry, and check for a stuck server process`,
+        );
+      }
+      await Bun.sleep(ticketLockBackoffMs(attempt++));
+    }
+  }
+  writeOwnerRecord(lockParent, token, holder, "mkdir");
+  warnLockContention(lockParent, Date.now() - startedAt, seenHolder);
+  try {
+    return await fn();
   } finally {
     try {
       const owner = JSON.parse(readFileSync(join(lockDir, "owner"), "utf-8")) as { token?: string };
@@ -313,6 +651,122 @@ export function withTicketPairLock<T>(dir: string, holder: string, fn: () => T):
   const governanceDir = basename(dir) === "governance" ? dir : join(dir, "governance");
   const serviceDir = basename(dir) === "governance" ? dirname(dir) : dir;
   return withSingleTicketLock(serviceDir, holder, () => withSingleTicketLock(governanceDir, holder, fn));
+}
+
+/** v1.19.0 §3-B: async twin of withTicketPairLock — same canonical order
+ * (service first, governance second, released reverse), async wait loops, fn
+ * may be sync or async. */
+export function withTicketPairLockAsync<T>(dir: string, holder: string, fn: () => T | Promise<T>): Promise<T> {
+  const governanceDir = basename(dir) === "governance" ? dir : join(dir, "governance");
+  const serviceDir = basename(dir) === "governance" ? dirname(dir) : dir;
+  return withSingleTicketLockAsync(serviceDir, holder, () => withSingleTicketLockAsync(governanceDir, holder, fn));
+}
+
+// ——— v1.19.0 §3-D: lock observability ———
+
+/** One lock object's state as of the inspect call. kind "free" covers both the
+ * no-lock-objects-at-all case and an unheld-but-present flock object (the
+ * `.ticket-lock.flock` file persists after release by design — flock state
+ * lives in the kernel, not the filesystem). */
+export interface LockReport {
+  /** The store dir the lock object belongs to. */
+  dir: string;
+  /** Absolute path of the probed lock object (the flock file when a free
+   * report is synthesized for an empty store). */
+  object: string;
+  kind: "flock" | "mkdir" | "free";
+  held: boolean;
+  holder?: string;
+  pid?: number;
+  at?: string;
+  /** mkdir mode: mtime age of the lock dir. */
+  ageMs?: number;
+  /** mkdir: mtime age > TICKET_LOCK_STALE_MS. flock: an unheld lock with a
+   * leftover owner file (crashed-holder footprint). */
+  stale: boolean;
+  /** Owner-file `mode` field — the mode-mixing detector (design §4). */
+  mode?: string;
+}
+
+/** v1.19.0 §3-D: report the lock state of one store dir. flock objects are
+ * probed with LOCK_EX|LOCK_NB (held iff the probe fails; a successful probe
+ * lock is released immediately), plus the owner record's holder/pid/at/mode;
+ * mkdir objects are reported by existence + mtime age vs TICKET_LOCK_STALE_MS.
+ * An unheld flock object with a leftover owner file reports `free` with
+ * `stale: true` — no takeover heuristic exists on the flock path, so this is
+ * purely informational. */
+export function inspectTicketLocks(storeDir: string): LockReport[] {
+  const reports: LockReport[] = [];
+  const flockPath = join(storeDir, ".ticket-lock.flock");
+  const mkdirPath = join(storeDir, ".ticket-lock");
+  if (existsSync(flockPath)) {
+    let held = true;
+    let probeFd: number | null = null;
+    try {
+      probeFd = tryLockExclusive(flockPath);
+      held = probeFd === null;
+    } finally {
+      if (probeFd !== null) {
+        try {
+          unlockExclusive(probeFd);
+        } catch {
+          /* already closed */
+        }
+      }
+    }
+    const owner = readOwnerRecord(storeDir, true);
+    if (held) {
+      reports.push({
+        dir: storeDir,
+        object: flockPath,
+        kind: "flock",
+        held: true,
+        stale: false,
+        ...(owner?.holder !== undefined ? { holder: owner.holder } : {}),
+        ...(owner?.pid !== undefined ? { pid: owner.pid } : {}),
+        ...(owner?.at !== undefined ? { at: owner.at } : {}),
+        ...(owner?.mode !== undefined ? { mode: owner.mode } : {}),
+      });
+    } else {
+      // Unheld — a leftover owner file is a crashed holder's footprint.
+      reports.push({
+        dir: storeDir,
+        object: flockPath,
+        kind: "free",
+        held: false,
+        stale: owner !== null,
+        ...(owner?.holder !== undefined ? { holder: owner.holder } : {}),
+        ...(owner?.pid !== undefined ? { pid: owner.pid } : {}),
+        ...(owner?.at !== undefined ? { at: owner.at } : {}),
+        ...(owner?.mode !== undefined ? { mode: owner.mode } : {}),
+      });
+    }
+  }
+  if (existsSync(mkdirPath)) {
+    let ageMs: number | undefined;
+    try {
+      ageMs = Date.now() - statSync(mkdirPath).mtimeMs;
+    } catch {
+      /* vanished between existsSync and stat */
+    }
+    const owner = readOwnerRecord(storeDir, false);
+    reports.push({
+      dir: storeDir,
+      object: mkdirPath,
+      kind: "mkdir",
+      held: true,
+      stale: ageMs !== undefined && ageMs > TICKET_LOCK_STALE_MS,
+      ...(ageMs !== undefined ? { ageMs } : {}),
+      ...(owner?.holder !== undefined ? { holder: owner.holder } : {}),
+      ...(owner?.pid !== undefined ? { pid: owner.pid } : {}),
+      ...(owner?.at !== undefined ? { at: owner.at } : {}),
+      ...(owner?.mode !== undefined ? { mode: owner.mode } : {}),
+    });
+  }
+  if (reports.length === 0) {
+    reports.push({ dir: storeDir, object: flockPath, kind: "free", held: false, stale: false });
+  }
+  return reports;
 }
 
 /** T-20261001-017 — raw parse WITHOUT validateTicket. The repair path for a corrupt or
@@ -1123,6 +1577,64 @@ export function restoreTicket(dir: string, id: string): Ticket {
     renameWithRetry(src, dst);
   });
   return readTicket(dir, id);
+}
+
+/** v1.19.0 §3-C (T-20261129-021, spec
+ * docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md): the sanctioned
+ * LOCKED byte-identical restore. Gate-repair flows (dev-sync 3.88's
+ * verbatim-restore guidance, ticket-file repair) previously landed bytes with
+ * raw `cp` — writers that materialize WITHOUT linkSync, exactly the class the
+ * v1.18.0 bump guard absorbs only after the fact. This helper runs under the
+ * PAIR lock, so a concurrent create can no longer allocate or scan-past the
+ * restored id between the existence check and the rename.
+ *
+ * 1. `basename(sourcePath)` must match ^(T|U)-\d{8}-\d{3,4}\.yaml$ — the same
+ *    path-escape guard class as ticketPath.
+ * 2. Refuse when the live target exists (restoreTicket's idempotence guard,
+ *    same error text).
+ * 3. Byte-identical copy: readFileSync → write to `<target>.tmp-<pid>-<ts>` →
+ *    renameSync (atomic; the content is never re-dumped, so byte-identity
+ *    holds by construction).
+ * 4. Parse + validateTicket the copy as a WARNING to stderr only (not a
+ *    refusal) — repair restores legitimately re-materialize historical bytes
+ *    that may predate a schema bump; refusing them would block sanctioned
+ *    repairs.
+ *
+ * The v1.18.0 existsSync bump guard stays unchanged — defense in depth
+ * against writers this helper cannot reach (unknown external tools). */
+const RESTORE_FILE_ID_PATTERN = /^(T|U)-\d{8}-\d{3,4}\.yaml$/;
+
+export function restoreTicketFile(targetStoreDir: string, sourcePath: string): Ticket {
+  const base = basename(sourcePath);
+  if (!RESTORE_FILE_ID_PATTERN.test(base)) {
+    throw new Error(
+      `[ticket-store] restore-file: source basename ${JSON.stringify(base)} does not match ` +
+        `^(T|U)-\\d{8}-\\d{3,4}\\.yaml$ — refusing (path-escape guard, same class as ticketPath)`,
+    );
+  }
+  const id = base.replace(/\.yaml$/, "");
+  withTicketPairLock(targetStoreDir, "restore-file", () => {
+    const dst = ticketPath(targetStoreDir, id);
+    if (existsSync(dst)) {
+      throw new Error(`[ticket-store] a live ticket ${id} already exists — nothing to restore`);
+    }
+    mkdirSync(targetStoreDir, { recursive: true });
+    const bytes = readFileSync(sourcePath);
+    const tmpPath = `${dst}.tmp-${process.pid}-${Date.now()}`;
+    writeFileSync(tmpPath, bytes);
+    renameSync(tmpPath, dst);
+  });
+  // Parse + validate as WARNING only — never a refusal (§3-C step 4).
+  const dstPath = ticketPath(targetStoreDir, id);
+  try {
+    validateTicket(loadYamlCapped<unknown>(dstPath));
+  } catch (err) {
+    console.error(
+      `[ticket-store] restore-file warning: restored ${id} does not validate against the current schema: ` +
+        `${(err as Error).message} — kept verbatim per the repair contract`,
+    );
+  }
+  return readTicketRaw(targetStoreDir, id);
 }
 
 export function loadCatalog(catalogPath: string): Catalog {

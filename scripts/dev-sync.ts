@@ -1,4 +1,12 @@
-// @version 1.56.0
+// @version 1.56.1
+// v1.56.1 (2026-11-29, T-20261129-021 — spec
+//          docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-C):
+//          the step 3.88 blocking-arm repair guidance gains the locked-restore
+//          pointer — "prefer the locked path: the workspace-root ticket CLI's
+//          restore-file subcommand (ticket.ts restore-file <sourcePath>
+//          [storeDir]; workspace root only)" — for the ticket-file repair
+//          class of the verbatim-restore instruction. Wording-only: the gate's
+//          detection, tiers, and exit semantics are unchanged.
 // v1.56.0 (2026-11-29, U-20261129-005 — spec
 //          docs/designs/2026-11-29-graph-delta-log-l0-promotion-design.md):
 //          NEW STEP 4.64 — Graph Delta Log, inserted between 4.63 (skill
@@ -1577,7 +1585,7 @@ if (fs.existsSync(path.join("memory"))) {
       console.error(`   ${r.file} @ merge ${r.commit.slice(0, 12)}:`);
       for (const f of r.findings) console.error(`     [${f.kind}] ${f.detail}`);
       console.error(
-        `   Fix: compare git show ${r.commit}:${r.file} against git show ${r.commit}^1:${r.file} and git show ${r.commit}^2:${r.file}; restore the named block(s) INTO ${r.file} in the working tree as separate '---'-delimited block(s), verbatim, then re-run /sync — the repair is committed forward (the session-block replace spares union-owed blocks).`,
+        `   Fix: compare git show ${r.commit}:${r.file} against git show ${r.commit}^1:${r.file} and git show ${r.commit}^2:${r.file}; restore the named block(s) INTO ${r.file} in the working tree as separate '---'-delimited block(s), verbatim, then re-run /sync — the repair is committed forward (the session-block replace spares union-owed blocks). For a named block that cites ticket-file repair, prefer the locked path — the workspace-root ticket CLI's restore-file subcommand (ticket.ts restore-file <sourcePath> [storeDir]; byte-identical restore under the ticket pair lock; spec 2026-11-29-ticket-lock-semaphore-v2 §3-C; workspace root only).`,
       );
     }
     if (import.meta.main) process.exit(1);
