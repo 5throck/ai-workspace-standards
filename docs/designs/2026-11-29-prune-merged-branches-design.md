@@ -1,6 +1,7 @@
 # Design: Fleet prune-merged-branches tool — dry-run default, safe `-d` only
 
-Status: approved (2026-11-29 — owner confirmation; the PM presented the exact
+Status: implemented (2026-11-29 — landed with the tool in the same PR).
+Approved 2026-11-29 (owner confirmation; the PM presented the exact
 scope and the owner said proceed).
 
 Spec id: `2026-11-29-prune-merged-branches`. Ticket: T-20261129-022.
