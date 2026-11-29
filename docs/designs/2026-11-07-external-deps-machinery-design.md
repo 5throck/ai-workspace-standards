@@ -118,6 +118,21 @@ A new pass **after the TEMPLATE TREE SYNC pass**, per dependency:
 3. Every dependency yields a **decision log row** per the unified decision
    log convention already used by upgrade passes.
 
+> **Addendum (2026-11-29, U-20261129-006)**: D3 step 1's "newest release
+> tag" selector shipped with an inverted sort comparator in
+> `checkUpstreamTags` (lib v1.5.0 and earlier) — ascending (oldest-first)
+> order made `[0]` the OLDEST tag strictly newer than the pin, so a pin
+> lagging more than one semver step advanced only ONE step per
+> compat-gated pass (observed live in the co-newbiz train: two passes to
+> go v1.0.0 → v1.0.2; single-step fixtures and seed bumps masked the
+> defect). Independently reproduced on a local three-tag fixture repo
+> before fixing (pin v1.0.0, tags v0.9.0/v1.0.0/v1.0.1/v1.0.2 → selector
+> returned v1.0.1). Fixed in lib v1.6.0: comparator flipped to descending
+> (newest-first) so `[0]` is the true newest; regression test pins the
+> two-step-ahead fixture shape (tests/unit/external-deps.test.ts,
+> "U-20261129-006"). No contract change — the selector now honors this
+> section's step-1 sentence as written.
+
 `--dry-run` compatible: the pass reports what it *would* do (upgrade found
 / test would run / pin would move) without touching the manifest or
 `install_dir`. A `--external-deps-only` flag runs just this pass (used as
