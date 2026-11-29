@@ -1,6 +1,6 @@
 ---
 # co-deck — Variant Configuration
-# Last Updated: 2026-11-17
+# Last Updated: 2026-11-29
 ---
 
 > Extends docs/context.md. This file IS the customization layer for this project.
@@ -386,6 +386,42 @@ Handled by the `source-verifier` agent (Stage 1.5, Gate 1.5). Validates URLs in 
 
 ---
 
+## Humanize External (Korean AI-tell lint)
+
+The external clone declared in `external-deps.json` (design `docs/designs/2026-11-21-humanize-seed-country-profiles-design.md` Part A) supports the storyline Step 1.6 pre-build Korean prose lint:
+
+| id | upstream | pin | provides |
+|----|----------|-----|----------|
+| `humanize` | `5throck/Humanize` (MIT) | `v1.0.2` | local lint server (`serve.ts`, `engine/rules.js`) that detects Korean AI-tell patterns |
+
+It installs into the gitignored `external/<id>/` directory.
+
+```bash
+bun scripts/external-deps.ts install --id humanize
+bun scripts/co-deck/humanize-adapter.ts analyze <file> [--url U] [--json]
+bun scripts/co-deck/humanize-adapter.ts serve [--port 8765]
+bun scripts/co-deck/humanize-adapter.ts paths [--json]
+bun scripts/co-deck/humanize-adapter.ts selftest
+```
+
+- Agents call `scripts/co-deck/humanize-adapter.ts` only — never a clone file directly — and never edit files inside `external/`.
+- The Step 1.6 lint is advisory: any server-side problem prints the reason and exits 0 — "lint unavailable, never a build blocker". The single exception is a MISSING clone (exit 1 with the install hint).
+- The pin `v1.0.2` (commit `051fa7a`, 2026-11-27) carries upstream v1.0.1's rule-engine relocation into `engine/` — the adapter's `RULES_ENTRY`/selftest contract follows the new layout.
+
+### LLM configuration (dormant — nothing wired today)
+
+Everything the fleet consumes from humanize is the offline rules engine (`/api/analyze` — zero LLM calls), so no LLM key is needed today and the manifest declares no `config` block. The configuration path below exists so the day humanize's upstream LLM mode is wired (browser-UI polish via `/proxy`, the eval harness) it has a sanctioned home (spec `docs/designs/2026-11-28-external-llm-config-design.md`, DEC-20261129-001; delivered by T-20261129-001):
+
+- **Config file**: one gitignored project file, `external-config/humanize.env`, filled in from the upstream sample `external/humanize/.env.sample` — the humanize-native tuple `LLM_PROVIDER` / `LLM_API_KEY` / `LLM_MODEL` / optional `LLM_BASE_URL`. The upgrade pass auto-appends the path to `.gitignore` (the file is the single on-disk copy of the secret — never commit it, never print it).
+- **Declaration**: the `humanize` entry in `external-deps.json` gains an optional `config` block (`{path, requires, mode, materialize}` — `mode: "required"` or `"optional-degrade"`, `materialize: "clone-env"`). Unknown shapes are manifest parse errors.
+- **Materialization**: when the adapter spawns the server (`ensureServer`/`serve`), it makes `external/humanize/.env` a relative symlink to the config file (recreated fresh each spawn, so a pin re-fetch cannot strand a stale copy; a reused listening server needs no materialization). A REAL file found at `.env` — e.g. written by the upstream UI's `/env-save` — is left untouched with a warning naming both surfaces.
+- **Doctrine amendment (narrow)**: the "never edit files inside `external/`" rule above gains exactly one sanctioned exception — the adapter may manage `external/humanize/.env` as runtime configuration state, exactly as the upstream's own `/env-save` does. No other clone file is ever touched.
+- **Startup behavior**: `mode: "required"` + missing file → typed error naming the remediation (`create it from external/humanize/.env.sample`) with the distinct exit code 4 — fatal even on this adapter's advisory posture; `mode: "optional-degrade"` + missing → one-line degrade notice and the flow proceeds (the lint itself never needs a key).
+- **Gate honesty (V11)**: `bun scripts/external-deps.ts verify` checks a required-mode config's presence, parseability (`KEY=VALUE`, `#` comments, optional `export ` prefix, quoted values) and key NAMES — values are never read, compared, logged, or emitted. The upgrade pass runs the same gate BEFORE any compatibility test or pin move (missing required config holds the pin, selftest not run).
+- **ADR-0091 layering — do not conflate**: external config keys are humanize-native `LLM_*` names inside a gitignored FILE (`external-config/humanize.env`) consumed by the external clone — a different layer from the fleet's application-level ADR-0091 convention (`<PROJ>_LLM_PROVIDER|BASE_URL|API_KEY|MODEL` env vars, e.g. `CO_NEWBIZ_LLM_*` in co-newbiz, consumed by app code). The two never mix; one configures an external tool, the other configures a project's own LLM stack.
+
+---
+
 ## Environment Setup
 
 <!-- VARIANT-INJECT: environment-setup -->
@@ -678,7 +714,7 @@ This ensures the same `agents/*.md` files work under Claude, Gemini, and any fut
 
 ---
 
-*co-deck.context.md version: 4.9 — updated 2026-11-17: Structural Slide Rules item 2 added — videoLocal emission rule (slidedata producer contract; pool-checked `yt-<id>.mp4` → `videoLocal`, YouTube fallback automatic; U-20261116-009 PR-3).*
+*co-deck.context.md version: 5.0 — updated 2026-11-29: 'Humanize External (Korean AI-tell lint)' section added with the 'LLM configuration (dormant)' subsection — external-config/humanize.env contract, adapter .env symlink materialization + the narrow doctrine amendment, D4 exit-4/degrade postures, V11 value-blind gate, ADR-0091 layering cross-reference (T-20261129-001, spec docs/designs/2026-11-28-external-llm-config-design.md). Prior: 4.9 — updated 2026-11-17: Structural Slide Rules item 2 added — videoLocal emission rule (slidedata producer contract; pool-checked `yt-<id>.mp4` → `videoLocal`, YouTube fallback automatic; U-20261116-009 PR-3).*
 *co-deck.context.md version: 4.8 — updated 2026-11-16: header `Last Updated` refresh landed via the origin/main template sync (no substantive content change); version bumped so upgrade-project can distinguish old from new (CV-02 same-version-content-change).*
 *co-deck.context.md version: 4.5 — updated 2026-07-19: merged Architecture Principles (Why Multi-Agent, Harness Pattern, Layer Separation, AI Neutrality) from root ARCHITECTURE.md.*
 *co-deck.context.md version: 4.4 — updated 2026-08-17: handbook search index is manifest-driven (`search-manifest.json` → `build-search-index.ts` → `search-data.js`); validation layered and aggregated via `validate-handbook.ts` (8 check groups).*

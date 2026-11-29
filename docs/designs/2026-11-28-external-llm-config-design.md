@@ -1,9 +1,11 @@
 # External-Dependency LLM Configuration — Design
 
-> Spec-id: `2026-11-28-external-llm-config` · Status: approved (owner confirmation 2026-11-29; OQ1-OQ6 resolved to the design's recommendations — recorded in DEC-20261129-001) · Date: 2026-11-28
+> Spec-id: `2026-11-28-external-llm-config` · Status: implemented (owner confirmation 2026-11-29; OQ1-OQ6 resolved to the design's recommendations — recorded in DEC-20261129-001; implementation hold released the same day, landed via T-20261129-001) · Date: 2026-11-28
 > Author: architect (design-phase analysis) · Scope: workspace-root machinery + template seeds + humanize-consuming projects
 
 2026-11-29 amendment: approved by the owner on 2026-11-29 (status line updated to `approved`; ruling recorded in DEC-20261129-001). Implementation is deliberately deferred by the owner — the machinery (external-deps parser `config` field, verify V11, adapter materialization, seed/docs changes) is held as service ticket T-20261129-001 (backlog), not scheduled; this landing records the approval only and touches no implementation code. OQ1-OQ6 resolved to the design's recommendations: OQ1 wire nothing now (the mechanism stays dormant until a real consumer arrives with its own spec), OQ2 symlink materialization with the real-file WARN, OQ3 the gate rejects empty values only (no deeper value sniffing), OQ4 the `external-config/` directory name is fleet-fixed, OQ5 the co-newbiz pin divergence stays out of scope (normal pin-divergence machinery), OQ6 one ADR-0091 cross-reference paragraph in the rollout PRs, no new ADR.
+
+2026-11-29 amendment (later): the owner RELEASED the implementation hold the same day; T-20261129-001 (automation-engineer) implemented D1-D7 dormant per this design — no dependency declares `config`, nothing wires the LLM mode (OQ1 holds), `scripts/contained-run.ts` untouched (AC5). Status flipped `approved` → `implemented`; registry entry updated by spec-register in the landing PR.
 
 ## 0 Conclusion
 
