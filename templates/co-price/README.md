@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 5295220d95c6241077c89938b1bec14d7c5d9fdefe7261a7e8c7a6728d9a30dd
+content_hash: 89f77aa82cd3c755dfffc8cfeeb52c1e1ac500c36a30252eef507409461caec9
 ---
 
 # co-price
@@ -77,6 +77,44 @@ Your partners consist of 16 specialized agents across five groups. The **Project
 - **price-waterfall-analysis**: Pocket margin analysis and price waterfall diagnostics.
 - **pricing-governance**: Pricing governance framework, corridor management, and authority matrix.
 - **map-channel-enforcement**: MAP policy enforcement and channel conflict resolution.
+
+## Automation and Scripts
+
+Registered TypeScript scripts run with Bun (`bun scripts/<name>.ts`); the authoritative registry is [`scripts/SCRIPTS.md`](scripts/SCRIPTS.md). Highlights:
+
+- `scripts/audit.ts` — the governance audit gate run by CI
+- `scripts/dev-sync.ts` — the `/sync` pipeline (lifecycle, audit, publish, commit, PR)
+- `scripts/test-runner.ts` — declared test suites (drives the CI unit-tests job)
+- `scripts/verify-readme-sync.ts` — README.md ↔ README_ko.md translation-hash parity gate
+- _(Variant-specific script highlights — replace this line.)_
+
+## Testing and CI
+
+CI (`.github/workflows/ci.yml`) runs on PRs and pushes to `main`, plus manual `workflow_dispatch`:
+
+| Job | What it runs |
+|-----|--------------|
+| Documentation Audit | `bun scripts/audit.ts` |
+| Dependency Audit | vulnerability audit + external-dependency manifest gate |
+| Secret Scan | gitleaks |
+| Unit Tests | `bun scripts/test-runner.ts all` |
+
+Locally: `bun run test:unit`, `bun run test` (integration), `bun run test:e2e` (scenarios).
+
+## Documentation Map
+
+| Path | Contents |
+|------|----------|
+| `docs/context.md` | SSOT architecture, standards, and workflow |
+| `docs/user-guide.md` (+ `_ko`) | Task-oriented walkthrough |
+| `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | Inter-skill relations; declared skills/scripts SSOT |
+| `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | Governance and design artifacts |
+
+_(Variant-specific documentation paths — extend this table.)_
+
+## What's New
+
+- _(Add dated highlights here after each release — e.g. `**vX.Y.Z** (YYYY-MM-DD) — summary`.)_
 
 ## How to Collaborate
 

@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: 880b027346193388d2e273f48e6c8ef12ed00e8a275bc89478253b10f3ddcef6
+translated_from_hash: 9fa1ce655318461d6ba1fe32d985190e1f76e7ba121a22392e35f695621dee9e
 lang: ko
 lang_reason: source-material
 ---
@@ -56,6 +56,44 @@ lang_reason: source-material
 - **samm-maturity**: OWASP SAMM 성숙도 자가 평가 — 5개 비즈니스 함수 전반의 15개 스트림에 대해 3단계 성숙도 루브릭으로 점수를 산정하고 개선 로드맵을 생성합니다.
 - **spdx-sbom**: 의존성 매니페스트에서 SPDX 2.3(ISO/IEC 5962) 소프트웨어 BOM을 생성하여 규정 준수와 취약점 분석에 사용하는 표준 JSON SBOM을 만듭니다.
 
+## 자동화와 스크립트
+
+등록된 TypeScript 스크립트는 Bun으로 실행합니다(`bun scripts/<name>.ts`). 공식 레지스트리는 [`scripts/SCRIPTS.md`](scripts/SCRIPTS.md)입니다. 주요 항목:
+
+- `scripts/audit.ts` — CI에서 실행하는 거버넌스 감사 게이트
+- `scripts/dev-sync.ts` — `/sync` 파이프라인(라이프사이클, 감사, 게시, 커밋, PR)
+- `scripts/test-runner.ts` — 선언된 테스트 스위트(CI 유닛 테스트 작업 구동)
+- `scripts/verify-readme-sync.ts` — README.md ↔ README_ko.md 번역 해시 정합성 게이트
+- _(변형별 스크립트 하이라이트 — 이 줄을 교체하세요.)_
+
+## 테스트와 CI
+
+CI(`.github/workflows/ci.yml`)는 PR과 `main` 푸시, 수동 `workflow_dispatch`에서 실행됩니다:
+
+| 작업 | 실행 내용 |
+|------|-----------|
+| 문서 감사 | `bun scripts/audit.ts` |
+| 의존성 감사 | 취약점 감사 + 외부 의존성 매니페스트 게이트 |
+| 시크릿 스캔 | gitleaks |
+| 유닛 테스트 | `bun scripts/test-runner.ts all` |
+
+로컬 실행: `bun run test:unit`, `bun run test`(통합), `bun run test:e2e`(시나리오).
+
+## 문서 지도
+
+| 경로 | 내용 |
+|------|------|
+| `docs/context.md` | SSOT 아키텍처, 표준, 워크플로 |
+| `docs/user-guide.md` (+ `_ko`) | 작업 중심 안내 |
+| `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | 스킬 간 관계, 스킬/스크립트 SSOT |
+| `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | 거버넌스 및 설계 산출물 |
+
+_(변형별 문서 경로 — 이 표를 확장하세요.)_
+
+## 새 소식
+
+- _(릴리스마다 날짜가 표시된 하이라이트를 추가하세요 — 예: `**vX.Y.Z** (YYYY-MM-DD) — 요약`.)_
+
 ## 협업 방법
 
 우리와의 작업은 품질을 극대화하고 충돌을 방지하도록 구조화되어 있습니다. 다음은 우리의 표준 워크플로입니다:
@@ -98,4 +136,4 @@ lang_reason: source-material
 
 ---
 
-*최근 갱신: 2026-08-09*
+*최근 갱신: 2026-11-29*
