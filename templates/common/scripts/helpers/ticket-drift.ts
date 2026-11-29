@@ -1,5 +1,17 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-11-29, T-20261129-028 — spec
+//          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
+//          the fatal verdict's Fix string gains the fresh-worktree branch —
+//          unresolved ids in a fresh detached worktree are usually NOT data
+//          loss (the live store's gitignored/untracked halves exist only in
+//          the checkout that created them), so the guidance now names
+//          `ticket.ts mirror-store --from <main-checkout-root>` (ticket.ts
+//          v1.20.0, the sanctioned source-pair-locked byte-identical mirror)
+//          before the loss-path remedies, and names restore-file as the
+//          locked form of the restore. Wording-only: driftCheck's scan,
+//          resolution, and verdict semantics are unchanged; the auto-mirror
+//          question was ruled OFF (the gates stay read-only/lock-free).
 // ticket-drift.ts — Referenced-id drift check (project-loss-hardening design
 // §5.3b, T-20261104-004 item 3): every ticket id CITED in memory/YYYY-MM-DD.md
 // (pattern \b[TU]-\d{8}-\d{3,4}\b) must resolve via the ticket store's
@@ -212,7 +224,7 @@ export function reportDriftFindings(report: DriftReport): DriftGateVerdict {
       console.error(`   ${f.id} cited at ${f.file}:${f.line}`);
     }
     console.error(
-      "  Fix: restore the vanished ticket file (check tickets/governance/archive, git history of tickets/), or correct the citation in the named memory file if it is a typo.",
+      "  Fix: restore the vanished ticket file (check tickets/governance/archive, git history of tickets/, or the sanctioned locked path ticket.ts restore-file <sourcePath> [storeDir]), or correct the citation in the named memory file if it is a typo. Running in a fresh git worktree? This is usually NOT data loss — the live store's gitignored/untracked halves exist only in the checkout they were created in. Bring the store into THIS tree with bun scripts/ticket.ts mirror-store --from <main-checkout-root> (byte-identical, source pair-locked; spec 2026-11-29-ticket-store-root-resolution-design), then re-run /sync. If the main checkout carries another branch's in-flight tracked-ticket edits, add --absent-only (copies only what this tree lacks, never overwrites).",
     );
     return "fatal";
   }

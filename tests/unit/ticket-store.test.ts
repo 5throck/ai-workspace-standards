@@ -494,7 +494,13 @@ describe('ticket.ts CLI — manual --description + show (subprocess, T-20261129-
       // The multi-line prose is ONE quoted argv element; parseFlags binds it.
       const ok = runCli(['create', '--manual', 'described ticket', '--description', 'line one\nline two'], root);
       expect(ok.code).toBe(0);
-      const created = readdirSync(gov)[0].replace(/\.yaml$/, '');
+      // Select by the ticket-id grammar, not readdir order: in flock mode the
+      // persistent `.ticket-lock.flock` artifact shares the dir and its
+      // birth-time ordering made readdir[0] flaky on APFS (T-20261129-028
+      // train: flake exposed while landing the mirror-store suite).
+      const yamlName = readdirSync(gov).find((n) => /^(T|U)-\d{8}-\d{3,4}\.yaml$/.test(n));
+      expect(yamlName).toBeDefined();
+      const created = yamlName!.replace(/\.yaml$/, '');
       expect(readFileSync(join(gov, `${created}.yaml`), 'utf-8')).toMatch(/^description:/m);
 
       const show = runCli(['show', created], root);
