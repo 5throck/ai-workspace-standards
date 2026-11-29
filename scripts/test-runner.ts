@@ -1,6 +1,16 @@
 /**
  * test-runner.ts — Test Runner for TypeScript Test Suites
- * @version 1.24.0
+ * @version 1.25.0
+ * v1.25.0 (2026-11-29, T-20261129-024): FILE_TIME_BUDGETS gains
+ *          memory-union-verify.test.ts (suite 300s / test 45s, fixture-git
+ *          family). Measured evidence — windows-latest run 46247369988 job
+ *          141297432797 (PR #2263): the file's ENUM-T1 redo-chain regression
+ *          fixture (~110 git spawns: a 24-merge chain built merge-by-merge,
+ *          then the enumeration sweep) was killed by its own 15000ms default
+ *          per-test ceiling at 16957.50ms while the same commit passed the
+ *          ubuntu and macos legs; local arm64 mac runs the file in ~9s. Same
+ *          first-time-entry shape as the T-20261114-008 cohort; ~2.6x headroom
+ *          over the observed worst test, no assertion loosened.
  *
  * v1.24.0 (2026-11-28, T-20261128-002 — spec
  *          docs/designs/2026-11-28-test-suites-schema-extension-design.md):
@@ -525,6 +535,16 @@ const FILE_TIME_BUDGETS: Record<string, { suite: number; test: number }> = {
   // as the v1.21.0 preventive upgrade-prune-removed entry). First-time entry;
   // no test loosened.
   "validate-templates-cv02.test.ts": { suite: 300000, test: 60000 },
+  // v1.25.0 (T-20261129-024, windows-latest run 46247369988 job 141297432797):
+  // memory-union-verify.test.ts joins the fixture-git family — its ENUM-T1
+  // redo-chain regression fixture spawns ~110 git processes (a 24-merge chain
+  // built merge-by-merge, then a 24-merge enumeration sweep + blob reads) and
+  // was killed by its own 15000ms default ceiling at 16957.50ms on win32 while
+  // the same commit passed macos (2m12s leg green) and ubuntu (2m55s leg green);
+  // local arm64 mac runs the file in ~9s. Same FS-pressure shape as the
+  // T-20261114-008 cohort. Family budget 300s / test 45s (first-time entry per
+  // the v1.6.0 convention — ~2.6x headroom over the observed worst test).
+  "memory-union-verify.test.ts": { suite: 300000, test: 45000 },
 };
 
 function getTestFiles(suite: TestSuite): string[] {
