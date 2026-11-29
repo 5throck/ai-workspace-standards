@@ -6080,8 +6080,8 @@
       "name": "abap-code-review",
       "scope": "co-abap",
       "capability": "abap-code-review",
-      "content_hash": "bd5a3b4a29f40dd5",
-      "version": "1.0.0",
+      "content_hash": "631b7c9f0806d165",
+      "version": "1.0.2",
       "mirrors": [
         "templates/co-abap/skills/abap-code-review/SKILL.md"
       ]
@@ -6093,8 +6093,8 @@
       "name": "abap-dev",
       "scope": "co-abap",
       "capability": "abap-dev",
-      "content_hash": "76744b642b3c7604",
-      "version": "1.2.0",
+      "content_hash": "420801b6435f3bc8",
+      "version": "1.3.0",
       "mirrors": [
         "templates/co-abap/skills/abap-dev/SKILL.md"
       ]
@@ -6106,8 +6106,8 @@
       "name": "desktop-app-fallback",
       "scope": "co-abap",
       "capability": "desktop-app-fallback",
-      "content_hash": "60b7da855534ab7f",
-      "version": "1.0.0",
+      "content_hash": "3356f562a371bf51",
+      "version": "1.0.1",
       "mirrors": [
         "templates/co-abap/skills/desktop-app-fallback/SKILL.md"
       ]
@@ -6119,8 +6119,8 @@
       "name": "dump-monitor",
       "scope": "co-abap",
       "capability": "dump-monitor",
-      "content_hash": "7b46a12a1a65b619",
-      "version": "1.0.0",
+      "content_hash": "95cb4b7a26177b6c",
+      "version": "1.0.1",
       "mirrors": [
         "templates/co-abap/skills/dump-monitor/SKILL.md"
       ]
@@ -6132,8 +6132,8 @@
       "name": "performance-tuning",
       "scope": "co-abap",
       "capability": "performance-tuning",
-      "content_hash": "fa7a4bd1f76f4543",
-      "version": "1.0.0",
+      "content_hash": "49b7323c3701e7dd",
+      "version": "1.0.1",
       "mirrors": [
         "templates/co-abap/skills/performance-tuning/SKILL.md"
       ]
@@ -6145,8 +6145,8 @@
       "name": "post-write-chain",
       "scope": "co-abap",
       "capability": "post-write-chain",
-      "content_hash": "6ffb0778fead72c2",
-      "version": "1.1.0",
+      "content_hash": "38a3654dc4584c85",
+      "version": "1.3.2",
       "mirrors": [
         "templates/co-abap/skills/post-write-chain/SKILL.md"
       ]
@@ -23298,18 +23298,6 @@
         "file": "templates/co-abap/skills/abap-dev/SKILL.md",
         "field": "relates_to",
         "index": 1
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-abap/abap-dev",
-      "to": "skill:co-abap/sap-fi",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-abap/skills/abap-dev/SKILL.md",
-        "field": "relates_to",
-        "index": 8
       }
     },
     {

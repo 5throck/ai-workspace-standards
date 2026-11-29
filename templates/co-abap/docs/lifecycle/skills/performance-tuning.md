@@ -7,7 +7,7 @@
 - **Skill**: performance-tuning
 - **Status**: active
 - **Owner**: dba
-- **Created**: 2026-08-15
+- **Created**: 2026-10-10
 
 ## Description
 
@@ -17,7 +17,7 @@ Use when investigating slow ABAP programs, expensive SQL statements, or reviewin
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-08-15 | - | production | Initial record derived from SKILL.md frontmatter | dba |
+| 2026-10-10 | - | production | Initial record derived from SKILL.md frontmatter | dba |
 
 ## Acceptance Criteria
 

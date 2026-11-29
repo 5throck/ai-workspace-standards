@@ -7,17 +7,17 @@
 - **Skill**: dump-monitor
 - **Status**: active
 - **Owner**: devops-admin
-- **Created**: 2026-08-15
+- **Created**: 2026-10-10
 
 ## Description
 
-Use when checking SAP system health, investigating reported errors, or performing a periodic operational health check. Provides a standardized workflow using ListDumps/GetDump to detect ABAP short dumps and route new findings into PM triage for investigation.
+Use when checking SAP system health, investigating reported errors, or performing a periodic operational health check. Provides a standardized workflow using ListDumps/GetDump to detect ABAP short dumps and route new findings into /triage for investigation.
 
 ## Phase History
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-08-15 | - | production | Initial record derived from SKILL.md frontmatter | devops-admin |
+| 2026-10-10 | - | production | Initial record derived from SKILL.md frontmatter | devops-admin |
 
 ## Acceptance Criteria
 
