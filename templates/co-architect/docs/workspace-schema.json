@@ -191,7 +191,8 @@
       ".cursorrules",
       ".clauderules",
       ".ignore",
-      "opencode.json"
+      "opencode.json",
+      ".env.sample"
     ],
     "dirs": [
       ".git",

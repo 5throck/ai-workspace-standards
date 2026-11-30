@@ -1,6 +1,17 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0
 // contained-run.ts — run project code without the runner's authority (meeting 2026-11-20, issue C)
+//
+// v1.3.0 (2026-11-30, design docs/designs/2026-11-30-fleet-browser-consolidation-design.md):
+//   when the caller does not set PLAYWRIGHT_BROWSERS_PATH, the contained env now
+//   defaults it to the canonical machine-global browser store (~/Library/Caches/
+//   ms-playwright on darwin, ~/.cache/ms-playwright on linux) instead of leaving
+//   it unset. Contained suites still redirect HOME to a scratch dir, so an unset
+//   variable sends Playwright's homedir-derived cache lookup under the scratch
+//   home and browser-gated suites fail; the default points them at the one
+//   canonical chromium build (design §4.2). A caller-set value still wins — the
+//   v1.2.0 pass-through semantics are unchanged. The variable remains a
+//   filesystem path, not a credential; the DENIED list below is unchanged.
 //
 // v1.2.0 (2026-11-28, U-20261128-001 — protected-machinery defect fix; design
 //   basis: the ticket's containment forensics from the co-deck VR real-run):
@@ -36,7 +47,7 @@
 //   never installed, pre/post dirty-tree assertion instead of a hardlink mirror in v1).
 //
 // Containment provided here (v1):
-//   · environment allowlist — only PATH/HOME(scratch)/TMPDIR/LANG/BUN_INSTALL_CACHE_DIR/PLAYWRIGHT_BROWSERS_PATH(v1.2.0)/GIT_CONFIG_GLOBAL
+//   · environment allowlist — only PATH/HOME(scratch)/TMPDIR/LANG/BUN_INSTALL_CACHE_DIR/PLAYWRIGHT_BROWSERS_PATH(v1.2.0 forward; v1.3.0 canonical default)/GIT_CONFIG_GLOBAL
 //   · credential deny — no GITHUB_TOKEN/GH_TOKEN/ANTHROPIC*/ZAI*/AWS*/NPM_TOKEN/SSH_AUTH_SOCK
 //   · lifecycle-script refusal — package.json with preinstall/postinstall/prepare is
 //     fail-closed (they execute arbitrary code before any test could be reviewed)
@@ -55,7 +66,7 @@
 //   script or node_modules missing) · 4 tree mutated by the run · 124 timeout
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 function die(msg: string, code = 2): never {
@@ -157,8 +168,20 @@ const env: Record<string, string> = {
 if (process.env.BUN_INSTALL_CACHE_DIR) env.BUN_INSTALL_CACHE_DIR = process.env.BUN_INSTALL_CACHE_DIR;
 // v1.2.0 (U-20261128-001): HOME is scratch, so Playwright's homedir-derived
 // browser cache is unreachable — forward the caller's explicit cache location.
-// A filesystem path, not a credential; the DENIED list below is unchanged.
-if (process.env.PLAYWRIGHT_BROWSERS_PATH) env.PLAYWRIGHT_BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH;
+// v1.3.0 (design 2026-11-30-fleet-browser-consolidation §4.3): when the caller
+// does not set it, default to the canonical machine-global browser store so
+// browser-gated suites run without per-invocation plumbing; a caller-set value
+// still wins. A filesystem path, not a credential; the DENIED list is unchanged.
+if (process.env.PLAYWRIGHT_BROWSERS_PATH) {
+  env.PLAYWRIGHT_BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH;
+} else {
+  // Playwright's own machine-global default: ~/Library/Caches/ms-playwright on
+  // darwin, ~/.cache/ms-playwright elsewhere (linux convention).
+  env.PLAYWRIGHT_BROWSERS_PATH =
+    process.platform === "darwin"
+      ? join(homedir(), "Library", "Caches", "ms-playwright")
+      : join(homedir(), ".cache", "ms-playwright");
+}
 // Denied by omission — listed explicitly so a future edit cannot "helpfully" forward them.
 const DENIED = [
   "GITHUB_TOKEN",
