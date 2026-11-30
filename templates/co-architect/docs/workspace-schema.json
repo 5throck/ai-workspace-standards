@@ -169,6 +169,8 @@
       ".gitmodules",
       ".editorconfig",
       ".gitleaks.toml",
+      ".tool-versions",
+      "toolchain.json",
       "README.md",
       "README_ko.md",
       "README_es.md",

@@ -21,11 +21,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: echo "bun=$(node -p "require('./toolchain.json').bun")" >> "$GITHUB_OUTPUT"
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          # Pinned to match test.yml and the locally verified Bun version.
-          bun-version: 1.4.0
+          bun-version: ${{ steps.toolchain.outputs.bun }}
 
       - name: Install dependencies
         run: bun install --frozen-lockfile

@@ -1,49 +1,63 @@
 /**
- * @version 1.0.0
- * Regression test for PR #1338: verifies that the common CI template pins
- * bun-version to 1.4.x or newer across all setup-bun steps (never `latest`
- * or 1.3.x, which resolve to a Bun version that cannot parse lockfileVersion 2).
+ * @version 1.2.0
+ * Regression test for PR #1338, restructured for ADR-0109 (toolchain version
+ * SSOT): templates/common ci.yml must read bun-version from toolchain.json via
+ * the `Read pinned toolchain` step (preinstalled node, no jq) — no hardcoded version may appear — and
+ * .tool-versions itself must carry an exact bun pin >= 1.4 (never `latest`,
+ * ranges, or 1.3.x, which cannot parse lockfileVersion 2 or drift against the
+ * delivered lockfiles).
  */
 import { describe, test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-// Pure extraction function: extracts bun-version values (quoted or unquoted).
-function extractBunVersions(yaml: string): string[] {
-  const versions: string[] = [];
-  const re = /bun-version:\s*["']?([^"'\s#]+)["']?/g;
-  let match;
-  while ((match = re.exec(yaml)) !== null) {
-    versions.push(match[1]);
-  }
-  return versions;
-}
-
-// Pure validation function: checks if a version string is properly pinned.
-function isPinnedVersion(version: string): boolean {
-  const pinnedRe = /^1\.[4-9]\.x$|^1\.[4-9]\.\d+$|^[2-9]\./;
+// Exact-pin floor for the .tool-versions bun line (PR #1338 intent, tightened
+// to exact versions only — ranges are forbidden under ADR-0109).
+function isExactPinnedVersion(version: string): boolean {
+  const pinnedRe = /^1\.[4-9]\.\d+$|^[2-9]\.\d+\.\d+$/;
   return pinnedRe.test(version);
 }
 
-describe('CI template bun-version pinning (PR #1338)', () => {
+// The only sanctioned bun-version value in a workflow (ADR-0109 Decision 3).
+const SSOT_FORM = '${{ steps.toolchain.outputs.bun }}';
+
+describe('CI template bun-version SSOT reading (PR #1338 → ADR-0109)', () => {
   const templatePath = resolve(import.meta.dir, '..', '..', 'templates', 'common', '.github', 'workflows', 'ci.yml');
   const template = readFileSync(templatePath, 'utf8');
-  const versions = extractBunVersions(template);
 
-  test('every bun-version line (quoted or unquoted) is pinned to 1.4.x or newer', () => {
-    expect(versions.length).toBeGreaterThan(0);
-    for (const version of versions) {
-      expect(isPinnedVersion(version)).toBe(true);
+  test('every bun-version line is the SSOT-output form (no hardcoded version)', () => {
+    const values = [...template.matchAll(/bun-version:\s*(.+?)\s*$/gm)].map((m) => m[1]);
+    expect(values.length).toBeGreaterThan(0);
+    for (const value of values) {
+      expect(value).toBe(SSOT_FORM);
     }
   });
 
-  test('number of extracted values equals number of bun-version: occurrences', () => {
-    const lineCount = (template.match(/bun-version:/g) || []).length;
-    expect(versions.length).toBe(lineCount);
+  test('a Read pinned toolchain step exists for every setup-bun use', () => {
+    const setupCount = (template.match(/oven-sh\/setup-bun@/g) || []).length;
+    const readSteps = (template.match(/id: toolchain/g) || []).length;
+    expect(setupCount).toBeGreaterThan(0);
+    expect(readSteps).toBeGreaterThanOrEqual(setupCount);
   });
 
-  test('rejects unquoted latest and quoted 1.3.x strings', () => {
-    expect(isPinnedVersion('latest')).toBe(false);
-    expect(isPinnedVersion('1.3.x')).toBe(false);
+  test('the SSOT read-step reads toolchain.json via preinstalled node (no awk, no jq)', () => {
+    expect(template).toContain(`node -p "require('./toolchain.json').bun"`);
+  });
+
+  test('toolchain.json pins bun to an exact version >= 1.4 (never latest or a range)', () => {
+    const tc = JSON.parse(readFileSync(resolve(import.meta.dir, '..', '..', 'toolchain.json'), 'utf-8')) as { bun: string };
+    expect(isExactPinnedVersion(tc.bun)).toBe(true);
+  });
+
+  test('the generated .tool-versions shim matches toolchain.json (ADR-0109 layering)', () => {
+    const tc = JSON.parse(readFileSync(resolve(import.meta.dir, '..', '..', 'toolchain.json'), 'utf-8')) as { bun: string };
+    const shim = readFileSync(resolve(import.meta.dir, '..', '..', '.tool-versions'), 'utf-8');
+    expect(shim.trim().split('\n')).toContain(`bun ${tc.bun}`);
+  });
+
+  test('rejects unquoted latest and range strings', () => {
+    expect(isExactPinnedVersion('latest')).toBe(false);
+    expect(isExactPinnedVersion('1.3.x')).toBe(false);
+    expect(isExactPinnedVersion('1.4.x')).toBe(false);
   });
 });
