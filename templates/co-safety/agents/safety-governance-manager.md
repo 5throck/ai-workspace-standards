@@ -6,8 +6,11 @@ phases: [2, 6]
 alias: SGM
 role: specialist
 status: active
-version: "1.1.1"
-last_updated: "2026-10-28"
+examples:
+  - user: "새 건설 현장에 맞는 산업 안전 프로파일과 KPI를 세워주세요."
+    assistant: "산업 분류와 공사 규모를 확인해 산업별 프로파일을 선택하고, OSHA-KR 산칡을 기반으로 KPI(재해율, 보건교육 이수율 등)와 정책 감사 계획을 초안해 PM 승인을 요청합니다."
+version: "1.1.2"
+last_updated: 2026-11-30
 tier: high
 color: blue
 description: "Strategic safety governance —selects industry profiles, defines KPIs, approves policies, and monitors regulatory updates."

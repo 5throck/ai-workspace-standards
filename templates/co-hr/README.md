@@ -1,12 +1,12 @@
 ---
 sync_version: 1
-content_hash: a128a0779093434b8e3a0cfa0dfd2534fb5565389e9ec9971648564d25dd368b
+content_hash: 11036b4257328c87e0c9f086b64ca5f6b4546ce09638028ef9b64e911a0e35c1
 ---
 
 # co-hr
 
 > **Language**: **English** · [한국어](README_ko.md)
-> **Status**: ⚠️ Beta — v0.1.0
+> **Status**: ✅ Stable — v0.1.0
 > HR & Labor Relations Multi AI Team - labor-law compliance for the target jurisdiction (country profiles under docs/countries/) + HRM/HRD + org design + change management consulting
 
 ## Overview
@@ -15,7 +15,7 @@ HR & Labor Relations Multi AI Team - labor-law compliance for the target jurisdi
 
 ## Quick Start
 
-This is a beta variant of the workspace template. It inherits from `templates/common` and includes variant-specific customizations.
+This is a stable variant of the workspace template. It inherits from `templates/common` and includes variant-specific customizations.
 
 ### For Claude Code users:
 
@@ -132,13 +132,9 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 
 This variant focuses on Strategy consulting for AI-assisted business consulting engagements.
 
-> **⚠️ Beta variant** — not for production use.
+> **✅ Stable variant** — ready for production use.
 
-- **Client Engagements**: 0/2 (see variant governance rules)
-- **Beta Duration**: 0/2 months
-- **Additional Checks**: Pending
-
-See `scripts/helpers/variant-governance-rules.ts` for promotion criteria.
+Promoted from beta on 2026-11-30. See `variant.json` for lifecycle history.
 
 ---
 

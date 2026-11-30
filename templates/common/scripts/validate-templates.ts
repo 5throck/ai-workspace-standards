@@ -1,8 +1,16 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.91.0
+ * @version 1.91.1
  *
+ * v1.91.1 (2026-11-30, spec
+ *          docs/designs/2026-11-30-variant-graduations-design.md): checkCommands
+ *          gains the declared-fork allowance — co-safety's meeting.md is a
+ *          ratified variant-maintained fork (DEC-20261110-01,
+ *          2026-11-10-meeting-lineage-hygiene §3.3; the unit pin enforces its
+ *          existence and byte-identity), so the stable-gate commands check now
+ *          allows it for co-safety only. Surfaced by the 4-variant stable
+ *          graduation activating the stable-only loop.
  * v1.91.0 (2026-11-29, spec
  *          docs/designs/2026-11-29-template-readme-skeleton-refresh-design.md):
  *          WS-08 README Standard extended from 7 to 11 required top-level sections
@@ -2577,7 +2585,19 @@ function checkCommands(variant: string): void {
   // rendered Gemini counterpart security-check.toml — Gemini custom commands
   // are TOML-only per T-20261013-009 phase 2; the audit Command parity check
   // requires the .toml next to the .claude SSOT .md, T-20261127-009).
-  const allowedVariantCommands = new Set(["security-check.md", "security-check.toml"]);
+  // Exception: co-safety's meeting.md is a DECLARED variant-maintained fork
+  // (DEC-20261110-01, spec docs/designs/2026-11-10-meeting-lineage-hygiene-design.md
+  // §3.3): the meeting-command-retirement unit pin enforces its existence and
+  // byte-identity across the .claude/.gemini/.codex surfaces, so the fork's
+  // filename is allowed here for co-safety only (v1.91.1, 2026-11-30 graduations).
+  const DECLARED_FORK_COMMANDS: Record<string, ReadonlySet<string>> = {
+    "co-safety": new Set(["meeting.md"]),
+  };
+  const allowedVariantCommands = new Set([
+    "security-check.md",
+    "security-check.toml",
+    ...(DECLARED_FORK_COMMANDS[variant] ?? []),
+  ]);
   for (const [platform, leaf] of COMMAND_SURFACES) {
     const commandsDir = join(TEMPLATES_DIR, variant, platform, leaf);
     if (!existsSync(commandsDir)) continue;

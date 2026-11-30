@@ -1,0 +1,40 @@
+schemaVersion: 1
+id: T-20261129-027
+kind: manual
+title: >-
+  Fleet READMEs are scaffold-era snapshots with no refresh mechanism: delivery
+  engine classifies README.md/README_ko.md as SKIP (project-authored vs
+  placeholder skeleton) so machinery/skill/workflow updates never reach them;
+  measured: co-deck README last touched 2026-07-21 (repo active 11-29), co-abap
+  README omits all 4 post-scaffold skills
+  (vsp-audit/abap-code-review/dump-monitor/performance-tuning, grep=0). Refresh
+  all fleet READMEs to current capabilities (derived strictly from
+  variant.json/SCRIPTS.md/docs — no invention), preserving project identity
+  sections; then decide a recurring refresh trigger
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-11-29T18:10:37.752+09:00'
+history:
+  - at: '2026-11-29T18:10:37.752+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-29T22:15:28.654+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T22:15:28.681+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-29T22:15:28.700+09:00'
+    from: review
+    to: done
+result: >-
+  All 15 fleet README PRs merged in merge-train-20261129c (2026-11-29):
+  co-abap#260, co-architect#423, co-consult#144, co-deck#272, co-design#98,
+  co-develop#227, co-export#82, co-game#87, co-hr#42, co-learning#53,
+  co-news#37, co-price#194, co-safety#247, co-security#154, co-work#61. Real CI
+  merges where runners run (co-abap, co-safety); billing-wall repos via
+  owner-authorized wall exception (never-started evidence + gitleaks full-config
+  + battery 3/3 recorded in .pipeline-state/battery-2026-11-29-merge3.jsonl).
+  Recurring refresh trigger decision left open for owner.
+error: null

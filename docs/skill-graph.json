@@ -2298,8 +2298,8 @@
       "name": "safety-governance-manager",
       "scope": "co-safety",
       "capability": "safety-governance-manager",
-      "content_hash": "874e9438d3366c98",
-      "version": "1.1.1",
+      "content_hash": "50d19107e77d8202",
+      "version": "1.1.2",
       "mirrors": [
         "templates/co-safety/agents/safety-governance-manager.md"
       ]
@@ -2311,8 +2311,8 @@
       "name": "safety-workflow-manager",
       "scope": "co-safety",
       "capability": "safety-workflow-manager",
-      "content_hash": "0c419374d0401b24",
-      "version": "1.1.2",
+      "content_hash": "699ab1f9bba94d2c",
+      "version": "1.1.3",
       "mirrors": [
         "templates/co-safety/agents/safety-workflow-manager.md"
       ]
@@ -15799,6 +15799,18 @@
     {
       "type": "cites_skill",
       "from": "doc:co-export/docs/co-export.context.md",
+      "to": "skill:root/platform-command-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/docs/co-export.context.md",
+      "to": "skill:root/platform-skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/docs/co-export.context.md",
       "to": "skill:root/skill-lifecycle-manager",
       "source": "workflow-doc"
     },
@@ -16441,6 +16453,18 @@
     {
       "type": "cites_skill",
       "from": "doc:co-hr/docs/co-hr.context.md",
+      "to": "skill:root/platform-command-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/docs/co-hr.context.md",
+      "to": "skill:root/platform-skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/docs/co-hr.context.md",
       "to": "skill:root/skill-lifecycle-manager",
       "source": "workflow-doc"
     },
@@ -17036,6 +17060,18 @@
       "type": "cites_skill",
       "from": "doc:co-news/docs/co-news.context.md",
       "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-news/docs/co-news.context.md",
+      "to": "skill:root/platform-command-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-news/docs/co-news.context.md",
+      "to": "skill:root/platform-skill-lifecycle-manager",
       "source": "workflow-doc"
     },
     {

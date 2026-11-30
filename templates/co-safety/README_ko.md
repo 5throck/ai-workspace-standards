@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: 5f70300892915fbdccbd6202cf1f036daf6d71160392b7893d8c9c4c51bcecfc
+translated_from_hash: d81fd0c13fb54c2be8557e4f41ff27978dac1e7247a5ccbe4c13c0c85abe42c1
 lang: ko
 lang_reason: source-material
 ---
@@ -8,7 +8,7 @@ lang_reason: source-material
 # co-safety
 
 > **언어**: [English](README.md) · **한국어**
-> **상태**: ⚠️ Beta — v0.1.0
+> **상태**: ✅ Stable — v0.1.0
 > EHS (Environmental Health & Safety) AI Agent platform for South Korea regulatory compliance
 
 ## 개요
@@ -17,7 +17,7 @@ EHS (Environmental Health & Safety) AI Agent platform for South Korea regulatory
 
 ## 빠른 시작
 
-이것은 워크스페이스 템플릿의 beta 변형입니다. `templates/common`에서 상속하며 변형별 맞춤 설정을 포함합니다.
+이것은 워크스페이스 템플릿의 stable 변형입니다. `templates/common`에서 상속하며 변형별 맞춤 설정을 포함합니다.
 
 ### Claude Code 사용자:
 
@@ -156,13 +156,9 @@ _(변형별 문서 경로 — 이 표를 확장하세요.)_
 
 이 변형은 EHS / industrial-safety compliance — legal_basis-gated workflows, risk assessment, permit-to-work, emergency response, and regulatory audit trails에 중점을 둡니다.
 
-> **⚠️ 베타 변형** — 프로덕션 용도가 아닙니다.
+> **✅ 스테이블 변형** — 프로덕션 사용 가능.
 
-- **클라이언트 참여**: 0/2 (변형 거버넌스 규칙 참조)
-- **베타 기간**: 0/3개월
-- **추가 검증**: 대기 중
-
-승급 기준은 `scripts/helpers/variant-governance-rules.ts`를 참조하세요.
+2026-11-30에 beta에서 승격되었습니다. 라이프사이클 기록은 `variant.json`를 참조하세요.
 
 ---
 
