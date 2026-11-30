@@ -83,7 +83,7 @@ import { join, posix as posixPath, resolve, win32 as win32Path } from "node:path
 export function defaultPlaywrightBrowsersPath(
   platform: string = process.platform,
   home: string = homedir(),
-  localAppData: string | undefined = process.env.LOCALAPPDATA,
+  localAppData: string | null | undefined = process.env.LOCALAPPDATA,
 ): string {
   if (platform === "darwin") return posixPath.join(home, "Library", "Caches", "ms-playwright");
   if (platform === "win32") {

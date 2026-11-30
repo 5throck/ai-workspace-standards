@@ -90,7 +90,10 @@ describe('contained-run — env allowlist (U-20261128-001)', () => {
     expect(defaultPlaywrightBrowsersPath('win32', 'C:\\Users\\dev', 'C:\\Users\\dev\\AppData\\Local')).toBe(
       'C:\\Users\\dev\\AppData\\Local\\ms-playwright',
     );
-    expect(defaultPlaywrightBrowsersPath('win32', 'C:\\Users\\dev', undefined)).toBe(
+    expect(defaultPlaywrightBrowsersPath('win32', 'C:\\Users\\dev', null)).toBe(
+      'C:\\Users\\dev\\AppData\\Local\\ms-playwright',
+    );
+    expect(defaultPlaywrightBrowsersPath('win32', 'C:\\Users\\dev', '')).toBe(
       'C:\\Users\\dev\\AppData\\Local\\ms-playwright',
     );
   });
