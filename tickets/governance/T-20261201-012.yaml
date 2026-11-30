@@ -14,7 +14,7 @@ description: >-
   typescript, @types/node, @types/js-yaml). By contrast,
   scripts/contained-run.ts v1.1.0 (design
   2026-11-25-upgrade-runner-machinery-batch-design.md §4.9) already resolves
-  manifestDir = root package.json - scripts/package.json. Fix: fall back to
+  manifestDir falls back to the scripts-scoped package.json when the root manifest is absent. Fix: fall back to
   scripts/package.json (and audit with cwd=scripts/ when root package.json is
   absent) so scripts-scoped manifests are audited rather than skipped, keeping
   root-manifest and lockfile-skip behavior unchanged.
