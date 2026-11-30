@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.3.0
+// @version 1.3.1
+// v1.3.1 (2026-12-01, T-20261201-005 — spec docs/designs/2026-12-01-validators-manifest-and-changelog-design.md):
+//           frontmatterVersion() folds lone-CR (`\r`) line endings to `\n` after CRLF -> LF,
+//           aligning with normalizeForHash() so lone-CR markdown files resolve their frontmatter
+//           version instead of returning null.
 // v1.3.0 (2026-11-30, spec docs/designs/2026-11-30-skillgraph-hash-platform-independence-design.md,
 //           U-20261130-003): platform-independent hashing and ordering.
 //           - normalizeForHash(): lone-CR line endings fold to LF after the existing CRLF -> LF
@@ -189,7 +193,10 @@ export function contentHash(content: string, variantName?: string): string {
 
 /** Read the frontmatter `version:` of a markdown file's content as a string, or null. */
 export function frontmatterVersion(content: string): string | null {
-  const m = content.replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---/);
+  const m = content
+    .replace(/\r\n/g, "\n")
+    .replace(/\r(?!\n)/g, "\n")
+    .match(/^---\n([\s\S]*?)\n---/);
   if (!m) return null;
   const v = m[1].match(/^version\s*:\s*["']?([^"'\s#]+)/m);
   return v ? v[1] : null;

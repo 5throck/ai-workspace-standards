@@ -2,7 +2,16 @@
 /**
  * dependency-audit.ts — Fleet dependency-vulnerability gate with a reviewed
  * advisory-waiver channel (T-20261003-011).
- * @version 1.2.0
+ * @version 1.3.0
+ *
+ * v1.3.0 (2026-12-01, T-20261201-012 — spec docs/designs/2026-12-01-validators-manifest-and-changelog-design.md):
+ *  - Scripts-scoped manifest fallback: when repo-root `package.json` is absent
+ *    but `scripts/package.json` exists (e.g. Projects/co-safety), audit against
+ *    `scripts/` (`resolveManifestDir`, parity with contained-run.ts v1.1.0)
+ *    instead of silently skipping. Lockfile resolution, `bun audit --json` cwd,
+ *    scope-contradiction `package.json` read, and installed-version checks all
+ *    target `manifestDir`, while `.github/dependency-waivers.toml` stays at repo
+ *    root. Root-manifest and lockfile-skip semantics are unchanged.
  *
  * Replaces the inline `bun audit` severity grep in the CI dependency-audit job
  * (templates/common/.github/workflows/ci.yml). Gate semantics are unchanged:
@@ -68,7 +77,7 @@ import { readFileSync } from "node:fs";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 
 const DEFAULT_WAIVER_FILE = path.join(".github", "dependency-waivers.toml");
 const SEVERITY_ORDER = ["critical", "high", "moderate", "low"];
@@ -342,10 +351,24 @@ export function failingFindings(
   return remaining.filter((f) => FAILING_SEVERITIES.has(normalizeSeverity(f.advisory.severity)));
 }
 
+/**
+ * Resolve the directory containing the repo's package.json manifest (T-20261201-012):
+ * root `package.json` wins; otherwise falls back to `scripts/package.json`
+ * (matching contained-run.ts v1.1.0 for scripts-scoped repos such as co-safety).
+ * Returns null when neither exists.
+ */
+export function resolveManifestDir(repoRoot = "."): string | null {
+  if (existsSync(path.join(repoRoot, "package.json"))) return repoRoot;
+  const scriptsDir = path.join(repoRoot, "scripts");
+  if (existsSync(path.join(scriptsDir, "package.json"))) return scriptsDir;
+  return null;
+}
+
 // ── Orchestration ────────────────────────────────────────────────────────────
 
-async function runBunAudit(): Promise<string> {
+async function runBunAudit(manifestDir = "."): Promise<string> {
   const proc = Bun.spawn(["bun", "audit", "--json"], {
+    cwd: manifestDir,
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -436,14 +459,18 @@ async function main(): Promise<number> {
     return 1;
   }
 
-  // 0. Manifest-skip (T-20261004-029): a repo with no root package.json has no
-  //    declared npm dependencies to audit — passing with a notice is correct,
-  //    not a gate bypass (bun audit itself would hard-error on the same input).
-  if (!existsSync(path.join(process.cwd(), "package.json"))) {
+  // 0. Manifest-skip (T-20261004-029) with scripts-scoped fallback (T-20261201-012):
+  //    root package.json wins; otherwise scripts/package.json is audited (parity
+  //    with contained-run.ts v1.1.0). Only a repo with neither skips with a notice.
+  const manifestDir = resolveManifestDir(process.cwd());
+  if (manifestDir === null) {
     console.log(
-      "[SKIP] no package.json at repo root — no declared npm dependencies to audit; gate not applicable (passing with notice).",
+      "[SKIP] no package.json at repo root or scripts/ — no declared npm dependencies to audit; gate not applicable (passing with notice).",
     );
     return 0;
+  }
+  if (manifestDir !== process.cwd()) {
+    console.log(`[INFO] no package.json at repo root — auditing scripts-scoped manifest in ${manifestDir}`);
   }
 
   // 0b. Lockfile-skip (T-20261126-004): a repo WITH a package.json but no
@@ -454,16 +481,16 @@ async function main(): Promise<number> {
   //     (e.g. co-architect ships no runtime dependencies), not a finding, so
   //     report NOT-APPLICABLE and pass. Any consumable lockfile present keeps
   //     the audit run and every failure mode below unchanged.
-  const lockfile = findAuditableLockfile(process.cwd());
+  const lockfile = findAuditableLockfile(manifestDir);
   if (lockfile === null) {
     console.log(
-      `[NOT-APPLICABLE] ${process.cwd()}: package.json present but no lockfile bun audit can consume at repo root (${AUDITABLE_LOCKFILES.join(", ")} all absent) — no lockfile-resolved dependency tree to audit; dependency gate not applicable (passing with notice).`,
+      `[NOT-APPLICABLE] ${manifestDir}: package.json present but no lockfile bun audit can consume (${AUDITABLE_LOCKFILES.join(", ")} all absent) — no lockfile-resolved dependency tree to audit; dependency gate not applicable (passing with notice).`,
     );
     return 0;
   }
 
   // 1. Audit output first — an infra failure must surface even with a bad waiver file.
-  const auditOutput = await runBunAudit();
+  const auditOutput = await runBunAudit(manifestDir);
   let findings: AuditFindings;
   try {
     findings = parseAuditJson(auditOutput);
@@ -501,7 +528,7 @@ async function main(): Promise<number> {
     }
     return 1;
   }
-  const contradictions = scopeContradictions(waivers, loadPackageJson());
+  const contradictions = scopeContradictions(waivers, loadPackageJson(manifestDir));
   if (contradictions.length > 0) {
     console.error("[FAIL] waiver scope contradiction(s):");
     for (const c of contradictions) console.error(`       - ${c}`);
@@ -509,7 +536,7 @@ async function main(): Promise<number> {
   }
 
   // 4. Match waivers against findings; stale/missing matches fail closed.
-  const match = matchWaivers(findings, waivers);
+  const match = matchWaivers(findings, waivers, manifestDir);
   if (match.versionDrift.length > 0) {
     console.error("[FAIL] waiver version drift — the recorded decision no longer matches the tree, review required:");
     for (const { waiver, installed } of match.versionDrift) {
