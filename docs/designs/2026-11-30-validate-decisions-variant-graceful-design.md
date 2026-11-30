@@ -3,7 +3,7 @@
 - **Spec ID**: `2026-11-30-validate-decisions-variant-graceful`
 - **Date**: 2026-11-30
 - **Author**: Automation Engineer (Design Gate Row 0 execution, dispatched on U-20261130-002)
-- **Status**: approved (owner approval in-train 2026-11-30, per dispatched task instruction)
+- **Status**: implemented (validate-decisions v1.5.0 landed via PR #2281; registry flip 2026-11-30) (owner approval in-train 2026-11-30, per dispatched task instruction)
 - **Tickets**: U-20261130-002 (upstream from co-work, L2, flagged needs-human-review)
 - **Related**: `docs/designs/2026-11-28-sync-worktree-robustness-design.md` (R1 canonical workspace-root resolver, R2 the v1.4.0 knowledge-gitignored predecessor class), ADR-0061 (decision-record chain), ADR-0074 (Universal Design Gate)
 

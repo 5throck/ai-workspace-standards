@@ -1,7 +1,7 @@
 # Nightly / Full Mode Split for project-resync — Design (proposed)
 
 - **Date**: 2026-10-08
-- **Status**: proposed (T-20261007-029)
+- **Status**: approved (proposed 2026-10-08; no landed deliverable as of the 2026-11-30 registry backfill)
 - **Related**: project-resync 1.6.0 (Steps 2e/2f), `scripts/project-resync.ts`, upgrade-project skill
 
 ## Problem

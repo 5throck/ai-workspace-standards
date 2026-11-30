@@ -4,7 +4,7 @@
 
 - **Spec ID**: design-foundation-2026-08-30
 - **Date**: 2026-08-30
-- **Status**: Approved
+- **Status**: implemented (ADR-0064 + templates/common/docs/design-foundation.md delivered; registry backfill 2026-11-30)
 - **Owner**: architect
 - **Sources**: `Projects/co-price/docs/design.md` (Onyx 2.0), `Projects/co-newbiz/docs/design-system/design-guide.md` (Onyx 3.0), `templates/co-design/` (tokens.json, token-usage-lint, accessibility-audit)
 

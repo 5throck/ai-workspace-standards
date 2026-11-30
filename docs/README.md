@@ -32,7 +32,7 @@ It exists to stop folder proliferation: a folder is a contract, not a scratch sp
 
 | Folder | Purpose | Belongs | Does NOT belong |
 |---|---|---|---|
-| `adr/` | Architecture Decision Records (ADR index inside) | accepted/rejected/superseded ADRs, `templates/` | decision-support analyses, designs |
+| `adr/` | Architecture Decision Records (master index: [index.md §3](index.md#3-architecture-decision-records-adrs)) | accepted/rejected/superseded ADRs, `templates/` | decision-support analyses, designs |
 | `architecture/` | Structural pattern references | extends-pattern, layer differences, diagrams | time-boxed designs (→ `designs/`) |
 | `archive/` | Dead content kept for provenance | superseded trees, stale test snapshots | anything still referenced as current |
 | `constitution/` | Constitutional specification modules | §-module drafts referenced by CONSTITUTION.md | policies with their own home |

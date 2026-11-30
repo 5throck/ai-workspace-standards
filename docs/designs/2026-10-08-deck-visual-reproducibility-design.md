@@ -1,7 +1,7 @@
 # Co-deck Visual-Regression Reproducibility Strategy — Design (proposed)
 
 - **Date**: 2026-10-08
-- **Status**: proposed (T-20261007-006)
+- **Status**: approved (proposed 2026-10-08; no landed deliverable as of the 2026-11-30 registry backfill)
 - **Related**: T-20261007-019 (environment fingerprint), co-deck theme visual-regression suite
 
 ## Problem

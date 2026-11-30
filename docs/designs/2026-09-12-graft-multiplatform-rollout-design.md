@@ -2,7 +2,7 @@
 
 - **Spec ID**: 2026-09-12-graft-multiplatform-rollout
 - **Date**: 2026-09-12
-- **Status**: approved (plan v2, user-approved 2026-09-12)
+- **Status**: implemented (ADR-0076 accepted; Trail/graft fleet integration live in AGENTS.md; registry backfill 2026-11-30)
 - **Owners**: architect (design), automation-engineer (scripts/settings), docs-writer (docs/skills)
 - **Affected artifacts**: `.mcp.json`, `opencode.json`, `.claude/skills/graft/SKILL.md` (root + template copies), `docs/VERSION_MANIFEST.md`, `docs/templates/common-contract.json`, `templates/common/**` (8 surfaces), `scripts/lib/upgrade-policy.ts`, `scripts/upgrade-project.ts`, `scripts/create-l3-scaffold.ts`, `scripts/new-project.ts`, `skills/create-variant/SKILL.md`, `scripts/validate-templates.ts`
 

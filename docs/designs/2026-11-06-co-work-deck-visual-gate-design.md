@@ -2,7 +2,7 @@
 
 - **Spec ID**: 2026-11-06-co-work-deck-visual-gate-design
 - **Date**: 2026-11-06
-- **Status**: Proposed (draft)
+- **Status**: approved (draft proposal 2026-11-06; deck pipeline subsequently rebased onto ppt-master without a formal supersession pointer; registry backfill 2026-11-30)
 - **Owner**: architect (PM Gateway dispatch)
 - **Tier**: L2 (`templates/co-work` only)
 - **Relation to prior specs**: extends `2026-11-03-co-work-native-pptx-deck-design` (gates, exporter) and `2026-11-06-deck-pipeline-hardening-design` (D3 white-underlay preview procedure, which this spec turns from a procedure into tooling)

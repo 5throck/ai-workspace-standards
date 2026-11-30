@@ -1,0 +1,9 @@
+{
+  "id": "variant-readiness-gate",
+  "title": "variant readiness gate",
+  "file": "docs/designs/variant-readiness-gate.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-11-30",
+  "last_updated": "2026-11-30"
+}

@@ -150,11 +150,11 @@ bun scripts/new-project.ts "nombre-de-mi-proyecto" --platform claude,codex
 - El proyecto conserva los archivos de cada perfil elegido y elimina los de cada perfil no elegido. Los archivos compartidos (`AGENTS.md`, `skills/`, `.agents/`) siempre se conservan.
 - El valor heredado `both` sigue funcionando como `all` y muestra una advertencia.
 - `--platform codex` por sí solo ahora elimina `CLAUDE.md` y `GEMINI.md`. Use `--platform codex,claude,antigravity` para el resultado anterior.
-- `adopt-project` y `migrate-project` también aceptan `hermes`. La lista elegida se registra en `.claude/template-version.txt` como `platform=<lista>`.
+- `adopt-project` y `migrate-project` también aceptan `hermes`. La lista elegida se registra en el `template-version.txt` de la raíz del proyecto como `platform=<lista>` (la ruta heredada `.claude/template-version.txt` también se acepta).
 
 > **[Cambio Importante — 11-06-2026]**: `bash scripts/new-project.sh` y `.\scripts\new-project.ps1` han sido reemplazados por `bun scripts/new-project.ts` (ADR-0036). Actualice cualquier alias o tubería de CI en consecuencia.
 
-Cada nuevo proyecto se genera a partir de la variante de plantilla seleccionada con `docs/context.md`, `AGENTS.md`, `agents/pm.md` y todos los archivos de configuración requeridos. La versión de la plantilla y la variante se registran en `docs/context.md` para fines de trazabilidad.
+Cada nuevo proyecto se genera a partir de la variante de plantilla seleccionada con `docs/context.md`, `AGENTS.md`, `agents/pm.md` y todos los archivos de configuración requeridos. La versión de la plantilla y la variante se registran en el `template-version.txt` de la raíz del proyecto, y el pie del `docs/<variant>.context.md` entregado lleva la misma procedencia (`Template-Version` / `Template-Variant`) para trazabilidad.
 
 ### 4. Moverse al nuevo proyecto e Iniciar el Kick-off del PM
 
@@ -237,7 +237,9 @@ C:\git\ (raíz del workspace - este repo)
     ├── co-hr/               # ✅ Stable — equipo de agentes para consultoría de RR. HH. y relaciones laborales (perfil de país KR incluido)
     ├── co-safety/           # ✅ Stable — equipo de agentes para plataforma de cumplimiento EHS/GxP (incluye perfil de país KR)
     ├── co-price/            # 🔶 Beta — simulador de gestión y consultoría de precios multi-industria (dataset de muestra K-Beauty, perfil de país KR incluido)
-    └── co-architect/        # 🔶 Beta — equipo de agentes para colaboración en estudios de arquitectura (perfil de país KR incluido)
+    ├── co-architect/        # 🔶 Beta — equipo de agentes para colaboración en estudios de arquitectura (perfil de país KR incluido)
+    ├── co-learning/         # 🔶 Beta — equipo de agentes para flujo de trabajo de aprendizaje y evaluación (derivado de co-develop)
+    └── co-utility/          # 🔶 Beta — equipo de agentes para aplicaciones de utilidad/herramienta independientes (adoption-only; doctrina del encargo QuickDL)
 ```
 
 Cada subproyecto vive en su propio directorio y repositorio git:

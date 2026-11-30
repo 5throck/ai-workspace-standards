@@ -10,7 +10,7 @@ description: >
 status: active
 scope: common
 l2_propagate: false
-version: 1.0.0
+version: 1.0.1
 owner: scaffolding-expert
 last_reviewed: 2026-11-08
 relates_to:
@@ -89,7 +89,7 @@ Notes:
 - [ ] Project tree exists at `Projects/<project-name>` with `AGENTS.md`, `package.json`,
       `skills/`, and the platform directory matching the profile (`.hermes/skills/` for hermes)
 - [ ] Smoke: `cd Projects/<project-name> && bun scripts/verify-scripts.ts --verify`
-- [ ] Template provenance recorded: `.claude/template-version.txt` + `docs/<variant>.context.md`
+- [ ] Template provenance recorded: project-root `template-version.txt` (legacy `.claude/template-version.txt` accepted) + `docs/<variant>.context.md`
 
 ### Step 5: Wire the runtime
 

@@ -9163,8 +9163,8 @@
       "name": "new-project",
       "scope": "root",
       "capability": "new-project",
-      "content_hash": "8bf762c3585de7fa",
-      "version": "1.0.0",
+      "content_hash": "44f35ebfef4995c3",
+      "version": "1.0.1",
       "mirrors": [
         "skills/new-project/SKILL.md",
         ".claude/skills/new-project/SKILL.md",
@@ -9219,8 +9219,8 @@
       "name": "project-resync",
       "scope": "root",
       "capability": "project-resync",
-      "content_hash": "d760c8fe79845712",
-      "version": "1.11.1",
+      "content_hash": "2baddca4e5cd707a",
+      "version": "1.11.2",
       "mirrors": [
         "skills/project-resync/SKILL.md",
         ".claude/skills/project-resync/SKILL.md",
@@ -9631,8 +9631,8 @@
       "name": "upgrade-project",
       "scope": "root",
       "capability": "upgrade-project",
-      "content_hash": "76bd3b50515f7cf8",
-      "version": "1.6.5",
+      "content_hash": "c90de875a216b186",
+      "version": "1.6.6",
       "mirrors": [
         "skills/upgrade-project/SKILL.md",
         ".claude/skills/upgrade-project/SKILL.md",
