@@ -82,10 +82,12 @@ CI installs no node.
    JSON node value and the test.yml matrix in ONE PR; the OWNER updates
    GitHub branch-protection required check names in lockstep; verify the
    required checks re-register; merge. Target when scheduled: current LTS as
-   of 2026-11 — node 26 "Lithium". The prepared (open, deliberately
-   unmerged) stacked PR implements the version halves of this procedure for
-   the root; fleet/templates are already at 26, so the transient root(18)
-   vs fleet(26) divergence resolves when it lands.
+   of 2026-11 — node 26 "Lithium". This branch EXECUTES
+   the version halves of the procedure for the root (`node: "26"` +
+   `[26.x]`, one diff); the PR is expected to be merge-blocked until the
+   owner performs the branch-protection step. Fleet/templates are already
+   at 26, so the transient root(18) vs fleet(26) divergence resolves when
+   it lands.
 7. **Python adopts newest-viable with recorded evidence.** A repo adds the
    python key when it actually uses python; the value follows the
    newest-viable procedure (recreate the venv on the candidate, sync the
