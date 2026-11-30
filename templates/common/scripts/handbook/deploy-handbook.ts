@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.1.1
 // scripts/handbook/deploy-handbook.ts
 // Deploys a handbook to GitHub Pages — automates repo creation, visibility,
 // GitHub Actions workflow generation, Pages activation, and verification.
@@ -197,7 +197,7 @@ const scanPatterns = [
   "credentials",
 ];
 try {
-  const scanPattern = `(${scanPatterns.join("|")})\\s*[=:]\\s*['\"]?[^'\"\\s]{8,}`;
+  const scanPattern = `(${scanPatterns.join("|")})\\s*[=:]\\s*['"]?[^'"\\s]{8,}`;
   runArgs("grep", ["-rniE", scanPattern, "docs/"], { cwd: handbookDir, silent: true });
   fatal("Potential secrets detected in docs/ — aborting deployment. Review and remove before retry.");
 } catch (e: unknown) {

@@ -1,4 +1,17 @@
-// @version 1.0.0
+// @version 1.1.0
+// v1.1.0 (2026-11-29, U-20261129-007 — spec
+//          docs/designs/2026-11-29-snapshot-gate-domain-templates-discriminator-design.md):
+//          gains the exported pure predicate `snapshotFreshnessGateApplies` — the
+//          audit gate's activation discriminator hoisted out of audit.ts so the
+//          "workspace root only" decision is unit-pinned like the freshness
+//          semantics. The discriminator itself moves from the bare `templates/`
+//          existence check to `templates/common`: a project-owned DOMAIN
+//          `templates/` directory (co-newbiz carries `templates/deliverables/`
+//          business content) collided with the root marker and armed this
+//          root-only gate in project audits, FAILing every dev-sync on a
+//          directory the project legitimately lacks. Root behavior is
+//          unchanged (root has templates/common and a live sweep) — the gate
+//          stays fail-closed for every real fleet target.
 // v1.0.0 (2026-11-23, T-20261123-008 intent — spec
 //          docs/designs/2026-11-23-fleet-graph-machinery-batch-design.md §3): pure
 //          snapshot-freshness assessment behind the audit gate. The 2026-11-20
@@ -42,6 +55,26 @@ export interface SnapshotFreshness {
   ageDays: number | null;
   /** e.g. "latest snapshot is 9 days old (snapshot-2026-11-14.json, WARN threshold 8)" */
   detail: string;
+}
+
+/**
+ * Whether the snapshot freshness gate arms in the current context (v1.1.0,
+ * U-20261129-007). Pure over the two existence facts so the truth table is
+ * unit-pinned; the audit call site passes `existsSync("templates")` and
+ * `existsSync(path.join("templates", "common"))`.
+ *
+ * The workspace-root marker is the template TREE's common subtree
+ * (`templates/common`), not a bare `templates/` directory: scaffolded projects
+ * may own a domain `templates/` directory of business content (co-newbiz's
+ * `templates/deliverables/`), and arming a root-only gate there FAILs audits
+ * on the snapshot dir the project legitimately lacks. Root keeps both facts
+ * true → the gate stays armed and fail-closed for every real fleet target.
+ */
+export function snapshotFreshnessGateApplies(opts: {
+  templatesDirExists: boolean;
+  templatesCommonDirExists: boolean;
+}): boolean {
+  return opts.templatesDirExists && opts.templatesCommonDirExists;
 }
 
 /**

@@ -1,8 +1,8 @@
 ---
 name: post-write-chain
 description: 'Use after ANY WriteSource, EditSource, or Activate operation on SAP ABAP objects. Enforces the mandatory quality gate: SyntaxCheck → RunUnitTests → GetCodeCoverage → RunATCCheck. Trigger automatically after every ABAP write operation.'
-version: 1.1.0
-last_reviewed: 2026-08-15
+version: 1.3.2
+last_reviewed: 2026-10-10
 status: active
 scope: co-abap
 owner: test-runner
@@ -77,11 +77,17 @@ Action required: Add ABAP Unit test cases covering the uncovered branches,
 3. If RunUnitTests fails, do not run GetCodeCoverage or RunATCCheck until the test logic is fixed.
 4. If GetCodeCoverage falls below threshold (or regresses on an existing object) without a recorded waiver, do not proceed to RunATCCheck.
 5. Priority-1 ATC findings block all further steps including transport release.
-6. In Gemini / Antigravity sessions: route all four steps through `sap_execute` with `"action": "SyntaxCheck"`, `"action": "RunUnitTests"`, `"action": "GetCodeCoverage"`, `"action": "RunATCCheck"`.
+6. In Gemini / Antigravity sessions: route all four steps through the `SAP` tool per the [vsp Tool Reference](../../docs/co-abap.context.md#upstream-vsp-reference-build--test) (SSOT): `SAP(action="analyze", params={"type":"syntax_check", ...})`, `SAP(action="test", ...)` for unit tests (with `with_coverage=true` for coverage), and `SAP(action="test", params={"type":"atc", ...})`.
+
+## Enforcement
+
+- **Every platform (proxy-enforced)**: the `abap` MCP server runs through `scripts/sap-mcp-proxy.ts` on Claude Code, Codex, Gemini CLI, Antigravity, and Hermes. The proxy records each chain step's result as evidence in `memory/audit/sap-evidence.json` (object status `pending` after a write, `passed` once all four steps pass after that write, `failed` otherwise). `ReleaseTransport` is denied unless every object in the transport has `passed` evidence, and it also needs a human approval (`APPROVAL_REQUIRED id=<id>` → the human runs `bun scripts/sap-approve.ts <id>` and types the first 6 characters of the id on `/dev/tty`; agents never run it). Do not edit the evidence file by hand.
+- The former manual profile is retired; there is no hook-less SAP path.
+- Following this skill is a process rule for the agent. Only the proxy-recorded evidence and the transport release gate are enforced controls (see [SECURITY.md](../../SECURITY.md#control-tiers)).
 
 ## Claude Code Desktop App Note
 
-`PostToolUse` hooks do **not** fire automatically in the Desktop App. Run all three steps of this chain manually after each write in Desktop sessions using `/post-write <object-name>`.
+Hooks are not needed for evidence: the proxy records it in every client. Still run the chain after each write (use `/post-write <object-name>` where nothing triggers it automatically).
 
 ## Context
 
@@ -90,8 +96,7 @@ This skill enforces a mandatory four-step quality gate that runs after every ABA
 ## When to Use
 
 - After any `WriteSource`, `EditSource`, or `Activate` operation on SAP ABAP objects
-- Automatically triggered by PostToolUse hooks in CLI sessions
-- Manually invoked via `/post-write <object-name>` in Claude Code Desktop App sessions
+- Invoked via `/post-write <object-name>` on any platform
 - Before releasing a transport request
 
 ## Execution Steps
@@ -102,8 +107,24 @@ This skill enforces a mandatory four-step quality gate that runs after every ABA
 4. **RunATCCheck** — Execute ABAP Test Cockpit checks. Priority-1 findings block deployment.
 5. If any step fails, fix the issue and re-run from the failed step. Do not skip forward.
 
+## UI5 / Fiori Branch
+
+For objects under a Fiori / UI5 app, run these in addition to (not instead of) the backend chain:
+
+1. **ui5-linter** - zero errors (deprecated API, global usage).
+2. **QUnit / OPA5** - unit and integration tests pass.
+3. **manifest validation** - `manifest.json` checks (ids, data sources to `_O4`/`_O2`, `minUI5Version`, routing, i18n).
+4. **accessibility-audit** - WCAG 2.1 AA via [accessibility-audit](../accessibility-audit/SKILL.md); Critical/Serious violations block handoff.
+
+See [fiori-rap-dev](../fiori-rap-dev/SKILL.md) for details.
+
+## RAP Artifacts
+
+BDEF, SRVD, and DDLX: run `syntax_check` and activation (R2). SRVB publish is R3 and needs approval; it is not part of the automated chain. Behavior pool classes (`ZBP_R_`) follow the full four-step chain.
+
 ## Related Skills
 
 - [abap-dev](../abap-dev/SKILL.md) — Core ABAP development workflows including unit testing and performance analysis
 - [desktop-app-fallback](../desktop-app-fallback/SKILL.md) — Manual QA chain for Desktop App sessions where hooks do not fire
 - [performance-tuning](../performance-tuning/SKILL.md) — Deep performance analysis for slow programs and expensive SQL
+- [fiori-rap-dev](../fiori-rap-dev/SKILL.md) — Fiori / RAP workflow that uses the UI5 branch above

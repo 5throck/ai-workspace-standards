@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.1
+// @version 1.0.2
 // validate-templates-sync-detection.test.ts — syncDetection gate shape check + schema
 // registration pins (spec docs/designs/2026-11-17-sync-auto-detection-design.md §5.1/§8,
 // detection batch PR-C, T-20261118-001).
@@ -143,13 +143,13 @@ describe('SCRIPTS.md registry rows (both layers) + L1 mirror presence', () => {
     }
   });
 
-  test('validate-templates.ts row is 1.89.0 on root and common SCRIPTS.md', () => {
+  test('validate-templates.ts row is 1.91.1 on root and common SCRIPTS.md', () => {
     for (const rel of ['scripts/SCRIPTS.md', 'templates/common/scripts/SCRIPTS.md']) {
       const row = read(join(ROOT, rel))
         .split('\n')
         .find((l) => l.startsWith('| `validate-templates.ts` |'));
       expect(row, `${rel} validate-templates.ts row`).toBeDefined();
-      expect(row).toContain('| L0 | 1.89.0 | active |');
+      expect(row).toContain('| L0 | 1.91.1 | active |');
     }
   });
 

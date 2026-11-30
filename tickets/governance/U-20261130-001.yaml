@@ -1,0 +1,107 @@
+schemaVersion: 1
+id: U-20261130-001
+kind: manual
+title: Upstream request from co-abap-plugin
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-11-30T07:35:08.662+09:00'
+history:
+  - at: '2026-11-30T07:35:08.662+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-30T13:41:42.736+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-30T13:41:42.755+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-30T13:41:42.755+09:00'
+    from: review
+    to: done
+result: >-
+  sap-action trio (sap-action-audit.ts / sap-action-gate.ts / sap-action-lib.ts)
+  SCRIPTS.md registry rows landed at L0 via PR #2276 (merged 80064d0c6, real CI
+  4/4) — the registry gap would have shipped a broken SAP MCP proxy (delivered
+  sap-mcp-proxy.ts imports all three); fix verified by re-dry-run (trio became
+  plain adds, zero new deltas)
+error: null
+upstream:
+  project: co-abap-plugin
+  variant: co-abap
+  template_version: 0.10.0
+  source: project/co-abap-plugin
+  trust: untrusted
+  suspected_layer: L2
+  symptom: >-
+    Template 0.32.2 co-abap variant ships scripts/hooks/sap-action-audit.ts,
+    scripts/hooks/sap-action-gate.ts and scripts/lib/sap-action-lib.ts in
+    templates/co-abap/scripts/ (hooks/ and lib/), and the delivered
+    scripts/sap-mcp-proxy.ts imports all three, but NO SCRIPTS.md registry row
+    exists for them in any of the three registries consultable by
+    upgrade-project's delivery-riding R2 gate (L0 scripts/SCRIPTS.md,
+    templates/common/scripts/SCRIPTS.md,
+    templates/co-abap/scripts/co-abap/SCRIPTS.md). Sibling SAP machinery
+    (sap-approve.ts, sap-integrity.ts, sap-mcp-proxy.ts) has L0 rows
+    (DEC-20261106-03, layer L0+L2) and delivers fine. Consequence: ANY
+    co-abap-variant project taking the sap-mcp-proxy path gets a broken SAP MCP
+    server at import time — the R2 gate fail-closed skips the trio, the proxy
+    still delivers (registered), and the delivered .mcp.json re-points
+    mcpServers.abap to the proxy. Found in the supervised
+    Projects/co-abap-plugin 0.10.0 → 0.32.2 upgrade dry-run (UNREGISTERED_SCRIPT
+    ERROR x3). Fix: register the trio as L0+L2 rows in scripts/SCRIPTS.md
+    following the DEC-20261106-03 sibling precedent (path-relative names
+    hooks/sap-action-audit.ts, hooks/sap-action-gate.ts, lib/sap-action-lib.ts;
+    source cell co-abap; versions matching @version headers 2.0.0 / 3.0.0 /
+    2.1.0).
+  affected_paths:
+    - scripts/SCRIPTS.md
+    - templates/co-abap/scripts/hooks/sap-action-audit.ts
+    - templates/co-abap/scripts/hooks/sap-action-gate.ts
+    - templates/co-abap/scripts/lib/sap-action-lib.ts
+  identity_source: self_declared
+  repro: >-
+    From workspace root at template 0.32.2: bun scripts/upgrade-project.ts
+    Projects/co-abap-plugin --dry-run --prune-removed --yes — the three
+    sap-action files log "⛔ UNREGISTERED SCRIPT ... no SCRIPTS.md row in L0
+    scripts/SCRIPTS.md, templates/common/scripts/SCRIPTS.md, or
+    templates/co-abap/scripts/co-abap/SCRIPTS.md — delivery skipped fail-closed
+    (delivery-riding design R2)" while the registered sap-mcp-proxy.ts that
+    imports them delivers normally.
+  triage: ready
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - identity:self_declared
+    - >-
+      path_not_template_managed:
+      templates/co-abap/scripts/hooks/sap-action-audit.ts
+    - >-
+      path_not_template_managed:
+      templates/co-abap/scripts/hooks/sap-action-gate.ts
+    - 'path_not_template_managed: templates/co-abap/scripts/lib/sap-action-lib.ts'
+    - first_request_from_project
+    - info:in_last_delivery scripts/SCRIPTS.md=true
+    - >-
+      info:in_last_delivery
+      templates/co-abap/scripts/hooks/sap-action-audit.ts=false
+    - >-
+      info:in_last_delivery
+      templates/co-abap/scripts/hooks/sap-action-gate.ts=false
+    - >-
+      info:in_last_delivery
+      templates/co-abap/scripts/lib/sap-action-lib.ts=false
+  dedupe_key: 6b422cb1643d0ec8b93ef089fd3e2470c34c901c706d0dddd6289c9a6d2660cc
+  duplicates:
+    - project: co-abap-plugin
+      at: '2026-11-30T07:35:08.662+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2276
+    template_version: unreleased
+    summary: >-
+      sap-action trio (sap-action-audit.ts / sap-action-gate.ts /
+      sap-action-lib.ts) SCRIPTS.md registry rows landed at L0 via PR #2276
+      (merged 80064d0c6, real CI 4/4) — the registry gap would have shipped a
+      broken SAP MCP proxy (delivered sap-mcp-proxy.ts imports all three); fix
+      verified by re-dry-run (trio became plain adds, zero new deltas)

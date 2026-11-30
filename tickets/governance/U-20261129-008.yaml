@@ -1,0 +1,115 @@
+schemaVersion: 1
+id: U-20261129-008
+kind: manual
+title: Upstream request from co-newbiz
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-11-29T21:19:20.917+09:00'
+history:
+  - at: '2026-11-29T21:19:20.917+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-30T01:51:06.750+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-30T01:51:06.797+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-30T01:51:06.797+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed at L0/L1: test-suites.json gains the optional top-level fileBudgets map
+  (basename-keyed {suite?, test?} ms slots) in scripts/test-runner.ts v1.26.0 —
+  the project-owned durable per-file budget surface, resolving CLI flag >
+  FILE_TIME_BUDGETS row > manifest budget > suite wall > hardcoded default per
+  slot, validated in validateTestSuitesManifest (path-shaped keys, empty values,
+  unknown slots, non-positive-integer slots rejected); reaches builtin suites
+  via include (the surface per-suite keys cannot reach — RESERVED_SUITE_NAMES).
+  Top-level shape chosen over per-suite keys in the Design Gate
+  (docs/designs/2026-11-29-test-runner-manifest-file-budgets-design.md §2).
+  Pinned by test-runner-manifest (+6 incl. behavioral builtin-suite kill at the
+  DECLARED wall), declared-flags (+2 composition/golden), order (+1). co-newbiz
+  axe-sweep.test.ts now declares 900000/60000 in its own test-suites.json
+  (Projects/co-newbiz#1009); the fork-row LOCAL-PATCH is retired; parity:
+  axe-sweep passed at 326899ms locally under contained-run.
+error: null
+upstream:
+  project: co-newbiz
+  variant: co-newbiz
+  template_version: 0.32.2
+  source: project/co-newbiz
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    Per-project per-file time budgets have no delivered-wave-durable home:
+    FILE_TIME_BUDGETS rows for project-authored test files (e.g. co-newbiz
+    tests/scenarios/axe-sweep.test.ts, suite wall 900s per its own v1.10.0
+    evidence CI run 41258720879) live in the project's fork runner before a
+    wave, but the delivered template runner (v1.24.0) carries only fleet rows —
+    after the 2026-11-29 co-newbiz 0.32.2 wave (T-20261129-017) axe-sweep falls
+    back to the builtin scenarios entry's 300000ms wall and times out in CI (run
+    46260732555, job 141339642277, "Status: TIMEOUT (300000ms)"; the same file
+    passed pre-wave on eadbc731). The ADR-0106 test-suites.json manifest is the
+    designed project-side extension surface, but its schema (SUITE_KEYS =
+    name/type/dirs/command/os/sequential/timeout) cannot express a per-file
+    budget, and suite names may not shadow builtins (RESERVED_SUITE_NAMES), so a
+    project cannot re-declare scenarios with a larger timeout either. Requested
+    direction (Design Gate): add a per-file budget surface to the manifest (e.g.
+    suite-level `fileBudgets: { "<basename>": { "suite": ms, "test": ms } }` or
+    a top-level fileBudgets keyed by basename) resolved as CLI flag >
+    FILE_TIME_BUDGETS row > manifest fileBudget > declared timeout > hardcoded
+    default, validated like existing suite keys; until it lands, projects must
+    carry marker-registered LOCAL-PATCH rows in the delivered runner (ADR-0097
+    transitional state).
+  affected_paths:
+    - scripts/test-runner.ts
+    - test-suites.json
+  identity_source: self_declared
+  repro: >-
+    1. A project whose authored test file needs >300s in the scenarios builtin
+    suite carries a FILE_TIME_BUDGETS row in its pre-delivery fork runner
+    (co-newbiz: "axe-sweep.test.ts": { suite: 900000, test: 60000 }, v1.10.0, CI
+    run 41258720879 — the file alone runs 302.6s on darwin, CI ~1.6-2x slower).
+    2. An upgrade wave delivers the template runner (fleet row set only; the
+    project row is project-authored and never ported template-side) — equal
+    version, LOCAL-PATCH-free. 3. Project CI runs test:e2e (scenarios builtin,
+    timeout 300000). 4. axe-sweep.test.ts is killed at 300092ms: "TIMEOUT
+    (300000ms) ... scenarios suite failed (1 of 15 test files failed)" — run
+    46260732555/job 141339642277, PR 5throck/co-newbiz #1007 head f2923f3b,
+    2026-11-29. 5. No manifest remedy exists: SUITE_KEYS has no per-file budget
+    key and RESERVED_SUITE_NAMES blocks declaring a `scenarios` shadow with a
+    larger timeout (validateTestSuitesManifest line ~1229).
+  triage: ready
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - identity:self_declared
+    - 'path_not_template_managed: test-suites.json'
+    - info:in_last_delivery scripts/test-runner.ts=false
+    - info:in_last_delivery test-suites.json=false
+  dedupe_key: d00140b416120a441373c71ebda4a33a03c78c557409373125da4a43c301574d
+  duplicates:
+    - project: co-newbiz
+      at: '2026-11-29T21:19:20.917+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2271
+    template_version: unreleased
+    summary: >-
+      Fixed at L0/L1: test-suites.json gains the optional top-level fileBudgets
+      map (basename-keyed {suite?, test?} ms slots) in scripts/test-runner.ts
+      v1.26.0 — the project-owned durable per-file budget surface, resolving CLI
+      flag > FILE_TIME_BUDGETS row > manifest budget > suite wall > hardcoded
+      default per slot, validated in validateTestSuitesManifest (path-shaped
+      keys, empty values, unknown slots, non-positive-integer slots rejected);
+      reaches builtin suites via include (the surface per-suite keys cannot
+      reach — RESERVED_SUITE_NAMES). Top-level shape chosen over per-suite keys
+      in the Design Gate
+      (docs/designs/2026-11-29-test-runner-manifest-file-budgets-design.md §2).
+      Pinned by test-runner-manifest (+6 incl. behavioral builtin-suite kill at
+      the DECLARED wall), declared-flags (+2 composition/golden), order (+1).
+      co-newbiz axe-sweep.test.ts now declares 900000/60000 in its own
+      test-suites.json (Projects/co-newbiz#1009); the fork-row LOCAL-PATCH is
+      retired; parity: axe-sweep passed at 326899ms locally under contained-run.

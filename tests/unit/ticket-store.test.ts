@@ -7,6 +7,7 @@ import {
   listTickets,
   moveTicket,
   nextServiceTicket,
+  readTicket,
   staleRunningTickets,
   loadCatalog,
   resolveServiceRef,
@@ -372,5 +373,168 @@ describe('loadCatalog + resolveServiceRef', () => {
       ],
     };
     expect(() => resolveServiceRef(catalog, 'evil', dir)).toThrow();
+  });
+});
+
+// ── v1.17.0 description field (T-20261129-013 — manual-description design,
+//    DEC-20261129-002: Q1 cap 2000, Q3 upstream allowed) ────────────────────────
+
+describe('createTicket description field (v1.17.0, T-20261129-013)', () => {
+  test('create persists description and the written yaml round-trips through readTicket', () => {
+    const t = createTicket(dir, {
+      kind: 'manual',
+      title: 'described ticket',
+      priority: 'normal',
+      description: 'line one\nline two',
+    });
+    expect(t.description).toBe('line one\nline two');
+    expect(readTicket(dir, t.id).description).toBe('line one\nline two');
+  });
+
+  test('absent description writes no yaml key and the ticket still parses and lists (back-compat)', () => {
+    const t = createTicket(dir, { kind: 'manual', title: 'legacy shape', priority: 'low' });
+    const raw = readFileSync(join(dir, `${t.id}.yaml`), 'utf-8');
+    expect(raw).not.toMatch(/^description:/m);
+    expect(readTicket(dir, t.id).description).toBeUndefined();
+    expect(listTickets(dir).map((x) => x.id)).toContain(t.id);
+  });
+
+  test('a seeded legacy ticket without the field validates and lists (explicit back-compat pin)', () => {
+    const prefix = `T-${kstDate().replace(/-/g, '')}`;
+    writeFileSync(join(dir, `${prefix}-0900.yaml`), validSeedTicketYaml(`${prefix}-0900`));
+    expect(listTickets(dir).map((x) => x.id)).toContain(`${prefix}-0900`);
+  });
+
+  test('service path is untouched: an inputs-only create writes no top-level description key', () => {
+    const t = createTicket(dir, {
+      kind: 'service',
+      service: 'audit',
+      priority: 'normal',
+      inputs: { description: 'service prose keeps living in inputs' },
+    });
+    const raw = readFileSync(join(dir, `${t.id}.yaml`), 'utf-8');
+    expect(raw).toMatch(/^inputs:/m);
+    expect(raw).not.toMatch(/^description:/m);
+  });
+
+  test('a 2001-char description is rejected and the message names the 2000 cap', () => {
+    expect(() =>
+      createTicket(dir, {
+        kind: 'manual',
+        title: 'too long',
+        priority: 'normal',
+        description: 'x'.repeat(2001),
+      }),
+    ).toThrow(/2000/);
+  });
+
+  test('description alongside an upstream block is accepted (Q3: no description-vs-upstream invariant)', () => {
+    const id = `U-${kstDate().replace(/-/g, '')}-901`;
+    const now = new Date().toISOString();
+    const yaml = [
+      'schemaVersion: 1',
+      `id: ${id}`,
+      'kind: manual',
+      'title: upstream with description',
+      'priority: low',
+      'status: backlog',
+      'attempts: 0',
+      `created_at: '${now}'`,
+      'description: context prose beside the upstream block',
+      'upstream:',
+      '  project: co-test',
+      '  variant: co-test',
+      '  template_version: "0.8.3"',
+      '  source: project/co-test',
+      '  trust: untrusted',
+      '  suspected_layer: L2',
+      '  symptom: Description and upstream block coexist on a manual ticket without a new invariant.',
+      '  affected_paths:',
+      '    - scripts/ticket.ts',
+      '  triage: inbox',
+      '  flagged: false',
+      '  triage_reasons: []',
+      `  dedupe_key: '${'c'.repeat(64)}'`,
+      '  duplicates: []',
+      'history:',
+      `  - at: '${now}'`,
+      '    from: null',
+      '    to: backlog',
+      'result: null',
+      'error: null',
+      '',
+    ].join('\n');
+    writeFileSync(join(dir, `${id}.yaml`), yaml, 'utf-8');
+    const t = readTicket(dir, id);
+    expect(t.description).toBe('context prose beside the upstream block');
+    expect(t.upstream?.project).toBe('co-test');
+    expect(listTickets(dir).map((x) => x.id)).toContain(id);
+  });
+});
+
+// ── CLI surface (subprocess, TICKET_WORKSPACE_ROOT seam): --description + show ──
+
+describe('ticket.ts CLI — manual --description + show (subprocess, T-20261129-013)', () => {
+  const ticketCli = join(import.meta.dir, '..', '..', 'scripts', 'ticket.ts');
+
+  function runCli(args: string[], root: string) {
+    const proc = Bun.spawnSync(['bun', ticketCli, ...args], {
+      env: { ...process.env, TICKET_WORKSPACE_ROOT: root },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    return { code: proc.exitCode, out: proc.stdout.toString(), err: proc.stderr.toString() };
+  }
+
+  test('create --manual --description persists the field; show renders the block; list stays one-line', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ticket-desc-cli-'));
+    try {
+      const gov = join(root, 'tickets', 'governance');
+      mkdirSync(gov, { recursive: true });
+      // The multi-line prose is ONE quoted argv element; parseFlags binds it.
+      const ok = runCli(['create', '--manual', 'described ticket', '--description', 'line one\nline two'], root);
+      expect(ok.code).toBe(0);
+      // Select by the ticket-id grammar, not readdir order: in flock mode the
+      // persistent `.ticket-lock.flock` artifact shares the dir and its
+      // birth-time/enumeration ordering made readdir[0] flaky — found INDEPENDENTLY
+      // by both landing trains: T-20261130-001 (PR #2268, ENOENT on
+      // `.ticket-lock.flock.yaml`, macos run 46281485466) and the T-20261129-028
+      // mirror-store train (reproducible in-process). The grammar match is the
+      // stricter of the two fixes (never matches a non-ticket .yaml).
+      const yamlName = readdirSync(gov).find((n) => /^(T|U)-\d{8}-\d{3,4}\.yaml$/.test(n));
+      expect(yamlName).toBeDefined();
+      const created = yamlName!.replace(/\.yaml$/, '');
+      expect(readFileSync(join(gov, `${created}.yaml`), 'utf-8')).toMatch(/^description:/m);
+
+      const show = runCli(['show', created], root);
+      expect(show.code).toBe(0);
+      expect(show.out).toMatch(/Description:/);
+      expect(show.out).toContain('line one');
+      expect(show.out).toContain('line two');
+
+      const list = runCli(['list', '--kind', 'manual'], root);
+      expect(list.code).toBe(0);
+      expect(list.out).not.toMatch(/Description:/);
+      expect(list.out).not.toContain('line one');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('bare --description is a usage error; 2001 chars are rejected naming the cap', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ticket-desc-cli-'));
+    try {
+      mkdirSync(join(root, 'tickets', 'governance'), { recursive: true });
+
+      const bare = runCli(['create', '--manual', 'bare flag', '--description'], root);
+      expect(bare.code).toBe(1);
+      expect(bare.err).toMatch(/--description requires a quoted value/);
+
+      const tooLong = runCli(['create', '--manual', 'too long', '--description', 'x'.repeat(2001)], root);
+      expect(tooLong.code).toBe(1);
+      expect(tooLong.err).toMatch(/2000/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

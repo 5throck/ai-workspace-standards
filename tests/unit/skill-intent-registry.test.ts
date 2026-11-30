@@ -103,19 +103,66 @@ describe("validateSkillIntentPayload (S3 schema, fail-closed)", () => {
 
 describe("buildIntentMap (S3 existence validation, fail-closed)", () => {
   test("a non-fleet-member project throws naming the row", () => {
-    const registry: SkillIntentRegistry = { version: 1, entries: [row({ project: "co-nothing" })] };
-    expect(() => buildIntentMap(registry, fixtureCaps())).toThrow(/co-nothing/);
+    // co-utility is a REAL docs/fleet-membership.json exclusion (DEC-20261107-01),
+    // so isFleetMember fails it regardless of local checkout state. (The old
+    // fixture used a nonexistent-but-fleet-shaped name, whose throw actually came
+    // from the capability branch — v2.9.1 defers that shape as unevaluated.)
+    const registry: SkillIntentRegistry = { version: 1, entries: [row({ project: "co-utility" })] };
+    expect(() => buildIntentMap(registry, fixtureCaps())).toThrow(/co-utility/);
   });
 
-  test("a capability absent from the named project's graph throws naming the row", () => {
+  test("a fleet-shaped project with no local checkout is unevaluated, not fatal", () => {
+    const registry: SkillIntentRegistry = { version: 1, entries: [row({ project: "co-nothing" })] };
+    const { map, unevaluated } = buildIntentMap(registry, fixtureCaps());
+    expect(map.size).toBe(0);
+    expect(unevaluated.map((u) => u.key)).toEqual(["i18n-audit@co-nothing"]);
+  });
+
+  test("a capability absent from a LOADED project graph throws naming the row", () => {
     const registry: SkillIntentRegistry = { version: 1, entries: [row({ capability: "ghost-skill", project: "co-a" })] };
     expect(() => buildIntentMap(registry, fixtureCaps())).toThrow(/ghost-skill@co-a/);
   });
 
   test("a valid registry builds the capability@project map", () => {
     const registry: SkillIntentRegistry = { version: 1, entries: [row({ capability: "review", project: "co-c" })] };
-    const map = buildIntentMap(registry, fixtureCaps());
+    const { map } = buildIntentMap(registry, fixtureCaps());
     expect(map.has("review@co-c")).toBe(true);
+  });
+
+  // v2.9.1 (T-20261129-014 — design
+  // docs/designs/2026-11-29-fleet-intent-unevaluated-rows-design.md): a row whose
+  // project graph was NOT loaded this run is not evidence of absence. The
+  // 2026-11-29 nightly runner ran the report from a detached origin/main
+  // worktree (gitignored Projects/ absent → projectCaps empty) and every seeded
+  // row hit the capability-absent throw; such a row is now returned unevaluated.
+  test("a row whose project graph is NOT loaded this run is unevaluated, not fatal", () => {
+    const registry: SkillIntentRegistry = { version: 1, entries: [row({})] }; // i18n-audit@co-price — co-price not in fixtureCaps
+    const { map, unevaluated } = buildIntentMap(registry, fixtureCaps());
+    expect(map.has("i18n-audit@co-price")).toBe(false);
+    expect(unevaluated).toHaveLength(1);
+    expect(unevaluated[0].key).toBe("i18n-audit@co-price");
+    expect(unevaluated[0].row.project).toBe("co-price");
+  });
+
+  test("an empty-fleet run (detached-worktree shape) defers every row without throwing", () => {
+    const registry: SkillIntentRegistry = {
+      version: 1,
+      entries: [row({}), row({ capability: "review", project: "co-a" })],
+    };
+    const { map, unevaluated } = buildIntentMap(registry, new Map()); // Projects/ absent: nothing loaded
+    expect(map.size).toBe(0);
+    expect(unevaluated.map((u) => u.key).sort()).toEqual(["i18n-audit@co-price", "review@co-a"]);
+  });
+
+  test("a loaded graph lacking the capability still throws even beside unevaluated rows", () => {
+    const registry: SkillIntentRegistry = {
+      version: 1,
+      entries: [
+        row({}), // co-price not loaded → unevaluated (deferred before the throw check)
+        row({ capability: "ghost-skill", project: "co-b" }), // loaded graph, capability absent → throw
+      ],
+    };
+    expect(() => buildIntentMap(registry, fixtureCaps())).toThrow(/ghost-skill@co-b/);
   });
 });
 
@@ -222,7 +269,7 @@ describe("the seeded docs/skill-intent.json registry (read-only shape pin)", () 
       version: 1 as const,
       entries: load.registry.entries.filter((e) => projectCaps.has(e.project)),
     };
-    const map = buildIntentMap(available, projectCaps);
+    const { map } = buildIntentMap(available, projectCaps);
     expect(map.size).toBe(available.entries.length);
     expect(available.entries.length).toBe(load.registry.entries.length); // full local fleet → all 7 validated
   });

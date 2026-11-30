@@ -7,7 +7,7 @@
 - **Skill**: desktop-app-fallback
 - **Status**: active
 - **Owner**: test-runner
-- **Created**: 2026-08-15
+- **Created**: 2026-10-10
 
 ## Description
 
@@ -17,7 +17,7 @@ Manual Post-Write QA chain for Claude Code Desktop App (hooks don't fire)
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-08-15 | - | production | Initial record derived from SKILL.md frontmatter | test-runner |
+| 2026-10-10 | - | production | Initial record derived from SKILL.md frontmatter | test-runner |
 
 ## Acceptance Criteria
 

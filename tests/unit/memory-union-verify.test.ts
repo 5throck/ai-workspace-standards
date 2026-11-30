@@ -15,6 +15,7 @@ import {
   repairedAtHead,
   owedBlocks,
 } from '../../scripts/helpers/memory-union-verify.ts';
+import { rmWithRetry } from '../helpers/rm-with-retry.ts';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -49,7 +50,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  rmSync(root, { recursive: true, force: true });
+  // EBUSY-retry + best-effort escalation (T-20261129-026): a bare rmSync here
+  // hit Windows AV/indexer open handles (run 46225506990) and poisoned the
+  // NEXT test (MP-T4 timeout) — a Temp dir left behind must never throw.
+  rmWithRetry(root);
 });
 
 function git(args: string[], cwd: string = root): void {
@@ -390,6 +394,171 @@ describe('unionScan on a synthetic git fixture (design §7 step-3.88 integration
   });
 });
 
+// ── ENUM: redo-chain merge enumeration (T-20261129-024, v1.9.0) ──────────────
+// The window behind steps 2 and 3.88 was a HEAD-rooted `git log -n maxCommits`
+// prefix — a recency-ordered slice of ancestry. Interior redo merges (created
+// on the PR branch by merging main INTO the branch, landed on main only via
+// the final redo merge's SECOND parent — the #2235 shape) are older-dated
+// than the merge flood and silently fell past the cap: their union debt was
+// never scanned. v1.9.0 enumerates the whole `--since` date window (no count
+// truncation) with maxCommits demoted to a LOUD hard safety valve.
+
+describe('listMemoryMerges redo-chain enumeration (T-20261129-024, ENUM-T1..T4)', () => {
+  /** Fixture git helpers with explicit commit dates — enumeration order is
+   * commit-date order, so the redo-chain shape (interior merge OLDER than a
+   * flood of newer merges) must be staged deterministically. */
+  function gitEnv(args: string[], iso: string): void {
+    const res = Bun.spawnSync(['git', ...args], {
+      cwd: root,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: { ...process.env, GIT_AUTHOR_DATE: iso, GIT_COMMITTER_DATE: iso },
+    });
+    if (res.exitCode !== 0) {
+      throw new Error(`git ${args.join(' ')} failed: ${res.stderr.toString()}`);
+    }
+  }
+
+  function initRepoLocal(): void {
+    git(['init', '-q', '-b', 'main']);
+    git(['config', 'user.name', 'test']);
+    git(['config', 'user.email', 'test@example.com']);
+    git(['config', 'commit.gpgsign', 'false']);
+  }
+
+  /** A conflict-stopping merge exits non-zero — that IS the success signal;
+   * the resolution write + commit completes the merge. */
+  function mergeAllowConflict(args: string[]): void {
+    Bun.spawnSync(['git', ...args], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+  }
+
+  function commitAllAt(msg: string, iso: string): void {
+    git(['add', '-A']);
+    gitEnv(['commit', '-q', '-m', msg], iso);
+  }
+
+  /** ISO date `minutesAgo` minutes before now — larger = older commit. */
+  function isoAt(minutesAgo: number): string {
+    return new Date(Date.now() - minutesAgo * 60_000).toISOString();
+  }
+
+  function revParse(): string {
+    return Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root, stdout: 'pipe' }).stdout.toString().trim();
+  }
+
+  /** The #2235 redo-chain shape: base with a shared tail; a side branch
+   * appends block C; main appends block B (divergence); the INTERIOR redo
+   * merge merges main INTO the side branch and drops B; `fillers` newer
+   * memory-touching merges flood main (new filler files — added files
+   * produce no findings, keeping the scan clean); finally the redo merge
+   * merges side INTO main and drops C. Every commit gets an explicit date:
+   * interior (60min ago) oldest, fillers (37-58min) middle, redo (30min)
+   * newest — so the interior merge sorts at position fillers+2, past any
+   * small `-n` cap. Returns the interior and redo merge SHAs. */
+  function setupRedoChain(fillers: number): { interiorSha: string; redoSha: string } {
+    initRepoLocal();
+    const a = block('A', 'alpha');
+    const b = block('B', 'beta');
+    const c = block('C', 'gamma');
+    writeFileSync(join(memoryDir, '2026-11-29.md'), `${a}\n---\nSHARED-TAIL\n`);
+    commitAllAt('base', isoAt(120));
+    git(['checkout', '-q', '-b', 'side']);
+    writeFileSync(join(memoryDir, '2026-11-29.md'), `${a}\n---\n${c}\n---\nSHARED-TAIL-C\n`);
+    commitAllAt('side appends C', isoAt(119));
+    git(['checkout', '-q', 'main']);
+    writeFileSync(join(memoryDir, '2026-11-29.md'), `${a}\n---\n${b}\n---\nSHARED-TAIL-B\n`);
+    commitAllAt('main appends B', isoAt(118));
+    // interior redo merge: main INTO side, resolution drops B — the interior
+    // merge carries the union debt and is reachable from main only via the
+    // redo merge's second parent.
+    git(['checkout', '-q', 'side']);
+    gitAllowConflict(['merge', '--no-commit', '--no-ff', 'main']);
+    writeFileSync(join(memoryDir, '2026-11-29.md'), `${a}\n---\n${c}\n---\nSHARED-TAIL-C\n`);
+    commitAllAt('interior redo merge (drops B)', isoAt(60));
+    const interiorSha = revParse();
+    // flood: `fillers` memory-touching merges on main, all NEWER than the
+    // interior merge. Each filler file is a WELL-FORMED block absent from
+    // both parents — an added file with no parent blocks produces no
+    // findings, keeping the fixture's scan clean apart from the two redo
+    // merges under test.
+    git(['checkout', '-q', 'main']);
+    for (let i = 0; i < fillers; i++) {
+      git(['checkout', '-q', '-b', `filler-${i}`]);
+      writeFileSync(join(memoryDir, `filler-${i}.md`), block(`F${i}`, `filler ${i}`));
+      commitAllAt(`filler ${i} adds file`, isoAt(58 - i));
+      git(['checkout', '-q', 'main']);
+      gitEnv(['merge', '--no-ff', '-q', '-m', `merge filler ${i}`, `filler-${i}`], isoAt(58 - i));
+    }
+    // redo merge: side INTO main, resolution drops C — the merge whose
+    // second parent is the interior merge.
+    gitAllowConflict(['merge', '--no-commit', '--no-ff', 'side']);
+    writeFileSync(join(memoryDir, '2026-11-29.md'), `${a}\n---\n${b}\n---\nSHARED-TAIL-B\n`);
+    commitAllAt('redo merge (drops C)', isoAt(30));
+    const redoSha = revParse();
+    return { interiorSha, redoSha };
+  }
+
+  test('ENUM-T1: production sizing enumerates the WHOLE date window — interior redo merge included and scanned', () => {
+    // 22 fillers put the interior merge at position 24 of 24 in commit-date
+    // order — the shape the v1.8.0 `-n 20` prefix silently evicted (live
+    // evidence: origin/main 2026-11-29, 694bc44d at position 49 of 129).
+    // v1.9.0 has no count truncation: with the production valve sizing the
+    // entire window is enumerated. (The parameter semantics changed with the
+    // fix — maxCommits is now the loud valve — so the cross-version RED pin
+    // is ENUM-T4's loud-truncation property, not this coverage pin.)
+    const { interiorSha, redoSha } = setupRedoChain(22);
+    const merges = listMemoryMerges({ sinceDays: 2, maxCommits: 500, cwd: root });
+    // full-window coverage: redo + 22 fillers + interior = 24 merges
+    expect(merges).toHaveLength(24);
+    const interior = merges.find((m) => m.commit === interiorSha);
+    expect(interior).toBeDefined();
+    // the interior merge's union debt is scanned: it dropped main's block B
+    const results = unionScan({ sinceDays: 2, maxCommits: 500, cwd: root });
+    const interiorFinding = results.find((r) => r.commit === interiorSha);
+    expect(interiorFinding).toBeDefined();
+    expect(interiorFinding?.findings.some((f) => f.kind === 'dropped-block')).toBe(true);
+    // and the redo merge itself is still scanned (drops side's block C)
+    const redoFinding = results.find((r) => r.commit === redoSha);
+    expect(redoFinding).toBeDefined();
+    expect(redoFinding?.findings.some((f) => f.kind === 'dropped-block')).toBe(true);
+  });
+
+  test('ENUM-T2: interior merge reachable only via the redo merge second parent is enumerated (no flood)', () => {
+    const { interiorSha } = setupRedoChain(0);
+    const merges = listMemoryMerges({ sinceDays: 2, maxCommits: 20, cwd: root });
+    const interior = merges.find((m) => m.commit === interiorSha);
+    expect(interior).toBeDefined();
+    // second-parent shape: the interior merge carries TWO parents and is not
+    // on main's first-parent chain
+    expect(interior?.parents).toHaveLength(2);
+  });
+
+  test('ENUM-T3: bounded-window off-switch preserved on the redo-chain fixture', () => {
+    setupRedoChain(22);
+    expect(listMemoryMerges({ sinceDays: 0, maxCommits: 100, cwd: root })).toEqual([]);
+    expect(listMemoryMerges({ sinceDays: 2, maxCommits: 0, cwd: root })).toEqual([]);
+    expect(unionScan({ sinceDays: 0, maxCommits: 100, cwd: root })).toEqual([]);
+  });
+
+  test('ENUM-T4: the hard safety valve truncates loudly, never silently (RED at 1.8.0 / GREEN at 1.9.0)', () => {
+    setupRedoChain(22);
+    const warnings: string[] = [];
+    const orig = console.warn;
+    console.warn = (msg: unknown) => warnings.push(String(msg));
+    let targets: ReturnType<typeof listMemoryMerges>;
+    try {
+      // valve at 5 < 24 enumerated merges → truncate + WARN (hard bound holds)
+      targets = listMemoryMerges({ sinceDays: 2, maxCommits: 5, cwd: root });
+    } finally {
+      console.warn = orig;
+    }
+    expect(targets).toHaveLength(5);
+    expect(warnings.some((w) => w.includes('hard safety valve'))).toBe(true);
+    // and the off-switch still wins over the valve
+    expect(listMemoryMerges({ sinceDays: 2, maxCommits: -1, cwd: root })).toEqual([]);
+  });
+});
+
 // ── wellFormedScan (Arm B plumbing) ──────────────────────────────────────────
 
 describe('wellFormedScan (Arm B worktree sweep)', () => {
@@ -411,24 +580,29 @@ describe('wellFormedScan (Arm B worktree sweep)', () => {
 
 describe('repairedAtHead (T-20261105-002 repair-completion predicate)', () => {
   const PAUSE = 'governance ticket batch paused for tonight (user request); resumes 2026-11-03 04:00 KST';
+  // v1.8.0 signature: `merged` models the merge blob the findings tier on
+  // (the debt these fixtures answer is the merge-time drop of the second
+  // block — the make-dropping-merge shape: one parent deletes the block,
+  // the merge takes the deletion).
+  const MERGE_DROPPED_SECOND = `${block('A', 'alpha')}\n`;
 
   test('un-headed parent block absorbed verbatim into a headed head block → repaired', () => {
     const ours = `${block('A', 'alpha')}\n---\n${PAUSE}\n`;
     const head = `${block('A', 'alpha')}\n---\n## Session Summary\n\n${PAUSE}\n\n## Changes\n\nnone.\n`;
-    expect(repairedAtHead({ ours, theirs: ours, head })).toBe(true);
+    expect(repairedAtHead({ ours, theirs: ours, merged: MERGE_DROPPED_SECOND, head })).toBe(true);
   });
 
   test('block fully absent from head → not repaired', () => {
     const ours = `${block('A', 'alpha')}\n---\n${PAUSE}\n`;
     const head = `${block('A', 'alpha')}\n`;
-    expect(repairedAtHead({ ours, theirs: ours, head })).toBe(false);
+    expect(repairedAtHead({ ours, theirs: ours, merged: MERGE_DROPPED_SECOND, head })).toBe(false);
   });
 
   test('headed parent block restored by heading+firstLine → repaired (strict path unchanged)', () => {
     const dropped = block('B', 'beta');
     const ours = `${block('A', 'alpha')}\n---\n${dropped}\n`;
     const head = `${block('A', 'alpha')}\n---\n${dropped}\n`;
-    expect(repairedAtHead({ ours, theirs: ours, head })).toBe(true);
+    expect(repairedAtHead({ ours, theirs: ours, merged: MERGE_DROPPED_SECOND, head })).toBe(true);
   });
 
   test('headed parent block present only as a substring → NOT repaired (containment cannot fake a heading)', () => {
@@ -436,12 +610,82 @@ describe('repairedAtHead (T-20261105-002 repair-completion predicate)', () => {
     const ours = `${block('A', 'alpha')}\n---\n${dropped}\n`;
     // head merely quotes B's body text inside an unrelated block — no heading match
     const head = `${block('A', 'alpha')}\n---\n## Session Summary\n\nB beta quoted: beta — decision recorded.\n`;
-    expect(repairedAtHead({ ours, theirs: ours, head })).toBe(false);
+    expect(repairedAtHead({ ours, theirs: ours, merged: MERGE_DROPPED_SECOND, head })).toBe(false);
   });
 
   test('no dropped blocks → vacuously repaired', () => {
     const clean = block('A', 'alpha');
-    expect(repairedAtHead({ ours: clean, theirs: clean, head: clean })).toBe(true);
+    expect(repairedAtHead({ ours: clean, theirs: clean, merged: clean, head: clean })).toBe(true);
+  });
+});
+
+// ── repairedAtHead satisfaction = the PRINTED merge-time debt (v1.8.0,
+//    T-20261129-019) ──────────────────────────────────────────────────────────
+//
+// The 2026-11-29 defect: the gate's findings enumerate drops against the
+// MERGED BLOB (droppedBlocks(ours, theirs, merged) inside verifyUnion), but
+// v1.1.0's satisfaction predicate enumerated drops against the FULL parent
+// union vs the WORKING TREE. When a merge DELIVERED a parent block that the
+// worktree later lost (the non-merge-loss class — undetectable by the gate's
+// own documented limits, design §5.3), that block was never printed by the
+// findings yet still failed the predicate: restoring every NAMED block left
+// the finding FATAL forever — the printed Fix guidance was unsatisfiable
+// (merges 694bc44d/85391583d/ef741b7db/5b0130650, two worktrees, byte-for-byte
+// restores). This is the v1.5.0 head-side principle applied to the repair
+// predicate: the debt that matters is what the findings print.
+
+describe('repairedAtHead satisfaction = the printed merge-time debt (T-20261129-019)', () => {
+  test('RV-T1 (the morning shape): merge-delivered block lost from the worktree does NOT block the printed debt repair', () => {
+    const a = block('A', 'alpha'); // ours-only; the merge DELIVERED it (in the merged blob)
+    const c = block('C', 'gamma'); // theirs-only; the merge DROPPED it — the printed finding
+    const ours = `${a}`;
+    const theirs = `${c}`;
+    const merged = `${a}`; // side-taken resolution: delivers A, drops C
+    // the guidance-following restore: C back verbatim as a top-level fragment;
+    // the merge-delivered A is absent from the worktree (later non-merge loss —
+    // the redo-chain class the gate never prints). v1.7.0 semantics returned
+    // FALSE here (A failed the full-union check) — the unsatisfiable FATAL.
+    const headRestored = `${c}`;
+    expect(repairedAtHead({ ours, theirs, merged, head: headRestored })).toBe(true);
+    // and the full-union posture is still honored where it IS satisfiable:
+    expect(repairedAtHead({ ours, theirs, merged, head: `${a}\n---\n${c}` })).toBe(true);
+    // the printed debt itself still blocks when unrestored:
+    expect(repairedAtHead({ ours, theirs, merged, head: `${a}` })).toBe(false);
+  });
+
+  test('RV-T2 (comment-leading block): marker-less and marker-carrying restores both satisfy — fallback and exact paths', () => {
+    const a = block('A', 'alpha');
+    // the dev-sync 1.50.0 session marker: the parent blob's block carries it
+    const marked = `<!-- dev-sync:session branch=x -->\n${block('C', 'gamma')}`;
+    const ours = `${a}\n---\n${marked}`;
+    const theirs = `${a}`;
+    const merged = `${a}`; // the merge dropped the marked block
+    // restore WITHOUT the marker: exact text differs → heading+firstLine
+    // fallback must carry the satisfaction (verifyWellFormed's v1.3.0 comment
+    // skip covers well-formedness only — the matcher never needed it, because
+    // heading/firstLine extraction is comment-independent by construction)
+    const headMarkerless = `${a}\n---\n${block('C', 'gamma')}`;
+    expect(repairedAtHead({ ours, theirs, merged, head: headMarkerless })).toBe(true);
+    // restore WITH the marker: exact-text path
+    const headMarked = `${a}\n---\n${marked}`;
+    expect(repairedAtHead({ ours, theirs, merged, head: headMarked })).toBe(true);
+  });
+
+  test('RV-T3 (match-rule strictness): reflow satisfies via fallback; a different first line does NOT', () => {
+    const a = block('A', 'alpha');
+    const c = block('C', 'gamma');
+    const ours = `${a}\n---\n${c}`;
+    const theirs = `${a}`;
+    const merged = `${a}`; // the merge dropped C
+    // cosmetic reflow: heading + first content line intact → fallback satisfies
+    const reflowed = c.replace('\n\n## Open Issues', '\n## Open Issues');
+    expect(repairedAtHead({ ours, theirs, merged, head: `${a}\n---\n${reflowed}` })).toBe(true);
+    // same heading, DIFFERENT first content line → no match path fires → the
+    // printed debt still blocks (no relaxation of the matcher). (A rewrite
+    // that keeps heading+firstLine is the documented fallback blind spot —
+    // accepted by design, see the verifyUnion suite.)
+    const rewritten = block('OTHER SUMMARY', 'different session entirely');
+    expect(repairedAtHead({ ours, theirs, merged, head: `${a}\n---\n${rewritten}` })).toBe(false);
   });
 });
 
@@ -486,6 +730,35 @@ describe('unionScan repaired-at-head tier (T-20261105-002)', () => {
     expect(repaired).toHaveLength(1);
     expect(repaired[0].tier).toBe('repaired-at-head');
     expect(repaired[0].findings.some((f) => f.kind === 'dropped-block')).toBe(true);
+  });
+
+  test('T19-E2E (T-20261129-019 restore-then-pass): a merge-delivered block lost by a later non-merge commit does NOT keep the printed debt FATAL', () => {
+    // The 2026-11-29 morning shape end-to-end: the resolution drops C (the
+    // printed debt), the merge DELIVERS A, and a later PLAIN (non-merge)
+    // commit removes A from the committed state — the undetectable loss class
+    // (design §5.3) that v1.7.0 satisfaction illegally re-opened as an
+    // unprintable, unrepairable FATAL. The guidance-following restore names
+    // exactly the printed blocks; the gate must PASS.
+    localDroppingMerge();
+    const mergeSha = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root, stdout: 'pipe', stderr: 'pipe' })
+      .stdout.toString()
+      .trim();
+    // the later non-merge loss: A vanishes from the committed state
+    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('B', 'beta')}\n---\nSHARED-TAIL-B\n`);
+    localCommit('plain commit drops merge-delivered A (the redo-chain loss class)');
+    // the guidance-following restore: exactly the PRINTED blocks (C and its
+    // SHARED-TAIL-C marker) back verbatim as top-level fragments, STAGED —
+    // pins that satisfaction reads the working tree, not the index shape
+    const c = block('C', 'gamma');
+    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('B', 'beta')}\n---\nSHARED-TAIL-B\n---\n${c}\n---\nSHARED-TAIL-C\n`);
+    localGit(['add', '-A']);
+    // RED at v1.7.0: tier stayed 'blocking' (A failed the full-union check)
+    const scan = unionScan({ sinceDays: 365, maxCommits: 20, activationIso: '2000-01-01T00:00:00Z', cwd: root });
+    expect(scan).toHaveLength(1);
+    expect(scan[0].commit).toBe(mergeSha);
+    expect(scan[0].tier).toBe('repaired-at-head'); // GREEN: the printed debt is satisfied
+    // the finding itself is still reported (INFO-tier visibility, ages out)
+    expect(scan[0].findings.some((f) => f.kind === 'dropped-block' && f.detail.includes('"C"'))).toBe(true);
   });
 
   test('archival deletion with a MEMORY.md tombstone re-tiers repaired-at-head; clobber deletion stays blocking (v1.1.1)', () => {
@@ -783,7 +1056,7 @@ describe('absentOk exit-128 classification (v1.6.0, U-20261120-001)', () => {
       expect(cap.infos).toEqual([]); // strict failures never enter the absent collector
     } finally {
       cap.restore();
-      rmSync(plain, { recursive: true, force: true });
+      rmWithRetry(plain); // same EBUSY-class teardown hardening (T-20261129-026)
     }
   });
 
@@ -984,7 +1257,7 @@ describe('owedBlocks merged-present sparing (T-20261123-009)', () => {
     // previous branch, and leftover history would leak the prior fixture's
     // merges into this fixture's sweep window. (The wording avoids quoting the
     // census's two literal grep substrings on purpose.)
-    rmSync(join(root, '.git'), { recursive: true, force: true });
+    rmWithRetry(join(root, '.git')); // EBUSY-retry (T-20261129-026); leftover .git here would fail the pin on results, not on a poison-throw
     git(['init', '-q', '-b', 'main']);
     git(['config', 'user.name', 'test']);
     git(['config', 'user.email', 'test@example.com']);
@@ -1004,7 +1277,7 @@ describe('owedBlocks merged-present sparing (T-20261123-009)', () => {
     writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${block('C', 'gamma')}\n`);
     expect(owedBlocks({ sinceDays: 365, maxCommits: 20, cwd: root })).toEqual([]);
     // zero window disables the sweep → []
-    rmSync(join(root, '.git'), { recursive: true, force: true }); // orphan prior sub-fixture history
+    rmWithRetry(join(root, '.git')); // orphan prior sub-fixture history (EBUSY-retry, T-20261129-026)
     setupMergeDeliveredFixture({ skipPlainLoss: true, branch: 'side-c' });
     expect(owedBlocks({ sinceDays: 0, maxCommits: 20, cwd: root })).toEqual([]);
   });

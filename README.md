@@ -1,6 +1,6 @@
 ---
 sync_version: 4
-content_hash: f6b27e586562a106255c2351d1f89a6b60b0ef64e20b2c4c77f4fff5a393349d
+content_hash: 7a419426f05835b932f79aa2373f8bbdcf382e260bee0e7d400a7ec2ae0da6d3
 ---
 
 **Languages**: [English](README.md) · [한국어](README_ko.md) · [Español](README_es.md) · [日本語](README_ja.md)
@@ -245,11 +245,11 @@ C:\git\ (workspace root - this repo)
     ├── co-consult/          # ✅ Stable — strategy consulting and analysis agent team (KR country profile included)
     ├── co-deck/             # ✅ Stable — lecture and presentation material production agent team
     ├── co-game/             # ✅ Stable — HTML5 Canvas game development agent team
-    ├── co-export/           # 🔶 Beta — import/export trade compliance agent team (KR country profile included)
-    ├── co-news/             # 🔶 Beta — business/finance journalism agent team (KR country profile included)
+    ├── co-export/           # ✅ Stable — import/export trade compliance agent team (KR country profile included)
+    ├── co-news/             # ✅ Stable — business/finance journalism agent team (KR country profile included)
     ├── co-abap/             # ✅ Stable — SAP ABAP development agent team
-    ├── co-hr/               # 🔶 Beta — HR & labor-relations consulting agent team (KR country profile included)
-    ├── co-safety/           # 🔶 Beta — EHS/GxP compliance platform agent team (KR country profile included)
+    ├── co-hr/               # ✅ Stable — HR & labor-relations consulting agent team (KR country profile included)
+    ├── co-safety/           # ✅ Stable — EHS/GxP compliance platform agent team (KR country profile included)
     ├── co-price/            # 🔶 Beta — pricing management & consulting simulator (K-Beauty sample dataset, KR country profile included)
     └── co-architect/        # 🔶 Beta — architecture-firm collaboration agent team (KR country profile included)
 ```
@@ -334,11 +334,11 @@ New projects are scaffolded from versioned template variants. Templates are tagg
 | `co-consult` | ✅ Stable | Strategy consulting workflow — Engagement Leader, Strategy Analyst, Industry Expert, Change Management Partner, Communications Lead, Solutions Architect, and more. Jurisdiction research anchors via country profiles (KR profile included) |
 | `co-deck` | ✅ Stable | Lecture material production workflow — PM, Version, Research, Storyline, Design, Build, Measure, Export |
 | `co-game` | ✅ Stable | HTML5 Canvas game development workflow — PM, Game Designer, Arcade/Puzzle Designers, Visual Artist, Sound Designer, Game Developer, Game Debugger, Test Runner, Security Monitor |
-| `co-export` | 🔶 Beta | Import/export trade-compliance AI agent team — HS classification, export control & sanctions screening, FTA origin determination, customs duty drawback, logistics coordination, market entry strategy, foreign regulation monitoring, trade documentation. Jurisdiction content via country profiles (KR profile included) |
-| `co-news` | 🔶 Beta | Business/finance journalism — PM, Reporter, Fact-Checker, Financial Analyst, Legal Researcher, Style Editor, Visual Editor. Jurisdiction data via country profiles (KR profile included) |
+| `co-export` | ✅ Stable | Import/export trade-compliance AI agent team — HS classification, export control & sanctions screening, FTA origin determination, customs duty drawback, logistics coordination, market entry strategy, foreign regulation monitoring, trade documentation. Jurisdiction content via country profiles (KR profile included) |
+| `co-news` | ✅ Stable | Business/finance journalism — PM, Reporter, Fact-Checker, Financial Analyst, Legal Researcher, Style Editor, Visual Editor. Jurisdiction data via country profiles (KR profile included) |
 | `co-abap` | ✅ Stable | SAP ABAP development workflow — PM, Architect, Code Writer, Test Runner, DBA, DevOps Admin, SAP Investigators, Module Analysts (SD, MM, FI, CO, PP, LE), Interface/Fiori/Form Experts, Security Monitor |
-| `co-hr` | 🔶 Beta | HR & labor-relations consulting workflow — PM, Labor Compliance Analyst, Labor Relations Specialist, Safety & Health Officer, Talent Acquisition Specialist, Compensation & Benefits Analyst, Performance Management Consultant, L&D Specialist, Career & Succession Consultant, Org Design Consultant, Change Management Partner, Data Analyst. Labor-law scope via country profiles (KR profile included) |
-| `co-safety` | 🔶 Beta | EHS/GxP compliance platform workflow — PM/CSO, 40+ specialist agents (emergency, compliance, legal, training, PSM, risk, audit, 15 industry domains, 5 GxP domains), k-law regulatory research integration (KR-scoped); jurisdiction content via country profiles (KR profile included) |
+| `co-hr` | ✅ Stable | HR & labor-relations consulting workflow — PM, Labor Compliance Analyst, Labor Relations Specialist, Safety & Health Officer, Talent Acquisition Specialist, Compensation & Benefits Analyst, Performance Management Consultant, L&D Specialist, Career & Succession Consultant, Org Design Consultant, Change Management Partner, Data Analyst. Labor-law scope via country profiles (KR profile included) |
+| `co-safety` | ✅ Stable | EHS/GxP compliance platform workflow — PM/CSO, 40+ specialist agents (emergency, compliance, legal, training, PSM, risk, audit, 15 industry domains, 5 GxP domains), k-law regulatory research integration (KR-scoped); jurisdiction content via country profiles (KR profile included) |
 | `co-price` | 🔶 Beta | Multi-industry pricing management & consulting simulator — PM, Finance Strategy Lead, CPA Auditor, Pricing Strategist, Market Intelligence Analyst, Engagement Director, with bundled K-Beauty sample dataset; KR country profile included |
 | `co-architect` | 🔶 Beta | Architecture-firm collaboration workflow — 5 teams (Design, Research, Project Coordination, Engineering, Platform Engineering) with 24 agents covering UI/UX design, SketchUp 3D modeling, ZWCAD 2D drafting, structural/MEP review, and 6 named workflows from market research to interior execution; KR country profile included |
 
@@ -423,4 +423,4 @@ AGPL-3.0 - see [LICENSE](LICENSE)
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-11-27*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-11-30*

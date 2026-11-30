@@ -29,7 +29,17 @@
  *          governance-hook presence arm (lib/hook-dedupe.ts v1.3.0) — missing and
  *          matcher-mismatch findings report at ERROR level.
  *
- * @version 1.23.0
+ * @version 1.24.0
+ * v1.24.0 (2026-11-29, T-20261129-028 — spec
+ *          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
+ *          Check X's INTENTIONAL_CROSS_REFS gains `dev-sync:ticket` and
+ *          `ticket-drift:ticket` — the 3.87/3.88 gate fix strings (wording-only
+ *          surface, this train's landing) legitimately instruct the operator to
+ *          run the L0-only workspace-root ticket CLI's mirror-store subcommand
+ *          from L1-delivered copies; same string-mention class as
+ *          audit:validate-ticket-doc-commands (the hint never executes the
+ *          script, and the CLI is exactly the surface the guidance is supposed
+ *          to name). No scan semantics changed.
  * v1.23.0 (2026-11-27, T-20261127-006 — spec
  *          docs/designs/2026-11-27-version-advance-lane-coverage-design.md §4.2):
  *          new Check J — template version-advance bump discipline. J1 (ERROR):
@@ -1573,6 +1583,8 @@ const INTENTIONAL_CROSS_REFS = new Set([
   "audit:upgrade-project",
   "audit:render-commands", // audit.ts: command-parity WARN hint names render-commands.ts, existsSync-guarded on the renderer file (T-20261013-009 phase 2; L0+L1 delivered so the reference resolves in generated projects)                        // audit.ts: guarded by existsSync('Projects') — checkProjectDocMarkerDrift skips entirely when Projects/ is absent (gitignored, L0-dev-machine-only directory; scaffolded/L1 projects have no Projects/ to check)
   "audit:validate-ticket-doc-commands", // audit.ts: spawnSync guarded by existsSync — skipped when the L0-only lint is absent (T-20261002-008)
+  "dev-sync:ticket", // dev-sync.ts 3.88 Arm A fix string (v1.59.0): guidance TEXT only — instructs the operator to run the workspace-root ticket CLI's mirror-store subcommand (the L0-only ticket CLI; T-20261129-028); the hint never executes the script and L1-delivered projects intentionally have no ticket CLI
+  "ticket-drift:ticket", // helpers/ticket-drift.ts fatal fix string (v1.2.0): same guidance-TEXT class as dev-sync:ticket — names the L0-only ticket CLI's mirror-store remedy for fresh worktrees (T-20261129-028); string mention only, never executed
   "audit:sync-variant-settings", // audit.ts: spawnSync guarded by existsSync — skipped when the L0-only sync is absent (T-20261002-011)
   "audit:test-platform-parity", // audit.ts: guarded by existsSync — skipped when L0 script absent (L3/L1 projects have no templates/ to test parity on)
   "dev-sync:sync-skill-registries", // dev-sync.ts step 4.63: guarded by isWorkspaceRoot + existsSync — registry convergence is workspace-root-only (W5, spec docs/designs/2026-09-25-registry-policy-completeness-design.md)

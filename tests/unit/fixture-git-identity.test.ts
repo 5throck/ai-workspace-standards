@@ -58,6 +58,7 @@
  *          the fail-closed direction (a differently-styled leak still refuses), and the
  *          both-sides seam wiring of both probes.
  *
+ * @version 1.7.1 (2026-11-29: afterAll Temp teardown switches bare rmSync to rmWithRetry — EBUSY-class retry with best-effort escalation, T-20261129-026 windows CI flake; fixture-git repos with .git dirs are prime indexer-handle targets)
  * @version 1.7.0 (2026-11-26: registry gains upgrade-template-advance-guards.test.ts and upgrade-stub-shape-guards.test.ts — the S1/T-3 guard-scene suites split out of their delivery-suite siblings for the windows CI per-suite budget, each spawning git for the fixture project checkouts)
  * @version 1.6.0 (2026-11-26: registry gains upgrade-stub-shape-conversion.test.ts — the T-20261126-003 stub-conversion engine tests spawn git for the fixture project checkouts, design docs/designs/2026-11-26-skill-drift-structural-fixes-design.md §4.5)
  * @version 1.5.0 (2026-11-26: registry gains upgrade-template-advance.test.ts — the S1 equal-version gate engine tests spawn git for the fixture project checkouts, design docs/designs/2026-11-26-skill-drift-structural-fixes-design.md §4.1)
@@ -73,7 +74,7 @@
  * v1.3.1 (2026-11-11: registry gains upgrade-overwrite-protection.test.ts — overwrite-protection PR-A)
  */
 import { describe, expect, test, afterAll } from "bun:test";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, sep } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -85,6 +86,7 @@ import {
   deriveFixtureGitCensus,
   isGitPathInsideFixture,
 } from "../helpers/fixture-git.ts";
+import { rmWithRetry } from "../helpers/rm-with-retry.ts";
 
 const REPO_ROOT = realpathSync(join(import.meta.dir, "..", ".."));
 const TESTS_UNIT_DIR = join(REPO_ROOT, "tests", "unit");
@@ -98,6 +100,7 @@ const TESTS_UNIT_DIR = join(REPO_ROOT, "tests", "unit");
  */
 const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "external-deps-cli.test.ts",
+  "external-deps-negative-config-gate.test.ts",
   "external-deps-reconcile-adoption.test.ts",
   "external-deps.test.ts",
   "fixture-git-identity.test.ts",
@@ -129,8 +132,10 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "upgrade-dry-run-tombstone.test.ts",
   "upgrade-vintage-pending.test.ts",
   "validate-decisions-gitignore.test.ts",
+  "validate-decisions-root-only.test.ts",
   "validate-decisions.test.ts",
   "workspace-hygiene.test.ts",
+  "prune-merged-branches.test.ts",
 ];
 
 /** The pin, factored so the planted-file test can run it against a scratch root. */
@@ -180,7 +185,7 @@ function makeFixtureRepo(prefix: string): string {
 afterAll(() => {
   while (tmpRoots.length > 0) {
     const dir = tmpRoots.pop()!;
-    if (dir.startsWith(realpathSync(tmpdir()))) rmSync(dir, { recursive: true, force: true });
+    if (dir.startsWith(realpathSync(tmpdir()))) rmWithRetry(dir); // EBUSY-retry + best-effort (T-20261129-026)
   }
 });
 

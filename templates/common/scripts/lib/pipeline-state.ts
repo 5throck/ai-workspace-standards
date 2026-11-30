@@ -4,7 +4,7 @@
  * Rollback capability and intermediate state persistence.
  * Addresses Risk #5: Rollback Capability.
  *
- * @version 1.2.0
+ * @version 1.2.1
  * v1.2.0 (2026-09-23, adopt-project engine prerequisites): generalization required by
  *          in-place adopt flows that must persist state INSIDE the target project
  *          (.claude/adopt-project-state.json), not the workspace cwd. (1) Injectable
@@ -20,7 +20,7 @@
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { ErrorPhase } from "./error-handling";
+import type { ErrorPhase } from "./error-handling";
 
 // ============================================================================
 // TYPES

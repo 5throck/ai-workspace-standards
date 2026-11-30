@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 8e281fc6b732a68efbbac04740987f3124b39ff17605a072870a61273f9ad164
+content_hash: a6590bfc3fe12dfed57e697a985d7bf737e343396e4e6d9a8da5c2b6794d4ff4
 ---
 
 # co-develop
@@ -52,6 +52,44 @@ Your partners consist of specialized agents, each with a distinct role. The **Pr
 
 > The platform mirrors additionally ship three common-provided skills — `finishing-a-development-branch`, `platform-command-lifecycle-manager`, and `platform-skill-lifecycle-manager` — inherited from `templates/common` and registered in the workspace `VERSION_MANIFEST.md`.
 
+## Automation and Scripts
+
+Registered TypeScript scripts run with Bun (`bun scripts/<name>.ts`); the authoritative registry is [`scripts/SCRIPTS.md`](scripts/SCRIPTS.md). Highlights:
+
+- `scripts/audit.ts` — the governance audit gate run by CI
+- `scripts/dev-sync.ts` — the `/sync` pipeline (lifecycle, audit, publish, commit, PR)
+- `scripts/test-runner.ts` — declared test suites (drives the CI unit-tests job)
+- `scripts/verify-readme-sync.ts` — README.md ↔ README_ko.md translation-hash parity gate
+- _(Variant-specific script highlights — replace this line.)_
+
+## Testing and CI
+
+CI (`.github/workflows/ci.yml`) runs on PRs and pushes to `main`, plus manual `workflow_dispatch`:
+
+| Job | What it runs |
+|-----|--------------|
+| Documentation Audit | `bun scripts/audit.ts` |
+| Dependency Audit | vulnerability audit + external-dependency manifest gate |
+| Secret Scan | gitleaks |
+| Unit Tests | `bun scripts/test-runner.ts all` |
+
+Locally: `bun run test:unit`, `bun run test` (integration), `bun run test:e2e` (scenarios).
+
+## Documentation Map
+
+| Path | Contents |
+|------|----------|
+| `docs/context.md` | SSOT architecture, standards, and workflow |
+| `docs/user-guide.md` (+ `_ko`) | Task-oriented walkthrough |
+| `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | Inter-skill relations; declared skills/scripts SSOT |
+| `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | Governance and design artifacts |
+
+_(Variant-specific documentation paths — extend this table.)_
+
+## What's New
+
+- _(Add dated highlights here after each release — e.g. `**vX.Y.Z** (YYYY-MM-DD) — summary`.)_
+
 ## How to Collaborate
 
 Working with us is structured to maximize quality and prevent collisions. Here is our standard workflow:
@@ -89,4 +127,4 @@ This variant focuses on software development workflows, feature implementation, 
 
 ---
 
-*Last Updated: 2026-11-12*
+*Last Updated: 2026-11-30*

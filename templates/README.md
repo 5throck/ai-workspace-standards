@@ -22,11 +22,11 @@ templates/
 ├── co-price/            # Pricing management & consulting variant (beta)
 ├── co-deck/             # Lecture/presentation variant (stable)
 ├── co-game/             # Game development variant
-├── co-export/           # Import/export trade compliance variant (beta)
-├── co-news/             # business/finance journalism variant (beta)
+├── co-export/           # Import/export trade compliance variant
+├── co-news/             # business/finance journalism variant
 ├── co-abap/             # SAP ABAP development variant (stable)
-├── co-hr/               # HR & labor-relations consulting variant (beta)
-├── co-safety/           # EHS/GxP compliance platform variant (beta, KR country profile included)
+├── co-hr/               # HR & labor-relations consulting variant
+├── co-safety/           # EHS/GxP compliance platform variant (KR country profile included)
 └── co-architect/        # Architecture-firm collaboration variant (beta, KR country profile included)
 ```
 
@@ -48,11 +48,11 @@ templates/
 | [`co-price`](co-price/) | 🔶 Beta | Multi-industry pricing management & consulting simulator (bundled K-Beauty sample dataset) with 15 agents (PM, finance-strategy-lead, cpa-auditor, pricing-strategist, market-intelligence-analyst, engagement-director) and 21 skills (harness-verification, trade-promotion-roi, pricing-governance, map-channel-enforcement) |
 | [`co-deck`](co-deck/) | ✅ Stable | Lecture/presentation production with 13 agents and multi-theme HTML-to-PDF pipeline |
 | [`co-game`](co-game/) | ✅ Stable | Game development for HTML5 Canvas with Vanilla TypeScript and 13 agents |
-| [`co-export`](co-export/) | 🔶 Beta | Import/export trade-compliance workflow with 8 agents (HS classification, export control, FTA origin, duty drawback, logistics, market entry, foreign regulation monitoring, trade documentation) |
-| [`co-news`](co-news/) | 🔶 Beta | Business/finance journalism with 7 agents (pm, fact-checker, financial-analyst, legal-researcher, reporter, style-editor, visual-editor) and DART/regulatory research integration via country profiles (KR profile ships DART/k-dart + k-law) |
+| [`co-export`](co-export/) | ✅ Stable | Import/export trade-compliance workflow with 8 agents (HS classification, export control, FTA origin, duty drawback, logistics, market entry, foreign regulation monitoring, trade documentation) |
+| [`co-news`](co-news/) | ✅ Stable | Business/finance journalism with 7 agents (pm, fact-checker, financial-analyst, legal-researcher, reporter, style-editor, visual-editor) and DART/regulatory research integration via country profiles (KR profile ships DART/k-dart + k-law) |
 | [`co-abap`](co-abap/) | ✅ Stable | SAP ABAP development with 20 agents (6 SAP module analysts, 12 technical specialists, pm) and ABAP-specific skills (post-write chain, performance tuning, dump monitoring) |
-| [`co-hr`](co-hr/) | 🔶 Beta | HR & labor-relations consulting with 12 agents (pm + 11 specialists: labor compliance, labor relations, safety & health, talent acquisition, compensation & benefits, performance management, L&D, career & succession, org design, change management, data analyst) and k-law/k-kosis regulatory research integration (k-law/k-kosis are KR-scoped skills - KR-target projects only) |
-| [`co-safety`](co-safety/) | 🔶 Beta | EHS/GxP compliance platform with 40+ agents (PM/CSO, emergency, compliance, legal, training, PSM, risk, incident investigation, audit, 15 industry domains, 5 GxP domains) and k-law regulatory research integration (Korea-only) |
+| [`co-hr`](co-hr/) | ✅ Stable | HR & labor-relations consulting with 12 agents (pm + 11 specialists: labor compliance, labor relations, safety & health, talent acquisition, compensation & benefits, performance management, L&D, career & succession, org design, change management, data analyst) and k-law/k-kosis regulatory research integration (k-law/k-kosis are KR-scoped skills - KR-target projects only) |
+| [`co-safety`](co-safety/) | ✅ Stable | EHS/GxP compliance platform with 40+ agents (PM/CSO, emergency, compliance, legal, training, PSM, risk, incident investigation, audit, 15 industry domains, 5 GxP domains) and k-law regulatory research integration (Korea-only) |
 | [`co-architect`](co-architect/) | 🔶 Beta | Architecture-firm collaboration with 24 agents across 5 teams (design, research, project coordination, engineering, platform engineering), ZWCAD/SketchUp CAD skills, and 6 named workflows (market-research to interior-execution); KR country profile included |
 
 ## Phase 1, 2 & 3 Advancements
@@ -119,4 +119,4 @@ See [CHANGELOG.md](CHANGELOG.md) for full history.
 - **Minor** bump: new agents, new variants going stable, structural section changes
 - **Patch** bump: documentation and description updates
 
-*Last Updated: 2026-11-19*
+*Last Updated: 2026-11-30*

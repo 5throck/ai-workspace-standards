@@ -7,17 +7,17 @@
 - **Skill**: abap-code-review
 - **Status**: active
 - **Owner**: code-writer
-- **Created**: 2026-08-25
+- **Created**: 2026-10-12
 
 ## Description
 
-Use when reviewing ABAP source for Clean ABAP conformance before object activation, transport release, or after importing foreign code. Covers the three ABAP-specific dimensions that general-purpose review skills do not - naming conventions, pretty-printer formatting, and anti-pattern compliance - against docs/clean-abap-checklist.md. Trigger on "review the ABAP code", "Clean ABAP check", "naming convention review", "pretty printer check", "anti-pattern scan".
+Use when reviewing ABAP source for Clean ABAP conformance before object activation, transport release, or after importing foreign code. Covers the three ABAP-specific dimensions that general-purpose review skills do not - naming conventions, pretty-printer formatting, and anti-pattern compliance - against docs/standards/clean-abap-checklist.md. Trigger on "review the ABAP code", "Clean ABAP check", "naming convention review", "pretty printer check", "anti-pattern scan".
 
 ## Phase History
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-08-25 | - | production | Initial record derived from SKILL.md frontmatter | code-writer |
+| 2026-10-12 | - | production | Initial record derived from SKILL.md frontmatter | code-writer |
 
 ## Acceptance Criteria
 

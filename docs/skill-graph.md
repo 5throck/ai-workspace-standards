@@ -10,12 +10,12 @@
 
 | Skill (scope/name) | Layer | Version | Required-by Agents | Phases | Relates-to | Inputs | Outputs |
 |--------------------|-------|---------|-------------------|--------|------------|--------|---------|
-| `co-abap/abap-code-review` | variant:co-abap | 1.0.0 | co-abap/code-writer, co-abap/test-runner | co-abap/phase 3, co-abap/phase 4 | co-abap/abap-dev (composes_with), co-abap/abap-dev (follows) | — | — |
-| `co-abap/abap-dev` | variant:co-abap | 1.2.0 | co-abap/architect, co-abap/code-writer, co-abap/sap-investigator, co-abap/test-runner | co-abap/phase 1, co-abap/phase 2, co-abap/phase 3, co-abap/phase 4 | co-abap/dump-monitor (composes_with), co-abap/sap-co (composes_with), co-abap/sap-fi (composes_with), co-abap/sap-fi (follows), co-abap/sap-le (composes_with), co-abap/sap-mm (composes_with), co-abap/sap-pp (composes_with), co-abap/sap-sd (composes_with), root/research-analysis (composes_with) | — | — |
-| `co-abap/desktop-app-fallback` | variant:co-abap | 1.0.0 | co-abap/code-writer, co-abap/test-runner | co-abap/phase 3, co-abap/phase 4 | — | — | — |
-| `co-abap/dump-monitor` | variant:co-abap | 1.0.0 | co-abap/devops-admin | co-abap/phase 1, co-abap/phase 6 | co-abap/abap-dev (follows), co-abap/sap-co (composes_with), co-abap/sap-fi (composes_with), co-abap/sap-le (composes_with), co-abap/sap-mm (composes_with), co-abap/sap-sd (composes_with), root/research-analysis (composes_with) | — | — |
-| `co-abap/performance-tuning` | variant:co-abap | 1.0.0 | co-abap/architect, co-abap/dba, co-abap/sap-investigator | co-abap/phase 1, co-abap/phase 2, co-abap/phase 4 | — | — | — |
-| `co-abap/post-write-chain` | variant:co-abap | 1.1.0 | co-abap/code-writer, co-abap/test-runner | co-abap/phase 3, co-abap/phase 4 | — | — | — |
+| `co-abap/abap-code-review` | variant:co-abap | 1.0.2 | co-abap/code-writer, co-abap/test-runner | co-abap/phase 3, co-abap/phase 4 | co-abap/abap-dev (composes_with), co-abap/abap-dev (follows) | — | — |
+| `co-abap/abap-dev` | variant:co-abap | 1.3.0 | co-abap/architect, co-abap/code-writer, co-abap/sap-investigator, co-abap/test-runner | co-abap/phase 1, co-abap/phase 2, co-abap/phase 3, co-abap/phase 4 | co-abap/dump-monitor (composes_with), co-abap/sap-co (composes_with), co-abap/sap-fi (follows), co-abap/sap-le (composes_with), co-abap/sap-mm (composes_with), co-abap/sap-pp (composes_with), co-abap/sap-sd (composes_with), root/research-analysis (composes_with) | — | — |
+| `co-abap/desktop-app-fallback` | variant:co-abap | 1.0.1 | co-abap/code-writer, co-abap/test-runner | co-abap/phase 3, co-abap/phase 4 | — | — | — |
+| `co-abap/dump-monitor` | variant:co-abap | 1.0.1 | co-abap/devops-admin | co-abap/phase 1, co-abap/phase 6 | co-abap/abap-dev (follows), co-abap/sap-co (composes_with), co-abap/sap-fi (composes_with), co-abap/sap-le (composes_with), co-abap/sap-mm (composes_with), co-abap/sap-sd (composes_with), root/research-analysis (composes_with) | — | — |
+| `co-abap/performance-tuning` | variant:co-abap | 1.0.1 | co-abap/architect, co-abap/dba, co-abap/sap-investigator | co-abap/phase 1, co-abap/phase 2, co-abap/phase 4 | — | — | — |
+| `co-abap/post-write-chain` | variant:co-abap | 1.3.2 | co-abap/code-writer, co-abap/test-runner | co-abap/phase 3, co-abap/phase 4 | — | — | — |
 | `co-abap/sap-co` | variant:co-abap | 1.0.0 | co-abap/architect, co-abap/co-analyst, co-abap/dba | co-abap/phase 1, co-abap/phase 2 | co-abap/sap-le (composes_with), co-abap/sap-mm (composes_with), co-abap/sap-pp (composes_with), co-abap/sap-sd (follows) | — | — |
 | `co-abap/sap-fi` | variant:co-abap | 1.0.0 | co-abap/architect, co-abap/dba, co-abap/fi-analyst | co-abap/phase 1, co-abap/phase 2 | co-abap/sap-co (follows), co-abap/sap-le (composes_with), co-abap/sap-mm (composes_with), co-abap/sap-pp (composes_with), co-abap/sap-sd (composes_with) | — | — |
 | `co-abap/sap-le` | variant:co-abap | 1.0.0 | co-abap/architect, co-abap/dba, co-abap/le-analyst | co-abap/phase 1, co-abap/phase 2 | co-abap/sap-pp (follows), co-abap/sap-sd (composes_with) | — | — |
@@ -427,6 +427,8 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `adr:0104` | adr | — | root/upgrade-project | — |
 | `adr:0105` | adr | — | — | — |
 | `adr:0106` | adr | — | — | — |
+| `adr:0107` | adr | — | root/adopt-project, root/project-to-variant | — |
+| `adr:0108` | adr | — | — | — |
 | `dec:DEC-20260825-01` | decision | — | — | — |
 | `dec:DEC-20260825-02` | decision | `root/sync` | — | — |
 | `dec:DEC-20260829-01` | decision | `common/decision-record` | — | — |
@@ -613,7 +615,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-export/agents/logistics-coordinator.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-export/agents/market-entry-strategist.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-export/agents/trade-documentation-specialist.md` | doc | `root/meeting-facilitation` | — | — |
-| `doc:co-export/docs/co-export.context.md` | doc | `co-export/customs-duty-drawback-workflow`, `co-export/export-control-screening`, `co-export/foreign-regulation-monitoring`, `co-export/fta-origin-determination`, `co-export/halal-certification-workflow`, `co-export/hs-classification-workflow`, `co-export/landed-cost-calculation`, `co-export/logistics-coordination`, `co-export/market-entry-strategy`, `co-export/roo-qualification-worksheet`, `co-export/trade-documentation-checklist`, `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-export/docs/co-export.context.md` | doc | `co-export/customs-duty-drawback-workflow`, `co-export/export-control-screening`, `co-export/foreign-regulation-monitoring`, `co-export/fta-origin-determination`, `co-export/halal-certification-workflow`, `co-export/hs-classification-workflow`, `co-export/landed-cost-calculation`, `co-export/logistics-coordination`, `co-export/market-entry-strategy`, `co-export/roo-qualification-worksheet`, `co-export/trade-documentation-checklist`, `root/agent-lifecycle-manager`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-export/docs/phase-definitions.md` | doc | `co-export/customs-duty-drawback-workflow`, `root/project-review` | — | — |
 | `doc:co-export/docs/tariff-dataset-schema.md` | doc | `co-export/fta-origin-determination`, `co-export/hs-classification-workflow` | — | — |
 | `doc:co-export/docs/user-guide_ko.md` | doc | `co-export/customs-duty-drawback-workflow`, `co-export/export-control-screening`, `co-export/foreign-regulation-monitoring`, `co-export/fta-origin-determination`, `co-export/halal-certification-workflow`, `co-export/hs-classification-workflow`, `co-export/logistics-coordination`, `co-export/market-entry-strategy`, `co-export/trade-documentation-checklist`, `root/meeting-facilitation` | — | — |
@@ -648,7 +650,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-hr/agents/performance-management-consultant.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-hr/agents/safety-health-officer.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-hr/agents/talent-acquisition-specialist.md` | doc | `root/meeting-facilitation` | — | — |
-| `doc:co-hr/docs/co-hr.context.md` | doc | `co-hr/career-path-succession-planning`, `co-hr/compensation-benchmarking`, `co-hr/consulting-report-writing`, `co-hr/hr-metrics-analysis`, `co-hr/learning-curriculum-design`, `co-hr/org-design-framework`, `co-hr/org-readiness-assessment`, `co-hr/performance-system-design`, `co-hr/stakeholder-alignment`, `co-hr/talent-acquisition-strategy`, `common/k-kosis`, `common/k-law`, `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-hr/docs/co-hr.context.md` | doc | `co-hr/career-path-succession-planning`, `co-hr/compensation-benchmarking`, `co-hr/consulting-report-writing`, `co-hr/hr-metrics-analysis`, `co-hr/learning-curriculum-design`, `co-hr/org-design-framework`, `co-hr/org-readiness-assessment`, `co-hr/performance-system-design`, `co-hr/stakeholder-alignment`, `co-hr/talent-acquisition-strategy`, `common/k-kosis`, `common/k-law`, `root/agent-lifecycle-manager`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-hr/docs/engagement-orchestration.md` | doc | `co-hr/compensation-benchmarking`, `co-hr/org-readiness-assessment` | — | — |
 | `doc:co-hr/docs/iso-30414-metrics-mapping.md` | doc | `co-hr/hr-metrics-analysis` | — | — |
 | `doc:co-hr/docs/metric-dictionary-schema.md` | doc | `co-hr/hr-metrics-analysis` | — | — |
@@ -669,7 +671,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-news/agents/reporter.md` | doc | `co-news/financial-journalism-style`, `root/meeting-facilitation` | — | — |
 | `doc:co-news/agents/style-editor.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-journalism-style`, `root/meeting-facilitation` | — | — |
 | `doc:co-news/agents/visual-editor.md` | doc | `co-news/financial-infographic-svg`, `root/meeting-facilitation` | — | — |
-| `doc:co-news/docs/co-news.context.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-infographic-svg`, `co-news/financial-journalism-style`, `co-news/financial-narrative-brief`, `co-news/source-verification-ledger`, `co-news/style-lint-checklist`, `common/k-dart`, `common/k-law`, `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-news/docs/co-news.context.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-infographic-svg`, `co-news/financial-journalism-style`, `co-news/financial-narrative-brief`, `co-news/source-verification-ledger`, `co-news/style-lint-checklist`, `common/k-dart`, `common/k-law`, `root/agent-lifecycle-manager`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-news/docs/financial-journalism-style-guide.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-journalism-style` | — | — |
 | `doc:co-news/docs/user-guide_ko.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-infographic-svg`, `co-news/financial-journalism-style`, `co-news/financial-narrative-brief`, `co-news/source-verification-ledger`, `common/k-dart`, `common/k-law`, `root/meeting-facilitation` | — | — |
 | `doc:co-news/docs/user-guide.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-infographic-svg`, `co-news/financial-journalism-style`, `co-news/financial-narrative-brief`, `co-news/source-verification-ledger`, `common/k-dart`, `common/k-law`, `root/meeting-facilitation` | — | — |
@@ -974,7 +976,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 
 | Type | Count | Nodes |
 |------|-------|-------|
-| adr | 58 | (expected until docs `references` edges are mined) |
+| adr | 59 | (expected until docs `references` edges are mined) |
 | agent | 13 | co-abap/i18n-specialist, co-architect/mep-engineer, co-architect/structural-engineer, co-architect/visualization-expert, co-design/i18n-specialist, co-develop/i18n-specialist, co-hr/i18n-specialist, co-hr/pm, co-news/pm, co-price/pm, co-security/i18n-specialist, co-utility/security, root/skill-graph-analyst |
 | decision | 34 | (expected until docs `references` edges are mined) |
 | skill | 1 | root/trail |
@@ -1017,10 +1019,10 @@ Inferred from procedure steps that cite the skill and are owned via `step_by_age
 
 ## Skill Usage (E3)
 
-Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-11-29), window 90 days. Skill nodes with usage: 4.
+Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-11-30), window 90 days. Skill nodes with usage: 6.
 
-- **used-but-unlinked** (usage > 0, no `used_by`) (3): co-safety/sync, root/decision-write-integrity, root/sync
-- **unused** (0 sessions in 90 days) (244): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design, co-deck/html-build, co-deck/pdf-export, co-deck/prep-pdf … and 204 more
+- **used-but-unlinked** (usage > 0, no `used_by`) (4): co-safety/script-lifecycle-manager, co-safety/sync, root/decision-write-integrity, root/sync
+- **unused** (0 sessions in 90 days) (242): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design, co-deck/html-build, co-deck/pdf-export, co-deck/prep-pdf … and 202 more
 
 ## Ambiguous Name Resolutions
 

@@ -1,5 +1,5 @@
 ---
-translated_from_hash: f6b27e586562a106255c2351d1f89a6b60b0ef64e20b2c4c77f4fff5a393349d
+translated_from_hash: 7a419426f05835b932f79aa2373f8bbdcf382e260bee0e7d400a7ec2ae0da6d3
 sync_version: 4
 lang: ko
 lang_reason: source-material
@@ -243,11 +243,11 @@ C:\git\ (워크스페이스 루트 - 현재 저장소)
     ├── co-consult/          # ✅ Stable — 전략 컨설팅 및 분석 에이전트 팀 (KR 국가 프로필 포함)
     ├── co-deck/             # ✅ Stable — 강연 자료 및 프레젠테이션 제작 에이전트 팀
     ├── co-game/             # ✅ Stable — HTML5 Canvas 게임 개발 에이전트 팀
-    ├── co-export/           # 🔶 Beta — 수출입 무역 컴플라이언스 에이전트 팀 (KR 국가 프로필 포함)
-    ├── co-news/             # 🔶 Beta — 경제/금융 저널리즘 에이전트 팀 (KR 국가 프로필 포함)
+    ├── co-export/           # ✅ Stable — 수출입 무역 컴플라이언스 에이전트 팀 (KR 국가 프로필 포함)
+    ├── co-news/             # ✅ Stable — 경제/금융 저널리즘 에이전트 팀 (KR 국가 프로필 포함)
     ├── co-abap/             # ✅ Stable — SAP ABAP 개발 에이전트 팀
-    ├── co-hr/               # 🔶 Beta — 노무/HR 컨설팅 에이전트 팀 (KR 국가 프로필 포함)
-    ├── co-safety/           # 🔶 Beta — EHS/GxP 컴플라이언스 플랫폼 에이전트 팀 (KR 국가 프로필 포함)
+    ├── co-hr/               # ✅ Stable — 노무/HR 컨설팅 에이전트 팀 (KR 국가 프로필 포함)
+    ├── co-safety/           # ✅ Stable — EHS/GxP 컴플라이언스 플랫폼 에이전트 팀 (KR 국가 프로필 포함)
     ├── co-price/            # 🔶 Beta — 가격 관리 및 컨설팅 시뮬레이터 (K-Beauty 샘플 데이터셋, KR 국가 프로필 포함)
     └── co-architect/        # 🔶 Beta — 건축사사무소 협업 에이전트 팀 (KR 국가 프로필 포함)
 ```
@@ -331,11 +331,11 @@ C:\git\
 | `co-consult` | ✅ Stable | 전략 컨설팅 워크플로 — Engagement Leader, Strategy Analyst, Industry Expert, Change Management Partner, Communications Lead, Solutions Architect 등. 관할권 리서치 앵커는 국가 프로필로 연결 (KR 프로필 포함) |
 | `co-deck` | ✅ Stable | 강연 자료 제작 워크플로 — PM, Version, Research, Storyline, Design, Build, Measure, Export |
 | `co-game` | ✅ Stable | HTML5 Canvas 게임 개발 워크플로 — PM, Game Designer, Arcade/Puzzle Designers, Visual Artist, Sound Designer, Game Developer, Game Debugger, Test Runner, Security Monitor |
-| `co-export` | 🔶 Beta | 수출입 무역 컴플라이언스 워크플로 — PM, HS 분류, 수출 통제, FTA 원산지, 환급, 물류, 시장 진출, 해외 규제 모니터링, 무역 서류. 관할권 콘텐츠는 국가 프로필로 연결 (KR 프로필 포함) |
-| `co-news` | 🔶 Beta | 경제/금융 저널리즘 워크플로 — PM, Reporter, Fact-Checker, Financial Analyst, Legal Researcher, Style Editor, Visual Editor. 국가별 데이터는 국가 프로필로 연결 (KR 프로필 포함) |
+| `co-export` | ✅ Stable | 수출입 무역 컴플라이언스 워크플로 — PM, HS 분류, 수출 통제, FTA 원산지, 환급, 물류, 시장 진출, 해외 규제 모니터링, 무역 서류. 관할권 콘텐츠는 국가 프로필로 연결 (KR 프로필 포함) |
+| `co-news` | ✅ Stable | 경제/금융 저널리즘 워크플로 — PM, Reporter, Fact-Checker, Financial Analyst, Legal Researcher, Style Editor, Visual Editor. 국가별 데이터는 국가 프로필로 연결 (KR 프로필 포함) |
 | `co-abap` | ✅ Stable | SAP ABAP 개발 워크플로 — PM, Architect, Code Writer, Test Runner, DBA, DevOps Admin, SAP Investigators, 모듈 애널리스트(SD, MM, FI, CO, PP, LE), Interface/Fiori/Form 전문가, Security Monitor |
-| `co-hr` | 🔶 Beta | 노무/HR 컨설팅 워크플로 — PM, 노동 컴플라이언스 애널리스트, 노사관계 전문가, 안전보건 담당관, 채용 전문가, 보상·복지 애널리스트, 성과관리 컨설턴트, L&D 전문가, 경력·계승 컨설턴트, 조직설계 컨설턴트, 변화관리 파트너, 데이터 애널리스트. 노동법 적용 범위는 국가 프로필로 연결 (KR 프로필 포함) |
-| `co-safety` | 🔶 Beta | EHS/GxP 컴플라이언스 플랫폼 워크플로우 — PM/CSO, 40개 이상 전문 에이전트 (비상대응, 컴플라이언스, 법률, 교육, PSM, 리스크, 감사, 15개 산업 도메인, 5개 GxP 도메인), k-law 규제 연구 통합 (KR 전용). 관할권 콘텐츠는 국가 프로필로 연결 (KR 프로필 포함) |
+| `co-hr` | ✅ Stable | 노무/HR 컨설팅 워크플로 — PM, 노동 컴플라이언스 애널리스트, 노사관계 전문가, 안전보건 담당관, 채용 전문가, 보상·복지 애널리스트, 성과관리 컨설턴트, L&D 전문가, 경력·계승 컨설턴트, 조직설계 컨설턴트, 변화관리 파트너, 데이터 애널리스트. 노동법 적용 범위는 국가 프로필로 연결 (KR 프로필 포함) |
+| `co-safety` | ✅ Stable | EHS/GxP 컴플라이언스 플랫폼 워크플로우 — PM/CSO, 40개 이상 전문 에이전트 (비상대응, 컴플라이언스, 법률, 교육, PSM, 리스크, 감사, 15개 산업 도메인, 5개 GxP 도메인), k-law 규제 연구 통합 (KR 전용). 관할권 콘텐츠는 국가 프로필로 연결 (KR 프로필 포함) |
 | `co-price` | 🔶 Beta | 다산업 가격 관리·컨설팅 시뮬레이터 — PM, Finance Strategy Lead, CPA Auditor, Pricing Strategist, Market Intelligence Analyst, Engagement Director, K-Beauty 샘플 데이터셋 포함. KR 국가 프로필 포함 |
 | `co-architect` | 🔶 Beta | 건축사사무소 협업 워크플로우 — 디자인·리서치·프로젝트 코디네이션·엔지니어링·플랫폼 엔지니어링 5개 팀 24개 에이전트로 UI/UX 디자인, SketchUp 3D 모델링, ZWCAD 2D 도면, 구조/MEP 검토와 market-research~interior-execution 6개 이름 워크플로를 커버. KR 국가 프로필 포함 |
 
@@ -420,4 +420,4 @@ AGPL-3.0 - [LICENSE](LICENSE) 파일 참조
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-11-27*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-11-30*

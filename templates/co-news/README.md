@@ -1,12 +1,12 @@
 ---
 sync_version: 1
-content_hash: 047afe244ebd81f512e6875592ff0ec5e9401af080ebfa731e3b7cf26c50f50c
+content_hash: 1b6c011a10351d5f72cf332c0ef4d006059c4e90e3997195c1aada3c26ab275a
 ---
 
 # co-news
 
 > **Language**: **English** · [한국어](README_ko.md)
-> **Status**: ⚠️ Beta — v0.1.0
+> **Status**: ✅ Stable — v0.1.0
 > Business/finance journalism variant for economics reporters covering listed companies — synthesizes regulator financial disclosures (DART via the k-dart skill under the KR country profile in docs/countries/) and commercial-law research (k-law under KR) into fact-checked, naturally human-written articles (output language follows project i18n settings; the KR profile defaults to ko) with financial infographics for readers including listed-company IR staff, CFOs/executives, and PE/VC/bank finance professionals.
 
 ## Overview
@@ -15,7 +15,7 @@ Business/finance journalism variant for economics reporters covering listed comp
 
 ## Quick Start
 
-This is a beta variant of the workspace template. It inherits from `templates/common` and includes variant-specific customizations.
+This is a stable variant of the workspace template. It inherits from `templates/common` and includes variant-specific customizations.
 
 ### For Claude Code users:
 
@@ -52,6 +52,44 @@ Your partners consist of specialized agents, each with a distinct role. The **Pr
 - **financial-narrative-brief**: 
 - **source-verification-ledger**: 
 
+## Automation and Scripts
+
+Registered TypeScript scripts run with Bun (`bun scripts/<name>.ts`); the authoritative registry is [`scripts/SCRIPTS.md`](scripts/SCRIPTS.md). Highlights:
+
+- `scripts/audit.ts` — the governance audit gate run by CI
+- `scripts/dev-sync.ts` — the `/sync` pipeline (lifecycle, audit, publish, commit, PR)
+- `scripts/test-runner.ts` — declared test suites (drives the CI unit-tests job)
+- `scripts/verify-readme-sync.ts` — README.md ↔ README_ko.md translation-hash parity gate
+- _(Variant-specific script highlights — replace this line.)_
+
+## Testing and CI
+
+CI (`.github/workflows/ci.yml`) runs on PRs and pushes to `main`, plus manual `workflow_dispatch`:
+
+| Job | What it runs |
+|-----|--------------|
+| Documentation Audit | `bun scripts/audit.ts` |
+| Dependency Audit | vulnerability audit + external-dependency manifest gate |
+| Secret Scan | gitleaks |
+| Unit Tests | `bun scripts/test-runner.ts all` |
+
+Locally: `bun run test:unit`, `bun run test` (integration), `bun run test:e2e` (scenarios).
+
+## Documentation Map
+
+| Path | Contents |
+|------|----------|
+| `docs/context.md` | SSOT architecture, standards, and workflow |
+| `docs/user-guide.md` (+ `_ko`) | Task-oriented walkthrough |
+| `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | Inter-skill relations; declared skills/scripts SSOT |
+| `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | Governance and design artifacts |
+
+_(Variant-specific documentation paths — extend this table.)_
+
+## What's New
+
+- _(Add dated highlights here after each release — e.g. `**vX.Y.Z** (YYYY-MM-DD) — summary`.)_
+
 ## How to Collaborate
 
 Working with us is structured to maximize quality and prevent collisions. Here is our standard workflow:
@@ -84,14 +122,10 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 
 This variant focuses on General work, research, documentation, and project coordination.
 
-> **⚠️ Beta variant** — not for production use.
+> **✅ Stable variant** — ready for production use.
 
-- **Client Engagements**: 0/2 (see variant governance rules)
-- **Beta Duration**: 0/2 months
-- **Additional Checks**: Pending
-
-See `scripts/helpers/variant-governance-rules.ts` for promotion criteria.
+Promoted from beta on 2026-11-30. See `variant.json` for lifecycle history.
 
 ---
 
-*Last Updated: 2026-10-06*
+*Last Updated: 2026-11-30*

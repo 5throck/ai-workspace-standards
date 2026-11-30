@@ -1,5 +1,51 @@
 #!/usr/bin/env bun
-// @version 1.17.0
+// @version 1.20.0
+// v1.20.0 (2026-11-29, T-20261129-028 — spec
+//          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
+//          `mirror-store --from <workspaceRoot> [--dry-run]` — the sanctioned
+//          byte-identical store mirror for fresh-worktree landing trains
+//          (helpers/ticket-store.ts v1.20.0 mirrorTicketStore): copies the
+//          live store's four subtrees (service live + archive, governance
+//          live + archive) from the source workspace into THIS tree, source
+//          pair-locked, byte-identical, all-or-nothing on conflicting target
+//          files, lock objects/tmp residue excluded, nothing staged. The
+//          store-resolution companion to restore-file (v1.19.0): restore-file
+//          repairs one named ticket file; mirror-store brings the whole store
+//          present so the dev-sync 3.87/3.88 citation gates resolve in the
+//          invoking tree. `--from` is required (explicitness — the operator
+//          knows the main checkout; the command never guesses it). dev-sync
+//          auto-mirror was ruled OFF (gates stay read-only/lock-free); the
+//          3.87/3.88 fix strings name this subcommand instead. Apply-train
+//          dogfood amendment (same day): `--absent-only` — copy only files
+//          the target tree lacks, never overwrite, conflicts listed loudly —
+//          the sanctioned form of the 2026-11-29 trains' selective remedy,
+//          needed when the main checkout carries another branch's in-flight
+//          tracked-ticket edits (wholesale mirror would graft them; the
+//          default all-or-nothing refusal correctly blocks that but also
+//          withholds the conflict-free gitignored/untracked payload a fresh
+//          worktree actually lacks).
+// v1.19.0 (2026-11-29, T-20261129-021 — spec
+//          docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-C/§3-D,
+//          DEC-20261129-005): two surface additions. (1) `restore-file
+//          <sourcePath> [storeDir]` — the sanctioned LOCKED byte-identical
+//          restore (helpers/ticket-store.ts restoreTicketFile, pair-locked:
+//          id-pattern guard, live-target exists-refusal, write-to-temp +
+//          renameSync copy, schema-validate warn-only) so gate-repair flows
+//          replace raw `cp` (dev-sync 3.88's guidance names this subcommand);
+//          storeDir derives from the source path when omitted (a
+//          governance/-segment path → governance store, else service store).
+//          (2) `doctor` gains the Locks section — inspectTicketLocks per store
+//          (held/free/stale, holder, mode) plus the resolved lock mode
+//          (doctor-only ruling: no standalone locks subcommand until
+//          demonstrated need; the dispatch's "status" arm — no status
+//          subcommand exists, doctor is the diagnostic surface).
+// v1.18.0 (2026-11-29, T-20261129-013 — spec
+//          docs/designs/2026-11-29-ticket-manual-description-design.md, DEC-20261129-002):
+//          `--description "<text>"` joins the manual-create branch (passed through to
+//          createTicket; bare flag is a usage error) and `show` renders a Description
+//          block when the field is present — show-only per the Q2 ruling, `list` stays
+//          one-line. Service path untouched (its multi-paragraph surface remains
+//          `--inputs '{"description": ...}'`).
 // v1.17.0 (2026-11-27, T-20261127-001a — spec
 //          docs/designs/2026-11-27-ticket-store-drift-and-nextid-design.md §3.2):
 //          doctor's referenced-id drift arm gains the AMBIGUOUS block (report-only,
@@ -88,7 +134,8 @@
 //         docs/designs/2026-08-16-governance-backlog-design.md (not_before / --ready / --kind),
 //         docs/designs/2026-10-01-upstream-request-mcp-design.md (§14.1)
 
-import { resolve, join, dirname } from "node:path";
+import { resolve, join, dirname, sep } from "node:path";
+import { existsSync } from "node:fs";
 import {
   createTicket,
   listTickets,
@@ -106,6 +153,10 @@ import {
   archiveCandidates,
   archiveTickets,
   restoreTicket,
+  restoreTicketFile,
+  mirrorTicketStore,
+  inspectTicketLocks,
+  resolveTicketLockMode,
   DEFAULT_ARCHIVE_DAYS,
   repairTicketHistory,
   loadKanbanAliases,
@@ -155,6 +206,8 @@ const BOOLEAN_FLAGS = new Set([
   "archived",
   "apply",
   "allow-duplicate",
+  "dry-run",
+  "absent-only",
 ]);
 
 function parseFlags(args: string[]): { positional: string[]; flags: Record<string, string | boolean> } {
@@ -322,15 +375,29 @@ try {
         const title = positional[0];
         if (!title)
           fail(
-            'usage: ticket.ts create --manual "<title>" [--priority low|normal|high|urgent] [--priority-alias P0|P1|P2|P3] [--not-before YYYY-MM-DD] [--hub co-<slug>] [--allow-duplicate]',
+            'usage: ticket.ts create --manual "<title>" [--priority low|normal|high|urgent] [--priority-alias P0|P1|P2|P3] [--not-before YYYY-MM-DD] [--hub co-<slug>] [--description "<text>"] [--allow-duplicate]',
           );
+        // v1.18.0 (T-20261129-013): --description carries the multi-paragraph
+        // manual-ticket context as one quoted argv element (literal newlines are
+        // fine — parseFlags binds any next token not starting with `--`). Shape
+        // (non-empty, ≤2000 chars) is enforced by validateTicket at the store.
+        // Same parser limitation as --result/--error: text whose first characters
+        // are `--` cannot be passed (accepted, consistent with existing flags).
+        // A bare --description (no value token) is a usage error, not a silent drop
+        // — the operator's prose would otherwise vanish without a trace.
+        const descriptionFlag = flags.description;
+        let description: string | undefined;
+        if (descriptionFlag !== undefined) {
+          if (descriptionFlag === true) fail('--description requires a quoted value: --description "<text>"');
+          description = String(descriptionFlag);
+        }
         // v1.15.0 (DEC-20261104-02 ruling 5): the store refuses an exact
         // normalized-title duplicate by default (DuplicateTicketError naming the
         // existing id); --allow-duplicate is the reviewed escape for the
         // legitimate re-file-after-archive case.
         const t = createTicket(
           governanceDir,
-          { kind: "manual", title, priority, not_before: notBefore, hub: hubName },
+          { kind: "manual", title, priority, not_before: notBefore, hub: hubName, description },
           { allowDuplicate: flags["allow-duplicate"] === true },
         );
         console.log(
@@ -477,6 +544,12 @@ try {
         console.log(`   Service: ${ticket.service}`);
       } else {
         console.log(`   Title: ${ticket.title}`);
+      }
+      // v1.18.0 (T-20261129-013): render the multi-paragraph description when
+      // present (show-only per DEC-20261129-002 Q2 — `list` stays one-line).
+      if (ticket.description) {
+        console.log("   Description:");
+        for (const line of ticket.description.split("\n")) console.log(`     ${line}`);
       }
       console.log(`   Created: ${ticket.created_at}`);
       if (ticket.not_before) console.log(`   Not before: ${ticket.not_before}`);
@@ -684,6 +757,27 @@ try {
           `\n${archivedCount} archived ticket(s) in tickets/archive and tickets/governance/archive — list with 'list --archived'.`,
         );
       }
+      // v1.19.0 (T-20261129-021, spec
+      // docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-D,
+      // DEC-20261129-005 default ③): Locks section — the lock observability
+      // surface lands HERE (doctor is the store-status diagnostic surface;
+      // the dispatch's "status" arm; no standalone locks subcommand until
+      // demonstrated need). Report-only: held/free/stale per store, holder,
+      // mode. A flock `free + STALE` row is a crashed holder's leftover owner
+      // file — informational (the kernel holds no lock; no takeover needed).
+      console.log(`\nLocks (mode=${resolveTicketLockMode()}):`);
+      for (const dir of [ticketsDir, governanceDir]) {
+        for (const r of inspectTicketLocks(dir)) {
+          const statePart = r.held
+            ? `HELD by ${r.holder ?? "unknown"}${r.pid !== undefined ? ` (pid ${r.pid})` : ""}${r.at ? ` since ${r.at}` : ""}`
+            : "free";
+          const stalePart = r.stale ? " STALE" : "";
+          const agePart = r.ageMs !== undefined ? ` age=${Math.round(r.ageMs)}ms` : "";
+          const modePart = r.mode ? ` mode=${r.mode}` : "";
+          const kindPart = r.kind === "free" ? "" : ` ${r.kind}`;
+          console.log(`  ${dir}:${kindPart} ${statePart}${stalePart}${agePart}${modePart}`);
+        }
+      }
       break;
     }
     case "board": {
@@ -807,9 +901,93 @@ ${lanes
       );
       break;
     }
+    case "restore-file": {
+      // v1.19.0 (T-20261129-021, spec
+      // docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-C): the
+      // sanctioned LOCKED byte-identical restore for gate-repair flows —
+      // replaces raw `cp` in dev-sync 3.88's verbatim-restore guidance. The
+      // pair lock makes the exists-refusal → atomic-rename window
+      // before-the-fact mutual exclusion instead of the bump guard's
+      // after-the-fact defense. storeDir derivation when omitted: a source
+      // path under a governance/ segment restores into the governance store,
+      // otherwise the service store (explicit storeDir always wins).
+      const [sourceArg, storeArg] = rest;
+      if (!sourceArg) {
+        fail(
+          "usage: ticket.ts restore-file <sourcePath> [storeDir] — sourcePath basename must match ^(T|U)-\\d{8}-\\d{3,4}\\.yaml$",
+        );
+      }
+      const sourcePath = resolve(sourceArg);
+      if (!existsSync(sourcePath)) fail(`source not found: ${sourcePath}`);
+      let targetStoreDir: string;
+      if (storeArg) {
+        targetStoreDir = resolve(storeArg);
+      } else {
+        targetStoreDir = sourcePath.includes(`${sep}governance${sep}`) ? governanceDir : ticketsDir;
+      }
+      const restored = restoreTicketFile(targetStoreDir, sourcePath);
+      console.log(
+        `✅ ${restored.id} restored into ${targetStoreDir === governanceDir ? "tickets/governance" : "tickets"} (pair-locked, byte-identical)`,
+      );
+      break;
+    }
+    case "mirror-store": {
+      // v1.20.0 (T-20261129-028, spec
+      // docs/designs/2026-11-29-ticket-store-root-resolution-design.md): the
+      // sanctioned byte-identical store mirror for fresh-worktree trains.
+      // The TARGET is always THIS workspace (workspaceRoot — TICKET_WORKSPACE_ROOT
+      // redirects it for tests); the SOURCE comes from the required --from flag.
+      // --absent-only (T-20261129-028 dogfood amendment): copy only files the
+      // target tree lacks; differing existing files are reported loudly, never
+      // overwritten — the sanctioned form of the 2026-11-29 trains' selective
+      // remedy when the main checkout carries in-flight tracked-ticket edits.
+      const { flags } = parseFlags(rest);
+      const fromFlag = flags["from"];
+      const dryRun = flags["dry-run"] === true;
+      const absentOnly = flags["absent-only"] === true;
+      if (typeof fromFlag !== "string" || fromFlag === "") {
+        fail(
+          "usage: ticket.ts mirror-store --from <workspaceRoot> [--dry-run] [--absent-only] — --from is the source workspace whose live store is mirrored into this tree (usually the main checkout; required, never guessed); --absent-only copies only files the target lacks and never overwrites",
+        );
+      }
+      const sourceRoot = resolve(fromFlag);
+      if (!existsSync(join(sourceRoot, "tickets"))) {
+        fail(
+          `source store not found: ${join(sourceRoot, "tickets")} — pass the source WORKSPACE root, not the tickets dir`,
+        );
+      }
+      const plan = mirrorTicketStore(sourceRoot, workspaceRoot, { apply: !dryRun, absentOnly });
+      if (dryRun) {
+        console.log(
+          `mirror-store (dry run — nothing written): ${plan.copyCount} would be copied, ${plan.skipCount} identical (skipped), ${plan.conflicts.length} conflict(s)`,
+        );
+        for (const e of plan.entries) {
+          const detail = e.action === "copy" ? "" : ` (${e.sourceBytes} -> ${e.targetBytes} bytes)`;
+          console.log(`  [${e.action}] ${e.relPath}${detail}`);
+        }
+        for (const p of plan.skippedIrregular) console.log(`  [irregular-skipped] ${p}`);
+        if (plan.conflicts.length > 0) {
+          console.error(
+            "  Conflicts block the apply (all-or-nothing): inspect each divergence, then align or remove the target file consciously — or pass --absent-only when the conflicts are the source side's in-flight tracked edits the target does not take.",
+          );
+        }
+        break;
+      }
+      console.log(
+        `✅ mirror-store: ${plan.copyCount} copied, ${plan.skipCount} skipped (identical), ${plan.conflicts.length} conflicts${absentOnly ? " (--absent-only: conflicts NOT applied, listed below)" : ""} — source ${sourceRoot} pair-locked, byte-identical, nothing staged`,
+      );
+      if (absentOnly && plan.conflicts.length > 0) {
+        for (const c of plan.conflicts) {
+          console.warn(
+            `  ⚠️  [conflict-skipped] ${c.relPath} (source ${c.sourceBytes} vs target ${c.targetBytes} bytes — target kept)`,
+          );
+        }
+      }
+      break;
+    }
     default:
       console.log(
-        "usage: bun scripts/ticket.ts <create|list|show|next|move|triage|resolve|reprioritize|board|doctor|archive|repair-history> ...",
+        "usage: bun scripts/ticket.ts <create|list|show|next|move|triage|resolve|reprioritize|board|doctor|archive|restore-file|mirror-store|repair-history> ...",
       );
       process.exit(cmd ? 1 : 0);
   }

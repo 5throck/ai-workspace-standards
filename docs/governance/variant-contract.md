@@ -58,8 +58,14 @@ Every variant's `README.md` and `README_ko.md` MUST follow ONE unified structure
 | 3 | `## Team Mission` | `## 팀 미션` |
 | 4 | `## Meet the AI Team` | `## AI 팀 소개` |
 | 5 | `## Skills` | `## 스킬` |
-| 6 | `## How to Collaborate` | `## 협업 방법` |
-| 7 | `## Variant Type` | `## 변형 유형` |
+| 6 | `## Automation and Scripts` | `## 자동화와 스크립트` |
+| 7 | `## Testing and CI` | `## 테스트와 CI` |
+| 8 | `## Documentation Map` | `## 문서 지도` |
+| 9 | `## What's New` | `## 새 소식` |
+| 10 | `## How to Collaborate` | `## 협업 방법` |
+| 11 | `## Variant Type` | `## 변형 유형` |
+
+Sections 6–9 were added 2026-11-29 (spec `2026-11-29-template-readme-skeleton-refresh`, T-20261129-027 follow-up), reflecting the improved structure embodied by the fleet README refresh. They ship as fleet-generic skeleton content in `README.template.md` (+KO) — static text, no renderer substitution fields, so delivered (frozen) renderer copies in standing projects stay compatible. Template header `## What's New` is exact (no date suffix); projects may date-suffix theirs (e.g. `What's New (2026-11)`), which binds projects only, not templates.
 
 No other top-level (`##`) sections are permitted; extra content must live under `###` subsections (e.g. `### A. The PM Gateway` / `### A. PM 게이트웨이` under *How to Collaborate*).
 

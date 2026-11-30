@@ -77,6 +77,8 @@ documentation, and lifecycle management.
 | `trade-documentation-checklist` | trade-documentation-specialist |
 | `logistics-coordination` | logistics-coordinator |
 
+Platform lifecycle mirrors (registered in `AGENTS.md`): `platform-command-lifecycle-manager` — `.claude/skills/platform-command-lifecycle-manager/SKILL.md`; `platform-skill-lifecycle-manager` — `.claude/skills/platform-skill-lifecycle-manager/SKILL.md`.
+
 ---
 
 ## Development Workflow
@@ -218,7 +220,7 @@ PM owns the composition of this project's agent team and rules on skill changes.
 
 *Created 2026-08-08 as part of Phase A scaffold. See `_ORIGIN.md` for provenance.*
 
-*co-export.context.md version: 1.2 — Phase 5-6 finalization wording: `/sync` is dispatched to `automation-engineer`; previous: 1.1 — added canonical section structure (Tool Stack, Scripts, Git/PR Workflow, File Organization Policy, Domain Rules), closed VARIANT-INJECT tag, removed redundant Variant-Specific PM Configuration block*
+*co-export.context.md version: 1.3 — platform lifecycle mirror rows registered (stable graduation context-sync fix) (2026-11-30); previous: 1.2 — Phase 5-6 finalization wording: `/sync` is dispatched to `automation-engineer`; previous: 1.1 — added canonical section structure (Tool Stack, Scripts, Git/PR Workflow, File Organization Policy, Domain Rules), closed VARIANT-INJECT tag, removed redundant Variant-Specific PM Configuration block*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
 

@@ -1,0 +1,32 @@
+schemaVersion: 1
+id: T-20261129-016
+kind: manual
+title: >-
+  ticket-store id allocator race: two sequential manual creates 2026-11-29
+  03:28/03:33 both minted T-20261129-014 (second overwrote the first in
+  tickets/governance/); the scanMax readdir loop (ticket-store.ts:320-341)
+  missed the file written 5 minutes earlier — lock window vs scan ordering
+  suspected
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-11-29T07:17:40.495+09:00'
+history:
+  - at: '2026-11-29T07:17:40.495+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-29T08:32:46.163+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T08:32:46.182+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-29T08:32:46.199+09:00'
+    from: review
+    to: done
+result: >-
+  Id allocator hardened: create runs under pair lock (service+governance, one
+  namespace) + candidate-existence bump guard (scan-missed-file/class-collision
+  backstop); repro test create-twice +1 passes, pair-lock discriminator verified
+  against old code; PR #2247 merged 66b15d897
+error: null

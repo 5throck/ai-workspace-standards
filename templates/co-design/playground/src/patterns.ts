@@ -26,7 +26,9 @@ function section(id: string, title: string, hint: string): El {
   wrap.setAttribute("aria-labelledby", `${id}-title`);
   const h2 = el("h2", "pg-section-title", title);
   h2.id = `${id}-title`;
-  wrap.append(h2, el("p", "pg-hint", hint));
+  const hintEl = el("p", "pg-hint", hint);
+  hintEl.id = `${id}-hint`; // deterministic hint id — e.g. the form's aria-describedby="pattern-form-hint"
+  wrap.append(h2, hintEl);
   return wrap;
 }
 
@@ -380,8 +382,11 @@ function patternReport(): El {
   );
 
   const scroll = el("div", "pg-table-scroll");
+  // tabindex=0 keeps the scrollable region keyboard-operable (axe
+  // scrollable-region-focusable); no aria-label — it is prohibited on a
+  // roleless (generic) div (axe aria-prohibited-attr) and redundant with the
+  // table <caption> below, which already names the table.
   scroll.setAttribute("tabindex", "0");
-  scroll.setAttribute("aria-label", "Financial detail table, scrolls horizontally");
   const table = el("table", "pg-table");
   const caption = el("caption", "pg-hint", "Financial detail (billion KRW)");
   const thead = el("thead");

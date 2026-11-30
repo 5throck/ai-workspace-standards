@@ -3054,7 +3054,7 @@
       "status": "implemented",
       "source": "manual",
       "created": "2026-11-06",
-      "last_updated": "2026-11-06"
+      "last_updated": "2026-11-29"
     },
     {
       "id": "2026-11-07-external-deps-standard-design",
@@ -3972,7 +3972,7 @@
       "id": "2026-11-28-external-llm-config-design",
       "title": "external llm config design",
       "file": "docs/designs/2026-11-28-external-llm-config-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-28",
       "last_updated": "2026-11-28"
@@ -4023,9 +4023,198 @@
       "last_updated": "2026-11-28"
     },
     {
+      "id": "2026-11-29-designlint-scanroots-and-ssot-sentence-design",
+      "title": "designlint scanroots and ssot sentence design",
+      "file": "docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-28",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-29-fleet-intent-unevaluated-rows-design",
+      "title": "fleet intent unevaluated rows design",
+      "file": "docs/designs/2026-11-29-fleet-intent-unevaluated-rows-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-28",
+      "last_updated": "2026-11-28"
+    },
+    {
+      "id": "2026-11-29-graph-delta-log-l0-promotion-design",
+      "title": "graph delta log l0 promotion design",
+      "file": "docs/designs/2026-11-29-graph-delta-log-l0-promotion-design.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-29-memory-union-merge-enumeration-design",
+      "title": "memory union merge enumeration design",
+      "file": "docs/designs/2026-11-29-memory-union-merge-enumeration-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-29-memory-union-satisfaction-design",
+      "title": "memory union satisfaction design",
+      "file": "docs/designs/2026-11-29-memory-union-satisfaction-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-29-prune-merged-branches",
+      "title": "prune merged branches design",
+      "file": "docs/designs/2026-11-29-prune-merged-branches-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-29-session-block-preexisting-exclusion-design",
+      "title": "session block preexisting exclusion design",
+      "file": "docs/designs/2026-11-29-session-block-preexisting-exclusion-design.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-29-snapshot-gate-domain-templates-discriminator-design",
+      "title": "snapshot gate domain templates discriminator design",
+      "file": "docs/designs/2026-11-29-snapshot-gate-domain-templates-discriminator-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-29-template-readme-skeleton-refresh-design",
+      "title": "template readme skeleton refresh design",
+      "file": "docs/designs/2026-11-29-template-readme-skeleton-refresh-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-29-test-runner-manifest-file-budgets-design",
+      "title": "test runner manifest file budgets design",
+      "file": "docs/designs/2026-11-29-test-runner-manifest-file-budgets-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-29-ticket-id-allocation-guard-design",
+      "title": "ticket id allocation guard design",
+      "file": "docs/designs/2026-11-29-ticket-id-allocation-guard-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-28",
+      "last_updated": "2026-11-28"
+    },
+    {
+      "id": "2026-11-29-ticket-lock-semaphore-v2-design",
+      "title": "ticket lock semaphore v2 design",
+      "file": "docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md",
+      "status": "implemented",
+      "source": "architect",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-29-ticket-manual-description-design",
+      "title": "ticket manual description design",
+      "file": "docs/designs/2026-11-29-ticket-manual-description-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-28",
+      "last_updated": "2026-11-28"
+    },
+    {
+      "id": "2026-11-29-ticket-store-root-resolution-design",
+      "title": "ticket store root resolution design",
+      "file": "docs/designs/2026-11-29-ticket-store-root-resolution-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-29-variant-json-backfill-design",
+      "title": "variant json backfill design",
+      "file": "docs/designs/2026-11-29-variant-json-backfill-design.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-30-adoption-only-repo-naming-design",
+      "title": "adoption only repo naming design",
+      "file": "docs/designs/2026-11-30-adoption-only-repo-naming-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-11-30-co-abap-sap-action-registry-fix-design",
+      "title": "co abap sap action registry fix design",
+      "file": "docs/designs/2026-11-30-co-abap-sap-action-registry-fix-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
+      "id": "2026-11-30-co-abap-template-promotion-design",
+      "title": "co abap template promotion design",
+      "file": "docs/designs/2026-11-30-co-abap-template-promotion-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-29",
+      "last_updated": "2026-11-29"
+    },
+    {
       "id": "2026-11-30-fleet-browser-consolidation-design",
       "title": "fleet browser consolidation design",
       "file": "docs/designs/2026-11-30-fleet-browser-consolidation-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-11-30-run-manifest-date-family-design",
+      "title": "run manifest date family design",
+      "file": "docs/designs/2026-11-30-run-manifest-date-family-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-11-30-validate-decisions-variant-graceful-design",
+      "title": "validate decisions variant graceful design",
+      "file": "docs/designs/2026-11-30-validate-decisions-variant-graceful-design.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-11-30-variant-graduations-design",
+      "title": "variant graduations design",
+      "file": "docs/designs/2026-11-30-variant-graduations-design.md",
       "status": "implemented",
       "source": "manual",
       "created": "2026-11-30",

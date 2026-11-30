@@ -1,6 +1,35 @@
 /**
  * test-runner.ts — Test Runner for TypeScript Test Suites
- * @version 1.24.0
+ * @version 1.26.0
+ * v1.26.0 (2026-11-29, U-20261129-008 — spec
+ *          docs/designs/2026-11-29-test-runner-manifest-file-budgets-design.md):
+ *          test-suites.json schema extension — optional top-level `fileBudgets`
+ *          map keyed by test-file BASENAME ({ suite?, test? } ms slots, at least
+ *          one per entry), validated in validateTestSuitesManifest (path-shaped
+ *          keys, empty values, unknown slots and non-positive-integer slots are
+ *          loud errors). Resolves per slot: CLI flag > FILE_TIME_BUDGETS row >
+ *          manifest budget > suite wall > hardcoded default — a project cannot
+ *          silently undercut a Design-Gate-reviewed fleet row. Applies wherever
+ *          the basename runs, INCLUDING builtin suites reached via `include`
+ *          (the co-newbiz axe-sweep.test.ts case: its 900s/60s budget now lives
+ *          in the project-owned manifest instead of a marker-registered
+ *          LOCAL-PATCH row in the delivered runner, which every upgrade wave
+ *          would wipe — CI kill at 300092ms, run 46260732555). Manifest-only
+ *          budgeted files join orderLongestFirst's longest-first head via the
+ *          merged map (fleet rows win the ordering key; ordering is a
+ *          heuristic). Both slots optional and independent; existing manifests
+ *          parse and validate identically (golden compare in
+ *          tests/unit/test-runner-manifest.test.ts).
+ * v1.25.0 (2026-11-29, T-20261129-024): FILE_TIME_BUDGETS gains
+ *          memory-union-verify.test.ts (suite 300s / test 45s, fixture-git
+ *          family). Measured evidence — windows-latest run 46247369988 job
+ *          141297432797 (PR #2263): the file's ENUM-T1 redo-chain regression
+ *          fixture (~110 git spawns: a 24-merge chain built merge-by-merge,
+ *          then the enumeration sweep) was killed by its own 15000ms default
+ *          per-test ceiling at 16957.50ms while the same commit passed the
+ *          ubuntu and macos legs; local arm64 mac runs the file in ~9s. Same
+ *          first-time-entry shape as the T-20261114-008 cohort; ~2.6x headroom
+ *          over the observed worst test, no assertion loosened.
  *
  * v1.24.0 (2026-11-28, T-20261128-002 — spec
  *          docs/designs/2026-11-28-test-suites-schema-extension-design.md):
@@ -525,6 +554,16 @@ const FILE_TIME_BUDGETS: Record<string, { suite: number; test: number }> = {
   // as the v1.21.0 preventive upgrade-prune-removed entry). First-time entry;
   // no test loosened.
   "validate-templates-cv02.test.ts": { suite: 300000, test: 60000 },
+  // v1.25.0 (T-20261129-024, windows-latest run 46247369988 job 141297432797):
+  // memory-union-verify.test.ts joins the fixture-git family — its ENUM-T1
+  // redo-chain regression fixture spawns ~110 git processes (a 24-merge chain
+  // built merge-by-merge, then a 24-merge enumeration sweep + blob reads) and
+  // was killed by its own 15000ms default ceiling at 16957.50ms on win32 while
+  // the same commit passed macos (2m12s leg green) and ubuntu (2m55s leg green);
+  // local arm64 mac runs the file in ~9s. Same FS-pressure shape as the
+  // T-20261114-008 cohort. Family budget 300s / test 45s (first-time entry per
+  // the v1.6.0 convention — ~2.6x headroom over the observed worst test).
+  "memory-union-verify.test.ts": { suite: 300000, test: 45000 },
 };
 
 function getTestFiles(suite: TestSuite): string[] {
@@ -700,17 +739,27 @@ function resolveBatchSize(): number {
  * (suite and test slots independently); otherwise the suite's wall — a
  * built-in suite's `timeout` field or a declared suite's v1.24.0 `timeout`
  * key — fills the suite slot and the bun per-test ceiling keeps its default.
- * Exported pure for the composition unit tests; `executeFileStep` binds the
- * live arguments. */
+ * v1.26.0 inserts the manifest's `fileBudgets` map (design
+ * 2026-11-29-test-runner-manifest-file-budgets-design §2.1) between the fleet
+ * row and the suite wall: CLI flag > fleet row > manifest budget > suite wall >
+ * hardcoded default, each slot resolving independently. A project must not be
+ * able to silently undercut a Design-Gate-reviewed fleet row, so the manifest
+ * slot only fills what the fleet row leaves open. Exported pure for the
+ * composition unit tests; `executeFileStep` binds the live arguments. */
 export function resolveFileBudgets(
   file: string,
   suiteTimeoutMs: number,
   cliTimeoutMs: number | undefined,
   budgets: Record<string, { suite: number; test: number }> = FILE_TIME_BUDGETS,
+  manifestBudgets?: Record<string, { suite?: number; test?: number }>,
 ): { suite: number; test: number } {
   if (cliTimeoutMs) return { suite: cliTimeoutMs, test: cliTimeoutMs };
   const override = budgets[basename(file)];
-  return { suite: override?.suite ?? suiteTimeoutMs, test: override?.test ?? DEFAULT_TEST_TIMEOUT_MS };
+  const declared = manifestBudgets?.[basename(file)];
+  return {
+    suite: override?.suite ?? declared?.suite ?? suiteTimeoutMs,
+    test: override?.test ?? declared?.test ?? DEFAULT_TEST_TIMEOUT_MS,
+  };
 }
 
 /** Pool default (v1.16.0, design item 4 — SHIPPED AS EVIDENCE-GATED OFF):
@@ -970,17 +1019,21 @@ async function executeBatch(
  * Longest-first dispatch order (v1.15.0): files with a FILE_TIME_BUDGETS row
  * come first (larger suite budget, then larger test budget), then every other
  * file in its original order. The budget is a cheap proxy for "known slow".
+ * v1.26.0 widens the budget map to accept optional slots — `executeFileStep`
+ * passes `{ ...manifest.fileBudgets, ...FILE_TIME_BUDGETS }` so a
+ * manifest-only budgeted file joins the head; a missing slot ranks as 0.
  * Pure and stable; does not mutate the input.
  */
 export function orderLongestFirst(
   files: string[],
-  budgets: Record<string, { suite: number; test: number }> = FILE_TIME_BUDGETS,
+  budgets: Record<string, { suite?: number; test?: number }> = FILE_TIME_BUDGETS,
 ): string[] {
   const rank = (file: string) => budgets[basename(file)];
   return files
     .map((file, index) => ({ file, index, b: rank(file) }))
     .sort((x, y) => {
-      if (x.b && y.b) return y.b.suite - x.b.suite || y.b.test - x.b.test || x.index - y.index;
+      if (x.b && y.b)
+        return (y.b.suite ?? 0) - (x.b.suite ?? 0) || (y.b.test ?? 0) - (x.b.test ?? 0) || x.index - y.index;
       if (x.b) return -1;
       if (y.b) return 1;
       return x.index - y.index;
@@ -1159,6 +1212,14 @@ export interface TestSuitesManifest {
   suites: DeclaredSuite[];
   quarantine: QuarantineEntry[];
   optOut?: { reason: string; ticket: string; review: string };
+  /** v1.26.0 (design 2026-11-29-test-runner-manifest-file-budgets-design §2):
+   * optional project-declared per-file kill budgets keyed by test-file BASENAME
+   * (not a path) — { suite?: ms, test?: ms }, at least one slot per entry.
+   * Applies wherever that basename runs, including builtin suites reached via
+   * `include` (the surface per-suite keys cannot reach: suite names may not
+   * shadow builtins). Resolution per slot: CLI flag > FILE_TIME_BUDGETS row >
+   * manifest budget > suite wall > hardcoded default. */
+  fileBudgets?: Record<string, { suite?: number; test?: number }>;
 }
 
 const BUILTIN_SPECIALIZED = ["integration", "scenarios", "scripts"];
@@ -1166,7 +1227,7 @@ const RESERVED_SUITE_NAMES = ["all", "common", "unit", ...BUILTIN_SPECIALIZED];
 const SUITE_TYPES = ["bun-test", "command", "workspace"];
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SUITE_NAME_RE = /^[a-z0-9][a-z0-9_-]*$/;
-const MANIFEST_KEYS = ["version", "include", "suites", "quarantine", "optOut"];
+const MANIFEST_KEYS = ["version", "include", "suites", "quarantine", "optOut", "fileBudgets"];
 const SUITE_KEYS = ["name", "type", "dirs", "command", "os", "sequential", "timeout"];
 const QUARANTINE_KEYS = ["path", "ticket", "reason", "expires"];
 
@@ -1311,6 +1372,55 @@ export function validateTestSuitesManifest(raw: unknown, runDate: Date = new Dat
       for (const key of Object.keys(o)) {
         if (!["reason", "ticket", "review"].includes(key))
           errors.push(`test-suites.json: "optOut": unknown key "${key}"`);
+      }
+    }
+  }
+
+  // v1.26.0: optional top-level `fileBudgets` — project-declared per-file kill
+  // budgets keyed by test-file BASENAME (design
+  // 2026-11-29-test-runner-manifest-file-budgets-design §2.3). The runtime looks
+  // files up by basename, so a path-shaped key can never match: rejected
+  // fail-closed instead of silently dead.
+  if (raw.fileBudgets !== undefined) {
+    const fb = raw.fileBudgets;
+    if (!isObj(fb)) {
+      errors.push(
+        `test-suites.json: "fileBudgets" must be an object mapping test-file basenames to { suite, test } budgets (ms)`,
+      );
+    } else {
+      for (const [key, value] of Object.entries(fb)) {
+        if (
+          key === "" ||
+          key.includes("/") ||
+          key.includes("\\") ||
+          key.split(/[\\/]/).includes("..") ||
+          /^[A-Za-z]:/.test(key)
+        ) {
+          errors.push(`test-suites.json: fileBudgets "${key}": key must be a test-file basename, not a path`);
+        }
+        if (!isObj(value)) {
+          errors.push(
+            `test-suites.json: fileBudgets "${key}": value must be an object with optional "suite" and "test" budgets (ms)`,
+          );
+          continue;
+        }
+        for (const slot of Object.keys(value)) {
+          if (slot !== "suite" && slot !== "test") {
+            errors.push(
+              `test-suites.json: fileBudgets "${key}": unknown budget slot "${slot}" ("suite" and "test" only)`,
+            );
+          } else {
+            const ms = (value as Record<string, unknown>)[slot];
+            if (typeof ms !== "number" || !Number.isInteger(ms) || ms <= 0) {
+              errors.push(
+                `test-suites.json: fileBudgets "${key}": "${slot}" must be a positive integer (milliseconds)`,
+              );
+            }
+          }
+        }
+        if (Object.keys(value).length === 0) {
+          errors.push(`test-suites.json: fileBudgets "${key}": value must set at least one of "suite", "test"`);
+        }
       }
     }
   }
@@ -1818,8 +1928,13 @@ async function executeFileStep(step: Step, ctx: RunContext, counts: RunCounts, o
   const concurrency = isParallel ? Math.max(1, options.concurrency || Math.min(files.length, defaultConcurrency)) : 1;
   const batchingEnabled = step.batching && isParallel && resolveBatchSize() > 0;
   const cliTimeoutMs = options.timeout;
+  // v1.26.0: the manifest's project-declared per-file budgets join the kill
+  // chain (CLI > fleet row > manifest > suite wall > default, per slot) and the
+  // dispatch order (a manifest-only budgeted file sorts into the longest-first
+  // head instead of the alphabetical tail; fleet rows win the ordering key —
+  // ordering is a heuristic, kill budgets resolve per slot in resolveBudgets).
   const resolveBudgets = (file: string): { suite: number; test: number } =>
-    resolveFileBudgets(file, suiteTimeout, cliTimeoutMs);
+    resolveFileBudgets(file, suiteTimeout, cliTimeoutMs, FILE_TIME_BUDGETS, ctx.manifest.fileBudgets);
 
   const modeStr = isParallel ? `parallel (concurrency: ${concurrency})` : "sequential";
   console.log(`Running ${suiteName} suite (${files.length} test file${files.length === 1 ? "" : "s"}, ${modeStr})...`);
@@ -1835,7 +1950,7 @@ async function executeFileStep(step: Step, ctx: RunContext, counts: RunCounts, o
     const execMode = step.execMode;
     if (isParallel && concurrency > 1) {
       try {
-        const dispatchOrder = orderLongestFirst(files);
+        const dispatchOrder = orderLongestFirst(files, { ...ctx.manifest.fileBudgets, ...FILE_TIME_BUDGETS });
         const batchSize = batchingEnabled ? resolveBatchSize() : 0;
         type Job = { kind: "single"; file: string } | { kind: "batch"; files: string[] };
         const jobs: Job[] = [];

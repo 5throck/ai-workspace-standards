@@ -1,4 +1,80 @@
-// @version 1.55.0
+// @version 1.59.0
+// v1.59.0 (2026-11-29, T-20261129-028 — spec
+//          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
+//          fresh-worktree store story for the 3.x gates. Step 3.87 resolves
+//          its stores cwd-relative (memory/, tickets/, tickets/governance are
+//          path.join'd, not root-discovered), and a fresh detached git
+//          worktree shares .git but NOT the store's untracked/ignored halves
+//          (service tickets + archive gitignored; post-branch-point governance
+//          yamls untracked) — so every fresh-worktree landing train FATALed
+//          3.87 until the store was hand-cp'd (7+ trains on 2026-11-29; one
+//          agent misread the degradation as lost tickets and proposed
+//          rewriting memory citations — rejected). Two wording-surface
+//          changes, no detection/exit semantics touched: (1) step 3.88's Arm
+//          A blocking fix string gains the store-presence pointer —
+//          `bun scripts/ticket.ts mirror-store --from <main-checkout-root>`
+//          (ticket.ts v1.20.0, the sanctioned source-pair-locked
+//          byte-identical mirror; restore-file's store-resolution companion) —
+//          so the verbatim-restore recipe no longer dead-ends into 3.87 in a
+//          storeless worktree; (2) the step 3.87 header documents the
+//          degradation and the AUTO-MIRROR RULING: guidance-only, the gates
+//          stay read-only/lock-free (an implicit mirror would mutate state and
+//          take pair locks inside this band and wedge on a foreign-occupied
+//          source store). Option (a) — root-anchored store resolution — was
+//          rejected in the spec: root discovery inside a worktree resolves to
+//          that worktree's own empty tickets/.
+// v1.58.0 (2026-11-29, T-20261129-024 — spec
+//          docs/designs/2026-11-29-memory-union-merge-enumeration-design.md):
+//          steps 2 and 3.88 bump their merge-sweep valve 20 -> 500. With
+//          memory-union-verify v1.9.0, `maxCommits` is the sweep's LOUD hard
+//          safety valve over the date-window enumeration (the helper no
+//          longer truncates the git log by count): 20 silently evicted
+//          interior redo merges — 694bc44d22cc sat at position 49 of 129
+//          memory-touching merges in the 7-day window on 2026-11-29 main —
+//          so their union debt was never scanned (3.88) nor spared (step 2).
+//          Two-line parameter change; step semantics, tiers and repair
+//          guidance unchanged. (Renumbered 1.57.0 -> 1.58.0 at the #2262
+//          merge: main's T-20261129-025 entry landed in the 1.57.0 slot
+//          first.)
+// v1.57.0 (2026-11-29, T-20261129-025 — spec
+//          docs/designs/2026-11-29-session-block-preexisting-exclusion-design.md):
+//          step 2's session-block ## Changes list excludes paths already dirty
+//          at run start that the session did NOT stage as task work
+//          (s0Paths \ agentStagedAtStart) — untracked leftovers of earlier
+//          sessions and unstaged residue no longer read as this session's
+//          changes; staged task work and post-S0 changes are listed unchanged.
+//          Fail-open on snapshot/index read failure (empty exclusion ⇒ the
+//          pre-1.57.0 behavior). Wording of the block format unchanged.
+// v1.56.1 (2026-11-29, T-20261129-021 — spec
+//          docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-C):
+//          the step 3.88 blocking-arm repair guidance gains the locked-restore
+//          pointer — "prefer the locked path: the workspace-root ticket CLI's
+//          restore-file subcommand (ticket.ts restore-file <sourcePath>
+//          [storeDir]; workspace root only)" — for the ticket-file repair
+//          class of the verbatim-restore instruction. Wording-only: the gate's
+//          detection, tiers, and exit semantics are unchanged.
+// v1.56.0 (2026-11-29, U-20261129-005 — spec
+//          docs/designs/2026-11-29-graph-delta-log-l0-promotion-design.md):
+//          NEW STEP 4.64 — Graph Delta Log, inserted between 4.63 (skill
+//          registry sync) and the 4.65 Skill Graph Gate. Runs the delivered
+//          generator scripts/graph-delta-log.ts (v1.1.0, unchanged) in the
+//          only window where its committed-vs-derived docs/skill-graph.json
+//          diff can be non-empty — before 4.65's generate overwrites the
+//          file — persisting docs/graph-deltas/<YYYY>/<date>-<commit>-<scope>.json
+//          when the diff is non-empty (ADR-0084 Decision 7). Advisory by
+//          contract: the generator exits 0 on every failure mode and a
+//          non-zero exit here is a WARN, never a sync failure. Scope is
+//          variant.json's name falling back to 'common' (the generator's
+//          documented root default — absent at the workspace root, the
+//          variant name inside a project checkout), so one delivered wiring
+//          serves both layers. Idempotent per run: same-HEAD re-runs
+//          overwrite the same record; an empty diff writes nothing. This
+//          promotes the invocation co-safety proved at L3 (T-20261030-007,
+//          PR #226, step 4.64, evicted 2026-11-19 by core-script
+//          standardization adjudication T-20261119-003) to L0, where
+//          delivery makes it inherited by every variant instead of
+//          variant-owned. Provenance design:
+//          Projects/co-safety/docs/designs/2026-10-31-graph-delta-log-wiring-design.md.
 // v1.55.0 (2026-11-28, U-20261128-005 — spec
 //          docs/designs/2026-11-28-sync-worktree-robustness-design.md §5):
 //          NEW STEP 3.94 — worktree environment prep (self-provisioning),
@@ -1063,14 +1139,28 @@ try {
 
 let fileLines = "- N/A";
 if (gitStatus) {
-  fileLines = gitStatus
+  // T-20261129-025 (spec docs/designs/2026-11-29-session-block-preexisting-exclusion-design.md):
+  // the session block records THIS session's footprint, not the whole tree's dirt.
+  // Exclude paths already dirty at run start (S0) that the agent did NOT stage as
+  // task work — untracked leftovers of earlier sessions and unstaged residue
+  // predate the session. Staged task work (agentStagedAtStart) and anything that
+  // became dirty after S0 stay listed. Fail-open: unreadable S0 (snapshotFailed)
+  // or unreadable index (agentStagedAtStart === null) ⇒ empty exclusion ⇒ the
+  // pre-1.57.0 list-everything behavior. A fully-excluded run degrades to the
+  // "- N/A" default below — correct for a no-tree-change run.
+  const preExisting = new Set<string>();
+  if (!snapshotFailed && agentStagedAtStart !== null) {
+    for (const p of s0Paths) preExisting.add(p);
+    for (const p of agentStagedAtStart) preExisting.delete(p);
+  }
+  const kept = gitStatus
     .split("\n")
     .filter(Boolean)
-    .map((line) => {
-      const f = line.replace(/^.{2}\s+/, "").trim();
-      return `- \`${f}\` — modified`;
-    })
-    .join("\n");
+    .map((line) => line.replace(/^.{2}\s+/, "").trim())
+    .filter((f) => !preExisting.has(f));
+  if (kept.length > 0) {
+    fileLines = kept.map((f) => `- \`${f}\` — modified`).join("\n");
+  }
 }
 
 let separator = "";
@@ -1154,7 +1244,11 @@ if (hasMarkerForBranch) {
   // by design (fail-safe failure direction: content preserved), which also
   // keeps this step free of GATE_3_88_ACTIVATED_AT — declared after step 2 in
   // this top-level-await script and would TDZ if referenced earlier.
-  const owed = owedBlocks({ sinceDays: 7, maxCommits: 20 });
+  // T-20261129-024: maxCommits is the sweep's LOUD hard safety valve (not a
+  // window cap — see memory-union-verify v1.9.0); sized above any plausible
+  // 7-day flood so it never fires in practice. 20 silently evicted interior
+  // redo merges from the sweep (694bc44d at position 49 of 129 on 2026-11-29).
+  const owed = owedBlocks({ sinceDays: 7, maxCommits: 500 });
   const segmentSource = `<!-- dev-sync:session branch=${sessionBranch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} -->[\\s\\S]*?(?=\\n---\\n|$)`;
   // A same-branch segment parses to exactly one block (no internal '\n---\n';
   // the leading marker comment is not a '## ' line). A segment is owed iff it
@@ -1498,6 +1592,23 @@ if (!generatorRun.ok) {
 //     references that do not match the id shape are out of scope. Absent
 //     memory/ (fresh scaffold) is a documented no-op; absent stores make every
 //     cited id unresolved, which is exactly the silent-loss signal.
+//     v1.59.0 (T-20261129-028, spec
+//     docs/designs/2026-11-29-ticket-store-root-resolution-design.md): the
+//     silent-loss signal has a benign twin — a FRESH DETACHED WORKTREE. The
+//     store dirs here are cwd-relative (path.join, not root-discovered), and
+//     a worktree shares .git but NOT the store's untracked/ignored halves, so
+//     every fresh-worktree landing train FATALed here until the store was
+//     hand-copied (7+ trains on 2026-11-29; one agent misread it as lost
+//     tickets and proposed rewriting memory citations — rejected). The
+//     sanctioned remedy is `bun scripts/ticket.ts mirror-store --from
+//     <main-checkout-root>` (ticket.ts v1.20.0: byte-identical, source
+//     pair-locked, all-or-nothing on conflicts, nothing staged; companion to
+//     restore-file). AUTO-MIRROR RULING: guidance-only — this band stays
+//     read-only/lock-free; dev-sync never mirrors implicitly (an implicit
+//     mirror would mutate state under pair locks here and wedge on a
+//     foreign-occupied source store; spec §3.3). Root-anchored store
+//     resolution was rejected: root discovery inside a worktree resolves to
+//     that worktree's own empty tickets/.
 if (fs.existsSync(path.join("memory"))) {
   const drift = await driftCheck({
     memoryDir: path.join("memory"),
@@ -1543,7 +1654,8 @@ if (fs.existsSync(path.join("memory"))) {
 //     band; absent memory/ is a documented no-op (fresh scaffolds).
 const GATE_3_88_ACTIVATED_AT = "2026-11-05T07:00:00+09:00"; // gate landing instant (PR #1856 commit 2)
 if (fs.existsSync(path.join("memory"))) {
-  const merges = unionScan({ sinceDays: 7, maxCommits: 20, activationIso: GATE_3_88_ACTIVATED_AT });
+  // T-20261129-024: valve sizing — see the owedBlocks call in step 2.
+  const merges = unionScan({ sinceDays: 7, maxCommits: 500, activationIso: GATE_3_88_ACTIVATED_AT });
   const blocking = merges.filter((r) => r.tier === "blocking");
   const historical = merges.filter((r) => r.tier === "historical");
   const repaired = merges.filter((r) => r.tier === "repaired-at-head");
@@ -1555,7 +1667,7 @@ if (fs.existsSync(path.join("memory"))) {
       console.error(`   ${r.file} @ merge ${r.commit.slice(0, 12)}:`);
       for (const f of r.findings) console.error(`     [${f.kind}] ${f.detail}`);
       console.error(
-        `   Fix: compare git show ${r.commit}:${r.file} against git show ${r.commit}^1:${r.file} and git show ${r.commit}^2:${r.file}; restore the named block(s) INTO ${r.file} in the working tree as separate '---'-delimited block(s), verbatim, then re-run /sync — the repair is committed forward (the session-block replace spares union-owed blocks).`,
+        `   Fix: compare git show ${r.commit}:${r.file} against git show ${r.commit}^1:${r.file} and git show ${r.commit}^2:${r.file}; restore the named block(s) INTO ${r.file} in the working tree as separate '---'-delimited block(s), verbatim, then re-run /sync — the repair is committed forward (the session-block replace spares union-owed blocks). For a named block that cites ticket-file repair, prefer the locked path — the workspace-root ticket CLI's restore-file subcommand (ticket.ts restore-file <sourcePath> [storeDir]; byte-identical restore under the ticket pair lock; spec 2026-11-29-ticket-lock-semaphore-v2 §3-C; workspace root only). Running in a fresh git worktree? The live ticket store's gitignored/untracked halves exist only in the checkout they were created in — first bring the store into THIS tree with bun scripts/ticket.ts mirror-store --from <main-checkout-root> (byte-identical, source pair-locked; spec 2026-11-29-ticket-store-root-resolution-design), so the restored blocks' citations resolve at step 3.87.`,
       );
     }
     if (import.meta.main) process.exit(1);
@@ -2223,6 +2335,45 @@ if (isWorkspaceRoot && fs.existsSync("scripts/sync-skill-registries.ts")) {
       if (regSyncErr) console.warn(regSyncErr);
     }
   }
+}
+
+// 4.64 Graph Delta Log — capture the structural diff between the committed
+//     docs/skill-graph.json and a freshly built graph BEFORE the 4.65 gate
+//     regenerates the file (the only window in the pipeline where that diff
+//     can be non-empty). Persists
+//     docs/graph-deltas/<YYYY>/<YYYY-MM-DD>-<commit>-<scope>.json when the
+//     diff is non-empty (ADR-0084 Decision 7, design §5.5); the record is
+//     staged by step 6.5 as pipeline output and lands in this run's commit.
+//     MUST be advisory: the generator exits 0 on every failure mode, and a
+//     non-zero exit here is a WARN, never a sync failure — the channel is
+//     evidence, not a build gate. Scope is variant.json's name, falling back
+//     to 'common' (the generator's documented root default — absent at the
+//     workspace root, the variant name inside a project checkout), so one
+//     delivered wiring serves both layers. Idempotent per run: same-HEAD
+//     re-runs overwrite the same record file; an empty diff writes nothing.
+//     Promoted to L0 per U-20261129-005. Provenance: co-safety
+//     docs/designs/2026-10-31-graph-delta-log-wiring-design.md (T-20261030-007,
+//     PR #226; project-local step evicted 2026-11-19 by T-20261119-003).
+//     Design: docs/designs/2026-11-29-graph-delta-log-l0-promotion-design.md
+if (fs.existsSync("scripts/graph-delta-log.ts")) {
+  console.log("📋 Step 4.64: Graph delta log...");
+  let deltaScope = "common";
+  try {
+    const variantCfg = JSON.parse(fs.readFileSync("variant.json", "utf-8"));
+    if (variantCfg && typeof variantCfg.name === "string" && variantCfg.name) deltaScope = variantCfg.name;
+  } catch {
+    /* keep 'common' when variant.json is absent or unreadable */
+  }
+  const deltaRes = await $`bun scripts/graph-delta-log.ts --scope ${deltaScope}`.nothrow();
+  if (deltaRes.exitCode !== 0) {
+    console.warn(
+      `${YELLOW}⚠️  Step 4.64: graph-delta-log exited ${deltaRes.exitCode} — continuing sync (non-blocking)${RESET}`,
+    );
+  } else {
+    console.log(`${GREEN}✓ Step 4.64: graph delta check complete (record written only on non-empty diff)${RESET}`);
+  }
+} else {
+  console.log("📋 Step 4.64: skipped — graph-delta-log not present in this context");
 }
 
 // 4.65 Skill Graph Gate — generates and verifies skill relationship graph (ADR-0060

@@ -2,14 +2,14 @@
   "name": "co-safety",
   "description": "EHS (Environmental Health & Safety) AI Agent platform for jurisdiction-specific regulatory compliance (country profiles under docs/countries/)",
   "variant_type": "safety",
-  "status": "beta",
+  "status": "stable",
   "version": "0.1.0",
   "inherits_common": "templates/common",
   "created_at": "2026-08-26T23:17:59.587Z",
   "lifecycle": {
-    "statusSince": "2026-08-26",
-    "lastTransition": "Phase A completed on 2026-08-06",
-    "stablePromotedOn": null,
+    "statusSince": "2026-11-30",
+    "lastTransition": "initial → beta on 2026-08-26 (Phase A completed 2026-08-06) → stable on 2026-11-30",
+    "stablePromotedOn": "2026-11-30",
     "betaEngagements": []
   },
   "agents": [
@@ -371,13 +371,10 @@
   },
   "phaseAComplete": true,
   "promotionChecklist": "PROMOTION_CHECKLIST.md",
-  "betaLifecycleSummary": {
-    "betaEngagements": 0,
-    "betaBugs": 0,
-    "betaAgeInMonths": 0,
-    "promotionEligible": false,
-    "missingCriteria": [],
-    "lastSynced": "2026-08-26T23:18:00.672Z"
+  "stablePromotionSummary": {
+    "promotedOn": "2026-11-30",
+    "previousStatus": "beta",
+    "promotionReason": "Owner ruling 2026-11-30 (ADR-0099 path): 3.2 months in beta (template era), root CI green, Nightly Scaffold E2E passed, 22/22 beta-window governance tickets done; machine-floor engagement criterion (3 engagements / 2 months) unmet (betaEngagements empty) and beta-duration criterion explicitly WAIVED by the owner — waived, not claimed; PM-approved promotion recorded in docs/lifecycle/templates/co-safety.md."
   },
   "script_manifest": {
     "variant_scripts_dir": "scripts/co-safety",

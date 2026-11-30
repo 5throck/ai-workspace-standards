@@ -32,7 +32,16 @@
  *         the `.codex/config.toml` ADD_IF_MISSING pin stays as the regression
  *         proof for the documented ADD_IF_MISSING ruling (design D7).
  *
- * @version 1.4.0
+ * v1.5.0 (2026-11-29, U-20261129-003/-004 — adjudication T-20261129-006, spec
+ *         docs/designs/2026-11-29-variant-json-backfill-design.md): variant.json
+ *         reclassification pins — ADD_IF_MISSING on TEMPLATE TREE SYNC
+ *         (seed-when-absent / withhold-when-present); the remaining
+ *         PROJECT_STATE members keep their classification; the fleet
+ *         exclusion invariant (co-abap-plugin stays out of every fleet loop,
+ *         DEC-20261107-01) is pinned so the reclassification can never reach
+ *         non-member projects through automated machinery.
+ *
+ * @version 1.5.0
  */
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -47,12 +56,14 @@ import {
   PLACEHOLDER_ALLOWLIST,
   SCAFFOLD_COMMON_OWNED_FILES,
   DECISION_SEVERITY_CONTRACT,
+  isDeliveryPolicy,
   isExtendsStub,
   mergeSettingsData,
   mergeSettingsJson,
   resolveClaim,
   tombstoneGuard,
 } from '../../scripts/lib/upgrade-policy.ts';
+import { excludedFleetIds, isFleetMember } from '../../scripts/lib/fleet.ts';
 import { readFileSync } from 'node:fs';
 
 const workspaceRoot = resolve(import.meta.dir, '..', '..');
@@ -195,9 +206,27 @@ describe('upgrade-policy resolveClaim — PRESERVE / PROJECT_STATE / TEMPLATE_ON
   });
 
   test('runtime / generated state never delivered', () => {
-    for (const rel of ['package.json', 'bun.lock', 'variant.json', 'memory/2026-01-01.md', 'docs/countries/ACTIVE.md']) {
+    // v1.58.0 (U-20261129-003/-004): variant.json left PROJECT_STATE_FILES for
+    // ADD_IF_MISSING_FILES — pinned in its own describe block below.
+    for (const rel of ['package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'memory/2026-01-01.md', 'docs/countries/ACTIVE.md']) {
       expect(resolveClaim(rel, VARIANT).policy).toBe('PROJECT_STATE');
     }
+  });
+
+  test('variant.json is ADD_IF_MISSING on TEMPLATE TREE SYNC (U-20261129-003/-004, v1.58.0)', () => {
+    // Adjudication T-20261129-006: the registry SSOT is seeded when a project
+    // lacks it (templates/<variant>/variant.json is the byte source) and
+    // withheld when present (project-wins — consumption stamps, skill_manifest
+    // pins, lifecycle blocks are project-operated state).
+    expect(resolveClaim('variant.json', VARIANT)).toEqual({ policy: 'ADD_IF_MISSING', pass: TEMPLATE_TREE_SYNC_PASS });
+    expect(resolveClaim('variant.json', 'co-hr')).toEqual({ policy: 'ADD_IF_MISSING', pass: TEMPLATE_TREE_SYNC_PASS });
+    expect(resolveClaim('variant.json', 'co-news')).toEqual({ policy: 'ADD_IF_MISSING', pass: TEMPLATE_TREE_SYNC_PASS });
+    // Variantless callers (adopt-plan deriveDeliveredPaths uses resolveClaim(rel))
+    // resolve identically.
+    expect(resolveClaim('variant.json')).toEqual({ policy: 'ADD_IF_MISSING', pass: TEMPLATE_TREE_SYNC_PASS });
+    // Delivery policy — the coverage validator's placeholder/JSON gates now apply
+    // (both pass: the template manifests carry no {{tokens}} and parse as JSON).
+    expect(isDeliveryPolicy(resolveClaim('variant.json').policy)).toBe(true);
   });
 
   test('scripts-snapshot.json is REGENERATED, not frozen project state (U-20261006-001)', () => {
@@ -233,6 +262,20 @@ describe('upgrade-policy resolveClaim — PRESERVE / PROJECT_STATE / TEMPLATE_ON
       policy: 'WORKSPACE',
       pass: 'TEMPLATE TREE SYNC',
     });
+  });
+});
+
+describe('upgrade-policy variant.json reclassification — exclusion invariance (U-20261129-003/-004)', () => {
+  // Adjudication T-20261129-006 ruling 4: co-abap-plugin does NOT get a
+  // variant.json — DEC-20261107-01 rules it a plugin distribution project, not a
+  // template-derived variant. The reclassification only changes how the upgrade
+  // engine delivers variant.json to fleet-machinery targets; lib/fleet.ts is the
+  // sole membership code path, so pinning the exclusion against the REAL
+  // docs/fleet-membership.json proves the seed can never reach non-member
+  // projects through any automated surface.
+  test('co-abap-plugin stays excluded from the fleet (DEC-20261107-01)', () => {
+    expect(excludedFleetIds(workspaceRoot).has('co-abap-plugin')).toBe(true);
+    expect(isFleetMember('co-abap-plugin', excludedFleetIds(workspaceRoot))).toBe(false);
   });
 });
 

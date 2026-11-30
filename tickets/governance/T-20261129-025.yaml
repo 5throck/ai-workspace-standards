@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: T-20261129-025
+kind: manual
+title: >-
+  dev-sync session memory blocks list pre-existing untracked files as session
+  changes — observed in co-consult PR #142's commit (W3b sweep); a hardening
+  pass should exclude files that were untracked before the session started from
+  the session-block change list
+priority: low
+status: done
+attempts: 0
+created_at: '2026-11-29T17:31:05.347+09:00'
+history:
+  - at: '2026-11-29T17:31:05.347+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-29T18:10:20.686+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T18:10:20.709+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-29T20:55:32.125+09:00'
+    from: review
+    to: done
+result: >-
+  dev-sync v1.57.0 landed via PR #2262 (merge 5d0f40c33, real CI green 3-leg +
+  gitleaks): step-2 session-block Changes list now excludes the S0 pre-run dirty
+  set minus the task-staged set (s0Paths minus agentStagedAtStart) —
+  pre-existing untracked/unstaged files no longer read as session changes,
+  staged task work and post-S0 changes unchanged, fail-open on snapshot/index
+  failure. Spec 2026-11-29-session-block-preexisting-exclusion-design approved
+  in-train; tests/unit/dev-sync-session-block-preexisting.test.ts (6 cases a-d +
+  fail-open + graceful N/A) plus full unit suite 397 files / 5630 tests green
+  local and CI.
+error: null

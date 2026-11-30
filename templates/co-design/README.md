@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 5d817df7730cb709661886d483384a4594cfbb28ab5fcebebebb8dcb8520efc8
+content_hash: fa82d24cc0cd968fd41794244e91ae6ecdf5461c360e31c48edb8848908230b4
 ---
 
 # co-design
@@ -63,6 +63,44 @@ See [docs/user-guide.md](docs/user-guide.md) for a practical, task-oriented walk
 - **`tokens.json`** — the design-token SSOT (color, typography, spacing, borderRadius, shadow), compiled by `scripts/compile-tokens.ts` into CSS custom properties and typed TS constants. Theme presets (`dark`, `high-contrast`) live under the reserved `themes` key and compile to `[data-theme="<name>"]` CSS blocks — consumers switch themes via the `data-theme` attribute; layout tokens are theme-invariant ([DESIGN-R2]).
 - **`playground/`** — a minimal Vite dev server wired to the compiled tokens for live preview during design phases. See [playground/README.md](playground/README.md) for quickstart and the token wiring diagram; runs inside a scaffolded co-design project.
 
+## Automation and Scripts
+
+Registered TypeScript scripts run with Bun (`bun scripts/<name>.ts`); the authoritative registry is [`scripts/SCRIPTS.md`](scripts/SCRIPTS.md). Highlights:
+
+- `scripts/audit.ts` — the governance audit gate run by CI
+- `scripts/dev-sync.ts` — the `/sync` pipeline (lifecycle, audit, publish, commit, PR)
+- `scripts/test-runner.ts` — declared test suites (drives the CI unit-tests job)
+- `scripts/verify-readme-sync.ts` — README.md ↔ README_ko.md translation-hash parity gate
+- _(Variant-specific script highlights — replace this line.)_
+
+## Testing and CI
+
+CI (`.github/workflows/ci.yml`) runs on PRs and pushes to `main`, plus manual `workflow_dispatch`:
+
+| Job | What it runs |
+|-----|--------------|
+| Documentation Audit | `bun scripts/audit.ts` |
+| Dependency Audit | vulnerability audit + external-dependency manifest gate |
+| Secret Scan | gitleaks |
+| Unit Tests | `bun scripts/test-runner.ts all` |
+
+Locally: `bun run test:unit`, `bun run test` (integration), `bun run test:e2e` (scenarios).
+
+## Documentation Map
+
+| Path | Contents |
+|------|----------|
+| `docs/context.md` | SSOT architecture, standards, and workflow |
+| `docs/user-guide.md` (+ `_ko`) | Task-oriented walkthrough |
+| `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | Inter-skill relations; declared skills/scripts SSOT |
+| `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | Governance and design artifacts |
+
+_(Variant-specific documentation paths — extend this table.)_
+
+## What's New
+
+- _(Add dated highlights here after each release — e.g. `**vX.Y.Z** (YYYY-MM-DD) — summary`.)_
+
 ## How to Collaborate
 
 Working with us is structured to maximize quality and prevent collisions. Here is our standard workflow:
@@ -96,4 +134,4 @@ This variant focuses on UI/UX design, design systems, prototyping, and design ha
 
 ---
 
-*Last Updated: 2026-11-02*
+*Last Updated: 2026-11-30*

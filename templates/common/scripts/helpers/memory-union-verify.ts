@@ -1,5 +1,81 @@
 #!/usr/bin/env bun
-// @version 1.7.0
+// @version 1.9.0
+// v1.9.0 (2026-11-29, T-20261129-024 — design
+//          docs/designs/2026-11-29-memory-union-merge-enumeration-design.md):
+//          the merge-window enumeration gap. listMemoryMerges' window was a
+//          HEAD-rooted `git log --merges --full-history --since -n
+//          maxCommits -- memory` — a recency-ordered PREFIX of HEAD
+//          ancestry, not a graph-derived set of recent merges. Redo chains
+//          orphan merges from that prefix: an interior redo merge (created
+//          on the PR branch by merging main INTO the branch, landed on main
+//          only via the final redo merge's SECOND parent — the #2235 shape,
+//          5b0130650←694bc44d←8f1a005ea) is older-dated than the merge flood
+//          and silently falls past the `-n` cap, so its union debt is never
+//          scanned by step 3.88 and never spared by step 2. Live evidence at
+//          origin/main 0e4a4f033: 129 memory-touching merges in the 7-day
+//          window, 694bc44d sorting at position 49 — outside `-n 20` while
+//          being an ancestor of HEAD with unrepaired debt. Fix: drop the
+//          count cap from the git log entirely — the `--since` date window
+//          (still bounded, no full-history scan) is the sole enumeration
+//          bound, because ANY date-ordered count prefix evicts interior
+//          merges once the flood exceeds the cap (a depth-bounded parent
+//          walk was implemented first and REJECTED: with the linking redo
+//          merge itself at position 48/129, no depth-2 walk from the top-20
+//          seeds reaches the interior merge — the prefix cut, not ancestry,
+//          is the root cause). `maxCommits` becomes the LOUD hard safety
+//          valve (MERGE_SWEEP_HARD_CAP-class sizing, callers now pass 500):
+//          when the date-window enumeration exceeds it the sweep truncates
+//          at the cap with ONE WARN naming the consequence — truncation is
+//          observable, never silent (silence was the defect, not the
+//          bound's existence). Callers: dev-sync steps 2 and 3.88 bump their
+//          valve 20 -> 500 (dev-sync 1.57.0); tier arms, satisfaction
+//          predicates and the sinceDays<=0/maxCommits<=0 off-switch are
+//          untouched. Sweep cost: bounded by the date window (129 merges x
+//          2 diff-tree calls today on this repo), never by history length.
+//          Pinned by ENUM-T1..T4 in tests/unit/memory-union-verify.test.ts —
+//          ENUM-T4 (loud truncation) is the cross-version RED at 1.8.0 /
+//          GREEN at 1.9.0 pin; ENUM-T1 pins whole-window coverage (24/24
+//          merges in the redo-chain flood fixture, interior included and
+//          scanned). The live silent-orphan defect (694bc44d outside `-n 20`
+//          on origin/main) cannot recur: the tail is either enumerated or
+//          loudly warned.
+// v1.8.0 (2026-11-29, T-20261129-019 — design
+//          docs/designs/2026-11-29-memory-union-satisfaction-design.md):
+//          the dropped-block satisfaction defect. The gate's findings
+//          enumerate drops against the MERGED BLOB
+//          (droppedBlocks(ours, theirs, merged) inside verifyUnion), but
+//          repairedAtHead's v1.1.0 satisfaction enumerated drops against the
+//          FULL parent union vs the WORKING TREE. When a merge DELIVERED a
+//          parent block that the worktree later lost (the non-merge-loss
+//          class the gate's own design §5.3 documents as undetectable), that
+//          block was never printed by the findings yet still failed the
+//          predicate: restoring every NAMED block left the group FATAL
+//          forever — the printed Fix guidance was unsatisfiable. Evidence
+//          (2026-11-29): merges 694bc44d/85391583d/ef741b7db/5b0130650 (the
+//          #2235/#2238 redo trains) — byte-for-byte restores of the named
+//          'Skills Used' blocks in two worktrees kept the gate failing,
+//          because the docs branch's 'Session Summary' block (delivered by
+//          the merge, later lost by the redo chain) sat in the full-union
+//          debt the findings never mention. This is the v1.5.0 head-side
+//          principle (owedBlocks keys on MERGE-TIME debt, not worktree debt,
+//          or sparing is "unfireable in the very deadlock it exists to
+//          close") applied to the repair predicate: repairedAtHead now takes
+//          `merged` and its satisfaction set is exactly the printed debt —
+//          droppedBlocks(ours, theirs, merged) — checked against the head
+//          content under the UNCHANGED match rules (exact text, or
+//          heading+firstLine for headed blocks, plus the un-headed
+//          absorption tolerance). The match rule is now one shared
+//          matchesAny() used by droppedBlocks, repairedAtHead and
+//          owedBlocks' oursCarries (three drift-prone copies before —
+//          the satisfaction predicate MUST use the same matcher the
+//          findings use). Not changed: droppedBlocks itself, verifyUnion
+//          findings, owedBlocks entries, all tier arms, the window bounds
+//          (7 days/20 merges — already bounded). Signature note: `merged`
+//          is REQUIRED (repaired semantics are meaningless without the
+//          merge blob the damage is measured on); the only callers are
+//          unionScan's two tier arms + tests. Pinned by RV-T1..T3 and
+//          T19-E2E (RED at 1.7.0 / GREEN at 1.8.0) in
+//          tests/unit/memory-union-verify.test.ts.
 // v1.7.0 (2026-11-23, T-20261123-009 — design
 //          docs/designs/2026-11-23-fleet-graph-machinery-batch-design.md §2): the
 //          step-2 sparing inventory learns the merge-delivered class. The PR #2160
@@ -365,6 +441,18 @@ export function verifyUnion(opts: { file: string; ours: string; theirs: string; 
   return findings;
 }
 
+/** The v1.8.0 shared block-presence matcher (T-20261129-019): exact trimmed
+ * text first, then heading+firstLine for headed blocks — ONE definition used
+ * by droppedBlocks, repairedAtHead and owedBlocks' oursCarries, so the
+ * satisfaction predicate cannot drift from the matcher the findings use
+ * (three verbatim copies before this version). */
+function matchesAny(candidates: MemoryBlock[], block: MemoryBlock): boolean {
+  return (
+    candidates.some((m) => m.text === block.text) ||
+    candidates.some((m) => m.heading === block.heading && m.heading !== "" && m.firstLine === block.firstLine)
+  );
+}
+
 /** The parent-owed blocks MISSING from `head` content under verifyUnion's
  * strict rules (exact text, or heading+firstLine for headed blocks).
  * Parent-labeled so repair tooling can attribute the debt. */
@@ -374,16 +462,13 @@ export function droppedBlocks(
   head: string,
 ): Array<{ parent: "ours" | "theirs"; block: MemoryBlock }> {
   const headBlocks = parseBlocks(head);
-  const matchesHead = (block: MemoryBlock): boolean =>
-    headBlocks.some((m) => m.text === block.text) ||
-    headBlocks.some((m) => m.heading === block.heading && m.heading !== "" && m.firstLine === block.firstLine);
   const dropped: Array<{ parent: "ours" | "theirs"; block: MemoryBlock }> = [];
   for (const [parent, content] of [
     ["ours", ours],
     ["theirs", theirs],
   ] as const) {
     for (const block of parseBlocks(content)) {
-      if (matchesHead(block)) continue;
+      if (matchesAny(headBlocks, block)) continue;
       dropped.push({ parent, block });
     }
   }
@@ -403,7 +488,7 @@ export interface OwedBlock {
   /** Which parent owes the block. For "merge-drop" entries this is the parent
    * whose block is missing from the merged blob. For "merged-present" entries
    * it is INFORMATIONAL-ONLY: "ours" when the ours parent carries the block
-   * verbatim (droppedBlocks.matchesHead fingerprint rules), "theirs"
+   * verbatim (the matchesAny fingerprint rules), "theirs"
    * otherwise (a resolution-authored block in neither parent gets "theirs"). */
   parent: "ours" | "theirs";
   /** The owed block (text / heading / firstLine — droppedBlocks' match keys). */
@@ -472,12 +557,11 @@ export function owedBlocks(opts: { sinceDays: number; maxCommits: number; cwd?: 
       }
       // v1.7.0 merged-present: the blocks the merge DELIVERED into the
       // committed state. `parent` is informational-only — ours when the ours
-      // parent carries the block under matchesHead's fingerprint rules (exact
-      // text, or heading+firstLine for headed blocks), "theirs" otherwise.
+      // parent carries the block under the matchesAny fingerprint rules
+      // (exact text, or heading+firstLine for headed blocks), "theirs"
+      // otherwise.
       const oursBlocks = parseBlocks(ours ?? "");
-      const oursCarries = (block: MemoryBlock): boolean =>
-        oursBlocks.some((m) => m.text === block.text) ||
-        oursBlocks.some((m) => m.heading === block.heading && m.heading !== "" && m.firstLine === block.firstLine);
+      const oursCarries = (block: MemoryBlock): boolean => matchesAny(oursBlocks, block);
       for (const block of parseBlocks(merged)) {
         owed.push({
           commit: target.commit,
@@ -494,21 +578,35 @@ export function owedBlocks(opts: { sinceDays: number; maxCommits: number; cwd?: 
 }
 
 /**
- * The T-20261105-002 repair-completion predicate: TRUE when every
- * parent-owed block from droppedBlocks(ours, theirs, head) is accounted for
- * in the working-tree/head content under the strict rules PLUS the
- * absorption tolerance — an UN-HEADED parent block (the single-line
- * pause-window-note class) counts as restored when its trimmed text appears
- * VERBATIM inside the head content (absorbed into a headed session block).
- * Headed parent blocks are NEVER satisfied by containment: a heading must
- * match by heading+firstLine, so containment alone cannot fake a headed
- * block's presence.
+ * The T-20261105-002 repair-completion predicate, v1.8.0 semantics
+ * (T-20261129-019): TRUE when every block of the PRINTED merge-time debt —
+ * droppedBlocks(ours, theirs, merged), the exact enumeration verifyUnion's
+ * findings tier on — is accounted for in the working-tree/head content
+ * under the strict rules PLUS the absorption tolerance. Before v1.8.0 the
+ * predicate enumerated the FULL parent union vs the worktree, silently
+ * re-opening the undetectable non-merge-loss class (design §5.3) inside the
+ * satisfaction check: a merge-delivered block later lost from the worktree
+ * is never printed by the findings, so demanding it made the printed Fix
+ * guidance unsatisfiable (the 2026-11-29 redo-train FATAL loop).
+ *
+ * Match rules (unchanged, now shared as matchesAny): exact trimmed text, or
+ * heading+firstLine for headed blocks; an UN-HEADED debt block (the
+ * single-line pause-window-note class) additionally counts as restored when
+ * its trimmed text appears VERBATIM inside the head content (absorbed into
+ * a headed session block). Headed debt is NEVER satisfied by containment: a
+ * heading must match by heading+firstLine, so containment alone cannot fake
+ * a headed block's presence.
+ *
+ * `merged` is REQUIRED: repair semantics are meaningless without the merge
+ * blob the damage (and the printed findings) are measured on.
  */
-export function repairedAtHead(opts: { ours: string; theirs: string; head: string }): boolean {
-  const { ours, theirs, head } = opts;
-  const dropped = droppedBlocks(ours, theirs, head);
+export function repairedAtHead(opts: { ours: string; theirs: string; merged: string; head: string }): boolean {
+  const { ours, theirs, merged, head } = opts;
+  const dropped = droppedBlocks(ours, theirs, merged); // the PRINTED debt, not the worktree delta
   if (dropped.length === 0) return true;
+  const headBlocks = parseBlocks(head);
   for (const { block } of dropped) {
+    if (matchesAny(headBlocks, block)) continue;
     if (block.heading !== "") return false; // headed debt: strict rule only
     if (!head.includes(block.text)) return false; // un-headed debt: absorbed verbatim?
   }
@@ -615,16 +713,38 @@ function git(args: string[], cwd: string, opts?: { absentOk?: boolean }): string
   return res.stdout.toString();
 }
 
-/** Bounded Arm A sweep: merge commits from the last `sinceDays` days (max
- * `maxCommits`), touching anything under memory/, with the touched flat
- * non-exempt memory logs enumerated against each parent. A repo without
- * merge commits touching memory returns an empty list (documented no-op). */
+/** v1.9.0 hard safety valve on the date-window enumeration (T-20261129-024,
+ * design §3): a ceiling for pathological floods, sized far above any
+ * plausible `--since` window so it never fires in practice. Truncation is
+ * LOUD (one WARN naming the consequence) — the v1.8.0-and-before failure was
+ * not the existence of a bound but its SILENCE. */
+const MERGE_SWEEP_HARD_CAP = 500;
+
+/** Bounded Arm A sweep: merge commits from the last `sinceDays` days (the
+ * date window is the enumeration bound — no count truncation), touching
+ * anything under memory/, with the touched flat non-exempt memory logs
+ * enumerated against each parent. A repo without merge commits touching
+ * memory returns an empty list (documented no-op).
+ *
+ * v1.9.0 (T-20261129-024): the enumeration WAS a HEAD-rooted
+ * `git log -n maxCommits` prefix — a recency-ordered slice of HEAD ancestry,
+ * not a graph-derived set of recent merges. Interior redo merges (landed on
+ * main only via a later merge's SECOND parent — the #2235 shape,
+ * 5b0130650←694bc44d←8f1a005ea — and older-dated than the merge flood)
+ * silently fell past the `-n` cap, so their union debt was never scanned by
+ * step 3.88 and never spared by step 2. Live evidence at origin/main
+ * 0e4a4f033: 129 memory-touching merges in the 7-day window, 694bc44d at
+ * position 49 — outside `-n 20` while being an ancestor of HEAD with
+ * unrepaired debt. Fix: drop the count cap from the git log entirely; the
+ * `--since` date window (still bounded — no full-history scan) is the sole
+ * enumeration bound, and `maxCommits` becomes the LOUD hard safety valve:
+ * when the date-window enumeration exceeds it, the sweep truncates at the
+ * cap with one WARN naming the consequence (never silent). Callers size the
+ * valve above any plausible flood (dev-sync: 500). */
 export function listMemoryMerges(opts: { sinceDays: number; maxCommits: number; cwd?: string }): MergeScanTarget[] {
   // Non-positive window disables the sweep entirely — git's --since is >=
   // semantics, so "0 days" would still include same-instant commits; the
-  // bounded-window contract needs a hard off-switch (and maxCommits=0 already
-  // falls out naturally from `-n 0`... which git treats as unlimited, hence
-  // the explicit guard below too).
+  // bounded-window contract needs a hard off-switch.
   if (opts.sinceDays <= 0 || opts.maxCommits <= 0) return [];
   const cwd = opts.cwd ?? process.cwd();
   const logOut = git(
@@ -637,8 +757,9 @@ export function listMemoryMerges(opts: { sinceDays: number; maxCommits: number; 
       // needs to bless) would silently vanish from the sweep without it.
       "--full-history",
       `--since=${opts.sinceDays} days`,
-      "-n",
-      String(opts.maxCommits),
+      // v1.9.0: deliberately NO `-n` here — a count cap truncates in
+      // reverse-commit-date order and evicts interior redo merges (older-
+      // dated than the flood) from the sweep; see the function doc.
       "--format=%H %P",
       "--",
       "memory",
@@ -646,12 +767,26 @@ export function listMemoryMerges(opts: { sinceDays: number; maxCommits: number; 
     cwd,
   );
   if (logOut === null) return [];
-  const targets: MergeScanTarget[] = [];
+  const candidates: Array<{ commit: string; parents: string[] }> = [];
   for (const line of logOut.split("\n")) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     const [commit, ...parents] = trimmed.split(/\s+/);
     if (parents.length < 2) continue; // defensive: --merges guarantees >= 2
+    candidates.push({ commit, parents });
+  }
+  if (candidates.length > opts.maxCommits) {
+    // The valve firing means the flood exceeded the caller's sizing — report
+    // it loudly instead of silently orphaning the tail (the v1.8.0 defect
+    // shape). The head of the list is the newest merges; the tail debt ages
+    // out with the window either way, but the operator must know.
+    console.warn(
+      `⚠️  memory-union-verify: merge sweep hit the hard safety valve — ${candidates.length} memory-touching merges in the ${opts.sinceDays}-day window, truncating at ${opts.maxCommits}; the tail merges' union debt is NOT scanned this run`,
+    );
+    candidates.length = opts.maxCommits;
+  }
+  const targets: MergeScanTarget[] = [];
+  for (const { commit, parents } of candidates) {
     const touched = new Set<string>();
     for (const parent of parents) {
       const diffOut = git(["diff-tree", "-r", "--name-only", parent, commit], cwd);
@@ -760,7 +895,7 @@ export function unionScan(opts: {
         let effectiveTier: MergeScanResult["tier"] = tier;
         try {
           const worktreeContent = readFileSync(join(cwd, file), "utf8");
-          if (repairedAtHead({ ours: ours ?? "", theirs: theirs ?? "", head: worktreeContent })) {
+          if (repairedAtHead({ ours: ours ?? "", theirs: theirs ?? "", merged, head: worktreeContent })) {
             effectiveTier = "repaired-at-head";
           }
         } catch {
@@ -771,7 +906,7 @@ export function unionScan(opts: {
           // destroyed), so the repaired-at-head check runs against it.
           try {
             const archivedContent = readFileSync(join(cwd, "memory", "archive", basename(file)), "utf8");
-            if (repairedAtHead({ ours: ours ?? "", theirs: theirs ?? "", head: archivedContent })) {
+            if (repairedAtHead({ ours: ours ?? "", theirs: theirs ?? "", merged, head: archivedContent })) {
               effectiveTier = "repaired-at-head";
             }
           } catch {

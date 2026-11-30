@@ -2,14 +2,14 @@
   "name": "co-news",
   "description": "Business/finance journalism variant for economics reporters covering listed companies — synthesizes regulator financial disclosures (DART via the k-dart skill under the KR country profile in docs/countries/) and commercial-law research (k-law under KR) into fact-checked, naturally human-written articles (output language follows project i18n settings; the KR profile defaults to ko) with financial infographics for readers including listed-company IR staff, CFOs/executives, and PE/VC/bank finance professionals.",
   "variant_type": "collaboration",
-  "status": "beta",
+  "status": "stable",
   "version": "0.1.0",
   "inherits_common": "templates/common",
   "created_at": "2026-08-10T00:00:00.000Z",
   "lifecycle": {
-    "statusSince": "2026-08-10",
-    "lastTransition": "initial → beta on 2026-08-10",
-    "stablePromotedOn": null,
+    "statusSince": "2026-11-30",
+    "lastTransition": "initial → beta on 2026-08-10 → stable on 2026-11-30",
+    "stablePromotedOn": "2026-11-30",
     "betaEngagements": []
   },
   "agents": [
@@ -173,13 +173,10 @@
   },
   "phaseAComplete": true,
   "promotionChecklist": "PROMOTION_CHECKLIST.md",
-  "betaLifecycleSummary": {
-    "betaEngagements": 0,
-    "betaBugs": 0,
-    "betaAgeInMonths": 0,
-    "promotionEligible": false,
-    "missingCriteria": [],
-    "lastSynced": "2026-08-11T15:23:46.126Z"
+  "stablePromotionSummary": {
+    "promotedOn": "2026-11-30",
+    "previousStatus": "beta",
+    "promotionReason": "Owner ruling 2026-11-30 (ADR-0099 path): 3.7 months in beta, root CI green, Nightly Scaffold E2E passed, 12/12 beta-window governance tickets done; machine-floor engagement criterion (2 engagements / 2 months) unmet (betaEngagements empty) and beta-duration criterion explicitly WAIVED by the owner — waived, not claimed; PM-approved promotion recorded in docs/lifecycle/templates/co-news.md."
   },
   "deg_conformance": "core",
   "process_manifest": {

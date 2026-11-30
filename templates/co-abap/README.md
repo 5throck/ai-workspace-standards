@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 96cbdc1c519e1fa9751ec438bc2d8defca5ca43bcebcf7554c5a3600a2e3c161
+content_hash: 3d2a9eed548295fccc1d82b434fd96dd95dc1c0c18a73e575cea7907b82a6541
 ---
 
 # co-abap
@@ -83,6 +83,44 @@ Your partners consist of specialized agents, each with a distinct role. The **Pr
 - **desktop-app-fallback**: Manual Post-Write QA chain for Claude Code Desktop App (hooks don't fire).
 - **source-command-celebrate**: Celebrate the successful completion of a task to boost team morale.
 
+## Automation and Scripts
+
+Registered TypeScript scripts run with Bun (`bun scripts/<name>.ts`); the authoritative registry is [`scripts/SCRIPTS.md`](scripts/SCRIPTS.md). Highlights:
+
+- `scripts/audit.ts` — the governance audit gate run by CI
+- `scripts/dev-sync.ts` — the `/sync` pipeline (lifecycle, audit, publish, commit, PR)
+- `scripts/test-runner.ts` — declared test suites (drives the CI unit-tests job)
+- `scripts/verify-readme-sync.ts` — README.md ↔ README_ko.md translation-hash parity gate
+- _(Variant-specific script highlights — replace this line.)_
+
+## Testing and CI
+
+CI (`.github/workflows/ci.yml`) runs on PRs and pushes to `main`, plus manual `workflow_dispatch`:
+
+| Job | What it runs |
+|-----|--------------|
+| Documentation Audit | `bun scripts/audit.ts` |
+| Dependency Audit | vulnerability audit + external-dependency manifest gate |
+| Secret Scan | gitleaks |
+| Unit Tests | `bun scripts/test-runner.ts all` |
+
+Locally: `bun run test:unit`, `bun run test` (integration), `bun run test:e2e` (scenarios).
+
+## Documentation Map
+
+| Path | Contents |
+|------|----------|
+| `docs/context.md` | SSOT architecture, standards, and workflow |
+| `docs/user-guide.md` (+ `_ko`) | Task-oriented walkthrough |
+| `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | Inter-skill relations; declared skills/scripts SSOT |
+| `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | Governance and design artifacts |
+
+_(Variant-specific documentation paths — extend this table.)_
+
+## What's New
+
+- _(Add dated highlights here after each release — e.g. `**vX.Y.Z** (YYYY-MM-DD) — summary`.)_
+
 ## How to Collaborate
 
 Working with us is structured to maximize quality and prevent collisions. Here is our standard workflow:
@@ -119,4 +157,4 @@ This variant focuses on AI-assisted SAP ABAP development using the vsp MCP serve
 
 ---
 
-*Last Updated: 2026-10-06*
+*Last Updated: 2026-11-30*

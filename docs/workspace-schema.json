@@ -647,7 +647,7 @@
       "templates/co-design/playground/src"
     ],
     "allowlist": [],
-    "description": "Design-lint gate config (audit.ts checkDesignLint): token SSOT compliance scan roots for UI source; allowlist entries exempt documented literals. A scaffolded project may declare the same block in variant.json to override this one per project (order: variant.json > workspace-schema; enabled boolean required, scanRoots/allowlist optional string arrays - U-20261028-014)."
+    "description": "Design-lint gate config (audit.ts checkDesignLint): token SSOT compliance scan roots for UI source; allowlist entries exempt documented literals. The fleet-wide default scanRoots is empty (U-20261129-001): scan-root resolution is per-checkout — the gate resolves configured roots that exist, falls back to the conventional UI-source roots (./playground/src, ./src) where they exist, and otherwise skips loudly naming both sets (helpers/design-lint-roots.ts). Variants that ship UI source trees (co-design: playground/src, co-game: src) declare configured roots in their variant.json designLint block. A scaffolded project may declare the same block in variant.json to override this one per project (order: variant.json > workspace-schema; enabled boolean required, scanRoots/allowlist optional string arrays - U-20261028-014)."
   },
   "routeAudit": {
     "auditTokenPatterns": [

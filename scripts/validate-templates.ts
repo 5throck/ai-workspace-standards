@@ -1,8 +1,38 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.89.0
+ * @version 1.91.1
  *
+ * v1.91.1 (2026-11-30, spec
+ *          docs/designs/2026-11-30-variant-graduations-design.md): checkCommands
+ *          gains the declared-fork allowance — co-safety's meeting.md is a
+ *          ratified variant-maintained fork (DEC-20261110-01,
+ *          2026-11-10-meeting-lineage-hygiene §3.3; the unit pin enforces its
+ *          existence and byte-identity), so the stable-gate commands check now
+ *          allows it for co-safety only. Surfaced by the 4-variant stable
+ *          graduation activating the stable-only loop.
+ * v1.91.0 (2026-11-29, spec
+ *          docs/designs/2026-11-29-template-readme-skeleton-refresh-design.md):
+ *          WS-08 README Standard extended from 7 to 11 required top-level sections
+ *          (adds Automation and Scripts / Testing and CI / Documentation Map /
+ *          What's New, +KO mirrors), reflecting the T-20261129-027 fleet README
+ *          refresh structure. All 16 variant templates brought into conformance
+ *          in the same change; severity stays hard FAIL.
+ * v1.90.0 (2026-11-29, U-20261129-001 — spec
+ *          docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md,
+ *          DEC-20261129-003): the workspace-schema hash-parity canonicalization
+ *          (T-20261026-017) gains a second sanctioned delta — designLint
+ *          .scanRoots is normalized away on both sides before comparison,
+ *          because the value is checkout-scoped configuration: the L1 copy
+ *          (templates/common) now carries [] (the honest fleet-wide default,
+ *          per-checkout resolution via helpers/design-lint-roots.ts) while the
+ *          L0 copy keeps ["templates/co-design/playground/src"] (exists at the
+ *          workspace root; arms the root gate's template-tree scan). The L1
+ *          copy's _notes.root_allowlist_divergence documents both deltas.
+ *          canonicalWsSchemaForParity is exported (collectSyncDetectionIssues
+ *          precedent) so tests/unit/design-lint-config-defaults.test.ts pins
+ *          the sanctioned-delta acceptance AND that unrelated divergence still
+ *          fails. Prior: v1.89.0 (2026-11-28, T-20261128-004 — design
  * v1.89.0 (2026-11-28, T-20261128-004 — design
  *          docs/designs/2026-11-28-origin-l2-drift-design.md §3.3): the
  *          variant-common-shadow allowlist gains entry class "fork" for the
@@ -2555,7 +2585,19 @@ function checkCommands(variant: string): void {
   // rendered Gemini counterpart security-check.toml — Gemini custom commands
   // are TOML-only per T-20261013-009 phase 2; the audit Command parity check
   // requires the .toml next to the .claude SSOT .md, T-20261127-009).
-  const allowedVariantCommands = new Set(["security-check.md", "security-check.toml"]);
+  // Exception: co-safety's meeting.md is a DECLARED variant-maintained fork
+  // (DEC-20261110-01, spec docs/designs/2026-11-10-meeting-lineage-hygiene-design.md
+  // §3.3): the meeting-command-retirement unit pin enforces its existence and
+  // byte-identity across the .claude/.gemini/.codex surfaces, so the fork's
+  // filename is allowed here for co-safety only (v1.91.1, 2026-11-30 graduations).
+  const DECLARED_FORK_COMMANDS: Record<string, ReadonlySet<string>> = {
+    "co-safety": new Set(["meeting.md"]),
+  };
+  const allowedVariantCommands = new Set([
+    "security-check.md",
+    "security-check.toml",
+    ...(DECLARED_FORK_COMMANDS[variant] ?? []),
+  ]);
   for (const [platform, leaf] of COMMAND_SURFACES) {
     const commandsDir = join(TEMPLATES_DIR, variant, platform, leaf);
     if (!existsSync(commandsDir)) continue;
@@ -4640,11 +4682,12 @@ function checkDeprecatedVersionBump(variant: string, manifest: VariantManifest):
  * After normalization the two copies must be semantically identical — any
  * OTHER divergence is real drift and still fails both parity checks.
  */
-function canonicalWsSchemaForParity(raw: string, level: "root" | "l1"): string {
+export function canonicalWsSchemaForParity(raw: string, level: "root" | "l1"): string {
   const obj = JSON.parse(raw) as Record<string, unknown>;
   const clone = JSON.parse(JSON.stringify(obj)) as {
     rootAllowlist?: { files?: string[] };
     _notes?: Record<string, unknown>;
+    designLint?: { scanRoots?: unknown };
   };
   if (level === "root") {
     const files = clone.rootAllowlist?.files;
@@ -4654,6 +4697,16 @@ function canonicalWsSchemaForParity(raw: string, level: "root" | "l1"): string {
     }
   } else {
     if (clone._notes) delete clone._notes.root_allowlist_divergence;
+  }
+  // Second sanctioned delta (U-20261129-001, DEC-20261129-003): designLint
+  // .scanRoots is checkout-scoped configuration, not contract — the L1 copy
+  // carries [] (the honest fleet-wide default: per-checkout resolution) while
+  // the L0 copy keeps ["templates/co-design/playground/src"], a path that
+  // exists at the workspace root and arms the root gate's template-tree scan.
+  // Normalized away on BOTH sides so the pair compares clean; each copy's
+  // actual value is pinned by tests/unit/design-lint-config-defaults.test.ts.
+  if (clone.designLint && typeof clone.designLint === "object") {
+    delete clone.designLint.scanRoots;
   }
   const canon = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(canon);
@@ -7844,7 +7897,7 @@ function checkVariantIndexCoverage(manifests: Map<string, VariantManifest>): voi
 // The FIRST check to consult governance.variantValidationPolicy: when WS-08 is listed
 // in `warningOnly` it emits WARN (non-blocking, used during rollout); otherwise FAIL.
 // H2 parity between EN/KO is transitively enforced — both files are checked against a
-// required set of equal size (7), so individual missing/extra conformance implies parity.
+// required set of equal size (11), so individual missing/extra conformance implies parity.
 // Frontmatter hash presence is delegated to Check 11 (checkReadmePresence).
 function checkReadmeStandard(variant: string): void {
   if (!JSON_MODE) console.log(`\n=== Check WS-08: README standard conformance in ${variant} ===`);
@@ -7855,16 +7908,35 @@ function checkReadmeStandard(variant: string): void {
     else fail(variant, "WS-08", msg, fix);
   };
 
+  // 2026-11-29 (spec 2026-11-29-template-readme-skeleton-refresh): extended 7 → 11 per the
+  // fleet README refresh structure (T-20261129-027 follow-up). Sections 6-9 ship as static
+  // fleet-generic content in templates/common/docs/README{,_ko}.template.md.
   const EN_H2 = [
     "Overview",
     "Quick Start",
     "Team Mission",
     "Meet the AI Team",
     "Skills",
+    "Automation and Scripts",
+    "Testing and CI",
+    "Documentation Map",
+    "What's New",
     "How to Collaborate",
     "Variant Type",
   ];
-  const KO_H2 = ["개요", "빠른 시작", "팀 미션", "AI 팀 소개", "스킬", "협업 방법", "변형 유형"];
+  const KO_H2 = [
+    "개요",
+    "빠른 시작",
+    "팀 미션",
+    "AI 팀 소개",
+    "스킬",
+    "자동화와 스크립트",
+    "테스트와 CI",
+    "문서 지도",
+    "새 소식",
+    "협업 방법",
+    "변형 유형",
+  ];
   const STATUS_RE_EN = /^> \*\*Status\*\*: (✅ Stable|⚠️ Beta) — v\d+\.\d+\.\d+$/m;
   const STATUS_RE_KO = /^> \*\*상태\*\*: (✅ Stable|⚠️ Beta) — v\d+\.\d+\.\d+$/m;
 
@@ -7897,7 +7969,7 @@ function checkReadmeStandard(variant: string): void {
     if (extra.length) {
       report(
         `templates/${variant}/${label} has non-standard top-level section(s): ${extra.join(", ")}`,
-        `Remove or demote (to ###) the non-standard ## section(s); only the 7 standard top-level sections are allowed`,
+        `Remove or demote (to ###) the non-standard ## section(s); only the 11 standard top-level sections are allowed`,
       );
       issuesFound++;
     }

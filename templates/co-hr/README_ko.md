@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: 65235b597d46a6d70f27697bd5a427bbbd9a37a68e0d657538d276957907673f
+translated_from_hash: 11036b4257328c87e0c9f086b64ca5f6b4546ce09638028ef9b64e911a0e35c1
 lang: ko
 lang_reason: source-material
 ---
@@ -8,7 +8,7 @@ lang_reason: source-material
 # co-hr
 
 > **언어**: [English](README.md) · **한국어**
-> **상태**: ⚠️ Beta — v0.1.0
+> **상태**: ✅ Stable — v0.1.0
 > HR/노무 Multi AI Team - 대상 관할권의 노동법령 컴플라이언스(docs/countries/ 국가 프로필 참조) + HRM/HRD + 조직 설계 + 변화 관리 컨설팅
 
 ## 개요
@@ -17,7 +17,7 @@ HR/노무 Multi AI Team - 대상 관할권의 노동법령 컴플라이언스(do
 
 ## 빠른 시작
 
-이것은 워크스페이스 템플릿의 beta 변형입니다. `templates/common`에서 상속하며 변형별 맞춤 설정을 포함합니다.
+이것은 워크스페이스 템플릿의 stable 변형입니다. `templates/common`에서 상속하며 변형별 맞춤 설정을 포함합니다.
 
 ### Claude Code 사용자:
 
@@ -64,6 +64,44 @@ HR/노무 Multi AI Team - 대상 관할권의 노동법령 컴플라이언스(do
 - **stakeholder-alignment**: 
 - **talent-acquisition-strategy**: 
 
+## 자동화와 스크립트
+
+등록된 TypeScript 스크립트는 Bun으로 실행합니다(`bun scripts/<name>.ts`). 공식 레지스트리는 [`scripts/SCRIPTS.md`](scripts/SCRIPTS.md)입니다. 주요 항목:
+
+- `scripts/audit.ts` — CI에서 실행하는 거버넌스 감사 게이트
+- `scripts/dev-sync.ts` — `/sync` 파이프라인(라이프사이클, 감사, 게시, 커밋, PR)
+- `scripts/test-runner.ts` — 선언된 테스트 스위트(CI 유닛 테스트 작업 구동)
+- `scripts/verify-readme-sync.ts` — README.md ↔ README_ko.md 번역 해시 정합성 게이트
+- _(변형별 스크립트 하이라이트 — 이 줄을 교체하세요.)_
+
+## 테스트와 CI
+
+CI(`.github/workflows/ci.yml`)는 PR과 `main` 푸시, 수동 `workflow_dispatch`에서 실행됩니다:
+
+| 작업 | 실행 내용 |
+|------|-----------|
+| 문서 감사 | `bun scripts/audit.ts` |
+| 의존성 감사 | 취약점 감사 + 외부 의존성 매니페스트 게이트 |
+| 시크릿 스캔 | gitleaks |
+| 유닛 테스트 | `bun scripts/test-runner.ts all` |
+
+로컬 실행: `bun run test:unit`, `bun run test`(통합), `bun run test:e2e`(시나리오).
+
+## 문서 지도
+
+| 경로 | 내용 |
+|------|------|
+| `docs/context.md` | SSOT 아키텍처, 표준, 워크플로 |
+| `docs/user-guide.md` (+ `_ko`) | 작업 중심 안내 |
+| `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | 스킬 간 관계, 스킬/스크립트 SSOT |
+| `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | 거버넌스 및 설계 산출물 |
+
+_(변형별 문서 경로 — 이 표를 확장하세요.)_
+
+## 새 소식
+
+- _(릴리스마다 날짜가 표시된 하이라이트를 추가하세요 — 예: `**vX.Y.Z** (YYYY-MM-DD) — 요약`.)_
+
 ## 협업 방법
 
 협업 방식은 품질을 극대화하고 충돌을 방지하도록 구조화되어 있습니다. 표준 워크플로는 다음과 같습니다:
@@ -96,14 +134,10 @@ HR/노무 Multi AI Team - 대상 관할권의 노동법령 컴플라이언스(do
 
 이 변형은 Strategy consulting for AI-assisted business consulting engagements에 중점을 둡니다.
 
-> **⚠️ 베타 변형** — 프로덕션 용도가 아닙니다.
+> **✅ 스테이블 변형** — 프로덕션 사용 가능.
 
-- **클라이언트 참여**: 0/2 (변형 거버넌스 규칙 참조)
-- **베타 기간**: 0/2개월
-- **추가 검증**: 대기 중
-
-승급 기준은 `scripts/helpers/variant-governance-rules.ts`를 참조하세요.
+2026-11-30에 beta에서 승격되었습니다. 라이프사이클 기록은 `variant.json`를 참조하세요.
 
 ---
 
-*최근 갱신: 2026-10-06*
+*최근 갱신: 2026-11-29*

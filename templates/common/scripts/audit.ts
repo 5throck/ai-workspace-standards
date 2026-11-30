@@ -1,4 +1,16 @@
-// @version 2.74.0
+// @version 2.75.0
+// v2.75.0 (2026-11-29, U-20261129-007 — spec
+//          docs/designs/2026-11-29-snapshot-gate-domain-templates-discriminator-design.md):
+//          skill-graph snapshot freshness gate discriminator moves from `templates/`
+//          exists to `templates/common` exists (hoisted into the lib as the pure
+//          snapshotFreshnessGateApplies predicate, v1.1.0). A project-owned DOMAIN
+//          `templates/` directory (co-newbiz `templates/deliverables/` business
+//          content) collided with the root marker and armed the root-only gate in
+//          project audits — "[FAIL] skill-graph snapshot freshness: missing snapshot
+//          directory memory/skill-graph-metrics" on every dev-sync step 3.9 call.
+//          Root unchanged: root has templates/common AND a live 03:00 sweep, so the
+//          gate stays armed and fail-closed for every real fleet target; thresholds,
+//          messages, and the every-invocation property are byte-identical.
 // v2.73.0 (2026-11-28, U-20261128-006): residual Fail-then-increment double-count
 //          sweep — 5 bare `errors++` sites the v2.69.0 pass missed. Each reported
 //          through Fail() (which already increments) and then incremented again, so
@@ -427,7 +439,7 @@ import { resolveExtendsTarget } from "./lib/extends-resolution.ts";
 // implementation and can never disagree. qa-gate.ts is itself mirrored to L1
 // alongside audit.ts, so this import survives delivery in both layers.
 import { collectMirrorParityFailures } from "./qa-gate.ts";
-import { assessSnapshotFreshness } from "./lib/snapshot-freshness.ts";
+import { assessSnapshotFreshness, snapshotFreshnessGateApplies } from "./lib/snapshot-freshness.ts";
 import { findCwdRootAssignments, isContractTestPath } from "./lib/hermetic-test-roots.ts";
 import {
   detectEncoding,
@@ -4324,13 +4336,25 @@ if (fs.existsSync(path.join("scripts", "verify-skill-graph.ts"))) {
 // drift-gate family precedent). Freshness signal = committed filename date
 // (clone-stable, never mtime); all semantics live in lib/snapshot-freshness.ts
 // (one derivation, two callers: this gate + tests/unit/snapshot-freshness.test.ts).
-// Activation discriminator = templates/ exists (the workspace-root marker —
+// Activation discriminator = templates/common exists (v2.75.0, U-20261129-007 —
+// spec docs/designs/2026-11-29-snapshot-gate-domain-templates-discriminator-design.md):
+// the bare `templates/` marker collided with project-owned DOMAIN `templates/`
+// directories (co-newbiz tracks `templates/deliverables/` business content) and
+// armed this root-only gate in project audits, FAILing every dev-sync on the
+// snapshot dir the project legitimately lack — against this block's own stated
+// intent. The unambiguous root marker is the template TREE's common subtree;
 // the fleet sweep and its snapshot dir are root-only, so variant/project
-// audits must not FAIL on a directory they legitimately lack; the
-// upgrade-coverage gate's project-context self-skip posture). Greppable
-// prefixes: "[WARN] skill-graph snapshot freshness:" / "[FAIL] skill-graph
+// audits must not FAIL on a directory they legitimately lack (the
+// upgrade-coverage gate's project-context self-skip posture). The truth table
+// lives in lib/snapshot-freshness.ts snapshotFreshnessGateApplies (unit-pinned).
+// Greppable prefixes: "[WARN] skill-graph snapshot freshness:" / "[FAIL] skill-graph
 // snapshot freshness:" — unique tokens in audit output.
-if (fs.existsSync(path.join("templates"))) {
+if (
+  snapshotFreshnessGateApplies({
+    templatesDirExists: fs.existsSync(path.join("templates")),
+    templatesCommonDirExists: fs.existsSync(path.join("templates", "common")),
+  })
+) {
   // KST calendar date (UTC+09:00, arithmetic offset — host-TZ independent),
   // the same derivation as scripts/helpers/kst-time.ts kstDate(). Inlined
   // because kst-time.ts carries no L1 mirror and this file is delivered — a

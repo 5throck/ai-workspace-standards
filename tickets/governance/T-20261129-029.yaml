@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: T-20261129-029
+kind: manual
+title: >-
+  tickets/governance/.ticket-lock.flock missing from .gitignore (PR #2256
+  semaphore-v2 gap, flagged by the T-20261129-025 train): the flock lock
+  directory from withTicketPairLock can appear as an untracked path in git
+  status; add the ignore line (and check the service-store side
+  tickets/.ticket-lock.flock too)
+priority: low
+status: done
+attempts: 0
+created_at: '2026-11-29T22:06:15.800+09:00'
+history:
+  - at: '2026-11-29T22:06:15.800+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-30T01:00:32.097+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-30T01:00:32.140+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-30T01:19:53.421+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed in PR #2268 (merge 1805c498): .gitignore gains the ticket-store v1.19.0
+  flock-mode artifacts for BOTH stores — tickets/.ticket-lock.flock +
+  tickets/governance/.ticket-lock.flock, plus the same-class .ticket-lock.owner
+  (best-effort owner record) and .ticket-lock.stale-* (mkdir-mode stale-takeover
+  renames). Service side checked per ticket: tickets/.ticket-lock.flock now
+  ignored. OLD mkdir lock path verified ALREADY ignored (existing lines
+  tickets/.ticket-lock and tickets/governance/.ticket-lock from T-20261002-005)
+  — no change needed there.
+error: null

@@ -1,4 +1,4 @@
-// @version 1.8.0
+// @version 1.8.1
 // v1.7.0 (2026-09-25, variant hygiene batch — spec
 //           docs/designs/2026-09-25-variant-hygiene-batch-design.md, R2):
 //           stripMarkerZones() — pure, exported COMMON-CONTEXT zone stripper for
@@ -350,7 +350,7 @@ function contentTokens(text: string): Set<string> {
     text
       .toLowerCase()
       .replace(/[*`_>#[\]()|]/g, " ")
-      .split(/[^a-z0-9§.\/_-]+/)
+      .split(/[^a-z0-9§./_-]+/)
       .map((w) => w.replace(/^[.\-_]+|[.\-_]+$/g, ""))
       .filter((w) => w.length > 2 && !STOP_WORDS.has(w))
       .map(stemToken),

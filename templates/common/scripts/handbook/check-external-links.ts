@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // scripts/handbook/check-external-links.ts
 // L4 — External link validation for handbook HTML files.
-// @version 1.3.0
+// @version 1.3.1
 // Extends the internal-only check-links.ts by testing external URLs:
 //   1. Extracts all <a href="http..."> links from HTML files
 //   2. Performs HTTP HEAD requests with redirect following (max 5 hops)
@@ -90,7 +90,7 @@ function checkUrl(urlStr: string): Promise<CheckResult | "TIMEOUT" | "ERROR"> {
 
     const transport = parsed.protocol === "https:" ? https : http;
     let redirectCount = 0;
-    let redirectChain: string[] = [];
+    const redirectChain: string[] = [];
     let currentMethod = "HEAD";
 
     const performRequest = (urlObj: URL): void => {

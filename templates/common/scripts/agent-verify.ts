@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Agent Verification Script for Workspace Root
- * @version 1.0.2
+ * @version 1.0.3
  * Verifies synchronization between agents/ directory and documentation (AGENTS.md, context.md)
  *
  * Usage:
@@ -249,4 +249,4 @@ if (import.meta.main) {
   });
 }
 
-export { verifyAgents, VerificationResult, VerificationIssue };
+export { verifyAgents, type VerificationResult, type VerificationIssue };
