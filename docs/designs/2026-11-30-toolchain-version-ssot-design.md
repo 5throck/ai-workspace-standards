@@ -1,4 +1,4 @@
-# Toolchain version SSOT — one `.tool-versions` per repo, CI reads it, exact pins only — design
+# Toolchain version SSOT — `toolchain.json` per repo (generated `.tool-versions` shim), CI reads it via preinstalled node, exact pins only — design
 
 - **Spec ID**: 2026-11-30-toolchain-version-ssot-design
 - **Status**: Implemented (2026-11-30 — landed with ADR-0109 in the same PR)
@@ -35,7 +35,9 @@ Three simultaneous facts on 2026-11-30, none visible from any single file:
    ```
    Reading via `node -p` solves the chicken-and-egg problem (bun is NOT yet installed at read time) and avoids jq (root test.yml documents jq is not preinstalled on all runners). The same pattern reads the node line (`require('./toolchain.json').node`) for the setup-node step. The setup-bun SHA is unchanged (already SHA-pinned everywhere). `shell: bash` is mandatory: Windows runners default to pwsh and command substitution is bash.
 4. **Exact-pin-only policy**: JSON values must match strict patterns (`bun` `X.Y.Z`, `node` `N`, `python` `X.Y[.Z]`); ranges (`1.4.x`) and `latest` are forbidden and fail the guard.
-5. **Guard `scripts/toolchain-check.ts`** (root + templates/common byte-identical; delivered to scaffolds), v2.0.0: reads `Bun.file("toolchain.json").json()` with a typed + validated shape — hand-rolled validation instead of the house zod convention, recorded deviation: the script is DELIVERED to every scaffold and several fleet repos do not carry zod as a dependency, so a zod import would crash delivered CI. Checks: (a) JSON exists/parses/typed, exact versions only; (b) every workflow bun setup uses the JSON-output form + read-step per setup (no hardcoded `bun-version:` anywhere), and every CI node reference matches the repo's own JSON node key (SSOT-output expression via setup-node, or the literal `<major>.x` matrix mapping bound to branch-protection required check names); (c) the generated `.tool-versions` is byte-equal to the canonical `--sync` output from the JSON; (d) local `bun --version` drift is **warn-only**. `--sync` mode regenerates `.tool-versions` from the JSON (the only sanctioned writer).## 2. Converted inventory (this train)
+5. **Guard `scripts/toolchain-check.ts`** (root + templates/common byte-identical; delivered to scaffolds), v2.1.0: (v2.1.0 hardening — multi-setup workflows count with /g global regexes and form/read COUNTS must equal setup counts, so a second job cannot omit its pin or read-step; --sync refuses to overwrite the shim when the JSON parse already failed) reads `Bun.file("toolchain.json").json()` with a typed + validated shape — hand-rolled validation instead of the house zod convention, recorded deviation: the script is DELIVERED to every scaffold and several fleet repos do not carry zod as a dependency, so a zod import would crash delivered CI. Checks: (a) JSON exists/parses/typed, exact versions only; (b) every workflow bun setup uses the JSON-output form + read-step per setup (no hardcoded `bun-version:` anywhere), and every CI node reference matches the repo's own JSON node key (SSOT-output expression via setup-node, or the literal `<major>.x` matrix mapping bound to branch-protection required check names); (c) the generated `.tool-versions` is byte-equal to the canonical `--sync` output from the JSON; (d) local `bun --version` drift is **warn-only**. `--sync` mode regenerates `.tool-versions` from the JSON (the only sanctioned writer).
+
+## 2. Converted inventory (this train)
 
 | Tree | Files |
 |---|---|
@@ -63,10 +65,6 @@ Python joins the SSOT only where a repo actually uses python; today exactly one 
 1. Tried `python 3.15`: `uv venv --python 3.15` + `uv sync --all-extras` on CPython 3.15.2 (homebrew). **FAILED — recorded wheel evidence**: `Distribution torch==2.14.0 @ registry+https://pypi.org/simple can't be installed because it doesn't have a source distribution or wheel for the current platform` — torch 2.14.0 ships cp311/cp312/cp313/cp314/cp314t wheels only, no cp315, no sdist. Source-build = failure per the newest-viable rule; the A-train's validation (lxml/pydantic/pyobjc) did not cover this dep class.
 2. **HELD at `python 3.14`** — matching the working 3.14.7 venv (restored and verified intact: torch 2.14.0, pandas 3.0.6 import clean). `.python-version` created with `3.14`; `.tool-versions` carries `python 3.14`. `requires-python` floor stays `>=3.11` (floor semantics; no pyproject edit).
 3. The A-train repos (`/Users/techcross/git/project`: html2ppt, base-mcp, apfel-mcp, QuickDL) carry `.python-version: 3.15` — 3.15 IS adopted where viable; holds carry evidence.
-
-## 4. Python convention
-
-`python` joins the SSOT where a repo actually uses python. Today that is exactly one fleet repo: co-architect (`pyproject.toml`, no `.python-version` prior). The value mirrors the owner's A-train (`/Users/techcross/git/project`), which has adopted a newest-viable python: all four A-train repos carry `.python-version: 3.15` (html2ppt, base-mcp, apfel-mcp, QuickDL) — co-architect's line is `python 3.15`. Future python-using repos follow the same rule: mirror the A-train value at adoption time.
 
 ## 5. Guard wiring decisions
 
@@ -96,4 +94,4 @@ To upgrade bun fleet-wide: edit the `bun` value in root `toolchain.json`, `templ
 - **PowerShell**: 5.1/pwsh 7 dual-compat syntax convention only (see root workflow Windows steps); no version management.
 - **Rust**: vendored third-party hermes-agent inside the services/co-workspace docker runtime — managed by the vendored project at docker-build level.
 - **perl/lua**: false positives — email/data files, not runtime dependencies.
-- **setup-node steps**: never added; node stays spawn-only (§3).
+- **setup-node steps where no real spawn exists**: only repos whose CI actually spawns node gain an SSOT-reading setup-node step (co-deck in the fleet; templates' test jobs so scaffolds are node-deterministic); node is never an install target elsewhere (§3).

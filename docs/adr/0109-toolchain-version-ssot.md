@@ -4,7 +4,7 @@ date: 2026-11-30
 author: automation-engineer
 ---
 
-# ADR-0109: Toolchain Version SSOT — Every Repo Carries `.tool-versions`, CI Reads It, Exact Pins Only
+# ADR-0109: Toolchain Version SSOT — Every Repo Carries `toolchain.json` (Generated `.tool-versions` Shim), CI Reads It Via Preinstalled Node, Exact Pins Only
 
 ## Context
 
@@ -33,9 +33,11 @@ convention included, and node's reality documented (node 18.x is EOL since
 Apr 2025, but the root test.yml matrix value `18.x` is a branch-protection
 required-check name — `test (ubuntu-latest, 18.x)` — so changing it silently
 blocks all PR merges; docs/designs/2026-08-30-project-review-remediation-design.md).
-Node is a spawn-dependency only (`scripts/contained-run.ts`,
-`templates/co-deck/scripts/co-deck/tests/theme-visual-regression.test.ts`);
-CI installs no node.
+Node is a spawn-dependency where a repo's CI has no real node spawn
+(`scripts/contained-run.ts`,
+`templates/co-deck/scripts/co-deck/tests/theme-visual-regression.test.ts`
+spawn node — co-deck's CI gains an SSOT-reading setup-node step for exactly
+that reason); root CI installs no node.
 
 ## Decision
 
@@ -62,10 +64,11 @@ CI installs no node.
    setup-bun consumes `bun-version: ${{ steps.toolchain.outputs.bun }}`.
    Preinstalled node is available before bun is (chicken-and-egg solved) and
    avoids jq (not preinstalled on all runners). The same pattern feeds
-   `actions/setup-node` (SHA-pinned) in repos whose CI really spawns node.
-   The setup-bun action stays SHA-pinned (`0c5077e…` # v2.2.0). This makes
-   file == runtime by construction: no workflow can run a bun the SSOT does
-   not name.
+   `actions/setup-node` (SHA-pinned) in repos whose CI really spawns node
+   (co-deck; templates' test jobs) — repos without real node spawns carry no
+   setup-node step. The setup-bun action stays SHA-pinned (`0c5077e…`
+   # v2.2.0). This makes file == runtime by construction: no workflow can run
+   a bun the SSOT does not name.
 5. **Guard.** `scripts/toolchain-check.ts` (root; byte-identical L1 copy in
    `templates/common/scripts/`, delivered to scaffolds) fails closed on:
    missing/malformed/untyped JSON, unknown keys, floating pins, any workflow

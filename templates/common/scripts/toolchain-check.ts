@@ -2,8 +2,14 @@
 /**
  * toolchain-check.ts — toolchain version SSOT guard (ADR-0109, design
  * docs/designs/2026-11-30-toolchain-version-ssot-design.md).
- * @version 2.0.1
+ * @version 2.1.0
  *
+ * v2.1.0 (2026-12-01, nightly slot-C review): HARDENING — (1) BUN_SETUP/NODE_SETUP
+ *          regexes gain /g so multi-setup workflows count correctly, and form/read
+ *          counts must EQUAL the setup counts (>=/< inequalities let a second job
+ *          omit its pin or read-step silently — a floating `latest` slipped past);
+ *          (2) --sync refuses to overwrite .tool-versions when the JSON parse
+ *          already recorded failures (fail-closed writer).
  * v2.0.1 (2026-11-30, CI windows leg): normalize CRLF when comparing the
  *          generated shim — Windows checkouts may flip LF to CRLF per
  *          core.autocrlf; content parity is the contract, not EOL bytes.
@@ -131,8 +137,10 @@ if (!existsSync(jsonPath)) {
     );
 
     // ── --sync: regenerate .tool-versions FROM the JSON (the only writer) ──
-    // Runs BEFORE validation so a successful regeneration validates clean.
-    if (Bun.argv.includes("--sync")) {
+    // Runs BEFORE validation so a successful regeneration validates clean,
+    // but NEVER with a failed parse: an invalid JSON must not overwrite the
+    // committed shim (fail-closed writer).
+    if (Bun.argv.includes("--sync") && fail === 0) {
       writeFileSync(shimPath, canonicalShim(tc));
       console.log(`--sync: wrote ${shimPath} from toolchain.json`);
     }
@@ -159,10 +167,10 @@ if (!existsSync(jsonPath)) {
     if (!existsSync(wfDir)) {
       warn(`${wfDir} not found — no workflows to guard`);
     } else {
-      const BUN_SETUP = /oven-sh\/setup-bun@/;
+      const BUN_SETUP = /oven-sh\/setup-bun@/g;
       const BUN_FORM = "bun-version: ${{ steps.toolchain.outputs.bun }}";
       const BUN_READ = `node -p "require('./toolchain.json').bun"`;
-      const NODE_SETUP = /actions\/setup-node@/;
+      const NODE_SETUP = /actions\/setup-node@/g;
       const NODE_FORM = "node-version: ${{ steps.node-toolchain.outputs.node }}";
       const NODE_READ = `node -p "require('./toolchain.json').node"`;
       let guardedFiles = 0;
@@ -173,24 +181,35 @@ if (!existsSync(jsonPath)) {
         if (setupCount > 0) {
           guardedFiles += 1;
           const readSteps = (text.match(/id: toolchain/g) ?? []).length;
-          if (!text.includes(BUN_FORM)) {
-            failMsg(`${f}: no SSOT-output form "${BUN_FORM}" — hardcoded bun-version? (ADR-0109)`);
-          }
+          const formCount = text.split(BUN_FORM).length - 1;
+          const readCmdCount = text.split(BUN_READ).length - 1;
           const hardcoded = text
             .split("\n")
             .map((l, i) => [l, i + 1] as const)
             .filter(([l]) => /bun-version:\s*\S/.test(l))
             .filter(([l]) => !l.includes(BUN_FORM));
           for (const [l, i] of hardcoded) failMsg(`${f}:${i} hardcoded bun pin: ${l.trim()}`);
-          if (readSteps < setupCount) {
+          if (formCount < setupCount) {
             failMsg(
-              `${f}: ${readSteps} "Read pinned toolchain" step(s) for ${setupCount} setup-bun use(s) — each job must read the JSON`,
+              `${f}: ${formCount} SSOT-output bun-version line(s) for ${setupCount} setup-bun use(s) — a setup may pin nothing (floats to latest) (ADR-0109)`,
             );
           }
-          if (!text.includes(BUN_READ)) {
-            failMsg(`${f}: read-step must read the JSON via preinstalled node (${BUN_READ})`);
+          if (readSteps !== setupCount) {
+            failMsg(
+              `${f}: ${readSteps} "Read pinned toolchain" step(s) != ${setupCount} setup-bun use(s) — each job must read the JSON`,
+            );
           }
-          if (hardcoded.length === 0 && readSteps >= setupCount && text.includes(BUN_READ)) {
+          if (readCmdCount !== setupCount) {
+            failMsg(
+              `${f}: ${readCmdCount} read command(s) != ${setupCount} setup-bun use(s) — each read-step must read the JSON via preinstalled node (${BUN_READ})`,
+            );
+          }
+          if (
+            hardcoded.length === 0 &&
+            formCount >= setupCount &&
+            readSteps === setupCount &&
+            readCmdCount === setupCount
+          ) {
             ok(`${f}: ${setupCount} setup-bun block(s) read from JSON SSOT`);
           }
         }
@@ -218,18 +237,24 @@ if (!existsSync(jsonPath)) {
               nodeOk = false;
             }
             const nodeReadSteps = (text.match(/id: node-toolchain/g) ?? []).length;
-            if (setupNodeCount > nodeReadSteps) {
+            const nodeFormCount = text.split(NODE_FORM).length - 1;
+            const nodeReadCmdCount = text.split(NODE_READ).length - 1;
+            if (nodeReadSteps !== setupNodeCount) {
               failMsg(
-                `${f}: ${nodeReadSteps} "Read pinned node toolchain" step(s) for ${setupNodeCount} setup-node use(s) — each job must read the JSON`,
+                `${f}: ${nodeReadSteps} "Read pinned node toolchain" step(s) != ${setupNodeCount} setup-node use(s) — each job must read the JSON`,
               );
               nodeOk = false;
             }
-            if (setupNodeCount > 0 && !text.includes(NODE_FORM)) {
-              failMsg(`${f}: setup-node must consume the JSON output (${NODE_FORM})`);
+            if (setupNodeCount > 0 && nodeFormCount < setupNodeCount) {
+              failMsg(
+                `${f}: ${nodeFormCount} SSOT-output node-version line(s) for ${setupNodeCount} setup-node use(s) — setup-node must consume the JSON output (${NODE_FORM})`,
+              );
               nodeOk = false;
             }
-            if (setupNodeCount > 0 && !text.includes(NODE_READ)) {
-              failMsg(`${f}: node read-step must read the JSON via preinstalled node (${NODE_READ})`);
+            if (setupNodeCount > 0 && nodeReadCmdCount !== setupNodeCount) {
+              failMsg(
+                `${f}: ${nodeReadCmdCount} node read command(s) != ${setupNodeCount} setup-node use(s) — each read-step must read the JSON via preinstalled node (${NODE_READ})`,
+              );
               nodeOk = false;
             }
             if (nodeOk) {
