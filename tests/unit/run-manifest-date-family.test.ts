@@ -144,7 +144,9 @@ describe('verify scans the date family', () => {
   test('no ledger at all exits 1', () => {
     const res = runCli(['verify', '--date', DATE]);
     expect(res.exit).toBe(1);
-    expect(res.stderr).toContain("no manifest at .pipeline-state/run-manifest-2026-11-29.json");
+    // path separator is platform-dependent (join()); pin the parts, not the join
+    expect(res.stderr).toContain('no manifest at');
+    expect(res.stderr).toContain('run-manifest-2026-11-29.json');
   });
 
   test('family files exist but none is valid exits 2', () => {
