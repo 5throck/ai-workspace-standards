@@ -68,3 +68,24 @@ The 2026-11-29/30 rename-and-revert is the recorded incident of record for this 
   consult membership status and keep excluded projects on their product names — failing
   that is a ticketable defect. The incident timeline and verification live in design
   `2026-11-30-adoption-only-repo-naming`.
+
+## Amendment 1 (2026-11-30): Multi-Repo Adoption Model
+
+Owner clarification (2026-11-30): an adoption-only template variant is not bound to a
+single adopting repository — one variant (e.g. `co-utility`) can be adopted by MULTIPLE
+product repositories. QuickDL (`5throck/QuickDL`) is the first and current adopter; this
+amendment codifies that model. The Accepted content above is unchanged — the points below
+extend it.
+
+1. **Multi-repo adoption.** The template variant lives in `templates/<variant>/` as a
+   workspace-internal asset. Each adopting product repository keeps its own product repo
+   name (Decision 1 above) and carries its own adopted harness at its own pace —
+   adoption state is per-repo, not per-variant.
+2. **Fleet tooling keys on the variant; adopters key on their own names.** Fleet tooling
+   (`fleet-list`, membership, promotion) keys on the `co-*` id for the TEMPLATE. Adopting
+   product repositories are identified by their own names and tracked per-repo — e.g.
+   QuickDL's adoption state is recorded in the QuickDL repo, not in a per-variant fleet
+   slot (Decision 2's "fleet tooling only" scoping of the `co-*` id is unchanged).
+3. **Adopter independence.** Deleting an adopter's local clone does not affect the
+   template or any other adopter; re-cloning restores it from the product repo remote.
+   The template and each adopter's harness evolve independently.

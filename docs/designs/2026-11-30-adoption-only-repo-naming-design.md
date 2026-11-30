@@ -65,3 +65,13 @@ is L0 non-propagated and `docs/fleet-membership.json` is L0-only by its own `_co
 - `docs/fleet-membership.json` stays valid JSON; `bun scripts/fleet-list.ts --json` still
   reports 4 exclusions (fleet count derives from the live `Projects/` tree, unaffected).
 - PR rides the dev-sync full pipeline; merged only after real CI passes 4/4.
+
+## 5. Amendment record (2026-11-30)
+
+ADR-0107 Amendment 1 (same day, "Multi-Repo Adoption Model") codifies the owner's
+follow-up clarification: an adoption-only variant may be adopted by MULTIPLE product
+repositories — QuickDL (`5throck/QuickDL`) is the first adopter. Adopters keep their
+product repo names and are tracked per-repo (QuickDL's adoption state lives in the
+QuickDL repo, not in a per-variant fleet slot); deleting an adopter's local clone affects
+only that adopter, and re-cloning restores it from the product repo remote. See the
+"Multi-Repo Adoption Model" section of the ADR.
