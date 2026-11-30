@@ -1,5 +1,5 @@
 /**
- * @version 1.2.1
+ * @version 1.2.2
  * Regression test for PR #1338, restructured for ADR-0109 (toolchain version
  * SSOT): templates/common ci.yml must read bun-version from toolchain.json via
  * the `Read pinned toolchain` step (preinstalled node, no jq) — no hardcoded version may appear — and
@@ -54,6 +54,15 @@ describe('CI template bun-version SSOT reading (PR #1338 → ADR-0109)', () => {
     // CRLF-normalize: Windows checkouts may flip LF to CRLF per core.autocrlf.
     const shim = readFileSync(resolve(import.meta.dir, '..', '..', '.tool-versions'), 'utf-8').replace(/\r\n/g, '\n');
     expect(shim.trim().split('\n')).toContain(`bun ${tc.bun}`);
+  });
+
+  test('template copies carry parity SSOTs (templates/common + templates/co-abap)', () => {
+    for (const tpl of ['templates/common', 'templates/co-abap']) {
+      const tc = JSON.parse(readFileSync(resolve(import.meta.dir, '..', '..', tpl, 'toolchain.json'), 'utf-8')) as { bun: string };
+      expect(tc.bun).toMatch(/^1\.[4-9]\.\d+$/);
+      const shim = readFileSync(resolve(import.meta.dir, '..', '..', tpl, '.tool-versions'), 'utf-8').replace(/\r\n/g, '\n');
+      expect(shim.trim().split('\n')).toContain(`bun ${tc.bun}`);
+    }
   });
 
   test('rejects unquoted latest and range strings', () => {
