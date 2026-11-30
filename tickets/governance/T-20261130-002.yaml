@@ -1,0 +1,39 @@
+schemaVersion: 1
+id: T-20261130-002
+kind: manual
+title: >-
+  run-manifest verify --date gap + init collision: the 2026-11-29 03:00 runner
+  ledger lives at run-manifest-2026-11-29-unified.json (step rows complete) but
+  verify --date 2026-11-29 checks only the plain run-manifest-2026-11-29.json —
+  which merge-train-20261129c's init re-keyed to its own run (silently replacing
+  the runner file). Fix: (a) verify should scan the date-family files (plain +
+  suffixed), (b) init should refuse to re-key a date file already owned by a
+  different run-id (archive-first like the b-train did), so runner ledgers are
+  never shadowed
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-11-30T03:01:48.504+09:00'
+history:
+  - at: '2026-11-30T03:01:48.504+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-30T13:58:11.029+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-30T14:18:03.150+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-30T14:19:28.690+09:00'
+    from: review
+    to: done
+result: >-
+  Verify date-family scan + init collision guard landed via PR #2278 (CI 4/4,
+  merged on owner merge order; verify v1.3.0 scans the date family — real-data
+  validation: verify --date 2026-11-29 exit 0 finding 10/10 components via
+  run-manifest-2026-11-29-unified.json; init refuses re-keying a plain date file
+  owned by another run id, --force-rekey archives first). Root cause:
+  manifestPath() keyed from --date only (run-manifest.ts:186-189) — all trains
+  on a date share one file; init's exists guard made operators move ledgers
+  aside by hand.
+error: null

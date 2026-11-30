@@ -24,7 +24,7 @@ Goals:
 
 Non-goals:
 - N1. No version bumps — versions stay 0.1.0 (co-deck precedent `b3ef458e7`: graduation without a semver bump is ratified practice; co-game's 1.0.0 bump was a release event, not a graduation requirement).
-- N2. No PROMOTION_CHECKLIST.md rewrites. The checklist criteria remain generator boilerplate; the waiver record lives in the root lifecycle record per ADR-0099 §Extension scope (the checklist marker pattern from co-abap/co-consult ratifications is available but not required by this changeset).
+- N2 (SUPERSEDED by D4 — the original no-rewrite non-goal was falsified in-train: real CI runs `validate-variant-claims.ts` per variant, whose [c] status-coherence and [k] no-pending-rows checks FAIL a stable variant whose checklist still claims beta. The four checklists now carry the co-deck-shape ratification record with the ADR-0099 waiver markers; this design covers the rewrite.)
 - N3. No `betaEngagements` entries added. Seven of eight stable variants carry none; co-deck retains `[]` inherited from its beta era — the four graduates already carry `lifecycle.betaEngagements: []` and the field stays as-is (empty), satisfying "don't add what stable variants don't carry".
 - N4. No changes to co-deck/co-game (their READMEs are already consistent per the graduation agent's re-read), no promotion-policy.ts edits (pure data registry; generator-side only), no fleet-membership.json changes (ADR-0107 naming rule already codified in its `_comment`).
 - N5. No scaffolded-project (Projects/co-*) side effects — template-side graduation only.
@@ -57,10 +57,11 @@ Validation battery: `bun scripts/validate-templates.ts all` (0 errors), `bun scr
 
 - R1: stable-only validator checks may surface latent errors in the four templates (co-deck precedent surfaced two). Mitigation: fix in this PR; the PR does not merge until the full battery is green and real CI is 4/4.
 - R2: en/ko README parity drift. Mitigation: hash refresh + verify-readme-sync 16/16 gate.
-- R3: The `0/` "Beta Duration" denominators also exist in PROMOTION_CHECKLIST.md files (untouched by design, N2) — documented as intentional, consistent with co-game whose checklist keeps beta-era wording as ratification history.
+- R3 (resolved by D4): the PROMOTION_CHECKLIST.md files were rewritten in the co-deck ratified shape per CI's validate-variant-claims [c]/[k] gates; the beta-era Pending/Blocked rows are replaced by Done / `N/A per ADR-0099 — ratified admission` markers.
 
 ## 6. Decision log
 
 - D1: version stays 0.1.0 (co-deck precedent) — deviation from co-game's 1.0.0 bump, declared in N1.
 - D2: single root lifecycle record per variant (four updates to existing records), not a new `docs/lifecycle/variants/` tree — the task's "per the existing stable variants' records" resolves to `docs/lifecycle/templates/<v>.md`, the existing SSOT location.
 - D3: root CHANGELOG entry added beyond the brief's minimum list, following co-deck graduation precedent.
+- D4: PROMOTION_CHECKLIST.md rewritten per variant (co-deck ratified shape) — required by the CI-side `validate-variant-claims.ts` battery ([c] stable ⇒ status line must claim stable; [k] stable ⇒ no Pending/Blocked criteria rows; [a] count claims parsed against manifests). Waived rows use the `N/A per ADR-0099 — ratified admission` marker from the ADR-0099 §Extension scope (non-migrated ratifications); Review History carries the 2026-11-30 PM approval row.

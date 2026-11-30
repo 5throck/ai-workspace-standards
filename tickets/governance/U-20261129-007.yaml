@@ -1,0 +1,101 @@
+schemaVersion: 1
+id: U-20261129-007
+kind: manual
+title: Upstream request from co-newbiz
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-11-29T18:27:43.586+09:00'
+history:
+  - at: '2026-11-29T18:27:43.586+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-30T01:51:06.727+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-30T01:51:06.774+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-30T01:51:06.774+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed at L0/L1: the skill-graph snapshot freshness gate discriminates on
+  templates/common (the unambiguous workspace-root marker) via the exported pure
+  predicate snapshotFreshnessGateApplies in scripts/lib/snapshot-freshness.ts
+  v1.1.0, replacing the bare templates/ existsSync in scripts/audit.ts v2.75.0;
+  fail-closed semantics preserved at the root (templates/common + live sweep),
+  projects with domain templates/ dirs self-skip. Independently reproduced
+  pre-fix against the real co-newbiz layout (shipped discriminator + shipped
+  v1.0.0 lib: gate ARMED, assess fail, exit 1). Pinned by
+  tests/unit/snapshot-freshness.test.ts U7-T1..T5; L1 twins propagated;
+  co-newbiz LOCAL-PATCH retired in Projects/co-newbiz#1009.
+error: null
+upstream:
+  project: co-newbiz
+  variant: co-newbiz
+  template_version: 0.32.2
+  source: project/co-newbiz
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    The audit.ts skill-graph snapshot freshness gate (T-20261123-008, design
+    2026-11-23-fleet-graph-machinery-batch-design.md section 3) activates on
+    `fs.existsSync(path.join("templates"))` as the workspace-root discriminator,
+    but project-owned domain directories named `templates/` collide with that
+    marker. Projects/co-newbiz carries a tracked business-content
+    `templates/deliverables/` directory (document deliverable templates,
+    unrelated to the workspace template system), so the delivered audit.ts
+    misfires in that project: spec-check fails with "[FAIL] skill-graph snapshot
+    freshness: missing snapshot directory memory/skill-graph-metrics — the 03:00
+    runner fleet sweep has never produced a snapshot", blocking every dev-sync
+    in the project. The gate's own design comment states the intent
+    "variant/project audits must not FAIL on a directory they legitimately lack"
+    — the discriminator defeats that intent for any project with a domain
+    `templates/` dir. Proposed fix: discriminate on the unambiguous
+    workspace-root marker `templates/common` (existsSync(path.join("templates",
+    "common"))), which keeps the gate active at the root and self-skips every
+    scaffolded project regardless of domain content. Observed on the delivered
+    copy after the 2026-11-29 co-newbiz 0.32.2 wave (T-20261129-017); the
+    pre-wave audit copy predates the gate, so the project's first post-wave sync
+    surfaces it.
+  affected_paths:
+    - scripts/audit.ts
+  identity_source: self_declared
+  repro: >-
+    1. In any scaffolded project that owns a tracked domain `templates/`
+    directory (repro: Projects/co-newbiz, which has templates/deliverables/),
+    check out a delivered audit.ts that includes the snapshot freshness gate
+    (template v with T-20261123-008, e.g. origin/main 0e4a4f033). 2. Run `bun
+    scripts/audit.ts --spec-check --lifecycle-only` (this is dev-sync step 3.9's
+    exact invocation). 3. Observe exit 1 with "[FAIL] skill-graph snapshot
+    freshness: missing snapshot directory memory/skill-graph-metrics — the 03:00
+    runner fleet sweep has never produced a snapshot" — although the gate design
+    says project audits must not fail on a directory they legitimately lack.
+    Root is unaffected because root has templates/common AND a live sweep.
+  triage: ready
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - identity:self_declared
+    - info:in_last_delivery scripts/audit.ts=true
+  dedupe_key: d9ac5e917151311af4af663c206af4d572052486bad4b3fe743f9cc4e8de5b59
+  duplicates:
+    - project: co-newbiz
+      at: '2026-11-29T18:27:43.586+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2271
+    template_version: unreleased
+    summary: >-
+      Fixed at L0/L1: the skill-graph snapshot freshness gate discriminates on
+      templates/common (the unambiguous workspace-root marker) via the exported
+      pure predicate snapshotFreshnessGateApplies in
+      scripts/lib/snapshot-freshness.ts v1.1.0, replacing the bare templates/
+      existsSync in scripts/audit.ts v2.75.0; fail-closed semantics preserved at
+      the root (templates/common + live sweep), projects with domain templates/
+      dirs self-skip. Independently reproduced pre-fix against the real
+      co-newbiz layout (shipped discriminator + shipped v1.0.0 lib: gate ARMED,
+      assess fail, exit 1). Pinned by tests/unit/snapshot-freshness.test.ts
+      U7-T1..T5; L1 twins propagated; co-newbiz LOCAL-PATCH retired in
+      Projects/co-newbiz#1009.

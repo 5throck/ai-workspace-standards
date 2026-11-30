@@ -1,0 +1,62 @@
+schemaVersion: 1
+id: T-20261129-024
+kind: manual
+title: >-
+  memory-union-verify merge-window enumeration gap (sibling of T-20261129-019,
+  noted in its result): redo chains orphan merges from HEAD-rooted git log
+  enumeration — interior redo-merge commits (e.g. 694bc44d inside the #2235 redo
+  chain) can silently fall outside the bounded recent-merge window in some HEAD
+  layouts, so their union debt is never scanned; needs window derivation from
+  the actual merge graph instead of HEAD ancestry
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-11-29T17:31:05.312+09:00'
+history:
+  - at: '2026-11-29T17:31:05.312+09:00'
+    from: null
+    to: backlog
+  - at: '2026-11-29T18:05:11.214+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T21:39:14.241+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-29T21:39:14.265+09:00'
+    from: review
+    to: done
+result: >-
+  ROOT CAUSE: listMemoryMerges' bounded recent-merge window was a HEAD-rooted
+  `git log --merges --full-history --since -n maxCommits -- memory` prefix — a
+  recency-ordered slice of HEAD ancestry, not a graph-derived set. Interior redo
+  merges (landed on main only via a later merge's SECOND parent — the #2235
+  shape 5b0130650<-694bc44d<-8f1a005ea) are older-dated than the merge flood and
+  silently fell past the -n cap; live evidence at origin/main 0e4a4f033: 129
+  memory-touching merges in the 7-day window, 694bc44d22cc at position 49 —
+  outside -n 20 while an ancestor of HEAD with unrepaired debt (gap confirmed
+  live; a first implementation attempt with a depth-2 parent walk was rejected
+  with measured evidence: the linking redo merge sorts at position 48/129,
+  outside any depth-2 reach from the top-20 seeds — the count prefix, not
+  ancestry, is the root cause). FIX: memory-union-verify v1.8.0->v1.9.0 — count
+  cap removed from the git log, the --since date window (still bounded, no
+  full-history scan) is the sole enumeration bound; maxCommits becomes the LOUD
+  hard safety valve (truncation emits a WARN naming the consequence; <=0
+  off-switch untouched); dev-sync v1.56.1->1.58.0 sizes steps 2/3.88 at 500
+  (renumbered 1.57.0->1.58.0 at the #2262 slot collision). RED/GREEN: ENUM-T4
+  (loud truncation) verified RED at v1.8.0 (silent -n truncation, no WARN) /
+  GREEN at v1.9.0 by temporarily restoring the old helper; ENUM-T1 pins
+  whole-window coverage (24/24 merges in the redo-chain flood fixture, interior
+  merge included and scanned); ENUM-T2 pins second-parent reachability; ENUM-T3
+  pins the off-switch. Live probe post-fix: 128 targets enumerated, 694bc44d
+  present, sweep ~5s, pre-flight unionScan at gate parameters: 39 finding groups
+  all repaired-at-head, zero blocking. Windows flake follow-up: ENUM-T1 killed
+  at 16957.50ms by its own 15000ms ceiling on windows-latest (run 46247369988) —
+  test-runner v1.24.0->v1.25.0 FILE_TIME_BUDGETS first-time entry (300s/45s) per
+  the T-20261114-008 convention; windows leg green at 8m51s on the final run.
+  LANDED: PR #2263 merged (1d29e4b539f918a1af17fc1e6de58fadcb864e84) after real
+  CI run 46262518228 all green (windows 8m51s / ubuntu 2m54s / macos 1m43s /
+  gitleaks 13s) at merge-commit head 45138f810; design
+  docs/designs/2026-11-29-memory-union-merge-enumeration-design.md
+  spec-registered; template mirrors byte-identical. Worktree wt-t024-union-enum
+  removed.
+error: null
