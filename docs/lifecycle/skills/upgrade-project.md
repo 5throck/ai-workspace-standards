@@ -3,10 +3,10 @@
 ## Metadata
 - **Skill**: upgrade-project
 - **Status**: active
-- **Version**: 1.6.5
+- **Version**: 1.6.6
 - **Owner**: pm
 - **Created**: 2026-07-31
-- **Last Updated**: 2026-11-27 (Version 1.6.4 → 1.6.5: body script version pin refreshed `upgrade-project.ts` v1.115.0 → v1.125.0 — the SCRIPTS.md registry advanced and the SVP check flagged the stale pin; citation refresh + last_reviewed stamp, no procedure change. Previous: 2026-10-31 Version 1.6.1 → 1.6.2: TEMPLATE TREE SYNC row documents the trail-migration tolerance rules — JSON_MERGE hook-entry path guard and the `.trail/`-marker SEED_SKIP (retired-surface) seed retirement — per design 2026-10-31-graft-trail-migration, U-20261031-009. Previous: 2026-10-26 Version 1.6.0 → 1.6.1: citation-only correction in the SKILL.md provenance text — spec docs/designs/2026-10-26-project-review-remediation-design.md R4; no behavior change)
+- **Last Updated**: 2026-11-30 (Version 1.6.6: docs-audit path-claim corrections in SKILL.md — template-version.txt location claims updated to the project-root canonical form with legacy-fallback note; wording only, no procedure change. Previous: 2026-11-27 (Version 1.6.4 → 1.6.5: body script version pin refreshed `upgrade-project.ts` v1.115.0 → v1.125.0 — the SCRIPTS.md registry advanced and the SVP check flagged the stale pin; citation refresh + last_reviewed stamp, no procedure change. Previous: 2026-10-31 Version 1.6.1 → 1.6.2: TEMPLATE TREE SYNC row documents the trail-migration tolerance rules — JSON_MERGE hook-entry path guard and the `.trail/`-marker SEED_SKIP (retired-surface) seed retirement — per design 2026-10-31-graft-trail-migration, U-20261031-009. Previous: 2026-10-26 Version 1.6.0 → 1.6.1: citation-only correction in the SKILL.md provenance text — spec docs/designs/2026-10-26-project-review-remediation-design.md R4; no behavior change)
 
 ## Description
 Upgrades an existing L2/L3 project to the current template version: syncs template improvements into a variant-based project's scripts, agents, skills, docs, and commands through the policy-driven TEMPLATE TREE SYNC engine (`scripts/upgrade-project.ts`, backed by `lib/upgrade-policy.ts`), with country-aware .env.sample delivery and conflict warnings for locally-modified files.

@@ -467,7 +467,7 @@ Every new project starts with `/new-project` (Claude Code) or `bun scripts/new-p
 
 ### 7.5 Common Layer Governance (`templates/common/`)
 
-The `templates/common/` directory is the shared foundation for all variant templates (`co-abap`, `co-consult`, `co-deck`, `co-design`, `co-develop`, `co-export`, `co-game`, `co-hr`, `co-news`, `co-price`, `co-safety`, `co-security`, `co-work`). When `/new-project` runs, common content is copied first; variant-specific overlays are applied on top.
+The `templates/common/` directory is the shared foundation for all variant templates (`co-abap`, `co-architect`, `co-consult`, `co-deck`, `co-design`, `co-develop`, `co-export`, `co-game`, `co-hr`, `co-learning`, `co-news`, `co-price`, `co-safety`, `co-security`, `co-utility`, `co-work`). When `/new-project` runs, common content is copied first; variant-specific overlays are applied on top.
 
 #### Purpose
 - Agents and skills that are identical across all variants live in `templates/common/agents/` and `templates/common/skills/`.
@@ -600,7 +600,7 @@ Operational procedures for maintaining workspace health and lifecycle hygiene. *
 The following terms have precise meanings across all workspace tools, agents, and documentation. Use these exact terms — do not substitute synonyms.
 
 #### Template Variant
-One of fourteen project archetypes. Stable: `co-abap`, `co-consult`, `co-deck`, `co-design`, `co-develop`, `co-export`, `co-game`, `co-hr`, `co-news`, `co-safety`, `co-security`, `co-work`. Beta: `co-learning`, `co-price`. Specifies which `templates/<variant>/` folder is used during project scaffolding. Recorded in `.claude/template-version.txt` as `variant=<value>`.
+One of sixteen project archetypes. Stable: `co-abap`, `co-consult`, `co-deck`, `co-design`, `co-develop`, `co-export`, `co-game`, `co-hr`, `co-news`, `co-safety`, `co-security`, `co-work`. Beta: `co-architect`, `co-learning`, `co-price`, `co-utility` (`co-utility` is adoption-only — its naming rules live in [Adoption-Only Projects and Repository Naming](#adoption-only-projects-and-repository-naming) below and [ADR-0107](docs/adr/0107-adoption-only-repo-naming.md)). Specifies which `templates/<variant>/` folder is used during project scaffolding. Recorded in project-root `template-version.txt` (legacy `.claude/template-version.txt` accepted) as `variant=<value>`.
 
 #### Adoption-Only Projects and Repository Naming
 A `co-*` id is a workspace-INTERNAL template-ization identifier: for adoption-only projects (variants with `consumption: "adoption-only"`, brought under the workspace template/tooling harness for general-purpose purposes only) it lives in `template-version.txt`, `variant.json`, and fleet tooling (`docs/fleet-membership.json`, `scripts/lib/fleet.ts`) and must never become a public repository name, product branding, or external-facing label — such projects keep the product name their GitHub repository already carries (incident 2026-11-29/30: `5throck/QuickDL` was briefly renamed `co-utility` and reverted the same day; [ADR-0107](docs/adr/0107-adoption-only-repo-naming.md)). Fleet template-derived members (the non-excluded set in `docs/fleet-membership.json`, membership SSOT per DEC-20261107-01) are the opposite: their repositories carry their `co-*` id as identity, and fleet tooling must not derive repository names from co-ids for excluded projects.
@@ -616,7 +616,7 @@ Controls which AI-platform-specific configuration files are included in a projec
 
 Since ADR-0100 (`docs/adr/0100-eight-tool-platform-profiles.md`), `--platform` takes a comma-separated list of `claude|antigravity|codex|hermes` or `all` (legacy `both` = `all`); unselected profiles' owned paths (`PROFILE_OWNED_PATHS`) are pruned, so a single `codex` (previously additive) now drops `CLAUDE.md`/`GEMINI.md`.
 
-Recorded in `.claude/template-version.txt` as `platform=<value>` (a canonical comma-separated list).
+Recorded in project-root `template-version.txt` (legacy `.claude/template-version.txt` accepted) as `platform=<value>` (a canonical comma-separated list).
 
 #### context.md vs variant.context.template.md
 

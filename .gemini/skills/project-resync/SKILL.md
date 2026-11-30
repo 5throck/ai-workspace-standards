@@ -1,6 +1,6 @@
 ---
 name: project-resync
-version: 1.11.1
+version: 1.11.2
 description: >
   Full bidirectional sync cycle for fleet member projects (Projects/co-*
   minus the docs/fleet-membership.json exclusions): provenance-audit
@@ -299,7 +299,7 @@ branch rule — upgrades must see merged templates).
 
 Per project: `bun scripts/upgrade-project.ts Projects/<p> --dry-run --prune-removed` →
 review category plan → run with the same flags → verify
-`.claude/template-version.txt` and project `bun scripts/audit.ts`.
+`template-version.txt` (project root; legacy `.claude/template-version.txt` accepted) and project `bun scripts/audit.ts`.
 
 `--prune-removed` is mandatory in this cycle: the upgrade engine is
 `L0`-only and the delivered tree carries no engine copy (ADR-0073

@@ -3,7 +3,7 @@
 - **Spec id**: 2026-11-27-ticket-store-drift-and-nextid
 - **Date**: 2026-11-27
 - **Tickets**: T-20261127-001 (both fixes), T-20261127-002 (windows CI rebudget, measured-evidence section §5)
-- **Status**: approved
+- **Status**: implemented (ticket.ts v1.20.0 cites this design §3.2 in code; registry flip 2026-11-30)
 - **Owner**: automation-engineer (dispatched per PM Gateway; defect fix in protected machinery — `scripts/dev-sync.ts`, `scripts/ticket.ts`/`scripts/helpers/ticket-store.ts` changed only per the filed tickets)
 
 ## 1. Problem

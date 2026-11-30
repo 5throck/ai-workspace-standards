@@ -1,7 +1,7 @@
 # 2026-10-08 Skill Graph v2: Scoped Node Identity with Capability Grouping — Design
 
 - **Date**: 2026-10-08
-- **Status**: proposed
+- **Status**: implemented (generate-skill-graph.ts v2.0.0 header cites this design — schema v2 shipped; registry backfill 2026-11-30)
 - **Spec id**: `2026-10-08-skill-graph-v2-scoped-identity-design`
 - **Owner**: architect (design); automation-engineer (implementation)
 - **Related**: ADR-0060 (skill relationship graph as generated projection), `scripts/generate-skill-graph.ts`, `scripts/verify-skill-graph.ts`, `scripts/skill-graph-fleet-report.ts`, `skills/skill-graph-analytics/SKILL.md`, `scripts/skill-session-review.ts`, `docs/skill-graph.json`, `docs/skill-graph.overrides.json`

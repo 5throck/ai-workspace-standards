@@ -595,6 +595,33 @@
       "last_updated": "2026-08-25"
     },
     {
+      "id": "2026-08-28-agpl-license-template-rollout-design",
+      "title": "agpl license template rollout design",
+      "file": "docs/designs/2026-08-28-agpl-license-template-rollout-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-28-codegraph-removal-design",
+      "title": "codegraph removal design",
+      "file": "docs/designs/2026-08-28-codegraph-removal-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-28-nested-skill-dir-check-design",
+      "title": "nested skill dir check design",
+      "file": "docs/designs/2026-08-28-nested-skill-dir-check-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
       "id": "2026-08-28-project-doc-marker-drift-detection-design",
       "title": "project doc marker drift detection design",
       "file": "docs/designs/2026-08-28-project-doc-marker-drift-detection-design.md",
@@ -613,6 +640,69 @@
       "last_updated": "2026-10-30"
     },
     {
+      "id": "2026-08-28-skill-graph-template-rollout-design",
+      "title": "skill graph template rollout design",
+      "file": "docs/designs/2026-08-28-skill-graph-template-rollout-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-28-skill-graph-typed-relations-design",
+      "title": "skill graph typed relations design",
+      "file": "docs/designs/2026-08-28-skill-graph-typed-relations-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-29-amendment-8-agent-co-use-design",
+      "title": "amendment 8 agent co use design",
+      "file": "docs/designs/2026-08-29-amendment-8-agent-co-use-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-29-inference-derived-graph-strategy-design",
+      "title": "inference derived graph strategy design",
+      "file": "docs/designs/2026-08-29-inference-derived-graph-strategy-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-29-procedure-coverage-and-l0-design",
+      "title": "procedure coverage and l0 design",
+      "file": "docs/designs/2026-08-29-procedure-coverage-and-l0-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-29-procedure-schema-design",
+      "title": "procedure schema design",
+      "file": "docs/designs/2026-08-29-procedure-schema-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-29-promotion-hold-gate-design",
+      "title": "promotion hold gate design",
+      "file": "docs/designs/2026-08-29-promotion-hold-gate-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
       "id": "2026-08-29-relation-graph-evolution-and-decision-chain",
       "title": "relation graph evolution and decision chain design",
       "file": "docs/designs/2026-08-29-relation-graph-evolution-and-decision-chain-design.md",
@@ -620,6 +710,51 @@
       "source": "architect",
       "created": "2026-08-29",
       "last_updated": "2026-08-29"
+    },
+    {
+      "id": "2026-08-29-skill-graph-generator-upstream-design",
+      "title": "skill graph generator upstream design",
+      "file": "docs/designs/2026-08-29-skill-graph-generator-upstream-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-29-skill-graph-pilot-extension-and-comparison-design",
+      "title": "skill graph pilot extension and comparison design",
+      "file": "docs/designs/2026-08-29-skill-graph-pilot-extension-and-comparison-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-29-upgrade-asset-allowlist-gate-design",
+      "title": "upgrade asset allowlist gate design",
+      "file": "docs/designs/2026-08-29-upgrade-asset-allowlist-gate-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-30-co-price-agents-md-realignment-design",
+      "title": "co price agents md realignment design",
+      "file": "docs/designs/2026-08-30-co-price-agents-md-realignment-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-08-30-design-foundation-design",
+      "title": "design foundation design",
+      "file": "docs/designs/2026-08-30-design-foundation-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-08-30-handbook-common-promotion-design",
@@ -658,6 +793,24 @@
       "last_updated": "2026-09-06"
     },
     {
+      "id": "2026-09-06-skill-graph-drift-gate-autoactivation-design",
+      "title": "skill graph drift gate autoactivation design",
+      "file": "docs/designs/2026-09-06-skill-graph-drift-gate-autoactivation-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-09-06-skill-session-review-design",
+      "title": "skill session review design",
+      "file": "docs/designs/2026-09-06-skill-session-review-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
       "id": "2026-09-06-universal-design-extension-design",
       "title": "universal design extension design",
       "file": "docs/designs/2026-09-06-universal-design-extension-design.md",
@@ -676,6 +829,24 @@
       "last_updated": "2026-09-06"
     },
     {
+      "id": "2026-09-08-ci-triage-skill-design",
+      "title": "ci triage skill design",
+      "file": "docs/designs/2026-09-08-ci-triage-skill-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-09-08-project-review-v1-2-design",
+      "title": "project review v1.2 design",
+      "file": "docs/designs/2026-09-08-project-review-v1.2-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
       "id": "2026-09-09-schema-governance-adr-design",
       "title": "2026 09 09 schema governance adr",
       "file": "docs/designs/2026-09-09-schema-governance-adr-design.md",
@@ -683,6 +854,15 @@
       "source": "manual",
       "created": "2026-09-09",
       "last_updated": "2026-09-09"
+    },
+    {
+      "id": "2026-09-09-validator-hardening-batch-design",
+      "title": "validator hardening batch design",
+      "file": "docs/designs/2026-09-09-validator-hardening-batch-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-09-10-context-purification-design",
@@ -719,6 +899,15 @@
       "source": "manual",
       "created": "2026-09-11",
       "last_updated": "2026-09-11"
+    },
+    {
+      "id": "2026-09-11-korean-plain-language-policy-design",
+      "title": "korean plain language policy design",
+      "file": "docs/designs/2026-09-11-korean-plain-language-policy-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-09-11-nightly-ticket-batch-automation-design",
@@ -764,6 +953,15 @@
       "source": "manual",
       "created": "2026-09-11",
       "last_updated": "2026-09-11"
+    },
+    {
+      "id": "2026-09-12-graft-multiplatform-rollout-design",
+      "title": "graft multiplatform rollout design",
+      "file": "docs/designs/2026-09-12-graft-multiplatform-rollout-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-09-12-graft-wiring-refresh-design",
@@ -1128,6 +1326,15 @@
       "source": "manual",
       "created": "2026-09-20",
       "last_updated": "2026-09-20"
+    },
+    {
+      "id": "2026-09-20-ticket-attempts-repair-design",
+      "title": "ticket attempts repair design",
+      "file": "docs/designs/2026-09-20-ticket-attempts-repair-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-09-20-upgrade-hardening-tickets-design",
@@ -2219,6 +2426,15 @@
       "last_updated": "2026-10-05"
     },
     {
+      "id": "2026-10-05-validator-hardening-batch-design",
+      "title": "validator hardening batch design",
+      "file": "docs/designs/2026-10-05-validator-hardening-batch-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
       "id": "2026-10-06-co-learning-variant-ization-design",
       "title": "co learning variant ization design",
       "file": "docs/designs/2026-10-06-co-learning-variant-ization-design.md",
@@ -2282,6 +2498,15 @@
       "last_updated": "2026-10-07"
     },
     {
+      "id": "2026-10-08-deck-visual-reproducibility-design",
+      "title": "deck visual reproducibility design",
+      "file": "docs/designs/2026-10-08-deck-visual-reproducibility-design.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
       "id": "2026-10-08-dev-sync-speccheck-heal-design",
       "title": "dev sync speccheck heal design",
       "file": "docs/designs/2026-10-08-dev-sync-speccheck-heal-design.md",
@@ -2300,6 +2525,24 @@
       "last_updated": "2026-10-07"
     },
     {
+      "id": "2026-10-08-provenance-pruning-design",
+      "title": "provenance pruning design",
+      "file": "docs/designs/2026-10-08-provenance-pruning-design.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
+      "id": "2026-10-08-resync-mode-split-design",
+      "title": "resync mode split design",
+      "file": "docs/designs/2026-10-08-resync-mode-split-design.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
       "id": "2026-10-08-skill-graph-reconciliation-wave-design",
       "title": "skill graph reconciliation wave design",
       "file": "docs/designs/2026-10-08-skill-graph-reconciliation-wave-design.md",
@@ -2307,6 +2550,15 @@
       "source": "manual",
       "created": "2026-10-08",
       "last_updated": "2026-10-08"
+    },
+    {
+      "id": "2026-10-08-skill-graph-v2-scoped-identity-design",
+      "title": "skill graph v2 scoped identity design",
+      "file": "docs/designs/2026-10-08-skill-graph-v2-scoped-identity-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-10-08-ticket-kst-timezone-design",
@@ -2975,6 +3227,15 @@
       "last_updated": "2026-11-06"
     },
     {
+      "id": "2026-11-06-co-work-deck-visual-gate-design",
+      "title": "co work deck visual gate design",
+      "file": "docs/designs/2026-11-06-co-work-deck-visual-gate-design.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
       "id": "2026-11-06-co-work-hwpx-consolidation-design",
       "title": "co work hwpx consolidation design",
       "file": "docs/designs/2026-11-06-co-work-hwpx-consolidation-design.md",
@@ -3163,6 +3424,15 @@
       "source": "manual",
       "created": "2026-11-10",
       "last_updated": "2026-11-10"
+    },
+    {
+      "id": "2026-11-09-gw-admin-console-round2-plan",
+      "title": "gw admin console round2 plan",
+      "file": "docs/designs/2026-11-09-gw-admin-console-round2-plan.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-11-09-gw-shared-teams-design",
@@ -3373,6 +3643,15 @@
       "source": "manual",
       "created": "2026-11-14",
       "last_updated": "2026-11-14"
+    },
+    {
+      "id": "2026-11-14-consult-output-destination-and-constitution-refs-ruling",
+      "title": "consult output destination and constitution refs ruling",
+      "file": "docs/designs/2026-11-14-consult-output-destination-and-constitution-refs-ruling.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-11-14-country-scoped-agents-registry-and-prune-design",
@@ -3927,10 +4206,10 @@
       "id": "2026-11-27-ticket-store-drift-and-nextid-design",
       "title": "ticket store drift and nextid design",
       "file": "docs/designs/2026-11-27-ticket-store-drift-and-nextid-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-26",
-      "last_updated": "2026-11-26"
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-11-27-version-advance-lane-coverage-design",
@@ -3990,19 +4269,19 @@
       "id": "2026-11-28-origin-l2-drift-design",
       "title": "origin l2 drift design",
       "file": "docs/designs/2026-11-28-origin-l2-drift-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-28",
-      "last_updated": "2026-11-28"
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-11-28-sync-worktree-robustness-design",
       "title": "sync worktree robustness design",
       "file": "docs/designs/2026-11-28-sync-worktree-robustness-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-28",
-      "last_updated": "2026-11-28"
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-11-28-test-suites-schema-extension-design",
@@ -4044,10 +4323,10 @@
       "id": "2026-11-29-graph-delta-log-l0-promotion-design",
       "title": "graph delta log l0 promotion design",
       "file": "docs/designs/2026-11-29-graph-delta-log-l0-promotion-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-29",
-      "last_updated": "2026-11-29"
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-11-29-memory-union-merge-enumeration-design",
@@ -4080,10 +4359,10 @@
       "id": "2026-11-29-session-block-preexisting-exclusion-design",
       "title": "session block preexisting exclusion design",
       "file": "docs/designs/2026-11-29-session-block-preexisting-exclusion-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-29",
-      "last_updated": "2026-11-29"
+      "last_updated": "2026-11-30"
     },
     {
       "id": "2026-11-29-snapshot-gate-domain-templates-discriminator-design",
@@ -4197,7 +4476,7 @@
       "id": "2026-11-30-validate-decisions-variant-graceful-design",
       "title": "validate decisions variant graceful design",
       "file": "docs/designs/2026-11-30-validate-decisions-variant-graceful-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-30",
       "last_updated": "2026-11-30"
@@ -4212,6 +4491,15 @@
       "last_updated": "2026-11-30"
     },
     {
+      "id": "co-hr-variant-promotion-design",
+      "title": "co hr variant promotion design",
+      "file": "docs/designs/co-hr-variant-promotion-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
       "id": "skillhygiene",
       "title": "skill hygiene and layer conventions: cross-variant leak, per-skill README standard, scripts/<variant> layout",
       "file": "docs/designs/2026-08-28-skill-hygiene-and-conventions-design.md",
@@ -4219,6 +4507,15 @@
       "source": "manual",
       "created": "2026-08-28",
       "last_updated": "2026-08-29"
+    },
+    {
+      "id": "variant-readiness-gate",
+      "title": "variant readiness gate",
+      "file": "docs/designs/variant-readiness-gate.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
     }
   ]
 }

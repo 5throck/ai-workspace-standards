@@ -3,9 +3,9 @@
 ## Metadata
 - **Skill**: new-project
 - **Status**: active
-- **Version**: 1.0.0
+- **Version**: 1.0.1
 - **Created**: 2026-09-27
-- **Last Updated**: 2026-09-27 (Version 1.0.0 initial — L0 dispatch skill for the variant project scaffolding engine `scripts/new-project.ts`; non-interactive tenant/L3 creation from `templates/<variant>` with platform profiles, identity flags, and post-scaffold verification. Design: `docs/designs/2026-09-27-new-project-skill-design.md`)
+- **Last Updated**: 2026-11-30 (Version 1.0.1: docs-audit path-claim corrections in SKILL.md — template-version.txt location claims updated to the project-root canonical form with legacy-fallback note; wording only, no procedure change. Previous: 2026-09-27 (Version 1.0.0 initial — L0 dispatch skill for the variant project scaffolding engine `scripts/new-project.ts`; non-interactive tenant/L3 creation from `templates/<variant>` with platform profiles, identity flags, and post-scaffold verification. Design: `docs/designs/2026-09-27-new-project-skill-design.md`)
 
 ## Description
 Scaffolds a fresh project instance from an existing variant template

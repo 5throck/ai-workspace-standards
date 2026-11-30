@@ -9,7 +9,7 @@
 **Co Export** is a multi-agent consulting team for import/export trade consulting: customs classification & tariff compliance, FTA/origin certification, export control & sanctions screening, trade documentation & logistics coordination, and overseas market entry strategy.
 
 **Type**: consulting
-**Status**: beta (Phase A prototype)
+**Status**: stable
 
 ## Regulatory Scope
 
@@ -220,7 +220,7 @@ PM owns the composition of this project's agent team and rules on skill changes.
 
 *Created 2026-08-08 as part of Phase A scaffold. See `_ORIGIN.md` for provenance.*
 
-*co-export.context.md version: 1.3 — platform lifecycle mirror rows registered (stable graduation context-sync fix) (2026-11-30); previous: 1.2 — Phase 5-6 finalization wording: `/sync` is dispatched to `automation-engineer`; previous: 1.1 — added canonical section structure (Tool Stack, Scripts, Git/PR Workflow, File Organization Policy, Domain Rules), closed VARIANT-INJECT tag, removed redundant Variant-Specific PM Configuration block*
+*co-export.context.md version: 1.4 — Status line corrected beta → stable (graduation context-sync follow-up: the v1.3 pass registered the mirror rows but missed this line) (2026-11-30); previous: 1.3 — platform lifecycle mirror rows registered (stable graduation context-sync fix) (2026-11-30); previous: 1.2 — Phase 5-6 finalization wording: `/sync` is dispatched to `automation-engineer`; previous: 1.1 — added canonical section structure (Tool Stack, Scripts, Git/PR Workflow, File Organization Policy, Domain Rules), closed VARIANT-INJECT tag, removed redundant Variant-Specific PM Configuration block*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
 

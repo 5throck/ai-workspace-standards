@@ -2,7 +2,7 @@
 
 - **Spec ID**: 2026-08-29-procedure-schema
 - **Date**: 2026-08-29
-- **Status**: Approved
+- **Status**: implemented (validate-procedures.ts / verify-skill-graph.ts / generate-skill-graph.ts consume the schema; registry backfill 2026-11-30)
 - **Owner**: architect
 - **Decision record**: ADR-0063 (`docs/adr/0063-procedure-schema-canonical-workflow-source.md`)
 - **Related**: ADR-0060 (typed skill relations), `scripts/experiments/infer-graph-from-phases.ts`, co-newbiz `procedures/` (L2 precedent, not propagated)

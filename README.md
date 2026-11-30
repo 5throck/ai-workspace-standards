@@ -1,6 +1,6 @@
 ---
 sync_version: 4
-content_hash: 7a419426f05835b932f79aa2373f8bbdcf382e260bee0e7d400a7ec2ae0da6d3
+content_hash: 0ff8f89109b25fedcb2bb8c1a68c261fbabb7d5c79f2f7c951ac0c18b3b9f439
 ---
 
 **Languages**: [English](README.md) · [한국어](README_ko.md) · [Español](README_es.md) · [日本語](README_ja.md)
@@ -161,11 +161,11 @@ bun scripts/new-project.ts "my-project-name" --platform claude,codex
 - The project keeps the files of every selected profile and drops the files of every unselected profile. Shared files (`AGENTS.md`, `skills/`, `.agents/`) are always kept.
 - The legacy value `both` still works as `all` and prints a warning.
 - `--platform codex` alone now drops `CLAUDE.md` and `GEMINI.md`. Use `--platform codex,claude,antigravity` for the previous result.
-- `adopt-project` and `migrate-project` also accept `hermes`. The chosen list is recorded in `.claude/template-version.txt` as `platform=<list>`.
+- `adopt-project` and `migrate-project` also accept `hermes`. The chosen list is recorded in project-root `template-version.txt` (legacy `.claude/template-version.txt` accepted) as `platform=<list>`.
 
 > **[Breaking Change — 2026-06-11]**: `bash scripts/new-project.sh` and `.\scripts\new-project.ps1` have been replaced by `bun scripts/new-project.ts` (ADR-0036). Update any aliases or CI pipelines accordingly.
 
-Each new project is scaffolded from the selected template variant with `docs/context.md`, `AGENTS.md`, `agents/pm.md`, and all required configuration files. The template version and variant are recorded in `docs/context.md` for traceability.
+Each new project is scaffolded from the selected template variant with `docs/context.md`, `AGENTS.md`, `agents/pm.md`, and all required configuration files. The template version and variant are recorded in the project-root `template-version.txt` file, and the delivered `docs/<variant>.context.md` footer carries the same provenance (`Template-Version` / `Template-Variant`) for traceability.
 
 ### 4. Move to the new project & Start PM Kick-off
 
@@ -251,7 +251,9 @@ C:\git\ (workspace root - this repo)
     ├── co-hr/               # ✅ Stable — HR & labor-relations consulting agent team (KR country profile included)
     ├── co-safety/           # ✅ Stable — EHS/GxP compliance platform agent team (KR country profile included)
     ├── co-price/            # 🔶 Beta — pricing management & consulting simulator (K-Beauty sample dataset, KR country profile included)
-    └── co-architect/        # 🔶 Beta — architecture-firm collaboration agent team (KR country profile included)
+    ├── co-architect/        # 🔶 Beta — architecture-firm collaboration agent team (KR country profile included)
+    ├── co-learning/         # 🔶 Beta — learning & assessment workflow agent team (derived from co-develop)
+    └── co-utility/          # 🔶 Beta — standalone utility/tool app agent team (adoption-only; doctrine from the QuickDL engagement)
 ```
 
 Each sub-project lives in its own directory and git repository:

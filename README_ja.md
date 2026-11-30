@@ -150,11 +150,11 @@ bun scripts/new-project.ts "my-project-name" --platform claude,codex
 - 選択したプロファイルのファイルはすべて残り、選択しなかったプロファイルのファイルは削除されます。共有ファイル（`AGENTS.md`、`skills/`、`.agents/`）は常に残ります。
 - 旧値`both`は`all`として扱われ、警告が表示されます。
 - `--platform codex`単独では`CLAUDE.md`と`GEMINI.md`も削除されるようになりました。従来の結果が必要な場合は`--platform codex,claude,antigravity`を使用してください。
-- `adopt-project`と`migrate-project`も`hermes`を受け付けます。選択したリストは`.claude/template-version.txt`に`platform=<リスト>`として記録されます。
+- `adopt-project`と`migrate-project`も`hermes`を受け付けます。選択したリストはプロジェクトルートの`template-version.txt`に`platform=<リスト>`として記録されます（旧パス`.claude/template-version.txt`も許容）。
 
 > **[破壊的変更 — 2026-06-11]**: `bash scripts/new-project.sh`および`.\scripts\new-project.ps1`は`bun scripts/new-project.ts`に置き換えられました（ADR-0036）。それに応じてエイリアスやCIパイプラインを更新してください。
 
-各新規プロジェクトは、選択したテンプレートバリアントから`docs/context.md`、`AGENTS.md`、`agents/pm.md`、および必要なすべての設定ファイルとともにスキャフォールドされます。テンプレートのバージョンとバリアントはトレーサビリティのために`docs/context.md`に記録されます。
+各新規プロジェクトは、選択したテンプレートバリアントから`docs/context.md`、`AGENTS.md`、`agents/pm.md`、および必要なすべての設定ファイルとともにスキャフォールドされます。テンプレートのバージョンとバリアントはプロジェクトルートの`template-version.txt`に記録され、納品された`docs/<variant>.context.md`のフッターが同じ出典情報（`Template-Version` / `Template-Variant`）を保持してトレーサビリティを担います。
 
 ### 4. 新規プロジェクトに移動してPMキックオフを開始
 
@@ -241,7 +241,9 @@ C:\git\ (ワークスペースルート - このリポジトリ)
     ├── co-hr/               # 🔶 ベータ — 労務・HRコンサルティングエージェントチーム（KR国プロファイル同梱）
     ├── co-safety/           # 🔶 ベータ — EHS/GxPコンプライアンスプラットフォームエージェントチーム（KR国プロファイル同梱）
     ├── co-price/            # 🔶 ベータ — 多業種対応の価格管理・コンサルティングシミュレータ（K-Beautyサンプルデータ、KR国プロファイル同梱）
-    └── co-architect/        # 🔶 ベータ — 建築設計事務所向けコラボレーションエージェントチーム（KR国プロファイル同梱）
+    ├── co-architect/        # 🔶 ベータ — 建築設計事務所向けコラボレーションエージェントチーム（KR国プロファイル同梱）
+    ├── co-learning/         # 🔶 ベータ — 学習・評価ワークフローエージェントチーム（co-develop派生）
+    └── co-utility/          # 🔶 ベータ — スタンドアロン ユーティリティ/ツールアプリエージェントチーム（adoption-only; QuickDL案件由来）
 ```
 
 各サブプロジェクトは独自のディレクトリとGitリポジトリに存在します：
@@ -411,4 +413,4 @@ AGPL-3.0 - [LICENSE](LICENSE)を参照
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-11-19*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-11-30*

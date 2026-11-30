@@ -2,7 +2,7 @@
 
 - **Spec id**: `2026-11-29-session-block-preexisting-exclusion`
 - **Date**: 2026-11-29
-- **Status**: approved (in-train with the implementation; owner-authorized processing same-day per T-20261129-025 defect evidence)
+- **Status**: implemented (dev-sync implements the exclusion, citing this design — T-20261129-025; registry flip 2026-11-30) (in-train with the implementation; owner-authorized processing same-day per T-20261129-025 defect evidence)
 - **Author**: automation-engineer (dispatched per PM Gateway)
 - **Ticket**: T-20261129-025 (backlog, low)
 - **Scope**: L0 + L1 shared zone — `scripts/dev-sync.ts` (step 2, memory session block) and its `templates/common/scripts/dev-sync.ts` mirror; new unit test file. No memory-block format change, no staging behavior change.
