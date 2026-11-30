@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-11-30T05:58:41.083Z
+**Generated**: 2026-11-30T06:03:40.366Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -166,7 +166,7 @@
 | mcp-upstream-server.ts | 1.17.0 | scripts/mcp-upstream-server.ts | crypto, fs, js-yaml, path, readline, url |
 | md-to-ooxml.ts | 1.2.0 | scripts/md-to-ooxml.ts | fs, path |
 | migrate-project.ts | 1.1.0 | scripts/migrate-project.ts | child_process, fs, path |
-| migrate-quality-gates.ts | 1.1.1 | scripts/migrate-quality-gates.ts | fs, js-yaml, path |
+| migrate-quality-gates.ts | 1.1.2 | scripts/migrate-quality-gates.ts | fs, js-yaml, path |
 | new-project.ts | 1.47.0 | scripts/new-project.ts | child_process, crypto, fs, os, path |
 | normalize-registry-provenance.ts | 1.1.0 | scripts/normalize-registry-provenance.ts | fs, path |
 | procedure-coverage.ts | 1.0.0 | scripts/procedure-coverage.ts | fs, js-yaml, path, url |

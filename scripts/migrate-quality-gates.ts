@@ -17,13 +17,10 @@
  * - Updated procedure schemas (quality_gates removed, decision_points added)
  * - Governance tickets for ambiguous entries (gate_migration:variant:procedure)
  *
- * @version 1.1.1 (2026-11-30, T-20261129-017 port-PR): strict-biome sweep
- * normalized with the co-newbiz 2026-11-29 sweep (cosmetic-only: escape
- * removal, let->const; no behavior change). Prior v1.1.0 (P5 defect fix,
- * 2026-09-19): decider_agent now derived from the procedure's STAGE
- * owner_agent (stages.yaml) instead of the procedure's own owner_agent
- * field, fixing the DEG-D-04 invariant violation that recurred whenever a
- * stage groups procedures with different owner_agents.
+ * @version 1.1.2 (P5 defect fix, 2026-09-19): decider_agent now derived from
+ * the procedure's STAGE owner_agent (stages.yaml) instead of the procedure's
+ * own owner_agent field, fixing the DEG-D-04 invariant violation that
+ * recurred whenever a stage groups procedures with different owner_agents.
  */
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
