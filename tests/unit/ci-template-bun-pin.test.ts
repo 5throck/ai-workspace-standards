@@ -8,7 +8,7 @@
  * delivered lockfiles).
  */
 import { describe, test, expect } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 // Exact-pin floor for the .tool-versions bun line (PR #1338 intent, tightened
@@ -56,13 +56,25 @@ describe('CI template bun-version SSOT reading (PR #1338 → ADR-0109)', () => {
     expect(shim.trim().split('\n')).toContain(`bun ${tc.bun}`);
   });
 
-  test('template copies carry parity SSOTs (templates/common + templates/co-abap)', () => {
-    for (const tpl of ['templates/common', 'templates/co-abap']) {
-      const tc = JSON.parse(readFileSync(resolve(import.meta.dir, '..', '..', tpl, 'toolchain.json'), 'utf-8')) as { bun: string };
+  test('template copies carry parity SSOTs (templates/common + templates/co-architect; no redundant co-abap duplicates)', () => {
+    for (const tpl of ['templates/common', 'templates/co-architect']) {
+      const tc = JSON.parse(readFileSync(resolve(import.meta.dir, '..', '..', tpl, 'toolchain.json'), 'utf-8')) as {
+        bun: string;
+        python?: string;
+      };
       expect(tc.bun).toMatch(/^1\.[4-9]\.\d+$/);
-      const shim = readFileSync(resolve(import.meta.dir, '..', '..', tpl, '.tool-versions'), 'utf-8').replace(/\r\n/g, '\n');
+      const shim = readFileSync(resolve(import.meta.dir, '..', '..', tpl, '.tool-versions'), 'utf-8').replace(
+        /\r\n/g,
+        '\n',
+      );
       expect(shim.trim().split('\n')).toContain(`bun ${tc.bun}`);
+      if (tpl === 'templates/co-architect') {
+        expect(tc.python).toBe('3.14');
+        expect(shim.trim().split('\n')).toContain('python 3.14');
+      }
     }
+    expect(existsSync(resolve(import.meta.dir, '..', '..', 'templates/co-abap/toolchain.json'))).toBe(false);
+    expect(existsSync(resolve(import.meta.dir, '..', '..', 'templates/co-abap/.tool-versions'))).toBe(false);
   });
 
   test('rejects unquoted latest and range strings', () => {

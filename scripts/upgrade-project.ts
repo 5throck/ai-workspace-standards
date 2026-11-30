@@ -1,5 +1,15 @@
 #!/usr/bin/env bun
-// @version 1.129.0
+// @version 1.130.0
+// v1.130.0 (2026-12-01, T-20261201-006 — design
+//           docs/designs/2026-12-01-toolchain-upgrade-and-browser-consolidation-design.md):
+//           post-upgrade `.tool-versions` regeneration (`bun scripts/toolchain-check.ts
+//           --sync --root <projectDir>`). Pairs with lib/upgrade-policy.ts v1.59.0
+//           (`toolchain.json` JSON_MERGE + `.tool-versions` REGENERATED): after
+//           TEMPLATE TREE SYNC merges template bun/node updates while preserving
+//           project-only keys (e.g. co-architect's python pin), this step regenerates
+//           `.tool-versions` from the merged `toolchain.json` so the mise/asdf shim
+//           stays byte-equal to the JSON SSOT without clobbering per-repo pins.
+//           Non-fatal (same contract as VERSION_MANIFEST / scripts-snapshot).
 // v1.129.0 (2026-11-29, T-20261129-001 — design
 //           docs/designs/2026-11-28-external-llm-config-design.md D2/D6):
 //           EXTERNAL DEPS pass — the V11 external-config presence gate and
@@ -11101,6 +11111,38 @@ if (existsSync(graphGenScript)) {
     }
   } else {
     console.log("  [DRY RUN] Would run: bun scripts/generate-skill-graph.ts");
+  }
+  console.log("");
+}
+
+// ── Post-upgrade: regenerate .tool-versions from toolchain.json (T-20261201-006)
+// toolchain.json rides JSON_MERGE (preserving project-only pins such as co-architect's
+// python line), and .tool-versions is REGENERATED (never template-overwritten). Run
+// toolchain-check.ts --sync so the generated shim stays byte-equal to the merged JSON.
+// Non-fatal: missing bun/script warns and continues (same contract as VERSION_MANIFEST).
+const projectToolchainJson = join(projectDir, "toolchain.json");
+const toolchainSyncScript = existsSync(join(projectDir, "scripts", "toolchain-check.ts"))
+  ? join(projectDir, "scripts", "toolchain-check.ts")
+  : join(workspaceRoot, "scripts", "toolchain-check.ts");
+if (existsSync(projectToolchainJson) && existsSync(toolchainSyncScript)) {
+  console.log("--- Post-upgrade: Regenerating .tool-versions from toolchain.json ---");
+  if (!dryRun) {
+    const tcSync = spawnSync(process.execPath, [toolchainSyncScript, "--sync", "--root", projectDir], {
+      cwd: projectDir,
+      encoding: "utf8",
+      timeout: 60000,
+      stdio: "pipe",
+    });
+    if (tcSync.status === 0) {
+      console.log("  ✅ Project .tool-versions regenerated from toolchain.json (per-repo pins preserved)");
+    } else {
+      console.log(
+        `  ⚠️  toolchain-check.ts --sync exited with status ${tcSync.status} — run \`bun scripts/toolchain-check.ts --sync\` in the project`,
+      );
+      if (tcSync.stderr) console.log(`  STDERR: ${tcSync.stderr.trim()}`);
+    }
+  } else {
+    console.log("  [DRY RUN] Would run: bun scripts/toolchain-check.ts --sync --root <project-dir>");
   }
   console.log("");
 }

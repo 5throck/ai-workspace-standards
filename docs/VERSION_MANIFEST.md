@@ -1,14 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-11-30T17:14:38.444Z
-**Generated**: 2026-11-30T12:50:20.484Z
-**Generated**: 2026-11-30T17:09:44.681Z
-**Generated**: 2026-11-30T17:14:15.147Z
-**Generated**: 2026-11-30T17:17:23.924Z
-**Generated**: 2026-11-30T17:29:17.592Z
-**Generated**: 2026-11-30T17:43:36.928Z
-**Generated**: 2026-11-30T17:44:35.496Z
-**Generated**: 2026-11-30T19:31:31.872Z
+**Generated**: 2026-11-30T21:09:16.055Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -134,7 +126,7 @@
 | cleanup-completed-md.ts | 1.1.0 | scripts/cleanup-completed-md.ts | fs, path |
 | clear-pm-approval.ts | 1.0.0 | scripts/clear-pm-approval.ts | fs |
 | compile-tokens.ts | 1.3.0 | scripts/compile-tokens.ts | fs, path |
-| contained-run.ts | 1.3.0 | scripts/contained-run.ts | child_process, fs, os, path |
+| contained-run.ts | 1.3.1 | scripts/contained-run.ts | child_process, fs, os, path |
 | create-l3-scaffold.ts | 1.21.0 | scripts/create-l3-scaffold.ts | child_process, fs, path, url |
 | dependency-audit.ts | 1.2.0 | scripts/dependency-audit.ts | fs, path |
 | design-gate-coverage.ts | 1.1.0 | scripts/design-gate-coverage.ts | fs, path |
@@ -227,7 +219,7 @@
 | toolchain-check.ts | 2.1.0 | scripts/toolchain-check.ts | fs, path |
 | translate-readme.ts | 1.0.0 | scripts/translate-readme.ts | bun, crypto, fs, path, url |
 | typecheck.ts | 1.2.0 | scripts/typecheck.ts | fs, path |
-| upgrade-project.ts | 1.129.0 | scripts/upgrade-project.ts | child_process, crypto, fs, path |
+| upgrade-project.ts | 1.130.0 | scripts/upgrade-project.ts | child_process, crypto, fs, path |
 | validate-agents.ts | 1.4.2 | scripts/validate-agents.ts | fs, path, process |
 | validate-decisions.ts | 1.5.0 | scripts/validate-decisions.ts | child_process, fs, js-yaml, path, process |
 | validate-doc-folder.ts | 1.8.0 | scripts/validate-doc-folder.ts | fs, path |
