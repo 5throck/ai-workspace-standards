@@ -73,7 +73,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
-import { join, resolve, win32 as win32Path } from "node:path";
+import { join, posix as posixPath, resolve, win32 as win32Path } from "node:path";
 
 /**
  * Playwright's canonical machine-global default browser store per platform
@@ -85,13 +85,13 @@ export function defaultPlaywrightBrowsersPath(
   home: string = homedir(),
   localAppData: string | undefined = process.env.LOCALAPPDATA,
 ): string {
-  if (platform === "darwin") return join(home, "Library", "Caches", "ms-playwright");
+  if (platform === "darwin") return posixPath.join(home, "Library", "Caches", "ms-playwright");
   if (platform === "win32") {
     const base =
       localAppData && localAppData.trim().length > 0 ? localAppData : win32Path.join(home, "AppData", "Local");
     return win32Path.join(base, "ms-playwright");
   }
-  return join(home, ".cache", "ms-playwright");
+  return posixPath.join(home, ".cache", "ms-playwright");
 }
 
 function die(msg: string, code = 2): never {
