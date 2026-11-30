@@ -36,7 +36,14 @@
  * fixture tree is detected as a violation by the same scan function; the
  * fixture's co-safety counterpart is classified whitelisted.
  *
- * @version 1.0.0
+ * @version 1.1.0
+ *
+ * v1.1.0 (2026-11-30): PRUNE_DIR_NAMES gains `.worktrees` and `worktrees` —
+ * agent-created git worktree stores (ephemeral, other-branch checkouts, same
+ * class as `.git`) are not this repo's reviewed content, so a worktree placed
+ * under the repo root (e.g. `.worktrees/<slug>/templates/...` from a parallel
+ * agent session) must not read as a pin violation. Pin intent unchanged: the
+ * scan still covers every real content path of the working tree.
  */
 import { describe, expect, test } from "bun:test";
 import {
@@ -67,7 +74,7 @@ const REAL_TMPDIR = realpathSync(tmpdir());
 /** Directory names that hold platform command/prompt surfaces. */
 const COMMAND_DIR_NAMES = new Set(["commands", "prompts"]);
 /** Directory names never descended into during the scan. */
-const PRUNE_DIR_NAMES = new Set(["node_modules", ".git"]);
+const PRUNE_DIR_NAMES = new Set(["node_modules", ".git", ".worktrees", "worktrees"]);
 /** v1.4.3 registration-stub fingerprints (design §3.3). */
 const STUB_TEXT_MARKERS = ["actual implementation resides", "registration stub"];
 

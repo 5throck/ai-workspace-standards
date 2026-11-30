@@ -59,6 +59,9 @@
     "js-yaml": "^5.5.0",
     "semver": "^7.8.6"
   },
+  "optionalDependencies": {
+    "playwright": "^1.65.1"
+  },
   "overrides": {
     "hono": ">=4.12.25",
     "esbuild": ">=0.28.1"

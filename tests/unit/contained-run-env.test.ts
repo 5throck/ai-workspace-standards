@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.1.0
 // contained-run-env.test.ts — U-20261128-001: the env allowlist forwards
 // PLAYWRIGHT_BROWSERS_PATH when the caller sets it (v1.2.0 pass-through, like
 // BUN_INSTALL_CACHE_DIR), and the contained PATH carries the directory of the
@@ -8,11 +8,18 @@
 // cannot regress them. Each test spawns the real CLI on a temporary git project
 // (same harness as contained-run-manifest-dir.test.ts) and prints the child
 // environment for pinning.
+//
+// v1.1.0 (2026-11-30, design
+// docs/designs/2026-11-30-fleet-browser-consolidation-design.md §4.3): the
+// unset case is re-pinned — v1.3.0 defaults PLAYWRIGHT_BROWSERS_PATH to the
+// canonical machine-global browser store (~/Library/Caches/ms-playwright on
+// darwin, ~/.cache/ms-playwright elsewhere) instead of leaving it absent; a
+// caller-set value still wins (first test unchanged).
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { gitCleanEnv } from '../../scripts/lib/git-env.ts';
@@ -66,11 +73,16 @@ describe('contained-run — env allowlist (U-20261128-001)', () => {
     expect(env.pw).toBe('/tmp/contained-run-env-test-browsers');
   });
 
-  test('PLAYWRIGHT_BROWSERS_PATH stays absent when the caller does not set it', () => {
+  test('PLAYWRIGHT_BROWSERS_PATH defaults to the canonical store when the caller does not set it (v1.3.0)', () => {
     const dir = project();
     const { exit, env } = run(dir, { PLAYWRIGHT_BROWSERS_PATH: '' });
     expect(exit).toBe(0);
-    expect(env.pw).toBeNull();
+    // Same computation as the script: playwright's machine-global default.
+    const expected =
+      process.platform === 'darwin'
+        ? join(homedir(), 'Library', 'Caches', 'ms-playwright')
+        : join(homedir(), '.cache', 'ms-playwright');
+    expect(env.pw).toBe(expected);
   });
 
   test('BUN_INSTALL_CACHE_DIR pass-through is unchanged', () => {
