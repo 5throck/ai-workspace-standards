@@ -69,7 +69,7 @@ jobs:
           bun-version: ${{ steps.toolchain.outputs.bun }}
 
       - name: Toolchain SSOT check
-        # ADR-0109: .tool-versions parses; workflows read versions from it (no hardcoded pins).
+        # ADR-0109: toolchain.json parses; workflows read versions from it (no hardcoded pins).
         run: bun scripts/toolchain-check.ts
 
       - name: Install dependencies
