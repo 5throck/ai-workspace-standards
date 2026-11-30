@@ -1,0 +1,44 @@
+schemaVersion: 1
+id: T-20261201-004
+kind: manual
+title: >-
+  co-newbiz: scheduler-p2-install.test.ts prod-env tests fail under nightly
+  containment — resolveDockerPath needs docker on PATH but contained-run v1.x
+  PATH allowlist (system dirs + runtime/node dirs only) excludes
+  /opt/homebrew/bin, so 2 of 16 tests in tests/unit/scheduler-p2-install.test.ts
+  fail every nightly baseline: 'rendered plists for both envs lint clean'
+  (renderLaunchdPlist('prod') -> tickArguments -> resolveDockerPath throws,
+  scripts/co-newbiz/scheduler-install.ts:187) and 'CLI behaviour: --env prod
+  --print renders the docker-exec variant' (exit 1 vs 0). Host has docker
+  (/opt/homebrew/bin/docker); dev-env tests pass. Evidence: nightly STEP E
+  2026-12-01, contained-run bun run test -> 8046 tests, 2 failed,
+  files_failed=1. Fix (mechanical, one-time): mirror the plutil pattern already
+  in the same file — skipIf(Bun.which('docker') === null) for prod-env
+  assertions, or stub docker via a shim dir prepended to PATH in the test setup;
+  alternatively accept an explicit docker-path override parameter in
+  tickArguments. Acceptance: contained nightly baseline green at HEAD.
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-01T04:13:12.739+09:00'
+history:
+  - at: '2026-12-01T04:13:12.739+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T06:12:19.871+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T06:12:19.889+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T06:29:24.333+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T07:58:31.538+09:00'
+    from: review
+    to: done
+result: >-
+  Landed co-newbiz #1012 (7b6eb5f6, real CI 11/11): scheduler-p2-install.test.ts
+  v1.0.2 mirrors the plutil skipIf guard for docker-dependent prod assertions
+  under containment; nightly baseline 20 pass/3 skip/0 fail, host 23/0.
+error: null

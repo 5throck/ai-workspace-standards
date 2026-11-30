@@ -1,0 +1,55 @@
+schemaVersion: 1
+id: T-20261201-001
+kind: manual
+title: >-
+  Restore unified batch automation cron to 0 3 * * * (one-day 04:00 change on
+  2026-12-01 must not persist; cron 0 4 1 12 * would re-fire 2027-12-01)
+priority: high
+not_before: '2026-12-02'
+description: >-
+  Context: Per owner request on 2026-12-01, today's unified 03:00 KST batch was
+  moved to 04:00 KST for ONE DAY only. The automation's cron expression is
+  currently set to `0 4 1 12 *`, which will not fire daily and would
+  unexpectedly re-fire on 2027-12-01 if left unchanged.
+
+
+  Action: Run CronUpdate on automation id
+  `automation-dfba3ff1-a1df-42e3-b358-7c641f974648`:
+
+  - Restore cron schedule to `0 3 * * *`.
+
+  - Restore title to the daily form ("매일 오전 3시 통합 배치 — v4...", keeping the rest
+  of the existing title).
+
+
+  Deadline: Before the next scheduled 03:00 KST run on 2026-12-02.
+
+
+  Executor: PM session at next start (surfaced via `bun scripts/ticket.ts list
+  --ready --kind manual`; not executed by the batch runner).
+status: done
+attempts: 0
+created_at: '2026-12-01T03:03:46.319+09:00'
+history:
+  - at: '2026-12-01T03:03:46.319+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T07:53:24.263+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T07:53:24.285+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T07:53:28.464+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T07:53:28.488+09:00'
+    from: review
+    to: done
+result: >-
+  Restored the unified batch automation cron to 0 3 * * * (daily title restored)
+  at 2026-12-01 ~06:20 KST, immediately after the one-day 04:00 run fired and
+  completed its STEP 0-E window. Next firing verified 2026-12-02 03:00 KST via
+  nextRunAt. One-day 04:00 change fully honored; the 2027-12-01 re-fire landmine
+  in 0 4 1 12 * is removed.
+error: null

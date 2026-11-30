@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: T-20261201-021
+kind: manual
+title: >-
+  co-newbiz: execute placement-realignment Q12 trigger-overlap review (backlog
+  FU-6 via skill-lifecycle-manager)
+priority: normal
+hub: co-newbiz
+description: >-
+  Follow-on ticket 2 of 2 (Order 2) from approved Design Gate spec
+  2026-12-01-ui-spec-queue-triage-and-drift-reconciliation-design
+  (T-20261129-005; PR 5throck/co-newbiz#1013 merge e2bded86;
+  docs/designs/2026-12-01-ui-spec-queue-triage-and-drift-reconciliation-design.md
+  §2.2, §6). Prerequisite: Follow-on 1 (registry reconciliation sweep). Context:
+  Sole genuine open deliverable remaining from
+  2026-10-26-placement-realignment-design (tracked as backlog FU-6 in
+  docs/planning/product-backlog-roadmap.md via PR #1006). Plan: Run the
+  skill-lifecycle-manager body-level trigger-overlap audit for (a)
+  process-support skill candidates (evidence-ledger, decision-record,
+  research-analysis, meeting-facilitation) against stage-gate-governance and
+  two-tier-approval-chain before any gate/committee wiring, and (b) redundancy
+  candidates (source-command-commit-push-pr vs sync, documentation-writing vs
+  sample-driven-report-writing, and experimental explain-me). Record trigger
+  matrices and PM attach/merge/drop rulings via ADR-0061 decision records,
+  update docs/planning/product-backlog-roadmap.md FU-6 status, and update
+  2026-12-01-ui-spec-queue-triage-and-drift-reconciliation-design status to
+  implemented. Acceptance: trigger matrices + decision records committed,
+  audit.ts --spec-check and CI green.
+status: backlog
+attempts: 0
+created_at: '2026-12-01T08:29:37.188+09:00'
+history:
+  - at: '2026-12-01T08:29:37.188+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

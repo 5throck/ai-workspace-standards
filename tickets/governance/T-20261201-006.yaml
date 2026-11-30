@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: T-20261201-006
+kind: manual
+title: >-
+  Add upgrade-policy claims for toolchain.json/.tool-versions BEFORE next
+  upgrade wave (HIGH: co-architect python pin would be clobbered)
+priority: high
+description: >-
+  Nightly review 2026-12-01 (slot A finding 2): neither toolchain.json nor
+  .tool-versions has a claim in scripts/lib/upgrade-policy.ts, so resolveClaim()
+  falls through to default whole-file SYNC — the first upgrade-project run hits
+  UNBASELINED_OVERWRITE and overwrites Projects/co-architect files with
+  templates/common copies (bun+node only), WIPING the python pin (co-architect
+  carries python 3.14/3.15 per the toolchain train's viability result). Fix: (a)
+  explicit upgrade-policy claims (JSON merge or regenerate semantics for both
+  files); (b) seed templates/co-architect/toolchain.json+.tool-versions
+  (variant-scoped python line) if variant-scoped values are policy; (c) remove
+  templates/co-abap redundant byte-identical copies of the common files (they
+  ship duplicates). Must land before the next fleet upgrade wave consumes the
+  toolchain SSOT files.
+status: done
+attempts: 0
+created_at: '2026-12-01T04:15:21.878+09:00'
+history:
+  - at: '2026-12-01T04:15:21.878+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T05:52:13.997+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T05:52:14.016+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T07:26:09.745+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T07:58:31.272+09:00'
+    from: review
+    to: done
+result: >-
+  Landed root #2291 (399daa712, CI 4/4 26.x): upgrade-policy.ts v1.59.0
+  toolchain.json JSON_MERGE + .tool-versions REGENERATED+PIPELINE_ARTIFACT
+  claims; templates/co-architect seeded with python 3.14 pin; templates/co-abap
+  redundant duplicates removed; upgrade-coverage --strict 0 violations;
+  next-wave clobber risk eliminated.
+error: null

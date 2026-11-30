@@ -1,0 +1,39 @@
+schemaVersion: 1
+id: T-20261201-002
+kind: manual
+title: 'Fix generate-version-manifest.ts: Generated stamp appends instead of replacing'
+priority: normal
+description: >-
+  Nightly review 2026-12-01 (slot B, finding 3): VERSION_MANIFEST accumulated 7
+  **Generated** lines (main already carried 2 from today's merges; PR 2289 adds
+  5 more) — the writer appends a new stamp instead of replacing the existing
+  one. Fix the write path to update-in-place (single stamp), collapse existing
+  duplicates, and check other generated artifacts (skill-graph.json footer lines
+  etc.) for the same append pattern. Mechanical script fix; rides the next STEP
+  F/window.
+status: done
+attempts: 0
+created_at: '2026-12-01T04:07:21.247+09:00'
+history:
+  - at: '2026-12-01T04:07:21.247+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T07:16:17.831+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T07:16:17.850+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T07:51:38.243+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T07:58:31.159+09:00'
+    from: review
+    to: done
+result: >-
+  Landed root #2292 (01f9afdec, CI 4/4 26.x): generate-version-manifest.ts
+  v1.14.0 single-stamp invariant
+  (renderManifest/countGeneratedStamps/writeManifest) + --check >1-stamp
+  warning; root cause identified as .gitattributes merge=union replaying stamps
+  during rebase; artifacts collapsed to 1 stamp; 31/0 tests.
+error: null

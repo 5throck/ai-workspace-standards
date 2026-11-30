@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: T-20261201-022
+kind: manual
+title: >-
+  STEP I co-export #88 verify findings [conflict-overwritten]
+  skill-graph-compat.ts + generate-skill-graph.ts — adjudicated deliveries,
+  owner ratification requested
+priority: high
+description: >-
+  STEP I wave unified-2026-12-01-0400, delivery co-export PR #88 (merge SHA
+  7f5a55089ca6bb0bf147a6d7a0ebf4620f04ef99, ledger order 13, real CI success —
+  run 46537632352 all checks pass). verify-delivered-versions.ts reports 2
+  findings [conflict-overwritten]: (1) scripts/lib/skill-graph-compat.ts —
+  severity-ERROR CONFLICT (project v1.3.0 vs template v1.3.1, T-20261201-005
+  #2287 lone-CR frontmatter fix). Adjudicated at source: template copy proven
+  strict superset via full diff (only the version header + lone-CR fold differ;
+  zero project-authored content); landed in the same delivery PR with SCRIPTS.md
+  row 1.3.0->1.3.1. (2) scripts/generate-skill-graph.ts — severity-ERROR
+  CONFLICT at IDENTICAL versions (both 2.3.0, stale baseline d8411495159a @
+  template 0.30.0): sole byte delta is the formatting of one sort-callback
+  statement (template multi-line trailing-comma form vs project single-line form
+  of the same compareCodeUnit call — semantically identical, verified by reading
+  both forms). Template formatting taken to re-baseline. No project content lost
+  in either path; reverting would reintroduce the pre-#2287 lone-CR bug /
+  formatting baseline divergence. This ticket is the protocol-mandated durable
+  record and requests owner ratification. If rejected, revert action: per-file
+  follow-up PR restoring the pre-delivery bytes recorded in the delivery
+  manifest projectHash fields. Delivery status: INCOMPLETE per verify gate until
+  ratified.
+status: backlog
+attempts: 0
+created_at: '2026-12-01T08:34:15.331+09:00'
+history:
+  - at: '2026-12-01T08:34:15.331+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

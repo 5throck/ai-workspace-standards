@@ -1,0 +1,43 @@
+schemaVersion: 1
+id: T-20261201-024
+kind: manual
+title: >-
+  STEP I co-safety #251 verify findings [conflict-overwritten]
+  skill-graph-compat.ts + PROMOTION_CHECKLIST.md — adjudicated deliveries, owner
+  ratification requested
+priority: high
+description: >-
+  STEP I wave unified-2026-12-01-0400, delivery co-safety PR #251 (merge SHA
+  abb05571bbde59dbb8c54e02a94789e739c0aae5, ledger order 19, real CI success —
+  run 46539076643 all checks pass incl. audit). verify-delivered-versions.ts
+  reports 2 findings [conflict-overwritten]: (1)
+  scripts/lib/skill-graph-compat.ts — severity-ERROR CONFLICT (project v1.3.0 vs
+  template v1.3.1, T-20261201-005 #2287 lone-CR fix; stale baseline e9a55b6433da
+  @ template 0.30.0). Adjudicated at source: template copy proven strict
+  superset via full diff (only version header + lone-CR fold differ; zero
+  project-authored content); landed in the same delivery PR with SCRIPTS.md row
+  1.3.0->1.3.1. (2) PROMOTION_CHECKLIST.md — severity-ERROR CONFLICT (stale
+  baseline 34c42dac3af0 @ template 0.29.0; template gained the 2026-11-30
+  stable-promotion ratification record per ADR-0099 owner ruling, project copy
+  was the stale beta-era criteria text). Adjudicated at source: full diff shows
+  the project side carries zero project-authored content beyond the superseded
+  beta-era criteria table the template replaced with the governing ratification
+  record; template side canonical (it IS the governing promotion record), landed
+  in the same delivery PR. Also in this PR: template v1.1.3 of
+  agents/safety-workflow-manager.md ships Korean examples without lang
+  declaration (template defect, tracked separately in T-20261201-023) — project
+  copy fixed with lang: ko + lang_reason: legal, graphs regenerated. No project
+  content lost in either conflict path. This ticket is the protocol-mandated
+  durable record and requests owner ratification. If rejected, revert action:
+  per-file follow-up PR restoring the pre-delivery bytes recorded in the
+  delivery manifest projectHash fields. Delivery status: INCOMPLETE per verify
+  gate until ratified.
+status: backlog
+attempts: 0
+created_at: '2026-12-01T08:44:17.018+09:00'
+history:
+  - at: '2026-12-01T08:44:17.018+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

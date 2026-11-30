@@ -7,12 +7,40 @@ title: >-
   src/agent/index.html (fleet design scan 2026-11-28; context:
   Projects/co-design/memory/2026-11-28.md; upstream U-20261129-001/-002)
 priority: high
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-11-29T01:13:27.306+09:00'
 history:
   - at: '2026-11-29T01:13:27.306+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T07:59:34.986+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T07:59:35.006+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T08:10:36.383+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T08:10:36.422+09:00'
+    from: review
+    to: done
+result: >-
+  PM triage + Design Gate complete. Ruling: co-architect design-system
+  instantiation APPROVED — Option B (provisional :root SSOT + project-local
+  designLint.scanRoots + allowlist re-adjudication) as Phase 0, Option A
+  retrofit as Phases 1-3; design doc
+  docs/designs/2026-11-29-design-system-instantiation-design.md (sections 1,
+  2.1) updated Draft->Approved; registry id
+  2026-11-29-design-system-instantiation-design status approved (designed, not
+  yet built). Measured problem re-verified: 1 product surface
+  (src/agent/index.html, 2086 lines, inline style block lines 12-764), 150 var()
+  uses, 21-22 :root props, 29 unique hex / 291 hex+rgba, 208 px literals, gate
+  on undeclared conventional-fallback. Validation: project audit.ts full pass.
+  Landing: PR 5throck/co-architect#426 merge 8529521; CI never started both runs
+  (46533026262, re-fire 46533330953 — job-level zero-step failures, billing
+  wall) so test-integrity: unverified per wall protocol (T-20261129-009
+  precedent), evidence comment on PR. Follow-on implementation ticket:
+  T-20261201-013 (carries next_run_consumer).
 error: null

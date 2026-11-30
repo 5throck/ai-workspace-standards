@@ -1,0 +1,41 @@
+schemaVersion: 1
+id: T-20261201-008
+kind: manual
+title: >-
+  normalize-registry-provenance.ts still keys variant on basename(PROJECT) —
+  complete checkout-invariance (same defect class as #2287)
+priority: normal
+description: >-
+  Nightly review 2026-12-01 (slot A finding 4):
+  normalize-registry-provenance.ts:94 (L0 + templates/common mirror, run
+  post-upgrade by upgrade-project.ts) keys variant lookup solely on
+  basename(PROJECT) — misclassifies L2 variant-overlay scripts in worktrees and
+  ADR-0107 product-named adoption repos. Fix mirrors the #2287 pattern: read
+  variant.json name field with basename fallback (cf.
+  skill-lifecycle-audit.ts:176 which already supplements basename(ROOT) with
+  template-version.txt). Residual checkout-dependence in the sibling script the
+  hash fix did not cover.
+status: done
+attempts: 0
+created_at: '2026-12-01T04:15:21.951+09:00'
+history:
+  - at: '2026-12-01T04:15:21.951+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T07:16:17.941+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T07:16:17.959+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T07:51:38.302+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T07:58:31.346+09:00'
+    from: review
+    to: done
+result: >-
+  Landed root #2292: normalize-registry-provenance.ts v1.2.0 resolveVariantName
+  reads variant.json name with basename fallback (#2287 pattern); L1 mirror;
+  worktree CLI test 4/0 incl. L0/L1 parity.
+error: null

@@ -1,0 +1,39 @@
+schemaVersion: 1
+id: T-20261201-020
+kind: manual
+title: >-
+  co-newbiz: second-wave spec registry status reconciliation (4 remaining UI
+  specs + 15 approved specs; clear 10 >14d spec-check WARNs)
+priority: normal
+hub: co-newbiz
+description: >-
+  Follow-on ticket 1 of 2 (Order 1) from approved Design Gate spec
+  2026-12-01-ui-spec-queue-triage-and-drift-reconciliation-design
+  (T-20261129-005; PR 5throck/co-newbiz#1013 merge e2bded86;
+  docs/designs/2026-12-01-ui-spec-queue-triage-and-drift-reconciliation-design.md
+  §2.2, §6). Problem: After PR #1003 closed the four originally named
+  T-20261129-005 specs, 4 other UI specs from the 2026-11-28 scan
+  (2026-11-08-route-label-localization-design,
+  2026-10-11-deal-overview-ui-refinement-design,
+  2026-10-11-our-company-ui-refinement-design,
+  2026-09-12-deal-workspace-ui-redesign-design) and 15 still-approved specs
+  remain non-implemented in docs/specs/registry.json (firing 10 active audit.ts
+  --spec-check >14d WARNs), even though >=11 already have merged
+  PR/CHANGELOG/test evidence. Plan: (1) Verify each of the 19 specs against
+  merged PRs, CHANGELOG.md, and code/test artifacts. (2) Promote shipped entries
+  via bun scripts/spec-register.ts --update <id> --status implemented (or
+  superseded --superseded-by <successor>). (3) For any spec proven genuinely
+  unimplemented, keep approved and open an explicit implementation ticket. (4)
+  Record the per-spec evidence table in memory/YYYY-MM-DD.md and mark
+  2026-12-01-ui-spec-queue-triage-and-drift-reconciliation-design implemented
+  once Orders 1-2 complete. Acceptance: docs-only PR; zero stale >14d spec-check
+  WARNs on already-shipped specs; audit.ts --spec-check and CI green.
+status: backlog
+attempts: 0
+created_at: '2026-12-01T08:29:37.148+09:00'
+history:
+  - at: '2026-12-01T08:29:37.148+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

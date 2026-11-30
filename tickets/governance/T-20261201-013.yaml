@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: T-20261201-013
+kind: manual
+title: >-
+  co-architect: implement design-system instantiation Phases 0-3 per approved
+  design 2026-11-29-design-system-instantiation-design
+priority: high
+hub: co-architect
+description: >-
+  Implementation ticket (Design Gate passed; design APPROVED 2026-12-01 via
+  T-20261129-002 triage; registry id
+  2026-11-29-design-system-instantiation-design, status approved; PR
+  5throck/co-architect#426 merge 8529521). Carries next_run_consumer: nightly
+  batch runner consumes this on its next pass. Mechanical-cap is a nightly
+  accounting matter, not a blocker for filing. Plan from design doc section 2.1.
+  Phase 0 (Option B): (a) declare the 21-22 prop :root block in
+  src/agent/index.html the provisional token SSOT via a docs/design.md stub in
+  the design-foundation section 4 record shape; (b) set
+  docs/workspace-schema.json designLint.scanRoots to ["src"] (ends the
+  conventional-fallback dependency; re-adjudicate per sync-overwrite policy if a
+  template wave re-delivers the dead default); (c) re-adjudicate the 20+ hex
+  allowlist entries in docs/workspace-schema.json designLint.allowlist — keep
+  documented reasons only, move the rest to the migration backlog. Phase 1 (type
+  scale): design-token-adoption stage 1 — classify the 72 font-size declarations
+  into a type-scale token set, value-preserving substitution. Phase 2 (color):
+  stage 2 — classify 29 unique hex / 291 hex+rgba occurrences, near-duplicate
+  collapse with WCAG-contrast proof, survivors promoted into
+  primitive-to-semantic layers. Phase 3: radii/shadows/spacing for the 208 px
+  literals, then final allowlist residue sweep to documented minimum. Owner:
+  design-lead agent (tier high); PM retains triage + Design Gate. Acceptance per
+  design doc section 6: design.md stub names the SSOT; gate verdict scan
+  (configured, not fallback); allowlist zero undocumented entries; audit green;
+  each phase its own PR. No visual change in Phase 0.
+status: backlog
+attempts: 0
+created_at: '2026-12-01T08:10:22.959+09:00'
+history:
+  - at: '2026-12-01T08:10:22.959+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
