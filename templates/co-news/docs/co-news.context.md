@@ -30,6 +30,8 @@ See [AGENTS.md](../AGENTS.md) for the full 8-agent roster.
 
 Also uses the L1 common skills k-dart (DART financial disclosures, KR) and k-law (KR statutes/precedents) — see templates/common/skills/.
 
+Platform lifecycle mirrors (registered in `AGENTS.md`): `platform-command-lifecycle-manager` — `.claude/skills/platform-command-lifecycle-manager/SKILL.md`; `platform-skill-lifecycle-manager` — `.claude/skills/platform-skill-lifecycle-manager/SKILL.md`.
+
 ## Domain Configuration
 
 | Phase | Name | Owning agent(s) |
@@ -240,4 +242,4 @@ Key rules:
 
 ---
 
-*co-news.context.md version: 1.0 — version footer added (T-012-adjacent hygiene pass) (2026-09-11)*
+*co-news.context.md version: 1.1 — platform lifecycle mirror note registered (stable graduation context-sync fix) (2026-11-30); previous: 1.0 — version footer added (T-012-adjacent hygiene pass) (2026-09-11)*

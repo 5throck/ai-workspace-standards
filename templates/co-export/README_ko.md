@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: cff276404a0ba9b8d73e92d44fcf1dee52d991a8b53e054178f81765893d11c3
+translated_from_hash: 1bc759e4cb0b0fb681ecc2824e548b90400585f44379c4f4dda1c1d57968517b
 lang: ko
 lang_reason: source-material
 ---
@@ -8,7 +8,7 @@ lang_reason: source-material
 # co-export
 
 > **언어**: [English](README.md) · **한국어**
-> **상태**: ⚠️ Beta — v0.1.0
+> **상태**: ✅ Stable — v0.1.0
 > Import/export trade consulting variant for AI-assisted cross-border trade engagements. Includes specialized agents covering HS classification, FTA/origin determination, export control and sanctions screening, customs duty drawback, foreign regulatory intelligence, halal certification, logistics coordination (Incoterms), trade documentation, and market entry strategy.
 
 ## 개요
@@ -17,7 +17,7 @@ lang_reason: source-material
 
 ## 빠른 시작
 
-이것은 워크스페이스 템플릿의 베타 변형입니다. `templates/common`에서 상속받으며 변형별 맞춤 설정을 포함합니다.
+이것은 워크스페이스 템플릿의 stable 변형입니다. `templates/common`에서 상속받으며 변형별 맞춤 설정을 포함합니다.
 
 ### Claude Code 사용자:
 
@@ -133,13 +133,9 @@ _(변형별 문서 경로 — 이 표를 확장하세요.)_
 
 이 변형은 AI 지원 무역 및 규제 컴플라이언스 컨설팅 참여에 중점을 둡니다.
 
-> **⚠️ 베타 변형** — 프로덕션 용도가 아닙니다.
+> **✅ 스테이블 변형** — 프로덕션 사용 가능.
 
-- **클라이언트 참여**: 0/2 (변형 거버넌스 규칙 참조)
-- **베타 기간**: 0/2개월
-- **추가 검증**: 대기 중
-
-승급 기준은 `scripts/helpers/variant-governance-rules.ts`를 참조하세요.
+2026-11-30에 beta에서 승격되었습니다. 라이프사이클 기록은 `variant.json`를 참조하세요.
 
 ---
 

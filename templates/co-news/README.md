@@ -1,12 +1,12 @@
 ---
 sync_version: 1
-content_hash: 64d3e39b73d11c381de1fb3fe1d83a8872f838c8ccaa109b8c1a4bd301e70996
+content_hash: 1b6c011a10351d5f72cf332c0ef4d006059c4e90e3997195c1aada3c26ab275a
 ---
 
 # co-news
 
 > **Language**: **English** · [한국어](README_ko.md)
-> **Status**: ⚠️ Beta — v0.1.0
+> **Status**: ✅ Stable — v0.1.0
 > Business/finance journalism variant for economics reporters covering listed companies — synthesizes regulator financial disclosures (DART via the k-dart skill under the KR country profile in docs/countries/) and commercial-law research (k-law under KR) into fact-checked, naturally human-written articles (output language follows project i18n settings; the KR profile defaults to ko) with financial infographics for readers including listed-company IR staff, CFOs/executives, and PE/VC/bank finance professionals.
 
 ## Overview
@@ -15,7 +15,7 @@ Business/finance journalism variant for economics reporters covering listed comp
 
 ## Quick Start
 
-This is a beta variant of the workspace template. It inherits from `templates/common` and includes variant-specific customizations.
+This is a stable variant of the workspace template. It inherits from `templates/common` and includes variant-specific customizations.
 
 ### For Claude Code users:
 
@@ -122,13 +122,9 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 
 This variant focuses on General work, research, documentation, and project coordination.
 
-> **⚠️ Beta variant** — not for production use.
+> **✅ Stable variant** — ready for production use.
 
-- **Client Engagements**: 0/2 (see variant governance rules)
-- **Beta Duration**: 0/2 months
-- **Additional Checks**: Pending
-
-See `scripts/helpers/variant-governance-rules.ts` for promotion criteria.
+Promoted from beta on 2026-11-30. See `variant.json` for lifecycle history.
 
 ---
 

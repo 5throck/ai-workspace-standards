@@ -1,12 +1,12 @@
 ---
 sync_version: 1
-content_hash: cff276404a0ba9b8d73e92d44fcf1dee52d991a8b53e054178f81765893d11c3
+content_hash: 1bc759e4cb0b0fb681ecc2824e548b90400585f44379c4f4dda1c1d57968517b
 ---
 
 # co-export
 
 > **Language**: **English** · [한국어](README_ko.md)
-> **Status**: ⚠️ Beta — v0.1.0
+> **Status**: ✅ Stable — v0.1.0
 > Import/export trade consulting variant for AI-assisted cross-border trade engagements. Includes specialized agents covering HS classification, FTA/origin determination, export control and sanctions screening, customs duty drawback, foreign regulatory intelligence, halal certification, logistics coordination (Incoterms), trade documentation, and market entry strategy.
 
 ## Overview
@@ -15,7 +15,7 @@ Structured trade-consulting engagement methodology with 4-phase delivery: (1) Re
 
 ## Quick Start
 
-This is a beta variant of the workspace template. It inherits from `templates/common` and includes variant-specific customizations.
+This is a stable variant of the workspace template. It inherits from `templates/common` and includes variant-specific customizations.
 
 ### For Claude Code users:
 
@@ -131,13 +131,9 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 
 This variant focuses on AI-assisted trade and regulatory compliance consulting engagements.
 
-> **⚠️ Beta variant** — not for production use.
+> **✅ Stable variant** — ready for production use.
 
-- **Client Engagements**: 0/2 (see variant governance rules)
-- **Beta Duration**: 0/2 months
-- **Additional Checks**: Pending
-
-See `scripts/helpers/variant-governance-rules.ts` for promotion criteria.
+Promoted from beta on 2026-11-30. See `variant.json` for lifecycle history.
 
 ---
 

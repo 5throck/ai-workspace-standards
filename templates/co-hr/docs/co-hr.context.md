@@ -71,6 +71,8 @@ Ten variant-specific domain skills are registered for co-hr in `skill_manifest.v
 | `learning-curriculum-design` | learning-development-specialist |
 | `career-path-succession-planning` | career-succession-consultant |
 
+Platform lifecycle mirrors (registered in `AGENTS.md`): `platform-command-lifecycle-manager` — `.claude/skills/platform-command-lifecycle-manager/SKILL.md`; `platform-skill-lifecycle-manager` — `.claude/skills/platform-skill-lifecycle-manager/SKILL.md`.
+
 > Lifecycle management: `bun scripts/skill-lifecycle-audit.ts`
 <!-- END VARIANT-INJECT -->
 
@@ -217,4 +219,4 @@ Key rules:
 
 ---
 
-*co-hr.context.md version: 1.1 — restructured to the WS-09 standard slot order (Tech Stack / Agents / Skills / Environment Setup / Development Workflow / Guidelines / File Organization Policy / Domain Rules); v1.0 content preserved*
+*co-hr.context.md version: 1.2 — platform lifecycle mirror note registered (stable graduation context-sync fix) (2026-11-30); previous: 1.1 — restructured to the WS-09 standard slot order (Tech Stack / Agents / Skills / Environment Setup / Development Workflow / Guidelines / File Organization Policy / Domain Rules); v1.0 content preserved*

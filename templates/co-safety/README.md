@@ -1,12 +1,12 @@
 ---
 sync_version: 1
-content_hash: 5f70300892915fbdccbd6202cf1f036daf6d71160392b7893d8c9c4c51bcecfc
+content_hash: d81fd0c13fb54c2be8557e4f41ff27978dac1e7247a5ccbe4c13c0c85abe42c1
 ---
 
 # co-safety
 
 > **Language**: **English** · [한국어](README_ko.md)
-> **Status**: ⚠️ Beta — v0.1.0
+> **Status**: ✅ Stable — v0.1.0
 > EHS (Environmental Health & Safety) AI Agent platform for South Korea regulatory compliance
 
 ## Overview
@@ -15,7 +15,7 @@ EHS (Environmental Health & Safety) AI Agent platform for South Korea regulatory
 
 ## Quick Start
 
-This is a beta variant of the workspace template. It inherits from `templates/common` and includes variant-specific customizations.
+This is a stable variant of the workspace template. It inherits from `templates/common` and includes variant-specific customizations.
 
 ### For Claude Code users:
 
@@ -154,13 +154,9 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 
 This variant focuses on EHS / industrial-safety compliance — legal_basis-gated workflows, risk assessment, permit-to-work, emergency response, and regulatory audit trails.
 
-> **⚠️ Beta variant** — not for production use.
+> **✅ Stable variant** — ready for production use.
 
-- **Client Engagements**: 0/2 (see variant governance rules)
-- **Beta Duration**: 0/3 months
-- **Additional Checks**: Pending
-
-See `scripts/helpers/variant-governance-rules.ts` for promotion criteria.
+Promoted from beta on 2026-11-30. See `variant.json` for lifecycle history.
 
 ---
 

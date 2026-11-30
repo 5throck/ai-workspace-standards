@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: 64d3e39b73d11c381de1fb3fe1d83a8872f838c8ccaa109b8c1a4bd301e70996
+translated_from_hash: 1b6c011a10351d5f72cf332c0ef4d006059c4e90e3997195c1aada3c26ab275a
 lang: ko
 lang_reason: source-material
 ---
@@ -8,7 +8,7 @@ lang_reason: source-material
 # co-news
 
 > **언어**: [English](README.md) · **한국어**
-> **상태**: ⚠️ Beta — v0.1.0
+> **상태**: ✅ Stable — v0.1.0
 > Business/finance journalism variant for economics reporters covering listed companies — synthesizes regulator financial disclosures (DART via the k-dart skill under the KR country profile in docs/countries/) and commercial-law research (k-law under KR) into fact-checked, naturally human-written articles (output language follows project i18n settings; the KR profile defaults to ko) with financial infographics for readers including listed-company IR staff, CFOs/executives, and PE/VC/bank finance professionals.
 
 ## 개요
@@ -17,7 +17,7 @@ Business/finance journalism variant for economics reporters covering listed comp
 
 ## 빠른 시작
 
-이것은 워크스페이스 템플릿의 beta 변형입니다. `templates/common`에서 상속하며 변형별 맞춤 설정을 포함합니다.
+이것은 워크스페이스 템플릿의 stable 변형입니다. `templates/common`에서 상속하며 변형별 맞춤 설정을 포함합니다.
 
 ### Claude Code 사용자:
 
@@ -124,13 +124,9 @@ _(변형별 문서 경로 — 이 표를 확장하세요.)_
 
 이 변형은 General work, research, documentation, and project coordination에 중점을 둡니다.
 
-> **⚠️ 베타 변형** — 프로덕션 용도가 아닙니다.
+> **✅ 스테이블 변형** — 프로덕션 사용 가능.
 
-- **클라이언트 참여**: 0/2 (변형 거버넌스 규칙 참조)
-- **베타 기간**: 0/2개월
-- **추가 검증**: 대기 중
-
-승급 기준은 `scripts/helpers/variant-governance-rules.ts`를 참조하세요.
+2026-11-30에 beta에서 승격되었습니다. 라이프사이클 기록은 `variant.json`를 참조하세요.
 
 ---
 
