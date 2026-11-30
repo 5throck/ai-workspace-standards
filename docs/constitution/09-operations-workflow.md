@@ -213,6 +213,16 @@ ubuntu plus an OS leg only when the declaration exists. Exceptions are recorded 
 repository — a ticketed, time-boxed `quarantine`, or an `optOut` block — never a skipped
 job. See [ADR-0106](../../docs/adr/0106-fleet-test-baseline.md).
 
+Browsers for browser-gated suites come from one canonical machine-global store —
+playwright's own default cache (`~/Library/Caches/ms-playwright` darwin,
+`~/.cache/ms-playwright` linux, `%LOCALAPPDATA%\ms-playwright` windows) — with playwright
+declared as a version-aligned, lockfile-tracked optional dependency everywhere it is used
+(one chromium build serves the whole fleet), and `PLAYWRIGHT_BROWSERS_PATH` declared per
+platform (macOS `.zshrc`, Linux Ubuntu `~/.profile`, Windows user-level `setx`, WSL
+distro-local `~/.profile`; CI needs none — playwright is absent in CI by design).
+`scripts/contained-run.ts` defaults the variable to the canonical store under its
+scratch-HOME containment. See [ADR-0108](../../docs/adr/0108-fleet-browser-store-standardization.md).
+
 #### 9.6 Escalation Procedures
 
 **Level 1: Routine issues** (audit failures, state mismatches)
