@@ -1,5 +1,5 @@
 ---
-translated_from_hash: 7a419426f05835b932f79aa2373f8bbdcf382e260bee0e7d400a7ec2ae0da6d3
+translated_from_hash: 0ff8f89109b25fedcb2bb8c1a68c261fbabb7d5c79f2f7c951ac0c18b3b9f439
 sync_version: 4
 lang: ko
 lang_reason: source-material
@@ -162,11 +162,11 @@ bun scripts/new-project.ts "my-project-name" --platform claude,codex
 - 고른 프로필의 파일은 모두 남고, 고르지 않은 프로필의 파일은 지워집니다. 공용 파일(`AGENTS.md`, `skills/`, `.agents/`)은 늘 남습니다.
 - 예전 값 `both`는 `all`로 처리되며 경고가 나옵니다.
 - 이제 `--platform codex`만 쓰면 `CLAUDE.md`와 `GEMINI.md`도 지워집니다. 예전 결과가 필요하면 `--platform codex,claude,antigravity`를 쓰세요.
-- `adopt-project`와 `migrate-project`도 `hermes`를 받습니다. 고른 목록은 `.claude/template-version.txt`에 `platform=<목록>`으로 적힙니다.
+- `adopt-project`와 `migrate-project`도 `hermes`를 받습니다. 고른 목록은 프로젝트 루트의 `template-version.txt`(구버전 경로 `.claude/template-version.txt`도 허용)에 `platform=<목록>`으로 적힙니다.
 
 > **[Breaking Change — 2026-06-11]**: `bash scripts/new-project.sh` 및 `.\scripts\new-project.ps1`은 `bun scripts/new-project.ts`로 대체되었습니다 (ADR-0036). 기존 alias나 CI 파이프라인을 갱신하세요.
 
-각 새 프로젝트는 선택한 template variant를 기반으로 `docs/context.md`, `AGENTS.md`, `agents/pm.md` 및 모든 필수 설정 파일과 함께 생성됩니다. 사용된 템플릿 버전과 variant는 추적 가능성을 위해 `docs/context.md`에 기록됩니다.
+각 새 프로젝트는 선택한 template variant를 기반으로 `docs/context.md`, `AGENTS.md`, `agents/pm.md` 및 모든 필수 설정 파일과 함께 생성됩니다. 사용된 템플릿 버전과 variant는 프로젝트 루트의 `template-version.txt`에 기록되고, 전달된 `docs/<variant>.context.md` 푸터가 같은 출처 정보(`Template-Version` / `Template-Variant`)를 함께 담아 추적 가능성을 보장합니다.
 
 ### 4. 새 프로젝트로 이동 및 PM 킥오프 시작
 
@@ -249,7 +249,9 @@ C:\git\ (워크스페이스 루트 - 현재 저장소)
     ├── co-hr/               # ✅ Stable — 노무/HR 컨설팅 에이전트 팀 (KR 국가 프로필 포함)
     ├── co-safety/           # ✅ Stable — EHS/GxP 컴플라이언스 플랫폼 에이전트 팀 (KR 국가 프로필 포함)
     ├── co-price/            # 🔶 Beta — 가격 관리 및 컨설팅 시뮬레이터 (K-Beauty 샘플 데이터셋, KR 국가 프로필 포함)
-    └── co-architect/        # 🔶 Beta — 건축사사무소 협업 에이전트 팀 (KR 국가 프로필 포함)
+    ├── co-architect/        # 🔶 Beta — 건축사사무소 협업 에이전트 팀 (KR 국가 프로필 포함)
+    ├── co-learning/         # 🔶 Beta — 학습·평가 워크플로 에이전트 팀 (co-develop 파생)
+    └── co-utility/          # 🔶 Beta — 독립 유틸리티/도구 앱 에이전트 팀 (adoption-only; QuickDL 도입에서 도출)
 ```
 
 각 하위 프로젝트는 자체 디렉토리 및 개별 Git 저장소로 관리됩니다:

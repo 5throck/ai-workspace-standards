@@ -2,7 +2,7 @@
 
 - **Spec ID**: 2026-08-29-procedure-coverage-and-l0
 - **Date**: 2026-08-29
-- **Status**: Approved
+- **Status**: implemented (deliverables in tree: scripts/procedure-coverage.ts + validate-procedures.ts wiring + docs/constitution/06.7-procedure-lifecycle.md; registry backfill 2026-11-30)
 - **Owner**: architect
 - **Decision record**: ADR-0063 (`docs/adr/0063-procedure-schema-canonical-workflow-source.md`)
 - **Predecessor**: `2026-08-29-procedure-schema-design.md` (Procedure Schema v1.0 — merged via PR #758)

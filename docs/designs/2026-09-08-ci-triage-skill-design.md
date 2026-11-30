@@ -2,7 +2,7 @@
 
 - **Spec ID**: ci-triage-v0.1
 - **Date**: 2026-09-08
-- **Status**: approved
+- **Status**: implemented (ci-triage skill shipped, .agents/skills/ci-triage v0.2.1; registry backfill 2026-11-30)
 - **Owner**: pm
 - **Origin**: project-review v1.2.0 cycle (2026-09-08) — ecosystem gap pilot; evidence: `memory/2026-09-07.md:118` ("the full 7-agent parallel review was unnecessary — reproducing the failure with a scratch scaffold localized it to a single registry-tag mismatch"), 4 distinct CI-fix sessions in 2 weeks with no owning skill.
 

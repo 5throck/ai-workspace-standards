@@ -3,7 +3,7 @@
 - **Spec ID**: `2026-11-28-origin-l2-drift-design`
 - **Date**: 2026-11-28
 - **Author**: Template Architect (Design Gate Row 0)
-- **Status**: approved (owner approval 2026-11-28, recorded in DEC-20261128-001)
+- **Status**: implemented (sync-skills-to-l2.ts cites this design §3.3/§3.4; registry flip 2026-11-30) (owner approval 2026-11-28, recorded in DEC-20261128-001)
 - **Tickets**: T-20261128-004 (origin-L2 skill copies drift stale; check-drift no-op), T-20261128-003 (variant context-doc base-region additions never reach instances)
 - **Related**: T-20261116-003 (shadow-healing lineage), DEC-20261117-07 (byte-twin exemption — not applicable to origin-scope copies, verified), T-20261126-005 (port/adopt pair program), `docs/designs/2026-11-26-skill-drift-structural-fixes-design.md` (S1 equal-version gate — the version-bump discipline this design relies on)
 

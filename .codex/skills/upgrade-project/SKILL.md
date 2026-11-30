@@ -1,7 +1,7 @@
 ---
 name: upgrade-project
 description: "Upgrade an existing L2/L3 project to the current template version. Use when: upgrading a variant-based project, syncing template improvements, refreshing scripts/agents/skills/docs/commands."
-version: 1.6.5
+version: 1.6.6
 status: active
 scope: workspace
 owner: pm
@@ -49,7 +49,7 @@ Upgrades an existing project created from a variant template to match the curren
 | Argument | Required | Description |
 |----------|----------|-------------|
 | `<project-path>` | Yes | Path to the target project. A path that resolves to the workspace ROOT is rejected (root is L0, not a project); targets outside `Projects/` print a warning |
-| `--variant <name>` | No | Auto-detected from `.claude/template-version.txt` |
+| `--variant <name>` | No | Auto-detected from project-root `template-version.txt` (legacy `.claude/template-version.txt` accepted) |
 | `--platform <val>` | No | `claude`, `antigravity`, `codex`, or `all` — all three platforms (default: `all`; `both` was renamed to `all` in v1.34.0) |
 | `--dry-run` | No | Analyze without making changes |
 | `--prune-removed` | No | Remove files present in project but absent from template (falls back to a direct delete when `git rm` fails on untracked files) |
@@ -138,13 +138,13 @@ variants / quarterly. Full procedure: `skills/context-commonization-review/SKILL
 
 Run the upgrader from the workspace root (`bun scripts/upgrade-project.ts Projects/<p> ...`).
 
-1. **Check version**: `cat Projects/<p>/.claude/template-version.txt`
+1. **Check version**: `cat Projects/<p>/template-version.txt` (legacy fallback path: `.claude/template-version.txt`)
 2. **Dry run**: `bun scripts/upgrade-project.ts Projects/<p> --dry-run --prune-removed`. Save the complete output. When you review a CONFLICT or prepare an adjudication brief, build the file inventory from this full decision table (PRESERVED, CONFLICT, PENDING BACKPORT, MARKER_LOSS). Do not start from a verifier's list or a ticket's file list: those lists can be a subset (2026-11-25: a ticket named 12 files, the engine reported 42). Reconcile any shorter list against the dry run and state both counts in the brief.
 3. **Ensure a clean tree**: the pre-upgrade stash reverts uncommitted changes, so land local work first via the project's own pipeline: `cd Projects/<p> && bun scripts/dev-sync.ts --body-file <body> "<msg>"`
 4. **Run upgrade**: `bun scripts/upgrade-project.ts Projects/<p> --prune-removed` (`--prune-removed` is mandatory to retire stale engine copies; see project-resync Step 4)
 5. **Review**: `cd Projects/<p> && git status && git diff --cached`
 6. **Land**: from the project, `bun scripts/dev-sync.ts --body-file <body> "chore: upgrade template to vX.Y.Z"`
-7. **Verify**: in the project, confirm `.claude/template-version.txt` shows the new version, then run `bun scripts/audit.ts` and `bun scripts/verify-scripts.ts --verify`. Both must exit 0. If ghost entries appear, the project's `scripts/SCRIPTS.md` may need manual cleanup (see the Tier 3 SCRIPTS.md Filtering section of the script-lifecycle governance docs at the workspace root).
+7. **Verify**: in the project, confirm `template-version.txt` (project root; legacy `.claude/template-version.txt` accepted) shows the new version, then run `bun scripts/audit.ts` and `bun scripts/verify-scripts.ts --verify`. Both must exit 0. If ghost entries appear, the project's `scripts/SCRIPTS.md` may need manual cleanup (see the Tier 3 SCRIPTS.md Filtering section of the script-lifecycle governance docs at the workspace root).
 
 ### Rollback
 
@@ -164,7 +164,7 @@ The only route to deliver template content to an adoption-only project is the **
 1. **Dry run with the override**: `bun scripts/upgrade-project.ts <target> --confirm-curated --dry-run` — the refusal lifts and the full category plan prints. Dry-run stays the default until `--confirm` is also passed: **two explicit tokens** are required before anything writes.
 2. **Human structure mapping**: review the plan and decide per-surface applicability by hand — adoption projects are structurally heterogeneous, so a standard wave is inapplicable by design.
 3. **Execute narrowly**: append `--confirm --surfaces <claim-classes> --platform <p>`. `--surfaces` narrows delivery to the selected claim classes and is validated against the run's upgrade-policy claims; an unknown claim class fails the run.
-4. **Manual commit** (adoption projects are never auto-committed), then verify `.claude/template-version.txt` and `bun scripts/audit.ts` in the project.
+4. **Manual commit** (adoption projects are never auto-committed), then verify `template-version.txt` (project root) and `bun scripts/audit.ts` in the project.
 
 The overrides are **per-invocation only**: `--confirm-curated`, `--confirm`, and `--surfaces` are never persisted, and no project config can set them. Template status and project status are independent axes (an adopted project may be `stable` while its template is `beta`) — this gate, not a template-status gate, is the operative control. Full design: `docs/designs/2026-11-21-co-utility-dedup-and-adoption-role-design.md` §5 (gate table §5.4, curated runbook §5.5).
 

@@ -105,7 +105,7 @@
  *   9.  variant.json lifecycle.statusSince set to today
  *   10. scripts-snapshot.json created
  *   11. package.json has Tier 2 scripts (audit, dev-sync, sync-md)
- *   12. .claude/template-version.txt created with correct fields
+ *   12. template-version.txt created at the project root with correct fields (legacy `.claude/` path accepted as fallback)
  *   13. .gitattributes has docs/context.md merge=ours
  *   14. docs/_examples removed
  *   15. No .gitkeep files remain

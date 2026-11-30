@@ -1,7 +1,7 @@
 # Upgrade-Pipeline Provenance Pruning — Design (proposed)
 
 - **Date**: 2026-10-08
-- **Status**: proposed (T-20261007-017; extends T-20261007-016's promotion)
+- **Status**: approved (proposed 2026-10-08; no landed deliverable as of the 2026-11-30 registry backfill)
 - **Related**: `scripts/normalize-registry-provenance.ts` (L0, promoted), upgrade-policy REGENERATED_FILES, co-deck registry-provenance design (deferred candidates)
 
 ## Problem

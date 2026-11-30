@@ -3,7 +3,7 @@
 - **Spec ID**: `2026-11-28-sync-worktree-robustness-design`
 - **Date**: 2026-11-28
 - **Author**: Template Architect (Design Gate Row 0)
-- **Status**: approved (owner approval 2026-11-28, recorded in DEC-20261128-001)
+- **Status**: implemented (dev-sync v1.59.0 implements the §5 worktree store story; registry flip 2026-11-30) (owner approval 2026-11-28, recorded in DEC-20261128-001)
 - **Tickets**: U-20261128-003 (extends-pointer layout sensitivity), U-20261128-004 (validate-decisions `.env` hard dependency), U-20261128-005 (fresh-worktree provisioning gap) — all filed by co-newbiz via the upstream-request server
 - **Related**: `docs/designs/2026-11-07-session-worktree-convention-design.md` (the worktree placement convention), `docs/designs/2026-10-28-platform-agent-mirror-design.md` (parity gate design), ADR-0033 (extends-stub pointer convention), `docs/designs/2026-11-25-upgrade-runner-machinery-batch-design.md` (house form)
 

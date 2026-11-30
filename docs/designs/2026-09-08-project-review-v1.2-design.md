@@ -2,7 +2,7 @@
 
 - **Spec ID**: pr-review-v1.2
 - **Date**: 2026-09-08
-- **Status**: approved
+- **Status**: implemented (project-review skill shipped; v1.2 long landed, now at 1.3.x; registry backfill 2026-11-30)
 - **Owner**: architect (design), docs-writer + automation-engineer (execution)
 - **Scope**: L0 skill revision + L0 validator addition; single PR, sequential
 
