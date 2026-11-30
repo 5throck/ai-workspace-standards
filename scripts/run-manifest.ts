@@ -1,6 +1,30 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0
 // run-manifest.ts — run ledger for the unified batch runner (meeting 2026-11-20, issue A)
+//
+// v1.3.0 (2026-11-30, T-20261130-002 — design
+//   docs/designs/2026-11-30-run-manifest-date-family-design.md): DATE-FAMILY.
+//   manifestPath keys ONE plain ledger per calendar date (run-manifest-<date>.json;
+//   --run never enters the name), so a second train on the same date shadowed the
+//   earlier run's file: on 2026-11-29 the 03:00 runner's ledger survived only as
+//   run-manifest-2026-11-29-unified.json while merge-train-20261129c's init re-keyed
+//   the plain name, and `verify --date 2026-11-29 --profile full` false-alarmed on
+//   all 10 components.
+//   (a) `verify` scans the date family: the plain file (still STRICT — unparsable or
+//   schema-invalid exits 2 exactly as v1.0.0 did; the merge predicate relies on it)
+//   plus every run-manifest-<date>-<suffix>.json sibling (explicit-suffix runs and
+//   .archived.json archives; .tmp- writes excluded; a broken sibling is reported and
+//   excluded, never fatal). Arm semantics: --require-merged and §4.2 gate coverage
+//   are satisfied by ANY single member (gate arithmetic is only coherent within one
+//   ledger); §4.3 component coverage is the UNION of steps/skippedBudget rows across
+//   valid members; §4.3 missed nights check family existence per night. Every arm
+//   reports which file satisfied it.
+//   (b) `init` refuses (exit 1) to re-key a plain date file owned by a DIFFERENT run
+//   id — the message names the owning run and the remedies (explicit
+//   --date <D>-<runid> suffix, archive-first move, --force-rekey). `--force-rekey`
+//   archives the prior ledger to run-manifest-<date>-<owner>.archived.json (never
+//   overwrites an existing archive) and then writes the new ledger — the sanctioned
+//   archive-first flow the b-train agent performed by hand.
 //
 // v1.2.0 (2026-11-25, T-20261124-008 + T-20261123-008 — design
 //   docs/designs/2026-11-25-upgrade-runner-machinery-batch-design.md §4.2, §4.3):
@@ -62,7 +86,7 @@
 //   amendment).
 //
 // Usage:
-//   bun scripts/run-manifest.ts init   --run <id> [--repo <path> ...] [--date YYYY-MM-DD]
+//   bun scripts/run-manifest.ts init   --run <id> [--repo <path> ...] [--date YYYY-MM-DD] [--force-rekey]
 //   bun scripts/run-manifest.ts step   --step <NAME> --status <begin|complete|failed|skipped-budget> [--reason <text>]
 //   bun scripts/run-manifest.ts merge  --pr <number> --repo <name> --sha <sha> [--kind real|wall-exception]
 //   bun scripts/run-manifest.ts skip   --step <NAME> --reason <text>
@@ -70,12 +94,13 @@
 //   bun scripts/run-manifest.ts review --project <name> --tier <baseline-only|scoped|full> --outcome <pass|fail> [--basis <head>]
 //   bun scripts/run-manifest.ts gate-step-i --project <p> --basis <head> [--window-days 2] ...
 //                                      (repeatable --project/--basis pairs, one pair per wave project)
-//   bun scripts/run-manifest.ts verify [--require-merged] [--profile full|fast] [--nights N]
+//   bun scripts/run-manifest.ts verify [--require-merged] [--profile full|fast] [--nights N] [--date YYYY-MM-DD]
 //
-// Exit codes: 0 ok · 1 usage/IO · 2 schema verify failed · 3 no merges recorded while --require-merged
+// Exit codes: 0 ok · 1 usage/IO (incl. init date collision, §v1.3.0b) · 2 schema verify failed ·
+//             3 no merges recorded while --require-merged
 //             4 fewer STEP I gate rows than reviewed projects (§4.2) · 5 a profile component has no
 //             steps row and no skippedBudget row (§4.3) · 6 a scheduled night has no manifest (§4.3)
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
@@ -132,12 +157,6 @@ function gateCoverage(m: Pick<Manifest, "projectReviews" | "skippedBudget" | "ga
   return { expected: Math.max(reviewed - stepISkips, 0), gated };
 }
 
-/** §4.3 change 1: the profile components with neither a steps row nor a skippedBudget row. */
-function uncoveredComponents(m: Pick<Manifest, "steps" | "skippedBudget">, components: readonly string[]): string[] {
-  const recorded = new Set([...m.steps, ...m.skippedBudget].map((row) => (row as { step?: unknown }).step));
-  return components.filter((c) => !recorded.has(c));
-}
-
 /** Gate id stamped on every gate-step-i row (one required array per DEC-20261120-03). */
 const STEP_I_GATE = "STEP_I_PRE_REVIEW";
 
@@ -186,6 +205,42 @@ function one(flags: Record<string, string[]>, k: string): string | undefined {
 function manifestPath(flags: Record<string, string[]>): string {
   const date = one(flags, "date") ?? todayLocal();
   return join(STATE_DIR, `run-manifest-${date}.json`);
+}
+
+/** One ledger file in a date family, as loaded for `verify` (T-20261130-002). */
+type FamilyMember = {
+  path: string;
+  name: string;
+  plain: boolean;
+  m?: Manifest;
+  problems: string[];
+  unparsable?: string;
+};
+
+/** Date-family ledger files for calendar date `date` (T-20261130-002): the plain
+ *  run-manifest-<date>.json plus every run-manifest-<date>-<suffix>.json sibling —
+ *  explicit-suffix runs and .archived.json archives alike; atomic-write temps
+ *  (.tmp-) excluded. Plain first, siblings sorted. Paths are NOT checked for
+ *  existence; the prefix is anchored on the full YYYY-MM-DD string, so it cannot
+ *  swallow a different plain date. */
+function familyPaths(date: string): string[] {
+  const prefix = `run-manifest-${date}-`;
+  const siblings = existsSync(STATE_DIR)
+    ? readdirSync(STATE_DIR)
+        .filter((n) => n.startsWith(prefix) && n.endsWith(".json") && !n.includes(".tmp-"))
+        .sort()
+    : [];
+  return [join(STATE_DIR, `run-manifest-${date}.json`), ...siblings.map((n) => join(STATE_DIR, n))];
+}
+
+/** Schema problems of one manifest (the v1.0.0 REQUIRED_ARRAYS + identity fields). */
+function schemaProblems(m: Manifest): string[] {
+  const problems: string[] = [];
+  for (const key of REQUIRED_ARRAYS) if (!Array.isArray(m[key])) problems.push(`missing required array '${key}'`);
+  if (typeof m.run !== "string" || !m.run) problems.push("missing 'run'");
+  if (typeof m.started !== "string" || !m.started) problems.push("missing 'started'");
+  if (!m.prerunHeads || typeof m.prerunHeads !== "object") problems.push("missing 'prerunHeads'");
+  return problems;
 }
 
 function readManifest(p: string): Manifest {
@@ -243,7 +298,43 @@ switch (cmd) {
       projectReviews: [],
       gateChecks: [],
     };
-    if (existsSync(path)) die(`manifest already exists at ${path} — refusing to overwrite a live ledger`);
+    if (existsSync(path)) {
+      // Date collision guard (T-20261130-002): one calendar date keys ONE plain
+      // ledger. A second train must not shadow the first run's file — refuse with
+      // the owning run named, or archive it aside under --force-rekey.
+      let owner: string;
+      try {
+        const prior = JSON.parse(readFileSync(path, "utf8")) as { run?: unknown };
+        owner = prior && typeof prior.run === "string" && prior.run ? prior.run : "(unidentified ledger)";
+      } catch {
+        owner = "(unidentified ledger)";
+      }
+      const dateUsed = one(flags, "date") ?? todayLocal();
+      if (owner === run) {
+        die(
+          `manifest already exists at ${path} for run '${run}' — refusing to overwrite a live ledger ` +
+            `(append with step/merge; move it aside if it is stale)`,
+        );
+      }
+      if (flags["force-rekey"]) {
+        const ownerSafe = owner === "(unidentified ledger)" ? "unknown-run" : owner.replace(/[^A-Za-z0-9._-]+/g, "-");
+        const archive = `${path.replace(/\.json$/, "")}-${ownerSafe}.archived.json`;
+        if (existsSync(archive)) {
+          die(
+            `--force-rekey: archive target already exists at ${archive} — move it aside first (archives are never overwritten)`,
+          );
+        }
+        renameSync(path, archive);
+        console.log(`✓ archived prior ledger: ${path} → ${archive} (owner run '${owner}')`);
+      } else {
+        die(
+          `date collision: ${path} already belongs to run '${owner}' — a second train on the same date must not ` +
+            `re-key it. Remedies: (1) init with an explicit suffix: --date ${dateUsed}-${run}; ` +
+            `(2) archive-first: move the prior ledger to run-manifest-${dateUsed}-${owner}.archived.json, then init; ` +
+            `(3) re-run with --force-rekey to archive the prior ledger automatically`,
+        );
+      }
+    }
     writeManifest(path, m);
     console.log(`✓ manifest initialized: ${path} (${repos.length} repo(s))`);
     break;
@@ -422,76 +513,178 @@ switch (cmd) {
   }
 
   case "verify": {
-    const m = readManifest(path);
-    const problems: string[] = [];
-    for (const key of REQUIRED_ARRAYS) {
-      if (!Array.isArray(m[key])) problems.push(`missing required array '${key}'`);
+    // Date-family scan (T-20261130-002). The plain ledger stays STRICT — it is the
+    // live file the merge predicate relies on, so unparsable/schema-invalid plain
+    // exits 2 exactly as v1.0.0 did. Siblings (explicit-suffix runs and .archived
+    // archives) contribute when valid; a broken sibling is reported and excluded,
+    // never fatal to the night it merely corroborates.
+    const date = one(flags, "date") ?? todayLocal();
+    const plainPath = join(STATE_DIR, `run-manifest-${date}.json`);
+    const members: FamilyMember[] = familyPaths(date)
+      .filter((p) => existsSync(p))
+      .map((p) => {
+        let m: Manifest | undefined;
+        let unparsable: string | undefined;
+        try {
+          m = JSON.parse(readFileSync(p, "utf8")) as Manifest;
+          if (!m || typeof m !== "object" || Array.isArray(m)) {
+            m = undefined;
+            unparsable = "ledger is not a JSON object";
+          }
+        } catch (e) {
+          unparsable = (e as Error).message;
+        }
+        return { path: p, name: p.slice(STATE_DIR.length + 1), plain: p === plainPath, m, problems: [], unparsable };
+      });
+    if (members.length === 0) die(`no manifest at ${plainPath} — run 'init' first`);
+
+    const plainMember = members.find((f) => f.plain);
+    if (plainMember) {
+      if (plainMember.unparsable) {
+        console.error(`✗ manifest schema verify FAILED (${plainMember.path}): unparsable — ${plainMember.unparsable}`);
+        process.exit(2);
+      }
+      plainMember.problems = schemaProblems(plainMember.m!);
+      if (plainMember.problems.length > 0) {
+        console.error(`✗ manifest schema verify FAILED (${plainMember.path})`);
+        for (const p of plainMember.problems) console.error(`   - ${p}`);
+        process.exit(2);
+      }
     }
-    if (typeof m.run !== "string" || !m.run) problems.push("missing 'run'");
-    if (typeof m.started !== "string" || !m.started) problems.push("missing 'started'");
-    if (!m.prerunHeads || typeof m.prerunHeads !== "object") problems.push("missing 'prerunHeads'");
-    if (problems.length > 0) {
-      console.error(`✗ manifest schema verify FAILED (${path})`);
-      for (const p of problems) console.error(`   - ${p}`);
+    for (const f of members) {
+      if (f.plain) continue;
+      if (f.unparsable) {
+        console.error(`⚠ sibling ${f.name} unparsable — excluded from the date family (${f.unparsable})`);
+        continue;
+      }
+      f.problems = schemaProblems(f.m!);
+      if (f.problems.length > 0) {
+        console.error(
+          `⚠ sibling ${f.name} failed schema verify — excluded from the date family (${f.problems.join("; ")})`,
+        );
+      }
+    }
+    const valid = members.filter((f) => f.m && f.problems.length === 0);
+    if (valid.length === 0) {
+      console.error(
+        `✗ manifest schema verify FAILED (${plainPath}): no parsable, schema-valid ledger in the date family ` +
+          `(${members.length} file(s) scanned)`,
+      );
       process.exit(2);
     }
-    if (flags["require-merged"] && m.mergedPRs.length === 0) {
-      console.error(`✗ manifest has zero mergedPRs rows while --require-merged was passed (${path})`);
-      process.exit(3);
-    }
-    // §4.2 — one STEP I gate row per reviewed project (minus STEP I skips).
-    const coverage = gateCoverage(m);
-    if (coverage.gated < coverage.expected) {
-      console.error(
-        `✗ STEP I gate coverage FAILED (${path}): ${coverage.gated} project(s) carry a ${STEP_I_GATE} row, ` +
-          `${coverage.expected} expected (${m.projectReviews.length} review row(s) minus STEP I skip(s)) — ` +
-          `the pre-review gate did not run per project`,
-      );
-      process.exit(4);
+
+    // --require-merged — ANY family member may satisfy it.
+    let mergedArm = "";
+    if (flags["require-merged"]) {
+      const hit = valid.find((f) => f.m!.mergedPRs.length > 0);
+      if (!hit) {
+        console.error(
+          `✗ manifest has zero mergedPRs rows across the whole date family while --require-merged was passed ` +
+            `(${plainPath}; ${valid.length} valid member(s))`,
+        );
+        process.exit(3);
+      }
+      mergedArm = `satisfied by ${hit.name} (${hit.m!.mergedPRs.length} merge(s))`;
     }
 
-    // §4.3 change 1 — component coverage (only when a profile is named).
+    // §4.2 — one STEP I gate row per reviewed project (minus STEP I skips); the
+    // arithmetic is per-ledger coherent, so ANY single member may satisfy it.
+    const gateArms = valid.map((f) => ({ f, cov: gateCoverage(f.m!) }));
+    const gateHit = gateArms.find((x) => x.cov.gated >= x.cov.expected);
+    if (!gateHit) {
+      console.error(
+        `✗ STEP I gate coverage FAILED across the date family (${plainPath}): no family member carries enough ` +
+          `${STEP_I_GATE} rows for its reviewed projects — the pre-review gate did not run per project`,
+      );
+      for (const x of gateArms) {
+        console.error(
+          `   - ${x.f.name}: ${x.cov.gated} project(s) carry a ${STEP_I_GATE} row, ${x.cov.expected} expected`,
+        );
+      }
+      process.exit(4);
+    }
+    const gateArmText =
+      `${gateHit.cov.gated}/${gateHit.cov.expected} project(s) gate-covered — ` +
+      `satisfied by ${gateHit.f.name} (run '${String(gateHit.f.m!.run)}')`;
+
+    // §4.3 change 1 — component coverage as the UNION across the family (only
+    // when a profile is named).
     const profile = one(flags, "profile");
+    let componentArmText = "";
     if (profile !== undefined) {
       const components = COMPONENTS_BY_PROFILE[profile];
       if (!components) die(`bad --profile '${profile}' (full|fast)`);
-      const uncovered = uncoveredComponents(m, components);
+      const coveredBy = new Map<string, string[]>(components.map((c) => [c, []]));
+      for (const f of valid) {
+        const recorded = new Set([...f.m!.steps, ...f.m!.skippedBudget].map((row) => (row as { step?: unknown }).step));
+        for (const c of components) if (recorded.has(c)) coveredBy.get(c)!.push(f.name);
+      }
+      const uncovered = components.filter((c) => coveredBy.get(c)!.length === 0);
       if (uncovered.length > 0) {
         console.error(
-          `✗ component coverage FAILED (${path}, profile ${profile}): ${uncovered.length} component(s) of ` +
-            `${components.length} have neither a steps row nor a skippedBudget row: ${uncovered.join(", ")}`,
+          `✗ component coverage FAILED (${plainPath}, profile ${profile}): ${uncovered.length} component(s) of ` +
+            `${components.length} have neither a steps row nor a skippedBudget row in ANY of the ` +
+            `${valid.length} date-family ledger(s): ${uncovered.join(", ")}`,
         );
         process.exit(5);
       }
+      const contributors = valid
+        .map((f) => ({ name: f.name, n: components.filter((c) => coveredBy.get(c)!.includes(f.name)).length }))
+        .filter((x) => x.n > 0)
+        .map((x) => `${x.name} (${x.n}/${components.length})`)
+        .join(", ");
+      componentArmText =
+        `${components.length}/${components.length} component(s) covered ` + `(union across family: ${contributors})`;
     }
 
-    // §4.3 change 2 — missed nights (only when a window is named).
+    // §4.3 change 2 — missed nights as family existence (only when a window is named).
     const nightsRaw = one(flags, "nights");
+    let nightsArmText = "";
     if (nightsRaw !== undefined) {
       const nights = Number(nightsRaw);
       if (!Number.isInteger(nights) || nights < 0) die(`bad --nights '${nightsRaw}'`);
-      const date = one(flags, "date") ?? todayLocal();
-      const missing = scheduledNightsBefore(date, nights).filter(
-        (d) => !existsSync(join(STATE_DIR, `run-manifest-${d}.json`)),
-      );
+      const missing: string[] = [];
+      const proven: string[] = [];
+      for (const d of scheduledNightsBefore(date, nights)) {
+        const hit = familyPaths(d).find((p) => existsSync(p));
+        if (!hit) missing.push(d);
+        else proven.push(`${d} ← ${hit.slice(STATE_DIR.length + 1)}`);
+      }
       if (missing.length > 0) {
         console.error(
-          `✗ missed-night check FAILED (${path}): ${missing.length} scheduled night(s) before ${date} have no run ` +
-            `manifest: ${missing.join(", ")} (schedule Monday to Friday)`,
+          `✗ missed-night check FAILED (${plainPath}): ${missing.length} scheduled night(s) before ${date} have no ` +
+            `run manifest in their date family: ${missing.join(", ")} (schedule Monday to Friday)`,
         );
         process.exit(6);
       }
+      nightsArmText = `${nightsRaw} scheduled night(s) present: ${proven.join(", ")}`;
     }
 
+    const runLabel = (f: FamilyMember): string =>
+      f.m && typeof f.m.run === "string" && f.m.run ? ` (run '${f.m.run}')` : "";
+    // Row counts over the family union (v1.1.0 keeps them in the summary);
+    // merges deduped by repo#pr so a PR recorded in two family ledgers counts once.
+    const distinctMerges = new Set(
+      valid.flatMap((f) =>
+        f.m!.mergedPRs.map((r) => `${(r as { repo?: unknown }).repo}#${(r as { pr?: unknown }).pr}`),
+      ),
+    ).size;
+    const rows = (arr: "sanctionedRepairs" | "skippedBudget" | "projectReviews" | "gateChecks"): number =>
+      valid.reduce((n, f) => n + f.m![arr].length, 0);
     console.log(
-      `✓ manifest verify passed: ${m.mergedPRs.length} merge(s), ${m.skippedBudget.length} skip(s), ` +
-        `${m.sanctionedRepairs.length} repair(s), ${m.projectReviews.length} review(s), ` +
-        `${m.gateChecks.length} gate check(s), ${coverage.gated}/${coverage.expected} project(s) gate-covered` +
-        (profile
-          ? `, ${profile} profile: ${COMPONENTS_BY_PROFILE[profile].length}/${COMPONENTS_BY_PROFILE[profile].length} component(s) covered`
-          : "") +
-        (nightsRaw ? `, ${nightsRaw} scheduled night(s) present` : ""),
+      `✓ manifest verify passed: date family ${members.length} file(s) — ` +
+        members.map((f) => `${f.name}${runLabel(f)}${valid.includes(f) ? "" : " (excluded)"}`).join(", "),
     );
+    console.log(`  · schema: ${valid.length}/${members.length} valid`);
+    console.log(
+      `  · rows: ${distinctMerges} distinct merge(s), ${rows("skippedBudget")} skip(s), ` +
+        `${rows("sanctionedRepairs")} repair(s), ${rows("projectReviews")} review(s), ` +
+        `${rows("gateChecks")} gate check(s)`,
+    );
+    if (mergedArm) console.log(`  · require-merged: ${mergedArm}`);
+    console.log(`  · gate coverage: ${gateArmText}`);
+    if (componentArmText) console.log(`  · profile ${profile}: ${componentArmText}`);
+    if (nightsArmText) console.log(`  · ${nightsArmText}`);
     break;
   }
 
