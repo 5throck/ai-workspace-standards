@@ -18,7 +18,7 @@
  * The .hermes legs preceded on 2026-09-25 (T-20260925-008: live hermes-agent
  * E2E verification green). Pre-existing .claude/.gemini semantics unchanged.
  *
- * @version 1.6.1
+ * @version 1.6.2
  *
  * v1.6.1 (2026-10-11, U-20261009-001, spec
  *          docs/designs/2026-10-11-backlog-batch-2-design.md): the Check E/F version
@@ -328,7 +328,6 @@ export function checkG(): void {
           `.agents/commands/ ↔ .claude/commands/: lockstep holds (${claudeFiles.length - AGENTS_COMMANDS_EXCLUDED.size} governed file(s), ${AGENTS_COMMANDS_ADAPTED.size} adapted, ${AGENTS_COMMANDS_EXCLUDED.size} excluded)`,
         );
       }
-      continue;
     }
   }
 }

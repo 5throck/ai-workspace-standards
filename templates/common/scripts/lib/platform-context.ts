@@ -4,7 +4,7 @@
  * Provides cross-platform detection and compatibility utilities for the
  * L2-to-variant pipeline.
  *
- * @version 1.0.0
+ * @version 1.0.1
  * @Risk #2: Cross-platform complete equivalence
  */
 
@@ -87,7 +87,7 @@ export function getScriptWrapper(context: PlatformContext, scriptPath: string): 
 
   switch (context.shell) {
     case "powershell":
-      return `.\scripts\\${baseScript}.ps1`;
+      return `.scripts\\${baseScript}.ps1`;
     case "bash":
       return `./scripts/${baseScript}.sh`;
     case "cmd":

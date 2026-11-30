@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Skill Relationship Graph Verification Script
- * @version 2.0.0
+ * @version 2.0.1
  *
  * v2.0.0 (2026-10-08, design docs/designs/2026-10-08-skill-graph-v2-scoped-identity-design.md §6,
  * ADR-0060 Amendment 11): schema-v2 invariants. New ERRORs (checkGraphInvariants, exported):
@@ -63,9 +63,9 @@ import {
   buildScopeGraph,
   parseFrontmatter,
   parseRelatesTo,
-  SkillGraph,
-  GraphNode,
-  GraphEdge,
+  type SkillGraph,
+  type GraphNode,
+  type GraphEdge,
 } from "./generate-skill-graph.ts";
 import { findCapabilityDivergence } from "./lib/skill-graph-compat.ts";
 import type { SkillGraphV2 } from "./lib/skill-graph-compat.ts";

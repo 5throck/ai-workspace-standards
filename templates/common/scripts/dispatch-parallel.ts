@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Parallel Agent Dispatcher
- * @version 1.1.1
+ * @version 1.1.2
  * Automates dispatching multiple read-only subagents simultaneously
  *
  * This dispatcher is optimized for tasks that can run independently:
@@ -221,4 +221,4 @@ if (import.meta.main) {
   main();
 }
 
-export { dispatchParallel as default, ParallelAgentTask, DispatchResult, DispatchOptions };
+export { dispatchParallel as default, type ParallelAgentTask, type DispatchResult, type DispatchOptions };

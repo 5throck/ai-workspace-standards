@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 /**
- * @version 1.1.0
+ * @version 1.1.1
  *
  * v1.1.0 (2026-10-08, skill-graph v2, design docs/designs/2026-10-08-skill-graph-v2-scoped-identity-design.md §8):
  * the committed graph is read through scripts/lib/skill-graph-compat.ts, so a v1 -> v2 schema
@@ -44,7 +44,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { buildGraph, SkillGraph, GraphNode, GraphEdge } from "./generate-skill-graph.ts";
+import { buildGraph, type SkillGraph, type GraphNode, type GraphEdge } from "./generate-skill-graph.ts";
 import { upgradeSkillGraph } from "./lib/skill-graph-compat.ts";
 
 const __filename = fileURLToPath(import.meta.url);
