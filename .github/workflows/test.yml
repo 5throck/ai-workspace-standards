@@ -31,7 +31,7 @@ jobs:
         # name and must match the branch-protection required check contexts
         # (`test (ubuntu-latest, 18.x)` etc.). Removing it silently blocks all
         # PR merges. See docs/designs/2026-08-30-project-review-remediation-design.md.
-        node-version: [18.x]
+        node-version: [26.x]
 
     steps:
       - name: Checkout repository
