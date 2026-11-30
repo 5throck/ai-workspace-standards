@@ -1,4 +1,14 @@
-// @version 1.58.0
+// @version 1.59.0
+// v1.59.0 (2026-12-01, T-20261201-006 — spec
+//          docs/designs/2026-12-01-toolchain-upgrade-and-browser-consolidation-design.md):
+//          explicit upgrade claims for the ADR-0109 toolchain SSOT files.
+//          `toolchain.json` joins JSON_MERGE_FILES (deep-merge delivers template
+//          bun/node pin updates while preserving project-only keys such as
+//          co-architect's `"python": "3.14"`). `.tool-versions` joins
+//          REGENERATED_FILES + PIPELINE_ARTIFACT_PATHS — it is a generated shim
+//          from toolchain.json (regenerated post-upgrade by `toolchain-check.ts
+//          --sync` in upgrade-project.ts v1.130.0), so TEMPLATE TREE SYNC never
+//          wholesale-overwrites it with a bun+node-only common copy.
 // v1.58.0 (2026-11-29, U-20261129-003/-004 — adjudication T-20261129-006, spec
 //          docs/designs/2026-11-29-variant-json-backfill-design.md): `variant.json`
 //          moves PROJECT_STATE_FILES → ADD_IF_MISSING_FILES (seed-when-absent /
@@ -586,6 +596,7 @@ export const JSON_MERGE_FILES = [
   ".mcp.json",
   "opencode.json",
   ".agents/mcp.json",
+  "toolchain.json",
 ] as const;
 
 /** Graft-era seeds retired by the trail migration (design
@@ -738,6 +749,7 @@ const REGENERATED_FILES = new Set([
   ".claude/template-version.txt",
   "docs/VERSION_MANIFEST.md",
   "scripts-snapshot.json",
+  ".tool-versions",
 ]);
 
 const PRESERVE_FILES = new Set(["README.md", "README_ko.md", "CHANGELOG.md", "docs/README.md", "docs/README_ko.md"]);
@@ -1711,6 +1723,7 @@ export const PIPELINE_ARTIFACT_PATHS: readonly string[] = [
   ".claude/last-upgrade-delivery.json",
   ".claude/last-upgrade-pr-body.md",
   "scripts-snapshot.json",
+  ".tool-versions",
 ];
 
 export function isPipelineArtifact(rel: string): boolean {

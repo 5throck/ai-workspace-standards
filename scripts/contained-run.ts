@@ -1,6 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.3.0
+// @version 1.3.1
 // contained-run.ts — run project code without the runner's authority (meeting 2026-11-20, issue C)
+//
+// v1.3.1 (2026-12-01, T-20261201-007 — design docs/designs/2026-12-01-toolchain-upgrade-and-browser-consolidation-design.md):
+//   default PLAYWRIGHT_BROWSERS_PATH gains the Windows case (%LOCALAPPDATA%\ms-playwright,
+//   falling back to ~\AppData\Local\ms-playwright) alongside darwin and linux per ADR-0108
+//   Decisions 1+4. Extracted pure helper defaultPlaywrightBrowsersPath() (import-safe; CLI
+//   execution guarded behind import.meta.main) so all three platforms are unit-pinned.
 //
 // v1.3.0 (2026-11-30, design docs/designs/2026-11-30-fleet-browser-consolidation-design.md):
 //   when the caller does not set PLAYWRIGHT_BROWSERS_PATH, the contained env now
@@ -67,191 +73,214 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, posix as posixPath, resolve, win32 as win32Path } from "node:path";
+
+/**
+ * Playwright's canonical machine-global default browser store per platform
+ * (ADR-0108 Decisions 1 + 4; v1.3.1 adds win32 %LOCALAPPDATA%\ms-playwright).
+ * Exported as a pure helper so darwin/linux/win32 arms are unit-testable on any OS.
+ */
+export function defaultPlaywrightBrowsersPath(
+  platform: string = process.platform,
+  home: string = homedir(),
+  localAppData: string | null | undefined = process.env.LOCALAPPDATA,
+): string {
+  if (platform === "darwin") return posixPath.join(home, "Library", "Caches", "ms-playwright");
+  if (platform === "win32") {
+    const base =
+      localAppData && localAppData.trim().length > 0 ? localAppData : win32Path.join(home, "AppData", "Local");
+    return win32Path.join(base, "ms-playwright");
+  }
+  return posixPath.join(home, ".cache", "ms-playwright");
+}
 
 function die(msg: string, code = 2): never {
   console.error(`✗ contained-run: ${msg}`);
   process.exit(code);
 }
 
-const argv = process.argv.slice(2);
-const flag = (k: string): string | undefined => {
-  const i = argv.indexOf(`--${k}`);
-  return i >= 0 ? argv[i + 1] : undefined;
-};
+async function main(): Promise<void> {
+  const argv = process.argv.slice(2);
+  const flag = (k: string): string | undefined => {
+    const i = argv.indexOf(`--${k}`);
+    return i >= 0 ? argv[i + 1] : undefined;
+  };
 
-const projectArg = flag("project");
-if (!projectArg) die("requires --project <dir>");
-const projectDir = resolve(projectArg);
-if (!existsSync(projectDir)) die(`project not found: ${projectDir}`);
+  const projectArg = flag("project");
+  if (!projectArg) die("requires --project <dir>");
+  const projectDir = resolve(projectArg);
+  if (!existsSync(projectDir)) die(`project not found: ${projectDir}`);
 
-const sep = argv.indexOf("--");
-if (sep < 0 || sep === argv.length - 1) die("requires '-- <command...>'");
-const command = argv.slice(sep + 1);
-const timeoutSec = Number(flag("timeout") ?? "900");
-if (!Number.isFinite(timeoutSec) || timeoutSec <= 0) die("bad --timeout");
+  const sep = argv.indexOf("--");
+  if (sep < 0 || sep === argv.length - 1) die("requires '-- <command...>'");
+  const command = argv.slice(sep + 1);
+  const timeoutSec = Number(flag("timeout") ?? "900");
+  if (!Number.isFinite(timeoutSec) || timeoutSec <= 0) die("bad --timeout");
 
-// ── Dependency location (v1.1.0): the root manifest wins; a scripts-scoped
-// manifest is accepted only when the project has no root package.json ─────────
-const rootManifestDir = join(projectDir, "package.json");
-const scriptsManifestDir = join(projectDir, "scripts", "package.json");
-const manifestDir: string | null = existsSync(rootManifestDir)
-  ? projectDir
-  : existsSync(scriptsManifestDir)
-    ? join(projectDir, "scripts")
-    : null;
+  // ── Dependency location (v1.1.0): the root manifest wins; a scripts-scoped
+  // manifest is accepted only when the project has no root package.json ─────────
+  const rootManifestDir = join(projectDir, "package.json");
+  const scriptsManifestDir = join(projectDir, "scripts", "package.json");
+  const manifestDir: string | null = existsSync(rootManifestDir)
+    ? projectDir
+    : existsSync(scriptsManifestDir)
+      ? join(projectDir, "scripts")
+      : null;
 
-// ── Refuse lifecycle scripts: they run before any reviewable artifact ──────────
-const pkgPath = manifestDir === null ? "" : join(manifestDir, "package.json");
-if (manifestDir !== null) {
-  try {
-    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as {
-      scripts?: Record<string, string>;
-      trustedDependencies?: string[];
-    };
-    const lifecycle = ["preinstall", "install", "postinstall", "prepare"].filter((k) => pkg.scripts?.[k]);
-    if (lifecycle.length > 0) {
-      die(
-        `refused — ${pkgPath} declares lifecycle script(s) ${lifecycle.join(", ")}; ` +
-          `these execute arbitrary code before anything can be reviewed. Adjudicate before running project code.`,
-        3,
-      );
+  // ── Refuse lifecycle scripts: they run before any reviewable artifact ──────────
+  const pkgPath = manifestDir === null ? "" : join(manifestDir, "package.json");
+  if (manifestDir !== null) {
+    try {
+      const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+        scripts?: Record<string, string>;
+        trustedDependencies?: string[];
+      };
+      const lifecycle = ["preinstall", "install", "postinstall", "prepare"].filter((k) => pkg.scripts?.[k]);
+      if (lifecycle.length > 0) {
+        die(
+          `refused — ${pkgPath} declares lifecycle script(s) ${lifecycle.join(", ")}; ` +
+            `these execute arbitrary code before anything can be reviewed. Adjudicate before running project code.`,
+          3,
+        );
+      }
+      if (Array.isArray(pkg.trustedDependencies) && pkg.trustedDependencies.length > 0) {
+        console.warn(
+          `⚠ package.json declares trustedDependencies (${pkg.trustedDependencies.length}) — not installed by this tool`,
+        );
+      }
+    } catch (e) {
+      die(`${pkgPath} unparsable (${(e as Error).message})`, 3);
     }
-    if (Array.isArray(pkg.trustedDependencies) && pkg.trustedDependencies.length > 0) {
-      console.warn(
-        `⚠ package.json declares trustedDependencies (${pkg.trustedDependencies.length}) — not installed by this tool`,
-      );
-    }
-  } catch (e) {
-    die(`${pkgPath} unparsable (${(e as Error).message})`, 3);
   }
-}
 
-// ── Require node_modules; NEVER install (absence = SKIPPED, not FAIL) ─────────
-if (manifestDir === null || !existsSync(join(manifestDir, "node_modules"))) {
-  die(
-    `node_modules absent in ${manifestDir ?? `${projectDir} (no package.json at the project root or under scripts/)`} — this tool never installs. The caller must SKIP ` +
-      `(not FAIL) the project's suite for tonight and record the skip in the run manifest.`,
-    3,
+  // ── Require node_modules; NEVER install (absence = SKIPPED, not FAIL) ─────────
+  if (manifestDir === null || !existsSync(join(manifestDir, "node_modules"))) {
+    die(
+      `node_modules absent in ${manifestDir ?? `${projectDir} (no package.json at the project root or under scripts/)`} — this tool never installs. The caller must SKIP ` +
+        `(not FAIL) the project's suite for tonight and record the skip in the run manifest.`,
+      3,
+    );
+  }
+
+  // ── Environment allowlist (not bare env -i: bun needs PATH and HOME) ─────────
+  const scratchHome = mkdtempSync(join(tmpdir(), "contained-home-"));
+  const gitConfig = join(scratchHome, ".gitconfig");
+  Bun.write(gitConfig, "[user]\n\tname = contained-run\n\temail = contained-run@localhost\n");
+  // PATH: the standard system dirs plus ONLY the directory of the running runtime
+  // and the directory of `node` resolved from the inherited PATH (v1.2.0,
+  // U-20261128-001 — never assume node sits next to the runtime; never the full
+  // inherited PATH).
+  const runtimeDir = process.execPath.slice(0, process.execPath.lastIndexOf("/")) || "/usr/bin";
+  let nodeDir: string | undefined;
+  try {
+    const probe = spawnSync("/bin/sh", ["-c", "command -v node"], { encoding: "utf8", timeout: 5000 });
+    const resolved = (probe.stdout ?? "").trim();
+    if (probe.status === 0 && resolved.includes("/")) {
+      nodeDir = resolved.slice(0, resolved.lastIndexOf("/")) || undefined;
+    }
+  } catch {
+    /* node unresolvable — the contained PATH simply omits it (pre-v1.2.0 shape) */
+  }
+  const pathParts = ["/usr/bin", "/bin", "/usr/sbin", "/sbin", runtimeDir, nodeDir];
+  const env: Record<string, string> = {
+    PATH: [...new Set(pathParts)].filter((p): p is string => typeof p === "string").join(":"),
+    HOME: scratchHome,
+    TMPDIR: scratchHome,
+    LANG: process.env.LANG ?? "en_US.UTF-8",
+    GIT_CONFIG_GLOBAL: gitConfig,
+    GIT_TERMINAL_PROMPT: "0",
+    CI: "1",
+  };
+  if (process.env.BUN_INSTALL_CACHE_DIR) env.BUN_INSTALL_CACHE_DIR = process.env.BUN_INSTALL_CACHE_DIR;
+  // v1.2.0 (U-20261128-001): HOME is scratch, so Playwright's homedir-derived
+  // browser cache is unreachable — forward the caller's explicit cache location.
+  // v1.3.0 (design 2026-11-30-fleet-browser-consolidation §4.3): when the caller
+  // does not set it, default to the canonical machine-global browser store so
+  // browser-gated suites run without per-invocation plumbing; a caller-set value
+  // still wins. A filesystem path, not a credential; the DENIED list is unchanged.
+  // v1.3.1 (T-20261201-007): add Windows %LOCALAPPDATA%\ms-playwright alongside darwin/linux.
+  if (process.env.PLAYWRIGHT_BROWSERS_PATH) {
+    env.PLAYWRIGHT_BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH;
+  } else {
+    // Playwright's own machine-global default: ~/Library/Caches/ms-playwright on
+    // darwin, %LOCALAPPDATA%\ms-playwright on win32, ~/.cache/ms-playwright on linux.
+    env.PLAYWRIGHT_BROWSERS_PATH = defaultPlaywrightBrowsersPath();
+  }
+  // Denied by omission — listed explicitly so a future edit cannot "helpfully" forward them.
+  const DENIED = [
+    "GITHUB_TOKEN",
+    "GH_TOKEN",
+    "GITHUB_ENTERPRISE_TOKEN",
+    "ACTIONS_TOKEN",
+    "ANTHROPIC_API_KEY",
+    "ZAI_API_KEY",
+    "OPENAI_API_KEY",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "NPM_TOKEN",
+    "SSH_AUTH_SOCK",
+  ];
+  for (const k of DENIED) delete env[k];
+
+  function porcelain(): string {
+    try {
+      return execFileSync("git", ["-C", projectDir, "status", "--porcelain"], { encoding: "utf8" });
+    } catch {
+      return "";
+    }
+  }
+
+  const before = porcelain();
+  const started = Date.now();
+
+  const child = spawn(command[0], command.slice(1), {
+    cwd: projectDir,
+    env,
+    stdio: "inherit",
+    detached: true, // own process group → the deadline kill reaches grandchildren
+  });
+
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    try {
+      if (child.pid) process.kill(-child.pid, "SIGKILL");
+    } catch {
+      /* already gone */
+    }
+  }, timeoutSec * 1000);
+
+  const exitCode: number = await new Promise((resolveExit) => {
+    child.on("error", (e) => {
+      clearTimeout(timer);
+      console.error(`✗ contained-run: spawn failed for '${command[0]}' — ${e.message}`);
+      resolveExit(1);
+    });
+    child.on("exit", (code, signal) => {
+      clearTimeout(timer);
+      if (timedOut) resolveExit(124);
+      else if (signal) resolveExit(1);
+      else resolveExit(code ?? 1);
+    });
+  });
+
+  const after = porcelain();
+  const mutated = before !== after;
+
+  rmSync(scratchHome, { recursive: true, force: true });
+
+  const secs = ((Date.now() - started) / 1000).toFixed(1);
+  console.log(
+    `· contained-run: ${command.join(" ")} → exit ${exitCode} in ${secs}s (env-scrubbed, group-killed on ${timeoutSec}s)`,
   );
-}
-
-// ── Environment allowlist (not bare env -i: bun needs PATH and HOME) ─────────
-const scratchHome = mkdtempSync(join(tmpdir(), "contained-home-"));
-const gitConfig = join(scratchHome, ".gitconfig");
-Bun.write(gitConfig, "[user]\n\tname = contained-run\n\temail = contained-run@localhost\n");
-// PATH: the standard system dirs plus ONLY the directory of the running runtime
-// and the directory of `node` resolved from the inherited PATH (v1.2.0,
-// U-20261128-001 — never assume node sits next to the runtime; never the full
-// inherited PATH).
-const runtimeDir = process.execPath.slice(0, process.execPath.lastIndexOf("/")) || "/usr/bin";
-let nodeDir: string | undefined;
-try {
-  const probe = spawnSync("/bin/sh", ["-c", "command -v node"], { encoding: "utf8", timeout: 5000 });
-  const resolved = (probe.stdout ?? "").trim();
-  if (probe.status === 0 && resolved.includes("/")) {
-    nodeDir = resolved.slice(0, resolved.lastIndexOf("/")) || undefined;
+  if (mutated) {
+    console.error("✗ contained-run: the project tree changed during the run — a review must not mutate state.");
+    process.exit(4);
   }
-} catch {
-  /* node unresolvable — the contained PATH simply omits it (pre-v1.2.0 shape) */
-}
-const pathParts = ["/usr/bin", "/bin", "/usr/sbin", "/sbin", runtimeDir, nodeDir];
-const env: Record<string, string> = {
-  PATH: [...new Set(pathParts)].filter((p): p is string => typeof p === "string").join(":"),
-  HOME: scratchHome,
-  TMPDIR: scratchHome,
-  LANG: process.env.LANG ?? "en_US.UTF-8",
-  GIT_CONFIG_GLOBAL: gitConfig,
-  GIT_TERMINAL_PROMPT: "0",
-  CI: "1",
-};
-if (process.env.BUN_INSTALL_CACHE_DIR) env.BUN_INSTALL_CACHE_DIR = process.env.BUN_INSTALL_CACHE_DIR;
-// v1.2.0 (U-20261128-001): HOME is scratch, so Playwright's homedir-derived
-// browser cache is unreachable — forward the caller's explicit cache location.
-// v1.3.0 (design 2026-11-30-fleet-browser-consolidation §4.3): when the caller
-// does not set it, default to the canonical machine-global browser store so
-// browser-gated suites run without per-invocation plumbing; a caller-set value
-// still wins. A filesystem path, not a credential; the DENIED list is unchanged.
-if (process.env.PLAYWRIGHT_BROWSERS_PATH) {
-  env.PLAYWRIGHT_BROWSERS_PATH = process.env.PLAYWRIGHT_BROWSERS_PATH;
-} else {
-  // Playwright's own machine-global default: ~/Library/Caches/ms-playwright on
-  // darwin, ~/.cache/ms-playwright elsewhere (linux convention).
-  env.PLAYWRIGHT_BROWSERS_PATH =
-    process.platform === "darwin"
-      ? join(homedir(), "Library", "Caches", "ms-playwright")
-      : join(homedir(), ".cache", "ms-playwright");
-}
-// Denied by omission — listed explicitly so a future edit cannot "helpfully" forward them.
-const DENIED = [
-  "GITHUB_TOKEN",
-  "GH_TOKEN",
-  "GITHUB_ENTERPRISE_TOKEN",
-  "ACTIONS_TOKEN",
-  "ANTHROPIC_API_KEY",
-  "ZAI_API_KEY",
-  "OPENAI_API_KEY",
-  "AWS_ACCESS_KEY_ID",
-  "AWS_SECRET_ACCESS_KEY",
-  "NPM_TOKEN",
-  "SSH_AUTH_SOCK",
-];
-for (const k of DENIED) delete env[k];
-
-function porcelain(): string {
-  try {
-    return execFileSync("git", ["-C", projectDir, "status", "--porcelain"], { encoding: "utf8" });
-  } catch {
-    return "";
-  }
+  if (timedOut) console.error(`✗ contained-run: timed out after ${timeoutSec}s`);
+  process.exit(exitCode);
 }
 
-const before = porcelain();
-const started = Date.now();
-
-const child = spawn(command[0], command.slice(1), {
-  cwd: projectDir,
-  env,
-  stdio: "inherit",
-  detached: true, // own process group → the deadline kill reaches grandchildren
-});
-
-let timedOut = false;
-const timer = setTimeout(() => {
-  timedOut = true;
-  try {
-    if (child.pid) process.kill(-child.pid, "SIGKILL");
-  } catch {
-    /* already gone */
-  }
-}, timeoutSec * 1000);
-
-const exitCode: number = await new Promise((resolveExit) => {
-  child.on("error", (e) => {
-    clearTimeout(timer);
-    console.error(`✗ contained-run: spawn failed for '${command[0]}' — ${e.message}`);
-    resolveExit(1);
-  });
-  child.on("exit", (code, signal) => {
-    clearTimeout(timer);
-    if (timedOut) resolveExit(124);
-    else if (signal) resolveExit(1);
-    else resolveExit(code ?? 1);
-  });
-});
-
-const after = porcelain();
-const mutated = before !== after;
-
-rmSync(scratchHome, { recursive: true, force: true });
-
-const secs = ((Date.now() - started) / 1000).toFixed(1);
-console.log(
-  `· contained-run: ${command.join(" ")} → exit ${exitCode} in ${secs}s (env-scrubbed, group-killed on ${timeoutSec}s)`,
-);
-if (mutated) {
-  console.error("✗ contained-run: the project tree changed during the run — a review must not mutate state.");
-  process.exit(4);
+if (import.meta.main) {
+  await main();
 }
-if (timedOut) console.error(`✗ contained-run: timed out after ${timeoutSec}s`);
-process.exit(exitCode);
