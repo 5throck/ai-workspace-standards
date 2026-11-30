@@ -2,8 +2,11 @@
 /**
  * toolchain-check.ts — toolchain version SSOT guard (ADR-0109, design
  * docs/designs/2026-11-30-toolchain-version-ssot-design.md).
- * @version 2.0.0
+ * @version 2.0.1
  *
+ * v2.0.1 (2026-11-30, CI windows leg): normalize CRLF when comparing the
+ *          generated shim — Windows checkouts may flip LF to CRLF per
+ *          core.autocrlf; content parity is the contract, not EOL bytes.
  * v2.0.0 (2026-11-30, spec docs/designs/2026-11-30-toolchain-version-ssot-design.md §1.5):
  *          JSON SSOT restructure — the machine SSOT is `toolchain.json` at the
  *          repo root; `.tool-versions` becomes a GENERATED artifact (mise/asdf
@@ -139,7 +142,9 @@ if (!existsSync(jsonPath)) {
     if (!existsSync(shimPath)) {
       failMsg(`${shimPath} missing (generated from toolchain.json) — run: bun scripts/toolchain-check.ts --sync`);
     } else {
-      const actual = readFileSync(shimPath, "utf8");
+      // Normalize CRLF: Windows checkouts may convert LF to CRLF per
+      // core.autocrlf; the shim's CONTENT is what must match, not EOL bytes.
+      const actual = readFileSync(shimPath, "utf8").replace(/\r\n/g, "\n");
       if (actual !== expected) {
         failMsg(
           `${shimPath} does not match toolchain.json (generated shim drifted or hand-edited) — run: bun scripts/toolchain-check.ts --sync`,
