@@ -4,6 +4,7 @@
 - **Status**: Implemented (2026-11-19)
 - **Date**: 2026-11-19
 - **Scope**: L0 (variant-type-registry, promotion-policy, template-utils, propagation-map) · L2 (templates/co-utility, templates/common/skills/i18n-audit, templates/co-deck adapter)
+- **Related**: ADR-0107 Amendment 1 (2026-11-30, `docs/adr/0107-adoption-only-repo-naming.md`) codifies the multi-repo adoption model for this adoption-only variant — multiple product repositories may adopt it, each keeping its own product repo name (first adopter: QuickDL, `5throck/QuickDL`).
 
 ## 1. Problem
 
