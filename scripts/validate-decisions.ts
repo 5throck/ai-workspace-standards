@@ -1,8 +1,35 @@
 #!/usr/bin/env bun
 /**
  * Decision Record Chain Validator (ADR-0061)
- * @version 1.4.0
+ * @version 1.5.0
  */
+// v1.5.0 (2026-11-30, U-20261130-002 — spec
+//           docs/designs/2026-11-30-validate-decisions-variant-graceful-design.md):
+//           root-only knowledge_refs degrade to warn+skip in variants. A ref
+//           that misses existsSync and both archive fallbacks, starts with
+//           `../` (the workspace-anchored pointer class), carries no glob
+//           metacharacters, and resolves against the CANONICALLY discovered
+//           workspace root (reuse of discoverTemplatesRootFrom,
+//           scripts/lib/extends-resolution.ts v1.0.0 — the 2026-11-28 R1
+//           resolver; NOT the v1.3.0 ROOT/../.. two-up convention, which
+//           provably cannot see the root from the depth-3
+//           Projects/<repo>-worktrees/<slug> pipeline layout) degrades to a
+//           WARNING (check `knowledge-root-only`): the file is root-owned
+//           knowledge the template engine does not deliver, and the ref's
+//           `../` run is a layout artifact, not semantics (all leading `../`
+//           segments stripped, remainder anchored at dirname(templatesRoot)).
+//           No root discovered (standalone clone / CI) or candidate absent at
+//           the root → falls through to the UNCHANGED v1.4.0 legs
+//           (gitignore → warn; classification impossible → fatal fail-closed;
+//           not ignored → fatal) — fail-closed whenever positive evidence is
+//           missing. Skipped refs are collected in `skippedRootOnly[]` and
+//           surfaced under --json, symmetric with skippedGitignored[]; the
+//           two classes are orthogonal (existence-at-root vs pattern
+//           classification; root-only is evaluated first so a root-resolvable
+//           ref never reaches check-ignore, which would exit 128 on the
+//           outside-repo path anyway). Ref text is preserved verbatim; no
+//           DEC content is rewritten. v1.3.0 Check V, the archive fallbacks,
+//           and the exit semantics are untouched.
 // v1.4.0 (2026-11-28, U-20261128-004 — spec
 //           docs/designs/2026-11-28-sync-worktree-robustness-design.md §4):
 //           gitignore-aware degradation for knowledge_refs — a ref that misses
@@ -65,10 +92,11 @@
 //   bun scripts/validate-decisions.ts --json
 
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import { cwd } from "node:process";
 import { spawnSync } from "node:child_process";
 import { load as yamlLoad } from "js-yaml";
+import { discoverTemplatesRootFrom } from "./lib/extends-resolution.ts";
 
 interface ValidationIssue {
   level: "error" | "warning";
@@ -114,6 +142,33 @@ const issues: ValidationIssue[] = [];
 // v1.4.0: refs skipped by the gitignore-aware degradation class (design §4.2
 // step 2) — surfaced under --json as skippedGitignored[].
 const skippedGitignored: { file: string; ref: string }[] = [];
+// v1.5.0 (U-20261130-002): refs skipped by the root-only degradation class
+// (spec docs/designs/2026-11-30-validate-decisions-variant-graceful-design.md
+// §2) — surfaced under --json as skippedRootOnly[], symmetric with the above.
+const skippedRootOnly: { file: string; ref: string }[] = [];
+
+/** v1.5.0 (U-20261130-002): absolute path of `ref` anchored at the canonically
+ * discovered workspace root, or null when the root is undiscoverable or the
+ * anchored candidate is absent there. The `../` run of a workspace-anchored
+ * pointer is a layout artifact (the 2026-11-28 R1 precedent for the
+ * extends-pointer class): strip ALL leading `../` segments, anchor the
+ * remainder at dirname(templatesRoot). Discovery reuses
+ * discoverTemplatesRootFrom (bounded 8-ancestor walk for the nearest dir
+ * holding templates/common/agents) — dependency-free, already delivered to
+ * every 0.32.2+ variant. Returns null (never throws) so the caller can fall
+ * through to the fail-closed legs. */
+function rootOnlyCandidate(root: string, ref: string): string | null {
+  try {
+    const { templatesRoot } = discoverTemplatesRootFrom(root);
+    if (templatesRoot === null) return null;
+    const remainder = ref.replace(/^(?:\.\.(?:\/|\\))+/, "");
+    if (remainder === "") return null; // a pure `../` run anchors at the root itself — never a file ref
+    const candidate = join(dirname(templatesRoot), remainder);
+    return existsSync(candidate) ? candidate : null;
+  } catch {
+    return null;
+  }
+}
 
 /** v1.4.0 (U-20261128-004): true when `ref` matches a gitignore pattern in this
  * checkout. `--no-index` keeps the evaluation purely pattern-based (the
@@ -306,6 +361,23 @@ function validateDecisions(): void {
     const knowledgeRefs = parseInlineArray(fm.knowledge_refs);
     for (const ref of knowledgeRefs) {
       if (!existsSync(join(ROOT, ref)) && !knowledgeRefArchived(ROOT, ref)) {
+        // v1.5.0 (U-20261130-002) skip class: workspace-anchored pointer
+        // (`../`-prefixed) + non-glob + resolvable at the canonically
+        // discovered workspace root = warning. Evaluated FIRST — a
+        // root-resolvable ref never reaches check-ignore (which would exit 128
+        // on the outside-repo path anyway); the classes stay orthogonal.
+        if (!/[*?[]/.test(ref) && ref.startsWith("../")) {
+          const rootCandidate = rootOnlyCandidate(ROOT, ref);
+          if (rootCandidate !== null) {
+            warn(
+              file,
+              "knowledge-root-only",
+              `${file}: knowledge_refs path "${ref}" is absent in this checkout but resolves at the workspace root (${rootCandidate}) — skipped (root-owned knowledge; the variant does not mirror it)`,
+            );
+            skippedRootOnly.push({ file, ref });
+            continue;
+          }
+        }
         // v1.4.0 (U-20261128-004) skip class: absent + gitignored = warning.
         // Glob metacharacters are exempt (check-ignore does not glob — those
         // refs stay fatal on miss).
@@ -458,6 +530,7 @@ function main() {
           warnings,
           rootResolved,
           skippedGitignored,
+          skippedRootOnly,
           summary: `${errors.length} error(s), ${warnings.length} warning(s)`,
         },
         null,

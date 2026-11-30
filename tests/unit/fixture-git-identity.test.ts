@@ -132,6 +132,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "upgrade-dry-run-tombstone.test.ts",
   "upgrade-vintage-pending.test.ts",
   "validate-decisions-gitignore.test.ts",
+  "validate-decisions-root-only.test.ts",
   "validate-decisions.test.ts",
   "workspace-hygiene.test.ts",
   "prune-merged-branches.test.ts",
