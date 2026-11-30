@@ -2,7 +2,7 @@
 import { fileURLToPath } from "node:url";
 /**
  * Serial Agent Dispatcher
- * @version 1.1.2
+ * @version 1.1.3
  * Automates dispatching subagents that must run sequentially
  *
  * This dispatcher is for tasks with dependencies:
@@ -281,4 +281,4 @@ export async function runDispatcher(options?: SerialExecutionOptions): Promise<S
   return dispatchSerial(defaultPipeline, options);
 }
 
-export { dispatchSerial as default, SerialAgentTask, SerialPipelineResult };
+export { dispatchSerial as default, type SerialAgentTask, type SerialPipelineResult };
