@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
 // scripts/handbook/check-structure.ts
 // HTML structure validator — the well-formedness layer of the handbook toolkit.
 // Ported from intro-to-ai-harness/scripts/validate-structure.py (stack-based).
@@ -113,7 +113,7 @@ function tokenize(html: string): TagToken[] {
     // and NOT be allowed to swallow up to the next ">" — that would skip
     // real tags (like "</pre>") that live inside the heredoc body.
     const nextChar = html[lt + 1] || "";
-    if (!/[a-zA-Z\/!?]/.test(nextChar)) {
+    if (!/[a-zA-Z/!?]/.test(nextChar)) {
       i = lt + 1;
       continue;
     }

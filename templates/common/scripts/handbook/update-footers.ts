@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.1.1
 // scripts/handbook/update-footers.ts
 // Syncs the localized site footer into every HTML page under docs/.
 // Vendored from Handbooks/multi-agent-harness-handbook/scripts/update-footers.ts
@@ -76,7 +76,7 @@ export function updateFooters(docsDir?: string): { updated: number; total: numbe
 
   for (const filePath of htmlFiles) {
     const lang = langForPath(filePath);
-    let content = readFileSync(filePath, "utf-8");
+    const content = readFileSync(filePath, "utf-8");
     const targetFooter = FOOTERS[lang];
 
     // 1. Remove existing footer tag if present

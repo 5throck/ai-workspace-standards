@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Extends Chain Validator - Circular Reference Prevention
- * @version 1.0.1
+ * @version 1.0.2
  *
  * Implements ADR-0033 circular reference prevention for pm.md extends pattern.
  * Provides safe fallback behavior when limits are exceeded.
@@ -24,7 +24,7 @@
 
 import { readFileSync, statSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import { validateExtendsSecurity, SecurityValidationResult } from "./security-validator.ts";
+import { validateExtendsSecurity, type SecurityValidationResult } from "./security-validator.ts";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants (ADR-0033 Security Limits)

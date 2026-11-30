@@ -185,7 +185,7 @@ describe('lifecycle-sync-audit Check H (script record version gate, T-20260915-0
     const cases: Array<[string, string]> = [
       ['error-handling', '1.4.0'],
       ['new-project', '1.47.0'],
-      ['validate-pm-extends', '0.3.1'],
+      ['validate-pm-extends', '0.3.2'],
     ];
     for (const [record, version] of cases) {
       const content = readFileSync(
