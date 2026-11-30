@@ -4473,6 +4473,15 @@
       "last_updated": "2026-11-30"
     },
     {
+      "id": "2026-11-30-skillgraph-hash-platform-independence-design",
+      "title": "skillgraph hash platform independence design",
+      "file": "docs/designs/2026-11-30-skillgraph-hash-platform-independence-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-11-30",
+      "last_updated": "2026-11-30"
+    },
+    {
       "id": "2026-11-30-validate-decisions-variant-graceful-design",
       "title": "validate decisions variant graceful design",
       "file": "docs/designs/2026-11-30-validate-decisions-variant-graceful-design.md",

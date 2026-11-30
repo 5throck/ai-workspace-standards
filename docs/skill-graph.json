@@ -3104,7 +3104,22 @@
       "layer": "L0"
     },
     {
+      "id": "doc:CODEX.md",
+      "type": "doc",
+      "layer": "L0"
+    },
+    {
+      "id": "doc:GEMINI.md",
+      "type": "doc",
+      "layer": "L0"
+    },
+    {
       "id": "doc:co-abap/AGENTS.md",
+      "type": "doc",
+      "layer": "variant:co-abap"
+    },
+    {
+      "id": "doc:co-abap/README.md",
       "type": "doc",
       "layer": "variant:co-abap"
     },
@@ -3164,22 +3179,22 @@
       "layer": "variant:co-abap"
     },
     {
-      "id": "doc:co-abap/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-abap"
-    },
-    {
       "id": "doc:co-abap/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-abap"
     },
     {
-      "id": "doc:co-abap/README.md",
+      "id": "doc:co-abap/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-abap"
     },
     {
       "id": "doc:co-architect/AGENTS.md",
+      "type": "doc",
+      "layer": "variant:co-architect"
+    },
+    {
+      "id": "doc:co-architect/README.md",
       "type": "doc",
       "layer": "variant:co-architect"
     },
@@ -3279,12 +3294,12 @@
       "layer": "variant:co-architect"
     },
     {
-      "id": "doc:co-architect/README.md",
+      "id": "doc:co-consult/AGENTS.md",
       "type": "doc",
-      "layer": "variant:co-architect"
+      "layer": "variant:co-consult"
     },
     {
-      "id": "doc:co-consult/AGENTS.md",
+      "id": "doc:co-consult/README.md",
       "type": "doc",
       "layer": "variant:co-consult"
     },
@@ -3369,22 +3384,27 @@
       "layer": "variant:co-consult"
     },
     {
-      "id": "doc:co-consult/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-consult"
-    },
-    {
       "id": "doc:co-consult/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-consult"
     },
     {
-      "id": "doc:co-consult/README.md",
+      "id": "doc:co-consult/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-consult"
     },
     {
       "id": "doc:co-deck/AGENTS.md",
+      "type": "doc",
+      "layer": "variant:co-deck"
+    },
+    {
+      "id": "doc:co-deck/README.md",
+      "type": "doc",
+      "layer": "variant:co-deck"
+    },
+    {
+      "id": "doc:co-deck/agents/README.md",
       "type": "doc",
       "layer": "variant:co-deck"
     },
@@ -3429,11 +3449,6 @@
       "layer": "variant:co-deck"
     },
     {
-      "id": "doc:co-deck/agents/README.md",
-      "type": "doc",
-      "layer": "variant:co-deck"
-    },
-    {
       "id": "doc:co-deck/agents/research.md",
       "type": "doc",
       "layer": "variant:co-deck"
@@ -3469,22 +3484,22 @@
       "layer": "variant:co-deck"
     },
     {
-      "id": "doc:co-deck/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-deck"
-    },
-    {
       "id": "doc:co-deck/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-deck"
     },
     {
-      "id": "doc:co-deck/README.md",
+      "id": "doc:co-deck/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-deck"
     },
     {
       "id": "doc:co-design/AGENTS.md",
+      "type": "doc",
+      "layer": "variant:co-design"
+    },
+    {
+      "id": "doc:co-design/README.md",
       "type": "doc",
       "layer": "variant:co-design"
     },
@@ -3539,22 +3554,22 @@
       "layer": "variant:co-design"
     },
     {
-      "id": "doc:co-design/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-design"
-    },
-    {
       "id": "doc:co-design/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-design"
     },
     {
-      "id": "doc:co-design/README.md",
+      "id": "doc:co-design/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-design"
     },
     {
       "id": "doc:co-develop/AGENTS.md",
+      "type": "doc",
+      "layer": "variant:co-develop"
+    },
+    {
+      "id": "doc:co-develop/README.md",
       "type": "doc",
       "layer": "variant:co-develop"
     },
@@ -3599,22 +3614,22 @@
       "layer": "variant:co-develop"
     },
     {
-      "id": "doc:co-develop/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-develop"
-    },
-    {
       "id": "doc:co-develop/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-develop"
     },
     {
-      "id": "doc:co-develop/README.md",
+      "id": "doc:co-develop/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-develop"
     },
     {
       "id": "doc:co-export/AGENTS.md",
+      "type": "doc",
+      "layer": "variant:co-export"
+    },
+    {
+      "id": "doc:co-export/README.md",
       "type": "doc",
       "layer": "variant:co-export"
     },
@@ -3679,22 +3694,22 @@
       "layer": "variant:co-export"
     },
     {
-      "id": "doc:co-export/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-export"
-    },
-    {
       "id": "doc:co-export/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-export"
     },
     {
-      "id": "doc:co-export/README.md",
+      "id": "doc:co-export/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-export"
     },
     {
       "id": "doc:co-game/AGENTS.md",
+      "type": "doc",
+      "layer": "variant:co-game"
+    },
+    {
+      "id": "doc:co-game/README.md",
       "type": "doc",
       "layer": "variant:co-game"
     },
@@ -3764,22 +3779,22 @@
       "layer": "variant:co-game"
     },
     {
-      "id": "doc:co-game/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-game"
-    },
-    {
       "id": "doc:co-game/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-game"
     },
     {
-      "id": "doc:co-game/README.md",
+      "id": "doc:co-game/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-game"
     },
     {
       "id": "doc:co-hr/AGENTS.md",
+      "type": "doc",
+      "layer": "variant:co-hr"
+    },
+    {
+      "id": "doc:co-hr/README.md",
       "type": "doc",
       "layer": "variant:co-hr"
     },
@@ -3859,22 +3874,22 @@
       "layer": "variant:co-hr"
     },
     {
-      "id": "doc:co-hr/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-hr"
-    },
-    {
       "id": "doc:co-hr/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-hr"
     },
     {
-      "id": "doc:co-hr/README.md",
+      "id": "doc:co-hr/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-hr"
     },
     {
       "id": "doc:co-learning/AGENTS.md",
+      "type": "doc",
+      "layer": "variant:co-learning"
+    },
+    {
+      "id": "doc:co-learning/README.md",
       "type": "doc",
       "layer": "variant:co-learning"
     },
@@ -3894,22 +3909,22 @@
       "layer": "variant:co-learning"
     },
     {
-      "id": "doc:co-learning/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-learning"
-    },
-    {
       "id": "doc:co-learning/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-learning"
     },
     {
-      "id": "doc:co-learning/README.md",
+      "id": "doc:co-learning/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-learning"
     },
     {
       "id": "doc:co-news/AGENTS.md",
+      "type": "doc",
+      "layer": "variant:co-news"
+    },
+    {
+      "id": "doc:co-news/README.md",
       "type": "doc",
       "layer": "variant:co-news"
     },
@@ -3954,12 +3969,12 @@
       "layer": "variant:co-news"
     },
     {
-      "id": "doc:co-news/docs/user-guide_ko.md",
+      "id": "doc:co-news/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-news"
     },
     {
-      "id": "doc:co-news/docs/user-guide.md",
+      "id": "doc:co-news/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-news"
     },
@@ -3969,12 +3984,12 @@
       "layer": "variant:co-news"
     },
     {
-      "id": "doc:co-news/README.md",
+      "id": "doc:co-price/AGENTS.md",
       "type": "doc",
-      "layer": "variant:co-news"
+      "layer": "variant:co-price"
     },
     {
-      "id": "doc:co-price/AGENTS.md",
+      "id": "doc:co-price/README.md",
       "type": "doc",
       "layer": "variant:co-price"
     },
@@ -4009,12 +4024,12 @@
       "layer": "variant:co-price"
     },
     {
-      "id": "doc:co-price/README.md",
+      "id": "doc:co-safety/AGENTS.md",
       "type": "doc",
-      "layer": "variant:co-price"
+      "layer": "variant:co-safety"
     },
     {
-      "id": "doc:co-safety/AGENTS.md",
+      "id": "doc:co-safety/README.md",
       "type": "doc",
       "layer": "variant:co-safety"
     },
@@ -4124,22 +4139,12 @@
       "layer": "variant:co-safety"
     },
     {
-      "id": "doc:co-safety/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-safety"
-    },
-    {
       "id": "doc:co-safety/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-safety"
     },
     {
-      "id": "doc:co-safety/README.md",
-      "type": "doc",
-      "layer": "variant:co-safety"
-    },
-    {
-      "id": "doc:co-safety/workflows/_INDEX.md",
+      "id": "doc:co-safety/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-safety"
     },
@@ -4159,6 +4164,11 @@
       "layer": "variant:co-safety"
     },
     {
+      "id": "doc:co-safety/workflows/_INDEX.md",
+      "type": "doc",
+      "layer": "variant:co-safety"
+    },
+    {
       "id": "doc:co-safety/workflows/schema.yaml",
       "type": "doc",
       "layer": "variant:co-safety"
@@ -4169,12 +4179,12 @@
       "layer": "variant:co-security"
     },
     {
-      "id": "doc:co-security/agents/patch-engineer.md",
+      "id": "doc:co-security/README.md",
       "type": "doc",
       "layer": "variant:co-security"
     },
     {
-      "id": "doc:co-security/agents/pentester.md",
+      "id": "doc:co-security/agents/README.md",
       "type": "doc",
       "layer": "variant:co-security"
     },
@@ -4184,7 +4194,12 @@
       "layer": "variant:co-security"
     },
     {
-      "id": "doc:co-security/agents/README.md",
+      "id": "doc:co-security/agents/patch-engineer.md",
+      "type": "doc",
+      "layer": "variant:co-security"
+    },
+    {
+      "id": "doc:co-security/agents/pentester.md",
       "type": "doc",
       "layer": "variant:co-security"
     },
@@ -4219,22 +4234,22 @@
       "layer": "variant:co-security"
     },
     {
-      "id": "doc:co-security/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-security"
-    },
-    {
       "id": "doc:co-security/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-security"
     },
     {
-      "id": "doc:co-security/README.md",
+      "id": "doc:co-security/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-security"
     },
     {
       "id": "doc:co-utility/AGENTS.md",
+      "type": "doc",
+      "layer": "variant:co-utility"
+    },
+    {
+      "id": "doc:co-utility/README.md",
       "type": "doc",
       "layer": "variant:co-utility"
     },
@@ -4249,12 +4264,12 @@
       "layer": "variant:co-utility"
     },
     {
-      "id": "doc:co-utility/README.md",
+      "id": "doc:co-work/AGENTS.md",
       "type": "doc",
-      "layer": "variant:co-utility"
+      "layer": "variant:co-work"
     },
     {
-      "id": "doc:co-work/AGENTS.md",
+      "id": "doc:co-work/README.md",
       "type": "doc",
       "layer": "variant:co-work"
     },
@@ -4309,29 +4324,14 @@
       "layer": "variant:co-work"
     },
     {
-      "id": "doc:co-work/docs/user-guide_ko.md",
-      "type": "doc",
-      "layer": "variant:co-work"
-    },
-    {
       "id": "doc:co-work/docs/user-guide.md",
       "type": "doc",
       "layer": "variant:co-work"
     },
     {
-      "id": "doc:co-work/README.md",
+      "id": "doc:co-work/docs/user-guide_ko.md",
       "type": "doc",
       "layer": "variant:co-work"
-    },
-    {
-      "id": "doc:CODEX.md",
-      "type": "doc",
-      "layer": "L0"
-    },
-    {
-      "id": "doc:GEMINI.md",
-      "type": "doc",
-      "layer": "L0"
     },
     {
       "id": "gate.co-abap.DG-ABAP-01",
@@ -9870,11 +9870,6 @@
       "layer": "common"
     },
     {
-      "id": "term:balPayments",
-      "type": "term",
-      "layer": "common"
-    },
-    {
       "id": "term:ELW 일별매매정보",
       "type": "term",
       "layer": "common"
@@ -9905,6 +9900,36 @@
       "layer": "common"
     },
     {
+      "id": "term:KOSDAQ 시리즈 일별시세정보",
+      "type": "term",
+      "layer": "common"
+    },
+    {
+      "id": "term:KOSPI 시리즈 일별시세정보",
+      "type": "term",
+      "layer": "common"
+    },
+    {
+      "id": "term:KRX 시리즈 일별시세정보",
+      "type": "term",
+      "layer": "common"
+    },
+    {
+      "id": "term:SERVICE_KEY_IS_NOT_REGISTERED_ERROR",
+      "type": "term",
+      "layer": "common"
+    },
+    {
+      "id": "term:SERVICE_KEY_IS_NULL",
+      "type": "term",
+      "layer": "common"
+    },
+    {
+      "id": "term:balPayments",
+      "type": "term",
+      "layer": "common"
+    },
+    {
       "id": "term:expDlr",
       "type": "term",
       "layer": "common"
@@ -9931,31 +9956,6 @@
     },
     {
       "id": "term:impWgt",
-      "type": "term",
-      "layer": "common"
-    },
-    {
-      "id": "term:KOSDAQ 시리즈 일별시세정보",
-      "type": "term",
-      "layer": "common"
-    },
-    {
-      "id": "term:KOSPI 시리즈 일별시세정보",
-      "type": "term",
-      "layer": "common"
-    },
-    {
-      "id": "term:KRX 시리즈 일별시세정보",
-      "type": "term",
-      "layer": "common"
-    },
-    {
-      "id": "term:SERVICE_KEY_IS_NOT_REGISTERED_ERROR",
-      "type": "term",
-      "layer": "common"
-    },
-    {
-      "id": "term:SERVICE_KEY_IS_NULL",
       "type": "term",
       "layer": "common"
     },
@@ -12972,6 +12972,18 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:CODEX.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:GEMINI.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-abap/AGENTS.md",
       "to": "skill:co-abap/abap-code-review",
       "source": "workflow-doc"
@@ -13100,6 +13112,60 @@
       "type": "cites_skill",
       "from": "doc:co-abap/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/README.md",
+      "to": "skill:co-abap/abap-code-review",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/README.md",
+      "to": "skill:co-abap/abap-dev",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/README.md",
+      "to": "skill:co-abap/desktop-app-fallback",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/README.md",
+      "to": "skill:co-abap/dump-monitor",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/README.md",
+      "to": "skill:co-abap/performance-tuning",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/README.md",
+      "to": "skill:co-abap/post-write-chain",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/README.md",
+      "to": "skill:co-abap/source-command-celebrate",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/README.md",
+      "to": "skill:co-develop/code-review",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/README.md",
+      "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
@@ -13266,48 +13332,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-abap/docs/user-guide_ko.md",
-      "to": "skill:co-abap/abap-dev",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-abap/docs/user-guide_ko.md",
-      "to": "skill:co-abap/desktop-app-fallback",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-abap/docs/user-guide_ko.md",
-      "to": "skill:co-abap/dump-monitor",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-abap/docs/user-guide_ko.md",
-      "to": "skill:co-abap/performance-tuning",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-abap/docs/user-guide_ko.md",
-      "to": "skill:co-abap/post-write-chain",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-abap/docs/user-guide_ko.md",
-      "to": "skill:co-abap/sap-le",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-abap/docs/user-guide_ko.md",
-      "to": "skill:co-abap/sap-sd",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-abap/docs/user-guide.md",
       "to": "skill:co-abap/abap-dev",
       "source": "workflow-doc"
@@ -13350,56 +13374,44 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-abap/README.md",
-      "to": "skill:co-abap/abap-code-review",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-abap/README.md",
+      "from": "doc:co-abap/docs/user-guide_ko.md",
       "to": "skill:co-abap/abap-dev",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-abap/README.md",
+      "from": "doc:co-abap/docs/user-guide_ko.md",
       "to": "skill:co-abap/desktop-app-fallback",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-abap/README.md",
+      "from": "doc:co-abap/docs/user-guide_ko.md",
       "to": "skill:co-abap/dump-monitor",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-abap/README.md",
+      "from": "doc:co-abap/docs/user-guide_ko.md",
       "to": "skill:co-abap/performance-tuning",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-abap/README.md",
+      "from": "doc:co-abap/docs/user-guide_ko.md",
       "to": "skill:co-abap/post-write-chain",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-abap/README.md",
-      "to": "skill:co-abap/source-command-celebrate",
+      "from": "doc:co-abap/docs/user-guide_ko.md",
+      "to": "skill:co-abap/sap-le",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-abap/README.md",
-      "to": "skill:co-develop/code-review",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-abap/README.md",
-      "to": "skill:root/meeting-facilitation",
+      "from": "doc:co-abap/docs/user-guide_ko.md",
+      "to": "skill:co-abap/sap-sd",
       "source": "workflow-doc"
     },
     {
@@ -13490,192 +13502,6 @@
       "type": "cites_skill",
       "from": "doc:co-architect/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/analyst.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/architect.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/bylaw-expert.md",
-      "to": "skill:common/k-law",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/content-writer.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/design-lead.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/design-storyteller.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/ms365-expert.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/pm.md",
-      "to": "skill:root/agent-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/pm.md",
-      "to": "skill:root/upgrade-project",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/project-coordinator.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/prototype-engineer.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/service-designer.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/sketchup-modeler.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/storyteller.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/technical-writer.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/typography-expert.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/ux-researcher.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/visual-designer.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/agents/zwcad-drafter.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:co-architect/cad-server-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:co-architect/cad-space-recognition",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:co-architect/cad-svg-preview",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:co-architect/generate-room-elevation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:co-architect/zwcad-ai-drawing",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:common/decision-record",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:common/evidence-ledger",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:root/agent-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:root/design-foundation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:root/explain-me",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:root/skill-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-architect/docs/co-architect.context.md",
-      "to": "skill:root/standup-synthesizer",
       "source": "workflow-doc"
     },
     {
@@ -13890,6 +13716,192 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-architect/agents/analyst.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/architect.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/bylaw-expert.md",
+      "to": "skill:common/k-law",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/content-writer.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/design-lead.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/design-storyteller.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/ms365-expert.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/pm.md",
+      "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/pm.md",
+      "to": "skill:root/upgrade-project",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/project-coordinator.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/prototype-engineer.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/service-designer.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/sketchup-modeler.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/storyteller.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/technical-writer.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/typography-expert.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/ux-researcher.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/visual-designer.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/agents/zwcad-drafter.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:co-architect/cad-server-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:co-architect/cad-space-recognition",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:co-architect/cad-svg-preview",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:co-architect/generate-room-elevation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:co-architect/zwcad-ai-drawing",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:common/decision-record",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:common/evidence-ledger",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:root/explain-me",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:root/standup-synthesizer",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-consult/AGENTS.md",
       "to": "skill:common/handbook",
       "source": "workflow-doc"
@@ -13970,6 +13982,114 @@
       "type": "cites_skill",
       "from": "doc:co-consult/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/change-impact-assessment",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/company-intelligence",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/competitive-intelligence",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/consulting-report-writing",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/executive-presentation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/financial-modeling",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/financial-statement-analysis",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/insight-synthesis",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/mece-logic-auditor",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/narrative-framework",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/org-readiness-assessment",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/project-delivery",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/sample-driven-report-writing",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/solution-design",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/stakeholder-alignment",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/stakeholder-review-management",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:co-consult/technical-feasibility",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
@@ -14334,102 +14454,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/change-impact-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/company-intelligence",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/competitive-intelligence",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/consulting-report-writing",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/executive-presentation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/financial-modeling",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/financial-statement-analysis",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/insight-synthesis",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/narrative-framework",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/project-delivery",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/solution-design",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/stakeholder-alignment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/stakeholder-review-management",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/technical-feasibility",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:common/k-dart",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-consult/docs/user-guide.md",
       "to": "skill:co-consult/change-impact-assessment",
       "source": "workflow-doc"
@@ -14526,110 +14550,98 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/change-impact-assessment",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/company-intelligence",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/competitive-intelligence",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/consulting-report-writing",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/executive-presentation",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/financial-modeling",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/financial-statement-analysis",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/insight-synthesis",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
-      "to": "skill:co-consult/mece-logic-auditor",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/narrative-framework",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/project-delivery",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
-      "to": "skill:co-consult/sample-driven-report-writing",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/solution-design",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/stakeholder-alignment",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/stakeholder-review-management",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/technical-feasibility",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
-      "to": "skill:root/meeting-facilitation",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
+      "to": "skill:common/k-dart",
       "source": "workflow-doc"
     },
     {
@@ -14736,6 +14748,60 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-deck/README.md",
+      "to": "skill:co-deck/html-build",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/README.md",
+      "to": "skill:co-deck/pdf-export",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/README.md",
+      "to": "skill:co-deck/prep-pdf",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/README.md",
+      "to": "skill:co-deck/presenter-mode",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/README.md",
+      "to": "skill:co-deck/slide-layout-gate",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/README.md",
+      "to": "skill:co-deck/theme-authoring",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/README.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/agents/README.md",
+      "to": "skill:co-deck/html-build",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/agents/README.md",
+      "to": "skill:co-deck/pdf-export",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-deck/agents/design.md",
       "to": "skill:co-deck/design",
       "source": "workflow-doc"
@@ -14804,18 +14870,6 @@
       "type": "cites_skill",
       "from": "doc:co-deck/agents/pdf-export.md",
       "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-deck/agents/README.md",
-      "to": "skill:co-deck/html-build",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-deck/agents/README.md",
-      "to": "skill:co-deck/pdf-export",
       "source": "workflow-doc"
     },
     {
@@ -14988,60 +15042,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-deck/docs/user-guide_ko.md",
-      "to": "skill:co-deck/design",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-deck/docs/user-guide_ko.md",
-      "to": "skill:co-deck/html-build",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-deck/docs/user-guide_ko.md",
-      "to": "skill:co-deck/pdf-export",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-deck/docs/user-guide_ko.md",
-      "to": "skill:co-deck/prep-pdf",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-deck/docs/user-guide_ko.md",
-      "to": "skill:co-deck/research",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-deck/docs/user-guide_ko.md",
-      "to": "skill:co-deck/storyline",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-deck/docs/user-guide_ko.md",
-      "to": "skill:co-deck/theme-authoring",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-deck/docs/user-guide_ko.md",
-      "to": "skill:co-deck/version",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-deck/docs/user-guide_ko.md",
-      "to": "skill:common/handbook",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-deck/docs/user-guide.md",
       "to": "skill:co-deck/design",
       "source": "workflow-doc"
@@ -15096,44 +15096,56 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-deck/README.md",
+      "from": "doc:co-deck/docs/user-guide_ko.md",
+      "to": "skill:co-deck/design",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/docs/user-guide_ko.md",
       "to": "skill:co-deck/html-build",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-deck/README.md",
+      "from": "doc:co-deck/docs/user-guide_ko.md",
       "to": "skill:co-deck/pdf-export",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-deck/README.md",
+      "from": "doc:co-deck/docs/user-guide_ko.md",
       "to": "skill:co-deck/prep-pdf",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-deck/README.md",
-      "to": "skill:co-deck/presenter-mode",
+      "from": "doc:co-deck/docs/user-guide_ko.md",
+      "to": "skill:co-deck/research",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-deck/README.md",
-      "to": "skill:co-deck/slide-layout-gate",
+      "from": "doc:co-deck/docs/user-guide_ko.md",
+      "to": "skill:co-deck/storyline",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-deck/README.md",
+      "from": "doc:co-deck/docs/user-guide_ko.md",
       "to": "skill:co-deck/theme-authoring",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-deck/README.md",
-      "to": "skill:root/meeting-facilitation",
+      "from": "doc:co-deck/docs/user-guide_ko.md",
+      "to": "skill:co-deck/version",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/docs/user-guide_ko.md",
+      "to": "skill:common/handbook",
       "source": "workflow-doc"
     },
     {
@@ -15222,6 +15234,48 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-design/README.md",
+      "to": "skill:co-design/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/README.md",
+      "to": "skill:co-design/design-review",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/README.md",
+      "to": "skill:co-design/token-usage-lint",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/README.md",
+      "to": "skill:co-design/ui-ux-design-intelligence",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/README.md",
+      "to": "skill:root/accessibility-audit",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/README.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/README.md",
+      "to": "skill:root/service-design",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-design/agents/design-lead.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
@@ -15294,24 +15348,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-design/docs/user-guide_ko.md",
-      "to": "skill:co-design/ui-ux-design-intelligence",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-design/docs/user-guide_ko.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-design/docs/user-guide_ko.md",
-      "to": "skill:root/service-design",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-design/docs/user-guide.md",
       "to": "skill:co-design/ui-ux-design-intelligence",
       "source": "workflow-doc"
@@ -15330,43 +15366,19 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-design/README.md",
-      "to": "skill:co-design/design-foundation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-design/README.md",
-      "to": "skill:co-design/design-review",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-design/README.md",
-      "to": "skill:co-design/token-usage-lint",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-design/README.md",
+      "from": "doc:co-design/docs/user-guide_ko.md",
       "to": "skill:co-design/ui-ux-design-intelligence",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-design/README.md",
-      "to": "skill:root/accessibility-audit",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-design/README.md",
+      "from": "doc:co-design/docs/user-guide_ko.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-design/README.md",
+      "from": "doc:co-design/docs/user-guide_ko.md",
       "to": "skill:root/service-design",
       "source": "workflow-doc"
     },
@@ -15433,6 +15445,48 @@
     {
       "type": "cites_skill",
       "from": "doc:co-develop/AGENTS.md",
+      "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-develop/README.md",
+      "to": "skill:co-develop/code-review",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-develop/README.md",
+      "to": "skill:co-develop/swe-solve",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-develop/README.md",
+      "to": "skill:co-develop/test-driven-development",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-develop/README.md",
+      "to": "skill:root/finishing-a-development-branch",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-develop/README.md",
+      "to": "skill:root/platform-command-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-develop/README.md",
+      "to": "skill:root/platform-skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-develop/README.md",
       "to": "skill:root/skill-lifecycle-manager",
       "source": "workflow-doc"
     },
@@ -15522,36 +15576,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-develop/docs/user-guide_ko.md",
-      "to": "skill:co-develop/code-review",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-develop/docs/user-guide_ko.md",
-      "to": "skill:co-develop/refactoring",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-develop/docs/user-guide_ko.md",
-      "to": "skill:co-develop/test-driven-development",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-develop/docs/user-guide_ko.md",
-      "to": "skill:common/sync",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-develop/docs/user-guide_ko.md",
-      "to": "skill:root/project-review",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-develop/docs/user-guide.md",
       "to": "skill:co-develop/code-review",
       "source": "workflow-doc"
@@ -15582,44 +15606,32 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-develop/README.md",
+      "from": "doc:co-develop/docs/user-guide_ko.md",
       "to": "skill:co-develop/code-review",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-develop/README.md",
-      "to": "skill:co-develop/swe-solve",
+      "from": "doc:co-develop/docs/user-guide_ko.md",
+      "to": "skill:co-develop/refactoring",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-develop/README.md",
+      "from": "doc:co-develop/docs/user-guide_ko.md",
       "to": "skill:co-develop/test-driven-development",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-develop/README.md",
-      "to": "skill:root/finishing-a-development-branch",
+      "from": "doc:co-develop/docs/user-guide_ko.md",
+      "to": "skill:common/sync",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-develop/README.md",
-      "to": "skill:root/platform-command-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-develop/README.md",
-      "to": "skill:root/platform-skill-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-develop/README.md",
-      "to": "skill:root/skill-lifecycle-manager",
+      "from": "doc:co-develop/docs/user-guide_ko.md",
+      "to": "skill:root/project-review",
       "source": "workflow-doc"
     },
     {
@@ -15668,6 +15680,78 @@
       "type": "cites_skill",
       "from": "doc:co-export/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:co-export/customs-duty-drawback-workflow",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:co-export/export-control-screening",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:co-export/foreign-regulation-monitoring",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:co-export/fta-origin-determination",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:co-export/halal-certification-workflow",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:co-export/hs-classification-workflow",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:co-export/landed-cost-calculation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:co-export/logistics-coordination",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:co-export/market-entry-strategy",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:co-export/roo-qualification-worksheet",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:co-export/trade-documentation-checklist",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/README.md",
+      "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
@@ -15840,66 +15924,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-export/docs/user-guide_ko.md",
-      "to": "skill:co-export/customs-duty-drawback-workflow",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-export/docs/user-guide_ko.md",
-      "to": "skill:co-export/export-control-screening",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-export/docs/user-guide_ko.md",
-      "to": "skill:co-export/foreign-regulation-monitoring",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-export/docs/user-guide_ko.md",
-      "to": "skill:co-export/fta-origin-determination",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-export/docs/user-guide_ko.md",
-      "to": "skill:co-export/halal-certification-workflow",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-export/docs/user-guide_ko.md",
-      "to": "skill:co-export/hs-classification-workflow",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-export/docs/user-guide_ko.md",
-      "to": "skill:co-export/logistics-coordination",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-export/docs/user-guide_ko.md",
-      "to": "skill:co-export/market-entry-strategy",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-export/docs/user-guide_ko.md",
-      "to": "skill:co-export/trade-documentation-checklist",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-export/docs/user-guide_ko.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-export/docs/user-guide.md",
       "to": "skill:co-export/customs-duty-drawback-workflow",
       "source": "workflow-doc"
@@ -15960,73 +15984,61 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-export/README.md",
+      "from": "doc:co-export/docs/user-guide_ko.md",
       "to": "skill:co-export/customs-duty-drawback-workflow",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-export/README.md",
+      "from": "doc:co-export/docs/user-guide_ko.md",
       "to": "skill:co-export/export-control-screening",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-export/README.md",
+      "from": "doc:co-export/docs/user-guide_ko.md",
       "to": "skill:co-export/foreign-regulation-monitoring",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-export/README.md",
+      "from": "doc:co-export/docs/user-guide_ko.md",
       "to": "skill:co-export/fta-origin-determination",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-export/README.md",
+      "from": "doc:co-export/docs/user-guide_ko.md",
       "to": "skill:co-export/halal-certification-workflow",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-export/README.md",
+      "from": "doc:co-export/docs/user-guide_ko.md",
       "to": "skill:co-export/hs-classification-workflow",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-export/README.md",
-      "to": "skill:co-export/landed-cost-calculation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-export/README.md",
+      "from": "doc:co-export/docs/user-guide_ko.md",
       "to": "skill:co-export/logistics-coordination",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-export/README.md",
+      "from": "doc:co-export/docs/user-guide_ko.md",
       "to": "skill:co-export/market-entry-strategy",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-export/README.md",
-      "to": "skill:co-export/roo-qualification-worksheet",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-export/README.md",
+      "from": "doc:co-export/docs/user-guide_ko.md",
       "to": "skill:co-export/trade-documentation-checklist",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-export/README.md",
+      "from": "doc:co-export/docs/user-guide_ko.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
@@ -16046,6 +16058,36 @@
       "type": "cites_skill",
       "from": "doc:co-game/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/README.md",
+      "to": "skill:co-develop/test-driven-development",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/README.md",
+      "to": "skill:co-game/arcade-physics",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/README.md",
+      "to": "skill:co-game/code-review",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/README.md",
+      "to": "skill:co-game/sound-synth",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/README.md",
+      "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
@@ -16134,54 +16176,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-game/docs/user-guide_ko.md",
-      "to": "skill:co-develop/refactoring",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-game/docs/user-guide_ko.md",
-      "to": "skill:co-develop/test-driven-development",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-game/docs/user-guide_ko.md",
-      "to": "skill:co-game/code-review",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-game/docs/user-guide_ko.md",
-      "to": "skill:root/agent-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-game/docs/user-guide_ko.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-game/docs/user-guide_ko.md",
-      "to": "skill:root/project-review",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-game/docs/user-guide_ko.md",
-      "to": "skill:root/security-scan",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-game/docs/user-guide_ko.md",
-      "to": "skill:root/skill-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-game/docs/user-guide.md",
       "to": "skill:co-develop/refactoring",
       "source": "workflow-doc"
@@ -16230,32 +16224,50 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-game/README.md",
+      "from": "doc:co-game/docs/user-guide_ko.md",
+      "to": "skill:co-develop/refactoring",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/docs/user-guide_ko.md",
       "to": "skill:co-develop/test-driven-development",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-game/README.md",
-      "to": "skill:co-game/arcade-physics",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-game/README.md",
+      "from": "doc:co-game/docs/user-guide_ko.md",
       "to": "skill:co-game/code-review",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-game/README.md",
-      "to": "skill:co-game/sound-synth",
+      "from": "doc:co-game/docs/user-guide_ko.md",
+      "to": "skill:root/agent-lifecycle-manager",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-game/README.md",
+      "from": "doc:co-game/docs/user-guide_ko.md",
       "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/docs/user-guide_ko.md",
+      "to": "skill:root/project-review",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/docs/user-guide_ko.md",
+      "to": "skill:root/security-scan",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/docs/user-guide_ko.md",
+      "to": "skill:root/skill-lifecycle-manager",
       "source": "workflow-doc"
     },
     {
@@ -16304,6 +16316,72 @@
       "type": "cites_skill",
       "from": "doc:co-hr/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:co-hr/career-path-succession-planning",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:co-hr/compensation-benchmarking",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:co-hr/consulting-report-writing",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:co-hr/hr-metrics-analysis",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:co-hr/learning-curriculum-design",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:co-hr/org-design-framework",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:co-hr/org-readiness-assessment",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:co-hr/performance-system-design",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:co-hr/stakeholder-alignment",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:co-hr/talent-acquisition-strategy",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
@@ -16494,84 +16572,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:co-hr/career-path-succession-planning",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:co-hr/compensation-benchmarking",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:co-hr/consulting-report-writing",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:co-hr/hr-metrics-analysis",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:co-hr/learning-curriculum-design",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:co-hr/org-design-framework",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:co-hr/performance-system-design",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:co-hr/stakeholder-alignment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:co-hr/talent-acquisition-strategy",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:common/k-kosis",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:common/k-law",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-hr/docs/user-guide.md",
       "to": "skill:co-hr/career-path-succession-planning",
       "source": "workflow-doc"
@@ -16650,67 +16650,79 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:co-hr/career-path-succession-planning",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:co-hr/compensation-benchmarking",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:co-hr/consulting-report-writing",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:co-hr/hr-metrics-analysis",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:co-hr/learning-curriculum-design",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:co-hr/org-design-framework",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:co-hr/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:co-hr/performance-system-design",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:co-hr/stakeholder-alignment",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:co-hr/talent-acquisition-strategy",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
+      "to": "skill:common/k-kosis",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
+      "to": "skill:common/k-law",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
@@ -16782,6 +16794,36 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-learning/README.md",
+      "to": "skill:co-learning/exam-bank-operations",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/README.md",
+      "to": "skill:root/finishing-a-development-branch",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/README.md",
+      "to": "skill:root/platform-command-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/README.md",
+      "to": "skill:root/platform-skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/README.md",
+      "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-learning/agents/exam-bank-steward.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
@@ -16807,6 +16849,24 @@
     {
       "type": "cites_skill",
       "from": "doc:co-learning/docs/phase-definitions.md",
+      "to": "skill:root/security-scan",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/docs/user-guide.md",
+      "to": "skill:common/sync",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/docs/user-guide.md",
+      "to": "skill:root/project-review",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/docs/user-guide.md",
       "to": "skill:root/security-scan",
       "source": "workflow-doc"
     },
@@ -16842,54 +16902,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-learning/docs/user-guide.md",
-      "to": "skill:common/sync",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-learning/docs/user-guide.md",
-      "to": "skill:root/project-review",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-learning/docs/user-guide.md",
-      "to": "skill:root/security-scan",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-learning/README.md",
-      "to": "skill:co-learning/exam-bank-operations",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-learning/README.md",
-      "to": "skill:root/finishing-a-development-branch",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-learning/README.md",
-      "to": "skill:root/platform-command-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-learning/README.md",
-      "to": "skill:root/platform-skill-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-learning/README.md",
-      "to": "skill:root/skill-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-news/AGENTS.md",
       "to": "skill:common/sync",
       "source": "workflow-doc"
@@ -16934,6 +16946,42 @@
       "type": "cites_skill",
       "from": "doc:co-news/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-news/README.md",
+      "to": "skill:co-news/ai-tell-reduction",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-news/README.md",
+      "to": "skill:co-news/financial-infographic-svg",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-news/README.md",
+      "to": "skill:co-news/financial-journalism-style",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-news/README.md",
+      "to": "skill:co-news/financial-narrative-brief",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-news/README.md",
+      "to": "skill:co-news/source-verification-ledger",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-news/README.md",
+      "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
@@ -17094,97 +17142,97 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide_ko.md",
+      "from": "doc:co-news/docs/user-guide.md",
       "to": "skill:co-news/ai-tell-reduction",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide_ko.md",
+      "from": "doc:co-news/docs/user-guide.md",
       "to": "skill:co-news/financial-infographic-svg",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide_ko.md",
+      "from": "doc:co-news/docs/user-guide.md",
       "to": "skill:co-news/financial-journalism-style",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide_ko.md",
+      "from": "doc:co-news/docs/user-guide.md",
       "to": "skill:co-news/financial-narrative-brief",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide_ko.md",
+      "from": "doc:co-news/docs/user-guide.md",
       "to": "skill:co-news/source-verification-ledger",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide_ko.md",
+      "from": "doc:co-news/docs/user-guide.md",
       "to": "skill:common/k-dart",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide_ko.md",
+      "from": "doc:co-news/docs/user-guide.md",
       "to": "skill:common/k-law",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide_ko.md",
+      "from": "doc:co-news/docs/user-guide.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide.md",
+      "from": "doc:co-news/docs/user-guide_ko.md",
       "to": "skill:co-news/ai-tell-reduction",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide.md",
+      "from": "doc:co-news/docs/user-guide_ko.md",
       "to": "skill:co-news/financial-infographic-svg",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide.md",
+      "from": "doc:co-news/docs/user-guide_ko.md",
       "to": "skill:co-news/financial-journalism-style",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide.md",
+      "from": "doc:co-news/docs/user-guide_ko.md",
       "to": "skill:co-news/financial-narrative-brief",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide.md",
+      "from": "doc:co-news/docs/user-guide_ko.md",
       "to": "skill:co-news/source-verification-ledger",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide.md",
+      "from": "doc:co-news/docs/user-guide_ko.md",
       "to": "skill:common/k-dart",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide.md",
+      "from": "doc:co-news/docs/user-guide_ko.md",
       "to": "skill:common/k-law",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-news/docs/user-guide.md",
+      "from": "doc:co-news/docs/user-guide_ko.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
@@ -17204,42 +17252,6 @@
       "type": "cites_skill",
       "from": "doc:co-news/docs/wire-format.md",
       "to": "skill:co-news/style-lint-checklist",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-news/README.md",
-      "to": "skill:co-news/ai-tell-reduction",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-news/README.md",
-      "to": "skill:co-news/financial-infographic-svg",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-news/README.md",
-      "to": "skill:co-news/financial-journalism-style",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-news/README.md",
-      "to": "skill:co-news/financial-narrative-brief",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-news/README.md",
-      "to": "skill:co-news/source-verification-ledger",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-news/README.md",
-      "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
@@ -17293,96 +17305,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-price/AGENTS.md",
-      "to": "skill:root/skill-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/agents/cpa-auditor.md",
-      "to": "skill:co-price/double-entry-reconciliation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/agents/cpa-auditor.md",
-      "to": "skill:co-price/harness-verification",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/agents/engagement-director.md",
-      "to": "skill:co-price/pdf-export",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/agents/finance-strategy-lead.md",
-      "to": "skill:co-price/price-waterfall-analysis",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/agents/market-intelligence-analyst.md",
-      "to": "skill:co-price/trade-promotion-roi",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/agents/pricing-strategist.md",
-      "to": "skill:co-price/map-channel-enforcement",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/agents/pricing-strategist.md",
-      "to": "skill:co-price/pricing-governance",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/docs/co-price.context.md",
-      "to": "skill:co-price/gabor-granger",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/docs/co-price.context.md",
-      "to": "skill:co-price/harness-verification",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/docs/co-price.context.md",
-      "to": "skill:co-price/i18n-audit",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/docs/co-price.context.md",
-      "to": "skill:co-price/prisma-7",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/docs/co-price.context.md",
-      "to": "skill:co-price/trade-promotion-roi",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/docs/co-price.context.md",
-      "to": "skill:co-price/van-westendorp-psm",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/docs/co-price.context.md",
-      "to": "skill:root/agent-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-price/docs/co-price.context.md",
       "to": "skill:root/skill-lifecycle-manager",
       "source": "workflow-doc"
     },
@@ -17514,6 +17436,96 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-price/agents/cpa-auditor.md",
+      "to": "skill:co-price/double-entry-reconciliation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/agents/cpa-auditor.md",
+      "to": "skill:co-price/harness-verification",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/agents/engagement-director.md",
+      "to": "skill:co-price/pdf-export",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/agents/finance-strategy-lead.md",
+      "to": "skill:co-price/price-waterfall-analysis",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/agents/market-intelligence-analyst.md",
+      "to": "skill:co-price/trade-promotion-roi",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/agents/pricing-strategist.md",
+      "to": "skill:co-price/map-channel-enforcement",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/agents/pricing-strategist.md",
+      "to": "skill:co-price/pricing-governance",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/docs/co-price.context.md",
+      "to": "skill:co-price/gabor-granger",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/docs/co-price.context.md",
+      "to": "skill:co-price/harness-verification",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/docs/co-price.context.md",
+      "to": "skill:co-price/i18n-audit",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/docs/co-price.context.md",
+      "to": "skill:co-price/prisma-7",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/docs/co-price.context.md",
+      "to": "skill:co-price/trade-promotion-roi",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/docs/co-price.context.md",
+      "to": "skill:co-price/van-westendorp-psm",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/docs/co-price.context.md",
+      "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/docs/co-price.context.md",
+      "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-safety/AGENTS.md",
       "to": "skill:co-safety/project-review",
       "source": "workflow-doc"
@@ -17558,6 +17570,36 @@
       "type": "cites_skill",
       "from": "doc:co-safety/AGENTS.md",
       "to": "skill:root/source-command-commit-push-pr",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/README.md",
+      "to": "skill:co-safety/compliance-gap",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/README.md",
+      "to": "skill:co-safety/emergency-response",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/README.md",
+      "to": "skill:co-safety/permit-to-work",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/README.md",
+      "to": "skill:co-safety/risk-assessment",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/README.md",
+      "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
@@ -17784,144 +17826,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/arc-flash-analyzer",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/asset-integrity-check",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/audit-preparation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/compliance-gap",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/construction-permit-overview",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/contractor-onboarding",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/emergency-response",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/ess-fire-risk-assessor",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/ghs-classifier",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/gmp-deviation-capa",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/gmp-qrm",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/msds-parser",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/permit-to-work",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/process-hazard-screening",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/psm-loto",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/psm-moc",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/risk-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/root-cause-analysis",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/sync",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/tank-integrity-validator",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/tar-planning",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:co-safety/tool-box-meeting",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-safety/docs/user-guide_ko.md",
-      "to": "skill:common/k-law",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-safety/docs/user-guide.md",
       "to": "skill:co-safety/arc-flash-analyzer",
       "source": "workflow-doc"
@@ -18060,44 +17964,140 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-safety/README.md",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/arc-flash-analyzer",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/asset-integrity-check",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/audit-preparation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
       "to": "skill:co-safety/compliance-gap",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-safety/README.md",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/construction-permit-overview",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/contractor-onboarding",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
       "to": "skill:co-safety/emergency-response",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-safety/README.md",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/ess-fire-risk-assessor",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/ghs-classifier",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/gmp-deviation-capa",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/gmp-qrm",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/msds-parser",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
       "to": "skill:co-safety/permit-to-work",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-safety/README.md",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/process-hazard-screening",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/psm-loto",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/psm-moc",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
       "to": "skill:co-safety/risk-assessment",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-safety/README.md",
-      "to": "skill:root/meeting-facilitation",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/root-cause-analysis",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-safety/workflows/_INDEX.md",
-      "to": "skill:co-safety/fall-hazard-assessor",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/sync",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-safety/workflows/_INDEX.md",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/tank-integrity-validator",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:co-safety/tar-planning",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
       "to": "skill:co-safety/tool-box-meeting",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/user-guide_ko.md",
+      "to": "skill:common/k-law",
       "source": "workflow-doc"
     },
     {
@@ -18258,6 +18258,18 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-safety/workflows/_INDEX.md",
+      "to": "skill:co-safety/fall-hazard-assessor",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/workflows/_INDEX.md",
+      "to": "skill:co-safety/tool-box-meeting",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-safety/workflows/schema.yaml",
       "to": "skill:co-safety/gmp-deviation-capa",
       "source": "workflow-doc"
@@ -18282,26 +18294,50 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-security/agents/patch-engineer.md",
+      "from": "doc:co-security/README.md",
+      "to": "skill:co-security/finding-reconciliation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-security/README.md",
+      "to": "skill:co-security/samm-maturity",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-security/README.md",
+      "to": "skill:co-security/sarif-exporter",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-security/README.md",
+      "to": "skill:co-security/spdx-sbom",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-security/README.md",
+      "to": "skill:co-security/stride-threat-matrix",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-security/README.md",
       "to": "skill:co-security/verify-authorization",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-security/agents/patch-engineer.md",
+      "from": "doc:co-security/README.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-security/agents/pentester.md",
+      "from": "doc:co-security/agents/README.md",
       "to": "skill:co-security/verify-authorization",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-security/agents/pentester.md",
-      "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
@@ -18312,8 +18348,26 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-security/agents/README.md",
+      "from": "doc:co-security/agents/patch-engineer.md",
       "to": "skill:co-security/verify-authorization",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-security/agents/patch-engineer.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-security/agents/pentester.md",
+      "to": "skill:co-security/verify-authorization",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-security/agents/pentester.md",
+      "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
@@ -18402,18 +18456,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-security/docs/user-guide_ko.md",
-      "to": "skill:co-security/verify-authorization",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-security/docs/user-guide_ko.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-security/docs/user-guide.md",
       "to": "skill:co-security/verify-authorization",
       "source": "workflow-doc"
@@ -18426,43 +18468,13 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-security/README.md",
-      "to": "skill:co-security/finding-reconciliation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-security/README.md",
-      "to": "skill:co-security/samm-maturity",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-security/README.md",
-      "to": "skill:co-security/sarif-exporter",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-security/README.md",
-      "to": "skill:co-security/spdx-sbom",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-security/README.md",
-      "to": "skill:co-security/stride-threat-matrix",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-security/README.md",
+      "from": "doc:co-security/docs/user-guide_ko.md",
       "to": "skill:co-security/verify-authorization",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-security/README.md",
+      "from": "doc:co-security/docs/user-guide_ko.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
@@ -18534,36 +18546,6 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-utility/agents/qa.md",
-      "to": "skill:co-utility/post-write-check",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-utility/docs/co-utility.context.md",
-      "to": "skill:co-utility/post-write-check",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-utility/docs/co-utility.context.md",
-      "to": "skill:common/i18n-audit",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-utility/docs/co-utility.context.md",
-      "to": "skill:root/agent-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-utility/docs/co-utility.context.md",
-      "to": "skill:root/skill-lifecycle-manager",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-utility/README.md",
       "to": "skill:co-utility/post-write-check",
       "source": "workflow-doc"
@@ -18590,6 +18572,36 @@
       "type": "cites_skill",
       "from": "doc:co-utility/README.md",
       "to": "skill:root/project-to-variant",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-utility/agents/qa.md",
+      "to": "skill:co-utility/post-write-check",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-utility/docs/co-utility.context.md",
+      "to": "skill:co-utility/post-write-check",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-utility/docs/co-utility.context.md",
+      "to": "skill:common/i18n-audit",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-utility/docs/co-utility.context.md",
+      "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-utility/docs/co-utility.context.md",
+      "to": "skill:root/skill-lifecycle-manager",
       "source": "workflow-doc"
     },
     {
@@ -18674,6 +18686,36 @@
       "type": "cites_skill",
       "from": "doc:co-work/AGENTS.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-work/README.md",
+      "to": "skill:root/api-documentation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-work/README.md",
+      "to": "skill:root/documentation-writing",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-work/README.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-work/README.md",
+      "to": "skill:root/research-analysis",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-work/README.md",
+      "to": "skill:root/standup-synthesizer",
       "source": "workflow-doc"
     },
     {
@@ -18774,55 +18816,13 @@
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-work/docs/user-guide_ko.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
       "from": "doc:co-work/docs/user-guide.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
-      "from": "doc:co-work/README.md",
-      "to": "skill:root/api-documentation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-work/README.md",
-      "to": "skill:root/documentation-writing",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-work/README.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-work/README.md",
-      "to": "skill:root/research-analysis",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-work/README.md",
-      "to": "skill:root/standup-synthesizer",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:CODEX.md",
-      "to": "skill:root/meeting-facilitation",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:GEMINI.md",
+      "from": "doc:co-work/docs/user-guide_ko.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
@@ -33567,6 +33567,26 @@
     {
       "type": "references",
       "from": "skill:common/k-opendata",
+      "to": "term:SERVICE_KEY_IS_NOT_REGISTERED_ERROR",
+      "source": "terms-ko.json",
+      "provenance": {
+        "file": "templates/common/skills/k-opendata/references/terms-ko.json",
+        "field": "terms-ko.json"
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:common/k-opendata",
+      "to": "term:SERVICE_KEY_IS_NULL",
+      "source": "terms-ko.json",
+      "provenance": {
+        "file": "templates/common/skills/k-opendata/references/terms-ko.json",
+        "field": "terms-ko.json"
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:common/k-opendata",
       "to": "term:balPayments",
       "source": "terms-ko.json",
       "provenance": {
@@ -33628,26 +33648,6 @@
       "type": "references",
       "from": "skill:common/k-opendata",
       "to": "term:impWgt",
-      "source": "terms-ko.json",
-      "provenance": {
-        "file": "templates/common/skills/k-opendata/references/terms-ko.json",
-        "field": "terms-ko.json"
-      }
-    },
-    {
-      "type": "references",
-      "from": "skill:common/k-opendata",
-      "to": "term:SERVICE_KEY_IS_NOT_REGISTERED_ERROR",
-      "source": "terms-ko.json",
-      "provenance": {
-        "file": "templates/common/skills/k-opendata/references/terms-ko.json",
-        "field": "terms-ko.json"
-      }
-    },
-    {
-      "type": "references",
-      "from": "skill:common/k-opendata",
-      "to": "term:SERVICE_KEY_IS_NULL",
       "source": "terms-ko.json",
       "provenance": {
         "file": "templates/common/skills/k-opendata/references/terms-ko.json",

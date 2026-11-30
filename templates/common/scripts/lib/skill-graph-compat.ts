@@ -1,5 +1,14 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0
+// v1.3.0 (2026-11-30, spec docs/designs/2026-11-30-skillgraph-hash-platform-independence-design.md,
+//           U-20261130-003): platform-independent hashing and ordering.
+//           - normalizeForHash(): lone-CR line endings fold to LF after the existing CRLF -> LF
+//             step (zero-shift for the current corpus — scanned; no lone CRs in content).
+//           - compareCodeUnit(): exported locale-independent ascending comparator (plain UTF-16
+//             code-unit ordering, the same contract as the generator's compareVariantNames).
+//             ICU-dependent String.localeCompare is retired from every OUTPUT-AFFECTING sort:
+//             upgradeSkillGraph phase nodes and findCapabilityDivergence entries now sort with
+//             it, so projections and reports are byte-stable across OS/ICU builds.
 // v1.2.0 (2026-11-26, spec docs/designs/2026-11-26-skill-drift-structural-fixes-design.md
 //           §4.2 S2): normalizeForHash(content, variantName?) and contentHash(content,
 //           variantName?) gain an optional variant-name parameter — the reverse of the
@@ -129,20 +138,34 @@ function reverseVariantSpans(content: string, variantName: string): string {
 }
 
 /**
- * Normalize SKILL.md / agent .md content for hashing: CRLF -> LF, drop the frontmatter metadata
- * stamps `version:`, `last_updated:`, `last_reviewed:` and `scope:` (the propagation engine rewrites
- * `scope:` per delivery layer), strip trailing whitespace per line and at EOF. Mirrors that differ
- * only by a metadata stamp therefore collapse to one node.
+ * Locale-independent ascending lexical comparator (plain UTF-16 code-unit ordering
+ * via `<`/`>`), deliberately not `String.localeCompare` — that API's ordering can
+ * vary by ICU version/locale, which would make regenerated projections differ
+ * byte-wise between macOS and Linux CI. v1.3.0 (U-20261130-003): shared with the
+ * generator, which uses it for every output-affecting sort (final node/edge order,
+ * discovery scans, term-edge emission).
+ */
+export function compareCodeUnit(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * Normalize SKILL.md / agent .md content for hashing: CRLF -> LF (and lone CR -> LF,
+ * v1.3.0 — pre-1999 Mac line endings must not change a hash either), drop the frontmatter
+ * metadata stamps `version:`, `last_updated:`, `last_reviewed:` and `scope:` (the propagation
+ * engine rewrites `scope:` per delivery layer), strip trailing whitespace per line and at EOF.
+ * Mirrors that differ only by a metadata stamp therefore collapse to one node.
  *
  * v1.2.0 (S2): `variantName` (the rendered fleet slug of the project the content lives
  * in) reverse-substitutes the scaffold's backtick rendering BEFORE stamp stripping, so
  * a rendered project copy hashes equal to its template source. Root/template-scope
- * hashing passes no parameter — a no-op. Source of the name: the generator run's ROOT
- * (generate-skill-graph.ts derives `basename(ROOT)` when ROOT is a fleet project path
- * and forwards it through readCopy; see that file's VARIANT_NAME derivation).
+ * hashing passes no parameter — a no-op. v1.3.0 (U-20261130-003): the generator derives
+ * the name from variant.json's `name` field — a property of the REPO, not of the
+ * checkout directory (basename(ROOT) silently no-opped the compensation in worktrees
+ * and temp clones whose directory name differs from the slug).
  */
 export function normalizeForHash(content: string, variantName?: string): string {
-  const lf = content.replace(/\r\n/g, "\n");
+  const lf = content.replace(/\r\n/g, "\n").replace(/\r(?!\n)/g, "\n");
   let out = variantName ? reverseVariantSpans(lf, variantName) : lf;
   const m = out.match(/^---\n([\s\S]*?)\n---/);
   if (m) {
@@ -266,7 +289,7 @@ export function upgradeSkillGraph(raw: {
     edges.push({ ...e, from, to } as SkillGraphEdgeV2);
   }
 
-  const allNodes = [...nodes, ...[...phaseNodes.values()].sort((a, b) => a.id.localeCompare(b.id))];
+  const allNodes = [...nodes, ...[...phaseNodes.values()].sort((a, b) => compareCodeUnit(a.id, b.id))];
   return {
     version: 2,
     graph_profile: "deg/v2",
@@ -353,10 +376,10 @@ export function findCapabilityDivergence(
     out.push({
       capability: g.capability,
       type: g.type,
-      entries: g.entries.sort((a, b) => a.id.localeCompare(b.id)),
+      entries: g.entries.sort((a, b) => compareCodeUnit(a.id, b.id)),
       kind: pairs.length > 0 ? "version-drift" : "divergence",
       sameVersionPairs: pairs,
     });
   }
-  return out.sort((a, b) => a.type.localeCompare(b.type) || a.capability.localeCompare(b.capability));
+  return out.sort((a, b) => compareCodeUnit(a.type, b.type) || compareCodeUnit(a.capability, b.capability));
 }
