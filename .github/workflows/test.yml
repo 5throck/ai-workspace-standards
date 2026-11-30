@@ -59,13 +59,18 @@ jobs:
           Add-MpPreference -ExclusionProcess 'bun.exe'
           Write-Host "Exclusions:"; (Get-MpPreference).ExclusionPath | Out-String | Write-Host
 
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: echo "bun=$(node -p "require('./toolchain.json').bun")" >> "$GITHUB_OUTPUT"
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          # Pinned to the version verified locally; `latest` risks silent breakage
-          # on upstream Bun releases. 1.4.4 matches local dev (design
-          # 2026-11-15-windows-ci-test-speedup-design, item 5).
-          bun-version: 1.4.4
+          bun-version: ${{ steps.toolchain.outputs.bun }}
+
+      - name: Toolchain SSOT check
+        # ADR-0109: toolchain.json parses; workflows read versions from it (no hardcoded pins).
+        run: bun scripts/toolchain-check.ts
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -321,12 +326,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: echo "bun=$(node -p "require('./toolchain.json').bun")" >> "$GITHUB_OUTPUT"
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          # Keep in sync with the test job above (1.4.4: design
-          # 2026-11-15-windows-ci-test-speedup-design, item 5).
-          bun-version: 1.4.4
+          bun-version: ${{ steps.toolchain.outputs.bun }}
 
       - name: Install gitleaks (pinned)
         env:

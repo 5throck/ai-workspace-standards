@@ -7,6 +7,7 @@
 | Date | Summary |
 |------|---------|
 | [2026-12-01](2026-12-01.md) | docs(docs): workspace sync (1 file) |
+| [2026-12-01](2026-12-01.md) | chore(templates): workspace sync (36 files) |
 | [2026-11-30](2026-11-30.md) | feat(ticket-store): sanctioned mirror-store for fresh-worktree trains (T-20261129-028) |
 | [2026-11-30](2026-11-30.md) | fix(ticket-infra): EBUSY-resilient test teardown + .flock gitignore (T-20261129-026/029) |
 | [2026-11-29](2026-11-29.md) | chore(governance): land U-20261128 upstream request batch (001-006) + skill-graph refresh |
