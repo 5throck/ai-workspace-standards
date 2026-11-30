@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-01](2026-12-01.md) | docs(docs): workspace sync (1 file) |
 | [2026-11-30](2026-11-30.md) | feat(ticket-store): sanctioned mirror-store for fresh-worktree trains (T-20261129-028) |
 | [2026-11-30](2026-11-30.md) | fix(ticket-infra): EBUSY-resilient test teardown + .flock gitignore (T-20261129-026/029) |
 | [2026-11-29](2026-11-29.md) | chore(governance): land U-20261128 upstream request batch (001-006) + skill-graph refresh |
@@ -18,7 +19,7 @@
 | [2026-11-24](2026-11-24.md) | chore(runner): interactive follow-up — 12 of 13 fleet PRs merged, unlanded work landed, branches cleaned, fleet test baseline design proposed (awaiting approval) |
 | [2026-11-24](2026-11-24.md) | fix(skill-graph): key root-backfill invalidation on the graph commit, not HEAD (loop fix) |
 | [2026-11-24](2026-11-24.md) | chore(runner): 2026-11-24 nightly batch — 7 deliveries staged, 6 mirror fixes, 13 tickets, no merges (all PRs held for human merge) |
-| [2026-11-23](2026-11-23.md) | chore(tickets): land U-20261122-006/008/010 resolves + T-20261122-003/004 done moves (PR #2153 batch) |
+| 2026-11-23 | chore(tickets): land U-20261122-006/008/010 resolves + T-20261122-003/004 done moves (PR #2153 batch) |
 | 2026-11-22 | fix(gates): make drift-gate comparisons EOL-insensitive |
 | 2026-11-21 | chore(templates): workspace sync (15 files) |
 | 2026-11-20 | fix(validate-decisions): memory/archive resolves DEC memory references (U-20261119-001) |

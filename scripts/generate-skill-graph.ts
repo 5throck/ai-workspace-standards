@@ -1,6 +1,27 @@
 #!/usr/bin/env bun
 /**
  * Skill Relationship Graph Generator
+ * @version 2.3.0 (2026-11-30, U-20261130-003 — skillgraph-hash-platform-independence,
+ *           spec docs/designs/2026-11-30-skillgraph-hash-platform-independence-design.md):
+ *           the S2 variant-token compensation keyed its slug on basename(ROOT) — a
+ *           FILESYSTEM ARTIFACT. Any regeneration from a checkout whose directory name
+ *           differs from the variant slug (fresh worktrees per house convention, temp
+ *           clones) silently no-opped reverseVariantSpans (the rewritten token never
+ *           occurs), baking uncompensated content_hash values into the committed
+ *           projection for every slug-bearing file; a checkout NAMED like the slug
+ *           (CI <repo>/<repo>, Projects/<name>) then recomputed compensated hashes and
+ *           failed the drift gate with the same ids missing AND extra (observed:
+ *           co-export PR #86, co-abap PR #265, co-safety PR #248 — "darwin never passes
+ *           ubuntu", the path name was the real variable). Fix: resolveVariantName()
+ *           reads variant.json's string `name` field — a property of the REPO, identical
+ *           in every checkout; basename(ROOT) stays only as fallback for manifests
+ *           without a usable name, then the legacy isFleetProjectPath probe. Also (same
+ *           spec): every output-affecting sort now uses the exported compareCodeUnit
+ *           comparator (final node/edge order in both builders, discovery scans,
+ *           term-edge emission) — ICU-dependent localeCompare is retired from
+ *           committed-output paths, making regenerated projections byte-stable across
+ *           OS/ICU/filesystem iteration orders. Hash values for correctly-named
+ *           checkouts are unchanged.
  * @version 2.2.0 (2026-11-27, defect fix to §4.2 S2 — standalone-checkout hash
  *           stability): VARIANT_NAME derivation moved into exported
  *           resolveVariantName(): a fleet-project checkout is now identified by
@@ -175,6 +196,7 @@ import {
   capabilityOf,
   nameOf,
   findCapabilityDivergence,
+  compareCodeUnit,
 } from "./lib/skill-graph-compat.ts";
 import type { SkillGraphV2 } from "./lib/skill-graph-compat.ts";
 import { PLATFORM_MIRROR_DIRS } from "./lib/platforms.ts";
@@ -214,9 +236,28 @@ const ROOT_TWO_UP = resolve(ROOT, "..", "..");
  * membership probe stays as the fallback for a nested project that somehow
  * lacks the file. Root scope (no variant.json, no Projects/<name> path)
  * derives undefined — unchanged no-op behavior.
+ *
+ * v2.3.0 (U-20261130-003): v2.2.0 still keyed the slug on basename(root) — a
+ * checkout-directory ARTIFACT. A regeneration from a fresh worktree or temp
+ * clone whose directory name is not the slug derived the wrong token and the
+ * compensation silently no-opped, producing the uncompensated hashes that made
+ * darwin-regenerated projections fail every properly-named checkout's drift
+ * gate. The slug now comes from variant.json's string `name` field — a property
+ * of the repo itself, identical in every checkout of the project. basename(root)
+ * remains the fallback ONLY for a variant.json without a usable name (legacy
+ * fixtures: {} / {variant:...}), and the nested-membership probe after that.
  */
 export function resolveVariantName(root: string, rootTwoUp = resolve(root, "..", "..")): string | undefined {
-  if (existsSync(join(root, "variant.json"))) return basename(root);
+  const manifestPath = join(root, "variant.json");
+  if (existsSync(manifestPath)) {
+    try {
+      const name = JSON.parse(readFileSync(manifestPath, "utf-8"))?.name;
+      if (typeof name === "string" && name.trim()) return name.trim();
+    } catch {
+      // Unparseable manifest — fall through to the legacy basename derivation.
+    }
+    return basename(root);
+  }
   return isFleetProjectPath(root, rootTwoUp) ? basename(root) : undefined;
 }
 
@@ -702,7 +743,10 @@ function discoverRegistry(): Registry {
 
   const scanSkills = (dir: string, scope: string, layer: GraphNode["layer"]): void => {
     if (!existsSync(dir)) return;
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    // v2.3.0 (U-20261130-003): sorted iteration — readdirSync order is a filesystem
+    // artifact (differs APFS vs ext4); insertion order feeds mirrors[] and the
+    // first-wins dedupe, so the committed projection must not depend on it.
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareCodeUnit(a.name, b.name))) {
       if (!entry.isDirectory()) continue;
       const skillFile = join(dir, entry.name, "SKILL.md");
       if (existsSync(skillFile)) addCopy(skillGroups, entry.name, readCopy(skillFile, scope, layer, entry.name));
@@ -710,7 +754,8 @@ function discoverRegistry(): Registry {
   };
   const scanAgents = (dir: string, scope: string, layer: GraphNode["layer"], skipHandoff: boolean): void => {
     if (!existsSync(dir)) return;
-    for (const entry of readdirSync(dir)) {
+    // v2.3.0: same sorted-iteration rule as scanSkills.
+    for (const entry of readdirSync(dir).sort(compareCodeUnit)) {
       // Exclude folder READMEs and _-prefixed files (directory docs, not agents) —
       // scaffolded projects' agents/ dirs carry them (2026-09-23 orphan audit).
       if (!entry.endsWith(".md") || /^README/.test(entry) || entry.startsWith("_")) continue;
@@ -950,7 +995,9 @@ function deriveProceduresFromDir(
 
   const humanRoles = variantDir ? loadHumanRoles(variantDir) : new Set<string>();
 
-  for (const entry of readdirSync(procDir, { withFileTypes: true })) {
+  // v2.3.0 (U-20261130-003): sorted iteration — edge emission order must not ride on
+  // readdirSync's filesystem-dependent order.
+  for (const entry of readdirSync(procDir, { withFileTypes: true }).sort((a, b) => compareCodeUnit(a.name, b.name))) {
     if (!entry.isDirectory() || entry.name.startsWith("_")) continue;
     const schemaPath = join(procDir, entry.name, "schema.yaml");
     if (!existsSync(schemaPath)) continue;
@@ -1128,7 +1175,7 @@ function deriveTermNodesAndEdges(reg: Registry, allNodes: Map<string, GraphNode>
           extractTermsFromCategory(Object.entries(val as Record<string, unknown>), terms);
         }
       }
-      for (const term of terms) {
+      for (const term of [...terms].sort(compareCodeUnit)) {
         const termId = `term:${term}`;
         if (!allNodes.has(termId)) {
           allNodes.set(termId, { id: termId, type: "term", layer: node.layer });
@@ -1437,7 +1484,8 @@ function deriveWorkflowDocCitations(
 
   const walkDir = (dir: string, docPrefix: string, layer: GraphNode["layer"]): void => {
     if (!existsSync(dir)) return;
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    // v2.3.0 (U-20261130-003): sorted iteration — doc-node minting order must not ride on readdirSync.
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareCodeUnit(a.name, b.name))) {
       const full = join(dir, entry.name);
       if (entry.isDirectory()) walkDir(full, docPrefix, layer);
       else if (entry.isFile() && (entry.name.endsWith(".md") || entry.name.endsWith(".yaml"))) {
@@ -1470,7 +1518,9 @@ function deriveWorkflowDocCitations(
       // Top-level docs/*.md only (user guides etc.) — designs/specs/lifecycle churn stays out.
       const vDocs = join(vDir, "docs");
       if (existsSync(vDocs)) {
-        for (const entry of readdirSync(vDocs, { withFileTypes: true })) {
+        for (const entry of readdirSync(vDocs, { withFileTypes: true }).sort((a, b) =>
+          compareCodeUnit(a.name, b.name),
+        )) {
           if (entry.isFile() && entry.name.endsWith(".md")) {
             scanFile(join(vDocs, entry.name), `doc:${variantName}/docs/${entry.name}`, layer);
           }
@@ -1765,7 +1815,7 @@ export function buildGraphWithReport(): { graph: SkillGraph; report: BuildReport
     // sweep into the committed projection (PR #1834 CI-drift class — the same file
     // absent from other checkouts). Fail-open on non-git contexts (fixtures).
     const trackedDecisions = trackedFilesUnder(ROOT, "docs/decisions");
-    for (const f of readdirSync(decisionsDir)) {
+    for (const f of readdirSync(decisionsDir).sort(compareCodeUnit)) {
       if (!/^DEC-\d{8}-\d{2}\.md$/.test(f)) continue;
       if (!isTrackedRel(trackedDecisions, join("docs", "decisions", f))) continue;
       const docId = `dec:${f.replace(/\.md$/, "")}`;
@@ -1815,7 +1865,7 @@ export function buildGraphWithReport(): { graph: SkillGraph; report: BuildReport
     // T-20261103-004: same tracked-only filter as the decisions scan above —
     // an untracked local ADR-*.md must not enter the committed projection.
     const trackedAdrs = trackedFilesUnder(ROOT, "docs/adr");
-    for (const f of readdirSync(adrsDir)) {
+    for (const f of readdirSync(adrsDir).sort(compareCodeUnit)) {
       const m = f.match(/^(\d{4})-.*\.md$/);
       if (!m) continue;
       if (!isTrackedRel(trackedAdrs, join("docs", "adr", f))) continue;
@@ -1922,13 +1972,15 @@ export function buildGraphWithReport(): { graph: SkillGraph; report: BuildReport
   const droppedDuplicateEdges = edges.length - dedupedEdges.length;
 
   // Sort deterministically
-  const sortedNodes = Array.from(allNodes.values()).sort((a, b) => a.id.localeCompare(b.id));
+  // v2.3.0 (U-20261130-003): code-unit ordering — localeCompare ordering can vary by
+  // ICU version/locale, making committed JSON differ byte-wise between macOS and Linux.
+  const sortedNodes = Array.from(allNodes.values()).sort((a, b) => compareCodeUnit(a.id, b.id));
   const sortedEdges = dedupedEdges.sort((a, b) => {
-    const fromCompare = a.from.localeCompare(b.from);
+    const fromCompare = compareCodeUnit(a.from, b.from);
     if (fromCompare !== 0) return fromCompare;
-    const toCompare = a.to.localeCompare(b.to);
+    const toCompare = compareCodeUnit(a.to, b.to);
     if (toCompare !== 0) return toCompare;
-    return a.type.localeCompare(b.type);
+    return compareCodeUnit(a.type, b.type);
   });
 
   const graph: SkillGraph = { version: 2, graph_profile: "deg/v2", nodes: sortedNodes, edges: sortedEdges };
@@ -1974,11 +2026,11 @@ function computeReport(
     agents.get(p.agent)!.add(p.procedure);
   }
   const suggestions = [...bySkill.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
+    .sort((a, b) => compareCodeUnit(a[0], b[0]))
     .map(([skill, agents]) => ({
       skill,
       agents: [...agents.entries()]
-        .sort((a, b) => a[0].localeCompare(b[0]))
+        .sort((a, b) => compareCodeUnit(a[0], b[0]))
         .map(([agent, procs]) => ({ agent, procedures: [...procs].sort() })),
     }));
 
@@ -2132,7 +2184,7 @@ export function buildScopeGraph(scope: string): SkillGraph {
   ];
   for (const [dir, upstreamLayer] of upstreamDirs) {
     if (!existsSync(dir)) continue;
-    for (const e of readdirSync(dir, { withFileTypes: true })) {
+    for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareCodeUnit(a.name, b.name))) {
       if (e.isDirectory() && !upstream.has(e.name) && existsSync(join(dir, e.name, "SKILL.md"))) {
         upstream.set(e.name, upstreamLayer);
       }
@@ -2148,7 +2200,7 @@ export function buildScopeGraph(scope: string): SkillGraph {
 
   const skillsDir = join(scopeDir, "skills");
   if (existsSync(skillsDir)) {
-    for (const e of readdirSync(skillsDir, { withFileTypes: true })) {
+    for (const e of readdirSync(skillsDir, { withFileTypes: true }).sort((a, b) => compareCodeUnit(a.name, b.name))) {
       if (!e.isDirectory() || !existsSync(join(skillsDir, e.name, "SKILL.md"))) continue;
       allNodes.set(e.name, { id: e.name, type: "skill", layer });
       scopeSkills.add(e.name);
@@ -2158,7 +2210,7 @@ export function buildScopeGraph(scope: string): SkillGraph {
 
   const agentsDir = join(scopeDir, "agents");
   if (existsSync(agentsDir)) {
-    for (const f of readdirSync(agentsDir)) {
+    for (const f of readdirSync(agentsDir).sort(compareCodeUnit)) {
       // Same exclusion rule as the full-graph variant pass (v1.13.0): folder
       // READMEs and _-prefixed files are directory docs, not agents; scope-mode
       // regeneration previously emitted README/README_ko as type:"agent" nodes
@@ -2310,14 +2362,15 @@ export function buildScopeGraph(scope: string): SkillGraph {
   const { overrides: scopeOverrides } = loadOverridesFile(join(scopeDir, "docs"));
   applyOverrides(scopeOverrides, allNodes, edges);
 
-  // Sort deterministically (same ordering as buildGraph)
-  const sortedNodes = Array.from(allNodes.values()).sort((a, b) => a.id.localeCompare(b.id));
+  // Sort deterministically (same ordering as buildGraph); code-unit comparator per
+  // v2.3.0 (U-20261130-003) — byte-stable across OS/ICU builds.
+  const sortedNodes = Array.from(allNodes.values()).sort((a, b) => compareCodeUnit(a.id, b.id));
   const sortedEdges = edges.sort((a, b) => {
-    const fromCompare = a.from.localeCompare(b.from);
+    const fromCompare = compareCodeUnit(a.from, b.from);
     if (fromCompare !== 0) return fromCompare;
-    const toCompare = a.to.localeCompare(b.to);
+    const toCompare = compareCodeUnit(a.to, b.to);
     if (toCompare !== 0) return toCompare;
-    return a.type.localeCompare(b.type);
+    return compareCodeUnit(a.type, b.type);
   });
 
   return {
@@ -2404,7 +2457,7 @@ function generateMarkdown(graph: SkillGraph, report?: BuildReport): string {
   lines.push("|--------------------|-------|---------|-------------------|--------|------------|--------|---------|");
 
   const nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
-  const allSkills = Array.from(skillRelations.keys()).sort((a, b) => displayId(a).localeCompare(displayId(b)));
+  const allSkills = Array.from(skillRelations.keys()).sort((a, b) => compareCodeUnit(displayId(a), displayId(b)));
   for (const skillId of allSkills) {
     const node = nodeById.get(skillId);
     if (!node) continue;
@@ -2443,7 +2496,7 @@ function generateMarkdown(graph: SkillGraph, report?: BuildReport): string {
   const sortedPhases = Array.from(phaseSkills.keys()).sort((a, b) => {
     const pa = nodeById.get(a),
       pb = nodeById.get(b);
-    return (pa?.scope ?? "").localeCompare(pb?.scope ?? "") || (pa?.ordinal ?? 0) - (pb?.ordinal ?? 0);
+    return compareCodeUnit(pa?.scope ?? "", pb?.scope ?? "") || (pa?.ordinal ?? 0) - (pb?.ordinal ?? 0);
   });
   for (const phase of sortedPhases) {
     const pn = nodeById.get(phase);
@@ -2503,7 +2556,7 @@ function generateMarkdown(graph: SkillGraph, report?: BuildReport): string {
     lines.push("");
     lines.push("| Document | Type | Cites skills | References | Supersedes |");
     lines.push("|----------|------|--------------|------------|------------|");
-    for (const n of docNodes.sort((a, b) => a.id.localeCompare(b.id))) {
+    for (const n of docNodes.sort((a, b) => compareCodeUnit(a.id, b.id))) {
       const cites = graph.edges
         .filter((e) => e.type === "cites_skill" && e.from === n.id)
         .map((e) => `\`${displayId(e.to)}\``)
@@ -2534,7 +2587,7 @@ function generateMarkdown(graph: SkillGraph, report?: BuildReport): string {
     lines.push("");
     lines.push("| Term | Layer | Referencing skills |");
     lines.push("|------|-------|--------------------|");
-    for (const n of termNodes.sort((a, b) => a.id.localeCompare(b.id))) {
+    for (const n of termNodes.sort((a, b) => compareCodeUnit(a.id, b.id))) {
       const skills = graph.edges
         .filter((e) => e.type === "references" && e.source === "terms-ko.json" && e.to === n.id)
         .map((e) => `\`${displayId(e.from)}\``)

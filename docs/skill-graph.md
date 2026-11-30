@@ -503,7 +503,10 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `dec:DEC-20261125-01` | decision | `root/decision-write-integrity` | — | — |
 | `doc:AGENTS.md` | doc | `common/decision-record`, `common/evidence-ledger`, `common/handbook`, `common/handbook-sync-audit`, `common/i18n-audit`, `common/i18n-formatting`, `common/i18n-layout`, `common/i18n-locale-config`, `root/agent-lifecycle-manager`, `root/create-variant`, `root/explain-me`, `root/meeting-facilitation`, `root/project-review`, `root/promote-variant`, `root/security-scan`, `root/simulate-pipeline`, `root/skill-graph-analytics`, `root/skill-lifecycle-manager`, `root/sync` | — | — |
 | `doc:CLAUDE.md` | doc | `root/meeting-facilitation` | — | — |
+| `doc:CODEX.md` | doc | `root/meeting-facilitation` | — | — |
+| `doc:GEMINI.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-abap/AGENTS.md` | doc | `co-abap/abap-code-review`, `co-abap/abap-dev`, `co-abap/desktop-app-fallback`, `co-abap/dump-monitor`, `co-abap/performance-tuning`, `co-abap/post-write-chain`, `co-abap/sap-co`, `co-abap/sap-fi`, `co-abap/sap-le`, `co-abap/sap-mm`, `co-abap/sap-pp`, `co-abap/sap-sd`, `co-abap/source-command-celebrate`, `common/decision-record`, `common/handbook`, `common/sync`, `root/agent-lifecycle-manager`, `root/explain-me`, `root/meeting-facilitation`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-abap/README.md` | doc | `co-abap/abap-code-review`, `co-abap/abap-dev`, `co-abap/desktop-app-fallback`, `co-abap/dump-monitor`, `co-abap/performance-tuning`, `co-abap/post-write-chain`, `co-abap/source-command-celebrate`, `co-develop/code-review`, `root/meeting-facilitation` | — | — |
 | `doc:co-abap/agents/co-analyst.md` | doc | `co-abap/sap-co` | — | — |
 | `doc:co-abap/agents/dba.md` | doc | `co-abap/performance-tuning` | — | — |
 | `doc:co-abap/agents/devops-admin.md` | doc | `co-abap/dump-monitor` | — | — |
@@ -515,10 +518,10 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-abap/docs/co-abap.context.md` | doc | `co-abap/abap-code-review`, `co-abap/abap-dev`, `co-abap/desktop-app-fallback`, `co-abap/dump-monitor`, `co-abap/performance-tuning`, `co-abap/post-write-chain`, `co-abap/sap-co`, `co-abap/sap-fi`, `co-abap/sap-le`, `co-abap/sap-mm`, `co-abap/sap-pp`, `co-abap/sap-sd`, `co-abap/source-command-celebrate`, `common/sync`, `root/meeting-facilitation`, `root/project-review` | — | — |
 | `doc:co-abap/docs/sap-globalization-checklist.md` | doc | `common/i18n-formatting`, `common/i18n-locale-config` | — | — |
 | `doc:co-abap/docs/transport-release-checklist.md` | doc | `co-abap/abap-dev` | — | — |
-| `doc:co-abap/docs/user-guide_ko.md` | doc | `co-abap/abap-dev`, `co-abap/desktop-app-fallback`, `co-abap/dump-monitor`, `co-abap/performance-tuning`, `co-abap/post-write-chain`, `co-abap/sap-le`, `co-abap/sap-sd` | — | — |
 | `doc:co-abap/docs/user-guide.md` | doc | `co-abap/abap-dev`, `co-abap/desktop-app-fallback`, `co-abap/dump-monitor`, `co-abap/performance-tuning`, `co-abap/post-write-chain`, `co-abap/sap-le`, `co-abap/sap-sd` | — | — |
-| `doc:co-abap/README.md` | doc | `co-abap/abap-code-review`, `co-abap/abap-dev`, `co-abap/desktop-app-fallback`, `co-abap/dump-monitor`, `co-abap/performance-tuning`, `co-abap/post-write-chain`, `co-abap/source-command-celebrate`, `co-develop/code-review`, `root/meeting-facilitation` | — | — |
+| `doc:co-abap/docs/user-guide_ko.md` | doc | `co-abap/abap-dev`, `co-abap/desktop-app-fallback`, `co-abap/dump-monitor`, `co-abap/performance-tuning`, `co-abap/post-write-chain`, `co-abap/sap-le`, `co-abap/sap-sd` | — | — |
 | `doc:co-architect/AGENTS.md` | doc | `common/decision-record`, `common/evidence-ledger`, `common/handbook`, `common/handbook-sync-audit`, `common/i18n-audit`, `common/i18n-formatting`, `common/i18n-layout`, `common/i18n-locale-config`, `common/sync`, `root/agent-lifecycle-manager`, `root/explain-me`, `root/meeting-facilitation`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-architect/README.md` | doc | `co-architect/cad-server-manager`, `co-architect/cad-space-recognition`, `co-architect/cad-svg-preview`, `co-architect/generate-room-elevation`, `co-architect/zwcad-ai-drawing`, `common/decision-record`, `common/evidence-ledger`, `common/handbook-sync-audit`, `common/i18n-audit`, `common/i18n-formatting`, `common/i18n-layout`, `common/i18n-locale-config`, `root/accessibility-audit`, `root/agent-lifecycle-manager`, `root/api-documentation`, `root/ci-triage`, `root/design-foundation`, `root/documentation-writing`, `root/explain-me`, `root/finishing-a-development-branch`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/research-analysis`, `root/script-lifecycle-manager`, `root/security-scan`, `root/service-design`, `root/skill-lifecycle-manager`, `root/source-command-commit-push-pr`, `root/standup-synthesizer`, `root/team-builder`, `root/token-usage-lint`, `root/ui-ux-design-intelligence`, `root/update-bun-packages` | — | — |
 | `doc:co-architect/agents/analyst.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-architect/agents/architect.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-architect/agents/bylaw-expert.md` | doc | `common/k-law` | — | — |
@@ -538,8 +541,8 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-architect/agents/visual-designer.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-architect/agents/zwcad-drafter.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-architect/docs/co-architect.context.md` | doc | `co-architect/cad-server-manager`, `co-architect/cad-space-recognition`, `co-architect/cad-svg-preview`, `co-architect/generate-room-elevation`, `co-architect/zwcad-ai-drawing`, `common/decision-record`, `common/evidence-ledger`, `root/agent-lifecycle-manager`, `root/design-foundation`, `root/explain-me`, `root/skill-lifecycle-manager`, `root/standup-synthesizer` | — | — |
-| `doc:co-architect/README.md` | doc | `co-architect/cad-server-manager`, `co-architect/cad-space-recognition`, `co-architect/cad-svg-preview`, `co-architect/generate-room-elevation`, `co-architect/zwcad-ai-drawing`, `common/decision-record`, `common/evidence-ledger`, `common/handbook-sync-audit`, `common/i18n-audit`, `common/i18n-formatting`, `common/i18n-layout`, `common/i18n-locale-config`, `root/accessibility-audit`, `root/agent-lifecycle-manager`, `root/api-documentation`, `root/ci-triage`, `root/design-foundation`, `root/documentation-writing`, `root/explain-me`, `root/finishing-a-development-branch`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/research-analysis`, `root/script-lifecycle-manager`, `root/security-scan`, `root/service-design`, `root/skill-lifecycle-manager`, `root/source-command-commit-push-pr`, `root/standup-synthesizer`, `root/team-builder`, `root/token-usage-lint`, `root/ui-ux-design-intelligence`, `root/update-bun-packages` | — | — |
 | `doc:co-consult/AGENTS.md` | doc | `common/handbook`, `common/handbook-sync-audit`, `common/k-dart`, `common/k-law`, `common/sync`, `root/agent-lifecycle-manager`, `root/explain-me`, `root/finishing-a-development-branch`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-consult/README.md` | doc | `co-consult/change-impact-assessment`, `co-consult/company-intelligence`, `co-consult/competitive-intelligence`, `co-consult/consulting-report-writing`, `co-consult/executive-presentation`, `co-consult/financial-modeling`, `co-consult/financial-statement-analysis`, `co-consult/insight-synthesis`, `co-consult/mece-logic-auditor`, `co-consult/narrative-framework`, `co-consult/org-readiness-assessment`, `co-consult/project-delivery`, `co-consult/sample-driven-report-writing`, `co-consult/solution-design`, `co-consult/stakeholder-alignment`, `co-consult/stakeholder-review-management`, `co-consult/technical-feasibility`, `root/meeting-facilitation` | — | — |
 | `doc:co-consult/agents/change-management-partner.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-consult/agents/communications-lead.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-consult/agents/data-analyst.md` | doc | `root/meeting-facilitation` | — | — |
@@ -556,10 +559,11 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-consult/docs/kickoff-artifact-pack.md` | doc | `co-consult/consulting-report-writing`, `co-consult/insight-synthesis`, `co-consult/mece-logic-auditor`, `co-consult/stakeholder-alignment` | — | — |
 | `doc:co-consult/docs/market-data-schema.md` | doc | `co-consult/financial-modeling`, `co-consult/financial-statement-analysis` | — | — |
 | `doc:co-consult/docs/phase-definitions.md` | doc | `co-consult/consulting-report-writing`, `co-consult/executive-presentation`, `co-consult/financial-modeling`, `co-consult/insight-synthesis`, `co-consult/narrative-framework`, `co-consult/solution-design`, `root/project-review` | — | — |
-| `doc:co-consult/docs/user-guide_ko.md` | doc | `co-consult/change-impact-assessment`, `co-consult/company-intelligence`, `co-consult/competitive-intelligence`, `co-consult/consulting-report-writing`, `co-consult/executive-presentation`, `co-consult/financial-modeling`, `co-consult/financial-statement-analysis`, `co-consult/insight-synthesis`, `co-consult/narrative-framework`, `co-consult/org-readiness-assessment`, `co-consult/project-delivery`, `co-consult/solution-design`, `co-consult/stakeholder-alignment`, `co-consult/stakeholder-review-management`, `co-consult/technical-feasibility`, `common/k-dart` | — | — |
 | `doc:co-consult/docs/user-guide.md` | doc | `co-consult/change-impact-assessment`, `co-consult/company-intelligence`, `co-consult/competitive-intelligence`, `co-consult/consulting-report-writing`, `co-consult/executive-presentation`, `co-consult/financial-modeling`, `co-consult/financial-statement-analysis`, `co-consult/insight-synthesis`, `co-consult/narrative-framework`, `co-consult/org-readiness-assessment`, `co-consult/project-delivery`, `co-consult/solution-design`, `co-consult/stakeholder-alignment`, `co-consult/stakeholder-review-management`, `co-consult/technical-feasibility`, `common/k-dart` | — | — |
-| `doc:co-consult/README.md` | doc | `co-consult/change-impact-assessment`, `co-consult/company-intelligence`, `co-consult/competitive-intelligence`, `co-consult/consulting-report-writing`, `co-consult/executive-presentation`, `co-consult/financial-modeling`, `co-consult/financial-statement-analysis`, `co-consult/insight-synthesis`, `co-consult/mece-logic-auditor`, `co-consult/narrative-framework`, `co-consult/org-readiness-assessment`, `co-consult/project-delivery`, `co-consult/sample-driven-report-writing`, `co-consult/solution-design`, `co-consult/stakeholder-alignment`, `co-consult/stakeholder-review-management`, `co-consult/technical-feasibility`, `root/meeting-facilitation` | — | — |
+| `doc:co-consult/docs/user-guide_ko.md` | doc | `co-consult/change-impact-assessment`, `co-consult/company-intelligence`, `co-consult/competitive-intelligence`, `co-consult/consulting-report-writing`, `co-consult/executive-presentation`, `co-consult/financial-modeling`, `co-consult/financial-statement-analysis`, `co-consult/insight-synthesis`, `co-consult/narrative-framework`, `co-consult/org-readiness-assessment`, `co-consult/project-delivery`, `co-consult/solution-design`, `co-consult/stakeholder-alignment`, `co-consult/stakeholder-review-management`, `co-consult/technical-feasibility`, `common/k-dart` | — | — |
 | `doc:co-deck/AGENTS.md` | doc | `co-deck/design`, `co-deck/html-build`, `co-deck/pdf-export`, `co-deck/research`, `co-deck/storyline`, `co-deck/version`, `common/handbook`, `common/handbook-sync-audit`, `common/sync`, `root/agent-lifecycle-manager`, `root/explain-me`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-deck/README.md` | doc | `co-deck/html-build`, `co-deck/pdf-export`, `co-deck/prep-pdf`, `co-deck/presenter-mode`, `co-deck/slide-layout-gate`, `co-deck/theme-authoring`, `root/meeting-facilitation` | — | — |
+| `doc:co-deck/agents/README.md` | doc | `co-deck/html-build`, `co-deck/pdf-export` | — | — |
 | `doc:co-deck/agents/design.md` | doc | `co-deck/design`, `root/meeting-facilitation` | — | — |
 | `doc:co-deck/agents/diagram-specialist.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-deck/agents/handbook-reviewer.md` | doc | `root/meeting-facilitation` | — | — |
@@ -568,7 +572,6 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-deck/agents/image-curator.md` | doc | `co-deck/html-build`, `root/meeting-facilitation` | — | — |
 | `doc:co-deck/agents/measure.md` | doc | `co-deck/prep-pdf`, `root/meeting-facilitation` | — | — |
 | `doc:co-deck/agents/pdf-export.md` | doc | `co-deck/pdf-export`, `root/meeting-facilitation` | — | — |
-| `doc:co-deck/agents/README.md` | doc | `co-deck/html-build`, `co-deck/pdf-export` | — | — |
 | `doc:co-deck/agents/research.md` | doc | `co-deck/research` | — | — |
 | `doc:co-deck/agents/source-verifier.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-deck/agents/storyline.md` | doc | `co-deck/storyline`, `root/meeting-facilitation` | — | — |
@@ -576,10 +579,10 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-deck/docs/co-deck.context.md` | doc | `co-deck/design`, `co-deck/html-build`, `co-deck/pdf-export`, `co-deck/prep-pdf`, `co-deck/presenter-mode`, `co-deck/research`, `co-deck/slide-layout-gate`, `co-deck/storyline`, `co-deck/theme-authoring`, `co-deck/version`, `common/handbook`, `common/handbook-sync-audit`, `root/agent-lifecycle-manager`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-deck/docs/lecture-profile.md` | doc | `co-deck/html-build`, `co-deck/pdf-export`, `co-deck/research`, `co-deck/storyline` | — | — |
 | `doc:co-deck/docs/phase-definitions.md` | doc | `co-deck/pdf-export`, `co-deck/prep-pdf` | — | — |
-| `doc:co-deck/docs/user-guide_ko.md` | doc | `co-deck/design`, `co-deck/html-build`, `co-deck/pdf-export`, `co-deck/prep-pdf`, `co-deck/research`, `co-deck/storyline`, `co-deck/theme-authoring`, `co-deck/version`, `common/handbook` | — | — |
 | `doc:co-deck/docs/user-guide.md` | doc | `co-deck/design`, `co-deck/html-build`, `co-deck/pdf-export`, `co-deck/prep-pdf`, `co-deck/research`, `co-deck/storyline`, `co-deck/theme-authoring`, `co-deck/version`, `common/handbook` | — | — |
-| `doc:co-deck/README.md` | doc | `co-deck/html-build`, `co-deck/pdf-export`, `co-deck/prep-pdf`, `co-deck/presenter-mode`, `co-deck/slide-layout-gate`, `co-deck/theme-authoring`, `root/meeting-facilitation` | — | — |
+| `doc:co-deck/docs/user-guide_ko.md` | doc | `co-deck/design`, `co-deck/html-build`, `co-deck/pdf-export`, `co-deck/prep-pdf`, `co-deck/research`, `co-deck/storyline`, `co-deck/theme-authoring`, `co-deck/version`, `common/handbook` | — | — |
 | `doc:co-design/AGENTS.md` | doc | `common/handbook`, `common/handbook-sync-audit`, `common/k-dart`, `common/k-law`, `common/sync`, `root/agent-lifecycle-manager`, `root/explain-me`, `root/finishing-a-development-branch`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-design/README.md` | doc | `co-design/design-foundation`, `co-design/design-review`, `co-design/token-usage-lint`, `co-design/ui-ux-design-intelligence`, `root/accessibility-audit`, `root/meeting-facilitation`, `root/service-design` | — | — |
 | `doc:co-design/agents/design-lead.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-design/agents/prototype-engineer.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-design/agents/service-designer.md` | doc | `root/meeting-facilitation` | — | — |
@@ -590,10 +593,10 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-design/docs/co-design.context.md` | doc | `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-design/docs/component-primitives.md` | doc | `co-design/token-usage-lint`, `root/accessibility-audit` | — | — |
 | `doc:co-design/docs/phase-definitions.md` | doc | `root/project-review` | — | — |
-| `doc:co-design/docs/user-guide_ko.md` | doc | `co-design/ui-ux-design-intelligence`, `root/meeting-facilitation`, `root/service-design` | — | — |
 | `doc:co-design/docs/user-guide.md` | doc | `co-design/ui-ux-design-intelligence`, `root/meeting-facilitation`, `root/service-design` | — | — |
-| `doc:co-design/README.md` | doc | `co-design/design-foundation`, `co-design/design-review`, `co-design/token-usage-lint`, `co-design/ui-ux-design-intelligence`, `root/accessibility-audit`, `root/meeting-facilitation`, `root/service-design` | — | — |
+| `doc:co-design/docs/user-guide_ko.md` | doc | `co-design/ui-ux-design-intelligence`, `root/meeting-facilitation`, `root/service-design` | — | — |
 | `doc:co-develop/AGENTS.md` | doc | `common/handbook`, `common/handbook-sync-audit`, `common/sync`, `root/agent-lifecycle-manager`, `root/explain-me`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-develop/README.md` | doc | `co-develop/code-review`, `co-develop/swe-solve`, `co-develop/test-driven-development`, `root/finishing-a-development-branch`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-develop/agents/architect.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-develop/agents/code-writer.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-develop/agents/designer.md` | doc | `co-develop/code-review`, `co-develop/refactoring`, `co-develop/swe-solve`, `co-develop/test-driven-development`, `root/meeting-facilitation`, `root/ui-ux-design-intelligence` | — | — |
@@ -602,10 +605,10 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-develop/agents/test-runner.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-develop/docs/co-develop.context.md` | doc | `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-develop/docs/phase-definitions.md` | doc | `root/project-review` | — | — |
-| `doc:co-develop/docs/user-guide_ko.md` | doc | `co-develop/code-review`, `co-develop/refactoring`, `co-develop/test-driven-development`, `common/sync`, `root/project-review` | — | — |
 | `doc:co-develop/docs/user-guide.md` | doc | `co-develop/code-review`, `co-develop/refactoring`, `co-develop/test-driven-development`, `common/sync`, `root/project-review` | — | — |
-| `doc:co-develop/README.md` | doc | `co-develop/code-review`, `co-develop/swe-solve`, `co-develop/test-driven-development`, `root/finishing-a-development-branch`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-develop/docs/user-guide_ko.md` | doc | `co-develop/code-review`, `co-develop/refactoring`, `co-develop/test-driven-development`, `common/sync`, `root/project-review` | — | — |
 | `doc:co-export/AGENTS.md` | doc | `common/sync`, `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-export/README.md` | doc | `co-export/customs-duty-drawback-workflow`, `co-export/export-control-screening`, `co-export/foreign-regulation-monitoring`, `co-export/fta-origin-determination`, `co-export/halal-certification-workflow`, `co-export/hs-classification-workflow`, `co-export/landed-cost-calculation`, `co-export/logistics-coordination`, `co-export/market-entry-strategy`, `co-export/roo-qualification-worksheet`, `co-export/trade-documentation-checklist`, `root/meeting-facilitation` | — | — |
 | `doc:co-export/agents/customs-duty-drawback-specialist.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-export/agents/export-control-compliance-specialist.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-export/agents/foreign-regulatory-intelligence-analyst.md` | doc | `root/meeting-facilitation` | — | — |
@@ -618,10 +621,10 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-export/docs/co-export.context.md` | doc | `co-export/customs-duty-drawback-workflow`, `co-export/export-control-screening`, `co-export/foreign-regulation-monitoring`, `co-export/fta-origin-determination`, `co-export/halal-certification-workflow`, `co-export/hs-classification-workflow`, `co-export/landed-cost-calculation`, `co-export/logistics-coordination`, `co-export/market-entry-strategy`, `co-export/roo-qualification-worksheet`, `co-export/trade-documentation-checklist`, `root/agent-lifecycle-manager`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-export/docs/phase-definitions.md` | doc | `co-export/customs-duty-drawback-workflow`, `root/project-review` | — | — |
 | `doc:co-export/docs/tariff-dataset-schema.md` | doc | `co-export/fta-origin-determination`, `co-export/hs-classification-workflow` | — | — |
-| `doc:co-export/docs/user-guide_ko.md` | doc | `co-export/customs-duty-drawback-workflow`, `co-export/export-control-screening`, `co-export/foreign-regulation-monitoring`, `co-export/fta-origin-determination`, `co-export/halal-certification-workflow`, `co-export/hs-classification-workflow`, `co-export/logistics-coordination`, `co-export/market-entry-strategy`, `co-export/trade-documentation-checklist`, `root/meeting-facilitation` | — | — |
 | `doc:co-export/docs/user-guide.md` | doc | `co-export/customs-duty-drawback-workflow`, `co-export/export-control-screening`, `co-export/foreign-regulation-monitoring`, `co-export/fta-origin-determination`, `co-export/halal-certification-workflow`, `co-export/hs-classification-workflow`, `co-export/logistics-coordination`, `co-export/market-entry-strategy`, `co-export/trade-documentation-checklist`, `root/meeting-facilitation` | — | — |
-| `doc:co-export/README.md` | doc | `co-export/customs-duty-drawback-workflow`, `co-export/export-control-screening`, `co-export/foreign-regulation-monitoring`, `co-export/fta-origin-determination`, `co-export/halal-certification-workflow`, `co-export/hs-classification-workflow`, `co-export/landed-cost-calculation`, `co-export/logistics-coordination`, `co-export/market-entry-strategy`, `co-export/roo-qualification-worksheet`, `co-export/trade-documentation-checklist`, `root/meeting-facilitation` | — | — |
+| `doc:co-export/docs/user-guide_ko.md` | doc | `co-export/customs-duty-drawback-workflow`, `co-export/export-control-screening`, `co-export/foreign-regulation-monitoring`, `co-export/fta-origin-determination`, `co-export/halal-certification-workflow`, `co-export/hs-classification-workflow`, `co-export/logistics-coordination`, `co-export/market-entry-strategy`, `co-export/trade-documentation-checklist`, `root/meeting-facilitation` | — | — |
 | `doc:co-game/AGENTS.md` | doc | `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-game/README.md` | doc | `co-develop/test-driven-development`, `co-game/arcade-physics`, `co-game/code-review`, `co-game/sound-synth`, `root/meeting-facilitation` | — | — |
 | `doc:co-game/agents/arcade-designer.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-game/agents/architect.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-game/agents/designer.md` | doc | `root/meeting-facilitation` | — | — |
@@ -635,10 +638,10 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-game/agents/test-runner.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-game/agents/visual-artist.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-game/docs/co-game.context.md` | doc | `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
-| `doc:co-game/docs/user-guide_ko.md` | doc | `co-develop/refactoring`, `co-develop/test-driven-development`, `co-game/code-review`, `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-game/docs/user-guide.md` | doc | `co-develop/refactoring`, `co-develop/test-driven-development`, `co-game/code-review`, `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
-| `doc:co-game/README.md` | doc | `co-develop/test-driven-development`, `co-game/arcade-physics`, `co-game/code-review`, `co-game/sound-synth`, `root/meeting-facilitation` | — | — |
+| `doc:co-game/docs/user-guide_ko.md` | doc | `co-develop/refactoring`, `co-develop/test-driven-development`, `co-game/code-review`, `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-hr/AGENTS.md` | doc | `common/sync`, `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-hr/README.md` | doc | `co-hr/career-path-succession-planning`, `co-hr/compensation-benchmarking`, `co-hr/consulting-report-writing`, `co-hr/hr-metrics-analysis`, `co-hr/learning-curriculum-design`, `co-hr/org-design-framework`, `co-hr/org-readiness-assessment`, `co-hr/performance-system-design`, `co-hr/stakeholder-alignment`, `co-hr/talent-acquisition-strategy`, `root/meeting-facilitation` | — | — |
 | `doc:co-hr/agents/career-succession-consultant.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-hr/agents/change-management-partner.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-hr/agents/compensation-benefits-analyst.md` | doc | `root/meeting-facilitation` | — | — |
@@ -654,17 +657,17 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-hr/docs/engagement-orchestration.md` | doc | `co-hr/compensation-benchmarking`, `co-hr/org-readiness-assessment` | — | — |
 | `doc:co-hr/docs/iso-30414-metrics-mapping.md` | doc | `co-hr/hr-metrics-analysis` | — | — |
 | `doc:co-hr/docs/metric-dictionary-schema.md` | doc | `co-hr/hr-metrics-analysis` | — | — |
-| `doc:co-hr/docs/user-guide_ko.md` | doc | `co-hr/career-path-succession-planning`, `co-hr/compensation-benchmarking`, `co-hr/consulting-report-writing`, `co-hr/hr-metrics-analysis`, `co-hr/learning-curriculum-design`, `co-hr/org-design-framework`, `co-hr/org-readiness-assessment`, `co-hr/performance-system-design`, `co-hr/stakeholder-alignment`, `co-hr/talent-acquisition-strategy`, `common/k-kosis`, `common/k-law`, `root/meeting-facilitation` | — | — |
 | `doc:co-hr/docs/user-guide.md` | doc | `co-hr/career-path-succession-planning`, `co-hr/compensation-benchmarking`, `co-hr/consulting-report-writing`, `co-hr/hr-metrics-analysis`, `co-hr/learning-curriculum-design`, `co-hr/org-design-framework`, `co-hr/org-readiness-assessment`, `co-hr/performance-system-design`, `co-hr/stakeholder-alignment`, `co-hr/talent-acquisition-strategy`, `common/k-kosis`, `common/k-law`, `root/meeting-facilitation` | — | — |
-| `doc:co-hr/README.md` | doc | `co-hr/career-path-succession-planning`, `co-hr/compensation-benchmarking`, `co-hr/consulting-report-writing`, `co-hr/hr-metrics-analysis`, `co-hr/learning-curriculum-design`, `co-hr/org-design-framework`, `co-hr/org-readiness-assessment`, `co-hr/performance-system-design`, `co-hr/stakeholder-alignment`, `co-hr/talent-acquisition-strategy`, `root/meeting-facilitation` | — | — |
+| `doc:co-hr/docs/user-guide_ko.md` | doc | `co-hr/career-path-succession-planning`, `co-hr/compensation-benchmarking`, `co-hr/consulting-report-writing`, `co-hr/hr-metrics-analysis`, `co-hr/learning-curriculum-design`, `co-hr/org-design-framework`, `co-hr/org-readiness-assessment`, `co-hr/performance-system-design`, `co-hr/stakeholder-alignment`, `co-hr/talent-acquisition-strategy`, `common/k-kosis`, `common/k-law`, `root/meeting-facilitation` | — | — |
 | `doc:co-learning/AGENTS.md` | doc | `common/handbook`, `common/handbook-sync-audit`, `common/sync`, `root/agent-lifecycle-manager`, `root/explain-me`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-learning/README.md` | doc | `co-learning/exam-bank-operations`, `root/finishing-a-development-branch`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-learning/agents/exam-bank-steward.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-learning/docs/co-learning.context.md` | doc | `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-learning/docs/phase-definitions.md` | doc | `root/project-review`, `root/security-scan` | — | — |
-| `doc:co-learning/docs/user-guide_ko.md` | doc | `co-develop/code-review`, `co-develop/refactoring`, `co-develop/test-driven-development`, `common/sync`, `root/project-review` | — | — |
 | `doc:co-learning/docs/user-guide.md` | doc | `common/sync`, `root/project-review`, `root/security-scan` | — | — |
-| `doc:co-learning/README.md` | doc | `co-learning/exam-bank-operations`, `root/finishing-a-development-branch`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-learning/docs/user-guide_ko.md` | doc | `co-develop/code-review`, `co-develop/refactoring`, `co-develop/test-driven-development`, `common/sync`, `root/project-review` | — | — |
 | `doc:co-news/AGENTS.md` | doc | `common/sync`, `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-news/README.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-infographic-svg`, `co-news/financial-journalism-style`, `co-news/financial-narrative-brief`, `co-news/source-verification-ledger`, `root/meeting-facilitation` | — | — |
 | `doc:co-news/agents/fact-checker.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-news/agents/financial-analyst.md` | doc | `common/k-dart`, `root/meeting-facilitation` | — | — |
 | `doc:co-news/agents/legal-researcher.md` | doc | `common/k-law`, `root/meeting-facilitation` | — | — |
@@ -673,19 +676,19 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-news/agents/visual-editor.md` | doc | `co-news/financial-infographic-svg`, `root/meeting-facilitation` | — | — |
 | `doc:co-news/docs/co-news.context.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-infographic-svg`, `co-news/financial-journalism-style`, `co-news/financial-narrative-brief`, `co-news/source-verification-ledger`, `co-news/style-lint-checklist`, `common/k-dart`, `common/k-law`, `root/agent-lifecycle-manager`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-news/docs/financial-journalism-style-guide.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-journalism-style` | — | — |
-| `doc:co-news/docs/user-guide_ko.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-infographic-svg`, `co-news/financial-journalism-style`, `co-news/financial-narrative-brief`, `co-news/source-verification-ledger`, `common/k-dart`, `common/k-law`, `root/meeting-facilitation` | — | — |
 | `doc:co-news/docs/user-guide.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-infographic-svg`, `co-news/financial-journalism-style`, `co-news/financial-narrative-brief`, `co-news/source-verification-ledger`, `common/k-dart`, `common/k-law`, `root/meeting-facilitation` | — | — |
+| `doc:co-news/docs/user-guide_ko.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-infographic-svg`, `co-news/financial-journalism-style`, `co-news/financial-narrative-brief`, `co-news/source-verification-ledger`, `common/k-dart`, `common/k-law`, `root/meeting-facilitation` | — | — |
 | `doc:co-news/docs/wire-format.md` | doc | `co-news/financial-narrative-brief`, `co-news/source-verification-ledger`, `co-news/style-lint-checklist` | — | — |
-| `doc:co-news/README.md` | doc | `co-news/ai-tell-reduction`, `co-news/financial-infographic-svg`, `co-news/financial-journalism-style`, `co-news/financial-narrative-brief`, `co-news/source-verification-ledger`, `root/meeting-facilitation` | — | — |
 | `doc:co-price/AGENTS.md` | doc | `co-deck/version`, `co-price/harness-verification`, `co-price/i18n-audit`, `co-price/map-channel-enforcement`, `co-price/price-waterfall-analysis`, `co-price/pricing-governance`, `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-price/README.md` | doc | `co-price/competitive-intelligence`, `co-price/double-entry-reconciliation`, `co-price/excel-export`, `co-price/executive-presentation`, `co-price/financial-statement-prep`, `co-price/gabor-granger`, `co-price/harness-verification`, `co-price/i18n-audit`, `co-price/insight-synthesis`, `co-price/map-channel-enforcement`, `co-price/math-function-plotter`, `co-price/pdf-export`, `co-price/price-waterfall-analysis`, `co-price/pricing-governance`, `co-price/pricing-playbook`, `co-price/prisma-7`, `co-price/scenario-comparison`, `co-price/sheet-model`, `co-price/trade-promotion-roi`, `co-price/ui-component-design`, `co-price/van-westendorp-psm` | — | — |
 | `doc:co-price/agents/cpa-auditor.md` | doc | `co-price/double-entry-reconciliation`, `co-price/harness-verification` | — | — |
 | `doc:co-price/agents/engagement-director.md` | doc | `co-price/pdf-export` | — | — |
 | `doc:co-price/agents/finance-strategy-lead.md` | doc | `co-price/price-waterfall-analysis` | — | — |
 | `doc:co-price/agents/market-intelligence-analyst.md` | doc | `co-price/trade-promotion-roi` | — | — |
 | `doc:co-price/agents/pricing-strategist.md` | doc | `co-price/map-channel-enforcement`, `co-price/pricing-governance` | — | — |
 | `doc:co-price/docs/co-price.context.md` | doc | `co-price/gabor-granger`, `co-price/harness-verification`, `co-price/i18n-audit`, `co-price/prisma-7`, `co-price/trade-promotion-roi`, `co-price/van-westendorp-psm`, `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
-| `doc:co-price/README.md` | doc | `co-price/competitive-intelligence`, `co-price/double-entry-reconciliation`, `co-price/excel-export`, `co-price/executive-presentation`, `co-price/financial-statement-prep`, `co-price/gabor-granger`, `co-price/harness-verification`, `co-price/i18n-audit`, `co-price/insight-synthesis`, `co-price/map-channel-enforcement`, `co-price/math-function-plotter`, `co-price/pdf-export`, `co-price/price-waterfall-analysis`, `co-price/pricing-governance`, `co-price/pricing-playbook`, `co-price/prisma-7`, `co-price/scenario-comparison`, `co-price/sheet-model`, `co-price/trade-promotion-roi`, `co-price/ui-component-design`, `co-price/van-westendorp-psm` | — | — |
 | `doc:co-safety/AGENTS.md` | doc | `co-safety/project-review`, `co-safety/skill-lifecycle-manager`, `co-safety/sync`, `common/k-law`, `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/security-scan`, `root/source-command-commit-push-pr` | — | — |
+| `doc:co-safety/README.md` | doc | `co-safety/compliance-gap`, `co-safety/emergency-response`, `co-safety/permit-to-work`, `co-safety/risk-assessment`, `root/meeting-facilitation` | — | — |
 | `doc:co-safety/agents/compliance-agent.md` | doc | `common/k-law` | — | — |
 | `doc:co-safety/agents/ehschem-agent.md` | doc | `co-safety/environmental-compliance-checker`, `co-safety/process-hazard-screening`, `co-safety/tar-planning` | — | — |
 | `doc:co-safety/agents/ehsconst-agent.md` | doc | `co-safety/fall-hazard-assessor`, `co-safety/safety-inspection-validator` | — | — |
@@ -707,33 +710,33 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-safety/agents/training-agent.md` | doc | `co-safety/contractor-onboarding` | — | — |
 | `doc:co-safety/agents/waste-agent.md` | doc | `co-safety/psm-loto` | — | — |
 | `doc:co-safety/docs/co-safety.context.md` | doc | `co-safety/permit-to-work`, `co-safety/skill-lifecycle-manager`, `co-safety/tool-box-meeting`, `common/k-law`, `root/agent-lifecycle-manager` | — | — |
-| `doc:co-safety/docs/user-guide_ko.md` | doc | `co-safety/arc-flash-analyzer`, `co-safety/asset-integrity-check`, `co-safety/audit-preparation`, `co-safety/compliance-gap`, `co-safety/construction-permit-overview`, `co-safety/contractor-onboarding`, `co-safety/emergency-response`, `co-safety/ess-fire-risk-assessor`, `co-safety/ghs-classifier`, `co-safety/gmp-deviation-capa`, `co-safety/gmp-qrm`, `co-safety/msds-parser`, `co-safety/permit-to-work`, `co-safety/process-hazard-screening`, `co-safety/psm-loto`, `co-safety/psm-moc`, `co-safety/risk-assessment`, `co-safety/root-cause-analysis`, `co-safety/sync`, `co-safety/tank-integrity-validator`, `co-safety/tar-planning`, `co-safety/tool-box-meeting`, `common/k-law` | — | — |
 | `doc:co-safety/docs/user-guide.md` | doc | `co-safety/arc-flash-analyzer`, `co-safety/asset-integrity-check`, `co-safety/audit-preparation`, `co-safety/compliance-gap`, `co-safety/construction-permit-overview`, `co-safety/contractor-onboarding`, `co-safety/emergency-response`, `co-safety/ess-fire-risk-assessor`, `co-safety/ghs-classifier`, `co-safety/gmp-deviation-capa`, `co-safety/gmp-qrm`, `co-safety/msds-parser`, `co-safety/permit-to-work`, `co-safety/process-hazard-screening`, `co-safety/psm-loto`, `co-safety/psm-moc`, `co-safety/risk-assessment`, `co-safety/root-cause-analysis`, `co-safety/sync`, `co-safety/tank-integrity-validator`, `co-safety/tar-planning`, `co-safety/tool-box-meeting`, `common/k-law` | — | — |
-| `doc:co-safety/README.md` | doc | `co-safety/compliance-gap`, `co-safety/emergency-response`, `co-safety/permit-to-work`, `co-safety/risk-assessment`, `root/meeting-facilitation` | — | — |
-| `doc:co-safety/workflows/_INDEX.md` | doc | `co-safety/fall-hazard-assessor`, `co-safety/tool-box-meeting` | — | — |
+| `doc:co-safety/docs/user-guide_ko.md` | doc | `co-safety/arc-flash-analyzer`, `co-safety/asset-integrity-check`, `co-safety/audit-preparation`, `co-safety/compliance-gap`, `co-safety/construction-permit-overview`, `co-safety/contractor-onboarding`, `co-safety/emergency-response`, `co-safety/ess-fire-risk-assessor`, `co-safety/ghs-classifier`, `co-safety/gmp-deviation-capa`, `co-safety/gmp-qrm`, `co-safety/msds-parser`, `co-safety/permit-to-work`, `co-safety/process-hazard-screening`, `co-safety/psm-loto`, `co-safety/psm-moc`, `co-safety/risk-assessment`, `co-safety/root-cause-analysis`, `co-safety/sync`, `co-safety/tank-integrity-validator`, `co-safety/tar-planning`, `co-safety/tool-box-meeting`, `common/k-law` | — | — |
 | `doc:co-safety/workflows/README.en.md` | doc | `common/k-law` | — | — |
 | `doc:co-safety/workflows/README.md` | doc | `co-safety/benefit-risk-assessor`, `co-safety/chemical-risk-assessment`, `co-safety/completion-inspection`, `co-safety/compliance-gap`, `co-safety/construction-permit-overview`, `co-safety/contractor-onboarding`, `co-safety/dts-verification`, `co-safety/emergency-response`, `co-safety/ghs-classifier`, `co-safety/glp-data-integrity-checker`, `co-safety/glp-study-protocol-validator`, `co-safety/gmp-change-control`, `co-safety/mid-construction-inspection`, `co-safety/msds-parser`, `co-safety/permit-to-work`, `co-safety/pre-construction-technical-review`, `co-safety/protocol-deviation-analyzer`, `co-safety/psm-loto`, `co-safety/risk-assessment`, `co-safety/sae-causality-assessor`, `co-safety/signal-detector`, `co-safety/temperature-excursion-analyzer`, `co-safety/tool-box-meeting` | — | — |
 | `doc:co-safety/workflows/REFERENCE-SPEC.md` | doc | `co-safety/contractor-onboarding`, `co-safety/permit-to-work` | — | — |
+| `doc:co-safety/workflows/_INDEX.md` | doc | `co-safety/fall-hazard-assessor`, `co-safety/tool-box-meeting` | — | — |
 | `doc:co-safety/workflows/schema.yaml` | doc | `co-safety/gmp-deviation-capa` | — | — |
 | `doc:co-security/AGENTS.md` | doc | `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-security/README.md` | doc | `co-security/finding-reconciliation`, `co-security/samm-maturity`, `co-security/sarif-exporter`, `co-security/spdx-sbom`, `co-security/stride-threat-matrix`, `co-security/verify-authorization`, `root/meeting-facilitation` | — | — |
+| `doc:co-security/agents/README.md` | doc | `co-security/verify-authorization` | — | — |
+| `doc:co-security/agents/README_ko.md` | doc | `co-security/verify-authorization` | — | — |
 | `doc:co-security/agents/patch-engineer.md` | doc | `co-security/verify-authorization`, `root/meeting-facilitation` | — | — |
 | `doc:co-security/agents/pentester.md` | doc | `co-security/verify-authorization`, `root/meeting-facilitation` | — | — |
-| `doc:co-security/agents/README_ko.md` | doc | `co-security/verify-authorization` | — | — |
-| `doc:co-security/agents/README.md` | doc | `co-security/verify-authorization` | — | — |
 | `doc:co-security/agents/red-team-lead.md` | doc | `co-security/verify-authorization`, `root/meeting-facilitation` | — | — |
 | `doc:co-security/agents/report-writer.md` | doc | `co-security/verify-authorization`, `root/meeting-facilitation` | — | — |
 | `doc:co-security/agents/threat-modeler.md` | doc | `co-security/verify-authorization`, `root/meeting-facilitation` | — | — |
 | `doc:co-security/docs/authorization-registry.md` | doc | `co-security/verify-authorization`, `root/delegate-to-hub` | — | — |
 | `doc:co-security/docs/co-security.context.md` | doc | `co-security/verify-authorization`, `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-security/docs/phase-definitions.md` | doc | `co-security/stride-threat-matrix`, `co-security/verify-authorization`, `root/project-review` | — | — |
-| `doc:co-security/docs/user-guide_ko.md` | doc | `co-security/verify-authorization`, `root/meeting-facilitation` | — | — |
 | `doc:co-security/docs/user-guide.md` | doc | `co-security/verify-authorization`, `root/meeting-facilitation` | — | — |
-| `doc:co-security/README.md` | doc | `co-security/finding-reconciliation`, `co-security/samm-maturity`, `co-security/sarif-exporter`, `co-security/spdx-sbom`, `co-security/stride-threat-matrix`, `co-security/verify-authorization`, `root/meeting-facilitation` | — | — |
+| `doc:co-security/docs/user-guide_ko.md` | doc | `co-security/verify-authorization`, `root/meeting-facilitation` | — | — |
 | `doc:co-utility/AGENTS.md` | doc | `common/handbook`, `common/handbook-sync-audit`, `common/sync`, `root/agent-lifecycle-manager`, `root/explain-me`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-utility/README.md` | doc | `co-utility/post-write-check`, `root/adopt-project`, `root/meeting-facilitation`, `root/new-project`, `root/project-to-variant` | — | — |
 | `doc:co-utility/agents/qa.md` | doc | `co-utility/post-write-check` | — | — |
 | `doc:co-utility/docs/co-utility.context.md` | doc | `co-utility/post-write-check`, `common/i18n-audit`, `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
-| `doc:co-utility/README.md` | doc | `co-utility/post-write-check`, `root/adopt-project`, `root/meeting-facilitation`, `root/new-project`, `root/project-to-variant` | — | — |
 | `doc:co-work/AGENTS.md` | doc | `co-work/project-review`, `common/handbook`, `common/handbook-sync-audit`, `common/k-dart`, `common/k-law`, `common/sync`, `root/agent-lifecycle-manager`, `root/explain-me`, `root/finishing-a-development-branch`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-work/README.md` | doc | `root/api-documentation`, `root/documentation-writing`, `root/meeting-facilitation`, `root/research-analysis`, `root/standup-synthesizer` | — | — |
 | `doc:co-work/agents/analyst.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-work/agents/content-writer.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-work/agents/deck-builder.md` | doc | `co-work/pptx-export`, `co-work/svg-quality-gate`, `co-work/svg-slide-authoring`, `root/meeting-facilitation` | — | — |
@@ -744,11 +747,8 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-work/docs/co-work.context.md` | doc | `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-work/docs/document-style-registry.md` | doc | `co-deck/version`, `co-work/pptx-export`, `co-work/svg-slide-authoring` | — | — |
 | `doc:co-work/docs/phase-definitions.md` | doc | `co-work/project-review` | — | — |
-| `doc:co-work/docs/user-guide_ko.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-work/docs/user-guide.md` | doc | `root/meeting-facilitation` | — | — |
-| `doc:co-work/README.md` | doc | `root/api-documentation`, `root/documentation-writing`, `root/meeting-facilitation`, `root/research-analysis`, `root/standup-synthesizer` | — | — |
-| `doc:CODEX.md` | doc | `root/meeting-facilitation` | — | — |
-| `doc:GEMINI.md` | doc | `root/meeting-facilitation` | — | — |
+| `doc:co-work/docs/user-guide_ko.md` | doc | `root/meeting-facilitation` | — | — |
 
 ## Korean Term Vocabulary (terms-ko.json)
 
@@ -759,24 +759,24 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | Term | Layer | Referencing skills |
 |------|-------|--------------------|
 | `100대 통계지표` | common | `common/k-ecos` |
-| `balPayments` | common | `common/k-opendata` |
 | `ELW 일별매매정보` | common | `common/k-krx` |
 | `ESG` | common | `common/k-krx` |
 | `ESG 증권상품` | common | `common/k-krx` |
 | `ESG 지수` | common | `common/k-krx` |
 | `ETF 일별매매정보` | common | `common/k-krx` |
 | `ETN 일별매매정보` | common | `common/k-krx` |
+| `KOSDAQ 시리즈 일별시세정보` | common | `common/k-krx` |
+| `KOSPI 시리즈 일별시세정보` | common | `common/k-krx` |
+| `KRX 시리즈 일별시세정보` | common | `common/k-krx` |
+| `SERVICE_KEY_IS_NOT_REGISTERED_ERROR` | common | `common/k-opendata` |
+| `SERVICE_KEY_IS_NULL` | common | `common/k-opendata` |
+| `balPayments` | common | `common/k-opendata` |
 | `expDlr` | common | `common/k-opendata` |
 | `expWgt` | common | `common/k-opendata` |
 | `hsCd` | common | `common/k-opendata` |
 | `hsCode` | common | `common/k-opendata` |
 | `impDlr` | common | `common/k-opendata` |
 | `impWgt` | common | `common/k-opendata` |
-| `KOSDAQ 시리즈 일별시세정보` | common | `common/k-krx` |
-| `KOSPI 시리즈 일별시세정보` | common | `common/k-krx` |
-| `KRX 시리즈 일별시세정보` | common | `common/k-krx` |
-| `SERVICE_KEY_IS_NOT_REGISTERED_ERROR` | common | `common/k-opendata` |
-| `SERVICE_KEY_IS_NULL` | common | `common/k-opendata` |
 | `statCd` | common | `common/k-opendata` |
 | `statKor` | common | `common/k-opendata` |
 | `가구당월평균소득` | common | `common/k-ecos` |
@@ -1019,7 +1019,7 @@ Inferred from procedure steps that cite the skill and are owned via `step_by_age
 
 ## Skill Usage (E3)
 
-Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-11-30), window 90 days. Skill nodes with usage: 6.
+Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-01), window 90 days. Skill nodes with usage: 6.
 
 - **used-but-unlinked** (usage > 0, no `used_by`) (4): co-safety/script-lifecycle-manager, co-safety/sync, root/decision-write-integrity, root/sync
 - **unused** (0 sessions in 90 days) (242): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design, co-deck/html-build, co-deck/pdf-export, co-deck/prep-pdf … and 202 more
