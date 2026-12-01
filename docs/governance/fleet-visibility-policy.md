@@ -36,7 +36,7 @@ Repositories designated private by the 2026-12-01 owner directive due to client 
 |------------|------------|-------------------------------|
 | `co-architect` | **Private** | Real client CAD files and architectural elevations. |
 | `co-consult` | **Private** | Real client market-research deliverables. |
-| `co-deck` | **Private** | Real client presentation decks (`soosan_group`, `kyobo_ax`, `nano_vaenture`). |
+| `co-deck` | **Private** | Real client presentation decks across three client engagements (names withheld — private-repo scope). |
 | `co-design` | **Private** | Transitioned to private on 2026-12-01 per owner directive. |
 | `co-develop` | **Private** | Historical SQLite DB with PII purged via `git-filter-repo` on 2026-12-01; stays private per owner directive. |
 | `co-learning` | **Private** | Production application and key paths. |
