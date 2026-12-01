@@ -2,7 +2,7 @@
 
 > **Status:** Fully implemented and integrated on 2026-07-21. Supported across all 6 themes and 5 styles via `presentation.tocStyle: solid-drawer`.
 
-**Goal:** Register a second, selectable table-of-contents (TOC) style — `solid-drawer` — alongside the existing default `glass-drawer`, so that any builder-generated deck can choose between them via the per-presentation option `presentation.tocStyle`. The `solid-drawer` variant reproduces the look of the one-off TOC in `presentations/soosan_group_2026/lecture_soosan_v3.html`: opaque background, no blur, no in-panel header/close button, a side chevron toggle, 260px width, and a `transform`-based slide animation.
+**Goal:** Register a second, selectable table-of-contents (TOC) style — `solid-drawer` — alongside the existing default `glass-drawer`, so that any builder-generated deck can choose between them via the per-presentation option `presentation.tocStyle`. The `solid-drawer` variant reproduces the look of the one-off TOC in `presentations/example_deck_2026/lecture_soosan_v3.html`: opaque background, no blur, no in-panel header/close button, a side chevron toggle, 260px width, and a `transform`-based slide animation.
 
 **Architecture (Path A+):** Keep the shared TOC runtime (`TOCBuilder` / `toggleTOC` / `closeTOC` in `themes/_shared/ppt-engine.js`) and DOM contract (`#toc-drawer` / `#toc-overlay` / `#toc-list` / the `.open` class) exactly as-is. Express `solid-drawer` purely as (a) a `<html data-toc-style="solid-drawer">` attribute emitted by the builder, (b) additive CSS overrides scoped under `[data-toc-style="solid-drawer"]` in `ppt-engine.css` (+ a parallel block in `pitch/theme.css`), and (c) one extra `.toc-toggle` chevron element per template, hidden in glass mode and revealed/flipped via `:has()`. This honors roadmap Task 7 ("one shared runtime inlined by the builder"), automatically avoids regressing the two known TOC issues (`toc-auto-close-on-item-click`, `toc-empty-drawer-missing-initppt`), and requires no changes to the browser-smoke or ppt-engine-integration tests.
 
@@ -82,7 +82,7 @@ Today the co-deck theme system ships exactly **one** TOC style — the glass-mor
 | 3 | `/sync "feat(co-deck): register solid-drawer tocStyle option"` | pm | Medium | sonnet |
 
 ## Verification (end-to-end)
-1. Set `presentation.tocStyle: solid-drawer` in a temporary `lecture-profile.md` and run `bun scripts/co-deck/build-theme-deck.ts --project presentations/soosan_group_2026` → confirm `<html data-toc-style="solid-drawer">` in the output.
+1. Set `presentation.tocStyle: solid-drawer` in a temporary `lecture-profile.md` and run `bun scripts/co-deck/build-theme-deck.ts --project presentations/example_deck_2026` → confirm `<html data-toc-style="solid-drawer">` in the output.
 2. Serve via `python -m http.server` + Playwright and assert:
    - solid-drawer deck: opaque drawer / no blur / 260px width / `transform` slide / `.toc-header` hidden / side chevron shown → on open, shifts to `left:260px` and rotates `›`→`‹`.
    - glass default deck (`tocStyle` unset): unchanged (320px, `blur(12px)`, header + × shown, chevron hidden).
