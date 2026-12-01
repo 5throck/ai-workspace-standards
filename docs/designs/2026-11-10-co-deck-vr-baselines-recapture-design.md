@@ -141,3 +141,43 @@ Revert the single recapture commit. The revert restores the previous PNG set, th
 ## 9. Accessibility exemption note
 
 This change modifies test fixtures (reference screenshots), one test script, one dependency pin, and one README. It introduces no user-facing UI, no theme or style change, and no content change. The rendering under test was already changed and reviewed in PR #1952. No accessibility review is required.
+
+## 10. Addendum (2026-12-01) — chromium-1255 environment shift, TTS voice stubbing (v0.3.1), and single-vintage recapture
+
+- **Date**: 2026-12-01 (owner-approved)
+- **Tracking ticket**: `T-20261201-030` (note: `T-20261201-029` was concurrently allocated to co-security zod v4 at 21:28; `co-deck#275` comments retain the pre-allocation label for byte-parity with `browser.mjs` / `README.md`)
+- **Related**: PR #2291 (browser consolidation, Playwright `1.63.0` → `1.65.1`), U-20261128-002 (`v0.3.0` pixel-diff comparator), templates/CHANGELOG `0.32.2` (§6 adjudicated-port precedent)
+
+### 10.1 Evidence — environment shift, zero code regression
+
+Browser consolidation upgraded Playwright from `1.63.0` (`chromium-1243`) to `1.65.1` (`chromium-1255`). Under the `v0.3.0` pixel-diff comparator (`0.5%` threshold, per-channel tolerance `8`, `921,600` total pixels at `1280×720`), 25 of 27 compared pairs in `Projects/co-deck` stayed passing and exactly 2 pairs exceeded threshold:
+
+| Pair | Slide | `diffRatio` | Differing pixels | Buffer bytes (actual vs baseline) | Root cause |
+|---|---|---|---|---|---|
+| `outline × academic` | `slide-1.png` | `0.005186` (`0.519%`) | `4,779 / 921,600` | `20,975` vs `22,043` | Host macOS TTS voice-selection leak in footer (`ppt-engine.js` `_findVoice()` lines 661–665 picks first `ko*` entry from `speechSynthesis.getVoices()`; 2026-11-11 baseline rendered `Eddy (한국어(대한민국))`, Chromium 1255 enumerates `Yuna (Premium)` first) |
+| `outline × academic` | `slide-2.png` | `0.005186` (`0.519%`) | `4,779 / 921,600` | `25,676` vs `26,741` | Same footer TTS voice-selection leak |
+| `zen × minimal` | `slide-2.png` | `0.005638` (`0.564%`) | `5,196 / 921,600` | `40,122` vs `40,012` | Chromium 1255 `font-weight: 300` → `Pretendard-Light` glyph rendering / subpixel mapping shift (`slide-1.png` remained within threshold at `0.337%`) |
+
+Meanwhile `templates/co-deck/node_modules/playwright-core` remained stale at `1.63.0` (`chromium-1243`, absent from `~/Library/Caches/ms-playwright/`), causing the template VR suite to skip silently via `checkBrowserAvailable()` instead of executing comparisons.
+
+### 10.2 Hardening decision — deterministic TTS voice stub (`v0.3.1`)
+
+`theme-visual-regression.browser.mjs` advances from `@version 0.3.0` to `@version 0.3.1` in both `Projects/co-deck` and `templates/co-deck` (byte-identical). Each capture context injects a `context.addInitScript()` stub overriding `SpeechSynthesis.prototype.getVoices` and `window.speechSynthesis.getVoices` to return a frozen, cross-platform fixed list:
+
+```js
+[
+  { name: 'Yuna (Premium)', lang: 'ko-KR', localService: true, default: true, voiceURI: 'Yuna (Premium)' },
+  { name: 'Samantha', lang: 'en-US', localService: true, default: false, voiceURI: 'Samantha' },
+  { name: 'Kyoko', lang: 'ja-JP', localService: true, default: false, voiceURI: 'Kyoko' },
+]
+```
+
+**Rationale**: `_findVoice(lang)` in `docs/html-themes/themes/_shared/ppt-engine.js:661-665` selects the first voice whose `lang` matches the BCP-47 prefix (`ko`, `en`, `ja`). Pinning `Yuna (Premium)` for `ko-KR` exercises the populated-voice footer UI (`_updateVoiceDropdown()` lines 967–973, rendering `🎤 Yuna (Premium) [ko-KR]`) rather than the empty-voice fallback, matches the existing 25 passing baselines (`Yuna (Premium)`), resolves synchronously on first `loadVoices()` call with zero async race, and prevents host OS TTS voice lists from leaking into future Chromium captures on any OS.
+
+### 10.3 Execution procedure & parity bar
+
+1. **Template Playwright refresh**: `bun install` in `templates/co-deck` updates `playwright-core` `1.63.0` → `1.65.1` (`chromium-1255`) and commits `templates/co-deck/bun.lock`, un-skipping the template VR check.
+2. **Project single-vintage recapture**: `bun run test:visual:update` in `Projects/co-deck` captures 32/32 pairs (64 `slide-*.png`, 0 `diff-slide-*.png`), followed by **two consecutive `bun run test:visual` passes** (27/27 passing twice, `failed: 0` both runs).
+3. **Adjudicated template sync (§6)**: Copy all 64 recaptured `slide-*.png` baselines, `theme-visual-regression.browser.mjs` `v0.3.1`, and the refreshed `docs/html-themes/baselines/README.md` byte-identically to `templates/co-deck/` (`64/64` SHA-256 parity). Update root `.gitignore` with `templates/co-deck/deliverables/_smoke_test/` and `templates/co-deck/docs/html-themes/baselines/**/diff-slide-*.png` guards.
+4. **Baselines README refresh**: Both trees' `docs/html-themes/baselines/README.md` document macOS arm64 / Playwright `1.65.1` (`chromium-1255`), `0.5%` per-pixel diff (`v0.3.0`, U-20261128-002), deterministic TTS voice stub (`v0.3.1`), transient `deliverables/_smoke_test/vr_fresh` diff storage, and `theme.json`-derived pairs.
+
