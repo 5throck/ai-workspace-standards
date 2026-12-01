@@ -1,6 +1,7 @@
 # VERSION_MANIFEST.md
 
 **Generated**: 2026-11-30T23:54:36.690Z
+**Generated**: 2026-11-30T22:35:42.134Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -126,9 +127,9 @@
 | cleanup-completed-md.ts | 1.1.0 | scripts/cleanup-completed-md.ts | fs, path |
 | clear-pm-approval.ts | 1.0.0 | scripts/clear-pm-approval.ts | fs |
 | compile-tokens.ts | 1.3.0 | scripts/compile-tokens.ts | fs, path |
-| contained-run.ts | 1.3.0 | scripts/contained-run.ts | child_process, fs, os, path |
+| contained-run.ts | 1.3.1 | scripts/contained-run.ts | child_process, fs, os, path |
 | create-l3-scaffold.ts | 1.21.0 | scripts/create-l3-scaffold.ts | child_process, fs, path, url |
-| dependency-audit.ts | 1.2.0 | scripts/dependency-audit.ts | fs, path |
+| dependency-audit.ts | 1.3.0 | scripts/dependency-audit.ts | fs, path |
 | design-gate-coverage.ts | 1.1.0 | scripts/design-gate-coverage.ts | fs, path |
 | design-lint.ts | 2.6.0 | scripts/design-lint.ts | fs, js-yaml, path |
 | detect-backport.ts | 1.0.0 | scripts/detect-backport.ts | child_process, crypto, fs, path |
@@ -150,7 +151,7 @@
 | generate-scripts-readme.ts | 1.0.4 | scripts/generate-scripts-readme.ts | fs, path, process |
 | generate-skill-graph.ts | 2.3.0 | scripts/generate-skill-graph.ts | child_process, fs, js-yaml, path, url |
 | generate-skill-lifecycle-records.ts | 1.4.0 | scripts/generate-skill-lifecycle-records.ts | fs, js-yaml, path, url |
-| generate-version-manifest.ts | 1.13.0 | scripts/generate-version-manifest.ts | bun, child_process, fs, js-yaml, module, path |
+| generate-version-manifest.ts | 1.14.0 | scripts/generate-version-manifest.ts | bun, child_process, fs, js-yaml, module, path |
 | graph-delta-log.ts | 1.1.1 | scripts/graph-delta-log.ts | child_process, fs, path, url |
 | hub-bootstrap.ts | 1.6.0 | scripts/hub-bootstrap.ts | child_process, crypto, fs, path |
 | hub-probe.ts | 1.3.0 | scripts/hub-probe.ts | fs, path |
@@ -168,7 +169,7 @@
 | migrate-project.ts | 1.1.0 | scripts/migrate-project.ts | child_process, fs, path |
 | migrate-quality-gates.ts | 1.1.2 | scripts/migrate-quality-gates.ts | fs, js-yaml, path |
 | new-project.ts | 1.47.0 | scripts/new-project.ts | child_process, crypto, fs, os, path |
-| normalize-registry-provenance.ts | 1.1.0 | scripts/normalize-registry-provenance.ts | fs, path |
+| normalize-registry-provenance.ts | 1.2.0 | scripts/normalize-registry-provenance.ts | fs, path |
 | procedure-coverage.ts | 1.0.0 | scripts/procedure-coverage.ts | fs, js-yaml, path, url |
 | project-to-variant.ts | 1.5.0 | scripts/project-to-variant.ts | child_process, fs, path |
 | promote-context-section.ts | 1.1.0 | scripts/promote-context-section.ts | fs, path, url |
@@ -219,7 +220,7 @@
 | toolchain-check.ts | 2.1.0 | scripts/toolchain-check.ts | fs, path |
 | translate-readme.ts | 1.0.0 | scripts/translate-readme.ts | bun, crypto, fs, path, url |
 | typecheck.ts | 1.2.0 | scripts/typecheck.ts | fs, path |
-| upgrade-project.ts | 1.129.0 | scripts/upgrade-project.ts | child_process, crypto, fs, path |
+| upgrade-project.ts | 1.130.0 | scripts/upgrade-project.ts | child_process, crypto, fs, path |
 | validate-agents.ts | 1.4.2 | scripts/validate-agents.ts | fs, path, process |
 | validate-decisions.ts | 1.5.0 | scripts/validate-decisions.ts | child_process, fs, js-yaml, path, process |
 | validate-doc-folder.ts | 1.8.0 | scripts/validate-doc-folder.ts | fs, path |

@@ -31,6 +31,7 @@ import {
   normalizeSeverity,
   parseAuditJson,
   parseWaiverFile,
+  resolveManifestDir,
   scopeContradictions,
   type AuditFindings,
   type Waiver,
@@ -342,6 +343,25 @@ describe('lockfile-skip (T-20261126-004)', () => {
     const noLock = mkdtempSync(join(tmpdir(), 'dep-audit-nolock-'));
     writeFileSync(join(noLock, 'package.json'), JSON.stringify({ name: 'probe', version: '1.0.0' }));
     expect(findAuditableLockfile(noLock)).toBeNull();
+  });
+
+  test('resolveManifestDir resolves root package.json first, falls back to scripts/package.json, else null (T-20261201-012)', () => {
+    const both = mkdtempSync(join(tmpdir(), 'dep-audit-both-'));
+    writeFileSync(join(both, 'package.json'), JSON.stringify({ name: 'root', version: '1.0.0' }));
+    mkdirSync(join(both, 'scripts'), { recursive: true });
+    writeFileSync(join(both, 'scripts', 'package.json'), JSON.stringify({ name: 'scripts', version: '1.0.0' }));
+    expect(resolveManifestDir(both)).toBe(both);
+
+    const scriptsOnly = mkdtempSync(join(tmpdir(), 'dep-audit-scripts-'));
+    mkdirSync(join(scriptsOnly, 'scripts'), { recursive: true });
+    writeFileSync(join(scriptsOnly, 'scripts', 'package.json'), JSON.stringify({ name: 'co-safety-scripts', version: '1.0.0' }));
+    writeFileSync(join(scriptsOnly, 'scripts', 'bun.lock'), 'fixture');
+    const resolved = resolveManifestDir(scriptsOnly);
+    expect(resolved).toBe(join(scriptsOnly, 'scripts'));
+    expect(findAuditableLockfile(resolved!)).toBe('bun.lock');
+
+    const neither = mkdtempSync(join(tmpdir(), 'dep-audit-neither-'));
+    expect(resolveManifestDir(neither)).toBeNull();
   });
 
   test('failure path intact (fixture, no real audit run): a vulnerable tree behind an auditable lockfile still trips the exit-1 gate', () => {

@@ -29,7 +29,8 @@ value, so every browser-gated contained run needed per-invocation plumbing to wo
 
 Per-platform environment pinning was decided at the same time (owner directive,
 2026-11-30): macOS pins the variable in `~/.zshrc` (landed, verified via `zsh -ic`);
-Linux convention declares it in `~/.zshenv` (non-interactive-safe); Windows uses a
+Linux (Ubuntu, bash default) declares it in `~/.profile` (primary; `~/.zshenv` only
+if switched to zsh); Windows uses a
 user-level global variable (`setx PLAYWRIGHT_BROWSERS_PATH "%LOCALAPPDATA%\ms-playwright"`,
 no admin required, effective for future shells); CI runners take no action because
 playwright is absent in CI by design (T-012) and tests never launch browsers.

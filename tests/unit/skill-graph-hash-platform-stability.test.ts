@@ -14,7 +14,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { contentHash, compareCodeUnit, normalizeForHash } from "../../scripts/lib/skill-graph-compat.ts";
+import { contentHash, compareCodeUnit, frontmatterVersion, normalizeForHash } from "../../scripts/lib/skill-graph-compat.ts";
 import { resolveVariantName } from "../../scripts/generate-skill-graph.ts";
 
 const BODY = [
@@ -96,6 +96,11 @@ describe("U-20261130-003: hash invariance across line-ending styles", () => {
     expect(lf.replace(/\r(?!\n)/g, "\n")).toBe(lf);
     // …and the overall result equals the pre-1.3.0 normalization (EOF strip aside).
     expect(normalizeForHash(lf)).toBe("a\nb");
+  });
+  test("frontmatterVersion folds LF, CRLF, and lone-CR identically (T-20261201-005)", () => {
+    expect(frontmatterVersion(BODY)).toBe("1.0.0");
+    expect(frontmatterVersion(BODY.replace(/\n/g, "\r\n"))).toBe("1.0.0");
+    expect(frontmatterVersion(BODY.replace(/\n/g, "\r"))).toBe("1.0.0");
   });
 });
 

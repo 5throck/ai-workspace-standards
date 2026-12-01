@@ -71,7 +71,7 @@ When `PLAYWRIGHT_BROWSERS_PATH` is unset, the contained env now defaults it to t
 
 The canonical store value is the same directory playwright would pick by default on each platform; declaring the variable explicitly removes the homedir-derivation dependency so scratch-HOME environments and non-interactive shells behave identically.
 
-- **macOS — landed fact.** `~/.zshrc` lines 83–90 export `PLAYWRIGHT_BROWSERS_PATH="/Users/techcross/Library/Caches/ms-playwright"` (backup `~/.zshrc.bak-20261130`; verified via `zsh -ic`). Interactive shells now pin the store explicitly.
+- **macOS — landed fact.** `~/.zshrc` lines 83–90 export `PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright"` (backup `~/.zshrc.bak-20261130`; verified via `zsh -ic`). Interactive shells now pin the store explicitly.
 - **Linux — documented convention only, no machine action taken here.** Basis: Ubuntu, default shell bash. Declaration: `export PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"` in `~/.profile` — the Ubuntu-standard user-level env location; login shells and the desktop session read it at login, and terminal emulators inherit from the session cascade. A zsh-only alternative (`~/.zshenv`, non-interactive-safe) exists only if the user switched shells; bash is the documented default. Fallback note: non-cascading contexts (cron, systemd units) must set it explicitly.
 - **Windows — DECIDED (owner directive), not yet executed on a Windows host.** User-level global environment variable: `setx PLAYWRIGHT_BROWSERS_PATH "%LOCALAPPDATA%\ms-playwright"` (PowerShell equivalent: `[Environment]::SetEnvironmentVariable('PLAYWRIGHT_BROWSERS_PATH', "$env:LOCALAPPDATA\ms-playwright", 'User')`). Permanent for future shells; already-open sessions need a restart to see it; user-level scope needs no admin rights. The value equals playwright's Windows default — the explicit-pinning rationale is identical to macOS.
 - **CI runners (ubuntu / windows / macos) — no action.** Playwright is absent in CI by design (T-012 optional-peer degradation); tests never launch browsers, so no env declaration is needed or wanted in CI.
@@ -91,8 +91,8 @@ Consequences:
 
 | Layer | Mechanism | What it guarantees |
 |---|---|---|
-| Shell level | per-platform env declaration (macOS `.zshrc` landed; Linux `.zshenv` convention; Windows `setx` user-level) | interactive and non-interactive shells resolve the same canonical store |
-| Runner level | `contained-run.ts` v1.3.0 default (`~/Library/Caches/ms-playwright` darwin / `~/.cache/ms-playwright` linux when unset; caller override wins) | browser-gated suites run under scratch-HOME containment without per-invocation plumbing |
+| Shell level | per-platform env declaration (macOS `.zshrc` landed; Linux `~/.profile` primary; Windows `setx` user-level) | interactive and non-interactive shells resolve the same canonical store |
+| Runner level | `contained-run.ts` v1.3.1 default (`~/Library/Caches/ms-playwright` darwin / `~/.cache/ms-playwright` linux / `%LOCALAPPDATA%\ms-playwright` win32 when unset; caller override wins) | browser-gated suites run under scratch-HOME containment without per-invocation plumbing |
 | Package level | root + co-deck `optionalDependencies: playwright ^1.65.1`, lockfile-tracked | one playwright version across the fleet; `bun install` can no longer prune the install; both resolve the same browser revision |
 | Disk level | one chromium build in the machine-global store (bun-managed package cache hardlinks into `node_modules`; browsers live once in the canonical cache) | no duplicated binaries; stale revisions are pruned, not accumulated |
 

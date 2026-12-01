@@ -5,13 +5,19 @@
  *
  * @version 1.0.0
  */
-import { describe, test, expect } from 'bun:test';
+import { afterAll, describe, test, expect } from 'bun:test';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
     parseSkillFrontmatter,
     parseAgentFrontmatter,
     detectDrift,
     deriveSkillsPlatform,
     deriveCommandPlatform,
+    countGeneratedStamps,
+    renderManifest,
+    writeManifest,
     type SkillInfo,
     type AgentInfo,
     type CommandInfo,
@@ -234,5 +240,52 @@ describe('parseAgentFrontmatter', () => {
     test('returns N/A when no tier block exists', () => {
         const { tier } = parseAgentFrontmatter('---\nname: x\n---\n');
         expect(tier).toBe('N/A');
+    });
+});
+
+describe('single Generated stamp invariant on regeneration (T-20261201-002)', () => {
+    const tmpDirs: string[] = [];
+    afterAll(() => {
+        for (const d of tmpDirs) rmSync(d, { recursive: true, force: true });
+    });
+
+    const sampleData = {
+        agents: [{ name: 'pm', file: 'agents/pm.md', tier: 'medium', model: 'claude-sonnet-5-5', last_modified: '2026-12-01' }],
+        skills: [{ name: 'sync', version: '1.0.0', status: 'active', location: 'skills/sync/SKILL.md', platform: 'workspace', triggers: ['sync'], owner: 'pm' }],
+        scripts: [{ name: 'audit.ts', version: '2.75.0', location: 'scripts/audit.ts', dependencies: ['fs'] }],
+        commands: [{ name: 'sync', file: '.claude/commands/sync.md', platform: 'all', skill_integration: 'sync' }],
+        driftIssues: [],
+    };
+
+    test('renderManifest emits exactly one **Generated** header line', () => {
+        const rendered = renderManifest(sampleData);
+        expect(countGeneratedStamps(rendered)).toBe(1);
+    });
+
+    test('writeManifest replaces a pre-existing 7-stamp file in place with a single stamp and stays single on repeated runs', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'manifest-stamp-'));
+        tmpDirs.push(dir);
+        const manifestFile = join(dir, 'VERSION_MANIFEST.md');
+        const sevenStamps = [
+            '# VERSION_MANIFEST.md',
+            '',
+            '**Generated**: 2026-11-30T12:50:20.484Z',
+            '**Generated**: 2026-11-30T17:09:44.681Z',
+            '**Generated**: 2026-11-30T17:14:15.147Z',
+            '**Generated**: 2026-11-30T17:14:38.444Z',
+            '**Generated**: 2026-11-30T17:17:23.924Z',
+            '**Generated**: 2026-11-30T17:29:17.592Z',
+            '**Generated**: 2026-11-30T19:13:11.335Z',
+            '**Manifest Version**: 1.0',
+            '',
+        ].join('\n');
+        writeFileSync(manifestFile, sevenStamps, 'utf-8');
+        expect(countGeneratedStamps(readFileSync(manifestFile, 'utf-8'))).toBe(7);
+
+        writeManifest(sampleData, manifestFile);
+        expect(countGeneratedStamps(readFileSync(manifestFile, 'utf-8'))).toBe(1);
+
+        writeManifest(sampleData, manifestFile);
+        expect(countGeneratedStamps(readFileSync(manifestFile, 'utf-8'))).toBe(1);
     });
 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.2.0
 // contained-run-env.test.ts — U-20261128-001: the env allowlist forwards
 // PLAYWRIGHT_BROWSERS_PATH when the caller sets it (v1.2.0 pass-through, like
 // BUN_INSTALL_CACHE_DIR), and the contained PATH carries the directory of the
@@ -8,6 +8,9 @@
 // cannot regress them. Each test spawns the real CLI on a temporary git project
 // (same harness as contained-run-manifest-dir.test.ts) and prints the child
 // environment for pinning.
+//
+// v1.2.0 (2026-12-01, T-20261201-007): pins defaultPlaywrightBrowsersPath() across
+// darwin, linux, and win32 (%LOCALAPPDATA%\ms-playwright + fallback).
 //
 // v1.1.0 (2026-11-30, design
 // docs/designs/2026-11-30-fleet-browser-consolidation-design.md §4.3): the
@@ -22,6 +25,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { defaultPlaywrightBrowsersPath } from '../../scripts/contained-run.ts';
 import { gitCleanEnv } from '../../scripts/lib/git-env.ts';
 import { assertCallerEnvSafeForGitFixtures, assertFixtureGitIdentity } from '../helpers/fixture-git.ts';
 
@@ -73,16 +77,25 @@ describe('contained-run — env allowlist (U-20261128-001)', () => {
     expect(env.pw).toBe('/tmp/contained-run-env-test-browsers');
   });
 
-  test('PLAYWRIGHT_BROWSERS_PATH defaults to the canonical store when the caller does not set it (v1.3.0)', () => {
+  test('PLAYWRIGHT_BROWSERS_PATH defaults to the canonical store when the caller does not set it (v1.3.1)', () => {
     const dir = project();
     const { exit, env } = run(dir, { PLAYWRIGHT_BROWSERS_PATH: '' });
     expect(exit).toBe(0);
-    // Same computation as the script: playwright's machine-global default.
-    const expected =
-      process.platform === 'darwin'
-        ? join(homedir(), 'Library', 'Caches', 'ms-playwright')
-        : join(homedir(), '.cache', 'ms-playwright');
-    expect(env.pw).toBe(expected);
+    expect(env.pw).toBe(defaultPlaywrightBrowsersPath());
+  });
+
+  test('defaultPlaywrightBrowsersPath resolves canonical store for darwin, linux, and win32 (T-20261201-007)', () => {
+    expect(defaultPlaywrightBrowsersPath('darwin', '/Users/dev')).toBe('/Users/dev/Library/Caches/ms-playwright');
+    expect(defaultPlaywrightBrowsersPath('linux', '/home/dev')).toBe('/home/dev/.cache/ms-playwright');
+    expect(defaultPlaywrightBrowsersPath('win32', 'C:\\Users\\dev', 'C:\\Users\\dev\\AppData\\Local')).toBe(
+      'C:\\Users\\dev\\AppData\\Local\\ms-playwright',
+    );
+    expect(defaultPlaywrightBrowsersPath('win32', 'C:\\Users\\dev', null)).toBe(
+      'C:\\Users\\dev\\AppData\\Local\\ms-playwright',
+    );
+    expect(defaultPlaywrightBrowsersPath('win32', 'C:\\Users\\dev', '')).toBe(
+      'C:\\Users\\dev\\AppData\\Local\\ms-playwright',
+    );
   });
 
   test('BUN_INSTALL_CACHE_DIR pass-through is unchanged', () => {
