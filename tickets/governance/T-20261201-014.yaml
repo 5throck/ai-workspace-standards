@@ -1,0 +1,45 @@
+schemaVersion: 1
+id: T-20261201-014
+kind: manual
+title: >-
+  co-learning: implement harness-assessment token governance Phases 0-3 per
+  approved design 2026-11-29-harness-assessment-token-governance-design
+priority: normal
+hub: co-learning
+description: >-
+  Implementation ticket (Design Gate passed; design APPROVED 2026-12-01 via
+  T-20261129-003 triage; registry id
+  2026-11-29-harness-assessment-token-governance-design, status approved; PR
+  5throck/co-learning#59 merge 3f8a7a0). Carries next_run_consumer: nightly
+  batch runner consumes this on its next pass. Mechanical-cap is a nightly
+  accounting matter, not a blocker for filing. Plan from design doc sections 2
+  and 4.1. Phase 0 (Stage 0): (a) extract the 65-prop :root block and the
+  [data-theme=dark] override block from
+  deliverables/harness-assessment/styles.css verbatim into
+  deliverables/harness-assessment/tokens.css, linked before styles.css in both
+  index.html and admin.html — value-preserving, no visual change; (b) set
+  docs/workspace-schema.json designLint.scanRoots to
+  ["deliverables/harness-assessment"] (gate currently SKIPs on the dead scaffold
+  default); (c) author docs/design.md stub (design-foundation section 4 record
+  shape) naming tokens.css as SSOT. Phase 1 (type scale): design-token-adoption
+  stage 1 — classify the 381 px literals into type-scale/spacing tokens,
+  value-preserving substitution. Phase 2 (color): stage 2 — classify 41 unique
+  hex / 86 occurrences, near-duplicate collapse with WCAG-contrast proof,
+  survivors promoted into a primitive layer feeding the existing semantic remap
+  (two-theme structure kept). Phase 3: radius/shadow completeness + allowlist
+  residue sweep; allowlist stays empty at Phase 0 and is adjudicated as residue
+  appears. Zero-build static site: no build tooling introduced. Owner: product
+  stream architect; ops stream consumes published themes only (stream-boundary
+  rule 1). Acceptance: gate verdict scan on the deliverables root; tokens.css
+  linked in both HTMLs; design.md stub present; audit green; each phase its own
+  PR. Note for ops stream (not this ticket): monthly ops-review cadence paused
+  after pack #1 (flagged in design doc section 6).
+status: backlog
+attempts: 0
+created_at: '2026-12-01T08:10:28.736+09:00'
+history:
+  - at: '2026-12-01T08:10:28.736+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: T-20261201-018
+kind: manual
+title: >-
+  co-game: extend Pac-Man a11y baseline variant-wide (template, ECS event bus,
+  ARIA live-region, reduced-motion, Pac-Man POWER HUD backfill)
+priority: normal
+hub: co-game
+description: >-
+  Follow-on implementation ticket 3 of 3 from approved Design Gate spec
+  2026-12-01-game-ui-token-baseline-design (T-20261129-004; PR
+  5throck/co-game#91 merge c447176;
+  docs/designs/2026-12-01-game-ui-token-baseline-design.md §2.3, §7 Ticket C).
+  Prerequisite: Tickets A & B (test-suites.json + token baseline). Plan: (1)
+  Author docs/ui-spec-a11y.template.md codifying Pac-Man §6 rules variant-wide
+  (multi-modal >=2 cues, PSE flash cap <=2Hz, WCAG AA >=4.5:1 HUD text,
+  keyboard-only + :focus-visible, prefers-reduced-motion, ARIA live regions,
+  [data-theme=high-contrast] toggle; per-entity tables stay per-game). (2) Add
+  typed GameStateEventBus (score, power_active, damage, stage_clear, pause,
+  game_over) to src/ecs/arcade-puzzle-template.ts with unit tests in
+  tests/arcade-puzzle-template.test.ts. (3) Add shared DOM ARIA live-region
+  announcer + high-contrast toggle + reduced-motion canvas guard used by portal
+  and game shells. (4) Close Pac-Man §6.2 POWER HUD indicator gap in
+  projects/pacman/src/renderers/HUDRenderer.ts and verify/check off §7
+  acceptance items. (5) Backfill ui-spec.md for portal, donkey-kong, and
+  bubble-bobble with per-entity differentiation tables and update
+  2026-12-01-game-ui-token-baseline-design to implemented once Tickets A-C land.
+  Acceptance: unit/a11y tests pass via test-runner.ts all, ADR-0070 preview
+  verified across default + high-contrast + reduced-motion, audit.ts green.
+status: backlog
+attempts: 0
+created_at: '2026-12-01T08:22:30.768+09:00'
+history:
+  - at: '2026-12-01T08:22:30.768+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

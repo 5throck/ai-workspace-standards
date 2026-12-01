@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: U-20261201-001
+kind: manual
+title: Upstream request from co-game
+priority: normal
+status: backlog
+attempts: 0
+created_at: 2026-12-01T08:09:52.679+09:00
+history:
+  - at: 2026-12-01T08:09:52.679+09:00
+    from: null
+    to: backlog
+result: null
+error: null
+upstream:
+  project: co-game
+  variant: co-game
+  template_version: 0.32.2
+  source: project/co-game
+  trust: untrusted
+  suspected_layer: L1
+  symptom: 'L0/L1 scripts/skill-lifecycle-audit.ts (v1.15.0) rejects hub-consumed skill scopes declared in variant.json `hub.consumes` / docs/workspace-schema.json `hub_topology.entries` and formats the allowed-scope list with a trailing empty pipe when KNOWN_VARIANT_NAMES is empty. Projects/co-game landed a local core-script fix in PR #90 (c273943, v1.16.0, T-20261201-011) with unit tests (tests/skill-lifecycle-audit-hub-scopes.test.ts), but L0/L1 remains at v1.15.0 — the next upgrade wave will overwrite co-game''s fix unless promoted to L0+L1.'
+  affected_paths:
+    - scripts/skill-lifecycle-audit.ts
+  identity_source: self_declared
+  repro: 'Run `bun scripts/skill-lifecycle-audit.ts` inside Projects/co-game (or any variant consuming hub skills via variant.json `hub.consumes` or docs/workspace-schema.json `hub_topology.entries`) against L1 v1.15.0 of scripts/skill-lifecycle-audit.ts. Observe 2 false-positive WARNs rejecting `scope: co-develop` on `test-driven-development` and `refactoring`, plus a trailing empty pipe in the allowed-scope list when KNOWN_VARIANT_NAMES is empty. Compare with Projects/co-game/scripts/skill-lifecycle-audit.ts v1.16.0 (PR #90, commit c273943) and tests/skill-lifecycle-audit-hub-scopes.test.ts.'
+  triage: inbox
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - identity:self_declared
+    - first_request_from_project
+    - info:in_last_delivery scripts/skill-lifecycle-audit.ts=false
+  dedupe_key: 3edfbd53f4d338d750ca98a0e83cc4a932c68de5b61d4b0814e4e3268d4ec422
+  duplicates:
+    - project: co-game
+      at: 2026-12-01T08:09:52.679+09:00

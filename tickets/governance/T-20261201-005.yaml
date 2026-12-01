@@ -1,0 +1,39 @@
+schemaVersion: 1
+id: T-20261201-005
+kind: manual
+title: >-
+  skill-graph-compat.ts frontmatterVersion folds only CRLF — align with
+  normalizeForHash lone-CR handling on next touch
+priority: low
+description: >-
+  Nightly review 2026-12-01 (slot C, deferred finding):
+  scripts/lib/skill-graph-compat.ts v1.3.0 normalizeForHash() folds lone-CR to
+  \n but frontmatterVersion() (line ~192) still only replaces \r\n, so a lone-CR
+  markdown file hashes cleanly while returning null for its frontmatter version.
+  Disposition per reviewer: defer to the next touch of skill-graph-compat.ts —
+  align the fold. Mirrored in templates/common/scripts/lib/skill-graph-compat.ts
+  (byte-identical pair).
+status: done
+attempts: 0
+created_at: '2026-12-01T04:14:41.958+09:00'
+history:
+  - at: '2026-12-01T04:14:41.958+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T07:16:17.904+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T07:16:17.922+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T07:51:38.282+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T07:58:31.234+09:00'
+    from: review
+    to: done
+result: >-
+  Landed root #2292: skill-graph-compat.ts v1.3.1 frontmatterVersion() folds
+  lone-CR matching normalizeForHash(); L1 mirror byte-identical;
+  hash-platform-stability tests 7/0.
+error: null

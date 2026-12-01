@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: T-20261201-017
+kind: manual
+title: >-
+  co-game: implement shared game-UI token baseline (Wave 1 portal + Wave 2
+  arcade games) and enable variant.json designLint.scanRoots
+priority: normal
+hub: co-game
+description: >-
+  Follow-on implementation ticket 2 of 3 from approved Design Gate spec
+  2026-12-01-game-ui-token-baseline-design (T-20261129-004; PR
+  5throck/co-game#91 merge c447176;
+  docs/designs/2026-12-01-game-ui-token-baseline-design.md §2.1-2.2, §7 Ticket
+  B). Prerequisite: Ticket A (test-suites.json + bubble-bobble/src/tests
+  relocation). Plan: (1) Author docs/design-tokens.game.template.css documenting
+  the 3-layer baseline (Primitive -> Semantic with [data-theme=high-contrast]
+  DESIGN-R2 color/shadow only + prefers-reduced-motion 0ms -> Component; zero
+  values copied from co-design). (2) Wave 1 (projects/portal): extract 13 :root
+  vars + 25 raw CSS literals into projects/portal/src/tokens.css (auto-excluded
+  by design-lint EXCLUDED_FILES), replace filter: brightness(1.15) with
+  color-mix semantic hover token, add :focus-visible rings on .game-card__play
+  and .game-viewer__back, map games.ts 3 cabinet accents to CSS token keys, set
+  project-root variant.json designLint.scanRoots to [src, projects/portal/src].
+  (3) Wave 2 (pacman, donkey-kong, bubble-bobble): create
+  projects/<game>/src/tokens.css for the 19 CSS findings, centralize
+  canvas-art/HUD literals into projects/<game>/src/tokens.ts or annotate
+  canvas-art lines with design-token-exempt: canvas-art-palette, expand
+  variant.json designLint.scanRoots to all 5 concrete roots [src,
+  projects/portal/src, projects/donkey-kong/src, projects/bubble-bobble/src,
+  projects/pacman/src]. (4) Add token-layer unit tests + ADR-0070 preview
+  verification. Acceptance: bun scripts/design-lint.ts CLEAN across all 5
+  configured roots (source: configured, 0 findings), audit.ts and all game tests
+  green.
+status: backlog
+attempts: 0
+created_at: '2026-12-01T08:22:30.730+09:00'
+history:
+  - at: '2026-12-01T08:22:30.730+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

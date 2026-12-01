@@ -1,0 +1,43 @@
+schemaVersion: 1
+id: T-20261201-003
+kind: manual
+title: >-
+  CHANGELOG structure housekeeping: root lacks [Unreleased] header;
+  templates/CHANGELOG 0.31.0 has duplicate ### Changed category
+priority: low
+description: >-
+  Nightly review 2026-12-01 (slot B, findings 4+5): (a) root CHANGELOG.md has no
+  ## [Unreleased] header (first ## [ is [2026-09-04] around line 783), so
+  changelog-duplicates.ts never scans the newest entries — add the header; (b)
+  templates/CHANGELOG.md released section ## [0.31.0] - 2026-11-27 contains TWO
+  ### Changed categories (duplicate-category defect inside a released section;
+  the duplicates gate is project-scoped so root+templates files escape it) —
+  merge into one; (c) while there: docs/index.md spec-id naming drift — the
+  fleet-browser design doc's Spec ID line says
+  2026-11-30-fleet-browser-consolidation while registry id is ...-design
+  suffixed (align in a docs pass). Mechanical docs housekeeping.
+status: done
+attempts: 0
+created_at: '2026-12-01T04:07:21.282+09:00'
+history:
+  - at: '2026-12-01T04:07:21.282+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T07:16:17.868+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T07:16:17.886+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T07:51:38.262+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T07:58:31.197+09:00'
+    from: review
+    to: done
+result: >-
+  Landed root #2292: root CHANGELOG.md gained ## [Unreleased] header (7
+  byte-identical 2026-09-16 cross-layer duplicates removed); templates/CHANGELOG
+  0.31.0 duplicate ### Changed merged; changelog-normalize --check 0 findings on
+  both files.
+error: null

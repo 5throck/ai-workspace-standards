@@ -11,7 +11,7 @@ title: >-
   on any fresh clone; verify-delivered-versions missed it because tree-presence
   passed on untracked files
 priority: high
-status: review
+status: done
 attempts: 0
 created_at: '2026-11-29T07:58:36.924+09:00'
 history:
@@ -24,5 +24,13 @@ history:
   - at: '2026-11-29T08:18:42.881+09:00'
     from: waiting
     to: review
-result: null
+  - at: '2026-11-29T16:11:48.684+09:00'
+    from: review
+    to: done
+result: >-
+  Merged: co-architect #421 (99f7d12, wall-exception), co-consult #143 (2c60fd1,
+  wall-exception), co-develop #226 (bf1dff5, wall-exception), co-export #81
+  (435278f, wall-exception), co-game #85 (3066d83, wall-exception), co-hr #40
+  (fc31860, wall-exception) — owner merge-everything 2026-11-29; battery 3/3 +
+  gitleaks clean per repo; verify-delivered-versions exit0 all 6
 error: null

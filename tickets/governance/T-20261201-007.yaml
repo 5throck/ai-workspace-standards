@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: T-20261201-007
+kind: manual
+title: >-
+  Browser consolidation completion: template co-deck playwright 1.63.0 drift,
+  contained-run Windows default, ADR-0108 Linux wording, .env.sample mirror
+priority: normal
+description: >-
+  Nightly review 2026-12-01 (slot A finding 3 + slot D cross-ref): (a)
+  templates/co-deck/package.json:24-26 still declares devDependencies playwright
+  1.63.0 — align to optionalDependencies playwright ^1.65.1 (ADR-0108
+  one-version guarantee; fresh co-deck scaffolds otherwise reintroduce a second
+  Chromium revision); (b) scripts/contained-run.ts:175-184 defaults
+  PLAYWRIGHT_BROWSERS_PATH for darwin/linux only — add Windows
+  %LOCALAPPDATA%\ms-playwright per ADR-0108 Decisions 1+4; (c) normalize
+  ADR-0108 Context (line 32) + design table (line 94) Linux wording to
+  ~/.profile-primary (Decision 3 already says so; also scrub machine-local
+  /Users/techcross path at design line 74); (d) templates/common/.env.sample
+  lacks the PLAYWRIGHT_BROWSERS_PATH= documentation the root .env.sample carries
+  — mirror it.
+status: done
+attempts: 0
+created_at: '2026-12-01T04:15:21.915+09:00'
+history:
+  - at: '2026-12-01T04:15:21.915+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T05:52:14.035+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T05:52:14.053+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T07:26:09.766+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T07:58:31.308+09:00'
+    from: review
+    to: done
+result: >-
+  Landed root #2291: templates/co-deck playwright → optionalDependencies
+  ^1.65.1; contained-run.ts v1.3.1 Windows %LOCALAPPDATA% default
+  (defaultPlaywrightBrowsersPath, 7/0 env tests incl. win32); ADR-0108/design
+  Linux ~/.profile normalized + machine-local path scrubbed;
+  templates/common/.env.sample mirror added.
+error: null

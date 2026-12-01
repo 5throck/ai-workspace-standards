@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: T-20261201-012
+kind: manual
+title: >-
+  validator-hardening: dependency-audit.ts skips scripts-scoped
+  package.json/bun.lock manifests (co-safety)
+priority: normal
+description: >-
+  Observed during 2026-12-01 nightly STEP E baseline review of
+  Projects/co-safety (HEAD cc58c88). scripts/dependency-audit.ts v1.2.0 (line
+  442) checks only root package.json and exits 0 with '[SKIP] no package.json at
+  repo root — no declared npm dependencies to audit', silently skipping
+  Projects/co-safety/scripts/package.json + scripts/bun.lock (js-yaml,
+  typescript, @types/node, @types/js-yaml). By contrast,
+  scripts/contained-run.ts v1.1.0 (design
+  2026-11-25-upgrade-runner-machinery-batch-design.md §4.9) already resolves
+  manifestDir falls back to the scripts-scoped package.json when the root manifest is absent. Fix: fall back to
+  scripts/package.json (and audit with cwd=scripts/ when root package.json is
+  absent) so scripts-scoped manifests are audited rather than skipped, keeping
+  root-manifest and lockfile-skip behavior unchanged.
+status: done
+attempts: 0
+created_at: '2026-12-01T04:19:39.636+09:00'
+history:
+  - at: '2026-12-01T04:19:39.636+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T07:16:17.976+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T07:16:17.994+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T07:51:38.322+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T07:58:31.384+09:00'
+    from: review
+    to: done
+result: >-
+  Landed root #2292: dependency-audit.ts v1.3.0 resolveManifestDir falls back to
+  scripts-scoped package.json/bun.lock (parity with contained-run v1.1.0); real
+  scan on co-safety audited scripts manifests — follow-up: it surfaced 3 HIGH
+  js-yaml 4.x advisories in co-safety scripts/bun.lock, fix dispatched to the
+  G/H train (bump ^5.5.0).
+error: null
