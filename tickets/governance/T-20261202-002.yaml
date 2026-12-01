@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: T-20261202-002
+kind: manual
+title: >-
+  co-export: point package.json test script to bun scripts/test-runner.ts all
+  instead of empty integration suite
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-02T03:09:21.454+09:00'
+history:
+  - at: '2026-12-02T03:09:21.454+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-02T08:35:01.887+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T08:35:01.905+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-02T08:35:01.923+09:00'
+    from: running
+    to: review
+  - at: '2026-12-02T08:35:17.497+09:00'
+    from: review
+    to: done
+result: 'Fix merged: co-export PR 90'
+error: null

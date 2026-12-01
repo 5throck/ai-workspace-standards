@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: T-20261202-008
+kind: manual
+title: >-
+  co-safety: render missing .gemini/commands/*.toml (7 command parity gaps) and
+  fill docs/project.md placeholders
+priority: low
+status: done
+attempts: 0
+created_at: '2026-12-02T03:16:36.875+09:00'
+history:
+  - at: '2026-12-02T03:16:36.875+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-02T08:35:02.205+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T08:35:02.223+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-02T08:35:02.241+09:00'
+    from: running
+    to: review
+  - at: '2026-12-02T08:35:17.956+09:00'
+    from: review
+    to: done
+result: 'Fix merged: co-safety PR 254'
+error: null
