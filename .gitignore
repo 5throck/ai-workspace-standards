@@ -150,9 +150,11 @@ services/co-workspace/data.bak-*/
 # Runtime-image staging for the hermes bake (build-runtime-image.sh) is local-only.
 services/co-workspace/docker/runtime-hermes/
 # co-deck visual-regression scratch (theme-visual-regression.browser.mjs regenerates
-# presentations/_smoke_test/ at run time; a committed copy leaked /Users/* absolute
-# paths into the template — T-20261011-011).
+# deliverables/_smoke_test/ at run time; legacy presentations/_smoke_test/ rule kept
+# alongside, plus guard against diff-slide-*.png landing in baselines — T-20261201-029).
 templates/co-deck/presentations/_smoke_test/
+templates/co-deck/deliverables/_smoke_test/
+templates/co-deck/docs/html-themes/baselines/**/diff-slide-*.png
 
 nul
 NUL

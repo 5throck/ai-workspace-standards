@@ -6,39 +6,19 @@ Reference screenshots for theme×style combinations, used by the visual regressi
 
 ```
 baselines/
-├── outline/
-│   ├── classic/          slide-1.png, slide-2.png
-│   ├── minimal/
-│   ├── premium-dark/
-│   ├── academic/
-│   └── visual-heavy/
-├── pitch/
-│   ├── classic/
-│   ├── minimal/
-│   └── premium-dark/
-├── pitch-enhanced/
-│   ├── classic/
-│   ├── minimal/
-│   ├── premium-dark/
-│   └── academic/
-├── vertical/
-│   ├── classic/
-│   ├── minimal/
-│   ├── premium-dark/
-│   ├── academic/
-│   └── visual-heavy/
-└── zen/
-    ├── classic/
-    ├── minimal/
-    ├── premium-dark/
-    └── academic/
+├── outline/         academic, classic, minimal, premium-dark, visual-heavy, white-bubble
+├── outlook/         academic, classic, minimal, premium-dark, visual-heavy, white-bubble
+├── pitch/           classic, minimal, premium-dark, white-bubble
+├── pitch-enhanced/  academic, classic, minimal, premium-dark, white-bubble
+├── vertical/        academic, classic, minimal, premium-dark, visual-heavy, white-bubble
+└── zen/             academic, classic, minimal, premium-dark, white-bubble
 ```
 
-Each `theme/style/` directory contains:
+32 captured theme×style pairs (64 PNGs). Each `theme/style/` directory contains:
 - `slide-1.png` — cover slide screenshot
 - `slide-2.png` — standard content slide screenshot
 
-Only **fully compatible** theme×style pairs have baselines. Partial and incompatible pairs are excluded.
+Pairs are derived automatically from each theme's `theme.json` (`compatible_styles` excludes partial and incompatible pairs; `test:visual` compares the 27 declared compatible pairs while capture mode writes all 32 non-partial/non-incompatible pairs). Only `slide-*.png` files belong here.
 
 ## Running Tests
 
@@ -61,17 +41,20 @@ UPDATE_BASELINES=1 bun test scripts/co-deck/tests/theme-visual-regression.test.t
 ### Animations
 Disabled via injected CSS (`animation-duration: 0s`, `transition-duration: 0s`) to ensure deterministic captures.
 
+### TTS Voice Determinism
+`theme-visual-regression.browser.mjs` (v0.3.1+) injects a deterministic `speechSynthesis.getVoices()` stub via `context.addInitScript()` (`Yuna (Premium)` `ko-KR`, `Samantha` `en-US`, `Kyoko` `ja-JP`) so host OS TTS voice enumeration order cannot leak into footer screenshots across Chromium builds or OS versions.
+
 ### Fonts
-System default fonts are used (no custom font download). This keeps baselines portable across machines with the same OS family.
+System default fonts plus project-local Pretendard font assets (when present) are used. Baselines stay reproducible across runs on the same OS family and Chromium build.
 
 ### Threshold
-Default: **0.5%** of total bytes. Configurable via environment variable:
+Default: **0.5%** per-pair pixel diff (`theme-visual-regression.browser.mjs` v0.3.0 / `theme-visual-regression.pixel-diff.mjs`, U-20261128-002). Exact-byte matches and same-size buffers fast-path; byte-length mismatches (such as DEFLATE re-encode jitter) fall through to 8-bit PNG pixel comparison at per-channel tolerance 8 (dimension mismatches and undecodable PNGs fail closed at `diffRatio = 1`). Configurable via environment variable:
 
 ```bash
 VISUAL_THRESHOLD=0.01 bun run test:visual
 ```
 
-If a comparison exceeds the threshold, the fresh screenshot is saved as `diff-slide-N.png` in the baseline directory.
+If a comparison exceeds the threshold, the pair is re-captured once (load-jitter retry, v0.2.0). A fresh screenshot that still exceeds the threshold is written under the transient `deliverables/_smoke_test/vr_fresh/<theme>/<style>/` directory (cleaned up at end of run). Diff copies are never stored in `baselines/`.
 
 ### Screenshot Timing
 After navigating to a slide, the test waits for `requestAnimationFrame` + 500ms before capturing, ensuring CSS transitions and layout have settled.
@@ -79,31 +62,23 @@ After navigating to a slide, the test waits for `requestAnimationFrame` + 500ms 
 ## Environment Notes
 
 - Baselines are **environment-specific** — they depend on system fonts, rendering engine version (Chromium), and OS.
-- Baselines were generated on Windows with Playwright's bundled Chromium.
+- Baselines were regenerated on **2026-12-01** on **macOS arm64** with Playwright **1.65.1** (`chromium-1255`) using the v0.3.1 deterministic TTS voice stub (`T-20261201-029`).
+- Both `Projects/co-deck` and `templates/co-deck` keep byte-identical `slide-*.png` baselines (64/64) under the single-vintage recapture policy.
 - If baselines are regenerated on a different OS or with a different Chromium version, they will differ from the originals.
 - For CI environments, generate baselines on the same platform used in CI to avoid false positives.
 
 ## Adding New Baselines
 
-### For a new theme/style combination
-
-1. Add the theme and style to the `FULLY_COMPATIBLE_PAIRS` array in
-   `scripts/co-deck/tests/theme-visual-regression.test.ts`
-2. Run `bun run test:visual:update` to capture baselines for the new pair
-3. Commit the new PNG files
-
-### For a new theme
-
-1. Ensure the theme's `theme.json` declares `compatible_styles`
-2. Add all fully compatible pairs to the test's pair list
-3. Capture baselines with `bun run test:visual:update`
-4. Commit
+1. Declare the pairing in the theme's `theme.json` (`compatible_styles`); pairs are derived from it automatically.
+2. Run `bun run test:visual:update` to capture baselines for the new pair.
+3. Run `bun run test:visual` **twice consecutively**; both runs must report zero failures.
+4. Commit the new `slide-*.png` files (and sync byte-identically to `templates/co-deck/docs/html-themes/baselines/` per the adjudicated-port rule).
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| All tests fail | Chromium version changed | Run `bun run test:visual:update` to regenerate |
-| Single pair fails | Intentional visual change | Review diff, then update: `bun run test:visual:update` |
-| "Playwright not installed" | Missing optional dep | `bun add -d playwright && bunx playwright install chromium` |
+| All tests fail | Chromium version changed | Run `bun run test:visual:update` to regenerate, then verify two consecutive `bun run test:visual` passes |
+| Single pair fails | Intentional visual change or font/browser shift | Review diff, then update: `bun run test:visual:update` |
+| "Playwright not installed" / skipped | Missing optional dep or stale Chromium build | `bun install && bunx playwright install chromium` |
 | Baselines auto-created on first run | No existing baseline | Normal behavior — review and commit the generated files |

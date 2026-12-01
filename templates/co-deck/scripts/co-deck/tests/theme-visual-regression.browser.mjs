@@ -1,4 +1,9 @@
-// @version 0.3.0
+// @version 0.3.1
+// v0.3.1 (2026-12-01, T-20261201-029): deterministic speechSynthesis.getVoices()
+//           stub via context.addInitScript() — pins the voice list to a fixed
+//           cross-platform set (Yuna (Premium) ko-KR, Samantha en-US, Kyoko ja-JP)
+//           so host OS TTS voice enumeration order (which shifted between
+//           chromium-1243 and chromium-1255) never leaks into footer screenshots.
 // v0.3.0 (2026-11-28, U-20261128-002): the size-mismatch early-return
 //           ("different size = definitely different", diffRatio 1) is replaced
 //           by a fall-through to a true pixel comparison
@@ -59,6 +64,14 @@ const CANONICAL_VIEWPORT = { width: 1280, height: 720 };
 const ANIMATION_DISABLE_CSS = `* { animation-duration: 0s !important; transition-duration: 0s !important; }`;
 const SLIDES_TO_CAPTURE = [1, 2]; // slide indices (1-based)
 const DEFAULT_THRESHOLD = 0.005; // 0.5% of total pixels
+// Fixed TTS voice list injected into every capture context so ppt-engine.js
+// _findVoice() (BCP-47 prefix scan) renders a deterministic footer voice label
+// regardless of host OS voices or Chromium build enumeration order.
+const DETERMINISTIC_TTS_VOICES = [
+  { name: 'Yuna (Premium)', lang: 'ko-KR', localService: true, default: true, voiceURI: 'Yuna (Premium)' },
+  { name: 'Samantha', lang: 'en-US', localService: true, default: false, voiceURI: 'Samantha' },
+  { name: 'Kyoko', lang: 'ja-JP', localService: true, default: false, voiceURI: 'Kyoko' },
+];
 
 // ── CLI arguments ──────────────────────────────────────────────────────
 
@@ -246,6 +259,30 @@ async function captureScreenshots(browser, theme, style, outputDir) {
     viewport: { ...CANONICAL_VIEWPORT },
     ignoreHTTPSErrors: true,
   });
+  await context.addInitScript((stubVoices) => {
+    const frozen = stubVoices.map((v) => Object.freeze({ ...v }));
+    const getVoices = () => frozen.slice();
+    if (typeof window.SpeechSynthesis !== 'undefined' && window.SpeechSynthesis.prototype) {
+      try {
+        Object.defineProperty(window.SpeechSynthesis.prototype, 'getVoices', {
+          configurable: true,
+          value: getVoices,
+        });
+      } catch {
+        // fall through to instance override
+      }
+    }
+    if (typeof window.speechSynthesis !== 'undefined') {
+      try {
+        Object.defineProperty(window.speechSynthesis, 'getVoices', {
+          configurable: true,
+          value: getVoices,
+        });
+      } catch {
+        window.speechSynthesis.getVoices = getVoices;
+      }
+    }
+  }, DETERMINISTIC_TTS_VOICES);
   const page = await context.newPage();
 
   try {
