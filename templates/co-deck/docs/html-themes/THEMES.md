@@ -207,7 +207,7 @@ A **style** controls color, font, and spacing via `styles/base.css` (shared foun
 | `academic` | 1.0.0 | active | `docs/html-themes/styles/academic/style.css` | `styles/academic/pdf_color_spec.json` | Research / thesis | 30% illustration panel |
 | `white-bubble` | 1.0.0 | active | `docs/html-themes/styles/white-bubble/style.css` | `styles/white-bubble/pdf_color_spec.json` | Zen storytelling — vivid photos + white bubble cards + orange keyword highlights (zen-only; derived from the 2008 "Corporate Culture Revolution" deck) | Full-bleed background + white bubble |
 
-> **`premium-dark` is the default style** as of 2026-06-22. Projects whose `lecture-profile.md` does not set `style` now render `premium-dark` (dark navy surfaces `#111827`/`#0B0F19` + gold accent `#D97706` + MaruBuri/Noto Serif KR typography + soft gold title glow via `--title-text-shadow`). Derived from the `kyobo_ax_2026` executive lecture deck; compatible with all themes.
+> **`premium-dark` is the default style** as of 2026-06-22. Projects whose `lecture-profile.md` does not set `style` now render `premium-dark` (dark navy surfaces `#111827`/`#0B0F19` + gold accent `#D97706` + MaruBuri/Noto Serif KR typography + soft gold title glow via `--title-text-shadow`). Derived from an executive lecture deck; compatible with all themes.
 >
 > **`classic` color-spec drift fix** (2026-06-22): `styles/classic/pdf_color_spec.json` previously held a dark palette (mismatched against `classic/style.css`'s light CSS). Corrected to the matching LIGHT palette so HTML (light) and PDF (light) are consistent. The displaced dark palette now lives under `styles/premium-dark/pdf_color_spec.json` where it belongs.
 

@@ -1,6 +1,6 @@
 ---
 # co-deck — Variant Configuration
-# Last Updated: 2026-12-01
+# Last Updated: 2026-12-02
 ---
 
 > Extends docs/context.md. This file IS the customization layer for this project.
@@ -219,7 +219,7 @@ A **style** is a CSS variable override file that controls color, font, and spaci
 | `academic` | `docs/html-themes/styles/academic/style.css` | Research / thesis | 30% illustration panel |
 | `white-bubble` | `docs/html-themes/styles/white-bubble/style.css` | Zen storytelling — one sentence per slide in a white bubble card, orange keyword highlights (zen-only) | Full-bleed background + white bubble |
 
-> **`premium-dark` is the default style** as of 2026-06-22 (replaces `classic`). Projects whose `lecture-profile.md` does not set `style` now render `premium-dark`. Derived from the `kyobo_ax_2026` executive lecture deck; compatible with all themes.
+> **`premium-dark` is the default style** as of 2026-06-22 (replaces `classic`). Projects whose `lecture-profile.md` does not set `style` now render `premium-dark`. Derived from an executive lecture deck; compatible with all themes.
 >
 > **`classic` color-spec drift fix** (2026-06-22): `styles/classic/pdf_color_spec.json` previously held a dark palette that mismatched its light CSS — corrected to the matching LIGHT palette. The dark palette now lives under `styles/premium-dark/pdf_color_spec.json`.
 
@@ -714,7 +714,7 @@ This ensures the same `agents/*.md` files work under Claude, Gemini, and any fut
 
 ---
 
-*co-deck.context.md version: 5.2 — updated 2026-12-01: Humanize External section pin v1.0.2 → v1.0.3 (commit `26c29a8`; package.json toolchain-pin delta over v1.0.2, issue #2288). Prior: 5.1 — updated 2026-11-30: no content change — Last-Updated stamp refresh only (sync-propagate artifact; the upgrade-project content-changed-vs-baseline guard requires a version advance for any template-side edit, so the stamp bump is versioned rather than reverted). Prior: 5.0 — updated 2026-11-29: 'Humanize External (Korean AI-tell lint)' section added with the 'LLM configuration (dormant)' subsection — external-config/humanize.env contract, adapter .env symlink materialization + the narrow doctrine amendment, D4 exit-4/degrade postures, V11 value-blind gate, ADR-0091 layering cross-reference (T-20261129-001, spec docs/designs/2026-11-28-external-llm-config-design.md). Prior: 4.9 — updated 2026-11-17: Structural Slide Rules item 2 added — videoLocal emission rule (slidedata producer contract; pool-checked `yt-<id>.mp4` → `videoLocal`, YouTube fallback automatic; U-20261116-009 PR-3).*
+*co-deck.context.md version: 5.3 — updated 2026-12-02: premium-dark note no longer names a private client deck (prose redaction). Prior: 5.2 — updated 2026-12-01: Humanize External section pin v1.0.2 → v1.0.3 (commit `26c29a8`; package.json toolchain-pin delta over v1.0.2, issue #2288). Prior: 5.1 — updated 2026-11-30: no content change — Last-Updated stamp refresh only (sync-propagate artifact; the upgrade-project content-changed-vs-baseline guard requires a version advance for any template-side edit, so the stamp bump is versioned rather than reverted). Prior: 5.0 — updated 2026-11-29: 'Humanize External (Korean AI-tell lint)' section added with the 'LLM configuration (dormant)' subsection — external-config/humanize.env contract, adapter .env symlink materialization + the narrow doctrine amendment, D4 exit-4/degrade postures, V11 value-blind gate, ADR-0091 layering cross-reference (T-20261129-001, spec docs/designs/2026-11-28-external-llm-config-design.md). Prior: 4.9 — updated 2026-11-17: Structural Slide Rules item 2 added — videoLocal emission rule (slidedata producer contract; pool-checked `yt-<id>.mp4` → `videoLocal`, YouTube fallback automatic; U-20261116-009 PR-3).*
 *co-deck.context.md version: 4.8 — updated 2026-11-16: header `Last Updated` refresh landed via the origin/main template sync (no substantive content change); version bumped so upgrade-project can distinguish old from new (CV-02 same-version-content-change).*
 *co-deck.context.md version: 4.5 — updated 2026-07-19: merged Architecture Principles (Why Multi-Agent, Harness Pattern, Layer Separation, AI Neutrality) from root ARCHITECTURE.md.*
 *co-deck.context.md version: 4.4 — updated 2026-08-17: handbook search index is manifest-driven (`search-manifest.json` → `build-search-index.ts` → `search-data.js`); validation layered and aggregated via `validate-handbook.ts` (8 check groups).*
