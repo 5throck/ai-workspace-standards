@@ -5,7 +5,14 @@
  * Replaces publish-to-template.ts (deprecated v1.8.0). Single authoritative script
  * for all L0→L1 propagation. Config-driven via propagation-map.json (SSOT for exclusions).
  *
- * @version 2.23.0
+ * @version 2.23.1
+ *
+ * v2.23.1 (2026-12-02, U-20261201-002 — spec
+ *          docs/designs/2026-12-02-root-dependency-free-audit-chain-design.md):
+ *          replaced js-yaml with the shared dependency-free loadYamlSubset
+ *          engine (scripts/helpers/pm-md-parser.ts) so audit.ts's spawned
+ *          test-platform-parity -> propagate-to-templates import chain runs
+ *          with js-yaml unresolvable.
  *
  * v2.23.0 (2026-11-06, T-20261106-004 class A — spec
  *          docs/designs/2026-11-06-validator-nightly-remediation-design.md):
@@ -214,7 +221,7 @@ import { parseScriptLayers, includeSkillInL1, includeScriptInL1 } from "./helper
 import { scrubConstitutionRefs } from "./lib/constitution-scrub.ts";
 import { isSelfManagedPath } from "./lib/self-managed-tools.ts";
 import { die } from "./lib/error-handling.ts";
-import * as yaml from "js-yaml";
+import { loadYamlSubset } from "./helpers/pm-md-parser.ts";
 import {
   findMarkerZones,
   extractMarkerZones,
@@ -476,7 +483,7 @@ export function extractSkillFrontmatterScope(content: string): string | undefine
   if (!fmMatch) return undefined;
 
   try {
-    const doc = yaml.load(fmMatch[1]);
+    const doc = loadYamlSubset(fmMatch[1]);
     if (!doc || typeof doc !== "object") return undefined;
     const scope = (doc as Record<string, unknown>).scope;
     return scope !== undefined ? String(scope).trim().toLowerCase() : undefined;

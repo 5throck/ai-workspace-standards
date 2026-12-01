@@ -1,5 +1,10 @@
 #!/usr/bin/env bun
-// @version 1.4.0
+// @version 1.4.1
+// v1.4.1 (2026-12-02, U-20261201-002 — spec
+//          docs/designs/2026-12-02-root-dependency-free-audit-chain-design.md):
+//          replaced js-yaml with the shared dependency-free loadYamlSubset
+//          engine (scripts/helpers/pm-md-parser.ts) so audit.ts's spawned
+//          agent-mirror parity gate runs with only the root manifest installed.
 // v1.4.0 (2026-11-28, U-20261128-003 — spec
 //          docs/designs/2026-11-28-sync-worktree-robustness-design.md §3):
 //          extends-pointer resolution goes through the shared canonical resolver
@@ -112,7 +117,7 @@ import { fileURLToPath } from "node:url";
 import { die } from "./lib/error-handling.ts";
 import { normalizeLineEndings } from "./lib/encoding-utils.ts";
 import { resolveExtendsTarget } from "./lib/extends-resolution.ts";
-import * as yaml from "js-yaml";
+import { loadYamlSubset } from "./helpers/pm-md-parser.ts";
 import { composeResolvedAgentContent } from "./helpers/resolve-pm-stub.ts";
 
 // Canonical long literals, declared once and referenced everywhere else
@@ -484,7 +489,7 @@ export function parseSsotAgent(
   let name = "";
   let description = "";
   try {
-    parsedFm = yaml.load(fm) as Record<string, unknown> | null;
+    parsedFm = loadYamlSubset(fm) as Record<string, unknown> | null;
     if (parsedFm && typeof parsedFm === "object") {
       if (typeof parsedFm.name === "string") name = parsedFm.name.trim();
       if (typeof parsedFm.description === "string") description = parsedFm.description.trim();

@@ -376,8 +376,8 @@ describe('stripL1BMetadata', () => {
     expect(content).not.toContain('formal_name');
     expect(content).not.toContain('variant: co-work');
     expect(content).toContain('phase: beta'); // inherited when present
-    expect(content).toContain("created: '2026-09-23'"); // js-yaml quotes date-like strings
-    expect(content).toContain("last_updated: '2026-09-23'");
+    expect(content).toContain('created: 2026-09-23'); // dumpYamlSubset emits ISO dates as plain strings
+    expect(content).toContain('last_updated: 2026-09-23');
     expect(content).toContain('governance: docs/lifecycle/agents/pm.md');
     expect(content).toContain('# PM body'); // body preserved
   });
@@ -387,6 +387,6 @@ describe('stripL1BMetadata', () => {
     stripL1BMetadata(pmPath, '2026-09-23');
     const content = fs.readFileSync(pmPath, 'utf8');
     expect(content).toContain('phase: production');
-    expect(content).toContain("created: '2026-09-23'");
+    expect(content).toContain('created: 2026-09-23');
   });
 });

@@ -1,6 +1,12 @@
 #!/usr/bin/env bun
 /**
  * Skill Relationship Graph Generator
+ * @version 2.3.1 (2026-12-02, U-20261201-002 — spec
+ *           docs/designs/2026-12-02-root-dependency-free-audit-chain-design.md):
+ *           replaced js-yaml with the shared dependency-free loadYamlSubset
+ *           engine (scripts/helpers/pm-md-parser.ts) so audit.ts's spawned
+ *           verify-skill-graph -> generate-skill-graph chain runs with only
+ *           the root package.json installed.
  * @version 2.3.0 (2026-11-30, U-20261130-003 — skillgraph-hash-platform-independence,
  *           spec docs/designs/2026-11-30-skillgraph-hash-platform-independence-design.md):
  *           the S2 variant-token compensation keyed its slug on basename(ROOT) — a
@@ -185,7 +191,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve, dirname, relative, basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { load as yamlLoad } from "js-yaml";
+import { loadYamlSubset as yamlLoad } from "./helpers/pm-md-parser.ts";
 import {
   contentHash,
   frontmatterVersion,

@@ -1,7 +1,10 @@
 #!/usr/bin/env bun
 /**
  * Orphan Reference Validator — Design Doc §6.2, Validator #4
- * @version 1.0.0
+ * @version 1.0.1
+ *
+ * v1.0.1 (2026-12-02, U-20261201-002): replaced js-yaml with loadYamlSubset from
+ * ../helpers/pm-md-parser.ts so audit.ts's dynamic validator import is dependency-free.
  *
  * Scans agent frontmatter for cross-references (handoff_to, required_skills)
  * and verifies that each referenced agent or skill has a corresponding file.
@@ -15,7 +18,7 @@
 
 import { join, basename } from "node:path";
 import { existsSync, readFileSync } from "node:fs";
-import * as yaml from "js-yaml";
+import { loadYamlSubset } from "../helpers/pm-md-parser.ts";
 import type { ValidatorContext, ValidatorDefinition, ValidatorResult, ValidationIssue } from "./types.ts";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -31,7 +34,7 @@ function parseFrontmatter(content: string): Record<string, any> {
   if (!match) return {};
 
   try {
-    return yaml.load(match[1]) as Record<string, any>;
+    return (loadYamlSubset(match[1]) as Record<string, any>) || {};
   } catch {
     return {};
   }

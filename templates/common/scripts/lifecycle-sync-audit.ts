@@ -29,7 +29,13 @@
  *          governance-hook presence arm (lib/hook-dedupe.ts v1.3.0) — missing and
  *          matcher-mismatch findings report at ERROR level.
  *
- * @version 1.24.0
+ * @version 1.24.1
+ * v1.24.1 (2026-12-02, U-20261201-002 — spec
+ *          docs/designs/2026-12-02-root-dependency-free-audit-chain-design.md):
+ *          replaced js-yaml with the shared dependency-free loadYamlSubset
+ *          engine (scripts/helpers/pm-md-parser.ts) so audit.ts's spawned
+ *          lifecycle-sync-audit, agent-lifecycle-audit, and skill-lifecycle-audit
+ *          gates run with only the root package.json installed.
  * v1.24.0 (2026-11-29, T-20261129-028 — spec
  *          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
  *          Check X's INTENTIONAL_CROSS_REFS gains `dev-sync:ticket` and
@@ -221,7 +227,7 @@ import { join, basename } from "node:path";
 import { execFileSync } from "node:child_process";
 import { cwd } from "node:process";
 import { createHash } from "node:crypto";
-import { load as loadYaml } from "js-yaml";
+import { loadYamlSubset as loadYaml } from "./helpers/pm-md-parser.ts";
 import { scrubConstitutionRefs } from "./lib/constitution-scrub.ts";
 import { parseIntentionalDuplicateLine } from "./helpers/markers.ts";
 import { analyzeClaudeHookDrift } from "./lib/hook-dedupe.ts";
