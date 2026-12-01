@@ -2321,8 +2321,8 @@
       "name": "safety-workflow-manager",
       "scope": "co-safety",
       "capability": "safety-workflow-manager",
-      "content_hash": "699ab1f9bba94d2c",
-      "version": "1.1.3",
+      "content_hash": "cbdc0d52d3994419",
+      "version": "1.1.4",
       "mirrors": [
         "templates/co-safety/agents/safety-workflow-manager.md"
       ]
@@ -8332,8 +8332,8 @@
         "templates/co-safety/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 5,
-        "last_used": "2026-11-30"
+        "sessions": 6,
+        "last_used": "2026-12-01"
       }
     },
     {
@@ -8804,8 +8804,8 @@
         "templates/common/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 5,
-        "last_used": "2026-11-30"
+        "sessions": 6,
+        "last_used": "2026-12-01"
       }
     },
     {
@@ -9500,8 +9500,8 @@
         ".hermes/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 5,
-        "last_used": "2026-11-30"
+        "sessions": 6,
+        "last_used": "2026-12-01"
       }
     },
     {
