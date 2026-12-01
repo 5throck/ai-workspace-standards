@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.0.1
+// @version 1.0.2
+// v1.0.2 (2026-12-01, issue #2288): co-deck humanize seed pin assertion
+//          v1.0.2/051fa7a → v1.0.3/26c29a8 — follows the compat-gated seed
+//          pin move (upstream v1.0.3 is a package.json toolchain-pin delta
+//          only; consumed surface byte-identical).
 // v1.0.1 (2026-11-27, T-20261127-007): co-deck humanize seed pin assertion
 //          v1.0.0/4860b0ec → v1.0.2/051fa7a — follows the compat-gated seed
 //          pin move (upstream v1.0.1 relocated the rule engine into engine/;
@@ -115,8 +119,8 @@ describe("clean-tree zero-B-10 rows (design §6.2)", () => {
     expect(seed.dependencies.map((d) => d.id).sort()).toEqual(["humanize", "quickdl"]);
     const humanize = seed.dependencies.find((d) => d.id === "humanize")!;
     expect(humanize.market_scope).toEqual(["ko-language"]);
-    expect(humanize.pin).toBe("v1.0.2");
-    expect(humanize.commit).toBe("051fa7a5944bd328c3853aec02e598237dd459a3");
+    expect(humanize.pin).toBe("v1.0.3");
+    expect(humanize.commit).toBe("26c29a8e14de685a7104eabf89453e1b9624bf81");
     expect(humanize.adapter).toBe("scripts/co-deck/humanize-adapter.ts");
     expect(humanize.compatibility_test).toBe("bun scripts/co-deck/humanize-adapter.ts selftest");
     const raw = JSON.parse(readFileSync(join(templatesDir, "co-deck", "variant.json"), "utf-8")) as {
