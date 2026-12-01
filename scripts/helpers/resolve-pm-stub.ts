@@ -1,5 +1,13 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0
+// v1.3.0 (2026-12-02, U-20261201-002 — spec
+//          docs/designs/2026-12-02-root-dependency-free-audit-chain-design.md):
+//          dropped the js-yaml import — root scripts must be dependency-free
+//          (project root package.json `dependencies: {}`; the CI audit job
+//          installs only the root manifest, so `bun scripts/audit.ts` failed
+//          at module load with `Cannot find package 'js-yaml'`). yaml.load and
+//          yaml.dump are replaced by the shared dependency-free loadYamlSubset
+//          and dumpYamlSubset engine in scripts/helpers/pm-md-parser.ts.
 // v1.2.0 (2026-09-25, registry & platform-policy completeness batch — spec
 //          docs/designs/2026-09-25-registry-policy-completeness-design.md R2.1):
 //          adds the pure, read-only `composeResolvedAgentContent(agentPath,
@@ -37,7 +45,7 @@
  */
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import * as yaml from "js-yaml";
+import { dumpYamlSubset, loadYamlSubset } from "./pm-md-parser.ts";
 import { isCanonicalPmStubBody } from "./scaffold-markers.ts";
 
 /** Render variant_overrides values into body text, dropping VARIANT-SECTION markers. */
@@ -137,10 +145,11 @@ export function composeResolvedAgentContent(
   const l1Body = l1FmMatch ? l1Content.slice(l1FmMatch[0].length) : l1Content;
   // Merge: stub frontmatter wins, missing L1 fields are filled in; `extends:` is
   // dropped — the body is inlined, so the pointer would dangle in the standalone
-  // project repo. No `schema` option — js-yaml v5 selects the default schema when
-  // `schema` is omitted.
-  const stubFm: Record<string, unknown> = (yaml.load(fmMatch[1]) as Record<string, unknown>) || {};
-  const l1Fm: Record<string, unknown> = l1FmMatch ? (yaml.load(l1FmMatch[1]) as Record<string, unknown>) || {} : {};
+  // project repo.
+  const stubFm: Record<string, unknown> = (loadYamlSubset(fmMatch[1]) as Record<string, unknown>) || {};
+  const l1Fm: Record<string, unknown> = l1FmMatch
+    ? (loadYamlSubset(l1FmMatch[1]) as Record<string, unknown>) || {}
+    : {};
   delete (stubFm as { extends?: unknown }).extends;
   for (const [k, v] of Object.entries(l1Fm)) {
     if (stubFm[k] === undefined && k !== "extends") stubFm[k] = v;
@@ -164,7 +173,7 @@ export function composeResolvedAgentContent(
   if (injectedSections.length > 0) {
     resolvedBody = `${resolvedBody.trimEnd()}\n\n${injectedSections.join("\n\n")}\n`;
   }
-  const mergedFm = "---\n" + (yaml.dump(stubFm) as string).trimEnd() + "\n---\n";
+  const mergedFm = "---\n" + dumpYamlSubset(stubFm).trimEnd() + "\n---\n";
   if (isProseStub) {
     const nonCanonical = opts.isCanonicalStubBody ? !opts.isCanonicalStubBody(body, variant) : false;
     return {
@@ -230,7 +239,7 @@ export function stripL1BMetadata(pmPath: string, projectDate = new Date().toISOS
   content = content.replace(/^# @resolved-from:.*\n/m, "");
   const match = content.match(/^---\n([\s\S]*?)\n---\n?/);
   if (match) {
-    const fm: Record<string, unknown> = (yaml.load(match[1]) as Record<string, unknown>) || {};
+    const fm: Record<string, unknown> = (loadYamlSubset(match[1]) as Record<string, unknown>) || {};
     const inherited = (fm.lifecycle ?? {}) as Record<string, unknown>;
     fm.lifecycle = {
       phase: inherited.phase ?? "production",
@@ -240,7 +249,7 @@ export function stripL1BMetadata(pmPath: string, projectDate = new Date().toISOS
     };
     delete fm.formal_name;
     delete fm.variant;
-    const newFm = "---\n" + (yaml.dump(fm) as string).trimEnd() + "\n---\n";
+    const newFm = "---\n" + dumpYamlSubset(fm).trimEnd() + "\n---\n";
     content = newFm + content.slice(match[0].length);
   }
   writeFileSync(pmPath, content, "utf8");

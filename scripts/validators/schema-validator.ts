@@ -1,7 +1,11 @@
 #!/usr/bin/env bun
 /**
  * Schema Validator — Validates agent, skill, and command frontmatter against JSON Schemas
- * @version 1.5.0
+ * @version 1.5.1
+ *
+ * v1.5.1 (2026-12-02, U-20261201-002): replaced js-yaml with loadYamlSubset from
+ *          ../helpers/pm-md-parser.ts so audit.ts's dynamic validator import is
+ *          dependency-free.
  *
  * v1.5.0 (2026-10-26, ADR-0102 scalar tier declaration, design
  *          2026-10-26-model-registry-platform-coverage-design §7): agent
@@ -25,7 +29,7 @@
 
 import { join, basename } from "node:path";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import * as yaml from "js-yaml";
+import { loadYamlSubset } from "../helpers/pm-md-parser.ts";
 import type { ValidatorContext, ValidatorDefinition, ValidatorResult, ValidationIssue } from "./types.ts";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -44,7 +48,7 @@ export function parseFrontmatter(content: string): Record<string, any> {
   if (!match) return {};
 
   try {
-    return yaml.load(match[1]) as Record<string, any>;
+    return (loadYamlSubset(match[1]) as Record<string, any>) || {};
   } catch {
     return {};
   }

@@ -1,4 +1,8 @@
-// @version 1.14.0
+// @version 1.14.1
+// v1.14.1 (2026-12-02, U-20261201-002 — spec docs/designs/2026-12-02-root-dependency-free-audit-chain-design.md):
+//          replaced js-yaml with the shared dependency-free loadYamlSubset
+//          engine (scripts/helpers/pm-md-parser.ts) so audit.ts's spawned
+//          VERSION_MANIFEST drift check runs with only the root manifest installed.
 // v1.14.0 (2026-12-01, T-20261201-002 — spec docs/designs/2026-12-01-validators-manifest-and-changelog-design.md):
 //          single-stamp write-path invariant + union-merge duplicate warning.
 //          Exported `renderManifest`, `countGeneratedStamps`, and `writeManifest`
@@ -149,7 +153,7 @@ import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { builtinModules } from "node:module";
 import { $ } from "bun";
-import * as yaml from "js-yaml";
+import { loadYamlSubset as yamlLoad } from "./helpers/pm-md-parser.ts";
 import { gitCleanEnv, gitCleanEnvForShell } from "./lib/git-env.ts";
 
 const MANIFEST_PATH = path.join("docs", "VERSION_MANIFEST.md");
@@ -337,7 +341,7 @@ export function parseSkillFrontmatter(content: string): {
 
   let doc: any;
   try {
-    doc = yaml.load(block);
+    doc = yamlLoad(block);
   } catch (err) {
     return { parseError: err instanceof Error ? err.message : String(err) };
   }

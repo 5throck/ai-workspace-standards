@@ -4,9 +4,9 @@
 
 - **Script**: generate-version-manifest
 - **Status**: active
-- **Version**: 1.14.0
+- **Version**: 1.14.1
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-01 (v1.14.0 — T-20261201-002: single-stamp write-path invariant (`renderManifest`, `countGeneratedStamps`, `writeManifest` exported) and `--check` duplicate-stamp warning; Prior: 2026-11-28 v1.13.0 — T-20261127-009: COMMAND_SKILL_EXEMPT gains security-check — variant-specific command dispatches agents/security-monitor.md and is command-only by design; the sanctioned exemption shape clears the drift row class fleet-wide. Prior: 2026-11-12
+- **Last Updated**: 2026-12-02 (v1.14.1 — U-20261201-002: replaced js-yaml with dependency-free loadYamlSubset from scripts/helpers/pm-md-parser.ts; Prior: 2026-12-01 v1.14.0 — T-20261201-002: single-stamp write-path invariant (`renderManifest`, `countGeneratedStamps`, `writeManifest` exported) and `--check` duplicate-stamp warning; Prior: 2026-11-28 v1.13.0 — T-20261127-009: COMMAND_SKILL_EXEMPT gains security-check — variant-specific command dispatches agents/security-monitor.md and is command-only by design; the sanctioned exemption shape clears the drift row class fleet-wide. Prior: 2026-11-12
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort — created 2026-10-26 with the current entry; full version detail lives in the SCRIPTS.md registry row.
 
 ## Created

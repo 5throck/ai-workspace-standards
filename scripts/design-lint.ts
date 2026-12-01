@@ -2,8 +2,13 @@
 /**
  * design-lint.ts — deterministic design-compliance lint (sub-check runner).
  * Runnable companion to the token-usage-lint and design-foundation specs.
- * @version 2.6.0
+ * @version 2.6.1
  *
+ * v2.6.1 (2026-12-02, U-20261201-002 — spec
+ *       docs/designs/2026-12-02-root-dependency-free-audit-chain-design.md):
+ *       replaced js-yaml with the shared dependency-free loadYamlSubset engine
+ *       (scripts/helpers/pm-md-parser.ts) so the CI audit job's spawned gate
+ *       runs with only the root package.json installed.
  * v2.6.0 (2026-11-23, U-20261123-001 — spec
  *       docs/designs/2026-11-23-design-lint-bracket-scope-and-fallback-chains-design.md):
  *       token-role-misuse scope restore + var() fallback chains — (1) G1
@@ -130,10 +135,10 @@
 
 import { existsSync, readFileSync, readdirSync, statSync, type Dirent } from "node:fs";
 import { join, relative } from "node:path";
-import { load as loadYaml } from "js-yaml";
+import { loadYamlSubset as loadYaml } from "./helpers/pm-md-parser.ts";
 import { isThemeOverridableGroup } from "./helpers/theme-token-policy.ts";
 
-const VERSION = "2.6.0";
+const VERSION = "2.6.1";
 
 /** Sub-check execution order (canonical; --check selections are re-sorted to this). */
 const CHECK_ORDER = [

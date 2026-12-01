@@ -55,7 +55,7 @@ describe("design-lint CLI flags", () => {
   test("--help exits 0 and documents the sub-check runner", async () => {
     const { exitCode, stdout } = await run("--help");
     expect(exitCode).toBe(0);
-    expect(stdout).toContain("design-lint.ts v2.6.0");
+    expect(stdout).toContain("design-lint.ts v2.6.1");
     expect(stdout).toContain("--allow"); // v2.5.0 (U-20261028-014): the allowlist passthrough is documented
     expect(stdout).toContain("token-role-misuse");
     expect(stdout).toContain("token-usage");
@@ -97,7 +97,7 @@ describe("design-lint --json contract", () => {
       checks: Array<{ name: string; status: string; findings: unknown[]; skipReason?: string }>;
     };
     expect(report.tool).toBe("design-lint");
-    expect(report.version).toBe("2.6.0");
+    expect(report.version).toBe("2.6.1");
     expect(report.checks.map((c) => c.name)).toEqual([
       "token-usage",
       "token-role-misuse",
