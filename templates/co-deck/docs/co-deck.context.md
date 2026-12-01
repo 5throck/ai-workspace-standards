@@ -1,6 +1,6 @@
 ---
 # co-deck — Variant Configuration
-# Last Updated: 2026-11-30
+# Last Updated: 2026-12-01
 ---
 
 > Extends docs/context.md. This file IS the customization layer for this project.
@@ -392,7 +392,7 @@ The external clone declared in `external-deps.json` (design `docs/designs/2026-1
 
 | id | upstream | pin | provides |
 |----|----------|-----|----------|
-| `humanize` | `5throck/Humanize` (MIT) | `v1.0.2` | local lint server (`serve.ts`, `engine/rules.js`) that detects Korean AI-tell patterns |
+| `humanize` | `5throck/Humanize` (MIT) | `v1.0.3` | local lint server (`serve.ts`, `engine/rules.js`) that detects Korean AI-tell patterns |
 
 It installs into the gitignored `external/<id>/` directory.
 
@@ -406,7 +406,7 @@ bun scripts/co-deck/humanize-adapter.ts selftest
 
 - Agents call `scripts/co-deck/humanize-adapter.ts` only — never a clone file directly — and never edit files inside `external/`.
 - The Step 1.6 lint is advisory: any server-side problem prints the reason and exits 0 — "lint unavailable, never a build blocker". The single exception is a MISSING clone (exit 1 with the install hint).
-- The pin `v1.0.2` (commit `051fa7a`, 2026-11-27) carries upstream v1.0.1's rule-engine relocation into `engine/` — the adapter's `RULES_ENTRY`/selftest contract follows the new layout.
+- The pin `v1.0.3` (commit `26c29a8`, 2026-12-01; package.json toolchain-pin delta over v1.0.2 — consumed surface byte-identical) carries upstream v1.0.1's rule-engine relocation into `engine/` — the adapter's `RULES_ENTRY`/selftest contract follows the new layout.
 
 ### LLM configuration (dormant — nothing wired today)
 
@@ -714,7 +714,7 @@ This ensures the same `agents/*.md` files work under Claude, Gemini, and any fut
 
 ---
 
-*co-deck.context.md version: 5.1 — updated 2026-11-30: no content change — Last-Updated stamp refresh only (sync-propagate artifact; the upgrade-project content-changed-vs-baseline guard requires a version advance for any template-side edit, so the stamp bump is versioned rather than reverted). Prior: 5.0 — updated 2026-11-29: 'Humanize External (Korean AI-tell lint)' section added with the 'LLM configuration (dormant)' subsection — external-config/humanize.env contract, adapter .env symlink materialization + the narrow doctrine amendment, D4 exit-4/degrade postures, V11 value-blind gate, ADR-0091 layering cross-reference (T-20261129-001, spec docs/designs/2026-11-28-external-llm-config-design.md). Prior: 4.9 — updated 2026-11-17: Structural Slide Rules item 2 added — videoLocal emission rule (slidedata producer contract; pool-checked `yt-<id>.mp4` → `videoLocal`, YouTube fallback automatic; U-20261116-009 PR-3).*
+*co-deck.context.md version: 5.2 — updated 2026-12-01: Humanize External section pin v1.0.2 → v1.0.3 (commit `26c29a8`; package.json toolchain-pin delta over v1.0.2, issue #2288). Prior: 5.1 — updated 2026-11-30: no content change — Last-Updated stamp refresh only (sync-propagate artifact; the upgrade-project content-changed-vs-baseline guard requires a version advance for any template-side edit, so the stamp bump is versioned rather than reverted). Prior: 5.0 — updated 2026-11-29: 'Humanize External (Korean AI-tell lint)' section added with the 'LLM configuration (dormant)' subsection — external-config/humanize.env contract, adapter .env symlink materialization + the narrow doctrine amendment, D4 exit-4/degrade postures, V11 value-blind gate, ADR-0091 layering cross-reference (T-20261129-001, spec docs/designs/2026-11-28-external-llm-config-design.md). Prior: 4.9 — updated 2026-11-17: Structural Slide Rules item 2 added — videoLocal emission rule (slidedata producer contract; pool-checked `yt-<id>.mp4` → `videoLocal`, YouTube fallback automatic; U-20261116-009 PR-3).*
 *co-deck.context.md version: 4.8 — updated 2026-11-16: header `Last Updated` refresh landed via the origin/main template sync (no substantive content change); version bumped so upgrade-project can distinguish old from new (CV-02 same-version-content-change).*
 *co-deck.context.md version: 4.5 — updated 2026-07-19: merged Architecture Principles (Why Multi-Agent, Harness Pattern, Layer Separation, AI Neutrality) from root ARCHITECTURE.md.*
 *co-deck.context.md version: 4.4 — updated 2026-08-17: handbook search index is manifest-driven (`search-manifest.json` → `build-search-index.ts` → `search-data.js`); validation layered and aggregated via `validate-handbook.ts` (8 check groups).*
