@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-02](2026-12-02.md) | fix(audit): accept hub-consumed skill scopes in skill-lifecycle-audit (U-20261201-001) |
 | [2026-12-01](2026-12-01.md) | docs(docs): workspace sync (1 file) |
 | [2026-12-01](2026-12-01.md) | chore(templates): workspace sync (36 files) |
 | [2026-11-30](2026-11-30.md) | feat(ticket-store): sanctioned mirror-store for fresh-worktree trains (T-20261129-028) |
@@ -17,9 +18,9 @@
 | [2026-11-26](2026-11-26.md) | chore(runner): 2026-11-26 nightly closeout — daily reports, orphan-sweep artifacts, memory block |
 | [2026-11-25](2026-11-25.md) | chore(runner): 2026-11-25 nightly — 0.30.0 wave to 4 more projects (co-abap merged CLEAN on real CI), 3 staged+held, 8 skipped with reasons |
 | [2026-11-25](2026-11-25.md) | chore(runner): land the 2026-11-24 interactive session records (DEC-20261124-02, tickets T-20261124-014 to 017, fleet test baseline design proposed) |
-| [2026-11-24](2026-11-24.md) | chore(runner): interactive follow-up — 12 of 13 fleet PRs merged, unlanded work landed, branches cleaned, fleet test baseline design proposed (awaiting approval) |
-| [2026-11-24](2026-11-24.md) | fix(skill-graph): key root-backfill invalidation on the graph commit, not HEAD (loop fix) |
-| [2026-11-24](2026-11-24.md) | chore(runner): 2026-11-24 nightly batch — 7 deliveries staged, 6 mirror fixes, 13 tickets, no merges (all PRs held for human merge) |
+| 2026-11-24 | chore(runner): interactive follow-up — 12 of 13 fleet PRs merged, unlanded work landed, branches cleaned, fleet test baseline design proposed (awaiting approval) |
+| 2026-11-24 | fix(skill-graph): key root-backfill invalidation on the graph commit, not HEAD (loop fix) |
+| 2026-11-24 | chore(runner): 2026-11-24 nightly batch — 7 deliveries staged, 6 mirror fixes, 13 tickets, no merges (all PRs held for human merge) |
 | 2026-11-23 | chore(tickets): land U-20261122-006/008/010 resolves + T-20261122-003/004 done moves (PR #2153 batch) |
 | 2026-11-22 | fix(gates): make drift-gate comparisons EOL-insensitive |
 | 2026-11-21 | chore(templates): workspace sync (15 files) |

@@ -9,7 +9,17 @@
  *   bun scripts/skill-lifecycle-audit.ts
  *   bun scripts/skill-lifecycle-audit.ts --json   # JSON output
  *
- * @version 1.15.0
+ * @version 1.16.0
+ *
+ * v1.16.0 (2026-12-02, U-20261201-001 — spec
+ *         docs/designs/2026-12-02-skill-lifecycle-audit-hub-scopes-design.md,
+ *         promoted from co-game PR #90 / T-20261201-011): accept hub-consumed
+ *         scopes in skill frontmatter `scope:` validation (resolves declared
+ *         consumed hubs from `variant.json` `hub.consumes` and
+ *         `docs/workspace-schema.json` `hub_topology.entries` consumers/
+ *         verticals for the current variant), and format the allowed-scope
+ *         list without a trailing empty pipe when `KNOWN_VARIANT_NAMES` is
+ *         empty. Guards top-level CLI execution under `import.meta.main`.
  *
  * v1.15.0 (2026-11-13, T-20261113-003, D4 of T-20261113-002; spec
  *         docs/designs/2026-11-13-skill-audit-self-managed-registry-design.md section 5):
@@ -185,6 +195,87 @@ const PROJECT_VARIANT_NAME = (() => {
   const m = readFileSync(tv, "utf-8").match(/^variant=(\S+)/m);
   return m ? m[1].trim() : "";
 })();
+// Resolve the variant name from variant.json (`name` field) when present —
+// checkout-dir invariant (worktrees/adoptions whose dir name != variant slug).
+const VARIANT_JSON_NAME = (() => {
+  const vj = join(ROOT, "variant.json");
+  if (!existsSync(vj)) return "";
+  try {
+    const parsed = JSON.parse(readFileSync(vj, "utf-8")) as { name?: unknown };
+    return typeof parsed?.name === "string" ? parsed.name.trim() : "";
+  } catch {
+    return "";
+  }
+})();
+// Resolve hub-consumed scopes declared for this variant (U-20261201-001):
+// (1) variant.json `hub.consumes` rows (`domain` / `hub_variant` or string entries),
+// (2) docs/workspace-schema.json `hub_topology.entries` whose `consumers` or
+//     `verticals` list includes this variant (`hub_variant` / `domain`).
+export function resolveHubConsumedScopes(rootDir: string, variantCandidates: readonly string[]): string[] {
+  const names = new Set(variantCandidates.filter(Boolean));
+  const scopes = new Set<string>();
+  const vj = join(rootDir, "variant.json");
+  if (existsSync(vj)) {
+    try {
+      const parsed = JSON.parse(readFileSync(vj, "utf-8")) as {
+        hub?: { consumes?: Array<string | { domain?: unknown; hub_variant?: unknown }> };
+      };
+      const consumes = parsed?.hub?.consumes;
+      if (Array.isArray(consumes)) {
+        for (const entry of consumes) {
+          if (typeof entry === "string" && entry.trim()) scopes.add(entry.trim());
+          else if (entry && typeof entry === "object") {
+            if (typeof entry.domain === "string" && entry.domain.trim()) scopes.add(entry.domain.trim());
+            if (typeof entry.hub_variant === "string" && entry.hub_variant.trim()) {
+              scopes.add(entry.hub_variant.trim());
+            }
+          }
+        }
+      }
+    } catch {
+      // Fail-open on unreadable variant.json
+    }
+  }
+  const schemaPath = join(rootDir, "docs", "workspace-schema.json");
+  if (existsSync(schemaPath) && names.size > 0) {
+    try {
+      const schema = JSON.parse(readFileSync(schemaPath, "utf-8")) as {
+        hub_topology?: {
+          entries?: Array<{
+            domain?: unknown;
+            hub_variant?: unknown;
+            verticals?: unknown;
+            consumers?: Array<{ variant?: unknown }>;
+          }>;
+        };
+      };
+      const entries = schema?.hub_topology?.entries;
+      if (Array.isArray(entries)) {
+        for (const entry of entries) {
+          const matchedVertical =
+            Array.isArray(entry.verticals) && entry.verticals.some((v) => typeof v === "string" && names.has(v));
+          const matchedConsumer =
+            Array.isArray(entry.consumers) &&
+            entry.consumers.some((c) => c && typeof c.variant === "string" && names.has(c.variant));
+          if (matchedVertical || matchedConsumer) {
+            if (typeof entry.hub_variant === "string" && entry.hub_variant.trim()) {
+              scopes.add(entry.hub_variant.trim());
+            }
+            if (typeof entry.domain === "string" && entry.domain.trim()) scopes.add(entry.domain.trim());
+          }
+        }
+      }
+    } catch {
+      // Fail-open on unreadable workspace-schema.json
+    }
+  }
+  return [...scopes].sort();
+}
+const HUB_CONSUMED_SCOPES = resolveHubConsumedScopes(ROOT, [
+  VARIANT_JSON_NAME,
+  PROJECT_VARIANT_NAME,
+  CURRENT_VARIANT_NAME,
+]);
 // Root-level (L0) skills in skills/ may declare a specific variant's name as
 // their scope even though the audit always runs from workspace root (where
 // CURRENT_VARIANT_NAME resolves to the workspace folder name, never a co-*
@@ -196,10 +287,18 @@ const KNOWN_VARIANT_NAMES = (() => {
     .filter((e) => e.isDirectory() && e.name.startsWith("co-"))
     .map((e) => e.name);
 })();
-function isValidScope(scope: string): boolean {
-  return ["workspace", "common", "variant", CURRENT_VARIANT_NAME, PROJECT_VARIANT_NAME, ...KNOWN_VARIANT_NAMES]
-    .filter(Boolean)
-    .includes(scope);
+export function buildAllowedScopes(extras: readonly string[]): string[] {
+  return [...new Set(["workspace", "common", "variant", ...extras].filter(Boolean))];
+}
+const ALLOWED_SCOPES = buildAllowedScopes([
+  CURRENT_VARIANT_NAME,
+  PROJECT_VARIANT_NAME,
+  VARIANT_JSON_NAME,
+  ...HUB_CONSUMED_SCOPES,
+  ...KNOWN_VARIANT_NAMES,
+]);
+export function isValidScope(scope: string, allowed: readonly string[] = ALLOWED_SCOPES): boolean {
+  return allowed.includes(scope);
 }
 
 // Detect if we're at workspace root or in a sub-project
@@ -792,7 +891,7 @@ function auditSkills(jsonMode = false): AuditResult {
       warnings.push({
         level: "warning",
         file: relPath,
-        message: `scope field has invalid value "${scopeMatch[1]}" — must be: workspace | common | variant | ${CURRENT_VARIANT_NAME} | ${KNOWN_VARIANT_NAMES.join(" | ")}`,
+        message: `scope field has invalid value "${scopeMatch[1]}" — must be: ${ALLOWED_SCOPES.join(" | ")}`,
       });
     }
 
@@ -1130,14 +1229,14 @@ Platform: ${PLATFORM}
   }
 }
 
-const result = auditSkills(jsonMode);
-
-if (jsonMode) {
-  printJsonResults(result);
-} else {
-  printResults(result);
-}
-
 if (import.meta.main) {
+  const result = auditSkills(jsonMode);
+
+  if (jsonMode) {
+    printJsonResults(result);
+  } else {
+    printResults(result);
+  }
+
   process.exit(result.errors.length > 0 ? 1 : 0);
 }
