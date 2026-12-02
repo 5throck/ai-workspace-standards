@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: T-20261202-012
+kind: manual
+title: >-
+  co-newbiz SEV1 containment residual: pre-purge history still reachable — local
+  refs/stash pins 10 commits carrying db/data sqlite/wal/shm backups, and GitHub
+  refs/pull/* heads are not rewritten by force-push
+priority: high
+status: done
+attempts: 0
+created_at: '2026-12-02T03:26:31.144+09:00'
+history:
+  - at: '2026-12-02T03:26:31.144+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-02T03:43:26.048+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T09:32:26.102+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-02T09:32:26.120+09:00'
+    from: running
+    to: review
+  - at: '2026-12-02T09:32:26.217+09:00'
+    from: review
+    to: done
+result: >-
+  Closed as risk accepted by owner 2026-12-02. co-newbiz was briefly public then
+  returned to private by the owner; owner states the exposed DB backups held
+  test data only (no real keys or personal data) - owner attestation, contents
+  not inspected by agents. GitHub: forks=0, sole collaborator. Local refs/stash
+  is empty; db backup blobs reachable from branches: 0; reachable only via
+  refs/pull/*: 27 blobs (1020 pull refs, GitHub-managed, not rewritable by
+  force-push). Optional follow-up: GitHub Support request to purge refs/pull/*
+  if the repo is ever re-published or access widened.
+error: null
