@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: T-20261202-019
+kind: manual
+title: >-
+  scripts/adopt-project.ts (about lines 661, 705, 1153-1162, 1293) still runs
+  graft build and a bunx @nanonets/graft fallback and never trail build, so on a
+  trail-only machine the index step always reports graft build unavailable;
+  align with new-project.ts (trail build) and the adopt-project SKILL.md. See
+  docs/designs/2026-12-02-template-graft-remnant-cleanup-design.md follow-up F1.
+priority: normal
+status: backlog
+attempts: 0
+created_at: '2026-12-02T18:58:31.530+09:00'
+history:
+  - at: '2026-12-02T18:58:31.530+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: T-20261202-018
+kind: manual
+title: >-
+  memory-union-verify (dev-sync step 3.88) recurrence of T-20261129-019: the
+  gate blocks syncs on append-only memory logs even after the named blocks are
+  restored verbatim (fused session-heading pair with a missing separator;
+  heading-plus-first-line matching flags a correct reorder as dropped), with no
+  acknowledge or baseline path; it blocked most of the 2026-12-02 PR train and
+  forced a hand-inserted separator in each PR. Needs documented satisfaction
+  semantics, a matcher that accepts a verbatim restore, a separator auto-repair
+  or owner-acknowledge path, and corrected remedy text.
+priority: high
+status: backlog
+attempts: 0
+created_at: '2026-12-02T18:58:31.494+09:00'
+history:
+  - at: '2026-12-02T18:58:31.494+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

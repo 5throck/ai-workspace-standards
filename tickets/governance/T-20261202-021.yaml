@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: T-20261202-021
+kind: manual
+title: >-
+  upgrade-project overwrites docs/security.md from the common template for
+  variant projects, so a variant-specific Dependency Overrides section (seen in
+  the co-design copy) is dropped or flagged as a conflict; decide the owning
+  home for variant-specific dependency-override text. See
+  docs/designs/2026-12-02-security-docs-consolidation-design.md.
+priority: normal
+status: backlog
+attempts: 0
+created_at: '2026-12-02T18:58:31.600+09:00'
+history:
+  - at: '2026-12-02T18:58:31.600+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
