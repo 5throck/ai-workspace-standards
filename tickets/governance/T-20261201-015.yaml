@@ -27,12 +27,23 @@ description: >-
   If rejected, revert action: single-file follow-up PR restoring the
   pre-delivery v1.3.0 bytes recorded in the delivery manifest projectHash.
   Delivery status: INCOMPLETE per verify gate until ratified.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-01T08:22:21.004+09:00'
 history:
   - at: '2026-12-01T08:22:21.004+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-02T10:20:10.940+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T10:20:10.963+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-02T10:20:10.984+09:00'
+    from: review
+    to: done
+result: >-
+  Owner ratified: delivery adjudicated strict-superset/engine-equivalent; diff
+  verified against merged PR; no project-authored content lost.
 error: null

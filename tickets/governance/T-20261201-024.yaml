@@ -32,12 +32,23 @@ description: >-
   per-file follow-up PR restoring the pre-delivery bytes recorded in the
   delivery manifest projectHash fields. Delivery status: INCOMPLETE per verify
   gate until ratified.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-01T08:44:17.018+09:00'
 history:
   - at: '2026-12-01T08:44:17.018+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-02T10:20:11.129+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T10:20:11.150+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-02T10:20:11.171+09:00'
+    from: review
+    to: done
+result: >-
+  Owner ratified: delivery adjudicated strict-superset/engine-equivalent; diff
+  verified against merged PR; no project-authored content lost.
 error: null
