@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.20.0
+// @version 1.21.0
+// v1.21.0 (2026-12-02): classify writes and record content receipts per ADR-0110.
 // v1.20.0 (2026-11-29, T-20261129-028 — spec
 //          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
 //          mirrorTicketStore(sourceRoot, targetRoot, opts) + planTicketStoreMirror
@@ -248,6 +249,7 @@ import {
 } from "./reprioritize.ts";
 import { kstDate, kstIso } from "./kst-time.ts";
 import { flockAvailable, tryLockExclusive, unlockExclusive } from "./flock.ts";
+import { appendContentReceipts, guardTicketWrite, type ContentReceipts } from "../lib/ticket-content-runtime.ts";
 
 const MAX_YAML_BYTES = 64 * 1024;
 const PRIORITY_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
@@ -276,6 +278,7 @@ function ticketPath(dir: string, id: string): string {
 }
 
 function writeTicketAtomic(dir: string, ticket: Ticket): void {
+  guardTicketWrite(ticket as unknown as Record<string, unknown>);
   mkdirSync(dir, { recursive: true });
   const finalPath = ticketPath(dir, ticket.id);
   const tmpPath = `${finalPath}.tmp-${process.pid}-${Date.now()}`;
@@ -904,6 +907,7 @@ export interface CreateTicketOptions {
    * belongs to the human-facing CLI surface only (ticket.ts --allow-duplicate)
    * for the legitimate re-file-after-archive case. */
   allowDuplicate?: boolean;
+  contentReceipts?: ContentReceipts;
 }
 
 /** v1.15.0 (project-loss-hardening design §5.3c, DEC-20261104-02 ruling 5) —
@@ -1026,7 +1030,9 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
       result: null,
       error: null,
     };
+    appendContentReceipts(ticket as unknown as Record<string, unknown>, opts.contentReceipts);
     validateTicket(ticket);
+    guardTicketWrite(ticket as unknown as Record<string, unknown>);
     // v1.15.0: atomic create-with-content. linkSync atomically materializes the
     // FULLY-FORMED file at the final path and fails with EEXIST when the id was
     // taken concurrently — replacing both the wx probe and the content rename,
@@ -1176,6 +1182,7 @@ export interface MoveOptions {
   /** Outcome summary written to the ticket's `result` field on a `done` transition.
    * The CLI requires a non-empty value for `move <id> done` (T-20260912-023). */
   result?: string;
+  contentReceipts?: ContentReceipts;
 }
 
 /**
@@ -1211,6 +1218,7 @@ function moveTicketUnlocked(dir: string, id: string, to: Status, opts: MoveOptio
   if (isRetry) ticket.attempts = nextAttempts;
   if (to === "failed" && opts.error !== undefined) ticket.error = opts.error;
   if (to === "done" && opts.result !== undefined) ticket.result = opts.result;
+  appendContentReceipts(ticket as unknown as Record<string, unknown>, opts.contentReceipts);
   // v1.11.0 (U-20261006 runner batch): validate the mutated ticket BEFORE the
   // write. The schema invariants are read-path-only otherwise, so a move could
   // write a state (e.g. upstream inbox+waiting) that NO ticket.ts command could
@@ -1218,6 +1226,16 @@ function moveTicketUnlocked(dir: string, id: string, to: Status, opts: MoveOptio
   validateTicket(ticket);
   writeTicketAtomic(dir, ticket);
   return ticket;
+}
+
+export function addTicketContentReceipts(dir: string, id: string, receipts: ContentReceipts): Ticket {
+  return withTicketLock(dir, `content-ack:${id}`, () => {
+    const ticket = readTicket(dir, id);
+    appendContentReceipts(ticket as unknown as Record<string, unknown>, receipts);
+    validateTicket(ticket);
+    writeTicketAtomic(dir, ticket);
+    return ticket;
+  });
 }
 
 /** T-20261001-016 — PM triage of an upstream request (pm-gateway-workflow §3.12).
@@ -1283,6 +1301,7 @@ export function setUpstreamResolution(
   id: string,
   resolution: NonNullable<UpstreamBlock["resolution"]>,
   summary: string,
+  contentReceipts?: ContentReceipts,
 ): Ticket {
   return withTicketLock(dir, `resolve:${id}`, () => {
     const ticket = readTicket(dir, id);
@@ -1325,6 +1344,7 @@ export function setUpstreamResolution(
     }
     ticket.status = "done";
     ticket.result = summary;
+    appendContentReceipts(ticket as unknown as Record<string, unknown>, contentReceipts);
     // Keep attempts equal to its definition (failed → waiting hop count) — a failed
     // ticket re-entering through waiting adds one hop, same as moveTicket does.
     ticket.attempts = ticket.history.filter((h) => h.from === "failed" && h.to === "waiting").length;

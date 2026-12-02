@@ -2,7 +2,8 @@
 /**
  * pre-commit.ts — TS-based pre-commit hook.
  * Replaces the legacy bash/ps1 hooks.
- * @version 1.14.0
+ * @version 1.15.0
+ * v1.15.0 (2026-12-02): classify staged governance ticket blobs per ADR-0110.
  *
  * v1.14.0 (2026-11-07, spec docs/designs/2026-11-07-external-deps-standard-design.md
  *  §5.4 E3, DEC-20261107-02, T-20261107-005): check 4b — when the project-root
@@ -125,6 +126,18 @@ async function main() {
     );
     console.error("\x1b[33m[WARN]\x1b[0m Please use the /sync skill to commit and push changes.");
     process.exit(1);
+  }
+
+  // ADR-0110: the validator reads index blobs, not the mutable working tree.
+  if (
+    existsSync("scripts/validate-ticket-content.ts") &&
+    staged.some((f) => /^tickets\/governance\/(?:archive\/)?[TU]-\d{8}-\d{3,4}\.yaml$/.test(f))
+  ) {
+    const result = Bun.spawnSync([process.execPath, "scripts/validate-ticket-content.ts", "--staged"], {
+      stdout: "inherit",
+      stderr: "inherit",
+    });
+    if (result.exitCode !== 0) process.exit(1);
   }
 
   // 1. Auto-update Markdown "Last Updated" dates

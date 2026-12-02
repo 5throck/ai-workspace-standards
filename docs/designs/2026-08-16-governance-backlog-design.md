@@ -1,5 +1,7 @@
 # Design: Governance Backlog
 
+**Content addendum (ADR-0110):** tracked governance tickets contain generic wording or an opaque private-record pointer, never security-sensitive details. Follow [§9.10](../constitution/09-operations-workflow.md#910-security-sensitive-ticket-content).
+
 **Date**: 2026-08-16
 **Status**: Approved
 **Source**: brainstorming + meeting (`memory/meeting-2026-08-16-governance-backlog-design.md`)

@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.21.0
+// @version 1.22.0
+// v1.22.0 (2026-12-02): seed the ADR-0110 internal findings pointer.
 // v1.21.0 (2026-11-15, spec docs/designs/2026-11-15-co-deck-deliverables-migration-design.md):
 //          lecture-type scaffold seeds deliverables/ instead of presentations/ —
 //          the co-deck fleet consolidated deck projects under deliverables/<project>/
@@ -610,6 +611,8 @@ in their own subdirectories and are tracked in \`variant.json → skill_manifest
 ## Reporting a Vulnerability
 
 TODO: describe the disclosure process for this variant.
+
+Internal findings: follow docs/security.md and the ADR-0110 subsection of docs/context.md.
 
 ## Scope
 

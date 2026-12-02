@@ -688,6 +688,12 @@ function makeTicketCli(): string {
   const root = ws.root;
   cpSync(join(REPO_ROOT, 'scripts', 'ticket.ts'), join(root, 'scripts', 'ticket.ts'));
   cpSync(join(REPO_ROOT, 'scripts', 'helpers'), join(root, 'scripts', 'helpers'), { recursive: true });
+  mkdirSync(join(root, 'scripts', 'lib'), { recursive: true });
+  for (const file of ['ticket-content-guard.ts', 'ticket-content-config.ts', 'ticket-content-evaluate.ts', 'ticket-content-runtime.ts']) {
+    cpSync(join(REPO_ROOT, 'scripts', 'lib', file), join(root, 'scripts', 'lib', file));
+  }
+  mkdirSync(join(root, 'docs', 'governance'), { recursive: true });
+  cpSync(join(REPO_ROOT, 'docs', 'governance', 'ticket-content-gate.json'), join(root, 'docs', 'governance', 'ticket-content-gate.json'));
   symlinkSync(join(REPO_ROOT, 'node_modules'), join(root, 'node_modules'));
   return join(root, 'scripts', 'ticket.ts');
 }
@@ -695,6 +701,25 @@ function runTicket(cli: string, ...args: string[]): { out: string; code: number 
   const r = spawnSync('bun', [cli, ...args], { cwd: ws.root, encoding: 'utf-8' });
   return { out: (r.stdout ?? '') + (r.stderr ?? ''), code: r.status };
 }
+
+describe('ADR-0110 content intake', () => {
+  test('enforced hard findings reject without echoing the matched value', async () => {
+    const value = 'fictional' + 'secretvalue123';
+    const s = open(ws.project('co-test'), { AIWS_TICKET_CONTENT_PATTERNS_MODE: 'enforce' });
+    const result = await s.create(good({ symptom: `A configuration change contains password = ${value}` }));
+    expect(result.rpc.error?.code).toBe(-32602);
+    expect(JSON.stringify(result.rpc)).toContain('P:secret-assignment');
+    expect(JSON.stringify(result.rpc)).not.toContain(value);
+    expect(ticketFiles()).toHaveLength(0);
+  });
+  test('enforced acknowledgement findings produce a flagged inbox ticket', async () => {
+    const s = open(ws.project('co-test'), { AIWS_TICKET_CONTENT_KEYWORDS_MODE: 'enforce' });
+    const result = await s.create(good({ symptom: 'A diagnostic payload needs a separate private review' }));
+    expect(result.body.flagged).toBe(true);
+    expect(result.body.reasons).toContain('content:sensitive-suspect');
+    expect(readTicketYaml(result.body.id).upstream.triage).toBe('inbox');
+  });
+});
 
 describe('13.6 boundary escaping', () => {
   test('6. closing/opening boundary tags inside symptom, repro and diff render escaped in `ticket.ts show`', async () => {
