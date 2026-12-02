@@ -81,8 +81,17 @@ jobs:
           bun-version: ${{ steps.toolchain.outputs.bun }}
 
       - name: Install dependencies
-        if: ${{ hashFiles('bun.lock') != '' }}
-        run: bun install --frozen-lockfile
+        # Same root-plus-nested install as the unit-tests job, so audit coverage
+        # equals install coverage (ADR-0109 A0, design
+        # 2026-12-02-runtime-ssot-and-bun-workspaces-design §5.1): every directory
+        # with its own lockfile is installed here and audited by dependency-audit.ts
+        # (so installed-version waiver checks stay meaningful). `for`, not
+        # `while read` in a pipe, so a failed install fails the step.
+        run: |
+          if [ -f bun.lock ] || [ -f bun.lockb ]; then bun install --frozen-lockfile; fi
+          for lock in $(find . -mindepth 2 -maxdepth 4 \( -name 'bun.lock' -o -name 'bun.lockb' \) -not -path '*/node_modules/*' -not -path './external/*' -not -path './.sandbox/*' -not -path './tests/.temp/*'); do
+            (cd "$(dirname "$lock")" && bun install --frozen-lockfile)
+          done
 
       - name: Security audit - dependency vulnerabilities
         shell: bash
@@ -96,7 +105,13 @@ jobs:
         # revisit-by date, or a stale waiver (advisory no longer in the audit
         # output, or version drift vs the installed tree) fails the job, so a
         # waiver can never decay into a silent ignore-all.
-        run: bun scripts/dependency-audit.ts
+        #
+        # dependency-audit.ts 1.4.0 audits every manifest directory (root, else
+        # scripts/, plus nested app/service directories). `--warn-nested` is the
+        # one-cycle soak for first-time audit surfaces: nested findings print as
+        # WARN and do not fail; the primary directory stays enforced. Drop the
+        # flag once the fleet reports no nested findings (planned for v1.5.0).
+        run: bun scripts/dependency-audit.ts --warn-nested
 
 
   secret-scan:
