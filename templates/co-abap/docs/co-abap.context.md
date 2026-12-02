@@ -215,7 +215,7 @@ MCP servers are configured in `.mcp.json` (Single Source of Truth).
 
 > **Policy**: `.mcp.json` is tracked in git as a shared configuration template. It must NEVER contain credentials. All secrets must be stored in `.env` (gitignored). This is enforced by the pre-commit hook.
 
-> **Duplication Note**: MCP server definitions live across 6 surfaces — `.mcp.json`, `.claude/settings.json`, `.gemini/settings.json`, `.agents/mcp.json`, `.codex/config.toml`, and `opencode.json`. Drift between these surfaces is controlled by the mcp-proxy-routing parity gate in `scripts/validate-abap-platform-parity.ts` (no propagation script; keep all six in step when adding or retiring a server).
+> **Duplication Note**: MCP server definitions live across 7 surfaces — `.mcp.json`, `.claude/settings.json`, `.gemini/settings.json`, `.agents/mcp.json`, `.agents/mcp_config.json` (Antigravity project file, `abap` only), `.codex/config.toml`, and `opencode.json`. Drift between these surfaces is controlled by the mcp-proxy-routing parity gate in `scripts/validate-abap-platform-parity.ts` (no propagation script; keep all seven in step; the parity gate does not yet check `.agents/mcp_config.json` when adding or retiring a server).
 
 See `.mcp.json` for the complete server list.
 
@@ -621,7 +621,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 <!-- COMMON-CONTEXT:END -->
 
 ---
-*co-abap.context.md version: 1.3 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.2 — Data Access Rules DA-1..DA-8 restored (upstream request U-20261112-016; added 2026-10-10 at v1.1 in the source project and dropped by the 0.18.0 upgrade wave); vsp binary facts corrected to the pinned 2.60.0 install; ghost sync-mcp.ts registry row removed; migrated 2026-08-15*
+*co-abap.context.md version: 1.4 — Antigravity project MCP file `.agents/mcp_config.json` added (ADR-0111 PR-B); previous: 1.3 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.2 — Data Access Rules DA-1..DA-8 restored (upstream request U-20261112-016; added 2026-10-10 at v1.1 in the source project and dropped by the 0.18.0 upgrade wave); vsp binary facts corrected to the pinned 2.60.0 install; ghost sync-mcp.ts registry row removed; migrated 2026-08-15*
 *Source project: co-abap*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
