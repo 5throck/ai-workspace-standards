@@ -146,6 +146,7 @@ All numeric outputs in deliverables (aggregations, statistics, percentages, metr
 2. All new components require design system review from Design Lead. **[DESIGN-R1]**
 3. User testing findings must be logged to memory/ before design decisions are finalized.
 4. Theme presets (`tokens.json` → `themes`) override color and shadow tokens only — layout tokens (typography, spacing, borderRadius) are theme-invariant. Adding or changing a theme preset requires visual-designer approval, same as the base palette. **[DESIGN-R2]**
+5. When changing `playground/` dependencies, run its install and checks from `playground/`; its manifest is separate from the project root.
 
 ---
 
@@ -179,4 +180,4 @@ Key rules:
 
 ---
 
-*co-design.context.md version: 1.2 — theme-preset rule [DESIGN-R2] added, [DESIGN-R1] restored on Rule 2 (2026-08-25); previous: 1.1 normalized to canonical template structure*
+*co-design.context.md version: 1.3 — playground dependency workflow added; previous: 1.2 added the theme-preset rule [DESIGN-R2] and restored [DESIGN-R1] on Rule 2 (2026-08-25)*

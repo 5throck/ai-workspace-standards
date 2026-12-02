@@ -1,35 +1,64 @@
 # security.md
 
-Security policy and data sanitization rules for this project.
+Security policy for tracked project content and data sanitization.
 
-> For dev context, architecture, and agent instructions, see [context.md](context.md).
+> For project context, architecture, and agent instructions, see [context.md](context.md).
+> For private vulnerability disclosure, see the repository-root `SECURITY.md`.
 
 ---
 
-## Committed Files -Never Include
+## Tracked Configuration and Credentials
 
-Never commit .env, cookies.txt, .mcp.json, or local agent/MCP config files. 
-Note that only sample configurations containing zero secrets (such as .mcp.json.sample and .env.sample) may be tracked and committed.
+Never commit `.env`, browser-cookie exports, local-only agent or MCP configuration,
+or any configuration that contains a credential. Secret-free, project-owned
+configuration may be tracked when the project needs it; for example, a reviewed
+`.mcp.json` seed and `*.sample` files are allowed when they contain no credentials.
+
+Load credentials at runtime from environment variables, a managed secret store, or
+the operating-system keychain. Commit an `.env.sample` only when it documents
+required variable names without values. Keep actual values in ignored local files or
+the approved secret-management system.
 
 ---
 
 ## Sanitize Policy for Tracked Docs, Tests, and Examples
 
-The public repo must not contain concrete identifiers that tie code or docs to a live production system, a real user, or private infrastructure. 
+Use generic wording in public tracked content. Do not include any of these classes:
 
-**Never in tracked files:**
-- Real usernames -use TESTUSER, dmin
-- Real hostnames or IPs -use dev.example.local, 127.0.0.1, prod.example.com
-- Real passwords, API keys, bearer tokens, or secrets
-- Proprietary customer names or internal namespaces
+- A real client, customer, counterparty, or unique identifier such as a private
+  domain, hostname, or account identifier.
+- Credential material: a token, key, password, hash, cookie, or other secret value.
+- Details that would make an unfixed weakness exploitable, such as a proof of concept,
+  payload, raw scanner output, or an exploitable path.
+- Uncontained incident specifics, including what was exposed, where, when, or for how
+  long.
+- Personal data.
 
-**Operational scratch goes under gitignored paths (like scratch/)** -session notes, live database dumps, repros with real identifiers, debugging transcripts. If you need to reference it from a tracked doc, redact first.
+Use neutral placeholders such as `client A`, `dev.example.local`, and `TEST_USER`.
+Keep operational scratch, debugging transcripts, and material with real identifiers
+under an ignored path. Redact it before referring to it from a tracked file.
+
+---
+
+## Dependency Overrides
+
+The project manifest may set security floors for shared dependencies. Keep the
+following generic floors unless a reviewed project decision changes them:
+
+- `hono`: `>=4.12.25`
+- `esbuild`: `>=0.28.1`
+
+Record the current floor in `package.json` and review an override when its upstream
+package or the project's compatibility requirements change. Do not duplicate
+advisory-specific rationale in variant documentation.
 
 ---
 
 ## Pre-Commit Scan
 
-Before every commit, always review staged files to ensure no sensitive data is leaking.
-The workspace .githooks/pre-commit hook automatically scans for .env files and runs gitleaks if installed.
+Before every commit, review staged files for sensitive content. The workspace
+`.githooks/pre-commit` hook scans for `.env` files and runs gitleaks when available.
 
-Rule of thumb: "would a stranger reading this file be able to identify our private servers, customer identities, or bypass our authentication?" If yes, redact and move under gitignored paths.
+If a stranger reading a tracked file could identify a private system, person, or
+customer, or could bypass an authentication control, redact the material and keep the
+unredacted record out of the repository.
