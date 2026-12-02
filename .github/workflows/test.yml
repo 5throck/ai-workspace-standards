@@ -75,22 +75,25 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Security audit - dependency vulnerabilities
+      - name: Install nested manifests for the audit
+        # ADR-0109 A0: dependency-audit.ts audits every manifest directory, so the
+        # nested lockfile (services/co-workspace) must be installed for the
+        # installed-version waiver checks. templates/ fixtures carry their own
+        # locks and are excluded from discovery below.
         shell: bash
         run: |
-          # No `|| true` here: a bun audit command-level failure (network/registry
-          # outage) must fail the step loudly, not silently pass the gate.
-          if ! audit_output=$(bun audit 2>&1); then
-            echo "$audit_output"
-            echo "ERROR: bun audit command failed (infrastructure/registry error)."
-            exit 1
-          fi
-          echo "$audit_output"
-          if echo "$audit_output" | grep -qE '[1-9][0-9]* (high|critical)'; then
-            echo "ERROR: High or critical vulnerabilities found. See audit output above."
-            exit 1
-          fi
-          echo "Security check passed (no high/critical vulnerabilities)."
+          for lock in $(find . -mindepth 2 -maxdepth 4 -name 'bun.lock' -not -path '*/node_modules/*' -not -path './templates/*' -not -path './external/*' -not -path './.sandbox/*' -not -path './tests/.temp/*'); do
+            (cd "$(dirname "$lock")" && bun install --frozen-lockfile)
+          done
+
+      - name: Security audit - dependency vulnerabilities
+        shell: bash
+        # Replaces the inline `bun audit | grep` (which audited the root only, so
+        # services/co-workspace was never covered): fail on high/critical, loud
+        # failure on registry/infrastructure errors, waiver-aware. `--warn-nested`
+        # is the one-cycle soak for the first-time nested surface; drop it once
+        # clean (design 2026-12-02-runtime-ssot-and-bun-workspaces-design §5.1).
+        run: bun scripts/dependency-audit.ts --exclude templates --warn-nested
 
       - name: Secret scanning - gitleaks
         # Docker-container action — Linux runners only, hence the ubuntu-only
