@@ -1,0 +1,224 @@
+/**
+ * Ticket content classification for ADR-0110.
+ * Findings contain locations and metadata only, never the matching text.
+ * @version 1.0.0
+ */
+// @l2-propagate: false
+
+export type ContentFamily = "patterns" | "denylist" | "keywords";
+export type ContentVerdict = "HARD" | "ACK" | "DISPLAY";
+export type ContentMode = "off" | "shadow" | "enforce";
+
+export interface ContentFinding {
+  ruleKey: string;
+  family: ContentFamily;
+  verdict: ContentVerdict;
+  fieldPath: string;
+  occurrence: number;
+  spanLength: number;
+  overridable: boolean;
+  denylistLine?: number;
+}
+
+export interface SensitiveTerm {
+  term: string;
+  line: number;
+}
+
+interface Rule {
+  key: string;
+  family: ContentFamily;
+  verdict: ContentVerdict;
+  expression: RegExp;
+  overridable?: boolean;
+  validate?: (match: string) => boolean;
+}
+
+const placeholder =
+  /^(?:your[_-]?(?:api[_-]?)?(?:key|token|secret)(?:[_-]?here)?|replace[_-]?with[_-]?actual|example[._-]com|\$\{[^}]+\}|<[^>]+>)$/i;
+const excludedPaths = new Set(["upstream.dedupe_key", "upstream.request_sha256"]);
+const entropy = (value: string): number => {
+  const counts = new Map<string, number>();
+  for (const ch of value) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  return [...counts.values()].reduce((total, count) => {
+    const p = count / value.length;
+    return total - p * Math.log2(p);
+  }, 0);
+};
+
+const rules: Rule[] = [
+  {
+    key: "P:pem-private-key",
+    family: "patterns",
+    verdict: "HARD",
+    expression: /-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----/g,
+  },
+  {
+    key: "P:vendor-token",
+    family: "patterns",
+    verdict: "HARD",
+    expression:
+      /\b(?:AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|sk-ant-api03-[A-Za-z0-9_-]{93}|sk-proj-[A-Za-z0-9_-]{40,})\b/g,
+  },
+  {
+    key: "P:password-hash-format",
+    family: "patterns",
+    verdict: "HARD",
+    expression: /\$(?:2[aby]|argon2(?:id|i|d)|5|6)\$[^\s]+/g,
+  },
+  {
+    key: "P:url-credentials",
+    family: "patterns",
+    verdict: "HARD",
+    expression: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/@:]+:[^\s/@]+@[^\s/]+/gi,
+  },
+  {
+    key: "P:secret-assignment",
+    family: "patterns",
+    verdict: "HARD",
+    expression: /\b(?:password|secret|token|api[_ -]?key|client[_ -]?secret)\s*[:=]\s*["']?([^\s"',;]{8,})/gi,
+    validate: (match) => {
+      const value = match.replace(/^.*?[:=]\s*["']?/, "");
+      return !placeholder.test(value);
+    },
+  },
+  {
+    key: "P:jwt",
+    family: "patterns",
+    verdict: "HARD",
+    expression: /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g,
+    validate: (match) => {
+      try {
+        const json = JSON.parse(Buffer.from(match.split(".")[0], "base64url").toString("utf8"));
+        return !!json && typeof json === "object" && !Array.isArray(json);
+      } catch {
+        return false;
+      }
+    },
+  },
+  { key: "P:national-id", family: "patterns", verdict: "HARD", expression: /\b\d{6}-[1-4]\d{6}\b/g, overridable: true },
+  { key: "P:long-hex", family: "patterns", verdict: "ACK", expression: /\b[0-9a-f]{32,}\b/gi, overridable: true },
+  {
+    key: "P:high-entropy",
+    family: "patterns",
+    verdict: "ACK",
+    expression: /\b[A-Za-z0-9_+/-]{32,}={0,2}\b/g,
+    overridable: true,
+    validate: (match) => entropy(match) >= 4,
+  },
+  {
+    key: "P:short-hex",
+    family: "patterns",
+    verdict: "DISPLAY",
+    expression: /(?:\b(?:commit|sha|pin)\s*[:#]?\s*|@)[0-9a-f]{7,40}\b/gi,
+  },
+  {
+    key: "K:credential-handling",
+    family: "keywords",
+    verdict: "ACK",
+    expression:
+      /\b(?:stor(?:e|es|ed|ing)|deriv(?:e|es|ed|ing)|salt(?:s|ed|ing)?|validat(?:e|es|ed|ing)|leak(?:s|ed|ing)?)\s+(?:\w+\s+){0,3}(?:passwords?|credentials?|tokens?|secrets?|hash(?:es)?)\b/gi,
+  },
+  {
+    key: "K:vuln-detail",
+    family: "keywords",
+    verdict: "ACK",
+    expression:
+      /\b(?:exploit(?:ation|able|ed)?|proof[- ]of[- ]concept|poc|payload|injection(?:\s+in\s+\S+)?|CVE-\d{4}-\d{4,}\s+(?:in|on|affects)\s+\S+)\b/gi,
+  },
+  {
+    key: "K:personal-contact",
+    family: "keywords",
+    verdict: "ACK",
+    expression:
+      /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|(?<!\d)(?:\+\d{1,3}[ .-]?)?(?:\d{2,4}[ .-]){2}\d{3,4}(?!\d)/gi,
+    validate: (match) =>
+      !/(?:^|\.)noreply\./i.test(match.split("@")[1] ?? "") && !/@(?:example\.(?:com|org|net))$/i.test(match),
+  },
+];
+
+function textLeaves(value: unknown, path: string, out: Array<[string, string]>): void {
+  if (excludedPaths.has(path)) return;
+  if (typeof value === "string") {
+    out.push([path, value]);
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((v, i) => textLeaves(v, `${path}[${i}]`, out));
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const [index, [key, child]] of Object.entries(value).entries()) {
+      // Input keys are caller-controlled and may themselves contain sensitive
+      // material. Identify their value slots by index rather than echoing keys.
+      const childPath =
+        path === "inputs" || path.startsWith("inputs[") ? `${path}[${index}]` : path ? `${path}.${key}` : key;
+      textLeaves(child, childPath, out);
+    }
+  }
+}
+
+/** Classify only free-text surfaces. Inputs and upstream are scanned recursively. */
+export function classifyTicketContent(ticket: Record<string, unknown>, terms: SensitiveTerm[] = []): ContentFinding[] {
+  const leaves: Array<[string, string]> = [];
+  for (const key of ["title", "description", "inputs", "result", "error", "blocked_reason", "upstream"]) {
+    textLeaves(ticket[key], key, leaves);
+  }
+  if (Array.isArray(ticket.history)) {
+    ticket.history.forEach((entry, i) => {
+      if (entry && typeof entry === "object") {
+        for (const key of ["note", "reason"])
+          textLeaves((entry as Record<string, unknown>)[key], `history[${i}].${key}`, leaves);
+      }
+    });
+  }
+  const findings: ContentFinding[] = [];
+  for (const [fieldPath, text] of leaves) {
+    for (const rule of rules) {
+      let occurrence = 0;
+      for (const match of text.matchAll(rule.expression)) {
+        if (placeholder.test(match[0])) continue;
+        if ((rule.key === "P:long-hex" || rule.key === "P:high-entropy") && /^[a-f0-9]+$/i.test(match[0])) {
+          const before = text.slice(Math.max(0, (match.index ?? 0) - 24), match.index);
+          if (/(?:\b(?:commit|sha|pin)\s*[:#]?\s*|@)$/i.test(before)) continue;
+        }
+        if (rule.validate && !rule.validate(match[0])) continue;
+        occurrence++;
+        const verdict =
+          rule.key === "K:vuln-detail" && (ticket.sev === "SEV1" || ticket.sev === "SEV2") ? "HARD" : rule.verdict;
+        findings.push({
+          ruleKey: rule.key,
+          family: rule.family,
+          verdict,
+          fieldPath,
+          occurrence,
+          spanLength: match[0].length,
+          overridable: !!rule.overridable,
+        });
+      }
+    }
+    let denylistOccurrence = 0;
+    for (const { term, line } of terms) {
+      const normalized = term.normalize("NFKC").toLocaleLowerCase("und").trim();
+      if (!normalized) continue;
+      const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const bounded = /[\p{Script=Hangul}]/u.test(normalized)
+        ? escaped
+        : `(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`;
+      const pattern = new RegExp(bounded, "gu");
+      for (const match of text.normalize("NFKC").toLocaleLowerCase("und").matchAll(pattern)) {
+        findings.push({
+          ruleKey: "D:client-name",
+          family: "denylist",
+          verdict: "HARD",
+          fieldPath,
+          occurrence: ++denylistOccurrence,
+          spanLength: match[0].length,
+          overridable: true,
+          denylistLine: line,
+        });
+      }
+    }
+  }
+  return findings;
+}

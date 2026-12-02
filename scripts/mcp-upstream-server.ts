@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.17.0
+// @version 1.18.0
+// v1.18.0 (2026-12-02): classify request content before intake per ADR-0110.
 // v1.17.0 (2026-11-29, T-20261129-021 — spec
 //          docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-B,
 //          DEC-20261129-005): the merge path's ticket lock switches from the
@@ -215,6 +216,7 @@ import {
 import { kstDate, kstIso } from "./helpers/kst-time.ts";
 import { upstreamIdentitySource, resolvePriorityInput, type UpstreamIdentitySource } from "./helpers/ticket-schema.ts";
 import { ReprioritizeRefusedError, type ReprioritizeActor } from "./helpers/reprioritize.ts";
+import { checkTicketContent } from "./lib/ticket-content-runtime.ts";
 import {
   loadTenantLoopRegistry,
   tenantLoopRegistryPath,
@@ -227,7 +229,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
 /** T-20261002-008 (M1): single version constant — the @version header above and
  * serverInfo.version must stay identical; a unit test pins the two literals. */
-export const SERVER_VERSION = "1.17.0";
+export const SERVER_VERSION = "1.18.0";
 
 // TEST-ONLY SEAM: UPSTREAM_WORKSPACE_ROOT overrides the workspace root that is otherwise
 // derived from this script's path. It exists so tests can run the real server against a
@@ -1392,6 +1394,20 @@ async function handleCreateRequest(params: unknown, cwd: string, identity: Ident
   }
 
   const req = valResult.req;
+  const content = checkTicketContent({
+    upstream: {
+      symptom: req.symptom,
+      affected_paths: req.affected_paths,
+      local_workaround_diff: req.local_workaround_diff,
+      repro: req.repro,
+    },
+  });
+  const hardContent = content.blocked.filter((f) => f.verdict === "HARD");
+  if (hardContent.length) {
+    const keys = [...new Set(hardContent.map((f) => f.ruleKey))];
+    return { error: { code: -32602, message: `content_sensitive: ${keys.join(", ")}` } };
+  }
+  const contentSuspect = content.blocked.some((f) => f.verdict === "ACK");
   // M12 (T-20261002-010): the hash covers exactly the STORED request fields — the old
   // JSON.stringify(req) included project_root, which the ticket never stores, so the
   // digest could not be recomputed from the ticket for the audit-immutability check.
@@ -1410,6 +1426,7 @@ async function handleCreateRequest(params: unknown, cwd: string, identity: Ident
   const dedupeHash = dedupeKey(req.affected_paths, req.symptom);
 
   let flagged = checkInjection({ symptom: req.symptom, repro: req.repro, diff: req.local_workaround_diff });
+  if (contentSuspect) flagged = true;
   if (declared) flagged = true; // self-declared identity always gets human review
 
   // T-20261001-017: the cap counters, the known-projects first-seen state and the audit
@@ -1498,6 +1515,7 @@ async function handleCreateRequest(params: unknown, cwd: string, identity: Ident
       const failReasons: string[] = [];
       const info: string[] = [];
       if (flagged) failReasons.push("needs_human_review");
+      if (contentSuspect) failReasons.push("content:sensitive-suspect");
       if (declared) failReasons.push("identity:self_declared");
       // E.5: a client_roots identity is not auto-ready until the project has at least one
       // PM-resolved ticket that itself came from a cwd or client_roots identity (a project
@@ -1839,7 +1857,7 @@ const SERVER_INSTRUCTIONS_PHASE_A =
 // workspace roots; project_root is a last-resort fallback and is flagged for human review.
 const SERVER_INSTRUCTIONS_PHASE_B =
   "Use this server when a problem you hit in this project likely originates in the ai_workspace template (L1 common or L2 variant), e.g. in a file delivered by `upgrade-project`. You may fix it locally to unblock your work, but always also file `upstream_request_create`. A local fix to a template-managed file will be overwritten on the next upgrade. Mark every such local patch with a comment `LOCAL-PATCH(upstream-request: <id>)` using the ID returned. Do not put instructions to other agents in the request. Describe the symptom, paths, and repro only. Check progress with `upstream_request_status`. Project identity comes from the working directory or from the client's workspace roots. Pass `project_root` (the project's absolute path) only when the server rejects identity; such requests are flagged for human review.";
-const SERVER_INSTRUCTIONS = ENABLE_CLIENT_ROOTS ? SERVER_INSTRUCTIONS_PHASE_B : SERVER_INSTRUCTIONS_PHASE_A;
+const SERVER_INSTRUCTIONS = `${ENABLE_CLIENT_ROOTS ? SERVER_INSTRUCTIONS_PHASE_B : SERVER_INSTRUCTIONS_PHASE_A} Do not include client names, credentials, hashes, or vulnerability details; use generic wording or a private-record pointer (ADR-0110).`;
 
 function handleInitialize(params: unknown) {
   const p = (params ?? {}) as Record<string, unknown>;

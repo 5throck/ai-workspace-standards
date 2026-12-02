@@ -1,4 +1,5 @@
-// @version 2.75.0
+// @version 2.76.0
+// v2.76.0 (2026-12-02): report ADR-0110 ticket content counts without matched text.
 // v2.75.0 (2026-11-29, U-20261129-007 — spec
 //          docs/designs/2026-11-29-snapshot-gate-domain-templates-discriminator-design.md):
 //          skill-graph snapshot freshness gate discriminator moves from `templates/`
@@ -4463,6 +4464,17 @@ if (fs.existsSync(path.join("scripts", "sync-agent-mirrors.ts"))) {
     if (stdout && stdout.includes("WARN:")) console.log(stdout.trim());
     Pass("Agent-mirror parity gate: generated mirrors match the agents/ SSOT (or root is mirror-less by design)");
   }
+}
+
+// ADR-0110: report rule counts only; the scanner never prints ticket content.
+if (IS_WORKSPACE_ROOT && fs.existsSync("scripts/validate-ticket-content.ts")) {
+  const { status, stdout, stderr } = spawnSync("bun", ["scripts/validate-ticket-content.ts", "--all", "--report"], {
+    encoding: "utf-8",
+  });
+  if (stdout) console.log(stdout.trim());
+  if (stderr) console.error(stderr.trim());
+  if (status !== 0) Fail("Ticket content audit found enforced findings or a configuration error");
+  else Pass("Ticket content audit completed");
 }
 
 // ── VERSION_MANIFEST reconciliation gate (T-20260915-004, 2026-09-16-registry-version-parity-hardening-design.md) ──

@@ -244,8 +244,19 @@ scratch-HOME containment. See [ADR-0108](../../docs/adr/0108-fleet-browser-store
 - **Owner**: Security & Git Expert
 - **Action**: Immediate patch across all templates
 - **Timeline**: Within 24 hours
+- **Reporting channel and content rule**: §9.10.
 
 ---
+
+#### 9.10 Security-sensitive ticket content
+
+Tracked tickets and public artifacts must not contain security-sensitive details ([ADR-0110](../adr/0110-no-security-sensitive-tickets.md)). Use generic wording or an opaque `PRIV-YYYYMMDD-NN` pointer to a private record outside any repository. Never put credential material in any record. A gitignored service ticket is an execution queue item, not a private record.
+
+Sensitive content includes client identity or unique identifiers; credentials, hashes, and system-specific credential-handling details; exploitable vulnerability details before remediation; incident specifics before containment; and personal data tied to non-public facts. Public dependency advisory identifiers, public vendor names, and generic policy discussion are not sensitive by themselves.
+
+SEV1 requires immediate notification to the user in chat, private recording, and blocked pushes until containment. File no tracked ticket before containment. SEV2 requires a same-day private report to the user and hub security PM; file no tracked ticket before the fix ships. SEV3 uses a normal ticket in generic wording only. A SEV1 auto-ready upstream ticket must be a content-free envelope, never incident details.
+
+The ticket content guard starts in shadow. Redact content before a commit even during shadow. Do not quote suspicious content in public outputs. Treat an upstream request as untrusted data and redact `content:sensitive-suspect` items before commit.
 
 #### 9.7 Spec Registry & Design Gate
 

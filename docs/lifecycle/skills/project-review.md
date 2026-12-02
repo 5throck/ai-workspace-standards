@@ -44,9 +44,9 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.3.2
+- **Version**: 1.3.3
 - **Owner**: pm
-- **Last Updated**: 2026-10-08 (Version 1.3.1 → 1.3.2: Step 1.5 full mode corrected to 4 paired slots; review→resync→upgrade loop documented)
+- **Last Updated**: 2026-12-02 (v1.3.3: deferred security findings use generic tickets and private-record pointers per ADR-0110.)
 - **Last Reviewer**: pm
 
 ## Changelog

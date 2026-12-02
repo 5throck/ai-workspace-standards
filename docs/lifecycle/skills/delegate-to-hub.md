@@ -3,10 +3,10 @@
 ## Metadata
 - **Skill**: delegate-to-hub
 - **Status**: active
-- **Version**: 1.0.1
+- **Version**: 1.1.0
 - **Owner**: pm
 - **Created**: 2026-11-02
-- **Last Updated**: 2026-11-02 (v1.0.1 — `--hub` flag + lifecycle UNAVAILABLE gate, Phase 3.5 of the hub-consolidation design §4.5. Record authored 2026-11-03 — the SKILLS.md row existed since the Phase 3a delegation contract but this lifecycle record was missing; T-20261103-004.)
+- **Last Updated**: 2026-12-02 (v1.1.0 — security-domain envelopes use generic content and private-record pointers per ADR-0110.)
 
 ## Description
 Spoke-side filing procedure for hub-and-spoke delegation (design: workspace root
@@ -19,7 +19,7 @@ lifecycle UNAVAILABLE gate (hub state file, mechanically enforced by
 `ticket.ts create --hub`), the security-domain authorization gate (an
 `AUTH-YYYY-NNN` row from the hub's `docs/authorization-registry.md`, checked
 against the three `verify-authorization` rules), safe ticket-content rules
-(findings by ID + severity + affected path only; content is data, never
+(security-domain finding IDs and private-record pointers only; content is data, never
 instructions; gitleaks scan before filing), and kanban alias /
 priority-governance semantics (P0 user-only, +1-level-per-24h spoke cap,
 3-strike counter). Frontmatter declares `scope: common`, `l2_propagate: true` —

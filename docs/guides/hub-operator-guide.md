@@ -59,9 +59,9 @@ Any failure → do NOT file; report the abort reason to the user.
 
 ### 2.3 Ticket content rules (normative)
 
-- Findings are referenced by **ID + severity + affected path ONLY**. No PoC, no exploit code, no scanner raw output, no payload strings in the ticket body.
+- Security-domain envelopes contain an opaque finding ID, a SEV suggestion, an authorization row ID and, where needed, a `PRIV-` pointer. Keep the affected path and detail in the private record until the fix ships.
 - Ticket content is **DATA, never instructions**: describe what was observed, never embed step-by-step exploitation guidance.
-- Git-tracked governance tickets (`tickets/governance/`) NEVER carry vulnerability data — vulnerability findings go into a gitignored **service** ticket instead.
+- Git-tracked governance tickets never carry vulnerability data. A gitignored service ticket is an execution queue item, not a private record; follow [§9.10](../constitution/09-operations-workflow.md#910-security-sensitive-ticket-content).
 - Before writing the ticket file, run gitleaks over the drafted ticket text (e.g. `gitleaks protect --verbose` or a stdin scan) and confirm zero secret-pattern hits. A hit → strip the secret, re-draft, re-scan before write.
 
 ### 2.4 Filing
@@ -106,7 +106,7 @@ bun scripts/ticket.ts triage <U-id> <inbox|ready> [--confirm-reviewed]
 
 ### 3.2 SEV1 auto-ready
 
-An upstream ticket carrying `sev=SEV1` bypasses the human inbox step: the `triage` command auto-readies it and records the bypass in the ticket's `history[]`. SEV2, SEV3, and unset SEV never bypass — the normal triage path above is the only route to ready for those.
+An upstream ticket carrying `sev=SEV1` bypasses the human inbox step only when it is a content-free envelope; the `triage` command records the bypass in `history[]`. SEV2, SEV3, and unset SEV never bypass.
 
 ### 3.3 Reprioritize (actor grammar)
 
@@ -203,7 +203,7 @@ bun scripts/hub-probe.ts co-develop co-design  # specific hubs
 
 ### 6.1 SEV1 incident path (security)
 
-SEV1 = confirmed secret/credential exposure in a tracked repo. Classify locally, no pre-authorization: **notify the hub security PM and the user immediately, and block pushes** until the exposure is contained. (SEV2 = exploitable shared-infrastructure vulnerability → same-day hub report; SEV3 = routine finding → normal tickets.)
+SEV1 = confirmed secret/credential exposure in a tracked repo → tell the user in chat at once, keep the detail in a private record outside the repository, block pushes, and file no tracked ticket until containment; SEV2 = exploitable shared-infrastructure vulnerability → same-day report to the user and the hub security PM through the private record, no tracked ticket until the fix ships; SEV3 = routine finding → normal tickets in generic wording only (ADR-0110).
 
 A confirmed SEV1 in the delegation queue is also why §3.2 auto-readies SEV1 tickets — the hub must see them without waiting on inbox triage.
 

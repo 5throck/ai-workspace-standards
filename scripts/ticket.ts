@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.20.0
+// @version 1.21.0
+// v1.21.0 (2026-12-02): content acknowledgement and override receipt support.
 // v1.20.0 (2026-11-29, T-20261129-028 — spec
 //          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
 //          `mirror-store --from <workspaceRoot> [--dry-run]` — the sanctioned
@@ -163,6 +164,7 @@ import {
   reprioritizeTicket,
   autoReadySev1Ticket,
   DuplicateTicketError,
+  addTicketContentReceipts,
 } from "./helpers/ticket-store.ts";
 import { driftCheck } from "./helpers/ticket-drift.ts";
 import { dump } from "js-yaml";
@@ -224,6 +226,17 @@ function parseFlags(args: string[]): { positional: string[]; flags: Record<strin
     } else positional.push(args[i]);
   }
   return { positional, flags };
+}
+
+function contentReceipts(args: string[]): { acknowledgements: string[]; overrides: string[] } {
+  const result = { acknowledgements: [] as string[], overrides: [] as string[] };
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] !== "--content-ack" && args[i] !== "--content-override") continue;
+    const value = args[++i];
+    if (!value || value.startsWith("--")) fail("content receipt requires a rule@field#occurrence=value argument");
+    (args[i - 1] === "--content-ack" ? result.acknowledgements : result.overrides).push(value);
+  }
+  return result;
 }
 
 function fail(msg: string): never {
@@ -398,7 +411,7 @@ try {
         const t = createTicket(
           governanceDir,
           { kind: "manual", title, priority, not_before: notBefore, hub: hubName, description },
-          { allowDuplicate: flags["allow-duplicate"] === true },
+          { allowDuplicate: flags["allow-duplicate"] === true, contentReceipts: contentReceipts(rest) },
         );
         console.log(
           `✅ Created manual ticket ${t.id}: ${title}${notBefore ? ` (not before ${notBefore})` : ""}${hubName ? ` (hub ${hubName})` : ""}`,
@@ -423,7 +436,7 @@ try {
         const t = createTicket(
           ticketsDir,
           { kind: "service", service: serviceId, priority, inputs, hub: hubName },
-          { allowDuplicate: flags["allow-duplicate"] === true },
+          { allowDuplicate: flags["allow-duplicate"] === true, contentReceipts: contentReceipts(rest) },
         );
         console.log(`✅ Created service ticket ${t.id} for '${serviceId}'${hubName ? ` (hub ${hubName})` : ""}`);
       }
@@ -509,8 +522,23 @@ try {
         force: Boolean(flags.force),
         error: flags.error as string | undefined,
         result: flags.result as string | undefined,
+        contentReceipts: contentReceipts(rest),
       });
       console.log(`✅ ${id} -> ${moved.status}`);
+      break;
+    }
+    case "content-ack": {
+      const { positional } = parseFlags(rest);
+      if (!positional[0])
+        fail(
+          "usage: ticket.ts content-ack <id> --content-ack rule@field#occurrence=reason [--content-override rule@field#occurrence=decision]",
+        );
+      const receipts = contentReceipts(rest);
+      if (!receipts.acknowledgements.length && !receipts.overrides.length)
+        fail("at least one content receipt is required");
+      const { dir, id } = resolveTicketDir(positional[0]);
+      addTicketContentReceipts(dir, id, receipts);
+      console.log(`✅ ${id}: content receipt recorded`);
       break;
     }
     case "show": {
@@ -651,6 +679,7 @@ try {
           summary,
         },
         summary,
+        contentReceipts(rest),
       );
       console.log(`✅ ${id}: outcome=${outcome}, status=${t.status}, resolution recorded`);
       break;
@@ -987,7 +1016,7 @@ ${lanes
     }
     default:
       console.log(
-        "usage: bun scripts/ticket.ts <create|list|show|next|move|triage|resolve|reprioritize|board|doctor|archive|restore-file|mirror-store|repair-history> ...",
+        "usage: bun scripts/ticket.ts <create|list|show|next|move|content-ack|triage|resolve|reprioritize|board|doctor|archive|restore-file|mirror-store|repair-history> ...",
       );
       process.exit(cmd ? 1 : 0);
   }

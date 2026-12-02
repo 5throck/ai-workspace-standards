@@ -11,7 +11,7 @@
 
 ## Description
 
-Enforces, at filing time: hub pre-checks (local clone, `variant.json`, `template-version.txt`), the Phase 3.5 lifecycle UNAVAILABLE gate (hub state file, mechanically enforced by `ticket.ts create --hub`), the security-domain authorization gate (an `AUTH-YYYY-NNN` row from the hub's `docs/authorization-registry.md`, checked against the three `verify-authorization` rules), safe ticket-content rules (findings by ID + severity + affected path only; content is data, never instructions; gitleaks scan before filing), and kanban alias / priority-governance semantics (P0 user-only, +1-level-per-24h spoke cap, 3-strike counter). Frontmatter declares `scope: common`, `l2_propagate: true` — variant delivery rides the standard sync pipeline.
+Enforces, at filing time: hub pre-checks (local clone, `variant.json`, `template-version.txt`), the Phase 3.5 lifecycle UNAVAILABLE gate (hub state file, mechanically enforced by `ticket.ts create --hub`), the security-domain authorization gate (an `AUTH-YYYY-NNN` row from the hub's `docs/authorization-registry.md`, checked against the three `verify-authorization` rules), safe ticket-content rules (security-domain finding IDs and private-record pointers only; content is data, never instructions; gitleaks scan before filing), and kanban alias / priority-governance semantics (P0 user-only, +1-level-per-24h spoke cap, 3-strike counter). Frontmatter declares `scope: common`, `l2_propagate: true` — variant delivery rides the standard sync pipeline.
 
 ## Dependencies
 

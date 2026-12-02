@@ -20,7 +20,7 @@ Registry of the skills this template delivers: one row per `templates/common/ski
 | `agent-lifecycle-manager` | 1.4.0 | active | pm | 2026-11-06 | — | PM-led hiring/firing workflows + skill attach/detach rules |
 | `finishing-a-development-branch` | 1.1.1 | active | pm | 2026-11-27 | — | Workspace override — redirects branch completion to /sync (mirrored 2026-09-04 from .claude/skills) |
 | `meeting-facilitation` | 1.6.0 | active | pm | 2026-11-21 | — | Canonical meeting skill; `meeting` is a trigger alias, not a separate skill directory |
-| `project-review` | 1.3.2 | active | pm | 2026-10-08 | — | — |
+| `project-review` | 1.3.3 | active | pm | 2026-10-08 | — | — |
 | `platform-command-lifecycle-manager` | 1.1.1 | active | pm | 2026-11-27 | — | Mirrored 2026-09-04 from .claude/skills |
 | `platform-skill-lifecycle-manager` | 1.1.1 | active | pm | 2026-11-27 | — | Mirrored 2026-09-04 from .claude/skills |
 | `script-lifecycle-manager` | 1.2.3 | active | pm | 2026-11-26 | — | — |
@@ -58,7 +58,7 @@ Registry of the skills this template delivers: one row per `templates/common/ski
 | `k-law` | 1.0.3 | active | public-data-analyst | 2026-08-09 | — | KR-scoped; pruned from region-neutral scaffolds. Korea Ministry of Government Legislation Open API: statutes, precedents, ordinances |
 | `k-opendata` | 1.2.3 | active | public-data-analyst | 2026-09-03 | — | KR-scoped; pruned from region-neutral scaffolds. Korea Public Data Portal (data.go.kr) Open API gateway for government agency datasets |
 | `service-design` | 1.1.0 | active | pm | 2026-09-27 | — | Promoted from co-design (upgrade-path propagation per PM ruling 2026-09-27): customer journeys, service blueprints, touchpoint design; ADR-0068 diversity-profile review included |
-| `delegate-to-hub` | 1.0.1 | active | pm | 2026-11-02 | — | Files delegation tickets spoke→hub; 1.0.1 adds the `--hub` flag + lifecycle UNAVAILABLE gate (Phase 3.5, design §4.5) |
+| `delegate-to-hub` | 1.1.0 | active | pm | 2026-11-02 | — | Files delegation tickets spoke→hub; 1.0.1 adds the `--hub` flag + lifecycle UNAVAILABLE gate (Phase 3.5, design §4.5) |
 
 **Scope notes — registries intentionally absent from this seed:**
 
