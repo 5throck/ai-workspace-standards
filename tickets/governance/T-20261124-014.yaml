@@ -13,12 +13,42 @@ title: >-
   then re-run the CI workflow on main of every fleet repository and treat that
   run as the validation of record for those merges.
 priority: high
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-11-24T22:20:28.539+09:00'
 history:
   - at: '2026-11-24T22:20:28.539+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T11:26:53.945+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T11:26:53.971+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-01T11:27:03.750+09:00'
+    from: review
+    to: done
+result: >-
+  Validation of record complete 16/16 (2026-12-01). Billing recovered:
+  private-repo CI runs now execute real steps (T-20261123-007's direction was
+  correct; the runner_id 0 / steps 0 startup failures are gone). Final repo
+  closed: co-architect main run 46560721287 (merge d43b98c2 of PR #429,
+  push-triggered) is 4/4 green — Documentation Audit, Dependency Audit, Secret
+  Scan, Unit Tests all pass (Unit Tests (os) skip is the designed no-op: no
+  OS-tagged tests declared). CI-wave table had 15 green repos; co-architect was
+  the 16th and last, blocked by the js-yaml root-script dependency defect (the
+  audit job installs only the root package.json, dependencies {}) — fixed
+  dependency-free in PR #429 (CI run 46560498857 green; helpers/pm-md-parser.ts
+  v1.2.0 + resolve-pm-stub.ts v1.3.0 shared YAML-subset engine, plus the 5
+  audit-spawned gate scripts: lifecycle-sync-audit, generate-skill-graph,
+  generate-version-manifest, sync-agent-mirrors, design-lint). The 3
+  co-architect wall merges closed by this validation: #425 (8fc0dba), #426
+  (8638c20), #427 (d43d944) — git merge-base --is-ancestor vs green main
+  d43b98c2 returns YES for all three, so their test-integrity: unverified ledger
+  entries (DEC-20261124-01/02) are discharged. Ledger row recorded via
+  run-manifest.ts merge (co-architect#429 @ d43b98c2de, real, order 26, run
+  unified-2026-12-01-0400). Template-defect echo: U-20261201-002 (same js-yaml
+  contract violation is fleet-wide, currently masked by root-manifest js-yaml
+  entries in other projects; LOCAL-PATCH markers registered per ADR-0097).
 error: null

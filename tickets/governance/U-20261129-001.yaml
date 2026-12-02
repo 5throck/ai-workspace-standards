@@ -3,14 +3,31 @@ id: U-20261129-001
 kind: manual
 title: Upstream request from co-design
 priority: normal
-status: waiting
+status: done
 attempts: 0
-created_at: 2026-11-29T01:04:54.218+09:00
+created_at: '2026-11-29T01:04:54.218+09:00'
 history:
-  - at: 2026-11-29T01:04:54.218+09:00
+  - at: '2026-11-29T01:04:54.218+09:00'
     from: null
     to: waiting
-result: null
+  - at: '2026-12-01T09:08:13.932+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-01T09:08:13.932+09:00'
+    from: review
+    to: done
+result: >-
+  FIXED (L1/L2, DEC-20261129-003, spec 2026-11-29-designlint-scanroots-ssot).
+  Landed in ai_workspace PR #2249 (merge 34ae831dc, 2026-11-29; extended to
+  co-architect in PR #2257): templates/common/docs/workspace-schema.json
+  designLint.scanRoots=[] (enabled=true); per-variant configured scanRoots added
+  in templates/co-design/variant.json (playground/src) and
+  templates/co-game/variant.json (src); validate-templates.ts parity updated; no
+  gate/helper code changes and no forced standing-project migration per
+  DEC-20261129-003 OQ1-OQ4. Re-verified 2026-12-01:
+  tests/unit/design-lint-config-defaults.test.ts 12/12 pass; Projects/co-design
+  design-lint.ts v2.6.0 CLEAN (7 pass, 0 fail, 1 skip) and audit.ts design-lint
+  gate PASS. Ticket closed after 8250a139b restored the pre-resolution YAML.
 error: null
 upstream:
   project: co-design
@@ -19,13 +36,32 @@ upstream:
   source: project/co-design
   trust: untrusted
   suspected_layer: L1
-  symptom: 'In standalone scaffolded projects (every variant except co-design itself), the delivered docs/workspace-schema.json sets designLint.enabled=true with scanRoots=["templates/co-design/playground/src"]. The templates/ directory does not exist in an instantiated project checkout, so scripts/design-lint.ts never scans anything: the gate reports SKIP on every run despite being enabled. The v1.0.0 fallback in scripts/helpers/design-lint-roots.ts only rescues projects that have ./playground/src or ./src at the checkout root, so most variants keep a permanently inert "blocking" design-lint gate. Expected: the shipped default scanRoots should point at project-local paths that exist in the scaffolded layout, or delivery should instantiate variant-appropriate roots (some projects like co-newbiz/co-price override scanRoots themselves and work).'
+  symptom: >-
+    In standalone scaffolded projects (every variant except co-design itself),
+    the delivered docs/workspace-schema.json sets designLint.enabled=true with
+    scanRoots=["templates/co-design/playground/src"]. The templates/ directory
+    does not exist in an instantiated project checkout, so
+    scripts/design-lint.ts never scans anything: the gate reports SKIP on every
+    run despite being enabled. The v1.0.0 fallback in
+    scripts/helpers/design-lint-roots.ts only rescues projects that have
+    ./playground/src or ./src at the checkout root, so most variants keep a
+    permanently inert "blocking" design-lint gate. Expected: the shipped default
+    scanRoots should point at project-local paths that exist in the scaffolded
+    layout, or delivery should instantiate variant-appropriate roots (some
+    projects like co-newbiz/co-price override scanRoots themselves and work).
   affected_paths:
     - docs/workspace-schema.json
     - scripts/helpers/design-lint-roots.ts
     - scripts/design-lint.ts
   identity_source: cwd
-  repro: 'In any non-co-design project checkout (e.g. Projects/co-abap, Projects/co-safety): grep -A3 designLint docs/workspace-schema.json shows enabled=true, scanRoots=["templates/co-design/playground/src"]; run the audit pipeline step that invokes scripts/design-lint.ts and the verdict is SKIP with a no-scan-roots reason (also self-documented in scripts/helpers/design-lint-roots.ts header comment). Verified in co-abap, co-game, co-learning, co-work, co-news, co-safety on 2026-11-28.'
+  repro: >-
+    In any non-co-design project checkout (e.g. Projects/co-abap,
+    Projects/co-safety): grep -A3 designLint docs/workspace-schema.json shows
+    enabled=true, scanRoots=["templates/co-design/playground/src"]; run the
+    audit pipeline step that invokes scripts/design-lint.ts and the verdict is
+    SKIP with a no-scan-roots reason (also self-documented in
+    scripts/helpers/design-lint-roots.ts header comment). Verified in co-abap,
+    co-game, co-learning, co-work, co-news, co-safety on 2026-11-28.
   triage: ready
   flagged: false
   triage_reasons:
@@ -35,4 +71,22 @@ upstream:
   dedupe_key: bd82d196d1ea59f9fb95757224e9aa9ba64739adfa05a0fd923beee1b50bb8e9
   duplicates:
     - project: co-design
-      at: 2026-11-29T01:04:54.218+09:00
+      at: '2026-11-29T01:04:54.218+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2249
+    template_version: unreleased
+    summary: >-
+      FIXED (L1/L2, DEC-20261129-003, spec
+      2026-11-29-designlint-scanroots-ssot). Landed in ai_workspace PR #2249
+      (merge 34ae831dc, 2026-11-29; extended to co-architect in PR #2257):
+      templates/common/docs/workspace-schema.json designLint.scanRoots=[]
+      (enabled=true); per-variant configured scanRoots added in
+      templates/co-design/variant.json (playground/src) and
+      templates/co-game/variant.json (src); validate-templates.ts parity
+      updated; no gate/helper code changes and no forced standing-project
+      migration per DEC-20261129-003 OQ1-OQ4. Re-verified 2026-12-01:
+      tests/unit/design-lint-config-defaults.test.ts 12/12 pass;
+      Projects/co-design design-lint.ts v2.6.0 CLEAN (7 pass, 0 fail, 1 skip)
+      and audit.ts design-lint gate PASS. Ticket closed after 8250a139b restored
+      the pre-resolution YAML.

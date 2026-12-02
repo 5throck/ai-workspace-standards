@@ -7,12 +7,42 @@ title: >-
   beyond pacman (fleet design scan 2026-11-28; context:
   Projects/co-design/memory/2026-11-28.md)
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-11-29T01:13:35.469+09:00'
 history:
   - at: '2026-11-29T01:13:35.469+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T08:00:18.465+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T08:00:18.487+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T08:23:01.083+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T08:23:01.102+09:00'
+    from: review
+    to: done
+result: >-
+  PM triage + Design Gate complete. Ruling: APPROVED shared 3-layer game-UI
+  token baseline (DOM/HUD/portal chrome only, zero values copied from co-design;
+  per-game tokens.css/tokens.ts auto-excluded by design-lint), concrete
+  variant.json designLint.scanRoots across all 5 roots rolled in lockstep with
+  Wave 1 portal -> Wave 2 arcade games (correcting 2026-11-29 draft false claim
+  that scanRoots=[src] scanned projects/*/src; resolveDesignLintRoots does no
+  glob expansion; 313 findings measured: 60 DOM/UI chrome + 253 game/test TS),
+  variant-wide a11y extension from Pac-Man §6 (template + ECS GameStateEventBus
+  + ARIA/reduced-motion/high-contrast + Pac-Man POWER HUD backfill), and
+  ADR-0106 test-suites.json prerequisite (216 passing tests currently invisible
+  to test-runner.ts all). Design doc:
+  docs/designs/2026-12-01-game-ui-token-baseline-design.md; registry id:
+  2026-12-01-game-ui-token-baseline-design (status=approved; prior draft
+  2026-11-29-game-ui-token-baseline-design marked superseded). Landed: PR
+  5throck/co-game#91 merge c447176, real CI 4/4 green. Follow-on tickets:
+  T-20261201-016 (test-suites.json + bubble-bobble/src/tests relocation),
+  T-20261201-017 (token baseline Waves 1-2 + scanRoots), T-20261201-018 (variant
+  a11y extension + Pac-Man parity).
 error: null

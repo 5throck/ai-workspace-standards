@@ -27,12 +27,29 @@ description: >-
   2026-12-01-game-ui-token-baseline-design to implemented once Tickets A-C land.
   Acceptance: unit/a11y tests pass via test-runner.ts all, ADR-0070 preview
   verified across default + high-contrast + reduced-motion, audit.ts green.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-01T08:22:30.768+09:00'
 history:
   - at: '2026-12-01T08:22:30.768+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T09:15:35.365+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T09:15:35.385+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T09:19:26.931+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T09:19:26.949+09:00'
+    from: review
+    to: done
+result: >-
+  PR #95 merged (5b34423c7dc0aa5f2e4b77256f1ae4402e612b94);
+  docs/ui-spec-a11y.template.md + GameStateEventBus & a11y helpers in
+  src/ecs/arcade-puzzle-template.ts + Pac-Man POWER HUD & §7 checklist + ARIA
+  live regions + ui-spec.md backfill + design marked implemented; test-runner
+  all 222 pass, 0 fail; design-lint CLEAN; CI green.
 error: null

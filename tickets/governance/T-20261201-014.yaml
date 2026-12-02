@@ -34,12 +34,37 @@ description: >-
   linked in both HTMLs; design.md stub present; audit green; each phase its own
   PR. Note for ops stream (not this ticket): monthly ops-review cadence paused
   after pack #1 (flagged in design doc section 6).
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-01T08:10:28.736+09:00'
 history:
   - at: '2026-12-01T08:10:28.736+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T08:58:44.834+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T08:58:44.852+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T09:15:33.804+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T09:15:33.823+09:00'
+    from: review
+    to: done
+result: >-
+  Stage 0 landed in 5throck/co-learning#61 (merge d59bd8c, real CI green — run
+  46543429958: Dependency Audit, Documentation Audit, Secret Scan, Unit Tests
+  all pass): extracted 38 :root + 31 [data-theme=dark] custom properties (69
+  declarations, zero value changes) verbatim into
+  deliverables/harness-assessment/tokens.css; linked before styles.css in
+  index.html & admin.html; registered /tokens.css in server.js, Dockerfile, and
+  tests/lms-delivery.test.mjs; authored docs/design.md SSOT stub
+  (design-foundation §4 record shape); configured docs/workspace-schema.json
+  designLint.scanRoots=['deliverables/harness-assessment'] + tokenSources with
+  197-entry Stage-0 baseline ratchet allowlist (3 legacy token-role-misuse sites
+  inline-exempted; design-lint CLEAN 3 pass / 0 fail / 5 skipped; audit.ts PASS;
+  bun test 56 pass / 0 fail). Phases 1-3 follow-on retrofit tracked in
+  docs/design.md.
 error: null

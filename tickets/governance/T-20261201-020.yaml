@@ -28,12 +28,33 @@ description: >-
   2026-12-01-ui-spec-queue-triage-and-drift-reconciliation-design implemented
   once Orders 1-2 complete. Acceptance: docs-only PR; zero stale >14d spec-check
   WARNs on already-shipped specs; audit.ts --spec-check and CI green.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-01T08:29:37.148+09:00'
 history:
   - at: '2026-12-01T08:29:37.148+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T09:00:55.200+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T09:00:55.220+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T11:30:10.690+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T11:30:10.711+09:00'
+    from: review
+    to: done
+result: >-
+  Order 1 complete: 19/19 specs (4 UI + 15 approved) empirically verified via
+  merged-PR/test/artifact evidence and promoted to implemented via
+  spec-register.ts (0 superseded, 0 unimplemented); 0 stale >14d spec-check
+  WARNs remain (was 10); doc Status headers synced on 4 legacy docs; 19-row
+  evidence table in memory/2026-12-01.md. Landed PR 5throck/co-newbiz#1014 (head
+  5bf3e910, merge e1da2613) with real CI fully green after repairing a
+  pre-existing date-bomb in tests/unit/adr-0104.test.ts (hardcoded 2026-09-01
+  crossed gate-aging's 90-day window at 2026-12-01 UTC; fixture now rolling
+  now-10d, 8/8 local + CI pass).
 error: null

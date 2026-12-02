@@ -8,7 +8,7 @@ title: >-
   external-LLM design OQ5) plus two versions of accumulated divergence; needs
   operator-oversight wave, not an unattended run
 priority: normal
-status: review
+status: done
 attempts: 0
 created_at: '2026-11-29T07:20:10.967+09:00'
 history:
@@ -21,5 +21,51 @@ history:
   - at: '2026-11-29T10:20:00.551+09:00'
     from: waiting
     to: review
-result: null
+  - at: '2026-11-29T18:11:54.115+09:00'
+    from: review
+    to: review
+  - at: '2026-11-29T21:46:28.338+09:00'
+    from: review
+    to: done
+result: >-
+  Wave LANDED via PR #1007 (merged 629596a1, head c6555fd5, --match-head-commit;
+  12 checks green on real CI: Unit Tests pass — the red 'Suite not found: all'
+  flip proven (was FAILURE at eadbc731), e2e pass after axe-sweep budget
+  restore, coverage/lint/typecheck x3/Script Tests/Secret/Dependency/Docs pass,
+  Unit Tests (os) skipping per recorded optOut). Dispositions: the 49-row
+  adjudication + 1 PM-ruled residual = 50 decided files — 20 adopt-template
+  grants (19 table ADOPT-TEMPLATE rows + scripts/helpers/memory-union-verify.ts
+  1.7.0->1.8.0: byte-identical to template 1.7.0, zero project-authored delta,
+  PM ruling addendum), 28 PRESERVE-KEEP (designed ERROR-conflict rows stand;
+  consolidated port-to-template PR remains optional fleet polish per
+  adjudication), 2 MANUAL-MERGE (eadbc731: .gitignore + ci.yml engine-merged,
+  test-suites.json optOut). Dry-run confirm matched: remaining conflicts ==
+  exactly the 28 PRESERVE rows 1:1. Apply-only discoveries handled: (a) 10
+  platform skill mirrors (.agents/.claude/.codex/.gemini/.hermes x
+  decision-record/evidence-ledger) surfaced MARKER_LOSS because the SKILL MIRROR
+  SYNC pass does not execute in dry-run; delivered via grants per the
+  MARKER_LOSS guard condition verified (template mirrors 0 markers, project
+  mirrors 1 retired U-20261127-006 marker; content template-side since PR
+  #2208). (b) delivered audit.ts snapshot-freshness gate's templates/
+  discriminator collided with the project's domain templates/deliverables dir —
+  marker-registered LOCAL-PATCH U-20261129-007 (discriminator ->
+  templates/common, per the gate's own design intent) + upstream filed. (c) D3.1
+  auto-E5 refusal on ERROR dispositions passed via explicit --spec-exempt=E5
+  (sync-only category; recorded adjudication). (d) delivered runner v1.24.0
+  lacked the project axe-sweep FILE_TIME_BUDGETS row — CI TIMEOUT at 300092ms
+  (run 46260732555); row restored verbatim (suite 900s / test 60s; v1.10.0
+  evidence run 41258720879) as LOCAL-PATCH U-20261129-008 + upstream request for
+  a manifest-level per-file budget surface (ADR-0106 evolution). Post-delivery:
+  verify-delivered-versions 0 stale / 0 missing / 28 conflict (engine-preserved
+  = the adjudicated preserve set; exit 1 is the verifier's designed state while
+  preserves stand), external-deps verify 0 fail / 0 warn (humanize v1.0.2; V11
+  machinery adopted, no config declarations), test-runner visual PASS 2 files /
+  3 tests / 78s (v1.24.0 parses test-suites.json), bun run test:unit green in
+  dev-sync gates on every landing. Commits on #1007: eadbc731 (manual merges),
+  b876d713 (wave part 1, 77 files), f2923f3b (mirror part 2, 61 files), c6555fd5
+  (runner budget part 3, 5 files). End state: co-newbiz main at merge 629596a1
+  synced to origin, PR branch deleted, pre-existing memory/2026-11-28.md edit
+  restored from the pre-upgrade stash, 2 untracked provisioning bun.lock files
+  (dev-sync nested installs) remain. Upstream: U-20261129-007 + U-20261129-008
+  filed (inbox triage, flagged human-review).
 error: null
