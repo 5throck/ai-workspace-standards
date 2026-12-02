@@ -2,7 +2,12 @@
 /**
  * toolchain-check.ts — toolchain version SSOT guard (ADR-0109, design
  * docs/designs/2026-11-30-toolchain-version-ssot-design.md).
- * @version 2.2.0
+ * @version 2.2.1
+ *
+ * v2.2.1 (2026-12-03): the `# toolchain-exempt: <reason> (revisit YYYY-MM-DD)` marker is also read from the
+ *          comment line DIRECTLY ABOVE a `FROM` — Docker does not support inline comments after an
+ *          instruction (`FROM x # c` passes `# c` as arguments), so the same-line form is unusable in
+ *          a real Dockerfile; both forms are accepted.
  *
  * v2.2.0 (2026-12-03, ADR-0109 amendment — spec docs/designs/2026-12-02-runtime-ssot-and-bun-workspaces-design.md §9):
  *          four WARN-only surface checks, each line tagged `[surface:docker|python|engines]`:
@@ -154,7 +159,8 @@ function checkDockerSurface(tc: Toolchain, files: string[]): void {
       if (tool === null) return;
       const where = `${f}:${idx + 1}`;
       const tag = rest.join(":");
-      const exempt = line.match(/#\s*toolchain-exempt:\s*(.+?)\s*\(revisit\s+(\d{4}-\d{2}-\d{2})\)/);
+      const EXEMPT = /#\s*toolchain-exempt:\s*(.+?)\s*\(revisit\s+(\d{4}-\d{2}-\d{2})\)/;
+      const exempt = line.match(EXEMPT) ?? (idx > 0 ? lines[idx - 1]!.match(EXEMPT) : null);
       if (exempt) {
         if (exempt[2]! < new Date().toISOString().slice(0, 10)) {
           failMsg(`${where}: toolchain-exempt revisit date ${exempt[2]} has expired — re-verify or follow the pin`);

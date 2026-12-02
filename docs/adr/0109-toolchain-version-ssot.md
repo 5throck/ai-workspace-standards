@@ -113,7 +113,8 @@ that reason); root CI installs no node.
    `python`: the tag is either the literal pin (`<bun>[-suffix]`, node major, python prefix) or
    `${BUN_VERSION|NODE_VERSION|PYTHON_VERSION}` backed by a GLOBAL `ARG` default (declared before
    the first `FROM`) equal to the `toolchain.json` value. `1`, `1.4` and `latest` fail. A `FROM`
-   line may carry `# toolchain-exempt: <reason> (revisit YYYY-MM-DD)`: it downgrades to WARN and an
+   line may be marked (on the same line, or on the comment line directly above — Docker has no
+   inline comments) with `# toolchain-exempt: <reason> (revisit YYYY-MM-DD)`: it downgrades to WARN and an
    expired date fails. `--sync` rewrites exactly those three global ARG defaults. The ARG exists
    because the JSON cannot be read inside `docker build`; no new generated file is introduced.
 10. **Python surfaces.** The `python` key is required where CI installs python
