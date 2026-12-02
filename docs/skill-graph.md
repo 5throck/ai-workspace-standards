@@ -948,7 +948,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 | `data-analyst` | agent | version-drift | co-consult@1.1.1 #e9a8cbec; co-hr@1.1.1 #049f6b88 |
 | `design-lead` | agent | version-drift | co-architect@1.1.1 #b5fbb388; co-design@1.1.1 #354436e5 |
 | `designer` | agent | version-drift | co-develop@1.1.1 #d0d0220c; co-game@1.1.1 #cf752c0d |
-| `devops-admin` | agent | divergence | co-abap@1.1.2 #59a99f2f; co-price@2.2.1 #20aad471 |
+| `devops-admin` | agent | divergence | co-abap@1.1.2 #59a99f2f; co-price@2.2.2 #ba4c0efd |
 | `i18n-specialist` | agent | version-drift | co-abap@1.1.1 #40d3e5c6; co-design@1.2.1 #12201d88; co-develop@1.1.1 #45bc30ca; co-hr@1.1.0 #767ba449; co-security@1.1.2 #7e665ada; common@1.3.2 #e0bd9ada |
 | `ms365-expert` | agent | version-drift | co-architect@1.1.1 #d66a2884; co-work@1.1.1 #a594ed3b |
 | `pm` | agent | divergence | co-abap@1.1.3 #aef5c9bd; co-architect@1.2.4 #9264b767; co-export@1.2.2 #609b94fa; co-hr@0.2.1 #6ac97fcf; co-news@1.2.1 #300729db; co-price@2.1.2 #4d3a346b; co-safety@1.1.1 #8c47500b; common@1.4.6 #984a3f50; root@1.3.0 #e12e8243 |

@@ -11,8 +11,8 @@ description: >-
   Gatekeeps production: bun-based install pipelines, Docker multi-stage builds (bun deps +
   Node standalone runtime), git hooks (audit + gitleaks pre-push), Cloudflare tunnel
   standards, and zero-downtime release discipline.
-version: "2.2.1"
-last_updated: "2026-10-28"
+version: "2.2.2"
+last_updated: "2026-12-03"
 last_reviewed: "2026-08-25"
 color: red
 lifecycle:
@@ -31,8 +31,9 @@ the hook gauntlet green.
 
 - Maintain the bun toolchain end-to-end: `bun.lock` single-source discipline, frozen-
   lockfile installs in CI/Docker, cache behavior on Windows dev machines.
-- Own the Dockerfile contract: deps stage uses oven/bun binary on node:22-alpine;
-  builder/runner remain Node for Next standalone (`node .next/standalone/server.js`).
+- Own the Dockerfile contract: deps stage uses the oven/bun image pinned through the global
+  `ARG BUN_VERSION` (mirrors `toolchain.json`); builder/runner remain Node for Next standalone
+  (`node .next/standalone/server.js`). Image tags live in the `Dockerfile`, not in prose.
 - Operate git hooks: `core.hooksPath .githooks` with audit.ts + gitleaks secret scan on
   commit/push; keep `.sh`/`.ps1` script parity green.
 - Manage deployments (Docker/Vercel/Cloudflare Tunnel) with `NEXTAUTH_URL` validation
