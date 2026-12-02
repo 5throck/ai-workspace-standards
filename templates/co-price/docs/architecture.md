@@ -128,7 +128,9 @@ bunx prisma db push    # 3. Synchronize Database (SQLite)
 *   **Listening Address**: `0.0.0.0` allows external interface access for Cloudflare Tunnel / Reverse Proxy environments.
 *   **Standalone Build**: enabled in `next.config.ts`; smaller production bundle, Node-server optimized.
 *   **Docker contract** (`Dockerfile`): deps stage installs via `bun install --frozen-lockfile`
-    (oven/bun binary on `node:22-alpine`); builder and runner remain Node 22 for standalone execution.
+    (the `oven/bun` image, tag taken from `toolchain.json` through a global `ARG BUN_VERSION`); builder and
+    runner stay on Node for standalone execution. Image tags live in the project `Dockerfile`; versions are
+    not restated here (workspace ADR-0109).
 
 ### 6.2. Authentication Security (NextAuth)
 Strict **Dynamic Cookie Protocol** keeps sessions persistent over proxied HTTPS:
@@ -143,7 +145,8 @@ Strict **Dynamic Cookie Protocol** keeps sessions persistent over proxied HTTPS:
 ### 6.3. Environment Isolation & Guarding
 *   **Resolver Integrity**: sensitive to parent-directory `package.json` files; production must
     isolate the project root to prevent module resolution hijacking.
-*   **Node Baseline**: Node.js 22 LTS (Docker image `node:22-alpine`) across builder/runner.
+*   **Node Baseline**: builder/runner use the Node image named in the project `Dockerfile`; a node tag that
+    differs from `toolchain.json` carries a dated `toolchain-exempt` marker there (native-module rebuild check).
 
 ---
 *Maintained by AIG Agent Architecture Group · consolidated 2026-08-25*
