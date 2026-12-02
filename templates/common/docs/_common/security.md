@@ -62,3 +62,9 @@ Before every commit, review staged files for sensitive content. The workspace
 If a stranger reading a tracked file could identify a private system, person, or
 customer, or could bypass an authentication control, redact the material and keep the
 unredacted record out of the repository.
+
+## Tickets, upstream requests and incident reports
+
+Tickets, upstream requests, pull requests and commits carry generic wording or an opaque `PRIV-` pointer only; never client identity, credentials, unfixed vulnerability detail or incident specifics. Report SEV1/SEV2 findings to the user directly and keep the detail in a private record outside the repository.
+
+See the ADR-0110 subsection in `docs/context.md` for the full rule.

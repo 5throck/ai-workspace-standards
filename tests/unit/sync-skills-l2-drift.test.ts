@@ -136,7 +136,7 @@ describe('live-tree post-heal state (§3.5 regression)', () => {
     expect(out).toContain('[co-design] skill design-foundation: L2-AHEAD');
     expect(out).toContain('[co-design] skill token-usage-lint: L2-AHEAD');
     expect(out).toContain('[co-design] skill ui-ux-design-intelligence: L2-AHEAD');
-    expect(out).toContain('[co-work] skill project-review: SAME-VER-DIFF');
+    expect(out).toContain('[co-work] skill project-review: L2-AHEAD');
     expect(out).toContain('[co-work] skill i18n-layout: L2-AHEAD');
     expect(out).toContain('[co-safety] skill project-review: L2-AHEAD');
     // the 5 post-heal retained forks at equal versions

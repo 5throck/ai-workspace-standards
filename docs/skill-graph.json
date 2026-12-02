@@ -2617,8 +2617,8 @@
       "name": "pm",
       "scope": "common",
       "capability": "pm",
-      "content_hash": "6e05a2a4d6428018",
-      "version": "1.4.5",
+      "content_hash": "984a3f50a97c5156",
+      "version": "1.4.6",
       "mirrors": [
         "templates/common/agents/pm.md"
       ]
@@ -8150,8 +8150,8 @@
       "name": "project-review",
       "scope": "co-safety",
       "capability": "project-review",
-      "content_hash": "f22c2b791465cf40",
-      "version": "1.3.4",
+      "content_hash": "316f08d7066bd9a7",
+      "version": "1.3.5",
       "mirrors": [
         "templates/co-safety/skills/project-review/SKILL.md"
       ]
@@ -8574,8 +8574,8 @@
       "name": "project-review",
       "scope": "co-work",
       "capability": "project-review",
-      "content_hash": "34041ed9ad8f1f1c",
-      "version": "1.3.3",
+      "content_hash": "ebff7ac9def373af",
+      "version": "1.3.4",
       "mirrors": [
         "templates/co-work/skills/project-review/SKILL.md"
       ]

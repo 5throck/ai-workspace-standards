@@ -15,6 +15,8 @@ Instead, please report it privately via one of the following channels:
 - **GitHub Security Advisory**: [Report a vulnerability](../../security/advisories/new) *(update this link to match your repo URL)*
 - **Email**: Contact [@5throck](https://github.com/5throck) directly via GitHub
 
+Internal findings (not external reports) follow `docs/security.md` (ADR-0110): keep SEV1/SEV2 detail out of tracked tickets, issues, pull requests and commits.
+
 ### What to include
 
 - A description of the vulnerability and its potential impact
