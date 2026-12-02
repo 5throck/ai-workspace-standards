@@ -310,6 +310,8 @@ describe('upgrade-policy resolveClaim — default-policy inversion (the gap fix)
 
   test('.github/ lands on TEMPLATE TREE SYNC (previously claimed by nobody)', () => {
     expect(resolveClaim('.github/CODEOWNERS', VARIANT).pass).toBe(TEMPLATE_TREE_SYNC_PASS);
+    // dependabot.yml is seed-when-absent: fleet repos hand-shape it (spec 2026-12-02-dependabot-template-delivery §4.1).
+    expect(resolveClaim('.github/dependabot.yml', VARIANT)).toEqual({ policy: 'ADD_IF_MISSING', pass: TEMPLATE_TREE_SYNC_PASS });
     // ci.yml left the SYNC default for MERGE_MANAGED in ADR-0094 (T-20260930-026).
     expect(resolveClaim('.github/workflows/ci.yml', VARIANT)).toEqual({ policy: 'MERGE_MANAGED', pass: 'MERGE' });
   });
