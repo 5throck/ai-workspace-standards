@@ -1,0 +1,52 @@
+schemaVersion: 1
+id: T-20261201-029
+kind: manual
+title: >-
+  co-security zod v4 migration: held dependabot PR #173 needs dedicated Design
+  Gate train (z.record() 2-arg break at contracts.ts:75)
+priority: normal
+description: >-
+  co-security Dependabot triage 2026-12-01: 9/10 PRs merged (ledger orders
+  50-58, consolidated main CI + assessment-service green, local battery
+  305/305). PR #173 (zod 3.25.76 -> 4.6.7 major) HELD OPEN with a comment:
+  z.record() now requires 2 args at
+  services/assessment-service/src/domain/contracts.ts:75 — needs a dedicated
+  migration PR with Design Gate (contract-by-contract v4 API review across the
+  service). After landing, unhold + merge #173. Ticket ref: dependabot PR
+  5throck/co-security#173.
+status: done
+attempts: 0
+created_at: '2026-12-01T21:28:49.304+09:00'
+history:
+  - at: '2026-12-01T21:28:49.304+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T21:43:56.881+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T21:43:56.900+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T21:43:56.919+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T21:46:22.644+09:00'
+    from: review
+    to: backlog
+  - at: '2026-12-02T03:02:02.853+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T09:39:34.205+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-02T09:39:34.224+09:00'
+    from: running
+    to: review
+  - at: '2026-12-02T09:39:37.507+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: co-security PR #173 merged (zod 4.6.7). Migration needed a single
+  call-site change (z.record two-argument form) plus new contract tests;
+  typecheck, 277 tests and CI green. No separate Design Gate train needed.
+error: null
