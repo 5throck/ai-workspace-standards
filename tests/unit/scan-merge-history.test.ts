@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { scanMergeHistory } from "../../scripts/scan-merge-history.ts";
 
 const script = resolve(import.meta.dir, "../../scripts/scan-merge-history.ts");
 const roots: string[] = [];
@@ -23,7 +24,22 @@ function repo(): string {
 }
 function commit(root: string, message: string): void { exec(root, "git", "add", "-A"); exec(root, "git", "commit", "-qm", message); }
 function scan(root: string, base: string) {
-  return spawnSync("bun", [script, "--repo", root, "--base", base, "--head", "HEAD"], { encoding: "utf8" });
+  const scanner = (_program: string, args: string[]): Buffer => {
+    if (args[0] === "version") return Buffer.from("8.30.1");
+    expect(args).toContain("--redact"); expect(args).toContain("--no-git");
+    expect(readFileSync(args[args.indexOf("--config") + 1], "utf8")).toContain("fixture");
+    function inspect(dir: string): void {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) inspect(path);
+        else if (readFileSync(path, "utf8").includes("SECRET_TEST_VALUE_ABC")) throw new Error("gitleaks failed (status 1)");
+      }
+    }
+    inspect(args[args.indexOf("--source") + 1]);
+    return Buffer.alloc(0);
+  };
+  try { scanMergeHistory(root, base, "HEAD", scanner); return {status: 0, stdout: "", stderr: ""}; }
+  catch (e) { return {status: 1, stdout: "", stderr: String(e)}; }
 }
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 describe("merge history secret scan", () => {
@@ -57,6 +73,19 @@ describe("merge history secret scan", () => {
     writeFileSync(join(root, "file.txt"), "updated\n"); commit(root, "change");
     expect(scan(root, base).status).toBe(1);
   });
+  test("fails closed on unsupported gitleaks", () => {
+    const root = repo(), base = exec(root, "git", "rev-parse", "HEAD");
+    writeFileSync(join(root, "file.txt"), "updated\n"); commit(root, "change");
+    expect(() => scanMergeHistory(root, base, "HEAD", () => Buffer.from("8.24.3"))).toThrow("8.30.0 or newer");
+  });
+});
+
+const version = spawnSync("gitleaks", ["version"], { encoding: "utf8" }).stdout?.trim().match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+const supported = !!version && (Number(version[1]) > 8 || (Number(version[1]) === 8 && Number(version[2]) >= 30));
+test.skipIf(!supported)("real gitleaks scans a clean history", () => {
+  const root = repo(), base = exec(root, "git", "rev-parse", "HEAD");
+  writeFileSync(join(root, "file.txt"), "clean update\n"); commit(root, "change");
+  expect(spawnSync("bun", [script, "--repo", root, "--base", base, "--head", "HEAD"]).status).toBe(0);
 });
 
 test("delivery verification refuses success when the delivery manifest is absent", () => {

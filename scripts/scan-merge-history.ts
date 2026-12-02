@@ -53,16 +53,12 @@ function safePath(raw: Buffer): string {
   return path;
 }
 
-function main(): void {
-  const repo = resolve(flag("repo"));
-  const base = git(repo, "rev-parse", "--verify", "--end-of-options", `${flag("base")}^{commit}`)
-    .toString()
-    .trim();
-  const head = git(repo, "rev-parse", "--verify", "--end-of-options", `${flag("head")}^{commit}`)
-    .toString()
-    .trim();
+export function scanMergeHistory(repoPath: string, baseRef: string, headRef: string, scanner = run): void {
+  const repo = resolve(repoPath);
+  const base = git(repo, "rev-parse", "--verify", "--end-of-options", `${baseRef}^{commit}`).toString().trim();
+  const head = git(repo, "rev-parse", "--verify", "--end-of-options", `${headRef}^{commit}`).toString().trim();
   git(repo, "merge-base", "--is-ancestor", base, head);
-  const version = run("gitleaks", ["version"], repo)
+  const version = scanner("gitleaks", ["version"], repo)
     .toString()
     .trim()
     .match(/^v?(\d+)\.(\d+)\.(\d+)$/);
@@ -105,7 +101,7 @@ function main(): void {
             mkdirSync(dirname(file), { recursive: true });
             writeFileSync(file, git(repo, "cat-file", "blob", metadata[2]));
             // Always redact; scanner output is discarded, not copied into logs.
-            run("gitleaks", ["detect", "--no-git", "--config", config, "--redact", "--source", tree], repo);
+            scanner("gitleaks", ["detect", "--no-git", "--config", config, "--redact", "--source", tree], repo);
             rmSync(file);
           }
         }
@@ -116,9 +112,11 @@ function main(): void {
     if (existsSync(tmp)) rmSync(tmp, { recursive: true, force: true });
   }
 }
-try {
-  main();
-} catch (error) {
-  console.error(`merge history scan FAILED: ${error instanceof Error ? error.message : "unknown error"}`);
-  process.exitCode = 1;
+if (import.meta.main) {
+  try {
+    scanMergeHistory(flag("repo"), flag("base"), flag("head"));
+  } catch (error) {
+    console.error(`merge history scan FAILED: ${error instanceof Error ? error.message : "unknown error"}`);
+    process.exitCode = 1;
+  }
 }
