@@ -1,0 +1,13 @@
+# Seeded by the workspace template when absent; project-owned after that
+# (upgrades never overwrite or delete it). Rule: one "bun" entry for every
+# directory with its own package.json + bun.lock; github-actions stays at "/".
+version: 2
+updates:
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

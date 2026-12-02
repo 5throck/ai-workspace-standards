@@ -5,6 +5,7 @@ All notable changes to the template variants are documented here.
 > Release-cut rule (T-20261129-010): when `templates/VERSION` bumps, the corresponding section must be cut from [Unreleased] in the same train.
 
 ## [Unreleased]
+- **[2026-12-03]**: Dependabot configuration delivered by the template (design `2026-12-02-dependabot-template-delivery-design`, PR-2): new `templates/common/.github/dependabot.yml` (bun and github-actions at `/`, weekly) with the nested-manifest rule in its header, plus overlays for co-consult (pip `/python`), co-design (`/playground`) and co-game (four `/projects/*`). Seeded only when absent (add-if-missing claim from PR-1); existing project files are never touched. | documentation-writer
 - **[2026-12-02]**: security documentation consolidation (design `2026-12-02-security-docs-consolidation-design`, PR-T): common `docs/security.md` is the single project-facing home for tracked-content sanitization, credential handling, generic dependency floors, and pre-commit scanning; common `SECURITY.md` now keeps disclosure guidance and points to that policy. Removed six variant `docs/security.md` overlays that upgrades could not deliver, and moved the co-design playground dependency-install note to its context overlay. | documentation-writer
 
 ### Changed
