@@ -8,7 +8,7 @@ owner: steelmaking-agent
 scope: co-safety
 status: active
 description: Plan coke-oven battery worker safety — coal-tar-pitch-volatile PAH (IARC Group 1 carcinogen) inhalation exposure, oven-top extreme-heat stress, coke-oven-gas leak. Industrial-hygiene exposure-assessment discipline distinct from byproduct-gas equipment-leak. OSHA Art 125 (작업환경측정 — uncited) + OSHA Art 130 (특수건강진단 — uncited) + DSSMA Art 5 (코크스 — uncited) + OSHA Art 38 + SAPA Art 4.
-version: "1.0.0"
+version: "1.0.1"
 created: "2026-08-07"
 last_updated: "2026-08-07"
 metadata:
@@ -72,13 +72,13 @@ into a deployable coke-oven-worker exposure-protection plan.
 | Exposure unit | Equipment-location | Worker-person (8-hr TWA, career cumulative) |
 | Cancer class | CO acute toxicity | PAH = IARC Group 1 (coke-oven emissions) |
 | Regulatory anchor | HPGSCA Art 13 (시설·용기의 안전유지) | OSHA Art 125 (work-env measurement) + Art 130 (special health exam) |
-| International tracking | Equipment standard | IARC monographs (since 1984) — Korea's POSCO cohort studied |
+| International tracking | Equipment standard | IARC monographs (since 1984) — a Korean integrated-steelworks cohort studied |
 
 Coke-oven emissions are an **IARC Group 1 carcinogen** (confirmed human
 carcinogen since 1984, reaffirmed in IARC Monograph 100F). The
 international literature tracks coke-oven-worker lung cancer incidence
-as a signature occupational-cancer sentinel — Korea's POSCO Pohang/
-Gwangyang coke batteries (the world's largest integrated coke operations)
+as a signature occupational-cancer sentinel — Korean integrated-steelworks
+coke batteries (among the world's largest integrated coke operations)
 are part of that international cohort. This is the single most cancer-
 tracked steelmaking hazard worldwide.
 
@@ -155,7 +155,7 @@ tracked steelmaking hazard worldwide.
 
 - Battery automation: coke batteries with fully-automated charging /
   pushing / leveling machines remove the operator from the oven top
-  entirely (modern POSCO Gwangyang batteries trend this direction)
+  entirely (modern integrated-steelworks batteries trend this direction)
 - Substitution: lower-PAH coal blends (washed / pre-processed coal)
   reduce PAH emission at source
 - Remote monitoring: oven-top cameras + thermal sensors replace in-person
@@ -259,7 +259,7 @@ tracked steelmaking hazard worldwide.
 ```json
 {
   "plan_id": "stl-cop-2026-08-07-001",
-  "mill": "POSCO Gwangyang Works Coke Battery 4",
+  "mill": "Example Steelworks Coke Battery 4",
   "task_type": "battery_top_charging_machine_inspection_round",
   "work_zone": "battery_top_deck_charging_side",
   "workers_exposed": 3,
@@ -362,8 +362,8 @@ tracked steelmaking hazard worldwide.
 - **KOSHA (한국산업안전보건공단)** — exposure-measurement + special-health-
   exam service provider for most Korean steelmakers; KOSHA Guide
   H-39-2012 (coke-oven-worker protection) is the practical reference
-- **Steelmaking-specific**: Korea's POSCO Pohang (1973 onwards) and
-  Gwangyang (1985 onwards) coke batteries are part of the international
+- **Steelmaking-specific**: Korean integrated steelworks' coke
+  batteries (operating since the 1970s-80s) are part of the international
   IARC coke-oven-worker cohort; the career-dose registry + annual
   special-health-exam discipline is the single highest-leverage control
   for steelmaking occupational cancer

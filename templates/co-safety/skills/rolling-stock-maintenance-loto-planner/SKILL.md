@@ -8,7 +8,7 @@ owner: railway-agent
 scope: co-safety
 status: active
 description: Plan rolling-stock depot maintenance safety — EMU/coach/locomotive vehicle-movement lockout (wheel chock + derail + brake scotch), bogey heavy-lift rigging, undercarriage pit work, and fall protection from rolling-stock roof. Vehicle-LOTO distinct from fixed-plant LOTO. RSA Art 48 + OSHA Art 92 (LOTO 정지) + OSHA Art 99 (추락 방지 — uncited by existing railway WFs) + SAPA Art 4.
-version: "1.0.0"
+version: "1.0.1"
 created: "2026-08-07"
 last_updated: "2026-08-07"
 metadata:
@@ -108,7 +108,7 @@ that plans lockout of a MOVING VEHICLE.
   cylinder inspection
 - Brake-pressure release or grade-induced roll — worker crushed by wheel
   or undercarriage equipment
-- The signature depot fatal-incident class in Korea (KORAIL / Seoul Metro
+- The signature depot fatal-incident class in Korea (Korean urban-metro
   depot history)
 
 ### 2. Bogey (대차) heavy-lift rigging failure
@@ -251,7 +251,7 @@ that plans lockout of a MOVING VEHICLE.
 ```json
 {
   "plan_id": "rail-rsml-2026-08-07-001",
-  "depot": "Seoul Metro Gunja Depot Bay 3",
+  "depot": "Example Metro Depot Bay 3",
   "vehicle": "EMU Car 3815-set, Road Number 3815-3",
   "track": "Depot Track 7 (isolated)",
   "task_type": "bogey_removal_and_pit_inspection",
@@ -328,13 +328,12 @@ that plans lockout of a MOVING VEHICLE.
   roof and pit access)
 - **안전보건기준에관한규칙 (OSHSR)** — 감전 등 전기 재해 방지 기준 (electrical-
   hazard prevention; co-existent catenary-adjacent work)
-- **KORAIL / Seoul Metro depot 안전관리자** — every depot has a named
+- **Railway operator depot 안전관리자 (safety manager)** — every depot has a named
   안전관리자 who MUST countersign the 작업허가서 and verify vehicle-
   movement LOTO before any undercarriage / pit / bogey work begins
 - **118 (철도종합상황실) + 119** — depot rescue pathway; vehicle-roll
   rescue must NOT re-energize catenary; coordinated with 철도종합상황실
-- **Railway-specific**: Korea's urban-metro depots (Seoul Metro, KORAIL,
-  Busan Transportation Corporation) operate EMU fleets with nightly
+- **Railway-specific**: Korea's urban-metro depots operate EMU fleets with nightly
   light-maintenance cycles — the bogey/pit/roof work is routine, high-
   frequency, and the re-positioning risk is ever-present on graded depot
   tracks
