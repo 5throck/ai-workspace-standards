@@ -7,6 +7,13 @@
       "title": "매일 오전 3시 통합 배치 — 티켓·리뷰·리싱크·업그레이드 (meeting-hardened)",
       "sha256": "f0744a2aa8eaa5432f91353202ed98c62b3e453bebf6885f1d9ba3e53edb0ae7",
       "snapshot": "docs/governance/automation-prompts/runner-v6.snapshot.txt"
+    },
+    {
+      "id": "599d872c-0205-44c3-b43c-a85bfb71853a",
+      "source": "orca",
+      "title": "Orca unified 03:00 runner — DISABLED DRAFT, pending governance; not production authorization",
+      "sha256": "6437a8c659a56d379d2751735a2ef59ab2d6f04768c5615496925c40326790db",
+      "snapshot": "docs/governance/automation-prompts/orca-runner-draft.snapshot.txt"
     }
   ],
   "doc": "Expected SHA256 of each authority-bearing automation prompt. Any change to an automation prompt MUST update this manifest in the same governance change set; drift is detected daily at 06:00 KST by the prompt-integrity verifier — the verifier OF RECORD is scripts/verify-prompt-integrity.ts scheduled OUT-OF-PROCESS by the host launchd job ai.workspace.prompt-integrity-verify.plist (DEC-20261120-04), not a ZCode automation; a ZCode automation running the same script daily 06:00 remains the documented fallback. The verifier reads the live automation 'prompt' fields byte-exact via bun:sqlite (never the sqlite3 CLI — its read path is not byte-faithful, measured 2026-11-20) and compares against this manifest. Provenance of the initial v4 hashes: the automation records were read out-of-band from the ZCode session log of the dispatching session on 2026-11-12 (CronList/CronCreate are not callable from a dispatched subagent session).",

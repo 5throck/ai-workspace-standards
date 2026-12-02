@@ -1,5 +1,10 @@
 #!/usr/bin/env bun
-// @version 1.3.0
+// @version 1.4.0
+// v1.4.0: New ledgers record merge intents separately from confirmed remote
+//   merges. `merge` records an intent, `confirm-merge` queries GitHub and only
+//   records a merged PR whose head matches the intent. `verify --require-merged`
+//   reconciles this run's intents with GitHub; an empty run is valid. Legacy
+//   historic ledgers require an explicit --legacy-read-only verification flag.
 // run-manifest.ts — run ledger for the unified batch runner (meeting 2026-11-20, issue A)
 //
 // v1.3.0 (2026-11-30, T-20261130-002 — design
@@ -88,7 +93,8 @@
 // Usage:
 //   bun scripts/run-manifest.ts init   --run <id> [--repo <path> ...] [--date YYYY-MM-DD] [--force-rekey]
 //   bun scripts/run-manifest.ts step   --step <NAME> --status <begin|complete|failed|skipped-budget> [--reason <text>]
-//   bun scripts/run-manifest.ts merge  --pr <number> --repo <name> --sha <sha> [--kind real|wall-exception]
+//   bun scripts/run-manifest.ts merge  --pr <number> --repo <owner/repo> --sha <head-sha> [--kind real|wall-exception]
+//   bun scripts/run-manifest.ts confirm-merge --pr <number> --repo <owner/repo>
 //   bun scripts/run-manifest.ts skip   --step <NAME> --reason <text>
 //   bun scripts/run-manifest.ts repair --file <path> --reason <text>
 //   bun scripts/run-manifest.ts review --project <name> --tier <baseline-only|scoped|full> --outcome <pass|fail> [--basis <head>]
@@ -171,6 +177,8 @@ type Manifest = Record<string, unknown> & {
   steps: unknown[];
   projectReviews: unknown[];
   gateChecks: unknown[];
+  mergeIntents?: unknown[];
+  ledgerVersion?: number;
 };
 
 function die(msg: string, code = 1): never {
@@ -237,6 +245,49 @@ function familyPaths(date: string): string[] {
 function schemaProblems(m: Manifest): string[] {
   const problems: string[] = [];
   for (const key of REQUIRED_ARRAYS) if (!Array.isArray(m[key])) problems.push(`missing required array '${key}'`);
+  if ("mergeIntents" in m && !Array.isArray(m.mergeIntents)) problems.push("mergeIntents must be an array");
+  if ("ledgerVersion" in m && m.ledgerVersion !== 2) problems.push("unsupported ledgerVersion");
+  if (m.ledgerVersion === 2 && !Array.isArray(m.mergeIntents)) problems.push("ledgerVersion 2 requires mergeIntents");
+  if (Array.isArray(m.mergeIntents) && m.ledgerVersion !== 2) problems.push("mergeIntents requires ledgerVersion 2");
+  if (m.ledgerVersion === 2) {
+    for (const [field, rows] of [
+      ["mergeIntents", m.mergeIntents],
+      ["mergedPRs", m.mergedPRs],
+    ] as const) {
+      if (!Array.isArray(rows)) continue;
+      const seen = new Set<string>();
+      for (const row of rows) {
+        if (!row || typeof row !== "object" || Array.isArray(row)) {
+          problems.push(`${field} contains a non-object row`);
+          continue;
+        }
+        const r = row as Record<string, unknown>;
+        const key = `${r.repo}#${r.pr}`;
+        if (
+          typeof r.pr !== "string" ||
+          !/^[1-9][0-9]*$/.test(r.pr) ||
+          typeof r.repo !== "string" ||
+          !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r.repo) ||
+          typeof r.sha !== "string" ||
+          !/^[0-9a-f]{40}$/.test(r.sha) ||
+          !["real", "wall-exception"].includes(String(r.kind)) ||
+          typeof r.at !== "string" ||
+          !Number.isFinite(Date.parse(r.at))
+        )
+          problems.push(`invalid ${field} row ${key}`);
+        if (
+          field === "mergedPRs" &&
+          (typeof r.mergeSha !== "string" ||
+            !/^[0-9a-f]{40}$/i.test(r.mergeSha) ||
+            !Number.isInteger(r.order) ||
+            Number(r.order) < 1)
+        )
+          problems.push(`invalid confirmed merge ${key}`);
+        if (seen.has(key)) problems.push(`duplicate ${field} row ${key}`);
+        seen.add(key);
+      }
+    }
+  }
   if (typeof m.run !== "string" || !m.run) problems.push("missing 'run'");
   if (typeof m.started !== "string" || !m.started) problems.push("missing 'started'");
   if (!m.prerunHeads || typeof m.prerunHeads !== "object") problems.push("missing 'prerunHeads'");
@@ -246,7 +297,10 @@ function schemaProblems(m: Manifest): string[] {
 function readManifest(p: string): Manifest {
   if (!existsSync(p)) die(`no manifest at ${p} — run 'init' first`);
   try {
-    return JSON.parse(readFileSync(p, "utf8")) as Manifest;
+    const manifest = JSON.parse(readFileSync(p, "utf8")) as Manifest;
+    const problems = schemaProblems(manifest);
+    if (problems.length) die(`manifest schema invalid: ${problems.join(", ")}`, 2);
+    return manifest;
   } catch (e) {
     die(`manifest unparsable: ${(e as Error).message}`, 2);
   }
@@ -265,6 +319,34 @@ function gitHead(repo: string): string {
   } catch {
     return "unknown";
   }
+}
+
+type MergeRow = { pr: string; repo: string; sha: string; kind: string; at: string; order?: number; mergeSha?: string };
+
+/** A remote read is mandatory: caller-supplied merge claims are not evidence. */
+function remoteMerged(pr: string, repo: string, expectedHead: string): { mergeSha: string } {
+  if (!/^[1-9][0-9]*$/.test(pr) || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+    die("remote confirmation requires a positive PR number and owner/repo");
+  }
+  let info: { state?: string; headRefOid?: string; mergeCommit?: { oid?: string } | null };
+  try {
+    info = JSON.parse(
+      execFileSync("gh", ["pr", "view", pr, "--repo", repo, "--json", "state,headRefOid,mergeCommit"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      }),
+    );
+  } catch {
+    die(`cannot verify remote state for ${repo}#${pr}`);
+  }
+  if (
+    info.state !== "MERGED" ||
+    info.headRefOid?.toLowerCase() !== expectedHead.toLowerCase() ||
+    !/^[0-9a-f]{40}$/i.test(info.mergeCommit?.oid ?? "")
+  ) {
+    die(`remote merge confirmation failed for ${repo}#${pr}: state, head or merge SHA does not match`);
+  }
+  return { mergeSha: info.mergeCommit!.oid! };
 }
 
 const { cmd, flags } = parseArgs(process.argv.slice(2));
@@ -287,6 +369,7 @@ switch (cmd) {
       prerunHeads[r] = { branch, head: gitHead(r) };
     }
     const m: Manifest = {
+      ledgerVersion: 2,
       run,
       started: new Date().toISOString(),
       prerunHeads,
@@ -297,6 +380,7 @@ switch (cmd) {
       steps: [],
       projectReviews: [],
       gateChecks: [],
+      mergeIntents: [],
     };
     if (existsSync(path)) {
       // Date collision guard (T-20261130-002): one calendar date keys ONE plain
@@ -358,19 +442,64 @@ switch (cmd) {
     const repo = one(flags, "repo");
     const sha = one(flags, "sha");
     if (!pr || !repo || !sha) die("merge requires --pr <n> --repo <name> --sha <sha>");
-    if (!/^[0-9a-f]{7,40}$/.test(sha)) die(`sha '${sha}' is not a git sha`);
+    if (!/^[0-9a-f]{40}$/.test(sha)) die(`sha '${sha}' must be a full lowercase git sha`);
+    if (!/^[1-9][0-9]*$/.test(pr) || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo))
+      die("merge requires positive PR number and owner/repo");
     const kind = one(flags, "kind") ?? "real";
     if (!["real", "wall-exception"].includes(kind)) die(`bad --kind '${kind}'`);
-    if (m.mergedPRs.some((x) => (x as { pr: string }).pr === pr && (x as { repo: string }).repo === repo)) {
-      console.log(`= merge ${repo}#${pr} already recorded`);
+    if (!Array.isArray(m.mergeIntents))
+      die("legacy ledger has no mergeIntents; start a new ledger before recording merges");
+    const existing = (m.mergeIntents as MergeRow[]).find((x) => x.pr === pr && x.repo === repo);
+    if (existing) {
+      if (existing.sha !== sha || existing.kind !== kind) die(`conflicting merge intent for ${repo}#${pr}`);
+      console.log(`= merge intent ${repo}#${pr} already recorded`);
       break;
     }
-    m.mergedPRs.push({ pr, repo, sha, kind, at: new Date().toISOString(), order: m.mergedPRs.length + 1 });
-    if (kind === "wall-exception") {
-      m.billingWallEvidence.push({ pr, repo, at: new Date().toISOString(), evidence: one(flags, "evidence") ?? null });
-    }
+    if (kind === "wall-exception" && !one(flags, "evidence")) die("wall-exception intent requires evidence");
+    m.mergeIntents.push({
+      pr,
+      repo,
+      sha,
+      kind,
+      at: new Date().toISOString(),
+      evidence: one(flags, "evidence") ?? null,
+    });
     writeManifest(path, m);
-    console.log(`✓ merge recorded: ${repo}#${pr} @ ${sha.slice(0, 10)} (${kind}, order ${m.mergedPRs.length})`);
+    console.log(`✓ merge intent recorded: ${repo}#${pr} @ ${sha.slice(0, 10)} (${kind})`);
+    break;
+  }
+
+  case "confirm-merge": {
+    const m = readManifest(path);
+    const pr = one(flags, "pr");
+    const repo = one(flags, "repo");
+    if (!pr || !repo || !Array.isArray(m.mergeIntents))
+      die("confirm-merge requires --pr, --repo and a new-format ledger");
+    const intent = (m.mergeIntents as MergeRow[]).find((r) => r.pr === pr && r.repo === repo);
+    if (!intent) die(`no merge intent for ${repo}#${pr}`);
+    const remote = remoteMerged(pr, repo, intent.sha);
+    const existing = (m.mergedPRs as MergeRow[]).find((r) => r.pr === pr && r.repo === repo);
+    if (existing) {
+      if (existing.sha !== intent.sha || existing.mergeSha !== remote.mergeSha)
+        die(`conflicting confirmed merge for ${repo}#${pr}`);
+      console.log(`= confirmed merge ${repo}#${pr} already recorded`);
+      break;
+    }
+    m.mergedPRs.push({
+      ...intent,
+      at: new Date().toISOString(),
+      mergeSha: remote.mergeSha,
+      order: m.mergedPRs.length + 1,
+    });
+    if (intent.kind === "wall-exception")
+      m.billingWallEvidence.push({
+        pr,
+        repo,
+        at: new Date().toISOString(),
+        evidence: (intent as MergeRow & { evidence?: unknown }).evidence ?? null,
+      });
+    writeManifest(path, m);
+    console.log(`✓ remote merge confirmed: ${repo}#${pr} @ ${remote.mergeSha}`);
     break;
   }
 
@@ -379,7 +508,7 @@ switch (cmd) {
     const step = one(flags, "step");
     const reason = one(flags, "reason");
     if (!step || !reason) die("skip requires --step <NAME> --reason <text>");
-    m.skippedBudget.push({ step, reason, at: new Date().toISOString() });
+    m.skippedBudget.push({ step, reason, project: one(flags, "project") ?? null, at: new Date().toISOString() });
     writeManifest(path, m);
     console.log(`✓ skip recorded: ${step} — ${reason}`);
     break;
@@ -453,6 +582,34 @@ switch (cmd) {
         basis?: unknown;
         at?: unknown;
       }>;
+      if (Array.isArray(m.mergeIntents)) {
+        // Consult recent runs, but do not silently turn review history into
+        // evidence that there are no later open Critical/High findings. Until
+        // a canonical findings source exists, new runs fail closed below.
+        const files = existsSync(STATE_DIR)
+          ? readdirSync(STATE_DIR).filter((n) => /^run-manifest-\d{4}-\d\d-\d\d(?:-[^.]+)?\.json$/.test(n))
+          : [];
+        for (const file of files) {
+          if (join(STATE_DIR, file) === path) continue;
+          try {
+            const prior = JSON.parse(readFileSync(join(STATE_DIR, file), "utf8")) as Manifest;
+            if (schemaProblems(prior).length) continue;
+            for (const row of prior.projectReviews as Array<{
+              project?: unknown;
+              outcome?: unknown;
+              basis?: unknown;
+              at?: unknown;
+            }>) {
+              const at = typeof row.at === "string" ? Date.parse(row.at) : NaN;
+              if (row.project === project && Number.isFinite(at) && at <= nowMs && nowMs - at <= windowMs)
+                reviews.push(row);
+            }
+          } catch {
+            /* An unreadable historical ledger is not evidence. */
+          }
+        }
+        reviews.sort((a, b) => Date.parse(String(a.at)) - Date.parse(String(b.at)));
+      }
       const latest = reviews[reviews.length - 1];
       let verdict: "pass" | "fail";
       let detail: string;
@@ -489,6 +646,13 @@ switch (cmd) {
               `and review ${ageDays.toFixed(1)}d old exceeds window ${windowDays}d`;
           }
         }
+      }
+      if (verdict === "pass" && Array.isArray(m.mergeIntents)) {
+        // A ledger pass only describes findings at review time, not findings
+        // discovered afterward. There is not yet an independently verifiable
+        // project-to-findings index, so do not admit the project.
+        verdict = "fail";
+        detail = `review found (${detail}), but current unresolved Critical/High findings cannot be independently verified`;
       }
       m.gateChecks.push({
         gate: STEP_I_GATE,
@@ -573,23 +737,78 @@ switch (cmd) {
       process.exit(2);
     }
 
+    // Historic inspection must be explicit. Without this rule deleting both
+    // the version discriminator and mergeIntents would downgrade a new run.
+    const actual = valid.find((f) => f.path === path);
+    if ((!actual || actual.m!.ledgerVersion !== 2) && !flags["legacy-read-only"]) {
+      die("current ledger is not version 2: --legacy-read-only is reserved for historical inspection", 2);
+    }
+
     // --require-merged — ANY family member may satisfy it.
     let mergedArm = "";
     if (flags["require-merged"]) {
-      const hit = valid.find((f) => f.m!.mergedPRs.length > 0);
-      if (!hit) {
-        console.error(
-          `✗ manifest has zero mergedPRs rows across the whole date family while --require-merged was passed ` +
-            `(${plainPath}; ${valid.length} valid member(s))`,
-        );
-        process.exit(3);
+      const current = valid.find((f) => f.path === path);
+      if (current?.m!.ledgerVersion === 2 && Array.isArray(current.m!.mergeIntents)) {
+        const intents = current.m!.mergeIntents as MergeRow[];
+        const merges = current.m!.mergedPRs as MergeRow[];
+        for (const intent of intents) {
+          const row = merges.find((r) => r.pr === intent.pr && r.repo === intent.repo);
+          if (!row || row.sha !== intent.sha || !row.mergeSha)
+            die(`unresolved merge intent: ${intent.repo}#${intent.pr}`, 3);
+          const remote = remoteMerged(intent.pr, intent.repo, intent.sha);
+          if (remote.mergeSha !== row.mergeSha) die(`remote merge SHA changed: ${intent.repo}#${intent.pr}`, 3);
+        }
+        for (const row of merges) {
+          if (!intents.some((r) => r.pr === row.pr && r.repo === row.repo && r.sha === row.sha))
+            die(`confirmed merge has no intent: ${row.repo}#${row.pr}`, 3);
+        }
+        mergedArm = `this run: ${merges.length} remote-confirmed merge(s), ${intents.length} reconciled intent(s)`;
+      } else {
+        if (!flags["legacy-read-only"])
+          die("current ledger is not version 2: use --legacy-read-only only for historical inspection", 2);
+        const hit = valid.find((f) => f.m!.mergedPRs.length > 0);
+        if (!hit) {
+          console.error(
+            `✗ manifest has zero mergedPRs rows across the whole date family while --require-merged was passed ` +
+              `(${plainPath}; ${valid.length} valid member(s))`,
+          );
+          process.exit(3);
+        }
+        mergedArm = `satisfied by ${hit.name} (${hit.m!.mergedPRs.length} merge(s))`;
       }
-      mergedArm = `satisfied by ${hit.name} (${hit.m!.mergedPRs.length} merge(s))`;
     }
 
     // §4.2 — one STEP I gate row per reviewed project (minus STEP I skips); the
     // arithmetic is per-ledger coherent, so ANY single member may satisfy it.
+    const selected = valid.find((f) => f.path === path);
+    if (selected && Array.isArray(selected.m!.mergeIntents)) {
+      const ledger = selected.m!;
+      const projectNames = new Set(
+        ledger.projectReviews.map((r) => (r as { project?: string }).project).filter(Boolean),
+      );
+      for (const project of projectNames) {
+        const skipped = ledger.skippedBudget.some(
+          (r) =>
+            (r as { step?: string; project?: string }).step === "STEP_I" &&
+            (r as { project?: string }).project === project,
+        );
+        const rows = ledger.gateChecks.filter(
+          (r) =>
+            (r as { gate?: string; project?: string }).gate === STEP_I_GATE &&
+            (r as { project?: string }).project === project,
+        ) as Array<{ verdict?: string }>;
+        if (!skipped && rows.at(-1)?.verdict !== "pass")
+          die(`STEP I coverage missing passing gate or project-specific skip: ${project}`, 4);
+      }
+    }
     const gateArms = valid.map((f) => ({ f, cov: gateCoverage(f.m!) }));
+    // The legacy arithmetic remains only for historical ledgers. New runs are
+    // checked by identity and verdict above, against this run alone.
+    if (selected && Array.isArray(selected.m!.mergeIntents)) {
+      const n = new Set(selected.m!.projectReviews.map((r) => (r as { project?: string }).project).filter(Boolean))
+        .size;
+      gateArms.splice(0, gateArms.length, { f: selected, cov: { gated: n, expected: n } });
+    }
     const gateHit = gateArms.find((x) => x.cov.gated >= x.cov.expected);
     if (!gateHit) {
       console.error(
@@ -615,8 +834,18 @@ switch (cmd) {
       const components = COMPONENTS_BY_PROFILE[profile];
       if (!components) die(`bad --profile '${profile}' (full|fast)`);
       const coveredBy = new Map<string, string[]>(components.map((c) => [c, []]));
-      for (const f of valid) {
-        const recorded = new Set([...f.m!.steps, ...f.m!.skippedBudget].map((row) => (row as { step?: unknown }).step));
+      const profileMembers = selected && Array.isArray(selected.m!.mergeIntents) ? [selected] : valid;
+      for (const f of profileMembers) {
+        const terminalSteps = Array.isArray(f.m!.mergeIntents)
+          ? f.m!.steps.filter((row) =>
+              ["complete", "skipped-budget"].includes(String((row as { status?: unknown }).status)),
+            )
+          : f.m!.steps;
+        const recorded = new Set(
+          [...terminalSteps, ...f.m!.skippedBudget.filter((row) => !(row as { project?: unknown }).project)].map(
+            (row) => (row as { step?: unknown }).step,
+          ),
+        );
         for (const c of components) if (recorded.has(c)) coveredBy.get(c)!.push(f.name);
       }
       const uncovered = components.filter((c) => coveredBy.get(c)!.length === 0);
@@ -689,5 +918,5 @@ switch (cmd) {
   }
 
   default:
-    die(`unknown command '${cmd}' (init|step|merge|skip|repair|review|gate-step-i|verify)`);
+    die(`unknown command '${cmd}' (init|step|merge|confirm-merge|skip|repair|review|gate-step-i|verify)`);
 }
