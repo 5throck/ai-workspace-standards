@@ -6347,8 +6347,8 @@
       "name": "company-intelligence",
       "scope": "co-consult",
       "capability": "company-intelligence",
-      "content_hash": "9207cecad391be37",
-      "version": "1.0.0",
+      "content_hash": "0869db5c9e1f0156",
+      "version": "1.0.1",
       "mirrors": [
         "templates/co-consult/skills/company-intelligence/SKILL.md"
       ]

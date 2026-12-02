@@ -5,8 +5,8 @@ description: >
   Comprehensive company and corporate group intelligence gathering and analysis.
   Dispatches 5 parallel research agents to cover overview, financials, products/markets,
   analyst coverage, and leadership/governance, then consolidates into a structured report.
-version: 1.0.0
-last_reviewed: 2026-07-19
+version: 1.0.1
+last_reviewed: 2026-12-02
 status: active
 owner: pm
 prerequisites: none
@@ -283,7 +283,7 @@ For the full output template with formatting examples, read `references/output-t
 Write the consolidated report to:
 - `deliverables/reports/company-intelligence-[COMPANY_SLUG]-[DATE].md`
 
-Where `[COMPANY_SLUG]` is the company name in lowercase kebab-case (e.g., `soosan-group`).
+Where `[COMPANY_SLUG]` is the company name in lowercase kebab-case (e.g., `example-company`).
 
 ## Output Format
 
