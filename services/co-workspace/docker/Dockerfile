@@ -12,11 +12,16 @@
 # Declared before the first FROM so it is global and usable in the FROM line below.
 ARG HERMES_TAG=latest
 
-FROM oven/bun:1.4 AS bun
+# BUN_VERSION mirrors toolchain.json `bun` (ADR-0109 Amendment 1): the JSON cannot be read inside
+# `docker build`, so this global default is kept equal by `bun scripts/toolchain-check.ts --sync`.
+ARG BUN_VERSION=1.4.5
+
+FROM oven/bun:${BUN_VERSION} AS bun
 
 # 2026-10-03 CLI provider-key design + T-20261003-023(a): node/npm stage for the claude/codex
 # CLI install below (their installers expect node; bun's global install does not run their
 # postinstall reliably). Pinned to the versions live-probed on 2026-11-27.
+# toolchain-exempt: claude/codex CLI install not yet verified on node 26 (revisit 2027-01-31)
 FROM node:22-slim AS node
 
 FROM nousresearch/hermes-agent:${HERMES_TAG}

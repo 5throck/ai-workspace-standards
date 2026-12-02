@@ -73,6 +73,17 @@ describe('docker surface', () => {
     expect(bad.err).toContain('expired');
   });
 
+  test('the exemption marker on the comment line directly above a FROM works (Docker has no inline comments)', () => {
+    const above = repo({
+      Dockerfile: '# toolchain-exempt: native module rebuild check (revisit 2099-01-01)\nFROM node:22-slim AS node\n',
+    });
+    const r = run(above, '--strict-surfaces');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('is exempt');
+    const expired = repo({ Dockerfile: '# toolchain-exempt: x (revisit 2020-01-01)\nFROM node:22-slim\n' });
+    expect(run(expired).code).toBe(1);
+  });
+
   test('python image without a python key says to add the key', () => {
     const dir = repo({ Dockerfile: 'FROM python:3.12-slim\n' }, '{\n  "bun": "1.4.5"\n}\n');
     writeFileSync(join(dir, '.tool-versions'), 'bun 1.4.5\n');

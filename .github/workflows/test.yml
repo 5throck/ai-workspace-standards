@@ -70,7 +70,7 @@ jobs:
 
       - name: Toolchain SSOT check
         # ADR-0109: toolchain.json parses; workflows read versions from it (no hardcoded pins).
-        run: bun scripts/toolchain-check.ts
+        run: bun scripts/toolchain-check.ts --strict-surfaces
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
