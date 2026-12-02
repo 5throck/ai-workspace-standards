@@ -49,7 +49,7 @@ function writeLedger(file: string, overrides: Record<string, unknown> = {}): voi
 }
 
 function runCli(args: string[]): { exit: number; stdout: string; stderr: string } {
-  const res = Bun.spawnSync(['bun', SCRIPT, ...args], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+  const res = Bun.spawnSync(['bun', SCRIPT, ...args, ...(args[0] === 'verify' && !args.includes('--legacy-read-only') ? ['--legacy-read-only'] : [])], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
   return { exit: res.exitCode, stdout: res.stdout.toString(), stderr: res.stderr.toString() };
 }
 
@@ -162,7 +162,7 @@ describe('arm semantics over the family', () => {
   test('--require-merged is satisfied by a sibling with merges', () => {
     writeLedger(`run-manifest-${DATE}.json`, { run: 'train-a', mergedPRs: [] });
     writeLedger(`run-manifest-${DATE}-train.json`, { run: 'train-b', mergedPRs: mergeRows(2) });
-    const res = runCli(['verify', '--date', DATE, '--require-merged']);
+    const res = runCli(['verify', '--date', DATE, '--require-merged', '--legacy-read-only']);
     expect(res.exit).toBe(0);
     expect(res.stdout).toContain('satisfied by run-manifest-2026-11-29-train.json (2 merge(s))');
   });
@@ -170,7 +170,7 @@ describe('arm semantics over the family', () => {
   test('--require-merged with no member holding merges exits 3', () => {
     writeLedger(`run-manifest-${DATE}.json`, { run: 'train-a' });
     writeLedger(`run-manifest-${DATE}-train.json`, { run: 'train-b' });
-    const res = runCli(['verify', '--date', DATE, '--require-merged']);
+    const res = runCli(['verify', '--date', DATE, '--require-merged', '--legacy-read-only']);
     expect(res.exit).toBe(3);
     expect(res.stderr).toContain('across the whole date family');
   });
@@ -266,20 +266,15 @@ describe('init collision guard', () => {
     expect(m.run).toBe('unified-2026-11-29'); // untouched
   });
 
-  test('archive-first flow end-to-end: collision → force-rekey → merges land → family verify passes', () => {
+  test('archive-first flow retains history but a new run cannot borrow its completed steps', () => {
     // Night one: the runner's plain ledger, all components covered.
     writeLedger(`run-manifest-${DATE}.json`, { run: 'unified-2026-11-29', steps: stepsFor(...ALL) });
     // Night two train: refuses, then archives and re-keys.
     expect(runCli(['init', '--run', 'merge-train-c', '--date', DATE]).exit).toBe(1);
     expect(runCli(['init', '--run', 'merge-train-c', '--date', DATE, '--force-rekey']).exit).toBe(0);
-    // The train records its merges into the (now its own) plain ledger.
-    const merged = runCli(['merge', '--pr', '42', '--repo', 'ai_workspace', '--sha', 'b'.repeat(8), '--date', DATE]);
-    expect(merged.exit).toBe(0);
-    // Family verify: the runner's components come from the archive, the merge from the plain ledger.
+    // The new-format run must cover its own steps; an empty merge set is valid.
     const res = runCli(['verify', '--date', DATE, '--profile', 'full', '--require-merged']);
-    expect(res.exit).toBe(0);
-    expect(res.stdout).toContain('date family 2 file(s)');
-    expect(res.stdout).toContain('-unified-2026-11-29.archived.json');
-    expect(res.stdout).toContain('satisfied by run-manifest-2026-11-29.json (1 merge(s))');
+    expect(res.exit).toBe(5);
+    expect(runCli(['verify', '--date', DATE, '--require-merged']).exit).toBe(0);
   });
 });

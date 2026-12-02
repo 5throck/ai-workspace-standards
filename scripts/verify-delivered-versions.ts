@@ -225,6 +225,15 @@ if (import.meta.main) {
   }
 
   const unique = verifyDeliveredVersions({ projectDir, templateDir, manifest });
+  // An empty or absent delivery record cannot prove which files were delivered.
+  // The fallback sweep remains useful diagnostics, but must never yield success.
+  if (!Array.isArray(manifest?.files) || manifest.files.length === 0) {
+    unique.push({
+      kind: "absent",
+      path: ".claude/last-upgrade-delivery.json",
+      detail: "missing or empty delivery file list; delivery completeness cannot be proven",
+    });
+  }
   const preservedCount = unique.filter((f) => f.kind === "conflict" || f.kind === "conflict-overwritten").length;
 
   if (asJson) {

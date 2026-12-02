@@ -8,20 +8,27 @@
 //   at 03:00. Two runs in a row burned judgment re-deriving stale-vs-live ("STOP-FILE
 //   STALE-RECORD CONSUMPTION EXECUTED"), and a genuine pre-run stop order became
 //   indistinguishable from the daily heartbeat. This gate makes the decision
-//   mechanical: events older than the run start are acknowledged (moved to
-//   automation-stop.history.jsonl); any event at or after the run start aborts.
+//   mechanical: events older than the run start are ignored and retained;
+//   any event at or after the run start aborts. The reader never rewrites the
+//   stop file, preventing a concurrent watchdog event from being erased.
 //
 // Usage:
-//   bun scripts/stop-gate.ts --run-start <ISO8601>   # exit 1 = live stop, abort the run
+//   bun scripts/stop-gate.ts --run-start <ISO8601> [--state-dir <absolute-path>]
 //   bun scripts/stop-gate.ts --status                # report without mutating
 //
 // Exit codes: 0 no live stop · 1 live stop present · 2 unreadable/corrupt stop file
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
 
-const STATE_DIR = ".pipeline-state";
+const args = process.argv.slice(2);
+const stateIndex = args.indexOf("--state-dir");
+const suppliedState = stateIndex < 0 ? undefined : args[stateIndex + 1];
+if (stateIndex >= 0 && (!suppliedState || !isAbsolute(suppliedState))) {
+  console.error("✗ stop-gate: --state-dir requires an absolute path");
+  process.exit(2);
+}
+const STATE_DIR = suppliedState ?? ".pipeline-state";
 const STOP = join(STATE_DIR, "automation-stop");
-const HISTORY = join(STATE_DIR, "automation-stop.history.jsonl");
 
 type StopEvent = { reason?: string; timestamp?: string; pid?: number; run?: string };
 
@@ -58,8 +65,16 @@ try {
   die(`stop file unparsable (${(e as Error).message}) — treating as a live stop`, 2);
 }
 
-const events = eventsOf(raw).filter((e) => typeof e.timestamp === "string");
-const live = events.filter((e) => !Number.isNaN(Date.parse(e.timestamp ?? "")));
+const events = eventsOf(raw);
+if (
+  events.length === 0 ||
+  events.some(
+    (e) => !e || typeof e !== "object" || typeof e.timestamp !== "string" || Number.isNaN(Date.parse(e.timestamp)),
+  )
+) {
+  die("stop file contains missing or invalid events — treating as a live stop", 2);
+}
+const live = events;
 
 if (argv.includes("--status")) {
   console.log(`stop file: ${STOP} — ${live.length} event(s)`);
@@ -75,15 +90,6 @@ if (Number.isNaN(runStart)) die(`--run-start '${runStartRaw}' is not a parseable
 const liveStops = live.filter((e) => Date.parse(e.timestamp ?? "") >= runStart);
 const acknowledged = live.filter((e) => Date.parse(e.timestamp ?? "") < runStart);
 
-// Acknowledge the pre-run heartbeat records: they are historical, not orders.
-if (acknowledged.length > 0) {
-  writeFileSync(
-    HISTORY,
-    acknowledged.map((e) => JSON.stringify({ ...e, acknowledgedAt: new Date().toISOString() })).join("\n") + "\n",
-    { flag: "a" },
-  );
-}
-
 if (liveStops.length > 0) {
   console.error(`✗ stop-gate: ${liveStops.length} stop event(s) at/after run start ${runStartRaw}`);
   for (const e of liveStops) console.error(`   ${e.timestamp} ${e.reason ?? ""}`);
@@ -92,16 +98,11 @@ if (liveStops.length > 0) {
 }
 
 if (acknowledged.length > 0) {
-  // Rewrite the file with only the unacknowledged residue (normally empty).
-  const residue = live.filter((e) => !acknowledged.includes(e));
-  if (residue.length === 0) {
-    renameSync(STOP, `${STOP}.acknowledged`);
-  } else {
-    writeFileSync(STOP, JSON.stringify({ events: residue }, null, 1));
-  }
+  // The watchdog can append between this process's read and its rewrite. A
+  // rename or rewrite here can erase that new stop. Leave the file untouched:
+  // older records are ignored for this run, and the watchdog bounds history.
   console.log(
-    `✓ stop-gate: ${acknowledged.length} stale pre-run record(s) acknowledged → ${HISTORY}; ` +
-      `${residue.length} live event(s) at/after run start`,
+    `✓ stop-gate: ${acknowledged.length} pre-run record(s) ignored; stop file preserved for concurrent writers`,
   );
 } else {
   console.log(`✓ stop-gate: ${live.length} event(s), none at/after run start`);

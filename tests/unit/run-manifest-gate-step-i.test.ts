@@ -66,7 +66,7 @@ function runGate(args: string[]): { exit: number; stdout: string; stderr: string
 }
 
 function runVerify(args: string[] = []): { exit: number; stdout: string; stderr: string } {
-  const res = Bun.spawnSync(['bun', SCRIPT, 'verify', '--date', FIXTURE_DATE, ...args], {
+  const res = Bun.spawnSync(['bun', SCRIPT, 'verify', '--date', FIXTURE_DATE, '--legacy-read-only', ...args], {
     cwd: root,
     stdout: 'pipe',
     stderr: 'pipe',

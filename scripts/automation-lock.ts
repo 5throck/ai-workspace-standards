@@ -29,6 +29,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
 
 const WORKSPACE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_STATE_DIR = join(WORKSPACE_ROOT, ".pipeline-state");
@@ -191,12 +192,82 @@ function print(outcome: LockOutcome): number {
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const cmd = args[0];
+  if (cmd === "run") {
+    // Keep the lock owner alive for the full child lifetime. In contrast to
+    // acquire, this command MUST NOT take over an unverifiable stale lock.
+    const separator = args.indexOf("--");
+    const options = args.slice(1, separator < 0 ? args.length : separator);
+    const name = options[0];
+    const stateIndex = options.indexOf("--state-dir");
+    const stateDir = stateIndex >= 0 ? options[stateIndex + 1] : undefined;
+    const command = separator < 0 ? [] : args.slice(separator + 1);
+    if (!name || !stateDir || !command.length || options.length !== 3 || stateIndex !== 1) {
+      console.error(
+        "usage: bun scripts/automation-lock.ts run <name> --state-dir <shared-absolute-path> -- <command> [args...]",
+      );
+      process.exit(1);
+    }
+    if (!stateDir.startsWith("/")) {
+      console.error("lock state directory must be an absolute shared path");
+      process.exit(1);
+    }
+    const acquired = acquireLock(name, { stateDir });
+    if (!acquired.ok) process.exit(print(acquired));
+    const owner = readLock(name, { stateDir });
+    if (!owner || owner.pid !== process.pid || owner.hostname !== hostname()) {
+      console.error("unable to verify lock ownership; refusing to launch");
+      process.exit(1);
+    }
+    print(acquired);
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = spawn(command[0]!, command.slice(1), { stdio: "inherit" });
+    } catch (error) {
+      releaseLock(name, { stateDir });
+      console.error(`could not launch supervised command: ${String(error)}`);
+      process.exit(1);
+    }
+    for (const signal of ["SIGINT", "SIGTERM"] as const) {
+      process.on(signal, () => {
+        child.kill(signal);
+      });
+    }
+    const result = await new Promise<number>((resolveResult) => {
+      child.once("error", (error) => {
+        console.error(`supervised command failed: ${error.message}`);
+        resolveResult(1);
+      });
+      child.once("exit", (code, signal) => resolveResult(code ?? (signal ? 1 : 1)));
+    });
+    const current = readLock(name, { stateDir });
+    if (
+      !current ||
+      current.pid !== owner.pid ||
+      current.hostname !== owner.hostname ||
+      current.acquiredAt !== owner.acquiredAt
+    ) {
+      console.error("lock ownership changed; refusing to release another owner's lock");
+      process.exit(1);
+    }
+    const released = releaseLock(name, { stateDir });
+    if (!released.ok) {
+      console.error(`lock release failed: ${released.message}`);
+      process.exit(1);
+    }
+    process.exit(result);
+  }
   const name = args.find((a) => !a.startsWith("--") && a !== cmd);
   const breakStale = args.includes("--break-stale");
   const force = args.includes("--force");
   if ((cmd === "acquire" || cmd === "release") && !name) {
     console.error(
       `usage: bun scripts/automation-lock.ts ${cmd} <name> ${cmd === "acquire" ? "[--break-stale]" : "[--force]"}`,
+    );
+    process.exit(1);
+  }
+  if (cmd === "acquire" && name === "unified-automation") {
+    console.error(
+      "unified-automation requires the long-lived 'run' command; acquire exits immediately and cannot own the batch lock",
     );
     process.exit(1);
   }

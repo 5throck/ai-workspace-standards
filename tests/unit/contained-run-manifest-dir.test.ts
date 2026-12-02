@@ -9,7 +9,7 @@
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -87,5 +87,34 @@ describe('contained-run — dependency location (design §4.9)', () => {
     const r = run(dir);
     expect(r.exit).toBe(3);
     expect(r.out).toContain(join(dir, 'scripts'));
+  });
+});
+
+describe('contained-run — Git status failures fail closed', () => {
+  test('does not run project code when the pre-run Git status is unavailable', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'contained-run-no-git-'));
+    dirs.push(dir);
+    writeFileSync(join(dir, 'package.json'), '{"name":"fixture"}\n');
+    mkdirSync(join(dir, 'node_modules'));
+    const r = run(dir);
+    expect(r.exit).toBe(4);
+    expect(r.out).toContain('unable to read project Git status before the run');
+    expect(r.out).not.toContain('ran');
+  });
+
+  test('does not report success when the post-run Git status is unavailable', () => {
+    const dir = project({ rootPkg: { name: 'fixture' }, rootModules: true });
+    const gitPath = join(dir, '.git');
+    const hiddenPath = join(dir, '.git-unavailable');
+    try {
+      const command = `require('node:fs').renameSync(${JSON.stringify(gitPath)}, ${JSON.stringify(hiddenPath)})`;
+      const r = spawnSync('bun', [SCRIPT, '--project', dir, '--', process.execPath, '-e', command], {
+        encoding: 'utf-8', timeout: 120000,
+      });
+      expect(r.status).toBe(4);
+      expect(`${r.stdout}${r.stderr}`).toContain('unable to read project Git status after the run');
+    } finally {
+      if (existsSync(hiddenPath)) renameSync(hiddenPath, gitPath);
+    }
   });
 });
