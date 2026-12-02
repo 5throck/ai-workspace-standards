@@ -1,6 +1,6 @@
 # Dependency Security Overrides
 
-This document explains the `overrides` section in `package.json` and the CVEs each override addresses.
+This document explains the `overrides` section in `package.json` and the CVEs each override addresses. It is the workspace-root detail record; the project-facing floor list lives in [templates/common/docs/_common/security.md](../../templates/common/docs/_common/security.md).
 
 ---
 

@@ -64,6 +64,6 @@ The co-security variant follows a security engagement-centric workflow:
 
 1. **Authorization first**: No Phase 1+ work without signed authorization
 2. **Scope enforcement**: Targets not in `docs/scope.md` are out-of-scope
-3. **Secret hygiene**: Never commit credentials, API keys, passwords
+3. **Secret hygiene**: follow [templates/common/docs/_common/security.md](../../../../templates/common/docs/_common/security.md) (never commit credentials, API keys, passwords)
 4. **Ansible dry-run**: Always use --check flag before live apply
 5. **Engagement log**: All actions logged to memory/engagement-YYYY-MM-DD.md
