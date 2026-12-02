@@ -12,12 +12,34 @@ title: >-
   lands, co-utility PM re-rules enable-vs-stay-disabled with the recorded policy
   updated either way.
 priority: low
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-11-29T02:30:03.988+09:00'
 history:
   - at: '2026-11-29T02:30:03.988+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T09:08:13.972+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T09:08:13.990+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-01T09:08:14.008+09:00'
+    from: review
+    to: done
+result: >-
+  Re-adjudicated post-U-20261129-001 (ai_workspace PR #2249) in QuickDL
+  (co-utility, /Users/techcross/git/project/QuickDL) PR #63
+  (https://github.com/5throck/QuickDL/pull/63, merge 197d450, 2026-11-29):
+  RULING STAY DISABLED recorded in
+  docs/designs/2026-11-19-quickdl-restructure-design.md §5 (variant.json
+  intentionally unchanged at {enabled:false}). Re-verified 2026-12-01: bun
+  scripts/design-lint.ts --dir src measures 141 should-be-token findings across
+  src/static/css/styles.css (480L) + src/templates/index.html (76L) — enabling
+  would turn the blocking gate red or require ~141 allowlist entries for a
+  single-page utility UI; audit.ts emits loud [SKIP] Design-lint gate: disabled
+  (variant.json designLint.enabled) — skipped. Re-adjudication trigger recorded
+  (token SSOT adoption or UI growth beyond single stylesheet). Ticket closed
+  after 8250a139b restored the pre-resolution YAML.
 error: null

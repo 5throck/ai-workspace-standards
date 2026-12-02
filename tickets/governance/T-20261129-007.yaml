@@ -15,12 +15,53 @@ title: >-
   per-fleet or per-project adoption decision (author manifests where
   OS/specialized coverage matters, or record a deliberate non-adoption ruling).
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-11-29T02:29:43.398+09:00'
 history:
   - at: '2026-11-29T02:29:43.398+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T11:30:32.997+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T11:30:33.018+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T17:46:39.455+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T17:46:51.638+09:00'
+    from: review
+    to: done
+result: >-
+  Fleet test-suites.json adoption: 3/17 -> 17/17 Projects/* repos (QuickDL out
+  of scope, lives at /Users/techcross/git/project/QuickDL). PM ruling applied:
+  ADOPT fleet-wide, declared = discovered at sweep time, no behavior change.
+  Landed 14 PRs (co-abap#268, co-abap-plugin#110, co-architect#430,
+  co-consult#150, co-design#105, co-develop#232, co-export#89, co-hr#48,
+  co-learning#62, co-news#43, co-price#198, co-safety#252, co-security#159,
+  co-work#74), all real-CI green then merge-commit; ledger rows run-manifest
+  orders 31-44. Suite-bearing manifests (6): co-design root-tests; co-learning
+  app-flows (4 CI-runnable .test.mjs flows); co-price src-vitest
+  (command-wrapped vitest run, 151 tests); co-security assessment-service (27
+  files/273 tests); co-work humanize-contract; co-newbiz/co-deck/co-game
+  pre-existing. Empty-declared (baseline-only layout): co-abap, co-abap-plugin,
+  co-architect, co-consult, co-develop, co-export, co-hr, co-news, co-safety. No
+  repo is zero-test — every repo runs the delivered baseline, so the fail-closed
+  zero-test state applies to none; deliberate non-declaration rulings recorded
+  instead: co-work office/hwp contract suites (gitignored pinned external bins
+  officecli/kordoc/rhwp unmaterialized on hosted runners) and co-learning
+  harness-assessment-flow.test.mjs (static playwright import precedes its own
+  SKIP probe; playwright absent from project lockfile). No OS-tagged test files
+  found fleet-wide, so --plan-os stays [] and no unit-tests-os leg was created.
+  Anomalies fixed en route: (1) worktree-location artifacts - resolveVariantName
+  salts skill-graph hashes with basename(root) and validate-decisions resolves
+  workspace DEC ids via ROOT/../.., so co-design/co-price/co-security worktrees
+  were relocated under workspace-root/worktrees/<name>=<repo-basename>; (2)
+  co-architect memory file had a fused session block (design-system-phase0 +
+  pm-parser-depfree sharing one separator) - split per the repair instruction,
+  synced forward; (3) first CI waves caught co-learning playwright import
+  failure (run 46608305671) and co-security skill-graph drift from the same
+  basename salt - both fixed and re-landed green.
 error: null

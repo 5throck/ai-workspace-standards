@@ -5,12 +5,29 @@ title: >-
   ticket CLI manual create has no description field (title stuffing workaround —
   T-20261124-014)
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-11-29T02:34:53.992+09:00'
 history:
   - at: '2026-11-29T02:34:53.992+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T04:02:08.762+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T04:02:08.780+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T04:02:25.010+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T04:02:32.891+09:00'
+    from: review
+    to: done
+result: >-
+  Already resolved: ticket.ts v1.18.0 implements create --manual with
+  --description (line 380 cites this ticket as the implementer reference) and
+  the 2026-12-01 restore ticket T-20261201-001 was successfully created via that
+  exact path with a multi-paragraph description. Verified 2026-12-01 nightly
+  STEP A.
 error: null

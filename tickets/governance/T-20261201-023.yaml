@@ -28,12 +28,42 @@ description: >-
   fix is NOT landed by the STEP I wave engineer because root template changes
   must route through the workspace-root sync pipeline, not a project delivery
   PR.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-01T08:42:40.392+09:00'
 history:
   - at: '2026-12-01T08:42:40.392+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T09:06:09.633+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T09:06:09.651+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T11:23:49.971+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T11:23:49.992+09:00'
+    from: review
+    to: done
+result: >-
+  Template defect fixed at source and landed via root dev-sync pipeline: PR
+  #2295 merged (merge commit f1935f069e, head 2c46995b32, ledger order 25, all 4
+  root CI checks green — windows leg passed natively 11m27s after the
+  flake-class re-run disposition on the superseded #2294). Fix:
+  templates/co-safety/agents/safety-workflow-manager.md gains lang: ko +
+  lang_reason: legal mirroring the project fixed copy (Projects/co-safety
+  abb0557), body/date alignment, version 1.3.1->1.1.4... corrected: 1.1.3->1.1.4
+  per Check-J bump-first (version-gated delivery re-arms; project copy stays
+  1.1.3, next upgrade delivers 1.1.4 as clean version-led superset). Landing
+  journey: #2294 (head 2103fc4b7) hit server-side conflicts with the parallel
+  nightly landing #2293 in generated files -> closed superseded; re-branched
+  from post-#2293 main in worktree ai_workspace-wt-t023, repaired the
+  pre-existing memory union debt on main en route (branch=HEAD block missing
+  trailing --- separator before the toolchain-upgrade block, fused-heading
+  signature — restored verbatim per verify-memory gate instruction, committed
+  forward in the landing commit). templates/CHANGELOG.md [Unreleased] entry
+  added; no templates/VERSION and no variant.json bump (release-cut rule
+  T-20261129-010). PR body verified cmp-level against the project copy.
 error: null

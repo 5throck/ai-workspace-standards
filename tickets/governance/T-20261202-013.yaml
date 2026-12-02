@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: T-20261202-013
+kind: manual
+title: >-
+  co-newbiz: fix 5 verify-memory.ts format violations in memory/2026-11-27.md,
+  2026-11-28.md (x2), 2026-11-29.md, 2026-12-01.md — entries missing required
+  Session Summary/Changes/Decisions/Open Issues sections
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-02T03:26:31.188+09:00'
+history:
+  - at: '2026-12-02T03:26:31.188+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-02T03:45:10.200+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T03:45:10.218+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-02T09:42:55.473+09:00'
+    from: running
+    to: review
+  - at: '2026-12-02T09:42:55.492+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed by co-newbiz PR #1020 (9c3095cf): 5 verify-memory format violations in
+  memory/2026-11-27/28/29/12-01 resolved; verify-memory 0 violations on main.
+error: null

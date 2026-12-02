@@ -26,12 +26,40 @@ description: >-
   2026-12-01-ui-spec-queue-triage-and-drift-reconciliation-design status to
   implemented. Acceptance: trigger matrices + decision records committed,
   audit.ts --spec-check and CI green.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-01T08:29:37.188+09:00'
 history:
   - at: '2026-12-01T08:29:37.188+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T11:30:29.450+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T11:30:29.471+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T11:41:45.593+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T11:41:45.614+09:00'
+    from: review
+    to: done
+result: >-
+  Order 2 complete: Q12/FU-6 trigger-overlap review executed via
+  skill-lifecycle-manager body-level audit. (a) 4 process-support candidates
+  (evidence-ledger, decision-record, research-analysis, meeting-facilitation)
+  show zero exact-trigger overlap with stage-gate-governance /
+  two-tier-approval-chain — attach-eligible for future gate/committee wiring
+  (meeting-facilitation already wired, no incident); (b) all 3 redundancy pairs
+  KEEP-BOTH — source-command-commit-push-pr = intentional /sync redirect shim,
+  documentation-writing vs sample-driven-report-writing disjoint
+  (scope/owner/artifact), explain-me stays experimental with quarterly usage
+  re-check. Trigger matrices + ruling recorded in
+  docs/decisions/DEC-20261201-01.md (validate-decisions clean); FU-6 resolved in
+  docs/planning/product-backlog-roadmap.md; design spec
+  2026-12-01-ui-spec-queue-triage-and-drift-reconciliation-design marked
+  implemented (doc header synced, registry Check 6 agrees); audit.ts
+  --spec-check: no stale approved specs, 0 >14d WARNs. Landed PR
+  5throck/co-newbiz#1015 with real CI fully green.
 error: null

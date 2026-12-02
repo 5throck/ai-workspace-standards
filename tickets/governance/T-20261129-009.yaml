@@ -10,12 +10,41 @@ title: >-
   this spec; expected action: co-consult local PM reconciles the status (promote
   the registry entry or correct the doc) and states which timestamp wins.
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-11-29T02:29:52.990+09:00'
 history:
   - at: '2026-11-29T02:29:52.990+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T07:59:27.437+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T07:59:27.458+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T08:02:14.623+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T08:02:14.644+09:00'
+    from: review
+    to: done
+result: >-
+  Ground truth: deliverable exists in tree and git since 2026-11-04 (f2d510c:
+  deliverables/reports/gtms-k-consumer-goods-market-research-2026-11-04_ko.md
+  216KB + gtms-2026-11-04-sections/ 10 files); the design doc's
+  approved-and-built claim is empirically TRUE; registry draft entry was stale.
+  Reconciliation (found already executed 2026-11-29, verified by this
+  adjudication, not redone): commit dc8287d promoted registry.json + entries
+  JSON draft->implemented, last_updated=2026-11-28. Timestamp ruling: registry
+  last_updated=2026-11-28 (UTC date of promotion work; commit authored
+  2026-11-29 07:48+0900) wins as machine SSOT; doc Status header left as-is
+  (legacy non-canonical format, audit WARN sanctioned). Validation: co-consult
+  scripts/audit.ts full pass incl. spec-check (8/8 entries canonical, projection
+  matches entry files, statuses in vocabulary, no stale approved specs).
+  Landing: PR 142 merged 2026-11-29T07:10:18Z, merge 7d3eb08; CI produced no
+  content verdict (job-level failures with zero failed steps = billing wall,
+  corroborated by 8 no-content re-fire commits) so test-integrity: unverified
+  per wall protocol. Cosmetic residual: doc header Spec ID lacks -design suffix
+  vs registry id; registry resolves by file path, no action needed.
 error: null

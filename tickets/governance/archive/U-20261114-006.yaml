@@ -43,7 +43,7 @@ upstream:
     consolidation, decks bind shared-pool assets via ../assets/… but the tool's
     Bun server (docroot = deck dir, traversal-guarded) 404'd those silently,
     making PDF-based render verification unreliable (its "Image failed" warning
-    fired only on network failures, not 404s; the soosan v7 PDF-stream
+    fired only on network failures, not 404s; the a client v7 PDF-stream
     verification from 2026-11-14 was an unreliable proxy for this reason).
     v1.2.0 re-resolves /assets/* deck-local misses against dirname(serveDir)
     under the existing startsWith containment discipline, WARNs server-side on

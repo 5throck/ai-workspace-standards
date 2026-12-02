@@ -32,12 +32,30 @@ description: >-
   follow-up PR restoring the pre-delivery bytes recorded in the delivery
   manifest projectHash fields. Delivery status: INCOMPLETE per verify gate until
   ratified.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-01T08:26:45.218+09:00'
 history:
   - at: '2026-12-01T08:26:45.218+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T09:12:59.416+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T09:12:59.435+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-01T09:12:59.452+09:00'
+    from: review
+    to: done
+result: >-
+  Verified and ratified strict-superset deliveries in co-architect PR #427
+  (14741b1): (1) scripts/dependency-audit.ts pre-delivery sha256 932ff3e9...
+  (v1.2.0) -> post-delivery 0ddfcb0e... (v1.3.0, byte-identical to
+  templates/common); diff contains only upstream T-20261201-012 scripts-scoped
+  manifest fallback, zero project-authored content lost. (2) .env.sample
+  pre-delivery sha256 0378b9f8... -> post-delivery a2299f49...; lines 1-46
+  byte-identical to templates/common (KR block + PLAYWRIGHT_BROWSERS_PATH block)
+  plus complete project-specific section preserved verbatim, zero project keys
+  lost.
 error: null
