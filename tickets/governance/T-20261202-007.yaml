@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: T-20261202-007
+kind: manual
+title: >-
+  co-safety: fix missing required sections in memory/2026-11-29.md entry so
+  verify-memory.ts passes
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-02T03:16:36.838+09:00'
+history:
+  - at: '2026-12-02T03:16:36.838+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-02T08:35:02.152+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T08:35:02.170+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-02T08:35:02.188+09:00'
+    from: running
+    to: review
+  - at: '2026-12-02T08:35:17.880+09:00'
+    from: review
+    to: done
+result: 'Fix merged: co-safety PR 253'
+error: null

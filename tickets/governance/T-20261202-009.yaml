@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: T-20261202-009
+kind: manual
+title: >-
+  co-security: render missing .gemini/commands/*.toml (8 command parity gaps)
+  and align test/test:unit package.json aliases
+priority: low
+status: done
+attempts: 0
+created_at: '2026-12-02T03:16:36.911+09:00'
+history:
+  - at: '2026-12-02T03:16:36.911+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-02T08:35:02.258+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T08:35:02.276+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-02T08:35:02.294+09:00'
+    from: running
+    to: review
+  - at: '2026-12-02T08:35:18.032+09:00'
+    from: review
+    to: done
+result: 'Fix merged: co-security PR 174'
+error: null

@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: T-20261202-006
+kind: manual
+title: 'co-price: fill remaining scaffold placeholders in docs/project.md'
+priority: low
+status: done
+attempts: 0
+created_at: '2026-12-02T03:16:36.802+09:00'
+history:
+  - at: '2026-12-02T03:16:36.802+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-02T08:35:02.099+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T08:35:02.117+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-02T08:35:02.134+09:00'
+    from: running
+    to: review
+  - at: '2026-12-02T08:35:17.804+09:00'
+    from: review
+    to: done
+result: 'Fix merged: co-price PR 200'
+error: null
