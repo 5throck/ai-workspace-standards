@@ -69,7 +69,7 @@
 //   bun scripts/contained-run.ts --project Projects/<p> --timeout 600 -- bun run test
 //
 // Exit codes: 0 command passed · 1 command failed · 2 usage · 3 refused (lifecycle
-//   script or node_modules missing) · 4 tree mutated by the run · 124 timeout
+//   script or node_modules missing) · 4 tree mutated or its status unavailable · 124 timeout
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
@@ -222,15 +222,23 @@ async function main(): Promise<void> {
   ];
   for (const k of DENIED) delete env[k];
 
-  function porcelain(): string {
+  function porcelain(): string | null {
     try {
-      return execFileSync("git", ["-C", projectDir, "status", "--porcelain"], { encoding: "utf8" });
+      return execFileSync("git", ["-C", projectDir, "status", "--porcelain"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      });
     } catch {
-      return "";
+      return null;
     }
   }
 
   const before = porcelain();
+  if (before === null) {
+    rmSync(scratchHome, { recursive: true, force: true });
+    console.error("✗ contained-run: unable to read project Git status before the run; refusing to execute.");
+    process.exit(4);
+  }
   const started = Date.now();
 
   const child = spawn(command[0], command.slice(1), {
@@ -268,6 +276,11 @@ async function main(): Promise<void> {
   const mutated = before !== after;
 
   rmSync(scratchHome, { recursive: true, force: true });
+
+  if (after === null) {
+    console.error("✗ contained-run: unable to read project Git status after the run; tree state cannot be verified.");
+    process.exit(4);
+  }
 
   const secs = ((Date.now() - started) / 1000).toFixed(1);
   console.log(

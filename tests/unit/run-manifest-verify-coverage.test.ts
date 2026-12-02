@@ -40,7 +40,7 @@ function writeManifest(overrides: Record<string, unknown>, date: string = DATE):
 }
 
 function runVerify(args: string[]): { exit: number; stderr: string } {
-  const res = Bun.spawnSync(['bun', SCRIPT, 'verify', '--date', DATE, ...args], {
+  const res = Bun.spawnSync(['bun', SCRIPT, 'verify', '--date', DATE, '--legacy-read-only', ...args], {
     cwd: root,
     stdout: 'pipe',
     stderr: 'pipe',
@@ -152,7 +152,7 @@ describe('§4.3 change 2 missed nights', () => {
     writeManifest({ run: 'unified-2026-11-19' }, '2026-11-19'); // Thursday
     writeManifest({ run: 'unified-2026-11-20' }, '2026-11-20'); // Friday
     writeManifest({ run: 'unified-2026-11-21' }, '2026-11-21'); // Saturday: verified night
-    const res = Bun.spawnSync(['bun', SCRIPT, 'verify', '--date', '2026-11-21', '--nights', '2'], {
+    const res = Bun.spawnSync(['bun', SCRIPT, 'verify', '--date', '2026-11-21', '--legacy-read-only', '--nights', '2'], {
       cwd: root,
       stdout: 'pipe',
       stderr: 'pipe',

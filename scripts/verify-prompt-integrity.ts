@@ -5,8 +5,9 @@
 // docs/designs/2026-11-20-runner-hardening-integrity-design.md §T-20261120-002;
 // ADR-0105 §Prompt-Integrity; DEC-20261120-04; spec AC-15).
 //
-// Hashes the LIVE automation prompt bytes out of the ZCode automation store and
-// reconciles them against prompts.manifest.json. Closes the T-20261112-003 false
+// Hashes LIVE automation prompt bytes from the source selected by each manifest
+// entry: ZCode sqlite (the default for legacy entries) or the local Orca CLI.
+// Reconciles them against prompts.manifest.json. Closes the T-20261112-003 false
 // closure: until this script existed, committed != ratified drift (the live store
 // text ran 5 hunks ahead of the ratified v4 snapshot for 8 days) was undetectable.
 //
@@ -90,6 +91,7 @@ import { hostname } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Database } from "bun:sqlite";
+import { execFileSync } from "node:child_process";
 import { resolveClaim } from "./lib/upgrade-policy.ts";
 
 const WORKSPACE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -118,6 +120,7 @@ export function sha256File(path: string): string {
 
 export interface ManifestEntry {
   id: string;
+  source?: "zcode" | "orca";
   title?: string;
   sha256: string;
   snapshot?: string;
@@ -140,8 +143,12 @@ export function readManifest(path: string): PromptManifest {
     if (typeof rec.id !== "string" || typeof rec.sha256 !== "string") {
       throw new Error(`malformed manifest entry (id/sha256 missing): ${JSON.stringify(rec).slice(0, 120)}`);
     }
+    if (rec.source !== undefined && rec.source !== "zcode" && rec.source !== "orca") {
+      throw new Error(`malformed manifest entry: unsupported prompt source`);
+    }
     out.push({
       id: rec.id,
+      source: rec.source as ManifestEntry["source"],
       title: typeof rec.title === "string" ? rec.title : undefined,
       sha256: rec.sha256,
       snapshot: typeof rec.snapshot === "string" ? rec.snapshot : undefined,
@@ -182,6 +189,36 @@ export function readLivePrompt(storePath: string, automationId: string): LivePro
     return { ok: false, reason: "self-test-failed" };
   } finally {
     db.close();
+  }
+}
+
+/** Read Orca's live automation through its supported JSON CLI without a shell.
+ * Runtime errors, malformed responses and identity mismatches all fail closed.
+ * The prompt is never printed by this function. */
+export function readOrcaLivePrompt(
+  automationId: string,
+  executable = process.env.ORCA_CLI_COMMAND || "orca",
+): LivePromptRead {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(automationId)) {
+    return { ok: false, reason: "self-test-failed" };
+  }
+  try {
+    const raw = execFileSync(executable, ["automations", "show", automationId, "--environment", "local", "--json"], {
+      encoding: "utf8",
+      timeout: 10_000,
+      maxBuffer: 4 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== "object") return { ok: false, reason: "self-test-failed" };
+    const response = value as { ok?: unknown; result?: { automation?: { id?: unknown; prompt?: unknown } } };
+    const automation = response.result?.automation;
+    if (response.ok !== true || automation?.id !== automationId || typeof automation.prompt !== "string") {
+      return { ok: false, reason: "self-test-failed" };
+    }
+    return { ok: true, text: automation.prompt };
+  } catch {
+    return { ok: false, reason: "self-test-failed" };
   }
 }
 
@@ -261,9 +298,9 @@ export function summarizeHunks(liveText: string, snapshotText: string): string {
   const liveSpan = live.length - prefix - suffix;
   const snapSpan = snap.length - prefix - suffix;
   if (liveSpan === 0 && snapSpan === 0) return "no line-level difference";
-  const head = live.slice(prefix, prefix + Math.min(liveSpan, 3)).join(" ⏎ ");
-  const more = liveSpan > 3 ? ` (+${liveSpan - 3} more live lines)` : "";
-  return `live lines ${prefix + 1}-${prefix + liveSpan} (${liveSpan}) vs snapshot lines ${prefix + 1}-${prefix + snapSpan} (${snapSpan}); first live lines: ${head}${more}`;
+  // Prompts can accidentally contain credentials. Alerts and tickets may be
+  // persisted or shared, so only emit positional metadata, never prompt text.
+  return `live lines ${prefix + 1}-${prefix + liveSpan} (${liveSpan}) vs snapshot lines ${prefix + 1}-${prefix + snapSpan} (${snapSpan})`;
 }
 
 function snapshotText(entry: ManifestEntry, workspaceRoot: string): { present: boolean; hash?: string; text?: string } {
@@ -552,6 +589,7 @@ export const spawnTicketFiler: TicketFiler = (title) => {
 export interface VerifyOptions {
   manifestPath?: string;
   storePath?: string;
+  orcaExecutable?: string;
   stateDir?: string;
   memoryDir?: string;
   workspaceRoot?: string;
@@ -620,14 +658,15 @@ export function runVerification(opts: VerifyOptions = {}): VerifyReport {
   // One read-only connection per entry keeps a corrupt row from poisoning the
   // others (each read is independent; the self-test re-runs per entry).
   const sideAlerts: SideAlert[] = [];
-  let liveTextForClosure: string | undefined;
+  const liveTextsForClosure: string[] = [];
 
   for (const entry of manifest.entries) {
-    const live = readLivePrompt(storePath, entry.id);
+    const live =
+      entry.source === "orca" ? readOrcaLivePrompt(entry.id, opts.orcaExecutable) : readLivePrompt(storePath, entry.id);
     const verdict = classifyEntry(entry, live, workspaceRoot);
     report.entries.push(verdict);
     if (verdict.verdict === "match" || verdict.verdict === "stale-snapshot") report.matchCount++;
-    if (live.ok && liveTextForClosure === undefined) liveTextForClosure = live.text;
+    if (live.ok) liveTextsForClosure.push(live.text);
   }
 
   let closure: ExecClosureVerdict | undefined;
@@ -638,7 +677,7 @@ export function runVerification(opts: VerifyOptions = {}): VerifyReport {
     const allowlistPatterns = existsSync(join(workspaceRoot, "docs/runner-exec-allowlist.json"))
       ? loadJsonStringArray(join(workspaceRoot, "docs/runner-exec-allowlist.json"), "allowedScripts")
       : [];
-    closure = execClosureCheck(liveTextForClosure ?? "", protectedPatterns, allowlistPatterns);
+    closure = execClosureCheck(liveTextsForClosure.join("\n"), protectedPatterns, allowlistPatterns);
     report.execClosure = closure;
     if (!closure.ok) {
       sideAlerts.push({

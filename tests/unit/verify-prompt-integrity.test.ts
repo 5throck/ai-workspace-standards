@@ -161,7 +161,7 @@ describe('classifyEntry — the five verdict classes', () => {
     expect(v.isAlert).toBe(true);
     expect(v.snapshotHash).toBe(sha256Text(ratified));
     expect(v.hunkSummary).toBeDefined();
-    expect(v.hunkSummary).toContain('live-ahead hunk');
+    expect(v.hunkSummary).not.toContain('live-ahead hunk');
   });
 
   test('3. drift-both: live AND snapshot both differ from the manifest', () => {
@@ -201,7 +201,7 @@ describe('classifyEntry — the five verdict classes', () => {
       .join('\n');
     const s = summarizeHunks(live, snap);
     expect(s).toContain('live lines 5-5');
-    expect(s).toContain('line 5 CHANGED');
+    expect(s).not.toContain('line 5 CHANGED');
     expect(summarizeHunks(snap, snap)).toBe('no line-level difference');
   });
 });
@@ -247,6 +247,22 @@ describe('runVerification — alert file, memory line, ticket, exit-code contrac
   };
   beforeEach(() => {
     filerCalls = [];
+  });
+
+  test('prompt drift reports metadata without persisting prompt contents', () => {
+    const marker = 'credential-material-test-marker-do-not-output';
+    const baseline = 'safe baseline';
+    const fx = makeFixture({ livePrompt: `changed\n${marker}`, manifestEntries: [
+      { id: RUNNER_ID, sha256: sha256Text(baseline), snapshot: 'snapshot.txt' },
+    ] });
+    writeFileSync(join(fx.workspace, 'snapshot.txt'), baseline);
+    const report = runVerification({ manifestPath: fx.manifestPath, storePath: fx.storePath,
+      stateDir: fx.stateDir, memoryDir: fx.memoryDir, workspaceRoot: fx.workspace,
+      noTicket: true, now: new Date('2026-11-21T12:00:00Z') });
+    expect(report.exitCode).toBe(1);
+    expect(report.entries[0]?.hunkSummary).toContain('live lines');
+    expect(JSON.stringify(report)).not.toContain(marker);
+    expect(readFileSync(alertJsonPath(fx.stateDir, '2026-11-21'), 'utf8')).not.toContain(marker);
   });
 
   test('clean run: exit 0 and the ADR-0105 contract line in the day memory log', () => {
