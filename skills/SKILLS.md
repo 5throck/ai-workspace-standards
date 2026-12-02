@@ -22,8 +22,8 @@ Skills with a `skills/<name>/` directory in the workspace root. These are the pr
 | `decision-write-integrity` | 1.0.0 | active | pm | 2026-10-28 | — | Fleet process skill distilled from co-newbiz ADR-0186 gate-integrity: HARD BLOCK/ACK/DISPLAY taxonomy, off/shadow/enforce rollout, snapshot-hash propose-then-confirm, rationale substance, maker/checker, AI-divergence recording. L0-only (T-20261028-008) |
 | `finishing-a-development-branch` | 1.1.1 | active | pm | 2026-11-27 | — | Workspace override — redirects branch completion to /sync (mirrored 2026-09-04 from .claude/skills) |
 | `meeting-facilitation` | 1.6.0 | active | pm | 2026-11-21 | — | Canonical meeting skill; `meeting` is a trigger alias, not a separate skill directory |
-| `project-review` | 1.3.2 | active | pm | 2026-10-08 | — | — |
-| `promote-variant` | 1.4.1 | active | pm | 2026-11-27 | — | Workspace operator only — not deployed to L2 |
+| `project-review` | 1.3.3 | active | pm | 2026-10-08 | — | — |
+| `promote-variant` | 1.4.2 | active | pm | 2026-11-27 | — | Workspace operator only — not deployed to L2 |
 | `platform-command-lifecycle-manager` | 1.1.1 | active | pm | 2026-11-27 | — | Mirrored 2026-09-04 from .claude/skills |
 | `platform-skill-lifecycle-manager` | 1.1.1 | active | pm | 2026-11-27 | — | Mirrored 2026-09-04 from .claude/skills |
 | `script-lifecycle-manager` | 1.2.3 | active | pm | 2026-11-26 | — | — |
@@ -62,7 +62,7 @@ Skills with a `skills/<name>/` directory in the workspace root. These are the pr
 | `model-migration` | 1.0.0 | active | lifecycle-manager | 2026-10-11 | — | Registry model-ID migrations: edit docs/workspace-schema.json models.*, sweep sanctioned prose surfaces via sync-model-registry.ts, verify — skills carry registry pointers only (Check MM ban on literal IDs) |
 | `trail` | 1.2.0 | active | pm | 2026-11-08 | — | Renamed from `graft` (vendor rename 0.28, @trailhq/trail-code): trail-era doctrine with a graft-era alias note — design 2026-10-31-graft-trail-migration, U-20261031-009. Prior: v1.2.0 learnings doctrine traceable only via the memory addendum (memory/2026-11-05.md trail-migration records) — no separate version row exists for it (T-20261108-005 item 2) |
 | `design-token-adoption` | 1.0.0 | active | pm | 2026-10-31 | — | Staged brownfield token-retrofit playbook distilled from co-price token adoption (PRs #164-#167): Stage 0 foundation SSOT + bridge, per-layer codemods, machine-verified allowlist residue (158→131). Detection half = token-usage-lint; greenfield prerequisite = design-foundation. First fleet target: co-architect (122-entry allowlist). L0-only, l2_propagate false (T-20261030-003) |
-| `delegate-to-hub` | 1.0.1 | active | pm | 2026-11-02 | — | Files delegation tickets spoke→hub; 1.0.1 adds the `--hub` flag + lifecycle UNAVAILABLE gate (Phase 3.5, design §4.5) |
+| `delegate-to-hub` | 1.1.0 | active | pm | 2026-11-02 | — | Files generic delegation envelopes and retains sensitive details in a private record (ADR-0110) |
 
 ### Variant-Exclusive Skills
 

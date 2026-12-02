@@ -14,7 +14,7 @@ description: >
   phase schema changes, workspace-schema.json modified, new variant added);
   QA escalation from auditor (audit.ts ERROR >= 3 or security Critical finding).
 owner: pm
-version: 1.3.2
+version: 1.3.3
 last_reviewed: 2026-10-08
 prerequisites: []
 metadata:
@@ -218,6 +218,7 @@ Route findings by Class — do not default to "fix everything now".
 | Validator-hardening ticket | Any `script-gap` finding | Same `create --manual`, title prefixed `validator-hardening:` — tracks the ratchet loop until a standing check exists |
 
 Rules:
+- Deferred security findings use a generic ticket and an opaque `PRIV-` pointer; never copy findings verbatim (ADR-0110).
 - Ticket titles in English, one actionable sentence.
 - Record ticket IDs back into the persisted report's "Action wiring" section.
 - `bun scripts/ticket.ts` is workspace-root only (L0); in variant projects, record

@@ -220,7 +220,7 @@
 | `root/context-commonization-review` | L0 | 1.1.0 | — | — | root/meeting-facilitation (follows), root/promote-variant (follows) | — | — |
 | `root/create-variant` | L0 | 1.4.3 | — | — | root/documentation-writing (follows), root/promote-variant (enables) | — | — |
 | `root/decision-write-integrity` | L0 | 1.0.0 | — | — | root/meeting-facilitation | — | — |
-| `root/delegate-to-hub` | L0 | 1.0.1 | — | — | — | — | — |
+| `root/delegate-to-hub` | L0 | 1.1.0 | — | — | — | — | — |
 | `root/design-foundation` | L0 | 1.1.1 | common/design-system-lead | — | root/accessibility-audit (composes_with), root/token-usage-lint (composes_with), root/ui-ux-design-intelligence (enables) | — | — |
 | `root/design-token-adoption` | L0 | 1.0.0 | — | — | root/design-foundation, root/token-usage-lint (composes_with) | — | — |
 | `root/documentation-writing` | L0 | 1.0.3 | co-architect/content-writer, co-architect/technical-writer, co-work/content-writer, co-work/technical-writer | — | root/team-builder (composes_with) | — | — |
@@ -234,9 +234,9 @@
 | `root/platform-command-lifecycle-manager` | L0 | 1.1.1 | — | — | — | — | — |
 | `root/platform-skill-lifecycle-manager` | L0 | 1.1.1 | — | — | — | — | — |
 | `root/project-resync` | L0 | 1.11.2 | — | — | root/project-review (composes_with), root/project-to-variant, root/sync (composes_with), root/upgrade-project (follows) | — | — |
-| `root/project-review` | L0 | 1.3.2 | — | — | — | — | — |
+| `root/project-review` | L0 | 1.3.3 | — | — | — | — | — |
 | `root/project-to-variant` | L0 | 1.3.2 | — | — | root/promote-variant (composes_with) | — | — |
-| `root/promote-variant` | L0 | 1.4.1 | — | — | root/create-variant (follows), root/sync (follows) | — | — |
+| `root/promote-variant` | L0 | 1.4.2 | — | — | root/create-variant (follows), root/sync (follows) | — | — |
 | `root/release-template` | L0 | 1.0.0 | — | — | root/promote-variant | — | — |
 | `root/research-analysis` | L0 | 1.0.2 | co-architect/analyst, co-work/analyst | — | root/documentation-writing (enables) | — | — |
 | `root/script-lifecycle-manager` | L0 | 1.2.3 | common/automation-engineer | — | — | — | — |
@@ -951,7 +951,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 | `devops-admin` | agent | divergence | co-abap@1.1.2 #59a99f2f; co-price@2.2.1 #20aad471 |
 | `i18n-specialist` | agent | version-drift | co-abap@1.1.1 #40d3e5c6; co-design@1.2.1 #12201d88; co-develop@1.1.1 #45bc30ca; co-hr@1.1.0 #767ba449; co-security@1.1.2 #7e665ada; common@1.3.2 #e0bd9ada |
 | `ms365-expert` | agent | version-drift | co-architect@1.1.1 #d66a2884; co-work@1.1.1 #a594ed3b |
-| `pm` | agent | divergence | co-abap@1.1.3 #aef5c9bd; co-architect@1.2.4 #9264b767; co-export@1.2.2 #609b94fa; co-hr@0.2.1 #6ac97fcf; co-news@1.2.1 #300729db; co-price@2.1.2 #4d3a346b; co-safety@1.1.1 #8c47500b; common@1.4.5 #6e05a2a4; root@1.3.0 #c1a12e15 |
+| `pm` | agent | divergence | co-abap@1.1.3 #aef5c9bd; co-architect@1.2.4 #9264b767; co-export@1.2.2 #609b94fa; co-hr@0.2.1 #6ac97fcf; co-news@1.2.1 #300729db; co-price@2.1.2 #4d3a346b; co-safety@1.1.1 #8c47500b; common@1.4.5 #6e05a2a4; root@1.3.0 #e12e8243 |
 | `project-coordinator` | agent | version-drift | co-architect@1.1.1 #ea0ba5e1; co-work@1.1.1 #ef8c8cfa |
 | `prototype-engineer` | agent | version-drift | co-architect@1.1.1 #5b481cf7; co-design@1.1.1 #f906e607 |
 | `security-monitor` | agent | version-drift | co-abap@1.1.1 #2f8a2b8a; co-develop@1.1.1 #00cd6298; co-game@1.1.1 #dc9d7b81; co-price@2.2.1 #94b3b224 |
@@ -966,7 +966,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 | `i18n-audit` | skill | divergence | co-price@2.1.0 #6dd3845c; common@1.0.2 #b5259cc8 |
 | `i18n-layout` | skill | divergence | co-work@1.1.2 #55cc9f30; common@1.1.1 #67b31c6f |
 | `pdf-export` | skill | divergence | co-deck@2.2.2 #973ec17c; co-price@1.1.0 #e11de512 |
-| `project-review` | skill | divergence | co-safety@1.3.4 #f22c2b79; co-work@1.3.3 #34041ed9; root@1.3.2 #01931679 |
+| `project-review` | skill | version-drift | co-safety@1.3.4 #f22c2b79; co-work@1.3.3 #34041ed9; root@1.3.3 #c41bed0f |
 | `script-lifecycle-manager` | skill | version-drift | co-safety@1.2.3 #a1d0eae5; root@1.2.3 #219618bf |
 | `skill-lifecycle-manager` | skill | version-drift | co-safety@1.5.2 #0d3c898e; root@1.5.2 #0cadfa10 |
 | `sync` | skill | version-drift | co-safety@1.11.0 #6f05b6c7; common@1.11.0 #f6ea2e3d; root@1.11.0 #65ad60a2 |

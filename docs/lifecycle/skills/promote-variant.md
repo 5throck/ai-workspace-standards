@@ -38,7 +38,7 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.4.1
+- **Version**: 1.4.2
 - **Owner**: pm
-- **Last Updated**: 2026-11-27 (Version 1.4.0 → 1.4.1: body script version pin refreshed `l3-to-variant-pipeline.ts` v1.21.2 → v1.23.1 + last_reviewed stamp — citation only. Previous: 2026-09-12 Version 1.3.0 → 1.4.0 aligned to SKILL.md frontmatter, T-20260912-010)
+- **Last Updated**: 2026-12-02 (v1.4.2: promotion checklist includes the ADR-0110 private-reporting pointer.)
 - **Last Reviewer**: automation-engineer

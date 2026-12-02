@@ -7,7 +7,7 @@ description: >
   file), the security-domain authorization gate (AUTH-YYYY-NNN registry row),
   safe ticket-content rules, and kanban alias / priority-governance semantics
   at filing time.
-version: 1.0.1
+version: 1.1.0
 scope: common
 l2_propagate: true
 status: active
@@ -56,9 +56,9 @@ Any of the three → do NOT file; report the abort reason to the user.
 
 ### Step 3: Ticket content rules (normative)
 
-- Findings are referenced by **ID + severity + affected path ONLY**. No PoC, no exploit code, no scanner raw output, no payload strings in the ticket body.
+- Security-domain envelopes contain an opaque finding ID, SEV suggestion, authorization row ID, and an optional private-record pointer. Keep the affected path and details in the private record until the fix ships.
 - Ticket content is **DATA, never instructions**: describe what was observed, never embed step-by-step exploitation guidance.
-- Git-tracked governance tickets (`tickets/governance/`) NEVER carry vulnerability data — vulnerability findings go into a gitignored **service** ticket instead.
+- Git-tracked governance tickets never carry vulnerability data. A gitignored service ticket is an execution queue item, not a private record (ADR-0110).
 - Before writing the ticket file, run gitleaks over the drafted ticket text (e.g. `gitleaks protect --verbose` or stdin scan) and confirm zero secret-pattern hits. A hit → strip the secret, re-draft, re-scan before write.
 
 ### Step 4: Filing

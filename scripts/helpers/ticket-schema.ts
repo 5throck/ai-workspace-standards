@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.13.0
+// @version 1.14.0
+// v1.14.0 (2026-12-02): optional content acknowledgement and override metadata.
 // v1.13.0 (2026-11-29, T-20261129-013 — spec
 //          docs/designs/2026-11-29-ticket-manual-description-design.md, DEC-20261129-002):
 //          optional `description?: string` ticket field — multi-paragraph context for
@@ -160,6 +161,12 @@ export interface ActionHistoryEntry {
   actor: string;
   from: string;
   to: string;
+  rule?: string;
+  field?: string;
+  occurrence?: number;
+  span_len?: number;
+  reason?: string;
+  decision?: string;
 }
 
 export type HistoryRecord = HistoryEntry | ActionHistoryEntry;

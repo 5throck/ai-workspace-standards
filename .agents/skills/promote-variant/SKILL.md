@@ -6,7 +6,7 @@ description: >
 status: active
 scope: common
 l2_propagate: false
-version: 1.4.1
+version: 1.4.2
 owner: pm
 last_reviewed: 2026-11-27
 relates_to:
@@ -235,6 +235,7 @@ bun run agent:verify
 - [ ] `tag-template.ts` run and tag published
 - [ ] Workspace AGENTS.md updated (if needed)
 - [ ] `SECURITY.md` completed (not just stub)
+- [ ] Variant `SECURITY.md` and any variant `docs/security.md` carry the ADR-0110 private-reporting pointer.
 - [ ] All FIVE platform skill mirrors (`.claude/`, `.gemini/`, `.agents/`, `.codex/`, `.hermes/` — the `PLATFORM_MIRROR_DIRS` SSOT in `scripts/lib/platforms.ts`) carry the variant's mirrorable skills at the SSOT version (or `mirror-parity: skip` declared); `bun scripts/sync-skills.ts --dir templates/co-<name>` heals, validate-templates variant-mirror-parity + VA-07 enforce
 - [ ] `.gemini/commands/` mirrors `.claude/commands/` (or gemini-parity: skip declared)
 - [ ] All `agents/*.md` have Section C: Antigravity Integration
