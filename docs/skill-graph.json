@@ -2149,8 +2149,8 @@
       "name": "devops-admin",
       "scope": "co-price",
       "capability": "devops-admin",
-      "content_hash": "20aad471f070f2e5",
-      "version": "2.2.1",
+      "content_hash": "ba4c0efd94b8eebc",
+      "version": "2.2.2",
       "mirrors": [
         "templates/co-price/agents/devops-admin.md"
       ]
