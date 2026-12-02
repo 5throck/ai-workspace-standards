@@ -160,7 +160,7 @@
 | `co-safety/permit-to-work` | variant:co-safety | 1.0.1 | co-safety/safety-workflow-manager | — | — | — | — |
 | `co-safety/pre-construction-technical-review` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/process-hazard-screening` | variant:co-safety | 1.0.0 | — | — | — | — | — |
-| `co-safety/project-review` | variant:co-safety | 1.3.4 | — | — | — | — | — |
+| `co-safety/project-review` | variant:co-safety | 1.3.5 | — | — | — | — | — |
 | `co-safety/protocol-deviation-analyzer` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/psm-loto` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/psm-moc` | variant:co-safety | 1.0.0 | — | — | — | — | — |
@@ -192,7 +192,7 @@
 | `co-utility/post-write-check` | variant:co-utility | 1.0.0 | co-utility/backend, co-utility/frontend, co-utility/qa | co-utility/phase 4 | — | — | — |
 | `co-work/i18n-layout` | variant:co-work | 1.1.2 | — | — | — | — | — |
 | `co-work/pptx-export` | variant:co-work | 2.0.2 | co-work/deck-builder | co-work/phase 3 | — | — | — |
-| `co-work/project-review` | variant:co-work | 1.3.3 | — | — | — | — | — |
+| `co-work/project-review` | variant:co-work | 1.3.4 | — | — | — | — | — |
 | `co-work/svg-quality-gate` | variant:co-work | 1.3.0 | co-work/deck-builder | co-work/phase 3 | — | — | — |
 | `co-work/svg-slide-authoring` | variant:co-work | 1.5.1 | co-work/deck-builder | co-work/phase 3 | — | — | — |
 | `common/decision-record` | common | 1.2.0 | — | — | common/evidence-ledger (composes_with), root/documentation-writing (composes_with) | — | — |
@@ -951,7 +951,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 | `devops-admin` | agent | divergence | co-abap@1.1.2 #59a99f2f; co-price@2.2.1 #20aad471 |
 | `i18n-specialist` | agent | version-drift | co-abap@1.1.1 #40d3e5c6; co-design@1.2.1 #12201d88; co-develop@1.1.1 #45bc30ca; co-hr@1.1.0 #767ba449; co-security@1.1.2 #7e665ada; common@1.3.2 #e0bd9ada |
 | `ms365-expert` | agent | version-drift | co-architect@1.1.1 #d66a2884; co-work@1.1.1 #a594ed3b |
-| `pm` | agent | divergence | co-abap@1.1.3 #aef5c9bd; co-architect@1.2.4 #9264b767; co-export@1.2.2 #609b94fa; co-hr@0.2.1 #6ac97fcf; co-news@1.2.1 #300729db; co-price@2.1.2 #4d3a346b; co-safety@1.1.1 #8c47500b; common@1.4.5 #6e05a2a4; root@1.3.0 #e12e8243 |
+| `pm` | agent | divergence | co-abap@1.1.3 #aef5c9bd; co-architect@1.2.4 #9264b767; co-export@1.2.2 #609b94fa; co-hr@0.2.1 #6ac97fcf; co-news@1.2.1 #300729db; co-price@2.1.2 #4d3a346b; co-safety@1.1.1 #8c47500b; common@1.4.6 #984a3f50; root@1.3.0 #e12e8243 |
 | `project-coordinator` | agent | version-drift | co-architect@1.1.1 #ea0ba5e1; co-work@1.1.1 #ef8c8cfa |
 | `prototype-engineer` | agent | version-drift | co-architect@1.1.1 #5b481cf7; co-design@1.1.1 #f906e607 |
 | `security-monitor` | agent | version-drift | co-abap@1.1.1 #2f8a2b8a; co-develop@1.1.1 #00cd6298; co-game@1.1.1 #dc9d7b81; co-price@2.2.1 #94b3b224 |
@@ -966,7 +966,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 | `i18n-audit` | skill | divergence | co-price@2.1.0 #6dd3845c; common@1.0.2 #b5259cc8 |
 | `i18n-layout` | skill | divergence | co-work@1.1.2 #55cc9f30; common@1.1.1 #67b31c6f |
 | `pdf-export` | skill | divergence | co-deck@2.2.2 #973ec17c; co-price@1.1.0 #e11de512 |
-| `project-review` | skill | version-drift | co-safety@1.3.4 #f22c2b79; co-work@1.3.3 #34041ed9; root@1.3.3 #c41bed0f |
+| `project-review` | skill | divergence | co-safety@1.3.5 #316f08d7; co-work@1.3.4 #ebff7ac9; root@1.3.3 #c41bed0f |
 | `script-lifecycle-manager` | skill | version-drift | co-safety@1.2.3 #a1d0eae5; root@1.2.3 #219618bf |
 | `skill-lifecycle-manager` | skill | version-drift | co-safety@1.5.2 #0d3c898e; root@1.5.2 #0cadfa10 |
 | `sync` | skill | version-drift | co-safety@1.11.0 #6f05b6c7; common@1.11.0 #f6ea2e3d; root@1.11.0 #65ad60a2 |

@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-02T14:20:33.957Z
+**Generated**: 2026-12-02T14:43:36.970Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -24,7 +24,7 @@
 | automation-engineer | agents/automation-engineer.md | medium | claude-sonnet-5-5 | 2026-11-12 |
 | docs-writer | agents/docs-writer.md | medium | claude-sonnet-5-5 | 2026-11-27 |
 | lifecycle-manager | agents/lifecycle-manager.md | medium | claude-sonnet-5-5 | 2026-10-30 |
-| pm | agents/pm.md | medium | claude-sonnet-5-5 | 2026-11-27 |
+| pm | agents/pm.md | medium | claude-sonnet-5-5 | 2026-12-02 |
 | scaffolding-expert | agents/scaffolding-expert.md | low | claude-haiku-5-5 | 2026-11-27 |
 | security-expert | agents/security-expert.md | medium | claude-sonnet-5-5 | 2026-11-27 |
 | skill-graph-analyst | agents/skill-graph-analyst.md | low | claude-haiku-5-5 | 2026-10-30 |
