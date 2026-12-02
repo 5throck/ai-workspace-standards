@@ -1,0 +1,128 @@
+/**
+ * @version 1.0.0
+ * End-to-end pins for the v2.2.0 surface checks of scripts/toolchain-check.ts
+ * (ADR-0109 amendment, design 2026-12-02-runtime-ssot-and-bun-workspaces-design §9):
+ * Dockerfile base images, setup-python read-step, .python-version, engines admit-the-pin.
+ * Surface findings are WARN-only (tagged [surface:*]) unless --strict-surfaces.
+ */
+import { describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+const GUARD = join(import.meta.dir, '..', '..', 'scripts', 'toolchain-check.ts');
+
+function repo(files: Record<string, string>, toolchain = '{\n  "bun": "1.4.5",\n  "node": "26",\n  "python": "3.12"\n}\n'): string {
+  const dir = mkdtempSync(join(tmpdir(), 'toolchain-surfaces-'));
+  writeFileSync(join(dir, 'toolchain.json'), toolchain);
+  writeFileSync(join(dir, '.tool-versions'), 'bun 1.4.5\nnode 26\npython 3.12\n');
+  for (const [rel, body] of Object.entries(files)) {
+    mkdirSync(join(dir, dirname(rel)), { recursive: true });
+    writeFileSync(join(dir, rel), body);
+  }
+  return dir;
+}
+
+function run(dir: string, ...args: string[]) {
+  const r = Bun.spawnSync({ cmd: ['bun', GUARD, ...args], cwd: dir, stdout: 'pipe', stderr: 'pipe' });
+  return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString() };
+}
+
+describe('docker surface', () => {
+  test('floating tags WARN but pass; --strict-surfaces fails', () => {
+    const dir = repo({ Dockerfile: 'FROM oven/bun:1\nFROM node:22-slim\n' });
+    const warn = run(dir);
+    expect(warn.code).toBe(0);
+    expect(warn.out).toContain('[surface:docker] Dockerfile:1');
+    expect(warn.out).toContain('[surface:docker] Dockerfile:2');
+    const strict = run(dir, '--strict-surfaces');
+    expect(strict.code).toBe(1);
+    expect(strict.err).toContain('[surface:docker]');
+  });
+
+  test('exact literal tags and a global ARG equal to the pin are clean', () => {
+    const dir = repo({
+      Dockerfile: 'ARG BUN_VERSION=1.4.5\nARG NODE_VERSION=26\nFROM oven/bun:${BUN_VERSION}-alpine AS a\nFROM node:${NODE_VERSION}-slim\nFROM python:3.12-slim\nFROM nousresearch/hermes-agent:v1\n',
+    });
+    const r = run(dir, '--strict-surfaces');
+    expect(r.code).toBe(0);
+    expect(r.out).not.toContain('[surface:docker]');
+  });
+
+  test('ARG default that drifted from the pin is flagged and --sync repairs it', () => {
+    const dir = repo({ Dockerfile: 'ARG BUN_VERSION=1.4.4\nFROM oven/bun:${BUN_VERSION}\n' });
+    expect(run(dir).out).toContain('ARG BUN_VERSION=1.4.4 != toolchain.json bun 1.4.5');
+    const synced = run(dir, '--sync', '--strict-surfaces');
+    expect(synced.code).toBe(0);
+    expect(readFileSync(join(dir, 'Dockerfile'), 'utf8')).toContain('ARG BUN_VERSION=1.4.5');
+  });
+
+  test('a ${VAR} tag without a global ARG default is flagged', () => {
+    const dir = repo({ Dockerfile: 'FROM oven/bun:${BUN_VERSION}\n' });
+    expect(run(dir).out).toContain('no GLOBAL ARG default');
+  });
+
+  test('toolchain-exempt downgrades to WARN; an expired revisit date FAILS', () => {
+    const live = repo({ Dockerfile: 'FROM node:22-slim # toolchain-exempt: native module rebuild check (revisit 2099-01-01)\n' });
+    const ok = run(live, '--strict-surfaces');
+    expect(ok.code).toBe(0);
+    expect(ok.out).toContain('is exempt');
+    const dead = repo({ Dockerfile: 'FROM node:22-slim # toolchain-exempt: native module rebuild check (revisit 2020-01-01)\n' });
+    const bad = run(dead);
+    expect(bad.code).toBe(1);
+    expect(bad.err).toContain('expired');
+  });
+
+  test('python image without a python key says to add the key', () => {
+    const dir = repo({ Dockerfile: 'FROM python:3.12-slim\n' }, '{\n  "bun": "1.4.5"\n}\n');
+    writeFileSync(join(dir, '.tool-versions'), 'bun 1.4.5\n');
+    expect(run(dir).out).toContain('add the python key');
+  });
+});
+
+describe('python surface', () => {
+  const READ = [
+    '      - name: Read pinned python toolchain',
+    '        id: py-toolchain',
+    '        shell: bash',
+    '        run: echo "python=$(node -p "require(\'./toolchain.json\').python")" >> "$GITHUB_OUTPUT"',
+  ];
+  test('literal python-version WARNs; the read-step form is clean', () => {
+    const literal = repo({ '.github/workflows/ci.yml': 'jobs:\n  a:\n    steps:\n      - uses: actions/setup-python@v6\n        with:\n          python-version: "3.12"\n' });
+    expect(run(literal).out).toContain('[surface:python]');
+    const good = repo({
+      '.github/workflows/ci.yml': ['jobs:', '  a:', '    steps:', ...READ, '      - uses: actions/setup-python@v6', '        with:', '          python-version: ${{ steps.py-toolchain.outputs.python }}', ''].join('\n'),
+    });
+    const r = run(good, '--strict-surfaces');
+    expect(r.out).not.toContain('[surface:python]');
+  });
+
+  test('.python-version must equal the key and --sync repairs only an existing file', () => {
+    const dir = repo({ '.python-version': '3.11\n' });
+    expect(run(dir).out).toContain('.python-version 3.11 != toolchain.json python 3.12');
+    run(dir, '--sync');
+    expect(readFileSync(join(dir, '.python-version'), 'utf8')).toBe('3.12\n');
+    const none = repo({});
+    run(none, '--sync');
+    expect(() => readFileSync(join(none, '.python-version'), 'utf8')).toThrow();
+  });
+});
+
+describe('engines surface', () => {
+  test('ranges must admit the pin; floors are fine', () => {
+    const dir = repo({
+      'package.json': JSON.stringify({ engines: { bun: '1.4.4' } }),
+      'svc/package.json': JSON.stringify({ engines: { bun: '<1.5', node: '>=18' } }),
+      'old/package.json': JSON.stringify({ engines: { node: '<26' } }),
+    });
+    const out = run(dir).out;
+    expect(out).toContain('[surface:engines] package.json: engines.bun "1.4.4" does not admit');
+    expect(out).toContain('[surface:engines] old/package.json: engines.node "<26" does not admit');
+    expect(out).not.toContain('svc/package.json');
+  });
+
+  test('requires-python floor above the pin WARNs', () => {
+    const dir = repo({ 'pyproject.toml': '[project]\nrequires-python = ">=3.13"\n' });
+    expect(run(dir).out).toContain('requires-python ">=3.13" does not admit');
+  });
+});

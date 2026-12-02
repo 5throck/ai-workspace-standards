@@ -107,6 +107,37 @@ that reason); root CI installs no node.
    and settle in the same PR. Never hand-edit `.tool-versions` and never
    hand-edit a lockfile.
 
+9. **Amendment 1 (2026-12-03) — Dockerfile base images follow the SSOT through a mirrored global ARG.**
+   Tracked `Dockerfile`, `Dockerfile.*` and `*.Dockerfile` files (excluding `node_modules/`,
+   `external/`, and at L0 `templates/`) are checked for every `FROM` of `oven/bun`, `node` or
+   `python`: the tag is either the literal pin (`<bun>[-suffix]`, node major, python prefix) or
+   `${BUN_VERSION|NODE_VERSION|PYTHON_VERSION}` backed by a GLOBAL `ARG` default (declared before
+   the first `FROM`) equal to the `toolchain.json` value. `1`, `1.4` and `latest` fail. A `FROM`
+   line may carry `# toolchain-exempt: <reason> (revisit YYYY-MM-DD)`: it downgrades to WARN and an
+   expired date fails. `--sync` rewrites exactly those three global ARG defaults. The ARG exists
+   because the JSON cannot be read inside `docker build`; no new generated file is introduced.
+10. **Python surfaces.** The `python` key is required where CI installs python
+    (`actions/setup-python`) or a Dockerfile uses a `python` image; it is recommended where a repo
+    spawns its own python. `setup-python` must read the key through a `Read pinned python
+    toolchain` step (`id: py-toolchain`); literal `python-version:` values are flagged. An
+    existing `.python-version` must equal the key (`--sync` rewrites only an existing file).
+    Skill-bundled helpers, distro `python3` from a package manager, and one-off scripts do not
+    trigger the key. `requires-python` floors stay untouched (floor semantics, decision 7); a
+    simple `>=X.Y` floor that does not admit the pin is a WARN.
+11. **`engines` must admit the pin, never restate it.** For each tracked `package.json`,
+    `engines.bun` / `engines.node` must satisfy the pin (`Bun.semver.satisfies`). Floors such as
+    `>=1.0.0` are harmless and left alone.
+12. **Docs point to `toolchain.json`; they do not restate versions.** No machine guard; stale
+    restatements are fixed when found.
+13. **Non-goals (additions):** lockfile version uniformity, GitHub Action version pins
+    (Dependabot `github-actions` domain), vendored image tags, base-image digest pinning, and
+    distro-packaged interpreters.
+14. **Rollout of the amendment:** `toolchain-check.ts` v2.2.0 reports the new checks as WARN lines
+    tagged `[surface:docker|python|engines]` so existing CI stays green; `--strict-surfaces` fails
+    on them (L0 opts in once its Dockerfile follows the pin). Per-project remediation follows, then
+    v2.3.0 makes strict the default once a fleet-wide run reports zero `[surface:*]` WARN or only
+    unexpired exemptions. Revert = revert the guard version; the checks are additive.
+
 ## Consequences
 
 - Root CI's 1.4.0/1.4.4 inconsistency disappears; all root workflows, the

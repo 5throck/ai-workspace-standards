@@ -1,5 +1,5 @@
 ---
-translated_from_hash: 0ff8f89109b25fedcb2bb8c1a68c261fbabb7d5c79f2f7c951ac0c18b3b9f439
+translated_from_hash: 6125f52ab404a2a9c05f7a2539431f218cdae2e66c534667c2872c48dddecefb
 sync_version: 4
 lang: ko
 lang_reason: source-material
@@ -85,7 +85,7 @@ Windows에서 단위 테스트 스위트(`bun scripts/test-runner.ts unit`)를 �
 |-------------|-----|
 | **개발자 모드** (설정 → 시스템 → 개발자용), 또는 관리자 권한 셸 | 10개 이상의 단위 테스트 파일이 `symlinkSync`를 직접 호출하며 기능 가드가 없습니다. 개발자 모드가 없으면 symlink 호출에서 `EPERM`으로 실패합니다. |
 | **Git의 `usr\bin` 디렉터리를 PATH에 추가** (예: `C:\Program Files\Git\usr\bin`) | `tests/unit/commit-msg-hook.test.ts`는 `bash`를, `tests/unit/automation-lock.test.ts`는 프로세스 생존 확인용으로 `true`를 spawn합니다. Windows용 Git 설치 관리자는 기본적으로 메인 `Git\bin`만 PATH에 추가합니다. |
-| **Bun 1.4.x** | CI는 `bun-version: 1.4.4`를 고정합니다 (`.github/workflows/test.yml`); `package.json` engines는 `bun >= 1.0.0`을 요구합니다. 스위트 실행에 Node.js는 **필요하지 않습니다** — Bun이 유일한 런타임입니다 (CI의 `node-version` 매트릭스 값은 브랜치 보호 체크 컨텍스트 이름 지정용일 뿐입니다). |
+| **Bun 1.4.x** | CI는 bun 버전을 `toolchain.json`에서 읽습니다 (`.github/workflows/test.yml`); `package.json` engines는 `bun >= 1.0.0`을 요구합니다. 스위트 실행에 Node.js는 **필요하지 않습니다** — Bun이 유일한 런타임입니다 (CI의 `node-version` 매트릭스 값은 브랜치 보호 체크 컨텍스트 이름 지정용일 뿐입니다). |
 
 ---
 
@@ -422,4 +422,4 @@ AGPL-3.0 - [LICENSE](LICENSE) 파일 참조
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-11-30*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-03*

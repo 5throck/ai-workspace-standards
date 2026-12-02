@@ -2,7 +2,21 @@
 /**
  * toolchain-check.ts — toolchain version SSOT guard (ADR-0109, design
  * docs/designs/2026-11-30-toolchain-version-ssot-design.md).
- * @version 2.1.0
+ * @version 2.2.0
+ *
+ * v2.2.0 (2026-12-03, ADR-0109 amendment — spec docs/designs/2026-12-02-runtime-ssot-and-bun-workspaces-design.md §9):
+ *          four WARN-only surface checks, each line tagged `[surface:docker|python|engines]`:
+ *          (docker) every `FROM oven/bun|node|python` tag follows the pin — literal `<pin>[-suffix]`,
+ *          or `${BUN_VERSION|NODE_VERSION|PYTHON_VERSION}` backed by a GLOBAL `ARG` default equal to
+ *          the pin (declared before the first FROM); `# toolchain-exempt: <reason> (revisit YYYY-MM-DD)`
+ *          downgrades a line to WARN and an expired date FAILS; (python) `actions/setup-python` must read
+ *          the `python` key through a `Read pinned python toolchain` step (`id: py-toolchain`) and no
+ *          literal `python-version:` may remain; an existing `.python-version` must equal the key;
+ *          (engines) `engines.bun|node` ranges must ADMIT the pin (never restate it) and a simple
+ *          `requires-python = ">=X.Y"` floor must admit the python pin. `--strict-surfaces` turns the
+ *          WARNs into failures (L0 opts in; the fleet flips in v2.3.0 after a zero-WARN soak).
+ *          `--sync` additionally rewrites the three global ARG defaults in tracked Dockerfiles and an
+ *          EXISTING `.python-version` — it never creates a new file.
  *
  * v2.1.0 (2026-12-01, nightly slot-C review): HARDENING — (1) BUN_SETUP/NODE_SETUP
  *          regexes gain /g so multi-setup workflows count correctly, and form/read
@@ -51,6 +65,7 @@
  *   bun scripts/toolchain-check.ts          # validate
  *   bun scripts/toolchain-check.ts --sync   # regenerate .tool-versions, then validate
  *   bun scripts/toolchain-check.ts --root <path>
+ *   bun scripts/toolchain-check.ts --strict-surfaces   # surface WARNs fail (v2.2.0)
  *
  * Exit codes: 0 = pass (warnings allowed); 1 = hard failure.
  */
@@ -66,10 +81,229 @@ const ok = (m: string) => console.log(`OK: ${m}`);
 const warn = (m: string) => console.log(`WARN: ${m}`);
 
 // ── resolve repo root ────────────────────────────────────────────────────────
+const strictSurfaces = Bun.argv.includes("--strict-surfaces");
 const rootArgIdx = Bun.argv.indexOf("--root");
 const root = rootArgIdx !== -1 ? Bun.argv[rootArgIdx + 1]! : process.cwd();
 const jsonPath = join(root, "toolchain.json");
 const shimPath = join(root, ".tool-versions");
+
+// ── v2.2.0 surface checks (ADR-0109 amendment) ───────────────────────────────
+const surfaceWarn = (tag: "docker" | "python" | "engines", m: string) => {
+  if (strictSurfaces) failMsg(`[surface:${tag}] ${m}`);
+  else warn(`[surface:${tag}] ${m}`);
+};
+
+const SURFACE_SKIP = /(^|\/)(node_modules|external|\.sandbox|\.git)\//;
+
+/** Tracked files (git ls-files), falling back to a bounded walk. Skips vendored trees; at L0 skips templates/. */
+function surfaceFiles(): string[] {
+  let files: string[] = [];
+  const ls = Bun.spawnSync(["git", "ls-files", "-z"], { cwd: root });
+  if (ls.exitCode === 0) {
+    files = ls.stdout.toString().split("\0").filter(Boolean);
+  } else {
+    const walk = (rel: string, depth: number) => {
+      if (depth > 5) return;
+      for (const e of readdirSync(join(root, rel), { withFileTypes: true })) {
+        const r = rel === "" ? e.name : `${rel}/${e.name}`;
+        if (e.isDirectory()) {
+          if (!SURFACE_SKIP.test(`${r}/`)) walk(r, depth + 1);
+        } else files.push(r);
+      }
+    };
+    walk("", 0);
+  }
+  const isL0 = existsSync(join(root, "templates", "common"));
+  return files.filter(
+    (f) => !SURFACE_SKIP.test(f) && !(isL0 && f.startsWith("templates/")) && existsSync(join(root, f)),
+  );
+}
+
+const isDockerfile = (f: string) => /(^|\/)(Dockerfile(\..+)?|[^/]+\.Dockerfile)$/.test(f);
+const ARG_NAMES = { bun: "BUN_VERSION", node: "NODE_VERSION", python: "PYTHON_VERSION" } as const;
+type Tool = "bun" | "node" | "python";
+
+function pinFor(tc: Toolchain, tool: Tool): string | undefined {
+  return tool === "bun" ? tc.bun : tool === "node" ? tc.node : tc.python;
+}
+
+/** Does the literal `tag` follow the pin? bun: exact x.y.z; node: the major; python: the pin prefix. */
+function tagFollowsPin(tool: Tool, tag: string, pin: string): boolean {
+  const m = tag.match(/^(\d+(?:\.\d+){0,2})(?:-(.+))?$/);
+  if (!m) return false;
+  const v = m[1]!;
+  if (tool === "bun") return v === pin;
+  return v === pin || v.startsWith(`${pin}.`);
+}
+
+function checkDockerSurface(tc: Toolchain, files: string[]): void {
+  for (const f of files.filter(isDockerfile)) {
+    const lines = readFileSync(join(root, f), "utf8").replace(/\r\n/g, "\n").split("\n");
+    const globalArgs: Record<string, string> = {};
+    let seenFrom = false;
+    lines.forEach((line, idx) => {
+      const argM = line.match(/^\s*ARG\s+([A-Z_]+)=(\S+)/);
+      if (!seenFrom && argM) globalArgs[argM[1]!] = argM[2]!.replace(/^["']|["']$/g, "");
+      const fromM = line.match(/^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)/i);
+      if (!fromM) return;
+      seenFrom = true;
+      const ref = fromM[1]!.replace(/^docker\.io\//, "");
+      const [name, ...rest] = ref.split(":");
+      const tool: Tool | null =
+        name === "oven/bun" ? "bun" : name === "node" ? "node" : name === "python" ? "python" : null;
+      if (tool === null) return;
+      const where = `${f}:${idx + 1}`;
+      const tag = rest.join(":");
+      const exempt = line.match(/#\s*toolchain-exempt:\s*(.+?)\s*\(revisit\s+(\d{4}-\d{2}-\d{2})\)/);
+      if (exempt) {
+        if (exempt[2]! < new Date().toISOString().slice(0, 10)) {
+          failMsg(`${where}: toolchain-exempt revisit date ${exempt[2]} has expired — re-verify or follow the pin`);
+        } else {
+          warn(`[surface:docker] ${where}: ${ref} is exempt (${exempt[1]}; revisit ${exempt[2]})`);
+        }
+        return;
+      }
+      const pin = pinFor(tc, tool);
+      if (pin === undefined) {
+        surfaceWarn("docker", `${where}: ${ref} but toolchain.json has no "${tool}" key — add the ${tool} key`);
+        return;
+      }
+      const argRef = tag.match(/^\$\{(\w+)\}(?:-(.+))?$/);
+      if (argRef) {
+        const argName = argRef[1]!;
+        if (argName !== ARG_NAMES[tool]) {
+          surfaceWarn("docker", `${where}: tag uses \${${argName}} — use the global ARG ${ARG_NAMES[tool]}`);
+        } else if (globalArgs[argName] === undefined) {
+          surfaceWarn("docker", `${where}: \${${argName}} has no GLOBAL ARG default before the first FROM`);
+        } else if (globalArgs[argName] !== pin) {
+          surfaceWarn(
+            "docker",
+            `${where}: ARG ${argName}=${globalArgs[argName]} != toolchain.json ${tool} ${pin} — run: bun scripts/toolchain-check.ts --sync`,
+          );
+        }
+        return;
+      }
+      if (!tagFollowsPin(tool, tag, pin)) {
+        surfaceWarn(
+          "docker",
+          `${where}: ${ref} does not follow toolchain.json ${tool} ${pin} — use ${name}:\${${ARG_NAMES[tool]}} with a global ARG, or an exact tag`,
+        );
+      }
+    });
+  }
+}
+
+function syncDockerArgs(tc: Toolchain, files: string[]): void {
+  for (const f of files.filter(isDockerfile)) {
+    const abs = join(root, f);
+    const raw = readFileSync(abs, "utf8");
+    const eol = raw.includes("\r\n") ? "\r\n" : "\n";
+    let seenFrom = false;
+    let changed = false;
+    const out = raw.split(/\r?\n/).map((line) => {
+      if (/^\s*FROM\s/i.test(line)) seenFrom = true;
+      if (seenFrom) return line;
+      const m = line.match(/^(\s*ARG\s+)(BUN_VERSION|NODE_VERSION|PYTHON_VERSION)=(\S+)(.*)$/);
+      if (!m) return line;
+      const tool: Tool = m[2] === "BUN_VERSION" ? "bun" : m[2] === "NODE_VERSION" ? "node" : "python";
+      const pin = pinFor(tc, tool);
+      if (pin === undefined || m[3] === pin) return line;
+      changed = true;
+      return `${m[1]}${m[2]}=${pin}${m[4]}`;
+    });
+    if (changed) {
+      writeFileSync(abs, out.join(eol));
+      console.log(`--sync: updated global ARG defaults in ${f}`);
+    }
+  }
+}
+
+function checkPythonSurface(tc: Toolchain): void {
+  const wfDir = join(root, ".github", "workflows");
+  if (existsSync(wfDir)) {
+    const READ = `node -p "require('./toolchain.json').python"`;
+    const FORM = "python-version: ${{ steps.py-toolchain.outputs.python }}";
+    for (const f of readdirSync(wfDir).filter((n) => n.endsWith(".yml") || n.endsWith(".yaml"))) {
+      const text = readFileSync(join(wfDir, f), "utf8");
+      const setups = (text.match(/actions\/setup-python@/g) ?? []).length;
+      if (setups === 0) continue;
+      if (tc.python === undefined) {
+        surfaceWarn(
+          "python",
+          `${f}: ${setups} setup-python use(s) but toolchain.json has no "python" key — add the python key`,
+        );
+        continue;
+      }
+      const reads = (text.match(/id: py-toolchain/g) ?? []).length;
+      const forms = text.split(FORM).length - 1;
+      const cmds = text.split(READ).length - 1;
+      const literals = text
+        .split("\n")
+        .map((l, i) => [l, i + 1] as const)
+        .filter(([l]) => /python-version:\s*\S/.test(l) && !l.includes(FORM));
+      for (const [l, i] of literals) surfaceWarn("python", `${f}:${i} literal python pin: ${l.trim()}`);
+      if (reads !== setups || forms < setups || cmds !== setups) {
+        surfaceWarn(
+          "python",
+          `${f}: ${setups} setup-python use(s) need a "Read pinned python toolchain" step each (id: py-toolchain, ${READ}) and ${FORM}`,
+        );
+      }
+    }
+  }
+  const pyv = join(root, ".python-version");
+  if (existsSync(pyv)) {
+    const v = readFileSync(pyv, "utf8").trim();
+    if (tc.python === undefined) {
+      surfaceWarn("python", `.python-version exists but toolchain.json has no "python" key — add the python key`);
+    } else if (v !== tc.python) {
+      surfaceWarn(
+        "python",
+        `.python-version ${v} != toolchain.json python ${tc.python} — run: bun scripts/toolchain-check.ts --sync`,
+      );
+    }
+  }
+}
+
+function checkEnginesSurface(tc: Toolchain, files: string[]): void {
+  for (const f of files.filter((n) => /(^|\/)package\.json$/.test(n))) {
+    let pkg: { engines?: Record<string, unknown> };
+    try {
+      pkg = JSON.parse(readFileSync(join(root, f), "utf8"));
+    } catch {
+      continue;
+    }
+    for (const [tool, pin] of [
+      ["bun", tc.bun],
+      ["node", tc.node === undefined ? undefined : `${tc.node}.0.0`],
+    ] as const) {
+      const range = pkg.engines?.[tool];
+      if (typeof range !== "string" || pin === undefined) continue;
+      let admits = true;
+      try {
+        admits = Bun.semver.satisfies(pin, range);
+      } catch {
+        continue;
+      }
+      if (!admits) {
+        surfaceWarn(
+          "engines",
+          `${f}: engines.${tool} "${range}" does not admit the pinned ${tool} ${pin} — widen the range (never restate the pin)`,
+        );
+      }
+    }
+  }
+  if (tc.python === undefined) return;
+  for (const f of files.filter((n) => /(^|\/)pyproject\.toml$/.test(n))) {
+    const m = readFileSync(join(root, f), "utf8").match(
+      /^requires-python\s*=\s*["']>=\s*(\d+)\.(\d+)(?:\.\d+)?["']\s*$/m,
+    );
+    if (!m) continue;
+    const [pmaj, pmin] = tc.python.split(".").map(Number) as [number, number];
+    if (pmaj < Number(m[1]) || (pmaj === Number(m[1]) && pmin < Number(m[2]))) {
+      surfaceWarn("engines", `${f}: requires-python ">=${m[1]}.${m[2]}" does not admit the pinned python ${tc.python}`);
+    }
+  }
+}
 
 // ── typed shape (hand-rolled — delivered scripts cannot assume zod) ─────────
 const VERSION_PATTERNS: Record<string, RegExp> = {
@@ -143,6 +377,12 @@ if (!existsSync(jsonPath)) {
     if (Bun.argv.includes("--sync") && fail === 0) {
       writeFileSync(shimPath, canonicalShim(tc));
       console.log(`--sync: wrote ${shimPath} from toolchain.json`);
+      syncDockerArgs(tc, surfaceFiles());
+      const pyv = join(root, ".python-version");
+      if (tc.python !== undefined && existsSync(pyv) && readFileSync(pyv, "utf8").trim() !== tc.python) {
+        writeFileSync(pyv, `${tc.python}\n`);
+        console.log(`--sync: updated ${pyv} from toolchain.json`);
+      }
     }
 
     // ── (c) generated shim parity ──────────────────────────────────────────
@@ -267,6 +507,12 @@ if (!existsSync(jsonPath)) {
       }
       if (guardedFiles === 0) warn("no workflow uses setup-bun — SSOT is documentation-only here");
     }
+
+    // ── (e) v2.2.0 surface checks (warn-only unless --strict-surfaces) ────────
+    const surfaces = surfaceFiles();
+    checkDockerSurface(tc, surfaces);
+    checkPythonSurface(tc);
+    checkEnginesSurface(tc, surfaces);
 
     // ── (d) local bun drift (warn-only) ────────────────────────────────────
     const proc = Bun.spawnSync(["bun", "--version"], { cwd: root });
