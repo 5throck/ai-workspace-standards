@@ -43,7 +43,7 @@ upstream:
     diagram-manifest.json path fields are consumed as-is by html-build without
     style or location validation — validate-image-manifest.ts checks
     content-hash uniqueness but not where files live; (b) legacy decks retain
-    per-project layouts (soosan_group_2026 carries its own images/ and assets/),
+    per-project layouts (example_client_2026 carries its own images/ and assets/),
     so follow-recent-decks heuristics can resolve to the wrong convention; (c)
     in the 2026-11-open-innovation-keynote engagement a PM-authored dispatch
     brief that said download into <project>/assets/ silently created deck-local
@@ -69,7 +69,7 @@ upstream:
     project-local assets while sibling decks use the shared pool. 4. Compare:
     presentations/2026-11-consumer-goods-market-shift (pool convention) vs
     presentations/2026-11-open-innovation-keynote and
-    presentations/soosan_group_2026 (project-local convention). Suggested fix:
+    presentations/example_client_2026 (project-local convention). Suggested fix:
     enforce manifest path-style (must match presentations/assets/... /
     ../assets/...) and on-disk location in validate-image-manifest.ts; add the
     same location check for diagram-manifest; document the pool convention in
