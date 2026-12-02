@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 
 const script = join(import.meta.dir, "../../scripts/run-manifest.ts");
 const sha = "a".repeat(40);
@@ -10,12 +10,19 @@ const mergeSha = "b".repeat(40);
 test("intent is not a merge; confirmation and close verify actual remote state", () => {
   const root = mkdtempSync(join(tmpdir(), "manifest-merge-"));
   mkdirSync(join(root, "bin"));
-  const gh = join(root, "bin", "gh");
+  const gh = join(root, "bin", process.platform === "win32" ? "gh.exe" : "gh");
   const response = join(root, "response.json");
-  writeFileSync(gh, `#!/bin/sh\ncat '${response}'\n`);
-  chmodSync(gh, 0o755);
+  if (process.platform === "win32") {
+    const source = join(root, "fake-gh.ts");
+    writeFileSync(source, `process.stdout.write(require("node:fs").readFileSync(${JSON.stringify(response)}, "utf8"));`);
+    const build = Bun.spawnSync([process.execPath, "build", "--compile", source, "--outfile", gh], { stdout: "pipe", stderr: "pipe" });
+    if (build.exitCode !== 0) throw new Error(`fake gh compilation failed: ${build.stderr.toString()}`);
+  } else {
+    writeFileSync(gh, `#!/bin/sh\ncat '${response}'\n`);
+    chmodSync(gh, 0o755);
+  }
   const run = (...args: string[]) => Bun.spawnSync(["bun", script, ...args], {
-    cwd: root, env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` }, stdout: "pipe", stderr: "pipe",
+    cwd: root, env: { ...process.env, PATH: `${join(root, "bin")}${delimiter}${process.env.PATH}` }, stdout: "pipe", stderr: "pipe",
   });
   expect(run("init", "--run", "t", "--date", "2026-12-02").exitCode).toBe(0);
   const verify = () => run("verify", "--date", "2026-12-02", "--require-merged");
@@ -32,7 +39,7 @@ test("intent is not a merge; confirmation and close verify actual remote state",
   expect(verify().exitCode).toBe(0);
   writeFileSync(response, JSON.stringify({ state: "MERGED", headRefOid: "c".repeat(40), mergeCommit: { oid: mergeSha } }));
   expect(verify().exitCode).not.toBe(0);
-});
+}, 30000);
 
 test("coverage requires a passing gate or a project-specific skip in this run", () => {
   const root = mkdtempSync(join(tmpdir(), "manifest-coverage-"));

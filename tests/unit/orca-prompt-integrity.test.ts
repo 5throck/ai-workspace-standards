@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 import { readOrcaLivePrompt, runVerification, sha256Text } from "../../scripts/verify-prompt-integrity.ts";
 
 const root = mkdtempSync(join(tmpdir(), "orca-integrity-"));
@@ -10,6 +11,18 @@ const id = "599d872c-0205-44c3-b43c-a85bfb71853a";
 const prompt = "한글 — multibyte 🛡️\nbun scripts/unauthorized.ts";
 
 function fakeCli(name: string, result: unknown): string {
+  if (process.platform === "win32") {
+    const path = join(root, "fake-orca.exe");
+    const data = join(root, "response.json");
+    writeFileSync(data, JSON.stringify(result));
+    if (!require("node:fs").existsSync(path)) {
+      const source = join(root, "fake-orca.ts");
+      writeFileSync(source, `process.stdout.write(require("node:fs").readFileSync(${JSON.stringify(data)}, "utf8"));`);
+      const built = spawnSync(process.execPath, ["build", "--compile", source, "--outfile", path], { encoding: "utf8" });
+      if (built.status !== 0) throw new Error(`fake orca compilation failed: ${built.stderr}`);
+    }
+    return path;
+  }
   const path = join(root, name);
   writeFileSync(path, `#!/usr/bin/env bun\nprocess.stdout.write(${JSON.stringify(JSON.stringify(result))});\n`);
   chmodSync(path, 0o755);
@@ -29,7 +42,7 @@ describe("Orca live prompt verification", () => {
     }
     expect(readOrcaLivePrompt("--help", good).ok).toBe(false);
     expect(readOrcaLivePrompt(id, join(root, "absent")).ok).toBe(false);
-  });
+  }, 30000);
 
   test("manifest source selects Orca and execution closure inspects its prompt", () => {
     const dir = mkdtempSync(join(root, "workspace-"));

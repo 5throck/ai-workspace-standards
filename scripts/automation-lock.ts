@@ -27,7 +27,7 @@
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
-import { join, resolve, dirname } from "node:path";
+import { join, resolve, dirname, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 
@@ -207,7 +207,7 @@ if (import.meta.main) {
       );
       process.exit(1);
     }
-    if (!stateDir.startsWith("/")) {
+    if (!isAbsolute(stateDir)) {
       console.error("lock state directory must be an absolute shared path");
       process.exit(1);
     }
