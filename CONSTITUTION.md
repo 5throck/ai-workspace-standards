@@ -783,7 +783,7 @@ The workspace root (L0) and every template (L1 `templates/common/`, L2 `template
 | 7 | Hermes Agent | Nous Research | `HERMES.md`, `AGENTS.md` | `~/.hermes/config.yaml` |
 | 8 | Hermes CLI | Nous Research | `HERMES.md`, `AGENTS.md` | `~/.hermes/config.yaml` (shared with #7) |
 
-Gemini CLI (`.gemini/`) remains supported as the legacy path of the Google family while its settings files ship.
+Gemini CLI (`.gemini/`) remains supported as the legacy path of the Google family while its settings files ship. Vendor status (checked 2026-12-02, ADR-0111): Google ended Gemini CLI access for Google AI Pro/Ultra and free individual Code Assist accounts on 2026-06-18; access continues through paid Gemini API keys and Gemini Code Assist Standard/Enterprise. Antigravity and Antigravity CLI are the primary Google surfaces.
 
 Rules:
 
@@ -851,4 +851,4 @@ Agent, skill, and command frontmatter structures are validated against JSON Sche
 
 ---
 
-*Last Updated: 2026-11-30*
+*Last Updated: 2026-12-02*

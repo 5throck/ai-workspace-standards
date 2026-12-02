@@ -468,6 +468,11 @@
       "layer": "L0"
     },
     {
+      "id": "adr:0111",
+      "type": "adr",
+      "layer": "L0"
+    },
+    {
       "id": "agent:co-abap/architect",
       "type": "agent",
       "layer": "variant:co-abap",
@@ -11189,6 +11194,12 @@
       "type": "references",
       "from": "adr:0110",
       "to": "skill:root/upgrade-project",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "adr:0111",
+      "to": "skill:root/trail",
       "source": "prose"
     },
     {
