@@ -6,7 +6,7 @@ title: >-
   restore, observability (owner-approved design
   2026-11-29-ticket-lock-semaphore-v2)
 priority: high
-status: running
+status: done
 attempts: 0
 created_at: '2026-11-29T10:07:14.106+09:00'
 history:
@@ -19,5 +19,42 @@ history:
   - at: '2026-11-29T10:07:16.613+09:00'
     from: waiting
     to: running
-result: null
+  - at: '2026-11-29T12:17:51.753+09:00'
+    from: running
+    to: review
+  - at: '2026-11-29T12:17:51.784+09:00'
+    from: review
+    to: done
+result: >-
+  Implemented per approved spec 2026-11-29-ticket-lock-semaphore-v2
+  (DEC-20261129-005; approval record PR #2253 merged 9876beb5, CI 4/4;
+  implementation PR #2256 merged 5cd173e76 by the owner; content runs on
+  978233f0b + 964d852b7 green 4/4 incl. Windows). Landed:
+  scripts/helpers/flock.ts v1.0.0 (bun:ffi flock LOCK_EX+LOCK_NB, lazy libc
+  load, errno via __error/__errno_location — probe-verified two-process death
+  safety; probe note: bun:ffi returns -1 without errno, so EWOULDBLOCK/EAGAIN
+  discrimination reads libc errno directly, diverging in mechanism from the
+  design's rc-assumption but conformant in behavior); ticket-store v1.19.0 (mode
+  dispatch auto/flock/mkdir with flock-primary .ticket-lock.flock — no stale
+  takeover on the primary path; mkdir fallback byte-identical; pair-lock order
+  unchanged; NOT re-entrant preserved; jittered backoff 20ms*2^k cap 200ms in
+  all four wait loops; contention warning >1000ms naming the last observed
+  holder; withTicketLockAsync/withTicketPairLockAsync; restoreTicketFile
+  pair-locked byte-identical restore with warn-only schema validation;
+  inspectTicketLocks with free+stale-owner reporting); mcp-upstream-server
+  v1.17.0 (merge path on the async pair lock; handleCreateRequest async;
+  withIntakeLock accepts an async callback with acquisition/release mechanics
+  untouched per default 4); ticket.ts v1.19.0 (restore-file subcommand with
+  path-derived store; doctor Locks section, doctor-only per default 3); dev-sync
+  v1.56.1 (3.88 guidance gains the restore-file pointer, phrased L0-only-safe
+  for Check X); SCRIPTS.md rows + L1 mirror regenerated; lifecycle record
+  dev-sync.md 1.56.1. Tests: 17 new (two-process kill-9 death-safety regression
+  mirroring design probe 2; mode resolution; backoff pins; flock mutual
+  exclusion; inspectTicketLocks shapes; doctor output; async pair-lock parity;
+  restore-file happy/byte-identity/guard/exists-refusal/warn/pair-exclusivity);
+  the two mkdir-simulation suites set TICKET_LOCK_MODE=mkdir setup-only
+  (assertions untouched, DEC-005 default 2). Full unit suite green darwin (395
+  files, 5602 tests); Windows-green after platform-gating flock-dependent tests
+  on flockAvailable (design divergence row: Windows = documented mkdir
+  fallback). Ticket-store id fresh (T-20261129-021 minted past -019).
 error: null

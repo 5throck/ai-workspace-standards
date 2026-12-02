@@ -3,14 +3,27 @@ id: U-20261130-003
 kind: manual
 title: Upstream request from co-export
 priority: normal
-status: backlog
+status: done
 attempts: 0
-created_at: 2026-11-30T21:18:57.563+09:00
+created_at: '2026-11-30T21:18:57.563+09:00'
 history:
-  - at: 2026-11-30T21:18:57.563+09:00
+  - at: '2026-11-30T21:18:57.563+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T07:58:40.211+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T07:58:51.084+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-01T07:58:51.084+09:00'
+    from: review
+    to: done
+result: >-
+  Root cause fixed at L0/L2 by root PR #2287 (generate-skill-graph.ts v2.3.0
+  checkout-invariant variant resolution, localeCompare retirement) + #2289
+  hardening; requester scope co-export landed #86 (b52f1a0) and #87 (b0913be)
+  with real CI 4/4 green — CI-red defect gone from every delivered copy.
 error: null
 upstream:
   project: co-export
@@ -19,14 +32,31 @@ upstream:
   source: project/co-export
   trust: untrusted
   suspected_layer: L1
-  symptom: 'Delivered skill-graph projection is platform-dependent: generate-skill-graph.ts content_hash values (and possibly derived node identity) differ between darwin/arm64 and ubuntu/x64 for identical agent/skill trees. Observed on Projects/co-export (PR branch pr/20261130-context-graduation-sync, CI run 46415857503): dev-sync step 3.89 pre-convergence (run on darwin) regenerated docs/skill-graph.json with 22 lines of hash deltas vs the committed file (no agent/skill file changed in the commit); CI (ubuntu) Documentation Audit then failed the skill-graph drift gate with "Missing nodes" (e.g. agent:agent:root/customs-duty-drawback-specialist) because CI''s ubuntu derivation does not match the darwin-generated projection. A byte-identical fresh clone on darwin passes the same audit, and origin/main''s own CI is green — only darwin-regenerated projections fail. Dependabot-only PRs pass because they never regenerate the projection. Effect: a projection committed from macOS can never pass ubuntu CI and vice versa. Expected: platform-stable hashing (pin a non-Bun.hash digest) or a drift gate that compares only platform-invariant fields.'
+  symptom: >-
+    Delivered skill-graph projection is platform-dependent:
+    generate-skill-graph.ts content_hash values (and possibly derived node
+    identity) differ between darwin/arm64 and ubuntu/x64 for identical
+    agent/skill trees. Observed on Projects/co-export (PR branch
+    pr/20261130-context-graduation-sync, CI run 46415857503): dev-sync step 3.89
+    pre-convergence (run on darwin) regenerated docs/skill-graph.json with 22
+    lines of hash deltas vs the committed file (no agent/skill file changed in
+    the commit); CI (ubuntu) Documentation Audit then failed the skill-graph
+    drift gate with "Missing nodes" (e.g.
+    agent:agent:root/customs-duty-drawback-specialist) because CI's ubuntu
+    derivation does not match the darwin-generated projection. A byte-identical
+    fresh clone on darwin passes the same audit, and origin/main's own CI is
+    green — only darwin-regenerated projections fail. Dependabot-only PRs pass
+    because they never regenerate the projection. Effect: a projection committed
+    from macOS can never pass ubuntu CI and vice versa. Expected:
+    platform-stable hashing (pin a non-Bun.hash digest) or a drift gate that
+    compares only platform-invariant fields.
   affected_paths:
     - scripts/generate-skill-graph.ts
     - docs/skill-graph.json
     - scripts/dev-sync.ts
     - scripts/verify-skill-graph.ts
   identity_source: self_declared
-  triage: inbox
+  triage: ready
   flagged: true
   triage_reasons:
     - needs_human_review
@@ -39,4 +69,14 @@ upstream:
   dedupe_key: 1f7cd053455d5442dcd11d00b2f8f03f392473850e793ef86f2cd59e5f731d4f
   duplicates:
     - project: co-export
-      at: 2026-11-30T21:18:57.563+09:00
+      at: '2026-11-30T21:18:57.563+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/co-export/pull/87
+    template_version: unreleased
+    summary: >-
+      Root cause fixed at L0/L2 by root PR #2287 (generate-skill-graph.ts v2.3.0
+      checkout-invariant variant resolution, localeCompare retirement) + #2289
+      hardening; requester scope co-export landed #86 (b52f1a0) and #87
+      (b0913be) with real CI 4/4 green — CI-red defect gone from every delivered
+      copy.

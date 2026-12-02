@@ -11,12 +11,50 @@ title: >-
   today (closeout + T-20261129-010). Needs the gate's satisfaction semantics
   documented and the matcher fixed or the remedy text corrected
 priority: high
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-11-29T08:02:13.294+09:00'
 history:
   - at: '2026-11-29T08:02:13.294+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-11-29T12:50:07.217+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T12:50:07.236+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-29T12:50:18.616+09:00'
+    from: review
+    to: done
+result: >-
+  Root cause (hypothesis a+b ruled out on live blobs; satisfaction asymmetry
+  confirmed): dev-sync step 3.88 PRINTS findings from droppedBlocks(ours,
+  theirs, merged) — drops measured against the MERGED BLOB — but repairedAtHead
+  (memory-union-verify.ts, v1.1.0) measured satisfaction as droppedBlocks(ours,
+  theirs, head) — the FULL parent union against the WORKING TREE. A
+  merge-delivered parent block later lost from the worktree (the design §5.3
+  non-merge-loss class the gate documents as undetectable) sat in the
+  satisfaction debt the findings never print, so the printed Fix guidance was
+  unsatisfiable by construction — byte-for-byte restores of the named 'Skills
+  Used' blocks kept merges 694bc44d/85391583d/ef741b7db/5b0130650 FATAL across
+  re-runs in two worktrees. Fix: memory-union-verify v1.7.0→v1.8.0 (PR #2259,
+  merge 06cc3e489): repairedAtHead gains a REQUIRED merged parameter; its
+  satisfaction set is exactly the printed debt, checked against the working tree
+  under the unchanged match rules (exact text / heading+firstLine / un-headed
+  absorption tolerance); match rule consolidated into one shared matchesAny()
+  (was 3 drift-prone copies); droppedBlocks/verifyUnion/owedBlocks/tier
+  arms/window bounds unchanged; dev-sync.ts untouched — its guidance now names
+  exactly the satisfiable set. Pinned by RV-T1..T3 + T19-E2E (RED at 1.7.0 /
+  GREEN at 1.8.0; T19-E2E is the today-shaped restore-then-pass case, RV-T2 the
+  comment-leading-block case, RV-T3 exact-vs-fallback both paths); full unit
+  suite 387 files / 5500 tests green; CI 4/4 on merged head cca879dbb (run
+  46221237705). Live proof: the fixed gate caught and correctly cleared a real
+  same-shape drop in this train's own merge 536859c96 via the prescribed
+  working-tree restore. Sibling filed separately (not fixed here): redo chains
+  orphan merges (85391583d/ef741b7db not HEAD ancestors) and silently leave git
+  log's HEAD-rooted enumeration — visibility gap. UNBLOCKS PR #2245
+  (T-20261129-010) and the close-out train; spec
+  docs/designs/2026-11-29-memory-union-satisfaction-design.md registered
+  implemented; L1 mirror byte-identical; SCRIPTS.md row advanced.
 error: null

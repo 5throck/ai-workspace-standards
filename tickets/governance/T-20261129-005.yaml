@@ -7,12 +7,47 @@ title: >-
   reconcile table-column-sizing-system status drift registry=draft vs
   doc=approved (fleet design scan 2026-11-28)
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-11-29T01:13:38.556+09:00'
 history:
   - at: '2026-11-29T01:13:38.556+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T08:00:18.508+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T08:00:18.529+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T08:30:00.444+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T08:30:00.465+09:00'
+    from: review
+    to: done
+result: >-
+  PM triage + Design Gate complete. Ruling: all 4 originally targeted
+  T-20261129-005 specs independently verified CLOSED (already reconciled in PR
+  #1003 dec339e1, plus placement-realignment residuals closed in PR #1004 S-10
+  and PR #1006 FU-6): axe-sweep-remediation=implemented (PR #740),
+  placement-realignment=implemented (PR #737/#742/#1004/#1006),
+  humanize-polish-integration=superseded (successor
+  2026-11-21-humanize-server-migration-design, PR #949); originally targeted
+  queue is EMPTY (0 pending code). Drift reconciliation
+  (2026-10-11-table-column-sizing-system-design): empirical ground truth is
+  IMPLEMENTED (PR #510/#513/#514 merged 2026-10-12,
+  tests/unit/table-sizing.test.ts + design-lint R10); winning timestamp =
+  registry SSOT last_updated=2026-11-28 UTC (PR #1003 2026-11-29 16:18+0900,
+  anchored to PR #514 2026-10-12) beats design-time YAML frontmatter
+  (date=2026-10-11, status=approved); keep registry implemented without churning
+  legacy YAML frontmatter (audit Check 6 green). Remaining verified work
+  ordered: Order 1 = second-wave registry sweep (4 remaining UI specs + 15
+  approved specs clearing 10 >14d audit WARNs), Order 2 = placement-realignment
+  Q12 / backlog FU-6 trigger-overlap review. Design doc:
+  docs/designs/2026-12-01-ui-spec-queue-triage-and-drift-reconciliation-design.md;
+  registry id: 2026-12-01-ui-spec-queue-triage-and-drift-reconciliation-design
+  (status=approved). Landed: PR 5throck/co-newbiz#1013 merge e2bded86, real CI
+  11/11 green. Follow-on tickets: T-20261201-020 (Order 1 registry sweep),
+  T-20261201-021 (Order 2 Q12/FU-6 trigger-overlap review).
 error: null

@@ -3,14 +3,38 @@ id: U-20261129-003
 kind: manual
 title: Upstream request from co-hr
 priority: normal
-status: backlog
+status: done
 attempts: 0
-created_at: 2026-11-29T07:45:59.743+09:00
+created_at: '2026-11-29T07:45:59.743+09:00'
 history:
-  - at: 2026-11-29T07:45:59.743+09:00
+  - at: '2026-11-29T07:45:59.743+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-11-29T12:06:05.178+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-11-29T12:06:15.802+09:00'
+    from: waiting
+    to: review
+  - at: '2026-11-29T12:06:15.802+09:00'
+    from: review
+    to: done
+result: >-
+  FIXED (L1, adjudication T-20261129-006). upgrade-policy.ts v1.58.0
+  reclassifies variant.json PROJECT_STATE_FILES -> ADD_IF_MISSING_FILES
+  (seed-when-absent/withhold-when-present, TEMPLATE TREE SYNC pass; project-wins
+  preserved via SEED_SKIP) — spec
+  docs/designs/2026-11-29-variant-json-backfill-design.md, root PR #2258 (unit
+  suite 5600 green incl. engine fixtures: absent->seeded byte-identical to
+  template, present->withheld; CI pending merge). Standing copy backfilled from
+  templates/co-hr/variant.json byte-identical in co-hr PR #41, LEFT OPEN for the
+  wall train. Activation companions in PR #41: 17 .claude/agents mirrors
+  generated (agent-mirror parity gate is variant.json-gated and mirrors were
+  never delivered while the file was absent) + skill-graph projection
+  regenerated; contained-run project audit green post-backfill. Verified beyond
+  ticket: legacy new-project final cleanup also deletes variant.json
+  (NEW_PROJECT_CLEANUP_FILES) — second half of the delivery gap, healed by the
+  same seed at first upgrade; scaffold-side fix is a documented non-goal.
 error: null
 upstream:
   project: co-hr
@@ -19,7 +43,35 @@ upstream:
   source: project/co-hr
   trust: untrusted
   suspected_layer: L1
-  symptom: 'Projects/co-hr has no root variant.json, and it was never present at any point in git history (git log --all -- variant.json is empty) — a delivery gap, not a local deletion. The variant template owns the file: templates/co-hr/variant.json exists at the workspace root with the full SSOT content (description, variant_type, lifecycle block, agents registry, country_config). Root cause is workspace-side delivery classification: scripts/lib/upgrade-policy.ts lists variant.json in PROJECT_STATE_FILES ("Project runtime / generated state — exists in projects but is never template-delivered"), so the only delivery path is the scaffold-time stub write (scripts/create-l3-scaffold.ts writes variant.json); projects scaffolded before the scaffold engine wrote variant.json never receive it, and every upgrade since preserves-but-never-creates it. Impact: variant.json is the registry SSOT consumed by 16 scripts in this repo — generate-skill-graph.ts scope detection keys on existsSync(join(root, "variant.json")) and silently falls back when absent, dev-sync gates worktree prep and project-scope detection on it, and design-lint/qa-gate/verify-scripts/verify-platform-lifecycle/validate-variant-readiness read it for skill_manifest, hub.consumes declarations, designLint per-variant override and lifecycle state. Tooling silently degrades instead of failing loudly. Suggested fix: reclassify variant.json delivery as seed-when-absent/withhold-when-present (the existing ADD_IF_MISSING_FILES mechanism used for docs/project.md and the .trail files) so upgrade backfills it from the variant template copy when the project lacks it and never overwrites project-authored content otherwise; then backfill Projects/co-hr/variant.json from templates/co-hr/variant.json. Same defect affects Projects/co-news (filed separately from that scope); Projects/co-abap-plugin is excluded by design (DEC-20261107-01, plugin distribution project). Ticket: T-20261129-006.'
+  symptom: >-
+    Projects/co-hr has no root variant.json, and it was never present at any
+    point in git history (git log --all -- variant.json is empty) — a delivery
+    gap, not a local deletion. The variant template owns the file:
+    templates/co-hr/variant.json exists at the workspace root with the full SSOT
+    content (description, variant_type, lifecycle block, agents registry,
+    country_config). Root cause is workspace-side delivery classification:
+    scripts/lib/upgrade-policy.ts lists variant.json in PROJECT_STATE_FILES
+    ("Project runtime / generated state — exists in projects but is never
+    template-delivered"), so the only delivery path is the scaffold-time stub
+    write (scripts/create-l3-scaffold.ts writes variant.json); projects
+    scaffolded before the scaffold engine wrote variant.json never receive it,
+    and every upgrade since preserves-but-never-creates it. Impact: variant.json
+    is the registry SSOT consumed by 16 scripts in this repo —
+    generate-skill-graph.ts scope detection keys on existsSync(join(root,
+    "variant.json")) and silently falls back when absent, dev-sync gates
+    worktree prep and project-scope detection on it, and
+    design-lint/qa-gate/verify-scripts/verify-platform-lifecycle/validate-variant-readiness
+    read it for skill_manifest, hub.consumes declarations, designLint
+    per-variant override and lifecycle state. Tooling silently degrades instead
+    of failing loudly. Suggested fix: reclassify variant.json delivery as
+    seed-when-absent/withhold-when-present (the existing ADD_IF_MISSING_FILES
+    mechanism used for docs/project.md and the .trail files) so upgrade
+    backfills it from the variant template copy when the project lacks it and
+    never overwrites project-authored content otherwise; then backfill
+    Projects/co-hr/variant.json from templates/co-hr/variant.json. Same defect
+    affects Projects/co-news (filed separately from that scope);
+    Projects/co-abap-plugin is excluded by design (DEC-20261107-01, plugin
+    distribution project). Ticket: T-20261129-006.
   affected_paths:
     - variant.json
     - scripts/generate-skill-graph.ts
@@ -30,7 +82,7 @@ upstream:
     - scripts/dev-sync.ts
     - scripts/validate-variant-readiness.ts
   identity_source: self_declared
-  triage: inbox
+  triage: ready
   flagged: true
   triage_reasons:
     - needs_human_review
@@ -47,4 +99,25 @@ upstream:
   dedupe_key: 2f66804e27037cb569d8bee0dda6403a14f03a356a14539174e84d7d35efef72
   duplicates:
     - project: co-hr
-      at: 2026-11-29T07:45:59.743+09:00
+      at: '2026-11-29T07:45:59.743+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2258
+    template_version: unreleased
+    summary: >-
+      FIXED (L1, adjudication T-20261129-006). upgrade-policy.ts v1.58.0
+      reclassifies variant.json PROJECT_STATE_FILES -> ADD_IF_MISSING_FILES
+      (seed-when-absent/withhold-when-present, TEMPLATE TREE SYNC pass;
+      project-wins preserved via SEED_SKIP) — spec
+      docs/designs/2026-11-29-variant-json-backfill-design.md, root PR #2258
+      (unit suite 5600 green incl. engine fixtures: absent->seeded
+      byte-identical to template, present->withheld; CI pending merge). Standing
+      copy backfilled from templates/co-hr/variant.json byte-identical in co-hr
+      PR #41, LEFT OPEN for the wall train. Activation companions in PR #41: 17
+      .claude/agents mirrors generated (agent-mirror parity gate is
+      variant.json-gated and mirrors were never delivered while the file was
+      absent) + skill-graph projection regenerated; contained-run project audit
+      green post-backfill. Verified beyond ticket: legacy new-project final
+      cleanup also deletes variant.json (NEW_PROJECT_CLEANUP_FILES) — second
+      half of the delivery gap, healed by the same seed at first upgrade;
+      scaffold-side fix is a documented non-goal.

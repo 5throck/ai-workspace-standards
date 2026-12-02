@@ -31,12 +31,28 @@ description: >-
   verification. Acceptance: bun scripts/design-lint.ts CLEAN across all 5
   configured roots (source: configured, 0 findings), audit.ts and all game tests
   green.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-01T08:22:30.730+09:00'
 history:
   - at: '2026-12-01T08:22:30.730+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T09:05:20.649+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T09:05:20.667+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T09:15:25.352+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T09:15:25.370+09:00'
+    from: review
+    to: done
+result: >-
+  PR #94 merged (afabfb55622cd5b2445a535668ba510c29ae50b2);
+  docs/design-tokens.game.template.css + Wave 1 portal & Wave 2 arcade
+  tokens.css/tokens.ts + variant.json 5 concrete scanRoots; design-lint CLEAN (0
+  findings); test-runner all 219 pass, 0 fail; CI green.
 error: null

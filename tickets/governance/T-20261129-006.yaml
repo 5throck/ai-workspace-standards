@@ -19,12 +19,44 @@ title: >-
   delivery-type decision for co-abap-plugin) and files upstream requests from
   the proper project scopes — this ticket files no upstream request itself.
 priority: high
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-11-29T02:29:37.034+09:00'
 history:
   - at: '2026-11-29T02:29:37.034+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T09:08:56.766+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T09:08:56.786+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T09:08:56.804+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T09:08:56.822+09:00'
+    from: review
+    to: done
+result: >-
+  Already resolved and empirically verified CLOSED across root + all 3 target
+  repos (zero new PRs needed, 0 ledger rows added today). Layer adjudication
+  (L1/L2 delivery defect): root fix landed in
+  5throck/ai-workspace-standards#2258 (merge 363bb03cb3, 2026-11-29T03:33Z;
+  upgrade-policy.ts v1.58.0 reclassifies variant.json PROJECT_STATE_FILES ->
+  ADD_IF_MISSING_FILES seed-when-absent/withhold-when-present, spec
+  docs/designs/2026-11-29-variant-json-backfill-design.md; upstream
+  U-20261129-003/-004 done). Deliveries verified on origin/main: (1) co-hr PR
+  #41 (merge 1e3803c4ae, 2026-11-29T07:10Z, commit cba36b7; 7118B, 13 agents;
+  later 2026-11-30 template beta->stable graduation 37448cfc5 withheld by design
+  under ADD_IF_MISSING_FILES SEED_SKIP, matching co-export), (2) co-news PR #36
+  (merge b824f96f25, 2026-11-29T07:00Z, commit cc2cdf1; 5171B, 8 agents; same
+  SEED_SKIP behavior), (3) co-abap-plugin PR #108 (merge 65e3eae134,
+  2026-11-29T23:42Z, commit 45f165a; ADR-0107 adoption-only non-fleet repo;
+  10026B byte-identical to templates/co-abap/variant.json incl. script_manifest
+  variant_scripts_dir/local/external and 21 agents). Fresh 2026-12-01
+  verification PASS in all 3 repos: audit.ts PASS (agent-mirror parity +
+  skill-graph drift green), verify-scripts.ts PASS (co-hr 199, co-news 199,
+  co-abap-plugin 218), verify-platform-lifecycle.ts PASS, verify-skill-graph.ts
+  PASS.
 error: null

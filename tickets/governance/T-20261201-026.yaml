@@ -1,0 +1,58 @@
+schemaVersion: 1
+id: T-20261201-026
+kind: manual
+title: >-
+  SEV1 incident record: co-work public main re-contaminated by pre-scrub lineage
+  via PR #74 — contained (tree clean), GitHub Support purge pending
+priority: urgent
+description: >-
+  Timeline 2026-12-01: (1) co-work deliverables (381 files, 8.8MB client
+  content) scrubbed from history while private (filter-repo+force-push,
+  owner-authorized). (2) T-007 sweep's co-work PR #74 branched from PRE-SCRUB
+  lineage (8f24bf9, child of dd6e087) and merged into public main (cbf48f0) at
+  08:45Z — restoring all 381 files to public main; raw URLs served them
+  unauthenticated (verified). (3) Post-public-transition audit caught it (raw
+  200 + 41 pull refs). (4) Containment: main push rule blocked force-push; API
+  rewind blocked (non-FF); containment PR #75 (pure 382-file deletion, CI green)
+  MERGED cbe24ebf8 — public main tree clean again. REMAINING EXPOSURE: history +
+  41 refs/pull/* + orphaned objects retain the content (git cannot reach;
+  co-work now PUBLIC so refs/pull are anonymously fetchable). REQUIRED
+  FOLLOW-UPS: (a) owner submits the drafted GitHub Support purge request
+  (refs/pull/{32,34..72,74} deletion + unreachable-object purge + GC; draft in
+  the post-public audit report), (b) optional second filter-repo rewrite of main
+  history (needs brief force-push allowance on the now-protected main), (c)
+  enable main branch protection + security_and_analysis (now available on
+  public), (d) review co-security concurrent finding (separate HIGH pair —
+  private again, content removal PR in flight).
+status: done
+attempts: 0
+created_at: '2026-12-01T19:22:41.694+09:00'
+history:
+  - at: '2026-12-01T19:22:41.694+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T20:58:29.066+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T20:58:29.086+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T20:58:29.106+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T20:58:29.146+09:00'
+    from: review
+    to: done
+result: >-
+  RESOLVED/CLOSED: SEV1 containment completed same day — public main tree
+  cleaned (#75, 382 deletions) AND the public exposure fully eliminated by the
+  fleet re-privatization (co-work + co-security + co-price + co-newbiz all
+  PRIVATE per the finalized visibility policy: PUBLIC 6 whitelist, policy of
+  record in the nightly log). The GitHub Support purge (refs/pull/* deletion +
+  unreachable-object purge + GC — full draft preserved in the post-public audit
+  report) is DEFERRED until any future re-public of co-work (exposure now
+  private-limited). Branch protection/security features:
+  free-private-plan-unavailable (403 verified); available immediately on any
+  future re-public. Incident timeline + post-scrub branch-cut hygiene lesson
+  recorded in the ticket description and nightly report.
+error: null

@@ -11,12 +11,40 @@ title: >-
   expected action: co-safety local PM triage — implement, demote to draft, or
   supersede with rationale.
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-11-29T02:29:47.654+09:00'
 history:
   - at: '2026-11-29T02:29:47.654+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-01T09:08:56.914+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T09:08:56.931+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T09:08:56.949+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T09:08:56.967+09:00'
+    from: review
+    to: done
+result: >-
+  Already triaged, superseded, and empirically verified CLOSED on origin/main
+  (zero new PRs needed, 0 ledger rows added today). Ruling: supersede
+  2026-10-31-graph-delta-log-wiring-design (approved -> superseded,
+  superseded_by T-20261119-003) — evidence confirmed step 4.64 was previously
+  implemented on 2026-10-31 (PR #226, commit c638920), then evicted on
+  2026-11-19 by the 0.30.0 core-script standardization adjudication
+  T-20261119-003, with compliant upstream re-delivery tracked in U-20261129-005
+  (status done). Landed via 5throck/co-safety#246 (merge ae3f6c217e,
+  2026-11-28T22:57Z UTC / 2026-11-29T07:57+09:00, commit 1f1978c) updating
+  docs/specs/registry.json,
+  docs/specs/entries/2026-10-31-graph-delta-log-wiring-design.json, and
+  docs/designs/2026-10-31-graph-delta-log-wiring-design.md Status header, with
+  rationale logged in Projects/co-safety/memory/2026-11-29.md (lines 84-96).
+  Fresh 2026-12-01 verification on origin/main (522a1e8): registry.json has 28
+  entries = 27 implemented, 1 superseded, 0 approved; audit.ts PASS; audit.ts
+  --spec-check PASS (all 11 Status headers agree with registry).
 error: null

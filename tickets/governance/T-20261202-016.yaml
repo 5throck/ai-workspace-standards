@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: T-20261202-016
+kind: manual
+title: >-
+  co-abap: escape literal U+FEFF in scripts/dispatch-parallel.ts:166 and align
+  package.json engines.bun and test scripts
+priority: low
+description: >-
+  Projects/co-abap/scripts/dispatch-parallel.ts:166 uses a raw U+FEFF BOM
+  literal in regex (triggers audit.ts zero-width WARN; replace with \uFEFF).
+  Also align package.json engines.bun (1.4.2 -> 1.4.5 matching .tool-versions)
+  and test/test:unit aliases to 'bun scripts/test-runner.ts all'.
+status: done
+attempts: 0
+created_at: '2026-12-02T03:27:17.099+09:00'
+history:
+  - at: '2026-12-02T03:27:17.099+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-02T03:48:50.618+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T03:48:50.635+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-02T03:50:51.359+09:00'
+    from: running
+    to: review
+  - at: '2026-12-02T03:50:51.377+09:00'
+    from: review
+    to: done
+result: >-
+  Escaped literal U+FEFF in scripts/dispatch-parallel.ts:166, aligned
+  engines.bun 1.4.5 and test/test:unit to bun scripts/test-runner.ts all; merged
+  co-abap PR #269 (4f924c288768f5fa06c1dba0910238cc57f17a3c), CI green.
+error: null
