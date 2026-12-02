@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: T-20261202-025
+kind: manual
+title: >-
+  generate-skill-graph.ts derives skill-graph content hashes from the checkout
+  directory name, so a clone or worktree whose directory is not named like the
+  repository (for example a temp clone) regenerates a different
+  docs/skill-graph.* and fails the Documentation Audit with false drift; make
+  the hash independent of the directory name or fail with a clear message. Seen
+  while landing a dependabot config PR from a clone named differently from the
+  repo.
+priority: normal
+status: backlog
+attempts: 0
+created_at: '2026-12-02T19:12:37.674+09:00'
+history:
+  - at: '2026-12-02T19:12:37.674+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
