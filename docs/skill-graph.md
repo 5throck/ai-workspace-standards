@@ -125,7 +125,7 @@
 | `co-safety/benefit-risk-assessor` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/bsl-lab-aerosol-control-planner` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/chemical-risk-assessment` | variant:co-safety | 1.1.0 | — | — | — | — | — |
-| `co-safety/coke-oven-pah-heat-stress-planner` | variant:co-safety | 1.0.0 | — | — | — | — | — |
+| `co-safety/coke-oven-pah-heat-stress-planner` | variant:co-safety | 1.0.1 | — | — | — | — | — |
 | `co-safety/completion-inspection` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/compliance-gap` | variant:co-safety | 1.0.0 | — | — | root/meeting-facilitation (follows) | — | — |
 | `co-safety/construction-permit-overview` | variant:co-safety | 1.0.0 | — | — | — | — | — |
@@ -156,7 +156,7 @@
 | `co-safety/mid-construction-inspection` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/msds-parser` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/munitions-magazine-storage-safety-planner` | variant:co-safety | 1.0.0 | — | — | — | — | — |
-| `co-safety/painting-coating-fire-toxic-planner` | variant:co-safety | 1.0.0 | — | — | — | — | — |
+| `co-safety/painting-coating-fire-toxic-planner` | variant:co-safety | 1.0.1 | — | — | — | — | — |
 | `co-safety/permit-to-work` | variant:co-safety | 1.0.1 | co-safety/safety-workflow-manager | — | — | — | — |
 | `co-safety/pre-construction-technical-review` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/process-hazard-screening` | variant:co-safety | 1.0.0 | — | — | — | — | — |
@@ -167,7 +167,7 @@
 | `co-safety/pyrophoric-gas-emergency-responder` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/rack-fall-protection-planner` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/risk-assessment` | variant:co-safety | 1.0.0 | co-safety/safety-workflow-manager | — | co-safety/audit-preparation (follows) | — | — |
-| `co-safety/rolling-stock-maintenance-loto-planner` | variant:co-safety | 1.0.0 | — | — | — | — | — |
+| `co-safety/rolling-stock-maintenance-loto-planner` | variant:co-safety | 1.0.1 | — | — | — | — | — |
 | `co-safety/root-cause-analysis` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/sae-causality-assessor` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/safety-inspection-validator` | variant:co-safety | 1.0.0 | — | — | — | — | — |

@@ -7698,8 +7698,8 @@
       "name": "coke-oven-pah-heat-stress-planner",
       "scope": "co-safety",
       "capability": "coke-oven-pah-heat-stress-planner",
-      "content_hash": "3e0d44392dcb7b82",
-      "version": "1.0.0",
+      "content_hash": "a8863ee092971b40",
+      "version": "1.0.1",
       "mirrors": [
         "templates/co-safety/skills/coke-oven-pah-heat-stress-planner/SKILL.md"
       ]
@@ -8093,8 +8093,8 @@
       "name": "painting-coating-fire-toxic-planner",
       "scope": "co-safety",
       "capability": "painting-coating-fire-toxic-planner",
-      "content_hash": "bbc0913051868bc4",
-      "version": "1.0.0",
+      "content_hash": "7c9396cd4fa70d12",
+      "version": "1.0.1",
       "mirrors": [
         "templates/co-safety/skills/painting-coating-fire-toxic-planner/SKILL.md"
       ]
@@ -8236,8 +8236,8 @@
       "name": "rolling-stock-maintenance-loto-planner",
       "scope": "co-safety",
       "capability": "rolling-stock-maintenance-loto-planner",
-      "content_hash": "1275344f552b59e1",
-      "version": "1.0.0",
+      "content_hash": "6d634dbee69628fd",
+      "version": "1.0.1",
       "mirrors": [
         "templates/co-safety/skills/rolling-stock-maintenance-loto-planner/SKILL.md"
       ]

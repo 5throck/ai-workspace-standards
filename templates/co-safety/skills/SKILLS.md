@@ -12,7 +12,7 @@ Curated registry for the co-safety skills (T-20260925-005). One row per skill di
 | `benefit-risk-assessor` | 1.0.0 | active | gvp-agent | — | — | co-safety only — Integrated benefit-risk assessment per EU GVP Module 12 |
 | `bsl-lab-aerosol-control-planner` | 1.0.0 | active | biotech-agent | — | — | co-safety only — Plan bioaerosol and sharps-injury control for BSL-2/3 laboratory handling of biohazardous agents —… |
 | `chemical-risk-assessment` | 1.1.0 | active | msds-agent | — | — | co-safety only — Scenario-based chemical risk assessment combining hazard data (GHS classification) with exposure… |
-| `coke-oven-pah-heat-stress-planner` | 1.0.0 | active | steelmaking-agent | — | — | co-safety only — Plan coke-oven battery worker safety — coal-tar-pitch-volatile PAH (IARC Group 1 carcinogen)… |
+| `coke-oven-pah-heat-stress-planner` | 1.0.1 | active | steelmaking-agent | — | — | co-safety only — Plan coke-oven battery worker safety — coal-tar-pitch-volatile PAH (IARC Group 1 carcinogen)… |
 | `completion-inspection` | 1.0.0 | active | gasterm-agent | — | — | co-safety only — Execute KGS on-site completion inspection and permit issuance for gas terminal facilities… |
 | `compliance-gap` | 1.0.0 | active | compliance-agent | — | — | co-safety only — Trigger compliance gap analysis against applicable EHS regulations |
 | `construction-permit-overview` | 1.0.0 | active | gasterm-agent | — | — | co-safety only — Orchestrate full construction/permit lifecycle for gas terminal facilities (LNG/LPG/수소) under… |
@@ -40,7 +40,7 @@ Curated registry for the co-safety skills (T-20260925-005). One row per skill di
 | `mid-construction-inspection` | 1.0.0 | active | gasterm-agent | — | — | co-safety only — Execute KGS on-site mid-construction inspection for gas terminal facilities (LNG/LPG/수소) |
 | `msds-parser` | 1.0.0 | active | msds-agent | — | — | co-safety only — Parse MSDS/SDS documents into structured GHS 16-section records |
 | `munitions-magazine-storage-safety-planner` | 1.0.0 | active | defense-agent | — | — | co-safety only — Plan munitions magazine storage operations — quantity-distance (Q-D) siting, UN hazard-division (HD… |
-| `painting-coating-fire-toxic-planner` | 1.0.0 | active | shipbuilding-agent | — | — | co-safety only — Plan shipyard painting/coating bay safety — combustible paint-vapor LEL explosion control,… |
+| `painting-coating-fire-toxic-planner` | 1.0.1 | active | shipbuilding-agent | — | — | co-safety only — Plan shipyard painting/coating bay safety — combustible paint-vapor LEL explosion control,… |
 | `permit-to-work` | 1.0.1 | active | safety-workflow-manager | — | — | co-safety only — Trigger permit-to-work (PTW) issuance workflow for high-risk or non-routine work |
 | `pre-construction-technical-review` | 1.0.0 | active | gasterm-agent | — | — | co-safety only — Execute KGS Code pre-construction technical review (시설·기술 기준) for gas terminal facilities… |
 | `process-hazard-screening` | 1.0.0 | active | ehschem-agent | — | — | co-safety only — Initial hazard screening for chemical plant processes |
@@ -51,7 +51,7 @@ Curated registry for the co-safety skills (T-20260925-005). One row per skill di
 | `pyrophoric-gas-emergency-responder` | 1.0.0 | active | semicon-agent | — | — | co-safety only — Plan and execute emergency response for pyrophoric and toxic special-gas leaks in semiconductor… |
 | `rack-fall-protection-planner` | 1.0.0 | active | datacenter-agent | — | — | co-safety only — Plan fall protection for datacenter white-space work-at-height — 42U-52U server-rack install,… |
 | `risk-assessment` | 1.0.0 | active | risk-assessment-agent | — | — | co-safety only — Trigger risk assessment workflow for hazard identification and scoring |
-| `rolling-stock-maintenance-loto-planner` | 1.0.0 | active | railway-agent | — | — | co-safety only — Plan rolling-stock depot maintenance safety — EMU/coach/locomotive vehicle-movement lockout (wheel… |
+| `rolling-stock-maintenance-loto-planner` | 1.0.1 | active | railway-agent | — | — | co-safety only — Plan rolling-stock depot maintenance safety — EMU/coach/locomotive vehicle-movement lockout (wheel… |
 | `root-cause-analysis` | 1.0.0 | active | incident-investigation-agent | — | — | co-safety only — Conduct Root Cause Analysis (RCA) for safety incidents |
 | `sae-causality-assessor` | 1.0.0 | active | gcp-agent | — | — | co-safety only — Assess SAE causality using ImPACT criteria |
 | `safety-inspection-validator` | 1.0.0 | active | ehsconst-agent | — | — | co-safety only — Validate construction safety inspections per OSHA-KR construction provisions |
