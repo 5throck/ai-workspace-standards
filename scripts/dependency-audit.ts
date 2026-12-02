@@ -2,7 +2,23 @@
 /**
  * dependency-audit.ts — Fleet dependency-vulnerability gate with a reviewed
  * advisory-waiver channel (T-20261003-011).
- * @version 1.3.0
+ * @version 1.4.0
+ *
+ * v1.4.0 (2026-12-03, ADR-0109 A0 — spec docs/designs/2026-12-02-runtime-ssot-and-bun-workspaces-design.md §5.1):
+ *  - Multi-manifest discovery: besides the primary manifest directory (root, else
+ *    `scripts/`) every directory at depth 1-3 below the repo root that holds a
+ *    `package.json` and an auditable lockfile is audited (same predicate as the
+ *    delivered ci.yml install loop, so audit coverage equals install coverage).
+ *    Skipped: node_modules, external, .sandbox, tests/.temp, plus `--exclude <dir>`.
+ *  - A primary directory without a lockfile reports NOT-APPLICABLE and the run
+ *    continues (co-architect: only `scripts/bun.lock` exists).
+ *  - Waivers match against the union of directories (stale only when absent
+ *    everywhere). Optional waiver key `manifest = "<dir>"` scopes a waiver to one
+ *    directory (relative to the repo root); absent means any directory.
+ *  - `--warn-nested`: high/critical findings in NESTED directories are reported as
+ *    [WARN] instead of failing (one soak cycle for first-time audit surfaces);
+ *    the primary directory and every infrastructure/waiver check stay fail-closed.
+ *  - A per-directory summary line states what a green run covered.
  *
  * v1.3.0 (2026-12-01, T-20261201-012 — spec docs/designs/2026-12-01-validators-manifest-and-changelog-design.md):
  *  - Scripts-scoped manifest fallback: when repo-root `package.json` is absent
@@ -74,10 +90,10 @@
  */
 
 import { readFileSync } from "node:fs";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 
 const DEFAULT_WAIVER_FILE = path.join(".github", "dependency-waivers.toml");
 const SEVERITY_ORDER = ["critical", "high", "moderate", "low"];
@@ -111,6 +127,8 @@ export interface Waiver {
   reason: string;
   decided_by: string;
   revisit_by: string;
+  /** Optional: restrict the waiver to one manifest directory (relative to the repo root). */
+  manifest?: string;
 }
 
 /** Error subclass so the gate can distinguish waiver/policy failures from infra ones. */
@@ -174,7 +192,7 @@ export function parseWaiverFile(text: string): Waiver[] {
     { key: "decided_by", kind: "string" },
     { key: "revisit_by", kind: "string" },
   ];
-  const ALLOWED_KEYS = new Set(REQUIRED.map((r) => r.key as string));
+  const ALLOWED_KEYS = new Set([...REQUIRED.map((r) => r.key as string), "manifest"]);
 
   const waivers: Waiver[] = [];
   rawList.forEach((raw, i) => {
@@ -216,7 +234,20 @@ export function parseWaiverFile(text: string): Waiver[] {
       throw new Error(`${where}: "revisit_by" must be a valid YYYY-MM-DD date, got "${revisit}"`);
     }
 
+    let manifest: string | undefined;
+    if (entry["manifest"] !== undefined) {
+      const raw = entry["manifest"];
+      if (typeof raw !== "string" || raw.trim() === "") {
+        throw new Error(`${where}: "manifest" must be a non-empty relative directory string`);
+      }
+      manifest = normalizeManifestKey(raw);
+      if (manifest.startsWith("..") || path.isAbsolute(manifest)) {
+        throw new Error(`${where}: "manifest" must be a directory inside the repository, got "${raw}"`);
+      }
+    }
+
     waivers.push({
+      ...(manifest !== undefined ? { manifest } : {}),
       advisory,
       package: pkg,
       version,
@@ -230,13 +261,19 @@ export function parseWaiverFile(text: string): Waiver[] {
   // Duplicate waivers are a review smell — each entry must be a distinct decision.
   const seen = new Set<string>();
   for (const w of waivers) {
-    const key = `${w.advisory}|${w.package}`;
+    const key = `${w.advisory}|${w.package}|${w.manifest ?? "*"}`;
     if (seen.has(key)) {
       throw new Error(`duplicate waiver for ${key} — one decision per advisory/package`);
     }
     seen.add(key);
   }
   return waivers;
+}
+
+/** Normalize a manifest directory key: forward slashes, no leading ./ or trailing /, "." for the root. */
+export function normalizeManifestKey(dir: string): string {
+  const n = path.posix.normalize(dir.trim().replace(/\\/g, "/")).replace(/^\.\//, "").replace(/\/+$/, "");
+  return n === "" ? "." : n;
 }
 
 /** A waiver past its revisit-by date fails the run (forces review). */
@@ -364,6 +401,68 @@ export function resolveManifestDir(repoRoot = "."): string | null {
   return null;
 }
 
+const DISCOVERY_SKIP_DIRS = new Set(["node_modules", "external", ".sandbox"]);
+
+/**
+ * Nested manifest directories (depth 1-3 below `repoRoot`) that hold a package.json AND an
+ * auditable lockfile — the same predicate as the ci.yml install loop
+ * (`find . -mindepth 2 -maxdepth 4 -name 'bun.lock'…`). Returns repo-relative, forward-slash
+ * keys, sorted. `exclude` entries are repo-relative directory prefixes.
+ */
+export function discoverNestedManifestDirs(repoRoot = ".", exclude: string[] = []): string[] {
+  const excluded = exclude.map(normalizeManifestKey);
+  const found: string[] = [];
+  const walk = (rel: string, depth: number): void => {
+    if (depth > 3) return;
+    const abs = rel === "." ? repoRoot : path.join(repoRoot, rel);
+    let entries: import("node:fs").Dirent[];
+    try {
+      entries = readdirSync(abs, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      if (!e.isDirectory() || DISCOVERY_SKIP_DIRS.has(e.name)) continue;
+      const childRel = rel === "." ? e.name : `${rel}/${e.name}`;
+      if (childRel === "tests/.temp" || childRel.startsWith("tests/.temp/")) continue;
+      if (excluded.some((x) => childRel === x || childRel.startsWith(`${x}/`))) continue;
+      const childAbs = path.join(repoRoot, childRel);
+      if (existsSync(path.join(childAbs, "package.json")) && findAuditableLockfile(childAbs) !== null) {
+        found.push(childRel);
+      }
+      walk(childRel, depth + 1);
+    }
+  };
+  walk(".", 1);
+  return found.sort();
+}
+
+export interface DirMatch {
+  dir: string;
+  match: MatchResult;
+}
+
+/**
+ * Match waivers across several audited directories. A waiver applies to every directory
+ * (or only to its `manifest` directory); it is stale only when it matched in NONE of the
+ * directories it applies to. Version drift and remaining findings stay per directory.
+ */
+export function matchWaiversAcrossDirs(
+  perDir: Array<{ dir: string; absDir: string; findings: AuditFindings }>,
+  waivers: Waiver[],
+): { dirs: DirMatch[]; stale: Waiver[] } {
+  const dirs: DirMatch[] = [];
+  const matched = new Set<Waiver>();
+  for (const { dir, absDir, findings } of perDir) {
+    const applicable = waivers.filter((w) => w.manifest === undefined || w.manifest === dir);
+    const match = matchWaivers(findings, applicable, absDir);
+    const staleHere = new Set(match.stale);
+    for (const w of applicable) if (!staleHere.has(w)) matched.add(w);
+    dirs.push({ dir, match });
+  }
+  return { dirs, stale: waivers.filter((w) => !matched.has(w)) };
+}
+
 // ── Orchestration ────────────────────────────────────────────────────────────
 
 async function runBunAudit(manifestDir = "."): Promise<string> {
@@ -419,9 +518,14 @@ function printHelp(): void {
   console.log(`dependency-audit.ts v${VERSION} — fleet dependency-vulnerability gate with advisory waivers
 
 Usage:
-  bun scripts/dependency-audit.ts [--waiver-file <path>]
+  bun scripts/dependency-audit.ts [--waiver-file <path>] [--warn-nested] [--exclude <dir>]...
 
 Behavior:
+  - Audits the primary manifest directory (root, else scripts/) AND every nested directory
+    (depth 1-3) with a package.json + auditable lockfile; skips node_modules, external,
+    .sandbox, tests/.temp and any --exclude <dir>. --warn-nested reports high/critical
+    findings in nested directories as WARN (soak cycle) instead of failing.
+    A waiver may carry manifest = "<dir>" to scope it to one directory.
   - Skips with a notice (exit 0) when the repo has no root package.json —
     nothing to audit (T-20261004-029).
   - Reports NOT-APPLICABLE (exit 0, line names the repo) when a package.json
@@ -441,6 +545,8 @@ Behavior:
 async function main(): Promise<number> {
   const args = process.argv.slice(2);
   let waiverFile = DEFAULT_WAIVER_FILE;
+  let warnNested = false;
+  const exclude: string[] = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--help" || args[i] === "-h") {
       printHelp();
@@ -448,6 +554,20 @@ async function main(): Promise<number> {
     }
     if (args[i] === "--waiver-file") {
       waiverFile = args[i + 1] ?? "";
+      i++;
+      continue;
+    }
+    if (args[i] === "--warn-nested") {
+      warnNested = true;
+      continue;
+    }
+    if (args[i] === "--exclude") {
+      const dir = args[i + 1];
+      if (!dir) {
+        console.error("[FAIL] --exclude requires a directory");
+        return 1;
+      }
+      exclude.push(dir);
       i++;
       continue;
     }
@@ -459,49 +579,56 @@ async function main(): Promise<number> {
     return 1;
   }
 
-  // 0. Manifest-skip (T-20261004-029) with scripts-scoped fallback (T-20261201-012):
-  //    root package.json wins; otherwise scripts/package.json is audited (parity
-  //    with contained-run.ts v1.1.0). Only a repo with neither skips with a notice.
-  const manifestDir = resolveManifestDir(process.cwd());
-  if (manifestDir === null) {
+  // 0. Target discovery. Primary = root manifest, else scripts/ (T-20261201-012); nested =
+  //    every depth 1-3 directory with a package.json + auditable lockfile (v1.4.0, ADR-0109 A0).
+  const cwd = process.cwd();
+  const primaryAbs = resolveManifestDir(cwd);
+  const nestedKeys = discoverNestedManifestDirs(cwd, exclude);
+  const primaryKey = primaryAbs === null ? null : normalizeManifestKey(path.relative(cwd, primaryAbs));
+  const targets: Array<{ dir: string; absDir: string; nested: boolean }> = [];
+  if (primaryAbs !== null && primaryKey !== null) targets.push({ dir: primaryKey, absDir: primaryAbs, nested: false });
+  for (const key of nestedKeys) {
+    if (key === primaryKey) continue;
+    targets.push({ dir: key, absDir: path.join(cwd, key), nested: true });
+  }
+  if (targets.length === 0) {
     console.log(
       "[SKIP] no package.json at repo root or scripts/ — no declared npm dependencies to audit; gate not applicable (passing with notice).",
     );
     return 0;
   }
-  if (manifestDir !== process.cwd()) {
-    console.log(`[INFO] no package.json at repo root — auditing scripts-scoped manifest in ${manifestDir}`);
+  if (primaryAbs !== null && primaryAbs !== cwd) {
+    console.log(`[INFO] no package.json at repo root — auditing scripts-scoped manifest in ${primaryAbs}`);
   }
 
-  // 0b. Lockfile-skip (T-20261126-004): a repo WITH a package.json but no
-  //     lockfile bun audit can consume has no lockfile-resolved dependency
-  //     tree to audit — `bun audit` would hard-error with "missing lockfile,
-  //     nothing to audit" (empty stdout), which the gate used to report as a
-  //     loud infrastructure GateError. That is an environment limitation
-  //     (e.g. co-architect ships no runtime dependencies), not a finding, so
-  //     report NOT-APPLICABLE and pass. Any consumable lockfile present keeps
-  //     the audit run and every failure mode below unchanged.
-  const lockfile = findAuditableLockfile(manifestDir);
-  if (lockfile === null) {
+  // 0b. Lockfile-skip (T-20261126-004): a directory WITH a package.json but no consumable
+  //     lockfile reports NOT-APPLICABLE and — since v1.4.0 — the run continues with the others.
+  const audited: Array<{ dir: string; absDir: string; nested: boolean; findings: AuditFindings }> = [];
+  for (const t of targets) {
+    if (findAuditableLockfile(t.absDir) === null) {
+      console.log(
+        `[NOT-APPLICABLE] ${t.absDir}: package.json present but no lockfile bun audit can consume (${AUDITABLE_LOCKFILES.join(", ")} all absent) — no lockfile-resolved dependency tree to audit; dependency gate not applicable (passing with notice).`,
+      );
+      continue;
+    }
+    // 1. Audit output first — an infra failure must surface even with a bad waiver file.
+    const auditOutput = await runBunAudit(t.absDir);
+    let findings: AuditFindings;
+    try {
+      findings = parseAuditJson(auditOutput);
+    } catch (e) {
+      console.error(`[FAIL] ${t.dir}: ${(e as Error).message}`);
+      return 1;
+    }
+    const totalFindings = Object.values(findings).reduce((n, list) => n + list.length, 0);
     console.log(
-      `[NOT-APPLICABLE] ${manifestDir}: package.json present but no lockfile bun audit can consume (${AUDITABLE_LOCKFILES.join(", ")} all absent) — no lockfile-resolved dependency tree to audit; dependency gate not applicable (passing with notice).`,
+      `bun audit [${t.dir}]: ${totalFindings} advisory finding(s) across ${Object.keys(findings).length} package(s)`,
     );
-    return 0;
+    audited.push({ ...t, findings });
   }
+  if (audited.length === 0) return 0;
 
-  // 1. Audit output first — an infra failure must surface even with a bad waiver file.
-  const auditOutput = await runBunAudit(manifestDir);
-  let findings: AuditFindings;
-  try {
-    findings = parseAuditJson(auditOutput);
-  } catch (e) {
-    console.error(`[FAIL] ${(e as Error).message}`);
-    return 1;
-  }
-  const totalFindings = Object.values(findings).reduce((n, list) => n + list.length, 0);
-  console.log(`bun audit: ${totalFindings} advisory finding(s) across ${Object.keys(findings).length} package(s)`);
-
-  // 2. Load the waiver channel (optional file, strict parse).
+  // 2. Load the waiver channel (optional file, strict parse). The waiver file stays at repo root.
   let waivers: Waiver[] = [];
   if (existsSync(waiverFile)) {
     console.log(`Waiver file: ${waiverFile}`);
@@ -528,67 +655,87 @@ async function main(): Promise<number> {
     }
     return 1;
   }
-  const contradictions = scopeContradictions(waivers, loadPackageJson(manifestDir));
+  const contradictions: string[] = [];
+  for (const t of audited) {
+    const applicable = waivers.filter((w) => w.manifest === undefined || w.manifest === t.dir);
+    for (const c of scopeContradictions(applicable, loadPackageJson(t.absDir))) contradictions.push(`[${t.dir}] ${c}`);
+  }
   if (contradictions.length > 0) {
     console.error("[FAIL] waiver scope contradiction(s):");
     for (const c of contradictions) console.error(`       - ${c}`);
     return 1;
   }
 
-  // 4. Match waivers against findings; stale/missing matches fail closed.
-  const match = matchWaivers(findings, waivers, manifestDir);
-  if (match.versionDrift.length > 0) {
+  // 4. Match waivers across directories; stale/missing matches fail closed.
+  const across = matchWaiversAcrossDirs(audited, waivers);
+  const drift = across.dirs.flatMap(({ dir, match }) => match.versionDrift.map((d) => ({ dir, ...d })));
+  if (drift.length > 0) {
     console.error("[FAIL] waiver version drift — the recorded decision no longer matches the tree, review required:");
-    for (const { waiver, installed } of match.versionDrift) {
+    for (const { dir, waiver, installed } of drift) {
       console.error(
-        `       - ${waiver.advisory} (${waiver.package}): pinned ${waiver.version}, installed ${installed}`,
+        `       - ${waiver.advisory} (${waiver.package}) [${dir}]: pinned ${waiver.version}, installed ${installed}`,
       );
     }
     return 1;
   }
-  if (match.stale.length > 0) {
+  if (across.stale.length > 0) {
     console.error(
       "[FAIL] stale waiver(s) — advisory/package no longer present in audit output, remove the waiver via review:",
     );
-    for (const w of match.stale) {
+    for (const w of across.stale) {
       console.error(`       - ${w.advisory} (${w.package} ${w.version}) revisit_by=${w.revisit_by}`);
     }
     return 1;
   }
 
-  if (match.suppressed.length > 0) {
-    console.log(`Waived findings (reviewed suppression — ${match.suppressed.length}):`);
-    for (const { pkg, advisory, waiver } of match.suppressed) {
-      console.log(
-        `  [WAIVED] ${pkg} ${waiver.version} — ${waiver.advisory} (${normalizeSeverity(advisory.severity)}) scope=${waiver.scope} revisit_by=${waiver.revisit_by}`,
-      );
-      console.log(`           reason: ${waiver.reason} | decided_by: ${waiver.decided_by}`);
+  // 5. Report waived findings, then the severity gate per directory.
+  let failedTotal = 0;
+  const summary: string[] = [];
+  for (const { dir, match } of across.dirs) {
+    const nested = audited.find((t) => t.dir === dir)?.nested ?? false;
+    if (match.suppressed.length > 0) {
+      console.log(`Waived findings [${dir}] (reviewed suppression — ${match.suppressed.length}):`);
+      for (const { pkg, advisory, waiver } of match.suppressed) {
+        console.log(
+          `  [WAIVED] ${pkg} ${waiver.version} — ${waiver.advisory} (${normalizeSeverity(advisory.severity)}) scope=${waiver.scope} revisit_by=${waiver.revisit_by}`,
+        );
+        console.log(`           reason: ${waiver.reason} | decided_by: ${waiver.decided_by}`);
+      }
     }
+    const remaining = match.remaining;
+    const failing = failingFindings(remaining);
+    const softened = warnNested && nested;
+    if (failing.length > 0) {
+      const label = softened ? "[WARN]" : "[FAIL]";
+      const stream = softened ? console.log : console.error;
+      stream(
+        `${label} [${dir}] ${failing.length} high/critical vulnerabilit(y/ies) not covered by any waiver${softened ? " (nested directory, --warn-nested soak: not failing)" : ""}:`,
+      );
+      for (const { pkg, advisory } of failing) {
+        stream(
+          `       - ${pkg} — ${advisory.title ?? "(untitled)"} (${extractGhsa(advisory.url) ?? advisory.id}, ${advisory.severity})`,
+        );
+        if (advisory.url) stream(`         ${advisory.url}`);
+      }
+      if (!softened) failedTotal += failing.length;
+    }
+    const reported = remaining.filter((f) => !FAILING_SEVERITIES.has(normalizeSeverity(f.advisory.severity)));
+    if (reported.length > 0) {
+      console.log(`Non-failing findings reported [${dir}] (low/moderate only — informational):`);
+      for (const { pkg, advisory } of reported) {
+        console.log(
+          `  [REPORTED] ${pkg} — ${advisory.title ?? "(untitled)"} (${extractGhsa(advisory.url) ?? advisory.id}, ${advisory.severity})`,
+        );
+      }
+    }
+    summary.push(
+      `${dir}${nested ? " (nested)" : ""}: ${failing.length} high/critical, ${reported.length} informational, ${match.suppressed.length} waived`,
+    );
   }
 
-  // 5. Severity gate over the remaining findings (threshold parity with the L0 gate).
-  const remaining = match.remaining;
-  const failing = failingFindings(remaining);
-  if (failing.length > 0) {
-    console.error(`[FAIL] ${failing.length} high/critical vulnerabilit(y/ies) not covered by any waiver:`);
-    for (const { pkg, advisory } of failing) {
-      console.error(
-        `       - ${pkg} — ${advisory.title ?? "(untitled)"} (${extractGhsa(advisory.url) ?? advisory.id}, ${advisory.severity})`,
-      );
-      if (advisory.url) console.error(`         ${advisory.url}`);
-    }
-    return 1;
-  }
-
-  const reported = remaining.filter((f) => !FAILING_SEVERITIES.has(normalizeSeverity(f.advisory.severity)));
-  if (reported.length > 0) {
-    console.log(`Non-failing findings reported (low/moderate only — informational):`);
-    for (const { pkg, advisory } of reported) {
-      console.log(
-        `  [REPORTED] ${pkg} — ${advisory.title ?? "(untitled)"} (${extractGhsa(advisory.url) ?? advisory.id}, ${advisory.severity})`,
-      );
-    }
-  }
+  console.log(`Audited ${audited.length} manifest director${audited.length === 1 ? "y" : "ies"}:`);
+  for (const line of summary) console.log(`  - ${line}`);
+  if (failedTotal > 0) return 1;
 
   console.log("Security check passed (no high/critical vulnerabilities outside reviewed waivers).");
   return 0;

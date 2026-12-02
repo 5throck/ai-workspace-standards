@@ -22,12 +22,15 @@ import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import {
   GateError,
+  discoverNestedManifestDirs,
   expiredWaivers,
   extractGhsa,
   failingFindings,
   findAuditableLockfile,
   installedVersion,
   matchWaivers,
+  matchWaiversAcrossDirs,
+  normalizeManifestKey,
   normalizeSeverity,
   parseAuditJson,
   parseWaiverFile,
@@ -381,6 +384,73 @@ describe('lockfile-skip (T-20261126-004)', () => {
     const match = matchWaivers(findings, [], mkdtempSync(join(tmpdir(), 'dep-audit-gate-')));
     expect(failingFindings(match.remaining)).toHaveLength(0);
     expect(match.remaining).toHaveLength(1);
+  });
+});
+
+describe('multi-manifest discovery and union waivers (v1.4.0, ADR-0109 A0)', () => {
+  function fixture(dirs: Record<string, string[]>): string {
+    const root = mkdtempSync(join(tmpdir(), 'dep-audit-multi-'));
+    for (const [dir, files] of Object.entries(dirs)) {
+      mkdirSync(join(root, dir), { recursive: true });
+      for (const f of files) writeFileSync(join(root, dir, f), f === 'package.json' ? '{"name":"x","version":"1.0.0"}' : 'fixture');
+    }
+    return root;
+  }
+
+  test('finds nested dirs with package.json + lockfile at depth 1-3, skipping vendored/excluded trees', () => {
+    const root = fixture({
+      'app/web-next': ['package.json', 'bun.lock'],
+      'services/a/b': ['package.json', 'bun.lock'],
+      'a/b/c/d': ['package.json', 'bun.lock'], // depth 4: out of range
+      'no-lock': ['package.json'],
+      'node_modules/dep': ['package.json', 'bun.lock'],
+      external: ['package.json', 'bun.lock'],
+      'tests/.temp/x': ['package.json', 'bun.lock'],
+      'templates/co-game/p': ['package.json', 'bun.lock'],
+    });
+    expect(discoverNestedManifestDirs(root, ['templates'])).toEqual(['app/web-next', 'services/a/b']);
+    expect(discoverNestedManifestDirs(root)).toContain('templates/co-game/p');
+  });
+
+  test('co-architect shape: root manifest without a lockfile, scripts/ with one', () => {
+    const root = fixture({ '.': ['package.json'], scripts: ['package.json', 'bun.lock'] });
+    expect(discoverNestedManifestDirs(root)).toEqual(['scripts']);
+  });
+
+  test('normalizeManifestKey and the optional waiver manifest key', () => {
+    expect(normalizeManifestKey('./app/web-next/')).toBe('app/web-next');
+    expect(normalizeManifestKey('.')).toBe('.');
+    const toml = `[[waiver]]
+advisory = "GHSA-vfj7-8cjw-p6xm"
+package = "braces"
+version = "3.0.3"
+scope = "dev-only"
+reason = "r"
+decided_by = "d"
+revisit_by = "2099-01-01"
+manifest = "./services/api/"
+`;
+    expect(parseWaiverFile(toml)[0].manifest).toBe('services/api');
+    expect(() => parseWaiverFile(toml.replace('./services/api/', '../outside'))).toThrow();
+    expect(() => parseWaiverFile(toml.replace('manifest = "./services/api/"', 'manifest = ""'))).toThrow();
+  });
+
+  test('a waiver is stale only when absent everywhere; a scoped waiver ignores other directories', () => {
+    const rootDir = mkdtempSync(join(tmpdir(), 'dep-audit-a-'));
+    const svcDir = mkdtempSync(join(tmpdir(), 'dep-audit-b-'));
+    const perDir = [
+      { dir: '.', absDir: rootDir, findings: {} as AuditFindings },
+      { dir: 'svc', absDir: svcDir, findings: makeFindings() },
+    ];
+    const unscoped = makeWaiver();
+    const r1 = matchWaiversAcrossDirs(perDir, [unscoped]);
+    expect(r1.stale).toHaveLength(0); // matched in svc though absent from root
+    expect(r1.dirs.find((d) => d.dir === 'svc')!.match.suppressed).toHaveLength(1);
+
+    const scopedElsewhere = makeWaiver({ manifest: 'other' });
+    expect(matchWaiversAcrossDirs(perDir, [scopedElsewhere]).stale).toHaveLength(1);
+    const scopedHere = makeWaiver({ manifest: 'svc' });
+    expect(matchWaiversAcrossDirs(perDir, [scopedHere]).stale).toHaveLength(0);
   });
 });
 
