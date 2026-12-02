@@ -463,6 +463,11 @@
       "layer": "L0"
     },
     {
+      "id": "adr:0110",
+      "type": "adr",
+      "layer": "L0"
+    },
+    {
       "id": "agent:co-abap/architect",
       "type": "agent",
       "layer": "variant:co-abap",
@@ -11166,6 +11171,24 @@
       "type": "references",
       "from": "adr:0107",
       "to": "skill:root/project-to-variant",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "adr:0110",
+      "to": "skill:root/decision-write-integrity",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "adr:0110",
+      "to": "skill:root/delegate-to-hub",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "adr:0110",
+      "to": "skill:root/upgrade-project",
       "source": "prose"
     },
     {

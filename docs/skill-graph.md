@@ -430,6 +430,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `adr:0107` | adr | — | root/adopt-project, root/project-to-variant | — |
 | `adr:0108` | adr | — | — | — |
 | `adr:0109` | adr | — | — | — |
+| `adr:0110` | adr | — | root/decision-write-integrity, root/delegate-to-hub, root/upgrade-project | — |
 | `dec:DEC-20260825-01` | decision | — | — | — |
 | `dec:DEC-20260825-02` | decision | `root/sync` | — | — |
 | `dec:DEC-20260829-01` | decision | `common/decision-record` | — | — |
