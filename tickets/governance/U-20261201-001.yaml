@@ -3,14 +3,32 @@ id: U-20261201-001
 kind: manual
 title: Upstream request from co-game
 priority: normal
-status: backlog
+status: done
 attempts: 0
-created_at: 2026-12-01T08:09:52.679+09:00
+created_at: '2026-12-01T08:09:52.679+09:00'
 history:
-  - at: 2026-12-01T08:09:52.679+09:00
+  - at: '2026-12-01T08:09:52.679+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-02T03:18:11.560+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T03:18:11.560+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-02T03:18:11.560+09:00'
+    from: review
+    to: done
+result: >-
+  Ported co-game v1.16.0 hub-consumed scope resolution pattern
+  (resolveHubConsumedScopes, buildAllowedScopes, isValidScope,
+  VARIANT_JSON_NAME, import.meta.main guard, trailing-pipe fix) into root
+  scripts/skill-lifecycle-audit.ts and byte-identical L1 mirror
+  templates/common/scripts/skill-lifecycle-audit.ts, unit-pinned in
+  tests/unit/skill-lifecycle-audit-hub-scopes.test.ts (4 cases), verified
+  skill-lifecycle-audit.ts (46 skills, 0 errors); merged in
+  ai-workspace-standards#2300 (c688843d5c997b948fc3eb8f5a50f9f893b1fa82, CI
+  4/4).
 error: null
 upstream:
   project: co-game
@@ -19,11 +37,28 @@ upstream:
   source: project/co-game
   trust: untrusted
   suspected_layer: L1
-  symptom: 'L0/L1 scripts/skill-lifecycle-audit.ts (v1.15.0) rejects hub-consumed skill scopes declared in variant.json `hub.consumes` / docs/workspace-schema.json `hub_topology.entries` and formats the allowed-scope list with a trailing empty pipe when KNOWN_VARIANT_NAMES is empty. Projects/co-game landed a local core-script fix in PR #90 (c273943, v1.16.0, T-20261201-011) with unit tests (tests/skill-lifecycle-audit-hub-scopes.test.ts), but L0/L1 remains at v1.15.0 — the next upgrade wave will overwrite co-game''s fix unless promoted to L0+L1.'
+  symptom: >-
+    L0/L1 scripts/skill-lifecycle-audit.ts (v1.15.0) rejects hub-consumed skill
+    scopes declared in variant.json `hub.consumes` / docs/workspace-schema.json
+    `hub_topology.entries` and formats the allowed-scope list with a trailing
+    empty pipe when KNOWN_VARIANT_NAMES is empty. Projects/co-game landed a
+    local core-script fix in PR #90 (c273943, v1.16.0, T-20261201-011) with unit
+    tests (tests/skill-lifecycle-audit-hub-scopes.test.ts), but L0/L1 remains at
+    v1.15.0 — the next upgrade wave will overwrite co-game's fix unless promoted
+    to L0+L1.
   affected_paths:
     - scripts/skill-lifecycle-audit.ts
   identity_source: self_declared
-  repro: 'Run `bun scripts/skill-lifecycle-audit.ts` inside Projects/co-game (or any variant consuming hub skills via variant.json `hub.consumes` or docs/workspace-schema.json `hub_topology.entries`) against L1 v1.15.0 of scripts/skill-lifecycle-audit.ts. Observe 2 false-positive WARNs rejecting `scope: co-develop` on `test-driven-development` and `refactoring`, plus a trailing empty pipe in the allowed-scope list when KNOWN_VARIANT_NAMES is empty. Compare with Projects/co-game/scripts/skill-lifecycle-audit.ts v1.16.0 (PR #90, commit c273943) and tests/skill-lifecycle-audit-hub-scopes.test.ts.'
+  repro: >-
+    Run `bun scripts/skill-lifecycle-audit.ts` inside Projects/co-game (or any
+    variant consuming hub skills via variant.json `hub.consumes` or
+    docs/workspace-schema.json `hub_topology.entries`) against L1 v1.15.0 of
+    scripts/skill-lifecycle-audit.ts. Observe 2 false-positive WARNs rejecting
+    `scope: co-develop` on `test-driven-development` and `refactoring`, plus a
+    trailing empty pipe in the allowed-scope list when KNOWN_VARIANT_NAMES is
+    empty. Compare with Projects/co-game/scripts/skill-lifecycle-audit.ts
+    v1.16.0 (PR #90, commit c273943) and
+    tests/skill-lifecycle-audit-hub-scopes.test.ts.
   triage: inbox
   flagged: true
   triage_reasons:
@@ -34,4 +69,18 @@ upstream:
   dedupe_key: 3edfbd53f4d338d750ca98a0e83cc4a932c68de5b61d4b0814e4e3268d4ec422
   duplicates:
     - project: co-game
-      at: 2026-12-01T08:09:52.679+09:00
+      at: '2026-12-01T08:09:52.679+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2300
+    template_version: unreleased
+    summary: >-
+      Ported co-game v1.16.0 hub-consumed scope resolution pattern
+      (resolveHubConsumedScopes, buildAllowedScopes, isValidScope,
+      VARIANT_JSON_NAME, import.meta.main guard, trailing-pipe fix) into root
+      scripts/skill-lifecycle-audit.ts and byte-identical L1 mirror
+      templates/common/scripts/skill-lifecycle-audit.ts, unit-pinned in
+      tests/unit/skill-lifecycle-audit-hub-scopes.test.ts (4 cases), verified
+      skill-lifecycle-audit.ts (46 skills, 0 errors); merged in
+      ai-workspace-standards#2300 (c688843d5c997b948fc3eb8f5a50f9f893b1fa82, CI
+      4/4).

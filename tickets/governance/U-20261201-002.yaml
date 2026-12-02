@@ -1,0 +1,103 @@
+schemaVersion: 1
+id: U-20261201-002
+kind: manual
+title: Upstream request from co-architect
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-01T11:11:15.089+09:00'
+history:
+  - at: '2026-12-01T11:11:15.089+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-02T02:29:06.732+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-02T02:29:06.732+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-02T02:29:06.732+09:00'
+    from: review
+    to: done
+result: >-
+  Promoted dependency-free YAML-subset engine (loadYamlSubset/dumpYamlSubset)
+  from co-architect PR #429 into L0/L1 canon across all 12 audit-chain scripts
+  (7 L0+L1 mirrored to templates/common/scripts/ + 5 L0-only:
+  propagate-to-templates and 4 validators), hardened for full workspace corpus
+  (2,781/2,781 zero-diff vs js-yaml), unit-pinned in
+  tests/unit/pm-md-parser.test.ts (31 cases), verified audit.ts exit 0 under
+  empty-node_modules js-yaml-unresolvable simulation; merged in
+  ai-workspace-standards#2299 (2ed9c909242226c1d7e02e0b2c290cbe92b1b293, CI
+  4/4).
+error: null
+upstream:
+  project: co-architect
+  variant: co-architect
+  template_version: 0.32.2
+  source: project/co-architect
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    Delivered root scripts violate the fleet root-script dependency-free
+    contract: scripts/helpers/pm-md-parser.ts and
+    scripts/helpers/resolve-pm-stub.ts import js-yaml, but the CI audit job
+    (ci.yml) installs only the ROOT package.json, and Projects/co-architect's
+    root manifest declares `dependencies: {}` ("Dependency-free since
+    2026-11-16"). Result: `bun scripts/audit.ts` fails at module load with
+    `Cannot find package 'js-yaml' from scripts/helpers/pm-md-parser.ts`
+    (imported by scripts/audit.ts:424; resolve-pm-stub.ts is imported at
+    audit.ts:426 and carries yaml.load x3 / yaml.dump x2), blocking the
+    co-architect main CI Documentation Audit job (run 46536652795) while every
+    other job passes. Other fleet projects currently mask the same defect by
+    keeping js-yaml in their ROOT package.json dependencies (e.g. co-news,
+    co-hr), which contradicts the root-script dependency-free contract the
+    manifests declare. Expected: the audit job's transitive import graph must be
+    dependency-free so root scripts run with only the root manifest installed.
+  affected_paths:
+    - scripts/helpers/pm-md-parser.ts
+    - scripts/helpers/resolve-pm-stub.ts
+    - package.json
+  identity_source: self_declared
+  local_workaround_diff: >-
+    Rewrote both helpers dependency-free in Projects/co-architect
+    (scripts/helpers/pm-md-parser.ts v1.2.0: in-file
+    loadYamlSubset/dumpYamlSubset YAML-subset engine replacing js-yaml;
+    scripts/helpers/resolve-pm-stub.ts v1.3.0: imports the shared engine from
+    ./pm-md-parser.ts, yaml.load/yaml.dump call sites swapped). Engine covers
+    the fleet agent-frontmatter subset: plain/single/double-quoted scalars,
+    block lists, list-of-maps, nested maps, literal/folded block scalars
+    (clip/strip/keep, #-leading content lines), single-line flow collections;
+    load-and-catch error contract preserved. Marked
+    LOCAL-PATCH(upstream-request: U-20261201-001) pending real ID; unit test
+    scripts/tests/pm-md-parser.test.ts (27 cases) pins the engine.
+  repro: >-
+    In a project whose root package.json has dependencies {} (co-architect): run
+    `bun scripts/audit.ts` with scripts/node_modules absent, or any CI run of
+    the Documentation Audit job (checkout + root install only). Module load of
+    scripts/audit.ts resolves helpers/pm-md-parser.ts -> js-yaml and fails.
+  triage: inbox
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - identity:self_declared
+    - info:in_last_delivery scripts/helpers/pm-md-parser.ts=false
+    - info:in_last_delivery scripts/helpers/resolve-pm-stub.ts=false
+    - info:in_last_delivery package.json=false
+  dedupe_key: c60ec7d39ad46c69ba92dac92cced28231cdace264d69b5bc7dad1b9780e6c36
+  duplicates:
+    - project: co-architect
+      at: '2026-12-01T11:11:15.089+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2299
+    template_version: unreleased
+    summary: >-
+      Promoted dependency-free YAML-subset engine
+      (loadYamlSubset/dumpYamlSubset) from co-architect PR #429 into L0/L1 canon
+      across all 12 audit-chain scripts (7 L0+L1 mirrored to
+      templates/common/scripts/ + 5 L0-only: propagate-to-templates and 4
+      validators), hardened for full workspace corpus (2,781/2,781 zero-diff vs
+      js-yaml), unit-pinned in tests/unit/pm-md-parser.test.ts (31 cases),
+      verified audit.ts exit 0 under empty-node_modules js-yaml-unresolvable
+      simulation; merged in ai-workspace-standards#2299
+      (2ed9c909242226c1d7e02e0b2c290cbe92b1b293, CI 4/4).

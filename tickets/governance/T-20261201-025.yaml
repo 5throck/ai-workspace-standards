@@ -1,0 +1,62 @@
+schemaVersion: 1
+id: T-20261201-025
+kind: manual
+title: >-
+  co-security: PostgreSQL Dialect Smoke fails — missing artex_task_links
+  migration in the smoke path (secondary workflow only; main CI green)
+priority: normal
+description: >-
+  Evidence: co-security assessment-service PostgreSQL Dialect Smoke, run
+  46498811176 — job fails with PostgresError: relation "artex_task_links" does
+  not exist; the smoke database is missing the migration that creates that
+  relation (smoke path does not apply the full migration chain before exercising
+  endpoints that read artex_task_links). Main CI on co-security passes 4/4 — the
+  failure is confined to the secondary dialect-smoke workflow, so
+  production/audit paths are unaffected. Mechanical fix for the next window:
+  make the dialect smoke job run the service's migrations (or the specific
+  migration creating artex_task_links) against the smoke database before the
+  smoke assertions — align the smoke schema-init step with the migrations the
+  main test suite applies; verify by re-running the dialect smoke workflow on
+  co-security main and confirming green. Filed 2026-12-01 during the fleet
+  validation-of-record close-out (T-20261124-014).
+status: done
+attempts: 0
+created_at: '2026-12-01T11:27:58.580+09:00'
+history:
+  - at: '2026-12-01T11:27:58.580+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T17:50:10.166+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T17:50:10.186+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T19:10:23.314+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T19:10:23.336+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed and verified (2026-12-01). Root cause: ensureMigrations
+  (services/assessment-service/src/db/migrate.ts) passed the pooled DbBundle.raw
+  to apply-path migrations while statement-migrations ran inside the open
+  sql.begin transaction — on a FRESH database migration v6's ALTER TABLE
+  artex_task_links executed on a different pooled connection that cannot see
+  relations created earlier in the still-open transaction (CI run 46498811176:
+  PostgresError relation artex_task_links does not exist; pre-v6 databases
+  unaffected, why only the smoke caught it). Fix: one line — m.apply({ ...b,
+  raw: tx }) in the PG loop (apply-paths run on the migration transaction's own
+  postgres.js Sql connection; DbBundle shape/typing unchanged; restores full
+  transaction atomicity; spec-exempt E3). Landed: PR #160 (branch
+  pr/20261201-pg-smoke-migration-tx), PR CI 46623367278/.workflows all green
+  incl. PostgreSQL Dialect Smoke pass; merge-commit 4da4214c; ledger row
+  recorded (co-security#160 @ 4da4214ccf, real, order 45, run
+  unified-2026-12-01-0400). Post-merge main verification: main CI run
+  46623539105 success 4/4 (os-leg designed skip) and assessment-service workflow
+  run 46623538999 success — PostgreSQL Dialect Smoke GREEN on main (25s),
+  Typecheck+Tests (SQLite) green, Build & Publish Image (GHCR) green. Local
+  evidence: fresh postgres:16 smoke exit 0 + idempotent re-run exit 0 + 6
+  schema_migrations rows present; tsc clean; suite 273/273.
+error: null

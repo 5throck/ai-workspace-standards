@@ -1,0 +1,60 @@
+schemaVersion: 1
+id: T-20261201-030
+kind: manual
+title: >-
+  co-deck VR baselines single-vintage recapture on chromium-1255 (Playwright
+  1.65.1) + deterministic TTS voice stub (v0.3.1)
+priority: normal
+description: >-
+  Owner-approved single-vintage recapture per
+  docs/designs/2026-11-10-co-deck-vr-baselines-recapture-design.md §10 addendum
+  (2026-12-01). Browser consolidation shifted Playwright 1.63.0 (chromium-1243)
+  -> 1.65.1 (chromium-1255), causing 2 of 27 VR pairs to exceed 0.5% pixel-diff
+  (outline x academic slide-1/2 0.519% host TTS voice leak Eddy->Yuna Premium;
+  zen x minimal slide-2 0.564% font-weight 300->Pretendard-Light shift; zero
+  code regression). Includes browser.mjs v0.3.1 deterministic
+  speechSynthesis.getVoices() stub, 64/64 byte-identical template sync,
+  templates/co-deck Playwright 1.65.1 refresh + bun.lock, and baselines README
+  refresh in both trees. co-deck PR #275 merged (29992b3).
+status: done
+attempts: 0
+created_at: '2026-12-01T21:43:56.861+09:00'
+history:
+  - at: '2026-12-01T21:43:56.861+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-01T21:46:22.664+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-01T21:46:22.683+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-01T21:46:22.703+09:00'
+    from: running
+    to: review
+  - at: '2026-12-01T22:04:52.720+09:00'
+    from: review
+    to: done
+result: >-
+  Completed 2026-12-01 per
+  docs/designs/2026-11-10-co-deck-vr-baselines-recapture-design.md §10 addendum:
+  (1) Hardened theme-visual-regression.browser.mjs v0.3.0->v0.3.1 in both
+  Projects/co-deck and templates/co-deck with a context.addInitScript()
+  speechSynthesis.getVoices() stub pinning Yuna (Premium) ko-KR, Samantha en-US,
+  Kyoko ja-JP so host OS TTS voices cannot leak into footer screenshots; (2)
+  Recaptured all 32 pairs (64 slide-*.png, 0 diff-slide-*.png) on Playwright
+  1.65.1 (chromium-1255) in Projects/co-deck with TWO consecutive bun run
+  test:visual passes (27/27 pass, 0 fail twice); (3) Adjudicated byte-identical
+  sync (64/64 PNGs + README.md + browser.mjs v0.3.1) into templates/co-deck +
+  bun install refreshing playwright-core 1.63.0->1.65.1 + tracked
+  templates/co-deck/bun.lock — template VR un-skipped and passed 27/27 TWICE
+  consecutively; upgrade-project --dry-run confirmed 0 EVOLVED/CONFLICT rows
+  under baselines/ and OK on browser.mjs 0.3.1; (4) Refreshed
+  docs/html-themes/baselines/README.md in both trees; (5) Landed co-deck#275
+  (merge 29992b34623865c59822ee85d27675aeee93b33d, CI 4/4 green, ledger order
+  60) and ai-workspace-standards#2298 (merge
+  8706d258b32bc953614d67f20f4a853401abd2b5, CI 4/4 green). Note: T-20261201-029
+  was concurrently allocated to co-security zod v4 at 21:28, so this recapture
+  record allocated T-20261201-030 (T-20261201-029 restored to backlog
+  untouched).
+error: null
