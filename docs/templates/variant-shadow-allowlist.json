@@ -20,6 +20,7 @@
     { "path": ".codex/hooks.json", "variants": ["co-abap", "co-architect"], "class": "variant-owned", "reason": "per-variant Codex hook overlay (ADR-0076 D4: .codex/** per-project config)" },
     { "path": ".mcp.json", "variants": ["co-abap"], "class": "variant-owned", "reason": "per-variant root MCP registration (ADR-0076 D1; project-owned MCP servers survive the JSON union)" },
     { "path": ".gemini/skills.json", "variants": ["co-safety"], "class": "variant-owned", "reason": "per-variant Gemini skill registry overlay (project-evolved overlay)" },
+    { "path": ".github/dependabot.yml", "variants": ["co-consult", "co-design", "co-game"], "class": "variant-owned", "reason": "variant-shipped nested manifests, dependabot nested-manifest rule (spec 2026-12-02-dependabot-template-delivery §3.2)" },
     { "path": ".github/workflows/ci.yml", "variants": ["co-abap"], "class": "variant-owned", "reason": "per-variant CI workflow identity (variant-scoped build pipeline)" },
     { "path": ".gitignore", "variants": ["co-abap", "co-price"], "class": "variant-owned", "reason": "MERGE_MANAGED claim (upgrade-policy MERGE_MANAGED_FILES): variant-side ignore additions survive the union" },
     { "path": ".env.sample", "variants": ["co-price"], "class": "variant-owned", "reason": "per-variant identity/environment seed" },
