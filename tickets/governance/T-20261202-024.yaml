@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: T-20261202-024
+kind: manual
+title: >-
+  dev-sync gate 4.88 (a spawned child mutated the repository git config) fires
+  as a false positive when another worktree or agent adds
+  branch.<name>.merge/.remote entries to the shared .git/config during the run,
+  and fresh worktrees lack the untracked ticket store so gate 3.87 needs a
+  manual mirror-store; make 4.88 ignore sibling-branch config keys and let
+  dev-sync seed the ticket store in a new worktree.
+priority: normal
+status: backlog
+attempts: 0
+created_at: '2026-12-02T18:58:31.707+09:00'
+history:
+  - at: '2026-12-02T18:58:31.707+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

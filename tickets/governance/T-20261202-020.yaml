@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: T-20261202-020
+kind: manual
+title: >-
+  templates/common/scripts/lib/constitution-scrub.ts differs from the root
+  scripts/lib/constitution-scrub.ts (a working line near 145 is rewritten to
+  context.md in the template copy), so the two copies no longer match; reconcile
+  and add a parity check.
+priority: low
+status: backlog
+attempts: 0
+created_at: '2026-12-02T18:58:31.565+09:00'
+history:
+  - at: '2026-12-02T18:58:31.565+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

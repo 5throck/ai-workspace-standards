@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: T-20261202-023
+kind: manual
+title: >-
+  tests/unit/resync-audit-tombstone.test.ts asserts git's English CONFLICT text
+  and fails when git prints another language (Korean locale); make the test
+  locale-independent (run git with LC_ALL=C in the test or assert on exit
+  codes).
+priority: low
+status: backlog
+attempts: 0
+created_at: '2026-12-02T18:58:31.672+09:00'
+history:
+  - at: '2026-12-02T18:58:31.672+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
