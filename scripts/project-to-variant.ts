@@ -1,4 +1,4 @@
-// @version 1.5.0
+// @version 1.5.1
 // v1.5.0 (2026-09-24, platform-parity P1 bug 1 — spec
 //          docs/designs/2026-09-24-platform-parity-p1-bugfixes-design.md D1):
 //          shouldSkip adopts PLATFORM_SKILL_BASES (lib/platforms.ts) — the
@@ -44,6 +44,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
 import { evaluateVariantOverlayTarget } from "./lib/variant-overlay-guard.ts";
+import { flattenCommonRelPath } from "./helpers/scaffold-markers.ts";
 import { PLATFORM_SKILL_BASES } from "./lib/platforms.ts";
 import {
   discardOverlaySnapshot,
@@ -168,6 +169,11 @@ function collectFiles(dir: string): string[] {
 
 const commonFiles = new Set(collectFiles(COMMON_DIR).map((f) => path.relative(COMMON_DIR, f).replace(/\\/g, "/")));
 
+// A project's docs/<f> is delivered from templates/common/docs/_common/<f> (new-project flattens
+// _common into docs/), so compare against the common source path, not the project-relative one.
+const commonRelByDelivered = new Map<string, string>();
+for (const rel of commonFiles) commonRelByDelivered.set(flattenCommonRelPath(rel), rel);
+
 const sourceFiles = collectFiles(sourceDir).map((f) => ({
   abs: f,
   rel: path.relative(sourceDir, f).replace(/\\/g, "/"),
@@ -222,8 +228,9 @@ function shouldSkip(rel: string): boolean {
 }
 
 function isCommonInherited(rel: string, sourceAbs: string): boolean {
-  if (!commonFiles.has(rel)) return false;
-  const commonAbs = path.join(COMMON_DIR, rel);
+  const commonRel = commonRelByDelivered.get(rel);
+  if (!commonRel) return false;
+  const commonAbs = path.join(COMMON_DIR, commonRel);
   if (!fs.existsSync(commonAbs)) return false;
   return fs.readFileSync(sourceAbs, "utf-8") === fs.readFileSync(commonAbs, "utf-8");
 }

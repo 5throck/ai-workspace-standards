@@ -1,4 +1,4 @@
-// @version 1.59.0
+// @version 1.61.0
 // v1.59.0 (2026-12-01, T-20261201-006 — spec
 //          docs/designs/2026-12-01-toolchain-upgrade-and-browser-consolidation-design.md):
 //          explicit upgrade claims for the ADR-0109 toolchain SSOT files.
@@ -703,6 +703,10 @@ const TEMPLATE_ONLY_FILES = new Set([
  *  claim still blocks that (the co-abap docs/context.md regression class). */
 const ADD_IF_MISSING_FILES = new Set([
   "docs/project.md",
+  // v1.61.0 (spec docs/designs/2026-12-02-dependabot-template-delivery-design.md §4.1):
+  // seed-when-absent. Fleet repos hand-shape this file (nested manifests), so SYNC
+  // would fight them on every wave; a present file is never touched or deleted.
+  ".github/dependabot.yml",
   // Trail skeleton wiring (design 2026-11-08-trail-fleet-standard-design §5.2,
   // DEC-20261108-01 R2): seed-when-absent, withhold-when-present — a project
   // whose copies exist (scaffold-delivered or `trail init`-refreshed) keeps
@@ -800,7 +804,7 @@ export const MERGE_MANAGED_FILES = new Set([
  *  clobbering the canonical common file just laid down). One SSOT for both
  *  consumers; extend here, never with a local hand list. (T-20260917-009,
  *  design docs/designs/2026-09-17-governance-backlog-batch-design.md) */
-export const SCAFFOLD_COMMON_OWNED_FILES = new Set(["docs/context.md"]);
+export const SCAFFOLD_COMMON_OWNED_FILES = new Set(["docs/context.md", "docs/security.md"]);
 
 const OVERWRITE_FILES = new Set(["docs/phase-definitions.md", "docs/security.md"]);
 

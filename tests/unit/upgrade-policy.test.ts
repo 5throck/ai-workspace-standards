@@ -310,6 +310,8 @@ describe('upgrade-policy resolveClaim — default-policy inversion (the gap fix)
 
   test('.github/ lands on TEMPLATE TREE SYNC (previously claimed by nobody)', () => {
     expect(resolveClaim('.github/CODEOWNERS', VARIANT).pass).toBe(TEMPLATE_TREE_SYNC_PASS);
+    // dependabot.yml is seed-when-absent: fleet repos hand-shape it (spec 2026-12-02-dependabot-template-delivery §4.1).
+    expect(resolveClaim('.github/dependabot.yml', VARIANT)).toEqual({ policy: 'ADD_IF_MISSING', pass: TEMPLATE_TREE_SYNC_PASS });
     // ci.yml left the SYNC default for MERGE_MANAGED in ADR-0094 (T-20260930-026).
     expect(resolveClaim('.github/workflows/ci.yml', VARIANT)).toEqual({ policy: 'MERGE_MANAGED', pass: 'MERGE' });
   });
@@ -450,6 +452,10 @@ describe('SCAFFOLD_COMMON_OWNED_FILES (T-20260917-009)', () => {
   test('contains docs/context.md', () => {
     expect(SCAFFOLD_COMMON_OWNED_FILES.size).toBeGreaterThan(0);
     expect(SCAFFOLD_COMMON_OWNED_FILES.has('docs/context.md')).toBe(true);
+  });
+
+  test('contains docs/security.md (single common-owned security home)', () => {
+    expect(SCAFFOLD_COMMON_OWNED_FILES.has('docs/security.md')).toBe(true);
   });
 
   test('new-project derives the variant overlay skip from the classification (no hand list)', () => {

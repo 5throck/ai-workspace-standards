@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.8.0
+// @version 1.8.1
 // v1.8.0 (2026-11-21, spec docs/designs/2026-11-21-co-utility-dedup-and-adoption-role-design.md
 //          §5.6/§5.7): adoption-time fleet blinding + consumption birth certificate.
 //          (1) On successful adoption of a project whose template variant declares
@@ -658,7 +658,7 @@ if (DRY_RUN) {
   );
   console.log(`  hygiene pass: WARN on L2-only root artifacts (report-only, no deletion)`);
   console.log(`  blankL0Refs sweep + placeholder substitution scoped to delivered files`);
-  console.log(`  package.json create-or-merge + bun install + graft build + hooksPath re-assert`);
+  console.log(`  package.json create-or-merge + bun install + trail build + hooksPath re-assert`);
   console.log(`  gitleaks scan (tree + history) and audit smoke (report-only)`);
   console.log(`\nDry-run complete — no changes were written.`);
   process.exit(0);
@@ -702,7 +702,7 @@ const report = {
     from: string | null;
     to: string | null;
   } | null,
-  env: { hooksPath: false, bunInstall: false, graft: false, gitleaksFindings: -1, auditSmoke: "not-run" },
+  env: { hooksPath: false, bunInstall: false, trail: false, gitleaksFindings: -1, auditSmoke: "not-run" },
   fleetExclusion: null as null | { registered: boolean; id?: string; decision_ref?: string; note?: string },
 };
 
@@ -1150,17 +1150,13 @@ git(projectDir, "config", "core.hooksPath", ".githooks");
 report.env.hooksPath = git(projectDir, "config", "core.hooksPath").out.includes(".githooks");
 console.log(`  🪝 core.hooksPath = .githooks ${report.env.hooksPath ? "verified" : "(NOT set — check manually)"}`);
 
-// 21. graft build chain (global binary → bunx fallback; non-fatal).
-console.log("  🌱 graft build…");
-const graftDirect = spawnSync("graft", ["build"], { stdio: "inherit", cwd: projectDir });
-if (graftDirect.status !== 0) {
-  const graftBunx = spawnSync("bunx", ["@nanonets/graft", "build"], { stdio: "inherit", cwd: projectDir });
-  report.env.graft = graftBunx.status === 0;
-  if (graftBunx.status !== 0)
-    console.log(`${YELLOW}  ⚠️  graft build unavailable (non-fatal) — run 'graft build' in the project later.${RESET}`);
-} else {
-  report.env.graft = true;
-}
+// 21. trail repo index (plain `trail build`; non-fatal). Matches new-project.ts §7.7 — the
+// graft-first/bunx-fallback spellings were retired with the vendor rename (graft → trail).
+console.log("  🌱 trail build…");
+const trailBuild = spawnSync("trail", ["build"], { stdio: "inherit", cwd: projectDir });
+report.env.trail = trailBuild.status === 0;
+if (trailBuild.status !== 0)
+  console.log(`${YELLOW}  ⚠️  trail build unavailable (non-fatal) — run 'trail build' in the project later.${RESET}`);
 
 // 22. gitleaks scan of pre-existing content (report-only; refusal-grade scan happens pre-flight when available).
 console.log("  🔒 gitleaks working-tree scan…");
@@ -1290,7 +1286,7 @@ if (report.hygieneFindings.length > 0)
 if (report.contextRefresh)
   console.log(`context.md refreshed : ${report.contextRefresh.verdict} — regenerated from canonical`);
 console.log(
-  `Env                  : bun-install=${report.env.bunInstall ? "ok" : "failed"} hooksPath=${report.env.hooksPath ? "ok" : "unset"} graft=${report.env.graft ? "ok" : "skipped"} audit-smoke=${report.env.auditSmoke}`,
+  `Env                  : bun-install=${report.env.bunInstall ? "ok" : "failed"} hooksPath=${report.env.hooksPath ? "ok" : "unset"} trail=${report.env.trail ? "ok" : "skipped"} audit-smoke=${report.env.auditSmoke}`,
 );
 console.log(`\nNext steps:`);
 console.log(`  1. Review:  git -C ${projectDir} diff HEAD`);
