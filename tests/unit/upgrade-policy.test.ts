@@ -452,6 +452,10 @@ describe('SCAFFOLD_COMMON_OWNED_FILES (T-20260917-009)', () => {
     expect(SCAFFOLD_COMMON_OWNED_FILES.has('docs/context.md')).toBe(true);
   });
 
+  test('contains docs/security.md (single common-owned security home)', () => {
+    expect(SCAFFOLD_COMMON_OWNED_FILES.has('docs/security.md')).toBe(true);
+  });
+
   test('new-project derives the variant overlay skip from the classification (no hand list)', () => {
     const src = readFileSync(resolve(import.meta.dir, '..', '..', 'scripts', 'new-project.ts'), 'utf-8');
     expect(src).toContain('SCAFFOLD_COMMON_OWNED_FILES');

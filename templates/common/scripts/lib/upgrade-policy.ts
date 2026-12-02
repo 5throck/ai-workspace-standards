@@ -1,4 +1,4 @@
-// @version 1.59.0
+// @version 1.60.0
 // v1.59.0 (2026-12-01, T-20261201-006 — spec
 //          docs/designs/2026-12-01-toolchain-upgrade-and-browser-consolidation-design.md):
 //          explicit upgrade claims for the ADR-0109 toolchain SSOT files.
@@ -800,7 +800,7 @@ export const MERGE_MANAGED_FILES = new Set([
  *  clobbering the canonical common file just laid down). One SSOT for both
  *  consumers; extend here, never with a local hand list. (T-20260917-009,
  *  design docs/designs/2026-09-17-governance-backlog-batch-design.md) */
-export const SCAFFOLD_COMMON_OWNED_FILES = new Set(["docs/context.md"]);
+export const SCAFFOLD_COMMON_OWNED_FILES = new Set(["docs/context.md", "docs/security.md"]);
 
 const OVERWRITE_FILES = new Set(["docs/phase-definitions.md", "docs/security.md"]);
 
