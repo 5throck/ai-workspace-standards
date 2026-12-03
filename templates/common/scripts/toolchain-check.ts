@@ -2,7 +2,14 @@
 /**
  * toolchain-check.ts — toolchain version SSOT guard (ADR-0109, design
  * docs/designs/2026-11-30-toolchain-version-ssot-design.md).
- * @version 2.2.1
+ * @version 2.3.0
+ *
+ * v2.3.0 (2026-12-03, ADR-0109 Amendment 1 rollout step B3): the `[surface:*]` checks ENFORCE by default —
+ *          a floating Docker tag, a literal `python-version:`, a missing `python` key where python is used,
+ *          or an `engines` range that excludes the pin now FAILS. `--warn-surfaces` restores the v2.2.x
+ *          WARN-only behavior (`--strict-surfaces` stays accepted as a no-op). Gate for the flip: the whole
+ *          fleet (16 variant projects) and both template trees reported zero `[surface:*]` WARN on
+ *          2026-12-03 (co-price carries two dated `toolchain-exempt` markers, which stay WARN lines).
  *
  * v2.2.1 (2026-12-03): the `# toolchain-exempt: <reason> (revisit YYYY-MM-DD)` marker is also read from the
  *          comment line DIRECTLY ABOVE a `FROM` — Docker does not support inline comments after an
@@ -70,7 +77,7 @@
  *   bun scripts/toolchain-check.ts          # validate
  *   bun scripts/toolchain-check.ts --sync   # regenerate .tool-versions, then validate
  *   bun scripts/toolchain-check.ts --root <path>
- *   bun scripts/toolchain-check.ts --strict-surfaces   # surface WARNs fail (v2.2.0)
+ *   bun scripts/toolchain-check.ts --warn-surfaces     # surface findings WARN instead of failing (opt-out, v2.3.0)
  *
  * Exit codes: 0 = pass (warnings allowed); 1 = hard failure.
  */
@@ -86,7 +93,7 @@ const ok = (m: string) => console.log(`OK: ${m}`);
 const warn = (m: string) => console.log(`WARN: ${m}`);
 
 // ── resolve repo root ────────────────────────────────────────────────────────
-const strictSurfaces = Bun.argv.includes("--strict-surfaces");
+const strictSurfaces = !Bun.argv.includes("--warn-surfaces");
 const rootArgIdx = Bun.argv.indexOf("--root");
 const root = rootArgIdx !== -1 ? Bun.argv[rootArgIdx + 1]! : process.cwd();
 const jsonPath = join(root, "toolchain.json");
@@ -514,7 +521,7 @@ if (!existsSync(jsonPath)) {
       if (guardedFiles === 0) warn("no workflow uses setup-bun — SSOT is documentation-only here");
     }
 
-    // ── (e) v2.2.0 surface checks (warn-only unless --strict-surfaces) ────────
+    // ── (e) v2.2.0 surface checks (enforced unless --warn-surfaces) ────────
     const surfaces = surfaceFiles();
     checkDockerSurface(tc, surfaces);
     checkPythonSurface(tc);

@@ -3,7 +3,7 @@
  * End-to-end pins for the v2.2.0 surface checks of scripts/toolchain-check.ts
  * (ADR-0109 amendment, design 2026-12-02-runtime-ssot-and-bun-workspaces-design §9):
  * Dockerfile base images, setup-python read-step, .python-version, engines admit-the-pin.
- * Surface findings are WARN-only (tagged [surface:*]) unless --strict-surfaces.
+ * Surface findings (tagged [surface:*]) FAIL by default since v2.3.0; --warn-surfaces opts back into WARN.
  */
 import { describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -29,15 +29,15 @@ function run(dir: string, ...args: string[]) {
 }
 
 describe('docker surface', () => {
-  test('floating tags WARN but pass; --strict-surfaces fails', () => {
+  test('floating tags fail by default; --warn-surfaces downgrades to WARN', () => {
     const dir = repo({ Dockerfile: 'FROM oven/bun:1\nFROM node:22-slim\n' });
-    const warn = run(dir);
+    const strict = run(dir);
+    expect(strict.code).toBe(1);
+    expect(strict.err).toContain('[surface:docker] Dockerfile:1');
+    expect(strict.err).toContain('[surface:docker] Dockerfile:2');
+    const warn = run(dir, '--warn-surfaces');
     expect(warn.code).toBe(0);
     expect(warn.out).toContain('[surface:docker] Dockerfile:1');
-    expect(warn.out).toContain('[surface:docker] Dockerfile:2');
-    const strict = run(dir, '--strict-surfaces');
-    expect(strict.code).toBe(1);
-    expect(strict.err).toContain('[surface:docker]');
   });
 
   test('exact literal tags and a global ARG equal to the pin are clean', () => {
@@ -51,15 +51,15 @@ describe('docker surface', () => {
 
   test('ARG default that drifted from the pin is flagged and --sync repairs it', () => {
     const dir = repo({ Dockerfile: 'ARG BUN_VERSION=1.4.4\nFROM oven/bun:${BUN_VERSION}\n' });
-    expect(run(dir).out).toContain('ARG BUN_VERSION=1.4.4 != toolchain.json bun 1.4.5');
-    const synced = run(dir, '--sync', '--strict-surfaces');
+    expect(run(dir, '--warn-surfaces').out).toContain('ARG BUN_VERSION=1.4.4 != toolchain.json bun 1.4.5');
+    const synced = run(dir, '--sync');
     expect(synced.code).toBe(0);
     expect(readFileSync(join(dir, 'Dockerfile'), 'utf8')).toContain('ARG BUN_VERSION=1.4.5');
   });
 
   test('a ${VAR} tag without a global ARG default is flagged', () => {
     const dir = repo({ Dockerfile: 'FROM oven/bun:${BUN_VERSION}\n' });
-    expect(run(dir).out).toContain('no GLOBAL ARG default');
+    expect(run(dir, '--warn-surfaces').out).toContain('no GLOBAL ARG default');
   });
 
   test('toolchain-exempt downgrades to WARN; an expired revisit date FAILS', () => {
@@ -87,7 +87,7 @@ describe('docker surface', () => {
   test('python image without a python key says to add the key', () => {
     const dir = repo({ Dockerfile: 'FROM python:3.12-slim\n' }, '{\n  "bun": "1.4.5"\n}\n');
     writeFileSync(join(dir, '.tool-versions'), 'bun 1.4.5\n');
-    expect(run(dir).out).toContain('add the python key');
+    expect(run(dir, '--warn-surfaces').out).toContain('add the python key');
   });
 });
 
@@ -100,17 +100,17 @@ describe('python surface', () => {
   ];
   test('literal python-version WARNs; the read-step form is clean', () => {
     const literal = repo({ '.github/workflows/ci.yml': 'jobs:\n  a:\n    steps:\n      - uses: actions/setup-python@v6\n        with:\n          python-version: "3.12"\n' });
-    expect(run(literal).out).toContain('[surface:python]');
+    expect(run(literal, '--warn-surfaces').out).toContain('[surface:python]');
     const good = repo({
       '.github/workflows/ci.yml': ['jobs:', '  a:', '    steps:', ...READ, '      - uses: actions/setup-python@v6', '        with:', '          python-version: ${{ steps.py-toolchain.outputs.python }}', ''].join('\n'),
     });
-    const r = run(good, '--strict-surfaces');
+    const r = run(good);
     expect(r.out).not.toContain('[surface:python]');
   });
 
   test('.python-version must equal the key and --sync repairs only an existing file', () => {
     const dir = repo({ '.python-version': '3.11\n' });
-    expect(run(dir).out).toContain('.python-version 3.11 != toolchain.json python 3.12');
+    expect(run(dir, '--warn-surfaces').out).toContain('.python-version 3.11 != toolchain.json python 3.12');
     run(dir, '--sync');
     expect(readFileSync(join(dir, '.python-version'), 'utf8')).toBe('3.12\n');
     const none = repo({});
@@ -126,7 +126,7 @@ describe('engines surface', () => {
       'svc/package.json': JSON.stringify({ engines: { bun: '<1.5', node: '>=18' } }),
       'old/package.json': JSON.stringify({ engines: { node: '<26' } }),
     });
-    const out = run(dir).out;
+    const out = run(dir, '--warn-surfaces').out;
     expect(out).toContain('[surface:engines] package.json: engines.bun "1.4.4" does not admit');
     expect(out).toContain('[surface:engines] old/package.json: engines.node "<26" does not admit');
     expect(out).not.toContain('svc/package.json');
@@ -134,6 +134,6 @@ describe('engines surface', () => {
 
   test('requires-python floor above the pin WARNs', () => {
     const dir = repo({ 'pyproject.toml': '[project]\nrequires-python = ">=3.13"\n' });
-    expect(run(dir).out).toContain('requires-python ">=3.13" does not admit');
+    expect(run(dir, '--warn-surfaces').out).toContain('requires-python ">=3.13" does not admit');
   });
 });
