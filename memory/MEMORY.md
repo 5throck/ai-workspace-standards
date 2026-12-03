@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-04](2026-12-04.md) | docs(design): tier-based model selection for Orca-hosted agents |
 | [2026-12-03](2026-12-03.md) | docs(security): consolidate security docs into one home (PR-R) |
 | [2026-12-02](2026-12-02.md) | fix(audit): accept hub-consumed skill scopes in skill-lifecycle-audit (U-20261201-001) |
 | [2026-12-01](2026-12-01.md) | docs(docs): workspace sync (1 file) |
@@ -16,7 +17,7 @@
 | [2026-11-29](2026-11-29.md) | docs: approve external-LLM config design (2026-11-29 owner ruling, implementation deferred to T-20261129-001) |
 | [2026-11-28](2026-11-28.md) | fix(lifecycle): fresh-scaffold staleness attribution — agent-lifecycle-audit v1.9.2 → v1.10.0 (spec 2026-11-27-fresh-scaffold-staleness-attribution-design) |
 | [2026-11-27](2026-11-27.md) | nightly(unified-2026-11-27 continuation): S1 fleet-wide common-skills 1.1.1 delivery — 14 PRs merged (orders 10–23), convergence end-state |
-| [2026-11-26](2026-11-26.md) | chore(runner): 2026-11-26 nightly closeout — daily reports, orphan-sweep artifacts, memory block |
+| 2026-11-26 | chore(runner): 2026-11-26 nightly closeout — daily reports, orphan-sweep artifacts, memory block |
 | 2026-11-25 | chore(runner): 2026-11-25 nightly — 0.30.0 wave to 4 more projects (co-abap merged CLEAN on real CI), 3 staged+held, 8 skipped with reasons |
 | 2026-11-25 | chore(runner): land the 2026-11-24 interactive session records (DEC-20261124-02, tickets T-20261124-014 to 017, fleet test baseline design proposed) |
 | 2026-11-24 | chore(runner): interactive follow-up — 12 of 13 fleet PRs merged, unlanded work landed, branches cleaned, fleet test baseline design proposed (awaiting approval) |
