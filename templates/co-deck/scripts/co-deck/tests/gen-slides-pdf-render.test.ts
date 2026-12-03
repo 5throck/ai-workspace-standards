@@ -1,3 +1,4 @@
+// @version 1.10.0 — U-20261202-002 desktop frame and cover rendering checks.
 // @version 1.9.2 — last_updated 2026-11-26. Ported from the co-deck project
 //   fix (U-20261126-001, project commit 80efefa): the U-005(1+2) /W integer pin
 //   compared raw glyph widths, but the dense table holds
@@ -1558,10 +1559,9 @@ const THEMES_ROOT = join(ROOT, 'docs/html-themes/themes');
 const FRAME_PAGE_OP   = C_DARK_OP;                                    // frame.page_rgb [11,15,25]
 const FRAME_ACCENT_OP = `${232 / 255} ${169 / 255} ${62 / 255} rg`;   // frame.accent_rgb [232,169,62]
 const FRAME_VIDEO_CAPTION_OP = '0.92 0.93 0.95 rg';                   // rgb(0.92, 0.93, 0.95)
-// 1280×720 reference viewport maps onto the 338.7×190.5mm page
-// (k = 0.264609375 mm/px); MM_TO_PT = 2.835.
-const FRAME_PX_TO_PT   = (338.7 / 1280) * 2.835;
-const FRAME_BOTTOM_PT  = (720 - 86 - 548) * FRAME_PX_TO_PT;  // frame bottom edge above page bottom (≈64.5pt)
+// 1440×810 reference viewport maps onto the 338.7×190.5mm page.
+const FRAME_PX_TO_PT   = (338.7 / 1440) * 2.835;
+const FRAME_BOTTOM_PT  = (810 - 58 - 695) * FRAME_PX_TO_PT;
 const FRAME_TEXT_PT    = 12 * FRAME_PX_TO_PT;                // eyebrow/caption/footnote px size (≈9.0pt)
 const FRAME_VIDEO_CAP_PT = 13.6 * FRAME_PX_TO_PT;            // .video-caption chip (≈10.2pt)
 
@@ -1574,13 +1574,13 @@ function pageStreams(pdfPath: string): string[] {
 describe('v1.17.0 U-20261119-010: opt-in frame block gates', () => {
   const spec = JSON.parse(readFileSync(join(THEMES_ROOT, 'pitch-enhanced/pdf_layout_spec.json'), 'utf-8'));
 
-  test('pitch-enhanced ships the frame block with the measured 1280×720 geometry', () => {
+  test('pitch-enhanced ships the measured desktop geometry', () => {
     const f = spec.frame;
     expect(f).toBeDefined();
-    expect(f.ref_w_px).toBe(1280);
-    // The shipped geometry must stay the measured .slide values (1280×720).
-    expect(f.x_px).toBe(51); expect(f.y_px).toBe(86);
-    expect(f.w_px).toBe(1178); expect(f.h_px).toBe(548); expect(f.radius_px).toBe(20);
+    expect(f.ref_w_px).toBe(1440);
+    expect(f.x_px).toBe(70); expect(f.y_px).toBe(58);
+    expect(f.w_px).toBe(1300); expect(f.h_px).toBe(695); expect(f.radius_px).toBe(20);
+    expect(f.col_w_px).toBe(570); expect(f.panel_w_px).toBe(570);
     expect(f.page_rgb).toEqual([11, 15, 25]);    // #0B0F19 darker page
     expect(f.frame_rgb).toEqual([17, 24, 39]);   // #111827 .slide fill
     expect(f.panel_rgba).toEqual([255, 255, 255, 0.03]);
@@ -1744,5 +1744,52 @@ describe.skipIf(!haveFonts)('v1.17.0 U-20261119-010: framed pitch-enhanced rende
       expect(r.size).toBeCloseTo(FRAME_VIDEO_CAP_PT, 1);
       expect(r.y).toBeLessThan(150);   // legacy pill baseline ≈505pt (page top); framed chip ≈84pt (frame bottom-left)
     }
+  });
+});
+
+describe.skipIf(!haveFonts)('U-20261202-002 desktop framed rendering', () => {
+  const fixture = renderFixture(`_desktop_${Date.now()}`, [...BG_PROFILE,
+    'layout_overrides:', '  frame:', '    cover_scrim_rgba: [0, 0, 0, 0.6]',
+  ], [{ isTitleSlide: true, title: 'First line\nSecond line' }], 'pitch-enhanced', 'premium-dark');
+  mkdirSync(join(fixture.dir, 'images'), { recursive: true });
+  writeFileSync(join(fixture.dir, 'images', 'red.png'), writeSolidPng(32, 32, RED));
+  writeFileSync(join(fixture.dir, 'image-manifest.json'), JSON.stringify({
+    slides: [{ image_role: 'background', slide_index: 0, path: 'images/red.png' }],
+  }));
+  writeFileSync(join(fixture.dir, 'alternate.json'), JSON.stringify([
+    { isTitleSlide: true, title: 'First line\nSecond line' },
+  ]));
+  const args = [TOOL, '--project', fixture.rel, '--font-dir', FONT_DIR];
+  const normal = spawnSync('bun', [...args, '--out', 'normal.pdf'], { cwd: ROOT, encoding: 'utf-8', timeout: 120000 });
+  const alternate = spawnSync('bun', [...args, '--data', join(fixture.dir, 'alternate.json'), '--out', 'alternate.pdf'],
+    { cwd: ROOT, encoding: 'utf-8', timeout: 120000 });
+  test('normal and alternate data render successfully', () => {
+    expect(normal.status).toBe(0); expect(alternate.status).toBe(0);
+  });
+  test('invalid cover scrim is rejected even when no background is drawn', () => {
+    const invalid = renderFixture(`_bad_scrim_${Date.now()}`, [
+      'background_image:', '  enabled: false',
+      'layout_overrides:', '  frame:', '    cover_scrim_rgba: [0, 0, 0, 2]',
+    ], [{ isTitleSlide: true, title: 'No background' }], 'pitch-enhanced', 'premium-dark');
+    const run = spawnSync('bun', [TOOL, '--project', invalid.rel, '--font-dir', FONT_DIR],
+      { cwd: ROOT, encoding: 'utf-8', timeout: 120000 });
+    expect(run.status).not.toBe(0);
+    expect(`${run.stdout}\n${run.stderr}`).toContain('frame.cover_scrim_rgba must be');
+  });
+  test('cover title preserves an explicit line break', () => {
+    const runs = textRunOps(pageStreams(join(fixture.dir, 'alternate.pdf'))[0]);
+    const titleRuns = runs.filter((r) => r.size !== null && Math.abs(r.size - 52 * FRAME_PX_TO_PT) < 0.3);
+    expect(new Set(titleRuns.map((r) => r.y)).size).toBe(2);
+  });
+  test.skipIf(!havePdftoppm)('alternate data does not reuse the default manifest slide background', () => {
+    const normalPixel = pagePixel(join(fixture.dir, 'normal.pdf'), 1, fixture.dir, 0.2, 0.3);
+    const alternatePixel = pagePixel(join(fixture.dir, 'alternate.pdf'), 1, fixture.dir, 0.2, 0.3);
+    expect(normalPixel).not.toBeNull(); expect(alternatePixel).not.toBeNull();
+    expect(normalPixel![0]).toBeGreaterThan(alternatePixel![0] + 10);
+  });
+  test.skipIf(!havePdftoppm)('cover scrim applies to the manifest background actually drawn', () => {
+    const scrimmed = pagePixel(join(fixture.dir, 'normal.pdf'), 1, fixture.dir, 0.2, 0.3);
+    expect(scrimmed).not.toBeNull();
+    expect(scrimmed![0]).toBeGreaterThan(10); expect(scrimmed![0]).toBeLessThan(100);
   });
 });

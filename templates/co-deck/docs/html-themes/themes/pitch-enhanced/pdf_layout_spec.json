@@ -13,11 +13,11 @@
     "_viewport_px_note": "Pitch-enhanced card max-height is 750px. Used for region px→mm/pt conversion."
   },
   "frame": {
-    "_comment": "HTML .slide rounded-frame layout for the gen-slides-pdf framed renderer. Geometry and sizes are HTML px of a 1280x720 viewport, measured from a rendered pitch-enhanced deck (2026-11-19).",
-    "ref_w_px": 1280,
-    "x_px": 51, "y_px": 86, "w_px": 1178, "h_px": 548, "radius_px": 20,
-    "col_x_px": 56, "col_y_px": 48, "col_w_px": 509, "col_h_px": 452,
-    "panel_x_px": 613, "panel_w_px": 509, "panel_radius_px": 12, "panel_pad_px": 12, "panel_rgba": [255, 255, 255, 0.03],
+    "_comment": "HTML .slide desktop frame at 1440x810, capped at 1300px wide; measured 2026-12-02.",
+    "ref_w_px": 1440,
+    "x_px": 70, "y_px": 58, "w_px": 1300, "h_px": 695, "radius_px": 20,
+    "col_x_px": 56, "col_y_px": 48, "col_w_px": 570, "col_h_px": 599,
+    "panel_x_px": 674, "panel_w_px": 570, "panel_radius_px": 12, "panel_pad_px": 15, "panel_rgba": [255, 255, 255, 0.03],
     "page_rgb": [11, 15, 25], "frame_rgb": [17, 24, 39],
     "text_rgb": [226, 232, 240], "body_rgb": [203, 213, 225], "accent_rgb": [232, 169, 62], "muted_rgb": [156, 163, 175],
     "eyebrow_px": 12, "eyebrow_lh_px": 14, "eyebrow_gap_px": 12, "eyebrow_tracking_em": 0.2,
