@@ -133,11 +133,14 @@ that reason); root CI installs no node.
 13. **Non-goals (additions):** lockfile version uniformity, GitHub Action version pins
     (Dependabot `github-actions` domain), vendored image tags, base-image digest pinning, and
     distro-packaged interpreters.
-14. **Rollout of the amendment:** `toolchain-check.ts` v2.2.0 reports the new checks as WARN lines
-    tagged `[surface:docker|python|engines]` so existing CI stays green; `--strict-surfaces` fails
-    on them (L0 opts in once its Dockerfile follows the pin). Per-project remediation follows, then
-    v2.3.0 makes strict the default once a fleet-wide run reports zero `[surface:*]` WARN or only
-    unexpired exemptions. Revert = revert the guard version; the checks are additive.
+14. **Rollout of the amendment (enforced 2026-12-03, `toolchain-check.ts` v2.3.0):** v2.2.0 shipped
+    the checks as WARN lines tagged `[surface:docker|python|engines]` (with `--strict-surfaces` as an
+    opt-in) so existing CI stayed green; the root and then each project was brought into line. On
+    2026-12-03 a fleet-wide run (16 variant projects and both template trees) reported zero
+    `[surface:*]` findings apart from dated `toolchain-exempt` markers, so v2.3.0 makes enforcement the
+    default. `--warn-surfaces` restores WARN-only behavior as an explicit opt-out;
+    `--strict-surfaces` is accepted as a no-op. Revert = revert the guard version; the checks are
+    additive and add no generated files.
 
 ## Consequences
 
