@@ -1,3 +1,5 @@
+// @version 1.18.0 — U-20261202-002: desktop frame geometry, optional cover
+//   scrim, explicit framed title line breaks, and data-specific backgrounds.
 // @version 1.17.0 — LOCAL-PATCH(U-20261119-010, design
 //   2026-11-20-co-deck-pipeline-batch-2-design R1b): opt-in framed PDF↔HTML
 //   parity for pitch-enhanced (+ premium-dark style) decks. HTML draws every
@@ -1816,6 +1818,7 @@ interface FrameSpec {
   bullet_px: number; bullet_lh_px: number; bullet_gap_px: number; bullet_indent_px: number;
   caption_px: number; caption_lh_px: number; caption_gap_px: number;
   footnote_px: number; footnote_lh_px: number; footnote_bottom_px: number;
+  cover_scrim_rgba?: number[] | string;
 }
 function frameGeom(spec: LayoutSpec, coords: ReturnType<typeof buildCoords>) {
   const f = spec.frame!;
@@ -1854,14 +1857,14 @@ async function renderFramedStandard(ctx: RenderCtx, opts: { lines?: string[] } =
 
   // ── Left column: eyebrow → title → bullets, vertically centred ──
   const eyebrow = strip(data.section).toUpperCase();
-  const titleTxt = strip(data.title);
   const T_E = pt(f.eyebrow_px), T_T = pt(f.title_px), T_B = pt(f.bullet_px);
   const LH_E = px(f.eyebrow_lh_px), LH_T = px(f.title_lh_px), LH_B = px(f.bullet_lh_px);
   const indent = px(f.bullet_indent_px);
   const plain = !!opts.lines;
   const items = (opts.lines ?? data.bullets ?? []).filter((b: string) => strip(b));
   r.setFont(true, T_T);
-  const tLines = r.wrapText(titleTxt, colW);
+  const tLines = String(data.title ?? '').split('\n').map((t) => strip(t)).filter(Boolean)
+    .flatMap((t) => r.wrapText(t, colW));
   const bTextW = plain ? colW : colW - indent;
   const bLines = items.map((b: string) => richLines(r, b, bTextW, T_B));
   const titleH = tLines.length * LH_T;
@@ -1922,14 +1925,27 @@ async function renderFramedStandard(ctx: RenderCtx, opts: { lines?: string[] } =
 function renderFramedTitle(ctx: RenderCtx) {
   const { r, data, spec, coords, colors } = ctx;
   const { f, px, pt, fx, fy, fw, fh } = frameGeom(spec, coords);
+  if (f.cover_scrim_rgba !== undefined) {
+    let raw: unknown = f.cover_scrim_rgba;
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch { throw new Error('frame.cover_scrim_rgba must be [r,g,b,a]'); }
+    }
+    if (!Array.isArray(raw) || raw.length !== 4 || raw.some((v) => typeof v !== 'number' || !Number.isFinite(v)) ||
+        raw.slice(0, 3).some((v) => v < 0 || v > 255) || raw[3] < 0 || raw[3] > 1) {
+      throw new Error('frame.cover_scrim_rgba must be [r,g,b,a], with RGB 0–255 and alpha 0–1');
+    }
+    if (ctx.bgDrawn) r.fillRectOverlay(fx, fy, fw, fh, toRGB(raw.slice(0, 3)), raw[3]);
+  }
   const innerW = px(722);
   const x0 = fx + (fw - innerW) / 2;
   const eyebrow = strip(data.section).toUpperCase();
-  const title = strip(data.title), sub = strip(data.subtitle), meta = strip(data.meta);
+  const sub = strip(data.subtitle), meta = strip(data.meta);
   // PDF glyph advances run slightly wider than the browser's; wrap the title
   // at the frame inner width so a one-line HTML title stays one line.
   const titleW = fw - px(112);
-  r.setFont(true, pt(52));  const tL = r.wrapText(title, titleW);
+  r.setFont(true, pt(52));
+  const tL = String(data.title ?? '').split('\n').map((t) => strip(t)).filter(Boolean)
+    .flatMap((t) => r.wrapText(t, titleW));
   r.setFont(false, pt(22)); const sL = sub ? r.wrapText(sub, px(560)) : [];
   r.setFont(false, pt(14)); const mL = meta ? r.wrapText(meta, innerW) : [];
   const h = (eyebrow ? px(15 + 24) : 0) + tL.length * px(62)
@@ -1966,20 +1982,20 @@ async function renderFramedDivider(ctx: RenderCtx) {
   const ip = imgPath(data.visualImage, imgDir ?? '');
   if (ip) await r.placeImageCover(doc, ip, fx + half, fy, half, fh);
   r.fillRectOverlay(fx, fy, half, fh, rgb(0, 0, 0), 0.2);
-  const tx = fx + px(64), tw = px(477);
+  const tx = fx + px(64), tw = px(538);
   const part = strip(data.partNum || data.section).toUpperCase();
-  const title = strip(data.title), desc = strip(data.desc ?? '');
-  r.setFont(true, pt(44.8)); const tL = r.wrapText(title, tw);
+  const desc = strip(data.desc ?? '');
+  r.setFont(true, pt(48)); const tL = String(data.title ?? '').split('\n').map((t) => strip(t)).filter(Boolean).flatMap((t) => r.wrapText(t, tw));
   r.setFont(false, pt(16));  const dL = desc ? r.wrapText(desc, tw) : [];
-  const h = (part ? px(14 + 16) : 0) + tL.length * px(54) + (dL.length ? px(24) + dL.length * px(26) : 0);
+  const h = (part ? px(14 + 16) : 0) + tL.length * px(57.6) + (dL.length ? px(24) + dL.length * px(26) : 0);
   let y = fy + (fh - h) / 2;
   if (part) {
     r.setFont(true, pt(12)); r.setColor(colors.C_ACCENT);
     drawTracked(r, part, tx, y, px(14), pt(12), 0.2);
     y += px(14 + 16);
   }
-  r.setFont(true, pt(44.8)); r.setColor(toRGB(f.text_rgb));
-  for (const l of tL) { r.cell(tw, px(54), l, tx, y, 'L'); y += px(54); }
+  r.setFont(true, pt(48)); r.setColor(toRGB(f.text_rgb));
+  for (const l of tL) { r.cell(tw, px(57.6), l, tx, y, 'L'); y += px(57.6); }
   if (dL.length) {
     y += px(24); r.setFont(false, pt(16)); r.setColor(toRGB(f.body_rgb));
     for (const l of dL) { r.cell(tw, px(26), l, tx, y, 'L'); y += px(26); }
@@ -3029,7 +3045,8 @@ async function main() {
         // to 15 left behind a stale index-39 entry that now silently points
         // another, unrelated slide at that old thumbnail). Use these only as
         // a fallback for slides slidedata.json itself has no image for.
-        for (const entry of (manifest.slides ?? [])) {
+        const usingDefaultData = resolve(dataPath) === resolve(join(projectDir, 'slidedata.json'));
+        for (const entry of (usingDefaultData ? (manifest.slides ?? []) : [])) {
           if (entry.image_role === 'background' && entry.slide_index >= 0) {
             slideBgEntries.set(entry.slide_index, entry.path);
           }
@@ -3234,9 +3251,7 @@ async function main() {
     const ctx: RenderCtx = {
       r: renderer, doc: pdfDoc, data, n, total: TOTAL, imgDir,
       fontDir, spec: layoutSpec, coords, colors, sizes, declared, region,
-      // LOCAL-PATCH(upstream-request: U-20261119-010) — Framed cover: HTML shows
-      // the text straight on the scrimmed photo (no card).
-      bgDrawn: layoutSpec.frame && type === 'title' ? false : bgDrawn,
+      bgDrawn,
     };
 
     // LOCAL-PATCH(upstream-request: U-20261119-010) — framed contact slide with a
