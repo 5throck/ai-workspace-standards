@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: T-20261203-009
+kind: manual
+title: >-
+  dev-sync needs a per-repository run lock and a worktree convention so
+  concurrent syncs and ad-hoc branch creation cannot trip gate 4.88: take an
+  advisory lock under the git directory at start (wait or refuse with a clear
+  message when another sync holds it), create worktrees with --no-track (git
+  config branch.autoSetupMerge false as the documented default), and document
+  that two syncs must never run in the same repository at once; complements
+  T-20261202-024.
+priority: normal
+status: backlog
+attempts: 0
+created_at: '2026-12-03T16:46:31.982+09:00'
+history:
+  - at: '2026-12-03T16:46:31.982+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
