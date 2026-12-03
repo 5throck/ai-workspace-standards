@@ -8336,8 +8336,8 @@
       "name": "sync",
       "scope": "co-safety",
       "capability": "sync",
-      "content_hash": "6f05b6c70ce34454",
-      "version": "1.11.0",
+      "content_hash": "19f83ef174a019d4",
+      "version": "1.11.1",
       "mirrors": [
         "templates/co-safety/skills/sync/SKILL.md"
       ],
@@ -8808,8 +8808,8 @@
       "name": "sync",
       "scope": "common",
       "capability": "sync",
-      "content_hash": "f6ea2e3d62847cd0",
-      "version": "1.11.0",
+      "content_hash": "8cef0e2b3a8257e1",
+      "version": "1.11.1",
       "mirrors": [
         "templates/common/skills/sync/SKILL.md"
       ],
@@ -9499,8 +9499,8 @@
       "name": "sync",
       "scope": "root",
       "capability": "sync",
-      "content_hash": "65ad60a2b2d14625",
-      "version": "1.11.0",
+      "content_hash": "150993e45faa8db1",
+      "version": "1.11.1",
       "mirrors": [
         "skills/sync/SKILL.md",
         ".claude/skills/sync/SKILL.md",
@@ -9646,8 +9646,8 @@
       "name": "upgrade-project",
       "scope": "root",
       "capability": "upgrade-project",
-      "content_hash": "c90de875a216b186",
-      "version": "1.6.6",
+      "content_hash": "55185f123e9cb931",
+      "version": "1.6.7",
       "mirrors": [
         "skills/upgrade-project/SKILL.md",
         ".claude/skills/upgrade-project/SKILL.md",

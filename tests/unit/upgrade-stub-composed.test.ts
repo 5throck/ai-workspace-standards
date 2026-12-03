@@ -29,6 +29,7 @@ import {
   type DecisionBaseline,
 } from '../../scripts/lib/upgrade-policy.ts';
 import { composeResolvedAgentContent } from '../../scripts/helpers/resolve-pm-stub.ts';
+import { dumpYamlSubset } from '../../scripts/helpers/pm-md-parser.ts';
 
 const workspaceRoot = resolve(import.meta.dir, '..', '..');
 const upgradeScript = join(workspaceRoot, 'scripts', 'upgrade-project.ts');
@@ -118,6 +119,79 @@ describe('D9 stub-composed compare and delivery (T-20261028-013)', () => {
       expect(readFileSync(join(tmp, I18N_REL), 'utf8')).toBe(composedContent);
       const manifest = readManifest(tmp);
       expect(manifest.decisions.filter((d) => d.path === I18N_REL)).toEqual([]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 300000);
+
+  test('equal semantic metadata in a different order preserves project bytes and baseline', () => {
+    const tmp = makeTempProject();
+    try {
+      mkdirSync(join(tmp, 'agents'), { recursive: true });
+      const fm = composedContent.match(/^---\n([\s\S]*?)\n---\n/);
+      if (!fm) throw new Error('fixture lacks frontmatter');
+      const parsed = Bun.YAML.parse(fm[1]) as Record<string, unknown>;
+      parsed.last_updated = '2026-11-18';
+      (parsed.lifecycle as Record<string, unknown>).last_updated = '2026-11-18';
+      const reordered = Object.fromEntries(Object.entries(parsed).reverse());
+      const projectCopy = `---\n${dumpYamlSubset(reordered).trimEnd()}\n---\n${composedContent.slice(fm[0].length)}`;
+      writeFileSync(join(tmp, I18N_REL), projectCopy);
+      seedPriorDelivery(tmp, I18N_REL, composedContent);
+      commitAll(tmp, 'chore: project metadata timestamps');
+      const manifestBefore = readFileSync(join(tmp, '.claude', 'last-upgrade-delivery.json'), 'utf8');
+      const { out } = runUpgrade(tmp, ['--dry-run', '--prune-removed']);
+      expect(out).toContain('EQUIVALENT (preserved): agents/i18n-specialist.md');
+      expect(out).not.toContain('CONFLICT DISPOSITION (SKIP): agents/i18n-specialist.md');
+      expect(readFileSync(join(tmp, I18N_REL), 'utf8')).toBe(projectCopy);
+      expect(readFileSync(join(tmp, '.claude', 'last-upgrade-delivery.json'), 'utf8')).toBe(manifestBefore);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 300000);
+
+  test('uncommitted edits never take the semantic equivalence shortcut', () => {
+    const tmp = makeTempProject();
+    try {
+      mkdirSync(join(tmp, 'agents'), { recursive: true });
+      writeFileSync(join(tmp, I18N_REL), composedContent);
+      seedPriorDelivery(tmp, I18N_REL, composedContent);
+      commitAll(tmp, 'chore: original delivered agent');
+      const fm = composedContent.match(/^---\n([\s\S]*?)\n---\n/);
+      if (!fm) throw new Error('fixture lacks frontmatter');
+      const parsed = Bun.YAML.parse(fm[1]) as Record<string, unknown>;
+      parsed.last_updated = '2026-11-18';
+      const dirty = `---\n${dumpYamlSubset(Object.fromEntries(Object.entries(parsed).reverse())).trimEnd()}\n---\n${composedContent.slice(fm[0].length)}`;
+      expect(dirty).not.toBe(composedContent);
+      writeFileSync(join(tmp, I18N_REL), dirty);
+      const { out } = runUpgrade(tmp, ['--dry-run', '--prune-removed']);
+      expect(out).not.toContain('EQUIVALENT (preserved): agents/i18n-specialist.md');
+      expect(readFileSync(join(tmp, I18N_REL), 'utf8')).toBe(dirty);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 300000);
+
+  test('real apply does not overwrite an equivalent project file or refresh its baseline', () => {
+    const tmp = makeTempProject();
+    try {
+      mkdirSync(join(tmp, 'agents'), { recursive: true });
+      const fm = composedContent.match(/^---\n([\s\S]*?)\n---\n/);
+      if (!fm) throw new Error('fixture lacks frontmatter');
+      const parsed = Bun.YAML.parse(fm[1]) as Record<string, unknown>;
+      parsed.last_updated = '2026-11-18';
+      (parsed.lifecycle as Record<string, unknown>).last_updated = '2026-11-18';
+      const projectCopy = `---\n${dumpYamlSubset(Object.fromEntries(Object.entries(parsed).reverse())).trimEnd()}\n---\n${composedContent.slice(fm[0].length)}`;
+      writeFileSync(join(tmp, I18N_REL), projectCopy);
+      seedPriorDelivery(tmp, I18N_REL, composedContent);
+      commitAll(tmp, 'chore: committed project metadata');
+      const baselineBefore = readManifest(tmp).baselines[I18N_REL];
+      const { status, out } = runUpgrade(tmp);
+      expect(status).toBe(0);
+      expect(out).toContain('EQUIVALENT (preserved): agents/i18n-specialist.md');
+      expect(readFileSync(join(tmp, I18N_REL), 'utf8')).toBe(projectCopy);
+      const manifestAfter = readManifest(tmp);
+      expect(manifestAfter.baselines[I18N_REL]).toEqual(baselineBefore);
+      expect(manifestAfter.decisions.find((d) => d.path === I18N_REL)?.verdict).toBe('SKIP');
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
