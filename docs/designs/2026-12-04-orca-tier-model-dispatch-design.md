@@ -24,7 +24,10 @@ Observed in practice (2026-12-03/04): a long multi-step session produced PM Gate
 |---|---|
 | Orca can pin the model and effort per launch. `orca agent launch`, `orca worktree create` and `orca orchestration worker-start` all accept `--agent`, `--model <provider model id>` and `--effort <level>`; `--effort` requires `--model`. | `--help` of the three commands (Orca CLI on this host) |
 | The model flag takes effect. `orca agent launch --agent claude --model claude-haiku-5-5 --surface terminal` started a session whose banner reads "Haiku 5.5 with low effort" and which answered `claude-haiku-5-5`. | probe run 2026-12-04, terminal closed afterwards |
-| A Codex launch via Orca stops at a "Hooks need review" trust dialog (15 new or changed hooks), so an unattended Codex worker blocks until someone confirms. The Codex `--model` effect was therefore NOT verified. | probe run 2026-12-04 |
+| The model and effort flags also take effect for Codex. `orca agent launch --agent codex --model gpt-6-luna --effort low` produced a Codex session whose own record (`~/.codex/sessions/…/rollout-*.jsonl`) shows `model: gpt-6-luna`, `effort: low`. The model's self-report ("I can't verify the exact model ID") is not evidence and was not used. | probe run 2026-12-04, session record read |
+| A Codex launch via Orca stops at a "Hooks need review" trust dialog (15 new or changed hooks: 9 Orca agent-status hooks and 6 legacy graft hooks, nothing unfamiliar), and Orca refuses to let an agent answer it (`agent_prompt_blocked`: a person answers). So the first launch needs one human answer; whether later launches prompt again depends on the trust choice and was not tested. | probe run 2026-12-04 |
+| Orca's agent id for the Antigravity CLI is `antigravity` (`--agent agy` is rejected as unknown). Orca composes `agy --dangerously-skip-permissions --model <id> --effort <level> --prompt-interactive '<prompt>'`. `agy` is not on this host's PATH and not in `orca agent installed`, so whether `agy` accepts `--model` and `--effort` is unverified. | probe run 2026-12-04 |
+| Orca-launched agents start with permission prompts bypassed (`--dangerously-skip-permissions` for Antigravity, "bypass permissions on" for Claude). | probe banners |
 | `orca agent list --json` carries no model or effort field (keys: agent, state, kind, workspace, title, worktreeId, paneKey, updatedAt, lastAssistantMessage, …), so a post-hoc audit cannot read the model from it. | `orca agent list --json` |
 | The tier→model mapping per platform already has a single source. | `docs/workspace-schema.json` `models` (claude, gemini, antigravity, gemini-cli, codex, hermes) |
 | The existing gate only inspects `Agent()` tool calls. | `scripts/hooks/agent-model-gate.ts` v1.3.0 header |
@@ -64,8 +67,9 @@ Because `orca agent list` exposes no model (§2), the check "did a tiered task r
 ## 4. Platform notes
 
 - **Claude**: verified end to end (§2). Aliases and registry ids both work as `--model`; the wrapper passes the registry id.
-- **Codex**: the model flag is accepted by the CLI, but the launch blocks on the hooks-trust dialog. The wrapper must either pre-approve through the documented Codex configuration or the launch must be supervised; effect of `--model` and `--effort` is to be verified (§9 Q3).
-- **Gemini / Antigravity**: availability of an Orca `--agent` id for these tools was not checked; the wrapper rejects an unmapped platform rather than guessing.
+- **Codex**: verified. `--model` and `--effort` apply (§2). The remaining obstacle is the hooks-trust dialog: it needs a person's answer once, and an unattended worker must not be launched until the hooks are trusted. The wrapper does not try to answer it (Orca forbids it); it should detect `agent_prompt_blocked` and report it instead of waiting forever (§9 Q3).
+- **Antigravity**: use Orca's agent id `antigravity`, not `agy`. Not runnable on this host (binary missing), so the wrapper treats the platform as unverified and refuses until `agy` is installed and a probe confirms that `--model` and `--effort` apply.
+- **Gemini CLI**: no Orca agent id was found for it; the wrapper rejects it.
 
 ## 5. Non-goals
 
@@ -102,5 +106,5 @@ bun scripts/audit.ts
 
 1. **Q1**: Should the wrapper become the only sanctioned launch path (the gate blocking raw `orca … --agent` even with `--model`), or only require `--model`? Recommended: require `--model` first; tighten after one soak cycle.
 2. **Q2**: Effort mapping per tier. Observed default for the low tier on Claude is "low effort". Keep tier-equal effort, or let high-tier tasks request `xhigh`/`max` where the model offers it?
-3. **Q3**: Codex path: how to handle the hooks-trust dialog for unattended workers, and verify `--model gpt-6-luna` / `--effort` actually apply.
+3. **Q3**: Codex path: the model flags are verified; open is how a person trusts the hooks once (and whether the choice persists across launches), and how the wrapper reports a blocked launch.
 4. **Q4**: Should a below-floor session model produce a hard stop (not only a plan-table warning) for high-tier work such as design and security review?

@@ -2,11 +2,12 @@ schemaVersion: 1
 id: T-20261204-004
 kind: manual
 title: >-
-  Verify and make unattended the Codex path for Orca-launched workers: an Orca
-  codex launch stops at the hooks review trust dialog and the effect of --model
-  and --effort for codex is unverified; find the supported way to pre-approve
-  hooks for workers and confirm the codex tier models apply (Orca tier dispatch
-  design, open question 3).
+  Make the Codex path for Orca-launched workers unattended: the model and effort
+  flags are verified to apply, but a launch stops at the hooks review trust
+  dialog that Orca does not let an agent answer; decide how a person trusts the
+  hooks once, whether the choice persists across launches, and make the wrapper
+  report a blocked launch instead of waiting (Orca tier dispatch design, open
+  question 3).
 priority: normal
 status: backlog
 attempts: 0
