@@ -403,6 +403,18 @@ describe("dev-sync repository-config guard placement (design §11 structural pin
     expect(gateIdx).toBeLessThan(auditIdx);
   });
 
+  test("config delta remains fatal without falsely identifying its writer", async () => {
+    const src = await devSync;
+    const start = src.indexOf("if (!isEmptyRepoConfigDelta(configDelta)");
+    const end = src.indexOf("// ── Arm 2", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const guard = src.slice(start, end);
+    expect(guard).toContain("process.exit(1)");
+    expect(guard).toContain("snapshots cannot identify the writer");
+    expect(guard).not.toContain("a spawned child mutated the REPOSITORY git config");
+  });
+
   test("both guard sites fail closed (process.exit(1))", async () => {
     const src = await devSync;
     const invariantBlock = src.slice(

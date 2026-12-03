@@ -1,5 +1,6 @@
 # VERSION_MANIFEST.md
 
+**Generated**: 2026-12-03T08:58:00.378Z
 **Generated**: 2026-12-03T04:39:19.902Z
 **Generated**: 2026-12-03T07:47:34.472Z
 **Manifest Version**: 1.0
@@ -133,7 +134,7 @@
 | design-gate-coverage.ts | 1.1.0 | scripts/design-gate-coverage.ts | fs, path |
 | design-lint.ts | 2.6.1 | scripts/design-lint.ts | fs, path |
 | detect-backport.ts | 1.0.0 | scripts/detect-backport.ts | child_process, crypto, fs, path |
-| dev-sync.ts | 1.59.0 | scripts/dev-sync.ts | bun, crypto, fs, path |
+| dev-sync.ts | 1.59.1 | scripts/dev-sync.ts | bun, crypto, fs, path |
 | dispatch-parallel.ts | 1.1.2 | scripts/dispatch-parallel.ts | N/A |
 | dispatch-serial.ts | 1.1.3 | scripts/dispatch-serial.ts | url |
 | dispatch.ts | 1.1.1 | scripts/dispatch.ts | path |
