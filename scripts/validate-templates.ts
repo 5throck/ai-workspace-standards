@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.91.1
+ * @version 1.91.2
+ * v1.91.2: permit the rendered Gemini TOML of the declared co-safety meeting fork.
  *
  * v1.91.1 (2026-11-30, spec
  *          docs/designs/2026-11-30-variant-graduations-design.md): checkCommands
@@ -2604,7 +2605,10 @@ function checkCommands(variant: string): void {
     const soak = SOAK_COMMAND_SURFACES.has(`${platform}/${leaf}`);
     const emit = soak ? warn : fail;
     const files = readdirSync(commandsDir);
-    const unexpected = files.filter((f) => !allowedVariantCommands.has(f));
+    const unexpected = files.filter(
+      (f) =>
+        !allowedVariantCommands.has(f) && !(variant === "co-safety" && platform === ".gemini" && f === "meeting.toml"),
+    );
     if (unexpected.length > 0) {
       emit(
         variant,
@@ -6473,7 +6477,21 @@ function checkSkillRegistrySync(): void {
 // Check WS-03: Common-Contract common_skills must be present in templates/common/skills/
 // common_skills are project skills (L0+L1+L2), provided by templates/common/skills/ at scaffold time.
 // They are NOT expected in templates/co-*/skills/ (empty delta after fork) nor in .claude/skills/.
-// Per-variant variant_specific skills are still verified against the variant's .claude/skills/.
+// Platform-excluded variant skills are checked at their canonical path instead.
+export function variantSpecificSkillRequiresMirror(canonicalPath: string): boolean {
+  try {
+    const content = readFileSync(canonicalPath, "utf-8").replace(/^\uFEFF/, "");
+    const frontmatter = content.match(/^---\s*\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+    if (!frontmatter) return true;
+    const parsed = load(frontmatter[1]);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return true;
+    const fields = parsed as Record<string, unknown>;
+    return fields.mirror !== false && fields["security-gate"] !== true;
+  } catch {
+    return true;
+  }
+}
+
 function checkCommonContractVariantSkills(variant: string): void {
   if (!JSON_MODE)
     console.log(`\n=== Check WS-03: Common-contract x variant .claude/skills cross-validation (${variant}) ===`);
@@ -6510,7 +6528,7 @@ function checkCommonContractVariantSkills(variant: string): void {
     }
   }
 
-  // Check variant_specific skills from variant.json (still against .claude/skills/ — platform skills)
+  // Non-mirrorable skills remain in the canonical tree, never in discovery paths.
   const claudeSkillsDir = join(TEMPLATES_DIR, variant, ".claude", "skills");
   const variantJsonPath = join(TEMPLATES_DIR, variant, "variant.json");
   if (!existsSync(variantJsonPath)) return;
@@ -6527,12 +6545,14 @@ function checkCommonContractVariantSkills(variant: string): void {
 
   for (const entry of variantSpecificSkills) {
     const skillName = entry.name;
-    const skillMdPath = join(claudeSkillsDir, skillName, "SKILL.md");
+    const canonicalPath = join(TEMPLATES_DIR, variant, "skills", skillName, "SKILL.md");
+    const excluded = !variantSpecificSkillRequiresMirror(canonicalPath);
+    const skillMdPath = excluded ? canonicalPath : join(claudeSkillsDir, skillName, "SKILL.md");
     if (!existsSync(skillMdPath)) {
       fail(
         variant,
         "WS-03",
-        `variant.json skill_manifest.variant_specific lists '${skillName}' but templates/${variant}/.claude/skills/${skillName}/SKILL.md is missing`,
+        `variant.json skill_manifest.variant_specific lists '${skillName}' but ${skillMdPath} is missing`,
         `Create templates/${variant}/.claude/skills/${skillName}/SKILL.md or remove from variant_specific in variant.json`,
       );
     } else {

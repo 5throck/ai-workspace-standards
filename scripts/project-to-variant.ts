@@ -1,4 +1,4 @@
-// @version 1.5.1
+// @version 1.5.2
 // v1.5.0 (2026-09-24, platform-parity P1 bug 1 — spec
 //          docs/designs/2026-09-24-platform-parity-p1-bugfixes-design.md D1):
 //          shouldSkip adopts PLATFORM_SKILL_BASES (lib/platforms.ts) — the
@@ -203,6 +203,7 @@ const SKIP_PATTERNS = [
   /^\.git\//,
   /^node_modules\//,
   /^memory\//,
+  /^\.claude\/last-upgrade-delivery\.json$/, // Per-project upgrade evidence, never a variant seed.
   /^docs\/countries\/ACTIVE\.md$/, // Project-specific scaffold artifact, not template content
 ];
 

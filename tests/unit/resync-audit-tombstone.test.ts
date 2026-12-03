@@ -175,8 +175,8 @@ describe('nightly-guard invocation contract — merge-carried deletions (T-20261
     // the merge commit without any standalone deletion commit.
     const merge = spawnSync('git', ['-C', repo, 'merge', '--no-commit', '--no-ff', 'feat'], { encoding: 'utf-8' });
     const mergeOut = `${merge.stdout ?? ''}${merge.stderr ?? ''}`;
-    if (merge.status !== 0 && !mergeOut.includes('CONFLICT')) {
-      throw new Error(`git merge failed unexpectedly: ${mergeOut}`);
+    if (merge.status !== 1 || !g(['diff', '--name-only', '--diff-filter=U']).split(/\r?\n/).includes('docs/y.md')) {
+      throw new Error(`git merge did not leave the expected unresolved file: ${mergeOut}`);
     }
     writeFileSync(join(repo, 'docs', 'y.md'), 'y-merged\n');
     g(['add', 'docs/y.md']);

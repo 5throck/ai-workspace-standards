@@ -2,7 +2,8 @@
 /**
  * pre-commit.ts — TS-based pre-commit hook.
  * Replaces the legacy bash/ps1 hooks.
- * @version 1.15.0
+ * @version 1.16.0
+ * v1.16.0: use the shared skill-version parser, including quoted YAML versions.
  * v1.15.0 (2026-12-02): classify staged governance ticket blobs per ADR-0110.
  *
  * v1.14.0 (2026-11-07, spec docs/designs/2026-11-07-external-deps-standard-design.md
@@ -81,6 +82,7 @@ import { $ } from "bun";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { hasNonEnglish, filterParentVerbatimLines } from "../lib/language-guard.ts";
 import { localDateISO } from "../lib/local-date.ts";
+import { extractFrontmatterVersionAndReviewed } from "../helpers/skills-registry.ts";
 import {
   evaluateScriptsMdGate,
   extractFileVersionFromContent,
@@ -544,8 +546,7 @@ async function main() {
 
   for (const f of skillStaged) {
     try {
-      const content = readFileSync(f, "utf-8");
-      if (!/^version:\s*\d+\.\d+\.\d+/m.test(content)) {
+      if (!extractFrontmatterVersionAndReviewed(f).version) {
         console.error(
           `\x1b[33m[WARN]\x1b[0m ${f}: missing 'version:' in frontmatter — add version: 1.0.0 for new skills`,
         );

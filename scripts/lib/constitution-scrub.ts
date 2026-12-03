@@ -1,4 +1,4 @@
-// @version 1.3.1
+// @version 1.3.2
 /**
  * constitution-scrub.ts — shared CONSTITUTION.md reference scrubber
  *
@@ -99,6 +99,13 @@ function isPolicySelfDescriptionBlock(block: string): boolean {
  * inside HTML comments that describe the Non-Propagation policy itself.
  */
 export function scrubConstitutionRefs(content: string, filePath?: string, targetPath?: string): string {
+  // The scrubber is functional code and contains its own input examples. Running
+  // it over itself can treat the "//" string literal as a trailing comment and
+  // rewrite a later functional string, changing its behavior in the mirror.
+  // Keep the one implementation byte-identical in L0 and L1.
+  if (filePath && /(?:^|[\\/])scripts[\\/]lib[\\/]constitution-scrub\.ts$/.test(filePath)) {
+    return content;
+  }
   // T-20260912-005: JSON is functional data, not prose. No occurrence of
   // CONSTITUTION.md in a .json file is ever prose — it is a field value some
   // reader depends on.

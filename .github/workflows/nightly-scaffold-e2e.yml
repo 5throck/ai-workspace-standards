@@ -36,8 +36,48 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # Match the pinned installation used by the root CI hook smoke test.
+      # A missing binary silently changes the scaffold hook to a regex fallback.
+      - name: Install gitleaks (pinned)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          GITLEAKS_VERSION=8.24.3
+          asset_id=$(gh api "repos/gitleaks/gitleaks/releases/tags/v${GITLEAKS_VERSION}" --jq ".assets[] | select(.name == \"gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz\") | .id")
+          test -n "$asset_id"
+          gh api -H "Accept: application/octet-stream" "repos/gitleaks/gitleaks/releases/assets/${asset_id}" > "$RUNNER_TEMP/gitleaks.tgz"
+          sudo tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C /usr/local/bin gitleaks
+          gitleaks version
+
       - name: Run new-project E2E across every variant (single-variant harness loop)
-        run: bun scripts/test-new-project.ts nightly-all-variants --all-variants --yes
+        shell: bash
+        run: |
+          set -o pipefail
+          bun scripts/test-new-project.ts nightly-all-variants --all-variants --yes 2>&1 | tee "$RUNNER_TEMP/nightly-scaffold-e2e.log"
 
       - name: Validate template integrity after scaffold runs
-        run: bun scripts/validate-templates.ts
+        shell: bash
+        run: |
+          set -o pipefail
+          bun scripts/validate-templates.ts 2>&1 | tee "$RUNNER_TEMP/nightly-template-validation.log"
+
+      # Warn annotations make successful-but-noisy runs discoverable without
+      # misrepresenting intentional fixture warnings as test failures. Do not
+      # include log contents in annotations: output can contain project data.
+      - name: Surface warning counts
+        if: always()
+        shell: bash
+        run: |
+          for log in "$RUNNER_TEMP/nightly-scaffold-e2e.log" "$RUNNER_TEMP/nightly-template-validation.log"; do
+            if [[ ! -f "$log" ]]; then
+              echo "$(basename "$log"): step did not produce a log" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            count=$(grep -cF '[WARN]' "$log" || true)
+            echo "$(basename "$log"): $count warning(s); review the corresponding step log." >> "$GITHUB_STEP_SUMMARY"
+            if (( count > 0 )); then
+              echo "::warning title=Nightly scaffold warnings::$(basename "$log") emitted $count warning(s); review the corresponding step log."
+            fi
+          done
