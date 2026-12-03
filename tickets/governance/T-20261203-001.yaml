@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: T-20261203-001
+kind: manual
+title: 'co-deck: tall standard card overflows below the PDF page'
+priority: normal
+description: >-
+  Pre-existing baseline regression reproduced on pristine origin/main and the
+  parity branch with Pretendard fonts: tests/unit/gen-slides-pdf-render
+  tall-card fixture with 20 bullets places text at approximately -75.996 pt
+  below the PDF page. The standard renderer caps card height at 90% of page
+  height but draws all bullet lines at fixed size without a fit or overflow
+  policy. U-20261119-007 records the earlier baseline failure. Preserve current
+  behavior until an owner-approved pagination or scaling design exists; do not
+  clip content or weaken bounds assertions. Acceptance: preserve all content
+  in-bounds with approved layout semantics, test tall and ordinary cards, verify
+  PDF rendering visually and by coordinate assertions on Linux/macOS/Windows.
+status: backlog
+attempts: 0
+created_at: '2026-12-03T13:09:48.758+09:00'
+history:
+  - at: '2026-12-03T13:09:48.758+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
