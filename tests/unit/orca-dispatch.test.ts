@@ -149,7 +149,11 @@ describe('buildOrcaArgs', () => {
   });
 });
 
-describe('orca-dispatch CLI end to end (fake agy, codex and orca on PATH)', () => {
+// The fakes are POSIX shell scripts (and PATH is colon-separated), so this block cannot run on Windows;
+// the wrapper itself spawns argv arrays and is exercised on Windows by the pure-function tests above.
+const describePosix = process.platform === 'win32' ? describe.skip : describe;
+
+describePosix('orca-dispatch CLI end to end (fake agy, codex and orca on PATH)', () => {
   const script = join(import.meta.dir, '..', '..', 'scripts', 'orca-dispatch.ts');
 
   function sandbox() {
