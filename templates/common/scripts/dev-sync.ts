@@ -1,4 +1,7 @@
-// @version 1.59.0
+// @version 1.59.1
+// v1.59.1 (2026-12-03, T-20261202-024 partial): report config changes
+//          without asserting a writer the snapshots cannot identify. The gate
+//          still blocks every delta, including sibling-branch keys.
 // v1.59.0 (2026-11-29, T-20261129-028 — spec
 //          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
 //          fresh-worktree store story for the 3.x gates. Step 3.87 resolves
@@ -2607,10 +2610,11 @@ if (configSnapshotAtStart) {
     const worktreeDelta = diffRepoConfig(configSnapshotAtStart.worktreeEntries, configSnapshotAfter.worktreeEntries);
     const bareChanged = configSnapshotAtStart.coreBare !== configSnapshotAfter.coreBare;
     if (!isEmptyRepoConfigDelta(configDelta) || !isEmptyRepoConfigDelta(worktreeDelta) || bareChanged) {
-      console.error(`${RED}❌ Step 4.88: FATAL — a spawned child mutated the REPOSITORY git config.${RESET}`);
+      console.error(`${RED}❌ Step 4.88: FATAL — the REPOSITORY git config changed during the test steps.${RESET}`);
       console.error(
-        `${YELLOW}   Report the delta below to the failing step's owner; the change is repo-wide because${RESET}`,
+        `${YELLOW}   The snapshots cannot identify the writer; a spawned child or another worktree may be responsible.${RESET}`,
       );
+      console.error(`${YELLOW}   Investigate the delta below before retrying; the change is repo-wide because${RESET}`);
       console.error(
         `${YELLOW}   worktrees share the main .git/config (2026-11-09 repository-config corruption incident).${RESET}`,
       );
@@ -2630,7 +2634,7 @@ if (configSnapshotAtStart) {
         console.error(`${YELLOW}   Repair: git config --local core.bare false${RESET}`);
       }
       console.error(
-        `${YELLOW}   Fix the spawning test to run under scripts/lib/git-env.ts (gitCleanEnvForShell for Bun Shell,${RESET}`,
+        `${YELLOW}   If a spawned test caused the change, use scripts/lib/git-env.ts (gitCleanEnvForShell for Bun Shell,${RESET}`,
       );
       console.error(`${YELLOW}   gitCleanEnv for spawnSync), then re-run /sync. Spec: design §11.${RESET}`);
       if (import.meta.main) {

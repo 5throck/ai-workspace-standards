@@ -92,7 +92,8 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // exclusion — pin moved.
     // v1.59.0 (2026-11-29, T-20261129-028): fresh-worktree store story
     // (mirror-store guidance, wording-only) — pin moved.
-    expect(src).toMatch(/@version 1\.59\.0/);
+    // v1.59.1: clarify that config snapshots cannot identify their writer.
+    expect(src).toMatch(/@version 1\.59\.1/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });
