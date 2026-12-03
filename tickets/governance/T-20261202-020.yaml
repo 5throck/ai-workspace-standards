@@ -26,6 +26,16 @@ history:
   - at: '2026-12-03T13:10:33.688+09:00'
     from: review
     to: done
+  - at: '2026-12-03T13:14:16.491+09:00'
+    action: content-ack
+    actor: techcross
+    from: open
+    to: acked
+    rule: P:long-hex
+    field: result
+    occurrence: 1
+    span_len: 40
+    reason: Public Git commit identifier for merged PR 2341; not a credential.
 result: >-
   Fixed by PR #2341, merged as b1ad167122f0ba39b959b027a4dd76cd45f5141b;
   scrubber parity and regression tests landed.
