@@ -1,6 +1,6 @@
 # Tier-Based Model Selection for Orca-Hosted Agents — Design
 
-- **Status**: proposed (Phase A design; implementation gated on the open questions in §9)
+- **Status**: proposed (PR-1, the wrapper and library for all three platforms, implemented 2026-12-04; PR-2 and PR-3 pending). Owner rulings of 2026-12-04: dispatch-time catalog check applies to Claude, Codex and Antigravity alike (Q5); effort is tier-equal (Q2).
 - **Date**: 2026-12-04
 - **Owner**: architect (dispatched by PM)
 - **Related**: `AGENTS.md` §3.6 (3-Tier Strategy), `docs/designs/2026-09-29-pm-tier-capability-floor-design.md` (a session-hosted PM tier is a capability floor), `docs/designs/2026-10-26-model-registry-platform-coverage-design.md`, `scripts/hooks/agent-model-gate.ts` (Claude Code `Agent()` gate), ADR-0102 (scalar tier declaration)
@@ -49,8 +49,10 @@ bun scripts/orca-dispatch.ts <agent-name> --platform claude|codex|gemini|antigra
 2. Resolves the model id from `docs/workspace-schema.json` `models.<platform>.<tier>` (the registry id, which is the provider model id Orca expects).
 3. Maps tier to `--effort` through a small table kept next to the registry (proposal: high → high, medium → medium, low → low; see §9 Q2).
 4. Execs the right Orca command with `--agent`, `--model`, `--effort` and the prompt.
-5. Appends one evidence line to the day's memory log (agent, tier, platform, model, effort, Orca operation id), because the model cannot be read back from `orca agent list` (§2).
-6. Refuses (non-zero, clear message) when the agent has no tier or the platform has no mapping — never falls back to Orca's default.
+5. Appends one JSON line to `.pipeline-state/orca-dispatch.jsonl` (agent, tier, platform, requested and used model, effort, resolution source, reason, Orca exit code, operation id), because the model cannot be read back from `orca agent list` (§2). The memory log was rejected as the sink: its blocks are guarded by the structural-integrity gate (3.88) and a raw appended line could trip it; `.pipeline-state/` is untracked.
+6. Refuses (exit 2, clear message) when the agent has no tier or the platform has no mapping — never falls back to Orca's default.
+
+**Dispatch-time availability (applies to every platform).** Before launching, the wrapper reads the platform's own catalog (`agy models`, `codex debug models`) because availability is per account (§2). Claude Code has no catalog command (`claude models` is treated as a prompt), so Claude's registry id is used and the evidence line is marked `unchecked`; a post-launch banner check is a possible follow-up. Resolution order: (1) the registry model for the tier if the catalog has it; (2) otherwise a model of a HIGHER tier, nearest first, recorded as `fallback-higher` with the reason (the tier is a capability floor, so a lower model is never substituted silently); (3) otherwise the dispatch is refused with the available list, unless `--allow-lower` was passed, which records `degraded`. The effort is tier-equal (high→high, medium→medium, low→low) and moves to the nearest supported level at or above the wish when the model lacks it.
 
 ### 3.2 `orca-model-gate.ts` (new PreToolUse hook on Bash)
 
@@ -82,7 +84,7 @@ Because `orca agent list` exposes no model (§2), the check "did a tiered task r
 
 ## 6. PR plan (root, L0; the wrapper and gate are L0+L1 scripts, so the L1 copies are published by the pipeline)
 
-1. **PR-1**: `scripts/orca-dispatch.ts` + unit tests (tier read, registry lookup, effort map, refusal paths, evidence line) + registry of the effort map.
+1. **PR-1** (implemented): `scripts/orca-dispatch.ts` and `scripts/lib/orca-dispatch-lib.ts`, 18 unit tests (readers, catalog parsers, resolution incl. fallback and refusal, argv, and an end-to-end run against fake `agy`, `codex` and `orca`), evidence file. Verified with real launches through Orca: Claude low tier started as Haiku 5.5 with low effort; Antigravity medium tier ran through `agy`; real `agy models` / `codex debug models` dry-runs resolved as described above (Antigravity high refused, low fell up to `gemini-4-hydrogen`).
 2. **PR-2**: `scripts/hooks/orca-model-gate.ts` + hook registration + unit tests.
 3. **PR-3**: documentation (`AGENTS.md` §3.6 clause, PM gateway workflow, `orchestration` guidance), model-registry check extension so the effort map cannot drift from the registry.
 
@@ -107,7 +109,7 @@ bun scripts/audit.ts
 ## 9. Open questions
 
 1. **Q1**: Should the wrapper become the only sanctioned launch path (the gate blocking raw `orca … --agent` even with `--model`), or only require `--model`? Recommended: require `--model` first; tighten after one soak cycle.
-2. **Q2**: Effort mapping per tier. Observed default for the low tier on Claude is "low effort". Keep tier-equal effort, or let high-tier tasks request `xhigh`/`max` where the model offers it?
+2. **Q2** (decided: tier-equal effort; `--effort` overrides per dispatch): Effort mapping per tier. Observed default for the low tier on Claude is "low effort".
 3. **Q3**: Codex path: the model flags are verified; open is how a person trusts the hooks once (and whether the choice persists across launches), and how the wrapper reports a blocked launch.
 4. **Q4**: Should a below-floor session model produce a hard stop (not only a plan-table warning) for high-tier work such as design and security review?
-5. **Q5**: Antigravity tier mapping. On this account only `gemini-4-hydrogen-{low,medium,high,xhigh}` exist, so the high/medium/low tiers could map to effort levels of one model, or the wrapper could check `agy models` at dispatch time and fall back with a recorded reason, or the account plan may simply lack the other models. Which is intended?
+5. **Q5** (decided: dispatch-time catalog check with a recorded, floor-preserving fallback, for all platforms): Antigravity tier mapping. The signed-in account is a personal Google account (OAuth `consumer`) and the model catalog is served per account (`agy` log: "CCPA routed this account to AICode; serving … FetchConfig flags"), which is the likely reason only `gemini-4-hydrogen-{low,medium,high,xhigh}` exist. Whether a business or API-key sign-in lists `gemini-4-carbon` and `gemini-3.8-flash` was not tested (needs the owner's credentials).
