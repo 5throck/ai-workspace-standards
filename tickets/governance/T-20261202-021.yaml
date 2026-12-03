@@ -8,12 +8,27 @@ title: >-
   home for variant-specific dependency-override text. See
   docs/designs/2026-12-02-security-docs-consolidation-design.md.
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-02T18:58:31.600+09:00'
 history:
   - at: '2026-12-02T18:58:31.600+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-03T08:28:56.775+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-03T08:28:56.799+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-03T08:28:56.824+09:00'
+    from: running
+    to: review
+  - at: '2026-12-03T08:28:56.848+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved by merged template security consolidation PR #2320: common security
+  guidance owns dependency override floors; co-design context carries playground
+  dependency workflow.
 error: null

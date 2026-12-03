@@ -10,7 +10,8 @@
  *   Gemini CLI       — automatic via AfterTool hook (--platform gemini)
  *   Antigravity      — hooks do not fire (prompt enforcement)
  *
- * @version 1.2.0
+ * @version 1.3.0
+ * v1.3.0: use the shared skill-version parser, including quoted YAML versions.
  * v1.2.0 (spec 2026-09-25-verifier-platform-expansion-design site 9, D9):
  * checks 1-4 generalize to all four platforms, mapping-aware (.codex/prompts
  * mapping leg added; .agents/commands excluded per the L0-resident ruling,
@@ -20,6 +21,7 @@
 import { $ } from "bun";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { extractFrontmatterVersionAndReviewed } from "../helpers/skills-registry.ts";
 
 const YELLOW = "\x1b[33m";
 const GREEN = "\x1b[32m";
@@ -36,8 +38,7 @@ function pass(msg: string) {
 
 function hasVersionField(filePath: string): boolean {
   try {
-    const content = readFileSync(filePath, "utf-8");
-    return /^version:\s*\d+\.\d+\.\d+/m.test(content);
+    return Boolean(extractFrontmatterVersionAndReviewed(filePath).version);
   } catch {
     return false;
   }

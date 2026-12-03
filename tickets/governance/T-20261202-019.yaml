@@ -8,12 +8,24 @@ title: >-
   align with new-project.ts (trail build) and the adopt-project SKILL.md. See
   docs/designs/2026-12-02-template-graft-remnant-cleanup-design.md follow-up F1.
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-02T18:58:31.530+09:00'
 history:
   - at: '2026-12-02T18:58:31.530+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-03T08:28:29.209+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-03T08:28:29.232+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-03T08:28:29.255+09:00'
+    from: running
+    to: review
+  - at: '2026-12-03T08:28:33.743+09:00'
+    from: review
+    to: done
+result: 'Already fixed by merged PR #2326; adopt-project uses trail build.'
 error: null

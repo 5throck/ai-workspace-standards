@@ -7,12 +7,21 @@ title: >-
   default tree sync; decide whether a receipt belongs in a template and remove
   or exclude it.
 priority: low
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-02T18:58:31.636+09:00'
 history:
   - at: '2026-12-02T18:58:31.636+09:00'
     from: null
     to: backlog
+  - at: '2026-12-03T08:28:29.345+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-03T08:28:29.373+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-03T08:28:29.396+09:00'
+    from: running
+    to: review
 result: null
 error: null

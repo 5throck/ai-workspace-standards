@@ -7,12 +7,21 @@ title: >-
   context.md in the template copy), so the two copies no longer match; reconcile
   and add a parity check.
 priority: low
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-02T18:58:31.565+09:00'
 history:
   - at: '2026-12-02T18:58:31.565+09:00'
     from: null
     to: backlog
+  - at: '2026-12-03T08:28:29.277+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-03T08:28:29.300+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-03T08:28:29.322+09:00'
+    from: running
+    to: review
 result: null
 error: null
