@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: T-20261204-005
+kind: manual
+title: >-
+  The antigravity tier-to-model ids in the models registry (high
+  gemini-4-carbon, low gemini-3.8-flash) are rejected by agy 1.5.23 on this
+  account, which lists only gemini-4-hydrogen with low, medium, high and xhigh
+  variants; decide the antigravity mapping (effort-based tiers, a dispatch-time
+  agy models check with a recorded fallback, or a plan check) before the Orca
+  tier dispatch wrapper accepts the antigravity platform.
+priority: normal
+status: backlog
+attempts: 0
+created_at: '2026-12-04T04:37:40.388+09:00'
+history:
+  - at: '2026-12-04T04:37:40.388+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
