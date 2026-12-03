@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: T-20261203-002
+kind: manual
+title: >-
+  Fleet upgrade dry-run gate: a dry-run of upgrade-project on all 16 fleet
+  projects (origin/main of each) exits non-zero for 15 of them because of
+  delivery conflicts on project-evolved files, so no fleet upgrade wave may run
+  until a re-run of the dry-run reports zero conflicts; acceptance is zero
+  conflicts in all 16 logs, then one upgrade PR per project with no concurrent
+  syncs in the same repository.
+priority: high
+status: backlog
+attempts: 0
+created_at: '2026-12-03T16:46:31.687+09:00'
+history:
+  - at: '2026-12-03T16:46:31.687+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
