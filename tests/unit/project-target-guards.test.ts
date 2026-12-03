@@ -36,7 +36,7 @@
  * @version 1.2.0
  */
 import { join, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { rmdirIfEmpty } from '../helpers/rmdir-if-empty';
@@ -263,6 +263,30 @@ describe('upgrade-project realpath + outside-Projects guards (H14)', () => {
     expect(out).not.toContain('Proceed with upgrade into');
     expect(out).toContain('Could not detect variant');
     expect(result.status).toBe(1);
+    expect(countFiles(outsideDir)).toBe(before);
+  }, 60000);
+
+  test('outside-Projects dry-run --yes never waits for an open stdin', async () => {
+    // A CI harness may leave stdin open indefinitely. The existing --yes
+    // consent token must suppress both prompts without relaxing the guard.
+    const before = countFiles(outsideDir);
+    const child = spawn('bun', ['scripts/upgrade-project.ts', outsideDir, '--dry-run', '--yes'], {
+      cwd: workspaceRoot,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let output = '';
+    child.stdout.on('data', chunk => { output += chunk.toString(); });
+    child.stderr.on('data', chunk => { output += chunk.toString(); });
+    const result = await new Promise<number | null>((resolveExit, reject) => {
+      const timer = setTimeout(() => { child.kill(); reject(new Error('dry-run waited for open stdin')); }, 30000);
+      child.once('error', error => { clearTimeout(timer); reject(error); });
+      child.once('close', code => { clearTimeout(timer); resolveExit(code); });
+    });
+    expect(result).toBe(1); // no variant marker; reaches the preflight error
+    expect(output).toContain('WARN: Target is outside');
+    expect(output).toContain('Could not detect variant');
+    expect(output).not.toContain('Proceed with upgrade into');
+    expect(output).not.toContain('Outside-Projects target refused');
     expect(countFiles(outsideDir)).toBe(before);
   }, 60000);
 

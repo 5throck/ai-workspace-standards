@@ -1,4 +1,7 @@
-// @version 1.59.1
+// @version 1.60.0
+// v1.60.0 (2026-12-03, T-20261203-009): refuse a second dev-sync in any
+// linked worktree by holding a per-repository lock before the config snapshot.
+// Abandoned locks fail closed; other git writers must also coordinate.
 // v1.59.1 (2026-12-03, T-20261202-024 partial): report config changes
 //          without asserting a writer the snapshots cannot identify. The gate
 //          still blocks every delta, including sibling-branch keys.
@@ -714,6 +717,7 @@ import {
 } from "./lib/spec-landing.ts";
 
 import { gitCleanEnvForShell } from "./lib/git-env.ts";
+import { acquireSyncLock } from "./lib/dev-sync-lock.ts";
 import { runEnvironmentPrep } from "./lib/worktree-prep.ts";
 import { sharedPipelineFilesChanged, parseUnresolvedConflicts } from "./helpers/merge-state.ts";
 import { isDeliveredDiff, manifestHasUnresolvedErrors } from "./lib/upgrade-policy.ts";
@@ -762,6 +766,18 @@ if (path.resolve(actualCwd) !== expectedRoot) {
   console.error(`   Current:  ${actualCwd}`);
   console.error(`   Run from the workspace root: cd ${expectedRoot}`);
   if (import.meta.main) {
+    process.exit(1);
+  }
+}
+
+// Serialize dev-sync across linked worktrees before taking the config baseline.
+// The owner remains this process; never infer that a lock is stale from age.
+if (import.meta.main) {
+  try {
+    const lock = acquireSyncLock(expectedRoot);
+    process.once("exit", () => lock.release());
+  } catch (error) {
+    console.error(`${RED}❌ dev-sync: cannot acquire repository lock: ${String(error)}${RESET}`);
     process.exit(1);
   }
 }

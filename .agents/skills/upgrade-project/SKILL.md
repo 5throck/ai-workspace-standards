@@ -1,12 +1,12 @@
 ---
 name: upgrade-project
 description: "Upgrade an existing L2/L3 project to the current template version. Use when: upgrading a variant-based project, syncing template improvements, refreshing scripts/agents/skills/docs/commands."
-version: 1.6.6
+version: 1.6.7
 status: active
 scope: workspace
 owner: pm
-last_updated: 2026-11-27
-last_reviewed: 2026-11-27
+last_updated: 2026-12-03
+last_reviewed: 2026-12-03
 relates_to:
   - skill: promote-variant
     type: follows
@@ -54,10 +54,20 @@ Upgrades an existing project created from a variant template to match the curren
 | `--dry-run` | No | Analyze without making changes |
 | `--prune-removed` | No | Remove files present in project but absent from template (falls back to a direct delete when `git rm` fails on untracked files) |
 | `--rollback` | No | Restore pre-upgrade git stash snapshot; exits 1 when the restore fails. Under `--dry-run` it prints a no-op plan instead |
-| `--yes` | No | Skip the proceed prompt when `template-version.txt` is missing |
+| `--yes` | No | Confirm a target outside `Projects/` and skip the proceed prompt when `template-version.txt` is missing. It applies to dry runs as well as delivery. |
 | `--skip-context-commonization` | No | Opt out of the CONTEXT_COMMONIZATION pass for this run |
 | `--force-context-sync` | No | Take the template `docs/context.md` even when the project copy carries project-only content (the discarded section count is logged) |
 | `--changelog-entry` | No | Opt-in (default OFF): scaffold one editable `chore(upgrade): template sync` bullet at the top of the project CHANGELOG's `[Unreleased]` section for this delivery (idempotent per template version; apply-mode only — refused under `--dry-run`; spec 2026-10-29-delivery-bookkeeping-engine A3). The daily resync runner and operator upgrade sessions pass it by convention |
+
+For an unattended dry run of a checkout outside `Projects/`, inspect the target's
+canonical path first, then pass `--yes`, for example:
+
+```bash
+bun scripts/upgrade-project.ts /path/to/project --dry-run --prune-removed --yes
+```
+
+The explicit consent also suppresses the prompt for an absent version marker;
+without it the outside-target prompt remains active even in dry-run mode.
 
 ## How It Works
 
@@ -157,7 +167,7 @@ git stash pop stash@{0}
 
 ## Curated path (adoption-only variants)
 
-Since `upgrade-project.ts` v1.125.0, a target whose `variant.json` declares `consumption: "adoption-only"` (e.g. a project adopted from the `co-utility` template) is **refused at the engine level** — fail-closed, with the curated-path pointer in the refusal message. The engine is the single funnel every caller passes through (manual CLI, skill-driven resync waves, gateway spawn, any cron), so this gate guards all of them by default; it is refusal-grade, unlike the outside-`Projects/` WARN + confirm prompt (H14), which is prompt-grade and `--yes`-bypassable.
+A target whose `variant.json` declares `consumption: "adoption-only"` (e.g. a project adopted from the `co-utility` template) is **refused at the engine level** — fail-closed, with the curated-path pointer in the refusal message. The engine is the single funnel every caller passes through (manual CLI, skill-driven resync waves, gateway spawn, any cron), so this gate guards all of them by default; it is refusal-grade, unlike the outside-`Projects/` WARN + confirm prompt (H14), which is prompt-grade and `--yes`-bypassable.
 
 The only route to deliver template content to an adoption-only project is the **curated path**:
 

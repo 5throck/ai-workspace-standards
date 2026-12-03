@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.130.0
+// @version 1.131.0
+// v1.131.0 (2026-12-03, T-20261203-003): preserve semantically equivalent
+//   composed i18n agents without recording a false conflict or rewriting their
+//   project-owned dates. The conservative parser fails closed for unsupported
+//   frontmatter; it never delivers or refreshes a baseline on this path.
 // v1.130.0 (2026-12-01, T-20261201-006 — design
 //           docs/designs/2026-12-01-toolchain-upgrade-and-browser-consolidation-design.md):
 //           post-upgrade `.tool-versions` regeneration (`bun scripts/toolchain-check.ts
@@ -1811,6 +1815,7 @@ import {
   runTestFile,
 } from "./lib/post-delivery-verify.ts";
 import { composeResolvedAgentContent } from "./helpers/resolve-pm-stub.ts";
+import { equivalentComposedI18nAgent } from "./helpers/agent-frontmatter-equivalence.ts";
 import { parseStatusPorcelain } from "./lib/git-status.ts";
 
 // ── Argument parsing ───────────────────────────────────────────────────────────
@@ -7338,6 +7343,28 @@ for (const agentsDir of tplAgentsDirs) {
       // genuine same-version content drift to the canonical restore above).
       const projRaw = readFileSync(projFile, "utf8");
       const rendered = deliverableContent();
+      // A composed i18n stub may serialize identical YAML fields in a different
+      // order while project-maintained dates advance. Only suppress the false
+      // conflict when strict parsing proves the remaining content equivalent;
+      // the project file and its existing delivery baseline stay untouched.
+      if (
+        rel === "agents/i18n-specialist.md" &&
+        stubComposed !== null &&
+        !isLocallyModified(projFile) &&
+        equivalentComposedI18nAgent(rendered, projRaw)
+      ) {
+        recordDecision(
+          rel,
+          "SYNC",
+          "SYNC_IF_NEWER: agents/",
+          "SKIP",
+          "semantically equivalent composed i18n agent; project file and delivery baseline preserved (frontmatter ordering and project dates only)",
+          priorBaselines[rel],
+          "INFO",
+        );
+        console.log(`  ✅ EQUIVALENT (preserved): ${rel} — semantic content matches; project file and dates unchanged`);
+        continue;
+      }
       const tierNorm = normalizeAgentTierFrontmatter(projRaw, rendered);
       const tierOnlyDrift = tierNorm.legacy && lifecyclelessText(tierNorm.content) === lifecyclelessText(rendered);
       // D6: a stub-composed file reaching the drift arm re-delivers composed

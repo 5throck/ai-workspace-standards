@@ -124,7 +124,7 @@
     },
     "sync": {
       "source": "skills/sync/SKILL.md",
-      "version": "1.11.0",
+      "version": "1.11.1",
       "overridable": false,
       "description": "Runs the full project sync pipeline"
     },
@@ -551,7 +551,7 @@
       "gemini_source": ".gemini/skills/upgrade-project/SKILL.md",
       "agents_source": ".agents/skills/upgrade-project/SKILL.md",
       "codex_source": ".codex/skills/upgrade-project/SKILL.md",
-      "version": "1.6.6",
+      "version": "1.6.7",
       "description": "Upgrade an existing L2/L3 project to the current template version. Use when: upgrading a variant-based project, syncing template improvements, refreshing scripts/agents/skills/docs/commands.",
       "propagated_to_common": true
     },

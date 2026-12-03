@@ -3,7 +3,7 @@
 ## Metadata
 - **Skill**: upgrade-project
 - **Status**: active
-- **Version**: 1.6.6
+- **Version**: 1.6.7
 - **Owner**: pm
 - **Created**: 2026-07-31
 - **Last Updated**: 2026-11-30 (Version 1.6.6: docs-audit path-claim corrections in SKILL.md — template-version.txt location claims updated to the project-root canonical form with legacy-fallback note; wording only, no procedure change. Previous: 2026-11-27 (Version 1.6.4 → 1.6.5: body script version pin refreshed `upgrade-project.ts` v1.115.0 → v1.125.0 — the SCRIPTS.md registry advanced and the SVP check flagged the stale pin; citation refresh + last_reviewed stamp, no procedure change. Previous: 2026-10-31 Version 1.6.1 → 1.6.2: TEMPLATE TREE SYNC row documents the trail-migration tolerance rules — JSON_MERGE hook-entry path guard and the `.trail/`-marker SEED_SKIP (retired-surface) seed retirement — per design 2026-10-31-graft-trail-migration, U-20261031-009. Previous: 2026-10-26 Version 1.6.0 → 1.6.1: citation-only correction in the SKILL.md provenance text — spec docs/designs/2026-10-26-project-review-remediation-design.md R4; no behavior change)
@@ -21,6 +21,7 @@ Upgrades an existing L2/L3 project to the current template version: syncs templa
 
 | Date | From | To | Reason | Approver |
 |------|------|-----|---------|----------|
+| 2026-12-03 | production | production | SKILL.md v1.6.6 → v1.6.7: document the existing outside-target consent token for unattended dry runs; T-20261203-010 | automation-engineer |
 | 2026-07-31 | - | production | Phase A accepted: registered in SKILLS.md; frontmatter standardized to metadata.triggers format | pm |
 | 2026-09-12 | production | production | Lifecycle record rewritten from a stale Phase-A stub to a full record matching the real skill (SKILL.md v1.4.1, owner pm, scope workspace); T-20260912-010 | pm |
 | 2026-09-16 | production | production | SKILL.md v1.5.0: behavior sections refreshed to the underlying script's v1.28.0 semantics (stash -u rollback, pre-scan conflict semantics, honest exit codes, CONTEXT_COMMONIZATION, GOVERNANCE FILES SYNC, COMMON-CONTEXT markers, root-target guard); T-20260915-008 | pm |
