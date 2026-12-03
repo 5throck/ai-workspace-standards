@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: T-20261203-008
+kind: manual
+title: >-
+  co-design docs/security.md conflicts with the consolidated common copy now
+  delivered by upgrade-project (the variant text with a Dependency Overrides
+  section was the reason for the consolidation); confirm nothing
+  variant-specific is lost, then adopt the template copy and re-run the dry-run.
+priority: normal
+status: backlog
+attempts: 0
+created_at: '2026-12-03T16:46:31.941+09:00'
+history:
+  - at: '2026-12-03T16:46:31.941+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

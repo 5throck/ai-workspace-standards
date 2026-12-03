@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: T-20261203-003
+kind: manual
+title: >-
+  agents/i18n-specialist.md reports an equal-version CONFLICT
+  (restore-to-canonical skipped) in 12 fleet projects (co-abap, co-consult,
+  co-deck, co-design, co-develop, co-export, co-game, co-hr, co-learning,
+  co-news, co-price, co-work): the project copies differ from the current
+  delivery only in frontmatter ordering at the same version, so verify the diff
+  is cosmetic and resolve fleet-wide with a single adopt-template disposition or
+  fix the stub composition so it is stable.
+priority: high
+status: backlog
+attempts: 0
+created_at: '2026-12-03T16:46:31.731+09:00'
+history:
+  - at: '2026-12-03T16:46:31.731+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

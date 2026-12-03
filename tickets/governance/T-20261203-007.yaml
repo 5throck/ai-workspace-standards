@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: T-20261203-007
+kind: manual
+title: >-
+  co-deck delivery conflicts: the gen-slides-pdf script (listed twice), two
+  .gitkeep placeholders under deliverables/assets, one html-theme layout spec
+  and some tombstoned paths need a verdict; confirm whether the project versions
+  are canonical, port them template-side or adopt the template copy, and re-run
+  the dry-run.
+priority: normal
+status: backlog
+attempts: 0
+created_at: '2026-12-03T16:46:31.899+09:00'
+history:
+  - at: '2026-12-03T16:46:31.899+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
