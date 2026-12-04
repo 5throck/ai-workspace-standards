@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: T-20261205-002
+kind: manual
+title: >-
+  memory-union-verify.test.ts ENUM-T1..T4 timeout: Bun.spawnSync git fixture
+  hangs under bun test on Windows (not git/AV — plain git in same temp dir is
+  instant), blocking the dev-sync version-bump test gate
+priority: normal
+description: >-
+  Reproduced on HEAD with no staged changes (confirmed pre-existing, unrelated
+  to any 2026-12-04 work). tests/unit/memory-union-verify.test.ts's
+  setupRedoChain fixture spawns git via Bun.spawnSync in a fresh tmpdir repo;
+  'git add -A' / 'git commit' calls inside the bun:test process consistently
+  time out (5000ms default, 45000ms for ENUM-T1) with empty stderr. Isolated
+  repro: running the identical git commands by hand in the same tmpdir (outside
+  bun test) completes in 0.3-0.5s, so this is not git, not antivirus/indexer,
+  and not disk I/O - it looks like a Bun runtime / Windows interaction issue
+  specific to Bun.spawnSync inside the bun test worker process. Blocks
+  scripts/dev-sync.ts step 4.85 (version-bump test gate) for ANY change that
+  bumps a script @version or SKILL.md version on this machine, since that gate
+  runs the full test:unit suite. A related, separate local-only issue was also
+  found and intentionally left alone: tests/unit/skill-intent-registry.test.ts
+  expects 8 skill-intent entries but counts 7 locally because Projects/co-price
+  is not cloned on this machine (Projects/ is gitignored, partial local fleet
+  checkouts are expected, and CI never hits this path) - not a code bug, no fix
+  needed.
+status: backlog
+attempts: 0
+created_at: '2026-12-05T00:18:05.729+09:00'
+history:
+  - at: '2026-12-05T00:18:05.729+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
