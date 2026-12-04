@@ -4680,6 +4680,51 @@
       "last_updated": "2026-12-03"
     },
     {
+      "id": "2026-12-04-co-deck-standard-card-fit-design",
+      "title": "co deck standard card fit design",
+      "file": "docs/designs/2026-12-04-co-deck-standard-card-fit-design.md",
+      "status": "proposed",
+      "source": "architect",
+      "created": "2026-12-04",
+      "last_updated": "2026-12-04"
+    },
+    {
+      "id": "2026-12-04-dev-sync-config-delta-classification-design",
+      "title": "dev sync config delta classification design",
+      "file": "docs/designs/2026-12-04-dev-sync-config-delta-classification-design.md",
+      "status": "proposed",
+      "source": "architect",
+      "created": "2026-12-04",
+      "last_updated": "2026-12-04"
+    },
+    {
+      "id": "2026-12-04-fleet-conflict-dispositions-design",
+      "title": "fleet conflict dispositions design",
+      "file": "docs/designs/2026-12-04-fleet-conflict-dispositions-design.md",
+      "status": "proposed",
+      "source": "architect",
+      "created": "2026-12-04",
+      "last_updated": "2026-12-04"
+    },
+    {
+      "id": "2026-12-04-memory-union-fused-block-design",
+      "title": "memory union fused block design",
+      "file": "docs/designs/2026-12-04-memory-union-fused-block-design.md",
+      "status": "proposed",
+      "source": "architect",
+      "created": "2026-12-04",
+      "last_updated": "2026-12-04"
+    },
+    {
+      "id": "2026-12-04-orca-codex-unattended-launch-design",
+      "title": "orca codex unattended launch design",
+      "file": "docs/designs/2026-12-04-orca-codex-unattended-launch-design.md",
+      "status": "proposed",
+      "source": "architect",
+      "created": "2026-12-04",
+      "last_updated": "2026-12-04"
+    },
+    {
       "id": "2026-12-04-orca-tier-model-dispatch-design",
       "title": "orca tier model dispatch design",
       "file": "docs/designs/2026-12-04-orca-tier-model-dispatch-design.md",
