@@ -99,6 +99,7 @@ const TESTS_UNIT_DIR = join(REPO_ROOT, "tests", "unit");
  * probe alone — documented in its adoption comment. Order is alphabetical.
  */
 const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
+  "dev-sync-lock.test.ts",
   "external-deps-cli.test.ts",
   "external-deps-negative-config-gate.test.ts",
   "external-deps-reconcile-adoption.test.ts",
