@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-05](2026-12-05.md) | chore(automation): one-time skip guard for the 2026-12-05 03:00 run (self-expiring 2026-12-06; manifest sha256 same change set) |
 | [2026-12-05](2026-12-05.md) | chore(tickets): workspace sync (22 files) |
 | [2026-12-04](2026-12-04.md) | docs(design): tier-based model selection for Orca-hosted agents |
 | [2026-12-03](2026-12-03.md) | docs(security): consolidate security docs into one home (PR-R) |
