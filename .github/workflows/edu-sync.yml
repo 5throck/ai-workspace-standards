@@ -67,8 +67,9 @@ jobs:
 
       - name: Collect upstream changes
         id: changes
+        env:
+          BASE: ${{ steps.baseline.outputs.sha }}
         run: |
-          BASE="${{ steps.baseline.outputs.sha }}"
           git log --oneline "$BASE..HEAD" > /tmp/commits.txt || true
           git diff --stat "$BASE..HEAD" > /tmp/diffstat.txt || true
           git diff "$BASE..HEAD" -- docs/ skills/ AGENTS.md CONSTITUTION.md CHANGELOG.md scripts/SCRIPTS.md > /tmp/relevant.diff || true
