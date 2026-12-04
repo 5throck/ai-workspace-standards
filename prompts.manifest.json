@@ -1,11 +1,11 @@
 {
   "$schema": "internal-note://ai-workspace.prompts-manifest — no formal JSON schema; shape is {generatedAt, entries[{id,title,sha256}], doc} and consumers are the prompt-integrity verifier (T-20261112-003) and human governance review; see doc for the update invariant",
-  "generatedAt": "2026-11-25T20:45:00+09:00",
+  "generatedAt": "2026-12-02T01:07:00+09:00",
   "entries": [
     {
       "id": "automation-dfba3ff1-a1df-42e3-b358-7c641f974648",
       "title": "매일 오전 3시 통합 배치 — 티켓·리뷰·리싱크·업그레이드 (meeting-hardened)",
-      "sha256": "f0744a2aa8eaa5432f91353202ed98c62b3e453bebf6885f1d9ba3e53edb0ae7",
+      "sha256": "d8f9266920709a43084d26217d89a997e8758be4901cbf7a82d5a89ce7fd8d2b",
       "snapshot": "docs/governance/automation-prompts/runner-v6.snapshot.txt"
     },
     {

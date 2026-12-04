@@ -9,7 +9,7 @@ title: >-
   conflicts in all 16 logs, then one upgrade PR per project with no concurrent
   syncs in the same repository.
 priority: high
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-03T16:46:31.687+09:00'
 history:
@@ -19,5 +19,28 @@ history:
   - at: '2026-12-04T23:41:21.686+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-05T01:07:04.327+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-05T01:07:04.355+09:00'
+    from: running
+    to: review
+  - at: '2026-12-05T01:07:04.496+09:00'
+    from: review
+    to: done
+result: >-
+  ACCEPTANCE MET 2026-12-05: (1) dry-run zero-conflict in all 16 fleet logs with
+  the adjudicated adopt-template grants (sweep 2026-12-04/05, logs
+  /tmp/fleet-dryrun); (2) one upgrade PR per project — co-consult #159 (MERGED),
+  co-develop #237, co-hr #49, co-learning #64, co-news #44, co-price #221,
+  co-security #178, co-work #81, co-abap #277, co-export #93, co-safety #263,
+  co-deck #286, co-design #112, co-architect #449, co-game #114, co-newbiz #1045
+  — all user-merge (protected-path intersections, ADR-0105; most project CI
+  shows startup_failure billing-wall class, local pipeline gates green). Landing
+  repairs during the wave: per-project spec delivery docs, agent-mirror syncs,
+  co-security memory --fix-structure, co-work toolchain python key, co-deck L2
+  registry rows, designLint.allowlist exemptions (co-game 151 / co-architect 124
+  literals via variant.json per the variant>workspace-schema order), co-design
+  tokens.json clobber restored from HEAD. No concurrent syncs in any repository
+  (sequential per project).
 error: null

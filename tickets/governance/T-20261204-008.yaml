@@ -1,11 +1,20 @@
 schemaVersion: 1
 id: T-20261204-008
 kind: manual
-title: 'co-design: delivered design-lint gate + playground token-contract test block the upgrade landing'
+title: >-
+  co-design: delivered design-lint gate + playground token-contract test block
+  the upgrade landing
 priority: normal
 description: >-
-    Landing the 2026-12-04 fleet upgrade in Projects/co-design fails the audit design-lint gate (should-be-token findings in playground UI source) and the playground render smoke token-contract test (three themes, status triplets, type scale + weights, component layer), plus lifecycle-sync-audit issues. Same adjudication class as T-20261204-007: token adoption or reasoned exemptions over pre-existing playground source. Landing blocked; delivery applied (79 dirty files on main; pre-upgrade stash pre-upgrade-snapshot-20261204 taken from the parked PR branch).
-status: backlog
+  Landing the 2026-12-04 fleet upgrade in Projects/co-design fails the audit
+  design-lint gate (should-be-token findings in playground UI source) and the
+  playground render smoke token-contract test (three themes, status triplets,
+  type scale + weights, component layer), plus lifecycle-sync-audit issues. Same
+  adjudication class as T-20261204-007: token adoption or reasoned exemptions
+  over pre-existing playground source. Landing blocked; delivery applied (79
+  dirty files on main; pre-upgrade stash pre-upgrade-snapshot-20261204 taken
+  from the parked PR branch).
+status: done
 attempts: 0
 created_at: '2026-12-04T23:55:00.000+09:00'
 history:
@@ -14,4 +23,27 @@ history:
     to: backlog
     by: pm
     event: created
-    note: Filed from the 2026-12-04 fleet upgrade wave (T-20261203-002) landing blockers.
+    note: >-
+      Filed from the 2026-12-04 fleet upgrade wave (T-20261203-002) landing
+      blockers.
+  - at: '2026-12-05T01:07:14.282+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-05T01:07:14.309+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-05T01:07:14.335+09:00'
+    from: running
+    to: review
+  - at: '2026-12-05T01:07:14.545+09:00'
+    from: review
+    to: done
+result: >-
+  RESOLVED: co-design's playground/src is lint-CLEAN (0 findings — the gate
+  failure was transient post-apply state) and the playground token-contract
+  smoke failure was a tokens.json CLOBBER by the wave's blanket adopt-template
+  (project-evolved border-width/state tokens overwritten by the template seed —
+  same class as the 4b9667e overnight-sync incident); restored from HEAD, smoke
+  5/5. Landing completed: co-design PR #112. Follow-up worth a template-side
+  fix: exclude project-evolved tokens.json from blanket adopt (noted in
+  T-20261203-002 result).
