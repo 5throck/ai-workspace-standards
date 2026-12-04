@@ -9,12 +9,32 @@ title: >-
   (LOCAL-PATCH with an upstream request, or drift), then port template-side or
   adopt-template and re-run the dry-run.
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-03T16:46:31.858+09:00'
 history:
   - at: '2026-12-03T16:46:31.858+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T23:41:43.161+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T23:41:43.189+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-04T23:41:43.214+09:00'
+    from: running
+    to: review
+  - at: '2026-12-04T23:41:43.455+09:00'
+    from: review
+    to: done
+result: >-
+  ADJUDICATED in the fleet-conflict-dispositions design (PR #2351) and EXECUTED
+  in the 2026-12-04 wave: co-newbiz
+  audit.ts/pre-commit.ts/constitution-scrub.ts/skill-lifecycle-audit.ts and
+  co-game skill-lifecycle-audit.ts all adopt-template (old-version drift or
+  already-upstreamed LOCAL-PATCHes, zero unported work). Applies completed
+  (co-newbiz 105 / co-game 128 dirty); landings held by T-20261204-006 (newbiz
+  template defect) and T-20261204-007 (co-game design-lint adjudication).
+  Dry-run zero-conflict with the grants.
 error: null

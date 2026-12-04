@@ -8,12 +8,31 @@ title: >-
   directory name; decide per project whether to port the edit template-side or
   adopt the template copy so the fix reaches all three.
 priority: high
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-03T16:46:31.774+09:00'
 history:
   - at: '2026-12-03T16:46:31.774+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T23:09:14.079+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T23:09:14.102+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-04T23:09:14.126+09:00'
+    from: running
+    to: review
+  - at: '2026-12-04T23:09:14.151+09:00'
+    from: review
+    to: done
+result: >-
+  LANDED via PR #2353 (squash c093a9b4f): the two port-to-template dispositions
+  shipped — NEW templates/co-architect/.env.sample (byte-identical common
+  baseline + verbatim CAD block, placeholder-only) and
+  templates/co-design/docs/co-design.context.md v1.5 Domain Rule 6 (esbuild
+  floor vs playground nested install). Remaining adopt-template executions are
+  Wave-4 project-side work tracked by T-20261203-002's dry-run gate; per-file
+  verdicts recorded in the fleet-conflict-dispositions design.
 error: null
