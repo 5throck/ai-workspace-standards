@@ -7,12 +7,32 @@ title: >-
   and one tombstoned path awaits a decision; reconcile each file (port,
   adopt-template, or confirm the tombstone) and re-run the dry-run.
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-03T16:46:31.816+09:00'
 history:
   - at: '2026-12-03T16:46:31.816+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T23:41:43.064+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T23:41:43.096+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-04T23:41:43.128+09:00'
+    from: running
+    to: review
+  - at: '2026-12-04T23:41:43.432+09:00'
+    from: review
+    to: done
+result: >-
+  ADJUDICATED in docs/designs/2026-12-04-fleet-conflict-dispositions-design.md
+  (PR #2351) and EXECUTED in the 2026-12-04 upgrade wave: dependency-audit.ts
+  adopt-template (v1.3.0 stale drift), .mcp.json adopt (byte-identical),
+  docs/security.md adopt common copy, .env.sample ported template-side via PR
+  #2353 (templates/co-architect/.env.sample, CAD block verbatim) then
+  adopt-template in the wave; the wave's co-architect apply completed (71 dirty
+  files) with landing held by T-20261204-009 (design-lint adjudication). Dry-run
+  zero-conflict with the grants.
 error: null

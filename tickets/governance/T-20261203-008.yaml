@@ -7,12 +7,31 @@ title: >-
   section was the reason for the consolidation); confirm nothing
   variant-specific is lost, then adopt the template copy and re-run the dry-run.
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-03T16:46:31.941+09:00'
 history:
   - at: '2026-12-03T16:46:31.941+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T23:41:43.312+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T23:41:43.335+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-04T23:41:43.359+09:00'
+    from: running
+    to: review
+  - at: '2026-12-04T23:41:43.501+09:00'
+    from: review
+    to: done
+result: >-
+  ADJUDICATED in the fleet-conflict-dispositions design (PR #2351) and EXECUTED
+  via PR #2353 + the 2026-12-04 wave: the playground nested-install gap sentence
+  ported to templates/co-design/docs/co-design.context.md v1.5 (Domain Rule 6)
+  as the consolidation design intended, then docs/security.md adopt-template of
+  the common copy (floors identical; advisory-citation difference OQ5 noted).
+  Wave apply completed (79 dirty files); landing held by T-20261204-008
+  (design-lint adjudication). Dry-run zero-conflict with the grants.
 error: null

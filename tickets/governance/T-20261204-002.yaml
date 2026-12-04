@@ -7,12 +7,31 @@ title: >-
   missing and points to the orca-dispatch wrapper, reusing the tier registry
   reader of the existing agent-model gate (Orca tier dispatch design, PR-2).
 priority: high
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-04T04:21:54.206+09:00'
 history:
   - at: '2026-12-04T04:21:54.206+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T23:41:42.898+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T23:41:42.926+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-04T23:41:42.953+09:00'
+    from: running
+    to: review
+  - at: '2026-12-04T23:41:43.382+09:00'
+    from: review
+    to: done
+result: >-
+  LANDED via PR #2350 (squash 0085eb0d): scripts/hooks/orca-model-gate.ts v1.0.0
+  (L0+L1 byte-parity) — PreToolUse/Bash ask-mode gate on 'orca agent launch',
+  'orca orchestration worker-start', 'orca worktree create --agent' without a
+  non-empty --model across shell chains/env prefixes/transparent wrappers;
+  dynamic platform vocabulary from the schema registry; wired into root + all 16
+  variant .claude settings via sync-variant-settings v1.6.0 (check green); 17
+  unit tests. Raw launches with --model pass; the wrapper path passes.
 error: null

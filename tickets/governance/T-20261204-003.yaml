@@ -8,12 +8,30 @@ title: >-
   registry check so the tier-to-effort map cannot drift from the registry (Orca
   tier dispatch design, PR-3).
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-04T04:21:54.251+09:00'
 history:
   - at: '2026-12-04T04:21:54.251+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T23:41:42.980+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T23:41:43.007+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-04T23:41:43.032+09:00'
+    from: running
+    to: review
+  - at: '2026-12-04T23:41:43.407+09:00'
+    from: review
+    to: done
+result: >-
+  LANDED via PR #2350 (squash 0085eb0d): AGENTS.md §3.6 'Orca Tier Dispatch'
+  subsection + pm-gateway-workflow §3.1.6 Model-column notation + user-level
+  orchestration skill guidance; validate-model-registry v2.4.0 Step 5
+  validateEffortMapSource pins EFFORT_BY_TIER key parity + valid effort levels
+  so the wrapper's effort map cannot drift from the registry; spec
+  2026-12-04-orca-tier-model-dispatch-design advanced to implemented.
 error: null
