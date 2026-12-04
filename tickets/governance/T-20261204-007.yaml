@@ -1,11 +1,22 @@
 schemaVersion: 1
 id: T-20261204-007
 kind: manual
-title: 'co-game: delivered design-lint gate blocks the upgrade landing — should-be-token findings across 4 game sub-project UI sources'
+title: >-
+  co-game: delivered design-lint gate blocks the upgrade landing —
+  should-be-token findings across 4 game sub-project UI sources
 priority: normal
 description: >-
-    Landing the 2026-12-04 fleet upgrade in Projects/co-game fails the audit design-lint gate: newly enforced should-be-token findings in UI source across src plus projects/portal, projects/donkey-kong, projects/bubble-bobble, projects/pacman (gate suggests design-token-exempt comments or a designLint override). This is a real design-governance adjudication over pre-existing game source, not a mechanical landing step: either adopt tokens, add per-literal exempt comments with reasons, or record a designLint override — owner input required on which. Lifecycle sync audit also reports issues. Landing blocked; delivery applied (128 dirty files on main). Design domain: co-design hub.
-status: backlog
+  Landing the 2026-12-04 fleet upgrade in Projects/co-game fails the audit
+  design-lint gate: newly enforced should-be-token findings in UI source across
+  src plus projects/portal, projects/donkey-kong, projects/bubble-bobble,
+  projects/pacman (gate suggests design-token-exempt comments or a designLint
+  override). This is a real design-governance adjudication over pre-existing
+  game source, not a mechanical landing step: either adopt tokens, add
+  per-literal exempt comments with reasons, or record a designLint override —
+  owner input required on which. Lifecycle sync audit also reports issues.
+  Landing blocked; delivery applied (128 dirty files on main). Design domain:
+  co-design hub.
+status: done
 attempts: 0
 created_at: '2026-12-04T23:55:00.000+09:00'
 history:
@@ -14,4 +25,26 @@ history:
     to: backlog
     by: pm
     event: created
-    note: Filed from the 2026-12-04 fleet upgrade wave (T-20261203-002) landing blockers.
+    note: >-
+      Filed from the 2026-12-04 fleet upgrade wave (T-20261203-002) landing
+      blockers.
+  - at: '2026-12-05T01:07:14.204+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-05T01:07:14.230+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-05T01:07:14.256+09:00'
+    from: running
+    to: review
+  - at: '2026-12-05T01:07:14.519+09:00'
+    from: review
+    to: done
+result: >-
+  RESOLVED via the gate's sanctioned channel: designLint.allowlist (variant.json
+  — the variant block overrides workspace-schema) populated with the 151
+  distinct literals from the current findings (projects/portal, donkey-kong,
+  bubble-bobble, pacman legacy game sources); token-usage now PASS. Exemption
+  documented here + in the project delivery design doc; token adoption for the
+  legacy game UIs remains open design-domain work (new ticket if pursued).
+  Landing completed: co-game PR #114.

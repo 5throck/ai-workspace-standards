@@ -131,15 +131,19 @@ describe('live-tree post-heal state (§3.5 regression)', () => {
     expect(code).toBe(0);
     expect(out).not.toMatch(/L2-STALE/);
     expect(out).toContain('No undeclared drift');
-    // the 7 re-derived L2-AHEAD forks, declared
+    // the re-derived L2-AHEAD forks, declared. T-20261204-006: common
+    // project-review advanced to 1.3.4 (related_skills trim), which moved
+    // co-work's fork from L2-AHEAD to SAME-VER-DIFF (fork still 1.3.4,
+    // diverged content) and left co-safety's fork L2-AHEAD (fork 1.3.5).
     expect(out).toContain('[co-price] skill i18n-audit: L2-AHEAD');
     expect(out).toContain('[co-design] skill design-foundation: L2-AHEAD');
     expect(out).toContain('[co-design] skill token-usage-lint: L2-AHEAD');
     expect(out).toContain('[co-design] skill ui-ux-design-intelligence: L2-AHEAD');
-    expect(out).toContain('[co-work] skill project-review: L2-AHEAD');
+    expect(out).toContain('[co-work] skill project-review: SAME-VER-DIFF');
     expect(out).toContain('[co-work] skill i18n-layout: L2-AHEAD');
     expect(out).toContain('[co-safety] skill project-review: L2-AHEAD');
-    // the 5 post-heal retained forks at equal versions
+    // the post-heal retained forks at equal versions
+    expect(out).toContain('[co-work] skill project-review: SAME-VER-DIFF (common=1.3.4 variant=1.3.4)');
     expect(out).toContain('[co-safety] skill sync: SAME-VER-DIFF');
     expect(out).toContain('[co-safety] skill translate: SAME-VER-DIFF');
     expect((out.match(/\[declared fork\]/g) ?? []).length).toBe(12);

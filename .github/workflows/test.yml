@@ -204,7 +204,18 @@ jobs:
         # project-target-guards pinning test for the 2026-09-12 root-upgrade
         # incident — was executed by no CI step or hook. Regression tests that
         # never run are decoration.
-        run: bun run test:unit
+        # T-20261205-001: windows runners hit timeout-class flakes repeatedly
+        # (2026-12-04 night: four failures, different files each run, all
+        # passing on rerun while ubuntu/macos stayed green). One automatic
+        # retry on the windows leg only — dependency-free bash loop, no
+        # third-party retry action; design
+        # docs/designs/2026-12-05-windows-ci-unit-retry-design.md.
+        shell: bash
+        run: |
+          if bun run test:unit; then exit 0; fi
+          if [ "${{ matrix.os }}" != "windows-latest" ]; then exit 1; fi
+          echo "::warning::unit suite failed on windows — known runner-slowness flake (T-20261205-001), retrying once"
+          bun run test:unit
 
       - name: Run scripts E2E suite
         # 2026-09-15 project review (C1): the scripts/test-*.ts harnesses

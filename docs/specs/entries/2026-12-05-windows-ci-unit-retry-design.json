@@ -1,0 +1,9 @@
+{
+  "id": "2026-12-05-windows-ci-unit-retry-design",
+  "title": "windows ci unit retry design",
+  "file": "docs/designs/2026-12-05-windows-ci-unit-retry-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-04",
+  "last_updated": "2026-12-04"
+}
