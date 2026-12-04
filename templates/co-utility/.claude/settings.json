@@ -1,6 +1,9 @@
 {
   "effortLevel": "high",
-  "attribution": { "commit": "", "pr": "" },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "permissions": {
     "allow": [
       "Bash(bun scripts/audit.ts *)",
@@ -67,6 +70,16 @@
             "command": "bun scripts/hooks/delete-guard.ts",
             "timeout": 10,
             "statusMessage": "Checking recursive-delete guard..."
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun scripts/hooks/orca-model-gate.ts",
+            "timeout": 10,
+            "statusMessage": "Checking Orca dispatch model flag..."
           }
         ]
       }

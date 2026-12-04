@@ -172,5 +172,15 @@ All specialist agents below are dispatched ONLY through PM:
 | **auditor** | 6 | "Quality verification", "Documentation consistency check", "QA gate required" (Workspace root only) |
 | **skill-graph-analyst** | 6 | "Fleet skill-graph analytics", "skill graph report", "skill convergence triage", "weekly analytics cadence" (Workspace root only — L0-only agent; triage only, tickets for promotion candidates) |
 
+#### §3.1.6 Orca Tier Dispatch (Model Column Notation)
+
+Under Orca, tiered work whose tier differs from the session model is dispatched through the wrapper, not done inline: `bun scripts/orca-dispatch.ts <agent> --platform claude|codex|antigravity`. The wrapper reads the agent's `tier`, resolves the registry model per platform, maps effort tier-equal, execs the Orca command with `--model`/`--effort`, and refuses (exit 2) when no mapping exists — it never falls back to Orca's default.
+
+Execution-plan `Model` column notation: the column states how the tier is satisfied — `inline: session model` (allowed only when the session model meets or exceeds the task's tier floor AND the task is small: single file or single command) or `orca-dispatch`. A below-floor session model is flagged as a warning in the plan table; the PM's own tier remains a capability floor (2026-09-29 design).
+
+Bash gate: `scripts/hooks/orca-model-gate.ts` (PreToolUse, `ask` mode) blocks raw `orca agent launch`, `orca orchestration worker-start`, and `orca worktree create --agent` calls without `--model`, pointing the caller at the wrapper. Calls made through the wrapper pass because the wrapper adds `--model`.
+
+Evidence log: each dispatch appends one JSON line to `.pipeline-state/orca-dispatch.jsonl` (agent, tier, platform, requested and used model, effort, resolution source, reason, Orca exit code, operation id). Read this log to audit "did a tiered task run on its tier" — `orca agent list --json` carries no model field. Full decision: `docs/designs/2026-12-04-orca-tier-model-dispatch-design.md`.
+
 
 ---

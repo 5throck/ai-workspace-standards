@@ -1,6 +1,6 @@
 # Tier-Based Model Selection for Orca-Hosted Agents — Design
 
-- **Status**: proposed (PR-1, the wrapper and library for all three platforms, implemented 2026-12-04; PR-2 and PR-3 pending). Owner rulings of 2026-12-04: dispatch-time catalog check applies to Claude, Codex and Antigravity alike (Q5); effort is tier-equal (Q2).
+- **Status**: implemented (PR-1 wrapper and library, PR-2 model gate, and PR-3 documentation, all implemented 2026-12-04; the Q3 Codex hooks-trust unattended path remains tracked in `T-20261204-004`). Owner rulings of 2026-12-04: dispatch-time catalog check applies to Claude, Codex and Antigravity alike (Q5); effort is tier-equal (Q2).
 - **Date**: 2026-12-04
 - **Owner**: architect (dispatched by PM)
 - **Related**: `AGENTS.md` §3.6 (3-Tier Strategy), `docs/designs/2026-09-29-pm-tier-capability-floor-design.md` (a session-hosted PM tier is a capability floor), `docs/designs/2026-10-26-model-registry-platform-coverage-design.md`, `scripts/hooks/agent-model-gate.ts` (Claude Code `Agent()` gate), ADR-0102 (scalar tier declaration)
@@ -85,8 +85,8 @@ Because `orca agent list` exposes no model (§2), the check "did a tiered task r
 ## 6. PR plan (root, L0; the wrapper and gate are L0+L1 scripts, so the L1 copies are published by the pipeline)
 
 1. **PR-1** (implemented): `scripts/orca-dispatch.ts` and `scripts/lib/orca-dispatch-lib.ts`, 18 unit tests (readers, catalog parsers, resolution incl. fallback and refusal, argv, and an end-to-end run against fake `agy`, `codex` and `orca`), evidence file. Verified with real launches through Orca: Claude low tier started as Haiku 5.5 with low effort; Antigravity medium tier ran through `agy`; real `agy models` / `codex debug models` dry-runs resolved as described above (Antigravity high refused, low fell up to `gemini-4-hydrogen`).
-2. **PR-2**: `scripts/hooks/orca-model-gate.ts` + hook registration + unit tests.
-3. **PR-3**: documentation (`AGENTS.md` §3.6 clause, PM gateway workflow, `orchestration` guidance), model-registry check extension so the effort map cannot drift from the registry.
+2. **PR-2** (implemented): `scripts/hooks/orca-model-gate.ts` v1.0.0 + hook registration (`.claude/settings.json` and every variant's settings via `sync-variant-settings.ts`) + unit tests. The Codex hooks-trust dialog still needs one human answer before an unattended launch; tracked in `T-20261204-004`.
+3. **PR-3** (implemented): documentation (`AGENTS.md` §3.6 clause, `docs/governance/agents/pm-gateway-workflow.md` §3.1.6, `orchestration` skill guidance), and the model-registry check extension (`validate-model-registry.ts` Step 5, effort-map drift check, T-20261204-003) so the effort map cannot drift from the registry.
 
 Each PR is verified with a real `orca agent launch` probe against a throwaway folder workspace (the probe used in §2), closed afterwards.
 

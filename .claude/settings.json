@@ -40,6 +40,17 @@
         ]
       },
       {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun scripts/hooks/orca-model-gate.ts",
+            "timeout": 10,
+            "statusMessage": "Checking Orca dispatch model flag..."
+          }
+        ]
+      },
+      {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [
           {

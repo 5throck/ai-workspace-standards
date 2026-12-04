@@ -2,7 +2,12 @@
 /**
  * dependency-audit.ts — Fleet dependency-vulnerability gate with a reviewed
  * advisory-waiver channel (T-20261003-011).
- * @version 1.4.0
+ * @version 1.4.1
+ *
+ * v1.4.1 (2026-12-04):
+ *  - Import-safety: guard the top-level `process.exitCode = await main()` with
+ *    `import.meta.main` so importing the module (e.g. from unit tests) no longer
+ *    runs the full workspace audit in-process; direct CLI behavior unchanged.
  *
  * v1.4.0 (2026-12-03, ADR-0109 A0 — spec docs/designs/2026-12-02-runtime-ssot-and-bun-workspaces-design.md §5.1):
  *  - Multi-manifest discovery: besides the primary manifest directory (root, else
@@ -93,7 +98,7 @@ import { readFileSync } from "node:fs";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-const VERSION = "1.4.0";
+const VERSION = "1.4.1";
 
 const DEFAULT_WAIVER_FILE = path.join(".github", "dependency-waivers.toml");
 const SEVERITY_ORDER = ["critical", "high", "moderate", "low"];
@@ -741,4 +746,4 @@ async function main(): Promise<number> {
   return 0;
 }
 
-process.exitCode = await main();
+if (import.meta.main) process.exitCode = await main();

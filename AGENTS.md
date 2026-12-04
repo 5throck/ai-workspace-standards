@@ -126,6 +126,13 @@ When leading execution and improvement tasks, PM MUST use the 3-Tier model strat
 
 > **Tier semantics**: see [PM Tier Semantics](#pm-tier-semantics) in the shared policy section below.
 
+#### Orca Tier Dispatch
+
+- Under Orca, tiered work whose tier differs from the session model MUST be dispatched through `bun scripts/orca-dispatch.ts <agent> --platform claude|codex|antigravity`, not run inline.
+- Inline execution is allowed only when the session model meets or exceeds the task's tier floor AND the task is small (single file or single command). A below-floor session model is flagged as a warning in the execution plan table.
+- Raw `orca agent launch`, `orca orchestration worker-start`, and `orca worktree create --agent` Bash calls without `--model` are blocked in `ask` mode by `scripts/hooks/orca-model-gate.ts`.
+- Full decision: `docs/designs/2026-12-04-orca-tier-model-dispatch-design.md`.
+
 ### §3.7 Meeting Facilitation
 
 When a meeting is requested, the PM orchestrates structured multi-agent discussions via the `meeting-facilitation` skill (`skills/meeting-facilitation/`).

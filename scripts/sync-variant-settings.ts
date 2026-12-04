@@ -1,5 +1,10 @@
 #!/usr/bin/env bun
-// @version 1.5.0
+// @version 1.6.0
+// v1.6.0 (2026-12-04, T-20261204-002 — design
+//           docs/designs/2026-12-04-orca-tier-model-dispatch-design.md §3.2):
+//           MANAGED_SUBSTRINGS gains 'orca-model-gate' — the PreToolUse/Bash
+//           Orca tier-model enforcement hook (templates/common/.claude/
+//           settings.json) now propagates to every L2 variant's .claude/settings.json.
 // v1.5.0 (2026-11-08, design docs/designs/2026-11-08-trail-fleet-standard-design.md
 //           §5.2 — DEC-20261108-01 R2): MANAGED_SUBSTRINGS gains 'trail/hook.cjs'
 //           — the .trail session-start learnings hook (templates/common/.claude/
@@ -107,6 +112,7 @@ export const MANAGED_SUBSTRINGS: readonly string[] = [
   "pm-role-bootstrap",
   "pm-dispatch-gate",
   "agent-model-gate",
+  "orca-model-gate",
   "delete-guard",
   "trail/hook.cjs",
 ];

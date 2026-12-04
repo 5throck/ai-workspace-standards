@@ -2,8 +2,8 @@
   "id": "2026-12-04-orca-tier-model-dispatch-design",
   "title": "orca tier model dispatch design",
   "file": "docs/designs/2026-12-04-orca-tier-model-dispatch-design.md",
-  "status": "proposed",
+  "status": "implemented",
   "source": "architect",
   "created": "2026-12-03",
-  "last_updated": "2026-12-03"
+  "last_updated": "2026-12-04"
 }

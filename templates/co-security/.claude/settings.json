@@ -1,6 +1,9 @@
 {
   "effortLevel": "high",
-  "attribution": { "commit": "", "pr": "" },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "permissions": {
     "allow": [
       "Bash(bun scripts/audit.ts *)",
@@ -155,6 +158,16 @@
           }
         ],
         "matcher": "Bash"
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun scripts/hooks/orca-model-gate.ts",
+            "timeout": 10,
+            "statusMessage": "Checking Orca dispatch model flag..."
+          }
+        ]
       }
     ]
   },

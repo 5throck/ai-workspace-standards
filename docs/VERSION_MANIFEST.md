@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-04T01:19:14.851Z
+**Generated**: 2026-12-04T02:12:49.291Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -128,7 +128,7 @@
 | compile-tokens.ts | 1.3.0 | scripts/compile-tokens.ts | fs, path |
 | contained-run.ts | 1.3.1 | scripts/contained-run.ts | child_process, fs, os, path |
 | create-l3-scaffold.ts | 1.22.0 | scripts/create-l3-scaffold.ts | child_process, fs, path, url |
-| dependency-audit.ts | 1.4.0 | scripts/dependency-audit.ts | fs, path |
+| dependency-audit.ts | 1.4.1 | scripts/dependency-audit.ts | fs, path |
 | design-gate-coverage.ts | 1.1.0 | scripts/design-gate-coverage.ts | fs, path |
 | design-lint.ts | 2.6.1 | scripts/design-lint.ts | fs, path |
 | detect-backport.ts | 1.0.0 | scripts/detect-backport.ts | child_process, crypto, fs, path |
@@ -206,7 +206,7 @@
 | sync-skills-to-l2.ts | 2.0.0 | scripts/sync-skills-to-l2.ts | crypto, fs, path |
 | sync-skills.ts | 1.11.0 | scripts/sync-skills.ts | fs, path |
 | sync-template-deps.ts | 1.0.1 | scripts/sync-template-deps.ts | fs, path |
-| sync-variant-settings.ts | 1.5.0 | scripts/sync-variant-settings.ts | fs, path, url |
+| sync-variant-settings.ts | 1.6.0 | scripts/sync-variant-settings.ts | fs, path, url |
 | tag-template.ts | 1.2.0 | scripts/tag-template.ts | bun, fs, path |
 | team-builder.ts | 1.5.0 | scripts/team-builder.ts | fs, path |
 | test-adopt-project.ts | 1.0.0 | scripts/test-adopt-project.ts | child_process, fs, path |
@@ -228,7 +228,7 @@
 | validate-doc-folder.ts | 1.8.0 | scripts/validate-doc-folder.ts | fs, path |
 | validate-docs-links.ts | 1.6.1 | scripts/validate-docs-links.ts | fs, path |
 | validate-md-language.ts | 1.17.0 | scripts/validate-md-language.ts | child_process, fs, path |
-| validate-model-registry.ts | 2.3.0 | scripts/validate-model-registry.ts | fs, path, url |
+| validate-model-registry.ts | 2.4.0 | scripts/validate-model-registry.ts | fs, path, url |
 | validate-pm-extends.ts | 0.3.2 | scripts/validate-pm-extends.ts | child_process, fs, path |
 | validate-procedures.ts | 1.1.0 | scripts/validate-procedures.ts | fs, js-yaml, path |
 | validate-process.ts | 1.0.0 | scripts/validate-process.ts | fs, js-yaml, path |

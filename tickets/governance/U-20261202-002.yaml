@@ -1,0 +1,99 @@
+schemaVersion: 1
+id: U-20261202-002
+kind: manual
+title: Upstream request from co-deck
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-02T23:57:05.441+09:00'
+history:
+  - at: '2026-12-02T23:57:05.441+09:00'
+    from: null
+    to: waiting
+  - at: '2026-12-04T10:39:19.180+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-04T10:39:19.180+09:00'
+    from: review
+    to: done
+result: >-
+  All 4 framed PDF/HTML parity defects fixed in PR #2343 (templates/co-deck
+  gen-slides-pdf.ts v1.18.0 and pdf_layout_spec.json; tall-card overflow tracked
+  separately in T-20261203-001).
+error: null
+upstream:
+  project: co-deck
+  variant: co-deck
+  template_version: 0.32.2
+  source: project/co-deck
+  trust: untrusted
+  suspected_layer: L2
+  symptom: >-
+    Follow-up to U-20261119-010 (fixed in template 0.30.0). Four PDF/HTML parity
+    defects remain in the framed layout for pitch-enhanced decks. Each is fixed
+    locally in co-deck and marked LOCAL-PATCH(upstream-request: U-20261119-010).
+
+    (1) The frame geometry was measured at 1280x720, but the HTML frame stops
+    growing at 1300px for viewports of 1440px or more, which is what desktop
+    viewers see. Titles therefore wrap in the PDF but not in a desktop browser
+    (text column 509px vs 570px).
+
+    (2) With --data pointing at an alternate slide-data file, the slide_index
+    background entries in image-manifest.json (keyed to the default
+    slidedata.json) paint the wrong background, e.g. v1's video thumbnail on
+    v2's slide 4.
+
+    (3) The framed cover lacks the deck's HTML --cover-scrim, so the subtitle
+    and meta are hard to read.
+
+    (4) An explicit line break in the cover title is ignored in the PDF.
+  affected_paths:
+    - scripts/co-deck/gen-slides-pdf.ts
+    - docs/html-themes/themes/pitch-enhanced/pdf_layout_spec.json
+  identity_source: client_roots
+  repro: >-
+    Deck: deliverables/2026-11-field-problem-innovation, v2 (slidedata_v2.json,
+    40 slides). Run gen-slides-pdf.ts with --data .../slidedata_v2.json using
+    the template-0.30.0 renderer and spec, then compare PDF pages 1, 2 and 4
+    with headless-Chrome screenshots of
+    lecture_2026-11-field-problem-innovation_v2.html at 1440x900.
+
+
+    Local fixes (5throck/co-deck PRs #271 and #281; design note
+    docs/designs/2026-11-29-pdf-framed-layout-design.md):
+
+    (1) The frame block was re-measured at a 1440x900 viewport: ref_w_px 1440
+    (page reference 1440x810), frame 1300x695 at x 70 / y 58, col_w and panel_w
+    570, col_h 599, panel_x 674, panel_pad 15. The framed divider uses a 48px
+    title (57.6px line height) and a 538px column.
+
+    (2) The manifest per-slide background map is applied only when the data path
+    resolves to <project>/slidedata.json.
+
+    (3) New optional frame.cover_scrim_rgba [r,g,b,a] overlay on the framed
+    cover, set per deck in layout_overrides. The layout_overrides parser returns
+    inline YAML arrays as strings, so the renderer accepts both forms; fixing
+    the parser may be the cleaner upstream route.
+
+    (4) The framed cover splits the title on \n before wrapping. The HTML title
+    slide currently gets white-space: pre-line through a deck post-build style
+    override; the template could make that the default.
+  triage: ready
+  flagged: false
+  triage_reasons:
+    - info:in_last_delivery scripts/co-deck/gen-slides-pdf.ts=false
+    - >-
+      info:in_last_delivery
+      docs/html-themes/themes/pitch-enhanced/pdf_layout_spec.json=false
+  dedupe_key: db71e525f4f2d9142353e7f3429f5a6a04aaa61ac5c79506e8341c7bb5f6c775
+  duplicates:
+    - project: co-deck
+      at: '2026-12-02T23:57:05.441+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2343
+    template_version: unreleased
+    summary: >-
+      All 4 framed PDF/HTML parity defects fixed in PR #2343 (templates/co-deck
+      gen-slides-pdf.ts v1.18.0 and pdf_layout_spec.json; tall-card overflow
+      tracked separately in T-20261203-001).

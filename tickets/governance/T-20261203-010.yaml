@@ -8,12 +8,26 @@ title: >-
   dry-run writes nothing, so it should skip the prompt or accept a flag to
   bypass it.
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-03T16:46:32.023+09:00'
 history:
   - at: '2026-12-03T16:46:32.023+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T10:39:09.605+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T10:39:09.627+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-04T10:39:09.648+09:00'
+    from: running
+    to: review
+  - at: '2026-12-04T10:39:09.670+09:00'
+    from: review
+    to: done
+result: >-
+  Landed via PR #2347 (e3f1e6db2, scripts/upgrade-project.ts outside-Projects
+  --dry-run consent bypass).
 error: null

@@ -9,12 +9,27 @@ title: >-
   agy models check with a recorded fallback, or a plan check) before the Orca
   tier dispatch wrapper accepts the antigravity platform.
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-04T04:37:40.388+09:00'
 history:
   - at: '2026-12-04T04:37:40.388+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T10:39:09.339+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T10:39:09.362+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-04T10:39:09.383+09:00'
+    from: running
+    to: review
+  - at: '2026-12-04T10:39:09.406+09:00'
+    from: review
+    to: done
+result: >-
+  Owner ruling Q5 implemented in PR #2349 (cd67e8399) — dispatch-time catalog
+  check (agy models, codex debug models) with recorded floor-preserving fallback
+  (fallback-higher / refusal unless --allow-lower).
 error: null

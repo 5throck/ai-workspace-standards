@@ -10,12 +10,27 @@ title: >-
   is cosmetic and resolve fleet-wide with a single adopt-template disposition or
   fix the stub composition so it is stable.
 priority: high
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-03T16:46:31.731+09:00'
 history:
   - at: '2026-12-03T16:46:31.731+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T10:39:09.428+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T10:39:09.450+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-04T10:39:09.472+09:00'
+    from: running
+    to: review
+  - at: '2026-12-04T10:39:09.494+09:00'
+    from: review
+    to: done
+result: >-
+  Landed via PR #2347 (e3f1e6db2,
+  scripts/helpers/agent-frontmatter-equivalence.ts + upgrade-project.ts semantic
+  equivalence handling).
 error: null
