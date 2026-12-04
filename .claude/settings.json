@@ -10,7 +10,20 @@
       "Bash(bun scripts/lifecycle-sync-audit.ts *)",
       "Bash(bun run agent:verify *)",
       "Bash(bun scripts/validate-templates.ts *)",
-      "WebSearch(*)"
+      "WebSearch(*)",
+      "Bash(bun test *)",
+      "Bash(bun scripts/check-generated-content.ts *)",
+      "Bash(bun scripts/typecheck.ts *)",
+      "Bash(bun scripts/verify-scripts.ts *)",
+      "Bash(bun scripts/fleet-list.ts *)",
+      "Bash(bun scripts/verify-skill-graph.ts *)",
+      "Bash(bun scripts/skill-lifecycle-audit.ts *)",
+      "Bash(bun scripts/validate-md-language.ts *)",
+      "mcp__Claude_Browser__find",
+      "mcp__Claude_Browser__get_page_text",
+      "mcp__Claude_Browser__read_page",
+      "mcp__Claude_Browser__read_console_messages",
+      "mcp__ai-workspace-upstream__upstream_request_status"
     ],
     "deny": [
       "Bash(git push --force*)",
