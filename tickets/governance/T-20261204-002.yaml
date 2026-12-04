@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: T-20261204-002
+kind: manual
+title: >-
+  Add an Orca model gate hook that blocks Bash calls to orca agent launch, orca
+  orchestration worker-start and orca worktree create --agent when --model is
+  missing and points to the orca-dispatch wrapper, reusing the tier registry
+  reader of the existing agent-model gate (Orca tier dispatch design, PR-2).
+priority: high
+status: backlog
+attempts: 0
+created_at: '2026-12-04T04:21:54.206+09:00'
+history:
+  - at: '2026-12-04T04:21:54.206+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: T-20261204-003
+kind: manual
+title: >-
+  Document the Orca tier-dispatch rule in AGENTS.md section 3.6 and the PM
+  gateway workflow (tiered work is dispatched through the wrapper under Orca,
+  inline only when the session model meets the tier floor) and extend the model-
+  registry check so the tier-to-effort map cannot drift from the registry (Orca
+  tier dispatch design, PR-3).
+priority: normal
+status: backlog
+attempts: 0
+created_at: '2026-12-04T04:21:54.251+09:00'
+history:
+  - at: '2026-12-04T04:21:54.251+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

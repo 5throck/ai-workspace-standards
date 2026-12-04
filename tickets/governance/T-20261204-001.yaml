@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: T-20261204-001
+kind: manual
+title: >-
+  Add scripts/orca-dispatch.ts: launch Orca-hosted agents with the model and
+  effort derived from the agent's tier (agent tier declaration plus the models
+  registry), refuse when no mapping exists, and append a dispatch evidence line
+  to the day memory log (Orca tier dispatch design, PR-1).
+priority: high
+status: backlog
+attempts: 0
+created_at: '2026-12-04T04:21:54.160+09:00'
+history:
+  - at: '2026-12-04T04:21:54.160+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
