@@ -1,4 +1,38 @@
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-12-04, T-20261202-024 — design
+//          docs/designs/2026-12-04-dev-sync-config-delta-classification-design.md
+//          §3.1): `classifyRepoConfigDelta(delta, ownBranchSection)` — the delta
+//          TIER the 4.88 Arm 1 gate was missing. Every delta FATALed, including
+//          git's OWN switch/checkout bookkeeping: switching to a branch whose
+//          `<branch>.merge`/`<branch>.remote` rows differ writes new rows into
+//          the shared local config — not corruption, yet it blocked the sync
+//          (PR #2345's diagnostic-only fix explicitly deferred this).
+//          benign-concurrent = EVERY added/removed/changed row is exactly
+//          `branch.<subsection>.merge` or `branch.<subsection>.remote` where
+//          `<subsection>` is NOT the run's own branch (captured at snapshot time
+//          via `git branch --show-current` into the new `ownBranch` snapshot
+//          field; subsection matching is EXACT and CASE-SENSITIVE — git config
+//          subsections are case-sensitive, so `branch.A.merge` ≠ own-branch
+//          `a`; dotted subsections `branch.a.b.merge` parse as subsection
+//          `a.b`). Everything else classifies `fatal` fail-closed: core.*, user.*,
+//          remote.*, url.*, credential.*, gpg.*/commit.gpgsign, alias.*,
+//          extensions.*, include.*, any `branch.<own-branch>.*` mutation (the
+//          run's own tracking rows are never benign during a run), any
+//          `branch.<subsection>.*` key other than .merge/.remote, any
+//          `branch.<subsection>` row when ownBranch is unknown (detached HEAD /
+//          legacy snapshot — fatal-conservative per design §7 risk 3), and any
+//          unrecognized namespace. The FATAL path, exit code and wording stay
+//          in the caller verbatim — classification only decides whether the run
+//          reaches it. No skip env var exists for either tier (the no-bypass
+//          contract is preserved; the caller's loud WARN lists every row).
+//          Same version, same design §3.2: `parseWorktreeList(porcelain, cwd)`
+//          — the PURE half of the fresh-worktree bootstrap's detection
+//          (`git worktree list --porcelain` → main / linked / bare-main /
+//          outside; the linked kind exposes the main checkout root as the
+//          mirror --from source; the git spawn stays in dev-sync step 3.865).
+//          `ownBranch` is OPTIONAL on the snapshot type per design §7 risk 3 —
+//          pre-v1.2.0 snapshot literals (test fixtures, replay tooling) omit it
+//          and an absent field behaves exactly like null (fatal-conservative).
 // v1.1.0 (2026-11-09, spec docs/designs/2026-11-09-repo-integrity-mode1-detector-design.md,
 //          T-20261109-002): the FIRST corruption mode of the 2026-11-09 incident gets a
 //          mechanical, fail-closed detector, and the snapshot gains the per-worktree
@@ -274,6 +308,17 @@ export interface RepoConfigSnapshot {
    * behaviorally identical for diffing (no nullable third state; v1.1.0).
    */
   worktreeEntries: string[];
+  /**
+   * v1.2.0: the checked-out branch (`git branch --show-current`, trimmed) at
+   * snapshot time — classifyRepoConfigDelta's own-branch section for the
+   * benign-concurrent tier. null on a detached HEAD or when git fails; an
+   * unknown own branch classifies fatal-conservatively (design §3.1/§7).
+   * OPTIONAL (design §7 risk 3): snapshot literals predating v1.2.0 (test
+   * fixtures, replay tooling) omit it; an absent field behaves exactly like
+   * null — no branch.<subsection> row can be proven foreign, so any branch.*
+   * delta classifies fatal.
+   */
+  ownBranch?: string | null;
 }
 
 /** Structural difference between two snapshots. Empty arrays mean "no change". */
@@ -364,7 +409,14 @@ export function snapshotRepoConfig(root: string = process.cwd()): RepoConfigSnap
     }
   }
 
-  return { root, entries, coreBare, worktreeEntries };
+  // v1.2.0: the run's own branch section for classifyRepoConfigDelta. Empty
+  // output (detached HEAD) or a failed probe → null (fatal-conservative — the
+  // classifier refuses to bless any branch.<subsection> row it cannot prove
+  // foreign).
+  const branch = runGit(["branch", "--show-current"], root);
+  const ownBranch = branch.status === 0 && branch.stdout.trim() !== "" ? branch.stdout.trim() : null;
+
+  return { root, entries, coreBare, worktreeEntries, ownBranch };
 }
 
 interface ParsedConfig {
@@ -429,6 +481,150 @@ export function diffRepoConfig(before: string[], after: string[]): RepoConfigDel
 /** True when a delta carries no change at all. */
 export function isEmptyRepoConfigDelta(delta: RepoConfigDelta): boolean {
   return delta.added.length === 0 && delta.removed.length === 0 && delta.changed.length === 0;
+}
+
+/** How the 4.88 Arm 1 gate treats a non-empty local-scope delta (v1.2.0,
+ * design §3.1).
+ *
+ * - `benign-concurrent`: every row is git's own switch/checkout bookkeeping
+ *   for a FOREIGN branch (`branch.<subsection>.merge` / `.remote` only) — the
+ *   caller downgrades the FATAL to a LOUD WARN block listing every row.
+ * - `fatal`: everything else — the caller keeps its existing FATAL path,
+ *   exit code and wording verbatim. Fail-closed by construction. */
+export type RepoConfigDeltaClassification = "benign-concurrent" | "fatal";
+
+/** The only two `branch.<subsection>.*` keys git's switch/checkout writes. */
+const BENIGN_BRANCH_TRACKING_KEYS = new Set(["merge", "remote"]);
+
+/** Recovers the config key from one delta row. Added/removed rows are
+ * `key=value`; changed rows are `key: <before values> → <after values>`
+ * (diffRepoConfig's format). Config KEYS never contain `:` — the first colon
+ * is always the separator — so a value carrying a colon cannot confuse this. */
+function configKeyOfDeltaRow(row: string): string {
+  const colon = row.indexOf(":");
+  if (colon !== -1) return row.slice(0, colon).trim(); // changed row
+  const eq = row.indexOf("=");
+  return (eq === -1 ? row : row.slice(0, eq)).trim(); // added/removed row (or bare key)
+}
+
+/** True when `key` is exactly `branch.<subsection>.merge|remote` and
+ * `<subsection>` is a FOREIGN branch relative to `ownBranchSection` — git's
+ * own tracking bookkeeping for another branch. Subsection parsing keeps the
+ * canonical git shape (`section.<subsection>.key`: the subsection is the case-
+ * sensitive middle and may itself contain dots — `branch.a.b.merge` has
+ * subsection `a.b`). An unknown own branch (null/"" — detached HEAD or a
+ * legacy snapshot) refuses to bless ANY row (fatal-conservative, design §7). */
+function isForeignBranchTrackingKey(key: string, ownBranchSection: string | null | undefined): boolean {
+  if (ownBranchSection === null || ownBranchSection === undefined || ownBranchSection === "") return false;
+  const parts = key.split(".");
+  if (parts.length < 3) return false;
+  const section = parts[0];
+  const leaf = parts[parts.length - 1];
+  if (section !== "branch") return false;
+  if (!BENIGN_BRANCH_TRACKING_KEYS.has(leaf)) return false;
+  const subsection = parts.slice(1, -1).join(".");
+  if (subsection === "") return false;
+  // Exact, case-sensitive subsection match — `branch.A.merge` is NOT the own
+  // branch `a` (git config subsections are case-sensitive, design §3.1).
+  if (subsection === ownBranchSection) return false;
+  return true;
+}
+
+/**
+ * Classify a non-empty local-scope config delta (v1.2.0, T-20261202-024 —
+ * design docs/designs/2026-12-04-dev-sync-config-delta-classification-design.md
+ * §3.1). `ownBranchSection` is the run's own branch captured at snapshot time
+ * (`RepoConfigSnapshot.ownBranch`, `git branch --show-current`).
+ *
+ * - `benign-concurrent` — EVERY added/removed/changed row is exactly
+ *   `branch.<subsection>.merge` or `branch.<subsection>.remote` with a
+ *   subsection that is NOT the run's own branch. These are git's own
+ *   switch/checkout rows for other branches; the caller prints a LOUD WARN
+ *   block listing every row verbatim (the audit trail answers the PR #2345
+ *   objection — rows are shown, never hidden) and does NOT fail.
+ * - `fatal` — everything else, fail-closed: any `core.*` (core.bare,
+ *   core.hooksPath, …), `user.*`, `remote.*`, `url.*`, `credential.*`,
+ *   `gpg.*` / `commit.gpgsign`, `alias.*`, `extensions.*`, `include.*`, any
+ *   `branch.<own-branch>.*` mutation, any `branch.<subsection>.*` key other
+ *   than `.merge`/`.remote`, any `branch.*` row when the own branch is
+ *   unknown, and any unrecognized namespace.
+ *
+ * Scope note: the caller applies this classifier to the LOCAL scope only —
+ * worktree-scoped (`wt: `) deltas stay FATAL unconditionally, and there is no
+ * environment skip path for either tier.
+ */
+export function classifyRepoConfigDelta(
+  delta: RepoConfigDelta,
+  ownBranchSection: string | null | undefined,
+): RepoConfigDeltaClassification {
+  const keys: string[] = [];
+  for (const line of delta.added) keys.push(configKeyOfDeltaRow(line));
+  for (const line of delta.removed) keys.push(configKeyOfDeltaRow(line));
+  for (const line of delta.changed) keys.push(configKeyOfDeltaRow(line));
+  for (const key of keys) {
+    if (!isForeignBranchTrackingKey(key, ownBranchSection)) return "fatal";
+  }
+  return "benign-concurrent";
+}
+
+/** v1.2.0 (T-20261202-024 design §3.2): what kind of checkout `cwd` is, parsed
+ * from `git worktree list --porcelain` output. PURE — the git spawn stays with
+ * the caller, so the fresh-worktree bootstrap's detection is unit-pinable
+ * without a git fixture. Porcelain shape: repeated blocks of `worktree <path>`
+ * followed by `HEAD <oid>` / `detached` / `bare` / `branch <ref>` lines and
+ * blank-line separators; the FIRST block is always the main worktree (git
+ * guarantee). Paths are compared as exact strings — pass the caller's
+ * realpath'd cwd (git records worktree paths as canonical absolutes). */
+export type WorktreeCheckoutKind = "main" | "linked" | "bare-main" | "outside";
+
+export interface WorktreeCheckoutInfo {
+  kind: WorktreeCheckoutKind;
+  /** The main checkout's root (first porcelain row) when this run is a linked
+   * worktree AND that row is a non-bare checkout — the fresh-worktree
+   * bootstrap's `mirror-store --from` source. null for every other kind. */
+  mainRoot: string | null;
+}
+
+/** git C-quotes worktree paths containing unusual characters (the whole path
+ * in double quotes with backslash escapes); the common escapes are JSON
+ * escapes too, so JSON.parse unquotes. A parse failure falls back to the
+ * raw (quoted) slice — the exact-match comparison then simply misses, which
+ * degrades to "outside" (no bootstrap), never to a wrong mirror source. */
+function unquoteWorktreePath(raw: string): string {
+  if (raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')) {
+    try {
+      return JSON.parse(raw) as string;
+    } catch {
+      return raw.slice(1, -1);
+    }
+  }
+  return raw;
+}
+
+export function parseWorktreeList(porcelain: string, cwd: string): WorktreeCheckoutInfo {
+  const rows: Array<{ path: string; bare: boolean }> = [];
+  let current: { path: string; bare: boolean } | null = null;
+  for (const line of porcelain.split("\n")) {
+    if (line === "") {
+      current = null; // blank line closes one worktree block
+      continue;
+    }
+    if (line.startsWith("worktree ")) {
+      current = { path: unquoteWorktreePath(line.slice("worktree ".length)), bare: false };
+      rows.push(current);
+    } else if (current !== null && line.trim() === "bare") {
+      current.bare = true;
+    }
+    // `HEAD <oid>` / `branch <ref>` / `detached` / `locked <reason>` lines
+    // carry no path or bareness — irrelevant to the checkout-kind question.
+  }
+  if (rows.length === 0 || cwd === "") return { kind: "outside", mainRoot: null };
+  const main = rows[0];
+  if (cwd === main.path) return { kind: main.bare ? "bare-main" : "main", mainRoot: null };
+  const isLinkedRow = rows.slice(1).some((r) => r.path === cwd);
+  if (!isLinkedRow) return { kind: "outside", mainRoot: null };
+  if (main.bare) return { kind: "bare-main", mainRoot: null }; // no main checkout to mirror from
+  return { kind: "linked", mainRoot: main.path };
 }
 
 /**

@@ -9,12 +9,18 @@ title: >-
   manual mirror-store; make 4.88 ignore sibling-branch config keys and let
   dev-sync seed the ticket store in a new worktree.
 priority: normal
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-02T18:58:31.707+09:00'
 history:
   - at: '2026-12-02T18:58:31.707+09:00'
     from: null
     to: backlog
+  - at: '2026-12-04T15:31:18.442+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T15:31:18.464+09:00'
+    from: waiting
+    to: review
 result: null
 error: null

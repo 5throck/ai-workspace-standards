@@ -1,7 +1,39 @@
 #!/usr/bin/env bun
 /**
  * verify-memory.ts — Memory Log Format Verifier
- * @version 1.3.0
+ * @version 1.4.0
+ *
+ * v1.4.0 (T-20261202-018 — design
+ *         docs/designs/2026-12-04-memory-union-fused-block-design.md §3.4):
+ *         fused-block repair + the owner-acknowledge structure baseline, as
+ *         thin CLI flags over the new helpers/memory-structure-fix.ts v1.0.0
+ *         (the design's recommended shape: helper module + thin CLI here):
+ *
+ *   --fix-structure              split every fused block (>= 2
+ *                                `## Session Summary` headings in one
+ *                                `---`-delimited segment) at its embedded
+ *                                heading boundaries, inserting ONLY `---`
+ *                                separator lines; prints the byte diff
+ *                                (before/after sizes + per-split original line
+ *                                numbers); exits NONZERO when any file needed
+ *                                repair so the caller re-runs the gate to
+ *                                confirm. Idempotent: a second run finds
+ *                                nothing to split and exits 0.
+ *   --acknowledge-structure <f>  owner action: record the named file's CURRENT
+ *                                fused-signature hashes into
+ *                                memory/.structure-baseline.json ({ file,
+ *                                hash } pairs). A matching dev-sync step-3.88
+ *                                Arm B fused-heading finding whose file+hash
+ *                                pair is baselined downgrades FATAL to a LOUD
+ *                                WARN (the escape hatch for pre-existing fused
+ *                                history the owner declines to repair); any
+ *                                content change re-arms FATAL. No env skip
+ *                                path exists — this explicit command is the
+ *                                only bypass.
+ *   --prune-baseline             report stale baseline entries (file since
+ *                                repaired — the hash no longer matches
+ *                                anything) as INFO and REMOVE them; without
+ *                                this flag stale entries are stale-harmless.
  *
  * v1.3.0 (U-20261112-007): whole-index link integrity check (Check 3c) — every flat
  *         .md link anywhere in MEMORY.md (Sessions, Meetings, ADRs) must resolve to a
@@ -21,17 +53,28 @@
  * and that MEMORY.md index is in sync with actual files on disk.
  *
  * Usage:
- *   bun scripts/verify-memory.ts --verify    # CI / pre-commit: fail on violations
- *   bun scripts/verify-memory.ts --report    # Human-readable status report
+ *   bun scripts/verify-memory.ts --verify                   # CI / pre-commit: fail on violations
+ *   bun scripts/verify-memory.ts --report                   # Human-readable status report
+ *   bun scripts/verify-memory.ts --fix-structure            # mechanical fused-separator repair
+ *   bun scripts/verify-memory.ts --acknowledge-structure <file>...
+ *   bun scripts/verify-memory.ts --prune-baseline
  *
  * Exit codes:
  *   0 = all checks passed
- *   1 = format violations or orphaned files detected
+ *   1 = format violations, orphaned files, or a file needed --fix-structure repair
  */
 
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { die } from "./lib/error-handling.ts";
+import {
+  acknowledgeFusedSignatures,
+  fixMemoryFileStructure,
+  fusedSignatures,
+  readStructureBaseline,
+  type StructureBaseline,
+} from "./helpers/memory-structure-fix.ts";
+import { isExemptMemoryFile } from "./helpers/memory-union-verify.ts";
 
 // ── Configuration ────────────────────────────────────────────────────────────
 
@@ -329,6 +372,106 @@ function report(): void {
   console.log();
 }
 
+// ── Fix-Structure Mode (v1.4.0, design §3.4.1) ──────────────────────────────
+
+/** Mechanical fused-separator repair over the flat, non-exempt memory logs.
+ * Prints a byte diff (before/after sizes + per-split original line numbers)
+ * per repaired file and returns whether ANY file needed repair — the caller
+ * exits nonzero on true so the subsequent gate run confirms the fix. */
+function fixStructure(): boolean {
+  const memDir = getMemoryDir();
+  if (!existsSync(memDir)) {
+    console.log("ℹ️  memory/ directory not found — nothing to fix");
+    return false;
+  }
+  let repairedAny = false;
+  const files = readdirSync(memDir)
+    .filter((f) => f.endsWith(".md"))
+    .filter((f) => {
+      const rel = `memory/${f}`;
+      return !f.includes("archive") && !isExemptMemoryFile(rel);
+    })
+    .sort();
+  for (const f of files) {
+    const abs = join(memDir, f);
+    const content = readFileSync(abs, "utf-8");
+    if (fusedSignatures(content).length === 0) continue;
+    const res = fixMemoryFileStructure(abs, `memory/${f}`);
+    repairedAny = true;
+    console.log(`🔧 ${res.file}: fused block(s) split — ${res.beforeBytes} → ${res.afterBytes} bytes`);
+    for (const line of res.splits) {
+      console.log(`   inserted '---' separator before original line ${line}`);
+    }
+    console.log(
+      `   re-run the memory gate to confirm (bun scripts/dev-sync.ts or bun scripts/verify-memory.ts --verify)`,
+    );
+  }
+  if (!repairedAny) {
+    console.log("✅ No fused blocks found — nothing to repair");
+  }
+  return repairedAny;
+}
+
+// ── Acknowledge / Prune Baseline Modes (v1.4.0, design §3.4.2) ──────────────
+
+function acknowledgeStructure(files: string[]): void {
+  const memDir = getMemoryDir();
+  if (!existsSync(memDir)) {
+    console.log("ℹ️  memory/ directory not found — nothing to acknowledge");
+    return;
+  }
+  let recorded = 0;
+  for (const arg of files) {
+    const rel = arg.replace(/^memory\//, "");
+    const abs = join(memDir, rel);
+    if (!existsSync(abs)) {
+      console.warn(`⚠️  --acknowledge-structure: no such memory file: ${arg}`);
+      continue;
+    }
+    const label = `memory/${rel}`;
+    const added = acknowledgeFusedSignatures(memDir, label, readFileSync(abs, "utf-8"));
+    if (added.length === 0) {
+      console.log(`ℹ️  ${label}: no fused blocks present — nothing recorded (acknowledging a clean file is a no-op)`);
+      continue;
+    }
+    recorded += added.length;
+    console.log(`📝 ${label}: recorded ${added.length} fused-signature hash(es) into memory/.structure-baseline.json`);
+    for (const sig of added) console.log(`   ${sig.slice(0, 16)}…`);
+  }
+  if (recorded === 0) {
+    console.log("ℹ️  baseline unchanged");
+  } else {
+    console.log(
+      `ℹ️  ${recorded} hash(es) recorded — matching step-3.88 Arm B findings now WARN instead of FATAL; any content change to the fused block re-arms FATAL`,
+    );
+  }
+}
+
+function pruneBaseline(): void {
+  const memDir = getMemoryDir();
+  const baselinePath = join(memDir, ".structure-baseline.json");
+  if (!existsSync(baselinePath)) {
+    console.log("ℹ️  no structure baseline found — nothing to prune");
+    return;
+  }
+  const baseline: StructureBaseline = readStructureBaseline(memDir);
+  let staleTotal = 0;
+  const next: StructureBaseline = { version: 1, entries: {} };
+  for (const [file, sigs] of Object.entries(baseline.entries)) {
+    const abs = join(memDir, file.replace(/^memory\//, ""));
+    const current = new Set(existsSync(abs) ? fusedSignatures(readFileSync(abs, "utf-8")) : []);
+    const live = sigs.filter((s) => current.has(s));
+    const stale = sigs.length - live.length;
+    if (stale > 0) {
+      console.log(`ℹ️  ${file}: ${stale} stale hash(es) (the fused block was repaired or edited)`);
+    }
+    staleTotal += stale;
+    if (live.length > 0) next.entries[file] = live;
+  }
+  writeFileSync(baselinePath, `${JSON.stringify(next, null, 2)}\n`, "utf-8");
+  console.log(`✅ Baseline pruned: ${staleTotal} stale hash(es) removed`);
+}
+
 // ── Entry Point ──────────────────────────────────────────────────────────────
 
 const args = process.argv.slice(2);
@@ -338,12 +481,22 @@ const fileArgs = args.filter((a) => !a.startsWith("--"));
 // Dispatch is import-guarded so unit tests can import the parser helpers without
 // triggering a full verification run.
 if (import.meta.main) {
-  if (args.includes("--report")) {
+  if (args.includes("--fix-structure")) {
+    const repaired = fixStructure();
+    process.exit(repaired ? 1 : 0);
+  } else if (args.includes("--acknowledge-structure")) {
+    acknowledgeStructure(fileArgs);
+  } else if (args.includes("--prune-baseline")) {
+    pruneBaseline();
+  } else if (args.includes("--report")) {
     report();
   } else if (args.includes("--verify") || args.length === 0 || fileArgs.length > 0) {
     const ok = verify(fileArgs.length > 0 ? fileArgs : undefined);
     process.exit(ok ? 0 : 1);
   } else {
-    die(`Usage: bun scripts/verify-memory.ts [--verify | --report] [file...]`, 1);
+    die(
+      `Usage: bun scripts/verify-memory.ts [--verify | --report | --fix-structure | --acknowledge-structure <file>... | --prune-baseline] [file...]`,
+      1,
+    );
   }
 }

@@ -11,12 +11,18 @@ title: >-
   semantics, a matcher that accepts a verbatim restore, a separator auto-repair
   or owner-acknowledge path, and corrected remedy text.
 priority: high
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-02T18:58:31.494+09:00'
 history:
   - at: '2026-12-02T18:58:31.494+09:00'
     from: null
     to: backlog
+  - at: '2026-12-04T15:31:18.393+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T15:31:18.419+09:00'
+    from: waiting
+    to: review
 result: null
 error: null

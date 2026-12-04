@@ -1,4 +1,62 @@
-// @version 1.60.0
+// @version 1.61.1
+// v1.61.1 (2026-12-04, IC-01 fix on the v1.61.0 delivery): the step-3.865
+//          ticket-store wiring drops the static `import type { TryMirrorResult }`
+//          — ticket-store.ts is L0-only and even a type-only static import
+//          trips validate-templates IC-01's static-import scan (the collector
+//          regex cannot know type imports erase at runtime). The result type
+//          is now a local structural mirror beside the step; the runtime
+//          dependency stays the guarded dynamic import with the computed
+//          specifier. No behavior change; the structural pin in
+//          tests/unit/repo-integrity.test.ts now asserts NO static import
+//          survives.
+// v1.61.0 (2026-12-04, T-20261202-018 + T-20261202-024 — designs
+//          docs/designs/2026-12-04-memory-union-fused-block-design.md and
+//          docs/designs/2026-12-04-dev-sync-config-delta-classification-design.md,
+//          both approved per DEC-20261204-01). Four changes:
+//          (1) gate 4.88 Arm 1 CLASSIFIES the local-scope config delta via
+//          repo-integrity v1.2.0 `classifyRepoConfigDelta` (own-branch captured
+//          into the start snapshot by snapshotRepoConfig v1.2.0):
+//          benign-concurrent (every row is `branch.<foreign>.merge|remote` —
+//          git's own switch/checkout bookkeeping written by concurrent
+//          worktrees/agents) prints a LOUD WARN block listing every row
+//          verbatim and does NOT fail; every other delta keeps the EXACT
+//          v1.59.1 FATAL path, wording and exit — the wt: per-worktree scope
+//          stays ANY-delta-FATAL and there is still no environment skip path.
+//          (2) NEW step 3.865 — fresh-worktree ticket-store bootstrap, BEFORE
+//          3.87 and explicitly OUTSIDE the read-only/lock-free 3.x band (the
+//          2026-11-29 AUTO-MIRROR RULING rejected IMPLICIT in-band mirroring;
+//          this step is explicit, bounded and reports as its own step): when
+//          memory/ exists AND `git worktree list --porcelain` says this cwd is
+//          a linked worktree with an existing main checkout AND the 3.87
+//          detector (driftCheck, same definition) finds cited ids resolving
+//          NOWHERE under cwd, remediate ONLY via
+//          ticket-store v1.22.0 `tryMirrorTicketStoreAbsentOnly(mainRoot, cwd)`
+//          — absent-only apply (never overwrites) under the source pair lock
+//          with a 1500ms try-lock; lock occupation skips with guidance (never
+//          wedges); a non-lock mirror failure fails THIS step (distinct from
+//          3.87's verdict; 3.87 detection/exit semantics unchanged). Workspace
+//          config toggle: docs/governance/dev-sync.json
+//          `{"bootstrap_ticket_store": false}` disables; absent file/key
+//          defaults ON; silent on the main checkout.
+//          (3) step 3.88 Arm A remedy (memory-union design §3.3): a finding
+//          group whose merge commit carries a fused block (the
+//          fused-heading finding) now gets the fused-blob remedy — the named
+//          debt is almost certainly the fused blob's second half; insert the
+//          missing `---` before the second `## Session Summary` heading or run
+//          `bun scripts/verify-memory.ts --fix-structure`; do NOT append a
+//          duplicate (satisfies nothing while the blob remains). The
+//          genuinely-absent-block guidance (verbatim restore / restore-file /
+//          mirror-store) is unchanged and still prints for dropped-block
+//          findings.
+//          (4) step 3.88 Arm B (memory-union design §3.4): the FATAL print
+//          names `--fix-structure` as the mechanical repair and
+//          `--acknowledge-structure` as the owner escape hatch; a file whose
+//          ONLY findings are fused-heading AND whose fused signatures are all
+//          covered by memory/.structure-baseline.json (helper
+//          memory-structure-fix v1.0.0 `unacknowledgedFusedSignatures`)
+//          downgrades to a LOUD WARN — any content change re-arms the FATAL,
+//          and an unreadable/malformed baseline fails toward FATAL. No
+//          environment skip path exists for any of it.
 // v1.60.0 (2026-12-03, T-20261203-009): refuse a second dev-sync in any
 // linked worktree by holding a per-repository lock before the config snapshot.
 // Abandoned locks fail closed; other git writers must also coordinate.
@@ -735,18 +793,30 @@ import { localDateISO } from "./lib/local-date.ts";
 import { isAgentMdPath, bumpMechanicalLastUpdated } from "./helpers/agent-mechanical-date-bump.ts";
 import { driftCheck, reportDriftFindings } from "./helpers/ticket-drift.ts";
 import { owedBlocks, parseBlocks, unionScan, wellFormedScan } from "./helpers/memory-union-verify.ts";
+import { unacknowledgedFusedSignatures } from "./helpers/memory-structure-fix.ts";
+// Local structural mirror of ticket-store.ts's TryMirrorResult (v1.61.1):
+// ticket-store.ts is L0-only, and even a TYPE-ONLY static import trips the
+// IC-01 static-import scan (the collector's regex cannot know type imports
+// erase at runtime). The runtime dependency stays the guarded dynamic import
+// below; this local union only types its result.
+type TryMirrorResult =
+  | { ok: true; plan: { copyCount: number; skipCount: number } }
+  | { ok: false; lockOccupied: boolean; reason: string };
 import { classifyWorkspaceHygieneResidue, formatHygieneResidueReport } from "./lib/workspace-hygiene.ts";
 import { formatSpecCheckHint, parseAuditFailLines } from "./lib/audit-fail-hint.ts";
 import {
   assertWorkTreeHealthy,
+  classifyRepoConfigDelta,
   diffRepoConfig,
   formatRepoConfigDeltaRows,
   isEmptyRepoConfigDelta,
+  parseWorktreeList,
   resolveRogueScanBase,
   rogueScanRefusalLines,
   scanRogueCommits,
   snapshotRepoConfig,
   type RepoConfigSnapshot,
+  type WorktreeCheckoutInfo,
 } from "./lib/repo-integrity.ts";
 
 const GREEN = "\x1b[32m";
@@ -1596,6 +1666,132 @@ if (!generatorRun.ok) {
   if (import.meta.main) process.exit(1);
 }
 
+// 3.865 Fresh-worktree ticket-store bootstrap (PRE-FLIGHT — v1.61.0,
+//     T-20261202-024, spec
+//     docs/designs/2026-12-04-dev-sync-config-delta-classification-design.md
+//     §3.2). Placed textually BEFORE 3.87 but explicitly OUTSIDE the
+//     read-only/lock-free 3.x gate band: the 2026-11-29 AUTO-MIRROR RULING
+//     (spec docs/designs/2026-11-29-ticket-store-root-resolution-design.md
+//     §3.3) rejected IMPLICIT in-band mirroring — an implicit mirror would
+//     mutate state and take pair locks inside a read-only band. This step is
+//     that ruling's explicit, bounded counterpart: it reports as its own
+//     step, and 3.87's detection and exit semantics below are untouched (the
+//     gate keeps its single definition of the silent-loss signal).
+//
+//     Trigger (ALL three, evaluated cheap-first): memory/ exists →
+//     `git worktree list --porcelain` classifies this cwd as a LINKED
+//     worktree with an existing main checkout (repo-integrity v1.2.0
+//     parseWorktreeList — the pure parser is unit-pinned; the spawn lives
+//     here) → driftCheck (the SAME detector 3.87 uses, cwd-relative paths)
+//     reports cited ids resolving NOWHERE under cwd (the fresh-worktree
+//     silent-loss signal; a genuinely lost ticket also matches here, but the
+//     absent-only mirror cannot mask it — 3.87 still FATALs it if the main
+//     checkout lacks the ticket too). Remediation is ONLY
+//     tryMirrorTicketStoreAbsentOnly(mainRoot, cwd) (helpers/ticket-store.ts
+//     v1.22.0): apply + absent-only (copies only what the target lacks,
+//     never overwrites) through the canonical source pair lock with a 1500ms
+//     try-lock — lock occupation SKIPS with today's guidance (never wedges,
+//     never waits); any non-lock failure fails THIS step, distinct from
+//     3.87's verdict.
+//
+//     Toggle: docs/governance/dev-sync.json `{"bootstrap_ticket_store":
+//     false}` disables the step (the documented owner escape for manual
+//     mirroring); absent file or key defaults ON; an unreadable file warns
+//     and stays ON (fail toward the default, never silently disabled). The
+//     helper module is loaded through the same guarded dynamic import
+//     ticket-drift uses (computed specifier: ticket-store.ts is L0-only and
+//     absent from delivered L1 trees — where the concern cannot arise anyway,
+//     because the store resolver is absent there too and driftCheck reports
+//     nothing to seed).
+//
+//     Transcript contract: silent on the main checkout and whenever the
+//     worktree probe cannot classify this cwd (the common path adds zero
+//     lines and at most one cheap git read); exactly one line per run in a
+//     linked worktree — disabled / no-seeding-needed / seeded / lock-skip /
+//     failed, each naming the step.
+if (fs.existsSync(path.join("memory"))) {
+  let wtInfo: WorktreeCheckoutInfo | null = null;
+  try {
+    const wtRes = await $`git worktree list --porcelain`.quiet().nothrow();
+    if (wtRes.exitCode === 0) {
+      wtInfo = parseWorktreeList(wtRes.stdout.toString(), fs.realpathSync(process.cwd()));
+    }
+  } catch {
+    wtInfo = null; // no classifiable worktree list → the main-checkout no-op
+  }
+  if (wtInfo !== null && wtInfo.kind !== "main" && wtInfo.kind !== "outside") {
+    const togglePath = path.join(expectedRoot, "docs", "governance", "dev-sync.json");
+    let bootstrapEnabled = true;
+    if (fs.existsSync(togglePath)) {
+      try {
+        const raw = JSON.parse(fs.readFileSync(togglePath, "utf-8")) as Record<string, unknown>;
+        if (raw.bootstrap_ticket_store === false) bootstrapEnabled = false;
+      } catch (err) {
+        console.warn(
+          `${YELLOW}⚠️  Step 3.865: unreadable workspace config docs/governance/dev-sync.json (${String(err)}) — bootstrap_ticket_store stays ON (default)${RESET}`,
+        );
+      }
+    }
+    if (!bootstrapEnabled) {
+      console.log(
+        `${CYAN}ℹ️  Step 3.865: fresh-worktree ticket-store bootstrap disabled by workspace config (bootstrap_ticket_store: false) — step 3.87 remains the authority${RESET}`,
+      );
+    } else if (wtInfo.kind === "linked" && wtInfo.mainRoot !== null && fs.existsSync(wtInfo.mainRoot)) {
+      const preDrift = await driftCheck({
+        memoryDir: path.join("memory"),
+        serviceDir: path.join("tickets"),
+        governanceDir: path.join("tickets", "governance"),
+      });
+      if (preDrift.unresolved.length === 0) {
+        console.log(
+          `${GREEN}✓ Step 3.865: linked worktree — every cited ticket id resolves under this checkout; no seeding needed${RESET}`,
+        );
+      } else {
+        type TryMirrorFn = (sourceRoot: string, targetRoot: string, opts?: { timeoutMs?: number }) => TryMirrorResult;
+        let mirror: TryMirrorFn | null = null;
+        try {
+          const storeSpecifier = "./helpers/ticket-store.ts";
+          const mod = (await import(storeSpecifier)) as { tryMirrorTicketStoreAbsentOnly?: TryMirrorFn };
+          mirror = mod.tryMirrorTicketStoreAbsentOnly ?? null;
+        } catch {
+          mirror = null; // L1 tree without the L0-only store module — guidance below
+        }
+        if (mirror === null) {
+          console.warn(
+            `${YELLOW}⚠️  Step 3.865: ticket-store helper unavailable in this tree — cannot bootstrap; cited ids stay unresolved for step 3.87. Remedy: bun scripts/ticket.ts mirror-store --from ${wtInfo.mainRoot}${RESET}`,
+          );
+        } else {
+          const mirrored = mirror(wtInfo.mainRoot, expectedRoot);
+          if (mirrored.ok) {
+            console.log(
+              `${GREEN}✅ Step 3.865: fresh-worktree ticket-store bootstrap — seeded absent-only from ${wtInfo.mainRoot} (${mirrored.plan.copyCount} file(s) copied, ${mirrored.plan.skipCount} already present; never overwrites)${RESET}`,
+            );
+          } else if (mirrored.lockOccupied) {
+            console.warn(
+              `${YELLOW}⚠️  Step 3.865: the source store's pair lock is held elsewhere — seeding SKIPPED (never wedges). When the other holder finishes, run: bun scripts/ticket.ts mirror-store --from ${wtInfo.mainRoot}${RESET}`,
+            );
+          } else {
+            console.error(
+              `${RED}❌ Step 3.865: FATAL — the fresh-worktree ticket-store bootstrap mirror failed: ${mirrored.reason}${RESET}`,
+            );
+            console.error(
+              `${YELLOW}   This is the bootstrap step's own failure — distinct from step 3.87's verdict below.${RESET}`,
+            );
+            console.error(
+              `${YELLOW}   Manual path: bun scripts/ticket.ts mirror-store --from ${wtInfo.mainRoot}${RESET}`,
+            );
+            if (import.meta.main) process.exit(1);
+          }
+        }
+      }
+    }
+    // kind "bare-main" (linked worktree whose main entry is bare, or cwd IS a
+    // bare main entry): the design's "existing main checkout" precondition
+    // fails — no bootstrap source exists, so the step stays silent here and
+    // 3.87's own guidance (below) remains the authority.
+  }
+}
+
 // 3.87 Ticket-store memory-drift check (BLOCKING — v1.39.0, T-20261104-004
 //     item 3, spec docs/designs/2026-11-04-project-loss-hardening-design.md
 //     §5.3b decision (i)). Every ticket id CITED in memory/*.md
@@ -1685,9 +1881,24 @@ if (fs.existsSync(path.join("memory"))) {
     for (const r of blocking) {
       console.error(`   ${r.file} @ merge ${r.commit.slice(0, 12)}:`);
       for (const f of r.findings) console.error(`     [${f.kind}] ${f.detail}`);
-      console.error(
-        `   Fix: compare git show ${r.commit}:${r.file} against git show ${r.commit}^1:${r.file} and git show ${r.commit}^2:${r.file}; restore the named block(s) INTO ${r.file} in the working tree as separate '---'-delimited block(s), verbatim, then re-run /sync — the repair is committed forward (the session-block replace spares union-owed blocks). For a named block that cites ticket-file repair, prefer the locked path — the workspace-root ticket CLI's restore-file subcommand (ticket.ts restore-file <sourcePath> [storeDir]; byte-identical restore under the ticket pair lock; spec 2026-11-29-ticket-lock-semaphore-v2 §3-C; workspace root only). Running in a fresh git worktree? The live ticket store's gitignored/untracked halves exist only in the checkout they were created in — first bring the store into THIS tree with bun scripts/ticket.ts mirror-store --from <main-checkout-root> (byte-identical, source pair-locked; spec 2026-11-29-ticket-store-root-resolution-design), so the restored blocks' citations resolve at step 3.87.`,
-      );
+      // v1.61.0 (T-20261202-018, memory-union design §3.3): the fused-heading
+      // finding in a merge group means the merge commit's own content carries
+      // a fused block (verifyUnion embeds the strict well-formedness check on
+      // the merged blob) — a named debt block is then almost certainly that
+      // blob's liberated second half, which the strict matcher cannot see.
+      // Remedy: split the blob (one separator), NEVER append a duplicate.
+      const fusedAtMerge = r.findings.some((f) => f.kind === "fused-heading");
+      if (fusedAtMerge) {
+        console.error(
+          `   Fix (fused block): the merge commit's ${r.file} carries a fused block — two '## Session Summary' headings inside one '---'-delimited segment — and the named debt is almost certainly its second half (the liberated parse sees it; the strict parse cannot). Insert the missing '---' separator immediately before the SECOND '## Session Summary' heading (verify placement via git show ${r.commit}:${r.file}), or run bun scripts/verify-memory.ts --fix-structure to split every fused block mechanically (inserts only separator lines, prints the byte diff). Do NOT append a duplicate of the named block — an appended copy satisfies nothing while the fused blob remains, and this gate re-FATALs on the same defect. Then re-run /sync (a separator-split head reports repaired-at-head).`,
+        );
+      }
+      const hasDropped = r.findings.some((f) => f.kind === "dropped-block");
+      if (hasDropped) {
+        console.error(
+          `   Fix: compare git show ${r.commit}:${r.file} against git show ${r.commit}^1:${r.file} and git show ${r.commit}^2:${r.file}; restore the named block(s) INTO ${r.file} in the working tree as separate '---'-delimited block(s), verbatim, then re-run /sync — the repair is committed forward (the session-block replace spares union-owed blocks). For a named block that cites ticket-file repair, prefer the locked path — the workspace-root ticket CLI's restore-file subcommand (ticket.ts restore-file <sourcePath> [storeDir]; byte-identical restore under the ticket pair lock; spec 2026-11-29-ticket-lock-semaphore-v2 §3-C; workspace root only). Running in a fresh git worktree? The live ticket store's gitignored/untracked halves exist only in the checkout they were created in — first bring the store into THIS tree with bun scripts/ticket.ts mirror-store --from <main-checkout-root> (byte-identical, source pair-locked; spec 2026-11-29-ticket-store-root-resolution-design), so the restored blocks' citations resolve at step 3.87.`,
+        );
+      }
     }
     if (import.meta.main) process.exit(1);
   }
@@ -1708,21 +1919,53 @@ if (fs.existsSync(path.join("memory"))) {
     }
   }
   const wf = wellFormedScan({ memoryDir: path.join("memory") });
-  if (wf.length > 0) {
-    console.error(
-      `${RED}✗ Step 3.88: memory structural integrity — ${wf.length} malformed memory log(s) at HEAD${RESET}`,
+  // v1.61.0 (T-20261202-018, memory-union design §3.4.2): split Arm B's
+  // findings by the owner-acknowledge baseline. A file whose ONLY findings
+  // are fused-heading AND whose fused signatures are ALL covered by
+  // memory/.structure-baseline.json downgrades FATAL to a LOUD WARN — the
+  // escape hatch for pre-existing fused history the owner declines to
+  // repair. Any content change to an acknowledged fused block changes its
+  // hash and re-arms the FATAL (unacknowledgedFusedSignatures fails toward
+  // FATAL: an unreadable file or baseline keeps the file in the fatal set).
+  const wfFatal: typeof wf = [];
+  const wfBaselined: typeof wf = [];
+  for (const r of wf) {
+    const nonFused = r.findings.filter((f) => f.kind !== "fused-heading");
+    let unacked: string[] | null = null;
+    try {
+      const rel = r.file.replace(/^memory\//, "");
+      const content = fs.readFileSync(path.join("memory", rel), "utf-8");
+      unacked = unacknowledgedFusedSignatures(path.join("memory"), r.file, content);
+    } catch {
+      unacked = null; // unreadable worktree file → the fatal remainder
+    }
+    if (nonFused.length === 0 && unacked !== null && unacked.length === 0) wfBaselined.push(r);
+    else wfFatal.push(r);
+  }
+  if (wfBaselined.length > 0) {
+    console.log(
+      `${YELLOW}⚠️  Step 3.88: memory structural integrity — ${wfBaselined.length} file(s) with fused-heading finding(s) covered by the owner-acknowledge baseline (WARN — downgraded from FATAL by memory/.structure-baseline.json; any content change to an acknowledged fused block re-arms the FATAL; bun scripts/verify-memory.ts --fix-structure clears the entry for free):${RESET}`,
     );
-    for (const r of wf) {
+    for (const r of wfBaselined) {
+      console.log(`   ${r.file}:`);
+      for (const f of r.findings) console.log(`     [${f.kind}] ${f.detail}`);
+    }
+  }
+  if (wfFatal.length > 0) {
+    console.error(
+      `${RED}✗ Step 3.88: memory structural integrity — ${wfFatal.length} malformed memory log(s) at HEAD${RESET}`,
+    );
+    for (const r of wfFatal) {
       console.error(`   ${r.file}:`);
       for (const f of r.findings) console.error(`     [${f.kind}] ${f.detail}`);
     }
     console.error(
-      `  Fix: repair the named file(s) structurally (restore the missing '---' separator(s) / '## Session Summary' block heading), then re-run /sync.`,
+      `  Fix: run bun scripts/verify-memory.ts --fix-structure — the mechanical repair splits every fused block at its embedded '## Session Summary' boundaries (inserts ONLY '---' separator lines, prints the byte diff, exits nonzero when it repaired anything). For a fused block the owner declines to repair, record the explicit owner-acknowledge baseline instead: bun scripts/verify-memory.ts --acknowledge-structure <file> — the matching finding then prints as the baselined WARN above instead of failing, and any content change re-arms this FATAL. Non-fused structural defects (a missing '## ' block heading / separator-count invariant) still need a manual verbatim repair. Then re-run /sync.`,
     );
     if (import.meta.main) process.exit(1);
   }
   console.log(
-    `${GREEN}✓ Step 3.88: memory union-verify passed (Arm A: ${merges.length} finding group(s), ${blocking.length} blocking / ${historical.length} historical / ${repaired.length} repaired-at-head; Arm B: worktree clean)${RESET}`,
+    `${GREEN}✓ Step 3.88: memory union-verify passed (Arm A: ${merges.length} finding group(s), ${blocking.length} blocking / ${historical.length} historical / ${repaired.length} repaired-at-head; Arm B: worktree clean${wfBaselined.length > 0 ? ` — ${wfBaselined.length} file(s) baselined-WARN` : ""})${RESET}`,
   );
 }
 
@@ -2625,36 +2868,89 @@ if (configSnapshotAtStart) {
     const configDelta = diffRepoConfig(configSnapshotAtStart.entries, configSnapshotAfter.entries);
     const worktreeDelta = diffRepoConfig(configSnapshotAtStart.worktreeEntries, configSnapshotAfter.worktreeEntries);
     const bareChanged = configSnapshotAtStart.coreBare !== configSnapshotAfter.coreBare;
+    // v1.61.0 (T-20261202-024, design docs/designs/2026-12-04-dev-sync-config-delta-classification-design.md
+    // §3.1): classify the LOCAL scope delta. benign-concurrent = every
+    // added/removed/changed row is exactly `branch.<subsection>.merge|remote`
+    // with a subsection that is NOT this run's own branch (captured into the
+    // start snapshot by snapshotRepoConfig v1.2.0 via `git branch
+    // --show-current`) — git's own switch/checkout bookkeeping for other
+    // branches, written into the shared local config by concurrent
+    // worktrees/agents. That tier downgrades the FATAL to a LOUD WARN block
+    // listing every row verbatim (the PR #2345 objection is answered by
+    // visibility: rows are shown, never hidden) and does NOT fail. Everything
+    // else classifies fatal fail-closed and keeps the EXACT FATAL path,
+    // wording and exit below, verbatim. The wt: per-worktree scope and an
+    // effective core.bare flip stay ANY-delta-FATAL unconditionally
+    // (worktree-scoped rows are never benign — that scope is how the
+    // historical corruption surfaced). An unknown own branch (detached HEAD /
+    // legacy snapshot) refuses to bless ANY branch.* row. There is still NO
+    // environment skip path for either tier.
+    const localClassification = classifyRepoConfigDelta(configDelta, configSnapshotAtStart.ownBranch);
+    const benignConcurrent =
+      localClassification === "benign-concurrent" && isEmptyRepoConfigDelta(worktreeDelta) && !bareChanged;
     if (!isEmptyRepoConfigDelta(configDelta) || !isEmptyRepoConfigDelta(worktreeDelta) || bareChanged) {
-      console.error(`${RED}❌ Step 4.88: FATAL — the REPOSITORY git config changed during the test steps.${RESET}`);
-      console.error(
-        `${YELLOW}   The snapshots cannot identify the writer; a spawned child or another worktree may be responsible.${RESET}`,
-      );
-      console.error(`${YELLOW}   Investigate the delta below before retrying; the change is repo-wide because${RESET}`);
-      console.error(
-        `${YELLOW}   worktrees share the main .git/config (2026-11-09 repository-config corruption incident).${RESET}`,
-      );
-      for (const line of configDelta.added) console.error(`${RED}   + ${line}${RESET}`);
-      for (const line of configDelta.removed) console.error(`${RED}   - ${line}${RESET}`);
-      for (const line of configDelta.changed) console.error(`${RED}   ~ ${line}${RESET}`);
-      // Per-worktree scope rows (v1.46.0): the `wt: ` prefix names the scope that moved.
-      for (const line of formatRepoConfigDeltaRows(worktreeDelta, "wt: ")) {
-        console.error(`${RED}   ${line}${RESET}`);
-      }
-      if (bareChanged) {
+      if (benignConcurrent) {
+        // ── Arm 1 benign-concurrent tier: LOUD WARN, run proceeds (v1.61.0) ──
+        const benignRowCount = configDelta.added.length + configDelta.removed.length + configDelta.changed.length;
         console.error(
-          `${RED}   ~ core.bare (effective): ${configSnapshotAtStart.coreBare ?? "(unset)"} → ${configSnapshotAfter.coreBare ?? "(unset)"}${RESET}`,
+          `${YELLOW}⚠️  Step 4.88: [CONFIG-DELTA][BENIGN-CONCURRENT] — ${benignRowCount} local git config row(s) changed during the test steps; classified benign — proceeding (WARN, not FATAL).${RESET}`,
         );
-      }
-      if (configSnapshotAfter.coreBare === "true") {
-        console.error(`${YELLOW}   Repair: git config --local core.bare false${RESET}`);
-      }
-      console.error(
-        `${YELLOW}   If a spawned test caused the change, use scripts/lib/git-env.ts (gitCleanEnvForShell for Bun Shell,${RESET}`,
-      );
-      console.error(`${YELLOW}   gitCleanEnv for spawnSync), then re-run /sync. Spec: design §11.${RESET}`);
-      if (import.meta.main) {
-        process.exit(1);
+        console.error(
+          `${YELLOW}   Every row below is branch.<other-branch>.merge or branch.<other-branch>.remote — git's own${RESET}`,
+        );
+        console.error(
+          `${YELLOW}   upstream-tracking bookkeeping for a branch OTHER than this run's (${configSnapshotAtStart.ownBranch ?? "(unknown)"}),${RESET}`,
+        );
+        console.error(
+          `${YELLOW}   recorded when a concurrent worktree or agent switched branches (worktrees share the main${RESET}`,
+        );
+        console.error(
+          `${YELLOW}   .git/config). Rows are listed verbatim for audit — nothing is hidden: any row outside${RESET}`,
+        );
+        console.error(
+          `${YELLOW}   the two trusted keys in a foreign section, any mutation of THIS run's branch section, and${RESET}`,
+        );
+        console.error(
+          `${YELLOW}   any core/user/remote/url/credential/gpg/alias/extensions/include row still classifies${RESET}`,
+        );
+        console.error(`${YELLOW}   fatal and blocks the sync (no environment skip path exists).${RESET}`);
+        for (const line of configDelta.added) console.error(`${YELLOW}   + ${line}${RESET}`);
+        for (const line of configDelta.removed) console.error(`${YELLOW}   - ${line}${RESET}`);
+        for (const line of configDelta.changed) console.error(`${YELLOW}   ~ ${line}${RESET}`);
+        console.error(`${YELLOW}   Audit the full local config anytime with: git config --local --list${RESET}`);
+      } else {
+        console.error(`${RED}❌ Step 4.88: FATAL — the REPOSITORY git config changed during the test steps.${RESET}`);
+        console.error(
+          `${YELLOW}   The snapshots cannot identify the writer; a spawned child or another worktree may be responsible.${RESET}`,
+        );
+        console.error(
+          `${YELLOW}   Investigate the delta below before retrying; the change is repo-wide because${RESET}`,
+        );
+        console.error(
+          `${YELLOW}   worktrees share the main .git/config (2026-11-09 repository-config corruption incident).${RESET}`,
+        );
+        for (const line of configDelta.added) console.error(`${RED}   + ${line}${RESET}`);
+        for (const line of configDelta.removed) console.error(`${RED}   - ${line}${RESET}`);
+        for (const line of configDelta.changed) console.error(`${RED}   ~ ${line}${RESET}`);
+        // Per-worktree scope rows (v1.46.0): the `wt: ` prefix names the scope that moved.
+        for (const line of formatRepoConfigDeltaRows(worktreeDelta, "wt: ")) {
+          console.error(`${RED}   ${line}${RESET}`);
+        }
+        if (bareChanged) {
+          console.error(
+            `${RED}   ~ core.bare (effective): ${configSnapshotAtStart.coreBare ?? "(unset)"} → ${configSnapshotAfter.coreBare ?? "(unset)"}${RESET}`,
+          );
+        }
+        if (configSnapshotAfter.coreBare === "true") {
+          console.error(`${YELLOW}   Repair: git config --local core.bare false${RESET}`);
+        }
+        console.error(
+          `${YELLOW}   If a spawned test caused the change, use scripts/lib/git-env.ts (gitCleanEnvForShell for Bun Shell,${RESET}`,
+        );
+        console.error(`${YELLOW}   gitCleanEnv for spawnSync), then re-run /sync. Spec: design §11.${RESET}`);
+        if (import.meta.main) {
+          process.exit(1);
+        }
       }
     } else {
       console.log(`${GREEN}✓ Step 4.88: repository config unchanged across the test steps${RESET}`);
