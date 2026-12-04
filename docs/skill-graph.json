@@ -8347,7 +8347,7 @@
         "templates/co-safety/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 6,
+        "sessions": 5,
         "last_used": "2026-12-04"
       }
     },
@@ -8819,7 +8819,7 @@
         "templates/common/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 6,
+        "sessions": 5,
         "last_used": "2026-12-04"
       }
     },
@@ -9257,8 +9257,8 @@
       "name": "project-review",
       "scope": "root",
       "capability": "project-review",
-      "content_hash": "c41bed0fed2db0f8",
-      "version": "1.3.3",
+      "content_hash": "9a22a7e4e56d11c4",
+      "version": "1.3.4",
       "mirrors": [
         "skills/project-review/SKILL.md",
         "templates/common/skills/project-review/SKILL.md",
@@ -9515,7 +9515,7 @@
         ".hermes/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 6,
+        "sessions": 5,
         "last_used": "2026-12-04"
       }
     },

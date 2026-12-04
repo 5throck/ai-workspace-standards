@@ -234,7 +234,7 @@
 | `root/platform-command-lifecycle-manager` | L0 | 1.1.1 | — | — | — | — | — |
 | `root/platform-skill-lifecycle-manager` | L0 | 1.1.1 | — | — | — | — | — |
 | `root/project-resync` | L0 | 1.11.2 | — | — | root/project-review (composes_with), root/project-to-variant, root/sync (composes_with), root/upgrade-project (follows) | — | — |
-| `root/project-review` | L0 | 1.3.3 | — | — | — | — | — |
+| `root/project-review` | L0 | 1.3.4 | — | — | — | — | — |
 | `root/project-to-variant` | L0 | 1.3.2 | — | — | root/promote-variant (composes_with) | — | — |
 | `root/promote-variant` | L0 | 1.4.2 | — | — | root/create-variant (follows), root/sync (follows) | — | — |
 | `root/release-template` | L0 | 1.0.0 | — | — | root/promote-variant | — | — |
@@ -967,7 +967,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 | `i18n-audit` | skill | divergence | co-price@2.1.0 #6dd3845c; common@1.0.2 #b5259cc8 |
 | `i18n-layout` | skill | divergence | co-work@1.1.2 #55cc9f30; common@1.1.1 #67b31c6f |
 | `pdf-export` | skill | divergence | co-deck@2.2.2 #973ec17c; co-price@1.1.0 #e11de512 |
-| `project-review` | skill | divergence | co-safety@1.3.5 #316f08d7; co-work@1.3.4 #ebff7ac9; root@1.3.3 #c41bed0f |
+| `project-review` | skill | version-drift | co-safety@1.3.5 #316f08d7; co-work@1.3.4 #ebff7ac9; root@1.3.4 #9a22a7e4 |
 | `script-lifecycle-manager` | skill | version-drift | co-safety@1.2.3 #a1d0eae5; root@1.2.3 #219618bf |
 | `skill-lifecycle-manager` | skill | version-drift | co-safety@1.5.2 #0d3c898e; root@1.5.2 #0cadfa10 |
 | `sync` | skill | version-drift | co-safety@1.11.1 #19f83ef1; common@1.11.1 #8cef0e2b; root@1.11.1 #150993e4 |
@@ -1022,7 +1022,7 @@ Inferred from procedure steps that cite the skill and are owned via `step_by_age
 
 ## Skill Usage (E3)
 
-Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-04), window 90 days. Skill nodes with usage: 6.
+Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-05), window 90 days. Skill nodes with usage: 6.
 
 - **used-but-unlinked** (usage > 0, no `used_by`) (4): co-safety/script-lifecycle-manager, co-safety/sync, root/decision-write-integrity, root/sync
 - **unused** (0 sessions in 90 days) (242): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design, co-deck/html-build, co-deck/pdf-export, co-deck/prep-pdf … and 202 more
