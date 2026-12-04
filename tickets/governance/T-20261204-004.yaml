@@ -9,12 +9,29 @@ title: >-
   report a blocked launch instead of waiting (Orca tier dispatch design, open
   question 3).
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-04T04:21:54.295+09:00'
 history:
   - at: '2026-12-04T04:21:54.295+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T21:58:21.050+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T21:58:21.077+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-04T23:09:08.640+09:00'
+    from: review
+    to: done
+result: >-
+  LANDED via PR #2353 (squash c093a9b4f): orca-dispatch.ts + lib v1.1.0 per
+  docs/designs/2026-12-04-orca-codex-unattended-launch-design.md — post-dispatch
+  worker-show probe (3x) classifying observation.agentWait; exit 3
+  BLOCKED_NEEDS_HUMAN with trust-once fix instructions; --launch-timeout-ms with
+  parked-launch reclassification; evidence JSONL blocked/evidenceKind/hooksHash;
+  sha256 hooks.json+graft re-arm warning vs last unblocked launch. 31/31 unit
+  tests. Trust-once documented in design §3.1; pm-gateway-workflow doc note is a
+  small follow-up.
 error: null

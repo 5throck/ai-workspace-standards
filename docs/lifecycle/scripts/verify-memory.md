@@ -3,9 +3,9 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.3.0
+- **Version**: 1.4.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-11-13
+- **Last Updated**: 2026-12-04
 - **Last Reviewer**: pm
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort.
 
@@ -17,6 +17,7 @@
 
 | Date | From | To | Reason | Approver |
 |------|------|-----|---------|----------|
+| 2026-12-04 | production | production | v1.4.0 (T-20261202-018, design docs/designs/2026-12-04-memory-union-fused-block-design.md §3.4): fused-block repair + the owner-acknowledge structure baseline as thin CLI flags over helpers/memory-structure-fix.ts v1.0.0 (the design's recommended helper-module + thin-CLI shape) — `--fix-structure` (split every fused block, inserting ONLY `---` separators; byte diff printed; exits nonzero when anything was repaired so the caller re-runs the gate; idempotent), `--acknowledge-structure <file>...` (record current fused-signature hashes into memory/.structure-baseline.json; matching dev-sync step-3.88 Arm B findings then WARN instead of FATAL; clean files record nothing) and `--prune-baseline` (stale entries reported INFO and removed). No environment skip path — the explicit owner command is the only bypass. Pinned by FU-T7/FU-T8 in tests/unit/memory-union-verify.test.ts. | automation-engineer |
 | 2026-11-13 | production | production | v1.3.0 (U-20261112-007, spec docs/designs/2026-11-13-memory-index-link-validator-design.md): whole-index link integrity check (Check 3c) — every flat .md link anywhere in MEMORY.md (Sessions, Meetings, ADRs) must resolve to a file in memory/; missing targets WARN with a count, deduped against Check 3b's Sessions ERRORs. Archive/… and ../docs/… escapes plus fragment anchors out of scope. New exported findMissingIndexLinks() pinned by tests/unit/verify-memory-dead-links.test.ts v1.1.0. L0+L1 mirror updated verbatim; both SCRIPTS.md registries bumped to 1.3.0. | automation-engineer |
 | 2026-09-09 | — | production | v1.2.0 (T-20260909-002, record backfilled at seed time): reverse dead-link check — MEMORY.md Sessions rows whose session log no longer exists are ERRORS; CLI dispatch import-guarded for unit tests. | automation-engineer |
 

@@ -50,9 +50,11 @@ import {
   REPO_INTEGRITY_INCIDENT_REF,
   ROGUE_IDENTITY_EMAIL_PATTERNS,
   assertWorkTreeHealthy,
+  classifyRepoConfigDelta,
   diffRepoConfig,
   filterRogueCommits,
   isEmptyRepoConfigDelta,
+  parseWorktreeList,
   resolveRogueScanBase,
   rogueScanRefusalLines,
   scanRogueCommits,
@@ -166,6 +168,152 @@ describe("diffRepoConfig", () => {
   });
 });
 
+// ── 1b. Delta classification pins (v1.2.0, T-20261202-024 design §3.1) ──────
+
+describe("classifyRepoConfigDelta (v1.2.0, T-20261202-024 design §3.1)", () => {
+  const delta = (partial: Partial<{ added: string[]; removed: string[]; changed: string[] }> = {}) => ({
+    added: partial.added ?? [],
+    removed: partial.removed ?? [],
+    changed: partial.changed ?? [],
+  });
+
+  test("a sibling branch's tracking rows added during the run classify benign-concurrent", () => {
+    // git's own `git switch <other>` bookkeeping: the NEW branch's merge/remote
+    // rows land in the shared local config while this run sits on its own branch.
+    const d = delta({ added: ["branch.other.merge=refs/heads/other", "branch.other.remote=origin"] });
+    expect(classifyRepoConfigDelta(d, "main")).toBe("benign-concurrent");
+  });
+
+  test("a sibling branch's rows REMOVED (branch deletion) classify benign-concurrent too", () => {
+    const d = delta({ removed: ["branch.gone.remote=origin", "branch.gone.merge=refs/heads/gone"] });
+    expect(classifyRepoConfigDelta(d, "main")).toBe("benign-concurrent");
+  });
+
+  test("a sibling branch's row VALUE-SET change (changed-row format) classifies benign-concurrent", () => {
+    const d = delta({ changed: ["branch.other.merge: refs/heads/a → refs/heads/b"] });
+    expect(classifyRepoConfigDelta(d, "main")).toBe("benign-concurrent");
+  });
+
+  test("a value carrying a colon cannot masquerade as another key (changed-row separator)", () => {
+    // configKeyOfDeltaRow takes the FIRST colon; a fetch refspec value with a
+    // colon must not confuse the parse. A foreign branch.*.fetch is NOT one of
+    // the two trusted keys anyway → fatal.
+    const d = delta({ changed: ["branch.other.fetch: +refs/heads/*:refs/remotes/other/* → +refs/tags/*:refs/tags/other/*"] });
+    expect(classifyRepoConfigDelta(d, "main")).toBe("fatal");
+  });
+
+  test("the run's OWN branch tracking rows are never benign (branch.<own>.merge change → fatal)", () => {
+    const d = delta({ changed: ["branch.main.merge: refs/heads/main → refs/heads/other"] });
+    expect(classifyRepoConfigDelta(d, "main")).toBe("fatal");
+  });
+
+  test("core.hooksPath added → fatal (fail-closed namespace)", () => {
+    const d = delta({ added: ["core.hooksPath=.githooks"] });
+    expect(classifyRepoConfigDelta(d, "main")).toBe("fatal");
+  });
+
+  test("user.name changed → fatal", () => {
+    const d = delta({ changed: ["user.name: a → b"] });
+    expect(classifyRepoConfigDelta(d, "main")).toBe("fatal");
+  });
+
+  test("dotted subsections parse as subsection a.b — foreign relative to own branch a", () => {
+    // git config: `branch.a.b.merge` is section `branch`, subsection `a.b`
+    // (case-sensitive, dot-bearing), key `merge`. Own branch `a` is a
+    // DIFFERENT subsection.
+    const d = delta({ added: ["branch.a.b.merge=refs/heads/a/b"] });
+    expect(classifyRepoConfigDelta(d, "a")).toBe("benign-concurrent");
+    // The exact own subsection a.b is never benign during its own run.
+    expect(classifyRepoConfigDelta(d, "a.b")).toBe("fatal");
+  });
+
+  test("subsection matching is exact and CASE-SENSITIVE (branch.A.merge ≠ own branch a)", () => {
+    const d = delta({ added: ["branch.A.merge=refs/heads/A"] });
+    expect(classifyRepoConfigDelta(d, "a")).toBe("benign-concurrent");
+    expect(classifyRepoConfigDelta(d, "A")).toBe("fatal");
+  });
+
+  test("an unknown own branch (detached HEAD / legacy snapshot) blesses NO branch row", () => {
+    const d = delta({ added: ["branch.other.merge=refs/heads/other"] });
+    expect(classifyRepoConfigDelta(d, null)).toBe("fatal");
+    expect(classifyRepoConfigDelta(d, undefined)).toBe("fatal");
+    expect(classifyRepoConfigDelta(d, "")).toBe("fatal");
+  });
+
+  test("any branch.<subsection> key other than .merge/.remote is fatal — even in a foreign section", () => {
+    const d = delta({ added: ["branch.other.description=sibling note"] });
+    expect(classifyRepoConfigDelta(d, "main")).toBe("fatal");
+  });
+
+  test("one fatal row among many benign rows fails the whole delta (every-row rule)", () => {
+    const d = delta({
+      added: ["branch.other.merge=refs/heads/other", "branch.other.remote=origin"],
+      changed: ["user.email: a → b"],
+    });
+    expect(classifyRepoConfigDelta(d, "main")).toBe("fatal");
+  });
+
+  test("an empty delta classifies benign-concurrent vacuously (the caller's emptiness check gates first)", () => {
+    expect(classifyRepoConfigDelta(delta(), "main")).toBe("benign-concurrent");
+  });
+
+  test("unrecognized namespaces stay fatal (url/insteadOf, include.path, alias.* sampling)", () => {
+    for (const row of ["url.ssh://git@github.com/.insteadOf=https://github.com/", "include.path=~/.gitconfig", "alias.co=checkout"]) {
+      expect(classifyRepoConfigDelta(delta({ added: [row] }), "main")).toBe("fatal");
+    }
+  });
+});
+
+// ── 1c. Worktree-list parse pins (v1.2.0, T-20261202-024 design §3.2) ───────
+
+describe("parseWorktreeList (v1.2.0, T-20261202-024 design §3.2 — pure detection)", () => {
+  const MAIN = join("/repo", "main");
+  const LINKED = join("/repo", "wt1");
+
+  const porcelainTwo = [
+    `worktree ${MAIN}`,
+    "HEAD 1111111111111111111111111111111111111111",
+    "branch refs/heads/main",
+    "",
+    `worktree ${LINKED}`,
+    "HEAD 2222222222222222222222222222222222222222",
+    "branch refs/heads/feat/x",
+    "",
+  ].join("\n");
+
+  test("the main checkout itself: kind main, no mirror source", () => {
+    expect(parseWorktreeList(porcelainTwo, MAIN)).toEqual({ kind: "main", mainRoot: null });
+  });
+
+  test("a linked worktree: kind linked, mainRoot = the FIRST porcelain row", () => {
+    expect(parseWorktreeList(porcelainTwo, LINKED)).toEqual({ kind: "linked", mainRoot: MAIN });
+  });
+
+  test("a detached linked worktree (no branch line) is still linked", () => {
+    const detached = [`worktree ${MAIN}`, "HEAD 1111111111111111111111111111111111111111", "branch refs/heads/main", "", `worktree ${LINKED}`, "HEAD 2222222222222222222222222222222222222222", "detached", ""].join("\n");
+    expect(parseWorktreeList(detached, LINKED)).toEqual({ kind: "linked", mainRoot: MAIN });
+  });
+
+  test("a bare main entry leaves NO main checkout to mirror from (bare-main)", () => {
+    const bare = [`worktree /repo/bare.git`, "bare", "", `worktree ${LINKED}`, "HEAD 2222222222222222222222222222222222222222", "branch refs/heads/feat/x", ""].join("\n");
+    expect(parseWorktreeList(bare, LINKED)).toEqual({ kind: "bare-main", mainRoot: null });
+    // Running INSIDE the bare entry is bare-main too (no checkout exists there).
+    expect(parseWorktreeList(bare, "/repo/bare.git")).toEqual({ kind: "bare-main", mainRoot: null });
+  });
+
+  test("empty porcelain, an unlisted cwd, or an empty cwd → outside (no bootstrap)", () => {
+    expect(parseWorktreeList("", LINKED)).toEqual({ kind: "outside", mainRoot: null });
+    expect(parseWorktreeList(porcelainTwo, "/somewhere/else")).toEqual({ kind: "outside", mainRoot: null });
+    expect(parseWorktreeList(porcelainTwo, "")).toEqual({ kind: "outside", mainRoot: null });
+  });
+
+  test("git C-quoted worktree paths (spaces) unquote before the exact match", () => {
+    const spaced = join("/tmp", "my repo");
+    const quoted = [`worktree "${spaced}"`, "HEAD 1111111111111111111111111111111111111111", "branch refs/heads/main", ""].join("\n");
+    expect(parseWorktreeList(quoted, spaced)).toEqual({ kind: "main", mainRoot: null });
+  });
+});
+
 // ── 2. Fixture integration ──────────────────────────────────────────────────
 
 describe("snapshotRepoConfig", () => {
@@ -242,6 +390,7 @@ describe("repoConfigGuardVerdict", () => {
     entries,
     coreBare,
     worktreeEntries,
+    ownBranch: null,
   });
 
   test("an unchanged snapshot pair is accepted", () => {
@@ -740,6 +889,102 @@ describe("dev-sync step-4.88 Arm-2 placement (design §6.1 structural pin)", () 
     // The Arm-2 section must consult no environment variable — no skip path.
     const arm2Block = gateBlock.slice(gateBlock.indexOf("const baseResolution = resolveRogueScanBase(expectedRoot)"));
     expect(arm2Block).not.toContain("process.env");
+  });
+});
+
+describe("dev-sync v1.61.0 wiring (T-20261202-018 + T-20261202-024 structural pins)", () => {
+  const devSync = Bun.file(join(REPO_ROOT, "scripts", "dev-sync.ts")).text();
+
+  test("step 3.865 (fresh-worktree store bootstrap) exists BEFORE the 3.87 gate block", async () => {
+    const src = await devSync;
+    const step3865Idx = src.indexOf("3.865 Fresh-worktree ticket-store bootstrap");
+    const step387Idx = src.indexOf("3.87 Ticket-store memory-drift check");
+    expect(step3865Idx).toBeGreaterThan(-1);
+    expect(step387Idx).toBeGreaterThan(-1);
+    expect(step3865Idx).toBeLessThan(step387Idx);
+  });
+
+  test("3.865 remediates ONLY via the try-lock absent-only mirror, skips on lock occupation, never wedges", async () => {
+    const src = await devSync;
+    const start = src.indexOf("3.865 Fresh-worktree ticket-store bootstrap");
+    const end = src.indexOf("3.87 Ticket-store memory-drift check");
+    const step = src.slice(start, end);
+    // The bounded remediation entry point (ticket-store v1.22.0) + absent-only
+    // semantics + the source pair lock's short try-lock deadline.
+    expect(step).toContain("tryMirrorTicketStoreAbsentOnly");
+    expect(step).toContain("absent-only");
+    expect(step).toContain("timeoutMs");
+    // Lock occupation = skip + guidance naming today's manual command.
+    expect(step).toContain("lockOccupied");
+    expect(step).toContain("mirror-store --from");
+    // A non-lock failure fails THIS step, distinct from 3.87's verdict.
+    expect(step).toContain("Step 3.865: FATAL");
+    // The trigger uses the same detector as 3.87 and the pure porcelain parser.
+    expect(step).toContain("driftCheck");
+    expect(step).toContain("parseWorktreeList");
+    // The store module is loaded through the guarded computed specifier —
+    // NO static import of the L0-only helper survives in the source, not even
+    // a type-only one (IC-01's static-import scan cannot know type imports
+    // erase at runtime, so v1.61.1 replaced it with a local structural mirror
+    // of TryMirrorResult; the dynamic load happens inside the step).
+    expect(step).toContain('"./helpers/ticket-store.ts"');
+    expect(src).not.toMatch(/import( type)? \{[^}]*\} from "\.\/helpers\/ticket-store\.ts"/);
+    expect(src).toContain("type TryMirrorResult =");
+    // Workspace-config toggle with default ON.
+    expect(step).toContain("bootstrap_ticket_store");
+    expect(step).toContain("docs");
+    expect(step).toContain("governance");
+    expect(step).toContain("dev-sync.json");
+    // No environment skip path anywhere in the step.
+    expect(step).not.toContain("process.env");
+  });
+
+  test("4.88 Arm 1 classifies the local delta; the benign tier warns LOUDLY and never exits; fatal keeps the wording", async () => {
+    const src = await devSync;
+    expect(src).toContain("classifyRepoConfigDelta(configDelta, configSnapshotAtStart.ownBranch)");
+    const benignStart = src.indexOf("if (benignConcurrent) {");
+    const benignEnd = src.indexOf("} else {", benignStart);
+    expect(benignStart).toBeGreaterThan(-1);
+    expect(benignEnd).toBeGreaterThan(benignStart);
+    const benignBlock = src.slice(benignStart, benignEnd);
+    expect(benignBlock).toContain("[CONFIG-DELTA][BENIGN-CONCURRENT]");
+    expect(benignBlock).toContain("upstream-tracking bookkeeping");
+    // The WARN tier lists every row verbatim and does NOT fail.
+    expect(benignBlock).toContain("configDelta.added");
+    expect(benignBlock).toContain("configDelta.removed");
+    expect(benignBlock).toContain("configDelta.changed");
+    expect(benignBlock).not.toContain("process.exit");
+    // The fatal branch keeps the exact FATAL wording, and the wt: scope rows
+    // stay OUTSIDE the benign branch (any-delta-FATAL preserved).
+    const elseBlock = src.slice(benignEnd, src.indexOf("// ── Arm 2", benignEnd));
+    expect(elseBlock).toContain("FATAL — the REPOSITORY git config changed during the test steps");
+    expect(elseBlock).toContain("formatRepoConfigDeltaRows(worktreeDelta");
+    expect(elseBlock).toContain("process.exit(1)");
+  });
+
+  test("3.88 Arm A remedy: fused blobs point at separator insertion / --fix-structure, never a duplicate append", async () => {
+    const src = await devSync;
+    const start = src.indexOf("const GATE_3_88_ACTIVATED_AT");
+    const end = src.indexOf("3.89 Skill-graph pre-convergence");
+    const gate = src.slice(start, end);
+    expect(gate).toContain("fused-heading");
+    expect(gate).toContain("verify-memory.ts --fix-structure");
+    expect(gate).toContain("Do NOT append a duplicate");
+    expect(gate).toContain("repaired-at-head");
+    // The genuinely-absent-block guidance stays intact.
+    expect(gate).toContain("restore-file");
+    expect(gate).toContain("mirror-store --from <main-checkout-root>");
+  });
+
+  test("3.88 Arm B: baseline downgrade wiring and the acknowledge escape hatch are named", async () => {
+    const src = await devSync;
+    const start = src.indexOf("const GATE_3_88_ACTIVATED_AT");
+    const end = src.indexOf("3.89 Skill-graph pre-convergence");
+    const gate = src.slice(start, end);
+    expect(gate).toContain("unacknowledgedFusedSignatures");
+    expect(gate).toContain("wfBaselined");
+    expect(gate).toContain("--acknowledge-structure");
+    expect(gate).toContain("structure-baseline");
   });
 });
 

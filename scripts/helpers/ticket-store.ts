@@ -1,5 +1,23 @@
 #!/usr/bin/env bun
-// @version 1.21.0
+// @version 1.22.0
+// v1.22.0 (2026-12-04, T-20261202-024 — design
+//          docs/designs/2026-12-04-dev-sync-config-delta-classification-design.md
+//          §3.2): `tryMirrorTicketStoreAbsentOnly(sourceRoot, targetRoot,
+//          opts?)` — the bounded try-lock entry point the dev-sync
+//          fresh-worktree bootstrap step consumes. Same absent-only apply as
+//          `mirrorTicketStore(..., { apply: true, absentOnly: true })` through
+//          the SAME canonical pair lock, but the lock acquisition runs under a
+//          SHORT deadline (default 1500ms) instead of the 5s fail-closed
+//          default: on lock occupation the call reports
+//          `{ ok:false, lockOccupied:true }` with the underlying error text and
+//          the caller prints guidance and skips (never wedges, never waits
+//          indefinitely). No new lock implementation — the entry point
+//          temporarily bounds TICKET_LOCK_TIMEOUT_MS around the one synchronous
+//          apply and restores it in a finally, so acquisition/backoff/stale
+//          semantics stay byte-identical to the canonical path. Any NON-lock
+//          failure (source store missing, overlap guard, copy error) is
+//          reported as `{ ok:false, lockOccupied:false }` — the caller treats
+//          it as the step's own failure, distinct from a skip.
 // v1.21.0 (2026-12-02): classify writes and record content receipts per ADR-0110.
 // v1.20.0 (2026-11-29, T-20261129-028 — spec
 //          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
@@ -1914,6 +1932,46 @@ export function mirrorTicketStore(
     return fresh;
   });
   return plan;
+}
+
+/** Outcome of the bounded try-lock mirror. `lockOccupied` distinguishes "the
+ * source store's pair lock was held by someone else within the short deadline"
+ * (caller prints guidance and SKIPS — never wedges) from any other failure
+ * (caller treats it as its own step failure). */
+export type TryMirrorResult = { ok: true; plan: MirrorPlan } | { ok: false; lockOccupied: boolean; reason: string };
+
+/** v1.22.0 (T-20261202-024, design §3.2): `mirrorTicketStore(sourceRoot,
+ * targetRoot, { apply: true, absentOnly: true })` under a SHORT try-lock —
+ * the bounded remediation entry point for the dev-sync fresh-worktree
+ * bootstrap step, which must never wedge on a foreign lock holder.
+ *
+ * Mechanics: the canonical apply path is reused whole (same pair lock, same
+ * re-plan-inside-the-lock, same never-overwrite absent-only semantics); only
+ * the acquisition deadline differs — TICKET_LOCK_TIMEOUT_MS is temporarily
+ * set to `opts.timeoutMs` (default 1500ms) for the duration of the one
+ * synchronous apply and restored in a finally. The timeout error's stable
+ * message fragment ("could not acquire the ticket lock") classifies
+ * occupation; every other throw (source store missing, overlap guard, copy
+ * error) surfaces as `{ ok: false, lockOccupied: false }`. */
+export function tryMirrorTicketStoreAbsentOnly(
+  sourceRoot: string,
+  targetRoot: string,
+  opts: { timeoutMs?: number } = {},
+): TryMirrorResult {
+  const timeoutMs = opts.timeoutMs ?? 1500;
+  const prev = process.env.TICKET_LOCK_TIMEOUT_MS;
+  process.env.TICKET_LOCK_TIMEOUT_MS = String(timeoutMs);
+  try {
+    const plan = mirrorTicketStore(sourceRoot, targetRoot, { apply: true, absentOnly: true });
+    return { ok: true, plan };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    const lockOccupied = reason.includes("could not acquire the ticket lock");
+    return { ok: false, lockOccupied, reason };
+  } finally {
+    if (prev === undefined) delete process.env.TICKET_LOCK_TIMEOUT_MS;
+    else process.env.TICKET_LOCK_TIMEOUT_MS = prev;
+  }
 }
 
 export function loadCatalog(catalogPath: string): Catalog {

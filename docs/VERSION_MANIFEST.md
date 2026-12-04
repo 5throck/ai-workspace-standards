@@ -1,6 +1,7 @@
 # VERSION_MANIFEST.md
 
 **Generated**: 2026-12-04T15:26:22.923Z
+**Generated**: 2026-12-04T14:42:32.236Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -132,7 +133,7 @@
 | design-gate-coverage.ts | 1.1.0 | scripts/design-gate-coverage.ts | fs, path |
 | design-lint.ts | 2.6.1 | scripts/design-lint.ts | fs, path |
 | detect-backport.ts | 1.0.0 | scripts/detect-backport.ts | child_process, crypto, fs, path |
-| dev-sync.ts | 1.60.0 | scripts/dev-sync.ts | bun, crypto, fs, path |
+| dev-sync.ts | 1.61.1 | scripts/dev-sync.ts | bun, crypto, fs, path |
 | dispatch-parallel.ts | 1.1.2 | scripts/dispatch-parallel.ts | N/A |
 | dispatch-serial.ts | 1.1.3 | scripts/dispatch-serial.ts | url |
 | dispatch.ts | 1.1.1 | scripts/dispatch.ts | path |
@@ -169,7 +170,7 @@
 | migrate-quality-gates.ts | 1.1.2 | scripts/migrate-quality-gates.ts | fs, js-yaml, path |
 | new-project.ts | 1.47.0 | scripts/new-project.ts | child_process, crypto, fs, os, path |
 | normalize-registry-provenance.ts | 1.2.0 | scripts/normalize-registry-provenance.ts | fs, path |
-| orca-dispatch.ts | 1.0.0 | scripts/orca-dispatch.ts | fs, path |
+| orca-dispatch.ts | 1.1.0 | scripts/orca-dispatch.ts | fs, os, path |
 | procedure-coverage.ts | 1.0.0 | scripts/procedure-coverage.ts | fs, js-yaml, path, url |
 | project-to-variant.ts | 1.5.2 | scripts/project-to-variant.ts | child_process, fs, path |
 | promote-context-section.ts | 1.1.0 | scripts/promote-context-section.ts | fs, path, url |
@@ -245,7 +246,7 @@
 | verify-agent-deliverables.ts | 1.0.1 | scripts/verify-agent-deliverables.ts | fs |
 | verify-country-prune.ts | 1.2.0 | scripts/verify-country-prune.ts | child_process, fs, os, path, url |
 | verify-delivered-versions.ts | 1.2.0 | scripts/verify-delivered-versions.ts | fs, path |
-| verify-memory.ts | 1.3.0 | scripts/verify-memory.ts | fs, path |
+| verify-memory.ts | 1.4.0 | scripts/verify-memory.ts | fs, path |
 | verify-new-project-tests.ts | 1.0.3 | scripts/verify-new-project-tests.ts | fs |
 | verify-platform-lifecycle.ts | 1.6.2 | scripts/verify-platform-lifecycle.ts | fs, path |
 | verify-prompt-integrity.ts | 1.1.0 | scripts/verify-prompt-integrity.ts | bun:sqlite, child_process, crypto, fs, os, path, url |

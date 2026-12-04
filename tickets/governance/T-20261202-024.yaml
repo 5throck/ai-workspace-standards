@@ -9,12 +9,30 @@ title: >-
   manual mirror-store; make 4.88 ignore sibling-branch config keys and let
   dev-sync seed the ticket store in a new worktree.
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-02T18:58:31.707+09:00'
 history:
   - at: '2026-12-02T18:58:31.707+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T15:31:18.442+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T15:31:18.464+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-04T21:43:29.756+09:00'
+    from: review
+    to: done
+result: >-
+  LANDED via PR #2352 (squash 575fe4bdd): repo-integrity v1.2.0
+  classifyRepoConfigDelta with own-branch capture — gate 4.88 prints a loud
+  benign-concurrent WARN for foreign-branch branch.<other>.merge/.remote rows
+  and keeps the fail-closed FATAL for everything else (no env skip); NEW
+  dev-sync step 3.865 bootstraps the ticket store into linked worktrees via
+  ticket-store v1.22.0 tryMirrorTicketStoreAbsentOnly (absent-only, 1500ms
+  try-lock, bootstrap_ticket_store toggle default on,
+  docs/governance/dev-sync.json); 3.87 verdict semantics unchanged. CI green
+  (4/4).
 error: null

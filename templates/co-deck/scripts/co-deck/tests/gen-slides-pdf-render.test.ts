@@ -1,3 +1,10 @@
+// @version 1.11.0 — v1.19.0 standard-card fit pins (T-20261203-001, design
+//   2026-12-04-co-deck-standard-card-fit-design, Option A): the tall-card
+//   fixture's 20 bullets must survive into the text layer exactly once
+//   (adaptive scale, readable floor, pagination backstop — bounds assertions
+//   unchanged); a 45-bullet fixture past the floor paginates onto
+//   `<title> (cont.)` slides with ladder telemetry, every bullet exactly
+//   once and every page's Tm ops in-page; a fitting card emits no telemetry.
 // @version 1.10.0 — U-20261202-002 desktop frame and cover rendering checks.
 // @version 1.9.2 — last_updated 2026-11-26. Ported from the co-deck project
 //   fix (U-20261126-001, project commit 80efefa): the U-005(1+2) /W integer pin
@@ -741,11 +748,131 @@ describe.skipIf(!haveFonts)('v1.14.9 footnote scrim and placement ladder', () =>
     expect(Math.max(...ys)).toBeLessThan(540.067);
   });
 
+  test('v1.19.0 tall-card fit: all 20 bullets reach the text layer exactly once', () => {
+    // T-20261203-001 (design 2026-12-04-co-deck-standard-card-fit-design):
+    // the adaptive-scale fix must not clip or drop content — every bullet
+    // string is present in the extracted text layer exactly once.
+    const txt = extractText(bgRun.pdfPath);
+    if (txt === null) return;
+    const flat = txt.replace(/\s+/g, ' ');
+    for (let i = 1; i <= 20; i++) {
+      const b = `bullet line ${i} with enough words to stay wrapped`;
+      expect(flat.split(b).length - 1).toBe(1);
+    }
+  });
+
   test('legacy two-gloss footnote slide still lands below-card with the full text', () => {
     expect(noBgRun.log).toMatch(/footnotes \(slide 1\): \d+ line\(s\) @9\.00pt below-card/);
     const txt = extractText(noBgRun.pdfPath);
     if (txt === null) return;
     expect(txt).toContain(TAIL_TOKEN);
+  });
+});
+
+// ── v1.19.0 standard-card fit (T-20261203-001, design
+//    2026-12-04-co-deck-standard-card-fit-design, Option A) ─────────────────
+//
+// Adaptive scale with the 11px readable floor, then a pagination backstop onto
+// `<title> (cont.)` slides. The 45-bullet fixture pushes content far past the
+// floor so pagination triggers deterministically: the TTF is embedded, so its
+// metrics (and therefore the pack) are identical on every CI runner, and the
+// fixture is pure ASCII so the optional CJK fallback never engages.
+describe.skipIf(!haveFonts)('v1.19.0 standard-card fit: floor + continuation pagination', () => {
+  // 45 one-line bullets: ~19-21 fit per card at the 8.25pt floor rung → the
+  // remainder paginates onto two `(cont.)` slides.
+  const CONT_BULLETS = Array.from({ length: 45 }, (_, i) => `overflow bullet ${i + 1} text`);
+  // 5 bullets: comfortably inside the budget — no scaling, no telemetry.
+  const FIT_BULLETS = Array.from({ length: 5 }, (_, i) => `fitting bullet ${i + 1} text`);
+
+  function makeFitFixture(name: string, bullets: string[], title: string): { log: string; pdfPath: string } {
+    const dirName = `_stdfit_test_${name}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const dir = join(ROOT, 'deliverables', dirName);
+    mkdirSync(join(dir, 'images'), { recursive: true });
+    writeFileSync(join(dir, 'images', 'test.png'), writeTinyPng());
+    writeFileSync(join(dir, 'lecture-profile.md'), [
+      '---',
+      'presentation:',
+      '  theme: zen',
+      '  style: white-bubble',
+      'background_image:',
+      '  enabled: true',
+      '  scope: individual',
+      '  source: download',
+      '  overlay:',
+      '    color: [0, 0, 0]',
+      '    opacity: 0.4',
+      '  keywords: []',
+      '  fallback_color: null',
+      '---',
+      '# t',
+      '',
+    ].join('\n'));
+    writeFileSync(join(dir, 'slidedata.json'), JSON.stringify([{
+      section: 'S1', title, bullets, backgroundImage: 'images/test.png',
+    }]));
+    tmpDirs.push(dir);
+    const rel = join('deliverables', dirName);
+    const res = spawnSync('bun', [TOOL, '--project', rel, '--font-dir', FONT_DIR],
+      { cwd: ROOT, encoding: 'utf-8', timeout: 120000 });
+    expect(res.status).toBe(0);
+    const pdfPath = join(dir, `${rel.split(/[\\/]/).pop()}.pdf`);
+    expect(existsSync(pdfPath)).toBe(true);
+    // The run summary mirrors the footnote-drop summary (console.warn → stderr);
+    // the per-slide ladder lines are stdout. Pin both.
+    return { log: String(res.stdout ?? '') + String(res.stderr ?? ''), pdfPath };
+  }
+
+  const contRun = makeFitFixture('cont', CONT_BULLETS, 'Continuation Overflow Slide');
+  const fitRun  = makeFitFixture('fit', FIT_BULLETS, 'Comfortably Fitting Slide');
+
+  function assertEveryTmInPage(pdfPath: string) {
+    // Every content stream with text ops (all pages, not just the first) must
+    // keep every Tm y-coordinate inside the page: fy() flips y, so text drawn
+    // below the page edge yields a NEGATIVE value; page height is 540.067pt.
+    for (const page of decompressedStreams(pdfPath)) {
+      if (!page.includes('Tj') || !page.includes('BT')) continue;
+      const ys: number[] = [];
+      for (const m of page.matchAll(/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm/g)) {
+        ys.push(parseFloat(m[6]));
+      }
+      if (ys.length === 0) continue;
+      expect(Math.min(...ys)).toBeGreaterThan(0);
+      expect(Math.max(...ys)).toBeLessThan(540.067);
+    }
+  }
+
+  test('overflow past the floor: floor-hit + pagination telemetry and the run summary', () => {
+    expect(contRun.log).toMatch(/standard card slide 1: floor hit @8\.25pt \(11px rung\)/);
+    expect(contRun.log).toMatch(/standard card slide 1: paginated \+2 continuation slide\(s\)/);
+    expect(contRun.log).toContain('hit the 11px readable floor or paginated onto continuation slide(s)');
+  });
+
+  test('continuation slides carry the remainder: `(cont.)` titles, 3 pages, all bullets exactly once', () => {
+    // 45 bullets at ~21 per floor-rung card → 1 + 2 continuation pages.
+    const txt = extractText(contRun.pdfPath);
+    expect(txt).not.toBeNull();
+    expect((txt!.match(/\f/g) ?? []).length).toBe(3);
+    const flat = txt!.replace(/\s+/g, ' ');
+    expect(flat).toContain('Continuation Overflow Slide (cont.)');
+    for (let i = 1; i <= 45; i++) {
+      const b = `overflow bullet ${i} text`;
+      expect(flat.split(b).length - 1).toBe(1);
+    }
+    // Every page's text ops stay in-page (nothing clipped on slide 1 or the
+    // continuation slides).
+    assertEveryTmInPage(contRun.pdfPath);
+  });
+
+  test('a fitting card is untouched: no scaling telemetry, no run summary, all bullets drawn', () => {
+    expect(fitRun.log).not.toContain('standard card slide');
+    expect(fitRun.log).not.toContain('hit the 11px readable floor');
+    const txt = extractText(fitRun.pdfPath);
+    if (txt === null) return;
+    const flat = txt.replace(/\s+/g, ' ');
+    for (let i = 1; i <= 5; i++) {
+      expect(flat).toContain(`fitting bullet ${i} text`);
+    }
+    assertEveryTmInPage(fitRun.pdfPath);
   });
 });
 

@@ -14,12 +14,29 @@ description: >-
   clip content or weaken bounds assertions. Acceptance: preserve all content
   in-bounds with approved layout semantics, test tall and ordinary cards, verify
   PDF rendering visually and by coordinate assertions on Linux/macOS/Windows.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-03T13:09:48.758+09:00'
 history:
   - at: '2026-12-03T13:09:48.758+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T22:18:25.480+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T22:18:25.508+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-04T23:09:08.613+09:00'
+    from: review
+    to: done
+result: >-
+  LANDED via PR #2353 (squash c093a9b4f): gen-slides-pdf.ts v1.19.0 Option A per
+  docs/designs/2026-12-04-co-deck-standard-card-fit-design.md — availBh budget,
+  adaptive T_BUL/LH_BULLET/LH_BULLET_GAP scale with re-wrap convergence,
+  11px/8.25pt readable floor, (cont.) continuation-slide pagination backstop,
+  loud telemetry. Render suite 74/74 (was 69/1 overflow fail); 20-bullet fixture
+  resolves at 75% single page; 45-bullet pins floor + 2 continuation slides;
+  ordinary cards untouched; bounds assertions unchanged. HTML parity of (cont.)
+  slides remains the design's tracked follow-up.
 error: null

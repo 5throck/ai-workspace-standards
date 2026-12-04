@@ -8,12 +8,32 @@ title: >-
   are canonical, port them template-side or adopt the template copy, and re-run
   the dry-run.
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-03T16:46:31.899+09:00'
 history:
   - at: '2026-12-03T16:46:31.899+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-04T23:41:43.239+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T23:41:43.263+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-04T23:41:43.287+09:00'
+    from: running
+    to: review
+  - at: '2026-12-04T23:41:43.478+09:00'
+    from: review
+    to: done
+result: >-
+  ADJUDICATED in the fleet-conflict-dispositions design (PR #2351) and EXECUTED
+  via PR #2353 + the 2026-12-04 wave: gen-slides-pdf.ts adopt-template
+  (project's own U-20261202-002 patch upstream-promoted to v1.18.0/1.19.0),
+  pdf_layout_spec.json adopt (comment-only diff), .gitkeep canonical no-op,
+  .mcp.json tombstone KEPT (auto-honored), deliverables/** frozen snapshots
+  untouched; project SCRIPTS.md L2 rows synced at adoption
+  (1.19.0/1.11.0/1.1.0). LANDED: PR #286 (133 files). Dry-run zero-conflict with
+  the grants.
 error: null

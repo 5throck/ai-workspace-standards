@@ -1,5 +1,39 @@
 #!/usr/bin/env bun
-// @version 1.9.0
+// @version 1.10.0
+// v1.10.0 (2026-12-04, T-20261202-018 — design
+//          docs/designs/2026-12-04-memory-union-fused-block-design.md §3.1-§3.2):
+//          the fused-block phantom. `parseBlocks` splits only on `/\n---\n/`, so a
+//          merge that lost a separator (two `## Session Summary` headings inside
+//          ONE raw segment) parses as ONE block carrying the FIRST half's
+//          identity — the second half's text is verbatim-present inside the fused
+//          blob, yet matchesAny could not see it, so Arm A reported a PHANTOM
+//          dropped-block for every fused-pair merge (verified live on merges
+//          b1b210e12/a1ede710b/321272368/30dd379bb touching memory/2026-12-02.md)
+//          and the prescribed remedy (append the named block) left the fused blob
+//          in place: two rounds of FATAL plus a duplicated block. Fix, per the
+//          design: new exported `parseBlocksLiberated(content)` — run parseBlocks
+//          first, then split any block carrying >= 2 `## Session Summary` headings
+//          at each SUBSEQUENT `^## Session Summary` line (line start, exact
+//          heading text), producing one block per session half. It is used ONLY
+//          in the debt enumeration paths — droppedBlocks' head-side AND
+//          parent-side candidate sets, and the owedBlocks merged-present /
+//          repairedAtHead satisfaction predicates — so a fused-pair merge reports
+//          NO dropped-block finding while the STRICT parse stays in
+//          verifyWellFormed and the `fused-heading` structural finding keeps
+//          firing on every fused blob (Arm B and verifyUnion's embedded
+//          well-formedness check are unchanged). Satisfaction contract (design
+//          §3.2, pinned by the new FU- tests): a finding group is repaired-at-head
+//          when every liberated debt block exists at head as its own SEPARATE
+//          well-formed block — inserting the missing `---` before the second
+//          `## Session Summary` heading satisfies it; appending a verbatim
+//          duplicate while the fused blob remains does NOT (repairedAtHead's new
+//          fused-merged clause checks each fused blob's liberated halves against
+//          the STRICT head parse restricted to well-formed, non-fused head blocks,
+//          so the still-fused blob cannot match its own first half via
+//          heading+firstLine and an append satisfies nothing). Non-fused merged
+//          blobs leave repairedAtHead byte-identical to v1.9.0 (the clause is
+//          vacuous), so the whole v1.8.0 printed-debt contract carries over
+//          unchanged. Pinned by FU-T1..T5 in tests/unit/memory-union-verify.test.ts.
 // v1.9.0 (2026-11-29, T-20261129-024 — design
 //          docs/designs/2026-11-29-memory-union-merge-enumeration-design.md):
 //          the merge-window enumeration gap. listMemoryMerges' window was a
@@ -337,41 +371,87 @@ export function parseBlocks(content: string): MemoryBlock[] {
   for (const raw of content.split(/\n---\n/)) {
     const trimmed = raw.trim();
     if (!trimmed) continue;
-    const lines = trimmed.split("\n");
-    let heading = "";
-    let headingIdx = -1;
-    for (let i = 0; i < lines.length; i++) {
-      const m = lines[i].match(/^## (.+)$/);
-      if (m) {
-        heading = m[1].trim();
-        headingIdx = i;
+    blocks.push(toBlock(trimmed));
+  }
+  return blocks;
+}
+
+/** Shared heading/firstLine extraction for one trimmed block (parseBlocks'
+ * v1.0.0 rules, extracted verbatim so parseBlocksLiberated produces identical
+ * shapes). `firstLine` deliberately skips the heading line itself — see
+ * parseBlocks' doc. */
+function toBlock(trimmed: string): MemoryBlock {
+  const lines = trimmed.split("\n");
+  let heading = "";
+  let headingIdx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^## (.+)$/);
+    if (m) {
+      heading = m[1].trim();
+      headingIdx = i;
+      break;
+    }
+  }
+  let firstLine = "";
+  if (headingIdx >= 0) {
+    for (let i = headingIdx + 1; i < lines.length; i++) {
+      if (lines[i].trim()) {
+        firstLine = lines[i].trim();
         break;
       }
     }
-    let firstLine = "";
-    if (headingIdx >= 0) {
-      for (let i = headingIdx + 1; i < lines.length; i++) {
-        if (lines[i].trim()) {
-          firstLine = lines[i].trim();
-          break;
-        }
-      }
-    } else {
-      for (const line of lines) {
-        if (line.trim()) {
-          firstLine = line.trim();
-          break;
-        }
+  } else {
+    for (const line of lines) {
+      if (line.trim()) {
+        firstLine = line.trim();
+        break;
       }
     }
-    blocks.push({ heading, firstLine, text: trimmed });
   }
-  return blocks;
+  return { heading, firstLine, text: trimmed };
 }
 
 /** Fuse signature: number of `## Session Summary` heading lines in one block. */
 function sessionSummaryCount(blockText: string): number {
   return (blockText.match(/^## Session Summary/gm) ?? []).length;
+}
+
+/** The exact-heading line test used for both the fuse signature's split and
+ * --fix-structure's separator insertion (v1.10.0, design §3.1: "line start,
+ * exact heading text"). */
+function isSessionSummaryHeadingLine(line: string): boolean {
+  return /^## Session Summary$/.test(line);
+}
+
+/** v1.10.0 (T-20261202-018, design §3.1): the LIBERATED block parse for the
+ * debt-enumeration paths. Runs parseBlocks first, then splits every block whose
+ * `sessionSummaryCount >= 2` (the established fuse signature) at each
+ * SUBSEQUENT `^## Session Summary` line — the first heading stays with its own
+ * segment (including any leading HTML-comment lines), each later heading starts
+ * a new segment, and each segment carries its own heading + firstLine via the
+ * shared extraction. Effect: a fused pair (a merge that lost the `---`
+ * separator between two session blocks) parses as its two halves, so
+ * matchesAny can resolve both parent blocks against the fused blob and the
+ * phantom dropped-block finding disappears.
+ *
+ * Deliberately NOT used by verifyWellFormed: the STRICT parse is the structural
+ * gate's input, and the `fused-heading` finding must keep firing on every fused
+ * blob (design §3.1: "the run still shows the fused-heading structural finding
+ * from the strict path"). Callers: droppedBlocks (head-side AND parent-side
+ * candidate sets) and owedBlocks' merged-present enumeration — the debt
+ * enumeration paths named by the design. */
+export function parseBlocksLiberated(content: string): MemoryBlock[] {
+  const out: MemoryBlock[] = [];
+  for (const block of parseBlocks(content)) {
+    if (sessionSummaryCount(block.text) < 2) {
+      out.push(block);
+      continue;
+    }
+    for (const halfText of splitFusedBlock(block.text)) {
+      out.push(toBlock(halfText));
+    }
+  }
+  return out;
 }
 
 /** Arm A/B rule 3: separator count = `/\n---\n/` split points on the raw
@@ -453,21 +533,24 @@ function matchesAny(candidates: MemoryBlock[], block: MemoryBlock): boolean {
   );
 }
 
-/** The parent-owed blocks MISSING from `head` content under verifyUnion's
- * strict rules (exact text, or heading+firstLine for headed blocks).
+/** The parent-owed blocks MISSING from `head` content. v1.10.0 (design §3.1):
+ * BOTH candidate sets enumerate through the LIBERATED parse — the head/merged
+ * candidates (so a fused blob resolves as its two halves and the phantom
+ * dropped-block disappears) and the parent-side blocks (so a parent carrying a
+ * pre-existing fused blob contributes halves, not the fused identity).
  * Parent-labeled so repair tooling can attribute the debt. */
 export function droppedBlocks(
   ours: string,
   theirs: string,
   head: string,
 ): Array<{ parent: "ours" | "theirs"; block: MemoryBlock }> {
-  const headBlocks = parseBlocks(head);
+  const headBlocks = parseBlocksLiberated(head);
   const dropped: Array<{ parent: "ours" | "theirs"; block: MemoryBlock }> = [];
   for (const [parent, content] of [
     ["ours", ours],
     ["theirs", theirs],
   ] as const) {
-    for (const block of parseBlocks(content)) {
+    for (const block of parseBlocksLiberated(content)) {
       if (matchesAny(headBlocks, block)) continue;
       dropped.push({ parent, block });
     }
@@ -560,9 +643,15 @@ export function owedBlocks(opts: { sinceDays: number; maxCommits: number; cwd?: 
       // parent carries the block under the matchesAny fingerprint rules
       // (exact text, or heading+firstLine for headed blocks), "theirs"
       // otherwise.
-      const oursBlocks = parseBlocks(ours ?? "");
+      const oursBlocks = parseBlocksLiberated(ours ?? "");
       const oursCarries = (block: MemoryBlock): boolean => matchesAny(oursBlocks, block);
-      for (const block of parseBlocks(merged)) {
+      // v1.10.0: the merged-present enumeration goes through the LIBERATED parse
+      // (design §3.1 — the debt-enumeration paths): a fused merged blob
+      // contributes its two halves as separate entries, so step-2 sparing can
+      // fingerprint-match a same-branch segment that lives inside the fused
+      // blob's second half (the fused identity only ever carried the first
+      // half's heading+firstLine — the same phantom shape droppedBlocks had).
+      for (const block of parseBlocksLiberated(merged)) {
         owed.push({
           commit: target.commit,
           file,
@@ -597,11 +686,31 @@ export function owedBlocks(opts: { sinceDays: number; maxCommits: number; cwd?: 
  * heading must match by heading+firstLine, so containment alone cannot fake
  * a headed block's presence.
  *
+ * v1.10.0 fused-merged clause (T-20261202-018, design §3.2): when the MERGED
+ * blob itself carries fused blocks, their liberated halves are part of the
+ * repair debt — "every liberated debt block exists at head as its own SEPARATE
+ * well-formed block". Each half must match the STRICT head parse restricted to
+ * WELL-FORMED (non-fused) head blocks: a head that still carries the fused
+ * blob cannot satisfy the second half at all, and the fused blob's own
+ * heading+firstLine identity (its first half's) cannot self-satisfy half one —
+ * so a separator-split repair (insert the missing `---` before the second
+ * `## Session Summary` heading) satisfies, while leaving the blob fused or
+ * appending a verbatim duplicate satisfies NOTHING (the merge finding stays at
+ * its base tier and Arm B keeps FATALing on the structural defect). For
+ * non-fused merged blobs the clause is vacuous and this predicate is
+ * byte-identical to v1.9.0 — the v1.8.0 printed-debt contract carries over
+ * unchanged.
+ *
  * `merged` is REQUIRED: repair semantics are meaningless without the merge
  * blob the damage (and the printed findings) are measured on.
  */
 export function repairedAtHead(opts: { ours: string; theirs: string; merged: string; head: string }): boolean {
   const { ours, theirs, merged, head } = opts;
+  // v1.10.0 fused-merged clause FIRST: a fused-pair merge's phantom debt is now
+  // EMPTY (the liberated candidates resolve it), so the early return below must
+  // not bypass the halves-must-be-separate-at-head check — the design §3.2
+  // append-duplicate pin rides on this ordering.
+  if (!fusedHalvesSatisfiedAtHead(merged, head)) return false;
   const dropped = droppedBlocks(ours, theirs, merged); // the PRINTED debt, not the worktree delta
   if (dropped.length === 0) return true;
   const headBlocks = parseBlocks(head);
@@ -611,6 +720,50 @@ export function repairedAtHead(opts: { ours: string; theirs: string; merged: str
     if (!head.includes(block.text)) return false; // un-headed debt: absorbed verbatim?
   }
   return true;
+}
+
+/** v1.10.0 satisfaction helper (design §3.2): TRUE when every liberated half of
+ * the merged blob's FUSED blocks exists at head as its own separate well-formed
+ * block — matched against the strict head parse MINUS its own fused blocks, so
+ * a still-fused head cannot self-satisfy and an appended duplicate (which
+ * leaves the fused blob in place) satisfies nothing. Vacuously true when the
+ * merged blob carries no fused block (the common shape — v1.9.0 semantics
+ * preserved). Exported for unit-pinning the clause in isolation. */
+export function fusedHalvesSatisfiedAtHead(merged: string, head: string): boolean {
+  const headBlocks = parseBlocks(head).filter((b) => sessionSummaryCount(b.text) < 2);
+  for (const fusedBlock of parseBlocks(merged)) {
+    if (sessionSummaryCount(fusedBlock.text) < 2) continue;
+    for (const halfText of splitFusedBlock(fusedBlock.text)) {
+      const candidate = toBlock(halfText);
+      if (matchesAny(headBlocks, candidate)) continue;
+      if (candidate.heading !== "") return false;
+      if (!head.includes(candidate.text)) return false;
+    }
+  }
+  return true;
+}
+
+/** Splits one fused block's text at each subsequent `^## Session Summary` line
+ * (the v1.10.0 liberated-split primitive, shared with parseBlocksLiberated and
+ * --fix-structure's consumers). */
+function splitFusedBlock(blockText: string): string[] {
+  const lines = blockText.split("\n");
+  const segments: string[][] = [];
+  let current: string[] = [];
+  let seenFirstHeading = false;
+  for (const line of lines) {
+    if (isSessionSummaryHeadingLine(line)) {
+      if (!seenFirstHeading) {
+        seenFirstHeading = true;
+      } else {
+        segments.push(current);
+        current = [];
+      }
+    }
+    current.push(line);
+  }
+  segments.push(current);
+  return segments.map((seg) => seg.join("\n").trim()).filter((t) => t !== "");
 }
 
 /** Scan-layer exemption — the verify-memory.ts:37-42 EXEMPT_PATTERNS set

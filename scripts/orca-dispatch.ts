@@ -2,7 +2,13 @@
 /**
  * orca-dispatch.ts — launch an Orca-hosted agent on the model its TIER calls for
  * (design docs/designs/2026-12-04-orca-tier-model-dispatch-design.md, PR-1).
- * @version 1.0.0
+ * @version 1.1.0
+ *
+ * 1.1.0 (2026-12-04, T-20261204-004 — design
+ * docs/designs/2026-12-04-orca-codex-unattended-launch-design.md §3.2/§3.3): Codex
+ * unattended-launch trust handling — post-launch blocked-launch detection (exit 3
+ * BLOCKED_NEEDS_HUMAN), --launch-timeout-ms with timeout reclassification, evidence
+ * fields blocked/evidenceKind/hooksHash, and the pre-flight hooks re-arm warning.
  *
  * The 3-Tier strategy (AGENTS.md §3.6) only works when the model that actually runs matches
  * the agent's tier. `agent-model-gate.ts` enforces that for Claude Code's Agent() tool; this
@@ -12,7 +18,7 @@
  * Usage:
  *   bun scripts/orca-dispatch.ts <agent-name> --platform claude|codex|antigravity \
  *       [--mode launch|worker|worktree] [--worktree <selector>] [--repo <selector>] [--name <worktree-name>] \
- *       [--surface terminal|chat] [--effort <level>] [--allow-lower] [--dry-run] -- "<prompt>"
+ *       [--surface terminal|chat] [--effort <level>] [--allow-lower] [--launch-timeout-ms <ms>] [--dry-run] -- "<prompt>"
  *
  * Steps: read the agent's tier (agents/<name>.md), look up the model in docs/workspace-schema.json
  * (models.<platform>.<tier>), check it against the platform's own catalog at dispatch time
@@ -21,26 +27,45 @@
  * An unavailable tier model is replaced only by a HIGHER-tier model; otherwise the dispatch is
  * refused unless --allow-lower is passed. Every real dispatch appends one JSON line to
  * .pipeline-state/orca-dispatch.jsonl (Orca's agent list carries no model field, so this is the
- * only record of which model a worker was given).
+ * only record of which model a worker was given). When the dispatch yields an operationId, the
+ * wrapper then polls `orca orchestration worker-show --dispatch <id> --json` (3 probes spread
+ * over ~30 s): a launch parked on Codex's "Hooks need review" trust dialog exits 3
+ * (BLOCKED_NEEDS_HUMAN) with the one-time fix — a person approves the dialog once in Orca's
+ * Codex tab; the approval persists keyed to the hook content until Orca's managed hooks change,
+ * verify with `orca agent hooks status`. agentWait null proceeds normally; an absent agentWait
+ * field (older host) keeps the old behavior — never guessed. On a launch timeout the probe runs
+ * BEFORE the failure report so a parked launch reclassifies to exit 3.
  *
  * Environment: ORCA_BIN overrides the Orca CLI path (default: `orca` on PATH, then the macOS app bundle).
- * Exit codes: 0 launched (or dry-run resolved), 1 Orca failed, 2 refused / usage error.
+ * CODEX_HOME overrides the Codex config dir read by the hooks re-arm detector (default ~/.codex;
+ * only hashes of hooks.json entries and graft file names/sizes are used — never hook contents).
+ * ORCA_DISPATCH_PROBE_SPREAD_MS overrides the post-launch probe spread in ms (test hook; default 30000).
+ * Exit codes: 0 launched (or dry-run resolved), 1 Orca failed, 2 refused / usage error,
+ * 3 launched but parked on the Codex "Hooks need review" trust dialog (BLOCKED_NEEDS_HUMAN).
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   EFFORT_BY_TIER,
+  EXIT_BLOCKED,
   ORCA_AGENT_ID,
   PLATFORMS,
+  PROBE_SPREAD_MS,
   buildOrcaArgs,
+  classifyWorkerShowOutput,
+  computeHooksHash,
+  lastTrustedHooksHash,
   parseAgentTier,
   parseAgyModels,
   parseCodexCatalog,
+  probeSchedule,
   registryModels,
   resolveModel,
   type Catalog,
   type Mode,
   type Platform,
+  type ProbeOutcome,
 } from "./lib/orca-dispatch-lib.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
@@ -49,7 +74,7 @@ const MAC_ORCA = "/Applications/Orca.app/Contents/Resources/bin/orca";
 function usage(msg?: string): never {
   if (msg) console.error(`[FAIL] ${msg}`);
   console.error(
-    'usage: bun scripts/orca-dispatch.ts <agent-name> --platform claude|codex|antigravity [--mode launch|worker|worktree] [--worktree <sel>] [--repo <sel>] [--name <name>] [--surface terminal|chat] [--effort <level>] [--allow-lower] [--dry-run] -- "<prompt>"',
+    'usage: bun scripts/orca-dispatch.ts <agent-name> --platform claude|codex|antigravity [--mode launch|worker|worktree] [--worktree <sel>] [--repo <sel>] [--name <name>] [--surface terminal|chat] [--effort <level>] [--allow-lower] [--launch-timeout-ms <ms>] [--dry-run] -- "<prompt>"',
   );
   process.exit(2);
 }
@@ -64,6 +89,7 @@ interface Parsed {
   surface?: string;
   effort?: string;
   allowLower: boolean;
+  launchTimeoutMs: number;
   dryRun: boolean;
   prompt: string;
 }
@@ -93,6 +119,13 @@ function parseArgs(argv: string[]): Parsed {
   }
   const mode = (flags.mode as string | undefined) ?? "launch";
   if (!["launch", "worker", "worktree"].includes(mode)) usage(`--mode must be launch, worker or worktree`);
+  let launchTimeoutMs = 120_000;
+  const launchTimeoutRaw = flags["launch-timeout-ms"] as string | undefined;
+  if (launchTimeoutRaw !== undefined) {
+    const n = Number(launchTimeoutRaw);
+    if (!Number.isInteger(n) || n <= 0) usage("--launch-timeout-ms requires a positive integer (milliseconds)");
+    launchTimeoutMs = n;
+  }
   if (!prompt.trim()) usage('a prompt is required after "--"');
   return {
     agent: agent as string,
@@ -104,6 +137,7 @@ function parseArgs(argv: string[]): Parsed {
     surface: flags.surface as string | undefined,
     effort: flags.effort as string | undefined,
     allowLower: flags["allow-lower"] === true,
+    launchTimeoutMs,
     dryRun: flags["dry-run"] === true,
     prompt,
   };
@@ -158,6 +192,77 @@ function orcaBinary(): string {
   if (process.env.ORCA_BIN) return process.env.ORCA_BIN;
   const which = run("orca", ["--help"], 15_000);
   return which.status === 127 && existsSync(MAC_ORCA) ? MAC_ORCA : "orca";
+}
+
+/** Codex config dir for the hooks re-arm detector (design §3.3). Only hashes leave this path. */
+function codexHome(): string {
+  return process.env.CODEX_HOME ?? join(homedir(), ".codex");
+}
+
+/** §3.3 inputs: ~/.codex/hooks.json text + the ~/.codex/hooks/graft/ listing (names and sizes only). Unreadable paths degrade to "missing". */
+function collectHooksInputs(): { hooksJsonText: string | null; graft: Array<{ name: string; size: number }> | null } {
+  const home = codexHome();
+  let hooksJsonText: string | null = null;
+  try {
+    hooksJsonText = readFileSync(join(home, "hooks.json"), "utf8");
+  } catch {
+    hooksJsonText = null;
+  }
+  let graft: Array<{ name: string; size: number }> | null = null;
+  try {
+    const graftDir = join(home, "hooks", "graft");
+    graft = readdirSync(graftDir, { withFileTypes: true })
+      .filter((e) => e.isFile())
+      .map((e) => ({ name: e.name, size: statSync(join(graftDir, e.name)).size }));
+  } catch {
+    graft = null;
+  }
+  return { hooksJsonText, graft };
+}
+
+/**
+ * §3.2: poll `orca orchestration worker-show --dispatch <id> --json` over the probe schedule.
+ * Stops early on a blocked verdict, on an unrecognized (waitSeen) shape, and — in the timeout
+ * path (stopOnClear) — on the first decisive non-blocked verdict. Unknown/failed probes keep
+ * polling; the last outcome stands.
+ */
+function probeForBlock(orca: string, dispatchId: string, opts: { stopOnClear: boolean }): ProbeOutcome {
+  const spreadRaw = Number(process.env.ORCA_DISPATCH_PROBE_SPREAD_MS ?? PROBE_SPREAD_MS);
+  const schedule = probeSchedule(Number.isFinite(spreadRaw) && spreadRaw >= 0 ? spreadRaw : PROBE_SPREAD_MS);
+  const started = Date.now();
+  let last: ProbeOutcome = {
+    verdict: "unknown",
+    kind: null,
+    prompt: null,
+    raw: null,
+    waitSeen: false,
+    absentField: true,
+  };
+  for (const offset of schedule) {
+    const wait = offset - (Date.now() - started);
+    if (wait > 0) Bun.sleepSync(wait);
+    const r = run(orca, ["orchestration", "worker-show", "--dispatch", dispatchId, "--json"], 15_000);
+    if (r.status !== 0) {
+      last = { verdict: "unknown", kind: null, prompt: null, raw: null, waitSeen: false, absentField: false };
+      continue;
+    }
+    const outcome = classifyWorkerShowOutput(r.stdout);
+    last = outcome;
+    if (outcome.verdict === "blocked") return outcome;
+    if (outcome.waitSeen) return outcome; // unrecognized shape: warn once, keep the launch verdict
+    if (opts.stopOnClear && outcome.verdict === "clear") return outcome;
+  }
+  return last;
+}
+
+/** §3.2: the actionable BLOCKED_NEEDS_HUMAN report — dispatch id, parked prompt, one-time fix. */
+function blockedMessage(agent: string, dispatchId: string | null, probe: ProbeOutcome): string {
+  return [
+    `[BLOCKED_NEEDS_HUMAN] ${agent} is parked on the Codex "Hooks need review" trust dialog (dispatch ${dispatchId ?? "unknown"}).`,
+    `Parked prompt: ${probe.prompt ?? "(not reported by worker-show)"}`,
+    'One-time fix (a person must do this once): open the Codex tab in Orca and approve the "Hooks need review" dialog.',
+    "The approval persists keyed to the hook content until Orca's managed hooks change (design §3.1); verify with: orca agent hooks status",
+  ].join("\n");
 }
 
 const parsed = parseArgs(process.argv.slice(2));
@@ -220,18 +325,43 @@ if (parsed.dryRun) {
   process.exit(0);
 }
 
-// 4. launch + evidence
-const result = run(orcaBinary(), orcaArgs, 120_000);
+// 4. pre-flight: Codex hooks re-arm detector (design §3.3 — hashes only, never contents)
+const { hooksJsonText, graft } = collectHooksInputs();
+const hooksHash = computeHooksHash(hooksJsonText, graft);
+const evidencePath = join(ROOT, ".pipeline-state", "orca-dispatch.jsonl");
+let trustedHash: string | null = null;
+try {
+  trustedHash = lastTrustedHooksHash(readFileSync(evidencePath, "utf8").split("\n"));
+} catch {
+  // no evidence file yet: no baseline, no warning
+}
+if (trustedHash !== null && trustedHash !== hooksHash) {
+  console.log(
+    "[orca-dispatch] warning: Codex hooks changed since the last trusted launch — the first launch may park on the hooks review dialog.",
+  );
+}
+
+// 5. launch + blocked-launch detection + evidence (design §3.2)
+const result = run(orcaBinary(), orcaArgs, parsed.launchTimeoutMs);
 let operationId: string | null = null;
 try {
   operationId = (JSON.parse(result.stdout) as { result?: { operationId?: string } })?.result?.operationId ?? null;
 } catch {
   // non-JSON output: keep operationId null
 }
+let probe: ProbeOutcome | null = null;
+if (operationId) {
+  // Post-success: poll the full schedule (the dialog can appear seconds after launch).
+  // Launch timeout: probe BEFORE reporting FAIL so a parked launch reclassifies to exit 3.
+  probe = probeForBlock(orcaBinary(), operationId, { stopOnClear: result.status !== 0 });
+}
+const blocked: boolean | "unknown" =
+  probe === null || probe.verdict === "unknown" ? "unknown" : probe.verdict === "blocked";
+
 const evidenceDir = join(ROOT, ".pipeline-state");
 mkdirSync(evidenceDir, { recursive: true });
 appendFileSync(
-  join(evidenceDir, "orca-dispatch.jsonl"),
+  evidencePath,
   `${JSON.stringify({
     at: new Date().toISOString(),
     agent: parsed.agent,
@@ -245,10 +375,28 @@ appendFileSync(
     reason: resolution.reason ?? null,
     orcaExit: result.status,
     operationId,
+    blocked,
+    evidenceKind: probe?.kind ?? null,
+    hooksHash,
   })}\n`,
 );
+if (probe?.verdict === "blocked") {
+  console.error(blockedMessage(parsed.agent, operationId, probe));
+  process.exit(EXIT_BLOCKED);
+}
 if (result.status !== 0) {
-  console.error(`[FAIL] orca exited ${result.status}: ${(result.stderr || result.stdout).trim().split("\n")[0] ?? ""}`);
+  const hint =
+    probe === null
+      ? ""
+      : " (worker-show found no hooks-review park; treating this as a hung launch — see .pipeline-state/orca-dispatch.jsonl)";
+  console.error(
+    `[FAIL] orca exited ${result.status}: ${(result.stderr || result.stdout).trim().split("\n")[0] ?? ""}${hint}`,
+  );
   process.exit(1);
+}
+if (probe?.verdict === "unknown" && probe.waitSeen) {
+  console.error(
+    `[orca-dispatch] warning: worker-show reported an unrecognized agentWait shape — not classifying as blocked; evidence: ${probe.raw}`,
+  );
 }
 console.log(result.stdout.trim());

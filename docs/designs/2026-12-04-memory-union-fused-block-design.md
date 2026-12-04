@@ -1,6 +1,6 @@
 # Fused Memory Blocks — Liberated Parsing, Satisfaction Semantics, and Mechanical Repair — Design
 
-- **Status**: proposed
+- **Status**: implemented
 - **Date**: 2026-12-04
 - **Owner**: architect (dispatched by PM)
 - **Related**: `T-20261202-018` (high), gate 3.88 in `scripts/dev-sync.ts` (step 3.88, v1.40.0), `scripts/helpers/memory-union-verify.ts` v1.9.0, prior designs `docs/designs/2026-11-29-memory-union-satisfaction-design.md` and `docs/designs/2026-11-29-memory-union-merge-enumeration-design.md`, ADR-0065 / ADR-0070 (UI scope)
