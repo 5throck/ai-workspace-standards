@@ -2,7 +2,7 @@
 /**
  * gateguard-fact-force.ts — Pre-edit fact-forcing quality gate.
  * Triggered by PreToolUse (Claude Code) or BeforeTool (Gemini CLI).
- * Blocks first edit per file per process until importers are investigated.
+ * Blocks first edit per file per session until importers are investigated.
  *
  * Platform coverage:
  *   Claude Code CLI  — automatic via PreToolUse hook (ask mode)
@@ -11,9 +11,25 @@
  *   Antigravity      — hooks do not fire (prompt enforcement)
  *
  * State semantics: the hook process is spawned fresh on every tool call, so
- * first-edit tracking is per-invocation only (in-memory Map, no persistence).
+ * an in-memory Map alone cannot track "first edit" across calls. When the
+ * PreToolUse payload carries a `session_id`, seen-file state is persisted to
+ * a per-session JSON file under GATEGUARD_STATE_DIR (override) or
+ * <os.tmpdir()>/ai-workspace-gateguard, mirroring the pm-role-bootstrap/
+ * pm-dispatch-gate marker pattern — so a file gates only on its true first
+ * edit in the session, not on every edit. Absent `session_id` (standalone
+ * invocation, tests) falls back to the previous in-memory-only behavior.
+ * Fail-open throughout: any state read/write error is treated as "not seen
+ * yet" / silently dropped and never blocks the edit.
  *
- * @version 1.3.3
+ * @version 1.4.0
+ *
+ * v1.4.0 (2026-12-04): fix — the documented "first edit per file per
+ * session" behavior never worked across real sessions because the hook is
+ * re-spawned per tool call and the in-memory Map reset every time, so every
+ * edit to a file with importers asked, not just the first (root cause of
+ * recurring GateGuard popups reported in session). Seen-file state now
+ * persists per `session_id` under a tmp-dir JSON marker file, matching the
+ * PM gateway marker convention. No change when `session_id` is absent.
  *
  * v1.3.1 (2026-11-02, Phase 4 hook-delivery wave): version bump only — carries
  * the line-137 comment correction (governance-marker wording, landed at root
@@ -24,14 +40,20 @@
  * the bump. No behavior change.
  */
 
-import { readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
 const GATEKEEP_TAG = "[GATEGUARD]";
+
+// Session-scoped persisted "seen" state, mirroring the PM gateway marker
+// convention (pm-role-bootstrap.ts / pm-dispatch-gate.ts). Lives outside the
+// repo on purpose — session state, not source.
+const STATE_DIR = process.env.GATEGUARD_STATE_DIR ?? join(tmpdir(), "ai-workspace-gateguard");
 
 // Paths that are safe to edit without importer investigation
 const SAFE_PATH_PREFIXES = ["memory/", "CHANGELOG.md", ".git/", "node_modules/"];
@@ -57,6 +79,44 @@ const _firstEditSeen = new Map<string, boolean>();
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+interface SeenState {
+  seen?: unknown;
+}
+
+/** Sanitized per-session state file path; null when no usable session id. */
+function sessionStatePath(sessionId: string | null): string | null {
+  if (!sessionId) return null;
+  const safe = sessionId.replace(/[^A-Za-z0-9_-]/g, "_");
+  if (!safe || !/[A-Za-z0-9_-]/.test(safe)) return null;
+  return join(STATE_DIR, `${safe}.json`);
+}
+
+/** Load the set of files already gated in this session. Fail-open: any
+ * read/parse error is treated as "nothing seen yet". */
+function loadSeen(statePath: string | null): Set<string> {
+  if (!statePath || !existsSync(statePath)) return new Set();
+  try {
+    const parsed = JSON.parse(readFileSync(statePath, "utf-8")) as SeenState;
+    return new Set(Array.isArray(parsed.seen) ? (parsed.seen as unknown[]).filter((v) => typeof v === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+/** Persist the updated seen-set (atomic tmp+rename). Best-effort: a write
+ * failure only means this file re-gates next time — never blocks the edit. */
+function persistSeen(statePath: string | null, seen: Set<string>): void {
+  if (!statePath) return;
+  try {
+    mkdirSync(STATE_DIR, { recursive: true });
+    const tmp = `${statePath}.tmp-${process.pid}-${Date.now()}`;
+    writeFileSync(tmp, JSON.stringify({ seen: [...seen] }), "utf-8");
+    renameSync(tmp, statePath);
+  } catch {
+    // fail-open: persistence is an optimization for the gate, not the contract
+  }
+}
 
 /** Normalize Windows backslashes to forward slashes for consistent matching. */
 function normalizePath(p: string): string {
@@ -192,7 +252,7 @@ function main(): void {
   }
 
   // 3. Parse JSON
-  let data: { tool_name?: string; tool_input?: Record<string, unknown> };
+  let data: { tool_name?: string; tool_input?: Record<string, unknown>; session_id?: string };
   try {
     data = JSON.parse(stdinJson) as typeof data;
   } catch {
@@ -224,15 +284,24 @@ function main(): void {
     return;
   }
 
-  // 6. Check if this is the first edit to this file in this process
-  if (_firstEditSeen.has(normalizedFile)) {
+  // 6. Check if this is the first edit to this file in this session.
+  // Session-scoped persisted state (when session_id is available) survives
+  // across the per-call process respawn; the in-memory map is the fallback
+  // for standalone invocations (e.g. tests) with no session_id.
+  const sessionId = typeof data.session_id === "string" && data.session_id.length > 0 ? data.session_id : null;
+  const statePath = sessionStatePath(sessionId);
+  const seen = loadSeen(statePath);
+
+  if (seen.has(normalizedFile) || _firstEditSeen.has(normalizedFile)) {
     // Subsequent edit — pass through
     process.exit(0);
     return;
   }
 
-  // Mark as seen
+  // Mark as seen (in-memory for this process, persisted for the session)
   _firstEditSeen.set(normalizedFile, true);
+  seen.add(normalizedFile);
+  persistSeen(statePath, seen);
 
   // 7. First edit — determine gating strategy
   const isConfig = isGovernedConfig(normalizedFile);
