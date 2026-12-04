@@ -24,6 +24,7 @@ import {
   mirrorTicketStore,
   planTicketStoreMirror,
   resetTicketLockModeForTest,
+  tryMirrorTicketStoreAbsentOnly,
 } from '../../scripts/helpers/ticket-store.ts';
 import { flockAvailable } from '../../scripts/helpers/flock.ts';
 import { scrubConstitutionRefs } from '../../scripts/lib/constitution-scrub.ts';
@@ -275,6 +276,93 @@ describe('mirrorTicketStore (T-20261129-028 §5)', () => {
       else process.env.TICKET_LOCK_TIMEOUT_MS = prevTimeout;
       resetTicketLockModeForTest();
     }
+  });
+});
+
+// ── tryMirrorTicketStoreAbsentOnly (v1.22.0, T-20261202-024 design §3.2) ─────
+
+describe('tryMirrorTicketStoreAbsentOnly (v1.22.0, T-20261202-024 design §3.2)', () => {
+  test('performs the absent-only apply and reports { ok: true, plan } (dev-sync 3.865 performed line)', () => {
+    seedSourceStore();
+    const res = tryMirrorTicketStoreAbsentOnly(sourceRoot, targetRoot);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return; // narrowing for the type checker below
+    expect(res.plan.copyCount).toBe(4);
+    expect(res.plan.conflicts).toHaveLength(0);
+    expect(readFileSync(join(targetRoot, 'tickets', 'T-20261129-701.yaml'), 'utf-8')).toBe(
+      T_BYTES('T-20261129-701', 'service live'),
+    );
+    // Idempotent re-run through the try-lock entry point: absent-only skips.
+    const second = tryMirrorTicketStoreAbsentOnly(sourceRoot, targetRoot);
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    expect(second.plan.copyCount).toBe(0);
+    expect(second.plan.skipCount).toBe(4);
+  });
+
+  test('never overwrites: a differing target file stays and is listed, not thrown', () => {
+    seedSourceStore();
+    const conflictTarget = join(targetRoot, 'tickets', 'governance', 'T-20261129-702.yaml');
+    mkdirSync(dirname(conflictTarget), { recursive: true });
+    const conflictingBytes = T_BYTES('T-20261129-702', 'diverged in the worktree');
+    writeFileSync(conflictTarget, conflictingBytes, 'utf-8');
+    const res = tryMirrorTicketStoreAbsentOnly(sourceRoot, targetRoot);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(readFileSync(conflictTarget, 'utf-8')).toBe(conflictingBytes);
+    expect(res.plan.conflicts).toHaveLength(1);
+  });
+
+  test('lock occupation reports { ok: false, lockOccupied: true } — the caller skips with guidance', () => {
+    seedSourceStore();
+    // Same mkdir-lock simulation as the pair-lock-discipline test: the pair
+    // lock takes service THEN governance, so a governance holder blocks it.
+    mkdirSync(join(sourceRoot, 'tickets', 'governance', '.ticket-lock'), { recursive: true });
+    writeFileSync(
+      join(sourceRoot, 'tickets', 'governance', '.ticket-lock', 'owner'),
+      JSON.stringify({ pid: 999999, token: 'other', holder: 'test-simulation' }),
+      'utf-8',
+    );
+    const prevMode = process.env.TICKET_LOCK_MODE;
+    const prevTimeout = process.env.TICKET_LOCK_TIMEOUT_MS;
+    process.env.TICKET_LOCK_MODE = 'mkdir';
+    resetTicketLockModeForTest();
+    try {
+      // The entry point's own SHORT deadline — the caller must never wedge.
+      const res = tryMirrorTicketStoreAbsentOnly(sourceRoot, targetRoot, { timeoutMs: 60 });
+      expect(res.ok).toBe(false);
+      if (res.ok) return;
+      expect(res.lockOccupied).toBe(true);
+      expect(res.reason).toContain('could not acquire the ticket lock');
+      // Nothing was written despite the lock failure.
+      expect(existsSync(join(targetRoot, 'tickets', 'T-20261129-701.yaml'))).toBe(false);
+    } finally {
+      if (prevMode === undefined) delete process.env.TICKET_LOCK_MODE;
+      else process.env.TICKET_LOCK_MODE = prevMode;
+      if (prevTimeout === undefined) delete process.env.TICKET_LOCK_TIMEOUT_MS;
+      else process.env.TICKET_LOCK_TIMEOUT_MS = prevTimeout;
+      resetTicketLockModeForTest();
+    }
+  });
+
+  test('a non-lock failure reports { ok: false, lockOccupied: false } — the step failure class', () => {
+    const res = tryMirrorTicketStoreAbsentOnly(sourceRoot, targetRoot); // no source store seeded
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.lockOccupied).toBe(false);
+    expect(res.reason).toContain('source store not found');
+  });
+
+  test('the bounded deadline is restored after the call (TICKET_LOCK_TIMEOUT_MS round-trip)', () => {
+    seedSourceStore();
+    process.env.TICKET_LOCK_TIMEOUT_MS = '5000';
+    const res = tryMirrorTicketStoreAbsentOnly(sourceRoot, targetRoot, { timeoutMs: 1234 });
+    expect(res.ok).toBe(true);
+    expect(process.env.TICKET_LOCK_TIMEOUT_MS).toBe('5000'); // restored in the finally
+    delete process.env.TICKET_LOCK_TIMEOUT_MS;
+    const res2 = tryMirrorTicketStoreAbsentOnly(sourceRoot, targetRoot, { timeoutMs: 1234 });
+    expect(res2.ok).toBe(true);
+    expect(process.env.TICKET_LOCK_TIMEOUT_MS).toBeUndefined(); // absent stays absent
   });
 });
 

@@ -1,10 +1,11 @@
 import { test, expect, describe, beforeEach, afterEach } from 'bun:test';
-import { mkdtempSync, rmSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
   parseBlocks,
+  parseBlocksLiberated,
   verifyUnion,
   verifyWellFormed,
   isExemptMemoryFile,
@@ -13,8 +14,18 @@ import {
   unionScan,
   wellFormedScan,
   repairedAtHead,
+  fusedHalvesSatisfiedAtHead,
   owedBlocks,
+  droppedBlocks,
 } from '../../scripts/helpers/memory-union-verify.ts';
+import {
+  acknowledgeFusedSignatures,
+  fixFusedSeparatorsInContent,
+  fixMemoryFileStructure,
+  fusedSignatures,
+  readStructureBaseline,
+  unacknowledgedFusedSignatures,
+} from '../../scripts/helpers/memory-structure-fix.ts';
 import { rmWithRetry } from '../helpers/rm-with-retry.ts';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
@@ -172,7 +183,7 @@ describe('verifyUnion (design §5.1 rules 1-4)', () => {
     expect(findings).toEqual([]);
   });
 
-  test('fused heading/separator (two Session Summary headings in one block) → fused-heading', () => {
+  test('fused heading/separator (two Session Summary headings in one block) → fused-heading, NO phantom dropped-block (v1.10.0)', () => {
     const a = block('A', 'alpha');
     const b = block('B', 'beta');
     // the 11-04 incident shape: the '---' separator line was deleted but the
@@ -186,9 +197,15 @@ describe('verifyUnion (design §5.1 rules 1-4)', () => {
     });
     const kinds = findings.map((f) => f.kind);
     expect(kinds).toContain('fused-heading');
-    // B is still owed by the ours side and no longer present as a distinct
-    // block — the union obligation is violated alongside the structural fuse
-    expect(kinds).toContain('dropped-block');
+    // v1.10.0 (T-20261202-018, design
+    // docs/designs/2026-12-04-memory-union-fused-block-design.md §3.1): the
+    // second half's text IS verbatim-present inside the fused blob, and the
+    // liberated parse resolves it — the phantom dropped-block finding the
+    // strict parse produced here before v1.10.0 is GONE (the strict
+    // fused-heading finding is the sole detector, and it still fires; the
+    // union obligation is carried by the structural finding + its repair
+    // path, not by an unrepairable phantom).
+    expect(kinds).not.toContain('dropped-block');
   });
 
   test('separator-count violation alone → malformed-result', () => {
@@ -1280,5 +1297,225 @@ describe('owedBlocks merged-present sparing (T-20261123-009)', () => {
     rmWithRetry(join(root, '.git')); // orphan prior sub-fixture history (EBUSY-retry, T-20261129-026)
     setupMergeDeliveredFixture({ skipPlainLoss: true, branch: 'side-c' });
     expect(owedBlocks({ sinceDays: 0, maxCommits: 20, cwd: root })).toEqual([]);
+  });
+});
+
+// ── Fused-block liberated parsing + satisfaction (v1.10.0, T-20261202-018,
+//    design docs/designs/2026-12-04-memory-union-fused-block-design.md §3.1-§3.2)
+//    FU-T1..T8. The phantom: a merged blob that lost a `---` separator parses
+//    (strictly) as ONE block carrying the FIRST half's identity, so the second
+//    half — verbatim-present inside the fused blob — reported a phantom
+//    dropped-block whose prescribed remedy (append the named block) could never
+//    clear Arm B's fused-heading FATAL. v1.10.0 liberates the DEBT enumeration
+//    (droppedBlocks both sides, owedBlocks merged-present, repairedAtHead via
+//    the debt + a new fused-halves clause) while the STRICT parse stays in
+//    verifyWellFormed so the structural finding keeps firing.
+
+describe('parseBlocksLiberated + fused satisfaction (v1.10.0, T-20261202-018)', () => {
+  const a = block('A', 'alpha');
+  const b = block('B', 'beta');
+  const fused = `${a}\n${b}`; // the fuse shape: separator lost, newline kept
+
+  function commitAll(msg: string): void {
+    git(['add', '-A']);
+    git(['commit', '-q', '-m', msg]);
+  }
+
+  test('FU-T1: liberated parse yields the two halves; strict parse stays one fused block', () => {
+    const strict = parseBlocks(fused);
+    expect(strict).toHaveLength(1);
+    expect(strict[0].heading).toBe('Session Summary');
+    expect(strict[0].firstLine).toBe('A'); // first half's identity only
+    const liberated = parseBlocksLiberated(fused);
+    expect(liberated).toHaveLength(2);
+    expect(liberated[0].text).toBe(a);
+    expect(liberated[1].text).toBe(b);
+    expect(liberated[1].heading).toBe('Session Summary');
+    expect(liberated[1].firstLine).toBe('B');
+    // well-formed content is unchanged by liberation
+    expect(parseBlocksLiberated(`${a}\n---\n${b}\n`)).toEqual(parseBlocks(`${a}\n---\n${b}\n`));
+    // a block legitimately QUOTING the heading as a body line but carrying only
+    // ONE real heading (no fuse) is not split — the >= 2 signature bounds it
+    const quotes = `## Session Summary\n\nquoted below:\n\n## Session Summary (as text)\n`;
+    expect(parseBlocksLiberated(quotes)).toHaveLength(1);
+  });
+
+  test('FU-T2: fused-pair merge → NO dropped-block finding (phantom gone); genuine drops still reported', () => {
+    expect(droppedBlocks(`${a}\n---\n${b}\n`, a, fused)).toEqual([]);
+    // a genuinely absent third block is still owed — liberation is not amnesty
+    const c = block('C', 'gamma');
+    const dropped = droppedBlocks(`${a}\n---\n${b}\n---\n${c}\n`, a, fused);
+    expect(dropped).toHaveLength(1);
+    expect(dropped[0].parent).toBe('ours');
+    expect(dropped[0].block.text).toBe(c);
+  });
+
+  test('FU-T3: separator-split head = repaired-at-head; append-duplicate head is NOT; Arm B still fails', () => {
+    const ours = `${a}\n---\n${b}\n`;
+    const splitHead = `${a}\n---\n${b}\n`;
+    const appendHead = `${fused}\n---\n${b}\n`; // duplicate appended, blob fused
+    // separator-split repair satisfies the satisfaction contract (§3.2)
+    expect(repairedAtHead({ ours, theirs: a, merged: fused, head: splitHead })).toBe(true);
+    // append-duplicate does NOT — the fused blob remains, so the halves are not
+    // separate well-formed blocks at head
+    expect(repairedAtHead({ ours, theirs: a, merged: fused, head: appendHead })).toBe(false);
+    // leaving the blob untouched is equally unrepaired
+    expect(repairedAtHead({ ours, theirs: a, merged: fused, head: fused })).toBe(false);
+    // and Arm B (strict well-formedness) fires on BOTH unrepaired shapes while
+    // the separator-split head is clean
+    expect(verifyWellFormed({ file: 'memory/x.md', content: appendHead }).map((f) => f.kind)).toContain('fused-heading');
+    expect(verifyWellFormed({ file: 'memory/x.md', content: fused }).map((f) => f.kind)).toContain('fused-heading');
+    expect(verifyWellFormed({ file: 'memory/x.md', content: splitHead })).toEqual([]);
+  });
+
+  test('FU-T4: fusedHalvesSatisfiedAtHead — a still-fused head cannot self-satisfy its own first half', () => {
+    const splitHead = `${a}\n---\n${b}\n`;
+    expect(fusedHalvesSatisfiedAtHead(fused, splitHead)).toBe(true);
+    // the fused head's strict block carries the FIRST half's heading+firstLine —
+    // the clause filters fused head blocks out, so the blob cannot self-satisfy
+    expect(fusedHalvesSatisfiedAtHead(fused, fused)).toBe(false);
+    expect(fusedHalvesSatisfiedAtHead(fused, `${fused}\n---\n${b}\n`)).toBe(false);
+    // non-fused merged blob → vacuously true (v1.9.0 semantics preserved for
+    // every shape the v1.8.0 contract pins)
+    expect(fusedHalvesSatisfiedAtHead(`${a}\n---\n${b}\n`, `${b}\n---\n${a}\n`)).toBe(true);
+  });
+
+  test('FU-T5: unionScan tiers a fused merge repaired-at-head only when head was separator-split (RED at 1.9.0)', () => {
+    git(['init', '-q', '-b', 'main']);
+    git(['config', 'user.name', 'test']);
+    git(['config', 'user.email', 'test@example.com']);
+    git(['config', 'commit.gpgsign', 'false']);
+    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n`);
+    commitAll('base');
+    git(['checkout', '-q', '-b', 'side']);
+    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n---\n${b}\n`);
+    commitAll('side appends B');
+    git(['checkout', '-q', 'main']);
+    // the resolution loses the separator: A and B land as ONE fused segment
+    gitAllowConflict(['merge', '--no-commit', '--no-ff', 'side']);
+    writeFileSync(join(memoryDir, '2026-11-04.md'), fused);
+    git(['add', '-A']);
+    commitAll('merge side (separator lost — fused)');
+    // unrepaired head: blocking, findings carry ONLY the structural fuse
+    const unrepaired = unionScan({ sinceDays: 365, maxCommits: 20, cwd: root });
+    expect(unrepaired).toHaveLength(1);
+    expect(unrepaired[0].tier).toBe('blocking');
+    expect(unrepaired[0].findings.some((f) => f.kind === 'dropped-block')).toBe(false);
+    expect(unrepaired[0].findings.some((f) => f.kind === 'fused-heading')).toBe(true);
+    // the append-duplicate "repair" does NOT re-tier (design §3.2 pin)
+    writeFileSync(join(memoryDir, '2026-11-04.md'), `${fused}\n---\n${b}\n`);
+    const appended = unionScan({ sinceDays: 365, maxCommits: 20, cwd: root });
+    expect(appended).toHaveLength(1);
+    expect(appended[0].tier).toBe('blocking');
+    // the separator-split repair re-tiers repaired-at-head (INFO band)
+    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n---\n${b}\n`);
+    const repaired = unionScan({ sinceDays: 365, maxCommits: 20, cwd: root });
+    expect(repaired).toHaveLength(1);
+    expect(repaired[0].tier).toBe('repaired-at-head');
+  });
+
+  test('FU-T6: owedBlocks merged-present enumerates the HALVES of a fused merged blob', () => {
+    git(['init', '-q', '-b', 'main']);
+    git(['config', 'user.name', 'test']);
+    git(['config', 'user.email', 'test@example.com']);
+    git(['config', 'commit.gpgsign', 'false']);
+    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n`);
+    commitAll('base');
+    git(['checkout', '-q', '-b', 'side']);
+    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n---\n${b}\n`);
+    commitAll('side appends B');
+    git(['checkout', '-q', 'main']);
+    gitAllowConflict(['merge', '--no-commit', '--no-ff', 'side']);
+    writeFileSync(join(memoryDir, '2026-11-04.md'), fused);
+    git(['add', '-A']);
+    commitAll('merge side (fused)');
+    const owed = owedBlocks({ sinceDays: 365, maxCommits: 20, cwd: root });
+    // the fused blob no longer appears as one merged-present identity — its two
+    // halves do, so step-2 sparing can match a segment inside the second half
+    expect(owed.some((o) => o.source === 'merged-present' && o.block.text === fused)).toBe(false);
+    expect(owed.some((o) => o.source === 'merged-present' && o.block.text === b)).toBe(true);
+    expect(owed.some((o) => o.source === 'merged-present' && o.block.text === a)).toBe(true);
+    // and no merge-drop debt exists for the fused pair (the phantom, gone)
+    expect(owed.some((o) => o.source === 'merge-drop')).toBe(false);
+  });
+});
+
+// ── --fix-structure + owner-acknowledge baseline (v1.0.0
+//    helpers/memory-structure-fix.ts, T-20261202-018 design §3.4) ────────────
+
+describe('memory-structure-fix (--fix-structure engine + baseline, T-20261202-018 §3.4)', () => {
+  const a = block('A', 'alpha');
+  const b = block('B', 'beta');
+  const fused = `${a}\n${b}`;
+
+  test('FU-T7: --fix-structure engine splits fused blocks with only separator lines; idempotent; byte diff reported', () => {
+    const content = `${a}\n---\n${fused}\n---\n${b}\n`; // middle block fused
+    const beforeBytes = Buffer.byteLength(content, 'utf-8');
+    const first = fixFusedSeparatorsInContent(content);
+    // exactly one separator inserted: the fused pair was joined by a bare '\n',
+    // so the repair replaces that join with '\n---\n' (+4 bytes)
+    expect(first.text).toBe(`${a}\n---\n${a}\n---\n${b}\n---\n${b}\n`);
+    expect(Buffer.byteLength(first.text, 'utf-8')).toBeGreaterThan(beforeBytes);
+    expect(first.splits).toHaveLength(1);
+    // line number of the second half's heading in the ORIGINAL content: each
+    // block() fixture is 15 lines, so line 1-15 = first A, 16 = '---',
+    // 17-31 = the fused segment's first half (A again) and B's heading lands
+    // on line 32 — the line the inserted separator now precedes
+    expect(first.splits[0]).toBe(32);
+    // idempotent: repairing the repaired content changes nothing
+    const second = fixFusedSeparatorsInContent(first.text);
+    expect(second.text).toBe(first.text);
+    expect(second.splits).toHaveLength(0);
+    // file-level wrapper writes only on change and reports the byte diff
+    const file = join(memoryDir, '2026-12-04.md');
+    writeFileSync(file, content);
+    const res = fixMemoryFileStructure(file, 'memory/2026-12-04.md');
+    expect(res.changed).toBe(true);
+    expect(res.beforeBytes).toBe(beforeBytes);
+    expect(res.afterBytes).toBe(Buffer.byteLength(first.text, 'utf-8'));
+    expect(readFileSync(file, 'utf-8')).toBe(first.text);
+    // second run on the repaired file: no change (idempotency at file level)
+    const again = fixMemoryFileStructure(file, 'memory/2026-12-04.md');
+    expect(again.changed).toBe(false);
+    expect(again.splits).toHaveLength(0);
+  });
+
+  test('FU-T8: baseline acknowledge downgrades only the matching signature; edits re-arm; stale entries are harmless', () => {
+    const file = join(memoryDir, '2026-12-02.md');
+    writeFileSync(file, fused);
+    // nothing acknowledged → the signature is unacknowledged (FATAL posture)
+    expect(unacknowledgedFusedSignatures(memoryDir, 'memory/2026-12-02.md', fused)).toHaveLength(1);
+    // owner action records the CURRENT signature
+    const added = acknowledgeFusedSignatures(memoryDir, 'memory/2026-12-02.md', fused);
+    expect(added).toHaveLength(1);
+    expect(readStructureBaseline(memoryDir).entries['memory/2026-12-02.md']).toEqual(added);
+    // now acknowledged → the Arm B downgrade predicate is satisfied
+    expect(unacknowledgedFusedSignatures(memoryDir, 'memory/2026-12-02.md', fused)).toEqual([]);
+    // ONLY the matching signature: a different file is not covered
+    expect(unacknowledgedFusedSignatures(memoryDir, 'memory/2026-12-03.md', fused)).toHaveLength(1);
+    // editing the fused block changes the hash → re-armed (FATAL posture back)
+    const edited = `${fused}\nedited tail line\n`;
+    expect(unacknowledgedFusedSignatures(memoryDir, 'memory/2026-12-02.md', edited)).toHaveLength(1);
+    // a repaired (split) file matches nothing → stale entry is stale-harmless
+    writeFileSync(file, `${a}\n---\n${b}\n`);
+    expect(unacknowledgedFusedSignatures(memoryDir, 'memory/2026-12-02.md', `${a}\n---\n${b}\n`)).toEqual([]);
+    // corrupt baseline reads as empty (fail toward FATAL), never disables —
+    // the fixture is DELIBERATELY malformed JSON to exercise the corrupt-baseline
+    // path, and the helper's stderr WARN is the observable half of that contract
+    const corruptBaselineFixture = '{not json';
+    const warnLines: string[] = [];
+    const originalWarn = console.warn;
+    console.warn = (...parts: unknown[]) => warnLines.push(parts.map(String).join(' '));
+    let corruptSignatures: string[];
+    try {
+      writeFileSync(join(memoryDir, '.structure-baseline.json'), corruptBaselineFixture);
+      corruptSignatures = unacknowledgedFusedSignatures(memoryDir, 'memory/2026-12-02.md', fused);
+    } finally {
+      console.warn = originalWarn;
+    }
+    expect(corruptSignatures).toHaveLength(1); // FATAL posture kept — fail toward armed
+    expect(warnLines.some((l) => l.includes('unreadable baseline') && l.includes('FATAL stays armed'))).toBe(true);
+    // acknowledging a clean file records nothing
+    expect(acknowledgeFusedSignatures(memoryDir, 'memory/clean.md', `${a}\n---\n${b}\n`)).toEqual([]);
   });
 });

@@ -2,7 +2,7 @@
   "id": "2026-12-04-dev-sync-config-delta-classification-design",
   "title": "dev sync config delta classification design",
   "file": "docs/designs/2026-12-04-dev-sync-config-delta-classification-design.md",
-  "status": "proposed",
+  "status": "implemented",
   "source": "architect",
   "created": "2026-12-04",
   "last_updated": "2026-12-04"

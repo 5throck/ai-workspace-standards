@@ -1,6 +1,6 @@
 # Repo-Config Delta Classification and Fresh-Worktree Ticket-Store Bootstrap — Design
 
-- **Status**: proposed
+- **Status**: implemented
 - **Date**: 2026-12-04
 - **Owner**: architect (dispatched by PM)
 - **Related**: `T-20261202-024` (normal), `scripts/lib/repo-integrity.ts`, dev-sync step 4.88 Arm 1 and step 3.87, `docs/designs/2026-12-03-config-delta-diagnostic-design.md` (PR #2345, commit c37dcf2f0 — diagnostics only, explicitly defers this fix), `docs/designs/2026-11-29-ticket-store-root-resolution-design.md` §3.1/§3.3, `scripts/ticket.ts mirror-store` (ticket-store helper v1.20.0 feature; helper file now v1.21.0), ADR-0065 / ADR-0070 (UI scope)
