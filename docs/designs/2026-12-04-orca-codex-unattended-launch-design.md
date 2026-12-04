@@ -1,6 +1,6 @@
 # Codex Unattended Launch — Trust-Once Semantics and Blocked-Launch Detection — Design
 
-- **Status**: proposed
+- **Status**: implemented (2026-12-04, T-20261204-004 — §3.2 fail-fast detection, §3.3 hooksHash re-arm detector, exit 3 `BLOCKED_NEEDS_HUMAN`, and the unit pins; the §5 dispatcher-documentation row for `pm-gateway-workflow.md` is not part of the T-20261204-004 implementation scope)
 - **Date**: 2026-12-04
 - **Owner**: architect (dispatched by PM)
 - **Related**: `T-20261204-004` (normal; resolves Q3 of `docs/designs/2026-12-04-orca-tier-model-dispatch-design.md`), `scripts/orca-dispatch.ts`, `.pipeline-state/orca-dispatch.jsonl` (evidence SSOT per that design §3.1), Orca CLI (`orca orchestration worker-show`, `orca agent hooks`), ADR-0065 / ADR-0070 (UI scope)

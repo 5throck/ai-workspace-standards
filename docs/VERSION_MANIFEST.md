@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-04T12:31:57.908Z
+**Generated**: 2026-12-04T13:23:07.875Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -169,7 +169,7 @@
 | migrate-quality-gates.ts | 1.1.2 | scripts/migrate-quality-gates.ts | fs, js-yaml, path |
 | new-project.ts | 1.47.0 | scripts/new-project.ts | child_process, crypto, fs, os, path |
 | normalize-registry-provenance.ts | 1.2.0 | scripts/normalize-registry-provenance.ts | fs, path |
-| orca-dispatch.ts | 1.0.0 | scripts/orca-dispatch.ts | fs, path |
+| orca-dispatch.ts | 1.1.0 | scripts/orca-dispatch.ts | fs, os, path |
 | procedure-coverage.ts | 1.0.0 | scripts/procedure-coverage.ts | fs, js-yaml, path, url |
 | project-to-variant.ts | 1.5.2 | scripts/project-to-variant.ts | child_process, fs, path |
 | promote-context-section.ts | 1.1.0 | scripts/promote-context-section.ts | fs, path, url |

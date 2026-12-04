@@ -1,7 +1,12 @@
 /**
  * orca-dispatch-lib.ts — pure helpers for scripts/orca-dispatch.ts (design
  * docs/designs/2026-12-04-orca-tier-model-dispatch-design.md).
- * @version 1.0.0
+ * @version 1.1.0
+ *
+ * 1.1.0 (2026-12-04, T-20261204-004 — design
+ * docs/designs/2026-12-04-orca-codex-unattended-launch-design.md §3.2/§3.3): Codex
+ * unattended-launch trust detection helpers — probeSchedule, classifyObservation /
+ * classifyWorkerShowOutput, computeHooksHash, lastTrustedHooksHash, EXIT_BLOCKED.
  *
  * Tier → model resolution for agents launched through Orca. Everything here is
  * pure (no fs, no spawn) so the resolution rules are unit-testable; the CLI
@@ -263,4 +268,171 @@ export function buildOrcaArgs(i: OrcaArgsInput): string[] {
     i.prompt,
     "--json",
   ];
+}
+
+// ── Codex unattended-launch trust detection (design 2026-12-04-orca-codex-unattended-launch-design.md) ──
+
+/** New exit code alongside 0/1/2: launched but parked on the Codex "Hooks need review" dialog. */
+export const EXIT_BLOCKED = 3;
+
+/** Post-launch probe schedule: PROBE_COUNT probes evenly spread across PROBE_SPREAD_MS. */
+export const PROBE_COUNT = 3;
+export const PROBE_SPREAD_MS = 30_000;
+
+/** Offsets (ms from now) at which `worker-show` is polled: 3 probes over ~30 s → [0, 15000, 30000]. */
+export function probeSchedule(spreadMs: number = PROBE_SPREAD_MS, count: number = PROBE_COUNT): number[] {
+  const n = Math.max(1, Math.floor(count));
+  const spread = Math.max(0, Math.floor(spreadMs));
+  return Array.from({ length: n }, (_, i) => (n === 1 ? 0 : Math.round((spread * i) / (n - 1))));
+}
+
+export interface ProbeOutcome {
+  /** blocked = parked on the hooks-review dialog; clear = no wait; unknown = absent field, unrecognized shape or unusable output (never guessed). */
+  verdict: "blocked" | "clear" | "unknown";
+  /** Evidence kind as reported ("hook", "prompt-text", …), or the raw string seen on an unrecognized shape. */
+  kind: string | null;
+  /** The parked prompt text when the response carries one. */
+  prompt: string | null;
+  /** Quoted evidence for the loud unrecognized-shape warning. */
+  raw: string | null;
+  /** True when a non-null agentWait was seen (drives the loud warning even when the kind is unreadable). */
+  waitSeen: boolean;
+  /** True only when a parsed observation had NO agentWait field at all (older host that never looked). */
+  absentField: boolean;
+}
+
+const KIND_KEYS = ["kind", "evidence", "evidenceKind", "reason"];
+const PROMPT_KEYS = ["prompt", "text", "message", "title"];
+
+function firstString(o: Record<string, unknown>, keys: string[]): string | null {
+  for (const k of keys) {
+    const v = o[k];
+    if (typeof v === "string" && v.trim() !== "") return v;
+  }
+  return null;
+}
+
+/** The object that should carry `agentWait`: observation, result.observation, result, or the body itself. */
+export function extractObservation(parsed: unknown): Record<string, unknown> | null {
+  const has = (o: unknown): o is Record<string, unknown> => !!o && typeof o === "object" && "agentWait" in o;
+  const p = parsed as Record<string, unknown> | null;
+  if (has(p?.observation)) return p.observation as Record<string, unknown>;
+  const r = p?.result as Record<string, unknown> | undefined;
+  if (has(r?.observation)) return (r as { observation: Record<string, unknown> }).observation;
+  if (has(r)) return r;
+  if (has(p)) return p;
+  return null;
+}
+
+function clip(text: string): string {
+  return text.length > 200 ? `${text.slice(0, 200)}…` : text;
+}
+
+/**
+ * Classify one `worker-show` observation (design §3.2 item 2). agentWait null → clear;
+ * field ABSENT → unknown (absentField, never guessed); non-null with kind "hook", or kind
+ * "prompt-text" whose prompt names the hooks-review dialog → blocked; ANY other non-null
+ * shape → unknown with waitSeen (loud warning path — never a false BLOCKED).
+ */
+export function classifyObservation(observation: unknown): ProbeOutcome {
+  if (!observation || typeof observation !== "object" || !("agentWait" in observation)) {
+    return { verdict: "unknown", kind: null, prompt: null, raw: null, waitSeen: false, absentField: true };
+  }
+  const wait = (observation as Record<string, unknown>).agentWait;
+  if (wait === null || wait === undefined) {
+    return { verdict: "clear", kind: null, prompt: null, raw: null, waitSeen: false, absentField: false };
+  }
+  const raw = clip(JSON.stringify(wait) ?? "");
+  if (!wait || typeof wait !== "object" || Array.isArray(wait)) {
+    return { verdict: "unknown", kind: null, prompt: null, raw, waitSeen: true, absentField: false };
+  }
+  const w = wait as Record<string, unknown>;
+  const kind = firstString(w, KIND_KEYS);
+  const prompt = firstString(w, PROMPT_KEYS);
+  if (kind === "hook") return { verdict: "blocked", kind, prompt, raw, waitSeen: true, absentField: false };
+  if (kind === "prompt-text" && prompt && /hook/i.test(prompt)) {
+    return { verdict: "blocked", kind, prompt, raw, waitSeen: true, absentField: false };
+  }
+  return { verdict: "unknown", kind, prompt, raw, waitSeen: true, absentField: false };
+}
+
+/** Parse one `worker-show` stdout payload. Unusable output → unknown (probe-failure case, quiet). */
+export function classifyWorkerShowOutput(text: string): ProbeOutcome {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return {
+      verdict: "unknown",
+      kind: null,
+      prompt: null,
+      raw: clip(text.trim()),
+      waitSeen: false,
+      absentField: false,
+    };
+  }
+  const observation = extractObservation(parsed);
+  if (!observation)
+    return { verdict: "unknown", kind: null, prompt: null, raw: null, waitSeen: false, absentField: true };
+  return classifyObservation(observation);
+}
+
+/**
+ * SHA-256 over the sorted `~/.codex/hooks.json` entry set plus the `~/.codex/hooks/graft/`
+ * listing (names and sizes only). Missing/unreadable inputs contribute nothing and the hash is
+ * still computed. Design §3.3: hashes only — hook command contents and secrets never leave
+ * this function's digest.
+ */
+export function computeHooksHash(
+  hooksJsonText: string | null,
+  graft: Array<{ name: string; size: number }> | null,
+): string {
+  const hasher = new Bun.CryptoHasher("sha256");
+  for (const entry of [...hooksEntries(hooksJsonText)].sort()) hasher.update(`entry\t${entry}\n`);
+  for (const line of (graft ?? []).map((f) => `graft\t${f.name}\t${f.size}`).sort()) hasher.update(`${line}\n`);
+  return hasher.digest("hex");
+}
+
+/** Stable entry strings for hashing: top-level array, {hooks: {event: [...]}} or a flat object of arrays. */
+export function hooksEntries(hooksJsonText: string | null): string[] {
+  if (hooksJsonText === null || hooksJsonText.trim() === "") return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(hooksJsonText);
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  const collect = (v: unknown): void => {
+    if (Array.isArray(v)) for (const e of v) out.push(JSON.stringify(e) ?? "");
+    else if (v && typeof v === "object") for (const x of Object.values(v as Record<string, unknown>)) collect(x);
+  };
+  if (Array.isArray(parsed)) collect(parsed);
+  else if (parsed && typeof parsed === "object") {
+    const hooks = (parsed as Record<string, unknown>).hooks;
+    if (hooks && typeof hooks === "object") collect(hooks);
+    else collect(parsed);
+  }
+  return out;
+}
+
+/**
+ * The hooksHash of the last evidence line that was NOT blocked (blocked lines are skipped —
+ * a change right after a person approved hooks is expected per design §8 Q2). Old-format
+ * lines without a hash are skipped too. null = no trusted baseline yet → no comparison.
+ */
+export function lastTrustedHooksHash(jsonlLines: string[]): string | null {
+  for (let i = jsonlLines.length - 1; i >= 0; i--) {
+    const line = (jsonlLines[i] ?? "").trim();
+    if (!line) continue;
+    let parsed: { blocked?: unknown; hooksHash?: unknown };
+    try {
+      parsed = JSON.parse(line) as { blocked?: unknown; hooksHash?: unknown };
+    } catch {
+      continue;
+    }
+    if (parsed.blocked === true) continue;
+    if (typeof parsed.hooksHash === "string" && parsed.hooksHash.length > 0) return parsed.hooksHash;
+  }
+  return null;
 }

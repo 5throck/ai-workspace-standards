@@ -147,6 +147,7 @@ All numeric outputs in deliverables (aggregations, statistics, percentages, metr
 3. User testing findings must be logged to memory/ before design decisions are finalized.
 4. Theme presets (`tokens.json` → `themes`) override color and shadow tokens only — layout tokens (typography, spacing, borderRadius) are theme-invariant. Adding or changing a theme preset requires visual-designer approval, same as the base palette. **[DESIGN-R2]**
 5. When changing `playground/` dependencies, run its install and checks from `playground/`; its manifest is separate from the project root.
+6. The root `package.json` `overrides` security floor for esbuild (`esbuild >= 0.28.1`, dev-server advisory GHSA-67mh-4wv8-2f99) does **not** reach the playground's nested install — esbuild resolves 0.25.x transitively via vite inside the sub-package, unconstrained by the root manifest's `overrides`. Flag any playground dependency-audit work accordingly.
 
 ---
 
@@ -188,4 +189,4 @@ Key rules:
 
 ---
 
-*co-design.context.md version: 1.4 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.3 — playground dependency workflow added; previous: 1.2 added the theme-preset rule [DESIGN-R2] and restored [DESIGN-R1] on Rule 2 (2026-08-25)*
+*co-design.context.md version: 1.5 — playground nested-install esbuild gap rule added: the root overrides security floor (esbuild >= 0.28.1) does not reach the playground's nested install (2026-12-04); previous: 1.4 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.3 — playground dependency workflow added*

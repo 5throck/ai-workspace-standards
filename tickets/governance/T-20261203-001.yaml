@@ -14,12 +14,18 @@ description: >-
   clip content or weaken bounds assertions. Acceptance: preserve all content
   in-bounds with approved layout semantics, test tall and ordinary cards, verify
   PDF rendering visually and by coordinate assertions on Linux/macOS/Windows.
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-03T13:09:48.758+09:00'
 history:
   - at: '2026-12-03T13:09:48.758+09:00'
     from: null
     to: backlog
+  - at: '2026-12-04T22:18:25.480+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T22:18:25.508+09:00'
+    from: waiting
+    to: review
 result: null
 error: null
