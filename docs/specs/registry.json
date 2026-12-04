@@ -4683,7 +4683,7 @@
       "id": "2026-12-04-co-deck-standard-card-fit-design",
       "title": "co deck standard card fit design",
       "file": "docs/designs/2026-12-04-co-deck-standard-card-fit-design.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "architect",
       "created": "2026-12-04",
       "last_updated": "2026-12-04"
@@ -4719,7 +4719,7 @@
       "id": "2026-12-04-orca-codex-unattended-launch-design",
       "title": "orca codex unattended launch design",
       "file": "docs/designs/2026-12-04-orca-codex-unattended-launch-design.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "architect",
       "created": "2026-12-04",
       "last_updated": "2026-12-04"

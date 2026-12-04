@@ -1,3 +1,22 @@
+// @version 1.19.0 — T-20261203-001 (design
+//   2026-12-04-co-deck-standard-card-fit-design, Option A): standard-card
+//   content fit. cardMaxH used to cap only the card RECTANGLE — the bullet
+//   draw loop then rendered every wrapped line at the fixed LH_BULLET with no
+//   fit check, so content taller than the card walked past the page bottom
+//   (the render suite's 20-bullet tall-card fixture drew text ~76pt below the
+//   page edge). New policy in the in-card (hugging) standard path: budget
+//   availBh = cardMaxH - 2*padY - titleH - gap1 (minus diagram/visual-panel
+//   sibling blocks — the same subtraction the availForDia clamp applies, so
+//   text and media share one budget); when content overflows, scale
+//   T_BUL/LH_BULLET/LH_BULLET_GAP by s = availBh/totalBh and re-wrap
+//   (wrap width unchanged, 3 convergence rounds); stop at the footnote
+//   placement ladder's 11px readable floor (8.25pt on the zen calibration —
+//   the same rung the render suite pins via the @8.25|9pt regex); at the
+//   floor with content still over budget, paginate the remainder onto
+//   `<title> (cont.)` continuation slides drawn with the SAME standard-card
+//   style. Every bullet appears exactly once — nothing clipped, nothing
+//   dropped — with ladder-style telemetry (`standard card slide N: scaled to
+//   X% / floor hit / paginated +M continuation slide(s)`) and a run summary.
 // @version 1.18.0 — U-20261202-002: desktop frame geometry, optional cover
 //   scrim, explicit framed title line breaks, and data-specific backgrounds.
 // @version 1.17.0 — LOCAL-PATCH(U-20261119-010, design
@@ -493,6 +512,11 @@ class Renderer {
   }
 
   setPage(p: PDFPage) { this.page = p; }
+  // v1.19.0 (T-20261203-001): continuation-slide pagination adds pages and
+  // re-points the renderer; the render call must restore the caller's page so
+  // footnote placement (drawn after the render call returns) stays on the
+  // slide's own page.
+  getPage(): PDFPage { return this.page; }
 
   // Convert mm (fpdf2-style top-left origin) → pts bottom-left (pdf-lib)
   private pt(v: number) { return mm(v); }
@@ -1179,6 +1203,12 @@ interface RenderCtx {
 // LOCAL-PATCH(upstream-request: U-20261105-005) v1.14.2 — optional card-rect log
 // (env CARD_RECTS_OUT=<file.json>): per-page card rect as fractions of the page.
 const CARD_LOG: Array<{ n: number; x: number; y: number; w: number; h: number }> = [];
+// v1.19.0 (T-20261203-001, design 2026-12-04-co-deck-standard-card-fit-design)
+// — standard-card fit run-summary counter (mirrors footnoteDrops): counts
+// slides that hit the 11px readable floor or were paginated onto continuation
+// slides. Scaling alone is routine and is not counted. Summarised after the
+// render loop, like the footnote drop summary.
+let STD_CARD_FIT_NOTICES = 0;
 function logCard(ctx: RenderCtx, x: number, y: number, w: number, h: number) {
   CARD_LOG.push({ n: ctx.n, x: x / ctx.coords.PW, y: y / ctx.coords.PH, w: w / ctx.coords.PW, h: h / ctx.coords.PH });
 }
@@ -2119,8 +2149,9 @@ async function renderStandardSlide(ctx: RenderCtx) {
       bulCol = Math.min(bulBox, Math.max(titleW, bulCol, panelW));
     }
     const bulTextW = Math.max(10, bulCol - mi) + 0.01;
-    const bLines  = bTxts.map((t: string) => richLines(r, t, bulTextW, T_BUL));
-    const totalBh = bTxts.length ? bLines.reduce((a: number, l: RichRun[][]) => a + l.length * LH_BULLET, 0) + LH_BULLET_GAP * (bTxts.length - 1) : 0;
+    // v1.19.0 — mutable: the fit ladder below re-wraps and re-measures these.
+    let bLines  = bTxts.map((t: string) => richLines(r, t, bulTextW, T_BUL));
+    let totalBh = bTxts.length ? bLines.reduce((a: number, l: RichRun[][]) => a + l.length * LH_BULLET, 0) + LH_BULLET_GAP * (bTxts.length - 1) : 0;
     const gap1 = bTxts.length > 0 ? px(12) : 0;         // title -> bullets (HTML flex gap .75rem)
 
     const cardMaxH = coords.PH * 0.90;                  // keep >= 5% page margin top/bottom
@@ -2158,6 +2189,85 @@ async function renderStandardSlide(ctx: RenderCtx) {
     const hVb = visBodyTxt  ? r.estimateTextHeight(visBodyTxt,  panelInner, T_VIS_B, LH_VIS_BODY, false) : 0;
     const visTxtH = visTxtOn ? hVt + visInnerGap + hVb + panelPadY * 2 : 0;
 
+    // v1.19.0 (T-20261203-001; design 2026-12-04-co-deck-standard-card-fit-design,
+    // Option A) — standard-card CONTENT fit. cardMaxH above caps only the card
+    // RECTANGLE; the draw loop below used to render every wrapped line at the
+    // fixed LH_BULLET with no fit check, so content taller than the card walked
+    // past the page bottom (the tall-card fixture drew text ~76pt below the
+    // page edge). Policy — adaptive scale, readable floor, pagination backstop:
+    //   (1) Budget: availBh subtracts every sibling block from the cap — the
+    //       same subtraction the availForDia clamp applies, so text and media
+    //       share one budget.
+    //   (2) Scale T_BUL / LH_BULLET / LH_BULLET_GAP by s = availBh/totalBh and
+    //       re-wrap (wrap width unchanged); iterate 3 rounds to convergence —
+    //       a smaller font wraps to fewer lines.
+    //   (3) Stop at the footnote placement ladder's 11px rung (8.25pt on the
+    //       zen calibration — the same floor the render suite pins via the
+    //       @8.25|9pt regex). One floor, one pinned number.
+    //   (4) At the floor with content still over budget, paginate the
+    //       remainder onto `<title> (cont.)` slides drawn with the SAME
+    //       standard-card style (see the backstop block after the panel draw).
+    //       Every bullet appears exactly once — nothing clipped, nothing
+    //       dropped.
+    const availBh = Math.max(0, cardMaxH - 2 * padY - titleH - gap1
+      - (diagramImg ? gap2 + boxH + capBlockH : 0)
+      - (visTxtH > 0 ? visTxtGap + visTxtH : 0));
+    const BUL_FLOOR_PT = 11 * fpt;                       // ladder's 11px rung (8.25pt on zen)
+    const floorS = BUL_FLOOR_PT / T_BUL;
+    let scaleS = 1, floorHit = false;
+    let scaledRows: RichRun[][][] | null = null;         // re-wrapped rows at scaleS (all bullets)
+    if (bTxts.length > 0 && totalBh > availBh + 1e-6) {
+      let rows = bLines;
+      for (let iter = 0; iter < 3; iter++) {
+        scaleS = Math.max(floorS, Math.min(1, availBh / totalBh));
+        const tS = T_BUL * scaleS;
+        r.setFont(false, tS);
+        rows = bTxts.map((t: string) => richLines(r, t, bulTextW, tS));
+        totalBh = rows.reduce((a, l) => a + l.length * LH_BULLET * scaleS, 0)
+          + LH_BULLET_GAP * scaleS * (bTxts.length - 1);
+        if (totalBh <= availBh + 1e-6) break;                      // converged — fits
+        if (scaleS <= floorS + 1e-9) { floorHit = true; break; }   // floor reached, still over
+      }
+      // Non-converged mid-scale overshoot after 3 rounds: accept the smallest
+      // overshoot and let pagination cover the remainder (design §7).
+      if (totalBh > availBh + 1e-6 && scaleS <= floorS + 1e-9) floorHit = true;
+      scaledRows = rows;
+    }
+    // (4) Pagination backstop — greedy-pack WHOLE bullets into per-page groups;
+    // group 0 stays on this slide, groups 1.. render on `(cont.)` slides. A
+    // group is never empty (>= 1 bullet per page guarantees progress).
+    const lhBulS = LH_BULLET * scaleS, gapBulS = LH_BULLET_GAP * scaleS, tBulS = T_BUL * scaleS;
+    let pageGroups: number[][] | null = null;
+    if (scaledRows && totalBh > availBh + 1e-6) {
+      const groups: number[][] = [];
+      let cur: number[] = [], curH = 0;
+      for (let i = 0; i < bTxts.length; i++) {
+        const hI = scaledRows[i].length * lhBulS + (cur.length > 0 ? gapBulS : 0);
+        if (cur.length > 0 && curH + hI > availBh + 1e-6) {
+          groups.push(cur); cur = [i]; curH = scaledRows[i].length * lhBulS;
+        } else { cur.push(i); curH += hI; }
+      }
+      if (cur.length) groups.push(cur);
+      if (groups.length > 1) {
+        pageGroups = groups;
+        bLines  = groups[0].map(i => scaledRows[i]);
+        totalBh = groups[0].reduce((a, i) => a + scaledRows[i].length * lhBulS, 0)
+          + gapBulS * (groups[0].length - 1);
+      }
+    }
+    // Ladder-style telemetry (mirrors the footnote placement lines): one line
+    // per affected slide; untouched cards stay quiet.
+    if (pageGroups && scaledRows) {
+      console.log(`  standard card slide ${ctx.n}: floor hit @${tBulS.toFixed(2)}pt (11px rung)`);
+      console.log(`  standard card slide ${ctx.n}: paginated +${pageGroups.length - 1} continuation slide(s) @${Math.round(scaleS * 100)}%`);
+      STD_CARD_FIT_NOTICES++;
+    } else if (floorHit) {
+      console.log(`  standard card slide ${ctx.n}: floor hit @${tBulS.toFixed(2)}pt (11px rung), fits at floor`);
+      STD_CARD_FIT_NOTICES++;
+    } else if (scaledRows && scaleS < 1 - 1e-9) {
+      console.log(`  standard card slide ${ctx.n}: scaled to ${Math.round(scaleS * 100)}%`);
+    }
+
     const blockH = titleH + gap1 + totalBh + (diagramImg ? gap2 + boxH + capBlockH : 0) + (visTxtH > 0 ? visTxtGap + visTxtH : 0);
     const cardInnerW = Math.max(titleW, bulCol, diagramImg ? visW : 0, panelW);
     const cardW  = Math.min(cardInnerW + padX * 2, maxCardW);
@@ -2174,19 +2284,27 @@ async function renderStandardSlide(ctx: RenderCtx) {
     let by = r.multiCell(innerW + 0.01, LH_TITLE, titleTxt, innerX, cardY + padY, 'C') + gap1;
 
     const bulX = cardX + (cardW - bulCol) / 2;          // column centered, text left-aligned
-    bLines.forEach((lines: RichRun[][], bi: number) => {
-      r.drawEllipse(bulX + mi * 0.1, by + (LH_BULLET - px(6)) / 2, px(6), C_ACCENT);
-      for (const ln of lines) {
-        let bx = bulX + mi;
-        for (const run of ln) {
-          r.setFont(run.b, T_BUL); r.setColor(run.b ? C_ACCENT : onCardMuted);
-          if (run.t) r.cell(1, LH_BULLET, run.t, bx, by, 'L');
-          bx += richRunW(r, run, T_BUL);
+    // v1.19.0 — shared bullet-row draw (page 1 + continuation slides): one
+    // code path so `(cont.)` slides cannot drift visually from the standard
+    // card (design §7). Returns the y after the last row.
+    const drawBulRows = (rows: RichRun[][][], startX: number, startY: number): number => {
+      let y = startY;
+      rows.forEach((lines: RichRun[][], bi: number) => {
+        r.drawEllipse(startX + mi * 0.1, y + (lhBulS - px(6)) / 2, px(6), C_ACCENT);
+        for (const ln of lines) {
+          let bx = startX + mi;
+          for (const run of ln) {
+            r.setFont(run.b, tBulS); r.setColor(run.b ? C_ACCENT : onCardMuted);
+            if (run.t) r.cell(1, lhBulS, run.t, bx, y, 'L');
+            bx += richRunW(r, run, tBulS);
+          }
+          y += lhBulS;
         }
-        by += LH_BULLET;
-      }
-      if (bi < bLines.length - 1) by += LH_BULLET_GAP;
-    });
+        if (bi < rows.length - 1) y += gapBulS;
+      });
+      return y;
+    };
+    by = drawBulRows(bLines, bulX, by);
 
     if (diagramImg) {
       const dy = by + gap2 + (boxH - diaH) / 2;
@@ -2218,6 +2336,39 @@ async function renderStandardSlide(ctx: RenderCtx) {
         r.setFont(false, T_VIS_B); r.setColor(onCardText);
         r.multiCell(panelInner, LH_VIS_BODY, visBodyTxt, vx, vy, 'L');
       }
+    }
+
+    // v1.19.0 (T-20261203-001) — pagination backstop: continuation slides
+    // carry the bullets that did not fit at the floor rung. Same standard-card
+    // style (same padding, hug widths, radius, inks, floor-scaled bullet
+    // metrics); bullets only — the diagram/panel stay on slide 1. CARD_LOG is
+    // deliberately NOT extended: the footnote placement ladder must anchor to
+    // this slide's own page card, not a later page's geometry.
+    if (pageGroups && scaledRows) {
+      const origPage = r.getPage();
+      for (let gi = 1; gi < pageGroups.length; gi++) {
+        const contPage = doc.addPage([mm(coords.PW), mm(coords.PH)]);
+        r.setPage(contPage);
+        r.fillRect(0, 0, coords.PW, coords.PH, colors.C_DARK);
+        r.fillRect(coords.CX, coords.CY, coords.CW, coords.CH, colors.C_BG);
+        const contTitle = `${titleTxt} (cont.)`;
+        const rowsG = pageGroups[gi].map(i => scaledRows[i]);
+        const contTitleW = widestWrappedLine(r, contTitle, innerMax, T_TITLE, true);
+        const contTitleH = r.estimateTextHeight(contTitle, innerMax, T_TITLE, LH_TITLE, true);
+        const contBh     = rowsG.reduce((a, l) => a + l.length * lhBulS, 0)
+          + gapBulS * (rowsG.length - 1);
+        const contBlockH = contTitleH + gap1 + contBh;
+        const contCardW  = Math.min(Math.max(contTitleW, bulCol) + padX * 2, maxCardW);
+        const contCardX  = coords.CX + (coords.CW - contCardW) / 2;
+        const contCardH  = Math.min(contBlockH + padY * 2, cardMaxH);
+        const contCardY  = Math.min(coords.PH * 0.95 - contCardH, Math.max(coords.PH * 0.05, (coords.PH - contCardH) / 2));
+        r.drawRoundedRect(contCardX, contCardY, contCardW, contCardH, px(14), colors.C_CARD, 0.97);
+        const contInnerW = contCardW - padX * 2;
+        r.setFont(true, T_TITLE); r.setColor(onCardText);
+        let cy = r.multiCell(contInnerW + 0.01, LH_TITLE, contTitle, contCardX + padX, contCardY + padY, 'C') + gap1;
+        drawBulRows(rowsG, contCardX + (contCardW - bulCol) / 2, cy);
+      }
+      r.setPage(origPage);
     }
   } else if (!data.videoId) {
     // LOCAL-PATCH(upstream-request: U-20261119-007) (Gate 5, 2026-11-19; pitch-enhanced two-column overflow): the
@@ -3397,6 +3548,12 @@ async function main() {
 
   if (footnoteDrops > 0) {
     console.warn(`⚠ ${footnoteDrops} slide(s) lost their footnote glosses entirely (see the ⚠ footnotes DROPPED lines above) — PM must be notified`);
+  }
+  // v1.19.0 (T-20261203-001) — standard-card fit run summary (mirrors the
+  // footnote drop summary): fires only when a slide reached the readable
+  // floor or was paginated; plain scaling is routine and stays unsummarised.
+  if (STD_CARD_FIT_NOTICES > 0) {
+    console.warn(`⚠ ${STD_CARD_FIT_NOTICES} standard card slide(s) hit the 11px readable floor or paginated onto continuation slide(s) (see the standard card lines above)`);
   }
   const pdfBytes = await pdfDoc.save();
   writeFileSync(outPath, pdfBytes);

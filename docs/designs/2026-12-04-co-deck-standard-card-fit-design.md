@@ -1,6 +1,6 @@
 # Standard Card Content Fit — Adaptive Scaling with Readable Floor and Pagination Backstop — Design
 
-- **Status**: proposed
+- **Status**: implemented (2026-12-04, T-20261203-001 — Option A shipped in gen-slides-pdf.ts v1.19.0: availBh budget, adaptive scale with re-wrap convergence, 11px/8.25pt readable floor, `(cont.)` pagination backstop, telemetry; render suite 74/74)
 - **Date**: 2026-12-04
 - **Owner**: architect (dispatched by PM)
 - **Related**: `T-20261203-001` (normal), `templates/co-deck/scripts/co-deck/gen-slides-pdf.ts`, its render test suite, `U-20261119-007` (pre-existing baseline regression, reproducible on pristine origin/main), ADR-0065 / ADR-0070 (UI scope)

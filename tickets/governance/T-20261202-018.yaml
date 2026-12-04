@@ -11,7 +11,7 @@ title: >-
   semantics, a matcher that accepts a verbatim restore, a separator auto-repair
   or owner-acknowledge path, and corrected remedy text.
 priority: high
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-02T18:58:31.494+09:00'
 history:
@@ -24,5 +24,16 @@ history:
   - at: '2026-12-04T15:31:18.419+09:00'
     from: waiting
     to: review
-result: null
+  - at: '2026-12-04T21:43:29.731+09:00'
+    from: review
+    to: done
+result: >-
+  LANDED via PR #2352 (squash 575fe4bdd): memory-union-verify v1.10.0
+  parseBlocksLiberated (fused-block split in findings enumeration; phantom
+  dropped-blocks eliminated), documented repaired-at-head satisfaction
+  semantics, corrected Arm A remedy, verify-memory v1.4.0
+  --fix-structure/--acknowledge-structure/--prune-baseline over
+  memory/.structure-baseline.json; restored the genuinely-dropped T-20261129-014
+  session block in memory/2026-11-29.md during the landing sync. Full unit suite
+  + CI green (4/4).
 error: null
