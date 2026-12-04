@@ -39,6 +39,7 @@ import {
   extractFrontmatter,
   printReport,
   runModelRegistryValidation,
+  validateEffortMapSource,
   walkAgentTree,
   type ModelRegistryReport,
 } from '../../scripts/validate-model-registry.ts';
@@ -452,5 +453,50 @@ describe('live workspace root (post-soak converged state)', () => {
     expect(report.coverageFails).toEqual([]);
     expect(report.modelMismatches).toEqual([]);
     expect(report.proseMismatches).toEqual([]);
+    expect(report.effortMapMismatches).toEqual([]);
   });
 });
+
+// ── Orca EFFORT_BY_TIER drift check (v2.4.0, T-20261204-003) ────────────────
+
+describe('Orca EFFORT_BY_TIER drift check (v2.4.0, T-20261204-003)', () => {
+  const tiers = ['high', 'low', 'medium'];
+
+  test('passes when EFFORT_BY_TIER has exact tier parity and valid effort values', () => {
+    const src = `export const EFFORT_BY_TIER: Record<Tier, string> = { high: "high", medium: "medium", low: "low" };`;
+    expect(validateEffortMapSource(src, tiers)).toEqual([]);
+  });
+
+  test('accepts xhigh and max as valid effort values', () => {
+    const src = `export const EFFORT_BY_TIER = { high: "max", medium: "xhigh", low: "low" };`;
+    expect(validateEffortMapSource(src, tiers)).toEqual([]);
+  });
+
+  test('fails when a registry tier is missing from EFFORT_BY_TIER', () => {
+    const src = `export const EFFORT_BY_TIER = { high: "high", medium: "medium" };`;
+    const errs = validateEffortMapSource(src, tiers);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]!.message).toContain('missing registry tier(s): low');
+  });
+
+  test('fails when EFFORT_BY_TIER declares an extra unknown tier', () => {
+    const src = `export const EFFORT_BY_TIER = { high: "high", medium: "medium", low: "low", ultra: "max" };`;
+    const errs = validateEffortMapSource(src, tiers);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]!.message).toContain('unknown tier(s) not in registry: ultra');
+  });
+
+  test('fails when an effort value is invalid', () => {
+    const src = `export const EFFORT_BY_TIER = { high: "extreme", medium: "medium", low: "low" };`;
+    const errs = validateEffortMapSource(src, tiers);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]!.message).toContain('invalid effort "extreme"');
+  });
+
+  test('fails when EFFORT_BY_TIER declaration is absent', () => {
+    const errs = validateEffortMapSource('export const OTHER = {};', tiers);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]!.message).toContain('EFFORT_BY_TIER declaration not found');
+  });
+});
+

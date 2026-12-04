@@ -1,0 +1,97 @@
+schemaVersion: 1
+id: U-20261202-001
+kind: manual
+title: Upstream request from co-abap-plugin
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-02T18:35:06.551+09:00'
+history:
+  - at: '2026-12-02T18:35:06.551+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-04T04:21:25.170+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-04T10:39:19.206+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-04T10:39:19.206+09:00'
+    from: review
+    to: done
+result: >-
+  Fleet dependabot.yml template delivery and multi-manifest dependency-audit
+  landed via PR #2327, #2328, #2330, #2331, #2332. Project-level operational
+  notes: auto-merge.yml approval behavior and SAP integrity manifest re-signing
+  remain project-managed.
+error: null
+upstream:
+  project: co-abap-plugin
+  variant: co-abap
+  template_version: 0.32.2
+  source: project/co-abap-plugin
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    Dependabot configuration is not delivered by the common template and is
+    inconsistent across the fleet. Observed on 2026-12-02: 7 of 17 projects
+    under Projects/ have .github/dependabot.yml (co-develop, co-export, co-hr,
+    co-learning, co-news, co-security, co-work). 6 of those files are
+    byte-identical (package-ecosystem bun at "/" weekly, plus github-actions at
+    "/" weekly). co-security differs only by one extra bun entry for
+    /services/assessment-service. The other 10 projects (including
+    co-abap-plugin and co-abap) have no dependabot.yml; co-price has
+    .github/dependency-waivers.toml only. Neither templates/common/.github nor
+    templates/co-abap/.github contains a dependabot.yml, so the file exists only
+    where it was added by hand. Expected: one fleet-wide standard delivered by
+    the template, with a documented rule for projects that have a nested package
+    manifest. Additional facts for the owner: (1) co-abap-plugin has a second
+    manifest at scripts/package.json with scripts/bun.lock, which the standard
+    directory "/" entry does not cover; CI dependency-audit checks only the root
+    bun.lock. (2) .github/workflows/auto-merge.yml squash-merges any PR on an
+    approved review with no status check, so approving a Dependabot PR merges it
+    immediately. (3) In projects whose SAP safety layer hashes package.json into
+    a per-machine integrity manifest, a merged package.json bump leaves the SAP
+    proxy read-only on each maintainer machine until a human re-signs. (4)
+    Dependabot support for bun.lock is assumed from fleet practice and is not
+    verified. Local state: co-abap-plugin has a design doc
+    (docs/designs/dependabot-config-design.md, spec
+    2026-12-02-dependabot-config-design) describing a three-entry config (root
+    bun, /scripts bun, github-actions); it is not implemented locally.
+  affected_paths:
+    - .github/dependabot.yml
+    - .github/workflows/auto-merge.yml
+    - .github/dependency-waivers.toml
+    - scripts/package.json
+  identity_source: client_roots
+  repro: >-
+    Run `ls Projects/*/.github` and compare: dependabot.yml is present in 7
+    projects and absent in 10. Run `md5 -q Projects/*/.github/dependabot.yml` to
+    see 6 identical files and 1 different. List templates/common/.github and
+    templates/co-abap/.github: neither contains dependabot.yml.
+  triage: ready
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - identity:client_roots_untrusted
+    - 'path_not_template_managed: .github/dependabot.yml'
+    - 'path_not_template_managed: .github/workflows/auto-merge.yml'
+    - 'path_not_template_managed: .github/dependency-waivers.toml'
+    - 'path_not_template_managed: scripts/package.json'
+    - info:in_last_delivery .github/dependabot.yml=false
+    - info:in_last_delivery .github/workflows/auto-merge.yml=false
+    - info:in_last_delivery .github/dependency-waivers.toml=false
+    - info:in_last_delivery scripts/package.json=false
+  dedupe_key: 0f9416c20a9a4995845d8c6597cfbac6dbd592224a6aa8eade4be0231d972f17
+  duplicates:
+    - project: co-abap-plugin
+      at: '2026-12-02T18:35:06.551+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2328
+    template_version: unreleased
+    summary: >-
+      Fleet dependabot.yml template delivery and multi-manifest dependency-audit
+      landed via PR #2327, #2328, #2330, #2331, #2332. Project-level operational
+      notes: auto-merge.yml approval behavior and SAP integrity manifest
+      re-signing remain project-managed.

@@ -5,7 +5,16 @@
  * docs/workspace-schema.json `models`, and that the tier→model mapping prose
  * in AGENTS.md §3.6 / CLAUDE.md / GEMINI.md / CODEX.md names exactly the
  * models the registry declares for each tier.
- * Level: L0 | Status: active | @version 2.3.0
+ * Level: L0 | Status: active | @version 2.4.0
+ *
+ * v2.4.0 (2026-12-04, T-20261204-003 — design
+ *          docs/designs/2026-12-04-orca-tier-model-dispatch-design.md §6 PR-3):
+ *          Step 5 adds Orca effort-map drift validation: when
+ *          `scripts/lib/orca-dispatch-lib.ts` is present, verifies that its
+ *          `EFFORT_BY_TIER` map has exact key parity with the tiers declared
+ *          in `docs/workspace-schema.json` `models` (no missing tier, no extra
+ *          unknown tier) and that every effort value is one of
+ *          `low|medium|high|xhigh|max`.
  *
  * v2.3.0 (2026-10-31, T-20261031-004 + T-20261031-007 — spec
  *          docs/designs/2026-10-31-registry-platform-vocabulary-design.md §R2.1
@@ -100,6 +109,7 @@ export const PLATFORMS = ["claude", "gemini", "antigravity", "gemini-cli", "code
 type Platform = (typeof PLATFORMS)[number];
 
 export const VALID_TIERS = ["high", "medium", "low"] as const;
+export const VALID_EFFORT_LEVELS = new Set(["low", "medium", "high", "xhigh", "max"]);
 
 export interface ModelsBlock {
   [platform: string]: {
@@ -287,6 +297,7 @@ export interface ModelRegistryReport {
   /** Per-entry registry warns ("no model defined for platform/tier"). */
   registryWarns: RegistryWarn[];
   proseMismatches: ProseMismatch[];
+  effortMapMismatches: ProseMismatch[];
   skippedProseTargets: SkippedTarget[];
 }
 
@@ -381,6 +392,7 @@ export function runModelRegistryValidation(workspaceRoot: string): ModelRegistry
     modelMismatches: [],
     registryWarns: [],
     proseMismatches: [],
+    effortMapMismatches: [],
     skippedProseTargets: [],
   };
 
@@ -572,7 +584,80 @@ export function runModelRegistryValidation(workspaceRoot: string): ModelRegistry
     }
   }
 
+  // Step 5: Orca tier→effort map drift check (v2.4.0, T-20261204-003).
+  // When scripts/lib/orca-dispatch-lib.ts is present, verify EFFORT_BY_TIER
+  // covers every tier declared in docs/workspace-schema.json `models` with
+  // valid effort levels (low|medium|high|xhigh|max).
+  const orcaLibRel = "scripts/lib/orca-dispatch-lib.ts";
+  const orcaLibPath = join(workspaceRoot, "scripts", "lib", "orca-dispatch-lib.ts");
+  if (existsSync(orcaLibPath)) {
+    try {
+      const orcaContent = readFileSync(orcaLibPath, "utf-8");
+      const registryTiers = [...new Set(Object.values(models).flatMap((m) => Object.keys(m)))].sort();
+      report.effortMapMismatches.push(...validateEffortMapSource(orcaContent, registryTiers, orcaLibRel));
+    } catch (err) {
+      report.effortMapMismatches.push({
+        file: orcaLibRel,
+        message: `could not read ${orcaLibRel} (${(err as Error).message})`,
+      });
+    }
+  }
+
   return report;
+}
+
+/**
+ * Pure validator for `EFFORT_BY_TIER` in `scripts/lib/orca-dispatch-lib.ts`.
+ * Checks exact key parity against `registryTiers` and validates that each
+ * mapped effort value is in `VALID_EFFORT_LEVELS`.
+ */
+export function validateEffortMapSource(
+  content: string,
+  registryTiers: readonly string[],
+  file = "scripts/lib/orca-dispatch-lib.ts",
+): ProseMismatch[] {
+  const mismatches: ProseMismatch[] = [];
+  const decl = content.match(/export\s+const\s+EFFORT_BY_TIER\b[^=]*=\s*\{([^}]*)\}/s);
+  if (!decl) {
+    mismatches.push({ file, message: "EFFORT_BY_TIER declaration not found" });
+    return mismatches;
+  }
+
+  const body = decl[1] ?? "";
+  const entries = new Map<string, string>();
+  for (const m of body.matchAll(/(?:["']([^"']+)["']|([A-Za-z_][A-Za-z0-9_-]*))\s*:\s*["']([^"']*)["']/g)) {
+    const key = (m[1] ?? m[2] ?? "").trim();
+    const val = (m[3] ?? "").trim();
+    if (key) entries.set(key, val);
+  }
+
+  const expectedSet = new Set(registryTiers);
+  const missing = registryTiers.filter((t) => !entries.has(t));
+  const extra = [...entries.keys()].filter((k) => !expectedSet.has(k));
+
+  if (missing.length > 0) {
+    mismatches.push({
+      file,
+      message: `EFFORT_BY_TIER is missing registry tier(s): ${missing.join(", ")}`,
+    });
+  }
+  if (extra.length > 0) {
+    mismatches.push({
+      file,
+      message: `EFFORT_BY_TIER declares unknown tier(s) not in registry: ${extra.join(", ")}`,
+    });
+  }
+
+  for (const [tier, effort] of entries) {
+    if (!VALID_EFFORT_LEVELS.has(effort)) {
+      mismatches.push({
+        file,
+        message: `EFFORT_BY_TIER[${tier}] has invalid effort "${effort}" (expected one of: ${[...VALID_EFFORT_LEVELS].join("|")})`,
+      });
+    }
+  }
+
+  return mismatches;
 }
 
 /**
@@ -655,6 +740,9 @@ export function printReport(report: ModelRegistryReport): void {
   for (const p of report.proseMismatches) {
     console.error(`ERROR: ${p.file}: ${p.message}`);
   }
+  for (const e of report.effortMapMismatches ?? []) {
+    console.error(`ERROR: ${e.file}: ${e.message}`);
+  }
 
   if (report.fatal) {
     console.error(`ERROR: ${report.fatal}`);
@@ -665,7 +753,12 @@ export function printReport(report: ModelRegistryReport): void {
   // transition WARN classes — every tier-coverage finding is a coverageFail
   // printed as ERROR above; a run either prints the bare ✓ PASS line or FAILs.
 
-  if (report.coverageFails.length === 0 && report.modelMismatches.length === 0 && report.proseMismatches.length === 0) {
+  if (
+    report.coverageFails.length === 0 &&
+    report.modelMismatches.length === 0 &&
+    report.proseMismatches.length === 0 &&
+    (report.effortMapMismatches ?? []).length === 0
+  ) {
     console.log("✓ All agent model names + tier→model mapping prose match registry");
   }
 }
@@ -678,7 +771,8 @@ function main(): void {
     report.fatal !== undefined ||
     report.coverageFails.length > 0 ||
     report.modelMismatches.length > 0 ||
-    report.proseMismatches.length > 0;
+    report.proseMismatches.length > 0 ||
+    (report.effortMapMismatches ?? []).length > 0;
   process.exit(failed ? 1 : 0);
 }
 
