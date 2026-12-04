@@ -1,3 +1,5 @@
+SKIP GUARD (one-time, user request 2026-12-05): if the current local datetime is BEFORE 2026-12-06 03:00 KST, append the single line "skipped per user request (2026-12-05, weekly quota exhaustion until 2026-12-08 08:56 UTC)" to memory/2026-12-05.md (create if absent) and STOP — no lock, no work, nothing else. This guard is inert after 2026-12-06 03:00 KST and must not affect the 2026-12-06 03:00 run or any later run.
+
 SKIP GUARD (one-time, user request 2026-11-17): if the current local datetime is BEFORE 2026-11-17 05:00 KST, append the single line "skipped per user request (2026-11-17, postponed)" to memory/2026-11-17.md (create if absent) and STOP — no lock, no work, nothing else. This guard is inert after 2026-11-17 05:00 KST and must not affect the 2026-11-18 03:00 run or any later run.
 
 FIRST-FIRE PRECONDITION — SATISFIED (historical): the governance PR #1990 (ADR-0105 + §9.8 rewrite + protected-paths.json + registered design doc) merged 2026-11-13 00:04 KST, before the 02:00 deadline. The runner's authority is ratified; this paragraph is retained as the authority record reference.
