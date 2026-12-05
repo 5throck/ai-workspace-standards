@@ -15,9 +15,9 @@ examples:
 phases: [1]
 handoff_to: [communications-lead, solutions-architect]
 handoff_from: [pm]
-required_skills: [company-intelligence, competitive-intelligence, financial-modeling, insight-synthesis, mece-logic-auditor]
-version: "1.1.2"
-last_updated: 2026-11-06
+required_skills: [company-intelligence, competitive-intelligence, financial-modeling, insight-synthesis, mece-logic-auditor, investment-feasibility-review]
+version: "1.2.0"
+last_updated: 2026-12-05
 lifecycle:
   phase: production
   created: "2026-08-12"

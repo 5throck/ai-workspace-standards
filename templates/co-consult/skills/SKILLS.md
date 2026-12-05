@@ -12,6 +12,7 @@ Curated registry for the co-consult variant-exclusive skills (T-20260924-009). O
 | `competitive-intelligence` | 1.0.1 | active | strategy-analyst | 2026-10-08 | — | co-consult only — market and competitive analysis |
 | `consulting-report-writing` | 1.0.1 | active | communications-lead | 2026-10-08 | — | co-consult only — consulting-style report writing |
 | `executive-presentation` | 1.0.1 | active | communications-lead | 2026-10-08 | — | co-consult only — C-level strategy presentation design |
+| `investment-feasibility-review` | 1.0.0 | active | strategy-analyst | 2026-12-05 | — | co-consult only — evidence-led opportunity feasibility and scenario decisions |
 | `financial-modeling` | 1.0.1 | active | strategy-analyst | 2026-08-26 | — | co-consult only — business-case financial modeling |
 | `financial-statement-analysis` | 1.3.1 | active | data-analyst | 2026-07-19 | — | co-consult only — financial statement analysis pipeline |
 | `insight-synthesis` | 1.0.1 | active | strategy-analyst | 2026-10-08 | — | co-consult only — multi-specialist insight integration |

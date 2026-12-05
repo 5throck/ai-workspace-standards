@@ -1158,8 +1158,8 @@
       "name": "strategy-analyst",
       "scope": "co-consult",
       "capability": "strategy-analyst",
-      "content_hash": "1a3b985450e1ec87",
-      "version": "1.1.2",
+      "content_hash": "39aaf75b79f78d4f",
+      "version": "1.2.0",
       "mirrors": [
         "templates/co-consult/agents/strategy-analyst.md"
       ]
@@ -6470,6 +6470,19 @@
       "version": "1.0.1",
       "mirrors": [
         "templates/co-consult/skills/insight-synthesis/SKILL.md"
+      ]
+    },
+    {
+      "id": "skill:co-consult/investment-feasibility-review",
+      "type": "skill",
+      "layer": "variant:co-consult",
+      "name": "investment-feasibility-review",
+      "scope": "co-consult",
+      "capability": "investment-feasibility-review",
+      "content_hash": "b8f338956d65b143",
+      "version": "1.0.0",
+      "mirrors": [
+        "templates/co-consult/skills/investment-feasibility-review/SKILL.md"
       ]
     },
     {
@@ -25637,6 +25650,101 @@
         "file": "templates/co-consult/skills/insight-synthesis/SKILL.md",
         "field": "relates_to",
         "index": 1
+      }
+    },
+    {
+      "type": "used_by",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "agent:co-consult/strategy-analyst",
+      "source": "required_skills",
+      "provenance": {
+        "file": "templates/co-consult/agents/strategy-analyst.md",
+        "field": "required_skills",
+        "index": 5
+      }
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "phase:co-consult/1",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "phase:co-consult/3",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:co-consult/competitive-intelligence",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/investment-feasibility-review/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:co-consult/consulting-report-writing",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/investment-feasibility-review/SKILL.md",
+        "field": "relates_to",
+        "index": 3
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:co-consult/financial-modeling",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/investment-feasibility-review/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:co-consult/industry-research-pack",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/investment-feasibility-review/SKILL.md",
+        "field": "relates_to",
+        "index": 4
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:common/evidence-ledger",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/investment-feasibility-review/SKILL.md",
+        "field": "relates_to",
+        "index": 5
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:root/research-analysis",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/investment-feasibility-review/SKILL.md",
+        "field": "relates_to",
+        "index": 0
       }
     },
     {
