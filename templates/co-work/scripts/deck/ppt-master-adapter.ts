@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
 /**
  * ppt-master-adapter.ts — the ONLY coupling point between co-work decks and
  * the ppt-master conversion chain (design 2026-11-06-deck-emitter-ppt-master-rebase-design,
@@ -301,7 +301,7 @@ for (const f of pageFiles) {
       TABLE_OPEN_RE.lastIndex = 0;
     }
     const marker =
-      `<g data-block-id="${blockId}" data-pptx-replace-with="table" ` +
+      `<g data-block-id="${blockId.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}" data-pptx-replace-with="table" ` +
       `data-pptx-x="${num(t.frame.x)}" data-pptx-y="${num(t.frame.y)}" ` +
       `data-pptx-width="${num(t.frame.w)}" data-pptx-height="${num(t.frame.h)}">\n` +
       `    <metadata type="application/json">${escXml(JSON.stringify(t.payload))}</metadata>`;

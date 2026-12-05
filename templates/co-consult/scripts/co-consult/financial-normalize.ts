@@ -3,7 +3,7 @@
  * Financial Normalization Orchestrator
  * Spawns python/normalize.py to convert raw DART JSON to Canonical Financial Model.
  *
- * @version 1.0.0
+ * @version 1.0.1
  * Usage:
  *   bun scripts/financial-normalize.ts <dart-json-path> [--mapping <mapping-path>] [--output <output-path>]
  * @module financial-normalize
@@ -27,7 +27,7 @@ function usage(): never {
  * No-op on non-Windows platforms where shell:false is used.
  */
 function winQuote(path: string): string {
-  return process.platform === "win32" ? `"${path.replace(/"/g, '\\"')}"` : path;
+  return process.platform === "win32" ? `"${path.replace(/"/g, '')}"` : path;
 }
 
 function main() {

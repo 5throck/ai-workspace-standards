@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 r"""
-@version 2.1.1
+@version 2.1.2
 @description Deterministic quality gate for canonical SVG deck pages: whitelist
 enforcement, three-severity model, bidirectional content-SSOT text-run diff
 (SVG⊆SSOT errors + unrendered SSOT runs as W-CONTENT-UNRENDERED warnings), XML
@@ -166,7 +166,7 @@ class SvgNode:
 
 # JS \w = [A-Za-z0-9_] (re.ASCII); char class [\w:-] = word chars, ':', '-'
 TAG_RE = re.compile(
-    r"""<(/?)([a-zA-Z][\w:-]*)((?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))*)\s*(/?)>""",
+    r"""<(/?)([a-zA-Z][\w:-]*)((?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))*)\s*(/?)>""",
     re.ASCII,
 )
 ATTR_RE = re.compile(

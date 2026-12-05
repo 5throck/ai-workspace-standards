@@ -11,7 +11,7 @@
  * Example:
  *   bun scripts/co-safety/new-domain.ts cosmetics industry cosmetics
  *
- * @version 1.0.2
+ * @version 1.0.3
  * v1.0.2 (2026-10-28, T-20261028-005): the emitted agent frontmatter meets the
  *   current gate standard — scalar `tier: medium` (ADR-0102; the agent-quality-
  *   recursive gate FAILs the legacy per-platform map) and the schema-required
@@ -173,7 +173,7 @@ fs.writeFileSync(evidenceFile, JSON.stringify({
     type: 'object',
     required: ['record_id', 'legal_basis', 'e_signature', 'nomenclature', 'audit_trail'],
     properties: {
-        record_id: { type: 'string', pattern: `^${name.toUpperCase()}-PLACEHOLDER-[0-9]{4}-[0-9]{4}$` },
+        record_id: { type: 'string', pattern: ['^', name.toUpperCase(), '-PLACEHOLDER-[0-9]{4}-[0-9]{4}$'].join('') },
         legal_basis: { type: 'array', items: { type: 'string' }, minItems: 3 },
         e_signature: { '$ref': `${tier === 'industry' ? '../../' : ''}../../_shared/base/common.schema.json#/definitions/e_signature` },
         nomenclature: { '$ref': `${tier === 'industry' ? '../../' : ''}../../_shared/base/common.schema.json#/definitions/nomenclature` },

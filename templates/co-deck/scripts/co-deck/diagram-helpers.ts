@@ -1,4 +1,4 @@
-// @version 1.4.0
+// @version 1.4.1
 // v1.4.0 (2026-11-21, U-20261119-009 / design docs/designs/2026-11-20-co-deck-pipeline-batch-2-design.md §R3):
 // svgLayoutSafetyIssues() — static layout-safety audit alongside svgMinFontSize:
 // WARNs on negative-length segments (degenerate zero-length lines; axis-aligned
@@ -121,7 +121,7 @@ const CAPTION_SOURCE_PREFIXES = [
 ];
 
 function decodeSvgEntities(s: string): string {
-  return s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 }
 
 /** Normalize text for the duplication audit (port of the project dupcheck.py).

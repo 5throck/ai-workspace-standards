@@ -1,4 +1,4 @@
-// @version 1.19.0 — T-20261203-001 (design
+// @version 1.19.1 — T-20261203-001 (design
 //   2026-12-04-co-deck-standard-card-fit-design, Option A): standard-card
 //   content fit. cardMaxH used to cap only the card RECTANGLE — the bullet
 //   draw loop then rendered every wrapped line at the fixed LH_BULLET with no
@@ -887,7 +887,7 @@ function strip(s: string | undefined | null): string {
   // treats them as word characters — they glued words into one giant atom the
   // line wrappers cannot break, which then drew past the band (S45). Strip
   // globally so titles/bullets/footnotes are fixed in one place.
-  return (s ?? '').replace(/<[^>]+>/g, '').replace(/\*\*/g, '').replace(/[\u2060\uFEFF]/g, '');
+  return stripTagsFully(s ?? '').replace(/\*\*/g, '').replace(/[\u2060\uFEFF]/g, '');
 }
 
 function imgPath(src: string | undefined, imgDir: string): string | null {
@@ -1218,8 +1218,15 @@ function cardCapMm(coords: any): number { return 0.88 * (coords.PW - 2 * coords.
 // LOCAL-PATCH(upstream-request: U-20261105-005) v1.14.3 — rich (bold-accent) text.
 // `**x**` / <strong>x</strong> = bold + accent colour inline (HTML `.slide-card strong`).
 type RichRun = { t: string; b: boolean };
+function stripTagsFully(s: string): string {
+  let out = s;
+  for (let prev = ''; prev !== out; ) { prev = out; out = out.replace(/<[^>]+>/g, ''); }
+  return out;
+}
+
 function richRuns(raw: string | undefined | null): RichRun[] {
-  const src = (raw ?? '').replace(/<\/?(strong|b)\s*>/gi, '**').replace(/<[^>]+>/g, '');
+  const src0 = (raw ?? '').replace(/<\/?(strong|b)\s*>/gi, '**');
+  const src = stripTagsFully(src0);
   const out: RichRun[] = [];
   src.split('**').forEach((t, i) => { if (t) out.push({ t, b: i % 2 === 1 }); });
   return out;
@@ -1537,7 +1544,7 @@ function renderPunchlineSlide(ctx: RenderCtx) {
   // raw BEFORE the rich splitter (strip() alone cannot: richLines receives the
   // `**keyword**` markup raw). Every sentence wraps and draws as its own group
   // at the full T_PUNCH_TEXT size and bold weight.
-  const statementRaw = ((data.text ?? '').replace(/<[^>]+>/g, '').trim() ? (data.text as string) : (data.title ?? ''))
+  const statementRaw = (stripTagsFully(data.text ?? '').trim() ? (data.text as string) : (data.title ?? ''))
     .replace(/[\u2060\uFEFF]/g, '');
   const punchSentences = statementRaw.split('\n').map((s) => s.trim()).filter(Boolean);
   r.setFont(true, T_PUNCH_TEXT);

@@ -1,4 +1,4 @@
-// @version 0.1.0
+// @version 0.1.1
 // theme-contract.ts — typed interfaces and validation functions for theme packages.
 //
 // Defines the contract that every theme package must satisfy:
@@ -187,7 +187,7 @@ export function validateThemePackage(pkg: ThemePackage): ValidationError[] {
   // Check for duplicates (markers that appear more than once).
   const templateHtml = readFileSync(pkg.files.templateHtml, 'utf-8');
   for (const marker of REQUIRED_INJECT_MARKERS) {
-    const count = (templateHtml.match(new RegExp(marker.replace(':', ':'), 'g')) || []).length;
+    const count = templateHtml.split(marker).length - 1;
     if (count > 1) {
       errors.push({
         file: 'template.html',

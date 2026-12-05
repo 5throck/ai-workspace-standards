@@ -20,7 +20,7 @@
  *   bun scripts/co-safety/scaffold-industry.ts --industry battery --unique-wfs silane-gas-leak-response,battery-room-fire-suppression --dry-run
  *   bun scripts/co-safety/scaffold-industry.ts --validate
  *
- * @version 0.1.1
+ * @version 0.1.2
  */
 
 import * as fs from 'node:fs';
@@ -832,8 +832,10 @@ function updateMaturityMatrix(industry: Industry, agentLines: number, skills: nu
 
     // Match the existing row by leading `| <industry> |`. Column format:
     // | Domain | Tier | Workflows | Skills | Evidence Models | Agent Lines | Profile Status | Gap to Next Tier |
-    const rowRegex = new RegExp(`^(\\| ${industry} \\| )([^\\n]+)$`, 'm');
-    const match = text.match(rowRegex);
+    const rowPrefix = `| ${industry} | `;
+    const lines = text.split('\n');
+    const rowIdx = lines.findIndex(l => l.startsWith(rowPrefix));
+    const match = rowIdx >= 0 ? [lines[rowIdx], rowPrefix, lines[rowIdx].slice(rowPrefix.length)] : null;
     if (!match) {
         console.log(`${YELLOW}maturity matrix: row for '${industry}' not found — skipping${RESET}`);
         return false;
@@ -844,7 +846,8 @@ function updateMaturityMatrix(industry: Industry, agentLines: number, skills: nu
         console.log(`${CYAN}maturity matrix: '${industry}' row unchanged (wf=${wf}, em=${em}, tier=${tier})${RESET}`);
         return false;
     }
-    const updated = text.replace(rowRegex, `${match[1]}${newRowCells}`);
+    lines[rowIdx] = `${match[1]}${newRowCells}`;
+    const updated = lines.join('\n');
     fs.writeFileSync(MATURITY_MATRIX, updated);
     console.log(`${GREEN}✓ maturity matrix: updated '${industry}' row → tier=${tier}, wf=${wf}, em=${em}${RESET}`);
     return true;
@@ -951,7 +954,9 @@ function main(): void {
     let agentLines = 0;
     let skills = 0;
     if (fs.existsSync(MATURITY_MATRIX)) {
-        const m = fs.readFileSync(MATURITY_MATRIX, 'utf8').match(new RegExp(`^\\| ${plan.industry} \\| \\d+ \\| \\d+ \\| (\\d+) \\| \\d+ \\| (\\d+) \\|`, 'm'));
+        const prefix = `| ${plan.industry} | `;
+        const row = fs.readFileSync(MATURITY_MATRIX, 'utf8').split('\n').find(l => l.startsWith(prefix));
+        const m = row?.slice(prefix.length).match(/^\d+ \| \d+ \| (\d+) \| \d+ \| (\d+) \|/);
         if (m) { skills = parseInt(m[1], 10); agentLines = parseInt(m[2], 10); }
     }
     updateMaturityMatrix(plan.industry, agentLines, skills);

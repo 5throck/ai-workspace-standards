@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.1
+// @version 1.0.2
 // v1.0.1 (2026-12-05, CodeQL js/incomplete-multi-character-sanitization + js/bad-tag-filter):
 //          script/style block stripping now loops to a fixed point and tolerates
 //          whitespace before the closing `>` (helpers/sanitize-strings.ts stripTagBlocks).
@@ -279,7 +279,12 @@ function checkEmptyHeadings(html: string, file: string): LintIssue[] {
   let m: RegExpExecArray | null;
   m = headingRe.exec(stripped);
   while (m !== null) {
-    const inner = m[2].replace(/<[^>]*>/g, "").trim();
+    let inner = m[2];
+    for (let prev = ""; prev !== inner; ) {
+      prev = inner;
+      inner = inner.replace(/<[^>]*>/g, "");
+    }
+    inner = inner.trim();
     if (inner.length === 0) {
       const line = html.slice(0, m.index!).split("\n").length;
       issues.push({

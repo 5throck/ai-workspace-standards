@@ -103,10 +103,12 @@ describe("schema validation (v1.24.0 keys)", () => {
 describe("sequential execution (co-newbiz canary: order + continue-and-report)", () => {
   test("files run one at a time in order; a failing file does not stop the rest", async () => {
     const root = fixture();
+    // Relative path inside generated sources (CodeQL js/bad-code-sanitization);
+    // parent reads via join(root, ...) after run(cwd=root).
     const log = join(root, "order.log");
-    const append = (tag: string) => `import { test, expect } from "bun:test";\nimport { appendFileSync } from "node:fs";\ntest("${tag}", () => { appendFileSync(${JSON.stringify(log)}, "${tag}\\n"); expect(1).toBe(1); });\n`;
+    const append = (tag: string) => `import { test, expect } from "bun:test";\nimport { appendFileSync } from "node:fs";\ntest("${tag}", () => { appendFileSync("order.log", "${tag}\\n"); expect(1).toBe(1); });\n`;
     write(root, "tests/e2e-visual/a-visual.test.ts", append("a"));
-    write(root, "tests/e2e-visual/b-visual.test.ts", `import { test, expect } from "bun:test";\nimport { appendFileSync } from "node:fs";\ntest("b", () => { appendFileSync(${JSON.stringify(log)}, "b\\n"); expect(1).toBe(2); });\n`);
+    write(root, "tests/e2e-visual/b-visual.test.ts", `import { test, expect } from "bun:test";\nimport { appendFileSync } from "node:fs";\ntest("b", () => { appendFileSync("order.log", "b\\n"); expect(1).toBe(2); });\n`);
     write(root, "tests/e2e-visual/c-visual.test.ts", append("c"));
     write(root, "test-suites.json", JSON.stringify({ ...base(), suites: [{ ...CONEWBIZ_VISUAL, timeout: 60000 }] }));
     const r = await run(root, "visual");

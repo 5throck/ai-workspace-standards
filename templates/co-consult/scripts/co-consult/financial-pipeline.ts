@@ -3,7 +3,7 @@
  * Financial Statement Analysis Pipeline
  * End-to-end runner: Validation → Normalization → KPI → Driver Tree → Report
  *
- * @version 1.0.0
+ * @version 1.0.1
  * Usage:
  *   bun scripts/financial-pipeline.ts <dart-json-path> [--company <name>] [--output-dir <dir>]
  * @module financial-pipeline
@@ -27,7 +27,7 @@ function usage(): never {
  * No-op on non-Windows platforms where shell:false is used.
  */
 function winQuote(path: string): string {
-  return process.platform === "win32" ? `"${path.replace(/"/g, '\\"')}"` : path;
+  return process.platform === "win32" ? `"${path.replace(/"/g, '')}"` : path;
 }
 
 /**

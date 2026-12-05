@@ -1,4 +1,4 @@
-// @version 2.0.0
+// @version 2.0.1
 // scaffold-theme-style.ts
 //
 // Scaffold a new co-deck html-theme or style with the correct file layout,
@@ -258,8 +258,8 @@ function scaffoldTheme(name: string) {
       const templateContent = readFileSync(srcTemplate, 'utf-8');
       // Update theme references in the template
       const adaptedTemplate = templateContent
-        .replace(new RegExp(`data-theme="${fromTheme}"`, 'g'), `data-theme="${name}"`)
-        .replace(new RegExp(`${fromTheme}-root`, 'g'), `${name}-root`);
+        .split(`data-theme="${fromTheme}"`).join(`data-theme="${name}"`)
+        .split(`${fromTheme}-root`).join(`${name}-root`);
       writeFileSync(join(dir, 'template.html'), adaptedTemplate, 'utf-8');
     } else {
       writeFileSync(join(dir, 'template.html'), TEMPLATE_HTML_STUB(name), 'utf-8');
