@@ -11,7 +11,7 @@
  * Example:
  *   bun scripts/co-safety/new-domain.ts cosmetics industry cosmetics
  *
- * @version 1.0.3
+ * @version 1.0.4
  * v1.0.2 (2026-10-28, T-20261028-005): the emitted agent frontmatter meets the
  *   current gate standard — scalar `tier: medium` (ADR-0102; the agent-quality-
  *   recursive gate FAILs the legacy per-platform map) and the schema-required
@@ -35,7 +35,7 @@ const name = process.argv[2];
 const tier = process.argv[3] as 'functional' | 'industry';
 const profile = process.argv[4] || name;
 
-if (!name || !tier || !['functional', 'industry'].includes(tier)) {
+if (!name || !/^[a-z0-9][a-z0-9-]*$/.test(name) || !tier || !['functional', 'industry'].includes(tier)) {
     console.error(`${RED}Usage: bun scripts/co-safety/new-domain.ts <name> <tier:functional|industry> [profile]${RESET}`);
     console.error(`${YELLOW}Example: bun scripts/co-safety/new-domain.ts cosmetics industry cosmetics${RESET}`);
     process.exit(1);

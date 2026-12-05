@@ -1,4 +1,4 @@
-// @version 1.1.1
+// @version 1.1.2
 // ⚠️ DEPRECATED (v1.2.0) — Replaced by estimate-layout.ts (Playwright-free).
 // This script requires Playwright and its output (layout_spec.json) was never
 // consumed by gen-slides-pdf.ts. The 4-layer spec merge in gen-slides-pdf.ts reads
@@ -108,8 +108,9 @@ function startLocalServer(directory: string, port: number): Promise<() => void> 
     const handler = (req: IncomingMessage, resp: ServerResponse) => {
       try {
         const root = resolve(directory);
-        const filePath = resolve(root, '.' + sep + decodeURIComponent((req.url ?? '/').split('?')[0]));
-        if (filePath !== root && !filePath.startsWith(root + sep)) { resp.writeHead(403); resp.end('Forbidden'); return; }
+        const rel = decodeURIComponent((req.url ?? '/').split('?')[0]);
+        if (rel.includes('..') || rel.includes('\0')) { resp.writeHead(403); resp.end('Forbidden'); return; }
+        const filePath = join(root, rel);
         const data = readFileSync(filePath);
         const ext  = filePath.split('.').pop()?.toLowerCase() ?? '';
         const mime: Record<string, string> = {
