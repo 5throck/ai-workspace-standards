@@ -3,7 +3,7 @@
  * Financial Validation Orchestrator
  * Spawns python/validate.py to run accounting equation checks and anomaly detection.
  *
- * @version 1.0.0
+ * @version 1.0.1
  * Usage:
  *   bun scripts/financial-validate.ts <dart-json-path> [--output <output-path>]
  * @module financial-validate
@@ -27,7 +27,7 @@ function usage(): never {
  * No-op on non-Windows platforms where shell:false is used.
  */
 function winQuote(path: string): string {
-  return process.platform === "win32" ? `"${path.replace(/"/g, '\\"')}"` : path;
+  return process.platform === "win32" ? `"${path.replace(/"/g, '')}"` : path;
 }
 
 function main() {

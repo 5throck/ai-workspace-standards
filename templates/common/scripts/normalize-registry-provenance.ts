@@ -28,10 +28,16 @@
 // Exit codes: 0 = normalized or nothing to do; 1 = fatal (no registry, ghost rows
 // reported and --strict passed, or snapshot unreadable).
 //
+// @version 1.2.2 (2026-12-05, CodeQL js/regex-injection):
+//          isVariantPath uses `script.startsWith(`${variantName}/`)` — a literal
+//          prefix match. `new RegExp(escapeRegExp(...))` still trips CodeQL
+//          (same class as the 2026-12-05 resync-audit fix).
+//
 // @version 1.2.1 (2026-12-05, CodeQL js/regex-injection):
 //          variantName is escaped before embedding into `new RegExp()` for the
 //          isVariantPath check, so a variant/project name containing regex
 //          metacharacters can no longer change the match semantics.
+//          (Superseded by 1.2.2 — escape alone does not clear the alert.)
 //
 // @version 1.2.0 (2026-12-01, T-20261201-008 — spec docs/designs/2026-12-01-validators-manifest-and-changelog-design.md):
 //          checkout-invariant variant resolution (same defect class as #2287).
@@ -85,10 +91,6 @@ export function resolveVariantName(projectRoot: string): string {
     }
   }
   return basename(projectRoot);
-}
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function main(): void {
@@ -171,7 +173,7 @@ function main(): void {
 
     if (existsSync(join(L1, script))) return line; // rule 1: L1-delivered, stamp is correct
 
-    const isVariantPath = new RegExp(`^${escapeRegExp(variantName)}/`).test(script);
+    const isVariantPath = script.startsWith(`${variantName}/`);
     const inVariantTemplate = existsSync(join(L2v, script));
     const inProject = existsSync(join(PROJECT, "scripts", script));
 

@@ -1,4 +1,4 @@
-// @version 1.2.0 — punchline 2-sentence layout section (design
+// @version 1.2.2 — punchline 2-sentence layout section (design
 //   2026-11-16-co-deck-pdf-html-backport §4.2 item 3, U-20261116-009 item 3):
 //   the deck-proven punchline CSS patch (white bubble widened to
 //   min(1120px, 90%) + title clamped to clamp(2rem, 3.6vw, 3.1rem) so each
@@ -260,8 +260,9 @@ if (html.includes('initPPT({ transition: "fade", showTimer: true, narration: nar
 
 // ── Post-validation: every inline <script> block must parse ─────────────
 // Mirrors build-theme-deck.ts step 11.5 (vm.Script syntax-only compile).
-const htmlWithoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
-const scriptBlockRe = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g;
+let htmlWithoutComments = html;
+for (let prev = ''; prev !== htmlWithoutComments; ) { prev = htmlWithoutComments; htmlWithoutComments = htmlWithoutComments.replace(/<!--[\s\S]*?--!?>/g, ''); }
+const scriptBlockRe = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script\s*[^>]*>/gi;
 let m: RegExpExecArray | null;
 let blocks = 0;
 while ((m = scriptBlockRe.exec(htmlWithoutComments)) !== null) {

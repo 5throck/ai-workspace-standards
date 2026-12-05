@@ -1,4 +1,4 @@
-// @version 1.1.1
+// @version 1.1.3
 // v1.1.1 (2026-11-15, spec docs/designs/2026-11-15-co-deck-deliverables-migration-design.md): doc-only — usage comments and path constants follow the fleet's deliverables/ consolidation (presentations/ → deliverables/); no logic change.
 // theme-builder.test.ts — tests for the deterministic theme deck builder.
 //
@@ -153,7 +153,8 @@ describe('theme-builder', () => {
       expect(result.html).toContain('../../docs/html-themes/styles/classic/style.css');
 
       // Verify load order: strip comments first to avoid false matches from template docs
-      const htmlNoComments = result.html.replace(/<!--[\s\S]*?-->/g, '');
+      let htmlNoComments = result.html;
+      for (let prev = ''; prev !== htmlNoComments; ) { prev = htmlNoComments; htmlNoComments = htmlNoComments.replace(/<!--[\s\S]*?--!?>/g, ''); }
       const baseIdx   = htmlNoComments.indexOf('styles/base.css');
       const engineIdx = htmlNoComments.indexOf('ppt-engine.css');
       const themeIdx  = htmlNoComments.indexOf('themes/pitch/theme.css');

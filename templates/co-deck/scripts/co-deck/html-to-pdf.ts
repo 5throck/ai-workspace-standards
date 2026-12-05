@@ -1,4 +1,4 @@
-// @version 1.3.1 — Generate PDF from self-contained HTML slide deck using Puppeteer.
+// @version 1.3.2 — Generate PDF from self-contained HTML slide deck using Puppeteer.
 // v1.3.1 (design 2026-11-17-co-deck-pdf-followups PR-4, T-20261117-002/-003):
 //   (T-002) the chrome-hide block's legacy selectors (.footer-bar/.note-panel/
 //   .toc — matching none of the audited theme chrome, so the TOC drawer became
@@ -175,7 +175,7 @@ async function main() {
         const urlObj = new URL(req.url);
         let relativePath = decodeURIComponent(urlObj.pathname);
         // Windows: strip leading slash, normalize separators
-        relativePath = relativePath.replace(/^\//, '').replace(/\//g, '/');
+        relativePath = relativePath.replace(/^\//, '');
         const fullPath = join(serveDir, relativePath);
 
         // Traversal guard: require fullPath to be inside serveDir (a sibling

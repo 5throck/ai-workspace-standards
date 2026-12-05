@@ -3,7 +3,7 @@
  * Financial ROIC Value Driver Tree Orchestrator
  * Spawns python/driver_tree.py to build a 5+ level ROIC decomposition tree.
  *
- * @version 1.0.0
+ * @version 1.0.1
  * Usage:
  *   bun scripts/financial-driver-tree.ts <canonical-json-path> [--output <output-path>]
  * @module financial-driver-tree
@@ -27,7 +27,7 @@ function usage(): never {
  * No-op on non-Windows platforms where shell:false is used.
  */
 function winQuote(path: string): string {
-  return process.platform === "win32" ? `"${path.replace(/"/g, '\\"')}"` : path;
+  return process.platform === "win32" ? `"${path.replace(/"/g, '')}"` : path;
 }
 
 function main() {

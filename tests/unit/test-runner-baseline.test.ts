@@ -64,15 +64,17 @@ describe("baseline: common and all (AC1, test plan 1)", () => {
 
   test("all runs common, then unit, then include, then declared suites", async () => {
     const root = fixture();
+    // Relative path inside generated sources (CodeQL js/bad-code-sanitization);
+    // parent reads via join(root, ...) after run(cwd=root).
     const log = join(root, "order.log");
-    const step = (label: string) => `import { test } from "bun:test";\ntest("${label}", () => { require("node:fs").appendFileSync(${JSON.stringify(log)}, "${label}\\n"); });\n`;
+    const step = (label: string) => `import { test } from "bun:test";\ntest("${label}", () => { require("node:fs").appendFileSync("order.log", "${label}\\n"); });\n`;
     write(root, "scripts/tests/base.test.ts", step("common"));
     write(root, "tests/unit/u.test.ts", step("unit"));
     write(root, "tests/i.test.ts", step("integration"));
     write(root, "test-suites.json", JSON.stringify({
       version: 1,
       include: ["integration"],
-      suites: [{ name: "extra", type: "command", command: [process.execPath, "-e", `require("node:fs").appendFileSync(${JSON.stringify(log)}, "declared\\n")`] }],
+      suites: [{ name: "extra", type: "command", command: [process.execPath, "-e", `require("node:fs").appendFileSync("order.log", "declared\\n")`] }],
       quarantine: [],
     }));
     const r = await run(root, "all");
@@ -112,7 +114,7 @@ describe("fail-closed rules (AC2, test plan 2)", () => {
     write(root, "test-suites.json", JSON.stringify({
       version: 1,
       include: [],
-      suites: [{ name: "extra", type: "command", command: [process.execPath, "-e", `require("node:fs").writeFileSync(${JSON.stringify(log)}, "ran")`] }],
+      suites: [{ name: "extra", type: "command", command: [process.execPath, "-e", `require("node:fs").writeFileSync("order.log", "ran")`] }],
       quarantine: [],
     }));
     const r = await run(root, "all");

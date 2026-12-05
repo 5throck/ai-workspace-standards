@@ -1,4 +1,4 @@
-// @version 1.1.0
+// @version 1.1.2
 // ⚠️ DEPRECATED (v1.2.0) — Replaced by estimate-layout.ts (Playwright-free).
 // This script requires Playwright and its output (layout_spec.json) was never
 // consumed by gen-slides-pdf.ts. The 4-layer spec merge in gen-slides-pdf.ts reads
@@ -12,7 +12,7 @@
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'http';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
-import { resolve, dirname, basename, join } from 'path';
+import { resolve, dirname, basename, join, sep } from 'path';
 
 // Playwright is an optional dependency — check before importing
 try {
@@ -106,8 +106,11 @@ const MEASURE_JS = `
 function startLocalServer(directory: string, port: number): Promise<() => void> {
   return new Promise((res, rej) => {
     const handler = (req: IncomingMessage, resp: ServerResponse) => {
-      const filePath = join(directory, decodeURIComponent(req.url ?? '/'));
       try {
+        const root = resolve(directory);
+        const rel = decodeURIComponent((req.url ?? '/').split('?')[0]);
+        if (rel.includes('..') || rel.includes('\0')) { resp.writeHead(403); resp.end('Forbidden'); return; }
+        const filePath = join(root, rel);
         const data = readFileSync(filePath);
         const ext  = filePath.split('.').pop()?.toLowerCase() ?? '';
         const mime: Record<string, string> = {

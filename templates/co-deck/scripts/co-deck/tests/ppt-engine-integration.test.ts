@@ -1,4 +1,4 @@
-// @version 1.4.0
+// @version 1.4.3
 // v1.4.0 (design 2026-11-20-co-deck-pipeline-batch-2-design §R2 / batch-2 PR-B1,
 //   U-20261119-005): pitch-enhanced rendered-DOM pins — (1) .slide-bullets li
 //   block-flow contract (display block + relative + 1.4rem padding, ::before
@@ -100,9 +100,18 @@ describe('ppt-engine inline contract — no <script src> references', () => {
       // No <script src> tag referencing ppt-engine in the generated HTML.
       // Strip all content inside <script>...</script> and <!-- ... --> blocks first,
       // then check that no <script src="...ppt-engine..."> remains.
-      const htmlSansScripts = result.html
-        .replace(/<script[\s\S]*?<\/script>/gi, '')
-        .replace(/<!--[\s\S]*?-->/g, '');
+      let htmlSansScripts = result.html;
+      for (let prev = ''; prev !== htmlSansScripts; ) {
+        prev = htmlSansScripts;
+        htmlSansScripts = htmlSansScripts.replace(/<!--[\s\S]*?--!?>/g, '');
+        const lower = htmlSansScripts.toLowerCase();
+        const open = lower.indexOf('<script');
+        const close = open < 0 ? -1 : lower.indexOf('</script', open);
+        if (close >= 0) {
+          const closeEnd = lower.indexOf('>', close);
+          htmlSansScripts = htmlSansScripts.slice(0, open) + htmlSansScripts.slice(closeEnd < 0 ? close : closeEnd + 1);
+        }
+      }
       const scriptSrcMatch = htmlSansScripts.match(/<script\s+src=["'][^"']*ppt-engine[^"']*["'][^>]*>/i);
       expect(scriptSrcMatch).toBeNull();
     });

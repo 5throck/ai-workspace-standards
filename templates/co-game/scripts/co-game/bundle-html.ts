@@ -6,7 +6,7 @@
  * @import chains and url() assets), and media references (img/audio/video/source)
  * as base64 data URIs. Remote URLs and existing data: URIs are left untouched.
  *
- * @version 1.0.0
+ * @version 1.0.1
  * Usage:
  *   bun scripts/co-game/bundle-html.ts --input <built-dir> [--output <file.html>] [--check]
  * @module bundle-html
@@ -89,11 +89,11 @@ function classifyRef(ref: string): RefKind {
 /** Decode the common HTML entities that can legally appear inside src/href values. */
 function decodePathEntities(p: string): string {
   return p
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
 }
 
 /** Resolve a local reference (query string and fragment stripped) against its base dir. */
@@ -328,7 +328,7 @@ function inlineMedia(html: string, baseDir: string): string {
  */
 function inlineScripts(html: string, baseDir: string, entryPath: string): string {
   return html.replace(
-    /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi,
+    /<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi,
     (full, attrs: string, _body: string) => {
       const src = extractAttr(attrs, "src");
       if (src === null) return full; // already inline

@@ -1,4 +1,4 @@
-// @version 0.2.2
+// @version 0.2.4
 // v0.2.2 (2026-11-15, spec docs/designs/2026-11-15-co-deck-deliverables-migration-design.md): doc-only — usage comments and path constants follow the fleet's deliverables/ consolidation (presentations/ → deliverables/); no logic change.
 // theme-builder.ts — deterministic HTML theme deck builder.
 //
@@ -233,8 +233,9 @@ export function buildThemeDeck(options: BuildOptions): BuildResult {
   // mention the literal text "<script>" in prose, which would otherwise be
   // mistaken for a real opening tag and swallow everything up to the next
   // real </script> as bogus "script content".
-  const htmlWithoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
-  const scriptBlockRe = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g;
+  let htmlWithoutComments = html;
+  for (let prev = ''; prev !== htmlWithoutComments; ) { prev = htmlWithoutComments; htmlWithoutComments = htmlWithoutComments.replace(/<!--[\s\S]*?--!?>/g, ''); }
+  const scriptBlockRe = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script\s*[^>]*>/gi;
   let scriptMatch: RegExpExecArray | null;
   while ((scriptMatch = scriptBlockRe.exec(htmlWithoutComments)) !== null) {
     const scriptContent = scriptMatch[1];

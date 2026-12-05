@@ -3,7 +3,7 @@
  * Financial KPI Extraction Orchestrator
  * Spawns python/kpi.py to compute profitability, growth, leverage, and cash flow KPIs.
  *
- * @version 1.0.0
+ * @version 1.0.1
  * Usage:
  *   bun scripts/financial-kpi.ts <canonical-json-path> [--output <output-path>]
  * @module financial-kpi
@@ -27,7 +27,7 @@ function usage(): never {
  * No-op on non-Windows platforms where shell:false is used.
  */
 function winQuote(path: string): string {
-  return process.platform === "win32" ? `"${path.replace(/"/g, '\\"')}"` : path;
+  return process.platform === "win32" ? `"${path.replace(/"/g, '')}"` : path;
 }
 
 function main() {
