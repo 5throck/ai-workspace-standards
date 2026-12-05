@@ -1176,7 +1176,7 @@ describe('upgrade-project.ts baselines carry-forward (T-20261028-014)', () => {
 // ═════════════════════════════════════════════════════════════════════════════
 describe('upgrade-project.ts --changelog-entry (A3)', () => {
   const templateVersion = readFileSync(join(workspaceRoot, 'templates', 'VERSION'), 'utf8').trim();
-  const verEsc = templateVersion.replace(/\./g, '\\.');
+  const verEsc = templateVersion.replace(/[.\\]/g, '\\$&');
   const entryRe = (): RegExp => {
     const now = deliveryDate();
     // Accept both sides of a UTC-midnight crossing (see deliveryDate above);
