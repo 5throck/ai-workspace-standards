@@ -3,12 +3,25 @@ id: T-20261205-003
 kind: manual
 title: prompt-integrity drift on automation-599d872c (cannot-verify)
 priority: urgent
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-05T01:09:32.497+09:00'
 history:
   - at: '2026-12-05T01:09:32.497+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-05T15:35:09.109+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-05T15:35:11.811+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-05T15:35:15.431+09:00'
+    from: review
+    to: done
+result: >-
+  On 2026-12-05, two independent prompt-integrity checks confirmed the Orca
+  automation live prompt, approved manifest and snapshot match; the prior
+  cannot-verify alert is no longer present for this automation. Other
+  prompt-integrity alerts remain open.
 error: null
