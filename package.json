@@ -60,7 +60,7 @@
     "semver": "^7.8.6"
   },
   "optionalDependencies": {
-    "playwright": "^1.65.1"
+    "playwright": "^1.65.2"
   },
   "overrides": {
     "hono": ">=4.12.25",

@@ -22,7 +22,7 @@
     "puppeteer-core": "^25.12.0"
   },
   "optionalDependencies": {
-    "playwright": "^1.65.1"
+    "playwright": "^1.65.2"
   },
   "engines": {
     "bun": ">=1.0.0"
