@@ -16,12 +16,21 @@ description: >-
   file. Related: T-20261205-002 (recurring win32 timeout flakes). Follow-up: if
   CI evidence does not corroborate the slower host, trim or split the fixture
   per the raise policy.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-05T11:41:37.259+09:00'
 history:
   - at: '2026-12-05T11:41:37.259+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-05T16:42:18.839+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-05T16:42:18.954+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-05T16:42:19.068+09:00'
+    from: review
+    to: done
+result: Budget raise done (test-runner v1.26.1).
 error: null
