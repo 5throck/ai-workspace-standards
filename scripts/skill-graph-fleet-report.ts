@@ -2,6 +2,9 @@
 /**
  * skill-graph-fleet-report.ts — Read-only fleet analytics over per-project skill graphs
  * (skill-graph-analytics skill Step 1).
+ * @version 2.9.2 (2026-12-05, CodeQL js/xss-through-dom): history-page snapshot links never take
+ *          a URL with a scheme; they fall back to "#".
+ *
  * @version 2.9.1 (2026-11-29, T-20261129-014 — design
  *          docs/designs/2026-11-29-fleet-intent-unevaluated-rows-design.md):
  *          buildIntentMap no longer conflates "project graph not loaded this
@@ -250,7 +253,7 @@ import { PLATFORM_MIRROR_DIRS } from "./lib/platforms.ts";
 import { capabilityOf, loadSkillGraph, nameOf, upgradeSkillGraph } from "./lib/skill-graph-compat.ts";
 import type { SkillGraphNodeV2, SkillGraphV2 } from "./lib/skill-graph-compat.ts";
 
-const VERSION = "2.9.1";
+const VERSION = "2.9.2";
 
 /** Convergence threshold: a capability carried by >= this many project graphs is a candidate. */
 export const CONVERGENCE_THRESHOLD = 3;
@@ -2514,7 +2517,7 @@ function sortedPairs(rec) {
 function edgeSummaryBlock(summaries, kindLabel, href) {
   var wrap = el("div");
   var head = el("h3", "", kindLabel);
-  if (href) {
+  if (href && /^[A-Za-z0-9_.\/-]+$/.test(href)) {
     var link = el("a", "muted", "full snapshot \\u2192");
     link.setAttribute("href", href);
     head.appendChild(document.createTextNode(" "));
@@ -2703,7 +2706,7 @@ function renderAgents() {
     grp.setAttribute("data-search", row.date.toLowerCase());
     var head = el("h3", "", row.date);
     var href = row.snapshotHref;
-    if (href) {
+    if (href && /^[A-Za-z0-9_.\/-]+$/.test(href)) {
       var link = el("a", "muted", "full snapshot \\u2192");
       link.setAttribute("href", href);
       head.appendChild(document.createTextNode(" "));
