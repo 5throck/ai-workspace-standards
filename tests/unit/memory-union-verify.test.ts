@@ -1,4 +1,4 @@
-import { test, expect, describe, beforeEach, afterEach } from 'bun:test';
+import { test, expect, describe, beforeEach, afterEach, setDefaultTimeout } from 'bun:test';
 import { mkdtempSync, rmSync, mkdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,6 +27,11 @@ import {
   unacknowledgedFusedSignatures,
 } from '../../scripts/helpers/memory-structure-fix.ts';
 import { rmWithRetry } from '../helpers/rm-with-retry.ts';
+
+// Git-fixture suite: a bare `bun test <file>` (the pre-push hook) would apply the 5s default,
+// which the redo-chain scans exceed on slow win32 hosts. Explicit file-level ceiling; the
+// runner's per-file budget (scripts/test-runner.ts) still bounds CI.
+setDefaultTimeout(60_000);
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
