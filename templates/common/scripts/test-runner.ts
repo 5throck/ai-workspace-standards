@@ -1,6 +1,10 @@
 /**
  * test-runner.ts — Test Runner for TypeScript Test Suites
- * @version 1.26.0
+ * @version 1.26.1
+ * v1.26.1 (2026-12-05, T-20261205-005): FILE_TIME_BUDGETS memory-union-verify.test.ts
+ *          raised (first raise for the file) — test 45s -> 120s, suite 300s -> 480s; the
+ *          ENUM-T1 redo-chain fixture measured ~65s on a slower win32 host and blocked the
+ *          dev-sync step-4.85 version-bump test gate. Budgets only; no test loosened.
  * v1.26.0 (2026-11-29, U-20261129-008 — spec
  *          docs/designs/2026-11-29-test-runner-manifest-file-budgets-design.md):
  *          test-suites.json schema extension — optional top-level `fileBudgets`
@@ -563,7 +567,13 @@ const FILE_TIME_BUDGETS: Record<string, { suite: number; test: number }> = {
   // local arm64 mac runs the file in ~9s. Same FS-pressure shape as the
   // T-20261114-008 cohort. Family budget 300s / test 45s (first-time entry per
   // the v1.6.0 convention — ~2.6x headroom over the observed worst test).
-  "memory-union-verify.test.ts": { suite: 300000, test: 45000 },
+  // v1.26.1 (T-20261205-005, first raise for this file): the same ENUM-T1 fixture
+  // measured ~65s on a slower local win32 host in two consecutive /sync step-4.85
+  // runs (45s ceiling hit, the version-bump test gate blocked). test 45s -> 120s
+  // (~1.8x over 65s) and suite 300s -> 480s (the file ran ~220-245s with that test
+  // cut off, ~263s once it completes). Evidence is one local host, not a CI run;
+  // if CI does not corroborate, trim/split the fixture instead of raising again.
+  "memory-union-verify.test.ts": { suite: 480000, test: 120000 },
 };
 
 function getTestFiles(suite: TestSuite): string[] {

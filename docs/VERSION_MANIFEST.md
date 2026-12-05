@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-05T00:52:42.699Z
+**Generated**: 2026-12-05T03:15:44.115Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -108,7 +108,7 @@
 | adopt-project.ts | 1.8.1 | scripts/adopt-project.ts | child_process, crypto, fs, path |
 | agent-create.ts | 1.0.2 | scripts/agent-create.ts | fs, path |
 | agent-delete.ts | 1.0.2 | scripts/agent-delete.ts | fs, path |
-| agent-lifecycle-audit.ts | 1.10.0 | scripts/agent-lifecycle-audit.ts | child_process, fs, path, process |
+| agent-lifecycle-audit.ts | 1.10.1 | scripts/agent-lifecycle-audit.ts | child_process, fs, path, process |
 | agent-list.ts | 1.1.0 | scripts/agent-list.ts | fs, path |
 | agent-verify.ts | 1.0.3 | scripts/agent-verify.ts | fs, path |
 | analyze-git-history.ts | 1.0.2 | scripts/analyze-git-history.ts | child_process |
@@ -159,16 +159,16 @@
 | ingest-security-frameworks.ts | 1.1.0 | scripts/ingest-security-frameworks.ts | fs, path |
 | install-upstream-mcp.ts | 2.2.1 | scripts/install-upstream-mcp.ts | child_process, fs, os, path, url |
 | l3-to-variant-pipeline.ts | 1.23.2 | scripts/l3-to-variant-pipeline.ts | child_process, fs, path, process, url |
-| lifecycle-sync-audit.ts | 1.24.1 | scripts/lifecycle-sync-audit.ts | child_process, crypto, fs, path, process |
+| lifecycle-sync-audit.ts | 1.24.2 | scripts/lifecycle-sync-audit.ts | child_process, crypto, fs, path, process |
 | lint-instructions.ts | 1.0.0 | scripts/lint-instructions.ts | fs, path |
 | list-template-versions.ts | 1.2.0 | scripts/list-template-versions.ts | bun, path |
 | mcp-governance-server.ts | 1.1.0 | scripts/mcp-governance-server.ts | child_process, fs, path, readline, url |
 | mcp-upstream-server.ts | 1.18.0 | scripts/mcp-upstream-server.ts | crypto, fs, js-yaml, path, readline, url |
 | md-to-ooxml.ts | 1.2.0 | scripts/md-to-ooxml.ts | fs, path |
 | migrate-project.ts | 1.1.0 | scripts/migrate-project.ts | child_process, fs, path |
-| migrate-quality-gates.ts | 1.1.2 | scripts/migrate-quality-gates.ts | fs, js-yaml, path |
+| migrate-quality-gates.ts | 1.1.3 | scripts/migrate-quality-gates.ts | fs, js-yaml, path |
 | new-project.ts | 1.47.0 | scripts/new-project.ts | child_process, crypto, fs, os, path |
-| normalize-registry-provenance.ts | 1.2.0 | scripts/normalize-registry-provenance.ts | fs, path |
+| normalize-registry-provenance.ts | 1.2.1 | scripts/normalize-registry-provenance.ts | fs, path |
 | orca-dispatch.ts | 1.1.0 | scripts/orca-dispatch.ts | fs, os, path |
 | procedure-coverage.ts | 1.0.0 | scripts/procedure-coverage.ts | fs, js-yaml, path, url |
 | project-to-variant.ts | 1.5.2 | scripts/project-to-variant.ts | child_process, fs, path |
@@ -176,14 +176,14 @@
 | propagate-to-templates.ts | 2.23.1 | scripts/propagate-to-templates.ts | child_process, crypto, fs, path |
 | prune-merged-branches.ts | 1.0.0 | scripts/prune-merged-branches.ts | child_process, fs, path |
 | qa-gate.ts | 1.3.0 | scripts/qa-gate.ts | bun, crypto |
-| readme-lifecycle-audit.ts | 1.1.0 | scripts/readme-lifecycle-audit.ts | fs, path, process |
+| readme-lifecycle-audit.ts | 1.1.1 | scripts/readme-lifecycle-audit.ts | fs, path, process |
 | regenerate-agents-md.ts | 1.6.0 | scripts/regenerate-agents-md.ts | fs, path |
 | release-template.ts | 1.0.0 | scripts/release-template.ts | child_process, fs, path |
 | remove-project.ts | 1.0.1 | scripts/remove-project.ts | child_process, fs, path, readline |
 | render-commands.ts | 1.1.0 | scripts/render-commands.ts | fs, path |
 | render-pdf-deck.ts | 1.0.2 | scripts/render-pdf-deck.ts | fs, path, url |
 | resolve-variants.ts | 1.0.3 | scripts/resolve-variants.ts | fs, js-yaml, path |
-| resync-audit.ts | 1.12.0 | scripts/resync-audit.ts | child_process, fs, path |
+| resync-audit.ts | 1.12.1 | scripts/resync-audit.ts | child_process, fs, path |
 | retry-handler.ts | 1.1.0 | scripts/retry-handler.ts | path |
 | review-baseline.ts | 1.6.0 | scripts/review-baseline.ts | N/A |
 | route-audit-scan.ts | 1.0.1 | scripts/route-audit-scan.ts | fs, path |
@@ -193,7 +193,7 @@
 | skill-dependency-analysis.ts | 1.0.2 | scripts/skill-dependency-analysis.ts | fs, path, process |
 | skill-graph-fleet-report.ts | 2.9.1 | scripts/skill-graph-fleet-report.ts | child_process, crypto, fs, path |
 | skill-lifecycle-audit.ts | 1.16.0 | scripts/skill-lifecycle-audit.ts | fs, path, process |
-| skill-session-review.ts | 1.3.0 | scripts/skill-session-review.ts | bun, fs, path |
+| skill-session-review.ts | 1.3.1 | scripts/skill-session-review.ts | bun, fs, path |
 | spec-backfill.ts | 1.0.0 | scripts/spec-backfill.ts | child_process, fs, path |
 | spec-hygiene-sweep.ts | 1.0.0 | scripts/spec-hygiene-sweep.ts | fs, path |
 | spec-register.ts | 1.6.1 | scripts/spec-register.ts | fs, path |
@@ -214,7 +214,7 @@
 | test-l3-to-variant-promotion.ts | 1.7.0 | scripts/test-l3-to-variant-promotion.ts | bun, child_process, fs, path, url |
 | test-new-project.ts | 1.13.0 | scripts/test-new-project.ts | bun, fs, js-yaml, path, process |
 | test-platform-parity.ts | 0.5.0 | scripts/test-platform-parity.ts | fs, path |
-| test-runner.ts | 1.26.0 | scripts/test-runner.ts | fs, os, path |
+| test-runner.ts | 1.26.1 | scripts/test-runner.ts | fs, os, path |
 | test-scaffold-delivery-parity.ts | 1.0.0 | scripts/test-scaffold-delivery-parity.ts | path, url |
 | test-variant-readiness.ts | 1.0.0 | scripts/test-variant-readiness.ts | child_process, fs, os, path |
 | ticket-reconcile-report.ts | 1.0.0 | scripts/ticket-reconcile-report.ts | child_process, fs, path |
@@ -226,7 +226,7 @@
 | validate-agents.ts | 1.4.2 | scripts/validate-agents.ts | fs, path, process |
 | validate-decisions.ts | 1.5.0 | scripts/validate-decisions.ts | child_process, fs, js-yaml, path, process |
 | validate-doc-folder.ts | 1.8.0 | scripts/validate-doc-folder.ts | fs, path |
-| validate-docs-links.ts | 1.6.1 | scripts/validate-docs-links.ts | fs, path |
+| validate-docs-links.ts | 1.6.2 | scripts/validate-docs-links.ts | fs, path |
 | validate-md-language.ts | 1.17.0 | scripts/validate-md-language.ts | child_process, fs, path |
 | validate-model-registry.ts | 2.4.0 | scripts/validate-model-registry.ts | fs, path, url |
 | validate-pm-extends.ts | 0.3.2 | scripts/validate-pm-extends.ts | child_process, fs, path |
@@ -238,7 +238,7 @@
 | validate-templates.ts | 1.91.2 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
 | validate-ticket-content.ts | 1.0.0 | scripts/validate-ticket-content.ts | child_process, fs, js-yaml, path |
 | validate-ticket-doc-commands.ts | 1.0.1 | scripts/validate-ticket-doc-commands.ts | fs, path, url |
-| validate-variant-claims.ts | 1.7.0 | scripts/validate-variant-claims.ts | fs, js-yaml, path, url |
+| validate-variant-claims.ts | 1.7.1 | scripts/validate-variant-claims.ts | fs, js-yaml, path, url |
 | validate-variant-readiness.ts | 1.2.0 | scripts/validate-variant-readiness.ts | fs, path |
 | variant-feature.ts | 1.1.0 | scripts/variant-feature.ts | child_process, fs, path |
 | verify-adr-governance.ts | 1.7.0 | scripts/verify-adr-governance.ts | crypto, fs, path, url |

@@ -67,11 +67,14 @@ describe('GateGuard hook script', () => {
 
     // Exit 0 for ask mode
     expect(result.exitCode).toBe(0);
-    // Should output JSON with decision: ask
+    // Supported PreToolUse shape: hookSpecificOutput.permissionDecision (top-level `decision: "ask"`
+    // is schema-invalid and surfaces as "PreToolUse:Edit hook failed")
     const parsed = JSON.parse(result.stdout.trim());
-    expect(parsed.decision).toBe('ask');
-    expect(parsed.reason).toContain('GATEGUARD');
-    expect(parsed.reason).toContain('importer');
+    expect(parsed.decision).toBeUndefined();
+    expect(parsed.hookSpecificOutput.hookEventName).toBe('PreToolUse');
+    expect(parsed.hookSpecificOutput.permissionDecision).toBe('ask');
+    expect(parsed.hookSpecificOutput.permissionDecisionReason).toContain('GATEGUARD');
+    expect(parsed.hookSpecificOutput.permissionDecisionReason).toContain('importer');
   });
 
   test('first edit + deny mode — deny, exit 2', () => {
@@ -86,11 +89,10 @@ describe('GateGuard hook script', () => {
     });
     const result = runHook(input, ['--mode', 'deny']);
 
-    // Exit 2 for deny mode
+    // Exit 2 for Claude deny mode: the reason travels on stderr, stdout stays empty
     expect(result.exitCode).toBe(2);
-    const parsed = JSON.parse(result.stdout.trim());
-    expect(parsed.decision).toBe('deny');
-    expect(parsed.reason).toContain('GATEGUARD');
+    expect(result.stdout.trim()).toBe('');
+    expect(result.stderr).toContain('GATEGUARD');
   });
 
   test('no file_path — allow, exit 0', () => {

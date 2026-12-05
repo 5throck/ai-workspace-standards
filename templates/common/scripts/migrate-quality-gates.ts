@@ -17,6 +17,11 @@
  * - Updated procedure schemas (quality_gates removed, decision_points added)
  * - Governance tickets for ambiguous entries (gate_migration:variant:procedure)
  *
+ * @version 1.1.3 (CodeQL js/incomplete-sanitization, 2026-12-05): the manual
+ * gates.yaml title/criteria strings escaped `"` without first escaping `\`, so a
+ * value ending in a backslash could swallow the closing quote; escapeQuotedString()
+ * (helpers/sanitize-strings.ts) escapes backslashes first.
+ *
  * @version 1.1.2 (P5 defect fix, 2026-09-19): decider_agent now derived from
  * the procedure's STAGE owner_agent (stages.yaml) instead of the procedure's
  * own owner_agent field, fixing the DEG-D-04 invariant violation that
@@ -27,6 +32,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { readdirSync } from "node:fs";
 import * as YAML from "js-yaml";
+import { escapeQuotedString } from "./helpers/sanitize-strings.ts";
 
 const WORKSPACE_ROOT = resolve(import.meta.dir, "..");
 const TEMPLATES_DIR = join(WORKSPACE_ROOT, "templates");
@@ -494,7 +500,7 @@ function writeGatesFile(ctx: VariantContext): void {
 
   for (const gate of ctx.gates) {
     yaml += `  - id: ${gate.id}\n`;
-    yaml += `    title: "${gate.title.replace(/"/g, '\\"')}"\n`;
+    yaml += `    title: "${escapeQuotedString(gate.title)}"\n`;
     yaml += `    stage: ${gate.stage}\n`;
     yaml += `    decider_agent: ${gate.decider_agent}\n`;
     yaml += `    inputs:\n`;
@@ -503,7 +509,7 @@ function writeGatesFile(ctx: VariantContext): void {
     }
     yaml += `    criteria:\n`;
     for (const criterion of gate.criteria) {
-      yaml += `      - "${criterion.replace(/"/g, '\\"')}"\n`;
+      yaml += `      - "${escapeQuotedString(criterion)}"\n`;
     }
     yaml += `    outcomes:\n`;
     for (const outcome of gate.outcomes) {

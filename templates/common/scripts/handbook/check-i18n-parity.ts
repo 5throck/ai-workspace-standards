@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-05, CodeQL js/incomplete-multi-character-sanitization): both comment-
+//         strip sites now loop to a fixed point (helpers/sanitize-strings.ts).
 // scripts/handbook/check-i18n-parity.ts
 // Check ③: Cross-language content parity for localized handbook pages.
 // Groups docs/**/*.html by base name (X.html + X_en/X_ja/X_es.html) and fails on:
@@ -18,6 +20,7 @@
 import { existsSync } from "node:fs";
 import { relative } from "node:path";
 import { findAllHtmlFiles, readFile, resolveHref, getDocsDir, configureDocsDir } from "./nav-utils.ts";
+import { stripHtmlComments } from "../helpers/sanitize-strings.ts";
 
 export type ParityType =
   | "missing-variant"
@@ -60,7 +63,7 @@ function bump(map: Map<string, number>, token: string): void {
 
 function extractStats(absPath: string): TagStats {
   // Comments may hold example markup — strip them, then parse text only.
-  const html = readFile(absPath).replace(/<!--[\s\S]*?-->/g, "");
+  const html = stripHtmlComments(readFile(absPath));
   const counts: Record<string, number> = {};
   for (const tag of COUNTED_TAGS) {
     counts[tag] = (html.match(new RegExp(`<${tag}[\\s>/]`, "gi")) || []).length;
@@ -195,7 +198,7 @@ export function checkI18nParity(): ParityIssue[] {
     const self = splitRel(srcRel);
     if (!self.lang) continue;
     // Comments can't be clicked — strip before scanning hrefs.
-    const html = readFile(abs).replace(/<!--[\s\S]*?-->/g, "");
+    const html = stripHtmlComments(readFile(abs));
     const linkRe = /<a\s+(?:[^>]*?\s)?href="([^"]*)"[^>]*>/g;
     let m: RegExpExecArray | null;
     m = linkRe.exec(html);

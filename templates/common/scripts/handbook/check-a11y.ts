@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-05, CodeQL js/incomplete-multi-character-sanitization): the empty-link
+//         inner-HTML tag strip now loops to a fixed point (helpers/sanitize-strings.ts).
 // scripts/handbook/check-a11y.ts
 // L2 — Accessibility checks for handbook HTML files.
 // Validates basic a11y requirements without external tools:
@@ -15,6 +17,7 @@
 // Exit code 0 if no issues, 1 otherwise.
 
 import { findAllHtmlFiles, readFile, getDocsDir, configureDocsDir } from "./nav-utils.ts";
+import { stripAllTags } from "../helpers/sanitize-strings.ts";
 import { relative } from "node:path";
 
 // ---------------------------------------------------------------------------
@@ -186,7 +189,7 @@ function checkEmptyLinks(html: string, file: string): A11yIssue[] {
   while (m !== null) {
     // Strip inner HTML tags to get visible text only
     const innerHtml = m[1];
-    const visibleText = innerHtml.replace(/<[^>]*>/g, "").trim();
+    const visibleText = stripAllTags(innerHtml).trim();
     if (visibleText.length === 0) {
       const line = html.slice(0, m.index!).split("\n").length;
       issues.push({

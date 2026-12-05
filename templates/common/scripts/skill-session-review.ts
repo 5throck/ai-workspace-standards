@@ -1,4 +1,9 @@
-// @version 1.3.0
+// @version 1.3.1
+// v1.3.1 (2026-12-05, CodeQL js/incomplete-sanitization):
+//           the observed_symptom.description YAML string escaped `"` without first
+//           escaping `\`, so a description ending in a backslash could swallow the
+//           closing quote; escapeQuotedString() (helpers/sanitize-strings.ts) escapes
+//           backslashes first.
 // v1.3.0 (2026-10-31, spec docs/designs/2026-10-31-template-security-hardening-design.md
 //           R2.1, U-20261031-001): input handling hardening — (1) touched skill names must
 //           match SKILL_NAME_RE (^[A-Za-z0-9][A-Za-z0-9._-]*$); non-conforming names are
@@ -47,8 +52,9 @@ import { $ } from "bun";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseSkillsUsed, type SkillEvidence } from "./lib/skills-used.ts";
+import { escapeQuotedString } from "./helpers/sanitize-strings.ts";
 
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 const GREEN = "\x1b[32m";
 const YELLOW = "\x1b[33m";
 const CYAN = "\x1b[36m";
@@ -286,7 +292,7 @@ function renderMarkdown(records: Map<string, ReviewRecord>, evidence: SkillEvide
     lines.push(`date: ${date}`);
     lines.push(`observed_symptom:`);
     lines.push(`  type: ${r.observed_symptom.type}`);
-    lines.push(`  description: "${r.observed_symptom.description.replace(/"/g, '\\"')}"`);
+    lines.push(`  description: "${escapeQuotedString(r.observed_symptom.description)}"`);
     lines.push(`evidence:`);
     lines.push(`  sessions: ${r.evidence.sessions}`);
     lines.push(`  occurrences: ${r.evidence.occurrences}`);

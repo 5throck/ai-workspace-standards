@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.7.0
+// @version 1.7.1
+// v1.7.1 (2026-12-05, CodeQL js/useless-regexp-character-escape + js/incomplete-sanitization):
+//          the arrow-cited-key regex built `variant\.json` inside a plain template
+//          literal, where `\.` is parsed away to `.` before it ever reaches RegExp —
+//          the dot reached the compiled pattern unescaped (matching any character,
+//          not just a literal dot). Doubled the backslash so it survives string
+//          parsing, and switched the token's escaping from dots-only to a full
+//          regex-metacharacter escape.
 // v1.7.0 (2026-11-07 — spec
 //          docs/designs/2026-11-07-variant-claims-external-spawn-targets-design.md):
 //          check p DECLARED-EXTERNAL-PREFIX exemption — script_manifest may
@@ -157,7 +164,7 @@ import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load as yamlLoad } from "js-yaml";
 
-const VERSION = "1.7.0";
+const VERSION = "1.7.1";
 const WORKSPACE_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
@@ -1847,7 +1854,8 @@ function checkR(): { skipped?: string } {
       // Qualifying citation forms: `key: value` annotation, `key[]` array
       // form, a dotted path, or the `variant.json` → `key` arrow chain. Bare
       // tokens (skill names, prose) on the same line are not key citations.
-      const arrowCited = new RegExp(`\`variant\.json\`\\s*(?:→|->)\\s*\`${token.replace(/\./g, "\\.")}\``).test(line);
+      const escapedToken = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const arrowCited = new RegExp(`\`variant\\.json\`\\s*(?:→|->)\\s*\`${escapedToken}\``).test(line);
       if (!valueAnnotated && !hadArrayForm && !token.includes(".") && !arrowCited) continue;
       if (!keyExists(token.split("."))) {
         add(

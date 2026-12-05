@@ -29,7 +29,9 @@
  *          governance-hook presence arm (lib/hook-dedupe.ts v1.3.0) — missing and
  *          matcher-mismatch findings report at ERROR level.
  *
- * @version 1.24.1
+ * @version 1.24.2
+ * v1.24.2 (2026-12-05, CodeQL js/incomplete-sanitization): the registry-row version
+ *          regex now escapes all regex metacharacters in registryVersion, not just dots.
  * v1.24.1 (2026-12-02, U-20261201-002 — spec
  *          docs/designs/2026-12-02-root-dependency-free-audit-chain-design.md):
  *          replaced js-yaml with the shared dependency-free loadYamlSubset
@@ -1894,9 +1896,8 @@ function applyFix(checkAIssues: SyncIssue[]): void {
     // Row format: | `scriptName` | source | version | ...
     // We use a regex to find the row and replace only the version column.
     const escapedName = scriptName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const rowRegex = new RegExp(
-      `(\\|\\s*\`${escapedName}\`\\s*\\|[^|]+\\|\\s*)${registryVersion.replace(/\./g, "\\.")}(\\s*\\|)`,
-    );
+    const escapedVersion = registryVersion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const rowRegex = new RegExp(`(\\|\\s*\`${escapedName}\`\\s*\\|[^|]+\\|\\s*)${escapedVersion}(\\s*\\|)`);
 
     if (rowRegex.test(content)) {
       content = content.replace(rowRegex, `$1${fileVersion}$2`);

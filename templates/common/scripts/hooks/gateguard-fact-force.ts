@@ -13,7 +13,13 @@
  * State semantics: the hook process is spawned fresh on every tool call, so
  * first-edit tracking is per-invocation only (in-memory Map, no persistence).
  *
- * @version 1.3.3
+ * @version 1.3.4
+ *
+ * v1.3.4 (2026-12-05): Claude ask mode now prints the supported PreToolUse shape
+ * (`hookSpecificOutput.permissionDecision: "ask"`) instead of top-level `decision: "ask"`,
+ * which is not a valid PreToolUse value and made the harness report
+ * "PreToolUse:Edit hook failed" on every first edit of a file with importers. Claude
+ * `--mode deny` now exits 2 with the reason on stderr; the Gemini contract is unchanged.
  *
  * v1.3.1 (2026-11-02, Phase 4 hook-delivery wave): version bump only — carries
  * the line-137 comment correction (governance-marker wording, landed at root
@@ -262,14 +268,26 @@ function main(): void {
 
   // Gemini always uses deny mode regardless of --mode flag
   // Claude defaults to ask mode; --mode deny overrides to hard block
-  if (platform === "gemini" || mode === "deny") {
-    // Hard block — output deny JSON to stdout, exit 2
+  if (platform === "gemini") {
+    // Gemini BeforeTool contract: legacy top-level decision JSON on stdout, exit 2
     const response = { decision: "deny" as const, reason };
     process.stdout.write(JSON.stringify(response) + "\n");
     process.exit(2);
+  } else if (mode === "deny") {
+    // Claude hard block — exit 2 routes stderr to Claude as the denial reason
+    process.stderr.write(reason + "\n");
+    process.exit(2);
   } else {
-    // Claude ask mode (default) — output ask JSON to stdout, exit 0
-    const response = { decision: "ask" as const, reason };
+    // Claude ask mode (default). Top-level `decision: "ask"` is not part of the PreToolUse
+    // schema (only the deprecated approve/block map there) and surfaces as "hook failed";
+    // the supported form is hookSpecificOutput.permissionDecision.
+    const response = {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse" as const,
+        permissionDecision: "ask" as const,
+        permissionDecisionReason: reason,
+      },
+    };
     process.stdout.write(JSON.stringify(response) + "\n");
     process.exit(0);
   }

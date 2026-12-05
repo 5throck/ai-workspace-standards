@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-05, CodeQL js/incomplete-multi-character-sanitization + js/bad-tag-filter):
+//          script/style block stripping now loops to a fixed point and tolerates
+//          whitespace before the closing `>` (helpers/sanitize-strings.ts stripTagBlocks).
 // scripts/handbook/check-lint.ts
 // L5 — Basic HTML lint for handbook files without stylelint/eslint.
 // Validates HTML quality using only regex-based checks:
@@ -18,6 +21,7 @@
 
 import { findAllHtmlFiles, readFile, getDocsDir, configureDocsDir } from "./nav-utils.ts";
 import { relative } from "node:path";
+import { stripTagBlocks } from "../helpers/sanitize-strings.ts";
 
 // ---------------------------------------------------------------------------
 // Issue types
@@ -103,7 +107,7 @@ function checkInlineEvents(html: string, file: string): LintIssue[] {
   const issues: LintIssue[] = [];
 
   // Strip <script> content so event handlers defined in JS aren't flagged
-  const stripped = html.replace(/<script[\s\S]*?<\/script>/gi, (m) => " ".repeat(m.length));
+  const stripped = stripTagBlocks(html, ["script"], (m) => " ".repeat(m.length));
 
   let m: RegExpExecArray | null;
   m = EVENT_HANDLER_RE.exec(stripped);
@@ -136,7 +140,7 @@ function checkDeprecatedTags(html: string, file: string): LintIssue[] {
   const issues: LintIssue[] = [];
 
   // Strip <script> and <style> blocks
-  const stripped = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, (m) => " ".repeat(m.length));
+  const stripped = stripTagBlocks(html, ["script", "style"], (m) => " ".repeat(m.length));
 
   // <font> — always deprecated
   {
@@ -231,7 +235,7 @@ function checkDuplicateIds(html: string, file: string): LintIssue[] {
   const issues: LintIssue[] = [];
 
   // Strip <script> and <style> blocks
-  const stripped = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, (m) => " ".repeat(m.length));
+  const stripped = stripTagBlocks(html, ["script", "style"], (m) => " ".repeat(m.length));
 
   const idRe = /id\s*=\s*"([^"]+)"/g;
   const idLocations = new Map<string, number[]>();
@@ -269,7 +273,7 @@ function checkEmptyHeadings(html: string, file: string): LintIssue[] {
   const issues: LintIssue[] = [];
 
   // Strip <script> and <style> blocks
-  const stripped = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, (m) => " ".repeat(m.length));
+  const stripped = stripTagBlocks(html, ["script", "style"], (m) => " ".repeat(m.length));
 
   const headingRe = /<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi;
   let m: RegExpExecArray | null;

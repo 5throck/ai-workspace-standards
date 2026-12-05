@@ -2,7 +2,13 @@
 /**
  * resync-audit.ts — Provenance audit of uncommitted content in Projects/co-*
  * (project-resync skill Step 0).
- * @version 1.12.0
+ * @version 1.12.1
+ *
+ * v1.12.1 (2026-12-05, CodeQL js/regex-injection):
+ *          the `pattern.kind === "date"` branch of the de-link corroboration regex now
+ *          escapes `target` too (the non-date branch already did) — an unescaped
+ *          memory-log relative path containing regex metacharacters could otherwise
+ *          change the match semantics.
  *
  * v1.12.0 (2026-11-21, spec
  *          docs/designs/2026-11-21-co-utility-dedup-and-adoption-role-design.md §5.4):
@@ -214,7 +220,7 @@ import { spawnSync } from "node:child_process";
 import { exclusionNotice, listFleetProjects, listTenantLoopProjects, tenantForProjectPath } from "./lib/fleet.ts";
 import { resolveClaim } from "./lib/upgrade-policy.ts";
 
-const VERSION = "1.12.0";
+const VERSION = "1.12.1";
 
 interface FileRow {
   file: string;
@@ -693,10 +699,9 @@ export function retentionPruneCorroborated(
     return null; // no readable in-tree index → no de-link corroboration → KEEP
   }
   const target = relFile.slice("memory/".length);
+  const escapedTarget = target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const linkRe = new RegExp(
-    pattern.kind === "date"
-      ? `\\[${pattern.date}\\]\\(${target}\\)`
-      : `\\]\\(${target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\)`,
+    pattern.kind === "date" ? `\\[${pattern.date}\\]\\(${escapedTarget}\\)` : `\\]\\(${escapedTarget}\\)`,
   );
   if (linkRe.test(index)) return null; // still linked → not corroborated → KEEP
   const what =
