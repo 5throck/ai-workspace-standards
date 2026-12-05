@@ -5,6 +5,8 @@
 # (~/.codex/config.toml) follow the ADR-0076 per-host matrix.
 # (Trail is the renamed graft vendor binary, 0.28 — design 2026-10-31-graft-trail-migration R2.5 addendum.)
 
+project_doc_max_bytes = 131072
+
 [mcp_servers.trail]
 command = "trail"
 args = ["mcp"]
