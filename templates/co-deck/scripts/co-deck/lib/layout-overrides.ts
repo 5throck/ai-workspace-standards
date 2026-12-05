@@ -1,4 +1,4 @@
-// @version 1.0.1 — shared layout_overrides / frontmatter parsing (U-20261105-003).
+// @version 1.0.2 — shared layout_overrides / frontmatter parsing (U-20261105-003).
 //
 // Single implementation of the lecture-profile.md frontmatter dialect used by
 // BOTH estimate-layout.ts (layout gate) and gen-slides-pdf.ts (PDF renderer).
@@ -53,16 +53,17 @@ export function parseScalar(raw: string): any {
  * documented in U-20261105-003 rely on this). */
 function assignDotted(target: Record<string, any>, dottedKey: string, val: any): void {
   const keys = dottedKey.split('.');
-  if (keys.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) return;
   let node = target;
   for (let i = 0; i < keys.length - 1; i++) {
     const k = keys[i];
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
     if (typeof node[k] !== 'object' || node[k] === null || Array.isArray(node[k])) {
       node[k] = {};
     }
     node = node[k];
   }
   const leaf = keys[keys.length - 1];
+  if (leaf === '__proto__' || leaf === 'constructor' || leaf === 'prototype') return;
   const isPlainObj = (v: any) => typeof v === 'object' && v !== null && !Array.isArray(v);
   if (isPlainObj(node[leaf]) && isPlainObj(val)) {
     node[leaf] = { ...node[leaf], ...val };

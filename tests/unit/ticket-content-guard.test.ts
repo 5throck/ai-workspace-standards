@@ -14,7 +14,7 @@ describe("ticket content guard", () => {
     ["P:pem-private-key", ["-----BEGIN", "PRIVATE KEY-----"].join(" ")],
     ["P:vendor-token", "AK" + "IA" + "A".repeat(16)],
     ["P:password-hash-format", ["", "2b", "12", "samplehash"].join("$")],
-    ["P:url-credentials", ["https://user", "samplepassword@example.invalid"].join(":") .replace("password@", "password@")],
+    ["P:url-credentials", ["https://user", "samplepassword@example.invalid"].join(":")],
     ["P:secret-assignment", "password = " + "fictionalvalue123"],
     ["P:jwt", [Buffer.from('{"alg":"HS256"}').toString("base64url"), "abcdefghijk", "lmnopqrstuv"].join(".")],
     ["P:national-id", "123456" + "-" + "1234567"],
