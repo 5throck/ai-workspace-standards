@@ -87,6 +87,10 @@
       "file": "skills/financial-modeling/SKILL.md"
     },
     {
+      "name": "investment-feasibility-review",
+      "file": "skills/investment-feasibility-review/SKILL.md"
+    },
+    {
       "name": "financial-statement-analysis",
       "file": "skills/financial-statement-analysis/SKILL.md"
     },
@@ -196,6 +200,18 @@
         "layer": "workspace",
         "used_by_agents": [
           "data-analyst",
+          "strategy-analyst"
+        ],
+        "phases": [
+          1,
+          3
+        ],
+        "platform_parity": "required"
+      },
+      {
+        "name": "investment-feasibility-review",
+        "layer": "workspace",
+        "used_by_agents": [
           "strategy-analyst"
         ],
         "phases": [
