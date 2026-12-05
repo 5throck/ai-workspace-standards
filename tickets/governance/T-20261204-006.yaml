@@ -17,7 +17,7 @@ description: >-
   set (skills delivered to projects) or deliver the referenced skills; then
   re-run the co-newbiz landing (delivery applied, tree dirty, branch main).
   Blocking PR creation for co-newbiz in wave T-20261203-002.
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-04T23:55:00.000+09:00'
 history:
@@ -38,3 +38,10 @@ history:
   - at: '2026-12-05T01:07:14.491+09:00'
     from: running
     to: review
+  - at: '2026-12-05T09:37:22.769+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved by merged root PR #2356: project-review related_skills were trimmed
+  to the delivered set; the co-newbiz skill-graph test was reported passing and
+  co-newbiz delivery PR #1045 was opened.
