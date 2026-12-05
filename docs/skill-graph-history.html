@@ -186,9 +186,9 @@ function sortedPairs(rec) {
 function edgeSummaryBlock(summaries, kindLabel, href) {
   var wrap = el("div");
   var head = el("h3", "", kindLabel);
-  if (href) {
+  if (href && /^[A-Za-z0-9_.\/-]+$/.test(href)) {
     var link = el("a", "muted", "full snapshot \u2192");
-    link.setAttribute("href", /^[A-Za-z0-9_.\/-]+$/.test(String(href)) ? String(href) : "#");
+    link.setAttribute("href", href);
     head.appendChild(document.createTextNode(" "));
     head.appendChild(link);
   }
@@ -375,9 +375,9 @@ function renderAgents() {
     grp.setAttribute("data-search", row.date.toLowerCase());
     var head = el("h3", "", row.date);
     var href = row.snapshotHref;
-    if (href) {
+    if (href && /^[A-Za-z0-9_.\/-]+$/.test(href)) {
       var link = el("a", "muted", "full snapshot \u2192");
-      link.setAttribute("href", /^[A-Za-z0-9_.\/-]+$/.test(String(href)) ? String(href) : "#");
+      link.setAttribute("href", href);
       head.appendChild(document.createTextNode(" "));
       head.appendChild(link);
     }
