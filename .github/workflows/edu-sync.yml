@@ -1,7 +1,7 @@
 name: Edu Sync
 
 # Weekly: detect changes in this workspace since the last synced commit and
-# update the two public education repositories with relevant content via PRs.
+# queue relevant upstream paths for human review in both education repositories.
 # Baseline (last synced SHA) lives in a rolling "Edu Sync — baseline" issue —
 # no commits to this repo are needed for state.
 #
@@ -40,6 +40,9 @@ jobs:
         with:
           bun-version: ${{ steps.toolchain.outputs.bun }}
 
+      - name: Verify education review generator
+        run: python3 .github/scripts/test-edu-sync-generate.py
+
       - name: Resolve baseline SHA
         id: baseline
         env:
@@ -51,35 +54,25 @@ jobs:
           ISSUE=$(gh issue list -R "$REPO" --label "edu-sync-baseline" \
             --state all --limit 1 --json number --jq '.[0].number // ""')
           if [ -z "$ISSUE" ]; then
-            SHA=$(git rev-parse HEAD)
-            gh issue create -R "$REPO" --label "edu-sync-baseline" \
-              --title "Edu Sync — baseline" \
-              --body "Last synced SHA: $SHA"
-            echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          else
-            SHA=$(gh issue view "$ISSUE" -R "$REPO" --json body --jq '.body' \
-              | grep -oE '[0-9a-f]{40}' | head -1)
-            [ -z "$SHA" ] && SHA=$(git rev-parse HEAD)
-            echo "issue=$ISSUE" >> "$GITHUB_OUTPUT"
-            echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+            echo "Missing Edu Sync baseline issue; refusing to advance an unprocessed range" >&2
+            exit 1
           fi
+          SHA=$(gh issue view "$ISSUE" -R "$REPO" --json body --jq '.body' \
+            | grep -oE '[0-9a-f]{40}' | head -1)
+          if [ -z "$SHA" ]; then
+            echo "Missing baseline SHA; refusing to skip unprocessed changes" >&2
+            exit 1
+          fi
+          echo "issue=$ISSUE" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "baseline=$SHA"
 
-      - name: Collect upstream changes
+      - name: Select education-relevant paths
         id: changes
         env:
           BASE: ${{ steps.baseline.outputs.sha }}
-        run: |
-          git log --oneline "$BASE..HEAD" > /tmp/commits.txt || true
-          git diff --stat "$BASE..HEAD" > /tmp/diffstat.txt || true
-          git diff "$BASE..HEAD" -- docs/ skills/ AGENTS.md CONSTITUTION.md CHANGELOG.md scripts/SCRIPTS.md > /tmp/relevant.diff || true
-          wc -l /tmp/commits.txt /tmp/relevant.diff
-          lines=$(wc -l < /tmp/relevant.diff)
-          echo "lines=$lines" >> "$GITHUB_OUTPUT"
-
-      - name: Guard — nothing to do
-        if: steps.changes.outputs.lines == '0'
-        run: echo "No upstream changes since last sync."; exit 0
+          TARGET: ${{ github.sha }}
+        run: python3 .github/scripts/edu-sync-generate.py prepare
 
       - name: Check EDU_SYNC_PAT
         id: pat
@@ -90,11 +83,12 @@ jobs:
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "EDU_SYNC_PAT secret not set — skipping education updates"
+            echo "EDU_SYNC_PAT secret not set — cannot publish education review"
+            if [ "${{ steps.changes.outputs.relevant }}" = "true" ]; then exit 1; fi
           fi
 
       - name: Clone education repositories
-        if: steps.changes.outputs.lines != '0' && steps.pat.outputs.present == 'true'
+        if: steps.changes.outputs.relevant == 'true' && steps.pat.outputs.present == 'true'
         env:
           EDU_SYNC_PAT: ${{ secrets.EDU_SYNC_PAT }}
         run: |
@@ -115,90 +109,18 @@ jobs:
             exit 1
           fi
 
-      - name: Revoke credentials for agent phase
-        if: steps.changes.outputs.lines != '0' && steps.pat.outputs.present == 'true'
+      - name: Revoke credentials before generation
+        if: steps.changes.outputs.relevant == 'true' && steps.pat.outputs.present == 'true'
         run: |
           # T-20260912-026: strip the global credential helper the clone step
-          # installed, so the AI agent phase provably has no route to the
+          # installed, so the generation phase has no route to the
           # education repos. The publisher step re-installs it.
           git config --global --unset credential.helper 2>/dev/null || true
           echo "credential.helper: $(git config --global credential.helper || echo '(none)')"
 
-      - name: Update education content (patch generation only — unprivileged)
+      - name: Generate education review patches
         id: edu
-        if: steps.changes.outputs.lines != '0' && steps.pat.outputs.present == 'true'
-        uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412 # v1 (commit dereferenced from tag object d9fa72aedd427e79c6dcec0388f2656619eb3c6a; fixes #849: step lacked `uses` and was rejected at workflow startup)
-        env:
-          # T-20260912-026: the agent is deliberately run WITHOUT the PAT and
-          # WITHOUT any GitHub write token. It edits local clones, commits to
-          # local branches, and exports format-patch bundles — it cannot push
-          # or open PRs. A separate deterministic step does the privileged
-          # publish (see "Publish patches").
-          ANTHROPIC_API_KEY: ${{ secrets.ZAI_API_KEY || secrets.ANTHROPIC_API_KEY }}
-          ANTHROPIC_AUTH_TOKEN: ${{ secrets.ZAI_API_KEY || '' }}
-          ANTHROPIC_BASE_URL: ${{ vars.NIGHTLY_TICKETS_BASE_URL || 'https://api.z.ai/api/anthropic' }}
-          ANTHROPIC_MODEL: ${{ vars.NIGHTLY_TICKETS_MODEL || '' }}
-          API_TIMEOUT_MS: "3000000"
-          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          claude_args: >-
-            --model ${{ vars.NIGHTLY_TICKETS_MODEL || 'glm-5.3' }}
-            --allowed-tools "Bash,Read,Edit,Write,Glob,Grep"
-          prompt: |
-            You are the weekly education-content sync agent. This checkout is the
-            ai-workspace-standards workspace (upstream). The two education
-            repositories are cloned at /tmp/intro-to-ai-harness and
-            /tmp/multi-agent-harness-handbook. Upstream changes since the last
-            sync: /tmp/commits.txt (messages), /tmp/diffstat.txt (stats),
-            /tmp/relevant.diff (patch of docs/skills/governance changes).
-
-            TASK
-            1. Read the upstream change list and identify changes RELEVANT to the
-               educational narrative of each repo:
-               - intro-to-ai-harness: practical guide to AI agents, Claude Code,
-                 workspace standards (chapters under docs/ch01..ch12)
-               - multi-agent-harness-handbook: multi-agent harness concepts
-                 (docs/concepts, docs/guardrails, docs/enterprise, docs/faq,
-                 docs/glossary, docs/capstone, docs/lecture-guide)
-               Educationally relevant = concepts, workflows, validators,
-               governance rules, new skills/agents, breaking changes that the
-               books teach. NOT relevant: internal bookkeeping (memory logs,
-               ticket bookkeeping, CI plumbing, version bumps without behavior).
-            2. For each repo with relevant changes: make focused edits to the
-               affected chapters/sections — keep each repo's existing tone,
-               structure, and bilingual conventions (EN files primary; if a
-               chapter has a _ko sibling, update it in kind; do not create new
-               locales). Add a matching section to every existing locale
-               sibling when a base or _en edit adds or removes a section
-               heading. The handbook-doctor i18n-parity check enforces equal
-               heading counts across locales and fails CI on a mismatch. Add
-               a short "What's new (2026-09)" callout only where it fits
-               naturally.
-            3. For each repo you edited: create a branch
-               edu-sync/<YYYY-MM-DD>, commit with a conventional message, then
-               EXPORT your work as patch bundles — this run has NO push or PR
-               credentials by design:
-                 mkdir -p /tmp/edu-patches/<repo-name>
-                 git format-patch <default-branch>..HEAD -o /tmp/edu-patches/<repo-name>/
-               (e.g. <repo-name> is intro-to-ai-harness or
-               multi-agent-harness-handbook). Do NOT push. Do NOT run gh. Do
-               NOT attempt authentication — this environment has none for the
-               education repos, and attempts are treated as violations.
-            4. If a repo has no relevant changes, do not touch it.
-
-            CONSTRAINTS: only files under docs/ may be modified (anything
-            outside docs/ will cause the patch bundle to be REJECTED
-            downstream); preserve each repo's LICENSE, CI, and i18n structure;
-            no AI-generated filler text; quote real commands/paths from the
-            upstream diff; keep edits minimal and accurate.
-
-            MANDATORY REPORT (never skip): before finishing, write
-            /tmp/edu-sync-report.md containing, per repo: (a) your relevance
-            decision and reasoning, (b) files changed (or "none"), (c) patch
-            bundle path and commit count (or exactly why no patches were
-            exported). Any edits you make MUST be committed AND exported as
-            patches — edited-but-unexported trees are treated as failures.
+        run: python3 .github/scripts/edu-sync-generate.py generate
 
       - name: Publish patches (trusted, deterministic — no AI)
         id: publish
@@ -248,7 +170,7 @@ jobs:
               exit 1
             fi
             base=$(git rev-parse "$default_ref")
-            branch="edu-sync/$DATE"
+            branch="edu-sync/$DATE-${GITHUB_SHA:0:12}"
             git checkout -f -B "$branch" "$default_ref"
             git clean -fd
             for p in "${patches[@]}"; do
@@ -292,26 +214,32 @@ jobs:
               echo "[$name] REJECTED: branch tip carries $tipcount commit(s) but ${#patches[@]} patch(es) were audited"
               exit 1
             fi
-            # Force-push is safe: the tip was just rebuilt from the current
-            # remote tip plus exactly the audited patches, and every commit
-            # passed the gates above. A non-fast-forward reject could only
-            # come from a stale branch left by an earlier same-day run.
-            git push --force origin "$branch"
+            # Never replace an existing review branch. A retry may reuse it only
+            # when its full tree equals the newly validated result.
+            if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+              git fetch origin "refs/heads/$branch:refs/remotes/origin/edu-sync-retry"
+              if [ "$(git rev-parse HEAD^{tree})" != "$(git rev-parse refs/remotes/origin/edu-sync-retry^{tree})" ]; then
+                echo "[$name] existing review branch differs; refusing to overwrite" >&2
+                exit 1
+              fi
+            else
+              git push origin "HEAD:refs/heads/$branch"
+            fi
             subject=$(git log --format=%s -1)
             existing_pr=$(gh pr list -R "5throck/$name" --head "$branch" --state open \
               --json number --jq '.[0].number // ""')
             if [ -n "$existing_pr" ]; then
-              echo "[$name] PR #$existing_pr already open for $branch; branch force-pushed in place"
+              echo "[$name] PR #$existing_pr already open for $branch; existing identical branch retained"
             else
               gh pr create -R "5throck/$name" --head "$branch" \
                 --title "Edu sync $DATE: $subject" \
-                --body "Automated education-content sync from ai-workspace-standards. Patch bundle: /tmp/edu-patches/$name (${#patches[@]} commit(s)). Applied deterministically by the trusted publisher step — the AI agent ran without credentials. Per-change mapping in /tmp/edu-sync-report.md (attached as run artifact)."
+                --body "Deterministic upstream change list for human education review; chapters have not been automatically updated. Patch bundle: /tmp/edu-patches/$name (${#patches[@]} commit(s)). Applied deterministically by the trusted publisher step — the generator ran without education-repository credentials. The path filter is approximate; review relevance, update chapters, and maintain translation parity."
             fi
             echo "[$name] published branch $branch + PR"
             any_published=1
             cd "$GITHUB_WORKSPACE" 2>/dev/null || cd -
           done
-          [ "$any_published" = "0" ] && echo "No patches published (agent reported no relevant changes)."
+          [ "$any_published" = "0" ] && echo "No relevant paths matched; no patches published."
           exit 0
 
       - name: Upload sync forensics
@@ -327,10 +255,10 @@ jobs:
             echo "=== multi-agent-harness-handbook: status ==="
             git -C /tmp/multi-agent-harness-handbook status --short 2>/dev/null || true
             echo "=== report ==="
-            cat /tmp/edu-sync-report.md 2>/dev/null > edu-sync-report.md || echo "(agent did not write the mandatory report)" > edu-sync-report.md
+            cat /tmp/edu-sync-report.md 2>/dev/null > edu-sync-report.md || echo "(generator did not write the mandatory report)" > edu-sync-report.md
             cat edu-sync-report.md
-            echo "=== relevant.diff (first 200 lines) ==="
-            head -200 /tmp/relevant.diff 2>/dev/null
+            echo "=== selected upstream paths ==="
+            cat /tmp/edu-sync-input.json 2>/dev/null
           } > edu-forensics.txt
           cat edu-forensics.txt
 
@@ -342,7 +270,7 @@ jobs:
 
       - name: Update baseline
         # Advance the baseline only when the sync actually succeeded — a failed
-        # agent run must re-process the same range next week. The publisher
+        # generation run must re-process the same range next week. The publisher
         # step must also succeed: if patch application/publish fails, the same
         # range is re-processed (and re-generated) next week.
         if: steps.edu.outcome == 'success' && steps.publish.outcome == 'success'
