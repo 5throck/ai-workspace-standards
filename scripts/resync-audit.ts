@@ -2,7 +2,13 @@
 /**
  * resync-audit.ts — Provenance audit of uncommitted content in Projects/co-*
  * (project-resync skill Step 0).
- * @version 1.12.1
+ * @version 1.12.2
+ *
+ * v1.12.2 (2026-12-05, CodeQL js/regex-injection): the de-link corroboration no longer builds a
+ *          RegExp from the memory-log path at all — it checks for the literal link text
+ *          (`[date](file)` / `](file)`) with String.includes. v1.12.1's escaping was correct but
+ *          CodeQL still flagged the construction (PR check "1 new alert"); a literal match removes
+ *          the class and has identical semantics.
  *
  * v1.12.1 (2026-12-05, CodeQL js/regex-injection):
  *          the `pattern.kind === "date"` branch of the de-link corroboration regex now
@@ -220,7 +226,7 @@ import { spawnSync } from "node:child_process";
 import { exclusionNotice, listFleetProjects, listTenantLoopProjects, tenantForProjectPath } from "./lib/fleet.ts";
 import { resolveClaim } from "./lib/upgrade-policy.ts";
 
-const VERSION = "1.12.1";
+const VERSION = "1.12.2";
 
 interface FileRow {
   file: string;
@@ -699,11 +705,10 @@ export function retentionPruneCorroborated(
     return null; // no readable in-tree index → no de-link corroboration → KEEP
   }
   const target = relFile.slice("memory/".length);
-  const escapedTarget = target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const linkRe = new RegExp(
-    pattern.kind === "date" ? `\\[${pattern.date}\\]\\(${escapedTarget}\\)` : `\\]\\(${escapedTarget}\\)`,
-  );
-  if (linkRe.test(index)) return null; // still linked → not corroborated → KEEP
+  // Literal match, not a RegExp: the link text is a fixed `[date](file)` / `](file)` sequence, and
+  // building a pattern from the file path is what CodeQL flags as regex injection.
+  const linkText = pattern.kind === "date" ? `[${pattern.date}](${target})` : `](${target})`;
+  if (index.includes(linkText)) return null; // still linked → not corroborated → KEEP
   const what =
     pattern.kind === "date"
       ? `date log ${target} outside the 7-day retention window`
