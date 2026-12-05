@@ -10,7 +10,7 @@
  *
  * Detects recursive deletes (`rm` with -r/-R/--recursive in any permutation,
  * `trash`, `trash-put`) whose operand resolves inside the workspace root and
- * FAILS CLOSED on them (Claude: decision "ask", exit 0; Gemini: decision
+ * FAILS CLOSED on them (Claude: permissionDecision "ask", exit 0; Gemini: decision
  * "deny", exit 2), EXCEPT:
  *   - regenerable-artifact allowlist targets (path-segment match:
  *     node_modules, .next, dist, build, coverage, tmp, temp, .cache, .turbo,
@@ -75,7 +75,12 @@
  * shell parser; obfuscated deletes (scripts calling fs.rmSync, find -delete,
  * git clean) are out of scope by design (design N3; v2 candidates).
  *
- * @version 1.2.0
+ * @version 1.2.1
+ *
+ * v1.2.1 (2026-12-05): Claude `ask` prints the supported PreToolUse shape
+ *          (hookSpecificOutput.permissionDecision) instead of top-level `decision: "ask"`,
+ *          which the harness reported as "PreToolUse:Bash hook failed"; Claude `--mode deny`
+ *          exits 2 with the reason on stderr; the Gemini deny contract is unchanged.
  *
  * v1.2.0 (2026-11-06, T-20261106-005 item 1): transparent-prefix bypass
  *          closed — sudo/env/nice/xargs/nohup are skipped (stacked forms and
@@ -456,13 +461,28 @@ function hasFreshMarker(resolvedPath: string, sessionId: string): boolean {
 // Verdict emission (platform hook contracts — gateguard-fact-force shape)
 // ---------------------------------------------------------------------------
 
+// Claude only: top-level `decision: "ask"` is not a valid PreToolUse value and surfaces as
+// "PreToolUse:Bash hook failed"; the supported form is hookSpecificOutput.permissionDecision.
 function emitAsk(reason: string): never {
-  process.stdout.write(JSON.stringify({ decision: "ask", reason }) + "\n");
+  const response = {
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse" as const,
+      permissionDecision: "ask" as const,
+      permissionDecisionReason: reason,
+    },
+  };
+  process.stdout.write(JSON.stringify(response) + "\n");
   process.exit(0);
 }
 
-function emitDeny(reason: string): never {
-  process.stdout.write(JSON.stringify({ decision: "deny", reason }) + "\n");
+// Gemini BeforeTool keeps the legacy top-level decision JSON (exit 2); Claude's hard block is
+// exit 2 with the reason on stderr.
+function emitDeny(reason: string, platform: "claude" | "gemini"): never {
+  if (platform === "gemini") {
+    process.stdout.write(JSON.stringify({ decision: "deny", reason }) + "\n");
+  } else {
+    process.stderr.write(reason + "\n");
+  }
   process.exit(2);
 }
 
@@ -601,11 +621,11 @@ function main(): void {
       allowSilently();
       return;
     }
-    emitDeny(reason);
+    emitDeny(reason, "gemini");
     return;
   }
   if (mode === "deny") {
-    emitDeny(reason);
+    emitDeny(reason, "claude");
     return;
   }
   emitAsk(reason);

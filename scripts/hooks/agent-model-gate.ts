@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.3.0
+// @version 1.3.1
+// v1.3.1 (2026-12-05): ask verdicts print the supported PreToolUse shape
+//           (hookSpecificOutput.permissionDecision) instead of top-level `decision: "ask"`,
+//           which the harness reported as "PreToolUse:Agent hook failed".
 // v1.3.0 (2026-10-26, ADR-0102 / T-20261026-018, user ruling 2): the tier
 //           source moves from schema `agent_tiers` (REMOVED from
 //           docs/workspace-schema.json — a root-roster remnant meaningless in
@@ -253,7 +256,15 @@ function main(): void {
       `the PARENT session's model instead of its documented ${tierLabel} tier. ` +
       `Add model: "${entry.alias}" to this Agent() call (see CLAUDE.md §6 / AGENTS.md §3.6).`;
 
-  const response = { decision: "ask" as const, reason };
+  // Supported PreToolUse shape; top-level `decision: "ask"` is schema-invalid and
+  // surfaces as "PreToolUse:Agent hook failed".
+  const response = {
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse" as const,
+      permissionDecision: "ask" as const,
+      permissionDecisionReason: reason,
+    },
+  };
   process.stdout.write(JSON.stringify(response) + "\n");
   process.exit(0);
 }

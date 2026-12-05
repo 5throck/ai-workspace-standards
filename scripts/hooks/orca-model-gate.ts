@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-05): ask verdicts print the supported PreToolUse shape
+//           (hookSpecificOutput.permissionDecision) instead of top-level `decision: "ask"`,
+//           which the harness reported as "PreToolUse:Bash hook failed".
 /**
  * orca-model-gate.ts — PreToolUse gate enforcing explicit `--model` selection
  * on Orca agent-launching Bash commands (design
@@ -290,7 +293,16 @@ function main(): void {
 
   const result = evaluateOrcaBashCommand(command, loadConfiguredPlatforms());
   if (result.blocked && result.reason) {
-    process.stdout.write(JSON.stringify({ decision: "ask", reason: result.reason }) + "\n");
+    // Supported PreToolUse shape; top-level `decision: "ask"` is schema-invalid and
+    // surfaces as "PreToolUse:Bash hook failed".
+    const response = {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse" as const,
+        permissionDecision: "ask" as const,
+        permissionDecisionReason: result.reason,
+      },
+    };
+    process.stdout.write(JSON.stringify(response) + "\n");
   }
   process.exit(0);
 }

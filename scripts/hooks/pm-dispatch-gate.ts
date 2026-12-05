@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.3.0
+// @version 1.3.1
+// v1.3.1 (2026-12-05): Claude `Agent` verdicts (ask and the AUTH-GATE deny) now print the
+//           supported PreToolUse shape (hookSpecificOutput.permissionDecision) instead of
+//           top-level `decision`, which the harness reported as "PreToolUse:Agent hook
+//           failed"; the Gemini `invoke_subagent` contract is unchanged.
 // v1.3.0 (2026-11-22, U-20261122-006 — design
 //           docs/designs/2026-11-22-auth-gate-hook-artifact-arm-design.md): the
 //           AUTH-GATE arm is rebuilt on the auth-gate-state.json PASS artifact.
@@ -39,8 +43,10 @@
  * within MARKER_TTL_MS) may dispatch rostered specialists directly. Any other
  * session attempting a rostered specialist dispatch is answered with a
  * platform-appropriate decision:
- *   - Claude Code CLI (tool `Agent`, PreToolUse): `{"decision":"ask", ...}` —
- *     the user is shown the reason and confirms or denies.
+ *   - Claude Code CLI (tool `Agent`, PreToolUse):
+ *     `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask",
+ *     "permissionDecisionReason": ...}}` — the user is shown the reason and confirms or
+ *     denies (top-level `decision: "ask"` is not a valid PreToolUse value, v1.3.1).
  *   - Gemini CLI (tool `invoke_subagent`, BeforeTool): `{"decision":"deny",
  *     "reason": ...}` — Gemini BeforeTool has no ask concept; deny returns the
  *     reason to the calling agent so it can route via PM.
@@ -325,7 +331,21 @@ function main(): void {
     const payload = JSON.parse(readFileSync(0, "utf-8")) as HookPayload;
     const decision = evaluate(payload);
     if (decision) {
-      process.stdout.write(`${JSON.stringify(decision)}\n`);
+      if (payload.tool_name === "invoke_subagent") {
+        // Gemini BeforeTool contract: legacy top-level decision JSON.
+        process.stdout.write(`${JSON.stringify(decision)}\n`);
+      } else {
+        // Claude PreToolUse: top-level `decision: "ask"` is not a valid value and surfaces as
+        // "PreToolUse:Agent hook failed"; the supported form is hookSpecificOutput.
+        const response = {
+          hookSpecificOutput: {
+            hookEventName: "PreToolUse" as const,
+            permissionDecision: decision.decision,
+            permissionDecisionReason: decision.reason,
+          },
+        };
+        process.stdout.write(`${JSON.stringify(response)}\n`);
+      }
     }
   } catch {
     // malformed hook payload — fail open
