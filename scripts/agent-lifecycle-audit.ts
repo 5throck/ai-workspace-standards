@@ -9,7 +9,10 @@
  *   bun scripts/agent-lifecycle-audit.ts
  *   bun scripts/agent-lifecycle-audit.ts --json   # JSON output
  *
- * @version 1.10.0
+ * @version 1.10.1
+ *          v1.10.1 (2026-12-05, CodeQL js/incomplete-multi-character-sanitization):
+ *          AGENTS.md comment-stripping now loops to a fixed point (helpers/sanitize-strings.ts)
+ *          instead of a single `.replace()` pass, which could leave a nested `<!--` behind.
  *          v1.10.0 (2026-11-27, spec docs/designs/2026-11-27-fresh-scaffold-staleness-attribution-design.md):
  *          the new-project seed commit (`chore: initial scaffold (new-project)` — the
  *          exact §9.5 subject, new-project.ts v1.33.0) joins SYNC_ONLY_COMMIT_PATTERNS:
@@ -78,6 +81,7 @@ import { spawnSync } from "node:child_process";
 import { cwd } from "node:process";
 import { parseTierDeclaration, type TierDecl } from "./lifecycle-sync-audit.ts";
 import { baselineKeyFor } from "./lib/upgrade-policy.ts";
+import { stripHtmlComments } from "./helpers/sanitize-strings.ts";
 
 interface AgentFrontmatter {
   name: string;
@@ -141,7 +145,7 @@ function getRegisteredAgents(): Set<string> {
   }
 
   // Strip HTML comments so placeholder/example rows (e.g. VARIANT-AGENTS scaffolding) aren't mistaken for real registrations
-  const content = readFileSync(AGENTS_FILE, "utf-8").replace(/<!--[\s\S]*?-->/g, "");
+  const content = stripHtmlComments(readFileSync(AGENTS_FILE, "utf-8"));
 
   // Extract agent names from markdown table links
   const matches = content.matchAll(/\[([^\]]+)\]\(agents\/([^)]+)\.md\)/g);

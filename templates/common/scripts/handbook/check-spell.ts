@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-05, CodeQL js/bad-tag-filter + js/incomplete-multi-character-sanitization
+//         + js/double-escaping): script/style/pre/code/tag stripping now routes through
+//         helpers/sanitize-strings.ts (fixed-point loop, whitespace-tolerant end tags);
+//         entity decoding reorders &amp; to last so it can't resurrect other entities.
 // scripts/handbook/check-spell.ts
 // L3 — Basic spell checker for English handbook HTML files.
 // Validates visible text content against a built-in list of common
@@ -20,6 +24,7 @@
 
 import { findAllHtmlFiles, readFile, getDocsDir, configureDocsDir } from "./nav-utils.ts";
 import { relative } from "node:path";
+import { stripTagBlocks, stripAllTags } from "../helpers/sanitize-strings.ts";
 
 // ---------------------------------------------------------------------------
 // Common misspellings dictionary: [ misspelling, correction ] tuples
@@ -269,15 +274,15 @@ export interface SpellingIssue {
  */
 function extractVisibleText(html: string): string {
   // Remove script and style blocks entirely
-  let cleaned = html.replace(/<script[\s\S]*?<\/script>/gi, "\n");
-  cleaned = cleaned.replace(/<style[\s\S]*?<\/style>/gi, "\n");
+  let cleaned = stripTagBlocks(html, ["script"], "\n");
+  cleaned = stripTagBlocks(cleaned, ["style"], "\n");
 
   // Remove pre/code blocks (code content should not be spell-checked)
-  cleaned = cleaned.replace(/<pre[\s\S]*?<\/pre>/gi, "\n");
-  cleaned = cleaned.replace(/<code[\s\S]*?<\/code>/gi, " ");
+  cleaned = stripTagBlocks(cleaned, ["pre"], "\n");
+  cleaned = stripTagBlocks(cleaned, ["code"], " ");
 
   // Remove HTML tags, replacing with space to preserve word boundaries
-  cleaned = cleaned.replace(/<[^>]*>/g, " ");
+  cleaned = stripAllTags(cleaned, " ");
 
   // Remove URLs
   cleaned = cleaned.replace(/https?:\/\/[^\s<>"']+/gi, " ");
@@ -285,8 +290,10 @@ function extractVisibleText(html: string): string {
   // Remove CSS-like patterns (property: value;)
   cleaned = cleaned.replace(/[\w-]+\s*:\s*[^;\n]+;/g, " ");
 
-  // Decode common HTML entities
-  cleaned = cleaned.replace(/&amp;/g, "&");
+  // Decode common HTML entities. &amp; decodes LAST: decoding it first would turn a
+  // double-encoded entity (e.g. "&amp;lt;") into a single-encoded one ("&lt;") that the
+  // earlier replace lines never see, so it survives as literal "&lt;" instead of "<"
+  // (CodeQL js/double-escaping).
   cleaned = cleaned.replace(/&lt;/g, "<");
   cleaned = cleaned.replace(/&gt;/g, ">");
   cleaned = cleaned.replace(/&quot;/g, '"');
@@ -294,6 +301,7 @@ function extractVisibleText(html: string): string {
   cleaned = cleaned.replace(/&nbsp;/g, " ");
   cleaned = cleaned.replace(/&#\d+;/g, " ");
   cleaned = cleaned.replace(/&\w+;/g, " ");
+  cleaned = cleaned.replace(/&amp;/g, "&");
 
   return cleaned;
 }

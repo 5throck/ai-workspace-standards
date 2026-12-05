@@ -5,7 +5,7 @@ title: >-
   memory-union-verify.test.ts ENUM-T1..T4 timeout: Bun.spawnSync git fixture
   hangs under bun test on Windows (not git/AV — plain git in same temp dir is
   instant), blocking the dev-sync version-bump test gate
-priority: normal
+priority: high
 description: >-
   Reproduced on HEAD with no staged changes (confirmed pre-existing, unrelated
   to any 2026-12-04 work). tests/unit/memory-union-verify.test.ts's
@@ -31,5 +31,10 @@ history:
   - at: '2026-12-05T00:18:05.729+09:00'
     from: null
     to: backlog
+  - at: '2026-12-05T00:49:47.770+09:00'
+    action: reprioritize
+    actor: user
+    from: normal
+    to: high
 result: null
 error: null

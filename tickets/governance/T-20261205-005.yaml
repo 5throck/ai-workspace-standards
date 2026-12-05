@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: T-20261205-005
+kind: manual
+title: >-
+  Raise memory-union-verify.test.ts budget: ENUM-T1 exceeds 45s on a slower
+  win32 host
+priority: normal
+description: >-
+  Evidence for the test-runner budget raise policy. The ENUM-T1 redo-chain
+  fixture in tests/unit/memory-union-verify.test.ts (about 110 spawned git
+  processes) measured about 65s on a local Windows host in two consecutive /sync
+  runs, over its 45s per-test budget set from a 17s CI observation (test-runner
+  v1.25.0). The dev-sync step 4.85 version-bump test gate fails on it, so no
+  script version bump can land from that host. Action taken: test budget 45s to
+  120s and suite budget 300s to 480s (test-runner v1.26.1), first raise for this
+  file. Related: T-20261205-002 (recurring win32 timeout flakes). Follow-up: if
+  CI evidence does not corroborate the slower host, trim or split the fixture
+  per the raise policy.
+status: backlog
+attempts: 0
+created_at: '2026-12-05T11:41:37.259+09:00'
+history:
+  - at: '2026-12-05T11:41:37.259+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

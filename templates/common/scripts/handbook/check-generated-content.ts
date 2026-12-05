@@ -2,7 +2,9 @@
 // scripts/handbook/check-generated-content.ts
 // L3 — Detects recurring defects from LLM-assisted content generation that
 // earlier validators miss.
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-05, CodeQL js/incomplete-multi-character-sanitization): the quiz-item
+//         tag strip now loops to a fixed point (helpers/sanitize-strings.ts stripAllTags).
 //
 // Ported from the multi-agent-harness-handbook repo copy (added after a
 // 2026-09 review found all four defect classes in published pages).
@@ -27,6 +29,7 @@
 
 import { relative } from "node:path";
 import { configureDocsDir, findAllHtmlFiles, getDocsDir, readFile } from "./nav-utils.ts";
+import { stripAllTags } from "../helpers/sanitize-strings.ts";
 
 export interface GeneratedContentIssue {
   file: string;
@@ -106,7 +109,7 @@ export function checkGeneratedContent(docsDir?: string): GeneratedContentIssue[]
       const liRe = /<li>([\s\S]*?)<\/li>/g;
       let li = liRe.exec(quiz[0]);
       while (li !== null) {
-        items.push(li[1].replace(/<[^>]+>/g, "").trim());
+        items.push(stripAllTags(li[1]).trim());
         li = liRe.exec(quiz[0]);
       }
       const numbered = (s: string): boolean => /^\d+[.)]\s/.test(s);

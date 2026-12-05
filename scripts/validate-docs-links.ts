@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.6.1
+// @version 1.6.2
+// v1.6.2 (2026-12-05, CodeQL js/incomplete-url-substring-sanitization): isRemote's bare
+//         `github.com` check matched any href starting with that substring (e.g.
+//         `github.com.evil.example/...`); now requires a `/` or end-of-string boundary.
 // @description Scans workspace Markdown files for broken relative file links.
 //              Invoked by dev-sync.ts as a pre-flight link validation gate and
 //              spawned by audit.ts as the docs relative-link gate.
@@ -291,7 +294,7 @@ function isRemote(href: string): boolean {
     href.startsWith("mailto:") ||
     href.startsWith("ftp://") ||
     href.startsWith("//") ||
-    href.startsWith("github.com")
+    /^github\.com(\/|$)/.test(href)
   );
 }
 

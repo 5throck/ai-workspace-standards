@@ -78,7 +78,7 @@ afterAll(() => {
  */
 function runHook(
   payloadObj: Record<string, unknown>,
-  opts: { platform?: 'gemini'; extraEnv?: Record<string, string> } = {},
+  opts: { platform?: 'gemini'; extraEnv?: Record<string, string>; args?: string[] } = {},
 ): HookResult {
   const env: Record<string, string | undefined> = { ...process.env };
   delete env.ALLOW_RECURSIVE_DELETE;
@@ -88,7 +88,7 @@ function runHook(
 
   const result = spawnSync(
     'bun',
-    [HOOK_PATH, ...(opts.platform ? ['--platform', opts.platform] : [])],
+    [HOOK_PATH, ...(opts.platform ? ['--platform', opts.platform] : []), ...(opts.args ?? [])],
     {
       input: JSON.stringify(payloadObj),
       encoding: 'utf-8',
@@ -117,6 +117,18 @@ function markerFile(sessionId: string): string {
   return join(STATE_DIR, `${sessionId}.json`);
 }
 
+// Claude verdicts use the supported PreToolUse shape (hookSpecificOutput.permissionDecision);
+// top-level `decision: "ask"` is schema-invalid and surfaced as "PreToolUse:Bash hook failed".
+function claudeVerdict(stdout: string): { decision: string; reason: string } {
+  const out = JSON.parse(stdout.trim());
+  expect(out.decision).toBeUndefined();
+  expect(out.hookSpecificOutput.hookEventName).toBe('PreToolUse');
+  return {
+    decision: out.hookSpecificOutput.permissionDecision,
+    reason: out.hookSpecificOutput.permissionDecisionReason,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Detection matrix (design §7 fixtures)
 // ---------------------------------------------------------------------------
@@ -125,7 +137,7 @@ describe('delete-guard hook — detection', () => {
   test('incident command `rm -rf Projects` (claude) — ask, exit 0, protocol named', () => {
     const r = runHook(payload('rm -rf Projects'));
     expect(r.exitCode).toBe(0);
-    const parsed = JSON.parse(r.stdout.trim());
+    const parsed = claudeVerdict(r.stdout);
     expect(parsed.decision).toBe('ask');
     expect(parsed.reason).toContain('[DELETE-GUARD]');
     expect(parsed.reason).toContain(realpathSync(PROJECTS_PATH));
@@ -133,6 +145,12 @@ describe('delete-guard hook — detection', () => {
     expect(parsed.reason).toContain('dry-run');
   });
 
+  test('incident command (claude, --mode deny) — exit 2, reason on stderr, stdout empty', () => {
+    const r = runHook(payload('rm -rf Projects'), { args: ['--mode', 'deny'] });
+    expect(r.exitCode).toBe(2);
+    expect(r.stdout.trim()).toBe('');
+    expect(r.stderr).toContain('[DELETE-GUARD]');
+  });
   test('incident command (gemini) — deny, exit 2', () => {
     const r = runHook(payload('rm -rf Projects'), { platform: 'gemini' });
     expect(r.exitCode).toBe(2);
@@ -150,7 +168,7 @@ describe('delete-guard hook — detection', () => {
     ]) {
       const r = runHook(payload(cmd));
       expect(r.exitCode).toBe(0);
-      const parsed = JSON.parse(r.stdout.trim());
+      const parsed = claudeVerdict(r.stdout);
       expect(parsed.decision).toBe('ask');
     }
   });
@@ -163,20 +181,20 @@ describe('delete-guard hook — detection', () => {
       'rm -r Projects',
       'rm -fR Projects',
     ]) {
-      const parsed = JSON.parse(runHook(payload(cmd)).stdout.trim());
+      const parsed = claudeVerdict(runHook(payload(cmd)).stdout);
       expect(parsed.decision).toBe('ask');
     }
   });
 
   test('trash verbs gate: trash, trash-put', () => {
     for (const cmd of ['trash Projects', 'trash-put Projects']) {
-      const parsed = JSON.parse(runHook(payload(cmd)).stdout.trim());
+      const parsed = claudeVerdict(runHook(payload(cmd)).stdout);
       expect(parsed.decision).toBe('ask');
     }
   });
 
   test('workspace root itself (`rm -rf .`) is gated', () => {
-    const parsed = JSON.parse(runHook(payload('rm -rf .')).stdout.trim());
+    const parsed = claudeVerdict(runHook(payload('rm -rf .')).stdout);
     expect(parsed.decision).toBe('ask');
     expect(parsed.reason).toContain(realpathSync(WS_ROOT));
   });
@@ -210,14 +228,14 @@ describe('delete-guard hook — allowlist', () => {
   });
 
   test('allowlist segment matching is case-sensitive: rm -rf Dist is gated', () => {
-    const parsed = JSON.parse(runHook(payload('rm -rf Dist')).stdout.trim());
+    const parsed = claudeVerdict(runHook(payload('rm -rf Dist')).stdout);
     expect(parsed.decision).toBe('ask');
   });
 
   test('.git beneath an allowlisted target suppresses the bypass — gated', () => {
     const r = runHook(payload('rm -rf dist'));
     expect(r.exitCode).toBe(0);
-    const parsed = JSON.parse(r.stdout.trim());
+    const parsed = claudeVerdict(r.stdout);
     expect(parsed.decision).toBe('ask');
     expect(parsed.reason).toContain('suppressed');
     expect(parsed.reason).toContain(realpathSync(join(WS_ROOT, 'dist')));
@@ -268,7 +286,7 @@ describe('delete-guard hook — marker protocol', () => {
     // 2. Claude: still ask, but the reason acknowledges the recorded listing.
     const claude = runHook(payload('rm -rf Projects', 'sess-marker'));
     expect(claude.exitCode).toBe(0);
-    const claudeParsed = JSON.parse(claude.stdout.trim());
+    const claudeParsed = claudeVerdict(claude.stdout);
     expect(claudeParsed.decision).toBe('ask');
     expect(claudeParsed.reason).toContain('recorded');
 

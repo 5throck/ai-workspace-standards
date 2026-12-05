@@ -1,4 +1,7 @@
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-05, CodeQL js/incomplete-url-scheme-check): the non-local-href skip
+//         list now also covers data: and vbscript:, and matches scheme prefixes with a
+//         trailing colon (so "http" can't accidentally match a non-URL token).
 // scripts/handbook/nav-utils.ts
 // HTML parsing helpers for handbook validation — zero external deps.
 // This file is the canonical source of the handbook validation toolkit.
@@ -53,8 +56,7 @@ export function readFile(path: string): string {
 /** Resolve a relative href from a source HTML file to an absolute disk path. */
 export function resolveHref(fromFile: string, href: string): string | null {
   // Skip external links, anchors, mailto, etc.
-  if (href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:"))
-    return null;
+  if (/^(https?:|#|mailto:|javascript:|data:|vbscript:)/i.test(href)) return null;
   const dir = dirname(fromFile);
   let resolved = join(dir, href);
   // Normalize: remove query string, hash

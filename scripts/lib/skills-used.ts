@@ -1,4 +1,7 @@
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-05, CodeQL js/incomplete-multi-character-sanitization):
+//           comment stripping now loops to a fixed point (helpers/sanitize-strings.ts)
+//           instead of a single `.replace()` pass.
 // v1.0.0 (2026-10-08, skill-graph v2 E3, design docs/designs/2026-10-08-skill-graph-v2-scoped-identity-design.md):
 //           `## Skills Used` evidence parser extracted verbatim from scripts/skill-session-review.ts
 //           (no behaviour change) so the skill-graph generator can join memory usage onto nodes.
@@ -7,6 +10,7 @@
  *
  * Import-safety: pure functions, no I/O, no side effects.
  */
+import { stripHtmlComments } from "../helpers/sanitize-strings.ts";
 
 export const USAGES = new Set(["primary", "supporting"]);
 export const OUTCOMES = new Set(["completed", "partial", "failed", "abandoned"]);
@@ -40,7 +44,7 @@ export function parseSkillsUsed(memContent: string): SkillEvidence[] {
   const out: SkillEvidence[] = [];
   let current: SkillEvidence | null = null;
   for (const sectionBody of bodies) {
-    const body = sectionBody.replace(/<!--[\s\S]*?-->/g, "");
+    const body = stripHtmlComments(sectionBody);
     for (const rawLine of body.split("\n")) {
       const line = rawLine.trim();
       const entry = line.match(/^-\s+skill:\s*(\S+)/);

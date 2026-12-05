@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-05, CodeQL js/bad-tag-filter + js/incomplete-multi-character-sanitization):
+//         script/style/comment/tag stripping now routes through
+//         helpers/sanitize-strings.ts (fixed-point loop, whitespace-tolerant end tags).
 // scripts/handbook/handbook-sync-audit.ts
 // Handbook Sync Audit — three audit modes for co-deck generated handbooks
 // (and any handbook directory laid out the same way, e.g. the Handbooks repo):
@@ -28,6 +31,7 @@
 
 import { join, relative, isAbsolute, dirname, resolve } from "node:path";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { stripHtmlComments, stripTagBlocks, stripAllTags } from "../helpers/sanitize-strings.ts";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -52,11 +56,7 @@ function read(p: string): string {
 
 /** Strip tags/scripts/styles and collapse whitespace for plain-text search. */
 function htmlToText(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .toLowerCase();
+  return stripAllTags(stripTagBlocks(html, ["script", "style"], " "), " ").toLowerCase();
 }
 
 // ─── 1. content: workspace reflection ────────────────────────────────────────
@@ -242,19 +242,13 @@ const LANGS = ["en", "ja", "es"] as const;
 
 function headingIds(rawHtml: string): Map<string, string> {
   // Strip comments first — header comments may mention "<h2 id>" patterns
-  const html = rawHtml.replace(/<!--[\s\S]*?-->/g, " ");
+  const html = stripHtmlComments(rawHtml);
   const map = new Map<string, string>();
   const re = /<h([23])[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/gi;
   let m: RegExpExecArray | null;
   m = re.exec(html);
   while (m !== null) {
-    map.set(
-      m[2],
-      m[3]
-        .replace(/<[^>]+>/g, "")
-        .replace(/\s+/g, " ")
-        .trim(),
-    );
+    map.set(m[2], stripAllTags(m[3]).replace(/\s+/g, " ").trim());
     m = re.exec(html);
   }
   return map;

@@ -9,6 +9,10 @@
  *   bun scripts/readme-lifecycle-audit.ts
  *   bun scripts/readme-lifecycle-audit.ts --json   # JSON output
  *
+ * v1.1.1 (2026-12-05, CodeQL js/incomplete-multi-character-sanitization):
+ *          HTML-comment stripping in the empty-README check now loops to a fixed point
+ *          (helpers/sanitize-strings.ts) instead of a single `.replace()` pass.
+ *
  * v1.1.0 (2026-10-06, U-20261006-007 upstream request from co-develop):
  *          the footer detection/extraction accepts the workspace's localized
  *          footer literals — English 'Last Updated' plus the Korean twins
@@ -17,14 +21,15 @@
  *          no longer warns 'Missing "Last Updated" date'; the warning text
  *          and fix hint list the accepted literals.
  *
- * @version 1.1.0
- * @last_updated 2026-10-06
+ * @version 1.1.1
+ * @last_updated 2026-12-05
  * @license MIT
  */
 
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, relative, dirname, basename } from "node:path";
 import { cwd } from "node:process";
+import { stripHtmlComments } from "./helpers/sanitize-strings.ts";
 
 interface ReadmeIssue {
   level: "error" | "warning";
@@ -325,10 +330,9 @@ function auditReadmes(jsonMode = false): AuditResult {
 
     // Check for empty README
     const content = readFileSync(readmeFile, "utf-8");
-    const visibleContent = content
-      .replace(/^---\n[\s\S]*?\n---/m, "") // Remove frontmatter
-      .replace(/<!--[\s\S]*?-->/g, "") // Remove HTML comments
-      .replace(/\s/g, ""); // Remove whitespace
+    const visibleContent = stripHtmlComments(
+      content.replace(/^---\n[\s\S]*?\n---/m, ""), // Remove frontmatter
+    ).replace(/\s/g, ""); // Remove whitespace
     if (visibleContent.length < 50) {
       errors.push({
         level: "error",

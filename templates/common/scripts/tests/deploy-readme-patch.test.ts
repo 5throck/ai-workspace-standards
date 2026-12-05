@@ -1,4 +1,6 @@
-// @version 1.0.1
+// @version 1.0.2
+// v1.0.2 (2026-12-05, CodeQL js/redos): mirrored the deploy-handbook.ts
+//         [\s\S]*? fix for the fallback section-removal regex.
 // Unit tests for patchReadmePagesUrl() in deploy-handbook.ts
 import { describe, expect, test, beforeEach, afterEach } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync, readFileSync } from "node:fs";
@@ -47,7 +49,7 @@ function patchReadmePagesUrl(
     }
 
     // Fallback: remove old 🌐 section, insert new
-    content = content.replace(/## 🌐[^\n]*\n(?:.*\n?)*?(?=\n## )/, "");
+    content = content.replace(/## 🌐[^\n]*\n[\s\S]*?(?=\n## )/, "");
     content = content.trimEnd() + "\n\n" + newSection + "\n";
     return { result: content, changed: true };
   }

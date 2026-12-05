@@ -104,8 +104,11 @@ describe("orca-model-gate — subprocess stdin/stdout", () => {
     const res = runHook(payload);
     expect(res.status).toBe(0);
     const out = JSON.parse(res.stdout.trim());
-    expect(out.decision).toBe("ask");
-    expect(out.reason).toContain("orca-dispatch.ts");
+    // Supported PreToolUse shape; top-level `decision` is schema-invalid.
+    expect(out.decision).toBeUndefined();
+    expect(out.hookSpecificOutput.hookEventName).toBe("PreToolUse");
+    expect(out.hookSpecificOutput.permissionDecision).toBe("ask");
+    expect(out.hookSpecificOutput.permissionDecisionReason).toContain("orca-dispatch.ts");
   });
 
   test("exits 0 silently on allowed Bash payload", () => {

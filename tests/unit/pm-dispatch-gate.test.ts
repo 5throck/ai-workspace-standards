@@ -63,6 +63,19 @@ function runScript(script: string, input: string): RunResult {
   };
 }
 
+// Claude `Agent` verdicts use the supported PreToolUse shape (hookSpecificOutput.permissionDecision);
+// top-level `decision` is schema-invalid there and surfaced as "PreToolUse:Agent hook failed".
+// Gemini `invoke_subagent` keeps the legacy top-level decision contract.
+function claudeVerdict(stdout: string): { decision: string; reason: string } {
+  const out = JSON.parse(stdout);
+  expect(out.decision).toBeUndefined();
+  expect(out.hookSpecificOutput.hookEventName).toBe('PreToolUse');
+  return {
+    decision: out.hookSpecificOutput.permissionDecision,
+    reason: out.hookSpecificOutput.permissionDecisionReason,
+  };
+}
+
 function runGate(payload: StdinPayload | string): RunResult {
   return runScript(GATE_SCRIPT, typeof payload === 'string' ? payload : JSON.stringify(payload));
 }
@@ -116,7 +129,7 @@ describe('pm-dispatch-gate (subprocess, stdin hook path)', () => {
       session_id: sessionId,
     });
     expect(res.status).toBe(0);
-    const decision = JSON.parse(res.stdout) as { decision: string; reason: string };
+    const decision = claudeVerdict(res.stdout);
     expect(decision.decision).toBe('ask');
     expect(decision.reason).toContain('AGENTS.md');
   });
@@ -155,7 +168,7 @@ describe('pm-dispatch-gate (subprocess, stdin hook path)', () => {
       tool_input: { subagent_type: 'docs-writer' },
       session_id: sessionId,
     });
-    const decision = JSON.parse(res.stdout) as { decision: string };
+    const decision = claudeVerdict(res.stdout);
     expect(decision.decision).toBe('ask');
   });
 
@@ -170,7 +183,7 @@ describe('pm-dispatch-gate (subprocess, stdin hook path)', () => {
       tool_name: 'Agent',
       tool_input: { subagent_type: 'docs-writer' },
     });
-    const decision = JSON.parse(res.stdout) as { decision: string };
+    const decision = claudeVerdict(res.stdout);
     expect(decision.decision).toBe('ask');
   });
 });
@@ -328,7 +341,7 @@ function dispatchOf(specialist: string, sessionId?: string): StdinPayload {
 
 function expectAuthDeny(res: RunResult, whyFragment: string): { decision: string; reason: string } {
   expect(res.status).toBe(0);
-  const decision = JSON.parse(res.stdout) as { decision: string; reason: string };
+  const decision = claudeVerdict(res.stdout);
   expect(decision.decision).toBe('deny');
   expect(decision.reason).toContain('[AUTH-GATE]');
   expect(decision.reason).toContain('pentester');
@@ -485,7 +498,7 @@ describe('AUTH-GATE arm: coverage and postures (design D3/D4)', () => {
     rmSync(join(root, 'agents', 'pentester.md'));
     mkdirSync(join(root, 'agents', 'pentester.md'));
     const res = runGateIn(root, dispatchOf('pentester'));
-    const decision = JSON.parse(res.stdout) as { decision: string; reason: string };
+    const decision = claudeVerdict(res.stdout);
     expect(decision.decision).toBe('ask');
     expect(decision.reason).not.toContain('[AUTH-GATE]');
   });

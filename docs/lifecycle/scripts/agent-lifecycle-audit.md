@@ -4,9 +4,9 @@
 
 - **Script**: agent-lifecycle-audit
 - **Status**: active
-- **Version**: 1.10.0
+- **Version**: 1.10.1
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-11-27
+- **Last Updated**: 2026-12-05
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort — created 2026-10-26 with the current entry; full version detail lives in the SCRIPTS.md registry row.
 
 ## Created
@@ -21,6 +21,7 @@ Agent health checker run at the workspace root and inside delivered projects: or
 
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-05 | production | production | v1.10.0 → v1.10.1 (CodeQL js/incomplete-multi-character-sanitization): AGENTS.md comment-stripping now loops to a fixed point (helpers/sanitize-strings.ts) instead of a single `.replace()` pass. | automation-engineer |
 | 2026-11-27 | production | production | v1.9.2 → v1.10.0 (spec docs/designs/2026-11-27-fresh-scaffold-staleness-attribution-design.md): the new-project seed commit (`chore: initial scaffold (new-project)`, exact §9.5 literal) joins `SYNC_ONLY_COMMIT_PATTERNS` — a fresh scaffold's only commit is a machine-generated delivery cut of the template tree, so inherited template stamps are no longer judged against it. Reproduced 17/11/12 Check 11 staleness warnings on the co-deck/co-develop/co-work throwaway scaffolds → 0; the first real post-scaffold content edit re-arms the warning (git-fixture tests in agent-lifecycle-stale-date.test.ts v1.2.0); skill-lifecycle-audit Check SD consumes the same helper. Roster-registration and template-mirror warnings surfaced by the same reproduction are separate classes — ticketed, not silenced. | automation-engineer |
 | 2026-11-12 | production | production | v1.9.0 → v1.9.1 (common-agents CA-3, design 2026-11-12-common-agents-for-common-skills §5.7): `agentNameExists()` also resolves skill owners against `templates/common/agents` (the common skill-owner roster) so Check 12 accepts L0 skills owned by a common agent. | automation-engineer |
 | 2026-10-29 | production | production | v1.8.0 → v1.9.0 (spec docs/designs/2026-10-29-delivery-bookkeeping-engine-design.md §3.A2, DEC-20261029-01 — PR2): Check 11 gains the baseline-hash-equality tolerance — a flagged staleness warning is suppressed to an INFO line when the file's current bytes hash-match the delivered baseline recorded in the in-project `.claude/last-upgrade-delivery.json` manifest (shared `loadDeliveryBaselineManifest` — read once per audit run, lazy, cached, warning-path-only — plus `isDeliveredBaselineEqual` via `baselineKeyFor`, consumed by skill-lifecycle-audit Check SD too). Absent/corrupt/v1-shaped manifest degrades to the pre-tolerance behavior (never a false suppression); at the workspace root (no manifest) the tolerance is inert so template-side audits stay strict; genuine project edits break the hash and re-arm the warning (self-expiring). | automation-engineer |

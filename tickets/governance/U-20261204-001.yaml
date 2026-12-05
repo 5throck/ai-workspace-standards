@@ -1,0 +1,39 @@
+schemaVersion: 1
+id: U-20261204-001
+kind: manual
+title: Upstream request from co-consult
+priority: normal
+status: backlog
+attempts: 0
+created_at: 2026-12-04T23:10:41.974+09:00
+history:
+  - at: 2026-12-04T23:10:41.974+09:00
+    from: null
+    to: backlog
+result: null
+error: null
+upstream:
+  project: co-consult
+  variant: co-consult
+  template_version: 0.32.2
+  source: project/co-consult
+  trust: untrusted
+  suspected_layer: L2
+  symptom: 'A generalized skill, investment-feasibility-review (v2.2.1), was developed and validated in this project (scope: co-consult) but exists only locally, so new projects created from the variant template do not receive it. The skill is not specific to this project: it is a method for feasibility reviews of bids/tenders and market-entry/asset investments, with or without an announcement document. It covers scope lock (exact site, asset variants, decision), location-keyed comparable-case research, business-model/deal-structure comparison, a seven-category risk structure in which every "not material" verdict requires a targeted search, a scenario Excel model with breakeven and sensitivity, a full Word report, and a gated go/no-go recommendation. Expected: the skill is included in the co-consult variant template (and considered for the common layer if the PM judges it domain-neutral), with its registry entry and generated skills index updated. Observed: it is present only under this project''s skills/ and the platform mirror directories.'
+  affected_paths:
+    - skills/investment-feasibility-review/SKILL.md
+    - skills/SKILLS.md
+  identity_source: client_roots
+  repro: 'In a freshly scaffolded co-consult project, list skills/: investment-feasibility-review is absent. In this project, skills/investment-feasibility-review/SKILL.md is present (version 2.2.1) and passes scripts/verify-skills.ts.'
+  triage: inbox
+  flagged: false
+  triage_reasons:
+    - identity:client_roots_untrusted
+    - first_request_from_project
+    - info:l0_origin skills/investment-feasibility-review/SKILL.md <- skills/investment-feasibility-review/SKILL.md
+    - info:in_last_delivery skills/investment-feasibility-review/SKILL.md=false
+    - info:in_last_delivery skills/SKILLS.md=false
+  dedupe_key: 5ee7156ca5aee03e1db6969800579f796e905cf5ab40eb5e1e61f2be7c8d1364
+  duplicates:
+    - project: co-consult
+      at: 2026-12-04T23:10:41.974+09:00

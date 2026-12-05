@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.1.1
+// @version 1.1.2
+// v1.1.2 (2026-12-05, CodeQL js/redos): the fallback section-removal regex's
+//         `(?:.*\n?)*?` could backtrack exponentially on many-newline input;
+//         replaced with the linear `[\s\S]*?` (same match semantics, no nested
+//         zero-width-capable quantifier).
 // scripts/handbook/deploy-handbook.ts
 // Deploys a handbook to GitHub Pages — automates repo creation, visibility,
 // GitHub Actions workflow generation, Pages activation, and verification.
@@ -134,7 +138,7 @@ function patchReadmePagesUrl(readmePath: string, url: string, title: string): bo
     }
 
     // Fallback: couldn't parse — insert new section, remove old
-    content = content.replace(/## 🌐[^\n]*\n(?:.*\n?)*?(?=\n## )/, "");
+    content = content.replace(/## 🌐[^\n]*\n[\s\S]*?(?=\n## )/, "");
     content = content.trimEnd() + "\n\n" + newSection + "\n";
     writeFileSync(readmePath, content);
     return true;
