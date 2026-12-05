@@ -2,12 +2,33 @@ schemaVersion: 1
 id: T-20261205-004
 kind: manual
 title: Prompt integrity drift on automation-dfba3ff1 (unratified live edit)
-priority: urgent
+priority: normal
 description: >-
   Recreated from the untracked local T-20261205-002 record created
   2026-12-05T01:09:32.454+09:00; the original ID collides with the tracked
   Windows CI ticket. Investigate the unratified live edit identified by the
   prompt-integrity alert.
+
+
+  Triage 2026-12-05: the live prompt differs from the ratified snapshot
+  (runner-v6.snapshot.txt, which matches the manifest sha256) on one line only:
+  line 37 (LEDGER WRITE) lacks the `[--kind wall-exception]` option in the
+  run-manifest.ts merge command. No sign of malicious change. Without that
+  option the runner cannot ledger a billing-wall exception merge (ADR-0105).
+
+
+  Separate vendor-side limitation: the ZCode live store
+  (~/.zcode/v2/tasks-index.sqlite) is WAL-mode and cannot be opened read-only
+  here, so the verifier reports cannot-verify (self-test-failed). A copy read
+  with --store confirms the drift. Fixing this belongs to the application
+  vendor; no workaround is planned on our side.
+
+
+  Open items: (1) before the one-time skip guard ends (2026-12-06 03:00 KST),
+  restore the missing option on line 37 in the ZCode automation prompt, then
+  re-run bun scripts/verify-prompt-integrity.ts --no-ticket and expect match;
+  (2) track the vendor WAL read limitation. Priority lowered from urgent to
+  normal by the user; status stays backlog.
 status: backlog
 attempts: 0
 created_at: '2026-12-05T09:37:19.723+09:00'
@@ -15,5 +36,10 @@ history:
   - at: '2026-12-05T09:37:19.723+09:00'
     from: null
     to: backlog
+  - at: '2026-12-05T19:42:39.088+09:00'
+    action: reprioritize
+    actor: user
+    from: urgent
+    to: normal
 result: null
 error: null
