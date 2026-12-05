@@ -24,7 +24,7 @@ description: >-
   is not cloned on this machine (Projects/ is gitignored, partial local fleet
   checkouts are expected, and CI never hits this path) - not a code bug, no fix
   needed.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-05T00:18:05.729+09:00'
 history:
@@ -36,5 +36,16 @@ history:
     actor: user
     from: normal
     to: high
-result: null
+  - at: '2026-12-05T16:42:19.249+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-05T16:42:19.364+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-05T16:42:19.474+09:00'
+    from: review
+    to: done
+result: >-
+  Was slowness not a hang: fixed by budget raise (test-runner v1.26.1) + fixture
+  speedup (fast-import filler chain, ENUM group 58s to 25s).
 error: null

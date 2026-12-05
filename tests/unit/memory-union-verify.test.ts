@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeEach, afterEach } from 'bun:test';
-import { mkdtempSync, rmSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -74,6 +74,75 @@ function git(args: string[], cwd: string = root): void {
   }
 }
 
+/** Write repo-local git config straight into .git/config (one fs append
+ * instead of one `git config` spawn per key; spawns dominate on Windows). */
+function writeGitConfig(entries: Array<[string, string]>, cwd: string = root): void {
+  const sections = new Map<string, string[]>();
+  for (const [key, value] of entries) {
+    const dot = key.indexOf('.');
+    const section = key.slice(0, dot);
+    const lines = sections.get(section) ?? [];
+    lines.push(`\t${key.slice(dot + 1)} = ${value}`);
+    sections.set(section, lines);
+  }
+  let text = '';
+  for (const [section, lines] of sections) text += `[${section}]\n${lines.join('\n')}\n`;
+  appendFileSync(join(cwd, '.git', 'config'), text);
+}
+type FastImportCommit = {
+  ref: string;
+  from?: number; // 1-based index of an earlier commit in the list
+  merge?: number;
+  msg: string;
+  files: Record<string, string>;
+};
+
+/** Build a whole fixture repo (init + config + history + worktree) with three
+ * spawns: init, one `git fast-import`, one `reset --hard`. Commit N gets
+ * mark :N; a commit without `from` continues its ref (or is a root commit).
+ * Returns the tip sha of main. Replaces ~14 spawns of the checkout/merge dance. */
+function fastImportRepo(commits: FastImportCommit[], cwd: string = root): string {
+  git(['init', '-q', '-b', 'main'], cwd);
+  writeGitConfig([['user.name', 'test'], ['user.email', 'test@example.com'], ['commit.gpgsign', 'false']], cwd);
+  const when = `${Math.floor(Date.now() / 1000)} +0000`;
+  const ident = `test <test@example.com> ${when}`;
+  const lines: string[] = [];
+  commits.forEach((c, i) => {
+    lines.push(`commit refs/heads/${c.ref}`, `mark :${i + 1}`, `author ${ident}`, `committer ${ident}`);
+    lines.push(`data ${Buffer.byteLength(c.msg)}`, c.msg);
+    if (c.from !== undefined) lines.push(`from :${c.from}`);
+    if (c.merge !== undefined) lines.push(`merge :${c.merge}`);
+    for (const [path, content] of Object.entries(c.files)) {
+      lines.push(`M 100644 inline ${path}`, `data ${Buffer.byteLength(content)}`, content);
+    }
+    lines.push('');
+  });
+  const res = Bun.spawnSync(['git', 'fast-import', '--quiet'], {
+    cwd,
+    stdin: Buffer.from(lines.join('\n') + '\n'),
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (res.exitCode !== 0) throw new Error(`git fast-import failed: ${res.stderr.toString()}`);
+  git(['reset', '-q', '--hard', 'main'], cwd);
+  return readFileSync(join(cwd, '.git', 'refs', 'heads', 'main'), 'utf8').trim();
+}
+
+/** The dropping-merge shape shared by many fixtures: base (A + tail), side
+ * appends C, main appends B, and the merge resolution drops C. Same graph as
+ * the former init/commit/checkout/conflict-merge sequence. */
+function setupDroppingMergeRepo(): string {
+  const a = block('A', 'alpha');
+  const b = block('B', 'beta');
+  const c = block('C', 'gamma');
+  const f = 'memory/2026-11-04.md';
+  return fastImportRepo([
+    { ref: 'main', msg: 'base', files: { [f]: `${a}\n---\nSHARED-TAIL\n` } },
+    { ref: 'side', from: 1, msg: 'side appends C', files: { [f]: `${a}\n---\n${c}\n---\nSHARED-TAIL-C\n` } },
+    { ref: 'main', from: 1, msg: 'main appends B', files: { [f]: `${a}\n---\n${b}\n---\nSHARED-TAIL-B\n` } },
+    { ref: 'main', from: 3, merge: 2, msg: 'merge side (resolution drops C)', files: { [f]: `${a}\n---\n${b}\n---\nSHARED-TAIL-B\n` } },
+  ]);
+}
 /** A merge that stops on a conflict exits non-zero — that IS the success
  * signal here; the resolution write + commit below completes the merge. */
 function gitAllowConflict(args: string[], cwd: string = root): void {
@@ -310,9 +379,7 @@ describe('isExemptMemoryFile / flatMemoryFiles (scan-layer exemptions)', () => {
 describe('unionScan on a synthetic git fixture (design §7 step-3.88 integration)', () => {
   function initRepo(): void {
     git(['init', '-q', '-b', 'main']);
-    git(['config', 'user.name', 'test']);
-    git(['config', 'user.email', 'test@example.com']);
-    git(['config', 'commit.gpgsign', 'false']);
+    writeGitConfig([['user.name', 'test'], ['user.email', 'test@example.com'], ['commit.gpgsign', 'false']]);
   }
 
   function commitAll(msg: string): void {
@@ -321,26 +388,7 @@ describe('unionScan on a synthetic git fixture (design §7 step-3.88 integration
   }
 
   function setupDroppingMerge(): void {
-    initRepo();
-    const a = block('A', 'alpha');
-    const b = block('B', 'beta');
-    const c = block('C', 'gamma');
-    // base: A + a shared trailing marker line both sides will edit → forced conflict
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n---\nSHARED-TAIL\n`);
-    commitAll('base');
-    // side: replace the tail with block C
-    git(['checkout', '-q', '-b', 'side']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n---\n${c}\n---\nSHARED-TAIL-C\n`);
-    commitAll('side appends C');
-    // main: replace the tail with block B
-    git(['checkout', '-q', 'main']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n---\n${b}\n---\nSHARED-TAIL-B\n`);
-    commitAll('main appends B');
-    // merge with the incident resolution: C silently dropped
-    gitAllowConflict(['merge', '--no-commit', '--no-ff', 'side']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n---\n${b}\n---\nSHARED-TAIL-B\n`);
-    git(['add', '-A']);
-    git(['commit', '-q', '-m', 'merge side (resolution drops C)']);
+    setupDroppingMergeRepo();
   }
 
   test('dropping merge → unionScan reports the dropped block with the merge commit', () => {
@@ -438,9 +486,7 @@ describe('listMemoryMerges redo-chain enumeration (T-20261129-024, ENUM-T1..T4)'
 
   function initRepoLocal(): void {
     git(['init', '-q', '-b', 'main']);
-    git(['config', 'user.name', 'test']);
-    git(['config', 'user.email', 'test@example.com']);
-    git(['config', 'commit.gpgsign', 'false']);
+    writeGitConfig([['user.name', 'test'], ['user.email', 'test@example.com'], ['commit.gpgsign', 'false']]);
   }
 
   /** A conflict-stopping merge exits non-zero — that IS the success signal;
@@ -463,6 +509,41 @@ describe('listMemoryMerges redo-chain enumeration (T-20261129-024, ENUM-T1..T4)'
     return Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root, stdout: 'pipe' }).stdout.toString().trim();
   }
 
+  /** Stream `fillers` filler-branch commits + `--no-ff` merge commits onto
+   * main in a single git fast-import process, then sync the worktree. Same
+   * topology and per-commit dates as the former spawn-per-step loop. */
+  function fastImportFillers(fillers: number): void {
+    const ident = (iso: string): string => `test <test@example.com> ${Math.floor(Date.parse(iso) / 1000)} +0000`;
+    const headSha = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root, stdout: 'pipe' }).stdout.toString().trim();
+    const lines: string[] = [];
+    const data = (msg: string): void => {
+      lines.push(`data ${Buffer.byteLength(msg)}`, msg);
+    };
+    for (let i = 0; i < fillers; i++) {
+      const iso = isoAt(58 - i);
+      const content = block(`F${i}`, `filler ${i}`);
+      const parent = i === 0 ? headSha : `:${2 * i}`;
+      lines.push(`commit refs/heads/filler-${i}`, `mark :${2 * i + 1}`);
+      lines.push(`author ${ident(iso)}`, `committer ${ident(iso)}`);
+      data(`filler ${i} adds file`);
+      lines.push(`from ${parent}`, `M 100644 inline memory/filler-${i}.md`);
+      data(content);
+      lines.push('', 'commit refs/heads/main', `mark :${2 * i + 2}`);
+      lines.push(`author ${ident(iso)}`, `committer ${ident(iso)}`);
+      data(`merge filler ${i}`);
+      lines.push(`from ${parent}`, `merge :${2 * i + 1}`, `M 100644 inline memory/filler-${i}.md`);
+      data(content);
+      lines.push('');
+    }
+    const res = Bun.spawnSync(['git', 'fast-import', '--quiet'], {
+      cwd: root,
+      stdin: Buffer.from(lines.join('\n') + '\n'),
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    if (res.exitCode !== 0) throw new Error(`git fast-import failed: ${res.stderr.toString()}`);
+    git(['reset', '-q', '--hard', 'main']);
+  }
   /** The #2235 redo-chain shape: base with a shared tail; a side branch
    * appends block C; main appends block B (divergence); the INTERIOR redo
    * merge merges main INTO the side branch and drops B; `fillers` newer
@@ -499,13 +580,9 @@ describe('listMemoryMerges redo-chain enumeration (T-20261129-024, ENUM-T1..T4)'
     // findings, keeping the fixture's scan clean apart from the two redo
     // merges under test.
     git(['checkout', '-q', 'main']);
-    for (let i = 0; i < fillers; i++) {
-      git(['checkout', '-q', '-b', `filler-${i}`]);
-      writeFileSync(join(memoryDir, `filler-${i}.md`), block(`F${i}`, `filler ${i}`));
-      commitAllAt(`filler ${i} adds file`, isoAt(58 - i));
-      git(['checkout', '-q', 'main']);
-      gitEnv(['merge', '--no-ff', '-q', '-m', `merge filler ${i}`, `filler-${i}`], isoAt(58 - i));
-    }
+    // Built in ONE `git fast-import` stream (same graph as a per-filler
+    // checkout/commit/merge loop, without ~5 spawns per filler).
+    if (fillers > 0) fastImportFillers(fillers);
     // redo merge: side INTO main, resolution drops C — the merge whose
     // second parent is the interior merge.
     gitAllowConflict(['merge', '--no-commit', '--no-ff', 'side']);
@@ -716,22 +793,7 @@ describe('unionScan repaired-at-head tier (T-20261105-002)', () => {
   }
   /** Same dropping-merge shape as setupDroppingMerge (scoped there), local here. */
   function localDroppingMerge(): void {
-    localGit(['init', '-q', '-b', 'main']);
-    localGit(['config', 'user.name', 'test']);
-    localGit(['config', 'user.email', 'test@example.com']);
-    localGit(['config', 'commit.gpgsign', 'false']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\nSHARED-TAIL\n`);
-    localCommit('base');
-    localGit(['checkout', '-q', '-b', 'side']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${block('C', 'gamma')}\n---\nSHARED-TAIL-C\n`);
-    localCommit('side appends C');
-    localGit(['checkout', '-q', 'main']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${block('B', 'beta')}\n---\nSHARED-TAIL-B\n`);
-    localCommit('main appends B');
-    spawnSync('git', ['merge', '--no-commit', '--no-ff', 'side'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${block('B', 'beta')}\n---\nSHARED-TAIL-B\n`);
-    localGit(['add', '-A']);
-    localCommit('merge side (resolution drops C)');
+    setupDroppingMergeRepo();
   }
 
   test('a repaired worktree re-tiers the dropping merge repaired-at-head; unrepaired stays blocking', () => {
@@ -780,9 +842,7 @@ describe('unionScan repaired-at-head tier (T-20261105-002)', () => {
 
   test('archival deletion with a MEMORY.md tombstone re-tiers repaired-at-head; clobber deletion stays blocking (v1.1.1)', () => {
     localGit(['init', '-q', '-b', 'main']);
-    localGit(['config', 'user.name', 'test']);
-    localGit(['config', 'user.email', 'test@example.com']);
-    localGit(['config', 'commit.gpgsign', 'false']);
+    writeGitConfig([['user.name', 'test'], ['user.email', 'test@example.com'], ['commit.gpgsign', 'false']]);
     const logRel = join(memoryDir, '2026-11-06.md');
     const idxRel = join(memoryDir, 'MEMORY.md');
     writeFileSync(logRel, `${block('A', 'alpha')}\n`);
@@ -909,23 +969,7 @@ describe('owedBlocks (the gate debt inventory behind step-2 sparing, T-20261118-
   }
   /** Same dropping-merge shape as localDroppingMerge, plus the merge SHA. */
   function setupOwedFixture(): string {
-    git(['init', '-q', '-b', 'main']);
-    git(['config', 'user.name', 'test']);
-    git(['config', 'user.email', 'test@example.com']);
-    git(['config', 'commit.gpgsign', 'false']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\nSHARED-TAIL\n`);
-    commitAll('base');
-    git(['checkout', '-q', '-b', 'side']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${block('C', 'gamma')}\n---\nSHARED-TAIL-C\n`);
-    commitAll('side appends C');
-    git(['checkout', '-q', 'main']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${block('B', 'beta')}\n---\nSHARED-TAIL-B\n`);
-    commitAll('main appends B');
-    gitAllowConflict(['merge', '--no-commit', '--no-ff', 'side']);
-    // resolution drops C (the OW-T fixture's debt) and the SHARED-TAIL-C marker
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${block('B', 'beta')}\n---\nSHARED-TAIL-B\n`);
-    git(['add', '-A']);
-    git(['commit', '-q', '-m', 'merge side (resolution drops C)']);
+    setupDroppingMergeRepo();
     const res = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
     return res.stdout.toString().trim();
   }
@@ -971,8 +1015,7 @@ describe('owedBlocks (the gate debt inventory behind step-2 sparing, T-20261118-
 
   test('OW-T4: no in-window merges → []', () => {
     git(['init', '-q', '-b', 'main']);
-    git(['config', 'user.name', 'test']);
-    git(['config', 'user.email', 'test@example.com']);
+    writeGitConfig([['user.name', 'test'], ['user.email', 'test@example.com']]);
     writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n`);
     commitAll('plain commit, no merges');
     expect(owedBlocks({ sinceDays: 365, maxCommits: 20, cwd: root })).toEqual([]);
@@ -995,9 +1038,7 @@ describe('absentOk exit-128 classification (v1.6.0, U-20261120-001)', () => {
    * that produced the 20+ anonymous WARN storm per scan. */
   function setupOneSideTakenMerge(): string {
     git(['init', '-q', '-b', 'main']);
-    git(['config', 'user.name', 'test']);
-    git(['config', 'user.email', 'test@example.com']);
-    git(['config', 'commit.gpgsign', 'false']);
+    writeGitConfig([['user.name', 'test'], ['user.email', 'test@example.com'], ['commit.gpgsign', 'false']]);
     writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n`);
     commitAll('base');
     git(['checkout', '-q', '-b', 'side']);
@@ -1085,28 +1126,10 @@ describe('absentOk exit-128 classification (v1.6.0, U-20261120-001)', () => {
     // owedBlocks keeps the MERGE-TIME debt (step 2 spares the restored
     // segment) while unionScan tiers the group repaired-at-head (the gate
     // PASSES — no FATAL, no re-collapse), and both stay true on the re-run.
-    git(['init', '-q', '-b', 'main']);
-    git(['config', 'user.name', 'test']);
-    git(['config', 'user.email', 'test@example.com']);
-    git(['config', 'commit.gpgsign', 'false']);
     const a = block('A', 'alpha');
     const b = block('B', 'beta');
     const c = block('C', 'gamma');
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n---\nSHARED-TAIL\n`);
-    commitAll('base');
-    git(['checkout', '-q', '-b', 'side']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n---\n${c}\n---\nSHARED-TAIL-C\n`);
-    commitAll('side appends C');
-    git(['checkout', '-q', 'main']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n---\n${b}\n---\nSHARED-TAIL-B\n`);
-    commitAll('main appends B');
-    gitAllowConflict(['merge', '--no-commit', '--no-ff', 'side']);
-    // the one-side-taken resolution: C (and its marker) silently dropped
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n---\n${b}\n---\nSHARED-TAIL-B\n`);
-    git(['add', '-A']);
-    git(['commit', '-q', '-m', 'merge side (resolution drops C)']);
-    const res = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
-    const mergeSha = res.stdout.toString().trim();
+    const mergeSha = setupDroppingMergeRepo();
 
     const cap = captureChannels();
     try {
@@ -1168,17 +1191,11 @@ describe('owedBlocks merged-present sparing (T-20261123-009)', () => {
    * loss class: worktree-level loss, no memory-touching merge involved). */
   function setupMergeDeliveredFixture(opts?: { skipPlainLoss?: boolean; branch?: string }): string {
     const sideBranch = opts?.branch ?? 'side'; // distinct per sub-fixture: re-init keeps refs
-    git(['init', '-q', '-b', 'main']);
-    git(['config', 'user.name', 'test']);
-    git(['config', 'user.email', 'test@example.com']);
-    git(['config', 'commit.gpgsign', 'false']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n`);
-    commitAll('base');
-    git(['checkout', '-q', '-b', sideBranch]);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${C_MARKED()}\n`);
-    commitAll('side appends marked C');
-    git(['checkout', '-q', 'main']);
-    git(['merge', '--no-ff', '-q', '-m', 'merge side (delivers C)', sideBranch]);
+    fastImportRepo([
+      { ref: 'main', msg: 'base', files: { 'memory/2026-11-04.md': `${block('A', 'alpha')}\n` } },
+      { ref: sideBranch, from: 1, msg: 'side appends marked C', files: { 'memory/2026-11-04.md': `${block('A', 'alpha')}\n---\n${C_MARKED()}\n` } },
+      { ref: 'main', from: 1, merge: 2, msg: 'merge side (delivers C)', files: { 'memory/2026-11-04.md': `${block('A', 'alpha')}\n---\n${C_MARKED()}\n` } },
+    ]);
     const res = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
     const mergeSha = res.stdout.toString().trim();
     if (!opts?.skipPlainLoss) {
@@ -1229,22 +1246,7 @@ describe('owedBlocks merged-present sparing (T-20261123-009)', () => {
 
   test('MP-T3: merge-drop class unchanged — dropping-merge entries carry source merge-drop with labels intact', () => {
     // the OW-T1 dropping-merge shape, local to this describe
-    git(['init', '-q', '-b', 'main']);
-    git(['config', 'user.name', 'test']);
-    git(['config', 'user.email', 'test@example.com']);
-    git(['config', 'commit.gpgsign', 'false']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\nSHARED-TAIL\n`);
-    commitAll('base');
-    git(['checkout', '-q', '-b', 'side']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${block('C', 'gamma')}\n---\nSHARED-TAIL-C\n`);
-    commitAll('side appends C');
-    git(['checkout', '-q', 'main']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${block('B', 'beta')}\n---\nSHARED-TAIL-B\n`);
-    commitAll('main appends B');
-    gitAllowConflict(['merge', '--no-commit', '--no-ff', 'side']);
-    writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n---\n${block('B', 'beta')}\n---\nSHARED-TAIL-B\n`);
-    git(['add', '-A']);
-    commitAll('merge side (resolution drops C)');
+    setupDroppingMergeRepo();
     const mergeSha = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: root, stdout: 'pipe', stderr: 'pipe' })
       .stdout.toString()
       .trim();
@@ -1276,9 +1278,7 @@ describe('owedBlocks merged-present sparing (T-20261123-009)', () => {
     // census's two literal grep substrings on purpose.)
     rmWithRetry(join(root, '.git')); // EBUSY-retry (T-20261129-026); leftover .git here would fail the pin on results, not on a poison-throw
     git(['init', '-q', '-b', 'main']);
-    git(['config', 'user.name', 'test']);
-    git(['config', 'user.email', 'test@example.com']);
-    git(['config', 'commit.gpgsign', 'false']);
+    writeGitConfig([['user.name', 'test'], ['user.email', 'test@example.com'], ['commit.gpgsign', 'false']]);
     writeFileSync(join(memoryDir, '2026-11-04.md'), `${block('A', 'alpha')}\n`);
     commitAll('base');
     git(['checkout', '-q', '-b', 'side-b']);
@@ -1382,9 +1382,7 @@ describe('parseBlocksLiberated + fused satisfaction (v1.10.0, T-20261202-018)', 
 
   test('FU-T5: unionScan tiers a fused merge repaired-at-head only when head was separator-split (RED at 1.9.0)', () => {
     git(['init', '-q', '-b', 'main']);
-    git(['config', 'user.name', 'test']);
-    git(['config', 'user.email', 'test@example.com']);
-    git(['config', 'commit.gpgsign', 'false']);
+    writeGitConfig([['user.name', 'test'], ['user.email', 'test@example.com'], ['commit.gpgsign', 'false']]);
     writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n`);
     commitAll('base');
     git(['checkout', '-q', '-b', 'side']);
@@ -1416,9 +1414,7 @@ describe('parseBlocksLiberated + fused satisfaction (v1.10.0, T-20261202-018)', 
 
   test('FU-T6: owedBlocks merged-present enumerates the HALVES of a fused merged blob', () => {
     git(['init', '-q', '-b', 'main']);
-    git(['config', 'user.name', 'test']);
-    git(['config', 'user.email', 'test@example.com']);
-    git(['config', 'commit.gpgsign', 'false']);
+    writeGitConfig([['user.name', 'test'], ['user.email', 'test@example.com'], ['commit.gpgsign', 'false']]);
     writeFileSync(join(memoryDir, '2026-11-04.md'), `${a}\n`);
     commitAll('base');
     git(['checkout', '-q', '-b', 'side']);
