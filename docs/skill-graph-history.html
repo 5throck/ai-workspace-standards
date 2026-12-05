@@ -188,7 +188,7 @@ function edgeSummaryBlock(summaries, kindLabel, href) {
   var head = el("h3", "", kindLabel);
   if (href) {
     var link = el("a", "muted", "full snapshot \u2192");
-    link.setAttribute("href", /^[a-z][a-z0-9+.-]*:/i.test(String(href)) ? "#" : href);
+    link.setAttribute("href", /^[A-Za-z0-9_.\/-]+$/.test(String(href)) ? String(href) : "#");
     head.appendChild(document.createTextNode(" "));
     head.appendChild(link);
   }
@@ -377,7 +377,7 @@ function renderAgents() {
     var href = row.snapshotHref;
     if (href) {
       var link = el("a", "muted", "full snapshot \u2192");
-      link.setAttribute("href", /^[a-z][a-z0-9+.-]*:/i.test(String(href)) ? "#" : href);
+      link.setAttribute("href", /^[A-Za-z0-9_.\/-]+$/.test(String(href)) ? String(href) : "#");
       head.appendChild(document.createTextNode(" "));
       head.appendChild(link);
     }
