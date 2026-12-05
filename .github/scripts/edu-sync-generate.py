@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Prepare reviewable education-sync change lists without an AI provider."""
+import html
 import json
 import os
 from pathlib import Path
@@ -38,7 +39,7 @@ def generate(data, tmp):
         report += ["No relevant paths matched; no patches were generated."]
     else:
         lines = ["# Upstream changes for education review", "", "This is a deterministic list of candidate changes, not an update to the educational chapters. Review each item and update the chapters and existing translations as needed.", "", f"Upstream comparison: https://github.com/5throck/ai-workspace-standards/compare/{base}...{target}", "", "## Candidate paths", ""]
-        lines += ["- " + json.dumps(path, ensure_ascii=True) for path in paths]
+        lines += ["- " + html.escape(json.dumps(path, ensure_ascii=True)) for path in paths]
         lines += ["", "The path filter is approximate: some entries may be irrelevant and relevant changes outside the filter may be omitted.", ""]
         content = "\n".join(lines)
         for name in REPOS:
