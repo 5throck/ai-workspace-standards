@@ -1,0 +1,44 @@
+schemaVersion: 1
+id: T-20261207-001
+kind: manual
+title: >-
+  dev-sync steps 3.87 and 3.88 deadlock when a required memory block cites a
+  ticket id whose store row is gone
+priority: normal
+description: >-
+  A restored memory block in memory/2026-12-06.md, required verbatim by the
+  union-verify gate, had a first line citing T-20261206-004 and T-20261206-005.
+  Those ids existed only as untracked files in a shared checkout and later
+  vanished. Step 3.87 (cited-id drift) FATALs when a cited id resolves in no
+  store and no archive. Step 3.88 (memory union-verify) FATALs when the block
+  text is altered, because it matches blocks on heading PLUS first line. Editing
+  the citation re-arms 3.88; leaving it re-arms 3.87, so the branch cannot be
+  synced either way. The only repair that satisfied both gates was restoring the
+  two ticket files byte-identically, which pulled another workstream's tickets
+  into an unrelated PR.
+
+
+  Proposed fixes, pick one in design: (a) let a citation resolve against a git
+  blob or commit snapshot rather than a live store row; (b) have union-verify
+  match on heading only when the differing first line is itself a citation under
+  repair; (c) allow a tombstone or stub row for a cited-but-absent id without
+  importing the ticket body.
+
+
+  Acceptance: a fixture where a gate-required block cites an absent id can be
+  repaired without fabricating or importing another workstream's ticket, and the
+  citation still resolves after the repair, while a genuinely dangling citation
+  still fails 3.87.
+
+
+  Relates to the 2026-12-06 fleet merge wave and to T-20261206-003/-006/-007.
+status: backlog
+attempts: 0
+created_at: '2026-12-07T00:57:42.760+09:00'
+history:
+  - at: '2026-12-07T00:57:42.760+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:04c7be530d0c4614afb5b36a1363884b838b6f05b4231d8d340b47ac8874b246
