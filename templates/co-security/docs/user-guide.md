@@ -131,6 +131,29 @@ All specialist agents are dispatched by PM only — direct invocation is refused
 
 ## 6. Authorized-Use Disclaimer
 
+### Authorization and deployment decisions
+
+`decisions/gates.yaml` defines decisions; it is not an enforcement engine or an
+approval record. The PM records each actual decision in a DEC record. Existing
+project-specific checks and stricter authorization rules still apply.
+
+For DG-AUTH-01, run `verify-authorization` for the covered scope and time
+window. Missing, invalid, expired, out-of-scope, or unverified evidence means
+rework. Verify delegated hub registry evidence when applicable. A human verifies
+identity and authority where the skill requires it. A project-owned validator
+is not presumed to be installed or to authenticate signatures.
+
+For DG-NETWORK-01, inspect the rendered deployment configuration, including
+variable substitutions and runtime profiles. Record each service, host address,
+and published host port, reviewing IPv4 and IPv6. Loopback bindings may proceed;
+wildcard, unspecified, and other non-loopback bindings require a decision record
+covering that exact service and host port, approved scope, rationale, and
+controls. An unresolved substitution, unclear binding, or missing or mismatched
+exception requires rework. When evidence establishes that no host ports are
+published, record proceed with a not-applicable reason. Missing or unreadable
+configuration is not evidence of no published ports. These are human-reviewed
+decisions, not automatic network enforcement.
+
 **This is a dual-use security toolkit.** All offensive activity (reconnaissance, exploitation, PoC development) and all patch/remediation actions performed by this agent team must be backed by an explicit, signed authorization covering the exact hosts and window of the engagement.
 
 - No Phase 1+ activity may begin until the `verify-authorization` skill returns **PASS**.

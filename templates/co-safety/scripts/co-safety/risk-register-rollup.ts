@@ -30,7 +30,7 @@
  *       [--year YYYY] [--control-status planned|in_progress|implemented|overdue|not_required|na] \
  *       [--dry-run]
  *
- * @version 1.0.0
+ * @version 1.0.2
  */
 
 import * as fs from 'node:fs';
@@ -117,6 +117,11 @@ function parseArgs(argv: string[]): Options {
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(opts.signedAt)) {
         console.error(`ERROR: --signed-at must be an ISO date (YYYY-MM-DD), got '${opts.signedAt}'.`);
+        process.exit(1);
+    }
+    const signedAtDate = new Date(`${opts.signedAt}T00:00:00Z`);
+    if (Number.isNaN(signedAtDate.getTime()) || signedAtDate.toISOString().slice(0, 10) !== opts.signedAt) {
+        console.error(`ERROR: --signed-at must be a valid calendar date (YYYY-MM-DD), got '${opts.signedAt}'.`);
         process.exit(1);
     }
     if (opts.year && !/^\d{4}$/.test(opts.year)) {
@@ -396,12 +401,13 @@ function mergeIntoRegister(
     merged.responsible_manager_id = opts.managerId;
     merged.high_critical_count = countHighCritical(merged.risk_entries);
     merged.e_signature = composeSignature(opts);
+    merged.audit_trail ??= {};
     merged.audit_trail.last_modified_at = kstTimestamp(new Date());
     merged.audit_trail.last_modified_by = CREATED_BY;
     if (!merged.audit_trail.created_at) {
         merged.audit_trail.created_at = kstTimestamp(new Date());
-        merged.audit_trail.created_by = CREATED_BY;
     }
+    if (!merged.audit_trail.created_by) merged.audit_trail.created_by = CREATED_BY;
     if (!merged.audit_trail.record_status) merged.audit_trail.record_status = 'active';
 
     return { merged, added, updated, drift, stale };

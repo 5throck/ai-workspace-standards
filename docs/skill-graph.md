@@ -193,7 +193,7 @@
 | `co-utility/post-write-check` | variant:co-utility | 1.0.0 | co-utility/backend, co-utility/frontend, co-utility/qa | co-utility/phase 4 | — | — | — |
 | `co-work/i18n-layout` | variant:co-work | 1.1.2 | — | — | — | — | — |
 | `co-work/pptx-export` | variant:co-work | 2.0.2 | co-work/deck-builder | co-work/phase 3 | — | — | — |
-| `co-work/project-review` | variant:co-work | 1.3.4 | — | — | — | — | — |
+| `co-work/project-review` | variant:co-work | 1.3.5 | — | — | — | — | — |
 | `co-work/svg-quality-gate` | variant:co-work | 1.3.0 | co-work/deck-builder | co-work/phase 3 | — | — | — |
 | `co-work/svg-slide-authoring` | variant:co-work | 1.5.1 | co-work/deck-builder | co-work/phase 3 | — | — | — |
 | `common/decision-record` | common | 1.2.0 | — | — | common/evidence-ledger (composes_with), root/documentation-writing (composes_with) | — | — |
@@ -235,7 +235,7 @@
 | `root/platform-command-lifecycle-manager` | L0 | 1.1.1 | — | — | — | — | — |
 | `root/platform-skill-lifecycle-manager` | L0 | 1.1.1 | — | — | — | — | — |
 | `root/project-resync` | L0 | 1.11.2 | — | — | root/project-review (composes_with), root/project-to-variant, root/sync (composes_with), root/upgrade-project (follows) | — | — |
-| `root/project-review` | L0 | 1.3.4 | — | — | — | — | — |
+| `root/project-review` | L0 | 1.3.5 | — | — | — | — | — |
 | `root/project-to-variant` | L0 | 1.3.2 | — | — | root/promote-variant (composes_with) | — | — |
 | `root/promote-variant` | L0 | 1.4.2 | — | — | root/create-variant (follows), root/sync (follows) | — | — |
 | `root/release-template` | L0 | 1.0.0 | — | — | root/promote-variant | — | — |
@@ -969,7 +969,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 | `i18n-audit` | skill | divergence | co-price@2.1.0 #6dd3845c; common@1.0.2 #b5259cc8 |
 | `i18n-layout` | skill | divergence | co-work@1.1.2 #55cc9f30; common@1.1.1 #67b31c6f |
 | `pdf-export` | skill | divergence | co-deck@2.2.2 #973ec17c; co-price@1.1.0 #e11de512 |
-| `project-review` | skill | version-drift | co-safety@1.3.5 #316f08d7; co-work@1.3.4 #ebff7ac9; root@1.3.4 #9a22a7e4 |
+| `project-review` | skill | version-drift | co-safety@1.3.5 #316f08d7; co-work@1.3.5 #251f2406; root@1.3.5 #a4b3cd51 |
 | `script-lifecycle-manager` | skill | version-drift | co-safety@1.2.3 #a1d0eae5; root@1.2.3 #219618bf |
 | `skill-lifecycle-manager` | skill | version-drift | co-safety@1.5.2 #0d3c898e; root@1.5.2 #0cadfa10 |
 | `sync` | skill | version-drift | co-safety@1.11.1 #19f83ef1; common@1.11.1 #8cef0e2b; root@1.11.1 #150993e4 |

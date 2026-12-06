@@ -8,6 +8,16 @@
       "layer": "variant:co-security"
     },
     {
+      "id": "gate.co-security.DG-AUTH-01",
+      "type": "decision_gate",
+      "layer": "variant:co-security"
+    },
+    {
+      "id": "gate.co-security.DG-NETWORK-01",
+      "type": "decision_gate",
+      "layer": "variant:co-security"
+    },
+    {
       "id": "gate.co-security.DG-SECURITY-01",
       "type": "decision_gate",
       "layer": "variant:co-security"
@@ -33,7 +43,17 @@
       "layer": "variant:co-security"
     },
     {
+      "id": "output_type.deployment_topology",
+      "type": "output_type",
+      "layer": "variant:co-security"
+    },
+    {
       "id": "output_type.engagement_report",
+      "type": "output_type",
+      "layer": "variant:co-security"
+    },
+    {
+      "id": "output_type.engagement_scope",
       "type": "output_type",
       "layer": "variant:co-security"
     },
@@ -301,6 +321,24 @@
       "from": "finding-reconciliation",
       "to": "verify-authorization",
       "source": "prose"
+    },
+    {
+      "type": "decides_on",
+      "from": "gate.co-security.DG-AUTH-01",
+      "to": "output_type.authorization_record",
+      "source": "decision_model"
+    },
+    {
+      "type": "decides_on",
+      "from": "gate.co-security.DG-AUTH-01",
+      "to": "output_type.engagement_scope",
+      "source": "decision_model"
+    },
+    {
+      "type": "decides_on",
+      "from": "gate.co-security.DG-NETWORK-01",
+      "to": "output_type.deployment_topology",
+      "source": "decision_model"
     },
     {
       "type": "decides_on",
@@ -911,10 +949,22 @@
       "source": "prose"
     },
     {
+      "type": "gated_by",
+      "from": "stage.co-security.S1",
+      "to": "gate.co-security.DG-AUTH-01",
+      "source": "decision_model"
+    },
+    {
       "type": "stage_follows",
       "from": "stage.co-security.S1",
       "to": "stage.co-security.S2",
       "source": "process_schema"
+    },
+    {
+      "type": "gated_by",
+      "from": "stage.co-security.S2",
+      "to": "gate.co-security.DG-NETWORK-01",
+      "source": "decision_model"
     },
     {
       "type": "gated_by",
