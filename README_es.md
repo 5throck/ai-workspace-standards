@@ -15,7 +15,7 @@ Este repositorio define los estándares compartidos del espacio de trabajo utili
 
 ## 🎥 Resumen en video
 
-[![co-workspace — resumen en video](https://i.ytimg.com/vi/q_creOFes7I/hqdefault.jpg)](https://www.youtube.com/watch?v=q_creOFes7I)
+[![co-workspace — resumen en video](https://i.ytimg.com/vi/q_creOFes7I/maxresdefault.jpg)](https://www.youtube.com/watch?v=q_creOFes7I)
 
 Una introducción en video a **co-workspace** por [SungHyuk Park](https://www.youtube.com/@SungHyukPark1997).
 

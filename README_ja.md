@@ -15,7 +15,7 @@ sync_version: 4
 
 ## 🎥 動画概要
 
-[![co-workspace — 動画概要](https://i.ytimg.com/vi/q_creOFes7I/hqdefault.jpg)](https://www.youtube.com/watch?v=q_creOFes7I)
+[![co-workspace — 動画概要](https://i.ytimg.com/vi/q_creOFes7I/maxresdefault.jpg)](https://www.youtube.com/watch?v=q_creOFes7I)
 
 [SungHyuk Park](https://www.youtube.com/@SungHyukPark1997) による **co-workspace** の動画紹介です。
 
