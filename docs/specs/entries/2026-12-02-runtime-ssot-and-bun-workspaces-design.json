@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-02-runtime-ssot-and-bun-workspaces-design",
+  "title": "runtime ssot and bun workspaces design",
+  "file": "docs/designs/2026-12-02-runtime-ssot-and-bun-workspaces-design.md",
+  "status": "approved",
+  "source": "manual",
+  "created": "2026-12-07",
+  "last_updated": "2026-12-07",
+  "review_notes": "registered 2026-12-07 (audit 2026-11-01..2026-12-07). Part A0 shipped (dependency-audit.ts v1.4.0 audits every manifest directory) and Part B1 shipped (ADR-0109 Amendment 1 plus toolchain-check enforcement). Phase A2 (bun workspaces) stays gated per project and B2/B3 per-project remediation is open, so the record is approved rather than implemented."
+}

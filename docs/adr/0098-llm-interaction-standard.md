@@ -1,7 +1,12 @@
+---
+status: Accepted
+date: 2026-10-04
+author: architect
+owner: PM
+---
+
 # ADR-0098: LLM Interaction Standard — Bidirectional Communication Doctrine
 
-**Status**: Accepted
-**Date**: 2026-10-04
 **Decision Type**: Governance / Communication Standard
 **Applies To**: Workspace root (L0), common template (L1), all scaffolded variants (L2/L3), co-workspace gateway
 **SSOT**: [`docs/standards/llm-interaction-standard.md`](../standards/llm-interaction-standard.md)

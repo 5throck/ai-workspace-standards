@@ -1,7 +1,7 @@
 # Design: Gemini CLI Consumer Retirement — Registry Status Correction and co-abap Antigravity Project MCP File
 
 - **Date**: 2026-12-02
-- **Status**: Accepted (owner auto-approval 2026-12-02); not yet implemented
+- **Status**: approved (accepted by the owner on 2026-12-02, ADR-0111 decided; removals deferred — no removal phase is scheduled, so the design is not implemented)
 - **Decision record**: [ADR-0111](../adr/0111-gemini-cli-retirement-and-antigravity-primary.md)
 - **Owner rulings (2026-12-02)**:
   - Unless removal is strictly required, leave Gemini as is. No removal phase is scheduled.

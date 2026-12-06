@@ -1,6 +1,6 @@
 # Trail MCP fleet delivery
 
-- **Status:** Draft
+- **Status**: implemented (2026-12-07). Delivered by `67a883594` (PR #2398): Trail MCP registration across scaffold, the upgrade corrective and variant promotion, with project-specific MCP servers preserved.
 - **Date:** 2026-12-05
 - **Owner:** architect
 - **Related:** `2026-10-31-graft-trail-migration`, ADR-0074, ADR-0076

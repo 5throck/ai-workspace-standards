@@ -2,8 +2,9 @@
   "id": "2026-12-04-fleet-conflict-dispositions-design",
   "title": "fleet conflict dispositions design",
   "file": "docs/designs/2026-12-04-fleet-conflict-dispositions-design.md",
-  "status": "proposed",
+  "status": "implemented",
   "source": "architect",
   "created": "2026-12-04",
-  "last_updated": "2026-12-04"
+  "last_updated": "2026-12-07",
+  "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): upgrade dispositions landed fd4497628 and fleet ports c093a9b4f; T-20261203-004..-008 all done."
 }

@@ -2,7 +2,7 @@
 
 - **Spec ID**: `2026-11-07-education-archmap-remediation-plan`
 - **Date**: 2026-11-07
-- **Status**: Proposed (execution pending user go)
+- **Status**: implemented (2026-12-07; T-20261107-002, T-20261107-003 and T-20261107-004 are done)
 - **Origin**: 2026-11-07 handbook freshness audit (both handbooks @ merged edu-sync 2026-11-07: intro `6767029`, MAH `78aeee6`) + 2026-11-07 architecture-map gap check (`docs/architecture/` workspace-architecture.svg is dated 2026-10-02 with a basis line pinning template VERSION 0.9.0 vs current `templates/VERSION` 0.28.0, zero hub-and-spoke in all 4 locales)
 - **Tracking tickets**: T-20261107-002 (rows 0-1), T-20261107-003 (row 2), T-20261107-004 (row 3)
 
