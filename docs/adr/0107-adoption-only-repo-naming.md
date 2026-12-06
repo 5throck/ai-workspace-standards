@@ -2,8 +2,6 @@
 status: Accepted
 date: 2026-11-30
 author: automation-engineer
-lang: ko
-lang_reason: source-material
 ---
 
 # ADR-0107: Adoption-Only Repositories Keep Their Product Repo Names — `co-*` Ids Are Template-ization-Internal
