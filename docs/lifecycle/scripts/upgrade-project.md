@@ -4,9 +4,9 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.134.0
+- **Version**: 1.135.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-06 (v1.134.0 Trail MCP corrective; see Phase History)
+- **Last Updated**: 2026-12-06 (v1.135.0 image type: the EXTERNAL DEPS pass reports image entries as manual pin moves and never runs the git pin-move machinery on them. Prior: v1.134.0 Trail MCP corrective; see Phase History)
 
 ## Description
 

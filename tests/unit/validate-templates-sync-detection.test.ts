@@ -149,7 +149,7 @@ describe('SCRIPTS.md registry rows (both layers) + L1 mirror presence', () => {
         .split('\n')
         .find((l) => l.startsWith('| `validate-templates.ts` |'));
       expect(row, `${rel} validate-templates.ts row`).toBeDefined();
-      expect(row).toContain('| L0 | 1.91.2 | active |');
+      expect(row).toContain('| L0 | 1.92.0 | active |');
     }
   });
 
