@@ -1,5 +1,20 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.1.0
+// v1.1.0 (2026-12-06, spec
+//          docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md
+//          §3.2): `effectiveFilingState(state | null, nowMs)` — a SECOND,
+//          independent consumer of the lifecycle state for ticket admission.
+//          effectiveOperationalState() collapses "declared unavailable" and
+//          "expired lease" into one UNAVAILABLE outcome, which is right for
+//          consumers that hold compute (execution, approval) and wrong for
+//          filing: a queued ticket is not work in progress, and refusing a
+//          filing an hour after a lease expired while keeping one filed an hour
+//          before it is the anomaly this helper removes. Filing reads:
+//          UNAVAILABLE -> refused; AVAILABLE | DEGRADED | RECOVERY | null ->
+//          open (null operational_state, an absent state file, and an expired
+//          lease are all NOT-ATTESTED = filing open, execution refused).
+//          effectiveOperationalState() itself is UNCHANGED — every existing
+//          consumer keeps the §3.4 semantics it has today.
 // v1.0.0 (2026-11-02, spec docs/designs/2026-11-01-hub-consolidation-design.md
 //          §3 Phase 3.5): hub lifecycle state file — read/write/transition the
 //          hub-local `.pipeline-state/hub-<name>.state.json` with a sha256
@@ -250,6 +265,28 @@ export function effectiveOperationalState(
   if (state.operational_state === null) return null;
   if (!isLeaseValid(state, nowMs)) return "UNAVAILABLE";
   return state.operational_state;
+}
+
+/** v1.1.0 (§3.2): the four-value filing matrix, kept separate from the
+ * execution matrix above. "open" covers AVAILABLE and DEGRADED (a filing is
+ * only queued work) and every NOT-ATTESTED shape — absent state file
+ * (`state === null`), `operational_state: null`, and an expired lease. Only a
+ * LIVE declaration of UNAVAILABLE refuses, which keeps §3.4's execution gate
+ * exactly as it is. A RECOVERY declaration also files (it is not a declared
+ * stop; execution stays refused by its own consumer). Note this deliberately
+ * does NOT delegate to effectiveOperationalState(): that helper maps an
+ * expired lease onto UNAVAILABLE (the execution reading), while filing must
+ * read the same lease as NOT-ATTESTED. */
+export type FilingState = "open" | "refused";
+
+export function effectiveFilingState(
+  state: Pick<HubStateFile, "operational_state" | "ttl_lease"> | null,
+  nowMs: number = Date.now(),
+): FilingState {
+  if (state === null) return "open"; // no state file -> NOT-ATTESTED
+  if (state.operational_state === null) return "open"; // never declared -> NOT-ATTESTED
+  if (!isLeaseValid(state, nowMs)) return "open"; // expired lease -> NOT-ATTESTED
+  return state.operational_state === "UNAVAILABLE" ? "refused" : "open";
 }
 
 // ── Registry enum cross-check ────────────────────────────────────────────────

@@ -1,5 +1,16 @@
 #!/usr/bin/env bun
-// @version 1.24.0
+// @version 1.26.0
+// v1.26.0 (2026-12-06, merge of two deliveries): fleet-wide delegation filing,
+//          the change-request approval gate, ticket identity reconcile, and
+//          completion evidence now share one CLI. Note blocks for both sides
+//          follow.
+// v1.25.0 (2026-12-06, QA re-verification M-4): `--security-decisions-dir` is
+//          honoured only under the TICKET_WORKSPACE_ROOT test seam; a production
+//          call passing it is a usage error before any ticket read or write.
+// v1.24.0 (2026-12-06, QA H-1 / M-1): `change-request review` derives the
+//          co-security decisions directory (override --security-decisions-dir),
+//          and maps co-security's operational state to a fail-closed tri-state
+//          (unreadable/RECOVERY -> UNAVAILABLE, absent -> NOT-ATTESTED).
 // v1.24.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md):
 //          ticket identity reconcile. `reconcile [--check] [--apply] [--backfill]` —
 //          dry-run by default (report + plan, nothing written); `--check` is read-only
@@ -29,6 +40,31 @@
 //          when the field is present; `doctor` gains a report-only arm listing done
 //          tickets with no evidence (upstream tickets carrying upstream.resolution are
 //          excluded — that block is their structured closeout evidence).
+// v1.23.0 (2026-12-06, spec
+//          docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md
+//          §6.1 / ADR-0103 Amendment 1 A1.2): `create --parent-ticket <T-|U-id>`
+//          writes delegation.parent_ticket for a Path-two review ticket and
+//          passes the registry hub set to the store's write-time checks
+//          (PARENT_TICKET_INVALID / PARENT_TICKET_REQUIRED). Shape is checked
+//          here; existence and Path-one identity are the store's job.
+// v1.22.0 (2026-12-06, spec
+//          docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md):
+//          fleet-wide delegation filing + the change-request approval gate.
+//          (1) `create --requester <co-*> [--hub <hub>]` — the filing spoke,
+//          validated as a real Projects/<id> inside this root and written as
+//          delegation.requesting_project; create also switches the hub gate to
+//          effectiveFilingState (§3.2: only a live UNAVAILABLE declaration
+//          refuses; NOT-ATTESTED queues with an informational line). (2)
+//          write-time hub identity: `--hub` on create and every change-request
+//          subcommand must name a hub_topology.hubs[] hub (enforced); the
+//          variant.json hub block and template-version.txt semver ship as WARN
+//          for one delivery wave (DELEGATION_HUB_IDENTITY_MODE=enforce flips
+//          them; absent registry skips check 1 for legacy checkouts). (3)
+//          `change-request file|review|approve|reject|supersede <id>` with the
+//          hub-pm / root-pm actor grammar and the typed refusal codes, plus
+//          `approval-verify <id> --project <co-spoke> [--sha <hex>]` (exit 3
+//          with a stable code when the proof fails §4.8). (4) `doctor` gains a
+//          per-hub waiting-delegation queue-depth row (§3.3, report-only).
 // v1.21.0 (2026-12-02): content acknowledgement and override receipt support.
 // v1.20.0 (2026-11-29, T-20261129-028 — spec
 //          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
@@ -170,8 +206,8 @@
 //         docs/designs/2026-08-16-governance-backlog-design.md (not_before / --ready / --kind),
 //         docs/designs/2026-10-01-upstream-request-mcp-design.md (§14.1)
 
-import { resolve, join, dirname, sep } from "node:path";
-import { existsSync } from "node:fs";
+import { resolve, join, dirname, relative, isAbsolute, sep } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import {
   createTicket,
@@ -201,16 +237,25 @@ import {
   autoReadySev1Ticket,
   DuplicateTicketError,
   addTicketContentReceipts,
+  fileChangeRequest,
+  reviewChangeRequest,
+  approveChangeRequest,
+  approveChangeRequestEscalated,
+  rejectChangeRequest,
+  supersedeChangeRequest,
+  verifyApproval,
+  parseChangeRequestActor,
+  ChangeRequestRefusedError,
   planTicketReconcile,
   applyTicketReconcile,
   type ReconcilePlan,
 } from "./helpers/ticket-store.ts";
 import { driftCheck } from "./helpers/ticket-drift.ts";
 import { dump } from "js-yaml";
-import type { Priority, Status, Kind, Ticket } from "./helpers/ticket-schema.ts";
+import type { Priority, Status, Kind, Ticket, SecurityVerdict } from "./helpers/ticket-schema.ts";
 import { PRIORITIES, corruptedProseFinding, isActionEntry, resolvePriorityInput } from "./helpers/ticket-schema.ts";
 import { parseActor, ReprioritizeRefusedError } from "./helpers/reprioritize.ts";
-import { effectiveOperationalState, readState, HubStateError } from "./helpers/hub-state.ts";
+import { effectiveFilingState, effectiveOperationalState, readState, HubStateError } from "./helpers/hub-state.ts";
 
 // Test seam (T-20261001-016): TICKET_WORKSPACE_ROOT redirects the tickets/ root for
 // subprocess CLI tests — same pattern as the installer's UPSTREAM_INSTALL_HOME.
@@ -235,6 +280,114 @@ function resolveTicketDir(id: string): { dir: string; id: string } {
   return { dir: loc.dir, id: loc.id };
 }
 
+// ── v1.22.0: hub identity + the change-request gate (design 2026-12-06 §2.4) ──
+
+/** hub_topology.hubs[] names from docs/workspace-schema.json. An absent file or
+ * section is a clean no (the legacy-checkout convention loadHubTopology uses) —
+ * check 1 then skips instead of bricking every filing in a checkout with no
+ * registry. A malformed schema refuses: fail closed on a broken registry. */
+function registryHubNames(): string[] {
+  const schemaPath = join(workspaceRoot, "docs", "workspace-schema.json");
+  if (!existsSync(schemaPath)) return [];
+  let schema: Record<string, unknown>;
+  try {
+    schema = JSON.parse(readFileSync(schemaPath, "utf-8")) as Record<string, unknown>;
+  } catch (err) {
+    fail(`docs/workspace-schema.json is not valid JSON: ${(err as Error).message}`);
+  }
+  const topology = schema["hub_topology"] as Record<string, unknown> | undefined;
+  const hubs = topology?.["hubs"];
+  if (!Array.isArray(hubs)) return [];
+  return hubs
+    .map((row) => (row && typeof row === "object" ? (row as Record<string, unknown>)["name"] : undefined))
+    .filter((name): name is string => typeof name === "string");
+}
+
+/** One delivery wave of shadow for checks 2-3 (§2.4 "Shadow first"); step 6 of
+ * the rollout flips this with DELEGATION_HUB_IDENTITY_MODE=enforce. */
+function hubIdentityMode(): "warn" | "enforce" {
+  return (process.env.DELEGATION_HUB_IDENTITY_MODE ?? "warn").trim().toLowerCase() === "enforce" ? "enforce" : "warn";
+}
+
+/** Checks 2-3 of §2.4: the deployed project copy must carry the hub identity
+ * (`hub.role: "hub"`, `hub.domain: <hub>`) and a parseable template version. */
+function hubIdentityViolations(hub: string): string[] {
+  const violations: string[] = [];
+  const hubDir = join(workspaceRoot, "Projects", hub);
+  try {
+    const variant = JSON.parse(readFileSync(join(hubDir, "variant.json"), "utf-8")) as Record<string, unknown>;
+    const block = variant["hub"] as Record<string, unknown> | undefined;
+    if (!block || block["role"] !== "hub") {
+      violations.push(`Projects/${hub}/variant.json has no hub block with role "hub"`);
+    } else if (block["domain"] !== hub) {
+      violations.push(`Projects/${hub}/variant.json hub.domain is ${JSON.stringify(block["domain"])}, expected ${hub}`);
+    }
+  } catch {
+    violations.push(`Projects/${hub}/variant.json is missing or unparseable`);
+  }
+  const versionPath = join(hubDir, "template-version.txt");
+  if (!existsSync(versionPath)) {
+    violations.push(`Projects/${hub}/template-version.txt is missing`);
+  } else {
+    const line = readFileSync(versionPath, "utf-8")
+      .split("\n")
+      .find((l) => l.startsWith("version="));
+    const version = line?.slice("version=".length).trim() ?? "";
+    if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
+      violations.push(`Projects/${hub}/template-version.txt version= is not MAJOR.MINOR.PATCH`);
+    }
+  }
+  return violations;
+}
+
+/** §2.4 write-time hub identity. Check 1 enforces now; checks 2-3 warn for one
+ * wave. Never called from validateTicket — read paths must keep serving the
+ * seven legacy governance tickets whose `hub` names a spoke. */
+function assertHubIdentity(hub: string): void {
+  const names = registryHubNames();
+  if (names.length > 0 && !names.includes(hub)) {
+    fail(
+      `refused: '${hub}' is not a hub_topology.hubs[] hub (registry: ${names.join(", ")}) — delegation routes only to a hub`,
+    );
+  }
+  const violations = hubIdentityViolations(hub);
+  if (violations.length === 0) return;
+  if (hubIdentityMode() === "enforce") {
+    fail(`refused: hub identity check failed for '${hub}': ${violations.join("; ")}`);
+  }
+  for (const v of violations) {
+    console.warn(
+      `⚠️  hub identity (shadow, one delivery wave — set DELEGATION_HUB_IDENTITY_MODE=enforce to refuse): ${v}`,
+    );
+  }
+}
+
+/** §2.4 requester stamping: shape, real Projects/<id> child of this root, and
+ * never the target hub itself. Identity is attested, not authenticated. */
+function validateRequester(requester: string, hub: string | undefined): void {
+  if (!/^co-[a-z0-9-]{1,40}$/.test(requester)) {
+    fail(`--requester must match co-<slug> (got: ${requester})`);
+  }
+  if (hub !== undefined && requester === hub) {
+    fail(`--requester must not name the target hub '${hub}' — a spoke never delegates to itself`);
+  }
+  const projectDir = join(workspaceRoot, "Projects", requester);
+  if (!existsSync(projectDir)) {
+    fail(`--requester '${requester}' has no Projects/${requester} directory in this workspace root`);
+  }
+  const projectsRoot = realpathSync(join(workspaceRoot, "Projects"));
+  const real = realpathSync(projectDir);
+  const rel = relative(projectsRoot, real);
+  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) {
+    fail(`--requester '${requester}' does not resolve to a real path inside Projects/`);
+  }
+}
+
+function failRefusal(err: ChangeRequestRefusedError): never {
+  console.error(`❌ change-request refused [${err.code}]: ${err.message}`);
+  process.exit(1);
+}
+
 const [, , cmd, ...rest] = process.argv;
 
 const BOOLEAN_FLAGS = new Set([
@@ -249,6 +402,7 @@ const BOOLEAN_FLAGS = new Set([
   "allow-duplicate",
   "dry-run",
   "absent-only",
+  "touches-auth-surface",
 ]);
 
 function parseFlags(args: string[]): { positional: string[]; flags: Record<string, string | boolean> } {
@@ -532,12 +686,16 @@ try {
       // what the hash chain exists to catch.
       const hubFlag = flags.hub;
       let hubName: string | undefined;
+      let hubState: ReturnType<typeof readState> = null;
       if (hubFlag !== undefined) {
         hubName = String(hubFlag);
         if (!/^co-[a-z0-9-]{1,40}$/.test(hubName)) {
           fail(`--hub must match co-<slug> (got: ${hubFlag})`);
         }
-        const hubState = (() => {
+        // v1.22.0 (§2.4): write-time hub identity — registry membership now,
+        // variant.json/template-version as WARN for one delivery wave.
+        assertHubIdentity(hubName);
+        hubState = (() => {
           try {
             return readState(join(workspaceRoot, "Projects", hubName), hubName);
           } catch (err) {
@@ -545,18 +703,64 @@ try {
             throw err;
           }
         })();
-        if (hubState) {
+        // v1.22.0 (§3.2): filing admission is not execution admission. Only a
+        // live UNAVAILABLE declaration refuses; an expired lease, a null
+        // operational_state or an absent file are NOT-ATTESTED — the ticket
+        // queues and execution/approval stay refused by their own consumers.
+        if (hubState !== null && effectiveFilingState(hubState) === "refused") {
+          const expired =
+            hubState.operational_state !== "UNAVAILABLE"
+              ? ` (declared ${hubState.operational_state} on an EXPIRED TTL lease until ${hubState.ttl_lease?.expires_at ?? "?"})`
+              : "";
+          fail(
+            `refused: hub '${hubName}' is UNAVAILABLE${expired} — delegated ticket creation is blocked (design §3.4). Next declaration or probe re-opens the channel`,
+          );
+        }
+        if (hubState !== null) {
           const effective = effectiveOperationalState(hubState);
-          if (effective === "UNAVAILABLE") {
-            const expired =
-              hubState.operational_state !== "UNAVAILABLE"
-                ? ` (declared ${hubState.operational_state} on an EXPIRED TTL lease until ${hubState.ttl_lease?.expires_at ?? "?"})`
-                : "";
-            fail(
-              `refused: hub '${hubName}' is UNAVAILABLE${expired} — delegated ticket creation is blocked (design §3.4). Next declaration or probe re-opens the channel`,
+          if (effective !== "AVAILABLE" && effective !== "DEGRADED") {
+            console.error(
+              `ℹ️  hub '${hubName}' is NOT-ATTESTED — the ticket is queued; execution and approval stay refused until a declaration`,
             );
           }
+        } else {
+          console.error(
+            `ℹ️  hub '${hubName}' has no state file (NOT-ATTESTED) — the ticket is queued; execution and approval stay refused until a declaration`,
+          );
         }
+      }
+      // v1.22.0 (§2.4): --requester stamps delegation.requesting_project and is
+      // the only signal that this ticket carries an approval gate. A create-time
+      // --private-ref has no change_request block to live in — refuse it loudly
+      // rather than silently dropping the operator's prose.
+      if (flags["private-ref"] !== undefined) {
+        fail(
+          "refused: --private-ref belongs to `change-request file` (a create-time delegation has no change_request block)",
+        );
+      }
+      const requesterFlag = flags.requester;
+      let requester: string | undefined;
+      if (requesterFlag !== undefined) {
+        if (typeof requesterFlag !== "string") fail("--requester requires a project id: --requester co-<slug>");
+        if (hubName === undefined) fail("--requester requires --hub <hub> — a delegation ticket names its target hub");
+        validateRequester(requesterFlag, hubName);
+        requester = requesterFlag;
+      }
+      // v1.23.0 (§6.1 / ADR-0103 Amendment 1 A1.2): --parent-ticket links a
+      // Path-two review ticket to the open Path-one delegation. Shape here;
+      // existence + Path-one identity are the store's write-time checks.
+      const parentFlag = flags["parent-ticket"];
+      let parentTicket: string | undefined;
+      if (parentFlag !== undefined) {
+        if (typeof parentFlag !== "string")
+          fail("--parent-ticket requires a ticket id: --parent-ticket T-YYYYMMDD-NNN");
+        if (!/^[TU]-\d{8}-\d{3,4}$/.test(parentFlag)) {
+          fail(`--parent-ticket must be a ticket id (T-/U-YYYYMMDD-NNN), got: ${parentFlag}`);
+        }
+        if (requester === undefined) {
+          fail("--parent-ticket requires --requester — parent_ticket lives in the delegation block");
+        }
+        parentTicket = parentFlag;
       }
       const notBeforeFlag = flags["not-before"];
       if (notBeforeFlag !== undefined) {
@@ -579,7 +783,7 @@ try {
         const title = positional[0];
         if (!title)
           fail(
-            'usage: ticket.ts create --manual "<title>" [--priority low|normal|high|urgent] [--priority-alias P0|P1|P2|P3] [--not-before YYYY-MM-DD] [--hub co-<slug>] [--description "<text>"] [--allow-duplicate]',
+            'usage: ticket.ts create --manual "<title>" [--priority low|normal|high|urgent] [--priority-alias P0|P1|P2|P3] [--not-before YYYY-MM-DD] [--hub co-<slug> [--requester co-<slug> [--parent-ticket T-YYYYMMDD-NNN]]] [--description "<text>"] [--allow-duplicate]',
           );
         // v1.18.0 (T-20261129-013): --description carries the multi-paragraph
         // manual-ticket context as one quoted argv element (literal newlines are
@@ -601,17 +805,30 @@ try {
         // legitimate re-file-after-archive case.
         const t = createTicket(
           governanceDir,
-          { kind: "manual", title, priority, not_before: notBefore, hub: hubName, description },
-          { allowDuplicate: flags["allow-duplicate"] === true, contentReceipts: contentReceipts(rest) },
+          {
+            kind: "manual",
+            title,
+            priority,
+            not_before: notBefore,
+            hub: hubName,
+            requester,
+            parentTicket,
+            description,
+          },
+          {
+            allowDuplicate: flags["allow-duplicate"] === true,
+            contentReceipts: contentReceipts(rest),
+            registryHubs: registryHubNames(),
+          },
         );
         console.log(
-          `✅ Created manual ticket ${t.id}: ${title}${notBefore ? ` (not before ${notBefore})` : ""}${hubName ? ` (hub ${hubName})` : ""}`,
+          `✅ Created manual ticket ${t.id}: ${title}${notBefore ? ` (not before ${notBefore})` : ""}${hubName ? ` (hub ${hubName})` : ""}${requester ? ` (requester ${requester})` : ""}`,
         );
       } else {
         const serviceId = positional[0];
         if (!serviceId)
           fail(
-            'usage: ticket.ts create <service-id> [--priority ...] [--priority-alias P0|P1|P2|P3] [--inputs \'{"k":"v"}\'] [--hub co-<slug>]',
+            'usage: ticket.ts create <service-id> [--priority ...] [--priority-alias P0|P1|P2|P3] [--inputs \'{"k":"v"}\'] [--hub co-<slug> [--requester co-<slug> [--parent-ticket T-YYYYMMDD-NNN]]]',
           );
         const catalog = loadCatalog(catalogPath);
         if (!catalog.services.some((s) => s.id === serviceId))
@@ -626,8 +843,12 @@ try {
         }
         const t = createTicket(
           ticketsDir,
-          { kind: "service", service: serviceId, priority, inputs, hub: hubName },
-          { allowDuplicate: flags["allow-duplicate"] === true, contentReceipts: contentReceipts(rest) },
+          { kind: "service", service: serviceId, priority, inputs, hub: hubName, requester, parentTicket },
+          {
+            allowDuplicate: flags["allow-duplicate"] === true,
+            contentReceipts: contentReceipts(rest),
+            registryHubs: registryHubNames(),
+          },
         );
         console.log(`✅ Created service ticket ${t.id} for '${serviceId}'${hubName ? ` (hub ${hubName})` : ""}`);
       }
@@ -776,6 +997,230 @@ try {
       console.log(`✅ ${id}: content receipt recorded`);
       break;
     }
+    case "approval-verify": {
+      // v1.22.0 (§4.8): the read-only proof a spoke runs before the next work
+      // step. Exit 0 only when every condition holds; exit 3 with one stable
+      // code otherwise. An escalated approval verifies identically — the spoke
+      // must not be able to tell which path approved it.
+      const { positional, flags } = parseFlags(rest);
+      const id = positional[0];
+      const project = flags.project;
+      if (!id || typeof project !== "string") {
+        fail("usage: ticket.ts approval-verify <ticket-id> --project <co-spoke> [--sha <hex>]");
+      }
+      const { dir, id: bareId } = resolveTicketDir(id);
+      const ticket = readTicket(dir, bareId);
+      const result = verifyApproval(dir, bareId, {
+        project,
+        sha: typeof flags.sha === "string" ? flags.sha : undefined,
+        hubProjectDir: join(workspaceRoot, "Projects", ticket.hub ?? ""),
+        rootDecisionsDir: join(workspaceRoot, "docs", "decisions"),
+        securityDecisionsDir: join(workspaceRoot, "Projects", "co-security", "docs", "decisions"),
+        registryHubs: registryHubNames(),
+      });
+      if (!result.ok) {
+        console.error(`❌ approval-verify refused [${result.code}]: ${result.detail}`);
+        process.exit(3);
+      }
+      const cr = ticket.delegation!.change_request!;
+      console.log(
+        `✅ ${bareId}: change request ${cr.id} approved by ${cr.approval!.by} (DEC ${cr.approval!.dec_id}, payload ${cr.payload_sha256.slice(0, 12)}…)`,
+      );
+      break;
+    }
+    case "change-request": {
+      // v1.22.0 (design 2026-12-06 §4): the approval gate's write surface. The
+      // hub PM decides; the workspace-root PM only through the 3-day escalation;
+      // never the spoke. Every mutation runs in the store under the shared lock.
+      const [sub, ...args] = rest;
+      const { positional, flags } = parseFlags(args);
+      const id = positional[0];
+      if (!sub || !id) {
+        fail(
+          "usage: ticket.ts change-request <file|review|approve|reject|supersede> <ticket-id> [flags] — design 2026-12-06 §4",
+        );
+      }
+      // QA M-4: --security-decisions-dir is a TEST SEAM only. Honoured solely
+      // when the documented store-root seam (TICKET_WORKSPACE_ROOT) is set;
+      // production derives <workspaceRoot>/Projects/co-security/docs/decisions
+      // and no operator may redirect the co-security DEC lookup.
+      if (flags["security-decisions-dir"] !== undefined) {
+        if (process.env.TICKET_WORKSPACE_ROOT === undefined) {
+          fail(
+            "--security-decisions-dir is a test seam (honoured only when TICKET_WORKSPACE_ROOT is set) — production derives the directory from <workspaceRoot>/Projects/co-security/docs/decisions",
+          );
+        }
+        if (typeof flags["security-decisions-dir"] !== "string") {
+          fail("--security-decisions-dir requires a directory path");
+        }
+      }
+      const { dir, id: bareId } = resolveTicketDir(id);
+      const ticket = readTicket(dir, bareId);
+      if (!ticket.hub) fail(`refused: ${bareId} carries no hub — a change request needs a delegation ticket`);
+      // Hub identity applies to every ticket that can actually carry a CR. A
+      // legacy ticket with a non-hub `hub:` value (the seven P4 tickets) has no
+      // delegation block, so the store's NO_DELEGATION refusal below is the
+      // precise answer rather than a hub-registry error.
+      if (ticket.delegation !== undefined) assertHubIdentity(ticket.hub);
+      const hubProjectDir = join(workspaceRoot, "Projects", ticket.hub);
+      const rootDecisionsDir = join(workspaceRoot, "docs", "decisions");
+      try {
+        switch (sub) {
+          case "file": {
+            const summary = flags["scope-summary"];
+            const paths = flags.paths;
+            if (typeof summary !== "string" || typeof paths !== "string") {
+              fail(
+                'usage: ticket.ts change-request file <id> --scope-summary "<text>" --paths a,b [--touches-auth-surface] [--private-ref PRIV-YYYYMMDD-NN]',
+              );
+            }
+            const t = fileChangeRequest(dir, bareId, {
+              scopeSummary: summary,
+              affectedPaths: paths
+                .split(",")
+                .map((p) => p.trim())
+                .filter((p) => p.length > 0),
+              touchesAuthSurface: flags["touches-auth-surface"] === true,
+              privateRef: typeof flags["private-ref"] === "string" ? flags["private-ref"] : undefined,
+            });
+            const cr = t.delegation!.change_request!;
+            console.log(
+              `✅ ${bareId}: change request ${cr.id} filed (state ${cr.state}, payload ${cr.payload_sha256.slice(0, 12)}…)`,
+            );
+            break;
+          }
+          case "review": {
+            const actor = flags.actor;
+            if (typeof actor !== "string") {
+              fail(
+                "usage: ticket.ts change-request review <id> --actor hub-pm[:<hub>] [--verdict pass|pass_with_conditions|fail --dec-ref DEC-YYYYMMDD-NN [--degraded-capabilities a,b] [--security-decisions-dir <dir>]]",
+              );
+            }
+            const verdict = flags.verdict;
+            if (
+              verdict !== undefined &&
+              verdict !== "pass" &&
+              verdict !== "pass_with_conditions" &&
+              verdict !== "fail"
+            ) {
+              fail(`--verdict must be pass | pass_with_conditions | fail (got: ${verdict})`);
+            }
+            // QA M-1 (§5.4): co-security's own state gates the review and the
+            // read FAILS CLOSED — an unreadable or RECOVERY state maps to
+            // UNAVAILABLE, an absent file to NOT-ATTESTED (null). Neither can
+            // clear an authentication-surface review.
+            const securityHubEffective: "AVAILABLE" | "DEGRADED" | "UNAVAILABLE" | null = (() => {
+              let state: ReturnType<typeof readState>;
+              try {
+                state = readState(join(workspaceRoot, "Projects", "co-security"), "co-security");
+              } catch {
+                return "UNAVAILABLE";
+              }
+              if (state === null) return null;
+              const effective = effectiveOperationalState(state);
+              return effective === "AVAILABLE" || effective === "DEGRADED" ? effective : "UNAVAILABLE";
+            })();
+            // QA H-1 (§4.7): the cited co-security DEC must exist. The
+            // --security-decisions-dir override is a test seam only (guarded at
+            // the top of this case); production uses the derived path.
+            const securityDecisionsDir =
+              typeof flags["security-decisions-dir"] === "string"
+                ? resolve(flags["security-decisions-dir"])
+                : join(workspaceRoot, "Projects", "co-security", "docs", "decisions");
+            const t = reviewChangeRequest(dir, bareId, {
+              actor,
+              verdict: verdict as SecurityVerdict | undefined,
+              decRef: typeof flags["dec-ref"] === "string" ? flags["dec-ref"] : undefined,
+              reviewedSha: typeof flags["reviewed-sha"] === "string" ? flags["reviewed-sha"] : undefined,
+              conditions: typeof flags.conditions === "string" ? flags.conditions : undefined,
+              degradedCapabilities:
+                typeof flags["degraded-capabilities"] === "string"
+                  ? flags["degraded-capabilities"]
+                      .split(",")
+                      .map((c) => c.trim())
+                      .filter((c) => c.length > 0)
+                  : undefined,
+              rejectionReason: typeof flags.reason === "string" ? flags.reason : undefined,
+              rejectionDecId: typeof flags["dec-id"] === "string" ? flags["dec-id"] : undefined,
+              securityHubEffective,
+              securityDecisionsDir,
+            });
+            const cr = t.delegation!.change_request!;
+            console.log(
+              `✅ ${bareId}: change request ${cr.id} -> ${cr.state}${cr.security_review ? ` (verdict ${cr.security_review.verdict}, ${cr.security_review.ref})` : ""}`,
+            );
+            break;
+          }
+          case "approve": {
+            const actor = flags.actor;
+            const decId = flags["dec-id"];
+            if (typeof actor !== "string" || typeof decId !== "string") {
+              fail(
+                'usage: ticket.ts change-request approve <id> --actor <hub-pm[:<hub>]|root-pm> --dec-id DEC-YYYYMMDD-NN [--escalation-reason "<text>"]',
+              );
+            }
+            const parsedActor = parseChangeRequestActor(actor);
+            if (parsedActor === null) fail(`--actor must be hub-pm[:<hub>] | root-pm (got: ${actor})`);
+            const escalated = parsedActor.kind === "root-pm";
+            const escalationReason =
+              typeof flags["escalation-reason"] === "string" ? flags["escalation-reason"] : undefined;
+            if (escalated && escalationReason === undefined) {
+              fail('--escalation-reason "<text>" is required for a root-pm escalation (20-500 chars)');
+            }
+            const input = { actor, decId, hubProjectDir, rootDecisionsDir, escalationReason };
+            const result = escalated
+              ? approveChangeRequestEscalated(dir, bareId, input)
+              : approveChangeRequest(dir, bareId, input);
+            const cr = result.ticket.delegation!.change_request!;
+            if (result.noop) {
+              console.log(
+                `✅ ${bareId}: change request ${cr.id} already approved (no-op, payload ${cr.payload_sha256.slice(0, 12)}…)`,
+              );
+            } else if (escalated) {
+              console.log(
+                `✅ ${bareId}: ESCALATION_ALLOWED — change request ${cr.id} approved by root-pm (DEC ${decId})`,
+              );
+            } else {
+              console.log(`✅ ${bareId}: change request ${cr.id} approved by hub-pm (DEC ${decId})`);
+            }
+            break;
+          }
+          case "reject": {
+            const actor = flags.actor;
+            const reason = flags.reason;
+            const decId = flags["dec-id"];
+            if (typeof actor !== "string" || typeof reason !== "string" || typeof decId !== "string") {
+              fail(
+                'usage: ticket.ts change-request reject <id> --actor hub-pm[:<hub>] --reason "<text>" --dec-id DEC-YYYYMMDD-NN',
+              );
+            }
+            const t = rejectChangeRequest(dir, bareId, { actor, reason, decId, hubProjectDir });
+            const cr = t.delegation!.change_request!;
+            console.log(`✅ ${bareId}: change request ${cr.id} rejected (DEC ${decId})`);
+            break;
+          }
+          case "supersede": {
+            const by = flags.by;
+            if (typeof by !== "string") {
+              fail("usage: ticket.ts change-request supersede <id> --by CR-<ticket-id>-<nn>");
+            }
+            const t = supersedeChangeRequest(dir, bareId, {
+              by,
+              actor: typeof flags.actor === "string" ? flags.actor : undefined,
+            });
+            const cr = t.delegation!.change_request!;
+            console.log(`✅ ${bareId}: change request ${cr.id} superseded by ${cr.superseded_by}`);
+            break;
+          }
+          default:
+            fail(`unknown change-request subcommand: ${sub} (expected file|review|approve|reject|supersede)`);
+        }
+      } catch (err) {
+        if (err instanceof ChangeRequestRefusedError) failRefusal(err);
+        throw err;
+      }
+      break;
+    }
     case "show": {
       const { positional } = parseFlags(rest);
       const id = positional[0];
@@ -803,6 +1248,27 @@ try {
       if (ticket.sev) console.log(`   Sev: ${ticket.sev}`);
       if (ticket.blocked_reason) console.log(`   Blocked: ${ticket.blocked_reason}`);
       if (ticket.hub) console.log(`   Hub: ${ticket.hub}`);
+      // v1.22.0: the delegation / change-request state, so a drill or a human
+      // reads the gate without opening the YAML.
+      if (ticket.delegation) {
+        console.log(
+          `   Delegation: ${ticket.delegation.requesting_project}${ticket.delegation.parent_ticket ? ` (parent ${ticket.delegation.parent_ticket})` : ""}`,
+        );
+        const cr = ticket.delegation.change_request;
+        if (cr) {
+          const tail = cr.approval
+            ? ` — approved by ${cr.approval.by} (${cr.approval.dec_id})`
+            : cr.rejection
+              ? ` — rejected (${cr.rejection.dec_id})`
+              : cr.superseded_by
+                ? ` — superseded by ${cr.superseded_by}`
+                : "";
+          console.log(`   Change request: ${cr.id} [${cr.state}] payload ${cr.payload_sha256.slice(0, 12)}…${tail}`);
+          if (cr.security_review) {
+            console.log(`   Security review: ${cr.security_review.verdict} (${cr.security_review.ref})`);
+          }
+        }
+      }
       if (ticket.kind === "service") {
         console.log(`   Service: ${ticket.service}`);
       } else {
@@ -1103,6 +1569,34 @@ try {
           `\n${archivedCount} archived ticket(s) in tickets/archive and tickets/governance/archive — list with 'list --archived'.`,
         );
       }
+      // v1.22.0 (design 2026-12-06 §3.3): delegation queue depth — report-only.
+      // A dead hub accumulates a visible backlog instead of a silent one; the
+      // age is measured from the ticket's last transition into waiting.
+      const delegationTickets = [...listTickets(ticketsDir), ...listTickets(governanceDir)].filter(
+        (t) => t.hub !== undefined,
+      );
+      const waitingByHub = new Map<string, Ticket[]>();
+      for (const t of delegationTickets) {
+        if (t.status !== "waiting") continue;
+        const rows = waitingByHub.get(t.hub!) ?? [];
+        rows.push(t);
+        waitingByHub.set(t.hub!, rows);
+      }
+      const queueHubs = [...new Set([...registryHubNames(), ...waitingByHub.keys()])].sort();
+      console.log("\nDelegation queue depth (status waiting, report-only):");
+      if (queueHubs.length === 0) console.log("  (no registry hubs and no waiting delegation ticket)");
+      for (const hub of queueHubs) {
+        const rows = waitingByHub.get(hub) ?? [];
+        if (rows.length === 0) {
+          console.log(`  ${hub}: 0 waiting`);
+          continue;
+        }
+        const oldestAt = rows
+          .map((t) => [...t.history].reverse().find((h) => !isActionEntry(h) && h.to === "waiting")?.at ?? t.created_at)
+          .sort()[0];
+        const ageHours = Math.floor((Date.now() - Date.parse(oldestAt)) / 3_600_000);
+        console.log(`  ${hub}: ${rows.length} waiting (oldest ${ageHours}h)`);
+      }
       // v1.23.0 (spec 2026-12-06-ticket-completion-evidence §3.6): completion-evidence
       // visibility — report-only, never mutates, never changes the exit code. A done
       // ticket with no evidence was closed by a non-gated path (a direct moveTicket
@@ -1360,7 +1854,7 @@ ${lanes
     }
     default:
       console.log(
-        "usage: bun scripts/ticket.ts <create|list|show|next|move|content-ack|triage|resolve|reprioritize|board|reconcile|doctor|archive|restore-file|mirror-store|repair-history> ...",
+        "usage: bun scripts/ticket.ts <create|list|show|next|move|content-ack|triage|resolve|reprioritize|change-request|approval-verify|board|reconcile|doctor|archive|restore-file|mirror-store|repair-history> ...",
       );
       process.exit(cmd ? 1 : 0);
   }

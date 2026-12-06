@@ -4860,6 +4860,15 @@
       "last_updated": "2026-12-06"
     },
     {
+      "id": "2026-12-06-spoke-delegation-improvement-gate-design",
+      "title": "spoke delegation improvement gate design",
+      "file": "docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md",
+      "status": "approved",
+      "source": "architect",
+      "created": "2026-12-06",
+      "last_updated": "2026-12-06"
+    },
+    {
       "id": "2026-12-06-ticket-completion-evidence-design",
       "title": "ticket completion evidence design",
       "file": "docs/designs/2026-12-06-ticket-completion-evidence-design.md",

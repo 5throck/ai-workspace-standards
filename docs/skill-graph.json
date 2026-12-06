@@ -3144,6 +3144,11 @@
       "layer": "L0"
     },
     {
+      "id": "dec:DEC-20261206-04",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
       "id": "doc:AGENTS.md",
       "type": "doc",
       "layer": "L0"
@@ -4494,6 +4499,11 @@
       "layer": "variant:co-security"
     },
     {
+      "id": "gate.co-security.DG-DELEGATION-CHANGE-01",
+      "type": "decision_gate",
+      "layer": "variant:co-security"
+    },
+    {
       "id": "gate.co-security.DG-NETWORK-01",
       "type": "decision_gate",
       "layer": "variant:co-security"
@@ -4577,6 +4587,11 @@
       "id": "output_type.change_readiness_map",
       "type": "output_type",
       "layer": "variant:co-hr"
+    },
+    {
+      "id": "output_type.change_request_payload",
+      "type": "output_type",
+      "layer": "variant:co-security"
     },
     {
       "id": "output_type.change_roadmap",
@@ -9046,8 +9061,8 @@
       "name": "delegate-to-hub",
       "scope": "root",
       "capability": "delegate-to-hub",
-      "content_hash": "39a0624ebb24f063",
-      "version": "1.1.0",
+      "content_hash": "712e11b4d77f300e",
+      "version": "1.2.0",
       "mirrors": [
         "skills/delegate-to-hub/SKILL.md",
         "templates/common/skills/delegate-to-hub/SKILL.md",
@@ -12972,6 +12987,12 @@
     {
       "type": "cites_skill",
       "from": "dec:DEC-20261206-03",
+      "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "cites_skill",
+      "from": "dec:DEC-20261206-04",
       "to": "skill:common/decision-record",
       "source": "skills_used"
     },
@@ -19099,6 +19120,12 @@
       "type": "decides_on",
       "from": "gate.co-security.DG-AUTH-01",
       "to": "output_type.engagement_scope",
+      "source": "decision_model"
+    },
+    {
+      "type": "decides_on",
+      "from": "gate.co-security.DG-DELEGATION-CHANGE-01",
+      "to": "output_type.change_request_payload",
       "source": "decision_model"
     },
     {
@@ -35412,6 +35439,12 @@
       "type": "gated_by",
       "from": "stage.co-security.S1",
       "to": "gate.co-security.DG-AUTH-01",
+      "source": "decision_model"
+    },
+    {
+      "type": "gated_by",
+      "from": "stage.co-security.S1",
+      "to": "gate.co-security.DG-DELEGATION-CHANGE-01",
       "source": "decision_model"
     },
     {

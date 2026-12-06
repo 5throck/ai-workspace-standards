@@ -646,6 +646,30 @@ describe('hub-probe (read-only, design §3.5)', () => {
     expect(text).toMatch(/operational_state \(declared\): AVAILABLE/);
   });
 
+  test('NOT-ATTESTED: an absent state file WARNs (never FAILs) and reports filing vs execution distinctly (v1.4.0)', () => {
+    const r = runProbe(['co-probe'], root);
+    expectExit(r, 0, 'probe absent state file');
+    expect(r.out).toMatch(/MATCH/);
+    expect(r.out).toMatch(/NOT-ATTESTED/);
+    const text = readFileSync(join(root, 'docs', 'reports', `${kstDate()}-hub-probe-co-probe.md`), 'utf-8');
+    expect(text).toMatch(/Verdict\*\*: MATCH/); // WARN never flips the verdict
+    expect(text).toMatch(/state file: absent/);
+    expect(text).toMatch(/effective: NOT-ATTESTED \(filing open\/queued, execution refused\)/);
+    expect(text).toMatch(/## Warnings/);
+    expect(text).toMatch(/declare co-probe AVAILABLE --actor hub-pm/);
+  });
+
+  test('bootstrap_state null is an informational note, not a WARN (a declared existing checkout never validates)', () => {
+    initStateFile(hubDir, 'co-probe', { actor: 'user', remote: 'r', sha: 'a'.repeat(40), at: NOW });
+    applyTransition(hubDir, 'co-probe', { kind: 'operational', to: 'AVAILABLE', actor: 'hub-pm', reason: 'declare', at: NOW });
+    const r = runProbe(['co-probe'], root);
+    expectExit(r, 0, 'probe declared checkout');
+    const text = readFileSync(join(root, 'docs', 'reports', `${kstDate()}-hub-probe-co-probe.md`), 'utf-8');
+    expect(text).toMatch(/bootstrap_state: null \(informational — the clone predates the Phase 3\.5 bootstrap flow/);
+    expect(text).toMatch(/effective: AVAILABLE \(filing open\/queued, execution allowed\)/);
+    expect(text).not.toMatch(/## Warnings/);
+  });
+
   test('MATCH survives the drill false-positive classes: root-only _test-* fixtures + scrub-only comment divergence (v1.2.0 probe)', () => {
     initStateFile(hubDir, 'co-probe', { actor: 'user', remote: 'r', sha: 'a'.repeat(40), at: NOW });
     applyTransition(hubDir, 'co-probe', { kind: 'bootstrap', to: 'BOOTSTRAPPED', actor: 'hub-bootstrap', reason: 'clone', at: NOW });
@@ -810,13 +834,18 @@ describe('ticket.ts create --hub (UNAVAILABLE refusal, design §4.5)', () => {
     expect(readdirSync(join(root, 'tickets', 'governance')).filter(f => f.endsWith('.yaml'))).toEqual([]);
   });
 
-  test('expired lease on a declared AVAILABLE hub reads UNAVAILABLE and refuses', () => {
+  test('expired lease on a declared AVAILABLE hub is NOT-ATTESTED: filing queues (design 2026-12-06 §3.2, N5)', () => {
     const hubDir = join(root, 'Projects', 'co-stale');
     mkdirSync(hubDir, { recursive: true });
+    // Guard the fixture against a temp root that happens to carry no registry:
+    // the pre-2026-12-06 behavior refused here; the approved §3.2 split queues
+    // the filing and refuses execution/approval instead (asserted by the new
+    // change-request suite: HUB_NOT_ATTESTED).
     applyTransition(hubDir, 'co-stale', { kind: 'operational', to: 'AVAILABLE', actor: 'hub-pm', reason: 'up', at: '2026-10-31T00:00:00.000Z' });
     const r = runTicket(['create', '--manual', 'delegation attempt', '--hub', 'co-stale'], root);
-    expectExit(r, 1, 'ticket expired-lease refusal');
-    expect(r.err).toMatch(/EXPIRED TTL lease/);
+    expectExit(r, 0, 'ticket expired-lease queues');
+    expect(r.err).toMatch(/NOT-ATTESTED/);
+    expect(readdirSync(join(root, 'tickets', 'governance')).filter(f => f.endsWith('.yaml'))).toHaveLength(1);
   });
 
   test('absent state file allows; the ticket carries the hub metadata field', () => {
