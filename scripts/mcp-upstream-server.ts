@@ -1,5 +1,13 @@
 #!/usr/bin/env bun
-// @version 1.19.0
+// @version 1.20.0
+// v1.20.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md
+//          §3.2/§3.3): every persisted `U-` ticket literal carries the identity
+//          fingerprint (ticket-schema v1.16.0) — subject = `upstream.dedupe_key` (the
+//          identity the intake already dedupes/merges on), project = the resolved
+//          project key. Hashing the generated boilerplate title instead would declare
+//          every request from one spoke a duplicate of every other. The intake write
+//          path is the only place a U- ticket is materialized; audit-log `dedupe_key`
+//          fields are not ticket records and are untouched.
 // v1.19.0 (2026-12-06, keep disposition QA): delivery-manifest file lookup
 //          uses the shared schema-aware parser and rejects unsupported future
 //          schemas instead of treating them as empty delivery records.
@@ -217,7 +225,12 @@ import {
   storeScanDirs,
 } from "./helpers/ticket-store.ts";
 import { kstDate, kstIso } from "./helpers/kst-time.ts";
-import { upstreamIdentitySource, resolvePriorityInput, type UpstreamIdentitySource } from "./helpers/ticket-schema.ts";
+import {
+  upstreamIdentitySource,
+  resolvePriorityInput,
+  computeFingerprint,
+  type UpstreamIdentitySource,
+} from "./helpers/ticket-schema.ts";
 import { ReprioritizeRefusedError, type ReprioritizeActor } from "./helpers/reprioritize.ts";
 import { checkTicketContent } from "./lib/ticket-content-runtime.ts";
 import { parseDeliveryManifest, UnsupportedDeliveryManifestVersionError } from "./lib/upgrade-policy.ts";
@@ -233,7 +246,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
 /** T-20261002-008 (M1): single version constant — the @version header above and
  * serverInfo.version must stay identical; a unit test pins the two literals. */
-export const SERVER_VERSION = "1.19.0";
+export const SERVER_VERSION = "1.20.0";
 
 // TEST-ONLY SEAM: UPSTREAM_WORKSPACE_ROOT overrides the workspace root that is otherwise
 // derived from this script's path. It exists so tests can run the real server against a
@@ -1606,6 +1619,11 @@ async function handleCreateRequest(params: unknown, cwd: string, identity: Ident
         history: [{ at: now, from: null, to: status }],
         result: null,
         error: null,
+        // v1.20.0 (spec 2026-12-06-ticket-identity-reconcile §3.2): the identity
+        // fingerprint keys on `upstream.dedupe_key`, not the boilerplate title — the
+        // intake's own dedupe/merge identity is what makes two requests from one spoke
+        // distinguishable after a cross-checkout merge.
+        fingerprint: computeFingerprint({ kind: "manual", upstream: { project, dedupe_key: dedupeHash } }) ?? undefined,
         upstream: upstreamBlock,
       }));
 

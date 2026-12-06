@@ -1,5 +1,30 @@
 #!/usr/bin/env bun
-// @version 1.14.0
+// @version 1.16.0
+// v1.16.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md
+//          §3.2/§3.9): optional `fingerprint?: string` — the immutable identity
+//          projection `sha256:<64 lowercase hex>` over `JSON.stringify([kind,
+//          project, subject])`. Identity, not presentation: `id`, `created_at`,
+//          `history[]` and every mutable lifecycle/metadata field are excluded, so
+//          the value survives a year of transitions and is comparable across
+//          checkouts through git. `subject` = normalized title for a plain manual
+//          ticket (`normalizeIdentityText`: NFKC → lowercase → whitespace-fold), or
+//          `upstream.dedupe_key` for an upstream ticket (boilerplate upstream titles
+//          would otherwise collapse every request from one spoke into one identity);
+//          `project` = `upstream?.project ?? "-"`. Minted for `kind: manual` only —
+//          service tickets are gitignored instance records that never cross a
+//          machine boundary. Validated-when-present (`^sha256:[0-9a-f]{64}$`), so
+//          absence stays valid on every existing and archived ticket and
+//          CURRENT_SCHEMA_VERSION stays 1 (no migration). Never recomputed by move,
+//          evidence, reprioritize, archive, restore or reconcile.
+// v1.15.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-completion-evidence-design.md
+//          §3.1): optional `evidence?: string[]` on Ticket — one entry = one executed
+//          check plus its observed outcome ("<check> → <outcome>"), the declared
+//          provenance behind a `done` closure. Validated-when-present on any status and
+//          kind: array of 1-20 entries, each trimmed non-empty and at most 500 chars
+//          (the blocked_reason cap — one entry is one line, not a paragraph). Additive-
+//          optional, so CURRENT_SCHEMA_VERSION stays 1 and no pre-existing or archived
+//          ticket gains a restriction. There is no evidence↔status invariant: a forced
+//          reopen keeps the historical record.
 // v1.14.0 (2026-12-02): optional content acknowledgement and override metadata.
 // v1.13.0 (2026-11-29, T-20261129-013 — spec
 //          docs/designs/2026-11-29-ticket-manual-description-design.md, DEC-20261129-002):
@@ -81,6 +106,8 @@
 // ticket-schema.ts — Pure schema types, state machine, and validation for the
 // Phase A Service Ticket + Kanban system. No file I/O here (see ticket-store.ts).
 // Design: docs/archive/superpowers/specs/2026-07-16-service-ticket-kanban-design.md
+
+import { createHash } from "node:crypto";
 
 export const CURRENT_SCHEMA_VERSION = 1;
 
@@ -175,6 +202,79 @@ export function isActionEntry(e: HistoryRecord): e is ActionHistoryEntry {
   return typeof (e as ActionHistoryEntry).action === "string";
 }
 
+// ── v1.16.0: identity fingerprint (spec 2026-12-06-ticket-identity-reconcile §3.2) ──
+// The identity that must survive a git merge between two checkouts. Deliberately
+// NOT a full-file hash (every transition rewrites the file) and NOT title-only
+// (two spokes could file the same sentence). `JSON.stringify` over a fixed
+// 3-element array is the canonical form: element order is fixed and JSON escaping
+// means a title containing `|`, quotes or control characters cannot forge a tuple
+// boundary — no slot is concatenated with a delimiter.
+
+/** Stored form: 71 chars, self-describing, exact to validate. Lowercase hex only, so
+ * two writers can never produce two spellings of one hash. The prefix is the
+ * algorithm version — a changed projection uses a new prefix and a migration spec,
+ * never a silent recompute. */
+export const FINGERPRINT_PATTERN = /^sha256:[0-9a-f]{64}$/;
+
+/** Abbreviated display form, `sha256:5f1d…c9a2` — the ONLY form that may appear in
+ * prose (a history `reason`, a report line). The stored `fingerprint` field keeps the
+ * full value; prose must not, because a bare 64-hex run is exactly the shape the
+ * ADR-0110 content classifier flags as `P:long-hex` (amendment §12.6). */
+export function shortFingerprint(fingerprint: string): string {
+  return fingerprint.length > 20 ? `${fingerprint.slice(0, 12)}…${fingerprint.slice(-4)}` : fingerprint;
+}
+
+/** The identity text normalization, applied in this order (§3.2):
+ * 1. non-string or empty-after-step-4 → null (`unfingerprintable`).
+ * 2. NFKC — fold compatibility forms (fullwidth ASCII, ligatures) so visually
+ *    equivalent text hashes equally across input methods.
+ * 3. `toLowerCase()` — full Unicode simple lowercase, deliberately NOT
+ *    `toLocaleLowerCase()`: locale-sensitive casing (the Turkish dotted/dotless `i`)
+ *    would make a stored identity depend on the machine's locale.
+ * 4. collapse every Unicode whitespace run (space, tab, newline, NBSP, U+3000) to one
+ *    ASCII space, then trim — a YAML `>-` folded scalar and its re-rendered form must
+ *    agree. Punctuation, accents, emoji and length are NOT normalized: each would
+ *    silently widen the duplicate class. */
+export function normalizeIdentityText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim();
+  return normalized === "" ? null : normalized;
+}
+
+/** The identity-bearing subset of a ticket the fingerprint is computed from. */
+export interface FingerprintInput {
+  kind: Kind;
+  title?: string;
+  upstream?: { project?: string; dedupe_key?: string };
+}
+
+/** The `subject` slot (§3.2): an upstream ticket is keyed on `upstream.dedupe_key`
+ * — the identity its intake already trusts — because upstream titles are generated
+ * boilerplate (`"Upstream request from co-deck"`), and hashing the title would
+ * declare every request from one spoke a duplicate of every other. A plain manual
+ * ticket is keyed on its normalized title. null = unfingerprintable. */
+export function identitySubject(t: FingerprintInput): string | null {
+  if (t.upstream !== undefined) {
+    const key = t.upstream.dedupe_key;
+    return typeof key === "string" && key.trim() !== "" ? key.trim() : null;
+  }
+  return normalizeIdentityText(t.title);
+}
+
+/** `"sha256:" + lowercase_hex(sha256(JSON.stringify([kind, project, subject])))`.
+ * The `project` slot uses `"-"` for a plain manual ticket: the sentinel cannot match
+ * either legal project namespace, so a plain ticket can never collide with a
+ * project-scoped one. Returns null when no usable subject exists (unfingerprintable
+ * — never a hash of an empty string). */
+export function computeFingerprint(t: FingerprintInput): string | null {
+  const subject = identitySubject(t);
+  if (subject === null) return null;
+  const project = typeof t.upstream?.project === "string" && t.upstream.project !== "" ? t.upstream.project : "-";
+  return `sha256:${createHash("sha256")
+    .update(JSON.stringify([t.kind, project, subject]), "utf-8")
+    .digest("hex")}`;
+}
+
 export interface UpstreamBlock {
   project: string; // e.g. "co-work" — server-derived
   variant: string | null; // from project's template-version.txt (root; legacy .claude/ accepted)
@@ -226,6 +326,19 @@ export interface Ticket {
    * manual CLI path writes it; the service path keeps `inputs.description`;
    * `upstream.symptom` remains the canonical symptom surface (Q3, DEC-20261129-002). */
   description?: string;
+  /** v1.15.0 (spec 2026-12-06-ticket-completion-evidence §3.1): declared checks
+   * behind a `done` closure, written by `ticket.ts move <id> done
+   * --evidence "<check> → <outcome>"` (repeatable). One entry per executed check,
+   * up to 20 entries of ≤500 chars. Additive-optional — a ticket without the
+   * field parses exactly as before (`CURRENT_SCHEMA_VERSION` stays 1). Records
+   * claimed checks; it does not verify them (design §3.4). */
+  evidence?: string[];
+  /** v1.16.0 (spec 2026-12-06-ticket-identity-reconcile §3.2): the immutable
+   * identity projection `sha256:<64 lowercase hex>` — written once at create/intake
+   * (manual tickets only) and never recomputed by move, evidence, reprioritize,
+   * archive, restore or reconcile. Optional: absence stays valid on every existing
+   * and archived ticket (`CURRENT_SCHEMA_VERSION` stays 1). See computeFingerprint. */
+  fingerprint?: string;
   /** Failure-retry count — derivable from history: every failed → waiting
    *  transition is one retry. validateTicket enforces the equality so the
    *  field cannot drift into unmaintained state (T-20260917-003). */
@@ -454,6 +567,34 @@ export function validateTicket(obj: unknown): asserts obj is Ticket {
     (typeof t.description !== "string" || t.description.trim() === "" || t.description.length > 2000)
   ) {
     fail("ticket.description must be a non-empty string of at most 2000 chars");
+  }
+  // v1.15.0 (spec 2026-12-06-ticket-completion-evidence §3.1): optional completion
+  // evidence — validated whenever present, any status/kind (a forced reopen keeps the
+  // historical record). The 500-char cap follows blocked_reason: one entry is one
+  // line, not a paragraph; the 20-entry cap bounds YAML size and doctor output.
+  if (t.evidence !== undefined) {
+    if (!Array.isArray(t.evidence)) fail("ticket.evidence must be an array of 1-20 strings");
+    if (t.evidence.length < 1 || t.evidence.length > 20) {
+      fail(`ticket.evidence must have 1-20 entries (got: ${t.evidence.length})`);
+    }
+    for (let i = 0; i < t.evidence.length; i++) {
+      const entry = t.evidence[i];
+      if (typeof entry !== "string") fail(`ticket.evidence[${i}] must be a string`);
+      const trimmed = entry.trim();
+      if (trimmed === "") fail(`ticket.evidence[${i}] must be a non-empty string`);
+      if (trimmed.length > 500) {
+        fail(`ticket.evidence[${i}] must be at most 500 chars after trim (got: ${trimmed.length})`);
+      }
+    }
+  }
+  // v1.16.0 (spec 2026-12-06-ticket-identity-reconcile §3.2/§3.9): optional identity
+  // fingerprint — validated whenever present so a hand-written or mis-spelled value
+  // can never enter the store; absence stays valid on every existing and archived
+  // ticket (no migration, CURRENT_SCHEMA_VERSION stays 1).
+  if (t.fingerprint !== undefined) {
+    if (typeof t.fingerprint !== "string" || !FINGERPRINT_PATTERN.test(t.fingerprint)) {
+      fail(`ticket.fingerprint must match ^sha256:[0-9a-f]{64}$ (got: ${JSON.stringify(t.fingerprint)})`);
+    }
   }
   if (typeof t.attempts !== "number" || t.attempts < 0) fail("ticket.attempts must be a non-negative number");
   if (t.not_before !== undefined && (typeof t.not_before !== "string" || !ISO_DATE_PATTERN.test(t.not_before))) {

@@ -1,7 +1,14 @@
 /**
  * Ticket content classification for ADR-0110.
  * Findings contain locations and metadata only, never the matching text.
- * @version 1.0.0
+ * @version 1.1.0
+ * v1.1.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-completion-evidence-design.md):
+ *   `evidence` joins the scanned free-text surfaces. Completion evidence is
+ *   operator/agent prose written on the done transition, and governance tickets are
+ *   git-tracked, so an unclassified evidence string could carry a secret into git with
+ *   no block and no receipt. Array leaves are walked as `evidence[i]` by the existing
+ *   textLeaves() recursion, so the P:/K:/D: rules and receipt grammar reach it exactly
+ *   as they reach `result` — no separate code path.
  */
 // @l2-propagate: false
 
@@ -158,10 +165,10 @@ function textLeaves(value: unknown, path: string, out: Array<[string, string]>):
   }
 }
 
-/** Classify only free-text surfaces. Inputs and upstream are scanned recursively. */
+/** Classify only free-text surfaces. Inputs, upstream and evidence are scanned recursively. */
 export function classifyTicketContent(ticket: Record<string, unknown>, terms: SensitiveTerm[] = []): ContentFinding[] {
   const leaves: Array<[string, string]> = [];
-  for (const key of ["title", "description", "inputs", "result", "error", "blocked_reason", "upstream"]) {
+  for (const key of ["title", "description", "inputs", "result", "error", "blocked_reason", "evidence", "upstream"]) {
     textLeaves(ticket[key], key, leaves);
   }
   if (Array.isArray(ticket.history)) {
