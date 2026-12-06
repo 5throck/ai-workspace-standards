@@ -5,6 +5,7 @@ All notable changes to the template variants are documented here.
 > Release-cut rule (T-20261129-010): when `templates/VERSION` bumps, the corresponding section must be cut from [Unreleased] in the same train.
 
 ## [Unreleased]
+- **[2026-12-06]**: fix(co-design): **input padding token split (x/y) ported from the project's landed 2026-11-29 token work.** `component.input.padding-x` = `var(--spacing-md)` and `padding-y` = `var(--spacing-sm)`; `playground/src/style.css` now uses `padding: var(--input-padding-y) var(--input-padding-x)`. The legacy `padding` token is retained for backward compatibility. Template-side port only so the co-design 0.33.0 project upgrade no longer rewrites the project's token split; no live project upgrade in this PR. | automation-engineer |
 
 ## [0.33.0] - 2026-12-06
 - **[2026-12-06]**: project-preserving upgrade dispositions — delivered readers (`templates/common/scripts/agent-lifecycle-audit.ts` 1.11.0, `templates/common/scripts/dev-sync.ts` 1.61.2, `templates/common/scripts/lib/upgrade-policy.ts` 1.63.0): v1/v2/v3 delivery-manifest parsing, schema-aware fail-closed readers, and key-canonical keep-review hashing. No project behavior changes until an upgrade runs. | automation-engineer |

@@ -193,7 +193,7 @@ a {
 
 .pg-field .pg-input {
   min-height: var(--target-size);
-  padding: var(--input-padding);
+  padding: var(--input-padding-y) var(--input-padding-x);
   font: inherit;
   color: var(--input-fg);
   background: var(--input-bg);
