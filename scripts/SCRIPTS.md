@@ -69,7 +69,7 @@ Their absence from the table is policy-consistent, not an oversight.
 | `lib/dev-sync-lock.ts` | L0 | 1.0.0 | active | — | — | L0+L1 | — |
 | `helpers/trail-mcp.ts` | L0 | 1.0.0 | active | — | — | L0 | — |
 | `helpers/clear-delivery-tombstone.ts` | L0 | 1.0.0 | active | — | — | L0 | — |
-| `retract-delivery-tombstone.ts` | L0 | 1.1.0 | active | — | — | L0 | — |
+| `retract-delivery-tombstone.ts` | L0 | 1.2.0 | active | — | — | L0 | — |
 | `helpers/agent-frontmatter-equivalence.ts` | L0 | 1.0.0 | active | — | — | L0 | — |
 | `helpers/sanitize-strings.ts` | L0+L1 | 1.0.0 | active | New (2026-12-05, CodeQL fleet-wide sanitization fixes): fixed-point HTML-comment/tag/script-block stripping and a backslash-then-quote string escaper, shared by agent-lifecycle-audit.ts, readme-lifecycle-audit.ts, lib/skills-used.ts, skill-session-review.ts, migrate-quality-gates.ts, and templates/common/scripts/handbook/*. | — | L0+L1 | — |
 | `ticket-reconcile-report.ts` | L0 | 1.0.0 | active | — | — | L0 | — |
