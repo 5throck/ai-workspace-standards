@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.0.1
+ * @version 1.0.2
+ * v1.0.2 (2026-12-06, live billing wall on co-deck PR #289 — same shape on co-design #115, co-develop #240, co-deck #287, co-design #113, co-develop #238): the fleet `ci.yml` declares a needs-dependent `Unit Tests (os)` job, which GitHub reports as SKIPPED with `runner_id: null` and zero steps. The v1.0.1 all-jobs predicate required `runner_id === 0`, so a single skipped job made `every()` false and the gate could NEVER return BILLING_WALL for any project with a needs-dependent job. Fail-closed argument: a job that actually ran always carries at least one step, so a null/undefined runner_id on a zero-step job means "never assigned a runner" — null is now read as 0 instead of a sentinel that breaks `every()`. The zero-steps requirement is unchanged, so a started-and-failed check still refuses. Also fixes the live PR fetch on gh 2.106.1: `baseRepository` is not a `gh pr view --json` field (unknown field → exit 3) and `headRepository` carries no `owner` block, so the fork refusal never fired; base/head repository refs now come from `gh api repos/<repo>/pulls/<n>`. Verdict logic is unchanged.
  * v1.0.1 (2026-12-06, live billing wall on co-security PR #186): accept a `failure` workflow run whose jobs all carry runner_id 0 and zero steps as never-started wall evidence (GitHub does not always report `startup_failure`), and exempt those check-run names from the started-red arm. A check that actually ran still refuses.
  * @status active
  *
@@ -67,6 +68,42 @@ export type GhPr = {
   commits?: Array<{ authors?: Array<{ login?: string | null; name?: string | null }> }>;
   files?: Array<{ path: string }>;
 };
+
+/** Repository ref shape returned inside `gh api repos/<repo>/pulls/<n>` `base.repo` / `head.repo`. */
+export type PullRepoRef = { owner?: { login?: string }; name?: string } | null;
+
+/**
+ * Fields this gate asks `gh pr view --json` for.
+ *
+ * Deliberately excludes `baseRepository`: gh 2.106.1 rejects it as an unknown
+ * field (exit 3) and its `headRepository` carries no `owner` block, so the fork
+ * refusal could never fire from this path. Both refs are supplied instead by
+ * `applyRepositoryRefs()` from the REST pull object.
+ */
+export const PR_VIEW_FIELDS = "number,state,isDraft,mergeable,headRefOid,author,commits,files" as const;
+
+/**
+ * Merge base/head repository refs from `gh api repos/<repo>/pulls/<n>` into a
+ * PR object fetched with {@link PR_VIEW_FIELDS}.
+ *
+ * Values already present on the PR object win field-by-field. `gh pr view`
+ * returns `headRepository` with no `owner` block, so a ref that exists but
+ * carries no owner login still takes the REST owner — otherwise the fork
+ * refusal would silently fail open.
+ */
+export function applyRepositoryRefs(pr: GhPr, pull: { base?: PullRepoRef; head?: PullRepoRef }): GhPr {
+  const fill = (current: PullRepoRef | undefined, rest: PullRepoRef | undefined): PullRepoRef | undefined => {
+    const owner = current?.owner?.login ?? rest?.owner?.login;
+    const name = current?.name ?? rest?.name;
+    if (!owner && !name) return undefined;
+    return { owner: owner ? { login: owner } : undefined, name };
+  };
+  return {
+    ...pr,
+    baseRepository: fill(pr.baseRepository, pull.base) ?? undefined,
+    headRepository: fill(pr.headRepository, pull.head) ?? undefined,
+  };
+}
 
 export type CheckRun = {
   id: number;
@@ -173,7 +210,12 @@ export function detectWall(
     if (run.conclusion !== "startup_failure" && run.conclusion !== "failure") continue;
     const jobs = jobsByRun[String(run.id)] ?? [];
     if (jobs.length === 0) continue;
-    const neverStarted = jobs.every((j) => (j.runner_id ?? -1) === 0 && (j.steps?.length ?? 0) === 0);
+    // `runner_id` is 0 for a job that was queued and never assigned a runner,
+    // and null for a job GitHub skipped (e.g. a needs-dependent job whose
+    // dependency failed). Both are "never started". A job that actually ran
+    // always carries at least one step, so the zero-steps requirement below is
+    // what keeps this fail-closed — not the runner_id sentinel.
+    const neverStarted = jobs.every((j) => (j.runner_id ?? 0) === 0 && (j.steps?.length ?? 0) === 0);
     if (neverStarted) {
       neverStartedRuns.push({ id: run.id, name: run.name ?? String(run.id), jobCount: jobs.length });
       for (const j of jobs) if (j.name) neverStartedJobNames.add(j.name);
@@ -370,15 +412,14 @@ function main(): void {
 
   const prJson = flags["pr-json"]?.[0]
     ? readJson<GhPr>(flags["pr-json"][0])
-    : ghJson<GhPr>([
-        "pr",
-        "view",
-        pr,
-        "--repo",
-        repo,
-        "--json",
-        "number,state,isDraft,mergeable,headRefOid,author,baseRepository,headRepository,commits,files",
-      ]);
+    : ghJson<GhPr>(["pr", "view", pr, "--repo", repo, "--json", PR_VIEW_FIELDS]);
+  // `gh pr view` cannot report the PR's base/head repositories (gh 2.106.1:
+  // `baseRepository` is an unknown field; `headRepository` has no `owner`), and
+  // the fork refusal needs both owners. Fixture mode stays hermetic.
+  if (!flags["pr-json"]?.[0] && (!prJson.baseRepository || !prJson.headRepository)) {
+    const pull = ghJson<{ base?: PullRepoRef; head?: PullRepoRef }>(["api", `repos/${repo}/pulls/${pr}`]);
+    Object.assign(prJson, applyRepositoryRefs(prJson, pull));
+  }
   const sha = prJson.headRefOid;
   if (!sha) die("PR head SHA missing", 3);
 
