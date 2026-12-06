@@ -17,23 +17,48 @@ description: >-
   fallback) therefore trips the corruption detector and FATALs L0->L1
   propagation. Observed 2026-12-06: the merge-gate v1.0.3 PR could not propagate
   a diff using the operator with a zero fallback and had to express it as inline
-  spans; the gate was
-  not weakened. Same day, this very ticket file could not be published until its
-  prose stopped carrying the literal pair, so the false positive is not limited
-  to code fences: any doc or ticket paragraph that names the operator trips it.
-  Proposed fix: make the stripper fence-aware (track fences and skip their
-  contents) or strip whole fenced blocks before matching, keep docOnly scope,
-  and add a unit test with a fenced ts snippet using the operator plus a genuine
-  corruption case that must still fail. Acceptance: a doc with a fenced TS
-  snippet using the operator passes the encoding gate; real mojibake (em-dash
-  replaced by two question marks) in prose still fails; existing tests
-  unchanged.
-status: backlog
+  spans; the gate was not weakened. Same day, this very ticket file could not be
+  published until its prose stopped carrying the literal pair, so the false
+  positive is not limited to code fences: any doc or ticket paragraph that names
+  the operator trips it. Proposed fix: make the stripper fence-aware (track
+  fences and skip their contents) or strip whole fenced blocks before matching,
+  keep docOnly scope, and add a unit test with a fenced ts snippet using the
+  operator plus a genuine corruption case that must still fail. Acceptance: a
+  doc with a fenced TS snippet using the operator passes the encoding gate; real
+  mojibake (em-dash replaced by two question marks) in prose still fails;
+  existing tests unchanged.
+status: done
 attempts: 0
 created_at: '2026-12-06T21:42:28.696+09:00'
 history:
   - at: '2026-12-06T21:42:28.696+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T08:36:27.641+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T08:36:27.669+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T08:36:30.821+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed in propagate-to-templates.ts v2.24.0: the doc-only adjacent-question-mark
+  heuristic is fence-aware, so a fenced TS snippet using the nullish-coalescing
+  operator no longer FATALs L0->L1 propagation while real prose mojibake still
+  fails.
 error: null
+evidence:
+  - >-
+    bun test tests/unit/propagate-to-templates.test.ts -> 19 pass, 0 fail (5 new
+    fence cases)
+  - bun scripts/audit.ts -> exit 0, all checks passed
+  - bun scripts/typecheck.ts -> 0 errors at baseline 0
+  - >-
+    bun scripts/verify-scripts.ts --verify -> all 326 registered scripts
+    verified
+  - >-
+    live check: temp .md with a fenced ts block using the nullish-coalescing
+    operator -> violations: [] (temp file deleted)
+  - 'PR #2435 https://github.com/5throck/ai-workspace-standards/pull/2435'
