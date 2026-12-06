@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+- **[2026-12-06]**: feat(ci): **template `unit-tests` job provisions Python and Chromium conditionally.** `templates/common/.github/workflows/ci.yml` installs the pinned `python/requirements.txt` (same `actions/setup-python` SHA as `quality.yml`; `toolchain.json.python` with a 3.12 fallback) and Chromium for declared scenarios/visual suites, so generic-leg projects like co-newbiz no longer need the `test-suites.json` opt-out. Design: `docs/designs/2026-12-06-co-newbiz-unit-optout-lift-design.md`. | pm |
 - **[2026-12-06]**: chore(tickets): close `T-20261206-001` after the co-newbiz dependency-fix merge (PR #1049 / `93537ee0`; cross-spawn 7.1.1, effect 3.22.1; post-merge `dependency-audit.ts` 0 high/critical, `fast-uri` residual moderate/low). `T-20261206-002` remains `backlog` (template-side python provisioning not landed). | pm |
 - **[2026-12-06]**: chore(tickets): record the co-newbiz compensation-battery follow-ups — `T-20261206-001` (app/web-next dependency advisories: cross-spawn 7.1.1 / effect 3.22.1 patched in PR #1049, merged `93537ee0`; fast-uri moderate/low residual) and `T-20261206-002` (lift the recorded test opt-out T-20261129-017 once template-side python provisioning lands). Governance-ticket records only; no code change. | pm |
 
