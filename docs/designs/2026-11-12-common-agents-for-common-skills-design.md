@@ -2,7 +2,7 @@
 
 - **Spec ID**: `2026-11-12-common-agents-for-common-skills-design`
 - **Date**: 2026-11-12
-- **Status**: approved. The user decided D1-D4 on 2026-11-12 (Decisions section). Q3-Q6 remain open; each carries a proposed default marked "proposed, pending", not binding. Implementation PRs are proposals for the PM (§7).
+- **Status**: implemented (2026-12-07). The user decided D1-D4 on 2026-11-12 and that scope landed. Q3-Q6 remain open; each carries a proposed default marked "proposed, pending", not binding, and is tracked by a governance ticket filed 2026-12-07.
 - **Author**: design/docs engineer (Design Gate Row 0, design only)
 - **Related**: [`2026-11-12-skill-lifecycle-record-delivery-design.md`](2026-11-12-skill-lifecycle-record-delivery-design.md) (U-20261112-005; PR-1 #1976 adds an owner-existence check that is lenient for common skills because of the gap this document closes), ADR-0043 (L0 specialists are not propagated to `templates/common/agents/`), `docs/templates/common-contract.json`, `docs/workspace-schema.json` `country_scoped_assets`.
 - **Scope**: design only. No agent file, skill file, script, contract entry, or template is created or changed by this document. All counts were measured on `origin/main` @ `1e77ba5e4` (2026-11-12).

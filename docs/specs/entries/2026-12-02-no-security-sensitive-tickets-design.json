@@ -2,8 +2,9 @@
   "id": "2026-12-02-no-security-sensitive-tickets-design",
   "title": "no security sensitive tickets design",
   "file": "docs/designs/2026-12-02-no-security-sensitive-tickets-design.md",
-  "status": "proposed",
+  "status": "implemented",
   "source": "manual",
   "created": "2026-12-02",
-  "last_updated": "2026-12-02"
+  "last_updated": "2026-12-07",
+  "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): root content gate 2bc4d1696 and template rule ba062e95a; ADR-0110 Accepted."
 }

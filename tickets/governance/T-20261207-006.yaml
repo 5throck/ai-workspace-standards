@@ -1,0 +1,73 @@
+schemaVersion: 1
+id: T-20261207-006
+kind: manual
+title: >-
+  Close three record-keeping gate blind spots (spec status evidence, ADR status
+  parsing, unregistered design docs)
+priority: normal
+description: >-
+  Source: the 2026-11-01..2026-12-07 governance record audit,
+  docs/reports/2026-12-07-governance-record-audit.md. The battery was green
+  while the records it corrected were wrong: three gates cannot see the defect
+  class.
+
+
+  Blind spot 1 — the spec status vocabulary has no evidence check. spec-register
+  validates that a status is one of its eight values and nothing more. No gate
+  asks whether a long-lived draft, proposed, planned or approved entry describes
+  work that already shipped, which is how 13 shipped specs stayed at those
+  statuses until 2026-12-07. Acceptance: (1.1) an entry in
+  draft/proposed/planned/approved, older than the existing 14-day hygiene line,
+  with no review_notes adjudication produces a named FAIL (spec-hygiene-sweep
+  reports the class today without failing anything); (1.2) advancing to
+  implemented or approved requires an evidence pointer (commit, PR or ticket id)
+  in review_notes and the tool refuses the write without one; (1.3) fixtures pin
+  both directions — stale unadjudicated fails, adjudicated passes, and the 13
+  corrected entries pass unchanged; (1.4) the FAIL text names the command to run
+  and what to write.
+
+
+  Blind spot 2 — ADR status is parsed for eligibility, never validated.
+  verify-adr-governance extracts a status only to decide linkage eligibility
+  (accepted* and active* link, proposed* link, everything else becomes
+  Unparseable and is silently skipped), runs WARN-only unless --strict, and
+  never validates the value. Observed consequences: a Proposed ADR whose
+  decisions are already in force is invisible; an ADR with no parseable metadata
+  is invisible; Superseded is unused corpus-wide, and once used it falls into
+  Unparseable and loses its linkage obligation. Acceptance: (2.1) status is
+  validated against an explicit vocabulary and out-of-vocabulary values are
+  reported with the accepted set; (2.2) Unparseable is never silent — no
+  parseable status or date is at least a WARN by default and a FAIL under
+  --strict; (2.3) Superseded requires a successor reference and stays in the
+  reference graph; (2.4) partial supersession is expressible so a partly
+  superseded ADR need not choose between Accepted and Superseded; (2.5) a
+  Proposed ADR whose registered spec reads implemented is reported as a
+  mismatch; (2.6) fixtures cover missing metadata, out-of-vocabulary status,
+  Superseded without a successor and a Superseded ADR still resolving its
+  references, with --strict exiting nonzero on each.
+
+
+  Blind spot 3 — the Design Gate never checks registration. Nothing verifies
+  that a newly added docs/designs/ date-prefixed design has a docs/specs row.
+  Three designs landed unregistered on 2026-12-02 (c68c361cd) and were found
+  only by this audit. Match on the entry file field, never the id slug: the
+  audit report section 3 listed five orphans and two were false positives from
+  slug matching, because those ids carry no -design suffix. Acceptance: (3.1) a
+  design added in the staged change set with no row resolving to it fails before
+  commit, naming the path and the exact registration command; (3.2) file-field
+  matching is proven by a fixture whose id omits the suffix and passes; (3.3)
+  the reverse direction (row pointing at a missing file, already enforced at
+  sync step 6.55) is kept and both directions share one fixture set; (3.4) a
+  delivered project whose docs/specs is an add-if-missing seed skips cleanly;
+  (3.5) the new check does not fail on the historical corpus — the three
+  2026-12-02 designs are registered by the same change that files this ticket.
+status: backlog
+attempts: 0
+created_at: '2026-12-07T03:36:18.611+09:00'
+history:
+  - at: '2026-12-07T03:36:18.611+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:68eda4e7cb4cae05bf4b7f33c18c0b97ddecf8f12cc95eb2da4c903d86b25857

@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-02-gemini-cli-retirement-design",
+  "title": "gemini cli retirement design",
+  "file": "docs/designs/2026-12-02-gemini-cli-retirement-design.md",
+  "status": "approved",
+  "source": "manual",
+  "created": "2026-12-07",
+  "last_updated": "2026-12-07",
+  "review_notes": "registered 2026-12-07 (audit 2026-11-01..2026-12-07). Status is approved, not implemented, on purpose: ADR-0111 decided that Gemini CLI assets stay as they are and no removal phase is scheduled, so the decision is accepted while its remaining actions are deferred."
+}

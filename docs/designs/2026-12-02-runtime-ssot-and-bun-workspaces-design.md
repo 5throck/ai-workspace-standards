@@ -1,7 +1,8 @@
-# Design: Runtime SSOT Coverage (ADR-0109 Amendment) and Bun Workspaces Review for Multi-Manifest Projects
+# Design: Runtime SSOT Coverage and Bun Workspaces Review for Multi-Manifest Projects
 
 - **Date**: 2026-12-02
-- **Status**: Proposed. The owner accepted the A0 direction and recorded the decisions in §13; this document remains a design until its staged implementation PRs land.
+- **Status**: approved (partly implemented). Shipped: **A0** (`dependency-audit.ts` v1.4.0 audits every manifest directory with an auditable lockfile) and **B1** (ADR-0109 Amendment 1: Dockerfile base images, `setup-python`, `.python-version` and `engines` surfaces, enforced from `toolchain-check.ts` v2.3.0). Open: **A1** Dependabot manifest coverage, **A2** bun workspaces (gated per project by §5.3 — do not convert co-security), **B2** per-project remediation and the **B3** enforce flip.
+- **Scope note (2026-12-07)**: this title no longer claims to be an ADR-0109 amendment. Part B produced that amendment (ADR-0109 Amendment 1, decisions 9-13). Part A is a script-and-gate decision recorded here, not an ADR amendment — commit `72e49d801`'s "ADR-0109 A0" label names this document's Phase A0, not an amendment to ADR-0109.
 - **Author role**: template-architect
 - **Baseline**: workspace `origin/main` at `915fe487e`. Fleet repositories, read with `git show origin/main:<path>` after `git fetch`: co-security `66ede98`, co-game `8c6e9e6`, co-newbiz `90f84952`, co-price `f04eeb7`, co-learning `1360010`, co-work `65160a5`, co-architect `7ad8427`, co-consult `f32e04d`, co-abap `1cef493`, co-design `cc0b959`. Every `file:line` citation below is against these commits.
 - **Related**: ADR-0109 (`docs/adr/0109-toolchain-version-ssot.md`), `docs/designs/2026-11-30-toolchain-version-ssot-design.md`, `docs/designs/2026-12-01-toolchain-upgrade-and-browser-consolidation-design.md`, `templates/common/scripts/dependency-audit.ts` (v1.3.0), `scripts/lib/upgrade-policy.ts` (v1.59.0)

@@ -3303,10 +3303,11 @@
       "id": "2026-11-07-education-archmap-remediation-plan",
       "title": "education archmap remediation plan",
       "file": "docs/designs/2026-11-07-education-archmap-remediation-plan.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-07",
-      "last_updated": "2026-11-07"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): T-20261107-002, T-20261107-003 and T-20261107-004 are done (archived)."
     },
     {
       "id": "2026-11-07-external-deps-machinery-design",
@@ -3557,10 +3558,11 @@
       "id": "2026-11-12-common-agents-for-common-skills-design",
       "title": "common agents for common skills design",
       "file": "docs/designs/2026-11-12-common-agents-for-common-skills-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-12",
-      "last_updated": "2026-11-12"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): D1-D4 landed (common agents, i18n ownership retarget). Residual Q3-Q6 defaults remain unratified and are tracked by the governance ticket filed with this change."
     },
     {
       "id": "2026-11-12-skill-lifecycle-record-delivery-design",
@@ -3729,10 +3731,11 @@
       "id": "2026-11-16-ticket-batch-dev-sync-upgrade-drift-design",
       "title": "ticket batch dev sync upgrade drift design",
       "file": "docs/designs/2026-11-16-ticket-batch-dev-sync-upgrade-drift-design.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-16",
-      "last_updated": "2026-11-16"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): T-20261114-005/-006/-007/-012 done — dev-sync v1.49.0, the upgrade-project disposition flags and the validate-templates variant-common-shadow check all shipped."
     },
     {
       "id": "2026-11-17-audit-external-scan-fix-design",
@@ -3765,10 +3768,11 @@
       "id": "2026-11-17-new-project-precheck-argv-design",
       "title": "new project precheck argv design",
       "file": "docs/designs/2026-11-17-new-project-precheck-argv-design.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-17",
-      "last_updated": "2026-11-17"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): scripts/new-project.ts v1.45.0 runs the governance pre-check in-process via helpers/validate-output.ts (header note at scripts/new-project.ts:27-29)."
     },
     {
       "id": "2026-11-17-root-machinery-batch-design",
@@ -4296,10 +4300,11 @@
       "id": "2026-11-28-tier-model-mapping-refresh-design",
       "title": "tier model mapping refresh design",
       "file": "docs/designs/2026-11-28-tier-model-mapping-refresh-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-27",
-      "last_updated": "2026-11-28"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): docs/workspace-schema.json models.* carry glm-5.4 / gpt-6.2-sol / gemini-4-carbon+hydrogen and the managed tier blocks follow."
     },
     {
       "id": "2026-11-29-designlint-scanroots-and-ssot-sentence-design",
@@ -4431,10 +4436,11 @@
       "id": "2026-11-29-variant-json-backfill-design",
       "title": "variant json backfill design",
       "file": "docs/designs/2026-11-29-variant-json-backfill-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-11-29",
-      "last_updated": "2026-11-29"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented for the root half 2026-12-07 (audit 2026-11-01..2026-12-07): scripts/lib/upgrade-policy.ts moved variant.json into ADD_IF_MISSING_FILES at v1.58.0. The standing-project backfill PRs (co-hr, co-news) remain open project-side."
     },
     {
       "id": "2026-11-30-adoption-only-repo-naming-design",
@@ -4536,22 +4542,44 @@
       "last_updated": "2026-11-30"
     },
     {
+      "id": "2026-12-02-dependabot-template-delivery-design",
+      "title": "dependabot template delivery design",
+      "file": "docs/designs/2026-12-02-dependabot-template-delivery-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-07",
+      "last_updated": "2026-12-07",
+      "review_notes": "registered 2026-12-07 (audit 2026-11-01..2026-12-07). Delivery shipped: templates/common/.github/dependabot.yml plus the co-consult, co-design and co-game overlays, and the ADD_IF_MISSING claim in scripts/lib/upgrade-policy.ts. Owner questions 1-6 in design section 12 remain unanswered."
+    },
+    {
+      "id": "2026-12-02-gemini-cli-retirement-design",
+      "title": "gemini cli retirement design",
+      "file": "docs/designs/2026-12-02-gemini-cli-retirement-design.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-12-07",
+      "last_updated": "2026-12-07",
+      "review_notes": "registered 2026-12-07 (audit 2026-11-01..2026-12-07). Status is approved, not implemented, on purpose: ADR-0111 decided that Gemini CLI assets stay as they are and no removal phase is scheduled, so the decision is accepted while its remaining actions are deferred."
+    },
+    {
       "id": "2026-12-02-no-security-sensitive-tickets-design",
       "title": "no security sensitive tickets design",
       "file": "docs/designs/2026-12-02-no-security-sensitive-tickets-design.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-12-02",
-      "last_updated": "2026-12-02"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): root content gate 2bc4d1696 and template rule ba062e95a; ADR-0110 Accepted."
     },
     {
       "id": "2026-12-02-orca-unified-runner-safety",
       "title": "orca unified runner safety design",
       "file": "docs/designs/2026-12-02-orca-unified-runner-safety-design.md",
-      "status": "planned",
+      "status": "implemented",
       "source": "architect",
       "created": "2026-12-02",
-      "last_updated": "2026-12-02"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented for the shipped controls 2026-12-07 (audit 2026-11-01..2026-12-07): the safety controls landed in 8ea9381cc (#2335). Activation stays gated by the design's own section 5 release criteria — this status records the controls, not an enabled Orca automation."
     },
     {
       "id": "2026-12-02-root-dependency-free-audit-chain-design",
@@ -4563,13 +4591,24 @@
       "last_updated": "2026-12-01"
     },
     {
+      "id": "2026-12-02-runtime-ssot-and-bun-workspaces-design",
+      "title": "runtime ssot and bun workspaces design",
+      "file": "docs/designs/2026-12-02-runtime-ssot-and-bun-workspaces-design.md",
+      "status": "approved",
+      "source": "manual",
+      "created": "2026-12-07",
+      "last_updated": "2026-12-07",
+      "review_notes": "registered 2026-12-07 (audit 2026-11-01..2026-12-07). Part A0 shipped (dependency-audit.ts v1.4.0 audits every manifest directory) and Part B1 shipped (ADR-0109 Amendment 1 plus toolchain-check enforcement). Phase A2 (bun workspaces) stays gated per project and B2/B3 per-project remediation is open, so the record is approved rather than implemented."
+    },
+    {
       "id": "2026-12-02-security-docs-consolidation-design",
       "title": "security docs consolidation design",
       "file": "docs/designs/2026-12-02-security-docs-consolidation-design.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-12-02",
-      "last_updated": "2026-12-02"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): consolidation bd6d92337 — templates/common/docs/_common/security.md is the single home and the variant docs/security.md copies are gone (templates/co-design/docs/security.md absent)."
     },
     {
       "id": "2026-12-02-skill-lifecycle-audit-hub-scopes-design",
@@ -4701,10 +4740,11 @@
       "id": "2026-12-04-fleet-conflict-dispositions-design",
       "title": "fleet conflict dispositions design",
       "file": "docs/designs/2026-12-04-fleet-conflict-dispositions-design.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "architect",
       "created": "2026-12-04",
-      "last_updated": "2026-12-04"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): upgrade dispositions landed fd4497628 and fleet ports c093a9b4f; T-20261203-004..-008 all done."
     },
     {
       "id": "2026-12-04-memory-union-fused-block-design",
@@ -4773,10 +4813,11 @@
       "id": "2026-12-05-code-scanning-remediation-design",
       "title": "code scanning remediation design",
       "file": "docs/designs/2026-12-05-code-scanning-remediation-design.md",
-      "status": "proposed",
+      "status": "approved",
       "source": "manual",
       "created": "2026-12-05",
-      "last_updated": "2026-12-05"
+      "last_updated": "2026-12-07",
+      "review_notes": "approved 2026-12-07 (audit 2026-11-01..2026-12-07): Phase 1 shipped (root + templates/common CodeQL remediation, PRs #2380/#2384/#2386). Project-side propagation to fleet and public application repos still open, tracked by the governance ticket filed with this change."
     },
     {
       "id": "2026-12-05-memory-union-verify-fixture-speedup-design",
@@ -4800,10 +4841,11 @@
       "id": "2026-12-05-trail-mcp-fleet-delivery-design",
       "title": "trail mcp fleet delivery design",
       "file": "docs/designs/2026-12-05-trail-mcp-fleet-delivery-design.md",
-      "status": "draft",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-12-05",
-      "last_updated": "2026-12-05"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): delivered by 67a883594 (PR #2398) — Trail MCP registration across scaffold, upgrade corrective and variant promotion."
     },
     {
       "id": "2026-12-05-windows-ci-unit-retry-design",
@@ -4881,10 +4923,11 @@
       "id": "2026-12-06-ticket-identity-reconcile-design",
       "title": "ticket identity reconcile design",
       "file": "docs/designs/2026-12-06-ticket-identity-reconcile-design.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-12-06",
-      "last_updated": "2026-12-06"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): 856167e07 shipped the identity fingerprint and cross-checkout reconcile; scripts/ticket.ts is now v1.26.0 (design assumed 1.24.0)."
     },
     {
       "id": "2026-12-07-constitution-tier-accuracy-design",
