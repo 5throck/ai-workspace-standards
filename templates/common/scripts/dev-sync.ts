@@ -1,5 +1,16 @@
-// @version 1.61.2
-// v1.61.2 (2026-12-05, project-preserving upgrade dispositions): auto-E5
+// @version 1.62.0
+// v1.62.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md
+//          §3.7): new step 3.89b — ticket identity reconcile, inserted after 3.89
+//          (skill-graph pre-convergence) and before 3.9 (spec-check). Runs
+//          `ticket.ts reconcile --check`: read-only and lock-free, per the 3.x
+//          band's stated contract (gates never write the store), so it may report a
+//          snapshot a concurrent create has already changed — the next sync re-runs
+//          it. Guarded on scripts/ticket.ts existing (ticket machinery is L0-only;
+//          a delivered project copy skips cleanly). The gate's own exit code follows
+//          TICKET_RECONCILE_MODE — report (default, unset/empty) always exits 0;
+//          enforce exits 1 on a blocking class; any other value fails loudly. The
+//          step fails on a nonzero child exit, so a mode typo is loud rather than a
+//          silent skip. v1.61.2 (2026-12-05, project-preserving upgrade dispositions): auto-E5
 //          reads the v1/v2/v3 delivery manifest contract and refuses unsupported
 //          newer manifest schemas rather than attributing unknown state.
 // v1.61.1 (2026-12-04, IC-01 fix on the v1.61.0 delivery): the step-3.865
@@ -1997,6 +2008,33 @@ if (fs.existsSync(preGenGraphTs)) {
     } else {
       console.log("📋 Step 3.89: skill-graph pre-converged for the 3.9 audit");
     }
+  }
+}
+
+// 3.89b Ticket identity reconcile (2026-12-06, spec
+//      docs/designs/2026-12-06-ticket-identity-reconcile-design.md §3.7)
+//      Read-only and lock-free (`--check`): the 3.x band's contract is that gates
+//      never write the store, so this may report a snapshot a concurrent create has
+//      already changed — the next sync re-runs it. Guarded on scripts/ticket.ts
+//      existing: the ticket machinery is L0-only (AGENTS.md §3.7.5) and dev-sync is
+//      delivered to L1/L2, so a project copy skips cleanly. The child's exit code
+//      follows TICKET_RECONCILE_MODE (report default = always 0; enforce = 1 on a
+//      blocking class; anything else fails loudly), and a nonzero exit fails this
+//      step so a mode typo is loud rather than a silent skip.
+if (fs.existsSync(path.join("scripts", "ticket.ts"))) {
+  const reconcileMode = (process.env.TICKET_RECONCILE_MODE ?? "").trim() || "report";
+  const reconcileRes = await $`bun scripts/ticket.ts reconcile --check`.quiet().nothrow();
+  process.stdout.write(reconcileRes.stdout);
+  process.stderr.write(reconcileRes.stderr);
+  if (reconcileRes.exitCode !== 0) {
+    console.error(
+      `✗ Step 3.89b: ticket identity reconcile failed (TICKET_RECONCILE_MODE=${reconcileMode}) — a blocking ` +
+        `finding (duplicate / id-collision / unparseable / unmerged) needs resolution, or the mode value is not ` +
+        `report|enforce. Run 'bun scripts/ticket.ts reconcile' for the plan, apply it with --apply, then re-run /sync.`,
+    );
+    if (import.meta.main) process.exit(1);
+  } else {
+    console.log(`✓ Step 3.89b: ticket identity reconcile clean (mode=${reconcileMode})`);
   }
 }
 

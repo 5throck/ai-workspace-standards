@@ -1,5 +1,59 @@
 #!/usr/bin/env bun
-// @version 1.22.0
+// @version 1.24.0
+// v1.24.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md
+//          §3.3-§3.6/§3.9): ticket identity — fingerprint write + cross-checkout
+//          reconcile, file-based only (no database, index or cache of any kind).
+//          (1) createTicketUnlocked mints the immutable `fingerprint` (ticket-schema
+//          v1.16.0) for `kind: manual` only; service tickets are gitignored instance
+//          records that never cross a machine boundary.
+//          (2) scanTicketIdentity(dir) reads all four store directories the way
+//          nextSeqGuess/findDuplicateByTitle already do (readdirSync + loadYamlCapped
+//          + per-file validateTicket inside try/catch, `.tmp-` residue skipped), so
+//          one corrupt file is reported rather than thrown.
+//          (3) planTicketReconcile(dir) derives the verdict set — duplicate /
+//          id-collision / duplicate-file / title-similar / unfingerprinted /
+//          unparseable / reallocation-incomplete — with a deterministic, documented
+//          tie-break (earlier created_at via Date.parse, then earlier origin `at`,
+//          then live over archive, then lexical id/path).
+//          (4) applyTicketReconcile(dir, { backfill }) runs inside the EXISTING
+//          withTicketLock(governanceDir, …) — no second locking mechanism — and
+//          reallocation keeps the family and date, takes the next free seq across all
+//          four directories, writes the new file with the linkSync EEXIST retry loop
+//          in the SAME directory, appends an `id-reallocated` action entry, and only
+//          then unlinks the old path. An interrupted reallocation (both files + an
+//          exact marker) is completed; a mismatched marker is reported
+//          `reallocation-incomplete` and nothing is touched.
+//          (5) the backfill primitive inserts ONE `fingerprint:` line per file (never a
+//          re-dump — the writers render YAML differently), re-parses, requires every
+//          field except `fingerprint` to deep-equal the pre-edit parse, and refuses
+//          (`backfill-refused`) on any mismatch. Opt-in, live governance store only.
+//          Amendment §12 (2026-12-06, QA F1/F2/F3/F4): (a) an `id-reallocated` marker is
+//          no longer an exemption from duplicate detection — renumbering never separates
+//          the fingerprint, so the settled pair is written a mutual
+//          `duplicate-acknowledged` entry and reported as acknowledged (advisory) rather
+//          than vanishing; only the crash-window residue (marker whose source record is
+//          still present) is consumed silently. (b) id-collision identity falls back to
+//          `kind|title|service` when no fingerprint exists, so legacy-store collisions
+//          stay blocking. (c) `unparseable` severity follows the location: live blocks,
+//          archive is advisory. (d) the dead `backfillFingerprints` export is deleted and
+//          its unreadable-store guard now guards the single `--apply --backfill` path
+//          (`backfillRefusal`).
+//          Amendment §12.6/§12.7 (post-QA G1/G2): provenance prose carries the abbreviated
+//          fingerprint only (`shortFingerprint`, shared with the CLI), so a settlement no
+//          longer trips the ADR-0110 `P:long-hex` class under enforce mode, and BOTH sides
+//          of a settlement go through `guardTicketWrite` (the raw linkSync path was
+//          unguarded). Keeper selection is a stable total order — created_at, then the
+//          ORIGINAL sequence embedded in the id — anchored on the settled family first, so
+//          a back-dated newcomer is the only record a re-run renumbers and a settled
+//          record never moves again.
+// v1.23.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-completion-evidence-design.md
+//          §3.1/§3.3): `MoveOptions.evidence?: string[]` — declared checks behind a
+//          `done` closure, persisted to the ticket's `evidence` field (ticket-schema
+//          v1.15.0) on the done transition only. Entries are stored verbatim with outer
+//          whitespace trimmed, order preserved. The store stays enforcement-free: the
+//          shadow|enforce switch lives at the CLI transition alongside the `--result`
+//          gate (design §3.3 ruling 4), so direct library callers behave exactly as
+//          before and `setUpstreamResolution`'s own closeout is untouched.
 // v1.22.0 (2026-12-04, T-20261202-024 — design
 //          docs/designs/2026-12-04-dev-sync-config-delta-classification-design.md
 //          §3.2): `tryMirrorTicketStoreAbsentOnly(sourceRoot, targetRoot,
@@ -253,6 +307,8 @@ import {
   type Ticket,
   type UpstreamBlock,
   isActionEntry,
+  computeFingerprint,
+  shortFingerprint,
 } from "./ticket-schema.ts";
 import {
   checkReprioritize,
@@ -1048,6 +1104,16 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
       result: null,
       error: null,
     };
+    // v1.24.0 (spec 2026-12-06-ticket-identity-reconcile §3.3): mint the immutable
+    // identity fingerprint at create time — manual tickets only (a service ticket is a
+    // gitignored instance record that never crosses a machine boundary, and two
+    // service tickets for the same inputs on the same day are legitimate separate
+    // work items). A manual create has no upstream block, so the subject is the
+    // normalized title; an unusable (absent/empty) title stays unfingerprinted.
+    if (input.kind === "manual") {
+      const fingerprint = computeFingerprint({ kind: "manual", title: input.title });
+      if (fingerprint !== null) ticket.fingerprint = fingerprint;
+    }
     appendContentReceipts(ticket as unknown as Record<string, unknown>, opts.contentReceipts);
     validateTicket(ticket);
     guardTicketWrite(ticket as unknown as Record<string, unknown>);
@@ -1200,6 +1266,11 @@ export interface MoveOptions {
   /** Outcome summary written to the ticket's `result` field on a `done` transition.
    * The CLI requires a non-empty value for `move <id> done` (T-20260912-023). */
   result?: string;
+  /** v1.23.0 (spec 2026-12-06-ticket-completion-evidence §3.2): declared completion
+   * checks, written to the ticket's `evidence` field on a `done` transition only.
+   * Entries persist verbatim with outer whitespace trimmed; order preserved. The
+   * shadow|enforce gate is the CLI's (design §3.3), not the store's. */
+  evidence?: string[];
   contentReceipts?: ContentReceipts;
 }
 
@@ -1236,6 +1307,9 @@ function moveTicketUnlocked(dir: string, id: string, to: Status, opts: MoveOptio
   if (isRetry) ticket.attempts = nextAttempts;
   if (to === "failed" && opts.error !== undefined) ticket.error = opts.error;
   if (to === "done" && opts.result !== undefined) ticket.result = opts.result;
+  // v1.23.0: completion evidence lands on the done transition only — a non-done
+  // caller's values are ignored (store-level forward compatibility, design §7.16).
+  if (to === "done" && opts.evidence !== undefined) ticket.evidence = opts.evidence.map((e) => e.trim());
   appendContentReceipts(ticket as unknown as Record<string, unknown>, opts.contentReceipts);
   // v1.11.0 (U-20261006 runner batch): validate the mutated ticket BEFORE the
   // write. The schema invariants are read-path-only otherwise, so a move could
@@ -2075,5 +2149,932 @@ export function repairTicketHistory(
       writeTicketAtomic(dir, ticket);
     }
     return { plan, changed };
+  });
+}
+
+// ── v1.24.0: ticket identity fingerprint + cross-checkout reconcile ────────────
+// Spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md §3.4-§3.6.
+// The ticket id is allocated from a scan of THIS filesystem and guarded by THIS
+// filesystem's lock, so two checkouts can mint the same T-YYYYMMDD-NNN for
+// different tickets (a same-path git conflict whose hand-resolution silently keeps
+// one side) or two ids for the same logical ticket (a clean, silent merge). The
+// stored fingerprint makes the second shape detectable after the fact; reconcile
+// reallocates colliding ids without ever merging, deleting or overwriting a record.
+// Everything below reads the YAML files themselves — no database, index file,
+// cache or daemon (design §3.10/§4.1).
+
+/** Verdict vocabulary of one reconcile scan (design §3.4 table + §3.5/§3.7). */
+export type ReconcileVerdict =
+  | "duplicate"
+  | "duplicate-acknowledged"
+  | "id-collision"
+  | "duplicate-file"
+  | "title-similar"
+  | "unfingerprinted"
+  | "unmerged"
+  | "unparseable"
+  | "reallocation-incomplete";
+
+/** The blocking/advisory split (design §3.7): every blocking class has either a
+ * lossless mechanical remedy (`--apply` reallocates; both records survive) or must
+ * be fixed before any ticket write can be trusted. Advisory classes have no safe
+ * mechanical remedy. */
+const BLOCKING_VERDICTS: readonly ReconcileVerdict[] = [
+  "duplicate",
+  "id-collision",
+  "unparseable",
+  "unmerged",
+  "reallocation-incomplete",
+];
+
+export function isBlockingVerdict(verdict: ReconcileVerdict): boolean {
+  return BLOCKING_VERDICTS.includes(verdict);
+}
+
+/** One parsed ticket file inside the reconcile scope (all four store dirs). */
+export interface ScannedTicketFile {
+  path: string;
+  dir: string;
+  /** `tickets/` | `tickets/governance` (the two live stores). */
+  store: "service" | "governance";
+  archived: boolean;
+  id: string;
+  kind: Kind;
+  ticket: Ticket;
+  /** `ticket.fingerprint ?? null` — absence is the `unfingerprinted` signal. */
+  fingerprint: string | null;
+  /** Origin signature: the oldest surviving non-action history entry (`history[0]`
+   * on a live ticket; on a done ticket with a trimmed history, the oldest entry that
+   * remains). Two records with one id, one fingerprint and different origins are two
+   * distinct creation events — a real id collision, not a stray copy. */
+  originAt: string;
+  originTo: string;
+}
+
+export interface UnparseableTicketFile {
+  path: string;
+  error: string;
+  /** Where the broken file lives. The verdict's severity follows it (amendment §12.3):
+   * a live-store record blocks (every write to that store is untrustworthy until it is
+   * repaired); an archived record is advisory (archive is immutable history — demanding
+   * a repair would force rewriting a governance record, a worse outcome than reporting). */
+  archived: boolean;
+}
+
+export interface IdentityScan {
+  entries: ScannedTicketFile[];
+  unparseable: UnparseableTicketFile[];
+  /** Every `*.yaml` file read, including the corrupt ones. */
+  scannedFiles: number;
+}
+
+export interface ReconcileFinding {
+  verdict: ReconcileVerdict;
+  blocking: boolean;
+  ids: string[];
+  paths: string[];
+  fingerprint?: string;
+  /** One-line human detail (already escaped/truncated by the caller where needed). */
+  detail: string;
+}
+
+export interface ReallocationAction {
+  fromId: string;
+  toId: string;
+  /** The file the record occupies NOW — an archived record is reallocated inside its
+   * archive directory and never promoted or moved between stores. */
+  path: string;
+  fingerprint: string;
+  reason: string;
+  /** Set for a `duplicate` settlement (amendment §12.1): the kept record and the shared
+   * fingerprint. `--apply` writes a mutual `duplicate-acknowledged` pair so the settled
+   * pair is reported explicitly instead of vanishing from detection. */
+  acknowledge?: { id: string; path: string; fingerprint: string };
+}
+
+export interface BackfillAction {
+  path: string;
+  id: string;
+  fingerprint: string;
+}
+
+/** An interrupted reallocation (new file written, source not yet removed) whose
+ * `id-reallocated` marker matches exactly: the apply completes step 5 by removing
+ * the source. Provenance-checked completion, never a deletion heuristic. */
+export interface ReconcileCompletion {
+  removePath: string;
+  keepPath: string;
+  fromId: string;
+  toId: string;
+  fingerprint: string;
+}
+
+export interface ReconcilePlan {
+  scannedFiles: number;
+  findings: ReconcileFinding[];
+  reallocations: ReallocationAction[];
+  backfills: BackfillAction[];
+  completions: ReconcileCompletion[];
+  blocking: number;
+}
+
+/** Origin signature of a ticket (see ScannedTicketFile.originAt). */
+function originOf(ticket: Ticket): { at: string; to: string } {
+  for (const entry of ticket.history) {
+    if (isActionEntry(entry)) continue;
+    return { at: entry.at, to: String(entry.to) };
+  }
+  return { at: ticket.created_at, to: "" };
+}
+
+/** Reconcile scan — the store's existing idiom (nextSeqGuess's readdir filter,
+ * findDuplicateByTitle's per-file try/catch, `loadYamlCapped`), NOT listTickets:
+ * listTickets validates strictly and throws on the first bad file, and a single
+ * corrupt file must not wedge the scan (it is reported as `unparseable`). Scope is
+ * all four directories: fingerprints are compared for manual tickets, while service
+ * and archived tickets still participate as id occupants for collision detection
+ * and allocation — the allocator's own namespace (storeScanDirs). */
+export function scanTicketIdentity(dir: string): IdentityScan {
+  const scan: IdentityScan = { entries: [], unparseable: [], scannedFiles: 0 };
+  const governanceDir = basename(dir) === "governance" ? dir : join(dir, "governance");
+  for (const d of storeScanDirs(dir)) {
+    if (!existsSync(d)) continue;
+    const isArchive = basename(d) === "archive";
+    const store: "service" | "governance" = isArchive
+      ? basename(dirname(d)) === "governance"
+        ? "governance"
+        : "service"
+      : d === governanceDir
+        ? "governance"
+        : "service";
+    for (const f of readdirSync(d)) {
+      if (!f.endsWith(".yaml") || f.includes(".tmp-")) continue;
+      scan.scannedFiles++;
+      const path = join(d, f);
+      let ticket: Ticket;
+      try {
+        const obj = loadYamlCapped<unknown>(path);
+        validateTicket(obj);
+        ticket = obj;
+      } catch (err) {
+        scan.unparseable.push({ path, error: (err as Error).message, archived: isArchive });
+        continue;
+      }
+      const origin = originOf(ticket);
+      scan.entries.push({
+        path,
+        dir: d,
+        store,
+        archived: isArchive,
+        id: ticket.id,
+        kind: ticket.kind,
+        ticket,
+        fingerprint: ticket.fingerprint ?? null,
+        originAt: origin.at,
+        originTo: origin.to,
+      });
+    }
+  }
+  // Deterministic order — readdir order is filesystem-dependent.
+  scan.entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  scan.unparseable.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return scan;
+}
+
+/** Clock-tolerant timestamp compare (the store learned this from mixed `Z` /
+ * `+09:00` stamps): Date.parse when both sides parse, lexical when they do not. */
+function compareTicketTimestamps(a: string, b: string): number {
+  const na = Date.parse(a);
+  const nb = Date.parse(b);
+  if (!Number.isNaN(na) && !Number.isNaN(nb) && na !== nb) return na - nb;
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
+/** The documented tie-break for "which record keeps the id" (design §3.4):
+ * 1. earlier created_at; 2. earlier origin `.at`; 3. live over archive; 4. lexically
+ * smaller id; 5. lexically smaller path. Clock skew may change WHICH id survives,
+ * never WHETHER both records survive. */
+function compareRecordOrder(a: ScannedTicketFile, b: ScannedTicketFile): number {
+  const created = compareTicketTimestamps(a.ticket.created_at, b.ticket.created_at);
+  if (created !== 0) return created;
+  const origin = compareTicketTimestamps(a.originAt, b.originAt);
+  if (origin !== 0) return origin;
+  if (a.archived !== b.archived) return a.archived ? 1 : -1;
+  if (a.id !== b.id) return a.id < b.id ? -1 : 1;
+  return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+}
+
+/** Amendment §12.1: the action entry `--apply` writes when it settles a `duplicate`.
+ * Renumbering cannot separate the fingerprints (R7 keeps the field byte-identical), so
+ * the pair stays one identity; the acknowledgement is the explicit record that the two
+ * are distinct tickets. Both sides name each other, so the pair reads as acknowledged
+ * from either record and survives one side being archived. */
+export const DUPLICATE_ACK_ACTION = "duplicate-acknowledged";
+
+/** One `duplicate-acknowledged` entry as the detector reads it: the counterpart id and
+ * the fingerprint it was acknowledging. `fingerprint` holds the ABBREVIATED display form
+ * (`shortFingerprint`) because provenance prose never carries the full hash (amendment
+ * §12.6) — it is compared through the same formatter, so the match stays exact. */
+export interface DuplicateAck {
+  counterpart: string;
+  fingerprint: string;
+}
+
+function duplicateAcksOf(ticket: Ticket): DuplicateAck[] {
+  const acks: DuplicateAck[] = [];
+  for (const entry of ticket.history) {
+    if (!isActionEntry(entry) || entry.action !== DUPLICATE_ACK_ACTION) continue;
+    const reason = typeof entry.reason === "string" ? entry.reason : "";
+    const fingerprint = /sha256:[0-9a-f]+…[0-9a-f]+/.exec(reason)?.[0];
+    if (fingerprint === undefined) continue;
+    acks.push({ counterpart: String(entry.to), fingerprint });
+  }
+  return acks;
+}
+
+/** The sequence embedded in a record's ORIGINAL id: for a renumbered record that is the
+ * marker's `from` id, so renumbering never changes the keeper order (amendment §12.7). */
+function originalSeqOf(record: ScannedTicketFile): number {
+  const marker = reallocatedMarkerOf(record.ticket);
+  const match = /^[TU]-\d{8}-(\d+)$/.exec(marker !== null ? marker.from : record.id);
+  return match ? parseInt(match[1], 10) : Number.MAX_SAFE_INTEGER;
+}
+
+/** Stable total order for the duplicate keeper: `created_at`, then the original
+ * sequence, then the path (a deterministic last resort). Inserting a record cannot
+ * reorder the existing ones, which is what keeps a settled family anchored. */
+function compareDuplicateOrder(a: ScannedTicketFile, b: ScannedTicketFile): number {
+  const created = compareTicketTimestamps(a.ticket.created_at, b.ticket.created_at);
+  if (created !== 0) return created;
+  const seq = originalSeqOf(a) - originalSeqOf(b);
+  if (seq !== 0) return seq;
+  return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+}
+
+/** The `id-reallocated` marker a record carries, if any (the last one wins). */
+function reallocatedMarkerOf(ticket: Ticket): { from: string; to: string } | null {
+  let found: { from: string; to: string } | null = null;
+  for (const entry of ticket.history) {
+    if (!isActionEntry(entry) || entry.action !== "id-reallocated") continue;
+    found = { from: String(entry.from), to: String(entry.to) };
+  }
+  return found;
+}
+
+/** Generalizes nextSeqGuess's T-only extraction to both families (design §3.5):
+ * `nextSeqGuess` would read every U- file as NaN, and a reallocated id keeps the
+ * record's own date prefix (the creation date is part of the audit trail — never
+ * rewritten to "today"). Returns max(seq for that family+date across all four
+ * directories, plus ids reserved earlier in this same run) + 1. */
+function allocateReconcileId(id: string, dirs: string[], reserved: Set<string>): string {
+  const match = /^([TU])-(\d{8})-\d+$/.exec(id);
+  if (!match) return id; // validated ids always match; a hand-made id keeps its shape
+  const [, family, date] = match;
+  let max = 0;
+  for (const d of dirs) {
+    if (!existsSync(d)) continue;
+    for (const f of readdirSync(d)) {
+      const m = /^([TU])-(\d{8})-(\d+)\.yaml$/.exec(f);
+      if (!m || m[1] !== family || m[2] !== date) continue;
+      const n = parseInt(m[3], 10);
+      if (n > max) max = n;
+    }
+  }
+  for (const taken of reserved) {
+    const m = /^([TU])-(\d{8})-(\d+)$/.exec(taken);
+    if (!m || m[1] !== family || m[2] !== date) continue;
+    max = Math.max(max, parseInt(m[3], 10));
+  }
+  const next = `${family}-${date}-${String(max + 1).padStart(3, "0")}`;
+  reserved.add(next);
+  return next;
+}
+
+function finding(
+  verdict: ReconcileVerdict,
+  ids: string[],
+  paths: string[],
+  detail: string,
+  fingerprint?: string,
+): ReconcileFinding {
+  return {
+    verdict,
+    blocking: isBlockingVerdict(verdict),
+    ids,
+    paths,
+    detail,
+    ...(fingerprint !== undefined ? { fingerprint } : {}),
+  };
+}
+
+/** Read-only reconcile plan (design §3.4). Never writes, never locks. `opts.backfill`
+ * adds the backfill plan (`--backfill` is an explicit modifier: the plain run reports
+ * 0 backfills). */
+export function planTicketReconcile(dir: string, opts: { backfill?: boolean } = {}): ReconcilePlan {
+  const scan = scanTicketIdentity(dir);
+  const dirs = storeScanDirs(dir);
+  const findings: ReconcileFinding[] = [];
+  const reallocations: ReallocationAction[] = [];
+  const completions: ReconcileCompletion[] = [];
+  const reserved = new Set<string>();
+
+  for (const u of scan.unparseable) {
+    // Amendment §12.3: severity follows the file's location. A live record blocks (a
+    // store containing a record no command can read is not trustworthy); an archived
+    // record is advisory — the archive is immutable history.
+    const base = finding("unparseable", [], [u.path], `${u.path} — ${u.error}`);
+    findings.push({ ...base, blocking: !u.archived });
+  }
+
+  // ── Row 2/3: one id in two or more locations ──────────────────────────────
+  const byId = new Map<string, ScannedTicketFile[]>();
+  for (const entry of scan.entries) {
+    const group = byId.get(entry.id);
+    if (group === undefined) byId.set(entry.id, [entry]);
+    else group.push(entry);
+  }
+  /** The single record that resolves for an id — the earlier one under the documented
+   * tie-break (live preferred within an equal-timestamp pair). Used by the
+   * fingerprint-level passes below so one id contributes one identity. */
+  const primaryById = new Map<string, ScannedTicketFile>();
+
+  for (const [, locations] of byId) {
+    const sorted = [...locations].sort(compareRecordOrder);
+    primaryById.set(sorted[0].id, sorted[0]);
+    if (sorted.length < 2) continue;
+    // Amendment §12.2: the identity signature must not DEPEND on a fingerprint. A
+    // pre-fingerprint store can hold two genuinely different tickets under one id with
+    // identical created_at and status; comparing "<none>|origin" declared them a stray
+    // copy (advisory) instead of a collision (blocking). Without a fingerprint the
+    // discriminator falls back to the stored content, so the collision stays blocking.
+    const identityOf = (e: ScannedTicketFile): string => {
+      if (e.fingerprint !== null) return `fp:${e.fingerprint}|${e.originAt}|${e.originTo}`;
+      const t = e.ticket;
+      return `content:${t.kind}|${t.title ?? ""}|${t.service ?? ""}|${e.originAt}|${e.originTo}`;
+    };
+    const keep = sorted[0];
+    const divergent = sorted.slice(1).filter((e) => identityOf(e) !== identityOf(keep));
+    if (divergent.length === 0) {
+      // Row 3: byte-different copies of ONE record. Removal is a human decision — the
+      // store never deletes a ticket — so this is an advisory report.
+      findings.push(
+        finding(
+          "duplicate-file",
+          [keep.id],
+          sorted.map((e) => e.path),
+          `${keep.id} exists in ${sorted.length} locations with identical identity: ${sorted.map((e) => e.path).join(", ")} — removal is a human decision`,
+          keep.fingerprint ?? undefined,
+        ),
+      );
+      continue;
+    }
+    // Row 2: divergent identity under ONE id. Keep the earlier record; reallocate the
+    // rest inside the directory each currently occupies. Never overwrite.
+    findings.push(
+      finding(
+        "id-collision",
+        [keep.id],
+        sorted.map((e) => e.path),
+        `${keep.id} in ${sorted.map((e) => e.path).join(" and ")} differ (identity or origin) — keep ${keep.path}; reallocate ${divergent.length} later record(s)`,
+        keep.fingerprint ?? undefined,
+      ),
+    );
+    for (const loser of divergent) {
+      const reason =
+        `id collision on ${keep.id}: kept the earlier record (${keep.ticket.created_at})` +
+        `${keep.fingerprint !== undefined && keep.fingerprint !== null ? ` fingerprint ${shortFingerprint(keep.fingerprint)}` : ""}`;
+      reallocations.push({
+        fromId: loser.id,
+        toId: allocateReconcileId(loser.id, dirs, reserved),
+        path: loser.path,
+        fingerprint: loser.fingerprint ?? "",
+        reason,
+      });
+    }
+  }
+
+  // ── Row 1/5: fingerprint-level passes over manual tickets ─────────────────
+  const manualLive = new Map<string, ScannedTicketFile[]>(); // fingerprint → records
+  for (const entry of primaryById.values()) {
+    if (entry.kind !== "manual" || entry.fingerprint === null) continue;
+    const group = manualLive.get(entry.fingerprint);
+    if (group === undefined) manualLive.set(entry.fingerprint, [entry]);
+    else group.push(entry);
+  }
+
+  for (const [fingerprint, group] of manualLive) {
+    if (group.length < 2) continue;
+    const consumed = new Set<string>();
+    // §3.5 crash window ONLY: a record whose `id-reallocated` marker names another
+    // record with the SAME fingerprint is an interrupted reallocation — complete it.
+    // A marker that does not match exactly is a human problem: nothing is touched.
+    //
+    // Amendment §12.1: the marker itself is NOT an exemption. Renumbering changes the
+    // id, never the fingerprint (R7), so a settled pair still shares one identity — and
+    // a marked record must stay visible to detection, or a new cross-checkout report
+    // with the same identity would be invisible forever. Only the still-present source
+    // record (interrupted-apply residue) is consumed here; everything else is decided by
+    // the explicit `duplicate-acknowledged` acknowledgement written at settlement.
+    for (const record of group) {
+      const marker = reallocatedMarkerOf(record.ticket);
+      if (marker === null) continue;
+      const source = primaryById.get(marker.from);
+      const markerNamesThisRecord = marker.to === record.id && marker.to !== marker.from;
+      if (!markerNamesThisRecord) {
+        findings.push(
+          finding(
+            "reallocation-incomplete",
+            [record.id],
+            [record.path],
+            `${record.id} carries an id-reallocated marker (${marker.from} → ${marker.to}) that does not name this record — inspect by hand; nothing was touched`,
+            fingerprint,
+          ),
+        );
+        consumed.add(record.path);
+        continue;
+      }
+      if (source === undefined) {
+        // Settled reallocation: the source file is gone, so there is no residue to
+        // complete. The record still participates in the duplicate decision below —
+        // acknowledged or not.
+        continue;
+      }
+      if (source.fingerprint === fingerprint && source.kind === record.kind) {
+        completions.push({
+          removePath: source.path,
+          keepPath: record.path,
+          fromId: source.id,
+          toId: record.id,
+          fingerprint,
+        });
+        // Consume only the SOURCE (the residue to remove). The surviving record stays in
+        // the duplicate decision below: if a third report with the same identity has
+        // since arrived, the completion must not hide it (amendment §12.1).
+        consumed.add(source.path);
+        continue;
+      }
+      findings.push(
+        finding(
+          "reallocation-incomplete",
+          [record.id, source.id],
+          [record.path, source.path],
+          `${record.id} carries an id-reallocated marker (${marker.from} → ${marker.to}) whose source record has a different identity — inspect by hand; nothing was touched`,
+          fingerprint,
+        ),
+      );
+      consumed.add(record.path);
+    }
+    const live = group.filter((e) => !consumed.has(e.path));
+    if (live.length < 2) continue;
+    const liveIds = new Set(live.map((e) => e.id));
+    // Amendment §12.7: SETTLED = this record and another live record name each other
+    // for this fingerprint (the mutual acknowledgement a completed apply writes). A
+    // settled record is never renumbered again — ids are cited in memory logs and
+    // tickets, so a later arrival must not churn them.
+    const settledIds = new Set<string>();
+    for (const record of live) {
+      for (const ack of duplicateAcksOf(record.ticket)) {
+        if (ack.fingerprint !== shortFingerprint(fingerprint)) continue;
+        if (ack.counterpart === record.id || !liveIds.has(ack.counterpart)) continue;
+        settledIds.add(record.id);
+        settledIds.add(ack.counterpart);
+      }
+    }
+    // Keeper: the earliest SETTLED member when a family exists (a back-dated newcomer
+    // must not steal the anchor), otherwise the earliest under the stable order
+    // (created_at, then the ORIGINAL sequence embedded in the id — not the current one,
+    // which a renumbering changed). The order is total, so inserting a record never
+    // reorders the existing ones.
+    const stable = [...live].sort(compareDuplicateOrder);
+    const settledRecords = stable.filter((e) => settledIds.has(e.id));
+    const keep = settledRecords[0] ?? stable[0];
+    const movable = stable.filter((e) => e.id !== keep.id && !settledIds.has(e.id));
+    if (movable.length === 0) {
+      findings.push(
+        finding(
+          "duplicate-acknowledged",
+          stable.map((e) => e.id),
+          stable.map((e) => e.path),
+          `${stable.map((e) => e.id).join(" and ")} share fingerprint ${shortFingerprint(fingerprint)}` +
+            ` — acknowledged as distinct tickets by a previous reconcile (advisory; kept ${keep.id})`,
+          fingerprint,
+        ),
+      );
+      continue;
+    }
+    // Row 1: one identity under distinct ids. The keeper stays; every unacknowledged
+    // non-keeper is reallocated (settled records are never moved), and the pair is
+    // acknowledged so the next run reports it instead of renumbering it.
+    const settledNote = settledIds.size > 0 ? `; ${settledIds.size} already settled` : "";
+    findings.push(
+      finding(
+        "duplicate",
+        live.map((e) => e.id),
+        live.map((e) => e.path),
+        `${stable.map((e) => e.id).join(" and ")} share fingerprint ${shortFingerprint(fingerprint)}` +
+          ` — keep ${keep.id} (created ${keep.ticket.created_at}); reallocate ${movable.length} other id(s)${settledNote}`,
+        fingerprint,
+      ),
+    );
+    for (const loser of movable) {
+      reallocations.push({
+        fromId: loser.id,
+        toId: allocateReconcileId(loser.id, dirs, reserved),
+        path: loser.path,
+        fingerprint,
+        reason: `duplicate fingerprint ${shortFingerprint(fingerprint)} (kept ${keep.id})`,
+        acknowledge: { id: keep.id, path: keep.path, fingerprint },
+      });
+    }
+  }
+
+  // ── Row 4: same normalized title, different identities (advisory) ─────────
+  // Compared on the raw normalized TITLE across manual tickets, deliberately not on
+  // the fingerprint subject: upstream tickets carry generated boilerplate titles, so
+  // this heuristic is noisy by design and stays advisory (design §3.7).
+  const byTitle = new Map<string, ScannedTicketFile[]>();
+  for (const entry of primaryById.values()) {
+    if (entry.kind !== "manual" || entry.ticket.title === undefined) continue;
+    const normalized = normalizeTitleForDuplicateCheck(entry.ticket.title);
+    if (normalized === "") continue;
+    const group = byTitle.get(normalized);
+    if (group === undefined) byTitle.set(normalized, [entry]);
+    else group.push(entry);
+  }
+  for (const [normalized, group] of byTitle) {
+    if (group.length < 2) continue;
+    const fingerprints = new Set(group.map((e) => e.fingerprint ?? "<none>"));
+    if (fingerprints.size < 2) continue; // one identity is the `duplicate` row
+    findings.push(
+      finding(
+        "title-similar",
+        group.map((e) => e.id),
+        group.map((e) => e.path),
+        `"${normalized.slice(0, 60)}" — ${group.map((e) => e.id).join(", ")} (advisory)`,
+      ),
+    );
+  }
+
+  // ── Row 5: live governance manual tickets with no fingerprint (advisory) ──
+  const unfingerprinted = [...primaryById.values()].filter(
+    (e) => e.store === "governance" && !e.archived && e.kind === "manual" && e.fingerprint === null,
+  );
+  if (unfingerprinted.length > 0) {
+    findings.push(
+      finding(
+        "unfingerprinted",
+        unfingerprinted.map((e) => e.id),
+        unfingerprinted.map((e) => e.path),
+        `${unfingerprinted.length} live governance ticket(s) carry no fingerprint — run 'reconcile --apply --backfill' (its own change)`,
+      ),
+    );
+  }
+
+  const backfills: BackfillAction[] = [];
+  if (opts.backfill) {
+    for (const entry of unfingerprinted) {
+      const fingerprint = computeFingerprint(entry.ticket);
+      if (fingerprint === null) continue; // unfingerprintable — no usable subject
+      backfills.push({ path: entry.path, id: entry.id, fingerprint });
+    }
+  }
+
+  return {
+    scannedFiles: scan.scannedFiles,
+    findings,
+    reallocations,
+    backfills,
+    completions,
+    blocking: findings.filter((f) => f.blocking).length,
+  };
+}
+
+/** One reallocated record: the id it left, the id it took, and both paths. */
+export interface ReallocationResult {
+  fromId: string;
+  toId: string;
+  fromPath: string;
+  toPath: string;
+}
+
+export interface BackfillResult {
+  id: string;
+  path: string;
+  status: "written" | "skipped" | "refused";
+  reason?: string;
+  /** The fingerprint written for a `written` result. */
+  fingerprint?: string;
+}
+
+export interface ReconcileApplyResult {
+  plan: ReconcilePlan;
+  reallocated: ReallocationResult[];
+  completed: ReconcileCompletion[];
+  backfilled: BackfillResult[];
+  /** Set when `--backfill` was requested but the live governance store contains an
+   * unparseable record: a partially unreadable store is not a safe whole-corpus
+   * mutation scope, so nothing was backfilled (amendment §12.4). */
+  backfillRefusal?: string;
+  /** Blocking findings the apply could not resolve (`unparseable` in a LIVE store,
+   * `reallocation-incomplete`) — the caller exits 1 on these. */
+  refused: ReconcileFinding[];
+}
+
+/** Rewrites one record's id under the caller-held governance lock. Same write idiom
+ * as createTicketUnlocked — no new primitive: validate BEFORE the write, candidate
+ * existence guard + linkSync EEXIST retry loop in the SAME directory the record
+ * occupies now, and the old path is unlinked only AFTER the new file exists. A taken
+ * candidate is bumped, never overwritten. */
+function reallocateTicketFile(action: ReallocationAction, dirs: string[]): ReallocationResult {
+  const ticket = readTicketRaw(dirname(action.path), ticketIdFromPath(action.path));
+  const fromId = ticket.id;
+  const targetDir = dirname(action.path);
+  const match = /^([TU])-(\d{8})-\d+$/.exec(fromId);
+  if (!match) throw new Error(`[ticket-store] reconcile: ${fromId} is not a T-/U- id — cannot reallocate`);
+
+  // Candidate existence guard: a taken candidate is bumped to the next free seq for
+  // the record's own family+date, never overwritten.
+  const reserved = new Set<string>();
+  let candidate = action.toId;
+  for (let attempt = 0; attempt < 1000 && existsSync(ticketPath(targetDir, candidate)); attempt++) {
+    candidate = allocateReconcileId(fromId, dirs, reserved);
+  }
+  if (existsSync(ticketPath(targetDir, candidate))) {
+    throw new Error(`[ticket-store] reconcile: no free id for ${fromId} near ${action.toId}`);
+  }
+  const finalPath = ticketPath(targetDir, candidate);
+
+  const at = kstIso();
+  ticket.id = candidate;
+  ticket.history.push({
+    at,
+    action: "id-reallocated",
+    actor: "reconcile",
+    from: fromId,
+    to: candidate,
+    reason: action.reason,
+  });
+  if (action.acknowledge !== undefined) {
+    // Amendment §12.1: the moved record names the kept counterpart. The kept record
+    // gets the mirror entry after the move (see applyTicketReconcile), so either side
+    // alone reports the pair as acknowledged even if a crash interrupts the pair.
+    ticket.history.push({
+      at,
+      action: DUPLICATE_ACK_ACTION,
+      actor: "reconcile",
+      from: candidate,
+      to: action.acknowledge.id,
+      reason: `fingerprint ${shortFingerprint(action.acknowledge.fingerprint)} — acknowledged as a distinct ticket (kept ${action.acknowledge.id})`,
+    });
+  }
+  // Fingerprint untouched by design — it is the identity, and the renumbering did not
+  // change it.
+  validateTicket(ticket);
+  // Amendment §12.6: both sides of a settlement are guarded identically. The keeper's
+  // acknowledgement goes through writeTicketAtomic (which guards); the moved record is
+  // written by the linkSync path here, so it must be guarded explicitly — the earlier
+  // asymmetry let a denylisted token ride the loser's write through unclassified.
+  guardTicketWrite(ticket as unknown as Record<string, unknown>);
+
+  const tmpPath = `${finalPath}.tmp-${process.pid}-${Date.now()}`;
+  writeFileSync(tmpPath, dump(ticket), "utf-8");
+  try {
+    linkSync(tmpPath, finalPath);
+  } catch (err) {
+    try {
+      unlinkSync(tmpPath);
+    } catch {
+      /* already unlinked or vanished */
+    }
+    if ((err as NodeJS.ErrnoException).code === "EEXIST") {
+      throw new Error(`[ticket-store] reconcile: ${finalPath} appeared during the write — re-run reconcile`);
+    }
+    throw err;
+  }
+  try {
+    unlinkSync(tmpPath);
+  } catch {
+    /* best-effort temp cleanup */
+  }
+  // Step 5 of §3.5: only after the new file exists.
+  unlinkSync(action.path);
+  return { fromId, toId: ticket.id, fromPath: action.path, toPath: finalPath };
+}
+
+function ticketIdFromPath(path: string): string {
+  return basename(path).replace(/\.yaml$/, "");
+}
+
+function deepEqualIdentity(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== typeof b) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((value, index) => deepEqualIdentity(value, b[index]));
+  }
+  if (a !== null && b !== null && typeof a === "object" && typeof b === "object") {
+    const ka = Object.keys(a as Record<string, unknown>).sort();
+    const kb = Object.keys(b as Record<string, unknown>).sort();
+    if (ka.join("\u0000") !== kb.join("\u0000")) return false;
+    return ka.every((k) => deepEqualIdentity((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+  }
+  return false;
+}
+
+/** Backfill primitive (§3.6) — the caller MUST already hold the governance store
+ * lock (`withTicketLock` is not re-entrant). Inserts ONE line after the top-level
+ * `id:` line; the document is never re-dumped (the store renders with `dump(ticket)`
+ * and the intake with `dump(ticket, { lineWidth: -1 })`, so a re-dump would reformat
+ * long titles and folded prose across the corpus and hide the one meaningful change).
+ * Each file is re-parsed and must deep-equal its pre-edit document apart from the new
+ * field, with the recomputed fingerprint equal to the written one; anything else is
+ * `backfill-refused` and the file is left untouched. An existing fingerprint is never
+ * rewritten. */
+export function backfillFingerprintsUnlocked(entries: ScannedTicketFile[]): BackfillResult[] {
+  const results: BackfillResult[] = [];
+  for (const entry of entries) {
+    const fingerprint = computeFingerprint(entry.ticket);
+    if (fingerprint === null) {
+      results.push({
+        id: entry.id,
+        path: entry.path,
+        status: "refused",
+        reason: "unfingerprintable — no usable subject",
+      });
+      continue;
+    }
+    if (entry.ticket.fingerprint !== undefined) {
+      results.push({ id: entry.id, path: entry.path, status: "skipped", reason: "fingerprint already present" });
+      continue;
+    }
+    let text: string;
+    try {
+      text = readFileSync(entry.path, "utf-8");
+    } catch (err) {
+      results.push({ id: entry.id, path: entry.path, status: "refused", reason: (err as Error).message });
+      continue;
+    }
+    // Preserve the file's own line endings: split on "\n" and keep any trailing "\r".
+    const lines = text.split("\n");
+    const idIndex = lines.findIndex((line) => line.startsWith("id: "));
+    if (idIndex < 0) {
+      results.push({ id: entry.id, path: entry.path, status: "refused", reason: "no top-level 'id:' line" });
+      continue;
+    }
+    const eol = lines[idIndex].endsWith("\r") ? "\r" : "";
+    const next = [...lines.slice(0, idIndex + 1), `fingerprint: ${fingerprint}${eol}`, ...lines.slice(idIndex + 1)];
+    const nextText = next.join("\n");
+    let parsed: unknown;
+    try {
+      parsed = load(nextText, { schema: JSON_SCHEMA });
+      validateTicket(parsed);
+    } catch (err) {
+      results.push({ id: entry.id, path: entry.path, status: "refused", reason: (err as Error).message });
+      continue;
+    }
+    const record = parsed as unknown as Record<string, unknown>;
+    if (record.fingerprint !== fingerprint) {
+      results.push({ id: entry.id, path: entry.path, status: "refused", reason: "recomputed fingerprint mismatch" });
+      continue;
+    }
+    const without = { ...record };
+    delete without.fingerprint;
+    if (!deepEqualIdentity(without, entry.ticket as unknown as Record<string, unknown>)) {
+      results.push({
+        id: entry.id,
+        path: entry.path,
+        status: "refused",
+        reason: "document changed beyond the fingerprint line",
+      });
+      continue;
+    }
+    const tmpPath = `${entry.path}.tmp-${process.pid}-${Date.now()}`;
+    writeFileSync(tmpPath, nextText, "utf-8");
+    renameSync(tmpPath, entry.path);
+    results.push({ id: entry.id, path: entry.path, status: "written", fingerprint });
+  }
+  return results;
+}
+
+/** Execute a reconcile run under the EXISTING governance store lock (design §3.5) —
+ * the same lock object `archiveTickets` / `restoreTicket` take, so archive and live
+ * governance writes by every sanctioned writer stay mutually excluded. No pair lock
+ * is needed: reconcile never writes the service store. `withTicketLock` is not
+ * re-entrant, so this routine calls no other locking helper inside the locked
+ * section — it drives the store's private write path directly. */
+export function applyTicketReconcile(dir: string, opts: { backfill?: boolean } = {}): ReconcileApplyResult {
+  const governanceDir = basename(dir) === "governance" ? dir : join(dir, "governance");
+  return withTicketLock(governanceDir, "reconcile", () => {
+    // Re-plan INSIDE the lock: the authoritative snapshot.
+    const plan = planTicketReconcile(governanceDir, { backfill: opts.backfill === true });
+    const dirs = storeScanDirs(governanceDir);
+    const completed: ReconcileCompletion[] = [];
+    const reallocated: ReallocationResult[] = [];
+    const backfilled: BackfillResult[] = [];
+
+    // Interrupted reallocations first (provenance-checked completion, §3.5).
+    for (const completion of plan.completions) {
+      const keep = readTicketRaw(dirname(completion.keepPath), completion.toId);
+      const source = readTicketRaw(dirname(completion.removePath), completion.fromId);
+      const marker = reallocatedMarkerOf(keep);
+      if (
+        marker === null ||
+        marker.from !== completion.fromId ||
+        marker.to !== completion.toId ||
+        keep.fingerprint !== completion.fingerprint ||
+        source.fingerprint !== completion.fingerprint
+      ) {
+        continue; // provenance moved underneath us — report, never delete
+      }
+      unlinkSync(completion.removePath);
+      completed.push(completion);
+    }
+
+    // Reallocations: re-read every action's file inside the lock and skip actions the
+    // first pass already resolved (e.g. a duplicate whose id another action left).
+    const seenPaths = new Set<string>();
+    const settled: Array<{ action: ReallocationAction; result: ReallocationResult }> = [];
+    for (const action of plan.reallocations) {
+      if (seenPaths.has(action.path) || !existsSync(action.path)) continue;
+      seenPaths.add(action.path);
+      const result = reallocateTicketFile(action, dirs);
+      reallocated.push(result);
+      if (action.acknowledge !== undefined) settled.push({ action, result });
+    }
+
+    // Amendment §12.1: the kept record of a settled duplicate gets the mirror
+    // acknowledgement. One write per kept record; an entry naming a counterpart that
+    // already appears is never duplicated (a re-run is a no-op here).
+    const ackTargets = new Map<string, { id: string; fingerprint: string; counterparts: string[] }>();
+    for (const { action, result } of settled) {
+      const target = action.acknowledge!;
+      const entry = ackTargets.get(target.path);
+      if (entry === undefined) {
+        ackTargets.set(target.path, { id: target.id, fingerprint: target.fingerprint, counterparts: [result.toId] });
+      } else {
+        entry.counterparts.push(result.toId);
+      }
+    }
+    for (const [path, target] of ackTargets) {
+      if (!existsSync(path)) continue;
+      // An ARCHIVED kept record is frozen history: the moved (live) record already names
+      // it, and detection reads either side of the pair, so the acknowledgement is never
+      // a reason to rewrite the archive (amendment §12.1/§12.3).
+      if (basename(dirname(path)) === "archive") continue;
+      const ticket = loadYamlCapped<unknown>(path);
+      validateTicket(ticket);
+      const already = new Set(
+        duplicateAcksOf(ticket)
+          .filter((a) => a.fingerprint === target.fingerprint)
+          .map((a) => a.counterpart),
+      );
+      let changed = false;
+      for (const counterpart of target.counterparts) {
+        if (already.has(counterpart)) continue;
+        ticket.history.push({
+          at: kstIso(),
+          action: DUPLICATE_ACK_ACTION,
+          actor: "reconcile",
+          from: target.id,
+          to: counterpart,
+          reason: `fingerprint ${shortFingerprint(target.fingerprint)} — acknowledged as a distinct ticket (counterpart ${counterpart})`,
+        });
+        changed = true;
+      }
+      if (!changed) continue;
+      validateTicket(ticket);
+      writeTicketAtomic(dirname(path), ticket);
+    }
+
+    let backfillRefusal: string | undefined;
+    if (opts.backfill === true) {
+      const scan = scanTicketIdentity(governanceDir);
+      // Amendment §12.4: a whole-corpus mutation needs a fully readable store. The
+      // scope is the LIVE governance store, so an archived record's schema age does not
+      // withhold the backfill (its severity is advisory, §12.3).
+      const liveUnparseable = scan.unparseable.filter((u) => !u.archived);
+      if (liveUnparseable.length > 0) {
+        backfillRefusal =
+          `${liveUnparseable.length} unparseable live governance file(s) — repair them first ` +
+          `(reconcile --check names each path); nothing was backfilled`;
+      } else {
+        const targets = scan.entries.filter(
+          (entry) =>
+            entry.store === "governance" && !entry.archived && entry.kind === "manual" && entry.fingerprint === null,
+        );
+        backfilled.push(...backfillFingerprintsUnlocked(targets));
+      }
+    }
+
+    // Blocking findings still standing after the writes. `unmerged` never reaches the
+    // plan (the CLI's git precondition); a LIVE `unparseable` (an archived one is
+    // advisory, §12.3) and `reallocation-incomplete` are the classes the apply
+    // cannot fix.
+    const refused = plan.findings.filter(
+      (f) => f.verdict === "reallocation-incomplete" || (f.verdict === "unparseable" && f.blocking),
+    );
+
+    return { plan, reallocated, completed, backfilled, backfillRefusal, refused };
   });
 }

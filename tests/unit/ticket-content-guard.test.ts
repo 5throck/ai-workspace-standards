@@ -69,6 +69,37 @@ describe("ticket content guard", () => {
     const root = mkdtempSync(join(tmpdir(), "content-private-"));
     expect(readSensitiveTerms({ AIWS_SENSITIVE_TERMS_FILE: join(root, "missing.txt") }).warning).toBeTruthy();
   });
+  test("scans evidence[] exactly like result (completion evidence, spec 2026-12-06)", () => {
+    // Same fixtures the result/title cases above use: a long-hex pattern and a
+    // denylisted client name. Both surfaces must classify identically — evidence is
+    // written prose on a git-tracked governance ticket, so it cannot be a blind spot.
+    const value = "ab34".repeat(8);
+    const term = "Acme" + "Corporation";
+    const fromResult = classifyTicketContent({ result: value, description: `One ${term} case` }, [{ term, line: 7 }]);
+    const fromEvidence = classifyTicketContent({ evidence: [value, `One ${term} case`] }, [{ term, line: 7 }]);
+
+    const resultHex = fromResult.find((f) => f.ruleKey === "P:long-hex")!;
+    const evidenceHex = fromEvidence.find((f) => f.ruleKey === "P:long-hex")!;
+    expect(evidenceHex.fieldPath).toBe("evidence[0]");
+    expect(evidenceHex.occurrence).toBe(resultHex.occurrence);
+    expect(evidenceHex.spanLength).toBe(resultHex.spanLength);
+    expect(evidenceHex.verdict).toBe(resultHex.verdict);
+
+    const resultTerm = fromResult.find((f) => f.ruleKey === "D:client-name")!;
+    const evidenceTerm = fromEvidence.find((f) => f.ruleKey === "D:client-name")!;
+    expect(evidenceTerm.fieldPath).toBe("evidence[1]");
+    expect(evidenceTerm.verdict).toBe(resultTerm.verdict);
+    expect(evidenceTerm.verdict).toBe("HARD");
+    // Findings never echo the matched text, on either surface.
+    expect(JSON.stringify(fromEvidence)).not.toContain(value);
+    expect(JSON.stringify(fromEvidence)).not.toContain(term);
+    // The gate verdict is identical too: with no receipt, both surfaces block.
+    const config = { patterns: "enforce", denylist: "enforce", keywords: "off" } as const;
+    const blockedResult = evaluateTicketContent("/does-not-matter", { id: "T-20261206-901", result: value }, config, [{ term, line: 7 }]);
+    const blockedEvidence = evaluateTicketContent("/does-not-matter", { id: "T-20261206-901", evidence: [value] }, config, [{ term, line: 7 }]);
+    expect(blockedEvidence.blocked.map((f) => f.ruleKey)).toEqual(blockedResult.blocked.map((f) => f.ruleKey));
+    expect(blockedEvidence.blocked.length).toBeGreaterThan(0);
+  });
   test("acknowledgement is tied to occurrence and span length", () => {
     const config = { patterns: "enforce", denylist: "off", keywords: "off" } as const;
     const value = "abcdef12".repeat(4);
