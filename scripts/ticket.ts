@@ -1,5 +1,34 @@
 #!/usr/bin/env bun
-// @version 1.21.0
+// @version 1.24.0
+// v1.24.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md):
+//          ticket identity reconcile. `reconcile [--check] [--apply] [--backfill]` —
+//          dry-run by default (report + plan, nothing written); `--check` is read-only
+//          and lock-free (the /sync pre-commit band contract) and its exit code follows
+//          TICKET_RECONCILE_MODE (report|enforce, default report; an unrecognised value
+//          fails loudly naming the two legal values); `--apply` executes the plan under
+//          the store's existing lock; `--backfill` is a modifier on `--apply` (without
+//          it the backfill is planned and nothing is written). `--check` also runs the
+//          same-path precondition (git ls-files -u -- tickets/governance) — the only
+//          moment a merge-side identity loss is visible. `doctor` gains a report-only
+//          identity arm (counts only, never mutates, never changes the exit code).
+//          Amendment §12: a settled pair prints as `acknowledged` (advisory), `doctor`
+//          counts acknowledged pairs, and `--apply --backfill` surfaces a refused
+//          backfill (a live unreadable record withholds the whole-corpus write).
+// v1.23.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-completion-evidence-design.md):
+//          completion evidence. `move <id> done ... [--evidence "<text>"]...` — a
+//          repeatable flag collecting one executed check plus its observed outcome per
+//          entry (stored on the optional `evidence` field, ticket-schema v1.15.0, via
+//          ticket-store v1.23.0, done transition only). `TICKET_EVIDENCE_MODE`
+//          (`shadow`|`enforce`, default shadow; unrecognised values fail loudly) is the
+//          process-scoped enforcement switch; it lives HERE beside the existing
+//          --result gate because a per-invocation flag would be self-bypassable, and
+//          shadow prints a one-line stderr advisory instead of blocking. `--force`
+//          does not bypass enforce mode. Shape is validated in every mode (bare flag,
+//          >20 entries, an entry over 500 chars after trim, or --evidence on a
+//          non-done transition are usage errors). `show` renders an Evidence block
+//          when the field is present; `doctor` gains a report-only arm listing done
+//          tickets with no evidence (upstream tickets carrying upstream.resolution are
+//          excluded — that block is their structured closeout evidence).
 // v1.21.0 (2026-12-02): content acknowledgement and override receipt support.
 // v1.20.0 (2026-11-29, T-20261129-028 — spec
 //          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
@@ -130,6 +159,12 @@
 // Usage: bun scripts/ticket.ts <command> [args]
 //   move <id>: <id> may be bare (resolved against both stores; ambiguous ids error)
 //   or explicitly prefixed as service/<id> / governance/<id> (T-20261001-009).
+//   move <id> done additionally accepts repeatable --evidence "<check> → <outcome>"
+//   (v1.23.0); TICKET_EVIDENCE_MODE=shadow|enforce (default shadow) controls whether
+//   missing evidence blocks the closure.
+//   reconcile [--check] [--apply] [--backfill] reports and repairs ticket identity
+//   collisions (v1.24.0); TICKET_RECONCILE_MODE=report|enforce (default report)
+//   controls whether /sync's reconcile --check blocks on a blocking class.
 //   show <id>: display full ticket with upstream request boundary tags when present.
 // Design: docs/archive/superpowers/specs/2026-07-16-service-ticket-kanban-design.md,
 //         docs/designs/2026-08-16-governance-backlog-design.md (not_before / --ready / --kind),
@@ -137,6 +172,7 @@
 
 import { resolve, join, dirname, sep } from "node:path";
 import { existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import {
   createTicket,
   listTickets,
@@ -165,11 +201,14 @@ import {
   autoReadySev1Ticket,
   DuplicateTicketError,
   addTicketContentReceipts,
+  planTicketReconcile,
+  applyTicketReconcile,
+  type ReconcilePlan,
 } from "./helpers/ticket-store.ts";
 import { driftCheck } from "./helpers/ticket-drift.ts";
 import { dump } from "js-yaml";
 import type { Priority, Status, Kind, Ticket } from "./helpers/ticket-schema.ts";
-import { PRIORITIES, corruptedProseFinding, resolvePriorityInput } from "./helpers/ticket-schema.ts";
+import { PRIORITIES, corruptedProseFinding, isActionEntry, resolvePriorityInput } from "./helpers/ticket-schema.ts";
 import { parseActor, ReprioritizeRefusedError } from "./helpers/reprioritize.ts";
 import { effectiveOperationalState, readState, HubStateError } from "./helpers/hub-state.ts";
 
@@ -237,6 +276,158 @@ function contentReceipts(args: string[]): { acknowledgements: string[]; override
     (args[i - 1] === "--content-ack" ? result.acknowledgements : result.overrides).push(value);
   }
   return result;
+}
+
+/** v1.23.0 (spec 2026-12-06-ticket-completion-evidence §3.2): repeatable
+ * `--evidence "<text>"` collection from raw argv. `parseFlags` keeps only the LAST
+ * duplicate, so the list is read the way contentReceipts() reads its flags. A bare
+ * flag, or a value beginning with `--`, is a usage error — this is the same parser
+ * limitation `--result` documents, and silently dropping an explicitly supplied
+ * completion artifact would be worse than a loud refusal. */
+function evidenceValues(args: string[]): string[] {
+  const values: string[] = [];
+  // An inline `--evidence=<text>` form is refused loudly rather than dropped:
+  // parseFlags would treat it as an unrelated boolean, the transition would
+  // succeed, and the operator's record would vanish with only the generic
+  // absence advisory — a silent drop, which the design forbids.
+  for (const arg of args) {
+    if (arg.startsWith("--evidence=")) {
+      fail('--evidence does not take an inline value: use --evidence "<text>" (repeat the flag for multiple entries)');
+    }
+  }
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] !== "--evidence") continue;
+    const value = args[++i];
+    if (!value || value.startsWith("--")) {
+      fail('--evidence requires a value: --evidence "<check> → <outcome>"');
+    }
+    values.push(value);
+  }
+  return values;
+}
+
+/** v1.23.0 (spec 2026-12-06-ticket-completion-evidence §3.3): completion-evidence
+ * enforcement switch. `shadow` (default; unset or empty) accepts and stores evidence
+ * but never blocks absence; `enforce` refuses a done transition with no evidence. An
+ * unrecognised value fails loudly — a typo'd env must not silently pick a mode (same
+ * posture as TICKET_LOCK_MODE in the store). An env var rather than a flag because a
+ * per-invocation flag is chosen by the same caller the gate constrains. */
+function resolveEvidenceMode(): "shadow" | "enforce" {
+  const raw = (process.env.TICKET_EVIDENCE_MODE ?? "").trim().toLowerCase();
+  if (raw === "" || raw === "shadow") return "shadow";
+  if (raw === "enforce") return "enforce";
+  fail(`TICKET_EVIDENCE_MODE must be shadow|enforce (got: ${JSON.stringify(process.env.TICKET_EVIDENCE_MODE)})`);
+}
+
+const EVIDENCE_MAX_ENTRIES = 20;
+const EVIDENCE_MAX_ENTRY_CHARS = 500;
+
+/** v1.24.0 (spec 2026-12-06-ticket-identity-reconcile §3.7): reconcile gate mode.
+ * `report` (default; unset or empty) prints every finding and always exits 0;
+ * `enforce` exits 1 when any blocking finding exists. Any other value fails loudly —
+ * a typo'd env must not silently choose a mode (same posture as TICKET_LOCK_MODE and
+ * TICKET_EVIDENCE_MODE). Read here, inside `reconcile`, so a manual run and the
+ * /sync step obey one definition. */
+function resolveReconcileMode(): "report" | "enforce" {
+  const raw = (process.env.TICKET_RECONCILE_MODE ?? "").trim().toLowerCase();
+  if (raw === "" || raw === "report") return "report";
+  if (raw === "enforce") return "enforce";
+  fail(`TICKET_RECONCILE_MODE must be report|enforce (got: ${JSON.stringify(process.env.TICKET_RECONCILE_MODE)})`);
+}
+
+/** The same-path precondition (design §3.7): an unmerged path under
+ * tickets/governance is a blocking `unmerged` finding — the only moment a merge-side
+ * identity loss is still visible. Skipped outside a git work tree. */
+function unmergedGovernancePaths(root: string): string[] {
+  if (!existsSync(join(root, ".git"))) return [];
+  const res = spawnSync("git", ["-C", root, "ls-files", "-u", "--", "tickets/governance"], {
+    encoding: "utf-8",
+  });
+  if (res.error !== undefined || res.status !== 0) return [];
+  const paths = new Set<string>();
+  for (const line of String(res.stdout ?? "").split("\n")) {
+    if (line.trim() === "") continue;
+    // "<mode> <sha> <stage>\t<path>"
+    const path = line.slice(line.indexOf("\t") + 1).trim();
+    if (path !== "") paths.add(path);
+  }
+  return [...paths].sort();
+}
+
+/** Renders one reconcile report (design §3.4 output shape). Print-only — a dry run
+ * names exactly what `--apply` would do. */
+function printReconcileReport(
+  plan: ReconcilePlan,
+  opts: { unmerged: string[]; check: boolean; mode: "report" | "enforce" },
+): void {
+  const findings = plan.findings;
+  const unmergedFindings = opts.unmerged.map((path) => ({ path }));
+  const total = findings.length + unmergedFindings.length;
+  console.log(`Ticket identity reconcile — ${total} finding(s) across ${plan.scannedFiles} scanned file(s)`);
+  if (total === 0) console.log("No ticket identity findings.");
+
+  for (const f of findings) {
+    if (f.verdict === "unfingerprinted") {
+      console.log(
+        `📝 unfingerprinted  ${f.ids.length} live governance ticket(s) — run 'reconcile --apply --backfill' (own change)`,
+      );
+      continue;
+    }
+    if (f.verdict === "duplicate-file") {
+      console.log(`🗂  duplicate-file   ${f.detail}`);
+      continue;
+    }
+    if (f.verdict === "title-similar") {
+      console.log(`⚠️  title-similar    ${f.detail}`);
+      continue;
+    }
+    if (f.verdict === "unparseable") {
+      // Amendment §12.3: only a LIVE unparseable record blocks. An archived one is
+      // immutable history and is labelled advisory rather than reading as a failure.
+      console.log(
+        `${f.blocking ? "❌" : "⚠️ "} unparseable      ${f.detail}${f.blocking ? "" : " (advisory — archived history)"}`,
+      );
+      continue;
+    }
+    if (f.verdict === "reallocation-incomplete") {
+      console.log(`❌ reallocation-incomplete  ${f.detail}`);
+      continue;
+    }
+    if (f.verdict === "duplicate") {
+      console.log(`🔁 duplicate        ${f.detail}`);
+      continue;
+    }
+    if (f.verdict === "duplicate-acknowledged") {
+      console.log(`✅ acknowledged     ${f.detail}`);
+      continue;
+    }
+    console.log(`💥 id-collision     ${f.detail}`);
+  }
+  for (const u of unmergedFindings) {
+    console.log(
+      `❌ unmerged         ${u.path} — resolve the merge, keep both identities where they differ, then run 'reconcile --apply'`,
+    );
+  }
+  for (const action of plan.reallocations) {
+    console.log(`                    reallocate ${action.fromId} → ${action.toId}`);
+  }
+  for (const completion of plan.completions) {
+    console.log(
+      `                    complete interrupted reallocation ${completion.fromId} → ${completion.toId} (remove ${completion.removePath})`,
+    );
+  }
+  const blocking = findings.filter((f) => f.blocking).length + unmergedFindings.length;
+  if (opts.check && blocking > 0) {
+    console.log(
+      opts.mode === "report"
+        ? `BLOCKING (would fail under enforce): ${blocking} finding(s).`
+        : `BLOCKING: ${blocking} finding(s) — exit 1 (TICKET_RECONCILE_MODE=enforce).`,
+    );
+  } else if (!opts.check) {
+    console.log(
+      `Plan: ${plan.reallocations.length} reallocation(s), ${plan.backfills.length} backfill(s), ${plan.completions.length} completion(s). Re-run with --apply to execute.`,
+    );
+  }
 }
 
 function fail(msg: string): never {
@@ -505,10 +696,39 @@ try {
     case "move": {
       const { positional, flags } = parseFlags(rest);
       const [id, status] = positional;
-      if (!id || !status) fail('usage: ticket.ts move <id> <status> [--force] [--error "<text>"] [--result "<text>"]');
+      if (!id || !status)
+        fail(
+          'usage: ticket.ts move <id> <status> [--force] [--error "<text>"] [--result "<text>"] [--evidence "<text>"]...',
+        );
+      // v1.23.0 (spec 2026-12-06-ticket-completion-evidence): completion evidence.
+      // Shape is validated in EVERY mode — supplied garbage is refused even in shadow;
+      // shadow only means "absence is not a failure". The mode resolver runs before any
+      // gate so a typo'd TICKET_EVIDENCE_MODE fails loudly instead of defaulting.
+      const evidence = evidenceValues(rest);
+      const evidenceMode = resolveEvidenceMode();
+      if (evidence.length > EVIDENCE_MAX_ENTRIES) {
+        fail(`--evidence accepts at most ${EVIDENCE_MAX_ENTRIES} entries (got: ${evidence.length})`);
+      }
+      for (const [i, entry] of evidence.entries()) {
+        const trimmed = entry.trim();
+        if (trimmed === "") fail(`--evidence[${i + 1}] must be a non-empty string`);
+        if (trimmed.length > EVIDENCE_MAX_ENTRY_CHARS) {
+          fail(
+            `--evidence[${i + 1}] must be at most ${EVIDENCE_MAX_ENTRY_CHARS} chars after trim (got: ${trimmed.length})`,
+          );
+        }
+      }
+      // An explicitly supplied completion artifact on a non-done transition is
+      // refused in every mode — silently dropping it would lose the operator's record.
+      if (evidence.length > 0 && status !== "done") {
+        fail(
+          `--evidence is only valid on a done transition (got status '${status}') — completion evidence records a closure`,
+        );
+      }
       // T-20260912-023: closing a ticket requires a non-empty outcome summary.
       // Deliberately NOT bypassable by --force — a forced done without a result
       // would defeat the audit trail the requirement exists to guarantee.
+      let missingEvidenceAdvisory = false;
       if (status === "done") {
         const result = flags.result;
         if (typeof result !== "string" || result.trim() === "") {
@@ -516,15 +736,30 @@ try {
             'usage: ticket.ts move <id> done --result "<text>" — moving to done requires a non-empty --result outcome summary (--force does not bypass this)',
           );
         }
+        // Same posture as the --result gate above: not bypassable by --force. Under
+        // shadow the closure proceeds with one advisory line (printed only once the
+        // transition actually succeeds); under enforce it stops here.
+        if (evidence.length === 0) {
+          if (evidenceMode === "enforce") {
+            fail(
+              'usage: ticket.ts move <id> done --evidence "<check> → <outcome>" — TICKET_EVIDENCE_MODE=enforce refuses a done transition without completion evidence (--force does not bypass this)',
+            );
+          }
+          missingEvidenceAdvisory = true;
+        }
       }
       const { dir, id: bareId } = resolveTicketDir(id);
       const moved = moveTicket(dir, bareId, status as Status, {
         force: Boolean(flags.force),
         error: flags.error as string | undefined,
         result: flags.result as string | undefined,
+        evidence: evidence.length > 0 ? evidence : undefined,
         contentReceipts: contentReceipts(rest),
       });
       console.log(`✅ ${id} -> ${moved.status}`);
+      if (missingEvidenceAdvisory) {
+        console.error(`[ticket] done without evidence: ${id} — would be refused under TICKET_EVIDENCE_MODE=enforce`);
+      }
       break;
     }
     case "content-ack": {
@@ -578,6 +813,18 @@ try {
       if (ticket.description) {
         console.log("   Description:");
         for (const line of ticket.description.split("\n")) console.log(`     ${line}`);
+      }
+      // v1.23.0 (spec 2026-12-06-ticket-completion-evidence §3.5): the declared checks
+      // behind a done closure, in stored order. Show-only (`list`/`board` stay
+      // one-line). No boundary-tag escaping: evidence is tool/agent-authored, unlike
+      // the requester-controlled upstream block. Absence prints nothing.
+      if (ticket.evidence && ticket.evidence.length > 0) {
+        console.log("   Evidence:");
+        for (const entry of ticket.evidence) {
+          const [first, ...restLines] = entry.split("\n");
+          console.log(`     - ${first}`);
+          for (const line of restLines) console.log(`       ${line}`);
+        }
       }
       console.log(`   Created: ${ticket.created_at}`);
       if (ticket.not_before) console.log(`   Not before: ${ticket.not_before}`);
@@ -684,6 +931,52 @@ try {
       console.log(`✅ ${id}: outcome=${outcome}, status=${t.status}, resolution recorded`);
       break;
     }
+    case "reconcile": {
+      // v1.24.0 (spec 2026-12-06-ticket-identity-reconcile §3.4-§3.7): ticket identity
+      // reconcile. Dry-run by default; --check is read-only/lock-free; --apply executes
+      // under the store's existing lock; --backfill is a modifier on --apply.
+      const { flags } = parseFlags(rest);
+      const check = flags.check === true;
+      const apply = flags.apply === true;
+      const backfill = flags.backfill === true;
+      if (check && apply) fail("--check and --apply are mutually exclusive");
+      const mode = resolveReconcileMode();
+      if (check) {
+        const plan = planTicketReconcile(governanceDir, { backfill: false });
+        const unmerged = unmergedGovernancePaths(workspaceRoot);
+        printReconcileReport(plan, { unmerged, check: true, mode });
+        const blocking = plan.findings.filter((f) => f.blocking).length + unmerged.length;
+        if (blocking > 0 && mode === "enforce") process.exit(1);
+        break;
+      }
+      if (apply) {
+        const result = applyTicketReconcile(governanceDir, { backfill });
+        for (const r of result.reallocated) {
+          console.log(`✅ reallocated ${r.fromId} → ${r.toId} (${r.toPath})`);
+        }
+        for (const c of result.completed) {
+          console.log(`✅ completed interrupted reallocation ${c.fromId} → ${c.toId} (removed ${c.removePath})`);
+        }
+        for (const b of result.backfilled) {
+          if (b.status === "written") console.log(`✅ backfilled ${b.id} (${b.fingerprint})`);
+          else if (b.status === "refused") console.log(`⚠️  backfill-refused ${b.id} — ${b.reason}`);
+        }
+        if (result.backfillRefusal !== undefined) {
+          console.warn(`⚠️  backfill refused: ${result.backfillRefusal}`);
+        }
+        console.log(
+          `reconcile --apply: ${result.reallocated.length} reallocation(s), ${result.completed.length} completion(s), ${result.backfilled.filter((b) => b.status === "written").length} backfill(s)`,
+        );
+        if (result.refused.length > 0) {
+          for (const f of result.refused) console.log(`❌ ${f.verdict}: ${f.detail}`);
+          fail(`${result.refused.length} blocking finding(s) could not be applied — resolve them by hand, then re-run`);
+        }
+        break;
+      }
+      const plan = planTicketReconcile(governanceDir, { backfill });
+      printReconcileReport(plan, { unmerged: [], check: false, mode });
+      break;
+    }
     case "doctor": {
       const { flags } = parseFlags(rest);
       let thresholdMinutes = 30;
@@ -777,6 +1070,30 @@ try {
         }
         console.log(`    Fix: qualify with 'governance/<id>' / 'service/<id>' or de-duplicate the store.`);
       }
+      // v1.24.0 (spec 2026-12-06-ticket-identity-reconcile §3.8): ticket identity arm —
+      // report-only, count-always, never mutates, never changes the exit code. This is
+      // the soak-data surface for TICKET_RECONCILE_MODE=report and the detection
+      // backstop for a raw `git commit` that bypassed the /sync reconcile step.
+      {
+        const identityPlan = planTicketReconcile(governanceDir);
+        const countOf = (verdict: string): number => identityPlan.findings.filter((f) => f.verdict === verdict).length;
+        const duplicate = countOf("duplicate");
+        const acknowledged = countOf("duplicate-acknowledged");
+        const collision = countOf("id-collision");
+        const unparseable = countOf("unparseable");
+        const unfingerprinted = identityPlan.findings
+          .filter((f) => f.verdict === "unfingerprinted")
+          .reduce((n, f) => n + f.ids.length, 0);
+        // Amendment §12.1: an acknowledged pair is never silent. It is advisory, so it
+        // never changes the exit code, but it stays visible here for the life of the pair.
+        if (duplicate + acknowledged + collision + unparseable + unfingerprinted === 0) {
+          console.log("No ticket identity findings.");
+        } else {
+          console.log(
+            `Ticket identity: ${duplicate} duplicate, ${collision} id-collision, ${unparseable} unparseable, ${unfingerprinted} unfingerprinted, ${acknowledged} acknowledged (run 'ticket.ts reconcile --check').`,
+          );
+        }
+      }
       // Archive visibility (design 2026-10-04-ticket-archive-design.md): archived
       // tickets leave the live stores, so state them here instead of staying silent.
       const archivedCount =
@@ -785,6 +1102,33 @@ try {
         console.log(
           `\n${archivedCount} archived ticket(s) in tickets/archive and tickets/governance/archive — list with 'list --archived'.`,
         );
+      }
+      // v1.23.0 (spec 2026-12-06-ticket-completion-evidence §3.6): completion-evidence
+      // visibility — report-only, never mutates, never changes the exit code. A done
+      // ticket with no evidence was closed by a non-gated path (a direct moveTicket
+      // caller, or before the field existed) — the detection backstop behind the
+      // CLI-level gate. Upstream done tickets carrying upstream.resolution are
+      // EXCLUDED: that block (outcome + non-empty summary + https pr_url) is the
+      // upstream closeout's own structured evidence and is schema-required, so listing
+      // those tickets would be permanent noise. Archived tickets are out of scope, as
+      // in every other doctor arm; `show` still renders their evidence.
+      const liveTickets = [...listTickets(ticketsDir), ...listTickets(governanceDir)];
+      const doneTickets = liveTickets.filter((t) => t.status === "done");
+      const noEvidence = doneTickets.filter(
+        (t) => (t.evidence === undefined || t.evidence.length === 0) && t.upstream?.resolution === undefined,
+      );
+      if (noEvidence.length === 0) {
+        console.log("No done tickets without completion evidence.");
+      } else {
+        console.log(
+          `\nDone tickets without completion evidence (${noEvidence.length} of ${doneTickets.length} done) — closed by a non-gated path or before evidence recording:`,
+        );
+        for (const t of noEvidence) {
+          const closing = [...t.history].reverse().find((h) => !isActionEntry(h) && h.to === "done");
+          const doneAt = (closing && !isActionEntry(closing) ? closing.at : undefined) ?? t.created_at;
+          console.log(`📝  ${t.id} [${t.kind}] done ${doneAt.slice(0, 10)}`);
+        }
+        console.log(`    Fix: close with 'move <id> done --result "<summary>" --evidence "<check> → <outcome>"'.`);
       }
       // v1.19.0 (T-20261129-021, spec
       // docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-D,
@@ -1016,7 +1360,7 @@ ${lanes
     }
     default:
       console.log(
-        "usage: bun scripts/ticket.ts <create|list|show|next|move|content-ack|triage|resolve|reprioritize|board|doctor|archive|restore-file|mirror-store|repair-history> ...",
+        "usage: bun scripts/ticket.ts <create|list|show|next|move|content-ack|triage|resolve|reprioritize|board|reconcile|doctor|archive|restore-file|mirror-store|repair-history> ...",
       );
       process.exit(cmd ? 1 : 0);
   }
