@@ -75,10 +75,24 @@ describe("exact delivery tombstone retraction", () => {
     expect(Bun.spawnSync(["git", "-C", dir, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture"]).exitCode).toBe(0);
     const script = join(import.meta.dir, "../../scripts/retract-delivery-tombstone.ts");
     const run = (...flags: string[]) => Bun.spawnSync([process.execPath, script, dir, ".mcp.json", ...flags], { stdout: "pipe", stderr: "pipe" });
-    expect(run().exitCode).toBe(0);
+    // The child's output is piped, so assert on it explicitly: a bare
+    // `expect(r.exitCode).toBe(0)` reported only "Received: 1" on Windows CI and
+    // hid the script's actual error message. Include both streams in the
+    // failure so any future platform failure is diagnosable from the log.
+    const describeRun = (r: ReturnType<typeof run>): string => {
+      const stdout = Buffer.from(r.stdout ?? []).toString("utf8").trim();
+      const stderr = Buffer.from(r.stderr ?? []).toString("utf8").trim();
+      return `exitCode=${r.exitCode}\n--- stdout ---\n${stdout || "(empty)"}\n--- stderr ---\n${stderr || "(empty)"}`;
+    };
+    const expectExit = (r: ReturnType<typeof run>, expected: number) => {
+      if (r.exitCode !== expected) {
+        throw new Error(`Expected exit code ${expected} but got ${r.exitCode}\n${describeRun(r)}`);
+      }
+    };
+    expectExit(run(), 0);
     expect(readFileSync(file, "utf8")).toBe(original);
-    expect(run("--apply").exitCode).toBe(0);
+    expectExit(run("--apply"), 0);
     expect(JSON.parse(readFileSync(file, "utf8")).decisions[0].verdict).toBe("TOMBSTONE_CLEARED");
-    expect(run("--apply").exitCode).toBe(1);
+    expectExit(run("--apply"), 1);
   });
 });

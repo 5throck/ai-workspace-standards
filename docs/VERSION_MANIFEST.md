@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-06T05:09:43.211Z
+**Generated**: 2026-12-06T05:38:13.069Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -184,7 +184,7 @@
 | render-pdf-deck.ts | 1.0.2 | scripts/render-pdf-deck.ts | fs, path, url |
 | resolve-variants.ts | 1.0.3 | scripts/resolve-variants.ts | fs, js-yaml, path |
 | resync-audit.ts | 1.13.0 | scripts/resync-audit.ts | child_process, fs, path |
-| retract-delivery-tombstone.ts | 1.0.0 | scripts/retract-delivery-tombstone.ts | child_process, fs, path |
+| retract-delivery-tombstone.ts | 1.1.0 | scripts/retract-delivery-tombstone.ts | child_process, fs, path |
 | retry-handler.ts | 1.1.0 | scripts/retry-handler.ts | path |
 | review-baseline.ts | 1.6.0 | scripts/review-baseline.ts | N/A |
 | route-audit-scan.ts | 1.0.1 | scripts/route-audit-scan.ts | fs, path |
