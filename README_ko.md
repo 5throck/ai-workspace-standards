@@ -1,5 +1,5 @@
 ---
-translated_from_hash: 6125f52ab404a2a9c05f7a2539431f218cdae2e66c534667c2872c48dddecefb
+translated_from_hash: 2cc345e8e9587a77822e9413db3f27fa790f9632c9ab7ee0f5ac7e2d9f606105
 sync_version: 4
 lang: ko
 lang_reason: source-material
@@ -14,6 +14,12 @@ lang_reason: source-material
 > **모든 AI 코딩 도구를 아우르는 Vibe Coding 및 Harness Engineering 마스터 구성입니다.**
 
 이 저장소는 워크스페이스 루트 아래의 모든 프로젝트에서 공유되는 표준을 정의합니다. 워크스페이스 루트(Windows의 경우 `C:\git`, macOS/Linux의 경우 `~/git`)로 직접 클론하여 모든 프로젝트가 동일한 AI 행동 지침, 워크플로 및 품질 규칙을 자동으로 상속받도록 설계되었습니다.
+
+## 🎥 영상 소개
+
+[![co-workspace — 영상 소개](https://i.ytimg.com/vi/q_creOFes7I/hqdefault.jpg)](https://www.youtube.com/watch?v=q_creOFes7I)
+
+[SungHyuk Park](https://www.youtube.com/@SungHyukPark1997)이 소개하는 **co-workspace** 영상입니다.
 
 ---
 
@@ -422,4 +428,4 @@ AGPL-3.0 - [LICENSE](LICENSE) 파일 참조
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-03*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-06*
