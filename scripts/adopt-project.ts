@@ -1,5 +1,10 @@
 #!/usr/bin/env bun
-// @version 1.8.1
+// @version 1.8.2
+// v1.8.2 (2026-12-06, project-preserving upgrade dispositions): adoption reads the
+//          delivery manifest through the shared versioned parser, preserving v1/v2/v3
+//          compatibility and refusing unsupported future schemas before consuming files[].
+// v1.8.1 (2026-12-03, graft remnant cleanup F1): the index step runs plain `trail build`,
+//          matching new-project §7.7; the retired graft/bunx-fallback chain is removed.
 // v1.8.0 (2026-11-21, spec docs/designs/2026-11-21-co-utility-dedup-and-adoption-role-design.md
 //          §5.6/§5.7): adoption-time fleet blinding + consumption birth certificate.
 //          (1) On successful adoption of a project whose template variant declares
@@ -103,6 +108,7 @@ import { PLATFORM_PROFILES, PROFILE_OWNED_PATHS, parsePlatformList, type Platfor
 import { exclusionForName, fleetExclusions } from "./lib/fleet.ts";
 import { localDateISO } from "./lib/local-date.ts";
 import { setStateFile, resetStateFile, saveState, loadState, type PipelineState } from "./lib/pipeline-state.ts";
+import { parseDeliveryManifest } from "./lib/upgrade-policy.ts";
 
 const GREEN = "\x1b[32m";
 const RED = "\x1b[31m";
@@ -706,7 +712,7 @@ const report = {
   fleetExclusion: null as null | { registered: boolean; id?: string; decision_ref?: string; note?: string },
 };
 
-const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { files?: string[] };
+const manifest = parseDeliveryManifest(readFileSync(manifestPath, "utf8"));
 report.deliveredManifest = manifest.files ?? [];
 const deliveredSet = new Set(report.deliveredManifest);
 

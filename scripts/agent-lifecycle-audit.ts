@@ -9,7 +9,10 @@
  *   bun scripts/agent-lifecycle-audit.ts
  *   bun scripts/agent-lifecycle-audit.ts --json   # JSON output
  *
- * @version 1.10.1
+ * @version 1.11.0
+ *          v1.11.0 (2026-12-06, keep disposition QA): delivered-baseline
+ *          tolerance uses the shared schema-aware manifest parser and rejects
+ *          unsupported future schemas rather than suppressing lifecycle warnings.
  *          v1.10.1 (2026-12-05, CodeQL js/incomplete-multi-character-sanitization):
  *          AGENTS.md comment-stripping now loops to a fixed point (helpers/sanitize-strings.ts)
  *          instead of a single `.replace()` pass, which could leave a nested `<!--` behind.
@@ -80,7 +83,11 @@ import { join, relative, dirname, basename, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { cwd } from "node:process";
 import { parseTierDeclaration, type TierDecl } from "./lifecycle-sync-audit.ts";
-import { baselineKeyFor } from "./lib/upgrade-policy.ts";
+import {
+  baselineKeyFor,
+  parseDeliveryManifest,
+  UnsupportedDeliveryManifestVersionError,
+} from "./lib/upgrade-policy.ts";
 import { stripHtmlComments } from "./helpers/sanitize-strings.ts";
 
 interface AgentFrontmatter {
@@ -449,7 +456,7 @@ export function loadDeliveryBaselineManifest(root: string = ROOT): DeliveryBasel
   }
   let manifest: DeliveryBaselineManifest | null = null;
   try {
-    const parsed = JSON.parse(
+    const parsed = parseDeliveryManifest(
       readFileSync(join(root, ".claude", "last-upgrade-delivery.json"), "utf-8"),
     ) as Partial<DeliveryBaselineManifest> | null;
     if (
@@ -461,7 +468,8 @@ export function loadDeliveryBaselineManifest(root: string = ROOT): DeliveryBasel
     ) {
       manifest = { templateVersion: parsed.templateVersion, baselines: parsed.baselines };
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof UnsupportedDeliveryManifestVersionError) throw err;
     manifest = null; // absent / unreadable / corrupt — degrade, never suppress
   }
   deliveryManifestCache = { root, manifest };

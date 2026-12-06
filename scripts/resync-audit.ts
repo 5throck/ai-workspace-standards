@@ -2,7 +2,11 @@
 /**
  * resync-audit.ts — Provenance audit of uncommitted content in Projects/co-*
  * (project-resync skill Step 0).
- * @version 1.12.2
+ * @version 1.13.0
+ *
+ * v1.13.0 (2026-12-06, keep disposition QA): delivery-manifest census reads
+ *          use the shared schema parser; unsupported future schemas now reject
+ *          rather than silently degrading to an empty tombstone/baseline census.
  *
  * v1.12.2 (2026-12-05, CodeQL js/regex-injection): the de-link corroboration no longer builds a
  *          RegExp from the memory-log path at all — it checks for the literal link text
@@ -224,9 +228,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { exclusionNotice, listFleetProjects, listTenantLoopProjects, tenantForProjectPath } from "./lib/fleet.ts";
-import { resolveClaim } from "./lib/upgrade-policy.ts";
+import { parseDeliveryManifest, resolveClaim, UnsupportedDeliveryManifestVersionError } from "./lib/upgrade-policy.ts";
 
-const VERSION = "1.12.2";
+const VERSION = "1.13.0";
 
 interface FileRow {
   file: string;
@@ -257,15 +261,13 @@ export function loadDeliveryTombstoneState(projectPath: string): DeliveryTombsto
   const manifestPath = join(projectPath, ".claude", "last-upgrade-delivery.json");
   if (!existsSync(manifestPath)) return empty;
   try {
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as {
-      tombstones?: Record<string, { recordedAt?: string; templateVersion?: string; reason?: string }>;
-      baselines?: Record<string, unknown>;
-    };
+    const manifest = parseDeliveryManifest(readFileSync(manifestPath, "utf-8"));
     return {
       tombstones: manifest.tombstones ?? {},
       baselines: manifest.baselines ?? {},
     };
-  } catch {
+  } catch (err) {
+    if (err instanceof UnsupportedDeliveryManifestVersionError) throw err;
     return empty; // unparseable manifest — zero census, never a false violation
   }
 }

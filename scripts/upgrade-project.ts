@@ -1,5 +1,14 @@
 #!/usr/bin/env bun
-// @version 1.131.0
+// @version 1.133.0
+// v1.133.0 (2026-12-06, keep disposition QA): an explicit adopt-template
+//          bypasses stale-keep blocking and supersedes keep state only after
+//          guarded delivery; core-delta audit uses schema-aware manifest parsing.
+//          Existing adoption, tombstone, marker-loss, and dirty-target guards
+//          remain in force for their ordinary paths.
+// v1.132.0 (2026-12-05, project-preserving upgrade dispositions): exact-path,
+//          hash-pinned keep-project review and revoke flows; v3 manifest keeps;
+//          pre-stash stale-review and dirty-target refusal; accepted divergence
+//          remains WARN-only, non-delivering, and baseline-neutral.
 // v1.131.0 (2026-12-03, T-20261203-003): preserve semantically equivalent
 //   composed i18n agents without recording a false conflict or rewriting their
 //   project-owned dates. The conservative parser fails closed for unsupported
@@ -1587,7 +1596,7 @@
 //         numbers on existing rows, "Unregistered script" for newly-added files) and
 //         required manual reconciliation every time.
 // upgrade-project.ts — Upgrade an existing project to the current template version
-// Usage: bun scripts/upgrade-project.ts <project-path> [--variant <variant>] [--platform <profile>[,<profile>...]|all] [--preflight] [--dry-run] [--prune-removed] [--rollback] [--yes] [--allow-non-member] [--skip-context-commonization] [--force-context-sync] [--accept-ci-perm-diff]
+// Usage: bun scripts/upgrade-project.ts <project-path> [--variant <variant>] [--platform <profile>[,<profile>...]|all] [--preflight] [--dry-run] [--prune-removed] [--rollback] [--yes] [--disposition keep-project=<exact-path> --keep-review=<sha256>] [--revoke-keep <exact-path>] [--allow-non-member] [--skip-context-commonization] [--force-context-sync] [--accept-ci-perm-diff]
 // v1.9.0: Moved docs/context.md from DOCS_MERGE (managed-block merge) to VARIANT_DOCS_SYNC
 //           (version-footer sync) — the common template carries no managed-block markers,
 //           so the merge path was a silent no-op despite the file's *context.md version: X.Y*
@@ -1733,6 +1742,7 @@ import {
   baselineKeyFor,
   classifyProjectState,
   convertLegacyStubShape,
+  exactProjectRelativePath,
   escapeRegistryRowPipes,
   isL0OnlyRegistryRow,
   registryRowVersion,
@@ -1753,6 +1763,9 @@ import {
   resolveDisposition,
   resolveEqualVersionDisposition,
   resolveUnbaselinedDisposition,
+  parseDeliveryManifest,
+  projectKeepReviewHash,
+  UnsupportedDeliveryManifestVersionError,
   pendingKindForDecision,
   mergePendingBackport,
   LOCAL_PATCH_MARKER_RE,
@@ -1766,9 +1779,12 @@ import {
   type DecisionBaseline,
   type DecisionVerdict,
   type DeliveryDecision,
+  type DeliveryManifest,
   type DispositionFlag,
   type FileProvenance,
   type PendingBackportEntry,
+  type ProjectKeepEntry,
+  type ProjectKeepReviewTuple,
   type PriorDeliveryState,
   type ProjectStateVerdict,
   toPosixPath,
@@ -1904,6 +1920,10 @@ let changelogEntry = false;
 let disposition: DispositionFlag = { mode: "default" };
 // T-20261114-005 (a): every --disposition value accumulates here (OR semantics).
 const dispositionGrants: string[] = [];
+/** keep-project grants are exact paths; each must have a matching review hash on apply. */
+const keepProjectGrants: string[] = [];
+const keepReviewArgs: string[] = [];
+let revokeKeepPath: string | null = null;
 // U-20261028-001 (D3): tombstone grants (--tombstone, repeatable) record the
 // project-side deletion of a delivered path as intended; clear grants
 // (--clear-tombstone, repeatable) drop entries so the next run delivers the
@@ -1935,6 +1955,24 @@ for (let i = 0; i < args.length; i++) {
   }
   if (args[i]?.startsWith("--disposition=")) {
     applyDispositionArg(args[i].slice("--disposition=".length));
+    continue;
+  }
+  if (args[i] === "--keep-review") {
+    const raw = args[i + 1]?.startsWith("--") ? "" : (args[++i] ?? "");
+    keepReviewArgs.push(raw);
+    continue;
+  }
+  if (args[i]?.startsWith("--keep-review=")) {
+    keepReviewArgs.push(args[i].slice("--keep-review=".length));
+    continue;
+  }
+  if (args[i] === "--revoke-keep") {
+    const raw = args[i + 1]?.startsWith("--") ? "" : (args[++i] ?? "");
+    setRevokeKeepPath(raw);
+    continue;
+  }
+  if (args[i]?.startsWith("--revoke-keep=")) {
+    setRevokeKeepPath(args[i].slice("--revoke-keep=".length));
     continue;
   }
   if (args[i] === "--dry-run") {
@@ -2064,11 +2102,34 @@ for (let i = 0; i < args.length; i++) {
   }
 }
 
-/** Parse one --disposition value ('' | 'adopt-template' | 'adopt-template=<glob>[,<glob>...]').
+/** Parse one --disposition value. keep-project accepts one normalized exact path, never a glob. */
+function setRevokeKeepPath(raw: string): void {
+  try {
+    const path = exactProjectRelativePath((raw ?? "").trim());
+    if (revokeKeepPath !== null) throw new Error("--revoke-keep may be supplied once");
+    revokeKeepPath = path;
+  } catch (e) {
+    console.error(`ERROR: --revoke-keep: ${(e as Error).message}`);
+    process.exit(1);
+  }
+}
+
+/** Parse one --disposition value ('' | adopt-template forms | keep-project=<exact-path>).
  *  Repeated flags accumulate; `{a,b}` and comma lists expand to several globs. */
 function applyDispositionArg(raw: string): void {
   const value = (raw ?? "").trim();
   if (value === "") return; // flag with no value — keep the current disposition
+  if (value.startsWith("keep-project=")) {
+    try {
+      const path = exactProjectRelativePath(value.slice("keep-project=".length));
+      if (keepProjectGrants.includes(path)) throw new Error("duplicate exact path");
+      keepProjectGrants.push(path);
+    } catch (e) {
+      console.error(`ERROR: --disposition ${value}: ${(e as Error).message}`);
+      process.exit(1);
+    }
+    return;
+  }
   if (value === "adopt-template") {
     dispositionGrants.push("adopt-template");
   } else if (value.startsWith("adopt-template=")) {
@@ -2086,7 +2147,7 @@ function applyDispositionArg(raw: string): void {
     dispositionGrants.push(value);
   } else {
     console.error(
-      `ERROR: unknown --disposition value '${value}' (supported: adopt-template, adopt-template=<glob>[,<glob>] with {a,b} alternation).`,
+      `ERROR: unknown --disposition value '${value}' (supported: adopt-template[=<glob>], keep-project=<exact-path>).`,
     );
     process.exit(1);
   }
@@ -2260,8 +2321,9 @@ function runCoreDeltaAudit(): void {
     const manifestPath = join(projRoot, ".claude", "last-upgrade-delivery.json");
     let baselines: Record<string, DecisionBaseline> = {};
     try {
-      baselines = JSON.parse(readFileSync(manifestPath, "utf8"))?.baselines ?? {};
-    } catch {
+      baselines = parseDeliveryManifest(readFileSync(manifestPath, "utf8")).baselines ?? {};
+    } catch (err) {
+      if (err instanceof UnsupportedDeliveryManifestVersionError) throw err;
       baselines = {};
     }
     if (!existsSync(manifestPath)) console.log("  (no delivery manifest — nothing to diff)");
@@ -2320,7 +2382,7 @@ if (auditCoreDeltas) runCoreDeltaAudit();
 
 if (!projectPath) {
   console.error(
-    "Usage: bun scripts/upgrade-project.ts <project-path> [--variant <variant>] [--platform <profile>[,<profile>...]|all] [--dry-run] [--confirm] [--confirm-curated [--surfaces <claim-classes>]] [--prune-removed] [--rollback] [--yes] [--skip-context-commonization] [--force-context-sync] [--accept-ci-perm-diff] [--external-deps-only] [--disposition adopt-template[=<glob>[,<glob>...]]]... [--tombstone <glob>]... [--tombstone-reason <text>] [--clear-tombstone <glob>]... [--changelog-entry] [--port-candidates [--json]] [--audit-core-deltas [--project <path>]...]",
+    "Usage: bun scripts/upgrade-project.ts <project-path> [--variant <variant>] [--platform <profile>[,<profile>...]|all] [--dry-run] [--confirm] [--confirm-curated [--surfaces <claim-classes>]] [--prune-removed] [--rollback] [--yes] [--skip-context-commonization] [--force-context-sync] [--accept-ci-perm-diff] [--external-deps-only] [--disposition adopt-template[=<glob>[,<glob>...]]|keep-project=<exact-path>]... [--keep-review <sha256>|<exact-path>=<sha256>]... [--revoke-keep <exact-path>] [--tombstone <glob>]... [--tombstone-reason <text>] [--clear-tombstone <glob>]... [--changelog-entry] [--port-candidates [--json]] [--audit-core-deltas [--project <path>]...]",
   );
   process.exit(1);
 }
@@ -3058,6 +3120,271 @@ const preUpgradeDirty = new Set<string>();
     maxBuffer: 256 * 1024 * 1024,
   });
   for (const dirtyPath of parseStatusPorcelain(st.stdout || "")) preUpgradeDirty.add(dirtyPath);
+}
+
+// Parse the delivery manifest before the stash. v3 contains state that an older
+// writer could silently discard, so unsupported newer schemas are a hard refusal.
+const deliveryManifestPath = join(projectDir, ".claude", "last-upgrade-delivery.json");
+let priorManifest: DeliveryManifest | null = null;
+try {
+  priorManifest = parseDeliveryManifest(readFileSync(deliveryManifestPath, "utf8"));
+} catch (err) {
+  if (err instanceof UnsupportedDeliveryManifestVersionError || /schemaVersion 3/.test(String(err))) {
+    console.error(
+      `ERROR: refusing to upgrade with an unsupported or invalid delivery manifest: ${(err as Error).message}`,
+    );
+    if (import.meta.main) process.exit(1);
+  }
+}
+const priorBaselines: Record<string, DecisionBaseline> = priorManifest?.baselines ?? {};
+const priorProjectKeeps: Record<string, ProjectKeepEntry> =
+  priorManifest?.schemaVersion === 3 ? priorManifest.projectKeeps : {};
+const keepReviewTuples = new Map<string, ProjectKeepReviewTuple>();
+const activeKeepValidity = new Map<string, { valid: boolean; tuple: ProjectKeepReviewTuple | null }>();
+
+function readKeepReviewTuple(rel: string): ProjectKeepReviewTuple {
+  const exactPath = exactProjectRelativePath(rel);
+  if (CORE_LOCKED_SCRIPTS.includes(exactPath)) {
+    throw new Error(`${exactPath} is core-script integrity protected and cannot use keep-project`);
+  }
+  if (priorManifest?.tombstones?.[exactPath]) {
+    throw new Error(`${exactPath} has a delivery tombstone; keep-project cannot create, clear, or override tombstones`);
+  }
+  if (
+    tombstoneGrants.some(({ re }) => re.test(exactPath)) ||
+    clearTombstoneGrants.some(({ re }) => re.test(exactPath))
+  ) {
+    throw new Error(
+      `${exactPath} overlaps a tombstone grant; keep-project cannot create, clear, or override tombstones`,
+    );
+  }
+  const projectFile = join(projectDir, exactPath);
+  const projectReal = realpathSync(projectFile);
+  const projectRel = relative(projectDir, projectReal);
+  if (!projectRel || /^\.\.(?:[\\/]|$)/.test(projectRel) || isAbsolute(projectRel)) {
+    throw new Error(`${exactPath} resolves outside the project root`);
+  }
+  if (!statSync(projectReal).isFile()) throw new Error(`${exactPath} is not a regular project file`);
+
+  const variantTemplate = join(templatesDir, exactPath);
+  const commonTemplate = join(commonDir, exactPath);
+  const sourceFile = !commonOnlySync && existsSync(variantTemplate) ? variantTemplate : commonTemplate;
+  if (!existsSync(sourceFile)) throw new Error(`${exactPath} has no effective template counterpart`);
+  const templateReal = realpathSync(sourceFile);
+  const sourceRoot = sourceFile === variantTemplate ? templatesDir : commonDir;
+  const templateRel = relative(sourceRoot, templateReal);
+  if (!templateRel || /^\.\.(?:[\\/]|$)/.test(templateRel) || isAbsolute(templateRel)) {
+    throw new Error(`${exactPath} template source resolves outside its template root`);
+  }
+  if (!statSync(templateReal).isFile()) throw new Error(`${exactPath} template source is not a regular file`);
+  const hashFile = (file: string): string => createHash("sha256").update(readFileSync(file)).digest("hex");
+  return {
+    path: exactPath,
+    projectIdentity: projectDir,
+    variant,
+    projectSha256: hashFile(projectReal),
+    effectiveTemplateSha256: hashFile(templateReal),
+    templateSource: sourceRoot === templatesDir ? `templates/${variant}/${exactPath}` : `templates/common/${exactPath}`,
+    templateVersion: currentVersion,
+    priorBaseline: priorBaselines[exactPath] ?? null,
+  };
+}
+
+for (const [rel, entry] of Object.entries(priorProjectKeeps)) {
+  try {
+    const tuple = readKeepReviewTuple(rel);
+    const valid =
+      entry.status === "accepted-divergence" &&
+      entry.projectSha256 === tuple.projectSha256 &&
+      entry.effectiveTemplateSha256 === tuple.effectiveTemplateSha256 &&
+      entry.templateSource === tuple.templateSource &&
+      entry.templateVersion === tuple.templateVersion &&
+      projectKeepReviewHash({ ...tuple, priorBaseline: entry.priorBaseline }) === projectKeepReviewHash(tuple) &&
+      entry.reviewHash === projectKeepReviewHash(tuple);
+    const classification = classifyProjectState(
+      rel,
+      readFileSync(join(projectDir, rel), "utf8"),
+      readFileSync(join(workspaceRoot, tuple.templateSource), "utf8"),
+      priorBaselines[rel],
+    );
+    activeKeepValidity.set(rel, {
+      valid: valid && classification.state === "PROJECT_EVOLVED" && classification.templateChanged,
+      tuple,
+    });
+  } catch {
+    activeKeepValidity.set(rel, { valid: false, tuple: null });
+  }
+}
+
+if (keepProjectGrants.length > 0 && keepReviewArgs.length > 0 && dryRun) {
+  console.error("ERROR: --keep-review is apply-only; omit it from the dry-run review command.");
+  if (import.meta.main) process.exit(1);
+}
+if (keepReviewArgs.length > 0 && keepProjectGrants.length === 0) {
+  console.error("ERROR: --keep-review requires a matching --disposition keep-project=<exact-path>.");
+  if (import.meta.main) process.exit(1);
+}
+if (revokeKeepPath && (keepProjectGrants.length > 0 || keepReviewArgs.length > 0 || dispositionGrants.length > 0)) {
+  console.error("ERROR: --revoke-keep is a standalone, non-delivering operation.");
+  if (import.meta.main) process.exit(1);
+}
+if (keepProjectGrants.length > 0) {
+  const suppliedReviews = new Map<string, string>();
+  for (const raw of keepReviewArgs) {
+    const mapped = /^(.+)=([0-9a-f]{64})$/.exec(raw);
+    if (mapped) {
+      try {
+        const path = exactProjectRelativePath(mapped[1]);
+        if (suppliedReviews.has(path)) throw new Error(`duplicate --keep-review for ${path}`);
+        suppliedReviews.set(path, mapped[2]);
+      } catch (err) {
+        console.error(`ERROR: --keep-review ${raw}: ${(err as Error).message}`);
+        if (import.meta.main) process.exit(1);
+      }
+    } else if (/^[0-9a-f]{64}$/.test(raw) && keepProjectGrants.length === 1) {
+      suppliedReviews.set(keepProjectGrants[0], raw);
+    } else {
+      console.error("ERROR: --keep-review must be a SHA-256, or <exact-path>=<SHA-256> for multiple paths.");
+      if (import.meta.main) process.exit(1);
+    }
+  }
+  for (const rel of keepProjectGrants) {
+    if (dispositionAdopts(rel)) {
+      console.error(`ERROR: ${rel} has both keep-project and adopt-template grants.`);
+      if (import.meta.main) process.exit(1);
+    }
+    try {
+      const tuple = readKeepReviewTuple(rel);
+      keepReviewTuples.set(rel, tuple);
+      const classification = classifyProjectState(
+        rel,
+        readFileSync(join(projectDir, rel), "utf8"),
+        readFileSync(join(workspaceRoot, tuple.templateSource), "utf8"),
+        priorBaselines[rel],
+      );
+      if (classification.state !== "PROJECT_EVOLVED" || !classification.templateChanged) {
+        throw new Error("keep-project is only valid for a project-evolved/template-changed conflict");
+      }
+      console.log(
+        [
+          `KEEP REVIEW ${rel}`,
+          `  project_sha256=${tuple.projectSha256}`,
+          `  effective_template_sha256=${tuple.effectiveTemplateSha256}`,
+          `  template_source=${tuple.templateSource}`,
+          `  template_version=${tuple.templateVersion}`,
+          `  project_identity=${tuple.projectIdentity}`,
+          `  variant=${tuple.variant}`,
+          `  prior_baseline=${JSON.stringify(tuple.priorBaseline)}`,
+          `  review_hash=${projectKeepReviewHash(tuple)}`,
+        ].join("\n"),
+      );
+      if (!dryRun) {
+        const expected = projectKeepReviewHash(tuple);
+        if (suppliedReviews.get(rel) !== expected) {
+          throw new Error(`missing or stale --keep-review for ${rel}; rerun the dry-run and review its exact tuple`);
+        }
+      }
+    } catch (err) {
+      console.error(`ERROR: keep-project review for ${rel}: ${(err as Error).message}`);
+      if (import.meta.main) process.exit(1);
+    }
+  }
+  if (!dryRun && suppliedReviews.size !== keepProjectGrants.length) {
+    console.error("ERROR: every keep-project path needs exactly one matching review hash.");
+    if (import.meta.main) process.exit(1);
+  }
+}
+
+const staleKeeps = revokeKeepPath
+  ? []
+  : Object.entries(priorProjectKeeps).filter(
+      ([rel]) => !activeKeepValidity.get(rel)?.valid && !keepProjectGrants.includes(rel) && !dispositionAdopts(rel),
+    );
+if (staleKeeps.length > 0) {
+  const staleDecisions: DeliveryDecision[] = staleKeeps.map(([rel, entry]) => ({
+    path: rel,
+    policy: "PROJECT_KEEP",
+    pass: "KEEP_PROJECT",
+    verdict: "PROJECT_KEEP_STALE",
+    severity: "ERROR",
+    reviewedHashes: {
+      projectSha256: entry.projectSha256,
+      effectiveTemplateSha256: entry.effectiveTemplateSha256,
+    },
+    detail:
+      `accepted keep is stale; blocking conflict until exact-path re-review ` +
+      `(accepted project=${entry.projectSha256}, effective template=${entry.effectiveTemplateSha256}, ` +
+      `source=${entry.templateSource}, version=${entry.templateVersion}); no delivery or baseline advance`,
+  }));
+  for (const decision of staleDecisions) {
+    console.error(`PROJECT_KEEP_STALE ${decision.path} — ${decision.detail}`);
+  }
+  if (!dryRun && priorManifest?.schemaVersion === 3) {
+    if (preUpgradeDirty.has(".claude/last-upgrade-delivery.json")) {
+      console.error("ERROR: delivery manifest is dirty; refusing to append stale-keep decisions.");
+      if (import.meta.main) process.exit(1);
+    }
+    const next = {
+      ...priorManifest,
+      timestamp: new Date().toISOString(),
+      decisions: [...(priorManifest.decisions ?? []), ...staleDecisions],
+    };
+    writeFileSync(deliveryManifestPath, `${JSON.stringify(next, null, 2)}\n`);
+  }
+  if (import.meta.main) process.exit(1);
+}
+
+// A target file must remain live in the project, not hidden in the pre-upgrade
+// stash. Refuse all dirty accepted/proposed keep targets before the stash begins.
+if (!dryRun) {
+  const keepPaths = new Set([
+    ...keepProjectGrants,
+    ...(priorManifest?.schemaVersion === 3
+      ? Object.keys(priorProjectKeeps).filter((rel) => !dispositionAdopts(rel))
+      : []),
+  ]);
+  for (const rel of keepPaths) {
+    if (preUpgradeDirty.has(rel)) {
+      console.error(`ERROR: keep-project target ${rel} is dirty; commit or otherwise preserve it before applying.`);
+      if (import.meta.main) process.exit(1);
+    }
+  }
+}
+
+// --revoke-keep edits only v3 disposition metadata and its audit row. It does
+// not enter the ordinary upgrade/stash path or advance files/baselines.
+if (revokeKeepPath) {
+  const entry = priorProjectKeeps[revokeKeepPath];
+  if (!entry || !priorManifest || priorManifest.schemaVersion !== 3) {
+    console.error(`ERROR: no active keep-project record for exact path ${revokeKeepPath}.`);
+    if (import.meta.main) process.exit(1);
+  }
+  if (!dryRun && preUpgradeDirty.has(".claude/last-upgrade-delivery.json")) {
+    console.error("ERROR: delivery manifest is dirty; refusing to overwrite it while revoking a keep.");
+    if (import.meta.main) process.exit(1);
+  }
+  console.log(
+    `${dryRun ? "[DRY RUN] " : ""}PROJECT_KEEP_REVOKED ${revokeKeepPath} — active keep removed; no delivery or baseline change`,
+  );
+  if (!dryRun && priorManifest && priorManifest.schemaVersion === 3) {
+    const next = {
+      ...priorManifest,
+      timestamp: new Date().toISOString(),
+      projectKeeps: { ...priorManifest.projectKeeps },
+      decisions: [...(priorManifest.decisions ?? [])],
+    };
+    delete next.projectKeeps[revokeKeepPath];
+    next.decisions.push({
+      path: revokeKeepPath,
+      policy: "PROJECT_KEEP",
+      pass: "KEEP_PROJECT",
+      verdict: "PROJECT_KEEP_REVOKED",
+      severity: "INFO",
+      detail: "exact-path keep revoked; no delivery or baseline change in this invocation",
+    });
+    writeFileSync(deliveryManifestPath, `${JSON.stringify(next, null, 2)}\n`);
+  }
+  if (import.meta.main) process.exit(0);
 }
 
 // T-20261114-005 (c, owner decision O-3 Option R): a tree that still holds the
@@ -4147,6 +4474,9 @@ function isLocallyModified(filePath: string): boolean {
 // docs/designs/2026-10-27-sync-overwrite-policy-design.md.
 const decisions: DeliveryDecision[] = [];
 const deliveredRels = new Set<string>(); // content deliveries this run (apply mode) — baseline source
+const acceptedProjectKeeps = new Map<string, ProjectKeepEntry>();
+const keepGrantPathsUsed = new Set<string>();
+const keepDecisionsRecorded = new Set<string>();
 
 /** Prior manifest baselines (D1): classified against on this run, replaced at
  *  the next apply delivery. A v1-shaped manifest (no baselines key) degrades
@@ -4154,15 +4484,6 @@ const deliveredRels = new Set<string>(); // content deliveries this run (apply m
  *  Tombstones (U-20261028-001 D1) ride the same parse: an additive optional
  *  key, absent on v1/v2-without-tombstones manifests (no entries → no guard
  *  fire). */
-const priorManifest: (PriorDeliveryState & { decisions?: unknown }) | null = (() => {
-  try {
-    return JSON.parse(readFileSync(join(projectDir, ".claude", "last-upgrade-delivery.json"), "utf8"));
-  } catch {
-    return null;
-  }
-})();
-const priorBaselines: Record<string, DecisionBaseline> = priorManifest?.baselines ?? {};
-
 /** Record one decision entry, defaulting severity from the §7 contract. */
 function recordDecision(
   path: string,
@@ -4173,6 +4494,7 @@ function recordDecision(
   baseline?: DecisionBaseline,
   severityOverride?: DeliveryDecision["severity"],
   grant?: DeliveryDecision["grant"],
+  reviewedHashes?: DeliveryDecision["reviewedHashes"],
 ): void {
   const severity = severityOverride ?? DECISION_SEVERITY_CONTRACT[verdict];
   decisions.push({
@@ -4183,6 +4505,7 @@ function recordDecision(
     detail,
     ...(baseline ? { baseline } : {}),
     ...(grant ? { grant } : {}),
+    ...(reviewedHashes ? { reviewedHashes } : {}),
     severity,
   });
   notePendingCandidate(path, verdict, severity);
@@ -4377,7 +4700,66 @@ function evolvedDeliveryGuard(input: {
   agentsOwnership?: boolean;
   onConflictSkip: () => void;
 }): boolean {
+  const explicitKeep = keepProjectGrants.includes(input.rel);
+  const existingKeep = priorProjectKeeps[input.rel];
+  const keepState = activeKeepValidity.get(input.rel);
+  if (existingKeep && keepState?.valid && !explicitKeep && !dispositionAdopts(input.rel)) {
+    // Keep never waives LOCAL-PATCH marker-loss checks, even on a later run.
+    if (markerLossBlocks(input.rel, input.policy, input.pass, input.projectFile, input.deliverableContent))
+      return false;
+    if (!keepDecisionsRecorded.has(input.rel)) {
+      const tuple = keepState.tuple!;
+      recordDecision(
+        input.rel,
+        "PROJECT_KEEP",
+        "KEEP_PROJECT",
+        "PROJECT_DIVERGENCE_ACCEPTED",
+        "accepted project/template divergence remains in place — not delivered; baseline unchanged",
+        priorBaselines[input.rel],
+        "WARN",
+        undefined,
+        { projectSha256: existingKeep.projectSha256, effectiveTemplateSha256: existingKeep.effectiveTemplateSha256 },
+      );
+      keepDecisionsRecorded.add(input.rel);
+      console.warn(`  ⚠️  ACCEPTED DIVERGENCE (not delivered): ${input.rel} — baseline unchanged`);
+    }
+    return false;
+  }
   const cls = classifyCandidate(input.rel, input.projectFile, input.deliverableContent);
+  if (explicitKeep && cls?.state === "PROJECT_EVOLVED") {
+    const outcome = resolveDisposition(cls, input.rel, { mode: "default" });
+    if (!outcome.deliver && outcome.verdict === "CONFLICT") {
+      if (markerLossBlocks(input.rel, input.policy, input.pass, input.projectFile, input.deliverableContent))
+        return false;
+      const tuple = keepReviewTuples.get(input.rel)!;
+      const entry: ProjectKeepEntry = {
+        status: "accepted-divergence",
+        acceptedAt: new Date().toISOString(),
+        projectSha256: tuple.projectSha256,
+        effectiveTemplateSha256: tuple.effectiveTemplateSha256,
+        templateSource: tuple.templateSource,
+        templateVersion: tuple.templateVersion,
+        reviewHash: projectKeepReviewHash(tuple),
+        priorBaseline: tuple.priorBaseline,
+      };
+      acceptedProjectKeeps.set(input.rel, entry);
+      keepGrantPathsUsed.add(input.rel);
+      recordDecision(
+        input.rel,
+        "PROJECT_KEEP",
+        "KEEP_PROJECT",
+        "PROJECT_DIVERGENCE_ACCEPTED",
+        "accepted project/template divergence remains in place — not delivered; baseline unchanged",
+        priorBaselines[input.rel],
+        "WARN",
+        undefined,
+        { projectSha256: tuple.projectSha256, effectiveTemplateSha256: tuple.effectiveTemplateSha256 },
+      );
+      keepDecisionsRecorded.add(input.rel);
+      console.warn(`  ⚠️  ACCEPTED DIVERGENCE (not delivered): ${input.rel} — baseline unchanged`);
+      return false;
+    }
+  }
   if (!cls) return true; // NEW — nothing evolved
   if (cls.state === "NO_BASELINE" && !cls.matchesDeliverable) {
     // A1 (T-20261110-009): first-time delivery over committed divergence.
@@ -10836,6 +11218,18 @@ if (!dryRun && changelogEntry) {
 // verbatim so every v1 consumer (isDeliveredDiff, PR-body compose) keeps
 // working; v1-shaped manifests stay valid until the next delivery rewrites
 // them (graceful migration, design §8).
+for (const rel of keepProjectGrants) {
+  if (keepGrantPathsUsed.has(rel)) continue;
+  if (decisions.some((d) => d.path === rel && d.severity === "ERROR")) continue;
+  recordDecision(
+    rel,
+    "PROJECT_KEEP",
+    "KEEP_PROJECT",
+    "CONFLICT",
+    "keep-project review did not reach an eligible conflict gate; no keep disposition was applied",
+    priorBaselines[rel],
+  );
+}
 if (!dryRun) {
   try {
     const por = spawnSync("git", ["-C", projectDir, "status", "--porcelain", "-uall"], { encoding: "utf8" });
@@ -10850,7 +11244,7 @@ if (!dryRun) {
           .trim()
           .replace(/^"|"$/g, ""),
       )
-      .filter(Boolean);
+      .filter((rel) => Boolean(rel) && !keepProjectGrants.includes(rel));
     // D1 baselines: hash the exact bytes on disk for every content this run
     // delivered (post re-stamp), keyed by the pass-comparable content key.
     const baselines: Record<string, DecisionBaseline> = {};
@@ -10969,6 +11363,23 @@ if (!dryRun) {
         /* unreadable — no baseline */
       }
     }
+    const projectKeeps: Record<string, ProjectKeepEntry> = { ...priorProjectKeeps };
+    for (const [rel, entry] of acceptedProjectKeeps) projectKeeps[rel] = entry;
+    // A successful ordinary ADOPT may supersede a keep, but only when the path
+    // was actually delivered under its existing guards and a normal ADOPT row
+    // was recorded. Otherwise retain the accepted hashes for the next run.
+    for (const rel of Object.keys(projectKeeps)) {
+      if (
+        deliveredRels.has(rel) &&
+        decisions.some((d) => d.path === rel && d.verdict === "ADOPT" && d.grant === "adopt-template")
+      ) {
+        delete projectKeeps[rel];
+        continue;
+      }
+      const keep = projectKeeps[rel];
+      if (keep?.priorBaseline) baselines[rel] = keep.priorBaseline;
+      else delete baselines[rel];
+    }
     const tombstones: Record<string, TombstoneEntry> = {};
     for (const [rel, entry] of Object.entries(priorManifest?.tombstones ?? {})) {
       if (deliveredFileSet.has(rel)) continue; // delivered this run — the clear event
@@ -11024,7 +11435,7 @@ if (!dryRun) {
     }
     // D3 unified decision log, persisted with the delivery.
     const manifestV2 = {
-      schemaVersion: 2 as const,
+      schemaVersion: priorManifest?.schemaVersion === 3 || Object.keys(projectKeeps).length > 0 ? 3 : 2,
       timestamp: new Date().toISOString(),
       project: basename(projectDir),
       templateVersion: currentVersion,
@@ -11032,10 +11443,11 @@ if (!dryRun) {
         spawnSync("git", ["-C", workspaceRoot, "rev-parse", "HEAD"], { encoding: "utf8" }).stdout || ""
       ).trim(),
       baseSha: (spawnSync("git", ["-C", projectDir, "rev-parse", "HEAD"], { encoding: "utf8" }).stdout || "").trim(),
-      files,
+      files: files.filter((rel) => !projectKeeps[rel]),
       baselines,
       decisions,
       tombstones,
+      ...(priorManifest?.schemaVersion === 3 || Object.keys(projectKeeps).length > 0 ? { projectKeeps } : {}),
       pendingBackport: pendingBackportList(),
       templateDirty:
         (
@@ -11075,11 +11487,18 @@ if (!dryRun) {
       const errorList = errorDecisions()
         .map((d) => `- \`${d.path}\` (${d.pass}) — ${d.detail}`)
         .join("\n");
+      const acceptedKeepList = decisions
+        .filter((d) => d.verdict === "PROJECT_DIVERGENCE_ACCEPTED")
+        .map((d) => `- \`${d.path}\` — not delivered; baseline unchanged`)
+        .join("\n");
       const decisionsSection = [
         "",
         "### Decisions",
         "",
         `- INFO: ${bySeverity("INFO")} / WARN: ${bySeverity("WARN")} / ERROR: ${bySeverity("ERROR")}`,
+        ...(acceptedKeepList
+          ? ["", "**Accepted project divergence (WARN; not delivered, baseline unchanged):**", acceptedKeepList]
+          : []),
         ...(errorList
           ? [
               "",

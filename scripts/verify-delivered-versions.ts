@@ -1,5 +1,11 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.4.0
+// v1.4.0 (2026-12-06, keep disposition QA): resolves the current effective
+//          template source using variant-over-common precedence and marks a keep
+//          stale when source identity, workspace template version, or bytes change.
+// v1.3.0 (2026-12-05, project-preserving upgrade dispositions): explicitly
+//          reads v3 delivery manifests, reports accepted divergence as WARN
+//          (non-delivering, not baseline-equal), and blocks stale keep hashes.
 // verify-delivered-versions.ts — post-delivery verification (meeting 2026-11-20, issue D / R18)
 //
 // v1.1.0 (2026-11-25, T-20261124-011 — design
@@ -47,10 +53,17 @@
 //
 // Exit codes: 0 clean · 1 findings · 2 usage/IO
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { baselineKeyFor, toPosixPath } from "./lib/upgrade-policy.ts";
+import { createHash } from "node:crypto";
+import { basename, dirname, join, resolve } from "node:path";
+import { baselineKeyFor, parseDeliveryManifest, toPosixPath } from "./lib/upgrade-policy.ts";
 
-export type FindingKind = "absent" | "stale" | "conflict" | "conflict-overwritten";
+export type FindingKind =
+  | "absent"
+  | "stale"
+  | "conflict"
+  | "conflict-overwritten"
+  | "accepted-divergence"
+  | "keep-stale";
 export type Finding = { kind: FindingKind; path: string; detail: string };
 
 /** Input of the pure verification (design §4.4); paths are absolute directories. */
@@ -65,12 +78,23 @@ type PendingBackport = { path: string; kind: string; projectHash?: string };
 type Decision = { path: string; verdict?: string };
 
 export type DeliveryManifest = {
+  schemaVersion?: 1 | 2 | 3;
   files?: string[];
   templateVersion?: string;
   timestamp?: string;
   baselines?: Record<string, unknown>;
   decisions?: Decision[];
   pendingBackport?: PendingBackport[];
+  projectKeeps?: Record<
+    string,
+    {
+      status: "accepted-divergence";
+      projectSha256: string;
+      effectiveTemplateSha256: string;
+      templateSource: string;
+      templateVersion: string;
+    }
+  >;
 };
 
 /** Extract a comparable version string from a file, if it declares one. */
@@ -89,6 +113,21 @@ function versionOf(path: string): string | null {
   return null;
 }
 
+/** Use the same workspace template-version source as upgrade-project.ts. */
+function currentTemplateVersion(templateDir: string, manifest: DeliveryManifest | null): string | undefined {
+  const versionFile = join(dirname(templateDir), "VERSION");
+  if (existsSync(versionFile)) {
+    try {
+      return readFileSync(versionFile, "utf8").trim() || undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  // Standalone fixture callers may not have a templates/VERSION file. In that
+  // case retain the manifest value rather than inventing a different version.
+  return manifest?.templateVersion;
+}
+
 function cmp(a: string, b: string): number {
   const pa = a.split(".").map(Number);
   const pb = b.split(".").map(Number);
@@ -102,6 +141,7 @@ function cmp(a: string, b: string): number {
 /** Run the verification and return its findings (deduplicated per kind+path). */
 export function verifyDeliveredVersions(input: VerifyInput): Finding[] {
   const { projectDir, templateDir, manifest } = input;
+  const effectiveTemplateVersion = currentTemplateVersion(templateDir, manifest);
   const findings: Finding[] = [];
 
   // Derive the candidate set: the delivery manifest's files[] ∪ baselines keys ∪
@@ -112,6 +152,7 @@ export function verifyDeliveredVersions(input: VerifyInput): Finding[] {
   const candidates = new Set<string>(claimed);
   for (const rel of Object.keys(manifest?.baselines ?? {})) candidates.add(rel);
   for (const entry of manifest?.pendingBackport ?? []) candidates.add(entry.path);
+  for (const rel of Object.keys(manifest?.projectKeeps ?? {})) candidates.add(rel);
   // A decisions[] CONFLICT row names a preserved path too (normally it also has a
   // pendingBackport entry; a manifest with only the decision row is still swept).
   for (const entry of manifest?.decisions ?? []) {
@@ -136,6 +177,48 @@ export function verifyDeliveredVersions(input: VerifyInput): Finding[] {
     const tPath = join(templateDir, rel);
     const pPath = join(projectDir, rel);
     const onDisk = existsSync(pPath);
+    const keep = manifest?.projectKeeps?.[rel];
+    if (keep) {
+      const variantSource = join(templateDir, rel);
+      const commonSource = join(dirname(templateDir), "common", rel);
+      const sourceIsVariant = existsSync(variantSource);
+      const sourcePath = sourceIsVariant ? variantSource : commonSource;
+      const sourceIdentity = sourceIsVariant
+        ? `templates/${basename(resolve(templateDir))}/${rel}`
+        : `templates/common/${rel}`;
+      if (!onDisk || !existsSync(sourcePath)) {
+        findings.push({
+          kind: "keep-stale",
+          path: rel,
+          detail: "accepted keep no longer has both project and effective-template files",
+        });
+        continue;
+      }
+      const hashFile = (file: string): string => createHash("sha256").update(readFileSync(file)).digest("hex");
+      const projectHash = hashFile(pPath);
+      const templateHash = hashFile(sourcePath);
+      if (
+        keep.status !== "accepted-divergence" ||
+        projectHash !== keep.projectSha256 ||
+        templateHash !== keep.effectiveTemplateSha256 ||
+        sourceIdentity !== keep.templateSource ||
+        keep.templateVersion !== effectiveTemplateVersion
+      ) {
+        findings.push({
+          kind: "keep-stale",
+          path: rel,
+          detail:
+            "accepted keep hashes, effective source, source version, or project bytes changed — blocking re-review required",
+        });
+      } else {
+        findings.push({
+          kind: "accepted-divergence",
+          path: rel,
+          detail: "WARN: intentionally retained project/template divergence; not delivered and not baseline-equal",
+        });
+      }
+      continue;
+    }
 
     if (!onDisk && claimed.has(rel)) {
       findings.push({
@@ -186,7 +269,7 @@ export function verifyDeliveredVersions(input: VerifyInput): Finding[] {
 export function loadManifest(manifestPath: string): DeliveryManifest | null {
   if (!existsSync(manifestPath)) return null;
   try {
-    return JSON.parse(readFileSync(manifestPath, "utf8")) as DeliveryManifest;
+    return parseDeliveryManifest(readFileSync(manifestPath, "utf8")) as DeliveryManifest;
   } catch (e) {
     console.error(`✗ verify-delivered: delivery manifest unparsable (${(e as Error).message}): ${manifestPath}`);
     process.exit(2);
@@ -234,22 +317,29 @@ if (import.meta.main) {
       detail: "missing or empty delivery file list; delivery completeness cannot be proven",
     });
   }
-  const preservedCount = unique.filter((f) => f.kind === "conflict" || f.kind === "conflict-overwritten").length;
+  const preservedCount = unique.filter(
+    (f) => f.kind === "conflict" || f.kind === "conflict-overwritten" || f.kind === "accepted-divergence",
+  ).length;
+  const blocking = unique.filter((f) => f.kind !== "accepted-divergence");
 
   if (asJson) {
     console.log(JSON.stringify({ project: projectArg, template: templateArg, findings: unique }, null, 1));
-  } else if (unique.length === 0) {
+  } else if (blocking.length === 0 && unique.length === 0) {
     console.log(
       `✓ verify-delivered: ${claimed.size || "template-derived"} path(s) checked — every delivered path present, ` +
         `${preservedCount} conflict-preserved path(s), and no project copy older than ${manifest?.templateVersion ?? "the template"}`,
     );
   } else {
-    console.error(`✗ verify-delivered: ${unique.length} finding(s) — the delivery is INCOMPLETE`);
-    for (const f of unique) console.error(`   [${f.kind}] ${f.path} — ${f.detail}`);
     console.error(
-      "   → do not record this delivery as successful; ship the missing files or file a revert-class ticket.",
+      `${blocking.length === 0 ? "⚠" : "✗"} verify-delivered: ${unique.length} finding(s) — ${blocking.length === 0 ? "accepted divergence remains" : "the delivery is INCOMPLETE"}`,
     );
+    for (const f of unique) console.error(`   [${f.kind}] ${f.path} — ${f.detail}`);
+    if (blocking.length > 0) {
+      console.error(
+        "   → do not record this delivery as successful; ship the missing files or file a revert-class ticket.",
+      );
+    }
   }
 
-  process.exit(unique.length === 0 ? 0 : 1);
+  process.exit(blocking.length === 0 ? 0 : 1);
 }

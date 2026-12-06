@@ -1,4 +1,7 @@
-// @version 1.61.1
+// @version 1.61.2
+// v1.61.2 (2026-12-05, project-preserving upgrade dispositions): auto-E5
+//          reads the v1/v2/v3 delivery manifest contract and refuses unsupported
+//          newer manifest schemas rather than attributing unknown state.
 // v1.61.1 (2026-12-04, IC-01 fix on the v1.61.0 delivery): the step-3.865
 //          ticket-store wiring drops the static `import type { TryMirrorResult }`
 //          — ticket-store.ts is L0-only and even a type-only static import
@@ -778,7 +781,7 @@ import { gitCleanEnvForShell } from "./lib/git-env.ts";
 import { acquireSyncLock } from "./lib/dev-sync-lock.ts";
 import { runEnvironmentPrep } from "./lib/worktree-prep.ts";
 import { sharedPipelineFilesChanged, parseUnresolvedConflicts } from "./helpers/merge-state.ts";
-import { isDeliveredDiff, manifestHasUnresolvedErrors } from "./lib/upgrade-policy.ts";
+import { isDeliveredDiff, manifestHasUnresolvedErrors, parseDeliveryManifest } from "./lib/upgrade-policy.ts";
 import { detectVersionBumps, hasTestUnitScript } from "./helpers/version-bump.ts";
 import { changelogGateFindings } from "./helpers/changelog-duplicates.ts";
 import { runDeclaredGenerators } from "./lib/generator-manifest.ts";
@@ -2023,7 +2026,7 @@ if (fs.existsSync(specRegPath)) {
     const manifestPath = path.join(".claude", "last-upgrade-delivery.json");
     if (fs.existsSync(manifestPath)) {
       try {
-        const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+        const manifest = parseDeliveryManifest(fs.readFileSync(manifestPath, "utf-8"));
         const st = await $`git status --porcelain -uall`.quiet().nothrow();
         const changedFiles = String(st.stdout ?? "")
           .split("\n")

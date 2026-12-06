@@ -1,7 +1,7 @@
 # Project-Preserving Upgrade Dispositions
 
 - **Spec ID:** `2026-12-05-project-preserving-upgrade-dispositions-design`
-- **Status:** Approved
+- **Status:** Implemented
 - **Date:** 2026-12-05
 - **Scope:** L0 upgrade engine and its delivery-manifest contract; feature implementation authorized, live fleet application separately gated
 - **Related:** `docs/designs/2026-12-04-fleet-conflict-dispositions-design.md`; `T-20261203-002`, `T-20261203-004`–`T-20261203-008`; overwrite-protection decision `DEC-20261111-01`

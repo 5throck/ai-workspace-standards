@@ -1,4 +1,10 @@
-// @version 1.61.0
+// @version 1.63.0
+// v1.63.0 (2026-12-06, keep disposition QA): canonicalizes nested baseline
+//          objects before review hashing so JSON key order does not invalidate
+//          an otherwise identical keep review.
+// v1.62.0 (2026-12-05, project-preserving upgrade dispositions): v3 delivery
+//          manifest contract, exact-path keep review hashing, accepted-divergence
+//          decision severity, and strict v1/v2/v3 manifest parsing.
 // v1.59.0 (2026-12-01, T-20261201-006 — spec
 //          docs/designs/2026-12-01-toolchain-upgrade-and-browser-consolidation-design.md):
 //          explicit upgrade claims for the ADR-0109 toolchain SSOT files.
@@ -1876,7 +1882,10 @@ export type DecisionVerdict =
   // CLEAN managed-body merge of a legacy resolved agent copy whose template
   // counterpart is stub-shaped, the project copy converts to the stub shape
   // (frontmatter-superset guard; a dirty merge never converts).
-  | "STUB_SHAPE_CONVERSION";
+  | "STUB_SHAPE_CONVERSION"
+  | "PROJECT_DIVERGENCE_ACCEPTED"
+  | "PROJECT_KEEP_STALE"
+  | "PROJECT_KEEP_REVOKED";
 
 export const DECISION_SEVERITY_CONTRACT: Record<DecisionVerdict, DecisionSeverity> = {
   BASE_SECTION_SEEDED: "INFO",
@@ -1922,6 +1931,9 @@ export const DECISION_SEVERITY_CONTRACT: Record<DecisionVerdict, DecisionSeverit
   UNREGISTERED_SCRIPT: "ERROR",
   SYNC_TEMPLATE_ADVANCE: "INFO",
   STUB_SHAPE_CONVERSION: "INFO",
+  PROJECT_DIVERGENCE_ACCEPTED: "WARN",
+  PROJECT_KEEP_STALE: "ERROR",
+  PROJECT_KEEP_REVOKED: "INFO",
 };
 
 /** One decision entry of the unified decision log (design §7 schema). */
@@ -1937,6 +1949,11 @@ export interface DeliveryDecision {
   /** E4: the explicit grant that produced this row (adopt-template glob). Lets L1 and
    *  audits find granted overwrites without parsing `detail`. */
   grant?: "adopt-template" | "backport-ack";
+  /** Hashes captured for a reviewed keep-project decision. */
+  reviewedHashes?: {
+    projectSha256: string;
+    effectiveTemplateSha256: string;
+  };
 }
 
 /** Per-file delivered-baseline provenance (design D1): SHA-256 of the delivered
@@ -2061,6 +2078,66 @@ export interface DeliveryManifestV2 {
   engineVersion?: string;
 }
 
+/** Hash-pinned evidence for a project-owned divergence deliberately retained. */
+export interface ProjectKeepEntry {
+  status: "accepted-divergence";
+  acceptedAt: string;
+  projectSha256: string;
+  effectiveTemplateSha256: string;
+  templateSource: string;
+  templateVersion: string;
+  reviewHash: string;
+  priorBaseline: DecisionBaseline | null;
+}
+
+/** Delivery manifest v3. Normal delivery files and baselines retain v2 semantics. */
+export interface DeliveryManifestV3 extends Omit<DeliveryManifestV2, "schemaVersion"> {
+  schemaVersion: 3;
+  projectKeeps: Record<string, ProjectKeepEntry>;
+}
+
+export type DeliveryManifestV1 = {
+  schemaVersion?: 1;
+  files?: string[];
+  baselines?: Record<string, DecisionBaseline>;
+  tombstones?: Record<string, TombstoneEntry>;
+  decisions?: DeliveryDecision[];
+  [key: string]: unknown;
+};
+
+export type DeliveryManifest = DeliveryManifestV1 | DeliveryManifestV2 | DeliveryManifestV3;
+
+/** Thrown rather than ignored so an older writer cannot discard a newer contract. */
+export class UnsupportedDeliveryManifestVersionError extends Error {
+  constructor(version: unknown) {
+    super(`unsupported delivery manifest schemaVersion ${JSON.stringify(version)} (supported: 1, 2, 3)`);
+    this.name = "UnsupportedDeliveryManifestVersionError";
+  }
+}
+
+/** Strictly parse the manifest contract while retaining v1/v2 compatibility. */
+export function parseDeliveryManifest(raw: string): DeliveryManifest {
+  const parsed: unknown = JSON.parse(raw);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("delivery manifest must be a JSON object");
+  }
+  const value = parsed as Record<string, unknown>;
+  const version = value.schemaVersion;
+  if (version === undefined || version === 1) return value as DeliveryManifestV1;
+  if (version === 2) return value as unknown as DeliveryManifestV2;
+  if (version === 3) {
+    const keeps = value.projectKeeps;
+    if (!keeps || typeof keeps !== "object" || Array.isArray(keeps)) {
+      throw new Error("schemaVersion 3 delivery manifest requires a projectKeeps object");
+    }
+    return value as unknown as DeliveryManifestV3;
+  }
+  if (typeof version === "number" && Number.isInteger(version) && version > 3) {
+    throw new UnsupportedDeliveryManifestVersionError(version);
+  }
+  throw new Error(`invalid delivery manifest schemaVersion ${JSON.stringify(version)}`);
+}
+
 /** How a project file relates to its delivered baseline and today's deliverable (design D1). */
 export type ProjectStateClassification =
   | "UNTOUCHED"
@@ -2082,6 +2159,61 @@ export interface ProjectStateVerdict {
 /** SHA-256 of UTF-8 content (baseline keys, decision-log fingerprints). */
 export function sha256Hex(content: string): string {
   return createHash("sha256").update(content, "utf8").digest("hex");
+}
+
+/** Validate a single normalized POSIX project-relative path; this is not a glob parser. */
+export function exactProjectRelativePath(path: string): string {
+  if (
+    !path ||
+    path.startsWith("/") ||
+    path.startsWith("\\") ||
+    /^[A-Za-z]:/.test(path) ||
+    path.includes("\\") ||
+    /[\0-\x1f\x7f]/.test(path) ||
+    [...path].some((ch) => "*?[]{}!()+@".includes(ch))
+  ) {
+    throw new Error("path must be one normalized exact project-relative path");
+  }
+  const segments = path.split("/");
+  if (segments.some((segment) => segment === "" || segment === "." || segment === "..")) {
+    throw new Error("path must not contain empty, '.' or '..' segments");
+  }
+  return path;
+}
+
+export interface ProjectKeepReviewTuple {
+  path: string;
+  projectIdentity: string;
+  variant: string;
+  projectSha256: string;
+  effectiveTemplateSha256: string;
+  templateSource: string;
+  templateVersion: string;
+  priorBaseline: DecisionBaseline | null;
+}
+
+/** Stable review pin over the exact project/template/identity/baseline tuple. */
+export function projectKeepReviewHash(tuple: ProjectKeepReviewTuple): string {
+  const canonical = {
+    path: exactProjectRelativePath(tuple.path),
+    projectIdentity: tuple.projectIdentity,
+    variant: tuple.variant,
+    projectSha256: tuple.projectSha256,
+    effectiveTemplateSha256: tuple.effectiveTemplateSha256,
+    templateSource: tuple.templateSource,
+    templateVersion: tuple.templateVersion,
+    priorBaseline: tuple.priorBaseline,
+  };
+  const sortObjectKeys = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(sortObjectKeys);
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(
+      Object.keys(value as Record<string, unknown>)
+        .sort()
+        .map((key) => [key, sortObjectKeys((value as Record<string, unknown>)[key])]),
+    );
+  };
+  return sha256Hex(JSON.stringify(sortObjectKeys(canonical)));
 }
 
 /**

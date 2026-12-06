@@ -22,7 +22,10 @@ import {
   resetDeliveryManifestCache,
   type DeliveryBaselineManifest,
 } from '../../scripts/agent-lifecycle-audit.ts';
-import { baselineKeyFor } from '../../scripts/lib/upgrade-policy.ts';
+import {
+  baselineKeyFor,
+  UnsupportedDeliveryManifestVersionError,
+} from '../../scripts/lib/upgrade-policy.ts';
 
 // A wave-delivered agent file as PR1 writes it: top-level last_updated +
 // nested lifecycle block (the exact lines the re-stamp owns).
@@ -170,6 +173,21 @@ describe('loadDeliveryBaselineManifest (lazy, cached; degenerate forms degrade)'
         'utf-8',
       );
       expect(loadDeliveryBaselineManifest(dir)).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('unsupported future manifest is rejected rather than used to suppress staleness', () => {
+    resetDeliveryManifestCache();
+    const dir = tmpRoot('future-schema');
+    try {
+      writeFileSync(
+        join(dir, '.claude', 'last-upgrade-delivery.json'),
+        JSON.stringify({ schemaVersion: 4, templateVersion: '9.9.9', baselines: {} }),
+        'utf-8',
+      );
+      expect(() => loadDeliveryBaselineManifest(dir)).toThrow(UnsupportedDeliveryManifestVersionError);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
