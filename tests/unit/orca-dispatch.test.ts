@@ -2,7 +2,7 @@
  * @version 2.0.0
  * Pins for scripts/lib/orca-dispatch-lib.ts and the scripts/orca-dispatch.ts CLI
  * (designs 2026-12-04-orca-tier-model-dispatch-design and
- * 2026-12-07-orca-multi-tool-tier-routing-design; ADR-0113): tier→model resolution
+ * 2026-12-07-orca-multi-tool-tier-routing-design; ADR-0114): tier→model resolution
  * against the route's catalog at dispatch time, floor-preserving fallback, route
  * selection/fallback, unpinnable refusal + opt-in, the dsh chat-surface rule, and
  * the exact argv + evidence line handed to / written for Orca.

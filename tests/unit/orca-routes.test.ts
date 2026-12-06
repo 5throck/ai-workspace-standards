@@ -2,7 +2,7 @@
  * orca-routes.test.ts — route table, catalog parser and effort-rule pins for
  * scripts/lib/orca-dispatch-lib.ts
  * (design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md §2, §3, §8;
- * ADR-0113).
+ * ADR-0114).
  * @version 1.0.0
  *
  * Covers §16.1 items 1-12 and 18-19 at the pure-function level: the six verified

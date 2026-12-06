@@ -2,9 +2,15 @@
 status: Accepted
 date: 2026-09-19
 author: Architect
+amended_by: ADR-0104 (Proposed — not in force)
 ---
 
 # ADR-0083: Domain Execution Graph and the Domain Stage Axis
+
+**Amended by ADR-0104 (Proposed — not in force)**: `docs/adr/0104-variant-stage-bound-phase-axis.md`
+adds an opt-in that makes a variant's phases its pipeline stages. It carries
+`status: Proposed`, so it changes nothing until it is accepted; this line records the
+linkage, not an in-force amendment.
 
 ## Context
 

@@ -61,7 +61,7 @@ Standard operating procedures, developer guides, variant creation workflows, and
 
 Formal records documenting architectural decisions, design rationale, and evolution history.
 
-- [**ADR Index**](adr/) — Master index of Architecture Decision Records (ADRs 0001 through 0109; see docs/adr/)
+- [**ADR Index**](adr/) — Master index of Architecture Decision Records; the [docs/adr/](adr/) directory listing is the authoritative range (records are numbered from 0001 upward — read the highest number in the directory rather than a number copied into this line)
   - Numbering note: 0002–0011 and 0014–0019 were never issued (no files exist); ADR-0030 (Auto Mode Architecture) is retired under [adr/retired/](adr/retired/); ADR-0108 (fleet browser store standardization) landed via PR #2286.
   - Key ADRs include [ADR-0039 (L0/L1/L2 Hierarchy & Extends)](adr/0039-l0-l1-l2-hierarchy-and-extends.md), [ADR-0040 (L0/L1 Deployment Strategy)](adr/0040-l0-l1-deployment-strategy.md), [ADR-0042 (L2 Variant Pipeline Golden Reference)](adr/0042-l2-variant-pipeline-wave15-golden-reference.md), [ADR-0048 (Variant PM AGENTS.md Workflow SSOT)](adr/0048-variant-pm-agents-md-workflow-ssot.md), [ADR-0078 (Agent-Mediated LLM Work Routing)](adr/0078-agent-mediated-llm-work-routing.md), [ADR-0079 (Simplified English for Development Instructions)](adr/0079-simplified-english-development-instructions.md), [ADR-0090 (AGENTS.md Thin Dispatcher)](adr/0090-agents-md-thin-dispatcher.md), [ADR-0098 (LLM Interaction Standard)](adr/0098-llm-interaction-standard.md), [ADR-0102 (Agent Tier Scalar Declaration)](adr/0102-agent-tier-scalar-declaration.md), [ADR-0103 (Hub Delegation Channel N2 Exception)](adr/0103-hub-delegation-channel-n2-exception.md), [ADR-0107 (Adoption-Only Repo Naming)](adr/0107-adoption-only-repo-naming.md), and [ADR-0109 (Toolchain Version SSOT)](adr/0109-toolchain-version-ssot.md).
 - [**Retired ADRs**](adr/retired/) — Historical ADRs that have been retired or superseded by newer specifications (e.g., [ADR-0030 (Auto Mode Architecture)](adr/retired/0030-auto-mode-architecture.md))
@@ -94,7 +94,7 @@ JSON contracts, schema definitions, variant governance rules, and standard markd
 - [**Governance Frameworks**](governance/) — Core governance policies and procedural rules:
   - [Lifecycle Governance](governance/LIFECYCLE_GOVERNANCE.md) — Comprehensive lifecycle governance policy
   - [Branch Strategy](governance/branch-strategy.md) — Git branch naming, PR merging, and environment strategy
-  - [Fleet Visibility Policy](governance/fleet-visibility-policy.md) — Authoritative public/private visibility policy and drift-detection rules for the 16 template-fleet repositories
+  - [Fleet Visibility Policy](governance/fleet-visibility-policy.md) — Authoritative public/private classification for the 16 template-fleet repositories, the drift rule (ADR-0113), and the drift check that is specified but not yet implemented
   - [PR Workflow Policy](governance/pr-workflow.md) — Pull request standards and merge gate validation
   - [Platform Parity Rules](governance/platform-parity-rules.md) — Multi-agent platform parity enforcement
   - [Script Quality Gate](governance/script-quality-gate.md) — Testing and quality criteria for scripts

@@ -5,14 +5,15 @@
  * docs/workspace-schema.json `models`, and that the tier→model mapping prose
  * in AGENTS.md §3.6 / CLAUDE.md / GEMINI.md / CODEX.md names exactly the
  * models the registry declares for each tier.
- * Level: L0 | Status: active | @version 2.5.1
+ * Level: L0 | Status: active | @version 2.5.2
+ * v2.5.2 (2026-12-07, ADR-0114 renumber): citation-only update — the Orca ADR moved from 0113 to 0114 when a different ADR-0113 landed on main first; no behavior change.
  *
  * v2.5.1 (2026-12-07, QA L8 on the same design): the duplicate-route signature sorts
  *          `model_aliases` keys — alias key order is not part of a route's identity, so
  *          two copies of one route can no longer raise a false duplicate-id ERROR.
  *
  * v2.5.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
- *          §3/§13.1 — ADR-0113): (1) `deepseek` joins PLATFORMS (8 → 9) so the dsh
+ *          §3/§13.1 — ADR-0114): (1) `deepseek` joins PLATFORMS (8 → 9) so the dsh
  *          route has a registry column; the AGENTS.md §3.6 `distinct` prose check
  *          therefore also requires `deepseek-v4-pro` / `deepseek-flash`. (2) New
  *          Step 6 `validateOrcaRoutesSchema` — the `orca_routes` block is shape-

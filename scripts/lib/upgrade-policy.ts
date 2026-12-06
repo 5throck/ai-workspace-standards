@@ -1,6 +1,7 @@
-// @version 1.64.0
+// @version 1.64.1
+// v1.64.1 (2026-12-07, ADR-0114 renumber): citation-only update — the Orca ADR moved from 0113 to 0114 when a different ADR-0113 landed on main first; no behavior change.
 // v1.64.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
-//          §13.3 — ADR-0113): SCHEMA_TEMPLATE_AUTHORITATIVE_KEYS gains
+//          §13.3 — ADR-0114): SCHEMA_TEMPLATE_AUTHORITATIVE_KEYS gains
 //          `orca_routes`, alongside `models` and `platform_surfaces`. A route table
 //          is workspace vocabulary, not project policy: a project-wins divergence
 //          would desync `models` from the routes that translate it into Orca ids

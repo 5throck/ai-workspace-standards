@@ -142,7 +142,7 @@ Standard package managers for each platform:
 
 > **Why This Matters**: Standard package managers ensure consistent installation experiences across teams. Always prefer platform-native package managers over manual downloads when available.
 
-**Orca** is a host that runs the platforms above. Tier-pinned launches go through `bun scripts/orca-dispatch.ts` with a route from the `orca_routes` block in `docs/workspace-schema.json` (ADR-0113).
+**Orca** is a host that runs the platforms above. Tier-pinned launches go through `bun scripts/orca-dispatch.ts` with a route from the `orca_routes` block in `docs/workspace-schema.json` (ADR-0114).
 
 ---
 
@@ -345,8 +345,9 @@ equivalent exists — e.g. prefer `만들기` over `크리에이션`, `알림` o
 remain permitted — clarity and standard terminology always take precedence over forced
 nativization.
 
-- Applies immediately to all **new** Korean-language content (including `ko/`,
-  `locales/ko/`, `*_ko.md` files, and `lang: ko` exception files).
+- Applies immediately to all **new** Korean-language content (including `ko/` and
+  `locales/ko/` translated-document trees, `locales/ko.json` translation files,
+  `*_ko.md` files, and `lang: ko` exception files).
 - **Existing** Korean documents are nativized incrementally: whenever a document is
   edited for other reasons, apply the plain-language preference to the touched sections.
   No bulk rewrites.
@@ -569,7 +570,7 @@ This project and its template lineage MUST support all of the following surfaces
 | 7 | Hermes Agent | Nous Research | `HERMES.md`, `AGENTS.md` | `~/.hermes/config.yaml` |
 | 8 | Hermes CLI | Nous Research | `HERMES.md`, `AGENTS.md` | `~/.hermes/config.yaml` (shared with #7) |
 
-Gemini CLI (`.gemini/`) remains supported as the legacy path of the Google family while its settings files ship.
+Gemini CLI (`.gemini/`) remains supported as the legacy path of the Google family. No removal phase is scheduled: stopping delivery of the mirrors and deleting them are deferred, not planned (ADR-0111 Decisions 2 and 3).
 
 Rules:
 
@@ -618,4 +619,4 @@ See the workspace governance documentation (Governance Enforcement Layers) and A
 
 ---
 
-*context.md version: 2.22 — Orca host/route sentence added to the package-manager section: tier-pinned launches go through `bun scripts/orca-dispatch.ts` with an `orca_routes` route (ADR-0113; design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md); 2.21 — "Sensitive Content (binding)" subsection added: security-sensitive detail never lands in tracked artifacts, is recorded in the owner's private store with an opaque `PRIV-YYYYMMDD-NN` pointer, and classification is triage-time with doubt resolved as sensitive (ADR-0112; spec docs/designs/2026-12-06-sensitive-content-off-repo-design.md); 2.20 — Security-Sensitive Content and Incident Reporting subsection added (ADR-0110; spec docs/designs/2026-12-02-no-security-sensitive-tickets-design.md); 2.19 — Design Foundation SSOT sentence reworded to the declared-shape rule: the SSOT surface is instantiated per design-foundation.md §4b (single-file `docs/design.md` default or a governed `docs/design/` suite) instead of naming `docs/design.md` as a universal path (U-20261129-002, spec docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md); 2.18 — Low tier restored to gemini-3.8-flash per owner ruling (2026-11-28: gemini-4-argon considered and not adopted); 2.17 — Gemini tier ids updated to the Gemini 4 material-named series (high gemini-4-carbon, medium gemini-4-hydrogen) — spec docs/designs/2026-11-28-tier-model-mapping-refresh-design.md; 2.16 — Standard Root Files adds README_ko.md (delivered-file parity: templates/README_ko.md ships to variants; U-20261112-006); 2.15 — Agent Frontmatter section added (U-20261112-002); 2.14 — Supported Surfaces section delivered to projects (footer bump: the section was added at 2.13 without a version bump, so same-version project copies never received it; T-20261001-021)*
+*context.md version: 2.23 — Orca host/route sentence added to the package-manager section: tier-pinned launches go through `bun scripts/orca-dispatch.ts` with an `orca_routes` route (ADR-0114; design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md); 2.22 — Gemini CLI legacy-note wording aligned with ADR-0111 Decisions 2-3 (removal is deferred, not planned; no surface changed); 2.21 — "Sensitive Content (binding)" subsection added: security-sensitive detail never lands in tracked artifacts, is recorded in the owner's private store with an opaque `PRIV-YYYYMMDD-NN` pointer, and classification is triage-time with doubt resolved as sensitive (ADR-0112; spec docs/designs/2026-12-06-sensitive-content-off-repo-design.md); 2.20 — Security-Sensitive Content and Incident Reporting subsection added (ADR-0110; spec docs/designs/2026-12-02-no-security-sensitive-tickets-design.md); 2.19 — Design Foundation SSOT sentence reworded to the declared-shape rule: the SSOT surface is instantiated per design-foundation.md §4b (single-file `docs/design.md` default or a governed `docs/design/` suite) instead of naming `docs/design.md` as a universal path (U-20261129-002, spec docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md); 2.18 — Low tier restored to gemini-3.8-flash per owner ruling (2026-11-28: gemini-4-argon considered and not adopted); 2.17 — Gemini tier ids updated to the Gemini 4 material-named series (high gemini-4-carbon, medium gemini-4-hydrogen) — spec docs/designs/2026-11-28-tier-model-mapping-refresh-design.md; 2.16 — Standard Root Files adds README_ko.md (delivered-file parity: templates/README_ko.md ships to variants; U-20261112-006); 2.15 — Agent Frontmatter section added (U-20261112-002); 2.14 — Supported Surfaces section delivered to projects (footer bump: the section was added at 2.13 without a version bump, so same-version project copies never received it; T-20261001-021)*

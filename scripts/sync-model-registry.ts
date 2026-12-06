@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // @version 1.4.0
 // v1.4.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
-//           §13.4 — ADR-0113): new OPTIONAL_SURFACES list carries
+//           §13.4 — ADR-0114): new OPTIONAL_SURFACES list carries
 //           docs/guides/orca-platform-integration.md — the Orca route guide quotes
 //           registry ids, so a future ID bump must sweep it. Optional because a
 //           checkout may not carry the file yet: a missing optional entry is skipped

@@ -2,7 +2,8 @@
  * orca-dispatch-lib.ts — pure helpers for scripts/orca-dispatch.ts (designs
  * docs/designs/2026-12-04-orca-tier-model-dispatch-design.md and
  * docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md).
- * @version 2.1.0
+ * @version 2.1.1
+ * v2.1.1 (2026-12-07, ADR-0114 renumber): citation-only update — the Orca ADR moved from 0113 to 0114 when a different ADR-0113 landed on main first; no behavior change.
  *
  * 2.1.0 (2026-12-07, QA findings M2 on the same design): `pickEffort` distinguishes
  * "catalog lists no effort level" from "supports the wanted level" — an absent efforts
@@ -11,7 +12,7 @@
  * <model>` reason, instead of passing the tier's level unchecked (QA M2).
  *
  * 2.0.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
- * §3, §8, §11 — ADR-0113): multi-route model pinning. `models.<platform>.<tier>`
+ * §3, §8, §11 — ADR-0114): multi-route model pinning. `models.<platform>.<tier>`
  * stays the tier SSOT; the new `orca_routes` schema block maps a logical platform
  * to one or more Orca launch routes (agent id + provider + model form + effort
  * policy), and `translateModelId` turns a registry id into the id that route's Orca

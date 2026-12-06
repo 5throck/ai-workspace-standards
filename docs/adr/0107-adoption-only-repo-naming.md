@@ -2,8 +2,6 @@
 status: Accepted
 date: 2026-11-30
 author: automation-engineer
-lang: ko
-lang_reason: source-material
 ---
 
 # ADR-0107: Adoption-Only Repositories Keep Their Product Repo Names — `co-*` Ids Are Template-ization-Internal
@@ -19,8 +17,12 @@ they collided for the first time.
 (`docs/fleet-membership.json`, entry decided 2026-11-25). Its project side is the
 out-of-tree QuickDL adoption site with GitHub origin `5throck/QuickDL`. On 2026-11-29 the
 repository was renamed `5throck/QuickDL` → `5throck/co-utility`; on 2026-11-30 the owner
-reverted it to `QuickDL` with the ruling: *"co-utility는 범용으로 variant화하는데에만
-사용되는 명칭이라 개별 프로젝트의 repo명을 변경하면 안됨"* — the co-utility name exists
+reverted it to `QuickDL` with the ruling:
+<!-- validate-md-language:allowlist-begin reason="verbatim quoted owner ruling (source material) recorded as evidence — the Korean is the quotation, not document prose; the rest of this document is validated as English" -->
+*"co-utility는 범용으로 variant화하는데에만
+사용되는 명칭이라 개별 프로젝트의 repo명을 변경하면 안됨"*
+<!-- validate-md-language:allowlist-end -->
+— the co-utility name exists
 only to variant-ize general-purpose projects and must never change an individual project's
 repository name. QuickDL remains the product name the repository carries; the `co-utility`
 id lives in `template-version.txt`, `variant.json`, and fleet tooling only.

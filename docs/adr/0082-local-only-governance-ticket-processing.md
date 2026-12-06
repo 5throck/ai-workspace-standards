@@ -1,8 +1,16 @@
 ---
-status: Accepted
+status: Superseded
 date: 2026-09-19
 author: PM
+superseded_by: ADR-0105
 ---
+
+> **SUPERSEDED** (2026-11-12): **Superseded by ADR-0105** — the unified 03:00 batch
+> runner replaces the single-runner cadence this ADR established (`docs/adr/0105-unified-batch-runner.md`,
+> Decision 1, and its §7 amendment line). The four validation gates, PR-only landing,
+> the ticket state machine, `review → done` human-only, and the no-double-processing
+> guard carry over unchanged; ADR-0105 changes only the cadence and the merge
+> prohibition, and only for that runner.
 
 # ADR-0082: Local-Only Governance-Ticket Processing (ZCode Runner as Sole Batch)
 

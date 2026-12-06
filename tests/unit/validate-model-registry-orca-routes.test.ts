@@ -1,7 +1,7 @@
 /**
  * validate-model-registry-orca-routes.test.ts — Step 6 `validateOrcaRoutesSchema`
  * pins (design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
- * §13.1, §16.1 items 23-26; ADR-0113).
+ * §13.1, §16.1 items 23-26; ADR-0114).
  * @version 1.0.0
  *
  * Covers: `deepseek` joining PLATFORMS with exactly three tiers; the `orca_routes`

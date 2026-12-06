@@ -6,7 +6,7 @@
  * @version 1.2.0
  *
  * v1.2.0 (2026-12-07, design 2026-12-07-orca-multi-tool-tier-routing §4/§16.2 —
- * ADR-0113): the MODELS fixture gains the deepseek row (9 platforms) so it stays
+ * ADR-0114): the MODELS fixture gains the deepseek row (9 platforms) so it stays
  * representative of PLATFORMS, and the live-tree assertion tolerates the one
  * pending docs row (AGENTS.md §3.6 gains the deepseek ids in the docs batch).
  *

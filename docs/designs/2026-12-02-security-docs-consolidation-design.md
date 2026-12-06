@@ -1,7 +1,7 @@
 # Design: Security Documentation Consolidation (root L0 + templates L1/L2)
 
 - **Date**: 2026-12-02
-- **Status**: Proposed (owner review required; no file other than this design is changed)
+- **Status**: implemented (2026-12-07; consolidation `bd6d92337`). One normative security home, `templates/common/docs/_common/security.md`; the variant `docs/security.md` copies that the upgrade never delivered are gone.
 - **Author role**: template-architect
 - **Baseline**: `origin/main` at `25075046d` (worktree HEAD equals `origin/main`; all `file:line` citations are against that commit)
 - **Related**: ADR-0110 draft (no security-sensitive tickets), design `docs/designs/2026-12-02-no-security-sensitive-tickets-design.md` (draft in another worktree, not on `main`); ADR-0053 (docs propagation policy); `docs/designs/2026-09-11-upgrade-policy-coverage-design.md` (D5: `SECURITY.md` add-if-missing)

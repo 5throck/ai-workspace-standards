@@ -99,7 +99,9 @@ This section clearly defines hierarchy and distribution-related terms used in th
 ### 1. Standard Folder Structure
 Full details: [`docs/constitution/01-folder-structure.md`](docs/constitution/01-folder-structure.md)
 
-Every project follows a standard layout with `src/`, `docs/`, `scripts/`, `memory/`, `agents/`, `skills/`, `.github/`, `.claude/`, and `.gemini/` directories. Key rules: `docs/context.md` is mandatory for all projects, `scripts/` must be divided into Tier 1 (Shell) and Tier 2 (Bun/TS) according to their purpose, and ADRs use sequential 4-digit prefix naming (`0001-slug.md`) with mandatory Context/Decision/Consequences sections.
+Every project follows a standard layout with `src/`, `docs/`, `scripts/`, `memory/`, `agents/`, `skills/`, `.github/`, and the platform directories its profile ships: `.claude/` (Claude), `.gemini/` (Gemini CLI / Antigravity), `.codex/` (Codex), `.hermes/` (Hermes), plus the shared `.agents/` mirror that carries the common skills and commands every surface can read. Key rules: `docs/context.md` is mandatory for all projects, `scripts/` must be divided into Tier 1 (Shell) and Tier 2 (Bun/TS) according to their purpose, and ADRs use sequential 4-digit prefix naming (`0001-slug.md`) with mandatory Context/Decision/Consequences sections.
+
+**`services/` is L0-only.** The workspace root's `services/` directory (`services/co-workspace/`) holds the machine-local service implementations. It is a workspace-root component: it is never copied into `templates/` and never delivered to a scaffolded project. Do not treat it as part of the project layout, and do not add a `services/` entry to a template or a variant.
 
 **Temporary Testing Artifacts (`tests/.temp/`)**: The `tests/.temp/` directory is the officially defined standard temporary directory for testing and simulation scratchpads. This folder MUST be ignored by Git. All automation scripts and tests should use this folder for temporary test artifacts and automatically clean it up.
 
@@ -116,6 +118,8 @@ Every session that produces changes must be logged in `memory/YYYY-MM-DD.md` usi
 Full details: [`docs/constitution/03-pr-workflow.md`](docs/constitution/03-pr-workflow.md)
 
 All changes reach `main` via Pull Request—never by direct push. The `/sync` pipeline enforces this: memlog → MEMORY.md → CHANGELOG → audit → branch → commit → push → PR. All Git artifacts (commits, PR titles/bodies, branch names, comments) must be in English. Follow Conventional Commits (`feat:`, `fix:`, `docs:`, etc.). Active branches follow pattern `pr/<YYYYMMDD-HHmmss>-<slug>`. Run `git config core.hooksPath .githooks` to bind pre-commit and pre-push hooks.
+
+**Unattended merge is authorized only through `scripts/merge-gate.ts`.** `/sync` may merge its own PR on a `GREEN` verdict (at least one completed check, zero failures) or, while the account billing wall is active, on a `BILLING_WALL` verdict under the ADR-0105 conditions; every merge that lands under the wall records `test-integrity: unverified` with the gate's evidence. Any PR touching a path listed in `docs/protected-paths.json` is hold-for-human-merge and no agent may merge it, itself included ([ADR-0105](docs/adr/0105-unified-batch-runner.md) Decision 2 and its 2026-12-06 Addendum; [DEC-20261206-01](docs/decisions/DEC-20261206-01.md)).
 
 <!-- COMMON-CONSTITUTION-PR:START -->
 #### Sequential Branch Dependency Rule (§3.3)
@@ -141,13 +145,13 @@ and follow-up tickets: ADR-0081, T-20260918-001..004.
 **English-Only Documentation Rule**: All workspace documentation files (.md) must be written in English, with explicit exceptions for recognized locale translation zones and declared Korean legal/regulatory content (see Exceptions below).
 
 ### English Documentation Requirement
-- All `.md` files outside locale translation zones (`<lang-code>/`, `locales/<lang-code>/`, and `*_&lt;lang-code&gt;` suffix files) MUST be in English
+- All `.md` files outside locale translation zones (`<lang-code>/` directories, `locales/<lang-code>.json` translation files, and `*_&lt;lang-code&gt;` suffix files) MUST be in English
 - Applies to: README.md, CLAUDE.md, GEMINI.md, AGENTS.md, CONSTITUTION.md, CHANGELOG.md, all documentation in docs/, agents/, skills/
 - Rationale: English documentation ensures global accessibility and cross-team collaboration
 
 ### Translation Zones (Locale Exceptions)
-- `<lang-code>/` directories — language-specific documentation (e.g. `ko/`, `ja/`)
-- `locales/<lang-code>/` — locale translation files for internationalization (e.g. `locales/ko/`, `locales/zh-CN/`)
+- `<lang-code>/` directories — language-specific documentation, including translated-document trees such as `locales/ko/` (e.g. `ko/`, `ja/`)
+- `locales/<lang-code>.json` — locale translation files, flat JSON key-value (e.g. `locales/ko.json`, `locales/zh-CN.json`); this is the layout the i18n standard in §4 below defines, and it is what the fleet ships
 - `*_&lt;lang-code&gt;.md` / `*_&lt;lang-code&gt;.yaml` suffix files — translation mirrors tracked by hash-sync (e.g. `README_ko.md`)
 - These are the ONLY locations where non-English `.md` files are permitted (except declared exceptions)
 - Recognized locale codes (from `docs/workspace-schema.json` `i18n.locale_codes` — 16 codes including `en`, the source language; `en` is not a translation-zone target):
@@ -168,12 +172,12 @@ lang_reason: legal   # legal | source-material | proper-noun
 ### Korean Plain-Language Preference (`순우리말`-First)
 When writing Korean documentation or Korean translation output, prefer native Korean words (`순우리말`) over loanwords (`외래어`) whenever a natural, widely-understood native equivalent exists — e.g. prefer `만들기` over `크리에이션`, `알림` over `노티피케이션`, `모음` over `컬렉션` in general prose.
 - Loanwords effectively settled in Korean (`컴퓨터`, `데이터`, `소프트웨어`, `파일`) and established international technical terms remain permitted — clarity and standard terminology take precedence over forced nativization.
-- Applies immediately to new Korean-language content (including `ko/`, `locales/ko/`, `*_ko.md`, and `lang: ko` exception files).
+- Applies immediately to new Korean-language content (including `ko/`, `locales/ko.json`, `*_ko.md`, and `lang: ko` exception files).
 - Existing Korean documents are nativized incrementally: apply the preference to touched sections whenever a document is edited for other reasons; no bulk rewrites.
 
 ### Enforcement
-- Pre-commit audit runs the machine language gate (`scripts/validate-md-language.ts`, audit step 3.7): Korean prose in the scanned official-document paths (`agents/`, root instruction files, `docs/constitution/`, `docs/governance/`, `docs/designs/`, `docs/adr/`, `docs/decisions/`, `docs/reports/`, `docs/guides/`, `docs/standards/`, `skills/`, platform skill/command mirrors, `templates/`) fails unless the file declares `lang: ko` with a valid `lang_reason` (protected governance/routing files allow no exception); locale directories (`<lang-code>/`, `locales/<lang-code>/`) are excluded from the scan; since v1.16.0 (U-20261027-007) the bilingual twins' EN originals (`README.md`, `docs/README.md`) join the scan so stray Korean in an English original fails, and `_ko` suffix twins inside the perimeter must declare `lang:` (enforced instance: root `README_ko.md`; the `docs/user-guide.md`, `docs/README_ko.md`, and `docs/user-guide_ko.md` perimeter patterns stay dormant until those files are created) — the suffix-locale declaration gate is enforced, not convention
-- PR reviews reject non-English documentation outside the translation zones enumerated above (`<lang-code>/`, `locales/<lang-code>/`, locale-suffix files, declared `lang: ko` exception files)
+- Pre-commit audit runs the machine language gate (`scripts/validate-md-language.ts`, audit step 3.7): Korean prose in the scanned official-document paths (`agents/`, root instruction files, `docs/constitution/`, `docs/governance/`, `docs/designs/`, `docs/adr/`, `docs/decisions/`, `docs/reports/`, `docs/guides/`, `docs/standards/`, `skills/`, platform skill/command mirrors, `templates/`) fails unless the file declares `lang: ko` with a valid `lang_reason` (protected governance/routing files allow no exception); locale directories (`<lang-code>/`, which covers any `locales/<lang-code>/` subtree) are excluded from the scan, and flat `locales/<lang-code>.json` translation files are JSON, so they never enter the markdown scan at all; since v1.16.0 (U-20261027-007) the bilingual twins' EN originals (`README.md`, `docs/README.md`) join the scan so stray Korean in an English original fails, and `_ko` suffix twins inside the perimeter must declare `lang:` (enforced instance: root `README_ko.md`; the `docs/user-guide.md`, `docs/README_ko.md`, and `docs/user-guide_ko.md` perimeter patterns stay dormant until those files are created) — the suffix-locale declaration gate is enforced, not convention
+- PR reviews reject non-English documentation outside the translation zones enumerated above (`<lang-code>/`, `locales/<lang-code>.json`, locale-suffix files, declared `lang: ko` exception files)
 - Auditor validates compliance during Phase 6 QA gate
 
 ### Git/PR Artifacts Language Rule
@@ -192,7 +196,9 @@ Apply only to projects with user-facing UI (web app, desktop app, CLI with messa
 ### 5. Multi-Agent Architecture
 Full details: [`docs/constitution/05-multi-agent-architecture.md`](docs/constitution/05-multi-agent-architecture.md)
 
-Every project uses role-based agents defined in `agents/*.md` with YAML frontmatter (tier, model, color, description, examples). Three-tier cost optimization: High-tier models (claude-opus-5-5, gemini-4-carbon) for the Architect; Medium-tier (claude-sonnet-5-5, gemini-4-hydrogen) for PM and QA; Low-tier (claude-haiku-5-5, gemini-4-hydrogen) for execution. PM orchestrator follows a 6-phase governance workflow (Phase 0: Project Initiation → Phase 1-2: Planning & Architecture → Phase 3: Design Handoff → Phase 4: Execution → Phase 5: Lifecycle Finalization → Phase 6: Quality Assurance & Finalization). See [`docs/workspace-schema.json`](docs/workspace-schema.json) for the canonical phase definitions. See [§5.6 Agent Lifecycle](docs/constitution/05.6-agent-lifecycle.md) for creation/modification procedures.
+Each agent file declares exactly one scalar `tier: high|medium|low`; the platform→tier→model mapping lives only in `docs/workspace-schema.json` `models` and is resolved at dispatch and validation time. An agent file must not re-declare a model or a per-platform tier ([ADR-0102](docs/adr/0102-agent-tier-scalar-declaration.md) D1-D3). PM orchestrator follows a 6-phase governance workflow (Phase 0: Project Initiation → Phase 1-2: Planning & Architecture → Phase 3: Design Handoff → Phase 4: Execution → Phase 5: Lifecycle Finalization → Phase 6: Quality Assurance & Finalization). See [`docs/workspace-schema.json`](docs/workspace-schema.json) for the canonical phase definitions. See [§5.6 Agent Lifecycle](docs/constitution/05.6-agent-lifecycle.md) for creation/modification procedures.
+
+**Phase ownership is layer-scoped.** The canonical 0-6 set is the workspace-root schema and binds L0 only. A project's authoritative phase list is its variant's `docs/phase-definitions.md` plus agent `phases` frontmatter; `templates/common/agents/pm.md` states PM duties by role, never by phase number, and a variant that remaps phases keeps the three PM duties. A project has no `auditor` agent — PM runs `audit.ts` and the `project-review` skill for the Phase 6 gate ([ADR-0096](docs/adr/0096-variant-phase-ownership-and-qa-gate.md) D3-D4).
 
 ---
 
@@ -311,134 +317,21 @@ Scripts have three statuses: **active** (version bump required on change), **dep
 ---
 
 ### 6.6 VERSION_MANIFEST System
-Full details: [`docs/adr/0012-version-manifest-schema.md`](docs/adr/0012-version-manifest-schema.md)
+Full details: [`docs/adr/0012-version-manifest-schema.md`](docs/adr/0012-version-manifest-schema.md) | Generated artifact: [`docs/VERSION_MANIFEST.md`](docs/VERSION_MANIFEST.md)
 
-The **VERSION_MANIFEST** is the single source of truth (SSOT) for lifecycle artifact versions across the workspace. It provides centralized visibility into agents, skills, scripts, and commands, along with platform parity status and drift detection.
+The **VERSION_MANIFEST** is the one place that aggregates lifecycle artifact versions across the workspace: agents, skills, scripts and commands, plus platform parity status and drift detection. It aggregates the source files; it does not own them.
 
-#### Location and Generation
+#### Generation and Invariants
 
-- **File**: `docs/VERSION_MANIFEST.md`
-- **Update timing**: Generated during `/sync` pipeline only (not on every commit)
-- **Generation method**: Hybrid approach — auto-generated core sections + manual annotations section
-- **Generator script**: `scripts/generate-version-manifest.ts`
+**`docs/VERSION_MANIFEST.md` is a generated artifact.** `scripts/generate-version-manifest.ts` builds it during `/sync` from the source files (`agents/*.md` frontmatter, `skills/*/SKILL.md`, `scripts/*.ts` `@version` headers, and the platform command mirrors). The source files stay authoritative; the manifest aggregates them and never replaces them. Its live shape, columns and manual annotation section belong to the file and to [ADR-0012](docs/adr/0012-version-manifest-schema.md) — they are deliberately not copied here, because a schema pasted into this document drifts from the generator silently.
 
-#### Single Source of Truth Principle
+These invariants survive every regeneration, and nothing else in this section is normative:
 
-Source files remain authoritative:
-- **Agents**: `agents/*.md` (YAML frontmatter for tier/model/color)
-- **Skills**: `skills/*/SKILL.md` and `.claude/skills/*/SKILL.md` (version field in frontmatter)
-- **Scripts**: `scripts/*.ts` (`@version` comment in header)
-- **Commands**: `.claude/commands/*.md` and `.gemini/commands/*.md` (file analysis)
+1. **Generated, not hand-edited.** Only the Manual Annotations section is human-maintained; the auto-generated sections are rewritten on each `/sync`.
+2. **Platform parity is a property of the capability registry.** Which surfaces carry skills, commands and hooks is declared in [`docs/workspace-schema.json`](docs/workspace-schema.json) → `platform_surfaces.platforms`; the manifest's parity section reports that registry's current shape. The "Claude ↔ Gemini" parity framing this section used to carry was narrower than the eight surfaces §11.0 requires — the same silent-rot failure mode.
+3. **Schema changes are ADR-governed.** A change to the manifest schema needs a new ADR, an updated generator, a migration guide in the manifest's Manual Annotations section, and the regenerated manifest in the same change set.
 
-VERSION_MANIFEST.md aggregates and displays this information — it does not replace source file definitions.
-
-#### Manifest Structure
-
-```markdown
-# Version Manifest
-
-> **Last Generated**: [ISO timestamp]
-> **Generation Source**: Auto-generated from source files by scripts/generate-version-manifest.ts
-> **Single Source of Truth**: Source files (agents/*.md, skills/*/SKILL.md, scripts/*.ts)
-> **Manual Annotations Section**: Below is human-maintained context
-
----
-
-## Auto-Generated Sections
-
-### Agents
-| Name | File | Tier | Model | Last Modified |
-
-### Skills
-| Name | Version | Location | Platform | Triggers | Owner |
-
-### Scripts
-| Name | Version | Location | Dependencies |
-
-### Commands
-| Name | File | Platform | Skill Integration |
-
-### Platform Parity Status
-#### Claude ↔ Gemini Sync Status
-#### Workspace → Templates/Common Propagation
-
-### Drift Detection
-#### Lifecycle Sync Drift
-#### Platform Parity Drift
-#### Documentation Drift
-
----
-
-## Manual Annotations Section
-
-> This section is human-maintained. Do not edit auto-generated sections above.
-
-### Release Notes
-### Migration Guides
-### Deprecation Warnings
-### Known Issues
-```
-
-#### Key Sections Explained
-
-**Auto-Generated Sections** (regenerated on each `/sync`):
-- **Agents**: Tier, model, last modified timestamp for all agents
-- **Skills**: Version, platform scope, trigger phrases, owner for all skills
-- **Scripts**: Version, dependencies (extracted from imports) for all scripts
-- **Commands**: Platform parity, skill integration for all commands
-- **Platform Parity Status**: Claude ↔ Gemini sync, workspace → templates propagation
-- **Drift Detection**: Lifecycle sync drift, platform parity violations, documentation version drift
-
-**Manual Annotations Section** (human-maintained, persists across regenerations):
-- **Release Notes**: Human-readable summary of manifest changes
-- **Migration Guides**: Instructions for transitioning from manual version tracking
-- **Deprecation Warnings**: Alerts for deprecated skills/agents/scripts
-- **Known Issues**: Documented limitations or bugs in manifest generation
-
-#### Usage Patterns
-
-**Checking current ecosystem state**:
-```bash
-# View all agent, skill, and script versions in one place
-cat docs/VERSION_MANIFEST.md
-```
-
-**Detecting drift before releases**:
-```bash
-# Run /sync to regenerate manifest, then check Drift Detection section
-/sync "chore: regenerate version manifest"
-```
-
-**Verifying platform parity**:
-```bash
-# Check Platform Parity Status section for Claude ↔ Gemini sync status
-grep -A 10 "Platform Parity Status" docs/VERSION_MANIFEST.md
-```
-
-#### Schema Stability and Versioning
-
-The VERSION_MANIFEST schema is governed by ADR process (see [ADR 0012](docs/adr/0012-version-manifest-schema.md)). Schema changes require:
-1. New ADR documenting the change
-2. Migration guide in Manual Annotations Section
-3. Update to `generate-version-manifest.ts` script
-4. Documentation update in this section (CONSTITUTION.md §6.6)
-
-#### Relationship to Other Lifecycle Systems
-
-| System | Purpose | VERSION_MANIFEST Role |
-|--------|---------|----------------------|
-| **CHANGELOG.md** | User-facing release history (what changed) | Provides "current state at a glance" for all versions |
-| **memory/YYYY-MM-DD.md** | Developer-facing session logs (how/why) | Release Notes section provides historical context |
-| **AGENTS.md** | Canonical agent roster | References VERSION_MANIFEST for skill versions (delegates version tracking) |
-| **SCRIPTS.md** | Script registry with metadata | VERSION_MANIFEST displays aggregated versions from SCRIPTS.md |
-
-#### Implementation Dependencies
-
-- **A-03** (automation-engineer): `scripts/generate-version-manifest.ts` implementation
-- **A-04** (lifecycle-manager): AGENTS.md Skills table update to reference VERSION_MANIFEST
-- **ADR 0012**: Full schema specification, rationale, and consequences
-
-See [ADR 0012: VERSION_MANIFEST Schema Design](docs/adr/0012-version-manifest-schema.md) for complete schema definition, generation algorithm, and open questions.
+Read `docs/VERSION_MANIFEST.md` for current versions, [ADR-0012](docs/adr/0012-version-manifest-schema.md) for the schema contract, and `scripts/SCRIPTS.md` for script versions and dependencies.
 
 ### 6.7 Procedure Lifecycle Management
 Full details: [`docs/constitution/06.7-procedure-lifecycle.md`](docs/constitution/06.7-procedure-lifecycle.md)
@@ -459,7 +352,7 @@ targets tracked as governance tickets. See
 ### 7. New Project Initialization
 Full details: [`docs/constitution/07-new-project.md`](docs/constitution/07-new-project.md)
 
-Every new project starts with `/new-project` (Claude Code) or `bun scripts/new-project.ts` (cross-platform CLI). The script copies `templates/` into the new directory, substitutes `[Project Name]` placeholders, removes `_examples/`, and initializes git with hooks active. Generated files include `docs/context.md` (fill in 10 sections), `AGENTS.md` (ready), agent files (`pm.md`, `i18n-specialist.md`, plus the selected variant's domain agents — `[Project Name]` already substituted), `CLAUDE.md`/`GEMINI.md` (add project-specific settings if needed), `scripts/` (audit, dev-sync, sync-md), `.githooks/`, `CHANGELOG.md`, `README.md`, `.env.sample`, `.gitignore`, and `memory/MEMORY.md`.
+Every new project starts with `/new-project` (Claude Code) or `bun scripts/new-project.ts` (cross-platform CLI). The script copies `templates/` into the new directory, substitutes `[Project Name]` placeholders, removes `_examples/`, and initializes git with hooks active. Generated files include `docs/context.md` (fill in 10 sections), `AGENTS.md` (ready), agent files (`pm.md`, `i18n-specialist.md`, plus the selected variant's domain agents — `[Project Name]` already substituted), the instruction files the selected platform profile ships (`CLAUDE.md`, `GEMINI.md`, `CODEX.md`, `HERMES.md` — add project-specific settings to any of them if needed), `scripts/` (audit, dev-sync, sync-md), `.githooks/`, `CHANGELOG.md`, `README.md`, `.env.sample`, `.gitignore`, and `memory/MEMORY.md`. `--platform` narrows the instruction-file set and prunes the owned paths of the unselected profiles (ADR-0100); shared files (`AGENTS.md`, `skills/`, `.agents/`) belong to no profile and are always present.
 
 > **Layer × Stage model**: workspace lifecycle spans four layers (L0 workspace root / L1 common templates / L2 variant templates / L3 generated projects) and three phases (Phase A Scaffold / Phase B Refinement / Phase C Promotion). See [§7.5 Layer × Stage Reference Matrix](docs/constitution/07-new-project.md) for the full cross-reference.
 
@@ -530,13 +423,13 @@ must **not** contain references to it.
 - `CONSTITUTION.md` is on the blocklist in
   [`docs/governance/variant-contract.md`](docs/governance/variant-contract.md) —
   `validate-templates.ts` Check 0 blocks any copy in `templates/common/`.
-- L1, L2, and L3 documentation (`.md` files, agent definitions, skill specs, CLAUDE.md,
-  GEMINI.md) must **not** reference `CONSTITUTION.md` by file path, section anchor,
+- L1, L2, and L3 documentation (`.md` files, agent definitions, skill specs, `CLAUDE.md`,
+  `GEMINI.md`, `CODEX.md`, `HERMES.md`) must **not** reference `CONSTITUTION.md` by file path, section anchor,
   or markdown link.
 - **L3 substitute**: generated projects use `docs/context.md` and
   `<variant>.context.md` instead.
-- The session-start directive in CLAUDE.md / GEMINI.md ("read CONSTITUTION.md first")
-  is L0-only; `merge-frontmatter.ts` strips CONSTITUTION.md references from L2
+- The session-start directive in `CLAUDE.md` / `GEMINI.md` / `CODEX.md` / `HERMES.md`
+  ("read CONSTITUTION.md first") is L0-only; `merge-frontmatter.ts` strips CONSTITUTION.md references from L2
   (variant template) output during scaffolding.
 
 **Enforcement**:
@@ -573,6 +466,8 @@ Full details: [`docs/constitution/08-coding-guidelines.md`](docs/constitution/08
 
 Behavior guidelines to reduce common LLM coding mistakes. **Think Before Coding**: state assumptions, surface tradeoffs, ask when uncertain. **Simplicity First**: minimum code, no speculative features, no premature abstractions. **Surgical Changes**: touch only what you must, match existing style, clean up only your own orphans. **Goal-Driven Execution**: define verifiable success criteria, loop until confirmed. **Secrets Management**: never hardcode credentials—use `.env.sample` template. **Open-Source Policy**: prefer OSI-approved licenses (MIT, Apache-2.0, BSD), audit after install. **Response Language**: English (all documentation, commit messages, PR artifacts per §4.1 Language Policy). Bilingual READMEs (README.md + README_ko.md) are the designated Korean-language zone. **File Encoding**: all text files UTF-8 without BOM. **Cross-Platform Redirection**: use `> /dev/null 2>&1` in Bash and `$null` in PowerShell; ban `> nul` to prevent Windows device file creation. **Hybrid Scripting**: Tier 1 (Bootstrap) in Native Shell, Tier 2 (Ops/Automation) in Bun/TS + package.json. **Bilingual README**: `templates/*` and workspace root require `README.md` and `README_ko.md` synced via `sync_version: <int>` YAML frontmatter. Other folders like `scripts/` require only English `README.md`. **Error Handling Standard** (ADR-0054): use `scripts/lib/error-handling.ts` for error/exit paths — `die()` for fatal conditions, `fatalError()`+`logError()` for structured errors with remediation; incremental migration rides along with functional changes. **Variant Script Inheritance** (ADR-0050): variant scripts inherit from `templates/common/`, never duplicate it — a `templates/co-*/scripts/` file is only legitimate when genuinely variant-specific. **Computational Integrity**: all numeric outputs in deliverables (aggregations, statistics, percentages, metrics) must be computed by executed code (bun/TypeScript scripts) — never by the model performing arithmetic directly; high-precision or safety-critical computation requires validated external tools (see §8.13). **Accessibility** (ADR-0065): accessibility is a mandatory consideration for any user-facing software feature (web/app/CLI/documents) — WCAG 2.1 AA baseline (keyboard operability with visible focus, contrast, semantic structure & ARIA, multi-encoded status — never color alone, `prefers-reduced-motion`, target sizes); design docs MUST include an Accessibility section and ADRs MUST record accessibility impact; verification via the `accessibility-audit` skill where available (see §8.14). **Universal Design** (ADR-0068): user-facing designs are additionally evaluated against the 7 Universal Design principles (equitable use, flexible use, simple & intuitive use, perceptible information, tolerance for error, low physical effort, size & space) as a style-neutral review lens above the WCAG floor; the Design Foundation principle-derivation criteria include **cognitive load** and **error recovery**, and service/journey designs MUST include a diversity-profile review step (aging / cognitive / situational / motor). **UI Preview Verification** (ADR-0070): user-facing web/app UI work is not complete until verified in a rendered preview — at minimum a rendered check at two declared breakpoints and one key interaction, with evidence (screenshots or automated visual-smoke output); tooling is project-chosen (style-neutral) and pure backend/non-UI work is exempt with an explicit statement (see §8.16). **Schema Governance**: any database schema change (tables, columns, constraints, indexes, migrations) requires an ADR before merge — a workspace-wide baseline that project-specific ADR trigger lists may extend but not remove (see §8.15). **Context Commonization Review** (ADR-0050): `templates/common/docs/context.md` is the SSOT for content genuinely shared by every variant — variant context files add only variant-specific content; review after each new variant (at minimum every 5 new variants or once per quarter) and promote shared content via `scripts/promote-context-section.ts` (see §8.18). **Design governance gates** (ADR-0064/0066): the blocking design-lint check enforces token SSOT consumption in configured UI sources, and the style-neutrality check fails any variant-owned design literal (palette/typeface identity values) appearing in L0 governance text or L1 normative docs — L0/L1 stay style- and pattern-neutral; what a project chooses is always its own `docs/design.md`.
 
+**Toolchain pins.** Every repository carries a root `toolchain.json`, the single hand-maintained SSOT for `bun`/`node`/`python`, exact pins only (no ranges, no `latest`), with a committed generated `.tool-versions` shim that CI consumes through preinstalled node. A runtime version must never appear as a literal in a workflow or a doc ([ADR-0109](docs/adr/0109-toolchain-version-ssot.md)).
+
 <!-- COMMON-CONSTITUTION:START -->
 #### Schema Governance
 
@@ -591,6 +486,8 @@ Full details: [`docs/constitution/09-operations-workflow.md`](docs/constitution/
 The no-security-sensitive-content rule binds every tracked artifact, not only tickets: ADRs, design docs, memory logs, PR titles/bodies/comments, reports and commit messages. Sensitive detail is recorded only in the owner's private store outside every repository (`~/.private/<topic>/`) and in the local, gitignored run log. A tracked artifact may state that a record exists and cite an opaque `PRIV-YYYYMMDD-NN` pointer, but it must not restate the finding ([§9.10](docs/constitution/09-operations-workflow.md#910-security-sensitive-ticket-content), [ADR-0110](docs/adr/0110-no-security-sensitive-tickets.md), [ADR-0112](docs/adr/0112-security-sensitive-work-off-repository.md)).
 
 Operational procedures for maintaining workspace health and lifecycle hygiene. **Post-Implementation QA (Mandatory)**: All tasks executed based on an `implementation_plan.md` or formal plan MUST undergo a QA validation step via testing or verification scripts before completion, regardless of the agentic tool used (Claude/Antigravity). **Weekly Health Check** (PM, every Friday): Run lifecycle audits (`agent-lifecycle-audit.ts`, `skill-lifecycle-audit.ts`) and review deprecated items. **Monthly Lifecycle Review** (PM + Architect, first Friday): Review deprecated items >30 days, perform archive cleanup (move to `*_archive/` after 30 days, delete after 90), plan template synchronization, create action items. **Quarterly Template Sync** (Architect + PM, start of each quarter): Validate templates, propagate L0 changes to variants, update `templates/VERSION`. **On-Demand Synchronization**: Run `bun scripts/sync-skill-status.ts` after skill changes (agent status is enforced by `agent-lifecycle-audit.ts` and the lifecycle-sync-audit Check F metadata gates — no roster sync tool exists; the roster carries no status column). **Operational Metrics**: Track agent/skill health (100% target), deprecated backlog (<5 items), archive age (<90 days), template sync lag (<7 days).
+
+**Daily 03:00 KST unified batch runner.** The local runner executes steps A-J under the same merge predicate; `.pipeline-state/automation-stop` is the single degraded-mode kill-switch (its presence means no merges), and step E is review-and-file-only, never implementation ([ADR-0105](docs/adr/0105-unified-batch-runner.md)).
 
 ---
 
@@ -650,27 +547,27 @@ Rules:
 
 #### File Upgrade Classification (Policy-Driven)
 
-Used by `upgrade-project.ts` (v1.22.0+) to classify every template file during an upgrade. The classification SSOT is `scripts/lib/upgrade-policy.ts` (`resolveClaim()`), and the **fallback policy is delivery**: a template file with no explicit claim is synced to projects by default (ADR-0073). Delivery semantics for the locale axis (agent-driven, no `--locale`), platform profiles (shared mirrors; profiles govern primary instruction files), and equal-version drift policy (skills preserved / agents restored, labeled output) are owned by ADR-0085. Main tiers:
+Used by `scripts/upgrade-project.ts` to classify every template file during an upgrade. The script's and the policy's current versions live in `scripts/SCRIPTS.md`; do not pin them here. The classification SSOT is `scripts/lib/upgrade-policy.ts` (`resolveClaim()`), and the **fallback policy is delivery**: a template file with no explicit claim is synced to projects by default (ADR-0073). Delivery semantics for the locale axis (agent-driven, no `--locale`), platform profiles (shared mirrors; profiles govern primary instruction files), and equal-version drift policy (skills preserved / agents restored, labeled output) are owned by ADR-0085. Main tiers:
 
 | Tier | Behavior | Examples |
 |------|----------|---------|
 | **LOCKED** | Always overwritten; diff shown before overwrite | `.githooks/*`, `.gitattributes`, `.gitleaks.toml` |
-| **MERGE** | Only managed sections replaced; rest preserved | `CLAUDE.md`, `GEMINI.md`, `.gitignore`, `agents/pm.md`, `docs/<variant>.context.md` |
+| **MERGE** | Only managed sections replaced; rest preserved. Also inserts a missing canonical doc section (`CLAUDE.md` §2/§3/§4.5/§5/§6, `GEMINI.md` §5) and replaces a divergent one only when its project span carries no heading or HTML comment absent from the template section (guard G1) and stays within the size cap (G2), with a `<file>.pre-skeleton.bak` snapshot written fail-closed first (ADR-0101). | `CLAUDE.md`, `GEMINI.md`, `.gitignore`, `agents/pm.md`, `docs/<variant>.context.md` |
 | **SYNC (default)** | Add if missing; update on inline version or hash change (⚠️ conflict warning on local modifications) | Rest of the `docs/` tree, `.github/` (except `.github/workflows/ci.yml`, see ADR-0094), `.editorconfig` |
-| **JSON_MERGE** | Platform settings deep-merged; project-only array entries preserved | `.claude/settings.json`, `.gemini/settings.json`, `.mcp.json`, `opencode.json` (ADR-0076) |
+| **JSON_MERGE** | Platform settings deep-merged; project-only array entries preserved | `.claude/settings.json`, `.gemini/settings.json`, `.mcp.json`, `opencode.json`, `.agents/mcp.json` (ADR-0076), `toolchain.json` (ADR-0109) |
 | **WORKSPACE** | Seeds add-if-missing; never overwritten or pruned | `docs/{designs,drafts,reports,research,findings,threat-models,lifecycle}/` |
 | **ADD_IF_MISSING** | Copied only when absent | `LICENSE`, `SECURITY.md`, `procedures/`, `.codex/` (ADR-0076) |
 | **PRESERVE / PROJECT_STATE** | Never touched | `README.md`, `CHANGELOG.md`, `docs/README(+_ko)`, `memory/`, `package.json`, `src/` |
-| **TEMPLATE_ONLY** | Staging zones the scaffold deletes — never upgrade-delivered | `docs/{adr,specs,variants,_templates,_examples}`, `docs/_common` |
+| **TEMPLATE_ONLY** | Staging zones the scaffold deletes — never upgrade-delivered | `docs/{adr,variants,_templates,_examples}`, `docs/_common` |
 
 `.github/workflows/ci.yml` is merge-managed per **ADR-0094** (`docs/adr/0094-ci-workflow-project-jobs-merge.md`): template-owned jobs stay authoritative, project-only jobs live in a `# PROJECT-JOBS-BEGIN/END` region, and the merge result is parsed and validated fail-closed before an atomic write (the region is untrusted input).
 
 `docs/skill-graph.json` is REGENERATED in place; the upgrader itself is workspace-side (`L0`-only, ADR-0073 Amendment 1 — run `bun scripts/upgrade-project.ts Projects/<name>` from the workspace root). Report and gate: `bun scripts/check-upgrade-coverage.ts [--strict]`.
 
-The Trail repo-context-graph fleet surface (Trail is the vendor rename of graft, 0.28; MCP registrations, the `skills/trail/` skill and its platform mirrors, instruction blocks) is delivered through the same engine per **ADR-0076**: the skill lives in the SSOT `skills/` (ADR-0076 amendment, upgrade-policy v1.21.0), so the platform-mirror rule delivers it to the platform dirs like any other skill; per-host setup for machine-global hosts (Codex global, Antigravity registry, Claude Desktop) is documented in `docs/guides/trail-platform-integration.md`.
+The Trail repo-context-graph fleet surface (Trail is the vendor rename of graft, 0.28; MCP registrations, the `skills/trail/` skill and its platform mirrors, instruction blocks) is delivered through the same engine per **ADR-0076**: the skill lives in the SSOT `skills/` (ADR-0076 amendment; the policy's current version is in `scripts/SCRIPTS.md`), so the platform-mirror rule delivers it to the platform dirs like any other skill; per-host setup for machine-global hosts (Codex global, Antigravity registry, Claude Desktop) is documented in `docs/guides/trail-platform-integration.md`.
 
 #### Platform Documentation Parity
-The requirement that `CLAUDE.md` and `GEMINI.md` in every project template maintain equivalent section coverage. If a security configuration, behavioral rule, or workflow is documented in `CLAUDE.md`, an equivalent entry must exist in `GEMINI.md`, and vice versa. Verified during template validation (`bun scripts/validate-templates.ts`).
+The requirement that a project template's instruction files (`CLAUDE.md`, `GEMINI.md`, `CODEX.md`, and `HERMES.md`) maintain equivalent section coverage. If a security configuration, behavioral rule, or workflow is documented in one of them, an equivalent entry must exist in the others. Verified during template validation (`bun scripts/validate-templates.ts`): per-twin root↔variant comparison (VA-05), cross-twin shared-section parity across the three policy twins (VA-06), and the `HERMES.md` / `CODEX.md` trail-parity check. Platform-specific sections legitimately differ; the shared policy set does not.
 
 #### Script Parity Annotation
 A comment tag added to TypeScript scripts to declare that a specific security or behavioral check is implemented. Format: `# [parity:<tag>]`. Example: `# [parity:secret-scan]`. The `validate-templates.ts` script checks that declared parity tags are consistently present across all scripts that share the same responsibility.
@@ -735,8 +632,9 @@ equivalent exists — e.g. prefer `만들기` over `크리에이션`, `알림` o
 remain permitted — clarity and standard terminology always take precedence over forced
 nativization.
 
-- Applies immediately to all **new** Korean-language content (including `ko/`,
-  `locales/ko/`, `*_ko.md` files, and `lang: ko` exception files).
+- Applies immediately to all **new** Korean-language content (including `ko/` and
+  `locales/ko/` translated-document trees, `locales/ko.json` translation files,
+  `*_ko.md` files, and `lang: ko` exception files).
 - **Existing** Korean documents are nativized incrementally: whenever a document is
   edited for other reasons, apply the plain-language preference to the touched sections.
   No bulk rewrites.
@@ -757,13 +655,13 @@ A mechanism that allows variant-specific validation checks to be executed during
 <!-- COMMON-CONSTITUTION:END -->
 
 ### 11. Governance Enforcement Layers
-Full details: [`docs/designs/ecc-phase1-governance-design.md`](docs/designs/ecc-phase1-governance-design.md)
+Owning decisions: **ADR-0097** (`docs/adr/0097-supported-surfaces-registry-and-multi-surface-registration.md`) for the supported-surface list, **ADR-0021** (`docs/adr/0021-platform-settings-parity-policy.md`) for hook-event naming, and **ADR-0077** / **ADR-0088** / **ADR-0093** for the Codex and Hermes surfaces. `docs/designs/ecc-phase1-governance-design.md` is the historical design record for this section: it is not the owner, and it points back here, so it is never the source of truth for current coverage.
 
 Governance rules are enforced at three layers, ensuring coverage across every supported surface in the §11.0 registry (Claude Code, Claude Desktop App, Antigravity, Antigravity CLI, Codex CLI, Codex Desktop App, Hermes Agent, Hermes CLI; Gemini CLI as the legacy Google path).
 
-Platform extension to OpenAI Codex (CLI + Desktop App) was designed and Accepted per **ADR-0077** (`docs/adr/0077-codex-platform-support.md`); the `.codex/` platform directory, the `CODEX.md` twin, and the enforcement-layer rows for the two new surfaces have landed per the implementation waves defined in `docs/designs/2026-09-12-codex-platform-support-design.md`.
+Platform extension to OpenAI Codex (CLI + Desktop App) was designed and Accepted per **ADR-0077** (`docs/adr/0077-codex-platform-support.md`); the `.codex/` platform directory, the `CODEX.md` twin, and the Codex capability rows have landed per the implementation waves defined in `docs/designs/2026-09-12-codex-platform-support-design.md`. The capability registry records Codex as a hooks-capable surface (`platform_surfaces.platforms.codex.hooks.supported: true`) wired through `.codex/hooks.json`; that file carries the lifecycle chain (SessionStart + UserPromptSubmit) only, so the remaining gates are prompt-enforced on Codex exactly as the per-gate table in `CODEX.md` states.
 
-Platform extension to NousResearch Hermes Agent was designed and Accepted per **ADR-0088** (`docs/adr/0088-hermes-agent-platform-support.md`); the `.hermes/` platform directory (skills mirror only — Hermes reads `AGENTS.md` natively and invokes skills as `/<skill-name>`), the project-root trust-list onboarding step (`skills.trusted_project_dirs`), and the mandatory `hermes config set context_file_max_chars 100000` step — every AGENTS.md in the ecosystem (L0 56.8k, L1 49.2k, L2 variants 27.9k–82.1k chars) exceeds Hermes' 20,000-char context-file default and would be silently truncated without it — have landed per the implementation waves defined in `docs/designs/2026-09-25-hermes-agent-platform-support-design.md` (see its Addendum 1 for the measured truncation evidence).
+Platform extension to NousResearch Hermes Agent was designed and Accepted per **ADR-0088** (`docs/adr/0088-hermes-agent-platform-support.md`); the `.hermes/` platform directory (skills mirror only — Hermes reads `AGENTS.md` natively and invokes skills as `/<skill-name>`), the project-root trust-list onboarding step (`skills.trusted_project_dirs`), and the mandatory `hermes config set context_file_max_chars 100000` step — every AGENTS.md in the ecosystem (L0 56.8k, L1 49.2k, L2 variants 27.9k–82.1k chars) exceeds Hermes' 20,000-char context-file default and would be silently truncated without it — have landed per the implementation waves defined in `docs/designs/2026-09-25-hermes-agent-platform-support-design.md` (see its Addendum 1 for the measured truncation evidence). Hermes has **no hook surface**: the capability registry records `platform_surfaces.platforms.hermes.hooks.supported: false` with its evidence string, so Hermes sessions are governed by the prompt and skill layers only.
 
 Amended 2026-09-27 by **ADR-0093** (`docs/adr/0093-hermes-md-instruction-file.md`): the Hermes platform now carries its own behavioral instruction file `HERMES.md` at L0/L1/L2 — a self-sufficient thin file (under Hermes' 20,000-char context budget) that names this registry as SSOT — replacing the no-twin posture for the instruction layer only.
 
@@ -785,9 +683,9 @@ The workspace root (L0) and every template (L1 `templates/common/`, L2 `template
 | 7 | Hermes Agent | Nous Research | `HERMES.md`, `AGENTS.md` | `~/.hermes/config.yaml` |
 | 8 | Hermes CLI | Nous Research | `HERMES.md`, `AGENTS.md` | `~/.hermes/config.yaml` (shared with #7) |
 
-Gemini CLI (`.gemini/`) remains supported as the legacy path of the Google family while its settings files ship. Vendor status (checked 2026-12-02, ADR-0111): Google ended Gemini CLI access for Google AI Pro/Ultra and free individual Code Assist accounts on 2026-06-18; access continues through paid Gemini API keys and Gemini Code Assist Standard/Enterprise. Antigravity and Antigravity CLI are the primary Google surfaces.
+Gemini CLI (`.gemini/`) remains supported as the legacy path of the Google family. No removal phase is scheduled: ADR-0111 Decision 2 keeps the `.gemini/` trees, commands, skills mirrors, `--platform gemini` hook arms and parity gates in place, and Decision 3 records that stopping delivery of the mirrors and deleting them are **deferred, not planned**. Vendor status (checked 2026-12-02, ADR-0111): Google ended Gemini CLI access for Google AI Pro/Ultra and free individual Code Assist accounts on 2026-06-18; access continues through paid Gemini API keys and Gemini Code Assist Standard/Enterprise. Antigravity and Antigravity CLI are the primary Google surfaces.
 
-**Orca is a host, not a surface** (ADR-0113). It launches the tools in this table (`orca agent launch`, `orca orchestration worker-start`, `orca worktree create --agent`) and reads their instruction files; it owns no instruction file, skill mirror, command mirror or hook file of its own. It is therefore deliberately absent from the eight-surface registry above: adding a row would claim delivery of files that do not exist. Tier-pinned Orca launches resolve through `docs/workspace-schema.json` `orca_routes` (route → Orca agent, provider, model form, effort policy) and `models.<platform>.<tier>`, via `bun scripts/orca-dispatch.ts`; the rules are in `AGENTS.md` §3.6 and `docs/guides/orca-platform-integration.md`. A harness that later delivers files of its own becomes a surface and gains a row.
+**Orca is a host, not a surface** (ADR-0114). It launches the tools in this table (`orca agent launch`, `orca orchestration worker-start`, `orca worktree create --agent`) and reads their instruction files; it owns no instruction file, skill mirror, command mirror or hook file of its own. It is therefore deliberately absent from the eight-surface registry above: adding a row would claim delivery of files that do not exist. Tier-pinned Orca launches resolve through `docs/workspace-schema.json` `orca_routes` (route → Orca agent, provider, model form, effort policy) and `models.<platform>.<tier>`, via `bun scripts/orca-dispatch.ts`; the rules are in `AGENTS.md` §3.6 and `docs/guides/orca-platform-integration.md`. A harness that later delivers files of its own becomes a surface and gains a row.
 
 Rules:
 
@@ -799,22 +697,27 @@ Rules:
 
 #### 11.1 Three-Layer Enforcement Model
 
-| Layer | Mechanism | Claude CLI | Claude Desktop App | Gemini CLI | Antigravity |
-|-------|-----------|:----------:|:----------:|:----------:|:-----------:|
-| Hook | Deterministic script execution | ✅ | ✅* | ✅ | ❌ |
-| Prompt | System instruction compliance | ✅ | ✅ | ✅ | ✅ |
-| Skill | On-demand manual invocation | ✅ | ✅ | ✅ | ✅ |
+Every governance rule reaches a surface through three layers:
 
-\* Claude Desktop App uses bundled CLI per Anthropic documentation; hook support is documented but was intermittently observed as non-functional in workspace testing (2026-05).
+| Layer | Mechanism | What it gives you when the surface provides it |
+|-------|-----------|-----------------------------------------------|
+| Hook | Deterministic script execution | The rule holds whether or not the model cooperates |
+| Prompt | System instruction compliance | The rule is applied by the surface's instruction file |
+| Skill | On-demand manual invocation | The rule is available as a skill or a command |
 
-**Hook event name mapping** (see ADR-0021):
+**The capability registry is authoritative; this document is not.** Which layers a specific surface provides is recorded per platform in [`docs/workspace-schema.json`](docs/workspace-schema.json) → `platform_surfaces.platforms.<platform>`, where every row carries `hooks`, `skills`, `commands` and `agents` with a `supported` flag and an `evidence` string for each `supported: false` entry. Read a surface's capability from that registry, never from a table in this section: the four-column hook matrix this section used to carry covered four of the eight surfaces and only two platform families, which is exactly how a copied capability table rots. The registry is keyed by platform family (`claude`, `gemini`, `gemini-cli`, `antigravity`, `codex`, `hermes`, `zai`, `zcode`) — the desktop and CLI members of one family share that family's row. The `agents` rows are machine-enforced: the coverage guard in `scripts/sync-agent-mirrors.ts` fails when a registry row and a generator adapter disagree. The `skills`, `commands` and `hooks` rows are descriptive today and change-tracked by review (the registry's own description says so); closing that last gap is a validator follow-up, not an assumption to rely on.
 
-| Concept | Claude Code | Gemini CLI | Classification |
-|---------|-------------|------------|---------------|
-| Pre-Tool Gate | `PreToolUse` | `BeforeTool` | claude_only / gemini_only |
-| Post-Tool Audit | `PostToolUse` | `AfterTool` | claude_only / gemini_only |
-| Pre-Compress | `PreCompact` | `PreCompress` | claude_only / gemini_only |
-| Session Init | `SessionStart` | `SessionStart` | shared |
+**Hook event name mapping** (ADR-0021 for Claude/Gemini, ADR-0077 for Codex, ADR-0088 for Hermes). The table lists the event vocabulary each surface actually has; a `—` means the surface has no such event, not that the concept is unenforced.
+
+| Concept | Claude Code | Gemini CLI | Codex | Hermes |
+|---------|-------------|------------|-------|--------|
+| Pre-Tool Gate | `PreToolUse` | `BeforeTool` | — | — |
+| Post-Tool Audit | `PostToolUse` | `AfterTool` | — | — |
+| Prompt Submit | `UserPromptSubmit` | — | `UserPromptSubmit` | — |
+| Pre-Compress | `PreCompact` | `PreCompress` | — | — |
+| Session Init | `SessionStart` | `SessionStart` | `SessionStart` | — |
+
+Claude Desktop App fires the Claude Code event names through its bundled CLI; hook support there is documented by Anthropic but was observed intermittently in workspace testing (2026-05), so treat that surface as prompt-backed until it proves otherwise. Antigravity ignores the `hooks` block it shares with Gemini CLI, so it is prompt-backed too. Codex project hooks load only after the project `.codex/` layer is trusted (non-managed hooks are hash-pinned and skipped until reviewed); the per-gate Codex fallback list lives in `CODEX.md`.
 
 #### 11.2 GateGuard Pre-Edit Quality Gate
 
@@ -835,6 +738,23 @@ Agents that receive the GateGuard `ask` or `deny` decision must:
 2. Identify exported data schemas, interfaces, type definitions
 3. Review user instructions for scope constraints
 4. Summarize findings briefly before proceeding
+
+##### Gate inventory — every agent hook and what it blocks
+
+GateGuard is one of eight live gates. All of them live in `scripts/hooks/` and are wired in the platform settings files; `scripts/SCRIPTS.md` is the Tier-1 registry that tracks each one (version, layer, behaviour notes), and this table is the constitution-tier inventory of what each blocks and where it is wired.
+
+| Gate | What it blocks | Where it is wired |
+|------|----------------|-------------------|
+| `gateguard-fact-force.ts` | The first edit of any file in a session, until the agent has named the importers/referencers, the data schemas, and the scope constraints | Claude PreToolUse `Edit\|Write\|MultiEdit` (`ask`); Gemini BeforeTool write tools (`deny`) |
+| `delete-guard.ts` | Recursive deletes (`rm` with `-r`/`-R`/`--recursive`, `trash`, `trash-put`) whose operand resolves inside the workspace root — less the regenerable-artifact allowlist, a valid dry-run marker, and the reviewed `ALLOW_RECURSIVE_DELETE=1` escape | Claude PreToolUse `Bash` (`ask`); Gemini BeforeTool `run_shell_command` (`deny`, exit 2). Post-incident guard: DEC-20261104-02 |
+| `pm-dispatch-gate.ts` | Dispatching a rostered specialist from a session without a fresh PM session marker (the single-point-of-entry rule); also carries the AUTH-GATE arm | Claude PreToolUse `Agent` (`ask`); Gemini BeforeTool `invoke_subagent` (`deny`) |
+| `agent-model-gate.ts` | An `Agent` dispatch that omits `model` or names a model outside the tier registry (3-tier cost optimization) | Claude PreToolUse `Agent` (`ask`) |
+| `orca-model-gate.ts` | Raw `orca agent launch`, `orca orchestration worker-start` and `orca worktree create --agent` calls without an explicit `--model` | Claude PreToolUse `Bash` (`ask`) |
+| `codex-user-prompt-gate.ts` | A slash-style Codex prompt that invokes a rostered specialist from a session without a fresh PM session marker | Codex `UserPromptSubmit` (`.codex/hooks.json`; hash-pinned, skipped until the project layer is trusted) |
+| `pm-role-bootstrap.ts` | Nothing directly — it injects the PM bootstrap reminder and writes the session marker that `pm-dispatch-gate.ts` reads | `SessionStart` on Claude, Gemini and Codex |
+| `post-write-lifecycle-check.ts` | Nothing (non-blocking) — it WARNs on lifecycle drift in the file just written (missing or invalid lifecycle record/version) | Claude PostToolUse `Write\|Edit`; Gemini AfterTool write tools; run manually on surfaces without hooks (`CODEX.md`, `HERMES.md`) |
+
+The `.githooks/` git hooks (pre-commit, pre-push, commit-msg, …) are a separate enforcement family, owned by §3 and ADR-0038 rather than by this inventory. A new gate is incomplete until it appears in `scripts/SCRIPTS.md` and in this table, and an unwired gate script is a defect, not a feature.
 
 #### 11.3 Prompt Defense Baseline
 

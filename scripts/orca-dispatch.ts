@@ -3,7 +3,8 @@
  * orca-dispatch.ts — launch an Orca-hosted agent on the model its TIER calls for
  * (designs: docs/designs/2026-12-04-orca-tier-model-dispatch-design.md and
  * docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md).
- * @version 2.1.0
+ * @version 2.1.1
+ * v2.1.1 (2026-12-07, ADR-0114 renumber): citation-only update — the Orca ADR moved from 0113 to 0114 when a different ADR-0113 landed on main first; no behavior change.
  *
  * 2.1.0 (2026-12-07, QA findings on the same design): H2 — after a successful launch the
  * wrapper reads `result.outcome.kind` / `result.receipt.detail`; when a `effort_surface:
@@ -18,7 +19,7 @@
  * message before launching.
  *
  * 2.0.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
- * §2/§3/§7/§9/§11/§12 — ADR-0113): the wrapper speaks the full platform vocabulary
+ * §2/§3/§7/§9/§11/§12 — ADR-0114): the wrapper speaks the full platform vocabulary
  * and resolves a *route* before it resolves a model. One catalog command for every
  * route (`orca agent models --agent <id> --json`, replacing `agy models` /
  * `codex debug models` and the `unchecked` Claude path); `--route <id>` (alias

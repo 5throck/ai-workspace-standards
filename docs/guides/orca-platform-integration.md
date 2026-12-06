@@ -8,7 +8,7 @@ zcode tabs, and those tabs read the instruction files they always read. Orca the
 `models.orca` row and no `platform_surfaces.orca` row. Its first-class artifacts are the
 `orca_routes` block in `docs/workspace-schema.json`, the wrapper, and this guide.
 
-**Policy**: ADR-0113 · **Design**: `docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md`
+**Policy**: ADR-0114 · **Design**: `docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md`
 · **Predecessor**: `docs/designs/2026-12-04-orca-tier-model-dispatch-design.md`
 
 ## Surface and route table
@@ -238,4 +238,4 @@ pointer to `--platform antigravity`. Gemini models run through the `antigravity`
 - `docs/workspace-schema.json` — `models.<platform>` (tier SSOT) and `orca_routes` (route table).
 - `AGENTS.md` §3.6 "Orca Tier Dispatch" — the dispatch rule a PM reads.
 - `docs/governance/agents/pm-gateway-workflow.md` §3.1.6 — the gateway rule and the evidence log.
-- `ADR-0113` — Orca as a supported harness with multi-route model pinning.
+- `ADR-0114` — Orca as a supported harness with multi-route model pinning.

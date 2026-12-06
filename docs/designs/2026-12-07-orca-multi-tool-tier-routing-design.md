@@ -223,7 +223,7 @@ Justification, against the verified `dsh` catalog:
 
 ## 5. ORCA as a supported harness (D4)
 
-**Decision: no `models.orca` row and no `platform_surfaces.orca` row. Orca's first-class artifacts are `orca_routes` (§3), the widened `--platform` vocabulary, `docs/guides/orca-platform-integration.md`, the gate message, and ADR-0113 (§14).**
+**Decision: no `models.orca` row and no `platform_surfaces.orca` row. Orca's first-class artifacts are `orca_routes` (§3), the widened `--platform` vocabulary, `docs/guides/orca-platform-integration.md`, the gate message, and ADR-0114 (§14).**
 
 Justification against both precedents, because they disagree and the difference is the point:
 
@@ -450,7 +450,7 @@ WS-01 Check 8 (`:4834-4844`) already enforces `platform_surfaces` set equality w
 | `docs/lifecycle/scripts/orca-dispatch.md`, `…/orca-model-gate.md`, `…/validate-model-registry.md` | **change** — version + phase-history rows (shape: `docs/lifecycle/scripts/validate-model-registry.md:6-30`) |
 | `scripts/SCRIPTS.md` | **change** — registry rows for the three scripts + the new/locked versions |
 | `docs/VERSION_MANIFEST.md` | **check** — scripts are not listed there today; only touch if the sweep finds a row |
-| `docs/specs/registry.json` | **change** — this spec (register step) and ADR-0113's spec row |
+| `docs/specs/registry.json` | **change** — this spec (register step) and ADR-0114's spec row |
 | `templates/common/scripts/{orca-dispatch.ts,lib/orca-dispatch-lib.ts,hooks/orca-model-gate.ts,validate-model-registry.ts}` | **change** — L1 mirrors (`@l2-propagate` default for these; the 2026-12-04 design shipped them L0+L1) |
 | `templates/common/docs/workspace-schema.json:36` | **change** — `models.deepseek` + `orca_routes` + `platform_surfaces.deepseek` |
 | `templates/co-architect/docs/workspace-schema.json` | **change** — the one variant carrying its own registry copy (`scripts/sync-model-registry.ts:11-15`) |
@@ -458,13 +458,13 @@ WS-01 Check 8 (`:4834-4844`) already enforces `platform_surfaces` set equality w
 
 ## 14. ADR (D13)
 
-**Decision: file ADR-0113 — "Orca as a supported harness with multi-route model pinning". Next free number is 0113 (`docs/adr/` ends at `0112-security-sensitive-work-off-repository.md`).**
+**Decision: file ADR-0114 — "Orca as a supported harness with multi-route model pinning". The number was 0113 at authoring time (`docs/adr/` ended at `0112-security-sensitive-work-off-repository.md`); it moved to 0114 at merge because `0113-fleet-repository-visibility-never-public-by-default.md` landed on main first, and `verify-adr-governance.ts` blocks duplicate ADR numbers in every mode.**
 
 Precedent: every platform extension landed with a decision record (`docs/adr/0077-codex-platform-support.md`, `docs/adr/0088-hermes-agent-platform-support.md`, ADR-0093) and the vocabulary changes with a design + ticket (`docs/designs/2026-10-31-registry-platform-vocabulary-design.md`, `scripts/validate-model-registry.ts:31-35`).
 
 Scope in the ADR (one decision, three consequences): Orca is a **host**, not a surface; a logical platform may have several routes including unpinnable ones; `models` stays the only tier SSOT and route translation lives in `orca_routes`. It also records the rejected alternative "add `models.orca`" and the rejected alternative "make `platform_surfaces.orca` a row" with the reasons from §5.
 
-`deepseek` joining `PLATFORMS` is recorded **in the same ADR** as a consequence, not a second one: it exists to give the dsh route a registry column, and splitting it would leave a schema block with no decision behind it. **Owner ruling (2026-12-07, §21 R4): one ADR-0113 covering the Orca harness, the `deepseek` platform and multi-route pinning — the split is rejected, so this design creates exactly one decision record and one spec row.**
+`deepseek` joining `PLATFORMS` is recorded **in the same ADR** as a consequence, not a second one: it exists to give the dsh route a registry column, and splitting it would leave a schema block with no decision behind it. **Owner ruling (2026-12-07, §21 R4): one ADR-0114 covering the Orca harness, the `deepseek` platform and multi-route pinning — the split is rejected, so this design creates exactly one decision record and one spec row.**
 
 ## 15. Gate scope, residual bypass, and `agent-model-gate.ts`
 
@@ -634,7 +634,7 @@ Tier labels per the workspace 3-tier strategy. Owners are the roles the PM would
 | 20 | `templates/common/scripts/{orca-dispatch.ts,lib/orca-dispatch-lib.ts,hooks/orca-model-gate.ts,validate-model-registry.ts}` | L1 script mirrors | Medium | automation-engineer |
 | 21 | 16 × `templates/co-*/AGENTS.md`, `templates/co-architect/docs/workspace-schema.json` | managed block + registry copy parity | Low | automation-engineer |
 | 22 | `docs/lifecycle/scripts/{orca-dispatch,orca-model-gate,validate-model-registry}.md`, `scripts/SCRIPTS.md` | version + phase history | Low | automation-engineer |
-| 23 | `docs/adr/0113-orca-harness-multi-route-model-pinning.md` (new) + `docs/specs/registry.json` | the decision record (§14) | High | architect |
+| 23 | `docs/adr/0114-orca-harness-multi-route-model-pinning.md` (new) + `docs/specs/registry.json` | the decision record (§14) | High | architect |
 | 24 | `.pipeline-state/orca-dispatch.jsonl` | runtime only; gitignored | — | — |
 
 ## 21. Owner decisions (2026-12-07)
@@ -646,6 +646,6 @@ All four open questions were answered on 2026-12-07. These rulings are authorita
 | **R1** | **Z.AI effort: `fixed:high` kept.** | §8 and the `orca_routes` shape in §3.1 keep `"effort_policy": "fixed:high"` on the `opencode-zai` route. Stated consequence, accepted: **low- and medium-tier Z.AI work also runs at `high` effort.** Tier still selects the model (`glm-5.4` / `glm-5.3-flash`); `--effort <level>` remains the per-dispatch override. §16.1 item 9 pins this (all three tiers → effort `high`, `effortPolicy: "fixed:high"`). |
 | **R2** | **`--allow-unpinned` approved.** | §7 stays as designed: recognized route (`pinnable:false` + `evidence`) → refused by default (exit 2, typed message naming the tier's intended model and the pinnable alternative) → `--allow-unpinned` launches without `--model`/`--effort` and records `pinnable:false`, `source:"unpinned"`, `model:null`. **Writing the harness's own configuration remains rejected** (`zcode 0.18.3 --help`, `~/.zcode/cli/config.json`: no model setting). §16.1 item 16 and §16.3 rows 7 and 13 verify it. |
 | **R3** | **DeepSeek medium = `deepseek-flash`.** | §4 keeps `high = deepseek-v4-pro`, `medium = low = deepseek-flash` (V4.1 Flash), with the `model_aliases` translation to `opencode/deepseek-v4.1-flash` on the `opencode-deepseek` route. No alternative mapping ships. §16.1 items 10-11 pin both routes. |
-| **R4** | **One ADR-0113.** | §14 stays one decision record covering the Orca harness, the `deepseek` platform and multi-route pinning. The split into two ADRs is rejected: the design produces exactly one ADR and one spec row (§20 row 23). |
+| **R4** | **One ADR-0114.** | §14 stays one decision record covering the Orca harness, the `deepseek` platform and multi-route pinning. The split into two ADRs is rejected: the design produces exactly one ADR and one spec row (§20 row 23). |
 
 Effect on scope: none of the four rulings adds or removes a file. §20 (file-by-file change set), §17 (rollout) and §18 (rollback and kill criteria) are unchanged; only the four sections named above gained their ruling note, and this section replaces the former open-question list.

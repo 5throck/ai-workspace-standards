@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.1.1
+// v1.1.1 (2026-12-07, ADR-0114 renumber): citation-only update — the Orca ADR moved from 0113 to 0114 when a different ADR-0113 landed on main first; no behavior change.
 // v1.1.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
-//           §11/§15 — ADR-0113): the guidance message is generated from the platform
+//           §11/§15 — ADR-0114): the guidance message is generated from the platform
 //           vocabulary (`PLATFORMS`) plus the workspace's route ids instead of the retired
 //           hardcoded `claude|codex|antigravity` triple, and a second `ask` path fires when
 //           a raw command supplies `--model` but no `--effort` (the model's default effort

@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-02-dependabot-template-delivery-design",
+  "title": "dependabot template delivery design",
+  "file": "docs/designs/2026-12-02-dependabot-template-delivery-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-07",
+  "last_updated": "2026-12-07",
+  "review_notes": "registered 2026-12-07 (audit 2026-11-01..2026-12-07). Delivery shipped: templates/common/.github/dependabot.yml plus the co-consult, co-design and co-game overlays, and the ADD_IF_MISSING claim in scripts/lib/upgrade-policy.ts. Owner questions 1-6 in design section 12 remain unanswered."
+}

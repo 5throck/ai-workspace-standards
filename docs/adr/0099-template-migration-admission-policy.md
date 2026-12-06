@@ -1,10 +1,16 @@
+---
+status: Accepted
+date: 2026-10-05
+author: pm
+owner: PM
+---
+
 # ADR-0099: Template Migration Admission Policy
 
-**Status**: Accepted
-**Date**: 2026-10-05
 **Deciders**: pm (user-directed remediation, 2026-10-05 scoped review T-20261005-021)
 **Amends**: ADR-0051 (co-abap Stable Promotion — correction, see Context)
 **Amended**: 2026-10-07 (T-20261006-005 — Decision 1 ratification extended to co-deck, whose 74-day beta window predates the 3-month criterion)
+**Amended**: 2026-11-30 (owner ruling) — co-export, co-hr, co-news and co-safety admitted as stable with the beta-duration and engagement criteria explicitly waived, not claimed; see docs/designs/2026-11-30-variant-graduations-design.md.
 
 ## Context
 

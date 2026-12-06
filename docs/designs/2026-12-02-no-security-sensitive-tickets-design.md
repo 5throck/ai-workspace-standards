@@ -1,8 +1,8 @@
 # No security-sensitive ticket content (public-repo ticket hygiene) — design
 
-- **Status**: proposed (Phase A design). The owner ruled OQ1-OQ7 on 2026-12-02 (§12). Implementation stays gated on the open questions OQ8-OQ11 and on approval of this revision.
+- **Status**: implemented (2026-12-07; root gate `2bc4d1696` and template rule `ba062e95a`, ADR-0110 Accepted). The owner ruled OQ1-OQ7 on 2026-12-02 (§12); OQ8-OQ11 are answered by the shipped enforcement and its gate.
 - **Date**: 2026-12-02
-- **ADR**: docs/adr/0110-no-security-sensitive-tickets.md (Proposed)
+- **ADR**: docs/adr/0110-no-security-sensitive-tickets.md (Accepted)
 - **Ticket**: none filed yet. A tracking ticket is filed at approval, in generic wording that this design permits.
 - **Related**: ADR-0103 (delegation store topology: the workspace-root store is the delegation substrate), design `2026-11-01-hub-consolidation-design.md` (SEV field, delegation kanban), design `2026-10-01-upstream-request-mcp-design.md` (U- intake, untrusted content), design `2026-08-16-governance-backlog-design.md` (governance tickets), design `2026-10-04-ticket-archive-design` (tracked governance archive), skill `decision-write-integrity` (HARD BLOCK / ACK / DISPLAY, off|shadow|enforce)
 - **UI exemption**: Documentation, script-gate, and hook changes only. No UI surface. Exempt per ADR-0065 and ADR-0070.

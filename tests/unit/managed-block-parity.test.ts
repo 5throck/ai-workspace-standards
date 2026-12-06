@@ -156,7 +156,7 @@ describe('real-tree invariant: the T-009 data fix is at parity', () => {
     // gpt-6-luna — 3 GPT-6.x ids per the managed block; 2026-11-28 mapping
     // refresh (spec docs/designs/2026-11-28-tier-model-mapping-refresh-design.md):
     // gemini 4 material names (carbon/hydrogen) + glm-5.4 + gpt-6.2-sol.
-    // 2026-12-07 (design 2026-12-07-orca-multi-tool-tier-routing §4, ADR-0113):
+    // 2026-12-07 (design 2026-12-07-orca-multi-tool-tier-routing §4, ADR-0114):
     // the deepseek family joins via models.deepseek (high = pro, medium = low = flash).
     expect((tierList.match(/gpt-6(?:\.\d)?-/g) ?? []).length).toBe(3);
     expect(tierList).not.toMatch(/gpt-5\.6-/);

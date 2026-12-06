@@ -2,8 +2,6 @@
 status: Accepted
 date: 2026-11-12
 author: architect
-lang: ko
-lang_reason: proper-noun
 ---
 
 # ADR-0105: The Unified 03:00 Batch Runner and Its CLEAN-Gated, Billing-Wall-Excepted Merge Authority
@@ -13,7 +11,7 @@ lang_reason: proper-noun
 On 2026-11-12 the user directed an automation restructure (`memory/2026-11-12.md`): the
 01:30 fleet review + resync runner (runCount 46) and the 04:00 governance-ticket runner
 (runCount 57) were deleted and replaced by ONE unified local ZCode batch runner —
-**automation-dfba3ff1** ("매일 오전 3시 통합 배치 — 티켓·리뷰·리싱크·업그레이드"),
+**automation-dfba3ff1** (<!-- validate-md-language:allowlist-begin reason="verbatim automation display name (proper noun) recorded as evidence; the Korean is the name itself, not document prose" -->"매일 오전 3시 통합 배치 — 티켓·리뷰·리싱크·업그레이드"<!-- validate-md-language:allowlist-end -->),
 cron `0 3 * * *`, first fire 2026-11-13 03:00 KST — with an explicit merge-authority
 pipeline. ADR-0082's never-merge contract was superseded for this runner by the same
 user directive; ADR-0089's two-runner cadence table now describes runners that no

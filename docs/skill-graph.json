@@ -483,6 +483,11 @@
       "layer": "L0"
     },
     {
+      "id": "adr:0114",
+      "type": "adr",
+      "layer": "L0"
+    },
+    {
       "id": "agent:co-abap/architect",
       "type": "agent",
       "layer": "variant:co-abap",
@@ -3150,6 +3155,11 @@
     },
     {
       "id": "dec:DEC-20261206-04",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
+      "id": "dec:DEC-20261207-01",
       "type": "decision",
       "layer": "L0"
     },
@@ -13003,6 +13013,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "dec:DEC-20261207-01",
+      "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:AGENTS.md",
       "to": "skill:common/decision-record",
       "source": "workflow-doc"
@@ -13059,6 +13075,12 @@
       "type": "cites_skill",
       "from": "doc:AGENTS.md",
       "to": "skill:root/create-variant",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
       "source": "workflow-doc"
     },
     {
@@ -13233,6 +13255,12 @@
       "type": "cites_skill",
       "from": "doc:co-abap/AGENTS.md",
       "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
       "source": "workflow-doc"
     },
     {
@@ -13623,6 +13651,12 @@
       "type": "cites_skill",
       "from": "doc:co-architect/AGENTS.md",
       "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
       "source": "workflow-doc"
     },
     {
@@ -14085,6 +14119,12 @@
       "type": "cites_skill",
       "from": "doc:co-consult/AGENTS.md",
       "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
       "source": "workflow-doc"
     },
     {
@@ -14858,6 +14898,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-deck/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/AGENTS.md",
       "to": "skill:root/explain-me",
       "source": "workflow-doc"
     },
@@ -15338,6 +15384,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-design/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/AGENTS.md",
       "to": "skill:root/explain-me",
       "source": "workflow-doc"
     },
@@ -15555,6 +15607,12 @@
       "type": "cites_skill",
       "from": "doc:co-develop/AGENTS.md",
       "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-develop/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
       "source": "workflow-doc"
     },
     {
@@ -15795,6 +15853,12 @@
       "type": "cites_skill",
       "from": "doc:co-export/AGENTS.md",
       "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
       "source": "workflow-doc"
     },
     {
@@ -16202,6 +16266,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-game/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/AGENTS.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
@@ -16431,6 +16501,12 @@
       "type": "cites_skill",
       "from": "doc:co-hr/AGENTS.md",
       "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
       "source": "workflow-doc"
     },
     {
@@ -16904,6 +16980,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-learning/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/AGENTS.md",
       "to": "skill:root/explain-me",
       "source": "workflow-doc"
     },
@@ -17061,6 +17143,12 @@
       "type": "cites_skill",
       "from": "doc:co-news/AGENTS.md",
       "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-news/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
       "source": "workflow-doc"
     },
     {
@@ -17450,6 +17538,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-price/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/AGENTS.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
@@ -17703,6 +17797,12 @@
       "type": "cites_skill",
       "from": "doc:co-safety/AGENTS.md",
       "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
       "source": "workflow-doc"
     },
     {
@@ -18434,6 +18534,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-security/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-security/AGENTS.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
@@ -18656,6 +18762,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-utility/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-utility/AGENTS.md",
       "to": "skill:root/explain-me",
       "source": "workflow-doc"
     },
@@ -18795,6 +18907,12 @@
       "type": "cites_skill",
       "from": "doc:co-work/AGENTS.md",
       "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-work/AGENTS.md",
+      "to": "skill:root/delegate-to-hub",
       "source": "workflow-doc"
     },
     {
