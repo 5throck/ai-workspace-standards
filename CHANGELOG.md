@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+- **[2026-12-06]**: chore(tickets): close `T-20261206-001` after the co-newbiz dependency-fix merge (PR #1049 / `93537ee0`; cross-spawn 7.1.1, effect 3.22.1; post-merge `dependency-audit.ts` 0 high/critical, `fast-uri` residual moderate/low). `T-20261206-002` remains `backlog` (template-side python provisioning not landed). | pm |
 - **[2026-12-06]**: chore(tickets): record the co-newbiz compensation-battery follow-ups — `T-20261206-001` (app/web-next dependency advisories: cross-spawn 7.1.1 / effect 3.22.1 patched in PR #1049, merged `93537ee0`; fast-uri moderate/low residual) and `T-20261206-002` (lift the recorded test opt-out T-20261129-017 once template-side python provisioning lands). Governance-ticket records only; no code change. | pm |
 
 - **[2026-12-06]**: docs(readme): switch the co-workspace video thumbnail from `hqdefault.jpg` (480×360, 4:3 — letterboxed with black bars above and below the 16:9 frame) to `maxresdefault.jpg` (1280×720, 16:9) in `README.md`, `README_ko.md`, `README_es.md`, and `README_ja.md`, so the card renders larger and without bars. README `content_hash` / `translated_from_hash` recomputed. Content-only; no scripts or configuration touched. | docs-writer
