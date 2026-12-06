@@ -1,6 +1,7 @@
 /**
- * merge-gate.ts v1.0.0 unit pins (design 2026-12-06-billing-fallback-merge-gate,
- * ADR-0105 Decision 3 re-authorization 2026-12-06).
+ * merge-gate.ts v1.0.3 unit pins (design 2026-12-06-billing-fallback-merge-gate,
+ * ADR-0105 Decision 3 re-authorization 2026-12-06; Amendment 2026-12-06b pins the
+ * needs-dependent skipped job shape).
  *
  * Pure classifiers are imported directly; the CLI is exercised through fixture
  * JSON so no network/gh access is required.
@@ -103,6 +104,45 @@ describe("billing evidence", () => {
     const jobs: Record<string, Job[]> = { "10": [{ id: 100, runner_id: 7, steps: [{ name: "run" }] }] };
     expect(detectWall(wallRuns, jobs, [billingAnnotation])).toBeNull();
   });
+
+  test("v1.0.3: the live fleet shape — a skipped needs-dependent job (runner_id null, zero steps) does not hide the wall", () => {
+    // co-deck #289 / co-design #115 / co-develop #240 — a `failure` run with 4
+    // billing-blocked jobs plus the SKIPPED `Unit Tests (os)` needs-dependent job.
+    const runs: WorkflowRun[] = [{ id: 11, name: "CI", status: "completed", conclusion: "failure" }];
+    const jobs: Record<string, Job[]> = {
+      "11": [
+        { id: 111, name: "Dependency Audit", runner_id: 0, status: "completed", conclusion: "failure", steps: [] },
+        { id: 112, name: "Documentation Audit", runner_id: 0, status: "completed", conclusion: "failure", steps: [] },
+        { id: 113, name: "Secret Scan", runner_id: 0, status: "completed", conclusion: "failure", steps: [] },
+        { id: 114, name: "Unit Tests", runner_id: 0, status: "completed", conclusion: "failure", steps: [] },
+        { id: 115, name: "Unit Tests (os)", runner_id: null as unknown as number, status: "completed", conclusion: "skipped", steps: [] },
+      ],
+    };
+    const w = detectWall(runs, jobs, [billingAnnotation]);
+    expect(w).not.toBeNull();
+    expect(w!.neverStartedRuns).toEqual([{ id: 11, name: "CI", jobCount: 5 }]);
+    expect(w!.neverStartedJobNames).toContain("Unit Tests (os)");
+    expect(w!.neverStartedJobNames).toContain("Dependency Audit");
+    expect(w!.neverStartedJobNames).toHaveLength(5);
+  });
+
+  test("v1.0.3: an undefined runner_id on a zero-step job is also treated as never started", () => {
+    const jobs: Record<string, Job[]> = {
+      "10": [{ id: 100, name: "Unit Tests (os)", status: "skipped", steps: [] }],
+    };
+    expect(detectWall(wallRuns, jobs, [billingAnnotation])).not.toBeNull();
+  });
+
+  test("v1.0.3: a job with steps still voids the wall even when runner_id is null (fail-closed)", () => {
+    const runs: WorkflowRun[] = [{ id: 11, name: "CI", status: "completed", conclusion: "failure" }];
+    const jobs: Record<string, Job[]> = {
+      "11": [
+        { id: 111, name: "Dependency Audit", runner_id: 0, status: "completed", conclusion: "failure", steps: [] },
+        { id: 116, name: "Lint", runner_id: null as unknown as number, status: "completed", conclusion: "failure", steps: [{ name: "Set up job" }] },
+      ],
+    };
+    expect(detectWall(runs, jobs, [billingAnnotation])).toBeNull();
+  });
 });
 
 describe("evaluate", () => {
@@ -157,6 +197,62 @@ describe("evaluate", () => {
     });
     expect(r.verdict).toBe("BILLING_WALL");
     expect(r.mergeAllowed).toBe(true);
+  });
+
+  test("v1.0.3: the live 5-check fleet shape reaches BILLING_WALL (not checks_red)", () => {
+    const runs: WorkflowRun[] = [{ id: 11, name: "CI", status: "completed", conclusion: "failure" }];
+    const jobs: Record<string, Job[]> = {
+      "11": [
+        { id: 111, name: "Dependency Audit", runner_id: 0, status: "completed", conclusion: "failure", steps: [] },
+        { id: 112, name: "Documentation Audit", runner_id: 0, status: "completed", conclusion: "failure", steps: [] },
+        { id: 113, name: "Secret Scan", runner_id: 0, status: "completed", conclusion: "failure", steps: [] },
+        { id: 114, name: "Unit Tests", runner_id: 0, status: "completed", conclusion: "failure", steps: [] },
+        { id: 115, name: "Unit Tests (os)", runner_id: null as unknown as number, status: "completed", conclusion: "skipped", steps: [] },
+      ],
+    };
+    const wall = detectWall(runs, jobs, [billingAnnotation]);
+    expect(wall).not.toBeNull();
+    const r = evaluate({
+      ...base,
+      checkRuns: [
+        { id: 1, name: "Dependency Audit", status: "completed", conclusion: "failure" },
+        { id: 2, name: "Documentation Audit", status: "completed", conclusion: "failure" },
+        { id: 3, name: "Secret Scan", status: "completed", conclusion: "failure" },
+        { id: 4, name: "Unit Tests", status: "completed", conclusion: "failure" },
+        { id: 5, name: "Unit Tests (os)", status: "completed", conclusion: "skipped" },
+      ],
+      wall,
+      accountScopeConfirmed: true,
+      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+    });
+    expect(r.verdict).toBe("BILLING_WALL");
+    expect(r.mergeAllowed).toBe(true);
+    expect(r.checks.state).toBe("red");
+    expect(r.reasons).not.toContain("checks_red");
+  });
+
+  test("v1.0.3: a started-and-failed job inside the live shape still refuses", () => {
+    const runs: WorkflowRun[] = [{ id: 11, name: "CI", status: "completed", conclusion: "failure" }];
+    const jobs: Record<string, Job[]> = {
+      "11": [
+        { id: 111, name: "Dependency Audit", runner_id: 0, status: "completed", conclusion: "failure", steps: [] },
+        { id: 116, name: "Unit Tests (os)", runner_id: null as unknown as number, status: "completed", conclusion: "failure", steps: [{ name: "Set up job" }] },
+      ],
+    };
+    const wall = detectWall(runs, jobs, [billingAnnotation]);
+    expect(wall).toBeNull();
+    const r = evaluate({
+      ...base,
+      checkRuns: [
+        { id: 1, name: "Dependency Audit", status: "completed", conclusion: "failure" },
+        { id: 6, name: "Unit Tests (os)", status: "completed", conclusion: "failure" },
+      ],
+      wall,
+      accountScopeConfirmed: true,
+      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons[0]).toStartWith("checks_red");
   });
 
   test("a started-and-failed check refuses even with wall evidence present", () => {
