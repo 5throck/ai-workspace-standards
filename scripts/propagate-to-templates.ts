@@ -5,7 +5,25 @@
  * Replaces publish-to-template.ts (deprecated v1.8.0). Single authoritative script
  * for all L0→L1 propagation. Config-driven via propagation-map.json (SSOT for exclusions).
  *
- * @version 2.23.1
+ * @version 2.24.0
+ *
+ * v2.24.0 (2026-12-07, T-20261206-006 — spec
+ *          docs/designs/2026-12-07-propagate-encoding-fence-aware-design.md):
+ *          the doc-only `??` CP949 heuristic is now FENCE-aware. v2.22.0
+ *          stripped inline code spans per line only, so a FENCED TS snippet
+ *          using the nullish-coalescing operator still tripped the corruption
+ *          detector and FATAL-blocked L0→L1 propagation (observed 2026-12-06:
+ *          the merge-gate v1.0.3 PR had to write the operator as inline spans).
+ *          checkFileEncoding now pre-computes one document-level code-stripped
+ *          copy via the new stripCodeForEncodingCheck(): fenced regions (three
+ *          or more backticks OR tildes, up to three leading spaces, optional
+ *          info string) are blanked line-for-line, then the v2.22.0 inline
+ *          strip runs on what remains. An UNTERMINATED fence is treated as
+ *          prose so the rest of the file stays scanned (fail-closed: a missing
+ *          fence may cost a false positive, never a false negative). Scope is
+ *          unchanged: `??` stays docOnly, and the U+FFFD pattern still scans
+ *          the RAW line. 5 new unit cases pin the fence, tilde, inline,
+ *          prose-corruption and unterminated-fence behaviours.
  *
  * v2.23.1 (2026-12-02, U-20261201-002 — spec
  *          docs/designs/2026-12-02-root-dependency-free-audit-chain-design.md):
@@ -374,17 +392,18 @@ export function checkFileEncoding(filePath: string): EncodingViolation[] {
   }
   const violations: EncodingViolation[] = [];
   const lines = content.split("\n");
+  // v2.24.0: the doc-only ?? heuristic scans a document-level code-stripped copy
+  // (fenced blocks + inline spans) — quoted source in fenced snippets is
+  // legitimate documentation content, not CP949 debris. The U+FFFD pattern still
+  // scans the RAW line (mojibake can hide inside code).
+  const docScanLines = isDocFile ? stripCodeForEncodingCheck(content) : null;
   for (const { pattern, description, docOnly } of ENCODING_CORRUPTION_PATTERNS) {
     if (docOnly && !isDocFile) continue; // skip ?? check in .ts/.sh/.ps1 (nullish coalescing)
     const lineNumbers: number[] = [];
     let count = 0;
     for (let i = 0; i < lines.length; i++) {
       if (lines[i].includes("encoding-check-ignore")) continue;
-      // v2.22.0: the doc-only ?? heuristic scans a code-span-stripped copy of
-      // the line — quoted source (nullish coalescing inside backticks) is
-      // legitimate documentation content, not CP949 debris. The U+FFFD
-      // pattern still scans the RAW line.
-      const scanLine = docOnly ? stripInlineCodeForEncodingCheck(lines[i]) : lines[i];
+      const scanLine = docOnly && docScanLines ? docScanLines[i] : lines[i];
       const matches = scanLine.match(pattern);
       if (matches) {
         lineNumbers.push(i + 1);
@@ -405,6 +424,58 @@ export function checkFileEncoding(filePath: string): EncodingViolation[] {
  *  mirrors stripCodeForLanguageScan (validate-md-language v1.14.0). */
 export function stripInlineCodeForEncodingCheck(line: string): string {
   return line.replace(/`[^`]*`/g, (span) => "\u0000".repeat(span.length));
+}
+
+/** Fence-aware code-stripped copy of a whole document for the doc-only ??
+ *  heuristic (v2.24.0, T-20261206-006). Returns one placeholder line per source
+ *  line, each padded to the original length, so violation line numbers and
+ *  column intuition survive.
+ *
+ *  A fenced region opens on up to three leading spaces then three or more
+ *  backticks or tildes plus an optional info string (```ts), and closes on the
+ *  same fence character with at least the same length and nothing but
+ *  whitespace after it (CommonMark — a `~~~` never closes a backtick fence).
+ *  An UNTERMINATED fence is NOT a fence: the opener stays prose and its content
+ *  keeps being scanned. That asymmetry is deliberate — a missing fence can cost
+ *  a false positive (a human fixes the document) but never a false negative
+ *  (real mojibake slipping into the templates). Everything outside fences is
+ *  then inline-stripped, preserving the v2.22.0 behaviour. */
+export function stripCodeForEncodingCheck(content: string): string[] {
+  const lines = content.split("\n");
+  const out = lines.slice();
+  const blanked: boolean[] = new Array(lines.length).fill(false);
+  let i = 0;
+  while (i < lines.length) {
+    const opener = lines[i].match(/^ {0,3}(`{3,}|~{3,})/);
+    if (!opener) {
+      i++;
+      continue;
+    }
+    const fence = opener[1];
+    const fenceChar = fence[0];
+    let closer = -1;
+    for (let j = i + 1; j < lines.length; j++) {
+      const candidate = lines[j].match(/^ {0,3}(`{3,}|~{3,})\s*$/);
+      if (candidate && candidate[1][0] === fenceChar && candidate[1].length >= fence.length) {
+        closer = j;
+        break;
+      }
+    }
+    if (closer === -1) {
+      i++; // unterminated: treat the opener as prose so the region stays scanned
+      continue;
+    }
+    for (let k = i; k <= closer; k++) {
+      out[k] = "\u0000".repeat(lines[k].length);
+      blanked[k] = true;
+    }
+    i = closer + 1;
+  }
+  for (let k = 0; k < out.length; k++) {
+    if (blanked[k]) continue;
+    out[k] = stripInlineCodeForEncodingCheck(out[k]);
+  }
+  return out;
 }
 
 const ENCODING_SKIP_DIRS = new Set(["node_modules", ".git", "Projects", ".antigravitycli"]);
