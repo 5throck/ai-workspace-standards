@@ -1,7 +1,7 @@
 # [Project Name] — Project Context
 
-> Shared reference for all AI tools (Claude Code, Gemini CLI, Antigravity).
-> Tool-specific behaviors: CLAUDE.md (Claude Code), GEMINI.md (Gemini/Antigravity).
+> Shared reference for all AI tools (Claude Code, Antigravity, Codex, Hermes; Gemini CLI as the legacy Google path).
+> Tool-specific behaviors: CLAUDE.md (Claude Code), GEMINI.md (Antigravity), CODEX.md (Codex), HERMES.md (Hermes).
 > Variant-specific configuration (tech stack, agents, skills, scripts, workflow):
 >   → docs/<variant-name>.context.md
 >
@@ -35,6 +35,18 @@ The mapping is immutable per generation:
 - **High**: `claude-opus-5-5`
 - **Medium**: `claude-sonnet-5-5`
 - **Low**: `claude-haiku-5-5`
+
+**Codex Tier Mapping:**
+- **High**: `gpt-6.2-sol`
+- **Medium**: `gpt-6.1-terra`
+- **Low**: `gpt-6-luna`
+
+**Z.AI Tier Mapping:**
+- **High**: `glm-5.4`
+- **Medium**: `glm-5.3-flash`
+- **Low**: `glm-5.3-flash`
+
+`docs/workspace-schema.json` `models.*` is the authoritative registry for every platform family; the blocks above mirror it. A model change lands in the schema first, and this block follows it.
 
 Tier layering: the workspace-root PM and template PMs are all Medium (orchestration and coordination; workspace-root aligned to Medium 2026-09-15). Design-adjudication-heavy work dispatches to the architect or the High-tier design specialists. A variant whose PM must own design adjudication re-declares `tier: high` in its own `agents/pm.md` frontmatter. Agent frontmatter declares tier only — one scalar `tier: high|medium|low`; which model a tier maps to on each platform is resolved at dispatch/validation time from the delivered `docs/workspace-schema.json` `models` block (ADR-0102).
 
@@ -89,12 +101,20 @@ Standard directory layout for all projects in this workspace:
 ├── agents/       # Role-based agent definitions
 ├── skills/       # Reusable workflow skills (SSOT for all platforms)
 ├── .claude/      # Claude Code / Claude Desktop App settings and slash commands
-├── .gemini/      # Gemini CLI settings and slash commands
 ├── .codex/       # Codex CLI / Codex Desktop App settings and prompts
-└── .agents/      # Antigravity / Antigravity CLI settings and slash commands
+├── .agents/      # Antigravity / Antigravity CLI settings and slash commands
+├── .hermes/      # Hermes Agent / Hermes CLI settings and prompts
+├── .gemini/      # Legacy Google path — Gemini CLI settings and slash commands
+└── .trail/       # Repo-context graph, learnings, and the Claude Code session-start hook
 ```
 
-**Cross-Platform Skill Availability**: `skills/` is the Single Source of Truth (SSOT) for all skill definitions. Every skill MUST be available on all supported surfaces (see Supported Surfaces below: Claude Code, Claude Desktop App, Antigravity, Antigravity CLI, Codex CLI, Codex Desktop App, Hermes Agent, Hermes CLI; Gemini CLI as the legacy Google path). Platform distribution directories (`.claude/skills/`, `.gemini/skills/`, `.agents/skills/`) are derived copies — they MUST NOT be the sole location of any skill.
+**Cross-Platform Skill Availability**: `skills/` is the Single Source of Truth (SSOT) for all skill definitions. Every skill MUST be available on all supported surfaces (see Supported Surfaces below: Claude Code, Claude Desktop App, Antigravity, Antigravity CLI, Codex CLI, Codex Desktop App, Hermes Agent, Hermes CLI; Gemini CLI as the legacy Google path). Platform distribution directories (`.claude/skills/`, `.gemini/skills/`, `.agents/skills/`, `.codex/skills/`, `.hermes/skills/`) are derived copies — they MUST NOT be the sole location of any skill.
+
+---
+
+### Repo Context Graph (trail)
+
+This project carries a project-scoped `trail` MCP server: `.mcp.json` (Claude Code), `.gemini/settings.json` (Gemini/Antigravity) and `.codex/config.toml` (Codex) each register the `trail` stdio command with the argument `mcp`. `.trail/` holds the repo-context graph, its learnings, and the Claude Code session-start hook — ask trail before grepping or opening source files (`trail ask "<question>" --source`, `trail skeleton <file>`, `trail callers <symbol>`). A project config neither installs the binary nor builds the graph: if `trail` is not on `PATH`, report that prerequisite instead of substituting a guess; when a session works out something the code cannot tell the next person, save it as a learning and commit it with the change.
 
 ---
 
@@ -116,6 +136,7 @@ Every agent file under `agents/` starts with a YAML frontmatter block. The rules
 |------|---------|
 | `docs/context.md` | This file — pipeline-maintained shared reference; make no hand edits |
 | `docs/<variant>.context.md` | Variant config — tech stack, agents, skills, scripts, workflow |
+| `docs/security.md` | Tracked-content security policy — sanitization, credential handling, pre-commit scanning (ADR-0110 / ADR-0112) |
 | `CLAUDE.md` | Claude Code session behavior and slash commands |
 | `GEMINI.md` | Gemini CLI / Antigravity session behavior |
 | `AGENTS.md` | Canonical agent index (linked from CLAUDE.md/GEMINI.md/CODEX.md — not auto-loaded by any platform on its own) |
@@ -376,6 +397,8 @@ Key rules:
 - Git hook scripts in `.githooks/` remain Unix shell (`.sh`) for git compatibility
 - All text files saved as **UTF-8 (without BOM)**
 - Commit messages and PR artifacts in **English only**
+- Tests run through one entry point: `bun run test` → `bun scripts/test-runner.ts all`, the same selection CI and `/sync` execute. The runner fails closed — a suite that discovers zero tests exits 1 with `result=no-tests`, never a silent pass. A test that depends on an OS declares it in the file name (`<name>.win32.test.ts`, `.darwin.`, `.linux.`), and a project may declare suites in `test-suites.json` (quarantine needs `path`, `ticket`, `reason`, and an `expires` date at most 60 days out).
+- Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
 
 ---
@@ -385,7 +408,7 @@ Key rules:
 All agents must follow this file routing policy. **Creating `.md` files at the project root is prohibited** unless they are standard root files.
 
 ### Standard Root Files (allowed at root)
-`README.md`, `CHANGELOG.md`, `AGENTS.md`, `SECURITY.md`, `workspace standards`, `CLAUDE.md`, `GEMINI.md`, `CODEX.md`, `HERMES.md`, `README_ko.md`
+`README.md`, `CHANGELOG.md`, `AGENTS.md`, `SECURITY.md`, `CLAUDE.md`, `GEMINI.md`, `CODEX.md`, `HERMES.md`, `README_ko.md`
 
 ### File Type Routing
 | File Type | Default Location |
@@ -498,6 +521,10 @@ Use an external computation tool when the task involves ANY of the following:
 
 > Conflicted-PR recovery (ADR-0081): when origin/main advances past your branch, merge it in early — dev-sync warns at pre-flight naming the diverged shared pipeline files. If a merge conflict lands despite §3.3, resolve it and conclude through the gates with /sync --conclude-merge (bare git commit stays blocked).
 
+> Billing-wall merge authority (ADR-0105 Decision 3, re-authorised 2026-12-06; DEC-20261206-01): when GitHub Actions fails on the account-level billing annotation so no real CI can run, the merge decision comes from `bun scripts/merge-gate.ts` — a verdict-only gate that prints `GREEN` / `BILLING_WALL` / `RED` / `PENDING` / `EMPTY` / `REFUSED` / `UNKNOWN`, exits 0 to permit and 1 to refuse, and never runs a merge itself. An empty check rollup is never green, and `scripts/battery.ts` is the compensation battery it runs. Every merge that lands under the wall records `test-integrity: unverified` with the gate's evidence.
+
+> Commit and PR attribution: never add `Co-Authored-By` trailers or `Generated with …` lines. `.claude/settings.json` carries `"attribution": {"commit": "", "pr": ""}` and this rule overrides any harness default.
+
 <!-- COMMON-CONSTITUTION-PR:START -->
 #### Sequential Branch Dependency Rule (§3.3)
 
@@ -554,7 +581,7 @@ For full lifecycle procedures:
 
 ## Supported Surfaces — Mandatory Coverage
 
-This project and its template lineage MUST support all of the following surfaces.
+The workspace and its template lineage MUST support all of the following surfaces. A scaffolded project carries the profiles chosen at scaffold time (`--platform claude,codex`, or `all`); files belonging to an unselected profile are pruned by design (ADR-0100), not a defect to restore by hand.
 
 | # | Surface | Family | Instruction file | Machine-global MCP config |
 |---|---------|--------|------------------|---------------------------|
@@ -567,11 +594,11 @@ This project and its template lineage MUST support all of the following surfaces
 | 7 | Hermes Agent | Nous Research | `HERMES.md`, `AGENTS.md` | `~/.hermes/config.yaml` |
 | 8 | Hermes CLI | Nous Research | `HERMES.md`, `AGENTS.md` | `~/.hermes/config.yaml` (shared with #7) |
 
-Gemini CLI (`.gemini/`) remains supported as the legacy path of the Google family while its settings files ship.
+Gemini CLI (`.gemini/`) is the legacy Google path: Google AI Pro, Google AI Ultra and free individual Gemini Code Assist accounts lost access on 2026-06-18, while paid Gemini API keys and Code Assist Standard/Enterprise keep access. Antigravity and Antigravity CLI are the primary Google surfaces; the `.gemini/` settings ship while that legacy path remains usable (ADR-0111).
 
 Rules:
 
-1. **Coverage.** Every new or changed rule, instruction text, skill, command, hook, script, or tool registration MUST work on all eight surfaces. If a capability cannot reach a surface, record the gap (surface, reason, fallback, ticket) in the design document or PR. Never omit a surface silently.
+1. **Coverage.** Every new or changed rule, instruction text, skill, command, hook, script, or tool registration in the workspace or a template MUST work on all eight surfaces. If a capability cannot reach a surface, record the gap (surface, reason, fallback, ticket) in the design document or PR. Never omit a surface silently.
 2. **Single source.** Shared behavior lives in one source (`agents/pm.md`, `skills/`, `AGENTS.md`). Platform instruction files point to it and do not copy it.
 3. **Machine-global registrations** (for example MCP servers) are delivered by an idempotent installer that the user runs, with `--dry-run` and `--uninstall`. It covers every config file in the table, skips a client that is not installed, and never creates a config that the client owns.
 4. **Verify against the vendor.** Before an installer or a template writes a client config, confirm the path and the format in the vendor's official documentation, and record the source URL in the design document. Do not infer a format from a local file alone.
@@ -616,4 +643,4 @@ See the workspace governance documentation (Governance Enforcement Layers) and A
 
 ---
 
-*context.md version: 2.21 — "Sensitive Content (binding)" subsection added: security-sensitive detail never lands in tracked artifacts, is recorded in the owner's private store with an opaque `PRIV-YYYYMMDD-NN` pointer, and classification is triage-time with doubt resolved as sensitive (ADR-0112; spec docs/designs/2026-12-06-sensitive-content-off-repo-design.md); 2.20 — Security-Sensitive Content and Incident Reporting subsection added (ADR-0110; spec docs/designs/2026-12-02-no-security-sensitive-tickets-design.md); 2.19 — Design Foundation SSOT sentence reworded to the declared-shape rule: the SSOT surface is instantiated per design-foundation.md §4b (single-file `docs/design.md` default or a governed `docs/design/` suite) instead of naming `docs/design.md` as a universal path (U-20261129-002, spec docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md); 2.18 — Low tier restored to gemini-3.8-flash per owner ruling (2026-11-28: gemini-4-argon considered and not adopted); 2.17 — Gemini tier ids updated to the Gemini 4 material-named series (high gemini-4-carbon, medium gemini-4-hydrogen) — spec docs/designs/2026-11-28-tier-model-mapping-refresh-design.md; 2.16 — Standard Root Files adds README_ko.md (delivered-file parity: templates/README_ko.md ships to variants; U-20261112-006); 2.15 — Agent Frontmatter section added (U-20261112-002); 2.14 — Supported Surfaces section delivered to projects (footer bump: the section was added at 2.13 without a version bump, so same-version project copies never received it; T-20261001-021)*
+*context.md version: 2.22 — Repo Context Graph (trail) section added: the project-scoped `trail` MCP server is registered in `.mcp.json` / `.gemini/settings.json` / `.codex/config.toml`, `.trail/` carries the graph and learnings, and a missing binary is reported rather than guessed; Git/PR notes added for the billing-wall merge gate (ADR-0105 Decision 3, re-authorised 2026-12-06; DEC-20261206-01) and for commit/PR attribution; Coding Guidelines gain the single test-runner entry point and the `toolchain.json` SSOT bullets; drift sweep — header and tier block cover Codex and Z.AI (schema `models.*` authoritative), the directory tree adds `.hermes/` and `.trail/` and marks `.gemini/` as the legacy Google path, the skill-mirror set names five directories, `docs/security.md` joins the Key Files table, the phantom `workspace standards` entry leaves Standard Root Files, Supported Surfaces is scoped to the workspace and templates with scaffold-time profile pruning (ADR-0100), and the Gemini CLI access wording follows ADR-0111; 2.21 — "Sensitive Content (binding)" subsection added: security-sensitive detail never lands in tracked artifacts, is recorded in the owner's private store with an opaque `PRIV-YYYYMMDD-NN` pointer, and classification is triage-time with doubt resolved as sensitive (ADR-0112; spec docs/designs/2026-12-06-sensitive-content-off-repo-design.md); 2.20 — Security-Sensitive Content and Incident Reporting subsection added (ADR-0110; spec docs/designs/2026-12-02-no-security-sensitive-tickets-design.md); 2.19 — Design Foundation SSOT sentence reworded to the declared-shape rule: the SSOT surface is instantiated per design-foundation.md §4b (single-file `docs/design.md` default or a governed `docs/design/` suite) instead of naming `docs/design.md` as a universal path (U-20261129-002, spec docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md); 2.18 — Low tier restored to gemini-3.8-flash per owner ruling (2026-11-28: gemini-4-argon considered and not adopted); 2.17 — Gemini tier ids updated to the Gemini 4 material-named series (high gemini-4-carbon, medium gemini-4-hydrogen) — spec docs/designs/2026-11-28-tier-model-mapping-refresh-design.md; 2.16 — Standard Root Files adds README_ko.md (delivered-file parity: templates/README_ko.md ships to variants; U-20261112-006); 2.15 — Agent Frontmatter section added (U-20261112-002); 2.14 — Supported Surfaces section delivered to projects (footer bump: the section was added at 2.13 without a version bump, so same-version project copies never received it; T-20261001-021)*
