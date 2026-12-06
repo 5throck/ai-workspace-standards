@@ -4,9 +4,9 @@
 
 - **Script**: lifecycle-sync-audit
 - **Status**: active
-- **Version**: 1.24.2
+- **Version**: 1.25.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-05
+- **Last Updated**: 2026-12-06
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort — created 2026-10-26 with the current entry; full version detail lives in the SCRIPTS.md registry row.
 
 ## Created
@@ -19,6 +19,7 @@ Cross-surface lifecycle sync audit (Checks A–J): script @version vs SCRIPTS.md
 
 ## Phase History
 
+- **1.25.0** (2026-12-06, design docs/designs/2026-12-06-country-asset-drift-gate-design.md): Check X's INTENTIONAL_CROSS_REFS gains `audit:audit-country-assets` — the country-scoped asset / profile drift gate in audit.ts is existsSync-guarded on both the L0-only auditor and the fleet root `Projects/`, so L1/L3 delivered copies never execute it. Detection semantics unchanged.
 - **1.24.2** (2026-12-05, CodeQL js/incomplete-sanitization): the registry-row version regex now escapes all regex metacharacters in `registryVersion`, not just dots.
 - **1.24.0** (2026-11-29, T-20261129-028 — spec docs/designs/2026-11-29-ticket-store-root-resolution-design.md): Check X's INTENTIONAL_CROSS_REFS gains `dev-sync:ticket` + `ticket-drift:ticket` — the 3.87/3.88 gate fix strings legitimately instruct the operator to run the L0-only workspace-root ticket CLI (`bun scripts/ticket.ts mirror-store --from <main-checkout-root>`) from L1-delivered copies; same string-mention class as audit:validate-ticket-doc-commands. No scan semantics changed; version bump is registry consistency for the allowlist edit.
 - **1.23.0** (2026-11-27, T-20261127-006 — spec docs/designs/2026-11-27-version-advance-lane-coverage-design.md §4.2): new Check J — template version-advance bump discipline (J1 content-without-bump ERROR; J2 release-pending WARN; stamp-only/first-time/deleted/versionless exempt; L0-only arm; pure core unit-pinned).

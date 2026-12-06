@@ -68,6 +68,14 @@ const ENUMERATOR_ALLOWLIST: Record<string, string> = {
   'scripts/helpers/local-patch-scan.ts': 'skip-dir entry in a scan exclusion set (C6-genus, design §3.3 C6)',
   // C6-genus: Projects/ is an EXCLUSION from the nested-package enumeration (U-20261128-005 — the runner must never install inside Projects/*)
   'scripts/lib/worktree-prep.ts': 'EXCLUDED_DIR_NAMES entry, not membership (C6-genus, U-20261128-005)',
+  // C6-genus (new, 2026-12-06): country-asset drift gate scans an ARBITRARY --root; the
+  // 'Projects' token is only the CLI default, and the file carries no co- filter, no
+  // exclusion-registry read and no membership derivation. Recorded as a non-goal in
+  // docs/designs/2026-12-06-country-asset-drift-gate-design.md §4 ("Fleet membership
+  // policy": every immediate subdirectory of --root is scanned, because a jurisdiction
+  // defect does not respect the parity exclusion list). audit.ts passes --root Projects.
+  'scripts/audit-country-assets.ts':
+    'generic --root scan; Projects is the CLI default, not membership (design 2026-12-06-country-asset-drift-gate-design §4)',
 };
 
 /** Files where the Projects literal + readdirSync pair is expected. */
