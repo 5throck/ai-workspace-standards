@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: T-20261206-004
+kind: manual
+title: prompt-integrity drift on automation-dfba3ff1 (cannot-verify)
+priority: urgent
+status: done
+attempts: 0
+created_at: '2026-12-06T21:17:43.860+09:00'
+history:
+  - at: '2026-12-06T21:17:43.860+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-06T21:20:08.368+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-06T21:20:08.410+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-06T21:20:08.460+09:00'
+    from: review
+    to: done
+result: >-
+  Live automation prompt updated to the ratified v7 snapshot (sha256 f45379fc…);
+  verify-prompt-integrity reports 2/2 match. Duplicate prompt-integrity drift
+  ticket closed.
+error: null

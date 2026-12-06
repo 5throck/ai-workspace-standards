@@ -113,22 +113,22 @@ describe('validateTicket', () => {
 
   test('rejects a whitespace-only description, naming the non-empty + cap shape', () => {
     const ticket = { ...base, kind: 'manual', title: 'x', description: '   ' };
-    expect(() => validateTicket(ticket)).toThrow(/non-empty string of at most 2000 chars/);
+    expect(() => validateTicket(ticket)).toThrow(/non-empty string of at most 3500 chars/);
   });
 
-  test('rejects a 2001-char description and the message names the 2000 cap (Q1 ruling)', () => {
-    const ticket = { ...base, kind: 'manual', title: 'x', description: 'x'.repeat(2001) };
-    expect(() => validateTicket(ticket)).toThrow(/at most 2000 chars/);
+  test('rejects a 3501-char description and the message names the 3500 cap (Q1 ruling, DEC-20261206-03)', () => {
+    const ticket = { ...base, kind: 'manual', title: 'x', description: 'x'.repeat(3501) };
+    expect(() => validateTicket(ticket)).toThrow(/at most 3500 chars/);
   });
 
-  test('accepts exactly 2000 chars (cap boundary)', () => {
-    const ticket = { ...base, kind: 'manual', title: 'x', description: 'x'.repeat(2000) };
+  test('accepts exactly 3500 chars (cap boundary)', () => {
+    const ticket = { ...base, kind: 'manual', title: 'x', description: 'x'.repeat(3500) };
     expect(() => validateTicket(ticket)).not.toThrow();
   });
 
   test('rejects a non-string description', () => {
     const ticket = { ...base, kind: 'manual', title: 'x', description: 42 };
-    expect(() => validateTicket(ticket)).toThrow(/non-empty string of at most 2000 chars/);
+    expect(() => validateTicket(ticket)).toThrow(/non-empty string of at most 3500 chars/);
   });
 
   test('accepts a description on an upstream ticket (kind manual) — Q3: no description-vs-upstream invariant', () => {

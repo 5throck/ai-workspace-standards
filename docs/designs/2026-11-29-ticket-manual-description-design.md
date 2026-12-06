@@ -3,11 +3,11 @@
 - **Spec ID**: `2026-11-29-ticket-manual-description`
 - **Date**: 2026-11-29
 - **Author**: Automation Engineer + Architect (Design Gate Row 0, draft)
-- **Status**: implemented (owner approval 2026-11-29 recorded in DEC-20261129-002; implemented the same day by the follow-up train — Q1 cap 2000, Q2 show-only rendering, Q3 upstream allowed)
+- **Status**: implemented (owner approval 2026-11-29 recorded in DEC-20261129-002; implemented the same day by the follow-up train — Q1 cap 3500 (raised 2026-12-06, DEC-20261206-03), Q2 show-only rendering, Q3 upstream allowed)
 - **Tickets**: T-20261129-013 (filed this session)
 - **Related**: `docs/designs/2026-08-16-governance-backlog-design.md` (manual-kind governance tickets), `docs/designs/2026-10-01-upstream-request-mcp-design.md` §5 (upstream block on kind: manual — adjacent surface, unchanged), AGENTS.md §3.7.5 (L0-only scope of `tickets/` + `scripts/ticket.ts`)
 
-2026-11-29 amendment: approved by the owner on 2026-11-29 (status line updated to `approved`; ruling recorded in DEC-20261129-002). Implementation follows immediately in the same train (branch `feat/ticket-manual-description`, change table §4 as written). The three open questions (§10) resolve to the recommended options: Q1 the length cap is 2000 chars (aligned with the upstream prose-field caps, not `blocked_reason`'s 500), Q2 rendering is show-only — `list` stays a one-line summary with no description column, Q3 `description` is allowed on upstream tickets (kind: manual) with no new invariant — `upstream.symptom` remains the canonical symptom surface. Status line updated to `implemented` when the implementation PR landed (registry flip of the same day).
+2026-11-29 amendment: approved by the owner on 2026-11-29 (status line updated to `approved`; ruling recorded in DEC-20261129-002). Implementation follows immediately in the same train (branch `feat/ticket-manual-description`, change table §4 as written). The three open questions (§10) resolve to the recommended options: Q1 the length cap is 3500 chars (raised from 2000 on 2026-12-06, DEC-20261206-03) (aligned with the upstream prose-field caps, not `blocked_reason`'s 500), Q2 rendering is show-only — `list` stays a one-line summary with no description column, Q3 `description` is allowed on upstream tickets (kind: manual) with no new invariant — `upstream.symptom` remains the canonical symptom surface. Status line updated to `implemented` when the implementation PR landed (registry flip of the same day).
 
 ## 0. Conclusion
 
@@ -55,7 +55,7 @@ Non-goals: changing service tickets' `inputs.description` convention (its consum
 
 ### 3.3 Ruled shape details
 
-- **Length cap**: validate-when-present as a non-empty (trimmed) string of ≤ 2000 chars — aligns with the upstream prose-field caps (`upstream.symptom` 20–2000, ticket-schema.ts:534; `upstream.repro` ≤2000, line 549) rather than `blocked_reason`'s 500 (line 413), because a description is multi-paragraph. *(Open question Q1.)*
+- **Length cap**: validate-when-present as a non-empty (trimmed) string of ≤ 3500 chars — aligns with the upstream prose-field caps (`upstream.symptom` 20–2000, ticket-schema.ts:534; `upstream.repro` ≤2000, line 549) rather than `blocked_reason`'s 500 (line 413), because a description is multi-paragraph. *(Open question Q1.)*
 - **Kind scope**: validated when present on any kind; only the manual CLI path writes it today. The service path keeps `inputs.description`; the two kinds become symmetric "where it matters" — both can carry multi-paragraph context, and both render prose where the operator looks (`show`).
 - **Upstream interplay**: no new invariant forbidding `description` on upstream tickets (they are kind: manual); the MCP server never writes it and `upstream.symptom` remains the canonical symptom surface. *(Open question Q3.)*
 
@@ -63,7 +63,7 @@ Non-goals: changing service tickets' `inputs.description` convention (its consum
 
 | File | Action |
 |------|--------|
-| `scripts/helpers/ticket-schema.ts` | Add `description?: string` to `Ticket` (after `hub`, ~line 202). In `validateTicket`, add validate-when-present: non-empty trimmed string ≤ 2000 chars (pattern: `blocked_reason`, lines 411-416). Bump `@version` to 1.13.0 with a changelog entry citing T-20261129-013. |
+| `scripts/helpers/ticket-schema.ts` | Add `description?: string` to `Ticket` (after `hub`, ~line 202). In `validateTicket`, add validate-when-present: non-empty trimmed string ≤ 3500 chars (pattern: `blocked_reason`, lines 411-416). Bump `@version` to 1.13.0 with a changelog entry citing T-20261129-013. |
 | `scripts/helpers/ticket-store.ts` | Add `description?: string` to `CreateTicketInput` (~line 346) and `description: input.description` to the create object literal (~line 459). Undefined keys are skipped by the yaml dump — verified on existing tickets, where absent optionals (`service`, `inputs`, `not_before`, `hub`) are omitted entirely. Bump `@version` + changelog. |
 | `scripts/ticket.ts` | Manual branch (lines 321-338): accept `--description "<text>"`, pass through to `createTicket`, extend the usage line (325). `show` branch: after the Title line (~479), `if (ticket.description)` print an indented multi-line block (same style as the upstream block boundary, lines 483-486). Bump `@version` + changelog. |
 | `tests/unit/ticket-store.test.ts` | New cases (see §6). |
@@ -83,7 +83,7 @@ Non-goals: changing service tickets' `inputs.description` convention (its consum
 1. **Create persists**: `createTicket(dir, { kind: 'manual', title, description: 'line one\nline two', ... })` — returned object carries the field; the written yaml round-trips it through `readTicket`.
 2. **Show renders**: CLI-level `show` on a description-bearing ticket prints the block (co-locate with existing CLI-invoking tests if present, else assert via store + a thin render check).
 3. **Legacy tolerance**: a seed yaml without `description` (the existing `validSeedTicketYaml` shape, tests/unit/ticket-store.test.ts:22-38) still validates and lists — already the default for every existing test; add one explicit case naming the back-compat contract.
-4. **Shape rejection**: empty/whitespace-only, >2000 chars, non-string — `validateTicket` fails with the field-scoped message.
+4. **Shape rejection**: empty/whitespace-only, >3500 chars, non-string — `validateTicket` fails with the field-scoped message.
 5. **Service path unchanged**: service create with `inputs` only produces byte-identical yaml keys to today (no stray `description`).
 6. **Upstream interplay**: an upstream ticket (kind: manual + upstream block) without `description` parses as today.
 
@@ -105,6 +105,6 @@ Revert the three source-file changes. The only residue is tickets already carryi
 
 ## 10. Open questions for the Row 0 approval gate
 
-1. **Q1 — cap**: 2000 chars (proposed, aligned with upstream prose caps) vs `blocked_reason`'s 500.
+1. **Q1 — cap**: 3500 chars (raised from 2000 on 2026-12-06, DEC-20261206-03) (proposed, aligned with upstream prose caps) vs `blocked_reason`'s 500.
 2. **Q2 — rendering**: show-only (proposed) vs a truncated description column in `list`.
 3. **Q3 — upstream tickets**: allow `description` on upstream tickets with no new invariant (proposed, smallest change) vs forbid it where an `upstream` block exists (symptom already lives there).
