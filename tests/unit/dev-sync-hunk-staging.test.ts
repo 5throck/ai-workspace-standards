@@ -99,7 +99,8 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // the 3.88 fused-block remedy/baseline wiring — pin moved.
     // v1.61.1 (2026-12-04): step-3.865 IC-01 fix (static type-only import
     // replaced by a local structural mirror) — pin moved.
-    expect(src).toMatch(/@version 1\.61\.1/);
+    // v1.61.2 (2026-12-05): project-preserving upgrade dispositions — pin moved.
+    expect(src).toMatch(/@version 1\.61\.2/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });

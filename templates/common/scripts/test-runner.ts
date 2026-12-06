@@ -1,6 +1,12 @@
 /**
  * test-runner.ts — Test Runner for TypeScript Test Suites
- * @version 1.26.1
+ * @version 1.26.2
+ * v1.26.2 (2026-12-06, T-20261203-002 — fleet upgrade train / PR #2395): FILE_TIME_BUDGETS
+ *          gains upgrade-project-keep-disposition.test.ts (suite 300s / test 120s) — a
+ *          first-time entry. windows-latest run 47596390063 job 145914248646 killed the
+ *          file at the 120007ms per-file suite wall on BOTH attempts while the same commit
+ *          passed ubuntu (18.7s) and macos (22.5s). ~2.5x headroom over the observed worst
+ *          leg; no assertion loosened, budget only.
  * v1.26.1 (2026-12-05, T-20261205-005): FILE_TIME_BUDGETS memory-union-verify.test.ts
  *          raised (first raise for the file) — test 45s -> 120s, suite 300s -> 480s; the
  *          ENUM-T1 redo-chain fixture measured ~65s on a slower win32 host and blocked the
@@ -548,6 +554,13 @@ const FILE_TIME_BUDGETS: Record<string, { suite: number; test: number }> = {
   // cohort; macOS ~21-25s. First-time entry at the family budget 300s/60s per the
   // v1.6.0/v1.20.0 convention; no assertion loosened.
   "upgrade-lane-coverage.test.ts": { suite: 300000, test: 60000 },
+  // T-20261203-002 (fleet upgrade train) / PR #2395 (2026-12-06): first-time entry —
+  // the new keep-disposition suite spawns the full upgrade-project.ts engine per
+  // fixture. windows-latest run 47596390063 job 145914248646 killed it at the 120007ms
+  // per-file suite wall on BOTH attempts while ubuntu (18.7s) and macos (22.5s) passed.
+  // Family budget 300s / test 120s (~2.5x headroom over the observed worst leg); no
+  // assertion loosened, budget only.
+  "upgrade-project-keep-disposition.test.ts": { suite: 300000, test: 120000 },
   // v1.22.0 (T-20261127-003, design docs/designs/2026-11-27-fork-sync-blockers-design.md §4):
   // validate-templates-cv02.test.ts joins the engine-spawn family — its e2e leg
   // spawns the FULL validate-templates.ts (issue #2192 blocker 4: ~55s measured on

@@ -812,6 +812,15 @@ describe('13.7 template-managed check', () => {
     expect(t).toContain('info:in_last_delivery only-l1.txt=true');
     expect(r.body.reasons.some((x: string) => x.startsWith('info:'))).toBe(false);
   });
+
+  test('7e. unsupported future delivery schema is rejected by the delivery lookup', async () => {
+    const proj = ws.project('co-test');
+    seedKnown(ws, 'co-test');
+    mkdirSync(join(proj, '.claude'), { recursive: true });
+    writeFileSync(join(proj, '.claude', 'last-upgrade-delivery.json'), JSON.stringify({ schemaVersion: 4, files: ['docs/notes.md'] }));
+    const r = await open(proj).create({ ...good(), affected_paths: ['docs/notes.md'] });
+    expect(r.rpc.error).toBeDefined();
+  });
 });
 
 // =====================================================================

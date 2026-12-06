@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.18.0
+// @version 1.19.0
+// v1.19.0 (2026-12-06, keep disposition QA): delivery-manifest file lookup
+//          uses the shared schema-aware parser and rejects unsupported future
+//          schemas instead of treating them as empty delivery records.
 // v1.18.0 (2026-12-02): classify request content before intake per ADR-0110.
 // v1.17.0 (2026-11-29, T-20261129-021 — spec
 //          docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-B,
@@ -217,6 +220,7 @@ import { kstDate, kstIso } from "./helpers/kst-time.ts";
 import { upstreamIdentitySource, resolvePriorityInput, type UpstreamIdentitySource } from "./helpers/ticket-schema.ts";
 import { ReprioritizeRefusedError, type ReprioritizeActor } from "./helpers/reprioritize.ts";
 import { checkTicketContent } from "./lib/ticket-content-runtime.ts";
+import { parseDeliveryManifest, UnsupportedDeliveryManifestVersionError } from "./lib/upgrade-policy.ts";
 import {
   loadTenantLoopRegistry,
   tenantLoopRegistryPath,
@@ -229,7 +233,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
 /** T-20261002-008 (M1): single version constant — the @version header above and
  * serverInfo.version must stay identical; a unit test pins the two literals. */
-export const SERVER_VERSION = "1.18.0";
+export const SERVER_VERSION = "1.19.0";
 
 // TEST-ONLY SEAM: UPSTREAM_WORKSPACE_ROOT overrides the workspace root that is otherwise
 // derived from this script's path. It exists so tests can run the real server against a
@@ -655,9 +659,10 @@ function templateManagement(path: string, variant: string): { managed: boolean; 
 
 function deliveredFiles(projectPath: string): Set<string> {
   try {
-    const d = JSON.parse(readFileSync(join(projectPath, ".claude", "last-upgrade-delivery.json"), "utf-8"));
+    const d = parseDeliveryManifest(readFileSync(join(projectPath, ".claude", "last-upgrade-delivery.json"), "utf-8"));
     return new Set(Array.isArray(d.files) ? d.files.filter((f: unknown): f is string => typeof f === "string") : []);
-  } catch {
+  } catch (err) {
+    if (err instanceof UnsupportedDeliveryManifestVersionError) throw err;
     return new Set();
   }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.1.0
 // verify-delivered-versions-conflict.test.ts — T-20261124-011 (design
 // docs/designs/2026-11-25-upgrade-runner-machinery-batch-design.md §4.4 test):
 // a fixture project with a v2 manifest — one CONFLICT path with a matching
@@ -8,7 +8,8 @@
 // `scripts/**` that the manifest does not list is probed.
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { baselineKeyFor, toPosixPath } from "../../scripts/lib/upgrade-policy.ts";
@@ -138,5 +139,64 @@ describe("verifyDeliveredVersions — conflicts (design §4.4)", () => {
       manifest: { files: ["scripts/lib/common.ts"] },
     });
     expect(findings).toEqual([]);
+  });
+
+  test("v3 accepted keeps are visible WARN findings, never delivered or baseline-equal", () => {
+    const root = mkdtempSync(join(tmpdir(), "vdv-keep-"));
+    dirs.push(root);
+    const templateDir = join(root, "templates", "co-develop");
+    const commonDir = join(root, "templates", "common");
+    const rel = "docs/project.md";
+    const projectBytes = "project-owned divergence\n";
+    const templateBytes = "template version\n";
+    mkdirSync(join(commonDir, rel, ".."), { recursive: true });
+    mkdirSync(templateDir, { recursive: true });
+    writeFileSync(join(commonDir, rel), templateBytes);
+    writeFileSync(join(root, "templates", "VERSION"), "1.2.3\n");
+    const project = tree({ [rel]: projectBytes });
+    const hash = (content: string) => createHash("sha256").update(content).digest("hex");
+    const manifest = {
+      schemaVersion: 3 as const,
+      templateVersion: "1.2.3",
+      files: [],
+      baselines: {},
+      projectKeeps: {
+        [rel]: {
+          status: "accepted-divergence" as const,
+          projectSha256: hash(projectBytes),
+          effectiveTemplateSha256: hash(templateBytes),
+          templateSource: `templates/common/${rel}`,
+          templateVersion: "1.2.3",
+        },
+      },
+    };
+    const findings = verifyDeliveredVersions({ projectDir: project, templateDir, manifest });
+    expect(kindOf(findings, rel)).toBe("accepted-divergence");
+    expect(findings.find((finding) => finding.path === rel)?.detail).toContain("not delivered and not baseline-equal");
+
+    // The global template version is part of the approved review tuple. A
+    // version-only advance stales the keep even when the effective source and
+    // its bytes remain unchanged.
+    writeFileSync(join(root, "templates", "VERSION"), "1.2.4\n");
+    expect(readFileSync(join(commonDir, rel), "utf8")).toBe(templateBytes);
+    const versionOnlyChanged = verifyDeliveredVersions({ projectDir: project, templateDir, manifest });
+    expect(kindOf(versionOnlyChanged, rel)).toBe("keep-stale");
+    writeFileSync(join(root, "templates", "VERSION"), "1.2.3\n");
+
+    // A newly-added variant override supersedes the former common source. Even
+    // identical bytes are stale because the reviewed source identity changed.
+    mkdirSync(join(templateDir, rel, ".."), { recursive: true });
+    writeFileSync(join(templateDir, rel), templateBytes);
+    const sourceChanged = verifyDeliveredVersions({ projectDir: project, templateDir, manifest });
+    expect(kindOf(sourceChanged, rel)).toBe("keep-stale");
+
+    // The currently effective variant source is byte-pinned as well.
+    writeFileSync(join(templateDir, rel), `${templateBytes}changed\n`);
+    const templateChanged = verifyDeliveredVersions({ projectDir: project, templateDir, manifest });
+    expect(kindOf(templateChanged, rel)).toBe("keep-stale");
+
+    writeFileSync(join(project, rel), `${projectBytes}changed\n`);
+    const stale = verifyDeliveredVersions({ projectDir: project, templateDir, manifest });
+    expect(kindOf(stale, rel)).toBe("keep-stale");
   });
 });

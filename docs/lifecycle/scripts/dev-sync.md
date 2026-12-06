@@ -3,9 +3,9 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.61.1
+- **Version**: 1.61.2
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-04
+- **Last Updated**: 2026-12-05
 - **Last Reviewer**: pm
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort.
 
@@ -17,6 +17,7 @@
 
 | Date | From | To | Reason | Approver |
 |------|------|-----|---------|----------|
+| 2026-12-05 | production | production | v1.61.2: step 3.9 auto-E5 parses delivery manifests v1/v2/v3 and refuses unsupported newer schemas; v3 keep decisions remain visible without entering `files[]` attribution. | automation-engineer |
 | 2026-12-04 | production | production | v1.61.0 (T-20261202-018 + T-20261202-024, designs docs/designs/2026-12-04-memory-union-fused-block-design.md + docs/designs/2026-12-04-dev-sync-config-delta-classification-design.md, approved per DEC-20261204-01): (1) gate 4.88 Arm 1 classifies the local config delta via repo-integrity v1.2.0 classifyRepoConfigDelta — benign-concurrent (foreign branch.<subsection>.merge/remote rows) prints a LOUD per-row WARN block and proceeds, everything else keeps the exact FATAL path; the wt: scope and core.bare flips stay unconditional FATAL; no env skip. (2) NEW step 3.865 fresh-worktree ticket-store bootstrap before 3.87, explicitly outside the read-only 3.x band (the 2026-11-29 AUTO-MIRROR RULING's explicit bounded counterpart): linked-worktree + unresolved-citation trigger (the same driftCheck detector 3.87 uses), ticket-store v1.22.0 tryMirrorTicketStoreAbsentOnly remediation (absent-only apply under the source pair lock, 1500ms try-lock; lock occupation skips with guidance; a non-lock failure fails step 3.865 itself), workspace-config toggle docs/governance/dev-sync.json bootstrap_ticket_store (default ON), 3.87 detection/exit semantics unchanged. (3) Step 3.88 Arm A remedy names the fused blob (separator insertion or verify-memory.ts --fix-structure, never a duplicate append; design §3.3) with the genuinely-absent guidance unchanged; Arm B downgrades baselined fused-heading findings to a loud WARN (memory-structure-fix v1.0.0 unacknowledgedFusedSignatures) and names --fix-structure / --acknowledge-structure (design §3.4). Pinned by tests/unit/repo-integrity.test.ts ("dev-sync v1.61.0 wiring" describes) + tests/unit/ticket-store-mirror.test.ts try-lock rows. | automation-engineer |
 | 2026-12-03 | production | production | v1.60.0: serialize participating dev-sync runs across linked worktrees using a fail-closed repository-common lock; T-20261203-009 | automation-engineer |
 | 2026-12-03 | production | production | v1.59.1: report config changes without claiming their writer; every delta remains blocking (T-20261202-024 partial). | automation-engineer |

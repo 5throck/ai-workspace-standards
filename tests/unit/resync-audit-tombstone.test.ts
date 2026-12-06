@@ -31,6 +31,7 @@ import {
   tombstoneViolations,
   mergeViolationRows,
 } from '../../scripts/resync-audit.ts';
+import { UnsupportedDeliveryManifestVersionError } from '../../scripts/lib/upgrade-policy.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'resync-tombstone-test-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -55,6 +56,13 @@ function makeProject(
 }
 
 describe('tombstoneViolations — present on disk → row; absent → no row (v1.7.0 PR4 §3.B3)', () => {
+  test('unsupported future delivery schema is rejected instead of becoming an empty census', () => {
+    const project = join(dir, 'future-schema');
+    mkdirSync(join(project, '.claude'), { recursive: true });
+    writeFileSync(join(project, '.claude', 'last-upgrade-delivery.json'), '{"schemaVersion":4,"tombstones":{}}');
+    expect(() => loadDeliveryTombstoneState(project)).toThrow(UnsupportedDeliveryManifestVersionError);
+  });
+
   test('tombstoned path present on disk → TOMBSTONE-VIOLATION row with tombstone metadata', () => {
     const project = makeProject(
       'present',
