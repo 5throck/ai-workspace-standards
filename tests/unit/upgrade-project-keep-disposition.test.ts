@@ -8,7 +8,6 @@ import {
   readdirSync,
   readlinkSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -94,50 +93,66 @@ function makeWorkspaceFixture(): { root: string; templatesRoot: string } {
   const root = mkdtempSync(join(tmpdir(), "upgrade-project-keep-workspace-"));
   tmpDirs.push(root);
   assertCallerEnvSafeForGitFixtures(root);
-  mkdirSync(join(root, "scripts"), { recursive: true });
+
+  // Keep this fixture COPY-ONLY. On Windows a directory symlink/junction is a
+  // reparse point that Git traverses transparently, so `git add -A` over a
+  // junctioned workspace walks the REAL workspace (docs/, skills/, .claude/,
+  // every templates/co-* scope) and stalls for minutes on windows-latest. The
+  // fixture therefore holds only the inputs upgrade-project.ts reads from its
+  // workspace root: templates/{VERSION,common,<variant>}, the small docs files,
+  // empty skill surfaces, and the whole scripts tree.
   mkdirSync(join(root, "templates"), { recursive: true });
 
+  // Root-level FILES only (directories are represented explicitly below).
+  // `.git` is a worktree gitdir POINTER file here — copying it would make the
+  // fixture's `git init` re-enter the real repository's gitdir.
   for (const entry of readdirSync(workspaceRoot, { withFileTypes: true })) {
-    if (
-      [".git", ".trail", "Projects", "node_modules", "scripts", "templates", "tests"].includes(entry.name)
-    ) {
-      continue;
-    }
-    const source = join(workspaceRoot, entry.name);
-    const destination = join(root, entry.name);
-    if (entry.isDirectory()) {
-      symlinkSync(source, destination, process.platform === "win32" ? "junction" : "dir");
-    } else {
-      copyFileSync(source, destination);
-    }
+    if (entry.name === ".git") continue;
+    if (entry.isFile()) copyFileSync(join(workspaceRoot, entry.name), join(root, entry.name));
   }
 
-  for (const entry of readdirSync(join(workspaceRoot, "scripts"), { withFileTypes: true })) {
-    const source = join(workspaceRoot, "scripts", entry.name);
-    const destination = join(root, "scripts", entry.name);
-    if (entry.name === "upgrade-project.ts") {
-      copyFileSync(source, destination);
-    } else if (entry.isDirectory()) {
-      symlinkSync(source, destination, process.platform === "win32" ? "junction" : "dir");
-    } else {
-      copyFileSync(source, destination);
-    }
-  }
+  // Whole scripts tree — the engine spawns scripts/upgrade-project.ts and its
+  // helper/lib imports, and reads scripts/SCRIPTS.md + scripts/data/*.json.
+  cpSync(join(workspaceRoot, "scripts"), join(root, "scripts"), {
+    recursive: true,
+    dereference: true,
+  });
 
+  // Templates: VERSION plus the two scopes the engine resolves (common and the
+  // test variant). Other variant scopes are intentionally absent (no junctions).
   const sourceTemplates = join(workspaceRoot, "templates");
   const templatesRoot = join(root, "templates");
-  for (const entry of readdirSync(sourceTemplates, { withFileTypes: true })) {
-    const source = join(sourceTemplates, entry.name);
-    const destination = join(templatesRoot, entry.name);
-    if (entry.name === "VERSION") {
-      copyFileSync(source, destination);
-    } else if (entry.name === "common" || entry.name === variant) {
-      cpSync(source, destination, { recursive: true, dereference: true });
-    } else if (entry.isDirectory()) {
-      symlinkSync(source, destination, process.platform === "win32" ? "junction" : "dir");
-    } else {
-      copyFileSync(source, destination);
+  copyFileSync(join(sourceTemplates, "VERSION"), join(templatesRoot, "VERSION"));
+  for (const name of ["common", variant]) {
+    cpSync(join(sourceTemplates, name), join(templatesRoot, name), {
+      recursive: true,
+      dereference: true,
+    });
+  }
+
+  // Small workspace metadata the engine reads (absent-tolerant).
+  for (const rel of [
+    "docs/templates/common-contract.json",
+    "docs/workspace-schema.json",
+    "docs/fleet-membership.json",
+  ]) {
+    const source = join(workspaceRoot, rel);
+    if (existsSync(source)) {
+      mkdirSync(dirname(join(root, rel)), { recursive: true });
+      copyFileSync(source, join(root, rel));
     }
+  }
+
+  // Empty skill/lifecycle surfaces the engine probes (contents are not read).
+  for (const rel of [
+    "docs/lifecycle/skills",
+    "skills",
+    ".claude/skills",
+    ".gemini/skills",
+    ".agents/skills",
+    ".hermes/skills",
+  ]) {
+    mkdirSync(join(root, rel), { recursive: true });
   }
 
   spawnSync("git", ["init", "-q"], { cwd: root, env: gitCleanEnv(), stdio: ["ignore", "pipe", "pipe"] });
