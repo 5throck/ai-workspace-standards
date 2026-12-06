@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.1
+// @version 1.0.2
 /**
  * ppt-master-adapter.ts — the ONLY coupling point between co-work decks and
  * the ppt-master conversion chain (design 2026-11-06-deck-emitter-ppt-master-rebase-design,
@@ -58,7 +58,7 @@ import { XMLValidator } from "fast-xml-parser";
 // lives elsewhere.
 const DEFAULT_PYTHON = "/tmp/pmenv/bin/python";
 
-const VERSION = "1.0.0";
+const VERSION = "1.0.2";
 const BARE_AMP = /&(?!amp;|lt;|gt;|quot;|apos;|#[0-9]+;|#x[0-9A-Fa-f]+;)/g;
 const PAGE_RE = /^(\d{2,3})-(.+)\.svg$/;
 const TABLE_OPEN_RE = /<g data-block-id="([^"]+)" data-native="table" data-frame="([\d.,]+)">\s*<desc>([\s\S]*?)<\/desc>/;
