@@ -2,8 +2,6 @@
 status: Accepted
 date: 2026-11-12
 author: architect
-lang: ko
-lang_reason: proper-noun
 ---
 
 # ADR-0105: The Unified 03:00 Batch Runner and Its CLEAN-Gated, Billing-Wall-Excepted Merge Authority
