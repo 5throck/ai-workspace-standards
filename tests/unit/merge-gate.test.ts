@@ -231,6 +231,19 @@ describe("evaluate", () => {
     expect(r.reasons).toContain("battery_failed:1");
   });
 
+  test("a head owner supplied only via headRepositoryOwner is not a fork", () => {
+    const r = evaluate({
+      ...base,
+      pr: {
+        ...pr(),
+        headRepository: null,
+        headRepositoryOwner: { login: "5throck" },
+      },
+      checkRuns: [{ id: 1, name: "t", status: "completed", conclusion: "success" }],
+    });
+    expect(r.verdict).toBe("GREEN");
+  });
+
   test("fork and non-allowlisted author refuse", () => {
     const fork = evaluate({
       ...base,
