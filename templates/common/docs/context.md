@@ -364,8 +364,9 @@ equivalent exists — e.g. prefer `만들기` over `크리에이션`, `알림` o
 remain permitted — clarity and standard terminology always take precedence over forced
 nativization.
 
-- Applies immediately to all **new** Korean-language content (including `ko/`,
-  `locales/ko/`, `*_ko.md` files, and `lang: ko` exception files).
+- Applies immediately to all **new** Korean-language content (including `ko/` and
+  `locales/ko/` translated-document trees, `locales/ko.json` translation files,
+  `*_ko.md` files, and `lang: ko` exception files).
 - **Existing** Korean documents are nativized incrementally: whenever a document is
   edited for other reasons, apply the plain-language preference to the touched sections.
   No bulk rewrites.
@@ -594,7 +595,7 @@ The workspace and its template lineage MUST support all of the following surface
 | 7 | Hermes Agent | Nous Research | `HERMES.md`, `AGENTS.md` | `~/.hermes/config.yaml` |
 | 8 | Hermes CLI | Nous Research | `HERMES.md`, `AGENTS.md` | `~/.hermes/config.yaml` (shared with #7) |
 
-Gemini CLI (`.gemini/`) is the legacy Google path: Google AI Pro, Google AI Ultra and free individual Gemini Code Assist accounts lost access on 2026-06-18, while paid Gemini API keys and Code Assist Standard/Enterprise keep access. Antigravity and Antigravity CLI are the primary Google surfaces; the `.gemini/` settings ship while that legacy path remains usable (ADR-0111).
+Gemini CLI (`.gemini/`) remains supported as the legacy path of the Google family. No removal phase is scheduled: stopping delivery of the mirrors and deleting them are deferred, not planned (ADR-0111 Decisions 2 and 3).
 
 Rules:
 
@@ -609,14 +610,20 @@ This workspace uses a 3-layer enforcement model (Hook → Prompt → Skill) to e
 
 ### Hook Support by Platform
 
-| Platform | Hooks Fire? | Pre-Tool Gate | Post-Tool Audit |
-|----------|:-----------:|:-------------:|:---------------:|
-| Claude Code CLI | ✅ Yes | `PreToolUse` (GateGuard `ask`/`deny`) | `PostToolUse` |
-| Claude Desktop App | ✅\* (bundled CLI) | `PreToolUse` (GateGuard `ask`/`deny`) | `PostToolUse` |
-| Gemini CLI | ✅ Yes | `BeforeTool` (GateGuard `deny`) | `AfterTool` (lifecycle check) |
-| Antigravity | ❌ No | — | — |
+Hook support is recorded per platform family in `docs/workspace-schema.json` → `platform_surfaces.platforms`, keyed by family (`claude`, `gemini`, `gemini-cli`, `antigravity`, `codex`, `hermes`, `zai`, `zcode`). Only the `agents` rows there are machine-enforced — the coverage guard requires a generator adapter for every `agents.supported: true` row. The `skills`, `commands` and `hooks` rows are descriptive. Read the registry when the answer matters; the table below summarizes the hook wiring this workspace ships and never overrides the registry.
 
-\* Claude Desktop App: documented by Anthropic but workspace testing (2026-05) observed intermittent behavior.
+| Family | Hooks (registry) | Pre-tool gate | Other hooks shipped |
+|--------|:----------------:|---------------|---------------------|
+| `claude` — Claude Code CLI, Claude Desktop App | Yes | `PreToolUse` (GateGuard `ask`/`deny`) | `PostToolUse`, `SessionStart`, `TeammateIdle`, `TaskCompleted` |
+| `gemini` — Antigravity / Gemini family | Yes | `BeforeTool` (GateGuard `deny`) | `AfterTool` (lifecycle check), `SessionStart` |
+| `gemini-cli` — legacy Google path | Yes (shares the `gemini` runtime) | `BeforeTool` (GateGuard `deny`) | `AfterTool` (lifecycle check), `SessionStart` |
+| `antigravity` | No | — | — (hooks do not fire; self-enforce the GateGuard process) |
+| `codex` — Codex CLI / Desktop App / IDE | Yes (prompt-level) | — (`UserPromptSubmit` runs the PM dispatch gate) | `SessionStart` (PM role bootstrap) |
+| `hermes` — Hermes Agent / CLI | No | — | — (advisory enforcement only) |
+| `zai` — Z.AI session model | No | — | — |
+| `zcode` — ZCode harness | No | — | — |
+
+Claude Desktop App shares the bundled Claude Code CLI, so it inherits the `claude` rows; Anthropic documents the hooks, but workspace testing (2026-05) observed intermittent behavior.
 
 ### GateGuard Pre-Edit Quality Gate
 
@@ -643,4 +650,4 @@ See the workspace governance documentation (Governance Enforcement Layers) and A
 
 ---
 
-*context.md version: 2.22 — Repo Context Graph (trail) section added: the project-scoped `trail` MCP server is registered in `.mcp.json` / `.gemini/settings.json` / `.codex/config.toml`, `.trail/` carries the graph and learnings, and a missing binary is reported rather than guessed; Git/PR notes added for the billing-wall merge gate (ADR-0105 Decision 3, re-authorised 2026-12-06; DEC-20261206-01) and for commit/PR attribution; Coding Guidelines gain the single test-runner entry point and the `toolchain.json` SSOT bullets; drift sweep — header and tier block cover Codex and Z.AI (schema models registry authoritative), the directory tree adds `.hermes/` and `.trail/` and marks `.gemini/` as the legacy Google path, the skill-mirror set names five directories, `docs/security.md` joins the Key Files table, the phantom `workspace standards` entry leaves Standard Root Files, Supported Surfaces is scoped to the workspace and templates with scaffold-time profile pruning (ADR-0100), and the Gemini CLI access wording follows ADR-0111; 2.21 — "Sensitive Content (binding)" subsection added: security-sensitive detail never lands in tracked artifacts, is recorded in the owner's private store with an opaque `PRIV-YYYYMMDD-NN` pointer, and classification is triage-time with doubt resolved as sensitive (ADR-0112; spec docs/designs/2026-12-06-sensitive-content-off-repo-design.md); 2.20 — Security-Sensitive Content and Incident Reporting subsection added (ADR-0110; spec docs/designs/2026-12-02-no-security-sensitive-tickets-design.md); 2.19 — Design Foundation SSOT sentence reworded to the declared-shape rule: the SSOT surface is instantiated per design-foundation.md §4b (single-file `docs/design.md` default or a governed `docs/design/` suite) instead of naming `docs/design.md` as a universal path (U-20261129-002, spec docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md); 2.18 — Low tier restored to gemini-3.8-flash per owner ruling (2026-11-28: gemini-4-argon considered and not adopted); 2.17 — Gemini tier ids updated to the Gemini 4 material-named series (high gemini-4-carbon, medium gemini-4-hydrogen) — spec docs/designs/2026-11-28-tier-model-mapping-refresh-design.md; 2.16 — Standard Root Files adds README_ko.md (delivered-file parity: templates/README_ko.md ships to variants; U-20261112-006); 2.15 — Agent Frontmatter section added (U-20261112-002); 2.14 — Supported Surfaces section delivered to projects (footer bump: the section was added at 2.13 without a version bump, so same-version project copies never received it; T-20261001-021)*
+*context.md version: 2.23 — Platform Hooks table rebuilt to the eight platform families of the schema `platform_surfaces.platforms` registry with a pointer and the machine-enforced-versus-descriptive split (the previous four-row table answered for four of eight surfaces); 2.22 — Gemini CLI legacy-note wording aligned with ADR-0111 Decisions 2-3 (removal is deferred, not planned; no surface changed); Repo Context Graph (trail) section added: the project-scoped `trail` MCP server is registered in `.mcp.json` / `.gemini/settings.json` / `.codex/config.toml`, `.trail/` carries the graph and learnings, and a missing binary is reported rather than guessed; Git/PR notes added for the billing-wall merge gate (ADR-0105 Decision 3, re-authorised 2026-12-06; DEC-20261206-01) and for commit/PR attribution; Coding Guidelines gain the single test-runner entry point and the `toolchain.json` SSOT bullets; drift sweep — header and tier block cover Codex and Z.AI (the schema platform registry is authoritative), the directory tree adds `.hermes/` and `.trail/` and marks `.gemini/` as the legacy Google path, the skill-mirror set names five directories, `docs/security.md` joins the Key Files table, the phantom `workspace standards` entry leaves Standard Root Files, and Supported Surfaces is scoped to the workspace and templates with scaffold-time profile pruning (ADR-0100); 2.21 — "Sensitive Content (binding)" subsection added: security-sensitive detail never lands in tracked artifacts, is recorded in the owner's private store with an opaque `PRIV-YYYYMMDD-NN` pointer, and classification is triage-time with doubt resolved as sensitive (ADR-0112; spec docs/designs/2026-12-06-sensitive-content-off-repo-design.md); 2.20 — Security-Sensitive Content and Incident Reporting subsection added (ADR-0110; spec docs/designs/2026-12-02-no-security-sensitive-tickets-design.md); 2.19 — Design Foundation SSOT sentence reworded to the declared-shape rule: the SSOT surface is instantiated per design-foundation.md §4b (single-file `docs/design.md` default or a governed `docs/design/` suite) instead of naming `docs/design.md` as a universal path (U-20261129-002, spec docs/designs/2026-11-29-designlint-scanroots-and-ssot-sentence-design.md); 2.18 — Low tier restored to gemini-3.8-flash per owner ruling (2026-11-28: gemini-4-argon considered and not adopted); 2.17 — Gemini tier ids updated to the Gemini 4 material-named series (high gemini-4-carbon, medium gemini-4-hydrogen) — spec docs/designs/2026-11-28-tier-model-mapping-refresh-design.md; 2.16 — Standard Root Files adds README_ko.md (delivered-file parity: templates/README_ko.md ships to variants; U-20261112-006); 2.15 — Agent Frontmatter section added (U-20261112-002); 2.14 — Supported Surfaces section delivered to projects (footer bump: the section was added at 2.13 without a version bump, so same-version project copies never received it; T-20261001-021)*

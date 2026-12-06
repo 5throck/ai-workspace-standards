@@ -1,0 +1,52 @@
+schemaVersion: 1
+id: T-20261207-007
+kind: manual
+title: >-
+  Reconcile the protected-path merge policy with /sync's auto-appended memory
+  block: every runner PR is held forever under the current wording, and
+  merge-gate.ts implements no protected-path logic
+priority: normal
+description: >-
+  The merge predicate is self-contradictory for memory paths. /sync step 2
+  always appends a memory/YYYY-MM-DD.md block to the PR,
+  docs/protected-paths.json lists "memory/**" as hold-for-human-merge, and
+  scripts/merge-gate.ts implements no protected-path logic at all (verdicts are
+  GREEN/BILLING_WALL/RED/PENDING/EMPTY/REFUSED/UNKNOWN only). Taken literally,
+  every PR the runner produces is held forever, which contradicts ADR-0105
+  Decision 2 and its premise that the runner merges nightly.
+
+
+  Observed 2026-12-07 while landing a documentation PR: /sync appended the
+  session memory block, the diff therefore touched memory/**, and the
+  protected-path rule as written made the PR unmergeable by any agent.
+
+
+  Candidate resolutions (a governance decision; each needs an ADR amendment
+  before implementation):
+
+  1. Exempt the auto-appended session block. Carve out the /sync-generated
+  memory block (or memory/YYYY-MM-DD.md entirely) from the protected set, on the
+  argument that a machine-appended log is not a human decision surface.
+
+  2. Narrow memory/**. Reduce the pattern to the content the rule actually
+  guards (for example memory/MEMORY.md and hand-curated decision records),
+  leaving dated session logs mergeable.
+
+  3. Declare memory writes ambient. State that memory writes are not protected
+  at all and keep the hold-for-human-merge floor for governance, authority and
+  gate files only.
+
+
+  Out of scope for the filing PR: docs/protected-paths.json and
+  scripts/merge-gate.ts must not change until the ADR amendment is accepted,
+  because both are themselves protected.
+status: backlog
+attempts: 0
+created_at: '2026-12-07T04:10:40.155+09:00'
+history:
+  - at: '2026-12-07T04:10:40.155+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:443222e53d618ebd00bb75477299cd939ff898c16e373efd9b11a8f74a12688c
