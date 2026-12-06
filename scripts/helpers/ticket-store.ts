@@ -1,5 +1,13 @@
 #!/usr/bin/env bun
-// @version 1.24.0
+// @version 1.25.0
+// v1.25.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-completion-evidence-design.md
+//          §3.3/amendment §13): `setUpstreamResolution` records completion evidence
+//          itself — the library closeout bypasses the CLI gate, so it now derives its
+//          own `evidence[]` entries from what it already writes: the resolution
+//          outcome, and the PR URL when present. No new caller obligation, no second
+//          write (the evidence lands in the same locked atomic write as the
+//          resolution), and existing evidence from a forced reopen is preserved
+//          (appended, capped at the schema's 20 entries, oldest dropped first).
 // v1.24.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md
 //          §3.3-§3.6/§3.9): ticket identity — fingerprint write + cross-checkout
 //          reconcile, file-based only (no database, index or cache of any kind).
@@ -1387,7 +1395,9 @@ export function setUpstreamTriage(
  * longer strand a resolution on a not-done ticket. A ticket that ALREADY carries a
  * resolution but is not yet done (legacy hand-edit or pre-1.8.0 crash) resumes the
  * walk instead of being refused; only status done + existing resolution is
- * "never re-resolved". */
+ * "never re-resolved". v1.25.0: also records completion evidence derived from the
+ * resolution itself (outcome, plus pr_url when present) — the library closeout
+ * bypasses the CLI `move done` gate. */
 export function setUpstreamResolution(
   dir: string,
   id: string,
@@ -1436,6 +1446,16 @@ export function setUpstreamResolution(
     }
     ticket.status = "done";
     ticket.result = summary;
+    // v1.25.0 (spec 2026-12-06-ticket-completion-evidence-design §3.3/§13): this
+    // closeout reaches `done` through the library, not `ticket.ts move`, so the CLI
+    // evidence gate never sees it. Record the proof the resolution already carries —
+    // the outcome, and the PR URL when one was supplied — inside this same locked
+    // atomic write. Callers gain no new obligation and no second write surface.
+    const derivedEvidence = [
+      `upstream resolution --outcome ${resolution.outcome} → resolution recorded`,
+      ...(resolution.pr_url ? [`upstream resolution pr_url → ${resolution.pr_url}`] : []),
+    ];
+    ticket.evidence = [...(ticket.evidence ?? []), ...derivedEvidence].slice(-20);
     appendContentReceipts(ticket as unknown as Record<string, unknown>, contentReceipts);
     // Keep attempts equal to its definition (failed → waiting hop count) — a failed
     // ticket re-entering through waiting adds one hop, same as moveTicket does.

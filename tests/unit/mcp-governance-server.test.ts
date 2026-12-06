@@ -78,6 +78,65 @@ describe('mcp-governance-server (T-20260925-009)', () => {
         expect(envelope.command).toEqual(['bun', 'scripts/ticket.ts', 'list']);
     });
 
+    test('the ticket tool schema advertises optional completion evidence', async () => {
+        const responses = await talk([INIT, { jsonrpc: '2.0', method: 'notifications/initialized' }, LIST]);
+        const tools = (responses.get(2)!.result as {
+            tools: Array<{ name: string; inputSchema: { properties: Record<string, { type?: string; items?: { type?: string } }> } }>;
+        }).tools;
+        const ticket = tools.find(t => t.name === 'ticket')!;
+        expect(ticket.inputSchema.properties.evidence?.type).toBe('array');
+        expect(ticket.inputSchema.properties.evidence?.items?.type).toBe('string');
+    });
+
+    test('ticket move forwards an evidence array as repeated --evidence flags', async () => {
+        const responses = await talk([
+            INIT,
+            { jsonrpc: '2.0', method: 'notifications/initialized' },
+            {
+                jsonrpc: '2.0',
+                id: 7,
+                method: 'tools/call',
+                params: {
+                    name: 'ticket',
+                    arguments: {
+                        action: 'move',
+                        id: 'T-20261206-999',
+                        status: 'done',
+                        result: 'closed',
+                        evidence: ['bun test → 3 pass', 'bun scripts/audit.ts → pass'],
+                    },
+                },
+            },
+        ]);
+        const res = responses.get(7)!;
+        expect(res.error).toBeUndefined();
+        const result = res.result as { isError: boolean; content: Array<{ type: string; text: string }> };
+        // The ticket does not exist, so the CLI fails; the envelope still proves argv forwarding.
+        expect(result.isError).toBe(true);
+        const envelope = JSON.parse(result.content[0]!.text) as { command: string[] };
+        expect(envelope.command).toEqual([
+            'bun',
+            'scripts/ticket.ts',
+            'move',
+            'T-20261206-999',
+            'done',
+            '--result',
+            'closed',
+            '--evidence',
+            'bun test → 3 pass',
+            '--evidence',
+            'bun scripts/audit.ts → pass',
+        ]);
+    });
+
+    test('ticket move with malformed evidence is rejected with -32602 before any spawn', async () => {
+        const responses = await talk([
+            INIT,
+            { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'ticket', arguments: { action: 'move', id: 'T-20261206-998', status: 'done', evidence: 'not-an-array' } } },
+        ]);
+        expect(responses.get(8)!.error?.code).toBe(-32602);
+    });
+
     test('ticket move with a disallowed status is rejected with -32602 before any spawn', async () => {
         const responses = await talk([
             INIT,
