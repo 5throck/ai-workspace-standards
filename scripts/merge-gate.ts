@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.0.1
+ * @version 1.0.2
+ * v1.0.2 (2026-12-06, live gh CLI): `gh pr view` does not expose `baseRepository`; request only valid fields and derive the base owner from --repo, with the head owner from `headRepositoryOwner`. The first live gate run died on the invalid field.
  * v1.0.1 (2026-12-06, live billing wall on co-security PR #186): accept a `failure` workflow run whose jobs all carry runner_id 0 and zero steps as never-started wall evidence (GitHub does not always report `startup_failure`), and exempt those check-run names from the started-red arm. A check that actually ran still refuses.
  * @status active
  *
@@ -64,6 +65,8 @@ export type GhPr = {
   author?: { login?: string };
   baseRepository?: { owner?: { login?: string }; name?: string };
   headRepository?: { owner?: { login?: string }; name?: string } | null;
+  /** gh pr view exposes the head owner as a separate field. */
+  headRepositoryOwner?: { login?: string } | null;
   commits?: Array<{ authors?: Array<{ login?: string | null; name?: string | null }> }>;
   files?: Array<{ path: string }>;
 };
@@ -233,7 +236,7 @@ export function evaluate(input: EvaluateInput): {
     return refuse(`mergeable_${input.pr.mergeable ?? "unknown"}`);
 
   const baseOwner = input.pr.baseRepository?.owner?.login?.toLowerCase() ?? "";
-  const headOwner = input.pr.headRepository?.owner?.login?.toLowerCase() ?? "";
+  const headOwner = (input.pr.headRepository?.owner?.login ?? input.pr.headRepositoryOwner?.login ?? "").toLowerCase();
   if (baseOwner && headOwner && baseOwner !== headOwner) return refuse("fork_pr");
 
   const author = input.pr.author?.login ?? "";
@@ -377,8 +380,16 @@ function main(): void {
         "--repo",
         repo,
         "--json",
-        "number,state,isDraft,mergeable,headRefOid,author,baseRepository,headRepository,commits,files",
+        // `baseRepository` is NOT a `gh pr view` field; derive it from --repo.
+        "number,state,isDraft,mergeable,headRefOid,author,headRepositoryOwner,commits,files",
       ]);
+  if (!prJson.baseRepository) {
+    const [owner, name] = repo.split("/");
+    prJson.baseRepository = { owner: { login: owner }, name };
+  }
+  if (!prJson.headRepository && prJson.headRepositoryOwner?.login) {
+    prJson.headRepository = { owner: { login: prJson.headRepositoryOwner.login }, name: "" };
+  }
   const sha = prJson.headRefOid;
   if (!sha) die("PR head SHA missing", 3);
 
