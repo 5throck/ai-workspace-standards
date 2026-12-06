@@ -105,9 +105,10 @@ contested questions. Its findings shaped every term below:
      Machine-checkable as the ledger's `gateChecks[]` freshness rows (registered
      design AC-14).
 3. **Billing-wall exception — nine authentication conditions.** **SUSPENDED at
-   meeting 2026-11-20 pending explicit owner re-authorization (it was 11 of 15
-   merges on 2026-11-19). The nine conditions remain the standing terms if
-   re-authorized; the mechanical expiry (condition 9 / predicate (vii)) is
+   meeting 2026-11-20; RE-AUTHORIZED 2026-12-06 under the automated gate (see the
+   2026-12-06 Addendum) after explicit owner re-authorization
+   (DEC-20261206-01). The nine conditions remain the standing terms; the
+   mechanical expiry (condition 9 / predicate (vii)) is
    unchanged.** While the account-level GitHub Actions billing wall makes real CI
    impossible, merges may proceed only when ALL nine hold:
    1. **Evidence class**: a startup_failure-class failure event recorded for the
@@ -275,6 +276,19 @@ artifacts of the T-20261112 action-item era are the honest map of what exists.
 
 No accessibility impact — governance/automation cadence and merge-policy change with
 no UI (ADR-0065/0070 posture; runner and watchdog output remains plain text).
+
+## Addendum (2026-12-06): Billing-wall exception re-authorized with an automated gate
+
+Decision 3's suspension is lifted by explicit owner re-authorization (DEC-20261206-01). The nine authentication conditions are unchanged; what changes is that the fallback now has a machine gate instead of a shell harness.
+
+1. **Single classifier.** `scripts/merge-gate.ts` (new, layer `L0+L1`) classifies one PR as `GREEN`, `BILLING_WALL`, `RED`, `PENDING`, `EMPTY`, `REFUSED`, or `UNKNOWN`. Condition (i) evidence is enforced mechanically: a `startup_failure` workflow run for the head SHA whose jobs all carry `runner_id 0` and zero steps, plus a check-run annotation matching the account-level billing message. "No checks appeared" is never evidence.
+2. **Verdict-only.** The gate never runs `gh pr merge`; it exits `0` when a merge is permitted and `1` when refused. The caller (sync skill, batch runner) remains the only merge actor, which preserves this ADR's merge-authority model.
+3. **Battery is delivered.** `scripts/battery.ts` moves from layer `L0` to `L0+L1`, so the compensation battery in condition (iii) is available in `templates/common` and fleet projects instead of only at the workspace root. Exit codes remain the verdict.
+4. **Caller confirmations.** Account-wide scope (condition ii) stays a caller assertion (`--account-scope-confirmed`) because the wall is diagnosed once per run in `T-20261110-008`, not per PR. The per-night cap (condition v), author allowlist (condition iv), fork refusal, optional full-config secrets scan (condition vi), and external-deps verify are enforced by the gate.
+5. **Exception marker.** Every `BILLING_WALL` merge carries `test-integrity: unverified` plus the gate's evidence JSON in the run or task log (condition viii). No credential is stored.
+6. **Expiry unchanged.** Condition (ix) still voids the exception on the first real green CI run; the gate is not armed beyond that event.
+
+The sync skill's auto-merge close-out and the batch-runner prompt (v7) call the gate. Protected paths remain a human-merge floor.
 
 ## References
 

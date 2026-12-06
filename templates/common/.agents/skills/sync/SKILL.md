@@ -1,8 +1,8 @@
 ---
 name: sync
 description: Runs the full project sync pipeline — lifecycle update, audit, L0→L1 publish, commit, push, and PR creation.
-version: 1.11.1
-last_reviewed: 2026-12-03
+version: 1.12.0
+last_reviewed: 2026-12-06
 status: active
 scope: common
 l2_propagate: true
@@ -128,8 +128,8 @@ These two steps run ONLY when the detection gate is ON. The gate check below is 
 6. **Auto-merge close-out — CONDITIONAL (gate ON only; design §5.6; SSOT ADR-0105)**: merge the flow's own landing PR by the predicate below, then apply the same predicate at close-out to open self-authored PRs. The skill cites the ADR-0105 conditions rather than redefining them:
    1. **Author guard**: PR author is this project's own automation identity or the user (ADR-0105 condition 4); a PR carrying foreign/ridden commits is never merged (condition 5) — report it instead.
    2. **Protected-path guard**: the PR's changed files intersect no governance-control path — `.githooks/**`, `scripts/hooks/**`, `.claude/settings.json`, `.gemini/settings.json`, `docs/context.md`, `scripts/SCRIPTS.md` (ADR-0105 §2 protected-path class, project layout). Hit → human merge only.
-   3. **Checks-green arm**: `gh pr checks` reports all checks succeeded (a repo with no CI workflows qualifies vacuously — nothing ever ran to fail).
-   4. **Billing-block arm** (ADR-0105 conditions 1–2, standing disposition): the head SHA has a startup_failure-class failure — annotation "recent account payments have failed or your spending limit needs to be increased", `runner_id 0`, zero steps. "No checks appeared" is not evidence; the wall is the known account-level state (T-20261110-008 / DEC-20261110-03), not re-diagnosed per PR. Conditions 3/7/8 are satisfied at project scope: dev-sync's own audit/typecheck/test gates already ran locally before this PR exists, the session merges only its own 1–N PRs (no wave), and the merge evidence lands in the task log.
+   3. **Checks-green arm — via the gate**: run `bun scripts/merge-gate.ts --repo <owner/repo> --pr <n> --json --record "$(git rev-parse --git-dir)/merge-gate-<n>.json" --account-scope-confirmed --secrets-scan --wall-count <n> --cap 16`. Exit 0 with verdict `GREEN` means at least one completed check and zero failures. An empty rollup is NOT green (the gate returns `EMPTY` and refuses); "no checks appeared" never merges.
+   4. **Billing-block arm — automated gate (ADR-0105 Decision 3, re-authorized 2026-12-06; DEC-20261206-01)**: the same command exits 0 with verdict `BILLING_WALL`. The gate mechanically proves never-started evidence (`startup_failure` run + billing annotation + `runner_id 0` + zero steps — condition 1), runs `scripts/battery.ts` with exit codes as the verdict (condition 3), and enforces the author allowlist, fork refusal, foreign-ride detection, and the per-night cap (conditions 4, 5, 7). With `--secrets-scan` it runs `.github/gitleaks-full.toml` over the merge pathspec (condition 6). Merge the PR and record `test-integrity: unverified` plus the gate's evidence JSON in the task log (condition 8). `--account-scope-confirmed` is the caller's assertion of the account-wide billing state tracked in T-20261110-008 / DEC-20261110-03 (condition 2). Exit 1 → leave the PR open and report the gate's reasons.
    5. **Never-merge floor**: any other failure class (test failure, timeout, missing required check that is not startup_failure) → the PR stays open and the failing condition is reported. Real failures never auto-merge.
    - **Close-out**: after the landing PR resolves, enumerate `gh pr list --state open`, apply the predicate to each self/user-authored PR, merge qualifying ones (squash/merge per repo convention), and report any that stay open with the failing condition. Foreign-authored PRs are reported, never merged.
 
@@ -160,6 +160,8 @@ Step 2 tags its session-summary block with `<!-- dev-sync:session branch=<branch
 ## Related Skills
 
 - `scripts/dev-sync.ts` — Core sync pipeline implementation
+- `scripts/merge-gate.ts` — Verdict-only merge gate for the green and billing-wall arms (ADR-0105 Decision 3, re-authorized 2026-12-06; design `docs/designs/2026-12-06-billing-fallback-merge-gate-design.md`)
+- `scripts/battery.ts` — Compensation battery the gate runs when GitHub Actions is billing-blocked (exit codes are the verdict)
 - `scripts/detect-backport.ts` — Opt-in detection script invoked by conditional step 5 (gate: `variant.json` `syncDetection` or `--detect-backport`; design `docs/designs/2026-11-17-sync-auto-detection-design.md`)
 - `skills/gateguard/SKILL.md` — Pre-edit quality gate (run before edits that lead to sync)
 - `context.md §3` — PR workflow and branch rules

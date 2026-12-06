@@ -473,6 +473,11 @@
       "layer": "L0"
     },
     {
+      "id": "adr:0112",
+      "type": "adr",
+      "layer": "L0"
+    },
+    {
       "id": "agent:co-abap/architect",
       "type": "agent",
       "layer": "variant:co-abap",
@@ -3120,6 +3125,11 @@
     },
     {
       "id": "dec:DEC-20261205-01",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
+      "id": "dec:DEC-20261206-01",
       "type": "decision",
       "layer": "L0"
     },
@@ -8380,7 +8390,7 @@
       "scope": "co-safety",
       "capability": "sync",
       "content_hash": "19f83ef174a019d4",
-      "version": "1.11.1",
+      "version": "1.12.0",
       "mirrors": [
         "templates/co-safety/skills/sync/SKILL.md"
       ],
@@ -8851,8 +8861,8 @@
       "name": "sync",
       "scope": "common",
       "capability": "sync",
-      "content_hash": "8cef0e2b3a8257e1",
-      "version": "1.11.1",
+      "content_hash": "05a1b558411ddf0f",
+      "version": "1.12.0",
       "mirrors": [
         "templates/common/skills/sync/SKILL.md"
       ],
@@ -9542,8 +9552,8 @@
       "name": "sync",
       "scope": "root",
       "capability": "sync",
-      "content_hash": "150993e45faa8db1",
-      "version": "1.11.1",
+      "content_hash": "9e1344e30045c5d1",
+      "version": "1.12.0",
       "mirrors": [
         "skills/sync/SKILL.md",
         ".claude/skills/sync/SKILL.md",
@@ -12946,6 +12956,12 @@
     {
       "type": "cites_skill",
       "from": "dec:DEC-20261205-01",
+      "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "cites_skill",
+      "from": "dec:DEC-20261206-01",
       "to": "skill:common/decision-record",
       "source": "skills_used"
     },

@@ -175,7 +175,7 @@
 | `co-safety/script-lifecycle-manager` | variant:co-safety | 1.2.3 | — | — | — | — | — |
 | `co-safety/signal-detector` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/skill-lifecycle-manager` | variant:co-safety | 1.5.2 | — | — | co-safety/script-lifecycle-manager (composes_with) | — | — |
-| `co-safety/sync` | variant:co-safety | 1.11.1 | — | — | — | — | — |
+| `co-safety/sync` | variant:co-safety | 1.12.0 | — | — | — | — | — |
 | `co-safety/tank-integrity-validator` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/tar-planning` | variant:co-safety | 1.1.0 | — | — | — | — | — |
 | `co-safety/team-builder` | variant:co-safety | 1.2.0 | — | — | — | — | — |
@@ -211,7 +211,7 @@
 | `common/k-krx` | common | 1.0.3 | common/public-data-analyst | — | common/k-dart (composes_with), common/k-ecos (composes_with), common/k-kosis (composes_with), common/k-opendata (composes_with) | — | — |
 | `common/k-law` | common | 1.0.3 | common/public-data-analyst | — | common/k-dart, common/k-kosis | — | — |
 | `common/k-opendata` | common | 1.2.3 | common/public-data-analyst | — | common/k-ecos (composes_with), common/k-kosis | — | — |
-| `common/sync` | common | 1.11.1 | common/automation-engineer | — | — | — | — |
+| `common/sync` | common | 1.12.0 | common/automation-engineer | — | — | — | — |
 | `common/translate` | common | 1.0.3 | — | — | root/documentation-writing (composes_with) | — | — |
 | `root/accessibility-audit` | L0 | 1.1.2 | co-design/ux-researcher, co-design/visual-designer | co-design/phase 2, co-design/phase 4 | — | — | — |
 | `root/adopt-project` | L0 | 1.1.3 | — | — | root/migrate-project (composes_with), root/project-to-variant (follows), root/upgrade-project (composes_with) | — | — |
@@ -248,7 +248,7 @@
 | `root/skill-lifecycle-manager` | L0 | 1.5.2 | — | — | root/script-lifecycle-manager (composes_with) | — | — |
 | `root/source-command-commit-push-pr` | L0 | 1.0.3 | — | — | — | — | — |
 | `root/standup-synthesizer` | L0 | 1.1.0 | — | — | — | — | — |
-| `root/sync` | L0 | 1.11.1 | — | — | — | — | — |
+| `root/sync` | L0 | 1.12.0 | — | — | — | — | — |
 | `root/team-builder` | L0 | 1.2.0 | — | — | — | — | — |
 | `root/ticket-run` | L0 | 1.0.0 | — | — | root/sync | — | — |
 | `root/token-usage-lint` | L0 | 1.1.0 | — | — | root/ui-ux-design-intelligence (follows) | — | — |
@@ -433,6 +433,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `adr:0109` | adr | — | — | — |
 | `adr:0110` | adr | — | root/decision-write-integrity, root/delegate-to-hub, root/upgrade-project | — |
 | `adr:0111` | adr | — | root/trail | — |
+| `adr:0112` | adr | — | — | — |
 | `dec:DEC-20260825-01` | decision | — | — | — |
 | `dec:DEC-20260825-02` | decision | `root/sync` | — | — |
 | `dec:DEC-20260829-01` | decision | `common/decision-record` | — | — |
@@ -507,6 +508,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `dec:DEC-20261125-01` | decision | `root/decision-write-integrity` | — | — |
 | `dec:DEC-20261204-01` | decision | `root/decision-write-integrity` | — | — |
 | `dec:DEC-20261205-01` | decision | `common/decision-record` | — | — |
+| `dec:DEC-20261206-01` | decision | `common/decision-record` | — | — |
 | `doc:AGENTS.md` | doc | `common/decision-record`, `common/evidence-ledger`, `common/handbook`, `common/handbook-sync-audit`, `common/i18n-audit`, `common/i18n-formatting`, `common/i18n-layout`, `common/i18n-locale-config`, `root/agent-lifecycle-manager`, `root/create-variant`, `root/explain-me`, `root/meeting-facilitation`, `root/project-review`, `root/promote-variant`, `root/security-scan`, `root/simulate-pipeline`, `root/skill-graph-analytics`, `root/skill-lifecycle-manager`, `root/sync` | — | — |
 | `doc:CLAUDE.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:CODEX.md` | doc | `root/meeting-facilitation` | — | — |
@@ -972,7 +974,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 | `project-review` | skill | version-drift | co-safety@1.3.5 #316f08d7; co-work@1.3.5 #251f2406; root@1.3.5 #a4b3cd51 |
 | `script-lifecycle-manager` | skill | version-drift | co-safety@1.2.3 #a1d0eae5; root@1.2.3 #219618bf |
 | `skill-lifecycle-manager` | skill | version-drift | co-safety@1.5.2 #0d3c898e; root@1.5.2 #0cadfa10 |
-| `sync` | skill | version-drift | co-safety@1.11.1 #19f83ef1; common@1.11.1 #8cef0e2b; root@1.11.1 #150993e4 |
+| `sync` | skill | version-drift | co-safety@1.12.0 #19f83ef1; common@1.12.0 #05a1b558; root@1.12.0 #9e1344e3 |
 | `team-builder` | skill | version-drift | co-safety@1.2.0 #6abcfb9b; root@1.2.0 #c375e7fd |
 | `token-usage-lint` | skill | divergence | co-design@1.1.1 #b5f3646e; root@1.1.0 #e7762c79 |
 | `translate` | skill | version-drift | co-safety@1.0.3 #024dde47; common@1.0.3 #130763d3; root@1.0.3 #b36dbede |
@@ -982,7 +984,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 
 | Type | Count | Nodes |
 |------|-------|-------|
-| adr | 60 | (expected until docs `references` edges are mined) |
+| adr | 61 | (expected until docs `references` edges are mined) |
 | agent | 13 | co-abap/i18n-specialist, co-architect/mep-engineer, co-architect/structural-engineer, co-architect/visualization-expert, co-design/i18n-specialist, co-develop/i18n-specialist, co-hr/i18n-specialist, co-hr/pm, co-news/pm, co-price/pm, co-security/i18n-specialist, co-utility/security, root/skill-graph-analyst |
 | decision | 34 | (expected until docs `references` edges are mined) |
 
