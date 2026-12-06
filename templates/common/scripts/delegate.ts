@@ -1,5 +1,14 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-12-06, Windows CI): check 3 compares canonical paths, not raw
+//          realpath strings. On win32 `realpathSync` can return an 8.3 short
+//          name (the mkdtemp fixture) or a drive-letter casing that differs
+//          from `import.meta.dir`, so a legitimate root was refused with exit 2.
+//          `canonicalPath()` tries `realpathSync.native` first (the OS resolver
+//          expands short names), falls back to `realpathSync`, and case-folds on
+//          win32 only — the same repair precedent as
+//          `retract-delivery-tombstone.ts` (PR #2398). The exact-root check is
+//          unchanged: parents and children are still rejected.
 // v1.1.0 (2026-12-06, spec
 //          docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md
 //          §4.8): `approval-verify <ticket-id> [--project <co-spoke>] [--sha
@@ -77,12 +86,22 @@ function registryHubNames(workspaceRoot: string): string[] {
     .filter((name): name is string => typeof name === "string");
 }
 
-function realpathOrNull(path: string): string | null {
-  try {
-    return realpathSync(path);
-  } catch {
-    return null;
+/** Canonical form for path comparison (v1.2.0). On win32 the OS resolver
+ * (`realpathSync.native`) expands the 8.3 short names a mkdtemp fixture and a
+ * TemporaryDirectory can carry, and `import.meta.dir` may spell the drive letter
+ * in another casing than the operator's `--root`; neither difference means a
+ * different directory. Case-folding applies on win32 only. */
+function canonicalPath(path: string): string | null {
+  const attempts: Array<() => string> = [() => realpathSync.native(path), () => realpathSync(path)];
+  for (const attempt of attempts) {
+    try {
+      const resolved = attempt();
+      return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+    } catch {
+      // try the next resolver
+    }
   }
+  return null;
 }
 
 function runRootCli(ticketCli: string, args: string[]): never {
@@ -117,8 +136,8 @@ const fallback = "run bun <workspace-root>/scripts/ticket.ts directly";
 if (!existsSync(ticketCli) || !existsSync(join(candidate, "docs", "workspace-schema.json"))) {
   die(`not inside a workspace root (checked ${candidate}); ${fallback}`);
 }
-const ownReal = realpathOrNull(ownDir);
-const projectReal = realpathOrNull(join(candidate, "Projects", basename(ownDir)));
+const ownReal = canonicalPath(ownDir);
+const projectReal = canonicalPath(join(candidate, "Projects", basename(ownDir)));
 if (ownReal === null || projectReal === null || ownReal !== projectReal) {
   die(`not inside a workspace root (checked ${candidate}); ${fallback}`);
 }

@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-06T14:36:25.985Z
+**Generated**: 2026-12-06T15:18:35.013Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -129,7 +129,7 @@
 | compile-tokens.ts | 1.3.0 | scripts/compile-tokens.ts | fs, path |
 | contained-run.ts | 1.3.1 | scripts/contained-run.ts | child_process, fs, os, path |
 | create-l3-scaffold.ts | 1.22.0 | scripts/create-l3-scaffold.ts | child_process, fs, path, url |
-| delegate.ts | 1.1.0 | scripts/delegate.ts | child_process, fs, path |
+| delegate.ts | 1.2.0 | scripts/delegate.ts | child_process, fs, path |
 | dependency-audit.ts | 1.4.1 | scripts/dependency-audit.ts | fs, path |
 | design-gate-coverage.ts | 1.1.0 | scripts/design-gate-coverage.ts | fs, path |
 | design-lint.ts | 2.6.1 | scripts/design-lint.ts | fs, path |
