@@ -7,19 +7,37 @@ title: >-
 priority: normal
 description: >-
   The recorded test opt-out in co-newbiz test-suites.json (ticket
-  T-20261129-017, owner-approved adjudication) stays in place: the built-in
-  unit suite needs the pinned python/ dependency set, and the template-owned
+  T-20261129-017, owner-approved adjudication) stays in place: the built-in unit
+  suite needs the pinned python/ dependency set, and the template-owned
   unit-tests job has no python provisioning step. The compensation battery
-  evidence reads result=opt-out (exit 0; named entries unaffected).
-  Follow-up: add template-side python provisioning to the generic unit-tests
-  job, then re-evaluate the opt-out; also give the visual suite the
-  co-deck-style browser-available probe so browser-less legs self-skip.
-status: backlog
+  evidence reads result=opt-out (exit 0; named entries unaffected). Follow-up:
+  add template-side python provisioning to the generic unit-tests job, then
+  re-evaluate the opt-out; also give the visual suite the co-deck-style
+  browser-available probe so browser-less legs self-skip.
+status: done
 attempts: 0
 created_at: '2026-12-06T17:15:32.184+09:00'
 history:
   - at: '2026-12-06T17:15:32.184+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-06T19:07:33.366+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-06T19:07:33.389+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-06T19:07:33.412+09:00'
+    from: running
+    to: review
+  - at: '2026-12-06T19:07:33.435+09:00'
+    from: review
+    to: done
+result: >-
+  Template unit-tests job now provisions Python + Chromium (root PR #2405, merge
+  448eb9710); co-newbiz removed the test-suites.json optOut (PR #1051, open —
+  billing-blocked). Local bun scripts/test-runner.ts all: suites=4/4 files=612
+  tests=8166 tests_failed=0 result=pass (unit 99.9s, scenarios 321.9s, visual
+  43.5s), no result=opt-out. The re-upgrade PR #1050 delivers the new ci.yml to
+  the project.
 error: null
