@@ -89,6 +89,11 @@ Per each agent's phase assignment in `templates/co-security/AGENTS.md §1` and `
 | `patch-engineer` | 4, 6 | Medium | Yes |
 | `report-writer` | 5, 6 | Medium | No |
 | `i18n-specialist` | 5 | Medium | Yes (engagement-optional; DEC-20261112-01) |
+| `automation-engineer` | — | Medium | On demand |
+| `contract-gate-engineer` | — | Medium | On demand |
+| `design-system-lead` | — | Medium | On demand |
+
+The PM dispatches these three common specialists as needed and assigns their phase at dispatch time.
 
 `patch-engineer` is listed in the variant roster (`variant.json → agents`; there is no per-agent `optional` flag in `variant.json`). Its optionality is an engagement-scope decision ("skip for report-only engagements where remediation is out of scope") applied at the Phase 0 authorization gate and recorded in the Agent-to-Phase table above.
 

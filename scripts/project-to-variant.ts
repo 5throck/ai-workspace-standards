@@ -1,4 +1,4 @@
-// @version 1.5.2
+// @version 1.5.3
 // v1.5.0 (2026-09-24, platform-parity P1 bug 1 — spec
 //          docs/designs/2026-09-24-platform-parity-p1-bugfixes-design.md D1):
 //          shouldSkip adopts PLATFORM_SKILL_BASES (lib/platforms.ts) — the
@@ -46,6 +46,7 @@ import { execFileSync } from "node:child_process";
 import { evaluateVariantOverlayTarget } from "./lib/variant-overlay-guard.ts";
 import { flattenCommonRelPath } from "./helpers/scaffold-markers.ts";
 import { PLATFORM_SKILL_BASES } from "./lib/platforms.ts";
+import { isPrivateMcpSurface, restoreVariantMcpSurfaces } from "./helpers/variant-mcp-safety.ts";
 import {
   discardOverlaySnapshot,
   restoreOverlaySnapshot,
@@ -210,6 +211,8 @@ const SKIP_PATTERNS = [
 function shouldSkip(rel: string): boolean {
   // Check standard skip patterns
   if (SKIP_PATTERNS.some((p) => p.test(rel))) return true;
+  // Project MCP credentials and endpoints must not become shared template seeds.
+  if (isPrivateMcpSurface(rel)) return true;
 
   // Check for scoped skills (e.g., skills/k-law/, .claude/skills/k-dart/, etc.)
   // v1.5.0 (platform-parity P1 bug 1 — spec
@@ -243,6 +246,11 @@ const skipped: string[] = [];
 for (const f of sourceFiles) {
   if (shouldSkip(f.rel)) {
     skipped.push(f.rel);
+    if (isPrivateMcpSurface(f.rel)) {
+      console.warn(
+        `  ⚠️  ${f.rel}: project platform/MCP settings are not promoted; review non-secret variant settings manually.`,
+      );
+    }
     continue;
   }
   if (isCommonInherited(f.rel, f.abs)) {
@@ -368,7 +376,11 @@ if (!DRY_RUN && import.meta.main) {
   });
 }
 
+const preservedMcpSurfaces = overlayBackupPath
+  ? restoreVariantMcpSurfaces(overlayBackupPath, targetDir)
+  : new Set<string>();
 for (const f of variantUnique) {
+  if (preservedMcpSurfaces.has(f.rel)) continue;
   const dest = path.join(targetDir, f.rel);
   if (DRY_RUN) {
     console.log(`  [DRY] ${f.rel}`);

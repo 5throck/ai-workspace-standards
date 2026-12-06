@@ -14,8 +14,8 @@ description: >
   phase schema changes, workspace-schema.json modified, new variant added);
   QA escalation from auditor (audit.ts ERROR >= 3 or security Critical finding).
 owner: pm
-version: 1.3.4
-last_reviewed: 2026-10-08
+version: 1.3.5
+last_reviewed: 2026-12-05
 prerequisites: []
 metadata:
   type: process
@@ -52,21 +52,15 @@ catches that class mechanically, not by agent effort.
 Run the validator battery and record results — this is (a) the report's Baseline
 section and (b) the reference for classifying findings as `script-gap` later.
 
-One-shot consolidated runner (T-20260912-030): `bun scripts/review-baseline.ts` —
-runs the six validators below in read-only mode with a PASS/FAIL summary
-(`--quiet` for summary only). Individual commands:
+Determine the context before choosing commands. At the workspace root (L0), run
+`bun scripts/review-baseline.ts` (`--quiet` for summary only). This read-only
+runner reports ten checks, including L0-only template and fleet checks. Record
+its PASS/FAIL/WARN results; use its output for the current check list.
 
-```bash
-bun scripts/audit.ts                              # workspace standards
-bun scripts/validate-templates.ts                 # template/variant integrity + L1 parity
-bun scripts/verify-scripts.ts --verify            # SCRIPTS.md registry sync
-bun run agent-lifecycle-audit                     # agent health
-bun run skill-lifecycle-audit                     # skill health
-bun scripts/propagate-to-templates.ts --check-drift  # L1↔L2 drift (tolerate gemini-settings)
-```
-
-Record per script: PASS/FAIL/WARN counts. In variant projects, run the project's own
-`bun scripts/audit.ts` instead of the root battery.
+In a scaffolded variant or project, run `bun scripts/audit.ts` from that project
+instead. The consolidated runner is L0-only and is not delivered to projects.
+Record the project audit result and mark L0-only checks **N/A**; do not report
+those checks as passed or attempt to run a missing project-local baseline runner.
 
 If the baseline already shows ≥3 ERRORs, triage those FIRST (T-03) — agents may still be
 dispatched for non-machine-detectable classes, but don't let agents re-discover what the

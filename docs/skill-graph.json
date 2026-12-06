@@ -4469,6 +4469,16 @@
       "layer": "variant:co-price"
     },
     {
+      "id": "gate.co-security.DG-AUTH-01",
+      "type": "decision_gate",
+      "layer": "variant:co-security"
+    },
+    {
+      "id": "gate.co-security.DG-NETWORK-01",
+      "type": "decision_gate",
+      "layer": "variant:co-security"
+    },
+    {
       "id": "gate.co-security.DG-SECURITY-01",
       "type": "decision_gate",
       "layer": "variant:co-security"
@@ -4654,6 +4664,11 @@
       "layer": "variant:co-price"
     },
     {
+      "id": "output_type.deployment_topology",
+      "type": "output_type",
+      "layer": "variant:co-security"
+    },
+    {
       "id": "output_type.design_direction",
       "type": "output_type",
       "layer": "variant:co-design"
@@ -4700,6 +4715,11 @@
     },
     {
       "id": "output_type.engagement_report",
+      "type": "output_type",
+      "layer": "variant:co-security"
+    },
+    {
+      "id": "output_type.engagement_scope",
       "type": "output_type",
       "layer": "variant:co-security"
     },
@@ -8597,8 +8617,8 @@
       "name": "project-review",
       "scope": "co-work",
       "capability": "project-review",
-      "content_hash": "ebff7ac9def373af",
-      "version": "1.3.4",
+      "content_hash": "251f24068313e175",
+      "version": "1.3.5",
       "mirrors": [
         "templates/co-work/skills/project-review/SKILL.md"
       ]
@@ -9275,8 +9295,8 @@
       "name": "project-review",
       "scope": "root",
       "capability": "project-review",
-      "content_hash": "9a22a7e4e56d11c4",
-      "version": "1.3.4",
+      "content_hash": "a4b3cd519cf034f1",
+      "version": "1.3.5",
       "mirrors": [
         "skills/project-review/SKILL.md",
         "templates/common/skills/project-review/SKILL.md",
@@ -19041,6 +19061,24 @@
       "type": "decides_on",
       "from": "gate.co-price.DG-PRICE-02",
       "to": "output_type.price_recommendation",
+      "source": "decision_model"
+    },
+    {
+      "type": "decides_on",
+      "from": "gate.co-security.DG-AUTH-01",
+      "to": "output_type.authorization_record",
+      "source": "decision_model"
+    },
+    {
+      "type": "decides_on",
+      "from": "gate.co-security.DG-AUTH-01",
+      "to": "output_type.engagement_scope",
+      "source": "decision_model"
+    },
+    {
+      "type": "decides_on",
+      "from": "gate.co-security.DG-NETWORK-01",
+      "to": "output_type.deployment_topology",
       "source": "decision_model"
     },
     {
@@ -35345,10 +35383,22 @@
       "source": "process_schema"
     },
     {
+      "type": "gated_by",
+      "from": "stage.co-security.S1",
+      "to": "gate.co-security.DG-AUTH-01",
+      "source": "decision_model"
+    },
+    {
       "type": "stage_follows",
       "from": "stage.co-security.S1",
       "to": "stage.co-security.S2",
       "source": "process_schema"
+    },
+    {
+      "type": "gated_by",
+      "from": "stage.co-security.S2",
+      "to": "gate.co-security.DG-NETWORK-01",
+      "source": "decision_model"
     },
     {
       "type": "gated_by",

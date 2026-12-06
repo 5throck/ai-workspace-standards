@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.47.0
+// @version 1.48.0
+// v1.48.0: preserve Trail MCP registration after variant overlay, per selected platform.
 // v1.47.0 (2026-11-21, spec docs/designs/2026-11-21-new-project-remote-collision-guard-design.md,
 //          T-20261121-004): remote-collision guard — the 2026-11-20 co-work incident shape
 //          (scaffold into Projects/<name> while github.com/5throck/<name> was live with 52 PRs;
@@ -338,6 +339,7 @@ import {
 import { SCAFFOLD_COMMON_OWNED_FILES } from "./lib/upgrade-policy.ts";
 import { PLATFORM_SKILL_BASES, parsePlatformList, type PlatformProfile } from "./lib/platforms.ts";
 import { pruneUnselectedProfiles } from "./lib/platform-prune.ts";
+import { addTrailJson, addTrailToml, addTrailZcodeJson } from "./helpers/trail-mcp.ts";
 import { appendRegistryRows } from "./helpers/registry-append.ts";
 import { runGovernancePrecheck } from "./helpers/validate-output.ts";
 import { fetchProjectExternalDeps } from "./lib/external-deps.ts";
@@ -1528,6 +1530,35 @@ for (const d of L1_ONLY_DIRS) {
 // unselected profile's owned paths. `all` selects everything, so nothing is removed.
 // Shared files (AGENTS.md, skills/, .agents/) are never owned by a profile.
 pruneUnselectedProfiles(projectDir, selectedProfiles);
+
+// A variant overlay can replace an entire settings file and mask the common
+// registration. Restore only the Trail entry, preserving all other settings.
+for (const [profile, rel, kind] of [
+  ["shared", ".agents/mcp.json", "json"],
+  ["shared", ".zcode/config.json", "zcode"],
+  ["claude", ".mcp.json", "json"],
+  ["antigravity", ".gemini/settings.json", "json"],
+  ["codex", ".codex/config.toml", "toml"],
+] as const) {
+  if (profile !== "shared" && !selectedProfiles.includes(profile)) continue;
+  const dest = join(projectDir, rel);
+  // ZCode falls back to .agents/mcp.json when this override is absent.
+  if (kind === "zcode" && !existsSync(dest)) continue;
+  const before = existsSync(dest) ? readFileSync(dest, "utf8") : kind === "json" ? "{}" : "";
+  try {
+    const after =
+      kind === "json" ? addTrailJson(before) : kind === "zcode" ? addTrailZcodeJson(before) : addTrailToml(before);
+    if (after !== before) {
+      mkdirSync(dirname(dest), { recursive: true });
+      writeFileSync(dest, after, "utf8");
+    }
+  } catch (error) {
+    console.error(
+      `Trail MCP configuration invalid in ${rel}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    process.exit(1);
+  }
+}
 
 // Remove .cmd files
 for (const f of walkFiles(projectDir)) {

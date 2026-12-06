@@ -1,5 +1,11 @@
 #!/usr/bin/env bun
-// @version 1.133.0
+// @version 1.134.0
+// v1.134.0 (2026-12-06, Trail MCP corrective): GRAFT→TRAIL MCP corrective pass —
+//          add Trail MCP registrations across scaffold, upgrade, and variant
+//          promotion without replacing unrelated settings; honor selected
+//          platforms, custom registrations and delivery tombstones; guard a
+//          pre-upgrade dirty/customized Trail config (.zcode/config.json
+//          override) and write config atomically.
 // v1.133.0 (2026-12-06, keep disposition QA): an explicit adopt-template
 //          bypasses stale-keep blocking and supersedes keep state only after
 //          guarded delivery; core-delta audit uses schema-aware manifest parsing.
@@ -1637,6 +1643,7 @@ import {
   type Stats,
 } from "node:fs";
 import { resolve, join, dirname, basename, isAbsolute, relative } from "node:path";
+import { DeliveryManifestConflictError, writeDeliveryManifestIfUnchanged } from "./helpers/clear-delivery-tombstone.ts";
 import { spawnSync as nodeSpawnSync } from "node:child_process";
 // ── git spawn choke point (2026-11-09 rogue-commit incident) ─────────────────────
 // Every `git` invocation in this engine goes through the local `spawnSync` shim
@@ -1699,6 +1706,7 @@ import {
   type TenantLoopTenant,
 } from "./lib/fleet.ts";
 import { gitCleanEnv } from "./lib/git-env.ts";
+import { addTrailJson, addTrailToml, addTrailZcodeJson } from "./helpers/trail-mcp.ts";
 import { isSelfManagedPath } from "./lib/self-managed-tools.ts";
 import { appendRegistryRows, registryAppendIndex } from "./helpers/registry-append.ts";
 import {
@@ -3411,6 +3419,41 @@ if (!dryRun && preUpgradeDirty.has(".claude/last-upgrade-delivery.json")) {
   }
 }
 
+// Trail configuration must be checked before the stash and template merge. A
+// later corrective cannot recover custom entries that JSON_MERGE already
+// replaced, nor can it see dirty files hidden by the pre-upgrade stash.
+const trailConfigSurfaces = [
+  ".agents/mcp.json",
+  ".zcode/config.json",
+  ...(selectedProfiles.includes("claude") ? [".mcp.json"] : []),
+  ...(selectedProfiles.includes("antigravity") ? [".gemini/settings.json"] : []),
+  ...(selectedProfiles.includes("codex") ? [".codex/config.toml"] : []),
+];
+const hasHeadForTrail =
+  spawnSync("git", ["-C", projectDir, "rev-parse", "--verify", "-q", "HEAD"], { encoding: "utf8" }).status === 0;
+const trailConfigIssues: string[] = [];
+for (const rel of trailConfigSurfaces) {
+  if (hasHeadForTrail && preUpgradeDirty.has(rel)) {
+    trailConfigIssues.push(`${rel}: uncommitted configuration requires review before upgrade`);
+    continue;
+  }
+  const path = join(projectDir, rel);
+  if (!existsSync(path)) continue;
+  try {
+    const text = readFileSync(path, "utf8");
+    if (rel === ".zcode/config.json") addTrailZcodeJson(text);
+    else if (rel.endsWith(".toml")) addTrailToml(text);
+    else addTrailJson(text);
+  } catch {
+    trailConfigIssues.push(`${rel}: invalid or customized Trail MCP configuration requires review`);
+  }
+}
+if (trailConfigIssues.length > 0) {
+  for (const issue of trailConfigIssues) console.error(`ERROR: ${issue}`);
+  console.error("Trail MCP preflight refused before stash or delivery; project files were not modified.");
+  if (import.meta.main) process.exit(1);
+}
+
 /** Name of this run's pre-upgrade stash entry (null when none was created) - printed on a conflicted exit. */
 let preUpgradeStashName: string | null = null;
 
@@ -4484,6 +4527,7 @@ const keepDecisionsRecorded = new Set<string>();
  *  Tombstones (U-20261028-001 D1) ride the same parse: an additive optional
  *  key, absent on v1/v2-without-tombstones manifests (no entries → no guard
  *  fire). */
+const priorManifestBytes = existsSync(deliveryManifestPath) ? readFileSync(deliveryManifestPath, "utf8") : null;
 /** Record one decision entry, defaulting severity from the §7 contract. */
 function recordDecision(
   path: string,
@@ -8676,6 +8720,12 @@ if (variantAssetDirs.length > 0 && surfacesAllowsPass(VARIANT_ASSET_DIRS_PASS)) 
         continue;
       }
       const claim = resolveClaim(relPath, variant);
+      // ZCode's project override is user-owned; its effective Trail entry is
+      // merged by the corrective pass instead of overwriting the whole file.
+      if (relPath === ".zcode/config.json" && existsSync(dstPath)) {
+        skippedForeignClaim++;
+        continue;
+      }
       if (claim.pass !== VARIANT_ASSET_DIRS_PASS) {
         skippedForeignClaim++;
         continue;
@@ -9630,12 +9680,11 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
 // ── GRAFT→TRAIL MCP CORRECTIVE (migration marker: .trail/) ───────────────────
 console.log("--- GRAFT→TRAIL MCP CORRECTIVE ---");
 {
-  const trailMarker = join(projectDir, ".trail");
-  if (!existsSync(trailMarker)) {
-    console.log("  SKIP (no .trail/ migration marker — pre-migration project)");
-  } else {
+  {
     let correctedCount = 0;
+    const migratedToTrail = existsSync(join(projectDir, ".trail"));
     const isGraftEntry = (name: string, cfg: Record<string, unknown>): boolean => {
+      if (!migratedToTrail) return false;
       if (name === "graft") return true;
       const argv = [String(cfg.command ?? ""), ...((cfg.args as unknown[] | undefined) ?? []).map(String)].join(" ");
       return argv.includes("@nanonets/graft");
@@ -9646,28 +9695,55 @@ console.log("--- GRAFT→TRAIL MCP CORRECTIVE ---");
     // re-seeded), .gemini/settings.json (mcpServers object form), opencode.json
     // (mcp key, command ARRAY form — v1.96.0 revision after the co-price dry-run
     // showed the object-form pass missing its graft entry entirely)
-    for (const rel of [".mcp.json", ".gemini/settings.json", "opencode.json"]) {
+    for (const rel of [".agents/mcp.json", ".mcp.json", ".gemini/settings.json", "opencode.json"]) {
+      if (rel === ".mcp.json" && !selectedProfiles.includes("claude")) continue;
+      if (rel === ".gemini/settings.json" && !selectedProfiles.includes("antigravity")) continue;
       const abs = join(projectDir, rel);
-      if (!existsSync(abs)) continue;
+      if (!existsSync(abs)) {
+        if (rel === "opencode.json" || tombstoneSkip(rel, "CORRECTIVE", "GRAFT_TRAIL_MCP")) continue;
+        const seeded = addTrailJson("{}");
+        if (!dryRun) {
+          mkdirSync(dirname(abs), { recursive: true });
+          const tmp = `${abs}.trail-${process.pid}.tmp`;
+          writeFileSync(tmp, seeded);
+          renameSync(tmp, abs);
+        }
+        recordDecision(
+          rel,
+          "CORRECTIVE",
+          "GRAFT_TRAIL_MCP",
+          "UPDATE",
+          "Trail MCP registration added to absent config",
+          undefined,
+          "INFO",
+        );
+        correctedCount++;
+        continue;
+      }
       let doc: { mcpServers?: Record<string, Record<string, unknown>>; mcp?: Record<string, Record<string, unknown>> };
       try {
-        doc = JSON.parse(readFileSync(abs, "utf8"));
+        const original = readFileSync(abs, "utf8");
+        // Validate customized Trail entries before the migration edits anything.
+        if (rel !== "opencode.json") addTrailJson(original);
+        doc = JSON.parse(original);
       } catch {
         recordDecision(
           rel,
           "CORRECTIVE",
           "GRAFT_TRAIL_MCP",
-          "SKIP",
-          "unparseable JSON — left untouched (manual fix required)",
+          "CONFLICT",
+          "invalid JSON, unsupported server shape, or custom Trail registration — left untouched (manual review required)",
           undefined,
-          "WARN",
+          "ERROR",
         );
         continue;
       }
       const isOpencode = rel === "opencode.json";
-      const servers = isOpencode ? doc.mcp : doc.mcpServers;
-      if (!servers || typeof servers !== "object") continue;
+      let servers = isOpencode ? doc.mcp : doc.mcpServers;
+      if (!servers && !isOpencode) servers = doc.mcpServers = {};
+      if (!servers || typeof servers !== "object" || Array.isArray(servers)) continue;
       const isGraftArray = (name: string, cfg: Record<string, unknown>): boolean => {
+        if (!migratedToTrail) return false;
         if (name === "graft") return true;
         const arr = (cfg.command as unknown[] | undefined) ?? [];
         return arr.map(String).some((a) => a.includes("@nanonets/graft") || a === "graft");
@@ -9691,7 +9767,11 @@ console.log("--- GRAFT→TRAIL MCP CORRECTIVE ---");
         injected = true;
       }
       if (removed.length > 0 || injected) {
-        if (!dryRun) writeFileSync(abs, JSON.stringify(doc, null, 2) + "\n");
+        if (!dryRun) {
+          const tmp = `${abs}.trail-${process.pid}.tmp`;
+          writeFileSync(tmp, JSON.stringify(doc, null, 2) + "\n");
+          renameSync(tmp, abs);
+        }
         const detail = [
           removed.length ? `graft-era entries removed: ${removed.join(", ")}` : "",
           injected ? "trail entry injected (absent)" : "",
@@ -9715,19 +9795,37 @@ console.log("--- GRAFT→TRAIL MCP CORRECTIVE ---");
     }
 
     // TOML surface: .codex/config.toml — textual block surgery
-    {
+    tomlSurface: {
       const rel = ".codex/config.toml";
       const abs = join(projectDir, rel);
-      if (existsSync(abs)) {
-        const text = readFileSync(abs, "utf8");
+      if (
+        selectedProfiles.includes("codex") &&
+        (!existsSync(abs) ? !tombstoneSkip(rel, "CORRECTIVE", "GRAFT_TRAIL_MCP") : true)
+      ) {
+        const text = existsSync(abs) ? readFileSync(abs, "utf8") : "";
+        let ensured: string;
+        try {
+          ensured = addTrailToml(text);
+        } catch {
+          recordDecision(
+            rel,
+            "CORRECTIVE",
+            "GRAFT_TRAIL_MCP",
+            "CONFLICT",
+            "invalid TOML or custom Trail registration — manual review required",
+            undefined,
+            "ERROR",
+          );
+          break tomlSurface;
+        }
         const lines = text.split("\n");
         const out: string[] = [];
         let removedBlock = false;
         let skipBlock = false;
-        let hasTrail = /^\[mcp_servers\.trail\]/m.test(text);
+        const hasTrail = ensured === text;
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
-          if (/^\[mcp_servers\.graft\]/.test(line)) {
+          if (migratedToTrail && /^\[mcp_servers\.graft\]/.test(line)) {
             skipBlock = true;
             removedBlock = true;
             continue;
@@ -9747,7 +9845,12 @@ console.log("--- GRAFT→TRAIL MCP CORRECTIVE ---");
           injected = true;
         }
         if (removedBlock || injected) {
-          if (!dryRun) writeFileSync(abs, out.join("\n"));
+          if (!dryRun) {
+            mkdirSync(dirname(abs), { recursive: true });
+            const tmp = `${abs}.trail-${process.pid}.tmp`;
+            writeFileSync(tmp, out.join("\n"));
+            renameSync(tmp, abs);
+          }
           const detail = [
             removedBlock ? "graft block removed: [mcp_servers.graft]" : "",
             injected ? "trail block injected (absent)" : "",
@@ -9766,6 +9869,46 @@ console.log("--- GRAFT→TRAIL MCP CORRECTIVE ---");
             "clean — no graft-era entries, trail present",
             undefined,
             "INFO",
+          );
+        }
+      }
+    }
+    // ZCode prefers its project override over .agents/mcp.json when present.
+    // Do not create an override when absent, as that would hide the fallback.
+    {
+      const rel = ".zcode/config.json";
+      const abs = join(projectDir, rel);
+      if (existsSync(abs)) {
+        const before = readFileSync(abs, "utf8");
+        try {
+          const after = addTrailZcodeJson(before);
+          if (after !== before) {
+            if (!dryRun) {
+              const tmp = `${abs}.trail-${process.pid}.tmp`;
+              writeFileSync(tmp, after);
+              renameSync(tmp, abs);
+            }
+            recordDecision(
+              rel,
+              "CORRECTIVE",
+              "GRAFT_TRAIL_MCP",
+              "UPDATE",
+              "Trail MCP added to existing ZCode override",
+              undefined,
+              "INFO",
+            );
+            console.log(`  ${dryTag}CORRECTED: ${rel}  (Trail MCP added to existing ZCode override)`);
+            correctedCount++;
+          }
+        } catch {
+          recordDecision(
+            rel,
+            "CORRECTIVE",
+            "GRAFT_TRAIL_MCP",
+            "CONFLICT",
+            "invalid or customized ZCode Trail registration — manual review required",
+            undefined,
+            "ERROR",
           );
         }
       }
@@ -11457,8 +11600,9 @@ if (!dryRun) {
       engineVersion: extractScriptVersion(import.meta.path),
     };
     mkdirSync(join(projectDir, ".claude"), { recursive: true });
-    writeFileSync(
-      join(projectDir, ".claude", "last-upgrade-delivery.json"),
+    writeDeliveryManifestIfUnchanged(
+      deliveryManifestPath,
+      priorManifestBytes,
       JSON.stringify(manifestV2, null, 2) + "\n",
     );
     const errors = errorDecisions().length;
@@ -11530,6 +11674,12 @@ if (!dryRun) {
       console.log(`  ⚠️  could not compose the PR body (${String(err)}) — compose it from the manifest manually`);
     }
   } catch (err) {
+    if (err instanceof DeliveryManifestConflictError) {
+      console.error(
+        `  ERROR: delivery manifest changed or is locked; upgrade may be partially applied (${String(err)}). Review the working tree before retrying.`,
+      );
+      process.exit(1);
+    }
     console.log(`  ⚠️  could not write delivery manifest (${String(err)}) — /sync auto-E5 unavailable for this wave`);
   }
 }

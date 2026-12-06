@@ -1,6 +1,34 @@
 schema_version: "1.0"
 variant: co-security
 gates:
+  - id: DG-AUTH-01
+    title: "Verify authorization before covered engagement work."
+    stage: S1
+    decider_agent: pm
+    inputs:
+      - authorization_record
+      - engagement_scope
+    criteria:
+      - "The verify-authorization skill returns PASS for the exact scope and window, including delegated hub registry verification when applicable."
+      - "Missing, invalid, expired, out-of-scope, or unverified evidence blocks the covered action; a human verifies identity and authority when the skill requires it."
+      - "Apply any additional project-specific authorization requirements."
+    outcomes:
+      - proceed
+      - rework
+    record_kind: DEC
+  - id: DG-NETWORK-01
+    title: "Review published host port exposure."
+    stage: S2
+    decider_agent: pm
+    inputs:
+      - deployment_topology
+    criteria:
+      - "For each published host port, require a loopback binding or a decision record covering the exact service, host port, scope, rationale, and controls."
+      - "An unresolved binding or unmatched exception requires rework; record no published host ports as not applicable only with evidence."
+    outcomes:
+      - proceed
+      - rework
+    record_kind: DEC
   - id: DG-SECURITY-01
     title: "Report findings match the reconciled finding set exactly."
     stage: S2

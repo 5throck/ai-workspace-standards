@@ -44,11 +44,13 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.3.4
+- **Version**: 1.3.5
 - **Owner**: pm
 - **Last Updated**: 2026-12-02 (v1.3.3: deferred security findings use generic tickets and private-record pointers per ADR-0110.)
 - **Last Reviewer**: pm
 
 ## Changelog
+
+- **1.3.5** (2026-12-05): route project baselines to the delivered audit, and mark L0-only checks N/A; the consolidated baseline runner is workspace-only.
 
 - **1.3.1** (2026-09-26): prose fix — Antigravity fallback now references the meeting-facilitation skill instead of the retired `/meeting` slash command (T-20260926-027, spec 2026-09-26-meeting-command-retirement).

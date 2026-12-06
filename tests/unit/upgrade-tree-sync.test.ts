@@ -734,6 +734,55 @@ describe('upgrade-project.ts VARIANT ASSET DIRS claim routing (T-20260924-011)',
 // seed's server must still arrive.
 // ============================================================================
 describe('upgrade-project.ts MCP JSON MERGE (.agents/mcp.json, registry completeness R4.5)', () => {
+  test('ZCode project override retains its settings and receives Trail in dry-run and apply', () => {
+    const tmp = freshFromBaseline();
+    SHARED_DIRS.push(tmp);
+    mkdirSync(join(tmp, '.zcode'), { recursive: true });
+    const rel = '.zcode/config.json';
+    const original = JSON.stringify({ feature: true, mcp: { servers: { existing: { command: 'node' } } } });
+    writeFileSync(join(tmp, rel), original);
+    git(tmp, 'add', rel);
+    git(tmp, 'commit', '-q', '-m', 'zcode override');
+    const preview = runUpgrade(tmp, ['--dry-run']);
+    expect(preview.out).toContain('Trail MCP added to existing ZCode override');
+    expect(readFileSync(join(tmp, rel), 'utf8')).toBe(original);
+    const apply = runUpgrade(tmp);
+    expect(apply.out).toContain('Trail MCP added to existing ZCode override');
+    const config = JSON.parse(readFileSync(join(tmp, rel), 'utf8'));
+    expect(config.feature).toBe(true);
+    expect(config.mcp.servers.existing).toEqual({ command: 'node' });
+    expect(config.mcp.servers.trail).toEqual({ command: 'trail', args: ['mcp'], enabled: true });
+  });
+  test('custom Trail registration is refused before either merge or stash', () => {
+    const tmp = freshFromBaseline();
+    SHARED_DIRS.push(tmp);
+    mkdirSync(join(tmp, '.gemini'), { recursive: true });
+    const rel = '.gemini/settings.json';
+    const custom = JSON.stringify({ mcpServers: { trail: { command: '/custom/trail', args: ['mcp', '--brains'] } }, userSetting: true });
+    writeFileSync(join(tmp, rel), custom);
+    git(tmp, 'add', rel);
+    git(tmp, 'commit', '-q', '-m', 'custom trail');
+    for (const args of [['--dry-run'], []]) {
+      const result = runUpgrade(tmp, args);
+      expect(result.status).not.toBe(0);
+      expect(result.out).toContain('invalid or customized Trail MCP configuration requires review');
+      expect(readFileSync(join(tmp, rel), 'utf8')).toBe(custom);
+    }
+  });
+
+  test('dirty Trail configuration is refused before stash and left intact', () => {
+    const tmp = freshFromBaseline();
+    SHARED_DIRS.push(tmp);
+    const rel = '.mcp.json';
+    const custom = JSON.stringify({ mcpServers: { local: { command: 'node' } } });
+    writeFileSync(join(tmp, rel), custom);
+    for (const args of [['--dry-run'], []]) {
+      const result = runUpgrade(tmp, args);
+      expect(result.status).not.toBe(0);
+      expect(result.out).toContain('uncommitted configuration requires review');
+      expect(readFileSync(join(tmp, rel), 'utf8')).toBe(custom);
+    }
+  });
   test('apply-mode upgrade merges both MCP servers and logs the preserved project-only entry', () => {
     // v1.7.0: rides the shared codex apply run — its .agents/mcp.json scene is
     // exactly this project-only server registration (path-disjoint from the
@@ -760,15 +809,15 @@ describe('upgrade-project.ts MCP JSON MERGE (.agents/mcp.json, registry complete
     expect(out).not.toContain('COPIED: .agents/mcp.json');
   }, 300000);
 
-  test('dry-run: .codex/config.toml never appears with a verdict; a present project copy is silent', () => {
+  test('dry-run: customized codex config plans additive Trail registration without writing', () => {
     // v1.7.0: rides the shared codex dry-run (its .codex/config.toml scene is
     // exactly this present project copy).
     const { tmp, result } = useCodexDryRun();
     expect(result.status).toBe(0);
     const out = result.out;
-    // ADD_IF_MISSING on an existing file is a silent seed-only skip — no
-    // config.toml verdict line of any kind in the run output.
-    expect(out).not.toContain('config.toml');
+    // ADD_IF_MISSING does not overwrite this file. The Trail corrective reports
+    // its narrow additive plan and preserves the customized settings.
+    expect(out).toContain('CORRECTED: .codex/config.toml');
     // …and the customized project bytes are untouched (dry-run writes nothing).
     expect(readFileSync(join(tmp, '.codex', 'config.toml'), 'utf8')).toBe('[features]\ncodex_hooks = true\n');
   }, 300000);
