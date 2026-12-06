@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.14.0
+// @version 1.15.0
+// v1.15.0 (2026-12-06, DEC-20261206-03): the ticket.description cap is raised
+//           from 2000 to 3500 chars (multi-paragraph design/decision records
+//           exceed the upstream prose caps; archived T-20261113-002 is 3,271
+//           chars). upstream.symptom/repro caps stay 2000.
 // v1.14.0 (2026-12-02): optional content acknowledgement and override metadata.
 // v1.13.0 (2026-11-29, T-20261129-013 — spec
 //          docs/designs/2026-11-29-ticket-manual-description-design.md, DEC-20261129-002):
@@ -7,7 +11,7 @@
 //          manual tickets, written by `ticket.ts create --manual <title> --description
 //          "<text>"` and rendered by `ticket.ts show`. Additive-optional (the v1.10.0
 //          sev / v1.11.0 hub tolerance precedent): validated when present as a
-//          non-empty trimmed string of at most 2000 chars — the cap aligned with the
+//          non-empty trimmed string of at most 3500 chars (raised 2026-12-06, DEC-20261206-03; was 2000, aligned with the
 //          upstream prose fields (upstream.symptom 20-2000, upstream.repro <=2000),
 //          not blocked_reason's 500, because a description is multi-paragraph by
 //          intent (Q1 ruling); present-on-any-kind with no description-vs-upstream
@@ -447,13 +451,14 @@ export function validateTicket(obj: unknown): asserts obj is Ticket {
   // v1.13.0 (T-20261129-013, DEC-20261129-002): optional manual-ticket description,
   // validated when present on any kind (Q3: upstream tickets are kind manual, so the
   // rule reaches them too — no separate description-vs-upstream invariant). The cap
-  // aligns with the upstream prose fields (symptom 20-2000, repro ≤2000), not
-  // blocked_reason's 500, because a description is multi-paragraph by intent.
+  // v1.15.0 (2026-12-06, DEC-20261206-03): cap raised 2000 -> 3500. The upstream
+  // prose caps (symptom 20-2000, repro ≤2000) stay at 2000; a description is
+  // multi-paragraph design context and legitimately exceeds them.
   if (
     t.description !== undefined &&
-    (typeof t.description !== "string" || t.description.trim() === "" || t.description.length > 2000)
+    (typeof t.description !== "string" || t.description.trim() === "" || t.description.length > 3500)
   ) {
-    fail("ticket.description must be a non-empty string of at most 2000 chars");
+    fail("ticket.description must be a non-empty string of at most 3500 chars");
   }
   if (typeof t.attempts !== "number" || t.attempts < 0) fail("ticket.attempts must be a non-negative number");
   if (t.not_before !== undefined && (typeof t.not_before !== "string" || !ISO_DATE_PATTERN.test(t.not_before))) {

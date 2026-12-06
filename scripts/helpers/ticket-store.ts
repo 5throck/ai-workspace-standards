@@ -913,7 +913,7 @@ export interface CreateTicketInput {
    * (`--hub <name>`); optional, validated co-<slug> by the ticket schema. */
   hub?: string;
   /** v1.17.0 (T-20261129-013): multi-paragraph manual-ticket context
-   * (`--description "<text>"`); optional, validated (non-empty, ≤2000 chars)
+   * (`--description "<text>"`); optional, validated (non-empty, ≤3500 chars)
    * by the ticket schema when present. Written only by the manual CLI path. */
   description?: string;
 }

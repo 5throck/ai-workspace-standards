@@ -377,7 +377,7 @@ describe('loadCatalog + resolveServiceRef', () => {
 });
 
 // ── v1.17.0 description field (T-20261129-013 — manual-description design,
-//    DEC-20261129-002: Q1 cap 2000, Q3 upstream allowed) ────────────────────────
+//    DEC-20261129-002 / DEC-20261206-03: Q1 cap 3500, Q3 upstream allowed) ────────────────────────
 
 describe('createTicket description field (v1.17.0, T-20261129-013)', () => {
   test('create persists description and the written yaml round-trips through readTicket', () => {
@@ -417,15 +417,15 @@ describe('createTicket description field (v1.17.0, T-20261129-013)', () => {
     expect(raw).not.toMatch(/^description:/m);
   });
 
-  test('a 2001-char description is rejected and the message names the 2000 cap', () => {
+  test('a 3501-char description is rejected and the message names the 3500 cap', () => {
     expect(() =>
       createTicket(dir, {
         kind: 'manual',
         title: 'too long',
         priority: 'normal',
-        description: 'x'.repeat(2001),
+        description: 'x'.repeat(3501),
       }),
-    ).toThrow(/2000/);
+    ).toThrow(/3500/);
   });
 
   test('description alongside an upstream block is accepted (Q3: no description-vs-upstream invariant)', () => {
@@ -521,7 +521,7 @@ describe('ticket.ts CLI — manual --description + show (subprocess, T-20261129-
     }
   });
 
-  test('bare --description is a usage error; 2001 chars are rejected naming the cap', () => {
+  test('bare --description is a usage error; 3501 chars are rejected naming the cap', () => {
     const root = mkdtempSync(join(tmpdir(), 'ticket-desc-cli-'));
     try {
       mkdirSync(join(root, 'tickets', 'governance'), { recursive: true });
@@ -530,9 +530,9 @@ describe('ticket.ts CLI — manual --description + show (subprocess, T-20261129-
       expect(bare.code).toBe(1);
       expect(bare.err).toMatch(/--description requires a quoted value/);
 
-      const tooLong = runCli(['create', '--manual', 'too long', '--description', 'x'.repeat(2001)], root);
+      const tooLong = runCli(['create', '--manual', 'too long', '--description', 'x'.repeat(3501)], root);
       expect(tooLong.code).toBe(1);
-      expect(tooLong.err).toMatch(/2000/);
+      expect(tooLong.err).toMatch(/3500/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

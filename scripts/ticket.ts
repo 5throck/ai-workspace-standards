@@ -393,7 +393,7 @@ try {
         // v1.18.0 (T-20261129-013): --description carries the multi-paragraph
         // manual-ticket context as one quoted argv element (literal newlines are
         // fine — parseFlags binds any next token not starting with `--`). Shape
-        // (non-empty, ≤2000 chars) is enforced by validateTicket at the store.
+        // (non-empty, ≤3500 chars) is enforced by validateTicket at the store.
         // Same parser limitation as --result/--error: text whose first characters
         // are `--` cannot be passed (accepted, consistent with existing flags).
         // A bare --description (no value token) is a usage error, not a silent drop
