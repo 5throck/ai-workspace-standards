@@ -1,4 +1,17 @@
-// @version 2.76.0
+// @version 2.77.0
+// v2.77.0 (2026-12-06, design docs/designs/2026-12-06-country-asset-drift-gate-design.md):
+//          new root-only auto-activating gate — country-scoped asset / profile drift,
+//          placed after the upgrade-coverage arm. Spawns scripts/audit-country-assets.ts
+//          --json --no-strict when `Projects/` exists (scaffolded project and L1
+//          contexts have no fleet root and self-skip, so the delivered copy stays
+//          tier-neutral); each error finding becomes one Fail row, exit 2/unparseable
+//          output is fail-closed, and warnings (missing_expected_asset — a country
+//          project may opt out) stay informational. The class runs in BOTH directions:
+//          region-neutral projects carrying KR env keys pasted into the
+//          upgrade-preserved .env.sample zone, and a genuine KR project with no
+//          ACTIVE.md whose assets a cleanup removed. Runs on every invocation, so it
+//          gates both dev-sync step 3.9 (--spec-check --lifecycle-only) and qa-gate
+//          step 1.
 // v2.76.0 (2026-12-02): report ADR-0110 ticket content counts without matched text.
 // v2.75.0 (2026-11-29, U-20261129-007 — spec
 //          docs/designs/2026-11-29-snapshot-gate-domain-templates-discriminator-design.md):
@@ -4399,6 +4412,70 @@ if (fs.existsSync(path.join("scripts", "check-upgrade-coverage.ts"))) {
     );
   } else {
     Pass("Upgrade coverage gate: every effective template file keeps a delivery claim (strict checks clean)");
+  }
+}
+
+// ── Country-scoped asset / profile drift gate (design
+//    docs/designs/2026-12-06-country-asset-drift-gate-design.md) ──────────────
+// Root-only auto-activating fleet gate: runs only where the fleet checkout root
+// exists (`Projects/`), so L1 template and L3 project contexts (no Projects/)
+// self-skip and the delivered audit stays tier-neutral. The 2026-12 fleet drift
+// ran in BOTH directions: KR env keys pasted into the upgrade-preserved
+// `.env.sample` zone of region-neutral projects (Direction A), and a genuine KR
+// project with no ACTIVE.md whose assets a cleanup removed (Direction B) — the
+// scaffold pruner cannot see the preserved zone and upgrade only prunes the
+// template tree, so nothing detected either. scripts/audit-country-assets.ts is
+// the detector and owns all semantics (registry SSOT, profile parsing, judging);
+// this arm only maps its report. Fail-closed: exit 2 / unparseable output is a
+// Fail. Each error finding is one Fail row (sole-increment rule). Warnings are
+// informational and never fail — a country project may legitimately opt out of
+// a registered asset. Spawned with --no-strict so findings map to rows instead
+// of an early exit code; the JSON report is the machine surface.
+if (fs.existsSync("Projects") && fs.existsSync(path.join("scripts", "audit-country-assets.ts"))) {
+  const { status, stdout, stderr } = spawnSync(
+    "bun",
+    ["scripts/audit-country-assets.ts", "--root", "Projects", "--json", "--no-strict"],
+    { encoding: "utf-8" },
+  );
+  if (status === 2 || status === null || !stdout) {
+    if (stderr) console.error(stderr);
+    Fail(
+      "Country-asset drift gate failed with an operational error — run bun scripts/audit-country-assets.ts --root Projects",
+    );
+  } else {
+    interface CountryAssetReport {
+      projects?: Array<{
+        name: string;
+        findings: Array<{ code: string; severity: string; asset: string; path: string; message: string }>;
+      }>;
+      summary?: { projects: number; errors: number; warnings: number };
+    }
+    let countryReport: CountryAssetReport | null = null;
+    try {
+      countryReport = JSON.parse(stdout) as CountryAssetReport;
+    } catch {
+      countryReport = null;
+    }
+    if (countryReport === null || !countryReport.summary) {
+      Fail(
+        "Country-asset drift gate produced unparseable output — run bun scripts/audit-country-assets.ts --root Projects",
+      );
+    } else {
+      const errorRows = (countryReport.projects ?? []).flatMap((project) =>
+        project.findings
+          .filter((finding) => finding.severity === "error")
+          .map((finding) => `${project.name}: ${finding.code} (${finding.asset} @ ${finding.path})`),
+      );
+      if (errorRows.length > 0) {
+        for (const row of errorRows) Fail(`Country-asset drift: ${row}`);
+      } else if (countryReport.summary.warnings > 0) {
+        Pass(
+          `Country-asset drift gate: 0 errors across ${countryReport.summary.projects} project(s); ${countryReport.summary.warnings} informational missing_expected_asset warning(s) (opt-out tolerated)`,
+        );
+      } else {
+        Pass(`Country-asset drift gate: ${countryReport.summary.projects} project(s) clean`);
+      }
+    }
   }
 }
 

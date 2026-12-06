@@ -34,6 +34,27 @@ run ends with one `TEST-RUN-SUMMARY` line — the exit code stays the verdict.
 
 ### Everyday Development Scripts (Tier 2 —`bun run <script>`)
 
+#### `audit-country-assets.ts`
+**Purpose**: Read-only fleet gate for country-scoped asset / profile drift (design
+docs/designs/2026-12-06-country-asset-drift-gate-design.md). Reads the asset registry
+from `docs/workspace-schema.json` -> `country_scoped_assets` (skills / scripts / env /
+dirs / agents — nothing hardcoded) and each project's jurisdiction from
+`docs/countries/ACTIVE.md` (both fleet formats; explicit neutrality is a state distinct
+from a missing file). Fires in both directions: assets present without a matching
+profile (`asset_without_profile`), a profile country that disagrees with an asset
+(`asset_country_mismatch`), and — the co-safety case — no `ACTIVE.md` while scoped
+assets exist (`profile_missing_with_assets`, which makes the operator choose neutral
+remove vs. country-scoped record instead of deciding for them). Registered assets absent
+from a matching-country project are warnings (`missing_expected_asset`) and never fail.
+`docs/countries/<CC>.md` is profile knowledge, not an asset, and is never flagged. Env
+findings name the key and file only; values are never printed.
+**Usage**: `bun scripts/audit-country-assets.ts [--root <dir>] [--project <name>]... [--json] [--strict | --no-strict]`
+(default strict: exit 1 on error findings; `--no-strict` reports and exits 0; exit 2 =
+usage/internal error)
+**Runs automatically**: every root `audit.ts` invocation (v2.77.0 arm, gated on
+`Projects/` + the script existing — scaffolded project contexts skip cleanly), which
+covers `dev-sync` step 3.9 and `qa-gate` step 1
+
 #### `resync-audit.ts`
 **Purpose**: Provenance audit of uncommitted content in Projects/co-* (project-resync skill Step 0).
 Classifies dirty/untracked files as STALE-RESIDUE (equals a current L0/L1/L2 source, or an older

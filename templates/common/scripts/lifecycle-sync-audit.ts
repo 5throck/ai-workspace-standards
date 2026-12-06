@@ -24,12 +24,21 @@
  *   bun scripts/lifecycle-sync-audit.ts --json
  *   bun scripts/lifecycle-sync-audit.ts --fix
  *
+ * v1.25.0 (2026-12-06, design docs/designs/2026-12-06-country-asset-drift-gate-design.md):
+ *          Check X's INTENTIONAL_CROSS_REFS gains `audit:audit-country-assets` — the
+ *          new country-scoped asset / profile drift gate lives in audit.ts behind an
+ *          existsSync guard on BOTH the L0-only auditor and the fleet root `Projects/`,
+ *          so a delivered copy in an L1 template or L3 project never executes it (the
+ *          script does not exist there and there is no fleet to scan). Same
+ *          existsSync-guarded cross-ref class as audit:check-upgrade-coverage.
+ *          Detection semantics unchanged.
+ *
  * v1.22.0 (2026-11-16, T-20261114-009 item 4 — spec
  *          docs/designs/2026-11-16-governance-batch-design.md): Check I consumes the
  *          governance-hook presence arm (lib/hook-dedupe.ts v1.3.0) — missing and
  *          matcher-mismatch findings report at ERROR level.
  *
- * @version 1.24.2
+ * @version 1.25.0
  * v1.24.2 (2026-12-05, CodeQL js/incomplete-sanitization): the registry-row version
  *          regex now escapes all regex metacharacters in registryVersion, not just dots.
  * v1.24.1 (2026-12-02, U-20261201-002 — spec
@@ -1606,6 +1615,7 @@ const INTENTIONAL_CROSS_REFS = new Set([
   "audit:sync-template-deps", // audit.ts: string mention in FAIL fix hint only; checkTemplateDependencyMirror skips entirely when templates/common/package.json is absent (L1/L3)
   "upgrade-project:validate-variant-readiness", // upgrade-project.ts: Variant Readiness Gate is existsSync-guarded — the gate runs only at a workspace root where the L0 validator exists (surfaced when the L1 copy caught up to v1.18.0)
   "audit:check-upgrade-coverage", // audit.ts: upgrade coverage gate (ADR-0073) is existsSync-guarded — the checker is L0-only and the gate self-skips when scripts/check-upgrade-coverage.ts is absent (L1/L3 projects)
+  "audit:audit-country-assets", // audit.ts: country-scoped asset / profile drift gate (v2.77.0, design 2026-12-06-country-asset-drift-gate-design.md) is existsSync-guarded on BOTH the L0-only auditor and the fleet root Projects/ — only a workspace checkout runs it; L1/L3 copies have neither and self-skip
 ]);
 
 function runCheckX(): SyncIssue[] {
