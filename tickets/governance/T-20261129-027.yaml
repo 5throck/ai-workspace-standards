@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-027
+fingerprint: sha256:cfe8de9a09cb7a00f2545a1b7f2fb3e42911e3c81a441dc6b0df397af3b2bfaf
 kind: manual
 title: >-
   Fleet READMEs are scaffold-era snapshots with no refresh mechanism: delivery

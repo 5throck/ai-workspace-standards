@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: U-20261130-001
+fingerprint: sha256:a92b3d2e497b7cdb35799ddc99b69b96c584b8afa0f92298e20830f43ab7ada5
 kind: manual
 title: Upstream request from co-abap-plugin
 priority: normal

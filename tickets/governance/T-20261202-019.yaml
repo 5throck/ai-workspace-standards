@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-019
+fingerprint: sha256:7da7c55407d14db7303cd18a30809f7f12e3dbf6ea5d49185bc9e8425234839a
 kind: manual
 title: >-
   scripts/adopt-project.ts (about lines 661, 705, 1153-1162, 1293) still runs

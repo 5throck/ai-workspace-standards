@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261203-005
+fingerprint: sha256:a14c68544c97fd9e4da2c4239ca8ebdbf3b92991328b0a11adbc20343c4c8cae
 kind: manual
 title: >-
   co-architect delivery conflicts: scripts/dependency-audit.ts (blocks the

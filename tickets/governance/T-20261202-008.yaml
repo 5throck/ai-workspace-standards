@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-008
+fingerprint: sha256:52552be9e4d0b2f0ed3d529f9fe0b5e4304852e5babb13391bd7dd9d970b77e2
 kind: manual
 title: >-
   co-safety: render missing .gemini/commands/*.toml (7 command parity gaps) and

@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-016
+fingerprint: sha256:1b519e713d46309c9d61870aadb9847e28ccf6b8e3425aca4aa86f42f0acb73e
 kind: manual
 title: >-
   co-game: wire root tests/ + projects/*/tests via ADR-0106 test-suites.json and

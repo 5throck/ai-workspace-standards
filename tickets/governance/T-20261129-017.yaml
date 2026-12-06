@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-017
+fingerprint: sha256:78dc2474640029aed10e819518cb34962526cbc1d48d36ab9e507f980171b763
 kind: manual
 title: >-
   co-newbiz 0.32.2 wave SKIP (2026-11-29 nightly): dry-run exit 1, decision log

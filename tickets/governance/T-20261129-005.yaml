@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-005
+fingerprint: sha256:28cdb7077942e65ff53b5bf297f677e78ea99744ed8184ce4aea8a43a4937b41
 kind: manual
 title: >-
   Dispatch co-newbiz: PM triage of approved UI spec queue

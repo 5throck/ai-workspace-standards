@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-029
+fingerprint: sha256:2732c24e36592cdd41515a92d9ceb1ecf9b3991443d0bf85484e6d3ee203a8b2
 kind: manual
 title: >-
   tickets/governance/.ticket-lock.flock missing from .gitignore (PR #2256

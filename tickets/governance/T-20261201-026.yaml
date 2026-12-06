@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-026
+fingerprint: sha256:b19b25353ad7ab5182e3c6eefd21b250fffe932ece557c026ed8bf1914d39081
 kind: manual
 title: >-
   SEV1 incident record: co-work public main re-contaminated by pre-scrub lineage

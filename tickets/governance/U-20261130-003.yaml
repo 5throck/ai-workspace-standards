@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: U-20261130-003
+fingerprint: sha256:10f5d84a807eb4e3d20418a5ee2523110547061a7eab55ecb1d3a4b172d6fabb
 kind: manual
 title: Upstream request from co-export
 priority: normal

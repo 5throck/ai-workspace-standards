@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-009
+fingerprint: sha256:9ccc8a272063453617f38027d6052e7c94368e6e7cb2bfe4ea9f7b74d520cec9
 kind: manual
 title: >-
   co-consult: gtms spec status drift — registry=draft vs design doc=built: fleet

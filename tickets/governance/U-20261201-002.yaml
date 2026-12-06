@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: U-20261201-002
+fingerprint: sha256:3cbb311c635d34e7b04a8fa89486b8656da7a08e35280b240885d7126011745a
 kind: manual
 title: Upstream request from co-architect
 priority: normal

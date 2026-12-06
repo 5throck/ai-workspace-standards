@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261205-003
+fingerprint: sha256:9981fba075a502318532541e40298fa8dbc4e5e6edf11332f4524cae0dce6517
 kind: manual
 title: prompt-integrity drift on automation-599d872c (cannot-verify)
 priority: urgent

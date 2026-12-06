@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-013
+fingerprint: sha256:b874659ad618ecf8b6d4a38c238f58b46502a7bf5f5ca7aa69df8b6f2c3a910e
 kind: manual
 title: >-
   co-architect: implement design-system instantiation Phases 0-3 per approved

@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-023
+fingerprint: sha256:0659785e0a9d0e23cbfc73c9774b4f57fc8a58aacabfb75660ed9f6365d72ba1
 kind: manual
 title: >-
   STEP I co-safety: template agents/safety-workflow-manager.md v1.1.3 ships

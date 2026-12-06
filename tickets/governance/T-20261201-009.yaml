@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-009
+fingerprint: sha256:4b88f95836d0ff367422332230fa7b0f244df3473442555b2fe25cf055493c08
 kind: manual
 title: >-
   validator-hardening: co-develop package.json test script skips unit suite

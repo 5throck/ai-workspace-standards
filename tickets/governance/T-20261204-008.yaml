@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261204-008
+fingerprint: sha256:386181f73b3c3a5ec1a907e3ecfed43dd6f968e0dda8c524625a167d77b400ba
 kind: manual
 title: >-
   co-design: delivered design-lint gate + playground token-contract test block

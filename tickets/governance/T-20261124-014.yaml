@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261124-014
+fingerprint: sha256:d7298133aa4da1195d85e9330b74c5d47215f4c4157016d38247061ee9c7b7c5
 kind: manual
 title: >-
   Private-repository GitHub Actions still fail at startup. T-20261123-007 was

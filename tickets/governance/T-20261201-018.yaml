@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-018
+fingerprint: sha256:1fd1e63ba281faf2216dd8d95f65b09db73ff07363bf7a1e0dbaa6b6bd937a9e
 kind: manual
 title: >-
   co-game: extend Pac-Man a11y baseline variant-wide (template, ECS event bus,

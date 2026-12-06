@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-003
+fingerprint: sha256:ad3b1a12e85f5ed9123bf0b892a837d9e10d1ad265627b1a8aab4bd9985e2576
 kind: manual
 title: >-
   CHANGELOG structure housekeeping: root lacks [Unreleased] header;

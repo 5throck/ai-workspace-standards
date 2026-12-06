@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-006
+fingerprint: sha256:75a550177c05c1c268bc0f7c95d9edb9c1778877e388a9657ed91c6ca8368b72
 kind: manual
 title: >-
   Add upgrade-policy claims for toolchain.json/.tool-versions BEFORE next

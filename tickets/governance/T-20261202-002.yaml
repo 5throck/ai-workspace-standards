@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-002
+fingerprint: sha256:0a1c2e9d161c8c4a5de0e3e553c3a01e2e63ebefb813f9caf0cb3650fe93286c
 kind: manual
 title: >-
   co-export: point package.json test script to bun scripts/test-runner.ts all

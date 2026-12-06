@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-024
+fingerprint: sha256:2a62f1f5e0eeb8219741522e8426ffc21bde90690853a9c920dcb4aba5325316
 kind: manual
 title: >-
   dev-sync gate 4.88 (a spawned child mutated the repository git config) fires

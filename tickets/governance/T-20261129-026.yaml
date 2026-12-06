@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-026
+fingerprint: sha256:cbe6ae1d363df9876dc37e923509bbe814cbb02a4683b18eed317bef8dbdd9c6
 kind: manual
 title: >-
   Windows CI EBUSY flake in memory-union-verify.test.ts teardown (line ~52):

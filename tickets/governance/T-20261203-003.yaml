@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261203-003
+fingerprint: sha256:06bb9111968b5f8d47e6e4c4154221b207a6a2242fdacc6d96c70f1298b840fb
 kind: manual
 title: >-
   agents/i18n-specialist.md reports an equal-version CONFLICT

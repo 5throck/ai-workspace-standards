@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261204-006
+fingerprint: sha256:2b09ca84c45b4314554490c83e8a27db9bc3989e684a080a9e1985ab927cc665
 kind: manual
 title: >-
   Delivered project-review skill's related_skills references undelivered skills

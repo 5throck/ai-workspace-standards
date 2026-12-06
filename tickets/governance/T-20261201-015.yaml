@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-015
+fingerprint: sha256:047dc3863779dc5636884b2f6e78df5448e8ca969d7c13cc018c4bbe7a17041d
 kind: manual
 title: >-
   STEP I co-abap #267 verify finding [conflict-overwritten]

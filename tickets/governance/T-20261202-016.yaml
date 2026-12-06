@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-016
+fingerprint: sha256:0ece5c2a6da30c0ea9387b14c449840072f6a59cfb84aeca25e02957812a9f90
 kind: manual
 title: >-
   co-abap: escape literal U+FEFF in scripts/dispatch-parallel.ts:166 and align

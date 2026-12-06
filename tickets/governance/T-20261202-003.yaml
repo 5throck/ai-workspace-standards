@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-003
+fingerprint: sha256:3bb04906523d8c38ffb65099d178ddf5e1d331cbd1d35e75547d1fc18aac2d04
 kind: manual
 title: 'co-export: fill remaining scaffold placeholders in docs/project.md'
 priority: low

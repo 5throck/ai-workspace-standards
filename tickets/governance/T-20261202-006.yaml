@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-006
+fingerprint: sha256:edc015f175a2e2b48348ceddeac5a7fa529952a215e85c012594acba0eefb3a6
 kind: manual
 title: 'co-price: fill remaining scaffold placeholders in docs/project.md'
 priority: low

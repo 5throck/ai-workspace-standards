@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-005
+fingerprint: sha256:3903e5f7a4267f5bab11e322de28ece6c97b3c3ea0fa81eb0e6ed3d578b68fcd
 kind: manual
 title: >-
   skill-graph-compat.ts frontmatterVersion folds only CRLF — align with

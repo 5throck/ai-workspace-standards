@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261206-002
+fingerprint: sha256:fa87de2e44e190154b55ee36b532aaec8c1f85cfca0550501ab53b8adea921e0
 kind: manual
 title: >-
   Lift co-newbiz test opt-out (T-20261129-017) once template-side python

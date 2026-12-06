@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-006
+fingerprint: sha256:1e14fced7bcf129a067fbe1e6472e03c7641b404693ee1981cd4ec97cd452358
 kind: manual
 title: >-
   Adjudicate missing variant.json in co-hr, co-news, co-abap-plugin — template
