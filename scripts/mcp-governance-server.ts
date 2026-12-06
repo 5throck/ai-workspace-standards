@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-completion-evidence-design.md
+//          §3.3/amendment §13): the `ticket` tool's move action forwards completion
+//          evidence — optional `evidence: string[]` becomes repeated `--evidence`
+//          arguments on the `ticket.ts move` argv. Without this the MCP close path
+//          inherited the CLI gate but had no way to satisfy it, so a `done` move
+//          through MCP would be refused outright under TICKET_EVIDENCE_MODE=enforce.
+//          Read actions and every other allowlist are unchanged.
 // v1.0.0 (2026-09-25, T-20260925-009 — spec
 //          docs/designs/2026-09-25-mcp-governance-server-design.md):
 //          initial — stdio MCP server (newline-delimited JSON-RPC 2.0,
@@ -106,6 +113,14 @@ function buildArgv(name: string, args: Record<string, unknown>): string[] | stri
         if (typeof args.result !== "string") return "ticket move result must be a string";
         argv.push("--result", args.result);
       }
+      // v1.2.0: completion evidence is a repeated flag; reject a malformed shape
+      // here rather than letting argv drift.
+      if (args.evidence !== undefined) {
+        if (!Array.isArray(args.evidence) || args.evidence.some((e) => typeof e !== "string")) {
+          return "ticket move evidence must be an array of strings";
+        }
+        for (const entry of args.evidence) argv.push("--evidence", entry as string);
+      }
       return argv;
     }
     return `ticket action must be one of: ${[...TICKET_READ_ACTIONS, "move"].join(", ")}`;
@@ -184,6 +199,12 @@ const TOOLS = [
         id: { type: "string", description: "Ticket id, e.g. T-20260925-010 (move only)" },
         status: { type: "string", enum: [...TICKET_STATUSES], description: "Target status (move only)" },
         result: { type: "string", description: "Result note recorded on the move (move only)" },
+        evidence: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            'Completion evidence for a done move: one entry per executed check, formatted "<check> → <outcome>" (move only)',
+        },
       },
       required: ["action"],
     },

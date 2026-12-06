@@ -162,7 +162,7 @@ Governance tickets carry generic wording or an opaque `PRIV-` pointer only; foll
 
 Deferred governance decisions (e.g. an ADR's soak-period gate) are tracked as `kind: manual` tickets with an optional `not_before` date — see `docs/designs/2026-08-16-governance-backlog-design.md` (workspace-root-only design doc) (workspace-root-only design doc). When `bun scripts/ticket.ts list --ready --kind manual` surfaces a ticket (at session start or during the Weekly Health Check, [docs/context.md](docs/context.md) and [§9.1](docs/context.md)):
 
-- If it's a pure decision (approve/reject), PM reviews and moves it (`bun scripts/ticket.ts move <id> review`, then `done`) — no specialist dispatch needed.
+- If it's a pure decision (approve/reject), PM reviews and moves it (`bun scripts/ticket.ts move <id> review`, then `bun scripts/ticket.ts move <id> done --result "<ruling>" --evidence "<check> → <outcome>"`) — evidence names what justified the close (the review finding or the DEC id it lands) — no specialist dispatch needed.
 - If acting on it requires implementation work, PM dispatches through the normal PM Gateway path (§3.1–§3.5) like any other task — no new mechanism. If the item is independent of other in-flight work and Agent Teams is enabled for the session, PM may dispatch it as a parallel teammate instead of sequentially.
 
 

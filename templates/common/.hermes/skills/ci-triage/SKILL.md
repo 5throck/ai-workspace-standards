@@ -11,8 +11,8 @@ description: >
   a scaffold or upgrade command errors; a weekly-health-check ci-failure
   issue needs triage.
 owner: pm
-version: 0.2.1
-last_reviewed: 2026-11-26
+version: 0.2.2
+last_reviewed: 2026-12-06
 prerequisites: []
 metadata:
   type: process
@@ -114,8 +114,8 @@ it is merged with green checks. Proven procedure (2026-10-04 wave, PRs #1376-#13
 4. **GitHub-side stale states**: a CONFLICTING/DIRTY verdict that local
    `git merge-tree --write-tree` contradicts is usually a stale mergeability cache —
    update the branch (which re-computes it) instead of hand-resolving phantom conflicts.
-5. Close the PR's governance tickets (`move <id> done --result "Delivered via PR #N…"`)
-   and land the closure through `/sync`.
+5. Close the PR's governance tickets (`move <id> done --result "Delivered via PR #N…" --evidence "<check> → <outcome>"`)
+   and land the closure through `/sync` — evidence lists the checks that proved the fix (the validator/test command you re-ran).
 
 ## Escalation
 
