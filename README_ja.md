@@ -13,6 +13,12 @@ sync_version: 4
 
 このリポジトリは、ワークスペースルート以下のすべてのプロジェクトで使用される共有ワークスペース標準を定義します。ワークスペースルート（Windows: `C:\git` · macOS/Linux: `~/git`）として直接クローンするよう設計されており、すべてのプロジェクトが同じAI動作、ワークフロー、品質ルールを自動的に継承します。
 
+## 🎥 動画概要
+
+[![co-workspace — 動画概要](https://i.ytimg.com/vi/q_creOFes7I/hqdefault.jpg)](https://www.youtube.com/watch?v=q_creOFes7I)
+
+[SungHyuk Park](https://www.youtube.com/@SungHyukPark1997) による **co-workspace** の動画紹介です。
+
 ---
 
 ## これは何ですか？
@@ -413,4 +419,4 @@ AGPL-3.0 - [LICENSE](LICENSE)を参照
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-11-30*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-06*

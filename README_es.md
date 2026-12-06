@@ -13,6 +13,12 @@ sync_version: 4
 
 Este repositorio define los estándares compartidos del espacio de trabajo utilizados por cada proyecto bajo la raíz del workspace. Está diseñado para ser clonado directamente como la raíz del espacio de trabajo (`C:\git` en Windows · `~/git` en macOS/Linux) para que todos los proyectos hereden automáticamente el mismo comportamiento de la IA, flujo de trabajo y reglas de calidad.
 
+## 🎥 Resumen en video
+
+[![co-workspace — resumen en video](https://i.ytimg.com/vi/q_creOFes7I/hqdefault.jpg)](https://www.youtube.com/watch?v=q_creOFes7I)
+
+Una introducción en video a **co-workspace** por [SungHyuk Park](https://www.youtube.com/@SungHyukPark1997).
+
 ---
 
 ## ¿Qué es esto?
@@ -410,4 +416,4 @@ AGPL-3.0 - ver [LICENSE](LICENSE)
 
 ---
 
-*Mantenido por [@5throck](https://github.com/5throck) · Última Actualización: 2026-09-27*
+*Mantenido por [@5throck](https://github.com/5throck) · Última Actualización: 2026-12-06*
