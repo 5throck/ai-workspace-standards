@@ -147,6 +147,14 @@ All numeric outputs in deliverables (aggregations, statistics, percentages, metr
 
 ---
 
+## Sensitive Content (binding)
+
+- Never write security-sensitive detail into tracked files: ADRs, design docs, memory logs, PR text, commit messages, reports, comments.
+- Record such detail only in the owner's private store outside every repository (`~/.private/<topic>/`) plus the local gitignored run log; cite an opaque `PRIV-YYYYMMDD-NN` pointer in tracked text instead.
+- When in doubt, treat material as sensitive and ask the owner before writing it anywhere. See ADR-0112.
+
+---
+
 ## Git / PR Workflow
 <!-- intentional-duplicate: workspace standards §3 — maintained locally for AI context proximity; source: docs/constitution/03-pr-workflow.md; hash: a1be51db -->
 

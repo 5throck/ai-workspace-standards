@@ -627,7 +627,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 <!-- COMMON-CONTEXT:END -->
 
 ---
-*co-abap.context.md version: 1.5 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.4 — Antigravity project MCP file `.agents/mcp_config.json` added (ADR-0111 PR-B); previous: 1.3 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.2 — Data Access Rules DA-1..DA-8 restored (upstream request U-20261112-016; added 2026-10-10 at v1.1 in the source project and dropped by the 0.18.0 upgrade wave); vsp binary facts corrected to the pinned 2.60.0 install; ghost sync-mcp.ts registry row removed; migrated 2026-08-15*
+*co-abap.context.md version: 1.6 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 1.5 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.4 — Antigravity project MCP file `.agents/mcp_config.json` added (ADR-0111 PR-B); previous: 1.3 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.2 — Data Access Rules DA-1..DA-8 restored (upstream request U-20261112-016; added 2026-10-10 at v1.1 in the source project and dropped by the 0.18.0 upgrade wave); vsp binary facts corrected to the pinned 2.60.0 install; ghost sync-mcp.ts registry row removed; migrated 2026-08-15*
 *Source project: co-abap*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
@@ -637,4 +637,6 @@ Key rules:
 - Git hook scripts in `.githooks/` remain Unix shell (`.sh`) for git compatibility
 - All text files saved as **UTF-8 (without BOM)**
 - Commit messages and PR artifacts in **English only**
+- Tests run through one entry point: `bun run test` → `bun scripts/test-runner.ts all`, the same selection CI and `/sync` execute. The runner fails closed — a suite that discovers zero tests exits 1 with `result=no-tests`, never a silent pass. A test that depends on an OS declares it in the file name (`<name>.win32.test.ts`, `.darwin.`, `.linux.`), and a project may declare suites in `test-suites.json` (quarantine needs `path`, `ticket`, `reason`, and an `expires` date at most 60 days out).
+- Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->

@@ -237,7 +237,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 ---
 
-*co-game.context.md version: 2.3 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 2.2 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 2.1 — Phase 5 finalization wording: `/sync` is dispatched to `automation-engineer`; previous: 2.0 — updated for game development project*
+*co-game.context.md version: 2.4 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 2.3 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 2.2 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 2.1 — Phase 5 finalization wording: `/sync` is dispatched to `automation-engineer`; previous: 2.0 — updated for game development project*
 
 ## Template Provenance
 
@@ -254,4 +254,6 @@ Key rules:
 - Git hook scripts in `.githooks/` remain Unix shell (`.sh`) for git compatibility
 - All text files saved as **UTF-8 (without BOM)**
 - Commit messages and PR artifacts in **English only**
+- Tests run through one entry point: `bun run test` → `bun scripts/test-runner.ts all`, the same selection CI and `/sync` execute. The runner fails closed — a suite that discovers zero tests exits 1 with `result=no-tests`, never a silent pass. A test that depends on an OS declares it in the file name (`<name>.win32.test.ts`, `.darwin.`, `.linux.`), and a project may declare suites in `test-suites.json` (quarantine needs `path`, `ticket`, `reason`, and an `expires` date at most 60 days out).
+- Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
