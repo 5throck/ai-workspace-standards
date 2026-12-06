@@ -99,6 +99,18 @@ describe("billing evidence", () => {
     expect(detectWall([], {}, [billingAnnotation])).toBeNull();
   });
 
+  test("a skipped job beside never-started jobs does not break wall detection", () => {
+    const jobs: Record<string, Job[]> = {
+      "10": [
+        { id: 100, name: "Unit Tests", runner_id: 0, status: "completed", conclusion: "failure", steps: [] },
+        { id: 101, name: "Unit Tests (os)", runner_id: null ?? undefined, status: "completed", conclusion: "skipped", steps: [] },
+      ],
+    };
+    const w = detectWall(wallRuns, jobs, [billingAnnotation]);
+    expect(w).not.toBeNull();
+    expect(w!.neverStartedJobNames).toEqual(["Unit Tests"]);
+  });
+
   test("a run with a real runner is not a wall", () => {
     const jobs: Record<string, Job[]> = { "10": [{ id: 100, runner_id: 7, steps: [{ name: "run" }] }] };
     expect(detectWall(wallRuns, jobs, [billingAnnotation])).toBeNull();

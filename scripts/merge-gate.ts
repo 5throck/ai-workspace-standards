@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.0.2
+ * @version 1.0.3
+ * v1.0.3 (2026-12-06, live composite run): a billing-blocked run also carries a `skipped` job (Unit Tests (os), runner_id null); v1.0.2 required EVERY job to be never-started, so the wall stayed undetected. Skipped jobs are now excluded from the never-started test and from the exempt-name set.
  * v1.0.2 (2026-12-06, live gh CLI): `gh pr view` does not expose `baseRepository`; request only valid fields and derive the base owner from --repo, with the head owner from `headRepositoryOwner`. The first live gate run died on the invalid field.
  * v1.0.1 (2026-12-06, live billing wall on co-security PR #186): accept a `failure` workflow run whose jobs all carry runner_id 0 and zero steps as never-started wall evidence (GitHub does not always report `startup_failure`), and exempt those check-run names from the started-red arm. A check that actually ran still refuses.
  * @status active
@@ -175,11 +176,15 @@ export function detectWall(
     // zero steps). Accept both conclusions and require the job shape.
     if (run.conclusion !== "startup_failure" && run.conclusion !== "failure") continue;
     const jobs = jobsByRun[String(run.id)] ?? [];
-    if (jobs.length === 0) continue;
-    const neverStarted = jobs.every((j) => (j.runner_id ?? -1) === 0 && (j.steps?.length ?? 0) === 0);
+    // A composite run can carry a `skipped` job (runner_id null) beside the
+    // billing-blocked ones; a skipped job was never meant to run, so exclude
+    // it from the never-started test. At least one non-skipped job must exist.
+    const relevant = jobs.filter((j) => (j.conclusion ?? "") !== "skipped");
+    if (relevant.length === 0) continue;
+    const neverStarted = relevant.every((j) => (j.runner_id ?? -1) === 0 && (j.steps?.length ?? 0) === 0);
     if (neverStarted) {
-      neverStartedRuns.push({ id: run.id, name: run.name ?? String(run.id), jobCount: jobs.length });
-      for (const j of jobs) if (j.name) neverStartedJobNames.add(j.name);
+      neverStartedRuns.push({ id: run.id, name: run.name ?? String(run.id), jobCount: relevant.length });
+      for (const j of relevant) if (j.name) neverStartedJobNames.add(j.name);
     }
   }
   if (billingAnnotations.length === 0 || neverStartedRuns.length === 0) return null;
