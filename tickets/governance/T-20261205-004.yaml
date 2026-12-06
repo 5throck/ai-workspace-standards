@@ -30,7 +30,7 @@ description: >-
   re-run bun scripts/verify-prompt-integrity.ts --no-ticket and expect match;
   (2) track the vendor WAL read limitation. Priority lowered from urgent to
   normal by the user; status stays backlog.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-05T09:37:19.723+09:00'
 history:
@@ -42,5 +42,17 @@ history:
     actor: user
     from: urgent
     to: normal
-result: null
+  - at: '2026-12-06T22:51:50.233+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-06T22:51:50.262+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-06T22:51:50.292+09:00'
+    from: review
+    to: done
+result: >-
+  Live automation prompt updated to the ratified v7 snapshot (sha256 f45379fc…);
+  verify-prompt-integrity reports 2/2 match. Duplicate prompt-integrity drift
+  ticket closed.
 error: null
