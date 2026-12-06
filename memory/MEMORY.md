@@ -8,6 +8,7 @@
 |------|---------|
 | [2026-12-06](2026-12-06.md) | fix(co-work): bump ppt-master-adapter to 1.0.2 and align VERSION const |
 | [2026-12-06](2026-12-06.md) | feat: deliver Trail MCP and fleet backports |
+| [2026-12-06](2026-12-06.md) | docs(governance): extend sensitive-content rule to all tracked artifacts (ADR-0112) |
 | [2026-12-05](2026-12-05.md) | fix(skills): trim project-review related_skills to the delivered set (T-20261204-006) |
 | [2026-12-05](2026-12-05.md) | chore(automation): one-time skip guard for the 2026-12-05 03:00 run (self-expiring 2026-12-06; manifest sha256 same change set) |
 | [2026-12-05](2026-12-05.md) | chore(tickets): workspace sync (22 files) |

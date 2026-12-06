@@ -30,20 +30,20 @@ Template-variant repositories verified clean in the 2026-12-01 fleet exposure sw
 
 ### Private Repositories (10 Repositories)
 
-Repositories designated private by the 2026-12-01 owner directive due to client deliverables, sensitive operational catalogs, production key paths, or historical database/PII remediation.
+Repositories designated private by the 2026-12-01 owner directive due to client deliverables, sensitive operational catalogs, production key paths, or historical sensitive-data remediation.
 
 | Repository | Visibility | Evidence / Basis (2026-12-01) |
 |------------|------------|-------------------------------|
-| `co-architect` | **Private** | Real client CAD files and architectural elevations. |
-| `co-consult` | **Private** | Real client market-research deliverables. |
-| `co-deck` | **Private** | Real client presentation decks across three client engagements (names withheld — private-repo scope). |
-| `co-design` | **Private** | Transitioned to private on 2026-12-01 per owner directive. |
-| `co-develop` | **Private** | Historical SQLite DB with PII purged via `git-filter-repo` on 2026-12-01; stays private per owner directive. |
-| `co-learning` | **Private** | Production application and key paths. |
-| `co-newbiz` | **Private** | Client-data SQLite DB purged via `git-filter-repo` on 2026-12-01; held private until GitHub Support object/PR-ref purge completes. |
-| `co-price` | **Private** | Historical `prisma/dev.db` purged via `git-filter-repo` on 2026-12-01; stays private per owner directive. |
-| `co-security` | **Private** | Fleet vulnerability catalogs and client engagement materials; flipped private on 2026-12-01. |
-| `co-work` | **Private** | Client deliverables tracked by owner directive in private repository (deliverables purged from reachable history on 2026-12-01). |
+| `co-architect` | **Private** | Owner-designated private scope; basis held in the private record (`PRIV-20261206-01`). |
+| `co-consult` | **Private** | Owner-designated private scope; basis held in the private record (`PRIV-20261206-01`). |
+| `co-deck` | **Private** | Owner-designated private scope; basis held in the private record (`PRIV-20261206-01`). |
+| `co-design` | **Private** | Owner-designated private scope; basis held in the private record (`PRIV-20261206-01`). |
+| `co-develop` | **Private** | Owner-designated private scope; basis held in the private record (`PRIV-20261206-01`). |
+| `co-learning` | **Private** | Owner-designated private scope; basis held in the private record (`PRIV-20261206-01`). |
+| `co-newbiz` | **Private** | Owner-designated private scope; basis held in the private record (`PRIV-20261206-01`). |
+| `co-price` | **Private** | Owner-designated private scope; basis held in the private record (`PRIV-20261206-01`). |
+| `co-security` | **Private** | Owner-designated private scope; basis held in the private record (`PRIV-20261206-01`). |
+| `co-work` | **Private** | Owner-designated private scope; basis held in the private record (`PRIV-20261206-01`). |
 
 ---
 
@@ -51,11 +51,18 @@ Repositories designated private by the 2026-12-01 owner directive due to client 
 
 1. **Explicit owner decision for every public transition**: Transitioning any repository to public requires an explicit per-repository owner decision recorded in the nightly run log (`.pipeline-state/logs/unified-YYYY-MM-DD.log`) and reflected by updating this policy document in the workspace root.
 2. **Never-public default for the 10 private repositories**: The 10 repositories listed under Private Repositories above MUST remain private unless explicit owner approval is granted. Automated tooling, sweeps, and specialist agents MUST NOT change repository visibility to public.
-3. **Prior content remediation required before re-publishing remediated repositories**: Any future owner-approved transition of `co-security`, `co-develop`, or `co-price` back to public requires prior content remediation verification:
-   - `co-security`: Must retain the 5-file HIGH-exposure document removal recipe established in `5throck/co-security` PR #161 and pass a clean exposure audit against HEAD and history.
-   - `co-develop` and `co-price`: Rewritten git history must remain purged of database/PII blobs, and GitHub Support server-side garbage collection of unreachable objects and cached `refs/pull/*` refs must be completed before public exposure.
-   - `co-newbiz`: Mandatory private hold until GitHub Support server-side purge of unreachable DB objects and `refs/pull/*` completes, in addition to explicit owner approval.
+3. **Prior content remediation required before re-publishing remediated repositories**: Any repository that underwent content remediation must pass a clean exposure audit against HEAD, full history, and cached refs before an owner-approved public transition. Where a server-side purge of unreachable objects is outstanding, the repository stays private until the provider confirms the purge. Repository-specific steps are held in the private record (`PRIV-20261206-01`); this policy does not restate them.
 4. **New client work lands only in private repositories**: All client deliverables, client datasets, engagement reports, and production credentials/key paths MUST be stored exclusively in private repositories. Public whitelist repositories are strictly restricted to sanitized template-variant content.
+
+---
+
+## Pending Public Transitions (Security Hold)
+
+Three fleet repositories are under an owner-approved remediation that is paused for security
+reasons. This policy records no repository names, findings, or evidence for that work. The
+decision and its verification are held in the owner's private record (`PRIV-20261206-01`) and in
+the local nightly run log. Update this section only when a transition actually completes, and
+then record at most the generic outcome.
 
 ---
 
@@ -71,6 +78,6 @@ Repositories designated private by the 2026-12-01 owner directive due to client 
 
 ## Evidence Pointers
 
-- **2026-12-01 Fleet Exposure Sweep & Owner Directive**: `.pipeline-state/logs/unified-2026-12-01.log` (local gitignored run log — sections `VISIBILITY SURVEY`, `VISIBILITY POLICY FINALIZED`, and `[2026-12-01 history-scrub]` entries for `co-work`, `co-newbiz`, `co-develop`, and `co-price`).
-- **Post-Public Audit & `co-security` Audit-2 Remediation Recipe**: `5throck/co-security` PR #161 (`chore(security): remove 5 HIGH-exposure documents from HEAD (owner directive)`).
+- **2026-12-01 Fleet Exposure Sweep & Owner Directive**: `.pipeline-state/logs/unified-2026-12-01.log` (local gitignored run log — sections `VISIBILITY SURVEY` and `VISIBILITY POLICY FINALIZED`; remediation specifics stay in the private record).
+- **Post-public audit & remediation recipes**: held in the private record (`PRIV-20261206-01`).
 - **Fleet Membership SSOT**: `docs/fleet-membership.json` and `docs/designs/2026-11-07-fleet-membership-ssot-design.md`.
