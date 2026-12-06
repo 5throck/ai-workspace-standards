@@ -134,6 +134,48 @@ describe("evaluate", () => {
     expect(r.reasons).toContain("checks_red:test");
   });
 
+  test("a `failure` run with never-started jobs is wall evidence (real GitHub shape)", () => {
+    const runs = [{ id: 11, name: "CI", status: "completed", conclusion: "failure" }];
+    const jobs = { "11": [{ id: 110, name: "Unit Tests", runner_id: 0, status: "completed", steps: [] }] };
+    const w = detectWall(runs, jobs, [billingAnnotation]);
+    expect(w).not.toBeNull();
+    expect(w!.neverStartedJobNames).toEqual(["Unit Tests"]);
+  });
+
+  test("BILLING_WALL accepts never-started failure check runs", () => {
+    const r = evaluate({
+      ...base,
+      checkRuns: [{ id: 1, name: "Unit Tests", status: "completed", conclusion: "failure" }],
+      wall: {
+        billingAnnotations: ["billing"],
+        neverStartedRuns: [{ id: 11, name: "CI", jobCount: 1 }],
+        neverStartedJobNames: ["Unit Tests"],
+        realFailureChecks: [],
+      },
+      accountScopeConfirmed: true,
+      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+    });
+    expect(r.verdict).toBe("BILLING_WALL");
+    expect(r.mergeAllowed).toBe(true);
+  });
+
+  test("a started-and-failed check refuses even with wall evidence present", () => {
+    const r = evaluate({
+      ...base,
+      checkRuns: [{ id: 1, name: "Lint", status: "completed", conclusion: "failure" }],
+      wall: {
+        billingAnnotations: ["billing"],
+        neverStartedRuns: [{ id: 11, name: "CI", jobCount: 1 }],
+        neverStartedJobNames: ["Unit Tests"],
+        realFailureChecks: [],
+      },
+      accountScopeConfirmed: true,
+      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons[0]).toStartWith("checks_red");
+  });
+
   test("EMPTY without wall evidence never merges", () => {
     const r = evaluate({ ...base, checkRuns: [] });
     expect(r.verdict).toBe("REFUSED");
@@ -144,7 +186,7 @@ describe("evaluate", () => {
     const r = evaluate({
       ...base,
       checkRuns: [{ id: 1, name: "test", status: "completed", conclusion: "startup_failure" }],
-      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], realFailureChecks: [] },
+      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], neverStartedJobNames: ["test"], realFailureChecks: [] },
       accountScopeConfirmed: true,
       battery: { exit: 0, ledger: "/tmp/x.jsonl" },
     });
@@ -157,7 +199,7 @@ describe("evaluate", () => {
     const r = evaluate({
       ...base,
       checkRuns: [],
-      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], realFailureChecks: [] },
+      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], neverStartedJobNames: ["test"], realFailureChecks: [] },
       battery: { exit: 0, ledger: "/tmp/x.jsonl" },
     });
     expect(r.verdict).toBe("REFUSED");
@@ -168,7 +210,7 @@ describe("evaluate", () => {
     const r = evaluate({
       ...base,
       checkRuns: [],
-      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], realFailureChecks: [] },
+      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], neverStartedJobNames: ["test"], realFailureChecks: [] },
       accountScopeConfirmed: true,
       wallCount: 16,
       battery: { exit: 0, ledger: "/tmp/x.jsonl" },
@@ -181,7 +223,7 @@ describe("evaluate", () => {
     const r = evaluate({
       ...base,
       checkRuns: [],
-      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], realFailureChecks: [] },
+      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], neverStartedJobNames: ["test"], realFailureChecks: [] },
       accountScopeConfirmed: true,
       battery: { exit: 1, ledger: "/tmp/x.jsonl" },
     });
