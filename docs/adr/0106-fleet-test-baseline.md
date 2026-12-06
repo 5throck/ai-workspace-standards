@@ -2,8 +2,6 @@
 status: Accepted
 date: 2026-11-25
 author: automation-engineer
-lang: ko
-lang_reason: proper-noun
 ---
 
 # ADR-0106: Fleet Test Baseline — One Fail-Closed Test Entry Point and a Declared-Only OS Matrix

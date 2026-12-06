@@ -2,8 +2,9 @@
   "id": "2026-12-05-code-scanning-remediation-design",
   "title": "code scanning remediation design",
   "file": "docs/designs/2026-12-05-code-scanning-remediation-design.md",
-  "status": "proposed",
+  "status": "approved",
   "source": "manual",
   "created": "2026-12-05",
-  "last_updated": "2026-12-05"
+  "last_updated": "2026-12-07",
+  "review_notes": "approved 2026-12-07 (audit 2026-11-01..2026-12-07): Phase 1 shipped (root + templates/common CodeQL remediation, PRs #2380/#2384/#2386). Project-side propagation to fleet and public application repos still open, tracked by the governance ticket filed with this change."
 }

@@ -1,10 +1,19 @@
 ---
-status: Accepted
+status: Accepted (Decisions 1-2 superseded by ADR-0105; Decision 3 remains in force)
 date: 2026-09-25
 author: Architect
 ---
 
 # ADR-0089: Local Automation Cadence and Unattended Merge Policy
+
+> **Partial supersession** (2026-11-12, ADR-0105): **Decision 1** (the two-runner
+> cadence table and its 01:30 / 03:00 schedules) and **Decision 2** (the unattended
+> merge policy attached to the 01:30 fleet runner) are **superseded by
+> [ADR-0105](0105-unified-batch-runner.md)** — both runners this ADR describes were
+> retired and replaced by one unified 03:00 runner. **Decision 3** (the
+> schedule-change rule) **remains in force** and ADR-0105 extends its scope to name
+> that ADR's own surfaces. The whole-document status stays `Accepted` rather than
+> `Superseded` because Decision 3 is still the governing rule.
 
 ## Context
 

@@ -2,7 +2,7 @@
 
 - **Spec ID**: `2026-11-17-new-project-precheck-argv-design`
 - **Date**: 2026-11-17
-- **Status**: proposed. Owner decisions O-1..O-6 in §8 are open. Each has a stated default. The defaults apply if the owner does not object.
+- **Status**: implemented (2026-12-07; `new-project.ts` v1.45.0 runs the pre-check in-process). Owner decisions O-1..O-6 in §8 were applied through the defaults stated there.
 - **Author**: architect (PM-dispatched, Design Gate Row 0, ADR-0074, design only)
 - **Input**: PM read-only verification (three claims, §1). No ticket ID was given. PM assigns one at dispatch.
 - **Scope**: design only. This document changes no script, template, hook, test, or skill file. All file:line references were measured on `main` @ `1dee7c143`, plus the uncommitted working-tree change to `scripts/validate-templates.ts` (v1.84.0, lifecycle PR-4, design [`2026-11-17-template-lifecycle-batch-design.md`](2026-11-17-template-lifecycle-batch-design.md) Amendment 1). That change does not touch any line this design cites.

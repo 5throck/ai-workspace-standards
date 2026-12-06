@@ -1,6 +1,6 @@
 # No security-sensitive ticket content (public-repo ticket hygiene) — design
 
-- **Status**: proposed (Phase A design). The owner ruled OQ1-OQ7 on 2026-12-02 (§12). Implementation stays gated on the open questions OQ8-OQ11 and on approval of this revision.
+- **Status**: implemented (2026-12-07; root gate `2bc4d1696` and template rule `ba062e95a`, ADR-0110 Accepted). The owner ruled OQ1-OQ7 on 2026-12-02 (§12); OQ8-OQ11 are answered by the shipped enforcement and its gate.
 - **Date**: 2026-12-02
 - **ADR**: docs/adr/0110-no-security-sensitive-tickets.md (Accepted)
 - **Ticket**: none filed yet. A tracking ticket is filed at approval, in generic wording that this design permits.

@@ -3,7 +3,7 @@
 - **Spec id**: `2026-12-06-ticket-identity-reconcile`
 - **Date**: 2026-12-06
 - **Author**: Architect (design-only delivery; implementation follows in a separate train)
-- **Status**: proposed
+- **Status**: implemented (2026-12-07; `856167e07` shipped the identity fingerprint and cross-checkout reconcile; `scripts/ticket.ts` is v1.26.0)
 - **Landing order**: AFTER the completion-evidence change (`docs/designs/2026-12-06-ticket-completion-evidence-design.md`), which takes `ticket-schema.ts` to 1.15.0 and `ticket-store.ts` / `ticket.ts` to 1.23.0. This design rebases onto those versions and bumps from there (§3.9). Do not land the two in parallel on the same three files.
 - **Scope**: L0-only — `scripts/helpers/ticket-schema.ts`, `scripts/helpers/ticket-store.ts`, `scripts/ticket.ts`, `scripts/mcp-upstream-server.ts`, `scripts/dev-sync.ts`, `scripts/SCRIPTS.md`, `docs/VERSION_MANIFEST.md`, `tests/unit/`. `@l2-propagate: false` preserved on the three ticket scripts.
 - **Related**: `docs/designs/2026-11-27-ticket-store-drift-and-nextid-design.md` §2 (the documented cross-checkout limit this design closes), `docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md` (the lock this design reuses), AGENTS.md §3.7.5 (L0-only ticket surface), `scripts/helpers/ticket-store.ts` v1.15.0 duplicate-title refusal (`DuplicateTicketError`).
