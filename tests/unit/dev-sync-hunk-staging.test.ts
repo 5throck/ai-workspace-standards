@@ -100,7 +100,9 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // v1.61.1 (2026-12-04): step-3.865 IC-01 fix (static type-only import
     // replaced by a local structural mirror) — pin moved.
     // v1.61.2 (2026-12-05): project-preserving upgrade dispositions — pin moved.
-    expect(src).toMatch(/@version 1\.61\.2/);
+    // v1.62.0 (2026-12-06, spec 2026-12-06-ticket-identity-reconcile §3.7):
+    // step 3.89b ticket identity reconcile — pin moved.
+    expect(src).toMatch(/@version 1\.62\.0/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });

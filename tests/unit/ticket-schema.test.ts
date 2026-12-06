@@ -370,3 +370,53 @@ describe('corruptedProseFinding (T-20261029-001 prose-fragment lint)', () => {
     expect(corruptedProseFinding(42 as unknown)).toBeNull();
   });
 });
+
+// v1.16.0 (spec 2026-12-06-ticket-identity-reconcile §3.2/§3.9, test plan §7.1
+// items 5-6): the optional fingerprint — validated when present, absence valid on
+// every existing and archived ticket, CURRENT_SCHEMA_VERSION unchanged.
+describe('validateTicket fingerprint field (v1.16.0)', () => {
+  const base = {
+    schemaVersion: 1,
+    id: 'T-20261206-001',
+    kind: 'manual' as const,
+    title: 'identity shape',
+    priority: 'normal' as const,
+    status: 'backlog' as const,
+    attempts: 0,
+    created_at: '2026-12-06T09:00:00+09:00',
+    history: [{ at: '2026-12-06T09:00:00+09:00', from: null, to: 'backlog' as const }],
+    result: null,
+    error: null,
+  };
+  const valid = `sha256:${'a'.repeat(64)}`;
+
+  test('accepts a legacy ticket with no fingerprint', () => {
+    expect(() => validateTicket({ ...base })).not.toThrow();
+  });
+
+  test('accepts a valid stored form', () => {
+    expect(() => validateTicket({ ...base, fingerprint: valid })).not.toThrow();
+  });
+
+  test('rejects a wrong prefix', () => {
+    expect(() => validateTicket({ ...base, fingerprint: `sha1:${'a'.repeat(64)}` })).toThrow(/sha256/);
+  });
+
+  test('rejects a wrong length', () => {
+    expect(() => validateTicket({ ...base, fingerprint: `sha256:${'a'.repeat(63)}` })).toThrow(/sha256/);
+    expect(() => validateTicket({ ...base, fingerprint: `sha256:${'a'.repeat(65)}` })).toThrow(/sha256/);
+  });
+
+  test('rejects uppercase hex (two spellings of one hash must be impossible)', () => {
+    expect(() => validateTicket({ ...base, fingerprint: `sha256:${'A'.repeat(64)}` })).toThrow(/sha256/);
+  });
+
+  test('rejects a non-string value', () => {
+    expect(() => validateTicket({ ...base, fingerprint: 42 as unknown as string })).toThrow(/sha256/);
+    expect(() => validateTicket({ ...base, fingerprint: null as unknown as string })).toThrow(/sha256/);
+  });
+
+  test('CURRENT_SCHEMA_VERSION stays 1 (no migration)', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(1);
+  });
+});
