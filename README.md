@@ -1,6 +1,6 @@
 ---
 sync_version: 4
-content_hash: 6125f52ab404a2a9c05f7a2539431f218cdae2e66c534667c2872c48dddecefb
+content_hash: 2cc345e8e9587a77822e9413db3f27fa790f9632c9ab7ee0f5ac7e2d9f606105
 ---
 
 **Languages**: [English](README.md) · [한국어](README_ko.md) · [Español](README_es.md) · [日本語](README_ja.md)
@@ -12,6 +12,12 @@ content_hash: 6125f52ab404a2a9c05f7a2539431f218cdae2e66c534667c2872c48dddecefb
 > **Master configuration for Vibe Coding and Harness Engineering across all AI coding tools.**
 
 This repository defines the shared workspace standards used by every project under the workspace root. It is designed to be cloned directly as the workspace root (`C:\git` on Windows · `~/git` on macOS/Linux) so that all projects inherit the same AI behavior, workflow, and quality rules automatically.
+
+## 🎥 Video Overview
+
+[![co-workspace — video overview](https://i.ytimg.com/vi/q_creOFes7I/hqdefault.jpg)](https://www.youtube.com/watch?v=q_creOFes7I)
+
+A video overview of **co-workspace** by [SungHyuk Park](https://www.youtube.com/@SungHyukPark1997).
 
 ---
 
@@ -425,4 +431,4 @@ AGPL-3.0 - see [LICENSE](LICENSE)
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-03*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-06*
