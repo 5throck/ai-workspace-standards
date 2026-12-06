@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.0.2
+ * @version 1.0.3
+ * v1.0.3 (2026-12-06, live billing wall on co-deck PR #289 — same shape on co-design #115, co-develop #240, co-deck #287, co-design #113, co-develop #238): the fleet `ci.yml` declares a needs-dependent `Unit Tests (os)` job, which GitHub reports as SKIPPED with `runner_id: null` and zero steps. The all-jobs predicate required `runner_id === 0`, so a single skipped job made `every()` false and the gate could NEVER return BILLING_WALL for any project that has a needs-dependent job. Fail-closed argument: a job that actually ran always carries at least one step, so a null/undefined runner_id on a zero-step job means "never assigned a runner" — null now reads as 0 instead of a sentinel that breaks `every()`. The zero-steps requirement is unchanged (a started-and-failed job still voids the wall and still refuses), and verdict logic is untouched.
  * v1.0.2 (2026-12-06, live gh CLI): `gh pr view` does not expose `baseRepository`; request only valid fields and derive the base owner from --repo, with the head owner from `headRepositoryOwner`. The first live gate run died on the invalid field.
  * v1.0.1 (2026-12-06, live billing wall on co-security PR #186): accept a `failure` workflow run whose jobs all carry runner_id 0 and zero steps as never-started wall evidence (GitHub does not always report `startup_failure`), and exempt those check-run names from the started-red arm. A check that actually ran still refuses.
  * @status active
@@ -176,7 +177,12 @@ export function detectWall(
     if (run.conclusion !== "startup_failure" && run.conclusion !== "failure") continue;
     const jobs = jobsByRun[String(run.id)] ?? [];
     if (jobs.length === 0) continue;
-    const neverStarted = jobs.every((j) => (j.runner_id ?? -1) === 0 && (j.steps?.length ?? 0) === 0);
+    // `runner_id` is 0 for a job queued and never assigned a runner, and null
+    // for a job GitHub skipped (e.g. a needs-dependent job whose dependency
+    // failed). Both are "never started". A job that actually ran always carries
+    // at least one step, so the zero-steps requirement below is what keeps this
+    // fail-closed — not the runner_id sentinel.
+    const neverStarted = jobs.every((j) => (j.runner_id ?? 0) === 0 && (j.steps?.length ?? 0) === 0);
     if (neverStarted) {
       neverStartedRuns.push({ id: run.id, name: run.name ?? String(run.id), jobCount: jobs.length });
       for (const j of jobs) if (j.name) neverStartedJobNames.add(j.name);
