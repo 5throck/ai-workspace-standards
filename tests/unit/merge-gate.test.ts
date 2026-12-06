@@ -1,0 +1,290 @@
+/**
+ * merge-gate.ts v1.0.0 unit pins (design 2026-12-06-billing-fallback-merge-gate,
+ * ADR-0105 Decision 3 re-authorization 2026-12-06).
+ *
+ * Pure classifiers are imported directly; the CLI is exercised through fixture
+ * JSON so no network/gh access is required.
+ */
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import {
+  classifyCheckRuns,
+  detectWall,
+  evaluate,
+  isBillingAnnotation,
+  type Annotation,
+  type CheckRun,
+  type GhPr,
+  type Job,
+  type WorkflowRun,
+} from "../../scripts/merge-gate.ts";
+
+const SCRIPT = resolve(import.meta.dir, "..", "..", "scripts", "merge-gate.ts");
+const created: string[] = [];
+afterAll(() => {
+  for (const d of created) rmSync(d, { recursive: true, force: true });
+});
+
+function temp(): string {
+  const d = mkdtempSync(join(resolve(process.env.TEST_TEMP_DIR ?? tmpdir()), "merge-gate-"));
+  created.push(d);
+  return d;
+}
+
+function pr(overrides: Partial<GhPr> = {}): GhPr {
+  return {
+    number: 42,
+    state: "OPEN",
+    isDraft: false,
+    mergeable: "MERGEABLE",
+    headRefOid: "abc123",
+    author: { login: "5throck" },
+    baseRepository: { owner: { login: "5throck" }, name: "repo" },
+    headRepository: { owner: { login: "5throck" }, name: "repo" },
+    commits: [],
+    files: [],
+    ...overrides,
+  };
+}
+
+const billingAnnotation: Annotation = {
+  annotation_level: "failure",
+  message: "The job was not started because recent account payments have failed or your spending limit needs to be increased.",
+};
+
+const wallRuns: WorkflowRun[] = [{ id: 10, name: "CI", status: "completed", conclusion: "startup_failure" }];
+const wallJobs: Record<string, Job[]> = { "10": [{ id: 100, runner_id: 0, status: "completed", steps: [] }] };
+
+describe("classifyCheckRuns", () => {
+  test("green: all completed success/neutral/skipped", () => {
+    const runs: CheckRun[] = [
+      { id: 1, name: "a", status: "completed", conclusion: "success" },
+      { id: 2, name: "b", status: "completed", conclusion: "skipped" },
+    ];
+    expect(classifyCheckRuns(runs).state).toBe("green");
+  });
+
+  test("red: a check started and failed", () => {
+    const r = classifyCheckRuns([{ id: 1, name: "a", status: "completed", conclusion: "failure" }]);
+    expect(r.state).toBe("red");
+    expect(r.startedFailures).toEqual(["a"]);
+  });
+
+  test("startup_failure alone is not a started-and-failed red", () => {
+    const r = classifyCheckRuns([{ id: 1, name: "a", status: "completed", conclusion: "startup_failure" }]);
+    expect(r.state).toBe("empty");
+    expect(r.startedFailures).toEqual([]);
+  });
+
+  test("pending: any completed=false check", () => {
+    expect(classifyCheckRuns([{ id: 1, name: "a", status: "in_progress" }]).state).toBe("pending");
+  });
+
+  test("empty: no checks", () => {
+    expect(classifyCheckRuns([]).state).toBe("empty");
+  });
+});
+
+describe("billing evidence", () => {
+  test("matches the account-level annotation", () => {
+    expect(isBillingAnnotation(billingAnnotation.message)).toBe(true);
+    expect(isBillingAnnotation("Your build failed on line 3")).toBe(false);
+  });
+
+  test("wall requires BOTH an annotation and a never-started run", () => {
+    expect(detectWall(wallRuns, wallJobs, [billingAnnotation])).not.toBeNull();
+    expect(detectWall(wallRuns, wallJobs, [])).toBeNull();
+    expect(detectWall([], {}, [billingAnnotation])).toBeNull();
+  });
+
+  test("a run with a real runner is not a wall", () => {
+    const jobs: Record<string, Job[]> = { "10": [{ id: 100, runner_id: 7, steps: [{ name: "run" }] }] };
+    expect(detectWall(wallRuns, jobs, [billingAnnotation])).toBeNull();
+  });
+});
+
+describe("evaluate", () => {
+  const base = {
+    pr: pr(),
+    wall: null,
+    allowedAuthors: ["5throck"],
+    cap: 16,
+    wallCount: 0,
+    accountScopeConfirmed: false,
+  };
+
+  test("GREEN may merge", () => {
+    const r = evaluate({
+      ...base,
+      checkRuns: [{ id: 1, name: "test", status: "completed", conclusion: "success" }],
+    });
+    expect(r.verdict).toBe("GREEN");
+    expect(r.mergeAllowed).toBe(true);
+    expect(r.testIntegrity).toBe("verified");
+  });
+
+  test("RED never merges", () => {
+    const r = evaluate({
+      ...base,
+      checkRuns: [{ id: 1, name: "test", status: "completed", conclusion: "failure" }],
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("checks_red:test");
+  });
+
+  test("EMPTY without wall evidence never merges", () => {
+    const r = evaluate({ ...base, checkRuns: [] });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("no_checks_and_no_billing_evidence");
+  });
+
+  test("BILLING_WALL with battery pass may merge, marked unverified", () => {
+    const r = evaluate({
+      ...base,
+      checkRuns: [{ id: 1, name: "test", status: "completed", conclusion: "startup_failure" }],
+      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], realFailureChecks: [] },
+      accountScopeConfirmed: true,
+      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+    });
+    expect(r.verdict).toBe("BILLING_WALL");
+    expect(r.mergeAllowed).toBe(true);
+    expect(r.testIntegrity).toBe("unverified");
+  });
+
+  test("BILLING_WALL refuses without account scope confirmation", () => {
+    const r = evaluate({
+      ...base,
+      checkRuns: [],
+      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], realFailureChecks: [] },
+      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("account_scope_unconfirmed");
+  });
+
+  test("BILLING_WALL refuses on cap", () => {
+    const r = evaluate({
+      ...base,
+      checkRuns: [],
+      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], realFailureChecks: [] },
+      accountScopeConfirmed: true,
+      wallCount: 16,
+      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons[0]).toStartWith("wall_cap_reached");
+  });
+
+  test("BILLING_WALL refuses on battery failure", () => {
+    const r = evaluate({
+      ...base,
+      checkRuns: [],
+      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], realFailureChecks: [] },
+      accountScopeConfirmed: true,
+      battery: { exit: 1, ledger: "/tmp/x.jsonl" },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("battery_failed:1");
+  });
+
+  test("fork and non-allowlisted author refuse", () => {
+    const fork = evaluate({
+      ...base,
+      pr: pr({ headRepository: { owner: { login: "someone-else" }, name: "repo" } }),
+      checkRuns: [{ id: 1, name: "t", status: "completed", conclusion: "success" }],
+    });
+    expect(fork.reasons).toContain("fork_pr");
+    const foreign = evaluate({
+      ...base,
+      pr: pr({ author: { login: "stranger" } }),
+      checkRuns: [{ id: 1, name: "t", status: "completed", conclusion: "success" }],
+    });
+    expect(foreign.reasons).toContain("author_not_allowlisted:stranger");
+  });
+
+  test("foreign ride commit refuses", () => {
+    const r = evaluate({
+      ...base,
+      pr: pr({ commits: [{ authors: [{ login: "dependabot[bot]" }] }] }),
+      checkRuns: [{ id: 1, name: "t", status: "completed", conclusion: "success" }],
+    });
+    expect(r.reasons).toContain("foreign_ride_commit:dependabot[bot]");
+  });
+});
+
+describe("CLI fixtures", () => {
+  function fixtureDir(batteryExit: number): string {
+    const d = temp();
+    const policy = d;
+    mkdirSync(join(policy, "scripts"), { recursive: true });
+    writeFileSync(join(policy, "scripts", "battery.ts"), `process.exit(${batteryExit});\n`);
+    writeFileSync(join(policy, "pr.json"), JSON.stringify(pr()));
+    writeFileSync(join(policy, "checks.json"), JSON.stringify({ check_runs: [] }));
+    writeFileSync(join(policy, "runs.json"), JSON.stringify({ workflow_runs: wallRuns }));
+    writeFileSync(join(policy, "jobs.json"), JSON.stringify(wallJobs));
+    writeFileSync(join(policy, "annotations.json"), JSON.stringify([billingAnnotation]));
+    return policy;
+  }
+
+  function cli(dir: string, extra: string[] = []): { code: number; json: Record<string, unknown> } {
+    const proc = Bun.spawnSync(
+      [
+        process.execPath, SCRIPT, "--repo", "5throck/repo", "--pr", "42",
+        "--project", dir,
+        "--pr-json", join(dir, "pr.json"),
+        "--check-runs-json", join(dir, "checks.json"),
+        "--workflow-runs-json", join(dir, "runs.json"),
+        "--jobs-json", join(dir, "jobs.json"),
+        "--annotations-json", join(dir, "annotations.json"),
+        "--allow-author", "5throck",
+        "--json",
+        ...extra,
+      ],
+      { stdout: "pipe", stderr: "pipe" },
+    );
+    const out = `${proc.stdout?.toString() ?? ""}${proc.stderr?.toString() ?? ""}`;
+    let json: Record<string, unknown> = {};
+    try {
+      json = JSON.parse(proc.stdout?.toString() ?? "{}");
+    } catch {
+      json = { raw: out };
+    }
+    return { code: proc.exitCode ?? 1, json };
+  }
+
+  test("green fixture exits 0", () => {
+    const d = temp();
+    writeFileSync(join(d, "pr.json"), JSON.stringify(pr()));
+    writeFileSync(join(d, "checks.json"), JSON.stringify({ check_runs: [{ id: 1, name: "t", status: "completed", conclusion: "success" }] }));
+    writeFileSync(join(d, "runs.json"), JSON.stringify({ workflow_runs: [] }));
+    writeFileSync(join(d, "jobs.json"), "{}");
+    writeFileSync(join(d, "annotations.json"), "[]");
+    const r = cli(d);
+    expect(r.code).toBe(0);
+    expect(r.json.verdict).toBe("GREEN");
+  });
+
+  test("billing wall with a passing battery exits 0 and is marked unverified", () => {
+    const d = fixtureDir(0);
+    const r = cli(d, ["--account-scope-confirmed"]);
+    expect(r.code).toBe(0);
+    expect(r.json.verdict).toBe("BILLING_WALL");
+    expect(r.json.testIntegrity).toBe("unverified");
+  });
+
+  test("billing wall with a failing battery exits 1", () => {
+    const d = fixtureDir(1);
+    const r = cli(d, ["--account-scope-confirmed"]);
+    expect(r.code).toBe(1);
+    expect(r.json.verdict).toBe("REFUSED");
+  });
+
+  test("billing wall without account scope confirmation exits 1", () => {
+    const d = fixtureDir(0);
+    const r = cli(d);
+    expect(r.code).toBe(1);
+    expect(r.json.verdict).toBe("REFUSED");
+  });
+});
