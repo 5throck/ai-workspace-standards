@@ -59,9 +59,42 @@
       "medium": "gpt-6.1-terra",
       "low": "gpt-6-luna"
     },
+    "deepseek": {"high": "deepseek-v4-pro", "medium": "deepseek-flash", "low": "deepseek-flash"},
     "hermes": {"high": "claude-opus-5-5", "medium": "claude-sonnet-5-5", "low": "claude-haiku-5-5"},
     "zai": {"high": "glm-5.4", "medium": "glm-5.3-flash", "low": "glm-5.3-flash"},
     "zcode": {"high": "glm-5.4", "medium": "glm-5.3-flash", "low": "glm-5.3-flash"}
+  },
+  "orca_routes": {
+    "description": "Logical platform -> Orca launch routes (design 2026-12-07-orca-multi-tool-tier-routing). `models.<platform>.<tier>` stays the tier SSOT; a route translates that registry id into the id the Orca agent accepts. First pinnable route is the default. `pinnable: false` requires `evidence`.",
+    "version": 1,
+    "platforms": {
+      "claude": [
+        { "route": "claude", "agent": "claude", "pinnable": true, "model_form": "registry-id" }
+      ],
+      "gemini": [],
+      "antigravity": [
+        { "route": "antigravity", "agent": "antigravity", "pinnable": true, "model_form": "registry-id" }
+      ],
+      "gemini-cli": [],
+      "codex": [
+        { "route": "codex", "agent": "codex", "pinnable": true, "model_form": "registry-id" }
+      ],
+      "deepseek": [
+        { "route": "dsh", "agent": "dsh", "pinnable": true, "model_form": "provider-prefixed", "provider": "deepseek-official", "effort_surface": "chat", "effort_policy": "tier" },
+        { "route": "dsh-account", "agent": "dsh", "pinnable": true, "model_form": "provider-prefixed", "provider": "deepseek-account", "effort_surface": "chat", "effort_policy": "tier" },
+        { "route": "opencode-deepseek", "agent": "opencode", "pinnable": true, "model_form": "provider-prefixed", "provider": "opencode", "effort_policy": "tier", "model_aliases": { "deepseek-flash": "deepseek-v4.1-flash" } }
+      ],
+      "hermes": [
+        { "route": "hermes", "agent": "hermes", "pinnable": false, "evidence": "orca agent models --agent hermes --json → capability_unsupported (2026-12-07): Agent hermes does not support --model at launch." }
+      ],
+      "zai": [
+        { "route": "opencode-zai", "agent": "opencode", "pinnable": true, "model_form": "provider-prefixed", "provider": "zai-coding-plan", "effort_policy": "fixed:high" },
+        { "route": "zcode", "agent": "zcode", "pinnable": false, "effort_policy": "tier", "evidence": "orca agent models --agent zcode --json → capability_unsupported (2026-12-07): Agent zcode does not support --model at launch. zcode 0.18.3 --help exposes no --model and ~/.zcode/cli/config.json has no model key; the harness model is chosen in the TUI." }
+      ],
+      "zcode": [
+        { "route": "zcode", "agent": "zcode", "pinnable": false, "evidence": "same harness as zai.zcode; models.zcode mirrors models.zai (2026-10-31 registry vocabulary design §R2.4)" }
+      ]
+    }
   },
   "variant_lifecycle": {
     "description": "Governance rules for variant lifecycle transitions",
@@ -720,6 +753,24 @@
           "note": "prompts analog: .claude/commands → .codex/prompts (ADR-0077 D4)"
         },
         "hooks": { "supported": true }
+      },
+      "deepseek": {
+        "agents": {
+          "supported": false,
+          "evidence": "no file-based agent-definition surface: DeepSeek runs as a session/CLI model (Orca route dsh/opencode), not an agent-mirror platform; models.deepseek resolves tier ids for Orca routes only (design 2026-12-07-orca-multi-tool-tier-routing §4)"
+        },
+        "skills": {
+          "supported": false,
+          "evidence": "no .deepseek skills mirror and no harness that loads one; DeepSeek sessions read the shared .agents/skills mirror through the Orca agent that hosts them (opencode/dsh), which is that agent's row, not this one"
+        },
+        "commands": {
+          "supported": false,
+          "evidence": "no .deepseek command surface in-tree"
+        },
+        "hooks": {
+          "supported": false,
+          "evidence": "no .deepseek hook surface in-tree; hook delivery belongs to the hosting agent (claude/codex rows)"
+        }
       },
       "hermes": {
         "agents": {

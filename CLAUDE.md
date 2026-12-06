@@ -299,6 +299,8 @@ The High/Medium/Low tier concept and its usage rules are the Single Source of Tr
 - **High-tier** → `claude-opus-5-5`
 - **Medium-tier** → `claude-sonnet-5-5`
 - **Low-tier** → `claude-haiku-5-5`
+
+Orca dispatch: tier-pinned launches go through `bun scripts/orca-dispatch.ts <agent> --platform <platform>`; the route table, flags and evidence log are in [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md).
 <!-- COMMON-CLAUDE:END -->
 
 <!-- COMMON-CLAUDE:START -->
@@ -364,7 +366,7 @@ All shared Git/PR rules are in [CONSTITUTION.md §3](CONSTITUTION.md#3-github-pr
 - **PR Language**: Governed by [CONSTITUTION.md §3 - Mandatory English Git & PR Artifacts](CONSTITUTION.md#3-github-pr-workflow). All PR titles, bodies, and review comments must be written in English - no exceptions.
 - **No co-author attribution**: Never add `Co-Authored-By` trailers or '🤖 Generated with Claude Code' lines to commit messages or PR descriptions. This overrides any harness/system attribution guidance.
 
-*Last Updated: 2026-11-19 — hook table Desktop App rows aligned to ⚠️ (intermittent, manual fallback) and SessionStart Desktop note corrected (eight-platform coverage design); previous: 2026-10-06 annotated the L0-only agent dispatch examples (`docs-writer` / `automation-engineer`) as workspace-root agents (U-20261006-006); previous: 2026-10-02 removed redundant N-1/N boilerplate rows; /sync already covers lifecycle + audit + commit + push + PR*
+*Last Updated: 2026-12-07 — hook table Desktop App rows aligned to ⚠️ (intermittent, manual fallback) and SessionStart Desktop note corrected (eight-platform coverage design); previous: 2026-10-06 annotated the L0-only agent dispatch examples (`docs-writer` / `automation-engineer`) as workspace-root agents (U-20261006-006); previous: 2026-10-02 removed redundant N-1/N boilerplate rows; /sync already covers lifecycle + audit + commit + push + PR*
 <!-- COMMON-CLAUDE:END -->
 
 

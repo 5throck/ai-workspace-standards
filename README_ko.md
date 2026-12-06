@@ -1,5 +1,5 @@
 ---
-translated_from_hash: 67a9276bcf8683c9f2fc537448f5717d9e94fc0ff8aaf7fac083a0932e5ddc7c
+translated_from_hash: f0d65d55b5764affb1e5393117ee0ffdd40906e07ec91b784fcb228d8c6777b6
 sync_version: 4
 lang: ko
 lang_reason: source-material
@@ -152,6 +152,8 @@ AI 도구 8종은 플랫폼 프로필 4개로 묶입니다. `--platform`으로 �
 | Gemini CLI, Antigravity IDE, Antigravity CLI | `antigravity` | `GEMINI.md` |
 | Codex CLI, Codex Desktop App, Codex IDE extension | `codex` | `CODEX.md`, `.codex/` |
 | Hermes Agent | `hermes` | `HERMES.md`, `.hermes/` |
+
+Orca는 이 도구들을 실행하는 호스트입니다. 티어 고정 실행은 `bun scripts/orca-dispatch.ts`를 사용합니다 (가이드: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md)).
 
 ```bash
 # 모든 프로필 (기본값)
@@ -428,4 +430,4 @@ AGPL-3.0 - [LICENSE](LICENSE) 파일 참조
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-06*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-07*

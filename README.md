@@ -1,6 +1,6 @@
 ---
 sync_version: 4
-content_hash: 67a9276bcf8683c9f2fc537448f5717d9e94fc0ff8aaf7fac083a0932e5ddc7c
+content_hash: f0d65d55b5764affb1e5393117ee0ffdd40906e07ec91b784fcb228d8c6777b6
 ---
 
 **Languages**: [English](README.md) · [한국어](README_ko.md) · [Español](README_es.md) · [日本語](README_ja.md)
@@ -151,6 +151,8 @@ Eight AI tools map onto four platform profiles. Select profiles with `--platform
 | Gemini CLI, Antigravity IDE, Antigravity CLI | `antigravity` | `GEMINI.md` |
 | Codex CLI, Codex Desktop App, Codex IDE extension | `codex` | `CODEX.md`, `.codex/` |
 | Hermes Agent | `hermes` | `HERMES.md`, `.hermes/` |
+
+Orca is a host that runs these tools; tier-pinned launches go through `bun scripts/orca-dispatch.ts` (guide: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md)).
 
 ```bash
 # All profiles (default)
@@ -431,4 +433,4 @@ AGPL-3.0 - see [LICENSE](LICENSE)
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-06*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-07*

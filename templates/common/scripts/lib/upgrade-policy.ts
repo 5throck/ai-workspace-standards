@@ -1,4 +1,11 @@
-// @version 1.63.0
+// @version 1.64.1
+// v1.64.1 (2026-12-07, ADR-0114 renumber): citation-only update — the Orca ADR moved from 0113 to 0114 when a different ADR-0113 landed on main first; no behavior change.
+// v1.64.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
+//          §13.3 — ADR-0114): SCHEMA_TEMPLATE_AUTHORITATIVE_KEYS gains
+//          `orca_routes`, alongside `models` and `platform_surfaces`. A route table
+//          is workspace vocabulary, not project policy: a project-wins divergence
+//          would desync `models` from the routes that translate it into Orca ids
+//          (the same argument already recorded for `models`).
 // v1.63.0 (2026-12-06, keep disposition QA): canonicalizes nested baseline
 //          objects before review hashing so JSON key order does not invalidate
 //          an otherwise identical keep review.
@@ -1131,7 +1138,7 @@ export const SCHEMA_TEMPLATE_OWNED_KEYS = ["$schema", "version", "description"] 
  *  pair and fails the gate. The template value lands; divergence is logged
  *  (TEMPLATE_DELTA INFO), never withheld. Everything else (notably
  *  `designLint`, the protected token-debt class) stays project-wins. */
-export const SCHEMA_TEMPLATE_AUTHORITATIVE_KEYS = ["models", "platform_surfaces"] as const;
+export const SCHEMA_TEMPLATE_AUTHORITATIVE_KEYS = ["models", "platform_surfaces", "orca_routes"] as const;
 
 /** One withheld template change: a shared-block leaf whose final (project-won) value
  *  differs from the template's value. The engine turns these into TEMPLATE_DELTA
@@ -1255,7 +1262,7 @@ function recordTemplateAuthoritativeDeltas(t: unknown, p: unknown, path: string,
  *  1. Template-owned — K absent from the project copy, plus the metadata scalars
  *     `$schema`/`version`/`description`: the template value lands verbatim.
  *  2. Template-authoritative (U-20261101-001) — K in SCHEMA_TEMPLATE_AUTHORITATIVE_KEYS
- *     (`models`, `platform_surfaces`) and present on both sides: the template value
+ *     (`models`, `platform_surfaces`, `orca_routes`) and present on both sides: the template value
  *     lands verbatim (it pairs with template-managed prose downstream); every
  *     divergence is recorded as a TEMPLATE_DELTA INFO row.
  *  3. Project-owned — K present only in the project copy: preserved untouched.

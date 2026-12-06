@@ -3,7 +3,12 @@
  * (ADR-0102 §5 post-soak flip / T-20261027-003, design §8.3 step 11;
  *  recursive arm T-20261031-004 — spec
  *  docs/designs/2026-10-31-registry-platform-vocabulary-design.md §R2.1)
- * @version 1.1.0
+ * @version 1.2.0
+ *
+ * v1.2.0 (2026-12-07, design 2026-12-07-orca-multi-tool-tier-routing §4/§16.2 —
+ * ADR-0114): the MODELS fixture gains the deepseek row (9 platforms) so it stays
+ * representative of PLATFORMS, and the live-tree assertion tolerates the one
+ * pending docs row (AGENTS.md §3.6 gains the deepseek ids in the docs batch).
  *
  * v1.1.0 (2026-10-31, T-20261031-004/-005/-007): the MODELS fixture rebases
  * codex to the GPT-6.x ids and gains the zcode row (8 platforms, mirroring
@@ -46,13 +51,14 @@ import {
 
 const REPO_ROOT = join(import.meta.dir, '..', '..');
 
-/** The real registry models block (8 platforms) — copied into every fixture. */
+/** The real registry models block (9 platforms) — copied into every fixture. */
 const MODELS = {
   claude: { high: 'claude-opus-5-5', medium: 'claude-sonnet-5-5', low: 'claude-haiku-5-5' },
   gemini: { high: 'gemini-3.1-pro', medium: 'gemini-3.8-flash', low: 'gemini-3.8-flash' },
   antigravity: { high: 'gemini-3.1-pro', medium: 'gemini-3.8-flash', low: 'gemini-3.8-flash' },
   'gemini-cli': { high: 'gemini-3.1-pro', medium: 'gemini-3.8-flash', low: 'gemini-3.8-flash' },
   codex: { high: 'gpt-6.1-sol', medium: 'gpt-6.1-terra', low: 'gpt-6-luna' },
+  deepseek: { high: 'deepseek-v4-pro', medium: 'deepseek-flash', low: 'deepseek-flash' },
   hermes: { high: 'claude-opus-5-5', medium: 'claude-sonnet-5-5', low: 'claude-haiku-5-5' },
   zai: { high: 'glm-5.3', medium: 'glm-5.3-flash', low: 'glm-5.3-flash' },
   zcode: { high: 'glm-5.3', medium: 'glm-5.3-flash', low: 'glm-5.3-flash' },
@@ -452,8 +458,16 @@ describe('live workspace root (post-soak converged state)', () => {
     // stays green; any future map-form/missing tier now FAILs (exit 1).
     expect(report.coverageFails).toEqual([]);
     expect(report.modelMismatches).toEqual([]);
-    expect(report.proseMismatches).toEqual([]);
     expect(report.effortMapMismatches).toEqual([]);
+    expect(report.orcaRouteMismatches ?? []).toEqual([]);
+    // The AGENTS.md §3.6 managed block gains the deepseek ids in the docs batch
+    // (design §13.4 row 12 — a separate owner). Until that lands, the only
+    // tolerated prose finding is the pending deepseek family in that block; every
+    // other prose row must already match the registry.
+    const pendingDeepseek = report.proseMismatches.filter(
+      (m) => m.file === 'AGENTS.md' && m.message.includes('deepseek'),
+    );
+    expect(report.proseMismatches.filter((m) => !pendingDeepseek.includes(m))).toEqual([]);
   });
 });
 

@@ -150,12 +150,14 @@ describe('real-tree invariant: the T-009 data fix is at parity', () => {
     expect(commonBlocks.get('tier-model-mapping')).toHaveLength(2);
   });
 
-  test('the tier-model-mapping block lists 4 model families per tier (T-009 defect shape + zai tier-floor spec)', () => {
+  test('the tier-model-mapping block lists 5 model families per tier (T-009 defect shape + zai tier-floor spec)', () => {
     const [tierList] = commonBlocks.get('tier-model-mapping')!;
     // T-20261031-005: the codex column rebased to gpt-6.x-sol / gpt-6.1-terra /
     // gpt-6-luna — 3 GPT-6.x ids per the managed block; 2026-11-28 mapping
     // refresh (spec docs/designs/2026-11-28-tier-model-mapping-refresh-design.md):
     // gemini 4 material names (carbon/hydrogen) + glm-5.4 + gpt-6.2-sol.
+    // 2026-12-07 (design 2026-12-07-orca-multi-tool-tier-routing §4, ADR-0114):
+    // the deepseek family joins via models.deepseek (high = pro, medium = low = flash).
     expect((tierList.match(/gpt-6(?:\.\d)?-/g) ?? []).length).toBe(3);
     expect(tierList).not.toMatch(/gpt-5\.6-/);
     expect(tierList).not.toMatch(/gemini-3\.1-pro/);
@@ -166,6 +168,8 @@ describe('real-tree invariant: the T-009 data fix is at parity', () => {
     expect(tierList).toContain('gemini-4-hydrogen');
     expect(tierList).toContain('glm-5.4');
     expect(tierList).toContain('glm-5.3-flash');
+    expect(tierList).toContain('deepseek-v4-pro');
+    expect(tierList).toContain('deepseek-flash');
   });
 
   test('every templates/co-*/AGENTS.md is at parity with common', () => {

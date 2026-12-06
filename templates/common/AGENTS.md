@@ -113,9 +113,9 @@ When a specialist agent's required tool is denied, PM applies the [Permission De
 When leading execution and improvement tasks, PM MUST use the 3-Tier model strategy:
 
 <!-- WORKSPACE-MANAGED: tier-model-mapping -->
-- **High-tier**: Complex reasoning, architectural design, planning (claude-opus-5-5 / gemini-4-carbon / gpt-6.2-sol / glm-5.4)
-- **Medium-tier**: Code review, testing, PR review, quality gates (claude-sonnet-5-5 / gemini-4-hydrogen / gpt-6.1-terra / glm-5.3-flash)
-- **Low-tier**: Fast, repetitive coding, script maintenance (claude-haiku-5-5 / gemini-3.8-flash / gpt-6-luna / glm-5.3-flash)
+- **High-tier**: Complex reasoning, architectural design, planning (claude-opus-5-5 / deepseek-v4-pro / gemini-4-carbon / gpt-6.2-sol / glm-5.4)
+- **Medium-tier**: Code review, testing, PR review, quality gates (claude-sonnet-5-5 / deepseek-flash / gemini-4-hydrogen / gpt-6.1-terra / glm-5.3-flash)
+- **Low-tier**: Fast, repetitive coding, script maintenance (claude-haiku-5-5 / deepseek-flash / gemini-3.8-flash / gpt-6-luna / glm-5.3-flash)
 <!-- /WORKSPACE-MANAGED -->
 <!-- WORKSPACE-MANAGED: tier-model-mapping -->
 > **Note**: The `Model` column below shows the Claude Code short alias (`sonnet`/`opus`/`haiku`/`fable`) actually passed to the `Agent()` tool's `model` parameter — not the registry ID (e.g. `claude-sonnet-5-5`). See [CLAUDE.md — Execution Plan Boilerplate](CLAUDE.md#execution-plan-boilerplate) for the registry-ID → alias translation table. On Gemini/Antigravity, use the literal model ID instead (see GEMINI.md's equivalent example). Hermes maps to the claude model ids (it validates against the claude column), and Z.AI (zai) models take reasoning levels low/high/max (default max); workspace dispatch posture is reasoning level **high** for all tiers. zcode (ZCode harness) resolves models via the zai column.
@@ -125,10 +125,18 @@ When leading execution and improvement tasks, PM MUST use the 3-Tier model strat
 
 #### Orca Tier Dispatch
 
-- Under Orca, tiered work whose tier differs from the session model MUST be dispatched through `bun scripts/orca-dispatch.ts <agent> --platform claude|codex|antigravity`, not run inline.
+- Under Orca, tiered work whose tier differs from the session model MUST be dispatched through `bun scripts/orca-dispatch.ts <agent> --platform <platform>`, not run inline.
+- **Platform vocabulary**: `--platform` accepts `claude`, `gemini`, `antigravity`, `gemini-cli`, `codex`, `deepseek`, `hermes`, `zai`, `zcode`. `gemini` and `gemini-cli` are accepted values that resolve to "no Orca route" and exit 2 with a pointer to `--platform antigravity`. Any other value stays a usage error.
+- **Default route**: each platform resolves to its first pinnable route declared in `docs/workspace-schema.json` `orca_routes` (`claude`, `antigravity`, `codex`, `dsh` for `deepseek`, `opencode-zai` for `zai`).
+- **Non-default route**: add `--route <route-id>` (alias `--agent <route-id>`) ONLY when you need a route other than the default, for example `--platform deepseek --route opencode-deepseek` for a terminal-surface launch, or `--platform zai --route zcode` to name the ZCode harness explicitly.
+- **Dry run first when unsure**: `--dry-run` probes the catalog, resolves the route, and prints the exact argv. It appends no evidence line.
+- **Unpinnable harnesses**: `zcode` and `hermes` reject `--model` at launch, so no tier can be enforced on them. The wrapper recognizes both and refuses by default with a typed message that names the tier's intended model. `--allow-unpinned` launches on the harness's own model and records `source: "unpinned"` with `model: null`.
+- **Effort posture**: `zai` runs at effort `high` on every tier (`effort_policy: fixed:high`); the tier still selects the model, and `--effort <level>` remains the per-dispatch override. `deepseek` defaults to route `dsh`, which applies `--effort` in chat mode only, so the wrapper defaults `--surface chat` there and refuses `--surface terminal` and `--mode worker`.
+- **Antigravity**: the wrapper refuses a tier whose model this account's catalog does not list. No lower model and no effort level substitutes for a missing one. `--allow-lower` runs the nearest lower model and records `degraded`.
+- **Evidence log**: each dispatch appends one JSON line to `.pipeline-state/orca-dispatch.jsonl` carrying `route`, `agentId`, `provider`, `catalogSource`, `catalogFetchedAt`, `pinnable`, `requestedModel`, `model`, `effortRequested`, `effort`, `effortPolicy`, `effortSubstituted`, `surface`, and `source`. A line written before 2026-12-07 has no `pinnable`: read it as `true`.
 - Inline execution is allowed only when the session model meets or exceeds the task's tier floor AND the task is small (single file or single command). A below-floor session model is flagged as a warning in the execution plan table.
-- Raw `orca agent launch`, `orca orchestration worker-start`, and `orca worktree create --agent` Bash calls without `--model` are blocked in `ask` mode by `scripts/hooks/orca-model-gate.ts`.
-- Full decision: `docs/designs/2026-12-04-orca-tier-model-dispatch-design.md`.
+- Raw `orca agent launch`, `orca orchestration worker-start`, and `orca worktree create --agent` Bash calls without `--model` are blocked in `ask` mode by `scripts/hooks/orca-model-gate.ts`. A raw call that supplies `--model` but no `--effort` also returns `ask`, with an advisory that the model's default effort applies and the tier→effort pair is not enforced.
+- Operator guide: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md). Full decisions: ADR-0114, [`docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md`](docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md), and the earlier [`docs/designs/2026-12-04-orca-tier-model-dispatch-design.md`](docs/designs/2026-12-04-orca-tier-model-dispatch-design.md).
 
 ### §3.7 Meeting Facilitation
 

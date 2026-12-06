@@ -5,7 +5,25 @@
  * docs/workspace-schema.json `models`, and that the tier→model mapping prose
  * in AGENTS.md §3.6 / CLAUDE.md / GEMINI.md / CODEX.md names exactly the
  * models the registry declares for each tier.
- * Level: L0 | Status: active | @version 2.4.0
+ * Level: L0 | Status: active | @version 2.5.2
+ * v2.5.2 (2026-12-07, ADR-0114 renumber): citation-only update — the Orca ADR moved from 0113 to 0114 when a different ADR-0113 landed on main first; no behavior change.
+ *
+ * v2.5.1 (2026-12-07, QA L8 on the same design): the duplicate-route signature sorts
+ *          `model_aliases` keys — alias key order is not part of a route's identity, so
+ *          two copies of one route can no longer raise a false duplicate-id ERROR.
+ *
+ * v2.5.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
+ *          §3/§13.1 — ADR-0114): (1) `deepseek` joins PLATFORMS (8 → 9) so the dsh
+ *          route has a registry column; the AGENTS.md §3.6 `distinct` prose check
+ *          therefore also requires `deepseek-v4-pro` / `deepseek-flash`. (2) New
+ *          Step 6 `validateOrcaRoutesSchema` — the `orca_routes` block is shape-
+ *          checked against `models`: platform set equality (an explicit `[]` is
+ *          legal and means "no Orca route"), route-id uniqueness across the block,
+ *          `pinnable:false` ⇒ non-empty `evidence`, `pinnable:true` ⇒ a valid
+ *          `model_form`, `provider-prefixed` ⇒ non-empty `provider`, every
+ *          `model_aliases` key a `models.<platform>` id, `effort_policy`/`effort_surface`
+ *          vocabulary, and exactly high|medium|low per registry row. Absent at L2/L3
+ *          → skipped (the block is delivered by upgrade-project); absent at L0 → FAIL.
  *
  * v2.4.0 (2026-12-04, T-20261204-003 — design
  *          docs/designs/2026-12-04-orca-tier-model-dispatch-design.md §6 PR-3):
@@ -105,11 +123,24 @@ const WORKSPACE_ROOT = fileURLToPath(new URL("..", import.meta.url))
 // Exported since v2.2.0: the platform-vocabulary SSOT consumed by the
 // platform_surfaces registry consumers (sync-agent-mirrors coverage guard,
 // validate-templates shape check, registry unit tests).
-export const PLATFORMS = ["claude", "gemini", "antigravity", "gemini-cli", "codex", "hermes", "zai", "zcode"] as const;
+export const PLATFORMS = [
+  "claude",
+  "gemini",
+  "antigravity",
+  "gemini-cli",
+  "codex",
+  "deepseek",
+  "hermes",
+  "zai",
+  "zcode",
+] as const;
 type Platform = (typeof PLATFORMS)[number];
 
 export const VALID_TIERS = ["high", "medium", "low"] as const;
 export const VALID_EFFORT_LEVELS = new Set(["low", "medium", "high", "xhigh", "max"]);
+
+/** Effort levels a route's `effort_policy: "fixed:<level>"` may name (design §13.1). */
+export const VALID_FIXED_EFFORT_LEVELS = new Set(["low", "medium", "high", "xhigh", "max"]);
 
 export interface ModelsBlock {
   [platform: string]: {
@@ -119,6 +150,7 @@ export interface ModelsBlock {
 
 interface WorkspaceSchema {
   models?: ModelsBlock;
+  orca_routes?: unknown;
 }
 
 export interface Mismatch {
@@ -298,6 +330,8 @@ export interface ModelRegistryReport {
   registryWarns: RegistryWarn[];
   proseMismatches: ProseMismatch[];
   effortMapMismatches: ProseMismatch[];
+  /** Step 6 (v2.5.0): `orca_routes` shape findings vs PLATFORMS + models. */
+  orcaRouteMismatches?: ProseMismatch[];
   skippedProseTargets: SkippedTarget[];
 }
 
@@ -393,6 +427,7 @@ export function runModelRegistryValidation(workspaceRoot: string): ModelRegistry
     registryWarns: [],
     proseMismatches: [],
     effortMapMismatches: [],
+    orcaRouteMismatches: [],
     skippedProseTargets: [],
   };
 
@@ -603,6 +638,29 @@ export function runModelRegistryValidation(workspaceRoot: string): ModelRegistry
     }
   }
 
+  // Step 6: orca_routes shape (v2.5.0, design 2026-12-07 §13.1). The block is
+  // template-added vocabulary delivered by upgrade-project, so its ABSENCE is a
+  // FAIL only at the workspace root; L2/L3 skip with a note (same visibility rule
+  // as the other template-added blocks).
+  const orcaRoutesBlock = (schema as WorkspaceSchema).orca_routes;
+  if (orcaRoutesBlock === undefined) {
+    if (report.isWorkspaceRoot) {
+      report.orcaRouteMismatches!.push({
+        file: "docs/workspace-schema.json",
+        message:
+          "no orca_routes block — the workspace root must declare the platform → Orca route table (design 2026-12-07-orca-multi-tool-tier-routing §3)",
+      });
+    } else {
+      report.skippedProseTargets.push({
+        file: "docs/workspace-schema.json",
+        label: "orca_routes",
+        reason: "block absent — template-added vocabulary, delivered by upgrade-project",
+      });
+    }
+  } else {
+    report.orcaRouteMismatches!.push(...validateOrcaRoutesSchema(orcaRoutesBlock, models));
+  }
+
   return report;
 }
 
@@ -654,6 +712,172 @@ export function validateEffortMapSource(
         file,
         message: `EFFORT_BY_TIER[${tier}] has invalid effort "${effort}" (expected one of: ${[...VALID_EFFORT_LEVELS].join("|")})`,
       });
+    }
+  }
+
+  return mismatches;
+}
+
+/**
+ * Step 6 (v2.5.0, design 2026-12-07 §13.1): validate the `orca_routes` block as a
+ * pure function of (block, models). Returns one finding per violated rule; an
+ * absent block is the caller's decision (FAIL at L0, skip-with-note elsewhere),
+ * never this function's.
+ */
+export function validateOrcaRoutesSchema(
+  orcaRoutes: unknown,
+  models: ModelsBlock,
+  file = "docs/workspace-schema.json",
+): ProseMismatch[] {
+  const mismatches: ProseMismatch[] = [];
+  const add = (message: string): void => {
+    mismatches.push({ file, message });
+  };
+
+  const block = orcaRoutes as { platforms?: unknown } | null | undefined;
+  const platformsBlock = block?.platforms;
+  if (!block || typeof block !== "object" || !platformsBlock || typeof platformsBlock !== "object") {
+    add('orca_routes has no `platforms` object — expected `{ "<platform>": [route, …] }`');
+    return mismatches;
+  }
+
+  const declared = Object.keys(platformsBlock as Record<string, unknown>);
+  const known = new Set<string>(PLATFORMS);
+  for (const p of declared) {
+    if (!known.has(p)) add(`orca_routes.platforms.${p} is not a registry platform (expected: ${PLATFORMS.join(", ")})`);
+  }
+  for (const p of PLATFORMS) {
+    if (!(p in (platformsBlock as Record<string, unknown>))) {
+      add(`orca_routes.platforms.${p} is missing — declare an explicit [] when the platform has no Orca route`);
+    }
+  }
+
+  // Every registry row keeps exactly the three tiers.
+  for (const [platform, row] of Object.entries(models)) {
+    if (!row || typeof row !== "object") continue;
+    const tiers = Object.keys(row).sort();
+    const expected = [...VALID_TIERS].sort();
+    if (tiers.length !== expected.length || tiers.some((t, i) => t !== expected[i])) {
+      add(`models.${platform} must declare exactly high|medium|low (found: ${tiers.join(", ") || "none"})`);
+    }
+  }
+
+  const seenRoutes = new Map<string, string>();
+  const signature = (route: Record<string, unknown>): string => {
+    const policy =
+      typeof route.effort_policy === "string" && route.effort_policy !== "tier" ? route.effort_policy : "tier";
+    const surface = route.effort_surface === "chat" ? "chat" : "any";
+    // L8: alias key order is not part of a route's identity — sort the keys so two
+    // copies of the same route cannot produce a false duplicate-id ERROR.
+    const aliases =
+      route.model_aliases && typeof route.model_aliases === "object" && !Array.isArray(route.model_aliases)
+        ? Object.keys(route.model_aliases as Record<string, unknown>)
+            .sort()
+            .map((k) => [k, (route.model_aliases as Record<string, unknown>)[k]])
+        : null;
+    return JSON.stringify([
+      route.agent,
+      route.pinnable,
+      route.model_form ?? "registry-id",
+      route.provider ?? null,
+      policy,
+      surface,
+      aliases,
+    ]);
+  };
+  for (const [platform, rawRoutes] of Object.entries(platformsBlock as Record<string, unknown>)) {
+    if (!Array.isArray(rawRoutes)) {
+      add(`orca_routes.platforms.${platform} must be an array of routes`);
+      continue;
+    }
+    const platformIds = new Set(Object.values(models[platform] ?? {}));
+    for (const [i, raw] of rawRoutes.entries()) {
+      const where = `orca_routes.platforms.${platform}[${i}]`;
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        add(`${where} is not a route object`);
+        continue;
+      }
+      const route = raw as Record<string, unknown>;
+      const id = typeof route.route === "string" ? route.route.trim() : "";
+      if (!id) add(`${where} has no non-empty \`route\` id`);
+      else {
+        // Route ids are the `--route` vocabulary, so a reuse must be the SAME route:
+        // zai.zcode and zcode.zcode are one harness reached from two platforms
+        // (validated schema); reusing an id for a different agent/provider is drift.
+        const prior = seenRoutes.get(id);
+        const current = signature(route);
+        if (prior === undefined) seenRoutes.set(id, current);
+        else if (prior !== current) {
+          add(`${where} reuses route id "${id}" for a different route — route ids must name exactly one route`);
+        }
+      }
+
+      if (typeof route.agent !== "string" || route.agent.trim() === "") {
+        add(`${where} (${id || "?"}) has no non-empty \`agent\` — the Orca agent id to launch`);
+      }
+      if (typeof route.pinnable !== "boolean") {
+        add(`${where} (${id || "?"}) must declare boolean \`pinnable\``);
+      }
+
+      if (route.pinnable === false) {
+        if (typeof route.evidence !== "string" || route.evidence.trim() === "") {
+          add(
+            `${where} (${id || "?"}) is pinnable:false without \`evidence\` — record the command and its literal error`,
+          );
+        }
+      }
+
+      if (route.pinnable === true) {
+        const form = route.model_form;
+        if (form !== "registry-id" && form !== "provider-prefixed") {
+          add(
+            `${where} (${id || "?"}) is pinnable:true with model_form "${String(form)}" — expected registry-id or provider-prefixed`,
+          );
+        }
+        if (form === "provider-prefixed" && (typeof route.provider !== "string" || route.provider.trim() === "")) {
+          add(`${where} (${id || "?"}) uses model_form provider-prefixed without a non-empty \`provider\``);
+        }
+      }
+
+      if (route.model_aliases !== undefined) {
+        const aliases = route.model_aliases;
+        if (!aliases || typeof aliases !== "object" || Array.isArray(aliases)) {
+          add(
+            `${where} (${id || "?"}) \`model_aliases\` must be an object of { "<registry-id>": "<route-native-id>" }`,
+          );
+        } else {
+          for (const [from, to] of Object.entries(aliases as Record<string, unknown>)) {
+            if (!platformIds.has(from)) {
+              add(
+                `${where} (${id || "?"}) model_aliases key "${from}" is not a models.${platform} id (known: ${[...platformIds].join(", ") || "none"})`,
+              );
+            }
+            if (typeof to !== "string" || to.trim() === "") {
+              add(`${where} (${id || "?"}) model_aliases["${from}"] must be a non-empty route-native model id`);
+            }
+          }
+        }
+      }
+
+      if (route.effort_policy !== undefined) {
+        const policy = route.effort_policy;
+        if (policy !== "tier") {
+          if (typeof policy !== "string" || !policy.startsWith("fixed:")) {
+            add(`${where} (${id || "?"}) effort_policy "${String(policy)}" must be "tier" or "fixed:<level>"`);
+          } else {
+            const level = policy.slice("fixed:".length);
+            if (!VALID_FIXED_EFFORT_LEVELS.has(level)) {
+              add(
+                `${where} (${id || "?"}) effort_policy fixed level "${level}" is not one of ${[...VALID_FIXED_EFFORT_LEVELS].join("|")}`,
+              );
+            }
+          }
+        }
+      }
+
+      if (route.effort_surface !== undefined && route.effort_surface !== "any" && route.effort_surface !== "chat") {
+        add(`${where} (${id || "?"}) effort_surface "${String(route.effort_surface)}" must be "any" or "chat"`);
+      }
     }
   }
 
@@ -743,6 +967,9 @@ export function printReport(report: ModelRegistryReport): void {
   for (const e of report.effortMapMismatches ?? []) {
     console.error(`ERROR: ${e.file}: ${e.message}`);
   }
+  for (const o of report.orcaRouteMismatches ?? []) {
+    console.error(`ERROR: ${o.file}: ${o.message}`);
+  }
 
   if (report.fatal) {
     console.error(`ERROR: ${report.fatal}`);
@@ -757,7 +984,8 @@ export function printReport(report: ModelRegistryReport): void {
     report.coverageFails.length === 0 &&
     report.modelMismatches.length === 0 &&
     report.proseMismatches.length === 0 &&
-    (report.effortMapMismatches ?? []).length === 0
+    (report.effortMapMismatches ?? []).length === 0 &&
+    (report.orcaRouteMismatches ?? []).length === 0
   ) {
     console.log("✓ All agent model names + tier→model mapping prose match registry");
   }
@@ -772,7 +1000,8 @@ function main(): void {
     report.coverageFails.length > 0 ||
     report.modelMismatches.length > 0 ||
     report.proseMismatches.length > 0 ||
-    (report.effortMapMismatches ?? []).length > 0;
+    (report.effortMapMismatches ?? []).length > 0 ||
+    (report.orcaRouteMismatches ?? []).length > 0;
   process.exit(failed ? 1 : 0);
 }
 

@@ -44,7 +44,7 @@ PM is the ONLY agent a user may invoke directly; all specialist agents require P
 
 - **PM is an orchestrator, not an executor**: PM MUST NOT perform Write/Edit on any file except `memory/*.md` and `CHANGELOG.md`. All file modifications are dispatched to specialists (docs-writer, architect, automation-engineer, auditor).
 - **Execution plan first**: every multi-step task starts with the plan table (Design Gate Row 0 included) before any specialist work.
-- **3-tier model strategy** (`AGENTS.md` §3.6): High-tier for complex reasoning/design/planning, Medium-tier for review/testing/quality gates, Low-tier for fast repetitive coding — name the tier's model explicitly per plan row.
+- **3-tier model strategy** (`AGENTS.md` §3.6): High-tier for complex reasoning/design/planning, Medium-tier for review/testing/quality gates, Low-tier for fast repetitive coding — name the tier's model explicitly per plan row. Hermes is reachable through Orca only as `--platform hermes --allow-unpinned` (recorded `unpinned`); for a pinned tier, dispatch that work through the `claude` column. Guide: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md).
 - **Work routing (ADR-0078)**: substantive LLM-assisted work is routed user → PM triage → Design Gate (unless exempt, E1–E5) → specialist dispatch → QA gate → `/sync` PR.
 
 ### 3. Skill Resolution Priority

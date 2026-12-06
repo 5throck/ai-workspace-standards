@@ -1,7 +1,29 @@
 /**
- * orca-dispatch-lib.ts — pure helpers for scripts/orca-dispatch.ts (design
- * docs/designs/2026-12-04-orca-tier-model-dispatch-design.md).
- * @version 1.1.0
+ * orca-dispatch-lib.ts — pure helpers for scripts/orca-dispatch.ts (designs
+ * docs/designs/2026-12-04-orca-tier-model-dispatch-design.md and
+ * docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md).
+ * @version 2.1.1
+ * v2.1.1 (2026-12-07, ADR-0114 renumber): citation-only update — the Orca ADR moved from 0113 to 0114 when a different ADR-0113 landed on main first; no behavior change.
+ *
+ * 2.1.0 (2026-12-07, QA findings M2 on the same design): `pickEffort` distinguishes
+ * "catalog lists no effort level" from "supports the wanted level" — an absent efforts
+ * array (or one that filters down to nothing) now yields no `--effort` at all, with
+ * `effort: null`, `effortSubstituted: false` and a `catalog reports no efforts for
+ * <model>` reason, instead of passing the tier's level unchecked (QA M2).
+ *
+ * 2.0.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
+ * §3, §8, §11 — ADR-0114): multi-route model pinning. `models.<platform>.<tier>`
+ * stays the tier SSOT; the new `orca_routes` schema block maps a logical platform
+ * to one or more Orca launch routes (agent id + provider + model form + effort
+ * policy), and `translateModelId` turns a registry id into the id that route's Orca
+ * agent accepts. Catalog reading is `orca agent models --agent <id> --json` only
+ * (parseOrcaModels: six verified payload shapes, typed failures, no `unchecked`
+ * fallback); `parseAgyModels` / `parseCodexCatalog` and the `unchecked` Source are
+ * deleted with the single-catalog design. `EFFORT_ORDER` gains `off` (it must rank
+ * below `low` or a high-tier wish could select it) and the catalog's literal
+ * `default` effort is filtered out before ranking. Resolution now records
+ * effortRequested / effort / effortPolicy / effortSubstituted so the "nearest at or
+ * above" rounding (§8) is auditable instead of a footnote.
  *
  * 1.1.0 (2026-12-04, T-20261204-004 — design
  * docs/designs/2026-12-04-orca-codex-unattended-launch-design.md §3.2/§3.3): Codex
@@ -10,31 +32,57 @@
  *
  * Tier → model resolution for agents launched through Orca. Everything here is
  * pure (no fs, no spawn) so the resolution rules are unit-testable; the CLI
- * supplies the agent frontmatter, the registry JSON and the platform catalog.
+ * supplies the agent frontmatter, the registry JSON, the route table and the
+ * per-agent catalog.
  *
- * Resolution is done AT DISPATCH TIME against the platform's own model catalog
- * (agy models, codex debug models) because model availability is per account
- * (the Antigravity catalog on a personal account lists only the Hydrogen family).
- * The tier is a capability FLOOR (2026-09-29 design): an unavailable tier model
- * may be replaced by a model of a HIGHER tier, never silently by a lower one.
+ * Resolution is done AT DISPATCH TIME against the route's own Orca catalog because
+ * model availability is per account (the Antigravity catalog on a personal account
+ * lists only the Hydrogen family). The tier is a capability FLOOR (2026-09-29
+ * design): an unavailable tier model may be replaced by a model of a HIGHER tier,
+ * never silently by a lower one.
  */
 import { load as loadYaml } from "js-yaml";
 
 export type Tier = "high" | "medium" | "low";
 export const TIERS: readonly Tier[] = ["high", "medium", "low"];
 
-/** Registry platforms the wrapper can launch through Orca, and their Orca agent ids. */
+/**
+ * Registry platform vocabulary (design 2026-12-07 §11; mirrors
+ * scripts/validate-model-registry.ts PLATFORMS). `--platform` accepts every entry;
+ * a platform with no route refuses with a typed message, not a usage error.
+ */
+export const PLATFORMS = [
+  "claude",
+  "gemini",
+  "antigravity",
+  "gemini-cli",
+  "codex",
+  "deepseek",
+  "hermes",
+  "zai",
+  "zcode",
+] as const;
+export type Platform = (typeof PLATFORMS)[number];
+
+/**
+ * Pre-routes platform→Orca-agent mapping, kept only for the §17.2 compatibility
+ * path (a workspace whose schema has no `orca_routes` block yet keeps today's
+ * behaviour for exactly these three platforms).
+ */
 export const ORCA_AGENT_ID = {
   claude: "claude",
   codex: "codex",
   antigravity: "antigravity",
 } as const;
-export type Platform = keyof typeof ORCA_AGENT_ID;
-export const PLATFORMS = Object.keys(ORCA_AGENT_ID) as Platform[];
 
-/** Tier → reasoning effort (design §9 Q2: tier-equal; the CLI/model may adjust within what it supports). */
+/** Tier → reasoning effort (design §9 Q2: tier-equal; the route/effort policy and the catalog adjust it). */
 export const EFFORT_BY_TIER: Record<Tier, string> = { high: "high", medium: "medium", low: "low" };
-const EFFORT_ORDER = ["low", "medium", "high", "xhigh", "max", "ultra"];
+
+/** Effort levels from weakest to strongest. `off` must rank below `low` (design §8). */
+export const EFFORT_ORDER = ["off", "low", "medium", "high", "xhigh", "max", "ultra"] as const;
+
+/** A provider label, not a level: never selected as an effort (design §8). */
+const CATALOG_PSEUDO_EFFORTS = new Set(["default"]);
 
 // ── frontmatter / registry ──────────────────────────────────────────────────
 
@@ -75,112 +123,368 @@ export function registryModels(schema: unknown, platform: string): Record<Tier, 
   return out as Record<Tier, string>;
 }
 
-// ── catalogs ────────────────────────────────────────────────────────────────
+// ── route table (design §3) ─────────────────────────────────────────────────
+
+export type ModelForm = "registry-id" | "provider-prefixed";
+export type EffortSurface = "any" | "chat";
+
+/** One Orca launch route: the harness (`agent`) plus how a registry id becomes that harness's id. */
+export interface OrcaRoute {
+  route: string;
+  agent: string;
+  pinnable: boolean;
+  /** Required when `pinnable:false`: the command and the literal error (design §3.1). */
+  evidence?: string;
+  model_form?: ModelForm;
+  provider?: string;
+  model_aliases?: Record<string, string>;
+  /** `tier` (default) or `fixed:<level>`. */
+  effort_policy?: string;
+  /** `chat` = Orca applies `--effort` only on the chat surface (dsh). */
+  effort_surface?: EffortSurface;
+}
+
+export type OrcaRouteTable = Record<string, OrcaRoute[]>;
+
+/**
+ * Read `orca_routes.platforms` from the schema. Pure and tolerant: a shape the
+ * Step 6 validator rejects is skipped here (never trusted at dispatch time).
+ * Returns null when the block is absent (§17.2 legacy compatibility).
+ */
+export function orcaRoutes(schema: unknown): OrcaRouteTable | null {
+  const block = (schema as { orca_routes?: { platforms?: unknown } } | null)?.orca_routes?.platforms;
+  if (!block || typeof block !== "object") return null;
+  const out: OrcaRouteTable = {};
+  for (const [platform, raw] of Object.entries(block as Record<string, unknown>)) {
+    if (!Array.isArray(raw)) continue;
+    const routes: OrcaRoute[] = [];
+    for (const entry of raw) {
+      if (!entry || typeof entry !== "object") continue;
+      const r = entry as Record<string, unknown>;
+      const route = typeof r.route === "string" ? r.route.trim() : "";
+      const agent = typeof r.agent === "string" ? r.agent.trim() : "";
+      if (!route || !agent) continue;
+      const modelForm =
+        r.model_form === "provider-prefixed" || r.model_form === "registry-id" ? r.model_form : undefined;
+      const aliases =
+        r.model_aliases && typeof r.model_aliases === "object" && !Array.isArray(r.model_aliases)
+          ? Object.fromEntries(
+              Object.entries(r.model_aliases as Record<string, unknown>).filter(
+                (e): e is [string, string] => typeof e[1] === "string",
+              ),
+            )
+          : undefined;
+      routes.push({
+        route,
+        agent,
+        pinnable: r.pinnable === true,
+        ...(typeof r.evidence === "string" && r.evidence.trim() ? { evidence: r.evidence.trim() } : {}),
+        ...(modelForm ? { model_form: modelForm } : {}),
+        ...(typeof r.provider === "string" && r.provider.trim() ? { provider: r.provider.trim() } : {}),
+        ...(aliases ? { model_aliases: aliases } : {}),
+        ...(typeof r.effort_policy === "string" ? { effort_policy: r.effort_policy.trim() } : {}),
+        ...(r.effort_surface === "chat" ? { effort_surface: "chat" as const } : {}),
+      });
+    }
+    out[platform] = routes;
+  }
+  return out;
+}
+
+/** The routes declared for one logical platform; [] = declared with none, null = block absent. */
+export function routesForPlatform(schema: unknown, platform: string): OrcaRoute[] | null {
+  const table = orcaRoutes(schema);
+  return table === null ? null : (table[platform] ?? []);
+}
+
+/**
+ * §17.2 compatibility: a workspace schema without `orca_routes` keeps the
+ * 2026-12-04 behaviour for the three platforms that had one agent each. Any other
+ * platform gets null — without routes there is no provider mapping and guessing one
+ * in code is exactly what the route table exists to prevent.
+ */
+export function legacyRoutes(platform: string): OrcaRoute[] | null {
+  const agent = (ORCA_AGENT_ID as Record<string, string>)[platform];
+  return agent ? [{ route: platform, agent, pinnable: true, model_form: "registry-id" }] : null;
+}
+
+export type RouteSelection =
+  | { ok: true; route: OrcaRoute; explicit: boolean }
+  | { ok: false; kind: "no-route" }
+  | { ok: false; kind: "unpinnable"; routes: OrcaRoute[] }
+  | { ok: false; kind: "unknown-route"; available: string[] };
+
+/**
+ * Route resolution (design §3.2). `--route` names one route and disables
+ * cross-route fallback; otherwise the first `pinnable:true` route is the default.
+ * An all-unpinnable platform is a typed refusal, not "no route" — the operator needs
+ * the route ids to pass `--allow-unpinned` deliberately.
+ */
+export function resolveRoute(routes: OrcaRoute[], routeId?: string): RouteSelection {
+  if (routeId) {
+    const found = routes.find((r) => r.route === routeId);
+    if (!found) return { ok: false, kind: "unknown-route", available: routes.map((r) => r.route) };
+    return { ok: true, route: found, explicit: true };
+  }
+  if (routes.length === 0) return { ok: false, kind: "no-route" };
+  const pinnable = routes.find((r) => r.pinnable);
+  if (!pinnable) return { ok: false, kind: "unpinnable", routes };
+  return { ok: true, route: pinnable, explicit: false };
+}
+
+/** Translate a registry id into the id the route's harness accepts (design §3.1). */
+export function translateModelId(route: OrcaRoute, registryId: string): string {
+  const aliased = route.model_aliases?.[registryId] ?? registryId;
+  if ((route.model_form ?? "registry-id") === "provider-prefixed") {
+    if (aliased.includes("/")) return aliased;
+    return `${route.provider ?? ""}/${aliased}`;
+  }
+  return aliased;
+}
+
+/** `effort_policy` → the policy label recorded in evidence plus its fixed level (null for `tier`). */
+export function effortPolicyOf(route: OrcaRoute): { policy: string; fixed: string | null } {
+  const raw = route.effort_policy ?? "tier";
+  return raw.startsWith("fixed:")
+    ? { policy: raw, fixed: raw.slice("fixed:".length) }
+    : { policy: "tier", fixed: null };
+}
+
+// ── catalogs (design §2) ────────────────────────────────────────────────────
 
 /** model id → supported efforts (undefined = the catalog does not say). */
 export type Catalog = Map<string, string[] | undefined>;
 
-const AGY_EFFORT_SUFFIX = /-(low|medium|high|xhigh|max)$/;
+/** `orca agent models` failures, typed by `error.code` (design §2 shapes 4-6). */
+export type CatalogErrorKind = "unpinnable" | "catalog-unavailable" | "unknown-agent" | "malformed";
 
-/**
- * `agy models` prints `<id>\t<display name>` per model, with the effort baked into the id
- * (`gemini-4-hydrogen-xhigh`). Register the full ids AND the base id (suffix stripped) with
- * the efforts seen, because `--model <base> --effort <level>` is accepted.
- */
-export function parseAgyModels(text: string): Catalog {
-  const catalog: Catalog = new Map();
-  for (const line of text.split(/\r?\n/)) {
-    const id = line.split("\t")[0]?.trim() ?? "";
-    if (!/^[a-z0-9][a-z0-9._-]*$/i.test(id) || !line.includes("\t")) continue; // skips "Fetching available models..."
-    catalog.set(id, undefined);
-    const m = id.match(AGY_EFFORT_SUFFIX);
-    if (m) {
-      const base = id.slice(0, id.length - m[0].length);
-      const efforts = catalog.get(base) ?? [];
-      efforts.push(m[1] as string);
-      catalog.set(base, efforts);
-    }
-  }
-  return catalog;
+export interface OrcaCatalog {
+  /** native model id → supported efforts, the literal `default` label filtered out. */
+  models: Catalog;
+  /** `result.fetchedAt` — proves a live vs cached catalog (design §12). */
+  fetchedAt: number | null;
+  /** `result.origin` (verified value: "probe"). */
+  origin: string | null;
+  /** The single model's `defaultEffort` as reported (antigravity: "high"). */
+  defaultEffort: string | null;
 }
 
-/** `codex debug models` JSON: a list (or {models: [...]}) of {slug, supported_reasoning_levels: [{effort}|string]}. */
-export function parseCodexCatalog(json: unknown): Catalog {
-  const list = Array.isArray(json) ? json : ((json as { models?: unknown[] } | null)?.models ?? []);
-  const catalog: Catalog = new Map();
-  for (const entry of list as Array<Record<string, unknown>>) {
-    const slug = entry?.slug;
-    if (typeof slug !== "string") continue;
-    const levels = entry.supported_reasoning_levels;
-    const efforts = Array.isArray(levels)
-      ? levels
-          .map((l) => (typeof l === "string" ? l : String((l as { effort?: unknown })?.effort ?? "")))
-          .filter(Boolean)
-      : undefined;
-    catalog.set(slug, efforts);
+export interface OrcaCatalogResult {
+  ok: boolean;
+  catalog?: OrcaCatalog;
+  error?: { kind: CatalogErrorKind; code: string | null; message: string };
+}
+
+/**
+ * Normalize one catalog model id. DeepSeek Harness reports an array form
+ * (`["deepseek-official","deepseek-v4-pro"]`), which `--model` documents as
+ * `provider/model`; every other agent reports the id verbatim.
+ */
+export function normalizeModelId(raw: string): string {
+  const text = raw.trim();
+  if (!text.startsWith("[")) return text;
+  try {
+    const parts = JSON.parse(text) as unknown;
+    if (Array.isArray(parts) && parts.length >= 2) {
+      return parts.map((p) => String(p)).join("/");
+    }
+  } catch {
+    // not JSON after all — fall through to the raw id
   }
-  return catalog;
+  return text;
+}
+
+function effortValues(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const values = raw
+    .map((e) => (typeof e === "string" ? e : String((e as { value?: unknown })?.value ?? "")))
+    .map((v) => v.trim())
+    .filter((v) => v !== "" && !CATALOG_PSEUDO_EFFORTS.has(v));
+  return [...new Set(values)];
+}
+
+/**
+ * Parse one `orca agent models --agent <id> --json` payload. Six verified shapes:
+ * plain ids (claude/codex/antigravity), `provider/model` ids (opencode), array-form
+ * ids (dsh), `capability_unsupported`, `model_catalog_unavailable` and
+ * `invalid_argument`. Never exits and never returns a usable catalog for an
+ * unrecognized shape: an unknown failure is `malformed`, i.e. fail closed.
+ */
+export function parseOrcaModels(json: unknown): OrcaCatalogResult {
+  const body = json as
+    | { ok?: unknown; result?: unknown; error?: { code?: unknown; message?: unknown } | null }
+    | null
+    | undefined;
+  if (!body || typeof body !== "object") {
+    return { ok: false, error: { kind: "malformed", code: null, message: "empty or non-object payload" } };
+  }
+  if (body.ok === false) {
+    const code = typeof body.error?.code === "string" ? body.error.code : null;
+    const message = typeof body.error?.message === "string" ? body.error.message : "(no message)";
+    const kind: CatalogErrorKind =
+      code === "capability_unsupported"
+        ? "unpinnable"
+        : code === "model_catalog_unavailable"
+          ? "catalog-unavailable"
+          : code === "invalid_argument"
+            ? "unknown-agent"
+            : "malformed";
+    return { ok: false, error: { kind, code, message } };
+  }
+  const result = body.result as { models?: unknown; fetchedAt?: unknown; origin?: unknown } | null | undefined;
+  if (!result || typeof result !== "object" || !Array.isArray(result.models)) {
+    return { ok: false, error: { kind: "malformed", code: null, message: "payload has no result.models array" } };
+  }
+  const models: Catalog = new Map();
+  let defaultEffort: string | null = null;
+  for (const entry of result.models as Array<Record<string, unknown>>) {
+    if (!entry || typeof entry !== "object") continue;
+    const rawId = entry.id ?? entry.slug;
+    if (typeof rawId !== "string" || rawId.trim() === "") continue;
+    const id = normalizeModelId(rawId);
+    models.set(id, effortValues(entry.efforts));
+    if (defaultEffort === null && typeof entry.defaultEffort === "string" && entry.defaultEffort.trim() !== "") {
+      defaultEffort = entry.defaultEffort.trim();
+    }
+  }
+  if (models.size === 0) {
+    return { ok: false, error: { kind: "malformed", code: null, message: "catalog lists no models" } };
+  }
+  return {
+    ok: true,
+    catalog: {
+      models,
+      fetchedAt: typeof result.fetchedAt === "number" ? result.fetchedAt : null,
+      origin: typeof result.origin === "string" ? result.origin : null,
+      defaultEffort,
+    },
+  };
 }
 
 // ── resolution ──────────────────────────────────────────────────────────────
 
-export type Source = "registry" | "unchecked" | "fallback-higher" | "degraded" | "refused";
-export interface Resolution {
+export type Source = "registry" | "route-fallback" | "fallback-higher" | "degraded" | "unpinned" | "refused";
+
+export interface RouteResolution {
   ok: boolean;
   source: Source;
   tier: Tier;
+  route: OrcaRoute;
+  /** The registry id the tier asked for (before route translation). */
   requestedModel: string;
+  /** The route-native id actually passed to Orca (undefined when unpinned/refused). */
   model?: string;
+  effortRequested: string;
   effort?: string;
+  effortPolicy: string;
+  effortSubstituted: boolean;
   reason?: string;
+  /** Models the catalog did list, for the refusal message (first 8). */
+  available?: Array<{ model: string; efforts: string[] | undefined }>;
+  defaultEffort?: string | null;
 }
 
-/** Smallest supported effort >= wanted; else the largest supported one. */
-function pickEffort(wanted: string, supported: string[] | undefined): { effort: string; note?: string } {
-  if (!supported || supported.length === 0 || supported.includes(wanted)) return { effort: wanted };
-  const rank = (e: string): number => {
-    const i = EFFORT_ORDER.indexOf(e);
-    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
-  };
-  const sorted = [...supported].sort((a, b) => rank(a) - rank(b));
-  const atLeast = sorted.find((e) => rank(e) >= rank(wanted));
+function rankEffort(e: string): number {
+  const i = (EFFORT_ORDER as readonly string[]).indexOf(e);
+  return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+}
+
+/** Smallest supported effort >= wanted; else the largest supported one. `default`/unknown values never win. */
+export type EffortPick =
+  | { kind: "level"; effort: string; substituted: boolean }
+  /** The catalog lists no effort level for this model (absent, or every value filtered as a
+   * pseudo-value): `--effort` must not be passed at all (QA M2). */
+  | { kind: "none" };
+
+export function pickEffort(wanted: string, supported: string[] | undefined): EffortPick {
+  const levels = (supported ?? []).filter((e) => !CATALOG_PSEUDO_EFFORTS.has(e));
+  if (levels.length === 0) return { kind: "none" };
+  if (levels.includes(wanted)) return { kind: "level", effort: wanted, substituted: false };
+  const sorted = [...levels].sort((a, b) => rankEffort(a) - rankEffort(b));
+  const atLeast = sorted.find((e) => rankEffort(e) >= rankEffort(wanted));
   const effort = atLeast ?? (sorted[sorted.length - 1] as string);
-  return { effort, note: `effort ${wanted} not supported by the model; using ${effort}` };
+  return { kind: "level", effort, substituted: effort !== wanted };
 }
 
 export interface ResolveOptions {
   tier: Tier;
   registry: Record<Tier, string>;
-  /** null = the platform has no catalog command (Claude): the registry id is used unchecked. */
-  catalog: Catalog | null;
+  route: OrcaRoute;
+  catalog: Catalog;
   /** Explicitly accept a lower-capability model when no model at or above the tier exists. */
   allowLower?: boolean;
-  /** Override the tier-derived effort. */
+  /** Override the tier-derived (or fixed) effort. */
   effort?: string;
+  /** The catalog's reported default effort (evidence/refusal text only). */
+  defaultEffort?: string | null;
 }
 
-export function resolveModel(opts: ResolveOptions): Resolution {
-  const { tier, registry, catalog } = opts;
+/**
+ * Resolve a tier against one route's catalog (design §3.2 floor rule + §8 effort
+ * rule). `model_aliases` are applied AFTER the floor rule settles which registry id
+ * wins, so aliases never participate in tier selection.
+ */
+export function resolveModelInRoute(opts: ResolveOptions): RouteResolution {
+  const { tier, registry, route, catalog } = opts;
   const requestedModel = registry[tier];
-  const wantedEffort = opts.effort ?? EFFORT_BY_TIER[tier];
+  const { policy, fixed } = effortPolicyOf(route);
+  const effortRequested = opts.effort ?? EFFORT_BY_TIER[tier];
+  // An explicit --effort beats the route's fixed policy (design §11: the fixed
+  // level is the default posture, the flag is the per-dispatch override).
+  const wantedEffort = opts.effort ?? fixed ?? EFFORT_BY_TIER[tier];
+  const effortPolicy = policy;
 
-  if (catalog === null) {
-    return { ok: true, source: "unchecked", tier, requestedModel, model: requestedModel, effort: wantedEffort };
-  }
-
-  const useModel = (model: string, source: Source, reason?: string): Resolution => {
-    const { effort, note } = pickEffort(wantedEffort, catalog.get(model));
-    const why = [reason, note].filter(Boolean).join("; ") || undefined;
-    return { ok: true, source, tier, requestedModel, model, effort, ...(why ? { reason: why } : {}) };
+  const useModel = (registryId: string, source: Source, reason?: string): RouteResolution => {
+    const model = translateModelId(route, registryId);
+    const pick = pickEffort(wantedEffort, catalog.get(model));
+    // M2: a catalog that lists no effort level for this model is "unknown", not
+    // "supports everything" — never pass --effort, and say why in the evidence.
+    if (pick.kind === "none") {
+      const why = [reason, `catalog reports no efforts for ${model}`].filter(Boolean).join("; ");
+      return {
+        ok: true,
+        source,
+        tier,
+        route,
+        requestedModel,
+        model,
+        effortRequested,
+        effortPolicy,
+        effortSubstituted: false,
+        ...(why ? { reason: why } : {}),
+      };
+    }
+    const effort = pick.effort;
+    const effortSubstituted = effort !== effortRequested;
+    const effortNote = !effortSubstituted
+      ? undefined
+      : effort !== wantedEffort
+        ? `effort ${effortRequested} not supported by the model; using ${effort}`
+        : `effort policy fixed:${fixed} (the ${tier} tier asks for ${effortRequested})`;
+    const why = [reason, effortNote].filter(Boolean).join("; ");
+    return {
+      ok: true,
+      source,
+      tier,
+      route,
+      requestedModel,
+      model,
+      effortRequested,
+      effort,
+      effortPolicy,
+      effortSubstituted,
+      ...(why ? { reason: why } : {}),
+    };
   };
 
-  if (catalog.has(requestedModel)) return useModel(requestedModel, "registry");
+  const nativeFor = (registryId: string): string => translateModelId(route, registryId);
+  if (catalog.has(nativeFor(requestedModel))) return useModel(requestedModel, "registry");
 
   // Floor semantics: only models of a HIGHER tier may stand in, nearest first.
   const higher = TIERS.slice(0, TIERS.indexOf(tier)).reverse();
   for (const t of higher) {
     const candidate = registry[t];
-    if (catalog.has(candidate)) {
+    if (catalog.has(nativeFor(candidate))) {
       return useModel(
         candidate,
         "fallback-higher",
@@ -189,13 +493,14 @@ export function resolveModel(opts: ResolveOptions): Resolution {
     }
   }
 
-  const available = [...catalog.keys()].slice(0, 8).join(", ");
+  const available = [...catalog.keys()].slice(0, 8).map((model) => ({ model, efforts: catalog.get(model) }));
   if (opts.allowLower) {
     // Explicit opt-in: prefer a lower-tier registry model, else the first available model.
     const lower = TIERS.slice(TIERS.indexOf(tier) + 1).map((t) => registry[t]);
-    const pick = lower.find((m) => catalog.has(m)) ?? [...catalog.keys()][0];
+    const pick = lower.find((m) => catalog.has(nativeFor(m))) ?? [...catalog.keys()][0];
     if (pick) {
       return useModel(
+        // When the pick came from the catalog it is already native; translate is a no-op for listed ids.
         pick,
         "degraded",
         `no model at or above the ${tier} tier is available (wanted ${requestedModel}); --allow-lower selected ${pick}`,
@@ -206,8 +511,35 @@ export function resolveModel(opts: ResolveOptions): Resolution {
     ok: false,
     source: "refused",
     tier,
+    route,
     requestedModel,
-    reason: `model ${requestedModel} (tier ${tier}) is not available and no model at or above the tier is; available: ${available || "(none)"}. Re-run with --allow-lower to accept a lower-capability model.`,
+    effortRequested,
+    effortPolicy,
+    effortSubstituted: false,
+    available,
+    defaultEffort: opts.defaultEffort ?? null,
+    reason: `model ${nativeFor(requestedModel)} (tier ${tier}) is not available and no model at or above the tier is; available: ${available.map((a) => a.model).join(", ") || "(none)"}. Re-run with --allow-lower to accept a lower-capability model.`,
+  };
+}
+
+/** An unpinned launch (design §7 step 3): no model, no effort, the tier recorded as advisory. */
+export function unpinnedResolution(opts: {
+  tier: Tier;
+  registry: Record<Tier, string>;
+  route: OrcaRoute;
+  effort?: string;
+}): RouteResolution {
+  const { policy, fixed } = effortPolicyOf(opts.route);
+  return {
+    ok: true,
+    source: "unpinned",
+    tier: opts.tier,
+    route: opts.route,
+    requestedModel: opts.registry[opts.tier],
+    effortRequested: opts.effort ?? fixed ?? EFFORT_BY_TIER[opts.tier],
+    effortPolicy: policy,
+    effortSubstituted: false,
+    reason: `route ${opts.route.route} is unpinnable: Orca cannot enforce the tier on ${opts.route.agent}`,
   };
 }
 
@@ -218,8 +550,10 @@ export type Mode = "launch" | "worker" | "worktree";
 export interface OrcaArgsInput {
   mode: Mode;
   agentId: string;
-  model: string;
-  effort: string;
+  /** Omitted for an unpinned launch (Orca then runs the harness's own model). */
+  model?: string;
+  /** Only meaningful with a model: Orca rejects `--effort` without `--model`. */
+  effort?: string;
   prompt: string;
   surface?: string;
   worktree?: string;
@@ -229,7 +563,12 @@ export interface OrcaArgsInput {
 
 /** argv for the Orca CLI (never joined into a shell string; the prompt stays one argv element). */
 export function buildOrcaArgs(i: OrcaArgsInput): string[] {
-  const common = ["--agent", i.agentId, "--model", i.model, "--effort", i.effort];
+  const common = [
+    "--agent",
+    i.agentId,
+    ...(i.model ? ["--model", i.model] : []),
+    ...(i.model && i.effort ? ["--effort", i.effort] : []),
+  ];
   if (i.mode === "launch") {
     return [
       "agent",

@@ -1,5 +1,5 @@
 ---
-translated_from_hash: f60609e949438ea0834756e67db77ed7fa7f1b3ffb621db431ca5ddb342fa2e3
+translated_from_hash: 0f19496d7e1542b4a5960adc94cfcd81b0c81f1d8dbe9dc7730946fcfb979257
 sync_version: 4
 ---
 
@@ -140,6 +140,8 @@ Ocho herramientas de IA se asignan a cuatro perfiles de plataforma. Seleccione l
 | Gemini CLI, Antigravity IDE, Antigravity CLI | `antigravity` | `GEMINI.md` |
 | Codex CLI, Codex Desktop App, Codex IDE extension | `codex` | `CODEX.md`, `.codex/` |
 | Hermes Agent | `hermes` | `HERMES.md`, `.hermes/` |
+
+Orca es un host que ejecuta estas herramientas; los lanzamientos con tier fijado pasan por `bun scripts/orca-dispatch.ts` (guía: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md)).
 
 ```bash
 # Todos los perfiles (predeterminado)
