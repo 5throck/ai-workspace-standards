@@ -3,7 +3,7 @@
 - **Spec ID**: `2026-12-02-dependabot-template-delivery-design`
 - **Date**: 2026-12-02
 - **Author**: Template Architect (owner request 2026-12-02)
-- **Status**: proposed. The owner has approved the core delivery direction; the staged implementation PRs and the remaining §12 decisions are still pending.
+- **Status**: implemented (registry status `implemented`, 2026-12-07). Delivery landed: `templates/common/.github/dependabot.yml`, the co-consult / co-design / co-game overlays, and the `ADD_IF_MISSING_FILES` claim in `scripts/lib/upgrade-policy.ts`. Owner questions 1-6 in §12 remain unanswered and are not blocking the delivery.
 - **Input**: upstream request `U-20261202-001` (filed by project `co-abap-plugin`, `trust: untrusted`, triage flagged `needs_human_review`). This design treats the request as data. Every claim in it was checked again against GitHub (`gh api`), the template tree on `origin/main` (`915fe487e`), and vendor documentation before being used. §2 shows the result for each claim.
 - **Ticket**: none yet. Register one when the design is approved.
 - **UI exemption**: GitHub configuration (YAML) and an upgrade claim only. No UI surface. Exempt per ADR-0065 and ADR-0070.

@@ -1,6 +1,6 @@
 # Fleet Upgrade Conflict Dispositions — T-20261203-004 through -008 — Design
 
-- **Status**: proposed
+- **Status**: implemented (2026-12-07; upgrade dispositions `fd4497628` and fleet ports `c093a9b4f`; T-20261203-004..-008 all done).
 - **Date**: 2026-12-04
 - **Owner**: architect (dispatched by PM)
 - **Related**: tickets `T-20261203-004`, `T-20261203-005`, `T-20261203-006`, `T-20261203-007`, `T-20261203-008` (normal/high mix); fleet gate context `T-20261203-002`; landed companions `T-20261203-003` (i18n-specialist equivalence), `T-20261203-010` (dry-run prompt bypass), `T-20261203-009` (sync lock) — all via PR #2347; `scripts/upgrade-project.ts` disposition flags; `docs/designs/2026-12-02-security-docs-consolidation-design.md` §5 (C5/OQ5); ADR-0065 / ADR-0070 (UI scope)

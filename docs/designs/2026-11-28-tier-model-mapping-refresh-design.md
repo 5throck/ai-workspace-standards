@@ -3,7 +3,7 @@
 - **Spec id**: 2026-11-28-tier-model-mapping-refresh
 - **Date**: 2026-11-28
 - **Ticket**: owner standing instruction 2026-11-27 (status `approved` recorded at registration); verification path redirected by PM 2026-11-28 to Playwright against official provider pages (web-search quota exhausted until 2026-12-01 08:56)
-- **Status**: approved
+- **Status**: implemented (2026-12-07; `docs/workspace-schema.json` `models.*` and the managed tier blocks carry the refreshed mapping)
 - **Affected**: `docs/workspace-schema.json` `models.*` (+ delivered copies `templates/common/docs/workspace-schema.json`, `templates/co-architect/docs/workspace-schema.json`), tier prose in `AGENTS.md` (managed block; + `templates/common/AGENTS.md` + 16 variant `templates/co-*/AGENTS.md`), `CODEX.md` (+ `templates/common/CODEX.md`), `GEMINI.md` (+ `templates/common/GEMINI.md`), `CONSTITUTION.md` §Agents, `docs/constitution/05-multi-agent-architecture.md`, `templates/common/docs/context.md`, `templates/common/docs/variants/pm-yaml-schema.md`, `scripts/lib/model-literal-patterns.ts` v1.1.0 → v1.2.0 (+ byte-identical twin `templates/common/scripts/lib/model-literal-patterns.ts`), `tests/unit/managed-block-parity.test.ts` (pin refresh)
 
 ## 1. Problem

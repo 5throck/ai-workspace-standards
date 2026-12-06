@@ -2,7 +2,7 @@
 
 - **Spec id**: `2026-12-02-orca-unified-runner-safety`
 - **Date**: 2026-12-02
-- **Status**: planned; an acceptance criterion is not complete merely because this document exists.
+- **Status**: implemented for the shipped controls (2026-12-07; `8ea9381cc`, PR #2335). Activation remains gated by §5 release criteria — the controls exist and are enforced where they apply, but the Orca automation is still not enabled.
 - **Source**: owner request to harden the unified 03:00 KST runner before adopting it in Orca.
 - **Related**: ADR-0105; `2026-11-12-unified-batch-runner-design`; `2026-11-20-runner-hardening-integrity-design`; `2026-11-25-upgrade-runner-machinery-batch-design`.
 

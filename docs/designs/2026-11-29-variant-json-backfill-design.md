@@ -3,7 +3,7 @@
 - **Spec ID**: `2026-11-29-variant-json-backfill`
 - **Date**: 2026-11-29
 - **Author**: Automation Engineer (Design Gate Row 0)
-- **Status**: approved (adjudication T-20261129-006 resolution 2026-11-29, owner-authorized processing; approved in-train the same day, root PR rides this train)
+- **Status**: implemented for the root half (2026-12-07; `scripts/lib/upgrade-policy.ts` v1.58.0 moved `variant.json` into `ADD_IF_MISSING_FILES`). The standing-project backfill PRs (co-hr, co-news) remain open project-side. Basis: adjudication T-20261129-006 resolution 2026-11-29, owner-authorized processing, approved in-train the same day.
 - **Tickets**: U-20261129-003 (from Projects/co-hr), U-20261129-004 (from Projects/co-news); adjudication T-20261129-006 (layer ruled L1)
 - **Related**: DEC-20261107-01 (`docs/fleet-membership.json` — co-abap-plugin exclusion), `docs/designs/2026-09-24-scaffold-identity-overview-design.md` (docs/project.md add-if-missing precedent), `docs/designs/2026-11-21-co-utility-dedup-and-adoption-role-design.md` (consumption gate, flag-present-only)
 

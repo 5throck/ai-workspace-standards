@@ -2,8 +2,9 @@
   "id": "2026-12-06-ticket-identity-reconcile-design",
   "title": "ticket identity reconcile design",
   "file": "docs/designs/2026-12-06-ticket-identity-reconcile-design.md",
-  "status": "proposed",
+  "status": "implemented",
   "source": "manual",
   "created": "2026-12-06",
-  "last_updated": "2026-12-06"
+  "last_updated": "2026-12-07",
+  "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): 856167e07 shipped the identity fingerprint and cross-checkout reconcile; scripts/ticket.ts is now v1.26.0 (design assumed 1.24.0)."
 }

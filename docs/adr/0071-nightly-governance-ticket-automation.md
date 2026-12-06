@@ -1,7 +1,8 @@
 ---
-status: Accepted
+status: Superseded
 date: 2026-09-11
 author: PM
+superseded_by: ADR-0082
 ---
 
 > **SUPERSEDED** (2026-09-19): The dual-runner cadence (§1 CI batch + §2 local
@@ -9,6 +10,7 @@ author: PM
 > the GitHub scheduled batch was retired and the local ZCode runner is now the
 > sole scheduled processor. The safety rules, four-gate validation, PR-only
 > landing, and ticket state-machine contract below carry over unchanged.
+> **Superseded by ADR-0082** (superseded in turn by ADR-0105).
 
 # ADR-0071: Nightly Governance-Ticket Batch Automation and the 05:30 Local Runner
 

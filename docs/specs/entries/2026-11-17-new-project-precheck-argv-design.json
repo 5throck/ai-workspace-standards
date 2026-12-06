@@ -2,8 +2,9 @@
   "id": "2026-11-17-new-project-precheck-argv-design",
   "title": "new project precheck argv design",
   "file": "docs/designs/2026-11-17-new-project-precheck-argv-design.md",
-  "status": "proposed",
+  "status": "implemented",
   "source": "manual",
   "created": "2026-11-17",
-  "last_updated": "2026-11-17"
+  "last_updated": "2026-12-07",
+  "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): scripts/new-project.ts v1.45.0 runs the governance pre-check in-process via helpers/validate-output.ts (header note at scripts/new-project.ts:27-29)."
 }

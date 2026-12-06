@@ -2,7 +2,7 @@
 
 - **Spec ID**: `2026-11-16-ticket-batch-dev-sync-upgrade-drift-design`
 - **Date**: 2026-11-16
-- **Status**: proposed. Owner decisions O-1..O-3 in §7 are open. Defaults are stated and are used if the owner does not object.
+- **Status**: implemented (2026-12-07; T-20261114-005, -006, -007 and -012 are done). Owner decisions O-1..O-3 in §7 were applied through the defaults stated there.
 - **Author**: architect (PM-dispatched, Design Gate Row 0, ADR-0074, design only)
 - **Input tickets**: T-20261114-007, T-20261114-006, T-20261114-005, T-20261114-012 (`bun scripts/ticket.ts show <id>`).
 - **Scope**: design only. This document changes no script, template, hook, or skill file. All file:line references were measured on branch `pr/20261116-074445-chore-templates-workspace-sync-66-files` @ `319f0bbb1` (content equal to `origin/main` @ `8f54e74fb` for every file cited). Ticket line numbers were taken on older commits; §6 lists the drift.

@@ -1,6 +1,6 @@
 # Code Scanning (CodeQL) Remediation for Public Repos — Design
 
-- **Status**: proposed / designed (Phase 2 complete; registry vocabulary uses `proposed` — awaiting implementation dispatch)
+- **Status**: approved (2026-12-07). Phase 1 shipped — root and `templates/common` remediation in PRs #2380, #2384 and #2386. The project-side propagation stage and the warning-class batches remain open, tracked by T-20261207-002.
 - **Date**: 2026-12-05
 - **Owner**: architect (dispatched by PM)
 - **Related**: learning `2026-12-04-fleet-security-settings-alignment-scope-is-mark` (fleet = 16 co-* template repos for Security & quality settings; alert remediation in `Projects/co-*` is separate); today's `resync-audit` CodeQL fix (literal string match, not `escapeRegExp`); ADR-0074 (Universal Design Gate); CLAUDE.md §9 / CONSTITUTION workspace boundary (root vs templates not in one specialist session); ADR-0110 / design `2026-12-02-no-security-sensitive-tickets-design` (generic wording only in tracked tickets)
