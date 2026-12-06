@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: T-20261206-005
+fingerprint: sha256:653f7b97834d5513ba202001ac4c48f57bfa2eb2b1956c693f1d27cf5551d641
+kind: manual
+title: prompt-integrity drift on automation-dfba3ff1 (unratified-live-edit)
+priority: urgent
+status: done
+attempts: 0
+created_at: '2026-12-06T21:18:22.170+09:00'
+history:
+  - at: '2026-12-06T21:18:22.170+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-06T21:20:08.504+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-06T21:20:08.546+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-06T21:20:08.590+09:00'
+    from: review
+    to: done
+result: >-
+  Live automation prompt updated to the ratified v7 snapshot (sha256 f45379fc…);
+  verify-prompt-integrity reports 2/2 match. Duplicate prompt-integrity drift
+  ticket closed.
+error: null

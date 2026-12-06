@@ -8360,11 +8360,7 @@
       "version": "1.2.3",
       "mirrors": [
         "templates/co-safety/skills/script-lifecycle-manager/SKILL.md"
-      ],
-      "usage": {
-        "sessions": 1,
-        "last_used": "2026-11-29"
-      }
+      ]
     },
     {
       "id": "skill:co-safety/signal-detector",
@@ -8405,7 +8401,7 @@
         "templates/co-safety/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 6,
+        "sessions": 5,
         "last_used": "2026-12-06"
       }
     },
@@ -8877,7 +8873,7 @@
         "templates/common/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 6,
+        "sessions": 5,
         "last_used": "2026-12-06"
       }
     },
@@ -9041,11 +9037,7 @@
         ".agents/skills/decision-write-integrity/SKILL.md",
         ".codex/skills/decision-write-integrity/SKILL.md",
         ".hermes/skills/decision-write-integrity/SKILL.md"
-      ],
-      "usage": {
-        "sessions": 1,
-        "last_used": "2026-11-29"
-      }
+      ]
     },
     {
       "id": "skill:root/delegate-to-hub",
@@ -9417,11 +9409,7 @@
         ".agents/skills/script-lifecycle-manager/SKILL.md",
         ".codex/skills/script-lifecycle-manager/SKILL.md",
         ".hermes/skills/script-lifecycle-manager/SKILL.md"
-      ],
-      "usage": {
-        "sessions": 1,
-        "last_used": "2026-11-29"
-      }
+      ]
     },
     {
       "id": "skill:root/security-scan",
@@ -9573,7 +9561,7 @@
         ".hermes/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 6,
+        "sessions": 5,
         "last_used": "2026-12-06"
       }
     },
