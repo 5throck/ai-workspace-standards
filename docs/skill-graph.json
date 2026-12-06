@@ -8992,8 +8992,8 @@
       "name": "ci-triage",
       "scope": "root",
       "capability": "ci-triage",
-      "content_hash": "cbe9a9ebb62132b3",
-      "version": "0.2.1",
+      "content_hash": "442976b935e8aa3a",
+      "version": "0.2.2",
       "mirrors": [
         "skills/ci-triage/SKILL.md",
         "templates/common/skills/ci-triage/SKILL.md",

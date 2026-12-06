@@ -3,7 +3,7 @@
 - **Spec ID**: `2026-12-06-ticket-completion-evidence-design`
 - **Date**: 2026-12-06
 - **Author**: Architect (design-only delivery; implementation follows in a separate train)
-- **Status**: proposed
+- **Status**: implemented
 - **Scope**: L0-only — `scripts/ticket.ts`, `scripts/helpers/ticket-store.ts`, `scripts/helpers/ticket-schema.ts`, `scripts/SCRIPTS.md`, `docs/VERSION_MANIFEST.md`, `tests/unit/`. `@l2-propagate: false` preserved on all three scripts.
 - **Related**: T-20260912-023 (`--result` outcome gate), `docs/designs/2026-11-29-ticket-manual-description-design.md` (additive-optional field precedent), `skills/decision-write-integrity/SKILL.md` §"Staged Rollout (off | shadow | enforce)", AGENTS.md §3.7.5 (L0-only ticket surface)
 
@@ -397,3 +397,78 @@ Decision: **leave it**. Rationale:
 No validation is weakened for this field or any other. If a real occurrence ever appears,
 the remedy is the sanctioned repair path (rewrite the file to a list), not a tolerant
 reader. Deferred as a non-goal, recorded here so the gap is visible rather than silent.
+
+## 13. Amendment — every in-repo close path records evidence (2026-12-06)
+
+Enforcement stays `shadow`/`report`. This amendment closes the remaining gap before a
+default flip: §3.3's accepted residual named one bypass (direct library callers), and the
+inventory below found a second, narrower one on the MCP surface. Both now record evidence
+without changing any caller's obligation.
+
+### 13.1 Call-path inventory (survey)
+
+`grep` over `skills/`, `templates/`, `scripts/`, `docs/`, `agents/`, `AGENTS.md` and
+`CLAUDE.md`, excluding `tests/` and `memory/`, classified every `done` surface:
+
+| # | Surface | Class | Reaches `done` how |
+|---|---------|-------|--------------------|
+| 1 | `scripts/ticket.ts` → `move <id> done` | CLI command (gated) | `moveTicket(...)` with `--result`; `--evidence` optional, shadow advisory on absence |
+| 2 | `scripts/mcp-governance-server.ts` `ticket` tool, `action: move` | automated MCP path | shells out to surface 1 through `execFileSync` |
+| 3 | `scripts/ticket.ts` → `resolve <U-id>` | CLI command, library closeout | `setUpstreamResolution(...)`; never passes through the CLI `move` gate |
+| 4 | `skills/ci-triage/SKILL.md` Step 5 (+ 11 platform/template mirrors) | prose example | instructs the operator/agent to run surface 1 |
+| 5 | `AGENTS.md` §3.7.5, `templates/common/AGENTS.md`, `templates/co-architect/AGENTS.md` | prose guidance (PM decision-only close) | instructs `move <id> review`, then `done` (surface 1) |
+| 6 | `skills/ticket-run/SKILL.md` | prose (service queue) | moves to `review` or `failed` only — **no `done` transition exists here** |
+| 7 | `moveTicket(dir, id, 'done', …)` in tests and the historical archived plan | library call / test | direct store call; not a production close path |
+| 8 | `scripts/mcp-upstream-server.ts` | MCP server | **files and reads** upstream requests; it never closes one. The close is the PM's `ticket.ts resolve` (surface 3), which calls `setUpstreamResolution`. |
+
+No prose site was found in `docs/lifecycle/` that shows a `done` transition: the
+`ticket-run` lifecycle record documents `review`/`failed`, matching surface 6.
+
+### 13.2 What each class records now
+
+- **Surface 1 (CLI)** — unchanged: `--evidence "<check> → <outcome>"` is recorded on the
+  done transition; absence is an advisory under `shadow` and a refusal under `enforce`.
+- **Surface 2 (MCP governance move)** — v1.2.0 forwards an optional `evidence: string[]`
+  tool argument as repeated `--evidence` flags. Before this, the MCP close path inherited
+  the CLI gate but had no way to satisfy it, so under `enforce` every MCP `done` move would
+  be refused. Read actions and allowlists are unchanged.
+- **Surface 3 (library upstream closeout)** — `setUpstreamResolution` (ticket-store
+  v1.25.0) derives its own evidence from what it already writes, inside the same lock and
+  the same atomic write:
+  - `upstream resolution --outcome <outcome> → resolution recorded`
+  - `upstream resolution pr_url → <https url>` (only when `pr_url` is present)
+
+  Existing evidence from a forced reopen is preserved (appended, capped at the schema's
+  20 entries, oldest dropped first). No caller gains a new argument and no second write
+  surface is introduced.
+- **Surfaces 4–5 (prose)** — every documented `move <id> done` now shows a `--evidence`
+  argument plus a one-line statement of what to record. CI-triage bumps to 0.2.2 across
+  all 12 byte-identical copies; the lifecycle record follows.
+- **Surface 6** — deliberately unchanged: it documents `review`/`failed`, and
+  `--evidence` is a usage error on a non-done transition (§3.2). Adding it there would
+  document a command that refuses to run.
+- **Surface 7** — tests are untouched as a compatibility contract; one store-level test
+  asserts evidence is ignored on non-done transitions.
+- **Surface 8** — no code change: there is no close call to instrument.
+
+### 13.3 The MCP path's automatic evidence
+
+An upstream ticket closed through `ticket.ts resolve` (the PM/MCP-adjacent close path)
+now carries evidence with zero caller effort. `doctor`'s completion-evidence arm already
+excludes upstream done tickets carrying `upstream.resolution`; those tickets now also
+carry `evidence`, so both exclusion arms hold and the arm reports neither.
+
+### 13.4 Remaining condition before the default can flip to `enforce`
+
+The default stays `shadow` (evidence) / `report` (reconcile). Flipping the code default
+requires all of:
+
+1. §6 Stage 1's soak exit criteria: at least 14 days, at least 10 observed CLI done
+   transitions in each store, zero unexplained would-block advisories.
+2. No production `done` transition left on an uninstrumented path: surfaces 1–3 must all
+   supply or derive evidence (satisfied by this amendment), and any NEW library caller of
+   `moveTicket(..., 'done')` must pass `evidence` — there is none in `scripts/` today.
+3. The MCP governance client surface actually sends `evidence` for done moves; the tool
+   schema now accepts it, but soak data must show callers using it.
+4. A separate decision record and ticket per §6 Stage 3 — the default flip is explicitly
+   out of scope for this spec.

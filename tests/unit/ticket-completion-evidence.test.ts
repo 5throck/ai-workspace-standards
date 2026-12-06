@@ -8,7 +8,12 @@ import {
   validateTicket,
   type Ticket,
 } from '../../scripts/helpers/ticket-schema.ts';
-import { createTicket, moveTicket, readTicket } from '../../scripts/helpers/ticket-store.ts';
+import {
+  createTicket,
+  moveTicket,
+  readTicket,
+  setUpstreamResolution,
+} from '../../scripts/helpers/ticket-store.ts';
 
 // ── Schema: evidence?: string[] (design §3.1, test plan §7.11-13) ──────────────
 
@@ -134,6 +139,90 @@ describe('moveTicket evidence persistence (v1.23.0)', () => {
     const created = createTicket(dir, { kind: 'manual', title: 'not done', priority: 'normal' });
     moveTicket(dir, created.id, 'waiting', { evidence: ['should not be written'] });
     expect('evidence' in readTicket(dir, created.id)).toBe(false);
+  });
+});
+
+// ── Library closeout: setUpstreamResolution evidence (amendment §13.2-§13.3) ──
+
+/** Hand-writes a valid upstream ticket parked at `review`, one hop from done. */
+function upstreamTicketInReview(id: string): Ticket {
+  const t: Ticket = {
+    schemaVersion: 1,
+    id,
+    kind: 'manual',
+    title: `Upstream report from ${id}`,
+    priority: 'normal',
+    status: 'review',
+    attempts: 0,
+    created_at: '2026-12-06T09:00:00+09:00',
+    history: [
+      { at: '2026-12-06T09:00:00+09:00', from: null, to: 'backlog' },
+      { at: '2026-12-06T09:00:01+09:00', from: 'backlog', to: 'waiting' },
+      { at: '2026-12-06T09:00:02+09:00', from: 'waiting', to: 'review' },
+    ],
+    result: null,
+    error: null,
+    upstream: {
+      project: 'co-test',
+      variant: 'co-test',
+      template_version: '0.8.3',
+      source: 'project/co-test',
+      trust: 'untrusted',
+      suspected_layer: 'L2',
+      symptom: 'AGENTS.md skill table drifts from the SKILL.md frontmatter after every sync run.',
+      affected_paths: ['skills/SKILLS.md'],
+      triage: 'ready',
+      flagged: false,
+      triage_reasons: [],
+      dedupe_key: 'b'.repeat(64),
+      duplicates: [],
+    },
+  } as Ticket;
+  writeFileSync(join(dir, `${id}.yaml`), dump(t), 'utf-8');
+  return t;
+}
+
+describe('setUpstreamResolution completion evidence (v1.25.0)', () => {
+  test('records the resolution outcome and PR URL without a caller argument', () => {
+    upstreamTicketInReview('U-20261206-301');
+    const t = setUpstreamResolution(
+      dir,
+      'U-20261206-301',
+      { outcome: 'fixed', summary: 'Landed.', pr_url: 'https://example.com/pr/7' },
+      'Landed.',
+    );
+    expect(t.status).toBe('done');
+    expect(t.evidence).toEqual([
+      'upstream resolution --outcome fixed → resolution recorded',
+      'upstream resolution pr_url → https://example.com/pr/7',
+    ]);
+  });
+
+  test('omits the PR URL entry when the resolution carries none', () => {
+    upstreamTicketInReview('U-20261206-302');
+    const t = setUpstreamResolution(
+      dir,
+      'U-20261206-302',
+      { outcome: 'rejected', summary: 'Works as designed.' },
+      'Works as designed.',
+    );
+    expect(t.evidence).toEqual(['upstream resolution --outcome rejected → resolution recorded']);
+  });
+
+  test('preserves evidence already on the ticket (forced reopen) and caps at 20 entries', () => {
+    const seeded = upstreamTicketInReview('U-20261206-303');
+    const existing = Array.from({ length: 20 }, (_, i) => `prior check ${i} → pass`);
+    writeFileSync(join(dir, `${seeded.id}.yaml`), dump({ ...seeded, evidence: existing }), 'utf-8');
+    const t = setUpstreamResolution(
+      dir,
+      'U-20261206-303',
+      { outcome: 'duplicate', summary: 'Same as U-20261206-001.' },
+      'Same as U-20261206-001.',
+    );
+    expect(t.evidence).toHaveLength(20);
+    expect(t.evidence?.at(-1)).toBe('upstream resolution --outcome duplicate → resolution recorded');
+    expect(t.evidence).not.toContain('prior check 0 → pass');
+    expect(t.evidence).toContain('prior check 19 → pass');
   });
 });
 
@@ -389,6 +478,52 @@ describe('ticket.ts doctor completion-evidence arm', () => {
       readdirSync(gov).map((f) => [f, readFileSync(join(gov, f), 'utf-8')]),
     );
     expect(after).toEqual(before);
+  });
+
+  test('a ticket closed through ticket.ts resolve carries evidence and doctor does not report it', () => {
+    seedTicket(root, 'U-20261206-301', {
+      status: 'review',
+      upstream: {
+        project: 'co-test',
+        variant: 'co-test',
+        template_version: '0.8.3',
+        source: 'project/co-test',
+        trust: 'untrusted',
+        suspected_layer: 'L2',
+        symptom: 'The upstream closeout must carry its own completion evidence.',
+        affected_paths: ['scripts/ticket.ts'],
+        triage: 'ready',
+        flagged: false,
+        triage_reasons: [],
+        dedupe_key: 'c'.repeat(64),
+        duplicates: [],
+      },
+    });
+    const resolved = runCli(
+      [
+        'resolve',
+        'U-20261206-301',
+        '--outcome',
+        'fixed',
+        '--summary',
+        'Landed in PR #9.',
+        '--pr-url',
+        'https://example.com/pr/9',
+      ],
+      root,
+    );
+    expect(resolved.code).toBe(0);
+    const closed = readTicket(join(root, 'tickets', 'governance'), 'U-20261206-301');
+    expect(closed.status).toBe('done');
+    expect(closed.evidence).toEqual([
+      'upstream resolution --outcome fixed → resolution recorded',
+      'upstream resolution pr_url → https://example.com/pr/9',
+    ]);
+
+    const doc = runCli(['doctor'], root);
+    expect(doc.code).toBe(0);
+    expect(doc.out).not.toContain('U-20261206-301');
+    expect(doc.out).toContain('No done tickets without completion evidence.');
   });
 
   test('prints the clean-arm line when every done ticket carries evidence', () => {
