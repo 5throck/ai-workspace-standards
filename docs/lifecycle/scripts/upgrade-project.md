@@ -4,9 +4,9 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.133.0
+- **Version**: 1.134.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-06 (v1.133.0 keep disposition QA; see Phase History)
+- **Last Updated**: 2026-12-06 (v1.134.0 Trail MCP corrective; see Phase History)
 
 ## Description
 
@@ -16,6 +16,8 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 `scripts/SCRIPTS.md` registry row.
 
 ## Phase History
+
+- **1.134.0** (2026-12-06): Trail MCP corrective — reconcile Trail MCP registrations across scaffold, upgrade, and variant promotion while guarding user configuration and coordinating delivery-manifest writes.
 
 - **1.133.0** (2026-12-06, keep disposition QA): stale keeps no longer block explicit adopt-template; keep state is superseded only after guarded ADOPT delivery. Core-delta audit now uses schema-aware manifest parsing.
 
@@ -46,6 +48,7 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-06 | production | production | v1.133.0 → v1.134.0 (Trail MCP corrective): reconcile Trail MCP registrations across project creation, upgrade, and variant promotion while guarding user configuration and coordinating delivery-manifest writes; GRAFT→TRAIL MCP corrective pass honors selected platforms, custom registrations, and delivery tombstones. | automation-engineer |
 | 2026-12-06 | production | production | v1.132.0 → v1.133.0 (keep disposition QA): explicit adopt-template skips stale-keep short-circuiting, but keep state clears only after guarded ADOPT delivery; core-delta audit uses schema-aware manifest parsing. | automation-engineer |
 | 2026-12-05 | production | production | v1.131.0 → v1.132.0 (approved project-preserving upgrade-dispositions design): exact-path reviewed divergence is retained without delivery/baseline advance; v3 keep state, stale-review/dirty-target pre-stash refusal, and exact-path audited revocation. | automation-engineer |
 | 2026-12-01 | production | production | v1.129.0 → v1.130.0 (T-20261201-006, spec docs/designs/2026-12-01-toolchain-upgrade-and-browser-consolidation-design.md): post-upgrade `.tool-versions` regeneration via `toolchain-check.ts --sync --root <projectDir>` pairing with lib/upgrade-policy.ts v1.59.0 (`toolchain.json` JSON_MERGE + `.tool-versions` REGENERATED + PIPELINE_ARTIFACT_PATHS). | automation-engineer |

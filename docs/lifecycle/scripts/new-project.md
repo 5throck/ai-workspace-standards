@@ -3,7 +3,7 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.47.0
+- **Version**: 1.48.0
 - **Owner**: automation-engineer
 - **Last Updated**: 2026-11-21
 - **Last Reviewer**: automation-engineer
@@ -14,6 +14,8 @@
 2026-06-01
 
 ## Phase History
+
+- **2026-12-06**: v1.48.0 — preserve Trail MCP registration for selected platforms after variant overlay, including an existing ZCode override.
 
 - **2026-09-21**: v1.24.0 — git init runs with cwd: projectDir (T-20260921-003: parent-repo reinit inherited the workspace origin); README content_hash + README_ko translated_from_hash refreshed post-substitution (T-20260921-002).
 - **2026-09-23**: v1.25.0 — §2.3b extends-stub resolution and §2.5 L1-B strip extracted verbatim to scripts/helpers/resolve-pm-stub.ts (adopt-project engine prerequisites; behavior unchanged).

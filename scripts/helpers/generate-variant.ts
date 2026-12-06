@@ -5,7 +5,7 @@
  * Generates variant project structure from reconciled manifest.
  * Creates variant.json, directory structure, agent overrides, and skill directories.
  *
- * @version 1.20.1
+ * @version 1.20.2
  *
  * v1.20.1 (2026-11-12, common-agents CA-3.AE-3, design
  *          docs/designs/2026-11-12-sync-ownership-and-common-automation-engineer-design.md):
@@ -86,6 +86,7 @@
 
 import { join, dirname, resolve } from "node:path";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
+import { isPrivateMcpSurface } from "./variant-mcp-safety.ts";
 import { ReconciledManifest, ReconciledFile } from "./reconcile-with-l0-l1.ts";
 import { readUTF8File, writeUTF8File } from "../lib/encoding-utils.ts";
 import { evaluateVariantOverlayTarget } from "../lib/variant-overlay-guard.ts";
@@ -1547,6 +1548,7 @@ function generateGeminiSettings(variantPath: string): string {
   const settingsPath = join(variantPath, ".gemini", "settings.json");
   const settings: Record<string, unknown> = {
     _comment: "Variant-specific overrides vs L1 (templates/common). These are intentional L2 variant settings.",
+    mcpServers: { trail: { command: "trail", args: ["mcp"] } },
     hooks: {
       SessionStart: [
         {
@@ -1835,6 +1837,12 @@ export async function generateVariant(
     // Without this, an entry like 'docs/context.md' never matches 'docs\context.md' and the
     // stale immutable context leaks into the promoted variant template.
     const normalizedTarget = file.targetPath.replace(/\\/g, "/");
+    if (isPrivateMcpSurface(normalizedTarget)) {
+      console.warn(
+        `  ⚠️  ${normalizedTarget}: project platform/MCP settings are not promoted; review non-secret variant settings manually.`,
+      );
+      continue;
+    }
     // Skip already handled files and migration artifacts
     if (
       normalizedTarget.startsWith("agents/") ||

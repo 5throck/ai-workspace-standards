@@ -6,12 +6,12 @@
  * docs/_shared/domain-onboarding-guide.md.
  *
  * Usage:
- *   bun scripts/co-safety/new-domain.ts <name> <tier> [industry-profile]
+ *   bun scripts/co-safety/new-domain.ts <name> <tier> [industry-profile] [--force] [--skill-layout flat|nested]
  *
  * Example:
  *   bun scripts/co-safety/new-domain.ts cosmetics industry cosmetics
  *
- * @version 1.0.5
+ * @version 1.1.3
  * v1.0.2 (2026-10-28, T-20261028-005): the emitted agent frontmatter meets the
  *   current gate standard — scalar `tier: medium` (ADR-0102; the agent-quality-
  *   recursive gate FAILs the legacy per-platform map) and the schema-required
@@ -31,18 +31,45 @@ const CYAN = '\x1b[36m';
 const YELLOW = '\x1b[33m';
 const RESET = '\x1b[0m';
 
-const name = process.argv[2];
-const tier = process.argv[3] as 'functional' | 'industry';
-const profile = process.argv[4] || name;
+const argv = process.argv.slice(2);
+const positional: string[] = [];
+let force = false;
+let skillLayout: 'flat' | 'nested' = 'nested';
+let sawLayout = false;
+for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--force') {
+        force = true;
+    } else if (argv[i] === '--skill-layout') {
+        const value = argv[++i];
+        if (sawLayout || (value !== 'flat' && value !== 'nested')) {
+            console.error(`${RED}--skill-layout must be supplied once with flat or nested${RESET}`);
+            process.exit(1);
+        }
+        skillLayout = value;
+        sawLayout = true;
+    } else {
+        positional.push(argv[i]);
+    }
+}
+const [name, tierArg, profileArg] = positional;
+const tier = tierArg as 'functional' | 'industry';
+const profile = profileArg || name;
+const NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
 
-if (!name || !/^[a-z0-9][a-z0-9-]*$/.test(name) || !tier || !['functional', 'industry'].includes(tier)) {
-    console.error(`${RED}Usage: bun scripts/co-safety/new-domain.ts <name> <tier:functional|industry> [profile]${RESET}`);
+if (!name || !NAME_PATTERN.test(name) || !profile || !NAME_PATTERN.test(profile) || !tier || !['functional', 'industry'].includes(tier) || positional.length > 3) {
+    console.error(`${RED}Usage: bun scripts/co-safety/new-domain.ts <name> <tier:functional|industry> [profile] [--force] [--skill-layout flat|nested] (names: lowercase letters, digits, hyphens; start with a letter)${RESET}`);
     console.error(`${YELLOW}Example: bun scripts/co-safety/new-domain.ts cosmetics industry cosmetics${RESET}`);
     process.exit(1);
 }
 
 const ROOT = process.cwd();
 const tierPath = tier;
+const profileFile = path.join(ROOT, 'industry-profiles', `${profile}.yaml`);
+
+if (fs.existsSync(profileFile) && !force) {
+    console.error(`${RED}❌ Profile file 'industry-profiles/${profile}.yaml' already exists — refusing to overwrite. Re-run with --force to overwrite it.${RESET}`);
+    process.exit(1);
+}
 
 console.log(`${CYAN}=== Domain Scaffolding: ${name} (${tier}) ===${RESET}\n`);
 
@@ -60,7 +87,7 @@ const dirs = [
     `agents/domains/${tierPath}/${name}`,
     `docs/domains/${tierPath}/${name}`,
     `evidence-models/domains/${tierPath}/${name}`,
-    `skills/domains/${tierPath}/${name}`,
+    ...(skillLayout === 'nested' ? [`skills/domains/${tierPath}/${name}`] : []),
     `workflows/domains/${tierPath}/${name}`,
 ];
 for (const dir of dirs) {
@@ -111,7 +138,6 @@ Trigger: "TODO: Add trigger phrases"
 console.log(`${GREEN}✓ Step 3: Agent template created${RESET}`);
 
 // ── Step 4: Author Industry Profile ─────────────────────────────────
-const profileFile = path.join(ROOT, 'industry-profiles', `${profile}.yaml`);
 fs.writeFileSync(profileFile, `# ${profile} Industry Profile — ${name} Domain (v1)
 name: ${profile}
 display_name: "${name}"

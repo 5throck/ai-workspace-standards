@@ -6,6 +6,8 @@ This guide documents the folder structure convention adopted on 2026-06-17 (per 
 
 > **Automation available**: `bun scripts/co-safety/new-domain.ts <name> <tier:functional|industry> [profile]` scaffolds Steps 1-2-3-4-5-6-9 below automatically (directory structure, agent/profile/workflow/evidence-model/scope templates with TODO placeholders). Steps 7, 8, 10, 11 (skills, regulations, audit, changelog) are still manual. Prefer running the script over doing Steps 1-6/9 by hand.
 
+The default skill layout is nested. Projects that have adopted a flat layout must pass `--skill-layout flat` on every invocation; in flat mode, author domain skills separately at `skills/<skill-name>/`. The flag does not change other domain artifacts. Use `--skill-layout nested` to select the default explicitly.
+
 ---
 
 ## 1. When to Use This Guide
@@ -110,7 +112,7 @@ For each top-level directory, create the `domains/<tier>/<name>/` subdirectory (
 mkdir -p agents/domains/<tier>/<name>
 mkdir -p docs/domains/<tier>/<name>
 mkdir -p evidence-models/domains/<tier>/<name>
-mkdir -p skills/domains/<tier>/<name>
+mkdir -p skills/domains/<tier>/<name> # nested layout only
 mkdir -p workflows/domains/<tier>/<name>
 ```
 
@@ -140,7 +142,7 @@ For each evidence type, create `evidence-models/domains/<tier>/<name>/<name>-*-r
 - `legal_basis` (multi-source array, min 3 entries with description and examples)
 
 ### Step 7: Author Skills (Optional)
-If the domain has cross-cutting methodology skills (like `gmp-qrm`), create `skills/domains/<tier>/<name>/<skill>/SKILL.md`.
+If the domain has cross-cutting methodology skills (like `gmp-qrm`), create `skills/domains/<tier>/<name>/<skill>/SKILL.md` in nested layout, or `skills/<skill>/SKILL.md` in flat layout.
 
 ### Step 8: Author Regulations Reference
 Create `regulations/<jurisdiction>/<Regulator>-<Framework>.{yaml,md}` with `source_mcp` field for audit compliance.

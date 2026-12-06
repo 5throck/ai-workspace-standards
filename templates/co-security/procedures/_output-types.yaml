@@ -1,6 +1,15 @@
 schema_version: '1.1'
 variant: co-security
 output_types:
+  deployment_topology:
+    description: >-
+      Reviewed deployment topology evidence identifying rendered host bindings,
+      published ports, service names, and applicable exceptions or evidence that
+      no host ports are published.
+    owner_agent: external
+    format: markdown
+    evidence_model: null
+    retention: engagement
   engagement_scope:
     description: >
       Engagement scope document - consumed as an input by both the

@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Skill Relationship Graph Generator
+ * @version 2.3.2 (2026-12-05: materialize declared gate evidence types in graph)
  * @version 2.3.1 (2026-12-02, U-20261201-002 — spec
  *           docs/designs/2026-12-02-root-dependency-free-audit-chain-design.md):
  *           replaced js-yaml with the shared dependency-free loadYamlSubset
@@ -1380,6 +1381,18 @@ function deriveDecisionGatesFromYaml(
   }
   if (!data || typeof data !== "object" || !Array.isArray(data.gates)) return;
 
+  // A gate may consume externally supplied evidence that no procedure produces.
+  // Materialize only registered types; undeclared inputs remain dangling so
+  // the graph invariant continues to expose invalid gate contracts.
+  const typesPath = join(dirname(gatesPath), "..", "procedures", "_output-types.yaml");
+  let declaredTypes: Record<string, unknown> = {};
+  try {
+    const registry = yamlLoad(readFileSync(typesPath, "utf-8")) as any;
+    if (registry?.output_types && typeof registry.output_types === "object") declaredTypes = registry.output_types;
+  } catch {
+    /* A missing or invalid registry must not conceal unknown inputs. */
+  }
+
   const gates = data.gates as Array<{
     id?: string;
     stage?: string;
@@ -1410,6 +1423,10 @@ function deriveDecisionGatesFromYaml(
     if (Array.isArray(gate.inputs)) {
       for (const outputType of gate.inputs) {
         if (typeof outputType === "string") {
+          const outputId = `output_type.${outputType}`;
+          if (Object.hasOwn(declaredTypes, outputType) && !allNodes.has(outputId)) {
+            allNodes.set(outputId, { id: outputId, type: "output_type", layer });
+          }
           edges.push({
             type: "decides_on",
             from: gateId,

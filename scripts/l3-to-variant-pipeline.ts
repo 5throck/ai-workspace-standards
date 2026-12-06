@@ -11,7 +11,7 @@
  * - Wave 3: Platform parity validation (validate-platform-parity.ts)
  * - Wave 3: Workspace integration (integration-helpers.ts)
  *
- * @version 1.23.2
+ * @version 1.23.3
  * @phase: Complete pipeline orchestration
  *
  * v1.23.2 (2026-11-28, T-20261127-010): PHASE 3.5 roster-link resolution gains
@@ -195,6 +195,7 @@ import {
   snapshotDirForOverlay,
 } from "./helpers/rollback-partial-project.ts";
 import { scanL3Project, L3ScanResult } from "./helpers/scan-l3-project.ts";
+import { restoreVariantMcpSurfaces } from "./helpers/variant-mcp-safety.ts";
 import {
   normalizeAgentSkills,
   formatNormalizationReport,
@@ -1626,6 +1627,7 @@ export async function executeL3ToVariantPipeline(config: PipelineConfig): Promis
     }
 
     generatedVariant = await generateVariant(metadata, reconciledManifest!, config.outputPath);
+    if (overlayBackupPath) restoreVariantMcpSurfaces(overlayBackupPath, generatedVariant.variantPath);
     phases.generate = { success: true, result: generatedVariant };
 
     // Post-generation cleanup: remove ACTIVE.md if copied (project-specific artifact)

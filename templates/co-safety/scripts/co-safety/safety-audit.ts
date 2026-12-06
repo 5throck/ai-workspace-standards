@@ -123,7 +123,7 @@
  *   checked_at). Legacy `source_mcp`/`last_updated` fields are tolerated
  *   in legacy-mode files without error.
  *
- * @version 4.10.1
+ * @version 4.10.2
  */
 
 import * as fs from 'node:fs';
@@ -551,12 +551,14 @@ if (fs.existsSync(riskAgentPath)) {
     }
 }
 
-const qrmSkillPath = path.join(ROOT, 'skills', 'domains', 'industry', 'gmp', 'qrm', 'SKILL.md');
-if (fs.existsSync(qrmSkillPath)) {
-    totalChecked++;
-    const content = fs.readFileSync(qrmSkillPath, 'utf-8');
-    if (!content.includes('risk-assessment-agent')) {
-        errors.push('skills/domains/gmp/qrm/SKILL.md: missing risk-assessment-agent scope separation reference');
+for (const qrmRel of ['skills/gmp-qrm/SKILL.md', 'skills/domains/industry/gmp/qrm/SKILL.md']) {
+    const qrmSkillPath = path.join(ROOT, qrmRel);
+    if (fs.existsSync(qrmSkillPath)) {
+        totalChecked++;
+        const content = fs.readFileSync(qrmSkillPath, 'utf-8');
+        if (!content.includes('risk-assessment-agent')) {
+            errors.push(`${qrmRel}: missing risk-assessment-agent scope separation reference`);
+        }
     }
 }
 

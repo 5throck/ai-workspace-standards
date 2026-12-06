@@ -32,7 +32,7 @@
  *
  * The sandbox is removed on success and preserved on failure for debugging.
  *
- * @version 1.0.1
+ * @version 1.0.2
  */
 
 import * as fs from 'node:fs';
@@ -378,6 +378,31 @@ if (regFilesAfterMerge.length === 1) {
     record('T-09d', 'entry count grows to 3', false, 'register file missing');
     record('T-09e', 'new entry appended with default control_status', false, 'register file missing');
 }
+
+// Calendar dates must be real dates, including leap-year boundaries.
+const invalidDate = runTool('scripts/co-safety/risk-register-rollup.ts', [...ROLLUP_SIGNOFF_ARGS.slice(0, -1), '2026-02-30', '--dry-run']);
+const leapDate = runTool('scripts/co-safety/risk-register-rollup.ts', [...ROLLUP_SIGNOFF_ARGS.slice(0, -1), '2024-02-29', '--dry-run']);
+record('T-10', 'calendar validation rejects impossible dates and accepts leap dates',
+    invalidDate.exitCode === 1 && invalidDate.stderr.includes('valid calendar date') && leapDate.exitCode === 0,
+    `invalid=${invalidDate.exitCode}; leap=${leapDate.exitCode}; ${clip(leapDate.stderr)}`);
+
+// Hand-authored and partially populated audit trails must survive a merge.
+const registerPath = sb('memory', 'registers', targetRegFile);
+const missingAudit = readRegister(targetRegFile);
+delete missingAudit.audit_trail;
+fs.writeFileSync(registerPath, JSON.stringify(missingAudit, null, 2));
+const missingRun = runTool('scripts/co-safety/risk-register-rollup.ts', ROLLUP_SIGNOFF_ARGS);
+const repaired = readRegister(targetRegFile);
+record('T-11', 'missing audit trail receives complete provenance and retains entries',
+    missingRun.exitCode === 0 && !!repaired.audit_trail?.created_at && repaired.audit_trail?.created_by === 'risk-register-rollup' && repaired.audit_trail?.record_status === 'active' && repaired.risk_entries.length === 3,
+    `exit=${missingRun.exitCode}; ${clip(missingRun.stderr)}`);
+repaired.audit_trail = { created_by: 'existing-author', record_status: 'draft' };
+fs.writeFileSync(registerPath, JSON.stringify(repaired, null, 2));
+const partialRun = runTool('scripts/co-safety/risk-register-rollup.ts', ROLLUP_SIGNOFF_ARGS);
+const partial = readRegister(targetRegFile);
+record('T-12', 'partial audit trail preserves existing values and fills missing fields',
+    partialRun.exitCode === 0 && !!partial.audit_trail?.created_at && partial.audit_trail?.created_by === 'existing-author' && partial.audit_trail?.record_status === 'draft',
+    `exit=${partialRun.exitCode}; ${clip(partialRun.stderr)}`);
 
 // ── Report ────────────────────────────────────────────────────────────────────
 

@@ -14,16 +14,16 @@
 | `check-pm-approval.ts` | 1.0.1 | PM approval gate check |
 | `domain-config.ts` | 1.5.0 | Domain registry + DEFAULT_MIN_LEGAL_BASIS config |
 | `migrate-registry-to-coordinates.ts` | 1.0.2 | Coordinate-registry migration utility |
-| `new-domain.ts` | 1.0.5 | Scaffold a new industry/functional domain (v1.0.2: scalar tier + version field in emitted frontmatter, T-20261028-005) |
-| `risk-register-rollup.ts` | 1.0.0 | Roll up RA instances into facility risk registers |
-| `safety-audit.ts` | 4.10.1 | co-safety full compliance audit (legal_basis, schemas, evidence) |
+| `new-domain.ts` | 1.1.3 | Scaffold a domain with explicit flat or nested skill layout (nested default) |
+| `risk-register-rollup.ts` | 1.0.2 | Roll up RA instances into facility risk registers |
+| `safety-audit.ts` | 4.10.2 | co-safety full compliance audit (legal_basis, schemas, evidence); validates both supported QRM skill layouts |
 | `scaffold-industry.ts` | 0.1.2 | Scaffold an industry workflow/skill/evidence set |
 | `start-mcp.ts` | 1.0.1 | Start the co-safety MCP servers — v1.0.1: servers list emptied to a documented scaffold extension point (the mcp/ dir ships empty; the previously spawned mcp/kr-safety-regs entry point never shipped) |
 | `test-chemical-handling-profile.ts` | 1.0.1 | Chemical handling profile test suite |
 | `test-cross-domain-integration.ts` | 1.0.1 | Cross-domain integration test suite |
 | `test-domain-scenarios.ts` | 1.1.0 | Domain scenario test suite |
 | `test-pharma-general-profile.ts` | 1.0.1 | Pharma general profile test suite |
-| `test-runtime-tools.ts` | 1.0.1 | Runtime tools test suite |
+| `test-runtime-tools.ts` | 1.0.2 | Runtime tools test suite |
 | `training-ingest.ts` | 1.0.0 | Training record CSV ingestion → TRAIN-* JSON |
 
 ## Internal Libraries (`lib/`)
