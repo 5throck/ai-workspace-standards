@@ -183,6 +183,8 @@ The High/Medium/Low tier concept and its usage rules are the Single Source of Tr
 - **High-tier** → `gemini-4-carbon`
 - **Medium-tier** → `gemini-4-hydrogen` (no thinking parameter)
 - **Low-tier** → `gemini-3.8-flash` (no thinking parameter)
+
+Orca dispatch: tier-pinned launches go through `bun scripts/orca-dispatch.ts <agent> --platform <platform>`; the route table, flags and evidence log are in [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md).
 <!-- COMMON-GEMINI:END -->
 
 ---
@@ -374,7 +376,7 @@ Antigravity does not have `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` or `teammateMod
 
 ---
 
-*Last Updated: 2026-11-28 — added §5 Skill Resolution Priority; added §6 CLAUDE.md/GEMINI.md lifecycle row; added lifecycle-manager and auditor sequence to boilerplate; removed obsolete physical pm approval hooks*
+*Last Updated: 2026-12-07 — added §5 Skill Resolution Priority; added §6 CLAUDE.md/GEMINI.md lifecycle row; added lifecycle-manager and auditor sequence to boilerplate; removed obsolete physical pm approval hooks*
 
 <!-- trail:start -->
 ## Trail — repo context graph

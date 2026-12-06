@@ -444,9 +444,9 @@ If a user request contains trigger keywords matching **two or more modules**, ac
 When leading execution and improvement tasks, PM MUST use the 3-Tier model strategy:
 
 <!-- WORKSPACE-MANAGED: tier-model-mapping -->
-- **High-tier**: Complex reasoning, architectural design, planning (claude-opus-5-5 / gemini-4-carbon / gpt-6.2-sol / glm-5.4)
-- **Medium-tier**: Code review, testing, PR review, quality gates (claude-sonnet-5-5 / gemini-4-hydrogen / gpt-6.1-terra / glm-5.3-flash)
-- **Low-tier**: Fast, repetitive coding, script maintenance (claude-haiku-5-5 / gemini-3.8-flash / gpt-6-luna / glm-5.3-flash)
+- **High-tier**: Complex reasoning, architectural design, planning (claude-opus-5-5 / deepseek-v4-pro / gemini-4-carbon / gpt-6.2-sol / glm-5.4)
+- **Medium-tier**: Code review, testing, PR review, quality gates (claude-sonnet-5-5 / deepseek-flash / gemini-4-hydrogen / gpt-6.1-terra / glm-5.3-flash)
+- **Low-tier**: Fast, repetitive coding, script maintenance (claude-haiku-5-5 / deepseek-flash / gemini-3.8-flash / gpt-6-luna / glm-5.3-flash)
 <!-- /WORKSPACE-MANAGED -->
 
 <!-- WORKSPACE-MANAGED: tier-model-mapping -->
@@ -629,7 +629,7 @@ Same rules on every platform; only the config file differs. Enforcement tiering 
 
 ---
 
-*Last Updated: 2026-12-02 (co-abap v1.0.0)*
+*Last Updated: 2026-12-07 (co-abap v1.0.0)*
 
 <!-- trail:start -->
 ## Trail — repo context graph

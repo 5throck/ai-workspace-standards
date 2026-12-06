@@ -787,6 +787,8 @@ The workspace root (L0) and every template (L1 `templates/common/`, L2 `template
 
 Gemini CLI (`.gemini/`) remains supported as the legacy path of the Google family while its settings files ship. Vendor status (checked 2026-12-02, ADR-0111): Google ended Gemini CLI access for Google AI Pro/Ultra and free individual Code Assist accounts on 2026-06-18; access continues through paid Gemini API keys and Gemini Code Assist Standard/Enterprise. Antigravity and Antigravity CLI are the primary Google surfaces.
 
+**Orca is a host, not a surface** (ADR-0113). It launches the tools in this table (`orca agent launch`, `orca orchestration worker-start`, `orca worktree create --agent`) and reads their instruction files; it owns no instruction file, skill mirror, command mirror or hook file of its own. It is therefore deliberately absent from the eight-surface registry above: adding a row would claim delivery of files that do not exist. Tier-pinned Orca launches resolve through `docs/workspace-schema.json` `orca_routes` (route → Orca agent, provider, model form, effort policy) and `models.<platform>.<tier>`, via `bun scripts/orca-dispatch.ts`; the rules are in `AGENTS.md` §3.6 and `docs/guides/orca-platform-integration.md`. A harness that later delivers files of its own becomes a surface and gains a row.
+
 Rules:
 
 1. **Coverage.** Every new or changed governance rule, instruction text, skill, command, hook, script, or tool registration MUST work on all eight surfaces. If a capability cannot reach a surface, record the gap (surface, reason, fallback, ticket) in the change's design document or PR. Never omit a surface silently.
@@ -853,4 +855,4 @@ Agent, skill, and command frontmatter structures are validated against JSON Sche
 
 ---
 
-*Last Updated: 2026-12-06*
+*Last Updated: 2026-12-07*

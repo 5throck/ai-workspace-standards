@@ -155,6 +155,8 @@ The High/Medium/Low tier concept and its usage rules are the Single Source of Tr
 - **Medium-tier** → `gpt-6.1-terra`
 - **Low-tier** → `gpt-6-luna`
 
+Orca dispatch: tier-pinned launches go through `bun scripts/orca-dispatch.ts <agent> --platform <platform>`; the route table, flags and evidence log are in [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md).
+
 ### 7. Workspace & Template Boundary Policy
 
 - **Strict CWD Isolation**: When modifying templates (in `templates/`), you MUST strictly limit your working directory (CWD) to the specific template folder.

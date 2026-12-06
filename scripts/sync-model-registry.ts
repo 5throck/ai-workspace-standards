@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.3.0
+// @version 1.4.0
+// v1.4.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
+//           §13.4 — ADR-0113): new OPTIONAL_SURFACES list carries
+//           docs/guides/orca-platform-integration.md — the Orca route guide quotes
+//           registry ids, so a future ID bump must sweep it. Optional because a
+//           checkout may not carry the file yet: a missing optional entry is skipped
+//           (the variant-glob tolerance rule), while a missing fixed SURFACES entry
+//           stays a hard repo-drift exit 1.
 // v1.3.0 (2026-11-02, co-architect fleet addition): SURFACES gains
 //           templates/co-architect/CODEX.md (tier table carries gpt-6.x
 //           literals, same class as templates/common/CODEX.md) and
@@ -47,7 +54,8 @@
 //   3. Exits 1 if any skills-tree file (skills/**, templates/*/skills/**)
 //      still matches the Check MM model-ID patterns — the sweep never edits
 //      skills; literals there are Check MM errors.
-//   4. Exits 1 if any resolved surface is missing from disk (repo drift).
+//   4. Exits 1 if any resolved fixed surface is missing from disk (repo drift).
+//      OPTIONAL_SURFACES entries are resolved only when present (v1.4.0).
 //
 // Deliberately NOT swept: historical records (CHANGELOG.md, docs/adr/**,
 // docs/designs/**, docs/lifecycle/**, docs/specs/**, scripts/SCRIPTS.md
@@ -100,12 +108,29 @@ export const SURFACES: readonly string[] = [
   "tests/unit/managed-block-parity.test.ts",
 ];
 
+/**
+ * Optional surfaces: curated prose files that a checkout may not carry yet. A
+ * missing fixed SURFACES entry is repo drift (main() exits 1, pinned by the
+ * existence test); a missing OPTIONAL one is simply not swept, exactly like the
+ * variant glob which only contributes files that are on disk. The file joins the
+ * sweep automatically the moment it lands.
+ */
+export const OPTIONAL_SURFACES: readonly string[] = [
+  // Orca platform integration guide (design 2026-12-07-orca-multi-tool-tier-routing
+  // §13.4): the route table lists registry ids, so a future model-ID bump must
+  // reach it. Docs row owns the file; the sweep tolerates its absence until then.
+  "docs/guides/orca-platform-integration.md",
+];
+
 /** Variant glob expanded at runtime: every templates/<variant>/AGENTS.md. */
 export const VARIANT_AGENTS_GLOB = "templates/*/AGENTS.md";
 
-/** Expand the curated surfaces: fixed entries + the variant glob, deduped. */
+/** Expand the curated surfaces: fixed entries + present optional entries + the variant glob, deduped. */
 export function resolveSurfaces(root: string = ROOT): string[] {
   const resolved = [...SURFACES];
+  for (const rel of OPTIONAL_SURFACES) {
+    if (existsSync(join(root, rel)) && !resolved.includes(rel)) resolved.push(rel);
+  }
   const templatesDir = join(root, "templates");
   if (existsSync(templatesDir)) {
     for (const entry of readdirSync(templatesDir, { withFileTypes: true })) {

@@ -1,5 +1,5 @@
 ---
-translated_from_hash: f60609e949438ea0834756e67db77ed7fa7f1b3ffb621db431ca5ddb342fa2e3
+translated_from_hash: 0f19496d7e1542b4a5960adc94cfcd81b0c81f1d8dbe9dc7730946fcfb979257
 sync_version: 4
 ---
 
@@ -140,6 +140,8 @@ bun scripts/new-project.ts "my-project-name" --version 0.6.0
 | Gemini CLI、Antigravity IDE、Antigravity CLI | `antigravity` | `GEMINI.md` |
 | Codex CLI、Codex Desktop App、Codex IDE extension | `codex` | `CODEX.md`、`.codex/` |
 | Hermes Agent | `hermes` | `HERMES.md`、`.hermes/` |
+
+Orcaはこれらのツールを実行するホストです。ティア固定の起動は`bun scripts/orca-dispatch.ts`を使用します（ガイド: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md)）。
 
 ```bash
 # すべてのプロファイル（デフォルト）
@@ -419,4 +421,4 @@ AGPL-3.0 - [LICENSE](LICENSE)を参照
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-06*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-07*
