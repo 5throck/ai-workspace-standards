@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.0.0
+ * @version 1.0.1
+ * v1.0.1 (2026-12-06, live billing wall on co-security PR #186): accept a `failure` workflow run whose jobs all carry runner_id 0 and zero steps as never-started wall evidence (GitHub does not always report `startup_failure`), and exempt those check-run names from the started-red arm. A check that actually ran still refuses.
  * @status active
  *
  * Verdict-only by design (owner ruling 2026-12-06): this script NEVER runs
@@ -83,6 +84,7 @@ export type WorkflowRun = {
 
 export type Job = {
   id: number;
+  name?: string;
   runner_id?: number;
   status?: string;
   conclusion?: string | null;
@@ -94,6 +96,8 @@ export type Annotation = { annotation_level?: string; message?: string };
 export type WallEvidence = {
   billingAnnotations: string[];
   neverStartedRuns: Array<{ id: number; name: string; jobCount: number }>;
+  /** Job names belonging to never-started runs (check-run names to exempt). */
+  neverStartedJobNames: string[];
   realFailureChecks: string[];
 };
 
@@ -161,17 +165,27 @@ export function detectWall(
 ): WallEvidence | null {
   const billingAnnotations = annotations.map((a) => a.message ?? "").filter((m) => isBillingAnnotation(m));
   const neverStartedRuns: Array<{ id: number; name: string; jobCount: number }> = [];
+  const neverStartedJobNames = new Set<string>();
   for (const run of runs) {
-    if (run.conclusion !== "startup_failure") continue;
+    // Real GitHub billing walls surface the run as `failure` as often as
+    // `startup_failure`; the never-started shape is job-level (runner_id 0,
+    // zero steps). Accept both conclusions and require the job shape.
+    if (run.conclusion !== "startup_failure" && run.conclusion !== "failure") continue;
     const jobs = jobsByRun[String(run.id)] ?? [];
     if (jobs.length === 0) continue;
     const neverStarted = jobs.every((j) => (j.runner_id ?? -1) === 0 && (j.steps?.length ?? 0) === 0);
     if (neverStarted) {
       neverStartedRuns.push({ id: run.id, name: run.name ?? String(run.id), jobCount: jobs.length });
+      for (const j of jobs) if (j.name) neverStartedJobNames.add(j.name);
     }
   }
   if (billingAnnotations.length === 0 || neverStartedRuns.length === 0) return null;
-  return { billingAnnotations, neverStartedRuns, realFailureChecks: [] };
+  return {
+    billingAnnotations,
+    neverStartedRuns,
+    neverStartedJobNames: [...neverStartedJobNames],
+    realFailureChecks: [],
+  };
 }
 
 export type EvaluateInput = {
@@ -234,7 +248,17 @@ export function evaluate(input: EvaluateInput): {
   }
 
   if (classified.state === "pending") return refuse("checks_pending");
-  if (classified.state === "red") return refuse(`checks_red:${classified.startedFailures.join(",")}`);
+  if (classified.state === "red") {
+    // A `failure` check run whose job never started (runner_id 0, zero steps)
+    // is billing-wall evidence, not a started-and-failed red. Only refuse when
+    // at least one failed check actually ran.
+    const neverStarted = new Set(input.wall?.neverStartedJobNames ?? []);
+    const allNeverStarted =
+      input.wall !== null &&
+      classified.startedFailures.length > 0 &&
+      classified.startedFailures.every((n) => neverStarted.has(n));
+    if (!allNeverStarted) return refuse(`checks_red:${classified.startedFailures.join(",")}`);
+  }
 
   if (classified.state === "green") {
     reasons.push("checks_green");
@@ -373,7 +397,7 @@ function main(): void {
     : {};
   if (!flags["jobs-json"]?.[0]) {
     for (const run of workflowRuns) {
-      if (run.conclusion !== "startup_failure") continue;
+      if (run.conclusion !== "startup_failure" && run.conclusion !== "failure") continue;
       const jobsJson = ghJson<{ jobs?: Job[] }>(["api", `repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`]);
       jobsByRun[String(run.id)] = jobsJson.jobs ?? [];
     }
@@ -384,7 +408,7 @@ function main(): void {
     annotations = readJson<Annotation[]>(flags["annotations-json"][0]);
   } else {
     for (const run of checkRuns) {
-      if (run.conclusion !== "startup_failure") continue;
+      if (run.conclusion !== "startup_failure" && run.conclusion !== "failure") continue;
       try {
         const arr = ghJson<Annotation[]>(["api", `repos/${repo}/check-runs/${run.id}/annotations`]);
         annotations.push(...arr);
