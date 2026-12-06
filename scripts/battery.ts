@@ -1,5 +1,11 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-12-06, billing-wall fallback — spec
+//   docs/designs/2026-12-06-billing-fallback-merge-gate-design.md, ADR-0105
+//   Decision 3 re-authorization, DEC-20261206-01): layer L0 -> L0+L1. The
+//   command set is unchanged; the change ships the battery to templates and
+//   fleet projects so scripts/merge-gate.ts can run it as the CI substitute
+//   when GitHub Actions is blocked by the account-level billing wall.
 // battery.ts — recorded-exit-code compensation battery (meeting 2026-11-20, issue B5)
 //
 // v1.1.0 (2026-11-25, T-20261124-017 — design

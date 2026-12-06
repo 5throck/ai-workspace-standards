@@ -1,7 +1,7 @@
 ---
 name: sync
 description: Runs the full project sync pipeline — lifecycle update, audit, L0→L1 publish, commit, push, and PR creation.
-version: 1.11.1
+version: 1.12.0
 last_reviewed: 2026-12-03
 status: active
 scope: co-safety
