@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: T-20261206-004
+kind: manual
+title: >-
+  propagate-to-templates encoding gate false-positives on the nullish-coalescing
+  operator inside fenced code blocks
+priority: normal
+description: >-
+  scripts/propagate-to-templates.ts v2.22.0 flags two adjacent question marks in
+  doc files as CP949 corruption ("corrupted em-dash ... -> " plus that pair),
+  with the pair pattern marked docOnly (around line 354). v2.22.0 added
+  stripInlineCodeForEncodingCheck (around line 404) which blanks
+  backtick-delimited INLINE code spans only, so a fenced code block (triple
+  backtick, ts, then triple backtick) is not stripped. A TypeScript snippet that
+  uses the nullish-coalescing operator (a variable, two question marks, a
+  fallback) therefore trips the corruption detector and FATALs L0->L1
+  propagation. Observed 2026-12-06: the merge-gate v1.0.3 PR could not propagate
+  a diff using the operator with a zero fallback and had to express it as inline
+  spans; the gate was
+  not weakened. Same day, this very ticket file could not be published until its
+  prose stopped carrying the literal pair, so the false positive is not limited
+  to code fences: any doc or ticket paragraph that names the operator trips it.
+  Proposed fix: make the stripper fence-aware (track fences and skip their
+  contents) or strip whole fenced blocks before matching, keep docOnly scope,
+  and add a unit test with a fenced ts snippet using the operator plus a genuine
+  corruption case that must still fail. Acceptance: a doc with a fenced TS
+  snippet using the operator passes the encoding gate; real mojibake (em-dash
+  replaced by two question marks) in prose still fails; existing tests
+  unchanged.
+status: backlog
+attempts: 0
+created_at: '2026-12-06T21:42:28.696+09:00'
+history:
+  - at: '2026-12-06T21:42:28.696+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

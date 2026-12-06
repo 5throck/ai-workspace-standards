@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: T-20261206-005
+kind: manual
+title: >-
+  memory format backtracklog: 29 entries across four older session logs fail
+  verify-memory --verify
+priority: normal
+description: >-
+  `bun scripts/verify-memory.ts --verify` on 2026-12-06 reports 31 violations
+  across six files. The mandatory per-entry headings are "## Session Summary",
+  "## Changes", "## Decisions", "## Open Issues"; most findings are a missing
+  "## Decisions" and/or "## Open Issues". Distribution measured on 2026-12-06:
+  2026-11-29.md 18, 2026-11-30.md 7, 2026-12-01.md 2, 2026-12-03.md 1, plus
+  2026-12-04.md 1 and 2026-12-05.md 2 which this batch repairs. Enforcement is
+  scripts/hooks/pre-commit.ts:278, which runs --verify against STAGED memory
+  files only, so the older logs block any commit that touches them and the debt
+  is invisible until someone edits that day's file. Proposed fix: mechanically
+  insert the missing section headings (empty sections where no content exists)
+  per file, in a dedicated PR per file group so the owning session can review;
+  do NOT invent content. Acceptance: --verify exits 0 on every memory file it
+  repairs; the repair adds only headings or empty sections; older sessions'
+  prose is not rewritten.
+
+
+  Re-measured on 2026-12-06 at origin/main after the 2026-12-04 and 2026-12-05
+  repairs: 37 findings remain. The four older files keep 18/7/2/1;
+  memory/2026-12-06.md adds 9 (today's live log, still being appended to by
+  active sessions, so it is out of scope for the older-file repair).
+status: backlog
+attempts: 0
+created_at: '2026-12-06T21:42:30.707+09:00'
+history:
+  - at: '2026-12-06T21:42:30.707+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

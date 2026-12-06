@@ -1,0 +1,59 @@
+schemaVersion: 1
+id: T-20261206-003
+kind: manual
+title: >-
+  battery.ts v1.2.0 is not delivered to fleet projects, so merge-gate's
+  billing-wall fallback needs a temporary harness copy
+priority: normal
+description: >-
+  Measured 2026-12-06 post-upgrade to template 0.33.0. scripts/battery.ts v1.2.0
+  is on origin/main at both scripts/battery.ts and
+  templates/common/scripts/battery.ts (AC-7: layer L0+L1). A check of
+  Projects/co-* found it in 1 of 17 projects (only co-newbiz), absent from
+  co-abap, co-abap-plugin, co-architect, co-consult, co-deck, co-design,
+  co-develop, co-export, co-game, co-hr, co-learning, co-news, co-price,
+  co-safety, co-security, co-work. test-runner.ts, dependency-audit.ts and
+  audit.ts are present there, so only the battery wrapper is missing.
+
+
+  Consequence: scripts/merge-gate.ts runs `bun scripts/battery.ts --project
+  <dir> --record <ledger>` with the project as cwd; without the file the battery
+  cannot run, so a billing-wall merge is refused (battery_not_run /
+  battery_failed) even when CI evidence is complete. The operator copied
+  origin/main:scripts/battery.ts into each project untracked, then removed it.
+  That copy trips the documentation audit (a SCRIPTS.md row per scripts/*.ts):
+  the row was added via `bun scripts/verify-scripts.ts --fix` (ADR-0081) and
+  reverted after each run. Nothing was committed; the workaround is manual and
+  repeated per project.
+
+
+  Root cause (confirm): battery.ts moved to L0+L1 in the same 0.33.0 window, so
+  the upgrade skipped it, and no validator reports a common script present in
+  templates/common but in no fleet project.
+
+
+  Acceptance criteria:
+
+  - Every fleet project carries scripts/battery.ts v1.2.0 and its SCRIPTS.md row
+  after the next upgrade or targeted delivery.
+
+  - `bun scripts/merge-gate.ts --repo <o/r> --pr <n> --project Projects/<p>
+  --account-scope-confirmed` reaches the battery with no harness copy in the
+  project.
+
+  - A validator (verify-delivered-versions or equivalent) reports missing
+  common-sourced scripts so this cannot recur.
+
+
+  Refs: 2026-12-06-billing-fallback-merge-gate-design.md, ADR-0105 Decision 3,
+  ADR-0081. PRs co-deck #289, co-design #115, co-develop #240, co-learning #67,
+  co-work #84, co-architect #450, co-consult #162.
+status: backlog
+attempts: 0
+created_at: '2026-12-06T20:50:48.711+09:00'
+history:
+  - at: '2026-12-06T20:50:48.711+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
