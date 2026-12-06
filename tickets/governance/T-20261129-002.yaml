@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-002
+fingerprint: sha256:74ff859c055c3ca7c8d8bcbeec7aa76839605cbb4e5c4509ac2ab153915dbd44
 kind: manual
 title: >-
   Dispatch co-architect: PM triage + Design Gate for design-system instantiation

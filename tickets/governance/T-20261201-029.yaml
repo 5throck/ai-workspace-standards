@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-029
+fingerprint: sha256:ad1f22078db343f67243594656eab640954f3c2eb6f86fc1a8648d1a2cfa3ad2
 kind: manual
 title: >-
   co-security zod v4 migration: held dependabot PR #173 needs dedicated Design

@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-012
+fingerprint: sha256:60230adf5f9f4ae8e424df0666b9d3e6576d198945ba35f887dcea2cd46cb7d8
 kind: manual
 title: >-
   co-newbiz SEV1 containment residual: pre-purge history still reachable — local

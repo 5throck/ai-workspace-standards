@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261204-009
+fingerprint: sha256:66b70327ff3925676f7b2ba0493b3e39ffbf899eda5c013611ee30d95727f9d2
 kind: manual
 title: >-
   co-architect: delivered design-lint gate + lifecycle audit block the upgrade

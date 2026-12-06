@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261203-001
+fingerprint: sha256:41d85d01bff67330c5a695219768e5866040e8ff2afb11299e29f51226999207
 kind: manual
 title: 'co-deck: tall standard card overflows below the PDF page'
 priority: normal

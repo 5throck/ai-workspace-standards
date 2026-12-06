@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-017
+fingerprint: sha256:c9ad96d021864107e2fb995fd0d5e3b4901e11cd908df038a30b6d78de48512f
 kind: manual
 title: >-
   co-deck: fill remaining scaffold placeholders in docs/project.md and register

@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-003
+fingerprint: sha256:632fb3e81bc4e645143787363a0f87b778825207fb0ed5bd04d68c6d9b01a947
 kind: manual
 title: >-
   Dispatch co-learning: PM triage + Design Gate for harness-assessment token

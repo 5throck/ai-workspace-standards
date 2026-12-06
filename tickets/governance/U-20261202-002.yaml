@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: U-20261202-002
+fingerprint: sha256:e5051e3f090dc9edb7faef08384eff8597a9f2fed39eda06300a6655019a7952
 kind: manual
 title: Upstream request from co-deck
 priority: normal

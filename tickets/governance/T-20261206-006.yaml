@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261206-006
+fingerprint: sha256:9e13afb48ffd3994e5b5ccde6a6fcfad8dd3ff7a7cbb9dd5a0923ad36c9d1d74
 kind: manual
 title: >-
   propagate-to-templates encoding gate false-positives on the nullish-coalescing

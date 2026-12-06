@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-001
+fingerprint: sha256:b2f61586f33468e0745a66cbf3248c5d4e43219e716c25916c87512eb2b2df20
 kind: manual
 title: >-
   Restore unified batch automation cron to 0 3 * * * (one-day 04:00 change on

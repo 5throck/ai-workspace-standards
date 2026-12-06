@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-007
+fingerprint: sha256:bf914bd75b87ae40016c1639ec926caaa971f1fa2fab65e2363ad630026508b2
 kind: manual
 title: >-
   Browser consolidation completion: template co-deck playwright 1.63.0 drift,

@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-004
+fingerprint: sha256:4014617df7075414e9e5ed3635a1eaedd6b11dded338c43457b2230297dbb8e9
 kind: manual
 title: >-
   Dispatch co-game: PM triage + Design Gate for shared game-UI token baseline +

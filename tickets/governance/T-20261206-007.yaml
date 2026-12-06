@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261206-007
+fingerprint: sha256:8685ee222d6d2e8deeb44563cac9a5d11875b1d4e959d08954830552bfd8a51d
 kind: manual
 title: >-
   memory format backtracklog: 29 entries across four older session logs fail

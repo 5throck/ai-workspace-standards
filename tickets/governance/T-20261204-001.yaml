@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261204-001
+fingerprint: sha256:13a328e617cd0c879c8abd29d5b3c49d1f5613b13068eb25b86bd3f899828852
 kind: manual
 title: >-
   Add scripts/orca-dispatch.ts: launch Orca-hosted agents with the model and

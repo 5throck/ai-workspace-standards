@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261203-009
+fingerprint: sha256:f800c2dc118e05c83070aa6720ea5a1af4fdc7c22a7bbd97991be93fddd7758a
 kind: manual
 title: >-
   dev-sync needs a per-repository run lock and a worktree convention so

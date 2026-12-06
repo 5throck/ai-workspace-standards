@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261203-007
+fingerprint: sha256:d45dc03bb53d1a3c1e72edbc4c4f7964c05820cb13e9d35e8b6db78b038dc2da
 kind: manual
 title: >-
   co-deck delivery conflicts: the gen-slides-pdf script (listed twice), two

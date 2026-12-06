@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-023
+fingerprint: sha256:29f34e8ae63eb63f535ac4d5791c675923accdc6f16483ca55eb106b5b02aa76
 kind: manual
 title: >-
   tests/unit/resync-audit-tombstone.test.ts asserts git's English CONFLICT text

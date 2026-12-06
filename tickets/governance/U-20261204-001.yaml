@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: U-20261204-001
+fingerprint: sha256:79170bb7a7031586258b41db2d9fead161976c9088351930039131317c959ef6
 kind: manual
 title: Upstream request from co-consult
 priority: normal

@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-008
+fingerprint: sha256:41d4d62158a2c643dfb6a2786a421f2f91702e0b5da4c0c2640ec1b75d376446
 kind: manual
 title: >-
   normalize-registry-provenance.ts still keys variant on basename(PROJECT) —

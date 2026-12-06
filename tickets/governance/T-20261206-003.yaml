@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261206-003
+fingerprint: sha256:a996dbced9cdd7d8ef90d7f67c026d33c6f634a6344a24247fef3e4d292eee66
 kind: manual
 title: >-
   battery.ts v1.2.0 is not delivered to fleet projects, so merge-gate's

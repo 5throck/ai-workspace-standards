@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-001
+fingerprint: sha256:9481cc5e9c07fc907eaf8daa45b50d22843aa24ed0e96b788410c6ea60215b74
 kind: manual
 title: >-
   co-develop: render missing .gemini/commands/*.toml (7 parity gaps) and align

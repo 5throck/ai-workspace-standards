@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: U-20261129-002
+fingerprint: sha256:6065b1165c641b41f0ba2bd85a709a1d3995078dd6899f417b13a3bd1c1770a5
 kind: manual
 title: Upstream request from co-design
 priority: normal

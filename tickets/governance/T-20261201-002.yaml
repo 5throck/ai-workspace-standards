@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-002
+fingerprint: sha256:ea28eaaa5d31a82085a65ab70c1e78a25a60348bf352b30e30235a9d9f0c4c4e
 kind: manual
 title: 'Fix generate-version-manifest.ts: Generated stamp appends instead of replacing'
 priority: normal

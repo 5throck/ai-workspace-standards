@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261130-001
+fingerprint: sha256:5def4f547907bf3520b4c2fcfbddc0b7d019d8eaa639f8a3d439375d8e90b536
 kind: manual
 title: >-
   ticket-desc-cli test assumes readdirSync(gov)[0] is the created ticket yaml —

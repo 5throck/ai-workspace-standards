@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261205-005
+fingerprint: sha256:2226a0ff4188554c16ae6aa696ba2f8b2f99ce95c7308fe472ae712f8c499297
 kind: manual
 title: >-
   Raise memory-union-verify.test.ts budget: ENUM-T1 exceeds 45s on a slower

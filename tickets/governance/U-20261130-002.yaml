@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: U-20261130-002
+fingerprint: sha256:f2aec1f3d8848ad85e05f705a823cbc6b78d3c65b28e4aeba6b675b7ea6b9134
 kind: manual
 title: Upstream request from co-work
 priority: normal

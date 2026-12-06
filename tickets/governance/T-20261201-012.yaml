@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-012
+fingerprint: sha256:f45dc815dd9fff1a7fc2da6cc2a44a51a0d86d43148e439f8feacc1485926c7e
 kind: manual
 title: >-
   validator-hardening: dependency-audit.ts skips scripts-scoped

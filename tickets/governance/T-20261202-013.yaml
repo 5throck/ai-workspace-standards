@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-013
+fingerprint: sha256:85ddf335821d74f0c1b60b8742e5fa0a1afa91b16da5d48ed0cce257058201ce
 kind: manual
 title: >-
   co-newbiz: fix 5 verify-memory.ts format violations in memory/2026-11-27.md,

@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-004
+fingerprint: sha256:54b7b0f9d1f341ee97dd5e5d33f1ea11e65136a4a333e6883b09e69886850091
 kind: manual
 title: 'co-game: render missing .gemini/commands/*.toml (8 command parity gaps)'
 priority: low

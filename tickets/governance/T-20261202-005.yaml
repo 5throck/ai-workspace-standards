@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-005
+fingerprint: sha256:22d9928f888524bf1537b81ef620a44676738234a3be204c2289f9f733469ae7
 kind: manual
 title: >-
   co-price: prune 5 dead Sessions rows in memory/MEMORY.md so verify-memory.ts

@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261102-002
+fingerprint: sha256:94e17d56710627e70d97022af408674f431ae648994eebdd5c2351fe3a10f6bc
 kind: manual
 title: Hub-and-spoke adoption gate review (ADR-0103)
 priority: normal

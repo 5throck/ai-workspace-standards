@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261206-001
+fingerprint: sha256:c2b3c41c7f47b93fd44277449d94a722529b10ce7ca5067a05f9677230d5a40a
 kind: manual
 title: >-
   co-newbiz app/web-next dependency advisories: patched in PR #1049 (cross-spawn

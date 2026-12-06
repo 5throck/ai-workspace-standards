@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-007
+fingerprint: sha256:34b3dc775fa2b61422e1a77e4ba930a8e89364910da69188bda63bf2c57bfed0
 kind: manual
 title: >-
   co-safety: fix missing required sections in memory/2026-11-29.md entry so

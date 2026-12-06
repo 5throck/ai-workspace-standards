@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261203-008
+fingerprint: sha256:6da875e79c44280862969dc057658ebe3b8510a8bfc55954d92861a54d3dc911
 kind: manual
 title: >-
   co-design docs/security.md conflicts with the consolidated common copy now

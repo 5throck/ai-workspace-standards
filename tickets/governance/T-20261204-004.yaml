@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261204-004
+fingerprint: sha256:0c7570e2707b0f7f3ba1f2a55e4e2c4eb1bc2f1df922f4e8cfe44193f7760455
 kind: manual
 title: >-
   Make the Codex path for Orca-launched workers unattended: the model and effort

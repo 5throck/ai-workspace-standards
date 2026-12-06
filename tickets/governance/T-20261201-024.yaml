@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-024
+fingerprint: sha256:a0e5af3f73dca424aa0ceeaa5f254ea5b7ad7add58d38cabb0ed96b512db517b
 kind: manual
 title: >-
   STEP I co-safety #251 verify findings [conflict-overwritten]
