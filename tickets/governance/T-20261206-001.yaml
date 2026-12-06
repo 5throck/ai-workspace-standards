@@ -2,9 +2,9 @@ schemaVersion: 1
 id: T-20261206-001
 kind: manual
 title: >-
-  co-newbiz app/web-next dependency advisories: patched in PR #1049
-  (cross-spawn 7.1.1 / effect 3.22.1); merge pending (billing block) and
-  remaining fast-uri moderate/low findings
+  co-newbiz app/web-next dependency advisories: patched in PR #1049 (cross-spawn
+  7.1.1 / effect 3.22.1); merge pending (billing block) and remaining fast-uri
+  moderate/low findings
 priority: high
 description: >-
   Dependency-advisory follow-up for co-newbiz app/web-next. The compensation
@@ -12,17 +12,33 @@ description: >-
   cross-spawn (critical/high: GHSA-GHV9-86VM-4V8M, GHSA-M6QR-M48X-3XHH,
   GHSA-W3GC-668G-RF8F) and effect (high: GHSA-7589-6FVF-X4PW). PR #1049 pins
   cross-spawn to 7.1.1 and effect to 3.22.1 via scoped overrides in
-  app/web-next/package.json (bun.lock re-resolved); dependency-audit, audit,
-  and verify-scripts are green locally. The PR was opened 2026-12-06 and is
-  left OPEN because remote checks hit the account billing/startup block;
-  merge once billing clears and confirm CI. Remaining: fast-uri 3.1.8
-  (moderate/low, below the high/critical gate). No waiver was required.
-status: backlog
+  app/web-next/package.json (bun.lock re-resolved); dependency-audit, audit, and
+  verify-scripts are green locally. The PR was opened 2026-12-06 and is left
+  OPEN because remote checks hit the account billing/startup block; merge once
+  billing clears and confirm CI. Remaining: fast-uri 3.1.8 (moderate/low, below
+  the high/critical gate). No waiver was required.
+status: done
 attempts: 0
 created_at: '2026-12-06T17:15:32.184+09:00'
 history:
   - at: '2026-12-06T17:15:32.184+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-06T18:05:17.192+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-06T18:05:17.231+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-06T18:05:17.265+09:00'
+    from: running
+    to: review
+  - at: '2026-12-06T18:05:17.294+09:00'
+    from: review
+    to: done
+result: >-
+  Dependency fix merged in PR #1049 (merge commit 93537ee0): app/web-next
+  overrides pin cross-spawn 7.1.1 / effect 3.22.1; post-merge
+  dependency-audit.ts exits 0 (0 high/critical) with only fast-uri 3.1.8
+  moderate/low residual (below the high/critical gate). No waiver required.
 error: null
