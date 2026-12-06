@@ -3,17 +3,19 @@
 ## Metadata
 - **Skill**: delegate-to-hub
 - **Status**: active
-- **Version**: 1.1.0
+- **Version**: 1.2.0
 - **Owner**: pm
 - **Created**: 2026-11-02
-- **Last Updated**: 2026-12-02 (v1.1.0 — security-domain envelopes use generic content and private-record pointers per ADR-0110.)
+- **Last Updated**: 2026-12-06 (v1.2.0 — the SKILL.md v1.2.0 rewrite: delegate.ts filing against the root store and the approval-verify step. Version line synced by the implementation pass so Check E stays green.)
 
 ## Description
 Spoke-side filing procedure for hub-and-spoke delegation (design: workspace root
 `docs/designs/2026-11-01-hub-consolidation-design.md`; ADR-0103 authorizes the
 ticket-path channel as a narrow N2 exception). A spoke PM facing a hard problem
-in the dev, design, or security domain files a DELEGATION TICKET in the hub
-repo's `tickets/` store for hub-PM triage. Enforces, at filing time: hub
+in the dev, design, or security domain files a DELEGATION TICKET in the
+workspace-root `tickets/` store — the only delegation substrate per ADR-0103
+"Store topology" — reached with the delivered `scripts/delegate.ts`, for
+hub-PM triage. Enforces, at filing time: hub
 pre-checks (local clone, `variant.json`, `template-version.txt`), the Phase 3.5
 lifecycle UNAVAILABLE gate (hub state file, mechanically enforced by
 `ticket.ts create --hub`), the security-domain authorization gate (an

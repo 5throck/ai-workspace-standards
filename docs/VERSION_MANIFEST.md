@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-06T16:23:26.793Z
+**Generated**: 2026-12-06T16:56:15.374Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -10,7 +10,7 @@
 
 - **Agents**: 9
 - **Skills**: 60
-- **Scripts**: 153 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
+- **Scripts**: 154 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
 - **Commands**: 7
 
 ---
@@ -45,7 +45,7 @@
 | create-variant | 1.4.3 | active | skills/create-variant/SKILL.md | workspace | create variant, new variant, variant creation, scaffold new variant, new co- project | pm |
 | decision-record | 1.2.0 | active | templates/common/skills/decision-record/SKILL.md | common | decision record, record a gate ruling, go/no-go decision, escalation decision, record a decision | pm |
 | decision-write-integrity | 1.0.0 | active | skills/decision-write-integrity/SKILL.md | workspace | decision write integrity, gate integrity, approval gate, hard block, maker checker, countersign, snapshot hash, decision audit | pm |
-| delegate-to-hub | 1.1.0 | active | skills/delegate-to-hub/SKILL.md | workspace | delegate to hub, delegation ticket, hub delegation, escalate to hub, file delegation | pm |
+| delegate-to-hub | 1.2.0 | active | skills/delegate-to-hub/SKILL.md | workspace | delegate to hub, delegation ticket, hub delegation, escalate to hub, file delegation, change request, change-request approval, approve scope change | pm |
 | design-foundation | 1.1.1 | active | skills/design-foundation/SKILL.md | workspace | design foundation, design principles, design guide, design tokens setup, design decision record | design-system-lead |
 | design-token-adoption | 1.0.0 | active | skills/design-token-adoption/SKILL.md | workspace | token retrofit, design token adoption, allowlist reduction, adopt design tokens in existing UI, brownfield design tokens | pm |
 | documentation-writing | 1.0.3 | active | skills/documentation-writing/SKILL.md | workspace | write documentation, create guide, draft communication, write manual, create tutorial, documentation, technical writing | pm |
@@ -129,6 +129,7 @@
 | compile-tokens.ts | 1.3.0 | scripts/compile-tokens.ts | fs, path |
 | contained-run.ts | 1.3.1 | scripts/contained-run.ts | child_process, fs, os, path |
 | create-l3-scaffold.ts | 1.22.0 | scripts/create-l3-scaffold.ts | child_process, fs, path, url |
+| delegate.ts | 1.2.0 | scripts/delegate.ts | child_process, fs, path |
 | dependency-audit.ts | 1.4.1 | scripts/dependency-audit.ts | fs, path |
 | design-gate-coverage.ts | 1.1.0 | scripts/design-gate-coverage.ts | fs, path |
 | design-lint.ts | 2.6.1 | scripts/design-lint.ts | fs, path |
@@ -154,7 +155,7 @@
 | generate-version-manifest.ts | 1.14.1 | scripts/generate-version-manifest.ts | bun, child_process, fs, module, path |
 | graph-delta-log.ts | 1.1.1 | scripts/graph-delta-log.ts | child_process, fs, path, url |
 | hub-bootstrap.ts | 1.6.0 | scripts/hub-bootstrap.ts | child_process, crypto, fs, path |
-| hub-probe.ts | 1.3.0 | scripts/hub-probe.ts | fs, path |
+| hub-probe.ts | 1.4.0 | scripts/hub-probe.ts | fs, path |
 | hub-promotion.ts | 1.0.1 | scripts/hub-promotion.ts | child_process, fs, os, path, url |
 | ingest-external-skills.ts | 1.1.0 | scripts/ingest-external-skills.ts | fs, path |
 | ingest-security-frameworks.ts | 1.1.0 | scripts/ingest-security-frameworks.ts | fs, path |
@@ -221,7 +222,7 @@
 | test-scaffold-delivery-parity.ts | 1.0.0 | scripts/test-scaffold-delivery-parity.ts | path, url |
 | test-variant-readiness.ts | 1.0.0 | scripts/test-variant-readiness.ts | child_process, fs, os, path |
 | ticket-reconcile-report.ts | 1.0.0 | scripts/ticket-reconcile-report.ts | child_process, fs, path |
-| ticket.ts | 1.24.0 | scripts/ticket.ts | child_process, fs, js-yaml, path |
+| ticket.ts | 1.26.0 | scripts/ticket.ts | child_process, fs, js-yaml, path |
 | toolchain-check.ts | 2.3.0 | scripts/toolchain-check.ts | fs, path |
 | translate-readme.ts | 1.0.0 | scripts/translate-readme.ts | bun, crypto, fs, path, url |
 | typecheck.ts | 1.2.0 | scripts/typecheck.ts | fs, path |

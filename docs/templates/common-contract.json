@@ -220,9 +220,9 @@
     },
     "delegate-to-hub": {
       "source": "skills/delegate-to-hub/SKILL.md",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "overridable": false,
-      "description": "Files a hub delegation ticket with pre-checks, security-domain authorization gate (AUTH-YYYY-NNN registry row), safe-content rules, and kanban alias priority governance"
+      "description": "Files a hub delegation ticket with pre-checks, the lifecycle filing gate, the security-domain authorization gate (AUTH-YYYY-NNN registry row), safe-content rules, kanban alias priority governance, and the change-request approval gate with filing-time approval verification"
     },
     "accessibility-audit": {
       "source": "skills/accessibility-audit/SKILL.md",

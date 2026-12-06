@@ -1,5 +1,22 @@
 #!/usr/bin/env bun
-// @version 1.17.0
+// @version 1.18.0
+// v1.18.0 (2026-12-06, spec docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md
+//          §4.1/§4.4): optional `delegation` block — the requesting project of a
+//          delegation ticket plus its `change_request` sub-block, the
+//          independent approval state machine (CR_STATES, riding BESIDE the
+//          ticket status chain like an action entry), its `security_review` /
+//          `approval` / `rejection` records, and the payload hash that binds
+//          the approved words and paths. Additive-optional (the v1.10.0 sev /
+//          v1.11.0 hub / v1.13.0 description tolerance precedent): absent on
+//          every pre-existing ticket, validated when present, no migration, so
+//          CURRENT_SCHEMA_VERSION stays 1. Hub-identity validation is NOT
+//          here — it is write-time only (seven live governance tickets carry
+//          non-hub `hub:` values and must keep reading). QA M-2 / L-1:
+//          payloadSha256() binds requesting_project as well as the scope words
+//          and paths (a re-pointed requester re-hashes and forces a new
+//          review), and validateDelegation refuses requesting_project === hub
+//          (a spoke never delegates to itself; the CLI already refused it at
+//          create).
 // v1.17.0 (2026-12-06, DEC-20261206-03): the ticket.description cap is raised
 //           from 2000 to 3500 chars (multi-paragraph design/decision records
 //           exceed the upstream prose caps; archived T-20261113-002 is 3,271
@@ -304,6 +321,124 @@ export interface UpstreamBlock {
   };
 }
 
+// ── v1.15.0: delegation block + change-request approval gate ────────────────
+// Design docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md §4.
+// The approval state machine is independent of the ticket `status` chain (a
+// `done` ticket has no outgoing edge, so "approved, then the scope changes
+// again" needs a lifecycle of its own). Every CR transition is an action entry
+// in history[] — transparent to the status-chain invariants (v1.10.0).
+
+export const CR_STATES = [
+  "requested",
+  "security_review",
+  "awaiting_approval",
+  "approved",
+  "rejected",
+  "superseded",
+] as const;
+export type ChangeRequestState = (typeof CR_STATES)[number];
+
+export const SECURITY_VERDICTS = ["pass", "pass_with_conditions", "fail"] as const;
+export type SecurityVerdict = (typeof SECURITY_VERDICTS)[number];
+
+/** `approval.by` vocabulary (§4.3): the hub PM decides; the workspace-root PM
+ * only through the §4.9 escalation. Never the spoke. */
+export const APPROVAL_BY = ["hub-pm", "root-pm"] as const;
+export type ApprovalBy = (typeof APPROVAL_BY)[number];
+
+export interface SecurityReviewBlock {
+  verdict: SecurityVerdict;
+  reviewer: "co-security";
+  /** DEC-YYYYMMDD-NN stem in Projects/co-security/docs/decisions/. */
+  ref: string;
+  at: string;
+  /** Must equal payload_sha256 at approval time (§4.4: the reviewer saw this scope). */
+  reviewed_sha256: string;
+  conditions?: string;
+  /** The reviewer's degradation record when the verdict was issued from DEGRADED (§5.4). */
+  degraded_capabilities?: string[];
+}
+
+export interface ChangeRequestApproval {
+  by: ApprovalBy;
+  at: string;
+  approved_sha256: string;
+  /** Projects/<hub>/docs/decisions/ for hub-pm, docs/decisions/ for a root-pm escalation. */
+  dec_id: string;
+  escalated?: boolean;
+  escalation_reason?: string;
+}
+
+export interface ChangeRequestRejection {
+  by: "hub-pm";
+  at: string;
+  reason: string;
+  dec_id: string;
+}
+
+export interface ChangeRequestBlock {
+  /** CR-<ticket-id>-<nn> */
+  id: string;
+  state: ChangeRequestState;
+  requested_at: string;
+  /** Must equal delegation.requesting_project — the spoke files its own request. */
+  requested_by: string;
+  /** 20-2000 chars, generic wording only (ADR-0110/ADR-0112). */
+  scope_summary: string;
+  /** Opaque PRIV-YYYYMMDD-NN pointer; never vulnerability detail (§5.5). */
+  private_ref?: string;
+  affected_paths: string[];
+  touches_auth_surface: boolean;
+  payload_sha256: string;
+  security_review?: SecurityReviewBlock;
+  approval?: ChangeRequestApproval;
+  rejection?: ChangeRequestRejection;
+  superseded_by?: string;
+}
+
+export interface DelegationBlock {
+  /** The filing spoke, attested by the wrapper's own location (not authenticated). */
+  requesting_project: string;
+  /** Path-two hop link (§6.1): the open Path-one delegation this review serves. */
+  parent_ticket?: string;
+  change_request?: ChangeRequestBlock;
+}
+
+/** Recursive key-sort canonicalization — the same discipline as the hub state
+ * journal (scripts/helpers/hub-state.ts), restated here so this module stays
+ * import-free of the state helper (pure schema, no I/O). */
+function canonicalJsonValue(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return `[${value.map(canonicalJsonValue).join(",")}]`;
+  const keys = Object.keys(value as Record<string, unknown>).sort();
+  return `{${keys
+    .map((k) => `${JSON.stringify(k)}:${canonicalJsonValue((value as Record<string, unknown>)[k])}`)
+    .join(",")}}`;
+}
+
+/** §4.4: payload_sha256 = sha256(canonicalJson({id, requesting_project,
+ * scope_summary, affected_paths_sorted, touches_auth_surface})). Binds the
+ * filing spoke, the approved words and the paths — never the timestamps — so a
+ * re-stamped requested_at cannot launder a changed scope or a re-pointed
+ * requester; either change re-hashes and forces a new review (QA M-2). */
+export function payloadSha256(
+  cr: Pick<ChangeRequestBlock, "id" | "scope_summary" | "affected_paths" | "touches_auth_surface"> & {
+    requesting_project: string;
+  },
+): string {
+  return createHash("sha256")
+    .update(
+      canonicalJsonValue({
+        id: cr.id,
+        requesting_project: cr.requesting_project,
+        scope_summary: cr.scope_summary,
+        affected_paths_sorted: [...cr.affected_paths].sort(),
+        touches_auth_surface: cr.touches_auth_surface,
+      }),
+    )
+    .digest("hex");
+}
+
 export interface Ticket {
   schemaVersion: number;
   id: string;
@@ -323,6 +458,10 @@ export interface Ticket {
    * written by `ticket.ts create --hub <name>`; the create path refuses the
    * write when the hub's state file reads UNAVAILABLE. Pure metadata. */
   hub?: string;
+  /** v1.15.0 (spec 2026-12-06-spoke-delegation-improvement-gate-design §4.1):
+   * the requesting project and, when present, the open change request. Requires
+   * `hub`. Absent on every pre-existing ticket. */
+  delegation?: DelegationBlock;
   /** v1.13.0 (T-20261129-013, spec 2026-11-29-ticket-manual-description):
    * multi-paragraph context for a manual ticket, written by
    * `ticket.ts create --manual <title> --description "<text>"`. Optional and
@@ -529,6 +668,192 @@ export function resolvePriorityInput(value: string, aliases: KanbanAliases): Pri
   return (PRIORITIES as readonly string[]).includes(mapped) ? (mapped as Priority) : null;
 }
 
+/** v1.15.0: the delegation block's own validation arms (§4.1). Safe inside
+ * validateTicket because the block is new — no existing ticket carries it.
+ * Deliberately NO hub-registry rule here: validateTicket runs on the read paths,
+ * and seven live governance tickets carry non-hub `hub:` values; hub identity
+ * is write-time only (§2.4). */
+const REQUESTING_PROJECT_PATTERN = /^co-[a-z0-9-]{1,40}$/;
+const DEC_ID_PATTERN = /^DEC-\d{8}-\d{2}$/;
+const PRIVATE_REF_PATTERN = /^PRIV-\d{8}-\d{2}$/;
+const PAYLOAD_HASH_PATTERN = /^[0-9a-f]{64}$/;
+const AFFECTED_PATH_PATTERN = /^(?!\/)(?!.*\.\.)[A-Za-z0-9._\-\/]+$/;
+const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
+
+function requireIsoTimestamp(value: unknown, label: string): void {
+  if (typeof value !== "string" || !ISO_TIMESTAMP_PATTERN.test(value)) {
+    fail(`${label} must be an ISO timestamp: ${JSON.stringify(value)}`);
+  }
+}
+
+function requireProse(value: unknown, min: number, max: number, label: string): void {
+  if (typeof value !== "string" || value.trim().length < min || value.length > max) {
+    fail(`${label} must be ${min}-${max} chars: ${JSON.stringify(value)}`);
+  }
+}
+
+function validateDelegation(t: Record<string, unknown>): void {
+  const d = t.delegation as Record<string, unknown>;
+  if (typeof d !== "object" || d === null || Array.isArray(d)) fail("ticket.delegation must be an object");
+  if (t.hub === undefined) fail("ticket.delegation requires ticket.hub — a delegation ticket names its target hub");
+  if (typeof d.requesting_project !== "string" || !REQUESTING_PROJECT_PATTERN.test(d.requesting_project)) {
+    fail(
+      `ticket.delegation.requesting_project must match ^co-[a-z0-9-]{1,40}$: ${JSON.stringify(d.requesting_project)}`,
+    );
+  }
+  // QA L-1 (design §2.4): a spoke never delegates to itself. The CLI refuses
+  // this at create; the schema catches a hand-edited pairing on every read.
+  if (d.requesting_project === t.hub) {
+    fail("ticket.delegation.requesting_project must not equal ticket.hub — a spoke never delegates to itself");
+  }
+  if (
+    d.parent_ticket !== undefined &&
+    (typeof d.parent_ticket !== "string" || !/^[TU]-\d{8}-\d{3,4}$/.test(d.parent_ticket))
+  ) {
+    fail(`ticket.delegation.parent_ticket must be a ticket id (T-/U-YYYYMMDD-NNN): ${JSON.stringify(d.parent_ticket)}`);
+  }
+  const cr = d.change_request;
+  if (cr === undefined) return;
+  if (typeof cr !== "object" || cr === null || Array.isArray(cr)) {
+    fail("ticket.delegation.change_request must be an object");
+  }
+  const c = cr as Record<string, unknown>;
+  const crIdPattern = new RegExp(`^CR-${String(t.id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-\\d{2,}$`);
+  if (typeof c.id !== "string" || !crIdPattern.test(c.id)) {
+    fail(`ticket.delegation.change_request.id must be CR-<ticket-id>-<nn>: ${JSON.stringify(c.id)}`);
+  }
+  if (!(CR_STATES as readonly unknown[]).includes(c.state)) {
+    fail(`ticket.delegation.change_request.state must be one of: ${CR_STATES.join(", ")}`);
+  }
+  const state = c.state as ChangeRequestState;
+  requireIsoTimestamp(c.requested_at, "ticket.delegation.change_request.requested_at");
+  if (c.requested_by !== d.requesting_project) {
+    fail("ticket.delegation.change_request.requested_by must equal delegation.requesting_project");
+  }
+  requireProse(c.scope_summary, 20, 2000, "ticket.delegation.change_request.scope_summary");
+  if (c.private_ref !== undefined && (typeof c.private_ref !== "string" || !PRIVATE_REF_PATTERN.test(c.private_ref))) {
+    fail(
+      `ticket.delegation.change_request.private_ref must match ^PRIV-\\d{8}-\\d{2}$: ${JSON.stringify(c.private_ref)}`,
+    );
+  }
+  if (!Array.isArray(c.affected_paths) || c.affected_paths.length === 0 || c.affected_paths.length > 10) {
+    fail("ticket.delegation.change_request.affected_paths must have 1-10 items");
+  }
+  for (const p of c.affected_paths as unknown[]) {
+    if (typeof p !== "string" || p.length > 200 || !AFFECTED_PATH_PATTERN.test(p)) {
+      fail(`ticket.delegation.change_request.affected_paths entry fails pattern: ${JSON.stringify(p)}`);
+    }
+  }
+  if (typeof c.touches_auth_surface !== "boolean") {
+    fail("ticket.delegation.change_request.touches_auth_surface must be a boolean");
+  }
+  if (typeof c.payload_sha256 !== "string" || !PAYLOAD_HASH_PATTERN.test(c.payload_sha256)) {
+    fail("ticket.delegation.change_request.payload_sha256 must be 64 lowercase hex chars");
+  }
+  // ── security_review ────────────────────────────────────────────────────────
+  if (c.security_review !== undefined) {
+    const s = c.security_review as Record<string, unknown>;
+    if (typeof s !== "object" || s === null || Array.isArray(s)) {
+      fail("ticket.delegation.change_request.security_review must be an object");
+    }
+    if (!(SECURITY_VERDICTS as readonly unknown[]).includes(s.verdict)) {
+      fail(`security_review.verdict must be one of: ${SECURITY_VERDICTS.join(", ")}`);
+    }
+    if (s.reviewer !== "co-security") fail('security_review.reviewer must be "co-security"');
+    if (typeof s.ref !== "string" || !DEC_ID_PATTERN.test(s.ref)) {
+      fail(`security_review.ref must be a DEC-YYYYMMDD-NN id: ${JSON.stringify(s.ref)}`);
+    }
+    requireIsoTimestamp(s.at, "ticket.delegation.change_request.security_review.at");
+    if (typeof s.reviewed_sha256 !== "string" || !PAYLOAD_HASH_PATTERN.test(s.reviewed_sha256)) {
+      fail("security_review.reviewed_sha256 must be 64 lowercase hex chars");
+    }
+    if (s.conditions !== undefined) {
+      if (typeof s.conditions !== "string" || s.conditions.trim() === "" || s.conditions.length > 500) {
+        fail("security_review.conditions must be a non-empty string of at most 500 chars");
+      }
+    }
+    if (s.degraded_capabilities !== undefined) {
+      if (
+        !Array.isArray(s.degraded_capabilities) ||
+        !(s.degraded_capabilities as unknown[]).every((x) => typeof x === "string" && x.length > 0)
+      ) {
+        fail("security_review.degraded_capabilities must be an array of non-empty strings");
+      }
+    }
+  }
+  // ── approval ──────────────────────────────────────────────────────────────
+  if (c.approval !== undefined) {
+    const a = c.approval as Record<string, unknown>;
+    if (typeof a !== "object" || a === null || Array.isArray(a)) {
+      fail("ticket.delegation.change_request.approval must be an object");
+    }
+    if (!(APPROVAL_BY as readonly unknown[]).includes(a.by)) {
+      fail(`approval.by must be hub-pm | root-pm: ${JSON.stringify(a.by)}`);
+    }
+    requireIsoTimestamp(a.at, "ticket.delegation.change_request.approval.at");
+    if (typeof a.approved_sha256 !== "string" || !PAYLOAD_HASH_PATTERN.test(a.approved_sha256)) {
+      fail("approval.approved_sha256 must be 64 lowercase hex chars");
+    }
+    if (typeof a.dec_id !== "string" || !DEC_ID_PATTERN.test(a.dec_id)) {
+      fail(`approval.dec_id must be a DEC-YYYYMMDD-NN id: ${JSON.stringify(a.dec_id)}`);
+    }
+    if (a.by === "root-pm") {
+      if (a.escalated !== true) fail('approval.by "root-pm" requires approval.escalated === true');
+      requireProse(a.escalation_reason, 20, 500, "approval.escalation_reason");
+    } else if (a.escalated !== undefined && a.escalated !== false) {
+      fail('approval.by "hub-pm" must not set approval.escalated');
+    }
+  }
+  // ── rejection ─────────────────────────────────────────────────────────────
+  if (c.rejection !== undefined) {
+    const r = c.rejection as Record<string, unknown>;
+    if (typeof r !== "object" || r === null || Array.isArray(r)) {
+      fail("ticket.delegation.change_request.rejection must be an object");
+    }
+    if (r.by !== "hub-pm") fail('rejection.by must be "hub-pm"');
+    requireIsoTimestamp(r.at, "ticket.delegation.change_request.rejection.at");
+    requireProse(r.reason, 20, 500, "rejection.reason");
+    if (typeof r.dec_id !== "string" || !DEC_ID_PATTERN.test(r.dec_id)) {
+      fail(`rejection.dec_id must be a DEC-YYYYMMDD-NN id: ${JSON.stringify(r.dec_id)}`);
+    }
+  }
+  // ── state ⇔ record cross-field rules (§4.1) ───────────────────────────────
+  const passingVerdict =
+    c.security_review !== undefined &&
+    ((c.security_review as Record<string, unknown>).verdict === "pass" ||
+      (c.security_review as Record<string, unknown>).verdict === "pass_with_conditions");
+  if (state === "approved") {
+    if (c.approval === undefined) fail("change_request.state approved requires an approval block");
+    if (!passingVerdict) fail("change_request.state approved requires a passing security_review verdict");
+  }
+  if (state === "awaiting_approval") {
+    if (c.security_review === undefined) {
+      fail("change_request.state awaiting_approval requires a security_review block");
+    }
+    if (!passingVerdict) fail("change_request.state awaiting_approval requires a passing security_review verdict");
+  }
+  if ((state === "requested" || state === "security_review") && c.security_review !== undefined) {
+    fail(`change_request.state ${state} must not carry security_review — no verdict has landed yet`);
+  }
+  if (state === "rejected" && c.rejection === undefined) {
+    fail("change_request.state rejected requires a rejection block (a review fail verdict alone is not a rejection)");
+  }
+  if (state === "superseded") {
+    if (typeof c.superseded_by !== "string" || !/^CR-[TU]-\d{8}-\d{3,4}-\d{2,}$/.test(c.superseded_by)) {
+      fail(`change_request.state superseded requires superseded_by as a CR id: ${JSON.stringify(c.superseded_by)}`);
+    }
+  }
+  if (c.approval !== undefined) {
+    const a = c.approval as Record<string, unknown>;
+    const sr = c.security_review as Record<string, unknown> | undefined;
+    if (a.approved_sha256 !== c.payload_sha256 || (sr && sr.reviewed_sha256 !== c.payload_sha256)) {
+      fail(
+        "change_request hashes disagree (payload_sha256 / reviewed_sha256 / approved_sha256) — a stored block that disagrees with itself is corruption, not a decision",
+      );
+    }
+  }
+}
+
 export function validateTicket(obj: unknown): asserts obj is Ticket {
   if (typeof obj !== "object" || obj === null) fail("ticket must be an object");
   const t = obj as Record<string, unknown>;
@@ -601,6 +926,9 @@ export function validateTicket(obj: unknown): asserts obj is Ticket {
       fail(`ticket.fingerprint must match ^sha256:[0-9a-f]{64}$ (got: ${JSON.stringify(t.fingerprint)})`);
     }
   }
+  // v1.15.0: optional delegation block (§4.1) — validated when present, absent
+  // on every pre-existing ticket (tolerance-compatible, no migration).
+  if (t.delegation !== undefined) validateDelegation(t);
   if (typeof t.attempts !== "number" || t.attempts < 0) fail("ticket.attempts must be a non-negative number");
   if (t.not_before !== undefined && (typeof t.not_before !== "string" || !ISO_DATE_PATTERN.test(t.not_before))) {
     fail(`ticket.not_before must be an ISO YYYY-MM-DD string: ${JSON.stringify(t.not_before)}`);

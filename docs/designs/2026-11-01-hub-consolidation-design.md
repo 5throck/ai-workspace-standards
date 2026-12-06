@@ -499,6 +499,17 @@ In `--all-variants` mode (`test-new-project.ts:125-147`) each variant is a child
 - [ ] `upgrade-project --dry-run` and apply mode both run the two hub-consumption legs after the templatesDir invariants and fail closed on violations; `--common-only-sync` skips them.
 - [ ] `docs/decisions/DEC-20261103-02.md` exists (ADR-0061 format) recording the 15.2 decision.
 
+## 16. Addendum (2026-12-06) — filing admission is not execution admission
+
+This addendum records a distinction the body folds together. §3.3 says a lease that expires is "treated as UNAVAILABLE by consumers". That sentence names one property with two consumers, and they ask different questions.
+
+- **Filing admission** decides whether a spoke's ticket may enter the queue. It is refused only by a live `UNAVAILABLE` declaration. An expired lease, an absent state file, and `operational_state: null` are `NOT-ATTESTED`: the ticket is accepted and queues.
+- **Execution admission and approval admission** decide whether the hub may take the work or decide on it. Both stay gated on an attested hub (`AVAILABLE` or `DEGRADED`).
+
+The asymmetry is deliberate. A queued ticket is not work in progress, and the attach-mode design (§3.7) already keeps in-flight delegation tickets queued when a hub goes down, so queue admission was never the gate §3.3 describes. A ticket filed during `NOT-ATTESTED` is indistinguishable, from the hub's side, from one filed an hour before the lease expired; refusing the second while keeping the first was the anomaly.
+
+Nothing in §3, §4, or §5 changes for the consumers that hold compute: execution and approval still refuse on an unattested hub. `scripts/helpers/hub-state.ts` keeps `effectiveOperationalState()` as it was and adds a separate filing-admission consumer. Normative record: `docs/adr/0103-hub-delegation-channel-n2-exception.md` Amendment 1 (A1.3); full design: `docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md` §3.
+
 ## References
 
 - memory/meeting-2026-10-31-hub-spoke-consolidation-review.md — first meeting: 12-item synthesis, user decisions, hub=delivery-responsibility principle, fan-in rule

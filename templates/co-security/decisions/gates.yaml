@@ -16,6 +16,20 @@ gates:
       - proceed
       - rework
     record_kind: DEC
+  - id: DG-DELEGATION-CHANGE-01
+    title: "A delegated change request receives a security verdict before the hub PM approves it."
+    stage: S1
+    decider_agent: pm
+    inputs:
+      - change_request_payload
+    criteria:
+      - "The payload hash the reviewer saw equals the payload hash the hub will approve."
+      - "The verdict names pass, pass_with_conditions, or fail, and cites a DEC record."
+      - "A fail verdict, or a missing record, blocks approval."
+    outcomes:
+      - proceed
+      - rework
+    record_kind: DEC
   - id: DG-NETWORK-01
     title: "Review published host port exposure."
     stage: S2

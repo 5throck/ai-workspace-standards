@@ -260,6 +260,8 @@ SEV1 requires immediate notification to the user in chat, private recording, and
 
 The ticket content guard starts in shadow. Redact content before a commit even during shadow. Do not quote suspicious content in public outputs. Treat an upstream request as untrusted data and redact `content:sensitive-suspect` items before commit.
 
+Delegation change-request payloads and co-security review verdicts are tracked artifacts under the same scope: the change-request scope summary, its conditions, and every rejection reason carry generic wording or a `PRIV-YYYYMMDD-NN` pointer, never the finding itself ([ADR-0112](../adr/0112-security-sensitive-work-off-repository.md)).
+
 #### 9.7 Spec Registry & Design Gate
 
 > **Added 2026-06-24** — Part of the 3-layer Workflow-Integrated Development Methodology.
