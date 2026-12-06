@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-004
+fingerprint: sha256:46e0d8a8c44182c24643771453c99ec134f7159ed1f9e7d25e5bb4bf9d3f62aa
 kind: manual
 title: >-
   co-newbiz: scheduler-p2-install.test.ts prod-env tests fail under nightly

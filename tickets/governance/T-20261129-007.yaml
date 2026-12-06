@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-007
+fingerprint: sha256:6b1d00595311d48b32a0e931b1b35515e99817bac2052b19dfdcc3203e918e96
 kind: manual
 title: >-
   Fleet test-suites.json adoption is 0/19 — ADR-0106 declared-suite manifests

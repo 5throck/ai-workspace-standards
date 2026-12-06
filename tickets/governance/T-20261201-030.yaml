@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-030
+fingerprint: sha256:14e6e88b3ce71abf297e12eb72e8296caf792dd55f4d9c034743c8b1da81e84b
 kind: manual
 title: >-
   co-deck VR baselines single-vintage recapture on chromium-1255 (Playwright

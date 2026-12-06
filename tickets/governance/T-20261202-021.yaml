@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-021
+fingerprint: sha256:cfdaf5bb5a83824f38bc5f1243226564b37c2c3fa819094cd8a7edf2ccbbfe33
 kind: manual
 title: >-
   upgrade-project overwrites docs/security.md from the common template for

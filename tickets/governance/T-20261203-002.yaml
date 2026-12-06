@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261203-002
+fingerprint: sha256:ce643bc81cd5ee4f296a94103ea19c3c903933b773a7b0f757e8ed12ffd1a021
 kind: manual
 title: >-
   Fleet upgrade dry-run gate: a dry-run of upgrade-project on all 16 fleet

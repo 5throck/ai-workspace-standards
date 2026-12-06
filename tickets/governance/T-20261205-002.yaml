@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261205-002
+fingerprint: sha256:1130be16251fb3b17c4c3c707fd15031759ac07de88289468318e57360c73957
 kind: manual
 title: >-
   Root CI: recurring Windows-runner timeout flakes block merges — add timeout

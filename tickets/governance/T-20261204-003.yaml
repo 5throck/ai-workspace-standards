@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261204-003
+fingerprint: sha256:aea2cd03bc07de6ae3fe54ca560d1f8fa20a816eb746eb3bd1a48903191cd26e
 kind: manual
 title: >-
   Document the Orca tier-dispatch rule in AGENTS.md section 3.6 and the PM

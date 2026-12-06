@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-013
+fingerprint: sha256:c585b4737751f9e5e887a0484d1e90d22de88137ef711f3f809ad363fdbe60f8
 kind: manual
 title: >-
   ticket CLI manual create has no description field (title stuffing workaround —

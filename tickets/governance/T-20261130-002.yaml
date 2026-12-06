@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261130-002
+fingerprint: sha256:c35937272892fc9197ebe991fdcec31fbc3c63ab431a7a7c5f0f6e74b35d9d7f
 kind: manual
 title: >-
   run-manifest verify --date gap + init collision: the 2026-11-29 03:00 runner

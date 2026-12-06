@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-011
+fingerprint: sha256:d423ad2f460b3c1b04736d57848d651bc5c780818de63df1ca67a016bc0c02a9
 kind: manual
 title: >-
   co-develop: adjudicate stale LOCAL-PATCH(pending) marker at AGENTS.md §10 —

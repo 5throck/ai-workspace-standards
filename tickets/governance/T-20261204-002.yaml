@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261204-002
+fingerprint: sha256:002c38485efdb916a9e8f9ffbc97e358937eb60040901f5cae49e42a77d36c29
 kind: manual
 title: >-
   Add an Orca model gate hook that blocks Bash calls to orca agent launch, orca

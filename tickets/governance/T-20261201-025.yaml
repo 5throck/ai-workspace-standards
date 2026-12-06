@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-025
+fingerprint: sha256:3e2f3a1a7948e4fff12eecaa2f5203fe89ed0253a547fe7a353f376433ced8f6
 kind: manual
 title: >-
   co-security: PostgreSQL Dialect Smoke fails — missing artex_task_links

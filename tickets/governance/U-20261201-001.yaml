@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: U-20261201-001
+fingerprint: sha256:d6304d1c601a6b3b762f3aef9e01f86f0b3f6cfb14a708a20fcd39b997d88abd
 kind: manual
 title: Upstream request from co-game
 priority: normal

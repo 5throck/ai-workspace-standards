@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-022
+fingerprint: sha256:8aaf2d53f8b02bb263c34d6f385663c406cf9f9f6ec8cc36a1904685479f2142
 kind: manual
 title: >-
   templates/co-architect/.claude/last-upgrade-delivery.json is an upgrade

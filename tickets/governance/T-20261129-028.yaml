@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-028
+fingerprint: sha256:cd8061651728f416b805f2727108480f59913ca782b66e77efb43992187b02b8
 kind: manual
 title: >-
   dev-sync 3.87/3.88 ticket-store resolution is cwd-relative with no sanctioned

@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261203-010
+fingerprint: sha256:197476b142ab706313549fbbf7d91e4439d917f2cae27bb1681734db85c72371
 kind: manual
 title: >-
   upgrade-project --dry-run blocks on an interactive prompt ('Proceed with

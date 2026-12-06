@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-010
+fingerprint: sha256:e289b0432f335ced069c9a7b9711169a0feb33ed0c336a4ca79dfdcbf90c6603
 kind: manual
 title: >-
   co-work: align package.json test/test:unit aliases to bun

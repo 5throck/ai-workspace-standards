@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261203-004
+fingerprint: sha256:287226f53c745f63520ffa3523caa04edfdc35f3ae26fc4cdaaa3e5f8e2c965d
 kind: manual
 title: >-
   scripts/generate-skill-graph.ts carries project-local edits in co-abap, co-

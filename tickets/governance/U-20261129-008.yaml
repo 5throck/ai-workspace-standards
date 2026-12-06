@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: U-20261129-008
+fingerprint: sha256:05a985ec729b3045719413612785b574cdf21de8fd2c170b1698a82a1f721ed5
 kind: manual
 title: Upstream request from co-newbiz
 priority: normal

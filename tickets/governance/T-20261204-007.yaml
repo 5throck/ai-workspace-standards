@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261204-007
+fingerprint: sha256:ab8eccdfe05f566c7881316309d347200053b1c085c41cd207301bef9bf733ae
 kind: manual
 title: >-
   co-game: delivered design-lint gate blocks the upgrade landing —

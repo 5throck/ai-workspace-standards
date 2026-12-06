@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-014
+fingerprint: sha256:ce6bcb175f57d3c09285aa8bd67060bc73e75ec89a8816cd87b6183d0f5ae088
 kind: manual
 title: >-
   co-hr + co-news checkout hygiene: both repos left on merged

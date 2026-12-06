@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-019
+fingerprint: sha256:7899d4821f5a863ecce10fa76d8ea9d3512aa5526689b8a31de7eb427cac9d57
 kind: manual
 title: >-
   STEP I co-architect #427 verify findings [conflict-overwritten]

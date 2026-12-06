@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-011
+fingerprint: sha256:3b264afc068eb5717f0d348ae3cd34c9d3dd0f88442c0bb224b901142f74c587
 kind: manual
 title: 'co-work: fill remaining scaffold placeholders in docs/project.md'
 priority: low

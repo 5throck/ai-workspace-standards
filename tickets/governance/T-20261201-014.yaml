@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-014
+fingerprint: sha256:28d70b37e76546f31b136ad1e02f5375700a0fa3ad18470e050d50b66e8936ff
 kind: manual
 title: >-
   co-learning: implement harness-assessment token governance Phases 0-3 per

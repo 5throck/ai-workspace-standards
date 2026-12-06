@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261129-010
+fingerprint: sha256:44abf56a53d638089bb5216b86ab184290eb7632f553ea5b0f60c71f75333dc6
 kind: manual
 title: >-
   L0: templates/CHANGELOG.md released-section drift — VERSION is 0.32.2 but

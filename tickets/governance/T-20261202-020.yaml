@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-020
+fingerprint: sha256:3761838acf9eb7ad6e335846c6a4cdebf34106aeea7cd436af3a2bd7ab15d8a9
 kind: manual
 title: >-
   templates/common/scripts/lib/constitution-scrub.ts differs from the root

@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261205-001
+fingerprint: sha256:72a029d842747d0eff4198167ed1668e237979b50e8b0e860e97999226e7eb9d
 kind: manual
 title: >-
   memory-union-verify.test.ts ENUM-T1..T4 timeout: Bun.spawnSync git fixture

@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-017
+fingerprint: sha256:705a60eea3bf90b392a451688406556de90ba458b4f2a650de2c80b0e566e1eb
 kind: manual
 title: >-
   co-game: implement shared game-UI token baseline (Wave 1 portal + Wave 2

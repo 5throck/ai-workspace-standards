@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-025
+fingerprint: sha256:8a7997ca1f036ce998e89eeb7e441b946e6c9f3b46c66ff52e4f41b7b5ee653e
 kind: manual
 title: >-
   generate-skill-graph.ts derives skill-graph content hashes from the checkout

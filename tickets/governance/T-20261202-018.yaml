@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261202-018
+fingerprint: sha256:ffdf83f680fd1f11ff45a02a4b6a9ecfdfd90590d461243a5c9caf89b4a34ea6
 kind: manual
 title: >-
   memory-union-verify (dev-sync step 3.88) recurrence of T-20261129-019: the

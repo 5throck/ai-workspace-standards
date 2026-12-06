@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-010
+fingerprint: sha256:8c2d30b336e49af8e0976c92b7e5f6e1bb49c7938d891788e00e1541e2a87bfe
 kind: manual
 title: >-
   validator-hardening: validate-ci-bun-pins.ts warns on toolchain-SSOT dynamic

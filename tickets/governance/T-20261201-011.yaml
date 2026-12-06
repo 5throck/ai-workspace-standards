@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261201-011
+fingerprint: sha256:9676a78d31f3c538bc9cb715f7afdffc958fbe3ad006d04d332afc4b35bd93f9
 kind: manual
 title: >-
   validator-hardening: skill-lifecycle-audit.ts rejects hub-consumed scope
