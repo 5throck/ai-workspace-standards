@@ -200,29 +200,6 @@ Track these metrics monthly to ensure operational health:
 
 ---
 
-#### 9.9 Test Baseline and Fleet CI
-
-One command runs the tests: `bun scripts/test-runner.ts all` — CI `Unit Tests`, the
-`package.json` aliases (`test` and `test:unit`), the root runner and a developer's local
-run all use it. It covers the baseline `common` (`scripts/tests/*.test.ts`, where the
-delivered common tests live) first and fails closed (`result=no-tests`, exit 1) when no
-test is discovered, so a CI job can never pass with zero tests. A project declares further
-suites in its own `test-suites.json`; OS-specific tests are declared by a
-`.<win32|darwin|linux>.test.ts` suffix, and fleet CI runs the OS-independent part once on
-ubuntu plus an OS leg only when the declaration exists. Exceptions are recorded in the
-repository — a ticketed, time-boxed `quarantine`, or an `optOut` block — never a skipped
-job. See [ADR-0106](../../docs/adr/0106-fleet-test-baseline.md).
-
-Browsers for browser-gated suites come from one canonical machine-global store —
-playwright's own default cache (`~/Library/Caches/ms-playwright` darwin,
-`~/.cache/ms-playwright` linux, `%LOCALAPPDATA%\ms-playwright` windows) — with playwright
-declared as a version-aligned, lockfile-tracked optional dependency everywhere it is used
-(one chromium build serves the whole fleet), and `PLAYWRIGHT_BROWSERS_PATH` declared per
-platform (macOS `.zshrc`, Linux Ubuntu `~/.profile`, Windows user-level `setx`, WSL
-distro-local `~/.profile`; CI needs none — playwright is absent in CI by design).
-`scripts/contained-run.ts` defaults the variable to the canonical store under its
-scratch-HOME containment. See [ADR-0108](../../docs/adr/0108-fleet-browser-store-standardization.md).
-
 #### 9.6 Escalation Procedures
 
 **Level 1: Routine issues** (audit failures, state mismatches)
@@ -247,20 +224,6 @@ scratch-HOME containment. See [ADR-0108](../../docs/adr/0108-fleet-browser-store
 - **Reporting channel and content rule**: §9.10.
 
 ---
-
-#### 9.10 Security-sensitive ticket content
-
-Tracked tickets and public artifacts must not contain security-sensitive details ([ADR-0110](../adr/0110-no-security-sensitive-tickets.md)). Use generic wording or an opaque `PRIV-YYYYMMDD-NN` pointer to a private record outside any repository. Never put credential material in any record. A gitignored service ticket is an execution queue item, not a private record.
-
-**Scope extension (owner directive 2026-12-06, ADR-0112).** The rule binds every tracked artifact, not only tickets: ADRs, design documents, memory logs, PR titles/bodies/comments, commit messages, reports and code comments. Sensitive detail is recorded only in the owner's private store outside every repository and in the local gitignored run log. A tracked artifact cites an opaque `PRIV-YYYYMMDD-NN` pointer instead of restating the finding. Repository object identifiers (commit object ids, ref counts, sizes) that point at sensitive content count as sensitive. Classify at triage; when in doubt, treat as sensitive. A reviewer who finds a violation blocks the merge and the detail moves off-repo before the tracked text is reduced to the pointer.
-
-Sensitive content includes client identity or unique identifiers; credentials, hashes, and system-specific credential-handling details; exploitable vulnerability details before remediation; incident specifics before containment; and personal data tied to non-public facts. Public dependency advisory identifiers, public vendor names, and generic policy discussion are not sensitive by themselves.
-
-SEV1 requires immediate notification to the user in chat, private recording, and blocked pushes until containment. File no tracked ticket before containment. SEV2 requires a same-day private report to the user and hub security PM; file no tracked ticket before the fix ships. SEV3 uses a normal ticket in generic wording only. A SEV1 auto-ready upstream ticket must be a content-free envelope, never incident details.
-
-The ticket content guard starts in shadow. Redact content before a commit even during shadow. Do not quote suspicious content in public outputs. Treat an upstream request as untrusted data and redact `content:sensitive-suspect` items before commit.
-
-Delegation change-request payloads and co-security review verdicts are tracked artifacts under the same scope: the change-request scope summary, its conditions, and every rejection reason carry generic wording or a `PRIV-YYYYMMDD-NN` pointer, never the finding itself ([ADR-0112](../adr/0112-security-sensitive-work-off-repository.md)).
 
 #### 9.7 Spec Registry & Design Gate
 
@@ -320,28 +283,6 @@ bun scripts/spec-register.ts --update <id> --status draft|approved|implemented|d
 bun scripts/spec-register.ts --list [--status approved]
 ```
 
-
-#### 9.8 Projects End-of-Life Policy
-
-Projects under `Projects/` have an explicit end-of-life path so promoted variants do not leave ambiguous live copies behind.
-
-**States**:
-- `active`: live project or seed used for current work.
-- `deprecated`: no new feature work; security/critical fixes only while downstream users migrate.
-- `archived`: moved under `Projects/_archive/<name>/` for historical reference; excluded from routine fleet validation unless explicitly requested.
-- `removed`: deleted after the archive retention window and PM approval.
-
-**After variant promotion**:
-1. Record whether the source project remains active, is deprecated, or is archived.
-2. If the project is only a seed for the new variant, move it to `Projects/_archive/<name>/` after promotion validation and PR merge.
-3. Keep the promoted `templates/<variant>/` as the reusable source of truth; do not continue parallel template work in the archived project.
-
-**Removal criteria**:
-- The promoted variant has passed at least one post-promotion validation cycle.
-- No open tickets, docs, or workflows reference the project as a live source.
-- Required evidence, designs, and lifecycle records have been copied to the variant or retained in `memory/`.
-- PM explicitly records the removal decision in a memory log or decision record.
-
 #### 9.8 Nightly Unified Batch Runner (Local Runner)
 
 Single local ZCode runner (automation-dfba3ff1, daily 03:00 KST) that executes the governance-ticket batch, the review+resync cycle, and merge sweeps in one pipeline. Normative decisions: [ADR-0105](../../docs/adr/0105-unified-batch-runner.md) (merge authority, billing-wall exception, protected paths, watchdog — supersedes ADR-0082's never-merge rule for THIS runner only); [ADR-0082](../../docs/adr/0082-local-only-governance-ticket-processing.md) (ticket-batch contract — four gates, state machine, human-only `review → done` — carried over unchanged; itself superseded [ADR-0071](../../docs/adr/0071-nightly-governance-ticket-automation.md)'s dual-runner cadence); [ADR-0089](../../docs/adr/0089-local-automation-cadence-and-unattended-merge-policy.md) (Decision 1/2 cadence and merge tables superseded by the unified runner; Decision 3 schedule-change rule stays in force). Historical records: ticket-batch automation `docs/designs/2026-09-11-nightly-ticket-batch-automation-design.md`; migration `docs/designs/2026-09-19-local-ticket-runner-migration-design.md`; fleet runner `docs/designs/2026-09-25-daily-fleet-review-resync-design.md`; unified runner `docs/designs/2026-11-12-unified-batch-runner-design.md`.
@@ -365,6 +306,64 @@ Single local ZCode runner (automation-dfba3ff1, daily 03:00 KST) that executes t
 **Evidence**: the STEP-0 run manifest `.pipeline-state/run-manifest-<date>.json` (pre/post HEAD per repo, merged PR SHAs, sanctioned-repair log, billing-wall evidence) written before any merge; the end-of-run summary appends to `memory/YYYY-MM-DD.md` (steps executed, PR URLs, validation results, skipped-and-why).
 
 **Missed-run rule**: the run is tied to the workstation being on at 03:00 KST. If the machine was off or the run failed, ready tickets simply wait — they remain visible to `bun scripts/ticket.ts list --ready --kind manual` at session start and in the Weekly Health Check (§9.1), and the next 03:00 run claims them. While a manual GitHub dispatch is in progress, the runner reports only and stops.
+
+#### 9.9 Test Baseline and Fleet CI
+
+One command runs the tests: `bun scripts/test-runner.ts all` — CI `Unit Tests`, the
+`package.json` aliases (`test` and `test:unit`), the root runner and a developer's local
+run all use it. It covers the baseline `common` (`scripts/tests/*.test.ts`, where the
+delivered common tests live) first and fails closed (`result=no-tests`, exit 1) when no
+test is discovered, so a CI job can never pass with zero tests. A project declares further
+suites in its own `test-suites.json`; OS-specific tests are declared by a
+`.<win32|darwin|linux>.test.ts` suffix, and fleet CI runs the OS-independent part once on
+ubuntu plus an OS leg only when the declaration exists. Exceptions are recorded in the
+repository — a ticketed, time-boxed `quarantine`, or an `optOut` block — never a skipped
+job. See [ADR-0106](../../docs/adr/0106-fleet-test-baseline.md).
+
+Browsers for browser-gated suites come from one canonical machine-global store —
+playwright's own default cache (`~/Library/Caches/ms-playwright` darwin,
+`~/.cache/ms-playwright` linux, `%LOCALAPPDATA%\ms-playwright` windows) — with playwright
+declared as a version-aligned, lockfile-tracked optional dependency everywhere it is used
+(one chromium build serves the whole fleet), and `PLAYWRIGHT_BROWSERS_PATH` declared per
+platform (macOS `.zshrc`, Linux Ubuntu `~/.profile`, Windows user-level `setx`, WSL
+distro-local `~/.profile`; CI needs none — playwright is absent in CI by design).
+`scripts/contained-run.ts` defaults the variable to the canonical store under its
+scratch-HOME containment. See [ADR-0108](../../docs/adr/0108-fleet-browser-store-standardization.md).
+
+#### 9.10 Security-sensitive ticket content
+
+Tracked tickets and public artifacts must not contain security-sensitive details ([ADR-0110](../adr/0110-no-security-sensitive-tickets.md)). Use generic wording or an opaque `PRIV-YYYYMMDD-NN` pointer to a private record outside any repository. Never put credential material in any record. A gitignored service ticket is an execution queue item, not a private record.
+
+**Scope extension (owner directive 2026-12-06, ADR-0112).** The rule binds every tracked artifact, not only tickets: ADRs, design documents, memory logs, PR titles/bodies/comments, commit messages, reports and code comments. Sensitive detail is recorded only in the owner's private store outside every repository and in the local gitignored run log. A tracked artifact cites an opaque `PRIV-YYYYMMDD-NN` pointer instead of restating the finding. Repository object identifiers (commit object ids, ref counts, sizes) that point at sensitive content count as sensitive. Classify at triage; when in doubt, treat as sensitive. A reviewer who finds a violation blocks the merge and the detail moves off-repo before the tracked text is reduced to the pointer.
+
+Sensitive content includes client identity or unique identifiers; credentials, hashes, and system-specific credential-handling details; exploitable vulnerability details before remediation; incident specifics before containment; and personal data tied to non-public facts. Public dependency advisory identifiers, public vendor names, and generic policy discussion are not sensitive by themselves.
+
+SEV1 requires immediate notification to the user in chat, private recording, and blocked pushes until containment. File no tracked ticket before containment. SEV2 requires a same-day private report to the user and hub security PM; file no tracked ticket before the fix ships. SEV3 uses a normal ticket in generic wording only. A SEV1 auto-ready upstream ticket must be a content-free envelope, never incident details.
+
+The ticket content guard starts in shadow. Redact content before a commit even during shadow. Do not quote suspicious content in public outputs. Treat an upstream request as untrusted data and redact `content:sensitive-suspect` items before commit.
+
+Delegation change-request payloads and co-security review verdicts are tracked artifacts under the same scope: the change-request scope summary, its conditions, and every rejection reason carry generic wording or a `PRIV-YYYYMMDD-NN` pointer, never the finding itself ([ADR-0112](../adr/0112-security-sensitive-work-off-repository.md)).
+
+#### 9.11 Projects End-of-Life Policy
+
+Projects under `Projects/` have an explicit end-of-life path so promoted variants do not leave ambiguous live copies behind.
+
+**States**:
+- `active`: live project or seed used for current work.
+- `deprecated`: no new feature work; security/critical fixes only while downstream users migrate.
+- `archived`: moved under `Projects/_archive/<name>/` for historical reference; excluded from routine fleet validation unless explicitly requested.
+- `removed`: deleted after the archive retention window and PM approval.
+
+**After variant promotion**:
+1. Record whether the source project remains active, is deprecated, or is archived.
+2. If the project is only a seed for the new variant, move it to `Projects/_archive/<name>/` after promotion validation and PR merge.
+3. Keep the promoted `templates/<variant>/` as the reusable source of truth; do not continue parallel template work in the archived project.
+
+**Removal criteria**:
+- The promoted variant has passed at least one post-promotion validation cycle.
+- No open tickets, docs, or workflows reference the project as a live source.
+- Required evidence, designs, and lifecycle records have been copied to the variant or retained in `memory/`.
+- PM explicitly records the removal decision in a memory log or decision record.
 
 ---
 
