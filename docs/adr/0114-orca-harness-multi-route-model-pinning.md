@@ -6,7 +6,7 @@ owner: PM
 approval: owner-approved design 2026-12-07 (design 2026-12-07-orca-multi-tool-tier-routing, §21 rulings R1-R4)
 ---
 
-# ADR-0113: Orca Is a Supported Harness, Not a Surface — Tier Routes Declared in `orca_routes`, a `deepseek` Model Column, and an Explicit Unpinnable Opt-In
+# ADR-0114: Orca Is a Supported Harness, Not a Surface — Tier Routes Declared in `orca_routes`, a `deepseek` Model Column, and an Explicit Unpinnable Opt-In
 
 ## Context
 
