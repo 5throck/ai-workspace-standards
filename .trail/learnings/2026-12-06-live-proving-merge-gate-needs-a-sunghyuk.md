@@ -22,7 +22,7 @@ touches:
 
 ## Watch out
 - The same trap applies to any project that enforces a `scripts/*.ts` registry row: an untracked copy of a new script is always an unregistered script, and the audit blocks the run before the behaviour under test starts.
-- The real fix is delivery, not a copy: ship `battery.ts` v1.2.0 to the fleet through the template path (governance ticket T-20261206-003).
+- The real fix is delivery, not a copy: ship `battery.ts` v1.2.0 to the fleet through the template path (governance ticket T-20261206-008).
 
 In the code:
 - scripts/merge-gate.ts (billing-wall proof, scratch checkout)
