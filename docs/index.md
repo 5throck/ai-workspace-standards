@@ -94,7 +94,7 @@ JSON contracts, schema definitions, variant governance rules, and standard markd
 - [**Governance Frameworks**](governance/) — Core governance policies and procedural rules:
   - [Lifecycle Governance](governance/LIFECYCLE_GOVERNANCE.md) — Comprehensive lifecycle governance policy
   - [Branch Strategy](governance/branch-strategy.md) — Git branch naming, PR merging, and environment strategy
-  - [Fleet Visibility Policy](governance/fleet-visibility-policy.md) — Authoritative public/private visibility policy and drift-detection rules for the 16 template-fleet repositories
+  - [Fleet Visibility Policy](governance/fleet-visibility-policy.md) — Authoritative public/private classification for the 16 template-fleet repositories, the drift rule (ADR-0113), and the drift check that is specified but not yet implemented
   - [PR Workflow Policy](governance/pr-workflow.md) — Pull request standards and merge gate validation
   - [Platform Parity Rules](governance/platform-parity-rules.md) — Multi-agent platform parity enforcement
   - [Script Quality Gate](governance/script-quality-gate.md) — Testing and quality criteria for scripts

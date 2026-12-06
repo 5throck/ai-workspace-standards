@@ -1,41 +1,34 @@
 schemaVersion: 1
 id: T-20261207-004
 kind: manual
-title: Ratify or reject the four open defaults (Q3-Q6) in the common-agents design
+title: >-
+  Disposition needed: the acceptance-surface doctrine design has been draft
+  since 2026-11-07
 priority: normal
 description: >-
-  The common-agents-for-common-skills design of 2026-11-12 shipped its decided
-  scope: D1-D4 landed, including the three new common agents and the four
-  i18n-skill ownership retargets. Four questions were never decided, and each
-  default is marked proposed and pending rather than binding: Q3 agent tiers
-  (Medium for all three, with design-system-lead a possible High and
-  public-data-analyst a possible Low); Q4 whether public-data-analyst is pruned
-  from non-KR scaffolds, where it would own zero skills; Q5 whether
-  financial-analyst, strategy-analyst and hs-classification-specialist gain
-  handoff links to the common agent; Q6 lifecycle-record location (root only, as
-  i18n-specialist does, versus also the common templates lifecycle directory)
-  and whether variant manifests list the new agents or the generated roster is
-  enough.
+  A design dated 2026-11-07 in docs/designs (the acceptance-surface doctrine:
+  every deliverable names the judgment that proves it usable, and that judgment
+  must exist in the chain) is registered in docs/specs with status draft, and
+  its own header still reads Draft — pending user gate. No adoption evidence was
+  found: the doctrine text appears in no governance document and no gate
+  implements it. No reject record exists either, so the record currently says
+  nothing about whether the doctrine is wanted.
 
 
-  The spec registry row now reads implemented because the decided scope is done.
-  This ticket exists so the four undecided questions are not silently recorded
-  as settled.
-
-
-  Acceptance criteria: each of Q3-Q6 carries a recorded decision — an owner
-  ruling, a PM ruling under ADR-0080, or an explicit deferral with a re-check
-  date — written into the design's section 9 table and reflected in whatever
-  file the decision changes. Any decision that changes agent frontmatter,
-  pruning behavior or lifecycle-record delivery carries its own implementation
-  ticket.
+  Acceptance criteria: one of two outcomes is recorded in the design header and
+  the registry row, with last_updated in the same change. (a) Adopted: name the
+  governance home that carries the rule and the gate (if any) that exercises it,
+  then set status implemented, or approved with a staged plan. (b) Rejected or
+  superseded: record the ruling, the date and the deciding role in the design,
+  then set status superseded (with a successor pointer) or archived with an
+  archive note. Neither outcome should be inferred from continued silence.
 status: backlog
 attempts: 0
-created_at: '2026-12-07T03:35:30.227+09:00'
+created_at: '2026-12-07T03:35:25.377+09:00'
 history:
-  - at: '2026-12-07T03:35:30.227+09:00'
+  - at: '2026-12-07T03:35:25.377+09:00'
     from: null
     to: backlog
 result: null
 error: null
-fingerprint: sha256:f962e1ffc1bb7c6e995758995f8cc9c45eabce1c5deb50befdeaa5ec0cbc711d
+fingerprint: sha256:f93ba079ee3c07d02f574f5ef8293b902eb0a6f2456ef8033a659b09a6cc0e6b

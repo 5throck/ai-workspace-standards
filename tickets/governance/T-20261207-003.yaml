@@ -1,34 +1,37 @@
 schemaVersion: 1
 id: T-20261207-003
 kind: manual
-title: >-
-  Disposition needed: the acceptance-surface doctrine design has been draft
-  since 2026-11-07
+title: Complete the project-side propagation stage of the CodeQL alert remediation
 priority: normal
 description: >-
-  A design dated 2026-11-07 in docs/designs (the acceptance-surface doctrine:
-  every deliverable names the judgment that proves it usable, and that judgment
-  must exist in the chain) is registered in docs/specs with status draft, and
-  its own header still reads Draft — pending user gate. No adoption evidence was
-  found: the doctrine text appears in no governance document and no gate
-  implements it. No reject record exists either, so the record currently says
-  nothing about whether the doctrine is wanted.
+  Spec 2026-12-05-code-scanning-remediation-design is registered as approved,
+  not implemented. Phase 1 (root scripts/ and tests/, plus templates/common)
+  shipped in PRs #2380, #2384 and #2386. The project-side propagation stage
+  (design section 6 step 5) has not run: fleet co-* repositories via upgrade or
+  project-resync, plus one project PR per public application and handbook
+  repository named in design section 4.2. Nothing tracked today records that the
+  stage is open.
 
 
-  Acceptance criteria: one of two outcomes is recorded in the design header and
-  the registry row, with last_updated in the same change. (a) Adopted: name the
-  governance home that carries the rule and the gate (if any) that exercises it,
-  then set status implemented, or approved with a staged plan. (b) Rejected or
-  superseded: record the ruling, the date and the deciding role in the design,
-  then set status superseded (with a successor pointer) or archived with an
-  archive note. Neither outcome should be inferred from continued silence.
+  Acceptance criteria: (a) each public consumer repository named in design
+  section 4.2 carries a written outcome — fix merged, true-false-positive
+  dismissal with a rationale recorded on the alert, or a filed follow-up naming
+  the repository and the rule class only; (b) fleet delivery happens through
+  upgrade or project-resync so a scaffold or an upgrade reproduces the fixed
+  patterns rather than through hand edits; (c) the design section 4.1
+  error-severity bar is re-measured and the result recorded; (d) the spec
+  registry status moves to implemented only when (a)-(c) hold.
+
+
+  Wording rule (ADR-0110): repository names and rule classes only; no alert
+  detail.
 status: backlog
 attempts: 0
-created_at: '2026-12-07T03:35:25.377+09:00'
+created_at: '2026-12-07T03:34:55.534+09:00'
 history:
-  - at: '2026-12-07T03:35:25.377+09:00'
+  - at: '2026-12-07T03:34:55.534+09:00'
     from: null
     to: backlog
 result: null
 error: null
-fingerprint: sha256:f93ba079ee3c07d02f574f5ef8293b902eb0a6f2456ef8033a659b09a6cc0e6b
+fingerprint: sha256:48104f68dae8edc106aaad0e0ce051778b6dfe291fc93f10ebb352cde07779d6
