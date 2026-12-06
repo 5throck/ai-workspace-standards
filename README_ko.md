@@ -1,5 +1,5 @@
 ---
-translated_from_hash: 2cc345e8e9587a77822e9413db3f27fa790f9632c9ab7ee0f5ac7e2d9f606105
+translated_from_hash: 67a9276bcf8683c9f2fc537448f5717d9e94fc0ff8aaf7fac083a0932e5ddc7c
 sync_version: 4
 lang: ko
 lang_reason: source-material
@@ -17,7 +17,7 @@ lang_reason: source-material
 
 ## 🎥 영상 소개
 
-[![co-workspace — 영상 소개](https://i.ytimg.com/vi/q_creOFes7I/hqdefault.jpg)](https://www.youtube.com/watch?v=q_creOFes7I)
+[![co-workspace — 영상 소개](https://i.ytimg.com/vi/q_creOFes7I/maxresdefault.jpg)](https://www.youtube.com/watch?v=q_creOFes7I)
 
 [SungHyuk Park](https://www.youtube.com/@SungHyukPark1997)이 소개하는 **co-workspace** 영상입니다.
 
