@@ -1,4 +1,5 @@
-// @version 1.6.0
+// @version 1.7.0
+// v1.7.0 (2026-12-06, image type — spec docs/designs/2026-12-06-external-deps-image-type-design.md, DEC-20261206-02): ExternalDepEntry is a git-or-image union; image parse/validation, docker pull + digest writeback, image pin probe, verify V12, and the review-standalone AGPL/GPL carve-out for image entries.
 // v1.6.0 (2026-11-29, U-20261129-006 — upstream request from co-newbiz,
 //          independently reproduced on a local fixture repo): fix the
 //          upstream newest-tag selector's inverted sort comparator in
@@ -237,8 +238,14 @@ export function parseEnvKeys(text: string): { keys: string[]; emptyKeys: string[
 
 /** D4 remediation message for a required config file being absent (names the
  *  config path and the upstream `.env.sample` to create it from). */
-export function requiredConfigAbsentMessage(id: string, configPath: string, installDir: string): string {
-  return `${id}: LLM config required by external-deps.json (config.path ${configPath}) — file absent; create it from ${installDir}/.env.sample`;
+export function requiredConfigAbsentMessage(id: string, configPath: string, source: string): string {
+  return `${id}: LLM config required by external-deps.json (config.path ${configPath}) — file absent; create it from ${source}`;
+}
+
+/** Human-readable surface for messages: the clone dir for git entries, the
+ *  pin reference for image entries (no clone exists). */
+export function depConfigSource(entry: ExternalDepEntry): string {
+  return isImageDep(entry) ? `${entry.image}:${entry.pin} (image env contract)` : `${entry.install_dir}/.env.sample`;
 }
 
 /**
@@ -255,6 +262,7 @@ export function evaluateConfigRequirement(
 ): { severity: GateSeverity; message: string } | null {
   const cfg = entry.config;
   if (!cfg) return null;
+  const configSource = depConfigSource(entry);
   const abs = join(projectDir, cfg.path);
   if (!existsSync(abs) || !isConfigPathAFile(abs)) {
     if (cfg.mode === "optional-degrade") {
@@ -265,7 +273,7 @@ export function evaluateConfigRequirement(
     }
     return {
       severity: "fail",
-      message: requiredConfigAbsentMessage(entry.id, cfg.path, entry.install_dir),
+      message: requiredConfigAbsentMessage(entry.id, cfg.path, configSource),
     };
   }
   let text: string;
@@ -274,14 +282,14 @@ export function evaluateConfigRequirement(
   } catch {
     return {
       severity: "fail",
-      message: `${entry.id}: LLM config at ${cfg.path} exists but is unreadable — fix its permissions or recreate it from ${entry.install_dir}/.env.sample`,
+      message: `${entry.id}: LLM config at ${cfg.path} exists but is unreadable — fix its permissions or recreate it from ${configSource}`,
     };
   }
   const { keys, emptyKeys, malformedLines } = parseEnvKeys(text);
   if (malformedLines.length > 0) {
     return {
       severity: "fail",
-      message: `${entry.id}: LLM config at ${cfg.path} is not parseable as KEY=VALUE lines (loadEnv semantics: '#' comments, optional 'export ' prefix, quoted values) — ${malformedLines.length} malformed line(s) at line ${malformedLines.slice(0, 5).join(", ")}; recreate it from ${entry.install_dir}/.env.sample`,
+      message: `${entry.id}: LLM config at ${cfg.path} is not parseable as KEY=VALUE lines (loadEnv semantics: '#' comments, optional 'export ' prefix, quoted values) — ${malformedLines.length} malformed line(s) at line ${malformedLines.slice(0, 5).join(", ")}; recreate it from ${configSource}`,
     };
   }
   const missing = cfg.requires.filter((k) => !keys.includes(k));
@@ -292,7 +300,7 @@ export function evaluateConfigRequirement(
         `${entry.id}: LLM config at ${cfg.path} is missing required key(s): ${missing.join(", ")} — ` +
         (cfg.mode === "optional-degrade"
           ? `degrading (optional-degrade); the rules engine is unaffected`
-          : `recreate it from ${entry.install_dir}/.env.sample`),
+          : `recreate it from ${configSource}`),
     };
   }
   const empty = cfg.requires.filter((k) => emptyKeys.includes(k));
@@ -325,49 +333,75 @@ export interface ExcludedComponent {
   reason: string;
 }
 
-export interface ExternalDepEntry {
+/** Dependency kind. Absent on legacy entries = `git` (backward compatible). */
+export type ExternalDepType = "git" | "image";
+
+/** Fields shared by every dependency kind. */
+export interface ExternalDepEntryBase {
   /** Stable identifier — unique within the manifest (merge key, D1). */
   id: string;
-  /** https URL, no credentials. */
-  repo: string;
   /** Release tag — the version we run (the contract). */
   pin: string;
-  /** Resolved sha, advisory — drift tripwire only, written back at fetch/update. */
-  commit?: string;
-  /** Integrity anchor (T-20261108-002): npm dist-integrity `sha512-<base64>`
-   *  or a 64-hex sha256 of the release asset the pinned install fetches. */
-  checksum?: string;
-  /** Command template with {pin}/{repo}/{dir} placeholders. */
-  install: string;
-  /** Project-relative clone destination — MUST be gitignored (D5). */
-  install_dir: string;
   /** Free text naming the consuming pipeline (advisory). */
   consumer?: string;
   /** Command run from the project root; exit 0 = pass (advisory until a pin move). */
   compatibility_test?: string;
   propagation: ExternalDepPropagation;
   // ── v2 (standard §5.2) — absent on a parsed v1 entry ──
-  /** SPDX id or expression of the pinned repo. REQUIRED in v2. */
+  /** SPDX id or expression of the pinned artifact. REQUIRED in v2. */
   license?: string;
   /** Allowed-use class. REQUIRED in v2; only "as-is". */
   usage?: ExternalDepUsage;
-  /** The ONE project file that couples to the clone. REQUIRED in v2. */
+  /** The ONE project file that couples to the dependency. REQUIRED in v2. */
   adapter?: string;
-  /** Upstream parts we never install (values are dependency-specific facts). */
-  excluded_components?: ExcludedComponent[];
   /** DEC-YYYYMMDD-NN or ADR-NNNN; required for review / review-standalone classes. */
   license_decision?: string;
-  /** Advisory market-scope tags (T-20261121-001, standard Addendum C) — WHY
-   *  this entry is here: "KR" = Korea market (the HWP-adapter class),
-   *  "ko-language" = Korean-language dependency. PHASE 1 METADATA ONLY:
-   *  nothing gates on it. Unknown values are legal (new-market flexibility)
-   *  and WARN via verify V10. */
+  /** Advisory market-scope tags (T-20261121-001, standard Addendum C). */
   market_scope?: string[];
-  /** Optional external-LLM config declaration (v1.5.0, T-20261129-001, design
-   *  docs/designs/2026-11-28-external-llm-config-design.md D1) — dormant:
-   *  NO current dependency declares it (G6 zero behavior change). Not in
-   *  V2_CONTRACT_FIELDS — migration never fabricates a declaration. */
+  /** Optional external-LLM config declaration (v1.5.0, T-20261129-001). */
   config?: ExternalDepConfig;
+}
+
+/** A git-repo dependency: cloned read-only under `external/<id>`. */
+export interface GitExternalDepEntry extends ExternalDepEntryBase {
+  type?: "git";
+  /** https URL, no credentials. */
+  repo: string;
+  /** Resolved sha, advisory — drift tripwire only, written back at fetch/update. */
+  commit?: string;
+  /** Integrity anchor (T-20261108-002). */
+  checksum?: string;
+  /** Command template with {pin}/{repo}/{dir} placeholders. */
+  install: string;
+  /** Project-relative clone destination — MUST be gitignored (D5). */
+  install_dir: string;
+  /** Upstream parts we never install (values are dependency-specific facts). */
+  excluded_components?: ExcludedComponent[];
+}
+
+/**
+ * An image-shaped dependency (2026-12-06, design
+ * docs/designs/2026-12-06-external-deps-image-type-design.md): a published
+ * container image consumed as a sidecar/service, never cloned or rebuilt.
+ */
+export interface ImageExternalDepEntry extends ExternalDepEntryBase {
+  type: "image";
+  /** Registry reference WITHOUT tag or digest (e.g. ghcr.io/org/name). */
+  image: string;
+  /** Resolved image digest, advisory — drift tripwire, written back at pull. */
+  digest?: string;
+}
+
+export type ExternalDepEntry = GitExternalDepEntry | ImageExternalDepEntry;
+
+/** Type guard: image-shaped dependency. */
+export function isImageDep(entry: ExternalDepEntry): entry is ImageExternalDepEntry {
+  return entry.type === "image";
+}
+
+/** Type guard: git-repo dependency (legacy entries default here). */
+export function isGitDep(entry: ExternalDepEntry): entry is GitExternalDepEntry {
+  return entry.type !== "image";
 }
 
 export interface ExternalDepsManifest {
@@ -405,10 +439,31 @@ export const ENTRY_FIELDS_V1 = [
  *  design docs/designs/2026-11-28-external-llm-config-design.md D1). */
 export const ENTRY_FIELDS_V2 = [
   ...ENTRY_FIELDS_V1,
+  "type",
   "license",
   "usage",
   "adapter",
   "excluded_components",
+  "license_decision",
+  "market_scope",
+  "config",
+] as const;
+/** Image-shaped dependency fields (2026-12-06, design
+ *  docs/designs/2026-12-06-external-deps-image-type-design.md). No clone
+ *  fields: `repo`/`install`/`install_dir`/`commit`/`checksum`/
+ *  `excluded_components` are git-only and rejected on an image entry. */
+export const ENTRY_FIELDS_IMAGE = [
+  "id",
+  "type",
+  "image",
+  "pin",
+  "digest",
+  "consumer",
+  "compatibility_test",
+  "propagation",
+  "license",
+  "usage",
+  "adapter",
   "license_decision",
   "market_scope",
   "config",
@@ -423,7 +478,22 @@ export const ENTRY_FIELDS = ENTRY_FIELDS_V2;
 export const V2_CONTRACT_FIELDS = ["license", "usage", "adapter", "excluded_components", "license_decision"] as const;
 const REQUIRED_ENTRY_FIELDS: ReadonlyArray<string> = ["id", "repo", "pin", "install", "install_dir", "propagation"];
 const REQUIRED_ENTRY_FIELDS_V2_EXTRA: ReadonlyArray<string> = ["license", "usage", "adapter"];
+const REQUIRED_IMAGE_FIELDS: ReadonlyArray<string> = [
+  "id",
+  "type",
+  "image",
+  "pin",
+  "propagation",
+  "license",
+  "usage",
+  "adapter",
+];
 const LICENSE_DECISION_RE = /^(DEC-\d{8}-\d{2}|ADR-\d{4})$/;
+/** Registry reference without tag/digest: lower-case registry/namespace/name. */
+const IMAGE_REFERENCE_RE = /^[a-z0-9]+(?:[._-][a-z0-9]+)*(?::[0-9]+)?(?:\/[a-z0-9]+(?:[._-][a-z0-9]+)*)+$/;
+/** Container image tag (not a digest; `latest` is rejected separately). */
+const IMAGE_TAG_RE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/;
+const IMAGE_DIGEST_RE = /^sha256:[a-f0-9]{64}$/;
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -648,7 +718,7 @@ export function classifyInstallArgv0(cmd: string, origin: string): "git" | "non-
  * update pass are git-semantics only this round (design §6).
  */
 export function resolveInstallArgv(
-  entry: Pick<ExternalDepEntry, "id" | "install" | "pin" | "repo" | "install_dir">,
+  entry: Pick<GitExternalDepEntry, "id" | "install" | "pin" | "repo" | "install_dir">,
   projectDir: string,
 ): string[] {
   validateCommandTemplate(entry.install, "install", entry.id);
@@ -732,20 +802,33 @@ export function parseExternalDepsManifest(
   const dependencies: ExternalDepEntry[] = doc.dependencies.map((rawEntry, i) => {
     const at = `entry[${i}]`;
     if (!isPlainObject(rawEntry)) throw typeErr(origin, `${at} must be an object`);
+    const entryType = rawEntry.type === undefined ? "git" : rawEntry.type;
+    if (entryType !== "git" && entryType !== "image") {
+      throw typeErr(origin, `${at}: type must be 'git' or 'image' (got: ${JSON.stringify(rawEntry.type)})`);
+    }
+    if (entryType === "image" && schemaVersion !== 2) {
+      throw typeErr(origin, `${at}: 'type: image' requires schema v2 (got: v${schemaVersion})`);
+    }
+    const allowedFields: readonly string[] =
+      entryType === "image" ? ENTRY_FIELDS_IMAGE : schemaVersion === 2 ? ENTRY_FIELDS_V2 : ENTRY_FIELDS_V1;
     const unknown = Object.keys(rawEntry).filter((k) => !allowedFields.includes(k));
     if (unknown.length > 0) {
       throw typeErr(
         origin,
-        `${at}: unknown field(s) for schema v${schemaVersion}: ${unknown.join(", ")} (allowed: ${allowedFields.join(", ")})`,
+        `${at}: unknown field(s) for ${entryType === "image" ? "image " : ""}schema v${schemaVersion}: ${unknown.join(", ")} (allowed: ${allowedFields.join(", ")})`,
       );
     }
     const required =
-      schemaVersion === 2 ? [...REQUIRED_ENTRY_FIELDS, ...REQUIRED_ENTRY_FIELDS_V2_EXTRA] : REQUIRED_ENTRY_FIELDS;
+      entryType === "image"
+        ? REQUIRED_IMAGE_FIELDS
+        : schemaVersion === 2
+          ? [...REQUIRED_ENTRY_FIELDS, ...REQUIRED_ENTRY_FIELDS_V2_EXTRA]
+          : REQUIRED_ENTRY_FIELDS;
     for (const f of required) {
       if (typeof rawEntry[f] !== "string" || (rawEntry[f] as string).length === 0) {
         throw typeErr(
           origin,
-          `${at}: field '${f}' must be a non-empty string${REQUIRED_ENTRY_FIELDS_V2_EXTRA.includes(f) ? " (required since schema v2 — standard §5.2)" : ""}`,
+          `${at}: field '${f}' must be a non-empty string${REQUIRED_ENTRY_FIELDS_V2_EXTRA.includes(f) && entryType !== "image" ? " (required since schema v2 — standard §5.2)" : ""}`,
         );
       }
     }
@@ -760,6 +843,83 @@ export function parseExternalDepsManifest(
         origin,
         `${at}: propagation must be one of [${PROPAGATION_VALUES.join(", ")}] (got: ${JSON.stringify(rawEntry.propagation)})`,
       );
+    }
+    if (entryType === "image") {
+      const image = rawEntry.image as string;
+      const pin = rawEntry.pin as string;
+      const lastSegment = image.split("/").pop() ?? "";
+      if (lastSegment.includes(":") || lastSegment.includes("@")) {
+        throw typeErr(origin, `${at}: image '${image}' must NOT carry a tag or digest — use the pin and digest fields`);
+      }
+      if (!IMAGE_REFERENCE_RE.test(image)) {
+        throw typeErr(
+          origin,
+          `${at}: image '${image}' must be a lower-case registry/namespace/name reference (no scheme, no tag)`,
+        );
+      }
+      if (pin.toLowerCase() === "latest") {
+        throw typeErr(origin, `${at}: pin '${pin}' must be a release tag — 'latest' is not a contract`);
+      }
+      if (!IMAGE_TAG_RE.test(pin)) {
+        throw typeErr(origin, `${at}: pin '${pin}' must be a container image tag ([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})`);
+      }
+      if (rawEntry.digest !== undefined) {
+        if (typeof rawEntry.digest !== "string" || !IMAGE_DIGEST_RE.test(rawEntry.digest)) {
+          throw typeErr(origin, `${at}: digest must be 'sha256:<64 hex>' (got: ${JSON.stringify(rawEntry.digest)})`);
+        }
+      }
+      if (rawEntry.usage !== "as-is") {
+        throw typeErr(
+          origin,
+          `${at}: usage must be one of [${USAGE_VALUES.join(", ")}] (got: ${JSON.stringify(rawEntry.usage)}) — the image is consumed as-is (standard §4.3)`,
+        );
+      }
+      validateInstallDir(rawEntry.adapter as string, `${at} (${id}) adapter`);
+      const entry: ImageExternalDepEntry = {
+        id,
+        type: "image",
+        image,
+        pin,
+        propagation: rawEntry.propagation as ExternalDepPropagation,
+        license: (rawEntry.license as string).trim(),
+        usage: "as-is",
+        adapter: rawEntry.adapter as string,
+      };
+      if (typeof rawEntry.digest === "string") entry.digest = rawEntry.digest;
+      if (typeof rawEntry.consumer === "string" && rawEntry.consumer.length > 0) entry.consumer = rawEntry.consumer;
+      if (typeof rawEntry.compatibility_test === "string" && rawEntry.compatibility_test.length > 0) {
+        validateCommandTemplate(rawEntry.compatibility_test, "compatibility_test", `${at} (${id})`);
+        entry.compatibility_test = rawEntry.compatibility_test;
+      }
+      if (rawEntry.license_decision !== undefined) {
+        if (typeof rawEntry.license_decision !== "string" || !LICENSE_DECISION_RE.test(rawEntry.license_decision)) {
+          throw typeErr(
+            origin,
+            `${at}: license_decision must match DEC-YYYYMMDD-NN or ADR-NNNN (got: ${JSON.stringify(rawEntry.license_decision)})`,
+          );
+        }
+        entry.license_decision = rawEntry.license_decision;
+      }
+      if (rawEntry.market_scope !== undefined) {
+        const ms = rawEntry.market_scope;
+        if (!Array.isArray(ms) || ms.length === 0) {
+          throw typeErr(
+            origin,
+            `${at}: market_scope must be a non-empty array — omit the field for a market-neutral entry`,
+          );
+        }
+        for (let m = 0; m < ms.length; m++) {
+          const v = ms[m];
+          if (typeof v !== "string" || v.trim().length === 0) {
+            throw typeErr(origin, `${at}: market_scope[${m}] must be a non-empty string (got: ${JSON.stringify(v)})`);
+          }
+        }
+        entry.market_scope = ms as string[];
+      }
+      if (rawEntry.config !== undefined) {
+        entry.config = validateConfigDeclaration(rawEntry.config, `${at} (${id}) config`);
+      }
+      return entry;
     }
     validateRepoUrl(rawEntry.repo as string, `${at} (${id})`, opts.allowLocalRepos === true);
     validateInstallDir(rawEntry.install_dir as string, `${at} (${id})`);
@@ -887,7 +1047,7 @@ export function parseExternalDepsManifest(
 
   // Cross-entry rules: adapter AND config.path outside every install_dir;
   // R3 collisions.
-  const installDirs = dependencies.map((d) => normalizeRel(d.install_dir));
+  const installDirs = dependencies.filter(isGitDep).map((d) => normalizeRel(d.install_dir));
   for (const dep of dependencies) {
     if (dep.adapter && isUnderAnyInstallDir(normalizeRel(dep.adapter), installDirs)) {
       throw typeErr(
@@ -902,7 +1062,7 @@ export function parseExternalDepsManifest(
       );
     }
   }
-  const collision = findInstallDirCollision(dependencies);
+  const collision = findInstallDirCollision(dependencies.filter(isGitDep));
   if (collision) throw typeErr(origin, collision);
 
   return { schema_version: schemaVersion, dependencies };
@@ -919,7 +1079,7 @@ function normalizeRel(p: string): string {
  * entry's conventional path `external/<other-id>`.
  */
 export function findInstallDirCollision(
-  deps: ReadonlyArray<Pick<ExternalDepEntry, "id" | "install_dir">>,
+  deps: ReadonlyArray<Pick<GitExternalDepEntry, "id" | "install_dir">>,
 ): string | null {
   const overlaps = (a: string, b: string): boolean => a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
   for (let i = 0; i < deps.length; i++) {
@@ -1040,8 +1200,22 @@ export interface LicenseVerdict {
 }
 
 /** Apply the license gate to one entry (standard §5.4 / Addendum A.1). */
+/** Licenses admitted as `review-standalone` ONLY for image-shaped entries: the
+ *  image runs as a separate service over a network boundary, so AGPL/GPL never
+ *  link into this project's process (co-security DEC-20261119-02 boundary). A
+ *  decision record is still required. */
+const IMAGE_REVIEW_STANDALONE = new Set([
+  "agpl-3.0",
+  "agpl-3.0-only",
+  "agpl-3.0-or-later",
+  "gpl-2.0-only",
+  "gpl-2.0-or-later",
+  "gpl-3.0-only",
+  "gpl-3.0-or-later",
+]);
+
 export function evaluateLicensePolicy(
-  entry: Pick<ExternalDepEntry, "id" | "license" | "license_decision">,
+  entry: Pick<ExternalDepEntry, "id" | "license" | "license_decision"> & { type?: ExternalDepType },
 ): LicenseVerdict {
   if (!entry.license) {
     return {
@@ -1052,7 +1226,16 @@ export function evaluateLicensePolicy(
       message: `${entry.id}: license undeclared — migrate the manifest to schema v2 and declare the SPDX license (standard §5.2)`,
     };
   }
-  const { class: cls } = classifyLicenseExpression(entry.license);
+  const classified = classifyLicenseExpression(entry.license);
+  let cls = classified.class;
+  if (
+    entry.type === "image" &&
+    cls === "deny" &&
+    classified.members.length > 0 &&
+    classified.members.every((m) => IMAGE_REVIEW_STANDALONE.has(m.toLowerCase()))
+  ) {
+    cls = "review-standalone";
+  }
   const decided = typeof entry.license_decision === "string" && entry.license_decision.length > 0;
   switch (cls) {
     case "allow":
@@ -1086,14 +1269,14 @@ export function evaluateLicensePolicy(
             license: entry.license,
             class: cls,
             severity: "pass",
-            message: `${entry.id}: ${entry.license} — standalone-process GPL, admitted by ${entry.license_decision}`,
+            message: `${entry.id}: ${entry.license} — ${entry.type === "image" ? "separate-service AGPL/GPL" : "standalone-process GPL"}, admitted by ${entry.license_decision}`,
           }
         : {
             id: entry.id,
             license: entry.license,
             class: cls,
             severity: "fail",
-            message: `${entry.id}: ${entry.license} — GPL without a license_decision attesting separate-process use is treated as linking GPL (deny; R2, DEC-20261107-02)`,
+            message: `${entry.id}: ${entry.license} — ${entry.type === "image" ? "AGPL/GPL image" : "GPL"} without a license_decision attesting ${entry.type === "image" ? "separate-service use" : "separate-process use"} is treated as linking (deny; R2, DEC-20261107-02)`,
           };
     default:
       return {
@@ -1111,7 +1294,7 @@ export function evaluateLicensePolicy(
  * exactly `external/<id>`. A NEW entry (no recorded commit) that breaks it
  * FAILs (registration refused); an installed entry is grandfathered (WARN).
  */
-export function evaluateInstallDirConvention(entry: Pick<ExternalDepEntry, "id" | "install_dir" | "commit">): {
+export function evaluateInstallDirConvention(entry: Pick<GitExternalDepEntry, "id" | "install_dir" | "commit">): {
   severity: GateSeverity;
   message: string;
 } {
@@ -1138,9 +1321,50 @@ export function preInstallGate(entry: ExternalDepEntry): { ok: boolean; reasons:
   const reasons: string[] = [];
   const lic = evaluateLicensePolicy(entry);
   if (lic.severity === "fail") reasons.push(lic.message);
-  const conv = evaluateInstallDirConvention(entry);
-  if (conv.severity === "fail") reasons.push(conv.message);
+  if (isGitDep(entry)) {
+    const conv = evaluateInstallDirConvention(entry);
+    if (conv.severity === "fail") reasons.push(conv.message);
+  }
   return { ok: reasons.length === 0, reasons };
+}
+
+/** Docker CLI adapter (argv array only, no shell) — used by the image arm. */
+function docker(
+  args: string[],
+  timeoutMs = 600_000,
+): { ok: boolean; status: number | null; stdout: string; stderr: string } {
+  const r = spawnSync("docker", args, { encoding: "utf8", timeout: timeoutMs });
+  return {
+    ok: r.status === 0 && !r.error,
+    status: r.status,
+    stdout: (r.stdout ?? "").trim(),
+    stderr: (r.stderr ?? (r.error ? String(r.error) : "")).trim(),
+  };
+}
+
+/**
+ * Image arm of `install` (2026-12-06): pull the pinned tag and resolve the
+ * RepoDigest as the advisory drift tripwire. No clone, no install_dir, no
+ * upstream edit — the image is consumed as published (design
+ * docs/designs/2026-12-06-external-deps-image-type-design.md).
+ */
+export function installImageDependency(entry: ImageExternalDepEntry): InstallOutcome {
+  const ref = `${entry.image}:${entry.pin}`;
+  const pre = docker(["image", "inspect", "--format", "{{index .RepoDigests 0}}", ref], 60_000);
+  const pull = docker(["pull", ref]);
+  if (!pull.ok) {
+    return {
+      status: "failed",
+      error: `docker pull ${ref} failed: ${pull.stderr || `exit ${pull.status}`} — is Docker installed and the registry reachable?`,
+    };
+  }
+  const inspect = docker(["image", "inspect", "--format", "{{index .RepoDigests 0}}", ref], 60_000);
+  let digest: string | undefined;
+  if (inspect.ok) {
+    const m = /@(sha256:[a-f0-9]{64})/.exec(inspect.stdout);
+    if (m) digest = m[1];
+  }
+  return { status: pre.ok ? "refreshed" : "installed", digest };
 }
 
 // ── Git subprocess helpers (argv-array only — no shell, ever) ──────────────────
@@ -1166,6 +1390,8 @@ export function git(args: string[], opts: { cwd?: string; timeoutMs?: number } =
 export interface InstallOutcome {
   status: "installed" | "refreshed" | "failed";
   commit?: string;
+  /** Resolved image digest (image entries only; advisory tripwire). */
+  digest?: string;
   error?: string;
 }
 
@@ -1176,6 +1402,7 @@ export interface InstallOutcome {
  * instead of a re-clone. Returns the resolved HEAD sha.
  */
 export function installDependency(entry: ExternalDepEntry, projectDir: string): InstallOutcome {
+  if (isImageDep(entry)) return installImageDependency(entry);
   let argv: string[];
   try {
     argv = resolveInstallArgv(entry, projectDir);
@@ -1252,7 +1479,19 @@ export interface UpstreamTagCheck {
 }
 
 /** `git ls-remote --tags --refs <repo>` + semver-aware compare against the pin. */
-export function checkUpstreamTags(entry: Pick<ExternalDepEntry, "repo" | "pin">): UpstreamTagCheck {
+export function checkUpstreamTags(entry: ExternalDepEntry): UpstreamTagCheck {
+  if (isImageDep(entry)) {
+    const ref = `${entry.image}:${entry.pin}`;
+    const probe = docker(["manifest", "inspect", ref], 60_000);
+    if (!probe.ok) {
+      return {
+        ok: false,
+        error: `docker manifest inspect ${ref} failed: ${probe.stderr || "tag not found or registry requires auth"} (automatic newer-tag discovery for images is out of scope)`,
+        tags: [],
+      };
+    }
+    return { ok: true, tags: [entry.pin] };
+  }
   const ls = git(["ls-remote", "--tags", "--refs", entry.repo], { timeoutMs: 60_000 });
   if (!ls.ok) return { ok: false, error: `git ls-remote failed: ${ls.stderr || ls.stdout}`, tags: [] };
   const tags = ls.stdout
@@ -1369,6 +1608,7 @@ export function checkPinDrift(
   entry: ExternalDepEntry,
   projectDir: string,
 ): { checked: boolean; drifted: boolean; resolved?: string; error?: string } {
+  if (isImageDep(entry)) return { checked: false, drifted: false, error: "image entry — no clone to compare" };
   const dest = resolve(projectDir, entry.install_dir);
   if (!existsSync(join(dest, ".git"))) return { checked: false, drifted: false, error: "no clone present" };
   const head = git(["rev-parse", "HEAD"], { cwd: dest });
@@ -1472,6 +1712,8 @@ export interface FetchDepResult {
   ok: boolean;
   status: InstallOutcome["status"] | "skipped";
   commit?: string;
+  /** Image entries: resolved digest (advisory tripwire). */
+  digest?: string;
   error?: string;
 }
 
@@ -1542,19 +1784,23 @@ export function fetchProjectExternalDeps(
       ok: outcome.status !== "failed",
       status: outcome.status,
       commit: outcome.commit,
+      digest: outcome.digest,
       error: outcome.error,
     });
     if (outcome.status === "failed") {
       if (opts.strict) result.ok = false;
       continue;
     }
-    // Write the resolved commit back (advisory drift tripwire, D1/D2).
-    if (!opts.dryRun && outcome.commit) {
+    // Write the resolved tripwire back: git commit for clones, image digest
+    // for image entries (advisory either way, D1/D2).
+    const field = isImageDep(dep) ? "digest" : "commit";
+    const value = isImageDep(dep) ? outcome.digest : outcome.commit;
+    if (!opts.dryRun && value) {
       try {
         const doc = JSON.parse(readFileSync(manifestPath, "utf8")) as { dependencies?: Array<Record<string, unknown>> };
         const row = doc.dependencies?.find((d) => d["id"] === dep.id);
-        if (row && row["commit"] !== outcome.commit) {
-          row["commit"] = outcome.commit;
+        if (row && row[field] !== value) {
+          row[field] = value;
           writeFileSync(manifestPath, `${JSON.stringify(doc, null, 2)}\n`, "utf8");
         }
       } catch {
@@ -1565,7 +1811,7 @@ export function fetchProjectExternalDeps(
 
   result.gitignoreAppended = ensureGitignoreCoverage(
     projectDir,
-    selected.map((d) => d.install_dir),
+    selected.filter(isGitDep).map((d) => d.install_dir),
     { dryRun: opts.dryRun, configPaths: selected.filter((d) => d.config).map((d) => d.config!.path) },
   ).appended;
   return result;
@@ -1574,7 +1820,7 @@ export function fetchProjectExternalDeps(
 // ── Verify (standard §5.3 — V1-V10; backs scripts/external-deps.ts verify) ────
 
 export interface VerifyFinding {
-  check: "V1" | "V2" | "V3" | "V3a" | "V4" | "V5" | "V6" | "V7" | "V8" | "V9" | "V10" | "V11";
+  check: "V1" | "V2" | "V3" | "V3a" | "V4" | "V5" | "V6" | "V7" | "V8" | "V9" | "V10" | "V11" | "V12";
   id: string | null;
   severity: GateSeverity;
   message: string;
@@ -1583,7 +1829,7 @@ export interface VerifyFinding {
 /** V8 (as-is): tracked upstream files unmodified. Untracked files are ignored —
  *  consumers may write run artifacts into the clone (standard §5.3). */
 export function checkAsIs(
-  entry: ExternalDepEntry,
+  entry: GitExternalDepEntry,
   projectDir: string,
 ): { checked: boolean; clean: boolean; modified: string[]; error?: string } {
   const dest = resolve(projectDir, entry.install_dir);
@@ -1599,7 +1845,7 @@ export function checkAsIs(
 
 /** V9: upstream LICENSE* / COPYING* kept at the clone root (DEC-20261106-04 cond. 3). */
 export function checkUpstreamLicenseFile(
-  entry: ExternalDepEntry,
+  entry: GitExternalDepEntry,
   projectDir: string,
 ): { checked: boolean; present: boolean; files: string[] } {
   const dest = resolve(projectDir, entry.install_dir);
@@ -1616,6 +1862,10 @@ export function checkUpstreamLicenseFile(
 
 /** V7 tag half: `refs/tags/<pin>` resolves inside the clone. */
 export function checkPinTag(entry: ExternalDepEntry, projectDir: string): { checked: boolean; resolves: boolean } {
+  if (isImageDep(entry)) {
+    const probe = docker(["manifest", "inspect", `${entry.image}:${entry.pin}`], 60_000);
+    return { checked: true, resolves: probe.ok };
+  }
   const dest = resolve(projectDir, entry.install_dir);
   if (!existsSync(join(dest, ".git"))) return { checked: false, resolves: false };
   const r = git(["rev-parse", "--verify", "--quiet", `refs/tags/${entry.pin}^{commit}`], { cwd: dest });
@@ -1648,7 +1898,7 @@ function escapeRe(s: string): string {
  * first (the adapter documents its own exclusion in prose).
  */
 export function scanExcludedComponents(
-  entry: ExternalDepEntry,
+  entry: GitExternalDepEntry,
   projectDir: string,
 ): Array<{ component: string; file: string }> {
   const hits: Array<{ component: string; file: string }> = [];
@@ -1753,16 +2003,23 @@ export function verifyProjectExternalDeps(
   for (const dep of manifest.dependencies) {
     const lic = evaluateLicensePolicy(dep);
     findings.push({ check: "V2", id: dep.id, severity: lic.severity, message: lic.message });
-    findings.push(
-      isGitignoreCovered(gitignore, dep.install_dir)
-        ? { check: "V3", id: dep.id, severity: "pass", message: `${dep.id}: ${dep.install_dir} covered by .gitignore` }
-        : {
-            check: "V3",
-            id: dep.id,
-            severity: "fail",
-            message: `${dep.id}: ${dep.install_dir} is NOT covered by .gitignore — an external clone must never be committed (D5)`,
-          },
-    );
+    if (isGitDep(dep)) {
+      findings.push(
+        isGitignoreCovered(gitignore, dep.install_dir)
+          ? {
+              check: "V3",
+              id: dep.id,
+              severity: "pass",
+              message: `${dep.id}: ${dep.install_dir} covered by .gitignore`,
+            }
+          : {
+              check: "V3",
+              id: dep.id,
+              severity: "fail",
+              message: `${dep.id}: ${dep.install_dir} is NOT covered by .gitignore — an external clone must never be committed (D5)`,
+            },
+      );
+    }
     // D2 generalization (v1.5.0, T-20261129-001): a declared config path is the
     // single on-disk copy of the secret — same never-commit rationale as the
     // clone itself. Absent config → no row (output stays byte-stable).
@@ -1783,8 +2040,10 @@ export function verifyProjectExternalDeps(
             },
       );
     }
-    const conv = evaluateInstallDirConvention(dep);
-    findings.push({ check: "V3a", id: dep.id, severity: conv.severity, message: conv.message });
+    if (isGitDep(dep)) {
+      const conv = evaluateInstallDirConvention(dep);
+      findings.push({ check: "V3a", id: dep.id, severity: conv.severity, message: conv.message });
+    }
     if (dep.adapter) {
       findings.push(
         existsSync(join(projectDir, dep.adapter))
@@ -1797,8 +2056,8 @@ export function verifyProjectExternalDeps(
             },
       );
     }
-    const hits = scanExcludedComponents(dep, projectDir);
-    if ((dep.excluded_components ?? []).length > 0) {
+    if (isGitDep(dep) && (dep.excluded_components ?? []).length > 0) {
+      const hits = scanExcludedComponents(dep, projectDir);
       findings.push(
         hits.length === 0
           ? {
@@ -1846,6 +2105,41 @@ export function verifyProjectExternalDeps(
     const cfgCheck = evaluateConfigRequirement(dep, projectDir);
     if (cfgCheck) findings.push({ check: "V11", id: dep.id, severity: cfgCheck.severity, message: cfgCheck.message });
     if (opts.manifestOnly) continue;
+
+    if (isImageDep(dep)) {
+      const tag = checkPinTag(dep, projectDir);
+      findings.push(
+        tag.resolves
+          ? {
+              check: "V7",
+              id: dep.id,
+              severity: "pass",
+              message: `${dep.id}: ${dep.image}:${dep.pin} resolves at the registry`,
+            }
+          : {
+              check: "V7",
+              id: dep.id,
+              severity: "fail",
+              message: `${dep.id}: ${dep.image}:${dep.pin} does not resolve (docker manifest inspect) — pin must be a published release tag`,
+            },
+      );
+      findings.push(
+        dep.digest
+          ? {
+              check: "V12",
+              id: dep.id,
+              severity: "pass",
+              message: `${dep.id}: digest recorded (${dep.digest.slice(0, 19)}…)`,
+            }
+          : {
+              check: "V12",
+              id: dep.id,
+              severity: "warn",
+              message: `${dep.id}: no digest recorded — run 'bun scripts/external-deps.ts install --id ${dep.id}' to record the advisory tripwire`,
+            },
+      );
+      continue;
+    }
 
     const dest = resolve(projectDir, dep.install_dir);
     if (!existsSync(join(dest, ".git"))) {

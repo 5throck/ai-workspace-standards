@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.134.0
+// @version 1.135.0
+// v1.135.0 (2026-12-06, image type): the EXTERNAL DEPS pass reports image entries as manual pin moves and never runs the git pin-move machinery on them.
 // v1.134.0 (2026-12-06, Trail MCP corrective): GRAFT→TRAIL MCP corrective pass —
 //          add Trail MCP registrations across scaffold, upgrade, and variant
 //          promotion without replacing unrelated settings; honor selected
@@ -1822,8 +1823,11 @@ import {
   evaluateConfigRequirement,
   classifySeedDivergence,
   resolveSeedTarget,
+  isGitDep,
+  isImageDep,
   type ExternalDepEntry,
   type ExternalDepsManifest,
+  type GitExternalDepEntry,
 } from "./lib/external-deps.ts";
 import { mergeEnvSample, pruneCountryScopedEnvBlocks } from "./lib/env-sample.ts";
 import { PLATFORM_SKILL_BASES, parsePlatformList, type PlatformProfile } from "./lib/platforms.ts";
@@ -5628,7 +5632,7 @@ function runExternalDepsPass(ctx: ExternalDepsPassCtx): { changed: number; failu
   //    and a committed config file would leak the secret it carries.
   const gi = ensureGitignoreCoverage(
     projectDir,
-    manifest!.dependencies.map((d) => d.install_dir),
+    manifest!.dependencies.filter(isGitDep).map((d) => d.install_dir),
     { dryRun, configPaths: manifest!.dependencies.filter((d) => d.config).map((d) => d.config!.path) },
   );
   if (gi.appended.length > 0) {
@@ -5669,14 +5673,14 @@ function runExternalDepsPass(ctx: ExternalDepsPassCtx): { changed: number; failu
   // Row-text framing (design §5.5): the seed path in its workspace-relative
   // form — the session reading the row is workspace-side.
   const seedFile = seedPath ? relative(workspaceRoot, seedPath).replace(/\\/g, "/") : "";
-  const heldState = (dep: ExternalDepEntry): { pin: string; commit?: string } => ({
+  const heldState = (dep: GitExternalDepEntry): { pin: string; commit?: string } => ({
     pin: dep.pin,
     commit: dep.commit,
   });
   // Manifest rewrite after a successful pin-move fetch (shared by both arms —
   // mechanics identical; a rewrite failure leaves the clone refreshed at the
   // target while the manifest holds, i.e. manual fix required).
-  const rewriteManifestPin = (dep: ExternalDepEntry, target: string, commit?: string): boolean => {
+  const rewriteManifestPin = (dep: GitExternalDepEntry, target: string, commit?: string): boolean => {
     try {
       const doc = JSON.parse(readFileSync(manifestPath, "utf8")) as { dependencies?: Array<Record<string, unknown>> };
       const row = doc.dependencies?.find((d) => d["id"] === dep.id);
@@ -5703,6 +5707,48 @@ function runExternalDepsPass(ctx: ExternalDepsPassCtx): { changed: number; failu
     }
   };
   for (const dep of manifest!.dependencies) {
+    if (isImageDep(dep)) {
+      const gate = preInstallGate(dep);
+      if (!gate.ok) {
+        console.log(`  ⚠️  ${dep.id}: pre-install gate FAILED — ${gate.reasons.join("; ")}; image pin ${dep.pin} held`);
+        record(
+          MANIFEST_REL,
+          "PROJECT_STATE",
+          "EXTERNAL DEPS",
+          "SKIP",
+          `dep ${dep.id}: pre-install gate failed (license policy) — ${gate.reasons.join("; ")}; image pin ${dep.pin} held`,
+          "WARN",
+        );
+        failures++;
+        continue;
+      }
+      const cfgGateImage = evaluateConfigRequirement(dep, projectDir);
+      if (cfgGateImage && cfgGateImage.severity === "fail") {
+        console.log(`  ⚠️  ${cfgGateImage.message} — image pin ${dep.pin} HELD (V11)`);
+        record(
+          MANIFEST_REL,
+          "PROJECT_STATE",
+          "EXTERNAL DEPS",
+          "SKIP",
+          `dep ${dep.id}: required external config failed the V11 presence gate — ${cfgGateImage.message}; image pin ${dep.pin} held`,
+          "WARN",
+        );
+        failures++;
+        continue;
+      }
+      if (cfgGateImage) console.log(`  INFO   ${cfgGateImage.message}`);
+      console.log(
+        `  INFO   ${dep.id}: image dependency ${dep.image}:${dep.pin} — pin moves are manual (bun scripts/external-deps.ts install --id ${dep.id}); image tag discovery is out of scope, no clone to refresh`,
+      );
+      record(
+        MANIFEST_REL,
+        "PROJECT_STATE",
+        "EXTERNAL DEPS",
+        "SKIP",
+        `dep ${dep.id}: image dependency ${dep.image}:${dep.pin} — pin moves are manual (external-deps install); no upstream tag discovery for images`,
+      );
+      continue;
+    }
     // v1.94.0 — E5 (external-deps standard §5.4): license gate + R3 install-dir
     // convention BEFORE any fetch or pin move. A gated entry is never moved.
     const gate = preInstallGate(dep);
@@ -5911,30 +5957,31 @@ function runExternalDepsPass(ctx: ExternalDepsPassCtx): { changed: number; failu
     // ── Arm 1: SEED_LAG detection on the FINAL pin state (report-only —
     //    never writes, never moves a seed, never increments changed/failures,
     //    never affects exit codes; design §5.1 Arm 1 table / §5.5 row texts).
-    if (seedDep) {
-      const cls = classifySeedDivergence(finalState, seedDep, dep.repo);
+    const seedGit = seedDep && isGitDep(seedDep) ? seedDep : null;
+    if (seedGit) {
+      const cls = classifySeedDivergence(finalState, seedGit, dep.repo);
       if (cls.kind === "project-ahead") {
         console.log(
-          `  ⚠️  ${dep.id}: project pin ${finalState.pin} is ahead of the template seed pin ${seedDep.pin} (${seedFile}) — seed lag`,
+          `  ⚠️  ${dep.id}: project pin ${finalState.pin} is ahead of the template seed pin ${seedGit.pin} (${seedFile}) — seed lag`,
         );
         record(
           MANIFEST_REL,
           "PROJECT_STATE",
           "EXTERNAL DEPS",
           "SEED_LAG",
-          `dep ${dep.id}: project pin ${finalState.pin} is ahead of the template seed pin ${seedDep.pin} (${seedFile}) — seed lag; new scaffolds inherit the older pin; file a governance ticket to move the seed (compat-gated template PR)`,
+          `dep ${dep.id}: project pin ${finalState.pin} is ahead of the template seed pin ${seedGit.pin} (${seedFile}) — seed lag; new scaffolds inherit the older pin; file a governance ticket to move the seed (compat-gated template PR)`,
           "WARN",
         );
       } else if (cls.kind === "non-semver-divergence") {
         console.log(
-          `  ⚠️  ${dep.id}: project pin ${finalState.pin} and template seed pin ${seedDep.pin} diverge non-semver — inspect and align manually`,
+          `  ⚠️  ${dep.id}: project pin ${finalState.pin} and template seed pin ${seedGit.pin} diverge non-semver — inspect and align manually`,
         );
         record(
           MANIFEST_REL,
           "PROJECT_STATE",
           "EXTERNAL DEPS",
           "SEED_LAG",
-          `dep ${dep.id}: project pin ${finalState.pin} and template seed pin ${seedDep.pin} diverge non-semver (${seedFile}) — not auto-comparable; inspect and align manually`,
+          `dep ${dep.id}: project pin ${finalState.pin} and template seed pin ${seedGit.pin} diverge non-semver (${seedFile}) — not auto-comparable; inspect and align manually`,
           "WARN",
         );
       } else if (cls.kind === "same-pin-commit-divergence") {
@@ -5946,19 +5993,19 @@ function runExternalDepsPass(ctx: ExternalDepsPassCtx): { changed: number; failu
           "PROJECT_STATE",
           "EXTERNAL DEPS",
           "SKIP",
-          `dep ${dep.id}: seed records commit ${seedDep.commit} for tag ${dep.pin} while the project records ${finalState.commit} — tag likely re-cut upstream; review the re-cut, then refresh manually: bun scripts/external-deps.ts install --id ${dep.id} (a same-tag refresh runs no compat gate)`,
+          `dep ${dep.id}: seed records commit ${seedGit.commit} for tag ${dep.pin} while the project records ${finalState.commit} — tag likely re-cut upstream; review the re-cut, then refresh manually: bun scripts/external-deps.ts install --id ${dep.id} (a same-tag refresh runs no compat gate)`,
           "WARN",
         );
       } else if (cls.kind === "repo-mismatch") {
         console.log(
-          `  ⚠️  ${dep.id}: seed entry repo differs from the project entry (${seedDep.repo} vs ${dep.repo}) — pin comparison skipped`,
+          `  ⚠️  ${dep.id}: seed entry repo differs from the project entry (${seedGit.repo} vs ${dep.repo}) — pin comparison skipped`,
         );
         record(
           MANIFEST_REL,
           "PROJECT_STATE",
           "EXTERNAL DEPS",
           "SKIP",
-          `dep ${dep.id}: seed entry repo differs from the project entry (${seedDep.repo} vs ${dep.repo}) — pin comparison skipped`,
+          `dep ${dep.id}: seed entry repo differs from the project entry (${seedGit.repo} vs ${dep.repo}) — pin comparison skipped`,
           "WARN",
         );
       }

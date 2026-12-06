@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.91.2
+ * @version 1.92.0
+ * v1.92.0 (2026-12-06, image type): the seed external-deps check skips the install-dir convention and excluded-component scans for image entries.
  * v1.91.2: permit the rendered Gemini TOML of the declared co-safety meeting fork.
  *
  * v1.91.1 (2026-11-30, spec
@@ -821,6 +822,7 @@ import {
   evaluateLicensePolicy,
   evaluateInstallDirConvention,
   scanExcludedComponents,
+  isGitDep,
   type ExternalDepsManifest,
 } from "./lib/external-deps.ts";
 import {
@@ -3848,17 +3850,19 @@ function checkExternalDepLicense(): void {
         );
       } else if (lic.severity === "warn")
         warn(seed.variant, "external-dep-license", `templates/${seed.variant}: ${lic.message}`);
-      const conv = evaluateInstallDirConvention(dep);
-      if (conv.severity === "fail") {
-        problems++;
-        fail(
-          seed.variant,
-          "external-dep-license",
-          `templates/${seed.variant}: ${conv.message}`,
-          `Use install_dir "external/${dep.id}" (R3, DEC-20261107-02)`,
-        );
-      } else if (conv.severity === "warn")
-        warn(seed.variant, "external-dep-license", `templates/${seed.variant}: ${conv.message}`);
+      if (isGitDep(dep)) {
+        const conv = evaluateInstallDirConvention(dep);
+        if (conv.severity === "fail") {
+          problems++;
+          fail(
+            seed.variant,
+            "external-dep-license",
+            `templates/${seed.variant}: ${conv.message}`,
+            `Use install_dir "external/${dep.id}" (R3, DEC-20261107-02)`,
+          );
+        } else if (conv.severity === "warn")
+          warn(seed.variant, "external-dep-license", `templates/${seed.variant}: ${conv.message}`);
+      }
       if (
         dep.adapter &&
         !existsSync(join(seed.dir, dep.adapter)) &&
@@ -3872,7 +3876,7 @@ function checkExternalDepLicense(): void {
           "The single coupling file named in the seed must ship with the template (standard §5.2)",
         );
       }
-      for (const hit of scanExcludedComponents(dep, seed.dir)) {
+      for (const hit of isGitDep(dep) ? scanExcludedComponents(dep, seed.dir) : []) {
         problems++;
         fail(
           seed.variant,
