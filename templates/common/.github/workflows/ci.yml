@@ -194,6 +194,43 @@ jobs:
             (cd "$(dirname "$lock")" && bun install --frozen-lockfile)
           done
 
+      # Python provisioning (mirrors the project quality.yml coverage job): the
+      # unit suite spawns python/ analysis scripts, so install the pinned
+      # dependency set only when the repository ships one. Projects without a
+      # `python` toolchain pin fall back to a stable 3.12.
+      - name: Resolve python version
+        if: hashFiles('python/requirements.txt') != ''
+        id: py-toolchain
+        shell: bash
+        run: |
+          if [ -f toolchain.json ] && node -e "process.exit(require('./toolchain.json').python?0:1)"; then
+            echo "python=$(node -p "require('./toolchain.json').python")" >> "$GITHUB_OUTPUT"
+          else
+            echo "python=3.12" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: hashFiles('python/requirements.txt') != ''
+        with:
+          python-version: ${{ steps.py-toolchain.outputs.python }}
+      - name: Install python dependencies
+        if: hashFiles('python/requirements.txt') != ''
+        shell: bash
+        run: pip install -r python/requirements.txt
+
+      # Browser provisioning for the declared scenarios/visual suites. The
+      # suites import playwright-core from app/web-next, so install Chromium
+      # from that directory when present (matches the project e2e job), else
+      # from the root. This job is ubuntu-latest only, so --with-deps is safe.
+      - name: Install Chromium for Playwright
+        if: hashFiles('tests/scenarios/**') != '' || hashFiles('tests/e2e-visual/**') != ''
+        shell: bash
+        run: |
+          if [ -d app/web-next/node_modules/playwright-core ]; then
+            (cd app/web-next && bunx --bun playwright-core install --with-deps chromium)
+          else
+            bunx --bun playwright-core install --with-deps chromium
+          fi
+
       # The single fleet entry point (fleet test baseline design 2026-11-24
       # §4.5-4.7, ADR-0106): baseline, unit when present, declared include,
       # declared suites, OS selection by the running platform. It fails closed
