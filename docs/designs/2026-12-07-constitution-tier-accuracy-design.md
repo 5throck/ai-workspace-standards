@@ -84,7 +84,7 @@ Sections now read in numeric order 9.1 → 9.11. The move is text-preserving: a 
 
 ### 9. One governance ticket, no file policy change
 
-`T-20261207-002` (normal, `kind: manual`) records the structural conflict: `/sync` step 2 always appends a `memory/**` block, `docs/protected-paths.json` marks `memory/**` hold-for-human-merge, and `scripts/merge-gate.ts` implements no protected-path logic at all. Taken literally every PR the runner produces is held forever, contradicting ADR-0105's premise that the runner merges nightly.
+`T-20261207-003` (normal, `kind: manual`) records the structural conflict: `/sync` step 2 always appends a `memory/**` block, `docs/protected-paths.json` marks `memory/**` hold-for-human-merge, and `scripts/merge-gate.ts` implements no protected-path logic at all. Taken literally every PR the runner produces is held forever, contradicting ADR-0105's premise that the runner merges nightly.
 
 The ticket records three candidate resolutions — exempt the auto-appended session block; narrow `memory/**` to the content the rule really guards; declare memory writes ambient and keep the floor for the rest — and states that the choice is a governance decision needing an ADR amendment. `docs/protected-paths.json` and `scripts/merge-gate.ts` are untouched: both are protected paths themselves, and filing is not deciding.
 
@@ -95,7 +95,7 @@ The ticket records three candidate resolutions — exempt the auto-appended sess
 | `CONSTITUTION.md` | modify | §1 folder list and `services/`; §4 i18n zones and gate description; §6.6 reduction; §7 / §7.5 / §10 surface coverage; §10 version pins; §11 intro ownership, §11.0 Gemini note, §11.1 matrix replacement, §11.2 gate inventory |
 | `docs/constitution/09-operations-workflow.md` | modify | Reorder 9.5–9.11 into numeric order; rename Projects End-of-Life Policy 9.8 → 9.11 |
 | `templates/common/docs/context.md` | modify | Gemini CLI note aligned with ADR-0111; Korean plain-language zone i18n layout; footer 2.22 |
-| `tickets/governance/T-20261207-002.yaml` | create | Protected-path / `memory/**` structural conflict with three candidate resolutions |
+| `tickets/governance/T-20261207-003.yaml` | create | Protected-path / `memory/**` structural conflict with three candidate resolutions |
 | `docs/designs/2026-12-07-constitution-tier-accuracy-design.md` | create | This record |
 
 ## Platform Impact
@@ -125,5 +125,5 @@ The Codex and Hermes instruction twins are not touched; the pass only corrects p
 
 ## Open questions
 
-- The protected-path resolution stays open by design (`T-20261207-002`); this pass does not pre-empt it.
+- The protected-path resolution stays open by design (`T-20261207-003`); this pass does not pre-empt it.
 - `templates/common/docs/context.md` still carries its own "Hook Support by Platform" table (four rows, Claude/Gemini only). It is the same class of drift and should follow §11.1 into a registry pointer on the next context.md revision; it is not part of this pass to keep the delivered-copy diff reviewable.

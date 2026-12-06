@@ -2,51 +2,75 @@ schemaVersion: 1
 id: T-20261207-002
 kind: manual
 title: >-
-  Reconcile the protected-path merge policy with /sync's auto-appended memory
-  block: every runner PR is held forever under the current wording, and
-  merge-gate.ts implements no protected-path logic
+  Fleet visibility drift check does not exist — implement the check the
+  visibility policy of record claims
 priority: normal
 description: >-
-  The merge predicate is self-contradictory for memory paths. /sync step 2
-  always appends a memory/YYYY-MM-DD.md block to the PR,
-  docs/protected-paths.json lists "memory/**" as hold-for-human-merge, and
-  scripts/merge-gate.ts implements no protected-path logic at all (verdicts are
-  GREEN/BILLING_WALL/RED/PENDING/EMPTY/REFUSED/UNKNOWN only). Taken literally,
-  every PR the runner produces is held forever, which contradicts ADR-0105
-  Decision 2 and its premise that the runner merges nightly.
+  The fleet visibility policy of record
+  (docs/governance/fleet-visibility-policy.md) states that fleet repository
+  visibility is verified nightly and defines a drift check, but no such check
+  exists in any form. No script reads a repository's live GitHub visibility and
+  compares it with its classification: scripts/ensure-github-repo.ts verifies
+  visibility only for a repository it creates, scripts/lib/remote-collision.ts
+  probes existence rather than policy, and the ratified 03:00 runner prompt
+  (docs/governance/automation-prompts/runner-v7.snapshot.txt) contains no
+  visibility step. The policy document was corrected on 2026-12-07 to stop
+  claiming the enforcement (ADR-0113); this ticket carries the missing
+  implementation.
 
 
-  Observed 2026-12-07 while landing a documentation PR: /sync appended the
-  session memory block, the diff therefore touched memory/**, and the
-  protected-path rule as written made the PR unmergeable by any agent.
+  WHAT THE CHECK MUST COMPARE: (a) the fleet member set derived through
+  scripts/lib/fleet.ts (sole derivation path; docs/fleet-membership.json stays
+  exclusion-only); (b) the public whitelist and private classification table in
+  docs/governance/fleet-visibility-policy.md; (c) each member's live visibility
+  from gh repo view <owner>/<name> --json visibility.
 
 
-  Candidate resolutions (a governance decision; each needs an ADR amendment
-  before implementation):
-
-  1. Exempt the auto-appended session block. Carve out the /sync-generated
-  memory block (or memory/YYYY-MM-DD.md entirely) from the protected set, on the
-  argument that a machine-appended log is not a human decision surface.
-
-  2. Narrow memory/**. Reduce the pattern to the content the rule actually
-  guards (for example memory/MEMORY.md and hand-curated decision records),
-  leaving dated session logs mergeable.
-
-  3. Declare memory writes ambient. State that memory writes are not protected
-  at all and keep the hold-for-human-merge floor for governance, authority and
-  gate files only.
+  WHERE IT RUNS: as a named step of the unified 03:00 batch runner (ADR-0105)
+  before the merge sweeps, and on demand from the workspace root. It reads only;
+  it does not change visibility.
 
 
-  Out of scope for the filing PR: docs/protected-paths.json and
-  scripts/merge-gate.ts must not change until the ADR amendment is accepted,
-  because both are themselves protected.
+  ON DRIFT: a repository classified private observed public is SEV1 — stop the
+  run, print the repository id and the observation time, notify the owner in
+  chat, and hold the run for the owner's containment decision (ADR-0113 decision
+  3). A repository classified public observed private is a policy-drift finding:
+  report it, do not flip it.
+
+
+  FAIL CLOSED: any of the following is an error, never a clean result — a probe
+  that fails or returns an unparsed value; a classification row that is absent,
+  unparsed, or names an id that is not a fleet member; a fleet member with no
+  classification row; a member set that differs from the expected enumeration
+  (for example because a project is not cloned locally); a policy document that
+  cannot be parsed. An unprobeable member is reported as unknown and exits
+  non-zero.
+
+
+  ACCEPTANCE CRITERIA: AC-1 a live run against the current 16 members reports 6
+  public / 10 private and exits 0; AC-2 a fixture where one private-classified
+  id is reported public exits non-zero with the SEV1 verdict and the repository
+  id; AC-3 a fixture where one public-classified id is reported private exits
+  non-zero with the drift verdict and does not flip anything; AC-4 a fixture
+  with an unprobeable member exits non-zero reporting unknown, not clean; AC-5 a
+  fixture with a classification row for a non-member, or a member with no row,
+  exits non-zero; AC-6 unit tests cover the comparison and verdict mapping with
+  no network access (injected probe), and the script is registered in
+  scripts/SCRIPTS.md with its L0/L1 delivery scope declared; AC-7 the runner
+  prompt snapshot and prompts.manifest.json are updated in the same change set
+  that wires the step.
+
+
+  References: ADR-0113
+  (docs/adr/0113-fleet-repository-visibility-never-public-by-default.md), design
+  docs/designs/2026-12-07-fleet-visibility-policy-design.md.
 status: backlog
 attempts: 0
-created_at: '2026-12-07T03:36:04.423+09:00'
+created_at: '2026-12-07T02:47:32.154+09:00'
 history:
-  - at: '2026-12-07T03:36:04.423+09:00'
+  - at: '2026-12-07T02:47:32.154+09:00'
     from: null
     to: backlog
 result: null
 error: null
-fingerprint: sha256:443222e53d618ebd00bb75477299cd939ff898c16e373efd9b11a8f74a12688c
+fingerprint: sha256:174ba1e01637bd5823e390818a066c4d71534930c988ba6145215a7429b264c8
