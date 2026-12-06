@@ -619,3 +619,13 @@ the value registry; a new value lands here by a reviewed template PR):
 Seed annotations are advisory facts, not gates: a scaffold still receives every
 seeded entry regardless of market until behavioral gating is designed (and
 unless it is, this field stays the portable record of intent).
+
+## Addendum D (2026-12-06): image-shaped dependencies (`type: "image"`)
+
+N4 excluded non-git sources. That non-goal is carved out for **published container images** consumed as a separate sidecar/service, never cloned or rebuilt (design `2026-12-06-external-deps-image-type-design`, DEC-20261206-02):
+
+- An entry with `type: "image"` declares `image` (registry/namespace/name, no tag or scheme), `pin` (container tag, not `latest`), optional `digest` (`sha256:<64hex>`), plus the existing `license` / `usage: "as-is"` / `adapter` / `propagation` contract. Clone fields (`repo`, `install`, `install_dir`, `commit`, `checksum`, `excluded_components`) are rejected on it, and `image`/`digest` are rejected on a git entry.
+- AGPL/GPL image licenses are `review-standalone` — the image is a separate service across a network boundary — and require a `license_decision`; without one they fail. Git entries keep the existing policy unchanged.
+- `install` pulls the pinned tag and records the RepoDigest as the advisory tripwire; `verify` skips clone-only checks (V3/V3a/V5/V6/V8/V9) and adds V12 (digest recorded); `check-updates` verifies the pinned tag resolves. Image pin moves are manual — automatic tag discovery is out of scope for v1.
+- The manifest stays schema v2 and additive: an entry without `type` is a git entry, so existing manifests keep their meaning.
+

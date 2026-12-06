@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-12-06, image type — spec docs/designs/2026-12-06-external-deps-image-type-design.md, DEC-20261206-02): list/install/verify/check-updates handle type:"image" entries (image + pin + optional digest; no clone fields).
 // v1.1.0 (2026-11-29, T-20261129-001 — design
 //          docs/designs/2026-11-28-external-llm-config-design.md D6): verify
 //          surfaces check V11 (external-config presence gate) via the lib's
@@ -54,6 +55,7 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import {
   parseExternalDepsManifest,
@@ -123,22 +125,34 @@ function loadManifest(projectDir: string): { manifest: ExternalDepsManifest | nu
   }
 }
 
+/** Local-only image presence probe (no network): `docker image inspect`. */
+function imagePresent(ref: string): boolean {
+  const r = spawnSync("docker", ["image", "inspect", ref], { stdio: "ignore" });
+  return r.status === 0 && !r.error;
+}
+
 function cmdList(o: CliOptions): number {
   const { manifest, present, error } = loadManifest(o.projectDir);
   if (error) {
     console.error(`❌ ${error}`);
     return 1;
   }
-  const rows = (manifest?.dependencies ?? []).map((d) => ({
-    id: d.id,
-    pin: d.pin,
-    commit: d.commit ?? null,
-    license: d.license ?? null,
-    usage: d.usage ?? null,
-    adapter: d.adapter ?? null,
-    install_dir: d.install_dir,
-    installed: existsSync(join(o.projectDir, d.install_dir, ".git")),
-  }));
+  const rows = (manifest?.dependencies ?? []).map((d) => {
+    const image = d.type === "image";
+    return {
+      id: d.id,
+      type: image ? "image" : "git",
+      pin: d.pin,
+      image: image ? d.image : null,
+      digest: image ? (d.digest ?? null) : null,
+      commit: image ? null : (d.commit ?? null),
+      license: d.license ?? null,
+      usage: d.usage ?? null,
+      adapter: d.adapter ?? null,
+      install_dir: image ? null : d.install_dir,
+      installed: image ? imagePresent(`${d.image}:${d.pin}`) : existsSync(join(o.projectDir, d.install_dir!, ".git")),
+    };
+  });
   if (o.json) {
     console.log(
       JSON.stringify(
@@ -159,7 +173,7 @@ function cmdList(o: CliOptions): number {
   }
   for (const r of rows) {
     console.log(
-      `${r.id}  pin=${r.pin}  commit=${r.commit?.slice(0, 12) ?? "-"}  license=${r.license ?? "UNDECLARED"}  usage=${r.usage ?? "-"}  adapter=${r.adapter ?? "-"}  ${r.installed ? "installed" : "NOT installed"} (${r.install_dir})`,
+      `${r.id}  type=${r.type}  ${r.type === "image" ? `image=${r.image}  digest=${r.digest?.slice(0, 19) ?? "-"}` : `commit=${r.commit?.slice(0, 12) ?? "-"}`}  pin=${r.pin}  license=${r.license ?? "UNDECLARED"}  usage=${r.usage ?? "-"}  adapter=${r.adapter ?? "-"}  ${r.installed ? "installed" : "NOT installed"} (${r.install_dir ?? r.image})`,
     );
   }
   return 0;
@@ -182,7 +196,10 @@ function cmdInstall(o: CliOptions): number {
   const r = fetchProjectExternalDeps(o.projectDir, { allowLocalRepos, onlyIds: o.id ? [o.id] : undefined });
   let failed = 0;
   for (const dep of r.results) {
-    if (dep.ok) console.log(`✅ ${dep.id}: ${dep.status} at ${dep.commit?.slice(0, 12) ?? "<unknown commit>"}`);
+    if (dep.ok)
+      console.log(
+        `✅ ${dep.id}: ${dep.status} at ${dep.digest ? dep.digest.slice(0, 19) : (dep.commit?.slice(0, 12) ?? "<unknown>")}`,
+      );
     else {
       failed++;
       console.error(`❌ ${dep.id}: ${dep.status} — ${dep.error}`);

@@ -1,4 +1,5 @@
-// @version 1.2.0
+// @version 1.3.0
+// v1.3.0 (2026-12-06, image type): the seed reconcile preserves the operative commit only for git entries.
 // v1.2.0 (2026-11-17, T-20261117-001, spec
 //          docs/designs/2026-11-17-root-machinery-batch-design.md §3): new pure
 //          `adoptSeedEntries` — adopts template-seed ids into a VALID project
@@ -193,7 +194,7 @@ export function reconcileExternalDepsManifest(
     const legacy = projectById.get(seedEntry.id);
     if (legacy) {
       if (typeof legacy["pin"] === "string" && legacy["pin"]) merged.pin = legacy["pin"];
-      if (typeof legacy["commit"] === "string" && /^[0-9a-f]{40}$/.test(legacy["commit"]))
+      if (merged.type !== "image" && typeof legacy["commit"] === "string" && /^[0-9a-f]{40}$/.test(legacy["commit"]))
         merged.commit = legacy["commit"];
       for (const k of Object.keys(legacy)) {
         if (!(ENTRY_FIELDS as readonly string[]).includes(k)) droppedLegacyKeys.add(k);
