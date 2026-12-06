@@ -1,8 +1,10 @@
 ---
-status: Proposed
+status: Accepted
 date: 2026-12-02
 author: architect
 ---
+
+**Extended by [ADR-0112](0112-security-sensitive-work-off-repository.md)**: the off-repository rule now reaches beyond the ticket stores to every security-sensitive work item, while this ADR remains the governing record for the ticket stores.
 
 # ADR-0110: No Security-Sensitive Ticket Content — Tracked Tickets Carry Generic Wording Only, Details Live Off the Public Repo, Enforced by a Shared Content Guard With a Pre-Commit Backstop
 
