@@ -1,5 +1,19 @@
 #!/usr/bin/env bun
-// @version 1.3.0
+// @version 1.4.0
+// v1.4.0 (2026-12-06, spec
+//          docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md
+//          §3.5): NOT-ATTESTED is reported explicitly instead of being folded
+//          into UNAVAILABLE — the weekly report now distinguishes "operator
+//          idle" (filing open/queued, execution refused) from "hub declared
+//          down" (filing refused). Every probe prints its effective filing and
+//          execution admission. A registry hub with NO state file gains a WARN
+//          row — WARN, never FAIL, and keyed on "no state file", NOT on a
+//          missing READY: a bootstrap_state of null is permanent for a clone
+//          declared through `hub-bootstrap declare` (bootstrap never provisions
+//          an existing checkout), so a READY-demanding WARN would be
+//          permanently unsatisfiable. bootstrap_state: null is an informational
+//          note naming the pre-Phase-3.5 clone. Verdicts and exit codes are
+//          unchanged (warnings never gate).
 // v1.3.0 (2026-11-03, CI determinism fix — deterministic clock seam): the probe
 //          now consumes the documented HUB_BOOTSTRAP_NOW seam (same contract as
 //          hub-bootstrap.ts nowIso()): when set, TTL-lease expiry is evaluated
@@ -71,7 +85,14 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync, accessSyn
 import { join, resolve } from "node:path";
 import { fingerprintHookDir } from "./lib/hook-integrity.ts";
 import { loadHubTopology } from "./helpers/hub-topology.ts";
-import { effectiveOperationalState, readState, validateChain, type HubStateFile } from "./helpers/hub-state.ts";
+import {
+  effectiveFilingState,
+  effectiveOperationalState,
+  isLeaseValid,
+  readState,
+  validateChain,
+  type HubStateFile,
+} from "./helpers/hub-state.ts";
 import { kstDate } from "./helpers/kst-time.ts";
 
 const ROOT = process.env.HUB_PROBE_ROOT
@@ -92,6 +113,8 @@ interface ProbeResult {
   hub: string;
   verdict: "MATCH" | "DIVERGENT" | "NOT-BOOTSTRAPPED";
   divergences: string[];
+  /** v1.4.0: WARN rows — reported, never gating (verdict and exit code unchanged). */
+  warnings: string[];
   observed: ProbeSignal[];
   declared: string[];
   headHash: string | null;
@@ -192,6 +215,7 @@ function probeHub(hub: string): ProbeResult {
   const hubDir = join(PROJECTS_DIR, hub);
   const observed: ProbeSignal[] = [];
   const divergences: string[] = [];
+  const warnings: string[] = [];
   const declared: string[] = [];
 
   // Observable signal 1 — repo present + identity files.
@@ -202,6 +226,7 @@ function probeHub(hub: string): ProbeResult {
       hub,
       verdict: "NOT-BOOTSTRAPPED",
       divergences: [],
+      warnings,
       observed,
       declared: ["(no local clone — nothing declared to compare)"],
       headHash: null,
@@ -264,17 +289,31 @@ function probeHub(hub: string): ProbeResult {
   } catch (e) {
     divergences.push(`declared: state file UNREADABLE (${(e as Error).message})`);
     declared.push(`state file: UNREADABLE`);
-    return finishProbe(hub, observed, declared, null, divergences);
+    declared.push("effective: NOT-ATTESTED (unreadable state — fail closed)");
+    return finishProbe(hub, observed, declared, null, divergences, warnings);
   }
   if (!state) {
     declared.push("state file: absent (never bootstrapped through the Phase 3.5 flow)");
-    // Absent state with a present repo: pre-Phase-3.5 clone — a fact, not a
-    // divergence (the probe compares declared vs probed state; there is none).
-    return finishProbe(hub, observed, declared, null, divergences);
+    // v1.4.0 (§3.5): NOT-ATTESTED named explicitly; WARN keyed on "no state
+    // file", never on a missing READY. Absent state with a present repo is a
+    // pre-Phase-3.5 clone — a fact that wants a `declare`, not a divergence.
+    declared.push("effective: NOT-ATTESTED (filing open/queued, execution refused)");
+    declared.push(
+      "bootstrap_state: null (informational — pre-Phase-3.5 clone; `declare` makes it operational, not validated)",
+    );
+    warnings.push(
+      `state file absent — hub is NOT-ATTESTED: spokes may file (queued), nothing can be approved. Provision with: bun scripts/hub-bootstrap.ts declare ${hub} AVAILABLE --actor hub-pm --reason "triage capacity confirmed"`,
+    );
+    return finishProbe(hub, observed, declared, null, divergences, warnings);
   }
   const chain = validateChain(state);
   declared.push(`bootstrap_state: ${state.bootstrap_state ?? "<init never run>"}`);
   declared.push(`operational_state (declared): ${state.operational_state ?? "null (not yet in service)"}`);
+  if (state.bootstrap_state === null) {
+    declared.push(
+      "bootstrap_state: null (informational — the clone predates the Phase 3.5 bootstrap flow; a declared existing checkout stays operational, never validated)",
+    );
+  }
   if (state.operational_state === "DEGRADED")
     declared.push(`degraded_capabilities: [${state.degraded_capabilities.join(", ")}]`);
   if (state.ttl_lease) declared.push(`ttl_lease: ${state.ttl_lease.declared_at} → ${state.ttl_lease.expires_at}`);
@@ -291,7 +330,18 @@ function probeHub(hub: string): ProbeResult {
   // Divergence rule 2 — stale declaration (§3.3/§3.5: beyond TTL reads UNAVAILABLE).
   // v1.3.0: evaluated at the pinned HUB_BOOTSTRAP_NOW instant when set — the
   // wall-clock default made verdicts depend on when the machine happened to run.
-  const effective = effectiveOperationalState(state, probeNowMs());
+  const probeNow = probeNowMs();
+  const effective = effectiveOperationalState(state, probeNow);
+  // v1.4.0 (§3.5): the effective admission, stated so the report distinguishes
+  // "operator idle" (filing open, execution refused) from "hub declared down".
+  // NOT-ATTESTED is named explicitly: an expired lease reads UNAVAILABLE to
+  // execution consumers but is NOT-ATTESTED for filing.
+  const filing = effectiveFilingState(state, probeNow);
+  const leased = isLeaseValid(state, probeNow);
+  const attestedLabel = state.operational_state === null || !leased ? "NOT-ATTESTED" : effective;
+  declared.push(
+    `effective: ${attestedLabel} (filing ${filing === "open" ? "open/queued" : "REFUSED"}, execution ${effective === "AVAILABLE" || effective === "DEGRADED" ? "allowed" : "refused"})`,
+  );
   if (state.operational_state !== null && effective === "UNAVAILABLE" && state.operational_state !== "UNAVAILABLE") {
     divergences.push(
       `declared: operational_state ${state.operational_state} stands on an EXPIRED TTL lease (until ${state.ttl_lease?.expires_at ?? "?"}) — consumers read UNAVAILABLE until re-attest`,
@@ -310,7 +360,7 @@ function probeHub(hub: string): ProbeResult {
     }
   }
 
-  return finishProbe(hub, observed, declared, state.head_hash, divergences);
+  return finishProbe(hub, observed, declared, state.head_hash, divergences, warnings);
 }
 
 function finishProbe(
@@ -319,6 +369,7 @@ function finishProbe(
   declared: string[],
   headHash: string | null,
   divergences: string[],
+  warnings: string[] = [],
 ): ProbeResult {
   const verdict: ProbeResult["verdict"] = divergences.length > 0 ? "DIVERGENT" : "MATCH";
   const prior = priorProbeHead(hub);
@@ -342,6 +393,12 @@ function finishProbe(
   lines.push("");
   for (const d of declared) lines.push(`- ${d}`);
   lines.push("");
+  if (warnings.length > 0) {
+    lines.push("## Warnings");
+    lines.push("");
+    for (const w of warnings) lines.push(`- WARN: ${w}`);
+    lines.push("");
+  }
   if (divergences.length > 0) {
     lines.push("## Divergences");
     lines.push("");
@@ -358,6 +415,7 @@ function finishProbe(
     hub,
     verdict,
     divergences,
+    warnings,
     observed,
     declared,
     headHash,
@@ -408,6 +466,7 @@ if (import.meta.main) {
       const r = probeHub(hub);
       const icon = r.verdict === "MATCH" ? "✅" : r.verdict === "DIVERGENT" ? "🚨" : "ℹ️ ";
       console.log(`${icon} ${hub}: ${r.verdict} — report ${r.reportPath}`);
+      for (const w of r.warnings) console.log(`     ⚠️  ${w}`);
       for (const d of r.divergences) console.log(`     · ${d}`);
       if (r.verdict === "DIVERGENT") {
         divergent++;

@@ -13,6 +13,11 @@
       "layer": "variant:co-security"
     },
     {
+      "id": "gate.co-security.DG-DELEGATION-CHANGE-01",
+      "type": "decision_gate",
+      "layer": "variant:co-security"
+    },
+    {
       "id": "gate.co-security.DG-NETWORK-01",
       "type": "decision_gate",
       "layer": "variant:co-security"
@@ -39,6 +44,11 @@
     },
     {
       "id": "output_type.authorization_record",
+      "type": "output_type",
+      "layer": "variant:co-security"
+    },
+    {
+      "id": "output_type.change_request_payload",
       "type": "output_type",
       "layer": "variant:co-security"
     },
@@ -332,6 +342,12 @@
       "type": "decides_on",
       "from": "gate.co-security.DG-AUTH-01",
       "to": "output_type.engagement_scope",
+      "source": "decision_model"
+    },
+    {
+      "type": "decides_on",
+      "from": "gate.co-security.DG-DELEGATION-CHANGE-01",
+      "to": "output_type.change_request_payload",
       "source": "decision_model"
     },
     {
@@ -952,6 +968,12 @@
       "type": "gated_by",
       "from": "stage.co-security.S1",
       "to": "gate.co-security.DG-AUTH-01",
+      "source": "decision_model"
+    },
+    {
+      "type": "gated_by",
+      "from": "stage.co-security.S1",
+      "to": "gate.co-security.DG-DELEGATION-CHANGE-01",
       "source": "decision_model"
     },
     {

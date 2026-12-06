@@ -1,5 +1,26 @@
 #!/usr/bin/env bun
-// @version 1.24.0
+// @version 1.26.0
+// v1.26.0 (2026-12-06, merge of two deliveries): the delegation change-request
+//          lifecycle and the ticket identity fingerprint/reconcile surface now
+//          coexist in one store. Both note blocks follow.
+// v1.25.0 (2026-12-06, QA H-1 / M-1 / L-2 / L-3): review verdicts now prove the
+//          cited co-security DEC exists (securityDecisionsDir; DEC_MISSING);
+//          securityHubEffective is a fail-closed tri-state (UNAVAILABLE/null
+//          refuse an auth-surface review; DEGRADED requires
+//          --degraded-capabilities for a non-auth one); parent tickets must be
+//          open and of the same hub; every DEC id is shape-checked before a
+//          filesystem join; verifyApproval re-proves the security DEC and
+//          compares --sha against the recomputed payload.
+// v1.24.0 (2026-12-06, spec
+//          docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md
+//          §6.1 / ADR-0103 Amendment 1 A1.2): the Path-two hop's write surface.
+//          CreateTicketInput.parentTicket is written as delegation.parent_ticket;
+//          createTicketUnlocked enforces the referential contract before any id
+//          allocation (ParentTicketRefusedError: PARENT_TICKET_INVALID when the
+//          parent does not resolve, carries no delegation block, has no hub, or
+//          is itself Path-two; PARENT_TICKET_REQUIRED when a registry hub files
+//          to co-security without naming the open Path-one delegation). Both
+//          checks are write-time only — validateTicket stays lookup-free.
 // v1.24.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md
 //          §3.3-§3.6/§3.9): ticket identity — fingerprint write + cross-checkout
 //          reconcile, file-based only (no database, index or cache of any kind).
@@ -46,6 +67,20 @@
 //          ORIGINAL sequence embedded in the id — anchored on the settled family first, so
 //          a back-dated newcomer is the only record a re-run renumbers and a settled
 //          record never moves again.
+// v1.23.0 (2026-12-06, spec
+//          docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md
+//          §4.2-§4.8): the delegation change-request lifecycle beside the ticket
+//          status chain. fileChangeRequest / reviewChangeRequest /
+//          approveChangeRequest (hub path) / approveChangeRequestEscalated
+//          (root path, §4.9) / rejectChangeRequest / supersedeChangeRequest /
+//          verifyApproval — every mutation runs under the shared per-store lock
+//          (existing-ticket mutations never take the pair lock) and every
+//          transition appends one action entry with the six §4.6 action names.
+//          The payload hash is recomputed from the stored CR at approval and
+//          verify time (§4.4 snapshot discipline); an approve of an approved CR
+//          with the same hash is a no-op success, a different one refuses
+//          SUPERSEDED_REFUSED (§4.5); DEC linkage is resolved against the
+//          deciding project's docs/decisions/ (§4.7).
 // v1.23.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-completion-evidence-design.md
 //          §3.1/§3.3): `MoveOptions.evidence?: string[]` — declared checks behind a
 //          `done` closure, persisted to the ticket's `evidence` field (ticket-schema
@@ -298,8 +333,12 @@ import {
   validateKanbanAliases,
   validateTicket,
   DEFAULT_KANBAN_ALIASES,
+  payloadSha256,
   type Catalog,
+  type ChangeRequestBlock,
+  type ChangeRequestState,
   type KanbanAliases,
+  type SecurityVerdict,
   type HistoryEntry,
   type Kind,
   type Priority,
@@ -310,6 +349,13 @@ import {
   computeFingerprint,
   shortFingerprint,
 } from "./ticket-schema.ts";
+import {
+  readState,
+  effectiveOperationalState,
+  HubStateError,
+  type HubStateFile,
+  type OperationalState,
+} from "./hub-state.ts";
 import {
   checkReprioritize,
   isFrozen,
@@ -972,6 +1018,16 @@ export interface CreateTicketInput {
    * (`--description "<text>"`); optional, validated (non-empty, ≤3500 chars)
    * by the ticket schema when present. Written only by the manual CLI path. */
   description?: string;
+  /** v1.23.0 (spec 2026-12-06-spoke-delegation-improvement-gate-design §2.4):
+   * the filing spoke, stamped by `delegate.ts` from its own filesystem location
+   * (`--requester`). Written as delegation.requesting_project; requires `hub`
+   * (the ticket schema enforces the pairing). */
+  requester?: string;
+  /** v1.24.0 (spec §6.1 / ADR-0103 Amendment 1 A1.2): Path-two review tickets
+   * link the open Path-one delegation (`--parent-ticket`). Written as
+   * delegation.parent_ticket; the write-time referential check lives in
+   * createTicketUnlocked (never in validateTicket). */
+  parentTicket?: string;
 }
 
 export interface CreateTicketOptions {
@@ -982,6 +1038,21 @@ export interface CreateTicketOptions {
    * for the legitimate re-file-after-archive case. */
   allowDuplicate?: boolean;
   contentReceipts?: ContentReceipts;
+  /** v1.24.0 (§6.1): hub_topology.hubs[] names, supplied by the CLI. Used only
+   * to require a parent_ticket for the Path-two shape (a registry hub filing to
+   * co-security); omitted callers keep the pre-v1.24.0 behavior. */
+  registryHubs?: string[];
+}
+
+/** v1.24.0 (§6.1 / ADR-0103 Amendment 1 A1.2) — typed parent-ticket refusal.
+ * Both checks run before any id allocation or write (zero-write contract). */
+export class ParentTicketRefusedError extends Error {
+  readonly code: "PARENT_TICKET_INVALID" | "PARENT_TICKET_REQUIRED";
+  constructor(code: "PARENT_TICKET_INVALID" | "PARENT_TICKET_REQUIRED", message: string) {
+    super(`[ticket-store] ${code}: ${message}`);
+    this.name = "ParentTicketRefusedError";
+    this.code = code;
+  }
 }
 
 /** v1.15.0 (project-loss-hardening design §5.3c, DEC-20261104-02 ruling 5) —
@@ -1048,6 +1119,56 @@ function findDuplicateByTitle(dir: string, input: CreateTicketInput): Ticket | n
   return null;
 }
 
+/** v1.24.0 (§6.1 / ADR-0103 Amendment 1 A1.2): a parent_ticket must resolve and
+ * be an OPEN Path-one delegation — present, carrying a delegation block with a
+ * hub, and not itself a Path-two ticket (no chainable second hop). Write-time
+ * only: validateTicket stays lookup-free so read paths never touch other files. */
+function assertValidParentTicket(dir: string, parentId: string, hub: string | undefined): void {
+  const governanceDir = basename(dir) === "governance" ? dir : join(dir, "governance");
+  const serviceDir = basename(dir) === "governance" ? dirname(dir) : dir;
+  let parent: Ticket;
+  try {
+    const loc = resolveTicketLocation(serviceDir, governanceDir, parentId);
+    parent = readTicket(loc.dir, loc.id);
+  } catch (err) {
+    throw new ParentTicketRefusedError(
+      "PARENT_TICKET_INVALID",
+      `parent ticket ${parentId} does not resolve to a readable ticket (${(err as Error).message})`,
+    );
+  }
+  if (!parent.delegation) {
+    throw new ParentTicketRefusedError(
+      "PARENT_TICKET_INVALID",
+      `parent ticket ${parentId} carries no delegation block — it is not a Path-one delegation`,
+    );
+  }
+  if (!parent.hub) {
+    throw new ParentTicketRefusedError(
+      "PARENT_TICKET_INVALID",
+      `parent ticket ${parentId} has no hub — it is not a Path-one delegation`,
+    );
+  }
+  if (parent.delegation.parent_ticket !== undefined) {
+    throw new ParentTicketRefusedError(
+      "PARENT_TICKET_INVALID",
+      `parent ticket ${parentId} is itself a Path-two ticket (it carries delegation.parent_ticket) — the second hop is not chainable`,
+    );
+  }
+  // QA L-2: the link must point at an OPEN delegation of the SAME hub.
+  if (parent.status === "done") {
+    throw new ParentTicketRefusedError(
+      "PARENT_TICKET_INVALID",
+      `parent ticket ${parentId} is done — a review request links an open delegation`,
+    );
+  }
+  if (parent.hub !== hub) {
+    throw new ParentTicketRefusedError(
+      "PARENT_TICKET_INVALID",
+      `parent ticket ${parentId} targets hub '${parent.hub}', not '${hub}' — a review ticket links a delegation of its own hub`,
+    );
+  }
+}
+
 /** Creates a ticket file with a collision-safe ID: computes a candidate seq from a
  * directory scan, then attempts an atomic create-with-content via `linkSync`
  * (fails EEXIST on an id collision — no empty-file window), retrying on EEXIST.
@@ -1065,6 +1186,21 @@ export function createTicket(dir: string, input: CreateTicketInput, opts: Create
 /** Core create — caller MUST already hold the ticket lock (see withTicketLock). */
 function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: CreateTicketOptions): Ticket {
   mkdirSync(dir, { recursive: true });
+  // v1.24.0 (§6.1 / ADR-0103 A1.2): the Path-two shape — a registry hub filing
+  // a review ticket to co-security — must name the open Path-one delegation.
+  if (
+    input.parentTicket === undefined &&
+    input.requester !== undefined &&
+    input.hub === "co-security" &&
+    opts.registryHubs !== undefined &&
+    opts.registryHubs.includes(input.requester)
+  ) {
+    throw new ParentTicketRefusedError(
+      "PARENT_TICKET_REQUIRED",
+      `'${input.requester}' is a hub filing a review ticket to co-security — pass --parent-ticket <id> naming the open Path-one delegation (ADR-0103 Amendment 1 A1.2)`,
+    );
+  }
+  if (input.parentTicket !== undefined) assertValidParentTicket(dir, input.parentTicket, input.hub);
   // v1.15.0: duplicate refusal BEFORE any id is allocated — the 2026-11-03
   // rollback duplicated T-20261103-008/-009 by silently re-filing tickets whose
   // originals had survived. Refusal is store-level (DEC-20261104-02 ruling 5).
@@ -1096,6 +1232,13 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
       priority: input.priority,
       not_before: input.not_before,
       hub: input.hub,
+      delegation:
+        input.requester !== undefined
+          ? {
+              requesting_project: input.requester,
+              ...(input.parentTicket !== undefined ? { parent_ticket: input.parentTicket } : {}),
+            }
+          : undefined,
       description: input.description,
       status: "backlog",
       attempts: 0,
@@ -2150,6 +2293,793 @@ export function repairTicketHistory(
     }
     return { plan, changed };
   });
+}
+
+// ── v1.23.0: delegation change requests (design 2026-12-06 §4) ────────────────
+// The approval state machine rides BESIDE the ticket status chain (§4.2): a
+// `done` ticket has no outgoing edge, so "approved, then the scope changes
+// again" needs its own lifecycle. One writer per ticket (§5.2): the spoke files,
+// the hub PM reviews/approves/rejects/supersedes, the root PM escalates.
+
+export type ChangeRequestRefusalCode =
+  | "NO_DELEGATION"
+  | "NO_CHANGE_REQUEST"
+  | "STATE_REFUSED"
+  | "SELF_APPROVAL_REFUSED"
+  | "HUB_MISMATCH"
+  | "SECURITY_REVIEW_MISSING"
+  | "SECURITY_REVIEW_REFUSED"
+  | "SNAPSHOT_STALE"
+  | "HUB_NOT_ATTESTED"
+  | "DEC_MISSING"
+  | "ESCALATION_TOO_EARLY"
+  | "ESCALATION_HUB_ATTESTED"
+  | "ESCALATION_AUTH_SURFACE_DEGRADED"
+  | "SUPERSEDED_REFUSED";
+
+/** Typed change-request refusal (§4.3). `code` is the stable token the CLI
+ * prints; every refusal is thrown BEFORE any write — zero-write is the contract. */
+export class ChangeRequestRefusedError extends Error {
+  readonly code: ChangeRequestRefusalCode;
+  constructor(code: ChangeRequestRefusalCode, message: string) {
+    super(`[ticket-store] ${code}: ${message}`);
+    this.name = "ChangeRequestRefusedError";
+    this.code = code;
+  }
+}
+
+/** The three-day escalation window (§4.9 item 1), measured from the derived
+ * `awaiting_since` — the `at` of the last `change-request-reviewed` entry. */
+export const ESCALATION_WAITING_MS = 3 * 24 * 3_600_000;
+
+export type ChangeRequestActorKind = "hub-pm" | "root-pm" | "spoke-pm" | "spoke-tenant";
+
+export interface ChangeRequestActor {
+  kind: ChangeRequestActorKind;
+  /** The project the actor attests (hub name for a hub-pm suffix, spoke/tenant id). */
+  project?: string;
+  raw: string;
+}
+
+/** Approval-actor grammar for this subcommand (§4.3): `hub-pm[:<hub>]`,
+ * `root-pm`, `spoke-pm:<project>`, `spoke-tenant:<tenant>`. The optional hub
+ * suffix is the project attestation the HUB_MISMATCH check consumes; a bare
+ * `hub-pm` is accepted as the ticket's own hub PM. Deliberately separate from
+ * reprioritize.ts's grammar, which stays untouched. */
+export function parseChangeRequestActor(raw: string): ChangeRequestActor | null {
+  if (raw === "hub-pm") return { kind: "hub-pm", raw };
+  if (raw === "root-pm") return { kind: "root-pm", raw };
+  const hub = /^hub-pm:(co-[a-z0-9-]{1,40})$/.exec(raw);
+  if (hub) return { kind: "hub-pm", project: hub[1], raw };
+  const spoke = /^spoke-pm:(co-[a-z0-9-]{1,40})$/.exec(raw);
+  if (spoke) return { kind: "spoke-pm", project: spoke[1], raw };
+  const tenant = /^spoke-tenant:(gw-[0-9a-f]{12})$/.exec(raw);
+  if (tenant) return { kind: "spoke-tenant", project: tenant[1], raw };
+  return null;
+}
+
+function isoAt(nowMs: number | undefined): string {
+  // KST to match every other ticket timestamp (v1.12.0 ticket KST unification):
+  // validateTicket compares history[].at LEXICALLY for monotonicity, so a UTC
+  // "Z" stamp written after a KST "+09:00" one reads as predating it.
+  return kstIso(new Date(nowMs ?? Date.now()));
+}
+
+function requireDelegation(ticket: Ticket, id: string): NonNullable<Ticket["delegation"]> {
+  if (!ticket.delegation || !ticket.hub) {
+    throw new ChangeRequestRefusedError(
+      "NO_DELEGATION",
+      `${id} carries no delegation block — only a ticket filed through delegate.ts has an approval gate (run: bun scripts/delegate.ts create … --hub <hub>)`,
+    );
+  }
+  return ticket.delegation;
+}
+
+function requireChangeRequest(ticket: Ticket, id: string): ChangeRequestBlock {
+  const delegation = requireDelegation(ticket, id);
+  if (!delegation.change_request) {
+    throw new ChangeRequestRefusedError("NO_CHANGE_REQUEST", `${id} carries no change request`);
+  }
+  return delegation.change_request;
+}
+
+/** The recomputed payload hash of the CR as it sits in the ticket now (§4.4).
+ * QA M-2: requesting_project is part of the hashed payload, so re-pointing the
+ * requester after review/approval changes the hash and forces a new review. */
+export function changeRequestPayloadHash(cr: ChangeRequestBlock, requestingProject: string): string {
+  return payloadSha256({ ...cr, requesting_project: requestingProject });
+}
+
+/** `at` of the last `change-request-reviewed` history entry — the derived
+ * `awaiting_since` (§4.1). Nothing else can start the escalation clock. */
+export function changeRequestAwaitingSince(ticket: Ticket): string | null {
+  for (let i = ticket.history.length - 1; i >= 0; i--) {
+    const e = ticket.history[i];
+    if (isActionEntry(e) && e.action === "change-request-reviewed") return e.at;
+  }
+  return null;
+}
+
+function decideActor(
+  actor: ChangeRequestActor,
+  ticket: Ticket,
+  delegation: NonNullable<Ticket["delegation"]>,
+  escalated: boolean,
+): void {
+  if (actor.kind === "spoke-pm" || actor.kind === "spoke-tenant") {
+    throw new ChangeRequestRefusedError(
+      "SELF_APPROVAL_REFUSED",
+      `a spoke actor (${actor.raw}) never decides its own change request — the hub PM decides`,
+    );
+  }
+  if (actor.project !== undefined && actor.project === delegation.requesting_project) {
+    throw new ChangeRequestRefusedError(
+      "SELF_APPROVAL_REFUSED",
+      `actor ${actor.raw} is the requesting project — self-approval is refused`,
+    );
+  }
+  if (escalated && actor.kind !== "root-pm") {
+    throw new ChangeRequestRefusedError("HUB_MISMATCH", `the escalation path needs --actor root-pm (got ${actor.raw})`);
+  }
+  if (!escalated) {
+    if (actor.kind !== "hub-pm") {
+      throw new ChangeRequestRefusedError(
+        "HUB_MISMATCH",
+        `the hub path needs a hub-pm actor (got ${actor.raw}); the workspace-root PM approves only through the 3-day escalation`,
+      );
+    }
+    if ((actor.project ?? ticket.hub) !== ticket.hub) {
+      throw new ChangeRequestRefusedError("HUB_MISMATCH", `hub-pm actor ${actor.raw} does not own hub '${ticket.hub}'`);
+    }
+  }
+}
+
+/** Read a hub's effective operational state from its project dir; an absent
+ * file is NOT-ATTESTED (null), an unreadable file fails closed. */
+function hubEffectiveState(hubProjectDir: string, hub: string, nowMs: number): OperationalState | null {
+  let state: HubStateFile | null;
+  try {
+    state = readState(hubProjectDir, hub);
+  } catch (err) {
+    if (err instanceof HubStateError) {
+      throw new ChangeRequestRefusedError("HUB_NOT_ATTESTED", `hub '${hub}' state is unreadable: ${err.message}`);
+    }
+    throw err;
+  }
+  if (state === null) return null;
+  return effectiveOperationalState(state, nowMs);
+}
+
+/** QA L-3: a DEC id is shape-checked BEFORE any filesystem join — a
+ * caller-supplied id can otherwise escape the decisions directory. */
+const DEC_ID_SHAPE = /^DEC-\d{8}-\d{2}$/;
+
+function requireDecIdShape(decId: string, label: string): void {
+  if (!DEC_ID_SHAPE.test(decId)) {
+    throw new ChangeRequestRefusedError(
+      "DEC_MISSING",
+      `${label} ${JSON.stringify(decId)} is not a DEC-YYYYMMDD-NN id — refusing the filesystem lookup`,
+    );
+  }
+}
+
+function decFileExists(decisionsDir: string, decId: string): boolean {
+  return DEC_ID_SHAPE.test(decId) && existsSync(join(decisionsDir, `${decId}.md`));
+}
+
+export interface FileChangeRequestInput {
+  scopeSummary: string;
+  affectedPaths: string[];
+  touchesAuthSurface: boolean;
+  privateRef?: string;
+  /** Defaults to `spoke-pm:<delegation.requesting_project>` — the spoke files. */
+  actor?: string;
+  nowMs?: number;
+}
+
+/** §4.11: a newer CR supersedes the current one. When the older block is not
+ * already `superseded`, one audit entry records the edge (the new id goes into
+ * `reason`, since from/to stay the CR state pair per §4.6). */
+export function fileChangeRequest(dir: string, id: string, input: FileChangeRequestInput): Ticket {
+  return withTicketLock(dir, `change-request-file:${id}`, () => {
+    const ticket = readTicket(dir, id);
+    const delegation = requireDelegation(ticket, id);
+    const now = isoAt(input.nowMs);
+    const actor = input.actor ?? `spoke-pm:${delegation.requesting_project}`;
+
+    const previous = delegation.change_request;
+    const filedCount = ticket.history.filter((e) => isActionEntry(e) && e.action === "change-request-filed").length;
+    let seq = filedCount + 1;
+    const candidate = () => `CR-${ticket.id}-${String(seq).padStart(2, "0")}`;
+    if (previous !== undefined && previous.id === candidate()) seq++;
+    const crId = candidate();
+
+    if (previous !== undefined && previous.state !== "superseded") {
+      ticket.history.push({
+        at: now,
+        action: "change-request-superseded",
+        actor: `spoke-pm:${delegation.requesting_project}`,
+        from: previous.state,
+        to: "superseded",
+        field: "change_request",
+        reason: `superseded by ${crId}`,
+      });
+    }
+
+    const cr: ChangeRequestBlock = {
+      id: crId,
+      state: "requested",
+      requested_at: now,
+      requested_by: delegation.requesting_project,
+      scope_summary: input.scopeSummary,
+      ...(input.privateRef !== undefined ? { private_ref: input.privateRef } : {}),
+      affected_paths: [...input.affectedPaths],
+      touches_auth_surface: input.touchesAuthSurface,
+      payload_sha256: payloadSha256({
+        id: crId,
+        requesting_project: delegation.requesting_project,
+        scope_summary: input.scopeSummary,
+        affected_paths: input.affectedPaths,
+        touches_auth_surface: input.touchesAuthSurface,
+      }),
+    };
+    ticket.delegation = { ...delegation, change_request: cr };
+    ticket.history.push({
+      at: now,
+      action: "change-request-filed",
+      actor,
+      from: previous?.state ?? "none",
+      to: "requested",
+      field: "change_request",
+    });
+    validateTicket(ticket);
+    writeTicketAtomic(dir, ticket);
+    return readTicket(dir, id);
+  });
+}
+
+export interface ReviewChangeRequestInput {
+  /** `hub-pm[:<hub>]` — the hub PM files the co-security review and transcribes its verdict. */
+  actor: string;
+  /** Omitted: the requested -> security_review dispatch step (§5.2 step 2). */
+  verdict?: SecurityVerdict;
+  /** security_review.ref — the co-security DEC id. Required with a verdict. */
+  decRef?: string;
+  /** The hash the reviewer saw; defaults to the current payload hash. */
+  reviewedSha?: string;
+  conditions?: string;
+  degradedCapabilities?: string[];
+  /** verdict=fail only: the hub PM's ruling that turns the fail into `rejected` (§4.2). */
+  rejectionReason?: string;
+  rejectionDecId?: string;
+  /** QA M-1 (§5.4): co-security's effective state, tri-state and FAIL CLOSED —
+   * `null` means NOT-ATTESTED (absent/unreadable state file). */
+  securityHubEffective?: SecurityHubEffective;
+  /** QA H-1 (§4.7): <root>/Projects/co-security/docs/decisions — required with
+   * a verdict so the cited co-security DEC is proven to exist. */
+  securityDecisionsDir?: string;
+  nowMs?: number;
+}
+
+/** QA M-1: only an attested AVAILABLE/DEGRADED hub may clear an auth-surface
+ * review; null/UNAVAILABLE refuse. RECOVERY is mapped here by the CLI. */
+export type SecurityHubEffective = "AVAILABLE" | "DEGRADED" | "UNAVAILABLE" | null;
+
+/** §5.2/§4.2: the hub PM dispatches the review (requested -> security_review)
+ * and later transcribes co-security's verdict (security_review ->
+ * awaiting_approval | rejected). A fail verdict does not reject on its own —
+ * the transcription carries the hub PM's rejection ruling and DEC. */
+export function reviewChangeRequest(dir: string, id: string, input: ReviewChangeRequestInput): Ticket {
+  return withTicketLock(dir, `change-request-review:${id}`, () => {
+    const ticket = readTicket(dir, id);
+    const delegation = requireDelegation(ticket, id);
+    const actor = parseChangeRequestActor(input.actor);
+    if (actor === null || actor.kind !== "hub-pm" || (actor.project ?? ticket.hub) !== ticket.hub) {
+      throw new ChangeRequestRefusedError(
+        "HUB_MISMATCH",
+        `review is a hub-pm action on hub '${ticket.hub}' (got actor ${input.actor})`,
+      );
+    }
+    const cr = requireChangeRequest(ticket, id);
+    const now = isoAt(input.nowMs);
+
+    if (input.verdict === undefined) {
+      if (cr.state !== "requested") {
+        throw new ChangeRequestRefusedError(
+          "STATE_REFUSED",
+          `change request ${cr.id} is ${cr.state} — the review dispatch needs state requested`,
+        );
+      }
+      ticket.delegation = { ...delegation, change_request: { ...cr, state: "security_review" } };
+      ticket.history.push({
+        at: now,
+        action: "change-request-reviewed",
+        actor: "hub-pm",
+        from: "requested",
+        to: "security_review",
+        field: "change_request",
+      });
+      validateTicket(ticket);
+      writeTicketAtomic(dir, ticket);
+      return readTicket(dir, id);
+    }
+
+    if (cr.state !== "security_review") {
+      throw new ChangeRequestRefusedError(
+        "STATE_REFUSED",
+        `change request ${cr.id} is ${cr.state} — a verdict needs state security_review`,
+      );
+    }
+    // QA M-1 (§5.4): the auth-surface floor fails CLOSED. A DEGRADED hub, an
+    // UNAVAILABLE hub, and a NOT-ATTESTED hub (null — absent or unreadable
+    // state file) all refuse an authentication-surface review. Only an
+    // attested AVAILABLE hub may clear it.
+    if (cr.touches_auth_surface) {
+      if (input.securityHubEffective === "DEGRADED") {
+        throw new ChangeRequestRefusedError(
+          "SECURITY_REVIEW_REFUSED",
+          `change request ${cr.id} touches an authentication surface while co-security is DEGRADED — the never-in-DEGRADED floor forbids the review (design 2026-12-06 §5.4)`,
+        );
+      }
+      if (input.securityHubEffective === "UNAVAILABLE" || input.securityHubEffective === null) {
+        throw new ChangeRequestRefusedError(
+          "SECURITY_REVIEW_REFUSED",
+          `change request ${cr.id} touches an authentication surface while co-security is ${input.securityHubEffective ?? "NOT-ATTESTED"} — an unreviewable auth-surface change is refused, not waved through (design 2026-12-06 §5.4)`,
+        );
+      }
+    }
+    // QA M-1: a DEGRADED review of a non-auth change records the reduced
+    // surface it was issued from; an omitted record is refused.
+    if (
+      input.securityHubEffective === "DEGRADED" &&
+      (input.degradedCapabilities === undefined || input.degradedCapabilities.length === 0)
+    ) {
+      throw new ChangeRequestRefusedError(
+        "SECURITY_REVIEW_REFUSED",
+        `change request ${cr.id} was reviewed from a DEGRADED co-security — --degraded-capabilities is required to record the reduced surface`,
+      );
+    }
+    if (typeof input.decRef !== "string" || input.decRef.trim() === "") {
+      throw new Error("[ticket-store] review --verdict requires a co-security DEC reference (decRef)");
+    }
+    // QA H-1 (§4.7) + L-3: prove the cited co-security DEC exists, after a
+    // shape check, before any write. An unverifiable verdict is a refusal.
+    requireDecIdShape(input.decRef, "security_review.ref");
+    if (input.securityDecisionsDir === undefined) {
+      throw new ChangeRequestRefusedError(
+        "DEC_MISSING",
+        "review --verdict needs the co-security decisions directory (securityDecisionsDir) — refusing an unverifiable DEC reference",
+      );
+    }
+    if (!decFileExists(input.securityDecisionsDir, input.decRef)) {
+      throw new ChangeRequestRefusedError(
+        "DEC_MISSING",
+        `no co-security DEC record ${input.decRef} in ${input.securityDecisionsDir} — the verdict must cite a decision that exists (design §4.7)`,
+      );
+    }
+    const reviewedSha = input.reviewedSha ?? cr.payload_sha256;
+    const next: ChangeRequestBlock = {
+      ...cr,
+      security_review: {
+        verdict: input.verdict,
+        reviewer: "co-security",
+        ref: input.decRef,
+        at: now,
+        reviewed_sha256: reviewedSha,
+        ...(input.conditions !== undefined ? { conditions: input.conditions } : {}),
+        ...(input.degradedCapabilities !== undefined ? { degraded_capabilities: [...input.degradedCapabilities] } : {}),
+      },
+    };
+    if (input.verdict === "fail") {
+      if (typeof input.rejectionReason !== "string" || typeof input.rejectionDecId !== "string") {
+        throw new Error(
+          "[ticket-store] a fail verdict requires the hub PM's rejection ruling (rejectionReason + rejectionDecId)",
+        );
+      }
+      requireDecIdShape(input.rejectionDecId, "rejection.dec_id");
+      next.state = "rejected";
+      next.rejection = {
+        by: "hub-pm",
+        at: now,
+        reason: input.rejectionReason,
+        dec_id: input.rejectionDecId,
+      };
+      ticket.history.push({
+        at: now,
+        action: "change-request-rejected",
+        actor: "hub-pm",
+        from: "security_review",
+        to: "rejected",
+        field: "change_request",
+        decision: input.rejectionDecId,
+      });
+    } else {
+      next.state = "awaiting_approval";
+      ticket.history.push({
+        at: now,
+        action: "change-request-reviewed",
+        actor: "hub-pm",
+        from: "security_review",
+        to: "awaiting_approval",
+        field: "change_request",
+        decision: input.decRef,
+      });
+    }
+    ticket.delegation = { ...delegation, change_request: next };
+    validateTicket(ticket);
+    writeTicketAtomic(dir, ticket);
+    return readTicket(dir, id);
+  });
+}
+
+export interface ApproveChangeRequestInput {
+  actor: string;
+  /** DEC-YYYYMMDD-NN in the deciding project's docs/decisions/. */
+  decId: string;
+  /** <root>/Projects/<hub> — the hub state file and its docs/decisions live here. */
+  hubProjectDir: string;
+  /** <root>/docs/decisions — the root-pm escalation's DEC location. */
+  rootDecisionsDir: string;
+  escalationReason?: string;
+  nowMs?: number;
+}
+
+export interface ChangeRequestApprovalResult {
+  ticket: Ticket;
+  /** true when the CR was already approved with the same hash (§4.5 no-op success). */
+  noop: boolean;
+  /** `ESCALATION_ALLOWED` only on the root-pm path (§4.3 allow code). */
+  code: "ESCALATION_ALLOWED" | null;
+}
+
+function approveUnlocked(
+  dir: string,
+  id: string,
+  input: ApproveChangeRequestInput,
+  escalated: boolean,
+): ChangeRequestApprovalResult {
+  const ticket = readTicket(dir, id);
+  const delegation = requireDelegation(ticket, id);
+  const cr = requireChangeRequest(ticket, id);
+  const actor = parseChangeRequestActor(input.actor);
+  if (actor === null) {
+    throw new ChangeRequestRefusedError(
+      "SELF_APPROVAL_REFUSED",
+      `unrecognized approval actor ${JSON.stringify(input.actor)} — use hub-pm[:<hub>] or root-pm`,
+    );
+  }
+  decideActor(actor, ticket, delegation, escalated);
+
+  const current = changeRequestPayloadHash(cr, delegation.requesting_project);
+  if (cr.state === "approved") {
+    if (cr.approval !== undefined && cr.approval.approved_sha256 === current) {
+      return { ticket, noop: true, code: escalated ? "ESCALATION_ALLOWED" : null }; // §4.5 idempotent re-approval
+    }
+    throw new ChangeRequestRefusedError(
+      "SUPERSEDED_REFUSED",
+      `${cr.id} is already approved with a different payload hash — the spoke must file a new change request`,
+    );
+  }
+  // Terminal states refuse first: there is nothing to approve and no state path
+  // back (a rejected CR is never reopened, §4.10; a superseded one is replaced).
+  if (cr.state === "rejected" || cr.state === "superseded") {
+    throw new ChangeRequestRefusedError(
+      "STATE_REFUSED",
+      `${cr.id} is ${cr.state} — a ${cr.state} change request is terminal; the spoke files a new one`,
+    );
+  }
+  // Then the fail-closed core (§4.3): no approval lands on an unreviewed or
+  // post-review-mutated scope, on either path. This runs before the lifecycle
+  // gate so an unreviewed CR reports SECURITY_REVIEW_MISSING, not STATE_REFUSED.
+  const review = cr.security_review;
+  if (review === undefined || review.verdict === "fail") {
+    throw new ChangeRequestRefusedError(
+      "SECURITY_REVIEW_MISSING",
+      `${cr.id} has no passing co-security verdict — no approval lands on an unreviewed scope`,
+    );
+  }
+  if (review.reviewed_sha256 !== current || cr.payload_sha256 !== current) {
+    throw new ChangeRequestRefusedError(
+      "SNAPSHOT_STALE",
+      `${cr.id} scope changed after the co-security review (reviewed ${review.reviewed_sha256.slice(0, 12)}…, now ${current.slice(0, 12)}…) — file a new change request`,
+    );
+  }
+  if (cr.state !== "awaiting_approval") {
+    throw new ChangeRequestRefusedError(
+      "STATE_REFUSED",
+      `${cr.id} is ${cr.state} — approval needs state awaiting_approval`,
+    );
+  }
+
+  const nowMs = input.nowMs ?? Date.now();
+  const effective = hubEffectiveState(input.hubProjectDir, ticket.hub!, nowMs);
+  const attested = effective === "AVAILABLE" || effective === "DEGRADED";
+  if (!escalated) {
+    if (!attested) {
+      throw new ChangeRequestRefusedError(
+        "HUB_NOT_ATTESTED",
+        `hub '${ticket.hub}' reads ${effective ?? "NOT-ATTESTED"} — approval is a decision made BY the hub and needs an attested session (design 2026-12-06 §3.4)`,
+      );
+    }
+  } else {
+    // §4.9 item 4 names the floor before the general attested refusal: a DEGRADED
+    // hub plus an auth-surface change is the never-in-DEGRADED case specifically.
+    if (effective === "DEGRADED" && cr.touches_auth_surface) {
+      throw new ChangeRequestRefusedError(
+        "ESCALATION_AUTH_SURFACE_DEGRADED",
+        `hub '${ticket.hub}' is DEGRADED and ${cr.id} touches an authentication surface — the floor is not bypassed by moving the decider one level up`,
+      );
+    }
+    if (attested) {
+      throw new ChangeRequestRefusedError(
+        "ESCALATION_HUB_ATTESTED",
+        `hub '${ticket.hub}' reads ${effective} — the hub PM must decide first; the root PM is a deadlock breaker, not a fast path`,
+      );
+    }
+    const awaitingSince = changeRequestAwaitingSince(ticket);
+    if (awaitingSince === null || nowMs - Date.parse(awaitingSince) < ESCALATION_WAITING_MS) {
+      throw new ChangeRequestRefusedError(
+        "ESCALATION_TOO_EARLY",
+        awaitingSince === null
+          ? `${cr.id} has no change-request-reviewed history entry — no derivable awaiting_since, so the 3-day clock has not started`
+          : `${cr.id} entered awaiting_approval at ${awaitingSince} — less than 3 x 24h ago (design 2026-12-06 §4.9)`,
+      );
+    }
+  }
+
+  const decDir = escalated ? input.rootDecisionsDir : join(input.hubProjectDir, "docs", "decisions");
+  requireDecIdShape(input.decId, "approval.dec_id");
+  if (!decFileExists(decDir, input.decId)) {
+    throw new ChangeRequestRefusedError(
+      "DEC_MISSING",
+      `no DEC record ${input.decId} in ${decDir} — the ruling must be a named decision (ADR-0061 §4)`,
+    );
+  }
+  if (escalated) {
+    const reason = input.escalationReason;
+    if (typeof reason !== "string" || reason.trim().length < 20 || reason.length > 500) {
+      throw new Error("[ticket-store] an escalated approval requires escalationReason of 20-500 chars");
+    }
+  }
+
+  const now = isoAt(input.nowMs);
+  const next: ChangeRequestBlock = {
+    ...cr,
+    state: "approved",
+    approval: {
+      by: escalated ? "root-pm" : "hub-pm",
+      at: now,
+      approved_sha256: current,
+      dec_id: input.decId,
+      ...(escalated ? { escalated: true, escalation_reason: input.escalationReason! } : {}),
+    },
+  };
+  ticket.delegation = { ...delegation, change_request: next };
+  ticket.history.push({
+    at: now,
+    action: escalated ? "change-request-approved-escalated" : "change-request-approved",
+    actor: escalated ? "root-pm" : "hub-pm",
+    from: "awaiting_approval",
+    to: "approved",
+    field: "change_request",
+    decision: input.decId,
+  });
+  validateTicket(ticket);
+  writeTicketAtomic(dir, ticket);
+  return { ticket: readTicket(dir, id), noop: false, code: escalated ? "ESCALATION_ALLOWED" : null };
+}
+
+/** §4.3 hub path: the hub PM approves after the co-security verdict. */
+export function approveChangeRequest(
+  dir: string,
+  id: string,
+  input: ApproveChangeRequestInput,
+): ChangeRequestApprovalResult {
+  return withTicketLock(dir, `change-request-approve:${id}`, () => approveUnlocked(dir, id, input, false));
+}
+
+/** §4.9 root path: the workspace-root PM breaks a 3-day deadlock. */
+export function approveChangeRequestEscalated(
+  dir: string,
+  id: string,
+  input: ApproveChangeRequestInput,
+): ChangeRequestApprovalResult {
+  return withTicketLock(dir, `change-request-approve-escalated:${id}`, () => approveUnlocked(dir, id, input, true));
+}
+
+export interface RejectChangeRequestInput {
+  actor: string;
+  reason: string;
+  decId: string;
+  hubProjectDir: string;
+  nowMs?: number;
+}
+
+/** §4.10: rejection is a hub-PM decision on a deemed change request. A rejected
+ * CR is terminal — `awaiting_approval` is unreachable from it; the spoke files
+ * a revised CR instead. */
+export function rejectChangeRequest(dir: string, id: string, input: RejectChangeRequestInput): Ticket {
+  return withTicketLock(dir, `change-request-reject:${id}`, () => {
+    const ticket = readTicket(dir, id);
+    const delegation = requireDelegation(ticket, id);
+    const cr = requireChangeRequest(ticket, id);
+    const actor = parseChangeRequestActor(input.actor);
+    if (actor === null || actor.kind !== "hub-pm" || (actor.project ?? ticket.hub) !== ticket.hub) {
+      throw new ChangeRequestRefusedError(
+        "HUB_MISMATCH",
+        `rejection is a hub-pm decision on hub '${ticket.hub}' (got actor ${input.actor})`,
+      );
+    }
+    if (cr.state !== "awaiting_approval") {
+      throw new ChangeRequestRefusedError(
+        "STATE_REFUSED",
+        `${cr.id} is ${cr.state} — rejection needs state awaiting_approval`,
+      );
+    }
+    const decDir = join(input.hubProjectDir, "docs", "decisions");
+    requireDecIdShape(input.decId, "rejection.dec_id");
+    if (!decFileExists(decDir, input.decId)) {
+      throw new ChangeRequestRefusedError(
+        "DEC_MISSING",
+        `no DEC record ${input.decId} in ${decDir} — every rejection carries a named decision`,
+      );
+    }
+    const now = isoAt(input.nowMs);
+    ticket.delegation = {
+      ...delegation,
+      change_request: {
+        ...cr,
+        state: "rejected",
+        rejection: { by: "hub-pm", at: now, reason: input.reason, dec_id: input.decId },
+      },
+    };
+    ticket.history.push({
+      at: now,
+      action: "change-request-rejected",
+      actor: "hub-pm",
+      from: "awaiting_approval",
+      to: "rejected",
+      field: "change_request",
+      decision: input.decId,
+    });
+    validateTicket(ticket);
+    writeTicketAtomic(dir, ticket);
+    return readTicket(dir, id);
+  });
+}
+
+export interface SupersedeChangeRequestInput {
+  by: string;
+  actor?: string;
+  nowMs?: number;
+}
+
+/** §4.11 manual edge: record that `by` replaces the current CR. A newer
+ * `fileChangeRequest` performs the same edge implicitly. */
+export function supersedeChangeRequest(dir: string, id: string, input: SupersedeChangeRequestInput): Ticket {
+  return withTicketLock(dir, `change-request-supersede:${id}`, () => {
+    const ticket = readTicket(dir, id);
+    const delegation = requireDelegation(ticket, id);
+    const cr = requireChangeRequest(ticket, id);
+    if (!/^CR-[TU]-\d{8}-\d{3,4}-\d{2,}$/.test(input.by) || input.by === cr.id) {
+      throw new ChangeRequestRefusedError(
+        "STATE_REFUSED",
+        `--by must name a different CR id (got ${JSON.stringify(input.by)})`,
+      );
+    }
+    if (cr.state === "superseded") {
+      throw new ChangeRequestRefusedError("STATE_REFUSED", `${cr.id} is already superseded`);
+    }
+    const now = isoAt(input.nowMs);
+    ticket.delegation = {
+      ...delegation,
+      change_request: { ...cr, state: "superseded", superseded_by: input.by },
+    };
+    ticket.history.push({
+      at: now,
+      action: "change-request-superseded",
+      actor: input.actor ?? `spoke-pm:${delegation.requesting_project}`,
+      from: cr.state,
+      to: "superseded",
+      field: "change_request",
+      reason: `superseded by ${input.by}`,
+    });
+    validateTicket(ticket);
+    writeTicketAtomic(dir, ticket);
+    return readTicket(dir, id);
+  });
+}
+
+export type ApprovalVerifyCode = "NOT_APPROVED" | "SHA_MISMATCH" | "NO_DELEGATION" | "DEC_MISSING" | "PAYLOAD_EDITED";
+
+export type ApprovalVerifyResult = { ok: true } | { ok: false; code: ApprovalVerifyCode; detail: string };
+
+export interface VerifyApprovalInput {
+  /** The spoke asserting approval — must equal delegation.requesting_project. */
+  project: string;
+  /** Optional caller-supplied hash that must equal the approved payload hash. */
+  sha?: string;
+  hubProjectDir: string;
+  rootDecisionsDir: string;
+  /** QA H-1 (§4.7): <root>/Projects/co-security/docs/decisions — the cited
+   * security_review.ref must still exist there. */
+  securityDecisionsDir: string;
+  /** hub_topology.hubs[] names — the ticket's hub must be a registry hub. */
+  registryHubs: string[];
+}
+
+/** §4.8 read-only proof: exit 0 only when every condition holds. An escalated
+ * approval verifies identically — the spoke cannot tell which path approved it. */
+export function verifyApproval(dir: string, id: string, input: VerifyApprovalInput): ApprovalVerifyResult {
+  const ticket = readTicket(dir, id);
+  if (!ticket.delegation) {
+    return { ok: false, code: "NO_DELEGATION", detail: `${id} carries no delegation block` };
+  }
+  if (ticket.delegation.requesting_project !== input.project) {
+    return {
+      ok: false,
+      code: "NOT_APPROVED",
+      detail: `${id} was filed by ${ticket.delegation.requesting_project}, not ${input.project}`,
+    };
+  }
+  if (!ticket.hub || !input.registryHubs.includes(ticket.hub)) {
+    return {
+      ok: false,
+      code: "NOT_APPROVED",
+      detail: `${id} targets ${JSON.stringify(ticket.hub)}, which is not a hub_topology.hubs[] hub`,
+    };
+  }
+  const cr = ticket.delegation.change_request;
+  if (!cr || cr.state !== "approved" || !cr.approval) {
+    return { ok: false, code: "NOT_APPROVED", detail: `${id} carries no approved change request` };
+  }
+  const current = changeRequestPayloadHash(cr, ticket.delegation.requesting_project);
+  // QA M-2: a caller-supplied --sha is compared against the RECOMPUTED payload
+  // first, so a re-pointed requester or edited scope surfaces as SHA_MISMATCH
+  // when the caller names the hash it expects.
+  if (input.sha !== undefined && input.sha !== current) {
+    return { ok: false, code: "SHA_MISMATCH", detail: `--sha ${input.sha} does not match the approved payload hash` };
+  }
+  if (current !== cr.approval.approved_sha256) {
+    return {
+      ok: false,
+      code: "PAYLOAD_EDITED",
+      detail: `approved ${cr.approval.approved_sha256.slice(0, 12)}… but the payload now hashes to ${current.slice(0, 12)}… — the scope was edited after approval`,
+    };
+  }
+  // QA L-3: shape before join; a malformed id can never become a path.
+  if (!DEC_ID_SHAPE.test(cr.approval.dec_id)) {
+    return {
+      ok: false,
+      code: "DEC_MISSING",
+      detail: `approval cites a malformed DEC id ${JSON.stringify(cr.approval.dec_id)}`,
+    };
+  }
+  const decDir = cr.approval.by === "root-pm" ? input.rootDecisionsDir : join(input.hubProjectDir, "docs", "decisions");
+  if (!existsSync(join(decDir, `${cr.approval.dec_id}.md`))) {
+    return {
+      ok: false,
+      code: "DEC_MISSING",
+      detail: `approval cites ${cr.approval.dec_id}, which is absent from ${decDir}`,
+    };
+  }
+  // QA H-1 (§4.7): the co-security verdict must still be backed by its DEC.
+  const reviewRef = cr.security_review?.ref;
+  if (reviewRef === undefined || !DEC_ID_SHAPE.test(reviewRef)) {
+    return {
+      ok: false,
+      code: "DEC_MISSING",
+      detail: `security_review.ref ${JSON.stringify(reviewRef)} is missing or malformed`,
+    };
+  }
+  if (!existsSync(join(input.securityDecisionsDir, `${reviewRef}.md`))) {
+    return {
+      ok: false,
+      code: "DEC_MISSING",
+      detail: `security review cites ${reviewRef}, which is absent from ${input.securityDecisionsDir}`,
+    };
+  }
+  return { ok: true };
 }
 
 // ── v1.24.0: ticket identity fingerprint + cross-checkout reconcile ────────────

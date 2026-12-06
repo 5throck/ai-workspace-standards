@@ -1,7 +1,19 @@
 /**
  * Ticket content classification for ADR-0110.
  * Findings contain locations and metadata only, never the matching text.
- * @version 1.1.0
+ * @version 1.3.0
+ * v1.3.0 (2026-12-06, merge of two deliveries): the delegation change-request
+ *          prose surfaces (scope_summary, security_review.conditions,
+ *          rejection.reason, approval.escalation_reason,
+ *          security_review.degraded_capabilities) and the completion `evidence`
+ *          entries are both scanned. Machine fields (ids, hashes, DEC ids,
+ *          timestamps) are deliberately not scanned.
+ * v1.2.0 (2026-12-06, QA L-4): security_review.degraded_capabilities joins the
+ *          scanned leaves (a reviewer-authored string array). Machine fields stay
+ *          unscanned.
+ * v1.1.0 (2026-12-06, spec 2026-12-06-spoke-delegation-improvement-gate-design
+ *          §5.5): the delegation change-request prose surfaces join the scanned
+ *          leaves.
  * v1.1.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-completion-evidence-design.md):
  *   `evidence` joins the scanned free-text surfaces. Completion evidence is
  *   operator/agent prose written on the done transition, and governance tickets are
@@ -170,6 +182,32 @@ export function classifyTicketContent(ticket: Record<string, unknown>, terms: Se
   const leaves: Array<[string, string]> = [];
   for (const key of ["title", "description", "inputs", "result", "error", "blocked_reason", "evidence", "upstream"]) {
     textLeaves(ticket[key], key, leaves);
+  }
+  // v1.1.0 (spec 2026-12-06-spoke-delegation-improvement-gate-design §5.5): the
+  // change-request prose surfaces are git-tracked and carry generic wording only
+  // (ADR-0110/ADR-0112). Only PROSE is scanned — the CR's ids, hashes, DEC ids
+  // and timestamps are machine fields (a 64-hex payload hash would otherwise
+  // trip P:long-hex on every write).
+  const delegation = ticket["delegation"] as Record<string, unknown> | undefined;
+  if (delegation && typeof delegation === "object") {
+    const cr = delegation["change_request"] as Record<string, unknown> | undefined;
+    if (cr && typeof cr === "object") {
+      const base = "delegation.change_request";
+      textLeaves(cr["scope_summary"], `${base}.scope_summary`, leaves);
+      const review = cr["security_review"] as Record<string, unknown> | undefined;
+      if (review && typeof review === "object") {
+        textLeaves(review["conditions"], `${base}.security_review.conditions`, leaves);
+        textLeaves(review["degraded_capabilities"], `${base}.security_review.degraded_capabilities`, leaves);
+      }
+      const rejection = cr["rejection"] as Record<string, unknown> | undefined;
+      if (rejection && typeof rejection === "object") {
+        textLeaves(rejection["reason"], `${base}.rejection.reason`, leaves);
+      }
+      const approval = cr["approval"] as Record<string, unknown> | undefined;
+      if (approval && typeof approval === "object") {
+        textLeaves(approval["escalation_reason"], `${base}.approval.escalation_reason`, leaves);
+      }
+    }
   }
   if (Array.isArray(ticket.history)) {
     ticket.history.forEach((entry, i) => {
