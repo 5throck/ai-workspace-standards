@@ -1,6 +1,10 @@
 # VERSION_MANIFEST.md
 
 **Generated**: 2026-12-07T00:36:19.904Z
+**Generated**: 2026-12-07T00:20:25.024Z
+**Generated**: 2026-12-06T23:44:41.999Z
+**Generated**: 2026-12-06T23:37:52.679Z
+**Generated**: 2026-12-06T23:38:46.407Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -10,7 +14,7 @@
 
 - **Agents**: 9
 - **Skills**: 60
-- **Scripts**: 154 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
+- **Scripts**: 155 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
 - **Commands**: 7
 
 ---
@@ -144,6 +148,7 @@
 | fix-script-versions.ts | 1.1.1 | scripts/fix-script-versions.ts | fs, path |
 | fleet-list.ts | 1.0.0 | scripts/fleet-list.ts | path |
 | fleet-script-parity.ts | 1.2.0 | scripts/fleet-script-parity.ts | crypto, fs, path |
+| fleet-visibility-check.ts | 1.0.0 | scripts/fleet-visibility-check.ts | child_process, fs, path |
 | gen-pr-body.ts | 1.2.1 | scripts/gen-pr-body.ts | bun, fs |
 | generate-ide-rules.ts | 1.0.1 | scripts/generate-ide-rules.ts | fs, path |
 | generate-l3-readme.ts | 1.0.3 | scripts/generate-l3-readme.ts | fs, path |

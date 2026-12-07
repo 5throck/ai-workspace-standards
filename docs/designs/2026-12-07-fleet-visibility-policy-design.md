@@ -10,7 +10,7 @@ owner: PM
 # Design: Fleet Visibility Policy (record of decision, measured baseline, and the missing drift check)
 
 - **Spec ID**: `2026-12-07-fleet-visibility-policy-design`
-- **Status**: proposed (the policy is in force by owner directive 2026-12-01; the drift check this design specifies is not implemented — `T-20261207-002`)
+- **Status**: implemented (the policy is in force by owner directive 2026-12-01; the drift check this design specifies — `T-20261207-002` — shipped 2026-12-07 as `scripts/fleet-visibility-check.ts` and is wired as STEP 0b of the 03:00 runner)
 - **Date**: 2026-12-07
 - **ADR**: `docs/adr/0113-fleet-repository-visibility-never-public-by-default.md` (Accepted)
 - **Related**: ADR-0110 (tracked governance tickets carry generic wording only); ADR-0112 (security-sensitive work is recorded off-repository); ADR-0105 (unified 03:00 batch runner); `docs/governance/fleet-visibility-policy.md` (policy of record); `docs/designs/2026-11-07-fleet-membership-ssot-design.md` (fleet membership derivation)
@@ -36,15 +36,23 @@ only artifact. An audit that walks `docs/adr/` and `docs/specs/registry.json`
 does not find it, and nothing tells a reader whether the split was decided or
 observed.
 
-**The document claims an enforcement that does not run.** Its "Enforcement &
-Drift Detection" section states that fleet visibility "is verified during the
-nightly exposure sweep" and defines a drift check. Verified on 2026-12-07:
+**The document claimed an enforcement that did not run at design time.** Its
+"Enforcement & Drift Detection" section states that fleet visibility "is verified
+during the nightly exposure sweep" and defines a drift check. Verified on
+2026-12-07:
 
-| Claimed control | What actually exists | Verdict |
+| Claimed control | What existed on 2026-12-07 (design time) | Verdict then |
 |---|---|---|
-| Nightly sweep verifies repository visibility | The ratified runner prompt `docs/governance/automation-prompts/runner-v7.snapshot.txt` contains no visibility step (no match for "visibility") | Does not exist |
-| Drift check compares live visibility with the classification | No script in `scripts/` reads a repository's visibility for policy comparison. `scripts/ensure-github-repo.ts` checks visibility only for a repository it creates; `scripts/lib/remote-collision.ts` probes existence, not policy | Does not exist |
-| Drift produces an incident or a finding | No producer. The definition exists only as prose | Does not exist |
+| Nightly sweep verifies repository visibility | The ratified runner prompt `docs/governance/automation-prompts/runner-v7.snapshot.txt` contained no visibility step (no match for "visibility") | Did not exist |
+| Drift check compares live visibility with the classification | No script in `scripts/` read a repository's visibility for policy comparison. `scripts/ensure-github-repo.ts` checks visibility only for a repository it creates; `scripts/lib/remote-collision.ts` probes existence, not policy | Did not exist |
+| Drift produces an incident or a finding | No producer. The definition existed only as prose | Did not exist |
+
+> **Implementation note (2026-12-07, same day):** all three rows are closed by
+> `T-20261207-002`. `scripts/fleet-visibility-check.ts` performs the comparison and
+> emits the SEV1 / policy-drift / enumeration-shortfall verdicts, and STEP 0b of
+> the runner (`runner-v8.snapshot.txt` + `prompts.manifest.json`) invokes it
+> before the merge sweeps. The table above is kept as the measured pre-landing
+> state the design was written against.
 
 **The split itself is in force.** Measured on 2026-12-07 with
 `gh repo view <owner>/<repo> --json visibility` for all 16 members: the live
@@ -89,10 +97,10 @@ are absent, so they change nothing today and protect against a later recreation.
 Mismatches between the two columns: **0**. The baseline is clean. What is missing
 is the mechanism that would say so tomorrow.
 
-## 3. The gap
+## 3. The gap (state at design time; closed by §4)
 
-The policy defines the comparison but nothing performs it. Four consequences
-follow.
+The policy defined the comparison but nothing performed it. Four consequences
+followed.
 
 1. **Drift is unbounded in time.** A repository flipped to public by accident, by
    a provider-side default, or by a person who did not read the policy stays
@@ -114,10 +122,12 @@ graph has a drift gate, and the template mirror has a parity gate. Repository
 visibility — the decision with the largest blast radius of the four — has a
 paragraph.
 
-## 4. The proposed check
+## 4. The check (implemented 2026-12-07)
 
-This section describes a check that **does not exist**. It is a specification for
-`T-20261207-002`, not a description of running code.
+This section specified a check that did not exist when the design was written.
+It is now implemented as `scripts/fleet-visibility-check.ts` (`T-20261207-002`);
+the subsections below describe the shipped behaviour and name any implementation
+detail the specification left open.
 
 ### 4.1 What it compares
 
@@ -139,13 +149,19 @@ then verify itself.
 
 ### 4.2 Where it runs
 
-- **Nightly**: a named step of the unified 03:00 batch runner (ADR-0105), placed
-  before the merge sweeps so a drifted repository is reported before the runner
-  does anything else. The step name goes into the runner prompt, and the prompt
-  snapshot plus `prompts.manifest.json` are updated in the same change set
-  (ADR-0105's prompt-integrity invariant).
-- **On demand**: from the workspace root, as a plain script invocation, for the
-  owner or any agent to run before a publication decision.
+- **Nightly (implemented)**: STEP 0b of the unified 03:00 batch runner
+  (ADR-0105), placed before the merge sweeps so a drifted repository is reported
+  before the runner does anything else. The step runs
+  `bun scripts/fleet-visibility-check.ts --json`; its definition lives in the
+  runner prompt, and the prompt snapshot (`runner-v8.snapshot.txt`) plus
+  `prompts.manifest.json` were updated in the same change set (ADR-0105's
+  prompt-integrity invariant). `scripts/fleet-visibility-check.ts` was added to
+  `docs/runner-exec-allowlist.json` in the same change set, as the exec-closure
+  check requires.
+- **On demand (implemented)**: from the workspace root, as a plain script
+  invocation, for the owner or any agent to run before a publication decision.
+  `--root <path>` points the check at another checkout; `--json` is the runner
+  contract.
 - **Never in CI for variant projects.** The check is L0-only: a variant project
   has no fleet to classify, and `docs/fleet-membership.json` is never propagated.
 
@@ -163,6 +179,10 @@ repositories would erase the evidence that a flip was needed.
 
 Silence is not a verdict. A run that reports nothing has not run.
 
+Exit-code mapping shipped: `0` clean, `1` DRIFT (SEV1 or policy drift), `2`
+ENUMERATION SHORTFALL only, `3` both classes, `4` usage error. The two non-zero
+classes stay distinct in the output and the summary line.
+
 ### 4.4 How it fails closed
 
 Everything below is an error with a non-zero exit, never a clean result:
@@ -176,8 +196,15 @@ Everything below is an error with a non-zero exit, never a clean result:
 | The member set differs from the expected enumeration (for example, a project is not cloned locally) | `scripts/lib/fleet.ts` derives membership from local directories. A member missing from disk would be skipped silently, which is how a coverage hole looks identical to a clean run |
 | The policy document cannot be read or its tables do not parse | A parse failure must not degrade to "no rows, no mismatches" |
 
+Implementation note: because the derived member set cannot see a directory that
+does not exist, a member missing from disk is detected through the policy side —
+a classified id with no derived member is reported as `row-without-member`
+(enumeration shortfall), which is the design's AC-6 shape. A malformed
+`docs/fleet-membership.json` is likewise an enumeration shortfall.
+
 Verdict mapping, exit codes, and the enumeration shortfall rule are pinned by
-unit tests with an injected probe, so the suite needs no network access.
+unit tests (`tests/unit/fleet-visibility-check.test.ts`) with an injected probe,
+so the suite needs no network access.
 
 ### 4.5 Design decisions and their reasons
 
@@ -195,48 +222,57 @@ unit tests with an injected probe, so the suite needs no network access.
 4. **L0-only, not delivered to templates.** The same reasoning as
    `docs/fleet-membership.json`: a variant project has no fleet to classify.
 
-## 5. Acceptance criteria
+## 5. Acceptance criteria — all met (2026-12-07)
 
 - **AC-1** A live run on 2026-12-07 state reports 6 public / 10 private across 16
-  members and exits 0.
+  members and exits 0. **Met** — live run: `fleet-visibility: CLEAN — 16 members,
+  6 public / 10 private, 0 drift (0 SEV1), 0 enumeration shortfall (exit 0)`.
 - **AC-2** A fixture in which one Private-classified id is observed public exits
   non-zero, prints the SEV1 verdict with the repository id and observation time,
-  and takes no other action.
+  and takes no other action. **Met** — `VC-T2`.
 - **AC-3** A fixture in which one Public-classified id is observed private exits
-  non-zero with the policy-drift verdict and performs no flip.
+  non-zero with the policy-drift verdict and performs no flip. **Met** — `VC-T3`.
 - **AC-4** A fixture with an unprobeable member exits non-zero and reports
-  `unknown` for that member; it does not report the run as clean.
+  `unknown` for that member; it does not report the run as clean. **Met** —
+  `VC-T4`, `CLI-T2`.
 - **AC-5** A fixture with a classification row for a non-member, and a fixture
   with a member that has no row, each exit non-zero with a distinct message.
+  **Met** — `VC-T5`, `VC-T6`.
 - **AC-6** A fixture with a member present in the classification but absent from
   the derived member set (enumeration shortfall, not a mismatch) exits non-zero.
+  **Met** — `VC-T6`.
 - **AC-7** Unit tests cover the comparison and verdict mapping with an injected
-  probe and no network access.
+  probe and no network access. **Met** — `tests/unit/fleet-visibility-check.test.ts`.
 - **AC-8** The script is registered in `scripts/SCRIPTS.md` with its L0/L1
   delivery scope declared, and `bun scripts/verify-scripts.ts --verify` passes.
+  **Met** — registered L0-only.
 - **AC-9** The runner prompt, its snapshot, and `prompts.manifest.json` are
   updated in the same change set that wires the step; the prompt-integrity
-  verifier reports a match.
+  verifier reports a match. **Met in the repository** — `runner-v8.snapshot.txt`
+  and the manifest sha256 landed together. The LIVE store text is updated to v8
+  by the PM after the merge, so the verifier reports `unratified-live-edit`
+  between this landing and that update, as at every prior version bump.
 - **AC-10** The policy document's "Enforcement & Drift Detection" section is
-  updated from "proposed" to "implemented" in the same change set, with the
-  script path named.
+  updated from "not implemented" to "implemented" in the same change set, with
+  the script path named. **Met.**
 
-## 6. Registration status and why it is `proposed`
+## 6. Registration status
 
 The policy half of this design is in force. The owner directive of 2026-12-01 is
 recorded, the policy document exists, and the live organisation matches it on all
-16 repositories today. If the design were only a policy record, `implemented`
-would be correct.
+16 repositories.
 
-The design also specifies the drift check, and that check does not exist. Marking
-the whole spec `implemented` would assert that the enforcement half shipped. It
-has not. The registry therefore carries `proposed`, and this section states which
-half is which. When `T-20261207-002` lands, `spec-register.ts --update
-2026-12-07-fleet-visibility-policy-design --status implemented` closes the gap.
+The enforcement half shipped on 2026-12-07 (`T-20261207-002`):
+`scripts/fleet-visibility-check.ts` implements §4, the runner carries STEP 0b in
+`runner-v8.snapshot.txt`, and the policy document's enforcement section names
+what now runs and on what cadence. The design is registered `implemented`, and
+both halves are now true statements about running code.
 
 ## 7. Out of scope
 
-- Implementing the check. That is `T-20261207-002`.
+- ~~Implementing the check. That is `T-20261207-002`.~~ Closed — the check landed
+  2026-12-07 (`scripts/fleet-visibility-check.ts`). Changes to the check are
+  ordinary script maintenance under the same design.
 - Any change to the six/ten split. The split is an owner decision, taken
   2026-12-01, and is not reopened here.
 - Remediation specifics for any repository. They live in the private record under
@@ -252,10 +288,11 @@ half is which. When `T-20261207-002` lands, `spec-register.ts --update
 | Antigravity (GEMINI.md) | None — same reasoning; the rule binds agents through `docs/governance/`, not through a platform file | N/A |
 | templates/common | None — L0-only. Fleet membership and classification are workspace-root concerns, and `docs/fleet-membership.json` is never propagated | N/A |
 
-Justification for the three "None" verdicts: this change adds a decision record
-and corrects a false enforcement claim. It creates no agent instruction, no
-template content, and no scaffolded behavior. The check specified in §4 is
-L0-only by design, because no variant project has a fleet to classify.
+Justification for the three "None" verdicts: this design adds a decision record,
+corrects a false enforcement claim, and is implemented by one L0 script. It
+creates no agent instruction, no template content, and no scaffolded behavior.
+The check specified in §4 is L0-only by design, because no variant project has a
+fleet to classify.
 
 ## 9. References
 
