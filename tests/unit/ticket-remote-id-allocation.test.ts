@@ -233,7 +233,8 @@ describe("id allocation against origin/main (T-20261207-013)", () => {
     const report = diffTicketStoreAgainstRemote(root);
     expect(report.status).toBe("available");
     expect(report.identity.map((d) => d.id)).toEqual([id(1)]);
-    expect(report.identity[0].localPath.endsWith(`tickets/governance/${id(1)}.yaml`)).toBe(true);
+    // Separator-agnostic: doctor reports the platform path, git reports forward slashes.
+    expect(report.identity[0].localPath.endsWith(join("tickets", "governance", `${id(1)}.yaml`))).toBe(true);
     expect(report.identity[0].remotePath).toBe(`tickets/governance/${id(1)}.yaml`);
     expect(report.contentCount).toBe(0);
   });
