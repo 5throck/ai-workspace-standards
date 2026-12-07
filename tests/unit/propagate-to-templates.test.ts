@@ -2,7 +2,14 @@
  * Tests for propagate-to-templates.ts — isL2DriftEligible() policy and
  * collectDiffsL1L2() filter behavior.
  *
- * @version 1.1.0
+ * @version 1.2.0
+ * v1.2.0 (2026-12-07, T-20261206-006): new describe block pins the v2.24.0
+ *         fence-aware encoding pre-check — a fenced ```ts / ~~~ snippet using the
+ *         nullish-coalescing operator no longer trips the doc-only CP949 `??`
+ *         heuristic, inline spans keep the v2.22.0 behaviour, real prose
+ *         corruption still fails, and an unterminated fence does not swallow the
+ *         rest of the file (spec
+ *         docs/designs/2026-12-07-propagate-encoding-fence-aware-design.md).
  * v1.1.0 (2026-11-06, T-20261106-004 class A): new describe block pins
  *         applyGovernanceTransforms B-A16 — the three L0-only §6 skill rows
  *         (create-variant / promote-variant / simulate-pipeline) are stripped
@@ -137,6 +144,63 @@ describe('checkFileEncoding doc-only ?? x inline-code stripping (v2.22.0)', () =
     const v = checkFileEncoding(f);
     expect(v).toHaveLength(1);
     expect(v[0].count).toBe(1);
+    rmSync(f, { force: true });
+  });
+});
+
+// ── v2.24.0: doc-only ?? heuristic is FENCE-aware (T-20261206-006) ────────────
+
+describe('checkFileEncoding doc-only ?? x fence stripping (v2.24.0)', () => {
+  const tempDir = join(workspaceRoot, 'tests', '.temp');
+
+  function mdWith(body: string): string {
+    mkdirSync(tempDir, { recursive: true });
+    const f = join(tempDir, `enc-fence-${Math.random().toString(36).slice(2)}.md`);
+    writeFileSync(f, body, 'utf-8');
+    return f;
+  }
+
+  test('fenced ```ts block containing the nullish-coalescing operator does NOT flag', () => {
+    const f = mdWith(['# Sample', '', '```ts', "const label = row.label ?? 'standard';", '```', ''].join('\n'));
+    const v = checkFileEncoding(f);
+    expect(v).toEqual([]);
+    rmSync(f, { force: true });
+  });
+
+  test('inline `a ?? b` still does NOT flag (v2.22.0 behaviour preserved)', () => {
+    const f = mdWith('Reads the value via `row.label ?? "standard"` in prose.\n');
+    const v = checkFileEncoding(f);
+    expect(v).toEqual([]);
+    rmSync(f, { force: true });
+  });
+
+  test('~~~ fence with an info string is stripped too', () => {
+    const f = mdWith(['~~~ts', "const label = row.label ?? 'standard';", '~~~', ''].join('\n'));
+    const v = checkFileEncoding(f);
+    expect(v).toEqual([]);
+    rmSync(f, { force: true });
+  });
+
+  test('genuine corruption in prose still flags', () => {
+    const f = mdWith('The em-dash became ?? after the windows pass.\n');
+    const v = checkFileEncoding(f);
+    expect(v).toHaveLength(1);
+    expect(v[0].count).toBe(1);
+    expect(v[0].lineNumbers).toEqual([1]);
+    rmSync(f, { force: true });
+  });
+
+  test('an unterminated fence does NOT swallow the rest of the file', () => {
+    const f = mdWith([
+      '```ts',
+      'const untouched = 1;',
+      '',
+      'The em-dash became ?? after the windows pass.',
+      '',
+    ].join('\n'));
+    const v = checkFileEncoding(f);
+    expect(v).toHaveLength(1);
+    expect(v[0].lineNumbers).toEqual([4]);
     rmSync(f, { force: true });
   });
 });
