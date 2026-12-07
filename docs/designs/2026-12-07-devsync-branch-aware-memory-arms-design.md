@@ -2,7 +2,7 @@
 
 - **Spec id**: `2026-12-07-devsync-branch-aware-memory-arms`
 - **Date**: 2026-12-07
-- **Status**: implemented (2026-12-07; `scripts/dev-sync.ts` v1.64.0 — step 2 legacy same-subject skip and step 6.9 summary-header rewrite)
+- **Status**: implemented (2026-12-07; `scripts/dev-sync.ts` v1.64.1 — step 2 legacy same-subject skip, step 2 fused-adjacency guard, and step 6.9 summary-header rewrite)
 - **Ticket**: T-20261207-017
 - **Owner design**: `docs/designs/2026-12-07-protected-path-memory-carveout-design.md` Amendment 2026-12-07b (same-branch block replacement row)
 - **Implementation**: `scripts/dev-sync.ts` (steps 2 and 6.9), `scripts/SCRIPTS.md`, `tests/unit/dev-sync-rerun-hygiene.test.ts`, `tests/unit/dev-sync-branch-aware-memory-arms.test.ts`
@@ -106,6 +106,29 @@ The replace path remains keyed on the current branch's marker segment (unchanged
 and the owed-block sparing keeps every gate-owed segment verbatim (unchanged). No
 new environment-variable skip exists; both rules are unconditional.
 
+### D5 — Fused adjacency: a segment carrying two markers is never replaced (v1.64.1)
+
+Found while landing this ticket, and it is the same defect class one level down.
+The replace path's segment runs from this branch's marker to the next `\n---\n` or
+EOF. A day log where another branch's marker follows this branch's block with **no**
+separator between them therefore reads as ONE segment — and the replace deleted the
+foreign block.
+
+The shape is not hypothetical: merging `main` into a PR branch concatenates the two
+sides' EOF appends, so the branch's block ends up immediately followed by another
+branch's marker. The next `/sync --conclude-merge` run then replaced the segment and
+dropped `pr/20261207-t014-ticket-close`'s landed block on this very PR; step 3.88
+reported two `dropped-block` findings (its design working as intended, not a false
+positive).
+
+Rule: a segment whose text carries **more than one** `<!-- dev-sync:session branch=`
+marker is not provably this branch's. It is left verbatim, a WARN names the fused
+shape and the `verify-memory.ts --fix-structure` repair, and the run falls through to
+the append path. The replacement summary line gains a `left N fused` field, and the
+all-fused case reports the count before the append line. The healthy-path replace
+(one marker per segment) is byte-identical, and the marker is the only identity the
+guard consults — no separator arithmetic.
+
 ## Alternatives considered
 
 | Alternative | Rejected because |
@@ -135,6 +158,9 @@ for both arms:
 - **BA-T5** end-to-end `/sync`-shaped sequence (step 2 then step 6.9) on a shared
   day log: own summary carries the final message, foreign block byte-identical,
   gate green.
+- **BA-T6** fused adjacency (v1.64.1): this branch's block immediately followed by
+  a foreign marker with no separator — the foreign block survives byte-identically,
+  the original segment is left verbatim, and the run appends.
 
 ## Residual risk
 
@@ -146,3 +172,8 @@ for both arms:
 - The step-6.9 skip leaves this run's block summary at the step-1 message while the
   commit/PR carry the re-derived message. The divergence is logged and confined to
   the memory log; the alternative (rewriting a foreign block) is the defect.
+- A fused segment is now preserved rather than repaired in place, so the day log
+  stays structurally malformed until `verify-memory.ts --fix-structure` runs. That
+  is deliberate: an automatic in-place split from a writer that cannot prove the
+  boundary would be a second unreviewed block edit, and the gate's Arm B reports
+  the defect either way.

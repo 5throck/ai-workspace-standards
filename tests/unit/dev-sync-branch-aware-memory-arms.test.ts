@@ -364,6 +364,34 @@ describe('dev-sync 1.64.0 BA: branch-aware memory arms (T-20261207-017)', () => 
     ).toEqual([]);
   });
 
+  test('BA-T6: fused adjacency — a foreign marker directly after our block is never swallowed', () => {
+    const repo = makeScratchRepo('ba-t6', OWN);
+    const foreign = sessionBlock(FOREIGN, SHARED_SUBJECT);
+    const own = sessionBlock(OWN, 'chore: run one');
+    // The merge-produced shape: our marker-block immediately followed by the
+    // foreign marker with NO '---' separator between them (observed live on
+    // PR #2470). A separator-terminated segment scan reads this as ONE segment
+    // and the replace would delete the foreign block.
+    writeDayLog(repo, `${own}${foreign}\n`);
+
+    const result = runStep2(repo, 'chore: run two');
+
+    expect(result.exitCode).toBe(0);
+    const content = readDayLog(repo);
+    // The foreign block survives byte-identically.
+    expect(content).toContain(foreign);
+    expect(summaryOf(content, FOREIGN)).toBe(SHARED_SUBJECT);
+    expect((content.match(/<!-- dev-sync:session branch=pr\/20261207-exec-closure-merge-gate -->/g) ?? []).length).toBe(1);
+    // Our original (fused) block is left verbatim too — nothing destroyed — and
+    // the run falls through to the append path with a fresh block.
+    expect(content).toContain(own);
+    expect(content).toContain('chore: run two');
+    expect((content.match(new RegExp(`<!-- dev-sync:session branch=${OWN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} -->`, 'g')) ?? []).length).toBe(2);
+    expect(result.stdout).toContain("fuse another branch's marker");
+    expect(result.stdout).toContain('union-gate-owed or fused — appending a fresh block');
+    expect(result.stdout).not.toContain('collapsed 1 stray');
+  });
+
   test('BA-T5: /sync-shaped sequence — own summary re-derived, foreign block byte-identical, gate green', async () => {
     const repo = makeScratchRepo('ba-t5', OWN);
     const foreign = sessionBlock(FOREIGN, SHARED_SUBJECT);

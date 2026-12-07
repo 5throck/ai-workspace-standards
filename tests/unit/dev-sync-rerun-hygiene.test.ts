@@ -660,7 +660,7 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
     // the single same-branch segment is owed → all-owed fall-through appended
     // the fresh block (the sparing DIM line itself is DL-T3's pin, where a
     // spared segment coexists with a replaced draft)
-    expect(result.stdout).toContain("union-gate-owed — appending a fresh block");
+    expect(result.stdout).toContain("union-gate-owed or fused — appending a fresh block");
 
     // the full no-deadlock chain, end-to-end: the restored block satisfies the
     // repair predicate and the gate tiers the group repaired-at-head
@@ -734,7 +734,7 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
 
     // the replace path never ran — the fall-through logged the append
     expect(result.stdout).not.toContain('replaced the dev-sync block');
-    expect(result.stdout).toContain('union-gate-owed — appending a fresh block');
+    expect(result.stdout).toContain('union-gate-owed or fused — appending a fresh block');
     const content = readDayLog(repo);
     expect(content.includes(owed)).toBe(true); // nothing destroyed
     expect(content.split('chore: fresh sync run subject').length - 1).toBe(1); // fresh appended

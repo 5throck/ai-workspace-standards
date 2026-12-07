@@ -108,7 +108,9 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // v1.64.0 (2026-12-07, T-20261207-017, spec
     // 2026-12-07-devsync-branch-aware-memory-arms-design): steps 2 and 6.9
     // address a session block by its branch marker — pin moved.
-    expect(src).toMatch(/@version 1\.64\.0/);
+    // v1.64.1 (2026-12-07, T-20261207-017 follow-up): step 2's fused-adjacency
+    // guard — pin moved.
+    expect(src).toMatch(/@version 1\.64\.1/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });
