@@ -294,6 +294,58 @@ jobs:
         # when nothing applies, so a stale matrix entry cannot fail the run.
         run: bun scripts/test-runner.ts all --os-scope specific
 
+  # App build gate (T-20261208-001, T-20261208-002). Until this job landed, no
+  # shared job ran a bundler, so a broken Vite build could merge. Both steps are
+  # guarded by hashFiles, so a repository without an app surface skips them and
+  # pays only checkout + toolchain. Installs are frozen (deterministic) and need
+  # the dependency fetch only — no network service, no browser, no flaky step.
+  app-build:
+    name: App Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: echo "bun=$(node -p "require('./toolchain.json').bun")" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.toolchain.outputs.bun }}
+
+      # co-design: playground/ (prebuild compiles tokens.json, then vite build).
+      - name: Build playground
+        if: ${{ hashFiles('playground/package.json') != '' }}
+        working-directory: playground
+        shell: bash
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      # co-game and any projects/<app>/ layout: install, then the app's own build
+      # script. The portal declares a `build:games` pre-step (it bundles the three
+      # games into public/games/), so run that first when the script exists.
+      - name: Build project apps
+        if: ${{ hashFiles('projects/*/package.json') != '' }}
+        shell: bash
+        run: |
+          for manifest in $(find projects -mindepth 2 -maxdepth 2 -name package.json | sort); do
+            dir=$(dirname "$manifest")
+            echo "::group::Building $dir"
+            cd "$dir"
+            bun install --frozen-lockfile
+            if grep -q '"build:games"' package.json; then
+              bun run build:games
+            fi
+            bun run build
+            cd - >/dev/null
+            echo "::endgroup::"
+          done
+
   # PROJECT-JOBS-BEGIN
   # Project-local jobs go here. upgrade-project preserves this region; it is validated, not trusted.
   # Project-owned test jobs for other stacks (Python/pytest, setup-python, etc.) belong here too.

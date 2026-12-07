@@ -211,7 +211,7 @@
   },
   "service_declarations": {
     "ci_build": {
-      "reason": "The shared templates/common CI runs the documentation audit, dependency audit, secret scan, and unit tests, but no job builds the apps under projects/ or projects/portal. Build and test commands are documented in docs/operations.md. The CI app-build gap is tracked in T-20261208-002."
+      "reason": "App build gate: the shared templates/common CI runs a template-owned 'App Build' job that installs every projects/* app with a frozen lockfile, runs build:games first when declared (portal), then bun run build. The CI build half of T-20261208-002 is closed 2026-12-08; the Canvas accessibility baseline half stays open. Build and test commands are documented in docs/operations.md."
     },
     "observability": "static",
     "i18n": "Intentionally single-language English for the reference games and the portal. The i18n-specialist is available for localized derivatives. See docs/accessibility.md section 5.",
