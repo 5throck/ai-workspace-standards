@@ -109,6 +109,7 @@ manifest-declared `k-law`: seeded while the other five are gated).
 | `scripts/upgrade-project.ts` | Modified | hoisted registry read; `WORKSPACE` gate before the tombstone guard; loud SKIP + INFO decision row |
 | `scripts/helpers/prune-country-scoped-assets.ts` | Modified | record pruning alongside the skill; manifest KEEP for skill + record |
 | `scripts/l3-to-variant-pipeline.ts` | Modified | PHASE 2.5 matches the lifecycle record path |
+| `scripts/helpers/scaffold-markers.ts` | Modified | `pruneRegionNeutral` models the record prune so the derived scaffold delivery stays exact (Test 26) |
 | `scripts/SCRIPTS.md` | Modified | version rows + new lib row |
 | `tests/unit/country-scoped-skill-records.test.ts` | New | 7 cases |
 | `tests/unit/upgrade-country-skill-records.test.ts` | New | 3 cases |
