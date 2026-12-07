@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "bun src/server.ts",
     "start": "bun src/server.ts",
+    "backup": "bun scripts/backup.ts",
+    "prune-verifications": "bun scripts/prune-verifications.ts",
     "test": "cd ../.. && bun test tests/unit/co-workspace-",
     "typecheck": "tsc --noEmit"
   },
