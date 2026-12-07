@@ -10,7 +10,7 @@
 
 This document is the authoritative visibility policy for the 16 template-fleet repositories. It establishes the 6-repository public whitelist and the 10-repository private set following the 2026-12-01 fleet exposure sweep and post-public audit, and defines the governance rules for visibility transitions, remediation prerequisites, and the visibility drift rule. The drift check that verifies the tables nightly is implemented and named in [Enforcement & Drift Detection](#enforcement--drift-detection).
 
-> **Relationship to `docs/fleet-membership.json`**: `docs/fleet-membership.json` uses an exclusion-only schema (`{ version, excluded[] }`) consumed by `scripts/lib/fleet.ts` to derive the 16 active fleet members from `Projects/co-*`. Per-repository visibility classifications live here rather than in `docs/fleet-membership.json`.
+> **Relationship to `docs/fleet-membership.json`**: `docs/fleet-membership.json` uses an exclusion-only schema (`{ version, excluded[] }`) consumed by `scripts/lib/fleet.ts` to derive the 16 active fleet members from `Projects/co-*`. Derivation is structural on two levels: a directory whose `.git` is a FILE is a linked git worktree (or a submodule checkout) of another repository, never an independent project, so it is skipped and reported by `fleet-list.ts` instead of counted (design `2026-12-07-fleet-worktree-exclusion-design`, `T-20261207-020`). Per-repository visibility classifications live here rather than in `docs/fleet-membership.json`.
 
 ---
 
