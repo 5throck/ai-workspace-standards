@@ -1,5 +1,10 @@
 #!/usr/bin/env bun
-// @version 2.0.0
+// @version 2.0.1
+// v2.0.1 (2026-12-07, CodeQL js/regex-injection): the two dynamic RegExp
+//          constructions (variant-membership match from the CLI argument; env-key
+//          value extraction) are replaced with plain line parsing. No behavior
+//          change — the same strings match — and the CLI argument can no longer
+//          reach a compiled pattern.
 // v2.0.0 (2026-12-07, T-20261005-022 — spec
 //          docs/designs/2026-12-07-stable-operational-readiness-design.md; ADR-0099
 //          Amendment 1): "status: stable" gets an operational definition and a
@@ -67,7 +72,7 @@ import { spawnSync } from "node:child_process";
 import { listFleetProjects } from "./lib/fleet.ts";
 import { PLATFORM_MIRROR_DIRS } from "./lib/platforms.ts";
 
-export const SCRIPT_VERSION = "2.0.0";
+export const SCRIPT_VERSION = "2.0.1";
 export const READINESS_AMENDMENT_DATE = "2026-12-07";
 export const READINESS_SCHEMA_VERSION = 1;
 
@@ -214,10 +219,12 @@ export function frontmatterField(text: string, key: string): string | null {
   const end = text.indexOf("\n---", 3);
   if (end === -1) return null;
   const fm = text.slice(3, end);
-  const re = new RegExp(`^${key}:\\s*(.+)$`, "m");
-  const m = fm.match(re);
-  if (!m) return null;
-  return m[1].trim().replace(/^["']|["']$/g, "");
+  const line = fm.split("\n").find((l) => l.startsWith(`${key}:`));
+  if (!line) return null;
+  return line
+    .slice(key.length + 1)
+    .trim()
+    .replace(/^["']|["']$/g, "");
 }
 
 /** Headings of a markdown document, lowercased (for topic coverage checks). */
@@ -510,7 +517,8 @@ export function findRepresentativeProject(fleetRoot: string | null, variant: str
     .map((p) => (path.isAbsolute(p) ? p : path.join(fleetRoot, p)));
   const declares = (p: string): boolean => {
     const txt = readTextOrNull(path.join(p, "template-version.txt")) ?? "";
-    return new RegExp(`^variant=${variant}$`, "m").test(txt);
+    // Line equality, never a RegExp built from the CLI argument (CodeQL js/regex-injection).
+    return txt.split("\n").some((line) => line.trim() === `variant=${variant}`);
   };
   const exact = members.find((p) => path.basename(p) === variant);
   if (exact && declares(exact)) return exact;
@@ -1101,7 +1109,13 @@ function evaluateServiceSection(ctx: VariantContext): { bearing: boolean; marker
         .join("\n");
       for (const k of secretKeys) {
         const value = envFiles
-          .map((f) => (readTextOrNull(f) ?? "").match(new RegExp(`^${k}=(.+)$`, "m"))?.[1] ?? "")
+          .map((f) => {
+            const line = (readTextOrNull(f) ?? "")
+              .split("\n")
+              .map((l) => l.trim())
+              .find((l) => l.startsWith(`${k}=`));
+            return line ? line.slice(k.length + 1).trim() : "";
+          })
           .find((v) => v && v.length >= 8 && !/^\$|your_|placeholder|change_?me/i.test(v));
         if (value && bundleText.includes(value))
           problems.push(`secret value for ${k} present in built assets (${path.relative(ctx.dir, bd)})`);
