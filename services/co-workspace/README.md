@@ -12,6 +12,23 @@ admin-issued temporary passwords, an admin panel (stats, users, audit), and
 **docker isolation** (opt-in via the socket override) — each agent turn runs in an ephemeral sibling container that mounts
 only that team's files. See [Security model](#security-model).
 
+## Operational readiness
+
+The service is operated from the workspace checkout. These documents are the operating
+record; the commands in them exist in this repository, and gaps are labelled as gaps.
+
+| Document | Covers |
+|---|---|
+| [`docs/operator-runbook.md`](docs/operator-runbook.md) | Start/stop, health, deploy, upgrade, rollback, credential rotation, logs, incidents, known limitations |
+| [`docs/backup-restore.md`](docs/backup-restore.md) | The two main stores and the other persistent data, the manual backup procedure, retention policy, restore procedure, recorded restore test (2026-12-08) |
+| [`docs/migrations.md`](docs/migrations.md) | users.db v1-v4 and registry.db v5, the one-way steps, the downgrade guard, upgrade and rollback posture |
+| [`docs/data-handling.md`](docs/data-handling.md) | Data classes in the stores, retention as implemented, deletion path, erasure procedure |
+| [`docs/auth.md`](docs/auth.md) | Sign-in, sessions, API keys, admin rules, the Google SSO contract (state/PKCE/verified-email linking) and its failure modes |
+| [`docs/user-guide.md`](docs/user-guide.md) · [`docs/user-guide_ko.md`](docs/user-guide_ko.md) | The non-developer guide to the web app: sign-in, teams, chat, account settings |
+
+Readiness is measured by `bun scripts/validate-variant-readiness.ts --workspace-service`
+(W1-W8; report-only at the workspace root today).
+
 ## How it works — teams
 
 - A **team** = one agent workspace for one user and one variant (one `templates/co-*`).
@@ -63,7 +80,9 @@ only that team's files. See [Security model](#security-model).
   verification mail (dev mailer → outbox dir) activates it and the raw email is dropped —
   only a SHA-256 hash is kept for uniqueness. The same privacy invariant covers later
   email changes (see below), so the signup notices stay true.
-- **Sign-in** issues an HttpOnly session cookie (hashed server-side, 7-day TTL).
+- **Sign-in** issues an HttpOnly session cookie (hashed server-side; 24 h absolute TTL and
+  4 h idle by default, `CO_WORKSPACE_SESSION_TTL_HOURS` / `_SESSION_IDLE_HOURS`). The full
+  contract is in [`docs/auth.md`](docs/auth.md).
 - **Password change** (self-service) requires the current password; other sessions are
   invalidated. **Admin reset** issues a one-time **temp password** (15 min) — shown once
   with a Copy button — which forces a password change at first sign-in.
@@ -322,6 +341,11 @@ docker compose build && docker compose up -d
 # serves http://127.0.0.1:9030 — bootstrap the admin with CO_WORKSPACE_ADMIN_EMAIL if needed
 ```
 
+Operating a deployment (start/stop, upgrade, rollback, credential rotation, logs, incidents)
+is documented in [`docs/operator-runbook.md`](docs/operator-runbook.md). Back up the data
+dir before any upgrade: [`docs/backup-restore.md`](docs/backup-restore.md). Store migrations
+are one-way: [`docs/migrations.md`](docs/migrations.md).
+
 - The image is based on the official `nousresearch/hermes-agent` image (hermes + python)
   with bun + the gateway server added; **one image serves both roles** — the gateway
   container and the per-turn docker-isolation runtime (`CO_WORKSPACE_RUNTIME_IMAGE`).
@@ -395,9 +419,11 @@ source only, not `node_modules`.
   `X-Forwarded-For`), and logins are additionally limited per login ID. Behind Docker's
   bridge NAT all direct clients share one socket IP, so the per-IP limit is effectively
   global unless a reverse proxy is trusted via `CO_WORKSPACE_TRUST_PROXY=true`.
-- **PII** — raw emails live ≤24 h in a pending-verification row and are then dropped;
-  accounts keep only a SHA-256 email hash. Admins can rename users but cannot read or
-  set their email.
+- **PII** — raw emails live in a pending-verification row while verification is outstanding
+  (24 h logical expiry, deleted on successful verification) and in the mail outbox; accounts
+  keep only a SHA-256 email hash. Abandoned pending rows are not swept automatically - see
+  [`docs/data-handling.md`](docs/data-handling.md) for the retention table and the gap.
+  Admins can rename users but cannot read or set their account email.
 - **Non-root gateway** — the gateway container runs as uid:gid 10000:10000 (matching the
   sibling turn containers, so files it creates are already owned by the turn user) with
   `no-new-privileges` and all capabilities dropped. Override with `CO_WORKSPACE_GATEWAY_UID`
