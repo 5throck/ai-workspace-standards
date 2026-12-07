@@ -12,7 +12,7 @@ The propagation stage is **complete**. It ran on 2026-12-05 (six public fleet me
 
 Every fleet member carries the CodeQL-remediated content of all three Phase-1 PRs, and **0 open Code scanning alerts remain on any of the 13 analysed public repositories** — at every severity, not only the error bar §4.1 sets.
 
-One outcome does not match the design's prescribed remedy and is filed as a follow-up: `Humanize` closed its clear-text-storage class with an accepted-risk dismissal rather than the §5.5 persistence change, and §10 Q3 defers that choice to the owner (`T-20261207-012`).
+One outcome did not match the design's prescribed remedy: `Humanize` closed its clear-text-storage class with an accepted-risk dismissal rather than the §5.5 persistence change. The owner ruled on 2026-12-07 (`T-20261207-012`) that accepted risk is **not** an admissible disposition for that class and that the §5.5 remedy applies — design §5.5 Amendment 1, §10 Q3 resolved — so the persistence change is carried by `T-20261207-014`. The measured state below is unchanged (no alert is open anywhere); the difference is that this one class is no longer signed off.
 
 ## 1. What had to propagate
 
@@ -73,7 +73,7 @@ The differing files are the same three classes in every project, and **none of t
 | co-news | 2026-12-07 | 0 | 3 | 22 | 3 | Fixed by #46 |
 | co-safety | 2026-12-07 | 0 | 3 | 25 | 6 | Fixed by #265 |
 | co-abap-plugin | 2026-12-05 | 0 | 3 | 19 | 0 | Delivered on its own default branch (non-member) |
-| Humanize | 2026-12-06 | 0 | 2 | 4 | 1 | Fixed by #33; 1 accepted-risk dismissal → `T-20261207-012` |
+| Humanize | 2026-12-06 | 0 | 2 | 4 | 1 | Fixed by #33; clear-text-storage dismissal **rejected** by owner ruling 2026-12-07 → persistence change `T-20261207-014` |
 | QuickDL | 2026-12-05 | 0 | 3 | 23 | 4 | Fixed by #67 |
 | setup | 2026-12-06 | 0 | 0 | 6 | 0 | Fixed by #34 |
 | multi-agent-harness-handbook | 2026-12-06 | 0 | 2 | 10 | 1 | Fixed by #186 |
@@ -81,7 +81,7 @@ The differing files are the same three classes in every project, and **none of t
 
 Two public repositories under the org carry no Code scanning analysis at all (`5throck`, `artex-global`) and therefore have no alert obligation. Every public repository named in design §4.2 is in the table above.
 
-Every dismissal except one is a **true false-positive** with a substantive rationale recorded on the alert — the three recurring classes are the per-line memory-marker check, a same-origin `.html` target built from internal inputs, and positional child-process argument passing. The exception is the `Humanize` clear-text-storage class, dismissed as accepted risk rather than as a false positive (§4.2 of the design prescribes a persistence change there), which is why the follow-up exists.
+Every dismissal except one is a **true false-positive** with a substantive rationale recorded on the alert — the three recurring classes are the per-line memory-marker check, a same-origin `.html` target built from internal inputs, and positional child-process argument passing. The exception is the `Humanize` clear-text-storage class, dismissed as accepted risk rather than as a false positive (§4.2 of the design prescribes a persistence change there); the owner rejected that acceptance on 2026-12-07, so the class is carried by `T-20261207-014` and is not signed off by this report.
 
 ## 4. Delivery path — upgrade, not hand edit
 
@@ -99,7 +99,7 @@ Criterion (b) holds: the fixed patterns live in `templates/**` (verified — the
 
 | Criterion | State | Basis |
 |---|---|---|
-| (a) each public consumer in §4.2 carries a written outcome | **Met** | §3 table: 7 fix PRs merged, `setup` and both handbooks fixed, `Humanize` one false positive plus one accepted-risk dismissal carried to `T-20261207-012` |
+| (a) each public consumer in §4.2 carries a written outcome | **Met** | §3 table: 7 fix PRs merged, `setup` and both handbooks fixed, `Humanize` one false positive plus one dismissal the owner has since **rejected** — the alternative disposition is carried by `T-20261207-014`, so this criterion holds on the written outcome while the class itself stays open |
 | (b) fleet delivery through upgrade or project-resync | **Met** | §4; template copies verified |
 | (c) §4.1 error-severity bar re-measured and recorded | **Met** | `ai-workspace-standards` 0 open, 18 error-class alerts closed; 0 error-class alerts open on any public repository |
 | (d) spec registry moves to `implemented` when (a)-(c) hold | **Met by this change** | `2026-12-05-code-scanning-remediation-design` registered `implemented` |
@@ -108,7 +108,7 @@ Criterion (b) holds: the fixed patterns live in `templates/**` (verified — the
 
 | # | Residual | Reason |
 |---|---|---|
-| 6.1 | `Humanize` clear-text-storage disposition | Owner-level risk acceptance recorded on the alert; design §10 Q3 defers the choice. `T-20261207-012` |
+| 6.1 | `Humanize` clear-text-storage disposition | Was an owner-level risk acceptance on the alert; the owner **rejected** it on 2026-12-07 (`T-20261207-012`), design §5.5 Amendment 1 is now normative for the class and §10 Q3 is resolved. The persistence change is `T-20261207-014`; no alert re-opens, so this is a signed-off-but-unfixed class, not a measurement gap |
 | 6.2 | `co-abap-plugin` at template `0.32.2` with the pre-remediation `lifecycle-sync-audit.ts` | Not a fleet member (`docs/fleet-membership.json`); clean alert surface; no delivery obligation under this design |
 | 6.3 | Fleet script drift beyond the CodeQL set (index docs, `0.33.0` → `0.33.1` content) | Unrelated to this design; `fleet-script-parity` reports it, and the undelivered-script class is `T-20261207-009` / `T-20261206-008` |
 | 6.4 | `co-develop`, `co-security` working trees are dirty in this checkout | Unrelated local files (`.claude/settings.json`, `.mcp.json`, trail hook). Their `origin/main` carries the remediated files; no delivery was needed and no project was touched |
@@ -120,4 +120,4 @@ Criterion (b) holds: the fixed patterns live in `templates/**` (verified — the
 | Delivered-file parity (52 template-side files × 15 fleet members) | Applicable 25–38 per project; every difference is an index doc or a later template-side change; 0 missing remediations |
 | `gh api repos/5throck/<repo>/code-scanning/alerts?state=open` (13 analysed public repositories) | 0 alerts, every severity |
 | `gh api repos/5throck/<repo>/code-scanning/analyses?per_page=1` | Latest default-branch analysis 2026-12-05 → 2026-12-07, i.e. after the fixes landed |
-| Dismissal comments (43 across the fleet) | 42 true false-positive with rationale; 1 accepted-risk (`Humanize`) → follow-up filed |
+| Dismissal comments (43 across the fleet) | 42 true false-positive with rationale; 1 accepted-risk (`Humanize`), later rejected by owner ruling 2026-12-07 → persistence change `T-20261207-014` |

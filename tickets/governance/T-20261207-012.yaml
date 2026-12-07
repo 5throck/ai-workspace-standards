@@ -19,13 +19,64 @@ description: >-
   accepted state, or implement one of the §5.5 persistence options in a Humanize
   PR. No further alert work is needed until that ruling lands. Wording rule
   (ADR-0110): repository name and rule class only.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-07T14:00:39.145+09:00'
 history:
   - at: '2026-12-07T14:00:39.145+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T15:51:28.015+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T15:51:31.029+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T15:51:56.247+09:00'
+    from: review
+    to: done
+result: >-
+  Ruling: REPLACE, not ratify. The disposition was accepted risk (won't fix),
+  which design §7 A1 never allowed; evidence shows the flagged sink persists a
+  user-owned authentication secret in durable client storage, so §5.5's remedy
+  applies rather than a risk acceptance. Design §5.5 Amendment 1 states the
+  ruling and the class rule (option 3: session-memory secret, no secret in the
+  durable browser record, the application's existing local server-side store as
+  durability, scrub-on-load, user-facing copy updated in the same change) and
+  the named condition under which an accepted-risk disposition remains
+  admissible — a stored value that cannot authenticate to any service is a true
+  false positive, dismissed as such, never as won't fix. §10 Q3 resolved (the
+  earlier sessionStorage recommendation is withdrawn as adding client-side
+  exposure without adding a capability). No project code touched: workspace
+  boundary held, the change is T-20261207-014.
 error: null
 fingerprint: sha256:cbc116082a7bc41ee5f950ca6a8ee0ff58d5d2e393db0f6412d3b866496d5aff
+evidence:
+  - >-
+    Alert state: repos/5throck/Humanize code-scanning alert #4 —
+    state=dismissed, dismissed_reason=won't fix,
+    dismissed_at=2026-12-05T09:08:59Z, dismissed_by=5throck,
+    security_severity_level=high.
+  - >-
+    Flagged code read at the alert's instance location: the settings-persistence
+    call serialises the LLM config object, which carries the user-supplied
+    provider key, into a durable browser record and reads it back at boot. The
+    same file sends no auth header when the key field is empty and the local
+    server substitutes its own stored value, so the browser copy adds no
+    durability the documented flow needs.
+  - >-
+    Design amended: docs/designs/2026-12-05-code-scanning-remediation-design.md
+    — §5.5 Amendment 1 added (ruling, rationale reading, five-part remedy, named
+    condition), §10 Q3 resolved, §0 item 5 and §9 updated, header status line
+    updated.
+  - >-
+    Report updated: docs/reports/2026-12-07-codeql-propagation-verification.md —
+    Humanize row in §3, AC (a) basis in §5, residual 6.1, dismissal-evidence
+    row, verdict paragraph.
+  - >-
+    Follow-up implementation ticket T-20261207-014 filed (Humanize project PR;
+    no root or templates/ files in that session).
+  - >-
+    Gates: bun scripts/audit.ts PASS; bun scripts/audit.ts --spec-check PASS;
+    bun scripts/verify-adr-governance.ts --strict exit 0 (9 legacy-metadata
+    WARN, 0 strict-blocking).
