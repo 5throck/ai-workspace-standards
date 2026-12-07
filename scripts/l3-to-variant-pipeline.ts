@@ -14,7 +14,7 @@
  * @version 1.23.4
  * @phase: Complete pipeline orchestration
  *
- * v1.23.4 (2026-12-07, T-20261207-020): PHASE 2.5 also excludes the country-scoped
+ * v1.23.4 (2026-12-07, T-20261207-021): PHASE 2.5 also excludes the country-scoped
  *          skill's per-skill lifecycle record (docs/lifecycle/skills/<name>.md) from
  *          keepInVariant — same registry, same unit as the skill directory; a record
  *          must not fork into a variant template whose projects never receive the skill.
@@ -563,7 +563,7 @@ function matchCountryScopedSkill(targetPath: string, scopedSkills: Set<string>):
       normalized.startsWith(`.agents/skills/${name}/`) ||
       normalized.startsWith(`.codex/skills/${name}/`) ||
       normalized.startsWith(`.hermes/skills/${name}/`) ||
-      // v1.23.4 (T-20261207-020): the per-skill lifecycle record is the same
+      // v1.23.4 (T-20261207-021): the per-skill lifecycle record is the same
       // country-scoped unit as its skill directory — a draft's record must not
       // fork into a variant template where every project of that variant then
       // inherits a record for a skill it may never receive.

@@ -1,5 +1,5 @@
 /**
- * Country-scoped skill LIFECYCLE RECORD gating (T-20261207-020)
+ * Country-scoped skill LIFECYCLE RECORD gating (T-20261207-021)
  * @version 1.0.0
  *
  * The skill directories of a registry-listed country-scoped skill are pruned for a

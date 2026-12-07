@@ -4,7 +4,7 @@
 - **Status:** Implemented
 - **Date:** 2026-12-07
 - **Scope:** `scripts/upgrade-project.ts` (L0), `scripts/helpers/prune-country-scoped-assets.ts` (L0), `scripts/lib/country-scoped-skill-records.ts` (L0, new), `scripts/l3-to-variant-pipeline.ts` (L0) + `tests/unit/country-scoped-skill-records.test.ts`, `tests/unit/upgrade-country-skill-records.test.ts` (L0-only)
-- **Related:** registry `docs/workspace-schema.json` → `country_scoped_assets.skills`; ADR-0057/0058; `T-20261207-020` (defect fix); prior passes `docs/designs/2026-10-05-country-prune-context-scrub-design.md`, `docs/designs/2026-11-14-country-scoped-agents-registry-and-prune-design.md`
+- **Related:** registry `docs/workspace-schema.json` → `country_scoped_assets.skills`; ADR-0057/0058; `T-20261207-021` (defect fix); prior passes `docs/designs/2026-10-05-country-prune-context-scrub-design.md`, `docs/designs/2026-11-14-country-scoped-agents-registry-and-prune-design.md`
 
 ## Summary
 
@@ -59,7 +59,7 @@ delivery path:
   `{skill, scopedCountry, rel}` for every registry skill where
   `isPrunedForCountry(targetCountry, scopedCountry)` AND the skill is not manifest-declared.
 
-Upgrade (`v1.136.0`): the registry read is hoisted above `TEMPLATE TREE SYNC`; the
+Upgrade (`v1.137.0`): the registry read is hoisted above `TEMPLATE TREE SYNC`; the
 `WORKSPACE` branch checks the withheld-record map **before** the tombstone guard (the
 tombstone guard is where the six ERROR rows were born), prints
 `SKIP docs/lifecycle/skills/<name>.md (KR-scoped skill lifecycle record — skill '<name>',
@@ -113,4 +113,4 @@ manifest-declared `k-law`: seeded while the other five are gated).
 | `scripts/SCRIPTS.md` | Modified | version rows + new lib row |
 | `tests/unit/country-scoped-skill-records.test.ts` | New | 7 cases |
 | `tests/unit/upgrade-country-skill-records.test.ts` | New | 3 cases |
-| `tickets/governance/T-20261207-020.yaml` | New | defect record, closed in the same PR |
+| `tickets/governance/T-20261207-021.yaml` | New | defect record, closed in the same PR |

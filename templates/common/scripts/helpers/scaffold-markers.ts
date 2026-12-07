@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 /**
  * Shared Scaffold Delivery Contracts
- * @version 1.10.6
- * v1.10.6 (2026-12-07, T-20261207-020): comment-only note alignment (no behavior change).
- * v1.10.5 (2026-12-07, T-20261207-020): pruneRegionNeutral also models the country-scoped
+ * @version 1.10.7
+ * v1.10.7 (2026-12-07, T-20261207-021): comment-only ticket-citation alignment (no behavior change).
+ * v1.10.6 (2026-12-07, T-20261207-021): comment-only note alignment (no behavior change).
+ * v1.10.5 (2026-12-07, T-20261207-021): pruneRegionNeutral also models the country-scoped
  *          skill LIFECYCLE RECORD prune (docs/lifecycle/skills/<name>.md follows its pruned
  *          skill, prune-country-scoped-assets v0.7.0) so the derived region-neutral delivery
  *          matches a real scaffold again (Test 26 delivery-derivation parity).
@@ -583,7 +584,7 @@ function pruneRegionNeutral(rels: Set<string>, workspaceRoot: string): void {
         if (rel.startsWith(`${base}/${name}/`)) rels.delete(rel);
       }
     }
-    // v1.10.5 (T-20261207-020): the per-skill lifecycle record follows its pruned
+    // v1.10.5 (T-20261207-021): the per-skill lifecycle record follows its pruned
     // skill (prune-country-scoped-assets v0.7.0), so a region-neutral scaffold no
     // longer receives docs/lifecycle/skills/<name>.md for a country-scoped skill.
     for (const name of prunedSkillNames) {
