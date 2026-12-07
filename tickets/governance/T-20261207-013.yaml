@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: T-20261207-013
+kind: manual
+title: >-
+  Ticket id allocation races across concurrent sessions — four collisions in one
+  day, and an adopted id can be reissued
+priority: normal
+description: >-
+  Today's evidence — four id collisions in one day. (1) T-20261206-003 was
+  allocated twice: a ticket-gate soak decision took it on main while a battery
+  ticket was being written as 003; the battery ticket became 008. (2)
+  T-20261206-004/-005 existed only as untracked files in a shared checkout and
+  were later renumbered to 006/007, which then collided with another session's
+  prompt-integrity tickets. (3) T-20261207-002 was taken by the fleet-visibility
+  ticket on main while a second PR re-minted 002 and had to become 003, which
+  collided again and became 007. (4) T-20261207-008 was allocated by
+  verify-prompt-integrity in a lagging checkout, adopted and closed on main by
+  PR #2446, and then re-allocated as 008 by a different session working from an
+  older tree. Root cause: ids are minted from whichever ticket-store view the
+  local checkout has; a checkout behind origin/main does not see ids already
+  landed, and adopting (moving) a ticket into a PR frees its number again in the
+  tree it left. ticket.ts create performs a candidate-existence check against
+  the local store only. Proposed fixes to design (pick one in a design doc, do
+  not implement here): (a) allocate against origin/main's tracked store (fetch
+  the remote tree and include its max/ids before minting); (b) reserve the id by
+  pushing a stub row before filling it, so the number is claimed on the remote
+  first; (c) make create refuse an id that exists on origin/main even when
+  absent locally, with a --reallocate path; (d) let the doctor detect an id that
+  exists with different content on origin/main (the existing duplicate check
+  compares local stores only). Acceptance: a fixture whose local store lags
+  origin/main cannot mint an id already on origin/main; two concurrent creates
+  from separate worktrees yield distinct ids; adopting a ticket into an open PR
+  does not make its id reissuable while the PR is open; ticket.ts doctor reports
+  a cross-checkout content divergence for the same id. Day's PRs where useful:
+  #2446, #2451, #2428, #2437, #2440. Four renumbers cost landing time but no
+  data loss.
+status: backlog
+attempts: 0
+created_at: '2026-12-07T15:04:02.424+09:00'
+history:
+  - at: '2026-12-07T15:04:02.424+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:deac0024219105bc04bb5028f902dc07176324e7ff6494936821db31483e03de
