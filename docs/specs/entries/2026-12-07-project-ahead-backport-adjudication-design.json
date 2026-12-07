@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-07-project-ahead-backport-adjudication-design",
+  "title": "project ahead backport adjudication design",
+  "file": "docs/designs/2026-12-07-project-ahead-backport-adjudication-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-07",
+  "last_updated": "2026-12-07",
+  "review_notes": "PR pending on branch pr/20261207-backports; 30 tests pass across both template copies"
+}
