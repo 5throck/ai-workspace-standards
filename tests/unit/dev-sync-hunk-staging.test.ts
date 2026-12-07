@@ -105,7 +105,10 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // v1.63.0 (2026-12-07, T-20261207-001, spec
     // 2026-12-07-citation-resolution-design §Decision): step 3.87 resolves a
     // missing cited id against commit history — pin moved.
-    expect(src).toMatch(/@version 1\.63\.0/);
+    // v1.64.0 (2026-12-07, T-20261207-017, spec
+    // 2026-12-07-devsync-branch-aware-memory-arms-design): steps 2 and 6.9
+    // address a session block by its branch marker — pin moved.
+    expect(src).toMatch(/@version 1\.64\.0/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });

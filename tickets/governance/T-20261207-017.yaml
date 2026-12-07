@@ -50,13 +50,46 @@ description: >-
   docs/designs/2026-12-07-protected-path-memory-carveout-design.md Amendment
   2026-12-07b (measurement table: 21 foreign-marker removals over 200 merges, 0
   self-marker removals).
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-07T17:40:52.417+09:00'
 history:
   - at: '2026-12-07T17:40:52.417+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T19:17:27.260+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T19:17:29.742+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T19:19:32.181+09:00'
+    from: review
+    to: done
+result: >-
+  Both memory arms now key on the block's branch marker instead of its text.
+  Step 6.9 rewrites the session-summary header ONLY when the hit's marker equals
+  this run's branch ref; a foreign or markerless match is left byte-identical
+  with a WARN naming its owner, and an unresolved ref rewrites nothing. Step 2's
+  legacy exact-subject skip applies ONLY to a hit proven to be the current
+  branch's, so a foreign same-subject block can no longer suppress the branch's
+  own block; the ambiguous case appends and logs. Marker-keyed replace,
+  owed-block sparing, MEMORY.md refresh and restage unchanged; no new skip env.
 error: null
 fingerprint: sha256:0a7e87ae9b872059ffbb71f2322e8441e9c81789d985058d47654667f0ea592d
+evidence:
+  - >-
+    bun run test:unit → 455 files, 6512 pass, 0 fail (includes the 5 new
+    BA-T1..T5 cases and the re-pinned B-T7)
+  - >-
+    pre-fix reproduction on origin/main code → step 6.9 rewrote the foreign
+    block's summary to 'chore(scripts): workspace sync (2 files)' while leaving
+    the own block at 'x'; step 2 printed 'Session summary already logged —
+    skipping append' and wrote no own block; post-fix BA-T1/BA-T3 assert the
+    opposite
+  - >-
+    bun scripts/audit.ts → All checks passed (exit 0); audit.ts --spec-check
+    --lifecycle-only → All checks passed
+  - >-
+    bun scripts/typecheck.ts → 0 errors (baseline 0); bun
+    scripts/verify-scripts.ts --verify → 329 registered scripts verified
