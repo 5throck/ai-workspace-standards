@@ -14,11 +14,17 @@ import {
   classifyCheckRuns,
   detectWall,
   evaluate,
+  evaluateProtectedPaths,
+  globToRegExp,
   isBillingAnnotation,
+  loadProtectedPaths,
+  matchesProtectedGlob,
+  parseUnifiedDiff,
   type Annotation,
   type CheckRun,
   type GhPr,
   type Job,
+  type ProtectedPathsConfig,
   type WorkflowRun,
 } from "../../scripts/merge-gate.ts";
 
@@ -41,6 +47,7 @@ function pr(overrides: Partial<GhPr> = {}): GhPr {
     isDraft: false,
     mergeable: "MERGEABLE",
     headRefOid: "abc123",
+    headRefName: "pr/test",
     author: { login: "5throck" },
     baseRepository: { owner: { login: "5throck" }, name: "repo" },
     headRepository: { owner: { login: "5throck" }, name: "repo" },
@@ -49,6 +56,17 @@ function pr(overrides: Partial<GhPr> = {}): GhPr {
     ...overrides,
   };
 }
+
+/** Protected-path state used by the verdict tests that predate v1.1.0. */
+const noProtectedPaths = {
+  config: { protectedPaths: [] } as ProtectedPathsConfig,
+  diff: "",
+  headRefName: "pr/test",
+};
+
+const POLICY: ProtectedPathsConfig = {
+  protectedPaths: ["docs/adr/**", "CONSTITUTION.md", "memory/**", "scripts/audit.ts"],
+};
 
 const billingAnnotation: Annotation = {
   annotation_level: "failure",
@@ -153,6 +171,7 @@ describe("evaluate", () => {
     cap: 16,
     wallCount: 0,
     accountScopeConfirmed: false,
+    protected: noProtectedPaths,
   };
 
   test("GREEN may merge", () => {
@@ -365,12 +384,250 @@ describe("evaluate", () => {
   });
 });
 
+describe("protected paths (ADR-0105 Decision 2, v1.1.0)", () => {
+  const success: CheckRun = { id: 1, name: "t", status: "completed", conclusion: "success" };
+  const base = {
+    wall: null,
+    allowedAuthors: ["5throck"],
+    cap: 16,
+    wallCount: 0,
+    accountScopeConfirmed: false,
+  };
+  const appendDiff = `diff --git a/memory/2026-12-07.md b/memory/2026-12-07.md
+index 1111111..2222222 100644
+--- a/memory/2026-12-07.md
++++ b/memory/2026-12-07.md
+@@ -118,3 +118,16 @@
+ - None
+ 
+ ---
++
++<!-- dev-sync:session branch=pr/test -->
++## Session Summary
++test: protected-path carve-out
++
++## Changes
++- scripts/merge-gate.ts - modified
++
++## Decisions
++- None
++
++## Open Issues
++- None
+`;
+
+  test("glob semantics: `**` spans segments, `*` stays within one", () => {
+    expect(globToRegExp("memory/**").test("memory/2026-12-07.md")).toBe(true);
+    expect(globToRegExp("memory/**").test("memory/skill-review/2026-12-07.md")).toBe(true);
+    expect(globToRegExp("memory/**").test("memoryx/2026-12-07.md")).toBe(false);
+    expect(matchesProtectedGlob("Projects/*/external-deps.json", "Projects/co-deck/external-deps.json")).toBe(true);
+    expect(matchesProtectedGlob("Projects/*/external-deps.json", "Projects/a/b/external-deps.json")).toBe(false);
+    expect(matchesProtectedGlob("CONSTITUTION.md", "CONSTITUTION.md")).toBe(true);
+    expect(matchesProtectedGlob("CODEOWNERS", "docs/CODEOWNERS")).toBe(false);
+  });
+
+  test("(a) a PR touching CONSTITUTION.md refuses", () => {
+    const r = evaluate({
+      ...base,
+      pr: pr({ files: [{ path: "CONSTITUTION.md" }] }),
+      checkRuns: [success],
+      protected: { ...noProtectedPaths, config: POLICY },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.mergeAllowed).toBe(false);
+    expect(r.reasons).toContain("protected_path:CONSTITUTION.md");
+    expect(r.reasons).toContain("protected_path_file:CONSTITUTION.md");
+  });
+
+  test("(b) an additive session-block append under memory/** is allowed through", () => {
+    const r = evaluate({
+      ...base,
+      pr: pr({ files: [{ path: "memory/2026-12-07.md" }] }),
+      checkRuns: [success],
+      protected: { ...noProtectedPaths, config: POLICY, diff: appendDiff },
+    });
+    expect(r.verdict).toBe("GREEN");
+    expect(r.mergeAllowed).toBe(true);
+    expect(r.reasons).toContain("memory_session_append:memory/2026-12-07.md");
+    expect(r.reasons.some((x) => x.startsWith("protected_path:"))).toBe(false);
+  });
+
+  test("(c) a deletion under memory/** refuses", () => {
+    const deleting = `diff --git a/memory/2026-12-07.md b/memory/2026-12-07.md
+index 1111111..2222222 100644
+--- a/memory/2026-12-07.md
++++ b/memory/2026-12-07.md
+@@ -118,3 +118,3 @@
+ - None
+ 
+----
++<!-- rewritten separator -->
+`;
+    const r = evaluate({
+      ...base,
+      pr: pr({ files: [{ path: "memory/2026-12-07.md" }] }),
+      checkRuns: [success],
+      protected: { ...noProtectedPaths, config: POLICY, diff: deleting },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_path:memory/**");
+    expect(r.reasons).toContain("memory_append_refused:memory/2026-12-07.md:has_deletions");
+  });
+
+  test("(d) a PR touching memory/MEMORY.md refuses", () => {
+    const r = evaluate({
+      ...base,
+      pr: pr({ files: [{ path: "memory/MEMORY.md" }] }),
+      checkRuns: [success],
+      protected: { ...noProtectedPaths, config: POLICY, diff: appendDiff },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_path:memory/**");
+    expect(r.reasons).toContain("protected_path_file:memory/MEMORY.md");
+  });
+
+  test("(e) a missing or unreadable protected-paths config refuses", () => {
+    const missingDir = temp();
+    const loaded = loadProtectedPaths(missingDir);
+    expect(loaded.config).toBeNull();
+    expect(loaded.error).toBe("protected_paths_config_missing");
+    const r = evaluate({
+      ...base,
+      pr: pr({ files: [] }),
+      checkRuns: [success],
+      protected: { config: loaded.config, configError: loaded.error, diff: null, headRefName: "pr/test" },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_path_config_unreadable");
+
+    const brokenDir = temp();
+    mkdirSync(join(brokenDir, "docs"), { recursive: true });
+    writeFileSync(join(brokenDir, "docs", "protected-paths.json"), "{ not json");
+    expect(loadProtectedPaths(brokenDir).config).toBeNull();
+  });
+
+  test("the arm fails closed when the caller omits the protected state", () => {
+    const r = evaluate({ ...base, pr: pr(), checkRuns: [success] });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_paths_unverified");
+  });
+
+  test("a memory append marked for a different branch refuses", () => {
+    const otherBranch = appendDiff.replace("branch=pr/test", "branch=pr/20261207-someone-else");
+    const r = evaluate({
+      ...base,
+      pr: pr({ files: [{ path: "memory/2026-12-07.md" }] }),
+      checkRuns: [success],
+      protected: { ...noProtectedPaths, config: POLICY, diff: otherBranch },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("memory_append_refused:memory/2026-12-07.md:marker_mismatch");
+  });
+
+  test("a new dated memory file is a pure append and is allowed", () => {
+    const newFile = `diff --git a/memory/2026-12-08.md b/memory/2026-12-08.md
+new file mode 100644
+index 0000000..3333333
+--- /dev/null
++++ b/memory/2026-12-08.md
+@@ -0,0 +1,4 @@
++<!-- dev-sync:session branch=pr/test -->
++## Session Summary
++test: first sync of the day
++
+`;
+    const r = evaluate({
+      ...base,
+      pr: pr({ files: [{ path: "memory/2026-12-08.md" }] }),
+      checkRuns: [success],
+      protected: { ...noProtectedPaths, config: POLICY, diff: newFile },
+    });
+    expect(r.verdict).toBe("GREEN");
+    expect(r.reasons).toContain("memory_session_append:memory/2026-12-08.md");
+  });
+
+  test("a memory candidate whose diff is unavailable refuses", () => {
+    const r = evaluate({
+      ...base,
+      pr: pr({ files: [{ path: "memory/2026-12-07.md" }] }),
+      checkRuns: [success],
+      protected: { ...noProtectedPaths, config: POLICY, diff: null },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_path_diff_unavailable");
+  });
+
+  test("an unterminated interior insertion refuses", () => {
+    const interior = `diff --git a/memory/2026-12-07.md b/memory/2026-12-07.md
+index 1111111..2222222 100644
+--- a/memory/2026-12-07.md
++++ b/memory/2026-12-07.md
+@@ -10,3 +10,5 @@
+ old line
++<!-- dev-sync:session branch=pr/test -->
++## Session Summary
+ trailing line
+`;
+    const r = evaluate({
+      ...base,
+      pr: pr({ files: [{ path: "memory/2026-12-07.md" }] }),
+      checkRuns: [success],
+      protected: { ...noProtectedPaths, config: POLICY, diff: interior },
+    });
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("memory_append_refused:memory/2026-12-07.md:interior_insertion_unterminated");
+  });
+
+  test("a separator-terminated block inserted mid-file (post-merge shape) is allowed", () => {
+    // Observed live: dev-sync appends at EOF, then a main merge places the block
+    // between two pre-existing blocks. With its own `---` terminator the block
+    // stays a separate segment, so nothing pre-existing is modified.
+    const interiorTerminated = `diff --git a/memory/2026-12-07.md b/memory/2026-12-07.md
+index 1111111..2222222 100644
+--- a/memory/2026-12-07.md
++++ b/memory/2026-12-07.md
+@@ -10,2 +10,7 @@
+ old line
++<!-- dev-sync:session branch=pr/test -->
++## Session Summary
++test: merged main then re-synced
++---
++
+ trailing line
+`;
+    const r = evaluate({
+      ...base,
+      pr: pr({ files: [{ path: "memory/2026-12-07.md" }] }),
+      checkRuns: [success],
+      protected: { ...noProtectedPaths, config: POLICY, diff: interiorTerminated },
+    });
+    expect(r.verdict).toBe("GREEN");
+    expect(r.reasons).toContain("memory_session_append:memory/2026-12-07.md");
+  });
+
+  test("parseUnifiedDiff keeps per-file hunk counts", () => {
+    const parsed = parseUnifiedDiff(appendDiff);
+    const file = parsed.get("memory/2026-12-07.md");
+    expect(file).toBeDefined();
+    expect(file!.hunks).toHaveLength(1);
+    expect(file!.hunks[0]!.oldCount).toBe(3);
+    expect(file!.hunks[0]!.newCount).toBe(16);
+    expect(file!.isNew).toBe(false);
+  });
+});
+
 describe("CLI fixtures", () => {
+  function writePolicy(dir: string, protectedPaths: string[] = []): void {
+    mkdirSync(join(dir, "docs"), { recursive: true });
+    writeFileSync(join(dir, "docs", "protected-paths.json"), JSON.stringify({ protectedPaths }));
+  }
+
   function fixtureDir(batteryExit: number): string {
     const d = temp();
     const policy = d;
     mkdirSync(join(policy, "scripts"), { recursive: true });
     writeFileSync(join(policy, "scripts", "battery.ts"), `process.exit(${batteryExit});\n`);
+    writePolicy(policy);
     writeFileSync(join(policy, "pr.json"), JSON.stringify(pr()));
     writeFileSync(join(policy, "checks.json"), JSON.stringify({ check_runs: [] }));
     writeFileSync(join(policy, "runs.json"), JSON.stringify({ workflow_runs: wallRuns }));
@@ -407,6 +664,7 @@ describe("CLI fixtures", () => {
 
   test("green fixture exits 0", () => {
     const d = temp();
+    writePolicy(d);
     writeFileSync(join(d, "pr.json"), JSON.stringify(pr()));
     writeFileSync(join(d, "checks.json"), JSON.stringify({ check_runs: [{ id: 1, name: "t", status: "completed", conclusion: "success" }] }));
     writeFileSync(join(d, "runs.json"), JSON.stringify({ workflow_runs: [] }));
@@ -415,6 +673,33 @@ describe("CLI fixtures", () => {
     const r = cli(d);
     expect(r.code).toBe(0);
     expect(r.json.verdict).toBe("GREEN");
+  });
+
+  test("a missing protected-paths config refuses even on green checks (fail-closed)", () => {
+    const d = temp();
+    writeFileSync(join(d, "pr.json"), JSON.stringify(pr()));
+    writeFileSync(join(d, "checks.json"), JSON.stringify({ check_runs: [{ id: 1, name: "t", status: "completed", conclusion: "success" }] }));
+    writeFileSync(join(d, "runs.json"), JSON.stringify({ workflow_runs: [] }));
+    writeFileSync(join(d, "jobs.json"), "{}");
+    writeFileSync(join(d, "annotations.json"), "[]");
+    const r = cli(d);
+    expect(r.code).toBe(1);
+    expect(r.json.verdict).toBe("REFUSED");
+    expect((r.json.reasons as string[]).join(" ")).toContain("protected_path_config_unreadable");
+  });
+
+  test("a protected path refuses through the CLI with a typed reason", () => {
+    const d = temp();
+    writePolicy(d, ["CONSTITUTION.md", "memory/**"]);
+    writeFileSync(join(d, "pr.json"), JSON.stringify(pr({ files: [{ path: "CONSTITUTION.md" }] })));
+    writeFileSync(join(d, "checks.json"), JSON.stringify({ check_runs: [{ id: 1, name: "t", status: "completed", conclusion: "success" }] }));
+    writeFileSync(join(d, "runs.json"), JSON.stringify({ workflow_runs: [] }));
+    writeFileSync(join(d, "jobs.json"), "{}");
+    writeFileSync(join(d, "annotations.json"), "[]");
+    const r = cli(d);
+    expect(r.code).toBe(1);
+    expect(r.json.verdict).toBe("REFUSED");
+    expect((r.json.reasons as string[]).join(" ")).toContain("protected_path:CONSTITUTION.md");
   });
 
   test("billing wall with a passing battery exits 0 and is marked unverified", () => {

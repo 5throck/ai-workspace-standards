@@ -9684,7 +9684,11 @@
       "version": "1.2.0",
       "mirrors": [
         "skills/trail/SKILL.md"
-      ]
+      ],
+      "usage": {
+        "sessions": 1,
+        "last_used": "2026-12-07"
+      }
     },
     {
       "id": "skill:root/translate",

@@ -1,0 +1,138 @@
+# Protected-Path Enforcement and the Memory Session-Append Carve-Out
+
+- **Spec ID:** `2026-12-07-protected-path-memory-carveout-design`
+- **Status:** Implemented
+- **Date:** 2026-12-07
+- **Scope:** L0 merge gate (`scripts/merge-gate.ts`, delivered L0+L1) + `docs/protected-paths.json`; no sync-skill or runner-prompt edit
+- **Related:** `docs/adr/0105-unified-batch-runner.md` (Decision 2, Amendment 2026-12-07); `T-20261207-007`; `docs/designs/2026-12-06-billing-fallback-merge-gate-design.md`; `docs/designs/2026-12-07-constitution-tier-accuracy-design.md` (where the conflict was filed)
+
+## Summary
+
+The protected-path floor and the sync pipeline contradicted each other. `/sync` step 2 always
+appends a `memory/YYYY-MM-DD.md` session block to the PR; `docs/protected-paths.json` lists
+`memory/**` as hold-for-human-merge; `scripts/merge-gate.ts` implemented no protected-path
+logic at all. Read literally, every PR the runner produces is held forever, which denies
+ADR-0105's premise that the runner merges nightly. Observed live on 2026-12-07: a
+documentation PR appended its session block and therefore touched `memory/**`.
+
+This design keeps the rule and makes the auto-append permissible through a precise,
+mechanically checkable carve-out enforced by the merge gate.
+
+## Requirements
+
+1. `memory/**` MUST stay protected. The rule prevents an agent from rewriting or deleting
+   session history in a PR it merges itself.
+2. The gate MUST read `docs/protected-paths.json` and evaluate the PR's changed files
+   against `protectedPaths` (gitignore-style, root-relative globs).
+3. A match MUST refuse with a typed reason `protected_path:<glob>`.
+4. Exactly one carve-out: a `memory/**` diff is permitted only when ALL of the following hold.
+   - The path is `memory/YYYY-MM-DD.md` (one path segment).
+   - The diff is purely additive: no removed lines, no deletion, no rename.
+   - The additions are one contiguous block: at end of file, or mid-file only
+     when the block ends with its own `---` separator (no block fusion).
+   - The block's first content line is `<!-- dev-sync:session branch=<PR head ref> -->`.
+   - The block contains a `## Session Summary` heading.
+5. Everything else under `memory/**` MUST still refuse: `memory/MEMORY.md`,
+   `memory/archive/**`, `memory/skill-review/**`, `memory/.structure-baseline.json`, any
+   deletion, any edit to a pre-existing block or heading, any marker naming another branch.
+6. The arm MUST fail closed: a missing or unreadable config refuses, and a carve-out
+   candidate whose diff cannot be read refuses.
+7. Every pre-existing verdict arm MUST keep its current behaviour and ordering semantics.
+8. Enforcement lives in `scripts/merge-gate.ts` — not in the runner prompt.
+
+## Enforcement Point
+
+`scripts/merge-gate.ts` is the only in-repo gate that sees the PR's changed files, and the
+only one that can see the diff when the carve-out is claimed. The runner prompt lives in an
+out-of-repo store; `prompts.manifest.json` names it, but the prompt-integrity verifier is not
+armed, so a prose predicate there is neither auditable nor tamper-evident (ADR-0105 preserved
+dissent S2). Putting the predicate in the gate makes it mechanical, testable offline through
+fixtures, and identical for the sync skill and the batch runner, which both call the gate.
+
+The arm runs after the fork/author/foreign-ride checks and before the check-rollup arms, so a
+protected PR can never report GREEN. It returns `REFUSED`, reusing the existing verdict rather
+than adding a new one.
+
+## Predicate (mechanical)
+
+Given config globs `P` and changed files `F`:
+
+1. `config = loadProtectedPaths(project)`; null config → `protected_path_config_unreadable`.
+2. For each `f` in `F`: `glob = protectedGlobFor(f, P)`; no match → skip.
+3. `f` is a carve-out candidate iff `glob === "memory/**"` and `f` matches
+   `^memory/\\d{4}-\\d{2}-\\d{2}\\.md$`; otherwise it is a violation →
+   `protected_path:<glob>`.
+4. Violations refuse first (sorted, deterministic).
+5. Candidates require a diff: `gh pr diff <n> --repo <repo>` live, `--diff-file` offline.
+   No diff → `protected_path_diff_unavailable`.
+6. `parseUnifiedDiff(diff)` → per-file hunks. For a candidate, `evaluateMemoryAppend`:
+   - deleted / renamed → refuse
+   - not exactly one hunk → refuse
+   - any `-` line → refuse (`has_deletions`)
+   - an added line followed by a context line (interior insertion) → refuse unless the
+     block's last non-empty added line is `---` (`interior_insertion_unterminated`)
+   - `oldCount` must equal `newCount - addedLines` (old side untouched) → else
+     `old_side_changed`
+   - header after stripping leading blanks and a `---` separator must equal the head-branch
+     marker → else `marker_mismatch`
+   - the block must include `## Session Summary` → else `missing_session_summary`
+7. An allowed candidate is recorded as `memory_session_append:<path>`; the verdict proceeds
+   to the unchanged check-rollup arms.
+
+The position is proven by the diff, not by prose: git emits up to three trailing context
+lines, so context after an addition means the insertion is interior. An interior block is
+permitted only when it ends with its own `---` separator — otherwise it would fuse two
+pre-existing blocks into one segment (the memory union gate's `[fused-heading]` defect,
+observed live on 2026-12-07 in open runner PRs #2443/#2445). Context before the additions is
+expected (the tail of the pre-existing file) and is safe because any removal is already
+refused.
+
+## Alternatives Considered
+
+| Option | Verdict |
+|--------|---------|
+| Exempt `memory/**` entirely | Rejected. An agent could rewrite or delete session history in a PR it merges. |
+| Narrow `memory/**` to `MEMORY.md` plus curated records | Rejected. Dated logs are exactly the surface an unattended merge could launder. |
+| Declare memory writes ambient (no protection) | Rejected. Removes the floor for hand-curated memory and the archive. |
+| Enforce in the runner prompt only | Rejected. Out-of-repo, unaudited, and the integrity verifier is not armed. |
+| Blob-prefix comparison instead of patch parsing | Viable but needs a base-blob fetch per candidate and an offline fixture of two blobs. Patch parsing is one call and one pure function, and its failure modes are all refusals. |
+
+## Residual Risk
+
+- A first-sync-of-day PR that adds a `memory/MEMORY.md` index row still holds for a human.
+  Deliberate: index rows are a curated table and a cross-branch collision surface. Recorded
+  in ADR-0105 Amendment 2026-12-07 §4.
+- Two other machine-written memory shapes still hold, observed live on 2026-12-07 in open
+  runner PRs: `memory/skill-review/YYYY-MM-DD.md` (dev-sync step 3.96c) and the B2 same-branch
+  block replacement, which rewrites the branch's own summary line (a modification of a
+  pre-existing block). Both are outside the ruling's additive-session-block scope; widening
+  them is a governance decision recorded for a follow-up governance decision, not a silent extension here.
+- A file whose last line lacks a trailing newline would show a `-`/`+` pair on append and
+  refuse. Fail-closed and consistent with the rule; dev-sync always writes a trailing newline.
+- `gh pr view --json files` caps the file list; a PR beyond the cap could hide a protected
+  path. The cap exceeds observed PR sizes by a wide margin, and the secrets gate remains a
+  second layer.
+
+## Acceptance Criteria
+
+- [x] A PR touching `CONSTITUTION.md` refuses with `protected_path:CONSTITUTION.md`.
+- [x] A PR whose only `memory/**` change is an additive session-block append for its own
+      branch passes the protected-path arm and reaches GREEN.
+- [x] A PR deleting a line under `memory/**` refuses.
+- [x] A PR touching `memory/MEMORY.md` refuses.
+- [x] A missing or unreadable `docs/protected-paths.json` refuses.
+- [x] A separator-terminated block inserted mid-file after a main merge passes the
+      protected-path arm; an unterminated one refuses.
+- [x] Omitting the protected state in a caller fails closed (`protected_paths_unverified`).
+- [x] ADR-0105 Decision 2 amended; `docs/protected-paths.json` carries a `v2026-12-07` note
+      and the machine-readable carve-out block.
+- [x] Gates green: `audit.ts`, `typecheck.ts`, `verify-scripts.ts --verify`,
+      `verify-adr-governance.ts --strict`, `tests/unit/merge-gate.test.ts`.
+
+## Platform Impact
+
+| Platform | Impact | Files Affected |
+|----------|--------|----------------|
+| Claude Code | None — no agent, hook, skill or command surface changes | N/A |
+| Antigravity (GEMINI.md) | None by explicit justification: the change is an in-script predicate with no platform-specific entry point; the gate is invoked identically from every platform's sync path | N/A |
+| templates/common | Propagation required — `merge-gate.ts` is L0+L1, delivered by the sync propagation step | `templates/common/scripts/merge-gate.ts`, `templates/common/scripts/SCRIPTS.md` |

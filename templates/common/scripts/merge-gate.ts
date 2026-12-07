@@ -2,7 +2,9 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.0.3
+ * @version 1.1.1
+ * v1.1.1 (2026-12-07, T-20261207-007 follow-up — live observation on open runner PRs #2443/#2445): `/sync` appends a branch's session block at EOF, but a `git merge origin/main` can place that block BETWEEN two pre-existing blocks. The v1.1.0 predicate demanded additions at the tail of the hunk and refused that purely additive shape. An interior block is now permitted when its last non-empty added line is its own `---` separator (it stays a separate segment); an unterminated interior block still refuses (`interior_insertion_unterminated`) because it fuses two session blocks into one segment — the memory union gate's [fused-heading] defect. No other rule changed.
+ * v1.1.0 (2026-12-07, T-20261207-007 — ADR-0105 Decision 2 Amendment 2026-12-07, spec docs/designs/2026-12-07-protected-path-memory-carveout-design.md): the protected-path floor now has a mechanical implementation instead of prose. The gate reads `docs/protected-paths.json` from the project, matches the PR's changed files against `protectedPaths` (gitignore-style, root-relative globs), and REFUSES with `protected_path:<glob>` on any match — except a `memory/YYYY-MM-DD.md` diff that is PURELY ADDITIVE in the session block of the PR's own branch. That carve-out is what keeps `/sync`'s auto-appended session block mergeable; every other `memory/**` change (MEMORY.md, archive, skill-review, deletions, edits to a pre-existing block) still refuses. The arm is fail-closed: a missing/unreadable config refuses, and so does a memory-append candidate whose diff cannot be read. Pre-existing verdict arms are untouched; the protected-path arm runs after the author checks and before the check-rollup arms, so no protected PR can report GREEN.
  * v1.0.3 (2026-12-06, live billing wall on co-deck PR #289 — same shape on co-design #115, co-develop #240, co-deck #287, co-design #113, co-develop #238): the fleet `ci.yml` declares a needs-dependent `Unit Tests (os)` job, which GitHub reports as SKIPPED with `runner_id: null` and zero steps. The all-jobs predicate required `runner_id === 0`, so a single skipped job made `every()` false and the gate could NEVER return BILLING_WALL for any project that has a needs-dependent job. Fail-closed argument: a job that actually ran always carries at least one step, so a null/undefined runner_id on a zero-step job means "never assigned a runner" — null now reads as 0 instead of a sentinel that breaks `every()`. The zero-steps requirement is unchanged (a started-and-failed job still voids the wall and still refuses), and verdict logic is untouched.
  * v1.0.2 (2026-12-06, live gh CLI): `gh pr view` does not expose `baseRepository`; request only valid fields and derive the base owner from --repo, with the head owner from `headRepositoryOwner`. The first live gate run died on the invalid field.
  * v1.0.1 (2026-12-06, live billing wall on co-security PR #186): accept a `failure` workflow run whose jobs all carry runner_id 0 and zero steps as never-started wall evidence (GitHub does not always report `startup_failure`), and exempt those check-run names from the started-red arm. A check that actually ran still refuses.
@@ -22,8 +24,22 @@
  *   PENDING       — a check is still running. Wait.
  *   EMPTY         — no checks and no billing evidence. Never merge.
  *   REFUSED       — policy refusal (draft, conflict, fork, author, cap,
- *                   unconfirmed account scope, secrets/battery failure).
+ *                   protected path, unconfirmed account scope, secrets/battery
+ *                   failure).
  *   UNKNOWN       — gh/API failure; fail-closed.
+ *
+ * Protected paths (ADR-0105 Decision 2, mechanical since v1.1.0): a PR touching
+ * any glob in `docs/protected-paths.json` is REFUSED with
+ * `protected_path:<glob>`. Exactly one carve-out exists, and it is narrow: a
+ * `memory/YYYY-MM-DD.md` diff whose only change is one purely additive session
+ * block — at end of file, or mid-file when the block ends with its own `---`
+ * separator — consisting of the `<!-- dev-sync:session branch=<head-ref> -->`
+ * marker for THIS PR's branch plus its `## Session Summary` block. Deletions, edits to a
+ * pre-existing block or heading, `memory/MEMORY.md`, `memory/archive/**`,
+ * `memory/skill-review/**`, `memory/.structure-baseline.json` and every other
+ * protected path stay hold-for-human-merge. The arm fails closed: an unreadable
+ * or missing config refuses, and a carve-out candidate whose diff is unavailable
+ * refuses.
  *
  * Billing-wall conditions enforced here (ADR-0105 Decision 3, re-authorized
  * 2026-12-06): (i) never-started evidence attributed to the head SHA —
@@ -43,7 +59,10 @@
  *   Fixture mode (tests / offline):
  *     [--pr-json <file>] [--check-runs-json <file>]
  *     [--workflow-runs-json <file>] [--jobs-json <file>]
- *     [--annotations-json <file>]
+ *     [--annotations-json <file>] [--diff-file <file>]
+ *   The protected-path config is always read from
+ *   `<project>/docs/protected-paths.json`; `--diff-file` replaces the live
+ *   `gh pr diff` call so the carve-out can be exercised offline.
  *
  * Exit codes: 0 = merge allowed (GREEN or BILLING_WALL with passing evidence)
  *             1 = merge refused (all other verdicts)
@@ -63,6 +82,8 @@ export type GhPr = {
   isDraft?: boolean;
   mergeable?: string;
   headRefOid: string;
+  /** Needed by the memory carve-out: the block marker names this branch. */
+  headRefName?: string;
   author?: { login?: string };
   baseRepository?: { owner?: { login?: string }; name?: string };
   headRepository?: { owner?: { login?: string }; name?: string } | null;
@@ -118,6 +139,7 @@ export type GateResult = {
   battery?: { exit: number; ledger: string };
   secretsScan?: { exit: number };
   externalDeps?: { exit: number };
+  protectedPaths?: ProtectedDecision;
   at: string;
 };
 
@@ -197,6 +219,288 @@ export function detectWall(
   };
 }
 
+// ── Protected paths (ADR-0105 Decision 2, mechanical since v1.1.0) ───────────
+
+export type ProtectedPathsConfig = { protectedPaths: string[] };
+
+export type ProtectedEvaluation = {
+  /** Parsed config, or null when it could not be read. */
+  config: ProtectedPathsConfig | null;
+  /** Why the config is null — surfaced as a refusal detail. */
+  configError?: string;
+  /** Unified diff for the PR, or null when unavailable. */
+  diff: string | null;
+  /** PR head branch — the only branch whose session block the carve-out accepts. */
+  headRefName: string;
+};
+
+export type ProtectedDecision = {
+  /** Typed refusal reason, e.g. `protected_path:memory/**`; null when allowed. */
+  refusal: string | null;
+  detail: string[];
+  carveOuts: string[];
+};
+
+/**
+ * Read the protected-path SSOT for `projectDir`. Fail-closed: a missing file, an
+ * unreadable file, invalid JSON, a missing `protectedPaths` array, or a pattern
+ * this matcher cannot honour (negation) all yield `config: null` plus a reason.
+ */
+export function loadProtectedPaths(projectDir: string): {
+  config: ProtectedPathsConfig | null;
+  error?: string;
+} {
+  const file = join(projectDir, "docs", "protected-paths.json");
+  if (!existsSync(file)) return { config: null, error: "protected_paths_config_missing" };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    return { config: null, error: `protected_paths_config_unreadable:${(e as Error).message}` };
+  }
+  const list = (parsed as { protectedPaths?: unknown } | null)?.protectedPaths;
+  if (!Array.isArray(list) || list.some((p) => typeof p !== "string" || p.length === 0)) {
+    return { config: null, error: "protected_paths_config_invalid:protectedPaths" };
+  }
+  // Negation is not part of the SSOT's vocabulary; honouring it silently would
+  // let an entry carve exceptions into the floor, so refuse the config instead.
+  if (list.some((p) => (p as string).startsWith("!"))) {
+    return { config: null, error: "protected_paths_config_unsupported:negation" };
+  }
+  return { config: { protectedPaths: list as string[] } };
+}
+
+/** Compile one gitignore-style, root-relative glob. `**` spans segments. */
+export function globToRegExp(glob: string): RegExp {
+  let out = "";
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === "*") {
+      if (glob[i + 1] === "*") {
+        // `**/` -> zero or more whole segments; bare `**` -> anything.
+        if (glob[i + 2] === "/") {
+          out += "(?:.*/)?";
+          i += 2;
+        } else {
+          out += ".*";
+          i += 1;
+        }
+      } else {
+        out += "[^/]*";
+      }
+    } else if (c === "?") {
+      out += "[^/]";
+    } else if ("\\^$.|+()[]{}".includes(c)) {
+      out += `\\${c}`;
+    } else {
+      out += c;
+    }
+  }
+  return new RegExp(`^${out}$`);
+}
+
+/**
+ * True when `path` matches `glob`. A pattern with no wildcard also covers the
+ * path's descendants (gitignore's directory semantics for a bare entry).
+ */
+export function matchesProtectedGlob(glob: string, path: string): boolean {
+  const re = globToRegExp(glob);
+  if (re.test(path)) return true;
+  if (!glob.includes("*") && !glob.includes("?")) return path.startsWith(`${glob}/`);
+  return false;
+}
+
+/** The first protected glob matching `path`, in config order; null when none. */
+export function protectedGlobFor(path: string, globs: string[]): string | null {
+  for (const g of globs) if (matchesProtectedGlob(g, path)) return g;
+  return null;
+}
+
+export type DiffHunk = {
+  oldStart: number;
+  oldCount: number;
+  newStart: number;
+  newCount: number;
+  /** Hunk body lines, each keeping its ` `/`+`/`-`/`\` prefix. */
+  lines: string[];
+};
+
+export type DiffFile = {
+  path: string;
+  isNew: boolean;
+  isDeleted: boolean;
+  isRenamed: boolean;
+  hunks: DiffHunk[];
+};
+
+/** Parse a unified diff into per-file hunks. Unknown sections are skipped. */
+export function parseUnifiedDiff(diff: string): Map<string, DiffFile> {
+  const files = new Map<string, DiffFile>();
+  let current: DiffFile | null = null;
+  let hunk: DiffHunk | null = null;
+  const finishFile = () => {
+    if (current && current.path !== "") files.set(current.path, current);
+  };
+  for (const line of diff.split("\n")) {
+    const fileHeader = /^diff --git a\/(.+?) b\/(.+)$/.exec(line);
+    if (fileHeader) {
+      finishFile();
+      current = { path: fileHeader[2]!, isNew: false, isDeleted: false, isRenamed: false, hunks: [] };
+      hunk = null;
+      continue;
+    }
+    if (!current) continue;
+    if (line.startsWith("new file mode")) {
+      current.isNew = true;
+      continue;
+    }
+    if (line.startsWith("deleted file mode")) {
+      current.isDeleted = true;
+      continue;
+    }
+    if (line.startsWith("rename from ")) {
+      current.isRenamed = true;
+      continue;
+    }
+    if (line.startsWith("+++ ")) {
+      const target = line.slice(4).split("\t")[0] ?? "";
+      if (target === "/dev/null") current.isDeleted = true;
+      else current.path = target.replace(/^b\//, "");
+      continue;
+    }
+    const hunkHeader = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (hunkHeader) {
+      hunk = {
+        oldStart: Number(hunkHeader[1]),
+        oldCount: hunkHeader[2] === undefined ? 1 : Number(hunkHeader[2]),
+        newStart: Number(hunkHeader[3]),
+        newCount: hunkHeader[4] === undefined ? 1 : Number(hunkHeader[4]),
+        lines: [],
+      };
+      current.hunks.push(hunk);
+      continue;
+    }
+    if (hunk && (line.startsWith(" ") || line.startsWith("+") || line.startsWith("-") || line.startsWith("\\"))) {
+      hunk.lines.push(line);
+    } else if (!line.startsWith("index ") && !line.startsWith("---") && line !== "") {
+      // Any other header line ends the current hunk body.
+      hunk = null;
+    }
+  }
+  finishFile();
+  return files;
+}
+
+/** `memory/YYYY-MM-DD.md` — the dated session log, one path segment only. */
+export function isMemorySessionDayFile(path: string): boolean {
+  return /^memory\/\d{4}-\d{2}-\d{2}\.md$/.test(path);
+}
+
+/**
+ * The carve-out predicate. A memory diff passes only when it is a single purely
+ * additive session block whose first content line is this PR's own branch marker
+ * (and, when the block is inserted mid-file, which ends with its own `---`
+ * separator so it cannot fuse two pre-existing blocks into one segment).
+ */
+export function evaluateMemoryAppend(file: DiffFile, headRefName: string): { allowed: boolean; why: string } {
+  if (file.isDeleted) return { allowed: false, why: "deleted" };
+  if (file.isRenamed) return { allowed: false, why: "renamed" };
+  if (file.hunks.length !== 1) return { allowed: false, why: "not_single_hunk" };
+  const hunk = file.hunks[0]!;
+  if (hunk.lines.some((l) => l.startsWith("-"))) return { allowed: false, why: "has_deletions" };
+  const added = hunk.lines.filter((l) => l.startsWith("+")).map((l) => l.slice(1));
+  if (added.length === 0) return { allowed: false, why: "no_added_lines" };
+  // Append semantics: the first added line must be the tail of the hunk body OR
+  // the insertion must be a complete, separator-terminated block. git emits up to
+  // 3 trailing context lines, so context after an addition means the insertion is
+  // interior; an interior insertion is safe only when the added block ends with
+  // its own `---` separator (otherwise two session blocks fuse into one segment —
+  // the memory union gate's [fused-heading] defect). Context BEFORE the additions
+  // is expected (the tail of the pre-existing file) and proves the old side is
+  // otherwise untouched, because a removal is a `-` line refused above.
+  const firstAdd = hunk.lines.findIndex((l) => l.startsWith("+"));
+  const tail = hunk.lines.slice(firstAdd);
+  if (tail.some((l) => !l.startsWith("+"))) {
+    const lastAdded = [...added].reverse().find((l) => l.trim() !== "");
+    if (lastAdded?.trim() !== "---") return { allowed: false, why: "interior_insertion_unterminated" };
+  }
+  if (!file.isNew && hunk.oldCount !== hunk.newCount - added.length) return { allowed: false, why: "old_side_changed" };
+  if (!headRefName) return { allowed: false, why: "head_ref_unknown" };
+  const marker = `<!-- dev-sync:session branch=${headRefName} -->`;
+  const content = [...added];
+  // dev-sync prefixes its append with a `---` block separator on an existing file.
+  while (content.length > 0 && (content[0]!.trim() === "" || content[0]!.trim() === "---")) content.shift();
+  if (content[0] !== marker) return { allowed: false, why: "marker_mismatch" };
+  if (!added.some((l) => l.trim() === "## Session Summary")) return { allowed: false, why: "missing_session_summary" };
+  return { allowed: true, why: "memory_session_append" };
+}
+
+/**
+ * Evaluate the protected-path floor over the PR's changed files.
+ * Deterministic: violations are reported in sorted path order.
+ */
+export function evaluateProtectedPaths(evaluation: ProtectedEvaluation, changedPaths: string[]): ProtectedDecision {
+  const detail: string[] = [];
+  const carveOuts: string[] = [];
+  if (!evaluation.config) {
+    return {
+      refusal: "protected_path_config_unreadable",
+      detail: [evaluation.configError ?? "protected_paths_config_missing"],
+      carveOuts,
+    };
+  }
+  const globs = evaluation.config.protectedPaths;
+  const memoryCandidates: string[] = [];
+  const violations: Array<{ path: string; glob: string }> = [];
+  for (const path of [...new Set(changedPaths)].sort()) {
+    const glob = protectedGlobFor(path, globs);
+    if (!glob) continue;
+    // The carve-out is scoped to the memory section of the SSOT and to dated
+    // session logs; any other protected path — including other memory content
+    // that happens to sit under `memory/**` — is a violation.
+    if (glob === "memory/**" && isMemorySessionDayFile(path)) memoryCandidates.push(path);
+    else violations.push({ path, glob });
+  }
+  if (violations.length > 0) {
+    const first = violations[0]!;
+    return {
+      refusal: `protected_path:${first.glob}`,
+      detail: violations.map((v) => `protected_path_file:${v.path}`),
+      carveOuts,
+    };
+  }
+  if (memoryCandidates.length === 0) return { refusal: null, detail, carveOuts };
+  if (evaluation.diff === null) {
+    return {
+      refusal: "protected_path_diff_unavailable",
+      detail: memoryCandidates.map((p) => `protected_path_file:${p}`),
+      carveOuts,
+    };
+  }
+  const files = parseUnifiedDiff(evaluation.diff);
+  for (const path of memoryCandidates) {
+    const file = files.get(path);
+    if (!file) {
+      return {
+        refusal: "protected_path:memory/**",
+        detail: [...detail, `memory_append_refused:${path}:diff_section_missing`],
+        carveOuts,
+      };
+    }
+    const verdict = evaluateMemoryAppend(file, evaluation.headRefName);
+    if (!verdict.allowed) {
+      return {
+        refusal: "protected_path:memory/**",
+        detail: [...detail, `memory_append_refused:${path}:${verdict.why}`],
+        carveOuts,
+      };
+    }
+    carveOuts.push(`memory_session_append:${path}`);
+  }
+  detail.push(...carveOuts);
+  return { refusal: null, detail, carveOuts };
+}
+
 export type EvaluateInput = {
   pr: GhPr;
   checkRuns: CheckRun[];
@@ -208,6 +512,12 @@ export type EvaluateInput = {
   battery?: { exit: number; ledger: string };
   secretsScan?: { exit: number };
   externalDeps?: { exit: number };
+  /**
+   * Protected-path state. Required by the CLI, which always supplies it; when
+   * omitted the arm fails closed (`protected_paths_unverified`) rather than
+   * silently skipping the floor.
+   */
+  protected?: ProtectedEvaluation;
 };
 
 /** Pure verdict evaluation. No I/O. */
@@ -255,6 +565,26 @@ export function evaluate(input: EvaluateInput): {
       if (login && !allow.has(login)) return refuse(`foreign_ride_commit:${a.login}`);
     }
   }
+
+  // Protected-path floor (ADR-0105 Decision 2). Placed before the check-rollup
+  // arms so a protected PR can never report GREEN; the only way past it is the
+  // narrow memory session-append carve-out.
+  if (!input.protected) return refuse("protected_paths_unverified");
+  const protectedDecision = evaluateProtectedPaths(
+    input.protected,
+    (input.pr.files ?? []).map((f) => f.path),
+  );
+  if (protectedDecision.refusal) {
+    reasons.push(protectedDecision.refusal, ...protectedDecision.detail);
+    return {
+      verdict: "REFUSED" as Verdict,
+      mergeAllowed: false,
+      testIntegrity: "unverified" as const,
+      reasons,
+      checks,
+    };
+  }
+  if (protectedDecision.carveOuts.length > 0) reasons.push(...protectedDecision.carveOuts);
 
   if (classified.state === "pending") return refuse("checks_pending");
   if (classified.state === "red") {
@@ -387,7 +717,7 @@ function main(): void {
         repo,
         "--json",
         // `baseRepository` is NOT a `gh pr view` field; derive it from --repo.
-        "number,state,isDraft,mergeable,headRefOid,author,headRepositoryOwner,commits,files",
+        "number,state,isDraft,mergeable,headRefOid,headRefName,author,headRepositoryOwner,commits,files",
       ]);
   if (!prJson.baseRepository) {
     const [owner, name] = repo.split("/");
@@ -437,6 +767,38 @@ function main(): void {
 
   const wall = detectWall(workflowRuns, jobsByRun, annotations);
 
+  // Protected paths (ADR-0105 Decision 2). Fail-closed at every step: the config
+  // comes from the project, and the diff is only needed to grant the carve-out —
+  // any other protected path refuses on the file list alone.
+  const loadedPolicy = loadProtectedPaths(project);
+  const changedPaths = (prJson.files ?? []).map((f) => f.path);
+  const memoryCandidate =
+    loadedPolicy.config !== null &&
+    changedPaths.some(
+      (p) => isMemorySessionDayFile(p) && protectedGlobFor(p, loadedPolicy.config!.protectedPaths) === "memory/**",
+    );
+  let prDiff: string | null = null;
+  if (memoryCandidate) {
+    const diffFile = flags["diff-file"]?.[0];
+    if (diffFile) {
+      const abs = resolve(diffFile);
+      prDiff = existsSync(abs) ? readFileSync(abs, "utf8") : null;
+    } else {
+      const proc = Bun.spawnSync(["gh", "pr", "diff", pr, "--repo", repo], { stdout: "pipe", stderr: "pipe" });
+      if ((proc.exitCode ?? 1) === 0) prDiff = proc.stdout?.toString() ?? "";
+      else
+        console.error(
+          `⚠ merge-gate: gh pr diff failed — memory carve-out unavailable (${(proc.stderr?.toString() ?? "").trim()})`,
+        );
+    }
+  }
+  const protectedEvaluation: ProtectedEvaluation = {
+    config: loadedPolicy.config,
+    configError: loadedPolicy.error,
+    diff: prDiff,
+    headRefName: prJson.headRefName ?? "",
+  };
+
   let battery: { exit: number; ledger: string } | undefined;
   if (wall && !has(flags, "no-battery")) {
     const ledger = resolve(
@@ -484,6 +846,7 @@ function main(): void {
     battery,
     secretsScan,
     externalDeps,
+    protected: protectedEvaluation,
   });
 
   const result: GateResult = {
@@ -495,6 +858,7 @@ function main(): void {
     battery,
     secretsScan,
     externalDeps,
+    protectedPaths: evaluateProtectedPaths(protectedEvaluation, changedPaths),
     at: new Date().toISOString(),
   };
 
@@ -511,6 +875,8 @@ function main(): void {
     console.log(`merge-gate: ${result.verdict} (${repo}#${pr} @ ${sha.slice(0, 10)})`);
     console.log(`  checks: ${result.checks.state} (${result.checks.total} run(s))`);
     for (const r of result.reasons) console.log(`  - ${r}`);
+    if (result.protectedPaths && result.protectedPaths.carveOuts.length > 0)
+      console.log(`  protected-path carve-out: ${result.protectedPaths.carveOuts.join(", ")}`);
     if (result.battery) console.log(`  battery exit ${result.battery.exit} — ${result.battery.ledger}`);
     if (result.verdict === "BILLING_WALL") console.log("  test-integrity: unverified");
   }
