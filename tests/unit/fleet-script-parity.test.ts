@@ -1,4 +1,5 @@
-// fleet-script-parity unit tests — fixture-based (no filesystem fixtures).
+// fleet-script-parity unit tests — fixture-based (in-memory maps plus small
+// mkdtempSync trees; no repo fixtures).
 // Pins the pure core of scripts/fleet-script-parity.ts (spec
 // docs/designs/2026-11-01-hub-consolidation-design.md §8 Phase 4 — the
 // WARN-soak script-parity report — as extended by
@@ -9,11 +10,17 @@
 // detection, and the repo summary roll-up (parity counts unexplained
 // divergence only).
 import { describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   compareScriptSet,
   compareSemver,
+  deliveryObligations,
   extractVersion,
+  findMissingCommonScripts,
   findOrphanTests,
+  listRelativeFiles,
   orphanSubjectCandidates,
   summarize,
   type ScriptRow,
@@ -247,5 +254,57 @@ describe('summarize', () => {
     expect(summarize('co-mm', absent, 0).variant).toBeNull();
     // a local-patch label on the missing row is impossible (the file is absent)
     expect(summarize('co-mm', absent, 0).localPatch).toBe(0);
+  });
+});
+
+// T-20261206-008 (design docs/designs/2026-12-07-common-script-delivery-gap-
+// check-design.md): a common script present in templates/common/scripts but
+// absent from a fleet project is a first-class delivery gap, not a parity row.
+describe('findMissingCommonScripts — delivery gaps', () => {
+  const COMMON = ['audit.ts', 'battery.ts', 'lib/fleet.ts'];
+
+  test('a project missing exactly one common script reports exactly that path', () => {
+    const project = ['audit.ts', 'lib/fleet.ts'];
+    expect(findMissingCommonScripts(COMMON, project)).toEqual(['battery.ts']);
+  });
+
+  test('a complete project reports zero gaps', () => {
+    expect(findMissingCommonScripts(COMMON, COMMON)).toEqual([]);
+  });
+
+  test('project-only files do not create gaps and duplicates collapse', () => {
+    const project = [...COMMON, 'hooks/orca-model-gate.ts', 'battery.ts'];
+    expect(findMissingCommonScripts(COMMON, project)).toEqual([]);
+    expect(findMissingCommonScripts(['battery.ts', 'battery.ts'], [])).toEqual(['battery.ts']);
+  });
+
+  test('recursive fixture: a nested common script absent from the project tree is reported at its relative path', () => {
+    const root = mkdtempSync(join(tmpdir(), 'fleet-parity-gaps-'));
+    try {
+      const commonDir = join(root, 'templates', 'common', 'scripts');
+      const projectDir = join(root, 'Projects', 'co-x', 'scripts');
+      mkdirSync(join(commonDir, 'helpers'), { recursive: true });
+      mkdirSync(join(projectDir, 'helpers'), { recursive: true });
+      writeFileSync(join(commonDir, 'audit.ts'), '// @version 1.0.0\n');
+      writeFileSync(join(commonDir, 'helpers', 'nested.ts'), '// @version 1.0.0\n');
+      writeFileSync(join(projectDir, 'audit.ts'), '// @version 1.0.0\n');
+
+      const gaps = findMissingCommonScripts(listRelativeFiles(commonDir), listRelativeFiles(projectDir));
+      expect(gaps).toEqual(['helpers/nested.ts']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('delivery obligations are executable delivery-claimed scripts only', () => {
+    const obligations = deliveryObligations([
+      'battery.ts',
+      'merge-gate.ts',
+      'propagation-map.json',
+      'README.md',
+      'SCRIPTS.md',
+      'helpers/nested.ts',
+    ]);
+    expect(obligations).toEqual(['battery.ts', 'merge-gate.ts', 'helpers/nested.ts']);
   });
 });
