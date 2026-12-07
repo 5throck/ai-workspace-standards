@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-07T15:16:22.698Z
+**Generated**: 2026-12-07T15:52:07.693Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -24,7 +24,7 @@
 | automation-engineer | agents/automation-engineer.md | medium | claude-sonnet-5-5 | 2026-11-12 |
 | docs-writer | agents/docs-writer.md | medium | claude-sonnet-5-5 | 2026-11-27 |
 | lifecycle-manager | agents/lifecycle-manager.md | medium | claude-sonnet-5-5 | 2026-10-30 |
-| pm | agents/pm.md | medium | claude-sonnet-5-5 | 2026-12-02 |
+| pm | agents/pm.md | medium | claude-sonnet-5-5 | 2026-12-07 |
 | scaffolding-expert | agents/scaffolding-expert.md | low | claude-haiku-5-5 | 2026-11-27 |
 | security-expert | agents/security-expert.md | medium | claude-sonnet-5-5 | 2026-11-27 |
 | skill-graph-analyst | agents/skill-graph-analyst.md | low | claude-haiku-5-5 | 2026-10-30 |
@@ -218,7 +218,7 @@
 | test-extends-validator.ts | 1.0.1 | scripts/test-extends-validator.ts | fs, path |
 | test-l3-to-variant-promotion.ts | 1.7.0 | scripts/test-l3-to-variant-promotion.ts | bun, child_process, fs, path, url |
 | test-new-project.ts | 1.13.0 | scripts/test-new-project.ts | bun, fs, js-yaml, path, process |
-| test-platform-parity.ts | 0.5.0 | scripts/test-platform-parity.ts | fs, path |
+| test-platform-parity.ts | 0.6.0 | scripts/test-platform-parity.ts | fs, path |
 | test-runner.ts | 1.26.2 | scripts/test-runner.ts | fs, os, path |
 | test-scaffold-delivery-parity.ts | 1.0.0 | scripts/test-scaffold-delivery-parity.ts | path, url |
 | test-variant-readiness.ts | 1.0.0 | scripts/test-variant-readiness.ts | child_process, fs, os, path |

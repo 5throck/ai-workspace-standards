@@ -10,7 +10,9 @@
 
 ## Branch Types
 
-### Feature Branches
+> **⚠️ Not used by this workspace.** The pipeline generates exactly one branch pattern — `pr/<YYYYMMDD-HHmmss>-<slug>` ([CONSTITUTION.md §3](../../CONSTITUTION.md), [03-pr-workflow.md](../constitution/03-pr-workflow.md)) — created by `/sync`. The `feat/`, `fix/`, `release/`, and `hotfix/` types below are **borrowed industry conventions kept only for contrast**. Do not create them by hand: the merge-gate and parity checks expect the `pr/` pattern.
+
+### Feature Branches (borrowed — not used by this workspace)
 
 **Purpose**: New feature development
 **Naming**: `feat/<feature-name>`
@@ -26,7 +28,7 @@ git push origin feat/oauth2-login
 # Create PR from branch
 ```
 
-### Fix Branches
+### Fix Branches (borrowed — not used by this workspace)
 
 **Purpose**: Bug fixes
 **Naming**: `fix/<bug-description>`
@@ -42,7 +44,7 @@ git push origin fix/memory-leak-in-auth
 # Create PR from branch
 ```
 
-### Release Branches
+### Release Branches (borrowed — not used by this workspace)
 
 **Purpose**: Release preparation
 **Naming**: `release/<version>`
@@ -58,7 +60,7 @@ git push origin release/v1.2.0
 # Create PR, merge, tag v1.2.0
 ```
 
-### Hotfix Branches
+### Hotfix Branches (borrowed — not used by this workspace)
 
 **Purpose**: Urgent production fixes
 **Naming**: `hotfix/<version>`
@@ -158,6 +160,8 @@ setting — applied via `bun scripts/setup-github-branch-protection.ts`)
 ## Emergency Procedures
 
 ### Hotfix Workflow
+
+> **Borrowed convention — not used by this workspace.** The live pipeline opens a `pr/<YYYYMMDD-HHmmss>-<slug>` branch via `/sync`; there is no `hotfix/*` branch or tag-based deploy step. The steps below are kept for contrast only.
 
 For production emergencies:
 

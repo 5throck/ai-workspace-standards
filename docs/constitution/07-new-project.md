@@ -7,8 +7,7 @@
 
 **Every new project starts with a project scaffolding command:**
 
-- **Claude Code**: `/new-project` (slash command in `.claude/commands/`)
-- **CLI (cross-platform)**: `bun scripts/new-project.ts "<project-name>" --variant <co-variant>` (`--variant` is required — without it the script lists valid variants and exits 1)
+- **CLI (all platforms)**: `bun scripts/new-project.ts "<project-name>" --variant <co-variant>` (`--variant` is required — without it the script lists valid variants and exits 1). There is no `/new-project` slash command; run the script directly.
 
 > **Note**: `new-project.ts` is an L0-only script — it exists only in `scripts/` at the workspace root and is not propagated to `templates/common/scripts/` (L1). This is intentional: project scaffolding must run from the workspace, not from inside a generated project.
 

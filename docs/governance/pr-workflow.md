@@ -170,32 +170,20 @@ Please validate:
 
 ### 5. Merge Rules
 
-**Auto-merge allowed when**:
-- All tests passing
-- All approvals received
-- No conflicts
-- CHANGELOG.md entry present
+**Every merge goes through `scripts/merge-gate.ts`** (ADR-0105). The gate evaluates a PR and returns one verdict:
 
-**Manual merge required for**:
-- Breaking changes
-- Security fixes
-- Template structure changes
-- Cross-platform script changes
+- **GREEN** — at least one completed check and zero failures. `/sync` may merge its own PR on GREEN.
+- **BILLING_WALL** — the account billing wall is active; under the ADR-0105 conditions the gate may return BILLING_WALL, and every merge under the wall records `test-integrity: unverified` with the gate's evidence.
+
+A PR touching any path in `docs/protected-paths.json` is hold-for-human-merge and no agent may merge it, itself included — except the mechanical carve-outs `scripts/merge-gate.ts` v1.3.0 admits: purely additive `memory/YYYY-MM-DD.md` session blocks, generated `memory/skill-review/**` blocks, `--fix-structure` separator repairs, and the fleet parity carve-out. Everything else on the protected list still holds.
+
+**A PR merges only on the user's explicit request.** There is no standing auto-merge on "all tests pass" or a fixed approval count — the gate verdict is the condition that makes a merge legal, and the user's request is what authorises it. Every other gate (§3 and §6) still applies.
 
 ## Branch Naming
 
-Use descriptive branch names:
-- `feat/<feature-name>` - New features
-- `fix/<bug-description>` - Bug fixes
-- `docs/<doc-change>` - Documentation changes
-- `refactor/<component>` - Code restructuring
-- `security/<cve-id>` - Security fixes
-- `skill-update/<skill-name>` - Production-phase skill updates
+This workspace uses one generated branch pattern: `pr/<YYYYMMDD-HHmmss>-<slug>` ([CONSTITUTION.md §3](../../CONSTITUTION.md)), created by the `/sync` pipeline. Do not hand-name branches with other prefixes.
 
-**Example**:
-```bash
-git checkout -b skill-update/meeting-facilitation
-```
+> **Borrowed concepts, not used here**: the `feat/`, `fix/`, `docs/`, `refactor/`, `security/`, `release/`, `hotfix/` and `skill-update/` prefixes documented in [branch-strategy.md](branch-strategy.md) and [skill-update-procedure.md](skill-update-procedure.md) are industry conventions kept only for contrast. The pipeline never generates them.
 
 ## Post-Merge
 

@@ -68,7 +68,7 @@ templates/co-develop/variant.json
 
 **3. Snapshot Flow (New Project Creation)**
 ```text
-/new-project "name"
+bun scripts/new-project.ts "name" --variant <co-variant>
     │
     ├── templates/common/  ──→ Copied (Creation-time snapshot)
     └── templates/co-*/    ──→ Copied after variant selection
