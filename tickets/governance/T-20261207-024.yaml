@@ -1,0 +1,67 @@
+schemaVersion: 1
+id: T-20261207-024
+kind: manual
+title: 'Push-based ticket id reservation: claim an id on origin before minting it'
+priority: high
+description: >-
+  T-20261207-013 moved id allocation onto the already-fetched origin/main ref,
+  which closed the lagging-checkout class but left its accepted residual open:
+  two PRs that are both OPEN see neither ticket, so both mint max + 1 and the
+  collision surfaces at merge. One landing on 2026-12-07 paid for it four times
+  (T-20261206-003, T-20261206-004/-005, T-20261207-002, T-20261207-008), each
+  collision costing a renumber that rewrote ids already cited in PR bodies and
+  memory logs.
+
+
+  Mechanism: claim the id on the remote BEFORE writing the ticket. create pushes
+  a content-free root commit (empty tree, unique nonce, identity fingerprint in
+  the message — never the title) to refs/ticket-reservations/<ID> with a plain
+  git push. Creating an absent ref succeeds; a second push of different content
+  is rejected non-fast-forward, which is an atomic compare-and-swap implemented
+  by the remote. The loser sees "taken", advances one sequence and retries. No
+  lock service, no fetch, no force push. A store with no origin (or
+  TICKET_ID_ALLOCATION_MODE=local) never reserves. A repository WITH an origin
+  whose push fails REFUSES to mint (RESERVATION_UNAVAILABLE, zero writes) rather
+  than degrade silently, because a minted-but-unreserved id is the defect being
+  removed.
+
+
+  Cleanup is explicit: bun scripts/ticket.ts reservation-prune (dry-run default,
+  --apply to delete) removes refs whose id already landed on origin/main, and
+  --id clears one abandoned claim. doctor reports pending, landed,
+  double-claimed and unverified reservations, report-only. Accepted residual: an
+  abandoned reservation holds its id until pruned.
+
+
+  Design: docs/designs/2026-12-07-ticket-id-reservation-design.md. Amends
+  docs/designs/2026-12-07-ticket-id-allocation-design.md (residual 2
+  superseded). Tests: tests/unit/ticket-id-reservation.test.ts (7 cases against
+  a local bare repository).
+status: done
+attempts: 0
+created_at: '2026-12-07T23:23:28.379+09:00'
+history:
+  - at: '2026-12-07T23:23:28.379+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-07T23:23:39.276+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T23:23:39.310+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T23:23:39.340+09:00'
+    from: review
+    to: done
+result: >-
+  Push-based id reservation implemented: create claims
+  refs/ticket-reservations/<ID> on origin before writing (plain push = CAS, no
+  force), refuses to mint when the remote cannot be written, and
+  reservation-prune/doctor expose cleanup and state. Closes the open-PR residual
+  of T-20261207-013.
+error: null
+fingerprint: sha256:bd558bbb14021b9d59c5be778d298f86e4d99e66f84b084e8f9b9073796ea36e
+evidence:
+  - bun test tests/unit/ticket-id-reservation.test.ts → 7 pass, 0 fail
+  - bun scripts/typecheck.ts → 0 errors (baseline 0)
+  - bun scripts/audit.ts → all checks passed

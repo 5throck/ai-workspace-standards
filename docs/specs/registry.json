@@ -4965,7 +4965,7 @@
       "source": "manual",
       "created": "2026-12-07",
       "last_updated": "2026-12-07",
-      "review_notes": "T-20261207-023; co-work dry-run 6 TOMBSTONE rows -> 0 (ERROR 9 -> 3, the three unrelated conflicts unchanged); 10 new unit cases"
+      "review_notes": "T-20261207-001; PR (this change set); co-work dry-run 6 TOMBSTONE rows -> 0"
     },
     {
       "id": "2026-12-07-devsync-branch-aware-memory-arms-design",
@@ -5094,6 +5094,15 @@
       "id": "2026-12-07-ticket-id-allocation-design",
       "title": "ticket id allocation design",
       "file": "docs/designs/2026-12-07-ticket-id-allocation-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-07",
+      "last_updated": "2026-12-07"
+    },
+    {
+      "id": "2026-12-07-ticket-id-reservation-design",
+      "title": "ticket id reservation design",
+      "file": "docs/designs/2026-12-07-ticket-id-reservation-design.md",
       "status": "implemented",
       "source": "manual",
       "created": "2026-12-07",
