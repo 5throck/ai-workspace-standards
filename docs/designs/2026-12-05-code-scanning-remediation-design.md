@@ -1,6 +1,6 @@
 # Code Scanning (CodeQL) Remediation for Public Repos — Design
 
-- **Status**: approved (2026-12-07). Phase 1 shipped — root and `templates/common` remediation in PRs #2380, #2384 and #2386. The project-side propagation stage and the warning-class batches remain open, tracked by T-20261207-003.
+- **Status**: implemented (2026-12-07). Phase 1 shipped — root and `templates/common` remediation in PRs #2380, #2384 and #2386. The project-side propagation stage ran on 2026-12-05 and 2026-12-06 (dedicated upgrade-sync PRs, then the `0.33.0` wave) and is verified in [`docs/reports/2026-12-07-codeql-propagation-verification.md`](../reports/2026-12-07-codeql-propagation-verification.md): every fleet member carries the remediated content and 0 open alerts remain on the 13 analysed public repositories. One accepted-risk disposition diverges from §5.5 and is carried by T-20261207-012 (owner ruling on the Humanize persistence question, §10 Q3).
 - **Date**: 2026-12-05
 - **Owner**: architect (dispatched by PM)
 - **Related**: learning `2026-12-04-fleet-security-settings-alignment-scope-is-mark` (fleet = 16 co-* template repos for Security & quality settings; alert remediation in `Projects/co-*` is separate); today's `resync-audit` CodeQL fix (literal string match, not `escapeRegExp`); ADR-0074 (Universal Design Gate); CLAUDE.md §9 / CONSTITUTION workspace boundary (root vs templates not in one specialist session); ADR-0110 / design `2026-12-02-no-security-sensitive-tickets-design` (generic wording only in tracked tickets)
@@ -238,3 +238,4 @@ Workspace boundary (**mandatory**): each specialist session modifies **either** 
 - In-repo precedent: `scripts/resync-audit.ts` literal match fix (2026-12-05 session / changelog).
 - Fleet settings vs alert remediation split: `.trail/learnings/2026-12-04-fleet-security-settings-alignment-scope-is-mark.md`.
 - Workspace boundary: CLAUDE.md §9; Design Gate: ADR-0074.
+- Propagation verification (file parity per fleet member, alert state per public repository, delivery path per consumer): `docs/reports/2026-12-07-codeql-propagation-verification.md`.

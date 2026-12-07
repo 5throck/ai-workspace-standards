@@ -4814,11 +4814,11 @@
       "id": "2026-12-05-code-scanning-remediation-design",
       "title": "code scanning remediation design",
       "file": "docs/designs/2026-12-05-code-scanning-remediation-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-12-05",
       "last_updated": "2026-12-07",
-      "review_notes": "approved 2026-12-07 (audit 2026-11-01..2026-12-07): Phase 1 shipped (root + templates/common CodeQL remediation, PRs #2380/#2384/#2386). Project-side propagation to fleet and public application repos still open, tracked by the governance ticket filed with this change."
+      "review_notes": "implemented 2026-12-07: Phase 1 shipped (root + templates/common CodeQL remediation, PRs #2380/#2384/#2386); project-side propagation verified — every fleet member carries the remediated content, delivered by the 2026-12-05 upgrade-sync PRs and the 2026-12-06 0.33.0 wave, and 0 open alerts remain on the 13 analysed public repositories. Evidence: docs/reports/2026-12-07-codeql-propagation-verification.md (T-20261207-003). Residual: Humanize clear-text-storage owner ruling, T-20261207-012."
     },
     {
       "id": "2026-12-05-memory-union-verify-fixture-speedup-design",
