@@ -25,13 +25,59 @@ description: >-
 
   Wording rule (ADR-0110): repository names and rule classes only; no alert
   detail.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-07T03:34:55.534+09:00'
 history:
   - at: '2026-12-07T03:34:55.534+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T14:29:07.254+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T14:29:07.285+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T14:29:07.311+09:00'
+    from: review
+    to: done
+result: >-
+  Propagation stage verified complete; no delivery was owed. (b) Every fleet
+  member carries the remediated content of all 52 template-side files from PRs
+  #2380/#2384/#2386, delivered by the 2026-12-05 upgrade-sync PRs (co-abap #281,
+  co-export #95, co-game #117, co-hr #51, co-news #46, co-safety #265) and the
+  2026-12-06 0.33.0 wave for the remaining members — through the upgrade engine,
+  not hand edits. (a) Each design section 4.2 consumer carries a written
+  outcome: fix PRs merged on QuickDL #67, Humanize #33, setup #34,
+  multi-agent-harness-handbook #186 and intro-to-ai-harness #89, and 42 of 43
+  dismissals are true false-positives with a rationale recorded on the alert;
+  the remaining one is Humanize's clear-text-storage class, closed as accepted
+  risk rather than the section 5.5 remedy, carried by T-20261207-012 for the
+  owner ruling section 10 Q3 defers. (c) 0 open Code scanning alerts on all 13
+  analysed public repositories at every severity — 46 error-class closed, every
+  default-branch analysis dated after the fixes. (d) The registry row moved
+  approved to implemented in PR #2458 with the evidence pointer. Deferred: the
+  Humanize ruling (T-20261207-012); co-abap-plugin is not a fleet member and
+  keeps the pre-remediation lifecycle-sync-audit.ts 1.24.1 with a clean alert
+  surface; co-develop and co-security checkouts are dirty in unrelated local
+  files, their origin/main carries the remediated files and no delivery was
+  needed; non-CodeQL fleet drift (index docs, 0.33.0 to 0.33.1) is outside this
+  design.
 error: null
 fingerprint: sha256:48104f68dae8edc106aaad0e0ce051778b6dfe291fc93f10ebb352cde07779d6
+evidence:
+  - >-
+    52 template-side files against 15 fleet members: applicable 25-38 per
+    project, every difference an index doc or a later template-side change, 0
+    missing remediations → all remediated content present in every member
+  - >-
+    gh api repos/5throck/<repo>/code-scanning/alerts?state=open over the 13
+    analysed public repositories → 0 open at every severity (the design recorded
+    ~280 open on 2026-12-05)
+  - >-
+    latest default-branch CodeQL analysis per repository 2026-12-05 to
+    2026-12-07 → all post-fix, so 0 open is a measured result, not an absence of
+    data
+  - >-
+    root PR #2458 merged (bc0d8585) → registry row reads implemented on
+    origin/main with the report path in review_notes
