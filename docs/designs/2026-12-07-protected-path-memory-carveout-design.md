@@ -28,7 +28,8 @@ mechanically checkable carve-out enforced by the merge gate.
 4. Exactly one carve-out: a `memory/**` diff is permitted only when ALL of the following hold.
    - The path is `memory/YYYY-MM-DD.md` (one path segment).
    - The diff is purely additive: no removed lines, no deletion, no rename.
-   - The additions are one contiguous block at end of file.
+   - The additions are one contiguous block: at end of file, or mid-file only
+     when the block ends with its own `---` separator (no block fusion).
    - The block's first content line is `<!-- dev-sync:session branch=<PR head ref> -->`.
    - The block contains a `## Session Summary` heading.
 5. Everything else under `memory/**` MUST still refuse: `memory/MEMORY.md`,
@@ -68,7 +69,8 @@ Given config globs `P` and changed files `F`:
    - deleted / renamed → refuse
    - not exactly one hunk → refuse
    - any `-` line → refuse (`has_deletions`)
-   - an added line followed by a context line → refuse (`interior_insertion`)
+   - an added line followed by a context line (interior insertion) → refuse unless the
+     block's last non-empty added line is `---` (`interior_insertion_unterminated`)
    - `oldCount` must equal `newCount - addedLines` (old side untouched) → else
      `old_side_changed`
    - header after stripping leading blanks and a `---` separator must equal the head-branch
@@ -77,10 +79,13 @@ Given config globs `P` and changed files `F`:
 7. An allowed candidate is recorded as `memory_session_append:<path>`; the verdict proceeds
    to the unchanged check-rollup arms.
 
-The append position is proven by the diff, not by prose: git emits up to three trailing
-context lines, so context after an addition means the insertion is interior. Context before
-the additions is expected (the tail of the pre-existing file) and is safe because any removal
-is already refused.
+The position is proven by the diff, not by prose: git emits up to three trailing context
+lines, so context after an addition means the insertion is interior. An interior block is
+permitted only when it ends with its own `---` separator — otherwise it would fuse two
+pre-existing blocks into one segment (the memory union gate's `[fused-heading]` defect,
+observed live on 2026-12-07 in open runner PRs #2443/#2445). Context before the additions is
+expected (the tail of the pre-existing file) and is safe because any removal is already
+refused.
 
 ## Alternatives Considered
 
@@ -97,6 +102,11 @@ is already refused.
 - A first-sync-of-day PR that adds a `memory/MEMORY.md` index row still holds for a human.
   Deliberate: index rows are a curated table and a cross-branch collision surface. Recorded
   in ADR-0105 Amendment 2026-12-07 §4.
+- Two other machine-written memory shapes still hold, observed live on 2026-12-07 in open
+  runner PRs: `memory/skill-review/YYYY-MM-DD.md` (dev-sync step 3.96c) and the B2 same-branch
+  block replacement, which rewrites the branch's own summary line (a modification of a
+  pre-existing block). Both are outside the ruling's additive-session-block scope; widening
+  them is a governance decision recorded as a follow-up ticket, not a silent extension here.
 - A file whose last line lacks a trailing newline would show a `-`/`+` pair on append and
   refuse. Fail-closed and consistent with the rule; dev-sync always writes a trailing newline.
 - `gh pr view --json files` caps the file list; a PR beyond the cap could hide a protected
@@ -111,6 +121,8 @@ is already refused.
 - [x] A PR deleting a line under `memory/**` refuses.
 - [x] A PR touching `memory/MEMORY.md` refuses.
 - [x] A missing or unreadable `docs/protected-paths.json` refuses.
+- [x] A separator-terminated block inserted mid-file after a main merge passes the
+      protected-path arm; an unterminated one refuses.
 - [x] Omitting the protected state in a caller fails closed (`protected_paths_unverified`).
 - [x] ADR-0105 Decision 2 amended; `docs/protected-paths.json` carries a `v2026-12-07` note
       and the machine-readable carve-out block.

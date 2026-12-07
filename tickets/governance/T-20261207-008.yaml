@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: T-20261207-008
+kind: manual
+title: >-
+  Decide the remaining machine-written memory shapes that the protected-path
+  carve-out still holds
+priority: normal
+description: >-
+  The v1.1.0 protected-path carve-out (ADR-0105 Decision 2 Amendment 2026-12-07)
+  permits one memory/YYYY-MM-DD.md session block that is purely additive and
+  carries the dev-sync marker for the PR's own head branch. Two other shapes
+  written by the same sync pipeline are outside that scope and still hold for a
+  human, observed live on 2026-12-07 on open runner PRs.
+
+
+  Shape 1: memory/skill-review/YYYY-MM-DD.md. dev-sync step 3.96c
+  (skill-session-review) appends session evidence to this file during every sync
+  that fills a Skills Used section, so the PR carries a machine-written memory
+  path that the carve-out does not cover.
+
+
+  Shape 2: the B2 same-branch block replacement. When a branch re-runs dev-sync
+  after main moved, the pipeline replaces its own session block, which rewrites
+  the summary line of a pre-existing block and so reads as a modification.
+
+
+  Shape 3: separator repairs. verify-memory.ts --fix-structure inserts --- lines
+  between fused blocks; the sync memory gate requires that repair, and the merge
+  gate then holds the repair because it is not a session block.
+
+
+  Decision needed: for each shape, either admit it into the carve-out with an
+  equally precise mechanical predicate, or confirm the hold and document the
+  human step. Note the operational consequence: while they hold, runner PRs
+  carrying these shapes stay open, which is a narrower version of the
+  contradiction this ticket family exists to remove.
+status: backlog
+attempts: 0
+created_at: '2026-12-07T10:22:03.954+09:00'
+history:
+  - at: '2026-12-07T10:22:03.954+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:979a45b1a30f521ccc529bf64011819518b23f693ed5a737d723499a072fa3d5
