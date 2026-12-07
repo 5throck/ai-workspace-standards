@@ -1,5 +1,13 @@
 #!/usr/bin/env bun
-// @version 2.0.2
+// @version 2.0.3
+// v2.0.3 (2026-12-08, 2026-12-08 template audit — CRITICAL): the country-default
+//          predicate was INVERTED (it warned on `default: null`, the configuration
+//          ADR-0057 :35 and ADR-0091 D2 mandate). Now a null default is silent and
+//          compliant; only a non-null (or absent) default warns, and the message
+//          names both ADRs. Also: the agent-orphan arm is top-level only — nested
+//          agents/_shared/** and agents/domains/** are exempt, the same rule as
+//          validate-templates findUndeclaredAgents (B-03a) and the co-safety
+//          agents/README.md manifest-scope note.
 // v2.0.2 (2026-12-07, Windows CI): the missing-manifest message normalizes the
 //          path to POSIX separators, so the pinned exact string is identical on
 //          Windows and POSIX (the windows-latest unit leg caught the backslash).
@@ -75,7 +83,7 @@ import { spawnSync } from "node:child_process";
 import { listFleetProjects } from "./lib/fleet.ts";
 import { PLATFORM_MIRROR_DIRS } from "./lib/platforms.ts";
 
-export const SCRIPT_VERSION = "2.0.2";
+export const SCRIPT_VERSION = "2.0.3";
 export const READINESS_AMENDMENT_DATE = "2026-12-07";
 export const READINESS_SCHEMA_VERSION = 1;
 
@@ -1853,26 +1861,46 @@ function structuralFindings(variantDir: string): StructuralFinding[] {
         if (missingProfiles.length)
           err("country-config-mismatch", `country_config.supported missing profile(s): ${missingProfiles.join(", ")}`);
       }
-      if (!cc.default) warn("country-config-default", "country_config.default is not set");
+      // ADR-0057 (:35) and ADR-0091 D2: the region-neutral default MUST stay
+      // null. A non-null (or absent) default hardcodes a target jurisdiction, so
+      // only that state warns — a null default is compliant and silent.
+      if (cc.default === undefined) {
+        warn(
+          "country-config-default",
+          "country_config.default is missing — declare it explicitly as null; ADR-0057 and ADR-0091 D2 require the region-neutral default to stay null",
+        );
+      } else if (cc.default !== null) {
+        warn(
+          "country-config-default",
+          `country_config.default is "${String(cc.default)}" — ADR-0057 and ADR-0091 D2 require the region-neutral default to stay null (null = no hardcoded target jurisdiction)`,
+        );
+      }
     }
   }
 
   const agentsDir = path.join(variantDir, "agents");
   if (fs.existsSync(agentsDir)) {
-    const onDisk: string[] = [];
-    const walk = (dir: string) => {
-      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, e.name);
-        if (e.isDirectory()) walk(full);
-        else if (e.name.endsWith(".md") && !/^README(_ko)?\.md$/.test(e.name))
-          onDisk.push(path.relative(agentsDir, full).replace(/\\/g, "/"));
-      }
-    };
-    walk(agentsDir);
-    const declared = new Set(agents.map((a) => a.file?.replace(/^agents\//, "")));
-    const orphans = onDisk.filter((f) => !declared.has(f));
+    // Top-level roster only — the same rule as validate-templates'
+    // findUndeclaredAgents (B-03a, T-20260912-014): variant.json agents[] lists
+    // flat agents/<name>.md entries; the nested agents/_shared/** and
+    // agents/domains/** trees are cross-cutting/indexed specialists governed by
+    // AGENTS.md (documented in templates/co-safety/agents/README.md), not roster
+    // entries. A recursive walk here false-flagged co-safety's intentional shape.
+    const declaredNames = new Set(agents.map((a) => (a.name ?? "").toLowerCase()));
+    const declaredFiles = new Set(agents.map((a) => (a.file ?? "").replace(/\\/g, "/").toLowerCase()));
+    const orphans = fs
+      .readdirSync(agentsDir, { withFileTypes: true })
+      .filter((e) => e.isFile() && e.name.endsWith(".md") && !/^README(_ko)?\.md$/.test(e.name))
+      .map((e) => e.name)
+      .filter(
+        (f) =>
+          !declaredNames.has(f.replace(/\.md$/, "").toLowerCase()) && !declaredFiles.has(`agents/${f}`.toLowerCase()),
+      );
     if (orphans.length)
-      warn("agent-orphans", `agent file(s) on disk not declared in variant.json: ${orphans.join(", ")}`);
+      warn(
+        "agent-orphans",
+        `top-level agent file(s) on disk not declared in variant.json: ${orphans.join(", ")} (nested _shared/ and domains/ trees are exempt — indexed via AGENTS.md)`,
+      );
   }
 
   return findings;

@@ -329,6 +329,84 @@ describe("fleet membership (relative paths from lib/fleet.ts)", () => {
   });
 });
 
+describe("structural checks — country default and roster scope", () => {
+  const ROOT = join(import.meta.dir, "..", "..");
+  const mkdir = (p: string) => mkdirSync(p, { recursive: true });
+  const baseVariant = (dir: string, cc: Record<string, unknown>, agents: Array<{ name: string; file: string }>) => {
+    writeFileSync(
+      join(dir, "variant.json"),
+      JSON.stringify(
+        { name: "fixture", description: "fixture", status: "beta", agents, country_config: cc },
+        null,
+        2,
+      ),
+    );
+    mkdir(join(dir, "docs", "countries"));
+    writeFileSync(join(dir, "docs", "countries", "KR.md"), "---\ncode: KR\n---\n# KR\n");
+  };
+  const structural = (dir: string) => {
+    const r = Bun.spawnSync([process.execPath, join(ROOT, "scripts", "validate-variant-readiness.ts"), "--dir", dir, "--json"], {
+      cwd: ROOT,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const parsed = JSON.parse(r.stdout.toString()) as { findings: Array<{ code: string; message: string }> };
+    return parsed.findings;
+  };
+
+  test("a null country default is compliant and silent (ADR-0057 / ADR-0091 D2)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "readiness-cc-"));
+    try {
+      mkdir(join(dir, "agents"));
+      writeFileSync(join(dir, "agents", "pm.md"), "# pm\n");
+      baseVariant(dir, { profiles_dir: "docs/countries", supported: ["KR"], default: null }, [{ name: "pm", file: "agents/pm.md" }]);
+      const findings = structural(dir);
+      expect(findings.filter((f) => f.code === "country-config-default")).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+
+  test("a non-null country default warns and names ADR-0057 / ADR-0091", () => {
+    const dir = mkdtempSync(join(tmpdir(), "readiness-cc-"));
+    try {
+      mkdir(join(dir, "agents"));
+      writeFileSync(join(dir, "agents", "pm.md"), "# pm\n");
+      baseVariant(dir, { profiles_dir: "docs/countries", supported: ["KR"], default: "KR" }, [{ name: "pm", file: "agents/pm.md" }]);
+      const finding = structural(dir).find((f) => f.code === "country-config-default");
+      expect(finding).toBeDefined();
+      expect(finding?.message).toContain("ADR-0057");
+      expect(finding?.message).toContain("ADR-0091");
+      expect(finding?.message).toContain("null");
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+
+  test("nested _shared/ and domains/ agents are exempt; a top-level undeclared agent is not", () => {
+    const dir = mkdtempSync(join(tmpdir(), "readiness-roster-"));
+    try {
+      mkdir(join(dir, "agents", "_shared"));
+      mkdir(join(dir, "agents", "domains", "safety"));
+      writeFileSync(join(dir, "agents", "pm.md"), "# pm\n");
+      writeFileSync(join(dir, "agents", "_shared", "auditor.md"), "# auditor\n");
+      writeFileSync(join(dir, "agents", "domains", "safety", "gmp.md"), "# gmp\n");
+      baseVariant(dir, { profiles_dir: "docs/countries", supported: [], default: null }, [{ name: "pm", file: "agents/pm.md" }]);
+      let findings = structural(dir).filter((f) => f.code === "agent-orphans");
+      expect(findings).toEqual([]);
+
+      writeFileSync(join(dir, "agents", "stray.md"), "# stray\n");
+      findings = structural(dir).filter((f) => f.code === "agent-orphans");
+      expect(findings.length).toBe(1);
+      expect(findings[0].message).toContain("stray.md");
+      expect(findings[0].message).not.toContain("_shared/auditor");
+      expect(findings[0].message).not.toContain("domains/safety");
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+});
+
 describe("summarizeByStatus (--all summary shape)", () => {
   test("groups stable vs non-stable and lists the gated NOT-READY names", () => {
     const mk = (name: string, status: string, pass: number, fail: number): ReadinessReport => ({

@@ -178,6 +178,12 @@ Three defects in the landed v1.2.0 are closed by this rewrite:
    reports).
 3. **Template-less variant read as a path error** — replaced by the distinct `not-a-template` SKIP verdict.
 
+The 2026-12-08 template audit found two more defects, fixed here: the country-default
+arm was INVERTED (it warned on the ADR-0057/ADR-0091-mandated `default: null`; it now warns
+only on a non-null or absent default), and the agent-orphan arm walked nested
+`agents/_shared/**` / `agents/domains/**` trees that the roster contract exempts (now
+top-level only, matching `validate-templates` B-03a).
+
 Also found while re-reading v1.2.0: the script executed its CLI at module top level (no `import.meta.main`
 guard), so it could not be imported for tests; `--json` reported a `ready` boolean but had no criterion
 detail; `country_config.supported` was only cross-checked when `docs/countries/` already existed (a missing
@@ -198,7 +204,7 @@ profile for a declared code passed silently — now R10); and the structural che
 
 | File | Action | Description |
 |------|--------|-------------|
-| `scripts/validate-variant-readiness.ts` | modify (v2.0.2) | Three scopes, exportable pure criteria, `--all`/`--readiness`/`--deep`/`--record`/`--require-ready`/`--workspace-service` |
+| `scripts/validate-variant-readiness.ts` | modify (v2.0.3) | Three scopes, exportable pure criteria, `--all`/`--readiness`/`--deep`/`--record`/`--require-ready`/`--workspace-service` |
 | `templates/common/scripts/validate-variant-readiness.ts` | modify | L1 mirror (L0+L1 script) |
 | `scripts/validate-templates.ts` (+ L1 mirror) | modify | `RDG-01` readiness gate for stable variants |
 | `scripts/audit.ts` (+ L1 mirror) | modify | Workspace-service readiness report (WARN-only) |
