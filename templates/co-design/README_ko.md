@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: fa82d24cc0cd968fd41794244e91ae6ecdf5461c360e31c48edb8848908230b4
+translated_from_hash: 3798c4374a204c4061422095ea3dba49f392119a8f531d33a1a63d3da2beb1f4
 lang: ko
 lang_reason: source-material
 ---
@@ -63,7 +63,7 @@ lang_reason: source-material
 ### 디자인 토큰 & 플레이그라운드
 
 - **`tokens.json`** — 디자인 토큰 SSOT(color, typography, spacing, borderRadius, shadow). `scripts/compile-tokens.ts`가 CSS 커스텀 프로퍼티와 타입 지정 TS 상수로 컴파일합니다. 테마 프리셋(`dark`, `high-contrast`)은 예약된 `themes` 키 아래에 두면 `[data-theme="<name>"]` CSS 블록으로 컴파일됩니다 — 사용자는 `data-theme` 속성으로 테마를 전환하며, 레이아웃 토큰은 테마 불변입니다([DESIGN-R2]).
-- **`playground/`** — 컴파일된 토큰에 연결된 최소 구성의 Vite 개발 서버로, 디자인 단계에서 라이브 미리보기를 제공합니다. 퀵스타트와 토큰 연결 구조는 [playground/README.md](playground/README.md)(영문)를 참고하세요. 스캐폴딩된 co-design 프로젝트 내부에서 실행됩니다.
+- **`playground/`** — 컴파일된 토큰에 연결된 최소 구성의 Vite 개발 서버로, 디자인 단계에서 라이브 미리보기를 제공합니다. 퀵스타트와 토큰 연결 구조는 [playground/README.md](playground/README.md)(영문)를 참고하세요. 스캐폴딩된 co-design 프로젝트 내부에서 실행됩니다. 빌드, 시험, 배포, 되돌리기는 [docs/operations.md](docs/operations.md)를 참고하세요.
 
 ## 자동화와 스크립트
 
@@ -94,6 +94,9 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main` 푸시, 수동 `workflow_dispatch
 |------|------|
 | `docs/context.md` | SSOT 아키텍처, 표준, 워크플로 |
 | `docs/user-guide.md` (+ `_ko`) | 작업 중심 안내 |
+| [docs/operations.md](docs/operations.md) | 운영 안내서 - 빌드, 시험, 배포, 되돌리기, 알려진 한계 |
+| [docs/accessibility.md](docs/accessibility.md) | 접근성 기준 - WCAG 2.1 AA 목표, 감사 절차, 국제화 방침 |
+| [docs/third-party-notices.md](docs/third-party-notices.md) | 포함된 의존성 및 자산 고지 |
 | `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | 스킬 간 관계, 스킬/스크립트 SSOT |
 | `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | 거버넌스 및 설계 산출물 |
 
@@ -136,4 +139,4 @@ _(변형별 문서 경로 — 이 표를 확장하세요.)_
 
 ---
 
-*최근 갱신: 2026-11-29*
+*최근 갱신: 2026-12-08*

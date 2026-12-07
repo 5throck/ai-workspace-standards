@@ -3624,6 +3624,11 @@
       "layer": "variant:co-design"
     },
     {
+      "id": "doc:co-design/docs/accessibility.md",
+      "type": "doc",
+      "layer": "variant:co-design"
+    },
+    {
       "id": "doc:co-design/docs/co-design.context.md",
       "type": "doc",
       "layer": "variant:co-design"
@@ -3635,6 +3640,11 @@
     },
     {
       "id": "doc:co-design/docs/phase-definitions.md",
+      "type": "doc",
+      "layer": "variant:co-design"
+    },
+    {
+      "id": "doc:co-design/docs/third-party-notices.md",
       "type": "doc",
       "layer": "variant:co-design"
     },
@@ -3855,6 +3865,11 @@
     },
     {
       "id": "doc:co-game/agents/visual-artist.md",
+      "type": "doc",
+      "layer": "variant:co-game"
+    },
+    {
+      "id": "doc:co-game/docs/accessibility.md",
       "type": "doc",
       "layer": "variant:co-game"
     },
@@ -15570,6 +15585,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-design/docs/accessibility.md",
+      "to": "skill:root/accessibility-audit",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-design/docs/co-design.context.md",
       "to": "skill:root/agent-lifecycle-manager",
       "source": "workflow-doc"
@@ -15596,6 +15617,12 @@
       "type": "cites_skill",
       "from": "doc:co-design/docs/phase-definitions.md",
       "to": "skill:root/project-review",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/docs/third-party-notices.md",
+      "to": "skill:root/accessibility-audit",
       "source": "workflow-doc"
     },
     {
@@ -16430,6 +16457,12 @@
       "type": "cites_skill",
       "from": "doc:co-game/agents/visual-artist.md",
       "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/docs/accessibility.md",
+      "to": "skill:root/accessibility-audit",
       "source": "workflow-doc"
     },
     {

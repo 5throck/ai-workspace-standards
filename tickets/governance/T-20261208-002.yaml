@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: T-20261208-002
+kind: manual
+title: >-
+  co-game: CI does not build the game apps; no automated a11y baseline for
+  Canvas games
+priority: normal
+description: >-
+  Two genuine gaps in the co-game template cannot be closed by documentation
+  alone. (1) The shared templates/common CI runs the documentation audit,
+  dependency audit, secret scan, and unit tests, but no job builds any app under
+  projects/ or projects/portal. Add a variant CI job that installs and builds
+  the four Vite apps. (2) The common accessibility-audit skill (WCAG 2.1 AA,
+  axe-core) is delivered, but no automated accessibility baseline covers the
+  Canvas game surfaces. Define and run a Canvas-aware a11y check, or record a
+  reviewed scope exception. Readiness criteria S2 and S7 accept explicit
+  declarations until these land.
+status: backlog
+attempts: 0
+created_at: '2026-12-08T01:03:05.363+09:00'
+history:
+  - at: '2026-12-08T01:03:05.363+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:0b0354688fc351eba01e1eb0bbd385eba8dd49e8ab84aecfe73068d11c030ef4

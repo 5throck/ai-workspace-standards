@@ -607,9 +607,11 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-design/agents/typography-expert.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-design/agents/ux-researcher.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-design/agents/visual-designer.md` | doc | `root/meeting-facilitation` | — | — |
+| `doc:co-design/docs/accessibility.md` | doc | `root/accessibility-audit` | — | — |
 | `doc:co-design/docs/co-design.context.md` | doc | `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-design/docs/component-primitives.md` | doc | `co-design/token-usage-lint`, `root/accessibility-audit` | — | — |
 | `doc:co-design/docs/phase-definitions.md` | doc | `root/project-review` | — | — |
+| `doc:co-design/docs/third-party-notices.md` | doc | `root/accessibility-audit` | — | — |
 | `doc:co-design/docs/user-guide.md` | doc | `co-design/ui-ux-design-intelligence`, `root/meeting-facilitation`, `root/service-design` | — | — |
 | `doc:co-design/docs/user-guide_ko.md` | doc | `co-design/ui-ux-design-intelligence`, `root/meeting-facilitation`, `root/service-design` | — | — |
 | `doc:co-develop/AGENTS.md` | doc | `common/handbook`, `common/handbook-sync-audit`, `common/sync`, `root/agent-lifecycle-manager`, `root/delegate-to-hub`, `root/explain-me`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
@@ -654,6 +656,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-game/agents/stack-setup.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-game/agents/test-runner.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-game/agents/visual-artist.md` | doc | `root/meeting-facilitation` | — | — |
+| `doc:co-game/docs/accessibility.md` | doc | `root/accessibility-audit` | — | — |
 | `doc:co-game/docs/co-game.context.md` | doc | `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-game/docs/user-guide.md` | doc | `co-develop/refactoring`, `co-develop/test-driven-development`, `co-game/code-review`, `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-game/docs/user-guide_ko.md` | doc | `co-develop/refactoring`, `co-develop/test-driven-development`, `co-game/code-review`, `root/agent-lifecycle-manager`, `root/meeting-facilitation`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
