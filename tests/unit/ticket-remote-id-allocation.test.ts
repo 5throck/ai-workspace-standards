@@ -31,6 +31,10 @@ import {
   setRemoteViewInterceptorForTest,
   type RemoteTicketStoreView,
 } from "../../scripts/helpers/ticket-remote-store.ts";
+import {
+  resetReservationTransportForTest,
+  setReservationTransportForTest,
+} from "../../scripts/helpers/ticket-id-reservation.ts";
 
 const prefix = `T-${kstDate().replace(/-/g, "")}`;
 const id = (seq: number): string => `${prefix}-${String(seq).padStart(3, "0")}`;
@@ -97,6 +101,7 @@ function landAndPush(ticketId: string, title: string): void {
 beforeEach(() => {
   resetRemoteViewInterceptorForTest();
   resetLocalAllocationWarningForTest();
+  resetReservationTransportForTest();
   delete process.env.TICKET_ID_ALLOCATION_MODE;
   root = "";
   bareOrigin = "";
@@ -104,6 +109,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setRemoteViewInterceptorForTest(null);
+  resetReservationTransportForTest();
   delete process.env.TICKET_ID_ALLOCATION_MODE;
   if (bareOrigin !== "") rmSync(bareOrigin, { recursive: true, force: true });
   if (root !== "") rmSync(root, { recursive: true, force: true });
@@ -211,6 +217,16 @@ describe("id allocation against origin/main (T-20261207-013)", () => {
       viewReads += 1;
       return viewReads === 1 ? before : after;
     });
+    // T-20261207-014: the interceptor fakes an origin the fixture does not have as a
+    // repository, so the reservation transport is faked too. The reservation's own
+    // rejection path is covered by the real-transport suite
+    // (tests/unit/ticket-id-reservation.test.ts); this case pins the post-write race.
+    setReservationTransportForTest((req) => ({
+      status: "acquired",
+      id: req.id,
+      ref: req.ref,
+      commit: `reservation-${req.id}`,
+    }));
 
     createTicket(governanceDir, { kind: "manual", title: "race loser", priority: "normal" });
     // 002 was claimed by the peer mid-write: our file was removed, and the create

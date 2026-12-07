@@ -1,5 +1,23 @@
 #!/usr/bin/env bun
-// @version 1.29.0
+// @version 1.30.0
+// v1.30.0 (2026-12-07, T-20261207-014 — spec
+//          docs/designs/2026-12-07-ticket-id-reservation-design.md): the candidate id is
+//          RESERVED on origin before it is written. T-20261207-013 closed the
+//          lagging-checkout class but left its accepted residual open: two PRs that are
+//          both OPEN see neither ticket, so both minted the same `max + 1` and the
+//          collision surfaced at merge (four renumbers on 2026-12-07). createTicketUnlocked
+//          now pushes a content-free root commit to `refs/ticket-reservations/<ID>`
+//          (helpers/ticket-id-reservation.ts v1.0.0) BEFORE the write: creating an absent
+//          ref succeeds, a second push of different content is rejected — that rejection
+//          is an atomic CAS, and the loser advances one sequence and retries. Never a
+//          force push. Fail-closed: a repository WITH an `origin` remote whose push fails
+//          refuses to mint (RESERVATION_UNAVAILABLE, zero writes) because a
+//          minted-but-unreserved id is the defect being removed; TICKET_ID_ALLOCATION_MODE=
+//          local remains the explicit, logged opt-out and skips reservation along with the
+//          remote view. A store with no origin never reserves (no peer to race). A
+//          reservation acquired for an id this invocation then fails to write is released
+//          best-effort; a failed release leaves an abandoned reservation for
+//          `reservation-prune --id <ID> --apply`.
 // v1.29.0 (2026-12-07, T-20261207-013 — spec
 //          docs/designs/2026-12-07-ticket-id-allocation-design.md): id allocation is
 //          read against the tracked store on the already-fetched `origin/main` ref.
@@ -419,6 +437,14 @@ import {
   warnLocalAllocationModeOnce,
   type RemoteTicketStoreView,
 } from "./ticket-remote-store.ts";
+import {
+  releaseFailureMessage,
+  releaseTicketId,
+  reservationRefusal,
+  reservationTakenMessage,
+  reserveTicketId,
+  type ReservationResult,
+} from "./ticket-id-reservation.ts";
 
 const MAX_YAML_BYTES = 64 * 1024;
 const PRIORITY_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
@@ -1276,6 +1302,24 @@ function verifyMintedIdStillFree(
   return { lost: findRemoteTicket(refreshed, id) !== null, view: refreshed };
 }
 
+/** Releases a reservation this invocation acquired but did not use (T-20261207-014).
+ * Best-effort by contract: the caller is either about to refuse (validation) or has just
+ * failed to write (EEXIST) — neither may be masked by a cleanup failure. A failed
+ * release prints the manual `reservation-prune --id` command; it never throws. */
+function releaseReservation(repoRoot: string | null, reservation: ReservationResult | null): void {
+  if (reservation === null || reservation.status !== "acquired" || repoRoot === null) return;
+  const released = releaseTicketId(repoRoot, reservation.id, reservation.commit);
+  if (!released.released) {
+    console.error(
+      releaseFailureMessage({
+        id: reservation.id,
+        ref: reservation.ref,
+        detail: released.detail ?? "no detail",
+      }),
+    );
+  }
+}
+
 /** Core create — caller MUST already hold the ticket lock (see withTicketLock). */
 function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: CreateTicketOptions): Ticket {
   mkdirSync(dir, { recursive: true });
@@ -1375,6 +1419,30 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
         continue;
       }
     }
+    // (5d) Publish the claim BEFORE writing (T-20261207-014). Everything above proves the
+    // id is free as of a READ; only the remote can decide which of two OPEN PRs gets it.
+    // The push of a content-free root commit to refs/ticket-reservations/<id> is the
+    // atomic CAS: the loser's push is rejected (taken) and it advances one sequence.
+    // Skipped when there is no remote view (no git repo / no origin) or when the operator
+    // chose TICKET_ID_ALLOCATION_MODE=local — both mean "no peer to coordinate with".
+    let reservation: ReservationResult | null = null;
+    const reservationRepoRoot = view === null ? null : (view.repoRoot ?? storeRoot);
+    if (view !== null && reservationRepoRoot !== null) {
+      const reservationFingerprint =
+        input.kind === "manual" ? computeFingerprint({ kind: "manual", title: input.title }) : null;
+      const claimed = reserveTicketId({
+        repoRoot: reservationRepoRoot,
+        id,
+        fingerprint: reservationFingerprint,
+      });
+      if (claimed.status === "unavailable") throw reservationRefusal(id, claimed);
+      if (claimed.status === "taken") {
+        console.error(reservationTakenMessage(id, claimed.ref, claimed.commit));
+        skip += 1;
+        continue;
+      }
+      reservation = claimed;
+    }
     const ticket: Ticket = {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       id,
@@ -1411,11 +1479,21 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
       if (fingerprint !== null) ticket.fingerprint = fingerprint;
     }
     appendContentReceipts(ticket as unknown as Record<string, unknown>, opts.contentReceipts);
-    validateTicket(ticket);
-    guardTicketWrite(ticket as unknown as Record<string, unknown>);
-    if (!writeTicketCandidate(dir, path, ticket, attempt)) {
-      skip += 1;
-      continue;
+    try {
+      validateTicket(ticket);
+      guardTicketWrite(ticket as unknown as Record<string, unknown>);
+      if (!writeTicketCandidate(dir, path, ticket, attempt)) {
+        // The id was taken on disk (EEXIST / wx fallback): this invocation's claim is
+        // unused, so release it before advancing.
+        releaseReservation(reservationRepoRoot, reservation);
+        skip += 1;
+        continue;
+      }
+    } catch (err) {
+      // A refused write must never leave a claim behind: the id would stay blocked for
+      // every checkout until a prune. Best-effort; a failed release is reported.
+      releaseReservation(reservationRepoRoot, reservation);
+      throw err;
     }
     // (6) Post-write race verification: the ref may have advanced while we wrote
     // (a peer's fetch, or a peer's create landing on main). If OUR id is now on the
@@ -1431,9 +1509,12 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
         } catch {
           /* vanished */
         }
+        // The id landed on origin/main, so this reservation is redundant: release it
+        // rather than leaving a ref that only prune would collect.
+        releaseReservation(reservationRepoRoot, reservation);
         console.error(
           `[ticket-store] ${id} was claimed on ${view.ref} while this create was writing — re-allocating ` +
-            `deterministically (T-20261207-013)`,
+            `deterministically (T-20261207-013, reservation T-20261207-014)`,
         );
         continue;
       }

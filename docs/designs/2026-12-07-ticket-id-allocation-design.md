@@ -193,12 +193,57 @@ the lock, with both holding the same stale snapshot.
    seen by any read of a local ref. Detection lands at merge time (reconcile
    `--check`, doctor divergence arm), which is where the duplicate first exists in
    one place. Before this change nothing detected it at all.
+   **Superseded 2026-12-07 by T-20261207-014** — see the Amendment below: claims are
+   now published to `origin` at allocation time.
 3. **A stored view is a snapshot.** A long-running process that creates tickets
    across a fetch boundary re-reads the ref per attempt (step 5a) and after the
    write (step 6), which bounds — but does not eliminate — the window.
 4. **`origin/main` is only as fresh as the last fetch.** A checkout that has not
    fetched for days sees a stale remote max; strictly better than no remote view,
    and doctor's lag count makes staleness visible.
+
+## Amendment 2026-12-07 — the open-PR residual is closed by push-based reservation
+
+**Ticket**: T-20261207-014 · **Spec**: [`2026-12-07-ticket-id-reservation-design.md`](2026-12-07-ticket-id-reservation-design.md)
+
+Residual risk item 2 above (a peer's claim in an unmerged PR is invisible to every
+read of a local ref) no longer stands. Allocation now **publishes the claim to
+`origin` before the ticket is written**:
+
+```
+git push origin <root-commit, empty tree>:refs/ticket-reservations/<ID>
+```
+
+Creating an absent ref succeeds; a second push of different content to it is rejected
+non-fast-forward. That rejection is an atomic compare-and-swap implemented by the
+remote, so exactly one of two sessions that computed the same candidate can win — the
+loser sees `taken`, advances one sequence and retries. No fetch, no lock service, no
+force push.
+
+What this changes in the pipeline above:
+
+- step 5 gains (d) **reserve** between the remote guard (c) and the atomic write (e);
+- a lost reservation is an ordinary retry, not a merge-time discovery;
+- a store with no `origin` (or `TICKET_ID_ALLOCATION_MODE=local`) does not reserve —
+  unchanged local-only allocation, because there is no peer checkout to race;
+- a readable `origin/main` whose push fails **refuses** to mint
+  (`RESERVATION_UNAVAILABLE`) instead of degrading — the `local` mode remains the
+  explicit, logged opt-out.
+
+**What remains** (recorded in the new design's Residual risks):
+
+1. **An abandoned reservation holds its id until pruned.** A `create` that dies between
+   the reservation push and the write leaves a ref with no ticket; the id stays blocked
+   until `bun scripts/ticket.ts reservation-prune --id <ID> --apply`. Deliberate: a
+   false block costs one id and one command, a false release costs a merge-time
+   collision.
+2. **The claim is only as good as the reservation.** A ticket file written outside
+   `create` (hand-authored, or copied in) still bypasses the mechanism, so
+   `reconcile --check` and doctor's identity/divergence arms stay as the merge-side
+   backstop.
+3. Doctor cannot compare a peer's reservation identity when the commit object is not in
+   this clone (the namespace is not fetched) — those are counted as `unverified`, never
+   reported as clean.
 
 ## Implementation
 
