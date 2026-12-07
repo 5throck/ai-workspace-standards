@@ -5003,6 +5003,16 @@
       "last_updated": "2026-12-06"
     },
     {
+      "id": "2026-12-07-project-ahead-backport-adjudication-design",
+      "title": "project ahead backport adjudication design",
+      "file": "docs/designs/2026-12-07-project-ahead-backport-adjudication-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-07",
+      "last_updated": "2026-12-07",
+      "review_notes": "PR pending on branch pr/20261207-backports; 30 tests pass across both template copies"
+    },
+    {
       "id": "2026-12-07-propagate-encoding-fence-aware-design",
       "title": "propagate encoding fence aware design",
       "file": "docs/designs/2026-12-07-propagate-encoding-fence-aware-design.md",
@@ -5047,8 +5057,7 @@
       "status": "implemented",
       "source": "manual",
       "created": "2026-12-07",
-      "last_updated": "2026-12-07",
-      "review_notes": "Implemented in T-20261207-013 (helpers/ticket-remote-store.ts v1.0.0, helpers/ticket-store.ts v1.29.0, ticket.ts v1.29.0): allocation folds the origin/main store view into the candidate, fails closed when the ref is unreadable, and re-allocates on a lost race; 9 fixtures in tests/unit/ticket-remote-id-allocation.test.ts green, full suite green, live refusal proof recorded on the ticket. Landing PR #2464."
+      "last_updated": "2026-12-07"
     },
     {
       "id": "2026-12-07-ticket-result-persist-design",
