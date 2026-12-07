@@ -142,6 +142,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "ticket-drift.test.ts",
   "ticket-reconcile-fixture-repo.test.ts",
   "ticket-reconcile.test.ts",
+  "ticket-remote-id-allocation.test.ts",
 ];
 
 /** The pin, factored so the planted-file test can run it against a scratch root. */

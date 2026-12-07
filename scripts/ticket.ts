@@ -1,5 +1,19 @@
 #!/usr/bin/env bun
-// @version 1.28.0
+// @version 1.29.0
+// v1.29.0 (2026-12-07, T-20261207-013 — spec
+//          docs/designs/2026-12-07-ticket-id-allocation-design.md): doctor gains the
+//          cross-checkout store arm — helpers/ticket-remote-store.ts v1.0.0
+//          diffTicketStoreAgainstRemote() applied to origin/main. Report-only, like
+//          every other arm: it never mutates and never changes the exit code. It
+//          LISTS same-id identity divergences (same id, different fingerprint/kind/
+//          title/service/created_at = a reissued id; one line per id naming both
+//          paths), COUNTS same-identity content divergences (in-flight edits of the
+//          ticket the branch carries — every landing edits its own ticket, so listing
+//          them would bury the signal), and COUNTS ids present on origin/main but
+//          absent locally (the lagging-checkout signal behind today's four
+//          collisions). A view that is not readable is stated with its cause and the
+//          fetch remedy instead of being silently skipped. `create` inherits the
+//          store's typed refusals (REMOTE_ID_VIEW_UNAVAILABLE / REMOTE_ID_TAKEN).
 // v1.28.0 (2026-12-07, merge of two deliveries — T-20261207-001 and T-20261206-003):
 //          both note blocks follow, most recent first.
 // v1.28.0 (2026-12-07, T-20261207-001 — spec
@@ -267,6 +281,7 @@ import {
   type ReconcilePlan,
 } from "./helpers/ticket-store.ts";
 import { driftCheck } from "./helpers/ticket-drift.ts";
+import { diffTicketStoreAgainstRemote } from "./helpers/ticket-remote-store.ts";
 import { dump } from "js-yaml";
 import type { Priority, Status, Kind, Ticket, SecurityVerdict } from "./helpers/ticket-schema.ts";
 import { PRIORITIES, corruptedProseFinding, isActionEntry, resolvePriorityInput } from "./helpers/ticket-schema.ts";
@@ -1594,6 +1609,43 @@ try {
           console.log(
             `Ticket identity: ${duplicate} duplicate, ${collision} id-collision, ${unparseable} unparseable, ${unfingerprinted} unfingerprinted, ${acknowledged} acknowledged (run 'ticket.ts reconcile --check').`,
           );
+        }
+      }
+      // v1.25.0 (2026-12-07, T-20261207-013 — spec
+      // docs/designs/2026-12-07-ticket-id-allocation-design.md §D5): cross-checkout arm.
+      // Report-only, like every other arm: it never mutates and never changes the exit
+      // code. Splits two classes so the signal stays readable — an IDENTITY divergence
+      // (same id, different fingerprint/kind/title/service/created_at) is a reissued id
+      // and is listed per id with both paths; a CONTENT divergence (same identity,
+      // different bytes) is an in-flight edit of the ticket being closed in the current
+      // PR — every landing touches ticket files, so it is counted, not listed. Lagging
+      // ids (on origin/main, absent here) name the lagging-checkout shape directly.
+      console.log("\nCross-checkout store view (origin/main, report-only):");
+      {
+        const cross = diffTicketStoreAgainstRemote(workspaceRoot);
+        if (cross.status !== "available") {
+          const why =
+            cross.status === "unreadable"
+              ? `unreadable — ${cross.detail ?? "no detail"} (create refuses to mint ids in this state; fix: git fetch origin main)`
+              : `not applicable — ${cross.detail ?? cross.status} (create keeps the local-only allocation path)`;
+          console.log(`  ${cross.ref}: ${why}`);
+        } else {
+          console.log(
+            `  ${cross.ref} @ ${(cross.commit ?? "").slice(0, 12)}: ${cross.laggingIds.length} id(s) absent locally, ${cross.identity.length} identity divergence(s), ${cross.contentCount} content divergence(s)${cross.unclassified > 0 ? `, ${cross.unclassified} unclassified` : ""}`,
+          );
+          if (cross.identity.length > 0) {
+            console.log(
+              `\nSame-id identity divergence vs ${cross.ref} (${cross.identity.length}) — two different tickets share one id, renumber one:`,
+            );
+            for (const d of cross.identity)
+              console.log(`🔀  ${d.id}: local ${d.localPath} vs ${cross.ref}:${d.remotePath}`);
+            console.log(`    Fix: 'bun scripts/ticket.ts reconcile --check' plans the renumber.`);
+          }
+          if (cross.contentCount > 0) {
+            console.log(
+              `    ${cross.contentCount} same-id content divergence(s) — in-flight edits of the ticket(s) this branch carries (expected during a landing).`,
+            );
+          }
         }
       }
       // Archive visibility (design 2026-10-04-ticket-archive-design.md): archived
