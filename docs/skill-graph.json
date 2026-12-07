@@ -913,8 +913,8 @@
       "name": "pm",
       "scope": "co-architect",
       "capability": "pm",
-      "content_hash": "9264b7670cdea00f",
-      "version": "1.2.4",
+      "content_hash": "f3aaf93340a4a790",
+      "version": "1.2.5",
       "mirrors": [
         "templates/co-architect/agents/pm.md"
       ]

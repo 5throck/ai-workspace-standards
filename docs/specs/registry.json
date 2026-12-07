@@ -5118,6 +5118,16 @@
       "last_updated": "2026-12-07"
     },
     {
+      "id": "2026-12-08-co-design-token-divergence-landing-design",
+      "title": "co design token divergence landing design",
+      "file": "docs/designs/2026-12-08-co-design-token-divergence-landing-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-07",
+      "last_updated": "2026-12-07",
+      "review_notes": "R4 residual landing (docs/designs/2026-12-08-r4-readiness-conflict-dispositions-design.md §10); evidence: token superset check 0 missing/0 mismatch, compile-tokens --check, playground smoke, design-lint"
+    },
+    {
       "id": "2026-12-08-co-workspace-operational-readiness-design",
       "title": "co workspace operational readiness design",
       "file": "docs/designs/2026-12-08-co-workspace-operational-readiness-design.md",

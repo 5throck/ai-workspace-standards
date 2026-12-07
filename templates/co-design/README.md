@@ -1,12 +1,12 @@
 ---
 sync_version: 1
-content_hash: 3798c4374a204c4061422095ea3dba49f392119a8f531d33a1a63d3da2beb1f4
+content_hash: fd418d630ae97a3c60c1a32ffa2f9e2e14dd64a76567065f6e198f4c1ad4f811
 ---
 
 # co-design
 
 > **Language**: **English** · [한국어](README_ko.md)
-> **Status**: ✅ Stable — v1.0.0
+> **Status**: ✅ Stable — v1.0.1
 > Design and UX workflow variant for UI/UX design, design systems, prototyping, and design handoff. Includes specialized design agents covering visual design, service design, UX research, and prototyping.
 
 ## Overview
