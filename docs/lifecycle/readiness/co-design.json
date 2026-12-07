@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "tool": "validate-variant-readiness.ts@2.0.3",
+  "scope": "variant",
+  "name": "co-design",
+  "status": "stable",
+  "profile": "readiness",
+  "generatedAt": "2026-12-07T18:51:58.569Z",
+  "serviceBearing": true,
+  "counts": {
+    "pass": 16,
+    "fail": 0,
+    "skip": 3
+  },
+  "verdict": "READY",
+  "criteria": [
+    {
+      "id": "R1",
+      "title": "Targetable by new-project",
+      "status": "PASS",
+      "evidence": "variant.json valid (name/dir match, required fields), templates/common present, skeleton: .claude, .gemini; real instantiation covered by R7 --deep"
+    },
+    {
+      "id": "R2",
+      "title": "Template validity (validate-templates)",
+      "status": "PASS",
+      "evidence": "bun scripts/validate-templates.ts --variant co-design --json → exit 0; 0 error(s) for co-design"
+    },
+    {
+      "id": "R3",
+      "title": "Variant claims (validate-variant-claims)",
+      "status": "PASS",
+      "evidence": "bun scripts/validate-variant-claims.ts --template co-design → exit 0"
+    },
+    {
+      "id": "R4",
+      "title": "Upgrade readiness (representative project dry-run)",
+      "status": "PASS",
+      "evidence": "bun scripts/upgrade-project.ts co-design --dry-run --yes → exit 0; no CONFLICT/refusal rows"
+    },
+    {
+      "id": "R5",
+      "title": "Delivery completeness (fleet-script-parity)",
+      "status": "PASS",
+      "evidence": "bun scripts/fleet-script-parity.ts --json → 0 delivery gap(s) for co-design"
+    },
+    {
+      "id": "R6",
+      "title": "Skill/agent registration + platform mirror parity",
+      "status": "PASS",
+      "evidence": "6 skill(s) with valid frontmatter + lifecycle records, 9 agent(s) with records, 5-mirror parity clean"
+    },
+    {
+      "id": "R7",
+      "title": "Instantiation + test baseline",
+      "status": "SKIP",
+      "evidence": "fast profile — run with --deep to execute the scaffolded project's test baseline"
+    },
+    {
+      "id": "R8",
+      "title": "Docs completeness (delivered prose)",
+      "status": "PASS",
+      "evidence": "4 required doc(s) present, no unresolved placeholders"
+    },
+    {
+      "id": "R9",
+      "title": "External dependencies (external-deps verify)",
+      "status": "SKIP",
+      "evidence": "no external-deps.json — variant declares none"
+    },
+    {
+      "id": "R10",
+      "title": "Country profiles",
+      "status": "SKIP",
+      "evidence": "country_config.supported is empty — region-neutral variant"
+    },
+    {
+      "id": "R11",
+      "title": "Admission attestation (ADR-0099)",
+      "status": "PASS",
+      "evidence": "lifecycle record + dated Review History row present; ADR-0099 waiver ratification recorded; no waived-as-met claim"
+    },
+    {
+      "id": "S1",
+      "title": "Service security",
+      "status": "PASS",
+      "evidence": "dependency-audit skipped (no auditable lockfile); no secret leak; CI security coverage present"
+    },
+    {
+      "id": "S2",
+      "title": "Service CI/CD + version identification",
+      "status": "PASS",
+      "evidence": "CI build/test, deploy + rollback docs, app name/version present"
+    },
+    {
+      "id": "S3",
+      "title": "Backup & recovery",
+      "status": "PASS",
+      "evidence": "no data store detected in the app manifests — stateless by inspection"
+    },
+    {
+      "id": "S4",
+      "title": "App user manual",
+      "status": "PASS",
+      "evidence": "docs/user-guide.md covers the app"
+    },
+    {
+      "id": "S5",
+      "title": "Operator runbook",
+      "status": "PASS",
+      "evidence": "docs/operations.md covers 7/7 topics, linked from README"
+    },
+    {
+      "id": "S6",
+      "title": "Observability",
+      "status": "PASS",
+      "evidence": "declared purely static app (service_declarations.observability = static)"
+    },
+    {
+      "id": "S7",
+      "title": "Web-facing quality (a11y + i18n)",
+      "status": "PASS",
+      "evidence": "a11y evidence + i18n statement present"
+    },
+    {
+      "id": "S8",
+      "title": "Third-party notices",
+      "status": "PASS",
+      "evidence": "docs/third-party-notices.md present"
+    }
+  ],
+  "workspaceFindings": [
+    "Projects/co-newbiz/template-version.txt declares variant=co-newbiz but templates/co-newbiz does not exist (workspace-integrity finding — not a template criterion)"
+  ]
+}
