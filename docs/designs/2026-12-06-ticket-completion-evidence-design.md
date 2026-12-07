@@ -282,6 +282,8 @@ regenerated in the same change, per the script lifecycle rule.
 | 2 — enforce | Set `TICKET_EVIDENCE_MODE=enforce` in the wrapper environment that closes tickets (CI job / runner env), never inside the repo default. | A full nightly cycle closes with no refusal caused by missing evidence. |
 | 3 — default flip (separate decision) | Consider making enforce the code default. | Requires its own decision record and ticket; not part of this spec. |
 
+**Enforce deferred (2026-12-07)**: `TICKET_EVIDENCE_MODE` stays `shadow`; the flip is owned by T-20261206-003, not evaluable before 2026-12-13 and only when every stage-1 exit criterion above is met — the flip has not happened.
+
 Rollback is unsetting or resetting the variable. No data migration is needed in either
 direction. Tickets already carrying `evidence` remain valid wherever the field is not
 rendered or enforced.
