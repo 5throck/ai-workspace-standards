@@ -86,8 +86,8 @@ contested questions. Its findings shaped every term below:
      evaluates it against the PR's changed files and refuses with
      `protected_path:<glob>` — and one narrow carve-out exists so that `/sync`'s
      always-appended session block does not hold every runner PR forever: a
-     `memory/YYYY-MM-DD.md` diff is permitted only when it is purely additive at
-     end of file and carries the dev-sync session marker for the PR's own branch
+     `memory/YYYY-MM-DD.md` diff is permitted only when it is one purely additive
+     session block carrying the dev-sync session marker for the PR's own branch
      (see §Amendment 2026-12-07). Every other `memory/**` change remains a hold.
      For the out-of-repo automation-prompt surface (preserved dissent S2),
      `prompts.manifest.json` is the integrity SSOT — the expected SHA256 of each
@@ -315,8 +315,9 @@ resolutions.
    mechanically checkable from the PR diff:
    - the path is a dated session log, `memory/YYYY-MM-DD.md` (one path segment);
    - the diff is purely additive: no removed lines, no deletion, no rename;
-   - the additions form a single contiguous block at end of file (an append), not
-     an interior insertion;
+   - the additions form one contiguous block — at end of file, or placed mid-file
+     with the block's own `---` separator as its last added line, so it cannot
+     fuse two pre-existing blocks into one segment;
    - the block's first content line is the dev-sync session marker for THIS PR's
      head branch (`<!-- dev-sync:session branch=<head-ref> -->`) and it carries a
      `## Session Summary` heading.
