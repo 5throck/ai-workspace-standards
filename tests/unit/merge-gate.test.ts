@@ -20,6 +20,7 @@ import {
   loadProtectedPaths,
   matchesProtectedGlob,
   parseUnifiedDiff,
+  resolveProtectedPathsConfig,
   type Annotation,
   type CheckRun,
   type GhPr,
@@ -490,7 +491,8 @@ index 1111111..2222222 100644
     const missingDir = temp();
     const loaded = loadProtectedPaths(missingDir);
     expect(loaded.config).toBeNull();
-    expect(loaded.error).toBe("protected_paths_config_missing");
+    expect(loaded.error).toStartWith("protected_paths_config_missing");
+    expect(loaded.error).toContain(join(missingDir, "docs", "protected-paths.json"));
     const r = evaluate({
       ...base,
       pr: pr({ files: [] }),
@@ -616,6 +618,135 @@ index 1111111..2222222 100644
   });
 });
 
+describe("protected-path config resolution (v1.2.0, T-20261207-011)", () => {
+  const success: CheckRun = { id: 1, name: "t", status: "completed", conclusion: "success" };
+  const base = {
+    wall: null,
+    allowedAuthors: ["5throck"],
+    cap: 16,
+    wallCount: 0,
+    accountScopeConfirmed: false,
+  };
+
+  /** Workspace fixture: root markers + docs SSOT + one Projects/<id> member. */
+  function workspace(policy: string[] | null, projectLocal: string[] | null): {
+    root: string;
+    project: string;
+  } {
+    const root = temp();
+    writeFileSync(join(root, "CONSTITUTION.md"), "# fixture workspace root marker\n");
+    const project = join(root, "Projects", "co-fixture");
+    mkdirSync(project, { recursive: true });
+    if (policy !== null) {
+      mkdirSync(join(root, "docs"), { recursive: true });
+      writeFileSync(join(root, "docs", "protected-paths.json"), JSON.stringify({ protectedPaths: policy }));
+    }
+    if (projectLocal !== null) {
+      mkdirSync(join(project, "docs"), { recursive: true });
+      writeFileSync(join(project, "docs", "protected-paths.json"), JSON.stringify({ protectedPaths: projectLocal }));
+    }
+    return { root, project };
+  }
+
+  function evaluateWith(
+    config: ProtectedPathsConfig | null,
+    configError: string | undefined,
+    files: string[],
+  ) {
+    return evaluate({
+      ...base,
+      pr: pr({ files: files.map((path) => ({ path })) }),
+      checkRuns: [success],
+      protected: { config, configError, diff: null, headRefName: "pr/test" },
+    });
+  }
+
+  test("(a) a fleet member resolves the workspace-root SSOT and the arm evaluates", () => {
+    const { root, project } = workspace(["CONSTITUTION.md", "memory/**"], null);
+    const res = resolveProtectedPathsConfig(project);
+    expect(res.source).toBe("root");
+    expect(res.path).toBe(join(root, "docs", "protected-paths.json"));
+    expect(res.config?.protectedPaths).toEqual(["CONSTITUTION.md", "memory/**"]);
+    const r = evaluateWith(res.config, res.error, ["CONSTITUTION.md"]);
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_path:CONSTITUTION.md");
+    expect(r.reasons).not.toContain("protected_path_config_unreadable");
+  });
+
+  test("(b) a standalone checkout keeps working from its local config", () => {
+    const d = temp();
+    mkdirSync(join(d, "docs"), { recursive: true });
+    writeFileSync(join(d, "docs", "protected-paths.json"), JSON.stringify({ protectedPaths: ["CONSTITUTION.md"] }));
+    const res = resolveProtectedPathsConfig(d);
+    expect(res.source).toBe("project");
+    expect(res.path).toBe(join(d, "docs", "protected-paths.json"));
+    expect(res.config?.protectedPaths).toEqual(["CONSTITUTION.md"]);
+    const r = evaluateWith(res.config, res.error, ["CONSTITUTION.md"]);
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_path:CONSTITUTION.md");
+  });
+
+  test("(c) a missing config refuses with the attempted path named", () => {
+    const d = temp();
+    const res = resolveProtectedPathsConfig(d);
+    const attempted = join(d, "docs", "protected-paths.json");
+    expect(res.config).toBeNull();
+    expect(res.error).toStartWith("protected_paths_config_missing");
+    expect(res.error).toContain(attempted);
+    const r = evaluateWith(res.config, res.error, []);
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_path_config_unreadable");
+    expect(r.reasons.join(" ")).toContain(attempted);
+  });
+
+  test("(d) --protected-paths override is honoured, and an unreadable override refuses", () => {
+    const d = temp();
+    const override = join(d, "override-policy.json");
+    writeFileSync(override, JSON.stringify({ protectedPaths: ["CONSTITUTION.md"] }));
+    const res = resolveProtectedPathsConfig(d, { override });
+    expect(res.source).toBe("override");
+    expect(res.path).toBe(override);
+    expect(res.config?.protectedPaths).toEqual(["CONSTITUTION.md"]);
+    expect(evaluateWith(res.config, res.error, ["CONSTITUTION.md"]).reasons).toContain(
+      "protected_path:CONSTITUTION.md",
+    );
+
+    const missing = join(d, "does-not-exist.json");
+    const bad = resolveProtectedPathsConfig(d, { override: missing });
+    expect(bad.config).toBeNull();
+    expect(bad.error).toStartWith("protected_paths_config_missing");
+    expect(bad.error).toContain(missing);
+    const refused = evaluateWith(bad.config, bad.error, []);
+    expect(refused.verdict).toBe("REFUSED");
+    expect(refused.reasons.join(" ")).toContain(missing);
+
+    const unparseable = join(d, "broken.json");
+    writeFileSync(unparseable, "{ not json");
+    const broken = resolveProtectedPathsConfig(d, { override: unparseable });
+    expect(broken.config).toBeNull();
+    expect(broken.error).toStartWith("protected_paths_config_unreadable");
+    expect(broken.error).toContain(unparseable);
+  });
+
+  test("(e) the root file wins over a laxer project-local file for a Projects/* member", () => {
+    const { root, project } = workspace(["CONSTITUTION.md"], []);
+    const res = resolveProtectedPathsConfig(project, { workspaceRoot: root });
+    expect(res.source).toBe("root");
+    expect(res.config?.protectedPaths).toEqual(["CONSTITUTION.md"]);
+    const r = evaluateWith(res.config, res.error, ["CONSTITUTION.md"]);
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_path:CONSTITUTION.md");
+  });
+
+  test("a Projects/* member never falls back to the project copy when the root file is missing", () => {
+    const { project } = workspace(null, []);
+    const res = resolveProtectedPathsConfig(project);
+    expect(res.source).toBe("root");
+    expect(res.config).toBeNull();
+    expect(res.error).toContain(join(project, "..", "..", "docs", "protected-paths.json"));
+  });
+});
+
 describe("CLI fixtures", () => {
   function writePolicy(dir: string, protectedPaths: string[] = []): void {
     mkdirSync(join(dir, "docs"), { recursive: true });
@@ -700,6 +831,29 @@ describe("CLI fixtures", () => {
     expect(r.code).toBe(1);
     expect(r.json.verdict).toBe("REFUSED");
     expect((r.json.reasons as string[]).join(" ")).toContain("protected_path:CONSTITUTION.md");
+  });
+
+  test("--protected-paths overrides the local config; an unreadable override refuses naming the path", () => {
+    const d = temp();
+    writeFileSync(join(d, "pr.json"), JSON.stringify(pr({ files: [{ path: "CONSTITUTION.md" }] })));
+    writeFileSync(join(d, "checks.json"), JSON.stringify({ check_runs: [{ id: 1, name: "t", status: "completed", conclusion: "success" }] }));
+    writeFileSync(join(d, "runs.json"), JSON.stringify({ workflow_runs: [] }));
+    writeFileSync(join(d, "jobs.json"), "{}");
+    writeFileSync(join(d, "annotations.json"), "[]");
+    const override = join(d, "override-policy.json");
+    writeFileSync(override, JSON.stringify({ protectedPaths: ["CONSTITUTION.md"] }));
+    const ok = cli(d, ["--protected-paths", override]);
+    expect(ok.code).toBe(1);
+    expect(ok.json.verdict).toBe("REFUSED");
+    expect((ok.json.reasons as string[]).join(" ")).toContain("protected_path:CONSTITUTION.md");
+
+    const missing = join(d, "missing-policy.json");
+    const bad = cli(d, ["--protected-paths", missing]);
+    expect(bad.code).toBe(1);
+    expect(bad.json.verdict).toBe("REFUSED");
+    const reasons = (bad.json.reasons as string[]).join(" ");
+    expect(reasons).toContain("protected_path_config_unreadable");
+    expect(reasons).toContain(missing);
   });
 
   test("billing wall with a passing battery exits 0 and is marked unverified", () => {
