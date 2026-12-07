@@ -64,6 +64,34 @@ R4 is pre-existing and unrelated to the app surfaces: a stale accepted-keep revi
 | `tickets/governance/T-20261208-001.yaml` | create | co-design CI app-build gap |
 | `tickets/governance/T-20261208-002.yaml` | create | co-game CI app-build and Canvas a11y gaps |
 
+## Amendment (2026-12-08): shared app-build job closes the CI gap
+
+T-20261208-001 and the build half of T-20261208-002 are closed by a **template-owned** job in
+`templates/common/.github/workflows/ci.yml`, not by a variant-owned workflow file. The Trade-offs
+row below rejected a variant-level `ci.yml` because it duplicates the common workflow and shadows
+the delivered one; a shared job avoids both problems:
+
+- One implementation, delivered to every variant and project through the ADR-0094 MERGE pass.
+- Both build steps are guarded by `hashFiles` (`playground/package.json` and
+  `projects/*/package.json`), so a repository without an app surface skips them and pays only
+  checkout plus toolchain — no always-on build tax elsewhere.
+- Installs are `bun install --frozen-lockfile`; the playground now ships a `bun.lock`, so the
+  install is genuinely frozen rather than freshly resolved. No browser, network service, or
+  flaky step is added; the loop runs `bun run build:games` first when an app declares it (the
+  portal bundles the three games).
+- Local proof: `templates/co-design/playground` (`bun install --frozen-lockfile` then
+  `bun run build`) and all four `templates/co-game/projects/*` apps built clean on 2026-12-08.
+
+The Canvas accessibility half of T-20261208-002 remains open; no automated baseline covers the
+Canvas surfaces yet.
+
+| File | Action | Description |
+|------|--------|-------------|
+| `templates/common/.github/workflows/ci.yml` | modify | `app-build` template-owned job (`App Build`) |
+| `templates/co-design/playground/bun.lock` | create | Frozen install lock for the playground |
+| `templates/co-design/variant.json` / `templates/co-game/variant.json` | modify | `service_declarations.ci_build` reflects the shipped job |
+| `tests/unit/ci-template-fleet-test-baseline.test.ts` | modify | Pins the `app-build` job shape and guards |
+
 ## Trade-offs
 
 | Option | Pro | Con | Decision |
