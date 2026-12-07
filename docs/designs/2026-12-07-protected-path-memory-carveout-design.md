@@ -106,7 +106,7 @@ refused.
   runner PRs: `memory/skill-review/YYYY-MM-DD.md` (dev-sync step 3.96c) and the B2 same-branch
   block replacement, which rewrites the branch's own summary line (a modification of a
   pre-existing block). Both are outside the ruling's additive-session-block scope; widening
-  them is a governance decision recorded as a follow-up ticket, not a silent extension here.
+  them is a governance decision recorded for a follow-up governance decision, not a silent extension here.
 - A file whose last line lacks a trailing newline would show a `-`/`+` pair on append and
   refuse. Fail-closed and consistent with the rule; dev-sync always writes a trailing newline.
 - `gh pr view --json files` caps the file list; a PR beyond the cap could hide a protected
