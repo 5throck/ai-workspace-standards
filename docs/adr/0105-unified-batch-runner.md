@@ -82,6 +82,13 @@ contested questions. Its findings shaped every term below:
      `.githooks/**`, `scripts/hooks/**`, `CODEOWNERS`, project external-deps
      manifests) is NEVER merged by the runner. CLEAN discipline is kept on top of
      this — protected paths are a human-merge floor, not a substitute for gates.
+     **Amended 2026-12-07**: the floor is now mechanical — `scripts/merge-gate.ts`
+     evaluates it against the PR's changed files and refuses with
+     `protected_path:<glob>` — and one narrow carve-out exists so that `/sync`'s
+     always-appended session block does not hold every runner PR forever: a
+     `memory/YYYY-MM-DD.md` diff is permitted only when it is purely additive at
+     end of file and carries the dev-sync session marker for the PR's own branch
+     (see §Amendment 2026-12-07). Every other `memory/**` change remains a hold.
      For the out-of-repo automation-prompt surface (preserved dissent S2),
      `prompts.manifest.json` is the integrity SSOT — the expected SHA256 of each
      authority-bearing automation prompt, checked daily at 06:00 KST by the
@@ -288,6 +295,53 @@ Decision 3's suspension is lifted by explicit owner re-authorization (DEC-202612
 
 The sync skill's auto-merge close-out and the batch-runner prompt (v7) call the gate. Protected paths remain a human-merge floor.
 
+## Amendment (2026-12-07): Protected-path enforcement point and the memory session-append carve-out
+
+Decision 2's protected-path floor was prose with no implementation: `scripts/merge-gate.ts`
+carried no protected-path logic, while `/sync` step 2 always appends a
+`memory/YYYY-MM-DD.md` session block. Taken literally, every PR the runner produces
+touched `memory/**` and was hold-for-human-merge forever — the exact contradiction
+observed on 2026-12-07, and a standing denial of this ADR's premise that the runner
+merges nightly. `T-20261207-007` recorded the conflict and its three candidate
+resolutions.
+
+1. **The rule stays.** `memory/**` remains protected. The rule exists because an
+   agent must not rewrite or delete session history in a PR it merges itself: memory
+   is the durable record an unattended merge could otherwise launder. Exempting the
+   path, or narrowing it to a hand-curated subset, would remove that guarantee for
+   the machine-appended content too.
+2. **The auto-append is permitted by a precise carve-out, not by an exemption.** A
+   `memory/**` diff is permitted only when ALL of the following hold, each
+   mechanically checkable from the PR diff:
+   - the path is a dated session log, `memory/YYYY-MM-DD.md` (one path segment);
+   - the diff is purely additive: no removed lines, no deletion, no rename;
+   - the additions form a single contiguous block at end of file (an append), not
+     an interior insertion;
+   - the block's first content line is the dev-sync session marker for THIS PR's
+     head branch (`<!-- dev-sync:session branch=<head-ref> -->`) and it carries a
+     `## Session Summary` heading.
+   Anything else under `memory/**` still yields the hold. Explicitly held:
+   `memory/MEMORY.md` index rows (a cross-branch collision surface whose rows are a
+   curated index), `memory/archive/**`, `memory/skill-review/**` (agent-authored
+   evidence, not a machine append), `memory/.structure-baseline.json`, edits to a
+   pre-existing block or heading, and any deletion.
+3. **Enforcement point: `scripts/merge-gate.ts` (v1.1.0).** It is the only in-repo
+   gate that receives the PR's changed files and, when the carve-out is claimed, its
+   diff. Placing the predicate there makes it mechanical and auditable instead of
+   prompt prose: the runner's prompt lives in an out-of-repo store (preserved
+   dissent S2 — `prompts.manifest.json` exists, but the integrity verifier is not
+   armed, so prompt self-edits are invisible to every in-repo gate). The arm runs
+   after the author checks and before the check-rollup arms, so no protected PR can
+   report GREEN; it refuses with `protected_path:<glob>`, keeps every existing
+   verdict arm unchanged, and fails closed — a missing or unreadable
+   `docs/protected-paths.json` refuses, and a carve-out candidate whose diff cannot
+   be read refuses (`protected_path_diff_unavailable`).
+4. **Residual, recorded honestly.** A PR that changes `memory/MEMORY.md` (the
+   first sync of a day, before the index row exists on main) still holds for a human.
+   That is deliberate: the index is a curated table, and an unattended merge of index
+   rows from parallel branches is a conflict and staleness surface. The carve-out
+   covers the session log only.
+
 ## References
 
 - Hardening session record: the transcript file once cited here
@@ -303,6 +357,8 @@ The sync skill's auto-merge close-out and the batch-runner prompt (v7) call the 
   `docs/reports/2026-11-08-project-resync-daily.md`
 - Protected-path SSOT: `docs/protected-paths.json`; expected-failure list:
   `docs/expected-gate-failures.json`
+- Protected-path enforcement and the memory session-append carve-out (Amendment
+  2026-12-07, T-20261207-007): `docs/designs/2026-12-07-protected-path-memory-carveout-design.md`
 - Design doc (spec `2026-11-12-unified-batch-runner`): `docs/designs/2026-11-12-unified-batch-runner-design.md`
 - Watchdog: `scripts/watchdog-automation-stop.ts` (T-20261112-002); launcher
   prompt-integrity gate: T-20261112-003
