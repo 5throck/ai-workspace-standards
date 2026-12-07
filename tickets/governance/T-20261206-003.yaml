@@ -48,13 +48,16 @@ description: >-
   acknowledge findings just to clear the count.
 
   - Re-run the soak after the caller fix; the window restarts.
-status: backlog
+status: waiting
 attempts: 0
 created_at: '2026-12-06T23:23:45.650+09:00'
 history:
   - at: '2026-12-06T23:23:45.650+09:00'
     from: null
     to: backlog
+  - at: '2026-12-07T09:35:20.019+09:00'
+    from: backlog
+    to: waiting
 result: null
 error: null
 fingerprint: sha256:417a0fcd5947e7f4bb570141ff76e597e37d2afd230252d1d17e64c6532a2e9f

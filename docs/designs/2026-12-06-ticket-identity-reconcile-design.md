@@ -356,6 +356,8 @@ The repo's own precedent is uniform: a new gate that can refuse an existing flow
 | 1 — backfill | `reconcile --apply --backfill` as its own PR; `unfingerprinted` drops to 0 in the live store. | One-line-per-file diff verified on a sample; `reconcile --check` exits with no `unfingerprinted` findings on the live store. |
 | 2 — enforce | Flip the code default to `enforce` (or set it in the sync wrapper) after stage 0's criteria and stage 1's completion. | A full nightly cycle lands with no blocking finding; the env override still forces `report` for a stuck case. |
 
+**Enforce deferred (2026-12-07)**: `TICKET_RECONCILE_MODE` stays `report`; the flip is owned by T-20261206-003, not evaluable before 2026-12-13 and only when stage 0's criteria and the stage-1 backfill are complete — the flip has not happened.
+
 Rollback is trivial at every stage: `TICKET_RECONCILE_MODE=report`, or remove the step. Reallocation cannot be un-done by config, but it is lossless (both records keep existing) and every renumbering is in history. Residue from a full code rollback is the `fingerprint` key, which pre-change code tolerates as an unknown key.
 
 ## 7. Test plan
