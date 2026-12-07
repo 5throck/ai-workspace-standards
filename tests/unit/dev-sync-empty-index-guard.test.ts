@@ -61,7 +61,10 @@ describe('dev-sync empty-index guard wiring', () => {
   });
 
   test('the guard runs before the first pipeline write (memory session entry)', () => {
-    expect(src.indexOf('Empty-index guard')).toBeLessThan(src.indexOf('duplicatePattern'));
+    // T-20261207-017: the positional anchor moved from the retired
+    // `duplicatePattern` regex to the session-block free variable declaration
+    // that precedes every step-2 write.
+    expect(src.indexOf('Empty-index guard')).toBeLessThan(src.indexOf('const memoryFile = path.join("memory"'));
   });
 
   test('tracked residual is listed separately and repeated after the PR step', () => {
