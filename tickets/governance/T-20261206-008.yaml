@@ -49,12 +49,42 @@ description: >-
   Refs: 2026-12-06-billing-fallback-merge-gate-design.md, ADR-0105 Decision 3,
   ADR-0081. PRs co-deck #289, co-design #115, co-develop #240, co-learning #67,
   co-work #84, co-architect #450, co-consult #162.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-06T20:50:48.711+09:00'
 history:
   - at: '2026-12-06T20:50:48.711+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T10:46:18.645+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T10:46:18.675+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T10:46:29.519+09:00'
+    from: review
+    to: done
+  - at: '2026-12-07T11:12:22.658+09:00'
+    from: done
+    to: done
+result: >-
+  battery.ts v1.2.0 delivered to 13 fleet projects via 13 merged PRs (co-abap
+  #284, co-architect #453, co-consult #164, co-deck #293, co-design #116,
+  co-export #98, co-game #123, co-hr #54, co-learning #69, co-news #49, co-price
+  #229, co-safety #270, co-work #92 — 6 public merged on real CI, 7 private
+  under BILLING_WALL with the compensation battery 3/3 exit 0). Root PR #2443
+  landed fleet-script-parity.ts v1.3.0, whose new Common-script delivery gaps
+  section and --gate-missing flag make this class of gap visible fleet-wide.
+  Deferred: co-develop (dirty working tree), co-abap-plugin (not a fleet member
+  and dirty); co-newbiz and co-security already carried the file.
 error: null
+evidence:
+  - >-
+    battery.ts was 14/16 projects missing before delivery → 0 missing in all 13
+    delivered projects; origin/main: 15/16 fleet members carry
+    scripts/battery.ts (only co-develop, deferred). Validator still reports
+    delegate.ts 16/16 and merge-gate.ts 14/16 of the same class → T-20261207-009
+    filed. Root audit.ts, typecheck.ts, verify-scripts --verify green (326
+    scripts). 13 PRs merged, 2 deferred (co-develop dirty, co-abap-plugin
+    non-member+dirty)
