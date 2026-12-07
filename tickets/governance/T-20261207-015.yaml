@@ -1,0 +1,75 @@
+schemaVersion: 1
+id: T-20261207-015
+kind: manual
+title: >-
+  Skill session review write is idempotent per date and branch
+  (memory/skill-review duplicate stacking)
+priority: high
+description: >-
+  Defect observed 2026-12-07: scripts/skill-session-review.ts appended a fresh
+  generated block on every run into memory/skill-review/YYYY-MM-DD.md. One file
+  reached 14 identical copies in a day. Because memory/skill-review/** is a
+  protected path with no merge-gate carve-out, every /sync in a repository
+  carrying session evidence mutated a protected file and held its PR for human
+  merge. Operators had to restore the file by hand before pushing, and root-repo
+  PRs were blocked repeatedly.
+
+
+  Fix (same PR, script v1.4.0): each generated block now opens with a marker
+  comment carrying date and branch identity. A re-run replaces its own
+  marker-keyed segment in place, collapses any pre-existing duplicates of that
+  same segment, and never touches a segment belonging to a different branch or a
+  legacy markerless block. The block H1 and the auto-generated attribution line
+  are unchanged, so the merge-gate carve-out work in T-20261207-010 can
+  recognise a generated block mechanically. Filled human triage (diagnosis and
+  candidate fields) is carried forward across a replace, and a triaged entry the
+  evidence no longer derives is kept verbatim rather than deleted. The branch
+  resolves from a --branch flag, then the SKILL_SESSION_REVIEW_BRANCH
+  environment variable, then git, with a stable fallback key when detached so
+  replacement still holds.
+
+
+  Evidence: 15 unit tests green
+  (tests/unit/skill-session-review-idempotency.test.ts) covering single-block
+  byte-identity across two runs, another branch's block preserved, changed
+  evidence replacing only its own block, duplicate collapse, triage
+  carry-forward, and marker/header identity; a real double run against a temp
+  repo fixture leaves the file byte-identical. Full unit suite, audit, typecheck
+  and verify-scripts pass.
+
+
+  Dependency: the generated file still sits under a protected path, so the merge
+  gate continues to hold it until the T-20261207-010 carve-out admits this shape
+  with an equally precise mechanical predicate. Idempotency removes the
+  duplicate stacking and lets a re-run produce no diff at all, but it does not
+  by itself grant merge permission.
+status: done
+attempts: 0
+created_at: '2026-12-07T16:13:08.302+09:00'
+history:
+  - at: '2026-12-07T16:13:08.302+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-07T16:16:39.787+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T16:16:39.816+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T16:16:39.845+09:00'
+    from: review
+    to: done
+result: >-
+  scripts/skill-session-review.ts v1.4.0 writes exactly one generated block per
+  (date, branch): marker-keyed segment replace, duplicate collapse, cross-branch
+  isolation, human-triage carry-forward. The block H1 and auto-generated
+  attribution line are unchanged; merge permission for memory/skill-review/**
+  remains T-20261207-010.
+error: null
+fingerprint: sha256:3b5346dd82d187a06ac8147d4c69b4f11eb456bbcd86551c60b6a815c38336ce
+evidence:
+  - tests/unit/skill-session-review-idempotency.test.ts → 15 pass, 0 fail
+  - temp-repo double run → diff empty, exactly 1 marker block
+  - bun scripts/audit.ts → All checks passed
+  - bun scripts/typecheck.ts → 0 errors, at baseline
+  - bun scripts/verify-scripts.ts --verify → All 328 registered scripts verified

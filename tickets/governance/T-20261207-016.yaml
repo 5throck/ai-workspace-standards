@@ -1,0 +1,49 @@
+schemaVersion: 1
+id: T-20261207-016
+kind: manual
+title: >-
+  Deliver lib/spec-record-gates.ts to all 16 fleet projects (delivery gap
+  introduced after T-20261207-006)
+priority: normal
+description: >-
+  Delivery gap found 2026-12-07 while landing the skill-session-review
+  idempotency fix (T-20261207-015), after T-20261207-006 made
+  lib/spec-record-gates.ts L0+L1.
+
+
+  Parity output, bun scripts/fleet-script-parity.ts, the [GAP] section for
+  delivery-claimed common scripts absent from the fleet:
+
+  - lib/spec-record-gates.ts — 16/16 projects missing: co-abap, co-architect,
+  co-consult, co-deck, co-design, co-develop, co-export, co-game, co-hr,
+  co-learning, co-newbiz, co-news, co-price, co-safety, co-security, co-work
+
+
+  The file is imported by the delivered audit.ts spec-check Checks 7 and 8 and
+  by spec-hygiene-sweep.ts, and the import-closure rule forces it into the
+  delivered closure. It is registered in the root SCRIPTS registry and in the
+  common template SCRIPTS registry but has not reached any project working tree,
+  so each project's delivered audit.ts carries a dangling import for that path.
+
+
+  Consequence: a project that upgrades its audit.ts before this file arrives can
+  fail at import time, and the record-keeping gates those checks implement stay
+  inactive in every project meanwhile.
+
+
+  Obligation: the next fleet upgrade wave must deliver lib/spec-record-gates.ts
+  to all 16 projects and confirm parity shows zero missing rows for it. This is
+  a separate delivery obligation, deliberately not fixed in T-20261207-015; that
+  PR touches only scripts/skill-session-review.ts, its unit test and the design
+  record. Not before the wave that follows the current merge train, so the
+  delivery is one deliberate pass rather than a scattered hotfix.
+status: backlog
+attempts: 0
+created_at: '2026-12-07T16:14:10.081+09:00'
+history:
+  - at: '2026-12-07T16:14:10.081+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:614cbf930da123e131b4046c06692fa86cd07f4ced4eb7e10414ad6a58957049

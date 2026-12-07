@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-07-skill-review-block-idempotency-design",
+  "title": "skill review block idempotency design",
+  "file": "docs/designs/2026-12-07-skill-review-block-idempotency-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-07",
+  "last_updated": "2026-12-07",
+  "review_notes": "Implemented in T-20261207-015 (script v1.4.0): marker-keyed block replace, 15 unit tests green, fixture double run byte-identical. Merge-gate carve-out for memory/skill-review/** remains T-20261207-010."
+}
