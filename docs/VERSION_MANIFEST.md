@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-07T08:02:38.135Z
+**Generated**: 2026-12-07T08:13:44.125Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -198,7 +198,7 @@
 | skill-dependency-analysis.ts | 1.0.2 | scripts/skill-dependency-analysis.ts | fs, path, process |
 | skill-graph-fleet-report.ts | 2.9.2 | scripts/skill-graph-fleet-report.ts | child_process, crypto, fs, path |
 | skill-lifecycle-audit.ts | 1.16.0 | scripts/skill-lifecycle-audit.ts | fs, path, process |
-| skill-session-review.ts | 1.3.1 | scripts/skill-session-review.ts | bun, fs, path |
+| skill-session-review.ts | 1.4.1 | scripts/skill-session-review.ts | bun, fs, path |
 | spec-backfill.ts | 1.0.0 | scripts/spec-backfill.ts | child_process, fs, path |
 | spec-hygiene-sweep.ts | 1.1.0 | scripts/spec-hygiene-sweep.ts | fs, path |
 | spec-register.ts | 1.7.0 | scripts/spec-register.ts | fs, path |
