@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.1.0
+ * @version 1.1.1
+ * v1.1.1 (2026-12-07, T-20261207-007 follow-up — live observation on open runner PRs #2443/#2445): `/sync` appends a branch's session block at EOF, but a `git merge origin/main` can place that block BETWEEN two pre-existing blocks. The v1.1.0 predicate demanded additions at the tail of the hunk and refused that purely additive shape. An interior block is now permitted when its last non-empty added line is its own `---` separator (it stays a separate segment); an unterminated interior block still refuses (`interior_insertion_unterminated`) because it fuses two session blocks into one segment — the memory union gate's [fused-heading] defect. No other rule changed.
  * v1.1.0 (2026-12-07, T-20261207-007 — ADR-0105 Decision 2 Amendment 2026-12-07, spec docs/designs/2026-12-07-protected-path-memory-carveout-design.md): the protected-path floor now has a mechanical implementation instead of prose. The gate reads `docs/protected-paths.json` from the project, matches the PR's changed files against `protectedPaths` (gitignore-style, root-relative globs), and REFUSES with `protected_path:<glob>` on any match — except a `memory/YYYY-MM-DD.md` diff that is PURELY ADDITIVE in the session block of the PR's own branch. That carve-out is what keeps `/sync`'s auto-appended session block mergeable; every other `memory/**` change (MEMORY.md, archive, skill-review, deletions, edits to a pre-existing block) still refuses. The arm is fail-closed: a missing/unreadable config refuses, and so does a memory-append candidate whose diff cannot be read. Pre-existing verdict arms are untouched; the protected-path arm runs after the author checks and before the check-rollup arms, so no protected PR can report GREEN.
  * v1.0.3 (2026-12-06, live billing wall on co-deck PR #289 — same shape on co-design #115, co-develop #240, co-deck #287, co-design #113, co-develop #238): the fleet `ci.yml` declares a needs-dependent `Unit Tests (os)` job, which GitHub reports as SKIPPED with `runner_id: null` and zero steps. The all-jobs predicate required `runner_id === 0`, so a single skipped job made `every()` false and the gate could NEVER return BILLING_WALL for any project that has a needs-dependent job. Fail-closed argument: a job that actually ran always carries at least one step, so a null/undefined runner_id on a zero-step job means "never assigned a runner" — null now reads as 0 instead of a sentinel that breaks `every()`. The zero-steps requirement is unchanged (a started-and-failed job still voids the wall and still refuses), and verdict logic is untouched.
  * v1.0.2 (2026-12-06, live gh CLI): `gh pr view` does not expose `baseRepository`; request only valid fields and derive the base owner from --repo, with the head owner from `headRepositoryOwner`. The first live gate run died on the invalid field.
@@ -30,9 +31,10 @@
  * Protected paths (ADR-0105 Decision 2, mechanical since v1.1.0): a PR touching
  * any glob in `docs/protected-paths.json` is REFUSED with
  * `protected_path:<glob>`. Exactly one carve-out exists, and it is narrow: a
- * `memory/YYYY-MM-DD.md` diff whose only change is a pure append at end of file,
- * consisting of the `<!-- dev-sync:session branch=<head-ref> -->` marker for THIS
- * PR's branch plus its `## Session Summary` block. Deletions, edits to a
+ * `memory/YYYY-MM-DD.md` diff whose only change is one purely additive session
+ * block — at end of file, or mid-file when the block ends with its own `---`
+ * separator — consisting of the `<!-- dev-sync:session branch=<head-ref> -->`
+ * marker for THIS PR's branch plus its `## Session Summary` block. Deletions, edits to a
  * pre-existing block or heading, `memory/MEMORY.md`, `memory/archive/**`,
  * `memory/skill-review/**`, `memory/.structure-baseline.json` and every other
  * protected path stay hold-for-human-merge. The arm fails closed: an unreadable
@@ -395,8 +397,10 @@ export function isMemorySessionDayFile(path: string): boolean {
 }
 
 /**
- * The carve-out predicate. A memory diff passes only when it is a pure append at
- * end of file whose first content line is this PR's own branch marker.
+ * The carve-out predicate. A memory diff passes only when it is a single purely
+ * additive session block whose first content line is this PR's own branch marker
+ * (and, when the block is inserted mid-file, which ends with its own `---`
+ * separator so it cannot fuse two pre-existing blocks into one segment).
  */
 export function evaluateMemoryAppend(file: DiffFile, headRefName: string): { allowed: boolean; why: string } {
   if (file.isDeleted) return { allowed: false, why: "deleted" };
@@ -406,13 +410,20 @@ export function evaluateMemoryAppend(file: DiffFile, headRefName: string): { all
   if (hunk.lines.some((l) => l.startsWith("-"))) return { allowed: false, why: "has_deletions" };
   const added = hunk.lines.filter((l) => l.startsWith("+")).map((l) => l.slice(1));
   if (added.length === 0) return { allowed: false, why: "no_added_lines" };
-  // Append semantics: the first added line must be the tail of the hunk body —
-  // git emits up to 3 trailing context lines, so context after an addition means
-  // the insertion is interior, not an append. Context BEFORE the additions is
-  // expected (the tail of the pre-existing file) and proves the old side is
-  // otherwise untouched, because a removal would be a `-` line refused above.
+  // Append semantics: the first added line must be the tail of the hunk body OR
+  // the insertion must be a complete, separator-terminated block. git emits up to
+  // 3 trailing context lines, so context after an addition means the insertion is
+  // interior; an interior insertion is safe only when the added block ends with
+  // its own `---` separator (otherwise two session blocks fuse into one segment —
+  // the memory union gate's [fused-heading] defect). Context BEFORE the additions
+  // is expected (the tail of the pre-existing file) and proves the old side is
+  // otherwise untouched, because a removal is a `-` line refused above.
   const firstAdd = hunk.lines.findIndex((l) => l.startsWith("+"));
-  if (hunk.lines.slice(firstAdd).some((l) => !l.startsWith("+"))) return { allowed: false, why: "interior_insertion" };
+  const tail = hunk.lines.slice(firstAdd);
+  if (tail.some((l) => !l.startsWith("+"))) {
+    const lastAdded = [...added].reverse().find((l) => l.trim() !== "");
+    if (lastAdded?.trim() !== "---") return { allowed: false, why: "interior_insertion_unterminated" };
+  }
   if (!file.isNew && hunk.oldCount !== hunk.newCount - added.length) return { allowed: false, why: "old_side_changed" };
   if (!headRefName) return { allowed: false, why: "head_ref_unknown" };
   const marker = `<!-- dev-sync:session branch=${headRefName} -->`;

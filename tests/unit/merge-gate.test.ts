@@ -557,7 +557,7 @@ index 0000000..3333333
     expect(r.reasons).toContain("protected_path_diff_unavailable");
   });
 
-  test("an interior insertion (context after the added lines) refuses", () => {
+  test("an unterminated interior insertion refuses", () => {
     const interior = `diff --git a/memory/2026-12-07.md b/memory/2026-12-07.md
 index 1111111..2222222 100644
 --- a/memory/2026-12-07.md
@@ -575,7 +575,34 @@ index 1111111..2222222 100644
       protected: { ...noProtectedPaths, config: POLICY, diff: interior },
     });
     expect(r.verdict).toBe("REFUSED");
-    expect(r.reasons).toContain("memory_append_refused:memory/2026-12-07.md:interior_insertion");
+    expect(r.reasons).toContain("memory_append_refused:memory/2026-12-07.md:interior_insertion_unterminated");
+  });
+
+  test("a separator-terminated block inserted mid-file (post-merge shape) is allowed", () => {
+    // Observed live: dev-sync appends at EOF, then a main merge places the block
+    // between two pre-existing blocks. With its own `---` terminator the block
+    // stays a separate segment, so nothing pre-existing is modified.
+    const interiorTerminated = `diff --git a/memory/2026-12-07.md b/memory/2026-12-07.md
+index 1111111..2222222 100644
+--- a/memory/2026-12-07.md
++++ b/memory/2026-12-07.md
+@@ -10,2 +10,7 @@
+ old line
++<!-- dev-sync:session branch=pr/test -->
++## Session Summary
++test: merged main then re-synced
++---
++
+ trailing line
+`;
+    const r = evaluate({
+      ...base,
+      pr: pr({ files: [{ path: "memory/2026-12-07.md" }] }),
+      checkRuns: [success],
+      protected: { ...noProtectedPaths, config: POLICY, diff: interiorTerminated },
+    });
+    expect(r.verdict).toBe("GREEN");
+    expect(r.reasons).toContain("memory_session_append:memory/2026-12-07.md");
   });
 
   test("parseUnifiedDiff keeps per-file hunk counts", () => {

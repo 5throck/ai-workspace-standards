@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.27.0
+// @version 1.28.0
+// v1.28.0 (2026-12-07, T-20261206-003): a supplied `result` persists on ANY
+//          transition, not only `done`. The CLI grammar has always accepted
+//          `--result` regardless of the target status, so discarding it here lost
+//          an operator-supplied artifact silently — the same loss shape the
+//          completion-evidence gate refuses. The motivating case is a deferral
+//          record on a `waiting` transition. `move <id> done` keeps its
+//          non-empty `--result` requirement at the CLI gate, unchanged.
 // v1.27.0 (2026-12-06, merge of three deliveries): the delegation change-request
 //          lifecycle, the ticket identity fingerprint/reconcile surface, and the
 //          library closeout's derived completion evidence now share one store.
@@ -1417,8 +1424,10 @@ export function resolveTicketLocation(serviceDir: string, governanceDir: string,
 export interface MoveOptions {
   force?: boolean;
   error?: string;
-  /** Outcome summary written to the ticket's `result` field on a `done` transition.
-   * The CLI requires a non-empty value for `move <id> done` (T-20260912-023). */
+  /** Outcome summary written to the ticket's `result` field on any transition.
+   * The CLI requires a non-empty value for `move <id> done` (T-20260912-023);
+   * other statuses accept it too and persist it verbatim (v1.28.0,
+   * T-20261206-003 — a `waiting` deferral record is the motivating case). */
   result?: string;
   /** v1.23.0 (spec 2026-12-06-ticket-completion-evidence §3.2): declared completion
    * checks, written to the ticket's `evidence` field on a `done` transition only.
@@ -1460,7 +1469,12 @@ function moveTicketUnlocked(dir: string, id: string, to: Status, opts: MoveOptio
   ticket.history.push({ at: kstIso(), from, to });
   if (isRetry) ticket.attempts = nextAttempts;
   if (to === "failed" && opts.error !== undefined) ticket.error = opts.error;
-  if (to === "done" && opts.result !== undefined) ticket.result = opts.result;
+  // v1.28.0 (T-20261206-003): a supplied result persists on every transition.
+  // The CLI has always accepted --result for any target status, so a done-only
+  // write discarded an explicitly supplied record with no error; a `waiting`
+  // deferral record is the motivating case. `done` keeps its non-empty
+  // requirement at the CLI gate above.
+  if (opts.result !== undefined) ticket.result = opts.result;
   // v1.23.0: completion evidence lands on the done transition only — a non-done
   // caller's values are ignored (store-level forward compatibility, design §7.16).
   if (to === "done" && opts.evidence !== undefined) ticket.evidence = opts.evidence.map((e) => e.trim());
