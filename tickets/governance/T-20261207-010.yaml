@@ -36,13 +36,29 @@ description: >-
   human step. Operational consequence while they hold: runner PRs carrying these
   shapes stay open, a narrower version of the contradiction this ticket family
   exists to remove.
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-07T12:03:25.154+09:00'
 history:
   - at: '2026-12-07T12:03:25.154+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T16:03:51.886+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T16:03:57.091+09:00'
+    from: waiting
+    to: review
+result: >-
+  Implementation landed: scripts/merge-gate.ts v1.3.0 adds
+  isMemorySkillReviewFile / sessionMarkerBranch / evaluateMemoryAdditiveShapes /
+  evaluateSkillReviewAppend and a candidate classifier in
+  evaluateProtectedPaths; new labels memory_separator_repair /
+  memory_skill_review_append; every v1.1.x-v1.2.0 rule and reason string
+  unchanged. Tests 68 pass in tests/unit/merge-gate.test.ts (16 new). Record
+  amended: ADR-0105 Amendment 2026-12-07 §5, docs/protected-paths.json
+  memorySessionAppendCarveOut (extendedShapes + refusedSameBranchReplace),
+  design doc §Amendment 2026-12-07b, SCRIPTS.md (root + template), CHANGELOG.
+  Awaiting the live gate call on the PR before close.
 error: null
 fingerprint: sha256:fbb694c8ab28c785421acdb3102489b11c69f7a11ba5306bc52ea399240df6bf

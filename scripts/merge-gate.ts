@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.2.0
+ * @version 1.3.0
+ * v1.3.0 (2026-12-07, T-20261207-010 — ADR-0105 Decision 2 Amendment 2026-12-07 §5, spec docs/designs/2026-12-07-protected-path-memory-carveout-design.md §Amendment 2026-12-07b): the carve-out admits the two remaining MACHINE-WRITTEN additive shapes and refuses the one that rewrites landed history. (a) `memory/skill-review/YYYY-MM-DD.md` is admitted when the diff is purely additive and the added block is the generator's own block — heading `# Skill Session Review — <file date>` plus the `scripts/skill-session-review.ts vX.Y.Z` attribution line and a `## Summary` section (step 3.96c writes this file append-only). (b) `--fix-structure` separator repairs are admitted when the diff adds nothing but `---` lines, each immediately before a `## Session Summary` heading, with no other line changed. A file may carry both shapes at once (the live PR shape: a repair in an early hunk and the branch's own appended block at EOF). The same-branch BLOCK REPLACEMENT stays held, on evidence: `gh pr diff` is a merge-base diff, so a removal inside a dated log can only touch content that already exists on the base branch — a landed block (last 200 first-parent merges: 0 PRs removed their own marker, 21 removed a foreign one). Admitting it would let an agent rewrite landed session history in a PR it merges itself. Fail-closed throughout: a foreign session marker inside the additions refuses, an unclassifiable added run refuses, and every rule from v1.2.0 is unchanged.
  * v1.2.0 (2026-12-07, T-20261207-011 — observed live on all 14 private fleet repos): `loadProtectedPaths()` hardcoded `<project>/docs/protected-paths.json`, but that file is L0-only by its own header and is never delivered to a fleet checkout, so `--project Projects/<p>` refused every member with `protected_paths_config_missing`. The config is now RESOLVED, not assumed: `detectWorkspaceRoot()` (the existing helper) walks up from `--project` to the workspace root; when the project is a `Projects/*` member the ROOT `docs/protected-paths.json` is the single source and wins over any project-local copy (a project can never supply a laxer floor), while a standalone checkout keeps its local file. A new explicit `--protected-paths <path>` override is honoured for both shapes and REFUSED when unreadable/unparseable. Every failure names the path it tried. No verdict arm changed; no environment-variable skip path was added.
  * v1.1.1 (2026-12-07, T-20261207-007 follow-up — live observation on open runner PRs #2443/#2445): `/sync` appends a branch's session block at EOF, but a `git merge origin/main` can place that block BETWEEN two pre-existing blocks. The v1.1.0 predicate demanded additions at the tail of the hunk and refused that purely additive shape. An interior block is now permitted when its last non-empty added line is its own `---` separator (it stays a separate segment); an unterminated interior block still refuses (`interior_insertion_unterminated`) because it fuses two session blocks into one segment — the memory union gate's [fused-heading] defect. No other rule changed.
  * v1.1.0 (2026-12-07, T-20261207-007 — ADR-0105 Decision 2 Amendment 2026-12-07, spec docs/designs/2026-12-07-protected-path-memory-carveout-design.md): the protected-path floor now has a mechanical implementation instead of prose. The gate reads `docs/protected-paths.json` from the project, matches the PR's changed files against `protectedPaths` (gitignore-style, root-relative globs), and REFUSES with `protected_path:<glob>` on any match — except a `memory/YYYY-MM-DD.md` diff that is PURELY ADDITIVE in the session block of the PR's own branch. That carve-out is what keeps `/sync`'s auto-appended session block mergeable; every other `memory/**` change (MEMORY.md, archive, skill-review, deletions, edits to a pre-existing block) still refuses. The arm is fail-closed: a missing/unreadable config refuses, and so does a memory-append candidate whose diff cannot be read. Pre-existing verdict arms are untouched; the protected-path arm runs after the author checks and before the check-rollup arms, so no protected PR can report GREEN.
@@ -33,16 +34,27 @@
  * any glob in the resolved `docs/protected-paths.json` (workspace-root SSOT for
  * a `Projects/*` member, project-local for a standalone checkout, or the
  * explicit `--protected-paths` override) is REFUSED with
- * `protected_path:<glob>`. Exactly one carve-out exists, and it is narrow: a
- * `memory/YYYY-MM-DD.md` diff whose only change is one purely additive session
- * block — at end of file, or mid-file when the block ends with its own `---`
- * separator — consisting of the `<!-- dev-sync:session branch=<head-ref> -->`
- * marker for THIS PR's branch plus its `## Session Summary` block. Deletions, edits to a
- * pre-existing block or heading, `memory/MEMORY.md`, `memory/archive/**`,
- * `memory/skill-review/**`, `memory/.structure-baseline.json` and every other
- * protected path stay hold-for-human-merge. The arm fails closed: an unreadable
- * or missing config refuses, and a carve-out candidate whose diff is unavailable
- * refuses.
+ * `protected_path:<glob>`. Three carve-outs exist, all purely additive and all
+ * scoped to machine-written memory content:
+ *
+ *   1. a `memory/YYYY-MM-DD.md` session block — at end of file, or mid-file when
+ *      the block ends with its own `---` separator — consisting of the
+ *      `<!-- dev-sync:session branch=<head-ref> -->` marker for THIS PR's branch
+ *      plus its `## Session Summary` block;
+ *   2. `memory/skill-review/YYYY-MM-DD.md` appended with the
+ *      `scripts/skill-session-review.ts` block for that file's date (step 3.96c
+ *      writes it append-only);
+ *   3. `--fix-structure` separator repairs — nothing added but `---` lines, each
+ *      immediately before a `## Session Summary` heading.
+ *
+ * The three compose inside one dated log (a repair hunk plus the branch's own
+ * appended block). A same-branch BLOCK REPLACEMENT stays hold-for-human-merge:
+ * the diff is a merge-base diff, so a removal reaches content that is already on
+ * the base branch. Deletions, edits to a pre-existing block or heading,
+ * `memory/MEMORY.md`, `memory/archive/**`, `memory/.structure-baseline.json` and
+ * every other protected path stay hold-for-human-merge. The arm fails closed: an
+ * unreadable or missing config refuses, a carve-out candidate whose diff is
+ * unavailable refuses, and an added run it cannot classify refuses.
  *
  * Billing-wall conditions enforced here (ADR-0105 Decision 3, re-authorized
  * 2026-12-06): (i) never-started evidence attributed to the head SHA —
@@ -474,6 +486,80 @@ export function isMemorySessionDayFile(path: string): boolean {
   return /^memory\/\d{4}-\d{2}-\d{2}\.md$/.test(path);
 }
 
+/** `memory/skill-review/YYYY-MM-DD.md` — the step 3.96c auto-generated report. */
+export function isMemorySkillReviewFile(path: string): boolean {
+  return /^memory\/skill-review\/\d{4}-\d{2}-\d{2}\.md$/.test(path);
+}
+
+const SESSION_MARKER_PREFIX = "<!-- dev-sync:session branch=";
+
+/**
+ * The branch a dev-sync session marker line names, or null when the line is not
+ * a marker. Exact match — an indented or otherwise decorated line is not a
+ * marker the pipeline writes.
+ */
+export function sessionMarkerBranch(line: string): string | null {
+  if (!line.startsWith(SESSION_MARKER_PREFIX) || !line.endsWith(" -->")) return null;
+  const branch = line.slice(SESSION_MARKER_PREFIX.length, -" -->".length);
+  return branch.length > 0 && !branch.includes(" ") ? branch : null;
+}
+
+/** A `---` block separator, as both dev-sync and --fix-structure write it. */
+function isSeparatorLine(line: string): boolean {
+  return line.trim() === "---";
+}
+
+/** One contiguous run of added lines inside a hunk, with its post-image offset. */
+export type AdditiveRun = {
+  /** Added line bodies, in order (the `+` prefix removed). */
+  texts: string[];
+  /** Index of the run's first line in the hunk's post-image. */
+  postStart: number;
+};
+
+/** The post-image (context + added lines) of one hunk, `\ No newline` removed. */
+function hunkPostLines(hunk: DiffHunk): string[] {
+  return hunk.lines.filter((l) => !l.startsWith("-") && !l.startsWith("\\")).map((l) => l.slice(1));
+}
+
+/** Split a hunk's additions into maximal contiguous runs. */
+function additiveRuns(hunk: DiffHunk): AdditiveRun[] {
+  const runs: AdditiveRun[] = [];
+  let post = 0;
+  let current: AdditiveRun | null = null;
+  for (const line of hunk.lines) {
+    if (line.startsWith("\\")) continue;
+    if (line.startsWith("-")) {
+      current = null;
+      continue;
+    }
+    if (line.startsWith("+")) {
+      if (!current) {
+        current = { texts: [], postStart: post };
+        runs.push(current);
+      }
+      current.texts.push(line.slice(1));
+    } else {
+      current = null;
+    }
+    post++;
+  }
+  return runs;
+}
+
+/** Drop leading blank lines and at most one leading `---` separator. */
+function stripLeadingSeparator(texts: string[]): { rest: string[]; separators: number } {
+  const rest = [...texts];
+  while (rest.length > 0 && rest[0]!.trim() === "") rest.shift();
+  let separators = 0;
+  if (rest.length > 0 && isSeparatorLine(rest[0]!)) {
+    rest.shift();
+    separators = 1;
+    while (rest.length > 0 && rest[0]!.trim() === "") rest.shift();
+  }
+  return { rest, separators };
+}
+
 /**
  * The carve-out predicate. A memory diff passes only when it is a single purely
  * additive session block whose first content line is this PR's own branch marker
@@ -513,6 +599,128 @@ export function evaluateMemoryAppend(file: DiffFile, headRefName: string): { all
   return { allowed: true, why: "memory_session_append" };
 }
 
+/** The result of the mixed-shape predicate: what the additions consist of. */
+export type AdditiveShapeResult = {
+  allowed: boolean;
+  why: string;
+  /** 1 when the PR's own session block is present; 0 otherwise. */
+  sessionBlocks: number;
+  /** Number of `--fix-structure` separator insertions. */
+  separatorInserts: number;
+};
+
+function rejectAdditive(why: string): AdditiveShapeResult {
+  return { allowed: false, why, sessionBlocks: 0, separatorInserts: 0 };
+}
+
+/**
+ * The additive-shape predicate (v1.3.0). Admits a `memory/YYYY-MM-DD.md` diff
+ * that adds content but deletes nothing, when every contiguous added run is one
+ * of exactly two machine-written shapes:
+ *
+ *   - the PR's OWN session block: after leading blanks and at most one `---`
+ *     separator, the first line is `<!-- dev-sync:session branch=<head> -->`;
+ *     an interior block must end with its own `---` so it cannot fuse two
+ *     segments; and
+ *   - a `--fix-structure` separator repair: every line is `---`, the next line
+ *     in the post-image is `## Session Summary` (the repair target is the second
+ *     heading of a fused segment), and the previous one is not another separator
+ *     (that would create an empty segment).
+ *
+ * Anything else refuses. A foreign session marker anywhere in the additions
+ * refuses, and so does a second own-branch block (one block per branch per day).
+ */
+export function evaluateMemoryAdditiveShapes(file: DiffFile, headRefName: string): AdditiveShapeResult {
+  if (file.isDeleted) return rejectAdditive("deleted");
+  if (file.isRenamed) return rejectAdditive("renamed");
+  if (!headRefName) return rejectAdditive("head_ref_unknown");
+  const marker = `<!-- dev-sync:session branch=${headRefName} -->`;
+  let addedTotal = 0;
+  let sessionBlocks = 0;
+  let separatorInserts = 0;
+  for (const hunk of file.hunks) {
+    const addedInHunk = hunk.lines.filter((l) => l.startsWith("+")).length;
+    if (hunk.lines.some((l) => l.startsWith("-"))) return rejectAdditive("has_deletions");
+    if (!file.isNew && hunk.oldCount !== hunk.newCount - addedInHunk) return rejectAdditive("old_side_changed");
+    const post = hunkPostLines(hunk);
+    for (const run of additiveRuns(hunk)) {
+      addedTotal += run.texts.length;
+      const separatorOnly = run.texts.every((t) => isSeparatorLine(t));
+      if (separatorOnly) {
+        for (let i = 0; i < run.texts.length; i++) {
+          const at = run.postStart + i;
+          if (post[at + 1] !== "## Session Summary") return rejectAdditive("repair_without_heading");
+          // The repair target is the second `## Session Summary` of a fused
+          // segment, so the inserted separator always sits before a heading. A
+          // separator directly after another separator would create an empty
+          // segment — that is not a repair, so refuse.
+          if (at > 0 && isSeparatorLine(post[at - 1]!)) return rejectAdditive("repair_boundary_invalid");
+          separatorInserts++;
+        }
+        continue;
+      }
+      const { rest, separators } = stripLeadingSeparator(run.texts);
+      if (rest[0] !== marker) {
+        const foreign = run.texts.some((t) => {
+          const branch = sessionMarkerBranch(t);
+          return branch !== null && branch !== headRefName;
+        });
+        return rejectAdditive(foreign ? "foreign_session_marker" : "unclassified_addition");
+      }
+      if (separators > 1) return rejectAdditive("unclassified_addition");
+      if (run.texts.filter((t) => t === marker).length > 1) return rejectAdditive("duplicate_session_blocks");
+      if (run.texts.some((t) => sessionMarkerBranch(t) !== null && t !== marker))
+        return rejectAdditive("foreign_session_marker");
+      if (!run.texts.some((t) => t.trim() === "## Session Summary")) return rejectAdditive("missing_session_summary");
+      // Interior insertion: git emits trailing context only when the block is
+      // placed between pre-existing content, which is safe only when the block
+      // ends with its own separator (otherwise it fuses two blocks).
+      const atEndOfHunk = run.postStart + run.texts.length >= post.length;
+      if (!atEndOfHunk) {
+        const lastAdded = [...run.texts].reverse().find((l) => l.trim() !== "");
+        if (lastAdded?.trim() !== "---") return rejectAdditive("session_block_unterminated");
+      }
+      sessionBlocks++;
+      if (sessionBlocks > 1) return rejectAdditive("duplicate_session_blocks");
+    }
+  }
+  if (addedTotal === 0) return rejectAdditive("no_added_lines");
+  if (sessionBlocks === 0 && separatorInserts === 0) return rejectAdditive("unclassified_addition");
+  return { allowed: true, why: "memory_additive_shapes", sessionBlocks, separatorInserts };
+}
+
+/**
+ * The step 3.96c shape (v1.3.0): `memory/skill-review/YYYY-MM-DD.md` is written
+ * APPEND-ONLY by `scripts/skill-session-review.ts`. A diff is admitted only when
+ * it adds one generated block and changes nothing else: the block's first
+ * content line is `# Skill Session Review — <file date>`, it carries the
+ * generator attribution for that same script, and it carries its `## Summary`
+ * section. A line change (removal) or a hand-written addition refuses.
+ */
+export function evaluateSkillReviewAppend(file: DiffFile, path: string): { allowed: boolean; why: string } {
+  const date = /^memory\/skill-review\/(\d{4}-\d{2}-\d{2})\.md$/.exec(path)?.[1];
+  if (!date) return { allowed: false, why: "not_skill_review_file" };
+  if (file.isDeleted) return { allowed: false, why: "deleted" };
+  if (file.isRenamed) return { allowed: false, why: "renamed" };
+  if (file.hunks.length !== 1) return { allowed: false, why: "not_single_hunk" };
+  const hunk = file.hunks[0]!;
+  if (hunk.lines.some((l) => l.startsWith("-"))) return { allowed: false, why: "has_deletions" };
+  const added = hunk.lines.filter((l) => l.startsWith("+")).map((l) => l.slice(1));
+  if (added.length === 0) return { allowed: false, why: "no_added_lines" };
+  const firstAdd = hunk.lines.findIndex((l) => l.startsWith("+"));
+  if (hunk.lines.slice(firstAdd).some((l) => !l.startsWith("+"))) {
+    const lastAdded = [...added].reverse().find((l) => l.trim() !== "");
+    if (lastAdded?.trim() !== "---") return { allowed: false, why: "interior_insertion_unterminated" };
+  }
+  if (!file.isNew && hunk.oldCount !== hunk.newCount - added.length) return { allowed: false, why: "old_side_changed" };
+  const { rest } = stripLeadingSeparator(added);
+  if (rest[0] !== `# Skill Session Review — ${date}`) return { allowed: false, why: "not_generated_block" };
+  if (!rest.some((l) => /^> Auto-generated by scripts\/skill-session-review\.ts v\d+\.\d+\.\d+\.$/.test(l)))
+    return { allowed: false, why: "missing_generator_attribution" };
+  if (!rest.some((l) => l === "## Summary")) return { allowed: false, why: "missing_summary_section" };
+  return { allowed: true, why: "memory_skill_review_append" };
+}
+
 /**
  * Evaluate the protected-path floor over the PR's changed files.
  * Deterministic: violations are reported in sorted path order.
@@ -528,15 +736,17 @@ export function evaluateProtectedPaths(evaluation: ProtectedEvaluation, changedP
     };
   }
   const globs = evaluation.config.protectedPaths;
-  const memoryCandidates: string[] = [];
+  const datedLogs: string[] = [];
+  const skillReviews: string[] = [];
   const violations: Array<{ path: string; glob: string }> = [];
   for (const path of [...new Set(changedPaths)].sort()) {
     const glob = protectedGlobFor(path, globs);
     if (!glob) continue;
-    // The carve-out is scoped to the memory section of the SSOT and to dated
-    // session logs; any other protected path — including other memory content
-    // that happens to sit under `memory/**` — is a violation.
-    if (glob === "memory/**" && isMemorySessionDayFile(path)) memoryCandidates.push(path);
+    // The carve-outs are scoped to the memory section of the SSOT and to the two
+    // machine-written memory shapes; any other protected path — including other
+    // memory content that happens to sit under `memory/**` — is a violation.
+    if (glob === "memory/**" && isMemorySessionDayFile(path)) datedLogs.push(path);
+    else if (glob === "memory/**" && isMemorySkillReviewFile(path)) skillReviews.push(path);
     else violations.push({ path, glob });
   }
   if (violations.length > 0) {
@@ -547,16 +757,17 @@ export function evaluateProtectedPaths(evaluation: ProtectedEvaluation, changedP
       carveOuts,
     };
   }
-  if (memoryCandidates.length === 0) return { refusal: null, detail, carveOuts };
+  const candidates = [...datedLogs, ...skillReviews].sort();
+  if (candidates.length === 0) return { refusal: null, detail, carveOuts };
   if (evaluation.diff === null) {
     return {
       refusal: "protected_path_diff_unavailable",
-      detail: memoryCandidates.map((p) => `protected_path_file:${p}`),
+      detail: candidates.map((p) => `protected_path_file:${p}`),
       carveOuts,
     };
   }
   const files = parseUnifiedDiff(evaluation.diff);
-  for (const path of memoryCandidates) {
+  for (const path of candidates) {
     const file = files.get(path);
     if (!file) {
       return {
@@ -565,15 +776,42 @@ export function evaluateProtectedPaths(evaluation: ProtectedEvaluation, changedP
         carveOuts,
       };
     }
-    const verdict = evaluateMemoryAppend(file, evaluation.headRefName);
-    if (!verdict.allowed) {
-      return {
-        refusal: "protected_path:memory/**",
-        detail: [...detail, `memory_append_refused:${path}:${verdict.why}`],
-        carveOuts,
-      };
+    if (isMemorySkillReviewFile(path)) {
+      const review = evaluateSkillReviewAppend(file, path);
+      if (!review.allowed) {
+        return {
+          refusal: "protected_path:memory/**",
+          detail: [...detail, `memory_skill_review_refused:${path}:${review.why}`],
+          carveOuts,
+        };
+      }
+      carveOuts.push(`memory_skill_review_append:${path}`);
+      continue;
     }
-    carveOuts.push(`memory_session_append:${path}`);
+    const verdict = evaluateMemoryAppend(file, evaluation.headRefName);
+    // v1.3.0: the additive shapes compose — a dated log may carry the branch's
+    // own appended block AND `--fix-structure` separator repairs in one diff. The
+    // mixed predicate is the authoritative one (it also refuses a second
+    // own-branch block or a foreign marker inside the additions); the v1.1.x arm
+    // still supplies the refusal vocabulary for the shapes it already refused.
+    const shapes = evaluateMemoryAdditiveShapes(file, evaluation.headRefName);
+    if (shapes.allowed) {
+      if (shapes.sessionBlocks > 0) carveOuts.push(`memory_session_append:${path}`);
+      if (shapes.separatorInserts > 0) carveOuts.push(`memory_separator_repair:${path}`);
+      detail.push(
+        `memory_additive_shapes:${path}:session_blocks=${shapes.sessionBlocks},separator_inserts=${shapes.separatorInserts}`,
+      );
+      continue;
+    }
+    return {
+      refusal: "protected_path:memory/**",
+      detail: [
+        ...detail,
+        `memory_append_refused:${path}:${verdict.allowed ? shapes.why : verdict.why}`,
+        `memory_additive_refused:${path}:${shapes.why}`,
+      ],
+      carveOuts,
+    };
   }
   detail.push(...carveOuts);
   return { refusal: null, detail, carveOuts };
@@ -859,7 +1097,9 @@ function main(): void {
   const memoryCandidate =
     loadedPolicy.config !== null &&
     changedPaths.some(
-      (p) => isMemorySessionDayFile(p) && protectedGlobFor(p, loadedPolicy.config!.protectedPaths) === "memory/**",
+      (p) =>
+        (isMemorySessionDayFile(p) || isMemorySkillReviewFile(p)) &&
+        protectedGlobFor(p, loadedPolicy.config!.protectedPaths) === "memory/**",
     );
   let prDiff: string | null = null;
   if (memoryCandidate) {

@@ -84,11 +84,13 @@ contested questions. Its findings shaped every term below:
      this — protected paths are a human-merge floor, not a substitute for gates.
      **Amended 2026-12-07**: the floor is now mechanical — `scripts/merge-gate.ts`
      evaluates it against the PR's changed files and refuses with
-     `protected_path:<glob>` — and one narrow carve-out exists so that `/sync`'s
-     always-appended session block does not hold every runner PR forever: a
-     `memory/YYYY-MM-DD.md` diff is permitted only when it is one purely additive
-     session block carrying the dev-sync session marker for the PR's own branch
-     (see §Amendment 2026-12-07). Every other `memory/**` change remains a hold.
+     `protected_path:<glob>` — and narrow carve-outs exist so that `/sync`'s
+     machine-written memory content (the always-appended session block, the
+     step 3.96c `memory/skill-review/**` report, and `--fix-structure` separator
+     repairs) does not hold every runner PR forever. Each is purely additive and
+     each has its own mechanical predicate (see §Amendment 2026-12-07 and §5 of
+     that amendment). Every `memory/**` change that removes or alters a line —
+     including a same-branch block replacement — remains a hold.
      For the out-of-repo automation-prompt surface (preserved dissent S2),
      `prompts.manifest.json` is the integrity SSOT — the expected SHA256 of each
      authority-bearing automation prompt, checked daily at 06:00 KST by the
@@ -342,6 +344,40 @@ resolutions.
    That is deliberate: the index is a curated table, and an unattended merge of index
    rows from parallel branches is a conflict and staleness surface. The carve-out
    covers the session log only.
+5. **Extension to the remaining machine-written additive shapes (2026-12-07,
+   `T-20261207-010`).** Two of the three shapes the first amendment left held are
+   machine-written **additive** content, and the carve-out now names them; the
+   third is refused on evidence.
+   - **`memory/skill-review/YYYY-MM-DD.md` is permitted** when the diff is purely
+     additive and the added block is the generator's own block: the heading
+     `# Skill Session Review — <the file's date>`, the
+     `scripts/skill-session-review.ts v<semver>` attribution line, and a
+     `## Summary` section. Step 3.96c writes this file append-only
+     (`fs.appendFileSync`), so no shape it produces removes or rewrites a line. The
+     predicate is checkable from the diff alone, and a line change inside the file
+     still holds.
+   - **`--fix-structure` separator repairs are permitted** when the diff adds
+     nothing but `---` lines and changes no other line, and each inserted separator
+     is immediately followed by a `## Session Summary` heading — the mechanical
+     signature of `helpers/memory-structure-fix.ts`, which only ever inserts
+     separators. A separator inserted directly after another separator holds
+     (it would create an empty segment). This shape composes with the session-block
+     append inside one dated log, which is the shape live PRs actually carry.
+   - **The same-branch block replacement stays held.** `gh pr diff` is a merge-base
+     diff, so any removal inside a dated log necessarily touches content that
+     already exists on the base branch — a *landed* block. A within-PR re-run whose
+     earlier block lives only on the PR branch nets out as a purely additive
+     append, so the shape as originally framed does not reach the gate at all.
+     Measured over the last 200 first-parent merges on 2026-12-07: **0** PRs removed
+     their own branch's marker while **21** removed a foreign one, i.e. every
+     observed removal was a rewrite of another branch's landed record. Admitting
+     the shape would answer the test this floor exists for with "yes": an agent
+     could rewrite landed session history in a PR it merges itself. A human merges
+     such a PR, or the branch is re-synced so its diff is additive again.
+   
+   The extension adds no removal arm, no exemption, and no environment-variable or
+   caller-flag skip path: every rule of item 2 is unchanged, the new shapes are
+   additive-only, and any added run the gate cannot classify refuses.
 
 ## References
 
@@ -360,6 +396,8 @@ resolutions.
   `docs/expected-gate-failures.json`
 - Protected-path enforcement and the memory session-append carve-out (Amendment
   2026-12-07, T-20261207-007): `docs/designs/2026-12-07-protected-path-memory-carveout-design.md`
+- Residual machine-written memory shapes (Amendment 2026-12-07 §5,
+  T-20261207-010): the same design doc, §Amendment 2026-12-07b
 - Design doc (spec `2026-11-12-unified-batch-runner`): `docs/designs/2026-11-12-unified-batch-runner-design.md`
 - Watchdog: `scripts/watchdog-automation-stop.ts` (T-20261112-002); launcher
   prompt-integrity gate: T-20261112-003
