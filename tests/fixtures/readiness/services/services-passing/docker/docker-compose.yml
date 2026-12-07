@@ -1,0 +1,5 @@
+services:
+  gateway:
+    build: .
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:9030/health')"]

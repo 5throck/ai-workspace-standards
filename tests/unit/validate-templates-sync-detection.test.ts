@@ -18,7 +18,7 @@
 //      declare variant_extensions._shared.syncDetection with the same contract
 //      (required: enabled; optional: max_tickets_per_sync, retired_tokens).
 //   3. SCRIPTS.md registry — the detect-backport.ts row carries layer L0+L1 on BOTH
-//      layers and the validate-templates.ts row is 1.86.0 on BOTH layers (the L1
+//      layers and the validate-templates.ts row is 1.93.0 on BOTH layers (the L1
 //      mirror publish + validator bump this batch delivers).
 //   4. L1 mirror presence — templates/common/scripts/detect-backport.ts exists and
 //      is byte-identical to the L0 root script (no CONSTITUTION.md refs in the
@@ -143,13 +143,13 @@ describe('SCRIPTS.md registry rows (both layers) + L1 mirror presence', () => {
     }
   });
 
-  test('validate-templates.ts row is 1.91.2 on root and common SCRIPTS.md', () => {
+  test('validate-templates.ts row is 1.93.0 on root and common SCRIPTS.md', () => {
     for (const rel of ['scripts/SCRIPTS.md', 'templates/common/scripts/SCRIPTS.md']) {
       const row = read(join(ROOT, rel))
         .split('\n')
         .find((l) => l.startsWith('| `validate-templates.ts` |'));
       expect(row, `${rel} validate-templates.ts row`).toBeDefined();
-      expect(row).toContain('| L0 | 1.92.0 | active |');
+      expect(row).toContain('| L0 | 1.93.0 | active |');
     }
   });
 

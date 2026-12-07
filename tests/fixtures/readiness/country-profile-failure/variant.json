@@ -1,0 +1,9 @@
+{
+  "name": "country-profile-failure",
+  "description": "Fixture: supported codes without matching profile files.",
+  "status": "stable",
+  "version": "1.0.0",
+  "agents": [{ "name": "pm", "file": "agents/pm.md" }],
+  "skills": [],
+  "country_config": { "profiles_dir": "docs/countries", "supported": ["KR", "US"], "default": null }
+}

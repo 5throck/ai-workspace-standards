@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: T-20261207-022
+fingerprint: sha256:dba9fb61f301e3eb3cf3d60fe225d35292c49333a3b6ba761bd4a19aef3a9421
+kind: manual
+title: >-
+  Projects/co-newbiz declares variant=co-newbiz in template-version.txt, but templates/co-newbiz has never existed in git history (git log --all -- templates/co-newbiz returns nothing; templates/ lists 17 directories and no co-newbiz). Upgrade and script-parity checks stay green because they read templates/common, so the mismatch is silent. Found by the stable-readiness workspace-integrity scan (scripts/validate-variant-readiness.ts, design docs/designs/2026-12-07-stable-operational-readiness-design.md). Two candidate dispositions, deliberately undecided here: (a) the project is adoption-only/standalone and its template-version.txt is wrong, so the declaration is corrected or removed; or (b) a variant template must be created.
+priority: normal
+status: backlog
+attempts: 0
+created_at: '2026-12-07T12:57:36.584+09:00'
+history:
+  - at: '2026-12-07T12:57:36.584+09:00'
+    from: null
+    to: backlog
+result: null
+error: null

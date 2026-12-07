@@ -1,7 +1,21 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.92.0
+ * @version 1.93.0
+ * v1.93.0 (2026-12-07, T-20261005-022 — spec
+ *          docs/designs/2026-12-07-stable-operational-readiness-design.md; ADR-0099
+ *          Amendment 1): new check RDG-01 `stable-readiness-report` — a variant whose
+ *          variant.json status is `stable` FAILs when its recorded operational-readiness
+ *          report (docs/lifecycle/readiness/<v>.json, written by
+ *          validate-variant-readiness.ts --readiness --record) carries a FAIL, when the
+ *          report predates the stable transition (checkedAt < lifecycle.statusSince), or
+ *          when a stable transition made on/after the readiness amendment date
+ *          (2026-12-07) has no report at all. Pre-amendment stable variants without a
+ *          report are grandfathered with a WARN (the follow-up audit records them), so
+ *          the gate never retroactively reddens main. The gate decision is the exported
+ *          pure evaluateReadinessGate from validate-variant-readiness.ts (one definition,
+ *          unit-pinned). VRG-01 now skips when VARIANT_READINESS_CHILD=1, because the
+ *          readiness evaluator invokes this validator for its R2 row (recursion guard).
  * v1.92.0 (2026-12-06, image type): the seed external-deps check skips the install-dir convention and excluded-component scans for image entries.
  * v1.91.2: permit the rendered Gemini TOML of the declared co-safety meeting fork.
  *
@@ -836,6 +850,7 @@ import { extractTrailBlock, compareTrailBlock, countGraftBlocks } from "./lib/tr
 import { MANAGED_SKELETON_SECTIONS, validateSkeletonRegistry } from "./lib/platform-skeleton-merge.ts";
 import { MERGE_MANAGED_FILES, SCAFFOLD_COMMON_OWNED_FILES, TRAIL_RETIRED_SEEDS } from "./lib/upgrade-policy.ts";
 import { SCAFFOLD_MARKER_SOURCES, isCanonicalPmStubBody } from "./helpers/scaffold-markers.ts";
+import { evaluateReadinessGate, READINESS_AMENDMENT_DATE } from "./validate-variant-readiness.ts";
 
 interface VariantManifest {
   name: string;
@@ -8245,7 +8260,83 @@ function checkAgentLifecycleFrontmatter(variant: string): void {
  * variant-ization / new-project / upgrade-project time. Complements the structural checks
  * above by asserting each variant is internally consistent and usable.
  */
+function checkStableReadinessReport(variant: string): void {
+  if (!JSON_MODE) console.log(`\n=== Check RDG-01: stable readiness report (${variant}) ===`);
+  const manifestPath = join(TEMPLATES_DIR, variant, "variant.json");
+  let statusSince: string | null = null;
+  try {
+    const raw = JSON.parse(readFileSync(manifestPath, "utf-8")) as Record<string, unknown>;
+    const lc = raw.lifecycle as Record<string, unknown> | undefined;
+    if (lc && typeof lc.statusSince === "string") statusSince = lc.statusSince;
+  } catch {
+    /* Check 2 owns manifest parse errors */
+  }
+
+  const reportPath = join(ROOT, "docs", "lifecycle", "readiness", `${variant}.json`);
+  let report: { counts: { pass: number; fail: number; skip: number }; generatedAt: string; verdict: string } | null =
+    null;
+  if (existsSync(reportPath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(reportPath, "utf-8")) as {
+        counts?: { pass?: number; fail?: number; skip?: number };
+        generatedAt?: string;
+        verdict?: string;
+      };
+      if (parsed.counts && typeof parsed.counts.fail === "number" && typeof parsed.generatedAt === "string") {
+        report = {
+          counts: { pass: parsed.counts.pass ?? 0, fail: parsed.counts.fail, skip: parsed.counts.skip ?? 0 },
+          generatedAt: parsed.generatedAt,
+          verdict: parsed.verdict ?? "",
+        };
+      } else {
+        fail(
+          variant,
+          "stable-readiness-report",
+          `RDG-01: docs/lifecycle/readiness/${variant}.json is malformed (counts.fail/generatedAt missing)`,
+          `Re-record: bun scripts/validate-variant-readiness.ts --variant ${variant} --readiness --record`,
+        );
+        return;
+      }
+    } catch {
+      fail(
+        variant,
+        "stable-readiness-report",
+        `RDG-01: docs/lifecycle/readiness/${variant}.json is not valid JSON`,
+        `Re-record: bun scripts/validate-variant-readiness.ts --variant ${variant} --readiness --record`,
+      );
+      return;
+    }
+  }
+
+  const decision = evaluateReadinessGate({ status: "stable", statusSince, report });
+  if (decision.grandfather) {
+    warn(
+      variant,
+      "stable-readiness-report",
+      `stable variant has no recorded operational-readiness report (promoted ${statusSince ?? "unknown"}, before the ${READINESS_AMENDMENT_DATE} readiness amendment) — grandfathered; the follow-up audit records it: bun scripts/validate-variant-readiness.ts --variant ${variant} --readiness --record`,
+    );
+    return;
+  }
+  if (decision.reasons.length > 0) {
+    for (const reason of decision.reasons) {
+      fail(
+        variant,
+        "stable-readiness-report",
+        `RDG-01: ${reason}`,
+        `Run: bun scripts/validate-variant-readiness.ts --variant ${variant} --readiness --record (and --deep for the test baseline)`,
+      );
+    }
+    return;
+  }
+  pass(
+    `${variant}: stable readiness report ${report?.verdict || "READY"} (${report?.counts.pass ?? 0} pass / 0 fail / ${report?.counts.skip ?? 0} skip, ${report?.generatedAt.slice(0, 10)})`,
+  );
+}
+
 function checkVariantReadinessGate(): void {
+  // Recursion guard: validate-variant-readiness.ts runs this validator for its R2
+  // row, and this gate spawns the readiness script. One level deep is enough.
+  if (process.env.VARIANT_READINESS_CHILD === "1") return;
   if (!JSON_MODE) console.log("\n=== VRG-01: Variant Readiness Gate (all variants) ===");
   const gateTs = join(__dirname, "validate-variant-readiness.ts");
   if (!existsSync(gateTs)) {
@@ -9407,6 +9498,7 @@ function main(): number {
       checkContextSync(variant);
       checkReadmePresence(variant);
       checkVariantPackageContract(variant); // VA-08: scaffold package contract (T-20261009-002)
+      checkStableReadinessReport(variant); // RDG-01: operational readiness report gate (ADR-0099 Amendment 1)
       variantsChecked++;
     }
   }

@@ -1,0 +1,7 @@
+{
+  "name": "not-a-template-fixture",
+  "description": "Fixture: an unpromoted Phase A project variant with no template.",
+  "status": "draft",
+  "phaseAComplete": false,
+  "promotionHold": { "hold": true, "reason": "fixture" }
+}

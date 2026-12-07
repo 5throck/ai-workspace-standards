@@ -136,6 +136,8 @@ Created: 2026-05-15
 
 **Vocabulary mapping (ADR-0099 era, SSOT)**: a template variant's `variant.json status: "stable"` is the same lifecycle state as this record's **production** phase (pre-production: variant `beta` ≡ record `review`). Record the state in both places consistently; a migration fast-track admission is ratified per [ADR-0099](../adr/0099-template-migration-admission-policy.md).
 
+**`stable` requires the operational-readiness gate (ADR-0099 Amendment 1, 2026-12-07)**: `stable` means the template can be used to run a project today, not only that its promotion was admitted. A `stable` transition is valid only with a recorded readiness report — `docs/lifecycle/readiness/<variant>.json`, produced by `bun scripts/validate-variant-readiness.ts --variant <variant> --deep --require-ready --record` — whose criteria all PASS (or are explicitly declared SKIP). `validate-templates.ts` check `RDG-01` fails a `stable` variant whose report has a FAIL, whose report predates the transition, or whose post-2026-12-07 transition has no report; pre-amendment stable variants are grandfathered with a WARN until the follow-up audit records them. Admission (ADR-0099) and readiness are separate: a ratified migration or waiver still has to pass readiness.
+
 **Example**:
 ```markdown
 ## Phase History

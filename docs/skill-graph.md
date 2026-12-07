@@ -237,7 +237,7 @@
 | `root/project-resync` | L0 | 1.11.2 | — | — | root/project-review (composes_with), root/project-to-variant, root/sync (composes_with), root/upgrade-project (follows) | — | — |
 | `root/project-review` | L0 | 1.3.5 | — | — | — | — | — |
 | `root/project-to-variant` | L0 | 1.3.2 | — | — | root/promote-variant (composes_with) | — | — |
-| `root/promote-variant` | L0 | 1.4.2 | — | — | root/create-variant (follows), root/sync (follows) | — | — |
+| `root/promote-variant` | L0 | 1.5.0 | — | — | root/create-variant (follows), root/sync (follows) | — | — |
 | `root/release-template` | L0 | 1.0.0 | — | — | root/promote-variant | — | — |
 | `root/research-analysis` | L0 | 1.0.2 | co-architect/analyst, co-work/analyst | — | root/documentation-writing (enables) | — | — |
 | `root/script-lifecycle-manager` | L0 | 1.2.3 | common/automation-engineer | — | — | — | — |

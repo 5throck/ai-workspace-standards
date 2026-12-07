@@ -11,6 +11,7 @@ owner: PM
 **Amends**: ADR-0051 (co-abap Stable Promotion — correction, see Context)
 **Amended**: 2026-10-07 (T-20261006-005 — Decision 1 ratification extended to co-deck, whose 74-day beta window predates the 3-month criterion)
 **Amended**: 2026-11-30 (owner ruling) — co-export, co-hr, co-news and co-safety admitted as stable with the beta-duration and engagement criteria explicitly waived, not claimed; see docs/designs/2026-11-30-variant-graduations-design.md.
+**Amended**: 2026-12-07 (Amendment 1, T-20261005-022) — `stable` gains an operational-readiness definition and a machine gate; admission and readiness are separated. See "Amendment 1" below and `docs/designs/2026-12-07-stable-operational-readiness-design.md`.
 
 ## Context
 
@@ -40,3 +41,65 @@ Leaving the records as-is is worse than either alternative: "stable v1.0.0" is t
 - The three variants' stable status becomes procedurally honest: waived criteria are explicitly waived, not silently unfilled. Template Version Policy (ADR-0026) applies to them unchanged.
 - Reconciliation work lands in the same remediation wave (T-20261005-021): checklist rewrites in co-consult/co-abap/co-develop and the vocabulary paragraph in `docs/lifecycle/README.md`.
 - Future migrated variants inherit a documented admission path instead of repeating the silent bypass; post-promotion material changes should still bump `variant.json` version (co-develop's 120 unversioned commits are the counter-example).
+
+## Amendment 1 (2026-12-07) — Stable operational readiness
+
+**Deciders**: pm (T-20261005-022); design `docs/designs/2026-12-07-stable-operational-readiness-design.md`.
+
+### Context
+
+Decision 6 deferred machine enforcement to T-20261005-022 and defined the finding only in admission
+terms (unwaived "Pending" criteria, missing attestation). That left the *other* question undefined:
+can the template be used to run a project today? A variant could be honestly admitted and still be
+unusable — unresolvable manifests, unfinished delivered docs, missing country profiles, an upgrade
+that refuses, or (since ADR-0092) a shipped web app with no runbook, backup policy or restore test.
+
+### Decision
+
+1. **`status: "stable"` means operational readiness.** A stable template is one that can be
+   instantiated and operated today. It is not only a statement about how the variant was admitted.
+2. **The readiness checklist is the enforcement.** `scripts/validate-variant-readiness.ts`
+   (v2.0.0) evaluates the criteria — R1–R11 (targetability, template validity, variant claims,
+   upgrade readiness, delivery completeness, skill/agent registration, instantiation + test
+   baseline, docs completeness, external deps, country profiles, admission attestation) — plus a
+   conditional service-bearing section S1–S8 when the template ships a runnable app. `--record`
+   writes `docs/lifecycle/readiness/<variant>.json`; `--all` covers every template and reports
+   `beta` variants without gating them.
+3. **The transition is gated.** `validate-templates.ts` `RDG-01` fails a `status: stable` variant
+   whose report has a FAIL, whose report predates the stable transition, or whose transition on/after
+   2026-12-07 has no report. `skills/promote-variant` Step 7.5 mandates
+   `bun scripts/validate-variant-readiness.ts --variant <v> --deep --require-ready --record` before
+   the status flip. `docs/lifecycle/README.md` states the vocabulary consequence.
+4. **Admission ≠ readiness.** Decision 1–5 (migration fast-track, beta-window waivers) determine
+   whether a variant *may* become stable. This amendment determines whether it *is* ready. A ratified
+   migration or waiver still has to pass the readiness report; R11 only checks that the admission
+   attestation is recorded and that waived criteria are not claimed as met. Neither substitutes for
+   the other.
+5. **The twelve existing stable variants** (co-abap, co-consult, co-deck, co-design, co-develop,
+   co-export, co-game, co-hr, co-news, co-safety, co-security, co-work) were promoted before this
+   amendment, so they are grandfathered: a missing report is a WARN, not a FAIL. A follow-up audit
+   records their reports and adjudicates the FAILs the new criteria surface — that audit is a
+   separate task and may require remediation work in the affected templates.
+6. **The workspace's own service** (`services/*`, ADR-0092) is evaluated by the same script
+   (`--workspace-service`, W1–W8) and reported by the root audit chain. It is report-only at the
+   root until the service reaches 0 FAIL; the promotion condition is stated in the design. This
+   section is a workspace-integrity report, not a template criterion.
+7. **Decision 6 is superseded in mechanism** (its intent stands): machine enforcement is no longer
+   a pending ticket; it is RDG-01 plus the readiness report.
+8. **A template-less declared variant is not a defect of the template gate.** Where
+   `Projects/<name>/template-version.txt` declares a variant for which `templates/<variant>` does not
+   exist (today: co-newbiz, T-20261207-022), the readiness evaluator reports a distinct
+   `not-a-template` SKIP verdict naming the ticket, and the workspace-integrity finding is reported
+   separately. It never reads as `variant-json-missing` and never gates.
+
+### Consequences
+
+- A green `validate-templates` on a stable variant now means the readiness evidence was recorded and
+  passed, not only that the file layout is consistent.
+- A beta → stable flip without a report (on/after 2026-12-07) fails the audit chain; a stale or
+  failing report fails it too.
+- A stable service-bearing template must carry its security, CI/CD, backup/restore, user-manual,
+  runbook, observability, web-quality and licensing evidence, or an explicit declaration where a
+  check cannot be inferred.
+- The follow-up audit is the first consumer; it will report which of the twelve stable variants are
+  NOT-READY today. This amendment does not retroactively unset their status.
