@@ -1,5 +1,19 @@
 #!/usr/bin/env bun
-// @version 1.136.0
+// @version 1.137.0
+// v1.137.0 (2026-12-07, T-20261207-023): country-scoped skill LIFECYCLE RECORDS are
+//          gated with their skill. The COUNTRY-SCOPED SKILL PRUNE deleted
+//          skills/<name>/ + mirrors for a non-matching project country but left
+//          docs/lifecycle/skills/<name>.md to the TEMPLATE TREE SYNC WORKSPACE claim
+//          (add-if-missing, runs EARLIER) — so region-neutral projects kept the six
+//          KR records and a project that deliberately deleted them got six
+//          TOMBSTONED (ERROR) rows on every upgrade (co-work). The WORKSPACE branch
+//          now withholds a registry-mismatched record before the tombstone guard,
+//          with one loud SKIP line per record naming skill + country, the shared
+//          KEEP rule for variant.json skill_manifest.variant_specific, and an INFO
+//          decision row. Registry read hoisted (one SSOT read for both passes);
+//          decision logic shared with the scaffold pass via
+//          lib/country-scoped-skill-records.ts.
+
 // v1.136.0 (2026-12-07, T-20261207-020 — the two cheap P5 engine defects):
 //          (A) the PROJECT_KEEP_STALE abort printed a bare verdict line and exited
 //          1 with no framing and no "project files were not modified" assurance —
@@ -10,6 +24,7 @@
 //          a bare "Aborted." and exited 0 — a success-shaped failure indistinguishable
 //          from a completed upgrade — now a non-zero exit with the reason and the same
 //          no-write assurance. Verdicts, plan counters, and dry-run wording unchanged.
+
 // v1.135.0 (2026-12-06, image type): the EXTERNAL DEPS pass reports image entries as manual pin moves and never runs the git pin-move machinery on them.
 // v1.134.0 (2026-12-06, Trail MCP corrective): GRAFT→TRAIL MCP corrective pass —
 //          add Trail MCP registrations across scaffold, upgrade, and variant
@@ -1689,6 +1704,7 @@ import {
   scrubAgentReferenceLines,
   scrubAgentDetailBlocks,
 } from "./lib/country-scoped-agents.ts";
+import { countryScopedSkillRecordWithholding, loadCountryScopedSkills } from "./lib/country-scoped-skill-records.ts";
 import {
   adoptSeedEntries,
   reconcileExternalDepsManifest,
@@ -7510,6 +7526,36 @@ const projectManifestSkills: Set<string> = (() => {
   }
 })();
 
+// ── Country-scoped skill LIFECYCLE RECORDS (v1.137.0, T-20261207-023) ─────────
+// The COUNTRY-SCOPED SKILL PRUNE pass deletes a registry-listed skill's own
+// directories for a non-matching project country, but the per-skill lifecycle
+// record (docs/lifecycle/skills/<name>.md) rides the TEMPLATE TREE SYNC
+// `WORKSPACE` claim — an add-if-missing seed that runs EARLIER in this file than
+// that prune pass. Ungated, a region-neutral project kept the six KR records
+// (co-deck/co-design/co-develop) and a project that deliberately deleted them got
+// six TOMBSTONED (ERROR) rows on EVERY upgrade (co-work, observed 2026-12-07) —
+// the engine forever re-offering files the project intentionally removed.
+// The registry read is hoisted here (one SSOT read reused by the prune pass) and
+// the withholding decision is shared with the scaffold pass via
+// lib/country-scoped-skill-records.ts. Same KEEP safety rule: a skill declared in
+// variant.json skill_manifest.variant_specific is adopted, so its record is kept.
+const countryScopedSkillsRegistry: Record<string, string> = (() => {
+  const schemaPath = join(workspaceRoot, "docs", "workspace-schema.json");
+  if (!existsSync(schemaPath)) return {};
+  try {
+    return loadCountryScopedSkills(schemaPath);
+  } catch (e) {
+    console.log(`  WARN: could not parse docs/workspace-schema.json — country prune skipped (${(e as Error).message})`);
+    return {};
+  }
+})();
+const withheldCountrySkillRecords: Map<string, { skill: string; scopedCountry: string }> = new Map(
+  countryScopedSkillRecordWithholding(countryScopedSkillsRegistry, detectedCountry, projectManifestSkills).map((r) => [
+    r.rel,
+    { skill: r.skill, scopedCountry: r.scopedCountry },
+  ]),
+);
+
 // ── SYNC_IF_NEWER: agents/ ────────────────────────────────────────────────────
 // Writes the template agent content over the project file, preserving the
 // project's local `lifecycle:` frontmatter block (L3 governance records).
@@ -9484,6 +9530,31 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
         console.log(`  ${dryTag}SKIP   ${rel}  (agent withheld by variant.json registry — lifecycle record withheld)`);
         continue;
       }
+      // v1.137.0 (T-20261207-023): the country gate above only covered the
+      // AGENT records (docs/lifecycle/agents/). The skill records
+      // (docs/lifecycle/skills/<name>.md) are the same genus: the skill
+      // directories are pruned for a non-matching project country, so the
+      // record must follow them — never seeded, and never re-offered as a
+      // TOMBSTONE when the project deliberately removed it. The decision is
+      // precomputed above (lib/country-scoped-skill-records.ts) so this branch
+      // runs BEFORE the tombstone guard, which is where the six co-work ERROR
+      // rows were born.
+      const withheldRecord = withheldCountrySkillRecords.get(rel);
+      if (withheldRecord) {
+        console.log(
+          `  ${dryTag}SKIP   ${rel}  (${withheldRecord.scopedCountry}-scoped skill lifecycle record — skill '${withheldRecord.skill}', project country: ${detectedCountry})`,
+        );
+        recordDecision(
+          rel,
+          "CORRECTIVE",
+          TEMPLATE_TREE_SYNC_PASS,
+          "SKIP",
+          `country-scoped skill lifecycle record withheld — skill '${withheldRecord.skill}' is registered ${withheldRecord.scopedCountry}-scoped and the project country is ${detectedCountry}; the record follows its pruned skill (never re-seeded, never tombstoned) — T-20261207-020`,
+          undefined,
+          "INFO",
+        );
+        continue;
+      }
       // D2 (U-20261028-001): tombstone guard before the seed — a deleted,
       // previously delivered workspace seed is not silently re-delivered.
       if (tombstoneSkip(rel, claim.policy, TEMPLATE_TREE_SYNC_PASS)) continue;
@@ -10199,25 +10270,16 @@ console.log("");
 // the upgrade path syncs scripts only from the (unscoped) registry. Country-scoped
 // .env.sample blocks are handled upstream by the ENV_SAMPLE SYNC pass (shared
 // lib/env-sample-blocks.ts), so they arrive already pruned.
+// v1.137.0 (T-20261207-023): the per-skill lifecycle record
+// (docs/lifecycle/skills/<name>.md) is gated by the TEMPLATE TREE SYNC WORKSPACE
+// claim ABOVE, from the same precomputed registry (withheldCountrySkillRecords) —
+// the registry read is hoisted, not duplicated here.
 // MUST run before the post-upgrade sync-skills.ts invoke so platform mirrors are
 // regenerated from the already-pruned skills/ root.
 console.log("--- COUNTRY-SCOPED SKILL PRUNE ---");
 let countryPrunedSkills = 0;
 {
-  const schemaPath = join(workspaceRoot, "docs", "workspace-schema.json");
-  let scopedSkills: Record<string, string> = {};
-  if (existsSync(schemaPath)) {
-    try {
-      const schema = JSON.parse(readFileSync(schemaPath, "utf8")) as Record<string, unknown>;
-      const countryScoped = schema.country_scoped_assets as { skills?: Record<string, string> } | undefined;
-      if (countryScoped?.skills) scopedSkills = countryScoped.skills;
-    } catch (e) {
-      console.log(
-        `  WARN: could not parse docs/workspace-schema.json — country prune skipped (${(e as Error).message})`,
-      );
-    }
-  }
-
+  const scopedSkills = countryScopedSkillsRegistry;
   const prunedCountrySkills: string[] = [];
   for (const [skillName, scopedCountry] of Object.entries(scopedSkills)) {
     if (detectedCountry !== "none" && detectedCountry === scopedCountry) continue; // country matches — keep

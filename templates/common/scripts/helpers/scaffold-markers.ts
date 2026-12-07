@@ -1,7 +1,14 @@
 #!/usr/bin/env bun
 /**
  * Shared Scaffold Delivery Contracts
- * @version 1.10.4
+ * @version 1.10.8
+ * v1.10.8 (2026-12-07): comment-only — the ticket citation becomes a design-doc pointer so a concurrent-session id renumber never touches this file again (no behavior change).
+ * v1.10.7 (2026-12-07, spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): comment-only ticket-citation alignment (no behavior change).
+ * v1.10.6 (2026-12-07, spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): comment-only note alignment (no behavior change).
+ * v1.10.5 (2026-12-07, spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): pruneRegionNeutral also models the country-scoped
+ *          skill LIFECYCLE RECORD prune (docs/lifecycle/skills/<name>.md follows its pruned
+ *          skill, prune-country-scoped-assets v0.7.0) so the derived region-neutral delivery
+ *          matches a real scaffold again (Test 26 delivery-derivation parity).
  * v1.10.4 (2026-11-19, ticket-processing batch): reviewed-gap entry for docs/lifecycle/agents/execution-plan-templates.md — the lifecycle record for the L1-authored execution-plan-templates governance doc (companion to the DEC-20261028-05 forked doc); new-project delivery seeds it from templates/common/docs/lifecycle/agents/, L3 variant-seed drafts do not carry it. Prior:
  * v1.10.3 (2026-11-14, T-20261112-005, country-scoped-agents-registry-and-prune design R1): the
  *          country-scoped agent withholding list is read via loadCountryScopedAgents() (schema pair)
@@ -577,6 +584,12 @@ function pruneRegionNeutral(rels: Set<string>, workspaceRoot: string): void {
       for (const name of prunedSkillNames) {
         if (rel.startsWith(`${base}/${name}/`)) rels.delete(rel);
       }
+    }
+    // v1.10.5 (spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): the per-skill lifecycle record follows its pruned
+    // skill (prune-country-scoped-assets v0.7.0), so a region-neutral scaffold no
+    // longer receives docs/lifecycle/skills/<name>.md for a country-scoped skill.
+    for (const name of prunedSkillNames) {
+      if (rel === `docs/lifecycle/skills/${name}.md`) rels.delete(rel);
     }
     for (const dir of pruneDirs) {
       if (rel.startsWith(`${dir}/`)) rels.delete(rel);

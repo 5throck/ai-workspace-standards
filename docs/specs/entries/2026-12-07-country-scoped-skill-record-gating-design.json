@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-07-country-scoped-skill-record-gating-design",
+  "title": "country scoped skill record gating design",
+  "file": "docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-07",
+  "last_updated": "2026-12-07",
+  "review_notes": "T-20261207-001; PR (this change set); co-work dry-run 6 TOMBSTONE rows -> 0"
+}

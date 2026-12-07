@@ -66,6 +66,7 @@ Some skills in the workspace registry are country-scoped: their function require
 
 - They are deployed **only** to projects scaffolded with the matching target country (`--country KR`)
 - Region-neutral projects (and projects targeting another country) do not receive them - they are pruned at scaffold time from all four skill roots (`skills/`, `.claude/skills/`, `.gemini/skills/`, `.agents/skills/`)
+- Each skill's lifecycle record (`docs/lifecycle/skills/<skill>.md`) follows the same country scope as the skill: a non-matching project never receives it, an upgrade neither re-delivers it nor reports it as a deleted-delivery conflict, and a skill the project declares in `variant.json` `skill_manifest.variant_specific` keeps its record
 - The scope criterion is data-system access, never language
 - The single source of truth is the `country_scoped_assets` registry in `docs/workspace-schema.json`
 
@@ -78,7 +79,7 @@ If your project needs a country-scoped skill it did not receive, either re-scaff
 Withdrawing support for a country-scoped asset:
 
 1. Remove the asset from `country_scoped_assets` in **both** schema copies - `docs/workspace-schema.json` and `templates/common/docs/workspace-schema.json` - in the same commit (the two `country_scoped_assets` sections must stay byte-identical)
-2. Remove the shipped asset from `templates/common/` in every mirror directory: the `.env.sample` marker block for env keys, the skill directories in `skills/`, `.claude/skills/`, `.gemini/skills/`, and `.agents/skills/` for skills, the `scripts/<name>*` files for scripts, the agent file plus its `.claude/agents/` mirror and `docs/lifecycle/agents/` record for agents, and the whole directory for a `dirs` entry
+2. Remove the shipped asset from `templates/common/` in every mirror directory: the `.env.sample` marker block for env keys, the skill directories in `skills/`, `.claude/skills/`, `.gemini/skills/`, and `.agents/skills/` (plus the skill's `docs/lifecycle/skills/<name>.md` record) for skills, the `scripts/<name>*` files for scripts, the agent file plus its `.claude/agents/` mirror and `docs/lifecycle/agents/` record for agents, and the whole directory for a `dirs` entry
 3. Mark the country profile `status: stale` if its *Tooling & Skill Mapping* section referenced the asset
 4. Run `bun scripts/validate-templates.ts` - the registry integrity checks confirm nothing dangles: a registered key missing from every marker block, or an unregistered key sitting inside one, is an error
 
