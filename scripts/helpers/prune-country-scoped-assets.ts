@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 0.6.0
+// @version 0.7.0
+// v0.7.0 (2026-12-07, T-20261207-023): the per-skill lifecycle record
+//         (docs/lifecycle/skills/<name>.md) is pruned alongside its country-scoped
+//         skill, so a region-neutral scaffold never receives the six KR records.
+//         One loud line per removed record names the skill and the country. A skill
+//         declared in the project's variant.json skill_manifest.variant_specific is
+//         KEPT (skill + record) — the same safety rule upgrade-project applies, which
+//         also closes a scaffold-side asymmetry where the manifest was ignored.
 // v0.6.0 (2026-11-28, T-20261127-010 follow-up): the AGENTS.md scrub now also
 //         removes the pruned agent's managed non-link forms — the
 //         VARIANT-AGENT-DETAILS section (### heading + Field/Value table) and
@@ -56,6 +63,10 @@
  *
  * Pruning rules:
  * - Skills: removes <target>/{skills,.claude/skills,.gemini/skills,.agents/skills}/<name>/
+ * - Skill lifecycle records: removes <target>/docs/lifecycle/skills/<name>.md alongside the
+ *   skill (v0.7.0) — one loud line per removed record; a skill declared in the project's
+ *   variant.json skill_manifest.variant_specific is KEPT (skill + record), the same safety
+ *   rule the upgrade prune applies.
  * - Scripts: removes <target>/scripts/<name>*
  * - Dirs: removes <target>/<relPath>/ wholesale (e.g. "regulations/KR")
  * - Env keys: parses <target>/.env.sample for # >>> country-scoped:<CODE> marker blocks
@@ -71,6 +82,8 @@ import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pruneCountryScopedEnvBlocks } from "../lib/env-sample.ts";
 import { PLATFORM_SKILL_BASES } from "../lib/platforms.ts";
+import { isPrunedForCountry } from "../lib/country-scoped-agents.ts";
+import { skillLifecycleRecordRel } from "../lib/country-scoped-skill-records.ts";
 import {
   loadCountryScopedAgents,
   agentPrunePaths,
@@ -142,6 +155,26 @@ if (existsSync(schemaPath)) {
   console.warn(`⚠️  Warning: Workspace schema not found at ${schemaPath}. Proceeding with empty registry.`);
 }
 
+// ── Project-side adoption declarations (variant.json skill_manifest) ──────────
+// v0.7.0 (T-20261207-023): the upgrade prune has always kept a country-scoped
+// skill the project's own variant.json declares in skill_manifest.variant_specific
+// (v1.17.1 SAFETY). The scaffold path did not, which could prune an adopted skill
+// AND now its record — load the same declaration here so both paths agree, and so a
+// kept record never dangles without its skill.
+function loadManifestVariantSpecificSkills(dir: string): Set<string> {
+  try {
+    const v = JSON.parse(readFileSync(join(dir, "variant.json"), "utf-8")) as {
+      skill_manifest?: { variant_specific?: Array<{ name?: unknown }> };
+    };
+    const list = Array.isArray(v?.skill_manifest?.variant_specific) ? v.skill_manifest.variant_specific : [];
+    return new Set(list.map((e) => e?.name).filter((n): n is string => typeof n === "string" && n.length > 0));
+  } catch {
+    return new Set(); // absent/unreadable variant.json — no adoption declarations
+  }
+}
+
+const manifestSkills = loadManifestVariantSpecificSkills(targetDir);
+
 // ── Pruning logic ───────────────────────────────────────────────────────────
 
 let prunedCount = 0;
@@ -172,8 +205,17 @@ function safeRemove(targetPath: string): boolean {
  */
 function pruneSkill(skillName: string, scopedCountry: string): void {
   // Prune if target country doesn't match (including region-neutral case)
-  if (countryArg !== "none" && countryArg !== "" && countryArg === scopedCountry) {
+  if (!isPrunedForCountry(countryArg, scopedCountry)) {
     return; // Keep the skill - country matches
+  }
+
+  // v0.7.0 (T-20261207-023): declared adoption wins — keep the skill (and, below,
+  // its lifecycle record) even when the country does not match.
+  if (manifestSkills.has(skillName)) {
+    console.log(
+      `  ⚠️  KEEP ${skillName}/  (${scopedCountry}-scoped, project country ${countryArg === "none" || countryArg === "" ? "none" : countryArg})  — declared in the project variant.json skill_manifest`,
+    );
+    return;
   }
 
   // Mirror locations for skills
@@ -190,6 +232,24 @@ function pruneSkill(skillName: string, scopedCountry: string): void {
   if (removed) {
     console.log(`Pruned ${scopedCountry}-scoped skill: ${skillName}`);
     prunedSkillNames.push(skillName);
+    prunedCount++;
+  }
+}
+
+/**
+ * v0.7.0 (T-20261207-023): remove the skill's delivered lifecycle record
+ * (docs/lifecycle/skills/<name>.md) when its country does not match. The record
+ * is a separate delivery channel (common overlay / upgrade WORKSPACE seed), so
+ * without this the scaffold keeps offering a record for a skill it just pruned.
+ * Loud by contract: one line per removed record naming skill and country.
+ */
+function pruneSkillLifecycleRecord(skillName: string, scopedCountry: string): void {
+  if (!isPrunedForCountry(countryArg, scopedCountry)) return; // country matches — keep
+  if (manifestSkills.has(skillName)) return; // declared adoption — keep (skill kept above)
+
+  const rel = skillLifecycleRecordRel(skillName);
+  if (safeRemove(join(targetDir, rel))) {
+    console.log(`Pruned ${scopedCountry}-scoped skill lifecycle record: ${rel} (skill '${skillName}')`);
     prunedCount++;
   }
 }
@@ -276,6 +336,7 @@ console.log(
 // Prune skills
 for (const [skillName, scopedCountry] of Object.entries(registry.skills)) {
   pruneSkill(skillName, scopedCountry);
+  pruneSkillLifecycleRecord(skillName, scopedCountry);
 }
 
 // Prune scripts

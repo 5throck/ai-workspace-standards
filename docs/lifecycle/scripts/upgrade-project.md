@@ -4,9 +4,9 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.136.0
+- **Version**: 1.137.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-07 (v1.136.0 T-20261207-020: the PROJECT_KEEP_STALE abort gains refusal framing + no-write assurance, and the declined missing-template-version.txt prompt becomes a non-zero refusal instead of a bare "Aborted." exit 0. Prior: v1.135.0 image type; see Phase History)
+- **Last Updated**: 2026-12-07 (v1.137.0 country-scoped skill lifecycle records: the TEMPLATE TREE SYNC WORKSPACE claim gates docs/lifecycle/skills/<name>.md with its pruned skill — no re-seed, no TOMBSTONE row, one loud SKIP line; manifest-declared skills keep the record)
 
 ## Description
 
@@ -17,6 +17,7 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 ## Phase History
 
+- **1.137.0** (2026-12-07, T-20261207-023 — spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): COUNTRY-SCOPED SKILL LIFECYCLE RECORDS — the TEMPLATE TREE SYNC WORKSPACE claim withholds docs/lifecycle/skills/<name>.md before the tombstone guard for a registry country mismatch (never re-seeds, never emits a TOMBSTONE row, one loud SKIP line per record naming skill + country, INFO decision row); variant.json skill_manifest.variant_specific keeps the record; registry read hoisted and shared with the prune pass; lib/country-scoped-skill-records.ts v1.0.0; tests/unit/upgrade-country-skill-records.test.ts (3) + tests/unit/country-scoped-skill-records.test.ts (7).
 - **1.136.0** (2026-12-07, T-20261207-020 — spec docs/designs/2026-12-07-fleet-worktree-exclusion-design.md §8): two cheap P5 exit/framing defects. (A) The PROJECT_KEEP_STALE abort printed a bare verdict line per stale keep with no framing and no "project files were not modified" assurance; it now prints an ERROR summary naming the count and the `--keep-review <path>=<hash>` re-review command, then the same pre-stash refusal + no-write assurance the other refusal paths print (apply mode with a v3 manifest names the appended decision rows as the only write). (B) The declined missing-template-version.txt prompt printed a bare `Aborted.` and exited 0 — a success-shaped failure; it now exits 1 with the reason and the same assurance. Verdicts, plan counters, and dry-run wording unchanged; `--yes` unaffected.
 
 - **1.134.0** (2026-12-06): Trail MCP corrective — reconcile Trail MCP registrations across scaffold, upgrade, and variant promotion while guarding user configuration and coordinating delivery-manifest writes.
@@ -50,6 +51,7 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-07 | production | production | v1.136.0 → v1.137.0 (T-20261207-023, spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): country-scoped skill lifecycle records gated with their skill — WORKSPACE claim withholds the record before the tombstone guard, INFO SKIP + loud line, manifest KEEP preserved; registry read hoisted. | automation-engineer |
 | 2026-12-06 | production | production | v1.133.0 → v1.134.0 (Trail MCP corrective): reconcile Trail MCP registrations across project creation, upgrade, and variant promotion while guarding user configuration and coordinating delivery-manifest writes; GRAFT→TRAIL MCP corrective pass honors selected platforms, custom registrations, and delivery tombstones. | automation-engineer |
 | 2026-12-06 | production | production | v1.132.0 → v1.133.0 (keep disposition QA): explicit adopt-template skips stale-keep short-circuiting, but keep state clears only after guarded ADOPT delivery; core-delta audit uses schema-aware manifest parsing. | automation-engineer |
 | 2026-12-05 | production | production | v1.131.0 → v1.132.0 (approved project-preserving upgrade-dispositions design): exact-path reviewed divergence is retained without delivery/baseline advance; v3 keep state, stale-review/dirty-target pre-stash refusal, and exact-path audited revocation. | automation-engineer |
