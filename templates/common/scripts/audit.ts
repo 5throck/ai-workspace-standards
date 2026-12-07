@@ -1,4 +1,18 @@
-// @version 2.77.0
+// @version 2.78.0
+// v2.78.0 (2026-12-07, T-20261207-006, spec docs/designs/2026-12-07-record-gate-hardening-design.md):
+//          two spec-check arms close record-keeping blind spots the 2026-12-07
+//          governance-record audit found under a green battery. Check 7 — stale
+//          unadjudicated specs: a non-final status (draft/proposed/planned/approved)
+//          older than the 14-day window with an empty review_notes is a claim that
+//          may have shipped under a stale label (13 entries were). WARN by default
+//          with a documented soak (23 pre-existing entries carry the class on the
+//          landing tree — an ERROR would fail every sync); promotion is
+//          SPEC_EVIDENCE_ENFORCE=1 or --spec-evidence-enforce. Check 8 — added
+//          design registration: every docs/designs/2026-*.md added in the change
+//          set must have a docs/specs entry whose `file` field matches (never the
+//          id slug — the audit's §3 false positives), FAIL before commit naming the
+//          path and the exact spec-register command. Both detectors are pure in
+//          lib/spec-record-gates.ts.
 // v2.77.0 (2026-12-06, design docs/designs/2026-12-06-country-asset-drift-gate-design.md):
 //          new root-only auto-activating gate — country-scoped asset / profile drift,
 //          placed after the upgrade-coverage arm. Spawns scripts/audit-country-assets.ts
@@ -437,6 +451,7 @@ import * as crypto from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { parsePmMd, extractVariantOverrides } from "./helpers/pm-md-parser.ts";
 import { canonicalOrderViolation } from "./spec-register.ts";
+import { findStaleUnadjudicatedSpecs, findUnregisteredDesigns } from "./lib/spec-record-gates.ts";
 import { AGENT_LAYER1_SECTIONS } from "./helpers/golden-reference-loader.ts";
 import { composeResolvedAgentContent } from "./helpers/resolve-pm-stub.ts";
 import { sourceShellInjectionPatterns, isSourceCommentLine } from "./helpers/security-validator.ts";
@@ -4292,6 +4307,73 @@ if (SPEC_CHECK) {
             `Spec check: all ${headerCompared} spec doc Status header(s) agree with the registry${headerLegacy.length > 0 ? `; ${headerLegacy.length} legacy doc(s) without a header (WARN)` : ""}`,
           );
         }
+      }
+
+      // Check 7 (T-20261207-006): stale unadjudicated specs — a non-final status
+      // (draft/proposed/planned/approved) older than the 14-day adjudication
+      // window with an empty review_notes may describe work that already shipped
+      // (13 such entries were corrected by the 2026-12-07 record audit). MODE:
+      // WARN by default with a documented soak — 23 pre-existing entries carry
+      // the class on the landing tree, so an ERROR would fail every sync. Promote
+      // to FAIL with --spec-evidence-enforce or SPEC_EVIDENCE_ENFORCE=1 once the
+      // sweep lands (the message names the exact command either way).
+      const staleUnadjudicated = findStaleUnadjudicatedSpecs(registry.specs, new Date());
+      const evidenceEnforced =
+        process.argv.includes("--spec-evidence-enforce") || process.env.SPEC_EVIDENCE_ENFORCE === "1";
+      if (staleUnadjudicated.length > 0) {
+        for (const finding of staleUnadjudicated) {
+          const message =
+            `Spec check: "${finding.id}" has been ${finding.status} for ${finding.ageDays} days with no review_notes ` +
+            `adjudication (created ${finding.created}) — adjudicate with: bun scripts/spec-register.ts --update ${finding.id} ` +
+            `--status implemented --review-notes "<PR #N | commit <sha> | T-YYYYMMDD-NNN>" ` +
+            `(or --status superseded --superseded-by <successor-id>, or re-confirm with --status ${finding.status} --review-notes "<why still open>")`;
+          if (evidenceEnforced) {
+            Fail(message);
+          } else {
+            Warn(message);
+          }
+        }
+        if (!evidenceEnforced) {
+          Warn(
+            `Spec check: ${staleUnadjudicated.length} stale unadjudicated spec(s) — WARN soak (T-20261207-006); promote with --spec-evidence-enforce or SPEC_EVIDENCE_ENFORCE=1 once the sweep is complete`,
+          );
+        }
+      } else if (registry.specs.length > 0) {
+        Pass("Spec check: no stale unadjudicated spec entries (all non-final statuses adjudicated)");
+      }
+
+      // Check 8 (T-20261207-006): a docs/designs/2026-*.md added in this change
+      // set must have a docs/specs row. The commit that registers was the only
+      // one guarded before; commit c68c361cd landed three designs and one ADR
+      // with zero registry rows. Added = staged/unstaged additions vs HEAD plus
+      // untracked files under docs/designs, so the gate sees the pre-commit
+      // worktree (dev-sync step 3.9 runs before staging). Match on the entry
+      // `file` field — never the id slug (the false positives in the audit's §3).
+      let addedDesignPaths: string[] = [];
+      try {
+        const addedRes = await $`git diff --name-only --diff-filter=A HEAD -- docs/designs`.quiet().nothrow();
+        if (addedRes.exitCode === 0) {
+          addedDesignPaths.push(...addedRes.stdout.toString().split("\n").filter(Boolean));
+        }
+        const untrackedRes = await $`git ls-files --others --exclude-standard -- docs/designs`.quiet().nothrow();
+        if (untrackedRes.exitCode === 0) {
+          addedDesignPaths.push(...untrackedRes.stdout.toString().split("\n").filter(Boolean));
+        }
+      } catch (err) {
+        Warn(`Spec check: could not enumerate added design docs via git (${String(err)}) — registration check skipped`);
+        addedDesignPaths = [];
+      }
+      const unregisteredDesigns = findUnregisteredDesigns(addedDesignPaths, registry.specs);
+      if (unregisteredDesigns.length > 0) {
+        for (const designPath of unregisteredDesigns) {
+          Fail(
+            `Spec check: design doc ${designPath} was added but has no docs/specs entry — register it: ` +
+              `bun scripts/spec-register.ts --file ${designPath} --source manual --status draft ` +
+              `--review-notes "<PR #N | commit <sha> | T-YYYYMMDD-NNN>"`,
+          );
+        }
+      } else if (addedDesignPaths.length > 0) {
+        Pass(`Spec check: all ${addedDesignPaths.length} added design doc(s) have registry rows`);
       }
     }
   }

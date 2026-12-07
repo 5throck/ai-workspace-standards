@@ -1,4 +1,12 @@
-// @version 1.6.1
+// @version 1.7.0
+// v1.7.0 (2026-12-07, T-20261207-006, spec docs/designs/2026-12-07-record-gate-hardening-design.md):
+//           evidence-gated status advance — `--update`/`--file --status` into
+//           `implemented` or `approved` now refuses the write unless
+//           `--review-notes` carries a followable evidence pointer (PR #,
+//           commit sha, T-/U- ticket id, DEC or ADR); `review_notes` is the
+//           adjudication field audit.ts Check 7 reads. A brand-new registration
+//           at a shipped status stays allowed (spec-backfill path) — the guard
+//           is on ADVANCING an existing entry.
 // v1.6.0 (2026-10-05, T-20261005-005, spec docs/designs/2026-10-05-spec-registry-entries-projection-design.md):
 //           one-file-per-spec SSOT — docs/specs/entries/<id>.json holds one
 //           pretty-printed SpecEntry per file and docs/specs/registry.json
@@ -52,6 +60,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { hasEvidencePointer } from "./lib/spec-record-gates.ts";
 
 // Resolved from the script's own location (scripts/spec-register.ts → workspace
 // root), not cwd — spawned callers may run from a different working directory.
@@ -100,6 +109,32 @@ export function validateSpecEntry(entry: { status: string; superseded_by?: strin
     throw new Error(`${label} is superseded but carries no superseded_by pointer to the successor`);
   }
 }
+
+/** T-20261207-006: advancing an EXISTING entry into `implemented` or `approved`
+ * requires a followable evidence pointer in `review_notes` — the shipped state
+ * is a claim, and the 2026-12-07 record audit found 13 claim-only entries whose
+ * status had outlived the evidence. A brand-new registration at a shipped
+ * status is out of scope (spec-backfill); the gate is on the transition. */
+export function validateStatusAdvance(transition: {
+  id?: string;
+  fromStatus?: SpecStatus;
+  toStatus: SpecStatus;
+  reviewNotes?: string;
+  supersededBy?: string;
+}): void {
+  validateSpecEntry({ status: transition.toStatus, superseded_by: transition.supersededBy, id: transition.id });
+  const advancingToEvidence =
+    (transition.toStatus === "implemented" || transition.toStatus === "approved") &&
+    transition.fromStatus !== undefined &&
+    transition.fromStatus !== transition.toStatus;
+  if (advancingToEvidence && !hasEvidencePointer(transition.reviewNotes)) {
+    const label = transition.id ? `spec ${transition.id}` : "spec entry";
+    throw new Error(
+      `${label}: advancing ${transition.fromStatus} -> ${transition.toStatus} requires evidence — pass ` +
+        `--review-notes "<PR #N | commit <sha> | T-YYYYMMDD-NNN>" (T-20261207-006)`,
+    );
+  }
+}
 type SpecSource = "brainstorming" | "meeting" | "manual" | "architect" | "pm";
 
 interface SpecEntry {
@@ -111,6 +146,9 @@ interface SpecEntry {
   meeting_ref?: string;
   /** Required when status is `superseded`: the successor spec id (T-20261003-013). */
   superseded_by?: string;
+  /** Adjudication / evidence note (T-20261207-006): a commit, PR or ticket
+   * pointer when a status advances into implemented or approved. */
+  review_notes?: string;
   created: string;
   last_updated: string;
 }
@@ -227,12 +265,14 @@ export function registerSpec(options: {
   meetingRef?: string;
   status?: SpecStatus;
   id?: string;
+  reviewNotes?: string;
+  supersededBy?: string;
 }): { id: string; updated: boolean } {
   const source = (options.source ?? "manual") as SpecSource;
   const status = (options.status ?? (source === "brainstorming" ? "approved" : "draft")) as SpecStatus;
   // T-20261003-013: reject an out-of-vocabulary status at the write gate (previously a
   // blind cast — `superseded`/`planned`/`designed` landed in the registry unchecked).
-  validateSpecEntry({ status });
+  validateSpecEntry({ status, superseded_by: options.supersededBy });
 
   if (!fs.existsSync(options.filePath)) {
     console.error(`${RED}File not found: ${options.filePath}${RESET}`);
@@ -246,8 +286,20 @@ export function registerSpec(options: {
   const id = options.id ?? slugFromPath(options.filePath);
   const existing = registry.specs.find((s) => s.id === id);
   if (existing) {
+    // T-20261207-006: an advance into implemented/approved needs evidence.
+    if (options.status && options.status !== existing.status) {
+      validateStatusAdvance({
+        id,
+        fromStatus: existing.status,
+        toStatus: options.status,
+        reviewNotes: options.reviewNotes,
+        supersededBy: options.supersededBy,
+      });
+    }
     existing.last_updated = today();
     if (options.meetingRef) existing.meeting_ref = options.meetingRef;
+    if (options.reviewNotes) existing.review_notes = options.reviewNotes;
+    if (options.supersededBy) existing.superseded_by = options.supersededBy;
     if (options.status && options.status !== existing.status) {
       existing.status = options.status as typeof existing.status;
       console.log(`  status: ${existing.status} (advanced via --file --status)`);
@@ -268,6 +320,8 @@ export function registerSpec(options: {
     last_updated: today(),
   };
   if (options.meetingRef) entry.meeting_ref = options.meetingRef.split("\\").join("/");
+  if (options.reviewNotes) entry.review_notes = options.reviewNotes;
+  if (options.supersededBy) entry.superseded_by = options.supersededBy;
   writeEntryFile(entry);
   regenerateProjection();
   console.log(`${GREEN}Registered spec: ${id}${RESET}`);
@@ -309,6 +363,8 @@ function dispatch(): void {
       meetingRef: getArg("--ref"),
       status: (getArg("--status") ?? undefined) as SpecStatus | undefined,
       id: getArg("--id"),
+      reviewNotes: getArg("--review-notes"),
+      supersededBy: getArg("--superseded-by"),
     });
     // The old CLI exited immediately after register/update; preserve that contract.
     process.exit(0);
@@ -328,9 +384,17 @@ function dispatch(): void {
       process.exit(1);
     }
     // T-20261003-013: --superseded-by <spec-id> is required when status is superseded.
+    // T-20261207-006: advancing into implemented/approved requires --review-notes evidence.
     const supersededBy = getArg("--superseded-by");
+    const reviewNotes = getArg("--review-notes");
     try {
-      validateSpecEntry({ status: newStatus, superseded_by: supersededBy, id });
+      validateStatusAdvance({
+        id,
+        fromStatus: entry.status,
+        toStatus: newStatus,
+        reviewNotes,
+        supersededBy,
+      });
     } catch (err) {
       console.error(`${RED}${(err as Error).message}${RESET}`);
       process.exit(1);
@@ -338,6 +402,7 @@ function dispatch(): void {
     const prev = entry.status;
     entry.status = newStatus;
     if (supersededBy) entry.superseded_by = supersededBy;
+    if (reviewNotes) entry.review_notes = reviewNotes;
     entry.last_updated = today();
     writeEntryFile(entry);
     regenerateProjection();
@@ -371,7 +436,7 @@ function dispatch(): void {
   }
 
   console.error(
-    "Usage: --file <path> --source <brainstorming|meeting|manual|architect|pm> | --update <id> --status <status> | --regenerate | --list",
+    "Usage: --file <path> --source <brainstorming|meeting|manual|architect|pm> [--status <status> --review-notes <evidence>] | --update <id> --status <status> [--review-notes <evidence>] [--superseded-by <id>] | --regenerate | --list",
   );
   process.exit(1);
 }

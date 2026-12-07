@@ -16,6 +16,7 @@ import {
   loadRegistry,
   slugFromPath,
   titleFromPath,
+  validateStatusAdvance,
 } from '../../scripts/spec-register.ts';
 
 const workspaceRoot = resolve(import.meta.dir, '..', '..');
@@ -55,5 +56,50 @@ describe('spec-register helpers', () => {
 
   test('titleFromPath strips the date prefix and de-slugs', () => {
     expect(titleFromPath('/x/2026-01-02-foo-bar.md')).toBe('foo bar');
+  });
+});
+
+describe('spec-register status-advance evidence gate (T-20261207-006)', () => {
+  test('refuses an advance into implemented without an evidence pointer', () => {
+    expect(() =>
+      validateStatusAdvance({
+        id: '2026-01-02-foo',
+        fromStatus: 'approved',
+        toStatus: 'implemented',
+        reviewNotes: 'done, trust me',
+      }),
+    ).toThrow(/requires evidence/);
+  });
+
+  test('accepts an advance into implemented when review_notes names a PR/commit/ticket', () => {
+    expect(() =>
+      validateStatusAdvance({
+        id: '2026-01-02-foo',
+        fromStatus: 'approved',
+        toStatus: 'implemented',
+        reviewNotes: 'shipped in PR #2454',
+      }),
+    ).not.toThrow();
+  });
+
+  test('applies to approved as well as implemented', () => {
+    expect(() =>
+      validateStatusAdvance({ id: 'x', fromStatus: 'draft', toStatus: 'approved', reviewNotes: '' }),
+    ).toThrow(/requires evidence/);
+  });
+
+  test('a no-op re-confirmation and a brand-new shipped registration are not blocked', () => {
+    expect(() =>
+      validateStatusAdvance({ id: 'x', fromStatus: 'approved', toStatus: 'approved', reviewNotes: '' }),
+    ).not.toThrow();
+    expect(() =>
+      validateStatusAdvance({ id: 'x', fromStatus: undefined, toStatus: 'implemented', reviewNotes: '' }),
+    ).not.toThrow();
+  });
+
+  test('superseded still requires its successor pointer', () => {
+    expect(() => validateStatusAdvance({ id: 'x', fromStatus: 'approved', toStatus: 'superseded' })).toThrow(
+      /superseded_by/,
+    );
   });
 });
