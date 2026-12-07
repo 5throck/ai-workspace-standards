@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: T-20261208-003
+kind: manual
+title: Automate co-workspace data-dir backup with retention pruning
+priority: normal
+description: >-
+  services/co-workspace ships no scheduled backup job. The manual procedure
+  (stop stack, cp -a data dir, start) and a retention policy are documented in
+  services/co-workspace/docs/backup-restore.md, and a restore test was recorded
+  2026-12-08. Remaining gap: a script plus schedule that takes a consistent
+  backup (WAL-safe), keeps a bounded number, prunes older copies, verifies
+  integrity, and alerts on failure. Design must state whether it stops the
+  gateway, uses a SQLite backup API/checkpoint, or snapshots the volume.
+  Evidence: readiness W3 passes on the manual procedure only; design doc
+  docs/designs/2026-12-08-co-workspace-operational-readiness-design.md.
+status: backlog
+attempts: 0
+created_at: '2026-12-08T01:10:20.422+09:00'
+history:
+  - at: '2026-12-08T01:10:20.422+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:8a0596267a84e25861af7a248c520f6fa84c71a063af56f220982638677eed15

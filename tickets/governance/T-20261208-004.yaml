@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: T-20261208-004
+kind: manual
+title: Sweep abandoned co-workspace pending verification rows
+priority: normal
+description: >-
+  In services/co-workspace, pending_verifications rows (signup and email change)
+  carry a raw email address with a 24h logical expiry, but a row for a signup
+  that is never completed is deleted only when its token is presented. No
+  background sweep exists, so abandoned rows retain a raw email indefinitely and
+  the README/documents cannot claim a 24h retention guarantee. Documented as a
+  retention gap in services/co-workspace/docs/data-handling.md and
+  docs/designs/2026-12-08-co-workspace-operational-readiness-design.md.
+  Remaining work: a periodic sweep (boot and/or timer) that deletes expired
+  pending_verifications rows and stale reset_tokens rows, with a unit test for
+  the boundary; then update the README PII statement and the data-handling
+  retention table.
+status: backlog
+attempts: 0
+created_at: '2026-12-08T01:10:32.845+09:00'
+history:
+  - at: '2026-12-08T01:10:32.845+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:57f61c7e222b009e70435892309369ab622ef21406a0aeaddf7af10ab48baf58
