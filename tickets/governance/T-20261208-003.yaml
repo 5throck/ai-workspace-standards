@@ -13,13 +13,35 @@ description: >-
   gateway, uses a SQLite backup API/checkpoint, or snapshots the volume.
   Evidence: readiness W3 passes on the manual procedure only; design doc
   docs/designs/2026-12-08-co-workspace-operational-readiness-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-08T01:10:20.422+09:00'
 history:
   - at: '2026-12-08T01:10:20.422+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-08T07:30:43.090+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-08T07:30:43.119+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-08T07:30:48.973+09:00'
+    from: review
+    to: done
+result: >-
+  Implemented services/co-workspace/scripts/backup.ts: VACUUM INTO online
+  snapshot over a read-only connection (WAL-safe), PRAGMA integrity_check
+  verification, manifest, fail-closed partial-dir cleanup, and
+  daily(7)+weekly(4) retention with a 2-newest floor; prune candidates are
+  verified and a failed copy is never deleted. Wired as 'bun run backup' and
+  documented with the host cron invocation in docs/backup-restore.md §2; no
+  scheduler is installed.
 error: null
 fingerprint: sha256:8a0596267a84e25861af7a248c520f6fa84c71a063af56f220982638677eed15
+evidence:
+  - bun test tests/unit/co-workspace-backup.test.ts → 10 pass, 0 fail
+  - >-
+    bun services/co-workspace/scripts/backup.ts --data-dir <tmp> --db-only →
+    verified pair (users.db ok, registry.db ok), exit 0; corrupt-source fixture
+    → exit 1, no partial backup dir

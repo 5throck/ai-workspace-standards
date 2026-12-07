@@ -20,7 +20,7 @@ record; the commands in them exist in this repository, and gaps are labelled as 
 | Document | Covers |
 |---|---|
 | [`docs/operator-runbook.md`](docs/operator-runbook.md) | Start/stop, health, deploy, upgrade, rollback, credential rotation, logs, incidents, known limitations |
-| [`docs/backup-restore.md`](docs/backup-restore.md) | The two main stores and the other persistent data, the manual backup procedure, retention policy, restore procedure, recorded restore test (2026-12-08) |
+| [`docs/backup-restore.md`](docs/backup-restore.md) | The persistent stores, the online backup command with daily/weekly retention, scheduling, restore procedure, recorded restore test (2026-12-08) |
 | [`docs/migrations.md`](docs/migrations.md) | users.db v1-v4 and registry.db v5, the one-way steps, the downgrade guard, upgrade and rollback posture |
 | [`docs/data-handling.md`](docs/data-handling.md) | Data classes in the stores, retention as implemented, deletion path, erasure procedure |
 | [`docs/auth.md`](docs/auth.md) | Sign-in, sessions, API keys, admin rules, the Google SSO contract (state/PKCE/verified-email linking) and its failure modes |
@@ -228,6 +228,8 @@ design). In-container background self-updates are inert by design.
 | `CO_WORKSPACE_HOST` / `CO_WORKSPACE_PORT` | `127.0.0.1` / `9030` | Bind address (keep loopback unless fronted by auth) |
 | `CO_WORKSPACE_DATA_DIR` | `services/co-workspace/data` | Accounts, registry, history, audit and team storage (`storage/<principal>/<project>/`) |
 | `CO_WORKSPACE_DATA_DIR_HOST` | — | Host path of the data dir (bind + docker-isolation sibling mounts) |
+| `CO_WORKSPACE_BACKUP_KEEP_DAILY` / `CO_WORKSPACE_BACKUP_KEEP_WEEKLY` | `7` / `4` | Retention for `bun run backup`: newest copy per day for N days, then newest per ISO week for M older weeks; the 2 newest are always kept |
+| `CO_WORKSPACE_VERIFICATION_GRACE_HOURS` | `0` | Hours `bun run prune-verifications --apply` keeps an expired verification row before deleting it |
 | `CO_WORKSPACE_WORKSPACE_DIR` | repo root | Workspace clone used for scaffolding |
 | `CO_WORKSPACE_VARIANTS` | compose: `all` | Variant allowlist — `all` auto-discovers every `status: stable` `templates/co-*` |
 | `CO_WORKSPACE_VARIANTS_INCLUDE_BETA` | `false` (compose: `true`) | Adds beta variants to the catalog (tagged `meta.status: "beta"`); also selectable per-creation in the New-team modal |
@@ -420,9 +422,10 @@ source only, not `node_modules`.
   bridge NAT all direct clients share one socket IP, so the per-IP limit is effectively
   global unless a reverse proxy is trusted via `CO_WORKSPACE_TRUST_PROXY=true`.
 - **PII** — raw emails live in a pending-verification row while verification is outstanding
-  (24 h logical expiry, deleted on successful verification) and in the mail outbox; accounts
-  keep only a SHA-256 email hash. Abandoned pending rows are not swept automatically - see
-  [`docs/data-handling.md`](docs/data-handling.md) for the retention table and the gap.
+  (24 h logical expiry, deleted on successful verification, expired rows swept by
+  `bun run prune-verifications --apply`) and in the mail outbox; accounts keep only a
+  SHA-256 email hash. The sweep is an operator/scheduled command — the repository installs
+  no timer. See [`docs/data-handling.md`](docs/data-handling.md) for the retention table.
   Admins can rename users but cannot read or set their account email.
 - **Non-root gateway** — the gateway container runs as uid:gid 10000:10000 (matching the
   sibling turn containers, so files it creates are already owned by the turn user) with

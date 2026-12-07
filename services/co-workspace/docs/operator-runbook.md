@@ -151,14 +151,13 @@ For an inner loop without image builds, layer `docker-compose.dev.yml`
 1. Read the release note or commit range you are moving to.
 2. Take a backup. Migrations make this mandatory, not optional:
    ```sh
-   cd services/co-workspace/docker
-   docker compose stop
-   DATA_HOST=$(sed -n 's/^CO_WORKSPACE_DATA_DIR_HOST=//p' .env)
-   cp -a "$DATA_HOST" "$DATA_HOST.bak-$(date +%Y%m%d-%H%M%S)"
-   docker compose start
+   cd services/co-workspace
+   CO_WORKSPACE_DATA_DIR=$(sed -n 's/^CO_WORKSPACE_DATA_DIR_HOST=//p' docker/.env) bun run backup
    ```
-   See [`backup-restore.md`](backup-restore.md) for what the copy contains and why the
-   stack is stopped first.
+   The command snapshots the SQLite stores online (`VACUUM INTO`), verifies every copy,
+   and prunes under the retention policy without stopping the gateway. If you need a
+   quiescent copy of everything (or use a named volume), follow the stop/copy procedure in
+   [`backup-restore.md`](backup-restore.md) §2.3 instead.
 3. Update the checkout, then rebuild:
    ```sh
    git -C <workspace checkout> fetch origin
