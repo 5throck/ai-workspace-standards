@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // @version 0.7.0
-// v0.7.0 (2026-12-07, T-20261207-021): the per-skill lifecycle record
+// v0.7.0 (2026-12-07, T-20261207-022): the per-skill lifecycle record
 //         (docs/lifecycle/skills/<name>.md) is pruned alongside its country-scoped
 //         skill, so a region-neutral scaffold never receives the six KR records.
 //         One loud line per removed record names the skill and the country. A skill
@@ -156,7 +156,7 @@ if (existsSync(schemaPath)) {
 }
 
 // ── Project-side adoption declarations (variant.json skill_manifest) ──────────
-// v0.7.0 (T-20261207-021): the upgrade prune has always kept a country-scoped
+// v0.7.0 (T-20261207-022): the upgrade prune has always kept a country-scoped
 // skill the project's own variant.json declares in skill_manifest.variant_specific
 // (v1.17.1 SAFETY). The scaffold path did not, which could prune an adopted skill
 // AND now its record — load the same declaration here so both paths agree, and so a
@@ -209,7 +209,7 @@ function pruneSkill(skillName: string, scopedCountry: string): void {
     return; // Keep the skill - country matches
   }
 
-  // v0.7.0 (T-20261207-021): declared adoption wins — keep the skill (and, below,
+  // v0.7.0 (T-20261207-022): declared adoption wins — keep the skill (and, below,
   // its lifecycle record) even when the country does not match.
   if (manifestSkills.has(skillName)) {
     console.log(
@@ -237,7 +237,7 @@ function pruneSkill(skillName: string, scopedCountry: string): void {
 }
 
 /**
- * v0.7.0 (T-20261207-021): remove the skill's delivered lifecycle record
+ * v0.7.0 (T-20261207-022): remove the skill's delivered lifecycle record
  * (docs/lifecycle/skills/<name>.md) when its country does not match. The record
  * is a separate delivery channel (common overlay / upgrade WORKSPACE seed), so
  * without this the scaffold keeps offering a record for a skill it just pruned.

@@ -2,80 +2,75 @@ schemaVersion: 1
 id: T-20261207-021
 kind: manual
 title: >-
-  Country-scoped skill lifecycle records are not gated by the country prune (six
-  permanent TOMBSTONE rows on co-work)
+  Standalone projects cannot satisfy merge-gate protected-path floor
+  (protected_paths_config_missing)
 priority: normal
 description: >-
-  DEFECT: docs/workspace-schema.json country_scoped_assets.skills maps k-law,
-  k-dart, k-kosis, k-opendata, k-ecos, k-krx to KR. The upgrade COUNTRY-SCOPED
-  SKILL PRUNE (scripts/upgrade-project.ts) and the scaffold helper prune the
-  skill dirs + platform mirrors for a non-matching project country but never
-  gated the per-skill lifecycle records at
-  templates/common/docs/lifecycle/skills/k-*.md (6 files) delivered by the
-  TEMPLATE TREE SYNC WORKSPACE claim at upgrade and the common overlay at
-  scaffold.
+  Measured 2026-12-07 by the doc-sync audit, against scripts/merge-gate.ts
+  v1.3.0 (resolveProtectedPathsConfig).
 
 
-  EVIDENCE (before fix, read-only dry-run of Projects/co-work,
-  country_config.supported: []): 6 TOMBSTONED ERROR rows for
-  docs/lifecycle/skills/k-law.md, k-krx.md, k-ecos.md, k-opendata.md,
-  k-kosis.md, k-dart.md (project deleted a previously delivered file, delivery
-  REFUSED); decision log 278 entries, 9 ERROR, DELIVERY CONFLICTS 9 files. The
-  project had deliberately deleted the six records. Region-neutral
-  co-deck/co-design/co-develop each still hold all six records for skills they
-  never received.
+  Measured behaviour: for a standalone scaffolded project the gate resolves its
+  protected-path SSOT to <project>/docs/protected-paths.json, finds no file, and
+  refuses every merge with the typed detail
+  `protected_paths_config_missing:<path>`. The billing-wall fallback — the "hold
+  for human merge" arm that is meant to stay usable when nothing else is —
+  therefore cannot run outside the workspace layout.
 
 
-  AFTER FIX (same dry-run, worktree scripts): 0 TOMBSTONE rows; the six records
-  print one SKIP line each naming skill + country; decision log 278 entries, 3
-  ERROR (the unrelated humanize/repo-integrity/.env.sample conflicts,
-  unchanged); all other decision rows unchanged.
+  Resolver cases (all three measured, not inferred):
+
+  1. fleet member under Projects/* -> the WORKSPACE ROOT
+  docs/protected-paths.json is the single source and wins over any project-local
+  copy (a project can never supply a laxer floor);
+
+  2. standalone checkout -> the project's own docs/protected-paths.json;
+
+  3. neither file present -> typed refusal
+  protected_paths_config_missing:<path>, which names the exact path it tried.
+
+  An explicit --protected-paths <path> override is honoured for both shapes and
+  refused when unreadable/unparseable.
 
 
-  FIX: shared decision module scripts/lib/country-scoped-skill-records.ts;
-  upgrade v1.137.0 gates the record in the WORKSPACE branch BEFORE the tombstone
-  guard (never seed, never tombstone, INFO decision row); scaffold prune helper
-  v0.7.0 removes the record with the skill (loud line) and honours variant.json
-  skill_manifest.variant_specific for skill + record; l3-to-variant-pipeline
-  v1.23.4 excludes the record from variant forks; scaffold-markers v1.10.6
-  models the prune in the derivation. Tests:
-  tests/unit/country-scoped-skill-records.test.ts (7) +
-  tests/unit/upgrade-country-skill-records.test.ts (3). Design:
-  docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md. Landing
-  PR #2473.
+  Why there is no fix in the gate: docs/protected-paths.json is deliberately
+  L0-only (see its own _comment and the v2026-11-20 note) and is never
+  propagated to templates/ or scaffolded projects, so a standalone project has
+  no comparable floor it could supply today. This is a delivery-contract gap,
+  not a merge-gate bug.
 
 
-  RESIDUAL (not auto-deleted by design): records already present in
-  region-neutral projects stay until their owners remove them; they are now
-  never re-seeded and never tombstoned.
-status: done
+  Candidate resolutions — needs a design decision, do not pick one here:
+
+  (a) deliver a default protected-paths SSOT to scaffolded projects (inverts the
+  L0-only rule; needs an ADR amendment and a fleet-parity story);
+
+  (b) write a project floor at scaffold time derived from the same schema, so
+  the standalone file is generated rather than authored (keeps L0 as the schema
+  owner; needs a scaffolder hook and an upgrade path for existing projects);
+
+  (c) document the refusal as the intended contract for standalone checkouts (no
+  code change; the standalone project must pass --protected-paths explicitly or
+  merge through its own human review path).
+
+
+  Acceptance criteria:
+
+  - a standalone scaffolded project either has a documented, explicit contract
+  for the refusal, or a delivered floor that merge-gate.ts can read;
+
+  - the fleet (Projects/*) path is unchanged: root SSOT still selected and still
+  wins over a project-local copy;
+
+  - the root-wins rule remains intact, so no project can supply a laxer floor
+  for its own merge.
+status: backlog
 attempts: 0
-created_at: '2026-12-07T20:59:55.210+09:00'
+created_at: '2026-12-07T21:18:09.049+09:00'
 history:
-  - at: '2026-12-07T20:59:55.210+09:00'
+  - at: '2026-12-07T21:18:09.049+09:00'
     from: null
     to: backlog
-  - at: '2026-12-07T21:00:39.532+09:00'
-    from: backlog
-    to: waiting
-  - at: '2026-12-07T21:00:39.565+09:00'
-    from: waiting
-    to: review
-  - at: '2026-12-07T21:00:39.591+09:00'
-    from: review
-    to: done
-result: >-
-  Country-scoped skill lifecycle records are gated with their skill on all
-  delivery paths (upgrade, scaffold, variant promotion); the six co-work
-  TOMBSTONE rows are gone
+result: null
 error: null
-fingerprint: sha256:f70ee5ba72a3c77bd47895e3c4fbd627cf2cd7bf70e5a656772aee7fae62b8be
-evidence:
-  - >-
-    upgrade-project.ts v1.137.0 dry-run on Projects/co-work: 6 TOMBSTONE rows ->
-    0, decision log ERROR 9 -> 3 (only the unrelated
-    humanize/repo-integrity/.env.sample conflicts remain), 278 decision entries
-    unchanged
-  - >-
-    tests/unit/country-scoped-skill-records.test.ts 7 pass +
-    tests/unit/upgrade-country-skill-records.test.ts 3 pass
+fingerprint: sha256:f81e6347cfc193f9bb7e9a5fbc1f0f50df841ed6b5028d5e00e9d5521a906fe6

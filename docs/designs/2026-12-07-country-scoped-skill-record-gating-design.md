@@ -4,7 +4,7 @@
 - **Status:** Implemented
 - **Date:** 2026-12-07
 - **Scope:** `scripts/upgrade-project.ts` (L0), `scripts/helpers/prune-country-scoped-assets.ts` (L0), `scripts/lib/country-scoped-skill-records.ts` (L0, new), `scripts/l3-to-variant-pipeline.ts` (L0) + `tests/unit/country-scoped-skill-records.test.ts`, `tests/unit/upgrade-country-skill-records.test.ts` (L0-only)
-- **Related:** registry `docs/workspace-schema.json` → `country_scoped_assets.skills`; ADR-0057/0058; `T-20261207-021` (defect fix); prior passes `docs/designs/2026-10-05-country-prune-context-scrub-design.md`, `docs/designs/2026-11-14-country-scoped-agents-registry-and-prune-design.md`
+- **Related:** registry `docs/workspace-schema.json` → `country_scoped_assets.skills`; ADR-0057/0058; `T-20261207-022` (defect fix); prior passes `docs/designs/2026-10-05-country-prune-context-scrub-design.md`, `docs/designs/2026-11-14-country-scoped-agents-registry-and-prune-design.md`
 
 ## Summary
 
@@ -111,6 +111,7 @@ manifest-declared `k-law`: seeded while the other five are gated).
 | `scripts/l3-to-variant-pipeline.ts` | Modified | PHASE 2.5 matches the lifecycle record path |
 | `scripts/helpers/scaffold-markers.ts` | Modified | `pruneRegionNeutral` models the record prune so the derived scaffold delivery stays exact (Test 26) |
 | `scripts/SCRIPTS.md` | Modified | version rows + new lib row |
+| `templates/common/docs/country-profiles.md` | Modified | states that the per-skill lifecycle record follows its skill's country scope (deployment + deregistration paths) |
 | `tests/unit/country-scoped-skill-records.test.ts` | New | 7 cases |
 | `tests/unit/upgrade-country-skill-records.test.ts` | New | 3 cases |
-| `tickets/governance/T-20261207-021.yaml` | New | defect record, closed in the same PR |
+| `tickets/governance/T-20261207-022.yaml` | New | defect record, closed in the same PR |
