@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: T-20261207-014
+kind: manual
+title: >-
+  Humanize: apply design §5.5 persistence remedy to the clear-text-storage class
+  (js/clear-text-storage-of-sensitive-data)
+priority: normal
+description: >-
+  Owner ruling 2026-12-07 (T-20261207-012) rejected the accepted-risk dismissal
+  of the Humanize clear-text-storage alert and directed design
+  2026-12-05-code-scanning-remediation-design §5.5 Amendment 1 (option 3).
+  Required, in the Humanize repository as its own project PR: keep the provider
+  credential in memory for the session only; the durable browser record may
+  carry base URL, model name and non-secret identifiers only (a masked
+  placeholder is permitted, the raw value is not); use the application's
+  existing local server-side credential store for durability instead of a
+  browser copy; remove any credential an earlier build already wrote into the
+  durable record and rewrite the record (scrub on load, not merely ignore);
+  update the project's README and in-app settings copy in the same change so the
+  documented storage location matches the code. Verification: re-run CodeQL on
+  the PR branch and confirm the alert moves to fixed after merge. Workspace
+  boundary: project PR only — no workspace root or templates/ files in the same
+  session. Wording rule (ADR-0110/ADR-0112): repository name and rule class
+  only.
+status: backlog
+attempts: 0
+created_at: '2026-12-07T15:49:45.535+09:00'
+history:
+  - at: '2026-12-07T15:49:45.535+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:2ba8b3f4d502ff2582c7c2c0e691c8d23cb14465cb9df7f6192c0b6f22944fc8
