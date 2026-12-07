@@ -177,6 +177,8 @@ All numeric outputs in deliverables (aggregations, statistics, percentages, metr
 
 > Conflicted-PR recovery (ADR-0081): when origin/main advances past your branch, merge it in early — dev-sync warns at pre-flight naming the diverged shared pipeline files. If a merge conflict lands despite §3.3, resolve it and conclude through the gates with /sync --conclude-merge (bare git commit stays blocked).
 
+> Billing-wall merge authority and protected paths (ADR-0105 Decisions 2-3, re-authorised 2026-12-06; DEC-20261206-01): when GitHub Actions fails on the account-level billing annotation so no real CI can run, the merge decision comes from `bun scripts/merge-gate.ts` — a verdict-only gate that prints `GREEN` / `BILLING_WALL` / `RED` / `PENDING` / `EMPTY` / `REFUSED` / `UNKNOWN`, exits 0 to permit and 1 to refuse, and never runs a merge itself. An empty check rollup is never green, and `scripts/battery.ts` is the compensation battery it runs. The gate resolves this project's `docs/protected-paths.json` (the workspace-root file wins when the project is a `Projects/*` fleet member; `--protected-paths <path>` overrides both) and runs the protected-path arm **before** it reads the check rollup, so a PR touching any protected glob is `REFUSED` with `protected_path:<glob>`. A checkout with no resolvable config refuses every merge. Three purely additive carve-outs keep machine-written memory mergeable (the `/sync` session block in `memory/YYYY-MM-DD.md` for the PR's own branch, the `scripts/skill-session-review.ts` block in `memory/skill-review/YYYY-MM-DD.md`, and `--fix-structure` `---` separator repairs); deletions and edits to a pre-existing block stay hold-for-human-merge.
+
 ---
 
 ## File Organization Policy
