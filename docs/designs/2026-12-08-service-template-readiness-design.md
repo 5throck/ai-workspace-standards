@@ -42,10 +42,10 @@ Measured with `bun scripts/validate-variant-readiness.ts --variant <v> --readine
 
 | Template | Before | After | Remaining |
 |----------|--------|-------|-----------|
-| co-design | PASS 9, FAIL 7, SKIP 3 (S2, S5, S6, S7, S8 FAIL) | PASS 14, FAIL 2, SKIP 3 (S1-S8 all PASS) | R4 upgrade dry-run, R5 delivery parity |
-| co-game | PASS 9, FAIL 7, SKIP 3 (S2, S5, S6, S7, S8 FAIL) | PASS 14, FAIL 2, SKIP 3 (S1-S8 all PASS) | R4 upgrade dry-run, R5 delivery parity |
+| co-design | PASS 9, FAIL 7, SKIP 3 (S2, S5, S6, S7, S8 FAIL) | PASS 15, FAIL 1, SKIP 3 (S1-S8 all PASS) | R4 upgrade dry-run |
+| co-game | PASS 9, FAIL 7, SKIP 3 (S2, S5, S6, S7, S8 FAIL) | PASS 15, FAIL 1, SKIP 3 (S1-S8 all PASS) | R4 upgrade dry-run |
 
-R4 and R5 are pre-existing and unrelated to the app surfaces. R4 is a stale accepted-keep review on a representative project. R5 is a missing `lib/spec-record-gates.ts` delivery. Both require a separate remediation wave.
+R4 is pre-existing and unrelated to the app surfaces: a stale accepted-keep review on a representative project (`PROJECT_KEEP_STALE`). It needs a separate remediation wave. R5 (delivery parity) failed at the start of this change and was fixed by an unrelated main-branch delivery update merged during the landing, so it no longer appears.
 
 ## Files changed
 
