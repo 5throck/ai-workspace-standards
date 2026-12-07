@@ -2,10 +2,10 @@
 
 - **Spec id**: `2026-12-07-citation-resolution`
 - **Date**: 2026-12-07
-- **Status**: implemented (2026-12-07; `scripts/helpers/ticket-drift.ts` v1.3.0, `scripts/dev-sync.ts` v1.63.0, `scripts/ticket.ts` v1.27.0)
+- **Status**: implemented (2026-12-07; `scripts/helpers/ticket-drift.ts` v1.3.1 (v1.3.0 + the Windows CI anchoring fix), `scripts/dev-sync.ts` v1.63.0, `scripts/ticket.ts` v1.27.0)
 - **Ticket**: T-20261207-001
 - **Owner design**: `docs/designs/2026-11-04-project-loss-hardening-design.md` §5.3b
-- **Implementation**: `scripts/helpers/ticket-drift.ts` v1.3.0, `scripts/dev-sync.ts` step 3.87, `scripts/ticket.ts doctor`, `scripts/SCRIPTS.md`
+- **Implementation**: `scripts/helpers/ticket-drift.ts` v1.3.1, `scripts/dev-sync.ts` step 3.87, `scripts/ticket.ts doctor`, `scripts/SCRIPTS.md`
 - **Scope**: L0+L1 helpers/scripts plus unit tests; `scripts/helpers/memory-union-verify.ts` and `scripts/verify-memory.ts` are deliberately unchanged
 
 ## Context
@@ -121,19 +121,23 @@ pre-flight probe, and `ticket.ts doctor` cannot disagree.
 - The history walk is **lazy**: it runs only when at least one cited id already
   failed live-store and archive resolution. A clean sync performs zero extra git
   calls.
-- One walk per process, memoized by `(repo root, pathspec set)`. dev-sync probes
+- One walk per process, memoized by the canonical store directory. dev-sync probes
   drift twice per run (steps 3.865 and 3.87); the second probe reuses the first
   index.
-- The walk is bounded: pathspec-limited to the two store directories (a handful of
-  paths ever), `--no-renames` (no rename-detection cost), and
-  `--max-count=20000` as a hard ceiling well above the store's full history
-  (currently ~2.3k added ticket paths across the entire repository).
+- The walk is anchored at the store directory itself — `git -C <store> log HEAD
+  --diff-filter=A --no-renames --name-only --max-count=20000 --format=@@%H -- .`
+  — so git, not the gate, resolves the directory. The first implementation
+  computed a pathspec with `path.relative(rev-parse --show-toplevel, storeDir)`,
+  which silently produced an out-of-repository pathspec under the macOS `/var`
+  symlink and under the Windows 8.3 short-name form (`RUNNER~1`); the Windows CI
+  leg caught it. Anchoring removes the path arithmetic entirely, and the service
+  dir contains governance and both archives, so one spawn covers every store path.
+  `--no-renames` removes rename-detection cost and `--max-count=20000` is a hard
+  ceiling well above the store's full history.
 - Measured on this repository (2 328 added ticket paths across all of HEAD):
-  the walk `git log HEAD --diff-filter=A --no-renames --name-only
-  --max-count=20000 --format=@@%H -- tickets tickets/governance` costs
-  **~177 ms** (3 runs, warm cache). End-to-end `driftCheck` over the real
-  `memory/` tree (332 distinct cited ids) costs **~252 ms** on the first call
-  when a miss forces the walk, **6–8 ms** on repeated calls (memoized), and
+  the walk costs **~177 ms** (3 runs, warm cache). End-to-end `driftCheck` over
+  the real `memory/` tree (332 distinct cited ids) costs **~217 ms** on the first
+  call when a miss forces the walk, **2–5 ms** on repeated calls (memoized), and
   **~10 ms** when nothing misses (zero git calls). Against a typical dev-sync
   run this is noise, and it is paid only on the failure path.
 

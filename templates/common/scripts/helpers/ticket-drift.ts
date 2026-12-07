@@ -1,5 +1,18 @@
 #!/usr/bin/env bun
-// @version 1.3.0
+// @version 1.3.1
+// v1.3.1 (2026-12-07, T-20261207-001 follow-up — windows-latest CI): the history
+//          walk is ANCHORED AT THE STORE DIRECTORY (git -C <store> log ... -- .)
+//          instead of computing a pathspec with path.relative against
+//          rev-parse --show-toplevel. Two real spellings of the same path broke
+//          that arithmetic and silently disabled the stage: macOS /var ->
+//          /private/var, and the Windows 8.3 short-name form (RUNNER~1) that
+//          mkdtemp hands out while git resolves the long form — the
+//          windows-latest leg caught the latter as a failing HISTORY-arm test.
+//          Git now resolves the directory, so no path math can disagree with it;
+//          the service dir contains governance and both archives, so one spawn
+//          still covers every store path, and printed paths stay repo-relative
+//          (the evidence each finding carries). Semantics, verdicts and the
+//          lazy/memoized/capped cost posture are unchanged.
 // v1.3.0 (2026-12-07, T-20261207-001 — spec
 //          docs/designs/2026-12-07-citation-resolution-design.md): THIRD
 //          RESOLUTION STAGE — commit history. A cited id that resolves in no
@@ -19,11 +32,14 @@
 //          HEAD-reachable commit still resolves nowhere and stays FATAL; the
 //          union matcher is untouched (an altered block still fails 3.88); no
 //          env-var/config skip path exists. Cost control: the walk is LAZY (only
-//          when a live/archive miss already happened), memoized per (repo root,
-//          pathspec set) for the process (dev-sync probes drift twice per run),
-//          pathspec-bounded to the two store dirs, --no-renames, and capped at
-//          HISTORY_WALK_MAX_COMMITS. Measured 0.27 s for this repository's full
-//          ticket history. No on-disk cache: the 3.x band is read-only/lock-free.
+//          when a live/archive miss already happened), memoized per store dir for
+//          the process (dev-sync probes drift twice per run), ANCHORED AT THE
+//          STORE DIRECTORY (`git -C <store> log ... -- .`, so no path arithmetic
+//          can disagree with git's spelling — the macOS /var symlink and the
+//          Windows 8.3 short-name form both did), --no-renames, and capped at
+//          HISTORY_WALK_MAX_COMMITS. Measured 177 ms for this repository's full
+//          ticket history, 217 ms end-to-end on the first miss path. No on-disk
+//          cache: the 3.x band is read-only/lock-free.
 // v1.2.0 (2026-11-29, T-20261129-028 — spec
 //          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
 //          the fatal verdict's Fix string gains the fresh-worktree branch —
@@ -73,7 +89,7 @@
 // the L1 mirror carries the code only because its importer is L0+L1.
 
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { basename, join, relative, resolve, sep } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { gitCleanEnv } from "../lib/git-env.ts";
 
 /** One citation pattern match that does not resolve in any store or archive. */
@@ -304,38 +320,46 @@ function gitOutput(args: string[], cwd: string): string | null {
   }
 }
 
-/** Symlink-canonical path when it resolves, else the input unchanged. macOS
- * fixtures live under /var -> /private/var, so `git rev-parse --show-toplevel`
- * and a caller's absolute store path can name the SAME directory with different
- * spellings; comparing them without canonicalizing makes every store dir look
- * "outside the repository" and silently disables the stage. */
+/** Symlink- and short-name-canonical path when it resolves, else the input
+ * unchanged. Used for the memo KEY only (the walk itself is anchored by git).
+ * macOS fixtures live under /var -> /private/var; Windows runners hand mkdtemp'd
+ * roots in 8.3 SHORT-NAME form (`RUNNER~1`) while the OS resolves the same
+ * directory to the LONG form, so an uncached call could otherwise miss.
+ * `realpathSync.native` is the OS call that expands short names. */
 function canonicalPath(target: string): string {
   try {
-    return realpathSync(target);
+    return realpathSync.native(target);
   } catch {
-    return target;
+    try {
+      return realpathSync(target);
+    } catch {
+      return target;
+    }
   }
 }
 
 /** Builds (or returns the memoized) id -> adding-commit index for the two store
- * directories. Returns null when the store dirs are outside any git repository,
- * HEAD is unborn, or the walk fails — callers then report the id unresolved. */
+ * directories. Returns null when no store dir exists on disk, HEAD is unborn, or
+ * the walk fails — callers then report the id unresolved.
+ *
+ * The walk is ANCHORED AT THE STORE DIRECTORY (`git -C <dir> ... -- .`) and git
+ * itself resolves that directory, so no path arithmetic can disagree with git's
+ * spelling of the same path (the macOS /var symlink and the Windows 8.3
+ * short-name form are both real instances of that disagreement, and either one
+ * silently disabled the stage when the pathspec was computed with
+ * path.relative against `rev-parse --show-toplevel`). The service dir is tried
+ * first because it CONTAINS governance and both archives, so one spawn covers
+ * every store path. Paths that git prints stay repo-root-relative, which is the
+ * `path` evidence the findings carry. */
 function historicalStoreIndex(opts: { serviceDir: string; governanceDir: string }): Map<string, HistoricalAdd> | null {
   const absService = resolve(process.cwd(), opts.serviceDir);
   const absGovernance = resolve(process.cwd(), opts.governanceDir);
-  const probe = [absService, absGovernance, process.cwd()].find((dir) => existsSync(dir));
-  const toplevelRaw = probe === undefined ? null : gitOutput(["rev-parse", "--show-toplevel"], probe);
-  if (toplevelRaw === null) return null;
-  const toplevel = toplevelRaw.trim();
-  if (!toplevel) return null;
-  // Repo-relative POSIX pathspecs; a store dir outside the repo contributes
-  // nothing rather than widening the walk.
-  const toplevelReal = canonicalPath(toplevel);
-  const pathspecs = [absService, absGovernance]
-    .map((dir) => relative(toplevelReal, canonicalPath(dir)).split(sep).join("/"))
-    .filter((p) => p !== "" && p !== "." && !p.startsWith(".."));
-  if (pathspecs.length === 0) return null;
-  const cacheKey = [toplevel, ...pathspecs].join("\u0000");
+  const anchor = [absService, absGovernance].find((dir) => existsSync(dir));
+  // No store on disk: nothing to anchor the walk at. This is the state step 3.865's
+  // fresh-worktree mirror owns, and reporting the id unresolved is the fail-closed
+  // direction (an absent store is exactly the silent-loss signal 3.87 exists for).
+  if (anchor === undefined) return null;
+  const cacheKey = canonicalPath(anchor);
   const cached = historyIndexCache.get(cacheKey);
   if (cached !== undefined) return cached;
   const out = gitOutput(
@@ -348,9 +372,9 @@ function historicalStoreIndex(opts: { serviceDir: string; governanceDir: string 
       `--max-count=${HISTORY_WALK_MAX_COMMITS}`,
       "--format=@@%H",
       "--",
-      ...pathspecs,
+      ".",
     ],
-    toplevel,
+    anchor,
   );
   if (out === null) {
     historyIndexCache.set(cacheKey, null);
