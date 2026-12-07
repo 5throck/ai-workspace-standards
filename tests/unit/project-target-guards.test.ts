@@ -294,24 +294,28 @@ describe('upgrade-project realpath + outside-Projects guards (H14)', () => {
     // The fixture lives under Projects/, i.e. inside the workspace's own git
     // work tree, so the git-repo check passes and the run continues into
     // pre-flight — which is exactly the point: with empty stdin it reaches the
-    // missing-template-version.txt optional prompt (EOF → precedent 'Aborted.'
-    // exit 0) WITHOUT any outside-target warning or confirm anywhere. The
-    // outside guard must stay silent for in-Projects targets.
+    // missing-template-version.txt optional prompt (EOF → declined) WITHOUT any
+    // outside-target warning or confirm anywhere. The outside guard must stay
+    // silent for in-Projects targets.
     // DEC-20261107-01 (fleet membership SSOT): the fixture is a NON-member
     // (dot-prefixed name, not Projects/co-*), so the default membership
     // refusal would fire — --allow-non-member is the sanctioned override,
     // which emits a WARN row and proceeds into pre-flight exactly as before.
+    // T-20261207-019: the declined missing-baseline prompt is now a REFUSAL
+    // (exit 1 + framing + no-write assurance), not the old bare "Aborted."
+    // exit 0 that a scripted caller read as success.
     const before = countFiles(insideDir);
     const result = spawnSync(
       'bun',
       ['scripts/upgrade-project.ts', insideDir, '--allow-non-member'],
       { cwd: workspaceRoot, encoding: 'utf-8', timeout: 60000, input: '' }
     );
-    expect(result.status).toBe(0);
+    expect(result.status).toBe(1);
     const out = (result.stderr ?? '') + (result.stdout ?? '');
     expect(out).toContain('is not a fleet member (docs/fleet-membership.json, DEC-20261107-01)');
     expect(out).toContain('WARNING: template-version.txt not found');
-    expect(out).toContain('Aborted.');
+    expect(out).toContain('no upgrade baseline, refusing the upgrade.');
+    expect(out).toContain('project files were not modified.');
     expect(out).not.toContain('WARN: Target is outside');
     expect(out).not.toContain('Proceed with upgrade into');
     expect(out).not.toContain('Outside-Projects target refused');
