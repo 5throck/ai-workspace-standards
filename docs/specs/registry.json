@@ -4958,6 +4958,16 @@
       "last_updated": "2026-12-06"
     },
     {
+      "id": "2026-12-07-country-scoped-skill-record-gating-design",
+      "title": "country scoped skill record gating design",
+      "file": "docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-07",
+      "last_updated": "2026-12-07",
+      "review_notes": "T-20261207-019; co-work dry-run 6 TOMBSTONE rows -> 0 (ERROR 9 -> 3, the three unrelated conflicts unchanged); 10 new unit cases"
+    },
+    {
       "id": "2026-12-07-fleet-visibility-policy-design",
       "title": "fleet visibility policy design",
       "file": "docs/designs/2026-12-07-fleet-visibility-policy-design.md",

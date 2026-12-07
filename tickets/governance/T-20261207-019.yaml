@@ -1,0 +1,79 @@
+schemaVersion: 1
+id: T-20261207-019
+kind: manual
+title: >-
+  Country-scoped skill lifecycle records are not gated by the country prune (six
+  permanent TOMBSTONE rows on co-work)
+priority: normal
+description: >-
+  DEFECT: docs/workspace-schema.json country_scoped_assets.skills maps k-law,
+  k-dart, k-kosis, k-opendata, k-ecos, k-krx to KR. The upgrade COUNTRY-SCOPED
+  SKILL PRUNE (scripts/upgrade-project.ts, ~line 10223) and the scaffold helper
+  prune the skill dirs + platform mirrors for a non-matching project country but
+  never gated the per-skill lifecycle records at
+  templates/common/docs/lifecycle/skills/k-*.md (6 files, delivered by the
+  TEMPLATE TREE SYNC WORKSPACE claim at upgrade and the common overlay at
+  scaffold).
+
+
+  EVIDENCE (before fix, read-only dry-run of Projects/co-work,
+  country_config.supported: []): 6 TOMBSTONED (ERROR) rows for
+  docs/lifecycle/skills/k-law.md, k-krx.md, k-ecos.md, k-opendata.md,
+  k-kosis.md, k-dart.md ('project deleted a previously delivered file — delivery
+  REFUSED'); decision log 278 entries, 9 ERROR, DELIVERY CONFLICTS 9 files. The
+  project had deliberately deleted the six records. Region-neutral
+  co-deck/co-design/co-develop each still hold all six records for skills they
+  never received.
+
+
+  AFTER FIX (same dry-run, worktree scripts): 0 TOMBSTONE rows; the six records
+  print one SKIP line each naming skill + country; decision log 278 entries, 3
+  ERROR (the unrelated humanize/repo-integrity/.env.sample conflicts,
+  unchanged); all other decision rows unchanged.
+
+
+  FIX: new shared decision module scripts/lib/country-scoped-skill-records.ts;
+  upgrade v1.136.0 gates the record in the WORKSPACE branch BEFORE the tombstone
+  guard (never seed, never tombstone, INFO decision row); scaffold prune helper
+  v0.7.0 removes the record with the skill (loud line) and honours variant.json
+  skill_manifest.variant_specific for skill + record; l3-to-variant-pipeline
+  v1.23.4 excludes the record from variant forks. Tests:
+  tests/unit/country-scoped-skill-records.test.ts (7) +
+  tests/unit/upgrade-country-skill-records.test.ts (3). Design:
+  docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md.
+
+
+  RESIDUAL (not auto-deleted by design): records already present in
+  region-neutral projects stay until their owners remove them; they are now
+  never re-seeded and never tombstoned.
+status: done
+attempts: 0
+created_at: '2026-12-07T19:34:57.548+09:00'
+history:
+  - at: '2026-12-07T19:34:57.548+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-07T19:35:02.344+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T19:35:02.402+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T19:35:02.456+09:00'
+    from: review
+    to: done
+result: >-
+  Country-scoped skill lifecycle records are gated with their skill on all
+  delivery paths (upgrade, scaffold, variant promotion); the six co-work
+  TOMBSTONE rows are gone
+error: null
+fingerprint: sha256:f70ee5ba72a3c77bd47895e3c4fbd627cf2cd7bf70e5a656772aee7fae62b8be
+evidence:
+  - >-
+    upgrade-project.ts v1.136.0 dry-run on Projects/co-work: 6 TOMBSTONE rows ->
+    0, decision log ERROR 9 -> 3 (only the unrelated
+    humanize/repo-integrity/.env.sample conflicts remain), 278 decision entries
+    unchanged
+  - >-
+    tests/unit/country-scoped-skill-records.test.ts 7 pass +
+    tests/unit/upgrade-country-skill-records.test.ts 3 pass
