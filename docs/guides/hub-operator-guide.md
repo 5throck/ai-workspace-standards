@@ -1,7 +1,7 @@
 # Hub Operator Guide — Hub-and-Spoke Delegation Channel
 
-**Version**: 1.2.0
-**Last Updated**: 2026-12-06
+**Version**: 1.3.0
+**Last Updated**: 2026-12-07
 **Scope**: Operating the hub-and-spoke delegation channel — filing delegation tickets (spoke side), the mid-delegation change-request approval gate, triaging the delegation queue (hub side), and the hub lifecycle (bootstrap, operational declaration, probe) per spec `2026-11-01-hub-consolidation-design` (Phase 3a kanban core + Phase 3.5 hub lifecycle) and `2026-12-06-spoke-delegation-improvement-gate-design`
 
 ---
@@ -205,6 +205,32 @@ bun scripts/hub-bootstrap.ts declare co-develop UNAVAILABLE --actor hub-pm --rea
 - `--capabilities` is required when entering DEGRADED with no existing degraded set, and is validated against the registry: every capability must be a `capability_enum` key, declared by the hub's `hubs[]` row, and NOT flagged `never_in_degraded`. Re-attesting an existing DEGRADED without `--capabilities` reuses the current set.
 - **Never-in-DEGRADED floor**: `pentest-execution`, `verify-authorization`, `auth-threat-modeling`, and `hub-bootstrap-validation` can never appear in `degraded_capabilities[]` (attach-mode design §4) — a degraded hub cannot run them, full stop.
 - **Divergence force (design §3.5)**: while the hub's latest root-side probe report (§5.4) reads DIVERGENT, the next `declare … AVAILABLE` is auto-forced to DEGRADED (the journal reason names the forcing report). Resolve the divergence, re-run the probe to MATCH, then declare AVAILABLE.
+
+#### Lease posture
+
+Two rules govern when a hub PM declares and how long the declaration should live. The design addendum §17 of 2026-12-07 (`docs/designs/2026-11-01-hub-consolidation-design.md`) carries the rationale.
+
+**Rule A — declare on demand.** Declare `AVAILABLE` only when an approval, a security review, or a delegated execution is expected in the session. Otherwise let the lease lapse. A lapsed lease reads `NOT-ATTESTED`: filing stays open and queues tickets, while execution and approval refuse. No standing renewal is required to keep the channel reachable.
+
+**Rule B — per-hub TTL.** Pick the TTL to match the expected working window of the declaration.
+
+| Hub | Lease TTL | Declaration form |
+|---|---|---|
+| `co-security` | 8h (default) | omit `--lease-hours` |
+| `co-develop` | 24h | `--lease-hours 24` |
+| `co-design` | 24h | `--lease-hours 24` |
+| `co-work` | 24h | `--lease-hours 24` |
+
+- 24h is the current ceiling for the three non-security hubs, and it holds until the probe cadence shortens. Do not exceed it by habit.
+- The CLI accepts up to 168h. That maximum is an explicit override for a named exception, not a target and not a routine value.
+
+**Renewal checklist** — before re-attesting:
+
+1. Check the current lease and its expiry: `bun scripts/hub-bootstrap.ts status <hub>`.
+2. Declare only if an approval, a security review, or a delegated execution is actually expected in the coming window.
+3. Record the reason for the window in `--reason`, so the journal explains the TTL on review.
+
+**Why the TTL is capped**: the lease is a freshness claim about the hub session, not a credential. The staleness window must not exceed the probe cadence, or a stale declaration can outlive the evidence that justified it. A DIVERGENT probe still auto-forces the next `declare … AVAILABLE` to DEGRADED, whatever TTL is declared.
 
 #### Filing admission vs execution admission
 
