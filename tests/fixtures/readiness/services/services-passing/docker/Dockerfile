@@ -1,4 +1,4 @@
-FROM node:22-slim
+FROM node:26
 WORKDIR /app
 COPY . .
 USER 10000:10000
