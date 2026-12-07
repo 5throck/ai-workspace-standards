@@ -1,12 +1,13 @@
 #!/usr/bin/env bun
 /**
  * verify-adr-governance.ts
- * @version 1.7.0
- * @last_updated 2026-09-20
+ * @version 1.8.0
+ * @last_updated 2026-12-07
  *
  * Verifies the ADR→governance linkage mechanism (upward reflection gap detection),
- * ADR ID uniqueness, intentional-duplicate marker hash drift detection, and
- * amendment-reference resolution (T-20260917-002).
+ * ADR ID uniqueness, intentional-duplicate marker hash drift detection,
+ * amendment-reference resolution (T-20260917-002), and ADR status consistency
+ * (T-20261207-006).
  *
  * Phase 0 (ID Uniqueness): Derives the 4-digit ADR number from each docs/adr/*.md
  * filename (^NNNN-) and hard-fails when two files share the same number — a duplicate
@@ -26,24 +27,39 @@
  * amendment recorded outside its own ADR cites the recording ADR on the same line
  * (project-review finding #8 class).
  *
+ * Phase 4 (Status Consistency, T-20261207-006): validates the ADR frontmatter/body
+ * status against an explicit vocabulary, never lets a missing status/date be silent,
+ * requires a Superseded ADR to name a resolvable successor (following supersession
+ * chains), allows partial supersession (Accepted + "Partially Superseded" with a
+ * named or reverse-referenced successor), and reports a Proposed ADR whose referenced
+ * design doc is registered as implemented. WARN by default, strict-blocking under
+ * --strict. Legacy pre-cutoff ADRs missing metadata (0001/0036/0041/0042/0066) stay
+ * WARN in both modes: their metadata backfill is a content sweep, not a gate fix, and
+ * the existing CUTOFF_DATE grandfathering already exempts them from linkage checks.
+ *
  * Rules:
- * - Only ADRs ON OR AFTER CUTOFF_DATE (2026-08-23) are checked
- * - Earlier ADRs are grandfathered silently (avoids ~50-file backfill noise)
+ * - Only ADRs ON OR AFTER CUTOFF_DATE (2026-08-23) are checked for linkage
+ * - Earlier ADRs are grandfathered silently for linkage (avoids ~50-file backfill noise)
  * - "Linked" means the ADR number or filename appears in any governance doc
  * - Accepted/active ADRs must be referenced from governance docs
  * - Marker hashes must match their section source (section-sliced sha256-8; WARN on drift in default mode, blocking in strict)
  * - Default mode: WARN-only (always exits 0 on findings; exits 1 only on operational failure)
- * - Strict mode (--strict): exits 1 on ADR-linkage OR marker-drift findings
+ * - Strict mode (--strict): exits 1 on ADR-linkage, marker-drift, amendment-reference,
+ *   or new strict-blocking status findings
  *
- * Usage: bun scripts/verify-adr-governance.ts [--update-marker-hashes] [--strict]
+ * Usage: bun scripts/verify-adr-governance.ts [--update-marker-hashes] [--strict] [--root <dir>]
  *
  * Flags:
  * - --update-marker-hashes: Rewrite/insert source+hash fields in all markers (seeding mode)
- * - --strict: Exit 1 on ADR-linkage or marker-drift findings (blocking gate for dev-sync step 3.97; Stage 2b)
+ * - --strict: Exit 1 on linkage, marker-drift, amendment-reference, or status findings
+ *   (blocking gate for dev-sync step 3.97; Stage 2b)
+ * - --root <dir>: Resolve docs/adr and docs/specs under <dir> (fixture tests; defaults
+ *   to the repository containing this script)
  *
  * Exit codes:
- * - 0: Check completed (default: findings are WARN-only; strict: no ADR-linkage, marker-drift, or amendment-reference findings)
- * - 1: Operational failure (e.g., docs/adr missing), duplicate ADR numbers (any mode), OR strict mode with ADR-linkage, marker-drift, or amendment-reference findings
+ * - 0: Check completed (default: findings are WARN-only; strict: no findings)
+ * - 1: Operational failure (e.g., docs/adr missing), duplicate ADR numbers (any mode),
+ *      OR strict mode with findings
  */
 
 import { readFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
@@ -61,14 +77,28 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+/** --root <dir> overrides the repository root (fixture tests). */
+function resolveRoot(): string {
+  const idx = process.argv.indexOf("--root");
+  if (idx !== -1 && idx + 1 < process.argv.length) return resolve(process.argv[idx + 1] as string);
+  if (process.env.ADR_GOVERNANCE_ROOT) return resolve(process.env.ADR_GOVERNANCE_ROOT);
+  return resolve(__dirname, "..");
+}
+
 const ROOT = resolve(__dirname, "..");
+
+/** Fixture content root: docs/adr, docs/specs and the governance corpus resolve
+ * here (--root / ADR_GOVERNANCE_ROOT). Marker scanning stays anchored at the
+ * real repository so --root runs are not drowned in marker-drift noise. */
+const CONTENT_ROOT = resolveRoot();
 
 // Constants
 const CUTOFF_DATE = "2026-08-23";
-const ADR_DIR = join(ROOT, "docs", "adr");
-const CONSTITUTION_MD = join(ROOT, "CONSTITUTION.md");
-const CONSTITUTION_DIR = join(ROOT, "docs", "constitution");
-const GOVERNANCE_DIR = join(ROOT, "docs", "governance");
+const ADR_DIR = join(CONTENT_ROOT, "docs", "adr");
+const CONSTITUTION_MD = join(CONTENT_ROOT, "CONSTITUTION.md");
+const CONSTITUTION_DIR = join(CONTENT_ROOT, "docs", "constitution");
+const GOVERNANCE_DIR = join(CONTENT_ROOT, "docs", "governance");
 const TEMPLATES_DIR = join(ROOT, "templates");
 
 // CLI flags
@@ -78,7 +108,7 @@ const STRICT = process.argv.includes("--strict");
 /**
  * Represents a parsed ADR file
  */
-interface ADR {
+export interface ADR {
   number: string;
   slug: string;
   file: string;
@@ -87,13 +117,31 @@ interface ADR {
 }
 
 /**
- * Classification of ADR status
+ * Classification of ADR status (Phase 1 linkage eligibility).
  */
 enum ADRStatus {
   Accepted = "accepted",
   Proposed = "proposed",
+  Superseded = "superseded",
+  Draft = "draft",
+  Implemented = "implemented",
+  Deprecated = "deprecated",
+  Rejected = "rejected",
   Unparseable = "unparseable",
 }
+
+/** T-20261207-006: the explicit ADR status vocabulary Phase 4 validates against.
+ * `active` is the legacy synonym for `accepted` (ADR-0039/0047/0057-era corpus). */
+export const ADR_STATUS_VOCABULARY = [
+  "accepted",
+  "active",
+  "proposed",
+  "superseded",
+  "draft",
+  "implemented",
+  "deprecated",
+  "rejected",
+] as const;
 
 /**
  * Check marker hash drift
@@ -261,7 +309,7 @@ function parseADRNumber(filename: string): string | null {
  * Extract status from ADR file
  * Priority: YAML frontmatter > body line "**Status:**:"
  */
-function extractADRStatus(content: string): string | null {
+export function extractADRStatus(content: string): string | null {
   const frontmatterMatch = content.match(/^---\n([\s\S]*?)\n---/);
   if (frontmatterMatch) {
     const frontmatter = frontmatterMatch[1];
@@ -284,7 +332,7 @@ function extractADRStatus(content: string): string | null {
  * Extract date from ADR file
  * Priority: YAML frontmatter > body line "**Date**:"
  */
-function extractADRDate(content: string): string | null {
+export function extractADRDate(content: string): string | null {
   const frontmatterMatch = content.match(/^---\n([\s\S]*?)\n---/);
   if (frontmatterMatch) {
     const frontmatter = frontmatterMatch[1];
@@ -304,18 +352,37 @@ function extractADRDate(content: string): string | null {
 }
 
 /**
+ * Normalize an ADR status value: strip quotes, split the leading word from any
+ * parenthetical qualifier (e.g. "Accepted (Partially Superseded)" →
+ * { base: "accepted", qualifier: "(Partially Superseded)" }).
+ */
+export function normalizeADRStatus(status: string | null): { base: string | null; qualifier: string | null } {
+  if (!status) return { base: null, qualifier: null };
+  const cleaned = status
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .trim();
+  if (!cleaned) return { base: null, qualifier: null };
+  const parenIdx = cleaned.indexOf("(");
+  const head = (parenIdx === -1 ? cleaned : cleaned.slice(0, parenIdx)).trim();
+  const qualifier = parenIdx === -1 ? null : cleaned.slice(parenIdx);
+  const word = head.match(/^[A-Za-z]+/);
+  return { base: word ? (word[0] as string).toLowerCase() : null, qualifier };
+}
+
+/**
  * Classify ADR status
  */
 function classifyStatus(status: string | null): ADRStatus {
-  if (!status) return ADRStatus.Unparseable;
-
-  const normalized = status.toLowerCase();
-  if (normalized.startsWith("accepted") || normalized.startsWith("active")) {
-    return ADRStatus.Accepted;
-  }
-  if (normalized.startsWith("proposed")) {
-    return ADRStatus.Proposed;
-  }
+  const { base } = normalizeADRStatus(status);
+  if (!base) return ADRStatus.Unparseable;
+  if (base === "accepted" || base === "active") return ADRStatus.Accepted;
+  if (base === "proposed") return ADRStatus.Proposed;
+  if (base === "superseded") return ADRStatus.Superseded;
+  if (base === "draft") return ADRStatus.Draft;
+  if (base === "implemented") return ADRStatus.Implemented;
+  if (base === "deprecated") return ADRStatus.Deprecated;
+  if (base === "rejected") return ADRStatus.Rejected;
   return ADRStatus.Unparseable;
 }
 
@@ -504,6 +571,196 @@ function checkAmendmentReferences(governanceFiles: string[], adrs: ADR[]): numbe
 }
 
 /**
+ * Phase 4 (Status Consistency, T-20261207-006): pure detector over parsed ADRs
+ * plus their raw text and the spec registry. Returns findings; `strictBlocking`
+ * marks the ones --strict must fail on. Legacy pre-cutoff ADRs with missing
+ * metadata stay WARN in both modes (documented backfill residue).
+ */
+export interface ADRStatusFinding {
+  number: string;
+  file: string;
+  code: string;
+  message: string;
+  strictBlocking: boolean;
+}
+
+/** Pre-cutoff ADRs whose status/date metadata predates the vocabulary rule.
+ * Their backfill is a content sweep (choosing a status is a judgment), so the
+ * Phase 4 gate warns without blocking — the same posture as the CUTOFF_DATE
+ * linkage grandfathering. */
+export const LEGACY_METADATA_ADRS = new Set(["0001", "0036", "0041", "0042", "0066"]);
+
+const DESIGN_REF_RE = /docs\/designs\/[A-Za-z0-9._/-]+\.md/g;
+const ADR_NUMBER_IN_TEXT_RE = /ADR-(\d{4})/gi;
+
+/** Extract a successor ADR number from `superseded_by:` frontmatter, a
+ * "Superseded by ADR-NNNN" body line, or the status qualifier. */
+export function extractSuccessorNumber(text: string, statusQualifier: string | null): string | null {
+  const fm = text.match(/^superseded_by:\s*(.+)$/m);
+  if (fm) {
+    const m = (fm[1] as string).match(/(\d{4})/);
+    if (m) return m[1] as string;
+  }
+  const body = text.match(/superseded(?:\s+in\s+turn)?\s+by\s+ADR-(\d{4})/i);
+  if (body) return body[1] as string;
+  if (statusQualifier) {
+    const q = statusQualifier.match(/supersed\w*\s+(?:in\s+turn\s+)?by\s+ADR-(\d{4})/i);
+    if (q) return q[1] as string;
+  }
+  return null;
+}
+
+function adrNumbersIn(value: string | null): string[] {
+  if (!value) return [];
+  return [...value.matchAll(ADR_NUMBER_IN_TEXT_RE)].map((m) => m[1] as string);
+}
+
+export function checkADRStatusConsistency(
+  adrs: readonly ADR[],
+  texts: ReadonlyMap<string, string>,
+  registryEntries: readonly { id: string; file: string; status: string }[],
+): ADRStatusFinding[] {
+  const findings: ADRStatusFinding[] = [];
+  const byNumber = new Map(adrs.map((adr) => [adr.number, adr]));
+  const push = (adr: ADR, code: string, message: string, strictBlocking = true): void => {
+    findings.push({ number: adr.number, file: adr.file, code, message, strictBlocking });
+  };
+  const registryByFile = new Map(registryEntries.map((entry) => [entry.file.replace(/\\/g, "/"), entry]));
+
+  for (const adr of adrs) {
+    const text = texts.get(adr.file) ?? "";
+    const status = normalizeADRStatus(adr.status);
+    const legacy = LEGACY_METADATA_ADRS.has(adr.number);
+
+    if (!status.base) {
+      push(
+        adr,
+        "missing-status",
+        `ADR-${adr.number} has no parseable status (neither YAML frontmatter 'status:' nor body-line '**Status**:') — add status: Accepted|Proposed|Superseded|Draft|Implemented|Deprecated|Rejected`,
+        !legacy,
+      );
+    } else if (!(ADR_STATUS_VOCABULARY as readonly string[]).includes(status.base)) {
+      push(
+        adr,
+        "unknown-status",
+        `ADR-${adr.number} carries out-of-vocabulary status "${status.base}" — accepted values: ${ADR_STATUS_VOCABULARY.join("|")}`,
+      );
+    }
+
+    if (!adr.date) {
+      push(
+        adr,
+        "missing-date",
+        `ADR-${adr.number} has no parseable date (neither YAML frontmatter 'date:' nor body-line '**Date**:') — add date: YYYY-MM-DD`,
+        !legacy,
+      );
+    }
+
+    if (status.base === "superseded") {
+      const successor = extractSuccessorNumber(text, status.qualifier);
+      if (!successor) {
+        push(
+          adr,
+          "superseded-no-successor",
+          `ADR-${adr.number} is Superseded but names no successor — add 'superseded_by: ADR-NNNN' to the frontmatter or "**Superseded by ADR-NNNN**" to the body`,
+        );
+      } else if (!byNumber.has(successor)) {
+        push(
+          adr,
+          "superseded-successor-missing",
+          `ADR-${adr.number} names successor ADR-${successor}, which does not exist under docs/adr/ — repoint superseded_by`,
+        );
+      } else {
+        // Follow the supersession chain; a cycle strands the reference graph.
+        const seen = new Set([adr.number]);
+        let current = successor;
+        let cycle = false;
+        while (byNumber.has(current)) {
+          if (seen.has(current)) {
+            cycle = true;
+            break;
+          }
+          seen.add(current);
+          const currentAdr = byNumber.get(current) as ADR;
+          if (normalizeADRStatus(currentAdr.status).base !== "superseded") break;
+          const next = extractSuccessorNumber(
+            texts.get(currentAdr.file) ?? "",
+            normalizeADRStatus(currentAdr.status).qualifier,
+          );
+          if (!next || !byNumber.has(next)) break;
+          current = next;
+        }
+        if (cycle) {
+          push(
+            adr,
+            "superseded-chain-cycle",
+            `ADR-${adr.number} supersession chain loops (${[...seen, current].map((n) => `ADR-${n}`).join(" -> ")}) — point the chain at a terminal Accepted ADR`,
+          );
+        }
+      }
+    } else if (status.qualifier && /supersed/i.test(status.qualifier)) {
+      // Partial supersession is expressible on an Accepted ADR (ADR-0026's
+      // "Accepted (Partially Superseded)"): the qualifier names the successor,
+      // or another ADR's text carries the reverse "supersedes ADR-NNNN" pointer.
+      const named = adrNumbersIn(adr.status ?? "").filter((n) => n !== adr.number);
+      const missing = named.filter((n) => !byNumber.has(n));
+      const reversed =
+        named.length === 0 &&
+        [...texts.entries()].some(
+          ([file, otherText]) =>
+            file !== adr.file &&
+            otherText
+              .split(/\r?\n/)
+              .some((line) => /supersed/i.test(line) && new RegExp(`ADR-?0*${adr.number}\\b`, "i").test(line)),
+        );
+      if (named.length === 0 && !reversed) {
+        push(
+          adr,
+          "partial-supersession-unnamed",
+          `ADR-${adr.number} claims partial supersession but names no successor — write 'Accepted (Partially Superseded by ADR-NNNN)' or record the reverse "supersedes ADR-${adr.number}" pointer in the superseding ADR`,
+        );
+      } else if (missing.length > 0) {
+        push(
+          adr,
+          "partial-supersession-missing",
+          `ADR-${adr.number} claims partial supersession by ADR-${missing.join(", ADR-")}, which does not exist under docs/adr/`,
+        );
+      }
+    }
+
+    if (status.base === "proposed") {
+      const refs = [...new Set([...text.matchAll(DESIGN_REF_RE)].map((m) => (m[0] as string).replace(/\\/g, "/")))];
+      for (const ref of refs) {
+        const entry = registryByFile.get(ref);
+        if (entry && (entry.status === "implemented" || entry.status === "archived")) {
+          push(
+            adr,
+            "proposed-but-shipped",
+            `ADR-${adr.number} is Proposed but its design ${ref} is registered "${entry.status}" (spec ${entry.id}) — accept the ADR or correct the registry status`,
+          );
+        }
+      }
+    }
+  }
+
+  return findings;
+}
+
+function readRegistryEntries(): { id: string; file: string; status: string }[] {
+  const registryPath = join(CONTENT_ROOT, "docs", "specs", "registry.json");
+  if (!existsSync(registryPath)) return [];
+  try {
+    const registry = JSON.parse(readFileSync(registryPath, "utf-8")) as {
+      specs?: { id: string; file: string; status: string }[];
+    };
+    return registry.specs ?? [];
+  } catch (err) {
+    console.error(`[WARN] could not parse ${registryPath} for the Proposed-vs-implemented check: ${String(err)}`);
+    return [];
+  }
+}
+
+/**
  * Main check function
  */
 function main(): void {
@@ -527,37 +784,13 @@ function main(): void {
   // Phase 0: ID uniqueness — integrity error, hard fail in both modes
   const duplicateFindings = checkADRIdUniqueness(adrs);
 
-  // Filter: post-cutoff + Accepted/active
-  // Also detect Accepted/Proposed ADRs with unparseable dates (safety gate)
-  const undatedWarnings: ADR[] = [];
+  // Filter: post-cutoff + Accepted/active. Missing date/status is Phase 4's
+  // concern (it reports every ADR, not just Accepted/Proposed).
   const checked = adrs.filter((adr) => {
-    if (!adr.date) {
-      // No date = cannot determine if post-cutoff
-      // But if it's Accepted/Proposed, warn about the unknown date
-      const status = classifyStatus(adr.status);
-      if (status === ADRStatus.Accepted || status === ADRStatus.Proposed) {
-        undatedWarnings.push(adr);
-      }
-      return false;
-    }
-    if (adr.date < CUTOFF_DATE) {
-      // Pre-cutoff = grandfathered
-      return false;
-    }
-    const status = classifyStatus(adr.status);
-    return status === ADRStatus.Accepted;
+    if (!adr.date) return false; // cannot determine post-cutoff; Phase 4 reports it
+    if (adr.date < CUTOFF_DATE) return false; // pre-cutoff = grandfathered
+    return classifyStatus(adr.status) === ADRStatus.Accepted;
   });
-
-  // Report undated Accepted/Proposed ADRs
-  if (undatedWarnings.length > 0) {
-    console.log(`⚠️  [WARN] Found ${undatedWarnings.length} Accepted/Proposed ADR(s) with unparseable date:\n`);
-    for (const adr of undatedWarnings) {
-      console.log(
-        `[WARN] ADR-${adr.number} (${adr.slug}) has status ${adr.status} but no parseable date (neither YAML frontmatter 'date:' nor body-line '**Date**:') — add date metadata in YAML frontmatter to enable governance linkage checking`,
-      );
-    }
-    console.log("");
-  }
 
   console.log(`✓ Post-cutoff Accepted ADRs to check: ${checked.length}\n`);
 
@@ -614,24 +847,58 @@ function main(): void {
   // Phase 3: amendment-reference resolution (T-20260917-002)
   const amendmentFindings = UPDATE_MARKER_HASHES ? 0 : checkAmendmentReferences(governanceFiles, adrs);
 
+  // Phase 4: status consistency (T-20261207-006) — vocabulary, unparseable
+  // metadata, supersession successor resolution/chains, partial supersession,
+  // and Proposed-vs-implemented design mismatch.
+  console.log("🔍 Checking ADR status consistency...\n");
+  const adrTexts = new Map<string, string>();
+  for (const adr of adrs) {
+    adrTexts.set(adr.file, readFileSync(join(ADR_DIR, adr.file), "utf-8").replace(/\r\n/g, "\n"));
+  }
+  const registryEntries = readRegistryEntries();
+  const statusFindings = checkADRStatusConsistency(adrs, adrTexts, registryEntries);
+  for (const finding of statusFindings) {
+    const label = finding.strictBlocking ? "WARN" : "WARN (legacy metadata)";
+    console.log(`[${label}] ${finding.message}`);
+  }
+  const statusBlocking = statusFindings.filter((f) => f.strictBlocking).length;
+  const supersededCount = adrs.filter((adr) => normalizeADRStatus(adr.status).base === "superseded").length;
+  if (statusFindings.length === 0) {
+    console.log(
+      `✅ ADR status consistency: ${adrs.length} status value(s) in vocabulary; ${supersededCount} Superseded ADR(s) resolve a successor; Proposed ADRs agree with registered designs.\n`,
+    );
+  } else {
+    console.log(
+      `\n⚠️  ADR status consistency: ${statusFindings.length} finding(s) (${statusBlocking} strict-blocking; legacy metadata stays WARN) — fix the status/metadata, the successor pointer, or the design registration\n`,
+    );
+  }
+
   if (UPDATE_MARKER_HASHES) {
     updateMarkerHashes(markers);
-  } else if (STRICT && (linkageFindings > 0 || markerFindings > 0 || amendmentFindings > 0)) {
+  } else if (STRICT && (linkageFindings > 0 || markerFindings > 0 || amendmentFindings > 0 || statusBlocking > 0)) {
     console.log(
-      `⛔ Strict mode: ${linkageFindings} unlinked-ADR and/or ${markerFindings} marker-drift and/or ${amendmentFindings} amendment-reference finding(s) — blocking (dev-sync step 3.97; see docs/adr/0059)`,
+      `⛔ Strict mode: ${linkageFindings} unlinked-ADR and/or ${markerFindings} marker-drift and/or ${amendmentFindings} amendment-reference and/or ${statusBlocking} status finding(s) — blocking (dev-sync step 3.97; see docs/adr/0059)`,
     );
-  } else if (STRICT && linkageFindings === 0 && markerFindings === 0 && amendmentFindings === 0) {
-    console.log("ℹ️  Strict mode: no linkage, marker-drift, or amendment-reference findings — exit 0");
+  } else if (
+    STRICT &&
+    linkageFindings === 0 &&
+    markerFindings === 0 &&
+    amendmentFindings === 0 &&
+    statusBlocking === 0
+  ) {
+    console.log("ℹ️  Strict mode: no linkage, marker-drift, amendment-reference, or status findings — exit 0");
   }
 
   // ID-uniqueness collisions fail in EVERY mode (integrity error, not a linkage WARN).
   // Default mode: otherwise always exit 0 on findings (WARN-only)
-  // Strict mode: exit 1 if linkage, marker, or amendment findings exist, otherwise 0
+  // Strict mode: exit 1 if any strict-blocking finding exists, otherwise 0
   if (duplicateFindings > 0) {
     process.exit(1);
   }
-  process.exit(STRICT && linkageFindings + markerFindings + amendmentFindings > 0 ? 1 : 0);
+  process.exit(STRICT && linkageFindings + markerFindings + amendmentFindings + statusBlocking > 0 ? 1 : 0);
 }
 
-// Run the check
-main();
+// Run the check (import-safe: tests import the pure Phase 4 helpers).
+if (import.meta.main) {
+  main();
+}

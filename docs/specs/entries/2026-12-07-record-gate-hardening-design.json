@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-07-record-gate-hardening-design",
+  "title": "record gate hardening design",
+  "file": "docs/designs/2026-12-07-record-gate-hardening-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-07",
+  "last_updated": "2026-12-07",
+  "review_notes": "T-20261207-006; PR carries audit spec status evidence"
+}
