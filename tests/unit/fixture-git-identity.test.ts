@@ -139,6 +139,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "validate-decisions.test.ts",
   "workspace-hygiene.test.ts",
   "prune-merged-branches.test.ts",
+  "ticket-drift.test.ts",
   "ticket-reconcile-fixture-repo.test.ts",
   "ticket-reconcile.test.ts",
 ];

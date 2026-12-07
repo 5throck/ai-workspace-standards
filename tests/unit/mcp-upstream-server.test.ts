@@ -689,7 +689,15 @@ function makeTicketCli(): string {
   cpSync(join(REPO_ROOT, 'scripts', 'ticket.ts'), join(root, 'scripts', 'ticket.ts'));
   cpSync(join(REPO_ROOT, 'scripts', 'helpers'), join(root, 'scripts', 'helpers'), { recursive: true });
   mkdirSync(join(root, 'scripts', 'lib'), { recursive: true });
-  for (const file of ['ticket-content-guard.ts', 'ticket-content-config.ts', 'ticket-content-evaluate.ts', 'ticket-content-runtime.ts']) {
+  for (const file of [
+    'ticket-content-guard.ts',
+    'ticket-content-config.ts',
+    'ticket-content-evaluate.ts',
+    'ticket-content-runtime.ts',
+    // helpers/ticket-drift.ts v1.3.0 imports the git redirection env sanitizer
+    // (L0+L1 delivered alongside it), so the fixture closure must carry it too.
+    'git-env.ts',
+  ]) {
     cpSync(join(REPO_ROOT, 'scripts', 'lib', file), join(root, 'scripts', 'lib', file));
   }
   mkdirSync(join(root, 'docs', 'governance'), { recursive: true });
