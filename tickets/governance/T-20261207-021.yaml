@@ -1,0 +1,76 @@
+schemaVersion: 1
+id: T-20261207-021
+kind: manual
+title: >-
+  Standalone projects cannot satisfy merge-gate protected-path floor
+  (protected_paths_config_missing)
+priority: normal
+description: >-
+  Measured 2026-12-07 by the doc-sync audit, against scripts/merge-gate.ts
+  v1.3.0 (resolveProtectedPathsConfig).
+
+
+  Measured behaviour: for a standalone scaffolded project the gate resolves its
+  protected-path SSOT to <project>/docs/protected-paths.json, finds no file, and
+  refuses every merge with the typed detail
+  `protected_paths_config_missing:<path>`. The billing-wall fallback — the "hold
+  for human merge" arm that is meant to stay usable when nothing else is —
+  therefore cannot run outside the workspace layout.
+
+
+  Resolver cases (all three measured, not inferred):
+
+  1. fleet member under Projects/* -> the WORKSPACE ROOT
+  docs/protected-paths.json is the single source and wins over any project-local
+  copy (a project can never supply a laxer floor);
+
+  2. standalone checkout -> the project's own docs/protected-paths.json;
+
+  3. neither file present -> typed refusal
+  protected_paths_config_missing:<path>, which names the exact path it tried.
+
+  An explicit --protected-paths <path> override is honoured for both shapes and
+  refused when unreadable/unparseable.
+
+
+  Why there is no fix in the gate: docs/protected-paths.json is deliberately
+  L0-only (see its own _comment and the v2026-11-20 note) and is never
+  propagated to templates/ or scaffolded projects, so a standalone project has
+  no comparable floor it could supply today. This is a delivery-contract gap,
+  not a merge-gate bug.
+
+
+  Candidate resolutions — needs a design decision, do not pick one here:
+
+  (a) deliver a default protected-paths SSOT to scaffolded projects (inverts the
+  L0-only rule; needs an ADR amendment and a fleet-parity story);
+
+  (b) write a project floor at scaffold time derived from the same schema, so
+  the standalone file is generated rather than authored (keeps L0 as the schema
+  owner; needs a scaffolder hook and an upgrade path for existing projects);
+
+  (c) document the refusal as the intended contract for standalone checkouts (no
+  code change; the standalone project must pass --protected-paths explicitly or
+  merge through its own human review path).
+
+
+  Acceptance criteria:
+
+  - a standalone scaffolded project either has a documented, explicit contract
+  for the refusal, or a delivered floor that merge-gate.ts can read;
+
+  - the fleet (Projects/*) path is unchanged: root SSOT still selected and still
+  wins over a project-local copy;
+
+  - the root-wins rule remains intact, so no project can supply a laxer floor
+  for its own merge.
+status: backlog
+attempts: 0
+created_at: '2026-12-07T21:18:09.049+09:00'
+history:
+  - at: '2026-12-07T21:18:09.049+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:f81e6347cfc193f9bb7e9a5fbc1f0f50df841ed6b5028d5e00e9d5521a906fe6
