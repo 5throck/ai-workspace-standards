@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.26.0
+// @version 1.27.0
+// v1.27.0 (2026-12-07, T-20261206-003): `show` renders the stored `result` on any
+//          status (indented multi-line, matching the description/evidence
+//          precedent) so a non-done record — a `waiting` deferral is the
+//          motivating case — is readable without opening the YAML; `list` and
+//          `board` stay one-line. Absence prints nothing. Store-side partner:
+//          helpers/ticket-store.ts v1.28.0 persists a supplied result on any
+//          transition.
 // v1.26.0 (2026-12-06, merge of two deliveries): fleet-wide delegation filing,
 //          the change-request approval gate, ticket identity reconcile, and
 //          completion evidence now share one CLI. Note blocks for both sides
@@ -1291,6 +1298,14 @@ try {
           console.log(`     - ${first}`);
           for (const line of restLines) console.log(`       ${line}`);
         }
+      }
+      // v1.27.0 (T-20261206-003): render the stored `result` on any status so a
+      // non-done record (a `waiting` deferral, the motivating case) is readable
+      // without opening the YAML. Absence prints nothing; `list`/`board` stay
+      // one-line, matching the description/evidence precedent above.
+      if (typeof ticket.result === "string" && ticket.result.trim() !== "") {
+        console.log("   Result:");
+        for (const line of ticket.result.split("\n")) console.log(`     ${line}`);
       }
       console.log(`   Created: ${ticket.created_at}`);
       if (ticket.not_before) console.log(`   Not before: ${ticket.not_before}`);
