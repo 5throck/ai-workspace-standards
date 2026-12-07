@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: T-20261207-008
+kind: manual
+title: prompt-integrity exec-closure violation (scripts/merge-gate.ts)
+priority: urgent
+status: done
+attempts: 0
+created_at: '2026-12-07T09:50:05.307+09:00'
+history:
+  - at: '2026-12-07T09:50:05.307+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-07T09:52:30.508+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T09:52:30.534+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T09:52:30.560+09:00'
+    from: review
+    to: done
+result: merge-gate.ts registered in the runner exec allowlist
+error: null
+fingerprint: sha256:68d03e5f1e99f47037ed81ae1674a6f3e0f0a3fa403774f6c38a127d632e6d05
+evidence:
+  - bun scripts/verify-prompt-integrity.ts --exec-closure → exit 0

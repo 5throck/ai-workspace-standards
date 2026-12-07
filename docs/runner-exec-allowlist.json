@@ -15,6 +15,10 @@
       "reason": "fleet roster derivation for the wave steps (DEC-20261107-01)"
     },
     {
+      "path": "scripts/merge-gate.ts",
+      "reason": "billing-wall exception automation — runner v7 predicate item 5 (DEC-20261206-01): mechanical never-started evidence, account-scope assertion, compensation battery, author allowlist/fork refusal, cap and secrets scan; the governed path for exception merges"
+    },
+    {
       "path": "scripts/review-baseline.ts",
       "reason": "STEP E review battery (recorded-exit-code compensation battery runner)"
     },
