@@ -1,7 +1,7 @@
 ---
 title: Fleet Visibility Policy — Design
 spec: 2026-12-07-fleet-visibility-policy-design
-status: proposed
+status: implemented
 date: 2026-12-07
 author: architect
 owner: PM
@@ -62,7 +62,10 @@ policy is a real, applied decision that lost its paper trail, not a proposal.
 ## 2. The whitelist as measured today (2026-12-07)
 
 Membership is derived through `scripts/lib/fleet.ts`: every `Projects/co-*`
-directory minus the entries in `docs/fleet-membership.json` `excluded[]`. On
+directory minus the entries in `docs/fleet-membership.json` `excluded[]`, and minus
+any directory whose `.git` is a FILE — a linked git worktree or submodule checkout
+is never an independent project (`2026-12-07-fleet-worktree-exclusion-design`,
+`T-20261207-020`; the skip is reported, not silent). On
 2026-12-07 the workspace holds 17 `co-*` directories; `co-abap-plugin` is the
 excluded one, which leaves 16 members. The other three exclusions
 (`co-deck-worktrees`, `co-newbiz-worktrees`, `co-utility`) name directories that

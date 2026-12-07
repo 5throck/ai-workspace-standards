@@ -378,7 +378,9 @@ the skills it actually loaded into `memory/YYYY-MM-DD.md` under `## Skills Used`
 `bun scripts/skill-session-review.ts` (non-fatal), which classifies evidence
 into Observed Symptoms (taxonomy: `description_trigger_mismatch`,
 `missing_procedure`, `repeated_manual_intervention`, `outcome_failure`) and
-appends records to `memory/skill-review/YYYY-MM-DD.md`. The script generates
+writes one marker-keyed block per (date, branch) to
+`memory/skill-review/YYYY-MM-DD.md`; a re-run replaces its own block in place,
+so a repeat run produces no diff (ADR-0067 §Amendment 2026-12-07). The script generates
 **only** `observed_symptom` + `evidence` — observation and judgment are
 structurally separated.
 

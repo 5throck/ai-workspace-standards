@@ -122,6 +122,11 @@ answer aborts). Design decisions:
   (line 317): that precedent covers an optional continuation prompt,
   while this is a policy refusal — a scripted caller must be able to
   distinguish "refused by guard" from "completed".
+  *Superseded 2026-12-07 (`T-20261207-020`, upgrade-project v1.136.0): the
+  precedent itself now refuses with exit 1 — the missing-`template-version.txt`
+  decline prints an `ERROR:` line plus a no-write assurance instead of a bare
+  "Aborted." with status 0, so "success-shaped failure" no longer exists anywhere
+  in the engine. Design `2026-12-07-fleet-worktree-exclusion-design` §8.2.*
 - The prompt fires for both apply and dry-run runs. A dry-run against a
   wrong target produces plausible-looking output that misleads review;
   the point of the guard is to catch the wrong target before anything

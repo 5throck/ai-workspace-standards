@@ -2,7 +2,7 @@
 
 - **Spec id**: 2026-12-07-gemini-tier-mapping-refresh
 - **Date**: 2026-12-07
-- **Status**: approved (owner decision 2026-12-07; design only — implementation pending)
+- **Status**: implemented (owner decision 2026-12-07; landed in PR #2450 — the three Gemini rows are carbon / neon / hydrogen in `docs/workspace-schema.json`, both registry copies, the 17 managed tier blocks, the constitution and context prose, and the retired-id pins in `tests/unit/managed-block-parity.test.ts`)
 - **Owner decision**: tier mapping updated to the official Gemini 4 lineup (Carbon / Neon / Hydrogen), applied to L0 and the templates; the fleet receives it through `upgrade-project`.
 - **Affected**: `docs/workspace-schema.json` `models.{gemini,gemini-cli,antigravity}` + the two delivered registry copies; tier prose in root `AGENTS.md`, `GEMINI.md`, `templates/common/AGENTS.md`, `templates/common/GEMINI.md`, 16 `templates/co-*/AGENTS.md`; `CONSTITUTION.md` example literal; constitution/context/pm-schema prose; the Orca guide caveat; `tests/unit/managed-block-parity.test.ts`.
 - **Related**: `docs/designs/2026-11-28-tier-model-mapping-refresh-design.md` (prior refresh — kept `gemini-3.8-flash` as the low incumbent and did not evaluate Neon), `docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md` (Orca route table and refusal semantics), ADR-0114.

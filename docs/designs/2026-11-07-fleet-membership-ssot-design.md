@@ -91,6 +91,8 @@ Verified by grep over `origin/main` at `0c18b2f49` (2026-11-07). Classes: **(a) 
 
 **Decision**: a dedicated registry file `docs/fleet-membership.json`, L0-only, with the default rule *"every directory under `Projects/` whose name starts with `co-`"* minus explicit exclusions.
 
+> **Amendment (2026-12-07)**: the default rule gains one structural qualifier. A `Projects/co-*` directory whose `.git` is a **file** is a linked git worktree (or a submodule checkout) of another repository, so it is never a member: `scripts/lib/fleet.ts` v1.3.0 excludes it in the one shared derivation (`isLinkedWorktree()`, applied by both `listFleetProjects()` and `isFleetProjectPath()`), `fleet-list.ts` reports every skip on stderr, and the registry stays exclusion-only — a row naming a worktree would bless one directory name while the next `git worktree add` re-opens the class. Design [`2026-12-07-fleet-worktree-exclusion-design`](2026-12-07-fleet-worktree-exclusion-design.md) (`T-20261207-020`). The registry-exclusion and `co-*` naming rules are unchanged.
+
 **Options considered**:
 
 | Option | Pro | Con | Verdict |
@@ -217,7 +219,7 @@ The binding rule today is R19 of the daily fleet runner design (`docs/designs/20
 
 **WITH**:
 
-> Derive the project set by running `bun scripts/fleet-list.ts --json` — the fleet SSOT: `Projects/co-*` directories minus the exclusions recorded in `docs/fleet-membership.json`. Never hardcode the fleet count. Never fall back to a raw `Projects/co-*` glob, even as a fallback when the helper fails. If `scripts/fleet-list.ts` fails to run or the registry fails to load, STOP Phase II (project-resync) entirely, file one urgent ticket describing the failure, and continue with Phase I / Phase 1b only — do not guess membership.
+> Derive the project set by running `bun scripts/fleet-list.ts --json` — the fleet SSOT: `Projects/co-*` directories minus the exclusions recorded in `docs/fleet-membership.json`, and minus any linked worktree (a directory whose `.git` is a file; the helper reports each skip). Never hardcode the fleet count. Never fall back to a raw `Projects/co-*` glob, even as a fallback when the helper fails. If `scripts/fleet-list.ts` fails to run or the registry fails to load, STOP Phase II (project-resync) entirely, file one urgent ticket describing the failure, and continue with Phase I / Phase 1b only — do not guess membership.
 
 **Phase 1b (per-variant review, R43)** is unaffected: `templates/co-*` is L2-variant enumeration, not fleet membership.
 
