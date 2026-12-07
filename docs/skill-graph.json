@@ -8446,7 +8446,7 @@
         "templates/co-safety/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 6,
+        "sessions": 5,
         "last_used": "2026-12-07"
       }
     },
@@ -8926,7 +8926,7 @@
         "templates/common/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 6,
+        "sessions": 5,
         "last_used": "2026-12-07"
       }
     },
@@ -9401,8 +9401,8 @@
       "name": "promote-variant",
       "scope": "root",
       "capability": "promote-variant",
-      "content_hash": "80950bcc1dc1d265",
-      "version": "1.4.2",
+      "content_hash": "e7466a3f33b6f76d",
+      "version": "1.5.0",
       "mirrors": [
         "skills/promote-variant/SKILL.md",
         ".claude/skills/promote-variant/SKILL.md",
@@ -9618,7 +9618,7 @@
         ".hermes/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 6,
+        "sessions": 5,
         "last_used": "2026-12-07"
       }
     },

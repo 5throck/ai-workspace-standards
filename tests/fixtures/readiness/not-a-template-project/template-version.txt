@@ -1,0 +1,2 @@
+variant=not-a-template-fixture
+version=0.1.0

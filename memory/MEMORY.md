@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-08](2026-12-08.md) | chore(readiness): merge origin/main (pre-merge sync) |
 | [2026-12-07](2026-12-07.md) | chore: merge origin/main and renumber the adopted battery ticket to T-20261206-008 |
 | [2026-12-06](2026-12-06.md) | fix(co-work): bump ppt-master-adapter to 1.0.2 and align VERSION const |
 | [2026-12-06](2026-12-06.md) | feat: deliver Trail MCP and fleet backports |
@@ -18,8 +19,8 @@
 | [2026-12-02](2026-12-02.md) | fix(audit): accept hub-consumed skill scopes in skill-lifecycle-audit (U-20261201-001) |
 | [2026-12-01](2026-12-01.md) | docs(docs): workspace sync (1 file) |
 | [2026-12-01](2026-12-01.md) | chore(templates): workspace sync (36 files) |
-| [2026-11-30](2026-11-30.md) | feat(ticket-store): sanctioned mirror-store for fresh-worktree trains (T-20261129-028) |
-| [2026-11-30](2026-11-30.md) | fix(ticket-infra): EBUSY-resilient test teardown + .flock gitignore (T-20261129-026/029) |
+| 2026-11-30 | feat(ticket-store): sanctioned mirror-store for fresh-worktree trains (T-20261129-028) |
+| 2026-11-30 | fix(ticket-infra): EBUSY-resilient test teardown + .flock gitignore (T-20261129-026/029) |
 | 2026-11-29 | chore(governance): land U-20261128 upstream request batch (001-006) + skill-graph refresh |
 | 2026-11-29 | docs: approve external-LLM config design (2026-11-29 owner ruling, implementation deferred to T-20261129-001) |
 | 2026-11-28 | fix(lifecycle): fresh-scaffold staleness attribution — agent-lifecycle-audit v1.9.2 → v1.10.0 (spec 2026-11-27-fresh-scaffold-staleness-attribution-design) |

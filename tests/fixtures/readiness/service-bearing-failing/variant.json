@@ -1,0 +1,10 @@
+{
+  "name": "service-bearing-failing",
+  "description": "Fixture: a stable template that ships a stateful app but lacks backup/runbook/a11y evidence.",
+  "status": "stable",
+  "version": "1.0.0",
+  "agents": [{ "name": "pm", "file": "agents/pm.md" }],
+  "skills": [],
+  "country_config": { "profiles_dir": "docs/countries", "supported": [], "default": null },
+  "service_declarations": { "data_store": "sqlite" }
+}
