@@ -1,0 +1,62 @@
+schemaVersion: 1
+id: T-20261207-017
+kind: manual
+title: Guard both dev-sync memory arms against foreign-branch blocks
+priority: normal
+description: >-
+  Defect (measured live while landing T-20261207-010). scripts/dev-sync.ts
+  carries two branch-UNAWARE memory arms that can rewrite another branch's
+  block.
+
+
+  (1) Step 6.9 rewrites the summary of the FIRST block whose '## Session
+  Summary' line equals the step-1 message, with no branch-marker guard
+  (scripts/dev-sync.ts, step-6.9 summaryHeaderRe). Measured on PR #2463: it
+  rewrote pr/20261207-exec-closure-merge-gate's block (11 -> 12 files) instead
+  of the current branch's block.
+
+
+  (2) Step 2's legacy same-subject skip then suppresses the current branch's own
+  block, so the run settles with the wrong block updated and its own block
+  missing.
+
+
+  Consequence: a /sync can edit a landed block belonging to a different branch.
+  That is exactly the shape merge-gate.ts v1.3.0 deliberately keeps HELD for
+  human merge (its protected_path memory arm, Amendment 2026-12-07b 'same-branch
+  block replacement' row). The operator had to restore the foreign block by hand
+  and re-sync with an explicit message.
+
+
+  Proposed fix direction (design first; do NOT implement as part of filing this
+  ticket): both arms must key on the branch marker of the block they touch and
+  refuse or skip when the target block belongs to another branch; step 2 must
+  never suppress the current branch's own block.
+
+
+  Acceptance criteria:
+
+  - a fixture with two branches' blocks shows step 6.9 updating only its own
+  block;
+
+  - step 2 does not suppress its own block;
+
+  - a foreign-branch block is byte-identical after the run;
+
+  - the memory union gate stays green.
+
+
+  Evidence: PR #2463 and its report;
+  docs/designs/2026-12-07-protected-path-memory-carveout-design.md Amendment
+  2026-12-07b (measurement table: 21 foreign-marker removals over 200 merges, 0
+  self-marker removals).
+status: backlog
+attempts: 0
+created_at: '2026-12-07T17:40:52.417+09:00'
+history:
+  - at: '2026-12-07T17:40:52.417+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:0a7e87ae9b872059ffbb71f2322e8441e9c81789d985058d47654667f0ea592d
