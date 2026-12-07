@@ -155,5 +155,12 @@
     "scanRoots": [
       "playground/src"
     ]
+  },
+  "service_declarations": {
+    "ci_build": {
+      "reason": "The shared templates/common CI runs the documentation audit, dependency audit, secret scan, and unit tests, but no job builds the playground/ Vite app. Build and test commands are documented in docs/operations.md. The CI app-build gap is tracked in T-20261208-001."
+    },
+    "observability": "static",
+    "i18n": "Intentionally single-language English. The playground is a developer-facing design preview; product localization is per-project work owned by the i18n-specialist. See docs/accessibility.md section 6."
   }
 }
