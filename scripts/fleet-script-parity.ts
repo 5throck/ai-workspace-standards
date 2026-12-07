@@ -1,5 +1,29 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0
+// v1.3.0 (2026-12-07, T-20261206-008 — spec
+//          docs/designs/2026-12-07-common-script-delivery-gap-check-design.md):
+//          common-script DELIVERY GAPS become a first-class section. Measured
+//          2026-12-06: templates/common/scripts/battery.ts v1.2.0 reached 1 of
+//          17 fleet projects, so merge-gate's billing-wall fallback refused
+//          every project without it and the operator hand-copied the file per
+//          project. The parity `missing` row existed but was buried among
+//          behind/mismatch rows in a WARN-soak, exit-0 report. Now:
+//          • pure core `findMissingCommonScripts(commonScripts, projectScripts,
+//            project)` — sorted scripts-relative paths present canonical-side
+//            and absent project-side (one definition shared by the scan and the
+//            tests);
+//          • the gap candidate set is restricted to delivery obligations via
+//            the upgrade-policy SSOT (isDeliveryPolicy(resolveClaim(
+//            "scripts/<rel>"))): files parked in the common tree but claimed
+//            TEMPLATE_ONLY (e.g. scripts/propagation-map.json) are not
+//            obligations, so a correct fleet can reach zero gaps;
+//          • a dedicated `Common-script delivery gaps` section (grouped per
+//            script with the affected project list) and a `deliveryGaps` field
+//            in --json — always reported, never silent;
+//          • opt-in `--gate-missing` exits 1 while any gap exists. Default
+//            behavior (WARN-soak, exit 0) is unchanged: fork/mismatch/behind
+//            rows legitimately await the next upgrade wave; an undelivered
+//            L0+L1 script does not.
 // v1.2.0 (2026-11-10, spec docs/designs/2026-11-10-delivery-gating-hardening-design.md
 //          §4 Scope B + C-B — PR-1 of the DEC-20261110-04 rollout, T-20261110-010/-012):
 //          per-variant script sets + version-aware row classes + LOCAL-PATCH and
@@ -52,17 +76,20 @@
 //          in a project tree (variant hooks, project-only tests) are counted
 //          as informational, not drift.
 //
-// Usage: bun scripts/fleet-script-parity.ts [--json]
+// Usage: bun scripts/fleet-script-parity.ts [--json] [--gate-missing]
 //
-// Output: console tables + WARN summary line; always exits 0. `--json` prints
-// the structured form (summaries for both sections + non-match rows + the
-// flattened detail lines).
+// Output: console tables + WARN summary line + the common-script delivery-gap
+// section. Exits 0 (WARN-soak) unless `--gate-missing` is passed, which exits 1
+// while any delivery-claimed common script is absent from a fleet project.
+// `--json` prints the structured form (summaries for both sections + non-match
+// rows + the flattened detail lines + `deliveryGaps`).
 
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { listFleetProjects } from "./lib/fleet.ts";
 import { scanLocalPatches } from "./helpers/local-patch-scan.ts";
+import { isDeliveryPolicy, resolveClaim } from "./lib/upgrade-policy.ts";
 
 const CYAN = "\x1b[36m";
 const GREEN = "\x1b[32m";
@@ -245,6 +272,47 @@ export function findOrphanTests(canonical: Record<string, string>, observed: Rec
     if (orphanSubjectCandidates(f).some((s) => s in canonical)) out.push(f);
   }
   return out;
+}
+
+// ── delivery gaps (v1.3.0) ───────────────────────────────────────────────────
+
+/**
+ * Pure core: common-sourced scripts absent from one project tree.
+ *
+ * Both inputs are scripts-relative POSIX paths (the `listRelativeFiles`
+ * shape). Returns the missing paths, sorted — the canonical-side ordering the
+ * row reporter uses. `commonScripts` is expected to be pre-filtered to the
+ * delivery obligation set (see `deliveryObligations` in the CLI); this function
+ * itself makes no policy judgement.
+ */
+export function findMissingCommonScripts(
+  commonScripts: readonly string[],
+  projectScripts: readonly string[],
+): string[] {
+  const present = new Set(projectScripts);
+  return [...new Set(commonScripts.filter((s) => !present.has(s)))].sort();
+}
+
+/**
+ * Delivery-obligation filter for the common tree: a file parked under
+ * `templates/common/scripts/` is a gap obligation only when (a) it is an
+ * executable script and (b) the upgrade policy delivers it.
+ *
+ * (a) The check is about SCRIPTS (ADR-0036: `.ts`, plus the `.mjs`/`.cjs`/`.js`
+ * helpers); documentation and registry files in the tree (`README.md`,
+ * `README_ko.md`, `SCRIPTS.md`) are a docs concern, not a script-delivery gap.
+ * (b) `TEMPLATE_ONLY` files (e.g. `scripts/propagation-map.json`,
+ * `TEMPLATE_ONLY_FILES` in lib/upgrade-policy.ts) are template-side artifacts
+ * the scaffold removes; treating them as gaps would keep the gate red on a
+ * correct fleet. `resolveClaim` is the single claim SSOT (ADR-0073).
+ */
+const SCRIPT_EXTENSIONS = [".ts", ".mts", ".cts", ".mjs", ".cjs", ".js"];
+
+export function deliveryObligations(commonScripts: readonly string[]): string[] {
+  return commonScripts.filter(
+    (rel) =>
+      SCRIPT_EXTENSIONS.some((ext) => rel.endsWith(ext)) && isDeliveryPolicy(resolveClaim(`scripts/${rel}`).policy),
+  );
 }
 
 // ── pure core ────────────────────────────────────────────────────────────────
@@ -435,6 +503,10 @@ function main(): void {
       commonVersions[f] = meta.version;
     }
   }
+  // v1.3.0: delivery obligations only — a TEMPLATE_ONLY file parked in the
+  // common tree is not a delivery gap (docs/designs/2026-12-07-common-script-
+  // delivery-gap-check-design.md Decision 2).
+  const obligations = deliveryObligations(commonCanonicalFiles);
 
   const variantSets: Record<string, number> = {};
   interface RepoReport {
@@ -446,6 +518,8 @@ function main(): void {
   }
   const repoReports: RepoReport[] = [];
   const details: string[] = [];
+  /** v1.3.0 delivery gaps: scripts-relative path → affected project names. */
+  const gapProjects = new Map<string, string[]>();
 
   for (let i = 0; i < projects.length; i++) {
     const project = projects[i];
@@ -455,6 +529,13 @@ function main(): void {
     const commonObserved = observeTree(join(projectsDir, project, "scripts"), false);
     const commonPatches = localPatchIdMap(projectDir, "scripts/");
     const commonRows = treeRows(project, commonCanonical, commonVersions, commonObserved, commonPatches);
+    // v1.3.0: delivery gaps — delivery-claimed common scripts absent from the
+    // project tree (the T-20261206-008 class: battery.ts reached 1 of 17).
+    for (const script of findMissingCommonScripts(obligations, commonObserved.files)) {
+      const affected = gapProjects.get(script);
+      if (affected === undefined) gapProjects.set(script, [project]);
+      else affected.push(project);
+    }
     const commonOrphans = commonRows.filter((r) => r.status === "orphan-test").length;
     // extras = project-only files minus the orphan rows now surfaced as rows.
     const commonExtras = commonObserved.files.filter((f) => !(f in commonCanonical)).length - commonOrphans;
@@ -494,13 +575,23 @@ function main(): void {
   }
 
   const json = process.argv.includes("--json");
+  const gateMissing = process.argv.includes("--gate-missing");
+  const gapScripts = [...gapProjects.keys()].sort();
+  const gapCount = gapScripts.reduce((n, s) => n + (gapProjects.get(s)?.length ?? 0), 0);
+
   if (json) {
     console.log(
       JSON.stringify(
         {
           canonicalCount: commonCanonicalFiles.length,
+          obligationCount: obligations.length,
           variantSets,
           repos: repoReports,
+          deliveryGaps: gapScripts.map((script) => ({
+            script,
+            projectCount: gapProjects.get(script)?.length ?? 0,
+            projects: gapProjects.get(script) ?? [],
+          })),
           mismatchDetails: details,
         },
         null,
@@ -543,6 +634,34 @@ function main(): void {
       );
       for (const d of details) console.log(`  ${YELLOW}-${RESET} ${d}`);
     }
+
+    // v1.3.0 — delivery gaps: never silent, whatever the row-level noise above.
+    console.log("");
+    if (gapScripts.length === 0) {
+      console.log(
+        `${GREEN}[OK] delivery gaps: every one of the ${obligations.length} delivery-claimed common scripts is present in all ${projects.length} fleet projects.${RESET}`,
+      );
+    } else {
+      console.log(
+        `${YELLOW}[GAP] ${gapScripts.length} delivery-claimed common script(s) absent from the fleet (${gapCount} project gap(s)) — L0+L1 files that never reached a project:${RESET}`,
+      );
+      for (const script of gapScripts) {
+        const affected = gapProjects.get(script) ?? [];
+        console.log(
+          `  ${YELLOW}-${RESET} ${script} — ${affected.length}/${projects.length} projects missing: ${affected.join(", ")}`,
+        );
+      }
+      console.log(
+        `  ${CYAN}→ deliver via the upgrade wave or a targeted delivery PR; re-run with --gate-missing to gate on this set.${RESET}`,
+      );
+    }
+  }
+
+  if (gateMissing && gapScripts.length > 0) {
+    console.error(
+      `fleet-script-parity: FAIL — ${gapScripts.length} delivery-claimed common script(s) missing from the fleet (${gapCount} project gap(s)).`,
+    );
+    process.exit(1);
   }
   process.exit(0);
 }
