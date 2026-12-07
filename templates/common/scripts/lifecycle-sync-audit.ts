@@ -47,7 +47,15 @@
  *          governance-hook presence arm (lib/hook-dedupe.ts v1.3.0) — missing and
  *          matcher-mismatch findings report at ERROR level.
  *
- * @version 1.26.0
+ * @version 1.27.0
+ * v1.27.0 (2026-12-07, T-20261005-022 — spec
+ *          docs/designs/2026-12-07-stable-operational-readiness-design.md): Check X
+ *          INTENTIONAL_CROSS_REFS gains the three L0-only references the L1-delivered
+ *          validate-variant-readiness.ts carries by contract — upgrade-project,
+ *          validate-variant-claims, fleet-script-parity. The readiness profile is a
+ *          workspace-root operation; every command-backed row is existsSync-guarded
+ *          (hasWorkspaceScript) and SKIPs in an L1/project context, so the delivered
+ *          copy never executes an absent L0 script.
  * v1.24.2 (2026-12-05, CodeQL js/incomplete-sanitization): the registry-row version
  *          regex now escapes all regex metacharacters in registryVersion, not just dots.
  * v1.24.1 (2026-12-02, U-20261201-002 — spec
@@ -1604,6 +1612,9 @@ const INTENTIONAL_CROSS_REFS = new Set([
   "pre-commit:validate-templates", // pre-commit.ts: guarded by existsSync — skipped when L0 script absent
   "pre-commit:fix-script-versions", // pre-commit.ts: guarded by existsSync — string in error hint only
   "verify-skills:upgrade-project", // verify-skills.ts: warning string mention only
+  "validate-variant-readiness:upgrade-project", // L0-workflow coordination; existsSync-guarded SKIP in L1/project contexts (T-20261005-022)
+  "validate-variant-readiness:validate-variant-claims", // L0-workflow coordination; existsSync-guarded SKIP in L1/project contexts (T-20261005-022)
+  "validate-variant-readiness:fleet-script-parity", // L0-workflow coordination; the row runs the FLEET checkout's own script, absent in projects (T-20261005-022)
   "upgrade-project:helpers/write-scripts-snapshot", // upgrade-project.ts: post-upgrade snapshot regeneration spawns the L0-only helper behind an existsSync guard (T-20261011-014 landing)
   "audit:spec-register", // audit.ts: string mention in warning message only (--spec-check mode)
   "audit:upgrade-project",

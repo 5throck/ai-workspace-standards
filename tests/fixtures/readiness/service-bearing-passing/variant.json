@@ -1,0 +1,20 @@
+{
+  "name": "service-bearing-passing",
+  "description": "Fixture: a stable template that ships a web app and passes the service section.",
+  "status": "stable",
+  "version": "1.0.0",
+  "agents": [{ "name": "pm", "file": "agents/pm.md" }],
+  "skills": [],
+  "country_config": { "profiles_dir": "docs/countries", "supported": [], "default": null },
+  "service_declarations": {
+    "ci_security": "root CI runs the dependency audit and secret scan for every scaffolded project",
+    "ci_build": "the app is built by the consuming project's CI (vite build)",
+    "rollback": "redeploy the previous image tag; documented in docs/operations.md",
+    "data_store": "none",
+    "stateless_reason": "static client-only app, no server or database",
+    "observability": "static",
+    "a11y": "records under docs/reports/ are produced per client engagement",
+    "i18n": "English-only UI for this fixture",
+    "third_party": "THIRD_PARTY_NOTICES.md"
+  }
+}

@@ -1,0 +1,7 @@
+# failing-variant
+
+<!-- VARIANT-AGENTS-START -->
+| Agent | Role |
+|-------|------|
+| pm | Product manager |
+<!-- VARIANT-AGENTS-END -->

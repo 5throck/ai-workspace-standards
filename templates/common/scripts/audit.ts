@@ -1,4 +1,12 @@
-// @version 2.78.0
+// @version 2.79.0
+// v2.79.0 (2026-12-07, T-20261005-022, spec docs/designs/2026-12-07-stable-operational-readiness-design.md
+//          §Scope C; ADR-0099 Amendment 1): workspace service readiness is now
+//          reported in the root audit chain. The check runs
+//          validate-variant-readiness.ts --workspace-service --all --json over
+//          services/* and prints PASS/NOT-READY per service with the failing
+//          criterion ids. Report-only: a service FAIL is a WARN (never gates
+//          /sync) until the service audit reaches 0 FAIL — the promotion
+//          condition is stated in the design.
 // v2.78.0 (2026-12-07, T-20261207-006, spec docs/designs/2026-12-07-record-gate-hardening-design.md):
 //          two spec-check arms close record-keeping blind spots the 2026-12-07
 //          governance-record audit found under a green battery. Check 7 — stale
@@ -4695,6 +4703,58 @@ if (IS_WORKSPACE_ROOT) {
     }
   } else {
     Skip("L0↔L1 mirror parity early signal skipped (scripts/ or skills/ mirror trees not present in this checkout)");
+  }
+}
+
+// ── Workspace service readiness (report-only) ───────────────────────────────
+// ADR-0099 Amendment 1 / design 2026-12-07-stable-operational-readiness §Scope C:
+// the workspace's own service (services/*, ADR-0092) gets the same operational
+// verdict as a template. Report-only at the root: a FAIL is a WARN, not a /sync
+// gate, because the service is currently short of a runbook/backup policy and a
+// hard gate would block unrelated landings. Flip this Warn to Fail once the
+// service audit brings it to 0 FAIL.
+{
+  const servicesRoot = "services";
+  const hasService =
+    fs.existsSync(servicesRoot) &&
+    fs.statSync(servicesRoot).isDirectory() &&
+    fs.readdirSync(servicesRoot, { withFileTypes: true }).some((e) => e.isDirectory());
+  if (!hasService) {
+    Skip("Workspace service readiness: services/ has no service directories");
+  } else {
+    const res = spawnSync("bun", ["scripts/validate-variant-readiness.ts", "--workspace-service", "--all", "--json"], {
+      encoding: "utf-8",
+    });
+    try {
+      const parsed = JSON.parse(res.stdout || "{}") as {
+        reports?: Array<{
+          name: string;
+          counts: { pass: number; fail: number; skip: number };
+          criteria: Array<{ id: string; status: string }>;
+        }>;
+      };
+      const reports = parsed.reports ?? [];
+      if (reports.length === 0) {
+        Skip("Workspace service readiness: no service reports produced");
+      }
+      for (const rep of reports) {
+        const failing = rep.criteria.filter((c) => c.status === "FAIL");
+        if (failing.length === 0) {
+          Pass(`Workspace service readiness (${rep.name}): READY (${rep.counts.pass} pass, ${rep.counts.skip} skip)`);
+        } else {
+          Warn(
+            `Workspace service readiness (${rep.name}): NOT-READY — ${failing.length} FAIL (${failing
+              .slice(0, 5)
+              .map((c) => c.id)
+              .join(
+                ", ",
+              )}) — report-only, does not gate /sync; run: bun scripts/validate-variant-readiness.ts --workspace-service ${rep.name}`,
+          );
+        }
+      }
+    } catch {
+      Warn("Workspace service readiness: report could not be parsed (report-only, does not gate)");
+    }
   }
 }
 
