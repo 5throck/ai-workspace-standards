@@ -1,33 +1,26 @@
 schemaVersion: 1
 id: T-20261207-008
 kind: manual
-title: >-
-  Deliver scripts/delegate.ts (v1.2.0) and scripts/merge-gate.ts (v1.0.3) to the
-  fleet — the new fleet-script-parity delivery-gap gate reports both undelivered
-  (T-20261206-008 follow-up)
-priority: normal
-description: >-
-  Found by the new common-script delivery-gap check added in T-20261206-008
-  (scripts/fleet-script-parity.ts v1.3.0, --gate-missing). Measured 2026-12-07
-  after the battery.ts targeted delivery: delegate.ts (L0+L1, SCRIPTS.md v1.2.0)
-  is absent from 16/16 fleet members; merge-gate.ts (L0+L1, v1.0.3) is absent
-  from 14/16 (only co-newbiz and co-security carry it). Both are the same class
-  of gap as battery.ts: an L0+L1 layer move in the 0.33.0 window that the
-  upgrade did not deliver. Consequence: every billing-wall merge must run
-  merge-gate.ts from a workspace-root checkout with --project, and scripts that
-  call delegate.ts in a project cannot run. Expected action: targeted delivery
-  (byte copy of templates/common/scripts/<name> plus its SCRIPTS.md row) to the
-  clean fleet members, or confirm the next upgrade wave delivers both, then
-  re-run 'bun scripts/fleet-script-parity.ts --gate-missing' to zero for these
-  scripts. Refs:
-  docs/designs/2026-12-07-common-script-delivery-gap-check-design.md.
-status: backlog
+title: prompt-integrity exec-closure violation (scripts/merge-gate.ts)
+priority: urgent
+status: done
 attempts: 0
-created_at: '2026-12-07T10:45:59.841+09:00'
+created_at: '2026-12-07T09:50:05.307+09:00'
 history:
-  - at: '2026-12-07T10:45:59.841+09:00'
+  - at: '2026-12-07T09:50:05.307+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T09:52:30.508+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T09:52:30.534+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T09:52:30.560+09:00'
+    from: review
+    to: done
+result: merge-gate.ts registered in the runner exec allowlist
 error: null
-fingerprint: sha256:d317706f0b8666fbaa65c7076424bb3dc40b65ae004a65127d6c09308d18191e
+fingerprint: sha256:68d03e5f1e99f47037ed81ae1674a6f3e0f0a3fa403774f6c38a127d632e6d05
+evidence:
+  - bun scripts/verify-prompt-integrity.ts --exec-closure → exit 0
