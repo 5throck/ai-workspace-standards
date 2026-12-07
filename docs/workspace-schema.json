@@ -41,18 +41,18 @@
     },
     "gemini": {
       "high": "gemini-4-carbon",
-      "medium": "gemini-4-hydrogen",
-      "low": "gemini-3.8-flash"
+      "medium": "gemini-4-neon",
+      "low": "gemini-4-hydrogen"
     },
     "antigravity": {
       "high": "gemini-4-carbon",
-      "medium": "gemini-4-hydrogen",
-      "low": "gemini-3.8-flash"
+      "medium": "gemini-4-neon",
+      "low": "gemini-4-hydrogen"
     },
     "gemini-cli": {
       "high": "gemini-4-carbon",
-      "medium": "gemini-4-hydrogen",
-      "low": "gemini-3.8-flash"
+      "medium": "gemini-4-neon",
+      "low": "gemini-4-hydrogen"
     },
     "codex": {
       "high": "gpt-6.2-sol",

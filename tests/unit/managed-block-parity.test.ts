@@ -164,8 +164,15 @@ describe('real-tree invariant: the T-009 data fix is at parity', () => {
     expect(tierList).toContain('claude-opus-5-5');
     expect(tierList).toContain('claude-sonnet-5-5');
     expect(tierList).toContain('claude-haiku-5-5');
+    // 2026-12-07 Gemini tier refresh (spec
+    // docs/designs/2026-12-07-gemini-tier-mapping-refresh-design.md): the
+    // Gemini 4 lineup now fills all three slots — carbon (high) / neon
+    // (medium) / hydrogen (low) — and gemini-3.8-flash is retired from the
+    // tier mapping.
     expect(tierList).toContain('gemini-4-carbon');
+    expect(tierList).toContain('gemini-4-neon');
     expect(tierList).toContain('gemini-4-hydrogen');
+    expect(tierList).not.toMatch(/gemini-3\.8-flash/);
     expect(tierList).toContain('glm-5.4');
     expect(tierList).toContain('glm-5.3-flash');
     expect(tierList).toContain('deepseek-v4-pro');

@@ -153,8 +153,8 @@ as the platform name.
 
 ### Antigravity refuses a tier its catalog lacks
 
-The registry maps `antigravity` to `gemini-4-carbon` (high), `gemini-4-hydrogen` (medium) and
-`gemini-3.8-flash` (low). An account whose catalog lists fewer models gets a refusal, not a
+The registry maps `antigravity` to `gemini-4-carbon` (high), `gemini-4-neon` (medium) and
+`gemini-4-hydrogen` (low). An account whose catalog lists fewer models gets a refusal, not a
 substitute:
 
 ```
@@ -162,6 +162,11 @@ substitute:
 account's catalog (orca agent models --agent antigravity). Available: gemini-4-hydrogen …
 Re-run with --allow-lower to run gemini-4-hydrogen at effort high (recorded as degraded).
 ```
+
+This host's Antigravity catalog lists only `gemini-4-hydrogen`. The `antigravity` route therefore
+refuses **high** (`gemini-4-carbon`) and **medium** (`gemini-4-neon`) on this account, and it runs
+**low** (`gemini-4-hydrogen`) without complaint. This is the designed behaviour: the registry
+records intent, and the wrapper refuses a tier the catalog lacks instead of substituting.
 
 No lower model stands in for a higher tier, and no effort level stands in for a missing model: a
 `high` tier asserts a specific model, and `--effort` cannot change which model runs. `--allow-lower`

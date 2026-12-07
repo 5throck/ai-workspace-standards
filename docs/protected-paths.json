@@ -32,7 +32,7 @@
     "pathPattern": "memory/YYYY-MM-DD.md",
     "requiredShape": {
       "purelyAdditive": "no removed lines, no file deletion, no rename",
-      "appendOnly": "single contiguous hunk, additions at end of file; no context lines after the first added line",
+      "appendOnly": "one contiguous added block: at end of file, or mid-file only when the block ends with its own --- separator (no block fusion)",
       "ownBranchMarker": "first content line is <!-- dev-sync:session branch=<PR head ref> -->",
       "sessionSummary": "the added block contains a ## Session Summary heading"
     },

@@ -278,6 +278,14 @@ describe('moveTicket', () => {
     expect(done.status).toBe('done');
     expect(done.result).toBeNull();
   });
+
+  test('persists a supplied result on a non-done transition (v1.28.0, T-20261206-003 deferral record)', () => {
+    const t = createTicket(dir, { kind: 'manual', title: 'x', priority: 'normal' });
+    const waiting = moveTicket(dir, t.id, 'waiting', { force: false, result: 'deferred to 2026-12-13' });
+    expect(waiting.status).toBe('waiting');
+    expect(waiting.result).toBe('deferred to 2026-12-13');
+    expect(readTicket(dir, t.id).result).toBe('deferred to 2026-12-13');
+  });
 });
 
 describe('nextServiceTicket', () => {
