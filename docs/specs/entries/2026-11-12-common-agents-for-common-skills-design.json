@@ -6,5 +6,5 @@
   "source": "manual",
   "created": "2026-11-12",
   "last_updated": "2026-12-07",
-  "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): D1-D4 landed (common agents, i18n ownership retarget). Residual Q3-Q6 defaults remain unratified and are tracked by the governance ticket filed with this change."
+  "review_notes": "implemented 2026-12-07 (audit 2026-11-01..2026-12-07): D1-D4 landed (common agents, i18n ownership retarget). Q3-Q6 decided 2026-12-07 by the PM under ADR-0080 (DEC-20261207-03; T-20261207-005): all four ratified as proposed, matching the shipped state (Q3 Medium for all three; Q4 public-data-analyst pruned from non-KR scaffolds; Q5 variant agents left untouched; Q6 records at root plus templates copy, generated roster only). No implementation ticket follows."
 }
