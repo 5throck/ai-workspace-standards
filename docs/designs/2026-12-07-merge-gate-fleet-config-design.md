@@ -4,7 +4,7 @@
 - **Status:** Implemented
 - **Date:** 2026-12-07
 - **Scope:** `scripts/merge-gate.ts` (delivered L0+L1), `templates/common/scripts/merge-gate.ts`, `tests/unit/merge-gate.test.ts`, `SCRIPTS.md`; no policy change to `docs/protected-paths.json`
-- **Related:** `T-20261207-011`; `docs/designs/2026-12-07-protected-path-memory-carveout-design.md`; ADR-0105 Decision 2
+- **Related:** `T-20261207-011`; `T-20261207-021` (standalone ruling); `docs/designs/2026-12-07-protected-path-memory-carveout-design.md`; ADR-0105 Decision 2
 
 ## Summary
 
@@ -109,8 +109,44 @@ complete an unattended merge without a project-owned floor file or an explicit
 `--protected-paths` override. Options are a delivered default SSOT for standalone
 scaffolds, a per-project floor file written at scaffold time, or an explicit
 "no floor in this checkout" refusal contract that callers document. Recorded here as this
-design's residual and reported to the PM, which owns the decision and the ticket; nothing
-in this change alters the behaviour either way.
+design's residual and reported to the PM, which owns the decision and the ticket. The PM's
+ruling landed 2026-12-08 as §Standalone ruling below: option (c), the explicit contract.
+
+## Standalone ruling (2026-12-08, T-20261207-021)
+
+**Ruling: option (c) — the standalone refusal is the intended contract; make it explicit and point at the escape.** No default floor is delivered and no floor is generated at scaffold time.
+
+### Evidence
+
+- The root SSOT's entries are workspace authority, not project files: `CONSTITUTION.md`, `docs/adr/**`, `docs/governance/**`, `docs/fleet-membership.json`, `prompts.manifest.json`, and the runner/gate scripts (`scripts/ticket.ts`, `run-manifest.ts`, `stop-gate.ts`, `battery.ts`, `contained-run.ts`, `dev-sync.ts`, `audit.ts`, `protected-paths.json`). Most do not exist in a scaffolded project.
+- A scaffolded project does own guardrails worth holding: `AGENTS.md`, `.github/workflows/**`, `.githooks/**`, `scripts/hooks/**`, and `scripts/audit.ts` / `dev-sync.ts`. That fact makes a project floor *meaningful*, but it does not make a **delivered default** correct — the gate already reads `<project>/docs/protected-paths.json` whenever the project supplies one. A project that wants the floor authors it; there is no need to ship one.
+
+### Why the alternatives lose
+
+- **(a) deliver a default SSOT to scaffolds — rejected.** A byte copy of `docs/protected-paths.json` protects workspace files a client project does not have, so most entries are inert and the rest imply a workspace relation the project does not have. It also contradicts the file's own L0-only header, and would need an ADR amendment plus a fleet-parity story for a floor no project asked for.
+- **(b) generate a project floor from "the same schema" — rejected.** There is no protected-paths schema to derive from: `docs/workspace-schema.json` has no `protectedPaths` key; the JSON file itself is the SSOT. Generating one therefore means hand-authoring a second floor template, adding a scaffolder hook and an upgrade path, and accepting a self-owned floor that drifts from the root without the root-wins pin that protects `Projects/*`. That is materially more machinery than the ticket, and it weakens the single-source story to buy a default the opt-in file already provides.
+- **(c) document the refusal as the contract and make the failure actionable — accepted.** The refusal is already fail-closed and correct; the defect was its silence about *which* shape failed and what to do. The escape is real and already implemented: `--protected-paths <path>` (or authoring `<project>/docs/protected-paths.json`).
+
+The trust argument is the deciding one. A `Projects/*` member is pinned to the root floor by root-wins, so it cannot lower its own gate. A standalone project has no external authority; any floor it carries is self-owned, so the honest posture is an explicit opt-in by the operator, not a seeded file that looks authoritative while the project can edit it.
+
+### Implementation
+
+`scripts/merge-gate.ts` v1.4.0 (`templates/common/scripts/merge-gate.ts` byte-identical). When the config is missing the refusal keeps `protected_path_config_unreadable` and the attempted path, and adds:
+
+- `protected_paths_config_missing_hint:standalone_checkout:no_project_floor`
+  (or `fleet_member:workspace_root_ssot_missing` / `explicit_override:file_missing`);
+- `protected_paths_config_missing_escape:--protected-paths <path> …`;
+- `protected_paths_config_missing_consequence:no merge under the billing wall until a readable protected-path floor is supplied`;
+- `protected_paths_config_missing_runbook:` this design and the project `docs/context.md` merge-gate paragraph.
+
+`ProtectedEvaluation.source` carries the resolved shape so the hint is shape-specific. The delivered `templates/common/docs/context.md` paragraph now tells a standalone operator exactly what to do under the wall.
+
+### Tests
+
+- Standalone missing config: refusal names the runbook, `--protected-paths`, and the consequence (unit + CLI).
+- `--protected-paths` override succeeds: a standalone checkout with no local file reaches `BILLING_WALL` and exit 0 once an override floor is supplied (CLI).
+- Fleet path unchanged: a `Projects/*` member still resolves the root SSOT, root still wins, and a missing root names the workspace-root escape (not the standalone one).
+- `protectedConfigMissingDetails` returns nothing for non-missing errors.
 
 ## Acceptance Criteria
 
@@ -120,5 +156,8 @@ in this change alters the behaviour either way.
 - [x] `--protected-paths` override works and fails closed.
 - [x] Every refusal names the attempted path.
 - [x] Root wins over project-local for `Projects/*`.
-- [x] `bun test tests/unit/merge-gate.test.ts` green (52/52).
+- [x] A standalone missing-config refusal names the standalone case, the escape,
+      and the consequence (T-20261207-021).
+- [x] `--protected-paths` makes a standalone checkout mergeable under the wall.
+- [x] `bun test tests/unit/merge-gate.test.ts` green.
 - [x] `audit.ts`, `typecheck.ts`, `verify-scripts.ts --verify` green.

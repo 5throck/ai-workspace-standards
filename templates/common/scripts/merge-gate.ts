@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.3.0
+ * @version 1.4.0
+ * v1.4.0 (2026-12-08, T-20261207-021 — spec docs/designs/2026-12-07-merge-gate-fleet-config-design.md §Standalone ruling): the missing-config refusal now names the shape it failed on and the exact escape. A standalone scaffolded checkout ships no protected-path floor by design (the SSOT is L0-only and protects workspace authority files, not project files), so `protected_paths_config_missing` is the intended contract, not a bug: the refusal now says `standalone_checkout:no_project_floor`, points at `--protected-paths <path>` (or authoring `<project>/docs/protected-paths.json`), and states the consequence — no merge under the billing wall until a readable floor is supplied. A `Projects/*` member whose workspace-root SSOT is missing, and an unreadable explicit override, get shape-specific escapes too. No verdict, resolution, or env-skip change.
  * v1.3.0 (2026-12-07, T-20261207-010 — ADR-0105 Decision 2 Amendment 2026-12-07 §5, spec docs/designs/2026-12-07-protected-path-memory-carveout-design.md §Amendment 2026-12-07b): the carve-out admits the two remaining MACHINE-WRITTEN additive shapes and refuses the one that rewrites landed history. (a) `memory/skill-review/YYYY-MM-DD.md` is admitted when the diff is purely additive and the added block is the generator's own block — heading `# Skill Session Review — <file date>` plus the `scripts/skill-session-review.ts vX.Y.Z` attribution line and a `## Summary` section (step 3.96c writes this file append-only). (b) `--fix-structure` separator repairs are admitted when the diff adds nothing but `---` lines, each immediately before a `## Session Summary` heading, with no other line changed. A file may carry both shapes at once (the live PR shape: a repair in an early hunk and the branch's own appended block at EOF). The same-branch BLOCK REPLACEMENT stays held, on evidence: `gh pr diff` is a merge-base diff, so a removal inside a dated log can only touch content that already exists on the base branch — a landed block (last 200 first-parent merges: 0 PRs removed their own marker, 21 removed a foreign one). Admitting it would let an agent rewrite landed session history in a PR it merges itself. Fail-closed throughout: a foreign session marker inside the additions refuses, an unclassifiable added run refuses, and every rule from v1.2.0 is unchanged.
  * v1.2.0 (2026-12-07, T-20261207-011 — observed live on all 14 private fleet repos): `loadProtectedPaths()` hardcoded `<project>/docs/protected-paths.json`, but that file is L0-only by its own header and is never delivered to a fleet checkout, so `--project Projects/<p>` refused every member with `protected_paths_config_missing`. The config is now RESOLVED, not assumed: `detectWorkspaceRoot()` (the existing helper) walks up from `--project` to the workspace root; when the project is a `Projects/*` member the ROOT `docs/protected-paths.json` is the single source and wins over any project-local copy (a project can never supply a laxer floor), while a standalone checkout keeps its local file. A new explicit `--protected-paths <path>` override is honoured for both shapes and REFUSED when unreadable/unparseable. Every failure names the path it tried. No verdict arm changed; no environment-variable skip path was added.
  * v1.1.1 (2026-12-07, T-20261207-007 follow-up — live observation on open runner PRs #2443/#2445): `/sync` appends a branch's session block at EOF, but a `git merge origin/main` can place that block BETWEEN two pre-existing blocks. The v1.1.0 predicate demanded additions at the tail of the hunk and refused that purely additive shape. An interior block is now permitted when its last non-empty added line is its own `---` separator (it stays a separate segment); an unterminated interior block still refuses (`interior_insertion_unterminated`) because it fuses two session blocks into one segment — the memory union gate's [fused-heading] defect. No other rule changed.
@@ -78,7 +79,10 @@
  *   Protected-path config resolution: `--project` is walked up to the workspace
  *   root (detectWorkspaceRoot); a `Projects/*` member reads the ROOT
  *   `docs/protected-paths.json`, which wins over any project-local copy, and a
- *   standalone checkout reads `<project>/docs/protected-paths.json`.
+ *   standalone checkout reads `<project>/docs/protected-paths.json`. The SSOT is
+ *   L0-only and is NOT delivered to scaffolds, so a standalone checkout with no
+ *   project floor refuses every merge (documented contract, T-20261207-021):
+ *   supply `--protected-paths <path>` or author the project file.
  *   `--protected-paths <path>` overrides both shapes explicitly; an unreadable
  *   or unparseable override refuses. `--diff-file` replaces the live
  *   `gh pr diff` call so the carve-out can be exercised offline.
@@ -250,6 +254,8 @@ export type ProtectedEvaluation = {
   config: ProtectedPathsConfig | null;
   /** Why the config is null — surfaced as a refusal detail. */
   configError?: string;
+  /** Which shape resolved the config; lets a missing-config refusal name the escape. */
+  source?: ProtectedPathsSource;
   /** Unified diff for the PR, or null when unavailable. */
   diff: string | null;
   /** PR head branch — the only branch whose session block the carve-out accepts. */
@@ -722,6 +728,39 @@ export function evaluateSkillReviewAppend(file: DiffFile, path: string): { allow
 }
 
 /**
+ * Actionable refusal detail for a missing protected-path config. The arm is
+ * fail-closed: with no readable floor the gate never merges. The refusal must
+ * therefore say which shape failed and how to supply a floor. A standalone
+ * scaffolded checkout is the documented contract (design
+ * `2026-12-07-merge-gate-fleet-config-design.md` §Standalone ruling,
+ * T-20261207-021): the SSOT is L0-only and is not delivered, so the operator
+ * supplies a project floor or points the gate at one.
+ */
+export function protectedConfigMissingDetails(error: string, source?: ProtectedPathsSource): string[] {
+  if (!error.startsWith("protected_paths_config_missing")) return [];
+  const shape =
+    source === "project"
+      ? "standalone_checkout:no_project_floor"
+      : source === "root"
+        ? "fleet_member:workspace_root_ssot_missing"
+        : source === "override"
+          ? "explicit_override:file_missing"
+          : "protected_paths:no_readable_config";
+  const escape =
+    source === "root"
+      ? "restore the workspace-root docs/protected-paths.json or pass --protected-paths <path>"
+      : source === "override"
+        ? "pass a readable --protected-paths <path> JSON file carrying a protectedPaths array"
+        : "pass --protected-paths <path> or author <project>/docs/protected-paths.json";
+  return [
+    `protected_paths_config_missing_hint:${shape}`,
+    `protected_paths_config_missing_escape:${escape}`,
+    "protected_paths_config_missing_consequence:no merge under the billing wall until a readable protected-path floor is supplied",
+    "protected_paths_config_missing_runbook:docs/context.md merge-gate paragraph; docs/designs/2026-12-07-merge-gate-fleet-config-design.md",
+  ];
+}
+
+/**
  * Evaluate the protected-path floor over the PR's changed files.
  * Deterministic: violations are reported in sorted path order.
  */
@@ -729,9 +768,10 @@ export function evaluateProtectedPaths(evaluation: ProtectedEvaluation, changedP
   const detail: string[] = [];
   const carveOuts: string[] = [];
   if (!evaluation.config) {
+    const error = evaluation.configError ?? "protected_paths_config_missing";
     return {
       refusal: "protected_path_config_unreadable",
-      detail: [evaluation.configError ?? "protected_paths_config_missing"],
+      detail: [error, ...protectedConfigMissingDetails(error, evaluation.source)],
       carveOuts,
     };
   }
@@ -1119,6 +1159,7 @@ function main(): void {
   const protectedEvaluation: ProtectedEvaluation = {
     config: loadedPolicy.config,
     configError: loadedPolicy.error,
+    source: loadedPolicy.source,
     diff: prDiff,
     headRefName: prJson.headRefName ?? "",
   };

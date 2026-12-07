@@ -64,13 +64,52 @@ description: >-
 
   - the root-wins rule remains intact, so no project can supply a laxer floor
   for its own merge.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-07T21:18:09.049+09:00'
 history:
   - at: '2026-12-07T21:18:09.049+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-08T07:27:47.257+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-08T07:27:47.290+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-08T07:27:52.141+09:00'
+    from: review
+    to: done
+result: >-
+  Ruling: option (c) — the standalone refusal is the intended contract, made
+  explicit and actionable. Rationale: docs/protected-paths.json lists workspace
+  authority files (CONSTITUTION.md, docs/adr, docs/governance, fleet-membership,
+  runner scripts), which a scaffolded project does not own, so a delivered copy
+  is inert/misleading (a); there is no protected-paths schema to generate from,
+  and a seeded self-owned floor would drift without root-wins while adding a
+  scaffolder hook and upgrade path (b); the gate already reads a
+  project-authored docs/protected-paths.json and accepts --protected-paths
+  <path>, so the honest fix is to say so (c). merge-gate.ts v1.4.0 keeps the
+  fail-closed refusal and adds shape-specific hint, escape, consequence, and
+  runbook detail (standalone_checkout:no_project_floor;
+  fleet_member:workspace_root_ssot_missing; explicit_override:file_missing). A
+  standalone checkout still cannot merge under the billing wall until a floor is
+  supplied, and the refusal now says exactly that.
 error: null
 fingerprint: sha256:f81e6347cfc193f9bb7e9a5fbc1f0f50df841ed6b5028d5e00e9d5521a906fe6
+evidence:
+  - >-
+    scripts/merge-gate.ts v1.4.0 + templates/common mirror: missing-config
+    refusal names shape/escape/consequence/runbook; ProtectedEvaluation.source
+    wired
+  - >-
+    tests/unit/merge-gate.test.ts: 71 pass — standalone hint (unit+CLI),
+    override reaches BILLING_WALL exit 0, fleet root unchanged, non-missing
+    errors silent
+  - >-
+    bun scripts/audit.ts, bun scripts/typecheck.ts, bun
+    scripts/verify-scripts.ts --verify all green
+  - >-
+    docs/designs/2026-12-07-merge-gate-fleet-config-design.md §Standalone
+    ruling; templates/common/docs/context.md 2.28 tells a project operator the
+    escape and consequence
