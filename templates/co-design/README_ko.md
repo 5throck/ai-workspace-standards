@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: 3798c4374a204c4061422095ea3dba49f392119a8f531d33a1a63d3da2beb1f4
+translated_from_hash: fd418d630ae97a3c60c1a32ffa2f9e2e14dd64a76567065f6e198f4c1ad4f811
 lang: ko
 lang_reason: source-material
 ---
@@ -8,7 +8,7 @@ lang_reason: source-material
 # co-design
 
 > **언어**: [English](README.md) · **한국어**
-> **상태**: ✅ Stable — v1.0.0
+> **상태**: ✅ Stable — v1.0.1
 > UI/UX 디자인, 디자인 시스템, 프로토타이핑 및 디자인 핸드오프를 위한 디자인/UX 워크플로 변형입니다. 시각 디자인, 서비스 디자인, UX 리서치, 프로토타이핑을 다루는 전문 디자인 에이전트를 포함합니다.
 
 ## 개요

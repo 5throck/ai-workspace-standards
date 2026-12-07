@@ -30,11 +30,12 @@
       "migration_guides": []
     },
     "co-design": {
-      "latest": "1.0.0",
-      "released": "2026-05-28",
+      "latest": "1.0.1",
+      "released": "2026-12-08",
       "status": "stable",
       "changelog": [
-        "2026-06-20: added agent_manifest block + skills[] registration (service-design, ui-ux-design-intelligence); storyteller.md upgraded (tier fix, Gap Analysis, examples, last_updated)"
+        "2026-06-20: added agent_manifest block + skills[] registration (service-design, ui-ux-design-intelligence); storyteller.md upgraded (tier fix, Gap Analysis, examples, last_updated)",
+        "2026-12-08: tokens.json interactive-state layer completed — button/card/input/modal/table radius and padding values aligned to the project's 2026-11-29 ladder (button radius md + padding md/lg, card radius lg + padding lg, input radius md, modal radius lg + padding xl, table padding md); legacy component.input.padding retained for the playground; no token additions or removals"
       ],
       "security_advisories": [],
       "migration_guides": []
