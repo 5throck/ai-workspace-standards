@@ -189,19 +189,14 @@ describe('readLivePrompt — WAL-safe read path (v1.2.0, T-20261207-018)', () =>
 
   test('(a) a WAL-mode store with NO -wal/-shm sidecars verifies successfully and yields match', () => {
     const fx = makeFixture({ wal: {}, manifestEntries: [{ id: RUNNER_ID, sha256: sha256Text(LIVE_PROMPT) }] });
-    // Precondition of the defect: WAL-flagged database, no sidecars.
+    // Precondition of the defect: a header-WAL database with no sidecars (the
+    // state of the live store at 06:00). Bytes 18/19 == 2 is SQLite's WAL marker
+    // in the database header — read directly so the assertion itself cannot
+    // create a sidecar or depend on the driver's read-only open behaviour.
     expect(existsSync(`${fx.storePath}-wal`)).toBe(false);
     expect(existsSync(`${fx.storePath}-shm`)).toBe(false);
-    // Pin the defect itself: the pre-v1.2.0 read-only open CANNOT open this shape,
-    // so the success below is the fix working, not a fixture that never broke.
-    expect(() => {
-      const probe = new Database(fx.storePath, { readonly: true });
-      try {
-        probe.query('SELECT 1 FROM automations LIMIT 1').get();
-      } finally {
-        probe.close();
-      }
-    }).toThrow();
+    const header = readFileSync(fx.storePath).subarray(18, 20);
+    expect([header[0], header[1]]).toEqual([2, 2]);
 
     const read = readLivePrompt(fx.storePath, RUNNER_ID);
     expect(read.ok).toBe(true);
