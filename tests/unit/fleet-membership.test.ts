@@ -207,24 +207,27 @@ describe('listFleetProjects / isFleetMember (§5 membership derivation)', () => 
 
 describe('linked-worktree exclusion (T-20261207-019, spec 2026-12-07-fleet-worktree-exclusion-design)', () => {
   const HUSK = 'co-security-wt-20261207-svg-rail';
-  const HUSK_DIR = join('Projects', HUSK);
+  // The membership path shape is forward-slash normalized on every OS
+  // (lib/fleet.ts deriveFleet), so the expected value is a literal, never a
+  // join() — a join would carry backslashes on Windows and fail the pin.
+  const HUSK_PATH = `Projects/${HUSK}`;
 
   test('(a) a linked-worktree husk under Projects/ is excluded AND reported with the .git-file proof', () => {
     const root = makeWorkspace({ projects: ['co-real'], worktrees: [HUSK] });
     try {
       // the structural fact the rule reads: .git is a FILE, not a directory
-      expect(isLinkedWorktree(join(root, HUSK_DIR))).toBe(true);
+      expect(isLinkedWorktree(join(root, 'Projects', HUSK))).toBe(true);
       // excluded from membership even though the name matches ^co-…
       expect(listFleetProjects(root)).toEqual(['Projects/co-real']);
       // …and reported, never silently dropped
       const skipped = skippedLinkedWorktrees(root);
       expect(skipped).toHaveLength(1);
       expect(skipped[0]?.id).toBe(HUSK);
-      expect(skipped[0]?.path).toBe(HUSK_DIR);
+      expect(skipped[0]?.path).toBe(HUSK_PATH);
       expect(skipped[0]?.reason).toContain('linked git worktree: .git is a file');
       expect(skipped[0]?.reason).toContain(join('co-parent', '.git', 'worktrees', HUSK));
       // the path-form write guard agrees with the derived list (one derivation, two views)
-      expect(isFleetProjectPath(join(root, HUSK_DIR), root)).toBe(false);
+      expect(isFleetProjectPath(join(root, 'Projects', HUSK), root)).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
