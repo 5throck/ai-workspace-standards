@@ -23,7 +23,7 @@ Before assigning an agent to any task, PM MUST classify the deliverable type:
 | Security configuration | Phase 6 | security-expert | Medium | |
 | Project scaffolding | Phase 0 | scaffolding-expert | Low | |
 
-**Design Gate (Row 0)**: All non-exempt deliverable types above require a design document (Row 0 in the execution plan) to be created/updated by architect before implementation begins. See §5.1.1 for exemption categories.
+**Design Gate (Row 0)**: All non-exempt deliverable types above require a design document (Row 0 in the execution plan) to be created/updated by architect before implementation begins. See [execution-plan-templates.md §5.1.1](execution-plan-templates.md#511-design-gate-exemptions) for exemption categories.
 
 **Tier Ceiling Rule**: An agent's tier may NOT be elevated beyond its defined tier. `automation-engineer` is Medium — assigning it High is a governance violation.
 
@@ -42,7 +42,7 @@ When a specialist agent's required tool is denied, PM must **not** substitute fo
 
 Substantive LLM-assisted development work — generation or modification of code, documents, designs, tests, or scripts — MUST be routed through the project's agent team: `user → PM triage → Design Gate (unless exempt) → specialist dispatch → QA gate → /sync PR`. Querying an external LLM directly (e.g. a web chat) and landing its output in the repository is a policy violation.
 
-- **Exemptions**: trivial assistance not landing in the repository (IDE inline completions, one-off Q&A) is exempt; repository-landing work uses the existing E1–E5 exemption codes (§5.1.1) only.
+- **Exemptions**: trivial assistance not landing in the repository (IDE inline completions, one-off Q&A) is exempt; repository-landing work uses the existing E1–E5 exemption codes ([execution-plan-templates.md §5.1.1](execution-plan-templates.md#511-design-gate-exemptions)) only.
 - **PM single entry point**: all specialist dispatch goes through PM (§3.1); Phases 3/4/6 remain specialist-autonomous per the existing workflow.
 - **Runtime LLM integration**: an application calling LLM APIs at runtime is an architecture concern covered by the Design Gate (ADR-0074) — no additional ceremony.
 - **Enforcement**: structural, via the existing hard gates (spec-check, pre-commit audit, QA gate). See ADR-0078 (workspace root, `docs/adr/0078-agent-mediated-llm-work-routing.md`).

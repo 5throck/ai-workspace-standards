@@ -29,19 +29,21 @@ Sections marked as **gemini-only** appear only in `GEMINI.md` and its L1/L2 coun
 
 | Source | L1 Target | L2 Targets |
 |--------|-----------|-------------|
-| `CLAUDE.md` | `templates/common/CLAUDE.md` | All 5 variant `CLAUDE.md` files |
+| `CLAUDE.md` | `templates/common/CLAUDE.md` | Every `templates/co-*/CLAUDE.md` |
 
 ### GEMINI.md
 
 | Source | L1 Target | L2 Targets |
 |--------|-----------|-------------|
-| `GEMINI.md` | `templates/common/GEMINI.md` | All 5 variant `GEMINI.md` files |
+| `GEMINI.md` | `templates/common/GEMINI.md` | Every `templates/co-*/GEMINI.md` |
 
 ### agents/pm.md
 
 | Source | L1 Target | L2 Targets |
 |--------|-----------|-------------|
-| `agents/pm.md` | `templates/common/agents/pm.md` | All 5 variant `agents/pm.md` files |
+| `agents/pm.md` | `templates/common/agents/pm.md` | Every `templates/co-*/agents/pm.md` |
+
+> **Variant count is derived, not fixed.** The L2 target list is read from `templates/co-*` at check time (`scripts/test-platform-parity.ts` → `listVariantPmFiles()`), so a new variant is covered the day its directory lands. Do not write "all 5 variants" here — that count was stale (the tree holds 16 at the time of writing).
 
 ## Section Rules
 
