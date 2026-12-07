@@ -2,10 +2,10 @@
 
 - **Spec id**: `2026-12-07-citation-resolution`
 - **Date**: 2026-12-07
-- **Status**: implemented (2026-12-07; `scripts/helpers/ticket-drift.ts` v1.3.1 (v1.3.0 + the Windows CI anchoring fix), `scripts/dev-sync.ts` v1.63.0, `scripts/ticket.ts` v1.27.0)
+- **Status**: implemented (2026-12-07; `scripts/helpers/ticket-drift.ts` v1.3.2 (v1.3.0 + the Windows CI anchoring fix), `scripts/dev-sync.ts` v1.63.0, `scripts/ticket.ts` v1.27.0)
 - **Ticket**: T-20261207-001
 - **Owner design**: `docs/designs/2026-11-04-project-loss-hardening-design.md` §5.3b
-- **Implementation**: `scripts/helpers/ticket-drift.ts` v1.3.1, `scripts/dev-sync.ts` step 3.87, `scripts/ticket.ts doctor`, `scripts/SCRIPTS.md`
+- **Implementation**: `scripts/helpers/ticket-drift.ts` v1.3.2, `scripts/dev-sync.ts` step 3.87, `scripts/ticket.ts doctor`, `scripts/SCRIPTS.md`
 - **Scope**: L0+L1 helpers/scripts plus unit tests; `scripts/helpers/memory-union-verify.ts` and `scripts/verify-memory.ts` are deliberately unchanged
 
 ## Context

@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.3.1
+// @version 1.3.2
+// v1.3.2 (2026-12-07, T-20261207-001 follow-up): comment accuracy only — the memo
+//          comment below still described the superseded (repo root, pathspec set)
+//          key; v1.3.1 keys the index by the canonical store directory. No code
+//          path, verdict or cost posture changed.
 // v1.3.1 (2026-12-07, T-20261207-001 follow-up — windows-latest CI): the history
 //          walk is ANCHORED AT THE STORE DIRECTORY (git -C <store> log ... -- .)
 //          instead of computing a pathspec with path.relative against
@@ -291,10 +295,11 @@ interface HistoricalAdd {
   path: string;
 }
 
-/** Process-lifetime memo keyed by (repo root, pathspec set). dev-sync probes
- * drift twice per run (steps 3.865 and 3.87); the second probe reuses the index
- * built by the first. Deliberately NOT an on-disk cache: the 3.x gate band is
- * read-only and lock-free by contract (design §Performance). */
+/** Process-lifetime memo keyed by the CANONICAL STORE DIRECTORY the walk was
+ * anchored at. dev-sync probes drift twice per run (steps 3.865 and 3.87); the
+ * second probe reuses the index built by the first. Deliberately NOT an on-disk
+ * cache: the 3.x gate band is read-only and lock-free by contract (design
+ * §Performance). */
 const historyIndexCache = new Map<string, Map<string, HistoricalAdd> | null>();
 
 /** Ticket file basename shape (the store's own naming: <id>.yaml). */
