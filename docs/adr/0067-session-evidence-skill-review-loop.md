@@ -77,6 +77,28 @@ Full design analysis:
   malformed entries but truthfulness relies on the recording agent.
 - Symptom taxonomy is a minimal seed and is expected to grow through triage.
 
+## Amendment (2026-12-07): the review record is idempotent per (date, branch)
+
+Decision 2's write shape changed. It said a run "appends records", and that is what
+`skill-session-review.ts` did: every run added another block, so one file accumulated
+repeated copies of the same evidence (20 blocks on 2026-10-08, 14 on 2026-12-07). Because
+`memory/**` is a protected path, each `/sync` in a repository carrying session evidence
+mutated a file it could not merge.
+
+A run now writes **exactly one block per (date, branch)**. The block carries the marker
+`<!-- skill-session-review:block date=<date> branch=<branch> -->` after its H1 and
+attribution line, and a re-run replaces that marker-keyed segment in place, collapsed
+duplicates of the same segment, and leaves every other branch's block untouched. An
+unchanged re-run performs no write at all, so it produces zero diff rather than a
+same-bytes rewrite. Legacy blocks without the marker are never matched, because they
+cannot be attributed to a branch. Filled human triage survives a replacement, and a
+triaged entry the evidence no longer derives is kept verbatim.
+
+Unchanged: the symptom taxonomy, the observation/judgment separation, the candidate
+state machine, every human-triage duty, and the WARN-first non-fatal posture (Decision 6).
+Design: `docs/designs/2026-12-07-skill-review-block-idempotency-design.md`
+(`T-20261207-015`).
+
 ## Accessibility Impact
 
 Non-UI pipeline/governance change (CLI scripts + markdown docs). ADR-0065

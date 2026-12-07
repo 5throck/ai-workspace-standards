@@ -43,6 +43,8 @@ Every session log entry MUST include the following four sections:
 
 > **Tool consistency note**: All AI tools (Claude Code, Claude Desktop App, Antigravity, Antigravity CLI, Hermes Agent) MUST produce session logs with these exact four section headings. This ensures logs are machine-readable and consistent across tools.
 
+> **Block identity (dev-sync 1.64.0, 2026-12-07)**: a machine-written block carries one HTML comment directly above its `## Session Summary` heading - `<!-- dev-sync:session branch=<ref> -->` - and that marker, not the heading or the summary text, is the block's identity. Two branches on one day can derive the same summary line, so the two dev-sync arms that edit an existing block (step 2's already-logged check and step 6.9's summary rewrite) address the block by its marker. The marker is also what the merge gate's memory carve-out checks against the PR's head branch. Design: `docs/designs/2026-12-07-devsync-branch-aware-memory-arms-design.md`.
+
 #### 2.2 Rules
 - Log files are written in **English**.
 - Append to today's file - never overwrite.

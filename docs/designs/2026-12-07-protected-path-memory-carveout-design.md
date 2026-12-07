@@ -49,10 +49,13 @@ mechanically checkable carve-out enforced by the merge gate.
 
 `scripts/merge-gate.ts` is the only in-repo gate that sees the PR's changed files, and the
 only one that can see the diff when the carve-out is claimed. The runner prompt lives in an
-out-of-repo store; `prompts.manifest.json` names it, but the prompt-integrity verifier is not
-armed, so a prose predicate there is neither auditable nor tamper-evident (ADR-0105 preserved
-dissent S2). Putting the predicate in the gate makes it mechanical, testable offline through
-fixtures, and identical for the sync skill and the batch runner, which both call the gate.
+out-of-repo store; `prompts.manifest.json` records its expected SHA256 and
+`scripts/verify-prompt-integrity.ts` reconciles the live text against that manifest daily at
+06:00 KST, out-of-process (v1.2.0, `T-20261207-018`), so a prompt self-edit is detected. A
+verifier detects drift; it does not audit the predicate, so a prose predicate there stays
+neither auditable nor testable (ADR-0105 preserved dissent S2). Putting the predicate in the
+gate makes it mechanical, testable offline through fixtures, and identical for the sync skill
+and the batch runner, which both call the gate.
 
 The arm runs after the fork/author/foreign-ride checks and before the check-rollup arms, so a
 protected PR can never report GREEN. It returns `REFUSED`, reusing the existing verdict rather
@@ -99,7 +102,7 @@ refused.
 | Exempt `memory/**` entirely | Rejected. An agent could rewrite or delete session history in a PR it merges. |
 | Narrow `memory/**` to `MEMORY.md` plus curated records | Rejected. Dated logs are exactly the surface an unattended merge could launder. |
 | Declare memory writes ambient (no protection) | Rejected. Removes the floor for hand-curated memory and the archive. |
-| Enforce in the runner prompt only | Rejected. Out-of-repo, unaudited, and the integrity verifier is not armed. |
+| Enforce in the runner prompt only | Rejected. Out-of-repo and unaudited: a prompt edit reaches no in-repo gate, and the 06:00 verifier detects drift but cannot evaluate a predicate offline. |
 | Blob-prefix comparison instead of patch parsing | Viable but needs a base-blob fetch per candidate and an offline fixture of two blobs. Patch parsing is one call and one pure function, and its failure modes are all refusals. |
 
 ## Residual Risk

@@ -332,13 +332,22 @@ resolutions.
    gate that receives the PR's changed files and, when the carve-out is claimed, its
    diff. Placing the predicate there makes it mechanical and auditable instead of
    prompt prose: the runner's prompt lives in an out-of-repo store (preserved
-   dissent S2 — `prompts.manifest.json` exists, but the integrity verifier is not
-   armed, so prompt self-edits are invisible to every in-repo gate). The arm runs
+   dissent S2 — `prompts.manifest.json` records the expected SHA256 of each
+   authority-bearing prompt, and `scripts/verify-prompt-integrity.ts` reconciles the
+   live text against it daily at 06:00 KST, out-of-process, so a prompt self-edit is
+   detected; detection is not audit, so the predicate itself still belongs in the
+   gate, where it is testable offline). The arm runs
    after the author checks and before the check-rollup arms, so no protected PR can
    report GREEN; it refuses with `protected_path:<glob>`, keeps every existing
    verdict arm unchanged, and fails closed — a missing or unreadable
    `docs/protected-paths.json` refuses, and a carve-out candidate whose diff cannot
    be read refuses (`protected_path_diff_unavailable`).
+   **Resolution rule (v1.2.0, `T-20261207-011`)**: the SSOT is L0-only and is never
+   delivered, so a `Projects/*` fleet checkout reads the **workspace-root**
+   `docs/protected-paths.json`, and the root file wins over any project-local copy
+   so a project cannot supply a laxer floor. A standalone checkout keeps its own
+   local file; `--protected-paths <path>` overrides both. Every config refusal names
+   the path it attempted.
 4. **Residual, recorded honestly.** A PR that changes `memory/MEMORY.md` (the
    first sync of a day, before the index row exists on main) still holds for a human.
    That is deliberate: the index is a curated table, and an unattended merge of index

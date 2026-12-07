@@ -1,6 +1,6 @@
 # Orca Multi-Tool Tier Routing — Design
 
-- **Status**: approved (owner-approved 2026-12-07; the four rulings in §21 are authoritative)
+- **Status**: implemented (owner-approved 2026-12-07; the four rulings in §21 are authoritative; shipped in PR #2434 — nine-value `--platform` vocabulary, `orca_routes`, `models.deepseek`, route-derived evidence lines, the `--effort` advisory, and the L1/template sweep)
 - **Date**: 2026-12-07
 - **Owner**: architect (dispatched by PM)
 - **Related**: `docs/designs/2026-12-04-orca-tier-model-dispatch-design.md` (the implemented single-catalog dispatch this extends), `docs/designs/2026-09-29-pm-tier-capability-floor-design.md` (tier = capability floor), `docs/designs/2026-10-23-zai-tier-floor-support-design.md` (platform-extension precedent), `docs/designs/2026-10-26-model-registry-platform-coverage-design.md`, `docs/designs/2026-10-31-registry-platform-vocabulary-design.md`, ADR-0100 (platform profiles), ADR-0102 (scalar tier), ADR-0111 (Gemini CLI retirement / Antigravity primary)
