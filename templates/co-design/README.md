@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: fa82d24cc0cd968fd41794244e91ae6ecdf5461c360e31c48edb8848908230b4
+content_hash: 3798c4374a204c4061422095ea3dba49f392119a8f531d33a1a63d3da2beb1f4
 ---
 
 # co-design
@@ -61,7 +61,7 @@ See [docs/user-guide.md](docs/user-guide.md) for a practical, task-oriented walk
 ### Design Tokens & Playground
 
 - **`tokens.json`** — the design-token SSOT (color, typography, spacing, borderRadius, shadow), compiled by `scripts/compile-tokens.ts` into CSS custom properties and typed TS constants. Theme presets (`dark`, `high-contrast`) live under the reserved `themes` key and compile to `[data-theme="<name>"]` CSS blocks — consumers switch themes via the `data-theme` attribute; layout tokens are theme-invariant ([DESIGN-R2]).
-- **`playground/`** — a minimal Vite dev server wired to the compiled tokens for live preview during design phases. See [playground/README.md](playground/README.md) for quickstart and the token wiring diagram; runs inside a scaffolded co-design project.
+- **`playground/`** — a minimal Vite dev server wired to the compiled tokens for live preview during design phases. See [playground/README.md](playground/README.md) for quickstart and the token wiring diagram; runs inside a scaffolded co-design project. See [docs/operations.md](docs/operations.md) for build, test, deploy, and rollback.
 
 ## Automation and Scripts
 
@@ -92,6 +92,9 @@ Locally: `bun run test:unit`, `bun run test` (integration), `bun run test:e2e` (
 |------|----------|
 | `docs/context.md` | SSOT architecture, standards, and workflow |
 | `docs/user-guide.md` (+ `_ko`) | Task-oriented walkthrough |
+| [docs/operations.md](docs/operations.md) | Operator runbook - build, test, deploy, rollback, known limitations |
+| [docs/accessibility.md](docs/accessibility.md) | Accessibility baseline - WCAG 2.1 AA target, audit procedure, i18n posture |
+| [docs/third-party-notices.md](docs/third-party-notices.md) | Bundled dependency and asset notices |
 | `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | Inter-skill relations; declared skills/scripts SSOT |
 | `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | Governance and design artifacts |
 
@@ -134,4 +137,4 @@ This variant focuses on UI/UX design, design systems, prototyping, and design ha
 
 ---
 
-*Last Updated: 2026-11-30*
+*Last Updated: 2026-12-08*
