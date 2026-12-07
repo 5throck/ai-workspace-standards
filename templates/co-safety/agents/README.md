@@ -36,3 +36,9 @@ directly. Register new agents in `AGENTS.md` and verify with
 > The nested `_shared/` and `domains/` trees are cross-cutting/indexed
 > specialists governed by `AGENTS.md`, not standalone roster entries, and are
 > deliberately not declared in `variant.json` (T-20260912-014).
+>
+> **Reading `skill_manifest.used_by_agents`**: resolve those names against the
+> full nested roster, not against `agents[]` alone. `compliance-agent`,
+> `emergency-agent`, and `risk-assessment-agent` live under `agents/_shared/`,
+> so a name that does not appear in `agents[]` is expected rather than an
+> orphan — the file is `agents/_shared/<name>.md`.

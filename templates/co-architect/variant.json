@@ -182,9 +182,11 @@
     {
       "name": "platform-engineering",
       "lead": "architect",
-      "members": [
+      "members": [],
+      "inherited_members": [
         "automation-engineer"
-      ]
+      ],
+      "notes": "automation-engineer is delivered by the L1 common layer (templates/common/agents/automation-engineer.md); it is not a variant-local roster entry, so it is named here instead of in agents[] or teams[].members."
     }
   ],
   "promotionChecklist": "PROMOTION_CHECKLIST.md",

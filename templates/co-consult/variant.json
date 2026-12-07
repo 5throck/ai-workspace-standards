@@ -371,6 +371,15 @@
           4
         ],
         "platform_parity": "required"
+      },
+      {
+        "name": "industry-research-pack",
+        "layer": "variant",
+        "used_by_agents": [],
+        "phases": [
+          1
+        ],
+        "platform_parity": "required"
       }
     ]
   },

@@ -157,3 +157,7 @@ Key rules:
 - Tests run through one entry point: `bun run test` → `bun scripts/test-runner.ts all`, the same selection CI and `/sync` execute. The runner fails closed — a suite that discovers zero tests exits 1 with `result=no-tests`, never a silent pass. A test that depends on an OS declares it in the file name (`<name>.win32.test.ts`, `.darwin.`, `.linux.`), and a project may declare suites in `test-suites.json` (quarantine needs `path`, `ticket`, `reason`, and an `expires` date at most 60 days out).
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
+
+---
+
+*co-utility.context.md version 1.0 — first numbered revision. Variant overlay created with the initial co-utility template (QuickDL doctrine, 2026-11-19; `consumption: adoption-only`) and the COMMON-CONTEXT zones delivered from `templates/common/docs/context.md`. Footer added 2026-12-08 so this overlay is version-comparable with the other fifteen; the earlier unreleased revisions were not tracked in-file.*

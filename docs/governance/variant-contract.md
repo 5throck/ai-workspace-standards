@@ -35,7 +35,7 @@ Required file will fail validation and cannot be promoted to `beta` or `stable` 
 
 ### Commands (Inherited from Common)
 
-Variants **MUST NOT** include shared commands (`changelog.md`, `memlog.md`, `new-task.md`, `sync.md`, `meeting.md`) in their overlay directories. These are inherited from `templates/common/` during scaffolding via `new-project.ts`. If a variant places these files in `.claude/commands/` or `.gemini/commands/`, `validate-templates.ts` Check 6 will fail validation.
+Variants **MUST NOT** include shared commands (`changelog.md`, `commit-push-pr.md`, `gateguard.md`, `memlog.md`, `new-task.md`, `project-review.md`, `sync.md`) in their overlay directories. These are inherited from `templates/common/` during scaffolding via `new-project.ts`. If a variant places these files in `.claude/commands/` or `.gemini/commands/`, `validate-templates.ts` Check 6 will fail validation. (`meeting.md` was retired from the shared set; only `co-safety` keeps a declared variant-maintained fork, per DEC-20261110-01.)
 
 Domain-specific commands (e.g., `security-check.md` for co-develop, co-security) are **optional** extensions listed in the Optional Files table below.
 
@@ -135,7 +135,7 @@ lifecycle:
 
 WS-10 also asserts that `lifecycle.governance` **resolves to an existing file** — stricter than `validate-agents.ts` itself, which only checks the key is non-empty. That extra strictness earned its keep on the first run: `co-security`'s 5 agents all set `governance: lifecycle-manager`, an agent *name* rather than a path, which passed every project-layer check while resolving to nothing. The sub-assertion was introduced WARN-only pending that fix and promoted to a policy-aware failure once `co-security` was corrected, so an unresolvable pointer can no longer land.
 
-> **Known gap** — `scripts/validators/schema-validator.ts` defines `VALID_LIFECYCLE_PHASES = ['production', 'development', 'retired']`, and [CONSTITUTION.md](../../CONSTITUTION.md) states it is enforced by `audit.ts`. Nothing imports `scripts/validators/`, so that enum is currently unenforced — which is why `phase: beta` (15 agents) and the now-corrected `phase: active` (5) went unnoticed. Wiring it up requires first deciding whether `beta` belongs in the enum.
+> **Resolved gap (updated 2026-12-08)** — `scripts/validators/schema-validator.ts` defines `VALID_LIFECYCLE_PHASES = ['production', 'beta', 'development', 'retired']` (extended with `beta` so the two beta variants' agents are valid rather than merely unenforced), and [CONSTITUTION.md](../../CONSTITUTION.md) states it is enforced by `audit.ts`. The earlier note that "nothing imports `scripts/validators/`" is obsolete: `scripts/validate-agents.ts` dynamically imports `./validators/schema-validator.ts` and runs the agent frontmatter rule set (including this enum) over the workspace-root `agents/` tree, `scripts/validate-skills.ts` does the same for `skills/`, and `scripts/audit.ts` imports `./validators/index.ts` and calls `runAllValidators` across `templates/co-*`. The imports are dynamic and resolve to a file URL, so a delivered project checkout where `scripts/validators/` is absent degrades to a skip instead of failing at import time.
 
 ### User-Guide Standard (WS-11)
 
@@ -161,7 +161,7 @@ Rationale: a 2026-08-23 audit found `co-export`, `co-news`, `co-abap`, and `co-h
 
 ### Country Profile Standard
 
-A variant whose domain is jurisdiction-aware declares `country_config` in its `variant.json` and owns its country profiles at `docs/countries/<CODE>.md` (`<CODE>` = ISO 3166-1 alpha-2 or a well-known region code, `^[A-Z]{2,4}$`). Currently declared by: `co-hr`, `co-export`, `co-news`, `co-consult` (all KR-only).
+A variant whose domain is jurisdiction-aware declares `country_config` in its `variant.json` and owns its country profiles at `docs/countries/<CODE>.md` (`<CODE>` = ISO 3166-1 alpha-2 or a well-known region code, `^[A-Z]{2,4}$`). Currently declared by ten variants: `co-abap` (KR/US/JP) and `co-export` (KR/US), plus eight KR-only variants — `co-architect`, `co-consult`, `co-deck`, `co-hr`, `co-news`, `co-price`, `co-safety`, `co-work`.
 
 ```json
 "country_config": { "profiles_dir": "docs/countries", "supported": ["KR"], "default": null }
