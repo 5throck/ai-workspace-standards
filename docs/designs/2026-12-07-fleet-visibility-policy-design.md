@@ -1,7 +1,7 @@
 ---
 title: Fleet Visibility Policy — Design
 spec: 2026-12-07-fleet-visibility-policy-design
-status: proposed
+status: implemented
 date: 2026-12-07
 author: architect
 owner: PM

@@ -92,6 +92,26 @@ was tried. `GateResult.protectedConfig` also reports `{ path, source }`.
 - (e) root wins over a laxer project-local file; a member without a root file
   never falls back to the project copy.
 
+## Residual: a standalone checkout without a protected-path SSOT refuses
+
+`docs/protected-paths.json` is L0-only and is not delivered to `templates/` or to a
+scaffolded project. A workspace member under `Projects/` is covered because it resolves
+the workspace-root file. A **standalone** scaffolded checkout (delivered outside the
+workspace, with no workspace-root marker above it) resolves to its own
+`<project>/docs/protected-paths.json`, which does not exist, so the gate refuses with
+`protected_paths_config_missing:<file>`.
+
+That refusal is correct under this design's own rule (a merge floor that cannot be read is
+not a floor), and it is the same fail-closed posture the protected-path arm already had.
+The consequence is a delivery-contract fact that needs an owner decision rather than a
+silent fix: in such a project `/sync` can evaluate the checks and billing arms but cannot
+complete an unattended merge without a project-owned floor file or an explicit
+`--protected-paths` override. Options are a delivered default SSOT for standalone
+scaffolds, a per-project floor file written at scaffold time, or an explicit
+"no floor in this checkout" refusal contract that callers document. Recorded here as this
+design's residual and reported to the PM, which owns the decision and the ticket; nothing
+in this change alters the behaviour either way.
+
 ## Acceptance Criteria
 
 - [x] `--project Projects/<p>` evaluates the root SSOT instead of refusing on

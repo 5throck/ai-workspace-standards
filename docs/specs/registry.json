@@ -4970,10 +4970,11 @@
       "id": "2026-12-07-gemini-tier-mapping-refresh-design",
       "title": "gemini tier mapping refresh design",
       "file": "docs/designs/2026-12-07-gemini-tier-mapping-refresh-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "architect",
       "created": "2026-12-07",
-      "last_updated": "2026-12-07"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (PR #2450, commit f7684611f): models.gemini/gemini-cli/antigravity = carbon/neon/hydrogen in docs/workspace-schema.json and both delivered copies; 17 managed tier blocks, GEMINI.md, CONSTITUTION.md:296, 05-multi-agent-architecture.md, context.md 2.25, pm-yaml-schema.md, managed-block-parity pins; SCRIPTS.md unchanged by design."
     },
     {
       "id": "2026-12-07-governance-record-corrections-design",
@@ -4997,10 +4998,11 @@
       "id": "2026-12-07-orca-multi-tool-tier-routing-design",
       "title": "orca multi tool tier routing design",
       "file": "docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md",
-      "status": "approved",
+      "status": "implemented",
       "source": "architect",
       "created": "2026-12-06",
-      "last_updated": "2026-12-06"
+      "last_updated": "2026-12-07",
+      "review_notes": "implemented 2026-12-07 (PR #2434, merge c35c0be40): orca-dispatch.ts/lib 2.x nine-value --platform vocabulary, workspace-schema orca_routes + models.deepseek + platform_surfaces.deepseek, hook --effort advisory, upgrade-policy SCHEMA_TEMPLATE_AUTHORITATIVE_KEYS orca_routes, docs/guides/orca-platform-integration.md, pm-gateway-workflow.md §3.1.6, AGENTS.md §3.6 + dispatch section, lifecycle-cc refs, L1 + 16-variant sweep (ADR-0114 Accepted)."
     },
     {
       "id": "2026-12-07-propagate-encoding-fence-aware-design",
@@ -5047,8 +5049,7 @@
       "status": "implemented",
       "source": "manual",
       "created": "2026-12-07",
-      "last_updated": "2026-12-07",
-      "review_notes": "Implemented in T-20261207-013 (helpers/ticket-remote-store.ts v1.0.0, helpers/ticket-store.ts v1.29.0, ticket.ts v1.29.0): allocation folds the origin/main store view into the candidate, fails closed when the ref is unreadable, and re-allocates on a lost race; 9 fixtures in tests/unit/ticket-remote-id-allocation.test.ts green, full suite green, live refusal proof recorded on the ticket. Landing PR #2464."
+      "last_updated": "2026-12-07"
     },
     {
       "id": "2026-12-07-ticket-result-persist-design",

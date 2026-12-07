@@ -279,9 +279,20 @@ bun scripts/spec-register.ts --file <path> --source brainstorming|meeting|manual
 # Update spec status
 bun scripts/spec-register.ts --update <id> --status draft|approved|implemented|drifted
 
+# An advance into approved/implemented needs a followable evidence pointer
+bun scripts/spec-register.ts --update <id> --status implemented --review-notes "<PR # | commit sha | T-/U-/DEC-/ADR id>"
+
 # List specs by status
 bun scripts/spec-register.ts --list [--status approved]
 ```
+
+Status carries evidence, and two gates read it. `spec-register.ts` refuses an advance
+into `approved` or `implemented` without `--review-notes` naming where the evidence lives.
+`audit.ts --spec-check` Check 7 warns on every non-final status (`draft`, `proposed`,
+`planned`, `approved`) older than 14 days with no `review_notes` adjudication; set
+`--spec-evidence-enforce` (or `SPEC_EVIDENCE_ENFORCE=1`) to turn those warnings into
+failures. Check 8 fails a `docs/designs/2026-*.md` added in the change set that has no
+`docs/specs` row. Design: `docs/designs/2026-12-07-record-gate-hardening-design.md`.
 
 #### 9.8 Nightly Unified Batch Runner (Local Runner)
 
@@ -297,7 +308,7 @@ Single local ZCode runner (automation-dfba3ff1, daily 03:00 KST) that executes t
 
 **Pipeline step order and per-step deadlines** (design AC-2): STEP A ticket batch → 05:00; STEPS B–D root/fleet open-PR merges and root review+fix → 06:30; STEP E per-project reviews + upstream filing (review-and-file only — never claims tickets) → 08:30; STEP F findings resolution → 09:30; STEPS G–H backporting + backport PR merge → 10:30; STEP I upgrade waves (canary-first, per-project PR merges) → 12:00; STEP J final CLEAN sweep → 12:45. A step that hits its deadline stops at its boundary, records a SKIPPED-BUDGET row in the run manifest, and the skipped work carries to the next night (carried upgrade waves run first).
 
-**Merge authority** ([ADR-0105](../../docs/adr/0105-unified-batch-runner.md)): the runner may merge a generic open PR only when the merge predicate passes — at least one completed check and zero failures (an empty status rollup is NOT CLEAN), the mechanical worktree check (`scripts/lib/repo-integrity.ts`) passes, no foreign-author rides, and a clean full-config gitleaks scan (`.github/gitleaks-full.toml`) on the exported changed-path contents. While the account-level Actions billing wall is active (`T-20261110-008`), exception merges require all nine ADR-0105 conditions (startup_failure-class evidence, compensation battery, author allowlist, cap 16 wave-atomic, manifest record, mechanical expiry). A PR touching any path in `docs/protected-paths.json` is hold-for-human-merge: the runner NEVER merges it — governance, authority, and gate files are outside its reach.
+**Merge authority** ([ADR-0105](../../docs/adr/0105-unified-batch-runner.md)): the runner may merge a generic open PR only when the merge predicate passes — at least one completed check and zero failures (an empty status rollup is NOT CLEAN), the mechanical worktree check (`scripts/lib/repo-integrity.ts`) passes, no foreign-author rides, and a clean full-config gitleaks scan (`.github/gitleaks-full.toml`) on the exported changed-path contents. While the account-level Actions billing wall is active (`T-20261110-008`), exception merges require all nine ADR-0105 conditions (startup_failure-class evidence, compensation battery, author allowlist, cap 16 wave-atomic, manifest record, mechanical expiry). A PR touching any path in `docs/protected-paths.json` is hold-for-human-merge, and `scripts/merge-gate.ts` enforces that floor mechanically (`protected_path:<glob>`): the runner NEVER merges such a PR, because governance, authority, and gate files are outside its reach. The file carries narrow additive-only carve-outs for the three memory shapes `/sync` writes on every run (the `memory/YYYY-MM-DD.md` session block, the `memory/skill-review/YYYY-MM-DD.md` block, and `--fix-structure` separator repairs); any removal or edit of a landed block still holds (ADR-0105 §Amendment 2026-12-07 and its §5).
 
 **First-fire precondition**: the governance PR carrying ADR-0105 must be merged by 02:00 KST on 2026-11-13; if not, the runner aborts no-op and re-arms its skip guard.
 

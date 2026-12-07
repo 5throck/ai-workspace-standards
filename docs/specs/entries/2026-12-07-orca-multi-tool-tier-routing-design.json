@@ -2,8 +2,9 @@
   "id": "2026-12-07-orca-multi-tool-tier-routing-design",
   "title": "orca multi tool tier routing design",
   "file": "docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md",
-  "status": "approved",
+  "status": "implemented",
   "source": "architect",
   "created": "2026-12-06",
-  "last_updated": "2026-12-06"
+  "last_updated": "2026-12-07",
+  "review_notes": "implemented 2026-12-07 (PR #2434, merge c35c0be40): orca-dispatch.ts/lib 2.x nine-value --platform vocabulary, workspace-schema orca_routes + models.deepseek + platform_surfaces.deepseek, hook --effort advisory, upgrade-policy SCHEMA_TEMPLATE_AUTHORITATIVE_KEYS orca_routes, docs/guides/orca-platform-integration.md, pm-gateway-workflow.md §3.1.6, AGENTS.md §3.6 + dispatch section, lifecycle-cc refs, L1 + 16-variant sweep (ADR-0114 Accepted)."
 }
