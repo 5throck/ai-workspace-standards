@@ -2,7 +2,7 @@
 
 - **Spec ID**: `2026-11-12-common-agents-for-common-skills-design`
 - **Date**: 2026-11-12
-- **Status**: implemented (2026-12-07). The user decided D1-D4 on 2026-11-12 and that scope landed. Q3-Q6 remain open; each carries a proposed default marked "proposed, pending", not binding, and is tracked by a governance ticket filed 2026-12-07.
+- **Status**: implemented (2026-12-07). The user decided D1-D4 on 2026-11-12 and that scope landed. Q3-Q6 were decided 2026-12-07 by the PM under ADR-0080 (DEC-20261207-03): all four defaults were **ratified as proposed**, matching the state already shipped — no agent frontmatter, pruning behavior, or lifecycle-record delivery changes follow.
 - **Author**: design/docs engineer (Design Gate Row 0, design only)
 - **Related**: [`2026-11-12-skill-lifecycle-record-delivery-design.md`](2026-11-12-skill-lifecycle-record-delivery-design.md) (U-20261112-005; PR-1 #1976 adds an owner-existence check that is lenient for common skills because of the gap this document closes), ADR-0043 (L0 specialists are not propagated to `templates/common/agents/`), `docs/templates/common-contract.json`, `docs/workspace-schema.json` `country_scoped_assets`.
 - **Scope**: design only. No agent file, skill file, script, contract entry, or template is created or changed by this document. All counts were measured on `origin/main` @ `1e77ba5e4` (2026-11-12).
@@ -21,7 +21,7 @@ The user decided the following on 2026-11-12. They are binding for this design a
 
 **Correction note.** The coordinating PM's brief assumed that no i18n skill exists in `templates/common/skills` and that i18n needed no work. Verification on `origin/main` found four `i18n-*` skills there, all `owner: pm`, while `i18n-specialist` lists them in `required_skills`. That finding turned a non-item into D3 (the owner field now follows `required_skills`), and the total owner retarget count is 12 skills, not 8: 6 `k-*`, 2 L0-authored, 4 `i18n-*`.
 
-**Still open (not decided by the user)**: Q3 tiers, Q4 non-KR pruning, Q5 handoff links, Q6 lifecycle record location and `variant.json`. Defaults are marked "proposed, pending" in §9.
+**Still open (not decided by the user)**: none. Q3-Q6 were ratified 2026-12-07 (DEC-20261207-03); see §9.
 
 ## 1. Problem and verified facts
 
@@ -59,7 +59,7 @@ Goals: every common skill has an owner that exists in every project that receive
 
 Non-goals: no new skills; no change to what any `k-*` skill does; no promotion of L0 root agents (auditor, automation-engineer, docs-writer, lifecycle-manager, scaffolding-expert, security-expert, skill-graph-analyst) to common; no change to variant roster policy; no implementation in this document.
 
-## 3. Common agent set (names fixed by D1/D2; tiers proposed, pending Q3)
+## 3. Common agent set (names fixed by D1/D2; tiers ratified Q3, 2026-12-07)
 
 Tier basis: AGENTS.md §3.6 (High: complex reasoning and architectural design; Medium: review, quality gates; Low: fast repetitive work). Existing common agents are both Medium.
 
@@ -86,7 +86,7 @@ Mechanics and consequences of COEXIST:
 - **Name collisions are avoided on purpose.** `upgrade-project` walks variant agents first, then common agents, with a seen-set by filename (`scripts/upgrade-project.ts`, SYNC_IF_NEWER agents pass): a same-named variant file would shadow the common one, and `validate-templates` C-AG-01 warns on duplicates. Distinct names make both mechanisms a no-op.
 - **Variant projects that already carry `financial-analyst`, `strategy-analyst`, `hs-classification-specialist`** keep them unchanged. They gain three extra agents (common delivery, below) and the retargeted `owner:` on the skill files they receive.
 - **Skills whose `owner:` must be retargeted** (12): six `k-*` to `public-data-analyst`, `design-foundation` to `design-system-lead`, `zod-contract-gate` to `contract-gate-engineer`, four `i18n-*` to `i18n-specialist` (D3). The four `i18n-*` skills are L0-authored (root `skills/`, propagated), like the two design/contract skills. Version bumps follow CV-02 (patch each, 12 skills), `common-contract.json` versions for the two contract skills (C-CM-03), root and common `SKILLS.md` owner columns.
-- **Optional soft links (Q5, proposed default: leave variant agents untouched, pending)**: `financial-analyst`, `strategy-analyst`, `hs-classification-specialist` could name the common agent in `handoff_to`. That edits three variant agents and is a separate, optional step (Q5).
+- **Optional soft links (Q5, ratified 2026-12-07: leave variant agents untouched)**: `financial-analyst`, `strategy-analyst`, `hs-classification-specialist` could name the common agent in `handoff_to`. That edits three variant agents and is a separate, optional step (Q5); not adopted — a handoff edge would encode a runtime route that does not exist.
 
 ## 5. Blast radius of adding agents to `templates/common/agents/`
 
@@ -135,7 +135,7 @@ Notes: CA-3 follows CA-2 because C-CM-02 fails if the contract lists an agent wh
 
 ## 8. Risks
 
-1. **Agents with no workload in non-KR projects** (Q4 pending): agents are never country-pruned today.
+1. **Agents with no workload in non-KR projects** (Q4 ratified 2026-12-07: pruned): `public-data-analyst` is pruned from non-KR scaffolds via `country_scoped_assets.agents`.
 2. **Roster growth**: 3 new agents in 15 variants (about 45 roster appearances), 15 more mirror files per project.
 3. **Retarget drift**: 12 `owner:` changes touch version-bumped skills and generated records; a missed record or contract version fails WS-02 or Check E. The four `i18n-*` retargets add L0 propagation work.
 4. **L0 leakage** into generic common bodies.
@@ -145,11 +145,11 @@ Notes: CA-3 follows CA-2 because C-CM-02 fails if the contract lists an agent wh
 
 ## 9. Open questions
 
-Decided questions: Q1, Q2, Q7, Q8, Q9 (see Decisions, D1-D4). Remaining, none decided by the user; every default below is "proposed, pending":
+Decided questions: Q1, Q2, Q7, Q8, Q9 (see Decisions, D1-D4). Q3-Q6 were decided 2026-12-07 by the PM under ADR-0080 (DEC-20261207-03). Each ruling ratifies the default proposed on 2026-11-12 because the shipped state already matches it and no observable defect was found; no implementation ticket follows.
 
-| # | Question | Options | Default (proposed, pending) |
-|---|---|---|---|
-| Q3 | Tiers | Medium for all three; `design-system-lead` may be High; `public-data-analyst` may be Low. | Medium for all three, matching `i18n-specialist`, `financial-analyst`, `strategy-analyst` (proposed, pending). |
-| Q4 | Non-KR scaffolds | Extend `prune-country-scoped-assets.ts` to prune `public-data-analyst` where the six skills are pruned, or ship the agent everywhere. | Prune it from non-KR scaffolds, since it would own zero skills (proposed, pending); adds a small root script change to CA-1 or CA-3. |
-| Q5 | Variant handoff links | Add `handoff_to` or relation lines in co-news, co-consult, co-export agents, or leave them untouched. | Leave variant agents untouched in this series; revisit after the fleet wave (proposed, pending). |
-| Q6 | Governance records and `variant.json` | Agent lifecycle records at root only (like `i18n-specialist`) or also in `templates/common/docs/lifecycle/agents/`; `variant.json` lists the new agents or the generated roster is enough. | Root records plus a templates copy so projects carry them, and generated rosters only without `variant.json` edits (proposed, pending). |
+| # | Question | Options | Ruling (2026-12-07) | Rationale |
+|---|---|---|---|---|
+| Q3 | Tiers | Medium for all three; `design-system-lead` may be High; `public-data-analyst` may be Low. | **Ratified: Medium for all three.** As shipped (`tier: medium` in each frontmatter). | Matches `i18n-specialist`, `financial-analyst`, `strategy-analyst`; a skill-maintenance role needs review-tier judgment, and no task has shown a High-tier reasoning load for `design-system-lead` or a Low-tier floor for `public-data-analyst`. |
+| Q4 | Non-KR scaffolds | Extend `prune-country-scoped-assets.ts` to prune `public-data-analyst` where the six skills are pruned, or ship the agent everywhere. | **Ratified: prune it from non-KR scaffolds.** As shipped (`country_scoped_assets.agents.public-data-analyst = KR`; pruner v0.5.0+/lib `country-scoped-agents.ts`). | The agent would own zero skills where its six `k-*` skills are pruned; a KR-only skill owner delivered into a non-KR project is a dangling roster row, not a capability. |
+| Q5 | Variant handoff links | Add `handoff_to` or relation lines in co-news, co-consult, co-export agents, or leave them untouched. | **Ratified: leave variant agents untouched.** As shipped (no handoff edge added). | The three variant agents are domain leads, not maintainers; a handoff edge to a skill-owner agent would encode a runtime route that does not exist. Revisit only if a real handoff need appears. |
+| Q6 | Governance records and `variant.json` | Agent lifecycle records at root only (like `i18n-specialist`) or also in `templates/common/docs/lifecycle/agents/`; `variant.json` lists the new agents or the generated roster is enough. | **Ratified: records at root plus a templates copy; generated roster only, no `variant.json` edits.** As shipped (both record locations exist; no variant `variant.json` lists the three). | Templates copy lets projects carry the record; `regenerate-agents-md.ts` v1.6.0 derives the roster from `templates/common/agents/`, so a `variant.json` entry would duplicate the generator and risk drift. |
