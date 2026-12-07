@@ -10,6 +10,7 @@
 - **Precedent**: docs/designs/2026-10-27-co-design-suite-promotion-design.md (the ratified per-suite promotion frame adopted for Phase 1 PRs); docs/designs/2026-10-31-variant-generators-design.md (same-day design — see §11.4 de-confliction note)
 - **Tier**: L0 (registry schema + validator legs + pipeline scripts) with L2 delivery conventions (hub variants) and L1 reconciliation (hand-maintained schema pair)
 - **Addendum (2026-11-03)**: §15 — variant-identity sanction in the hub-doctrine duplication preflight + co-architect reconciliation (T-20261103-002, DEC-20261103-02); nightly E2E fail-soft + upgrade-project hub-consumption preflight legs (T-20261103-003)
+- **Addendum (2026-12-07)**: §17 — operational lease posture: declare on demand (Rule A) and per-hub TTL (Rule B: co-security 8h; co-develop/co-design/co-work 24h); no code or gate change
 
 ## 0. Accessibility exemption statement
 
@@ -510,6 +511,33 @@ The asymmetry is deliberate. A queued ticket is not work in progress, and the at
 
 Nothing in §3, §4, or §5 changes for the consumers that hold compute: execution and approval still refuse on an unattested hub. `scripts/helpers/hub-state.ts` keeps `effectiveOperationalState()` as it was and adds a separate filing-admission consumer. Normative record: `docs/adr/0103-hub-delegation-channel-n2-exception.md` Amendment 1 (A1.3); full design: `docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md` §3.
 
+## 17. Addendum (2026-12-07) — operational lease posture: declare on demand, per-hub TTL
+
+**Provenance**: owner-approved operational posture for the four registry hubs (`docs/workspace-schema.json` `hub_topology.hubs[]`: co-security, co-develop, co-design, co-work). This addendum is design-only: it changes no code, no gate, no schema, and no validator. `scripts/helpers/hub-state.ts` (`DEFAULT_LEASE_MS`, 8h) and `scripts/hub-bootstrap.ts` (`--lease-hours`, max 168) are unmodified; the operator-guide prose that restates this posture is `docs/guides/hub-operator-guide.md` §5.3, owned by docs-writer under a separate dispatch.
+
+The body assumes a resident hub PM that re-attests at session start (§3.2, §3.3). There is no resident hub PM session: the workspace-root PM declares on the hub's behalf, and manual re-declaration every 8h was the cost this posture removes. Two rules replace it.
+
+1. **Rule A — declare on demand.** Declare `AVAILABLE` only when an approval, a security review, or delegated execution is expected within the lease. Otherwise leave the hub `NOT-ATTESTED`. That state is already the correct resting state, not a failure: filing admission accepts and queues (§16, ADR-0103 Amendment 1 A1.3), while execution and approval refuse until a declaration exists. Letting a lease lapse therefore costs no queue capability and no filing capability — only the two admissions that require a live session anyway. Nothing in `hub-state.ts` changes: expiry already computes to `NOT-ATTESTED` for filing and refuses execution/approval, so Rule A is an operating convention over the existing behaviour, not a new gate.
+
+2. **Rule B — per-hub TTL when declaring.** A standing declaration uses a TTL sized to the hub's decision surface:
+
+   | Hub | Declaration TTL | Rationale |
+   |---|---|---|
+   | `co-security` | 8h (unchanged default) | see item 3 |
+   | `co-develop` | 24h | execution-only surface; the work, not the verdict, is what a stale lease exposes |
+   | `co-design` | 24h | same |
+   | `co-work` | 24h | same |
+
+   The lease is a **freshness claim**, not a liveness proof, so its staleness window must stay shorter than the cadence at which an independent observer checks it — otherwise a stale `AVAILABLE` survives a full probe cycle unexamined. The root-side probe (§3.5) runs weekly (§5.4 of the operator guide, manual, no cron), so 24h sits an order of magnitude inside the observation window while 8h sat far under it and bought precision nobody consumed. **24h is the ceiling** for a standing declaration until the probe cadence shortens; a tighter probe interval requires this ceiling to come down with it, and any value above 24h is an explicit, per-event override — `--lease-hours` keeps its 168h maximum and its ad-hoc semantics unchanged.
+
+3. **Why 8h for co-security.** `co-security` is the one hub whose declarations back approval and security-review decisions, not only execution. Its never-in-DEGRADED floor (`pentest-execution`, `verify-authorization`, `auth-threat-modeling`, `hub-bootstrap-validation` — attach-mode design §4) and its review verdicts should be attached to a session that is plausibly still alive to stand behind them. A 24h `AVAILABLE` on `co-security` would let a verdict be issued against a hub whose last attestation predates the reviewer's working day, which is the exact property the floor exists to prevent. The shorter TTL also keeps §3.5's DIVERGENT auto-force close to the declaration it forces.
+
+4. **Guardrails preserved.** None of the following is relaxed: a DIVERGENT probe report newer than the last journal entry still auto-forces the next `declare … AVAILABLE` to DEGRADED, naming the forcing report in the journal reason; `state_history` still records actor, timestamp and reason on every transition, hash-chained; the probe stays strictly read-only against hub state; and 8h remains the default for any declaration that does not name a TTL. Rule B adds a per-hub habit on top of `--lease-hours`; it does not introduce a per-hub constant in code.
+
+5. **Accepted cost.** Three hubs carry a stale-`AVAILABLE` window of up to 24h. The failure mode it permits: a hub declares `AVAILABLE`, its session ends, and for up to a day the hub reads attested when no process can approve, review, or execute — a delegated ticket is admitted, dispatched, and then sits in `running` with no progress, and an approval path appears open to a spoke that no hub PM will service. This is acceptable at current traffic because the queue makes the stall visible rather than silent (`bun scripts/ticket.ts doctor` prints per-hub waiting counts and oldest-ticket age), because the affected admissions were never granted by the lease alone but by a session actually acting on the ticket, and because the alternative — 8h leases re-declared by hand from a session that is not the hub — produced a *false* freshness claim far more often than a 24h one can. Any divergence observed by the probe escalates through the existing path rather than waiting for expiry.
+
+6. **Verification.** The operator guide's §5.3 table and prose must match this addendum (docs-writer dispatch); no script, test, or schema change accompanies it; `bun scripts/audit.ts --spec-check` passes with this document registered.
+
 ## References
 
 - memory/meeting-2026-10-31-hub-spoke-consolidation-review.md — first meeting: 12-item synthesis, user decisions, hub=delivery-responsibility principle, fan-in rule
@@ -528,4 +556,6 @@ Nothing in §3, §4, or §5 changes for the consumers that hold compute: executi
 - docs/standards/llm-interaction-standard.md:97-99 — §2.5 dangling pointer this glossary resolves (amendment owned by docs-writer)
 - tickets/governance/T-20261103-002.yaml, tickets/governance/T-20261103-003.yaml — addendum §15 source tickets
 - docs/decisions/DEC-20261103-02.md — co-architect variant-identity registration decision (§15.2)
+- scripts/helpers/hub-state.ts:57-59 — `DEFAULT_LEASE_MS` (8h default, unchanged by §17)
+- docs/guides/hub-operator-guide.md §5.3 — declaration runbook that must restate §17 (docs-writer owner)
 - scripts/helpers/hub-topology.ts:539-600, scripts/new-project.ts:586-627, scripts/l3-to-variant-pipeline.ts:1758-1764, scripts/upgrade-project.ts:1444-1478, scripts/test-new-project.ts:125-147,279-302 — §15 code anchors (verified 2026-11-03)
