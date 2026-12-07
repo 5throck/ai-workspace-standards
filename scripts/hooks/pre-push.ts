@@ -1,7 +1,19 @@
 #!/usr/bin/env bun
 /**
  * pre-push.ts — TS-based pre-push hook.
- * @version 1.9.1
+ * @version 1.10.0
+ * v1.10.0 (2026-12-07, T-20261207-014 — spec
+ *          docs/designs/2026-12-07-ticket-id-reservation-design.md): ticket id
+ *          reservations are pushed as `refs/ticket-reservations/<ID>`. Each push carries a
+ *          single ROOT commit with the EMPTY tree — no repository content at all — and
+ *          `ticket.ts create` performs it once per ticket, so running the full content
+ *          gate on it would make every create pay for a gitleaks scan, a lifecycle audit
+ *          and a changed-path test run. A push whose EVERY ref update targets the
+ *          reservation namespace now exits early with a one-line notice; the ref class
+ *          carries no source content by construction (empty tree, root commit, message
+ *          parsed from the object itself). Deletions were already exempt (pure-deletion
+ *          path); MIXED pushes are not exempt and keep the full gate. Everything else is
+ *          unchanged.
  * v1.9.1 (2026-11-27, U-20261127-002): comment-only — the two CI pointers at
  *          the lifecycle-audit and changed-path-test blocks named workflow
  *          file/job pairs ("test.yml 'Workspace audit'" / "test.yml 'Run
@@ -112,6 +124,17 @@ export function isZeroOid(oid: string | undefined): boolean {
 // no-ref-updates fallback (branch protection) still applies.
 export function isPureDeletionPush(refUpdates: PushRefUpdate[]): boolean {
   return refUpdates.length > 0 && refUpdates.every((r) => isZeroOid(r.localOid));
+}
+
+// Ticket id reservations (T-20261207-014) live under their own ref namespace and carry
+// no repository content: each is one ROOT commit with the EMPTY tree, created by
+// `ticket.ts create` once per ticket. A push whose every update targets that namespace
+// bypasses the content gate (gitleaks, lifecycle audit, changed-path tests) because
+// there is nothing content-bearing to gate. Mixed pushes are not exempt.
+export const RESERVATION_REF_PREFIX = "refs/ticket-reservations/";
+
+export function isReservationRefOnlyPush(refUpdates: PushRefUpdate[]): boolean {
+  return refUpdates.length > 0 && refUpdates.every((r) => r.remoteRef.startsWith(RESERVATION_REF_PREFIX));
 }
 
 // Refuses a pure deletion push that removes refs/heads/pr/* remote branches
@@ -320,6 +343,15 @@ async function main() {
       process.exit(1);
     }
     console.log("ℹ️  pre-push: ref-deletion push — no commits to audit, skipping");
+    return;
+  }
+
+  // Ticket id reservation push (T-20261207-014): every updated ref is under
+  // refs/ticket-reservations/ and carries a root commit with the empty tree — no
+  // repository content exists to scan, and `ticket.ts create` performs this push once per
+  // ticket. Skipping keeps create from paying for the full content gate on every claim.
+  if (isReservationRefOnlyPush(refUpdates)) {
+    console.log("ℹ️  pre-push: ticket-id reservation ref push — no repository content to audit, skipping");
     return;
   }
 

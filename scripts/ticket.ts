@@ -1,5 +1,23 @@
 #!/usr/bin/env bun
-// @version 1.29.0
+// @version 1.30.0
+// v1.30.0 (2026-12-07, T-20261207-014 — spec
+//          docs/designs/2026-12-07-ticket-id-reservation-design.md): push-based id
+//          reservation. `create` now claims its id on origin (refs/ticket-reservations/<ID>,
+//          a content-free root commit) before writing, so two OPEN PRs can no longer mint
+//          the same id — the residual T-20261207-013 recorded and the shape of all four
+//          2026-12-07 renumbers. The store owns the allocation step
+//          (helpers/ticket-store.ts v1.30.0 / helpers/ticket-id-reservation.ts v1.0.0);
+//          this CLI gains the two surfaces it needs. (1) `reservation-prune [--apply]
+//          [--id <T-id>]` — EXCLUSIVE, human-run cleanup: it deletes reservation refs
+//          whose id is already on origin/main (redundant), and with --id one named ref
+//          (an abandoned claim). Dry-run by default, the house idiom for a destructive
+//          command. Nothing is ever pruned automatically during create. (2) `doctor` gains
+//          the reservation arm — report-only: pending (reserved, not landed = an in-flight
+//          PR claim), landed (a prune candidate), double-claimed (the id is held by a
+//          ticket whose fingerprint differs from the reservation's — the collision seen
+//          after the fact), unverified (a peer's commit object is not in this clone), and
+//          duplicate ref names that decode to one sequence. The arm needs the network
+//          (ls-remote) and says so instead of implying a clean state.
 // v1.29.0 (2026-12-07, T-20261207-013 — spec
 //          docs/designs/2026-12-07-ticket-id-allocation-design.md): doctor gains the
 //          cross-checkout store arm — helpers/ticket-remote-store.ts v1.0.0
@@ -281,10 +299,24 @@ import {
   type ReconcilePlan,
 } from "./helpers/ticket-store.ts";
 import { driftCheck } from "./helpers/ticket-drift.ts";
-import { diffTicketStoreAgainstRemote } from "./helpers/ticket-remote-store.ts";
+import { diffTicketStoreAgainstRemote, resolveRemoteTicketStoreView } from "./helpers/ticket-remote-store.ts";
+import {
+  RESERVATION_REF_PREFIX,
+  applyReservationPrune,
+  listReservations,
+  planReservationPrune,
+  readReservationState,
+  reservationRef,
+} from "./helpers/ticket-id-reservation.ts";
 import { dump } from "js-yaml";
 import type { Priority, Status, Kind, Ticket, SecurityVerdict } from "./helpers/ticket-schema.ts";
-import { PRIORITIES, corruptedProseFinding, isActionEntry, resolvePriorityInput } from "./helpers/ticket-schema.ts";
+import {
+  PRIORITIES,
+  computeFingerprint,
+  corruptedProseFinding,
+  isActionEntry,
+  resolvePriorityInput,
+} from "./helpers/ticket-schema.ts";
 import { parseActor, ReprioritizeRefusedError } from "./helpers/reprioritize.ts";
 import { effectiveFilingState, effectiveOperationalState, readState, HubStateError } from "./helpers/hub-state.ts";
 
@@ -1648,6 +1680,71 @@ try {
           }
         }
       }
+      // v1.30.0 (2026-12-07, T-20261207-014 — spec
+      // docs/designs/2026-12-07-ticket-id-reservation-design.md §D5): reservation arm.
+      // Report-only like every other arm: it never mutates (local or remote) and never
+      // changes the exit code. PENDING is an in-flight claim from an OPEN PR — the
+      // expected healthy state, not a fault. LANDED is redundant and names the prune
+      // candidate. DOUBLE-CLAIMED is the harmful class: the id is held by a ticket whose
+      // fingerprint differs from the one the reservation recorded. UNVERIFIED is honest:
+      // a peer's reservation commit object is not in this clone (the namespace is not
+      // fetched), so its identity cannot be compared here.
+      console.log("\nTicket id reservations (refs/ticket-reservations/* on origin, report-only):");
+      {
+        const view = resolveRemoteTicketStoreView(workspaceRoot);
+        if (view.status !== "available") {
+          console.log(
+            `  ${view.ref}: not readable (${view.detail ?? view.status}) — reservation identities cannot be compared here`,
+          );
+        }
+        const localFingerprint = (id: string): string | null => {
+          for (const storeDir of [governanceDir, ticketsDir]) {
+            if (!existsSync(join(storeDir, `${id}.yaml`))) continue;
+            try {
+              return computeFingerprint(readTicketRaw(storeDir, id));
+            } catch {
+              return null;
+            }
+          }
+          return null;
+        };
+        const state = readReservationState({ repoRoot: workspaceRoot, view, localFingerprint });
+        if (state.status !== "available") {
+          console.log(
+            `  reservation state unavailable — ${state.detail ?? "git ls-remote failed"} ` +
+              `(create REFUSES to mint ids in strict mode while origin is unreachable; restore push access or set TICKET_ID_ALLOCATION_MODE=local)`,
+          );
+        } else {
+          const summary = [
+            `${state.pending.length} pending (not landed)`,
+            `${state.landed.length} landed (prune candidate${state.landed.length === 1 ? "" : "s"})`,
+            `${state.doubleClaimed.length} double-claimed`,
+            `${state.unverified} unverified`,
+          ];
+          if (state.duplicateRefs.length > 0) summary.push(`${state.duplicateRefs.length} duplicate ref name(s)`);
+          console.log(`  ${summary.join(", ")}`);
+          for (const r of state.pending) {
+            const identity = r.fingerprint === null ? "identity not readable in this clone" : r.fingerprint;
+            console.log(`⏳  ${r.id} reserved (${r.ref}) — ${identity}`);
+          }
+          if (state.doubleClaimed.length > 0) {
+            console.log(
+              `\nDouble-claimed reservations (${state.doubleClaimed.length}) — the id was reserved for one ticket and is held by another, renumber one:`,
+            );
+            for (const d of state.doubleClaimed)
+              console.log(`🔀  ${d.id}: reserved as ${d.reserved} vs held as ${d.holder} (${d.source}) — ${d.ref}`);
+            console.log(`    Fix: 'bun scripts/ticket.ts reconcile --check' plans the renumber; prune the ref after.`);
+          }
+          for (const d of state.duplicateRefs) {
+            console.log(`⚠️  ${d.sequence} is reserved under ${d.refs.length} ref names: ${d.refs.join(", ")}`);
+          }
+          if (state.landed.length > 0) {
+            console.log(
+              `    ${state.landed.length} landed reservation(s) are redundant — 'bun scripts/ticket.ts reservation-prune' plans the cleanup.`,
+            );
+          }
+        }
+      }
       // Archive visibility (design 2026-10-04-ticket-archive-design.md): archived
       // tickets leave the live stores, so state them here instead of staying silent.
       const archivedCount =
@@ -1733,6 +1830,72 @@ try {
           console.log(`  ${dir}:${kindPart} ${statePart}${stalePart}${agePart}${modePart}`);
         }
       }
+      break;
+    }
+    case "reservation-prune": {
+      // v1.30.0 (T-20261207-014, spec §D4): the EXCLUSIVE cleanup for reservation refs.
+      // Dry-run by default — it deletes remote refs, so the operator reviews the plan
+      // first (the `archive` idiom). Deliberately never automatic: `create` must not be
+      // able to delete a peer's fresh claim for an id that is about to land.
+      const { flags } = parseFlags(rest);
+      const apply = flags.apply === true;
+      const idFlag = flags.id;
+      if (idFlag !== undefined && (typeof idFlag !== "string" || idFlag.trim() === "")) {
+        fail("--id requires a ticket id: --id T-YYYYMMDD-NNN");
+      }
+      const onlyId = idFlag as string | undefined;
+      if (onlyId !== undefined) {
+        // Grammar check before any remote call. A targeted delete exists for the one
+        // class the landed-id intersection can never reach: an ABANDONED claim whose
+        // ticket will never land (a create that died after the reservation push).
+        const targetRef = reservationRef(onlyId);
+        const listed = listReservations(workspaceRoot);
+        if (listed.status !== "available") {
+          fail(`cannot list reservation refs: ${listed.detail ?? "git ls-remote failed"}`);
+        }
+        const target = listed.refs.find((r) => r.id === onlyId);
+        if (target === undefined) fail(`no reservation ref exists for ${onlyId} (${targetRef})`);
+        if (!apply) {
+          console.log(`[dry-run]  ${target.ref} would be deleted (targeted by --id — an abandoned claim)`);
+          console.log("\nRe-run with --apply to delete it.");
+          break;
+        }
+        const deleted = applyReservationPrune(workspaceRoot, [target]);
+        if (deleted.failed.length > 0) fail(`could not delete ${target.ref}: ${deleted.failed[0].detail}`);
+        console.log(`✅ deleted ${target.ref}`);
+        break;
+      }
+      const pruneView = resolveRemoteTicketStoreView(workspaceRoot);
+      if (pruneView.status !== "available") {
+        fail(
+          `cannot determine which reservations are redundant: the ${pruneView.ref} store view is not readable ` +
+            `(${pruneView.detail ?? pruneView.status}) — run 'git fetch origin main' first. Nothing was deleted.`,
+        );
+      }
+      const plan = planReservationPrune(workspaceRoot, pruneView);
+      if (plan.status !== "available") fail(`cannot list reservation refs: ${plan.detail ?? "git ls-remote failed"}`);
+      if (plan.remove.length === 0) {
+        console.log(
+          `No redundant reservations: ${plan.keep.length} held ref(s), none of their ids is on ${pruneView.ref}.`,
+        );
+        break;
+      }
+      for (const r of plan.remove) {
+        console.log(`${apply ? "🧹" : "[dry-run]"}  ${r.ref}  (id landed on ${pruneView.ref})`);
+      }
+      if (!apply) {
+        console.log(
+          `\n${plan.remove.length} redundant reservation(s); ${plan.keep.length} live claim(s) kept. ` +
+            `Re-run with --apply to delete the redundant refs.`,
+        );
+        break;
+      }
+      const applied = applyReservationPrune(workspaceRoot, plan.remove);
+      for (const f of applied.failed) console.error(`⚠️  ${f.ref}: ${f.detail}`);
+      console.log(
+        `\n✅ deleted ${applied.removed.length} redundant reservation ref(s)` +
+          `${applied.failed.length > 0 ? `, ${applied.failed.length} failed` : ""}; ${plan.keep.length} live claim(s) kept.`,
+      );
       break;
     }
     case "board": {
@@ -1942,7 +2105,7 @@ ${lanes
     }
     default:
       console.log(
-        "usage: bun scripts/ticket.ts <create|list|show|next|move|content-ack|triage|resolve|reprioritize|change-request|approval-verify|board|reconcile|doctor|archive|restore-file|mirror-store|repair-history> ...",
+        "usage: bun scripts/ticket.ts <create|list|show|next|move|content-ack|triage|resolve|reprioritize|change-request|approval-verify|board|reconcile|doctor|archive|restore-file|mirror-store|repair-history|reservation-prune> ...",
       );
       process.exit(cmd ? 1 : 0);
   }
