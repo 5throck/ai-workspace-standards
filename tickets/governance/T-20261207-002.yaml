@@ -64,13 +64,35 @@ description: >-
   References: ADR-0113
   (docs/adr/0113-fleet-repository-visibility-never-public-by-default.md), design
   docs/designs/2026-12-07-fleet-visibility-policy-design.md.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-07T02:47:32.154+09:00'
 history:
   - at: '2026-12-07T02:47:32.154+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T09:16:19.118+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T09:16:19.147+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T09:16:19.173+09:00'
+    from: review
+    to: done
+result: >-
+  Fleet visibility drift check implemented as scripts/fleet-visibility-check.ts,
+  wired as STEP 0b of the 03:00 runner, with ADR-0113, the design and the policy
+  doc corrected to describe the running control.
 error: null
 fingerprint: sha256:174ba1e01637bd5823e390818a066c4d71534930c988ba6145215a7429b264c8
+evidence:
+  - >-
+    bun scripts/fleet-visibility-check.ts --root
+    /Users/techcross/git/ai_workspace → CLEAN: 16 members classified, 6 public /
+    10 private, 0 drift (0 SEV1), 0 enumeration shortfall (exit 0)
+  - bun test tests/unit/fleet-visibility-check.test.ts → 18 pass, 0 fail
+  - >-
+    bun scripts/audit.ts → all checks passed; bun scripts/typecheck.ts → 0
+    errors; bun scripts/verify-scripts.ts --verify → all registered scripts
+    verified
