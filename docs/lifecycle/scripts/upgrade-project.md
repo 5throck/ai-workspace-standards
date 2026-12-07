@@ -4,9 +4,9 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.135.0
+- **Version**: 1.136.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-06 (v1.135.0 image type: the EXTERNAL DEPS pass reports image entries as manual pin moves and never runs the git pin-move machinery on them. Prior: v1.134.0 Trail MCP corrective; see Phase History)
+- **Last Updated**: 2026-12-07 (v1.136.0 T-20261207-020: the PROJECT_KEEP_STALE abort gains refusal framing + no-write assurance, and the declined missing-template-version.txt prompt becomes a non-zero refusal instead of a bare "Aborted." exit 0. Prior: v1.135.0 image type; see Phase History)
 
 ## Description
 
@@ -16,6 +16,8 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 `scripts/SCRIPTS.md` registry row.
 
 ## Phase History
+
+- **1.136.0** (2026-12-07, T-20261207-020 — spec docs/designs/2026-12-07-fleet-worktree-exclusion-design.md §8): two cheap P5 exit/framing defects. (A) The PROJECT_KEEP_STALE abort printed a bare verdict line per stale keep with no framing and no "project files were not modified" assurance; it now prints an ERROR summary naming the count and the `--keep-review <path>=<hash>` re-review command, then the same pre-stash refusal + no-write assurance the other refusal paths print (apply mode with a v3 manifest names the appended decision rows as the only write). (B) The declined missing-template-version.txt prompt printed a bare `Aborted.` and exited 0 — a success-shaped failure; it now exits 1 with the reason and the same assurance. Verdicts, plan counters, and dry-run wording unchanged; `--yes` unaffected.
 
 - **1.134.0** (2026-12-06): Trail MCP corrective — reconcile Trail MCP registrations across scaffold, upgrade, and variant promotion while guarding user configuration and coordinating delivery-manifest writes.
 
