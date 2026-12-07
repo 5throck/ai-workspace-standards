@@ -1,8 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-06T23:44:41.999Z
-**Generated**: 2026-12-06T23:37:52.679Z
-**Generated**: 2026-12-06T23:38:46.407Z
+**Generated**: 2026-12-07T00:48:38.129Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -169,7 +167,7 @@
 | mcp-governance-server.ts | 1.2.0 | scripts/mcp-governance-server.ts | child_process, fs, path, readline, url |
 | mcp-upstream-server.ts | 1.20.0 | scripts/mcp-upstream-server.ts | crypto, fs, js-yaml, path, readline, url |
 | md-to-ooxml.ts | 1.2.0 | scripts/md-to-ooxml.ts | fs, path |
-| merge-gate.ts | 1.0.3 | scripts/merge-gate.ts | fs, path |
+| merge-gate.ts | 1.1.0 | scripts/merge-gate.ts | fs, path |
 | migrate-project.ts | 1.1.0 | scripts/migrate-project.ts | child_process, fs, path |
 | migrate-quality-gates.ts | 1.1.3 | scripts/migrate-quality-gates.ts | fs, js-yaml, path |
 | new-project.ts | 1.48.0 | scripts/new-project.ts | child_process, crypto, fs, os, path |
