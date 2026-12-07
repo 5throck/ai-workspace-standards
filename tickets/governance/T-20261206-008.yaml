@@ -65,6 +65,9 @@ history:
   - at: '2026-12-07T10:46:29.519+09:00'
     from: review
     to: done
+  - at: '2026-12-07T11:12:22.658+09:00'
+    from: done
+    to: done
 result: >-
   battery.ts v1.2.0 delivered to 13 fleet projects via 13 merged PRs (co-abap
   #284, co-architect #453, co-consult #164, co-deck #293, co-design #116,
@@ -81,7 +84,7 @@ evidence:
     battery.ts was 14/16 projects missing before delivery → 0 missing in all 13
     delivered projects; origin/main: 15/16 fleet members carry
     scripts/battery.ts (only co-develop, deferred). Validator still reports
-    delegate.ts 16/16 and merge-gate.ts 14/16 of the same class → T-20261207-008
+    delegate.ts 16/16 and merge-gate.ts 14/16 of the same class → T-20261207-009
     filed. Root audit.ts, typecheck.ts, verify-scripts --verify green (326
     scripts). 13 PRs merged, 2 deferred (co-develop dirty, co-abap-plugin
     non-member+dirty)
