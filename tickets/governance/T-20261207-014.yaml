@@ -22,13 +22,34 @@ description: >-
   boundary: project PR only — no workspace root or templates/ files in the same
   session. Wording rule (ADR-0110/ADR-0112): repository name and rule class
   only.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-07T15:49:45.535+09:00'
 history:
   - at: '2026-12-07T15:49:45.535+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T19:17:17.430+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T19:17:17.459+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T19:17:21.289+09:00'
+    from: review
+    to: done
+result: >-
+  Humanize PR #35 merged. The provider key is memory-only for the session; the
+  durable browser record carries the base URL and model only; a key written by
+  an earlier build is scrubbed on first load (field deleted, record rewritten);
+  the local .env store remains the durability path and serve.ts injects it when
+  the browser sends no Authorization header; README and in-app settings copy
+  updated in the same change. CodeQL alert 4 was reopened from the rejected
+  dismissal and now reads fixed.
 error: null
 fingerprint: sha256:2ba8b3f4d502ff2582c7c2c0e691c8d23cb14465cb9df7f6192c0b6f22944fc8
+evidence:
+  - >-
+    https://github.com/5throck/Humanize/pull/35 merged as 9b4ad16; CodeQL alert
+    4 state=fixed; CI green on ubuntu/macos/windows + Analyze
+    (javascript-typescript)
