@@ -20,6 +20,7 @@ import {
   loadProtectedPaths,
   matchesProtectedGlob,
   parseUnifiedDiff,
+  protectedConfigMissingDetails,
   resolveProtectedPathsConfig,
   type Annotation,
   type CheckRun,
@@ -1004,12 +1005,13 @@ describe("protected-path config resolution (v1.2.0, T-20261207-011)", () => {
     config: ProtectedPathsConfig | null,
     configError: string | undefined,
     files: string[],
+    source?: "override" | "root" | "project",
   ) {
     return evaluate({
       ...base,
       pr: pr({ files: files.map((path) => ({ path })) }),
       checkRuns: [success],
-      protected: { config, configError, diff: null, headRefName: "pr/test" },
+      protected: { config, configError, source, diff: null, headRefName: "pr/test" },
     });
   }
 
@@ -1038,17 +1040,47 @@ describe("protected-path config resolution (v1.2.0, T-20261207-011)", () => {
     expect(r.reasons).toContain("protected_path:CONSTITUTION.md");
   });
 
-  test("(c) a missing config refuses with the attempted path named", () => {
+  test("(c) a standalone missing config refuses with the attempted path and the runbook named", () => {
     const d = temp();
     const res = resolveProtectedPathsConfig(d);
     const attempted = join(d, "docs", "protected-paths.json");
+    expect(res.source).toBe("project");
     expect(res.config).toBeNull();
     expect(res.error).toStartWith("protected_paths_config_missing");
     expect(res.error).toContain(attempted);
-    const r = evaluateWith(res.config, res.error, []);
+    const r = evaluateWith(res.config, res.error, [], res.source);
     expect(r.verdict).toBe("REFUSED");
     expect(r.reasons).toContain("protected_path_config_unreadable");
     expect(r.reasons.join(" ")).toContain(attempted);
+    // T-20261207-021: the refusal names the standalone shape, the escape, and
+    // the consequence instead of leaving a bare "config missing".
+    const joined = r.reasons.join(" ");
+    expect(joined).toContain("protected_paths_config_missing_hint:standalone_checkout:no_project_floor");
+    expect(joined).toContain("--protected-paths <path>");
+    expect(joined).toContain("no merge under the billing wall");
+    expect(joined).toContain("2026-12-07-merge-gate-fleet-config-design.md");
+    expect(joined).not.toContain("fleet_member:workspace_root_ssot_missing");
+  });
+
+  test("(c2) a missing workspace-root SSOT for a Projects/* member names the root escape, not the standalone one", () => {
+    const { project } = workspace(null, []);
+    const res = resolveProtectedPathsConfig(project);
+    expect(res.source).toBe("root");
+    expect(res.config).toBeNull();
+    const r = evaluateWith(res.config, res.error, [], res.source);
+    expect(r.verdict).toBe("REFUSED");
+    const joined = r.reasons.join(" ");
+    expect(joined).toContain("protected_paths_config_missing_hint:fleet_member:workspace_root_ssot_missing");
+    expect(joined).toContain("restore the workspace-root docs/protected-paths.json");
+    expect(joined).not.toContain("standalone_checkout");
+  });
+
+  test("(c3) protectedConfigMissingDetails is silent for non-missing errors", () => {
+    expect(protectedConfigMissingDetails("protected_paths_config_unreadable:/x:bad json", "project")).toEqual([]);
+    expect(protectedConfigMissingDetails("protected_path_config_unreadable", "project")).toEqual([]);
+    expect(protectedConfigMissingDetails("protected_paths_config_missing:/x", "override").join(" ")).toContain(
+      "explicit_override:file_missing",
+    );
   });
 
   test("(d) --protected-paths override is honoured, and an unreadable override refuses", () => {
@@ -1068,9 +1100,11 @@ describe("protected-path config resolution (v1.2.0, T-20261207-011)", () => {
     expect(bad.config).toBeNull();
     expect(bad.error).toStartWith("protected_paths_config_missing");
     expect(bad.error).toContain(missing);
-    const refused = evaluateWith(bad.config, bad.error, []);
+    const refused = evaluateWith(bad.config, bad.error, [], bad.source);
     expect(refused.verdict).toBe("REFUSED");
     expect(refused.reasons.join(" ")).toContain(missing);
+    expect(refused.reasons.join(" ")).toContain("protected_paths_config_missing_hint:explicit_override:file_missing");
+    expect(refused.reasons.join(" ")).toContain("--protected-paths <path>");
 
     const unparseable = join(d, "broken.json");
     writeFileSync(unparseable, "{ not json");
@@ -1168,7 +1202,11 @@ describe("CLI fixtures", () => {
     const r = cli(d);
     expect(r.code).toBe(1);
     expect(r.json.verdict).toBe("REFUSED");
-    expect((r.json.reasons as string[]).join(" ")).toContain("protected_path_config_unreadable");
+    const reasons = (r.json.reasons as string[]).join(" ");
+    expect(reasons).toContain("protected_path_config_unreadable");
+    expect(reasons).toContain("protected_paths_config_missing_hint:standalone_checkout:no_project_floor");
+    expect(reasons).toContain("--protected-paths <path>");
+    expect(reasons).toContain("no merge under the billing wall");
   });
 
   test("a protected path refuses through the CLI with a typed reason", () => {
@@ -1183,6 +1221,32 @@ describe("CLI fixtures", () => {
     expect(r.code).toBe(1);
     expect(r.json.verdict).toBe("REFUSED");
     expect((r.json.reasons as string[]).join(" ")).toContain("protected_path:CONSTITUTION.md");
+  });
+
+  test("a standalone checkout under the billing wall merges once --protected-paths supplies a floor", () => {
+    // T-20261207-021: the standalone refusal is the contract; the escape makes
+    // the billing-wall fallback usable again.
+    const d = temp();
+    mkdirSync(join(d, "scripts"), { recursive: true });
+    writeFileSync(join(d, "scripts", "battery.ts"), "process.exit(0);\n");
+    writeFileSync(join(d, "pr.json"), JSON.stringify(pr()));
+    writeFileSync(join(d, "checks.json"), JSON.stringify({ check_runs: [] }));
+    writeFileSync(join(d, "runs.json"), JSON.stringify({ workflow_runs: wallRuns }));
+    writeFileSync(join(d, "jobs.json"), JSON.stringify(wallJobs));
+    writeFileSync(join(d, "annotations.json"), JSON.stringify([billingAnnotation]));
+    // No docs/protected-paths.json: the standalone shape.
+    const refused = cli(d, ["--account-scope-confirmed"]);
+    expect(refused.code).toBe(1);
+    expect(refused.json.verdict).toBe("REFUSED");
+    expect((refused.json.reasons as string[]).join(" ")).toContain(
+      "protected_paths_config_missing_hint:standalone_checkout:no_project_floor",
+    );
+
+    const override = join(d, "floor.json");
+    writeFileSync(override, JSON.stringify({ protectedPaths: [] }));
+    const allowed = cli(d, ["--account-scope-confirmed", "--protected-paths", override]);
+    expect(allowed.code).toBe(0);
+    expect(allowed.json.verdict).toBe("BILLING_WALL");
   });
 
   test("--protected-paths overrides the local config; an unreadable override refuses naming the path", () => {
