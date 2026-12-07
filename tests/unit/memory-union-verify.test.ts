@@ -291,6 +291,59 @@ describe('verifyUnion (design §5.1 rules 1-4)', () => {
     expect(findings.map((f) => f.kind)).toContain('malformed-result');
   });
 
+  // v1.3.0 (T-20261207-001, spec docs/designs/2026-12-07-citation-resolution-design.md):
+  // test (v) — the chosen fix must NOT weaken Arm A. A 3.88-required block whose
+  // first content line is a ticket citation passes when restored VERBATIM, and
+  // still fails as a dropped block when that first line is edited ("repairing" the
+  // citation). This is the exact deadlock shape the citation-resolution fix
+  // removes on the 3.87 side without touching the union matcher.
+  test('a required block whose first line is an edited ticket citation still fails (3.88 not weakened)', () => {
+    const citingBlock = [
+      '## Session Summary',
+      '',
+      'Closed T-20261206-004 and T-20261206-005 after the renumbering.',
+      '',
+      '## Changes',
+      '',
+      'tickets/governance/T-20261206-006.yaml — renamed',
+      '',
+      '## Decisions',
+      '',
+      'Renumber instead of restore.',
+      '',
+      '## Open Issues',
+      '',
+      'None.',
+    ].join('\n');
+    const a = block('A', 'alpha');
+
+    // verbatim restore satisfies the gate
+    const verbatim = verifyUnion({
+      file: 'memory/2026-12-06.md',
+      ours: `${a}\n---\n${citingBlock}\n`,
+      theirs: a,
+      merged: `${a}\n---\n${citingBlock}\n`,
+    });
+    expect(verbatim).toEqual([]);
+
+    // the tempting repair — drop the dead citation from the first line — changes
+    // firstLine, so heading+firstLine no longer matches: STILL a dropped block
+    const edited = citingBlock.replace(
+      'Closed T-20261206-004 and T-20261206-005 after the renumbering.',
+      'Closed the renumbering follow-ups.',
+    );
+    const findings = verifyUnion({
+      file: 'memory/2026-12-06.md',
+      ours: `${a}\n---\n${citingBlock}\n`,
+      theirs: a,
+      merged: `${a}\n---\n${edited}\n`,
+    });
+    expect(findings).toHaveLength(1);
+    expect(findings[0].kind).toBe('dropped-block');
+    expect(findings[0].detail).toContain('ours');
+    expect(findings[0].detail).toContain('T-20261206-004');
+  });
+
   test('substantive rewrite that keeps heading+firstLine is the documented fallback blind spot, not a false drop', () => {
     const a = block('A', 'alpha');
     const rewritten = block('B', 'COMPLETELY DIFFERENT BODY').replace(

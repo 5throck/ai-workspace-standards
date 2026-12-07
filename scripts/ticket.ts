@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.26.0
+// @version 1.27.0
+// v1.27.0 (2026-12-07, T-20261207-001 — spec
+//          docs/designs/2026-12-07-citation-resolution-design.md): doctor's
+//          referenced-id drift arm (helpers/ticket-drift.ts v1.3.0) prints the
+//          new HISTORICAL arm — ids that resolve in no live store and no
+//          archive but whose ticket file a HEAD-reachable commit added. Report
+//          only, like the rest of the arm: never mutates, never changes the
+//          exit code.
 // v1.26.0 (2026-12-06, merge of two deliveries): fleet-wide delegation filing,
 //          the change-request approval gate, ticket identity reconcile, and
 //          completion evidence now share one CLI. Note blocks for both sides
@@ -1535,6 +1542,18 @@ try {
           console.log(`⚠️  ${f.id} cited at ${f.file}:${f.line} — exists in BOTH ${f.scope}: ${where}`);
         }
         console.log(`    Fix: qualify with 'governance/<id>' / 'service/<id>' or de-duplicate the store.`);
+      }
+      // v1.3.0 (T-20261207-001, spec docs/designs/2026-12-07-citation-resolution-design.md):
+      // the HISTORY arm — an id that resolves in no live store and no archive but whose
+      // ticket file a HEAD-reachable commit added. Non-fatal for the same reason the
+      // dev-sync step is: the ticket provably existed, the citation is a historical
+      // record, and rewriting it would re-arm the memory union-verify gate.
+      if (drift.historical.length > 0) {
+        console.log(
+          `\nHistorically-resolved ticket-id citations in memory/ (${drift.historical.length} of ${drift.cited} cited) — recorded before a rename/removal, NOT a loss:`,
+        );
+        for (const f of drift.historical)
+          console.log(`🕘  ${f.id} cited at ${f.file}:${f.line} — added at ${f.commit.slice(0, 12)} as ${f.path}`);
       }
       // v1.24.0 (spec 2026-12-06-ticket-identity-reconcile §3.8): ticket identity arm —
       // report-only, count-always, never mutates, never changes the exit code. This is
