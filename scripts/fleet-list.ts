@@ -2,8 +2,17 @@
 /**
  * fleet-list.ts — fleet membership SSOT wrapper CLI (project-resync runner
  * input; design docs/designs/2026-11-07-fleet-membership-ssot-design.md §5, §7).
- * @version 1.0.0
+ * @version 1.1.0
  *
+ * v1.1.0 (2026-12-07, T-20261207-020 — spec
+ *          docs/designs/2026-12-07-fleet-worktree-exclusion-design.md §4):
+ *          linked-worktree husks under Projects/ are excluded from the member
+ *          set by lib/fleet.ts and REPORTED here — one `SKIP <path> — <reason>`
+ *          line on STDERR per skip (stdout stays the pure one-path-per-line
+ *          runner contract), plus a `skipped` array in --json. Reporting is the
+ *          requirement: a silent skip is what let the 17-vs-16 membership drift
+ *          hide (Projects/co-security-wt-<slug>, a live worktree of
+ *          co-security on another session's branch).
  * v1.0.0 (2026-11-07, spec
  *          docs/designs/2026-11-07-fleet-membership-ssot-design.md §5,
  *          DEC-20261107-01): initial — prints the derived fleet member set.
@@ -11,21 +20,23 @@
  * The daily fleet runner derives its project set from THIS script, never
  * from a raw `Projects/co-*` glob (design §7 wording). Membership =
  * Projects/co-* directories minus the exclusions recorded in
- * docs/fleet-membership.json — derived exclusively through lib/fleet.ts.
+ * docs/fleet-membership.json and minus linked git worktrees — derived
+ * exclusively through lib/fleet.ts.
  *
  * Usage:
  *   bun scripts/fleet-list.ts              # one member path per line (sorted)
- *   bun scripts/fleet-list.ts --json      # {"root",count,projects,excluded}
+ *   bun scripts/fleet-list.ts --json      # {"root",count,projects,excluded,skipped}
  *   bun scripts/fleet-list.ts --root <path>  # workspace root override (fixtures / read-only inspection)
  *
  * Exit codes: 0 on success (including the registry-absent historical
  * behavior — zero exclusions); 1 when the registry file is MALFORMED
  * (fail-closed: the runner must STOP Phase II and file an urgent ticket —
- * design §7 — never fall back to a raw glob).
+ * design §7 — never fall back to a raw glob). A skipped linked worktree is
+ * NOT an error — it is a reported, non-fatal exclusion.
  */
 
 import { resolve } from "node:path";
-import { excludedFleetIds, fleetExclusions, listFleetProjects } from "./lib/fleet.ts";
+import { fleetExclusions, listFleetProjects, skippedLinkedWorktrees } from "./lib/fleet.ts";
 
 function parseArgs(argv: string[]): { json: boolean; root?: string; help: boolean } {
   const out: { json: boolean; root?: string; help: boolean } = { json: false, help: false };
@@ -50,27 +61,35 @@ function main(): void {
 Usage: bun scripts/fleet-list.ts [--json] [--root <path>]
 
 Prints the fleet member set: Projects/co-* directories minus recorded
-exclusions. --json emits {"root","count","projects","excluded"}.`);
+exclusions and minus linked git worktrees (a .git FILE — a worktree or
+submodule checkout of another repository, never a fleet member). Each
+skipped worktree is reported on stderr as "SKIP <path> — <reason>".
+--json emits {"root","count","projects","excluded","skipped"}.`);
     return;
   }
   let projects: string[];
-  let excludedIds: Set<string>;
+  let skipped: ReturnType<typeof skippedLinkedWorktrees>;
   try {
     projects = listFleetProjects(root);
-    excludedIds = excludedFleetIds(root);
+    // Same derivation pass as the member set (lib/fleet.ts deriveFleet) — a
+    // path can be a member or a reported skip, never silently neither.
+    skipped = skippedLinkedWorktrees(root);
   } catch (err) {
     // Fail-closed (design §4/§7): a malformed registry must STOP the runner,
     // never degrade to a raw Projects/co-* glob.
     console.error(`fleet-list.ts: ${err instanceof Error ? err.message : String(err)}`);
     process.exit(1);
   }
+  // LOUD by design: stderr keeps stdout the pure path-per-line runner contract,
+  // while an operator still sees every directory the membership rule rejected.
+  for (const s of skipped) console.error(`fleet-list.ts: SKIP ${s.path} — ${s.reason}`);
   if (json) {
     const excluded = fleetExclusions(root).map((e) => ({
       id: e.id,
       decided: e.decided,
       decision_ref: e.decision_ref,
     }));
-    console.log(JSON.stringify({ root, count: projects.length, projects, excluded }, null, 2));
+    console.log(JSON.stringify({ root, count: projects.length, projects, excluded, skipped }, null, 2));
     return;
   }
   for (const p of projects) console.log(p);

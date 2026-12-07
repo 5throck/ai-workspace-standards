@@ -30,6 +30,12 @@ function runCli(root: string, extraArgs: string[] = []): { stdout: string; stder
   return { stdout: r.stdout ?? '', stderr: r.stderr ?? '', status: r.status ?? -1 };
 }
 
+/** A Projects/<name> directory whose `.git` is a FILE (linked worktree / submodule). */
+function addLinkedWorktree(root: string, name: string): void {
+  mkdirSync(join(root, 'Projects', name), { recursive: true });
+  writeFileSync(join(root, 'Projects', name, '.git'), `gitdir: ${join(root, 'Projects', 'co-parent', '.git', 'worktrees', name)}\n`);
+}
+
 describe('fleet-list CLI (§9.2 wrapper behavioral test)', () => {
   test('default output prints only member paths, one per line, sorted', () => {
     const root = makeFixture({
@@ -88,6 +94,61 @@ describe('fleet-list CLI (§9.2 wrapper behavioral test)', () => {
       expect(status).not.toBe(0);
       expect(stdout).toBe('');
       expect(stderr).toMatch(/Malformed fleet registry.*version must be 1/s);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  // T-20261207-020 (spec 2026-12-07-fleet-worktree-exclusion-design §4): the
+  // linked-worktree exclusion must be LOUD. The defect it closes was a silent
+  // admission, so a silent exclusion would be the same failure inverted.
+  test('linked-worktree husks are excluded from stdout and reported as SKIP lines on stderr', () => {
+    const root = makeFixture({ projects: ['co-real'] });
+    try {
+      addLinkedWorktree(root, 'co-real-wt-20261207');
+      const { stdout, stderr, status } = runCli(root);
+      expect(status).toBe(0);
+      // stdout keeps the pure one-path-per-line runner contract — 1 member only
+      expect(stdout.split('\n').filter(Boolean)).toEqual(['Projects/co-real']);
+      // …and the skip is named, with the structural proof and the gitdir target
+      const skipLines = stderr.split('\n').filter(Boolean);
+      expect(skipLines).toHaveLength(1);
+      expect(skipLines[0]).toContain('SKIP Projects/co-real-wt-20261207');
+      expect(skipLines[0]).toContain('linked git worktree: .git is a file');
+      expect(skipLines[0]).toContain(join('co-parent', '.git', 'worktrees', 'co-real-wt-20261207'));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('mixed fixture: --json count matches the expected fleet size and carries the skips', () => {
+    const root = makeFixture({
+      projects: ['co-alpha', 'co-beta', 'co-excluded-tool', 'not-a-member'],
+      registry: JSON.stringify({
+        version: 1,
+        excluded: [{ id: 'co-excluded-tool', reason: 'standalone tool', decided: '2026-11-07', decision_ref: 'DEC-20261107-01' }],
+      }),
+    });
+    try {
+      addLinkedWorktree(root, 'co-alpha-wt');
+      addLinkedWorktree(root, 'co-beta-wt');
+      const { stdout, stderr, status } = runCli(root, ['--json']);
+      expect(status).toBe(0);
+      const parsed = JSON.parse(stdout) as {
+        root: string;
+        count: number;
+        projects: string[];
+        excluded: Array<{ id: string }>;
+        skipped: Array<{ id: string; path: string; reason: string }>;
+      };
+      // 6 directories under Projects/: 2 members + 2 worktree husks + 1 registry-
+      // excluded id + 1 non-co- name. The non-co- name never enters the derivation.
+      expect(parsed.count).toBe(2);
+      expect(parsed.projects).toEqual(['Projects/co-alpha', 'Projects/co-beta']);
+      expect(parsed.excluded).toEqual([{ id: 'co-excluded-tool', decided: '2026-11-07', decision_ref: 'DEC-20261107-01' }]);
+      expect(parsed.skipped.map((s) => s.path)).toEqual(['Projects/co-alpha-wt', 'Projects/co-beta-wt']);
+      expect(parsed.count + parsed.skipped.length + parsed.excluded.length).toBe(5);
+      expect(stderr.split('\n').filter(Boolean)).toHaveLength(2); // one SKIP line per husk
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

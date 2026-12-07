@@ -1,5 +1,15 @@
 #!/usr/bin/env bun
-// @version 1.135.0
+// @version 1.136.0
+// v1.136.0 (2026-12-07, T-20261207-020 — the two cheap P5 engine defects):
+//          (A) the PROJECT_KEEP_STALE abort printed a bare verdict line and exited
+//          1 with no framing and no "project files were not modified" assurance —
+//          it now prints an ERROR summary naming the count and the re-review
+//          command, then the same pre-stash refusal + no-write assurance the other
+//          refusal paths print (naming the v3 delivery-manifest row append when that
+//          is the only write). (B) the missing-template-version.txt decline printed
+//          a bare "Aborted." and exited 0 — a success-shaped failure indistinguishable
+//          from a completed upgrade — now a non-zero exit with the reason and the same
+//          no-write assurance. Verdicts, plan counters, and dry-run wording unchanged.
 // v1.135.0 (2026-12-06, image type): the EXTERNAL DEPS pass reports image entries as manual pin moves and never runs the git pin-move machinery on them.
 // v1.134.0 (2026-12-06, Trail MCP corrective): GRAFT→TRAIL MCP corrective pass —
 //          add Trail MCP registrations across scaffold, upgrade, and variant
@@ -2700,8 +2710,15 @@ if (existsSync(templateVersionFile)) {
   if (import.meta.main && !yesFlag) {
     const answer = prompt("    Proceed? [y/N] ") ?? "";
     if (!["y", "Y"].includes(answer)) {
-      console.log("Aborted.");
-      process.exit(0);
+      // Success-shaped failure fixed (T-20261207-020): this path used to print a
+      // bare "Aborted." and exit 0, so a scripted caller could not tell a refusal
+      // from a completed upgrade. A missing version baseline declined by the
+      // operator is a refusal: name it, assure the tree is untouched, exit 1.
+      console.error(
+        "ERROR: template-version.txt is missing at the project root and the operator declined 'Treating as: unknown -> current' — no upgrade baseline, refusing the upgrade.",
+      );
+      console.error("Missing-baseline preflight refused before stash or delivery; project files were not modified.");
+      process.exit(1);
     }
   }
 }
@@ -3331,9 +3348,14 @@ if (staleKeeps.length > 0) {
   for (const decision of staleDecisions) {
     console.error(`PROJECT_KEEP_STALE ${decision.path} — ${decision.detail}`);
   }
+  console.error(
+    `ERROR: ${staleDecisions.length} accepted keep-project review(s) are stale — refusing the upgrade until each exact path is re-reviewed against the current template tuple (rerun the dry-run and pass --keep-review <path>=<hash>).`,
+  );
+  let appendedStaleRows = false;
   if (!dryRun && priorManifest?.schemaVersion === 3) {
     if (preUpgradeDirty.has(".claude/last-upgrade-delivery.json")) {
       console.error("ERROR: delivery manifest is dirty; refusing to append stale-keep decisions.");
+      console.error("Stale keep preflight refused before stash or delivery; project files were not modified.");
       if (import.meta.main) process.exit(1);
     }
     const next = {
@@ -3342,7 +3364,13 @@ if (staleKeeps.length > 0) {
       decisions: [...(priorManifest.decisions ?? []), ...staleDecisions],
     };
     writeFileSync(deliveryManifestPath, `${JSON.stringify(next, null, 2)}\n`);
+    appendedStaleRows = true;
   }
+  console.error(
+    appendedStaleRows
+      ? "Stale keep preflight refused before stash or delivery; no project file was modified (the stale-keep verdict rows above were appended to .claude/last-upgrade-delivery.json when it is the v3 manifest)."
+      : "Stale keep preflight refused before stash or delivery; project files were not modified.",
+  );
   if (import.meta.main) process.exit(1);
 }
 

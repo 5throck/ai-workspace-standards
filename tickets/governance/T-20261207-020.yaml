@@ -1,0 +1,84 @@
+schemaVersion: 1
+id: T-20261207-020
+kind: manual
+title: >-
+  fleet-list.ts admitted a live linked git worktree as a fleet member (17 vs
+  16): Projects/co-security-wt-20261207-svg-rail, a worktree of co-security on
+  another session's active branch
+priority: high
+description: >-
+  DEFECT (2026-12-07 fleet dry-run audit): bun scripts/fleet-list.ts derived 17
+  fleet members against a 16-project fleet.
+
+
+  MEASURED PATH: Projects/co-security-wt-20261207-svg-rail. The membership rule
+  was 'every Projects/co-* directory minus docs/fleet-membership.json rows', and
+  this directory carries its own template-version.txt (variant=co-security,
+  version=0.33.0) — which is why the name rule treated it as a real member.
+
+
+  PROOF IT IS NOT A PROJECT: its .git is a FILE, not a directory. Contents:
+
+  gitdir:
+  /Users/techcross/git/ai_workspace/Projects/co-security/.git/worktrees/co-security-wt-20261207-svg-rail
+
+  That is a live linked git worktree of Projects/co-security, on another
+  session's active feature branch, with 2 dirty entries.
+
+
+  CONSEQUENCE: fleet-list.ts is the input for the project-resync / fleet upgrade
+  pass. A 17-member list makes the engine plan, and then WRITE, a co-security
+  template delivery inside that other session's active working tree — over
+  uncommitted work on an unrelated branch. The two earlier name-keyed registry
+  rows (co-deck-worktrees, co-newbiz-worktrees) were this same class, handled
+  one husk at a time by hand.
+
+
+  FIX: structural exclusion in the single membership code path
+  scripts/lib/fleet.ts — a Projects/ directory whose .git is a file is never a
+  fleet member (isLinkedWorktree(), statSync on .git, no name pattern), applied
+  to both the derived list and the path-form write guard. The skip is LOUD:
+  fleet-list.ts prints one SKIP line per skip on stderr naming the path and the
+  gitdir target, plus a skipped array in --json. Registry exclusions, the co-*
+  naming rule, .git-directory members and .git-less directories keep their
+  current behavior.
+
+
+  EVIDENCE: fleet-list 17 -> 16 with the SKIP line naming the path and its
+  gitdir; tests/unit/fleet-membership.test.ts worktree cases (a)-(d) plus
+  tests/unit/fleet-list.test.ts CLI cases green; audit, typecheck and
+  verify-scripts green.
+status: done
+attempts: 0
+created_at: '2026-12-07T19:20:52.895+09:00'
+history:
+  - at: '2026-12-07T19:20:52.895+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-07T19:21:00.898+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T19:21:00.935+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T19:21:05.570+09:00'
+    from: review
+    to: done
+result: >-
+  Structural linked-worktree exclusion landed in scripts/lib/fleet.ts v1.3.0
+  (isLinkedWorktree: a Projects/ directory whose .git is a file is never a fleet
+  member), applied by the one derivation behind listFleetProjects() and by the
+  path-form guard isFleetProjectPath(); skips reported through
+  skippedLinkedWorktrees() and printed by scripts/fleet-list.ts v1.1.0 as SKIP
+  lines on stderr plus a skipped array in --json.
+error: null
+fingerprint: sha256:29d81ac16e1cd0c000447c0df78f6f927c1cf2c3007d7ae4cec4ed6c3bb7d85d
+evidence:
+  - >-
+    bun scripts/fleet-list.ts --root <workspace>: 17 -> 16 members, SKIP line
+    names Projects/co-security-wt-20261207-svg-rail and its gitdir under
+    Projects/co-security/.git/worktrees/ -> excluded and reported;
+    tests/unit/fleet-membership.test.ts 31 pass (worktree cases a-d) and
+    tests/unit/fleet-list.test.ts 6 pass (SKIP line, mixed-fixture count) ->
+    green; bun scripts/audit.ts, bun scripts/typecheck.ts, bun
+    scripts/verify-scripts.ts --verify -> all green
