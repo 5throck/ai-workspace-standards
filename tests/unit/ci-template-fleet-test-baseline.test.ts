@@ -1,8 +1,11 @@
 /**
- * @version 1.0.0
+ * @version 1.1.0
  * Template CI workflow text (design 2026-11-24-fleet-test-baseline-design §4.6, §4.9,
  * AC6, AC7, test plan 5): the two test jobs, the concurrency block, the OS matrix
  * expressions and `shell: bash`. The co-abap overlay mirrors both job bodies.
+ * v1.1.0 (2026-12-08, T-20261208-001/T-20261208-002): pins the app-build job —
+ * the app-surface guards (hashFiles), the frozen installs, and the build scripts
+ * (design docs/designs/2026-12-08-service-template-readiness-design.md amendment).
  */
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -32,7 +35,16 @@ type Job = {
   "timeout-minutes"?: number;
   outputs?: Record<string, string>;
   strategy?: { "fail-fast": boolean; matrix: { os: string } };
-  steps: { name?: string; run?: string; shell?: string; uses?: string; id?: string; with?: Record<string, string> }[];
+  steps: {
+    name?: string;
+    run?: string;
+    shell?: string;
+    uses?: string;
+    id?: string;
+    if?: string;
+    "working-directory"?: string;
+    with?: Record<string, string>;
+  }[];
 };
 
 const loadWorkflow = (path: string): Workflow => load(readFileSync(path, "utf8")) as Workflow;
@@ -42,7 +54,12 @@ const jobText = (text: string, key: string): string => {
   expect(start).toBeGreaterThan(-1);
   let end = start + 1;
   while (end < lines.length && !/^ {2}[A-Za-z0-9_"-][^ ]*:\s*$/.test(lines[end])) end++;
-  return lines.slice(start, end).join("\n").replace(/\s+$/, "");
+  // Drop the inter-job separator (blank lines + the next job's leading comment
+  // block) so a comment added above a following job does not break byte-parity
+  // of the job body itself.
+  const slice = lines.slice(start, end);
+  while (slice.length > 0 && /^\s*(#.*)?$/.test(slice[slice.length - 1])) slice.pop();
+  return slice.join("\n").replace(/\s+$/, "");
 };
 
 describe("template unit-tests job (§4.6, AC6)", () => {
@@ -141,6 +158,59 @@ describe("co-abap overlay (PR-B2)", () => {
       expect(jobText(overlay, key)).toBe(jobText(common, key));
     }
     expect(wf.jobs["unit-tests-os"]).toBeDefined();
+  });
+});
+
+describe("template app-build job (T-20261208-001, T-20261208-002)", () => {
+  const wf = loadWorkflow(COMMON);
+  const job = wf.jobs["app-build"];
+
+  test("it exists as a template-owned job on ubuntu with a bounded timeout", () => {
+    expect(job).toBeDefined();
+    expect(job.name).toBe("App Build");
+    expect(job["runs-on"]).toBe("ubuntu-latest");
+    expect(job["timeout-minutes"]).toBe(15);
+    // Template-owned: a project region may not declare it (merge rejects a collision).
+    expect(CI_RESERVED_JOBS).not.toContain("app-build");
+  });
+
+  test("every build step is guarded by hashFiles, so an app-less repo pays nothing", () => {
+    const buildSteps = job.steps.filter((s) => /bun run build(?!:)/.test(s.run ?? ""));
+    expect(buildSteps.length).toBeGreaterThan(0);
+    for (const step of buildSteps) {
+      expect(step.if).toMatch(/\${{ hashFiles\('(playground|projects\/\*)\.?\/?package\.json'\) != '' }}/);
+    }
+    const guards = buildSteps.map((s) => s.if).join("\n");
+    expect(guards).toContain("hashFiles('playground/package.json')");
+    expect(guards).toContain("hashFiles('projects/*/package.json')");
+  });
+
+  test("the playground step installs frozen and runs the app's own build script", () => {
+    const playground = job.steps.find((s) => s.name === "Build playground")!;
+    expect(playground["working-directory"]).toBe("playground");
+    expect(playground.shell).toBe("bash");
+    expect(playground.run).toContain("bun install --frozen-lockfile");
+    expect(playground.run).toContain("bun run build");
+  });
+
+  test("the projects step installs and builds every app, running build:games first when declared", () => {
+    const projects = job.steps.find((s) => s.name === "Build project apps")!;
+    expect(projects.shell).toBe("bash");
+    expect(projects.run).toContain("find projects -mindepth 2 -maxdepth 2 -name package.json");
+    expect(projects.run).toContain("bun install --frozen-lockfile");
+    expect(projects.run).toContain('grep -q \'"build:games"\' package.json');
+    expect(projects.run).toContain("bun run build:games");
+    expect(projects.run).toContain("bun run build");
+  });
+
+  test("no step opts out of the lockfile or reaches the network beyond the dependency fetch", () => {
+    for (const step of job.steps) {
+      const run = step.run ?? "";
+      expect(run).not.toMatch(/bun install(?! --frozen-lockfile)/);
+      expect(run).not.toContain("curl");
+      expect(run).not.toContain("npx");
+      expect(run).not.toContain("wget");
+    }
   });
 });
 
