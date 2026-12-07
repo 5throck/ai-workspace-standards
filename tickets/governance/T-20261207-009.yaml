@@ -20,13 +20,22 @@ description: >-
   members, or confirm the next upgrade wave delivers both, then re-run 'bun
   scripts/fleet-script-parity.ts --gate-missing' to zero for these scripts.
   Refs: docs/designs/2026-12-07-common-script-delivery-gap-check-design.md.
-status: backlog
+status: waiting
 attempts: 0
 created_at: '2026-12-07T11:12:07.738+09:00'
 history:
   - at: '2026-12-07T11:12:07.738+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T13:44:49.183+09:00'
+    from: backlog
+    to: waiting
+result: >-
+  Targeted delivery in progress: 13 of 16 fleet projects merged (6 public at
+  delegate v1.2.0 + merge-gate v1.1.1; 7 private merged through merge-gate
+  BILLING_WALL). Blocked: co-develop + co-security dirty trees (deferred),
+  co-newbiz hold-for-human-merge (protected_path:memory/**), and merge-gate
+  v1.1.x cannot read its L0-only docs/protected-paths.json inside a fleet
+  project.
 error: null
 fingerprint: sha256:d317706f0b8666fbaa65c7076424bb3dc40b65ae004a65127d6c09308d18191e
