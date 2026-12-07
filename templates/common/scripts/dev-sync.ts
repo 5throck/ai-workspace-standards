@@ -1,4 +1,22 @@
-// @version 1.64.0
+// @version 1.64.1
+// v1.64.1 (2026-12-07, T-20261207-017 — same spec, follow-up found while
+//          landing): the step-2 replace path gains the FUSED-ADJACENCY GUARD.
+//          A segment is scanned from this branch's marker to the next '\n---\n'
+//          or EOF, so a day log where another branch's marker follows this
+//          branch's block with NO separator between them reads as ONE segment —
+//          and the replace deleted the foreign block. Observed live on PR #2470:
+//          merging main into the branch concatenated the two EOF appends, and
+//          the next '/sync --conclude-merge' run replaced our segment with the
+//          fresh block, dropping pr/20261207-t014-ticket-close's landed block
+//          (step 3.88 then reported two dropped-block findings — the gate
+//          working as designed). Such a segment is not provably this branch's:
+//          it is now left verbatim with a WARN naming the fused shape and the
+//          'verify-memory.ts --fix-structure' repair, the run falls through to
+//          the append path, and the summary line gains a 'left N fused' field
+//          (the all-fused case reports the count before the append line). The
+//          healthy-path replace, the owed-set sparing and the marker-keyed
+//          boundary are untouched. Pinned by BA-T6 in
+//          tests/unit/dev-sync-branch-aware-memory-arms.test.ts.
 // v1.64.0 (2026-12-07, T-20261207-017 — spec
 //          docs/designs/2026-12-07-devsync-branch-aware-memory-arms-design.md):
 //          both memory arms that EDIT an existing session block now address it by
@@ -1460,7 +1478,21 @@ if (hasMarkerForBranch) {
     );
   };
   const segments = existingMemory.match(new RegExp(segmentSource, "g")) ?? [];
-  const replaceTarget = segments.find((s) => !isOwedSegment(s));
+  // T-20261207-017 D4 — FUSED-ADJACENCY GUARD. The segment ends at the next
+  // '\n---\n' or EOF, so a day log where another branch's marker follows this
+  // branch's block with NO separator between them (the shape a merge that
+  // concatenates two EOF appends produces — observed live on PR #2470, where
+  // the replace below swallowed pr/20261207-t014-ticket-close's block) yields a
+  // segment carrying TWO markers. Such a segment is not provably this branch's:
+  // it is left verbatim (never replaced, never collapsed) and reported, and the
+  // run falls through to the append path. The structural defect itself is the
+  // gate's to report and `verify-memory.ts --fix-structure`'s to repair.
+  const isFusedSegment = (segment: string): boolean =>
+    (segment.match(/<!-- dev-sync:session branch=/g) ?? []).length > 1;
+  const fusedWarning = (count: number): string =>
+    `${YELLOW}   session summary: WARN — ${count} block segment(s) for branch '${sessionBranch}' fuse another branch's marker (no '---' separator between them); left verbatim rather than replace a segment that is not provably this branch's. Run: bun scripts/verify-memory.ts --fix-structure${RESET}`;
+  const replaceTarget = segments.find((s) => !isOwedSegment(s) && !isFusedSegment(s));
+
   if (replaceTarget !== undefined) {
     // Session-evidence section (`## Skills Used`, skill review loop): the section
     // belongs to the branch/day session, not to a single run — when replacing this
@@ -1500,6 +1532,7 @@ ${skillsUsedSection}`;
     let replaced = 0;
     let collapsed = 0;
     let spared = 0;
+    let fusedLeft = 0;
     let freshGiven = false;
     const rewritten = existingMemory.replace(markerBlockRe, (match) => {
       if (isOwedSegment(match)) {
@@ -1507,6 +1540,11 @@ ${skillsUsedSection}`;
         console.log(
           `${DIM}   session summary: spared union-gate-owed block for branch '${sessionBranch}' (step 3.88 debt — left verbatim)${RESET}`,
         );
+        return match;
+      }
+      if (isFusedSegment(match)) {
+        fusedLeft++;
+        console.log(fusedWarning(1));
         return match;
       }
       if (!freshGiven) {
@@ -1519,15 +1557,17 @@ ${skillsUsedSection}`;
     });
     fs.writeFileSync(memoryFile, rewritten, "utf8");
     console.log(
-      `${DIM}   session summary: replaced the dev-sync block for branch '${sessionBranch}' (replaced ${replaced} / collapsed ${collapsed} stray(s) / spared ${spared} union-owed)${RESET}`,
+      `${DIM}   session summary: replaced the dev-sync block for branch '${sessionBranch}' (replaced ${replaced} / collapsed ${collapsed} stray(s) / spared ${spared} union-owed / left ${fusedLeft} fused)${RESET}`,
     );
     sessionBlockReplaced = true;
   } else {
-    // Every same-branch segment is gate-owed: no replacement target — fall
-    // through to the append path below (fresh block appended; the append
+    // Every same-branch segment is gate-owed or fused: no replacement target —
+    // fall through to the append path below (fresh block appended; the append
     // path's `## Skills Used` rule applies). Nothing is destroyed.
+    const fusedCount = segments.filter((s) => isFusedSegment(s)).length;
+    if (fusedCount > 0) console.log(fusedWarning(fusedCount));
     console.log(
-      `${DIM}   session summary: every same-branch block for '${sessionBranch}' is union-gate-owed — appending a fresh block (nothing replaced)${RESET}`,
+      `${DIM}   session summary: every same-branch block for '${sessionBranch}' is union-gate-owed or fused — appending a fresh block (nothing replaced)${RESET}`,
     );
   }
 }
