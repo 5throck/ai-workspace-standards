@@ -58,6 +58,50 @@ history:
   - at: '2026-12-07T09:35:20.019+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-07T11:27:30.784+09:00'
+    from: waiting
+    to: waiting
+result: >-
+  Deferred 2026-12-07 (automation-engineer) — no mode flipped;
+  TICKET_EVIDENCE_MODE stays shadow and TICKET_RECONCILE_MODE stays report.
+
+
+  MEASURED 2026-12-07 on origin/main 384aac416:
+
+  (a) unacknowledged duplicate findings = 0 — doctor prints 'No ticket identity
+  findings.' (duplicate 0, id-collision 0, unparseable 0, unfingerprinted 0,
+  acknowledged 0). reconcile --check reports 7 title-similar groups only; that
+  class is advisory and never blocks under enforce (identity-reconcile design
+  §3.7).
+
+  (b) evidence-less closes in the soak window = 0 — PR #2422 landed the gate at
+  2026-12-06T23:23:24+09:00, and the 4 closes at/after that instant all carry
+  evidence (T-20261206-006: 6 entries, T-20261206-007: 3, T-20261207-004: 1,
+  T-20261207-005: 1). The 102 evidence-less done tickets all closed before the
+  gate and are out of scope per this ticket's own wording.
+
+
+  REQUIRED: 0 unacknowledged duplicate findings AND 0 evidence-less closes
+  across a soak of at least one week from 2026-12-06.
+
+
+  SOAK END / EARLIEST EVALUATION: 2026-12-13 (not_before; already persisted —
+  ticket.ts exposes no post-create mutator for the field).
+
+
+  VERIFY ON 2026-12-13: bun scripts/ticket.ts doctor && bun scripts/ticket.ts
+  reconcile --check
+
+  Pass condition: the doctor evidence-less list contains no close dated at/after
+  2026-12-06T23:23:24+09:00, and reconcile --check shows zero blocking classes
+  (id-collision, duplicate, unparseable, unmerged).
+
+
+  OPEN FOR ADJUDICATION: completion-evidence design §6 stage 1 requires at least
+  14 days and at least 10 observed CLI done transitions per store;
+  identity-reconcile stage 0 requires two full weekly sync cycles. Neither is
+  met on 2026-12-13 (4 CLI closes so far), so the later gate governs unless the
+  PM rules the ticket's one-week wording supersedes it. Do not flip on
+  2026-12-13 without that ruling.
 error: null
 fingerprint: sha256:417a0fcd5947e7f4bb570141ff76e597e37d2afd230252d1d17e64c6532a2e9f
