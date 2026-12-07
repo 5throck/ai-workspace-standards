@@ -187,6 +187,10 @@
         "file": "skills/double-entry-reconciliation/SKILL.md"
       },
       {
+        "name": "cost-shock-analysis",
+        "file": "skills/cost-shock-analysis/SKILL.md"
+      },
+      {
         "name": "i18n-audit",
         "file": "skills/i18n-audit/SKILL.md"
       },
