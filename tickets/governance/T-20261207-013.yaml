@@ -34,13 +34,52 @@ description: >-
   a cross-checkout content divergence for the same id. Day's PRs where useful:
   #2446, #2451, #2428, #2437, #2440. Four renumbers cost landing time but no
   data loss.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-07T15:04:02.424+09:00'
 history:
   - at: '2026-12-07T15:04:02.424+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T16:07:17.894+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T16:07:17.922+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T16:07:27.002+09:00'
+    from: review
+    to: done
+result: >-
+  Ids are now allocated against the tracked origin/main store as well as the
+  local tree: candidate = max(local four-directory scan, origin/main scan) + 1,
+  re-read per attempt and verified after the write, with typed refusals
+  (REMOTE_ID_VIEW_UNAVAILABLE when a repo with an origin remote has no readable
+  origin/main ref, REMOTE_ID_TAKEN naming the id and its origin path) and
+  deterministic re-allocation when a race is lost. doctor reports same-id
+  identity divergence and content divergence against origin/main, plus lagging
+  ids.
 error: null
 fingerprint: sha256:deac0024219105bc04bb5028f902dc07176324e7ff6494936821db31483e03de
+evidence:
+  - >-
+    bun test (full) -> 6529 pass, 7 skip, 0 fail across 462 files; includes the
+    9 new fixtures in tests/unit/ticket-remote-id-allocation.test.ts (lagging
+    store, unreadable view, remote advance, lost race, doctor divergence, clean
+    next id)
+  - >-
+    bun scripts/audit.ts -> exit 0, no FAIL rows (Biome format applied to the
+    three touched scripts; VERSION_MANIFEST regenerated)
+  - bun scripts/typecheck.ts -> 0 errors (baseline 0)
+  - >-
+    bun scripts/verify-scripts.ts --verify -> all 329 registered scripts
+    verified (new helper registered at 1.0.0, both touched scripts at 1.29.0)
+  - >-
+    live refusal proof: scratch repo with an origin remote and no origin/main
+    ref -> TICKET_WORKSPACE_ROOT=... bun scripts/ticket.ts create --manual exits
+    1 with REMOTE_ID_VIEW_UNAVAILABLE naming the ref, the cause and the git
+    fetch origin main remedy; no .yaml written (only the lock file)
+  - >-
+    bun scripts/ticket.ts doctor -> cross-checkout arm prints origin/main @
+    ae8c751c3292 with 0 id(s) absent locally, 0 identity divergence(s), 0
+    content divergence(s)

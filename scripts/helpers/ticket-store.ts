@@ -1,5 +1,24 @@
 #!/usr/bin/env bun
-// @version 1.28.0
+// @version 1.29.0
+// v1.29.0 (2026-12-07, T-20261207-013 — spec
+//          docs/designs/2026-12-07-ticket-id-allocation-design.md): id allocation is
+//          read against the tracked store on the already-fetched `origin/main` ref.
+//          createTicketUnlocked folds `max(local scan, remote scan) + 1` into the
+//          candidate (helpers/ticket-remote-store.ts v1.0.0) instead of trusting this
+//          checkout — the four 2026-12-07 collisions were checkout lag (an id that
+//          already landed on main was reissued) plus a number freed by adopting a
+//          ticket into a PR. Fail-closed: a repository WITH an `origin` remote whose
+//          `origin/main` ref cannot be read REFUSES (REMOTE_ID_VIEW_UNAVAILABLE, zero
+//          writes) — that shape IS the lagging checkout; no git repo / no origin keeps
+//          the legacy local-only path. The ref is re-read per attempt (a fetch in any
+//          worktree moves the shared ref) and again after the write: a candidate the
+//          remote holds is reported (REMOTE_ID_TAKEN naming the id and its origin path)
+//          and re-allocated, and a lost race unlinks only the file THIS invocation
+//          wrote. The historical `+ attempt` bump is replaced by a base-advance-aware
+//          skip counter (it burned one id per retry even when the store had moved).
+//          Unchanged: the local four-directory scan, duplicate-title refusal, the
+//          fingerprint, the content gate, the pair lock and the linkSync EEXIST
+//          backstop.
 // v1.28.0 (2026-12-07, T-20261206-003): a supplied `result` persists on ANY
 //          transition, not only `done`. The CLI grammar has always accepted
 //          `--result` regardless of the target status, so discarding it here lost
@@ -388,6 +407,18 @@ import {
 import { kstDate, kstIso } from "./kst-time.ts";
 import { flockAvailable, tryLockExclusive, unlockExclusive } from "./flock.ts";
 import { appendContentReceipts, guardTicketWrite, type ContentReceipts } from "../lib/ticket-content-runtime.ts";
+import {
+  RemoteIdTakenError,
+  findRemoteTicket,
+  readRemoteRefCommit,
+  remoteMaxSeq,
+  remoteViewRefusal,
+  resolveIdAllocationMode,
+  resolveRemoteTicketStoreView,
+  storeWorkspaceRoot,
+  warnLocalAllocationModeOnce,
+  type RemoteTicketStoreView,
+} from "./ticket-remote-store.ts";
 
 const MAX_YAML_BYTES = 64 * 1024;
 const PRIORITY_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
@@ -1201,6 +1232,50 @@ export function createTicket(dir: string, input: CreateTicketInput, opts: Create
   return withTicketPairLock(dir, "create", () => createTicketUnlocked(dir, input, opts));
 }
 
+/** T-20261207-013 (spec docs/designs/2026-12-07-ticket-id-allocation-design.md §D3):
+ * the ids the LOCAL scan would have reissued — every same-prefix id at or above the
+ * local guess that already exists on `origin/main`. Today's four collisions were
+ * exactly this shape (a lagging checkout, or a number freed by adopting a ticket
+ * into a PR). Report-only: the union max below skips them; the typed line records
+ * WHICH ids the remote view outranked and at what path, so the incident class is
+ * auditable instead of silent. */
+function reportRemoteBlocked(dir: string, prefix: string, view: RemoteTicketStoreView): void {
+  const localGuess = nextSeqGuess(dir, prefix);
+  const blocked = [...view.tickets.values()]
+    .filter((r) => r.id.startsWith(`${prefix}-`))
+    .filter((r) => {
+      const m = /^T-\d{8}-(\d+)$/.exec(r.id);
+      return m !== null && Number.parseInt(m[1], 10) >= localGuess;
+    })
+    .sort((a, b) => a.id.localeCompare(b.id));
+  for (const r of blocked) console.error(new RemoteIdTakenError(r.id, r.path, view.ref).message);
+  if (blocked.length > 0) {
+    console.error(
+      `[ticket-store] ${blocked.length} id(s) the local checkout scan would have reissued — allocating above the ` +
+        `${view.ref} maximum instead (T-20261207-013)`,
+    );
+  }
+}
+
+/** Post-write race verification (design §Ordering step 6). Returns the refreshed
+ * view and whether OUR just-minted id turned out to be claimed on the ref while we
+ * were writing. `lost` means: unlink our own file and re-allocate — the file was
+ * created by this invocation under the pair lock, so removing it cannot destroy a
+ * peer's work. Never throws: an unreadable ref after a successful write keeps the
+ * ticket (a write already observed by the caller must not be undone on a read
+ * failure) and simply skips the check. */
+function verifyMintedIdStillFree(
+  view: RemoteTicketStoreView,
+  storeRoot: string,
+  id: string,
+): { lost: boolean; view: RemoteTicketStoreView } {
+  const current = readRemoteRefCommit(view.repoRoot);
+  if (current === null || current === view.commit) return { lost: false, view };
+  const refreshed = resolveRemoteTicketStoreView(storeRoot);
+  if (refreshed.status !== "available") return { lost: false, view };
+  return { lost: findRemoteTicket(refreshed, id) !== null, view: refreshed };
+}
+
 /** Core create — caller MUST already hold the ticket lock (see withTicketLock). */
 function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: CreateTicketOptions): Ticket {
   mkdirSync(dir, { recursive: true });
@@ -1227,9 +1302,52 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
     if (dup !== null) throw new DuplicateTicketError(dup.id, dup.title ?? "");
   }
   const prefix = todayPrefix();
+  // T-20261207-013 (design §D1/§D2): fold the ORIGIN/MAIN view into the candidate.
+  // An id must be proven free on both sides before the write: the local store alone
+  // is what reissued T-20261207-008 (allocated in a lagging checkout, adopted and
+  // closed on main, then minted again from an older tree). Fail-closed: a repository
+  // with an `origin` remote whose `origin/main` ref cannot be read REFUSES (that
+  // shape IS the lagging checkout); a store with no git repo / no origin keeps the
+  // legacy local-only path — there is no peer checkout to race.
+  const storeRoot = storeWorkspaceRoot(dir);
+  const allocationMode = resolveIdAllocationMode();
+  let view: RemoteTicketStoreView | null = null;
+  if (allocationMode === "local") {
+    warnLocalAllocationModeOnce();
+  } else {
+    const resolved = resolveRemoteTicketStoreView(storeRoot);
+    if (resolved.status === "unreadable") throw remoteViewRefusal(resolved);
+    view = resolved.status === "available" ? resolved : null;
+    if (view !== null) reportRemoteBlocked(dir, prefix, view);
+  }
+  /** Highest id BOTH views agree is free (local max + 1, and above the ref's max). */
+  const candidateBase = (): number =>
+    Math.max(nextSeqGuess(dir, prefix), view === null ? 0 : remoteMaxSeq(view, prefix) + 1);
+  // Skip counter for ids the SCAN cannot see but the filesystem refuses (a
+  // case-collision `.YAML` sibling on a case-insensitive volume, or a file landing
+  // between the readdir and the write). Reset whenever the base itself advances —
+  // a stale skip would otherwise burn ids (T-20261207-013 fixed that shape: the
+  // historical `+ attempt` skipped one id per retry even when the store had moved).
+  let skip = 0;
+  let previousBase = 0;
   const MAX_ATTEMPTS = 50;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const seq = nextSeqGuess(dir, prefix) + attempt;
+    // (5a) Cheap advancement probe: one `git rev-parse`, no tree walk. ANY fetch in
+    // this repository moves origin/main for every worktree at once, so a changed ref
+    // invalidates the snapshot and the candidate is re-derived from the new one.
+    if (view !== null) {
+      const current = readRemoteRefCommit(view.repoRoot);
+      if (current === null) throw remoteViewRefusal(view);
+      if (current !== view.commit) {
+        const refreshed = resolveRemoteTicketStoreView(storeRoot);
+        if (refreshed.status === "unreadable") throw remoteViewRefusal(refreshed);
+        if (refreshed.status === "available") view = refreshed;
+      }
+    }
+    const base = candidateBase();
+    if (base > previousBase) skip = 0;
+    previousBase = base;
+    const seq = base + skip;
     const id = `${prefix}-${String(seq).padStart(3, "0")}`;
     const path = ticketPath(dir, id);
     // v1.18.0 (T-20261129-016): candidate existence guard — bump until free.
@@ -1239,7 +1357,24 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
     // readdir and the write): a candidate whose path existsSync at write time
     // is skipped, never overwritten. The linkSync EEXIST below remains the
     // concurrency backstop; this guard catches the missed-scan shapes.
-    if (existsSync(path)) continue;
+    if (existsSync(path)) {
+      skip += 1;
+      continue;
+    }
+    // (5c) The remote guard. The union max above normally guarantees this is free,
+    // so a hit means the ref advanced mid-attempt (a peer fetched): report the id and
+    // its path, refresh, and re-allocate deterministically. Never write it.
+    if (view !== null) {
+      const remote = findRemoteTicket(view, id);
+      if (remote !== null) {
+        console.error(new RemoteIdTakenError(id, remote.path, view.ref).message);
+        const refreshed = resolveRemoteTicketStoreView(storeRoot);
+        if (refreshed.status === "unreadable") throw remoteViewRefusal(refreshed);
+        if (refreshed.status === "available") view = refreshed;
+        skip += 1;
+        continue;
+      }
+    }
     const ticket: Ticket = {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       id,
@@ -1278,45 +1413,76 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
     appendContentReceipts(ticket as unknown as Record<string, unknown>, opts.contentReceipts);
     validateTicket(ticket);
     guardTicketWrite(ticket as unknown as Record<string, unknown>);
-    // v1.15.0: atomic create-with-content. linkSync atomically materializes the
-    // FULLY-FORMED file at the final path and fails with EEXIST when the id was
-    // taken concurrently — replacing both the wx probe and the content rename,
-    // so the empty-file crash window (a crash between wx-create and rename left
-    // a zero-byte .yaml that wedged listTickets and consumed the id) is closed.
-    const tmpPath = `${path}.tmp-${process.pid}-${Date.now()}-${attempt}`;
-    writeFileSync(tmpPath, dump(ticket), "utf-8");
-    try {
-      linkSync(tmpPath, path);
-      try {
-        unlinkSync(tmpPath);
-      } catch {
-        /* best-effort temp cleanup */
-      }
-      return ticket;
-    } catch (err: unknown) {
-      try {
-        unlinkSync(tmpPath);
-      } catch {
-        /* already unlinked or vanished */
-      }
-      if ((err as NodeJS.ErrnoException).code === "EEXIST") continue;
-      // Documented fallback (design §5.3 / §9): a platform that rejects link()
-      // falls back to the historical wx + atomic-rename dance. The empty-file
-      // window re-opens only on those platforms and only on a crash between the
-      // two calls — recorded as an accepted residual risk, one code path.
-      let fd: number;
-      try {
-        fd = openSync(path, "wx");
-      } catch (fallbackErr: unknown) {
-        if ((fallbackErr as NodeJS.ErrnoException).code === "EEXIST") continue;
-        throw fallbackErr;
-      }
-      closeSync(fd);
-      writeTicketAtomic(dir, ticket); // overwrite the empty wx-created file with real content
-      return ticket;
+    if (!writeTicketCandidate(dir, path, ticket, attempt)) {
+      skip += 1;
+      continue;
     }
+    // (6) Post-write race verification: the ref may have advanced while we wrote
+    // (a peer's fetch, or a peer's create landing on main). If OUR id is now on the
+    // ref, we lost the race → remove the file we just created and re-allocate. The
+    // file belongs to this invocation, under the pair lock, so the unlink cannot
+    // destroy a peer's work.
+    if (view !== null) {
+      const post = verifyMintedIdStillFree(view, storeRoot, id);
+      view = post.view;
+      if (post.lost) {
+        try {
+          unlinkSync(path);
+        } catch {
+          /* vanished */
+        }
+        console.error(
+          `[ticket-store] ${id} was claimed on ${view.ref} while this create was writing — re-allocating ` +
+            `deterministically (T-20261207-013)`,
+        );
+        continue;
+      }
+    }
+    return ticket;
   }
   throw new Error(`[ticket-store] could not allocate a ticket id after ${MAX_ATTEMPTS} attempts`);
+}
+
+/** Atomic create-with-content, factored out of the allocation loop (unchanged
+ * mechanics). `true` = the fully-formed file is in place; `false` = the id was taken
+ * concurrently (EEXIST from linkSync, or from the wx fallback) and the caller must
+ * bump. v1.15.0: linkSync atomically materializes the FULLY-FORMED file at the final
+ * path and fails with EEXIST when the id was taken concurrently — replacing both the
+ * wx probe and the content rename, so the empty-file crash window (a crash between
+ * wx-create and rename left a zero-byte .yaml that wedged listTickets and consumed
+ * the id) is closed. Documented fallback (design §5.3 / §9): a platform that rejects
+ * link() falls back to the historical wx + atomic-rename dance; the empty-file window
+ * re-opens only on those platforms and only on a crash between the two calls —
+ * recorded as an accepted residual risk, one code path. */
+function writeTicketCandidate(dir: string, path: string, ticket: Ticket, attempt: number): boolean {
+  const tmpPath = `${path}.tmp-${process.pid}-${Date.now()}-${attempt}`;
+  writeFileSync(tmpPath, dump(ticket), "utf-8");
+  try {
+    linkSync(tmpPath, path);
+    try {
+      unlinkSync(tmpPath);
+    } catch {
+      /* best-effort temp cleanup */
+    }
+    return true;
+  } catch (err: unknown) {
+    try {
+      unlinkSync(tmpPath);
+    } catch {
+      /* already unlinked or vanished */
+    }
+    if ((err as NodeJS.ErrnoException).code === "EEXIST") return false;
+    let fd: number;
+    try {
+      fd = openSync(path, "wx");
+    } catch (fallbackErr: unknown) {
+      if ((fallbackErr as NodeJS.ErrnoException).code === "EEXIST") return false;
+      throw fallbackErr;
+    }
+    closeSync(fd);
+    writeTicketAtomic(dir, ticket); // overwrite the empty wx-created file with real content
+    return true;
+  }
 }
 
 /** Typed cross-store ambiguity (v1.16.0, T-20261127-001a / spec §3.1): thrown by

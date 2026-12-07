@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-07T07:43:37.000Z
+**Generated**: 2026-12-07T08:13:44.125Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -223,7 +223,7 @@
 | test-scaffold-delivery-parity.ts | 1.0.0 | scripts/test-scaffold-delivery-parity.ts | path, url |
 | test-variant-readiness.ts | 1.0.0 | scripts/test-variant-readiness.ts | child_process, fs, os, path |
 | ticket-reconcile-report.ts | 1.0.0 | scripts/ticket-reconcile-report.ts | child_process, fs, path |
-| ticket.ts | 1.28.0 | scripts/ticket.ts | child_process, fs, js-yaml, path |
+| ticket.ts | 1.29.0 | scripts/ticket.ts | child_process, fs, js-yaml, path |
 | toolchain-check.ts | 2.3.0 | scripts/toolchain-check.ts | fs, path |
 | translate-readme.ts | 1.0.0 | scripts/translate-readme.ts | bun, crypto, fs, path, url |
 | typecheck.ts | 1.2.0 | scripts/typecheck.ts | fs, path |
