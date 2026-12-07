@@ -1,5 +1,5 @@
 /**
- * upgrade-project — country-scoped skill LIFECYCLE RECORD gating (T-20261207-019)
+ * upgrade-project — country-scoped skill LIFECYCLE RECORD gating (T-20261207-020)
  * @version 1.0.0
  *
  * DEFECT: the COUNTRY-SCOPED SKILL PRUNE deleted skills/<name>/ + platform mirrors
@@ -116,7 +116,7 @@ function run(tmp: string): { status: number; out: string } {
   return { status: result.status ?? -1, out: `${result.stdout ?? ""}\n${result.stderr ?? ""}` };
 }
 
-describe("upgrade-project country-scoped skill lifecycle records (T-20261207-019)", () => {
+describe("upgrade-project country-scoped skill lifecycle records (T-20261207-020)", () => {
   test("(a)+(d) no KR support: no k-* record seeded, no k-* tombstone; non-scoped record still tombstones", () => {
     const deliveredRecords = [...KR_SKILLS.map((s) => `docs/lifecycle/skills/${s}.md`), NON_SCOPED_RECORD];
     const tmp = makeProject({ country: "none", deliveredRecords });

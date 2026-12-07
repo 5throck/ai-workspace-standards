@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // @version 1.136.0
-// v1.136.0 (2026-12-07, T-20261207-019): country-scoped skill LIFECYCLE RECORDS are
+// v1.136.0 (2026-12-07, T-20261207-020): country-scoped skill LIFECYCLE RECORDS are
 //          gated with their skill. The COUNTRY-SCOPED SKILL PRUNE deleted
 //          skills/<name>/ + mirrors for a non-matching project country but left
 //          docs/lifecycle/skills/<name>.md to the TEMPLATE TREE SYNC WORKSPACE claim
@@ -7496,7 +7496,7 @@ const projectManifestSkills: Set<string> = (() => {
   }
 })();
 
-// ── Country-scoped skill LIFECYCLE RECORDS (v1.136.0, T-20261207-019) ─────────
+// ── Country-scoped skill LIFECYCLE RECORDS (v1.136.0, T-20261207-020) ─────────
 // The COUNTRY-SCOPED SKILL PRUNE pass deletes a registry-listed skill's own
 // directories for a non-matching project country, but the per-skill lifecycle
 // record (docs/lifecycle/skills/<name>.md) rides the TEMPLATE TREE SYNC
@@ -9500,7 +9500,7 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
         console.log(`  ${dryTag}SKIP   ${rel}  (agent withheld by variant.json registry — lifecycle record withheld)`);
         continue;
       }
-      // v1.136.0 (T-20261207-019): the country gate above only covered the
+      // v1.136.0 (T-20261207-020): the country gate above only covered the
       // AGENT records (docs/lifecycle/agents/). The skill records
       // (docs/lifecycle/skills/<name>.md) are the same genus: the skill
       // directories are pruned for a non-matching project country, so the
@@ -9519,7 +9519,7 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
           "CORRECTIVE",
           TEMPLATE_TREE_SYNC_PASS,
           "SKIP",
-          `country-scoped skill lifecycle record withheld — skill '${withheldRecord.skill}' is registered ${withheldRecord.scopedCountry}-scoped and the project country is ${detectedCountry}; the record follows its pruned skill (never re-seeded, never tombstoned) — T-20261207-019`,
+          `country-scoped skill lifecycle record withheld — skill '${withheldRecord.skill}' is registered ${withheldRecord.scopedCountry}-scoped and the project country is ${detectedCountry}; the record follows its pruned skill (never re-seeded, never tombstoned) — T-20261207-020`,
           undefined,
           "INFO",
         );
@@ -10240,7 +10240,7 @@ console.log("");
 // the upgrade path syncs scripts only from the (unscoped) registry. Country-scoped
 // .env.sample blocks are handled upstream by the ENV_SAMPLE SYNC pass (shared
 // lib/env-sample-blocks.ts), so they arrive already pruned.
-// v1.136.0 (T-20261207-019): the per-skill lifecycle record
+// v1.136.0 (T-20261207-020): the per-skill lifecycle record
 // (docs/lifecycle/skills/<name>.md) is gated by the TEMPLATE TREE SYNC WORKSPACE
 // claim ABOVE, from the same precomputed registry (withheldCountrySkillRecords) —
 // the registry read is hoisted, not duplicated here.
