@@ -2,7 +2,7 @@
 
 - **Spec ID:** `2026-12-07-protected-path-memory-carveout-design`
 - **Status:** Implemented
-- **Date:** 2026-12-07
+- **Date:** 2026-12-07 (amended 2026-12-07b, T-20261207-010)
 - **Scope:** L0 merge gate (`scripts/merge-gate.ts`, delivered L0+L1) + `docs/protected-paths.json`; no sync-skill or runner-prompt edit
 - **Related:** `docs/adr/0105-unified-batch-runner.md` (Decision 2, Amendment 2026-12-07); `T-20261207-007`; `docs/designs/2026-12-06-billing-fallback-merge-gate-design.md`; `docs/designs/2026-12-07-constitution-tier-accuracy-design.md` (where the conflict was filed)
 
@@ -25,16 +25,21 @@ mechanically checkable carve-out enforced by the merge gate.
 2. The gate MUST read `docs/protected-paths.json` and evaluate the PR's changed files
    against `protectedPaths` (gitignore-style, root-relative globs).
 3. A match MUST refuse with a typed reason `protected_path:<glob>`.
-4. Exactly one carve-out: a `memory/**` diff is permitted only when ALL of the following hold.
-   - The path is `memory/YYYY-MM-DD.md` (one path segment).
-   - The diff is purely additive: no removed lines, no deletion, no rename.
-   - The additions are one contiguous block: at end of file, or mid-file only
-     when the block ends with its own `---` separator (no block fusion).
-   - The block's first content line is `<!-- dev-sync:session branch=<PR head ref> -->`.
-   - The block contains a `## Session Summary` heading.
+4. Carve-outs (v1.1.0, extended v1.3.0 — §Amendment 2026-12-07b): a `memory/**` diff is
+   permitted only as machine-written ADDITIVE content, each shape with its own predicate.
+   - `memory/YYYY-MM-DD.md`: purely additive (no removed lines, no deletion, no rename), one
+     contiguous block at end of file or mid-file only when the block ends with its own `---`
+     separator, first content line `<!-- dev-sync:session branch=<PR head ref> -->`, and a
+     `## Session Summary` heading.
+   - `memory/skill-review/YYYY-MM-DD.md`: purely additive, one hunk, and the added block is
+     the generator's own block (`# Skill Session Review — <file date>`, the
+     `scripts/skill-session-review.ts vX.Y.Z` attribution, `## Summary`).
+   - `--fix-structure` separator repairs: the diff adds nothing but `---` lines, each
+     immediately before a `## Session Summary` heading, and changes no other line.
 5. Everything else under `memory/**` MUST still refuse: `memory/MEMORY.md`,
-   `memory/archive/**`, `memory/skill-review/**`, `memory/.structure-baseline.json`, any
-   deletion, any edit to a pre-existing block or heading, any marker naming another branch.
+   `memory/archive/**`, `memory/.structure-baseline.json`, any deletion, any edit to a
+   pre-existing block or heading (including a same-branch block replacement), any marker
+   naming another branch, and any hand-written addition to `memory/skill-review/**`.
 6. The arm MUST fail closed: a missing or unreadable config refuses, and a carve-out
    candidate whose diff cannot be read refuses.
 7. Every pre-existing verdict arm MUST keep its current behaviour and ordering semantics.
@@ -102,16 +107,71 @@ refused.
 - A first-sync-of-day PR that adds a `memory/MEMORY.md` index row still holds for a human.
   Deliberate: index rows are a curated table and a cross-branch collision surface. Recorded
   in ADR-0105 Amendment 2026-12-07 §4.
-- Two other machine-written memory shapes still hold, observed live on 2026-12-07 in open
-  runner PRs: `memory/skill-review/YYYY-MM-DD.md` (dev-sync step 3.96c) and the B2 same-branch
-  block replacement, which rewrites the branch's own summary line (a modification of a
-  pre-existing block). Both are outside the ruling's additive-session-block scope; widening
-  them is a governance decision recorded for a follow-up governance decision, not a silent extension here.
+- A same-branch block replacement still holds (see §Amendment 2026-12-07b). It is not a
+  reachable shape for a PR's own unmerged block, and when it is reachable the block is
+  landed history.
+- Merge-artifact whitespace churn inside pre-existing blocks (a blank line added or moved by
+  a conflict resolution) is not separator-only, so it still holds. That is deliberate: it
+  edits a pre-existing block.
 - A file whose last line lacks a trailing newline would show a `-`/`+` pair on append and
   refuse. Fail-closed and consistent with the rule; dev-sync always writes a trailing newline.
 - `gh pr view --json files` caps the file list; a PR beyond the cap could hide a protected
   path. The cap exceeds observed PR sizes by a wide margin, and the secrets gate remains a
   second layer.
+
+## Amendment 2026-12-07b (T-20261207-010): the remaining machine-written shapes
+
+The first amendment left three shapes held: the step 3.96c skill-review append, the B2
+same-branch block replacement, and `--fix-structure` separator repairs. Each was decided
+against one test: **does extending the carve-out let an agent rewrite history in a PR it
+merges itself?**
+
+| Shape | Ruling | Reasoning |
+|-------|--------|-----------|
+| `memory/skill-review/YYYY-MM-DD.md` (step 3.96c) | **Admitted** | `scripts/skill-session-review.ts` writes the file append-only (`fs.appendFileSync` with a `---` separator when it exists) and never rewrites an existing line, so no shape it produces can alter history. 60 skill-review file diffs across the last 200 first-parent merges carry **0** removals. |
+| `--fix-structure` separator repairs | **Admitted** | `helpers/memory-structure-fix.ts` inserts only `---` lines; the bytes between split points are carried verbatim. Content-preserving by construction, and the sync memory gate *requires* the repair. |
+| Same-branch block replacement (B2) | **Held** | `gh pr diff` is a merge-base diff. A removal therefore reaches content that already exists on the base branch — a landed block. A within-PR re-run whose earlier block lives only on the PR branch nets out as a purely additive append, so the shape as framed never reaches the gate. Measured: **0** of 140 PRs removed their own branch marker; **21** removed a foreign one, i.e. every observed removal rewrote another branch's landed record. Admitting it answers the test with "yes". |
+
+### Extended predicate (mechanical)
+
+`evaluateProtectedPaths` now classifies a `memory/**` candidate as a dated log
+(`memory/YYYY-MM-DD.md`) or a skill-review report (`memory/skill-review/YYYY-MM-DD.md`);
+every other match is still a violation.
+
+Dated logs keep the v1.1.x append arm and gain `evaluateMemoryAdditiveShapes`, which admits
+a diff only when it deletes nothing and **every contiguous added run** is one of:
+
+- the PR's own session block — after leading blanks and at most one `---`, the first line is
+  `<!-- dev-sync:session branch=<head> -->`, a `## Session Summary` heading is present, an
+  interior block ends with its own `---`, there is exactly one own-branch block, and no
+  foreign session marker appears anywhere in the additions; or
+- a separator repair — every added line is `---`, the next post-image line is
+  `## Session Summary`, and the previous one is not another `---`.
+
+The shapes compose in one file (a repair hunk plus the branch's own appended block at EOF),
+which is the live shape of PR #2413. Anything the predicate cannot classify refuses.
+
+Skill-review reports are admitted only when the diff is one hunk, purely additive, and the
+added block starts with `# Skill Session Review — <file date>`, carries
+`> Auto-generated by scripts/skill-session-review.ts v<semver>.`, and carries `## Summary`.
+A line change, a hand-written addition, or a block for a different date refuses.
+
+Carve-out labels: `memory_session_append:<path>`, `memory_separator_repair:<path>`,
+`memory_skill_review_append:<path>`. Refusals keep the v1.1.x
+`memory_append_refused:<path>:<why>` vocabulary and add
+`memory_additive_refused:<path>:<why>` / `memory_skill_review_refused:<path>:<why>`.
+
+### Acceptance criteria (amendment)
+
+- [x] A generated skill-review block appended at EOF passes; a line change inside the file,
+      a hand-written addition, a block without the attribution, and a block for another date
+      all refuse.
+- [x] A separator-only repair before a fused `## Session Summary` passes; a stray separator,
+      a separator after another separator, and a repair carrying any other added line refuse.
+- [x] A repair and the branch's own block in one diff pass together.
+- [x] A same-branch block replacement (partial and whole) still refuses, and so does an edit
+      to another branch's block and a foreign marker smuggled into the additions.
+- [x] Every v1.1.x/v1.2.0 case keeps its behaviour and its reason string.
 
 ## Acceptance Criteria
 

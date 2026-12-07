@@ -1,7 +1,7 @@
 {
   "version": 1,
   "_comment": "Protected-paths SSOT for the unified 03:00 batch runner's merge predicate (ADR-0105, meeting 2026-11-12). A PR touching any pattern in protectedPaths is hold-for-human-merge: the runner must never merge it, regardless of gate status. Patterns are gitignore-style globs evaluated from the repository root. L0-only - never propagated to templates/ or scaffolded projects. Consumers: the runner prompt's merge predicate (cited by reference) and human PR review. Machine-readable counterpart of ADR-0105 Decision 2.",
-  "note": "Decision of record: docs/adr/0105-unified-batch-runner.md (Decision 2, protected paths hold-for-human-merge). Changes to this file are themselves protected and merge only via human review. See also docs/designs/2026-11-12-unified-batch-runner-design.md (AC-3). | v2026-11-20 (meeting 2026-11-20, security-expert finding): this file now lists ITSELF plus the runner-executed gate scripts (upgrade-project, ticket, run-manifest, stop-gate, battery, verify-delivered-versions, contained-run) — previously the list protected the docs it named but not the code the runner executes nor the list itself, so a CLEAN-mergeable PR could delete an entry and widen the next night's merges. | v2026-11-21 (DEC-20261120-01, runner-hardening PR-1): fleetParityCarveOut added — an EXACT enumeration (no globs, so a NEW hook file cannot self-sanction its fleet delivery) of the six engine-delivered enforcement files; FLEET-repo merges of these paths are sanctioned only under the carve-out's conditions (upgrade-wave PR that passed the STEP I gates + blob byte-identical to the template source at the delivered version + verify-delivered-versions.ts exit 0); ROOT-repo merges touching these paths remain HOLD; membership changes are human-only (this file is protected). | v2026-12-07 (T-20261207-007, ADR-0105 Decision 2 Amendment 2026-12-07, owner-authorised batch): the floor gains a mechanical enforcement point — scripts/merge-gate.ts v1.1.0 evaluates a PR's changed files against protectedPaths and refuses with protected_path:<glob> — plus ONE narrowly scoped carve-out so /sync's always-appended session block does not hold every runner PR forever. memorySessionAppendCarveOut below is that carve-out's machine-readable form: a memory/YYYY-MM-DD.md diff is permitted ONLY when it is purely additive at end of file and carries the dev-sync session marker for the PR's own head branch. Everything else under memory/** still HOLDS — MEMORY.md index rows, archive/**, skill-review/**, .structure-baseline.json, edits to a pre-existing block or heading, and any deletion.",
+  "note": "Decision of record: docs/adr/0105-unified-batch-runner.md (Decision 2, protected paths hold-for-human-merge). Changes to this file are themselves protected and merge only via human review. See also docs/designs/2026-11-12-unified-batch-runner-design.md (AC-3). | v2026-11-20 (meeting 2026-11-20, security-expert finding): this file now lists ITSELF plus the runner-executed gate scripts (upgrade-project, ticket, run-manifest, stop-gate, battery, verify-delivered-versions, contained-run) — previously the list protected the docs it named but not the code the runner executes nor the list itself, so a CLEAN-mergeable PR could delete an entry and widen the next night's merges. | v2026-11-21 (DEC-20261120-01, runner-hardening PR-1): fleetParityCarveOut added — an EXACT enumeration (no globs, so a NEW hook file cannot self-sanction its fleet delivery) of the six engine-delivered enforcement files; FLEET-repo merges of these paths are sanctioned only under the carve-out's conditions (upgrade-wave PR that passed the STEP I gates + blob byte-identical to the template source at the delivered version + verify-delivered-versions.ts exit 0); ROOT-repo merges touching these paths remain HOLD; membership changes are human-only (this file is protected). | v2026-12-07 (T-20261207-007, ADR-0105 Decision 2 Amendment 2026-12-07, owner-authorised batch): the floor gains a mechanical enforcement point — scripts/merge-gate.ts v1.1.0 evaluates a PR's changed files against protectedPaths and refuses with protected_path:<glob> — plus ONE narrowly scoped carve-out so /sync's always-appended session block does not hold every runner PR forever. memorySessionAppendCarveOut below is that carve-out's machine-readable form: a memory/YYYY-MM-DD.md diff is permitted ONLY when it is purely additive at end of file and carries the dev-sync session marker for the PR's own head branch. | v2026-12-07b (T-20261207-010, same amendment §5, merge-gate.ts v1.3.0): the carve-out is extended to the two remaining MACHINE-WRITTEN additive shapes — memory/skill-review/YYYY-MM-DD.md written append-only by scripts/skill-session-review.ts, and --fix-structure separator-only repairs — while the same-branch BLOCK REPLACEMENT stays HOLD (a merge-base diff makes any removal a touch of content already on the base branch). Everything else under memory/** still HOLDS — MEMORY.md index rows, archive/**, .structure-baseline.json, any deletion, edits to a pre-existing block or heading.",
   "protectedPaths": [
     "docs/adr/**",
     "AGENTS.md",
@@ -28,22 +28,50 @@
     "scripts/contained-run.ts"
   ],
   "memorySessionAppendCarveOut": {
-    "comment": "v2026-12-07 (T-20261207-007, ADR-0105 Decision 2 Amendment 2026-12-07). The ONLY way a memory/** path may be merged without a human. Enforced by scripts/merge-gate.ts v1.1.0 (evaluateMemoryAppend / evaluateProtectedPaths); this block is descriptive, the code is the gate. Rationale: /sync step 2 always appends a session block, so without this carve-out every runner PR would be held forever — but memory is the durable record an agent must not rewrite in a PR it merges itself, so the carve-out is additive-append only.",
+    "comment": "v2026-12-07 (T-20261207-007, ADR-0105 Decision 2 Amendment 2026-12-07; extended by T-20261207-010 under the same amendment §5). The ONLY ways a memory/** path may be merged without a human, all restricted to machine-written ADDITIVE content. Enforced by scripts/merge-gate.ts v1.3.0 (evaluateMemoryAppend / evaluateMemoryAdditiveShapes / evaluateSkillReviewAppend / evaluateProtectedPaths); this block is descriptive, the code is the gate. Rationale: /sync step 2 always appends a session block and step 3.96c appends a skill-review block, so without these carve-outs every runner PR would be held forever — but memory is the durable record an agent must not rewrite in a PR it merges itself, so nothing that removes or alters a line is admitted.",
     "pathPattern": "memory/YYYY-MM-DD.md",
     "requiredShape": {
       "purelyAdditive": "no removed lines, no file deletion, no rename",
       "appendOnly": "one contiguous added block: at end of file, or mid-file only when the block ends with its own --- separator (no block fusion)",
       "ownBranchMarker": "first content line is <!-- dev-sync:session branch=<PR head ref> -->",
-      "sessionSummary": "the added block contains a ## Session Summary heading"
+      "sessionSummary": "the added block contains a ## Session Summary heading",
+      "oneBlockPerBranchPerDay": "a second own-branch block in the same diff refuses"
+    },
+    "extendedShapes": {
+      "skillReviewAppend": {
+        "paths": "memory/skill-review/YYYY-MM-DD.md",
+        "writer": "scripts/skill-session-review.ts (dev-sync step 3.96c), append-only",
+        "requiredShape": [
+          "purely additive: no removed lines, no deletion, no rename, one hunk",
+          "the added block's first content line is `# Skill Session Review — <file date>`",
+          "the block carries the line `> Auto-generated by scripts/skill-session-review.ts v<semver>.`",
+          "the block carries its `## Summary` section",
+          "an interior block ends with its own --- separator"
+        ]
+      },
+      "separatorRepair": {
+        "writer": "scripts/verify-memory.ts --fix-structure (helpers/memory-structure-fix.ts)",
+        "requiredShape": [
+          "the diff adds nothing but `---` lines and changes/deletes no other line",
+          "each inserted `---` is immediately followed by `## Session Summary` (the fused-segment repair target)",
+          "an inserted `---` directly after another `---` refuses (it would create an empty segment)"
+        ],
+        "composesWith": "a dated log may carry an own-branch appended block AND separator repairs in the same diff"
+      },
+      "refusedSameBranchReplace": {
+        "shape": "same-branch session-block replacement (the B2 replace path)",
+        "ruling": "STAYS HOLD. `gh pr diff` is a merge-base diff, so a removal inside a dated log can only reach content that already exists on the base branch — a landed block. Measured over the last 200 first-parent merges: 0 PRs removed their own branch marker, 21 removed a foreign one; admitting the shape would let an agent rewrite landed session history in a PR it merges itself."
+      }
     },
     "stillHold": [
       "memory/MEMORY.md",
       "memory/archive/**",
-      "memory/skill-review/**",
       "memory/.structure-baseline.json",
       "any deletion under memory/**",
-      "any edit to a pre-existing block or heading",
-      "a marker naming a branch other than the PR head"
+      "any edit to a pre-existing block or heading (including a same-branch replacement)",
+      "a marker naming a branch other than the PR head",
+      "a hand-written (non-generated) addition to memory/skill-review/**",
+      "a line change inside memory/skill-review/**"
     ]
   },
   "fleetParityCarveOut": {

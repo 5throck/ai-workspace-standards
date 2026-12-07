@@ -36,13 +36,54 @@ description: >-
   human step. Operational consequence while they hold: runner PRs carrying these
   shapes stay open, a narrower version of the contradiction this ticket family
   exists to remove.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-07T12:03:25.154+09:00'
 history:
   - at: '2026-12-07T12:03:25.154+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-07T16:03:51.886+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T16:03:57.091+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-07T16:11:03.304+09:00'
+    from: review
+    to: done
+result: >-
+  Decided and implemented (merge-gate.ts v1.3.0). ADMITTED: (1)
+  memory/skill-review/YYYY-MM-DD.md — purely additive, one hunk, and the added
+  block is the generator's own (heading '# Skill Session Review — <file date>',
+  the skill-session-review.ts vX.Y.Z attribution, '## Summary'); the writer is
+  append-only so no shape it produces can alter an existing line (60
+  skill-review PR diffs, 0 removals). (2) --fix-structure separator repairs —
+  nothing added but '---' lines, no other line changed, each inserted separator
+  immediately before a '## Session Summary' heading; the shape composes with the
+  branch's own appended block in one file. HELD: (3) the same-branch block
+  replacement — gh pr diff is a merge-base diff, so a removal inside a dated log
+  can only reach content already on the base branch (a landed block), and a
+  within-PR re-run nets out as a purely additive append; measured over 200
+  first-parent merges, 0 of 140 memory-changing PRs removed their own branch
+  marker and 21 removed a foreign one. Human step for the held shape: a human
+  merges, or the branch is re-synced until its diff is additive. OBSERVED WHILE
+  LANDING (follow-up, not fixed here): dev-sync step 6.9 rewrites the summary of
+  the FIRST block whose '## Session Summary' first line equals the step-1
+  message, which was another branch's block
+  ('pr/20261207-exec-closure-merge-gate', 11->12 files), while step 2's legacy
+  same-subject skip suppressed this branch's own block — the exact held shape,
+  produced by the pipeline itself; repaired by restoring the foreign block and
+  re-syncing with an explicit message.
 error: null
 fingerprint: sha256:fbb694c8ab28c785421acdb3102489b11c69f7a11ba5306bc52ea399240df6bf
+evidence:
+  - >-
+    bun test tests/unit/merge-gate.test.ts → 68 pass, 0 fail (192 assertions; 16
+    new cases across the three shapes)
+  - >-
+    live gate call on PR #2463 with the memory scope isolated →
+    memory_session_append:memory/2026-12-07.md +
+    memory_skill_review_append:memory/skill-review/2026-12-07.md admitted; with
+    the real SSOT the PR refuses on docs/adr/** and docs/protected-paths.json
+    only (human-merge paths for this governance PR)
