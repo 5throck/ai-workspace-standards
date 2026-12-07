@@ -1,6 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.3.0
-// v1.3.0 (2026-12-07, T-20261207-019 — spec
+// @version 1.3.1
+// v1.3.1 (2026-12-07, merge renumber): the header citation follows the
+//          governance ticket to T-20261207-020 (main minted -019 concurrently);
+//          comment-only — no behavior, membership, or delivery change.
+// v1.3.0 (2026-12-07, T-20261207-020 — spec
 //          docs/designs/2026-12-07-fleet-worktree-exclusion-design.md): a directory
 //          under Projects/ whose `.git` is a FILE is a LINKED GIT WORKTREE (or a
 //          submodule checkout), never a fleet member. Added structurally —

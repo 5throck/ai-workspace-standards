@@ -99,7 +99,7 @@ describe('fleet-list CLI (§9.2 wrapper behavioral test)', () => {
     }
   });
 
-  // T-20261207-019 (spec 2026-12-07-fleet-worktree-exclusion-design §4): the
+  // T-20261207-020 (spec 2026-12-07-fleet-worktree-exclusion-design §4): the
   // linked-worktree exclusion must be LOUD. The defect it closes was a silent
   // admission, so a silent exclusion would be the same failure inverted.
   test('linked-worktree husks are excluded from stdout and reported as SKIP lines on stderr', () => {

@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-07-devsync-branch-aware-memory-arms-design",
+  "title": "devsync branch aware memory arms design",
+  "file": "docs/designs/2026-12-07-devsync-branch-aware-memory-arms-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-07",
+  "last_updated": "2026-12-07",
+  "review_notes": "T-20261207-017; pinned by tests/unit/dev-sync-branch-aware-memory-arms.test.ts BA-T1..T5"
+}

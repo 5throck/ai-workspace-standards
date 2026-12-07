@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // @version 1.136.0
-// v1.136.0 (2026-12-07, T-20261207-019 — the two cheap P5 engine defects):
+// v1.136.0 (2026-12-07, T-20261207-020 — the two cheap P5 engine defects):
 //          (A) the PROJECT_KEEP_STALE abort printed a bare verdict line and exited
 //          1 with no framing and no "project files were not modified" assurance —
 //          it now prints an ERROR summary naming the count and the re-review
@@ -2710,7 +2710,7 @@ if (existsSync(templateVersionFile)) {
   if (import.meta.main && !yesFlag) {
     const answer = prompt("    Proceed? [y/N] ") ?? "";
     if (!["y", "Y"].includes(answer)) {
-      // Success-shaped failure fixed (T-20261207-019): this path used to print a
+      // Success-shaped failure fixed (T-20261207-020): this path used to print a
       // bare "Aborted." and exit 0, so a scripted caller could not tell a refusal
       // from a completed upgrade. A missing version baseline declined by the
       // operator is a refusal: name it, assure the tree is untouched, exit 1.

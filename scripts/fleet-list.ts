@@ -4,7 +4,7 @@
  * input; design docs/designs/2026-11-07-fleet-membership-ssot-design.md §5, §7).
  * @version 1.1.0
  *
- * v1.1.0 (2026-12-07, T-20261207-019 — spec
+ * v1.1.0 (2026-12-07, T-20261207-020 — spec
  *          docs/designs/2026-12-07-fleet-worktree-exclusion-design.md §4):
  *          linked-worktree husks under Projects/ are excluded from the member
  *          set by lib/fleet.ts and REPORTED here — one `SKIP <path> — <reason>`

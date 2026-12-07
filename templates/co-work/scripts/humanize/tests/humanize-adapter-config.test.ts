@@ -18,10 +18,11 @@
  *     analyze; config present + --url → advisory exit 0 unchanged;
  *     value-blindness canary in no output
  *
- * All fixtures are temp dirs with FAKE clone files (serve.ts is never
- * executed by these tests). No network beyond the refused --url probe.
+ * v1.0.1 (2026-12-07, spec docs/designs/2026-12-07-project-ahead-backport-adjudication-design.md
+ *   §3.1): envLink() normalizes Windows backslash separators before comparing,
+ *   so the POSIX-relative link assertions hold on windows-latest.
  *
- * @version 1.0.0
+ * @version 1.0.1
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -95,7 +96,9 @@ function fixture(opts: FixtureOpts = {}): string {
 function envLink(dir: string): string | null {
   const p = join(dir, 'external', 'humanize', '.env');
   try {
-    return readlinkSync(p);
+    // Windows returns the link target with backslashes; the assertions below
+    // compare against POSIX-relative literals, so normalize before comparing.
+    return readlinkSync(p).replace(/\\/g, '/');
   } catch {
     return null;
   }

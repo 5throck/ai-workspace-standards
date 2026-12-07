@@ -301,7 +301,7 @@ describe('upgrade-project realpath + outside-Projects guards (H14)', () => {
     // (dot-prefixed name, not Projects/co-*), so the default membership
     // refusal would fire — --allow-non-member is the sanctioned override,
     // which emits a WARN row and proceeds into pre-flight exactly as before.
-    // T-20261207-019: the declined missing-baseline prompt is now a REFUSAL
+    // T-20261207-020: the declined missing-baseline prompt is now a REFUSAL
     // (exit 1 + framing + no-write assurance), not the old bare "Aborted."
     // exit 0 that a scripted caller read as success.
     const before = countFiles(insideDir);

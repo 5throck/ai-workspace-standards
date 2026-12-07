@@ -282,7 +282,7 @@ describe("upgrade-project keep-project integration", () => {
       const dryRun = runUpgrade(dir, ["--dry-run"], fixture.root);
       expect(dryRun.status).toBe(1);
       expect(dryRun.out).toContain(`PROJECT_KEEP_STALE ${keepPath}`);
-      // T-20261207-019: the abort is framed as a refusal and carries the same
+      // T-20261207-020: the abort is framed as a refusal and carries the same
       // no-write assurance the other refusal paths print (a bare verdict line
       // left the operator guessing whether anything had been written).
       expect(dryRun.out).toContain("accepted keep-project review(s) are stale");
@@ -478,7 +478,7 @@ describe("upgrade-project keep-project integration", () => {
       const stale = runUpgrade(dir);
       expect(stale.status).toBe(1);
       expect(stale.out).toContain(`PROJECT_KEEP_STALE ${keepPath}`);
-      // T-20261207-019: apply-mode abort assurance names the ONE write that did
+      // T-20261207-020: apply-mode abort assurance names the ONE write that did
       // happen (the v3 manifest decision rows) instead of claiming nothing changed.
       expect(stale.out).toContain("Stale keep preflight refused before stash or delivery;");
       expect(stale.out).toContain("no project file was modified");

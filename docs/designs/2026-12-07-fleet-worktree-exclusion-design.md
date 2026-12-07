@@ -7,7 +7,7 @@
   `templates/common/scripts/lib/fleet.ts`), `scripts/fleet-list.ts` v1.1.0,
   `scripts/upgrade-project.ts` v1.136.0 (two P5 exit/framing defects only),
   `scripts/SCRIPTS.md`, tests
-- **Related:** `T-20261207-019`; `docs/designs/2026-11-07-fleet-membership-ssot-design.md`
+- **Related:** `T-20261207-020`; `docs/designs/2026-11-07-fleet-membership-ssot-design.md`
   (the membership SSOT this amends); `DEC-20261107-01`; `T-20261119-007`
   (worktree-husk class)
 

@@ -205,7 +205,7 @@ describe('listFleetProjects / isFleetMember (§5 membership derivation)', () => 
   });
 });
 
-describe('linked-worktree exclusion (T-20261207-019, spec 2026-12-07-fleet-worktree-exclusion-design)', () => {
+describe('linked-worktree exclusion (T-20261207-020, spec 2026-12-07-fleet-worktree-exclusion-design)', () => {
   const HUSK = 'co-security-wt-20261207-svg-rail';
   // The membership path shape is forward-slash normalized on every OS
   // (lib/fleet.ts deriveFleet), so the expected value is a literal, never a
