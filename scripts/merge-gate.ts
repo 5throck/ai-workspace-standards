@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.1.1
+ * @version 1.2.0
+ * v1.2.0 (2026-12-07, T-20261207-011 — observed live on all 14 private fleet repos): `loadProtectedPaths()` hardcoded `<project>/docs/protected-paths.json`, but that file is L0-only by its own header and is never delivered to a fleet checkout, so `--project Projects/<p>` refused every member with `protected_paths_config_missing`. The config is now RESOLVED, not assumed: `detectWorkspaceRoot()` (the existing helper) walks up from `--project` to the workspace root; when the project is a `Projects/*` member the ROOT `docs/protected-paths.json` is the single source and wins over any project-local copy (a project can never supply a laxer floor), while a standalone checkout keeps its local file. A new explicit `--protected-paths <path>` override is honoured for both shapes and REFUSED when unreadable/unparseable. Every failure names the path it tried. No verdict arm changed; no environment-variable skip path was added.
  * v1.1.1 (2026-12-07, T-20261207-007 follow-up — live observation on open runner PRs #2443/#2445): `/sync` appends a branch's session block at EOF, but a `git merge origin/main` can place that block BETWEEN two pre-existing blocks. The v1.1.0 predicate demanded additions at the tail of the hunk and refused that purely additive shape. An interior block is now permitted when its last non-empty added line is its own `---` separator (it stays a separate segment); an unterminated interior block still refuses (`interior_insertion_unterminated`) because it fuses two session blocks into one segment — the memory union gate's [fused-heading] defect. No other rule changed.
  * v1.1.0 (2026-12-07, T-20261207-007 — ADR-0105 Decision 2 Amendment 2026-12-07, spec docs/designs/2026-12-07-protected-path-memory-carveout-design.md): the protected-path floor now has a mechanical implementation instead of prose. The gate reads `docs/protected-paths.json` from the project, matches the PR's changed files against `protectedPaths` (gitignore-style, root-relative globs), and REFUSES with `protected_path:<glob>` on any match — except a `memory/YYYY-MM-DD.md` diff that is PURELY ADDITIVE in the session block of the PR's own branch. That carve-out is what keeps `/sync`'s auto-appended session block mergeable; every other `memory/**` change (MEMORY.md, archive, skill-review, deletions, edits to a pre-existing block) still refuses. The arm is fail-closed: a missing/unreadable config refuses, and so does a memory-append candidate whose diff cannot be read. Pre-existing verdict arms are untouched; the protected-path arm runs after the author checks and before the check-rollup arms, so no protected PR can report GREEN.
  * v1.0.3 (2026-12-06, live billing wall on co-deck PR #289 — same shape on co-design #115, co-develop #240, co-deck #287, co-design #113, co-develop #238): the fleet `ci.yml` declares a needs-dependent `Unit Tests (os)` job, which GitHub reports as SKIPPED with `runner_id: null` and zero steps. The all-jobs predicate required `runner_id === 0`, so a single skipped job made `every()` false and the gate could NEVER return BILLING_WALL for any project that has a needs-dependent job. Fail-closed argument: a job that actually ran always carries at least one step, so a null/undefined runner_id on a zero-step job means "never assigned a runner" — null now reads as 0 instead of a sentinel that breaks `every()`. The zero-steps requirement is unchanged (a started-and-failed job still voids the wall and still refuses), and verdict logic is untouched.
@@ -29,7 +30,9 @@
  *   UNKNOWN       — gh/API failure; fail-closed.
  *
  * Protected paths (ADR-0105 Decision 2, mechanical since v1.1.0): a PR touching
- * any glob in `docs/protected-paths.json` is REFUSED with
+ * any glob in the resolved `docs/protected-paths.json` (workspace-root SSOT for
+ * a `Projects/*` member, project-local for a standalone checkout, or the
+ * explicit `--protected-paths` override) is REFUSED with
  * `protected_path:<glob>`. Exactly one carve-out exists, and it is narrow: a
  * `memory/YYYY-MM-DD.md` diff whose only change is one purely additive session
  * block — at end of file, or mid-file when the block ends with its own `---`
@@ -53,15 +56,19 @@
  *
  * Usage:
  *   bun scripts/merge-gate.ts --repo <owner/repo> --pr <n> [--project <dir>]
- *     [--json] [--record <path>] [--no-battery] [--secrets-scan]
- *     [--cap 16] [--wall-count 0] [--allow-author <login>]...
+ *     [--protected-paths <path>] [--json] [--record <path>] [--no-battery]
+ *     [--secrets-scan] [--cap 16] [--wall-count 0] [--allow-author <login>]...
  *     [--account-scope-confirmed]
  *   Fixture mode (tests / offline):
  *     [--pr-json <file>] [--check-runs-json <file>]
  *     [--workflow-runs-json <file>] [--jobs-json <file>]
  *     [--annotations-json <file>] [--diff-file <file>]
- *   The protected-path config is always read from
- *   `<project>/docs/protected-paths.json`; `--diff-file` replaces the live
+ *   Protected-path config resolution: `--project` is walked up to the workspace
+ *   root (detectWorkspaceRoot); a `Projects/*` member reads the ROOT
+ *   `docs/protected-paths.json`, which wins over any project-local copy, and a
+ *   standalone checkout reads `<project>/docs/protected-paths.json`.
+ *   `--protected-paths <path>` overrides both shapes explicitly; an unreadable
+ *   or unparseable override refuses. `--diff-file` replaces the live
  *   `gh pr diff` call so the carve-out can be exercised offline.
  *
  * Exit codes: 0 = merge allowed (GREEN or BILLING_WALL with passing evidence)
@@ -70,7 +77,8 @@
  *             3 = fixture/parse error
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { detectWorkspaceRoot } from "./helpers/security-validator.ts";
 
 export type Verdict = "GREEN" | "BILLING_WALL" | "RED" | "PENDING" | "EMPTY" | "REFUSED" | "UNKNOWN";
 
@@ -140,6 +148,8 @@ export type GateResult = {
   secretsScan?: { exit: number };
   externalDeps?: { exit: number };
   protectedPaths?: ProtectedDecision;
+  /** Where the protected-path SSOT came from, and the exact file read. */
+  protectedConfig?: { path: string; source: ProtectedPathsSource };
   at: string;
 };
 
@@ -241,33 +251,101 @@ export type ProtectedDecision = {
   carveOuts: string[];
 };
 
+export type ProtectedPathsSource = "override" | "root" | "project";
+
+export type ProtectedPathsResolution = {
+  config: ProtectedPathsConfig | null;
+  error?: string;
+  /** The exact file the gate tried to read. Always names the attempted path. */
+  path: string;
+  source: ProtectedPathsSource;
+};
+
 /**
- * Read the protected-path SSOT for `projectDir`. Fail-closed: a missing file, an
+ * Read one protected-path config file. Fail-closed: a missing file, an
  * unreadable file, invalid JSON, a missing `protectedPaths` array, or a pattern
- * this matcher cannot honour (negation) all yield `config: null` plus a reason.
+ * this matcher cannot honour (negation) all yield `config: null` plus a typed
+ * reason that ends with the path it tried.
+ */
+export function loadProtectedPathsFile(file: string): {
+  config: ProtectedPathsConfig | null;
+  error?: string;
+} {
+  if (!existsSync(file)) return { config: null, error: `protected_paths_config_missing:${file}` };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    return {
+      config: null,
+      error: `protected_paths_config_unreadable:${file}:${(e as Error).message}`,
+    };
+  }
+  const list = (parsed as { protectedPaths?: unknown } | null)?.protectedPaths;
+  if (!Array.isArray(list) || list.some((p) => typeof p !== "string" || p.length === 0)) {
+    return { config: null, error: `protected_paths_config_invalid:${file}:protectedPaths` };
+  }
+  // Negation is not part of the SSOT's vocabulary; honouring it silently would
+  // let an entry carve exceptions into the floor, so refuse the config instead.
+  if (list.some((p) => (p as string).startsWith("!"))) {
+    return { config: null, error: `protected_paths_config_unsupported:${file}:negation` };
+  }
+  return { config: { protectedPaths: list as string[] } };
+}
+
+/**
+ * Back-compat project-local loader (kept for callers/tests that point straight
+ * at a checkout). Prefer resolveProtectedPathsConfig() for the CLI.
  */
 export function loadProtectedPaths(projectDir: string): {
   config: ProtectedPathsConfig | null;
   error?: string;
 } {
-  const file = join(projectDir, "docs", "protected-paths.json");
-  if (!existsSync(file)) return { config: null, error: "protected_paths_config_missing" };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(file, "utf8"));
-  } catch (e) {
-    return { config: null, error: `protected_paths_config_unreadable:${(e as Error).message}` };
+  return loadProtectedPathsFile(join(projectDir, "docs", "protected-paths.json"));
+}
+
+/** True when `dir` is the workspace root itself or a descendant `Projects/<name>` entry. */
+function isProjectsMember(dir: string, root: string): boolean {
+  const rel = relative(resolve(root), resolve(dir));
+  if (rel.length === 0 || rel.startsWith("..") || isAbsolute(rel)) return false;
+  const parts = rel.split(/[\\/]/);
+  return parts[0] === "Projects" && parts.length >= 2;
+}
+
+/**
+ * Resolve the protected-path SSOT for a gate run. Single source, fail-closed:
+ *
+ * - `--protected-paths <path>` is an explicit override and replaces both shapes.
+ * - A `Projects/*` fleet member reads the WORKSPACE ROOT
+ *   (`<root>/docs/protected-paths.json`). The root file wins even when the
+ *   project carries its own copy — a project must never supply a laxer floor
+ *   for its own merge, and the root file is the only L0 SSOT (the local copy is
+ *   not delivered by design). A missing/unreadable root file refuses; it never
+ *   falls back to the project copy.
+ * - Any other checkout (a standalone project, or the workspace root itself)
+ *   keeps its project-local `docs/protected-paths.json`.
+ *
+ * The workspace root is found with the existing detectWorkspaceRoot() helper
+ * (L0-only markers), walking up from the `--project` directory. When no marker
+ * exists the helper fails closed to the project directory, so a standalone
+ * checkout resolves to its own local file.
+ */
+export function resolveProtectedPathsConfig(
+  projectDir: string,
+  opts: { override?: string; workspaceRoot?: string } = {},
+): ProtectedPathsResolution {
+  if (opts.override !== undefined) {
+    const path = resolve(opts.override);
+    return { ...loadProtectedPathsFile(path), path, source: "override" };
   }
-  const list = (parsed as { protectedPaths?: unknown } | null)?.protectedPaths;
-  if (!Array.isArray(list) || list.some((p) => typeof p !== "string" || p.length === 0)) {
-    return { config: null, error: "protected_paths_config_invalid:protectedPaths" };
+  const project = resolve(projectDir);
+  const root = opts.workspaceRoot ?? detectWorkspaceRoot(project);
+  if (isProjectsMember(project, root)) {
+    const path = join(root, "docs", "protected-paths.json");
+    return { ...loadProtectedPathsFile(path), path, source: "root" };
   }
-  // Negation is not part of the SSOT's vocabulary; honouring it silently would
-  // let an entry carve exceptions into the floor, so refuse the config instead.
-  if (list.some((p) => (p as string).startsWith("!"))) {
-    return { config: null, error: "protected_paths_config_unsupported:negation" };
-  }
-  return { config: { protectedPaths: list as string[] } };
+  const path = join(project, "docs", "protected-paths.json");
+  return { ...loadProtectedPathsFile(path), path, source: "project" };
 }
 
 /** Compile one gitignore-style, root-relative glob. `**` spans segments. */
@@ -768,9 +846,15 @@ function main(): void {
   const wall = detectWall(workflowRuns, jobsByRun, annotations);
 
   // Protected paths (ADR-0105 Decision 2). Fail-closed at every step: the config
-  // comes from the project, and the diff is only needed to grant the carve-out —
-  // any other protected path refuses on the file list alone.
-  const loadedPolicy = loadProtectedPaths(project);
+  // is resolved to the workspace-root SSOT for a Projects/* member (root wins
+  // over any project-local copy) or the project-local file for a standalone
+  // checkout, and the diff is only needed to grant the carve-out — any other
+  // protected path refuses on the file list alone.
+  const overrideFlag = flags["protected-paths"]?.[0];
+  if (overrideFlag === "true") die("--protected-paths requires a path", 2);
+  const loadedPolicy = resolveProtectedPathsConfig(project, {
+    override: overrideFlag === undefined ? undefined : overrideFlag,
+  });
   const changedPaths = (prJson.files ?? []).map((f) => f.path);
   const memoryCandidate =
     loadedPolicy.config !== null &&
@@ -859,6 +943,7 @@ function main(): void {
     secretsScan,
     externalDeps,
     protectedPaths: evaluateProtectedPaths(protectedEvaluation, changedPaths),
+    protectedConfig: { path: loadedPolicy.path, source: loadedPolicy.source },
     at: new Date().toISOString(),
   };
 
