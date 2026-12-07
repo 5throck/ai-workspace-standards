@@ -12,6 +12,7 @@
 | 2026-07-03 | production | production | Lifecycle record created (retroactive) | lifecycle-manager |
 | 2026-09-28 | production | production | Record refreshed (T-20260927-013): ADR-0091 R3 uniform country_config declaration delivered to variant.json (commit 6551e7c7, 2026-09-27, T-20260927-002); phase unchanged | governance-ticket-runner |
 | 2026-10-06 | production | production | Record refreshed (ADR-0099 ratification wave): acceptance-criteria roster/skill lists reconciled to variant.json (adds pm and i18n-specialist to the agent list; skills list corrected to the variant-specific manifest, common L1 skills noted separately); phase unchanged | pm |
+| 2026-12-08 | production | production | Record reconciled: the skills bullet now reflects `variant.json` `skills[]` (svg-slide-authoring, svg-quality-gate, pptx-export, i18n-layout — the previous bullet named the common `standup-synthesizer` and omitted the three PPTX skills), the 2026-11-03 native PPTX capability is recorded, and the Version field is added; phase unchanged | pm |
 
 ## Acceptance Criteria
 
@@ -19,9 +20,10 @@
 
 - [x] variant.json exists with valid schema
 - [x] All 9 collaboration agents present (analyst, content-writer, deck-builder, i18n-specialist, ms365-expert, pm, project-coordinator, storyteller, technical-writer)
-- [x] All 1 collaboration skill present (standup-synthesizer); api-documentation, documentation-writing, and research-analysis are common-inherited L1 skills, not variant-specific
+- [x] All 4 variant skills present (svg-slide-authoring, svg-quality-gate, pptx-export, i18n-layout); `api-documentation`, `documentation-writing`, and `research-analysis` are common-inherited L1 skills, not variant-specific
+- [x] Native PPTX deck capability delivered 2026-11-03 (DEC-20261103-01): `deck-builder` agent plus the `svg-slide-authoring` / `svg-quality-gate` / `pptx-export` chain and the `scripts/deck/` compiler
 - [x] inherits_common correctly points to templates/common
-- [x] Optional agents (ms365-expert, storyteller) documented
+- [x] Optional agents (ms365-expert, storyteller, deck-builder) documented
 
 ## Dependencies
 
@@ -31,6 +33,7 @@
 
 - **Type**: Template (L2 Variant — collaboration)
 - **Current Phase**: production
+- **Version**: 1.2.0
 - **Owner**: pm
-- **Last Updated**: 2026-10-06
+- **Last Updated**: 2026-12-08
 - **Last Reviewer**: pm

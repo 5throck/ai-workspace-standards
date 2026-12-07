@@ -5,10 +5,16 @@
  * Validates platform parity between L0 workspace files and their L1/L2 counterparts.
  * Enforces ADR-0033 platform parity rules.
  *
- * @version 0.5.0
+ * @version 0.6.0
  * @author automation-engineer
  * @license MIT
  *
+ * v0.6.0 (2026-12-08, governance-record fixes): the L2 `agents/pm.md` targets are
+ *  now derived from `templates/co-*` instead of a hardcoded five-variant array.
+ *  The hardcoded list silently skipped 11 of the 16 variants, so a new variant's
+ *  pm.md went unparity-checked until a human edited the array. `listVariantPmFiles()`
+ *  reads the template tree and filters to existing files; a new variant is covered
+ *  the day its directory lands.
  * v0.5.0 (2026-10-31, spec
  *  docs/designs/2026-10-31-platform-parity-transform-check-design.md):
  *  the four platform instruction files (CLAUDE/GEMINI/CODEX/HERMES.md) switch
@@ -38,7 +44,7 @@
  *   --verbose Show detailed diff output
  */
 
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 // Import-safe: propagate-to-templates.ts is a top-level executable whose run
 // path sits behind import.meta.main (proven by tests/unit/governance-boundary-
@@ -208,6 +214,24 @@ const PARITY_RULES: Record<string, ParityRule[]> = {
 // FILE MAPPINGS
 // ============================================================================
 
+/**
+ * The L2 `agents/pm.md` targets, derived from the template tree instead of
+ * hardcoded. v0.6.0: a hardcoded five-variant list silently skipped 11 of the
+ * 16 `templates/co-*` variants, so a new variant's pm.md was never parity-checked
+ * until a human edited this array. Deriving from `templates/co-*` covers every
+ * variant the day its directory lands.
+ */
+function listVariantPmFiles(): string[] {
+  const repoRoot = join(import.meta.dir, "..");
+  const templatesDir = join(repoRoot, "templates");
+  if (!existsSync(templatesDir)) return [];
+  return readdirSync(templatesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith("co-"))
+    .map((entry) => `templates/${entry.name}/agents/pm.md`)
+    .filter((relativePath) => existsSync(join(repoRoot, relativePath)))
+    .sort();
+}
+
 const FILE_MAPPINGS = {
   "CLAUDE.md": {
     L1: "templates/common/CLAUDE.md",
@@ -234,13 +258,7 @@ const FILE_MAPPINGS = {
   },
   "agents/pm.md": {
     L1: "templates/common/agents/pm.md",
-    L2s: [
-      "templates/co-consult/agents/pm.md",
-      "templates/co-design/agents/pm.md",
-      "templates/co-develop/agents/pm.md",
-      "templates/co-work/agents/pm.md",
-      "templates/co-security/agents/pm.md",
-    ],
+    L2s: listVariantPmFiles(),
   },
 };
 

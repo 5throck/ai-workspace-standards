@@ -2632,8 +2632,8 @@
       "name": "pm",
       "scope": "common",
       "capability": "pm",
-      "content_hash": "984a3f50a97c5156",
-      "version": "1.4.6",
+      "content_hash": "0c2d6436e676a74e",
+      "version": "1.4.7",
       "mirrors": [
         "templates/common/agents/pm.md"
       ]
@@ -2723,7 +2723,7 @@
       "name": "pm",
       "scope": "root",
       "capability": "pm",
-      "content_hash": "e12e8243daddc99b",
+      "content_hash": "be338b4af8010dfc",
       "version": "1.3.0",
       "mirrors": [
         "agents/pm.md"
@@ -4115,6 +4115,11 @@
     },
     {
       "id": "doc:co-safety/README.md",
+      "type": "doc",
+      "layer": "variant:co-safety"
+    },
+    {
+      "id": "doc:co-safety/agents/README.md",
       "type": "doc",
       "layer": "variant:co-safety"
     },
@@ -8446,8 +8451,8 @@
         "templates/co-safety/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 5,
-        "last_used": "2026-12-07"
+        "sessions": 6,
+        "last_used": "2026-12-08"
       }
     },
     {
@@ -8753,8 +8758,8 @@
         "templates/common/skills/gateguard/SKILL.md"
       ],
       "usage": {
-        "sessions": 1,
-        "last_used": "2026-12-07"
+        "sessions": 2,
+        "last_used": "2026-12-08"
       }
     },
     {
@@ -8926,8 +8931,8 @@
         "templates/common/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 5,
-        "last_used": "2026-12-07"
+        "sessions": 6,
+        "last_used": "2026-12-08"
       }
     },
     {
@@ -9223,8 +9228,8 @@
         ".hermes/skills/gateguard/SKILL.md"
       ],
       "usage": {
-        "sessions": 1,
-        "last_used": "2026-12-07"
+        "sessions": 2,
+        "last_used": "2026-12-08"
       }
     },
     {
@@ -9618,8 +9623,8 @@
         ".hermes/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 5,
-        "last_used": "2026-12-07"
+        "sessions": 6,
+        "last_used": "2026-12-08"
       }
     },
     {
@@ -9691,8 +9696,8 @@
         "skills/trail/SKILL.md"
       ],
       "usage": {
-        "sessions": 1,
-        "last_used": "2026-12-07"
+        "sessions": 2,
+        "last_used": "2026-12-08"
       }
     },
     {
@@ -17904,6 +17909,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-safety/agents/README.md",
+      "to": "skill:co-safety/risk-assessment",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-safety/agents/compliance-agent.md",
       "to": "skill:common/k-law",
       "source": "workflow-doc"
@@ -25770,6 +25781,12 @@
         "file": "templates/co-consult/skills/financial-statement-analysis/SKILL.md",
         "field": "prerequisites"
       }
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-consult/industry-research-pack",
+      "to": "phase:co-consult/1",
+      "source": "skill_manifest"
     },
     {
       "type": "references",

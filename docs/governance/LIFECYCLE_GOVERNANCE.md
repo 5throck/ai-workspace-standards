@@ -5,15 +5,17 @@ lang_reason: source-material
 
 # Lifecycle Governance
 
-> **Doc intent:** Human-readable governance specification for the 5-domain × 3-layer lifecycle model.
+> **Doc intent:** Human-readable governance specification for the 5 lifecycle-state domains (of 8 monitored surfaces) × 3-layer model.
 > Machine-readable policy is in [`lifecycle-governance.json`](../templates/lifecycle-governance.json).
-> Last Updated: 2026-09-30
+> Last Updated: 2026-12-08
 
 ---
 
 ## Overview
 
-This workspace enforces lifecycle governance across **5 domains** and **3 layers**. Every artifact — agents, skills, scripts, variant templates, and READMEs — has a defined lifecycle state, a validating tool, and an orchestrator that enforces it at the appropriate layer.
+This workspace enforces lifecycle governance across **8 monitored domain surfaces** and **3 layers**. Every artifact — agents, skills, scripts, variant templates, and READMEs — has a defined lifecycle state, a validating tool, and an orchestrator that enforces it at the appropriate layer.
+
+> **5 domains vs 8 domains.** This document's **5 domains** are the artifact types that carry a *lifecycle-state model* in [`docs/templates/lifecycle-governance.json`](../templates/lifecycle-governance.json): Variant, Agent, Skill, Script, README. The lifecycle-manager additionally monitors **three drift surfaces with no lifecycle state** — `platform-command`, `platform-skill`, and `template-contract` — which is why [`AGENTS.md`](../../AGENTS.md) and [`agents/lifecycle-manager.md`](../../agents/lifecycle-manager.md) state **8 domains × 3 layers**. Both numbers are correct at their scope: 8 is what the lifecycle-manager monitors; 5 is what has a state machine. The JSON is the machine-readable policy and carries 5.
 
 **5 Lifecycle Domains:**
 1. **Variant** — template readiness and promotion state
@@ -36,8 +38,8 @@ This workspace enforces lifecycle governance across **5 domains** and **3 layers
 | **Variant** | N/A | ❌ gap | ⚠️ partial | N/A |
 | **Agent** | ✅ active | N/A | ❌ gap | ✅ active |
 | **Skill** | ✅ active | N/A | ❌ gap | ✅ active |
-| **Script** | ❌ gap | ⚠️ partial | ❌ gap | ❌ gap |
-| **README** | ❌ gap | ⚠️ partial | ❌ gap | ❌ gap |
+| **Script** | ✅ active | ⚠️ partial | ❌ gap | ❌ gap |
+| **README** | ✅ active | ⚠️ partial | ❌ gap | ❌ gap |
 
 **Legend:**
 - ✅ `active` — check is wired into the orchestrator and passing
@@ -126,8 +128,9 @@ Additionally, script creation must follow the **Hybrid Scripting Architecture**:
 **Applicable layers:** L0 (primary), L1b (drift detection between L0 and variant script copies), L2 (optional, non-mandatory).
 
 **Current gaps:**
-- `audit.ts` at L0 does not call `verify-scripts.ts`. This is the most critical gap: new scripts can be added without registry entries going undetected until manual audit.
 - L1b `validate-templates.ts` does not check variant script registries.
+
+> **Resolved (2026-12-08)**: `audit.ts` at L0 **does** call `verify-scripts.ts --verify` (audit.ts:1264); the Script domain at L0 is active, not a gap. A non-zero exit FAILs the audit.
 
 ---
 
@@ -149,8 +152,9 @@ Additionally, script creation must follow the **Hybrid Scripting Architecture**:
 **Applicable layers:** L0, L1a (partial), L1b (structural via WS-08), L2.
 
 **Current gaps:**
-- `audit.ts` at L0 does not call `readme-lifecycle-audit.ts`.
 - L3 projects do not have `readme-lifecycle-audit.ts` wired into their local `audit.ts` copies.
+
+> **Resolved (2026-12-08)**: `audit.ts` at L0 **does** call `readme-lifecycle-audit.ts --json` (audit.ts:1282); the README domain at L0 is active, not a gap. A non-zero exit FAILs the audit.
 
 ---
 
@@ -158,14 +162,14 @@ Additionally, script creation must follow the **Hybrid Scripting Architecture**:
 
 | Orchestrator | Layer | Domains Currently Enforced | Domains Missing |
 |---|---|---|---|
-| `scripts/audit.ts` | L0 Workspace Root | agent, skill, memory | script, readme |
+| `scripts/audit.ts` | L0 Workspace Root | agent, skill, script, readme, memory | — |
 | `scripts/validate-templates.ts` | L1b co-* Variants | variant (partial), readme (WS-08) | agent, skill, script |
 | `scripts/audit.ts` (project copy) | L2 Projects | agent, skill | script (optional), readme (optional) |
 | *(none)* | L1a templates/common | *(none)* | variant, script, readme |
 
 ### Remediation Priority
 
-1. **High — add `verify-scripts.ts` to `audit.ts` (L0):** Prevents undocumented scripts from accumulating. One-line addition to `audit.ts`.
+1. **~~High — add `verify-scripts.ts` to `audit.ts` (L0)~~ (resolved 2026-12-08):** `audit.ts` already spawns `verify-scripts.ts --verify` (audit.ts:1264) and FAILs on a non-zero exit; the Script domain at L0 is active. Likewise `readme-lifecycle-audit.ts --json` is wired at audit.ts:1282 for the README domain.
 2. **~~High — remove README exclusion in `readme-lifecycle-audit.ts` for L1b~~ (resolved by WS-08):** L1b variant-README structural conformance is now enforced by `validate-templates.ts` Check WS-08 (single enforcer, no drifting header list). `readme-lifecycle-audit.ts` keeps skipping `templates/` by design; freshness for L0/L1a/L2 remains an open gap.
 3. **Medium — wire agent + skill audits into `validate-templates.ts`:** Run per-variant subdirectory scans before approving a variant as `active`.
 4. **Medium — add script registry to `validate-templates.ts`:** Variants with scripts not listed in any registry are a drift source.
