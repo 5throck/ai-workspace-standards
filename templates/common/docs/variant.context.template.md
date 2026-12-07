@@ -156,7 +156,7 @@ All numeric outputs in deliverables (aggregations, statistics, percentages, metr
 ---
 
 ## Git / PR Workflow
-<!-- intentional-duplicate: workspace standards §3 — maintained locally for AI context proximity; source: docs/constitution/03-pr-workflow.md; hash: a1be51db -->
+<!-- intentional-duplicate: workspace standards §3 — maintained locally for AI context proximity; source: docs/constitution/03-pr-workflow.md; hash: 02ff1776 -->
 
 ```
 /sync "feat: description"

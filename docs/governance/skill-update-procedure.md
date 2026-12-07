@@ -45,7 +45,9 @@ Defines the procedure for when a skill in the production phase requires modifica
 
 ### Step 2: Create Branch
 
-**Branch naming**: `skill-update/[skill-name]`
+> **Not used by this workspace.** `/sync` creates a `pr/<YYYYMMDD-HHmmss>-<slug>` branch. The `skill-update/` prefix below is a borrowed convention kept for contrast only.
+
+**Branch naming (borrowed)**: `skill-update/[skill-name]`
 
 **Example**:
 ```bash

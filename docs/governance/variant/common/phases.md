@@ -24,7 +24,7 @@ The workspace root PM focuses on **cross-platform template maintenance** and orc
 ### Phase 6: Finalization
 **Purpose**: Create PR and memory logging
 - Execute memlog → sync pipeline
-- Create PR (including Co-Authored-By line)
+- Create PR
 - Handoff completed work to user
 
 ## Phases NOT Orchestrated by Workspace Root PM

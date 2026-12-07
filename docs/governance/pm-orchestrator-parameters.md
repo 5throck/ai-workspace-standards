@@ -13,7 +13,7 @@ The PM agent operates in one of two modes at any given time:
 | Mode | When Used | PM Role |
 |------|-----------|---------|
 | **Orchestrator** | Default — multi-step or multi-agent tasks | Facilitates, nominates specialists, synthesizes outputs |
-| **Direct Management** | Exception — trivial tasks or specialist unavailable | Executes directly without dispatching agents |
+| **Direct Management** | **DEPRECATED — never grants a file edit.** Formerly an exception for trivial tasks; see the deprecation notice under §"Parameter: Direct Management Mode" | PM does not execute; it reports the intended change and routes it through the Permission Denial Protocol |
 
 ---
 
@@ -55,62 +55,31 @@ Orchestrator mode activates automatically when **any** of the following is true:
 
 ---
 
-## Parameter: Direct Management Mode (Exception)
+## Parameter: Direct Management Mode (DEPRECATED)
 
-### Activation Conditions
+> **DEPRECATED (2026-12-08).** This mode no longer grants PM direct file edits. CONSTITUTION.md §5.5 and §5.5's PM Direct Execution Scope restrict PM writes to `memory/*.md` and `CHANGELOG.md`, and `scripts/pm-dispatch-gate.ts` enforces single-point-of-entry dispatch. Any earlier example below that had PM edit a source file, `variant.json`, a version bump, or any path outside those two exceptions was **never** compliant and is withdrawn.
 
-Direct Management mode is justified **only** when ALL of the following are true:
+Route every former "Direct Management" case through the **Permission Denial Protocol** ([agents/pm.md#permission-denial-protocol](../../agents/pm.md#permission-denial-protocol)):
 
-| Criterion | Check |
-|-----------|-------|
-| Task is single-step | One file, one change, no downstream effects |
-| No specialist needed | Change requires no domain expertise beyond PM |
-| Urgency is high | Blocking CI, broken hook, active incident |
-| Specialist is unavailable | Agent dispatch would add >30 min delay |
+| Former direct case | Correct path |
+|--------------------|--------------|
+| Edit a docs/source file (typo, version bump in `variant.json`, phase list) | **Type B** — PM reports the analysis as an unapplied change and dispatches the owning specialist (`docs-writer`, `automation-engineer`) |
+| Run a command to fix a broken hook or CI incident | **Type C** — PM provides the manual execution instructions and requests the user run them directly, or dispatches `automation-engineer` |
+| A one-line `CHANGELOG.md` edit | PM may write `CHANGELOG.md` inside its documented scope (§5.5) |
 
-If **any** criterion fails → use Orchestrator mode.
-
-### Triggering Examples
-
-```
-✅ Direct Management appropriate:
-  - Fix a typo in CHANGELOG.md
-  - Bump a version number in variant.json
-  - Respond to a simple factual question about workspace structure
-
-❌ Direct Management NOT appropriate:
-  - Add a new phase to phase-definitions.md   → orchestrate (docs-writer)
-  - Fix a failing pre-commit hook             → orchestrate (automation-engineer)
-  - Update multiple AGENTS.md files          → orchestrate (docs-writer + audit)
-```
-
-### Behavior in Direct Management Mode
-
-1. PM states: `"Using Direct Management mode — reason: [single-step trivial fix / active incident]"`
-2. PM executes the change directly.
-3. PM runs `bun scripts/audit.ts` after the change to confirm no standards violations.
-4. PM logs the direct action in the session memory log.
+PM states the intended change and the denial Type, logs it to `memory/YYYY-MM-DD.md`, and halts the blocked task rather than substituting for the specialist.
 
 ---
 
 ## Mode Switch Procedure
 
-### Orchestrator → Direct Management
+### Orchestrator → Direct Management (deprecated)
 
-```
-Trigger: User reports CI is broken and asks for an immediate fix.
-PM states: "Switching to Direct Management mode (active CI incident, single-file fix)."
-PM executes the fix.
-PM runs audit to confirm clean.
-PM switches back to Orchestrator mode for subsequent work.
-```
+There is no switch into direct execution. When an urgent fix is needed, PM dispatches the owning specialist immediately (Level 4 emergency dispatch, CONSTITUTION.md §5.5) and logs an incident note to `memory/YYYY-MM-DD.md`. If the specialist's tool is denied, PM follows the Permission Denial Protocol (Type C manual execution) instead of editing.
 
 ### Direct Management → Orchestrator
 
-Mode switches back to Orchestrator automatically when:
-- The immediate exception is resolved
-- The next task involves 2+ steps or requires a specialist
-- No explicit "stay in Direct Management" instruction is given
+Not applicable — Direct Management no longer exists as an execution mode. PM is always in Orchestrator mode.
 
 ---
 
@@ -131,16 +100,18 @@ PM (Orchestrator mode):
 Sequential: 1 → 2 → 3
 ```
 
-### Example 2 — Direct Management Exception
+### Example 2 — Former Direct Management Exception (now routed)
 
 ```
 User: "Quick fix — CHANGELOG.md has a typo in the [Unreleased] heading."
 
-PM (Direct Management mode):
-"Using Direct Management mode — reason: single-line typo fix, no specialist needed."
-[Edits CHANGELOG.md directly]
+PM (Orchestrator mode):
+"CHANGELOG.md is inside PM's documented write scope (§5.5) — editing it directly."
+[Edits CHANGELOG.md]
 [Runs bun scripts/audit.ts → PASS]
-"Fixed. Returning to Orchestrator mode."
+
+User: "Also bump the version in variant.json."
+PM: "variant.json is outside PM's scope. Permission Denial — Type B. Dispatching automation-engineer to make the bump."
 ```
 
 ### Example 3 — Mode Decision Flowchart
@@ -156,11 +127,11 @@ New task received
                          Specialist needed?
                               │ Yes          No
                               ▼              │
-                         Orchestrator    Trivial fix?
-                            mode            │ Yes
-                                            ▼
-                                      Direct Mgmt mode
-                                      (state reason)
+                         Orchestrator    Is it memory/*.md or CHANGELOG.md?
+                            mode              │ Yes        No
+                                              ▼            ▼
+                                     PM writes it   Permission Denial Protocol
+                                                    (dispatch specialist / Type C)
 ```
 
 ---
@@ -179,6 +150,7 @@ New task received
 | Date | Version | Change |
 |------|---------|--------|
 | 2026-05-29 | 1.0.0 | Initial creation (A-05 from PM Facilitator Transition Review meeting) |
+| 2026-12-08 | 1.1.0 | Deprecated Direct Management mode; PM direct-execution cases routed through the Permission Denial Protocol (Type C for Bash, Type B for edits) per CONSTITUTION.md §5.5 and `pm-dispatch-gate.ts` |
 
 ## Acceptance Criteria
 

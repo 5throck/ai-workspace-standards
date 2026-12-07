@@ -4,9 +4,9 @@
 
 - **Script**: test-platform-parity
 - **Status**: active
-- **Version**: 0.5.0
+- **Version**: 0.6.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-10-31 (v0.5.0 transform-aware L0→L1 parity for the four platform instruction files, spec 2026-10-31-platform-parity-transform-check-design)
+- **Last Updated**: 2026-12-08 (v0.6.0 derives the L2 `agents/pm.md` target list from `templates/co-*` instead of a hardcoded five-variant array)
 
 ## Description
 
@@ -24,6 +24,7 @@ FAIL with a concise summary (first divergent line + lengths, not a full diff). S
 
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-08 | production | production | v0.6.0 (governance-record fixes): the L2 `agents/pm.md` target list is derived from `templates/co-*` via `listVariantPmFiles()` instead of a hardcoded five-variant array, which silently skipped 11 of the 16 variants; a new variant is now covered the day its directory lands. | automation-engineer |
 | 2026-10-31 | production | production | v0.5.0 (spec docs/designs/2026-10-31-platform-parity-transform-check-design.md; user-directed inspection finding 2026-10-31): existence-only L0→L1 branch replaced with transform-aware parity (recompute `applyGovernanceTransforms`, byte-compare after `Last Updated` date normalization); closes the 2026-09-25-verifier-platform-expansion-design D3.5 CODEX/HERMES parity deferral and the ADR-0093 informational-only gap; dead PARITY_RULES entries for CLAUDE.md/GEMINI.md removed (no consumer outside this file); main() guarded behind import.meta.main (module now imported by tests/unit/platform-parity-transform.test.ts — 7 hermetic fixture tests: tamper FAIL, transformed-equal PASS, stale-L0 FAIL, missing-file FAIL, stamp-date tolerance PASS, stamp-text enforcement FAIL, normalizer unit pins). | automation-engineer |
 | 2026-09-27 | production | production | v0.4.0 (ADR-0093, spec docs/designs/2026-09-27-hermes-md-instruction-file-design.md): FILE_MAPPINGS gains HERMES.md L0→L1 informational existence check; no PARITY_RULES entry invented. | automation-engineer |
 | 2026-09-25 | - | production | v0.3.0 (spec docs/designs/2026-09-25-verifier-platform-expansion-design.md site 11 / D11): FILE_MAPPINGS gains CODEX.md informational existence check; CODEX/HERMES section parity explicitly deferred (D3.5) — closed by v0.5.0. Versions prior predate the record-backfill convention (record created at v0.5.0 per Check H parity). | automation-engineer |

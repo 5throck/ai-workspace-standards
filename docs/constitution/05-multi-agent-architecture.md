@@ -14,7 +14,7 @@ Every project uses a role-based agent structure. Agents are defined as markdown 
 There are two distinct agent file types with different formats:
 
 **Workspace-root agents** (`agents/*.md`) — PM, architect, auditor, and workspace-level specialists.
-Use full YAML frontmatter with required fields: `name`, `role`, `status`, `tier` (one scalar `high|medium|low`, per [ADR-0102](../adr/0102-agent-tier-scalar-declaration.md)), `model`, `description`, `examples`, `version`, `last_reviewed`, `lifecycle` (phase, created, last_updated, governance). Optional fields include `color`. Created by `scripts/agent-create.ts`.
+Use full YAML frontmatter with required fields: `name`, `role`, `status`, `tier` (one scalar `high|medium|low`, per [ADR-0102](../adr/0102-agent-tier-scalar-declaration.md)), `description`, `examples`, `version`, `last_reviewed`, `lifecycle` (phase, created, last_updated, governance). Optional fields include `color`. Agent files must NOT declare `model` — which model a tier maps to is resolved from the registry ([ADR-0102](../adr/0102-agent-tier-scalar-declaration.md)). Created by `scripts/agent-create.ts`.
 
 **Variant specialist agents** (`templates/<variant>/agents/*.md`) — Domain specialists inside
 a project variant (e.g., co-develop, co-deck). Require full YAML frontmatter. See
@@ -53,7 +53,7 @@ The `description` field is how the AI tool selects the right agent - always writ
 
 | Group | Responsibility | Tier | Core agents |
 |-------|---------------|------|-------------|
-| Orchestration | Team assembly, design validation, lifecycle finalization | High | `pm.md` |
+| Orchestration | Team assembly, design validation, lifecycle finalization | Medium | `pm.md` |
 | Analysis | Read-only investigation, codebase exploration, data gathering | Medium | `*-analyst.md`, `auditor.md` |
 | Design | Architecture decisions, implementation planning, technical spec | High | `architect.md` |
 | Design | UI/UX specifications, wireframes, component and interaction design | Medium | `designer.md` |
@@ -134,7 +134,7 @@ All PM execution plans MUST use the following table format (enforced in `CLAUDE.
 
 #### 5.5 L0→L1→L2 PM.md Variant Handling (added 2026-06-08)
 
-The workspace supports variant-specific PM agents for different project types (co-consult, co-design, co-develop, co-security, co-work). These variants use the **Layout Reconstruction** architecture to ensure L2 pm.md files contain only variant-specific content.
+The workspace supports variant-specific PM agents for its variant templates (see `templates/co-*/`). These variants use the **Layout Reconstruction** architecture to ensure L2 pm.md files contain only variant-specific content.
 
 **L0→L1→L2 Content Propagation Rules**:
 - **L0** (workspace root/agents/pm.md) provides skeleton structure only (not full content duplication)
@@ -145,7 +145,7 @@ The workspace supports variant-specific PM agents for different project types (c
 
 **Layout Reconstruction Architecture** (6 components):
 1. **Agent Type Extraction** — Extract agent types from variant_overrides.agent_roster using Group → Type mapping
-2. **Group → Type Mapping** — Define comprehensive Group → Type mapping for all 5 variants
+2. **Group → Type Mapping** — Define comprehensive Group → Type mapping for every `templates/co-*` variant
 3. **Agent Roster Table Generation** — Generate 4-column table: Phase | Group | Agent file | Responsibility
 4. **Phase Determination Table Generation** — Generate variant-specific agent mapping (no L0 agents)
 5. **L0-Only Content Removal** — Remove Platform Note, replace CONSTITUTION.md references
@@ -171,15 +171,9 @@ The workspace supports variant-specific PM agents for different project types (c
 
 #### 5.6 3-Tier Cost Optimization Model
 
-The workspace enforces a **3-tier model strategy** to optimize cost and quality:
+The workspace enforces a **3-tier model strategy** to optimize cost and quality: every agent declares one scalar `tier: high|medium|low` in frontmatter, and which model each tier maps to on each platform is resolved at dispatch/validation time from the `models` block of `docs/workspace-schema.json` — the registry SSOT ([ADR-0102](../adr/0102-agent-tier-scalar-declaration.md)). Per §11.1's rule, a copied platform→model table must not live here; read the registry instead of restating it.
 
-| Tier | Models | Role | Example Agents |
-|------|--------|------|----------------|
-| **High** | claude-opus-5-5, gemini-4-carbon, gpt-6.2-sol, glm-5.4 | Complex reasoning, architecture | Architect |
-| **Medium** | claude-sonnet-5-5, gemini-4-neon, gpt-6.1-terra, glm-5.3-flash | Review, QA, analysis, supervision, PM orchestration | PM, Auditor, Security Expert |
-| **Low** | claude-haiku-5-5, gemini-4-hydrogen, gpt-6-luna, glm-5.3-flash | Fast coding, boilerplate, scoped tasks | Automation Engineer, Scaffolding Expert |
-
-> **Model Registry**: Current model assignments are maintained in `docs/workspace-schema.json` (`models` block), the authoritative source. The table above reflects those values. Hermes maps to the claude model ids (it validates against the claude column), and Z.AI (`zai`) models take reasoning levels low/high/max (default max); workspace dispatch posture is reasoning level **high** for all tiers. zcode (ZCode harness) resolves models via the zai column.
+> **Model Registry**: Current model assignments are maintained in `docs/workspace-schema.json` (`models` block), the authoritative source. Hermes maps to the claude model ids (it validates against the claude column), and Z.AI (`zai`) models take reasoning levels low/high/max (default max); workspace dispatch posture is reasoning level **high** for all tiers. zcode (ZCode harness) resolves models via the zai column.
 
 **Tier Enforcement Rules:**
 - All agents declare one scalar `tier: high|medium|low` in frontmatter; the platform→model mapping lives only in `docs/workspace-schema.json` `models` — the schema's only tier-related block ([ADR-0102](../adr/0102-agent-tier-scalar-declaration.md)). The roster of workspace-root agents lives in `agents/*.md` and [AGENTS.md §1](../../AGENTS.md#1-agent-ecosystem-overview).
