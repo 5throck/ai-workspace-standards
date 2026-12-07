@@ -1,0 +1,9 @@
+{
+  "id": "2026-12-07-protected-path-memory-carveout-design",
+  "title": "protected path memory carveout design",
+  "file": "docs/designs/2026-12-07-protected-path-memory-carveout-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-07",
+  "last_updated": "2026-12-07"
+}
