@@ -4942,10 +4942,10 @@
       "id": "2026-12-07-fleet-visibility-policy-design",
       "title": "fleet visibility policy design",
       "file": "docs/designs/2026-12-07-fleet-visibility-policy-design.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "manual",
       "created": "2026-12-06",
-      "last_updated": "2026-12-06"
+      "last_updated": "2026-12-07"
     },
     {
       "id": "2026-12-07-governance-record-corrections-design",
