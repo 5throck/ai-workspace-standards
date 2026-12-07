@@ -1,5 +1,10 @@
-// @version 1.62.0
-// v1.62.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md
+// @version 1.63.0
+// v1.63.0 (2026-12-07, T-20261207-001 — spec docs/designs/2026-12-07-citation-resolution-design.md,
+//          step-3.87 comment below): step 3.87 resolves a cited id against commit history
+//          (helpers/ticket-drift.ts v1.3.0) after a live-store/archive miss, closing the
+//          3.87/3.88 citation deadlock. Comment/step-documentation change only in this file;
+//          exit semantics unchanged (dev-sync exits 1 only on the "fatal" verdict).
+//          v1.62.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md
 //          §3.7): new step 3.89b — ticket identity reconcile, inserted after 3.89
 //          (skill-graph pre-convergence) and before 3.9 (spec-check). Runs
 //          `ticket.ts reconcile --check`: read-only and lock-free, per the 3.x
@@ -1838,6 +1843,21 @@ if (fs.existsSync(path.join("memory"))) {
 //     foreign-occupied source store; spec §3.3). Root-anchored store
 //     resolution was rejected: root discovery inside a worktree resolves to
 //     that worktree's own empty tickets/.
+//     v1.63.0 (2026-12-07, T-20261207-001 — spec
+//     docs/designs/2026-12-07-citation-resolution-design.md): the resolution
+//     set gains COMMIT HISTORY (helpers/ticket-drift.ts v1.3.0). A cited id
+//     that misses both live stores and both archives is no longer immediately
+//     fatal: if a commit reachable from HEAD added tickets/**/<id>.yaml, the
+//     id is reported as a `historical` finding (adding commit + path) and the
+//     sync proceeds. This closes the 3.87/3.88 deadlock — a renamed ticket
+//     (T-20261206-004/-005 -> -006/-007) left a 3.88-required block's first
+//     line citing an id that resolved nowhere, so leaving it FATALed 3.87 and
+//     editing it re-armed 3.88's heading+firstLine matcher. Exit semantics are
+//     UNCHANGED: dev-sync exits 1 only on "fatal" (an id that never existed in
+//     any HEAD-reachable commit); "historical" is non-fatal and LOUD (one line
+//     per id naming the commit and path). The history walk is lazy (only after
+//     a live miss), memoized per process, pathspec-bounded and commit-capped,
+//     and writes nothing — the read-only/lock-free band contract holds.
 if (fs.existsSync(path.join("memory"))) {
   const drift = await driftCheck({
     memoryDir: path.join("memory"),

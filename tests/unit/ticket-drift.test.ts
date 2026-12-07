@@ -1,8 +1,11 @@
 import { test, expect, describe, beforeEach, afterEach, spyOn } from 'bun:test';
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { driftCheck, reportDriftFindings, type DriftReport } from '../../scripts/helpers/ticket-drift.ts';
+import { gitCleanEnv } from '../../scripts/lib/git-env.ts';
+import { assertCallerEnvSafeForGitFixtures, assertFixtureGitIdentity } from '../helpers/fixture-git.ts';
 
 /** Root-level ticket id that lives in a store, cited from memory —
  * resolveTicketLocation checks file existence (live store + archive), so the
@@ -102,14 +105,14 @@ describe('driftCheck (v1.0.0, T-20261104-004 item 3 — project-loss-hardening d
   test('memory files without citations and an absent memoryDir are no-ops', async () => {
     writeMemory('2026-11-05.md', ['no ticket ids in this file at all']);
     const withMemory = await driftCheck({ memoryDir, serviceDir, governanceDir });
-    expect(withMemory).toEqual({ cited: 0, unresolved: [], ambiguous: [] });
+    expect(withMemory).toEqual({ cited: 0, unresolved: [], ambiguous: [], historical: [] });
 
     const absent = await driftCheck({
       memoryDir: join(root, 'does-not-exist'),
       serviceDir,
       governanceDir,
     });
-    expect(absent).toEqual({ cited: 0, unresolved: [], ambiguous: [] });
+    expect(absent).toEqual({ cited: 0, unresolved: [], ambiguous: [], historical: [] });
   });
 
   test('4-digit seq ids match the citation pattern', async () => {
@@ -170,9 +173,144 @@ describe('driftCheck AMBIGUOUS arm (v1.1.0, T-20261127-001a)', () => {
   });
 });
 
+// v1.3.0 (T-20261207-001, spec docs/designs/2026-12-07-citation-resolution-design.md):
+// the HISTORY resolution stage. Real fixture repositories (git init + commits) — the
+// stage's whole point is evidence from actual commits, so stubbing git would test nothing.
+function git(dir: string, ...args: string[]): string {
+  const res: { status: number | null; stdout: string; stderr: string } = runGit(dir, args);
+  if (res.status !== 0) throw new Error(`git ${args.join(' ')} failed (${res.status}): ${res.stderr}`);
+  return res.stdout;
+}
+
+function runGit(cwd: string, args: string[]): { status: number | null; stdout: string; stderr: string } {
+  const res = spawnSync('git', args, {
+    cwd,
+    encoding: 'utf-8',
+    env: {
+      ...gitCleanEnv(),
+      GIT_AUTHOR_NAME: 'Test',
+      GIT_AUTHOR_EMAIL: 'test@example.com',
+      GIT_COMMITTER_NAME: 'Test',
+      GIT_COMMITTER_EMAIL: 'test@example.com',
+      GIT_CONFIG_NOSYSTEM: '1',
+    },
+  });
+  return { status: res.status, stdout: res.stdout ?? '', stderr: res.stderr ?? '' };
+}
+
+function initRepo(dir: string): void {
+  assertCallerEnvSafeForGitFixtures(dir); // FM1 — before any fixture git call
+  git(dir, 'init', '-q', '-b', 'main');
+  assertFixtureGitIdentity(dir); // FM2 — right after git init
+  git(dir, 'config', 'user.name', 'Fixture');
+  git(dir, 'config', 'user.email', 'fixture@example.invalid');
+  git(dir, 'config', 'commit.gpgsign', 'false');
+}
+
+describe('driftCheck HISTORY arm (v1.3.0, T-20261207-001)', () => {
+  // T-20261206-004/-005 shape: committed, then renamed to another id. The old id
+  // resolves in no live store and no archive, but HEAD-reachable history holds it.
+  test('an id whose ticket file a HEAD-reachable commit added resolves as historical (add + remove)', async () => {
+    initRepo(root);
+    writeTicket(governanceDir, 'T-20261206-004');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'file T-20261206-004');
+    const addSha = git(root, 'rev-parse', 'HEAD').trim();
+    // the renumbering shape: the file is gone at HEAD, the id survives only in history
+    git(root, 'rm', '-q', join('tickets', 'governance', 'T-20261206-004.yaml'));
+    git(root, 'commit', '-q', '-m', 'renumber to T-20261206-006');
+    expect(existsSync(join(governanceDir, 'T-20261206-004.yaml'))).toBe(false);
+    // `git rm` prunes the directory it emptied; a live store always continues to
+    // exist, so recreate the store dirs (they are the history probe's anchor).
+    mkdirSync(governanceDir, { recursive: true });
+    mkdirSync(serviceDir, { recursive: true });
+
+    const path = writeMemory('2026-12-06.md', ['- block: cites T-20261206-004 from the merge']);
+    const report = await driftCheck({ memoryDir, serviceDir, governanceDir });
+
+    expect(report.unresolved).toEqual([]);
+    expect(report.historical).toHaveLength(1);
+    const h = report.historical[0];
+    expect(h.id).toBe('T-20261206-004');
+    expect(h.commit).toBe(addSha);
+    expect(h.path).toBe('tickets/governance/T-20261206-004.yaml');
+    expect(h.file).toBe(path);
+    expect(h.line).toBe(1);
+  });
+
+  test('an id that NEVER existed in any commit stays unresolved (FATAL) even in a rich-history repo', async () => {
+    initRepo(root);
+    writeTicket(governanceDir, 'T-20261206-004');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'file one ticket');
+    git(root, 'rm', '-q', join('tickets', 'governance', 'T-20261206-004.yaml'));
+    git(root, 'commit', '-q', '-m', 'remove it again');
+
+    writeMemory('2026-12-06.md', ['fabricated: T-20990101-001']);
+    const report = await driftCheck({ memoryDir, serviceDir, governanceDir });
+
+    expect(report.historical).toEqual([]);
+    expect(report.unresolved.map((f) => f.id)).toEqual(['T-20990101-001']);
+  });
+
+  test('a live store row still wins over history (no accidental double resolution)', async () => {
+    initRepo(root);
+    writeTicket(governanceDir, 'T-20261206-010');
+    git(root, 'add', '-A');
+    git(root, 'commit', '-q', '-m', 'file it');
+    writeMemory('2026-12-06.md', ['cites T-20261206-010']);
+    const report = await driftCheck({ memoryDir, serviceDir, governanceDir });
+    expect(report.historical).toEqual([]);
+    expect(report.unresolved).toEqual([]);
+  });
+
+  test('a store outside any git repository degrades to unresolved (no history evidence)', async () => {
+    writeMemory('2026-12-06.md', ['cites T-20261206-011']);
+    const report = await driftCheck({ memoryDir, serviceDir, governanceDir });
+    expect(report.historical).toEqual([]);
+    expect(report.unresolved.map((f) => f.id)).toEqual(['T-20261206-011']);
+  });
+});
+
+describe('reportDriftFindings historical arm (v1.3.0)', () => {
+  test('historical-only → "historical" verdict, INFO lines name commit + path, no FATAL', () => {
+    const log: string[] = [];
+    const l = spyOn(console, 'log').mockImplementation((...a: unknown[]) => log.push(a.join(' ')));
+    const errLog: string[] = [];
+    const e = spyOn(console, 'error').mockImplementation((...a: unknown[]) => errLog.push(a.join(' ')));
+    try {
+      const verdict = reportDriftFindings({
+        cited: 1,
+        unresolved: [],
+        ambiguous: [],
+        historical: [
+          {
+            id: 'T-20261206-004',
+            file: 'memory/2026-12-06.md',
+            line: 12,
+            commit: 'c1f3ac3560000000000000000000000000000000',
+            path: 'tickets/governance/T-20261206-004.yaml',
+          },
+        ],
+      });
+      expect(verdict).toBe('historical');
+      const out = log.join('\n');
+      expect(out).toContain('resolve only in this repository');
+      expect(out).toContain('T-20261206-004 cited at memory/2026-12-06.md:12');
+      expect(out).toContain('c1f3ac356000');
+      expect(out).toContain('tickets/governance/T-20261206-004.yaml');
+      expect(out).toContain('1 historical — see note above');
+      expect(errLog.join('')).not.toContain('resolve in NO store');
+    } finally {
+      l.mockRestore();
+      e.mockRestore();
+    }
+  });
+});
+
 describe('reportDriftFindings verdicts (v1.1.0, spec §3.2 — one gate definition)', () => {
   function makeReport(partial: Partial<DriftReport>): DriftReport {
-    return { cited: 2, unresolved: [], ambiguous: [], ...partial };
+    return { cited: 2, unresolved: [], ambiguous: [], historical: [], ...partial };
   }
 
   test('unresolved > 0 → "fatal" and the FATAL block prints (wording unchanged)', () => {
