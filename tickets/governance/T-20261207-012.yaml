@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: T-20261207-012
+kind: manual
+title: >-
+  Ratify or replace the retained clear-text-storage disposition on Humanize
+  (js/clear-text-storage-of-sensitive-data)
+priority: normal
+description: >-
+  Design 2026-12-05-code-scanning-remediation-design §5.5 prescribes a
+  persistence change for API keys held in browser storage (memory-only,
+  sessionStorage, or a masked placeholder), and §10 Q3 defers the choice to the
+  product owner. The single alert in that class on Humanize was closed
+  2026-12-05 with an accepted-risk dismissal carrying a written rationale
+  (bring-your-own key, user's own browser, README warning) rather than the §5.5
+  remedy. That is a deliberate owner-level risk acceptance, not a false
+  positive, so it is not covered by the three outcomes acceptance criterion (a)
+  of T-20261207-003 allows. Expected action: one ruling from the owner — either
+  ratify the dismissal and amend §5.5 and §10 Q3 so the design states the
+  accepted state, or implement one of the §5.5 persistence options in a Humanize
+  PR. No further alert work is needed until that ruling lands. Wording rule
+  (ADR-0110): repository name and rule class only.
+status: backlog
+attempts: 0
+created_at: '2026-12-07T14:00:39.145+09:00'
+history:
+  - at: '2026-12-07T14:00:39.145+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:cbc116082a7bc41ee5f950ca6a8ee0ff58d5d2e393db0f6412d3b866496d5aff
