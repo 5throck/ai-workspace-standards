@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: T-20261208-001
+kind: manual
+title: 'co-design: CI does not build the playground app'
+priority: normal
+description: >-
+  The shared templates/common CI runs the documentation audit, dependency audit,
+  secret scan, and unit tests, but no job builds or uploads playground/. The
+  Vite app therefore has no CI build gate and no recorded build artifact. Add a
+  variant CI job that runs bun install and bun run build in playground/ and
+  fails on a broken build. Readiness criterion S2 accepts a
+  service_declarations.ci_build note until that job exists.
+status: backlog
+attempts: 0
+created_at: '2026-12-08T01:02:56.437+09:00'
+history:
+  - at: '2026-12-08T01:02:56.437+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:0b18c024a1c52be3e24252b88168b188bb69becfb39f80bd9c54ba9f150cc4d8

@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: 65fd44fdaee293c82ec223be465a5351afe84b3c61e529575e09906c67ba6022
+translated_from_hash: 8d9f53986728dcca48cf5fb77100bb1c6f02a1a5441395f282728e57ec648e96
 lang: ko
 lang_reason: source-material
 ---
@@ -89,6 +89,9 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main` 푸시, 수동 `workflow_dispatch
 |------|------|
 | `docs/context.md` | SSOT 아키텍처, 표준, 워크플로 |
 | `docs/user-guide.md` (+ `_ko`) | 작업 중심 안내 |
+| [docs/operations.md](docs/operations.md) | 운영 안내서 - 빌드, 시험, 배포, 되돌리기, 알려진 한계 |
+| [docs/accessibility.md](docs/accessibility.md) | 접근성 기준 - 공용 감사 스킬, 현재 범위, 국제화 방침 |
+| [docs/third-party-notices.md](docs/third-party-notices.md) | 포함된 의존성 및 자산 고지 |
 | `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | 스킬 간 관계, 스킬/스크립트 SSOT |
 | `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | 거버넌스 및 설계 산출물 |
 
@@ -136,4 +139,4 @@ _(변형별 문서 경로 — 이 표를 확장하세요.)_
 
 ---
 
-*최근 갱신: 2026-11-29*
+*최근 갱신: 2026-12-08*

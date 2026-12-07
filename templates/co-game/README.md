@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 65fd44fdaee293c82ec223be465a5351afe84b3c61e529575e09906c67ba6022
+content_hash: 8d9f53986728dcca48cf5fb77100bb1c6f02a1a5441395f282728e57ec648e96
 ---
 
 # co-game
@@ -87,6 +87,9 @@ Locally: `bun run test:unit`, `bun run test` (integration), `bun run test:e2e` (
 |------|----------|
 | `docs/context.md` | SSOT architecture, standards, and workflow |
 | `docs/user-guide.md` (+ `_ko`) | Task-oriented walkthrough |
+| [docs/operations.md](docs/operations.md) | Operator runbook - build, test, deploy, rollback, known limitations |
+| [docs/accessibility.md](docs/accessibility.md) | Accessibility baseline - shared audit skill, current coverage, i18n posture |
+| [docs/third-party-notices.md](docs/third-party-notices.md) | Bundled dependency and asset notices |
 | `docs/skill-graph.md` / `.json`, `docs/VERSION_MANIFEST.md` | Inter-skill relations; declared skills/scripts SSOT |
 | `docs/decisions/`, `docs/designs/`, `docs/governance/`, `docs/lifecycle/`, `docs/specs/`, `docs/standards/` | Governance and design artifacts |
 
@@ -134,4 +137,4 @@ Promoted from beta on 2026-08-12. See `variant.json` for lifecycle history.
 
 ---
 
-*Last Updated: 2026-11-30*
+*Last Updated: 2026-12-08*

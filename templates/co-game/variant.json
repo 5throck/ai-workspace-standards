@@ -208,5 +208,13 @@
     "scanRoots": [
       "src"
     ]
+  },
+  "service_declarations": {
+    "ci_build": {
+      "reason": "The shared templates/common CI runs the documentation audit, dependency audit, secret scan, and unit tests, but no job builds the apps under projects/ or projects/portal. Build and test commands are documented in docs/operations.md. The CI app-build gap is tracked in T-20261208-002."
+    },
+    "observability": "static",
+    "i18n": "Intentionally single-language English for the reference games and the portal. The i18n-specialist is available for localized derivatives. See docs/accessibility.md section 5.",
+    "a11y": "The shared common accessibility-audit skill is delivered, and the games are keyboard-operable with native DOM controls in the portal. No automated Canvas accessibility baseline exists yet; the gap is tracked in T-20261208-002 and documented in docs/accessibility.md."
   }
 }
