@@ -1,0 +1,5 @@
+{
+  "ci_dependency_audit": "root CI audits every nested lockfile including this service",
+  "ci_build": "root CI typechecks the service and validates every compose layering",
+  "pin_strategy": "baked CLI pins tracked by .github/workflows/cli-version-drift.yml"
+}

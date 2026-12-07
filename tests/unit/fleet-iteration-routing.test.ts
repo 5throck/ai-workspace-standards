@@ -34,6 +34,7 @@ const PINNED_FLEET_ITERATION_FILES = [
   'scripts/fleet-script-parity.ts', // A5
   'scripts/audit.ts', // A6 (checkProjectDocMarkerDrift)
   'scripts/validate-templates.ts', // A7 (country-config, variant.json gate kept) + A8 (identity placeholders)
+  'scripts/validate-variant-readiness.ts', // A9 (readiness): representative-project lookup + orphan-variant claims via lib/fleet.ts listFleetProjects
 ];
 
 /**

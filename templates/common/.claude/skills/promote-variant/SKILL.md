@@ -6,9 +6,9 @@ description: >
 status: active
 scope: common
 l2_propagate: false
-version: 1.4.2
+version: 1.5.0
 owner: pm
-last_reviewed: 2026-11-27
+last_reviewed: 2026-12-07
 relates_to:
   - skill: create-variant
     type: follows
@@ -181,6 +181,35 @@ bun scripts/validate-templates.ts
 
 Fix any P-01 parity failures before proceeding.
 
+### Step 7.5: Record the stable operational-readiness gate (beta → stable only)
+
+A template is created at `status: beta`. When it graduates to `status: stable`, the
+readiness gate is mandatory — `stable` is not a badge, it is the claim that this
+template can run a project today (design
+`docs/designs/2026-12-07-stable-operational-readiness-design.md`; ADR-0099
+Amendment 1).
+
+```bash
+# From the workspace root, BEFORE flipping variant.json status to stable:
+bun scripts/validate-variant-readiness.ts --variant co-<name> --deep --require-ready --record
+```
+
+- `--deep` runs the instantiation/test-baseline row; `--require-ready` makes any FAIL exit
+  non-zero **even though the variant is still `beta`** (promotion intent); `--record`
+  writes `docs/lifecycle/readiness/co-<name>.json`.
+- Every row must be PASS or an explicitly declared SKIP. Fix FAILs and re-run; never edit
+  the report by hand.
+- Commit the report in the same change that flips `variant.json` to `stable`
+  (`lifecycle.statusSince` = the promotion date). `validate-templates` RDG-01 fails a
+  stable variant whose report has a FAIL, whose report predates the transition, or whose
+  post-2026-12-07 transition has no report.
+- Service-bearing templates (a runnable app is detected) also run the S1–S8 section; a FAIL
+  there blocks the promotion the same way.
+
+If the variant used the ADR-0099 admission path (migration fast-track or beta-window
+waiver), admission does **not** substitute for readiness: the report must still pass, and
+the checklist must record the waiver vocabulary and the ratification row (R11).
+
 ### Step 8: Update lifecycle metadata
 
 **`templates/co-<variant-name>/variant.json`**:
@@ -231,6 +260,7 @@ bun run agent:verify
 - [ ] co-<name> added to all 6 index READMEs — root `README.md` / `README_ko.md` / `README_es.md` / `README_ja.md` (tree + variant table) and `templates/README.md` / `templates/README_ko.md` (enforced by WS-12)
 - [ ] `bun scripts/new-project.ts` correctly lists co-<name> in `--help` output (auto-detected from `templates/`)
 - [ ] `templates/co-<name>/variant.json` status is `beta` with correct lifecycle dates
+- [ ] Stable promotion: `bun scripts/validate-variant-readiness.ts --variant co-<name> --deep --require-ready --record` is PASS, and `docs/lifecycle/readiness/co-<name>.json` is committed with the `status: stable` flip (RDG-01 gate)
 - [ ] `Projects/<variant-name>/variant.json` has `phaseAComplete: true`
 - [ ] `tag-template.ts` run and tag published
 - [ ] Workspace AGENTS.md updated (if needed)
