@@ -1,6 +1,6 @@
 # Code Scanning (CodeQL) Remediation for Public Repos — Design
 
-- **Status**: implemented (2026-12-07). Phase 1 shipped — root and `templates/common` remediation in PRs #2380, #2384 and #2386. The project-side propagation stage ran on 2026-12-05 and 2026-12-06 (dedicated upgrade-sync PRs, then the `0.33.0` wave) and is verified in [`docs/reports/2026-12-07-codeql-propagation-verification.md`](../reports/2026-12-07-codeql-propagation-verification.md): every fleet member carries the remediated content and 0 open alerts remain on the 13 analysed public repositories. One accepted-risk disposition diverges from §5.5 and is carried by T-20261207-012 (owner ruling on the Humanize persistence question, §10 Q3).
+- **Status**: implemented (2026-12-07). Phase 1 shipped — root and `templates/common` remediation in PRs #2380, #2384 and #2386. The project-side propagation stage ran on 2026-12-05 and 2026-12-06 (dedicated upgrade-sync PRs, then the `0.33.0` wave) and is verified in [`docs/reports/2026-12-07-codeql-propagation-verification.md`](../reports/2026-12-07-codeql-propagation-verification.md): every fleet member carries the remediated content and 0 open alerts remain on the 13 analysed public repositories. One disposition diverged from §5.5: `Humanize` closed its clear-text-storage class as accepted risk. The owner ruling on 2026-12-07 (`T-20261207-012`) **rejected** that acceptance and directed the §5.5 remedy (Amendment 1, below); §10 Q3 is resolved and the persistence change is carried by `T-20261207-014`.
 - **Date**: 2026-12-05
 - **Owner**: architect (dispatched by PM)
 - **Related**: learning `2026-12-04-fleet-security-settings-alignment-scope-is-mark` (fleet = 16 co-* template repos for Security & quality settings; alert remediation in `Projects/co-*` is separate); today's `resync-audit` CodeQL fix (literal string match, not `escapeRegExp`); ADR-0074 (Universal Design Gate); CLAUDE.md §9 / CONSTITUTION workspace boundary (root vs templates not in one specialist session); ADR-0110 / design `2026-12-02-no-security-sensitive-tickets-design` (generic wording only in tracked tickets)
@@ -15,7 +15,7 @@
 2. **Phase 1 SSOT**: fix ERROR alerts in `ai-workspace-standards` (L0 root `scripts/` + `tests/`, then L1 `templates/common` and any L2 overlays that own the same pattern) so common delivered files are correct once.
 3. **Propagate** common fixes to fleet public projects (`co-*`, QuickDL, handbooks, Humanize, setup) via upgrade / project-resync or separate project PRs — never by editing root and `templates/` in the same specialist session.
 4. **Remediation is pattern substitution, not new features**: prefer literal string ops over `RegExp(userInput)`, bounded/line parsers over nested quantifiers, path resolve+constrain, fixture helpers instead of code-from-path in tests, no API keys in `localStorage`, generic client errors, explicit workflow `permissions:`.
-5. **Dismissals** are allowed only for true false-positives with a written rationale on the alert; "escapeRegExp should be enough" is **not** a valid dismissal for `js/regex-injection` (CodeQL still flags it — proven by the 2026-12-05 `resync-audit` fix).
+5. **Dismissals** are allowed only for true false-positives with a written rationale on the alert; "escapeRegExp should be enough" is **not** a valid dismissal for `js/regex-injection` (CodeQL still flags it — proven by the 2026-12-05 `resync-audit` fix). An **accepted-risk ("won't fix") acceptance is not an admissible disposition** for a sink that persists a credential in clear text in durable client storage (§5.5 Amendment 1, owner ruling 2026-12-07).
 
 ## 1. Problem
 
@@ -160,6 +160,31 @@ Reuse existing workspace helpers when present; do not invent a second path-jail 
 
 Do not add a new crypto scheme in Phase 1 unless an existing project pattern already requires it.
 
+#### Amendment 1 (2026-12-07, owner ruling on `T-20261207-012`) — accepted risk is not an admissible outcome for this class
+
+**Ruling**: the owner **rejected** the accepted-risk disposition taken on the one Instance in this class (repository `Humanize`, alert #4: `state=dismissed`, `dismissed_reason=won't fix`, dismissed 2026-12-05, `security_severity_level=high`) and directed the option-3 remedy below. A `won't fix` acceptance is **not** an admissible outcome for a sink that persists a credential in clear text in durable client storage. The dismissal rationale rested on four facts that are all true — the key is user-supplied (bring-your-own), it is written only to the user's own browser profile, the vendor stores nothing server-side, and the project README warns against saving it on a shared machine — and none of them changes the property the rule reports.
+
+**Why the rationale does not reach the sink**:
+
+| Rationale | Architectural reading |
+|---|---|
+| "User-supplied" | Bounds *whose* credential it is, not who can read the record. The reader of a credential in client storage is the code running beside it, not the person who typed it. |
+| "User's own browser" | The storage medium, not a control. It puts no encryption or access boundary between the application origin and the record. |
+| "No server-side storage" | True of the vendor, not of the application. An application of this shape already owns a **local credential store on the same host** — its own gitignored configuration file, written through its own save endpoint, injected server-side, never returned to the browser. Durability for the credential already exists without a browser copy. |
+| "README warns" | A disclosure, not a mitigation, and unenforceable by the code. |
+
+The residual exposure is concrete: a billable, long-lived credential sits in clear text in the user's profile, readable by any script that runs on that origin, surviving the session, with no expiry and no revocation the application controls.
+
+**Remedy (normative, this class)** — apply option 3, with the application's local credential store as the durability path:
+
+1. Keep the credential **in memory for the session only**, or in the owner's OS secret store where one already exists.
+2. The **durable browser record carries no credential** — base URL, model name, and non-secret identifiers only. A masked placeholder is permitted; the raw value is not.
+3. Where the application already has a **local server-side credential store**, that store is the durability mechanism. Do not add a browser-side encryption scheme to keep the credential on the client.
+4. **Scrub on first load**: a credential written by an earlier build is removed from the record and the record is rewritten — not merely ignored. Ignoring it leaves the exposure the fix exists to close.
+5. Update the project's own user-facing copy (README and in-app settings text) in the same change, so the documented storage location matches the code.
+
+**Named condition for the admitted alternative**: an accepted-risk ("won't fix") disposition is admissible only when the stored value is **not** a credential — a masked placeholder, a public key, a non-secret identifier, or a value that cannot authenticate to any service. Such an Instance is a **true false positive**, dismissed as such under §7 A1 with that property stated on the alert; it is not dismissed as `won't fix`. Every Instance that persists a value capable of authenticating to a provider follows the remedy above. Implementation of the rejected Instance is carried by `T-20261207-014`.
+
 ### 5.6 QuickDL — stack-trace-exposure
 
 **Problem**: Client-facing responses include stack traces or internal exception detail.
@@ -224,13 +249,14 @@ Workspace boundary (**mandatory**): each specialist session modifies **either** 
 | Over-broad path rejects break legitimate `..`-free relative APIs | Constrain after `resolve`; unit-test allowed relative forms under root. |
 | Generic QuickDL errors hinder support | Keep detailed logs server-side; correlate via request id if one already exists. |
 | sessionStorage still XSS-readable | Accepted Phase-1 improvement over `localStorage` persistence; document residual risk in the Humanize PR — full secret-store integration is a follow-up if required. |
+| Removing the browser-side credential copy (`T-20261207-014`) makes a key typed in the settings dialog session-scoped where no local server is reachable | The documented flow writes the key to the application's local store on save and the server injects it on later calls, so the served path loses no durability; only the static/`file://` mode, which cannot write that store, keeps the key for the session. Recorded as an accepted UX cost, not a security regression — the alternative is the exposure §5.5 Amendment 1 closes. |
 | Alert counts drift | Re-inventory at implementation start; do not treat §1 "~280 / ~41" as a frozen SLA. |
 
 ## 10. Open questions
 
 1. **Q1**: Should warning-class shared patterns that appear in L0 SSOT be fixed in the same root PR as ERROR fixes when the file is already open, or strictly deferred to a Phase-2 warning batch? **Recommendation**: fix opportunistic same-file warnings; defer cross-file warning-only work to Phase 2.
 2. **Q2**: For pipeline-published L0↔L1 script mirrors, is L0 edit + `/sync` publish sufficient (no hand edit under `templates/`), consistent with other script deliveries? **Recommendation**: yes — prefer publish over dual hand-edits.
-3. **Q3**: Humanize — is `sessionStorage` acceptable to product owners, or is memory-only required? **Recommendation**: confirm with owner at implementation dispatch; default to sessionStorage only if UX requires refresh survival within the tab.
+3. **Q3 — RESOLVED 2026-12-07 (owner ruling, `T-20261207-012`)** — Humanize: is `sessionStorage` acceptable to product owners, or is memory-only required? **Ruling**: neither alone, and the accepted-risk dismissal is not admitted. The durable store for the credential is the application's **own local server-side configuration file** — already the documented recommended path and already written by its save endpoint — while the browser keeps the key **in memory only** and the durable browser record carries no credential (§5.5 Amendment 1). The earlier recommendation (default to `sessionStorage` if UX requires refresh survival within the tab) is **withdrawn**: server-side durability already covers that case, so `sessionStorage` would add client-side exposure without adding a capability. Implementation is carried by `T-20261207-014`.
 
 ## 11. References
 

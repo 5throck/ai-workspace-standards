@@ -4818,7 +4818,7 @@
       "source": "manual",
       "created": "2026-12-05",
       "last_updated": "2026-12-07",
-      "review_notes": "implemented 2026-12-07: Phase 1 shipped (root + templates/common CodeQL remediation, PRs #2380/#2384/#2386); project-side propagation verified — every fleet member carries the remediated content, delivered by the 2026-12-05 upgrade-sync PRs and the 2026-12-06 0.33.0 wave, and 0 open alerts remain on the 13 analysed public repositories. Evidence: docs/reports/2026-12-07-codeql-propagation-verification.md (T-20261207-003). Residual: Humanize clear-text-storage owner ruling, T-20261207-012."
+      "review_notes": "implemented 2026-12-07: Phase 1 shipped (root + templates/common CodeQL remediation, PRs #2380/#2384/#2386); project-side propagation verified — every fleet member carries the remediated content, delivered by the 2026-12-05 upgrade-sync PRs and the 2026-12-06 0.33.0 wave, and 0 open alerts remain on the 13 analysed public repositories. Evidence: docs/reports/2026-12-07-codeql-propagation-verification.md (T-20261207-003). Ruling 2026-12-07 (T-20261207-012): the accepted-risk disposition on the Humanize clear-text-storage class is rejected; §5.5 Amendment 1 is normative for the class and §10 Q3 is resolved; the persistence change is T-20261207-014."
     },
     {
       "id": "2026-12-05-memory-union-verify-fixture-speedup-design",
