@@ -3164,6 +3164,16 @@
       "layer": "L0"
     },
     {
+      "id": "dec:DEC-20261207-02",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
+      "id": "dec:DEC-20261207-03",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
       "id": "doc:AGENTS.md",
       "type": "doc",
       "layer": "L0"
@@ -8706,7 +8716,11 @@
       "version": "1.2.0",
       "mirrors": [
         "templates/common/skills/decision-record/SKILL.md"
-      ]
+      ],
+      "usage": {
+        "sessions": 1,
+        "last_used": "2026-12-07"
+      }
     },
     {
       "id": "skill:common/evidence-ledger",
@@ -8732,7 +8746,11 @@
       "version": "1.0.2",
       "mirrors": [
         "templates/common/skills/gateguard/SKILL.md"
-      ]
+      ],
+      "usage": {
+        "sessions": 1,
+        "last_used": "2026-12-07"
+      }
     },
     {
       "id": "skill:common/handbook",
@@ -9198,7 +9216,11 @@
         ".agents/skills/gateguard/SKILL.md",
         ".codex/skills/gateguard/SKILL.md",
         ".hermes/skills/gateguard/SKILL.md"
-      ]
+      ],
+      "usage": {
+        "sessions": 1,
+        "last_used": "2026-12-07"
+      }
     },
     {
       "id": "skill:root/meeting-facilitation",
@@ -13014,6 +13036,18 @@
     {
       "type": "cites_skill",
       "from": "dec:DEC-20261207-01",
+      "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "cites_skill",
+      "from": "dec:DEC-20261207-02",
+      "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "cites_skill",
+      "from": "dec:DEC-20261207-03",
       "to": "skill:common/decision-record",
       "source": "skills_used"
     },
