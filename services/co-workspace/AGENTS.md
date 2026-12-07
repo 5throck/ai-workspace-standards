@@ -40,11 +40,13 @@ still default to a loopback bind. Current behavior: `README.md` (Security model)
 | `src/util.ts` | Shared helpers: ids, cross-volume moves, JSON persistence, tailing |
 | `web/index.html` | Single-file demo chat page (dev aid, not the product surface) |
 | `docker/` | Dockerfile + compose (build context is the workspace root) |
+| `scripts/` | Operator commands: `backup.ts` (online verified backup + retention), `prune-verifications.ts` (expired verification/reset-token sweep) |
 | `data/` | Runtime data (gitignored): accounts, registry, `storage/<principal>/<project>/` team files, Hermes homes, usage reports |
 
 ## Invariants
 
-- Do not import from `scripts/` — the scaffold engine is invoked as a subprocess only.
+- Do not import from the workspace-root `scripts/` — the scaffold engine is invoked as a
+  subprocess only. The service's own operator scripts live in `services/co-workspace/scripts/`.
 - One `HERMES_HOME` per tenant; never share a home across concurrent tenants (per-home SQLite).
 - `skills.trusted_project_dirs` in a generated tenant `config.yaml` names only that tenant's
   project directory (ADR-0088 D7 posture). Never widen it.
@@ -58,7 +60,10 @@ still default to a loopback bind. Current behavior: `README.md` (Security model)
 ```sh
 bun install          # dev deps for typecheck (typescript, @types/bun)
 bun run dev          # start on 127.0.0.1:9030 (config via CO_WORKSPACE_* env)
-bun run typecheck    # tsc --noEmit over src/
+bun run typecheck    # tsc --noEmit over src/ and scripts/
+bun run backup       # online verified backup + retention prune (docs/backup-restore.md)
+bun run prune-verifications            # dry run: report expired pending/reset rows
+bun run prune-verifications --apply    # delete them (docs/data-handling.md §4.1)
 ```
 
 Unit tests live in the workspace suite: `bun test tests/unit/co-workspace-*.test.ts`

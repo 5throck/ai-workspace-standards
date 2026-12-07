@@ -38,17 +38,80 @@ The stores live under `data/tenants/`, not directly under `data/`.
 
 ---
 
-## 2. Consistency rule: stop before you copy
+## 2. Consistency: the online backup command
 
-`cp -a` of a live WAL database can capture a torn state: writes sitting in the `-wal` file
-are part of the database but are not in the `.db` file until a checkpoint. There is no
-backup API in the gateway. The supported manual procedure is to stop the stack, copy, and
-start again.
+A plain `cp -a` of a live WAL database can capture a torn state: writes sitting in the
+`-wal` file are part of the database but are not in the `.db` file until a checkpoint.
+The service therefore ships an online backup command (`scripts/backup.ts`) that uses
+SQLite's own snapshot statement (`VACUUM INTO`) over a **read-only connection**. The
+snapshot includes committed WAL frames, so a running gateway is safe and the stores have
+no torn-copy window. The stop/copy procedure remains documented below for volume-subpath
+deployments and as a fallback.
 
-This is the same rule the migration runbooks state: back up `data/` with
-`cp -a data data.bak-<ts>` before a redeploy, and treat that copy as the recovery point.
+### 2.1 Take an automated backup (recommended)
 
-### 2.1 Take a backup (Docker)
+```sh
+cd services/co-workspace
+
+# Uses $CO_WORKSPACE_DATA_DIR, or ./data when the variable is unset.
+bun run backup
+
+# Explicit data dir and policy:
+bun scripts/backup.ts --data-dir /srv/co-workspace-data --keep-daily 7 --keep-weekly 4
+```
+
+What the command does:
+
+1. Discovers every SQLite store under `tenants/` (`users.db`, `registry.db`, `audit.db`,
+   `turns.db`).
+2. Creates `<data>.bak-<YYYYMMDD-HHMMSS>/` beside the data dir with mode `0700`, and
+   snapshots each store into `tenants/` with `VACUUM INTO`.
+3. Verifies every copy with `PRAGMA integrity_check`, records `user_version`, and writes
+   `manifest.json` (mode `0600`).
+4. Copies the rest of the data dir — `storage/`, `turn-config.json`, `mail-outbox/`,
+   legacy seed files — with `cp -a` semantics (mode, timestamps, symlinks). That file copy
+   is best-effort while agents are writing; the SQLite snapshots are the consistent part.
+   Pass `--db-only` to back up only the stores.
+5. Fails closed: a failed snapshot or verification removes the partial backup directory
+   and exits 1, so a half-written directory can never pass as a recovery point.
+6. Prunes older backups under the policy in section 3. A candidate that fails
+   verification is **never** deleted; the command keeps it, reports it, and exits 1.
+
+Flags: `--dry-run` (print the plan and prune candidates, write and delete nothing),
+`--no-prune`, `--db-only`, `--json`. Exit codes: 0 success, 1 failure, 2 usage.
+
+### 2.2 Scheduling (host responsibility)
+
+The repository ships **no scheduler** and installs no cron entry. Add the invocation on
+the host that runs the service. A daily cron entry at 03:15:
+
+```cron
+15 3 * * * cd /srv/ai_workspace/services/co-workspace && \
+  CO_WORKSPACE_DATA_DIR=/srv/co-workspace-data /usr/local/bin/bun scripts/backup.ts \
+  >> /var/log/co-workspace-backup.log 2>&1
+```
+
+A non-zero exit is the failure signal; cron mails non-empty output to the operator.
+The backup, verification result, and prune list are appended to the log. The same
+command works from a systemd timer or the platform's job runner — only the invocation
+is documented here; none is installed by this repository.
+
+The data-retention sweep is the companion job (details in
+[`data-handling.md`](data-handling.md) §4.1) — it deletes expired verification rows that
+still hold a raw email:
+
+```cron
+30 3 * * * cd /srv/ai_workspace/services/co-workspace && \
+  CO_WORKSPACE_DATA_DIR=/srv/co-workspace-data /usr/local/bin/bun scripts/prune-verifications.ts --apply \
+  >> /var/log/co-workspace-backup.log 2>&1
+```
+
+### 2.3 Full-stop copy (fallback and volume-subpath mode)
+
+Use this when you need a quiescent copy of everything (for example a named Docker
+volume, which the script cannot snapshot) or when the online command is unavailable.
+
+Docker:
 
 ```sh
 cd services/co-workspace/docker
@@ -63,7 +126,7 @@ docker compose start
 docker compose ps
 ```
 
-### 2.2 Take a backup (bare metal)
+Bare metal:
 
 ```sh
 cd services/co-workspace
@@ -75,46 +138,45 @@ cp -a data "data.bak-$(date +%Y%m%d-%H%M%S)"
 Name backups `data.bak-<timestamp>` (optionally with a reason suffix, for example
 `data.bak-20261208-093000-pre-v5`). The repository's existing backups follow this pattern.
 
-### 2.3 Copy a single store instead?
+### 2.4 Copy a single store instead?
 
-For a targeted pre-migration copy, stop the stack and copy `tenants/users.db` together
-with `tenants/users.db-wal` and `tenants/users.db-shm` if they exist. Copying only the
-`.db` file from a stopped instance is safe because the graceful shutdown checkpoints the
-WAL. Copying from a running instance is not.
+For a targeted pre-migration copy, prefer the online command with `--db-only`; it copies
+all stores consistently without stopping the gateway. If you must copy by hand, stop the
+stack and copy `tenants/users.db` together with `tenants/users.db-wal` and
+`tenants/users.db-shm` if they exist. Copying only the `.db` file from a stopped instance
+is safe because the graceful shutdown checkpoints the WAL. Copying from a running
+instance by hand is not.
 
 ---
 
 ## 3. Retention policy
 
-There is **no automated backup job**. This is a documented gap: the repository ships no
-scheduler, no cron entry, and no `bun` script that copies the data dir. The policy below is
-manual and must be followed by the operator.
+The backup command enforces this policy. A backup that has never been restored is a hope,
+not a control: run the restore test in section 7 monthly, and after any change to the
+stores.
 
 | Rule | Value |
 |---|---|
 | Mandatory backup points | before every code upgrade, before every store migration, before any manual data repair |
-| Routine cadence | at least once per week while the service holds data that matters |
-| Keep the newest | 5 backups |
-| Keep one older anchor | the most recent backup more than 30 days old |
-| Prune the rest | after reviewing the list (see below) |
-| Minimum floor | never fewer than the two most recent backups |
-| Verification | run the integrity check in section 5 against any backup you intend to rely on |
+| Routine cadence | daily (schedule the command as in 2.2) |
+| Keep daily | the newest backup of each of the **7** most recent days |
+| Keep weekly | the newest backup of each of the **4** most recent ISO weeks older than the daily window |
+| Minimum floor | the **2** newest backups are always kept |
+| Config | `CO_WORKSPACE_BACKUP_KEEP_DAILY` / `CO_WORKSPACE_BACKUP_KEEP_WEEKLY`, or `--keep-daily` / `--keep-weekly` |
+| Verification | every new copy and every prune candidate is checked with `PRAGMA integrity_check` |
+| Never deleted | a backup that fails verification, an unrecognised directory name, the backup just created |
 
-Prune by listing first, then deleting only the listed paths:
+Pruning is deterministic: the command lists candidates, verifies each one, and deletes
+only verified copies. `--dry-run` prints the candidate list without deleting anything.
+To inspect the list yourself:
 
 ```sh
 DATA_HOST=$(sed -n 's/^CO_WORKSPACE_DATA_DIR_HOST=//p' services/co-workspace/docker/.env)
-ls -1dt "$DATA_HOST".bak-* | tail -n +6     # everything older than the newest 5
+ls -1dt "$DATA_HOST".bak-* | tail -n +8     # older than the newest 7 days
 ```
 
 Delete individual directories by their exact printed path. Do not run a wildcard delete
-against the parent directory.
-
-A backup that has never been restored is a hope, not a control. Run the restore test in
-section 6 monthly, and after any change to the stores.
-
-**Filed gap**: automation for the backup job and its retention pruning is filed as a
-governance ticket. Until that lands, this section is the control.
+against the parent directory. Do not delete a backup you have not verified.
 
 ---
 
@@ -124,14 +186,33 @@ governance ticket. Until that lands, this section is the control.
 - No point-in-time recovery: the granularity is one copy at one moment.
 - No backup of the workspace checkout or `templates/`; those live in git.
 - No backup of a Docker named volume by `cp`; in volume-subpath mode
-  (`CO_WORKSPACE_DATA_VOLUME`) use `docker run --rm -v <volume>:/data ... tar` or the
-  daemon's volume export, and stop the stack first.
+  (`CO_WORKSPACE_DATA_VOLUME`) the online command cannot reach the volume either — use
+  `docker run --rm -v <volume>:/data ... tar` or the daemon's volume export, and stop the
+  stack first.
 
 ---
 
 ## 5. Verify a backup without restoring it
 
-Integrity check plus schema version, read-only, against the copy:
+Every backup the online command creates has already passed `PRAGMA integrity_check`, and
+the result is recorded in the backup's `manifest.json`. To re-check a copy by hand on the
+host:
+
+```sh
+BACKUP=/srv/co-workspace-data.bak-20261208-031500
+bun -e '
+import { Database } from "bun:sqlite";
+import { readdirSync } from "node:fs";
+const dir = process.argv[1] + "/tenants";
+for (const file of readdirSync(dir).filter((f) => f.endsWith(".db"))) {
+  const db = new Database(`${dir}/${file}`, { readonly: true });
+  console.log(file, JSON.stringify(db.query("PRAGMA integrity_check").all()),
+              JSON.stringify(db.query("PRAGMA user_version").get()));
+  db.close();
+}' "$BACKUP"
+```
+
+Inside the deployment the same check against the live stores (useful after a restore) is:
 
 ```sh
 cd services/co-workspace/docker
