@@ -1,5 +1,5 @@
 ---
-translated_from_hash: f0d65d55b5764affb1e5393117ee0ffdd40906e07ec91b784fcb228d8c6777b6
+translated_from_hash: 2f9f93e30357c2f94527dbe6b7e5029eaaaddc8ea147c1c1807737c6a904ab03
 sync_version: 4
 lang: ko
 lang_reason: source-material
@@ -139,7 +139,7 @@ bun scripts/new-project.ts "my-project-name"
 bun scripts/new-project.ts "my-project-name" --variant co-develop
 
 # 특정 템플릿 버전 사용 (목록 확인: bun scripts/list-template-versions.ts)
-bun scripts/new-project.ts "my-project-name" --version 0.6.0
+bun scripts/new-project.ts "my-project-name" --version 0.33.1
 ```
 
 #### 지원 플랫폼 (도구 8종, 프로필 4개)
@@ -319,7 +319,7 @@ C:\git\
 - **co-hr**: 인게이지먼트 인테이크, 대상 관할권의 노동법 컴플라이언스 점검(docs/countries/ 하위 국가 프로필 — KR 프로필 기본 포함), HRM/HRD 설계, 조직 재설계/변화관리를 아우르는 4단계 노무/HR 컨설팅 워크플로 — k-law/k-kosis 규제 리서치 연동(KR 스코프 스킬, KR 국가 프로젝트에만 배포), 12개 에이전트 로스터(PM + 전문가 11인)
 - **co-safety**: 한국 산업안전(OSHA-KR, SAPA), 공정안전관리(PSM), GxP 의약품 품질(GMP/GLP/GDP/GCP/GVP), 의료기기 안전(KGMP-MD, ISO 13485), 15개 산업 도메인(화학, 건설, 반도체, 배터리, 조선, 제철 등)을 40명 이상 전문 에이전트로 다루는 6단계 EHS/GxP 컴플라이언스 워크플로 — 관할권 콘텐츠는 docs/countries/의 국가 프로필로 연결됩니다 (KR 프로필 포함)
 - **co-price**: 가격 전략, 재무 전략, CPA 감사, 시장 인텔리전스, 인게이지먼트 디렉션을 15개 에이전트 로스터로 아우르는 다산업 가격 관리·컨설팅 시뮬레이터 워크플로 — K-Beauty 샘플 데이터셋과 docs/countries/의 KR 국가 프로필 포함
-- **co-architect**: 디자인(UI/UX, 서비스 디자인, 프로토타이핑), 리서치(분석, 콘텐츠), 프로젝트 코디네이션(일정, 수주), 엔지니어링(SketchUp 3D 모델링, ZWCAD 2D 도면, 구조/MEP 검토)을 24개 에이전트 5팀 로스터로 통합한 건축사사무소 협업 워크플로 — market-research부터 interior-execution까지 6개 이름 워크플로 제공, docs/countries/의 KR 국가 프로필 포함
+- **co-architect**: 디자인(UI/UX, 서비스 디자인, 프로토타이핑), 리서치(분석, 콘텐츠), 프로젝트 코디네이션(일정, 수주), 엔지니어링(SketchUp 3D 모델링, ZWCAD 2D 도면, 구조/MEP 검토)을 23개 에이전트 5팀 로스터로 통합한 건축사사무소 협업 워크플로 — market-research부터 interior-execution까지 6개 이름 워크플로 제공, docs/countries/의 KR 국가 프로필 포함
 
 **💡 Workflow 상세 정보 확인 방법**
 구체적인 에이전트 명단(Roster)과 거버넌스 단계는 프로젝트 생성 후 해당 프로젝트 폴더 내의 다음 문서들에서 관리 및 확인할 수 있습니다:
@@ -347,7 +347,7 @@ C:\git\
 | `co-hr` | ✅ Stable | 노무/HR 컨설팅 워크플로 — PM, 노동 컴플라이언스 애널리스트, 노사관계 전문가, 안전보건 담당관, 채용 전문가, 보상·복지 애널리스트, 성과관리 컨설턴트, L&D 전문가, 경력·계승 컨설턴트, 조직설계 컨설턴트, 변화관리 파트너, 데이터 애널리스트. 노동법 적용 범위는 국가 프로필로 연결 (KR 프로필 포함) |
 | `co-safety` | ✅ Stable | EHS/GxP 컴플라이언스 플랫폼 워크플로우 — PM/CSO, 40개 이상 전문 에이전트 (비상대응, 컴플라이언스, 법률, 교육, PSM, 리스크, 감사, 15개 산업 도메인, 5개 GxP 도메인), k-law 규제 연구 통합 (KR 전용). 관할권 콘텐츠는 국가 프로필로 연결 (KR 프로필 포함) |
 | `co-price` | 🔶 Beta | 다산업 가격 관리·컨설팅 시뮬레이터 — PM, Finance Strategy Lead, CPA Auditor, Pricing Strategist, Market Intelligence Analyst, Engagement Director, K-Beauty 샘플 데이터셋 포함. KR 국가 프로필 포함 |
-| `co-architect` | 🔶 Beta | 건축사사무소 협업 워크플로우 — 디자인·리서치·프로젝트 코디네이션·엔지니어링·플랫폼 엔지니어링 5개 팀 24개 에이전트로 UI/UX 디자인, SketchUp 3D 모델링, ZWCAD 2D 도면, 구조/MEP 검토와 market-research~interior-execution 6개 이름 워크플로를 커버. KR 국가 프로필 포함 |
+| `co-architect` | 🔶 Beta | 건축사사무소 협업 워크플로우 — 디자인·리서치·프로젝트 코디네이션·엔지니어링·플랫폼 엔지니어링 5개 팀 23개 에이전트로 UI/UX 디자인, SketchUp 3D 모델링, ZWCAD 2D 도면, 구조/MEP 검토와 market-research~interior-execution 6개 이름 워크플로를 커버. KR 국가 프로필 포함 |
 
 ### 버전 및 Variant 선택
 
@@ -359,7 +359,7 @@ bun scripts/list-template-versions.ts
 bun scripts/new-project.ts my-project
 
 # 특정 버전 지정
-bun scripts/new-project.ts my-project --version 0.6.0
+bun scripts/new-project.ts my-project --version 0.33.1
 
 # 특정 variant 지정
 bun scripts/new-project.ts my-project --variant co-develop
@@ -430,4 +430,4 @@ AGPL-3.0 - [LICENSE](LICENSE) 파일 참조
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-07*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-08*

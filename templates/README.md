@@ -1,6 +1,6 @@
 # AI Workspace Templates
 
-![Template Version](https://img.shields.io/badge/version-0.6.0-blue)
+![Template Version](https://img.shields.io/badge/version-0.33.1-blue)
 
 This directory contains template variants for scaffolding new AI-assisted projects.
 Select a variant when running `bun scripts/new-project.ts <name> --variant <variant>`.
@@ -15,6 +15,8 @@ templates/
 │   ├── scripts/         # Automation scripts (dev-sync, test-runner, etc.)
 │   └── docs/_examples/  # Reference documentation
 ├── co-develop/          # Software development variant
+├── co-learning/         # Education / learning-operations variant (beta)
+├── co-utility/          # Standalone utility/tool application variant (beta, adoption-only)
 ├── co-design/           # Design workflow variant
 ├── co-work/             # Collaboration variant
 ├── co-security/         # Security engagement variant
@@ -32,7 +34,7 @@ templates/
 
 **How it works:** When scaffolding a new project, the script first copies `templates/common/` (shared infrastructure), then overlays the selected variant (variant-specific files override common files).
 
-**Country-scoped skills:** `k-law`, `k-dart`, and `k-kosis` are registered as KR-scoped in the `country_scoped_assets` section of `docs/workspace-schema.json` and are deployed only to projects scaffolded with target country `KR` (`--country KR`); region-neutral projects exclude them. See `common/docs/country-profiles.md` and ADR-0057 (`docs/adr/0057-country-profile-mechanism.md`).
+**Country-scoped skills:** `k-law`, `k-dart`, `k-kosis`, `k-opendata`, `k-ecos`, and `k-krx` are registered as KR-scoped in the `country_scoped_assets` section of `docs/workspace-schema.json` and are deployed only to projects scaffolded with target country `KR` (`--country KR`); region-neutral projects exclude them. See `common/docs/country-profiles.md` and ADR-0057 (`docs/adr/0057-country-profile-mechanism.md`).
 
 ## Available Variants
 
@@ -42,18 +44,18 @@ templates/
 | [`co-learning`](co-learning/) | ⚠️ Beta | Learning and assessment workflow with 2 agents (pm, exam-bank-steward + common i18n-specialist) — bias-audited question banks and exam operations |
 | [`co-utility`](co-utility/) | ⚠️ Beta | Standalone utility/tool workflow with 5 agents (pm, backend, frontend, qa, security + common i18n-specialist) — multi-interface apps, runtime-output isolation, locale-matrix i18n, external-input security audits |
 | [`co-design`](co-design/) | ✅ Stable | Design workflow with 8 agents (design pm, design-lead, prototype-engineer, service-designer, etc.) |
-| [`co-work`](co-work/) | ✅ Stable | General collaboration workflow with 7 agents (pm, analyst, content-writer, ms365-expert, etc.) |
+| [`co-work`](co-work/) | ✅ Stable | General collaboration workflow with 8 agents (pm, analyst, content-writer, ms365-expert, deck-builder, etc.) |
 | [`co-security`](co-security/) | ✅ Stable | Security engagement workflow with 6 agents (pm, red-team-lead, pentester, threat-modeler, etc.) |
-| [`co-consult`](co-consult/) | ✅ Stable | Strategy consulting with 11 agents and 16 domain skills |
-| [`co-price`](co-price/) | 🔶 Beta | Multi-industry pricing management & consulting simulator (bundled K-Beauty sample dataset) with 15 agents (PM, finance-strategy-lead, cpa-auditor, pricing-strategist, market-intelligence-analyst, engagement-director) and 21 skills (harness-verification, trade-promotion-roi, pricing-governance, map-channel-enforcement) |
+| [`co-consult`](co-consult/) | ✅ Stable | Strategy consulting with 11 agents and 19 domain skills |
+| [`co-price`](co-price/) | 🔶 Beta | Multi-industry pricing management & consulting simulator (bundled K-Beauty sample dataset) with 15 agents (PM, finance-strategy-lead, cpa-auditor, pricing-strategist, market-intelligence-analyst, engagement-director) and 22 skills (harness-verification, trade-promotion-roi, pricing-governance, map-channel-enforcement) |
 | [`co-deck`](co-deck/) | ✅ Stable | Lecture/presentation production with 13 agents and multi-theme HTML-to-PDF pipeline |
 | [`co-game`](co-game/) | ✅ Stable | Game development for HTML5 Canvas with Vanilla TypeScript and 13 agents |
-| [`co-export`](co-export/) | ✅ Stable | Import/export trade-compliance workflow with 8 agents (HS classification, export control, FTA origin, duty drawback, logistics, market entry, foreign regulation monitoring, trade documentation) |
+| [`co-export`](co-export/) | ✅ Stable | Import/export trade-compliance workflow with 10 agents (HS classification, export control, FTA origin, duty drawback, logistics, market entry, foreign regulation monitoring, trade documentation) |
 | [`co-news`](co-news/) | ✅ Stable | Business/finance journalism with 7 agents (pm, fact-checker, financial-analyst, legal-researcher, reporter, style-editor, visual-editor) and DART/regulatory research integration via country profiles (KR profile ships DART/k-dart + k-law) |
 | [`co-abap`](co-abap/) | ✅ Stable | SAP ABAP development with 20 agents (6 SAP module analysts, 12 technical specialists, pm) and ABAP-specific skills (post-write chain, performance tuning, dump monitoring) |
 | [`co-hr`](co-hr/) | ✅ Stable | HR & labor-relations consulting with 12 agents (pm + 11 specialists: labor compliance, labor relations, safety & health, talent acquisition, compensation & benefits, performance management, L&D, career & succession, org design, change management, data analyst) and k-law/k-kosis regulatory research integration (k-law/k-kosis are KR-scoped skills - KR-target projects only) |
 | [`co-safety`](co-safety/) | ✅ Stable | EHS/GxP compliance platform with 40+ agents (PM/CSO, emergency, compliance, legal, training, PSM, risk, incident investigation, audit, 15 industry domains, 5 GxP domains) and k-law regulatory research integration (Korea-only) |
-| [`co-architect`](co-architect/) | 🔶 Beta | Architecture-firm collaboration with 24 agents across 5 teams (design, research, project coordination, engineering, platform engineering), ZWCAD/SketchUp CAD skills, and 6 named workflows (market-research to interior-execution); KR country profile included |
+| [`co-architect`](co-architect/) | 🔶 Beta | Architecture-firm collaboration with 23 agents across 5 teams (design, research, project coordination, engineering, platform engineering), ZWCAD/SketchUp CAD skills, and 6 named workflows (market-research to interior-execution); KR country profile included |
 
 ## Phase 1, 2 & 3 Advancements
 
@@ -85,7 +87,7 @@ bun scripts/new-project.ts my-project
 bun scripts/new-project.ts my-project --variant co-design
 
 # Specify platform and version tag (all = every profile, the default)
-bun scripts/new-project.ts my-project --variant co-develop --platform all --version 0.6.0
+bun scripts/new-project.ts my-project --variant co-develop --platform all --version 0.33.1
 
 # Keep only some profiles: comma-separated list of claude|antigravity|codex|hermes
 bun scripts/new-project.ts my-project --variant co-develop --platform claude,codex
@@ -119,4 +121,4 @@ See [CHANGELOG.md](CHANGELOG.md) for full history.
 - **Minor** bump: new agents, new variants going stable, structural section changes
 - **Patch** bump: documentation and description updates
 
-*Last Updated: 2026-11-30*
+*Last Updated: 2026-12-08*

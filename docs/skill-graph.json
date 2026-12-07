@@ -4119,6 +4119,11 @@
       "layer": "variant:co-safety"
     },
     {
+      "id": "doc:co-safety/agents/README.md",
+      "type": "doc",
+      "layer": "variant:co-safety"
+    },
+    {
       "id": "doc:co-safety/agents/compliance-agent.md",
       "type": "doc",
       "layer": "variant:co-safety"
@@ -17904,6 +17909,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-safety/agents/README.md",
+      "to": "skill:co-safety/risk-assessment",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-safety/agents/compliance-agent.md",
       "to": "skill:common/k-law",
       "source": "workflow-doc"
@@ -25770,6 +25781,12 @@
         "file": "templates/co-consult/skills/financial-statement-analysis/SKILL.md",
         "field": "prerequisites"
       }
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-consult/industry-research-pack",
+      "to": "phase:co-consult/1",
+      "source": "skill_manifest"
     },
     {
       "type": "references",

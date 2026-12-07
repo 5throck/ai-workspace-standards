@@ -13,6 +13,7 @@
 | 2026-09-27 | production | production | Record refreshed (T-20260927-007): co-design scaffolded as a project 2026-09-25 (Projects/co-design) and template changed through the 09-26 ADR-0091 alignment (variant.json country_config R3 declaration); phase unchanged | governance-ticket-runner |
 | 2026-10-06 | production | production | Record refreshed (ADR-0099 ratification wave): acceptance-criteria roster/skill counts and name lists reconciled to variant.json (adds pm and i18n-specialist to the agent list; adds accessibility-audit and token-usage-lint to the skills list); phase unchanged | pm |
 | 2026-11-02 | production | production | Record refreshed (co-design stack conformance wave): acceptance-criteria skills list reconciled to variant.json skills[] (adds design-foundation and design-review); phase unchanged | pm |
+| 2026-12-08 | production | production | Record reconciled: Version field added (1.0.0) for cross-record comparability; phase unchanged | pm |
 
 ## Acceptance Criteria
 
@@ -32,6 +33,7 @@
 
 - **Type**: Template (L2 Variant — design)
 - **Current Phase**: production
+- **Version**: 1.0.0
 - **Owner**: pm
-- **Last Updated**: 2026-11-02
+- **Last Updated**: 2026-12-08
 - **Last Reviewer**: pm

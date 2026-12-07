@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-08](2026-12-08.md) | docs(templates): reconcile lifecycle records, template indexes and context docs with disk |
 | [2026-12-08](2026-12-08.md) | docs: reconcile governance records with enforcing code |
 | [2026-12-08](2026-12-08.md) | chore(readiness): merge origin/main (pre-merge sync) |
 | [2026-12-07](2026-12-07.md) | chore: merge origin/main and renumber the adopted battery ticket to T-20261206-008 |
