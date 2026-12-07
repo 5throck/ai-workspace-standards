@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // @version 1.137.0
-// v1.137.0 (2026-12-07, T-20261207-022): country-scoped skill LIFECYCLE RECORDS are
+// v1.137.0 (2026-12-07, T-20261207-023): country-scoped skill LIFECYCLE RECORDS are
 //          gated with their skill. The COUNTRY-SCOPED SKILL PRUNE deleted
 //          skills/<name>/ + mirrors for a non-matching project country but left
 //          docs/lifecycle/skills/<name>.md to the TEMPLATE TREE SYNC WORKSPACE claim
@@ -7526,7 +7526,7 @@ const projectManifestSkills: Set<string> = (() => {
   }
 })();
 
-// ── Country-scoped skill LIFECYCLE RECORDS (v1.137.0, T-20261207-022) ─────────
+// ── Country-scoped skill LIFECYCLE RECORDS (v1.137.0, T-20261207-023) ─────────
 // The COUNTRY-SCOPED SKILL PRUNE pass deletes a registry-listed skill's own
 // directories for a non-matching project country, but the per-skill lifecycle
 // record (docs/lifecycle/skills/<name>.md) rides the TEMPLATE TREE SYNC
@@ -9530,7 +9530,7 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
         console.log(`  ${dryTag}SKIP   ${rel}  (agent withheld by variant.json registry — lifecycle record withheld)`);
         continue;
       }
-      // v1.137.0 (T-20261207-022): the country gate above only covered the
+      // v1.137.0 (T-20261207-023): the country gate above only covered the
       // AGENT records (docs/lifecycle/agents/). The skill records
       // (docs/lifecycle/skills/<name>.md) are the same genus: the skill
       // directories are pruned for a non-matching project country, so the
@@ -10270,7 +10270,7 @@ console.log("");
 // the upgrade path syncs scripts only from the (unscoped) registry. Country-scoped
 // .env.sample blocks are handled upstream by the ENV_SAMPLE SYNC pass (shared
 // lib/env-sample-blocks.ts), so they arrive already pruned.
-// v1.137.0 (T-20261207-022): the per-skill lifecycle record
+// v1.137.0 (T-20261207-023): the per-skill lifecycle record
 // (docs/lifecycle/skills/<name>.md) is gated by the TEMPLATE TREE SYNC WORKSPACE
 // claim ABOVE, from the same precomputed registry (withheldCountrySkillRecords) —
 // the registry read is hoisted, not duplicated here.
