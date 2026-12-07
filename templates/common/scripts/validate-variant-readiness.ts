@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 2.0.1
+// @version 2.0.2
+// v2.0.2 (2026-12-07, Windows CI): the missing-manifest message normalizes the
+//          path to POSIX separators, so the pinned exact string is identical on
+//          Windows and POSIX (the windows-latest unit leg caught the backslash).
 // v2.0.1 (2026-12-07, CodeQL js/regex-injection): the two dynamic RegExp
 //          constructions (variant-membership match from the CLI argument; env-key
 //          value extraction) are replaced with plain line parsing. No behavior
@@ -72,7 +75,7 @@ import { spawnSync } from "node:child_process";
 import { listFleetProjects } from "./lib/fleet.ts";
 import { PLATFORM_MIRROR_DIRS } from "./lib/platforms.ts";
 
-export const SCRIPT_VERSION = "2.0.1";
+export const SCRIPT_VERSION = "2.0.2";
 export const READINESS_AMENDMENT_DATE = "2026-12-07";
 export const READINESS_SCHEMA_VERSION = 1;
 
@@ -1740,7 +1743,11 @@ function structuralFindings(variantDir: string): StructuralFinding[] {
 
   const variantJsonPath = path.join(variantDir, "variant.json");
   if (!fs.existsSync(variantJsonPath)) {
-    err("variant-json-missing", `${path.relative(WORKSPACE_ROOT, variantDir)}/variant.json is missing`);
+    // POSIX-normalized so the message is identical on Windows and POSIX (pinned by test).
+    err(
+      "variant-json-missing",
+      `${path.relative(WORKSPACE_ROOT, variantDir).replace(/\\/g, "/")}/variant.json is missing`,
+    );
     return findings;
   }
   let vj: Record<string, unknown>;

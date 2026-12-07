@@ -198,7 +198,7 @@ profile for a declared code passed silently — now R10); and the structural che
 
 | File | Action | Description |
 |------|--------|-------------|
-| `scripts/validate-variant-readiness.ts` | modify (v2.0.1) | Three scopes, exportable pure criteria, `--all`/`--readiness`/`--deep`/`--record`/`--require-ready`/`--workspace-service` |
+| `scripts/validate-variant-readiness.ts` | modify (v2.0.2) | Three scopes, exportable pure criteria, `--all`/`--readiness`/`--deep`/`--record`/`--require-ready`/`--workspace-service` |
 | `templates/common/scripts/validate-variant-readiness.ts` | modify | L1 mirror (L0+L1 script) |
 | `scripts/validate-templates.ts` (+ L1 mirror) | modify | `RDG-01` readiness gate for stable variants |
 | `scripts/audit.ts` (+ L1 mirror) | modify | Workspace-service readiness report (WARN-only) |
