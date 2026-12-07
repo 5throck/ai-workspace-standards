@@ -164,6 +164,21 @@ now. Second gap: watchdog writes an unconditional daily heartbeat (V13). Third g
   byte-exact (`createHash("sha256").update(prompt, "utf8")`). NEVER shell out to the
   `sqlite3` CLI (V3: it mangles the TEXT). DB path overridable via
   `--store <path>` (tests); store file absent → alert (cannot-verify ≠ pass).
+  - **WAL precondition (added 2026-12-07, T-20261207-018).** The ZCode store runs in
+    WAL mode and carries NO `-wal`/`-shm` sidecars while the app is closed — which is
+    always true for the 06:00 control run. SQLite cannot open a WAL database
+    read-only without those sidecars (SQLITE_CANTOPEN), so a plain
+    `new Database(path, {readonly:true})` throws and the self-test reports
+    `cannot-verify (self-test-failed)` on byte-identical text: a false positive BY
+    CONSTRUCTION. The read path is therefore WAL-safe (`openStoreReadOnly()`):
+    no `<store>-wal` → `file:<path>?immutable=1` read-only (zero-copy, and
+    byte-faithful because a sidecar-free WAL store has every committed page in the
+    main file); `<store>-wal` present → copy the database + its `-wal` into a temp
+    dir under `.pipeline-state/`, open the COPY read-write (SQLite replays the WAL
+    and rebuilds the wal-index there), read, then delete it. `immutable=1` must NOT
+    be used while a `-wal` exists — it ignores uncheckpointed pages (measured: a
+    table created inside an open WAL read back as "no such table"). The live store is
+    never opened read-write and never modified; verdicts and exit codes are unchanged.
 - Verdict matrix per entry: `live == manifest.sha256` → match; live differs AND the
   entry's `snapshot` file hashes to `manifest.sha256` → **UNRATIFIED LIVE EDIT** (store
   ahead of the record); live differs AND snapshot also differs → **DRIFT (both)**; live

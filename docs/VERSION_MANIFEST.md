@@ -1,6 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-07T08:59:09.110Z
+**Generated**: 2026-12-07T09:30:11.096Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -253,7 +253,7 @@
 | verify-memory.ts | 1.4.0 | scripts/verify-memory.ts | fs, path |
 | verify-new-project-tests.ts | 1.0.3 | scripts/verify-new-project-tests.ts | fs |
 | verify-platform-lifecycle.ts | 1.6.2 | scripts/verify-platform-lifecycle.ts | fs, path |
-| verify-prompt-integrity.ts | 1.1.0 | scripts/verify-prompt-integrity.ts | bun:sqlite, child_process, crypto, fs, os, path, url |
+| verify-prompt-integrity.ts | 1.2.0 | scripts/verify-prompt-integrity.ts | bun:sqlite, child_process, crypto, fs, os, path, url |
 | verify-readme-sync.ts | 1.5.0 | scripts/verify-readme-sync.ts | bun, crypto, fs, path |
 | verify-scripts.ts | 1.16.0 | scripts/verify-scripts.ts | crypto, fs, path |
 | verify-skill-graph.ts | 2.0.1 | scripts/verify-skill-graph.ts | fs, path, url |

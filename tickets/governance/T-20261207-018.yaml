@@ -1,0 +1,125 @@
+schemaVersion: 1
+id: T-20261207-018
+kind: manual
+title: >-
+  prompt-integrity verifier false-positives on a WAL store with no sidecars
+  (cannot-verify by construction at 06:00)
+priority: urgent
+description: >-
+  Defect (diagnosed and reproduced 2026-12-07):
+  scripts/verify-prompt-integrity.ts reported `automation-dfba3ff1…` as
+  `cannot-verify (live store unreadable, self-test-failed)` while the LIVE text
+  was byte-identical to
+  docs/governance/automation-prompts/runner-v8.snapshot.txt — both hash to the
+  manifest sha256 4461a9c2… . This was NOT prompt drift.
+
+
+  Cause. The ZCode store ~/.zcode/v2/tasks-index.sqlite is in WAL mode. When the
+  ZCode app is NOT running it carries no -wal/-shm sidecars (measured: the live
+  directory holds only tasks-index.sqlite). SQLite refuses to open a WAL
+  database READ-ONLY without those sidecars (SQLITE_CANTOPEN), so the script's
+  `new Database(store, {readonly:true})` opened lazily and the first query threw
+  into the catch → `self-test-failed` → cannot-verify. Reproduced twice: a bare
+  read-only open of the live file throws `unable to open database file`, and
+  `PRAGMA journal_mode` through a read-only connection throws the same.
+
+
+  Why it mattered. The control run (launchd
+  ai.workspace.prompt-integrity-verify.plist, 06:00 KST) executes with the app
+  closed — the sidecar-free WAL shape is its ONLY shape. Every scheduled run
+  therefore reported this alert. That is a false positive BY CONSTRUCTION: the
+  control cannot distinguish an unreadable store from genuine drift, so it
+  trains operators to ignore the alert channel that exists to catch live prompt
+  drift (the T-20261112-003 false closure).
+
+
+  Fix (read path only; no verdict or exit-code semantics change).
+  `openStoreReadOnly()` now chooses by the sidecars actually on disk:
+
+  (a) no <store>-wal → `file:<path>?immutable=1` read-only. With no WAL sidecar
+  every committed page is in the main file (a WAL checkpoint happens on last
+  close), so the read is byte-faithful and copies nothing — measured: the live
+  text hashes to 4461a9c2… through this path.
+
+  (b) <store>-wal present (app running, uncheckpointed) → copy the database and
+  its -wal into a temp dir under .pipeline-state/store-read-tmp/, open the COPY
+  read-write so SQLite replays the WAL and rebuilds the wal-index there, read,
+  then delete it. immutable=1 is never used while a -wal exists: it ignores
+  uncheckpointed pages (measured: a table created inside an open WAL read back
+  as "no such table").
+
+  The live store is never opened read-write and never modified. cannot-verify is
+  still produced for a genuinely absent or unparseable store, so the self-test
+  stays meaningful.
+
+
+  Verification.
+
+  - Live run with the app closed: `bun scripts/verify-prompt-integrity.ts` → `✓
+  …dfba3ff1… — match`, `✓ …599d872c… — match`, `✓ prompt integrity: 2/2 match`,
+  exit 0; `--exec-closure` adds `✓ exec-closure: 19 prompt-referenced script(s)
+  inside protectedPaths ∪ runner-exec-allowlist`, exit 0.
+
+  - tests/unit/verify-prompt-integrity.test.ts (v1.2.0 block): WAL store with no
+  sidecars → match and exit 0 (the fixture also pins that the PRE-fix read-only
+  open throws on it); uncheckpointed -wal → newest bytes; missing store →
+  cannot-verify; corrupt store → cannot-verify; live store hash/size/mtime
+  unchanged on both read paths plus no temp residue.
+
+  - bun scripts/verify-scripts.ts --verify, audit.ts, typecheck.ts green.
+
+
+  Precondition note recorded in the owning design doc
+  (docs/designs/2026-11-20-runner-hardening-integrity-design.md §3.3, 3a) and in
+  docs/governance/automation-prompts/prompt-integrity-verify-install.md.
+status: done
+attempts: 0
+created_at: '2026-12-07T18:20:24.971+09:00'
+history:
+  - at: '2026-12-07T18:20:24.971+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-07T18:21:02.821+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-07T18:21:02.851+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-07T18:21:02.877+09:00'
+    from: running
+    to: review
+  - at: '2026-12-07T18:21:17.623+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed (v1.2.0, branch pr/20261207-verifier-wal-read).
+  scripts/verify-prompt-integrity.ts reads the WAL store through
+  openStoreReadOnly(): no <store>-wal -> file:<path>?immutable=1 read-only
+  (byte-faithful because a sidecar-free WAL store is fully checkpointed); -wal
+  present -> db + -wal copied to .pipeline-state/store-read-tmp/, the COPY
+  opened read-write (WAL replay + wal-index rebuild inside the temp dir), read,
+  then deleted. immutable=1 is never used with a WAL present. The live store is
+  never opened read-write or modified; verdict classes and exit codes are
+  unchanged and cannot-verify still fires for an absent/corrupt store. Live run
+  with the app closed: 2/2 match, exit 0, exec-closure ok (19 scripts). Unit
+  tests: 5 new WAL read-path cases plus the existing 33 (38 total, 0 fail).
+error: null
+fingerprint: sha256:b4c381f95f3e77fa38aca175209e991e0a6c6987f44e4f0fd874751e2a110d89
+evidence:
+  - >-
+    repro before: bun scripts/verify-prompt-integrity.ts -> cannot-verify
+    (self-test-failed) on automation-dfba3ff1 while the live TEXT hash equals
+    the manifest sha256 4461a9c2...
+  - >-
+    live store ~/.zcode/v2/tasks-index.sqlite: sha256 26f3e9b9... identical
+    before and after both verifier runs, mtime/size unchanged (1796615728 /
+    16429056), still zero -wal/-shm sidecars -> read path never touches the live
+    file
+  - >-
+    after: bun scripts/verify-prompt-integrity.ts -> 'prompt integrity: 2/2
+    match', exit 0; --exec-closure -> 'exec-closure: 19 prompt-referenced
+    script(s) inside protectedPaths U runner-exec-allowlist', exit 0
+  - >-
+    tests: bun test tests/unit/verify-prompt-integrity.test.ts -> 38 pass, 0
+    fail; bun scripts/verify-scripts.ts --verify, bun scripts/audit.ts, bun
+    scripts/typecheck.ts green

@@ -57,6 +57,15 @@ Treat it as the same-day escalation channel — do NOT dismiss it without
 reconciling `prompts.manifest.json` + a fresh snapshot in one governance change
 set (the manifest's own update invariant).
 
+**WAL precondition (v1.2.0, T-20261207-018)**: the 06:00 job runs with the ZCode
+app closed, so the store has no `-wal`/`-shm` sidecars and a plain read-only open
+fails (SQLITE_CANTOPEN) — before v1.2.0 that produced a `cannot-verify
+(self-test-failed)` false positive on every scheduled run. The read path is now
+WAL-safe: `file:…?immutable=1` when no `-wal` exists, otherwise a temp copy of the
+database + `-wal` under `.pipeline-state/store-read-tmp/` that is read and then
+deleted. A `cannot-verify` line now means the store is genuinely absent or
+unparseable.
+
 ## Operator-managed state
 
 The installed job under `~/Library/LaunchAgents/` is host state, exactly like

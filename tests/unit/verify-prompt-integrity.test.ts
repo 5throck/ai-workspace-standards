@@ -14,12 +14,13 @@
  */
 import { describe, test, expect, afterAll, beforeEach } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
   runVerification,
   readLivePrompt,
+  automationRowExists,
   readManifest,
   sha256Text,
   sha256File,
@@ -33,6 +34,7 @@ import {
   parityClosureCheck,
   loadCarveOutPaths,
   alertJsonPath,
+  STORE_READ_TMP_DIR,
   type ManifestEntry,
   type TicketFiler,
   type TicketFileResult,
@@ -56,6 +58,8 @@ interface FixtureOptions {
   manifestEntries: ManifestEntry[];
   storePath?: string;
   withAutomationsTable?: boolean;
+  /** Write the fixture as a WAL-mode store (v1.2.0 read-path tests). */
+  wal?: { keepWalOpen?: boolean };
 }
 
 interface FixturePaths {
@@ -64,6 +68,8 @@ interface FixturePaths {
   manifestPath: string;
   stateDir: string;
   memoryDir: string;
+  /** Set only for wal.keepWalOpen fixtures — the caller must close it. */
+  openDb?: Database;
 }
 
 function writeStore(storePath: string, prompts: Map<string, string>, withTable = true): void {
@@ -80,6 +86,26 @@ function writeStore(storePath: string, prompts: Map<string, string>, withTable =
   }
 }
 
+/**
+ * WAL-mode store, app-closed shape: WAL journal mode, then a checkpoint and
+ * sidecar removal — the state of ~/.zcode/v2/tasks-index.sqlite at 06:00 (the
+ * app closes and checkpoints, leaving a WAL-flagged database with no -wal/-shm).
+ * The journal mode lives in the DB header, so re-opening still sees WAL.
+ */
+function writeWalStore(storePath: string, prompts: Map<string, string>, opts: { keepWalOpen?: boolean } = {}): Database | null {
+  const db = new Database(storePath);
+  db.exec(`PRAGMA journal_mode=WAL`);
+  db.exec(`DROP TABLE IF EXISTS automations`);
+  db.exec(`CREATE TABLE automations (automation_id TEXT PRIMARY KEY, prompt TEXT)`);
+  const ins = db.query(`INSERT INTO automations (automation_id, prompt) VALUES (?, ?)`);
+  for (const [id, prompt] of prompts) ins.run(id, prompt);
+  if (opts.keepWalOpen) return db; // caller closes (app-running shape, WAL not checkpointed)
+  db.exec(`PRAGMA wal_checkpoint(TRUNCATE)`);
+  db.close();
+  for (const suffix of ['-wal', '-shm']) rmSync(`${storePath}${suffix}`, { force: true });
+  return null;
+}
+
 function makeFixture(opts: FixtureOptions): FixturePaths {
   const workspace = mkdtempSync(join(root, 'fixture-'));
   const stateDir = join(workspace, 'state');
@@ -87,13 +113,22 @@ function makeFixture(opts: FixtureOptions): FixturePaths {
   mkdirSync(stateDir, { recursive: true });
   mkdirSync(memoryDir, { recursive: true });
   const storePath = opts.storePath ?? join(workspace, 'tasks-index.sqlite');
-  if (existsSync(storePath)) rmSync(storePath);
+  for (const suffix of ['', '-wal', '-shm']) {
+    const p = `${storePath}${suffix}`;
+    if (existsSync(p)) rmSync(p);
+  }
   const prompts = new Map<string, string>();
   prompts.set(RUNNER_ID, opts.livePrompt ?? LIVE_PROMPT);
-  writeStore(storePath, prompts, opts.withAutomationsTable ?? true);
+  let openDb: Database | undefined;
+  if (opts.wal) {
+    const handle = writeWalStore(storePath, prompts, opts.wal);
+    if (handle) openDb = handle;
+  } else {
+    writeStore(storePath, prompts, opts.withAutomationsTable ?? true);
+  }
   const manifestPath = join(workspace, 'prompts.manifest.json');
   writeFileSync(manifestPath, JSON.stringify({ generatedAt: '2026-11-20T15:40:00+09:00', entries: opts.manifestEntries }, null, 2), 'utf8');
-  return { workspace, storePath, manifestPath, stateDir, memoryDir };
+  return { workspace, storePath, manifestPath, stateDir, memoryDir, openDb };
 }
 
 const okFiler: TicketFiler = () => ({ filed: true, alreadyFiled: false, detail: 'created' });
@@ -136,6 +171,132 @@ describe('readLivePrompt — bun:sqlite byte-faithfulness (V3 regression pin)', 
     const read = readLivePrompt(fx.storePath, RUNNER_ID);
     expect(read.ok).toBe(false);
     if (!read.ok) expect(read.reason).toBe('self-test-failed');
+  });
+});
+
+describe('readLivePrompt — WAL-safe read path (v1.2.0, T-20261207-018)', () => {
+  const liveStoreDigest = (p: string) => {
+    const st = statSync(p);
+    return { hash: sha256File(p), mtimeMs: st.mtimeMs, size: st.size };
+  };
+  const tmpEntries = (): string[] => {
+    try {
+      return readdirSync(STORE_READ_TMP_DIR);
+    } catch {
+      return [];
+    }
+  };
+
+  test('(a) a WAL-mode store with NO -wal/-shm sidecars verifies successfully and yields match', () => {
+    const fx = makeFixture({ wal: {}, manifestEntries: [{ id: RUNNER_ID, sha256: sha256Text(LIVE_PROMPT) }] });
+    // Precondition of the defect: a header-WAL database with no sidecars (the
+    // state of the live store at 06:00). Bytes 18/19 == 2 is SQLite's WAL marker
+    // in the database header — read directly so the assertion itself cannot
+    // create a sidecar or depend on the driver's read-only open behaviour.
+    expect(existsSync(`${fx.storePath}-wal`)).toBe(false);
+    expect(existsSync(`${fx.storePath}-shm`)).toBe(false);
+    const header = readFileSync(fx.storePath).subarray(18, 20);
+    expect([header[0], header[1]]).toEqual([2, 2]);
+
+    const read = readLivePrompt(fx.storePath, RUNNER_ID);
+    expect(read.ok).toBe(true);
+    if (read.ok) expect(sha256Text(read.text)).toBe(sha256Text(LIVE_PROMPT));
+    expect(automationRowExists(fx.storePath, RUNNER_ID)).toBe(true);
+
+    const report = runVerification({
+      manifestPath: fx.manifestPath,
+      storePath: fx.storePath,
+      stateDir: fx.stateDir,
+      memoryDir: fx.memoryDir,
+      workspaceRoot: fx.workspace,
+      noTicket: true,
+      now: new Date('2026-11-21T12:00:00Z'),
+    });
+    expect(report.exitCode).toBe(0);
+    expect(report.entries[0]?.verdict).toBe('match');
+    expect(report.memoryLines.join('\n')).toContain('prompt integrity verify: 1/1 match');
+  });
+
+  test('a WAL store with an uncheckpointed -wal reads the NEWEST bytes (immutable=1 is not used there)', () => {
+    // App-running shape: the writer connection stays open, so the insert lives
+    // only in the -wal. `immutable=1` would ignore it (measured: stale pages).
+    const fx = makeFixture({ wal: { keepWalOpen: true }, livePrompt: 'initial', manifestEntries: [{ id: RUNNER_ID, sha256: 'x' }] });
+    try {
+      fx.openDb!.query('UPDATE automations SET prompt = ? WHERE automation_id = ?').run(LIVE_PROMPT, RUNNER_ID);
+      expect(existsSync(`${fx.storePath}-wal`)).toBe(true);
+      const read = readLivePrompt(fx.storePath, RUNNER_ID);
+      expect(read.ok).toBe(true);
+      if (read.ok) expect(sha256Text(read.text)).toBe(sha256Text(LIVE_PROMPT));
+    } finally {
+      fx.openDb!.close();
+    }
+  });
+
+  test('(b) a genuinely missing store still yields cannot-verify', () => {
+    const fx = makeFixture({ wal: {}, manifestEntries: [{ id: RUNNER_ID, sha256: sha256Text(LIVE_PROMPT) }] });
+    for (const suffix of ['', '-wal', '-shm']) rmSync(`${fx.storePath}${suffix}`, { force: true });
+    const read = readLivePrompt(fx.storePath, RUNNER_ID);
+    expect(read.ok).toBe(false);
+    if (!read.ok) expect(read.reason).toBe('store-absent');
+    const report = runVerification({
+      manifestPath: fx.manifestPath,
+      storePath: fx.storePath,
+      stateDir: fx.stateDir,
+      memoryDir: fx.memoryDir,
+      workspaceRoot: fx.workspace,
+      noTicket: true,
+      now: new Date('2026-11-21T12:00:00Z'),
+    });
+    expect(report.exitCode).toBe(1);
+    expect(report.entries[0]?.verdict).toBe('cannot-verify');
+  });
+
+  test('(c) a corrupt store still yields cannot-verify (self-test failure, never a pass)', () => {
+    const fx = makeFixture({ wal: {}, manifestEntries: [{ id: RUNNER_ID, sha256: sha256Text(LIVE_PROMPT) }] });
+    writeFileSync(fx.storePath, 'this is not a sqlite database\n'.repeat(64), 'utf8');
+    const read = readLivePrompt(fx.storePath, RUNNER_ID);
+    expect(read.ok).toBe(false);
+    if (!read.ok) expect(read.reason).toBe('self-test-failed');
+    const report = runVerification({
+      manifestPath: fx.manifestPath,
+      storePath: fx.storePath,
+      stateDir: fx.stateDir,
+      memoryDir: fx.memoryDir,
+      workspaceRoot: fx.workspace,
+      noTicket: true,
+      now: new Date('2026-11-21T12:00:00Z'),
+    });
+    expect(report.exitCode).toBe(1);
+    expect(report.entries[0]?.verdict).toBe('cannot-verify');
+    expect(report.entries[0]?.detail).toContain('cannot-verify is never a pass');
+  });
+
+  test('(d) the live store is never modified — hash, size and mtime unchanged on both read paths', () => {
+    // Path 1: no sidecars (immutable=1 branch).
+    const closed = makeFixture({ wal: {}, manifestEntries: [{ id: RUNNER_ID, sha256: sha256Text(LIVE_PROMPT) }] });
+    const before1 = liveStoreDigest(closed.storePath);
+    const tmpBefore1 = tmpEntries().sort();
+    expect(readLivePrompt(closed.storePath, RUNNER_ID).ok).toBe(true);
+    expect(automationRowExists(closed.storePath, RUNNER_ID)).toBe(true);
+    expect(liveStoreDigest(closed.storePath)).toEqual(before1);
+    expect(tmpEntries().sort()).toEqual(tmpBefore1); // no copy needed, no residue
+    expect(existsSync(`${closed.storePath}-wal`)).toBe(false);
+
+    // Path 2: -wal present (copy branch) — the COPY is read, the original untouched.
+    const live = makeFixture({ wal: { keepWalOpen: true }, livePrompt: 'initial', manifestEntries: [{ id: RUNNER_ID, sha256: 'x' }] });
+    try {
+      live.openDb!.query('UPDATE automations SET prompt = ? WHERE automation_id = ?').run(LIVE_PROMPT, RUNNER_ID);
+      const before2 = liveStoreDigest(live.storePath);
+      const beforeWal = liveStoreDigest(`${live.storePath}-wal`);
+      const tmpBefore2 = tmpEntries().sort();
+      const read = readLivePrompt(live.storePath, RUNNER_ID);
+      expect(read.ok).toBe(true);
+      expect(liveStoreDigest(live.storePath)).toEqual(before2);
+      expect(liveStoreDigest(`${live.storePath}-wal`)).toEqual(beforeWal);
+      expect(tmpEntries().sort()).toEqual(tmpBefore2); // temp copy deleted
+    } finally {
+      live.openDb!.close();
+    }
   });
 });
 

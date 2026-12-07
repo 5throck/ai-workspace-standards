@@ -1,9 +1,28 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.2.0
 // verify-prompt-integrity.ts — the prompt-integrity verifier of record for the
 // unified 03:00 batch runner (T-20261120-002; T-20261112-003 reopen; design
 // docs/designs/2026-11-20-runner-hardening-integrity-design.md §T-20261120-002;
 // ADR-0105 §Prompt-Integrity; DEC-20261120-04; spec AC-15).
+//
+// v1.2.0 (2026-12-07, T-20261207-018): WAL-safe read path. The ZCode store runs
+//   in WAL mode; when the app is CLOSED it leaves no -wal/-shm sidecars, and
+//   SQLite refuses to open a WAL database READ-ONLY without them
+//   (SQLITE_CANTOPEN → the open/self-test threw → `cannot-verify
+//   (self-test-failed)`). That made the 06:00 job — which always runs with the
+//   app closed — report a false positive BY CONSTRUCTION. The read path now:
+//     (a) no -wal sidecar present → open `file:<path>?immutable=1` read-only.
+//         With no WAL the main file holds every committed page, so this is
+//         byte-faithful AND zero-copy (measured: the live text hashes to the
+//         manifest sha256 through this path).
+//     (b) -wal present (app running / uncheckpointed) → copy the database and
+//         its -wal into a temp dir under .pipeline-state/, read the COPY, then
+//         delete it. `immutable=1` must NOT be used here: it ignores the WAL
+//         and returns the stale pre-checkpoint pages (measured — a table created
+//         inside the open WAL read back as "no such table").
+//   The LIVE store is never opened read-write and never modified. Verdicts,
+//   exit codes and the cannot-verify contract are UNCHANGED: an absent/
+//   unparseable store still yields cannot-verify.
 //
 // Hashes LIVE automation prompt bytes from the source selected by each manifest
 // entry: ZCode sqlite (the default for legacy entries) or the local Orca CLI.
@@ -83,12 +102,21 @@
 // are app-owned by the ZCode store and live in ONE constant block below; a
 // schema/migration drift surfaces as the self-test failing → cannot-verify
 // alert, visible instead of passing. The store is LIVE operator state — this
-// script opens it READ-ONLY and never writes to it.
+// script reads it read-only (WAL-safe, v1.2.0) and never writes to it.
 
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { hostname } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Database } from "bun:sqlite";
 import { execFileSync } from "node:child_process";
@@ -97,6 +125,10 @@ import { resolveClaim } from "./lib/upgrade-policy.ts";
 const WORKSPACE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_STORE_PATH = join(process.env.HOME ?? "", ".zcode", "v2", "tasks-index.sqlite");
 const DEFAULT_STATE_DIR = join(WORKSPACE_ROOT, ".pipeline-state");
+
+// WAL copy-path scratch root (v1.2.0). Lives under .pipeline-state/ (gitignored,
+// already the script's own state home) so the copy never lands on the live store.
+export const STORE_READ_TMP_DIR = join(DEFAULT_STATE_DIR, "store-read-tmp");
 
 // App-owned store shape (design Risks: one constant block; a ZCode update that
 // moves these fails the self-test below → cannot-verify alert, never a silent pass).
@@ -163,18 +195,85 @@ export type LivePromptRead =
   | { ok: true; text: string }
   | { ok: false; reason: "store-absent" | "self-test-failed" | "query-failed" };
 
+interface StoreHandle {
+  db: Database;
+  /** Closes the connection and removes any temp copy this handle created. */
+  dispose: () => void;
+}
+
+/**
+ * Open the live store for READING, WAL-safe (v1.2.0, T-20261207-018).
+ *
+ * SQLite cannot open a WAL-mode database READ-ONLY when the -wal/-shm sidecars
+ * are absent (SQLITE_CANTOPEN) — the exact state of the ZCode store whenever the
+ * app is closed, i.e. always at the 06:00 scheduled run. Two paths, chosen by
+ * the sidecars actually on disk:
+ *
+ *  - no `<store>-wal`: `file:<path>?immutable=1`. With no WAL sidecar every
+ *    committed page is in the main file (a WAL checkpoint runs on last-close),
+ *    so the immutable read is byte-faithful and copies nothing.
+ *  - `<store>-wal` present: copying is mandatory — `immutable=1` IGNORES the WAL
+ *    and yields pre-checkpoint pages (verified: a table created inside an open
+ *    WAL reads back as "no such table"). Copy the database + its -wal into a
+ *    temp dir and open the COPY read-write so SQLite can replay the WAL and
+ *    build its own wal-index there. The -shm is deliberately NOT copied: it is a
+ *    derived wal-index, not data, and rebuilding it from the copied -wal avoids
+ *    propagating a torn index from a store the app is actively writing.
+ *
+ * Returns null when the store cannot be opened — the caller maps that to the
+ * unchanged `store-absent` cannot-verify reason. The live store is only ever
+ * read for COPYING; it is never opened read-write.
+ */
+function openStoreReadOnly(storePath: string): StoreHandle | null {
+  const walPath = `${storePath}-wal`;
+  if (!existsSync(walPath)) {
+    try {
+      const db = new Database(`file:${encodeURI(storePath)}?immutable=1`, { readonly: true });
+      return { db, dispose: () => db.close() };
+    } catch {
+      // Fall through to the copy path: an `immutable=1` refusal is not proof the
+      // store is unreadable, and cannot-verify must stay a last resort.
+    }
+  }
+
+  let tmpDir: string;
+  try {
+    mkdirSync(STORE_READ_TMP_DIR, { recursive: true });
+    tmpDir = mkdtempSync(join(STORE_READ_TMP_DIR, "store-read-"));
+  } catch {
+    return null;
+  }
+  const cleanup = () => rmSync(tmpDir, { recursive: true, force: true });
+  try {
+    const copyPath = join(tmpDir, basename(storePath));
+    copyFileSync(storePath, copyPath);
+    if (existsSync(walPath)) copyFileSync(walPath, `${copyPath}-wal`);
+    const db = new Database(copyPath);
+    return {
+      db,
+      dispose: () => {
+        try {
+          db.close();
+        } finally {
+          cleanup();
+        }
+      },
+    };
+  } catch {
+    cleanup();
+    return null;
+  }
+}
+
 /**
  * Read the live prompt TEXT for one automation id, byte-exact, via bun:sqlite
- * in READ-ONLY mode. The store is live operator state — never written to.
+ * without ever writing to the store (WAL-safe read path, see openStoreReadOnly).
  */
 export function readLivePrompt(storePath: string, automationId: string): LivePromptRead {
   if (!existsSync(storePath)) return { ok: false, reason: "store-absent" };
-  let db: Database;
-  try {
-    db = new Database(storePath, { readonly: true });
-  } catch {
-    return { ok: false, reason: "store-absent" };
-  }
+  const handle = openStoreReadOnly(storePath);
+  if (handle === null) return { ok: false, reason: "store-absent" };
+  const db = handle.db;
   try {
     // Self-test (design Risks): prove the app-owned table shape before trusting
     // the read. Failure = cannot-verify alert, not a crash.
@@ -188,7 +287,7 @@ export function readLivePrompt(storePath: string, automationId: string): LivePro
   } catch {
     return { ok: false, reason: "self-test-failed" };
   } finally {
-    db.close();
+    handle.dispose();
   }
 }
 
@@ -225,12 +324,9 @@ export function readOrcaLivePrompt(
 /** Distinguishes "row missing" (verdict class) from infra failures (cannot-verify). */
 export function automationRowExists(storePath: string, automationId: string): boolean | "store-error" {
   if (!existsSync(storePath)) return "store-error";
-  let db: Database;
-  try {
-    db = new Database(storePath, { readonly: true });
-  } catch {
-    return "store-error";
-  }
+  const handle = openStoreReadOnly(storePath);
+  if (handle === null) return "store-error";
+  const db = handle.db;
   try {
     db.query(`SELECT 1 FROM ${AUTOMATIONS_TABLE} LIMIT 1`).get();
     const row = db.query(`SELECT 1 FROM ${AUTOMATIONS_TABLE} WHERE ${AUTOMATION_ID_COLUMN} = ?`).get(automationId);
@@ -238,7 +334,7 @@ export function automationRowExists(storePath: string, automationId: string): bo
   } catch {
     return "store-error";
   } finally {
-    db.close();
+    handle.dispose();
   }
 }
 
