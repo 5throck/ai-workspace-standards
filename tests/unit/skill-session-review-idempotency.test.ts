@@ -17,7 +17,7 @@
  *    and gains the branch-keyed marker;
  *  - a real double run against a temp repo fixture is byte-identical.
  *
- * @version 1.0.0
+ * @version 1.0.1
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
@@ -31,8 +31,13 @@ import {
   extractTriage,
 } from "../../scripts/skill-session-review.ts";
 import { evaluateSkillReviewAppend, parseUnifiedDiff } from "../../scripts/merge-gate.ts";
+import { localDateISO } from "../../scripts/lib/local-date.ts";
 
-const DATE = "2026-12-07";
+// The in-process `renderMarkdown` calls below use the module's today-date, so a
+// hardcoded literal fails from the next calendar day onward. Use the same rule
+// the script uses (host local calendar day); the subprocess cases still pin
+// `--date` explicitly, so those remain deterministic.
+const DATE = localDateISO();
 const SCRIPT = resolve(import.meta.dir, "../../scripts/skill-session-review.ts");
 
 /** Minimal block shape: H1 first (carve-out requirement), marker inside, one entry. */
