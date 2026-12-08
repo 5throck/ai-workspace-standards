@@ -1,0 +1,70 @@
+schemaVersion: 1
+id: T-20261208-009
+kind: manual
+title: >-
+  co-newbiz production deploys cannot use the published image: CI publish is
+  billing-blocked and the ghcr package is no longer anonymously pullable
+priority: normal
+description: >-
+  Facts measured 2026-12-08 during the co-newbiz T-20261208-007 deploy.
+
+
+  1) Image pull and publish blocker.
+
+  - "docker compose pull web" fails with "error from registry: unauthorized":
+  ghcr.io/5throck/co-newbiz-web is no longer anonymously pullable, although the
+  image is public by the 2026-11-20 owner decision.
+
+  - .github/workflows/docker.yml on merge commit c9cb8e69 failed in ~3 s with
+  "The job was not started because recent account payments have failed or your
+  spending limit needs to be increased" - the account-level GitHub Actions
+  billing wall. No image was published for that commit.
+
+  - The local :latest image before today's deploy was revision a7733435
+  (2026-11-19), three weeks stale.
+
+
+  Consequence: every deploy currently requires "bun scripts/deploy-web.ts
+  --build" (local build), roughly doubling deploy time and bypassing the
+  intended CI-built image. Today's deploy used --build; the built image was
+  content-verified (client-identity.ts, request-path.ts, security-headers.ts
+  byte-identical to the tree) because "docker compose build" sets no
+  org.opencontainers.image.revision label (no GITHUB_SHA build arg). Related:
+  "which commit is deployed?" cannot be answered from the image metadata alone.
+
+
+  Acceptance, either path:
+
+  (a) GitHub Actions billing is restored and docker.yml publishes again, with
+  anonymous pull verified; or
+
+  (b) the deploy path changes to build-and-tag locally as the supported default,
+  with the revision label set from the working tree (GITHUB_SHA / git rev-parse
+  build arg), and the runbook states which path is authoritative.
+
+  Either way, record the current --build workaround in the co-newbiz deployment
+  runbook (docs/runbooks/deployment.md and the _ko companion) so the next
+  operator does not discover it under time pressure.
+
+
+  2) Second, smaller observation - related to the T-20261208-007 item 2 retest
+  (edge vs origin).
+
+  A malformed percent-encoding sent through the public edge
+  (https://newbiz.bizknights.org/api/share/%E0%A4%A) returns Cloudflare 520,
+  while the origin returns the intended 400 when reached directly
+  (127.0.0.1:7749). The application control works; the edge intercepts the bad
+  escape before the origin sees it. The co-security retest for item 2 must
+  therefore test the origin directly, or treat an edge-level rejection as
+  satisfying "no 5xx from the application" - otherwise the retest will report a
+  false failure.
+status: backlog
+attempts: 0
+created_at: '2026-12-08T21:35:45.668+09:00'
+history:
+  - at: '2026-12-08T21:35:45.668+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:30471edd691aa0531d19a4c828f016b4ab1e59fb0bf0b47c6a0cd575e63a64a9
