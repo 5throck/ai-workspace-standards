@@ -1,21 +1,95 @@
 #!/usr/bin/env bun
 /**
  * Agent Dispatcher CLI
- * @version 1.1.1
+ * @version 1.2.0
  * Main entry point for agent dispatch operations
  *
  * Usage:
  *   bun scripts/dispatch.ts parallel [--task "Description:role:task:priority"]
- *   bun scripts/dispatch.ts serial [--pipeline file.ts] [--continue-on-error] [--verbose]
+ *   bun scripts/dispatch.ts serial [--dry-run] [--no-pipeline | --pipeline file.ts]
+ *                                  [--continue-on-error] [--verbose]
  *   bun scripts/dispatch.ts help
+ *
+ * Serial execution has no host Agent bridge in a CLI process (see
+ * scripts/dispatch-serial.ts EXECUTION CONTRACT). `--dry-run` is the only mode
+ * that completes; any other serial run exits 3 with the named cause.
  *
  * @module dispatch
  */
 
+import { existsSync } from "node:fs";
 import path from "node:path";
+import { EXECUTOR_LIMITATION, EXIT_NO_EXECUTOR } from "./dispatch-serial.ts";
 
 const scriptDir = path.dirname(import.meta.path);
 const projectRoot = path.resolve(scriptDir, "..");
+
+// ─── Exit codes (stable contract; mirrors scripts/dispatch-serial.ts) ───
+export const EXIT_OK = 0;
+export const EXIT_TASK_FAILURE = 1;
+/** Invalid argv — e.g. a rejected `--pipeline` value. Named diagnostic printed. */
+export const EXIT_USAGE = 2;
+/** No executor bridge to the host Agent tool exists in a CLI process. */
+export { EXIT_NO_EXECUTOR };
+
+interface PipelineSelection {
+  source: "default" | "file";
+  file?: string;
+}
+
+function failUsage(reason: string, value?: string): never {
+  console.error(
+    [
+      `❌ dispatch: --pipeline rejected — ${reason}`,
+      `   Rejected value: ${value === undefined ? "(missing value)" : JSON.stringify(value)}`,
+      `   Expected:       a repository-relative TypeScript file inside ${projectRoot}`,
+      `                   (e.g. --pipeline scripts/my-pipeline.ts)`,
+      `   Accepted alternatives:`,
+      `                   --no-pipeline        use the built-in default serial pipeline`,
+      `                   --pipeline -         same as --no-pipeline`,
+      `   Nothing was executed. Exit code: ${EXIT_USAGE}.`,
+    ].join("\n"),
+  );
+  process.exit(EXIT_USAGE);
+}
+
+/**
+ * Resolve the `--pipeline` argv into the built-in default pipeline or a
+ * validated absolute file path. Rejections happen BEFORE any dispatch work and
+ * name both the rejected value and the expected shape.
+ */
+export function selectPipeline(args: string[], root: string = projectRoot): PipelineSelection {
+  const hasNoPipeline = args.includes("--no-pipeline");
+  const index = args.indexOf("--pipeline");
+  if (index === -1) return { source: "default" };
+
+  const raw = args[index + 1];
+  if (raw === undefined || raw.startsWith("--")) {
+    failUsage("--pipeline requires a value", undefined);
+  }
+  if (hasNoPipeline && raw !== "-") {
+    failUsage("--no-pipeline conflicts with --pipeline <file>", raw);
+  }
+  if (raw === "-") return { source: "default" };
+
+  if (path.isAbsolute(raw) || /^[A-Za-z]:/.test(raw)) {
+    failUsage("absolute paths are not accepted; the pipeline must live inside the repository", raw);
+  }
+
+  const resolved = path.resolve(root, raw);
+  const rootPrefix = root.endsWith(path.sep) ? root : root + path.sep;
+  if (!resolved.startsWith(rootPrefix)) {
+    failUsage(`the resolved path escapes the repository root (${resolved})`, raw);
+  }
+  if (path.extname(resolved) !== ".ts") {
+    failUsage("the pipeline file must be a TypeScript module (*.ts)", raw);
+  }
+  if (!existsSync(resolved)) {
+    failUsage(`file not found at ${resolved}`, raw);
+  }
+
+  return { source: "file", file: resolved };
+}
 
 // ─── Minimal interfaces (matching dispatch-parallel.ts / dispatch-serial.ts) ───
 
@@ -58,7 +132,7 @@ interface ParallelDispatchResult {
 export function showHelp(): void {
   console.log(`
 ╭─────────────────────────────────────────────────────────────╮
-│              Agent Dispatcher CLI v1.0.0                    │
+│              Agent Dispatcher CLI v1.2.0                    │
 ╰─────────────────────────────────────────────────────────────╯
 
 USAGE:
@@ -68,8 +142,11 @@ MODES:
   parallel    Dispatch multiple read-only agents simultaneously
               Use for: codebase analysis, documentation, health checks
 
-  serial      Execute agents sequentially with dependency tracking
+  serial      Plan and sequence agents with dependency tracking
               Use for: implementation pipelines, multi-phase workflows
+              ⚠ No host Agent bridge exists in a CLI process (see below).
+              Only --dry-run completes; any other serial run exits 3 with the
+              named cause. Execute phases from the PM/orchestrator session.
 
   help        Show this help message
 
@@ -85,8 +162,24 @@ PARALLEL OPTIONS:
               Validate and print the dispatch plan without invoking agents
 
 SERIAL OPTIONS:
+  --dry-run
+              Validate argv + the pipeline and print the plan (exit 0).
+              This is the only serial mode a CLI caller can complete.
+
+  --no-pipeline
+              Use the built-in default serial pipeline (no pipeline file)
+
+  --pipeline -
+              Same as --no-pipeline
+
   --pipeline <file.ts>
-              Load custom pipeline from TypeScript file
+              Load a repository-relative TypeScript module that exports an
+              array as \`default\` or \`pipeline\`.
+              Example: --pipeline scripts/my-pipeline.ts
+
+              Any other value (absolute path, path outside the repository,
+              non-.ts file, missing file) is rejected BEFORE any work with a
+              named cause and exit code 2.
 
   --continue-on-error
               Continue pipeline execution even if a task fails
@@ -94,11 +187,11 @@ SERIAL OPTIONS:
   --verbose, -v
               Show detailed output for each task
 
-  --dry-run
-              Simulate execution without actually running tasks
-
-              Example:
-                bun scripts/dispatch.ts serial --dry-run --verbose
+EXIT CODES:
+  0  Success (or dry run completed)
+  1  A dispatched task failed
+  2  Invalid arguments (e.g. rejected --pipeline value)
+  3  No host Agent executor in this process (serial without --dry-run)
 
 EXAMPLES:
   # Run default parallel dispatch
@@ -109,14 +202,11 @@ EXAMPLES:
     --task "Analyze code:analyst:Review structure:high" \\
     --task "Check docs:doc-checker:Verify MD files"
 
-  # Run default serial pipeline
-  bun scripts/dispatch.ts serial
-
-  # Run serial pipeline with verbose output
-  bun scripts/dispatch.ts serial --verbose
-
-  # Dry run serial pipeline
+  # Validate the default serial pipeline (the executable serial mode)
   bun scripts/dispatch.ts serial --dry-run
+
+  # Validate a custom pipeline
+  bun scripts/dispatch.ts serial --dry-run --pipeline scripts/my-pipeline.ts
 
 CONFIGURATION:
   Default tasks are defined in:
@@ -127,7 +217,7 @@ CONFIGURATION:
   or provide your own via command line options.
 
 ╭─────────────────────────────────────────────────────────────╮
-│  For more information, see: docs/context.md                  │
+│  Contract details: scripts/README.md (Multi-Agent Scripts)   │
 ╰─────────────────────────────────────────────────────────────╯
 `);
 }
@@ -162,11 +252,11 @@ async function runParallel(args: string[]): Promise<void> {
 
   if (tasks.length > 0) {
     const results: ParallelDispatchResult[] = await dispatchModule.dispatchParallel(tasks, { dryRun });
-    if (results.some((result) => result.status === "failed")) process.exit(1);
+    if (results.some((result) => result.status === "failed")) process.exit(EXIT_TASK_FAILURE);
   } else {
     // Use the runDispatcher helper that handles empty arrays
     const results: ParallelDispatchResult[] = await dispatchModule.runDispatcher(undefined, { dryRun });
-    if (results.some((result) => result.status === "failed")) process.exit(1);
+    if (results.some((result) => result.status === "failed")) process.exit(EXIT_TASK_FAILURE);
   }
 }
 
@@ -176,29 +266,48 @@ async function runParallel(args: string[]): Promise<void> {
 async function runSerial(args: string[]): Promise<void> {
   console.log("🔄 Serial Dispatch Mode\n");
 
+  if (args.includes("--help") || args.includes("-h")) {
+    showHelp();
+    return;
+  }
+
   const options: SerialExecutionOptions = {
     stopOnError: !args.includes("--continue-on-error"),
     verbose: args.includes("--verbose") || args.includes("-v"),
     dryRun: args.includes("--dry-run"),
   };
 
-  // Check for custom pipeline
-  const pipelineIndex = args.indexOf("--pipeline");
+  // Validation happens before any work. A rejected --pipeline exits 2 with the
+  // value and the accepted shape printed; it never reaches the pipeline loader.
+  const selection = selectPipeline(args);
   let pipeline: SerialAgentTask[] | undefined;
 
-  if (pipelineIndex >= 0 && args[pipelineIndex + 1]) {
-    const pipelinePath = path.resolve(projectRoot, args[pipelineIndex + 1]);
-    if (!pipelinePath.startsWith(projectRoot + path.sep) || !pipelinePath.endsWith(".ts")) {
-      console.error(`[dispatch] Invalid pipeline path: ${pipelinePath}`);
-      process.exit(1);
-    }
+  if (selection.source === "file" && selection.file) {
     try {
-      const pipelineModule = await import(pipelinePath);
-      pipeline = pipelineModule.default || pipelineModule.pipeline;
+      const pipelineModule = await import(selection.file);
+      const loaded = pipelineModule.default || pipelineModule.pipeline;
+      if (!Array.isArray(loaded)) {
+        failUsage("the pipeline module must export an array as `default` or `pipeline`", selection.file);
+      }
+      pipeline = loaded;
     } catch (error) {
-      console.error(`❌ Failed to load pipeline from ${args[pipelineIndex + 1]}:`, error);
-      process.exit(1);
+      console.error(
+        `❌ dispatch: failed to load pipeline ${JSON.stringify(selection.file)}: ` +
+          `${error instanceof Error ? error.message : String(error)}`,
+      );
+      console.error(
+        "   Expected: a repository-relative TypeScript module exporting an array as `default` or `pipeline`.",
+      );
+      process.exit(EXIT_USAGE);
     }
+  }
+
+  // serial phases have no Agent bridge in a CLI process. Name the cause now
+  // rather than booting and failing every phase generically.
+  if (!options.dryRun) {
+    console.error(`❌ dispatch: ${EXECUTOR_LIMITATION}`);
+    console.error(`   Nothing was executed. Exit code: ${EXIT_NO_EXECUTOR}.`);
+    process.exit(EXIT_NO_EXECUTOR);
   }
 
   // Import dispatch module and run with pipeline or defaults
@@ -206,11 +315,11 @@ async function runSerial(args: string[]): Promise<void> {
 
   if (pipeline) {
     const results = await dispatchModule.dispatchSerial(pipeline, options);
-    if (results.some((result: { status: string }) => result.status === "failed")) process.exit(1);
+    if (results.some((result: { status: string }) => result.status === "failed")) process.exit(EXIT_TASK_FAILURE);
   } else {
     // Use default pipeline from module
     const results = await dispatchModule.runDispatcher(options);
-    if (results.some((result: { status: string }) => result.status === "failed")) process.exit(1);
+    if (results.some((result: { status: string }) => result.status === "failed")) process.exit(EXIT_TASK_FAILURE);
   }
 }
 
@@ -240,7 +349,7 @@ async function main(): Promise<void> {
     }
   } catch (error) {
     console.error("\n❌ Dispatch failed:", error instanceof Error ? error.message : error);
-    process.exit(1);
+    process.exit(EXIT_TASK_FAILURE);
   }
 }
 

@@ -32,7 +32,14 @@ import {
 } from "../../scripts/skill-session-review.ts";
 import { evaluateSkillReviewAppend, parseUnifiedDiff } from "../../scripts/merge-gate.ts";
 
-const DATE = "2026-12-07";
+// renderMarkdown stamps the module-level run date (skill-session-review.ts
+// derives it from the real clock unless the CLI `--date` is given), so the
+// fixture must use the same run date — a hard-coded authoring date makes this
+// suite fail on every following day.
+const DATE = (() => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+})();
 const SCRIPT = resolve(import.meta.dir, "../../scripts/skill-session-review.ts");
 
 /** Minimal block shape: H1 first (carve-out requirement), marker inside, one entry. */

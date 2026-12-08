@@ -1,0 +1,94 @@
+schemaVersion: 1
+id: U-20261208-003
+kind: manual
+title: Upstream request from co-security
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-08T07:26:51.654+09:00'
+history:
+  - at: '2026-12-08T07:26:51.654+09:00'
+    from: null
+    to: waiting
+  - at: '2026-12-08T09:46:52.826+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-08T09:47:06.235+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed in the workspace dispatch scripts. dispatch.ts validates --pipeline
+  BEFORE any work and prints the rejected value, the expected shape
+  (repository-relative *.ts inside the workspace root) and accepted alternatives
+  (--no-pipeline / --pipeline -), exiting 2. Serial without --dry-run now exits
+  3 with the documented EXECUTOR_LIMITATION instead of booting a pipeline with
+  no Agent bridge. Contract chosen on code evidence: no pipeline file is
+  required (built-in default exists) but serial cannot execute from a CLI
+  process, so --no-pipeline is documented and execution availability is stated,
+  not faked; dispatch-serial.ts header, --help and failure text carry the
+  contract.
+error: null
+fingerprint: sha256:8a09e1b7f454c8b21bd5a8222eb564a3a3b7332e98c451d08dea7d59bebd60af
+upstream:
+  project: co-security
+  variant: co-security
+  template_version: 0.33.0
+  source: project/co-security
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    The workspace dispatch pipeline cannot be invoked by any service runtime,
+    and its failure is not diagnosable. (1) scripts/dispatch.ts rejects a
+    `--pipeline` value outside the repository root, so the shipped call shape
+    `bun scripts/dispatch.ts serial --pipeline /dev/null` exits non-zero before
+    doing any work; the co-security variant passes exactly that flag, and the
+    phase result is only `dispatch failed (exit N); operator intervention
+    required` with no cause named. (2) scripts/dispatch-serial.ts states in its
+    own failure text that it cannot invoke the host Agent tool, so even an
+    accepted argv has no execution path. Expected: either a documented
+    no-pipeline invocation that works (so a caller can run the serial pipeline
+    without a file), or an upfront validation that names the rejected value and
+    the expected shape; and a stated contract for what dispatch-serial can
+    actually execute. Observed: the runtime is a trap - it passes a capability
+    probe, boots, and fails every phase with an unnamed cause. Note: a related
+    request was filed as U-20261208-002 against the variant caller path
+    (services/assessment-service/src/orchestrator/dispatch-runner.ts), which the
+    intake rejected as not template-managed; this request is the workspace-side
+    framing and supersedes it.
+  affected_paths:
+    - scripts/dispatch.ts
+    - scripts/dispatch-serial.ts
+  identity_source: cwd
+  repro: >-
+    From any workspace checkout: bun scripts/dispatch.ts serial --pipeline
+    /dev/null; observe a non-zero exit with no diagnostic naming the rejected
+    path. Then run with a pipeline file inside the repo and observe
+    dispatch-serial report that it cannot invoke the host Agent tool.
+  triage: ready
+  flagged: false
+  triage_reasons:
+    - info:in_last_delivery scripts/dispatch.ts=false
+    - info:in_last_delivery scripts/dispatch-serial.ts=false
+  dedupe_key: adb116e0d62d84a576360e8566bd25773137190c853112f74ec42ef09a4b64bd
+  duplicates:
+    - project: co-security
+      at: '2026-12-08T07:26:51.654+09:00'
+  resolution:
+    outcome: fixed
+    summary: >-
+      Fixed in the workspace dispatch scripts. dispatch.ts validates --pipeline
+      BEFORE any work and prints the rejected value, the expected shape
+      (repository-relative *.ts inside the workspace root) and accepted
+      alternatives (--no-pipeline / --pipeline -), exiting 2. Serial without
+      --dry-run now exits 3 with the documented EXECUTOR_LIMITATION instead of
+      booting a pipeline with no Agent bridge. Contract chosen on code evidence:
+      no pipeline file is required (built-in default exists) but serial cannot
+      execute from a CLI process, so --no-pipeline is documented and execution
+      availability is stated, not faked; dispatch-serial.ts header, --help and
+      failure text carry the contract.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - bun test tests/unit/dispatch-contract.test.ts → 14 pass, 0 fail
+  - bun scripts/typecheck.ts → 0 errors (baseline 0)
+  - bun scripts/verify-scripts.ts --verify → all 331 registered scripts verified
+  - bun scripts/audit.ts → all checks passed (Biome profile gate clean)
