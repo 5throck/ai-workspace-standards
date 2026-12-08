@@ -7,9 +7,18 @@
   </head>
   <body>
     <div class="frame">
-      <canvas id="game"></canvas>
-      <p class="help">← → move · ↑/↓ ladder · SPACE/Z jump · reach Pauline!</p>
+      <canvas
+        id="game"
+        tabindex="0"
+        role="application"
+        aria-label="Donkey Kong game board"
+        aria-describedby="game-instructions"
+      ></canvas>
+      <p id="game-instructions" class="help">
+        Arrow keys move · up/down climb ladders · SPACE or Z jumps · reach Pauline!
+      </p>
     </div>
+    <div id="a11y-announcer" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

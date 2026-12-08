@@ -15,6 +15,7 @@ import { ProceduralSprites } from '../rendering/ProceduralSprites';
 import { TileRenderer, TILE_THEMES } from '../rendering/TileRenderer';
 import { ParticleSystem } from '../rendering/ParticleSystem';
 import { loadHighScore, saveHighScore } from '../systems/HighScore';
+import { ANNOUNCER_ID, createAnnouncer, type Announcer } from '../a11y';
 
 export type GameState = 'START_SCREEN' | 'PLAYING' | 'STAGE_CLEAR' | 'GAME_OVER';
 
@@ -131,12 +132,18 @@ export class GameEngine {
   public shakeIntensity: number = 0;
   public hitStopTimer: number = 0;
 
+  /** Screen-reader announcer for state changes (docs/accessibility.md). */
+  private announcer: Announcer;
+
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d')!;
     this.input = new InputHandler();
     this.players = [new Player(64, 360, 0), new Player(96, 360, 1)];
     this.currentStageMap = STAGE_FACTORIES[0]();
+    this.announcer = createAnnouncer(
+      typeof document !== 'undefined' ? document.getElementById(ANNOUNCER_ID) : null
+    );
 
     // Initialize graphics sprites cache
     ProceduralSprites.init();
@@ -149,9 +156,12 @@ export class GameEngine {
         }
         if (this.state === 'GAME_OVER' && (e.code === 'Enter' || e.code === 'Space')) {
           this.state = 'START_SCREEN';
+          this.announcer.announce('Bubble Bobble. Press Enter or Space to start.');
         }
       });
     }
+
+    this.announcer.announce('Bubble Bobble. Press Enter or Space to start.');
   }
 
   // Backwards-compatible accessor: P1 (Bub).
@@ -182,6 +192,7 @@ export class GameEngine {
     this.players = [new Player(64, 360, 0), new Player(96, 360, 1)];
     this.currentStageIndex = 0;
     this.loadStage(this.currentStageIndex);
+    this.announcer.announce(`Playing. Round ${this.currentRound}.`);
     audio.playBGM(STAGE_META[this.currentStageIndex % STAGE_META.length].themeIndex);
   }
 
@@ -394,6 +405,10 @@ export class GameEngine {
     if (this.players.every((p) => this.isOutOfLives(p))) {
       this.state = 'GAME_OVER';
       saveHighScore(Math.max(...this.players.map((p) => p.score)));
+      this.announcer.announce(
+        `Game over. Score ${Math.max(...this.players.map((p) => p.score))}. Press Enter or Space to continue.`,
+        'assertive'
+      );
       audio.stopBGM();
       audio.playGameOver();
     }
@@ -411,6 +426,7 @@ export class GameEngine {
           this.loadStage(this.currentStageIndex);
           audio.playBGM(STAGE_META[this.currentStageIndex % STAGE_META.length].themeIndex);
           this.state = 'PLAYING';
+          this.announcer.announce(`Round ${this.currentRound}.`);
         }
       }
       return;
@@ -698,6 +714,7 @@ export class GameEngine {
       this.skelMonsta = null;
       this.state = 'STAGE_CLEAR';
       this.stageClearTimer = 2.0;
+      this.announcer.announce('Stage clear.');
       audio.stopBGM();
       audio.playStageClear();
     }
