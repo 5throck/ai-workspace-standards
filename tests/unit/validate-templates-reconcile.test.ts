@@ -67,7 +67,7 @@ describe('findUndeclaredScripts (B-03r)', () => {
 
   test('an undeclared top-level script is reported with its variant-relative path', () => {
     // Declare everything EXCEPT bundle-html.ts and watch for exactly that gap.
-    const local = ['scripts/co-game/validate-asset-manifest.ts'];
+    const local = ['scripts/co-game/validate-asset-manifest.ts', 'scripts/co-game/a11y-baseline.ts'];
     expect(findUndeclaredScripts(join(templatesDir, 'co-game'), local)).toEqual([
       'scripts/co-game/bundle-html.ts',
     ]);

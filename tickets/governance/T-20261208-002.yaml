@@ -15,7 +15,7 @@ description: >-
   Canvas game surfaces. Define and run a Canvas-aware a11y check, or record a
   reviewed scope exception. Readiness criteria S2 and S7 accept explicit
   declarations until these land.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-08T01:03:05.363+09:00'
 history:
@@ -25,12 +25,51 @@ history:
   - at: '2026-12-08T07:27:28.929+09:00'
     from: backlog
     to: waiting
+  - at: '2026-12-08T09:41:50.430+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-08T09:41:50.469+09:00'
+    from: running
+    to: review
+  - at: '2026-12-08T09:41:56.029+09:00'
+    from: review
+    to: done
 result: >-
-  Build half DONE (2026-12-08): templates/common ci.yml now carries a
-  template-owned 'App Build' job that installs and builds every projects/* app
-  with a frozen lockfile (portal runs build:games first). Local proof: all four
-  co-game apps built clean. REMAINING: the Canvas accessibility baseline (no
-  automated a11y check covers Canvas surfaces) — this ticket stays open for that
-  half.
+  Second half closed 2026-12-08: the co-game template now carries an executable
+  Canvas accessibility baseline. (1) Runtime: identical
+  projects/<app>/src/a11y.ts in pacman, donkey-kong, bubble-bobble, portal —
+  createAnnouncer (polite/assertive via aria-live), prefersReducedMotion,
+  initCanvasA11y; canvas tabindex/role=application/aria-label/aria-describedby +
+  instructions; #a11y-announcer live regions; .sr-only, :focus-visible and
+  prefers-reduced-motion CSS. (2) Wiring: state transitions are announced in all
+  three games (score on transition) and the portal announces launch/return and
+  restores focus to the played card. (3) Automation:
+  scripts/co-game/a11y-baseline.ts (script_manifest.local + SCRIPTS.md) checks
+  lang/viewport/title, canvas semantics, live region, keyboard bindings, portal
+  native buttons + iframe title, focus ring, reduced-motion CSS, real announce()
+  writes, and byte-parity of the four helpers;
+  tests/unit/canvas-a11y-baseline.test.ts (17 tests, delivered and run by the
+  project unit suite) includes negative fixtures proving the audit fails on a
+  broken shell and on drifted helpers; a root tests/unit shim runs the same
+  file. COVERED: DOM-shell invariants, helper behaviour, wiring presence. MANUAL
+  (documented in docs/accessibility.md §3-4): canvas pixel/HUD contrast, flash
+  rate <=2Hz, in-canvas reduced-motion suppression, keyboard play-through,
+  screen-reader speech; browser/axe audits were rejected because shared CI
+  installs no browsers. The prior T-20261201-018 work was project-only and
+  evicted by the 2026-12-05 sync; this lands in the template so upgrades
+  preserve it.
 error: null
 fingerprint: sha256:0b0354688fc351eba01e1eb0bbd385eba8dd49e8ab84aecfe73068d11c030ef4
+evidence:
+  - bun scripts/co-game/a11y-baseline.ts -> PASS, 0 findings on 4 apps
+  - >-
+    bun test ./templates/co-game/tests/unit/canvas-a11y-baseline.test.ts -> 17
+    pass, 0 fail
+  - bun scripts/test-runner.ts unit -> 462 files, 6620 pass, 0 fail
+  - bun scripts/test-runner.ts integration -> 9 files, 60 pass, 0 fail
+  - bun scripts/audit.ts -> All checks passed
+  - bun scripts/validate-templates.ts -> 0 errors
+  - bun scripts/typecheck.ts -> 0 errors at baseline
+  - >-
+    App Build proof: all four apps tsc+vite build exit 0; portal build:games
+    then build exit 0
