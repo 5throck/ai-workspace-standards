@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.4.0
+ * @version 1.5.0
+ * v1.5.0 (2026-12-08, U-20261208-001 — upstream co-security #240/#247/#248/#249): the `memory/YYYY-MM-DD.md` carve-out admits a purely additive own-branch block spread across MULTIPLE hunks. When `origin/main` is merged mid-run, git reshapes one appended block across hunks (it aligns identical section lines inside the block with lines already on the base), so the v1.1.x one-contiguous-hunk assumption refused the pipeline's own artifact with `not_single_hunk` even though the whole diff was additive EOF content. The new joined predicate runs only after the per-run classification fails and only for a multi-hunk file: every hunk must be purely additive (no `-` line, old side untouched — a removal or a modified line still refuses) and the added lines, read in file order, must form exactly ONE own-branch block (own marker first after leading blanks/one `---`, exactly one session marker, exactly one `## Session Summary`, no `---` closing the block early, and an added `---` terminator when the block is interior). A foreign marker, a second block, any removal, or an unparseable shape still refuses with the unchanged vocabulary; single-hunk behaviour and every other verdict arm are untouched. Root cause of the markerless variant is fixed in dev-sync 1.65.0 (the rich-block skip path now emits the marker).
  * v1.4.0 (2026-12-08, T-20261207-021 — spec docs/designs/2026-12-07-merge-gate-fleet-config-design.md §Standalone ruling): the missing-config refusal now names the shape it failed on and the exact escape. A standalone scaffolded checkout ships no protected-path floor by design (the SSOT is L0-only and protects workspace authority files, not project files), so `protected_paths_config_missing` is the intended contract, not a bug: the refusal now says `standalone_checkout:no_project_floor`, points at `--protected-paths <path>` (or authoring `<project>/docs/protected-paths.json`), and states the consequence — no merge under the billing wall until a readable floor is supplied. A `Projects/*` member whose workspace-root SSOT is missing, and an unreadable explicit override, get shape-specific escapes too. No verdict, resolution, or env-skip change.
  * v1.3.0 (2026-12-07, T-20261207-010 — ADR-0105 Decision 2 Amendment 2026-12-07 §5, spec docs/designs/2026-12-07-protected-path-memory-carveout-design.md §Amendment 2026-12-07b): the carve-out admits the two remaining MACHINE-WRITTEN additive shapes and refuses the one that rewrites landed history. (a) `memory/skill-review/YYYY-MM-DD.md` is admitted when the diff is purely additive and the added block is the generator's own block — heading `# Skill Session Review — <file date>` plus the `scripts/skill-session-review.ts vX.Y.Z` attribution line and a `## Summary` section (step 3.96c writes this file append-only). (b) `--fix-structure` separator repairs are admitted when the diff adds nothing but `---` lines, each immediately before a `## Session Summary` heading, with no other line changed. A file may carry both shapes at once (the live PR shape: a repair in an early hunk and the branch's own appended block at EOF). The same-branch BLOCK REPLACEMENT stays held, on evidence: `gh pr diff` is a merge-base diff, so a removal inside a dated log can only touch content that already exists on the base branch — a landed block (last 200 first-parent merges: 0 PRs removed their own marker, 21 removed a foreign one). Admitting it would let an agent rewrite landed session history in a PR it merges itself. Fail-closed throughout: a foreign session marker inside the additions refuses, an unclassifiable added run refuses, and every rule from v1.2.0 is unchanged.
  * v1.2.0 (2026-12-07, T-20261207-011 — observed live on all 14 private fleet repos): `loadProtectedPaths()` hardcoded `<project>/docs/protected-paths.json`, but that file is L0-only by its own header and is never delivered to a fleet checkout, so `--project Projects/<p>` refused every member with `protected_paths_config_missing`. The config is now RESOLVED, not assumed: `detectWorkspaceRoot()` (the existing helper) walks up from `--project` to the workspace root; when the project is a `Projects/*` member the ROOT `docs/protected-paths.json` is the single source and wins over any project-local copy (a project can never supply a laxer floor), while a standalone checkout keeps its local file. A new explicit `--protected-paths <path>` override is honoured for both shapes and REFUSED when unreadable/unparseable. Every failure names the path it tried. No verdict arm changed; no environment-variable skip path was added.
@@ -636,10 +637,12 @@ function rejectAdditive(why: string): AdditiveShapeResult {
  * Anything else refuses. A foreign session marker anywhere in the additions
  * refuses, and so does a second own-branch block (one block per branch per day).
  */
-export function evaluateMemoryAdditiveShapes(file: DiffFile, headRefName: string): AdditiveShapeResult {
-  if (file.isDeleted) return rejectAdditive("deleted");
-  if (file.isRenamed) return rejectAdditive("renamed");
-  if (!headRefName) return rejectAdditive("head_ref_unknown");
+/**
+ * The per-run classification (v1.3.0): every contiguous added run must be the
+ * PR's own session block or a `--fix-structure` separator repair. This is the
+ * primary predicate; a single-hunk diff always takes it.
+ */
+function evaluateAdditiveRuns(file: DiffFile, headRefName: string): AdditiveShapeResult {
   const marker = `<!-- dev-sync:session branch=${headRefName} -->`;
   let addedTotal = 0;
   let sessionBlocks = 0;
@@ -693,6 +696,78 @@ export function evaluateMemoryAdditiveShapes(file: DiffFile, headRefName: string
   if (addedTotal === 0) return rejectAdditive("no_added_lines");
   if (sessionBlocks === 0 && separatorInserts === 0) return rejectAdditive("unclassified_addition");
   return { allowed: true, why: "memory_additive_shapes", sessionBlocks, separatorInserts };
+}
+
+/**
+ * The multi-hunk joined predicate (v1.4.0, U-20261208-001). When `origin/main`
+ * is merged mid-run, one appended session block can be reshaped across several
+ * hunks (git aligns identical section lines inside the block with lines already
+ * in the base), so the per-hunk run classification refuses `not_single_hunk`
+ * even though the change is purely additive. The changed file is still admitted
+ * only when EVERY hunk is purely additive (no `-` line, old side untouched) and
+ * the added lines, read in file order, are exactly one own-branch block:
+ *
+ *   - after leading blanks and at most one `---`, the first line is
+ *     `<!-- dev-sync:session branch=<head> -->`;
+ *   - exactly one session marker (own) and exactly one `## Session Summary`;
+ *   - no `---` closes the block before its end, and an interior block (trailing
+ *     context after the last addition) ends with its own `---`.
+ *
+ * A foreign marker, a second block, a removal, or any unparseable shape refuses.
+ */
+function evaluateJoinedAdditiveBlock(file: DiffFile, headRefName: string): AdditiveShapeResult {
+  const marker = `<!-- dev-sync:session branch=${headRefName} -->`;
+  const joined: string[] = [];
+  for (const hunk of file.hunks) {
+    const addedInHunk = hunk.lines.filter((l) => l.startsWith("+")).length;
+    if (hunk.lines.some((l) => l.startsWith("-"))) return rejectAdditive("has_deletions");
+    if (!file.isNew && hunk.oldCount !== hunk.newCount - addedInHunk) return rejectAdditive("old_side_changed");
+    for (const line of hunk.lines) if (line.startsWith("+")) joined.push(line.slice(1));
+  }
+  if (joined.length === 0) return rejectAdditive("no_added_lines");
+  // EOF test: the last real (non-`\ No newline`) line of the final hunk must be
+  // an addition; trailing context means the block is interior.
+  const lastHunk = file.hunks[file.hunks.length - 1]!;
+  const body = lastHunk.lines.filter((l) => !l.startsWith("\\"));
+  const atEnd = body.length > 0 && body[body.length - 1]!.startsWith("+");
+  const { rest, separators } = stripLeadingSeparator(joined);
+  if (separators > 1) return rejectAdditive("unclassified_addition");
+  if (rest.length === 0) return rejectAdditive("no_added_lines");
+  if (rest[0] !== marker) {
+    const foreign = joined.some((t) => {
+      const branch = sessionMarkerBranch(t);
+      return branch !== null && branch !== headRefName;
+    });
+    return rejectAdditive(foreign ? "foreign_session_marker" : "unclassified_addition");
+  }
+  const markerCount = joined.filter((t) => sessionMarkerBranch(t) !== null).length;
+  if (markerCount !== 1) return rejectAdditive("foreign_session_marker");
+  const summaries = joined.filter((t) => t.trim() === "## Session Summary").length;
+  if (summaries === 0) return rejectAdditive("missing_session_summary");
+  if (summaries > 1) return rejectAdditive("duplicate_session_blocks");
+  // A separator after the marker ends the block. Trailing blanks are its
+  // terminator (safe mid-file); any further added line means a second block.
+  const markerAt = joined.indexOf(marker);
+  const afterMarker = joined.slice(markerAt + 1);
+  const sepAt = afterMarker.findIndex((t) => isSeparatorLine(t));
+  if (sepAt !== -1 && afterMarker.slice(sepAt + 1).some((t) => t.trim() !== ""))
+    return rejectAdditive("unclassified_addition");
+  if (!atEnd) {
+    const lastAdded = [...joined].reverse().find((l) => l.trim() !== "");
+    if (lastAdded?.trim() !== "---") return rejectAdditive("session_block_unterminated");
+  }
+  return { allowed: true, why: "memory_additive_shapes", sessionBlocks: 1, separatorInserts: 0 };
+}
+
+export function evaluateMemoryAdditiveShapes(file: DiffFile, headRefName: string): AdditiveShapeResult {
+  if (file.isDeleted) return rejectAdditive("deleted");
+  if (file.isRenamed) return rejectAdditive("renamed");
+  if (!headRefName) return rejectAdditive("head_ref_unknown");
+  const perRun = evaluateAdditiveRuns(file, headRefName);
+  if (perRun.allowed) return perRun;
+  // Multi-hunk fallback (U-20261208-001): a single reshaped additive block.
+  if (file.hunks.length > 1) return evaluateJoinedAdditiveBlock(file, headRefName);
+  return perRun;
 }
 
 /**

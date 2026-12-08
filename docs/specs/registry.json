@@ -5059,7 +5059,8 @@
       "status": "implemented",
       "source": "manual",
       "created": "2026-12-07",
-      "last_updated": "2026-12-07"
+      "last_updated": "2026-12-08",
+      "review_notes": "2026-12-08 amendment (U-20261208-001): multi-hunk additive own-branch block admitted by merge-gate 1.5.0; markerless rich-block root cause fixed in dev-sync 1.65.0. Pinned by merge-gate (4a)-(4d) and dev-sync B-T7/B-T7b."
     },
     {
       "id": "2026-12-07-record-gate-hardening-design",

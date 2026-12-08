@@ -25,8 +25,12 @@
  * the old idempotency check keyed on the exact commit subject, which misses
  * whenever the derived subject differs between attempts (the normal case).
  * Legacy markerless blocks keep the exact-subject skip + plain append.
- * (v1.2.0, T-20261207-017: the skip is now marker-scoped — a markerless
- * same-subject block no longer suppresses this branch's block, see B-T7.)
+ * (v1.3.0, U-20261208-001: the skip now ADOPTS an unlanded markerless
+ * same-subject ("rich") block by inserting this branch's marker — the pipeline
+ * must never land its own block without the marker — and only appends beside a
+ * block that already exists on the merge base, see B-T7/B-T7b. v1.2.0,
+ * T-20261207-017: the skip was marker-scoped — a markerless same-subject block
+ * no longer suppressed this branch's block.)
  *
  * Test shape: dev-sync.ts is a monolithic top-level-await script (not
  * import-safe), so — like tests/unit/dev-sync-scoped-staging-deletion.test.ts —
@@ -50,7 +54,10 @@
  * single-line HTML comment (the marker) does not fail the block-start
  * well-formedness rule, while prose still does.
  *
- * @version 1.2.0 (1.2.0, T-20261207-017: step-2 slice start moved to the shared
+ * @version 1.3.0 (1.3.0, U-20261208-001: the rich-block skip path adopts an
+ *          unlanded markerless same-subject block by inserting the branch marker
+ *          (B-T7), and never claims a block already landed on the merge base
+ *          (B-T7b). 1.2.0, T-20261207-017: step-2 slice start moved to the shared
  *          branch-marker helper region; B-T7 re-pinned to the marker-scoped legacy
  *          skip — a markerless same-subject block no longer suppresses this
  *          branch's block. 1.1.0: memory-driver prelude gains the T-20261129-025
@@ -449,7 +456,7 @@ describe('dev-sync 1.50.0 B2: branch-keyed session-block replace (step-2 memory 
     expect(content).toContain('beta run');
   });
 
-  test('B-T7: legacy markerless block → same subject NO LONGER suppresses (T-20261207-017); marked re-run still replaces', () => {
+  test('B-T7: legacy markerless rich block → marker emitted (adopted); landed markerless block left byte-identical', () => {
     const repo = makeBranchRepo('bt7', 'feature/alpha');
     const memoryDir = path.join(repo.root, 'memory');
     fs.mkdirSync(memoryDir);
@@ -472,35 +479,75 @@ describe('dev-sync 1.50.0 B2: branch-keyed session-block replace (step-2 memory 
     ].join('\n');
     fs.writeFileSync(path.join(memoryDir, `${localDate()}.md`), legacy, 'utf8');
 
-    // Same subject as the markerless legacy block, no marker for this branch yet.
-    // T-20261207-017 D3: a markerless block cannot be proven to be THIS branch's,
-    // so the legacy exact-subject skip no longer suppresses this branch's own
-    // block — the run appends it and says why.
+    // U-20261208-001: a markerless hand-written ("rich") block with the same
+    // subject is this session's own draft. The rich-block skip path now ADOPTS
+    // it — the marker is inserted above its heading, exactly as the append path
+    // emits it — so the pipeline never lands a markerless session block (the
+    // merge gate refused its own artifact with marker_mismatch before this fix).
     const sameSubjectRun = runMemoryDriver(repo, 'chore: legacy subject');
     expect(sameSubjectRun.exitCode).toBe(0);
     let content = readDayLog(repo);
-    expect(countHeadings(content, '## Session Summary')).toBe(2);
-    expect(content).toContain('<!-- dev-sync:session branch=feature/alpha -->');
-    expect(sameSubjectRun.stdout).toContain('legacy same-subject skip NOT applied');
-    expect(sameSubjectRun.stdout).toContain('<no branch marker>');
+    expect(countHeadings(content, '## Session Summary')).toBe(1);
+    expect(content).toMatch(/<!-- dev-sync:session branch=feature\/alpha -->\n## Session Summary/);
+    expect(content).toContain('chore: legacy subject');
+    expect(sameSubjectRun.stdout).toContain("adopted this session's markerless block for branch 'feature/alpha'");
+    expect(sameSubjectRun.stdout).not.toContain('legacy same-subject skip NOT applied');
     expect(sameSubjectRun.stdout).not.toContain('already logged');
 
     // Different subject, marker now present for the branch → replace path
-    // (one block per branch per day); the markerless legacy block stays alone.
+    // (one block per branch per day): the adopted block is replaced, not stacked.
     expect(runMemoryDriver(repo, 'chore: new subject').exitCode).toBe(0);
     content = readDayLog(repo);
-    expect(countHeadings(content, '## Session Summary')).toBe(2);
-    expect(content).toContain('chore: legacy subject');
+    expect(countHeadings(content, '## Session Summary')).toBe(1);
     expect(content).toContain('chore: new subject');
+    expect(content).not.toContain('chore: legacy subject');
     expect(content).not.toContain('already logged');
 
     // A third same-branch run replaces our block again (dump the second subject).
     expect(runMemoryDriver(repo, 'chore: third subject').exitCode).toBe(0);
     content = readDayLog(repo);
-    expect(countHeadings(content, '## Session Summary')).toBe(2);
+    expect(countHeadings(content, '## Session Summary')).toBe(1);
     expect(content).toContain('chore: third subject');
     expect(content).not.toContain('chore: new subject');
-    expect(content).toContain('chore: legacy subject');
+  });
+
+  test('B-T7b: a markerless block already LANDED on the merge base is never claimed', () => {
+    const repo = makeBranchRepo('bt7b', 'feature/alpha');
+    const memoryDir = path.join(repo.root, 'memory');
+    fs.mkdirSync(memoryDir);
+    const landed = [
+      '',
+      '---',
+      '',
+      '## Session Summary',
+      'chore: landed subject',
+      '',
+      '## Changes',
+      '- N/A',
+      '',
+      '## Decisions',
+      '- None',
+      '',
+      '## Open Issues',
+      '- None',
+      '',
+    ].join('\n');
+    const dayLog = path.join(memoryDir, `${localDate()}.md`);
+    fs.writeFileSync(dayLog, landed, 'utf8');
+    // Land the markerless block on the branch (the merge base of HEAD), so it is
+    // history, not this session's draft.
+    repo.run(['add', 'memory']);
+    repo.run(['commit', '-qm', 'land the markerless block']);
+
+    const run = runMemoryDriver(repo, 'chore: landed subject');
+    expect(run.exitCode).toBe(0);
+    const content = readDayLog(repo);
+    // The landed bytes survive verbatim and the run appends its own marked block.
+    expect(content.startsWith(landed)).toBe(true);
+    expect(countHeadings(content, '## Session Summary')).toBe(2);
+    expect(content).toContain('<!-- dev-sync:session branch=feature/alpha -->');
+    expect(run.stdout).toContain('legacy same-subject skip NOT applied');
+    expect(run.stdout).toContain('<no branch marker>');
   });
 
   test('B-T8: marker + replaced block passes verifyWellFormed; prose-first block still fails', async () => {

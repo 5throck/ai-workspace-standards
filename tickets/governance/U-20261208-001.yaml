@@ -1,0 +1,83 @@
+schemaVersion: 1
+id: U-20261208-001
+kind: manual
+title: Upstream request from co-security
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-08T07:26:25.309+09:00'
+history:
+  - at: '2026-12-08T07:26:25.309+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-08T09:54:37.552+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-08T09:54:41.530+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-08T09:54:58.494+09:00'
+    from: review
+    to: done
+result: >-
+  dev-sync 1.65.0 emits the branch marker on the rich-block skip path (adopts
+  the unlanded markerless block; landed blocks untouched) and merge-gate 1.5.0
+  admits a multi-hunk purely additive own-branch block while still refusing
+  removals, foreign markers and second blocks. Live PR #247 and a real-git
+  multi-hunk reshape both move from REFUSED to GREEN; the removal fixture stays
+  REFUSED.
+error: null
+fingerprint: sha256:f56ae26cef687d9203f0eb36fd5250b63b28ccb564cca8db705ae00db91e0985
+upstream:
+  project: co-security
+  variant: co-security
+  template_version: 0.33.0
+  source: project/co-security
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    merge-gate.ts v1.1.1 refuses a /sync PR's own auto-appended memory session
+    block, so every sync must bypass the gate. Two shapes observed on
+    co-security PRs #240, #247 and #248/#249: (1) marker_mismatch - dev-sync's
+    rich-block skip path writes a session block without the branch marker line,
+    and the carve-out requires it as the block's first line; (2) not_single_hunk
+    - when origin/main is merged mid-run the block is reshaped across hunks and
+    the single-hunk assumption fails. In all three cases the diff was purely
+    additive EOF content, the compensation battery was green (3/3), and the only
+    refusal was protected_path:memory/**. Expected: a purely additive, correctly
+    separated session block is admitted whatever its hunk shape, or the
+    carve-out states a rule the pipeline can actually satisfy. Observed: the
+    gate refuses its own generated artifact and the caller merges with gh pr
+    merge --squash, recording the refusal.
+  affected_paths:
+    - scripts/merge-gate.ts
+    - scripts/dev-sync.ts
+  identity_source: cwd
+  repro: >-
+    Run /sync on any project whose branch is behind main; set origin/main to
+    advance while the sync is in flight; then run merge-gate.ts with the
+    workspace protected-paths config. Verdict REFUSED with
+    protected_path:memory/** and reason marker_mismatch or not_single_hunk,
+    while the memory diff is a single additive hunk.
+  triage: ready
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - info:in_last_delivery scripts/merge-gate.ts=true
+    - info:in_last_delivery scripts/dev-sync.ts=false
+  dedupe_key: e04cfb3c42ad0784848d9dd6944179fa0e0ee85ab64c6c36f6780b4d91bef575
+  duplicates:
+    - project: co-security
+      at: '2026-12-08T07:26:25.309+09:00'
+  resolution:
+    outcome: fixed
+    template_version: unreleased
+    summary: >-
+      dev-sync 1.65.0 emits the branch marker on the rich-block skip path
+      (adopts the unlanded markerless block; landed blocks untouched) and
+      merge-gate 1.5.0 admits a multi-hunk purely additive own-branch block
+      while still refusing removals, foreign markers and second blocks. Live PR
+      #247 and a real-git multi-hunk reshape both move from REFUSED to GREEN;
+      the removal fixture stays REFUSED.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded

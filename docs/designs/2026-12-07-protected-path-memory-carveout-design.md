@@ -2,7 +2,7 @@
 
 - **Spec ID:** `2026-12-07-protected-path-memory-carveout-design`
 - **Status:** Implemented
-- **Date:** 2026-12-07 (amended 2026-12-07b, T-20261207-010)
+- **Date:** 2026-12-07 (amended 2026-12-07b, T-20261207-010; amended 2026-12-08, U-20261208-001)
 - **Scope:** L0 merge gate (`scripts/merge-gate.ts`, delivered L0+L1) + `docs/protected-paths.json`; no sync-skill or runner-prompt edit
 - **Related:** `docs/adr/0105-unified-batch-runner.md` (Decision 2, Amendment 2026-12-07); `T-20261207-007`; `docs/designs/2026-12-06-billing-fallback-merge-gate-design.md`; `docs/designs/2026-12-07-constitution-tier-accuracy-design.md` (where the conflict was filed)
 
@@ -191,6 +191,32 @@ Carve-out labels: `memory_session_append:<path>`, `memory_separator_repair:<path
       and the machine-readable carve-out block.
 - [x] Gates green: `audit.ts`, `typecheck.ts`, `verify-scripts.ts --verify`,
       `verify-adr-governance.ts --strict`, `tests/unit/merge-gate.test.ts`.
+
+## Amendment 2026-12-08 (U-20261208-001): the multi-hunk additive block and the markerless rich block
+
+Two live shapes still defeated the carve-out on co-security PRs #240, #247 and #248/#249. In all
+three the memory diff was a session block the pipeline itself produced; the gate refused, and the
+caller merged with `gh pr merge --squash` after recording the refusal.
+
+| Shape | Cause | Fix |
+|-------|-------|-----|
+| `marker_mismatch` | dev-sync's rich-block skip path: step 2's legacy exact-subject skip matched a hand-written ("rich") session block that lacked `<!-- dev-sync:session branch=... -->`, suppressed the marked append, and the PR landed a markerless block. | **dev-sync 1.65.0** — the path now *adopts* the block: it inserts this branch's marker above the block's `## Session Summary` heading and skips the duplicate append. A markerless block already present on the merge base (`origin/main`, falling back to HEAD) is landed history and is left byte-identical; that run keeps the append. The pipeline therefore emits a marker on every path. |
+| `not_single_hunk` | A mid-run `git merge origin/main` reshapes one appended block across several hunks: git aligns identical section lines inside the block with lines already on the base. The change is still purely additive, but the v1.1.x "one contiguous hunk" assumption refuses. | **merge-gate 1.5.0** — a joined predicate, used only when the per-run classification fails and the file has multiple hunks. Every hunk must be purely additive (no `-` line, old side untouched) and the added lines, read in file order, must form exactly one own-branch block: own marker after leading blanks/one `---`, exactly one session marker, exactly one `## Session Summary`, no `---` closing the block early, and an added `---` terminator when the block is interior. |
+
+The protection is unchanged: a foreign-branch marker, a second block, `memory/MEMORY.md`,
+`memory/archive/**`, `memory/skill-review/**` hand edits, a removal, and every modification of an
+existing line still refuse with the existing vocabulary. A single-hunk diff never reaches the
+joined predicate, and every other verdict arm is untouched.
+
+### Acceptance criteria (2026-12-08 amendment)
+
+- [x] dev-sync emits a marker for an unlanded markerless same-subject block and does not duplicate it
+      (B-T7); a markerless block already on the merge base is left byte-identical (B-T7b).
+- [x] A multi-hunk purely additive own-branch block is admitted (merge-gate (4a)).
+- [x] A multi-hunk change containing a removal still refuses with `has_deletions` ((4b)).
+- [x] A multi-hunk change joining two branches' blocks refuses with `foreign_session_marker` ((4c)).
+- [x] A multi-hunk additive change that is not an own block refuses ((4d)).
+- [x] Every v1.1.x/v1.2.0/v1.3.0 case keeps its behaviour and its reason string.
 
 ## Platform Impact
 

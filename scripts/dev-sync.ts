@@ -1,4 +1,19 @@
-// @version 1.64.1
+// @version 1.65.0
+// v1.65.0 (2026-12-08, U-20261208-001 — upstream co-security #240/#247/#248/#249):
+//          the rich-block skip path now EMITS THE MARKER. Step 2's legacy
+//          exact-subject skip matched a hand-written ("rich") session block that
+//          carried the same derived subject but no
+//          `<!-- dev-sync:session branch=... -->` marker, suppressed this run's
+//          marked append, and the PR landed the pipeline's own block without the
+//          marker. merge-gate refused its own artifact ('marker_mismatch'), so
+//          every sync on an affected project had to bypass the gate. The path now
+//          adopts the block — the marker line is inserted above its
+//          '## Session Summary' heading, exactly as the append path emits it —
+//          and skips the duplicate append. A block that already exists on the
+//          merge base (origin/main, falling back to HEAD) is LANDED history and
+//          is left byte-identical (claiming it would rewrite landed bytes, the
+//          shape the gate holds); that run keeps the append. Pinned by B-T7 in
+//          tests/unit/dev-sync-rerun-hygiene.test.ts.
 // v1.64.1 (2026-12-07, T-20261207-017 — same spec, follow-up found while
 //          landing): the step-2 replace path gains the FUSED-ADJACENCY GUARD.
 //          A segment is scanned from this branch's marker to the next '\n---\n'
@@ -1318,6 +1333,19 @@ function describeSessionHitOwners(hits: SessionSummaryHit[]): string {
   return hits.map((h) => (h.branch === null ? "<no branch marker>" : `branch '${h.branch}'`)).join(", ");
 }
 
+/** One block's text from its `## Session Summary` heading to the next `---`
+ *  separator (exclusive) or EOF — the identity used to decide whether a
+ *  markerless block already exists on the merge base. */
+function sessionBlockSlice(content: string, headingLineIndex: number): string {
+  const lines = content.split("\n");
+  const out: string[] = [];
+  for (let i = headingLineIndex; i < lines.length; i++) {
+    if (i > headingLineIndex && (lines[i] ?? "").replace(/\r$/, "").trim() === "---") break;
+    out.push(lines[i] ?? "");
+  }
+  return out.join("\n").trim();
+}
+
 // Use local calendar date, not toISOString() (which is UTC) — on hosts west of
 // UTC, a run in the evening local time would otherwise land on the *next* UTC
 // day, and a run just after local midnight could still resolve to the
@@ -1371,6 +1399,35 @@ if (fs.existsSync(memoryFile)) {
   separator = "\n---\n\n";
 }
 
+/**
+ * The day log's content on the merge base (`origin/main`) or, when no base
+ * resolves, at HEAD. Empty when neither carries the file. Used by step 2's
+ * rich-block adoption (U-20261208-001): a markerless block that already exists
+ * on the base is LANDED history and must stay byte-identical; only a block that
+ * exists solely in this working tree/branch is this session's own draft.
+ */
+async function landedMemoryContent(file: string): Promise<string> {
+  const refs: string[] = [];
+  try {
+    const base = await $`git merge-base HEAD origin/main`.quiet().nothrow();
+    const baseRef = base.exitCode === 0 ? base.stdout.toString().trim() : "";
+    if (baseRef) refs.push(baseRef);
+  } catch {
+    // Offline / no remote: fall back to HEAD below.
+  }
+  refs.push("HEAD");
+  for (const ref of refs) {
+    try {
+      const spec = `${ref}:${file}`;
+      const shown = await $`git show ${spec}`.quiet().nothrow();
+      if (shown.exitCode === 0) return shown.stdout.toString();
+    } catch {
+      // Unreadable ref: try the next one.
+    }
+  }
+  return "";
+}
+
 // Session-evidence skeleton (skill review loop) — shared by the append and the B2
 // replace paths (docs/designs/2026-09-06-skill-session-review-design.md).
 const SKILLS_USED_SKELETON = `
@@ -1418,6 +1475,7 @@ const sessionMarkerLine = sessionBranch ? `<!-- dev-sync:session branch=${sessio
 // exact-subject skip, now marker-scoped (T-20261207-017): only a hit proven to be this
 // branch's may suppress the append; anything else appends with a DIM line.
 let alreadyLogged = false;
+let adoptedRichBlock = false;
 let existingMemory = "";
 let hasMarkerForBranch = false;
 if (fs.existsSync(memoryFile)) {
@@ -1435,9 +1493,45 @@ if (fs.existsSync(memoryFile)) {
     const hits = findSessionSummaryHits(existingMemory, msg);
     alreadyLogged = sessionBranch !== "" && hits.some((h) => h.branch === sessionBranch);
     if (!alreadyLogged && hits.length > 0) {
-      console.log(
-        `${DIM}   session summary: legacy same-subject skip NOT applied — the block carrying this subject belongs to ${describeSessionHitOwners(hits)} (this run is on branch '${sessionBranch || "<unresolved>"}'); appending this branch's own block instead${RESET}`,
-      );
+      const unmarked = hits.filter((h) => h.branch === null);
+      // U-20261208-001 (upstream co-security #240/#247/#248): the legacy
+      // exact-subject skip matched a hand-written ("rich") markerless block,
+      // suppressed this run's marked append, and the PR landed a session block
+      // without `<!-- dev-sync:session branch=... -->`. merge-gate then refused
+      // the pipeline's own artifact (marker_mismatch), forcing every sync on the
+      // project to bypass the gate. Adopt the block instead of skipping it: the
+      // marker is emitted above its heading exactly as on the append path, so
+      // the pipeline always satisfies its own contract. A block that already
+      // exists on the merge base is LANDED history — it is left byte-identical
+      // (claiming it would rewrite landed content, the shape the gate holds) and
+      // this run appends its own marked block.
+      let adopted: SessionSummaryHit | undefined;
+      if (sessionBranch !== "" && unmarked.length > 0) {
+        const landed = await landedMemoryContent(memoryFile);
+        const candidates = unmarked.filter((h) => !landed.includes(sessionBlockSlice(existingMemory, h.lineIndex)));
+        adopted = candidates[0];
+        if (adopted !== undefined) {
+          const lines = existingMemory.split("\n");
+          lines.splice(adopted.lineIndex, 0, sessionMarkerLine);
+          fs.writeFileSync(memoryFile, lines.join("\n"), "utf8");
+          existingMemory = fs.readFileSync(memoryFile, "utf-8");
+          alreadyLogged = true;
+          adoptedRichBlock = true;
+          console.log(
+            `${CYAN}ℹ️  session summary: adopted this session's markerless block for branch '${sessionBranch}' — marker line inserted above its '## Session Summary' heading (U-20261208-001: the pipeline's own block carries its marker on every path)${RESET}`,
+          );
+          if (candidates.length > 1) {
+            console.log(
+              `${YELLOW}⚠️  session summary: ${candidates.length - 1} further markerless same-subject block(s) left untouched — review the day log${RESET}`,
+            );
+          }
+        }
+      }
+      if (adopted === undefined) {
+        console.log(
+          `${DIM}   session summary: legacy same-subject skip NOT applied — the block carrying this subject belongs to ${describeSessionHitOwners(hits)} (this run is on branch '${sessionBranch || "<unresolved>"}'); appending this branch's own block instead${RESET}`,
+        );
+      }
     }
   }
 }
@@ -1573,6 +1667,8 @@ ${skillsUsedSection}`;
 }
 if (sessionBlockReplaced) {
   // The replace path above wrote the rewritten day log — nothing further.
+} else if (adoptedRichBlock) {
+  // The rich-block adoption above already wrote the marker — nothing further.
 } else if (alreadyLogged) {
   console.log(`${YELLOW}⚙ Session summary already logged for today — skipping append (idempotent).${RESET}`);
 } else {
