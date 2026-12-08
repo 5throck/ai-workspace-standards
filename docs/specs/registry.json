@@ -4864,7 +4864,8 @@
       "status": "implemented",
       "source": "manual",
       "created": "2026-12-06",
-      "last_updated": "2026-12-06"
+      "last_updated": "2026-12-08",
+      "review_notes": "2026-12-08 amendment (U-20261208-001 follow-up): default author allowlist carries both dependabot spellings (dependabot[bot] GraphQL / app/dependabot REST), closing author_not_allowlisted then foreign_ride_commit on every dependabot PR; merge-gate 1.5.1. Pinned by merge-gate DEFAULT_BOT_AUTHORS + GREEN/BILLING_WALL/negative-bot cells (79 tests)."
     },
     {
       "id": "2026-12-06-co-newbiz-unit-optout-lift-design",

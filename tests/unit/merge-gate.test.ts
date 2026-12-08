@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   classifyCheckRuns,
+  DEFAULT_BOT_AUTHORS,
   detectWall,
   evaluate,
   evaluateProtectedPaths,
@@ -383,6 +384,65 @@ describe("evaluate", () => {
       checkRuns: [{ id: 1, name: "t", status: "completed", conclusion: "success" }],
     });
     expect(r.reasons).toContain("foreign_ride_commit:dependabot[bot]");
+  });
+
+  test("DEFAULT_BOT_AUTHORS carries both dependabot spellings (v1.5.1)", () => {
+    expect(DEFAULT_BOT_AUTHORS).toContain("dependabot[bot]");
+    expect(DEFAULT_BOT_AUTHORS).toContain("app/dependabot");
+  });
+
+  test("dependabot default: REST author login + GraphQL commit login reach GREEN", () => {
+    // Live shape: `gh pr view --json author` = app/dependabot, commit authors =
+    // dependabot[bot]. Both arms must be satisfied by the default set.
+    const r = evaluate({
+      ...base,
+      allowedAuthors: ["5throck", ...DEFAULT_BOT_AUTHORS],
+      pr: pr({
+        author: { login: "app/dependabot" },
+        commits: [{ authors: [{ login: "dependabot[bot]" }] }],
+      }),
+      checkRuns: [{ id: 1, name: "t", status: "completed", conclusion: "success" }],
+    });
+    expect(r.verdict).toBe("GREEN");
+    expect(r.mergeAllowed).toBe(true);
+    expect(r.reasons.join(" ")).not.toContain("author_not_allowlisted");
+    expect(r.reasons.join(" ")).not.toContain("foreign_ride_commit");
+  });
+
+  test("dependabot default: the same two spellings reach BILLING_WALL by fixture", () => {
+    const r = evaluate({
+      ...base,
+      allowedAuthors: ["5throck", ...DEFAULT_BOT_AUTHORS],
+      pr: pr({
+        author: { login: "app/dependabot" },
+        commits: [{ authors: [{ login: "dependabot[bot]" }] }],
+      }),
+      checkRuns: [],
+      wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], neverStartedJobNames: ["test"], realFailureChecks: [] },
+      accountScopeConfirmed: true,
+      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+    });
+    expect(r.verdict).toBe("BILLING_WALL");
+    expect(r.reasons.join(" ")).not.toContain("author_not_allowlisted");
+    expect(r.reasons.join(" ")).not.toContain("foreign_ride_commit");
+  });
+
+  test("an unrelated bot login still refuses at both arms", () => {
+    const byAuthor = evaluate({
+      ...base,
+      allowedAuthors: ["5throck", ...DEFAULT_BOT_AUTHORS],
+      pr: pr({ author: { login: "renovate[bot]" }, commits: [{ authors: [{ login: "renovate[bot]" }] }] }),
+      checkRuns: [{ id: 1, name: "t", status: "completed", conclusion: "success" }],
+    });
+    expect(byAuthor.reasons).toContain("author_not_allowlisted:renovate[bot]");
+
+    const byCommit = evaluate({
+      ...base,
+      allowedAuthors: ["5throck", ...DEFAULT_BOT_AUTHORS],
+      pr: pr({ author: { login: "app/dependabot" }, commits: [{ authors: [{ login: "renovate[bot]" }] }] }),
+      checkRuns: [{ id: 1, name: "t", status: "completed", conclusion: "success" }],
+    });
+    expect(byCommit.reasons).toContain("foreign_ride_commit:renovate[bot]");
   });
 });
 
