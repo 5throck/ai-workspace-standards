@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: U-20261208-007
+kind: manual
+title: Upstream request from co-security
+priority: normal
+status: waiting
+attempts: 0
+created_at: 2026-12-08T23:09:26.735+09:00
+history:
+  - at: 2026-12-08T23:09:26.735+09:00
+    from: null
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:e554e28ca5a9f8fa7366413fe85be6fff0fbbc7f8706e84d31b01f479f8e0f6d
+upstream:
+  project: co-security
+  variant: co-security
+  template_version: 0.33.0
+  source: project/co-security
+  trust: untrusted
+  suspected_layer: L1
+  symptom: 'The delivery engine materialises template `extends` stubs inline in agent definitions and then reports them as STUB_SKIP, so they can never reconcile. Observed in the co-security drift audit: agents/pm.md diverges by 346 lines and agents/i18n-specialist.md by 165 lines purely because the template''s short extends stub was expanded into a full inline body; the engine''s disposition for both is STUB_SKIP, meaning no upgrade will ever align them and no conflict is raised. Expected: either the template ships the materialised body (so the project copy is comparable), or the engine preserves the stub and resolves it at runtime, or it reports the divergence as a durable class an operator can see. Observed: 511 lines across two agent files sit in a permanently-unreconciled state with no signal.'
+  affected_paths:
+    - agents/pm.md
+    - agents/i18n-specialist.md
+  identity_source: cwd
+  repro: 'Instantiate a variant from the co-security template, then run the drift comparison: agents/pm.md and agents/i18n-specialist.md differ by hundreds of lines while the delivery engine classifies both as STUB_SKIP and never proposes a reconciliation.'
+  triage: ready
+  flagged: false
+  triage_reasons:
+    - info:in_last_delivery agents/pm.md=false
+    - info:in_last_delivery agents/i18n-specialist.md=false
+  dedupe_key: 0e0048eec324332598320683fd4345d4fd08e583d33e840ea7e6d548bae79c8f
+  duplicates:
+    - project: co-security
+      at: 2026-12-08T23:09:26.735+09:00

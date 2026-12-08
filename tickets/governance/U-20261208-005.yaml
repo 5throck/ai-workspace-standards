@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: U-20261208-005
+kind: manual
+title: Upstream request from co-security
+priority: normal
+status: waiting
+attempts: 0
+created_at: 2026-12-08T22:45:59.833+09:00
+history:
+  - at: 2026-12-08T22:45:59.833+09:00
+    from: null
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:8c5a41baa242497c62a54c4f27ab0aca8818a8fb0c280396c68079a79584dc0a
+upstream:
+  project: co-security
+  variant: co-security
+  template_version: 0.33.0
+  source: project/co-security
+  trust: untrusted
+  suspected_layer: L2
+  symptom: 'The variant template''s docs/co-security.context.md ships a corrupted `### Patch Deployment Quick Reference` section: the opening ```bash fence contains the entire `## Computational Integrity` policy (heading, paragraph and a `---`), so the policy renders as code and the code block is unbalanced for a reader. After the spliced text the fence continues with the same phantom commands as the user guide (`bash scripts/inventory-check.sh`, `bash scripts/patch-apply.sh ...`), which this variant does not deliver. Expected: the fence contains only real commands (or the section explains there are none and points at the patch-engineer agent), and the policy appears as prose in its proper place. Observed: every instance inherits the splice; co-security repaired its own copy locally and that repair is now unregistered divergence.'
+  affected_paths:
+    - docs/co-security.context.md
+  identity_source: cwd
+  repro: 'Open the template''s docs/co-security.context.md at the `### Patch Deployment Quick Reference` heading: the fenced block''s first lines are `## Computational Integrity` and its paragraph, followed by `---` and then bash commands that reference non-existent scripts.'
+  triage: ready
+  flagged: false
+  triage_reasons:
+    - info:in_last_delivery docs/co-security.context.md=true
+  dedupe_key: ebe1ef1d5eb0f4cc3dfc9c7429e1e1282ccec48790d91d50680eee2dff642395
+  duplicates:
+    - project: co-security
+      at: 2026-12-08T22:45:59.833+09:00
