@@ -1,8 +1,6 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-08T00:53:21.806Z
-**Generated**: 2026-12-08T01:00:11.769Z
-**Generated**: 2026-12-08T00:47:06.967Z
+**Generated**: 2026-12-08T01:50:29.517Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -138,8 +136,8 @@
 | detect-backport.ts | 1.0.0 | scripts/detect-backport.ts | child_process, crypto, fs, path |
 | dev-sync.ts | 1.64.1 | scripts/dev-sync.ts | bun, crypto, fs, path |
 | dispatch-parallel.ts | 1.1.2 | scripts/dispatch-parallel.ts | N/A |
-| dispatch-serial.ts | 1.1.3 | scripts/dispatch-serial.ts | url |
-| dispatch.ts | 1.1.1 | scripts/dispatch.ts | path |
+| dispatch-serial.ts | 1.2.0 | scripts/dispatch-serial.ts | fs, path, url |
+| dispatch.ts | 1.2.0 | scripts/dispatch.ts | fs, path |
 | ensure-github-repo.ts | 1.0.0 | scripts/ensure-github-repo.ts | child_process, fs, path |
 | evidence-backport-scan.ts | 1.4.0 | scripts/evidence-backport-scan.ts | child_process, fs, path |
 | external-deps.ts | 1.2.0 | scripts/external-deps.ts | child_process, fs, path |

@@ -369,9 +369,17 @@ anywhere in the index must resolve — missing targets WARN with a count (Check 
 ### Multi-Agent Orchestration Scripts (Bun / TypeScript)
 
 #### `dispatch.ts`
-**Purpose**: Single-agent dispatch wrapper. Spawns one agent with a given prompt and
-waits for completion.
-**Usage**: `bun scripts/dispatch.ts parallel --dry-run [--task "desc:role:task[:priority]"]` or `bun scripts/dispatch.ts serial --dry-run [--pipeline file.ts]`
+**Purpose**: Dispatch CLI router. `parallel` fans read-only tasks out; `serial`
+plans and sequences a pipeline. Serial phases have no host Agent bridge in a CLI
+process — `--dry-run` is the only serial mode that completes; any other serial
+run exits 3 with the named cause.
+**Usage**: `bun scripts/dispatch.ts parallel --dry-run [--task "desc:role:task[:priority]"]` or `bun scripts/dispatch.ts serial --dry-run [--no-pipeline | --pipeline file.ts]`
+
+`--pipeline <file.ts>` must be a repository-relative TypeScript module exporting
+an array as `default` or `pipeline`; anything else is rejected before any work
+with the rejected value and accepted shape printed (exit 2). `--no-pipeline`
+and `--pipeline -` use the built-in default pipeline. Exit codes: 0 success,
+1 task failure, 2 invalid arguments, 3 no host Agent executor.
 
 #### `dispatch-parallel.ts`
 **Purpose**: Parallel multi-agent dispatch. Spawns multiple agents simultaneously and
@@ -379,9 +387,11 @@ collects results when all complete.
 **Usage**: `bun scripts/dispatch-parallel.ts --dry-run [--task "desc:role:task[:priority]"]`
 
 #### `dispatch-serial.ts`
-**Purpose**: Serial multi-agent dispatch. Chains agents sequentially, passing each
-agent's output as input to the next.
-**Usage**: `bun scripts/dispatch-serial.ts --dry-run [--pipeline file.ts]`
+**Purpose**: Serial multi-agent dispatch. Plans and sequences a pipeline with
+dependency tracking. Cannot invoke the host Agent tool (no bridge in a bun
+process, no executor callback): `--dry-run` completes with exit 0, any other run
+exits 3 with the documented cause before a phase is attempted.
+**Usage**: `bun scripts/dispatch-serial.ts --dry-run [--no-pipeline | --pipeline file.ts]`
 
 #### `retry-handler.ts`
 **Purpose**: Wraps any dispatch call with retry logic (configurable attempts, backoff).
