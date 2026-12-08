@@ -37,13 +37,30 @@ description: >-
   PR touches only scripts/skill-session-review.ts, its unit test and the design
   record. Not before the wave that follows the current merge train, so the
   delivery is one deliberate pass rather than a scattered hotfix.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-07T16:14:10.081+09:00'
 history:
   - at: '2026-12-07T16:14:10.081+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-08T09:16:48.872+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-08T09:16:48.902+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-08T09:16:48.929+09:00'
+    from: review
+    to: done
+result: >-
+  Delivered to all 16 fleet projects via per-project PRs; byte-identical copy
+  verified on each origin/main. co-learning landed via PR #72 after its
+  test-isolation fix in PR #73.
 error: null
 fingerprint: sha256:614cbf930da123e131b4046c06692fa86cd07f4ced4eb7e10414ad6a58957049
+evidence:
+  - >-
+    per-member origin/main sha256 comparison
+    (templates/common/scripts/lib/spec-record-gates.ts = eb18b25e…) → 16/16
+    members match
