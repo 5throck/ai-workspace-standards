@@ -8471,8 +8471,8 @@
         "templates/co-safety/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 5,
-        "last_used": "2026-12-08"
+        "sessions": 6,
+        "last_used": "2026-12-09"
       }
     },
     {
@@ -8612,8 +8612,8 @@
       "name": "security-audit",
       "scope": "co-security",
       "capability": "security-audit",
-      "content_hash": "d0a399554626f79e",
-      "version": "1.1.0",
+      "content_hash": "455ea5d5ab7f8104",
+      "version": "1.2.0",
       "mirrors": [
         "templates/co-security/skills/security-audit/SKILL.md"
       ]
@@ -8651,8 +8651,8 @@
       "name": "verify-authorization",
       "scope": "co-security",
       "capability": "verify-authorization",
-      "content_hash": "bb03d579ce02de95",
-      "version": "1.1.0",
+      "content_hash": "bdf7b0e93cc875ec",
+      "version": "1.2.0",
       "mirrors": [
         "templates/co-security/skills/verify-authorization/SKILL.md"
       ]
@@ -8951,8 +8951,8 @@
         "templates/common/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 5,
-        "last_used": "2026-12-08"
+        "sessions": 6,
+        "last_used": "2026-12-09"
       }
     },
     {
@@ -9643,8 +9643,8 @@
         ".hermes/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 5,
-        "last_used": "2026-12-08"
+        "sessions": 6,
+        "last_used": "2026-12-09"
       }
     },
     {
@@ -31813,6 +31813,26 @@
         "field": "relates_to",
         "index": 1
       }
+    },
+    {
+      "type": "follows",
+      "from": "skill:co-security/security-audit",
+      "to": "skill:co-security/verify-authorization",
+      "source": "relates_to",
+      "extra": {
+        "note": "hard gate — full audit / pen-test mode requires verify-authorization PASS before dispatch"
+      },
+      "provenance": {
+        "file": "templates/co-security/skills/security-audit/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-security/security-audit",
+      "to": "skill:co-security/verify-authorization",
+      "source": "prose"
     },
     {
       "type": "used_by",

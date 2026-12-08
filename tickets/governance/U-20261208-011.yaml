@@ -3,14 +3,31 @@ id: U-20261208-011
 kind: manual
 title: Upstream request from co-security
 priority: normal
-status: backlog
+status: done
 attempts: 0
-created_at: 2026-12-08T23:17:10.433+09:00
+created_at: '2026-12-08T23:17:10.433+09:00'
 history:
-  - at: 2026-12-08T23:17:10.433+09:00
+  - at: '2026-12-08T23:17:10.433+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T08:35:25.546+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T08:35:25.546+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T08:35:25.546+09:00'
+    from: review
+    to: done
+result: >-
+  Template skills/verify-authorization/SKILL.md now carries metadata {type:
+  process, triggers: [verify authorization, authorization check, authorization
+  scope]}, so the hard gate is reachable by trigger phrase. Version 1.1.0→1.2.0,
+  last_reviewed 2026-12-09; all 5 platform mirrors, the variant SKILLS.md and
+  the root variant-exclusive registry were synced, the generated lifecycle
+  record was regenerated, and the skill graph regenerated. bun scripts/audit.ts
+  exit 0; validate-skills/verify-skills and validate-templates --variant
+  co-security report 0 errors.
 error: null
 fingerprint: sha256:398b5b6dd14d10b68b551d3282fadeea6a760776e1fd605e2baa75be67dfa33d
 upstream:
@@ -20,11 +37,24 @@ upstream:
   source: project/co-security
   trust: untrusted
   suspected_layer: L2
-  symptom: 'The template skills/verify-authorization/SKILL.md has no metadata block, so the skill declares no type and no triggers. The co-security copy adds metadata: {type: process, triggers: [verify authorization, authorization check, authorization scope]}. Without the block the hard authorization gate is discoverable only by explicit name and does not surface when an operator or agent phrases the request by intent, which is exactly the moment the gate exists to catch. Expected: every variant ships the trigger block so the gate skill is reachable by trigger phrase. Observed: no metadata block in the template copy; the project had to add it locally.'
+  symptom: >-
+    The template skills/verify-authorization/SKILL.md has no metadata block, so
+    the skill declares no type and no triggers. The co-security copy adds
+    metadata: {type: process, triggers: [verify authorization, authorization
+    check, authorization scope]}. Without the block the hard authorization gate
+    is discoverable only by explicit name and does not surface when an operator
+    or agent phrases the request by intent, which is exactly the moment the gate
+    exists to catch. Expected: every variant ships the trigger block so the gate
+    skill is reachable by trigger phrase. Observed: no metadata block in the
+    template copy; the project had to add it locally.
   affected_paths:
     - skills/verify-authorization/SKILL.md
   identity_source: cwd
-  repro: 'Diff templates/co-security/skills/verify-authorization/SKILL.md against Projects/co-security/skills/verify-authorization/SKILL.md: the project adds a 6-line metadata block (type process, 3 triggers); template frontmatter has relates_to only.'
+  repro: >-
+    Diff templates/co-security/skills/verify-authorization/SKILL.md against
+    Projects/co-security/skills/verify-authorization/SKILL.md: the project adds
+    a 6-line metadata block (type process, 3 triggers); template frontmatter has
+    relates_to only.
   triage: inbox
   flagged: false
   triage_reasons:
@@ -33,4 +63,18 @@ upstream:
   dedupe_key: 6d83bea61065bbd885bd509104c303bfd0af3bd7a4cfb445096583a5857dd468
   duplicates:
     - project: co-security
-      at: 2026-12-08T23:17:10.433+09:00
+      at: '2026-12-08T23:17:10.433+09:00'
+  resolution:
+    outcome: fixed
+    template_version: unreleased
+    summary: >-
+      Template skills/verify-authorization/SKILL.md now carries metadata {type:
+      process, triggers: [verify authorization, authorization check,
+      authorization scope]}, so the hard gate is reachable by trigger phrase.
+      Version 1.1.0→1.2.0, last_reviewed 2026-12-09; all 5 platform mirrors, the
+      variant SKILLS.md and the root variant-exclusive registry were synced, the
+      generated lifecycle record was regenerated, and the skill graph
+      regenerated. bun scripts/audit.ts exit 0; validate-skills/verify-skills
+      and validate-templates --variant co-security report 0 errors.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded

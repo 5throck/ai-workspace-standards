@@ -5,12 +5,22 @@ title: Upstream request from co-security
 priority: normal
 status: waiting
 attempts: 0
-created_at: 2026-12-08T23:09:26.709+09:00
+created_at: '2026-12-08T23:09:26.709+09:00'
 history:
-  - at: 2026-12-08T23:09:26.709+09:00
+  - at: '2026-12-08T23:09:26.709+09:00'
     from: null
     to: waiting
-result: null
+  - at: '2026-12-09T08:35:12.517+09:00'
+    from: waiting
+    to: waiting
+result: >-
+  Triage verdict (2026-12-09): valid, substantive engine change — not
+  mechanical. Per-FILE LOCAL-PATCH compliance lets one marker certify ~398
+  changed lines (AGENTS.md: 3 markers / 39 EVOLVED + 11 TEMPLATE_AHEAD blocks);
+  .claude/settings.json is absent from the delivery manifest; the .gemini graft
+  check sees only graft-era entries. Scoped next action: design + implement
+  per-divergent-block compliance accounting in upgrade-project's local-patch
+  scan and manifest-coverage for .claude/.gemini settings, with unit tests.
 error: null
 fingerprint: sha256:5aa158853eb649b0c3b594b064a279255f042ce9ca5c8b315c050d8ad49e80a2
 upstream:
@@ -20,11 +30,30 @@ upstream:
   source: project/co-security
   trust: untrusted
   suspected_layer: L1
-  symptom: 'Local-patch compliance is checked per FILE, so a file with one marker certifies hundreds of unmarked changed lines. co-security''s drift audit found AGENTS.md is the only file in the registered bucket, carrying three LOCAL-PATCH markers over a 398-line divergence that the delivery engine itself split into 39 EVOLVED_REGION and 11 TEMPLATE_AHEAD_REGION blocks: roughly 94 percent of the file is unmapped while any file-count check reports compliance. Two related blind spots from the same audit: .claude/settings.json is absent from the delivery manifest entirely, and .gemini/settings.json is reported clean by a check that only looks for graft-era entries although it diverges by 17 lines of deny-list hardening. Expected: compliance measured per divergent block (and per delivered path present in the manifest), so a marker cannot launder an unmarked region and an undelivered path cannot hide. Observed: file-level counting certifies a repository whose divergent regions are almost entirely unregistered.'
+  symptom: >-
+    Local-patch compliance is checked per FILE, so a file with one marker
+    certifies hundreds of unmarked changed lines. co-security's drift audit
+    found AGENTS.md is the only file in the registered bucket, carrying three
+    LOCAL-PATCH markers over a 398-line divergence that the delivery engine
+    itself split into 39 EVOLVED_REGION and 11 TEMPLATE_AHEAD_REGION blocks:
+    roughly 94 percent of the file is unmapped while any file-count check
+    reports compliance. Two related blind spots from the same audit:
+    .claude/settings.json is absent from the delivery manifest entirely, and
+    .gemini/settings.json is reported clean by a check that only looks for
+    graft-era entries although it diverges by 17 lines of deny-list hardening.
+    Expected: compliance measured per divergent block (and per delivered path
+    present in the manifest), so a marker cannot launder an unmarked region and
+    an undelivered path cannot hide. Observed: file-level counting certifies a
+    repository whose divergent regions are almost entirely unregistered.
   affected_paths:
     - scripts/upgrade-project.ts
   identity_source: cwd
-  repro: 'Run the drift comparison on co-security and count markers per file versus changed lines per file: AGENTS.md carries 3 markers and 398 changed lines. Then check the delivery manifest for .claude/settings.json (absent) and run the graft check on .gemini/settings.json (reports clean while the file diverges).'
+  repro: >-
+    Run the drift comparison on co-security and count markers per file versus
+    changed lines per file: AGENTS.md carries 3 markers and 398 changed lines.
+    Then check the delivery manifest for .claude/settings.json (absent) and run
+    the graft check on .gemini/settings.json (reports clean while the file
+    diverges).
   triage: ready
   flagged: false
   triage_reasons:
@@ -33,4 +62,4 @@ upstream:
   dedupe_key: 972030e60d960612ad9646937c9cc6b4183adaf6eb5363e0b1a387a0c69fcde2
   duplicates:
     - project: co-security
-      at: 2026-12-08T23:09:26.709+09:00
+      at: '2026-12-08T23:09:26.709+09:00'

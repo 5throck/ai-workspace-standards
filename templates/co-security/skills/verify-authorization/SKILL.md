@@ -5,14 +5,20 @@ description: >
   Hard gate: confirms a signed authorization document exists and contains all required fields
   before allowing any Phase 1+ (recon, exploitation, patching) activity to proceed.
   BLOCKS work if authorization is missing or incomplete.
-version: 1.1.0
-last_reviewed: 2026-11-02
+version: 1.2.0
+last_reviewed: 2026-12-09
 status: active
 owner: pm
 prerequisites: engagement scoping complete — docs/scope.md must exist
 relates_to:
   - skill: stride-threat-matrix
     type: follows
+metadata:
+  type: process
+  triggers:
+    - verify authorization
+    - authorization check
+    - authorization scope
 ---
 
 # 🔒 Skill: verify-authorization

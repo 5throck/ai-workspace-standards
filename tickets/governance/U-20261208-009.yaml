@@ -3,14 +3,26 @@ id: U-20261208-009
 kind: manual
 title: Upstream request from co-security
 priority: normal
-status: waiting
+status: done
 attempts: 0
-created_at: 2026-12-08T23:17:00.694+09:00
+created_at: '2026-12-08T23:17:00.694+09:00'
 history:
-  - at: 2026-12-08T23:17:00.694+09:00
+  - at: '2026-12-08T23:17:00.694+09:00'
     from: null
     to: waiting
-result: null
+  - at: '2026-12-09T08:34:46.264+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T08:34:56.721+09:00'
+    from: review
+    to: done
+result: >-
+  Template DG-AUTH-01 authorization gate promoted from narrative-only to the
+  machine-checked form (scripts/verify-authorization-gate.ts,
+  exit-0-at-dispatch, 24h-fresh hash-pinned window). Evidence: #2509 merged
+  12408b7 (template carries the machine-checked gate + _output-types
+  authorization_registry); #267 merged 1a46289 applied it to co-security and
+  removed the resolved marker; validate-variant-readiness co-security READY.
 error: null
 fingerprint: sha256:bc4bc8889fd0c56b31298b551dd178790107cd4d8b97838855618a6dda9187a0
 upstream:
@@ -20,11 +32,28 @@ upstream:
   source: project/co-security
   trust: untrusted
   suspected_layer: L2
-  symptom: 'The template DG-AUTH-01 gate in decisions/gates.yaml is narrative only: it says the verify-authorization skill must return PASS, with generic inputs (authorization_record, engagement_scope). The co-security project rewrote the same gate as machine-checked: title names scripts/verify-authorization-gate.ts and the PM-run/upstream-follow-up-B caveat, inputs are concrete paths (docs/authorization.md, docs/scope.md, docs/authorization-registry.md), and the first criterion is an executable check (gate script exits 0 at dispatch time, 24h-fresh, hash-pinned, window-bounded). Every other security variant therefore ships an unenforceable version of the same gate and must re-derive the machine-checked wording. Expected: the variant ships the machine-checked criteria so the gate is enforceable out of the box. Observed: generic prose only.'
+  symptom: >-
+    The template DG-AUTH-01 gate in decisions/gates.yaml is narrative only: it
+    says the verify-authorization skill must return PASS, with generic inputs
+    (authorization_record, engagement_scope). The co-security project rewrote
+    the same gate as machine-checked: title names
+    scripts/verify-authorization-gate.ts and the PM-run/upstream-follow-up-B
+    caveat, inputs are concrete paths (docs/authorization.md, docs/scope.md,
+    docs/authorization-registry.md), and the first criterion is an executable
+    check (gate script exits 0 at dispatch time, 24h-fresh, hash-pinned,
+    window-bounded). Every other security variant therefore ships an
+    unenforceable version of the same gate and must re-derive the
+    machine-checked wording. Expected: the variant ships the machine-checked
+    criteria so the gate is enforceable out of the box. Observed: generic prose
+    only.
   affected_paths:
     - decisions/gates.yaml
   identity_source: cwd
-  repro: 'Diff templates/co-security/decisions/gates.yaml against Projects/co-security/decisions/gates.yaml: DG-AUTH-01 differs by title, inputs and the first criterion; the project version references scripts/verify-authorization-gate.ts and the 24h freshness contract.'
+  repro: >-
+    Diff templates/co-security/decisions/gates.yaml against
+    Projects/co-security/decisions/gates.yaml: DG-AUTH-01 differs by title,
+    inputs and the first criterion; the project version references
+    scripts/verify-authorization-gate.ts and the 24h freshness contract.
   triage: ready
   flagged: false
   triage_reasons:
@@ -32,4 +61,16 @@ upstream:
   dedupe_key: f6eea36f997a0f4cbdacc102ed0b1326c92aa34be41a538e8e83bce44a5cfff0
   duplicates:
     - project: co-security
-      at: 2026-12-08T23:17:00.694+09:00
+      at: '2026-12-08T23:17:00.694+09:00'
+  resolution:
+    outcome: fixed
+    template_version: unreleased
+    summary: >-
+      Template DG-AUTH-01 authorization gate promoted from narrative-only to the
+      machine-checked form (scripts/verify-authorization-gate.ts,
+      exit-0-at-dispatch, 24h-fresh hash-pinned window). Evidence: #2509 merged
+      12408b7 (template carries the machine-checked gate + _output-types
+      authorization_registry); #267 merged 1a46289 applied it to co-security and
+      removed the resolved marker; validate-variant-readiness co-security READY.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded

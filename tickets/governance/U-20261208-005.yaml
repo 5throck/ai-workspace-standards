@@ -5,12 +5,24 @@ title: Upstream request from co-security
 priority: normal
 status: waiting
 attempts: 0
-created_at: 2026-12-08T22:45:59.833+09:00
+created_at: '2026-12-08T22:45:59.833+09:00'
 history:
-  - at: 2026-12-08T22:45:59.833+09:00
+  - at: '2026-12-08T22:45:59.833+09:00'
     from: null
     to: waiting
-result: null
+  - at: '2026-12-09T08:35:04.675+09:00'
+    from: waiting
+    to: waiting
+result: >-
+  Fence-splice check (2026-12-09): NOT present in the template — the bash fence
+  closes (parity 3/3) before ## Computational Integrity, so the policy renders
+  as prose; the project copy is clean (prose policy, no phantom commands).
+  Remaining template defect: the same section still ships phantom bash
+  scripts/inventory-check.sh and bash scripts/patch-apply.sh commands plus
+  ansible/ claims with no explanation (context.md lines 24, 157-160, 215-226);
+  that content is also one of U-20261208-004's remaining sites. D3 fence-aware
+  parser fix (#2508) prevents recurrence at upgrade. Next: port the project's
+  repaired section under U-004; nothing ported here.
 error: null
 fingerprint: sha256:8c5a41baa242497c62a54c4f27ab0aca8818a8fb0c280396c68079a79584dc0a
 upstream:
@@ -20,11 +32,27 @@ upstream:
   source: project/co-security
   trust: untrusted
   suspected_layer: L2
-  symptom: 'The variant template''s docs/co-security.context.md ships a corrupted `### Patch Deployment Quick Reference` section: the opening ```bash fence contains the entire `## Computational Integrity` policy (heading, paragraph and a `---`), so the policy renders as code and the code block is unbalanced for a reader. After the spliced text the fence continues with the same phantom commands as the user guide (`bash scripts/inventory-check.sh`, `bash scripts/patch-apply.sh ...`), which this variant does not deliver. Expected: the fence contains only real commands (or the section explains there are none and points at the patch-engineer agent), and the policy appears as prose in its proper place. Observed: every instance inherits the splice; co-security repaired its own copy locally and that repair is now unregistered divergence.'
+  symptom: >-
+    The variant template's docs/co-security.context.md ships a corrupted `###
+    Patch Deployment Quick Reference` section: the opening ```bash fence
+    contains the entire `## Computational Integrity` policy (heading, paragraph
+    and a `---`), so the policy renders as code and the code block is unbalanced
+    for a reader. After the spliced text the fence continues with the same
+    phantom commands as the user guide (`bash scripts/inventory-check.sh`, `bash
+    scripts/patch-apply.sh ...`), which this variant does not deliver. Expected:
+    the fence contains only real commands (or the section explains there are
+    none and points at the patch-engineer agent), and the policy appears as
+    prose in its proper place. Observed: every instance inherits the splice;
+    co-security repaired its own copy locally and that repair is now
+    unregistered divergence.
   affected_paths:
     - docs/co-security.context.md
   identity_source: cwd
-  repro: 'Open the template''s docs/co-security.context.md at the `### Patch Deployment Quick Reference` heading: the fenced block''s first lines are `## Computational Integrity` and its paragraph, followed by `---` and then bash commands that reference non-existent scripts.'
+  repro: >-
+    Open the template's docs/co-security.context.md at the `### Patch Deployment
+    Quick Reference` heading: the fenced block's first lines are `##
+    Computational Integrity` and its paragraph, followed by `---` and then bash
+    commands that reference non-existent scripts.
   triage: ready
   flagged: false
   triage_reasons:
@@ -32,4 +60,4 @@ upstream:
   dedupe_key: ebe1ef1d5eb0f4cc3dfc9c7429e1e1282ccec48790d91d50680eee2dff642395
   duplicates:
     - project: co-security
-      at: 2026-12-08T22:45:59.833+09:00
+      at: '2026-12-08T22:45:59.833+09:00'

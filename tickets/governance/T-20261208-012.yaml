@@ -13,11 +13,10 @@ description: >-
   time as the T-20261208-010 attempt) and was never on origin/main. That
   attempt's abandoned id reservation was pruned from origin, and the record is
   filed as T-20261208-012 because T-20261208-011 had already landed when it was
-  re-created. Pointers only:
-  authorization AUTH-2026-CO-NEWBIZ-2 (valid to 2026-12-21), assessment request
-  3c0f1a19, original engagement 37ff0dbe, retest engagement f43702dc. Locations
-  and reproduction detail remain in the assessment service and are not
-  reproduced here.
+  re-created. Pointers only: authorization AUTH-2026-CO-NEWBIZ-2 (valid to
+  2026-12-21), assessment request 3c0f1a19, original engagement 37ff0dbe, retest
+  engagement f43702dc. Locations and reproduction detail remain in the
+  assessment service and are not reproduced here.
 
 
   Item 1 - share-link lookup rate limiting (report-only; measured, not a
@@ -66,6 +65,15 @@ history:
   - at: '2026-12-08T22:42:00.355+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T08:35:19.200+09:00'
+    from: backlog
+    to: backlog
+result: >-
+  Triage note (2026-12-09): item 1 recorded as a measurement artefact, not a
+  limiter defect — GET /api/share/<ULID> answers HTTP 200 by contract and
+  signals throttling in the body (meta.access: throttled first at request 61,
+  identical at origin and edge). No code change for item 1. Item 2
+  (account-lockout test access) stays open as a test-access request; ticket not
+  closed.
 error: null
 fingerprint: sha256:836d173a08ba7f953f1b4a6f3deec3e558995fb007a49e1a18bc6082e2dceebe
