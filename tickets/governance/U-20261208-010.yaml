@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: U-20261208-010
+kind: manual
+title: Upstream request from co-security
+priority: normal
+status: waiting
+attempts: 0
+created_at: 2026-12-08T23:17:10.405+09:00
+history:
+  - at: 2026-12-08T23:17:10.405+09:00
+    from: null
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:ea2f2cc915c27111fc4741f571ed5de8e672c68be422d9f32808a53aed6db00a
+upstream:
+  project: co-security
+  variant: co-security
+  template_version: 0.33.0
+  source: project/co-security
+  trust: untrusted
+  suspected_layer: L2
+  symptom: 'The template skills/security-audit/SKILL.md carries no relates_to entry tying the skill to the verify-authorization gate, so full-audit and pen-test dispatch is not gated by authorization anywhere outside co-security. The project copy adds a relates_to entry (skill verify-authorization, type follows, note: hard gate, full audit / pen-test mode requires verify-authorization PASS before dispatch) plus one matching sentence in Operating modes. The same project edit also removed the template frontmatter line audit_exception: vendored-upstream-structure, which records why the vendored file does not follow the 5-section template; the project copy now neither follows the structure nor declares the exception. Expected: the template skill links the authorization gate in relates_to and keeps the audit_exception line. Observed: gate link absent upstream and the exception record lost in the project copy.'
+  affected_paths:
+    - skills/security-audit/SKILL.md
+  identity_source: cwd
+  repro: 'Diff templates/co-security/skills/security-audit/SKILL.md against Projects/co-security/skills/security-audit/SKILL.md: +3 lines of relates_to and an extended Operating modes sentence, -1 audit_exception line.'
+  triage: ready
+  flagged: false
+  triage_reasons:
+    - info:in_last_delivery skills/security-audit/SKILL.md=false
+  dedupe_key: aeed01904a6ec270aa7c95ce4b596a170a6d69c77c3bf038fb5d2169d26bb25c
+  duplicates:
+    - project: co-security
+      at: 2026-12-08T23:17:10.405+09:00
