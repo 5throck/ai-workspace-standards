@@ -1,0 +1,64 @@
+schemaVersion: 1
+id: T-20261208-008
+kind: manual
+title: >-
+  merge-gate default allowlist rejects every dependabot PR (both login
+  spellings)
+priority: normal
+description: >-
+  Defect observed live 2026-12-08: merge-gate.ts v1.5.0's default author
+  allowlist carried only the GraphQL spelling dependabot[bot] (line 1135), while
+  gh pr view --json author returns the REST login app/dependabot, so the author
+  arm refused every dependabot PR with author_not_allowlisted:app/dependabot.
+  Adding only that spelling moved the refusal to the commit-author
+  (foreign-ride) arm as foreign_ride_commit:dependabot[bot], because commit
+  author logins keep the GraphQL spelling. Both arms consume the same
+  lower-cased allowlist Set, so BOTH spellings must be present. Every dependabot
+  PR therefore needed a manual --allow-author, defeating the default. Fix:
+  DEFAULT_BOT_AUTHORS = [dependabot[bot], app/dependabot] pushed into the
+  existing allowlist (merge-gate v1.5.1, L0+L1 byte-identical). Tests pin GREEN
+  and BILLING_WALL for author=app/dependabot + commit=dependabot[bot], plus an
+  unrelated-bot negative at both arms.
+status: done
+attempts: 0
+created_at: '2026-12-08T12:39:39.732+09:00'
+history:
+  - at: '2026-12-08T12:39:39.732+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-08T12:39:44.977+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-08T12:39:45.011+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-08T12:41:02.579+09:00'
+    from: running
+    to: review
+  - at: '2026-12-08T12:41:02.613+09:00'
+    from: review
+    to: done
+result: >-
+  merge-gate.ts v1.5.1 (L0 + templates/common byte-identical): default bot
+  allowlist is DEFAULT_BOT_AUTHORS = [dependabot[bot], app/dependabot], pushed
+  into the one lower-cased Set both the author arm and the commit-author arm
+  already compare. No verdict arm changed; unrelated bots still refuse at both
+  arms.
+error: null
+fingerprint: sha256:698682dfc8cf769bb88cb3bcf82019edf1dff9e9539ba612d4eca06ae44cc836
+evidence:
+  - >-
+    bun test tests/unit/merge-gate.test.ts -> 79 pass / 0 fail (4 new cells:
+    default-set both spellings, GREEN for author app/dependabot + commit
+    dependabot[bot], BILLING_WALL same shape, unrelated bot refused at both
+    arms; existing dependabot foreign-ride cell kept)
+  - >-
+    bun scripts/audit.ts -> all checks passed; bun scripts/typecheck.ts -> 0
+    errors; bun scripts/verify-scripts.ts --verify -> 331 scripts verified
+    (warnings pre-existing)
+  - >-
+    live co-hr #56 (author app/dependabot, commit dependabot[bot]): reasons
+    [pr_state_MERGED], no author_not_allowlisted/foreign_ride_commit; OPEN-state
+    diagnostic on the same real API JSON -> reasons
+    [protected_path:.github/workflows/**,
+    protected_path_file:.github/workflows/ci.yml], both author arms accepted

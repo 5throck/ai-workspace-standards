@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.5.0
+ * @version 1.5.1
+ * v1.5.1 (2026-12-08, U-20261208-001 follow-up — observed live on dependabot PRs across the fleet): the default author allowlist carried only the GraphQL spelling `dependabot[bot]`, but `gh pr view --json author` reports the REST login `app/dependabot`, so every dependabot PR was refused `author_not_allowlisted:app/dependabot`; adding only that spelling then moved the refusal to the commit-author arm as `foreign_ride_commit:dependabot[bot]` (commit logins keep the GraphQL spelling). The default bot set (`DEFAULT_BOT_AUTHORS`) now carries BOTH spellings and the CLI pushes them into the same lower-cased allowlist that both arms already compare, so a dependabot PR reaches the normal verdict arms (GREEN / BILLING_WALL) with no `--allow-author`. An unrelated bot login still refuses at both arms. No verdict arm, resolution rule, or exit-code contract changed.
  * v1.5.0 (2026-12-08, U-20261208-001 — upstream co-security #240/#247/#248/#249): the `memory/YYYY-MM-DD.md` carve-out admits a purely additive own-branch block spread across MULTIPLE hunks. When `origin/main` is merged mid-run, git reshapes one appended block across hunks (it aligns identical section lines inside the block with lines already on the base), so the v1.1.x one-contiguous-hunk assumption refused the pipeline's own artifact with `not_single_hunk` even though the whole diff was additive EOF content. The new joined predicate runs only after the per-run classification fails and only for a multi-hunk file: every hunk must be purely additive (no `-` line, old side untouched — a removal or a modified line still refuses) and the added lines, read in file order, must form exactly ONE own-branch block (own marker first after leading blanks/one `---`, exactly one session marker, exactly one `## Session Summary`, no `---` closing the block early, and an added `---` terminator when the block is interior). A foreign marker, a second block, any removal, or an unparseable shape still refuses with the unchanged vocabulary; single-hunk behaviour and every other verdict arm are untouched. Root cause of the markerless variant is fixed in dev-sync 1.65.0 (the rich-block skip path now emits the marker).
  * v1.4.0 (2026-12-08, T-20261207-021 — spec docs/designs/2026-12-07-merge-gate-fleet-config-design.md §Standalone ruling): the missing-config refusal now names the shape it failed on and the exact escape. A standalone scaffolded checkout ships no protected-path floor by design (the SSOT is L0-only and protects workspace authority files, not project files), so `protected_paths_config_missing` is the intended contract, not a bug: the refusal now says `standalone_checkout:no_project_floor`, points at `--protected-paths <path>` (or authoring `<project>/docs/protected-paths.json`), and states the consequence — no merge under the billing wall until a readable floor is supplied. A `Projects/*` member whose workspace-root SSOT is missing, and an unreadable explicit override, get shape-specific escapes too. No verdict, resolution, or env-skip change.
  * v1.3.0 (2026-12-07, T-20261207-010 — ADR-0105 Decision 2 Amendment 2026-12-07 §5, spec docs/designs/2026-12-07-protected-path-memory-carveout-design.md §Amendment 2026-12-07b): the carve-out admits the two remaining MACHINE-WRITTEN additive shapes and refuses the one that rewrites landed history. (a) `memory/skill-review/YYYY-MM-DD.md` is admitted when the diff is purely additive and the added block is the generator's own block — heading `# Skill Session Review — <file date>` plus the `scripts/skill-session-review.ts vX.Y.Z` attribution line and a `## Summary` section (step 3.96c writes this file append-only). (b) `--fix-structure` separator repairs are admitted when the diff adds nothing but `---` lines, each immediately before a `## Session Summary` heading, with no other line changed. A file may carry both shapes at once (the live PR shape: a repair in an early hunk and the branch's own appended block at EOF). The same-branch BLOCK REPLACEMENT stays held, on evidence: `gh pr diff` is a merge-base diff, so a removal inside a dated log can only touch content that already exists on the base branch — a landed block (last 200 first-parent merges: 0 PRs removed their own marker, 21 removed a foreign one). Admitting it would let an agent rewrite landed session history in a PR it merges itself. Fail-closed throughout: a foreign session marker inside the additions refuses, an unclassifiable added run refuses, and every rule from v1.2.0 is unchanged.
@@ -173,6 +174,15 @@ export type GateResult = {
 const BILLING_RE = /recent account payments have failed|spending limit needs to be increased/i;
 const FAIL_CONCLUSIONS = new Set(["failure", "timed_out", "cancelled", "action_required", "stale"]);
 const OK_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
+
+/**
+ * Bot accounts whose REST and GraphQL spellings differ. `gh pr view --json author`
+ * reports the REST login (`app/dependabot`), while commit author logins carry the
+ * GraphQL spelling (`dependabot[bot]`). The allowlist is compared lower-cased on
+ * both the author arm and the commit-author arm, so BOTH spellings must be present
+ * or the default refuses one arm or the other.
+ */
+export const DEFAULT_BOT_AUTHORS: readonly string[] = ["dependabot[bot]", "app/dependabot"];
 
 /** True when the annotation text is the account-level billing-wall message. */
 export function isBillingAnnotation(message: string | undefined | null): boolean {
@@ -1132,7 +1142,7 @@ function main(): void {
     } catch {
       /* fixture/offline mode — caller must pass --allow-author */
     }
-    allowedAuthors.push("dependabot[bot]");
+    allowedAuthors.push(...DEFAULT_BOT_AUTHORS);
   }
   const cap = Number(flags.cap?.[0] ?? "16");
   const wallCount = Number(flags["wall-count"]?.[0] ?? "0");

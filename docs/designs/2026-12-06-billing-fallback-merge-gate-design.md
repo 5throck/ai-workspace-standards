@@ -3,7 +3,7 @@
 - **Spec ID:** `2026-12-06-billing-fallback-merge-gate-design`
 - **Status:** Implemented
 - **Date:** 2026-12-06
-- **Amended:** 2026-12-06 — Amendment 2026-12-06b: needs-dependent skipped job shape (`merge-gate.ts` v1.0.3)
+- **Amended:** 2026-12-06 — Amendment 2026-12-06b: needs-dependent skipped job shape (`merge-gate.ts` v1.0.3); 2026-12-08 — Amendment 2026-12-08: both dependabot login spellings in the default allowlist (`merge-gate.ts` v1.5.1)
 - **Scope:** L0 merge gate + sync skill + batch-runner prompt; delivered to L1 (`templates/common`) and fleet projects; live fleet upgrade separately gated
 - **Related:** `docs/adr/0105-unified-batch-runner.md` (Decision 3 re-authorization); `docs/decisions/DEC-20261206-01.md`; `docs/designs/2026-11-12-unified-batch-runner-design.md`; `docs/designs/2026-11-07-external-deps-standard-design.md`; `T-20261110-008`, `DEC-20261110-03`
 
@@ -24,7 +24,7 @@ This design closes the gap with a **verdict-only** gate, `scripts/merge-gate.ts`
 3. **Started-and-failed is real red.** Any check run that started and concluded `failure`, `timed_out`, `cancelled`, `action_required`, or `stale` refuses the merge, even when billing evidence exists.
 4. **Battery exit codes are the verdict.** On wall evidence the gate runs `scripts/battery.ts` and refuses on any non-zero exit. Output text is evidence, never the verdict (2026-11-19 false-green precedent).
 5. **Account scope is caller-confirmed.** The account-level diagnosis is tracked once per run (`T-20261110-008`), not re-diagnosed per PR. The caller must pass `--account-scope-confirmed`; without it the gate refuses.
-6. **Author allowlist and fork refusal.** The PR author and every commit author must be in the allowlist (default: repository owner + `dependabot[bot]`, extendable with `--allow-author`). A fork PR is never eligible.
+6. **Author allowlist and fork refusal.** The PR author and every commit author must be in the allowlist (default: repository owner + both dependabot login spellings, `dependabot[bot]` (GraphQL / commit authors) and `app/dependabot` (REST / `gh pr view --json author`), extendable with `--allow-author`). A fork PR is never eligible.
 7. **Cap.** `--wall-count` and `--cap` (default 16) refuse beyond the per-night limit.
 8. **Secrets scan on the merge pathspec.** With `--secrets-scan`, the gate runs `.github/gitleaks-full.toml` over `origin/main..<sha>` and refuses if the config is missing or the scan fails.
 9. **External-deps verify.** When the PR touches `external-deps.json` or `external/`, the gate runs `bun scripts/external-deps.ts verify` and refuses on failure.
@@ -119,3 +119,47 @@ The steps clause is byte-identical.
 **Tests.** `tests/unit/merge-gate.test.ts` — 5 new cases (live mixed shape, undefined runner id, steps void the wall, live 5-check `BILLING_WALL`, started-not-started refusal inside the live shape); 30 total, all green.
 
 **Live verification.** `bun scripts/merge-gate.ts --repo 5throck/co-consult --pr 162 … --account-scope-confirmed --wall-count 0 --cap 16 --json` → `BILLING_WALL`, exit 0, wall `CI` with 5 never-started jobs including `Unit Tests (os)`, compensation battery 3/3 exit 0. (co-deck #289 had already merged by the time of the run; #287/#113/#238 are now CONFLICTING, so #162 — same 5-job shape — carried the live check.)
+
+## Amendment 2026-12-08 — both dependabot login spellings (`merge-gate.ts` v1.5.1)
+
+**Trigger.** Requirement 6's default allowlist carried only the GraphQL spelling
+`dependabot[bot]`, but the two arms of the gate read the same bot through
+different API surfaces: `gh pr view --json author` returns the REST login
+`app/dependabot` for the author arm, while commit author logins carry the GraphQL
+spelling `dependabot[bot]` for the commit-author (foreign-ride) arm. Every
+dependabot PR therefore refused with `author_not_allowlisted:app/dependabot`; adding
+only that spelling moved the refusal to `foreign_ride_commit:dependabot[bot]`.
+Observed live on 2026-12-08: both refusals in sequence, so each dependabot PR
+needed a manual `--allow-author` — defeating the default entirely.
+
+**Amendment.** The default bot set is one exported constant,
+`DEFAULT_BOT_AUTHORS = ["dependabot[bot]", "app/dependabot"]`, and the CLI pushes
+both spellings into the same lower-cased allowlist that both arms already compare
+(`main()`: `allowedAuthors.push(...DEFAULT_BOT_AUTHORS)`). There is no second
+comparison path: the author arm and the commit-author arm consume the identical
+`Set`. An explicit `--allow-author` still replaces the default set, unchanged.
+
+**No verdict rule changes.** No arm, resolution rule, cap, or exit code changed;
+only the contents of the default allowlist. An unrelated bot login (`renovate[bot]`)
+still refuses at both arms.
+
+**Acceptance criteria added.**
+
+- AC-13: the default set contains both `dependabot[bot]` and `app/dependabot`.
+- AC-14: a PR whose `author.login` is `app/dependabot` and whose commit author is
+  `dependabot[bot]` reaches `GREEN` (green checks) and `BILLING_WALL` (wall
+  fixture), and never reports `author_not_allowlisted` or `foreign_ride_commit`.
+- AC-15: an unrelated bot login still refuses at the author arm and, when only the
+  commit author is foreign, at the commit-author arm.
+- AC-16: `scripts/merge-gate.ts` and `templates/common/scripts/merge-gate.ts`
+  remain byte-identical at v1.5.1.
+
+**Tests.** `tests/unit/merge-gate.test.ts` — the pre-existing foreign-ride refusal
+(allowlist without dependabot) is kept, and 4 cases are added: both spellings in
+the default set, GREEN, BILLING_WALL, and the unrelated-bot negative at both arms;
+79 tests, all green.
+
+**Live verification.** `bun scripts/merge-gate.ts --repo 5throck/co-hr --pr 56 …`
+(merged dependabot PR, author `app/dependabot`, commit `dependabot[bot]`) no longer
+reports `author_not_allowlisted`; it reaches `pr_state_MERGED`, the expected verdict
+for an already-merged PR.
