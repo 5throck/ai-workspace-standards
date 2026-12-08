@@ -1,4 +1,8 @@
-// @version 1.65.0
+// @version 1.65.1
+// v1.65.1 (2026-12-08, U-20261208-001 follow-up): the landed-block guard builds
+//          its git object spec with POSIX separators — a Windows `path.join`
+//          separator made `git show HEAD:memory\\2026-...md` miss, so a landed
+//          markerless block read as unlanded and was adopted (Windows CI B-T7b).
 // v1.65.0 (2026-12-08, U-20261208-001 — upstream co-security #240/#247/#248/#249):
 //          the rich-block skip path now EMITS THE MARKER. Step 2's legacy
 //          exact-subject skip matched a hand-written ("rich") session block that
@@ -1416,9 +1420,12 @@ async function landedMemoryContent(file: string): Promise<string> {
     // Offline / no remote: fall back to HEAD below.
   }
   refs.push("HEAD");
+  // git pathspecs are always POSIX — a Windows `path.join` separator would make
+  // `git show HEAD:memory\2026-...md` miss and read as "not landed" (B-T7b).
+  const gitPath = file.replace(/\\/g, "/");
   for (const ref of refs) {
     try {
-      const spec = `${ref}:${file}`;
+      const spec = `${ref}:${gitPath}`;
       const shown = await $`git show ${spec}`.quiet().nothrow();
       if (shown.exitCode === 0) return shown.stdout.toString();
     } catch {

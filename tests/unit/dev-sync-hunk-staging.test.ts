@@ -112,7 +112,7 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // guard — pin moved.
     // v1.65.0 (2026-12-08, U-20261208-001): the rich-block skip path emits the
     // session marker (adoption) — pin moved.
-    expect(src).toMatch(/@version 1\.65\.0/);
+    expect(src).toMatch(/@version 1\.65\.1/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });

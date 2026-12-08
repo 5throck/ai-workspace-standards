@@ -543,7 +543,8 @@ describe('dev-sync 1.50.0 B2: branch-keyed session-block replace (step-2 memory 
     expect(run.exitCode).toBe(0);
     const content = readDayLog(repo);
     // The landed bytes survive verbatim and the run appends its own marked block.
-    expect(content.startsWith(landed)).toBe(true);
+    // Normalize CRLF: a Windows checkout may convert the committed bytes.
+    expect(content.replace(/\r\n/g, "\n").startsWith(landed)).toBe(true);
     expect(countHeadings(content, '## Session Summary')).toBe(2);
     expect(content).toContain('<!-- dev-sync:session branch=feature/alpha -->');
     expect(run.stdout).toContain('legacy same-subject skip NOT applied');
