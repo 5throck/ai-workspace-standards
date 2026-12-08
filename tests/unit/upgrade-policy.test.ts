@@ -58,6 +58,8 @@ import {
   DECISION_SEVERITY_CONTRACT,
   isDeliveryPolicy,
   isExtendsStub,
+  isKnownTopDir,
+  deliverableCommonAssetDirs,
   mergeSettingsData,
   mergeSettingsJson,
   resolveClaim,
@@ -573,5 +575,48 @@ describe('upgrade-policy tombstoneGuard (U-20261028-001 D2/D3)', () => {
   test('severity contract rows (D3): TOMBSTONED=ERROR, TOMBSTONED_SKIP=INFO', () => {
     expect(DECISION_SEVERITY_CONTRACT.TOMBSTONED).toBe('ERROR');
     expect(DECISION_SEVERITY_CONTRACT.TOMBSTONED_SKIP).toBe('INFO');
+  });
+});
+
+// ── Defect 2 (design 2026-12-09-fleet-delivery-integrity): templates/common
+// top-level asset dirs are delivered by the VARIANT ASSET DIRS pass.
+describe('deliverableCommonAssetDirs — common-dir enumeration (Defect 2)', () => {
+  const SKIP = new Set(['agents', 'skills', 'scripts', 'docs', 'memory', 'node_modules', '.git', '.github']);
+
+  test('common dirs outside KNOWN_TOP_DIRS are delivered (schemas, decisions, governance, process)', () => {
+    const out = deliverableCommonAssetDirs(
+      ['agents', 'skills', 'scripts', 'docs', 'procedures', 'memory', 'schemas', 'decisions', 'governance', 'process'],
+      [],
+      SKIP,
+    );
+    expect(out).toEqual(['schemas', 'decisions', 'governance', 'process']);
+  });
+
+  test('a variant template dir of the same name wins (no common shadow)', () => {
+    const out = deliverableCommonAssetDirs(['schemas', 'decisions'], ['schemas'], SKIP);
+    expect(out).toEqual(['decisions']);
+  });
+
+  test('KNOWN_TOP_DIRS content is never enumerated (no double delivery)', () => {
+    for (const name of ['agents', 'skills', 'scripts', 'docs', 'procedures', '.claude', '.gemini', '.codex', 'memory']) {
+      expect(isKnownTopDir(name)).toBe(true);
+      expect(deliverableCommonAssetDirs([name], [], new Set())).toEqual([]);
+    }
+    // a caller-supplied exclusion also drops the name
+    expect(deliverableCommonAssetDirs(['schemas'], [], new Set(['schemas']))).toEqual([]);
+    // procedures can never slip through even if the caller's skip set is empty
+    expect(deliverableCommonAssetDirs(['procedures'], [], new Set())).toEqual([]);
+  });
+
+  test('every enumerated common dir resolves to the VARIANT ASSET DIRS delivery channel', () => {
+    for (const name of deliverableCommonAssetDirs(['schemas', 'decisions', 'governance', 'process'], [], SKIP)) {
+      const claim = resolveClaim(`${name}/_file.md`, VARIANT);
+      expect(claim.pass).toBe(VARIANT_ASSET_DIRS_PASS);
+      expect(claim.policy).toBe('SYNC');
+    }
+  });
+
+  test('COMMON_DIR_DELIVERY carries INFO severity', () => {
+    expect(DECISION_SEVERITY_CONTRACT.COMMON_DIR_DELIVERY).toBe('INFO');
   });
 });

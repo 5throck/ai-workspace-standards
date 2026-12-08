@@ -4,9 +4,9 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.137.0
+- **Version**: 1.138.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-07 (v1.137.0 country-scoped skill lifecycle records: the TEMPLATE TREE SYNC WORKSPACE claim gates docs/lifecycle/skills/<name>.md with its pruned skill — no re-seed, no TOMBSTONE row, one loud SKIP line; manifest-declared skills keep the record)
+- **Last Updated**: 2026-12-09 (v1.138.0 fleet delivery integrity: post-merge base-section seeding, template-authored-section KEEP in commonization, fence-aware heading parsing, dry-run parity, BASE_SECTION_SEEDED honesty check, templates/common asset-dir delivery)
 
 ## Description
 
@@ -16,6 +16,8 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 `scripts/SCRIPTS.md` registry row.
 
 ## Phase History
+
+- **1.138.0** (2026-12-09, T-20261209-001 — design docs/designs/2026-12-09-fleet-delivery-integrity-design.md): FLEET DELIVERY INTEGRITY. (D1/F1) the DOCS_MERGE base-section seeder runs on the POST-merge content and `finalMerged` latches on a seed-only change (the pre-merge input plus `finalContent = seed.content` discarded every restamped managed block in the same write). (D2/F3) CONTEXT_COMMONIZATION never auto-removes a section the variant template authors in its base region — `KEEP (template-authored section)`, threshold unchanged. (F4) dry-run classifies the post-seed content so its REMOVE/KEEP verdicts match the apply run. (F5) a post-pass BASE_SECTION_SEEDED honesty check re-reads every claimed heading from the delivered file (CONFLICT/ERROR + non-zero exit when absent). (Defect 2) VARIANT ASSET DIRS also enumerates templates/common top-level dirs outside KNOWN_TOP_DIRS (schemas/, decisions/, governance/, process/), variant dirs winning on name collision, `.trail` in the pass skip set, one COMMON_DIR_DELIVERY (INFO) row per directory. lib/managed-block-merge.ts v1.9.0, lib/upgrade-policy.ts v1.65.0, lib/fleet.ts v1.4.0.
 
 - **1.137.0** (2026-12-07, T-20261207-023 — spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): COUNTRY-SCOPED SKILL LIFECYCLE RECORDS — the TEMPLATE TREE SYNC WORKSPACE claim withholds docs/lifecycle/skills/<name>.md before the tombstone guard for a registry country mismatch (never re-seeds, never emits a TOMBSTONE row, one loud SKIP line per record naming skill + country, INFO decision row); variant.json skill_manifest.variant_specific keeps the record; registry read hoisted and shared with the prune pass; lib/country-scoped-skill-records.ts v1.0.0; tests/unit/upgrade-country-skill-records.test.ts (3) + tests/unit/country-scoped-skill-records.test.ts (7).
 - **1.136.0** (2026-12-07, T-20261207-020 — spec docs/designs/2026-12-07-fleet-worktree-exclusion-design.md §8): two cheap P5 exit/framing defects. (A) The PROJECT_KEEP_STALE abort printed a bare verdict line per stale keep with no framing and no "project files were not modified" assurance; it now prints an ERROR summary naming the count and the `--keep-review <path>=<hash>` re-review command, then the same pre-stash refusal + no-write assurance the other refusal paths print (apply mode with a v3 manifest names the appended decision rows as the only write). (B) The declined missing-template-version.txt prompt printed a bare `Aborted.` and exited 0 — a success-shaped failure; it now exits 1 with the reason and the same assurance. Verdicts, plan counters, and dry-run wording unchanged; `--yes` unaffected.

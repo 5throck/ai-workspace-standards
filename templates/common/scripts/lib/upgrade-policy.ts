@@ -1,4 +1,13 @@
-// @version 1.64.1
+// @version 1.65.0
+// v1.65.0 (2026-12-09, T-20261209-001 — design
+//          docs/designs/2026-12-09-fleet-delivery-integrity-design.md Defect 2):
+//          deliverableCommonAssetDirs() + isKnownTopDir() — the pure enumeration
+//          behind upgrade-project's VARIANT ASSET DIRS extension for
+//          templates/common top-level asset dirs (schemas/, decisions/,
+//          governance/, process/). A variant dir of the same name wins; a
+//          KNOWN_TOP_DIRS name or a caller-excluded name is dropped. Also
+//          COMMON_DIR_DELIVERY (INFO) joins DecisionVerdict +
+//          DECISION_SEVERITY_CONTRACT — the row naming a common-dir delivery.
 // v1.64.1 (2026-12-07, ADR-0114 renumber): citation-only update — the Orca ADR moved from 0113 to 0114 when a different ADR-0113 landed on main first; no behavior change.
 // v1.64.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
 //          §13.3 — ADR-0114): SCHEMA_TEMPLATE_AUTHORITATIVE_KEYS gains
@@ -842,6 +851,39 @@ const KNOWN_TOP_DIRS = new Set([
   "memory",
   "node_modules",
 ]);
+
+/** True when a top-level directory name is owned by a dedicated pass (so the generic
+ *  VARIANT ASSET DIRS enumerator must not claim it). Exported for the upgrade engine's
+ *  templates/common enumeration (2026-12-09-fleet-delivery-integrity Defect 2). */
+export function isKnownTopDir(name: string): boolean {
+  return KNOWN_TOP_DIRS.has(name);
+}
+
+/**
+ * templates/common top-level asset directories the VARIANT ASSET DIRS pass must ALSO
+ * deliver (2026-12-09-fleet-delivery-integrity Defect 2). The pass historically
+ * enumerated only `templates/<variant>` top-level dirs, so common-owned dirs outside
+ * KNOWN_TOP_DIRS (schemas/, decisions/, governance/, process/) were delivered by NOBODY:
+ * not TEMPLATE TREE SYNC (they are not under docs/), not VARIANT ASSET DIRS (not
+ * enumerated).
+ *
+ * Rules, in priority order:
+ *  - a VARIANT template dir of the same name wins (`variantDirNames` exclusion) — the
+ *    variant owns the shape and the common copy must not shadow it;
+ *  - a KNOWN_TOP_DIRS name is excluded — a dedicated pass owns that content;
+ *  - a name in `exclude` (the engine's VARIANT_ASSET_DIR_SKIP set) is excluded.
+ * Per-file pass-identity filtering (resolveClaim) still gates every delivered file, so
+ * e.g. procedures/** can never slip through even if this list were wrong.
+ * Pure; input order preserved (callers sort for stable output).
+ */
+export function deliverableCommonAssetDirs(
+  commonDirNames: readonly string[],
+  variantDirNames: readonly string[],
+  exclude: ReadonlySet<string>,
+): string[] {
+  const variantSet = new Set(variantDirNames);
+  return commonDirNames.filter((name) => !variantSet.has(name) && !KNOWN_TOP_DIRS.has(name) && !exclude.has(name));
+}
 
 function underDir(rel: string, dir: string): boolean {
   return rel === dir || rel.startsWith(`${dir}/`);
@@ -1892,10 +1934,17 @@ export type DecisionVerdict =
   | "STUB_SHAPE_CONVERSION"
   | "PROJECT_DIVERGENCE_ACCEPTED"
   | "PROJECT_KEEP_STALE"
-  | "PROJECT_KEEP_REVOKED";
+  | "PROJECT_KEEP_REVOKED"
+  // Fleet-delivery integrity (2026-12-09, T-20261209-001, design
+  // docs/designs/2026-12-09-fleet-delivery-integrity-design.md Defect 2): a
+  // templates/common top-level asset directory (outside KNOWN_TOP_DIRS, so no
+  // dedicated pass claims it) was enumerated by the VARIANT ASSET DIRS pass —
+  // the row names the directory so the delivery channel is auditable.
+  | "COMMON_DIR_DELIVERY";
 
 export const DECISION_SEVERITY_CONTRACT: Record<DecisionVerdict, DecisionSeverity> = {
   BASE_SECTION_SEEDED: "INFO",
+  COMMON_DIR_DELIVERY: "INFO",
   NEW: "INFO",
   UPDATE: "INFO",
   ADOPT: "INFO",

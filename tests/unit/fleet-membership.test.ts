@@ -21,25 +21,36 @@ import {
   fleetExclusions,
   isFleetMember,
   isFleetProjectPath,
+  isGitCheckoutDir,
   isLinkedWorktree,
   linkedWorktreeReason,
   listFleetProjects,
   loadFleetRegistry,
+  skippedFleetDirs,
   skippedLinkedWorktrees,
   validateFleetRegistryPayload,
 } from '../../scripts/lib/fleet.ts';
 
 function makeWorkspace(opts?: {
+  /** Ordinary checkouts: a Projects/<name> dir whose `.git` is a DIRECTORY (v1.4.0:
+   *  the ONLY shape that is a fleet member). */
   projects?: string[];
   files?: string[];
   registry?: string;
   /** Linked-worktree husks: a Projects/<name> dir whose `.git` is a FILE. */
   worktrees?: string[];
-  /** Ordinary checkouts: a Projects/<name> dir whose `.git` is a DIRECTORY. */
+  /** Explicit `.git`-DIRECTORY checkouts (a subset of `projects` when both are given). */
   gitDirs?: string[];
+  /** `.git`-less husks (v1.4.0): a Projects/<name> dir with NO `.git` at all. */
+  noGit?: string[];
 }): string {
   const root = mkdtempSync(join(tmpdir(), 'fleet-membership-'));
-  for (const p of opts?.projects ?? []) mkdirSync(join(root, 'Projects', p), { recursive: true });
+  // v1.4.0: a `projects` fixture IS an independent checkout — give it a `.git`
+  // DIRECTORY (the only shape that is a fleet member). Use `noGit` for a husk.
+  for (const p of opts?.projects ?? []) {
+    mkdirSync(join(root, 'Projects', p, '.git'), { recursive: true });
+    writeFileSync(join(root, 'Projects', p, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+  }
   for (const wt of opts?.worktrees ?? []) {
     mkdirSync(join(root, 'Projects', wt), { recursive: true });
     writeFileSync(
@@ -51,6 +62,7 @@ function makeWorkspace(opts?: {
     mkdirSync(join(root, 'Projects', gd, '.git'), { recursive: true });
     writeFileSync(join(root, 'Projects', gd, '.git', 'HEAD'), 'ref: refs/heads/main\n');
   }
+  for (const ng of opts?.noGit ?? []) mkdirSync(join(root, 'Projects', ng), { recursive: true });
   for (const f of opts?.files ?? []) {
     mkdirSync(join(root, 'Projects'), { recursive: true });
     writeFileSync(join(root, 'Projects', f), 'plain file, not a directory');
@@ -233,15 +245,21 @@ describe('linked-worktree exclusion (T-20261207-020, spec 2026-12-07-fleet-workt
     }
   });
 
-  test('(b) a normal member is still admitted — .git DIRECTORY or no .git at all', () => {
-    const root = makeWorkspace({ projects: ['co-plain', 'co-real'], gitDirs: ['co-real'] });
+  test('(b) a member is an independent checkout — .git DIRECTORY; a .git-less husk is skipped and reported', () => {
+    const root = makeWorkspace({ projects: ['co-real'], noGit: ['co-husk'] });
     try {
-      expect(isLinkedWorktree(join(root, 'Projects', 'co-real'))).toBe(false);
-      expect(isLinkedWorktree(join(root, 'Projects', 'co-plain'))).toBe(false);
-      expect(listFleetProjects(root)).toEqual(['Projects/co-plain', 'Projects/co-real']);
-      expect(skippedLinkedWorktrees(root)).toEqual([]);
+      expect(isGitCheckoutDir(join(root, 'Projects', 'co-real'))).toBe(true);
+      expect(isGitCheckoutDir(join(root, 'Projects', 'co-husk'))).toBe(false);
+      expect(listFleetProjects(root)).toEqual(['Projects/co-real']);
+      const skips = skippedFleetDirs(root);
+      expect(skips.map((s) => s.id)).toEqual(['co-husk']);
+      expect(skips[0]?.kind).toBe('no-git');
+      expect(skips[0]?.reason).toContain('not a git checkout');
+      expect(skippedLinkedWorktrees(root)).toEqual([]); // a husk is not a worktree skip
+      // the path-form write guard agrees: a .git-less / non-existent path is never a member path
       expect(isFleetProjectPath(join(root, 'Projects', 'co-real'), root)).toBe(true);
-      expect(isFleetProjectPath(join(root, 'Projects', 'co-plain'), root)).toBe(true);
+      expect(isFleetProjectPath(join(root, 'Projects', 'co-husk'), root)).toBe(false);
+      expect(isFleetProjectPath(join(root, 'Projects', 'does-not-exist'), root)).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -287,7 +305,7 @@ describe('linked-worktree exclusion (T-20261207-020, spec 2026-12-07-fleet-workt
   });
 
   test('a `.git` file that is not a gitdir pointer is still structurally a linked worktree (unreadable target)', () => {
-    const root = makeWorkspace({ projects: ['co-odd'] });
+    const root = makeWorkspace({ noGit: ['co-odd'] });
     try {
       writeFileSync(join(root, 'Projects', 'co-odd', '.git'), 'nonsense\n');
       expect(isLinkedWorktree(join(root, 'Projects', 'co-odd'))).toBe(true);
@@ -299,8 +317,54 @@ describe('linked-worktree exclusion (T-20261207-020, spec 2026-12-07-fleet-workt
   });
 });
 
-describe('isFleetProjectPath (path-form guard for B-class tools, §6)', () => {
-  test('absolute path and repo-relative path of a member → true', () => {
+describe('fleet member = independent git checkout (v1.4.0, design 2026-12-09-fleet-delivery-integrity D3)', () => {
+  const PHANTOM = 'co-security-worktrees';
+
+  test('three shapes: `.git` DIRECTORY admits, `.git` FILE skips (worktree), NO `.git` skips (husk) — all reported', () => {
+    const root = makeWorkspace({ projects: ['co-real'], worktrees: ['co-real-wt'], noGit: [PHANTOM] });
+    try {
+      expect(isGitCheckoutDir(join(root, 'Projects', 'co-real'))).toBe(true);
+      expect(isLinkedWorktree(join(root, 'Projects', 'co-real-wt'))).toBe(true);
+      expect(isGitCheckoutDir(join(root, 'Projects', PHANTOM))).toBe(false);
+
+      // the phantom husk no longer inflates the fleet
+      expect(listFleetProjects(root)).toEqual(['Projects/co-real']);
+
+      // both rejects are REPORTED, each with its kind and its structural proof
+      const skips = skippedFleetDirs(root);
+      expect(skips.map((s) => `${s.path}:${s.kind}`)).toEqual([
+        `Projects/co-real-wt:linked-worktree`,
+        `Projects/${PHANTOM}:no-git`,
+      ]);
+      expect(skips[1]!.reason).toContain('not a git checkout');
+
+      // skippedLinkedWorktrees keeps its v1.3.0 contract (worktree skips only)
+      expect(skippedLinkedWorktrees(root).map((s) => s.id)).toEqual(['co-real-wt']);
+
+      // the write-side guard agrees with the list for every shape
+      expect(isFleetProjectPath(join(root, 'Projects', 'co-real'), root)).toBe(true);
+      expect(isFleetProjectPath(join(root, 'Projects', 'co-real-wt'), root)).toBe(false);
+      expect(isFleetProjectPath(join(root, 'Projects', PHANTOM), root)).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('a submodule-shaped `.git` FILE is a linked worktree skip, not a husk', () => {
+    const root = makeWorkspace({ noGit: ['co-sub'] });
+    try {
+      writeFileSync(join(root, 'Projects', 'co-sub', '.git'), 'gitdir: ../co-parent/.git/modules/co-sub\n');
+      const skips = skippedFleetDirs(root);
+      expect(skips).toHaveLength(1);
+      expect(skips[0]!.kind).toBe('linked-worktree');
+      expect(listFleetProjects(root)).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('isFleetProjectPath (path-form guard for B-class tools, §6)', () => {  test('absolute path and repo-relative path of a member → true', () => {
     const root = makeWorkspace({ projects: ['co-real', 'co-excluded-tool'], registry: VALID_REGISTRY });
     try {
       expect(isFleetProjectPath(join(root, 'Projects', 'co-real'), root)).toBe(true);
