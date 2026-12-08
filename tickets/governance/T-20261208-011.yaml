@@ -1,0 +1,45 @@
+schemaVersion: 1
+id: T-20261208-011
+kind: manual
+title: >-
+  co-newbiz: the documented 5 s read timeout is not observable through the
+  deployed ingress
+priority: normal
+hub: co-develop
+delegation:
+  requesting_project: co-security
+  parent_ticket: T-20261208-007
+description: >-
+  Follow-up observation (O-1) from the 2026-12-08 bounded retest of
+  T-20261208-006 and T-20261208-007, against the deployed build (co-newbiz PR
+  #1058, merge c9cb8e69, deployed 2026-12-08). Detail and evidence remain in the
+  assessment service and are not reproduced here.
+
+
+  Observed: the 5 s read timeout documented in
+  app/web-next/lib/public-route-guards.ts (DEFAULT_READ_TIMEOUT_MS = 5_000,
+  intended to return 408 request_timeout) is not observable through the deployed
+  ingress (next start). A request declaring Content-Length: 500 and sending 13
+  bytes received no bytes within 7 s; on half-close the Node HTTP layer returned
+  a bare 400. There was no hang and no 5xx.
+
+
+  Apparent cause: the body is materialized before handler dispatch, so the
+  guard's timer never runs against a stalled client and the 408 path does not
+  fire.
+
+
+  Acceptance, either path: (a) the 408 guard is proven reachable in production,
+  with the trigger documented; or (b) the guard and the documentation are
+  corrected to describe what actually happens, including what, if anything,
+  bounds a stalled body.
+status: backlog
+attempts: 0
+created_at: '2026-12-08T22:27:22.759+09:00'
+history:
+  - at: '2026-12-08T22:27:22.759+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:549b975083a0aad768dcdd107388dbe3e1304e64aa6c570c1f3d2f750339b2db
