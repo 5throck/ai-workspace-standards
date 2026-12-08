@@ -1947,3 +1947,13 @@ CLAUDE.md 경계 #2("게이트 승인과 투자 결정은 사람이 한다")를 
 `memory/meeting-2026-08-22-rag-formalization-review.md`가 기록한 F8 항목에 따르면 파일럿 011-014조차 `project_policy_pin` 백필 누락으로 분류 미비 하드블록 상태였다 — 정상 게이트 진행조차 못한 상태였다.
 
 **결론**: 축 C(딜 검토)가 파일럿 다수(002~004, 011~014)로 실행 중인 것은 맞지만, 이는 현재 AI 1차·2차 검토까지만 실질적으로 작동하고 있다는 뜻이며, 3단 검토의 마지막 단계인 "사람 최종 승인"은 저장 메커니즘이 있어도 한 번도 실제로 채워진 적이 없다. §0의 "검토 체계: 3단"이라는 확정 요약은 **설계·시스템 구현 목표로는 유효**하지만, **실무 가동 실적으로는 아직 검증되지 않았다**는 점을 이 부록으로 명시한다. co-newbiz 저장소에서 (a) `analysis_task` 행을 생성·갱신하는 API/UI 경로 구현, (b) human-final 승인이 실제로 최소 1건 기록될 때까지는 축 C의 "실제 딜 검토 수행" 주장을 AI 검토 단계로 한정해 서술할 것을 권고한다.
+
+## 21. 승격 상태 — 보류 (2026-12-08 오너 지시)
+
+§10 위치 표는 "신규 variant Phase A → `Projects/co-newbiz/`"를 전제한다. 그 Phase B(변형 템플릿 승격)는 **실행되지 않았으며, 오너 지시로 보류 상태다.**
+
+- **판정**: co-newbiz는 **승격되지 않은 Phase A L3 프로토타입**으로 유지한다. `templates/co-newbiz/`는 **존재하지 않는 것이 설계상 정상**이며, 만들지 않는다.
+- **근거(프로젝트에 이미 기록됨)**: `variant.json`의 `promotionHold.hold = true` (사유: "Variant promotion requires explicit user permission (standing directive, 2026-08-29). Readiness gates being green is not an approval."), `phaseAComplete: false`, `PROMOTION_CHECKLIST.md` 머리말의 ⛔ PROMOTION HOLD.
+- **`template-version.txt`의 `variant=co-newbiz`**: `scripts/create-l3-scaffold.ts`가 쓴 정상 산출물이다. 이 값을 지우거나 바꾸지 않는다.
+- **워크스페이스 무결성 발견**: "declares variant=co-newbiz but templates/co-newbiz does not exist"는 **결함이 아니라 설계상 예상되는 상태**다. 판정 기록: `docs/designs/2026-12-07-stable-operational-readiness-design.md` §"Recorded workspace finding — expected by design". 거버넌스 기록: T-20261207-022.
+- **재개 조건**: 오너가 명시적으로 승인하고 `PROMOTION_CHECKLIST.md` 조건을 충족한 뒤 `l3-to-variant-pipeline.ts`를 실행할 때. 준비도 게이트 green은 승인으로 간주하지 않는다.
