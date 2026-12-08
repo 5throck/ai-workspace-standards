@@ -5157,6 +5157,16 @@
       "review_notes": "Readiness gate measured 8 PASS / 0 FAIL after the doc set (before: 1/7); restore test performed on a copy of data.bak-20261111-070547-pre-v4v5 (integrity ok, users.db 3->4, registry.db 0->5, downgrade guard refused); audit and typecheck green"
     },
     {
+      "id": "2026-12-08-generic-fanout-adjudication-design",
+      "title": "generic fanout adjudication design",
+      "file": "docs/designs/2026-12-08-generic-fanout-adjudication-design.md",
+      "status": "implemented",
+      "source": "architect",
+      "created": "2026-12-08",
+      "last_updated": "2026-12-08",
+      "review_notes": "T-20261207-019 adjudicated reject; decision recorded, no code change, audit/typecheck/verify-scripts green"
+    },
+    {
       "id": "2026-12-08-governance-record-fixes-design",
       "title": "governance record fixes design",
       "file": "docs/designs/2026-12-08-governance-record-fixes-design.md",
