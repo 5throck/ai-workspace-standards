@@ -1,0 +1,56 @@
+schemaVersion: 1
+id: T-20261208-007
+kind: manual
+title: >-
+  co-newbiz: follow-up on trusted-edge identity, malformed-encoding 5xx and
+  error-response headers
+priority: high
+hub: co-develop
+delegation:
+  requesting_project: co-security
+description: >-
+  Follow-up to T-20261208-006 (co-newbiz web assessment remediation), filed
+  after the co-security retest on 2026-12-08. Source: assessment request
+  3c0f1a19, original engagement 37ff0dbe, retest engagement f43702dc-…,
+  authorization AUTH-2026-CO-NEWBIZ-2 (valid to 2026-12-21). Detail and evidence
+  stay in the assessment service and are deliberately not reproduced here.
+
+
+  Outcome of the retest: five findings verified fixed (security headers,
+  framing, request bounds, version disclosure, non-string JSON input). Three
+  remain open and one new condition was observed.
+
+
+  Remaining work, in priority order:
+
+  1. Trusted-edge client identity is honoured on header presence alone. The
+  forwarding-header vector is closed, but the trusted-edge header itself is not
+  authenticated, so a forged value still yields a fresh rate-limit and lockout
+  bucket. Requested: verify the trusted header actually came from the edge (for
+  example an edge-only network path or an edge-authenticated marker) rather than
+  trusting presence; state which mechanism you chose and what it fails closed
+  to.
+
+  2. Malformed percent-encodings on a public dynamic route still produce a
+  server error instead of a 4xx.
+
+  3. Error responses (including server errors) carry none of the security-header
+  baseline.
+
+
+  Acceptance: each item fixed with a regression test or explicitly risk-accepted
+  with the rationale recorded; the retest must show that a forged trusted-edge
+  header cannot obtain a fresh limiter bucket, that malformed encodings return
+  4xx, and that error responses carry the same header baseline. co-security
+  re-runs a bounded retest after deploy; findings close only against a passing
+  retest.
+status: backlog
+attempts: 0
+created_at: '2026-12-08T11:57:18.661+09:00'
+history:
+  - at: '2026-12-08T11:57:18.661+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:6f11ed2dfd907a054d365e718fac8085a238016c5c08790000753e801df88638
