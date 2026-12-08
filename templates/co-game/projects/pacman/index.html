@@ -7,7 +7,19 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <canvas id="game-canvas" width="448" height="496"></canvas>
+    <canvas
+      id="game-canvas"
+      width="448"
+      height="496"
+      tabindex="0"
+      role="application"
+      aria-label="Pac-Man game board"
+      aria-describedby="game-instructions"
+    ></canvas>
+    <p id="game-instructions" class="sr-only">
+      Pac-Man. Arrow keys move. P pauses and resumes. Enter starts the game.
+    </p>
+    <div id="a11y-announcer" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
