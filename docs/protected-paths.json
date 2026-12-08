@@ -32,7 +32,7 @@
     "pathPattern": "memory/YYYY-MM-DD.md",
     "requiredShape": {
       "purelyAdditive": "no removed lines, no file deletion, no rename",
-      "appendOnly": "one contiguous added block: at end of file, or mid-file only when the block ends with its own --- separator (no block fusion)",
+      "appendOnly": "one own-branch added block: at end of file, or mid-file only when the block ends with its own --- separator (no block fusion). It may be spread across several hunks when every hunk is purely additive (a mid-run main merge reshapes one appended block by aligning identical section lines); the added lines must still join into exactly one own-branch block (merge-gate v1.5.0, U-20261208-001)",
       "ownBranchMarker": "first content line is <!-- dev-sync:session branch=<PR head ref> -->",
       "sessionSummary": "the added block contains a ## Session Summary heading",
       "oneBlockPerBranchPerDay": "a second own-branch block in the same diff refuses"
