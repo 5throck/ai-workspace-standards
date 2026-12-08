@@ -32,7 +32,13 @@ import {
 } from "../../scripts/skill-session-review.ts";
 import { evaluateSkillReviewAppend, parseUnifiedDiff } from "../../scripts/merge-gate.ts";
 
-const DATE = "2026-12-07";
+// The fixture date must be the date the script itself reads (its local clock) —
+// `renderMarkdown` stamps the H1 and the branch marker with the current local
+// date, so a hardcoded date turns this file into a time bomb: every assertion
+// that compares generated output against DATE fails from the next day onward
+// (observed 2026-12-08 00:29Z: "keeps the generated-block header first" and the
+// merge-gate carve-out case went red with no code change involved).
+const DATE = new Date().toLocaleDateString("en-CA");
 const SCRIPT = resolve(import.meta.dir, "../../scripts/skill-session-review.ts");
 
 /** Minimal block shape: H1 first (carve-out requirement), marker inside, one entry. */
