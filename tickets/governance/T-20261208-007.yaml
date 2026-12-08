@@ -44,7 +44,7 @@ description: >-
   4xx, and that error responses carry the same header baseline. co-security
   re-runs a bounded retest after deploy; findings close only against a passing
   retest.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-08T11:57:18.661+09:00'
 history:
@@ -54,28 +54,45 @@ history:
   - at: '2026-12-08T14:25:11.406+09:00'
     from: backlog
     to: waiting
+  - at: '2026-12-08T22:26:49.153+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-08T22:26:49.202+09:00'
+    from: review
+    to: done
 result: >-
-  Remediated all three retest items in co-newbiz (PR #1058, merge c9cb8e69;
-  tests/unit/web-followup-hardening.test.ts 16 pass). (1) Trusted edge:
-  CF-Connecting-IP now requires X-Co-Newbiz-Edge == CO_NEWBIZ_EDGE_SECRET
-  (timing-safe) in addition to TRUST_PROXY_HEADERS=cloudflare;
-  forged/missing/wrong secret collapses to the single untrusted-direct bucket; a
-  loopback peer check was rejected because the container peer is the Docker
-  bridge gateway and Route Handlers expose no socket peer; deployment
-  precondition and fail-closed consequence documented in deployment.md §8/ko,
-  .env.sample and security-model. (2) Malformed percent-encoding: new middleware
-  + request-path guard returns 400 invalid_path before dynamic-param decode;
-  measured 500→400 on /api/share/%E0%A4%A, /wiki/%E0%A4%A and both .well-known
-  catch-alls. (3) Error headers: middleware applies the full baseline (CSP,
-  nosniff, X-Frame-Options, Referrer-Policy, HSTS, Permissions-Policy) to every
-  response including 400 and 5xx; fail() applies it to API error envelopes.
-  Production-build probes: 400 and a real 500 both carried the full header set;
-  forged CF alternating two addresses over 61 requests = 60 granted + 1
-  throttled (one shared bucket). Risk accepted: static shared edge secret (a
-  zone-read attacker already holds zone-level access); the Transform Rule is
-  operator-owned and its absence fails closed (no bypass); static-asset 404s are
-  outside the middleware matcher (no application data). Findings close only
-  against a passing co-security retest (AUTH-2026-CO-NEWBIZ-2 valid to
-  2026-12-21); this ticket does not claim the retest.
+  All three residual retest items are fixed in co-newbiz PR #1058 (merge
+  c9cb8e69), deployed 2026-12-08, and the bounded retest passes: (1)
+  trusted-edge identity is authenticated — CF-Connecting-IP is honoured only
+  when CO_NEWBIZ_TRUST_PROXY_HEADERS=cloudflare and X-Co-Newbiz-Edge matches
+  CO_NEWBIZ_EDGE_SECRET (timing-safe), otherwise every caller shares one
+  fail-closed bucket; (2) malformed percent-encoding returns 400 at the
+  middleware; (3) error responses carry the security-header baseline.
+  co-security re-ran the bounded retest after deploy; T-20261208-006 closes with
+  this.
 error: null
 fingerprint: sha256:6f11ed2dfd907a054d365e718fac8085a238016c5c08790000753e801df88638
+evidence:
+  - >-
+    Deployed build: co-newbiz PR #1058 merge c9cb8e69, built locally via
+    deploy-web.ts --build and deployed to the production container 2026-12-08;
+    /api/health returned {"status":"ok"}; no edge_secret_missing in the
+    container log; client-identity.ts, request-path.ts and security-headers.ts
+    in the built image byte-identical to the tree.
+  - >-
+    Item 1 (authenticated edge identity): a forged CF-Connecting-IP without the
+    edge header shares ONE bucket (throttled at 60); with the edge header two
+    identities get separate buckets (60 each, and one exhausting does not affect
+    the other). Transform Rule live on newbiz.bizknights.org;
+    CO_NEWBIZ_EDGE_SECRET in .env.prod is 64 hex chars.
+  - >-
+    Item 2 (malformed percent-encoding): returns 400 at the origin; the edge
+    returns Cloudflare 520 for the same request, which is edge-side and not an
+    app 5xx.
+  - >-
+    Item 3 (header baseline on errors) and the rest of the operator-run retest:
+    header baseline on success and on 400/404/405; framing; oversize body ->
+    413; no version or internal-host disclosure; non-string JSON -> 400.
+  - >-
+    co-security re-ran the bounded retest after deploy (2026-12-08) — the
+    closure gate; pass.

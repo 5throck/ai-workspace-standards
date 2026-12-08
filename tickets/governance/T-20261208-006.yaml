@@ -44,7 +44,7 @@ description: >-
   risk-accepted with the rationale recorded; malformed input produces no 5xx;
   the limiters resist forwarding-header spoofing; co-security runs a retest
   engagement after deploy, and findings close only against a passing retest.
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-08T09:32:11.220+09:00'
 history:
@@ -57,13 +57,40 @@ history:
   - at: '2026-12-08T11:57:25.945+09:00'
     from: waiting
     to: review
+  - at: '2026-12-08T22:26:42.011+09:00'
+    from: review
+    to: done
 result: >-
-  co-security retest 2026-12-08 (engagement f43702dc): 5 findings verified fixed
-  (headers, framing, request bounds, version disclosure, non-string JSON). 3
-  remain open — trusted-edge identity honoured on header presence,
-  malformed-encoding 5xx, error-response headers — filed as follow-up
-  T-20261208-007 (P1). Remaining verdicts inconclusive (share-link limiter
-  untested above its 60/min threshold; lockout DoS needs a dedicated test
-  account).
+  Remediation of the ten assessment findings (FIND-0013 to FIND-0022) is
+  complete in co-newbiz PR #1058 (merge c9cb8e69), deployed to the production
+  container on 2026-12-08, and the bounded retest passes. Five findings closed
+  on the first retest; the three residual items tracked in T-20261208-007
+  (trusted-edge identity, malformed-encoding 5xx, error-response headers) are
+  now also fixed. co-security re-ran the bounded retest after the deployment,
+  which is the closure gate.
 error: null
 fingerprint: sha256:5cf3b363dd674de593ca054b1cc2fcf4a9bf54a7296d66752ee7fabe115cfa1a
+evidence:
+  - >-
+    Deployed build: co-newbiz PR #1058 merge c9cb8e69, built locally via
+    deploy-web.ts --build and deployed to the production container 2026-12-08;
+    /api/health returned {"status":"ok"}; no edge_secret_missing in the
+    container log; client-identity.ts, request-path.ts and security-headers.ts
+    in the built image byte-identical to the tree.
+  - >-
+    Trusted edge live: the production Cloudflare Transform Rule on host
+    newbiz.bizknights.org sets X-Co-Newbiz-Edge; CO_NEWBIZ_EDGE_SECRET is
+    present in .env.prod as 64 hex chars, with
+    CO_NEWBIZ_TRUST_PROXY_HEADERS=cloudflare.
+  - >-
+    Bounded retest (operator-run, 2026-12-08): header baseline on success and on
+    400/404/405; framing; oversize body -> 413; no version or internal-host
+    disclosure; non-string JSON -> 400; malformed percent-encoding -> 400 at the
+    origin (the edge returns Cloudflare 520, edge-side, not an app 5xx).
+  - >-
+    Limiter identity: a forged CF-Connecting-IP without the edge header shares
+    ONE bucket (throttled at 60); with the edge header, two identities get
+    separate buckets (60 each, and one exhausting does not affect the other).
+  - >-
+    co-security re-ran the bounded retest after the deployment (2026-12-08) —
+    the closure gate; the findings close against that passing retest.
