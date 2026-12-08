@@ -864,6 +864,91 @@ index 1111111..2222222 100644
     expect(r.reasons).toContain("memory_additive_refused:memory/2026-12-07.md:unclassified_addition");
   });
 
+  // ── Shape 4: multi-hunk additive own-branch block (U-20261208-001) ─────────
+  //
+  // When origin/main is merged mid-run, one appended block can be reshaped
+  // across hunks (git aligns identical section lines inside the block with
+  // lines already in the base). The change is still purely additive, so the
+  // joined predicate admits it — provided the added lines form exactly one
+  // own-branch block. Any removal, foreign marker or second block refuses.
+
+  const multiHunkOwnBlock = `diff --git a/memory/2026-12-08.md b/memory/2026-12-08.md
+index 1111111..2222222 100644
+--- a/memory/2026-12-08.md
++++ b/memory/2026-12-08.md
+@@ -313,3 +313,8 @@
+ 
+ ## Open Issues
+ - None
++
++---
++<!-- dev-sync:session branch=pr/test -->
++## Session Summary
++test: multi-hunk own block
+@@ -340,4 +345,8 @@
+ ## Changes
+ - N/A
+ 
+ ## Open Issues
++- \`scripts/merge-gate.ts\` — modified
++
++## Decisions
++- None
+`;
+
+  test("(4a) a multi-hunk purely additive own-branch block is admitted", () => {
+    const r = verdict(multiHunkOwnBlock, ["memory/2026-12-08.md"]);
+    expect(r.verdict).toBe("GREEN");
+    expect(r.reasons).toContain("memory_session_append:memory/2026-12-08.md");
+    expect(r.reasons.some((x) => x.startsWith("protected_path:"))).toBe(false);
+  });
+
+  test("(4b) a multi-hunk change containing a removal still refuses", () => {
+    const withRemoval = multiHunkOwnBlock.replace(
+      " ## Open Issues\n+- `scripts/merge-gate.ts` — modified",
+      " ## Open Issues\n-`scripts/merge-gate.ts` — modified\n+- `scripts/merge-gate.ts` — modified",
+    );
+    const r = verdict(withRemoval, ["memory/2026-12-08.md"]);
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_path:memory/**");
+    expect(r.reasons).toContain("memory_additive_refused:memory/2026-12-08.md:has_deletions");
+  });
+
+  test("(4c) a multi-hunk change joining two different branches' blocks refuses", () => {
+    const twoBranches = `diff --git a/memory/2026-12-08.md b/memory/2026-12-08.md
+index 1111111..2222222 100644
+--- a/memory/2026-12-08.md
++++ b/memory/2026-12-08.md
+@@ -313,3 +313,8 @@
+ 
+ ## Open Issues
+ - None
++
++---
++<!-- dev-sync:session branch=pr/test -->
++## Session Summary
++test: own block
+@@ -340,3 +345,7 @@
+ ## Changes
+ - N/A
+ 
++---
++<!-- dev-sync:session branch=pr/20261208-someone-else -->
++## Session Summary
++test: other block
+`;
+    const r = verdict(twoBranches, ["memory/2026-12-08.md"]);
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("memory_additive_refused:memory/2026-12-08.md:foreign_session_marker");
+  });
+
+  test("(4d) a multi-hunk additive change that is not an own block refuses", () => {
+    const noMarker = multiHunkOwnBlock.replace("+<!-- dev-sync:session branch=pr/test -->", "+plain note");
+    const r = verdict(noMarker, ["memory/2026-12-08.md"]);
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("memory_additive_refused:memory/2026-12-08.md:unclassified_addition");
+  });
+
   // ── Shape 2: same-branch block replacement — HELD by decision ───────────────
 
   test("(2a) an in-block summary-line replacement still refuses", () => {
