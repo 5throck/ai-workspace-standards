@@ -1,0 +1,71 @@
+schemaVersion: 1
+id: T-20261208-012
+kind: manual
+title: 'co-newbiz: share-link limiter verdict and account-lockout test access'
+priority: normal
+hub: co-develop
+delegation:
+  requesting_project: co-security
+description: >-
+  Follow-up to T-20261208-006 (co-newbiz web assessment remediation) recording
+  the two verdicts the 2026-12-08 co-security retest left inconclusive. This
+  re-creates the follow-up that was lost as an uncommitted file (recorded at the
+  time as the T-20261208-010 attempt) and was never on origin/main. That
+  attempt's abandoned id reservation was pruned from origin, and the record is
+  filed as T-20261208-012 because T-20261208-011 had already landed when it was
+  re-created. Pointers only:
+  authorization AUTH-2026-CO-NEWBIZ-2 (valid to 2026-12-21), assessment request
+  3c0f1a19, original engagement 37ff0dbe, retest engagement f43702dc. Locations
+  and reproduction detail remain in the assessment service and are not
+  reproduced here.
+
+
+  Item 1 - share-link lookup rate limiting (report-only; measured, not a
+  defect).
+
+  Measurement 2026-12-08 against the deployed build at the origin
+  http://127.0.0.1:7749 and the public edge https://newbiz.bizknights.org. A
+  65-request burst to GET /api/share/<ULID> returned: requests 1-60 HTTP 200
+  with meta.access "not_found"; requests 61-65 HTTP 200 with meta.access
+  "throttled" - identical at origin and edge. The route answers HTTP 200 by
+  contract and signals the throttle in the JSON body (meta.access), so a check
+  that reads only the HTTP status line sees 62x 200 and reports "no throttle";
+  that is the whole of the retest observation, and it is an artefact of the
+  measurement, not a limiter defect. Keying and threshold: per trusted-identity
+  bucket (the edge-authenticated client IP when the edge secret is present,
+  otherwise one shared untrusted-direct bucket), 60 requests per 60 s sliding
+  window; throttling engages at request 61. Fail-closed checked: 62
+  direct-origin requests rotating distinct forged CF-Connecting-IP /
+  X-Forwarded-For values still shared one bucket and throttled at 61. Existing
+  regression test tests/unit/web-assessment-remediation.test.ts ("the
+  per-identity lookup limit trips after the window maximum") covers it: 34 pass
+  / 0 fail. No code change required. Retest guidance: assert on meta.access, not
+  the HTTP status; origin and edge behave the same. If a genuine bypass is still
+  believed to exist, demonstrate it with a request past request 60 from one
+  identity that returns meta.access "granted" or "not_found" rather than
+  "throttled".
+
+
+  Item 2 - account-lockout verification (request).
+
+  The lockout policy cannot be verified without driving a real account to its
+  threshold, which the retest could not do without risking a production account.
+  Requested: one of (a) a disposable test account whose credentials are supplied
+  out of band, or (b) a documented test-only switch that lowers the threshold in
+  a non-production deployment. Acceptance: with either in place, a bounded
+  verification confirms the configured threshold behaviour and that no
+  unlock-time disclosure is returned, without touching a production account; the
+  co-security retest then closes the item.
+
+
+  State: backlog. Item 1 needs no work; item 2 is a test-access request.
+status: backlog
+attempts: 0
+created_at: '2026-12-08T22:42:00.355+09:00'
+history:
+  - at: '2026-12-08T22:42:00.355+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:836d173a08ba7f953f1b4a6f3deec3e558995fb007a49e1a18bc6082e2dceebe
