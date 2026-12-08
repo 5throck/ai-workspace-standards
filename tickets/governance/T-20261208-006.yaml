@@ -44,7 +44,7 @@ description: >-
   risk-accepted with the rationale recorded; malformed input produces no 5xx;
   the limiters resist forwarding-header spoofing; co-security runs a retest
   engagement after deploy, and findings close only against a passing retest.
-status: waiting
+status: review
 attempts: 0
 created_at: '2026-12-08T09:32:11.220+09:00'
 history:
@@ -54,28 +54,16 @@ history:
   - at: '2026-12-08T10:32:01.612+09:00'
     from: backlog
     to: waiting
+  - at: '2026-12-08T11:57:25.945+09:00'
+    from: waiting
+    to: review
 result: >-
-  Remediated the six requested remediation classes in co-newbiz (PR #1057, merge
-  2304ad0). Fixed: a trusted client-identity source (Cloudflare-authored
-  CF-Connecting-IP behind the declared trusted edge, fail-closed shared bucket
-  otherwise; X-Forwarded-For no longer trusted) applied to login,
-  self-registration, OAuth dynamic registration and share-link lookup; a
-  non-abusive account lockout with uniform failure responses and no unlock-time
-  disclosure; request-size, read-timeout and concurrency ceilings on public
-  routes; boundary type/encoding validation returning 4xx (no 5xx on malformed
-  input); a global security response-header baseline (CSP with frame-ancestors
-  'none', nosniff, X-Frame-Options, Referrer-Policy, HSTS); and removal of the
-  framework version banner. Risk-accepted and recorded in
-  docs/designs/2026-12-08-web-assessment-remediation-design.md: in-memory
-  limiter reset, CSP unsafe-inline pending a nonce, soft lockout instead of a
-  hard account lock, HSTS without preload, and throttled share-link responses.
-  Tests: tests/unit/web-assessment-remediation.test.ts plus updated
-  login-throttle, register-rate-limit, security and mcp-oauth suites; unit suite
-  8099 pass, typecheck and audit green; two different spoofed X-Forwarded-For
-  values from the same real client do not bypass the limiter. Finding
-  locations/evidence remain only in the assessment service, so no finding is
-  claimed closed: closure depends on the co-security retest engagement after
-  deploy (authorization AUTH-2026-CO-NEWBIZ-2, window to 2026-12-21). Ticket
-  remains waiting for that retest.
+  co-security retest 2026-12-08 (engagement f43702dc): 5 findings verified fixed
+  (headers, framing, request bounds, version disclosure, non-string JSON). 3
+  remain open — trusted-edge identity honoured on header presence,
+  malformed-encoding 5xx, error-response headers — filed as follow-up
+  T-20261208-007 (P1). Remaining verdicts inconclusive (share-link limiter
+  untested above its 60/min threshold; lockout DoS needs a dedicated test
+  account).
 error: null
 fingerprint: sha256:5cf3b363dd674de593ca054b1cc2fcf4a9bf54a7296d66752ee7fabe115cfa1a
