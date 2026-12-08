@@ -4614,6 +4614,11 @@
       "layer": "variant:co-security"
     },
     {
+      "id": "output_type.authorization_registry",
+      "type": "output_type",
+      "layer": "variant:co-security"
+    },
+    {
       "id": "output_type.automation_scripts",
       "type": "output_type",
       "layer": "variant:co-abap"
@@ -19330,6 +19335,12 @@
       "type": "decides_on",
       "from": "gate.co-security.DG-AUTH-01",
       "to": "output_type.authorization_record",
+      "source": "decision_model"
+    },
+    {
+      "type": "decides_on",
+      "from": "gate.co-security.DG-AUTH-01",
+      "to": "output_type.authorization_registry",
       "source": "decision_model"
     },
     {
