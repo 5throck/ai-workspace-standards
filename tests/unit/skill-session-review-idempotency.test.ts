@@ -32,7 +32,12 @@ import {
 } from "../../scripts/skill-session-review.ts";
 import { evaluateSkillReviewAppend, parseUnifiedDiff } from "../../scripts/merge-gate.ts";
 
-const DATE = "2026-12-07";
+// renderMarkdown stamps the block with the module's wall-clock date (the
+// renderer takes no date argument), so the fixture must resolve the SAME local
+// date at import time. A hard-coded date passes only until the next calendar
+// day and turned the suite red on main at the 00:00 UTC rollover.
+const now = new Date();
+const DATE = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 const SCRIPT = resolve(import.meta.dir, "../../scripts/skill-session-review.ts");
 
 /** Minimal block shape: H1 first (carve-out requirement), marker inside, one entry. */
