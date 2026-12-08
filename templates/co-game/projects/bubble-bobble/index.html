@@ -8,8 +8,20 @@
   </head>
   <body>
     <div id="game-container">
-      <canvas id="game-canvas" width="512" height="448"></canvas>
+      <canvas
+        id="game-canvas"
+        width="512"
+        height="448"
+        tabindex="0"
+        role="application"
+        aria-label="Bubble Bobble game board"
+        aria-describedby="game-instructions"
+      ></canvas>
     </div>
+    <p id="game-instructions" class="sr-only">
+      Bubble Bobble. Arrow keys move. Z or Space blows a bubble. Enter starts the game.
+    </p>
+    <div id="a11y-announcer" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

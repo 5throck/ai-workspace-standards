@@ -188,6 +188,7 @@ export class Game {
   private kill(): void {
     this.lives -= 1;
     this.cb.onSfx?.('death');
+    this.cb.onDeath?.();
     if (this.lives <= 0) {
       this.setPhase('gameOver', 0);
       this.cb.onGameOver?.();

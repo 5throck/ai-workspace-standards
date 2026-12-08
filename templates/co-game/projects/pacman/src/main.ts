@@ -61,6 +61,12 @@ import { Fruit } from './entities/Fruit';
 // Systems
 import { StateMachine } from './systems/StateMachine';
 import { ScoreSystem } from './systems/ScoreSystem';
+import {
+  ANNOUNCER_ID,
+  createAnnouncer,
+  initCanvasA11y,
+  type Announcer,
+} from './a11y';
 import { StageManager } from './systems/StageManager';
 import { GhostHouseManager } from './systems/GhostHouseManager';
 import { SoundManager } from './systems/SoundManager';
@@ -117,6 +123,9 @@ class PacmanGame {
   private pauseScreen: PauseScreen;
   private gameOverScreen: GameOverScreen;
 
+  /** Screen-reader announcer for state changes (docs/accessibility.md). */
+  private announcer: Announcer = createAnnouncer(null);
+
   // Game state
   private map = this.cloneMapData(level1Data);
   private lives: number = INITIAL_LIVES;
@@ -140,6 +149,9 @@ class PacmanGame {
     this.input = new InputManager();
     this.collision = new CollisionSystem();
     this.loop = new GameLoop();
+    this.announcer = createAnnouncer(
+      typeof document !== 'undefined' ? document.getElementById(ANNOUNCER_ID) : null
+    );
 
     // Entities
     this.pacman = new Pacman(this.collision);
@@ -180,12 +192,40 @@ class PacmanGame {
 
     // Register state transitions
     this.registerTransitions();
+    this.registerAnnouncements();
 
     // Start in MENU state
     this.enterMenu();
   }
 
   // === State Machine Setup ===
+
+  /**
+   * Announce canonical state changes through the shell's polite live region.
+   * Score is included at each transition rather than per dot so a screen
+   * reader is not flooded during play.
+   */
+  private registerAnnouncements(): void {
+    const sm = this.stateMachine;
+    sm.onStateEnter(GameState.PLAYING, () => {
+      this.announcer.announce(`Playing. Score ${this.scoreSystem.score}.`);
+    });
+    sm.onStateEnter(GameState.PAUSED, () => {
+      this.announcer.announce('Game paused. Press P to resume.');
+    });
+    sm.onStateEnter(GameState.DYING, () => {
+      this.announcer.announce(`Life lost. ${this.lives} left.`, 'assertive');
+    });
+    sm.onStateEnter(GameState.LEVEL_COMPLETE, () => {
+      this.announcer.announce(`Stage clear. Score ${this.scoreSystem.score}.`);
+    });
+    sm.onStateEnter(GameState.GAME_OVER, () => {
+      this.announcer.announce(
+        `Game over. Final score ${this.scoreSystem.score}. Press Enter to continue.`,
+        'assertive'
+      );
+    });
+  }
 
   private registerTransitions(): void {
     const sm = this.stateMachine;
@@ -205,6 +245,7 @@ class PacmanGame {
   private enterMenu(): void {
     this.stateMachine.reset(GameState.MENU);
     this.stateStartTime = performance.now();
+    this.announcer.announce('Pac-Man. Press Enter to start.');
     this.loop.start();
   }
 
@@ -852,6 +893,11 @@ function bootstrap(): void {
     console.error('Canvas element #game-canvas not found.');
     return;
   }
+
+  initCanvasA11y(canvas, {
+    label: 'Pac-Man game board',
+    instructionsId: 'game-instructions',
+  });
 
   const game = new PacmanGame(canvas);
 

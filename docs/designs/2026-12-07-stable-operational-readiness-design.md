@@ -154,13 +154,27 @@ service reaches 0 FAIL (its own follow-up audit), flip the `Warn` to `Fail` in `
 `co-price`, `co-utility`). Beta FAILs are reported and never gate. `co-learning` is **beta** (lifecycle `review` since
 2026-10-06, beta-first per ADR-0099 §5) and is not a stable-readiness candidate in this wave.
 
-### Recorded workspace finding (not fixed here)
+### Recorded workspace finding — expected by design (owner ruling 2026-12-08)
 
 `Projects/co-newbiz/template-version.txt` declares `variant=co-newbiz`, but `templates/co-newbiz` has never existed
 (`git log --all -- templates/co-newbiz` is empty). That is a workspace-integrity fact, not a template criterion, so the
 readiness audit reports it in a separate `workspaceFindings` array (and `--all` / `--workspace-service` print it) rather
-than as a per-template row. A governance ticket records it. Candidate dispositions (undecided): (a) the project is
-adoption-only/standalone and its `template-version.txt` is wrong, or (b) a template must be created.
+than as a per-template row. The governance record is ticket T-20261207-022.
+
+**Owner ruling (2026-12-08): the finding is expected by design, not a defect, and does not use dispositions (a) or (b).**
+co-newbiz is an unpromoted Phase A L3 prototype. A **self-declared Phase A project** — `variant.json` `name` equal to the
+`template-version.txt` `variant=` value, `phaseAComplete: false`, `promotionHold.hold: true` — is an **accepted shape**,
+not a broken template. The `variant=` identity is correct `create-l3-scaffold.ts` output (`:1212-1222`); the absent
+template directory *is* the Phase A state. Therefore:
+
+- **Do not "fix" this finding by creating `templates/co-newbiz`.** Doing so would promote the project without the
+  owner's explicit permission.
+- **Do not rewrite the project's `variant=` line.** The identity is not a mislabel.
+- Promotion stays held by the standing directive of 2026-08-29 (`variant.json` `promotionHold` + `PROMOTION_CHECKLIST.md`
+  ⛔ header). The finding remains visible and harmless until the owner promotes the project, at which point
+  `l3-to-variant-pipeline.ts` creates the template and the finding clears by itself.
+
+This section is the ruling of record: a future reader must not re-open the disposition.
 
 ### Template-less names (T-20261207-022) and the v1.2.0 defects this rewrite closes
 

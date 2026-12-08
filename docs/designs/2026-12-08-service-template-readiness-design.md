@@ -82,8 +82,8 @@ the delivered one; a shared job avoids both problems:
 - Local proof: `templates/co-design/playground` (`bun install --frozen-lockfile` then
   `bun run build`) and all four `templates/co-game/projects/*` apps built clean on 2026-12-08.
 
-The Canvas accessibility half of T-20261208-002 remains open; no automated baseline covers the
-Canvas surfaces yet.
+The Canvas accessibility half was closed separately on 2026-12-08; see
+`docs/designs/2026-12-08-co-game-canvas-a11y-baseline-design.md`.
 
 | File | Action | Description |
 |------|--------|-------------|
