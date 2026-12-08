@@ -1,0 +1,85 @@
+schemaVersion: 1
+id: U-20261208-002
+kind: manual
+title: Upstream request from co-security
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-08T07:26:34.711+09:00'
+history:
+  - at: '2026-12-08T07:26:34.711+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-08T09:25:59.687+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-08T09:25:59.749+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-08T09:26:06.492+09:00'
+    from: review
+    to: done
+result: >-
+  Duplicate of U-20261208-003. The filed path
+  (services/assessment-service/src/orchestrator/dispatch-runner.ts) is not
+  template-managed, so intake rejected it; the same defect is filed against the
+  workspace dispatch scripts (scripts/dispatch.ts / dispatch-serial.ts) as
+  U-20261208-003.
+error: null
+fingerprint: sha256:787a962f9524b63b620886d536ee33e86e0a90cb4975b5c851c09dd4d377a03b
+upstream:
+  project: co-security
+  variant: co-security
+  template_version: 0.33.0
+  source: project/co-security
+  trust: untrusted
+  suspected_layer: L2
+  symptom: >-
+    The dispatch agent runtime can never execute a phase in the co-security
+    variant. services/assessment-service/src/orchestrator/dispatch-runner.ts:118
+    spawns `bun scripts/dispatch.ts serial --pipeline /dev/null` in the
+    repository root; the workspace scripts/dispatch.ts rejects a pipeline path
+    that is not inside the repository root, so the process exits 1 before doing
+    any work and the runner reports only `dispatch failed (exit N); operator
+    intervention required`. Separately, scripts/dispatch-serial.ts documents
+    that it cannot invoke the host Agent tool, so the runtime has no viable
+    execution path even when the argv is accepted. Expected: either the variant
+    passes a real pipeline file (or omits the flag entirely if the script
+    supports that), or the workspace script accepts a documented no-pipeline
+    mode and fails with a message that names the cause. Observed: the shipped
+    image refuses to boot with AGENT_RUNTIME=dispatch (fixed by #244/#246), and
+    a host checkout that does pass the capability probe boots and then fails
+    every phase with an unnamed cause. The deployment uses AGENT_RUNTIME=live,
+    so no production impact today, but the runtime is a trap for anyone who
+    selects it.
+  affected_paths:
+    - services/assessment-service/src/orchestrator/dispatch-runner.ts
+  identity_source: cwd
+  repro: >-
+    In a workspace checkout with the service dependencies installed, set
+    AGENT_RUNTIME=dispatch and run one phase; the runner's `bun
+    scripts/dispatch.ts serial --pipeline /dev/null` exits 1 and the phase
+    result is ok:false with the generic operator-intervention message.
+  triage: ready
+  flagged: false
+  triage_reasons:
+    - >-
+      path_not_template_managed:
+      services/assessment-service/src/orchestrator/dispatch-runner.ts
+    - >-
+      info:in_last_delivery
+      services/assessment-service/src/orchestrator/dispatch-runner.ts=false
+  dedupe_key: 8ecb1a3ca23fafffa28d8038102cac20ec7009177b022ba915229bf65bc22865
+  duplicates:
+    - project: co-security
+      at: '2026-12-08T07:26:34.711+09:00'
+  resolution:
+    outcome: duplicate
+    summary: >-
+      Duplicate of U-20261208-003. The filed path
+      (services/assessment-service/src/orchestrator/dispatch-runner.ts) is not
+      template-managed, so intake rejected it; the same defect is filed against
+      the workspace dispatch scripts (scripts/dispatch.ts / dispatch-serial.ts)
+      as U-20261208-003.
+evidence:
+  - upstream resolution --outcome duplicate → resolution recorded
