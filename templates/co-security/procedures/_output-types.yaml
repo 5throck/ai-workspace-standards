@@ -66,6 +66,16 @@ output_types:
     format: json
     evidence_model: null
     retention: engagement
+  authorization_registry:
+    description: >-
+      Hub-delegated authorization registry - the docs/authorization-registry.md evidence
+      document holding the AUTH-YYYY-NNN rows a delegated engagement cites. Co-security
+      does not produce it; the delegating hub supplies the cited row, which the
+      verify-authorization-gate registry mode resolves and window-checks.
+    owner_agent: external
+    format: markdown
+    evidence_model: null
+    retention: engagement
   threat_landscape_brief:
     description: >-
       Threat landscape brief - an intermediate artifact from step 2 of the Engagement Planning

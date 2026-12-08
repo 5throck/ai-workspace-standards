@@ -2,16 +2,17 @@ schema_version: "1.0"
 variant: co-security
 gates:
   - id: DG-AUTH-01
-    title: "Verify authorization before covered engagement work."
+    title: "Phase 1+ dispatch requires a current verify-authorization-gate PASS (document mode; registry mode with a cited AUTH row for hub-delegated work). The gate is machine-checked by scripts/verify-authorization-gate.ts over docs/authorization.md, docs/scope.md and, in registry mode, docs/authorization-registry.md."
     stage: S1
     decider_agent: pm
     inputs:
       - authorization_record
       - engagement_scope
+      - authorization_registry
     criteria:
+      - "verify-authorization-gate.ts exits 0 at dispatch time for docs/authorization.md, docs/scope.md and, in registry mode, docs/authorization-registry.md; the PASS artifact is fresh (24h), hash-pinned to those documents, and window-bounded."
       - "The verify-authorization skill returns PASS for the exact scope and window, including delegated hub registry verification when applicable."
       - "Missing, invalid, expired, out-of-scope, or unverified evidence blocks the covered action; a human verifies identity and authority when the skill requires it."
-      - "Apply any additional project-specific authorization requirements."
     outcomes:
       - proceed
       - rework
