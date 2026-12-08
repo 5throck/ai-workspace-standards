@@ -80,6 +80,17 @@ bun scripts/co-game/bundle-html.ts --input projects/pacman/dist --output pacman.
 
 The single file is a portable build for sharing and review. It is not the default deploy path.
 
+### Accessibility check
+
+The shell baseline is dependency-free. Run it after changing a game shell, the portal, or `src/a11y.ts`:
+
+```bash
+bun scripts/co-game/a11y-baseline.ts          # exit 0 clean, 1 findings
+bun test ./tests/unit/canvas-a11y-baseline.test.ts   # audit + helper unit tests
+```
+
+The audit checks the DOM an automated tool can reach and fails when the four `projects/*/src/a11y.ts` copies drift. Canvas pixels, HUD contrast, flashing, and screen-reader speech remain manual checks in [accessibility.md](accessibility.md).
+
 ## 3. Rollback
 
 Built assets are disposable. Roll back by rebuilding the previous source revision and republishing it.
@@ -158,8 +169,8 @@ A failed build or a failing test blocks a merge. Record the failing command and 
 
 ## 9. Known limitations
 
-- The shared CI workflow runs the documentation audit, dependency audit, secret scan, and unit tests. It does not build any app under `projects/`. The gap is tracked in `T-20261208-002`; build locally before you publish.
-- No automated accessibility audit covers the Canvas surfaces. See [accessibility.md](accessibility.md).
+- The shared CI workflow runs the documentation audit, dependency audit, secret scan, unit tests, and a template-owned **App Build** job that installs and builds every `projects/*` app with a frozen lockfile. Build failures block a merge. See [accessibility.md](accessibility.md) for the test commands.
+- The accessibility baseline automates the DOM shell (`scripts/co-game/a11y-baseline.ts`, `tests/unit/canvas-a11y-baseline.test.ts`). It does not inspect canvas pixels, HUD contrast, flashing, or screen-reader speech; those are manual checks listed in [accessibility.md](accessibility.md) §3–§4.
 - The reference game UI is English-only. See the i18n posture in [accessibility.md](accessibility.md).
 - The portal build depends on `build:games` running first. A portal build without that step ships without games.
 - There is no runtime telemetry. Failures surface in the browser console and the build output only.

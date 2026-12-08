@@ -3,16 +3,19 @@ import { ScoreAdapter, pushRecentGame, readRecentGames } from './ScoreAdapter';
 import { createGameCard } from './components/GameCard';
 import { createGameViewer } from './components/GameViewer';
 import { createScoreBoard } from './components/ScoreBoard';
+import { ANNOUNCER_ID, createAnnouncer } from './a11y';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('#app root element missing');
 const root: HTMLElement = app;
+const announcer = createAnnouncer(document.getElementById(ANNOUNCER_ID));
 
 const scores = new ScoreAdapter();
+let currentGameId = '';
 const viewer = createGameViewer({ id: '', title: '', description: '', path: '', scoreKey: '', accentColor: '', year: 0 }, exitGame);
 root.append(viewer.root);
 
-function renderPortal(): void {
+function renderPortal(focusGameId?: string): void {
   root.innerHTML = '';
   document.body.dataset.view = 'portal';
   root.append(viewer.root);
@@ -40,6 +43,15 @@ function renderPortal(): void {
   }
 
   root.append(header, grid, createScoreBoard(GAMES, collectScores()));
+
+  // Returning from a game must land focus back on the cabinet that was played,
+  // not on <body> (docs/accessibility.md keyboard checklist).
+  if (focusGameId) {
+    const play = grid.querySelector<HTMLButtonElement>(
+      `[data-game-id="${focusGameId}"] .game-card__play`,
+    );
+    play?.focus();
+  }
 }
 
 function collectScores(): Map<string, number | null> {
@@ -53,14 +65,18 @@ function indexOrMax(list: string[], id: string): number {
 
 function startGame(game: GameEntry): void {
   pushRecentGame(game.id);
+  currentGameId = game.id;
   viewer.root.hidden = false;
   viewer.refresh(game);
   document.body.dataset.view = 'game';
+  announcer.announce(`Starting ${game.title}.`);
 }
 
 function exitGame(): void {
   viewer.root.hidden = true;
-  renderPortal();
+  renderPortal(currentGameId);
+  announcer.announce('Returned to the arcade portal.');
 }
 
 renderPortal();
+announcer.announce('Arcade portal. Choose a game and press Play.');
