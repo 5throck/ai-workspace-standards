@@ -58,13 +58,38 @@ description: >-
   therefore test the origin directly, or treat an edge-level rejection as
   satisfying "no 5xx from the application" - otherwise the retest will report a
   false failure.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-08T21:35:45.668+09:00'
 history:
   - at: '2026-12-08T21:35:45.668+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-08T23:30:11.572+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-08T23:30:11.614+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-08T23:30:11.654+09:00'
+    from: review
+    to: done
+result: >-
+  Acceptance (b) shipped: the local build is the documented, supported co-newbiz
+  deploy path while CI publish is billing-blocked, and every built image records
+  its source commit. PRs 5throck/co-newbiz#1059 (merge 2203149e) and #1060
+  (merge ce88d492) landed the deploy-web.ts --build revision stamping
+  (org.opencontainers.image.revision from git rev-parse HEAD, forwarded through
+  docker-compose build args; CI stamps GITHUB_SHA), the deployment runbook §8
+  en/ko 'Pull path vs local build path' + deployed-commit confirmation (label
+  first, sha256 content check fallback), and the consolidated docker-prod-cicd
+  design (Current state index, dated REQ-P2 supersession, amended REQ-P3/P4).
 error: null
 fingerprint: sha256:30471edd691aa0531d19a4c828f016b4ab1e59fb0bf0b47c6a0cd575e63a64a9
+evidence:
+  - >-
+    docker image inspect on a label-check build of HEAD c9cb8e69 →
+    org.opencontainers.image.revision=c9cb8e69 (full SHA recorded in the PR/session log)
+    (production container not restarted); deployment §8 en/ko present in both PR
+    diffs → merged #1059/#1060; merge-gate battery (dependency-audit, audit,
+    test-runner all) → 3/3 exit 0
