@@ -1,5 +1,25 @@
 #!/usr/bin/env bun
-// @version 1.137.0
+// @version 1.138.0
+// v1.138.0 (2026-12-09, T-20261209-001 — design
+//          docs/designs/2026-12-09-fleet-delivery-integrity-design.md):
+//          (D1/F1) the DOCS_MERGE base-section seeder runs on the POST-merge
+//          content (seedBaseSections(finalContent, tplContent)) instead of the
+//          pre-merge bytes whose output was then assigned back over
+//          finalContent, discarding every restamped managed block; finalMerged
+//          latches on a seed-only change. (D2/F3) CONTEXT_COMMONIZATION never
+//          auto-removes a section whose heading is part of the VARIANT
+//          TEMPLATE's base region (KEEP (template-authored section) line) —
+//          commonization prunes project-authored duplication, never
+//          template-owned shape; the 0.65 threshold is unchanged. (F4) dry-run
+//          classifies the post-seed content so [DRY RUN] shows the same
+//          REMOVE/KEEP verdicts the apply run performs. (F5) a post-pass
+//          BASE_SECTION_SEEDED honesty check asserts every claimed section is
+//          present in the delivered file and records a CONFLICT (ERROR) + non-zero
+//          exit otherwise. (Defect 2) VARIANT ASSET DIRS also enumerates
+//          templates/common top-level dirs outside KNOWN_TOP_DIRS
+//          (schemas/, decisions/, governance/, process/ — previously delivered
+//          by NO pass), with variant dirs still winning on name collision and a
+//          COMMON_DIR_DELIVERY decision row per common dir.
 // v1.137.0 (2026-12-07, T-20261207-023): country-scoped skill LIFECYCLE RECORDS are
 //          gated with their skill. The COUNTRY-SCOPED SKILL PRUNE deleted
 //          skills/<name>/ + mirrors for a non-matching project country but left
@@ -1772,6 +1792,7 @@ import {
   VARIANT_ASSET_DIRS_PASS,
   REGION_PROFILES_PASS,
   MERGE_MANAGED_FILES,
+  deliverableCommonAssetDirs,
   backfillStubFrontmatter,
   backfillStubVersion,
   baselineKeyFor,
@@ -1857,7 +1878,14 @@ import {
 } from "./lib/external-deps.ts";
 import { mergeEnvSample, pruneCountryScopedEnvBlocks } from "./lib/env-sample.ts";
 import { PLATFORM_SKILL_BASES, parsePlatformList, type PlatformProfile } from "./lib/platforms.ts";
-import { buildMergedTemplateBlocks, mergeManagedBlocks, seedBaseSections } from "./lib/managed-block-merge.ts";
+import {
+  buildMergedTemplateBlocks,
+  mergeManagedBlocks,
+  seedBaseSections,
+  sectionIdentityKey,
+  isTemplateAuthoredSection,
+  templateBaseSectionKeys,
+} from "./lib/managed-block-merge.ts";
 import { mergeSkeletonSections } from "./lib/platform-skeleton-merge.ts";
 import { applyCiWorkflowMerge } from "./lib/ci-workflow-merge.ts";
 import { extractTrailBlock, swapGraftForTrail } from "./lib/trail-block-parity.ts";
@@ -4375,12 +4403,20 @@ function mergeWorkspaceManaged(
   // arms, which are agents/-only) so the seeded text never interacts with
   // managed-zone machinery; the write reuses the finalContent/finalMerged
   // channel below. Seeds-only: existing headings are never refreshed.
+  // v1.138.0 (T-20261209-001, design 2026-12-09-fleet-delivery-integrity D1/F1):
+  // the seeder input is the POST-merge content, not the pre-merge bytes. The
+  // pre-merge call seeded against stale text AND then assigned that stale text
+  // back over finalContent (`finalContent = seed.content`), discarding every
+  // restamped managed block the merge had just produced — the context-doc seed
+  // loss in the same run. `finalMerged` also latches on a seed-only change so
+  // an otherwise in-sync file is still written.
   if (pass === "DOCS_MERGE" && /\.context\.md$/.test(rel)) {
-    const seed = seedBaseSections(projContent, tplContent);
+    const seed = seedBaseSections(finalContent, tplContent);
     if (seed.seeded.length > 0) {
       finalContent = seed.content;
       finalMerged = true;
       for (const s of seed.seeded) {
+        seededExpectations.push({ rel, heading: s.heading });
         console.log(
           `    ${dryTag}BASE_SECTION_SEEDED: ${rel} — "${s.heading}"${
             s.anchor ? ` (after "${s.anchor}")` : " (appended at base-region end)"
@@ -4564,6 +4600,12 @@ function isLocallyModified(filePath: string): boolean {
 // delivery manifest (v2) together with per-file delivered baselines. Spec:
 // docs/designs/2026-10-27-sync-overwrite-policy-design.md.
 const decisions: DeliveryDecision[] = [];
+/** v1.138.0 (T-20261209-001, design 2026-12-09-fleet-delivery-integrity D2/F5):
+ *  every BASE_SECTION_SEEDED row's (file, heading) expectation. Verified against
+ *  the final on-disk content after every content-mutating pass — a claimed-but-
+ *  absent section is recorded as an ERROR and fails the run, so the manifest can
+ *  no longer report a delivery the file does not carry. */
+const seededExpectations: Array<{ rel: string; heading: string }> = [];
 const deliveredRels = new Set<string>(); // content deliveries this run (apply mode) — baseline source
 const acceptedProjectKeeps = new Map<string, ProjectKeepEntry>();
 const keepGrantPathsUsed = new Set<string>();
@@ -6489,7 +6531,22 @@ if (skipContextCommonization) {
     console.log("  SKIP   (no common docs/context.md template)");
   } else {
     const commonSections = splitIntoSections(stripVersionFooter(readFileSync(commonContextSrc, "utf8")));
-    const originalContent = readFileSync(variantContextPath, "utf8");
+    // v1.138.0 (T-20261209-001, design 2026-12-09-fleet-delivery-integrity D2/F3+F4):
+    // (F3) the variant template's base-region headings are TEMPLATE-OWNED shape.
+    // Commonization prunes PROJECT-authored duplication; a section the template
+    // itself authors is never an auto-remove candidate, at any overlap score.
+    // Without this guard the DOCS_MERGE seed was deleted in the SAME run
+    // (`## Computational Integrity`, overlap 0.67 >= 0.65). The threshold is
+    // unchanged by design — ownership decides, not similarity.
+    // (F4) dry-run parity: apply mode runs this pass AFTER DOCS_MERGE wrote the
+    // seeded content, so dry-run classifies the same post-seed text instead of
+    // the pre-seed on-disk bytes.
+    const variantContextTplSrc = resolveTemplate(`docs/${variant}.context.md`);
+    const variantContextTpl = variantContextTplSrc ? readFileSync(variantContextTplSrc, "utf8") : "";
+    const templateBaseKeys = new Set(variantContextTpl ? templateBaseSectionKeys(variantContextTpl) : []);
+    const onDiskContent = readFileSync(variantContextPath, "utf8");
+    const originalContent =
+      dryRun && variantContextTpl ? seedBaseSections(onDiskContent, variantContextTpl).content : onDiskContent;
     const { body: originalBody, footer: originalFooter } = splitOffVersionFooter(originalContent);
     const originalLines = originalBody.split("\n");
     const sections = splitContextFileSections(originalBody, { includeVariantInject: true });
@@ -6515,6 +6572,14 @@ if (skipContextCommonization) {
         removeThreshold: W2_REMOVE_THRESHOLD,
         reviewFloor: W2_REVIEW_FLOOR,
       });
+      // v1.138.0 (F3): template-owned shape is never pruned. Checked before the
+      // remove branch so no overlap score can delete a template-authored section.
+      if (verdict.verdict === "remove" && isTemplateAuthoredSection(section.heading, templateBaseKeys)) {
+        console.log(
+          `  KEEP (template-authored section): ${section.heading} (overlap ${verdict.maxSimilarity.toFixed(2)} — the variant template's base region authors this section; commonization prunes project-authored duplication, never template-owned shape)`,
+        );
+        continue;
+      }
       if (verdict.verdict === "remove") {
         if (bodyContainedManagedZone) {
           console.log(
@@ -8805,6 +8870,13 @@ const VARIANT_ASSET_DIR_SKIP = new Set([
   ".githooks",
   "memory",
   "node_modules",
+  // v1.138.0 (T-20261209-001, Defect 2): `.trail` is a tool-owned self-managed
+  // surface (docs/self-managed-surfaces.json) whose three wiring files are
+  // ADD_IF_MISSING on TEMPLATE TREE SYNC. Without this entry the new
+  // templates/common enumeration below would announce it as a generic asset dir
+  // and then skip all 3 files at the pass-identity filter — a misleading
+  // COMMON DIR row for a directory this pass never delivers.
+  ".trail",
 ]);
 // ^ `.codex` joined in v1.47.0 (platform-parity P1 bug 3 — spec
 //   docs/designs/2026-09-24-platform-parity-p1-bugfixes-design.md D3): without
@@ -8817,9 +8889,37 @@ const variantAssetDirs = existsSync(templatesDir)
       .filter((e) => e.isDirectory() && !VARIANT_ASSET_DIR_SKIP.has(e.name))
       .map((e) => e.name)
   : [];
+// v1.138.0 (T-20261209-001, design 2026-12-09-fleet-delivery-integrity Defect 2):
+// templates/common's own top-level asset dirs (schemas/, decisions/, governance/,
+// process/) were delivered by NO pass — TEMPLATE TREE SYNC walks docs//agents//skills//
+// scripts/, and this pass only enumerated templates/<variant>. 12/16 projects never
+// received schemas/** or the *_template seeds. Common dirs outside KNOWN_TOP_DIRS join
+// the pass; a variant dir of the same name still wins (it is already in the list), and
+// the per-file resolveClaim pass-identity filter below still gates every copy.
+const commonAssetDirs = existsSync(commonDir)
+  ? deliverableCommonAssetDirs(
+      readdirSync(commonDir, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .map((e) => e.name),
+      variantAssetDirs,
+      VARIANT_ASSET_DIR_SKIP,
+    )
+  : [];
 // v1.115.0: --surfaces claim-class gate — the pass is withheld when its class is not selected.
-if (variantAssetDirs.length > 0 && surfacesAllowsPass(VARIANT_ASSET_DIRS_PASS)) {
-  console.log(`--- VARIANT ASSET DIRS: ${variantAssetDirs.join(", ")} ---`);
+if ((variantAssetDirs.length > 0 || commonAssetDirs.length > 0) && surfacesAllowsPass(VARIANT_ASSET_DIRS_PASS)) {
+  console.log(`--- VARIANT ASSET DIRS: ${[...variantAssetDirs, ...commonAssetDirs].join(", ")} ---`);
+  for (const dirName of commonAssetDirs) {
+    console.log(`  COMMON DIR ${dirName}/ — templates/common top-level asset dir (no dedicated pass claims it)`);
+    recordDecision(
+      `${dirName}/`,
+      "SYNC",
+      VARIANT_ASSET_DIRS_PASS,
+      "COMMON_DIR_DELIVERY",
+      `templates/common/${dirName}/ enumerated for delivery — outside KNOWN_TOP_DIRS (no dedicated upgrade pass claims it) and absent from the variant template, so VARIANT ASSET DIRS is its delivery channel; per-file resolveClaim pass identity still gates every copy`,
+      undefined,
+      "INFO",
+    );
+  }
   // v1.48.0 (T-20260924-011 — spec docs/designs/2026-09-25-codex-merge-claim-routing-design.md
   // D2/R4-R6): the pass consults resolveClaim per walked file and delivers only
   // files whose claim pass equals VARIANT_ASSET_DIRS_PASS — the same pass-identity
@@ -8924,6 +9024,14 @@ if (variantAssetDirs.length > 0 && surfacesAllowsPass(VARIANT_ASSET_DIRS_PASS)) 
   };
   for (const dirName of variantAssetDirs) {
     const skippedForeignClaim = syncAssetDir(join(templatesDir, dirName), join(projectDir, dirName), dirName);
+    if (skippedForeignClaim > 0) {
+      console.log(
+        `  SKIPPED (claim) ${dirName}/ — ${skippedForeignClaim} file(s) owned by another upgrade pass (not delivered here)`,
+      );
+    }
+  }
+  for (const dirName of commonAssetDirs) {
+    const skippedForeignClaim = syncAssetDir(join(commonDir, dirName), join(projectDir, dirName), dirName);
     if (skippedForeignClaim > 0) {
       console.log(
         `  SKIPPED (claim) ${dirName}/ — ${skippedForeignClaim} file(s) owned by another upgrade pass (not delivered here)`,
@@ -11484,6 +11592,63 @@ if (!dryRun && changelogEntry) {
     }
   } catch (err) {
     console.log(`  ⚠️  CHANGELOG scaffolding failed (${String(err)}) — non-fatal, CHANGELOG untouched`);
+  }
+}
+
+// ── BASE_SECTION_SEEDED honesty check (v1.138.0) ──────────────────────────────
+// design 2026-12-09-fleet-delivery-integrity D2/F5. Every section the DOCS_MERGE
+// seeder claimed this run must still exist in the final on-disk file. The seed
+// loss the design fixes was invisible because the row said BASE_SECTION_SEEDED
+// while the file did not contain the heading: "claimed but absent" was
+// shippable. After every content-mutating pass (commonization runs above), a
+// missing claimed heading is an ERROR and the run exits non-zero. Dry runs write
+// nothing, so the check is apply-mode only by construction.
+if (!dryRun && seededExpectations.length > 0) {
+  const missing: Array<{ rel: string; heading: string }> = [];
+  const byRel = new Map<string, string[]>();
+  for (const exp of seededExpectations) {
+    const list = byRel.get(exp.rel) ?? [];
+    list.push(exp.heading);
+    byRel.set(exp.rel, list);
+  }
+  for (const [rel, headings] of byRel) {
+    const abs = join(projectDir, rel);
+    let finalText = "";
+    try {
+      finalText = existsSync(abs) ? readFileSync(abs, "utf8") : "";
+    } catch {
+      finalText = "";
+    }
+    const present = new Set(
+      finalText
+        .split("\n")
+        .filter((l) => /^#{1,6}[ \t]+\S/.test(l))
+        .map((l) => sectionIdentityKey(l)),
+    );
+    for (const heading of headings) {
+      if (!present.has(sectionIdentityKey(heading))) missing.push({ rel, heading });
+    }
+  }
+  if (missing.length > 0) {
+    console.log("");
+    for (const m of missing) {
+      console.log(
+        `  ❌ BASE_SECTION_SEEDED MISSING: ${m.rel} — claimed "${m.heading}" but the delivered file does not carry it`,
+      );
+      recordDecision(
+        m.rel,
+        "MERGE_MANAGED",
+        "DOCS_MERGE",
+        "CONFLICT",
+        `BASE_SECTION_SEEDED honesty check FAILED — the seeder claimed "${m.heading}" and the final on-disk file does not contain it (a later pass removed the just-seeded section, or the write did not land); the delivery claim is false, so the run must not report success`,
+        undefined,
+        "ERROR",
+      );
+    }
+  } else {
+    console.log(
+      `  ✅ BASE_SECTION_SEEDED honesty check: all ${seededExpectations.length} claimed section(s) present in the delivered file(s)`,
+    );
   }
 }
 

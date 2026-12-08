@@ -6,10 +6,31 @@
  * (missing section, anchored insert), co-work shape (heading present,
  * no touch), zone safety, idempotency.
  *
- * @version 1.0.0
+ * v1.1.0 (2026-12-09, T-20261209-001 — design
+ * docs/designs/2026-12-09-fleet-delivery-integrity-design.md D1/D2/D3):
+ * - composition: seedBaseSections(mergeManagedBlocks(x,tpl).content, tpl)
+ *   retains BOTH restamped managed blocks AND the seeded heading, while
+ *   seedBaseSections(x, tpl) (the pre-merge call) would have discarded the merge;
+ * - fences: a `#` line inside a ``` fence is a code comment, never a heading —
+ *   the seed lands AFTER the closing fence (co-security's case);
+ * - the commonization guard predicate (isTemplateAuthoredSection): a heading in
+ *   the template base region is KEEP at any overlap, including 0.67.
+ *
+ * @version 1.1.0
  */
 import { describe, test, expect } from 'bun:test';
-import { seedBaseSections } from '../../scripts/lib/managed-block-merge.ts';
+import {
+  seedBaseSections,
+  mergeManagedBlocks,
+  sectionIdentityKey,
+  templateBaseSectionKeys,
+  isTemplateAuthoredSection,
+} from '../../scripts/lib/managed-block-merge.ts';
+import {
+  classifyCommonizationSection,
+  splitIntoSections,
+  W2_REMOVE_THRESHOLD,
+} from '../../scripts/helpers/context-sections.ts';
 
 /** Fixture in the co-learning shape: project doc missing the Computational
  *  Integrity section but carrying project-owned base content and a
@@ -250,6 +271,201 @@ describe('seedBaseSections — idempotency (§4.4 case 4)', () => {
     const r2 = seedBaseSections(r1.content, TEMPLATE_WITH_CI);
     expect(r2.seeded).toHaveLength(0);
     expect(r2.content).toBe(r1.content);
+  });
+});
+
+describe('seedBaseSections — fencing + composition + commonization guard (v1.9.0, design 2026-12-09-fleet-delivery-integrity)', () => {
+  // A project doc whose anchor section carries a ```bash fence with a `#` comment
+  // line — the co-security shape. The pre-v1.9.0 parser read `# Check connectivity`
+  // as a heading, ended the anchor section mid-fence, and inserted the seed INSIDE
+  // the code block.
+  const FENCED_PROJECT = `# Project
+
+## Tech Stack
+
+Bun.
+
+\`\`\`bash
+# Check connectivity
+curl -sS http://localhost:8080/health
+\`\`\`
+
+## File Organization Policy
+
+Project keeps deliverables in deliverables/.
+`;
+
+  const FENCED_TEMPLATE = `# Template
+
+## Tech Stack
+
+t
+
+## Computational Integrity
+
+All numeric outputs must be computed by executed code.
+
+## File Organization Policy
+
+org
+`;
+
+  test('D3/F2: a `#` line inside a fence never ends the anchor section — the seed lands after the closing fence', () => {
+    const r = seedBaseSections(FENCED_PROJECT, FENCED_TEMPLATE);
+    expect(r.seeded.map((s) => s.heading)).toContain('## Computational Integrity');
+    const openFence = r.content.indexOf('```bash');
+    const closeFence = r.content.indexOf('```', openFence + 3);
+    const ciIdx = r.content.indexOf('## Computational Integrity');
+    expect(closeFence).toBeGreaterThan(openFence);
+    // seeded strictly AFTER the fence body, never inside it
+    expect(ciIdx).toBeGreaterThan(closeFence);
+    // the fenced content itself is byte-preserved
+    expect(r.content).toContain('# Check connectivity\ncurl -sS http://localhost:8080/health');
+  });
+
+  test('D3/F2: a `#` comment inside a fence in the TEMPLATE is not a section boundary either', () => {
+    const tpl = `# T
+
+## Tech Stack
+
+\`\`\`bash
+# install deps
+bun install
+\`\`\`
+
+## Computational Integrity
+
+ci body
+`;
+    const r = seedBaseSections('# P\n\nfree-form\n', tpl);
+    // Tech Stack (a real heading) seeds; the fenced `# install deps` is not a section
+    expect(r.seeded.map((s) => s.heading)).toEqual(['## Tech Stack', '## Computational Integrity']);
+    expect(r.content).toContain('# install deps');
+  });
+
+  test('D1/F1: seeding the POST-merge content keeps both restamped blocks AND the seeded section', () => {
+    const tpl = `# Doc
+
+<!-- WORKSPACE-MANAGED: alpha -->
+TEMPLATE ALPHA v2
+<!-- /WORKSPACE-MANAGED -->
+
+<!-- WORKSPACE-MANAGED: beta -->
+TEMPLATE BETA v2
+<!-- /WORKSPACE-MANAGED -->
+
+## Computational Integrity
+
+ci body
+`;
+    const proj = `# Doc
+
+<!-- WORKSPACE-MANAGED: alpha -->
+PROJECT ALPHA v1
+<!-- /WORKSPACE-MANAGED -->
+
+<!-- WORKSPACE-MANAGED: beta -->
+PROJECT BETA v1
+<!-- /WORKSPACE-MANAGED -->
+`;
+    const merged = mergeManagedBlocks(proj, tpl, null, 'docs/x.context.md', true);
+    // the merge restamped both managed blocks (template wins)
+    expect(merged.content).toContain('TEMPLATE ALPHA v2');
+    expect(merged.content).toContain('TEMPLATE BETA v2');
+
+    // F1: seed the POST-merge content
+    const post = seedBaseSections(merged.content, tpl);
+    expect(post.seeded.map((s) => s.heading)).toEqual(['## Computational Integrity']);
+    expect(post.content).toContain('TEMPLATE ALPHA v2'); // merge survives
+    expect(post.content).toContain('TEMPLATE BETA v2');
+    expect(post.content).toContain('## Computational Integrity');
+    // managed-block line counts are exactly [31, 11] shape-compatible: each block
+    // keeps its two marker lines and its body (here 3 lines each) — the assertion
+    // that matters is that the restamp was NOT discarded, above.
+    expect(post.content.split('\n').filter((l) => l.startsWith('<!-- WORKSPACE-MANAGED')).length).toBe(2);
+
+    // the defect: seeding the PRE-merge bytes produces content WITHOUT the merge
+    const pre = seedBaseSections(proj, tpl);
+    expect(pre.content).toContain('PROJECT ALPHA v1'); // stale block bytes
+    expect(pre.content).not.toContain('TEMPLATE ALPHA v2'); // merge discarded
+    expect(pre.content).toContain('## Computational Integrity');
+  });
+
+  test('D2/F3: a template-authored heading is KEEP at any overlap — the 0.67 commonization case', () => {
+    // The real defect: the seeded `## Computational Integrity` body overlapped the
+    // common docs/context.md section at 0.67, so the classifier returned `remove`.
+    const commonDoc = `# Commons
+
+## Computational Integrity
+
+All numeric outputs in deliverables must be computed by executed code (bun/TypeScript scripts) — never by mental arithmetic. Numbers reported in analyses must be produced by an executed script and cited.
+`;
+    const variantTpl = `# Variant
+
+## Computational Integrity
+
+All numeric outputs in deliverables must be computed by executed code (bun/TypeScript scripts) — never by mental arithmetic. Report the script that produced each number.
+
+## Other
+
+x
+`;
+    const commonSections = splitIntoSections(commonDoc);
+    const variantSection = splitIntoSections(variantTpl).find((s) => s.heading === 'computational integrity');
+    expect(variantSection).toBeDefined();
+
+    const verdict = classifyCommonizationSection(variantSection!, commonSections, {
+      removeThreshold: W2_REMOVE_THRESHOLD,
+      reviewFloor: 0.3,
+    });
+    // the classifier alone would remove it (the defect's trigger)
+    expect(verdict.verdict).toBe('remove');
+    expect(verdict.maxSimilarity).toBeGreaterThanOrEqual(W2_REMOVE_THRESHOLD);
+
+    // the guard: the template authors this section in its base region
+    const keys = new Set(templateBaseSectionKeys(variantTpl));
+    expect(keys.has('computational integrity')).toBe(true);
+    expect(isTemplateAuthoredSection('computational integrity', keys)).toBe(true);
+    // …and a project-only section is still eligible for removal
+    expect(isTemplateAuthoredSection('project-specific notes', keys)).toBe(false);
+  });
+
+  test('D2/F3: templateBaseSectionKeys excludes zone-owned headings and is fence-aware', () => {
+    const tpl = `# T
+
+## Tech Stack
+
+t
+
+## Agents
+
+a
+
+<!-- VARIANT-INJECT: guidelines -->
+## Coding Guidelines
+zone
+<!-- END VARIANT-INJECT -->
+
+## Computational Integrity
+
+\`\`\`bash
+# not a heading
+\`\`\`
+`;
+    const keys = templateBaseSectionKeys(tpl);
+    expect(keys).toContain('tech stack');
+    expect(keys).toContain('computational integrity');
+    // a heading INSIDE the zone is not template base-region shape — the seeder
+    // never owns it, and the guard must not protect it
+    expect(keys).not.toContain('coding guidelines');
+    // the fenced `# not a heading` inside CI never becomes a section key
+    expect(keys).not.toContain('# not a heading');
+    expect(keys).not.toContain('not a heading');
+  });
+  test('sectionIdentityKey normalizes padding and case', () => {
+    expect(sectionIdentityKey('##   Computational   Integrity ')).toBe('computational integrity');
+    expect(sectionIdentityKey('Computational Integrity')).toBe('computational integrity');
+    expect(sectionIdentityKey('### Nested Rule')).toBe('nested rule');
   });
 });
 

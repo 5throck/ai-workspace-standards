@@ -304,6 +304,8 @@ describe("fleet membership (relative paths from lib/fleet.ts)", () => {
       mkdirSync(join(root, "docs"), { recursive: true });
       writeFileSync(join(root, "docs", "fleet-membership.json"), JSON.stringify({ version: 1, excluded: [] }));
       const project = join(root, "Projects", "co-fixture");
+      // v1.4.0: a fleet member is an independent git checkout (.git DIRECTORY)
+      mkdirSync(join(project, ".git"), { recursive: true });
       mkdirSync(project, { recursive: true });
       writeFileSync(join(project, "template-version.txt"), "variant=co-fixture\nversion=0.1.0\n");
       expect(findRepresentativeProject(root, "co-fixture")).toBe(project);
@@ -318,6 +320,8 @@ describe("fleet membership (relative paths from lib/fleet.ts)", () => {
       mkdirSync(join(root, "docs"), { recursive: true });
       writeFileSync(join(root, "docs", "fleet-membership.json"), JSON.stringify({ version: 1, excluded: [] }));
       const project = join(root, "Projects", "co-ghost");
+      // v1.4.0: fleet membership requires a .git DIRECTORY
+      mkdirSync(join(project, ".git"), { recursive: true });
       mkdirSync(project, { recursive: true });
       writeFileSync(join(project, "template-version.txt"), "variant=co-ghost-absent\nversion=0.1.0\n");
       const findings = findOrphanVariantClaims(root);

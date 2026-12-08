@@ -127,7 +127,8 @@ describe('isTenantLoopProjectPath / tenantForProjectPath — the isFleetProjectP
 
   test('NAMESPACE SEPARATION: a fleet path (Projects/co-x) is never a tenant path and vice versa', () => {
     const fleet = join(root, 'Projects', 'co-hr');
-    mkdirSync(fleet, { recursive: true });
+    // v1.4.0: a fleet member is an independent git checkout (.git DIRECTORY)
+    mkdirSync(join(fleet, '.git'), { recursive: true });
     const dir = tenantDir('gw-eeeeeeeeeeee');
     writeRegistry([row('gw-eeeeeeeeeeee', dir)]);
     expect(isTenantLoopProjectPath(fleet, root)).toBe(false);

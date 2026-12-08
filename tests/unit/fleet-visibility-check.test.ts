@@ -288,8 +288,9 @@ describe("fleet-visibility-check CLI --json (runner contract)", () => {
     const root = mkdtempSync(join(tmpdir(), "fleet-visibility-"));
     const bin = join(root, "bin");
     const head = join(root, "head");
-    mkdirSync(join(root, "Projects", "co-a"), { recursive: true });
-    mkdirSync(join(root, "Projects", "co-p"), { recursive: true });
+    // v1.4.0: a fleet member is an independent git checkout (.git DIRECTORY)
+    mkdirSync(join(root, "Projects", "co-a", ".git"), { recursive: true });
+    mkdirSync(join(root, "Projects", "co-p", ".git"), { recursive: true });
     mkdirSync(join(root, "docs", "governance"), { recursive: true });
     mkdirSync(bin);
     mkdirSync(head);
@@ -323,8 +324,9 @@ describe("fleet-visibility-check CLI --json (runner contract)", () => {
     const root = mkdtempSync(join(tmpdir(), "fleet-visibility-"));
     const bin = join(root, "bin");
     const head = join(root, "head");
-    mkdirSync(join(root, "Projects", "co-a"), { recursive: true });
-    mkdirSync(join(root, "Projects", "co-p"), { recursive: true });
+    // v1.4.0: a fleet member is an independent git checkout (.git DIRECTORY)
+    mkdirSync(join(root, "Projects", "co-a", ".git"), { recursive: true });
+    mkdirSync(join(root, "Projects", "co-p", ".git"), { recursive: true });
     mkdirSync(join(root, "docs", "governance"), { recursive: true });
     mkdirSync(bin);
     mkdirSync(head);

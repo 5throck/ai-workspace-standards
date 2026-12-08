@@ -2,8 +2,16 @@
 /**
  * fleet-list.ts — fleet membership SSOT wrapper CLI (project-resync runner
  * input; design docs/designs/2026-11-07-fleet-membership-ssot-design.md §5, §7).
- * @version 1.1.0
+ * @version 1.2.0
  *
+ * v1.2.0 (2026-12-09, T-20261209-001 — design
+ *          docs/designs/2026-12-09-fleet-delivery-integrity-design.md D3):
+ *          reports EVERY rejected Projects/ directory, not just linked worktrees
+ *          — a `.git`-less directory (Projects/co-security-worktrees) is now a
+ *          reported skip with kind "no-git" instead of a phantom member. stdout
+ *          stays the pure one-path-per-line runner contract; each skip is one
+ *          `SKIP <path> — <reason>` line on STDERR, and `--json` skipped[] rows
+ *          carry {id, path, kind, reason}.
  * v1.1.0 (2026-12-07, T-20261207-020 — spec
  *          docs/designs/2026-12-07-fleet-worktree-exclusion-design.md §4):
  *          linked-worktree husks under Projects/ are excluded from the member
@@ -36,7 +44,7 @@
  */
 
 import { resolve } from "node:path";
-import { fleetExclusions, listFleetProjects, skippedLinkedWorktrees } from "./lib/fleet.ts";
+import { fleetExclusions, listFleetProjects, skippedFleetDirs } from "./lib/fleet.ts";
 
 function parseArgs(argv: string[]): { json: boolean; root?: string; help: boolean } {
   const out: { json: boolean; root?: string; help: boolean } = { json: false, help: false };
@@ -61,19 +69,20 @@ function main(): void {
 Usage: bun scripts/fleet-list.ts [--json] [--root <path>]
 
 Prints the fleet member set: Projects/co-* directories minus recorded
-exclusions and minus linked git worktrees (a .git FILE — a worktree or
-submodule checkout of another repository, never a fleet member). Each
-skipped worktree is reported on stderr as "SKIP <path> — <reason>".
---json emits {"root","count","projects","excluded","skipped"}.`);
+exclusions and minus any directory that is not an independent git checkout
+(a .git FILE = linked worktree/submodule; no .git at all = a husk). Each
+skipped directory is reported on stderr as "SKIP <path> — <reason>".
+--json emits {"root","count","projects","excluded","skipped"} (skipped rows
+carry {id,path,kind,reason}; kind is "linked-worktree" or "no-git").`);
     return;
   }
   let projects: string[];
-  let skipped: ReturnType<typeof skippedLinkedWorktrees>;
+  let skipped: ReturnType<typeof skippedFleetDirs>;
   try {
     projects = listFleetProjects(root);
     // Same derivation pass as the member set (lib/fleet.ts deriveFleet) — a
     // path can be a member or a reported skip, never silently neither.
-    skipped = skippedLinkedWorktrees(root);
+    skipped = skippedFleetDirs(root);
   } catch (err) {
     // Fail-closed (design §4/§7): a malformed registry must STOP the runner,
     // never degrade to a raw Projects/co-* glob.

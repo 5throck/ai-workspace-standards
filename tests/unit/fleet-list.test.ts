@@ -17,7 +17,11 @@ const CLI = join(REPO_ROOT, 'scripts', 'fleet-list.ts');
 
 function makeFixture(opts: { projects: string[]; registry?: string }): string {
   const root = mkdtempSync(join(tmpdir(), 'fleet-list-'));
-  for (const p of opts.projects) mkdirSync(join(root, 'Projects', p), { recursive: true });
+  // v1.4.0: a fixture project is an independent checkout — a `.git` DIRECTORY.
+  for (const p of opts.projects) {
+    mkdirSync(join(root, 'Projects', p, '.git'), { recursive: true });
+    writeFileSync(join(root, 'Projects', p, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+  }
   if (opts.registry !== undefined) {
     mkdirSync(join(root, 'docs'), { recursive: true });
     writeFileSync(join(root, 'docs', 'fleet-membership.json'), opts.registry);
@@ -34,6 +38,11 @@ function runCli(root: string, extraArgs: string[] = []): { stdout: string; stder
 function addLinkedWorktree(root: string, name: string): void {
   mkdirSync(join(root, 'Projects', name), { recursive: true });
   writeFileSync(join(root, 'Projects', name, '.git'), `gitdir: ${join(root, 'Projects', 'co-parent', '.git', 'worktrees', name)}\n`);
+}
+
+/** A Projects/<name> directory with NO `.git` at all (v1.4.0 husk). */
+function addNoGitHusk(root: string, name: string): void {
+  mkdirSync(join(root, 'Projects', name), { recursive: true });
 }
 
 describe('fleet-list CLI (§9.2 wrapper behavioral test)', () => {
@@ -121,8 +130,48 @@ describe('fleet-list CLI (§9.2 wrapper behavioral test)', () => {
     }
   });
 
-  test('mixed fixture: --json count matches the expected fleet size and carries the skips', () => {
-    const root = makeFixture({
+  // v1.4.0 (design 2026-12-09-fleet-delivery-integrity D3): a `.git`-less
+  // directory is a husk, not a fleet member — and its skip is LOUD on stderr.
+  test('a .git-less directory is excluded from stdout and reported as a no-git SKIP line on stderr', () => {
+    const root = makeFixture({ projects: ['co-real'] });
+    try {
+      addNoGitHusk(root, 'co-security-worktrees');
+      const { stdout, stderr, status } = runCli(root);
+      expect(status).toBe(0);
+      expect(stdout.split('\n').filter(Boolean)).toEqual(['Projects/co-real']);
+      const skipLines = stderr.split('\n').filter(Boolean);
+      expect(skipLines).toHaveLength(1);
+      expect(skipLines[0]).toContain('SKIP Projects/co-security-worktrees');
+      expect(skipLines[0]).toContain('not a git checkout');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('--json carries kind on every skip (linked-worktree vs no-git)', () => {
+    const root = makeFixture({ projects: ['co-real', 'co-alpha'] });
+    try {
+      addLinkedWorktree(root, 'co-alpha-wt');
+      addNoGitHusk(root, 'co-husk');
+      const { stdout, status } = runCli(root, ['--json']);
+      expect(status).toBe(0);
+      const parsed = JSON.parse(stdout) as {
+        count: number;
+        projects: string[];
+        skipped: Array<{ path: string; kind: string }>;
+      };
+      expect(parsed.count).toBe(2);
+      expect(parsed.projects).toEqual(['Projects/co-alpha', 'Projects/co-real']);
+      expect(parsed.skipped.map((s) => `${s.path}:${s.kind}`)).toEqual([
+        'Projects/co-alpha-wt:linked-worktree',
+        'Projects/co-husk:no-git',
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('mixed fixture: --json count matches the expected fleet size and carries the skips', () => {    const root = makeFixture({
       projects: ['co-alpha', 'co-beta', 'co-excluded-tool', 'not-a-member'],
       registry: JSON.stringify({
         version: 1,

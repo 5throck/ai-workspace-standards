@@ -1,4 +1,19 @@
-// @version 1.8.0
+// @version 1.9.0
+// v1.9.0 (2026-12-09, T-20261209-001 — design
+//           docs/designs/2026-12-09-fleet-delivery-integrity-design.md D3/F2+F3):
+//           FENCE-AWARE section parsing. HEADING_LINE_RE / SECTION_END_HEADING_RE
+//           matched a `#`/`##` line inside a ```/~~~ fence, so a context doc whose
+//           ```bash block carries `# Check connectivity` had that comment read as a
+//           section boundary: the anchor section's end landed mid-fence and the
+//           seeded section was inserted INSIDE the code block (co-security's case).
+//           parseBaseSections(), sectionEndInProject(), and the project heading
+//           index now track fence state (a delimiter line toggles state AFTER
+//           itself) and never treat a fenced `#` line as a heading. Also exports
+//           sectionIdentityKey() + templateBaseSectionKeys(): the template's
+//           base-region (outside every managed-zone span) section keys, which
+//           upgrade-project's CONTEXT_COMMONIZATION pass uses to refuse pruning a
+//           TEMPLATE-authored section (F3). mergeManagedBlocks and
+//           seedBaseSections signatures/semantics are otherwise unchanged.
 // v1.8.0 (2026-11-28, T-20261128-003 — design
 //           docs/designs/2026-11-28-origin-l2-drift-design.md §4.2/§4.3):
 //           new exported pure seedBaseSections(projectContent,
@@ -673,8 +688,34 @@ interface BaseSection {
 const HEADING_LINE_RE = /^#{2,3}[ \t]+\S/;
 const SECTION_END_HEADING_RE = /^#{1,6}[ \t]+\S/;
 
+/** Fence state per line (v1.9.0): a ``` / ~~~ delimiter toggles the state AFTER
+ *  itself, so the delimiter line is outside the fence. A `#`/`##` line inside a
+ *  fence is a code comment (e.g. `# Check connectivity` in a ```bash block),
+ *  never a markdown heading. */
+function fencedLineFlags(lines: string[]): boolean[] {
+  const fenced = new Array<boolean>(lines.length).fill(false);
+  let inFence = false;
+  for (let i = 0; i < lines.length; i++) {
+    fenced[i] = inFence;
+    if (/^\s*(```|~~~)/.test(lines[i] ?? "")) inFence = !inFence;
+  }
+  return fenced;
+}
+
 function normalizeHeading(line: string): string {
   return line.trim().replace(/\s+/g, " ");
+}
+
+/** Section-identity key (v1.9.0): leading #s stripped, inner whitespace
+ *  collapsed, lowercased. Matches helpers/context-sections.ts normalizeHeading()
+ *  for well-formed headings and tolerates padded ones; used to compare a
+ *  project section against the template's base-region ownership set (F3). */
+export function sectionIdentityKey(headingLineOrText: string): string {
+  return headingLineOrText
+    .replace(/^#{1,6}[ \t]+/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 }
 
 /** Line index containing byte `offset`. */
@@ -684,13 +725,16 @@ function lineIndexOf(content: string, offset: number): number {
 
 /** Parse H2/H3 sections over a line array; `excluded` marks line indices that
  *  sit inside a managed-zone span — a section whose span intersects one is
- *  skipped, and a heading inside a zone never starts a section. */
+ *  skipped, and a heading inside a zone never starts a section. Fence-aware
+ *  (v1.9.0): a `#` line inside a ``` / ~~~ block never starts or ends a
+ *  section. */
 function parseBaseSections(lines: string[], excluded: Set<number>): BaseSection[] {
   const sections: BaseSection[] = [];
+  const fenced = fencedLineFlags(lines);
   let current: BaseSection | null = null;
   let crossedZone = false;
   for (let i = 0; i < lines.length; i++) {
-    const isHeading = HEADING_LINE_RE.test(lines[i] ?? "");
+    const isHeading = !fenced[i] && HEADING_LINE_RE.test(lines[i] ?? "");
     if (current && (isHeading || i === lines.length - 1)) {
       const end = isHeading ? i : i + 1;
       if (!crossedZone) sections.push({ ...current, endLine: end });
@@ -755,18 +799,21 @@ export function seedBaseSections(projectContent: string, templateContent: string
   if (tplSections.length === 0) return { content: projectContent, seeded: [] };
 
   const projHeadingAt = new Map<string, number>();
+  const projFenced = fencedLineFlags(projLines);
   for (let i = 0; i < projLines.length; i++) {
-    if (SECTION_END_HEADING_RE.test(projLines[i] ?? "")) {
+    if (!projFenced[i] && SECTION_END_HEADING_RE.test(projLines[i] ?? "")) {
       const norm = normalizeHeading(projLines[i]!);
       if (!projHeadingAt.has(norm)) projHeadingAt.set(norm, i);
     }
   }
 
   // Project section end for an anchor: the next heading line (any level) after
-  // the anchor heading, else EOF — all original coordinates.
+  // the anchor heading, else EOF — all original coordinates. Fence-aware
+  // (v1.9.0): a `#` line inside a code block never ends the section, so a seed
+  // can no longer land inside a fence.
   const sectionEndInProject = (anchorLine: number): number => {
     for (let i = anchorLine + 1; i < projLines.length; i++) {
-      if (SECTION_END_HEADING_RE.test(projLines[i] ?? "")) return i;
+      if (!projFenced[i] && SECTION_END_HEADING_RE.test(projLines[i] ?? "")) return i;
     }
     return projLines.length;
   };
@@ -862,4 +909,27 @@ export function seedBaseSections(projectContent: string, templateContent: string
   }
   // report in template (plan) order — application order is position-sorted
   return { content: lines.join("\n"), seeded: plan.map((p) => p.seed) };
+}
+
+/** The template's BASE-REGION section keys (v1.9.0, design
+ *  2026-12-09-fleet-delivery-integrity D2/F3): every H2/H3 heading outside the
+ *  template's managed-zone spans, as sectionIdentityKey() strings. This is the
+ *  set of sections the template AUTHORED and the seeder owns; consumers use it
+ *  to refuse pruning a template-authored section (the same-run
+ *  seed-then-delete defect: `## Computational Integrity` was seeded then
+ *  removed by commonization at 0.67 overlap). Fence-aware via
+ *  parseBaseSections(). Pure. */
+export function templateBaseSectionKeys(templateContent: string): string[] {
+  const excluded = new Set<number>();
+  for (const s of managedLineSpans(templateContent)) for (let i = s.start; i < s.end; i++) excluded.add(i);
+  return parseBaseSections(templateContent.split("\n"), excluded).map((s) => sectionIdentityKey(s.heading));
+}
+
+/** F3 ownership decision (design 2026-12-09-fleet-delivery-integrity D2): true
+ *  when a project section's heading matches a section the variant TEMPLATE
+ *  authors in its base region. Commonization prunes PROJECT-authored
+ *  duplication and never template-owned shape, so a true here means KEEP — at
+ *  any overlap score. Single definition; the upgrade engine's guard calls it. */
+export function isTemplateAuthoredSection(headingLineOrText: string, templateBaseKeys: ReadonlySet<string>): boolean {
+  return templateBaseKeys.has(sectionIdentityKey(headingLineOrText));
 }
