@@ -1,0 +1,32 @@
+schemaVersion: 1
+id: T-20261209-001
+kind: manual
+title: >-
+  protected-paths.json omits platform settings surfaces (.gemini/.claude
+  settings.json)
+priority: normal
+description: >-
+  docs/protected-paths.json (the merged-predicate SSOT, ADR-0105 Decision 2)
+  does not list .gemini/settings.json or .claude/settings.json. The /sync
+  skill's protected-path class names both (.claude/settings.json and
+  .gemini/settings.json are human-merge-only in the sync flow), so the skill and
+  the mechanical merge gate disagree: scripts/merge-gate.ts evaluates
+  protectedPaths and therefore does not hold a PR that changes only platform
+  settings files. Proposed addition: list both paths in protectedPaths (patterns
+  '.gemini/settings.json' and '.claude/settings.json', or a broader
+  '**/.gemini/settings.json' / '**/.claude/settings.json' if settings inside
+  templates should also hold). Note docs/protected-paths.json is itself
+  protected and merge-only via human review, so this ticket records the gap and
+  the proposed change; an owner edits the file. Severity: governance gap (a PR
+  could change the shell/permission posture of a platform settings surface
+  without a human-merge hold).
+status: backlog
+attempts: 0
+created_at: '2026-12-09T10:17:54.853+09:00'
+history:
+  - at: '2026-12-09T10:17:54.853+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:21877bf5b337f2520a9c939dde90d7e0b49c1f254f0085d576f02158bc28d098

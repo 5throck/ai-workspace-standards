@@ -1,5 +1,20 @@
 #!/usr/bin/env bun
-// @version 1.138.0
+// @version 1.139.0
+// v1.139.0 (2026-12-09, U-006/U-007 — design
+//           docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md):
+//           delivery truthfulness. U-006a: the LOCAL-PATCH report gains block-level
+//           coverage (scripts/helpers/local-patch-coverage.ts) — one line per
+//           marker-carrying file plus a LOCAL_PATCH_COVERAGE (WARN) row per
+//           under-covered file (report-only; never blocks). U-006b: an in-sync
+//           JSON_MERGE file records JSON_IN_SYNC (INFO) naming its preserved
+//           project-only entries instead of disappearing. U-006c: the .gemini graft
+//           verdict is scoped to mcpServers (settings divergence is the JSON_MERGE
+//           census row), and permission-deny posture is classified (project-only =
+//           INFO hardening; template deny absent from the project = WARN regression).
+//           U-007(C): STUB_RESOLVED_IN_SYNC (INFO) / STUB_RESOLVED_DRIFT (WARN line
+//           delta) prove the composed-body canonical on MERGE_MANAGED extends-stub
+//           paths (agents/pm.md, on POST-merge content), and the i18n-only
+//           equivalence guard generalises to every composed stub agent.
 // v1.138.0 (2026-12-09, T-20261209-001 — design
 //          docs/designs/2026-12-09-fleet-delivery-integrity-design.md):
 //          (D1/F1) the DOCS_MERGE base-section seeder runs on the POST-merge
@@ -1810,8 +1825,12 @@ import {
   iterEffectiveTemplateFiles,
   lifecyclelessText,
   censusInstructionRegions,
+  censusDivergentBlocks,
+  composedBodyEquivalent,
+  composedBodyLineDelta,
   spanCarriesProjectAuthoredLines,
   classifyPermissionWidenings,
+  missingTemplatePermissionDeny,
   mergeSettingsData,
   mergeWorkspaceSchemaJson,
   normalizeAgentTierFrontmatter,
@@ -1897,7 +1916,8 @@ import {
   runTestFile,
 } from "./lib/post-delivery-verify.ts";
 import { composeResolvedAgentContent } from "./helpers/resolve-pm-stub.ts";
-import { equivalentComposedI18nAgent } from "./helpers/agent-frontmatter-equivalence.ts";
+import { equivalentComposedAgent } from "./helpers/agent-frontmatter-equivalence.ts";
+import { measureLocalPatchCoverage } from "./helpers/local-patch-coverage.ts";
 import { parseStatusPorcelain } from "./lib/git-status.ts";
 
 // ── Argument parsing ───────────────────────────────────────────────────────────
@@ -4398,6 +4418,58 @@ function mergeWorkspaceManaged(
       }
     }
   }
+  // U-007(C) (design 2026-12-09-delivery-truthfulness-… §D): composed-body
+  // canonical for extends-stub paths. The stub itself never delivers through the
+  // agents/ pass (STUB_SKIP records that delivery verdict); this row proves
+  // whether the POST-MERGE body equals the composed canonical body. Equal →
+  // STUB_RESOLVED_IN_SYNC (INFO); different → STUB_RESOLVED_DRIFT (WARN) naming
+  // the real line delta. Report-only — the existing D4 CONFLICT behaviour for
+  // project-authored agent bodies is untouched.
+  if (pass === "MERGE" && isExtendsStub(tplContent)) {
+    const composedExtendsPath = tplContent.match(/^extends:[ \t]*(\S+)/m)?.[1] ?? "";
+    const composedResolution = composedExtendsPath
+      ? resolveExtendsTarget({
+          stubPath: templateFile,
+          extendsRaw: composedExtendsPath,
+          projectRoot: projectDir,
+        })
+      : null;
+    const composedTarget = composedResolution?.target ?? "";
+    if (composedTarget && existsSync(composedTarget)) {
+      const composed = composeResolvedAgentContent(templateFile, composedTarget, variant);
+      if (composed.composed) {
+        const composedRendered = renderAgentTokens(composed.content);
+        if (composedBodyEquivalent(finalContent, composedRendered)) {
+          console.log(
+            `    ${dryTag}STUB RESOLVED (in sync): ${rel} — post-merge body equals the composed extends-target body`,
+          );
+          recordDecision(
+            rel,
+            "MERGE_MANAGED",
+            pass,
+            "STUB_RESOLVED_IN_SYNC",
+            `composed-body canonical: post-merge body equals the composed extends-target body ("${composedExtendsPath}") — the stub path resolves to one canonical body`,
+            undefined,
+            "INFO",
+          );
+        } else {
+          const delta = composedBodyLineDelta(finalContent, composedRendered);
+          console.log(
+            `    ${dryTag}STUB RESOLVED (drift): ${rel} — post-merge body differs from the composed body by ${delta} line(s)`,
+          );
+          recordDecision(
+            rel,
+            "MERGE_MANAGED",
+            pass,
+            "STUB_RESOLVED_DRIFT",
+            `composed-body canonical: post-merge body differs from the composed extends-target body ("${composedExtendsPath}") by ${delta} line(s) — project-authored out-of-zone body content preserved (WARN — report-only; port template-side or adopt via --disposition adopt-template)`,
+            undefined,
+            "WARN",
+          );
+        }
+      }
+    }
+  }
   // v1.128.0 (T-20261128-003): additive base-section seeding for context-doc
   // claims — see the version header. Runs AFTER the zone merge (and the stub
   // arms, which are agents/-only) so the seeded text never interacts with
@@ -5358,6 +5430,46 @@ if (localPatchFindings.length > 0) {
   console.log("  Marked files are protected: a delivery that would lower a file's LOCAL-PATCH marker");
   console.log("  count is skipped (MARKER_LOSS). Confirm the template carries the patch hunk BEFORE");
   console.log("  granting --disposition adopt-template for a marked file.");
+
+  // U-006a (design 2026-12-09-delivery-truthfulness-local-patch-and-manifest-
+  // coverage-design §A): block-level coverage. A per-file marker count says
+  // nothing about how much intentional divergence is registered — one marker
+  // "covers" a file with many evolved blocks. Report each marker-carrying file's
+  // MARKED/EVOLVED block and line coverage. Report-only: under-coverage records
+  // a WARN row (never blocks — only ERROR does); TEMPLATE_AHEAD blocks are named
+  // separately and never counted against marker compliance.
+  const markerCounts = new Map<string, number>();
+  for (const f of localPatchFindings) markerCounts.set(f.file, (markerCounts.get(f.file) ?? 0) + 1);
+  const coverageRows: string[] = [];
+  for (const [file, markerCount] of [...markerCounts.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const tplPath = resolveTemplate(file);
+    const projPath = join(projectDir, file);
+    if (!tplPath || !existsSync(projPath)) continue;
+    const coverage = measureLocalPatchCoverage(readFileSync(projPath, "utf8"), readFileSync(tplPath, "utf8"), file);
+    const line =
+      `    ${file} — ${markerCount} marker(s) cover ${coverage.markedBlocks}/${coverage.evolvedBlocks} evolved block(s) ` +
+      `(${coverage.markedLines}/${coverage.evolvedLines} line(s)); ${coverage.unregisteredBlocks} block(s)/` +
+      `${coverage.unregisteredLines} line(s) unregistered; ${coverage.templateAheadBlocks} template-ahead block(s) reported separately`;
+    coverageRows.push(line);
+    if (coverage.unregisteredBlocks > 0) {
+      recordDecision(
+        file,
+        "LOCAL_PATCH",
+        "LOCAL_PATCH_COVERAGE",
+        "LOCAL_PATCH_COVERAGE",
+        `${coverage.unregisteredBlocks} of ${coverage.evolvedBlocks} project-authored block(s) ` +
+          `(${coverage.unregisteredLines} of ${coverage.evolvedLines} line(s)) carry no LOCAL-PATCH marker — ` +
+          `register each intentional divergence with LOCAL-PATCH(upstream-request: <id|pending>) or port it template-side ` +
+          `(sync-overwrite-policy §6); report-only, never blocks`,
+        undefined,
+        "WARN",
+      );
+    }
+  }
+  if (coverageRows.length > 0) {
+    console.log("  Block-level marker coverage:");
+    for (const row of coverageRows) console.log(row);
+  }
   console.log("");
 }
 
@@ -7955,22 +8067,19 @@ for (const agentsDir of tplAgentsDirs) {
       // genuine same-version content drift to the canonical restore above).
       const projRaw = readFileSync(projFile, "utf8");
       const rendered = deliverableContent();
-      // A composed i18n stub may serialize identical YAML fields in a different
-      // order while project-maintained dates advance. Only suppress the false
-      // conflict when strict parsing proves the remaining content equivalent;
-      // the project file and its existing delivery baseline stay untouched.
-      if (
-        rel === "agents/i18n-specialist.md" &&
-        stubComposed !== null &&
-        !isLocallyModified(projFile) &&
-        equivalentComposedI18nAgent(rendered, projRaw)
-      ) {
+      // U-007(C) (design 2026-12-09-delivery-truthfulness-… §D): ANY composed
+      // extends-stub agent may serialize identical YAML fields in a different
+      // order while project-maintained dates advance (this started as the
+      // i18n-specialist special case). Only suppress the false conflict when
+      // strict parsing proves the remaining content equivalent; the project file
+      // and its existing delivery baseline stay untouched.
+      if (stubComposed !== null && !isLocallyModified(projFile) && equivalentComposedAgent(rendered, projRaw)) {
         recordDecision(
           rel,
           "SYNC",
           "SYNC_IF_NEWER: agents/",
           "SKIP",
-          "semantically equivalent composed i18n agent; project file and delivery baseline preserved (frontmatter ordering and project dates only)",
+          "semantically equivalent composed stub agent; project file and delivery baseline preserved (frontmatter ordering and project dates only)",
           priorBaselines[rel],
           "INFO",
         );
@@ -9388,7 +9497,58 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
           }
           const merged = `${JSON.stringify(retiredRemoved.settings, null, 2)}\n`;
           const changed = merged !== readFileSync(dest, "utf8");
+          // U-006c (design 2026-12-09-delivery-truthfulness-… §C): permission-deny
+          // posture. Project-only deny entries are project HARDENING (INFO); a
+          // template deny entry ABSENT from the project is a posture REGRESSION
+          // (WARN) even though the merge re-adds it — the missing guard was real
+          // between upgrades. Runs in both the changed and the in-sync arm.
+          const denyOf = (root: unknown): string[] => {
+            const perms =
+              isPlainObj(root) && isPlainObj((root as Record<string, unknown>).permissions)
+                ? ((root as Record<string, unknown>).permissions as Record<string, unknown>)
+                : {};
+            return Array.isArray(perms.deny) ? perms.deny.filter((x): x is string => typeof x === "string") : [];
+          };
+          const missingDeny = missingTemplatePermissionDeny(guardedTemplate.settings, projectData);
+          if (missingDeny.length > 0) {
+            recordDecision(
+              rel,
+              claim.policy,
+              TEMPLATE_TREE_SYNC_PASS,
+              "MERGE",
+              `permission-deny posture REGRESSION — template deny entr(ies) absent from the project, re-added by this merge: ${missingDeny.slice(0, 8).join(", ")}${missingDeny.length > 8 ? ` …and ${missingDeny.length - 8} more` : ""}`,
+              undefined,
+              "WARN",
+            );
+          }
+          const templateDeny = denyOf(guardedTemplate.settings);
+          const projectOnlyDeny = [...new Set(denyOf(projectData).filter((e) => !templateDeny.includes(e)))];
+          if (projectOnlyDeny.length > 0) {
+            recordDecision(
+              rel,
+              claim.policy,
+              TEMPLATE_TREE_SYNC_PASS,
+              "MERGE",
+              `project-only permission-deny entr(ies) preserved (project hardening): ${projectOnlyDeny.slice(0, 8).join(", ")}${projectOnlyDeny.length > 8 ? ` …and ${projectOnlyDeny.length - 8} more` : ""}`,
+              undefined,
+              "INFO",
+            );
+          }
           if (!changed) {
+            // U-006b: an in-sync JSON_MERGE file is a DELIVERY, not a skip — make it
+            // visible. The row names the preserved project-only entries (deduped,
+            // capped); the file is deliberately NOT added to files[] (the manifest's
+            // files array stays the set of paths this run wrote).
+            const preservedUnique = [...new Set(preserved)];
+            recordDecision(
+              rel,
+              claim.policy,
+              TEMPLATE_TREE_SYNC_PASS,
+              "JSON_IN_SYNC",
+              preservedUnique.length > 0
+                ? `in sync — deep merge is a no-op; ${preservedUnique.length} project-only entr${preservedUnique.length === 1 ? "y" : "ies"} preserved: ${preservedUnique.slice(0, 8).join(", ")}${preservedUnique.length > 8 ? ` …and ${preservedUnique.length - 8} more` : ""}`
+                : "in sync — deep merge is a no-op; no project-only entries",
+            );
             console.log(`  OK     ${rel}  (json merge — in sync)`);
             continue;
           }
@@ -10041,7 +10201,7 @@ console.log("--- GRAFT→TRAIL MCP CORRECTIVE ---");
           "CORRECTIVE",
           "GRAFT_TRAIL_MCP",
           "SKIP",
-          "clean — no graft-era entries, trail present",
+          "clean — no graft-era MCP entries (mcpServers only); file-level settings divergence is reported by the JSON_MERGE census row",
           undefined,
           "INFO",
         );

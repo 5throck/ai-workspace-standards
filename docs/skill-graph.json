@@ -488,6 +488,16 @@
       "layer": "L0"
     },
     {
+      "id": "adr:0115",
+      "type": "adr",
+      "layer": "L0"
+    },
+    {
+      "id": "adr:0116",
+      "type": "adr",
+      "layer": "L0"
+    },
+    {
       "id": "agent:co-abap/architect",
       "type": "agent",
       "layer": "variant:co-abap",
@@ -3175,6 +3185,11 @@
     },
     {
       "id": "dec:DEC-20261207-04",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
+      "id": "dec:DEC-20261209-01",
       "type": "decision",
       "layer": "L0"
     },
@@ -9371,8 +9386,8 @@
       "name": "project-resync",
       "scope": "root",
       "capability": "project-resync",
-      "content_hash": "2baddca4e5cd707a",
-      "version": "1.11.2",
+      "content_hash": "797d2f0912fe4718",
+      "version": "1.11.3",
       "mirrors": [
         "skills/project-resync/SKILL.md",
         ".claude/skills/project-resync/SKILL.md",
@@ -9783,8 +9798,8 @@
       "name": "upgrade-project",
       "scope": "root",
       "capability": "upgrade-project",
-      "content_hash": "55185f123e9cb931",
-      "version": "1.6.7",
+      "content_hash": "064c4535c9446d37",
+      "version": "1.6.8",
       "mirrors": [
         "skills/upgrade-project/SKILL.md",
         ".claude/skills/upgrade-project/SKILL.md",
@@ -13088,6 +13103,12 @@
     {
       "type": "cites_skill",
       "from": "dec:DEC-20261207-04",
+      "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "cites_skill",
+      "from": "dec:DEC-20261209-01",
       "to": "skill:common/decision-record",
       "source": "skills_used"
     },
@@ -35363,6 +35384,12 @@
         "field": "relates_to",
         "index": 0
       }
+    },
+    {
+      "type": "references",
+      "from": "skill:root/upgrade-project",
+      "to": "skill:root/trail",
+      "source": "prose"
     },
     {
       "type": "composes_with",
