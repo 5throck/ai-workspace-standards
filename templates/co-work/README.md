@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 0479c206e8067fcc73435d3cbfb4792193f218d623c5811884d37639a8b90236
+content_hash: a1b74cb79adc470a1a744146864ea8c3bc9f8a9ed5aa9eec48de5d36e9f48bd8
 ---
 
 # co-work
@@ -24,6 +24,10 @@ See `CLAUDE.md` for detailed instructions.
 ### For Gemini CLI users:
 
 See `GEMINI.md` for detailed instructions.
+
+**Supported platforms** (instruction surfaces, per the `platform_surfaces` registry): Claude Code (`CLAUDE.md`); Gemini and Gemini CLI (the legacy Google path); Antigravity (`GEMINI.md`); Codex (`CODEX.md`, `.codex/`); Hermes (`HERMES.md`, `.hermes/`).
+
+**Hosts and providers**: **Orca** is a supported host harness — it launches any of these tools, reads their instruction files, and owns no instruction file, skill mirror, command mirror or hook file of its own (ADR-0114); tier-pinned launches go through `bun scripts/orca-dispatch.ts` and the `orca_routes` registry. **OpenCode** is also a host, not a surface: it has no `OPENCODE.md` or `.opencode/` instruction directory, reads the `AGENTS.md` SSOT, is configured by `opencode.json`, and Orca reaches it as the `opencode-deepseek` / `opencode-zai` routes. **DeepSeek** (the `dsh` / `dsh-account` routes) and **Z.AI** (the `opencode-zai` route and the `zcode` harness) are hosted model providers, not platforms of their own; the `zcode` and `hermes` routes are unpinnable and need `--allow-unpinned`. Workspace guide: `docs/guides/orca-platform-integration.md`.
 
 ## Team Mission
 
@@ -124,4 +128,4 @@ This variant focuses on general work, research, documentation, and project coord
 
 ---
 
-*Last Updated: 2026-11-30*
+*Last Updated: 2026-12-09*

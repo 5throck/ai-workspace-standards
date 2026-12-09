@@ -1,6 +1,6 @@
 ---
 sync_version: 4
-content_hash: 92ad6291c94061fdba60170ca3cafc5f8cb659580792833cdcdd0df58bd838cb
+content_hash: 277eea914856ce6acb279d7319b4909fd2b998a9fd7a9dcacc0898672f35cbd0
 ---
 
 **Languages**: [English](README.md) · [한국어](README_ko.md) · [Español](README_es.md) · [日本語](README_ja.md)
@@ -141,9 +141,9 @@ bun scripts/new-project.ts "my-project-name" --variant co-develop
 bun scripts/new-project.ts "my-project-name" --version 0.33.1
 ```
 
-#### Supported platforms (8 tools, 4 profiles)
+#### Supported platforms (9 tools, 4 profiles)
 
-Eight AI tools map onto four platform profiles. Select profiles with `--platform` (ADR-0100).
+Nine AI tools map onto four platform profiles. Select profiles with `--platform` (ADR-0100). The three Google tools (Gemini CLI, Antigravity IDE, Antigravity CLI) share the `antigravity` profile — Gemini CLI is the legacy Google path (registry families `gemini` and `gemini-cli`), and Antigravity IDE and Antigravity CLI are the primary Google surfaces. The three Codex tools share `codex`.
 
 | Tool | Profile | Instruction file |
 |------|---------|------------------|
@@ -152,7 +152,13 @@ Eight AI tools map onto four platform profiles. Select profiles with `--platform
 | Codex CLI, Codex Desktop App, Codex IDE extension | `codex` | `CODEX.md`, `.codex/` |
 | Hermes Agent | `hermes` | `HERMES.md`, `.hermes/` |
 
-Orca is a host that runs these tools; tier-pinned launches go through `bun scripts/orca-dispatch.ts` (guide: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md)).
+**Hosts and providers** — these launch the tools above or serve their models. They deliver no instruction file of their own, so they get no row in the table and no `platform_surfaces` entry:
+
+- **Orca** is a supported host harness (ADR-0114). It launches any tool in the table and reads that tool's instruction file; it owns no instruction file, skill mirror, command mirror or hook file. Tier-pinned launches resolve through `bun scripts/orca-dispatch.ts` from the `orca_routes` registry and `models.<platform>.<tier>`.
+- **OpenCode** is a host too: no `OPENCODE.md` and no `.opencode/` instruction directory. It reads the `AGENTS.md` SSOT and is configured by `opencode.json` (a `JSON_MERGE` settings surface). Orca reaches it as the `opencode-deepseek` and `opencode-zai` routes.
+- **DeepSeek** and **Z.AI** are hosted model providers, not platforms of their own. DeepSeek runs through the `dsh`, `dsh-account` and `opencode-deepseek` routes; Z.AI runs through `opencode-zai` and `zcode` (the Z.AI harness). The `zcode` and `hermes` routes are unpinnable and need `--allow-unpinned`.
+
+Route and effort rules: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md). The authoritative per-surface capability matrix is `platform_surfaces` in [`docs/workspace-schema.json`](docs/workspace-schema.json).
 
 ```bash
 # All profiles (default)
@@ -433,4 +439,4 @@ AGPL-3.0 - see [LICENSE](LICENSE)
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-08*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-09*
