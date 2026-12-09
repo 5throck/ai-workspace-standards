@@ -19,13 +19,38 @@ description: >-
   Expected: preserve unknown nodes verbatim (kind, payload, edges) through
   load/save, or amend ADR-005 to state the lossy behaviour and why. Add a
   round-trip test that a fixture with an unknown node kind survives.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-09T11:17:57.694+09:00'
 history:
   - at: '2026-12-09T11:17:57.694+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T17:18:43.054+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T17:18:43.113+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T17:18:43.169+09:00'
+    from: review
+    to: done
+result: >-
+  ADR-005 §6 unknown-node preservation implemented in co-architect: Unknown node
+  in the graph node union; graph builder registers unclassified candidates
+  (unresolved_candidates / UnknownCandidate objects) as Unknown:NNNN;
+  ArchitectureGraph.from_dict preserves unrecognised node_type verbatim (kind +
+  payload + edges) and to_dict writes it back unchanged. Merged PR #467 (commit
+  dbd913b).
 error: null
 fingerprint: sha256:892216dbb2597352e1f1bc2ba903de213b965e7fede05767ae5986527cfaf9a6
+evidence:
+  - >-
+    pytest tests/test_unknown_node_preservation.py → candidate→node, collision
+    suffix, candidate and foreign-kind round-trips pass
+  - >-
+    test_arch_graph round-trip now asserts preservation instead of skipping →
+    passes
+  - >-
+    PR #467 merged → dbd913b; merge-gate REFUSED protected docs/adr/** only,
+    realFailureChecks empty, battery 3/3

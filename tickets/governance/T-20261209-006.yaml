@@ -21,13 +21,36 @@ description: >-
   through it, or amend ADR-006 to record that relationship rules are
   code-defined for now with the rationale. If the DSL is deferred, the ADR must
   say so (no code change required by this ticket beyond the ruling).
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-09T11:17:47.757+09:00'
 history:
   - at: '2026-12-09T11:17:47.757+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T17:18:35.199+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T17:18:35.251+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T17:18:35.280+09:00'
+    from: review
+    to: done
+result: >-
+  ADR-006 §6 Relationship Rules DSL implemented in co-architect:
+  patterns/relationships.yaml + patterns/relationship_rules.py
+  (RelationshipRule, load_rules, validate_rules, 5 strategies);
+  build_relationships() evaluates YAML rules. Merged PR #467 (commit dbd913b).
 error: null
 fingerprint: sha256:0bcf4c27f3b4e8901af3ee46c062a1c722101d3d26fefc71a56e2eee475ca03c
+evidence:
+  - >-
+    pytest tests/test_relationship_rules.py + tests/test_relationship_builder.py
+    → 72 passed
+  - >-
+    appending a YAML rule yields a new BELONGS_TO edge with no code change →
+    test_new_yaml_rule_yields_new_edge passes
+  - >-
+    PR #467 merged → dbd913b; merge-gate REFUSED protected docs/adr/** only,
+    realFailureChecks empty, battery 3/3
