@@ -29,7 +29,7 @@ description: >-
   This is a correctness defect in a live calculation surface, not a doc gap:
   prioritize before any deliverable that quotes
   comp_benchmark.annual_cost_delta.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-09T11:17:26.218+09:00'
 history:
@@ -39,10 +39,18 @@ history:
   - at: '2026-12-09T17:55:08.442+09:00'
     from: backlog
     to: waiting
+  - at: '2026-12-09T18:11:48.298+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T18:11:48.330+09:00'
+    from: review
+    to: done
 result: >-
-  Fix implemented and tested; delivered in co-newbiz PR #1074, open and held for
-  human merge under the ADR-0105 protected-path floor (gate verdict REFUSED:
-  protected_path:.claude/settings.json; also billing wall). Close to done once
-  #1074 merges.
+  comp-parity upward-bias fix (max(target,acquirer)−acquirer, ≥0) + 3 adjacent
+  live defects landed (PR #1074)
 error: null
 fingerprint: sha256:bf39cc0c88c7747c54127be0741e103b1cb96bea83ea03448c2e6758b7f68703
+evidence:
+  - >-
+    PR #1074 merged; two-direction test 84,000,000 (target-higher) / 0
+    (acquirer-higher); 8276 tests pass
