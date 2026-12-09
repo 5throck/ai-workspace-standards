@@ -229,9 +229,26 @@ describe('summarize', () => {
       missing: 0,
       orphanTest: 1,
       localPatch: 0,
+      unregisteredBlocks: 0,
       extra: 2,
       parity: true,
     });
+  });
+
+  test('unregistered LOCAL-PATCH blocks are reported but never flip parity', () => {
+    const rows: ScriptRow[] = [
+      {
+        script: 'a.ts',
+        status: 'mismatch-equal-version',
+        project: 'co-d',
+        label: 'local-patch (U-20261029-002)',
+        unregisteredBlocks: 3,
+      },
+    ];
+    const s = summarize('co-d', rows, 0);
+    expect(s.localPatch).toBe(1);
+    expect(s.unregisteredBlocks).toBe(3);
+    expect(s.parity).toBe(true);
   });
 
   test('fork rows break parity unless labeled local-patch; labels mark intentional divergence', () => {

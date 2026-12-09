@@ -1,5 +1,14 @@
 #!/usr/bin/env bun
-// @version 1.3.0
+// @version 1.4.0
+// v1.4.0 (2026-12-09, U-20261209-006 a — spec
+//          docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md):
+//          LOCAL-PATCH coverage joins the summary. The `local-patch (id)` label
+//          stays, but each local-patch row now carries the count of project-authored
+//          divergent blocks NO marker covers (measureLocalPatchCoverage — the same
+//          block census upgrade-project reports), and the per-repo summary prints
+//          `unregistered-blocks=`. Report-only: parity still counts only
+//          unexplained divergence, so a marked file with under-covered blocks never
+//          fails the fleet scan.
 // v1.3.0 (2026-12-07, T-20261206-008 — spec
 //          docs/designs/2026-12-07-common-script-delivery-gap-check-design.md):
 //          common-script DELIVERY GAPS become a first-class section. Measured
@@ -89,6 +98,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { listFleetProjects } from "./lib/fleet.ts";
 import { scanLocalPatches } from "./helpers/local-patch-scan.ts";
+import { measureLocalPatchCoverage } from "./helpers/local-patch-coverage.ts";
 import { isDeliveryPolicy, resolveClaim } from "./lib/upgrade-policy.ts";
 
 const CYAN = "\x1b[36m";
@@ -125,6 +135,11 @@ export interface ScriptRow {
    * delete`) on orphan rows.
    */
   label?: string;
+  /**
+   * U-006a (2026-12-09): on a `local-patch` row, the count of project-authored
+   * divergent blocks no marker covers. Report-only — never flips `parity`.
+   */
+  unregisteredBlocks?: number;
 }
 
 export interface RepoSummary {
@@ -145,6 +160,11 @@ export interface RepoSummary {
   orphanTest: number;
   /** Rows carrying a `local-patch (…)` label (intentional divergence). */
   localPatch: number;
+  /**
+   * U-006a: project-authored blocks across this tree's local-patch rows that no
+   * LOCAL-PATCH marker covers. Report-only — parity never fails on it.
+   */
+  unregisteredBlocks: number;
   extra: number;
   /**
    * True when zero UNEXPLAINED divergence: local-patch rows are intentional,
@@ -162,6 +182,8 @@ export interface CompareOptions {
   projectVersions?: Record<string, string>;
   /** Project-relative path → distinct LOCAL-PATCH marker ticket ids. */
   localPatchIds?: Record<string, string[]>;
+  /** Project-relative path → block-level marker coverage (U-006a). */
+  patchCoverage?: Record<string, { unregisteredBlocks: number; unregisteredLines: number }>;
 }
 
 // ── fs helpers ───────────────────────────────────────────────────────────────
@@ -332,6 +354,7 @@ export function compareScriptSet(
   const tplV = options.templateVersions ?? {};
   const projV = options.projectVersions ?? {};
   const patches = options.localPatchIds ?? {};
+  const coverage = options.patchCoverage ?? {};
   return Object.keys(canonical)
     .sort()
     .map((script) => {
@@ -349,6 +372,7 @@ export function compareScriptSet(
       const ids = patches[script] ?? [];
       const row: ScriptRow = { script, project, status };
       if (ids.length > 0) row.label = `local-patch (${ids.join(", ")})`;
+      if (coverage[script]) row.unregisteredBlocks = coverage[script]!.unregisteredBlocks;
       return row;
     });
 }
@@ -361,6 +385,7 @@ export function summarize(
 ): RepoSummary {
   const count = (s: ScriptStatus) => rows.filter((r) => r.status === s).length;
   const localPatch = rows.filter((r) => r.label?.startsWith("local-patch")).length;
+  const unregisteredBlocks = rows.reduce((n, r) => n + (r.unregisteredBlocks ?? 0), 0);
   const unexplained = rows.some(
     (r) =>
       (r.status === "mismatch" || r.status === "mismatch-equal-version" || r.status === "missing") &&
@@ -377,6 +402,7 @@ export function summarize(
     missing: count("missing"),
     orphanTest: count("orphan-test"),
     localPatch,
+    unregisteredBlocks,
     extra: extraCount,
     parity: !unexplained,
   };
@@ -460,16 +486,47 @@ function treeRows(
   canonicalVersions: Record<string, string>,
   observed: ObservedTree,
   patchIds: Record<string, string[]>,
+  patchCoverage: Record<string, { unregisteredBlocks: number; unregisteredLines: number }> = {},
 ): ScriptRow[] {
   const rows = compareScriptSet(canonical, observed.hashes, project, {
     templateVersions: canonicalVersions,
     projectVersions: observed.versions,
     localPatchIds: patchIds,
+    patchCoverage,
   });
   for (const orphan of findOrphanTests(canonical, observed.hashes)) {
     rows.push({ script: orphan, project, status: "orphan-test", label: "adopt (register L3) or delete" });
   }
   return rows.sort((a, b) => (a.script < b.script ? -1 : a.script > b.script ? 1 : 0));
+}
+
+/**
+ * U-006a: block-level LOCAL-PATCH coverage per scripts-relative path — the
+ * project-authored blocks no marker covers. Report-only; a read failure (a
+ * counterpart vanished mid-scan) leaves the path without a coverage entry.
+ */
+function patchCoverageMap(
+  projectDir: string,
+  projectTreeDir: string,
+  canonicalDir: string,
+  pathPrefix: string,
+): Record<string, { unregisteredBlocks: number; unregisteredLines: number }> {
+  const map: Record<string, { unregisteredBlocks: number; unregisteredLines: number }> = {};
+  for (const finding of scanLocalPatches(projectDir)) {
+    if (!finding.file.startsWith(pathPrefix)) continue;
+    const rel = finding.file.slice(pathPrefix.length);
+    try {
+      const cov = measureLocalPatchCoverage(
+        readFileSync(join(projectTreeDir, rel), "utf-8"),
+        readFileSync(join(canonicalDir, rel), "utf-8"),
+        rel,
+      );
+      map[rel] = { unregisteredBlocks: cov.unregisteredBlocks, unregisteredLines: cov.unregisteredLines };
+    } catch {
+      // counterpart absent — no block coverage for this path
+    }
+  }
+  return map;
 }
 
 function detailLine(row: ScriptRow, variant: string | null): string {
@@ -528,7 +585,15 @@ function main(): void {
     // ── common section (universe unchanged: every file under scripts/) ──
     const commonObserved = observeTree(join(projectsDir, project, "scripts"), false);
     const commonPatches = localPatchIdMap(projectDir, "scripts/");
-    const commonRows = treeRows(project, commonCanonical, commonVersions, commonObserved, commonPatches);
+    const commonCoverage = patchCoverageMap(projectDir, join(projectsDir, project, "scripts"), commonDir, "scripts/");
+    const commonRows = treeRows(
+      project,
+      commonCanonical,
+      commonVersions,
+      commonObserved,
+      commonPatches,
+      commonCoverage,
+    );
     // v1.3.0: delivery gaps — delivery-claimed common scripts absent from the
     // project tree (the T-20261206-008 class: battery.ts reached 1 of 17).
     for (const script of findMissingCommonScripts(obligations, commonObserved.files)) {
@@ -554,7 +619,15 @@ function main(): void {
         variantSets[variant] = canonicalObserved.files.length;
         const projectObserved = observeTree(variantProjectDir, true);
         const patches = localPatchIdMap(projectDir, `scripts/${variant}/`);
-        variantRows = treeRows(project, canonicalObserved.hashes, canonicalObserved.versions, projectObserved, patches);
+        const coverage = patchCoverageMap(projectDir, variantProjectDir, variantTemplateDir, `scripts/${variant}/`);
+        variantRows = treeRows(
+          project,
+          canonicalObserved.hashes,
+          canonicalObserved.versions,
+          projectObserved,
+          patches,
+          coverage,
+        );
         const orphans = variantRows.filter((r) => r.status === "orphan-test").length;
         const variantExtras = projectObserved.files.filter((f) => !(f in canonicalObserved.hashes)).length - orphans;
         variantSummary = summarize(project, variantRows, variantExtras, variant);
@@ -669,7 +742,7 @@ function main(): void {
 function printSummary(s: RepoSummary): void {
   const verdict = s.parity ? `${GREEN}FULL${RESET}` : `${YELLOW}DRIFT${RESET}`;
   console.log(
-    `  ${s.project.padEnd(34)} match=${String(s.match).padEnd(4)} fork=${String(s.fork).padEnd(3)} ahead=${String(s.ahead).padEnd(3)} behind=${String(s.behind).padEnd(3)} mismatch=${String(s.mismatch).padEnd(3)} missing=${String(s.missing).padEnd(3)} orphan-test=${String(s.orphanTest).padEnd(3)} local-patch=${String(s.localPatch).padEnd(3)} extra=${String(s.extra).padEnd(3)} parity=${verdict}`,
+    `  ${s.project.padEnd(34)} match=${String(s.match).padEnd(4)} fork=${String(s.fork).padEnd(3)} ahead=${String(s.ahead).padEnd(3)} behind=${String(s.behind).padEnd(3)} mismatch=${String(s.mismatch).padEnd(3)} missing=${String(s.missing).padEnd(3)} orphan-test=${String(s.orphanTest).padEnd(3)} local-patch=${String(s.localPatch).padEnd(3)} unregistered-blocks=${String(s.unregisteredBlocks).padEnd(3)} extra=${String(s.extra).padEnd(3)} parity=${verdict}`,
   );
 }
 
