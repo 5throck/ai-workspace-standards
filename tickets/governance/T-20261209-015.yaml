@@ -32,13 +32,29 @@ description: >-
   (source: git show 657be0dd1^1:memory/2026-12-09.md), which clears the finding
   for later syncs. Until then every /sync from main re-hits the same FATAL and
   must re-apply the working-tree restore.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-09T11:30:45.413+09:00'
 history:
   - at: '2026-12-09T11:30:45.413+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T15:23:53.459+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T15:23:53.494+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T15:23:53.522+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: the dropped memory block is restored on origin/main; no manual merge
+  needed.
 error: null
 fingerprint: sha256:fa591cfc88c0d87c5f84329ac2bae9ebadccff80bf0ead6e245ff733dae9917a
+evidence:
+  - >-
+    Block restored on origin/main (line ~313) via #2518 b608f7066; working tree
+    == origin; verify-memory clean for 2026-12-09; dev-sync 1.66.1
+    landed-history spare prevents recurrence.
