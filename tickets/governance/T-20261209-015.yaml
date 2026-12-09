@@ -1,0 +1,44 @@
+schemaVersion: 1
+id: T-20261209-015
+kind: manual
+title: >-
+  memory/2026-12-09.md: pre-existing union-verify debt blocks /sync from
+  origin/main (block dropped by merge 657be0dd1 needs a human-merged restore)
+priority: normal
+description: >-
+  Observed 2026-12-09 while running /sync from origin/main (210f03a81): dev-sync
+  step 3.88 failed FATAL with one post-activation merge finding on
+  memory/2026-12-09.md @ merge 657be0dd1 ("chore(templates): workspace sync (59
+  files)").
+
+
+  Finding: dropped-block - the block whose first summary line is
+  "chore(templates): port co-security phantom patch-layout claims across six
+  docs" (marker branch=pr/20261209-co-security-docs-phantom-port-r2) is present
+  on the ours side of the merge (657be0dd1^1) and absent from the merge result
+  and from origin/main.
+
+
+  Why it cannot ride a normal sync: the repair is an additive memory block
+  carrying a FOREIGN branch marker, and merge-gate's memory carve-out only
+  admits an added block whose marker names the PR's own head ref, so a PR that
+  carries the restore is REFUSED with protected_path:memory/** and must be
+  human-merged. The restore was applied in the working tree to clear 3.88 for
+  the merge-gate PR (#2517) but left out of that PR by scoped staging.
+
+
+  Expected: a human-merged PR (or an owner-approved repair) restores the named
+  block verbatim into memory/2026-12-09.md as a separate ---delimited block
+  (source: git show 657be0dd1^1:memory/2026-12-09.md), which clears the finding
+  for later syncs. Until then every /sync from main re-hits the same FATAL and
+  must re-apply the working-tree restore.
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:30:45.413+09:00'
+history:
+  - at: '2026-12-09T11:30:45.413+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:fa591cfc88c0d87c5f84329ac2bae9ebadccff80bf0ead6e245ff733dae9917a
