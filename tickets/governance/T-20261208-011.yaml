@@ -33,13 +33,37 @@ description: >-
   with the trigger documented; or (b) the guard and the documentation are
   corrected to describe what actually happens, including what, if anything,
   bounds a stalled body.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-08T22:27:22.759+09:00'
 history:
   - at: '2026-12-08T22:27:22.759+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T21:41:37.176+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T21:41:37.209+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T21:41:42.584+09:00'
+    from: review
+    to: done
+result: >-
+  Acceptance path (b) taken: the 408 guard is documented as unreachable for a
+  stalled upload in a middleware-bearing deployment, and what actually bounds
+  the body is measured and reproducible.
 error: null
 fingerprint: sha256:549b975083a0aad768dcdd107388dbe3e1304e64aa6c570c1f3d2f750339b2db
+evidence:
+  - >-
+    PR 5throck/co-newbiz#1076 merged (merge commit 0f136b75) → deployment.md §8
+    bounds table (en/ko) + scripts/co-newbiz/body-timeout-probe.ts
+  - >-
+    Probe measured live 2026-12-09: origin 127.0.0.1:7749 no response at 7 s and
+    20 s, bare 400 at the client half-close; edge https://newbiz.bizknights.org
+    fully stalled body → ECONNRESET at ~15.2 s (4/4 runs), 1 byte/s drip still
+    held at 150 s; no 408 observed at either target
+  - >-
+    tests/unit/body-timeout-probe.test.ts 19 pass; bun scripts/test-runner.ts
+    all exit 0; merge-gate battery 3/3 → docs, probe and tests green

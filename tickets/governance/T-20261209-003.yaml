@@ -24,13 +24,29 @@ description: >-
   impact set, then require an explicit retroactivity decision before any
   in-flight project is re-pinned), or amend the ADR to record a deliberate
   narrower scope. Either way the table/ADR/implementation must agree.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-09T11:17:35.086+09:00'
 history:
   - at: '2026-12-09T11:17:35.086+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T20:20:45.906+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T20:20:45.939+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T20:20:51.874+09:00'
+    from: review
+    to: done
+result: >-
+  Implemented the ADR-0021 pipeline write surface: one policy_change + N
+  policy_impact in a transaction, regulation_change notification, audit.
 error: null
 fingerprint: sha256:df349a2e534f989295f6df53ea23ae0ae5efa3e86ef8f9f92d07dbc3c65f91ad
+evidence:
+  - >-
+    PR 5throck/co-newbiz#1075 merged (d3f943ee) +
+    tests/unit/policy-change-api.test.ts 5 pass + merge-gate battery 3/3 →
+    pipeline write surface landed and audited
