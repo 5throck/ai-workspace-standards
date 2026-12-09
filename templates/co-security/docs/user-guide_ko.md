@@ -1,7 +1,7 @@
 ---
 lang: ko
 lang_reason: source-material
-translated_from_hash: 0d167dca3fd9b46e621c33cc6c304f1857f0edfd2a60800d68f1cd758190463a
+translated_from_hash: a29c7ac343ef4793d03bb796b3b4b1be0236a2df6a99e04cbe7f6513eff8066d
 ---
 # co-security 사용자 가이드
 
@@ -31,6 +31,10 @@ translated_from_hash: 0d167dca3fd9b46e621c33cc6c304f1857f0edfd2a60800d68f1cd7581
 6. **`/sync "security: description"`**은 각 단계를 마무리합니다 — memlog → changelog → audit → commit → push → PR 순서로 실행됩니다. co-security는 최종 시점 한 번이 아니라 **5개의 단계 경계에서** 커밋을 수행합니다 (§3 참고).
 
 ---
+
+**지원 플랫폼**(지침 표면, `platform_surfaces` 레지스트리 기준): Claude Code(`CLAUDE.md`), Gemini와 Gemini CLI(레거시 Google 경로), Antigravity(`GEMINI.md`), Codex(`CODEX.md`, `.codex/`), Hermes(`HERMES.md`, `.hermes/`)입니다.
+
+**호스트와 제공자**: **Orca**는 지원 호스트 하네스입니다 — 이 도구들을 실행하고 각 도구의 지침 파일을 그대로 읽으며 자체 지침 파일·스킬 미러·명령 미러·훅 파일은 갖지 않습니다(ADR-0114). 티어 고정 실행은 `bun scripts/orca-dispatch.ts`와 `orca_routes` 레지스트리를 사용합니다. **OpenCode**도 표면이 아니라 호스트입니다 — `OPENCODE.md`나 `.opencode/` 지침 디렉터리가 없고 `AGENTS.md` 단일 출처를 읽으며 `opencode.json`으로 설정합니다. Orca에서는 `opencode-deepseek` / `opencode-zai` 라우트로 이어집니다. **DeepSeek**(`dsh` / `dsh-account` 라우트)과 **Z.AI**(`opencode-zai` 라우트와 `zcode` 하네스)는 별도 플랫폼이 아니라 호스팅 모델 제공자입니다. `zcode`와 `hermes` 라우트는 모델 고정이 불가능하므로 `--allow-unpinned`가 필요합니다. 워크스페이스 가이드: `docs/guides/orca-platform-integration.md`.
 
 ## 2. 어떤 종류의 보안 작업이 필요하신가요?
 

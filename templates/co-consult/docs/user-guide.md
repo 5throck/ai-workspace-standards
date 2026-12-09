@@ -32,6 +32,10 @@ PM:   ▶ dispatches strategy-analyst ...
 - The PM shows an execution plan table **before** dispatching any specialist — review it, confirm, then work proceeds.
 - When your engagement produces a change worth recording (a new deliverable, a completed analysis, a report), the last implementation row of the plan is always `/sync "type: message"`, owned by `automation-engineer` — this runs memlog → changelog → audit → commit → PR in one pipeline, and the PM then verifies the landing. You do not run `git commit` yourself.
 
+**Supported platforms** (instruction surfaces, per the `platform_surfaces` registry): Claude Code (`CLAUDE.md`); Gemini and Gemini CLI (the legacy Google path); Antigravity (`GEMINI.md`); Codex (`CODEX.md`, `.codex/`); Hermes (`HERMES.md`, `.hermes/`).
+
+**Hosts and providers**: **Orca** is a supported host harness — it launches any of these tools, reads their instruction files, and owns no instruction file, skill mirror, command mirror or hook file of its own (ADR-0114); tier-pinned launches go through `bun scripts/orca-dispatch.ts` and the `orca_routes` registry. **OpenCode** is also a host, not a surface: it has no `OPENCODE.md` or `.opencode/` instruction directory, reads the `AGENTS.md` SSOT, is configured by `opencode.json`, and Orca reaches it as the `opencode-deepseek` / `opencode-zai` routes. **DeepSeek** (the `dsh` / `dsh-account` routes) and **Z.AI** (the `opencode-zai` route and the `zcode` harness) are hosted model providers, not platforms of their own; the `zcode` and `hermes` routes are unpinnable and need `--allow-unpinned`. Workspace guide: `docs/guides/orca-platform-integration.md`.
+
 ## 2. What Kind of Consulting Task Do You Have?
 
 Use this table to see which agent(s) and skill(s) will typically be dispatched. You don't need to name them yourself — just describe the task — but knowing the mapping helps you frame requests and set expectations.

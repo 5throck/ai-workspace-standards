@@ -1,7 +1,7 @@
 ---
 lang: ko
 lang_reason: source-material
-translated_from_hash: f3221c1439dbac7fc367c32bb15615c10c9b0cdf7027768bb408a597d71b242d
+translated_from_hash: 970b5e78c4acbac8756f2240d54fe989d6aeaf4adfcd8d861bf28da3cfe43bcd
 ---
 # Co-Work 사용자 가이드
 
@@ -27,6 +27,10 @@ translated_from_hash: f3221c1439dbac7fc367c32bb15615c10c9b0cdf7027768bb408a597d7
 6. **`/sync "type: description"`로 작업을 마무리합니다** — 커밋 및 PR 오픈의 유일한 지원 경로입니다. 순서대로 memlog → CHANGELOG 항목 → audit → commit → push → PR을 실행합니다. 직접적인 `git commit`/`git push` 호출은 pre-commit hook에 의해 차단됩니다.
 
 **기억할 것:** "analyst씨, ~해줄 수 있어요?"라고 타이핑하고 있다면 — 멈추고 PM에게 요청하세요. PM은 단일 진입점이며, 전문가는 직접 대화 대상이 아니라 dispatch 대상입니다.
+
+**지원 플랫폼**(지침 표면, `platform_surfaces` 레지스트리 기준): Claude Code(`CLAUDE.md`), Gemini와 Gemini CLI(레거시 Google 경로), Antigravity(`GEMINI.md`), Codex(`CODEX.md`, `.codex/`), Hermes(`HERMES.md`, `.hermes/`)입니다.
+
+**호스트와 제공자**: **Orca**는 지원 호스트 하네스입니다 — 이 도구들을 실행하고 각 도구의 지침 파일을 그대로 읽으며 자체 지침 파일·스킬 미러·명령 미러·훅 파일은 갖지 않습니다(ADR-0114). 티어 고정 실행은 `bun scripts/orca-dispatch.ts`와 `orca_routes` 레지스트리를 사용합니다. **OpenCode**도 표면이 아니라 호스트입니다 — `OPENCODE.md`나 `.opencode/` 지침 디렉터리가 없고 `AGENTS.md` 단일 출처를 읽으며 `opencode.json`으로 설정합니다. Orca에서는 `opencode-deepseek` / `opencode-zai` 라우트로 이어집니다. **DeepSeek**(`dsh` / `dsh-account` 라우트)과 **Z.AI**(`opencode-zai` 라우트와 `zcode` 하네스)는 별도 플랫폼이 아니라 호스팅 모델 제공자입니다. `zcode`와 `hermes` 라우트는 모델 고정이 불가능하므로 `--allow-unpinned`가 필요합니다. 워크스페이스 가이드: `docs/guides/orca-platform-integration.md`.
 
 ## 2. 어떤 종류의 작업인가요?
 
