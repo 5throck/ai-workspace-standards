@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: T-20261209-013
+kind: manual
+title: >-
+  co-abap ADR doc drift: ADR-0005 item 7 names config/commands (actual SSOT is
+  .claude/.gemini commands) and ADR-0002 item 3 N/A-reporting predates
+  review-baseline.ts retirement
+priority: normal
+description: >-
+  Project: co-abap (variant), ADR-0005 and ADR-0002 (documentation drift found
+  by the fleet ADR-execution audit, 2026-12-09).
+
+
+  Item A: ADR-0005 item 7 names config/commands as the command surface. The
+  actual SSOT is the platform command directories (.claude/commands and
+  .gemini/commands); config/commands is not the delivery surface.
+
+
+  Item B: ADR-0002 item 3 describes N/A-reporting behaviour that predates the
+  retirement of review-baseline.ts. The mechanism the item describes no longer
+  exists, so a reader is sent to a retired tool.
+
+
+  Expected: amend both ADRs to describe the current surfaces (or add a dated
+  correction note inside each decision), keeping the original text visible so
+  the history stays readable. Doc-only change; no behaviour change.
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:18:18.068+09:00'
+history:
+  - at: '2026-12-09T11:18:18.068+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:e09c0dad26494d9a73e77009eb4c7e5d92556cde442d58fb66a6611f7a399e8d

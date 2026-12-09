@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: T-20261209-011
+kind: manual
+title: >-
+  co-safety: templates/co-safety/variant.json k-* skill-manifest backport is
+  blocked by WS-03 (k-* are L1 country-scoped, not variant-owned) and needs a
+  workspace-level ruling
+priority: normal
+description: >-
+  Workspace-level design ruling needed (L0/L1 boundary), raised by the fleet
+  ADR-execution audit (2026-12-09).
+
+
+  Context: workspace standard WS-03 scopes the k-* skills (country-scoped
+  regulatory skills) to L1 country assets, not to variant templates. Because of
+  that scope, the backport requested for templates/co-safety/variant.json cannot
+  simply list the k-* skills in its manifest: a variant manifest may only name
+  variant-owned skills, and k-* are delivered by the country layer.
+
+
+  Observed shape: templates/co-safety/variant.json carries
+  skill_manifest.variant_specific[] entries
+  (name/layer/used_by_agents/legal_basis/platform_parity). The k-* entries
+  co-safety depends on appear to need a representation that survives
+  variant-ization without claiming ownership.
+
+
+  Expected: a recorded ruling on how a variant declares a dependency on L1
+  country-scoped skills (a separate declared field, a country_config reference,
+  or an explicit exclusion with rationale), plus the matching manifest
+  schema/validator support so the co-safety backport can land. No code change is
+  requested by this ticket beyond the ruling and its follow-up work items.
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:18:14.322+09:00'
+history:
+  - at: '2026-12-09T11:18:14.322+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:c320efb4f9379cd1d73287dfff724e73d8104ac77d7400af12276b17d4d762dd

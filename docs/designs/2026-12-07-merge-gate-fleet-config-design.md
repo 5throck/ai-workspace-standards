@@ -161,3 +161,16 @@ The trust argument is the deciding one. A `Projects/*` member is pinned to the r
 - [x] `--protected-paths` makes a standalone checkout mergeable under the wall.
 - [x] `bun test tests/unit/merge-gate.test.ts` green.
 - [x] `audit.ts`, `typecheck.ts`, `verify-scripts.ts --verify` green.
+
+## Addendum 2026-12-09 (merge-gate v1.6.0, `T-20261209-014`)
+
+Requirement 4 (root wins for a `Projects/*` member) stands unchanged. Requirement
+2 is widened: "standalone" was implemented as "not a literal `Projects/<name>`
+directory", which also covers a fleet checkout cloned or worktreed under the
+workspace, or one addressed through a symlinked path. For those checkouts the
+project-local file is now read when present and the workspace-root
+`docs/protected-paths.json` is used as a FALLBACK when it is absent; the gate
+refuses only when both are absent, and the refusal names both attempted paths
+(`protected_paths_config_attempted:<path>`). A `Projects/*` member still refuses
+on a missing root and never falls back to the project copy. Design:
+`docs/designs/2026-12-09-merge-gate-root-fallback-design.md`.

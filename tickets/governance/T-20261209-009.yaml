@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: T-20261209-009
+kind: manual
+title: >-
+  co-security ADR-0001: pgvector/PostgreSQL path is deferred by amendment but
+  the real implementation is untracked
+priority: normal
+description: >-
+  Project: co-security (variant), ADR-0001 (assessment-service database schema /
+  embedding storage).
+
+
+  Evidence (fleet ADR-execution audit, 2026-12-09): the ADR's
+  pgvector/PostgreSQL embedding path is deferred by a later amendment, but
+  nothing in the code or docs records what actually runs instead, so the ADR
+  reads as an unimplemented decision rather than a deferred one. Current
+  embedding code lives under
+  services/assessment-service/src/domain/embeddings.ts with no pgvector
+  dependency.
+
+
+  Expected: track the actual implementation as a decision — either land the
+  amended (non-pgvector) storage path as the recorded design of record, or file
+  the implementation work needed to reach pgvector. The ADR, the amendment and
+  the code must name the same storage.
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:17:59.346+09:00'
+history:
+  - at: '2026-12-09T11:17:59.346+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:2ad20055c17fa5aa8c9556b778847f9fa03bd77a62fac62bcd96bfaab8560767
