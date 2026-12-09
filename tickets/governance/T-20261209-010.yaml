@@ -17,13 +17,37 @@ description: >-
   Expected: move the remaining label literals into labels.ts and reference them,
   or amend Decision 4 to name the real boundary. A grep-based check that the
   literals exist nowhere else would keep the ruling honest.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-09T11:18:01.042+09:00'
 history:
   - at: '2026-12-09T11:18:01.042+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T17:30:40.889+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T17:30:40.924+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T17:30:44.513+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: every *_LABELS dictionary is declared in src/web/labels.ts and a new
+  variant audit hook fails on a private copy or a raw-enum passthrough outside
+  it.
 error: null
 fingerprint: sha256:0f0a159862e8cf8eadf2ac2bf04727040e248e67e28300acb02981f1cc5c25bf
+evidence:
+  - >-
+    co-security PR #280 (merge a35cf27): 18 dictionaries moved into labels.ts +
+    label()/statusChipLabel() single lookup; scripts/audit-variant.ts v1.0.0
+    rejects a *_LABELS declaration, and a dictionary index with a raw-value fallback, outside labels.ts;
+    test/labels-single-source.test.ts (7 tests) pins zero violations and proves
+    the gate bites; typecheck clean, full suite 1163 pass / 0 fail, audit green
+    incl. label-source gate; design 2026-12-09-label-single-source-gate-design
+    spec-registered
+  - >-
+    Motivating drift closed: finding status open rendered '열림' in layout.tsx and
+    '미해결' in labels.ts; StatusBadge now renders 미해결 from the single table
