@@ -30,13 +30,19 @@ description: >-
   or an explicit exclusion with rationale), plus the matching manifest
   schema/validator support so the co-safety backport can land. No code change is
   requested by this ticket beyond the ruling and its follow-up work items.
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-09T11:18:14.322+09:00'
 history:
   - at: '2026-12-09T11:18:14.322+09:00'
     from: null
     to: backlog
+  - at: '2026-12-09T17:16:12.159+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T17:16:12.185+09:00'
+    from: waiting
+    to: review
 result: null
 error: null
 fingerprint: sha256:c320efb4f9379cd1d73287dfff724e73d8104ac77d7400af12276b17d4d762dd
