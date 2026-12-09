@@ -1,8 +1,13 @@
 #!/usr/bin/env bun
-// @version 1.0.2
+// @version 1.1.0
 // validate-templates-sync-detection.test.ts — syncDetection gate shape check + schema
 // registration pins (spec docs/designs/2026-11-17-sync-auto-detection-design.md §5.1/§8,
 // detection batch PR-C, T-20261118-001).
+//
+// v1.1.0 (2026-12-09, ADR-0116 enforcement): the validate-templates.ts SCRIPTS.md row
+// pin becomes version-agnostic — it derives the expected version from the script's own
+// @version header instead of hardcoding a literal that reddened every ordinary bump
+// (the 1.93.0 literal failed on the v1.94.0 VA-11 landing for no behavioral reason).
 //
 // v1.0.1 (2026-11-28, T-20261127-009): the validate-templates.ts SCRIPTS.md row pin
 // advances 1.87.0 → 1.88.0 alongside the v1.88.0 allowlist change (security-check.toml).
@@ -143,13 +148,19 @@ describe('SCRIPTS.md registry rows (both layers) + L1 mirror presence', () => {
     }
   });
 
-  test('validate-templates.ts row is 1.93.0 on root and common SCRIPTS.md', () => {
+  test('validate-templates.ts row carries the script @version on root and common SCRIPTS.md', () => {
+    // Version-agnostic pin (was a hardcoded 1.93.0 literal that reddened every
+    // ordinary version bump): the registry rows must carry the script's own
+    // header version in both layers.
+    const header = read(join(ROOT, 'scripts', 'validate-templates.ts'));
+    const version = /@version\s+(\d+\.\d+\.\d+)/.exec(header)?.[1];
+    expect(version, 'validate-templates.ts @version header').toBeDefined();
     for (const rel of ['scripts/SCRIPTS.md', 'templates/common/scripts/SCRIPTS.md']) {
       const row = read(join(ROOT, rel))
         .split('\n')
         .find((l) => l.startsWith('| `validate-templates.ts` |'));
       expect(row, `${rel} validate-templates.ts row`).toBeDefined();
-      expect(row).toContain('| L0 | 1.93.0 | active |');
+      expect(row).toContain(`| L0 | ${version} | active |`);
     }
   });
 

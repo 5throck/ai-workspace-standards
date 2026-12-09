@@ -1,5 +1,14 @@
 #!/usr/bin/env bun
-// @version 1.139.0
+// @version 1.140.0
+// v1.140.0 (2026-12-09, ADR-0115 invariant 1 / design
+//           docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md F5):
+//           the BASE_SECTION_SEEDED honesty comparison is extracted to the pure
+//           helpers/seed-claim-honesty.ts verifySeedClaims() (v1.0.0) so the
+//           claimed-but-absent FAIL path is unit-tested directly (present → pass;
+//           absent → mismatch; multiple files) instead of only being reachable
+//           through a full upgrade fixture. The engine keeps the final-content
+//           read, the MISSING log lines and the CONFLICT (ERROR) rows; behavior
+//           is unchanged (same heading identity, same per-file grouping).
 // v1.139.0 (2026-12-09, U-006/U-007 — design
 //           docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md):
 //           delivery truthfulness. U-006a: the LOCAL-PATCH report gains block-level
@@ -1901,7 +1910,6 @@ import {
   buildMergedTemplateBlocks,
   mergeManagedBlocks,
   seedBaseSections,
-  sectionIdentityKey,
   isTemplateAuthoredSection,
   templateBaseSectionKeys,
 } from "./lib/managed-block-merge.ts";
@@ -1918,6 +1926,7 @@ import {
 import { composeResolvedAgentContent } from "./helpers/resolve-pm-stub.ts";
 import { equivalentComposedAgent } from "./helpers/agent-frontmatter-equivalence.ts";
 import { measureLocalPatchCoverage } from "./helpers/local-patch-coverage.ts";
+import { verifySeedClaims } from "./helpers/seed-claim-honesty.ts";
 import { parseStatusPorcelain } from "./lib/git-status.ts";
 
 // ── Argument parsing ───────────────────────────────────────────────────────────
@@ -11764,31 +11773,25 @@ if (!dryRun && changelogEntry) {
 // missing claimed heading is an ERROR and the run exits non-zero. Dry runs write
 // nothing, so the check is apply-mode only by construction.
 if (!dryRun && seededExpectations.length > 0) {
-  const missing: Array<{ rel: string; heading: string }> = [];
-  const byRel = new Map<string, string[]>();
+  // v1.140.0 (ADR-0115 invariant 1 / design F5): the comparison is the pure
+  // helpers/seed-claim-honesty.ts verifySeedClaims() — this block owns the
+  // final-content read, the log lines and the ERROR rows; the helper owns the
+  // "claimed heading present in the final file?" decision (unit-pinned by
+  // tests/unit/seed-claim-honesty.test.ts, including the absent → mismatch and
+  // multi-file FAIL paths the engine's end-to-end shape relies on).
+  const finalContents = new Map<string, string>();
   for (const exp of seededExpectations) {
-    const list = byRel.get(exp.rel) ?? [];
-    list.push(exp.heading);
-    byRel.set(exp.rel, list);
-  }
-  for (const [rel, headings] of byRel) {
-    const abs = join(projectDir, rel);
+    if (finalContents.has(exp.rel)) continue;
+    const abs = join(projectDir, exp.rel);
     let finalText = "";
     try {
       finalText = existsSync(abs) ? readFileSync(abs, "utf8") : "";
     } catch {
       finalText = "";
     }
-    const present = new Set(
-      finalText
-        .split("\n")
-        .filter((l) => /^#{1,6}[ \t]+\S/.test(l))
-        .map((l) => sectionIdentityKey(l)),
-    );
-    for (const heading of headings) {
-      if (!present.has(sectionIdentityKey(heading))) missing.push({ rel, heading });
-    }
+    finalContents.set(exp.rel, finalText);
   }
+  const missing = verifySeedClaims(seededExpectations, finalContents);
   if (missing.length > 0) {
     console.log("");
     for (const m of missing) {
