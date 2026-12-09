@@ -20,7 +20,7 @@ description: >-
   the proposed change; an owner edits the file. Severity: governance gap (a PR
   could change the shell/permission posture of a platform settings surface
   without a human-merge hold).
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-09T10:17:54.853+09:00'
 history:
@@ -33,6 +33,20 @@ history:
   - at: '2026-12-09T17:16:12.134+09:00'
     from: waiting
     to: review
-result: null
+  - at: '2026-12-09T17:35:02.805+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed by #2523 (merge f76c8174a): docs/protected-paths.json protectedPaths now
+  lists .claude/settings.json and .gemini/settings.json, with a dated note
+  recording the rationale (the /sync floor and merge-gate.ts now agree).
 error: null
 fingerprint: sha256:21877bf5b337f2520a9c939dde90d7e0b49c1f254f0085d576f02158bc28d098
+evidence:
+  - >-
+    verify: origin/main f76c8174a docs/protected-paths.json protectedPaths
+    contains '.claude/settings.json' and '.gemini/settings.json'; note carries
+    the 2026-12-09 T-20261209-001 rationale
+  - >-
+    verify: protected-path HOLD waived by owner for #2523; merged as a merge
+    commit, CI green
