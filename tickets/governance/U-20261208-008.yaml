@@ -3,7 +3,7 @@ id: U-20261208-008
 kind: manual
 title: Upstream request from co-security
 priority: normal
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-08T23:16:54.109+09:00'
 history:
@@ -13,14 +13,22 @@ history:
   - at: '2026-12-09T08:35:12.577+09:00'
     from: backlog
     to: backlog
+  - at: '2026-12-09T15:23:57.116+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T15:23:57.116+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T15:23:57.116+09:00'
+    from: review
+    to: done
 result: >-
-  Triage verdict (2026-12-09): valid security hardening, severity HIGH
-  (security-flagged, needs human review). Template .gemini/settings.json denies
-  only .env reads; the project adds 15 remote-exec/exfiltration/install entries
-  but only as bare strings (no run_shell_command() twin), one with a trailing
-  space, and a git push deny would collide with /sync's push step. Scoped next
-  action: human security review, then ship paired deny entries in both match
-  forms, fixing the trailing space and deciding git-push separately.
+  Fixed by #2511 (merge 06a70fdea): the Gemini/Antigravity shell deny-list
+  baseline ships 17 commands in both match forms across the root SSOT,
+  templates/common and all variants — no blanket git push, no bare security
+  (targeted keychain subcommands only). ADR-0116 records the decision;
+  validate-templates VA-11 and tests/unit/gemini-denylist-baseline.test.ts pin
+  it.
 error: null
 fingerprint: sha256:53a636733e25b73a2c3ffa33d8c8bb85cecaf316ca8353f87e98ea73d46a261f
 upstream:
@@ -61,3 +69,19 @@ upstream:
   duplicates:
     - project: co-security
       at: '2026-12-08T23:16:54.109+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2511
+    template_version: 0.34.0
+    summary: >-
+      Fixed by #2511 (merge 06a70fdea): the Gemini/Antigravity shell deny-list
+      baseline ships 17 commands in both match forms across the root SSOT,
+      templates/common and all variants — no blanket git push, no bare security
+      (targeted keychain subcommands only). ADR-0116 records the decision;
+      validate-templates VA-11 and tests/unit/gemini-denylist-baseline.test.ts
+      pin it.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2511

@@ -1,0 +1,87 @@
+schemaVersion: 1
+id: U-20261209-001
+kind: manual
+title: Upstream request from co-security
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-09T11:32:46.083+09:00'
+history:
+  - at: '2026-12-09T11:32:46.083+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-09T15:06:45.376+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T15:06:45.376+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T15:06:45.376+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed by #2518 (merge b608f7066): one canonical memory block boundary —
+  dev-sync 1.66.1, memory-structure-fix 1.1.1, verify-memory 1.5.0, merge-gate
+  1.7.0. Fixed-point proven (fix∘dev-sync idempotent); co-security step-3.88
+  green; durable fleet unblock arrives with the 0.34.0 upgrade wave (W2).
+error: null
+fingerprint: sha256:32d2c9f7cef8c1b7e5f5b15153056de47f98bb9cb80721cd3dce2747c2664058
+upstream:
+  project: co-security
+  variant: co-security
+  template_version: 0.33.1
+  source: project/co-security
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    dev-sync cannot commit a memory-only change in co-security: its step-2
+    session-block write fuses with the adjacent block, then step 3.88 (memory
+    structural integrity) refuses the same file with [fused-heading], and the
+    prescribed repair (verify-memory.ts --fix-structure, which inserts the
+    missing '---') is undone by the next dev-sync run at the same line. Observed
+    loop: run dev-sync -> fused at line 115 -> fix-structure reports 'inserted
+    --- before line 115' -> re-run dev-sync -> fused at line 115 again. The same
+    file also carries a history-level dropped-block finding from merge eff4390
+    (block 'docs(reports): commit the ARTEX sidecar configuration audit' dropped
+    from the ours side), so every run fails before the commit is created. A
+    second, unrelated pre-existing defect shows in verify-memory --verify:
+    'Format violation in 2026-12-07.md — Session Summary missing ## Decisions,
+    ## Open Issues' x14. Expected: a memory repair that survives the next run,
+    and a session-block writer that always separates its block from the
+    preceding one. Observed: no sequence of the documented repairs reaches a
+    green step 3.88, so /sync is unusable for this repository until memory is
+    repaired out of band.
+  affected_paths:
+    - scripts/dev-sync.ts
+    - scripts/verify-memory.ts
+  identity_source: cwd
+  repro: >-
+    In a checkout whose memory/YYYY-MM-DD.md has a merge-dropped session block
+    plus a fused neighbour: run bun scripts/dev-sync.ts with any staged change;
+    it fails at 3.88. Run bun scripts/verify-memory.ts --fix-structure (splits
+    the block, exit nonzero). Re-run dev-sync; the same file is fused again.
+  triage: inbox
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - info:in_last_delivery scripts/dev-sync.ts=true
+    - info:in_last_delivery scripts/verify-memory.ts=true
+  dedupe_key: 5df8074ac6ba777064e3dc4401587bddec2aa438f6e9776deaa19b8e2d8e42e6
+  duplicates:
+    - project: co-security
+      at: '2026-12-09T11:32:46.083+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2518
+    template_version: 0.34.0
+    summary: >-
+      Fixed by #2518 (merge b608f7066): one canonical memory block boundary —
+      dev-sync 1.66.1, memory-structure-fix 1.1.1, verify-memory 1.5.0,
+      merge-gate 1.7.0. Fixed-point proven (fix∘dev-sync idempotent);
+      co-security step-3.88 green; durable fleet unblock arrives with the 0.34.0
+      upgrade wave (W2).
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2518
