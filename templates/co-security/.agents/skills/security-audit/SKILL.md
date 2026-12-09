@@ -5,8 +5,8 @@ description: >
   Use for security questions, focused reviews, vulnerability research, security audits, or pen tests.
   Run the complete workflow only for explicit codebase audit or pen-test requests, full/comprehensive/end-to-end
   reviews, or requested report artifacts. Vendored from cloudflare/security-audit-skill (MIT).
-version: 1.1.0
-last_reviewed: 2026-11-07
+version: 1.2.0
+last_reviewed: 2026-12-09
 status: active
 scope: co-security
 owner: security-expert
@@ -24,6 +24,9 @@ relates_to:
     type: composes_with
   - skill: sarif-exporter
     type: composes_with
+  - skill: verify-authorization
+    type: follows
+    note: hard gate — full audit / pen-test mode requires verify-authorization PASS before dispatch
 audit_exception: vendored-upstream-structure — vendored verbatim from cloudflare/security-audit-skill (MIT, pinned c1c8a8c1471069fb0e188eeaff69b8e8db6564a8); upstream body structure is preserved per DEC-20261107-01 scope guard and does not follow the generic 5-section template
 metadata:
   type: security-audit
@@ -41,7 +44,7 @@ Find vulnerabilities that violate a real trust boundary, then give owners the so
 
 ## Operating modes
 
-This skill is guidance by default. Loading it does not authorize the complete audit workflow or file creation.
+This skill is guidance by default. Loading it does not authorize the complete audit workflow or file creation. Project gate: full audit / pen-test mode may be dispatched only after the `verify-authorization` skill returns PASS — see the `verify-authorization` entry in `relates_to`.
 
 - **Guidance mode**: For security questions, focused reviews, methodology, triage, or investigation of specific findings, use only the relevant parts of this skill. Do not automatically run all six phases, create an output directory, or write audit artifacts. You may launch focused agents when useful; they return results to the current task.
 - **Full audit mode**: Use the complete workflow when the user explicitly asks to audit or pen-test a codebase, asks for a full, comprehensive, or end-to-end security review, or requests report artifacts. Run all six phases and write the files defined below.

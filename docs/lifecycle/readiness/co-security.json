@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "tool": "validate-variant-readiness.ts@2.0.3",
+  "scope": "variant",
+  "name": "co-security",
+  "status": "stable",
+  "profile": "readiness",
+  "generatedAt": "2026-12-08T22:49:10.864Z",
+  "serviceBearing": false,
+  "counts": {
+    "pass": 8,
+    "fail": 0,
+    "skip": 4
+  },
+  "verdict": "READY",
+  "criteria": [
+    {
+      "id": "R1",
+      "title": "Targetable by new-project",
+      "status": "PASS",
+      "evidence": "variant.json valid (name/dir match, required fields), templates/common present, skeleton: .claude, .gemini; real instantiation covered by R7 --deep"
+    },
+    {
+      "id": "R2",
+      "title": "Template validity (validate-templates)",
+      "status": "PASS",
+      "evidence": "bun scripts/validate-templates.ts --variant co-security --json → exit 0; 0 error(s) for co-security"
+    },
+    {
+      "id": "R3",
+      "title": "Variant claims (validate-variant-claims)",
+      "status": "PASS",
+      "evidence": "bun scripts/validate-variant-claims.ts --template co-security → exit 0"
+    },
+    {
+      "id": "R4",
+      "title": "Upgrade readiness (representative project dry-run)",
+      "status": "PASS",
+      "evidence": "bun scripts/upgrade-project.ts co-security --dry-run --yes → exit 0; no CONFLICT/refusal rows"
+    },
+    {
+      "id": "R5",
+      "title": "Delivery completeness (fleet-script-parity)",
+      "status": "PASS",
+      "evidence": "bun scripts/fleet-script-parity.ts --json → 0 delivery gap(s) for co-security"
+    },
+    {
+      "id": "R6",
+      "title": "Skill/agent registration + platform mirror parity",
+      "status": "PASS",
+      "evidence": "7 skill(s) with valid frontmatter + lifecycle records, 7 agent(s) with records, 5-mirror parity clean"
+    },
+    {
+      "id": "R7",
+      "title": "Instantiation + test baseline",
+      "status": "SKIP",
+      "evidence": "fast profile — run with --deep to execute the scaffolded project's test baseline"
+    },
+    {
+      "id": "R8",
+      "title": "Docs completeness (delivered prose)",
+      "status": "PASS",
+      "evidence": "4 required doc(s) present, no unresolved placeholders"
+    },
+    {
+      "id": "R9",
+      "title": "External dependencies (external-deps verify)",
+      "status": "SKIP",
+      "evidence": "no external-deps.json — variant declares none"
+    },
+    {
+      "id": "R10",
+      "title": "Country profiles",
+      "status": "SKIP",
+      "evidence": "country_config.supported is empty — region-neutral variant"
+    },
+    {
+      "id": "R11",
+      "title": "Admission attestation (ADR-0099)",
+      "status": "PASS",
+      "evidence": "lifecycle record + dated Review History row present; ADR-0099 waiver ratification recorded; no waived-as-met claim"
+    },
+    {
+      "id": "S-DETECT",
+      "title": "Service-bearing detection",
+      "status": "SKIP",
+      "evidence": "no app/service marker under the design detection rule — section not applicable"
+    }
+  ],
+  "workspaceFindings": [
+    "Projects/co-newbiz/template-version.txt declares variant=co-newbiz but templates/co-newbiz does not exist (workspace-integrity finding — not a template criterion)"
+  ]
+}

@@ -5,12 +5,22 @@ title: Upstream request from co-security
 priority: normal
 status: backlog
 attempts: 0
-created_at: 2026-12-08T23:16:54.109+09:00
+created_at: '2026-12-08T23:16:54.109+09:00'
 history:
-  - at: 2026-12-08T23:16:54.109+09:00
+  - at: '2026-12-08T23:16:54.109+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T08:35:12.577+09:00'
+    from: backlog
+    to: backlog
+result: >-
+  Triage verdict (2026-12-09): valid security hardening, severity HIGH
+  (security-flagged, needs human review). Template .gemini/settings.json denies
+  only .env reads; the project adds 15 remote-exec/exfiltration/install entries
+  but only as bare strings (no run_shell_command() twin), one with a trailing
+  space, and a git push deny would collide with /sync's push step. Scoped next
+  action: human security review, then ship paired deny entries in both match
+  forms, fixing the trailing space and deciding git-push separately.
 error: null
 fingerprint: sha256:53a636733e25b73a2c3ffa33d8c8bb85cecaf316ca8353f87e98ea73d46a261f
 upstream:
@@ -20,11 +30,28 @@ upstream:
   source: project/co-security
   trust: untrusted
   suspected_layer: L2
-  symptom: 'The template .gemini/settings.json deny list (tools.exclude) stops at .env read guards. The co-security project copy extends it by 15 entries covering remote execution (bash -c, sh -c, zsh -c, | sh, | bash), exfiltration (curl, wget, osascript, security, ssh, scp) and install/push surfaces (bun add, npm install, pip install, git push). None of those ship in the template, so a fresh scaffold or an upgrade loses the hardening with no signal. Two defects in the project copy that the template should not copy: the added entries exist only in bare-string form, while the template pairs every deny entry with a run_shell_command(...) form, and the security entry carries a trailing space. Note that a git push deny would collide with the /sync push step, so that entry needs its own decision. Expected: the shipped deny list covers remote-exec, exfiltration and package-install surfaces in both match forms. Observed: only .env reads are denied.'
+  symptom: >-
+    The template .gemini/settings.json deny list (tools.exclude) stops at .env
+    read guards. The co-security project copy extends it by 15 entries covering
+    remote execution (bash -c, sh -c, zsh -c, | sh, | bash), exfiltration (curl,
+    wget, osascript, security, ssh, scp) and install/push surfaces (bun add, npm
+    install, pip install, git push). None of those ship in the template, so a
+    fresh scaffold or an upgrade loses the hardening with no signal. Two defects
+    in the project copy that the template should not copy: the added entries
+    exist only in bare-string form, while the template pairs every deny entry
+    with a run_shell_command(...) form, and the security entry carries a
+    trailing space. Note that a git push deny would collide with the /sync push
+    step, so that entry needs its own decision. Expected: the shipped deny list
+    covers remote-exec, exfiltration and package-install surfaces in both match
+    forms. Observed: only .env reads are denied.
   affected_paths:
     - .gemini/settings.json
   identity_source: cwd
-  repro: 'Diff templates/co-security/.gemini/settings.json against Projects/co-security/.gemini/settings.json: 17 lines of additional tools.exclude entries, all bare strings with no run_shell_command(...) counterpart.'
+  repro: >-
+    Diff templates/co-security/.gemini/settings.json against
+    Projects/co-security/.gemini/settings.json: 17 lines of additional
+    tools.exclude entries, all bare strings with no run_shell_command(...)
+    counterpart.
   triage: inbox
   flagged: true
   triage_reasons:
@@ -33,4 +60,4 @@ upstream:
   dedupe_key: 24fe518d0d39e90489a331ead95f20d77eb0dbf9dc664d99e6c5ce66bf5d2c55
   duplicates:
     - project: co-security
-      at: 2026-12-08T23:16:54.109+09:00
+      at: '2026-12-08T23:16:54.109+09:00'

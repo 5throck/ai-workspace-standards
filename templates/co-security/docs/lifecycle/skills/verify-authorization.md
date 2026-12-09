@@ -7,7 +7,7 @@
 - **Skill**: verify-authorization
 - **Status**: active
 - **Owner**: pm
-- **Created**: 2026-11-02
+- **Created**: 2026-12-09
 
 ## Description
 
@@ -17,7 +17,7 @@ Hard gate: confirms a signed authorization document exists and contains all requ
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-11-02 | - | production | Initial record derived from SKILL.md frontmatter | pm |
+| 2026-12-09 | - | production | Initial record derived from SKILL.md frontmatter | pm |
 
 ## Acceptance Criteria
 

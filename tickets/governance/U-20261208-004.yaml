@@ -5,12 +5,22 @@ title: Upstream request from co-security
 priority: normal
 status: waiting
 attempts: 0
-created_at: 2026-12-08T22:45:52.720+09:00
+created_at: '2026-12-08T22:45:52.720+09:00'
 history:
-  - at: 2026-12-08T22:45:52.720+09:00
+  - at: '2026-12-08T22:45:52.720+09:00'
     from: null
     to: waiting
-result: null
+  - at: '2026-12-09T08:35:00.097+09:00'
+    from: waiting
+    to: waiting
+result: >-
+  Progress (not closed): #2509 ported and #267 applied only
+  docs/phase-definitions.md. Still divergent in the template: README.md,
+  README_ko.md, docs/user-guide.md, docs/user-guide_ko.md,
+  agents/patch-engineer.md (+platform mirror), docs/co-security.context.md. Next
+  action: port the project's single artifact layout (playbooks/PATCH-NNNN.yml,
+  docs/patches/PATCH_LOG.md, no .sh/ansible entry points) across those remaining
+  sites.
 error: null
 fingerprint: sha256:b5ee5b9fe1954d1c74a61d28d3effd9dad9e7222ea5933e610458c0316fec5f0
 upstream:
@@ -20,7 +30,23 @@ upstream:
   source: project/co-security
   trust: untrusted
   suspected_layer: L2
-  symptom: 'The co-security variant template ships patch documentation that cannot be followed. (1) docs/user-guide.md and docs/user-guide_ko.md instruct running `bash scripts/inventory-check.sh` and four `bash scripts/patch-apply.sh ...` forms; the variant deploys no .sh scripts at all (ADR-0036, TypeScript only) and no inventory/patch entry points exist, so every command fails. The same files also list deliverables as `ansible/inventory.yml` + `ansible/patch-*.yml` + a repository-root `PATCH_LOG.md`, while agents/patch-engineer.md defines `playbooks/PATCH-NNNN.yml` and `docs/patches/PATCH_LOG.md`; docs/phase-definitions.md and README.md/README_ko.md repeat the root-level `PATCH_LOG.md`. The Tool Stack table additionally claims `Ansible (playbooks in ansible/)` although no ansible/ tree is delivered. Expected: the template states one artifact layout (the agent definition is the executing authority), ships no phantom commands, and does not claim a directory it does not deliver. Observed: each instance must repair this locally; co-security did so in its own checkout and the divergence is now unregistered.'
+  symptom: >-
+    The co-security variant template ships patch documentation that cannot be
+    followed. (1) docs/user-guide.md and docs/user-guide_ko.md instruct running
+    `bash scripts/inventory-check.sh` and four `bash scripts/patch-apply.sh ...`
+    forms; the variant deploys no .sh scripts at all (ADR-0036, TypeScript only)
+    and no inventory/patch entry points exist, so every command fails. The same
+    files also list deliverables as `ansible/inventory.yml` +
+    `ansible/patch-*.yml` + a repository-root `PATCH_LOG.md`, while
+    agents/patch-engineer.md defines `playbooks/PATCH-NNNN.yml` and
+    `docs/patches/PATCH_LOG.md`; docs/phase-definitions.md and
+    README.md/README_ko.md repeat the root-level `PATCH_LOG.md`. The Tool Stack
+    table additionally claims `Ansible (playbooks in ansible/)` although no
+    ansible/ tree is delivered. Expected: the template states one artifact
+    layout (the agent definition is the executing authority), ships no phantom
+    commands, and does not claim a directory it does not deliver. Observed: each
+    instance must repair this locally; co-security did so in its own checkout
+    and the divergence is now unregistered.
   affected_paths:
     - docs/user-guide.md
     - docs/user-guide_ko.md
@@ -29,7 +55,11 @@ upstream:
     - README.md
     - README_ko.md
   identity_source: cwd
-  repro: 'In a fresh co-security variant instance, run `bash scripts/patch-apply.sh --check` from the repository root: the file does not exist. Then compare the deliverable tables in docs/user-guide.md and agents/patch-engineer.md: they name different directories for the same artifacts.'
+  repro: >-
+    In a fresh co-security variant instance, run `bash scripts/patch-apply.sh
+    --check` from the repository root: the file does not exist. Then compare the
+    deliverable tables in docs/user-guide.md and agents/patch-engineer.md: they
+    name different directories for the same artifacts.
   triage: ready
   flagged: false
   triage_reasons:
@@ -42,4 +72,4 @@ upstream:
   dedupe_key: 085ae80b037eb3c535b73920dda1206d7ce584637b0ce58ba9d7cb602c07fb4e
   duplicates:
     - project: co-security
-      at: 2026-12-08T22:45:52.720+09:00
+      at: '2026-12-08T22:45:52.720+09:00'

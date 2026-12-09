@@ -916,6 +916,26 @@
       }
     },
     {
+      "type": "follows",
+      "from": "security-audit",
+      "to": "verify-authorization",
+      "source": "relates_to",
+      "extra": {
+        "note": "hard gate — full audit / pen-test mode requires verify-authorization PASS before dispatch"
+      },
+      "provenance": {
+        "file": "templates/co-security/skills/security-audit/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "references",
+      "from": "security-audit",
+      "to": "verify-authorization",
+      "source": "prose"
+    },
+    {
       "type": "produces",
       "from": "spdx-sbom",
       "to": "output_type.sbom_update",

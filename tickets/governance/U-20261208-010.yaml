@@ -3,14 +3,28 @@ id: U-20261208-010
 kind: manual
 title: Upstream request from co-security
 priority: normal
-status: waiting
+status: done
 attempts: 0
-created_at: 2026-12-08T23:17:10.405+09:00
+created_at: '2026-12-08T23:17:10.405+09:00'
 history:
-  - at: 2026-12-08T23:17:10.405+09:00
+  - at: '2026-12-08T23:17:10.405+09:00'
     from: null
     to: waiting
-result: null
+  - at: '2026-12-09T08:35:25.511+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T08:35:25.511+09:00'
+    from: review
+    to: done
+result: >-
+  Template skills/security-audit/SKILL.md now links the authorization gate:
+  relates_to gains {skill: verify-authorization, type: follows, note: hard gate}
+  and Operating modes states full audit / pen-test dispatch requires
+  verify-authorization PASS; the audit_exception line is retained. Version
+  1.1.0→1.2.0, last_reviewed 2026-12-09; all 5 platform mirrors, the variant
+  SKILLS.md and the root variant-exclusive registry were synced and the skill
+  graph regenerated. bun scripts/audit.ts exit 0; validate-skills/verify-skills
+  and validate-templates --variant co-security report 0 errors.
 error: null
 fingerprint: sha256:ea2f2cc915c27111fc4741f571ed5de8e672c68be422d9f32808a53aed6db00a
 upstream:
@@ -20,11 +34,27 @@ upstream:
   source: project/co-security
   trust: untrusted
   suspected_layer: L2
-  symptom: 'The template skills/security-audit/SKILL.md carries no relates_to entry tying the skill to the verify-authorization gate, so full-audit and pen-test dispatch is not gated by authorization anywhere outside co-security. The project copy adds a relates_to entry (skill verify-authorization, type follows, note: hard gate, full audit / pen-test mode requires verify-authorization PASS before dispatch) plus one matching sentence in Operating modes. The same project edit also removed the template frontmatter line audit_exception: vendored-upstream-structure, which records why the vendored file does not follow the 5-section template; the project copy now neither follows the structure nor declares the exception. Expected: the template skill links the authorization gate in relates_to and keeps the audit_exception line. Observed: gate link absent upstream and the exception record lost in the project copy.'
+  symptom: >-
+    The template skills/security-audit/SKILL.md carries no relates_to entry
+    tying the skill to the verify-authorization gate, so full-audit and pen-test
+    dispatch is not gated by authorization anywhere outside co-security. The
+    project copy adds a relates_to entry (skill verify-authorization, type
+    follows, note: hard gate, full audit / pen-test mode requires
+    verify-authorization PASS before dispatch) plus one matching sentence in
+    Operating modes. The same project edit also removed the template frontmatter
+    line audit_exception: vendored-upstream-structure, which records why the
+    vendored file does not follow the 5-section template; the project copy now
+    neither follows the structure nor declares the exception. Expected: the
+    template skill links the authorization gate in relates_to and keeps the
+    audit_exception line. Observed: gate link absent upstream and the exception
+    record lost in the project copy.
   affected_paths:
     - skills/security-audit/SKILL.md
   identity_source: cwd
-  repro: 'Diff templates/co-security/skills/security-audit/SKILL.md against Projects/co-security/skills/security-audit/SKILL.md: +3 lines of relates_to and an extended Operating modes sentence, -1 audit_exception line.'
+  repro: >-
+    Diff templates/co-security/skills/security-audit/SKILL.md against
+    Projects/co-security/skills/security-audit/SKILL.md: +3 lines of relates_to
+    and an extended Operating modes sentence, -1 audit_exception line.
   triage: ready
   flagged: false
   triage_reasons:
@@ -32,4 +62,19 @@ upstream:
   dedupe_key: aeed01904a6ec270aa7c95ce4b596a170a6d69c77c3bf038fb5d2169d26bb25c
   duplicates:
     - project: co-security
-      at: 2026-12-08T23:17:10.405+09:00
+      at: '2026-12-08T23:17:10.405+09:00'
+  resolution:
+    outcome: fixed
+    template_version: unreleased
+    summary: >-
+      Template skills/security-audit/SKILL.md now links the authorization gate:
+      relates_to gains {skill: verify-authorization, type: follows, note: hard
+      gate} and Operating modes states full audit / pen-test dispatch requires
+      verify-authorization PASS; the audit_exception line is retained. Version
+      1.1.0→1.2.0, last_reviewed 2026-12-09; all 5 platform mirrors, the variant
+      SKILLS.md and the root variant-exclusive registry were synced and the
+      skill graph regenerated. bun scripts/audit.ts exit 0;
+      validate-skills/verify-skills and validate-templates --variant co-security
+      report 0 errors.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
