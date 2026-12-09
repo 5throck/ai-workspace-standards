@@ -23,8 +23,9 @@
 //      declare variant_extensions._shared.syncDetection with the same contract
 //      (required: enabled; optional: max_tickets_per_sync, retired_tokens).
 //   3. SCRIPTS.md registry — the detect-backport.ts row carries layer L0+L1 on BOTH
-//      layers and the validate-templates.ts row is 1.93.0 on BOTH layers (the L1
-//      mirror publish + validator bump this batch delivers).
+//      layers and the validate-templates.ts row carries the script's own @version
+//      header on BOTH layers (version-agnostic since v1.1.0 — an ordinary bump such
+//      as the v1.95.0 VA-11 + RDG-01 merge never needs a test edit).
 //   4. L1 mirror presence — templates/common/scripts/detect-backport.ts exists and
 //      is byte-identical to the L0 root script (no CONSTITUTION.md refs in the
 //      detector, so scrubConstitutionRefs is a no-op and parity is byte-exact).

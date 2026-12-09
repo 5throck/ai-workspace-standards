@@ -22,15 +22,22 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  ADR_IMPLEMENTATION_AMENDMENT_DATE,
   READINESS_AMENDMENT_DATE,
+  adrImplementationSoak,
+  adrInScope,
+  adrStatusOf,
   buildVariantReport,
   buildWorkspaceServiceReport,
+  cleanPathToken,
   clientExposedSecrets,
   countCriteria,
   declaredVariantName,
   detectServiceBearing,
+  evaluateAdrFile,
   evaluateLocalCriteria,
   evaluateReadinessGate,
+  extractBacktickedPaths,
   findPlaceholders,
   findOrphanVariantClaims,
   findRepresentativeProject,
@@ -41,6 +48,7 @@ import {
   notATemplateReport,
   summarizeByStatus,
   verdictFor,
+  yamlPathList,
   type Criterion,
 } from "../../scripts/validate-variant-readiness.ts";
 
@@ -110,7 +118,7 @@ describe("countCriteria / verdictFor", () => {
   ];
 
   test("counts by status", () => {
-    expect(countCriteria(criteria)).toEqual({ pass: 1, fail: 1, skip: 1 });
+    expect(countCriteria(criteria)).toEqual({ pass: 1, fail: 1, skip: 1, warn: 0 });
   });
 
   test("any FAIL is NOT-READY", () => {
@@ -422,13 +430,157 @@ describe("summarizeByStatus (--all summary shape)", () => {
       profile: "readiness",
       generatedAt: "2026-12-07T00:00:00.000Z",
       serviceBearing: false,
-      counts: { pass, fail, skip: 0 },
+      counts: { pass, fail, skip: 0, warn: 0 },
       verdict: fail > 0 ? "NOT-READY" : "READY",
       criteria: [],
     });
     const s = summarizeByStatus([mk("a", "stable", 8, 1), mk("b", "beta", 5, 3), mk("c", "stable", 9, 0)]);
-    expect(s.stable).toEqual({ count: 2, pass: 17, fail: 1, skip: 0, notReady: ["a"] });
-    expect(s.nonStable).toEqual({ count: 1, pass: 5, fail: 3, skip: 0 });
+    expect(s.stable).toEqual({ count: 2, pass: 17, fail: 1, skip: 0, warn: 0, notReady: ["a"] });
+    expect(s.nonStable).toEqual({ count: 1, pass: 5, fail: 3, skip: 0, warn: 0 });
+  });
+});
+
+describe("R12 adr-implementation (design 2026-12-09-adr-implementation-readiness-gate-design)", () => {
+  const r12 = (name: string) => byId(local(name), "R12");
+
+  test("the amendment date constant matches the design date", () => {
+    expect(ADR_IMPLEMENTATION_AMENDMENT_DATE).toBe("2026-12-09");
+  });
+
+  test("accepted ADR with resolvable implements:/verified_by: passes", () => {
+    expect(r12("adr-implemented")?.status).toBe("PASS");
+  });
+
+  test("a template whose only ADR is Proposed is out of scope", () => {
+    expect(r12("adr-proposed")?.status).toBe("SKIP");
+  });
+
+  test("a template with no ADR directory is a SKIP", () => {
+    expect(r12("adr-none")?.status).toBe("SKIP");
+  });
+
+  test("an accepted ADR with zero resolvable reference FAILs after the amendment", () => {
+    const c = r12("adr-unimplemented");
+    expect(c?.status).toBe("FAIL");
+    expect(c?.evidence).toContain("no resolvable implementation reference");
+  });
+
+  test("the same gap soaks to WARN for a pre-amendment stable template", () => {
+    const c = r12("adr-unimplemented-soak");
+    expect(c?.status).toBe("WARN");
+    expect(c?.evidence).toContain("SOAK");
+  });
+
+  test("a declared-but-missing path WARNs (references present, some broken)", () => {
+    const c = r12("adr-broken-declared");
+    expect(c?.status).toBe("WARN");
+    expect(c?.evidence).toContain("src/missing.ts");
+  });
+
+  test("a ## Verification section naming existing code is evidence", () => {
+    expect(r12("adr-verification-section")?.status).toBe("PASS");
+  });
+
+  test("the gate names R12 when the recorded report carries a failing R12 row", () => {
+    const d = evaluateReadinessGate({
+      status: "stable",
+      statusSince: "2026-12-10",
+      report: {
+        counts: { pass: 9, fail: 1, skip: 1, warn: 0 },
+        generatedAt: "2026-12-10T00:00:00.000Z",
+        verdict: "NOT-READY",
+      },
+      criteria: [
+        { id: "R8", status: "PASS" },
+        { id: "R12", status: "FAIL" },
+      ],
+    });
+    expect(d.reasons.some((r) => r.includes("[R12]"))).toBe(true);
+  });
+
+  test("the gap is actually caught: stripping the evidence from the same ADR flips PASS to FAIL", () => {
+    const dir = mkdtempSync(join(tmpdir(), "readiness-r12-"));
+    try {
+      mkdirSync(join(dir, "docs", "adr"), { recursive: true });
+      mkdirSync(join(dir, "src"), { recursive: true });
+      writeFileSync(join(dir, "src", "impl.ts"), "export const implemented = true;\n");
+      writeFileSync(
+        join(dir, "variant.json"),
+        JSON.stringify({ name: "r12", description: "fixture", status: "stable", lifecycle: { statusSince: "2026-12-10" } }),
+      );
+      const adrPath = join(dir, "docs", "adr", "0001.md");
+      const withFrontmatter = "---\nstatus: Accepted\nimplements:\n  - src/impl.ts\n---\n\n# ADR-0001\n\n## Decision\n\nUse `src/impl.ts`.\n";
+      writeFileSync(adrPath, withFrontmatter);
+      expect(byId(evaluateLocalCriteria(dir, { lifecycleRoot: LIFECYCLE }), "R12")?.status).toBe("PASS");
+
+      // Removing the frontmatter still passes: the backticked body path is the fallback.
+      writeFileSync(adrPath, withFrontmatter.replace("implements:\n  - src/impl.ts\n", ""));
+      expect(byId(evaluateLocalCriteria(dir, { lifecycleRoot: LIFECYCLE }), "R12")?.status).toBe("PASS");
+
+      // Removing the last reference makes the accepted ADR unimplemented.
+      writeFileSync(adrPath, "---\nstatus: Accepted\n---\n\n# ADR-0001\n\n## Decision\n\nUse the helper.\n");
+      const after = byId(evaluateLocalCriteria(dir, { lifecycleRoot: LIFECYCLE }), "R12");
+      expect(after?.status).toBe("FAIL");
+      expect(after?.evidence).toContain("0001.md");
+    } finally {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+});
+
+describe("R12 parsers", () => {
+  test("ADR status is read from frontmatter, inline bold, or a ## Status heading", () => {
+    expect(adrStatusOf('---\nstatus: "Accepted"\n---\n\n# ADR\n')).toBe("Accepted");
+    expect(adrStatusOf("# ADR\n\n> **Status**: Implemented — V3 is the sole path\n")).toContain("Implemented");
+    expect(adrStatusOf("# ADR\n\n**Status:** Accepted\n")).toBe("Accepted");
+    expect(adrStatusOf("# ADR\n\n## Status\n\nAccepted\n\n## Context\n")).toBe("Accepted");
+    expect(adrStatusOf("# ADR\n\n## Context\n")).toBeNull();
+  });
+
+  test("only accepted/decided statuses are in scope", () => {
+    for (const s of ["Accepted", "Accepted — Implemented", "Decided", "Implemented", "Design approved", "Active (v14)"]) {
+      expect({ s, inScope: adrInScope(s) }).toEqual({ s, inScope: true });
+    }
+    for (const s of ["Proposed", "Draft", "Superseded by ADR-0002", "Rejected", "Deprecated", null]) {
+      expect({ s, inScope: adrInScope(s) }).toEqual({ s, inScope: false });
+    }
+  });
+
+  test("path tokens reject prose, placeholders, URLs and globs", () => {
+    expect(cleanPathToken("src/impl.ts")).toBe("src/impl.ts");
+    expect(cleanPathToken("`scripts/audit.ts:42`")).toBe("scripts/audit.ts");
+    expect(cleanPathToken("./docs/")).toBe("docs/");
+    for (const bad of ["dataclasses.replace", "graph.add_node(", "https://example.com/x.ts", "<record-type>", "{{path}}", "the decision"]) {
+      expect({ bad, token: cleanPathToken(bad) }).toEqual({ bad, token: "" });
+    }
+  });
+
+  test("frontmatter path lists support inline, bracketed and block forms", () => {
+    expect(yamlPathList("implements: a/b.ts", "implements")).toEqual(["a/b.ts"]);
+    expect(yamlPathList("implements: [a/b.ts, c/d.ts]", "implements")).toEqual(["a/b.ts", "c/d.ts"]);
+    expect(yamlPathList("implements:\n  - a/b.ts\n  - c/d.ts", "implements")).toEqual(["a/b.ts", "c/d.ts"]);
+    expect(yamlPathList("status: Accepted", "implements")).toEqual([]);
+  });
+
+  test("backticked body paths are extracted and de-duplicated", () => {
+    expect(extractBacktickedPaths("see `src/a.ts` and `src/a.ts`, not `x y`")).toEqual(["src/a.ts"]);
+  });
+
+  test("the soak predicate keys on stable + pre-amendment (missing date soaks)", () => {
+    expect(adrImplementationSoak({ status: "stable", statusSince: "2026-10-01" })).toBe(true);
+    expect(adrImplementationSoak({ status: "stable", statusSince: "2026-12-09" })).toBe(false);
+    expect(adrImplementationSoak({ status: "stable", statusSince: null })).toBe(true);
+    expect(adrImplementationSoak({ status: "beta", statusSince: "2026-10-01" })).toBe(false);
+  });
+
+  test("evaluateAdrFile reports resolved and broken declared paths", () => {
+    const v = evaluateAdrFile("0001.md", "---\nstatus: Accepted\nimplements: [src/impl.ts, src/missing.ts]\n---\n", {
+      variantDir: fixture("adr-broken-declared"),
+      workspaceRoot: join(import.meta.dir, "..", ".."),
+    });
+    expect(v.status).toBe("WARN");
+    expect(v.resolved).toEqual(["src/impl.ts"]);
+    expect(v.broken).toEqual(["src/missing.ts"]);
   });
 });
 

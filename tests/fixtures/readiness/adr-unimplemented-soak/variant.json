@@ -1,0 +1,8 @@
+{
+  "name": "adr-unimplemented-soak",
+  "description": "R12 fixture: accepted ADR with no implementation reference (pre-amendment stable)",
+  "status": "stable",
+  "lifecycle": { "statusSince": "2026-10-01" },
+  "agents": [],
+  "country_config": { "profiles_dir": "docs/countries", "supported": [], "default": null }
+}

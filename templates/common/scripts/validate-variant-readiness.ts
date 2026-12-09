@@ -1,5 +1,28 @@
 #!/usr/bin/env bun
-// @version 2.0.3
+// @version 2.1.0
+// v2.1.0 (2026-12-09, design
+//          docs/designs/2026-12-09-adr-implementation-readiness-gate-design.md;
+//          ADR-0117): new readiness criterion R12 `adr-implementation`. The
+//          readiness layer measured whether a template can be operated, but never
+//          read the template's own decision records: an Accepted ADR whose
+//          decision has no implementation — or whose implementation was deleted —
+//          promoted to `stable` with every gate green. R12 enumerates
+//          docs/adr/*.md (and docs/_meta/adr/*.md), skips Proposed/Draft/
+//          Superseded, and requires each accepted ADR to carry resolvable
+//          implementation evidence: frontmatter `implements:`/`verified_by:`
+//          paths (resolved against the template root, then the workspace root),
+//          a non-empty `## Implementation`/`## Verification` section, or a
+//          backticked body path that resolves. FAIL when an accepted ADR has ZERO
+//          resolvable reference, WARN when declared paths are broken. Posture
+//          mirrors the readiness amendment: ADR_IMPLEMENTATION_AMENDMENT_DATE
+//          (2026-12-09) gates stable transitions on/after it, while pre-date
+//          stable templates soak at WARN instead of being reddened retroactively.
+//          A fourth criterion status `WARN` is added for that soak and for
+//          partial-evidence rows: it never enters counts.fail, so it cannot gate
+//          RDG-01, but it is printed and counted (never a silent pass).
+//          evaluateReadinessGate gains an optional `criteria` input so the gate
+//          reason names the failing ids (RDG-01 passes the recorded report's
+//          rows through). No recorded report is rewritten.
 // v2.0.3 (2026-12-08, 2026-12-08 template audit — CRITICAL): the country-default
 //          predicate was INVERTED (it warned on `default: null`, the configuration
 //          ADR-0057 :35 and ADR-0091 D2 mandate). Now a null default is silent and
@@ -59,7 +82,9 @@
  *     AGENTS.md present, country_config coherent, promotion hold respected.
  *
  *   OPERATIONAL (opt-in / --all) — can this template actually be used to run a
- *   project today? R1-R11 plus the conditional service-bearing section S1-S8.
+ *   project today? R1-R12 plus the conditional service-bearing section S1-S8.
+ *   R12 additionally asks whether the template's own accepted ADRs are
+ *   implemented (resolvable implementation evidence), gated from 2026-12-09.
  *
  *   WORKSPACE SERVICE (--workspace-service) — is the workspace's own service
  *   (services/*, ADR-0092) operable? W1-W8. Report-only at the root repo.
@@ -83,8 +108,10 @@ import { spawnSync } from "node:child_process";
 import { listFleetProjects } from "./lib/fleet.ts";
 import { PLATFORM_MIRROR_DIRS } from "./lib/platforms.ts";
 
-export const SCRIPT_VERSION = "2.0.3";
+export const SCRIPT_VERSION = "2.1.0";
 export const READINESS_AMENDMENT_DATE = "2026-12-07";
+/** Stable transitions on/after this date must carry implemented ADRs (R12). */
+export const ADR_IMPLEMENTATION_AMENDMENT_DATE = "2026-12-09";
 export const READINESS_SCHEMA_VERSION = 1;
 
 const GREEN = "\x1b[32m";
@@ -137,7 +164,13 @@ export const SCAN_EXCLUDES = new Set([
   ".cache",
 ]);
 
-export type CriterionStatus = "PASS" | "FAIL" | "SKIP";
+/**
+ * Criterion verdict. PASS and FAIL are gate-bearing; SKIP means "not applicable";
+ * WARN means "checked, gap found, but the row does not gate in this variant's
+ * posture" (R12 soak for pre-amendment stable templates, partial evidence).
+ * WARN never enters counts.fail — see ADR_IMPLEMENTATION_AMENDMENT_DATE.
+ */
+export type CriterionStatus = "PASS" | "FAIL" | "SKIP" | "WARN";
 
 export interface Criterion {
   id: string;
@@ -157,7 +190,7 @@ export interface ReadinessReport {
   profile: "structural" | "readiness" | "deep";
   generatedAt: string;
   serviceBearing: boolean;
-  counts: { pass: number; fail: number; skip: number };
+  counts: { pass: number; fail: number; skip: number; warn: number };
   verdict: "READY" | "NOT-READY" | "SKIP";
   criteria: Criterion[];
   workspaceFindings?: string[];
@@ -167,11 +200,12 @@ export interface ReadinessReport {
 // Pure helpers (exported — unit-pinned by tests/unit/validate-variant-readiness.test.ts)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function countCriteria(criteria: Criterion[]): { pass: number; fail: number; skip: number } {
+export function countCriteria(criteria: Criterion[]): { pass: number; fail: number; skip: number; warn: number } {
   return {
     pass: criteria.filter((c) => c.status === "PASS").length,
     fail: criteria.filter((c) => c.status === "FAIL").length,
     skip: criteria.filter((c) => c.status === "SKIP").length,
+    warn: criteria.filter((c) => c.status === "WARN").length,
   };
 }
 
@@ -184,12 +218,22 @@ export function verdictFor(input: { adoptionOnly: boolean; counts: { fail: numbe
 /**
  * RDG-01 gate decision — the single definition shared by validate-templates and the
  * tests. A stable variant gates; anything else is report-only.
+ *
+ * `criteria` is optional and additive: when the caller passes the recorded report's
+ * rows, a failing gate names the criterion ids (R8, R12, ...) instead of only a
+ * count. Passing it is how R12 surfaces by name at the stable transition.
  */
 export function evaluateReadinessGate(input: {
   status: string;
   statusSince: string | null;
-  report: { counts: { pass: number; fail: number; skip: number }; generatedAt: string; verdict: string } | null;
+  report: {
+    counts: { pass: number; fail: number; skip: number; warn?: number };
+    generatedAt: string;
+    verdict: string;
+    criteria?: Array<{ id: string; status: string }>;
+  } | null;
   amendmentDate?: string;
+  criteria?: Array<{ id: string; status: string }>;
 }): { gate: boolean; reasons: string[]; grandfather: boolean } {
   const amendment = input.amendmentDate ?? READINESS_AMENDMENT_DATE;
   if (input.status !== "stable") return { gate: false, reasons: [], grandfather: false };
@@ -204,8 +248,11 @@ export function evaluateReadinessGate(input: {
     return { gate: false, reasons, grandfather: true };
   }
   if (input.report.counts.fail > 0) {
+    const rows = input.criteria ?? input.report.criteria ?? [];
+    const failing = rows.filter((c) => c.status === "FAIL").map((c) => c.id);
+    const named = failing.length > 0 ? ` [${failing.join(", ")}]` : "";
     reasons.push(
-      `readiness report has ${input.report.counts.fail} FAIL criterion/criteria (re-run --readiness --record after fixing)`,
+      `readiness report has ${input.report.counts.fail} FAIL criterion/criteria${named} (re-run --readiness --record after fixing)`,
     );
   }
   if (input.statusSince) {
@@ -335,6 +382,247 @@ export function markdownSection(text: string, heading: RegExp): string | null {
   const rest = lines.slice(idx + 1);
   const end = rest.findIndex((l) => /^##\s+/.test(l));
   return (end === -1 ? rest : rest.slice(0, end)).join("\n");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ADR implementation evidence (R12) — pure helpers, unit-pinned
+// Design: docs/designs/2026-12-09-adr-implementation-readiness-gate-design.md
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** The YAML frontmatter block (without the `---` fences), or null. */
+export function frontmatterBlock(text: string): string | null {
+  if (!text.startsWith("---")) return null;
+  const end = text.indexOf("\n---", 3);
+  return end === -1 ? null : text.slice(3, end);
+}
+
+/**
+ * The ADR's status string. Variant ADRs write five different forms, so read them
+ * in order: frontmatter `status:`, an inline `**Status**:`/`**Status:**` line, then
+ * a `## Status` heading whose first non-empty line is the value.
+ */
+export function adrStatusOf(text: string): string | null {
+  const fm = frontmatterBlock(text);
+  if (fm) {
+    const line = fm.split("\n").find((l) => /^status\s*:/.test(l));
+    if (line) {
+      const value = line
+        .slice(line.indexOf(":") + 1)
+        .trim()
+        .replace(/^["']|["']$/g, "");
+      if (value) return value;
+    }
+  }
+  const inline = text.match(/^\s*>?\s*\*\*Status:?\*\*:?\s*(.+)$/im);
+  if (inline) return inline[1].trim();
+  const heading = text.match(/^##\s+Status\s*$/im);
+  if (heading) {
+    const after = text.slice((heading.index ?? 0) + heading[0].length).split("\n");
+    for (const raw of after) {
+      const value = raw.trim().replace(/^[-*]\s*/, "");
+      if (!value) continue;
+      if (/^#{1,6}\s/.test(value)) break;
+      if (/^>?\s*\*\*/.test(value)) continue;
+      return value;
+    }
+  }
+  return null;
+}
+
+/** ADR statuses that put the record out of R12 scope (nothing in force to verify). */
+const ADR_OUT_OF_SCOPE =
+  /^(proposed|draft|superseded|deprecated|withdrawn|rejected|retired|obsolete|pending|design proposed|not started)\b/i;
+
+/** ADR statuses that assert a decision is in force, so its evidence must resolve. */
+const ADR_IN_SCOPE = /(accepted|decided|adopted|approved|implemented|ratified|active|frozen|done|complete)/i;
+
+/** True when an ADR status is an accepted/decided decision (R12 in scope). */
+export function adrInScope(status: string | null): boolean {
+  if (!status) return false;
+  if (ADR_OUT_OF_SCOPE.test(status.trim())) return false;
+  return ADR_IN_SCOPE.test(status);
+}
+
+/**
+ * Normalize a raw token into a candidate repo-relative path. Returns "" for prose,
+ * URLs, placeholders, globs and bare words — a markdown backtick is not a path.
+ */
+export function cleanPathToken(raw: string): string {
+  let s = raw
+    .trim()
+    .replace(/^["'`]|["'`]$/g, "")
+    .trim();
+  s = s.replace(/^[`(<]+/g, "").replace(/[`)>]+$/g, "");
+  s = s.replace(/[,;.]+$/g, "");
+  s = s.replace(/:\d+(?:-\d+)?$/, "");
+  if (!s) return "";
+  if (/^(https?:|mailto:|#)/i.test(s)) return "";
+  if (/[<>{}$*|\s]/.test(s)) return "";
+  const fileExt = /\.(ts|tsx|js|jsx|mjs|cjs|py|md|json|ya?ml|toml|sh|bash|sql|css|html|txt|cfg|ini|lock|example)$/i;
+  if (!/[/\\]/.test(s) && !fileExt.test(s)) return "";
+  return s.replace(/^\.\//, "").replace(/\\/g, "/");
+}
+
+/** A frontmatter path list: `key: value`, `key: [a, b]`, or a `- item` block. */
+export function yamlPathList(fm: string, key: string): string[] {
+  const lines = fm.split("\n");
+  const idx = lines.findIndex((l) => new RegExp(`^${key}\\s*:`).test(l));
+  if (idx === -1) return [];
+  const inline = lines[idx].slice(lines[idx].indexOf(":") + 1).trim();
+  if (inline) {
+    const bracket = inline.match(/^\[(.*)\]$/);
+    const raw = bracket ? bracket[1] : inline;
+    return raw.split(",").map(cleanPathToken).filter(Boolean);
+  }
+  const out: string[] = [];
+  for (let i = idx + 1; i < lines.length; i++) {
+    const item = lines[i].match(/^\s*-\s+(.+)$/);
+    if (!item) break;
+    const token = cleanPathToken(item[1]);
+    if (token) out.push(token);
+  }
+  return out;
+}
+
+/** Backticked repo-relative paths in a markdown fragment, de-duplicated. */
+export function extractBacktickedPaths(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/`([^`\n]+)`/g)) {
+    const token = cleanPathToken(m[1]);
+    if (token) out.push(token);
+  }
+  return [...new Set(out)];
+}
+
+/** Markdown body without the frontmatter block (frontmatter keys are not prose). */
+function markdownBody(text: string): string {
+  const fm = frontmatterBlock(text);
+  if (!fm) return text;
+  const end = text.indexOf("\n---", 3);
+  return end === -1 ? text : text.slice(end + 4);
+}
+
+function pathResolves(rel: string, bases: string[]): boolean {
+  for (const base of bases) {
+    try {
+      if (fs.existsSync(path.join(base, rel))) return true;
+    } catch {
+      /* unreadable base — try the next */
+    }
+  }
+  return false;
+}
+
+/**
+ * Should an R12 FAIL be soaked to WARN? Pre-amendment stable templates are
+ * grandfathered (WARN), matching evaluateReadinessGate's no-report posture.
+ */
+export function adrImplementationSoak(input: {
+  status: string;
+  statusSince: string | null;
+  amendmentDate?: string;
+}): boolean {
+  const amendment = input.amendmentDate ?? ADR_IMPLEMENTATION_AMENDMENT_DATE;
+  if (input.status !== "stable") return false;
+  if (!input.statusSince) return true;
+  return input.statusSince < amendment;
+}
+
+export interface AdrVerdict {
+  file: string;
+  /** Extracted status text (or "(none)"). */
+  adrStatus: string;
+  inScope: boolean;
+  status: CriterionStatus;
+  resolved: string[];
+  broken: string[];
+  evidence: string;
+}
+
+/**
+ * Evaluate one ADR's implementation evidence. Priority: declared frontmatter paths,
+ * then an Implementation/Verification section, then backticked body paths.
+ */
+export function evaluateAdrFile(
+  fileName: string,
+  text: string,
+  opts: { variantDir: string; workspaceRoot: string },
+): AdrVerdict {
+  const adrStatus = adrStatusOf(text);
+  const inScope = adrInScope(adrStatus);
+  const verdict: AdrVerdict = {
+    file: fileName,
+    adrStatus: adrStatus ?? "(none)",
+    inScope,
+    status: "SKIP",
+    resolved: [],
+    broken: [],
+    evidence: `status "${adrStatus ?? "(none)"}" is not an accepted/decided decision — out of scope`,
+  };
+  if (!inScope) return verdict;
+
+  const bases = [opts.variantDir, opts.workspaceRoot];
+  const fm = frontmatterBlock(text) ?? "";
+  const declared = [...yamlPathList(fm, "implements"), ...yamlPathList(fm, "verified_by")];
+  const resolvedDeclared = declared.filter((p) => pathResolves(p, bases));
+  const brokenDeclared = declared.filter((p) => !pathResolves(p, bases));
+
+  if (declared.length > 0) {
+    verdict.resolved = resolvedDeclared;
+    verdict.broken = brokenDeclared;
+    if (resolvedDeclared.length === 0) {
+      verdict.status = "FAIL";
+      verdict.evidence = `implements/verified_by declares ${declared.length} path(s), none resolve (template root or workspace root): ${declared.join(", ")}`;
+    } else if (brokenDeclared.length > 0) {
+      verdict.status = "WARN";
+      verdict.evidence = `implements/verified_by resolves ${resolvedDeclared.length} path(s); declared but missing: ${brokenDeclared.join(", ")}`;
+    } else {
+      verdict.status = "PASS";
+      verdict.evidence = `implements/verified_by resolves ${resolvedDeclared.join(", ")}`;
+    }
+    return verdict;
+  }
+
+  const section = [
+    markdownSection(text, /^##\s+Implementation\b/i) ?? "",
+    markdownSection(text, /^##\s+Verification\b/i) ?? "",
+  ].join("\n");
+  if (section.trim().length > 0) {
+    const sectionPaths = extractBacktickedPaths(section);
+    const resolvedSection = sectionPaths.filter((p) => pathResolves(p, bases));
+    verdict.resolved = resolvedSection;
+    verdict.broken = sectionPaths.filter((p) => !pathResolves(p, bases));
+    if (sectionPaths.length > 0 && resolvedSection.length === 0) {
+      verdict.status = "WARN";
+      verdict.evidence = `## Implementation/## Verification present, but every path it names is missing: ${verdict.broken.join(", ")}`;
+    } else {
+      verdict.status = "PASS";
+      verdict.evidence =
+        sectionPaths.length > 0
+          ? `## Implementation/## Verification present; resolves ${resolvedSection.join(", ")}`
+          : "## Implementation/## Verification section present (no paths named)";
+    }
+    return verdict;
+  }
+
+  const bodyPaths = extractBacktickedPaths(markdownBody(text));
+  const resolvedBody = bodyPaths.filter((p) => pathResolves(p, bases));
+  verdict.resolved = resolvedBody;
+  verdict.broken = bodyPaths.filter((p) => !pathResolves(p, bases));
+  if (resolvedBody.length > 0) {
+    // The fallback is deliberately permissive (design §Evidence): one resolving
+    // reference accepts the ADR. Unresolved backticks in prose are not "broken
+    // declarations" — only frontmatter `implements:`/`verified_by:` errors are.
+    verdict.status = "PASS";
+    verdict.evidence = `heuristic: backticked implementation path(s) resolve (e.g. ${resolvedBody[0]})`;
+    return verdict;
+  }
+  verdict.status = "FAIL";
+  verdict.evidence =
+    bodyPaths.length > 0
+      ? `no resolvable implementation reference — backticked path(s) all missing: ${bodyPaths.slice(0, 3).join(", ")}`
+      : "no resolvable implementation reference — add frontmatter implements:/verified_by:, an ## Implementation section, or a backticked path to the code";
+  return verdict;
 }
 
 /** Unresolved upgrade rows in a dry-run transcript (CONFLICT/refusal markers). */
@@ -1022,6 +1310,88 @@ function evaluateR11(ctx: VariantContext): Criterion {
   );
 }
 
+/**
+ * R12 — ADR implementation evidence. A stable template's accepted ADRs must point at
+ * code that exists. Posture: FAIL for a stable transition on/after
+ * ADR_IMPLEMENTATION_AMENDMENT_DATE; WARN (soak) for a pre-date stable template;
+ * non-stable templates are reported only (they gate under --require-ready).
+ */
+function evaluateR12(ctx: VariantContext): Criterion {
+  const title = "ADR implementation evidence";
+  const dirs = [path.join(ctx.dir, "docs", "adr"), path.join(ctx.dir, "docs", "_meta", "adr")].filter(isDir);
+  if (dirs.length === 0)
+    return crit("R12", title, "SKIP", "no docs/adr (or docs/_meta/adr) — the template records no ADRs");
+
+  const files: string[] = [];
+  for (const dir of dirs) {
+    for (const f of fs.readdirSync(dir)) {
+      if (!f.endsWith(".md") || /^readme\.md$/i.test(f)) continue;
+      files.push(path.join(dir, f));
+    }
+  }
+  if (files.length === 0)
+    return crit("R12", title, "SKIP", `${path.relative(ctx.dir, dirs[0])} holds no ADR files (README/.gitkeep only)`);
+
+  const verdicts = files.sort().map((f) =>
+    evaluateAdrFile(path.relative(ctx.dir, f), readTextOrNull(f) ?? "", {
+      variantDir: ctx.dir,
+      workspaceRoot: WORKSPACE_ROOT,
+    }),
+  );
+  const inScope = verdicts.filter((v) => v.inScope);
+  if (inScope.length === 0) {
+    return crit(
+      "R12",
+      title,
+      "SKIP",
+      `${files.length} ADR(s), none accepted/decided (statuses: ${[...new Set(verdicts.map((v) => v.adrStatus))].join(", ").slice(0, 120)})`,
+    );
+  }
+
+  const lifecycle = ctx.manifest.lifecycle as { statusSince?: unknown } | undefined;
+  const statusSince = typeof lifecycle?.statusSince === "string" ? lifecycle.statusSince : null;
+  const soak = adrImplementationSoak({ status: ctx.status, statusSince });
+  const fails = inScope.filter((v) => v.status === "FAIL");
+  const warns = inScope.filter((v) => v.status === "WARN");
+  const listAdrs = (vs: AdrVerdict[], n = 3) =>
+    vs
+      .slice(0, n)
+      .map((v) => `${path.basename(v.file)}: ${v.evidence}`)
+      .join(" | ");
+
+  if (fails.length > 0) {
+    const summary = `${fails.length}/${inScope.length} accepted ADR(s) have no resolvable implementation reference — ${listAdrs(fails)}`;
+    if (soak) {
+      return crit(
+        "R12",
+        title,
+        "WARN",
+        `SOAK (pre-amendment stable template, statusSince ${statusSince ?? "(none)"} < ${ADR_IMPLEMENTATION_AMENDMENT_DATE}; this row FAILs for stable transitions on/after that date) — ${summary}`,
+      );
+    }
+    return crit(
+      "R12",
+      title,
+      "FAIL",
+      `${summary}; add frontmatter implements:/verified_by:, an ## Implementation section, or a backticked path to the implementation (design 2026-12-09-adr-implementation-readiness-gate-design)`,
+    );
+  }
+  if (warns.length > 0) {
+    return crit(
+      "R12",
+      title,
+      "WARN",
+      `${warns.length}/${inScope.length} accepted ADR(s) declare implementation paths that do not resolve — ${listAdrs(warns)}`,
+    );
+  }
+  return crit(
+    "R12",
+    title,
+    "PASS",
+    `${inScope.length} accepted ADR(s), every one carries resolvable implementation evidence`,
+  );
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Criteria — service-bearing template section (S1-S8)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1697,7 +2067,7 @@ export function declaredVariantName(dir: string): string | null {
 
 /** A template-less name (e.g. an unpromoted Phase A project variant) is a SKIP, never a FAIL. */
 export function notATemplateReport(variant: string): ReadinessReport {
-  const counts = { pass: 0, fail: 0, skip: 1 };
+  const counts = { pass: 0, fail: 0, skip: 1, warn: 0 };
   return {
     schemaVersion: READINESS_SCHEMA_VERSION,
     tool: `validate-variant-readiness.ts@${SCRIPT_VERSION}`,
@@ -1715,13 +2085,14 @@ export function notATemplateReport(variant: string): ReadinessReport {
 
 /** Summary grouped by status class (stable gates; every other status is report-only). */
 export function summarizeByStatus(reports: ReadinessReport[]): {
-  stable: { count: number; pass: number; fail: number; skip: number; notReady: string[] };
-  nonStable: { count: number; pass: number; fail: number; skip: number };
+  stable: { count: number; pass: number; fail: number; skip: number; warn: number; notReady: string[] };
+  nonStable: { count: number; pass: number; fail: number; skip: number; warn: number };
 } {
   const sum = (rs: ReadinessReport[]) => ({
     pass: rs.reduce((n, r) => n + r.counts.pass, 0),
     fail: rs.reduce((n, r) => n + r.counts.fail, 0),
     skip: rs.reduce((n, r) => n + r.counts.skip, 0),
+    warn: rs.reduce((n, r) => n + (r.counts.warn ?? 0), 0),
   });
   const stable = reports.filter((r) => r.status === "stable");
   const nonStable = reports.filter((r) => r.status !== "stable");
@@ -1964,7 +2335,14 @@ export function evaluateLocalCriteria(
     fleetRoot: opts.fleetRoot ?? null,
     lifecycleRoot: opts.lifecycleRoot,
   });
-  const criteria = [evaluateR1(ctx), evaluateR6(ctx), evaluateR8(ctx), evaluateR10(ctx), evaluateR11(ctx)];
+  const criteria = [
+    evaluateR1(ctx),
+    evaluateR6(ctx),
+    evaluateR8(ctx),
+    evaluateR10(ctx),
+    evaluateR11(ctx),
+    evaluateR12(ctx),
+  ];
   const svc = evaluateServiceSection(ctx);
   criteria.push(...svc.criteria);
   return criteria;
@@ -2008,6 +2386,7 @@ export function buildVariantReport(
         evaluateR9(ctx),
         evaluateR10(ctx),
         evaluateR11(ctx),
+        evaluateR12(ctx),
       ];
       const svc = evaluateServiceSection(ctx);
       serviceBearing = svc.bearing;
@@ -2074,7 +2453,11 @@ function writeReport(report: ReadinessReport): string {
   return file;
 }
 
-function printReport(report: ReadinessReport, structural: StructuralFinding[]): void {
+function printReport(
+  report: ReadinessReport,
+  structural: StructuralFinding[],
+  opts: { requireReady?: boolean } = {},
+): void {
   const label =
     report.scope === "workspace-service"
       ? `workspace service ${report.name}`
@@ -2092,12 +2475,15 @@ function printReport(report: ReadinessReport, structural: StructuralFinding[]): 
     const color = c.status === "PASS" ? GREEN : c.status === "FAIL" ? RED : YELLOW;
     console.log(`  ${color}${c.status.padEnd(4)}${RESET} ${c.id.padEnd(8)} ${c.title} — ${DIM}${c.evidence}${RESET}`);
   }
-  const { pass, fail, skip } = report.counts;
+  const { pass, fail, skip, warn } = report.counts;
   const color = fail > 0 ? RED : GREEN;
+  const warnLabel = warn > 0 ? `  ${YELLOW}WARN ${warn}${RESET}` : "";
   console.log(
-    `\n  ${color}PASS ${pass}  FAIL ${fail}  SKIP ${skip}${RESET} → ${color}${report.verdict}${RESET}` +
+    `\n  ${color}PASS ${pass}  FAIL ${fail}  SKIP ${skip}${RESET}${warnLabel} → ${color}${report.verdict}${RESET}` +
       (report.scope === "variant" && report.status !== "stable"
-        ? ` ${YELLOW}(report-only — status ${report.status} does not gate)${RESET}`
+        ? opts.requireReady
+          ? ` ${YELLOW}(--require-ready: promotion intent — a FAIL exits non-zero despite status ${report.status})${RESET}`
+          : ` ${YELLOW}(report-only — status ${report.status} does not gate)${RESET}`
         : ""),
   );
 }
@@ -2272,7 +2658,7 @@ function main(argv: string[]): number {
     console.log(
       `${DIM}GATE: a status=stable template FAIL blocks promotion. beta/draft/planned/deprecated FAILs are reported for visibility only and never gate.${RESET}\n`,
     );
-    const header = `${"template".padEnd(14)} ${"status".padEnd(11)} ${"service".padEnd(8)} ${"PASS".padStart(4)} ${"FAIL".padStart(4)} ${"SKIP".padStart(4)}  verdict`;
+    const header = `${"template".padEnd(14)} ${"status".padEnd(11)} ${"service".padEnd(8)} ${"PASS".padStart(4)} ${"FAIL".padStart(4)} ${"SKIP".padStart(4)} ${"WARN".padStart(4)}  verdict`;
     console.log(header);
     console.log("-".repeat(header.length));
     for (const { report } of results) {
@@ -2283,25 +2669,25 @@ function main(argv: string[]): number {
             ? "NOT-READY (report-only)"
             : report.verdict;
       console.log(
-        `${report.name.padEnd(14)} ${report.status.padEnd(11)} ${(report.serviceBearing ? "yes" : "no").padEnd(8)} ${String(report.counts.pass).padStart(4)} ${String(report.counts.fail).padStart(4)} ${String(report.counts.skip).padStart(4)}  ${report.counts.fail > 0 ? RED : GREEN}${verdict}${RESET}`,
+        `${report.name.padEnd(14)} ${report.status.padEnd(11)} ${(report.serviceBearing ? "yes" : "no").padEnd(8)} ${String(report.counts.pass).padStart(4)} ${String(report.counts.fail).padStart(4)} ${String(report.counts.skip).padStart(4)} ${String(report.counts.warn ?? 0).padStart(4)}  ${report.counts.fail > 0 ? RED : GREEN}${verdict}${RESET}`,
       );
     }
     const summary = summarizeByStatus(results.map((r) => r.report));
     console.log(
-      `\n${CYAN}stable (${summary.stable.count}):${RESET} PASS ${summary.stable.pass} · FAIL ${summary.stable.fail} · SKIP ${summary.stable.skip} — ` +
+      `\n${CYAN}stable (${summary.stable.count}):${RESET} PASS ${summary.stable.pass} · FAIL ${summary.stable.fail} · SKIP ${summary.stable.skip} · WARN ${summary.stable.warn} — ` +
         (summary.stable.fail > 0
           ? `${RED}${summary.stable.notReady.length} template(s) NOT-READY (gated)${RESET}`
           : `${GREEN}all READY${RESET}`),
     );
     console.log(
-      `${CYAN}non-stable (${summary.nonStable.count}):${RESET} PASS ${summary.nonStable.pass} · FAIL ${summary.nonStable.fail} · SKIP ${summary.nonStable.skip} — report-only (never gates)`,
+      `${CYAN}non-stable (${summary.nonStable.count}):${RESET} PASS ${summary.nonStable.pass} · FAIL ${summary.nonStable.fail} · SKIP ${summary.nonStable.skip} · WARN ${summary.nonStable.warn} — report-only (never gates)`,
     );
     if (workspaceFindings.length) {
       console.log(`\n${YELLOW}Workspace integrity findings (reported, not gated):${RESET}`);
       for (const f of workspaceFindings) console.log(`  ${YELLOW}-${RESET} ${f}`);
     }
   } else {
-    for (const { report, structural } of results) printReport(report, structural);
+    for (const { report, structural } of results) printReport(report, structural, { requireReady: REQUIRE_READY });
     if (workspaceFindings.length) {
       console.log(`\n${YELLOW}Workspace integrity findings (reported, not gated):${RESET}`);
       for (const f of workspaceFindings) console.log(`  ${YELLOW}-${RESET} ${f}`);
