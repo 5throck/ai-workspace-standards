@@ -24,7 +24,7 @@ description: >-
   Expected: amend both ADRs to describe the current surfaces (or add a dated
   correction note inside each decision), keeping the original text visible so
   the history stays readable. Doc-only change; no behaviour change.
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-09T11:18:18.068+09:00'
 history:
@@ -37,6 +37,20 @@ history:
   - at: '2026-12-09T17:16:12.238+09:00'
     from: waiting
     to: review
-result: null
+  - at: '2026-12-09T17:34:34.282+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed by 5throck/co-abap#290 (merge commit
+  b7f150395001c8d29c887701742d691f12be47a2): ADR-0005 item 7 and ADR-0002 item 3
+  each carry a dated 2026-12-09 amendment; scripts/dispatch.ts LOCAL-PATCH
+  markers now cite U-20261209-002.
 error: null
 fingerprint: sha256:e09c0dad26494d9a73e77009eb4c7e5d92556cde442d58fb66a6611f7a399e8d
+evidence:
+  - >-
+    verify: origin/main b7f1503 docs/adr/0005-cross-platform-parity.md:27 and
+    docs/adr/0002-project-review-remediation.md:43 amendment headings present
+  - >-
+    verify: origin/main scripts/dispatch.ts:25,246 LOCAL-PATCH(upstream-request:
+    U-20261209-002); zero 'upstream-request: pending' matches
