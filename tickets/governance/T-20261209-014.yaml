@@ -28,13 +28,30 @@ description: >-
   Tests: tests/unit/merge-gate.test.ts v1.6.0 cases (f)-(j) - fallback used,
   both-absent refusal names both paths, project precedence, unreadable-locally
   still refuses, truly standalone keeps the documented refusal.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-09T11:20:45.203+09:00'
 history:
   - at: '2026-12-09T11:20:45.203+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T15:23:57.144+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T15:23:57.173+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T15:23:57.201+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: merge-gate 1.7.0 implements the workspace-root protected-paths
+  fallback and refuses only when both project-local and root copies are absent.
 error: null
 fingerprint: sha256:c946ededdebe6b043380dc70d0d625ce37afdc42178f56b56f37f38c2130ade1
+evidence:
+  - >-
+    origin/main scripts/merge-gate.ts @version 1.7.0 exposes
+    resolveProtectedPathsConfig() (line 386), called at line 1284; landed via
+    #2517/#2518; tests/unit/merge-gate.test.ts pins the fallback and
+    both-absent- refusal cases.
