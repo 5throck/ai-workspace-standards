@@ -1,5 +1,5 @@
 ---
-translated_from_hash: 92ad6291c94061fdba60170ca3cafc5f8cb659580792833cdcdd0df58bd838cb
+translated_from_hash: 277eea914856ce6acb279d7319b4909fd2b998a9fd7a9dcacc0898672f35cbd0
 sync_version: 4
 lang: ko
 lang_reason: source-material
@@ -142,9 +142,9 @@ bun scripts/new-project.ts "my-project-name" --variant co-develop
 bun scripts/new-project.ts "my-project-name" --version 0.33.1
 ```
 
-#### 지원 플랫폼 (도구 8종, 프로필 4개)
+#### 지원 플랫폼 (도구 9종, 프로필 4개)
 
-AI 도구 8종은 플랫폼 프로필 4개로 묶입니다. `--platform`으로 프로필을 고릅니다 (ADR-0100).
+AI 도구 9종은 플랫폼 프로필 4개로 묶입니다. `--platform`으로 프로필을 고릅니다 (ADR-0100). Google 도구 3종(Gemini CLI, Antigravity IDE, Antigravity CLI)은 `antigravity` 프로필을 함께 씁니다 — Gemini CLI는 레거시 Google 경로(레지스트리 계열 `gemini`, `gemini-cli`)이며 Antigravity IDE와 Antigravity CLI가 기본 Google 표면입니다. Codex 도구 3종은 `codex` 프로필을 함께 씁니다.
 
 | 도구 | 프로필 | 지침 파일 |
 |------|--------|-----------|
@@ -153,7 +153,13 @@ AI 도구 8종은 플랫폼 프로필 4개로 묶입니다. `--platform`으로 �
 | Codex CLI, Codex Desktop App, Codex IDE extension | `codex` | `CODEX.md`, `.codex/` |
 | Hermes Agent | `hermes` | `HERMES.md`, `.hermes/` |
 
-Orca는 이 도구들을 실행하는 호스트입니다. 티어 고정 실행은 `bun scripts/orca-dispatch.ts`를 사용합니다 (가이드: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md)).
+**호스트와 제공자** — 위 도구를 실행하거나 모델을 제공하는 계층입니다. 자체 지침 파일을 전달하지 않으므로 표에 행을 추가하지 않고 `platform_surfaces` 항목도 갖지 않습니다:
+
+- **Orca**는 지원 호스트 하네스입니다(ADR-0114). 표의 어느 도구든 실행하고 그 도구의 지침 파일을 그대로 읽습니다. 자체 지침 파일·스킬 미러·명령 미러·훅 파일은 갖지 않습니다. 티어 고정 실행은 `orca_routes` 레지스트리와 `models.<platform>.<tier>`를 통해 `bun scripts/orca-dispatch.ts`가 처리합니다.
+- **OpenCode**도 호스트입니다. `OPENCODE.md`도 `.opencode/` 지침 디렉터리도 없습니다. `AGENTS.md` 단일 출처를 읽고 `opencode.json`(`JSON_MERGE` 설정 표면)으로 설정합니다. Orca에서는 `opencode-deepseek`, `opencode-zai` 라우트로 이어집니다.
+- **DeepSeek**과 **Z.AI**는 별도 플랫폼이 아니라 호스팅 모델 제공자입니다. DeepSeek은 `dsh`, `dsh-account`, `opencode-deepseek` 라우트로, Z.AI는 `opencode-zai`와 `zcode`(Z.AI 하네스)로 실행됩니다. `zcode`와 `hermes` 라우트는 모델 고정이 불가능하므로 `--allow-unpinned`가 필요합니다.
+
+라우트·effort 규칙: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md). 표면별 기능의 권위 있는 표는 [`docs/workspace-schema.json`](docs/workspace-schema.json)의 `platform_surfaces`입니다.
 
 ```bash
 # 모든 프로필 (기본값)
@@ -430,4 +436,4 @@ AGPL-3.0 - [LICENSE](LICENSE) 파일 참조
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-08*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-09*

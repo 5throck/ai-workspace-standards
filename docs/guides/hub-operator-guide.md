@@ -1,7 +1,7 @@
 # Hub Operator Guide — Hub-and-Spoke Delegation Channel
 
-**Version**: 1.3.0
-**Last Updated**: 2026-12-07
+**Version**: 1.4.0
+**Last Updated**: 2026-12-09
 **Scope**: Operating the hub-and-spoke delegation channel — filing delegation tickets (spoke side), the mid-delegation change-request approval gate, triaging the delegation queue (hub side), and the hub lifecycle (bootstrap, operational declaration, probe) per spec `2026-11-01-hub-consolidation-design` (Phase 3a kanban core + Phase 3.5 hub lifecycle) and `2026-12-06-spoke-delegation-improvement-gate-design`
 
 ---
@@ -32,6 +32,29 @@ This guide is a runbook — commands and rules only. The doctrine lives elsewher
 | Topology registry | `hub_topology` section in `docs/workspace-schema.json` |
 | Kanban alias table | `docs/templates/hub-kanban-aliases.json` |
 | Boundary protocol & SEV tiers | every project's `AGENTS.md` COMMON-AGENTS zone ("Hub-and-Spoke Topology") |
+
+### 1.1 Platform surfaces, hosts and Orca routes
+
+Operators meet three different things on the platform axis. Keep them apart in every ticket and report.
+
+**Platform surfaces deliver instruction files.** Four `--platform` profiles deliver the eight surfaces registered in `CONSTITUTION.md` §11.0, plus Gemini CLI on the legacy Google path:
+
+| Profile | Surfaces | Instruction file(s) |
+|---|---|---|
+| `claude` | Claude Code CLI, Claude Code Desktop App | `CLAUDE.md` |
+| `antigravity` | Gemini CLI (legacy Google path), Antigravity IDE, Antigravity CLI | `GEMINI.md` |
+| `codex` | Codex CLI, Codex Desktop App, Codex IDE extension | `CODEX.md`, `.codex/` |
+| `hermes` | Hermes Agent, Hermes CLI | `HERMES.md`, `.hermes/` |
+
+Hermes is a delivered surface like the other three: `HERMES.md` is a thin behavioral instruction file (under Hermes' 20,000-character context budget, ADR-0093) and `.hermes/` carries its skills mirror. It is not a host and launches nothing.
+
+**Hosts launch those tools and deliver no instruction file of their own.**
+
+- **Orca** is a supported host harness (ADR-0114). It runs the tools in the table above, plus OpenCode, dsh and zcode tabs, and those tabs read their own instruction files; Orca owns no instruction file, skill mirror, command mirror or hook file. Tier-pinned launches resolve through `bun scripts/orca-dispatch.ts`: the wrapper reads the agent's `tier:`, resolves `models.<platform>.<tier>` from `docs/workspace-schema.json`, translates that id through the platform's `orca_routes` entry (route → Orca agent id, provider, model form, effort policy) and pins the model at launch. Effort follows the route policy: `tier` for `claude`, `antigravity`, `codex` and `deepseek` (dsh applies `--effort` on the chat surface only), `fixed:high` for `opencode-zai`; `zcode` and `hermes` are unpinnable and refuse unless `--allow-unpinned` is passed. Each dispatch appends one evidence line to `.pipeline-state/orca-dispatch.jsonl`. Full rules: [`orca-platform-integration.md`](orca-platform-integration.md).
+- **OpenCode** is a host too. It has no `OPENCODE.md` and no `.opencode/` instruction directory: it reads the `AGENTS.md` SSOT and is configured by `opencode.json`, which the workspace's file upgrade policy classifies as a `JSON_MERGE` settings surface rather than a platform instruction file. Orca reaches OpenCode as the `opencode-deepseek` and `opencode-zai` routes (`agent: opencode`); DeepSeek's default route is still `dsh`, and Z.AI's default route is `opencode-zai`.
+- **dsh and zcode are hosts as well.** `dsh` hosts DeepSeek (routes `dsh` and `dsh-account`; `--effort` applies on the chat surface only, so the wrapper defaults `--surface chat` and refuses terminal-surface or worker-mode launches). `zcode` is the Z.AI harness, reached by the `zcode` route and unpinnable. Neither ships an instruction file or its own mirror: they read the shared `AGENTS.md` SSOT and the shared `.agents/skills` mirror, which belong to no platform family.
+
+DeepSeek and Z.AI are therefore provider identities, not platforms: `models.deepseek` and `models.zai` exist so the routes have tier ids to resolve, and the `platform_surfaces` rows for `deepseek` and `zai` are all `supported: false` with their evidence strings. A host never gains a `platform_surfaces` row or a `models.<platform>` column, because such a row would claim file delivery that does not exist. Cross-check any platform claim against `docs/workspace-schema.json` `platform_surfaces.platforms` (surfaces and their capabilities), `models.<platform>` (tier ids) and `orca_routes` (host launch paths) before repeating it.
 
 ---
 
@@ -417,3 +440,4 @@ The hub-spoke boundary protocol (what may cross the channel, what never does, SE
 - [Workspace Schema](../workspace-schema.json) — `hub_topology` registry (hubs, domains, canonical paths, consumers)
 - [Kanban Alias Table](../templates/hub-kanban-aliases.json) — machine-readable P0–P3 / lane vocabulary mapping
 - [Governance Workflows](../governance/agents/workflows.md) — the upstream-request path for template defects
+- [Orca Platform Integration Guide](orca-platform-integration.md) — host-side rules for Orca tier-pinned launches: `orca_routes`, route resolution, effort policy, evidence log (ADR-0114)
