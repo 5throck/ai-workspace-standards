@@ -30,7 +30,7 @@ description: >-
   Expected: correct the schema description to the real shape(s), and if both
   shapes are legal, describe both and say which is current. Prefer deriving the
   description from a real manifest so it cannot drift again.
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-09T11:18:16.313+09:00'
 history:
@@ -43,6 +43,21 @@ history:
   - at: '2026-12-09T17:16:12.079+09:00'
     from: waiting
     to: review
-result: null
+  - at: '2026-12-09T17:34:55.834+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed by 5throck/ai-workspace-standards#2523 (merge f76c8174a):
+  docs/workspace-schema.json and the templates/common mirror now describe
+  skill_manifest.variant_specific[] with the per-entry fields the fleet uses,
+  and state explicitly that keepInVariant is not a variant.json key.
 error: null
 fingerprint: sha256:b6a5a7aab5d32455fecf334157a0fcc239205020c47d70c05fbf713f5920df3b
+evidence:
+  - >-
+    verify: origin/main f76c8174a docs/workspace-schema.json:624,632 and
+    templates/common/docs/workspace-schema.json:624,632 both describe
+    variant_specific[]
+  - >-
+    verify: PR #2523 checks green - Test Suite ubuntu/windows/macos, hook secret
+    gates, CodeQL; validate-templates PASS
