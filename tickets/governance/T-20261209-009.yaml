@@ -23,13 +23,37 @@ description: >-
   amended (non-pgvector) storage path as the recorded design of record, or file
   the implementation work needed to reach pgvector. The ADR, the amendment and
   the code must name the same storage.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-09T11:17:59.346+09:00'
 history:
   - at: '2026-12-09T11:17:59.346+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T17:30:51.810+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T17:30:51.842+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T17:30:51.870+09:00'
+    from: review
+    to: done
+result: >-
+  Closed as deferred-by-amendment: ADR-0001 Amendment 3 (accepted 2026-12-09) is
+  the resolution of record — M1 is SQLite-only, the PostgreSQL driver and the
+  pgvector arm are declared-but-not-realised, and the data-migration guide is
+  deferred. No pgvector code was added.
 error: null
 fingerprint: sha256:2ad20055c17fa5aa8c9556b778847f9fa03bd77a62fac62bcd96bfaab8560767
+evidence:
+  - >-
+    co-security PR #280 (merge a35cf27):
+    services/assessment-service/docs/operator-runbook.md no longer offers
+    DATABASE_DRIVER=postgres as the scale-out path; it names Amendment 3 and
+    says scaling beyond one replica needs the path implemented and recorded in
+    ADR-0001 first
+  - >-
+    src/domain/embeddings.ts already states topKSimilar is the only VectorSearch
+    engine in M1 (no pgvector adapter); ADR-0001 Amendment 3 records the same
+    storage as the code; doc-only change, Design Gate E2
