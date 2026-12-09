@@ -3,7 +3,7 @@ id: U-20261208-007
 kind: manual
 title: Upstream request from co-security
 priority: normal
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-08T23:09:26.735+09:00'
 history:
@@ -13,14 +13,22 @@ history:
   - at: '2026-12-09T08:35:12.551+09:00'
     from: waiting
     to: waiting
+  - at: '2026-12-09T11:18:26.877+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T11:18:26.877+09:00'
+    from: review
+    to: done
 result: >-
-  Triage verdict (2026-12-09): valid, substantive delivery-engine design
-  question — not mechanical. Template extends stubs are materialised inline then
-  classed STUB_SKIP, so agents/pm.md (346 lines) and agents/i18n-specialist.md
-  (165 lines) can never reconcile and no signal is raised. Scoped next action:
-  take one design ruling (ship materialised body vs preserve stub+resolve at
-  runtime vs durable visible drift class), then implement it in upgrade-project
-  stub handling with tests.
+  Implemented in #2514 (merged to main as 79807e7ca) under decision
+  DEC-20261209-01: the composed body is the canonical body for an extends stub.
+  Verified on origin/main: upgrade-project.ts v1.139.0 emits
+  STUB_RESOLVED_IN_SYNC (INFO) when a project copy's body equals the composed
+  body (frontmatter field order and project ISO dates tolerated) and
+  STUB_RESOLVED_DRIFT (WARN) naming the line delta when it diverges; STUB_SKIP
+  remains the verdict for the stub itself and D4 CONFLICT still governs genuine
+  project-authored divergence. Pinned by
+  tests/unit/upgrade-stub-composed.test.ts on main.
 error: null
 fingerprint: sha256:e554e28ca5a9f8fa7366413fe85be6fff0fbbc7f8706e84d31b01f479f8e0f6d
 upstream:
@@ -60,3 +68,22 @@ upstream:
   duplicates:
     - project: co-security
       at: '2026-12-08T23:09:26.735+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2514
+    template_version: unreleased
+    summary: >-
+      Implemented in #2514 (merged to main as 79807e7ca) under decision
+      DEC-20261209-01: the composed body is the canonical body for an extends
+      stub. Verified on origin/main: upgrade-project.ts v1.139.0 emits
+      STUB_RESOLVED_IN_SYNC (INFO) when a project copy's body equals the
+      composed body (frontmatter field order and project ISO dates tolerated)
+      and STUB_RESOLVED_DRIFT (WARN) naming the line delta when it diverges;
+      STUB_SKIP remains the verdict for the stub itself and D4 CONFLICT still
+      governs genuine project-authored divergence. Pinned by
+      tests/unit/upgrade-stub-composed.test.ts on main.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2514

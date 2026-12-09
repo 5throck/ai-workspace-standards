@@ -43,6 +43,20 @@ function temp(): string {
   return d;
 }
 
+/**
+ * A directory with NO workspace marker above it (the system temp dir), so
+ * `detectWorkspaceRoot()` fails closed to the directory itself. `temp()` nests
+ * under the test-runner's workspace-local TEST_TEMP_DIR, which sits inside this
+ * repository and therefore has a detectable root — the "checkout nested under a
+ * workspace" shape that merge-gate v1.6.0 gives a root fallback. The documented
+ * STANDALONE contract needs the no-root shape.
+ */
+function standaloneTemp(): string {
+  const d = mkdtempSync(join(tmpdir(), "merge-gate-standalone-"));
+  created.push(d);
+  return d;
+}
+
 function pr(overrides: Partial<GhPr> = {}): GhPr {
   return {
     number: 42,
@@ -1210,7 +1224,7 @@ describe("protected-path config resolution (v1.2.0, T-20261207-011)", () => {
   });
 
   test("(c) a standalone missing config refuses with the attempted path and the runbook named", () => {
-    const d = temp();
+    const d = standaloneTemp();
     const res = resolveProtectedPathsConfig(d);
     const attempted = join(d, "docs", "protected-paths.json");
     expect(res.source).toBe("project");
@@ -1302,6 +1316,114 @@ describe("protected-path config resolution (v1.2.0, T-20261207-011)", () => {
   });
 });
 
+describe("protected-path config root fallback (v1.6.0, T-20261209-014)", () => {
+  const success: CheckRun = { id: 1, name: "t", status: "completed", conclusion: "success" };
+  const base = {
+    wall: null,
+    allowedAuthors: ["5throck"],
+    cap: 16,
+    wallCount: 0,
+    accountScopeConfirmed: false,
+  };
+
+  /**
+   * A workspace root with the L0 marker and an optional root SSOT, plus a fleet
+   * checkout nested under it that is NOT a literal `Projects/<name>` directory
+   * (the shape that hit `protected_paths_config_missing` in the field).
+   */
+  function workspace(policy: string[] | null, projectLocal: string | null): { root: string; project: string } {
+    const root = temp();
+    writeFileSync(join(root, "CONSTITUTION.md"), "# fixture workspace root marker\n");
+    if (policy !== null) {
+      mkdirSync(join(root, "docs"), { recursive: true });
+      writeFileSync(join(root, "docs", "protected-paths.json"), JSON.stringify({ protectedPaths: policy }));
+    }
+    const project = join(root, "worktrees", "co-fixture");
+    mkdirSync(project, { recursive: true });
+    if (projectLocal !== null) {
+      mkdirSync(join(project, "docs"), { recursive: true });
+      writeFileSync(join(project, "docs", "protected-paths.json"), projectLocal);
+    }
+    return { root, project };
+  }
+
+  function evaluateWith(
+    config: ProtectedPathsConfig | null,
+    configError: string | undefined,
+    source: "override" | "root" | "project",
+    configAttempted?: string[],
+  ) {
+    return evaluate({
+      ...base,
+      pr: pr({ files: [{ path: "memory/MEMORY.md" }] }),
+      checkRuns: [success],
+      protected: { config, configError, source, diff: null, headRefName: "pr/test", configAttempted },
+    });
+  }
+
+  test("(f) a checkout with no project floor falls back to the workspace-root SSOT instead of refusing", () => {
+    const { root, project } = workspace(["CONSTITUTION.md", "memory/**"], null);
+    const res = resolveProtectedPathsConfig(project);
+    expect(res.source).toBe("root");
+    expect(res.path).toBe(join(root, "docs", "protected-paths.json"));
+    expect(res.config?.protectedPaths).toEqual(["CONSTITUTION.md", "memory/**"]);
+    const r = evaluateWith(res.config, res.error, res.source, res.attempted);
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_path:memory/**");
+    expect(r.reasons).not.toContain("protected_path_config_unreadable");
+  });
+
+  test("(g) both files absent still fails closed, naming every attempted path", () => {
+    const { root, project } = workspace(null, null);
+    const res = resolveProtectedPathsConfig(project);
+    expect(res.config).toBeNull();
+    expect(res.source).toBe("project");
+    const projectFile = join(project, "docs", "protected-paths.json");
+    const rootFile = join(root, "docs", "protected-paths.json");
+    expect(res.error).toStartWith("protected_paths_config_missing");
+    expect(res.error).toContain(projectFile);
+    expect(res.error).toContain(rootFile);
+    expect(res.attempted).toEqual([projectFile, rootFile]);
+    const r = evaluateWith(res.config, res.error, res.source, res.attempted);
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain("protected_path_config_unreadable");
+    const joined = r.reasons.join(" ");
+    expect(joined).toContain(`protected_paths_config_attempted:${projectFile}`);
+    expect(joined).toContain(`protected_paths_config_attempted:${rootFile}`);
+  });
+
+  test("(h) an existing project-local config takes precedence over the root fallback", () => {
+    const { project } = workspace(["memory/**"], JSON.stringify({ protectedPaths: ["AGENTS.md"] }));
+    const res = resolveProtectedPathsConfig(project);
+    expect(res.source).toBe("project");
+    expect(res.path).toBe(join(project, "docs", "protected-paths.json"));
+    expect(res.config?.protectedPaths).toEqual(["AGENTS.md"]);
+    const r = evaluateWith(res.config, res.error, res.source, res.attempted);
+    // The project floor is the one enforced: a root-only glob does not refuse.
+    expect(r.reasons).not.toContain("protected_path:memory/**");
+    expect(evaluateWith(POLICY, undefined, "root").reasons).toContain("protected_path:memory/**");
+  });
+
+  test("(i) an unreadable project-local config still refuses instead of yielding to the root", () => {
+    const { project } = workspace(["memory/**"], "{ not json");
+    const res = resolveProtectedPathsConfig(project);
+    expect(res.source).toBe("project");
+    expect(res.path).toBe(join(project, "docs", "protected-paths.json"));
+    expect(res.config).toBeNull();
+    expect(res.error).toStartWith("protected_paths_config_unreadable");
+    expect(res.error).not.toContain("protected_paths_config_missing");
+  });
+
+  test("(j) a truly standalone checkout has no fallback and keeps the documented refusal", () => {
+    const d = standaloneTemp();
+    const res = resolveProtectedPathsConfig(d);
+    expect(res.source).toBe("project");
+    expect(res.config).toBeNull();
+    expect(res.attempted).toEqual([join(d, "docs", "protected-paths.json")]);
+    expect(res.error).toStartWith("protected_paths_config_missing");
+  });
+});
+
 describe("CLI fixtures", () => {
   function writePolicy(dir: string, protectedPaths: string[] = []): void {
     mkdirSync(join(dir, "docs"), { recursive: true });
@@ -1362,7 +1484,7 @@ describe("CLI fixtures", () => {
   });
 
   test("a missing protected-paths config refuses even on green checks (fail-closed)", () => {
-    const d = temp();
+    const d = standaloneTemp();
     writeFileSync(join(d, "pr.json"), JSON.stringify(pr()));
     writeFileSync(join(d, "checks.json"), JSON.stringify({ check_runs: [{ id: 1, name: "t", status: "completed", conclusion: "success" }] }));
     writeFileSync(join(d, "runs.json"), JSON.stringify({ workflow_runs: [] }));
@@ -1395,7 +1517,7 @@ describe("CLI fixtures", () => {
   test("a standalone checkout under the billing wall merges once --protected-paths supplies a floor", () => {
     // T-20261207-021: the standalone refusal is the contract; the escape makes
     // the billing-wall fallback usable again.
-    const d = temp();
+    const d = standaloneTemp();
     mkdirSync(join(d, "scripts"), { recursive: true });
     writeFileSync(join(d, "scripts", "battery.ts"), "process.exit(0);\n");
     writeFileSync(join(d, "pr.json"), JSON.stringify(pr()));

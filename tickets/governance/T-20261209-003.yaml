@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: T-20261209-003
+kind: manual
+title: >-
+  co-newbiz ADR-0021: policy-change -> impact -> retroactivity pipeline is
+  unbuilt (policy_change / policy_impact tables unused)
+priority: normal
+description: >-
+  Project: co-newbiz (variant), ADR-0021 (policy versioning, impact analysis and
+  retroactive re-evaluation).
+
+
+  Evidence (fleet ADR-execution audit, 2026-12-09): the schema declares
+  policy_change and policy_impact, and the group policy text
+  (policies/group/neb-policy.md §2.8 and §5) promises that a material amendment
+  forces an explicit re-evaluation decision and that launching projects stay on
+  their project_policy_pin unless such a decision is recorded. No code path
+  writes or reads those tables: the pipeline change -> impact enumeration ->
+  retroactivity ruling described by the ADR has no implementation surface.
+
+
+  Expected: implement the pipeline the ADR specifies (capture a policy change,
+  enumerate affected procedures/rules/checklists/glossary entries, record the
+  impact set, then require an explicit retroactivity decision before any
+  in-flight project is re-pinned), or amend the ADR to record a deliberate
+  narrower scope. Either way the table/ADR/implementation must agree.
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:17:35.086+09:00'
+history:
+  - at: '2026-12-09T11:17:35.086+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:df349a2e534f989295f6df53ea23ae0ae5efa3e86ef8f9f92d07dbc3c65f91ad

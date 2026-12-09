@@ -1,0 +1,32 @@
+schemaVersion: 1
+id: T-20261209-005
+kind: manual
+title: 'co-newbiz ADR-0018: growth base-rate p90 warning is missing'
+priority: normal
+description: >-
+  Project: co-newbiz (variant), ADR-0018 (growth projection vs historical/peer
+  base rates).
+
+
+  Evidence (fleet ADR-execution audit, 2026-12-09): the ADR requires the system
+  to flag a growth projection that sits above the historical/peer base-rate p90
+  band (the group policy pairs this with a risk-officer sign-off requirement:
+  kill-criteria key
+  greenfield-fs__growth_projection_outside_top_decile_without_risk_officer_signoff).
+  The warning is not implemented: the projection surface accepts a growth rate
+  with no base-rate comparison and no p90 warning.
+
+
+  Expected: implement the p90 comparison and the warning (advisory warning plus
+  the existing sign-off gate), or amend the ADR and the kill-criteria linkage to
+  state that the check is manual. The policy text and the code must agree.
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:17:46.026+09:00'
+history:
+  - at: '2026-12-09T11:17:46.026+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:cdfdbfb0e6af5ad930569d7566eb0893c84168abe48b04d697a43f4d7b030f16

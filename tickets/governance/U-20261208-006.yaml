@@ -3,7 +3,7 @@ id: U-20261208-006
 kind: manual
 title: Upstream request from co-security
 priority: normal
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-08T23:09:26.709+09:00'
 history:
@@ -13,14 +13,21 @@ history:
   - at: '2026-12-09T08:35:12.517+09:00'
     from: waiting
     to: waiting
+  - at: '2026-12-09T11:18:26.857+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T11:18:26.857+09:00'
+    from: review
+    to: done
 result: >-
-  Triage verdict (2026-12-09): valid, substantive engine change — not
-  mechanical. Per-FILE LOCAL-PATCH compliance lets one marker certify ~398
-  changed lines (AGENTS.md: 3 markers / 39 EVOLVED + 11 TEMPLATE_AHEAD blocks);
-  .claude/settings.json is absent from the delivery manifest; the .gemini graft
-  check sees only graft-era entries. Scoped next action: design + implement
-  per-divergent-block compliance accounting in upgrade-project's local-patch
-  scan and manifest-coverage for .claude/.gemini settings, with unit tests.
+  Implemented in #2514 (merged to main as 79807e7ca). Verified on origin/main:
+  scripts/helpers/local-patch-coverage.ts v1.0.0 measures per-block LOCAL-PATCH
+  coverage (censusDivergentBlocks; marker inside the block or on the two lines
+  above it; TEMPLATE_AHEAD_REGION excluded), wired into upgrade-project.ts
+  v1.139.0 which emits a LOCAL_PATCH_COVERAGE (WARN) row per under-covered file;
+  JSON_IN_SYNC (INFO) names the preserved JSON_MERGE keys;
+  collectDeliveredFiles() baseline is used for the .claude/.gemini settings
+  graft check. Pinned by tests/unit/upgrade-truthfulness.test.ts on main.
 error: null
 fingerprint: sha256:5aa158853eb649b0c3b594b064a279255f042ce9ca5c8b315c050d8ad49e80a2
 upstream:
@@ -63,3 +70,22 @@ upstream:
   duplicates:
     - project: co-security
       at: '2026-12-08T23:09:26.709+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2514
+    template_version: unreleased
+    summary: >-
+      Implemented in #2514 (merged to main as 79807e7ca). Verified on
+      origin/main: scripts/helpers/local-patch-coverage.ts v1.0.0 measures
+      per-block LOCAL-PATCH coverage (censusDivergentBlocks; marker inside the
+      block or on the two lines above it; TEMPLATE_AHEAD_REGION excluded), wired
+      into upgrade-project.ts v1.139.0 which emits a LOCAL_PATCH_COVERAGE (WARN)
+      row per under-covered file; JSON_IN_SYNC (INFO) names the preserved
+      JSON_MERGE keys; collectDeliveredFiles() baseline is used for the
+      .claude/.gemini settings graft check. Pinned by
+      tests/unit/upgrade-truthfulness.test.ts on main.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2514

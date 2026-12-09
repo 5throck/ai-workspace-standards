@@ -1,0 +1,33 @@
+schemaVersion: 1
+id: T-20261209-007
+kind: manual
+title: >-
+  co-architect ADR-008: PipelineCache backend is missing (_NullCache is the only
+  implementation)
+priority: normal
+description: >-
+  Project: co-architect (variant), ADR-008 (pipeline execution framework, run
+  cache).
+
+
+  Evidence (fleet ADR-execution audit, 2026-12-09): the ADR specifies a
+  pluggable PipelineCache backed by a real store.
+  src/cad_intelligence/pipeline/run.py defines _NullCache (line ~173) and wires
+  it unconditionally (line ~275), so every run re-computes every stage and the
+  ADR's cache contract is unimplemented behind its interface.
+
+
+  Expected: implement the documented cache backend (with invalidation semantics)
+  and select it in the runner, or amend ADR-008 to record the null-cache-only
+  scope explicitly. Keep the interface so a backend can be added without
+  touching call sites.
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:17:49.450+09:00'
+history:
+  - at: '2026-12-09T11:17:49.450+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:e3a6338288c2ba5b21c087e459e99cd19f8856c01255b5e1085c9d2174a66ce2

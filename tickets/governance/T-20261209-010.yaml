@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: T-20261209-010
+kind: manual
+title: 'co-security ADR-0002 D4: labels.ts is not the single label source'
+priority: normal
+description: >-
+  Project: co-security (variant), ADR-0002 Decision 4 (label vocabulary single
+  source).
+
+
+  Evidence (fleet ADR-execution audit, 2026-12-09): Decision 4 makes labels.ts
+  the single source of the label vocabulary. Label strings are still authored
+  outside it, so the promise of one source does not hold and a vocabulary change
+  can drift between call sites.
+
+
+  Expected: move the remaining label literals into labels.ts and reference them,
+  or amend Decision 4 to name the real boundary. A grep-based check that the
+  literals exist nowhere else would keep the ruling honest.
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:18:01.042+09:00'
+history:
+  - at: '2026-12-09T11:18:01.042+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:0f0a159862e8cf8eadf2ac2bf04727040e248e67e28300acb02981f1cc5c25bf

@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: T-20261209-004
+kind: manual
+title: >-
+  co-newbiz ADR-0041: FX rate-type policy and per-run rate snapshot are not
+  implemented (ADR-0181 carries the simpler model)
+priority: normal
+description: >-
+  Project: co-newbiz (variant), ADR-0041 (FX rate-type policy and per-run rate
+  snapshot).
+
+
+  Evidence (fleet ADR-execution audit, 2026-12-09): the ADR calls for a declared
+  rate-type policy (closing vs average vs spot per use) and a per-run snapshot
+  of the rates used, so a later re-run is reproducible and an audit can show
+  which rate produced which number. Neither exists: there is no rate-type policy
+  surface and no per-run snapshot persistence. ADR-0181 defines a simpler
+  single-rate model that is what the code actually follows.
+
+
+  Expected: decide which ADR is authoritative. If ADR-0041 stands, implement the
+  rate-type policy field and the per-run snapshot; if ADR-0181 supersedes it,
+  mark ADR-0041 superseded/withdrawn so the ADR set stops describing code that
+  does not exist. No new implementation is expected from this ticket beyond that
+  ruling.
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:17:36.812+09:00'
+history:
+  - at: '2026-12-09T11:17:36.812+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:521b7f2fc2e5ddca9e34c5dbf4ed1e368938b39db49258e2315201655eeed408

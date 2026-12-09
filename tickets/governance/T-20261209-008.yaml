@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: T-20261209-008
+kind: manual
+title: >-
+  co-architect ADR-005: unknown-node preservation is missing in the architecture
+  graph schema
+priority: normal
+description: >-
+  Project: co-architect (variant), ADR-005 (architecture graph schema).
+
+
+  Evidence (fleet ADR-execution audit, 2026-12-09): the ADR requires the schema
+  and the loader to preserve nodes of an unrecognised kind instead of dropping
+  them, so a newer producer's export can round-trip through an older consumer.
+  The implementation has no preservation path: unknown node kinds are discarded
+  on load, so a round-trip silently loses data.
+
+
+  Expected: preserve unknown nodes verbatim (kind, payload, edges) through
+  load/save, or amend ADR-005 to state the lossy behaviour and why. Add a
+  round-trip test that a fixture with an unknown node kind survives.
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:17:57.694+09:00'
+history:
+  - at: '2026-12-09T11:17:57.694+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:892216dbb2597352e1f1bc2ba903de213b965e7fede05767ae5986527cfaf9a6
