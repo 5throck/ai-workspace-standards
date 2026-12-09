@@ -234,7 +234,7 @@
 | `root/new-project` | L0 | 1.0.1 | — | — | root/adopt-project, root/upgrade-project (follows) | — | — |
 | `root/platform-command-lifecycle-manager` | L0 | 1.1.1 | — | — | — | — | — |
 | `root/platform-skill-lifecycle-manager` | L0 | 1.1.1 | — | — | — | — | — |
-| `root/project-resync` | L0 | 1.11.2 | — | — | root/project-review (composes_with), root/project-to-variant, root/sync (composes_with), root/upgrade-project (follows) | — | — |
+| `root/project-resync` | L0 | 1.11.3 | — | — | root/project-review (composes_with), root/project-to-variant, root/sync (composes_with), root/upgrade-project (follows) | — | — |
 | `root/project-review` | L0 | 1.3.5 | — | — | — | — | — |
 | `root/project-to-variant` | L0 | 1.3.2 | — | — | root/promote-variant (composes_with) | — | — |
 | `root/promote-variant` | L0 | 1.5.0 | — | — | root/create-variant (follows), root/sync (follows) | — | — |
@@ -256,7 +256,7 @@
 | `root/translate` | L0 | 1.0.3 | — | — | root/documentation-writing (composes_with) | — | — |
 | `root/ui-ux-design-intelligence` | L0 | 1.0.1 | co-architect/design-lead, co-architect/visual-designer | — | root/documentation-writing (follows) | — | — |
 | `root/update-bun-packages` | L0 | 1.3.1 | — | — | — | — | — |
-| `root/upgrade-project` | L0 | 1.6.7 | — | — | root/project-resync (composes_with), root/promote-variant (follows) | — | — |
+| `root/upgrade-project` | L0 | 1.6.8 | — | — | root/project-resync (composes_with), root/promote-variant (follows) | — | — |
 | `root/variant-feature` | L0 | 1.0.0 | — | — | root/upgrade-project (composes_with) | — | — |
 | `root/zod-contract-gate` | L0 | 1.0.3 | common/contract-gate-engineer | — | root/security-scan | — | — |
 
@@ -436,6 +436,8 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `adr:0112` | adr | — | — | — |
 | `adr:0113` | adr | — | — | — |
 | `adr:0114` | adr | — | — | — |
+| `adr:0115` | adr | — | — | — |
+| `adr:0116` | adr | — | — | — |
 | `dec:DEC-20260825-01` | decision | — | — | — |
 | `dec:DEC-20260825-02` | decision | `root/sync` | — | — |
 | `dec:DEC-20260829-01` | decision | `common/decision-record` | — | — |
@@ -518,6 +520,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `dec:DEC-20261207-02` | decision | `common/decision-record` | — | — |
 | `dec:DEC-20261207-03` | decision | `common/decision-record` | — | — |
 | `dec:DEC-20261207-04` | decision | `common/decision-record` | — | — |
+| `dec:DEC-20261209-01` | decision | `common/decision-record` | — | — |
 | `doc:AGENTS.md` | doc | `common/decision-record`, `common/evidence-ledger`, `common/handbook`, `common/handbook-sync-audit`, `common/i18n-audit`, `common/i18n-formatting`, `common/i18n-layout`, `common/i18n-locale-config`, `root/agent-lifecycle-manager`, `root/create-variant`, `root/delegate-to-hub`, `root/explain-me`, `root/meeting-facilitation`, `root/project-review`, `root/promote-variant`, `root/security-scan`, `root/simulate-pipeline`, `root/skill-graph-analytics`, `root/skill-lifecycle-manager`, `root/sync` | — | — |
 | `doc:CLAUDE.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:CODEX.md` | doc | `root/meeting-facilitation` | — | — |
@@ -997,7 +1000,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 
 | Type | Count | Nodes |
 |------|-------|-------|
-| adr | 63 | (expected until docs `references` edges are mined) |
+| adr | 65 | (expected until docs `references` edges are mined) |
 | agent | 13 | co-abap/i18n-specialist, co-architect/mep-engineer, co-architect/structural-engineer, co-architect/visualization-expert, co-design/i18n-specialist, co-develop/i18n-specialist, co-hr/i18n-specialist, co-hr/pm, co-news/pm, co-price/pm, co-security/i18n-specialist, co-utility/security, root/skill-graph-analyst |
 | decision | 34 | (expected until docs `references` edges are mined) |
 

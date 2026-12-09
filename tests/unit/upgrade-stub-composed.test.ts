@@ -273,6 +273,70 @@ describe('D9 stub-composed compare and delivery (T-20261028-013)', () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   }, 300000);
+
+  // U-007(C) (design 2026-12-09-delivery-truthfulness-… §D): the composed body
+  // is canonical for extends-stub paths. MERGE_MANAGED pm.md is measured on its
+  // POST-MERGE body: equal → STUB_RESOLVED_IN_SYNC (INFO); different → the real
+  // line delta, STUB_RESOLVED_DRIFT (WARN). The delivery verdict stays STUB_SKIP.
+  test('pm.md post-merge body equals the composed body → STUB_RESOLVED_IN_SYNC (INFO)', () => {
+    const pmStubPath = join(workspaceRoot, 'templates', VARIANT, 'agents', 'pm.md');
+    const pmTargetPath = join(workspaceRoot, 'templates', 'common', 'agents', 'pm.md');
+    const pmComposed = composeResolvedAgentContent(pmStubPath, pmTargetPath, VARIANT);
+    if (!pmComposed.composed) throw new Error('fixture setup: the co-develop pm stub did not compose');
+    const tmp = makeTempProject();
+    try {
+      mkdirSync(join(tmp, 'agents'), { recursive: true });
+      const projectName = tmp.split('/').pop() ?? tmp;
+      const rendered = pmComposed.content
+        .replace(/\[Project Name\]/g, projectName)
+        .replace(/\{\{PROJECT_NAME\}\}/g, projectName)
+        // Real project copies keep the stub frontmatter (`extends:`) with the
+        // resolved body — the composed body itself drops the pointer.
+        .replace(/^---\n/, '---\nextends: ../../../agents/pm.md\n');
+      writeFileSync(join(tmp, 'agents', 'pm.md'), rendered);
+      commitAll(tmp, 'chore: scaffold-composed pm body');
+      const { status, out } = runUpgrade(tmp);
+      expect(status).toBe(0);
+      expect(out).toContain('STUB RESOLVED (in sync): agents/pm.md');
+      const manifest = readManifest(tmp);
+      const row = manifest.decisions.find((d) => d.path === 'agents/pm.md' && d.verdict === 'STUB_RESOLVED_IN_SYNC');
+      expect(row).toBeDefined();
+      expect(row!.severity).toBe('INFO');
+      expect(row!.detail).toContain('composed-body canonical');
+      // The delivery verdict is unchanged.
+      expect(manifest.decisions.some((d) => d.path === 'agents/pm.md' && d.verdict === 'STUB_SKIP')).toBe(true);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 300000);
+
+  test('pm.md post-merge body divergence → STUB_RESOLVED_DRIFT (WARN) naming the delta', () => {
+    const pmStubPath = join(workspaceRoot, 'templates', VARIANT, 'agents', 'pm.md');
+    const pmTargetPath = join(workspaceRoot, 'templates', 'common', 'agents', 'pm.md');
+    const pmComposed = composeResolvedAgentContent(pmStubPath, pmTargetPath, VARIANT);
+    if (!pmComposed.composed) throw new Error('fixture setup: the co-develop pm stub did not compose');
+    const tmp = makeTempProject();
+    try {
+      mkdirSync(join(tmp, 'agents'), { recursive: true });
+      const projectName = tmp.split('/').pop() ?? tmp;
+      const rendered = pmComposed.content
+        .replace(/\[Project Name\]/g, projectName)
+        .replace(/\{\{PROJECT_NAME\}\}/g, projectName)
+        .replace(/^---\n/, '---\nextends: ../../../agents/pm.md\n');
+      const drifted = `${rendered.trimEnd()}\n\n## Project PM Note (project-authored)\n\nOne project-only body line.\n`;
+      writeFileSync(join(tmp, 'agents', 'pm.md'), drifted);
+      commitAll(tmp, 'chore: project-authored pm note');
+      const { out } = runUpgrade(tmp);
+      expect(out).toContain('STUB RESOLVED (drift): agents/pm.md');
+      const manifest = readManifest(tmp);
+      const row = manifest.decisions.find((d) => d.path === 'agents/pm.md' && d.verdict === 'STUB_RESOLVED_DRIFT');
+      expect(row).toBeDefined();
+      expect(row!.severity).toBe('WARN');
+      expect(row!.detail).toMatch(/by \d+ line\(s\)/);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 300000);
 });
 
 describe('D9 advisory contract (design §10 Q5 — advisory-only this wave)', () => {

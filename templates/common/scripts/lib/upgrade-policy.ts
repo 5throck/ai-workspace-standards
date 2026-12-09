@@ -1,4 +1,14 @@
-// @version 1.65.0
+// @version 1.66.0
+// v1.66.0 (2026-12-09, U-006/U-007 — design
+//          docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md):
+//          delivery truthfulness. (U-006a) censusDivergentBlocks() — the pure
+//          block-level out-of-zone census censusInstructionRegions() now builds
+//          its rows from (row text byte-identical). (U-006c) the three new
+//          verdicts LOCAL_PATCH_COVERAGE (WARN), JSON_IN_SYNC (INFO) and
+//          STUB_RESOLVED_IN_SYNC (INFO) / STUB_RESOLVED_DRIFT (WARN), plus the
+//          pure missingTemplatePermissionDeny() posture-regression classifier.
+//          (U-007C) composedBodyText/composedBodyEquivalent/composedBodyLineDelta —
+//          the composed-body canonical for extends-stub paths.
 // v1.65.0 (2026-12-09, T-20261209-001 — design
 //          docs/designs/2026-12-09-fleet-delivery-integrity-design.md Defect 2):
 //          deliverableCommonAssetDirs() + isKnownTopDir() — the pure enumeration
@@ -1940,11 +1950,33 @@ export type DecisionVerdict =
   // templates/common top-level asset directory (outside KNOWN_TOP_DIRS, so no
   // dedicated pass claims it) was enumerated by the VARIANT ASSET DIRS pass —
   // the row names the directory so the delivery channel is auditable.
-  | "COMMON_DIR_DELIVERY";
+  | "COMMON_DIR_DELIVERY"
+  // U-006a (2026-12-09, design docs/designs/2026-12-09-delivery-truthfulness-
+  // local-patch-and-manifest-coverage-design.md): a file carrying LOCAL-PATCH
+  // markers has project-authored divergent blocks that no marker covers — the
+  // coverage measurement is report-only (WARN never blocks; ERROR does).
+  | "LOCAL_PATCH_COVERAGE"
+  // U-006b: a JSON_MERGE target whose deep merge is a no-op — the file is
+  // delivered and in sync; the INFO row names it (and the project-only entries
+  // the merge preserved) so an in-sync platform settings file is visible.
+  | "JSON_IN_SYNC"
+  // U-007(C): an extends-stub path whose project body equals the composed
+  // canonical body — recorded ALONGSIDE the delivery verdict (STUB_SKIP) so the
+  // composed-body canonical is provable from the decision log.
+  | "STUB_RESOLVED_IN_SYNC"
+  // U-007(C): an extends-stub path whose project body diverges from the
+  // composed canonical body — the real line delta is named; WARN, report-only
+  // (the existing D4 CONFLICT behaviour for project-authored bodies is
+  // unchanged).
+  | "STUB_RESOLVED_DRIFT";
 
 export const DECISION_SEVERITY_CONTRACT: Record<DecisionVerdict, DecisionSeverity> = {
   BASE_SECTION_SEEDED: "INFO",
   COMMON_DIR_DELIVERY: "INFO",
+  LOCAL_PATCH_COVERAGE: "WARN",
+  JSON_IN_SYNC: "INFO",
+  STUB_RESOLVED_IN_SYNC: "INFO",
+  STUB_RESOLVED_DRIFT: "WARN",
   NEW: "INFO",
   UPDATE: "INFO",
   ADOPT: "INFO",
@@ -2377,6 +2409,43 @@ export function contentEquivalentText(text: string): string {
   }
   const body = text.slice(fm[0].length);
   return `---\n${kept.join("\n")}\n---${body}`.replace(/@version\s+\d+\.\d+\.\d+/, "@version");
+}
+
+/** v1.66.0 (U-007(C), design 2026-12-09-delivery-truthfulness-…): the BODY of
+ *  an agent/markdown file for composed-body comparison — frontmatter stripped
+ *  entirely (composed stubs own the frontmatter), CRLF normalized, trailing
+ *  blank lines dropped. Line-leading whitespace inside the body is preserved:
+ *  indentation can change Markdown semantics. Pure. */
+export function composedBodyText(text: string): string {
+  const normalized = text.replace(/\r\n/g, "\n");
+  const fm = normalized.match(/^---\n[\s\S]*?\n---(?:\n|$)/);
+  return (fm ? normalized.slice(fm[0].length) : normalized).replace(/\n+$/, "");
+}
+
+/** True when a project file's body equals the composed-canonical body of an
+ *  extends-stub path (U-007(C)). Only the body is compared — the stub and the
+ *  project carry different frontmatter by design. Pure; never writes. */
+export function composedBodyEquivalent(projectContent: string, composedContent: string): boolean {
+  return composedBodyText(projectContent) === composedBodyText(composedContent);
+}
+
+/** Count of differing body lines (multiset symmetric difference) — the "real
+ *  line delta" named by a STUB_RESOLVED_DRIFT row. Pure; never writes. */
+export function composedBodyLineDelta(projectContent: string, composedContent: string): number {
+  const count = (text: string): Map<string, number> => {
+    const map = new Map<string, number>();
+    for (const line of composedBodyText(text).split("\n")) {
+      if (line.trim() === "") continue;
+      map.set(line, (map.get(line) ?? 0) + 1);
+    }
+    return map;
+  };
+  const a = count(projectContent);
+  const b = count(composedContent);
+  let delta = 0;
+  for (const [line, n] of a) delta += Math.abs(n - (b.get(line) ?? 0));
+  for (const [line, n] of b) if (!a.has(line)) delta += n;
+  return delta;
 }
 
 export function classifyProjectState(
@@ -3130,11 +3199,33 @@ function contextAnchor(lines: string[], claimed: boolean[], idx: number): string
  * I1 zones and I2 marker sections are never diffed (I1 is engine-owned and
  * delivered as today; I2 is project state per Q2).
  */
-export function censusInstructionRegions(
-  rel: string,
-  projectContent: string,
-  templateContent: string,
-): InstructionCensus {
+/** One divergent out-of-zone block (U-006a, design 2026-12-09-delivery-
+ *  truthfulness-…). `start`/`end` are ORIGINAL project line indexes
+ *  (end-exclusive); a `removed` block is a zero-length insertion point where
+ *  the template content would sit (`start === end`), so a marker on the two
+ *  lines immediately above still covers it. */
+export interface DivergentBlock {
+  kind: "added" | "removed";
+  start: number;
+  end: number;
+  lines: string[];
+}
+
+interface CensusHunk extends DivergentBlock {
+  /** First project line index — the nearest-heading anchor. */
+  at: number;
+}
+
+interface CensusAnalysis {
+  hunks: CensusHunk[];
+  syncLines: number;
+  total: number;
+  projAll: string[];
+  claimedFlags: boolean[];
+}
+
+/** Shared out-of-zone LCS analysis for the instruction census. Pure. */
+function analyzeInstructionCensus(projectContent: string, templateContent: string, rel: string): CensusAnalysis {
   const projRegions = scanInstructionRegions(projectContent, rel);
   const tplRegions = scanInstructionRegions(templateContent, rel);
 
@@ -3184,12 +3275,13 @@ export function censusInstructionRegions(
           : Math.max(dp[(i + 1) * (m + 1) + j]!, dp[i * (m + 1) + j + 1]!);
     }
   }
-  interface Hunk {
+  interface RawHunk {
     kind: "added" | "removed";
     lines: string[];
     at: number;
+    end: number;
   }
-  const raw: Hunk[] = [];
+  const raw: RawHunk[] = [];
   let syncLines = 0;
   {
     let i = 0;
@@ -3200,34 +3292,70 @@ export function censusInstructionRegions(
         i++;
         j++;
       } else if (dp[(i + 1) * (m + 1) + j]! >= dp[i * (m + 1) + j + 1]!) {
-        raw.push({ kind: "added", lines: [a[i]!], at: proj[i]!.at });
+        const at = proj[i]!.at;
+        raw.push({ kind: "added", lines: [a[i]!], at, end: at + 1 });
         i++;
       } else {
-        raw.push({ kind: "removed", lines: [b[j]!], at: proj[Math.min(i, n - 1)]?.at ?? 0 });
+        const at = proj[Math.min(i, n - 1)]?.at ?? 0;
+        raw.push({ kind: "removed", lines: [b[j]!], at, end: at });
         j++;
       }
     }
     while (i < n) {
-      raw.push({ kind: "added", lines: [a[i]!], at: proj[i]!.at });
+      const at = proj[i]!.at;
+      raw.push({ kind: "added", lines: [a[i]!], at, end: at + 1 });
       i++;
     }
     while (j < m) {
-      raw.push({ kind: "removed", lines: [b[j]!], at: proj[Math.min(i, n - 1)]?.at ?? 0 });
+      const at = proj[Math.min(i, n - 1)]?.at ?? 0;
+      raw.push({ kind: "removed", lines: [b[j]!], at, end: at });
       j++;
     }
   }
   // Merge hunks separated by fewer than 3 common lines (same kind merges;
   // opposite kinds stay adjacent rows) so a one-word edit does not shrapnel
   // into per-line rows.
-  const hunks: Hunk[] = [];
+  const hunks: CensusHunk[] = [];
   for (const h of raw) {
     const last = hunks[hunks.length - 1];
     if (last && last.kind === h.kind && h.at - last.at < 6) {
       last.lines.push(...h.lines);
+      last.end = Math.max(last.end, h.end);
     } else {
-      hunks.push({ ...h, lines: [...h.lines] });
+      hunks.push({ kind: h.kind, start: h.at, end: h.end, at: h.at, lines: [...h.lines] });
     }
   }
+  return { hunks, syncLines, total: n, projAll, claimedFlags };
+}
+
+/**
+ * U-006a (design 2026-12-09-delivery-truthfulness-…): the divergent out-of-zone
+ * blocks of one instruction file, as a pure value. `censusInstructionRegions`
+ * builds its decision rows from this same analysis, so the block census and the
+ * row text can never drift apart. `added` = project-authored (EVOLVED_REGION
+ * material); `removed` = template content absent from the project
+ * (TEMPLATE_AHEAD_REGION material — a SEPARATE class, never counted against
+ * LOCAL-PATCH marker compliance).
+ */
+export function censusDivergentBlocks(projectContent: string, templateContent: string, rel: string): DivergentBlock[] {
+  return analyzeInstructionCensus(projectContent, templateContent, rel).hunks.map((h) => ({
+    kind: h.kind,
+    start: h.start,
+    end: h.end,
+    lines: h.lines,
+  }));
+}
+
+export function censusInstructionRegions(
+  rel: string,
+  projectContent: string,
+  templateContent: string,
+): InstructionCensus {
+  const { hunks, syncLines, total, projAll, claimedFlags } = analyzeInstructionCensus(
+    projectContent,
+    templateContent,
+    rel,
+  );
 
   if (hunks.length === 0) {
     return { rows: [], divergent: false };
@@ -3239,7 +3367,7 @@ export function censusInstructionRegions(
     {
       verdict: "REGION_IN_SYNC",
       severity: "INFO",
-      detail: `${syncLines} of ${n} out-of-zone lines byte-equal — in-sync regions carry no write channel; ${hunks.length} divergent block(s) below`,
+      detail: `${syncLines} of ${total} out-of-zone lines byte-equal — in-sync regions carry no write channel; ${hunks.length} divergent block(s) below`,
     },
   ];
   for (const h of hunks) {
@@ -3358,4 +3486,20 @@ export function classifyPermissionWidenings(template: unknown, project: unknown)
     }
   }
   return [...out.values()];
+}
+
+/** U-006c (design 2026-12-09-delivery-truthfulness-…): the template
+ *  `permissions.deny` entries ABSENT from the project copy — a posture
+ *  regression when non-empty (the merge re-adds them, but the project had lost
+ *  a template deny guard). Pure; never mutates input. Entries are returned in
+ *  template order, deduped. */
+export function missingTemplatePermissionDeny(template: unknown, project: unknown): string[] {
+  const append = (root: unknown): string[] => {
+    const perms = isPlainObject(root) && isPlainObject(root.permissions) ? root.permissions : {};
+    return Array.isArray(perms.deny) ? perms.deny.filter((x): x is string => typeof x === "string") : [];
+  };
+  const tDeny = append(template);
+  if (tDeny.length === 0) return [];
+  const pDeny = new Set(append(project));
+  return [...new Set(tDeny.filter((entry) => !pDeny.has(entry)))];
 }

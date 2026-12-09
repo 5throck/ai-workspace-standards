@@ -474,6 +474,8 @@ Behavior guidelines to reduce common LLM coding mistakes. **Think Before Coding*
 
 **Toolchain pins.** Every repository carries a root `toolchain.json`, the single hand-maintained SSOT for `bun`/`node`/`python`, exact pins only (no ranges, no `latest`), with a committed generated `.tool-versions` shim that CI consumes through preinstalled node. A runtime version must never appear as a literal in a workflow or a doc ([ADR-0109](docs/adr/0109-toolchain-version-ssot.md)).
 
+**Shell deny-list baseline.** The Gemini/Antigravity shell denylist is a backstop under `terminal.executionPolicy` ([ADR-0116](docs/adr/0116-shell-denylist-baseline.md)). Every deny entry exists in both match forms — the bare token and `run_shell_command(<token>)`; a bare-only entry silently misses the namespaced invocation. The baseline covers remote execution (`bash -c`, `sh -c`, `zsh -c`, `| sh`, `| bash`), exfiltration (`curl`, `wget`, `osascript`, `ssh`, `scp`), and supply-chain install (`bun add`, `npm install`, `pip install`). Credential access uses targeted subcommands only (`security dump-keychain`, `security find-generic-password`, `security find-internet-password`, `security unlock-keychain`) — never a bare `security`, which would match first-party `security-*.ts` tooling. A blanket `git push` is deliberately excluded (it collides with `/sync`'s push step); `git push --force` remains denied. These are project-wide and fleet-wide invariants.
+
 <!-- COMMON-CONSTITUTION:START -->
 #### Schema Governance
 
@@ -569,6 +571,8 @@ Used by `scripts/upgrade-project.ts` to classify every template file during an u
 `.github/workflows/ci.yml` is merge-managed per **ADR-0094** (`docs/adr/0094-ci-workflow-project-jobs-merge.md`): template-owned jobs stay authoritative, project-only jobs live in a `# PROJECT-JOBS-BEGIN/END` region, and the merge result is parsed and validated fail-closed before an atomic write (the region is untrusted input).
 
 `docs/skill-graph.json` is REGENERATED in place; the upgrader itself is workspace-side (`L0`-only, ADR-0073 Amendment 1 — run `bun scripts/upgrade-project.ts Projects/<name>` from the workspace root). Report and gate: `bun scripts/check-upgrade-coverage.ts [--strict]`.
+
+**Delivery integrity** ([ADR-0115](docs/adr/0115-delivery-integrity.md)). A delivery claim must be observable, or it is not a claim. Four invariants hold for every delivery surface: (1) a `BASE_SECTION_SEEDED` — and any claimed delivery — is re-read from the final on-disk file, and a claimed-but-absent section is an ERROR that fails the run; (2) `templates/common` top-level asset directories outside the dedicated passes (`schemas/`, `decisions/`, `governance/`, `process/`) are delivered by VARIANT ASSET DIRS, with a variant directory of the same name still winning; (3) a fleet member is an independent git checkout (`.git` DIRECTORY) — `.git` as a FILE and a missing `.git` are reported skips, never members; (4) context commonization never removes a template-authored section at any overlap score. Truthfulness is reported at the severity its consequence warrants: LOCAL-PATCH coverage is measured per divergent block (template-ahead content is a separate class), upstream delivery provenance is the union of the last run's writes and its baselines, and a composed extends-stub path records whether its body equals the composed canonical body. WARN and INFO rows never block; only ERROR does.
 
 The Trail repo-context-graph fleet surface (Trail is the vendor rename of graft, 0.28; MCP registrations, the `skills/trail/` skill and its platform mirrors, instruction blocks) is delivered through the same engine per **ADR-0076**: the skill lives in the SSOT `skills/` (ADR-0076 amendment; the policy's current version is in `scripts/SCRIPTS.md`), so the platform-mirror rule delivers it to the platform dirs like any other skill; per-host setup for machine-global hosts (Codex global, Antigravity registry, Claude Desktop) is documented in `docs/guides/trail-platform-integration.md`.
 
@@ -781,4 +785,4 @@ Agent, skill, and command frontmatter structures are validated against JSON Sche
 
 ---
 
-*Last Updated: 2026-12-08*
+*Last Updated: 2026-12-09*

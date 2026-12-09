@@ -1,6 +1,13 @@
-// @version 1.0.0
-// Conservative, read-only equivalence for composed i18n agents. A positive
-// result only permits preserving the existing project file; it never delivers.
+// @version 1.1.0
+// v1.1.0 (2026-12-09, U-20261209-007 C — design
+//          docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md
+//          §D): equivalentComposedAgent() — the former i18n-only predicate
+//          generalised to EVERY composed extends-stub agent (the composed body
+//          is canonical for stub paths). The i18n wrapper stays for existing
+//          call sites/tests (it adds the name pin).
+// v1.0.0: Conservative, read-only equivalence for composed i18n agents. A
+// positive result only permits preserving the existing project file; it never
+// delivers.
 
 type ObjectMap = Record<string, unknown>;
 
@@ -85,13 +92,15 @@ function parse(content: string): { metadata: ObjectMap; body: string } | null {
   }
 }
 
-/** True only when both exact i18n agent bodies and semantic metadata match,
- * except for the two project-maintained ISO dates. No file is ever written. */
-export function equivalentComposedI18nAgent(template: string, project: string): boolean {
+/** True only when both exact agent bodies and semantic metadata match, except
+ *  for the two project-maintained ISO dates. No file is ever written.
+ *  U-007(C): generalised to every composed extends-stub agent — the metadata
+ *  must be semantically identical (agent name included), so the comparison
+ *  still cannot conflate two different agents. */
+export function equivalentComposedAgent(template: string, project: string): boolean {
   const t = parse(template);
   const p = parse(project);
   if (!t || !p || t.body !== p.body) return false;
-  if (t.metadata.name !== "i18n-specialist" || p.metadata.name !== "i18n-specialist") return false;
   if (typeof t.metadata.version !== "string" || t.metadata.version !== p.metadata.version) return false;
   const date = (value: unknown): boolean => {
     if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -111,4 +120,15 @@ export function equivalentComposedI18nAgent(template: string, project: string): 
   } catch {
     return false;
   }
+}
+
+/** True only when both exact i18n agent bodies and semantic metadata match,
+ *  except for the two project-maintained ISO dates. No file is ever written.
+ *  Retained as the name-pinned wrapper over equivalentComposedAgent(). */
+export function equivalentComposedI18nAgent(template: string, project: string): boolean {
+  const t = parse(template);
+  const p = parse(project);
+  if (!t || !p) return false;
+  if (t.metadata.name !== "i18n-specialist" || p.metadata.name !== "i18n-specialist") return false;
+  return equivalentComposedAgent(template, project);
 }

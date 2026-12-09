@@ -1,6 +1,6 @@
 ---
 name: project-resync
-version: 1.11.2
+version: 1.11.3
 description: >
   Full bidirectional sync cycle for fleet member projects (Projects/co-*
   minus the docs/fleet-membership.json exclusions): provenance-audit
@@ -16,7 +16,7 @@ scope: common
 l2_propagate: false
 owner: pm
 last_updated: 2026-11-27
-last_reviewed: 2026-11-27
+last_reviewed: 2026-12-09
 prerequisites: gh CLI authenticated; workspace-root CWD
 relates_to:
   - skill: sync
@@ -46,6 +46,13 @@ via `bun scripts/fleet-list.ts --json` — `Projects/co-*` directories minus
 the exclusions recorded in `docs/fleet-membership.json`. Never hardcode the
 fleet count; never fall back to a raw `Projects/co-*` glob, even when the
 helper fails (on helper/registry failure, STOP and file one urgent ticket).
+A fleet member is an **independent git checkout** (`.git` DIRECTORY, ADR-0115):
+a `.git` FILE is a linked worktree and is skipped; a directory with **no
+`.git` at all** is a husk and is skipped. Both skips are reported (`fleet-list.ts`
+prints them on stderr and `--json` `skipped[]` carries `{id, path, kind, reason}`),
+so a non-repository directory can no longer inflate the fleet count. The current
+fleet is 16 members for this reason (a stray non-git directory was previously
+counted as a 17th).
 
 ## Safety Rules (non-negotiable)
 

@@ -4,7 +4,7 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.138.0
+- **Version**: 1.139.0
 - **Owner**: automation-engineer
 - **Last Updated**: 2026-12-09 (v1.138.0 fleet delivery integrity: post-merge base-section seeding, template-authored-section KEEP in commonization, fence-aware heading parsing, dry-run parity, BASE_SECTION_SEEDED honesty check, templates/common asset-dir delivery)
 
@@ -16,6 +16,8 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 `scripts/SCRIPTS.md` registry row.
 
 ## Phase History
+
+- **1.139.0** (2026-12-09, U-006/U-007 — design docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md): DELIVERY TRUTHFULNESS. (U-006a) the LOCAL-PATCH report gains block-level coverage (helpers/local-patch-coverage.ts) — one line per marker-carrying file and one LOCAL_PATCH_COVERAGE (WARN) row per under-covered file; report-only, never blocks. (U-006b) an in-sync JSON_MERGE file records JSON_IN_SYNC (INFO) naming its preserved project-only entries instead of disappearing; delivery provenance becomes `files[] ∪ baselines` (mcp-upstream-server v1.21.0). (U-006c) the `.gemini` graft verdict is scoped to `mcpServers`; permission-deny posture is classified (project-only INFO hardening; template-deny-absent WARN regression). (U-007C) STUB_RESOLVED_IN_SYNC (INFO) / STUB_RESOLVED_DRIFT (WARN line delta) prove the composed-body canonical on MERGE_MANAGED extends-stub paths (agents/pm.md, POST-merge body), and the i18n-only equivalence guard generalises to every composed stub agent. lib/upgrade-policy.ts v1.66.0.
 
 - **1.138.0** (2026-12-09, T-20261209-001 — design docs/designs/2026-12-09-fleet-delivery-integrity-design.md): FLEET DELIVERY INTEGRITY. (D1/F1) the DOCS_MERGE base-section seeder runs on the POST-merge content and `finalMerged` latches on a seed-only change (the pre-merge input plus `finalContent = seed.content` discarded every restamped managed block in the same write). (D2/F3) CONTEXT_COMMONIZATION never auto-removes a section the variant template authors in its base region — `KEEP (template-authored section)`, threshold unchanged. (F4) dry-run classifies the post-seed content so its REMOVE/KEEP verdicts match the apply run. (F5) a post-pass BASE_SECTION_SEEDED honesty check re-reads every claimed heading from the delivered file (CONFLICT/ERROR + non-zero exit when absent). (Defect 2) VARIANT ASSET DIRS also enumerates templates/common top-level dirs outside KNOWN_TOP_DIRS (schemas/, decisions/, governance/, process/), variant dirs winning on name collision, `.trail` in the pass skip set, one COMMON_DIR_DELIVERY (INFO) row per directory. lib/managed-block-merge.ts v1.9.0, lib/upgrade-policy.ts v1.65.0, lib/fleet.ts v1.4.0.
 

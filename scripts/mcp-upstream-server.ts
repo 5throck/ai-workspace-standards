@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.20.0
+// @version 1.21.0
+// v1.21.0 (2026-12-09, U-20261209-006 b — design
+//          docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md
+//          §B): deliveredFiles() reads delivery PROVENANCE, not only this run's
+//          write set — the set is `files[] ∪ Object.keys(baselines)`, so a path a
+//          prior run delivered (and an in-sync run did not rewrite) still reports
+//          `info:in_last_delivery <path>=true` to an upstream intake. Exported for
+//          the unit test. SERVER_VERSION follows the header bump.
 // v1.20.0 (2026-12-06, spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md
 //          §3.2/§3.3): every persisted `U-` ticket literal carries the identity
 //          fingerprint (ticket-schema v1.16.0) — subject = `upstream.dedupe_key` (the
@@ -246,7 +253,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
 /** T-20261002-008 (M1): single version constant — the @version header above and
  * serverInfo.version must stay identical; a unit test pins the two literals. */
-export const SERVER_VERSION = "1.20.0";
+export const SERVER_VERSION = "1.21.0";
 
 // TEST-ONLY SEAM: UPSTREAM_WORKSPACE_ROOT overrides the workspace root that is otherwise
 // derived from this script's path. It exists so tests can run the real server against a
@@ -670,10 +677,17 @@ function templateManagement(path: string, variant: string): { managed: boolean; 
   return origin ? { managed: true, l0Origin: origin } : { managed: false, l0Origin: null };
 }
 
-function deliveredFiles(projectPath: string): Set<string> {
+export function deliveredFiles(projectPath: string): Set<string> {
   try {
     const d = parseDeliveryManifest(readFileSync(join(projectPath, ".claude", "last-upgrade-delivery.json"), "utf-8"));
-    return new Set(Array.isArray(d.files) ? d.files.filter((f: unknown): f is string => typeof f === "string") : []);
+    // U-006b (design 2026-12-09-delivery-truthfulness-…): baselines are delivery
+    // provenance. A path recorded in `baselines` WAS delivered even when the
+    // current run's `files[]` no longer lists it (e.g. an in-sync JSON merge that
+    // writes nothing) — so an upstream intake must not read it as undelivered.
+    const files = Array.isArray(d.files) ? d.files.filter((f: unknown): f is string => typeof f === "string") : [];
+    const baselines =
+      d.baselines && typeof d.baselines === "object" && !Array.isArray(d.baselines) ? Object.keys(d.baselines) : [];
+    return new Set([...files, ...baselines]);
   } catch (err) {
     if (err instanceof UnsupportedDeliveryManifestVersionError) throw err;
     return new Set();

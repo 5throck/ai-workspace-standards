@@ -133,7 +133,7 @@ describe('lifecycle-sync-audit Check E (lifecycle record metadata gate)', () => 
     const cases: Array<[string, string, string]> = [
       ['sync', '1.12.0', 'automation-engineer'],
       ['security-scan', '1.3.0', 'pm'],
-      ['upgrade-project', '1.6.7', 'pm'],
+      ['upgrade-project', '1.6.8', 'pm'],
     ];
     for (const [skill, version, owner] of cases) {
       const fm = parseSkillFrontmatter(
