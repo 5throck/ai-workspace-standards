@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: df60c3e966c7888ec960801d0a194cd5a4edf5eb24fa088f54a4fce8eff0f696
+content_hash: 8fc4d0160d70fd254a83321fcdca7cdc2ebd751433691c85b8705978627c96b0
 ---
 
 # co-learning
@@ -37,11 +37,18 @@ Your partners consist of specialized agents, each with a distinct role. The **Pr
 | **PM** | Project Manager — workflow orchestration, dispatch, quality gates | Medium | inherit |
 | **exam-bank-steward** | Exam content and operations steward - question bank curation, bias review, exam operations | medium | inherit |
 | **i18n-specialist** | Localization review, locale config, and translation-sync for locale mirrors (common extends-stub; engaged on demand — not part of the sequential pipeline) | medium | inherit |
+| **education-planner** | Education program planning — needs analysis, curriculum/program design, assessment mapping, and KPI definition before content or cohort work | high | inherit |
+| **content-steward** | Education content stewardship — authors/revises content against the approved plan and drives the CMS draft→review→published workflow | medium | inherit |
+| **program-operations** | LMS program operations — cohort creation/closure, enrollment, progress monitoring, exam-window coordination, learner support | medium | inherit |
+| **reporting-analyst** | Program performance analysis — KPI boards, cohort comparisons, item analysis, and monthly ops-review packs | medium | inherit |
 
 
 ## Skills
 
 - **exam-bank-operations**: Question bank quality and exam operations workflow — authoring with answer-length bias checks, remediation ledger review, exam window preparation and statistics monitoring.
+- **education-planning**: Education program planning — needs analysis, curriculum/program design, assessment mapping, and KPI definition.
+- **cms-operations**: Course content management — authoring against an approved curriculum, draft→review→published state discipline, and bilingual content policy.
+- **lms-operations**: Cohort operations — cohort creation/closure, enrollment, progress monitoring, exam-window coordination, learner support, and notifications.
 
 > The platform mirrors additionally ship three common-provided skills — `finishing-a-development-branch`, `platform-command-lifecycle-manager`, and `platform-skill-lifecycle-manager` — inherited from `templates/common` and registered in the workspace `VERSION_MANIFEST.md`.
 
@@ -122,4 +129,4 @@ This variant focuses on learning and assessment workflows: question-bank quality
 
 ---
 
-*Last Updated: 2026-11-30*
+*Last Updated: 2026-12-09*

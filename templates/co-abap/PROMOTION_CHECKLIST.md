@@ -19,9 +19,9 @@
 
 | # | Criterion | Status | Evidence / Notes |
 |---|-----------|--------|-----------------|
-| 1 | **Phase A complete** | Done | `phaseAComplete: true` in variant.json; agent manifest (21), skill manifest (13), documentation present. |
+| 1 | **Phase A complete** | Done | `phaseAComplete: true` in variant.json; agent manifest (21), skill manifest (14), documentation present. |
 | 2 | **Agent roster completeness** | Done | All 21 agents defined with substantive content (agent files verified in the 2026-10-05 scoped review; roster-surface drift for i18n-specialist found and remediated under T-20261005-025). |
-| 3 | **Skills coverage** | Done | 13 variant-specific skills registered in variant.json `skills[]`, each with a shipped SKILL.md (`abap-code-review` included — added post-README and reconciled under T-20261005-032); validator phantom-skill check green. |
+| 3 | **Skills coverage** | Done | 14 variant-specific skills registered in variant.json `skills[]`, each with a shipped SKILL.md (`abap-code-review` included — added post-README and reconciled under T-20261005-032; `fiori-rap-dev` added in the 2026-12-09 backport); validator phantom-skill check green. |
 | 4 | **Documentation completeness** | Done | README.md, docs/co-abap.context.md, AGENTS.md, user-guide, phase-definitions, and variant.json present. The 2026-10-05 scoped review logged doc drift (phase-model contradictions, phantom commands, stale rosters); remediated in the same wave (T-20261005-021..032). |
 | 5 | **Audit pass rate** | Done | 2026-10-05 scoped review ran the contract-truth validator suite; residual findings were remediated in the same wave (T-20261005-021..032). The 4 `bun` import findings are confirmed false positives (runtime builtin). No recorded audit run exists at the 2026-08-15 promotion date itself — this review-based attestation governs per ADR-0099. |
 | 6 | **Real engagements** | N/A per ADR-0099 — migration fast-track | Source project was conversion-eligible per `skills/project-to-variant` (tested in 2+ engagements); no separate beta engagement log exists for the variant. |

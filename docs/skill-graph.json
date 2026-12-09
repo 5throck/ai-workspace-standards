@@ -17298,7 +17298,25 @@
     {
       "type": "cites_skill",
       "from": "doc:co-learning/README.md",
+      "to": "skill:co-learning/cms-operations",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/README.md",
+      "to": "skill:co-learning/education-planning",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/README.md",
       "to": "skill:co-learning/exam-bank-operations",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/README.md",
+      "to": "skill:co-learning/lms-operations",
       "source": "workflow-doc"
     },
     {

@@ -24,7 +24,7 @@ AI-assisted SAP ABAP development harness using the vsp MCP server (ADT REST APIs
 
 - [x] variant.json exists with valid schema
 - [x] All 21 agents present (architect, pm, i18n-specialist, co-analyst, code-writer, dba, devops-admin, fi-analyst, fiori-developer, form-expert, gui-scripter, interface-expert, le-analyst, mm-analyst, pp-analyst, read-only-analyst, sap-investigator, schema-inspector, sd-analyst, security-monitor, test-runner)
-- [x] All 13 ABAP skills present (abap-code-review, abap-dev, dump-monitor, performance-tuning, post-write-chain, sap-co, sap-fi, sap-le, sap-mm, sap-pp, sap-sd, etc.)
+- [x] All 14 ABAP skills present (abap-code-review, abap-dev, dump-monitor, performance-tuning, post-write-chain, fiori-rap-dev, sap-co, sap-fi, sap-le, sap-mm, sap-pp, sap-sd, etc.)
 - [x] inherits_common correctly points to templates/common
 
 ## Dependencies
