@@ -149,6 +149,10 @@
     {
       "name": "source-command-celebrate",
       "file": "skills/source-command-celebrate/SKILL.md"
+    },
+    {
+      "name": "fiori-rap-dev",
+      "file": "skills/fiori-rap-dev/SKILL.md"
     }
   ],
   "skill_manifest": {
@@ -326,6 +330,18 @@
         "phases": [
           1,
           2
+        ],
+        "platform_parity": "required"
+      },
+      {
+        "name": "fiori-rap-dev",
+        "layer": "variant",
+        "used_by_agents": [
+          "fiori-developer"
+        ],
+        "phases": [
+          3,
+          4
         ],
         "platform_parity": "required"
       }

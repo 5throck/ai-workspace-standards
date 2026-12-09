@@ -17,3 +17,5 @@ output_types:
     description: "Registered procedure output type"
   closure_record:
     description: "Registered procedure output type"
+  source_verification_report:
+    description: "Registered procedure output type"
