@@ -4,9 +4,9 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.139.0
+- **Version**: 1.140.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-09 (v1.138.0 fleet delivery integrity: post-merge base-section seeding, template-authored-section KEEP in commonization, fence-aware heading parsing, dry-run parity, BASE_SECTION_SEEDED honesty check, templates/common asset-dir delivery)
+- **Last Updated**: 2026-12-09 (v1.140.0 ADR-0115 invariant 1/F5: the BASE_SECTION_SEEDED honesty comparison is extracted to the pure helpers/seed-claim-honesty.ts verifySeedClaims() (unit-pinned, incl. the claimed-but-absent FAIL path); engine behavior unchanged). Prior: 2026-12-09 (v1.138.0 fleet delivery integrity: post-merge base-section seeding, template-authored-section KEEP in commonization, fence-aware heading parsing, dry-run parity, BASE_SECTION_SEEDED honesty check, templates/common asset-dir delivery)
 
 ## Description
 
@@ -17,6 +17,7 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 ## Phase History
 
+- **1.140.0** (2026-12-09, ADR-0115 invariant 1 / design docs/designs/2026-12-09-adr-0115-0116-enforcement-design.md §2): the BASE_SECTION_SEEDED honesty comparison extracts to helpers/seed-claim-honesty.ts v1.0.0 verifySeedClaims(expected, finalContents) — per-file grouping, heading identity keys over the final content's heading lines, one {rel, heading} mismatch per claimed-but-absent section in claim order. The engine keeps the final-content read, the MISSING log lines and the CONFLICT (ERROR) rows; no behavior change. FAIL path unit-pinned by tests/unit/seed-claim-honesty.test.ts.
 - **1.139.0** (2026-12-09, U-006/U-007 — design docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md): DELIVERY TRUTHFULNESS. (U-006a) the LOCAL-PATCH report gains block-level coverage (helpers/local-patch-coverage.ts) — one line per marker-carrying file and one LOCAL_PATCH_COVERAGE (WARN) row per under-covered file; report-only, never blocks. (U-006b) an in-sync JSON_MERGE file records JSON_IN_SYNC (INFO) naming its preserved project-only entries instead of disappearing; delivery provenance becomes `files[] ∪ baselines` (mcp-upstream-server v1.21.0). (U-006c) the `.gemini` graft verdict is scoped to `mcpServers`; permission-deny posture is classified (project-only INFO hardening; template-deny-absent WARN regression). (U-007C) STUB_RESOLVED_IN_SYNC (INFO) / STUB_RESOLVED_DRIFT (WARN line delta) prove the composed-body canonical on MERGE_MANAGED extends-stub paths (agents/pm.md, POST-merge body), and the i18n-only equivalence guard generalises to every composed stub agent. lib/upgrade-policy.ts v1.66.0.
 
 - **1.138.0** (2026-12-09, T-20261209-001 — design docs/designs/2026-12-09-fleet-delivery-integrity-design.md): FLEET DELIVERY INTEGRITY. (D1/F1) the DOCS_MERGE base-section seeder runs on the POST-merge content and `finalMerged` latches on a seed-only change (the pre-merge input plus `finalContent = seed.content` discarded every restamped managed block in the same write). (D2/F3) CONTEXT_COMMONIZATION never auto-removes a section the variant template authors in its base region — `KEEP (template-authored section)`, threshold unchanged. (F4) dry-run classifies the post-seed content so its REMOVE/KEEP verdicts match the apply run. (F5) a post-pass BASE_SECTION_SEEDED honesty check re-reads every claimed heading from the delivered file (CONFLICT/ERROR + non-zero exit when absent). (Defect 2) VARIANT ASSET DIRS also enumerates templates/common top-level dirs outside KNOWN_TOP_DIRS (schemas/, decisions/, governance/, process/), variant dirs winning on name collision, `.trail` in the pass skip set, one COMMON_DIR_DELIVERY (INFO) row per directory. lib/managed-block-merge.ts v1.9.0, lib/upgrade-policy.ts v1.65.0, lib/fleet.ts v1.4.0.
@@ -55,6 +56,7 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-09 | production | production | v1.139.0 → v1.140.0 (ADR-0115 invariant 1 / F5, design docs/designs/2026-12-09-adr-0115-0116-enforcement-design.md §2): BASE_SECTION_SEEDED honesty comparison extracted to helpers/seed-claim-honesty.ts v1.0.0 verifySeedClaims() — behavior unchanged, claimed-but-absent FAIL path unit-tested. | automation-engineer |
 | 2026-12-07 | production | production | v1.136.0 → v1.137.0 (T-20261207-023, spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): country-scoped skill lifecycle records gated with their skill — WORKSPACE claim withholds the record before the tombstone guard, INFO SKIP + loud line, manifest KEEP preserved; registry read hoisted. | automation-engineer |
 | 2026-12-06 | production | production | v1.133.0 → v1.134.0 (Trail MCP corrective): reconcile Trail MCP registrations across project creation, upgrade, and variant promotion while guarding user configuration and coordinating delivery-manifest writes; GRAFT→TRAIL MCP corrective pass honors selected platforms, custom registrations, and delivery tombstones. | automation-engineer |
 | 2026-12-06 | production | production | v1.132.0 → v1.133.0 (keep disposition QA): explicit adopt-template skips stale-keep short-circuiting, but keep state clears only after guarded ADOPT delivery; core-delta audit uses schema-aware manifest parsing. | automation-engineer |
