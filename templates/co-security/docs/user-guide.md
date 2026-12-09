@@ -62,7 +62,8 @@ Phase 3  Exploitation             → Red Team Lead → Pentester (sequential)
            Gate:   PoC must be reviewed by Red Team Lead before Phase 4
 
 Phase 4  Remediation              → Patch Engineer
-           Output: Ansible playbooks, PATCH_LOG.md entries
+           Output: one Ansible playbook per finding (`playbooks/PATCH-NNNN.yml`),
+                   `docs/patches/PATCH_LOG.md` entries
            Gate:   every playbook runs `--check` (dry-run) before being applied
 
 Phase 5  Reporting                → Report Writer
@@ -72,18 +73,12 @@ Phase 6  Verification             → Pentester (re-test loop)
            Output: re-test results confirming fix effectiveness
 ```
 
-**Commands used along the pipeline:**
+**How each phase is driven — this variant ships no patch scripts:**
 
-```bash
-# Phase 0 — confirm connectivity to authorized targets
-bash scripts/inventory-check.sh
+There is no `scripts/inventory-check.sh` and no `scripts/patch-apply.sh`: all tooling in this repository is TypeScript executed via Bun (ADR-0036), so no committed shell entry point exists for connectivity checks or patch deployment.
 
-# Phase 4 — always dry-run first, then apply
-bash scripts/patch-apply.sh --check
-bash scripts/patch-apply.sh --group linux --check
-bash scripts/patch-apply.sh --group linux
-bash scripts/patch-apply.sh    # all groups
-```
+- **Phase 0** — the PM confirms authorization and scope. `verify-authorization` must return PASS before any Phase 1+ work is dispatched.
+- **Phase 4** — the `patch-engineer` agent owns remediation. It authors one Ansible playbook per finding at `playbooks/PATCH-NNNN.yml` and logs every action in `docs/patches/PATCH_LOG.md`, running a `--check` dry-run before any live apply (Domain Rule 3 in [`co-security.context.md`](co-security.context.md)). Both paths are engagement-time artifacts: this repository ships neither directory. The procedure, the constraints and the patch-log format are in [`agents/patch-engineer.md`](../agents/patch-engineer.md).
 
 **Multi-commit `/sync` pattern**: unlike single-commit workflows, co-security runs `/sync` at 5 phase boundaries so the chain of evidence (finding → patch → report) is preserved in git history:
 
@@ -122,10 +117,11 @@ All specialist agents are dispatched by PM only — direct invocation is refused
 | `docs/threat-models/` | STRIDE tables, attack trees, DFDs, MITRE ATT&CK mappings |
 | `docs/findings/` | Finding tickets (`FIND-NNNN.md`) with CVSS scores; consider `.gitignore` for sensitive items |
 | `docs/reports/` | Pentest reports and executive summaries |
-| `PATCH_LOG.md` | Audit log of every applied patch: date, CVE, group, hosts, outcome |
-| `ansible/inventory.yml` | Authorized target host inventory (Linux, macOS, Windows) |
-| `ansible/patch-*.yml` | OS-specific patch playbooks |
+| `playbooks/PATCH-NNNN.yml` | One Ansible playbook per finding, authored by the Patch Engineer. Created at engagement time — this repository ships no `playbooks/` tree |
+| `docs/patches/PATCH_LOG.md` | Engagement log of every patch action: date, finding, targets, dry-run result, live-apply result. Created at engagement time with the first patch |
 | `memory/` | Session logs, engagement logs (`engagement-YYYY-MM-DD.md`), patch run logs |
+
+Patch targets are the hosts named in the signed authorization scope (`docs/scope.md`). No host inventory is committed.
 
 ---
 
@@ -157,7 +153,7 @@ decisions, not automatic network enforcement.
 **This is a dual-use security toolkit.** All offensive activity (reconnaissance, exploitation, PoC development) and all patch/remediation actions performed by this agent team must be backed by an explicit, signed authorization covering the exact hosts and window of the engagement.
 
 - No Phase 1+ activity may begin until the `verify-authorization` skill returns **PASS**.
-- Agents must refuse work against any target not listed in `docs/scope.md` / `ansible/inventory.yml`, and must escalate to the PM for re-authorization rather than proceeding.
+- Agents must refuse work against any target not listed in `docs/scope.md`, and must escalate to the PM for re-authorization rather than proceeding.
 - Never use this team's capabilities against systems you do not own or do not have explicit written permission to test.
 - Treat all findings, credentials, and patch logs as sensitive — do not commit secrets; `.gitleaks` pre-commit scanning is enforced.
 

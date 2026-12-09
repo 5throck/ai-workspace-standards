@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: dcd85ccfe76080e26ea587854ca875d4afc4573b15587c4c7d49a56eb2baee77
+content_hash: d2b0e97a00b4493c47f8b619012212cd8927c46d7eef7043cee994e451737122
 ---
 
 # co-security
@@ -122,7 +122,8 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 - `docs/threat-models/` — STRIDE tables, attack trees, MITRE ATT&CK mappings.
 - `docs/findings/` — Vulnerability finding tickets (`FIND-NNNN.md`) with CVSS scores.
 - `docs/reports/` — Pentest reports and executive summaries.
-- `PATCH_LOG.md` — Audit log of applied remediations.
+- `playbooks/PATCH-NNNN.yml` — One Ansible playbook per finding, authored by the **Patch Engineer** at engagement time. This repository ships no `playbooks/` tree.
+- `docs/patches/PATCH_LOG.md` — Engagement log of patch actions, kept by the **Patch Engineer** from the first remediation onward. This repository ships no repository-root `PATCH_LOG.md`.
 
 For a task-oriented walkthrough (scenario → agent lookup, phase structure, deliverable paths), see [`docs/user-guide.md`](docs/user-guide.md).
 
@@ -134,4 +135,4 @@ This variant focuses on security review, pentesting, threat modeling, and patch 
 
 ---
 
-*Last Updated: 2026-11-30*
+*Last Updated: 2026-12-09*
