@@ -2030,6 +2030,32 @@
       ]
     },
     {
+      "id": "agent:co-learning/content-steward",
+      "type": "agent",
+      "layer": "variant:co-learning",
+      "name": "content-steward",
+      "scope": "co-learning",
+      "capability": "content-steward",
+      "content_hash": "87ab3f80e55cfceb",
+      "version": "1.0.0",
+      "mirrors": [
+        "templates/co-learning/agents/content-steward.md"
+      ]
+    },
+    {
+      "id": "agent:co-learning/education-planner",
+      "type": "agent",
+      "layer": "variant:co-learning",
+      "name": "education-planner",
+      "scope": "co-learning",
+      "capability": "education-planner",
+      "content_hash": "e177b6a06ce95db8",
+      "version": "1.0.0",
+      "mirrors": [
+        "templates/co-learning/agents/education-planner.md"
+      ]
+    },
+    {
       "id": "agent:co-learning/exam-bank-steward",
       "type": "agent",
       "layer": "variant:co-learning",
@@ -2040,6 +2066,32 @@
       "version": "1.1.2",
       "mirrors": [
         "templates/co-learning/agents/exam-bank-steward.md"
+      ]
+    },
+    {
+      "id": "agent:co-learning/program-operations",
+      "type": "agent",
+      "layer": "variant:co-learning",
+      "name": "program-operations",
+      "scope": "co-learning",
+      "capability": "program-operations",
+      "content_hash": "56222bce6c5c3f34",
+      "version": "1.0.0",
+      "mirrors": [
+        "templates/co-learning/agents/program-operations.md"
+      ]
+    },
+    {
+      "id": "agent:co-learning/reporting-analyst",
+      "type": "agent",
+      "layer": "variant:co-learning",
+      "name": "reporting-analyst",
+      "scope": "co-learning",
+      "capability": "reporting-analyst",
+      "content_hash": "8203787a0b535790",
+      "version": "1.0.0",
+      "mirrors": [
+        "templates/co-learning/agents/reporting-analyst.md"
       ]
     },
     {
@@ -4014,7 +4066,17 @@
       "layer": "variant:co-learning"
     },
     {
+      "id": "doc:co-learning/agents/education-planner.md",
+      "type": "doc",
+      "layer": "variant:co-learning"
+    },
+    {
       "id": "doc:co-learning/agents/exam-bank-steward.md",
+      "type": "doc",
+      "layer": "variant:co-learning"
+    },
+    {
+      "id": "doc:co-learning/agents/reporting-analyst.md",
       "type": "doc",
       "layer": "variant:co-learning"
     },
@@ -5284,6 +5346,11 @@
       "layer": "variant:co-consult"
     },
     {
+      "id": "output_type.source_verification_report",
+      "type": "output_type",
+      "layer": "variant:co-work"
+    },
+    {
       "id": "output_type.sprite_asset_set",
       "type": "output_type",
       "layer": "variant:co-game"
@@ -5690,6 +5757,22 @@
       "scope": "co-hr",
       "ordinal": 3,
       "label": "Implementation & Delivery"
+    },
+    {
+      "id": "phase:co-learning/1",
+      "type": "phase",
+      "layer": "variant:co-learning",
+      "scope": "co-learning",
+      "ordinal": 1,
+      "label": "Analysis"
+    },
+    {
+      "id": "phase:co-learning/2",
+      "type": "phase",
+      "layer": "variant:co-learning",
+      "scope": "co-learning",
+      "ordinal": 2,
+      "label": "Design Review & Approval"
     },
     {
       "id": "phase:co-learning/4",
@@ -6219,6 +6302,11 @@
       "layer": "variant:co-utility"
     },
     {
+      "id": "procedure.co-work.deck-source-verification",
+      "type": "procedure",
+      "layer": "variant:co-work"
+    },
+    {
       "id": "procedure.co-work.distribution-integration",
       "type": "procedure",
       "layer": "variant:co-work"
@@ -6288,6 +6376,19 @@
       "version": "1.0.1",
       "mirrors": [
         "templates/co-abap/skills/dump-monitor/SKILL.md"
+      ]
+    },
+    {
+      "id": "skill:co-abap/fiori-rap-dev",
+      "type": "skill",
+      "layer": "variant:co-abap",
+      "name": "fiori-rap-dev",
+      "scope": "co-abap",
+      "capability": "fiori-rap-dev",
+      "content_hash": "2a77c4d7c78dee5a",
+      "version": "1.0.0",
+      "mirrors": [
+        "templates/co-abap/skills/fiori-rap-dev/SKILL.md"
       ]
     },
     {
@@ -7358,6 +7459,32 @@
       ]
     },
     {
+      "id": "skill:co-learning/cms-operations",
+      "type": "skill",
+      "layer": "variant:co-learning",
+      "name": "cms-operations",
+      "scope": "co-learning",
+      "capability": "cms-operations",
+      "content_hash": "8cfd7f1da6d332e5",
+      "version": "1.0.0",
+      "mirrors": [
+        "templates/co-learning/skills/cms-operations/SKILL.md"
+      ]
+    },
+    {
+      "id": "skill:co-learning/education-planning",
+      "type": "skill",
+      "layer": "variant:co-learning",
+      "name": "education-planning",
+      "scope": "co-learning",
+      "capability": "education-planning",
+      "content_hash": "47b5422d7ec0fce9",
+      "version": "1.0.0",
+      "mirrors": [
+        "templates/co-learning/skills/education-planning/SKILL.md"
+      ]
+    },
+    {
       "id": "skill:co-learning/exam-bank-operations",
       "type": "skill",
       "layer": "variant:co-learning",
@@ -7368,6 +7495,19 @@
       "version": "1.2.0",
       "mirrors": [
         "templates/co-learning/skills/exam-bank-operations/SKILL.md"
+      ]
+    },
+    {
+      "id": "skill:co-learning/lms-operations",
+      "type": "skill",
+      "layer": "variant:co-learning",
+      "name": "lms-operations",
+      "scope": "co-learning",
+      "capability": "lms-operations",
+      "content_hash": "bdc7fd3f500b3119",
+      "version": "1.0.0",
+      "mirrors": [
+        "templates/co-learning/skills/lms-operations/SKILL.md"
       ]
     },
     {
@@ -12153,7 +12293,19 @@
     },
     {
       "type": "references",
+      "from": "agent:co-learning/education-planner",
+      "to": "skill:co-learning/education-planning",
+      "source": "prose"
+    },
+    {
+      "type": "references",
       "from": "agent:co-learning/exam-bank-steward",
+      "to": "skill:root/meeting-facilitation",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "agent:co-learning/reporting-analyst",
       "to": "skill:root/meeting-facilitation",
       "source": "prose"
     },
@@ -17146,7 +17298,25 @@
     {
       "type": "cites_skill",
       "from": "doc:co-learning/README.md",
+      "to": "skill:co-learning/cms-operations",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/README.md",
+      "to": "skill:co-learning/education-planning",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/README.md",
       "to": "skill:co-learning/exam-bank-operations",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/README.md",
+      "to": "skill:co-learning/lms-operations",
       "source": "workflow-doc"
     },
     {
@@ -17175,7 +17345,19 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-learning/agents/education-planner.md",
+      "to": "skill:co-learning/education-planning",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-learning/agents/exam-bank-steward.md",
+      "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/agents/reporting-analyst.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
@@ -23398,6 +23580,56 @@
     },
     {
       "type": "step_by_agent",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "agent:co-work/analyst",
+      "source": "procedure_schema",
+      "actor_type": "agent"
+    },
+    {
+      "type": "step_by_agent",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "agent:co-work/content-writer",
+      "source": "procedure_schema",
+      "actor_type": "agent"
+    },
+    {
+      "type": "produces",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "output_type.source_verification_report",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "enables",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "procedure.co-work.distribution-integration",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "follows",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "procedure.co-work.document-production",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "step_uses_skill",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "skill:common/evidence-ledger",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "step_uses_skill",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "skill:root/documentation-writing",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "step_uses_skill",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "skill:root/research-analysis",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "step_by_agent",
       "from": "procedure.co-work.distribution-integration",
       "to": "agent:co-work/ms365-expert",
       "source": "procedure_schema",
@@ -23992,6 +24224,65 @@
         "field": "relates_to",
         "index": 6
       }
+    },
+    {
+      "type": "used_by",
+      "from": "skill:co-abap/fiori-rap-dev",
+      "to": "agent:co-abap/fiori-developer",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-abap/fiori-rap-dev",
+      "to": "phase:co-abap/3",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-abap/fiori-rap-dev",
+      "to": "phase:co-abap/4",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-abap/fiori-rap-dev",
+      "to": "skill:co-abap/abap-dev",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-abap/skills/fiori-rap-dev/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "follows",
+      "from": "skill:co-abap/fiori-rap-dev",
+      "to": "skill:co-abap/post-write-chain",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-abap/skills/fiori-rap-dev/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-abap/fiori-rap-dev",
+      "to": "skill:root/accessibility-audit",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-abap/skills/fiori-rap-dev/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-abap/fiori-rap-dev",
+      "to": "skill:root/accessibility-audit",
+      "source": "prose"
     },
     {
       "type": "used_by",
@@ -29947,6 +30238,124 @@
     },
     {
       "type": "used_by",
+      "from": "skill:co-learning/cms-operations",
+      "to": "agent:co-learning/content-steward",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-learning/cms-operations",
+      "to": "phase:co-learning/4",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "follows",
+      "from": "skill:co-learning/cms-operations",
+      "to": "skill:co-learning/education-planning",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-learning/skills/cms-operations/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-learning/cms-operations",
+      "to": "skill:common/i18n-audit",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-learning/skills/cms-operations/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-learning/cms-operations",
+      "to": "skill:common/i18n-audit",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-learning/cms-operations",
+      "to": "skill:common/i18n-formatting",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-learning/skills/cms-operations/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-learning/cms-operations",
+      "to": "skill:common/i18n-formatting",
+      "source": "prose"
+    },
+    {
+      "type": "used_by",
+      "from": "skill:co-learning/education-planning",
+      "to": "agent:co-learning/education-planner",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-learning/education-planning",
+      "to": "phase:co-learning/1",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-learning/education-planning",
+      "to": "phase:co-learning/2",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "enables",
+      "from": "skill:co-learning/education-planning",
+      "to": "skill:co-learning/cms-operations",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-learning/skills/education-planning/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-learning/education-planning",
+      "to": "skill:co-learning/exam-bank-operations",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-learning/skills/education-planning/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-learning/education-planning",
+      "to": "skill:root/documentation-writing",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-learning/skills/education-planning/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-learning/education-planning",
+      "to": "skill:root/documentation-writing",
+      "source": "prose"
+    },
+    {
+      "type": "used_by",
       "from": "skill:co-learning/exam-bank-operations",
       "to": "agent:co-learning/exam-bank-steward",
       "source": "required_skills",
@@ -29978,6 +30387,47 @@
         "file": "templates/co-learning/skills/exam-bank-operations/SKILL.md",
         "field": "relates_to",
         "index": 0
+      }
+    },
+    {
+      "type": "used_by",
+      "from": "skill:co-learning/lms-operations",
+      "to": "agent:co-learning/program-operations",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-learning/lms-operations",
+      "to": "phase:co-learning/4",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-learning/lms-operations",
+      "to": "phase:co-learning/5",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "follows",
+      "from": "skill:co-learning/lms-operations",
+      "to": "skill:co-learning/education-planning",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-learning/skills/lms-operations/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-learning/lms-operations",
+      "to": "skill:co-learning/exam-bank-operations",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-learning/skills/lms-operations/SKILL.md",
+        "field": "relates_to",
+        "index": 1
       }
     },
     {
@@ -34739,6 +35189,17 @@
         "file": "templates/co-architect/agents/technical-writer.md",
         "field": "required_skills",
         "index": 1
+      }
+    },
+    {
+      "type": "used_by",
+      "from": "skill:root/documentation-writing",
+      "to": "agent:co-learning/content-steward",
+      "source": "required_skills",
+      "provenance": {
+        "file": "templates/co-learning/agents/content-steward.md",
+        "field": "required_skills",
+        "index": 0
       }
     },
     {

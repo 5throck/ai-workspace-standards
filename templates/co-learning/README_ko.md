@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: 5e3068157a8e6f439f7df5e4b0f6de490a7196aa3a0eb68626bf1e2ff93b54ca
+translated_from_hash: 87c2a0648df261a8046300c12b4d3dbe70ebe8890b13568c99ae9aba42010b70
 lang: ko
 lang_reason: source-material
 ---
@@ -43,11 +43,18 @@ lang_reason: source-material
 | **PM** | 프로젝트 매니저 — 워크플로 조율, 디스패치, 품질 게이트 | medium | inherit |
 | **exam-bank-steward** | 시험 문항 은행 큐레이션, 편향 검토, 시험 운영 전담 | medium | inherit |
 | **i18n-specialist** | 로케일 문서화 — 번역 존 운영, 언어 정책 준수, 한국어 평이문 출력 (필요 시 호출) | medium | inherit |
+| **education-planner** | 교육 프로그램 기획 — 요구 분석, 커리큘럼/프로그램 설계, 평가 매핑, KPI 정의 | high | inherit |
+| **content-steward** | 교육 콘텐츠 관리 — 승인된 계획에 맞춘 저작·검수, CMS 초안→검수→발행 워크플로 | medium | inherit |
+| **program-operations** | LMS 프로그램 운영 — 기수 생성/종료, 등록 관리, 진행 모니터링, 시험 창 조정, 학습자 지원 | medium | inherit |
+| **reporting-analyst** | 프로그램 성과 분석 — KPI 보드, 기수 비교, 문항 분석, 월간 운영 리뷰 팩 | medium | inherit |
 
 
 ## 스킬
 
 - **exam-bank-operations**: 문항 은행 품질·시험 운영 워크플로 — 답안 길이 편향 검사가 포함된 문항 저작, 개선 대장 검수, 시험 창 준비와 통계 모니터링.
+- **education-planning**: 교육 프로그램 기획 — 요구 분석, 커리큘럼/프로그램 설계, 평가 매핑, KPI 정의.
+- **cms-operations**: 과정 콘텐츠 관리 — 승인된 커리큘럼 기반 저작, 초안→검수→발행 상태 규율, 이중언어 콘텐츠 정책.
+- **lms-operations**: 기수 운영 — 기수 생성/종료, 등록 관리, 진행 모니터링, 시험 창 조정, 학습자 지원, 알림.
 
 > 플랫폼 미러에는 common 제공 스킬 3개 — `finishing-a-development-branch`, `platform-command-lifecycle-manager`, `platform-skill-lifecycle-manager` — 가 추가로 포함되며, `templates/common`에서 상속되고 워크스페이스 `VERSION_MANIFEST.md`에 등록됩니다.
 

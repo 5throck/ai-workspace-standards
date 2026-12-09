@@ -14,6 +14,7 @@
 | `co-abap/abap-dev` | variant:co-abap | 1.3.0 | co-abap/architect, co-abap/code-writer, co-abap/sap-investigator, co-abap/test-runner | co-abap/phase 1, co-abap/phase 2, co-abap/phase 3, co-abap/phase 4 | co-abap/dump-monitor (composes_with), co-abap/sap-co (composes_with), co-abap/sap-fi (follows), co-abap/sap-le (composes_with), co-abap/sap-mm (composes_with), co-abap/sap-pp (composes_with), co-abap/sap-sd (composes_with), root/research-analysis (composes_with) | — | — |
 | `co-abap/desktop-app-fallback` | variant:co-abap | 1.0.1 | co-abap/code-writer, co-abap/test-runner | co-abap/phase 3, co-abap/phase 4 | — | — | — |
 | `co-abap/dump-monitor` | variant:co-abap | 1.0.1 | co-abap/devops-admin | co-abap/phase 1, co-abap/phase 6 | co-abap/abap-dev (follows), co-abap/sap-co (composes_with), co-abap/sap-fi (composes_with), co-abap/sap-le (composes_with), co-abap/sap-mm (composes_with), co-abap/sap-sd (composes_with), root/research-analysis (composes_with) | — | — |
+| `co-abap/fiori-rap-dev` | variant:co-abap | 1.0.0 | co-abap/fiori-developer | co-abap/phase 3, co-abap/phase 4 | co-abap/abap-dev (composes_with), co-abap/post-write-chain (follows), root/accessibility-audit (composes_with) | — | — |
 | `co-abap/performance-tuning` | variant:co-abap | 1.0.1 | co-abap/architect, co-abap/dba, co-abap/sap-investigator | co-abap/phase 1, co-abap/phase 2, co-abap/phase 4 | — | — | — |
 | `co-abap/post-write-chain` | variant:co-abap | 1.3.2 | co-abap/code-writer, co-abap/test-runner | co-abap/phase 3, co-abap/phase 4 | — | — | — |
 | `co-abap/sap-co` | variant:co-abap | 1.0.0 | co-abap/architect, co-abap/co-analyst, co-abap/dba | co-abap/phase 1, co-abap/phase 2 | co-abap/sap-le (composes_with), co-abap/sap-mm (composes_with), co-abap/sap-pp (composes_with), co-abap/sap-sd (follows) | — | — |
@@ -91,7 +92,10 @@
 | `co-hr/performance-system-design` | variant:co-hr | 1.0.0 | co-hr/performance-management-consultant | co-hr/phase 2 | co-hr/career-path-succession-planning (follows), co-hr/stakeholder-alignment (composes_with), co-hr/talent-acquisition-strategy (composes_with) | — | — |
 | `co-hr/stakeholder-alignment` | variant:co-hr | 1.0.1 | co-hr/change-management-partner | co-hr/phase 1, co-hr/phase 2 | co-hr/org-readiness-assessment (follows), co-hr/talent-acquisition-strategy (composes_with) | — | — |
 | `co-hr/talent-acquisition-strategy` | variant:co-hr | 1.0.0 | co-hr/talent-acquisition-specialist | co-hr/phase 2 | co-hr/compensation-benchmarking (follows) | — | — |
+| `co-learning/cms-operations` | variant:co-learning | 1.0.0 | co-learning/content-steward | co-learning/phase 4 | co-learning/education-planning (follows), common/i18n-audit (composes_with), common/i18n-formatting (composes_with) | — | — |
+| `co-learning/education-planning` | variant:co-learning | 1.0.0 | co-learning/education-planner | co-learning/phase 1, co-learning/phase 2 | co-learning/cms-operations (enables), co-learning/exam-bank-operations (composes_with), root/documentation-writing (composes_with) | — | — |
 | `co-learning/exam-bank-operations` | variant:co-learning | 1.2.0 | co-learning/exam-bank-steward | co-learning/phase 4, co-learning/phase 5 | root/documentation-writing (composes_with) | — | — |
+| `co-learning/lms-operations` | variant:co-learning | 1.0.0 | co-learning/program-operations | co-learning/phase 4, co-learning/phase 5 | co-learning/education-planning (follows), co-learning/exam-bank-operations (composes_with) | — | — |
 | `co-news/ai-tell-reduction` | variant:co-news | 1.0.0 | co-news/style-editor | co-news/phase 4 | co-news/financial-journalism-style (composes_with) | — | — |
 | `co-news/financial-infographic-svg` | variant:co-news | 1.0.1 | co-news/visual-editor | co-news/phase 5 | — | — | — |
 | `co-news/financial-journalism-style` | variant:co-news | 1.0.0 | co-news/reporter, co-news/style-editor | co-news/phase 3, co-news/phase 4 | co-news/ai-tell-reduction (composes_with), co-news/financial-narrative-brief (composes_with), co-news/source-verification-ledger (composes_with) | — | — |
@@ -224,7 +228,7 @@
 | `root/delegate-to-hub` | L0 | 1.2.0 | — | — | — | — | — |
 | `root/design-foundation` | L0 | 1.1.1 | common/design-system-lead | — | root/accessibility-audit (composes_with), root/token-usage-lint (composes_with), root/ui-ux-design-intelligence (enables) | — | — |
 | `root/design-token-adoption` | L0 | 1.0.0 | — | — | root/design-foundation, root/token-usage-lint (composes_with) | — | — |
-| `root/documentation-writing` | L0 | 1.0.3 | co-architect/content-writer, co-architect/technical-writer, co-work/content-writer, co-work/technical-writer | — | root/team-builder (composes_with) | — | — |
+| `root/documentation-writing` | L0 | 1.0.3 | co-architect/content-writer, co-architect/technical-writer, co-learning/content-steward, co-work/content-writer, co-work/technical-writer | — | root/team-builder (composes_with) | — | — |
 | `root/explain-me` | L0 | 1.0.1 | — | — | — | — | — |
 | `root/finishing-a-development-branch` | L0 | 1.1.1 | — | — | — | — | — |
 | `root/gateguard` | L0 | 1.0.2 | — | — | root/sync | — | — |
@@ -266,8 +270,8 @@ Skills used in specific lifecycle phases (from `variant.json` `skill_manifest`);
 
 - **co-abap/phase 1**: co-abap/abap-dev, co-abap/dump-monitor, co-abap/performance-tuning, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd
 - **co-abap/phase 2**: co-abap/abap-dev, co-abap/performance-tuning, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd
-- **co-abap/phase 3**: co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/post-write-chain
-- **co-abap/phase 4**: co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/performance-tuning, co-abap/post-write-chain
+- **co-abap/phase 3**: co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/fiori-rap-dev, co-abap/post-write-chain
+- **co-abap/phase 4**: co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/fiori-rap-dev, co-abap/performance-tuning, co-abap/post-write-chain
 - **co-abap/phase 6**: co-abap/dump-monitor, co-abap/source-command-celebrate
 - **co-consult/phase 1** (Research & Analysis): co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/investment-feasibility-review, co-consult/mece-logic-auditor, co-consult/org-readiness-assessment, co-consult/stakeholder-alignment, co-consult/technical-feasibility
 - **co-consult/phase 2** (Design Review & Approval): co-consult/change-impact-assessment, co-consult/competitive-intelligence, co-consult/org-readiness-assessment, co-consult/stakeholder-alignment, co-consult/technical-feasibility
@@ -295,8 +299,10 @@ Skills used in specific lifecycle phases (from `variant.json` `skill_manifest`);
 - **co-hr/phase 1** (Research & Analysis): co-hr/hr-metrics-analysis, co-hr/labor-compliance-audit, co-hr/org-readiness-assessment, co-hr/stakeholder-alignment
 - **co-hr/phase 2** (Design Review & Approval): co-hr/career-path-succession-planning, co-hr/compensation-benchmarking, co-hr/competency-modeling, co-hr/labor-compliance-audit, co-hr/learning-curriculum-design, co-hr/org-design-framework, co-hr/org-readiness-assessment, co-hr/performance-system-design, co-hr/stakeholder-alignment, co-hr/talent-acquisition-strategy
 - **co-hr/phase 3** (Implementation & Delivery): co-hr/consulting-report-writing, co-hr/hr-metrics-analysis, co-hr/org-design-framework
-- **co-learning/phase 4** (Implementation & QA Gate): co-learning/exam-bank-operations
-- **co-learning/phase 5** (Security Review & Lifecycle Finalization): co-learning/exam-bank-operations
+- **co-learning/phase 1** (Analysis): co-learning/education-planning
+- **co-learning/phase 2** (Design Review & Approval): co-learning/education-planning
+- **co-learning/phase 4** (Implementation & QA Gate): co-learning/cms-operations, co-learning/exam-bank-operations, co-learning/lms-operations
+- **co-learning/phase 5** (Security Review & Lifecycle Finalization): co-learning/exam-bank-operations, co-learning/lms-operations
 - **co-news/phase 1** (Data & Legal Research): co-news/financial-narrative-brief
 - **co-news/phase 2** (Fact Verification): co-news/source-verification-ledger
 - **co-news/phase 3** (Drafting): co-news/financial-journalism-style
@@ -684,8 +690,10 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-hr/docs/user-guide.md` | doc | `co-hr/career-path-succession-planning`, `co-hr/compensation-benchmarking`, `co-hr/consulting-report-writing`, `co-hr/hr-metrics-analysis`, `co-hr/learning-curriculum-design`, `co-hr/org-design-framework`, `co-hr/org-readiness-assessment`, `co-hr/performance-system-design`, `co-hr/stakeholder-alignment`, `co-hr/talent-acquisition-strategy`, `common/k-kosis`, `common/k-law`, `root/meeting-facilitation` | — | — |
 | `doc:co-hr/docs/user-guide_ko.md` | doc | `co-hr/career-path-succession-planning`, `co-hr/compensation-benchmarking`, `co-hr/consulting-report-writing`, `co-hr/hr-metrics-analysis`, `co-hr/learning-curriculum-design`, `co-hr/org-design-framework`, `co-hr/org-readiness-assessment`, `co-hr/performance-system-design`, `co-hr/stakeholder-alignment`, `co-hr/talent-acquisition-strategy`, `common/k-kosis`, `common/k-law`, `root/meeting-facilitation` | — | — |
 | `doc:co-learning/AGENTS.md` | doc | `common/handbook`, `common/handbook-sync-audit`, `common/sync`, `root/agent-lifecycle-manager`, `root/delegate-to-hub`, `root/explain-me`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
-| `doc:co-learning/README.md` | doc | `co-learning/exam-bank-operations`, `root/finishing-a-development-branch`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-learning/README.md` | doc | `co-learning/cms-operations`, `co-learning/education-planning`, `co-learning/exam-bank-operations`, `co-learning/lms-operations`, `root/finishing-a-development-branch`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-learning/agents/education-planner.md` | doc | `co-learning/education-planning` | — | — |
 | `doc:co-learning/agents/exam-bank-steward.md` | doc | `root/meeting-facilitation` | — | — |
+| `doc:co-learning/agents/reporting-analyst.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-learning/docs/co-learning.context.md` | doc | `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-learning/docs/phase-definitions.md` | doc | `root/project-review`, `root/security-scan` | — | — |
 | `doc:co-learning/docs/user-guide.md` | doc | `common/sync`, `root/project-review`, `root/security-scan` | — | — |
@@ -1036,7 +1044,7 @@ Inferred from procedure steps that cite the skill and are owned via `step_by_age
 | `co-safety/daily/risk-assessment` | co-safety/safety-workflow-manager (co-safety.daily-risk-assessment) |
 | `co-safety/investigation/hazop-analysis` | co-safety/safety-workflow-manager (co-safety.daily-risk-assessment) |
 | `common/decision-record` | co-architect/storyteller (co-architect.narrative-design); co-architect/technical-writer (co-architect.document-production); co-work/storyteller (co-work.narrative-design); co-work/technical-writer (co-work.document-production) |
-| `common/evidence-ledger` | co-architect/analyst (co-architect.document-production, co-architect.project-intake-analysis); co-work/analyst (co-work.document-production, co-work.project-intake-analysis) |
+| `common/evidence-ledger` | co-architect/analyst (co-architect.document-production, co-architect.project-intake-analysis); co-work/analyst (co-work.deck-source-verification, co-work.document-production, co-work.project-intake-analysis) |
 | `root/meeting-facilitation` | co-safety/pm (co-safety.governance-audit) |
 | `root/security-scan` | co-abap/pm (co-utility.environment-bootstrap); co-develop/designer (co-utility.feature-implementation) |
 | `root/standup-synthesizer` | co-architect/project-coordinator (co-architect.distribution-integration); co-work/project-coordinator (co-work.distribution-integration) |
@@ -1046,7 +1054,7 @@ Inferred from procedure steps that cite the skill and are owned via `step_by_age
 Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-09), window 90 days. Skill nodes with usage: 7.
 
 - **used-but-unlinked** (usage > 0, no `used_by`) (5): co-safety/sync, common/decision-record, root/gateguard, root/sync, root/trail
-- **unused** (0 sessions in 90 days) (242): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/investment-feasibility-review, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design, co-deck/html-build, co-deck/pdf-export … and 202 more
+- **unused** (0 sessions in 90 days) (246): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/fiori-rap-dev, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/investment-feasibility-review, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design, co-deck/html-build … and 206 more
 
 ## Ambiguous Name Resolutions
 

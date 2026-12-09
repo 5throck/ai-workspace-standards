@@ -3,14 +3,34 @@
   "graph_profile": "deg/v1",
   "nodes": [
     {
+      "id": "cms-operations",
+      "type": "skill",
+      "layer": "variant:co-learning"
+    },
+    {
       "id": "code-review",
       "type": "skill",
+      "layer": "variant:co-learning"
+    },
+    {
+      "id": "content-steward",
+      "type": "agent",
       "layer": "variant:co-learning"
     },
     {
       "id": "documentation-writing",
       "type": "skill",
       "layer": "L0"
+    },
+    {
+      "id": "education-planner",
+      "type": "agent",
+      "layer": "variant:co-learning"
+    },
+    {
+      "id": "education-planning",
+      "type": "skill",
+      "layer": "variant:co-learning"
     },
     {
       "id": "exam-bank-operations",
@@ -23,8 +43,23 @@
       "layer": "variant:co-learning"
     },
     {
+      "id": "i18n-audit",
+      "type": "skill",
+      "layer": "common"
+    },
+    {
+      "id": "i18n-formatting",
+      "type": "skill",
+      "layer": "common"
+    },
+    {
       "id": "i18n-specialist",
       "type": "agent",
+      "layer": "variant:co-learning"
+    },
+    {
+      "id": "lms-operations",
+      "type": "skill",
       "layer": "variant:co-learning"
     },
     {
@@ -123,8 +158,18 @@
       "layer": "variant:co-learning"
     },
     {
+      "id": "program-operations",
+      "type": "agent",
+      "layer": "variant:co-learning"
+    },
+    {
       "id": "refactoring",
       "type": "skill",
+      "layer": "variant:co-learning"
+    },
+    {
+      "id": "reporting-analyst",
+      "type": "agent",
       "layer": "variant:co-learning"
     },
     {
@@ -140,6 +185,65 @@
   ],
   "edges": [
     {
+      "type": "used_by",
+      "from": "cms-operations",
+      "to": "content-steward",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "follows",
+      "from": "cms-operations",
+      "to": "education-planning",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-learning/skills/cms-operations/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "cms-operations",
+      "to": "i18n-audit",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-learning/skills/cms-operations/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "references",
+      "from": "cms-operations",
+      "to": "i18n-audit",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "cms-operations",
+      "to": "i18n-formatting",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-learning/skills/cms-operations/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
+    },
+    {
+      "type": "references",
+      "from": "cms-operations",
+      "to": "i18n-formatting",
+      "source": "prose"
+    },
+    {
+      "type": "phase",
+      "from": "cms-operations",
+      "to": "phase4",
+      "source": "skill_manifest"
+    },
+    {
       "type": "produces",
       "from": "code-review",
       "to": "output_type.review_findings",
@@ -152,6 +256,12 @@
       "source": "procedure_schema"
     },
     {
+      "type": "used_by",
+      "from": "documentation-writing",
+      "to": "content-steward",
+      "source": "required_skills"
+    },
+    {
       "type": "produces",
       "from": "documentation-writing",
       "to": "output_type.release_notes",
@@ -162,6 +272,71 @@
       "from": "documentation-writing",
       "to": "output_type.ui_specification",
       "source": "procedure_schema"
+    },
+    {
+      "type": "references",
+      "from": "education-planner",
+      "to": "education-planning",
+      "source": "prose"
+    },
+    {
+      "type": "enables",
+      "from": "education-planning",
+      "to": "cms-operations",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-learning/skills/education-planning/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "education-planning",
+      "to": "documentation-writing",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-learning/skills/education-planning/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "references",
+      "from": "education-planning",
+      "to": "documentation-writing",
+      "source": "prose"
+    },
+    {
+      "type": "used_by",
+      "from": "education-planning",
+      "to": "education-planner",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "composes_with",
+      "from": "education-planning",
+      "to": "exam-bank-operations",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-learning/skills/education-planning/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "phase",
+      "from": "education-planning",
+      "to": "phase1",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "education-planning",
+      "to": "phase2",
+      "source": "skill_manifest"
     },
     {
       "type": "composes_with",
@@ -204,6 +379,47 @@
       "from": "exam-bank-steward",
       "to": "meeting-facilitation",
       "source": "prose"
+    },
+    {
+      "type": "follows",
+      "from": "lms-operations",
+      "to": "education-planning",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-learning/skills/lms-operations/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "lms-operations",
+      "to": "exam-bank-operations",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-learning/skills/lms-operations/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
+    },
+    {
+      "type": "phase",
+      "from": "lms-operations",
+      "to": "phase4",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "lms-operations",
+      "to": "phase5",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "used_by",
+      "from": "lms-operations",
+      "to": "program-operations",
+      "source": "skill_manifest"
     },
     {
       "type": "step_uses_skill",
@@ -437,6 +653,12 @@
       "from": "refactoring",
       "to": "output_type.tooling_adjustments",
       "source": "procedure_schema"
+    },
+    {
+      "type": "references",
+      "from": "reporting-analyst",
+      "to": "meeting-facilitation",
+      "source": "prose"
     },
     {
       "type": "produces",

@@ -1,0 +1,76 @@
+# Source-verification stage for co-work deck/research deliverables.
+# Practice adopted from co-deck (hub) 2026-11-06 — see README.md in this
+# directory for the evidence discipline, ownership handoff, and attribution.
+schema_version: "1.0"
+procedure_id: co-work-deck-source-verification
+variant: co-work
+version: "1.0.0"
+title: Deck Source Verification
+phase: 3
+status: active
+owner_agent: technical-writer
+purpose: >
+  Verify every external URL cited by a co-work deck or research deliverable
+  before export or client landing: full L1 HTTP accessibility checks on all
+  cited URLs, L2 content cross-checks on up to 10 headline-claim sources, a
+  weighted Trust Score, and a source-verification.md report artifact whose
+  flags feed the deliverable's footnote layer. Practice adopted from co-deck
+  (hub) on 2026-11-06; the verification and deck tooling capability itself
+  remains co-deck's — route, do not copy.
+inputs:
+  - draft_document
+preconditions:
+  - "Deliverable content is drafted and every claim carries a source line with a URL."
+  - "Verification runs before export, PDF build, or any client-facing landing."
+steps:
+  - id: 1
+    agent_key: analyst
+    skill_key: research-analysis
+    output_type: source_verification_report
+    description: >
+      Enumerate every cited URL from the deliverable's source lines and run
+      the L1 HTTP check on ALL of them (curl --max-time 5 --location, one
+      attempt; no sampling). HTTP 403 is recorded as a warning (paywall or
+      bot-block), not a failure.
+  - id: 2
+    agent_key: analyst
+    skill_key: research-analysis
+    output_type: source_verification_report
+    description: >
+      Run L2 content cross-checks on up to 10 sources backing the
+      deliverable's headline claims, confirming each cited number or wording
+      actually appears in the linked content.
+  - id: 3
+    agent_key: analyst
+    skill_key: evidence-ledger
+    output_type: source_verification_report
+    description: >
+      Compute the weighted Trust Score, write the source-verification.md
+      report artifact in the deliverable's working directory (Verified /
+      Partial / Accessible tables plus Redirected, Blocked, and Failed
+      lists), and classify each finding as confirmed, needs-footnote-flag,
+      or needs-reword.
+  - id: 4
+    agent_key: content-writer
+    skill_key: documentation-writing
+    output_type: draft_document
+    description: >
+      Apply the flags to the deliverable: keep confirmed claims, add the
+      report's proposed footnotes to single-source or partial-match numbers,
+      and reword or soften wording the verified sources do not support.
+outputs:
+  - type: source_verification_report
+relations:
+  - type: follows
+    target: procedure.co-work.document-production
+  - type: enables
+    target: procedure.co-work.distribution-integration
+quality_gates:
+  - "All cited URLs checked at L1 before any export; no cited source left unchecked."
+  - "Every headline number traces to content confirmed at L2, or carries a footnote flag."
+  - "Trust Score computed and recorded; a score below 90% (warn band) requires footnote remediation before landing."
+evidence:
+  - "source-verification.md in the deliverable's working directory"
+failure_modes:
+  - "Upstream warning labels (single-source, approximate, Unverified) are inherited as-is - never re-judged, upgraded, or silently dropped."
+  - "HTTP 404 or content mismatch on a headline claim - halt export and return to the content-writer for reword or re-research."
