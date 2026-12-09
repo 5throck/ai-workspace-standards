@@ -1,11 +1,14 @@
 #!/usr/bin/env bun
-// @version 1.0.2
+// @version 1.0.3
 // validate-templates-sync-detection.test.ts — syncDetection gate shape check + schema
 // registration pins (spec docs/designs/2026-11-17-sync-auto-detection-design.md §5.1/§8,
 // detection batch PR-C, T-20261118-001).
 //
-// v1.0.1 (2026-11-28, T-20261127-009): the validate-templates.ts SCRIPTS.md row pin
-// advances 1.87.0 → 1.88.0 alongside the v1.88.0 allowlist change (security-check.toml).
+// v1.0.3 (2026-12-09, design docs/designs/2026-12-09-adr-implementation-readiness-gate-design.md,
+// ADR-0117): the validate-templates.ts SCRIPTS.md row pin advances 1.93.0 → 1.94.0
+// (RDG-01 now passes the readiness report's criterion rows to evaluateReadinessGate so a
+// failure names R12 by id). v1.0.1 (2026-11-28, T-20261127-009): the same row pin advanced
+// 1.87.0 → 1.88.0 alongside the v1.88.0 allowlist change (security-check.toml).
 //
 // Pins:
 //   1. collectSyncDetectionIssues — absent key and valid block are no-ops; every
@@ -18,7 +21,7 @@
 //      declare variant_extensions._shared.syncDetection with the same contract
 //      (required: enabled; optional: max_tickets_per_sync, retired_tokens).
 //   3. SCRIPTS.md registry — the detect-backport.ts row carries layer L0+L1 on BOTH
-//      layers and the validate-templates.ts row is 1.93.0 on BOTH layers (the L1
+//      layers and the validate-templates.ts row is 1.94.0 on BOTH layers (the L1
 //      mirror publish + validator bump this batch delivers).
 //   4. L1 mirror presence — templates/common/scripts/detect-backport.ts exists and
 //      is byte-identical to the L0 root script (no CONSTITUTION.md refs in the
@@ -143,13 +146,13 @@ describe('SCRIPTS.md registry rows (both layers) + L1 mirror presence', () => {
     }
   });
 
-  test('validate-templates.ts row is 1.93.0 on root and common SCRIPTS.md', () => {
+  test('validate-templates.ts row is 1.94.0 on root and common SCRIPTS.md', () => {
     for (const rel of ['scripts/SCRIPTS.md', 'templates/common/scripts/SCRIPTS.md']) {
       const row = read(join(ROOT, rel))
         .split('\n')
         .find((l) => l.startsWith('| `validate-templates.ts` |'));
       expect(row, `${rel} validate-templates.ts row`).toBeDefined();
-      expect(row).toContain('| L0 | 1.93.0 | active |');
+      expect(row).toContain('| L0 | 1.94.0 | active |');
     }
   });
 

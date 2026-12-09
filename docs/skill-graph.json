@@ -498,6 +498,11 @@
       "layer": "L0"
     },
     {
+      "id": "adr:0117",
+      "type": "adr",
+      "layer": "L0"
+    },
+    {
       "id": "agent:co-abap/architect",
       "type": "agent",
       "layer": "variant:co-abap",
@@ -9441,8 +9446,8 @@
       "name": "promote-variant",
       "scope": "root",
       "capability": "promote-variant",
-      "content_hash": "e7466a3f33b6f76d",
-      "version": "1.5.0",
+      "content_hash": "b18cedfc6d16b8ef",
+      "version": "1.6.0",
       "mirrors": [
         "skills/promote-variant/SKILL.md",
         ".claude/skills/promote-variant/SKILL.md",

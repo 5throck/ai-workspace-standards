@@ -1,7 +1,17 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.93.0
+ * @version 1.94.0
+ * v1.94.0 (2026-12-09, design
+ *          docs/designs/2026-12-09-adr-implementation-readiness-gate-design.md; ADR-0117):
+ *          RDG-01 now passes the recorded readiness report's criterion rows to the
+ *          exported evaluateReadinessGate, so a failing stable transition names the
+ *          criterion ids (e.g. `[R8, R12]`) instead of only a count. This is how the
+ *          new R12 adr-implementation row (validate-variant-readiness.ts v2.1.0)
+ *          surfaces at the gate by name. No gate semantics change: the decision is
+ *          still counts.fail + freshness + report existence, all through the one
+ *          shared function; WARN rows remain non-gating. Older reports without a
+ *          `criteria` array keep the count-only message.
  * v1.93.0 (2026-12-07, T-20261005-022 — spec
  *          docs/designs/2026-12-07-stable-operational-readiness-design.md; ADR-0099
  *          Amendment 1): new check RDG-01 `stable-readiness-report` — a variant whose
@@ -8273,20 +8283,38 @@ function checkStableReadinessReport(variant: string): void {
   }
 
   const reportPath = join(ROOT, "docs", "lifecycle", "readiness", `${variant}.json`);
-  let report: { counts: { pass: number; fail: number; skip: number }; generatedAt: string; verdict: string } | null =
-    null;
+  let report: {
+    counts: { pass: number; fail: number; skip: number; warn?: number };
+    generatedAt: string;
+    verdict: string;
+    criteria?: Array<{ id: string; status: string }>;
+  } | null = null;
   if (existsSync(reportPath)) {
     try {
       const parsed = JSON.parse(readFileSync(reportPath, "utf-8")) as {
-        counts?: { pass?: number; fail?: number; skip?: number };
+        counts?: { pass?: number; fail?: number; skip?: number; warn?: number };
         generatedAt?: string;
         verdict?: string;
+        criteria?: Array<{ id?: unknown; status?: unknown }>;
       };
       if (parsed.counts && typeof parsed.counts.fail === "number" && typeof parsed.generatedAt === "string") {
+        // Criteria ids are passed to the gate so a failure names R12 (or any other
+        // row) instead of only a count — v2.1.0 of validate-variant-readiness.ts.
+        const rows = Array.isArray(parsed.criteria)
+          ? parsed.criteria
+              .filter((c) => typeof c?.id === "string" && typeof c?.status === "string")
+              .map((c) => ({ id: String(c.id), status: String(c.status) }))
+          : [];
         report = {
-          counts: { pass: parsed.counts.pass ?? 0, fail: parsed.counts.fail, skip: parsed.counts.skip ?? 0 },
+          counts: {
+            pass: parsed.counts.pass ?? 0,
+            fail: parsed.counts.fail,
+            skip: parsed.counts.skip ?? 0,
+            warn: parsed.counts.warn ?? 0,
+          },
           generatedAt: parsed.generatedAt,
           verdict: parsed.verdict ?? "",
+          criteria: rows,
         };
       } else {
         fail(
@@ -8308,7 +8336,7 @@ function checkStableReadinessReport(variant: string): void {
     }
   }
 
-  const decision = evaluateReadinessGate({ status: "stable", statusSince, report });
+  const decision = evaluateReadinessGate({ status: "stable", statusSince, report, criteria: report?.criteria });
   if (decision.grandfather) {
     warn(
       variant,
