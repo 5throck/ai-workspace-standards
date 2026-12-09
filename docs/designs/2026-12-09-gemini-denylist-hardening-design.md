@@ -4,7 +4,7 @@
 - **Status:** implemented
 - **Date:** 2026-12-09
 - **Owner:** security-expert (analysis) + automation-engineer (mechanics)
-- **Scope:** `templates/common/.gemini/settings.json` and every `templates/*/.gemini/settings.json` that carries the 50-entry base block (16 files), plus `templates/co-abap/.gemini/settings.json` (two arrays: `terminal.denyList` and `tools.exclude`). No project repository is modified.
+- **Scope:** the root (L0) `.gemini/settings.json` SSOT (the file `propagation-map.json` domain `gemini-settings` publishes to `templates/common`), `templates/common/.gemini/settings.json` and every `templates/*/.gemini/settings.json` that carries the 50-entry base block (16 files), plus `templates/co-abap/.gemini/settings.json` (two arrays: `terminal.denyList` and `tools.exclude`). No project repository is modified.
 - **Related:** `U-20261208-008` (co-security upstream request), `docs/designs/2026-10-31-template-security-hardening-design.md` §R2.5 (the original denylist baseline and the `run_shell_command(...)` twin convention), `docs/designs/2026-11-04-project-loss-hardening-design.md`.
 
 ## 1. Summary
@@ -67,18 +67,23 @@ Insertion was skipped for any entry already present in a target list. The script
 
 | File group | Change |
 |---|---|
-| `templates/common/.gemini/settings.json` | +34 entries (17 pairs) |
+| Root (L0) `.gemini/settings.json` | +34 entries (17 pairs). This is the SSOT: `propagation-map.json` domain `gemini-settings` copies root `.gemini/settings.json` → `templates/common/.gemini/settings.json` on every `/sync` (step 4.5) |
+| `templates/common/.gemini/settings.json` | same 34 entries (published from root) |
 | 15 `templates/co-*/.gemini/settings.json` carrying the base 50-entry block | same +34 entries, appended after the `.env` block |
 | `templates/co-abap/.gemini/settings.json` | +34 entries in **both** `terminal.denyList` (78 → 112) and `tools.exclude` (68 → 102). co-abap keeps all ABAP entries (`vsp`, `sap-*.ts`, `rm/cp/mv vsp`); `tools.exclude` is the array the effective Gemini tool policy reads, so leaving it unhardened would have made the change cosmetic there |
 
 All other JSON content is byte-identical; insertion is a pure line append before each array's closing bracket.
 
+### 4.1 L0→L1 propagation interaction (found during the first landing attempt)
+
+`templates/common/.gemini/settings.json` is **not** an independently authored template file: the `gemini-settings` propagation domain copies the root `.gemini/settings.json` over it on every sync. The first landing attempt edited only the template files, and `/sync` step 4.5 republished the 50-entry root copy over `templates/common` — the L1 change was silently discarded from the commit while the 15 variant overlays kept theirs. The fix is to treat root as the SSOT: the root file carries the same 34 entries, and propagation then keeps L1 byte-identical (the 16-template identity check below proves it). This is why the ticket's "template-side" surface includes the root settings file.
+
 ## 5. Verification
 
 Performed in the `/sync` worktree before landing:
 
-1. **JSON parse:** every edited `templates/*/.gemini/settings.json` parses with `JSON.parse`.
-2. **Base-block identity:** the `terminal.denyList` of all 16 base-carrying templates is byte-identical (JSON-string equality) at 84 entries after the edit.
+1. **JSON parse:** the root `.gemini/settings.json` and every edited `templates/*/.gemini/settings.json` parse with `JSON.parse`.
+2. **Base-block identity:** the `terminal.denyList` of the root file and all 16 base-carrying templates is byte-identical (JSON-string equality) at 84 entries after propagation.
 3. **Pair completeness:** for every one of the 17 commands, both the bare entry and `run_shell_command(<command>)` are present in every edited list.
 4. **No duplicates / no blanket push:** zero duplicate entries in any list; no `git push` or `run_shell_command(git push)` entry anywhere; `git push --force` still present.
 5. **co-abap parity:** both arrays carry all 17 pairs; ABAP-specific entries retained.
@@ -88,4 +93,4 @@ Performed in the `/sync` worktree before landing:
 
 - `scripts/helpers/generate-variant.ts` builds a separate, short (10-entry) `terminal.denyList` when promoting an L3 project to a variant. That surface is not a scaffold path and is not part of this ticket's file list; a promoted variant still receives `templates/common` on delivery. Flagged as a follow-up candidate if the generator is ever treated as a security floor.
 - `scripts/validate-templates.ts` contains an advisory message naming "the common 50-entry terminal.denyList". The count is now 84; the message is cosmetic and lives in a core script whose modification requires L0→L1 republication. Left unchanged to keep this change scoped to settings files.
-- The root (L0) `.gemini/settings.json` has its own denylist and is not the scaffold/upgrade surface; unchanged.
+- Variant overlays that predate this change and diverge from the base (co-abap is handled) are not re-flattened; only the base-carrying set is edited, which is the set that is byte-identical today.
