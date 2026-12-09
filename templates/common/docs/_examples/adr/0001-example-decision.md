@@ -1,3 +1,11 @@
+---
+status: Accepted
+implements:
+  - src/db.ts
+verified_by:
+  - tests/db.test.ts
+---
+
 # 0001 - Use PostgreSQL as Primary Database
 
 **Date**: 2026-01-15
@@ -31,3 +39,19 @@ of 5–20 connections depending on environment.
 ### Neutral
 - Adds `psycopg2-binary`, `sqlalchemy`, and `alembic` to project dependencies.
 - Schema migrations are versioned in `alembic/versions/` - must be run on each deploy.
+
+## Implementation
+
+The connection factory lives in `src/db.ts`; `alembic/env.py` wires the migration environment.
+
+## Verification
+
+`tests/db.test.ts` covers connect, pool exhaustion and migration ordering.
+
+<!--
+Accepted ADRs must point at their implementation so template readiness (criterion
+R12 `adr-implementation`, ADR-0117) can verify the decision actually shipped.
+Declare paths with frontmatter `implements:` / `verified_by:`, or with the
+`## Implementation` / `## Verification` sections above. A backticked
+repo-relative path anywhere in the body is the fallback. See docs/adr/README.md.
+-->

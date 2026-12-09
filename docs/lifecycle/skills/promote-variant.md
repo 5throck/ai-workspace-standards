@@ -12,6 +12,7 @@
 | 2026-08-24 | production | production | Version sync: aligned lifecycle doc to v1.2.1 per SKILL.md (country-profile readiness verification step added) | docs-writer |
 | 2026-11-27 | production | production | Version sync: SKILL.md v1.4.0 → v1.4.1 — body script version pin refreshed (`l3-to-variant-pipeline.ts` v1.21.2 → v1.23.1 — SCRIPTS.md registry advanced; skill-lifecycle-audit SVP pin-drift warning) + last_reviewed stamp refresh — citation only, no procedure change | automation-engineer |
 | 2026-12-07 | production | production | v1.5.0 — new Step 7.5: the stable operational-readiness gate (`validate-variant-readiness.ts --deep --require-ready --record`) is mandatory before a beta → stable flip; post-promotion checklist row added (ADR-0099 Amendment 1, design docs/designs/2026-12-07-stable-operational-readiness-design.md) | pm |
+| 2026-12-09 | production | production | v1.6.0 — Step 7.5 names the new R12 `adr-implementation` row (every Accepted ADR needs resolvable implementation evidence) and the post-promotion checklist row names it; pre-2026-12-09 stable templates soak at WARN (ADR-0117, design docs/designs/2026-12-09-adr-implementation-readiness-gate-design.md) | architect |
 
 ## Acceptance Criteria
 
@@ -39,7 +40,7 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.5.0
+- **Version**: 1.6.0
 - **Owner**: pm
-- **Last Updated**: 2026-12-02 (v1.4.2: promotion checklist includes the ADR-0110 private-reporting pointer.)
-- **Last Reviewer**: automation-engineer
+- **Last Updated**: 2026-12-09 (v1.6.0: Step 7.5 names R12 adr-implementation; ADR-0117.)
+- **Last Reviewer**: architect

@@ -6,9 +6,9 @@ description: >
 status: active
 scope: common
 l2_propagate: false
-version: 1.5.0
+version: 1.6.0
 owner: pm
-last_reviewed: 2026-12-07
+last_reviewed: 2026-12-09
 relates_to:
   - skill: create-variant
     type: follows
@@ -199,6 +199,13 @@ bun scripts/validate-variant-readiness.ts --variant co-<name> --deep --require-r
   writes `docs/lifecycle/readiness/co-<name>.json`.
 - Every row must be PASS or an explicitly declared SKIP. Fix FAILs and re-run; never edit
   the report by hand.
+- **R12 `adr-implementation`**: every Accepted ADR under `docs/adr/` (and `docs/_meta/adr/`)
+  must carry resolvable implementation evidence — frontmatter `implements:` / `verified_by:`,
+  an `## Implementation` / `## Verification` section, or a backticked path to the code. An
+  Accepted ADR with no resolvable reference FAILs the promotion (design
+  `docs/designs/2026-12-09-adr-implementation-readiness-gate-design.md`; ADR-0117;
+  convention in `docs/adr/README.md`). Templates promoted before 2026-12-09 soak at WARN
+  and are not failed retroactively.
 - Commit the report in the same change that flips `variant.json` to `stable`
   (`lifecycle.statusSince` = the promotion date). `validate-templates` RDG-01 fails a
   stable variant whose report has a FAIL, whose report predates the transition, or whose
@@ -260,7 +267,7 @@ bun run agent:verify
 - [ ] co-<name> added to all 6 index READMEs — root `README.md` / `README_ko.md` / `README_es.md` / `README_ja.md` (tree + variant table) and `templates/README.md` / `templates/README_ko.md` (enforced by WS-12)
 - [ ] `bun scripts/new-project.ts` correctly lists co-<name> in `--help` output (auto-detected from `templates/`)
 - [ ] `templates/co-<name>/variant.json` status is `beta` with correct lifecycle dates
-- [ ] Stable promotion: `bun scripts/validate-variant-readiness.ts --variant co-<name> --deep --require-ready --record` is PASS, and `docs/lifecycle/readiness/co-<name>.json` is committed with the `status: stable` flip (RDG-01 gate)
+- [ ] Stable promotion: `bun scripts/validate-variant-readiness.ts --variant co-<name> --deep --require-ready --record` is PASS (including R12 adr-implementation), and `docs/lifecycle/readiness/co-<name>.json` is committed with the `status: stable` flip (RDG-01 gate)
 - [ ] `Projects/<variant-name>/variant.json` has `phaseAComplete: true`
 - [ ] `tag-template.ts` run and tag published
 - [ ] Workspace AGENTS.md updated (if needed)

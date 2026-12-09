@@ -1,0 +1,8 @@
+{
+  "name": "adr-unimplemented",
+  "description": "R12 fixture: accepted ADR with no implementation reference (post-amendment)",
+  "status": "stable",
+  "lifecycle": { "statusSince": "2026-12-10" },
+  "agents": [],
+  "country_config": { "profiles_dir": "docs/countries", "supported": [], "default": null }
+}
