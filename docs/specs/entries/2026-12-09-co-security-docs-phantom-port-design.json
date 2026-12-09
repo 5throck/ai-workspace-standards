@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-09-co-security-docs-phantom-port-design",
+  "title": "co security docs phantom port design",
+  "file": "docs/designs/2026-12-09-co-security-docs-phantom-port-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-09",
+  "last_updated": "2026-12-09",
+  "review_notes": "U-20261208-004 / U-20261208-005 phantom patch-layout port; six template docs aligned to agents/patch-engineer.md; validate-templates 0 errors, validate-variant-claims PASS, whole-tree grep shows no inventory-check/patch-apply/ansible claim"
+}

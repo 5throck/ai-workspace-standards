@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: dcd85ccfe76080e26ea587854ca875d4afc4573b15587c4c7d49a56eb2baee77
+translated_from_hash: d2b0e97a00b4493c47f8b619012212cd8927c46d7eef7043cee994e451737122
 lang: ko
 lang_reason: source-material
 ---
@@ -124,7 +124,8 @@ _(변형별 문서 경로 — 이 표를 확장하세요.)_
 - `docs/threat-models/` — STRIDE 표, 공격 트리, MITRE ATT&CK 매핑.
 - `docs/findings/` — CVSS 점수가 포함된 취약점 발견 티켓 (`FIND-NNNN.md`).
 - `docs/reports/` — 모의 해킹 보고서 및 요약 보고서.
-- `PATCH_LOG.md` — 적용된 조치 사항의 감사 로그.
+- `playbooks/PATCH-NNNN.yml` — 발견 건별 Ansible 플레이북. **Patch Engineer**가 인게이지먼트 시점에 작성하며, 이 저장소는 `playbooks/` 트리를 제공하지 않습니다.
+- `docs/patches/PATCH_LOG.md` — 첫 조치부터 **Patch Engineer**가 유지 관리하는 패치 작업 인게이지먼트 로그. 이 저장소는 저장소 루트 `PATCH_LOG.md`를 제공하지 않습니다.
 
 작업 중심의 사용 안내(시나리오 → 에이전트 조회, 단계 구조, 산출물 경로)는 [`docs/user-guide_ko.md`](docs/user-guide_ko.md)를 참고하세요.
 
@@ -136,4 +137,4 @@ _(변형별 문서 경로 — 이 표를 확장하세요.)_
 
 ---
 
-*최근 갱신: 2026-11-29*
+*최근 갱신: 2026-12-09*
