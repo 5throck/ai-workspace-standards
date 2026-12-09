@@ -1,8 +1,17 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.1.1
 // memory-structure-fix.ts — mechanical fused-block separator repair and the
 // owner-acknowledge structure baseline (v1.0.0, T-20261202-018 — design
 // docs/designs/2026-12-04-memory-union-fused-block-design.md §3.4).
+//
+// v1.1.1 (2026-12-09, CodeQL js/bad-tag-filter): `isSingleLineHtmlComment`
+//         stops using the `^<!--.*-->$` regex — CodeQL flags an HTML-comment
+//         filter whose `.` never matches a newline, but here a multi-line
+//         comment MUST NOT match (the marker is single-line by contract), so
+//         the rule's remedy would change the semantics. Rewritten as an
+//         explicit length/`startsWith`/`endsWith` string test with identical
+//         behaviour (the platform-skeleton-merge isCommentLine precedent).
+//         No behavioural change; the fixpoint and repair suites stay green.
 //
 // v1.1.0 (2026-12-09, U-20261209-001 — design
 //         docs/designs/2026-12-09-memory-fused-block-fixpoint-design.md):
@@ -72,9 +81,15 @@ function isSessionSummaryHeadingLine(line: string): boolean {
 /** A single-line HTML comment (`<!-- ... -->`), trimmed — the shape dev-sync
  * emits as a block's leading marker line. Mirrors the block-start tolerance in
  * memory-union-verify's verifyWellFormed, so the repair and the gate agree on
- * what may precede a `## ` heading inside a block. */
+ * what may precede a `## ` heading inside a block.
+ *
+ * Deliberately a string test, not a regex: a `^<!--.*-->$` filter is flagged by
+ * CodeQL js/bad-tag-filter (`.` never matches a newline), but here a multi-line
+ * comment MUST NOT match — the marker is a single line by contract — so the
+ * filter shape the rule asks for would change the semantics. */
 function isSingleLineHtmlComment(line: string): boolean {
-  return /^<!--.*-->$/.test(line.trim());
+  const trimmed = line.trim();
+  return trimmed.length >= 7 && trimmed.startsWith("<!--") && trimmed.endsWith("-->");
 }
 
 /** One mechanical repair result for a single file. */
