@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.5.1
+ * @version 1.6.0
+ * v1.6.0 (2026-12-09, U-20261209-001 — upstream co-security): the `--fix-structure` separator-repair arm follows the repair engine's CANONICAL BOUNDARY change (memory-structure-fix.ts v1.1.0). v1.3.0 required the line after an inserted `---` to be `## Session Summary`; the repair now splits ABOVE the block's pre-existing single-line session marker (the dev-sync `<!-- dev-sync:session branch=... -->` line), because inserting the separator between a marker and its heading orphaned the marker and the next dev-sync step-2 replace re-fused the pair. A repair separator is now admitted when it is followed by `## Session Summary` (legacy placement) OR by exactly one session-marker line and then `## Session Summary` (canonical placement). A NEW refusal, `repair_splits_marker_from_heading`, rejects the defective placement explicitly (a separator inserted directly below a marker). Nothing else changes: the repair still adds only `---` lines, needs no removal, and the empty-segment refusal stays. Every other verdict arm, the same-branch-replacement hold and the exit-code contract are untouched.
  * v1.5.1 (2026-12-08, U-20261208-001 follow-up — observed live on dependabot PRs across the fleet): the default author allowlist carried only the GraphQL spelling `dependabot[bot]`, but `gh pr view --json author` reports the REST login `app/dependabot`, so every dependabot PR was refused `author_not_allowlisted:app/dependabot`; adding only that spelling then moved the refusal to the commit-author arm as `foreign_ride_commit:dependabot[bot]` (commit logins keep the GraphQL spelling). The default bot set (`DEFAULT_BOT_AUTHORS`) now carries BOTH spellings and the CLI pushes them into the same lower-cased allowlist that both arms already compare, so a dependabot PR reaches the normal verdict arms (GREEN / BILLING_WALL) with no `--allow-author`. An unrelated bot login still refuses at both arms. No verdict arm, resolution rule, or exit-code contract changed.
  * v1.5.0 (2026-12-08, U-20261208-001 — upstream co-security #240/#247/#248/#249): the `memory/YYYY-MM-DD.md` carve-out admits a purely additive own-branch block spread across MULTIPLE hunks. When `origin/main` is merged mid-run, git reshapes one appended block across hunks (it aligns identical section lines inside the block with lines already on the base), so the v1.1.x one-contiguous-hunk assumption refused the pipeline's own artifact with `not_single_hunk` even though the whole diff was additive EOF content. The new joined predicate runs only after the per-run classification fails and only for a multi-hunk file: every hunk must be purely additive (no `-` line, old side untouched — a removal or a modified line still refuses) and the added lines, read in file order, must form exactly ONE own-branch block (own marker first after leading blanks/one `---`, exactly one session marker, exactly one `## Session Summary`, no `---` closing the block early, and an added `---` terminator when the block is interior). A foreign marker, a second block, any removal, or an unparseable shape still refuses with the unchanged vocabulary; single-hunk behaviour and every other verdict arm are untouched. Root cause of the markerless variant is fixed in dev-sync 1.65.0 (the rich-block skip path now emits the marker).
  * v1.4.0 (2026-12-08, T-20261207-021 — spec docs/designs/2026-12-07-merge-gate-fleet-config-design.md §Standalone ruling): the missing-config refusal now names the shape it failed on and the exact escape. A standalone scaffolded checkout ships no protected-path floor by design (the SSOT is L0-only and protects workspace authority files, not project files), so `protected_paths_config_missing` is the intended contract, not a bug: the refusal now says `standalone_checkout:no_project_floor`, points at `--protected-paths <path>` (or authoring `<project>/docs/protected-paths.json`), and states the consequence — no merge under the billing wall until a readable floor is supplied. A `Projects/*` member whose workspace-root SSOT is missing, and an unreadable explicit override, get shape-specific escapes too. No verdict, resolution, or env-skip change.
@@ -48,7 +49,9 @@
  *      `scripts/skill-session-review.ts` block for that file's date (step 3.96c
  *      writes it append-only);
  *   3. `--fix-structure` separator repairs — nothing added but `---` lines, each
- *      immediately before a `## Session Summary` heading.
+ *      immediately before a `## Session Summary` heading or, since the repair's
+ *      canonical-boundary fix (memory-structure-fix v1.1.0, U-20261209-001),
+ *      before the block's single session-marker line that precedes the heading.
  *
  * The three compose inside one dated log (a repair hunk plus the branch's own
  * appended block). A same-branch BLOCK REPLACEMENT stays hold-for-human-merge:
@@ -639,10 +642,12 @@ function rejectAdditive(why: string): AdditiveShapeResult {
  *     separator, the first line is `<!-- dev-sync:session branch=<head> -->`;
  *     an interior block must end with its own `---` so it cannot fuse two
  *     segments; and
- *   - a `--fix-structure` separator repair: every line is `---`, the next line
- *     in the post-image is `## Session Summary` (the repair target is the second
- *     heading of a fused segment), and the previous one is not another separator
- *     (that would create an empty segment).
+ *   - a `--fix-structure` separator repair: every line is `---`, and the next
+ *     content is either `## Session Summary` or exactly one session-marker line
+ *     followed by `## Session Summary` (the repair splits above the block's
+ *     marker — the canonical block start), and the previous one is not another
+ *     separator (that would create an empty segment) nor a session marker (that
+ *     would orphan the marker from its heading).
  *
  * Anything else refuses. A foreign session marker anywhere in the additions
  * refuses, and so does a second own-branch block (one block per branch per day).
@@ -668,12 +673,28 @@ function evaluateAdditiveRuns(file: DiffFile, headRefName: string): AdditiveShap
       if (separatorOnly) {
         for (let i = 0; i < run.texts.length; i++) {
           const at = run.postStart + i;
-          if (post[at + 1] !== "## Session Summary") return rejectAdditive("repair_without_heading");
+          // The repair target is the SECOND block of a fused segment. Since
+          // fix-structure v1.1.0 (U-20261209-001) the boundary is the BLOCK
+          // start, so the line after the inserted `---` may be the block's
+          // pre-existing single-line session marker, followed by the heading.
+          // Both placements are admitted; a marker-then-`---`-then-heading
+          // placement (`---` inserted BETWEEN a marker and its heading) is the
+          // defect itself and refuses below.
+          const nextLine = post[at + 1] ?? "";
+          const nextNextLine = post[at + 2] ?? "";
+          const beforeHeading =
+            nextLine === "## Session Summary" ||
+            (sessionMarkerBranch(nextLine) !== null && nextNextLine === "## Session Summary");
+          if (!beforeHeading) return rejectAdditive("repair_without_heading");
           // The repair target is the second `## Session Summary` of a fused
-          // segment, so the inserted separator always sits before a heading. A
+          // segment, so the inserted separator always sits before a block. A
           // separator directly after another separator would create an empty
-          // segment — that is not a repair, so refuse.
+          // segment, and one inserted directly BELOW a marker orphans that
+          // marker from its heading (the U-20261209-001 loop) — neither is a
+          // repair, so both refuse.
           if (at > 0 && isSeparatorLine(post[at - 1]!)) return rejectAdditive("repair_boundary_invalid");
+          if (at > 0 && sessionMarkerBranch(post[at - 1]!) !== null)
+            return rejectAdditive("repair_splits_marker_from_heading");
           separatorInserts++;
         }
         continue;

@@ -1,4 +1,31 @@
-// @version 1.65.1
+// @version 1.66.0
+// v1.66.0 (2026-12-09, U-20261209-001 — upstream co-security, design
+//          docs/designs/2026-12-09-memory-fused-block-fixpoint-design.md): step 2
+//          and the `--fix-structure` repair now agree on ONE canonical block
+//          boundary — marker (if any) + `## Session Summary` + body. Three
+//          additive writer fixes close the fix/re-fuse loop reported from
+//          co-security (fused at line N -> --fix-structure inserts `---` ->
+//          next dev-sync fuses the same line again):
+//            (1) the append path derives its separator from the bytes on disk
+//                instead of `existsSync`: an existing EMPTY day log no longer
+//                gets a leading `---` and a log already ending on a dangling
+//                separator no longer gets a second one (both were Arm B
+//                `malformed-result` findings the repair cannot clear);
+//            (2) the replace path emits its own separator when the segment it
+//                rewrites has NO boundary before it (the orphan-marker shape the
+//                pre-1.1.0 repair left behind), so a replacement can never fuse
+//                with the block above it — the re-fusion leg of the loop;
+//            (3) a same-branch segment whose block is already committed at HEAD
+//                is LANDED history and is spared verbatim (the run appends its
+//                own block instead), so the O-4 same-day dedupe can no longer
+//                delete the record of an earlier landed sync (live: co-security
+//                88c2b30 dropped the ARTEX-audit block, which step 3.88 Arm A
+//                then reported as owed). A collapsed tail segment also no longer
+//                leaves a dangling separator behind.
+//          Every existing gate is preserved and untouched: fused-heading
+//          detection, Arm A/Arm B, the owed-set sparing, the owner-acknowledge
+//          baseline and the locked-restore pointer. Pinned by
+//          tests/unit/dev-sync-memory-fused-fixpoint.test.ts.
 // v1.65.1 (2026-12-08, U-20261208-001 follow-up): the landed-block guard builds
 //          its git object spec with POSIX separators — a Windows `path.join`
 //          separator made `git show HEAD:memory\\2026-...md` miss, so a landed
@@ -1400,7 +1427,32 @@ if (gitStatus) {
 let separator = "";
 const memoryFile = path.join("memory", `${date}.md`);
 if (fs.existsSync(memoryFile)) {
-  separator = "\n---\n\n";
+  // U-20261209-001 (design docs/designs/2026-12-09-memory-fused-block-fixpoint-design.md):
+  // the append below must emit EXACTLY ONE `---` boundary before this run's
+  // block. The former `existsSync` test alone was wrong in two reachable
+  // states: an existing but EMPTY day log got a LEADING separator (blocks ===
+  // separators + 1 is violated — Arm B `malformed-result`), and a log already
+  // ending on a dangling separator got a second one (empty segment, same
+  // finding). Neither is repaired by `--fix-structure` (no fused heading), so
+  // both wedged /sync. Derive the separator from the bytes on disk instead.
+  const existingAtAppend = fs.readFileSync(memoryFile, "utf-8");
+  if (existingAtAppend.trim() !== "") {
+    // An existing trailing separator already delimits the new block; anything
+    // else needs one appended before it.
+    separator = endsWithBlockSeparator(existingAtAppend) ? "\n" : "\n---\n\n";
+  }
+}
+
+/** True when the last non-blank line of `content` is a `---` block separator
+ * (the boundary an append must not duplicate). */
+function endsWithBlockSeparator(content: string): boolean {
+  const lines = content.split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = (lines[i] ?? "").replace(/\r$/, "");
+    if (line.trim() === "") continue;
+    return line.trim() === "---";
+  }
+  return false;
 }
 
 /**
@@ -1433,6 +1485,42 @@ async function landedMemoryContent(file: string): Promise<string> {
     }
   }
   return "";
+}
+
+/**
+ * The day log at HEAD — committed history, regardless of which branch or merge
+ * base carries it. Used by step 2's replace path (U-20261209-001): a
+ * same-branch block that is already COMMITTED must never be rewritten in place,
+ * because the rewrite permanently deletes the record of an earlier landed sync
+ * (live: co-security commit 88c2b30 replaced the landed `branch=main` block for
+ * `docs(reports): commit the ARTEX sidecar configuration audit`, which step
+ * 3.88 Arm A then correctly reported as a dropped block). Empty when HEAD does
+ * not carry the file.
+ */
+async function committedMemoryContent(file: string): Promise<string> {
+  try {
+    const gitPath = file.replace(/\\/g, "/");
+    const shown = await $`git show HEAD:${gitPath}`.quiet().nothrow();
+    return shown.exitCode === 0 ? shown.stdout.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
+/** True when a `---` block boundary already precedes `offset` in `content`
+ * (the last non-blank line before it is a separator, or the match starts the
+ * file). An orphaned marker — a marker left directly above a separator by the
+ * pre-1.1.0 `--fix-structure` boundary — has NO boundary before it, so the
+ * replacement block must open with its own separator or it fuses with the
+ * preceding block (U-20261209-001 re-fusion). */
+function hasBlockBoundaryBefore(content: string, offset: number): boolean {
+  const before = content.slice(0, offset).split("\n");
+  for (let i = before.length - 1; i >= 0; i--) {
+    const line = (before[i] ?? "").replace(/\r$/, "").trim();
+    if (line === "") continue;
+    return line === "---";
+  }
+  return true; // the match starts the file — nothing to separate from
 }
 
 // Session-evidence skeleton (skill review loop) — shared by the append and the B2
@@ -1592,7 +1680,22 @@ if (hasMarkerForBranch) {
     (segment.match(/<!-- dev-sync:session branch=/g) ?? []).length > 1;
   const fusedWarning = (count: number): string =>
     `${YELLOW}   session summary: WARN — ${count} block segment(s) for branch '${sessionBranch}' fuse another branch's marker (no '---' separator between them); left verbatim rather than replace a segment that is not provably this branch's. Run: bun scripts/verify-memory.ts --fix-structure${RESET}`;
-  const replaceTarget = segments.find((s) => !isOwedSegment(s) && !isFusedSegment(s));
+  // U-20261209-001 — LANDED-HISTORY GUARD. A same-branch segment whose block is
+  // already committed at HEAD is history, not this run's draft: replacing it
+  // (the O-4 one-block-per-branch-per-day dedupe) permanently deletes the
+  // record of an earlier landed sync. Live: co-security 88c2b30 replaced the
+  // landed `branch=main` block for `docs(reports): commit the ARTEX sidecar
+  // configuration audit`; step 3.88 Arm A then flagged the loss and the
+  // operator had to restore it out of band. Spared verbatim; when every
+  // same-branch segment is landed the run appends its own block instead.
+  const committedAtHead = await committedMemoryContent(memoryFile);
+  const isLandedSegment = (segment: string): boolean => {
+    const parsed = parseBlocks(segment);
+    if (parsed.length !== 1) return false;
+    const seg = parsed[0]!;
+    return seg.text !== "" && committedAtHead.includes(seg.text);
+  };
+  const replaceTarget = segments.find((s) => !isOwedSegment(s) && !isFusedSegment(s) && !isLandedSegment(s));
 
   if (replaceTarget !== undefined) {
     // Session-evidence section (`## Skills Used`, skill review loop): the section
@@ -1622,24 +1725,36 @@ ${fileLines}
 ## Open Issues
 - None
 ${skillsUsedSection}`;
-    // Replace every marker-plus-block segment for this branch: OWED segments
-    // return verbatim (spared — the gate still owes them), the FIRST non-owed
-    // segment gets the fresh block, any further non-owed strays collapse — one
-    // fresh block per branch per day (the O-4 dedupe is untouched for its
-    // actual target, stale drafts). The segment runs from the marker through
-    // the next `\n---\n` separator boundary or EOF; the separator itself stays
-    // in the file, so the replacement carries no leading separator.
+    // Replace every marker-plus-block segment for this branch: OWED and LANDED
+    // segments return verbatim (spared — the gate still owes the first, the
+    // second is committed history), the FIRST replaceable (draft) segment gets
+    // the fresh block, any further such strays collapse — one fresh block per
+    // branch per day for the drafts the O-4 dedupe actually targets. The
+    // segment runs from the marker through the next `\n---\n` separator
+    // boundary or EOF; a normally-placed separator stays in the file, so the
+    // replacement carries no leading separator. U-20261209-001: when the
+    // segment has NO boundary before it (an orphan marker left by the pre-1.1.0
+    // `--fix-structure` split), the fresh block opens with its own separator —
+    // a replacement must never fuse with the block above it.
     const markerBlockRe = new RegExp(segmentSource, "g");
     let replaced = 0;
     let collapsed = 0;
     let spared = 0;
+    let sparedLanded = 0;
     let fusedLeft = 0;
     let freshGiven = false;
-    const rewritten = existingMemory.replace(markerBlockRe, (match) => {
+    let rewritten = existingMemory.replace(markerBlockRe, (match, offset: number) => {
       if (isOwedSegment(match)) {
         spared++;
         console.log(
           `${DIM}   session summary: spared union-gate-owed block for branch '${sessionBranch}' (step 3.88 debt — left verbatim)${RESET}`,
+        );
+        return match;
+      }
+      if (isLandedSegment(match)) {
+        sparedLanded++;
+        console.log(
+          `${DIM}   session summary: spared LANDED block for branch '${sessionBranch}' (committed history — this run appends its own block instead of rewriting it)${RESET}`,
         );
         return match;
       }
@@ -1651,24 +1766,31 @@ ${skillsUsedSection}`;
       if (!freshGiven) {
         freshGiven = true;
         replaced++;
-        return blockTemplate;
+        return `${hasBlockBoundaryBefore(existingMemory, offset) ? "" : "\n---\n\n"}${blockTemplate}`;
       }
       collapsed++;
       return "";
     });
+    if (collapsed > 0) {
+      // A collapsed TAIL segment takes the block but leaves the `---` that
+      // preceded it; a file ending on a bare separator violates Arm B's
+      // blocks === separators + 1 invariant (malformed-result) and
+      // `--fix-structure` cannot clear it. Drop the now-orphaned boundary.
+      rewritten = rewritten.replace(/\n---\n[ \t]*\n*$/, "\n");
+    }
     fs.writeFileSync(memoryFile, rewritten, "utf8");
     console.log(
-      `${DIM}   session summary: replaced the dev-sync block for branch '${sessionBranch}' (replaced ${replaced} / collapsed ${collapsed} stray(s) / spared ${spared} union-owed / left ${fusedLeft} fused)${RESET}`,
+      `${DIM}   session summary: replaced the dev-sync block for branch '${sessionBranch}' (replaced ${replaced} / collapsed ${collapsed} stray(s) / spared ${spared} union-owed / spared ${sparedLanded} landed / left ${fusedLeft} fused)${RESET}`,
     );
     sessionBlockReplaced = true;
   } else {
-    // Every same-branch segment is gate-owed or fused: no replacement target —
-    // fall through to the append path below (fresh block appended; the append
-    // path's `## Skills Used` rule applies). Nothing is destroyed.
+    // Every same-branch segment is gate-owed, fused or landed: no replacement
+    // target — fall through to the append path below (fresh block appended; the
+    // append path's `## Skills Used` rule applies). Nothing is destroyed.
     const fusedCount = segments.filter((s) => isFusedSegment(s)).length;
     if (fusedCount > 0) console.log(fusedWarning(fusedCount));
     console.log(
-      `${DIM}   session summary: every same-branch block for '${sessionBranch}' is union-gate-owed or fused — appending a fresh block (nothing replaced)${RESET}`,
+      `${DIM}   session summary: every same-branch block for '${sessionBranch}' is union-gate-owed, landed or fused — appending a fresh block (nothing replaced)${RESET}`,
     );
   }
 }
