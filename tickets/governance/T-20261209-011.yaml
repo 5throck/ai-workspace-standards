@@ -30,7 +30,7 @@ description: >-
   or an explicit exclusion with rationale), plus the matching manifest
   schema/validator support so the co-safety backport can land. No code change is
   requested by this ticket beyond the ruling and its follow-up work items.
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-09T11:18:14.322+09:00'
 history:
@@ -43,6 +43,22 @@ history:
   - at: '2026-12-09T17:16:12.185+09:00'
     from: waiting
     to: review
-result: null
+  - at: '2026-12-09T17:35:04.816+09:00'
+    from: review
+    to: done
+result: >-
+  Ruled by ADR-0057 Amendment 2026-12-09 (T-20261209-011) via #2523 (merge
+  f76c8174a): a project-level skill_manifest.variant_specific[] entry for an L1
+  country-scoped k-* skill is the sanctioned keep-guard (honoured by both prune
+  paths and the record); a variant template must not declare one (WS-03 owns
+  that boundary).
 error: null
 fingerprint: sha256:c320efb4f9379cd1d73287dfff724e73d8104ac77d7400af12276b17d4d762dd
+evidence:
+  - >-
+    verify: origin/main f76c8174a docs/adr/0057-country-profile-mechanism.md
+    carries '## Amendment (2026-12-09, T-20261209-011)'
+  - >-
+    verify: design doc
+    docs/designs/2026-12-09-governance-drift-followups-design.md section 3.3
+    records the ruling; co-safety k-* manifest entries unchanged
