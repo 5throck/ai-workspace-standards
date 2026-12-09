@@ -20,13 +20,29 @@ description: >-
   Expected: implement the p90 comparison and the warning (advisory warning plus
   the existing sign-off gate), or amend the ADR and the kill-criteria linkage to
   state that the check is manual. The policy text and the code must agree.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-09T11:17:46.026+09:00'
 history:
   - at: '2026-12-09T11:17:46.026+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T20:20:46.022+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T20:20:46.050+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T20:20:51.958+09:00'
+    from: review
+    to: done
+result: >-
+  Implemented the ADR-0018 growth p90 advisory warning at assumption write;
+  kill-criterion sign-off half stays inert per ADR-0060.
 error: null
 fingerprint: sha256:cdfdbfb0e6af5ad930569d7566eb0893c84168abe48b04d697a43f4d7b030f16
+evidence:
+  - >-
+    PR 5throck/co-newbiz#1075 merged (d3f943ee) +
+    tests/unit/growth-base-rate-warning.test.ts 5 pass → p90 warning surfaced on
+    the params response and audited

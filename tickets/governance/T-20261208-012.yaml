@@ -58,7 +58,7 @@ description: >-
 
 
   State: backlog. Item 1 needs no work; item 2 is a test-access request.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-08T22:42:00.355+09:00'
 history:
@@ -68,12 +68,35 @@ history:
   - at: '2026-12-09T08:35:19.200+09:00'
     from: backlog
     to: backlog
+  - at: '2026-12-09T21:41:47.929+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T21:41:47.965+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T21:41:47.999+09:00'
+    from: review
+    to: done
 result: >-
-  Triage note (2026-12-09): item 1 recorded as a measurement artefact, not a
-  limiter defect — GET /api/share/<ULID> answers HTTP 200 by contract and
-  signals throttling in the body (meta.access: throttled first at request 61,
-  identical at origin and edge). No code change for item 1. Item 2
-  (account-lockout test access) stays open as a test-access request; ticket not
-  closed.
+  Item 1 recorded as a measurement artefact (no code change). Item 2 delivered
+  as a bounded disposable-account verification procedure in the operations
+  manual, with no test-only threshold switch added.
 error: null
 fingerprint: sha256:836d173a08ba7f953f1b4a6f3deec3e558995fb007a49e1a18bc6082e2dceebe
+evidence:
+  - >-
+    Item 1: GET /api/share/<ULID> answers HTTP 200 by contract and signals
+    throttling in the body (meta.access=throttled first at request 61 of a
+    60/60s per-identity window, identical at origin and edge); regression
+    tests/unit/web-assessment-remediation.test.ts covers it
+  - >-
+    Item 2: PR 5throck/co-newbiz#1076 merged (merge commit 0f136b75) →
+    docs/manuals/operations-manual.md §4 (en/ko) disposable-account procedure:
+    admin create, five wrong passwords → five uniform 401s, exactly one
+    account_locked row + five login_failed rows via GET /api/admin/audit-log,
+    read-only failed_attempts/locked_until query, correct password inside the
+    window still authenticates and resets, delete the account
+  - >-
+    Co-security retest can now run the bounded procedure; the lockout remains a
+    counter plus audit marker (locked_until is never read on the auth path), so
+    no production auth surface was added
