@@ -21,13 +21,38 @@ description: >-
   and select it in the runner, or amend ADR-008 to record the null-cache-only
   scope explicitly. Keep the interface so a backend can be added without
   touching call sites.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-09T11:17:49.450+09:00'
 history:
   - at: '2026-12-09T11:17:49.450+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-09T17:18:39.034+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T17:18:39.077+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-09T17:18:39.116+09:00'
+    from: review
+    to: done
+result: >-
+  ADR-008 §7 PipelineCache implemented in co-architect: pipeline/cache.py
+  (ArtifactVersion + in-memory PipelineCache with
+  store/retrieve/invalidate/invalidate_from/is_cached and SupportsCacheBackend
+  get/set); PhaseRegistry caches manifest-cacheable phases; graph_mutated
+  EventBus invalidates Phase 4+. _NullCache stays default. Merged PR #467
+  (commit dbd913b).
 error: null
 fingerprint: sha256:e3a6338288c2ba5b21c087e459e99cd19f8856c01255b5e1085c9d2174a66ce2
+evidence:
+  - >-
+    pytest tests/test_pipeline_cache.py → store→hit→invalidate, Protocol
+    conformance, EventBus invalidation, PhaseRegistry wiring all pass
+  - >-
+    full suite 4848 passed; 7 failures are the pre-existing scipy/DAE/Z3/torch
+    env failures, unchanged from baseline
+  - >-
+    PR #467 merged → dbd913b; merge-gate REFUSED protected docs/adr/** only,
+    realFailureChecks empty, battery 3/3
