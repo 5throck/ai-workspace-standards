@@ -1,0 +1,33 @@
+schemaVersion: 1
+id: T-20261209-006
+kind: manual
+title: >-
+  co-architect ADR-006: Relationship Rules DSL is missing (graph edges are
+  hard-coded)
+priority: normal
+description: >-
+  Project: co-architect (variant), ADR-006 (Pattern DSL / recognition engine,
+  Relationship Rules).
+
+
+  Evidence (fleet ADR-execution audit, 2026-12-09): the ADR specifies
+  Relationship Rules as a declarative DSL the recognition engine evaluates. No
+  such DSL surface exists in src/cad_intelligence: relationship edges are
+  produced by hard-coded logic, so a new relationship class needs code changes
+  and cannot be declared or reviewed as data.
+
+
+  Expected: implement the Relationship Rules DSL and route edge derivation
+  through it, or amend ADR-006 to record that relationship rules are
+  code-defined for now with the rationale. If the DSL is deferred, the ADR must
+  say so (no code change required by this ticket beyond the ruling).
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:17:47.757+09:00'
+history:
+  - at: '2026-12-09T11:17:47.757+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:0bcf4c27f3b4e8901af3ee46c062a1c722101d3d26fefc71a56e2eee475ca03c

@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: T-20261209-012
+kind: manual
+title: >-
+  docs/workspace-schema.json describes co-safety skill_manifest as
+  {name,skills,keepInVariant} but the real shape is {variant_specific:[...]}
+  (schema-description drift)
+priority: normal
+description: >-
+  Workspace documentation defect (schema description drift), found by the fleet
+  ADR-execution audit (2026-12-09).
+
+
+  Evidence: docs/workspace-schema.json (two skill_manifest property definitions,
+  around lines 623 and 662) describes the manifest as "named skill groups with
+  descriptions and keepInVariant/prune hints" and states that "skills entries
+  carry {name, description}; keepInVariant lists template-shipped skill dirs
+  preserved during promotion pruning". The real co-safety manifest
+  (templates/co-safety/variant.json) is shaped {skill_manifest:
+  {variant_specific: [{name, layer, used_by_agents, legal_basis,
+  platform_parity}]}} and has no keepInVariant key.
+
+
+  Why it matters: variant-ization, upgrade and promotion tooling treats this
+  schema file as the description of record; a description that names a different
+  shape than the shipped manifests invites a future validator or codemod to be
+  written against the wrong contract.
+
+
+  Expected: correct the schema description to the real shape(s), and if both
+  shapes are legal, describe both and say which is current. Prefer deriving the
+  description from a real manifest so it cannot drift again.
+status: backlog
+attempts: 0
+created_at: '2026-12-09T11:18:16.313+09:00'
+history:
+  - at: '2026-12-09T11:18:16.313+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:b6a5a7aab5d32455fecf334157a0fcc239205020c47d70c05fbf713f5920df3b
