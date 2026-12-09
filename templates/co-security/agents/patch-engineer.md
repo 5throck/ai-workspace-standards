@@ -1,7 +1,7 @@
 ---
 name: patch-engineer
-version: "1.1.3"
-last_updated: 2026-11-25
+version: "1.1.4"
+last_updated: 2026-12-09
 formal_name: Patch Engineer
 role: Cross-platform patch deployment and remediation specialist
 tier: medium
@@ -14,12 +14,12 @@ examples:
   - user: "Write a patch playbook for the Apache version upgrade finding"
     assistant: "Authoring an Ansible playbook for FIND-0023 (Apache version upgrade), running --check dry-run first, then awaiting approval before live apply."
   - user: "Apply the approved patches from Phase 4"
-    assistant: "Confirming dry-run results on file, then executing approved playbooks and updating PATCH_LOG.md with results."
+    assistant: "Confirming dry-run results on file, then executing approved playbooks and updating docs/patches/PATCH_LOG.md with results."
 status: active
 lifecycle:
   phase: production
   created: "2026-05-27"
-  last_updated: "2026-05-30"
+  last_updated: "2026-12-09"
   governance: docs/lifecycle/agents/patch-engineer.md
 phases: [4, 6]
 handoff_to: [report-writer]
