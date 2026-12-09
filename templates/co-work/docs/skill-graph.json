@@ -108,6 +108,11 @@
       "layer": "variant:co-work"
     },
     {
+      "id": "output_type.source_verification_report",
+      "type": "output_type",
+      "layer": "variant:co-work"
+    },
+    {
       "id": "pm",
       "type": "agent",
       "layer": "variant:co-work"
@@ -115,6 +120,11 @@
     {
       "id": "pptx-export",
       "type": "skill",
+      "layer": "variant:co-work"
+    },
+    {
+      "id": "procedure.co-work.deck-source-verification",
+      "type": "procedure",
       "layer": "variant:co-work"
     },
     {
@@ -241,6 +251,12 @@
     {
       "type": "produces",
       "from": "documentation-writing",
+      "to": "output_type.draft_document",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "produces",
+      "from": "documentation-writing",
       "to": "output_type.narrative_review",
       "source": "procedure_schema"
     },
@@ -297,6 +313,76 @@
       "from": "pptx-export",
       "to": "phase3",
       "source": "skill_manifest"
+    },
+    {
+      "type": "step_by_agent",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "analyst",
+      "source": "procedure_schema",
+      "actor_type": "agent"
+    },
+    {
+      "type": "step_by_agent",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "analyst",
+      "source": "procedure_schema",
+      "actor_type": "agent"
+    },
+    {
+      "type": "step_by_agent",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "analyst",
+      "source": "procedure_schema",
+      "actor_type": "agent"
+    },
+    {
+      "type": "step_by_agent",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "content-writer",
+      "source": "procedure_schema",
+      "actor_type": "agent"
+    },
+    {
+      "type": "step_uses_skill",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "documentation-writing",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "step_uses_skill",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "evidence-ledger",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "produces",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "output_type.source_verification_report",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "enables",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "procedure.co-work.distribution-integration",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "follows",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "procedure.co-work.document-production",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "step_uses_skill",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "research-analysis",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "step_uses_skill",
+      "from": "procedure.co-work.deck-source-verification",
+      "to": "research-analysis",
+      "source": "procedure_schema"
     },
     {
       "type": "step_uses_skill",

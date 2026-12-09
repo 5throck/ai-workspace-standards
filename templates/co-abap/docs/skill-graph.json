@@ -13,6 +13,11 @@
       "layer": "variant:co-abap"
     },
     {
+      "id": "accessibility-audit",
+      "type": "skill",
+      "layer": "L0"
+    },
+    {
       "id": "architect",
       "type": "agent",
       "layer": "variant:co-abap"
@@ -55,6 +60,11 @@
     {
       "id": "fiori-developer",
       "type": "agent",
+      "layer": "variant:co-abap"
+    },
+    {
+      "id": "fiori-rap-dev",
+      "type": "skill",
       "layer": "variant:co-abap"
     },
     {
@@ -783,6 +793,65 @@
         "file": "templates/co-abap/skills/dump-monitor/SKILL.md",
         "field": "relates_to",
         "index": 2
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "fiori-rap-dev",
+      "to": "abap-dev",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-abap/skills/fiori-rap-dev/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "fiori-rap-dev",
+      "to": "accessibility-audit",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-abap/skills/fiori-rap-dev/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "references",
+      "from": "fiori-rap-dev",
+      "to": "accessibility-audit",
+      "source": "prose"
+    },
+    {
+      "type": "used_by",
+      "from": "fiori-rap-dev",
+      "to": "fiori-developer",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "fiori-rap-dev",
+      "to": "phase3",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "fiori-rap-dev",
+      "to": "phase4",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "follows",
+      "from": "fiori-rap-dev",
+      "to": "post-write-chain",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-abap/skills/fiori-rap-dev/SKILL.md",
+        "field": "relates_to",
+        "index": 1
       }
     },
     {
