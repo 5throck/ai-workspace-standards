@@ -1,0 +1,8 @@
+{
+  "name": "adr-proposed",
+  "description": "R12 fixture: only a Proposed ADR",
+  "status": "stable",
+  "lifecycle": { "statusSince": "2026-12-10" },
+  "agents": [],
+  "country_config": { "profiles_dir": "docs/countries", "supported": [], "default": null }
+}
