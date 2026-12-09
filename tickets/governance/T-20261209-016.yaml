@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: T-20261209-016
+kind: manual
+title: >-
+  ticket create leaks an id reservation when receipt handling throws after the
+  reservation push
+priority: normal
+description: >-
+  Symptom: createTicketUnlocked in scripts/helpers/ticket-store.ts pushes the id
+  reservation (reserveTicketId), then calls appendContentReceipts
+  (scripts/lib/ticket-content-runtime.ts) outside the try block whose catch
+  calls releaseReservation. A receipt that throws (invalid format, duplicate, or
+  unknown or ineligible target) therefore leaves refs/ticket-reservations/<ID>
+  on origin with no ticket, so the id stays blocked until a manual
+  reservation-prune --id.
+
+
+  Evidence: two orphan reservations were observed on 2026-12-08 (T-20261208-005
+  re-created 42 seconds later as T-20261208-006 with the same title fingerprint,
+  and T-20261208-013 with no landed ticket anywhere). Both were removed with
+  reservation-prune --id on 2026-12-09. The exact cause of those two is not
+  proven; this path is a code-verified candidate. Other leak paths: process kill
+  after the push (accepted residual risk 1 in
+  docs/designs/2026-12-07-ticket-id-reservation-design.md) and a failed
+  best-effort release (warning goes to stderr only).
+
+
+  Expected: every throw after a successful reservation releases it. Move
+  appendContentReceipts into the try block (or wrap the span from reservation to
+  write), add a unit test that an invalid receipt leaves no reservation, and
+  consider logging a release failure to a durable place.
+
+
+  Acceptance: the new test fails before and passes after; bun scripts/audit.ts
+  and bun run test:unit pass. Fix needs its own Design Gate row (spec for the
+  reservation design exists: 2026-12-07-ticket-id-reservation-design).
+status: backlog
+attempts: 0
+created_at: '2026-12-09T22:47:42.690+09:00'
+history:
+  - at: '2026-12-09T22:47:42.690+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:711936bb3924a9e5fb7f4fa2d02e564a897815b1089a843b4d26f27827a9cb8d
