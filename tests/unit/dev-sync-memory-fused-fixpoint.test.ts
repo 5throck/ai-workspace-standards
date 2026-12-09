@@ -334,12 +334,14 @@ describe('dev-sync step-2 append separator (U-20261209-001)', () => {
 // ── T6: a landed same-branch block is never rewritten in place ──────────────
 
 describe('dev-sync step-2 landed-history guard (U-20261209-001)', () => {
-  test('T6: a committed same-branch block survives a later same-branch run (append, not replace)', () => {
+  test('T6: a block already on origin/main survives a later same-branch run (append, not replace)', () => {
     const repo = makeScratchRepo('t6', 'feat/landed');
     const landed = block('feat/landed', 'docs(reports): commit the ARTEX sidecar configuration audit');
     fs.writeFileSync(dayLogPath(repo), landed);
     expect(repo.run(['add', 'memory']).exitCode).toBe(0);
     expect(repo.run(['commit', '-qm', 'land the ARTEX block']).exitCode).toBe(0);
+    // The block is on the BASE branch (any PR diff shows it as pre-existing).
+    expect(repo.run(['update-ref', 'refs/remotes/origin/main', 'HEAD']).exitCode).toBe(0);
 
     const run = runDriver(repo, 'docs(adr): amend the schema decision');
     expect(run.exitCode).toBe(0);
@@ -351,6 +353,27 @@ describe('dev-sync step-2 landed-history guard (U-20261209-001)', () => {
     expect(content).toContain('docs(adr): amend the schema decision');
     expect(content.includes(landed)).toBe(true);
     expect(content.split('## Session Summary').length - 1).toBe(2);
+    expect(verifyWellFormed({ file: 'memory/x.md', content })).toEqual([]);
+  });
+
+  test('T6b: a block committed only on THIS branch is still replaced (a re-synced PR stays additive)', () => {
+    // The same-PR re-run / --conclude-merge shape: HEAD carries our own earlier
+    // block, but origin/main does not. Replacing it keeps one block for the
+    // branch/day and keeps the PR diff free of removals.
+    const repo = makeScratchRepo('t6b', 'feat/rerun');
+    fs.writeFileSync(dayLogPath(repo), block('feat/rerun', 'chore: first attempt'));
+    expect(repo.run(['add', 'memory']).exitCode).toBe(0);
+    expect(repo.run(['commit', '-qm', 'own block on the branch']).exitCode).toBe(0);
+    // origin/main resolves to the pre-memory commit — the block is branch-only.
+    expect(repo.run(['update-ref', 'refs/remotes/origin/main', 'HEAD~1']).exitCode).toBe(0);
+
+    const run = runDriver(repo, 'chore: second attempt');
+    expect(run.exitCode).toBe(0);
+    expect(run.stdout).toContain('replaced the dev-sync block');
+    const content = readDayLog(repo);
+    expect(content.split('## Session Summary').length - 1).toBe(1);
+    expect(content).toContain('chore: second attempt');
+    expect(content).not.toContain('chore: first attempt');
     expect(verifyWellFormed({ file: 'memory/x.md', content })).toEqual([]);
   });
 });

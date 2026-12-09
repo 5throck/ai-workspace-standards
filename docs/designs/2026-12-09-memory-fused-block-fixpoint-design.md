@@ -45,11 +45,11 @@ One canonical block boundary — **marker (if present) + `## Session Summary` + 
 
 `fixFusedSeparatorsInContent` walks back over the contiguous single-line HTML-comment lines (the dev-sync marker, the same shape `verifyWellFormed` tolerates) before a fused half's heading and moves them into the new segment. The inserted `---` therefore lands **above** the marker: marker adjacency survives, the true boundary exists, and only `---` lines are added. The reported split line number is the block's first line (the marker), not the heading.
 
-### 3.2 The step-2 writer never fuses (dev-sync 1.66.0)
+### 3.2 The step-2 writer never fuses (dev-sync 1.66.1)
 
 1. **Append separator from the bytes on disk.** `separator` is derived from the existing content: empty/whitespace-only → no separator; last non-blank line already `---` → one newline (the existing separator is reused); otherwise exactly `\n---\n\n`. An empty day log no longer starts with a separator and a dangling one is not doubled.
 2. **Replace never fuses.** The replacement prepends its own separator when no `---` boundary precedes the matched segment (`hasBlockBoundaryBefore`). The orphan-marker shape inherited from a v1.0.0 repair is thereby harmless: the rewritten block opens with a boundary instead of gluing onto the block above.
-3. **Landed history is spared.** A same-branch segment whose block text is present at `HEAD` (`committedMemoryContent`) returns verbatim with a DIM line; when every same-branch segment is landed the run falls through to the append path. The O-4 dedupe now targets only uncommitted drafts — its documented intent — and can no longer delete the record of an earlier landed sync.
+3. **Landed history is spared.** A same-branch segment whose block text is present on the MERGE BASE with `origin/main` (`mergeBaseMemoryContent` — the history any PR diff shows as pre-existing) returns verbatim with a DIM line; when every same-branch segment is landed the run falls through to the append path. Two reasons: the rewrite deletes the record of an earlier landed sync, and the merge-base diff would carry that deletion (merge-gate holds a same-branch block replacement). A block committed only on THIS branch — the same PR re-synced after a gate fix, or `--conclude-merge` — is NOT landed by this definition and is still replaced, so the O-4 dedupe keeps applying to the PR's own artifact and the diff stays purely additive. Unresolvable merge base (offline / no remote) → replace exactly as before.
 4. **A collapsed tail leaves no dangling separator.** When a stray draft at EOF is collapsed, the separator that preceded it is dropped too.
 
 ### 3.3 merge-gate follows the canonical boundary (1.6.0)
@@ -75,7 +75,7 @@ A file already carrying **orphan markers** (marker then `---` then heading, left
 | File | Action | Description |
 |------|--------|-------------|
 | `scripts/helpers/memory-structure-fix.ts` | modify | v1.1.0 — repair splits above the leading marker comment lines |
-| `scripts/dev-sync.ts` | modify | v1.66.0 — content-derived append separator, boundary-safe replace, landed-history guard, collapse tail cleanup (PROTECTED — human-merge held) |
+| `scripts/dev-sync.ts` | modify | v1.66.1 — content-derived append separator, boundary-safe replace, landed-history guard, collapse tail cleanup (PROTECTED — human-merge held) |
 | `scripts/verify-memory.ts` | modify | v1.5.0 — help/version only (behavior via the helper) |
 | `scripts/merge-gate.ts` | modify | v1.6.0 — canonical-boundary repair arm + `repair_splits_marker_from_heading` refusal |
 | `docs/protected-paths.json` | modify | descriptive `separatorRepair.requiredShape` accuracy (code is the gate) |
@@ -91,14 +91,14 @@ Platform impact: none (scripts/tests/docs only). `templates/common` — the four
 - [x] A fused pair whose second half carries a marker is split **above the marker**; marker adjacency survives; `verifyWellFormed` passes; the repair is idempotent.
 - [x] The repro fixture reaches a green structural gate on the second run and stays green on further runs (fixed point: `fix(devsync(fix(x))) == devsync(fix(x))`).
 - [x] Appending to an empty day log and to a log ending on a dangling separator produce exactly one boundary and no `malformed-result`.
-- [x] A committed same-branch block survives a later same-branch run (append, not rewrite); uncommitted stale drafts still collapse.
+- [x] A block already on `origin/main` survives a later same-branch run (append, not rewrite); a block committed only on this branch is still replaced; uncommitted stale drafts still collapse.
 - [x] A merge-gate diff that inserts `---` between a marker and its heading is refused (`repair_splits_marker_from_heading`), while the canonical placement is admitted.
 - [x] The missing-sections class is pinned as non-structural and non-blocking.
 
 ## 7. Risks
 
-- **Wider append behavior**: re-running `/sync` on a branch whose day block is already committed now appends a second block for that branch/day (previously replaced). Memory is an append-only record, so this is the safer direction; merge-gate's own-block predicate still counts only ADDED markers, so the PR stays admit-able.
-- **One extra `git show` per run** (`committedMemoryContent`) — bounded, single spawn.
+- **Append on a base-landed block**: re-running `/sync` on a branch whose day block is already on `origin/main` now appends a second block for that branch/day (previously replaced). Memory is an append-only record, so this is the safer direction. The merge-base-only discriminator keeps the same-PR re-run on the replace path, so a re-synced PR never carries two own-branch blocks (merge-gate's `duplicate_session_blocks`).
+- **One extra merge-base + `git show` per run** (`mergeBaseMemoryContent`) — bounded, single spawn each.
 - **Legacy orphan markers** stay in already-repaired logs; harmless to the gate, documented out-of-band.
 - **merge-gate refusal vocabulary grows by one reason**; strictly narrower, additive only.
 

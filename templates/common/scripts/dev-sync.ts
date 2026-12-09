@@ -1,4 +1,10 @@
-// @version 1.66.0
+// @version 1.66.1
+// v1.66.1 (2026-12-09, U-20261209-001 follow-up on the same PR): the
+//          landed-history guard keys on the MERGE BASE with origin/main, not on
+//          HEAD — a block on the base branch is the history a PR diff shows as
+//          pre-existing (spared), while a block committed only on the current
+//          branch is this PR's own artifact and is still replaced, so a
+//          re-synced PR never carries two own-branch blocks or a removal.
 // v1.66.0 (2026-12-09, U-20261209-001 — upstream co-security, design
 //          docs/designs/2026-12-09-memory-fused-block-fixpoint-design.md): step 2
 //          and the `--fix-structure` repair now agree on ONE canonical block
@@ -15,12 +21,14 @@
 //                rewrites has NO boundary before it (the orphan-marker shape the
 //                pre-1.1.0 repair left behind), so a replacement can never fuse
 //                with the block above it — the re-fusion leg of the loop;
-//            (3) a same-branch segment whose block is already committed at HEAD
-//                is LANDED history and is spared verbatim (the run appends its
-//                own block instead), so the O-4 same-day dedupe can no longer
-//                delete the record of an earlier landed sync (live: co-security
-//                88c2b30 dropped the ARTEX-audit block, which step 3.88 Arm A
-//                then reported as owed). A collapsed tail segment also no longer
+//            (3) a same-branch segment whose block is already on the merge base
+//                (origin/main) is LANDED history and is spared verbatim (the run
+//                appends its own block instead), so the O-4 same-day dedupe can
+//                no longer delete the record of an earlier landed sync (live:
+//                co-security 88c2b30 dropped the ARTEX-audit block, which step
+//                3.88 Arm A then reported as owed). A block committed only on
+//                THIS branch is still replaced, so a re-synced PR stays purely
+//                additive. A collapsed tail segment also no longer
 //                leaves a dangling separator behind.
 //          Every existing gate is preserved and untouched: fused-heading
 //          detection, Arm A/Arm B, the owed-set sparing, the owner-acknowledge
@@ -1488,19 +1496,29 @@ async function landedMemoryContent(file: string): Promise<string> {
 }
 
 /**
- * The day log at HEAD — committed history, regardless of which branch or merge
- * base carries it. Used by step 2's replace path (U-20261209-001): a
- * same-branch block that is already COMMITTED must never be rewritten in place,
- * because the rewrite permanently deletes the record of an earlier landed sync
- * (live: co-security commit 88c2b30 replaced the landed `branch=main` block for
+ * The day log on the MERGE BASE with `origin/main` — the history any PR diff
+ * shows as pre-existing. Used by step 2's replace path (U-20261209-001): a
+ * same-branch block that is already on the base branch must never be rewritten
+ * in place, because the rewrite permanently deletes the record of an earlier
+ * landed sync AND the merge-base diff would carry that deletion (merge-gate
+ * holds a same-branch block replacement for exactly this reason). Live:
+ * co-security commit 88c2b30 replaced the landed `branch=main` block for
  * `docs(reports): commit the ARTEX sidecar configuration audit`, which step
- * 3.88 Arm A then correctly reported as a dropped block). Empty when HEAD does
- * not carry the file.
+ * 3.88 Arm A then reported as a dropped block.
+ *
+ * Deliberately NOT resolved through HEAD: a block committed only on THIS branch
+ * (the same PR re-synced after a gate fix, or a `--conclude-merge` run) is this
+ * PR's own artifact, and replacing it keeps the diff purely additive — the O-4
+ * one-block-per-branch-per-day dedupe still applies to it. Empty when no merge
+ * base resolves (offline / no remote): the replace proceeds exactly as before.
  */
-async function committedMemoryContent(file: string): Promise<string> {
+async function mergeBaseMemoryContent(file: string): Promise<string> {
   try {
+    const base = await $`git merge-base HEAD origin/main`.quiet().nothrow();
+    const baseRef = base.exitCode === 0 ? base.stdout.toString().trim() : "";
+    if (!baseRef) return "";
     const gitPath = file.replace(/\\/g, "/");
-    const shown = await $`git show HEAD:${gitPath}`.quiet().nothrow();
+    const shown = await $`git show ${baseRef}:${gitPath}`.quiet().nothrow();
     return shown.exitCode === 0 ? shown.stdout.toString() : "";
   } catch {
     return "";
@@ -1681,19 +1699,21 @@ if (hasMarkerForBranch) {
   const fusedWarning = (count: number): string =>
     `${YELLOW}   session summary: WARN — ${count} block segment(s) for branch '${sessionBranch}' fuse another branch's marker (no '---' separator between them); left verbatim rather than replace a segment that is not provably this branch's. Run: bun scripts/verify-memory.ts --fix-structure${RESET}`;
   // U-20261209-001 — LANDED-HISTORY GUARD. A same-branch segment whose block is
-  // already committed at HEAD is history, not this run's draft: replacing it
-  // (the O-4 one-block-per-branch-per-day dedupe) permanently deletes the
-  // record of an earlier landed sync. Live: co-security 88c2b30 replaced the
-  // landed `branch=main` block for `docs(reports): commit the ARTEX sidecar
-  // configuration audit`; step 3.88 Arm A then flagged the loss and the
-  // operator had to restore it out of band. Spared verbatim; when every
-  // same-branch segment is landed the run appends its own block instead.
-  const committedAtHead = await committedMemoryContent(memoryFile);
+  // already on the MERGE BASE (origin/main) is history every PR diff shows as
+  // pre-existing: rewriting it in place deletes the record of an earlier landed
+  // sync AND turns the diff into a removal, which merge-gate holds for a human.
+  // Live: co-security 88c2b30 replaced the landed `branch=main` block for
+  // `docs(reports): commit the ARTEX sidecar configuration audit`; step 3.88
+  // Arm A flagged the loss and the operator had to restore it out of band.
+  // Spared verbatim; when every same-branch segment is landed the run appends
+  // its own block instead. A block committed only on THIS branch is this PR's
+  // own artifact and is still replaced (the diff stays additive).
+  const baseAtMergeBase = await mergeBaseMemoryContent(memoryFile);
   const isLandedSegment = (segment: string): boolean => {
     const parsed = parseBlocks(segment);
     if (parsed.length !== 1) return false;
     const seg = parsed[0]!;
-    return seg.text !== "" && committedAtHead.includes(seg.text);
+    return seg.text !== "" && baseAtMergeBase.includes(seg.text);
   };
   const replaceTarget = segments.find((s) => !isOwedSegment(s) && !isFusedSegment(s) && !isLandedSegment(s));
 
@@ -1754,7 +1774,7 @@ ${skillsUsedSection}`;
       if (isLandedSegment(match)) {
         sparedLanded++;
         console.log(
-          `${DIM}   session summary: spared LANDED block for branch '${sessionBranch}' (committed history — this run appends its own block instead of rewriting it)${RESET}`,
+          `${DIM}   session summary: spared LANDED block for branch '${sessionBranch}' (already on origin/main — the run appends its own block instead of rewriting landed history)${RESET}`,
         );
         return match;
       }
