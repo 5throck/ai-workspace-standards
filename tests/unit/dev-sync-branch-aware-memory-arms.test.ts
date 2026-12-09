@@ -388,7 +388,7 @@ describe('dev-sync 1.64.0 BA: branch-aware memory arms (T-20261207-017)', () => 
     expect(content).toContain('chore: run two');
     expect((content.match(new RegExp(`<!-- dev-sync:session branch=${OWN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} -->`, 'g')) ?? []).length).toBe(2);
     expect(result.stdout).toContain("fuse another branch's marker");
-    expect(result.stdout).toContain('union-gate-owed or fused — appending a fresh block');
+    expect(result.stdout).toContain('union-gate-owed, landed or fused — appending a fresh block');
     expect(result.stdout).not.toContain('collapsed 1 stray');
   });
 

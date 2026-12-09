@@ -53,8 +53,9 @@
         "writer": "scripts/verify-memory.ts --fix-structure (helpers/memory-structure-fix.ts)",
         "requiredShape": [
           "the diff adds nothing but `---` lines and changes/deletes no other line",
-          "each inserted `---` is immediately followed by `## Session Summary` (the fused-segment repair target)",
-          "an inserted `---` directly after another `---` refuses (it would create an empty segment)"
+          "each inserted `---` is immediately followed by `## Session Summary`, or by exactly one pre-existing session-marker line and then `## Session Summary` (memory-structure-fix v1.1.0 splits above the block's marker — the canonical block start; a marker above the separator is orphaned content, U-20261209-001)",
+          "an inserted `---` directly after another `---` refuses (it would create an empty segment)",
+          "an inserted `---` directly below a session marker refuses (`repair_splits_marker_from_heading` — it orphans the marker from its heading, the defect that re-fused the next run)"
         ],
         "composesWith": "a dated log may carry an own-branch appended block AND separator repairs in the same diff"
       },

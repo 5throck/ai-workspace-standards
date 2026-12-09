@@ -1,15 +1,42 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.1.1
 // memory-structure-fix.ts — mechanical fused-block separator repair and the
 // owner-acknowledge structure baseline (v1.0.0, T-20261202-018 — design
 // docs/designs/2026-12-04-memory-union-fused-block-design.md §3.4).
+//
+// v1.1.1 (2026-12-09, CodeQL js/bad-tag-filter): `isSingleLineHtmlComment`
+//         stops using the `^<!--.*-->$` regex — CodeQL flags an HTML-comment
+//         filter whose `.` never matches a newline, but here a multi-line
+//         comment MUST NOT match (the marker is single-line by contract), so
+//         the rule's remedy would change the semantics. Rewritten as an
+//         explicit length/`startsWith`/`endsWith` string test with identical
+//         behaviour (the platform-skeleton-merge isCommentLine precedent).
+//         No behavioural change; the fixpoint and repair suites stay green.
+//
+// v1.1.0 (2026-12-09, U-20261209-001 — design
+//         docs/designs/2026-12-09-memory-fused-block-fixpoint-design.md):
+//         CANONICAL-BOUNDARY FIX. v1.0.0 inserted the repair separator
+//         immediately before the second `## Session Summary` HEADING. When the
+//         fused half is a dev-sync block its first line is the
+//         `<!-- dev-sync:session branch=... -->` marker, so the separator
+//         landed BETWEEN the marker and its heading: the marker was orphaned
+//         into the previous block (block identity lost) and the two blocks
+//         still had no boundary above the marker. The next dev-sync step-2 run
+//         then saw the marker-only remainder as a whole segment, replaced it
+//         in place, and re-fused the two blocks — the infinite
+//         fix/re-fuse loop reported from co-security. The repair now splits at
+//         dev-sync's own block start: above the contiguous run of single-line
+//         HTML-comment lines (the marker) that precedes the heading, so both
+//         writers agree on one canonical boundary. Content-preserving and
+//         idempotent as before; only the separator's insertion point moved.
 //
 // Two capabilities, both mechanical and content-preserving:
 //
 //   1. `fixMemoryFileStructure()` / `fixFusedSeparatorsInContent()` — the
 //      `--fix-structure` engine: split every fused block (>= 2
-//      `## Session Summary` headings in one `/\n---\n/` segment) at its
-//      embedded `^## Session Summary` boundaries, inserting ONLY `---`
+//      `## Session Summary` headings in one `/\n---\n/` segment) at its block
+//      boundaries — above the leading single-line HTML-comment lines (the
+//      dev-sync session marker), else above the heading — inserting ONLY `---`
 //      separator lines. No content synthesis — the bytes between boundaries
 //      are carried verbatim; the diff is exactly the inserted separators.
 //      Idempotent: a repaired file carries no fused block, so a second run is
@@ -51,6 +78,20 @@ function isSessionSummaryHeadingLine(line: string): boolean {
   return /^## Session Summary$/.test(line);
 }
 
+/** A single-line HTML comment (`<!-- ... -->`), trimmed — the shape dev-sync
+ * emits as a block's leading marker line. Mirrors the block-start tolerance in
+ * memory-union-verify's verifyWellFormed, so the repair and the gate agree on
+ * what may precede a `## ` heading inside a block.
+ *
+ * Deliberately a string test, not a regex: a `^<!--.*-->$` filter is flagged by
+ * CodeQL js/bad-tag-filter (`.` never matches a newline), but here a multi-line
+ * comment MUST NOT match — the marker is a single line by contract — so the
+ * filter shape the rule asks for would change the semantics. */
+function isSingleLineHtmlComment(line: string): boolean {
+  const trimmed = line.trim();
+  return trimmed.length >= 7 && trimmed.startsWith("<!--") && trimmed.endsWith("-->");
+}
+
 /** One mechanical repair result for a single file. */
 export interface StructureFixResult {
   /** Repo-relative file label (e.g. memory/2026-12-02.md). */
@@ -68,7 +109,15 @@ export interface StructureFixResult {
 /** Pure core: split every fused raw segment at its embedded
  * `^## Session Summary` boundaries, joining the halves with `\n---\n`. Works
  * on RAW content (no trim/normalize) so the output differs from the input by
- * exactly the inserted separator lines. */
+ * exactly the inserted separator lines.
+ *
+ * The boundary is the BLOCK start, not the heading line: any contiguous
+ * single-line HTML-comment lines immediately above the heading (dev-sync's
+ * `<!-- dev-sync:session branch=... -->` marker) travel with the half they
+ * belong to, so the separator is inserted ABOVE the marker. Splitting between
+ * a marker and its heading orphans the marker into the previous block and
+ * leaves the true boundary missing — the next dev-sync step-2 replace then
+ * re-fuses the pair (U-20261209-001). */
 export function fixFusedSeparatorsInContent(content: string): { text: string; splits: number[] } {
   const splits: number[] = [];
   // Raw split points (byte-offset style): walk the raw segments keeping their
@@ -89,11 +138,18 @@ export function fixFusedSeparatorsInContent(content: string): { text: string; sp
           if (!seenFirstHeading) {
             seenFirstHeading = true; // the first heading stays with its half
           } else {
+            // Canonical boundary: move the block's leading marker comment
+            // line(s) down into the new half so the separator lands above
+            // them (never between a marker and its heading).
+            const markerLines: string[] = [];
+            while (current.length > 0 && isSingleLineHtmlComment(current[current.length - 1] ?? "")) {
+              markerLines.unshift(current.pop()!);
+            }
             segments.push(current);
-            current = [];
-            // The inserted `---` lands immediately before this heading line;
-            // report the heading's 1-based ORIGINAL line number (= the segment
-            // start line + the lines the completed segments already occupy).
+            current = markerLines;
+            // The inserted `---` lands immediately before this half's first
+            // line (the marker when present, else the heading); report its
+            // 1-based ORIGINAL line number.
             splits.push(lineCursor + segments.reduce((n, s) => n + s.length, 0));
           }
         }

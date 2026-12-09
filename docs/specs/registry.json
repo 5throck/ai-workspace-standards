@@ -5279,6 +5279,15 @@
       "review_notes": "U-20261208-008: 17 commands paired (34 entries) added to 16 base templates (50→84) and co-abap's two arrays; security targeted to 4 subcommands; blanket git push excluded for /sync. Verified JSON parse, base-block identity, no duplicates; audit.ts + validate-templates.ts green."
     },
     {
+      "id": "2026-12-09-memory-fused-block-fixpoint-design",
+      "title": "memory fused block fixpoint design",
+      "file": "docs/designs/2026-12-09-memory-fused-block-fixpoint-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-09",
+      "last_updated": "2026-12-09"
+    },
+    {
       "id": "2026-12-09-merge-gate-root-fallback-design",
       "title": "merge gate root fallback design",
       "file": "docs/designs/2026-12-09-merge-gate-root-fallback-design.md",

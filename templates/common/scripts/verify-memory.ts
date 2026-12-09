@@ -1,7 +1,22 @@
 #!/usr/bin/env bun
 /**
  * verify-memory.ts — Memory Log Format Verifier
- * @version 1.4.0
+ * @version 1.5.0
+ *
+ * v1.5.0 (2026-12-09, U-20261209-001 — design
+ *         docs/designs/2026-12-09-memory-fused-block-fixpoint-design.md):
+ *         `--fix-structure` now splits at the CANONICAL BLOCK BOUNDARY via
+ *         helpers/memory-structure-fix.ts v1.1.0 — above a block's leading
+ *         single-line session marker (the dev-sync
+ *         `<!-- dev-sync:session branch=... -->` line) when one is present,
+ *         else above the heading. v1.4.0 inserted the separator immediately
+ *         before the second `## Session Summary` heading, which split the
+ *         marker from its heading, orphaned the marker into the previous block
+ *         and left the true boundary missing; the next dev-sync step-2 run then
+ *         re-fused the pair (the co-security fix/re-fuse loop). Still
+ *         mechanical, content-preserving (only `---` lines are inserted) and
+ *         idempotent; only the insertion point moved. Every flag, exit code and
+ *         the owner-acknowledge baseline are unchanged.
  *
  * v1.4.0 (T-20261202-018 — design
  *         docs/designs/2026-12-04-memory-union-fused-block-design.md §3.4):
@@ -11,14 +26,16 @@
  *
  *   --fix-structure              split every fused block (>= 2
  *                                `## Session Summary` headings in one
- *                                `---`-delimited segment) at its embedded
- *                                heading boundaries, inserting ONLY `---`
- *                                separator lines; prints the byte diff
- *                                (before/after sizes + per-split original line
- *                                numbers); exits NONZERO when any file needed
- *                                repair so the caller re-runs the gate to
- *                                confirm. Idempotent: a second run finds
- *                                nothing to split and exits 0.
+ *                                `---`-delimited segment) at its block
+ *                                boundaries — above a leading single-line
+ *                                session marker when present, else above the
+ *                                heading — inserting ONLY `---` separator
+ *                                lines; prints the byte diff (before/after
+ *                                sizes + per-split original line numbers);
+ *                                exits NONZERO when any file needed repair so
+ *                                the caller re-runs the gate to confirm.
+ *                                Idempotent: a second run finds nothing to
+ *                                split and exits 0.
  *   --acknowledge-structure <f>  owner action: record the named file's CURRENT
  *                                fused-signature hashes into
  *                                memory/.structure-baseline.json ({ file,

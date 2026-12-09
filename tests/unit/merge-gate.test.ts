@@ -832,6 +832,8 @@ index 0000000..3333333
 
   // ── Shape 3: --fix-structure separator-only repairs ─────────────────────────
 
+  // U-20261209-001: the repair splits above the block's MARKER (the canonical
+  // block start), not between the marker and its heading.
   const repairOnly = `diff --git a/memory/2026-12-07.md b/memory/2026-12-07.md
 index 1111111..2222222 100644
 --- a/memory/2026-12-07.md
@@ -839,16 +841,38 @@ index 1111111..2222222 100644
 @@ -556,5 +556,6 @@
  - \`templates/common/scripts/merge-gate.ts\` — modified
  - \`tests/unit/merge-gate.test.ts\` — modified
++---
+ <!-- dev-sync:session branch=chore/release-template-0.33.1 -->
+ ## Session Summary
+ chore(release): template v0.33.1
+`;
+
+  test("(3a) a separator-only repair inserted above the block's marker is admitted", () => {
+    const r = verdict(repairOnly, ["memory/2026-12-07.md"]);
+    expect(r.verdict).toBe("GREEN");
+    expect(r.reasons).toContain("memory_separator_repair:memory/2026-12-07.md");
+  });
+
+  test("(3a-bis) the legacy marker/heading split (separator below the marker) refuses", () => {
+    // The defective placement `marker` -> `---` -> `## Session Summary` orphans
+    // the marker into the previous block; the next dev-sync step-2 replace then
+    // re-fuses the pair (the U-20261209-001 loop). Never admit it.
+    const markerSplit = `diff --git a/memory/2026-12-07.md b/memory/2026-12-07.md
+index 1111111..2222222 100644
+--- a/memory/2026-12-07.md
++++ b/memory/2026-12-07.md
+@@ -556,5 +556,6 @@
+ - \`tests/unit/merge-gate.test.ts\` — modified
  <!-- dev-sync:session branch=chore/release-template-0.33.1 -->
 +---
  ## Session Summary
  chore(release): template v0.33.1
 `;
-
-  test("(3a) a separator-only repair inserted before a fused heading is admitted", () => {
-    const r = verdict(repairOnly, ["memory/2026-12-07.md"]);
-    expect(r.verdict).toBe("GREEN");
-    expect(r.reasons).toContain("memory_separator_repair:memory/2026-12-07.md");
+    const r = verdict(markerSplit, ["memory/2026-12-07.md"]);
+    expect(r.verdict).toBe("REFUSED");
+    expect(r.reasons).toContain(
+      "memory_additive_refused:memory/2026-12-07.md:repair_splits_marker_from_heading",
+    );
   });
 
   test("(3b) a repair and the branch's own appended block in one file compose (live PR shape)", () => {
@@ -858,11 +882,11 @@ index 1111111..2222222 100644
 +++ b/memory/2026-12-07.md
 @@ -556,5 +556,6 @@
  - \`templates/common/scripts/merge-gate.ts\` — modified
- <!-- dev-sync:session branch=chore/release-template-0.33.1 -->
 +---
+ <!-- dev-sync:session branch=chore/release-template-0.33.1 -->
  ## Session Summary
  chore(release): template v0.33.1
- 
+
 @@ -568,3 +569,18 @@ chore(release): template v0.33.1
  
  ## Open Issues

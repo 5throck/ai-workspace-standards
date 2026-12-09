@@ -708,7 +708,7 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
     // the single same-branch segment is owed → all-owed fall-through appended
     // the fresh block (the sparing DIM line itself is DL-T3's pin, where a
     // spared segment coexists with a replaced draft)
-    expect(result.stdout).toContain("union-gate-owed or fused — appending a fresh block");
+    expect(result.stdout).toContain("union-gate-owed, landed or fused — appending a fresh block");
 
     // the full no-deadlock chain, end-to-end: the restored block satisfies the
     // repair predicate and the gate tiers the group repaired-at-head
@@ -721,15 +721,17 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
     expect(scan[0].findings.some((f) => f.kind === 'dropped-block')).toBe(true);
   });
 
-  test('DL-T2 (invariant pin): two non-owed same-branch segments still collapse to one fresh block', () => {
+  test('DL-T2 (invariant pin): two non-owed same-branch DRAFTS still collapse to one fresh block', () => {
+    // U-20261209-001 narrowed the O-4 dedupe to drafts: a same-branch block that
+    // is already committed at HEAD is LANDED history and is spared (see
+    // tests/unit/dev-sync-memory-fused-fixpoint.test.ts T6). The collapse this
+    // test pins is the one the dedupe actually targets — uncommitted stale
+    // drafts from earlier failed runs — so the day log stays OUT of the commit.
     const repo = makeMainRepo('dlt2');
     fs.mkdirSync(path.join(repo.root, 'memory'));
     const stale1 = sessionBlock('main', 'chore: stale draft one');
     const stale2 = sessionBlock('main', 'chore: stale draft two');
     fs.writeFileSync(dayLogPath(repo), `${stale1}\n---\n${stale2}\n`);
-    // plain commit only — no memory merges → the gate owes nothing
-    repo.run(['add', '-A']);
-    repo.run(['commit', '-qm', 'base']);
 
     const result = runMemoryDriver(repo, 'chore: fresh sync run subject');
     expect(result.exitCode).toBe(0);
@@ -782,7 +784,7 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
 
     // the replace path never ran — the fall-through logged the append
     expect(result.stdout).not.toContain('replaced the dev-sync block');
-    expect(result.stdout).toContain('union-gate-owed or fused — appending a fresh block');
+    expect(result.stdout).toContain('union-gate-owed, landed or fused — appending a fresh block');
     const content = readDayLog(repo);
     expect(content.includes(owed)).toBe(true); // nothing destroyed
     expect(content.split('chore: fresh sync run subject').length - 1).toBe(1); // fresh appended
