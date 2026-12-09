@@ -23,12 +23,40 @@
     {
       "name": "i18n-specialist",
       "file": "agents/i18n-specialist.md"
+    },
+    {
+      "name": "content-steward",
+      "file": "agents/content-steward.md"
+    },
+    {
+      "name": "education-planner",
+      "file": "agents/education-planner.md"
+    },
+    {
+      "name": "program-operations",
+      "file": "agents/program-operations.md"
+    },
+    {
+      "name": "reporting-analyst",
+      "file": "agents/reporting-analyst.md"
     }
   ],
   "skills": [
     {
       "name": "exam-bank-operations",
       "file": "skills/exam-bank-operations/SKILL.md"
+    },
+    {
+      "name": "cms-operations",
+      "file": "skills/cms-operations/SKILL.md"
+    },
+    {
+      "name": "education-planning",
+      "file": "skills/education-planning/SKILL.md"
+    },
+    {
+      "name": "lms-operations",
+      "file": "skills/lms-operations/SKILL.md"
     }
   ],
   "skill_manifest": {
@@ -44,6 +72,41 @@
           5
         ],
         "platform_parity": "required"
+      },
+      {
+        "name": "cms-operations",
+        "layer": "workspace",
+        "used_by_agents": [
+          "content-steward"
+        ],
+        "phases": [
+          4
+        ],
+        "platform_parity": "required"
+      },
+      {
+        "name": "education-planning",
+        "layer": "workspace",
+        "used_by_agents": [
+          "education-planner"
+        ],
+        "phases": [
+          1,
+          2
+        ],
+        "platform_parity": "required"
+      },
+      {
+        "name": "lms-operations",
+        "layer": "workspace",
+        "used_by_agents": [
+          "program-operations"
+        ],
+        "phases": [
+          4,
+          5
+        ],
+        "platform_parity": "required"
       }
     ]
   },
@@ -53,7 +116,7 @@
       "exam-bank-steward"
     ],
     "optional": [],
-    "notes": "exam-bank-steward: owns question-bank authoring quality, bias remediation, and exam operations for assessment deliverables. i18n-specialist: engaged on demand for locale deliverables (common extends-stub); not part of the sequential pipeline."
+    "notes": "exam-bank-steward: owns question-bank authoring quality, bias remediation, and exam operations for assessment deliverables. i18n-specialist: engaged on demand for locale deliverables (common extends-stub); not part of the sequential pipeline. education-planner: needs analysis, curriculum/program design, and KPI definition before content or cohort work starts. content-steward: authors/revises learning content and drives the CMS draft→review→published workflow. program-operations: runs cohorts on the platform — enrollment, progress monitoring, exam-window coordination, learner support. reporting-analyst: produces program performance reports (KPI boards, cohort comparisons, item analysis) for the monthly ops review."
   },
   "promotionChecklist": "PROMOTION_CHECKLIST.md",
   "deg_conformance": "core",

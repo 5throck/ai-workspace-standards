@@ -10,6 +10,7 @@ Curated registry for the co-abap skills (T-20260925-005). One row per skill dire
 | `abap-dev` | 1.3.0 | active | code-writer | 2026-10-12 | — | co-abap only — Use when working on SAP ABAP development tasks — provides specialized workflows for BAPI… |
 | `desktop-app-fallback` | 1.0.1 | active | test-runner | 2026-10-10 | — | co-abap only — Manual Post-Write QA chain for Claude Code Desktop App (hooks don't fire) |
 | `dump-monitor` | 1.0.1 | active | devops-admin | 2026-10-10 | — | co-abap only — Use when checking SAP system health, investigating reported errors, or performing a periodic… |
+| `fiori-rap-dev` | 1.0.0 | active | fiori-developer | 2026-10-10 | — | co-abap only — Use when designing or implementing SAP Fiori / UI5 apps and their RAP backend: CDS views, behavior definitions, metadata extensions, service definitions/bindings, Fiori Elements floorplans, launchpad tiles, OData V2 vs V4, Clean Core released-API checks, UI5 QA |
 | `performance-tuning` | 1.0.1 | active | dba | 2026-10-10 | — | co-abap only — Use when investigating slow ABAP programs, expensive SQL statements, or reviewing performance risk… |
 | `post-write-chain` | 1.3.2 | active | test-runner | 2026-10-10 | — | co-abap only — Use after ANY WriteSource, EditSource, or Activate operation on SAP ABAP objects |
 | `sap-co` | 1.0.0 | active | co-analyst | 2026-08-15 | — | co-abap only — Use when working on CO module tasks — cost center accounting, internal orders, CO-PA profitability… |

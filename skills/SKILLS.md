@@ -227,3 +227,7 @@ Skills registered in the catalog but without a `skills/<name>/` directory in the
 | `i18n-layout` | 1.1.2 | active | i18n-specialist | 2026-11-13 | — | co-work only |
 | `post-write-check` | 1.0.0 | active | qa | 2026-11-19 | — | co-utility only |
 | `investment-feasibility-review` | 1.0.0 | active | strategy-analyst | 2026-12-05 | — | co-consult only |
+| `cms-operations` | 1.0.0 | active | content-steward | 2026-10-07 | — | co-learning only |
+| `education-planning` | 1.0.0 | active | education-planner | 2026-10-07 | — | co-learning only |
+| `fiori-rap-dev` | 1.0.0 | active | fiori-developer | 2026-10-10 | — | co-abap only |
+| `lms-operations` | 1.0.0 | active | program-operations | 2026-10-07 | — | co-learning only |

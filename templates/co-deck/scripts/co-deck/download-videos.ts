@@ -1,5 +1,14 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0
+// v1.3.0 (2026-12-09, ADR-0002 gate 1 amendment): every download is bound to
+// its requested video id. Each video stages in its OWN clean folder, QuickDL is
+// invoked with `--id-names` (yt-dlp outtmpl `%(id)s.%(ext)s`, equivalent to
+// `-o '%(id)s.%(ext)s'`), the staged file is selected only when its basename
+// EQUALS the id, the id-matched file must exist before rename/inject, and the
+// oEmbed identity check runs before binding. The v1.2.0 rule — "pick the most
+// recently modified mp4 in the staging dir" — is the exact wrong-file defect
+// ADR-0002 exists to prevent and is removed. A QuickDL clone that does not
+// accept --id-names (pre v1.0.1) is refused instead of name-guessing.
 // v1.2.0 (2026-11-19): QuickDL restructured to a src/ layout (src/cli.py +
 // src/locales + src/templates; root keeps requirements.txt/.venv) — resolve and
 // selftest accept BOTH layouts: root cli.py (pin v1.0.x) or src/cli.py (v1.1.0+).
@@ -25,6 +34,14 @@
 // or `--check-only` is passed, no download is attempted.
 // `bun scripts/co-deck/download-videos.ts selftest` checks the resolved clone
 // (cli.py, requirements.txt, MIT LICENSE) — the manifest compatibility_test.
+//
+// Identity contract (ADR-0002 gate 1, v1.3.0): the stored file is bound to the
+// requested id, never to "the newest mp4". `--id-names` makes the downloader
+// write `<id>.<ext>` into a clean per-video folder; a missing id-matched file
+// fails that video closed (exit 2, YouTube fallback retained), and the oEmbed
+// payload must name the same id (mismatch → fail; unreachable → explicit
+// `identity UNVERIFIED` line, never silent). `CDK_SKIP_OEMBED=1` skips the
+// oEmbed call (offline/test use; the identity line then reads UNVERIFIED).
 //
 // Contract:
 //   1. IDEMPOTENT — a destination file larger than MIN_VALID_BYTES is skipped;
@@ -52,8 +69,10 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFile
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, normalize, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { selectStagedFile, verifyOembedIdentity } from './lib/video-identity.js';
 
 const MIN_VALID_BYTES = 100_000;
+const SKIP_OEMBED = process.env.CDK_SKIP_OEMBED === '1';
 
 function argValue(flag: string): string | undefined {
   const i = process.argv.indexOf(flag);
@@ -78,6 +97,13 @@ function resolveQuickdlPython(dir: string): string {
   const venv = join(dir, '.venv', 'bin', 'python');
   if (existsSync(venv)) return venv;
   return process.env.CDK_QUICKDL_PYTHON ? resolve(process.env.CDK_QUICKDL_PYTHON) : venv;
+}
+/** `--id-names` (ID-keyed outtmpl) shipped in QuickDL v1.0.1 — the declared pin. */
+function quickdlIdNamesSupport(python: string, cli: string): { ok: boolean; probeFailed: boolean; status: number | null; detail: string } {
+  const probe = spawnSync(python, [cli, '--help'], { encoding: 'utf-8', timeout: 60_000 });
+  const help = `${probe.stdout ?? ''}${probe.stderr ?? ''}`;
+  const detail = `${probe.stderr ?? ''}`.trim().split('\n').filter(Boolean).pop() ?? '';
+  return { ok: probe.status === 0 && help.includes('--id-names'), probeFailed: probe.status !== 0, status: probe.status, detail };
 }
 
 if (process.argv[2] === 'selftest') {
@@ -165,6 +191,21 @@ if (!existsSync(quickdlPython) || !existsSync(quickdlCli)) {
   process.exit(1);
 }
 
+// ADR-0002 gate 1: without ID-keyed names the adapter cannot prove which video
+// a staged file holds, so it must not download at all (fail closed).
+const idNames = quickdlIdNamesSupport(quickdlPython, quickdlCli);
+if (!idNames.ok) {
+  if (idNames.probeFailed) {
+    console.error(`download-videos: QuickDL --help probe failed (exit ${idNames.status ?? 'null'}) at ${quickdlDir}${idNames.detail ? `: ${idNames.detail}` : ''}.`);
+    console.error(`  Its venv may not have its requirements: ${quickdlPython} -m pip install -r ${join(quickdlDir, 'requirements.txt')}`);
+  } else {
+    console.error(`download-videos: QuickDL at ${quickdlDir} does not accept --id-names (requires >= v1.0.1, the external-deps.json pin).`);
+    console.error('  Refusing to download: without ID-keyed output names a staged file cannot be bound to its video id (ADR-0002 gate 1).');
+    console.error('  Update the clone with `bun scripts/external-deps.ts install --id quickdl`, or point --quickdl-dir / CDK_QUICKDL_DIR at a v1.0.1+ checkout.');
+  }
+  process.exit(1);
+}
+
 mkdirSync(assetsDir, { recursive: true });
 const quickdlTmp = mkdtempSync(join(tmpdir(), 'cdk-quickdl-'));
 
@@ -172,35 +213,52 @@ let ok = 0;
 const failed: string[] = [];
 for (const [i, id] of pending.entries()) {
   const dest = destFor(id);
+  // Clean per-video folder (ADR-0002 Decision 1: "download into a clean
+  // per-video folder, never 'newest file'").
+  const stageDir = join(quickdlTmp, id);
+  mkdirSync(stageDir, { recursive: true });
   console.log(`  [${i + 1}/${pending.length}] downloading ${id}`);
-  const res = spawnSync(quickdlPython, [quickdlCli, `https://www.youtube.com/watch?v=${id}`, '--output', quickdlTmp], {
+  const res = spawnSync(quickdlPython, [quickdlCli, `https://www.youtube.com/watch?v=${id}`, '--output', stageDir, '--id-names'], {
     encoding: 'utf-8',
     timeout: 600_000,
   });
-  // Pick the most recently modified mp4 in the QuickDL staging dir.
-  const mp4s = existsSync(quickdlTmp)
-    ? readdirSync(quickdlTmp).filter((f) => f.endsWith('.mp4')).sort((a, b) => statSync(join(quickdlTmp, b)).mtimeMs - statSync(join(quickdlTmp, a)).mtimeMs)
-    : [];
-  if (res.status === 0 && mp4s.length > 0) {
-    try {
-      renameSync(join(quickdlTmp, mp4s[0]), dest);
-    } catch {
-      // temp dir may sit on another filesystem (EXDEV) — copy then remove
-      copyFileSync(join(quickdlTmp, mp4s[0]), dest);
-      rmSync(join(quickdlTmp, mp4s[0]));
-    }
-    // Clean residual staging files (m4a, fxxx partials) for this id.
-    for (const f of readdirSync(quickdlTmp)) {
-      if (f.includes(id)) {
-        try { rmSync(join(quickdlTmp, f)); } catch { /* best effort */ }
-      }
-    }
-    console.log(`    -> yt-${id}.mp4 (${Math.round(statSync(dest).size / 1024 / 1024)}MB)`);
-    ok++;
-  } else {
+  if (res.status !== 0) {
     failed.push(id);
-    console.error(`    -> FAILED ${id}`);
+    console.error(`    -> FAILED ${id} (QuickDL exit ${res.status ?? 'null'})`);
+    try { rmSync(stageDir, { recursive: true, force: true }); } catch { /* best effort */ }
+    continue;
   }
+  // ID binding: only a staged file whose basename EQUALS the id may be stored.
+  // Recency is never an input — that is the wrong-file defect ADR-0002 names.
+  const staged = selectStagedFile(stageDir, id);
+  if (!staged) {
+    failed.push(id);
+    const seen = existsSync(stageDir) ? readdirSync(stageDir).join(', ') || '(empty)' : '(staging dir missing)';
+    console.error(`    -> FAILED ${id}: no id-matched file in the staging dir (found: ${seen}) — refusing to bind another video's file`);
+    try { rmSync(stageDir, { recursive: true, force: true }); } catch { /* best effort */ }
+    continue;
+  }
+  // oEmbed identity check (the ADR-0002 gate 1 verification step).
+  const identity = SKIP_OEMBED
+    ? { status: 'unverified' as const, reason: 'CDK_SKIP_OEMBED=1' }
+    : await verifyOembedIdentity(id);
+  if (identity.status === 'mismatch') {
+    failed.push(id);
+    console.error(`    -> FAILED ${id}: identity mismatch — ${identity.reason}`);
+    try { rmSync(stageDir, { recursive: true, force: true }); } catch { /* best effort */ }
+    continue;
+  }
+  try {
+    renameSync(staged, dest);
+  } catch {
+    // temp dir may sit on another filesystem (EXDEV) — copy then remove
+    copyFileSync(staged, dest);
+    rmSync(staged);
+  }
+  console.log(`    -> yt-${id}.mp4 (${Math.round(statSync(dest).size / 1024 / 1024)}MB)` +
+    (identity.status === 'match' ? ` — identity: ${identity.title}` : ` — identity UNVERIFIED (${identity.reason})`));
+  ok++;
+  try { rmSync(stageDir, { recursive: true, force: true }); } catch { /* best effort */ }
 }
 
 try { rmSync(quickdlTmp, { recursive: true, force: true }); } catch { /* best effort */ }

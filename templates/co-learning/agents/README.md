@@ -19,6 +19,10 @@ Each agent is defined as a markdown file (`<name>.md`) with:
 | PM Orchestrator | `pm.md` | Owns the workflow; dispatches parallel tasks |
 | Exam Bank Steward | `exam-bank-steward.md` | Curates the question bank (authoring quality, answer-length bias review, remediation workflow) and operates exams (cohorts, windows, activation, statistics monitoring) |
 | I18N Specialist | `i18n-specialist.md` | Locale documentation and translation-sync for locale mirrors (common extends-stub; engaged on demand) |
+| Education Planner | `education-planner.md` | Analyzes training needs, designs curricula and program plans, and defines measurable KPIs before content or cohort work |
+| Content Steward | `content-steward.md` | Authors and revises learning content in the CMS and drives the draft→review→published workflow |
+| Program Operations | `program-operations.md` | Runs cohorts on the platform — enrollment, progress monitoring, exam-window coordination, learner support |
+| Reporting Analyst | `reporting-analyst.md` | Produces program performance reports — KPI boards, cohort comparisons, item analysis |
 
 ## Creating New Agents
 
