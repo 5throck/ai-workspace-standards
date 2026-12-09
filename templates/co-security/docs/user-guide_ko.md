@@ -1,7 +1,7 @@
 ---
 lang: ko
 lang_reason: source-material
-translated_from_hash: d1a1ffb5a5a21e7357453b31b4deec9efa7a117faf7bf26ca2389e4b33a57936
+translated_from_hash: 0d167dca3fd9b46e621c33cc6c304f1857f0edfd2a60800d68f1cd758190463a
 ---
 # co-security 사용자 가이드
 
@@ -67,7 +67,8 @@ Phase 3  취약점 공격                → Red Team Lead → Pentester (순차
            게이트: Phase 4 진행 전 Red Team Lead가 PoC를 검토해야 함
 
 Phase 4  조치(Remediation)          → Patch Engineer
-           산출물: Ansible 플레이북, PATCH_LOG.md 항목
+           산출물: 발견 건별 Ansible 플레이북(`playbooks/PATCH-NNNN.yml`),
+                   `docs/patches/PATCH_LOG.md` 항목
            게이트: 모든 플레이북은 적용 전 `--check`(드라이런)를 실행해야 함
 
 Phase 5  보고                        → Report Writer
@@ -77,18 +78,12 @@ Phase 6  검증                        → Pentester (재검증 루프)
            산출물: 조치 효과를 확인하는 재검증 결과
 ```
 
-**파이프라인 진행 중 사용되는 명령어:**
+**단계별 실행 방식 — 이 변형은 패치 스크립트를 제공하지 않습니다:**
 
-```bash
-# Phase 0 — 승인된 대상에 대한 연결성 확인
-bash scripts/inventory-check.sh
+`scripts/inventory-check.sh`도 `scripts/patch-apply.sh`도 없습니다. 이 저장소의 모든 도구는 Bun으로 실행하는 TypeScript이므로(ADR-0036), 연결성 확인과 패치 배포를 위한 커밋된 셸 진입점은 존재하지 않습니다.
 
-# Phase 4 — 항상 먼저 드라이런한 후 적용
-bash scripts/patch-apply.sh --check
-bash scripts/patch-apply.sh --group linux --check
-bash scripts/patch-apply.sh --group linux
-bash scripts/patch-apply.sh    # 전체 그룹
-```
+- **Phase 0** — PM이 승인과 범위를 확인합니다. `verify-authorization`이 PASS를 반환하기 전에는 Phase 1 이후 작업을 디스패치하지 않습니다.
+- **Phase 4** — `patch-engineer` 에이전트가 조치를 담당합니다. 발견 건마다 `playbooks/PATCH-NNNN.yml` 플레이북을 작성하고, 모든 작업 내용을 `docs/patches/PATCH_LOG.md`에 기록하며, 실제 적용 전에 `--check` 드라이런을 실행합니다([`co-security.context.md`](co-security.context.md)의 도메인 규칙 3). 두 경로 모두 인게이지먼트 시점에 만들어지는 산출물이며, 이 저장소는 두 디렉터리를 제공하지 않습니다. 절차와 제약 사항, 패치 로그 형식은 [`agents/patch-engineer.md`](../agents/patch-engineer.md)에 있습니다.
 
 **다중 커밋 `/sync` 패턴**: 단일 커밋 워크플로와 달리, co-security는 발견-패치-보고서 간의 증거 사슬을 git 이력에 보존하기 위해 **5개의 단계 경계에서** `/sync`를 실행합니다:
 
@@ -127,10 +122,11 @@ bash scripts/patch-apply.sh    # 전체 그룹
 | `docs/threat-models/` | STRIDE 표, 공격 트리, DFD, MITRE ATT&CK 매핑 |
 | `docs/findings/` | CVSS 점수가 포함된 발견 티켓(`FIND-NNNN.md`); 민감 항목은 `.gitignore` 고려 |
 | `docs/reports/` | 모의 해킹 보고서 및 요약 보고서 |
-| `PATCH_LOG.md` | 적용된 모든 패치의 감사 로그: 날짜, CVE, 그룹, 호스트, 결과 |
-| `ansible/inventory.yml` | 승인된 대상 호스트 인벤토리 (Linux, macOS, Windows) |
-| `ansible/patch-*.yml` | OS별 패치 플레이북 |
+| `playbooks/PATCH-NNNN.yml` | 발견 건별 Ansible 플레이북(Patch Engineer가 작성). 인게이지먼트 시점에 만들며, 이 저장소는 `playbooks/` 트리를 제공하지 않음 |
+| `docs/patches/PATCH_LOG.md` | 모든 패치 작업의 인게이지먼트 로그: 날짜, 발견 건, 대상, 드라이런 결과, 실제 적용 결과. 첫 패치와 함께 인게이지먼트 시점에 만듦 |
 | `memory/` | 세션 로그, 인게이지먼트 로그(`engagement-YYYY-MM-DD.md`), 패치 실행 로그 |
+
+패치 대상은 서명된 승인 범위(`docs/scope.md`)에 명시된 호스트입니다. 호스트 인벤토리는 커밋하지 않습니다.
 
 ---
 
@@ -158,7 +154,7 @@ IPv6 각각의 서비스, 호스트 주소, 공개 호스트 포트를 기록합
 **이 도구는 양날의 검(dual-use) 보안 툴킷입니다.** 이 에이전트 팀이 수행하는 모든 공격적 활동(정찰, 취약점 공격, PoC 개발) 및 패치/조치 작업은 인게이지먼트의 정확한 대상 호스트와 기간을 명시한 서명된 승인 문서에 의해 뒷받침되어야 합니다.
 
 - `verify-authorization` 스킬이 **PASS**를 반환하기 전까지 Phase 1 이상의 어떤 활동도 시작할 수 없습니다.
-- 에이전트는 `docs/scope.md` / `ansible/inventory.yml`에 명시되지 않은 대상에 대한 작업을 거부해야 하며, 임의로 진행하는 대신 PM에게 재승인을 요청해야 합니다.
+- 에이전트는 `docs/scope.md`에 명시되지 않은 대상에 대한 작업을 거부해야 하며, 임의로 진행하는 대신 PM에게 재승인을 요청해야 합니다.
 - 소유하지 않았거나 명시적인 서면 승인을 받지 않은 시스템에는 이 팀의 기능을 절대 사용하지 마십시오.
 - 모든 발견 사항, 자격 증명, 패치 로그는 민감 정보로 취급하십시오 — 비밀 정보를 커밋하지 마십시오; `.gitleaks` 사전 커밋 스캔이 강제됩니다.
 

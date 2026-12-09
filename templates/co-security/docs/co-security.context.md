@@ -21,7 +21,7 @@
 | Threat Framework | MITRE ATT&CK Enterprise / Mobile / ICS |
 | Threat Modeling | STRIDE methodology |
 | Pentest Methodology | PTES (Penetration Testing Execution Standard) |
-| Patch Automation | Ansible (playbooks in `ansible/`) |
+| Patch Automation | Ansible playbooks authored by the `patch-engineer` agent at engagement time into `playbooks/PATCH-NNNN.yml` — a host-side capability, not shipped in this repository (there is no `ansible/` or `playbooks/` tree and no committed playbooks) |
 | Target Connectivity | SSH (Linux, macOS, Windows) |
 | Windows Patching | PSWindowsUpdate module / `winget upgrade --all --silent` |
 | macOS Patching | `softwareupdate --install --recommended` + Homebrew |
@@ -75,7 +75,7 @@ For managing agents, see `skills/agent-lifecycle-manager/SKILL.md`.
 | 0 | Scoping | PM | Authorization checklist, scope doc, RoE |
 | 1-2 | Recon & Threat Modeling | Red Team Lead, Threat Modeler | Recon findings, STRIDE table, DFD, attack trees, MITRE mapping |
 | 3 | Exploitation | Red Team Lead —Pentester | Finding tickets (`FIND-NNNN.md`) with CVSS scores |
-| 4 | Remediation | Patch Engineer | Ansible playbooks, PATCH_LOG.md entries |
+| 4 | Remediation | Patch Engineer | Playbooks under `playbooks/PATCH-NNNN.yml`, `docs/patches/PATCH_LOG.md` entries |
 | 5 | Reporting | Report Writer | Pentest report, executive summary |
 | 6 | Verification | Pentester (re-test) | Re-test results confirming fix effectiveness |
 
@@ -153,31 +153,20 @@ All engagements must pass the `verify-authorization` skill gate before any activ
 Run this checklist at the start of every session:
 
 - [ ] **Git hooks installed**: Run `git config core.hooksPath .githooks` once per clone to enable pre-commit secret scanning. If this returns no output, hooks are not active —security engagements require active `.gitleaks` scanning.
-- [ ] **Scope doc exists**: Confirm `docs/findings/scope-*.md` or `docs/scope.md` is present and signed.
-- [ ] **Authorization confirmed**: Written authorization document is on file and covers all hosts in `ansible/inventory.yml`.
-- [ ] **Inventory reachability**: Run `bash scripts/inventory-check.sh` to confirm SSH connectivity to all target hosts.
+- [ ] **Scope doc exists**: Confirm `docs/scope.md` (or an engagement-specific scope doc under `docs/findings/`) is present and signed.
+- [ ] **Authorization confirmed**: Written authorization is on file (`docs/authorization.md`) and covers every host in the current engagement scope.
+- [ ] **Patch targets confirmed**: Target hosts are the ones named in the signed authorization scope. No host inventory is committed to this repository, so read `docs/scope.md` rather than a static inventory file.
 - [ ] **Open findings review**: Check `docs/findings/` for any `FIND-NNNN.md` files with status `Open` or `In-Progress`.
-- [ ] **PATCH_LOG status**: Review `PATCH_LOG.md` for any entries with `Partial` or `Failed` outcomes that need follow-up.
+- [ ] **Patch log status**: Review `docs/patches/PATCH_LOG.md`, once it exists, for any entries with `Partial` or `Failed` outcomes that need follow-up.
 - [ ] **Engagement phase**: Confirm current phase (0—) with PM before dispatching any specialist agents.
 
 ### Patch Deployment Quick Reference
 
-```bash
-# Check connectivity to all hosts
-bash scripts/inventory-check.sh
+Patch deployment is Phase 4 remediation work performed by the `patch-engineer` agent. PM dispatches that agent only after the `verify-authorization` gate returns PASS, and the agent applies nothing until its playbook has passed a `--check` dry-run (Domain Rule 3 below).
 
-# Dry-run all platforms (always run first)
-bash scripts/patch-apply.sh --check
+**This variant ships no patch scripts of its own.** There is no `scripts/patch-apply.sh` and no `scripts/inventory-check.sh`: all tooling here is TypeScript executed via Bun (ADR-0036), and cross-platform patch work is the `patch-engineer` agent's role, not a set of committed shell entry points. No per-project patch entry point exists — dispatch the agent.
 
-# Dry-run a specific group
-bash scripts/patch-apply.sh --group linux --check
-
-# Apply patches (after successful dry-run)
-bash scripts/patch-apply.sh --group linux
-bash scripts/patch-apply.sh --group macos
-bash scripts/patch-apply.sh --group windows
-bash scripts/patch-apply.sh   # all groups
-```
+**Starting point:** `agents/patch-engineer.md` — the authoritative procedure for this project: the authorization prerequisite, per-finding playbook authoring, the mandatory dry-run rule, the patch log entry format, and the constraint that credentials never sit in a playbook or a log.
 
 ---
 
@@ -204,26 +193,18 @@ All numeric outputs in deliverables (aggregations, statistics, percentages, metr
 
 1. **Authorization first**: No offensive work (recon, exploitation, PoC) begins without a signed authorization document. **[SEC-R1]**
 2. **Scope compliance**: All agents must refuse work targeting out-of-scope hosts without PM re-authorization.
-3. **Dry-run mandatory**: Every new or modified Ansible playbook must pass `--check` before being applied.
-4. **Finding traceability**: Every remediation in PATCH_LOG.md must reference a `FIND-NNNN` ticket or CVE.
+3. **Dry-run mandatory**: Every new or modified Ansible playbook must pass `--check` before it is applied to any target host.
+4. **Finding traceability**: Every remediation entry in `docs/patches/PATCH_LOG.md` must reference a `FIND-NNNN` ticket or CVE.
 5. **Executive summary**: Final reports must include a non-technical executive summary readable by C-level stakeholders.
 
 ### Key Files
 
 | File / Directory | Purpose |
 |-----------------|---------|
-| `ansible/inventory.yml` | YAML static inventory of authorized target hosts (Linux, macOS, Windows) |
-| `ansible/patch-all.yml` | Master playbook —imports all OS-specific patch playbooks |
-| `ansible/patch-linux.yml` | Linux patching (apt security upgrades + yum security updates) |
-| `ansible/patch-macos.yml` | macOS patching (softwareupdate + homebrew) |
-| `ansible/patch-windows.yml` | Windows patching (PSWindowsUpdate / winget via SSH + PowerShell) |
-| `PATCH_LOG.md` | Audit log of all applied patches: date, CVE, group, hosts, outcome |
+| `playbooks/PATCH-NNNN.yml` | One Ansible playbook per finding, authored by the Patch Engineer. Created at engagement time — this repository ships no `playbooks/` tree |
+| `docs/patches/PATCH_LOG.md` | Engagement log of every patch action: date, finding, targets, dry-run result, live-apply result. Created at engagement time with the first patch |
 | `memory/` | Session logs, engagement logs (`engagement-YYYY-MM-DD.md`), patch run logs |
 | `docs/findings/` | Finding tickets (`FIND-NNNN.md`), threat models, pentest reports |
-| `scripts/patch-apply.sh` | Bash wrapper: dry-run or apply Ansible patches with group filtering |
-| `scripts/patch-apply.ps1` | PowerShell equivalent of patch-apply.sh |
-| `scripts/inventory-check.sh` | Verify SSH connectivity to all inventory hosts before patching |
-| `scripts/inventory-check.ps1` | PowerShell equivalent of inventory-check.sh |
 
 ---
 
@@ -273,4 +254,4 @@ Key rules:
 
 ---
 
-*co-security.context.md version: 1.4 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 1.3 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.2 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.1 — normalized to canonical template structure*
+*co-security.context.md version: 1.5 — Patch artifact layout corrected: one `playbooks/PATCH-NNNN.yml` per finding and `docs/patches/PATCH_LOG.md` as the engagement log; the phantom patch/inventory shell entry points and the unshipped Ansible tree claim are removed (U-20261208-004, U-20261208-005); previous: 1.4 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 1.3 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.2 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.1 — normalized to canonical template structure*
