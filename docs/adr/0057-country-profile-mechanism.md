@@ -148,3 +148,44 @@ Variant migrations follow in separate PRs: PR-B (co-hr), PR-C (co-export), PR-D 
 - `docs/governance/variant-contract.md` - README/user-guide standards the migrations must respect
 - ADR-0053 - docs propagation policy (why the workspace-schema.json mirror is updated but not registered for propagation)
 - `i18n.locale_codes` in `docs/workspace-schema.json` - the language SSOT this mechanism deliberately does not touch
+
+## Amendment (2026-12-09, T-20261209-011)
+
+### Declaring an intentional dependency on an L1 country-scoped skill
+
+Decision 1 shipped the registry and the prune but left one question open: how does a
+**project** declare that it deliberately carries an L1 country-scoped skill (`k-*`), given
+that WS-03 forbids a **variant template** from listing an L1 skill in
+`skill_manifest.variant_specific[]` (the template does not own it; the skill lives in
+`templates/common/skills/` and is delivered by the country layer).
+
+**Ruling: the project-level `skill_manifest.variant_specific[]` entry is the sanctioned
+keep-guard.** A scaffolded project (L3) may list an L1 country-scoped skill in its own
+`variant.json`. The entry means *adopted asset*, not *owned asset*, and every prune path
+consults it before deleting:
+
+- scaffold path — `scripts/helpers/prune-country-scoped-assets.ts` v0.7.0
+  (`loadManifestVariantSpecificSkills` → `manifestSkills` keep arm), including the
+  per-skill lifecycle record;
+- upgrade path — `scripts/upgrade-project.ts` COUNTRY-SCOPED SKILL PRUNE v1.17.1 SAFETY arm
+  (`KEEP <skill>/ — declared in the project variant.json skill_manifest`), plus
+  `scripts/lib/country-scoped-skill-records.ts` for the record.
+
+Correct `country=` detection stays the primary guard; the manifest entry is the explicit
+override for a project whose country is undetected or intentionally cross-jurisdiction.
+The live example is `Projects/co-safety` (`country=KR`, six `k-*` entries) — its `k-*`
+skills would survive the country-match branch anyway, and the entries are the fallback that
+keeps the v1.17.1 data-loss path closed if detection regresses to `none`.
+
+**Scope.** Projects only. A variant template must never list an L1 skill in its manifest:
+WS-03 (`scripts/validate-templates.ts`) resolves every declared name under
+`templates/<variant>/skills/<name>/` and fails on an L1 name, which is the correct answer —
+the country layer is the sole owner of `k-*` at L1, so the template declares nothing and
+needs no guard. Validator tolerance is by construction, not an exemption:
+`validate-templates --variant` and `validate-variant-claims --template` both scan
+`templates/<variant>` only, never a project's `variant.json`.
+
+Alternative rejected: replacing the guard with an explicit `country=KR` + keep switch. It
+would re-open the v1.17.1 case (a project whose country detection regresses loses the
+skill) and add a second, country-specific mechanism where one generic declaration already
+works. Details: `docs/designs/2026-12-09-governance-drift-followups-design.md` §3.3.

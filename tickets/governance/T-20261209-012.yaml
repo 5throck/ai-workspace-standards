@@ -30,13 +30,19 @@ description: >-
   Expected: correct the schema description to the real shape(s), and if both
   shapes are legal, describe both and say which is current. Prefer deriving the
   description from a real manifest so it cannot drift again.
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-09T11:18:16.313+09:00'
 history:
   - at: '2026-12-09T11:18:16.313+09:00'
     from: null
     to: backlog
+  - at: '2026-12-09T17:16:12.050+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T17:16:12.079+09:00'
+    from: waiting
+    to: review
 result: null
 error: null
 fingerprint: sha256:b6a5a7aab5d32455fecf334157a0fcc239205020c47d70c05fbf713f5920df3b

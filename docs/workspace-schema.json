@@ -621,12 +621,15 @@
         "notes": "type: additive | replacing. overrides[]: list of aspects this override affects (agent-roster, governance-workflow, dispatch-protocol, etc.)."
       },
       "skill_manifest": {
-        "description": "Optional variant skill manifest: named skill groups with descriptions and keepInVariant/prune hints consumed by the variant-ization and upgrade pipelines",
+        "description": "Variant skill manifest: the skills the variant declares as skill_manifest.variant_specific[] — the shape every templates/co-*/variant.json and scaffolded project ships (T-20261209-012)",
         "required_fields": [
-          "name",
-          "skills"
+          "variant_specific"
         ],
-        "notes": "skills entries carry {name, description}; keepInVariant lists template-shipped skill dirs preserved during promotion pruning"
+        "optional_fields": [
+          "allowlist",
+          "external"
+        ],
+        "notes": "variant_specific[] entries carry name (required) plus the per-entry fields the fleet actually uses: layer (root | workspace | variant), used_by_agents[], phases[], platform_parity (required | not-required), file (path form, e.g. skills/<name>/SKILL.md), legal_basis[] (country/regulatory variants such as co-safety). Optional sibling keys: allowlist (template-shipped skill dirs the variant keeps) and external (third-party imports read by ingest-external-skills.ts / qa-gate.ts); other project-local keys (ssot, mirror_dirs, mirror_exceptions, notes) are tolerated. keepInVariant is NOT a variant.json key — it names a reconciliation-manifest decision in the promotion pipeline (l3-to-variant-pipeline). Consumers: validate-templates WS-03, validate-variant-claims (used_by_agents binding), generate-skill-graph (used_by/phases edges) and upgrade-project."
       },
       "promotionChecklist": {
         "description": "Phase B promotion checklist persisted on the variant: ordered promotion steps with completion state, consumed by promote-variant and project-to-variant gating",
@@ -660,12 +663,15 @@
         "notes": "local maps script names to script_manifest entries; every declared path must exist and carry an @version header. provision (optional, additive 2026-11-28 — spec docs/designs/2026-11-28-sync-worktree-robustness-design.md §5): declares environment-provision hooks dev-sync step 3.94 executes in project context; provision.python is the variant-owned provisioner path (e.g. scripts/<variant>/setup-python-env.ts), run as `bun <path> --soft` when .venv/bin/python3 is absent — stamp-idempotent, failure degrades to a warning"
       },
       "skill_manifest": {
-        "description": "Optional variant skill manifest: named skill groups with descriptions and keepInVariant/prune hints consumed by the variant-ization and upgrade pipelines",
+        "description": "Variant skill manifest: the skills the variant declares as skill_manifest.variant_specific[] — the shape every templates/co-*/variant.json and scaffolded project ships (T-20261209-012)",
         "required_fields": [
-          "name",
-          "skills"
+          "variant_specific"
         ],
-        "notes": "skills entries carry {name, description}; keepInVariant lists template-shipped skill dirs preserved during promotion pruning"
+        "optional_fields": [
+          "allowlist",
+          "external"
+        ],
+        "notes": "variant_specific[] entries carry name (required) plus the per-entry fields the fleet actually uses: layer (root | workspace | variant), used_by_agents[], phases[], platform_parity (required | not-required), file (path form, e.g. skills/<name>/SKILL.md), legal_basis[] (country/regulatory variants such as co-safety). Optional sibling keys: allowlist (template-shipped skill dirs the variant keeps) and external (third-party imports read by ingest-external-skills.ts / qa-gate.ts); other project-local keys (ssot, mirror_dirs, mirror_exceptions, notes) are tolerated. keepInVariant is NOT a variant.json key — it names a reconciliation-manifest decision in the promotion pipeline (l3-to-variant-pipeline). Consumers: validate-templates WS-03, validate-variant-claims (used_by_agents binding), generate-skill-graph (used_by/phases edges) and upgrade-project."
       },
       "promotionChecklist": {
         "description": "Phase B promotion checklist persisted on the variant: ordered promotion steps with completion state, consumed by promote-variant and project-to-variant gating",

@@ -24,13 +24,19 @@ description: >-
   Expected: amend both ADRs to describe the current surfaces (or add a dated
   correction note inside each decision), keeping the original text visible so
   the history stays readable. Doc-only change; no behaviour change.
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-09T11:18:18.068+09:00'
 history:
   - at: '2026-12-09T11:18:18.068+09:00'
     from: null
     to: backlog
+  - at: '2026-12-09T17:16:12.212+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-09T17:16:12.238+09:00'
+    from: waiting
+    to: review
 result: null
 error: null
 fingerprint: sha256:e09c0dad26494d9a73e77009eb4c7e5d92556cde442d58fb66a6611f7a399e8d
