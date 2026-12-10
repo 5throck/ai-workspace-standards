@@ -25,7 +25,7 @@
      S. Workflow
      T. Search & Utilities
      U. Utilities
-     V. Responsive
+     V. Responsive (mobile sidebar drawer at 900px)
      W. Print
    ========================================================================== */
 
@@ -42,7 +42,7 @@ body {
   color: var(--text);
   font-family: var(--font-family);
   font-size: var(--font-size-body);
-  line-height: var(--line-height);
+  line-height: var(--line-height-body);
   -webkit-font-smoothing: antialiased;
   transition: background-color .2s, color .2s;
 }
@@ -99,6 +99,16 @@ nav .nav-group {
   border-bottom: 1px solid var(--border);
 }
 
+/* Sidebar "← Handbook Home" link */
+nav .nav-home {
+  display: block;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+
 nav a {
   display: block;
   padding: 6px 16px;
@@ -106,7 +116,9 @@ nav a {
   text-decoration: none;
   font-size: var(--font-size-small);
   border-left: 2px solid transparent;
-  transition: all .15s;
+  /* Explicit properties, not `all`: an `all` transition also animates the INHERITED `visibility`
+     of the mobile drawer, leaving the links unfocusable for the first .15s after it opens. */
+  transition: color .15s, background-color .15s, border-left-color .15s;
 }
 
 nav a:hover { color: var(--accent); background: var(--bg3); border-left-color: var(--accent); }
@@ -127,9 +139,7 @@ main { flex: 1; display: flex; justify-content: center; padding: 56px 48px 96px;
 
 header { margin-bottom: 8px; }
 
-h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 10px; }
-
-.subtitle { color: var(--text-dim); font-size: var(--font-size-compact); line-height: 1.6; margin-bottom: 8px; }
+.subtitle { color: var(--text-dim); font-size: var(--font-size-small); line-height: 1.6; margin-bottom: 8px; }
 .subtitle a { color: var(--accent); text-decoration: none; }
 .subtitle a:hover { text-decoration: underline; }
 
@@ -226,7 +236,7 @@ h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.01em; margin-bottom
   margin-bottom: 10px;
 }
 
-.lead { font-size: var(--font-size-compact); color: var(--text-dim); line-height: var(--line-height-compact); margin-bottom: 8px; }
+.lead { color: var(--text-dim); font-weight: 500; line-height: 1.7; margin-bottom: 8px; }
 
 .source-line { font-size: var(--font-size-small); color: var(--text-dim); margin-bottom: 30px; }
 .source-line a { color: var(--accent); text-decoration: none; }
@@ -240,14 +250,14 @@ h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.01em; margin-bottom
   margin: 0 0 40px;
 }
 .keypoints .kp-title { font-weight: 700; color: var(--accent-dark); font-size: var(--font-size-compact); margin-bottom: 8px; }
-.keypoints ul { margin: 0 0 0 18px; font-size: var(--font-size-compact); line-height: var(--line-height); }
+.keypoints ul { margin: 0 0 0 18px; font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
 
 .pullquote {
   border-left: 3px solid var(--accent);
   padding: 6px 0 6px 22px;
   margin: 28px 0;
   font-size: 1.22rem;
-  line-height: var(--line-height-small);
+  line-height: 1.6;
   color: var(--text);
   font-weight: 600;
 }
@@ -256,19 +266,21 @@ h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.01em; margin-bottom
 .note {
   background: var(--bg-info);
   border-left: 3px solid var(--accent);
-  padding: 10px 16px;
+  padding: 8px 14px;
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-compact);
-  margin: 18px 0;
+  font-size: var(--font-size-small);
+  line-height: 1.6;
+  margin: 16px 0;
 }
 
 .warn {
   background: var(--bg-warn);
   border-left: 3px solid var(--accent-amber);
-  padding: 10px 16px;
+  padding: 8px 14px;
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-compact);
-  margin: 18px 0;
+  font-size: var(--font-size-small);
+  line-height: 1.6;
+  margin: 16px 0;
 }
 
 /* Stage cards (capstone, phased sections) */
@@ -286,9 +298,9 @@ h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.01em; margin-bottom
 }
 
 /* Headings */
-h1 { font-size: 2.3rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; margin-bottom: 14px; color: var(--text); }
+h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; margin-bottom: 14px; color: var(--text); }
 h2 { font-size: 1.5rem; font-weight: 700; color: var(--text); margin: 52px 0 14px; scroll-margin-top: 20px; line-height: 1.35; }
-h3 { font-size: var(--font-size-compact); font-weight: 700; color: var(--accent-dark); margin: 30px 0 8px; scroll-margin-top: 20px; }
+h3 { font-size: 1.15rem; font-weight: 700; color: var(--accent-dark); margin: 30px 0 8px; scroll-margin-top: 20px; }
 h4 { font-size: 1rem; font-weight: 600; color: var(--text); margin: 24px 0 6px; }
 h5, h6 { font-size: .9rem; font-weight: 600; color: var(--text); margin: 20px 0 4px; }
 
@@ -322,7 +334,7 @@ pre {
   line-height: var(--line-height-small);
   transition: background-color .2s, border-color .2s;
 }
-pre code { background: none; border: none; padding: 0; font-size: .875em; line-height: var(--line-height-small); }
+pre code { background: none; border: none; padding: 0; font-size: .875em; line-height: 1.6; }
 
 /* Blockquote */
 blockquote {
@@ -452,6 +464,48 @@ table + table { margin-top: calc(var(--spacing-unit) * 3); }
   white-space: nowrap;
 }
 
+/* Table type: Plan — PM execution plan table (AGENTS.md §5.1 Standard
+   Execution Plan Template: # | Task | Agent | Tier | Model | Spec). Fixed
+   layout because the Task column routinely holds a long inline <code>
+   command that would otherwise dominate auto layout's column sizing. */
+.table-plan table {
+  table-layout: fixed;
+  margin: 0;
+  /* Sum of every column's ch width below, plus each column's own
+     horizontal padding (see the box-sizing note under th:nth-child(1)).
+     All six columns carry an explicit width on purpose — when they don't
+     sum to the table's own 100% width, browsers distribute the remainder
+     proportionally across ALL of them, so every column keeps the same
+     relative weight whether the table renders at 720px or 375px. Leaving
+     one column (e.g. Task) unwidthed instead makes it alone absorb 100%
+     of the remainder — it visually swallows the row while the still-
+     narrow columns look "squeezed" by comparison. min-width matches this
+     sum so a narrower viewport scrolls (.table-plan has overflow-x: auto)
+     instead of shrinking below it. */
+  min-width: calc(4ch + 34ch + 20ch + 9ch + 9ch + 11ch + 12 * var(--table-cell-padding));
+}
+.table-plan { overflow-x: auto; margin: calc(var(--spacing-unit) * 4) 0; }
+/* Agent/Tier/Model/Spec are fixed English vocabulary regardless of locale
+   (agent names from AGENTS.md's roster, tier labels, model aliases, spec
+   IDs) — sized in `ch` to their actual longest value instead of a guessed
+   `%`. Task gets a reasonable multi-line budget (34ch — a short task name
+   fits on one line, the long /sync example wraps to 2) rather than the
+   rest of the table, so it scales proportionally with the others.
+
+   Every width below adds `2 * var(--table-cell-padding)` (left + right
+   cell padding). The page sets `* { box-sizing: border-box }`, so a plain
+   `width: 9ch` on th/td is the OUTER box including that padding, leaving
+   less than 9ch of actual text room — enough to wrap even short words
+   like "Medium" or the uppercase, letter-spaced "MODEL" header. Adding
+   the padding back keeps the ch value equal to the actual text budget. */
+.table-plan th:nth-child(1) { width: calc(4ch + 2 * var(--table-cell-padding)); }   /* # */
+.table-plan th:nth-child(2) { width: calc(34ch + 2 * var(--table-cell-padding)); }  /* Task */
+.table-plan th:nth-child(3) { width: calc(20ch + 2 * var(--table-cell-padding)); }  /* Agent — "automation-engineer" */
+.table-plan th:nth-child(4) { width: calc(9ch + 2 * var(--table-cell-padding)); }   /* Tier — "Medium"/"Low"/"High" */
+.table-plan th:nth-child(5) { width: calc(9ch + 2 * var(--table-cell-padding)); }   /* Model — "sonnet"/"haiku"/"opus" */
+.table-plan th:nth-child(6) { width: calc(11ch + 2 * var(--table-cell-padding)); }  /* Spec — "<spec-id>" */
+.table-plan td code { word-break: break-word; }
+
 /* Table type: Schedule (compact, content-driven column sizing) */
 .table-schedule table { table-layout: auto; margin: calc(var(--spacing-unit) * 2) 0; }
 .table-schedule th,
@@ -578,8 +632,8 @@ pre.code-block {
 .platform-block {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 16px 18px;
-  margin: calc(var(--spacing-unit) * 2) 0;
+  padding: 14px 16px;
+  margin: 12px 0 20px;
 }
 
 .platform-block-title {
@@ -588,10 +642,12 @@ pre.code-block {
   margin-bottom: 10px;
 }
 
-.platform-block.claude  { border-left: 3px solid var(--platform-claude); }
-.platform-block.claudeapp { border-left: 3px solid var(--platform-claudeapp); }
-.platform-block.agy     { border-left: 3px solid var(--platform-agy); }
-.platform-block.antigravity { border-left: 3px solid var(--platform-antigravity); }
+/* Top-border geometry: solid = CLI/app primary, dashed = the app/desktop sibling.
+   Colors stay on the themeable --platform-* tokens (every theme defines them). */
+.platform-block.claude      { border-top: 3px solid var(--platform-claude); }
+.platform-block.claudeapp   { border-top: 3px dashed var(--platform-claudeapp); }
+.platform-block.agy         { border-top: 3px solid var(--platform-agy); }
+.platform-block.antigravity { border-top: 3px dashed var(--platform-antigravity); }
 
 .situation {
   background: var(--bg-situation);
@@ -646,6 +702,7 @@ pre.code-block {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   font-size: var(--font-size-compact);
+  line-height: var(--line-height-compact);
 }
 .step-list .step::before {
   content: counter(step-counter);
@@ -664,7 +721,10 @@ pre.code-block {
   font-weight: 700;
 }
 
-.step-content { line-height: var(--line-height-compact); }
+.step-content { line-height: 1.7; flex: 1; min-width: 0; }
+.step-content .flow-box,
+.step-content .tip-box,
+.step-content .warning-box { overflow-wrap: break-word; }
 .step-label { font-weight: 600; color: var(--accent-dark); }
 
 /* ==========================================================================
@@ -724,10 +784,10 @@ pre.code-block {
 .flow-box {
   background: var(--bg-info);
   border-left: 4px solid var(--accent);
-  padding: 16px 20px;
+  padding: 14px 18px;
   border-radius: var(--radius-md);
   margin: 20px 0;
-  font-size: var(--font-size-compact);
+  font-size: var(--font-size-small);
   line-height: 1.6;
 }
 .flow-box::before { content: "🔧 "; font-weight: 700; }
@@ -738,7 +798,7 @@ pre.code-block {
   padding: 16px 20px;
   border-radius: var(--radius-md);
   margin: 20px 0;
-  font-size: var(--font-size-compact);
+  font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
 .tip-box::before { content: "💡 "; font-weight: 700; }
@@ -749,21 +809,24 @@ pre.code-block {
   padding: 16px 20px;
   border-radius: var(--radius-md);
   margin: 20px 0;
-  font-size: var(--font-size-compact);
+  font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
 .warning-box::before { content: "⚠️ "; font-weight: 700; }
 
 .prompt-box {
+  position: relative;
   background: var(--bg-success);
   border-left: 4px solid var(--accent-green);
   padding: 16px 20px;
+  padding-top: 36px;
   border-radius: var(--radius-md);
   margin: 20px 0;
-  font-size: var(--font-size-compact);
+  font-size: var(--font-size-small);
   line-height: var(--line-height-small);
 }
 .prompt-box::before { content: "✍️ "; font-weight: 700; }
+.prompt-box > .copy-btn { top: 8px; right: 8px; }
 .prompt-text { font-family: var(--font-mono); font-size: var(--font-size-small); margin-top: 8px; }
 
 /* ==========================================================================
@@ -860,14 +923,12 @@ pre.code-block {
 .stat-label  { font-size: var(--font-size-small); color: var(--text-dim); margin-top: 4px; line-height: 1.5; }
 .stat-source { font-size: var(--font-size-micro); color: var(--text-dim); opacity: .7; margin-top: 6px; }
 
-.step-table { width: 100%; border-collapse: collapse; margin: 18px 0 28px; font-size: var(--font-size-compact); }
-.step-table th, .step-table td { border: 1px solid var(--border); padding: 12px 16px; text-align: left; vertical-align: top; }
-.step-table th { background: var(--bg3); color: var(--accent-dark); font-size: var(--font-size-label); text-transform: uppercase; letter-spacing: .03em; }
+.step-table { width: 100%; border-collapse: collapse; margin: 18px 0 28px; }
+.step-table th, .step-table td { border: 1px solid var(--border); padding: 12px 16px; }
 .step-table .step-num { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
 
-.time-table { width: 100%; border-collapse: collapse; margin: 18px 0 28px; font-size: var(--font-size-compact); }
+.time-table { width: 100%; border-collapse: collapse; margin: 18px 0 28px; }
 .time-table th, .time-table td { border: 1px solid var(--border); padding: 10px 14px; text-align: center; }
-.time-table th { background: var(--bg3); color: var(--accent-dark); font-size: var(--font-size-label); }
 .time-table .task-name { text-align: left; font-weight: 600; }
 .time-table .old   { color: var(--text-dim); }
 .time-table .new   { color: var(--accent-green); font-weight: 700; }
@@ -891,15 +952,22 @@ pre.code-block {
 .compare-box .cb-title { font-weight: 700; font-size: var(--font-size-compact); margin-bottom: 10px; }
 .compare-box.without .cb-title { color: var(--accent-red); }
 .compare-box.with .cb-title    { color: var(--accent-green); }
-.compare-box ul { margin: 6px 0 0 18px; font-size: var(--font-size-compact); }
+.compare-box ul { margin: 6px 0 0 18px; font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
 .compare-box li { margin: 4px 0; }
 
-.version-box { border: 1px solid var(--border); border-radius: var(--radius-md); margin: 20px 0; overflow: hidden; }
-.version-row { display: flex; border-bottom: 1px solid var(--border); }
-.version-row:last-child { border-bottom: none; }
-.vlabel { padding: 10px 16px; font-size: var(--font-size-small); font-weight: 600; color: var(--text-dim); background: var(--bg3); min-width: 140px; }
-.vvalue { padding: 10px 16px; font-size: var(--font-size-compact); flex: 1; }
-.vlabel + span { padding: 10px 16px; font-size: var(--font-size-compact); flex: 1; }
+/* Grid (not flex) so the label column shares one width across ALL rows —
+   flex would size each row's label independently to its own content,
+   which looks fine in short-label locales (ko) but misaligns badly once
+   a label translates to something longer (en "Target Version/Scope" vs
+   the 140px min-width floor other rows don't need). .version-row is
+   display:contents so its .vlabel/.vvalue children become direct grid
+   items of .version-box — same technique as .variant-list. */
+.version-box { display: grid; grid-template-columns: max-content 1fr; border: 1px solid var(--border); border-radius: var(--radius-md); margin: 20px 0; overflow: hidden; }
+.version-row { display: contents; }
+.version-row > * { border-bottom: 1px solid var(--border); }
+.version-row:last-child > * { border-bottom: none; }
+.vlabel { padding: 10px 16px; font-size: var(--font-size-small); font-weight: 600; color: var(--text-dim); background: var(--bg3); }
+.vvalue { padding: 10px 16px; font-size: var(--font-size-compact); }
 
 .tree-box {
   background: var(--bg2);
@@ -1054,8 +1122,8 @@ pre.code-block {
 .chk-list { list-style: none; padding: 0; }
 .chk-list li { padding: 6px 0 6px 24px; position: relative; font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
 .chk-list li::before { content: "☐"; position: absolute; left: 0; color: var(--accent); }
-.chk-list li.sub { margin-left: 24px; font-size: var(--font-size-compact); line-height: var(--line-height-small); }
-.chk { line-height: 1.6; }
+.chk-list li.sub { margin-left: 24px; font-size: var(--font-size-small); line-height: var(--line-height-small); }
+.chk { padding: 4px 0; font-size: var(--font-size-small); line-height: 1.6; }
 
 /* ==========================================================================
    S. Workflow
@@ -1089,10 +1157,16 @@ pre.code-block {
   margin: 16px 0;
 }
 
-.variant-list { margin: 12px 0; }
-.variant-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
-.variant-row:last-child { border-bottom: none; }
-.variant-name { font-weight: 700; font-size: var(--font-size-compact); font-family: var(--font-mono); color: var(--accent-dark); flex-shrink: 0; }
+/* Grid (not flex) so the name column shares one width across ALL rows —
+   flex would size each row's name box to its own content independently,
+   leaving badge-bearing rows (co-deck, co-game) out of alignment with the
+   rest. .variant-row is display:contents so its children become direct
+   grid items of .variant-list. */
+.variant-list { display: grid; grid-template-columns: max-content 1fr; column-gap: 12px; margin: 12px 0; }
+.variant-row { display: contents; }
+.variant-row > * { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.variant-row:last-child > * { border-bottom: none; }
+.variant-name { font-weight: 700; font-size: var(--font-size-compact); font-family: var(--font-mono); color: var(--accent-dark); white-space: nowrap; }
 
 /* ==========================================================================
    T. Search & Utilities
@@ -1159,6 +1233,45 @@ pre.code-block {
 .inpage-search-bar .inpage-btn:hover { background: var(--bg3); border-color: var(--accent); color: var(--accent); }
 .inpage-search-bar .match-count { font-size: var(--font-size-label); color: var(--text-dim); white-space: nowrap; }
 
+/* In-page search widget (injected into the sidebar by inpage-search.js) */
+.ip-search { padding: 10px 14px 12px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.ip-search .ip-row { position: relative; display: flex; align-items: center; }
+.ip-search input {
+  width: 100%; padding: 7px 28px 7px 10px;
+  font-size: var(--font-size-small); font-family: var(--font-family);
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--bg); color: var(--text); outline: none;
+  transition: background-color .2s, border-color .2s, color .2s;
+}
+.ip-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--bg3); }
+.ip-search .ip-clear { position: absolute; right: 6px; border: none; background: none; color: var(--text-dim); cursor: pointer; font-size: 16px; line-height: 1; display: none; padding: 2px 4px; }
+.ip-search .ip-count { margin-top: 6px; font-size: var(--font-size-micro); color: var(--text-dim); min-height: 13px; }
+mark.ip-hit { background: var(--bg-note); color: inherit; border-radius: 2px; padding: 0 1px; }
+mark.ip-hit.ip-active { background: var(--bg-warn); outline: 2px solid var(--accent-amber); }
+
+/* Landing-page site search widget (injected by site-search.js) */
+.ss-wrap { margin: 0 0 40px; position: relative; }
+.ss-wrap input {
+  width: 100%; padding: 13px 16px; font-size: var(--font-size-body); font-family: var(--font-family);
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--bg); color: var(--text); outline: none;
+  transition: background-color .2s, border-color .2s, color .2s;
+}
+.ss-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--bg3); }
+.ss-results {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px);
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md); max-height: 62vh; overflow-y: auto; z-index: 30; display: none;
+}
+.ss-results.show { display: block; }
+.ss-item { display: block; padding: 10px 16px; border-bottom: 1px solid var(--border); text-decoration: none; color: var(--text); }
+.ss-item:last-child { border-bottom: none; }
+.ss-item:hover, .ss-item.ss-active { background: var(--bg3); }
+.ss-item .ss-h { font-size: var(--font-size-compact); font-weight: 600; color: var(--accent); font-family: var(--font-mono); }
+.ss-item .ss-p { font-size: var(--font-size-label); color: var(--text-dim); margin-top: 2px; }
+.ss-msg { padding: 14px 16px; color: var(--text-dim); font-size: var(--font-size-small); }
+.ss-hint { margin-top: 8px; font-size: var(--font-size-label); color: var(--text-dim); }
+
 /* Dark mode toggle */
 .dark-mode-toggle {
   position: fixed; top: calc(var(--spacing-unit) * 2); right: calc(var(--spacing-unit) * 2);
@@ -1170,12 +1283,28 @@ pre.code-block {
 .dark-mode-toggle:hover { background: var(--bg3); border-color: var(--accent); }
 
 /* Language switcher */
-.lang-switcher { display: inline-flex; align-items: center; gap: calc(var(--spacing-unit)); margin-left: auto; }
+.lang-switcher {
+  position: fixed;
+  top: calc(var(--spacing-unit) * 2);
+  right: 64px;
+  z-index: 150;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  padding: calc(var(--spacing-unit) * .5) calc(var(--spacing-unit));
+  transition: background-color .2s, border-color .2s;
+}
 .lang-switcher select {
-  padding: calc(var(--spacing-unit)) calc(var(--spacing-unit) * 2);
-  border: 1px solid var(--border); border-radius: var(--radius-sm);
-  font-size: var(--font-size-compact); font-family: var(--font-family);
-  background: var(--bg2); color: var(--text); cursor: pointer;
+  padding: calc(var(--spacing-unit) * .5) calc(var(--spacing-unit) * 2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-small);
+  font-family: var(--font-family);
+  background: var(--bg2);
+  color: var(--text);
+  cursor: pointer;
   transition: background-color .2s, border-color .2s, color .2s;
 }
 .lang-switcher select:focus { outline: none; border-color: var(--accent); }
@@ -1184,10 +1313,12 @@ pre.code-block {
 .video-refs { margin: 28px 0; padding: 16px 20px; background: var(--bg-video); border: 1px solid var(--border-video); border-radius: 8px; }
 .video-refs h3 { font-size: var(--font-size-compact); font-weight: 700; color: var(--accent-dark); margin: 0 0 12px; }
 .video-refs ul { list-style: none; padding: 0; margin: 0; }
-.video-refs li { padding: 6px 0; line-height: var(--line-height-small); }
+.video-refs li { padding: 6px 0; line-height: 1.6; }
 .video-badge { display: inline-block; font-size: var(--font-size-micro); font-weight: 700; padding: 1px 6px; border-radius: 3px; color: var(--text-inverse); vertical-align: middle; margin-right: 6px; }
 .video-badge.en { background: var(--accent); }
 .video-badge.ko { background: var(--accent-green); }
+.video-badge.ja { background: var(--accent-red); }
+.video-badge.es { background: var(--accent-amber); }
 .video-meta { font-size: var(--font-size-label); color: var(--text-dim); }
 
 /* Preview banner (multilingual preview page) */
@@ -1204,35 +1335,187 @@ pre.code-block {
    U. Utilities
    ========================================================================== */
 
-.text-dim { color: var(--text-dim); }
-.fig-caption { font-size: var(--font-size-label); color: var(--text-dim); text-align: center; margin: 8px 0; }
-.flat-list { list-style: none; padding: 0; }
-.flat-list li { padding: 4px 0; }
-.diagram-frame { border: 1px solid var(--border); border-radius: var(--radius-md); padding: calc(var(--spacing-unit) * 2); margin: calc(var(--spacing-unit) * 3) 0; text-align: center; }
-.diagram-frame svg { max-width: 100%; height: auto; }
-.pre-plain { background: none; border: none; padding: 0; font-size: var(--font-size-compact); }
-.cmd-chip--label { font-size: var(--font-size-label); color: var(--text-dim); }
+/* Dim text */
+.text-dim { color: var(--text-dim); font-size: var(--font-size-small); }
+
+/* Figure caption */
+.fig-caption { font-size: var(--font-size-label); color: var(--text-dim); text-align: center; margin-top: 10px; }
+
+/* Flat/unstyled list */
+.flat-list { list-style: none; padding: 0; line-height: 2.2; }
+
+/* SVG / diagram container */
+.diagram-frame { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin: 20px 0 28px; }
+
+/* Plain pre (non-code-block) */
+.pre-plain { font-family: var(--font-mono); font-size: var(--font-size-small); line-height: 1.7; color: var(--text); white-space: pre; }
+
+/* cmd-chip non-link modifier */
+.cmd-chip--label { cursor: default; }
 
 /* ==========================================================================
    V. Responsive
    ========================================================================== */
 
+/* SIDEBAR-DRAWER v1 */
+/* Mobile sidebar drawer. Contract: sidebar pages use
+   `.layout > nav` + `main`; assets/sidebar-toggle.js adds `html.sidebar-js`
+   (before first paint) and the ☰ button + backdrop. Without the script the
+   nav falls back to a bounded block stacked above main. */
+
+/* The toggle and backdrop never show on desktop, even if the script ran. */
+.sidebar-toggle, .sidebar-backdrop { display: none; }
+
+@media (max-width: 900px) {
+  .layout { display: block; }
+  main { padding: 72px 16px 64px; overflow-x: hidden; }
+  .reading { min-width: 0; }
+
+  /* Headings jumped to via hash links must clear the fixed buttons */
+  main h2, main h3, main [id] { scroll-margin-top: 72px; }
+
+  /* Opaque strip behind the fixed controls (☰, language switcher, dark toggle) so scrolled
+     text never runs under them. Keyed on the marker class: pages without the script keep
+     the plain layout. Below the controls (z 150/310), the backdrop (290) and the drawer (300). */
+  html.sidebar-js body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(64px + env(safe-area-inset-top));
+    z-index: 140;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    transition: background-color .2s, border-color .2s;
+  }
+
+  /* main{overflow-x:hidden} must never silently clip content: long tokens wrap, grid/flex
+     children may shrink below their content width, wide schedule tables scroll in their wrapper. */
+  .reading { overflow-wrap: break-word; }
+  .reading code { overflow-wrap: anywhere; }
+  .reading pre code { overflow-wrap: normal; }
+  .compare-col, .col, .level-desc { min-width: 0; }
+  .table-schedule { overflow-x: auto; }
+  /* th/td wrap with overflow-wrap:anywhere, so without a floor the wrapper's narrow width would
+     squeeze the first two columns to one character per line instead of scrolling. */
+  .table-schedule th:nth-child(1), .table-schedule td:nth-child(1) { min-width: 18ch; }
+  .table-schedule th:nth-child(2), .table-schedule td:nth-child(2) { min-width: 24ch; }
+
+  /* No-JS fallback: nav stacked above main, bounded and scrollable */
+  html:not(.sidebar-js) .layout > nav {
+    position: static;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    max-height: 50vh;
+    overflow-y: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Drawer (closed) */
+  html.sidebar-js .layout > nav {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(82vw, 300px);
+    min-width: 0;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 300;
+    padding-top: calc(64px + env(safe-area-inset-top));
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform .2s ease, visibility 0s linear .2s;
+    overscroll-behavior: contain;
+    box-shadow: var(--shadow-md);
+  }
+  /* Drawer (open) */
+  html.sidebar-open .layout > nav {
+    transform: none;
+    visibility: visible;
+    transition: transform .2s ease;
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 290;
+    background: rgb(0 0 0 / .45);
+  }
+  .sidebar-backdrop[hidden] { display: none; }
+
+  .sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: calc(16px + env(safe-area-inset-top));
+    left: calc(12px + env(safe-area-inset-left));
+    width: 44px;
+    height: 44px;
+    z-index: 310;
+    padding: 0;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--text);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: background-color .2s, border-color .2s;
+  }
+  .sidebar-toggle:hover { background: var(--bg3); border-color: var(--accent); }
+  .sidebar-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Scroll lock while the drawer is open */
+  html.sidebar-open, html.sidebar-open body { overflow: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  html.sidebar-js .layout > nav, html.sidebar-open .layout > nav { transition: none; }
+}
+
 @media (max-width: 640px) {
-  main { padding: 40px 18px 60px; }
   .chapter-nav { flex-direction: column; }
   .stat-grid, .compare-grid, .obj-grid { grid-template-columns: 1fr; }
   .grid { grid-template-columns: 1fr; }
-  nav { width: 200px; min-width: 200px; }
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.3rem; }
+  th:first-child { white-space: normal; }
+  /* minmax(0,1fr): a plain 1fr track is minmax(auto,1fr), so a long URL/code token in the value
+     cell would widen the track past the overflow:hidden box and get clipped. */
+  .version-box, .variant-list { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
+  .vvalue, .variant-row > * { min-width: 0; overflow-wrap: anywhere; }
+  .variant-name { white-space: normal; overflow-wrap: anywhere; }
 }
 
 /* ==========================================================================
    W. Print
    ========================================================================== */
 
-footer { font-size: var(--font-size-label); line-height: var(--line-height-label); color: var(--text-dim); }
+footer {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+footer a { color: var(--accent); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
 
 @media print {
-  nav, .dark-mode-toggle, .lang-switcher, .inpage-search-bar, .search-bar { display: none !important; }
+  nav, .dark-mode-toggle, .lang-switcher, .inpage-search-bar, .search-bar,
+  .sidebar-toggle, .sidebar-backdrop { display: none !important; }
+  html.sidebar-js body::before { display: none !important; }
+  html, body { overflow: visible !important; }
   body { margin: 0; padding: 0; max-width: none; }
   main { padding: 0; }
   .reading { max-width: none; }

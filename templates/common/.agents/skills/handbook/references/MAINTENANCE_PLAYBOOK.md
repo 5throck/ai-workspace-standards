@@ -151,3 +151,26 @@ instructor notes in a different order than the teaching sequence. Rules:
 4. Ship: CHANGELOG entry (Added/Changed/Fixed per Keep-a-Changelog) +
    PR. PR body lists the upstream items reflected, the sweep performed,
    and the verification result.
+
+## 7. M-6 Re-vendor assets + toolkit (and the sidebar-drawer migration)
+
+Use when the `handbook` skill's CSS/JS assets or the toolkit scripts changed upstream (for example the
+mobile sidebar drawer). The canonical sources are the skill's `assets/` and `templates/common/scripts/handbook/`;
+**never patch one handbook's copy only** (SKILL.md "Toolkit vendoring").
+
+1. **Assets (byte-for-byte)**: copy `assets/css/handbook-components.css` → `docs/assets/css/`; copy every
+   `assets/js/*.js` of the skill (copy-code, dark-mode-toggle, diagram-zoom, inpage-search, lang-switcher,
+   sidebar-toggle, site-search) → flat `docs/assets/`. Do not touch `docs/assets/search-data.js` (generated).
+2. **Theme (the only legitimately per-project asset)**: regenerate `handbook-variables.css` with the project's
+   pinned theme — `bun run apply-theme` (the `package.json` script must carry `--theme <name>`; an unpinned
+   run re-skins the site with the generator default).
+3. **Toolkit**: re-vendor the shared scripts, `sanitize-strings.ts`, and `migrate-sidebar-drawer.ts` from
+   `templates/common/scripts/handbook/` with the two mechanical rewrites: header path `scripts/handbook/` →
+   `scripts/`, and `../helpers/` → `./`. Leave project-local tooling untouched.
+4. **Sidebar-drawer codemod**: `bun run migrate-sidebar-drawer` inserts
+   `<script src="…/assets/sidebar-toggle.js"></script>` after the components CSS `<link>` of every sidebar
+   page (depth-relative, EOL-preserving). Re-running changes 0 pages; `bun run migrate-sidebar-drawer --check`
+   exits 1 while any sidebar page still lacks the line.
+5. **Verify**: `bun run ci` + `bun run check-structure` (the conditional sidebar-toggle rule) +
+   `diff -r` of `docs/assets/{css,*.js}` against the skill (empty except `search-data.js` and
+   `handbook-variables.css`), then the QUALITY_CHECKLIST "Mobile" block at 360 / 414 / 768 / 901 px.

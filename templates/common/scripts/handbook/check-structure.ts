@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.1
+// @version 1.1.0
 // scripts/handbook/check-structure.ts
 // HTML structure validator — the well-formedness layer of the handbook toolkit.
 // Ported from intro-to-ai-harness/scripts/validate-structure.py (stack-based).
@@ -17,6 +17,9 @@
 //     must be referenced by every page
 //   ⑥ <html lang="..."> attribute present
 //   ⑦ language pair completeness — every `X_<lang>.html` needs its base `X.html`
+//   ⑧ mobile drawer — when assets/sidebar-toggle.js exists, every sidebar page
+//     (`<div class="layout">`) must load it in <head> (a conditional rule: the
+//     script is not on index pages, so ⑤ can never enforce it)
 //
 // Usage:
 //   bun run scripts/handbook/check-structure.ts --docs-dir docs
@@ -62,7 +65,18 @@ const VOID_TAGS = new Set([
 // Closing tags only: "<div>Text" is a normal opening tag, not corruption.
 const STRAY_AFTER_CLOSE_RE = /<\/(?:div|table|thead|tbody|article|main|ul|ol)[^>]*>[a-zA-Z]/g;
 
-const KNOWN_SCRIPTS = ["dark-mode-toggle.js", "lang-switcher.js", "inpage-search.js", "site-search.js"];
+const KNOWN_SCRIPTS = [
+  "dark-mode-toggle.js",
+  "lang-switcher.js",
+  "inpage-search.js",
+  "site-search.js",
+  "sidebar-toggle.js",
+  "diagram-zoom.js",
+];
+
+const SIDEBAR_TOGGLE = "sidebar-toggle.js";
+// A sidebar page: a <div> whose class list contains the `layout` token.
+const LAYOUT_RE = /<div\b[^>]*\bclass="(?:[^"]*\s)?layout(?:\s[^"]*)?"/;
 
 function countNewlines(s: string): number {
   let n = 0;
@@ -213,7 +227,12 @@ function filesInAssets(docsDir: string): string[] {
 }
 
 /** Validate one HTML file. Returns list of issue strings (empty = clean). */
-function checkFile(relPath: string, content: string, requiredScripts: string[]): StructureError[] {
+function checkFile(
+  relPath: string,
+  content: string,
+  requiredScripts: string[],
+  requireSidebarToggle: boolean,
+): StructureError[] {
   const issues: StructureError[] = [];
 
   const preOpen = (content.match(/<pre[^>]*>/g) || []).length;
@@ -265,6 +284,18 @@ function checkFile(relPath: string, content: string, requiredScripts: string[]):
     issues.push({ file: relPath, line: 0, detail: "missing lang attribute" });
   }
 
+  // Conditional rule ⑧: the drawer script must be in <head> of every sidebar page.
+  if (requireSidebarToggle && LAYOUT_RE.test(content)) {
+    const head = content.match(/<head[\s>][\s\S]*?<\/head>/i);
+    if (!head || !head[0].includes(SIDEBAR_TOGGLE)) {
+      issues.push({
+        file: relPath,
+        line: 0,
+        detail: `sidebar page (div.layout) must load ${SIDEBAR_TOGGLE} in <head> (run migrate-sidebar-drawer.ts)`,
+      });
+    }
+  }
+
   return issues;
 }
 
@@ -278,7 +309,9 @@ export function checkStructure(docsDir?: string): StructureError[] {
   // A known script present in assets/ is "required" only if every page
   // references it (site chrome). This adapts to each handbook's convention
   // (e.g. some use site-search.js, others inpage-search.js).
-  const presentScripts = filesInAssets(dir).filter((f) => KNOWN_SCRIPTS.includes(f));
+  const assetScripts = filesInAssets(dir);
+  const presentScripts = assetScripts.filter((f) => KNOWN_SCRIPTS.includes(f));
+  const requireSidebarToggle = assetScripts.includes(SIDEBAR_TOGGLE);
   const requiredScripts = presentScripts.filter((script) => {
     const withScript = files.filter((abs) => readFileSync(abs, "utf-8").includes(script)).length;
     return withScript === files.length;
@@ -286,7 +319,7 @@ export function checkStructure(docsDir?: string): StructureError[] {
 
   for (let i = 0; i < files.length; i++) {
     const content = readFileSync(files[i], "utf-8");
-    all.push(...checkFile(relFiles[i], content, requiredScripts));
+    all.push(...checkFile(relFiles[i], content, requiredScripts, requireSidebarToggle));
   }
 
   // Language pair completeness: a `X_<lang>.html` is an orphan only if it has

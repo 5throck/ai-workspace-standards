@@ -58,9 +58,9 @@ bun scripts/scaffold-handbook.ts --project . --output handbook --lang ko \
 
 This copies:
 - HTML templates → `handbook/docs/`
-- CSS/JS assets → `handbook/docs/assets/`
-- Validation scripts → `handbook/scripts/` (including `deploy-handbook.ts`)
-- `package.json` with npm scripts (including `deploy`, wired to `deploy-handbook.ts`)
+- CSS → `handbook/docs/assets/css/`; the 7 JS assets (`copy-code`, `dark-mode-toggle`, `diagram-zoom`, `inpage-search`, `lang-switcher`, `sidebar-toggle`, `site-search`) → flat `handbook/docs/assets/*.js` (`search-data.js` is generated later, never vendored)
+- Validation scripts → `handbook/scripts/` (including `deploy-handbook.ts` and `migrate-sidebar-drawer.ts`), plus the vendored `scripts/sanitize-strings.ts` helper (the scaffold rewrites the checks' `../helpers/` import to `./`)
+- `package.json` with npm scripts (including `ci` = the exact CI check chain, `apply-theme` pinned to `--theme <chosen>`, and `deploy`, wired to `deploy-handbook.ts`)
 - CI workflow → `handbook/.github/workflows/`
 - `README.md` + `README_ko.md` + `LICENSE` (CC BY-NC-SA 4.0), auto-generated from `--title`/`--description`/`--repo`/`--chapters`
 
@@ -86,9 +86,36 @@ Dispatch `handbook-writer` agent to:
 2. **Write chapter HTML** — each chapter as a separate HTML file following the chapter template
 3. **Follow AUTHORING_GUIDELINES.md** — all sections including §22 (Dark Mode) and §23 (Multi-Language)
 
+### Page Contract (sidebar pages)
+
+Every chapter / manual / examples / quiz / overview / guide page follows the same shell (the 8 `templates/*.html` already do):
+
+```html
+<head>
+  …
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <link rel="stylesheet" href="../assets/css/handbook-variables.css">
+  <link rel="stylesheet" href="../assets/css/handbook-components.css">
+  <script src="../assets/sidebar-toggle.js"></script>   <!-- right after the components CSS, no defer -->
+</head>
+<body>
+<div class="layout">
+  <nav> <a class="nav-home">…</a> <div class="nav-title">…</div> <div class="nav-section">…</div> <a href="#id">…</a> </nav>
+  <main><article class="reading"> … <div class="chapter-nav">…</div> <footer>…</footer> </article></main>
+</div>
+<script src="../assets/inpage-search.js" defer></script> <!-- + copy-code, dark-mode-toggle, lang-switcher -->
+</body>
+```
+
+- Asset paths are **depth-relative** (`assets/` at the docs root, `../assets/` one level down) and flat: `docs/assets/*.js`, `docs/assets/css/*.css`.
+- Exactly one sidebar, as `.layout > nav` (the mobile drawer selector). Prev/next live in `div.chapter-nav`, never `<nav>`.
+- Index pages use `div.wrap` (no sidebar) and do **not** load `sidebar-toggle.js`.
+- No inline `<style>` / `<script>` (CSP `script-src 'self'`).
+- Mobile: at ≤900px the sidebar is an off-canvas drawer (☰ button, backdrop, Esc / link / backdrop close, focus trap). Without `sidebar-toggle.js` the CSS falls back to a bounded stacked nav, so a missed page stays usable. Adding the script line to existing pages: `bun run migrate-sidebar-drawer` (idempotent; `--check` for CI).
+
 ### Section Types
 Reference `SECTION_TYPES.md` for the 6 available types:
-- **Manual** — 2-column reference documentation
+- **Manual** — reference documentation (sidebar section-anchor TOC)
 - **Chapter** — narrative content (720px max-width)
 - **Examples** — practice exercises with A/B platform split
 - **Quiz** — Q&A with model answers and rubrics
@@ -212,7 +239,7 @@ Handbooks that inline `copyCode()` per page can extract the shared implementatio
 bun run extract-copycode   # positional docs root: bun scripts/extract-copycode.ts docs
 ```
 
-This replaces inline `copyCode()` definitions with a `<script src="assets/copy-code.js">` reference, keeping one canonical implementation across the site.
+This replaces inline `copyCode()` definitions with a `<script src="assets/copy-code.js">` reference, keeping one canonical implementation across the site. (The scaffold already vendors `copy-code.js`; the templates reference it.)
 
 ### Step 4: Meta Tags
 Ensure each HTML file has:

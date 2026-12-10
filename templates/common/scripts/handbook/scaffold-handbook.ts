@@ -1,10 +1,16 @@
 #!/usr/bin/env bun
-// @version 1.3.1
+// @version 1.4.0
 // scripts/handbook/scaffold-handbook.ts
 // Generates handbook project scaffold from skill templates + assets.
 // Copies template HTML, CSS, JS, scripts, and examples into a new project.
+//
+// Asset layout: JS lives FLAT in docs/assets/*.js (the layout every toolkit
+// script assumes); the skill keeps its source copies in assets/js/.
+// Vendoring: the checks that import ../helpers/sanitize-strings.ts are copied
+// flat into scripts/, so the helper is vendored next to them and the imports
+// are rewritten to ./sanitize-strings.ts (a fresh scaffold must pass `bun run ci`).
 
-import { copyFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { join, resolve, relative } from "node:path";
 
 const args = process.argv.slice(2);
@@ -19,6 +25,7 @@ const outputDir = getArg("--output", "handbook");
 const lang = getArg("--lang", "ko");
 const title = getArg("--title", "Handbook");
 const description = getArg("--description", "");
+const theme = getArg("--theme", "azure");
 const repo = getArg("--repo", "");
 const chaptersArg = getArg("--chapters", "");
 
@@ -29,7 +36,8 @@ const assetsDir = join(docsDir, "assets");
 
 // Locate skill templates relative to this script
 const thisDir = import.meta.dirname || ".";
-const skillRoot = join(thisDir, "..", "..", "..", "skills", "handbook");
+// scripts/handbook/ -> <root>/skills/handbook (same depth in templates/common and in a delivered project)
+const skillRoot = join(thisDir, "..", "..", "skills", "handbook");
 
 const TEMPLATE_FILES: { src: string; dest: string }[] = [
   // HTML templates
@@ -44,10 +52,13 @@ const TEMPLATE_FILES: { src: string; dest: string }[] = [
   // Assets
   { src: "assets/css/handbook-variables.css", dest: "assets/css/handbook-variables.css" },
   { src: "assets/css/handbook-components.css", dest: "assets/css/handbook-components.css" },
-  { src: "assets/js/site-search.js", dest: "assets/js/site-search.js" },
-  { src: "assets/js/inpage-search.js", dest: "assets/js/inpage-search.js" },
-  { src: "assets/js/dark-mode-toggle.js", dest: "assets/js/dark-mode-toggle.js" },
-  { src: "assets/js/lang-switcher.js", dest: "assets/js/lang-switcher.js" },
+  { src: "assets/js/site-search.js", dest: "assets/site-search.js" },
+  { src: "assets/js/inpage-search.js", dest: "assets/inpage-search.js" },
+  { src: "assets/js/dark-mode-toggle.js", dest: "assets/dark-mode-toggle.js" },
+  { src: "assets/js/lang-switcher.js", dest: "assets/lang-switcher.js" },
+  { src: "assets/js/copy-code.js", dest: "assets/copy-code.js" },
+  { src: "assets/js/diagram-zoom.js", dest: "assets/diagram-zoom.js" },
+  { src: "assets/js/sidebar-toggle.js", dest: "assets/sidebar-toggle.js" },
   // Static files
   { src: "templates/.gitignore", dest: ".gitignore" },
   { src: "templates/.nojekyll", dest: ".nojekyll" },
@@ -69,6 +80,7 @@ const SCRIPT_FILES: { src: string; dest: string }[] = [
   { src: "check-tables.ts", dest: "check-tables.ts" },
   { src: "check-generated-content.ts", dest: "check-generated-content.ts" },
   { src: "extract-copycode.ts", dest: "extract-copycode.ts" },
+  { src: "migrate-sidebar-drawer.ts", dest: "migrate-sidebar-drawer.ts" },
   { src: "update-footers.ts", dest: "update-footers.ts" },
   { src: "nav-utils.ts", dest: "nav-utils.ts" },
   { src: "scaffold-handbook.ts", dest: "scaffold-handbook.ts" },
@@ -106,7 +118,6 @@ ensureDir(docsDir);
 ensureDir(join(docsDir, "chapters"));
 ensureDir(assetsDir);
 ensureDir(join(assetsDir, "css"));
-ensureDir(join(assetsDir, "js"));
 ensureDir(join(assetsDir, "images"));
 ensureDir(join(assetsDir, "icons"));
 ensureDir(scriptsDir);
@@ -129,6 +140,19 @@ for (const t of SCRIPT_FILES) {
   copyFile(src, dest);
 }
 
+// Vendor the shared helper next to the flat-copied scripts and rewrite their imports.
+// The pattern is a regex (not a string literal) so this file never rewrites itself.
+const SANITIZE_IMPORT_RE = /(from\s+")\.\.\/helpers\/(sanitize-strings\.ts")/g;
+const sanitizeSrc = join(scriptsSourceDir, "..", "helpers", "sanitize-strings.ts");
+copyFile(sanitizeSrc, join(scriptsDir, "sanitize-strings.ts"));
+for (const t of SCRIPT_FILES) {
+  const dest = join(scriptsDir, t.dest);
+  if (!existsSync(dest)) continue;
+  const text = readFileSync(dest, "utf-8");
+  const rewritten = text.replace(SANITIZE_IMPORT_RE, "$1./$2");
+  if (rewritten !== text) writeFileSync(dest, rewritten);
+}
+
 // Create package.json
 const packageJson = {
   name: "handbook",
@@ -144,13 +168,19 @@ const packageJson = {
     "build-search-index": `bun run scripts/build-search-index.ts --docs-dir docs`,
     "extract-copycode": `bun run scripts/extract-copycode.ts docs`,
     "check-structure": `bun run scripts/check-structure.ts --docs-dir docs`,
+    "check-symmetry": `bun run scripts/check-symmetry.ts --docs-dir docs`,
+    "check-links": `bun run scripts/check-links.ts --docs-dir docs`,
+    "check-labels": `bun run scripts/check-labels.ts --docs-dir docs`,
+    "check-search": `bun run scripts/check-search.ts --docs-dir docs`,
+    "migrate-sidebar-drawer": `bun run scripts/migrate-sidebar-drawer.ts --docs-dir docs`,
     "check-tables": `bun run scripts/check-tables.ts --docs-dir docs`,
     "check-generated-content": `bun run scripts/check-generated-content.ts --docs-dir docs`,
     "update-footers": `bun run scripts/update-footers.ts --docs-dir docs`,
     "check-authoring": `bun run scripts/check-authoring.ts --project . --lang ${lang}`,
     "check-i18n": `bun run scripts/check-i18n-parity.ts --docs-dir docs`,
-    "apply-theme": `bun run scripts/apply-handbook-theme.ts --project . --theme azure`,
+    "apply-theme": `bun run scripts/apply-handbook-theme.ts --project . --theme ${theme}`,
     "handbook-doctor": `bun run scripts/handbook-doctor.ts --project .`,
+    ci: "bun run validate-handbook && bun run check-symmetry && bun run check-links && bun run check-labels && bun run check-authoring && bun run handbook-doctor && bun run check-a11y && bun run check-spell && bun run check-lint && bun run check-generated-content && bun run check-external-links && bun run check-search",
     scaffold: `bun run scripts/scaffold-handbook.ts --project . --output handbook --lang ${lang}`,
     deploy: `bun run scripts/deploy-handbook.ts --project . --output handbook`,
   },
@@ -332,7 +362,7 @@ console.log(`   📄 ${readmeNames.join(", ")}, LICENSE — Auto-generated proje
 console.log(`\n   Next steps:`);
 console.log(`   1. cd ${outputDir}`);
 console.log(`   2. bun install`);
-console.log(`   3. bun run apply-theme --theme azure`);
+console.log(`   3. bun run apply-theme   # pinned to --theme ${theme} in package.json`);
 console.log(`   4. Edit docs/chapters/ to add content`);
 console.log(`   5. bun run validate-handbook   # structure + nav + tables in one command`);
 console.log(`   6. bun run deploy --repo {owner}/{name}   # deploy to GitHub Pages`);

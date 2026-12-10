@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
-// @version 1.0.1
+// @version 1.1.0
 // scripts/handbook/handbook-doctor.ts
 // Enhanced static analyzer for handbook HTML files.
-// 13 checks: nav, broken links, dark palette, lang pair, visual, Course Overview,
+// 14 checks: nav, broken links, dark palette, lang pair, visual, Course Overview,
 // Instructor Guide, unused assets, duplicate IDs, hardcoded colors, empty title/h1,
-// cross-language content parity.
+// cross-language content parity, mobile sidebar-drawer CSS marker.
 
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, relative, resolve, dirname } from "node:path";
@@ -336,6 +336,22 @@ for (const issue of checkI18nParity()) {
     check: "i18n-parity",
     detail: `[${issue.type}] ${issue.detail}`,
     severity: issue.severity === "fail" ? "error" : "warn",
+  });
+}
+
+// --- Check 14: Mobile sidebar drawer CSS ---
+// Sidebar pages (div.layout) rely on the SIDEBAR-DRAWER block of
+// handbook-components.css for their <=900px layout; a stale components file
+// without the block leaves phones with the old fixed-width sidebar.
+const DRAWER_MARKER = "/* SIDEBAR-DRAWER v1 */";
+const componentsCss = join(assetsDir, "css", "handbook-components.css");
+const hasSidebarPages = htmlFiles.some((f) => /<div\b[^>]*\bclass="(?:[^"]*\s)?layout(?:\s[^"]*)?"/.test(readHtml(f)));
+if (hasSidebarPages && existsSync(componentsCss) && !readFileSync(componentsCss, "utf-8").includes(DRAWER_MARKER)) {
+  allIssues.push({
+    file: "assets/css/handbook-components.css",
+    check: "sidebar-drawer-css",
+    detail: `Missing ${DRAWER_MARKER} block — re-vendor handbook-components.css from the handbook skill`,
+    severity: "error",
   });
 }
 
