@@ -1,0 +1,25 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build
+        id: build
+        env:
+          TARGET: dist
+        run: |
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          mkdir -p "$TARGET"
+      - name: Show
+        run: echo "${{ steps.build.outputs.target }}"

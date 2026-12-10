@@ -67,6 +67,9 @@ ADR-0105), the unified runner's sanctioned-repairs list
 runner's execution-surface allowlist (`runner-exec-allowlist.json` — L0-only
 registry consumed by `scripts/verify-prompt-integrity.ts --exec-closure`,
 design 2026-11-20-runner-hardening-integrity, T-20261120-002), the
+shrink-only actionlint workflow-lint baseline (`workflow-lint-baseline.json` —
+L0-only registry read by `scripts/workflow-lint.ts`, design
+2026-12-10-actionlint-workflow-lint-design), the
 auto-emitted skill-graph history dashboard (`skill-graph-history.html` —
 generated artifact, regenerated in place after every
 `scripts/skill-graph-fleet-report.ts` run; never hand-edited), the

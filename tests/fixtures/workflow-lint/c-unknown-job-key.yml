@@ -1,0 +1,8 @@
+name: CI
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    bogus-job-key: 1
+    steps:
+      - run: echo hi
