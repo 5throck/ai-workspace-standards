@@ -203,7 +203,7 @@
 | `common/decision-record` | common | 1.2.0 | — | — | common/evidence-ledger (composes_with), root/documentation-writing (composes_with) | — | — |
 | `common/evidence-ledger` | common | 1.2.0 | — | — | common/decision-record (composes_with), root/documentation-writing (follows), root/research-analysis (follows) | — | — |
 | `common/gateguard` | common | 1.0.2 | common/automation-engineer | — | — | — | — |
-| `common/handbook` | common | 0.6.2 | co-deck/handbook-reviewer, co-deck/handbook-writer | — | — | — | — |
+| `common/handbook` | common | 0.7.0 | co-deck/handbook-reviewer, co-deck/handbook-writer | — | — | — | — |
 | `common/handbook-sync-audit` | common | 1.0.5 | — | — | — | — | — |
 | `common/i18n-audit` | common | 1.0.2 | common/i18n-specialist | — | — | — | — |
 | `common/i18n-formatting` | common | 1.0.1 | common/i18n-specialist | — | — | — | — |
@@ -1052,7 +1052,7 @@ Inferred from procedure steps that cite the skill and are owned via `step_by_age
 
 ## Skill Usage (E3)
 
-Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-10), window 90 days. Skill nodes with usage: 7.
+Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-11), window 90 days. Skill nodes with usage: 7.
 
 - **used-but-unlinked** (usage > 0, no `used_by`) (5): co-safety/sync, common/decision-record, root/gateguard, root/sync, root/trail
 - **unused** (0 sessions in 90 days) (246): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/fiori-rap-dev, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/investment-feasibility-review, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design, co-deck/html-build … and 206 more
