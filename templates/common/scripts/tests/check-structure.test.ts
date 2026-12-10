@@ -1,4 +1,4 @@
-// @version 1.0.1
+// @version 1.1.0
 import { describe, expect, test, beforeEach, afterEach } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -101,5 +101,47 @@ describe("check-structure.ts", () => {
     writeHtml("index.html", CLEAN.replace('<button type="button" class="copy-btn">복사</button>', ""));
     const errors = checkStructure(join(tmpDir, "docs"));
     expect(errors.some((e) => e.detail.includes("copy-btn count"))).toBe(true);
+  });
+
+  // Conditional rule ⑧ — the drawer script must be in <head> of every sidebar page
+  // once assets/sidebar-toggle.js exists (index pages are exempt, so the generic
+  // "present on every page" rule can never enforce it).
+  describe("sidebar-toggle.js conditional rule", () => {
+    const WITH_SCRIPT = CLEAN.replace(
+      "<head><title>Test</title></head>",
+      '<head><title>Test</title><script src="assets/sidebar-toggle.js"></script></head>',
+    );
+    const INDEX_PAGE = '<!DOCTYPE html>\n<html lang="ko">\n<head><title>Home</title></head>\n<body><div class="wrap"></div></body>\n</html>';
+
+    function addToggleAsset(): void {
+      mkdirSync(join(tmpDir, "docs", "assets"), { recursive: true });
+      writeFileSync(join(tmpDir, "docs", "assets", "sidebar-toggle.js"), "/* stub */", "utf-8");
+    }
+
+    test("sidebar page without the script fails when the asset exists", () => {
+      addToggleAsset();
+      writeHtml("a.html", CLEAN);
+      const errors = checkStructure(join(tmpDir, "docs"));
+      expect(errors.some((e) => e.file === "a.html" && e.detail.includes("sidebar-toggle.js"))).toBe(true);
+    });
+
+    test("script outside <head> does not satisfy the rule", () => {
+      addToggleAsset();
+      writeHtml("a.html", CLEAN.replace("</body>", '<script src="assets/sidebar-toggle.js"></script></body>'));
+      const errors = checkStructure(join(tmpDir, "docs"));
+      expect(errors.some((e) => e.file === "a.html" && e.detail.includes("in <head>"))).toBe(true);
+    });
+
+    test("sidebar page with the script in <head> passes; index page is exempt", () => {
+      addToggleAsset();
+      writeHtml("a.html", WITH_SCRIPT);
+      writeHtml("index.html", INDEX_PAGE);
+      expect(checkStructure(join(tmpDir, "docs"))).toEqual([]);
+    });
+
+    test("rule is inert when the asset does not exist", () => {
+      writeHtml("a.html", CLEAN);
+      expect(checkStructure(join(tmpDir, "docs"))).toEqual([]);
+    });
   });
 });

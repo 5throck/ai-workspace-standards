@@ -36,7 +36,7 @@
 
 - **Why**: Reviewer feedback — *"For the hands-on exercises too, break the steps down very specifically so that after copying and pasting, they can run right away."*
 - **How to apply**:
-  - Add a **"Copy" button** to each code box using the shared `assets/js/copy-code.js` module. Do not invent separate per-purpose helpers — the canonical implementation handles all cases uniformly.
+  - Add a **"Copy" button** to each code box using the shared `assets/copy-code.js` module (`docs/assets/`, flat; the skill keeps its source copy in `assets/js/`). Do not invent separate per-purpose helpers — the canonical implementation handles all cases uniformly.
   - Button markup is exactly: `<button class="copy-btn" aria-label="Copy code">Copy</button>` placed inside the code container (as in `templates/examples.html`). No attributes beyond the class are required — the shared script wires clicks via document-level `.copy-btn` delegation.
   - The implementation extracts code from the button's context: single-target boxes (a `<pre>` block, or a `.prompt-box` with exactly one `<code>` child) resolve via `previousElementSibling` or parent `pre`; multi-line `.prompt-box` boxes authored as separate `<code>` siblings joined by `<br>` are joined with `\n` by the `codes.length > 1` branch.
   - Feedback labels are localized via `COPY_LABELS` keyed on `<html lang>`; the button's initial text stays "Copy" in all languages, only the temporary feedback message localizes. No inline handlers or per-page scripts needed.
@@ -191,8 +191,8 @@ Exception: Reference/procedure documents such as glossaries, FAQs, and installat
 - **No external image dependencies** — create all visual aids as inline SVG or CSS/HTML.
 - **Dark mode compatible** — use CSS custom properties (`var(--text)`, `var(--border)`, etc.) or neutral colors.
 - **Responsive** — set `viewBox` on SVG and use `width="100%"` so they scale with the window.
-- **Consistent wrapper style** — all SVG containers use the same wrapper:
-  `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;margin:20px 0 28px;">`
+- **Consistent wrapper style** — all SVG containers use the same wrapper: `<div class="diagram-frame">` (background `--bg2`, 1px `--border`, `--radius-lg`, 20px padding; no inline style needed).
+- **Large diagrams (zoom contract)** — an SVG that is hard to read at phone width gets an in-page zoom: wrap it as `<div class="zoom-wrap" data-zoom><svg viewBox="…">…</svg></div>` and load `<script src="…/assets/diagram-zoom.js"></script>` on that page. The script wraps the SVG in a scrollable viewport and injects `+`, `−`, `1:1` buttons (labels keyed on `<html lang>`: ko/en/ja/es); the zoom range is 100–400%. Without JS the SVG simply scales to the page width. Keep `width="100%"` + `viewBox` on the SVG so the unzoomed state fits a 360px screen.
 - **Text size** — use 11–13px (`font-size`) for text inside SVG; make labels bold.
 - **Fonts** — inline SVG text inherits the page font (`font-family: inherit`, the default), so Japanese pages get Meiryo via `--font-family`. Standalone `.svg` files used via `<img>` cannot inherit: set `font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Meiryo, 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif"` on the root `<svg>`. Meiryo glyphs are wider; leave generous text-box slack in Japanese diagrams.
 - **Color palette** (maintain consistency):
@@ -309,6 +309,13 @@ When placing a badge, title, and description side by side inside `.level-header`
 - **How to apply**:
   - Skip-map / comparison tables where a later column is a sentence-length recommendation or explanation should use a bare `<table>` (no wrapper div) — the base `table` rule (`table-layout: auto`, normal wrapping) already renders it correctly.
   - Reserve `.table-schedule` for tables shaped like the time-allocation tables in the Lecture Guide (§20): short category labels, short duration/format values.
+
+### 11-5. `.table-plan` — PM Execution Plan Table
+
+**Rule**: Render the PM execution plan (`# | Task | Agent | Tier | Model | Spec`, AGENTS.md §5.1 Standard Execution Plan Template) as `<div class="table-plan"><table>…</table></div>`. Do not hand-roll widths and do not use it for any other table shape.
+
+- **Why**: The Task column routinely holds a long inline `<code>` command that dominates `table-layout: auto`. `.table-plan` switches that one table to a fixed layout with `ch`-based column budgets (each column is sized to its real longest value plus cell padding), and the wrapper scrolls horizontally instead of shrinking below the sum of the columns (so it stays readable on phones).
+- **How to apply**: Keep exactly the six columns in that order; put long commands in `<code>` inside the Task cell (`.table-plan td code` wraps with `word-break: break-word`).
 
 ---
 
@@ -789,8 +796,8 @@ When one side is modified, the other must always be synchronized.
 
 Every chapter HTML file must include the following navigation elements:
 
-- **Sidebar (nav)**: Fixed on the left. Contains links to sections (`#id`) within the chapter and a "Handbook Home" link.
-- **Chapter navigation (chapter-nav)**: Place `&larr; Previous Chapter | Next Chapter &rarr;` links at the bottom of the chapter.
+- **Sidebar (nav)**: Fixed on the left (a `<nav>` that is a direct child of `div.layout`, with a `.nav-home` "Handbook Home" link, `.nav-title`, and `#id` section links). At ≤900px it becomes an off-canvas drawer opened by a ☰ button — this needs `<script src="…/assets/sidebar-toggle.js"></script>` in `<head>` right after the `handbook-components.css` link, **without** `defer` (depth-relative: `assets/` at the docs root, `../assets/` one level down). Index pages (`div.wrap`, no sidebar) do not load it. Use `bun run migrate-sidebar-drawer` to add the line to existing pages; `check-structure` fails a sidebar page that lacks it.
+- **Chapter navigation (chapter-nav)**: Place `&larr; Previous Chapter | Next Chapter &rarr;` links at the bottom of the chapter, inside `<div class="chapter-nav">` (never a `<nav>` element — the drawer targets `.layout > nav`, and the nav checkers parse the `div` form).
 - **Chapters with A/B splits**: Apply the 3-link branch navigation or 2-link chain navigation per §18.
 
 ### 21-2. Index Page (index.html)
@@ -1027,6 +1034,7 @@ After completing the draft, verify each item below one by one.
 
 - [ ] §1: Do concept explanations include analogies/reasons?
 - [ ] §2: Do all code boxes have "Copy" buttons, and does one step = one action?
+- [ ] §21-1: Does every sidebar page load `sidebar-toggle.js` in `<head>` (and is `chapter-nav` a `div`)? Large diagrams wrapped in `data-zoom` (§10-2)?
 - [ ] §3: Are role definitions written first as tool-neutral `AGENTS.md` specs?
 - [ ] §4: Do numbers/classifications/names match official sources? (research if necessary)
 - [ ] §5: Are there any expressions that lock descriptions to a single organizational scale?

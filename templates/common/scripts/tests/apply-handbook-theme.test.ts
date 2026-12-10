@@ -1,4 +1,4 @@
-// @version 1.0.2
+// @version 1.1.0
 import { describe, expect, test, beforeEach, afterEach } from "bun:test";
 import { existsSync, readFileSync, rmSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -180,5 +180,16 @@ describe("apply-handbook-theme.ts", () => {
       exitCode = e.status ?? 1;
     }
     expect(exitCode).not.toBe(0);
+  });
+
+  test("every theme defines --badge-red-border in light and dark, and Noto Sans JP in the base font stack", () => {
+    for (const theme of ["azure", "graphite", "teal", "amber", "indigo", "native"]) {
+      execSync(`bun run ${SCRIPT} --project ${tmpDir} --theme ${theme}`, { stdio: "pipe" });
+      const css = readFileSync(join(tmpDir, "docs", "assets", "css", "handbook-variables.css"), "utf-8");
+      const [light, dark] = css.split(/\n\.dark \{/);
+      expect(light, `${theme} light`).toContain("--badge-red-border:");
+      expect(dark, `${theme} dark`).toContain("--badge-red-border:");
+      expect(light, `${theme} font`).toMatch(/--font-family: [^;]*'Noto Sans KR', 'Noto Sans JP'/);
+    }
   });
 });

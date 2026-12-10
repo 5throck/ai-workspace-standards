@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0
 // scripts/handbook/apply-handbook-theme.ts
 // CSS theme applicator for handbooks.
 // Built-in themes define :root (light) + .dark (manual toggle via dark-mode-toggle.js).
@@ -35,7 +35,7 @@ const SHARED: Record<string, string> = {
   "--wrap-width": "880px",
   "--spacing-unit": "8px",
   "--font-family":
-    "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', Roboto, 'Helvetica Neue', Arial, sans-serif",
+    "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', 'Noto Sans JP', Roboto, 'Helvetica Neue', Arial, sans-serif",
   "--font-mono":
     "'SFMono-Regular', 'Cascadia Code', 'Fira Code', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace",
   "--font-size-body": "15px",
@@ -70,7 +70,7 @@ function allBadgeVars(
   orange: [string, string, string],
   indigo: [string, string, string],
   violet: [string, string, string],
-  red: [string, string],
+  red: [string, string, string],
   lab: [string, string, string],
 ): Record<string, string> {
   return {
@@ -97,6 +97,7 @@ function allBadgeVars(
     "--badge-violet-border": violet[2],
     "--badge-red-bg": red[0],
     "--badge-red-fg": red[1],
+    "--badge-red-border": red[2],
     "--badge-lab-bg": lab[0],
     "--badge-lab-fg": lab[1],
     "--badge-lab-border": lab[2],
@@ -112,7 +113,7 @@ const BL = {
   orange: badgeVars("#fff3e0", "#e65100", "#ffcc80"),
   indigo: badgeVars("#e3f2fd", "#0d47a1", "#90caf9"),
   violet: badgeVars("#f3e5f5", "#6a1b9a", "#ce93d8"),
-  red: ["#ffebe9", "#cf222e"] as [string, string],
+  red: badgeVars("#ffebe9", "#cf222e", "#ffb3ad"),
   lab: badgeVars("#e8f5e9", "#2e7d32", "#a5d6a7"),
 };
 const BD = {
@@ -123,7 +124,7 @@ const BD = {
   orange: badgeVars("#3b2000", "#f0883e", "#8b6914"),
   indigo: badgeVars("#0d2240", "#58a6ff", "#388bfd"),
   violet: badgeVars("#2d1539", "#bc8cff", "#8b949e"),
-  red: ["#490202", "#f85149"] as [string, string],
+  red: badgeVars("#490202", "#f85149", "#6e2a2a"),
   lab: badgeVars("#0f5323", "#3fb950", "#238636"),
 };
 const NL = {
@@ -134,7 +135,7 @@ const NL = {
   orange: badgeVars("#ffe0cc", "#bf4b00", "#ffad80"),
   indigo: badgeVars("#ddecff", "#0969da", "#8ec8ff"),
   violet: badgeVars("#ffe0f5", "#8250df", "#daa0e0"),
-  red: ["#ffebe9", "#d1242f"] as [string, string],
+  red: badgeVars("#ffebe9", "#d1242f", "#ffb3ad"),
   lab: badgeVars("#dff0df", "#116329", "#a8d8a8"),
 };
 const ND = {
@@ -145,7 +146,7 @@ const ND = {
   orange: badgeVars("#3d1a00", "#f0883e", "#6e3c1a"),
   indigo: badgeVars("#0c2d5a", "#58a6ff", "#1f6feb"),
   violet: badgeVars("#2d1045", "#bc8cff", "#6e40c9"),
-  red: ["#3d0a0a", "#f85149"] as [string, string],
+  red: badgeVars("#3d0a0a", "#f85149", "#6e2a2a"),
   lab: badgeVars("#0a2e14", "#2ea44f", "#1a5c2e"),
 };
 

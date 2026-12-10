@@ -8954,8 +8954,8 @@
       "name": "handbook",
       "scope": "common",
       "capability": "handbook",
-      "content_hash": "a4891293c4fc4ba5",
-      "version": "0.6.2",
+      "content_hash": "6f6f2beafa7d8f10",
+      "version": "0.7.0",
       "mirrors": [
         "templates/common/skills/handbook/SKILL.md"
       ]

@@ -46,7 +46,7 @@ bun scripts/validate-nav.ts --docs-dir path/to/docs
 | 10 | Instructor Guide | §20 | instructor-guide.html has required sections |
 | 11 | No private-repo refs | §4a | No `git clone`/link/citation points at a private repository |
 
-### handbook-doctor (12 checks)
+### handbook-doctor (14 checks)
 
 | # | Check | Severity | Description |
 |---|-------|----------|-------------|
@@ -264,6 +264,23 @@ If examples fail, the check exits with code 1 and blocks the PR.
 - [ ] §15-1 Last chapter has "Next Steps" section
 - [ ] §20 Instructor Guide has all 6 required sections
 - [ ] §20-4 Instructor Guide matches Course Overview (schedule, order, timing)
+
+### Mobile (sidebar drawer, `handbook-components.css` SIDEBAR-DRAWER v1)
+
+Run on one sidebar page of each kind (chapter with `#` anchors, a page with `.table-plan`, a page with `data-zoom`) and one index page, at 360 / 414 / 768 / 901 px. Automated guards: `check-structure` (script in `<head>` of every sidebar page), `handbook-doctor` check 14 (CSS marker), `migrate-sidebar-drawer --check`.
+
+- [ ] No horizontal page scroll (`document.documentElement.scrollWidth <= innerWidth`) at 360 / 414 / 768 / 901
+- [ ] Reading column ≥ viewport − 32px at ≤900px
+- [ ] ☰ visible top-left at ≤900px with no overlap of the language switcher or dark-mode toggle; hidden at ≥901px
+- [ ] Drawer opens with width `min(82vw, 300px)`, backdrop visible, page behind does not scroll
+- [ ] Drawer closes via backdrop, `Esc`, nav link, and ☰; focus returns to ☰ (not after a link click)
+- [ ] Same-page `#hash` link: drawer closes, heading lands below the buttons, target receives focus
+- [ ] `aria-expanded` toggles; Tab stays inside drawer + ☰ while open
+- [ ] Resize 768 → 901 while open: nav reverts to the sticky sidebar, no scroll lock or `inert` left behind
+- [ ] Desktop (≥901px) layout unchanged: sticky 260px sidebar
+- [ ] JavaScript disabled: nav stacked above main (≤50vh, scrollable), no ☰
+- [ ] Dark mode: ☰, drawer, backdrop, and the in-nav search box use theme colors
+- [ ] Print preview unchanged (no nav, no ☰); index pages unchanged (no ☰)
 
 ### Dark Mode (§22)
 

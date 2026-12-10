@@ -25,4 +25,10 @@
 - **Current Phase**: production
 - **Owner**: pm
 - **Version at record creation**: 0.6.0
-- **Last Updated**: 2026-09-21
+- **Last Updated**: 2026-12-10
+
+## Changelog
+
+| Version | Date | Change | Evidence |
+|---------|------|--------|----------|
+| 0.7.0 | 2026-12-10 | Mobile sidebar drawer (`sidebar-toggle.js`, SIDEBAR-DRAWER v1 CSS) and reconciliation of the skill assets with the two fielded handbooks: flat `docs/assets/` layout, canonical lang-switcher / inpage-search / site-search / copy-code, new diagram-zoom, widget styles moved into the components CSS, 8 page templates rewritten to the repo page contract, scaffold fixes (skill-root path, sanitize-strings vendoring, `ci` script), `migrate-sidebar-drawer.ts`. | 360px phone pages had a ~124px reading column; a fresh scaffold failed `bun run ci` on the unvendored `../helpers/sanitize-strings.ts` import. |

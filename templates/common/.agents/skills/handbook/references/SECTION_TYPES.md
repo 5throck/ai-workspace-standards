@@ -10,7 +10,7 @@
 
 | Type | Template | Purpose | Key Features |
 |------|----------|---------|--------------|
-| **Manual** | `manual.html` | 2-column reference documentation | Sticky TOC, wide tables, code-heavy |
+| **Manual** | `manual.html` | Reference documentation | Sidebar section-anchor TOC, wide tables, code-heavy |
 | **Chapter** | `chapter.html` | Narrative content | 720px max-width, visual elements, key points |
 | **Examples** | `examples.html` | Practice exercises | Difficulty badges, step-lists, A/B platform split |
 | **Quiz** | `quiz.html` | Q&A and assessment | Details toggle, model answers, rubrics |
@@ -24,13 +24,12 @@
 **Purpose**: Reference documentation, API docs, configuration guides.
 
 **Structure**:
-- Left column: sticky table of contents
-- Right column: content sections with headers
-- Width: full content area (2-column layout)
+- Sidebar (`.layout > nav`): `#section` anchor links act as the sticky table of contents (drawer on phones, §21-1)
+- Content: `main > article.reading` sections with headers
 
 **Required Elements**:
 - Sidebar navigation (§21-1)
-- Sticky TOC (left column)
+- Section-anchor TOC in the sidebar
 - Copy buttons on code blocks (§2)
 - All colors via CSS variables (§22)
 
@@ -107,3 +106,15 @@ See `AUTHORING_GUIDELINES.md §14` for the 9 required items (one-line summary, l
 See `AUTHORING_GUIDELINES.md §20` for the 6 required sections, per-chapter note format, check question format, and consistency rules with Course Overview.
 
 **Structure**: Per-chapter sections with timing table, demo sequence, and evaluation criteria.
+
+---
+
+## Table Types (`.table-*` wrappers)
+
+| Wrapper | Use for | Notes |
+|---------|---------|-------|
+| bare `<table>` | default prose/reference tables | `table-layout: auto`; never hardcode column percentages |
+| `.table-compare` | comparison tables | scrolls inside its own wrapper on narrow screens |
+| `.table-schedule` | schedule tables with short fixed-vocabulary columns 3+ | see `AUTHORING_GUIDELINES.md §11-4` |
+| `.table-code` | tables whose cells hold code | compact padding, wrapped `<code>` |
+| `.table-plan` | the PM execution plan table (`#`, Task, Agent, Tier, Model, Spec) | fixed layout, `ch`-based widths — see `AUTHORING_GUIDELINES.md §11-5` |
