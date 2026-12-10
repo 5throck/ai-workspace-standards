@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-10](2026-12-10.md) | fix(tests): disable git auto-maintenance in upgrade-project keep-disposition fixtures |
 | [2026-12-09](2026-12-09.md) | fix(upgrade/fleet): fleet delivery integrity — seed honesty, common-dir delivery, phantom fleet member |
 | [2026-12-08](2026-12-08.md) | docs(templates): reconcile lifecycle records, template indexes and context docs with disk |
 | [2026-12-08](2026-12-08.md) | docs: reconcile governance records with enforcing code |
@@ -19,7 +20,7 @@
 | [2026-12-05](2026-12-05.md) | chore(tickets): workspace sync (22 files) |
 | [2026-12-04](2026-12-04.md) | docs(design): tier-based model selection for Orca-hosted agents |
 | [2026-12-03](2026-12-03.md) | docs(security): consolidate security docs into one home (PR-R) |
-| [2026-12-02](2026-12-02.md) | fix(audit): accept hub-consumed skill scopes in skill-lifecycle-audit (U-20261201-001) |
+| 2026-12-02 | fix(audit): accept hub-consumed skill scopes in skill-lifecycle-audit (U-20261201-001) |
 | 2026-12-01 | docs(docs): workspace sync (1 file) |
 | 2026-12-01 | chore(templates): workspace sync (36 files) |
 | 2026-11-30 | feat(ticket-store): sanctioned mirror-store for fresh-worktree trains (T-20261129-028) |
