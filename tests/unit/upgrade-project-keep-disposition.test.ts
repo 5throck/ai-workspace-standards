@@ -58,6 +58,9 @@ function makeProject(
   assertFixtureGitIdentity(dir);
   git(dir, "config", "user.email", "fixture@example.test");
   git(dir, "config", "user.name", "Fixture");
+  // Detached auto-maintenance (repack) would race fullTreeSnapshot, which walks .git.
+  git(dir, "config", "maintenance.auto", "false");
+  git(dir, "config", "gc.auto", "0");
   mkdirSync(join(dir, ".claude"), { recursive: true });
   writeFileSync(join(dir, ".claude", "template-version.txt"), `variant=${variant}\nversion=0.0.0\ncountry=none\n`);
 
@@ -159,6 +162,9 @@ function makeWorkspaceFixture(): { root: string; templatesRoot: string } {
   assertFixtureGitIdentity(root);
   git(root, "config", "user.email", "fixture@example.test");
   git(root, "config", "user.name", "Fixture");
+  // Detached auto-maintenance (repack) would race fullTreeSnapshot, which walks .git.
+  git(root, "config", "maintenance.auto", "false");
+  git(root, "config", "gc.auto", "0");
   commit(root, "seed isolated workspace fixture");
   return { root, templatesRoot };
 }
