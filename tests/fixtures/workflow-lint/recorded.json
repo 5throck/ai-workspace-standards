@@ -1,0 +1,167 @@
+{
+  "00-control.yml": [],
+  "a-yaml-syntax.yml": [
+    {
+      "message": "could not parse as YAML: did not find expected key",
+      "filepath": "tests/fixtures/workflow-lint/a-yaml-syntax.yml",
+      "line": 4,
+      "column": 4,
+      "kind": "syntax-check"
+    }
+  ],
+  "b-unknown-top-key.yml": [
+    {
+      "message": "unexpected key \"bogus_key\" for \"workflow\" section. expected one of \"concurrency\", \"defaults\", \"env\", \"jobs\", \"name\", \"on\", \"permissions\", \"run-name\"",
+      "filepath": "tests/fixtures/workflow-lint/b-unknown-top-key.yml",
+      "line": 3,
+      "column": 1,
+      "kind": "syntax-check"
+    }
+  ],
+  "c-unknown-job-key.yml": [
+    {
+      "message": "unexpected key \"bogus-job-key\" for \"job\" section. expected one of \"concurrency\", \"container\", \"continue-on-error\", \"defaults\", \"env\", \"environment\", \"if\", \"name\", \"needs\", \"outputs\", \"permissions\", \"runs-on\", \"secrets\", \"services\", \"snapshot\", \"steps\", \"strategy\", \"timeout-minutes\", \"uses\", \"with\"",
+      "filepath": "tests/fixtures/workflow-lint/c-unknown-job-key.yml",
+      "line": 6,
+      "column": 5,
+      "kind": "syntax-check"
+    }
+  ],
+  "d-missing-runs-on.yml": [
+    {
+      "message": "\"runs-on\" section is missing in job \"build\"",
+      "filepath": "tests/fixtures/workflow-lint/d-missing-runs-on.yml",
+      "line": 4,
+      "column": 3,
+      "kind": "syntax-check"
+    }
+  ],
+  "e-needs-nonexistent.yml": [
+    {
+      "message": "job \"build\" needs job \"ghost\" which does not exist in this workflow",
+      "filepath": "tests/fixtures/workflow-lint/e-needs-nonexistent.yml",
+      "line": 4,
+      "column": 3,
+      "kind": "job-needs"
+    }
+  ],
+  "f-needs-cycle.yml": [
+    {
+      "message": "cyclic dependencies in \"needs\" job configurations are detected. detected cycle is \"a\" -> \"b\" -> \"a\"",
+      "filepath": "tests/fixtures/workflow-lint/f-needs-cycle.yml",
+      "line": 4,
+      "column": 3,
+      "kind": "job-needs"
+    }
+  ],
+  "g-malformed-expression.yml": [
+    {
+      "message": "unexpected end of input while parsing object property dereference like 'a.b' or array element dereference like 'a.*'. expecting \"IDENT\", \"*\"",
+      "filepath": "tests/fixtures/workflow-lint/g-malformed-expression.yml",
+      "line": 7,
+      "column": 38,
+      "kind": "expression"
+    }
+  ],
+  "h-undefined-step-id.yml": [
+    {
+      "message": "property \"nope\" is not defined in object type {}",
+      "filepath": "tests/fixtures/workflow-lint/h-undefined-step-id.yml",
+      "line": 7,
+      "column": 24,
+      "kind": "expression"
+    }
+  ],
+  "i-wrong-type-timeout.yml": [
+    {
+      "message": "expecting a single ${{...}} expression or float number literal, but found plain text node",
+      "filepath": "tests/fixtures/workflow-lint/i-wrong-type-timeout.yml",
+      "line": 6,
+      "column": 22,
+      "kind": "syntax-check"
+    }
+  ],
+  "j-invalid-on-event.yml": [
+    {
+      "message": "unknown Webhook event \"pushh\". see https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#webhook-events for list of all Webhook event names",
+      "filepath": "tests/fixtures/workflow-lint/j-invalid-on-event.yml",
+      "line": 2,
+      "column": 5,
+      "kind": "events"
+    }
+  ],
+  "k-bogus-with-tag.yml": [
+    {
+      "message": "input \"bogus-input\" is not defined in action \"actions/checkout@v4\". available inputs are \"clean\", \"fetch-depth\", \"fetch-tags\", \"filter\", \"github-server-url\", \"lfs\", \"path\", \"persist-credentials\", \"ref\", \"repository\", \"set-safe-directory\", \"show-progress\", \"sparse-checkout\", \"sparse-checkout-cone-mode\", \"ssh-key\", \"ssh-known-hosts\", \"ssh-strict\", \"ssh-user\", \"submodules\", \"token\"",
+      "filepath": "tests/fixtures/workflow-lint/k-bogus-with-tag.yml",
+      "line": 9,
+      "column": 11,
+      "kind": "action"
+    }
+  ],
+  "l-bogus-with-sha.yml": [],
+  "m-unquoted-var.yml": [],
+  "n-set-output.yml": [
+    {
+      "message": "workflow command \"set-output\" was deprecated. use `echo \"{name}={value}\" >> $GITHUB_OUTPUT` instead: https://docs.github.com/en/actions/using-workflows/workflow-commands-for-github-actions",
+      "filepath": "tests/fixtures/workflow-lint/n-set-output.yml",
+      "line": 7,
+      "column": 14,
+      "kind": "deprecated-commands"
+    }
+  ],
+  "o-invalid-permissions.yml": [
+    {
+      "message": "\"banana\" is invalid as permission of scope \"contents\". available values are \"read\", \"write\", \"none\"",
+      "filepath": "tests/fixtures/workflow-lint/o-invalid-permissions.yml",
+      "line": 4,
+      "column": 13,
+      "kind": "permissions"
+    }
+  ],
+  "p-undefined-matrix-key.yml": [
+    {
+      "message": "property \"nope\" is not defined in object type {os: string}",
+      "filepath": "tests/fixtures/workflow-lint/p-undefined-matrix-key.yml",
+      "line": 10,
+      "column": 24,
+      "kind": "expression"
+    }
+  ],
+  "q-invalid-cron.yml": [
+    {
+      "message": "invalid CRON format \"99 99 * * *\" in schedule event: end of range (99) above maximum (59): 99",
+      "filepath": "tests/fixtures/workflow-lint/q-invalid-cron.yml",
+      "line": 4,
+      "column": 13,
+      "kind": "events"
+    }
+  ],
+  "r-always-true-if.yml": [
+    {
+      "message": "constant expression \"'false'\" in condition. remove the if: section",
+      "filepath": "tests/fixtures/workflow-lint/r-always-true-if.yml",
+      "line": 7,
+      "column": 13,
+      "kind": "if-cond"
+    }
+  ],
+  "s-duplicate-step-ids.yml": [
+    {
+      "message": "step ID \"dup\" duplicates. previously defined at line:7,col:13. step ID must be unique within a job. note that step ID is case insensitive",
+      "filepath": "tests/fixtures/workflow-lint/s-duplicate-step-ids.yml",
+      "line": 9,
+      "column": 13,
+      "kind": "id"
+    }
+  ],
+  "t-invalid-runs-on-label.yml": [
+    {
+      "message": "label \"not-a-real-runner-label\" is unknown. available labels are \"windows-latest\", \"windows-latest-8-cores\", \"windows-2025\", \"windows-2025-vs2026\", \"windows-2022\", \"windows-11-arm\", \"ubuntu-slim\", \"ubuntu-latest\", \"ubuntu-latest-4-cores\", \"ubuntu-latest-8-cores\", \"ubuntu-latest-16-cores\", \"ubuntu-24.04\", \"ubuntu-24.04-arm\", \"ubuntu-22.04\", \"ubuntu-22.04-arm\", \"macos-latest\", \"macos-latest-xlarge\", \"macos-latest-large\", \"macos-26-intel\", \"macos-26-xlarge\", \"macos-26-large\", \"macos-26\", \"macos-15-intel\", \"macos-15-xlarge\", \"macos-15-large\", \"macos-15\", \"macos-14-xlarge\", \"macos-14-large\", \"macos-14\", \"self-hosted\", \"x64\", \"arm\", \"arm64\", \"linux\", \"macos\", \"windows\". if it is a custom label for self-hosted runner, set list of labels in actionlint.yaml config file",
+      "filepath": "tests/fixtures/workflow-lint/t-invalid-runs-on-label.yml",
+      "line": 5,
+      "column": 14,
+      "kind": "runner-label"
+    }
+  ]
+}

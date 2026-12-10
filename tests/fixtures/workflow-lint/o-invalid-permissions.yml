@@ -1,0 +1,9 @@
+name: CI
+on: push
+permissions:
+  contents: banana
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi

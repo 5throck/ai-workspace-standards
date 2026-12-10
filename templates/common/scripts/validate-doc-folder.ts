@@ -1,7 +1,11 @@
 #!/usr/bin/env bun
 /**
  * Validate docs/ folder structure compliance
- * @version 1.8.0
+ * @version 1.9.0
+ * v1.9.0 (2026-12-10, spec docs/designs/2026-12-10-actionlint-workflow-lint-design.md,
+ *           PR-1): allowlist gains `workflow-lint-baseline.json` — the shrink-only
+ *           actionlint baseline read by scripts/workflow-lint.ts (L0-only, never
+ *           propagated; docs/README.md §2 row is the contract).
  * v1.7.0 (2026-11-23, spec
  *           docs/designs/2026-11-23-skill-graph-observability-design.md
  *           §5.5/AC10-AC11): allowlist gains `skill-graph-structure.html` —
@@ -112,6 +116,7 @@ const ALLOWED_ROOT_FILES: ReadonlySet<string> = new Set([
   "protected-paths.json",
   "expected-gate-failures.json",
   "runner-exec-allowlist.json",
+  "workflow-lint-baseline.json",
   "skill-graph-history.html",
   "skill-graph-structure.html",
 ]);

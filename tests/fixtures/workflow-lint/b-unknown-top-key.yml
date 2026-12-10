@@ -1,0 +1,8 @@
+name: CI
+on: push
+bogus_key: 1
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi

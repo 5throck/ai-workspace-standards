@@ -1,0 +1,7 @@
+name: CI
+on: pushh
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi

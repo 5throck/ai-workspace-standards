@@ -1,0 +1,9 @@
+name: CI
+on:
+  schedule:
+    - cron: "99 99 * * *"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi

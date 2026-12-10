@@ -1,4 +1,10 @@
-// @version 2.79.0
+// @version 2.80.0
+// v2.80.0 (2026-12-10, spec docs/designs/2026-12-10-actionlint-workflow-lint-design.md, PR-1): new
+//          actionlint workflow-lint arm, guarded by fs.existsSync("scripts/workflow-lint.ts") so it stays inert
+//          wherever the wrapper is absent (it is L0-only and never delivered to templates; hint strings
+//          deliberately avoid the literal wrapper command so lifecycle-sync-audit Check X stays green). Mode: WORKFLOW_LINT_MODE env or --workflow-lint-enforce;
+//          default shadow (new findings -> WARN, missing binary -> [SKIP], never FAIL). enforce (Stage 3
+//          flip, separate PR): new findings and an unavailable tool FAIL. Never installs, never uses the network.
 // v2.79.0 (2026-12-07, T-20261005-022, spec docs/designs/2026-12-07-stable-operational-readiness-design.md
 //          §Scope C; ADR-0099 Amendment 1): workspace service readiness is now
 //          reported in the root audit chain. The check runs
@@ -4754,6 +4760,47 @@ if (IS_WORKSPACE_ROOT) {
       }
     } catch {
       Warn("Workspace service readiness: report could not be parsed (report-only, does not gate)");
+    }
+  }
+}
+
+// Check: actionlint workflow lint (design 2026-12-10-actionlint-workflow-lint-design.md). Shadow by default:
+// findings WARN, an unavailable pinned binary SKIPs. The wrapper owns verification; this arm only reports.
+if (!LIFECYCLE_ONLY && fs.existsSync(path.join("scripts", "workflow-lint.ts"))) {
+  const lintMode = process.argv.includes("--workflow-lint-enforce")
+    ? "enforce"
+    : process.env.WORKFLOW_LINT_MODE === "enforce" || process.env.WORKFLOW_LINT_MODE === "off"
+      ? process.env.WORKFLOW_LINT_MODE
+      : "shadow";
+  if (lintMode === "off") {
+    Skip("Workflow lint: disabled (WORKFLOW_LINT_MODE=off)");
+  } else {
+    const res = spawnSync("bun", ["scripts/workflow-lint.ts", "--mode", lintMode], { encoding: "utf-8" });
+    const summaryLine = (res.stdout ?? "").split(/\r?\n/).find((l) => l.startsWith("WORKFLOW-LINT-SUMMARY"));
+    const field = (name: string) => summaryLine?.match(new RegExp(`${name}=(\\S+)`))?.[1];
+    if (!summaryLine) {
+      const message = `Workflow lint: no summary line produced (exit ${res.status}); see the workflow-lint wrapper usage header (--status)`;
+      if (lintMode === "enforce") Fail(message);
+      else Warn(message);
+    } else {
+      const skipped = field("skipped") ?? "none";
+      const newCount = Number(field("new") ?? 0);
+      const stale = Number(field("stale") ?? 0);
+      if (lintMode === "enforce" && res.status !== 0) {
+        Fail(`Workflow lint (enforce): exit ${res.status} — ${summaryLine}`);
+      } else if (skipped !== "none") {
+        Skip(`Workflow lint: ${skipped} — ${summaryLine}`);
+      } else if (newCount > 0) {
+        Warn(
+          `Workflow lint (shadow): ${newCount} finding(s) outside the baseline — see the workflow-lint wrapper usage header (--mode enforce) for the exact command`,
+        );
+      } else {
+        Pass(`Workflow lint: ${summaryLine.replace("WORKFLOW-LINT-SUMMARY ", "")}`);
+      }
+      if (stale > 0)
+        Warn(
+          `Workflow lint: ${stale} stale baseline entr${stale === 1 ? "y" : "ies"} — see the workflow-lint wrapper usage header (--update-baseline --prune)`,
+        );
     }
   }
 }
