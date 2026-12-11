@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.7.0
+ * @version 1.8.0
+ * v1.8.0 (2026-12-11): require a clean exact PR-head checkout before and after billing-wall compensation; recheck the remote head and fail closed on mismatch.
  * v1.7.0 (2026-12-09, merge of #2517 + #2518 — both branches independently claimed 1.6.0): combines the two 1.6.0 behaviours under one version. (a) FLEET-PROJECT FALLBACK — a checkout that is not a literal `<root>/Projects/<name>` directory (a separate clone or worktree under the workspace, or a `Projects` path reached through a symlink, so `isProjectsMember()` is false) resolves the project-local `<project>/docs/protected-paths.json` first and falls back to the workspace-root `docs/protected-paths.json` when that file is ABSENT and a root is detectable above the checkout, refusing only when BOTH are absent (the refusal names both attempted paths via `attempted` and a `protected_paths_config_attempted:<path>` detail line); `Projects/*` members keep the v1.2.0 root-wins rule and an unreadable/invalid/negation-carrying project file still refuses. (b) REPAIR-ARM CANONICAL BOUNDARY — the `--fix-structure` separator-repair carve-out follows memory-structure-fix.ts v1.1.0: a repair separator is admitted when it is followed by `## Session Summary` (legacy placement) OR by exactly one session-marker line and then `## Session Summary` (canonical placement), and the NEW refusal `repair_splits_marker_from_heading` rejects a separator inserted directly below a marker. The repair still adds only `---` lines and needs no removal; every verdict arm, carve-out rule and exit-code contract is unchanged from the respective 1.6.0 sources.
  * v1.6.0 (2026-12-09, T-20261209-014 — observed on fleet-project PRs that were refused `protected_paths_config_missing` although the workspace-root SSOT was present): a checkout that is not a literal `<root>/Projects/<name>` directory — a separate clone or worktree under the workspace, or a `Projects` path reached through a symlink, so `isProjectsMember()` is false — resolved ONLY `<project>/docs/protected-paths.json`, which is L0-only and never delivered, and refused every PR on that arm. The resolver now falls back to the workspace-root `docs/protected-paths.json` when the project-local file is ABSENT and the root is detectable above the checkout, and refuses only when BOTH are absent (the refusal names both attempted paths via the new `attempted` field and a `protected_paths_config_attempted:<path>` detail line). An existing, readable project-local floor still takes precedence in this shape, `Projects/*` members keep the v1.2.0 root-wins rule, and an unreadable/invalid/negation-carrying project file still refuses instead of yielding to the root (a broken local floor is a defect, not an absence). No verdict arm, carve-out rule, or exit-code contract changed.
  * v1.6.0 (2026-12-09, U-20261209-001 — upstream co-security): the `--fix-structure` separator-repair arm follows the repair engine's CANONICAL BOUNDARY change (memory-structure-fix.ts v1.1.0). v1.3.0 required the line after an inserted `---` to be `## Session Summary`; the repair now splits ABOVE the block's pre-existing single-line session marker (the dev-sync `<!-- dev-sync:session branch=... -->` line), because inserting the separator between a marker and its heading orphaned the marker and the next dev-sync step-2 replace re-fused the pair. A repair separator is now admitted when it is followed by `## Session Summary` (legacy placement) OR by exactly one session-marker line and then `## Session Summary` (canonical placement). A NEW refusal, `repair_splits_marker_from_heading`, rejects the defective placement explicitly (a separator inserted directly below a marker). Nothing else changes: the repair still adds only `---` lines, needs no removal, and the empty-segment refusal stays. Every other verdict arm, the same-branch-replacement hold and the exit-code contract are untouched.
@@ -27,6 +28,9 @@
  * Verdicts:
  *   GREEN         — >=1 completed check, zero failures. May merge.
  *   BILLING_WALL  — never-started billing evidence + compensation battery pass.
+ *   Compensation requires a clean isolated checkout of the exact PR head; ignored
+ *   files and installed dependencies are not attested. Merge using gh pr merge
+ *   --match-head-commit <headSha> to protect against a subsequent head update.
  *                   May merge with a `test-integrity: unverified` marker.
  *   RED           — a check started and failed. Never merge.
  *   PENDING       — a check is still running. Wait.
@@ -105,6 +109,9 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import { lstatSync, realpathSync } from "node:fs";
+import { gitCleanEnv, gitCleanEnvForShell } from "./lib/git-env.ts";
 import { detectWorkspaceRoot } from "./helpers/security-validator.ts";
 
 export type Verdict = "GREEN" | "BILLING_WALL" | "RED" | "PENDING" | "EMPTY" | "REFUSED" | "UNKNOWN";
@@ -171,7 +178,7 @@ export type GateResult = {
   headSha: string;
   checks: { total: number; state: CheckState; failed: string[] };
   wall: WallEvidence | null;
-  battery?: { exit: number; ledger: string };
+  battery?: { exit: number; ledger: string; checkoutVerified?: boolean; checkoutError?: string };
   secretsScan?: { exit: number };
   externalDeps?: { exit: number };
   protectedPaths?: ProtectedDecision;
@@ -1016,7 +1023,7 @@ export type EvaluateInput = {
   cap: number;
   wallCount: number;
   accountScopeConfirmed: boolean;
-  battery?: { exit: number; ledger: string };
+  battery?: { exit: number; ledger: string; checkoutVerified?: boolean; checkoutError?: string };
   secretsScan?: { exit: number };
   externalDeps?: { exit: number };
   /**
@@ -1116,6 +1123,8 @@ export function evaluate(input: EvaluateInput): {
   if (!input.accountScopeConfirmed) return refuse("account_scope_unconfirmed");
   if (input.wallCount >= input.cap) return refuse(`wall_cap_reached:${input.wallCount}/${input.cap}`);
   if (!input.battery) return refuse("battery_not_run");
+  if (input.battery.checkoutError) return refuse(`battery_checkout:${input.battery.checkoutError}`);
+  if (!input.battery.checkoutVerified) return refuse("battery_checkout:unverified");
   if (input.battery.exit !== 0) return refuse(`battery_failed:${input.battery.exit}`);
   if (input.secretsScan && input.secretsScan.exit !== 0) return refuse(`secrets_scan_failed:${input.secretsScan.exit}`);
   if (input.externalDeps && input.externalDeps.exit !== 0)
@@ -1129,6 +1138,40 @@ export function evaluate(input: EvaluateInput): {
     reasons,
     checks,
   };
+}
+
+/** Fail closed unless compensation runs against a clean PR-head worktree. */
+export function verifyBatteryCheckout(project: string, expected: string): string | null {
+  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(expected)) return "invalid_head_sha";
+  const git = (...args: string[]) =>
+    spawnSync("git", ["-C", project, ...args], {
+      encoding: "utf8",
+      env: gitCleanEnv() as NodeJS.ProcessEnv,
+    });
+  const root = git("rev-parse", "--show-toplevel");
+  if (root.status !== 0) return "not_a_worktree";
+  try {
+    if (realpathSync(root.stdout.trim()) !== realpathSync(project)) return "not_worktree_root";
+  } catch {
+    return "not_a_worktree";
+  }
+  const head = git("rev-parse", "--verify", "HEAD");
+  if (head.status !== 0 || head.stdout.trim().toLowerCase() !== expected.toLowerCase()) return "head_mismatch";
+  const battery = git("ls-files", "--error-unmatch", "--", "scripts/battery.ts");
+  if (battery.status !== 0) return "battery_untracked";
+  try {
+    if (!lstatSync(join(project, "scripts", "battery.ts")).isFile()) return "battery_not_regular_file";
+  } catch {
+    return "battery_missing";
+  }
+  // Index flags can make status hide modified tracked files. Reject them.
+  const indexed = git("ls-files", "-v", "-z");
+  if (indexed.status !== 0) return "index_unavailable";
+  if (indexed.stdout.split("\0").some((entry) => entry && !entry.startsWith("H "))) return "index_flags_present";
+  const status = git("status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=none");
+  if (status.status !== 0) return "status_unavailable";
+  if (status.stdout.length > 0) return "worktree_dirty";
+  return null;
 }
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
@@ -1187,7 +1230,7 @@ function die(msg: string, code = 2): never {
 }
 
 function runProjectCommand(cmd: string[], cwd: string): number {
-  const proc = Bun.spawnSync(cmd, { cwd, stdout: "inherit", stderr: "inherit" });
+  const proc = Bun.spawnSync(cmd, { cwd, env: gitCleanEnvForShell(), stdout: "inherit", stderr: "inherit" });
   return proc.exitCode ?? 1;
 }
 
@@ -1316,22 +1359,26 @@ function main(): void {
     configAttempted: loadedPolicy.attempted,
   };
 
-  let battery: { exit: number; ledger: string } | undefined;
+  let battery: { exit: number; ledger: string; checkoutVerified?: boolean; checkoutError?: string } | undefined;
   if (wall && !has(flags, "no-battery")) {
     const ledger = resolve(
       project,
       flags["battery-record"]?.[0] ??
         join(".pipeline-state", `merge-gate-battery-${new Date().toISOString().slice(0, 10)}.jsonl`),
     );
-    mkdirSync(dirname(ledger), { recursive: true });
-    battery = {
-      exit: runProjectCommand(["bun", "scripts/battery.ts", "--project", project, "--record", ledger], project),
-      ledger,
-    };
+    const before = verifyBatteryCheckout(project, sha);
+    if (before) {
+      battery = { exit: 1, ledger, checkoutError: before };
+    } else {
+      mkdirSync(dirname(ledger), { recursive: true });
+      const exit = runProjectCommand(["bun", "scripts/battery.ts", "--project", project, "--record", ledger], project);
+      const after = verifyBatteryCheckout(project, sha);
+      battery = { exit, ledger, checkoutVerified: !after, ...(after ? { checkoutError: after } : {}) };
+    }
   }
 
   let secretsScan: { exit: number } | undefined;
-  if (wall && has(flags, "secrets-scan")) {
+  if (wall && battery && !battery.checkoutError && has(flags, "secrets-scan")) {
     const config = join(project, ".github", "gitleaks-full.toml");
     if (!existsSync(config)) {
       secretsScan = { exit: 1 };
@@ -1348,10 +1395,35 @@ function main(): void {
   let externalDeps: { exit: number } | undefined;
   const files = (prJson.files ?? []).map((f) => f.path);
   const touchesExternal = files.some((p) => p === "external-deps.json" || p.startsWith("external/"));
-  if (wall && touchesExternal && existsSync(join(project, "scripts", "external-deps.ts"))) {
+  if (
+    wall &&
+    battery &&
+    !battery.checkoutError &&
+    touchesExternal &&
+    existsSync(join(project, "scripts", "external-deps.ts"))
+  ) {
     externalDeps = { exit: runProjectCommand(["bun", "scripts/external-deps.ts", "verify"], project) };
   }
 
+  if (wall && battery && !battery.checkoutError) {
+    const after = verifyBatteryCheckout(project, sha);
+    if (after) battery.checkoutError = after;
+    if (!battery.checkoutError && !flags["pr-json"]?.[0]) {
+      try {
+        const proc = Bun.spawnSync(["gh", "pr", "view", pr, "--repo", repo, "--json", "headRefOid"], {
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        if (proc.exitCode !== 0) battery.checkoutError = "pr_head_unavailable";
+        else {
+          const current = JSON.parse(proc.stdout.toString()) as { headRefOid?: string };
+          if (current.headRefOid?.toLowerCase() !== sha.toLowerCase()) battery.checkoutError = "pr_head_changed";
+        }
+      } catch {
+        battery.checkoutError = "pr_head_unavailable";
+      }
+    }
+  }
   const evaluation = evaluate({
     pr: prJson,
     checkRuns,
