@@ -23,6 +23,7 @@ import {
   parseUnifiedDiff,
   protectedConfigMissingDetails,
   resolveProtectedPathsConfig,
+  verifyBatteryCheckout,
   type Annotation,
   type CheckRun,
   type GhPr,
@@ -229,7 +230,7 @@ describe("evaluate", () => {
         realFailureChecks: [],
       },
       accountScopeConfirmed: true,
-      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+      battery: { exit: 0, ledger: "/tmp/x.jsonl", checkoutVerified: true },
     });
     expect(r.verdict).toBe("BILLING_WALL");
     expect(r.mergeAllowed).toBe(true);
@@ -259,7 +260,7 @@ describe("evaluate", () => {
       ],
       wall,
       accountScopeConfirmed: true,
-      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+      battery: { exit: 0, ledger: "/tmp/x.jsonl", checkoutVerified: true },
     });
     expect(r.verdict).toBe("BILLING_WALL");
     expect(r.mergeAllowed).toBe(true);
@@ -285,7 +286,7 @@ describe("evaluate", () => {
       ],
       wall,
       accountScopeConfirmed: true,
-      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+      battery: { exit: 0, ledger: "/tmp/x.jsonl", checkoutVerified: true },
     });
     expect(r.verdict).toBe("REFUSED");
     expect(r.reasons[0]).toStartWith("checks_red");
@@ -302,7 +303,7 @@ describe("evaluate", () => {
         realFailureChecks: [],
       },
       accountScopeConfirmed: true,
-      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+      battery: { exit: 0, ledger: "/tmp/x.jsonl", checkoutVerified: true },
     });
     expect(r.verdict).toBe("REFUSED");
     expect(r.reasons[0]).toStartWith("checks_red");
@@ -320,7 +321,7 @@ describe("evaluate", () => {
       checkRuns: [{ id: 1, name: "test", status: "completed", conclusion: "startup_failure" }],
       wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], neverStartedJobNames: ["test"], realFailureChecks: [] },
       accountScopeConfirmed: true,
-      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+      battery: { exit: 0, ledger: "/tmp/x.jsonl", checkoutVerified: true },
     });
     expect(r.verdict).toBe("BILLING_WALL");
     expect(r.mergeAllowed).toBe(true);
@@ -332,7 +333,7 @@ describe("evaluate", () => {
       ...base,
       checkRuns: [],
       wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], neverStartedJobNames: ["test"], realFailureChecks: [] },
-      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+      battery: { exit: 0, ledger: "/tmp/x.jsonl", checkoutVerified: true },
     });
     expect(r.verdict).toBe("REFUSED");
     expect(r.reasons).toContain("account_scope_unconfirmed");
@@ -345,7 +346,7 @@ describe("evaluate", () => {
       wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], neverStartedJobNames: ["test"], realFailureChecks: [] },
       accountScopeConfirmed: true,
       wallCount: 16,
-      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+      battery: { exit: 0, ledger: "/tmp/x.jsonl", checkoutVerified: true },
     });
     expect(r.verdict).toBe("REFUSED");
     expect(r.reasons[0]).toStartWith("wall_cap_reached");
@@ -357,7 +358,7 @@ describe("evaluate", () => {
       checkRuns: [],
       wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], neverStartedJobNames: ["test"], realFailureChecks: [] },
       accountScopeConfirmed: true,
-      battery: { exit: 1, ledger: "/tmp/x.jsonl" },
+      battery: { exit: 1, ledger: "/tmp/x.jsonl", checkoutVerified: true },
     });
     expect(r.verdict).toBe("REFUSED");
     expect(r.reasons).toContain("battery_failed:1");
@@ -434,7 +435,7 @@ describe("evaluate", () => {
       checkRuns: [],
       wall: { billingAnnotations: ["billing"], neverStartedRuns: [{ id: 10, name: "CI", jobCount: 1 }], neverStartedJobNames: ["test"], realFailureChecks: [] },
       accountScopeConfirmed: true,
-      battery: { exit: 0, ledger: "/tmp/x.jsonl" },
+      battery: { exit: 0, ledger: "/tmp/x.jsonl", checkoutVerified: true },
     });
     expect(r.verdict).toBe("BILLING_WALL");
     expect(r.reasons.join(" ")).not.toContain("author_not_allowlisted");
@@ -1430,6 +1431,16 @@ describe("CLI fixtures", () => {
     writeFileSync(join(dir, "docs", "protected-paths.json"), JSON.stringify({ protectedPaths }));
   }
 
+  function initCheckout(dir: string): void {
+    writeFileSync(join(dir, ".gitignore"), "*.json\n.pipeline-state/\n");
+    for (const args of [["init", "-q"], ["add", "."], ["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "fixture"]]) {
+      const result = Bun.spawnSync(["git", "-C", dir, ...args], { stdout: "pipe", stderr: "pipe" });
+      if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+    }
+    const sha = Bun.spawnSync(["git", "-C", dir, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+    writeFileSync(join(dir, "pr.json"), JSON.stringify(pr({ headRefOid: sha })));
+  }
+
   function fixtureDir(batteryExit: number): string {
     const d = temp();
     const policy = d;
@@ -1441,6 +1452,7 @@ describe("CLI fixtures", () => {
     writeFileSync(join(policy, "runs.json"), JSON.stringify({ workflow_runs: wallRuns }));
     writeFileSync(join(policy, "jobs.json"), JSON.stringify(wallJobs));
     writeFileSync(join(policy, "annotations.json"), JSON.stringify([billingAnnotation]));
+    initCheckout(policy);
     return policy;
   }
 
@@ -1525,6 +1537,7 @@ describe("CLI fixtures", () => {
     writeFileSync(join(d, "runs.json"), JSON.stringify({ workflow_runs: wallRuns }));
     writeFileSync(join(d, "jobs.json"), JSON.stringify(wallJobs));
     writeFileSync(join(d, "annotations.json"), JSON.stringify([billingAnnotation]));
+    initCheckout(d);
     // No docs/protected-paths.json: the standalone shape.
     const refused = cli(d, ["--account-scope-confirmed"]);
     expect(refused.code).toBe(1);
@@ -1536,6 +1549,7 @@ describe("CLI fixtures", () => {
     const override = join(d, "floor.json");
     writeFileSync(override, JSON.stringify({ protectedPaths: [] }));
     const allowed = cli(d, ["--account-scope-confirmed", "--protected-paths", override]);
+    if (allowed.code !== 0) throw new Error(`Gate unexpectedly refused: ${JSON.stringify(allowed.json)}`);
     expect(allowed.code).toBe(0);
     expect(allowed.json.verdict).toBe("BILLING_WALL");
   });
@@ -1561,6 +1575,66 @@ describe("CLI fixtures", () => {
     const reasons = (bad.json.reasons as string[]).join(" ");
     expect(reasons).toContain("protected_path_config_unreadable");
     expect(reasons).toContain(missing);
+  });
+
+  test("refuses a PR head mismatch and dirty checkouts before battery", () => {
+    const d = fixtureDir(0);
+    const mismatch = verifyBatteryCheckout(d, "0".repeat(40));
+    expect(mismatch).toBe("head_mismatch");
+    const sha = Bun.spawnSync(["git", "-C", d, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+    expect(verifyBatteryCheckout(d, sha)).toBeNull();
+    expect(verifyBatteryCheckout(join(d, "scripts"), sha)).toBe("not_worktree_root");
+    writeFileSync(join(d, "untracked.txt"), "dirty");
+    expect(verifyBatteryCheckout(d, sha)).toBe("worktree_dirty");
+    const r = cli(d, ["--account-scope-confirmed"]);
+    expect(r.code).toBe(1);
+    expect((r.json.reasons as string[]).join(" ")).toContain("battery_checkout:worktree_dirty");
+  });
+
+  test("rejects tracked edits and inherited repository redirection", () => {
+    const d = fixtureDir(0);
+    const sha = Bun.spawnSync(["git", "-C", d, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+    const old = process.env.GIT_DIR;
+    process.env.GIT_DIR = "/definitely/not/a/git/directory";
+    try { expect(verifyBatteryCheckout(d, sha)).toBeNull(); }
+    finally { if (old === undefined) delete process.env.GIT_DIR; else process.env.GIT_DIR = old; }
+    writeFileSync(join(d, "scripts", "battery.ts"), "process.exit(2);\n");
+    expect(verifyBatteryCheckout(d, sha)).toBe("worktree_dirty");
+  });
+
+  test("refuses an ignored untracked battery", () => {
+    const d = fixtureDir(0);
+    expect(Bun.spawnSync(["git", "-C", d, "rm", "--cached", "scripts/battery.ts"]).exitCode).toBe(0);
+    writeFileSync(join(d, ".gitignore"), "*.json\n.pipeline-state/\nscripts/battery.ts\n");
+    expect(Bun.spawnSync(["git", "-C", d, "add", ".gitignore"]).exitCode).toBe(0);
+    expect(Bun.spawnSync(["git", "-C", d, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "remove battery"]).exitCode).toBe(0);
+    const sha = Bun.spawnSync(["git", "-C", d, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+    expect(verifyBatteryCheckout(d, sha)).toBe("battery_untracked");
+  });
+
+  test("refuses index flags that can hide changes", () => {
+    const d = fixtureDir(0);
+    const sha = Bun.spawnSync(["git", "-C", d, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+    for (const flag of ["--assume-unchanged", "--skip-worktree"]) {
+      expect(Bun.spawnSync(["git", "-C", d, "update-index", flag, "scripts/battery.ts"]).exitCode).toBe(0);
+      expect(verifyBatteryCheckout(d, sha)).toBe("index_flags_present");
+      const clear = flag === "--assume-unchanged" ? "--no-assume-unchanged" : "--no-skip-worktree";
+      expect(Bun.spawnSync(["git", "-C", d, "update-index", clear, "scripts/battery.ts"]).exitCode).toBe(0);
+    }
+  });
+
+  test("refuses when a battery changes its checkout", () => {
+    const d = fixtureDir(0);
+    writeFileSync(join(d, "scripts", "battery.ts"), 'require("node:fs").writeFileSync("introduced.txt", "x");\n');
+    const add = Bun.spawnSync(["git", "-C", d, "add", "scripts/battery.ts"]);
+    expect(add.exitCode).toBe(0);
+    const commit = Bun.spawnSync(["git", "-C", d, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "battery change"]);
+    expect(commit.exitCode).toBe(0);
+    const sha = Bun.spawnSync(["git", "-C", d, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+    writeFileSync(join(d, "pr.json"), JSON.stringify(pr({ headRefOid: sha })));
+    const r = cli(d, ["--account-scope-confirmed"]);
+    expect(r.code).toBe(1);
+    expect((r.json.reasons as string[]).join(" ")).toContain("battery_checkout:worktree_dirty");
   });
 
   test("billing wall with a passing battery exits 0 and is marked unverified", () => {
