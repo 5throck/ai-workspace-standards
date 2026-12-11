@@ -2,7 +2,8 @@
 /**
  * merge-gate.ts — CI-substitute merge gate for the billing-wall exception.
  *
- * @version 1.8.0
+ * @version 1.8.1
+ * v1.8.1 (2026-12-11): recognize Windows short-path aliases when checking the worktree root.
  * v1.8.0 (2026-12-11): require a clean exact PR-head checkout before and after billing-wall compensation; recheck the remote head and fail closed on mismatch.
  * v1.7.0 (2026-12-09, merge of #2517 + #2518 — both branches independently claimed 1.6.0): combines the two 1.6.0 behaviours under one version. (a) FLEET-PROJECT FALLBACK — a checkout that is not a literal `<root>/Projects/<name>` directory (a separate clone or worktree under the workspace, or a `Projects` path reached through a symlink, so `isProjectsMember()` is false) resolves the project-local `<project>/docs/protected-paths.json` first and falls back to the workspace-root `docs/protected-paths.json` when that file is ABSENT and a root is detectable above the checkout, refusing only when BOTH are absent (the refusal names both attempted paths via `attempted` and a `protected_paths_config_attempted:<path>` detail line); `Projects/*` members keep the v1.2.0 root-wins rule and an unreadable/invalid/negation-carrying project file still refuses. (b) REPAIR-ARM CANONICAL BOUNDARY — the `--fix-structure` separator-repair carve-out follows memory-structure-fix.ts v1.1.0: a repair separator is admitted when it is followed by `## Session Summary` (legacy placement) OR by exactly one session-marker line and then `## Session Summary` (canonical placement), and the NEW refusal `repair_splits_marker_from_heading` rejects a separator inserted directly below a marker. The repair still adds only `---` lines and needs no removal; every verdict arm, carve-out rule and exit-code contract is unchanged from the respective 1.6.0 sources.
  * v1.6.0 (2026-12-09, T-20261209-014 — observed on fleet-project PRs that were refused `protected_paths_config_missing` although the workspace-root SSOT was present): a checkout that is not a literal `<root>/Projects/<name>` directory — a separate clone or worktree under the workspace, or a `Projects` path reached through a symlink, so `isProjectsMember()` is false — resolved ONLY `<project>/docs/protected-paths.json`, which is L0-only and never delivered, and refused every PR on that arm. The resolver now falls back to the workspace-root `docs/protected-paths.json` when the project-local file is ABSENT and the root is detectable above the checkout, and refuses only when BOTH are absent (the refusal names both attempted paths via the new `attempted` field and a `protected_paths_config_attempted:<path>` detail line). An existing, readable project-local floor still takes precedence in this shape, `Projects/*` members keep the v1.2.0 root-wins rule, and an unreadable/invalid/negation-carrying project file still refuses instead of yielding to the root (a broken local floor is a defect, not an absence). No verdict arm, carve-out rule, or exit-code contract changed.
@@ -110,7 +111,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
-import { lstatSync, realpathSync } from "node:fs";
+import { lstatSync } from "node:fs";
 import { gitCleanEnv, gitCleanEnvForShell } from "./lib/git-env.ts";
 import { detectWorkspaceRoot } from "./helpers/security-validator.ts";
 
@@ -1148,13 +1149,13 @@ export function verifyBatteryCheckout(project: string, expected: string): string
       encoding: "utf8",
       env: gitCleanEnv() as NodeJS.ProcessEnv,
     });
-  const root = git("rev-parse", "--show-toplevel");
-  if (root.status !== 0) return "not_a_worktree";
-  try {
-    if (realpathSync(root.stdout.trim()) !== realpathSync(project)) return "not_worktree_root";
-  } catch {
-    return "not_a_worktree";
-  }
+  // Git resolves worktree roots itself, including Windows 8.3 path aliases.
+  // A string comparison of real paths may falsely reject the same directory.
+  const inside = git("rev-parse", "--is-inside-work-tree");
+  if (inside.status !== 0 || inside.stdout.trim() !== "true") return "not_a_worktree";
+  const prefix = git("rev-parse", "--show-prefix");
+  if (prefix.status !== 0) return "not_a_worktree";
+  if (prefix.stdout.trim() !== "") return "not_worktree_root";
   const head = git("rev-parse", "--verify", "HEAD");
   if (head.status !== 0 || head.stdout.trim().toLowerCase() !== expected.toLowerCase()) return "head_mismatch";
   const battery = git("ls-files", "--error-unmatch", "--", "scripts/battery.ts");

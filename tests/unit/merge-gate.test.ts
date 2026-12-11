@@ -1583,6 +1583,7 @@ describe("CLI fixtures", () => {
     expect(mismatch).toBe("head_mismatch");
     const sha = Bun.spawnSync(["git", "-C", d, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
     expect(verifyBatteryCheckout(d, sha)).toBeNull();
+    expect(verifyBatteryCheckout(join(d, "scripts"), sha)).toBe("not_worktree_root");
     writeFileSync(join(d, "untracked.txt"), "dirty");
     expect(verifyBatteryCheckout(d, sha)).toBe("worktree_dirty");
     const r = cli(d, ["--account-scope-confirmed"]);
