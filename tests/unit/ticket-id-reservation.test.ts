@@ -306,6 +306,18 @@ describe("push-based ticket id reservation (T-20261207-014)", () => {
     expect(listReservations(repo).refs).toEqual([]);
   });
 
+  test("an invalid receipt releases the reservation and writes no ticket", () => {
+    makeRepoWithOrigin();
+    expect(() => createTicket(governanceOf(repo), {
+      kind: "manual", title: "invalid receipt fixture", priority: "normal",
+    }, { contentReceipts: { acknowledgements: ["invalid"] } })).toThrow("invalid content receipt format");
+    expect(listReservations(repo).refs).toEqual([]);
+    expect(readdirSync(governanceOf(repo)).filter((name) => name.endsWith(".yaml"))).toEqual([]);
+    const retried = createTicket(governanceOf(repo), { kind: "manual", title: "valid retry", priority: "normal" });
+    expect(retried.id).toBe(id(1));
+    expect(listReservations(repo).refs.map((ref) => ref.id)).toEqual([id(1)]);
+  });
+
   // The pre-push contract: reservation refs carry a root commit with the empty tree, so a
   // push that touches ONLY that namespace has no repository content to gate.
   test("the pre-push hook exempts reservation-only pushes, never mixed ones", () => {
