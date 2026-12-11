@@ -54,3 +54,10 @@ and security patches. This design fixes the update mechanics.
 
 Workflow YAML parse; drift-check logic exercised locally against the current pins (no drift
 today = no issue opened; a forced-drift dry run validates the comparison branch).
+
+## 5. Pin refresh — 2026-12-12
+
+Issue #2475 refreshes the deliberately pinned Claude Code and Codex packages to
+2.1.341 and 0.177.1, respectively. The image build and in-image version probes
+must pass before review. After merge, the operator follows P3 to refresh the
+runtime; this PR does not deploy it.
