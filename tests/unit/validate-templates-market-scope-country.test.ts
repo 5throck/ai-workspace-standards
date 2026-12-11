@@ -119,8 +119,8 @@ describe("clean-tree zero-B-10 rows (design §6.2)", () => {
     expect(seed.dependencies.map((d) => d.id).sort()).toEqual(["humanize", "quickdl"]);
     const humanize = seed.dependencies.find((d) => d.id === "humanize")!;
     expect(humanize.market_scope).toEqual(["ko-language"]);
-    expect(humanize.pin).toBe("v1.0.3");
-    expect(humanize.commit).toBe("26c29a8e14de685a7104eabf89453e1b9624bf81");
+    expect(humanize.pin).toBe("v1.0.10");
+    expect(humanize.commit).toBe("9b4ad162ce2ba032cfb19217e31edf0f2ff26c27");
     expect(humanize.adapter).toBe("scripts/co-deck/humanize-adapter.ts");
     expect(humanize.compatibility_test).toBe("bun scripts/co-deck/humanize-adapter.ts selftest");
     const raw = JSON.parse(readFileSync(join(templatesDir, "co-deck", "variant.json"), "utf-8")) as {
