@@ -64,7 +64,7 @@ Python joins the SSOT only where a repo actually uses python; today exactly one 
 **Adoption procedure (the owner's A-train newest-viable rule), executed 2026-11-30**:
 1. Tried `python 3.15`: `uv venv --python 3.15` + `uv sync --all-extras` on CPython 3.15.2 (homebrew). **FAILED — recorded wheel evidence**: `Distribution torch==2.14.0 @ registry+https://pypi.org/simple can't be installed because it doesn't have a source distribution or wheel for the current platform` — torch 2.14.0 ships cp311/cp312/cp313/cp314/cp314t wheels only, no cp315, no sdist. Source-build = failure per the newest-viable rule; the A-train's validation (lxml/pydantic/pyobjc) did not cover this dep class.
 2. **HELD at `python 3.14`** — matching the working 3.14.7 venv (restored and verified intact: torch 2.14.0, pandas 3.0.6 import clean). `.python-version` created with `3.14`; `.tool-versions` carries `python 3.14`. `requires-python` floor stays `>=3.11` (floor semantics; no pyproject edit).
-3. The A-train repos (`/Users/techcross/git/project`: html2ppt, base-mcp, apfel-mcp, QuickDL) carry `.python-version: 3.15` — 3.15 IS adopted where viable; holds carry evidence.
+3. The A-train repos (`/Users/operator/git/project`: html2ppt, base-mcp, apfel-mcp, QuickDL) carry `.python-version: 3.15` — 3.15 IS adopted where viable; holds carry evidence.
 
 ## 5. Guard wiring decisions
 

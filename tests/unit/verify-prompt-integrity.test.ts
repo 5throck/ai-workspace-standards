@@ -47,7 +47,7 @@ const RUNNER_ID = 'automation-dfba3ff1-a1df-42e3-b358-7c641f974648';
 
 /** Multibyte fixture prompt — char count ≠ byte count, the CLI-mangling shape. */
 const LIVE_PROMPT = [
-  'You are the UNIFIED 03:00 KST batch runner for /Users/techcross/git/ai_workspace — 통합 배치 러너 (매일 오전 3시). 🛡️',
+  'You are the UNIFIED 03:00 KST batch runner for /Users/operator/git/ai_workspace — 통합 배치 러너 (매일 오전 3시). 🛡️',
   'STEP 0 — INVARIANTS: acquire the lock via `bun scripts/automation-lock.ts acquire unified-automation`.',
   '한글 멀티바이트 본문: 이 프롬프트는 문자 수(21,967자)와 바이트 수(22,153바이트)가 다르다 — 🔑 emoji push the delta.',
   'STEP J — FINAL SWEEP: merge every CLEAN PR this run produced (`bun scripts/run-manifest.ts verify --require-merged`).',

@@ -37,7 +37,7 @@ history:
     to: done
 result: >-
   Fleet test-suites.json adoption: 3/17 -> 17/17 Projects/* repos (QuickDL out
-  of scope, lives at /Users/techcross/git/project/QuickDL). PM ruling applied:
+  of scope, lives at /Users/operator/git/project/QuickDL). PM ruling applied:
   ADOPT fleet-wide, declared = discovered at sweep time, no behavior change.
   Landed 14 PRs (co-abap#268, co-abap-plugin#110, co-architect#430,
   co-consult#150, co-design#105, co-develop#232, co-export#89, co-hr#48,

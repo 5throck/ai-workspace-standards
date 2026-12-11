@@ -43,7 +43,7 @@ Step 2c pollination seeded: co-abap hardening ↔ co-learning XSS ("allowlist st
 | # | Issue | Agent | File:Line | Class | Fix |
 |---|-------|-------|-----------|-------|-----|
 | M1 | co-safety project-review fork self-contradiction: port ADDED upgrade-project to the body while fork frontmatter omits it and the design's keeper says "no upgrade-project related_skill"; closure audit checked deletions only, not additions | A | templates/co-safety/skills/project-review/SKILL.md:254-255 | one-time | T-20261011-011 (deferred) |
-| M2 | templates/co-deck/_smoke_test/_vr_matrix_helper.mjs hardcodes /Users/techcross absolute paths; undocumented template surface (design Surfaces omits it) | A+D (deduped) | templates/co-deck/presentations/_smoke_test/_vr_matrix_helper.mjs:2-3 | one-time | T-20261011-011 (deferred) |
+| M2 | templates/co-deck/_smoke_test/_vr_matrix_helper.mjs hardcodes /Users/operator absolute paths; undocumented template surface (design Surfaces omits it) | A+D (deduped) | templates/co-deck/presentations/_smoke_test/_vr_matrix_helper.mjs:2-3 | one-time | T-20261011-011 (deferred) |
 | M3 | VA-08 crashes uncaught when templates/common/package.json is unparseable (guarded fail then unguarded re-parse destroys triage) | C | scripts/validate-templates.ts:442 | script-gap | T-20261011-002 |
 | M4 | 5 approved specs past the 14-day adjudication window with stale 10-01 review_notes; no disposition sweep ran in the window | B | docs/specs/registry.json (5 rows) | systemic | T-20261011-003 |
 | M5 | review-baseline battery #8 reads "8/8 green" even when the nightly FAILED (ok:true unconditional; --quiet drops the note) | C | scripts/review-baseline.ts:130-140 | script-gap | T-20261011-004 |

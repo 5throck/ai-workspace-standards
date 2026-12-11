@@ -161,7 +161,7 @@ describe("gateway server — basic routes", () => {
   const hostPathTest = process.platform === "win32" ? test.skip : test;
   hostPathTest("hostSidePath remaps dataDir-prefixed record paths onto the host root", () => {
     const cfg = { dataDir: "/data", dataDirHost: "/host/root" };
-    expect(hostSidePath(cfg, "/data/storage/techcross/x/project")).toBe("/host/root/storage/techcross/x/project");
+    expect(hostSidePath(cfg, "/data/storage/operator/x/project")).toBe("/host/root/storage/operator/x/project");
     expect(hostSidePath(cfg, "/data/tenants/users.db")).toBe("/host/root/tenants/users.db");
     expect(hostSidePath({ dataDir: "/data" }, "/data/x")).toBeUndefined();
   });

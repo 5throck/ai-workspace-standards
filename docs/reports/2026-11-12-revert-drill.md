@@ -8,7 +8,7 @@
 
 ## 1. Setup
 
-Scratch repo at `/Users/techcross/git/ai_workspace-worktrees/revert-drill-<ts>` (removed after the drill):
+Scratch repo at `/Users/operator/git/ai_workspace-worktrees/revert-drill-<ts>` (removed after the drill):
 
 ```
 git init && git config user.name "revert-drill" && git config user.email "drill@localhost"
@@ -59,8 +59,8 @@ Two drill-script errors, both caught by the drill's own verification and correct
 ## 6. Watchdog host installation (same ticket, evidence-only)
 
 - `crontab` writes are blocked by macOS TCC in this environment (`crontab: tmp/tmp.X: Operation not permitted`, reproducible outside the tool sandbox) — the prepared crontab line is recorded below for an operator who prefers cron:
-  `0 13 * * * cd /Users/techcross/git/ai_workspace && bun scripts/watchdog-automation-stop.ts "13:00 KST wall reached" >/dev/null 2>&1`
-- **Installed instead via the meeting-sanctioned equivalent mechanism (launchd)**: user LaunchAgent `~/Library/LaunchAgents/ai.workspace.watchdog-automation-stop.plist`, label `ai.workspace.watchdog-automation-stop`, `StartCalendarInterval` 13:00 local, `WorkingDirectory /Users/techcross/git/ai_workspace`, running `bun scripts/watchdog-automation-stop.ts "13:00 KST wall reached"`, logging to `.pipeline-state/watchdog-automation-stop.log`. `plutil -lint` OK; `launchctl bootstrap gui` OK; `launchctl print` shows state `not running` with the schedule loaded.
+  `0 13 * * * cd /Users/operator/git/ai_workspace && bun scripts/watchdog-automation-stop.ts "13:00 KST wall reached" >/dev/null 2>&1`
+- **Installed instead via the meeting-sanctioned equivalent mechanism (launchd)**: user LaunchAgent `~/Library/LaunchAgents/ai.workspace.watchdog-automation-stop.plist`, label `ai.workspace.watchdog-automation-stop`, `StartCalendarInterval` 13:00 local, `WorkingDirectory /Users/operator/git/ai_workspace`, running `bun scripts/watchdog-automation-stop.ts "13:00 KST wall reached"`, logging to `.pipeline-state/watchdog-automation-stop.log`. `plutil -lint` OK; `launchctl bootstrap gui` OK; `launchctl print` shows state `not running` with the schedule loaded.
 - **Inert until PR #1990 merges**: the script exists only on the PR branch until the human merges; until then a 13:00 fire would fail (missing script) without side effects.
 - **Operator-manual step (NOT installed)**: the kill-guard past deadline + 15 minutes (pkill class + stamping the automation lock dead for `--break-stale` recovery, design R11) requires live-process testing before it can be automated safely; an untested auto-kill entry was deliberately NOT installed.
 

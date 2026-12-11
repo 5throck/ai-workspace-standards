@@ -9,7 +9,7 @@
 
 #### 1. Test Script: `scripts/test-platform-parity.ts`
 
-**Location**: `/Users/techcross/git/ai_workspace/scripts/test-platform-parity.ts`
+**Location**: `/Users/operator/git/ai_workspace/scripts/test-platform-parity.ts`
 
 **Features**:
 - Compares L0 files with their L1/L2 counterparts
@@ -47,7 +47,7 @@
 
 #### 2. Parity Rules Documentation: `docs/platform-parity-rules.md`
 
-**Location**: `/Users/techcross/git/ai_workspace/docs/platform-parity-rules.md`
+**Location**: `/Users/operator/git/ai_workspace/docs/platform-parity-rules.md`
 
 **Contents**:
 - Tier classification definitions

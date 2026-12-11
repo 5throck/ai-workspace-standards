@@ -21,7 +21,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ROOT = '/Users/techcross/git/ai_workspace/templates/co-safety/agents';
+const ROOT = '/Users/operator/git/ai_workspace/templates/co-safety/agents';
 
 function walk(dir: string): string[] {
   const out: string[] = [];

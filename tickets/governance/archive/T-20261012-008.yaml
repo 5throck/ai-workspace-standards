@@ -3,7 +3,7 @@ id: T-20261012-008
 kind: manual
 title: >-
   templates/co-deck/presentations/_smoke_test/_vr_matrix_helper.mjs hardcodes
-  /Users/techcross absolute paths (lines 2-4: import + root constant) and is an
+  /Users/operator absolute paths (lines 2-4: import + root constant) and is an
   undocumented template surface (design Surfaces omits it) — added in PR #1490
   alongside the injector promotion; breaks on any other machine/scaffold. Fix:
   resolve from import.meta.url, or remove the one-shot matrix dumper, and add
@@ -30,7 +30,7 @@ history:
     to: done
 result: >-
   Resolved by commit 807d29ce (workspace sync 68 files, 2026-10-11): the
-  _vr_matrix_helper.mjs helper with hardcoded /Users/techcross absolute paths
+  _vr_matrix_helper.mjs helper with hardcoded /Users/operator absolute paths
   was deleted (27 lines) — the undocumented template surface no longer exists;
   no Surfaces row needed for a removed file.
 error: null

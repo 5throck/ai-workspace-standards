@@ -20,7 +20,7 @@ existing `ai.workspace.watchdog-automation-stop.plist` pattern (13:00 wall).
 
 ```bash
 # 1. Copy the tracked plist into the user LaunchAgents directory.
-cp /Users/techcross/git/ai_workspace/docs/governance/automation-prompts/ai.workspace.prompt-integrity-verify.plist \
+cp /Users/operator/git/ai_workspace/docs/governance/automation-prompts/ai.workspace.prompt-integrity-verify.plist \
    ~/Library/LaunchAgents/ai.workspace.prompt-integrity-verify.plist
 
 # 2. Load (bootout first is idempotent — it fails harmlessly when not yet loaded).
@@ -41,7 +41,7 @@ same on this host — the watchdog job still uses that form.
 # Kick the job once manually and read the capture log.
 launchctl kickstart gui/$(id -u)/ai.workspace.prompt-integrity-verify
 sleep 3
-cat /Users/techcross/git/ai_workspace/.pipeline-state/prompt-integrity-verify.log
+cat /Users/operator/git/ai_workspace/.pipeline-state/prompt-integrity-verify.log
 ```
 
 Expected after the PR-1 ratification (manifest sha256

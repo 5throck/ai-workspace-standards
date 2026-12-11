@@ -8,7 +8,7 @@ title: >-
   related_skills omits it and the design's fork keeper says 'no upgrade-project
   related_skill'; pick one and correct the design doc, (2)
   templates/co-deck/presentations/_smoke_test/_vr_matrix_helper.mjs carries
-  /Users/techcross absolute paths and is an undocumented template surface
+  /Users/operator absolute paths and is an undocumented template surface
   (design Surfaces omits it) — rewrite with import.meta.url resolution or
   remove, and add the Surfaces row. Deferred from the 2026-10-11 cap
   (T-20261011-001..008 filled today's 10)

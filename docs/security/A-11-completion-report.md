@@ -168,7 +168,7 @@ return validateExtendsChain(extendsPath, newVisited, currentDepth + 1, startTime
 ### Unit Tests
 ```
 🧪 Running Security Validator Test Suite...
-Workspace Root: /Users/techcross/git/ai_workspace
+Workspace Root: /Users/operator/git/ai_workspace
 
 ................................................
 

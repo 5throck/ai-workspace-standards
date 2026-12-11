@@ -30,12 +30,12 @@
   <string>ai.workspace.prompt-integrity-verify</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/techcross/.bun/bin/bun</string>
+    <string>/Users/operator/.bun/bin/bun</string>
     <string>scripts/verify-prompt-integrity.ts</string>
     <string>--exec-closure</string>
   </array>
   <key>WorkingDirectory</key>
-  <string>/Users/techcross/git/ai_workspace</string>
+  <string>/Users/operator/git/ai_workspace</string>
   <key>StartCalendarInterval</key>
   <dict>
     <key>Hour</key>
@@ -44,8 +44,8 @@
     <integer>0</integer>
   </dict>
   <key>StandardOutPath</key>
-  <string>/Users/techcross/git/ai_workspace/.pipeline-state/prompt-integrity-verify.log</string>
+  <string>/Users/operator/git/ai_workspace/.pipeline-state/prompt-integrity-verify.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/techcross/git/ai_workspace/.pipeline-state/prompt-integrity-verify.log</string>
+  <string>/Users/operator/git/ai_workspace/.pipeline-state/prompt-integrity-verify.log</string>
 </dict>
 </plist>

@@ -226,7 +226,7 @@ root. This addendum lands the deferred flip (Track 4) under the same spec id.
 
 ### A1 — Vendor shape verification (2026-11-01, trail 0.28.1)
 
-- `trail --version` → 0.28.1 (`/Users/techcross/.local/bin/trail`).
+- `trail --version` → 0.28.1 (`/Users/operator/.local/bin/trail`).
 - Hidden `mcp` subcommand confirmed: `trail mcp` serves the graph over stdio
   (tools `graft_find_code`, `graft_trace_calls`, … — vendor-internal names keep
   the graft spelling; that is vendor surface, not ours to rename).

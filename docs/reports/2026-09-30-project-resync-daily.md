@@ -19,7 +19,7 @@ All 13 dry-runs: uniform ~4 locked + HERMES delivery plans. Real upgrades execut
 1. **agent-lifecycle-audit false-positive on extends-stub pm.md** — "Missing tier field in frontmatter" fires on agents/pm.md files that are extends-stubs legitimately inheriting tier from templates/common/agents/pm.md 1.2.1. Affects ~10 fleet projects. → **T-20261001-003 (URGENT)**.
 2. **Malformed SCRIPTS.md row (9 columns)** — root scripts/SCRIPTS.md:201 regenerate-agents-md row still carries duplicated tail cells (T-20260930-002's fix was partial; root tolerates as warning, the v0.8.x-delivered project validators ERROR). → **T-20261001-006 (URGENT)**.
 
-Additionally: **GH007 email-privacy push rejections** — 5 upgrade pushes rejected (commits carried the global techcross@gmail.com identity; the GitHub account now blocks private-email pushes). Fixed per-repo: user.email = 10958964+5throck@users.noreply.github.com + soft-reset + dev-sync re-land (PRs #184/#170 created; co-consult/deck/design re-landed on their PR branches).
+Additionally: **GH007 email-privacy push rejections** — 5 upgrade pushes rejected (commits carried the global operator@example.com identity; the GitHub account now blocks private-email pushes). Fixed per-repo: user.email = 10958964+5throck@users.noreply.github.com + soft-reset + dev-sync re-land (PRs #184/#170 created; co-consult/deck/design re-landed on their PR branches).
 
 ## Step 6 — Final state (upgrade commits local; PRs where pushable)
 

@@ -3,7 +3,7 @@
 > **Status:** Approved plan (2026-11-09, user gate) — pending implementation, as amended by the unit-model amendment below (2026-11-09, user decision; four-role review ratified). Extends `docs/designs/2026-11-09-gw-admin-console-design.md`.
 
 ## Handoff notes (for implementing with another tool)
-- **Repo:** `/Users/techcross/git/ai_workspace`. Service: `services/co-workspace` (Bun + TypeScript, SQLite via `bun:sqlite`). Tests live in `tests/unit/co-workspace-*.test.ts`.
+- **Repo:** `/Users/operator/git/ai_workspace`. Service: `services/co-workspace` (Bun + TypeScript, SQLite via `bun:sqlite`). Tests live in `tests/unit/co-workspace-*.test.ts`.
 - **Start state:**
   - PRs #1938 (admin console) and #1939 (signed-out `/admin` redirect) are merged into `main`.
   - Branch from the latest `main` (`git checkout main && git pull`).

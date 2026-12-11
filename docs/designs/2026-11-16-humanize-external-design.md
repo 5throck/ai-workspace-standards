@@ -43,7 +43,7 @@ They share one adapter.
 
 | Field | Value |
 |---|---|
-| repo | `https://github.com/5throck/Humanize` (reference clone: `/Users/techcross/git/project/Humanize`) |
+| repo | `https://github.com/5throck/Humanize` (reference clone: `/Users/operator/git/project/Humanize`) |
 | pin | `v1.0.0` (**does not exist yet**, see §6) |
 | commit | omitted until the first install records it |
 | install_dir | `external/humanize` |

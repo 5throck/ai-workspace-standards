@@ -166,7 +166,7 @@ describe("failed-scaffold rollback and boot sweep (G5)", () => {
       dataDir: life.state.cfg.dataDir,
       variant: "co-consult",
       key: "co-consult::sweeptest",
-      ownerPrincipal: "techcross",
+      ownerPrincipal: "operator",
     });
     mkdirSync(join(life.wsDir, "Projects", rec.tenantId), { recursive: true });
     const orphan = "gw-000000000000";
@@ -193,32 +193,32 @@ describe("storage-tree boot sweep (T-20261003-026)", () => {
     const rec = sweep.state.registry.create({
       variant: "co-consult",
       key: "co-consult::storagesweep",
-      ownerPrincipal: "techcross",
+      ownerPrincipal: "operator",
       name: "provider-test",
     });
-    mkdirSync(join(storageRoot(), "techcross", "provider-test", "project"), { recursive: true });
-    const stale = join(storageRoot(), "techcross", "provider-stale");
+    mkdirSync(join(storageRoot(), "operator", "provider-test", "project"), { recursive: true });
+    const stale = join(storageRoot(), "operator", "provider-stale");
     mkdirSync(join(stale, "hermes-home"), { recursive: true });
     writeFileSync(join(stale, "hermes-home", "auth.json"), "{}");
 
     const result = sweepOrphanedStorage(sweep.state);
-    expect(result.removed).toContain("techcross/provider-stale");
+    expect(result.removed).toContain("operator/provider-stale");
     expect(existsSync(stale)).toBe(false);
-    expect(existsSync(join(storageRoot(), "techcross", "provider-test"))).toBe(true);
+    expect(existsSync(join(storageRoot(), "operator", "provider-test"))).toBe(true);
     expect(sweep.state.registry.get(rec.tenantId)).toBeTruthy();
-    const audited = sweep.state.audit.list(50).find((a) => a.action === "storage.sweep" && a.target === "techcross/provider-stale");
+    const audited = sweep.state.audit.list(50).find((a) => a.action === "storage.sweep" && a.target === "operator/provider-stale");
     expect(audited?.actor).toBe("system");
   });
 
   test("guards: stray files, symlinks and a missing storage dir are tolerated, never followed", () => {
     writeFileSync(join(storageRoot(), "stray-file.txt"), "x");
     // symlink inside a principal dir: the sweep removes real dirs around it, never the link
-    mkdirSync(join(storageRoot(), "techcross"), { recursive: true });
-    symlinkSync(join(storageRoot(), "techcross", "provider-test"), join(storageRoot(), "techcross", "provider-link"));
+    mkdirSync(join(storageRoot(), "operator"), { recursive: true });
+    symlinkSync(join(storageRoot(), "operator", "provider-test"), join(storageRoot(), "operator", "provider-link"));
 
     const result = sweepOrphanedStorage(sweep.state);
     expect(existsSync(join(storageRoot(), "stray-file.txt"))).toBe(true);
-    expect(existsSync(join(storageRoot(), "techcross", "provider-link"))).toBe(true);
+    expect(existsSync(join(storageRoot(), "operator", "provider-link"))).toBe(true);
     expect(result.error).toBeUndefined();
 
     const empty = sandbox("storagesweep-empty");
