@@ -1549,6 +1549,7 @@ describe("CLI fixtures", () => {
     const override = join(d, "floor.json");
     writeFileSync(override, JSON.stringify({ protectedPaths: [] }));
     const allowed = cli(d, ["--account-scope-confirmed", "--protected-paths", override]);
+    if (allowed.code !== 0) throw new Error(`Gate unexpectedly refused: ${JSON.stringify(allowed.json)}`);
     expect(allowed.code).toBe(0);
     expect(allowed.json.verdict).toBe("BILLING_WALL");
   });
