@@ -32,7 +32,7 @@ surface lagging or absent. Verified state (2026-10-31):
 | T-007 | No ZCODE.md exists; harness loads AGENTS.md §0 | **confirmed** | No `ZCODE.md` at L0 or `templates/common/`; this session's own bootstrap loaded `AGENTS.md` §0 |
 | T-007 | zcode sessions run under zai model ids | **confirmed (direct)** | This session runs on `account:zai-individual-coding-plan/GLM-5.3-Flash` |
 | T-007 | agent definitions live at `.zcode/agents/*.md` with harness frontmatter | **refuted (this workspace)** | No `.zcode/agents/` exists at L0 or in any project (project `.zcode/` holds only `plans/`; user-level `~/.zcode/cli/agents` holds session dirs, not agent-definition markdown). The platform_surfaces `agents` row must be `supported: false` with corrected evidence, mirroring the hermes row's ASSUMED-none style |
-| T-007 | skills load from the shared `.agents/skills` mirror | **confirmed** | This session's skill listing resolves to `/Users/techcross/git/ai_workspace/.agents/skills/...` paths |
+| T-007 | skills load from the shared `.agents/skills` mirror | **confirmed** | This session's skill listing resolves to `/Users/operator/git/ai_workspace/.agents/skills/...` paths |
 
 ## R2 — Decision (per ticket)
 

@@ -40,7 +40,7 @@ Open U- tickets: **none** (U-20261006/U-20261009 sets all done). LOCAL-PATCH mar
 | # | Issue | Agent | File:Line | Class | Fix |
 |---|-------|-------|-----------|-------|-----|
 | M1 | co-safety project-review fork self-contradiction: port ADDED upgrade-project to the body while frontmatter omits it and the design's keeper says "no upgrade-project related_skill"; closure audit checked deletions only | A | templates/co-safety/skills/project-review/SKILL.md:254-255 | one-time | T-20261012-007 |
-| M2 | templates/co-deck/_smoke_test/_vr_matrix_helper.mjs hardcodes /Users/techcross absolute paths; undocumented template surface | A+D (deduped) | templates/co-deck/presentations/_smoke_test/_vr_matrix_helper.mjs:2-4 | one-time | T-20261012-008 |
+| M2 | templates/co-deck/_smoke_test/_vr_matrix_helper.mjs hardcodes /Users/operator absolute paths; undocumented template surface | A+D (deduped) | templates/co-deck/presentations/_smoke_test/_vr_matrix_helper.mjs:2-4 | one-time | T-20261012-008 |
 | M3 | VA-08 crashes uncaught when common package.json is unparseable (guarded fail then unguarded re-parse destroys triage) — re-confirmed live in the 0.16.0 tree | A+C (deduped) | scripts/validate-templates.ts:442 | script-gap | T-20261011-002 (open) |
 | M4 | 5 approved specs past the 14-day adjudication window, stale 10-01 review_notes; no disposition sweep in the window | B | docs/specs/registry.json (5 rows) | systemic | T-20261011-003 (open) |
 | M5 | review-baseline battery #8 summary reads "8/8 green" even when the nightly FAILED (WARN dropped from summary) | C | scripts/review-baseline.ts:130-140 | script-gap | T-20261011-004 (open) |

@@ -22,7 +22,7 @@ No LOCAL-WORK requiring commit-side review (the fleet was clean pre-wave). DOM/e
 
 ## GH007 incident (resolved)
 
-5 upgrade pushes rejected by GitHub email-privacy protection (GH007): the upgrade commits carried the global `techcross@gmail.com` identity while the account blocks private-email pushes (enforcement observed from ~01:50 KST). Fixed per-repo: `user.email = 10958964+5throck@users.noreply.github.com` + soft-reset + dev-sync re-land. PRs re-created (#184 co-safety, #170 co-abap, #80 co-consult, #122 co-deck, #25 co-design equivalents).
+5 upgrade pushes rejected by GitHub email-privacy protection (GH007): the upgrade commits carried the global `operator@example.com` identity while the account blocks private-email pushes (enforcement observed from ~01:50 KST). Fixed per-repo: `user.email = 10958964+5throck@users.noreply.github.com` + soft-reset + dev-sync re-land. PRs re-created (#184 co-safety, #170 co-abap, #80 co-consult, #122 co-deck, #25 co-design equivalents).
 
 ## Step 6 — Final state
 

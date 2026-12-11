@@ -1,4 +1,7 @@
-// @version 1.2.0
+// @version 1.2.1
+// v1.2.1 (2026-12-11, T-20261202-020): operator-identifier redaction landed in the
+//          classification prose; version token advanced per template bump-first
+//          discipline (lifecycle-sync-audit Check J).
 // v1.2.0 (2026-12-04, T-20261202-024 — design
 //          docs/designs/2026-12-04-dev-sync-config-delta-classification-design.md
 //          §3.1): `classifyRepoConfigDelta(delta, ownBranchSection)` — the delta
@@ -138,8 +141,8 @@ export const ROGUE_COMMIT_DESIGN_REF =
  *
  *   git log --all --format='%an <%ae> | %cn <%ce>' | sort -u
  *
- * The 2026-11-09 census found only operator identities (techcross@gmail.com and GitHub
- * noreply addresses, one historical techcross@gamil.com typo), dependabot, and Claude
+ * The 2026-11-09 census found only operator identities (operator@example.com and GitHub
+ * noreply addresses, one historical operator@example.com typo), dependabot, and Claude
  * bot identities — zero test@example.com. There is deliberately NO skip environment
  * variable for this blocklist; the remedy for a legitimate commit that somehow carries
  * a blocklisted identity is `git config user.email <real>` +

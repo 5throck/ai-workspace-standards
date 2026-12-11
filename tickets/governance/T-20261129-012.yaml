@@ -31,7 +31,7 @@ history:
     to: done
 result: >-
   Re-adjudicated post-U-20261129-001 (ai_workspace PR #2249) in QuickDL
-  (co-utility, /Users/techcross/git/project/QuickDL) PR #63
+  (co-utility, /Users/operator/git/project/QuickDL) PR #63
   (https://github.com/5throck/QuickDL/pull/63, merge 197d450, 2026-11-29):
   RULING STAY DISABLED recorded in
   docs/designs/2026-11-19-quickdl-restructure-design.md §5 (variant.json

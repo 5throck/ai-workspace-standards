@@ -16,7 +16,7 @@ description: >-
   %LOCALAPPDATA%\ms-playwright per ADR-0108 Decisions 1+4; (c) normalize
   ADR-0108 Context (line 32) + design table (line 94) Linux wording to
   ~/.profile-primary (Decision 3 already says so; also scrub machine-local
-  /Users/techcross path at design line 74); (d) templates/common/.env.sample
+  /Users/operator path at design line 74); (d) templates/common/.env.sample
   lacks the PLAYWRIGHT_BROWSERS_PATH= documentation the root .env.sample carries
   — mirror it.
 status: done

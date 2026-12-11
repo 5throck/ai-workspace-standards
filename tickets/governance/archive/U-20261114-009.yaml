@@ -60,7 +60,7 @@ upstream:
     in bullets; biography data needs structured line breaks (each credential its
     own line) so profile cards do not stretch full-width. These belong in zen
     theme.json content_rules / storyline skill as authoring rules. (3) Humanize
-    (/Users/techcross/git/project/Humanize — offline Korean AI-tic rule engine,
+    (/Users/operator/git/project/Humanize — offline Korean AI-tic rule engine,
     Bun, zero deps) proven useful as a pre-build content lint: deck-wide scan
     found 19 severe AI-flavor findings, cleared to 0 with numbers/density
     preserved; integrate as an optional storyline-stage check. (4) slidedata

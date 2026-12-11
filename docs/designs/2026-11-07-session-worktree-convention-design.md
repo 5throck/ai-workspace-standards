@@ -9,7 +9,7 @@
 ## 1. Problem Statement
 
 Multiple concurrent agent sessions share one checkout of the workspace root
-(`/Users/techcross/git/ai_workspace`). A session's write surface is the shared
+(`/Users/operator/git/ai_workspace`). A session's write surface is the shared
 working tree: its current branch, its staged set, and its untracked files. When
 two sessions run concurrently, each one's `git checkout` mutates the other's
 state. Three collisions occurred on 2026-11-06 alone:

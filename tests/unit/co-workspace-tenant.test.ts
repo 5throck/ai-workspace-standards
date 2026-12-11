@@ -118,19 +118,19 @@ describe("UserStore — PII-safe signup (NOT NULL regression, live-found 2026-09
     mkdirSync(dataDir, { recursive: true });
     const store = new UserStore(dataDir);
     const result = await store.createPendingAccount({
-      loginId: "techcross",
-      email: "techcross@gmail.com",
+      loginId: "operator",
+      email: "operator@example.com",
       password: "longenough1",
     });
     expect(result.ok).toBe(true);
     // verify the account activates and logs in by ID
     if (result.ok) {
       const loginId = store.verifyEmail(result.verificationToken);
-      expect(loginId).toBe("techcross");
-      const user = await store.verifyLoginById("techcross", "longenough1");
-      expect(user?.principal).toBe("techcross");
+      expect(loginId).toBe("operator");
+      const user = await store.verifyLoginById("operator", "longenough1");
+      expect(user?.principal).toBe("operator");
       // raw email must not persist post-verification
-      expect(store.findByEmail("techcross@gmail.com")).toBeNull();
+      expect(store.findByEmail("operator@example.com")).toBeNull();
     }
   });
 });

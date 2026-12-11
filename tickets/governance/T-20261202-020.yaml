@@ -29,7 +29,7 @@ history:
     to: done
   - at: '2026-12-03T13:14:16.491+09:00'
     action: content-ack
-    actor: techcross
+    actor: operator
     from: open
     to: acked
     rule: P:long-hex
