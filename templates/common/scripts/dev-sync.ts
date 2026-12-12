@@ -1,4 +1,5 @@
-// @version 1.66.1
+// @version 1.66.2
+// v1.66.2 (2026-12-12, U-20261212-001): detect merge state via Git worktree paths and fail closed when conflict inspection fails.
 // v1.66.1 (2026-12-09, U-20261209-001 follow-up on the same PR): the
 //          landed-history guard keys on the MERGE BASE with origin/main, not on
 //          HEAD — a block on the base branch is the history a PR diff shows as
@@ -897,7 +898,7 @@ import {
 import { gitCleanEnvForShell } from "./lib/git-env.ts";
 import { acquireSyncLock } from "./lib/dev-sync-lock.ts";
 import { runEnvironmentPrep } from "./lib/worktree-prep.ts";
-import { sharedPipelineFilesChanged, parseUnresolvedConflicts } from "./helpers/merge-state.ts";
+import { assessMergeConclusion, getMergeHeadState, sharedPipelineFilesChanged } from "./helpers/merge-state.ts";
 import { isDeliveredDiff, manifestHasUnresolvedErrors, parseDeliveryManifest } from "./lib/upgrade-policy.ts";
 import { detectVersionBumps, hasTestUnitScript } from "./helpers/version-bump.ts";
 import { changelogGateFindings } from "./helpers/changelog-duplicates.ts";
@@ -3536,26 +3537,23 @@ if (currentBranch === "main" || currentBranch === "master") {
 // and lets the standard gate battery + `git commit -m` produce the two-parent
 // merge commit (git attaches MERGE_HEAD as the second parent automatically).
 // Without the flag the gate stays fail-closed exactly as before.
-if (fs.existsSync(".git/MERGE_HEAD")) {
-  if (!concludeMerge) {
-    console.error(`${RED}❌ A merge is already in progress (unresolved MERGE_HEAD).${RESET}`);
-    console.error(
-      `${YELLOW}   Resolve the conflicts, then re-run /sync --conclude-merge to finish it through the gates — or abort with 'git merge --abort' first.${RESET}`,
-    );
-    if (import.meta.main) {
-      process.exit(1);
-    }
-  }
-  const unresolvedRes = await $`git diff --name-only --diff-filter=U`.quiet().nothrow();
-  const unresolved = parseUnresolvedConflicts(unresolvedRes.stdout.toString());
-  if (unresolved.length > 0) {
-    console.error(`${RED}❌ --conclude-merge: ${unresolved.length} unresolved conflict file(s):${RESET}`);
-    for (const f of unresolved) console.error(`   ${f}`);
-    console.error(`${YELLOW}   Resolve every conflict (git add <file>), then re-run /sync --conclude-merge.${RESET}`);
-    if (import.meta.main) {
-      process.exit(1);
-    }
-  }
+const mergeHead = getMergeHeadState(process.cwd());
+const mergeProbe =
+  mergeHead.state === "active" && concludeMerge
+    ? await $`git diff --name-only --diff-filter=U`.env(gitCleanEnvForShell()).quiet().nothrow()
+    : undefined;
+const mergeDecision = assessMergeConclusion(
+  mergeHead,
+  concludeMerge,
+  mergeProbe ? { exitCode: mergeProbe.exitCode, output: mergeProbe.stdout.toString() } : undefined,
+);
+if (!mergeDecision.allowed) {
+  console.error(`${RED}❌ Cannot conclude merge: ${mergeDecision.reason}.${RESET}`);
+  for (const file of mergeDecision.paths ?? []) console.error(`   ${file}`);
+  console.error(`${YELLOW}   Resolve conflicts and retry /sync --conclude-merge, or abort the merge.${RESET}`);
+  if (import.meta.main) process.exit(1);
+}
+if (mergeDecision.allowed && mergeDecision.active) {
   console.log(`${GREEN}✓ --conclude-merge: tree fully resolved — the merge commit follows the gate battery${RESET}`);
 }
 

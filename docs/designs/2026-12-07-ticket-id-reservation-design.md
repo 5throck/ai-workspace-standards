@@ -253,3 +253,17 @@ release-on-EEXIST path, and the message parser (fingerprint, no plaintext title)
 - The four-collision class is closed at the point of claim; the merge-side gates
   (reconcile `--check`, doctor identity arm) remain as the backstop for hand-written
   ticket files.
+
+## Pre-write exception cleanup — T-20261209-016
+
+Once a reservation is acquired, ticket construction, fingerprinting, content receipt
+validation, schema validation, and the atomic write share the existing cleanup boundary.
+Any exception before a successful write triggers best-effort reservation release and
+rethrows the original failure; the collision retry and post-write race paths remain
+unchanged. A local bare-origin regression test verifies that an invalid receipt leaves
+no ticket or reservation and that the same ID can be reused. Process termination and
+a failed best-effort release remain existing residual risks.
+
+A separate review is needed for reservation ownership during release: the current
+release helper accepts a commit argument but deletes the ref without comparing that
+commit. This change does not alter that behavior.

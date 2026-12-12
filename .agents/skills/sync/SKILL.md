@@ -1,8 +1,8 @@
 ---
 name: sync
 description: Runs the full project sync pipeline — lifecycle update, audit, L0→L1 publish, commit, push, and PR creation.
-version: 1.12.0
-last_reviewed: 2026-12-06
+version: 1.13.0
+last_reviewed: 2026-12-11
 status: active
 scope: common
 l2_propagate: true
@@ -129,7 +129,7 @@ These two steps run ONLY when the detection gate is ON. The gate check below is 
    1. **Author guard**: PR author is this project's own automation identity or the user (ADR-0105 condition 4); a PR carrying foreign/ridden commits is never merged (condition 5) — report it instead.
    2. **Protected-path guard**: the PR's changed files intersect no governance-control path — `.githooks/**`, `scripts/hooks/**`, `.claude/settings.json`, `.gemini/settings.json`, `docs/context.md`, `scripts/SCRIPTS.md` (ADR-0105 §2 protected-path class, project layout). Hit → human merge only.
    3. **Checks-green arm — via the gate**: run `bun scripts/merge-gate.ts --repo <owner/repo> --pr <n> --json --record "$(git rev-parse --git-dir)/merge-gate-<n>.json" --account-scope-confirmed --secrets-scan --wall-count <n> --cap 16`. Exit 0 with verdict `GREEN` means at least one completed check and zero failures. An empty rollup is NOT green (the gate returns `EMPTY` and refuses); "no checks appeared" never merges.
-   4. **Billing-block arm — automated gate (ADR-0105 Decision 3, re-authorized 2026-12-06; DEC-20261206-01)**: the same command exits 0 with verdict `BILLING_WALL`. The gate mechanically proves never-started evidence (`startup_failure` run + billing annotation + `runner_id 0` + zero steps — condition 1), runs `scripts/battery.ts` with exit codes as the verdict (condition 3), and enforces the author allowlist, fork refusal, foreign-ride detection, and the per-night cap (conditions 4, 5, 7). With `--secrets-scan` it runs `.github/gitleaks-full.toml` over the merge pathspec (condition 6). Merge the PR and record `test-integrity: unverified` plus the gate's evidence JSON in the task log (condition 8). `--account-scope-confirmed` is the caller's assertion of the account-wide billing state tracked in T-20261110-008 / DEC-20261110-03 (condition 2). Exit 1 → leave the PR open and report the gate's reasons.
+   4. **Billing-block arm — automated gate (ADR-0105 Decision 3, re-authorized 2026-12-06; DEC-20261206-01)**: the same command exits 0 with verdict `BILLING_WALL`. The gate mechanically proves never-started evidence (`startup_failure` run + billing annotation + `runner_id 0` + zero steps — condition 1), runs `scripts/battery.ts` with exit codes as the verdict (condition 3), and enforces the author allowlist, fork refusal, foreign-ride detection, and the per-night cap (conditions 4, 5, 7). With `--secrets-scan` it runs `.github/gitleaks-full.toml` over the merge pathspec (condition 6). When the user has explicitly authorized this merge, merge with `gh pr merge <number> --repo <owner/repo> --match-head-commit <headSha>`, using the exact `headSha` from the gate evidence JSON. If the head changed or the command fails, stop and rerun the gate before any retry. Record `test-integrity: unverified` plus the gate's evidence JSON in the task log (condition 8). `--account-scope-confirmed` is the caller's assertion of the account-wide billing state tracked in T-20261110-008 / DEC-20261110-03 (condition 2). Exit 1 → leave the PR open and report the gate's reasons.
    5. **Never-merge floor**: any other failure class (test failure, timeout, missing required check that is not startup_failure) → the PR stays open and the failing condition is reported. Real failures never auto-merge.
    - **Close-out**: after the landing PR resolves, enumerate `gh pr list --state open`, apply the predicate to each self/user-authored PR, merge qualifying ones (squash/merge per repo convention), and report any that stay open with the failing condition. Foreign-authored PRs are reported, never merged.
 

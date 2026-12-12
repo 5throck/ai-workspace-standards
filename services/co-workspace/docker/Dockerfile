@@ -20,7 +20,7 @@ FROM oven/bun:${BUN_VERSION} AS bun
 
 # 2026-10-03 CLI provider-key design + T-20261003-023(a): node/npm stage for the claude/codex
 # CLI install below (their installers expect node; bun's global install does not run their
-# postinstall reliably). Pinned to the versions live-probed on 2026-11-27.
+# postinstall reliably). Pinned to the versions live-probed on 2026-12-12.
 # toolchain-exempt: claude/codex CLI install not yet verified on node 26 (revisit 2027-01-31)
 FROM node:22-slim AS node
 
@@ -45,7 +45,7 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 # -f: the hermes base image already carries an npm at /usr/local/bin/npm
 RUN ln -sf /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
- && npm install -g --prefix=/usr/local --omit=dev @anthropic-ai/claude-code@2.1.332 @openai/codex@0.172.0 \
+ && npm install -g --prefix=/usr/local --omit=dev @anthropic-ai/claude-code@2.1.341 @openai/codex@0.177.1 \
  && claude --version >/dev/null && codex --version >/dev/null
 
 # Antigravity CLI (agy) — baked via Google's official installer (user-provided URL,

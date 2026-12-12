@@ -7,6 +7,7 @@
 | Date | Summary |
 |------|---------|
 | [2026-12-12](2026-12-12.md) | chore(tickets): workspace sync (5 files) |
+| [2026-12-12](2026-12-12.md) | fix(co-workspace): refresh baked CLI pins |
 | [2026-12-11](2026-12-11.md) | test(handbook): verify scaffolded sidebar assets |
 | [2026-12-10](2026-12-10.md) | fix(tests): disable git auto-maintenance in upgrade-project keep-disposition fixtures |
 | [2026-12-09](2026-12-09.md) | fix(upgrade/fleet): fleet delivery integrity — seed honesty, common-dir delivery, phantom fleet member |

@@ -3,15 +3,17 @@
 ## Metadata
 - **Skill**: sync
 - **Status**: active
-- **Version**: 1.12.0
+- **Version**: 1.13.0
 - **Owner**: automation-engineer
 - **Created**: 2026-07-08
-- **Last Updated**: 2026-12-06
+- **Last Updated**: 2026-12-11
 
 ## Description
 Full project sync pipeline covering lifecycle update, audit, L0→L1 publish, commit, push, and PR creation.
 
 ## Changelog
+
+- 2026-12-11: v1.13.0 — require the gate evidence head SHA in `gh pr merge --match-head-commit` for an explicitly authorized billing-wall merge; stop and re-evaluate if the head changes.
 
 - 2026-12-06: v1.12.0 — auto-merge green and billing arms now call `scripts/merge-gate.ts` (ADR-0105 Decision 3 re-authorized 2026-12-06; DEC-20261206-01; design docs/designs/2026-12-06-billing-fallback-merge-gate-design.md): an empty rollup no longer qualifies as green, and billing-wall merges require gate evidence + battery exit codes and carry `test-integrity: unverified`. Docs-only body change.
 - 2026-12-03: v1.11.1 — document the Git `--no-track` worktree convention and Orca interface limitation (T-20261203-009).

@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.30.0
+// @version 1.30.1
+// v1.30.1 (2026-12-12, T-20261209-016): release an acquired reservation on any pre-write exception, including receipt validation.
 // v1.30.0 (2026-12-07, T-20261207-014 — spec
 //          docs/designs/2026-12-07-ticket-id-reservation-design.md): the candidate id is
 //          RESERVED on origin before it is written. T-20261207-013 closed the
@@ -1443,43 +1444,44 @@ function createTicketUnlocked(dir: string, input: CreateTicketInput, opts: Creat
       }
       reservation = claimed;
     }
-    const ticket: Ticket = {
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-      id,
-      kind: input.kind,
-      service: input.kind === "service" ? input.service : undefined,
-      title: input.title,
-      inputs: input.inputs,
-      priority: input.priority,
-      not_before: input.not_before,
-      hub: input.hub,
-      delegation:
-        input.requester !== undefined
-          ? {
-              requesting_project: input.requester,
-              ...(input.parentTicket !== undefined ? { parent_ticket: input.parentTicket } : {}),
-            }
-          : undefined,
-      description: input.description,
-      status: "backlog",
-      attempts: 0,
-      created_at: kstIso(),
-      history: [{ at: kstIso(), from: null, to: "backlog" }],
-      result: null,
-      error: null,
-    };
-    // v1.24.0 (spec 2026-12-06-ticket-identity-reconcile §3.3): mint the immutable
-    // identity fingerprint at create time — manual tickets only (a service ticket is a
-    // gitignored instance record that never crosses a machine boundary, and two
-    // service tickets for the same inputs on the same day are legitimate separate
-    // work items). A manual create has no upstream block, so the subject is the
-    // normalized title; an unusable (absent/empty) title stays unfingerprinted.
-    if (input.kind === "manual") {
-      const fingerprint = computeFingerprint({ kind: "manual", title: input.title });
-      if (fingerprint !== null) ticket.fingerprint = fingerprint;
-    }
-    appendContentReceipts(ticket as unknown as Record<string, unknown>, opts.contentReceipts);
+    let ticket: Ticket;
     try {
+      ticket = {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+        id,
+        kind: input.kind,
+        service: input.kind === "service" ? input.service : undefined,
+        title: input.title,
+        inputs: input.inputs,
+        priority: input.priority,
+        not_before: input.not_before,
+        hub: input.hub,
+        delegation:
+          input.requester !== undefined
+            ? {
+                requesting_project: input.requester,
+                ...(input.parentTicket !== undefined ? { parent_ticket: input.parentTicket } : {}),
+              }
+            : undefined,
+        description: input.description,
+        status: "backlog",
+        attempts: 0,
+        created_at: kstIso(),
+        history: [{ at: kstIso(), from: null, to: "backlog" }],
+        result: null,
+        error: null,
+      };
+      // v1.24.0 (spec 2026-12-06-ticket-identity-reconcile §3.3): mint the immutable
+      // identity fingerprint at create time — manual tickets only (a service ticket is a
+      // gitignored instance record that never crosses a machine boundary, and two
+      // service tickets for the same inputs on the same day are legitimate separate
+      // work items). A manual create has no upstream block, so the subject is the
+      // normalized title; an unusable (absent/empty) title stays unfingerprinted.
+      if (input.kind === "manual") {
+        const fingerprint = computeFingerprint({ kind: "manual", title: input.title });
+        if (fingerprint !== null) ticket.fingerprint = fingerprint;
+      }
+      appendContentReceipts(ticket as unknown as Record<string, unknown>, opts.contentReceipts);
       validateTicket(ticket);
       guardTicketWrite(ticket as unknown as Record<string, unknown>);
       if (!writeTicketCandidate(dir, path, ticket, attempt)) {
