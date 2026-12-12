@@ -500,3 +500,7 @@ Deviations and additions discovered while implementing PR-B. None changes a deci
 ### 12.6 Examples follow-up (B2)
 
 Regenerate the 11 `examples/**` pages from the new templates (D2).
+
+### 12.7 Language-switcher security follow-up
+
+The URL navigation safeguards for CodeQL alerts 102 and 103 are specified separately in [the language-switcher navigation design](2026-12-12-handbook-language-switcher-navigation-design.md). That follow-up does not change the status of the broader reconciliation work.
