@@ -3,7 +3,7 @@ id: U-20261211-001
 kind: manual
 title: Upstream request from co-newbiz
 priority: normal
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-11T21:17:07.864+09:00'
 history:
@@ -13,7 +13,20 @@ history:
   - at: '2026-12-12T04:35:49.107+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-12T12:20:07.221+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-12T12:20:26.751+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed project-side in co-newbiz commit 21b9ee9a (origin/main): the
+  Documentation Audit job gains an 'Install web dependencies for variant audit'
+  step, marked LOCAL-PATCH(upstream-request: U-20261211-001), that installs
+  app/web-next with --frozen-lockfile when app/web-next/bun.lock exists. Onyx
+  design-lint rule 9 can then resolve @tailwindcss/node in a clean checkout;
+  projects without an app lockfile skip the step and keep the root-only install
+  posture.
 error: null
 fingerprint: sha256:b6e811f9b34c4532820da0716383cb311cff11c9780707f76eb91b497c477b50
 upstream:
@@ -46,3 +59,15 @@ upstream:
   duplicates:
     - project: co-newbiz
       at: '2026-12-11T21:17:07.864+09:00'
+  resolution:
+    outcome: local-only
+    summary: >-
+      Fixed project-side in co-newbiz commit 21b9ee9a (origin/main): the
+      Documentation Audit job gains an 'Install web dependencies for variant
+      audit' step, marked LOCAL-PATCH(upstream-request: U-20261211-001), that
+      installs app/web-next with --frozen-lockfile when app/web-next/bun.lock
+      exists. Onyx design-lint rule 9 can then resolve @tailwindcss/node in a
+      clean checkout; projects without an app lockfile skip the step and keep
+      the root-only install posture.
+evidence:
+  - upstream resolution --outcome local-only → resolution recorded
