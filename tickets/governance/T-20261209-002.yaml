@@ -45,12 +45,55 @@ history:
   - at: '2026-12-09T18:11:48.330+09:00'
     from: review
     to: done
+  - at: '2026-12-13T08:20:51.783+09:00'
+    from: done
+    to: review
+  - at: '2026-12-13T08:20:58.104+09:00'
+    from: review
+    to: done
 result: >-
-  comp-parity upward-bias fix (max(target,acquirer)−acquirer, ≥0) + 3 adjacent
-  live defects landed (PR #1074)
+  Record corrected 2026-12-13. The description above and its Expected clause
+  contradicted each other about which population the cost multiplies: the
+  description asked for the uplift bringing target employees to the acquirer
+  median (acquiree-population basis), while Expected specified
+  max(target_median, acquirer_median) - acquirer_median clamped at zero,
+  multiplied by headcount (acquirer basis). The implementation followed
+  Expected, so the landed formula is identically zero for every acquirer-higher
+  input and the harmonization direction reported no cost; the closure evidence
+  recorded on 2026-12-11 (84,000,000 target-higher / 0 acquirer-higher)
+  therefore documents the inverted direction, not a correct fix. The correct fix
+  landed in co-newbiz PR #1132 (merged 2026-12-13, merge commit 1da2f4fc)
+  together with docs PR #1133: the cost is the full-population delta (floor -
+  acquirer_median) * acquirer_headcount + (floor - target_median) *
+  target_headcount with floor = max(target_median, acquirer_median); the schema
+  carries per-side headcounts (migration 0207), legacy rows are backfilled on
+  the acquiree-only reading and flagged for re-entry, ADR-0213 amends ADR-0027,
+  and the compensation-harmonization-analysis skill moved to 1.1.0. Design of
+  record: co-newbiz docs/designs/2026-12-12-comp-parity-cost-direction-design.md
+  (approved, registered); decision record DEC-20261212-11. This ticket id
+  remains the historical record of the 2026-12-09 defect and is not deleted; the
+  superseded 2026-12-11 closure evidence is quoted in the evidence list.
 error: null
 fingerprint: sha256:bf39cc0c88c7747c54127be0741e103b1cb96bea83ea03448c2e6758b7f68703
 evidence:
   - >-
-    PR #1074 merged; two-direction test 84,000,000 (target-higher) / 0
-    (acquirer-higher); 8276 tests pass
+    Superseded closure evidence (2026-12-11), recorded as success but inverted:
+    'PR #1074 merged; two-direction test 84,000,000 (target-higher) / 0
+    (acquirer-higher); 8276 tests pass' -> the 0 on the acquirer-higher
+    direction was the defect, not a passing test.
+  - >-
+    co-newbiz PR #1132 merged (merge commit 1da2f4fc) -> cost is now the
+    full-population delta (floor - acquirer_median) * acquirer_headcount +
+    (floor - target_median) * target_headcount with floor = max(target,
+    acquirer); docs PR #1133 carries ADR-0213 and skill
+    compensation-harmonization-analysis 1.1.0.
+  - >-
+    co-newbiz db/migrations/0207_comp_benchmark_per_side_headcount.sql adds
+    per-side headcounts -> legacy rows backfilled on the acquiree-only reading
+    (acquirer_headcount = 0) and flagged for re-entry;
+    tests/unit/migration-0207.test.ts covers the backfill.
+  - >-
+    Design of record: co-newbiz
+    docs/designs/2026-12-12-comp-parity-cost-direction-design.md (approved,
+    registered in docs/specs/registry.json); decision record DEC-20261212-11;
+    ADR docs/adr/0213-amend-adr-0027-comp-parity-full-population-cost.md.
