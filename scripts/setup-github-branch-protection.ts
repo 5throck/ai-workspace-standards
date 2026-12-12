@@ -9,10 +9,12 @@
  * docs/governance/branch-strategy.md).
  *
  * Usage:
- *   bun scripts/setup-github-branch-protection.ts [--repo owner/name] [--branch main] [--check "job name"]... [--dry-run]
+ *   bun scripts/setup-github-branch-protection.ts [--repo owner/name] [--branch main] [--approvals N] [--check "job name"]... [--dry-run]
  *
  * --repo   defaults to the `origin` remote of the current repo.
  * --branch defaults to "main".
+ * --approvals  required approving reviews on the branch (0-6, default 0). Pass 1
+ *          for the fleet auto-merge posture: CI checks plus one human approval.
  * --check  repeatable — pass one per required check, e.g.:
  *            --check "test (ubuntu-latest, 18.x)" --check "test (macos-latest, 18.x)"
  *          A single comma-joined value is deliberately NOT supported: CI job names
@@ -35,7 +37,7 @@
  * Without --check, only the repo-level settings (delete-on-merge, auto-merge)
  * are applied.
  *
- * @version 1.0.1
+ * @version 1.1.1
  */
 
 import { $ } from "bun";
@@ -94,6 +96,13 @@ async function main() {
     return;
   }
   const checks = getRepeatedArg("check");
+  const approvalsRaw = getArg("approvals");
+  const approvals = approvalsRaw === undefined ? 0 : Number(approvalsRaw);
+  if (!Number.isInteger(approvals) || approvals < 0 || approvals > 6) {
+    console.error(`${RED}❌ --approvals must be an integer 0-6 (got: ${approvalsRaw})${RESET}`);
+    if (import.meta.main) process.exit(1);
+    return;
+  }
 
   console.log(`${CYAN}Repo: ${repo}  Branch: ${branch}${isDryRun ? "  (dry-run)" : ""}${RESET}`);
 
@@ -101,6 +110,7 @@ async function main() {
     console.log(`${YELLOW}Would set: delete_branch_on_merge=true, allow_auto_merge=true${RESET}`);
     if (checks.length > 0) {
       console.log(`${YELLOW}Would require status checks on '${branch}': ${checks.join(", ")}${RESET}`);
+      console.log(`${YELLOW}Would require approving reviews on '${branch}': ${approvals}${RESET}`);
     } else {
       console.log(`${YELLOW}No --check given — branch protection would NOT be touched (repo settings only).${RESET}`);
     }
@@ -132,7 +142,10 @@ async function main() {
   const payload = {
     required_status_checks: { strict: false, checks: checks.map((context) => ({ context })) },
     enforce_admins: false,
-    required_pull_request_reviews: null,
+    required_pull_request_reviews:
+      approvals > 0
+        ? { required_approving_review_count: approvals, dismiss_stale_reviews: true, require_code_owner_reviews: false }
+        : null,
     restrictions: null,
   };
   const tmpPath = join(tmpdir(), `branch-protection-${crypto.randomUUID()}.json`);
@@ -153,7 +166,9 @@ async function main() {
       /* best-effort cleanup */
     }
   }
-  console.log(`${GREEN}✓ Branch protection on '${branch}' requires: ${checks.join(", ")}${RESET}`);
+  console.log(
+    `${GREEN}✓ Branch protection on '${branch}' requires: ${checks.join(", ")} (approvals: ${approvals})${RESET}`,
+  );
 }
 
 main().catch((err) => {

@@ -7,6 +7,7 @@
 - Direct commits forbidden
 - PR required for all changes
 - Must pass all tests and audits
+- Auto-merge: native auto-merge is armed on non-draft, same-repository PRs by `.github/workflows/auto-merge.yml`; the merge waits for the branch's required status checks. Governance-control paths are never armed (human merge).
 
 ## Branch Types
 
