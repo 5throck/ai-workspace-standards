@@ -39,7 +39,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "js-yaml": "^5.5.0"
+    "js-yaml": "^5.5.1"
   },
   "engines": {
     "bun": ">=1.0.0"
