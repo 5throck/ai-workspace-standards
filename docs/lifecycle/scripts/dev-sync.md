@@ -3,9 +3,9 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.66.1
+- **Version**: 1.66.2
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-09
+- **Last Updated**: 2026-12-12
 - **Last Reviewer**: pm
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort.
 
@@ -17,6 +17,7 @@
 
 | Date | From | To | Reason | Approver |
 |------|------|-----|---------|----------|
+| 2026-12-12 | production | production | v1.66.2: resolve merge state in linked worktrees and fail closed on probe errors | automation-engineer |
 | 2026-12-09 | production | production | v1.66.1 (U-20261209-001 follow-up on the same PR): the landed-history guard keys on the MERGE BASE with origin/main rather than HEAD — base-branch blocks are spared (append), a block committed only on the current branch is still replaced so a re-synced PR keeps one block and an additive diff. Prior: v1.66.0 (U-20261209-001 — upstream co-security, design docs/designs/2026-12-09-memory-fused-block-fixpoint-design.md): step 2 and `--fix-structure` now share ONE canonical block boundary (marker + `## Session Summary` + body) and the writer can no longer fuse — closing the fix/re-fuse loop. (1) The append derives its separator from the bytes on disk: an existing EMPTY day log no longer gets a LEADING `---` and a log ending on a dangling separator no longer gets a second (both were Arm B `malformed-result` findings `--fix-structure` cannot clear). (2) The replace path opens the fresh block with its own separator when no `---` boundary precedes the matched segment (the orphan-marker shape left by the pre-1.1.0 repair), so a replacement never glues onto the block above. (3) A same-branch segment whose block is already on the MERGE BASE with origin/main is LANDED history and is spared verbatim — the O-4 same-day dedupe can no longer delete an earlier landed sync's record (live: co-security 88c2b30 dropped the ARTEX-audit block, which step 3.88 Arm A then reported as owed). The discriminator is merge-base-only: a block committed only on the current branch (a re-synced PR, `--conclude-merge`) is still replaced, so the PR diff never carries a removal and merge-gate's duplicate-own-block rule is not provoked. A collapsed tail segment also no longer leaves a dangling separator. Fused-heading detection, Arm A/Arm B, owed-set sparing, the owner-acknowledge baseline and locked restore untouched. Pinned by tests/unit/dev-sync-memory-fused-fixpoint.test.ts T1-T8. | automation-engineer |
 | 2026-12-08 | production | production | v1.65.1 (U-20261208-001 follow-up): the landed-block guard builds its git object spec with POSIX separators — a Windows `path.join` separator made `git show HEAD:memory\2026-...md` miss, so a landed markerless block read as unlanded and was adopted (Windows CI B-T7b failed; the test's prefix compare also normalizes CRLF). No behaviour change on POSIX. | automation-engineer |
 | 2026-12-08 | production | production | v1.65.0 (U-20261208-001 — upstream co-security #240/#247/#248/#249): step 2's rich-block skip path now EMITS THE MARKER. The legacy exact-subject skip matched a hand-written ("rich") session block carrying the same derived subject but no `<!-- dev-sync:session branch=... -->`, suppressed the marked append, and the PR landed the pipeline's own markerless block; merge-gate then refused its own artifact (`marker_mismatch`), so every sync on the project bypassed the gate. The path now adopts the block — the marker line is inserted above its `## Session Summary` heading, exactly as the append path emits it — and skips the duplicate append. A markerless block already present on the merge base (`origin/main`, falling back to HEAD) is landed history and is left byte-identical; that run keeps the append. Pinned by B-T7/B-T7b in tests/unit/dev-sync-rerun-hygiene.test.ts. | automation-engineer |

@@ -135,3 +135,13 @@ audit, skill-graph drift check, spec-check (this design + registry entry).
 `docs/specs/registry.json`, `docs/templates/known-issues.json`
 (ISSUE-009..012), `tickets/governance/T-20260918-001..004.yaml` (new),
 `CHANGELOG.md`, `memory/2026-09-18.md` (pipeline append).
+
+## Linked-worktree merge detection — 2026-12-12
+
+`--conclude-merge` remains the sanctioned conclusion path. Resolve `MERGE_HEAD`
+using `git rev-parse --git-path` with repository-redirection environment variables
+cleared so normal and linked worktrees use their own metadata. Refuse when Git or
+filesystem probes cannot establish the state. When a merge is active, also refuse
+if the unresolved-conflict probe fails; an error is not an empty conflict list.
+Use isolated normal and linked Git fixtures to test no-merge, active and resolved
+merge states, paths with spaces, inherited Git redirection, and nonrepository input.

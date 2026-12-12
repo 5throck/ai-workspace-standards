@@ -109,6 +109,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "generate-scripts-mirror.test.ts",
   "generator-manifest.test.ts",
   "mcp-upstream-tenant-identity.test.ts",
+  "merge-state-worktree.test.ts",
   "project-target-guards.test.ts",
   "remote-collision.test.ts",
   "repo-integrity.test.ts",

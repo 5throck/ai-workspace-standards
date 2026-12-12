@@ -116,7 +116,7 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // content-derived append separator, boundary-safe replace, landed-history
     // sparing — pin moved.
     // v1.66.1 (same PR): the landed-history guard keys on the merge base.
-    expect(src).toMatch(/@version 1\.66\.1/);
+    expect(src).toMatch(/@version 1\.66\.2/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });
