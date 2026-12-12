@@ -1,0 +1,63 @@
+schemaVersion: 1
+id: U-20261212-001
+kind: manual
+title: Upstream request from co-newbiz
+priority: normal
+status: waiting
+attempts: 0
+created_at: '2026-12-12T04:13:51.568+09:00'
+history:
+  - at: '2026-12-12T04:13:51.568+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-12T04:35:49.135+09:00'
+    from: backlog
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:5ed80288f42fd04f8d7bbfa60482fc9d37b0ba9db9297c1aac4ce74f8a03cd68
+upstream:
+  project: co-newbiz
+  variant: co-newbiz
+  template_version: 0.34.0
+  source: project/co-newbiz
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    Merge-conflict conclusion on an open PR branch is impossible through
+    sanctioned commit paths: the workspace pre-commit hook blocks every direct
+    commit unless the dev-sync pipeline context (SYNC_ACTIVE + DEV_SYNC_CONTEXT)
+    is present, but dev-sync models only stage-list → audit → PR/push flows and
+    has no mode for concluding an in-progress merge (MERGE_HEAD). When a PR
+    becomes CONFLICTING, no compliant local path exists to push the resolution
+    commit; GitHub's update-branch API also refuses conflicting PRs. Observed:
+    hook script (v1.16.0) hard-exits on commits without the sync context even
+    when MERGE_HEAD is set and the staged content passes conflict-marker/JSON
+    checks; a validated union resolution of a single JSON file remained
+    uncommittable, deadlocking a user-approved merge.
+  affected_paths:
+    - scripts/hooks/pre-commit.ts
+    - scripts/dev-sync.ts
+  identity_source: cwd
+  repro: >-
+    1. Open a PR from a feature branch. 2. While the PR is open, another change
+    lands on main touching the same file (e.g. a JSON registry two entries
+    appended at the same position). 3. PR becomes CONFLICTING. 4. Resolve the
+    conflict in any worktree or checkout and attempt `git commit` to conclude
+    the merge — the pre-commit hook exits 1 with "Direct git commits are
+    restricted. Please use the /sync skill". 5. The dev-sync pipeline commits
+    only within its own stage-list flow (new PR or scoped push) and has no mode
+    to conclude an in-progress merge (MERGE_HEAD present); GitHub-side
+    update-branch also refuses conflicting PRs. 6. No sanctioned path completes
+    the merge; the only mechanical escapes are hook-tampering env vars (detected
+    as tampering by the hook) or --no-verify (forbidden).
+  triage: ready
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - info:in_last_delivery scripts/hooks/pre-commit.ts=true
+    - info:in_last_delivery scripts/dev-sync.ts=true
+  dedupe_key: 8110b77dc9bba32fc1b18d657bf1e520be575231a24fbbb9fb35f7b90cf3b5c5
+  duplicates:
+    - project: co-newbiz
+      at: '2026-12-12T04:13:51.568+09:00'

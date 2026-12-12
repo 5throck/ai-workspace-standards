@@ -34,13 +34,31 @@ description: >-
   Acceptance: the new test fails before and passes after; bun scripts/audit.ts
   and bun run test:unit pass. Fix needs its own Design Gate row (spec for the
   reservation design exists: 2026-12-07-ticket-id-reservation-design).
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-09T22:47:42.690+09:00'
 history:
   - at: '2026-12-09T22:47:42.690+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-12T10:35:23.521+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-12T10:35:23.563+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-12T10:35:23.600+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed by PR #2551 (commit 03ddf848f): every throw after the reservation push
+  and before the ticket write now releases the reservation and re-throws the
+  original error. Regression test reproduces the leak against a bare Git remote,
+  fails before and passes after; audit and the full 6,810-test unit suite
+  passed; 8 GitHub checks passed.
 error: null
 fingerprint: sha256:711936bb3924a9e5fb7f4fa2d02e564a897815b1089a843b4d26f27827a9cb8d
+evidence:
+  - 'PR #2551 merged 2026-12-11T22:53:25Z'
+  - commit 03ddf848f contains no templates/ path
+  - bun scripts/audit.ts passed; bun run test:unit passed (6,810 tests)
