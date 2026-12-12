@@ -100,7 +100,7 @@ describe('validate-decisions v1.2.0 — knowledge_refs archive resolution (U-202
   test('V-D1: reference to a memory file archived by archive-memory.ts resolves through memory/archive/', () => {
     const f = makeFixture('vd1');
     writeDecision(f, 'DEC-20261111-02', ['memory/2026-11-11.md']);
-    writeFile(f, 'memory/archive/2026-11-11.md'); // step 3.8 moved the live path here
+    writeFile(f, 'memory/archive/2026-11-11.md'); // former step 3.8 (now manual weekly) moved the live path here
     const r = runValidator(f);
     expect(r.status).toBe(0);
     expect(r.errors).toEqual([]);

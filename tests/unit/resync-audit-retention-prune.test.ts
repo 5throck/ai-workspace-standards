@@ -1,8 +1,8 @@
 /**
  * Unit tests for resync-audit.ts v1.11.0 (T-20261118-004, spec
  * docs/designs/2026-11-18-resync-audit-retention-prune-design.md): the
- * RETENTION-PRUNE verdict class. dev-sync step 3.8 runs
- * scripts/archive-memory.ts, which moves flat memory logs older than 7 days
+ * RETENTION-PRUNE verdict class. The former dev-sync step 3.8 (now the weekly
+ * maintenance action) runs scripts/archive-memory.ts, which moves flat memory logs older than 7 days
  * into the gitignored memory/archive/ and tombstones their MEMORY.md rows in
  * the same run — surfacing in variant projects as a working-tree DELETION of
  * the tracked memory/<date>.md with its index row de-linked. Previously that

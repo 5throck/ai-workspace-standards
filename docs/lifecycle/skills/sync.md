@@ -3,15 +3,17 @@
 ## Metadata
 - **Skill**: sync
 - **Status**: active
-- **Version**: 1.13.0
+- **Version**: 1.13.1
 - **Owner**: automation-engineer
 - **Created**: 2026-07-08
-- **Last Updated**: 2026-12-11
+- **Last Updated**: 2026-12-12
 
 ## Description
 Full project sync pipeline covering lifecycle update, audit, L0→L1 publish, commit, push, and PR creation.
 
 ## Changelog
+
+- 2026-12-12: v1.13.1 — step 3.8 memory archival retired from the pipeline; archival is now the weekly maintenance action `bun scripts/archive-memory.ts` (`--dry-run` reports eligibility; design docs/designs/2026-12-12-memory-archive-weekly-maintenance-design.md). No other step or gate changes.
 
 - 2026-12-11: v1.13.0 — require the gate evidence head SHA in `gh pr merge --match-head-commit` for an explicitly authorized billing-wall merge; stop and re-evaluate if the head changes.
 

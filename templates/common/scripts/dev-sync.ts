@@ -1,4 +1,9 @@
-// @version 1.66.2
+// @version 1.66.3
+// v1.66.3 (2026-12-12, design docs/designs/2026-12-12-memory-archive-weekly-maintenance-design.md):
+//          step 3.8 (memory archival) retired from /sync — archival is now the
+//          weekly maintenance action `bun scripts/archive-memory.ts` (report:
+//          `--dry-run`), so PR diffs no longer carry memory deletions. No other
+//          step or gate changes.
 // v1.66.2 (2026-12-12, U-20261212-001): detect merge state via Git worktree paths and fail closed when conflict inspection fails.
 // v1.66.1 (2026-12-09, U-20261209-001 follow-up on the same PR): the
 //          landed-history guard keys on the MERGE BASE with origin/main, not on
@@ -2000,15 +2005,6 @@ if (hasBun) {
     } else {
       console.log(`${GREEN}✓ L0/L1 script drift check passed${RESET}`);
     }
-  }
-}
-
-// 3.8 Archive old memory files
-const archiveMemoryTs = path.join("scripts", "archive-memory.ts");
-if (fs.existsSync(archiveMemoryTs)) {
-  const archiveRes = await $`bun ${archiveMemoryTs}`.nothrow();
-  if (archiveRes.exitCode !== 0) {
-    console.warn(`⚠️  Memory archival had issues (non-blocking, exit ${archiveRes.exitCode})`);
   }
 }
 

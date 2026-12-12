@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.1.0
 // archive-memory-tombstone.test.ts — U-20261116-013 (PR-1 of the root machinery batch,
 // spec docs/designs/2026-11-17-root-machinery-batch-design.md §1.3).
 //
-// Pins archive-memory.ts v1.2.0 tombstone generalization:
+// Pins archive-memory.ts v1.3.0 tombstone generalization + dry-run:
 //   - A-T1 date-named session row `[date](date.md)` → plain date (v1.1.0 behavior preserved);
 //   - A-T2 non-date file (meeting-*.md) archived → its index link becomes
 //     `*(archived — local only)*`, table pipes/cells intact (Check-3c green afterwards);
@@ -11,6 +11,9 @@
 //   - A-T4 `../docs/adr/…` escape link → untouched;
 //   - A-T5 absent MEMORY.md → archive runs, no crash (v1.1.0 behavior preserved);
 //   - A-T6 count lines report actual rewrites, not archived-file counts;
+//   - A-T7 `--dry-run` reports `Would archive`, mutates nothing (no archive/, no
+//     rename, MEMORY.md byte-identical), then a plain run still applies (v1.3.0);
+//   - A-T7b an unknown argument is a usage error (exit 2) with zero filesystem change;
 //   - idempotency: a re-run produces no duplicate tombstones and no second rewrite.
 
 import { describe, test, expect, afterAll } from 'bun:test';
@@ -56,12 +59,12 @@ function readIndex(fixture: string): string {
   return readFileSync(join(fixture, 'memory', 'MEMORY.md'), 'utf-8');
 }
 
-function runArchive(fixture: string): { status: number; stdout: string } {
-  const r = spawnSync('bun', [SCRIPT], { cwd: fixture, encoding: 'utf-8' });
+function runArchive(fixture: string, args: string[] = []): { status: number; stdout: string } {
+  const r = spawnSync('bun', [SCRIPT, ...args], { cwd: fixture, encoding: 'utf-8' });
   return { status: r.status ?? -1, stdout: r.stdout ?? '' };
 }
 
-describe('archive-memory v1.2.0 — e2e fixture runs (design §1.3 A-T1..A-T6)', () => {
+describe('archive-memory v1.3.0 — e2e fixture runs (design §1.3 A-T1..A-T7)', () => {
   test('A-T1: date-named session row tombstones to a plain date (v1.1.0 behavior preserved)', () => {
     const f = makeFixture('at1');
     const date = daysAgoISO(30);
@@ -181,6 +184,46 @@ describe('archive-memory v1.2.0 — e2e fixture runs (design §1.3 A-T1..A-T6)',
     expect(r.status).toBe(0);
     expect(r.stdout).not.toContain('session row(s)'); // no session row existed to rewrite
     expect(r.stdout).toContain('Tombstoned 1 index link(s)');
+  });
+
+  test('A-T7: --dry-run reports eligibility and mutates nothing; a plain run then applies', () => {
+    const f = makeFixture('at7');
+    const date = daysAgoISO(30);
+    const indexBytes = `# Memory Index\n\n## Sessions\n\n| Date | Summary |\n|------|---------|\n| [${date}](${date}.md) | chore: workspace sync |\n`;
+    write(f, `${date}.md`, '# Session log\n', new Date(`${date}T00:00:00Z`));
+    write(f, 'MEMORY.md', indexBytes);
+
+    const dry = runArchive(f, ['--dry-run']);
+    expect(dry.status).toBe(0);
+    expect(dry.stdout).toContain('Would archive');
+    expect(dry.stdout).toContain(`${date}.md`);
+    expect(dry.stdout).not.toContain('Archived');
+    expect(dry.stdout).not.toContain('Tombstoned');
+    // Nothing moved, the archive dir was never created, the index is byte-identical.
+    expect(existsSync(join(f, 'memory', `${date}.md`))).toBe(true);
+    expect(existsSync(join(f, 'memory', 'archive'))).toBe(false);
+    expect(readIndex(f)).toBe(indexBytes);
+
+    // No regression: the plain run still archives and tombstones.
+    const apply = runArchive(f);
+    expect(apply.status).toBe(0);
+    expect(apply.stdout).toContain(`Archived ${date}.md`);
+    expect(apply.stdout).toContain('Tombstoned 1 session row(s)');
+    expect(existsSync(join(f, 'memory', `${date}.md`))).toBe(false);
+    expect(existsSync(join(f, 'memory', 'archive', `${date}.md`))).toBe(true);
+    expect(readIndex(f)).toContain(`| ${date} | chore: workspace sync |`);
+  });
+
+  test('A-T7b: unknown argument is a usage error (exit 2) and changes nothing', () => {
+    const f = makeFixture('at7b');
+    const date = daysAgoISO(30);
+    write(f, `${date}.md`, '# Session log\n', new Date(`${date}T00:00:00Z`));
+    write(f, 'MEMORY.md', `| [${date}](${date}.md) | sync |\n`);
+
+    const r = runArchive(f, ['--dryrun']);
+    expect(r.status).toBe(2);
+    expect(existsSync(join(f, 'memory', `${date}.md`))).toBe(true);
+    expect(existsSync(join(f, 'memory', 'archive'))).toBe(false);
   });
 
   test('idempotency: re-run produces no duplicate tombstones and no second rewrite', () => {

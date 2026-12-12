@@ -33,7 +33,8 @@
  * v1.11.0 (2026-11-18, T-20261118-004, spec
  *          docs/designs/2026-11-18-resync-audit-retention-prune-design.md):
  *          new RETENTION-PRUNE verdict — dev-sync's own memory-retention
- *          prune (step 3.8 → scripts/archive-memory.ts) moves flat memory
+ *          prune (former dev-sync step 3.8; now the weekly maintenance action
+ *          `bun scripts/archive-memory.ts`) moves flat memory
  *          logs older than 7 days into the gitignored memory/archive/ and
  *          tombstones their memory/MEMORY.md rows in the same run, so the
  *          tracked memory/<date>.md surfaces in git status as a DELETION
@@ -641,7 +642,8 @@ export function corroboratedStale(
  * Retention-prune corroboration (v1.11.0, T-20261118-004 — spec
  * docs/designs/2026-11-18-resync-audit-retention-prune-design.md).
  *
- * dev-sync step 3.8 runs scripts/archive-memory.ts, which MOVES flat memory
+ * The former dev-sync step 3.8 (now the weekly maintenance action) runs
+ * scripts/archive-memory.ts, which MOVES flat memory
  * logs older than 7 days into the gitignored memory/archive/ and tombstones
  * their memory/MEMORY.md rows in the same run. In variant projects the move
  * surfaces in git status as a deletion of the tracked log plus an index
