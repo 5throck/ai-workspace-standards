@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-12](2026-12-12.md) | chore(tickets): workspace sync (5 files) |
 | [2026-12-11](2026-12-11.md) | test(handbook): verify scaffolded sidebar assets |
 | [2026-12-10](2026-12-10.md) | fix(tests): disable git auto-maintenance in upgrade-project keep-disposition fixtures |
 | [2026-12-09](2026-12-09.md) | fix(upgrade/fleet): fleet delivery integrity — seed honesty, common-dir delivery, phantom fleet member |
@@ -19,7 +20,7 @@
 | [2026-12-05](2026-12-05.md) | fix(skills): trim project-review related_skills to the delivered set (T-20261204-006) |
 | [2026-12-05](2026-12-05.md) | chore(automation): one-time skip guard for the 2026-12-05 03:00 run (self-expiring 2026-12-06; manifest sha256 same change set) |
 | [2026-12-05](2026-12-05.md) | chore(tickets): workspace sync (22 files) |
-| [2026-12-04](2026-12-04.md) | docs(design): tier-based model selection for Orca-hosted agents |
+| 2026-12-04 | docs(design): tier-based model selection for Orca-hosted agents |
 | 2026-12-03 | docs(security): consolidate security docs into one home (PR-R) |
 | 2026-12-02 | fix(audit): accept hub-consumed skill scopes in skill-lifecycle-audit (U-20261201-001) |
 | 2026-12-01 | docs(docs): workspace sync (1 file) |
