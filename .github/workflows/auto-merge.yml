@@ -1,0 +1,67 @@
+name: Auto-merge (CI + approval)
+
+# Arms GitHub native auto-merge on same-repository pull requests. The merge
+# itself still waits for the branch's required status checks (branch protection),
+# so this workflow never merges on its own. Protected-path PRs are left for a
+# human merge (ADR-0105).
+#
+# Prerequisite per repository: `allow_auto_merge=true` and branch protection on
+# `main` with the repo's CI check names. Apply with
+# `bun scripts/setup-github-branch-protection.ts --repo <owner/name> --check "<job>"`.
+# Single-collaborator repositories use zero required approvals (GitHub forbids
+# self-approval, so a required review would block every agent-authored PR).
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  arm:
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Protected-path guard
+        id: guard
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v7.0.1
+        with:
+          script: |
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+              per_page: 100,
+            });
+            const protectedPatterns = [
+              /^\.githooks\//,
+              /^scripts\/hooks\//,
+              /^\.claude\/settings\.json$/,
+              /^\.gemini\/settings\.json$/,
+              /^docs\/context\.md$/,
+              /^scripts\/SCRIPTS\.md$/,
+              /^\.github\/workflows\//,
+              /^docs\/protected-paths\.json$/,
+            ];
+            const hit = files
+              .filter(file => protectedPatterns.some(pattern => pattern.test(file.filename)))
+              .map(file => file.filename);
+            core.setOutput('skip', hit.length > 0 ? 'true' : 'false');
+            if (hit.length > 0) {
+              console.log(`Protected path(s): ${hit.join(', ')} — leaving for a human merge.`);
+            }
+
+      - name: Enable auto-merge
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Re-running on a synchronize event may find auto-merge already enabled;
+        # that is not an error, and branch protection still gates the merge.
+        run: gh pr merge "${{ github.event.pull_request.number }}" --auto --merge --repo "${{ github.repository }}" || true
