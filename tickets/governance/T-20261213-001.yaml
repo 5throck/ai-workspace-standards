@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: T-20261213-001
+kind: manual
+title: Fix external link checker redirect protocol handling
+priority: normal
+description: >-
+  The common handbook external link checker selects its transport from the
+  initial URL and may fail when a redirect changes protocol. Preserve useful
+  error details and verify redirect and retry behavior. A standalone handbook
+  project applied a temporary local patch; upstream intake rejected it because
+  the project is not registered with the workspace service. Review
+  templates/common/scripts/handbook/check-external-links.ts and the local patch
+  before replacing the pending marker.
+status: backlog
+attempts: 0
+created_at: '2026-12-13T07:39:36.291+09:00'
+history:
+  - at: '2026-12-13T07:39:36.291+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:81da8156106e4ba85fdeaa77fe735941686529dc1da36960a5c2f13896a1b4cf

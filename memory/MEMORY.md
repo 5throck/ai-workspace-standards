@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-13](2026-12-13.md) | chore: track handbook link checker upstream issue |
 | [2026-12-12](2026-12-12.md) | chore(tickets): workspace sync (5 files) |
 | [2026-12-12](2026-12-12.md) | fix(co-workspace): refresh baked CLI pins |
 | [2026-12-11](2026-12-11.md) | test(handbook): verify scaffolded sidebar assets |
