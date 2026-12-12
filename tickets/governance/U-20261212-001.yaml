@@ -3,7 +3,7 @@ id: U-20261212-001
 kind: manual
 title: Upstream request from co-newbiz
 priority: normal
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-12T04:13:51.568+09:00'
 history:
@@ -13,7 +13,20 @@ history:
   - at: '2026-12-12T04:35:49.135+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-12T12:20:07.203+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-12T12:20:26.735+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved, with the original claim partly disproven: --conclude-merge already
+  exists and is the sanctioned path. The real defect was linked-worktree
+  MERGE_HEAD detection, fixed by PR #2553 (commit 2408d578b):
+  scripts/helpers/merge-state.ts resolves the merge path with 'git rev-parse
+  --git-path MERGE_HEAD' and fails closed when the probe errors, so /sync
+  --conclude-merge now works in linked worktrees. Demonstrated twice on
+  2026-12-12 by concluding merged origin/main into PR #2554 and PR #2555.
 error: null
 fingerprint: sha256:5ed80288f42fd04f8d7bbfa60482fc9d37b0ba9db9297c1aac4ce74f8a03cd68
 upstream:
@@ -61,3 +74,21 @@ upstream:
   duplicates:
     - project: co-newbiz
       at: '2026-12-12T04:13:51.568+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2553
+    template_version: unreleased
+    summary: >-
+      Resolved, with the original claim partly disproven: --conclude-merge
+      already exists and is the sanctioned path. The real defect was
+      linked-worktree MERGE_HEAD detection, fixed by PR #2553 (commit
+      2408d578b): scripts/helpers/merge-state.ts resolves the merge path with
+      'git rev-parse --git-path MERGE_HEAD' and fails closed when the probe
+      errors, so /sync --conclude-merge now works in linked worktrees.
+      Demonstrated twice on 2026-12-12 by concluding merged origin/main into PR
+      #2554 and PR #2555.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2553
