@@ -937,7 +937,7 @@ describe('unionScan repaired-at-head tier (T-20261105-002)', () => {
       'SHARED-TAIL-C',
     ].join('\n---\n');
     writeFileSync(join(memoryDir, '2026-11-04.md'), repairedContent + '\n');
-    // then the archive step (step 3.8) moves it — the repair now lives in memory/archive/
+    // then the archive step (former step 3.8, now a manual weekly action) moves it — the repair now lives in memory/archive/
     mkdirSync(join(memoryDir, 'archive'), { recursive: true });
     renameSync(join(memoryDir, '2026-11-04.md'), join(memoryDir, 'archive', '2026-11-04.md'));
     const results = unionScan({ sinceDays: 365, maxCommits: 20, cwd: root });
@@ -969,7 +969,7 @@ describe('unionScan repaired-at-head tier (T-20261105-002)', () => {
     } else {
       writeFileSync(join(memoryDir, 'MEMORY.md'), '| Date | Summary |\n|---|---|\n');
     }
-    rmSync(join(memoryDir, '2026-11-04.md')); // housekeeping archival (step 3.8)
+    rmSync(join(memoryDir, '2026-11-04.md')); // housekeeping archival (former step 3.8, now manual)
     localCommit('housekeeping archives the dropped log');
   }
 

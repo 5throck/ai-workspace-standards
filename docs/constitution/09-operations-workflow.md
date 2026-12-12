@@ -30,6 +30,10 @@ bun scripts/ticket.ts list --ready --kind manual
 # the Weekly Health Check workflow runs the same report automatically (report-only)
 bun scripts/ticket.ts archive
 
+# Memory archive dry-run — report-only; applying is a maintainer action, never a
+# side effect of an unrelated sync (docs/constitution/02-memory-system.md §2.3)
+bun scripts/archive-memory.ts --dry-run
+
 # External-deps sweep — report-only (exit 0 always); a [UPDATE] row is a finding for the
 # compat-gated upgrade pass, never a hand-edit (private upstreams unreachable from CI are
 # visible here — the sweep runs with the operator's git credentials)
@@ -44,6 +48,7 @@ for d in Projects/*/; do bun scripts/external-deps.ts check-updates --project "$
 - [ ] No design docs missing from `docs/specs/registry.json` (or run `bun scripts/spec-backfill.ts` to close the gap)
 - [ ] No ready governance-backlog tickets ignored — action them or explicitly defer (update `not_before`)
 - [ ] Ticket archive dry-run reviewed — past-dwell done tickets applied (`bun scripts/ticket.ts archive --apply`) or consciously deferred
+- [ ] Memory archive dry-run reviewed — apply deliberately (`bun scripts/archive-memory.ts`) when eligible logs are reported; never as a side effect of an unrelated sync
 
 **Output**: Log findings to `memory/YYYY-MM-DD.md` with section "## Weekly Health Check"
 

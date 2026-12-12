@@ -58,7 +58,7 @@ Curated registry for the co-safety skills (T-20260925-005). One row per skill di
 | `script-lifecycle-manager` | 1.2.3 | active | pm | 2026-11-26 | — | inherited from common — customized fork (variant-maintained) |
 | `signal-detector` | 1.0.0 | active | gvp-agent | — | — | co-safety only — Statistical signal detection in pharmacovigilance case database |
 | `skill-lifecycle-manager` | 1.5.2 | active | pm | 2026-11-27 | — | inherited from common — customized fork (variant-maintained) |
-| `sync` | 1.13.0 | active | pm | 2026-12-11 | — | inherited from common — customized fork (variant-maintained) |
+| `sync` | 1.13.1 | active | pm | 2026-12-12 | — | inherited from common — customized fork (variant-maintained) |
 | `tank-integrity-validator` | 1.0.0 | active | gasterm-agent | — | — | co-safety only — Validate LNG/LPG/수소 저장탱크 구조 건전성 |
 | `tar-planning` | 1.1.0 | active | ehschem-agent | — | — | co-safety only — Chemical plant turnaround (TAR) shutdown planning — pre-TAR risk assessment, PSSR (Pre-Startup… |
 | `team-builder` | 1.2.0 | active | pm | 2026-11-08 | — | inherited from common — customized fork (variant-maintained) |

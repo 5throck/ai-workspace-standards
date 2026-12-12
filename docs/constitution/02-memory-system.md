@@ -55,4 +55,5 @@ Every session log entry MUST include the following four sections:
   - Move completed ADR summaries and resolved decisions to `docs/history.md`
   - Retain the last 7 days in `memory/MEMORY.md`; move older daily logs to `memory/archive/` (Note: `memory/archive/` is intentionally ignored by Git to save space, but files are preserved locally).
   - Never delete logs - archive them
+  - Archival is a **weekly maintenance action, not part of `/sync`**: the Friday Weekly Health Check runs `bun scripts/archive-memory.ts --dry-run` to report which logs are eligible, and a maintainer applies `bun scripts/archive-memory.ts` (without `--dry-run`) deliberately — those deletions land in the next normal sync PR. A routine sync never archives memory on its own.
   - When `archive-memory.ts` breaks index links, it tombstones them: date-session rows become plain-text dates, and non-date links become `*(archived — local only)*`

@@ -361,8 +361,8 @@ anywhere in the index must resolve — missing targets WARN with a count (Check 
 **Runs automatically**: pre-commit hook when `memory/*.md` files are staged.
 
 #### `archive-memory.ts`
-**Purpose**: Archives memory markdown files older than 7 days to keep the root memory directory clean and within context limits.
-**Usage**: `bun scripts/archive-memory.ts`
+**Purpose**: Archives memory markdown files older than 7 days to keep the root memory directory clean and within context limits. `--dry-run` reports the eligible set without changing anything; archival is a weekly maintenance action, no longer part of `/sync` (design `2026-12-12-memory-archive-weekly-maintenance-design`).
+**Usage**: `bun scripts/archive-memory.ts [--dry-run]`
 
 ---
 

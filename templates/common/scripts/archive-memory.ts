@@ -1,4 +1,12 @@
-// @version 1.2.0
+// @version 1.3.0
+// v1.3.0 (2026-12-12, design docs/designs/2026-12-12-memory-archive-weekly-maintenance-design.md):
+//           `--dry-run` (report-only) — prints `Would archive <file>` for every
+//           eligible candidate and makes NO filesystem change (no memory/archive/
+//           creation, no rename, no MEMORY.md rewrite), exit 0. Archival left the
+//           /sync pipeline with dev-sync v1.66.3; applying is a deliberate weekly
+//           maintenance action (`bun scripts/archive-memory.ts`). An unknown
+//           argument is a usage error (exit 2) so a typo can never silently apply.
+//           Default (no-arg) behavior unchanged.
 // v1.2.0 (U-20261116-013, spec docs/designs/2026-11-17-root-machinery-batch-design.md §1):
 //           generalize tombstoning from date-session rows to every MEMORY.md link the run
 //           breaks. v1.1.0 only tombstoned `[date](date.md)` rows for date-named session
@@ -23,7 +31,11 @@
  * memory/MEMORY.md index rows: `[date](date.md)` session rows become plain-text
  * dates, and every other index link broken by the run becomes
  * `*(archived — local only)*` (the index's existing manual tombstone convention).
- * @version 1.2.0
+ *
+ * Usage: `bun scripts/archive-memory.ts [--dry-run]`
+ * `--dry-run` reports the eligible set (`Would archive <file>`) without touching
+ * the filesystem.
+ * @version 1.3.0
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -80,8 +92,8 @@ const memoryDir = "memory";
 const archiveDir = path.join(memoryDir, "archive");
 const memoryIndexPath = path.join(memoryDir, "MEMORY.md");
 
-function main(): void {
-  if (!fs.existsSync(archiveDir)) {
+function main(dryRun: boolean): void {
+  if (!dryRun && !fs.existsSync(archiveDir)) {
     fs.mkdirSync(archiveDir, { recursive: true });
   }
 
@@ -113,12 +125,20 @@ function main(): void {
     const diffDays = diffTime / (1000 * 3600 * 24);
 
     if (diffDays > 7) {
+      if (dryRun) {
+        console.log(`Would archive ${file}`);
+        continue;
+      }
       fs.renameSync(fullPath, path.join(archiveDir, file));
       if (dateMatch) archivedSessions.push(dateMatch[1]);
       else archivedOthers.push(file);
       console.log(`Archived ${file}`);
     }
   }
+
+  // A dry run reports only: the index keeps its links and memory/archive/ is
+  // not created, so the report is repeatable and mutates nothing.
+  if (dryRun) return;
 
   // Tombstone MEMORY.md rows for everything just archived:
   // - date-named session rows: `[date](date.md)` → plain-text date (link-free
@@ -136,4 +156,13 @@ function main(): void {
   }
 }
 
-if (import.meta.main) main();
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  const unknown = args.filter((a) => a !== "--dry-run");
+  if (unknown.length > 0) {
+    console.error(`Unknown argument(s): ${unknown.join(" ")}`);
+    console.error("Usage: bun scripts/archive-memory.ts [--dry-run]");
+    process.exit(2);
+  }
+  main(args.includes("--dry-run"));
+}

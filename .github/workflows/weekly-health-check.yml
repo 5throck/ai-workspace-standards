@@ -58,6 +58,14 @@ jobs:
         # --apply`, reversible per ticket via `archive --restore <id>`).
         run: bun scripts/ticket.ts archive
 
+      - name: Memory archive dry-run (report-only)
+        # Archival left /sync on 2026-12-12 (design
+        # docs/designs/2026-12-12-memory-archive-weekly-maintenance-design.md);
+        # this report surfaces the eligible set (flat memory/*.md older than 7 days).
+        # Applying (`bun scripts/archive-memory.ts` without --dry-run) is a
+        # maintainer action and lands via a normal sync PR.
+        run: bun scripts/archive-memory.ts --dry-run
+
       - name: Validate templates (variant manifests + country profiles)
         run: bun run validate-templates
 
