@@ -102,8 +102,17 @@
    * @returns {string}
    */
   function buildTargetUrl(langCode) {
+    var suffix;
+    switch (langCode) {
+      case '': suffix = ''; break;
+      case 'en': suffix = '_en'; break;
+      case 'ja': suffix = '_ja'; break;
+      case 'es': suffix = '_es'; break;
+      case 'ko': suffix = '_ko'; break;
+      default: return null;
+    }
     var base = stripSuffix(window.location.pathname);
-    if (langCode) {
+    if (suffix) {
       // A directory index (e.g. the site root served as ".../") has no
       // ".html" to anchor the suffix replacement on, so switching language
       // from it rebuilt the identical URL and navigated nowhere — the
@@ -112,9 +121,15 @@
       if (/\/$/.test(base)) {
         base = base + 'index.html';
       }
-      base = base.replace(/\.html$/, '_' + langCode + '.html');
+      base = base.replace(/\.html$/, suffix + '.html');
     }
-    return base;
+    // Set the path on the current URL so a path beginning with // cannot be
+    // interpreted as a different host. This also works for file: URLs.
+    var target = new URL(window.location.href);
+    target.pathname = base;
+    target.search = '';
+    target.hash = '';
+    return target.href;
   }
 
   /**
@@ -280,6 +295,7 @@
 
   selectEl.addEventListener('change', function () {
     var newLang = selectEl.value;
+    if (!findLanguage(newLang)) { return; }
 
     // Persist preference
     localStorage.setItem(STORAGE_KEY, newLang);
