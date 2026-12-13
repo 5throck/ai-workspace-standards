@@ -114,6 +114,8 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "remote-collision.test.ts",
   "repo-integrity.test.ts",
   "skill-graph-transient-snapshot.test.ts",
+  "skill-session-review-aggregate.test.ts",
+  "skill-session-review-idempotency.test.ts",
   "template-vintage.test.ts",
   "upgrade-decision-log.test.ts",
   "upgrade-core-locked-fork.test.ts",

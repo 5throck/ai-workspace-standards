@@ -179,7 +179,7 @@
 | `co-safety/script-lifecycle-manager` | variant:co-safety | 1.2.3 | — | — | — | — | — |
 | `co-safety/signal-detector` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/skill-lifecycle-manager` | variant:co-safety | 1.5.2 | — | — | co-safety/script-lifecycle-manager (composes_with) | — | — |
-| `co-safety/sync` | variant:co-safety | 1.13.1 | — | — | — | — | — |
+| `co-safety/sync` | variant:co-safety | 1.13.2 | — | — | — | — | — |
 | `co-safety/tank-integrity-validator` | variant:co-safety | 1.0.0 | — | — | — | — | — |
 | `co-safety/tar-planning` | variant:co-safety | 1.1.0 | — | — | — | — | — |
 | `co-safety/team-builder` | variant:co-safety | 1.2.0 | — | — | — | — | — |
@@ -215,7 +215,7 @@
 | `common/k-krx` | common | 1.0.3 | common/public-data-analyst | — | common/k-dart (composes_with), common/k-ecos (composes_with), common/k-kosis (composes_with), common/k-opendata (composes_with) | — | — |
 | `common/k-law` | common | 1.0.3 | common/public-data-analyst | — | common/k-dart, common/k-kosis | — | — |
 | `common/k-opendata` | common | 1.2.3 | common/public-data-analyst | — | common/k-ecos (composes_with), common/k-kosis | — | — |
-| `common/sync` | common | 1.13.1 | common/automation-engineer | — | — | — | — |
+| `common/sync` | common | 1.13.2 | common/automation-engineer | — | — | — | — |
 | `common/translate` | common | 1.0.3 | — | — | root/documentation-writing (composes_with) | — | — |
 | `root/accessibility-audit` | L0 | 1.1.2 | co-design/ux-researcher, co-design/visual-designer | co-design/phase 2, co-design/phase 4 | — | — | — |
 | `root/adopt-project` | L0 | 1.1.3 | — | — | root/migrate-project (composes_with), root/project-to-variant (follows), root/upgrade-project (composes_with) | — | — |
@@ -252,7 +252,7 @@
 | `root/skill-lifecycle-manager` | L0 | 1.5.2 | — | — | root/script-lifecycle-manager (composes_with) | — | — |
 | `root/source-command-commit-push-pr` | L0 | 1.0.3 | — | — | — | — | — |
 | `root/standup-synthesizer` | L0 | 1.1.0 | — | — | — | — | — |
-| `root/sync` | L0 | 1.13.1 | — | — | — | — | — |
+| `root/sync` | L0 | 1.13.2 | — | — | — | — | — |
 | `root/team-builder` | L0 | 1.2.0 | — | — | — | — | — |
 | `root/ticket-run` | L0 | 1.0.0 | — | — | root/sync | — | — |
 | `root/token-usage-lint` | L0 | 1.1.0 | — | — | root/ui-ux-design-intelligence (follows) | — | — |
@@ -1001,7 +1001,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 | `project-review` | skill | version-drift | co-safety@1.3.5 #316f08d7; co-work@1.3.5 #251f2406; root@1.3.5 #a4b3cd51 |
 | `script-lifecycle-manager` | skill | version-drift | co-safety@1.2.3 #a1d0eae5; root@1.2.3 #219618bf |
 | `skill-lifecycle-manager` | skill | version-drift | co-safety@1.5.2 #0d3c898e; root@1.5.2 #0cadfa10 |
-| `sync` | skill | version-drift | co-safety@1.13.1 #7e150937; common@1.13.1 #c6999cfe; root@1.13.1 #63bc40e0 |
+| `sync` | skill | version-drift | co-safety@1.13.2 #89785d13; common@1.13.2 #7f38e49c; root@1.13.2 #7da68242 |
 | `team-builder` | skill | version-drift | co-safety@1.2.0 #6abcfb9b; root@1.2.0 #c375e7fd |
 | `token-usage-lint` | skill | divergence | co-design@1.1.1 #b5f3646e; root@1.1.0 #e7762c79 |
 | `translate` | skill | version-drift | co-safety@1.0.3 #024dde47; common@1.0.3 #130763d3; root@1.0.3 #b36dbede |
@@ -1053,7 +1053,7 @@ Inferred from procedure steps that cite the skill and are owned via `step_by_age
 
 ## Skill Usage (E3)
 
-Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-13), window 90 days. Skill nodes with usage: 7.
+Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-14), window 90 days. Skill nodes with usage: 7.
 
 - **used-but-unlinked** (usage > 0, no `used_by`) (5): co-safety/sync, common/decision-record, root/gateguard, root/sync, root/trail
 - **unused** (0 sessions in 90 days) (246): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/fiori-rap-dev, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/investment-feasibility-review, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design, co-deck/html-build … and 206 more

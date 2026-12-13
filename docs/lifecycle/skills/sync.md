@@ -3,10 +3,10 @@
 ## Metadata
 - **Skill**: sync
 - **Status**: active
-- **Version**: 1.13.1
+- **Version**: 1.13.2
 - **Owner**: automation-engineer
 - **Created**: 2026-07-08
-- **Last Updated**: 2026-12-12
+- **Last Updated**: 2026-12-14
 
 ## Description
 Full project sync pipeline covering lifecycle update, audit, L0→L1 publish, commit, push, and PR creation.
@@ -44,6 +44,7 @@ Full project sync pipeline covering lifecycle update, audit, L0→L1 publish, co
 
 | Date | From | To | Reason | Approver |
 |------|------|-----|---------|----------|
+| 2026-12-14 | production | production | v1.13.1 → v1.13.2 (spec 2026-12-14-skill-review-single-writer-design): step 3.96c documents the report-only default and the `SKILL_REVIEW_AGGREGATE=1` / `SKILL_SESSION_REVIEW_DATE` opt-in for the default-branch single-writer aggregate. Patch bump required by CV-02 (template copies changed at the same version). | automation-engineer |
 | 2026-12-03 | production | production | v1.11.0 → v1.11.1: document Git `--no-track` and the Orca interface limitation (T-20261203-009). | automation-engineer |
 | 2026-11-28 | production | production | v1.10.0 → v1.11.0 (U-20261128-005, spec docs/designs/2026-11-28-sync-worktree-robustness-design.md §5.2): Worktree Landing Variant step 3 rewritten — dev-sync step 3.94 self-provisions nested package installs and the variant-declared Python env (script_manifest.provision.python) on first run; manual one-liners kept for pre-provisioning; nothing mirrored (no .env, no .venv copy). Authored in the L0 SSOT + L1 template twin; platform mirrors re-synced by propagation | automation-engineer |
 | 2026-07-08 | - | production | Skill extracted from inline /sync command to standalone SKILL.md | pm |

@@ -1,4 +1,11 @@
-// @version 1.66.3
+// @version 1.66.4
+// v1.66.4 (2026-12-14, spec docs/designs/2026-12-14-skill-review-single-writer-design.md):
+//          step 3.96c passes skill-session-review.ts an argv array; the script is
+//          report-only unless SKILL_REVIEW_AGGREGATE=1 adds --aggregate (and
+//          forwards SKILL_SESSION_REVIEW_DATE as --date), so the runner's
+//          close-out sync is the single writer for the previous day's
+//          memory/skill-review/<date>.md. The step stays non-fatal and its WARN
+//          now carries the script's guard line.
 // v1.66.3 (2026-12-12, design docs/designs/2026-12-12-memory-archive-weekly-maintenance-design.md):
 //          step 3.8 (memory archival) retired from /sync — archival is now the
 //          weekly maintenance action `bun scripts/archive-memory.ts` (report:
@@ -2678,16 +2685,39 @@ if (fs.existsSync("docs/decisions") && fs.existsSync("scripts/validate-decisions
 // 3.96c Session-evidence skill review (non-fatal — SkillHone-inspired loop;
 //      design doc: docs/designs/2026-09-06-skill-session-review-design.md).
 //      Accumulates Observed Symptom + Evidence records from the day's
-//      `## Skills Used` section into memory/skill-review/ and runs structural
+//      `## Skills Used` section into memory/skill-review/ (v1.66.4: only under
+//      SKILL_REVIEW_AGGREGATE=1 on the default branch) and runs structural
 //      checks on session-modified skills. Diagnosis/candidate stay empty for
 //      human triage — evaluation is automatic, revision is human-approved.
 //      Also emits the full skill-dependency-analysis health report as a
 //      non-fatal warning pass (previously manual/quarterly only).
 if (fs.existsSync("scripts/skill-session-review.ts")) {
   console.log("📋 Step 3.96c: Session-evidence skill review...");
-  const reviewRes = await $`bun scripts/skill-session-review.ts`.nothrow();
+  // v1.66.4 (spec docs/designs/2026-12-14-skill-review-single-writer-design.md):
+  // report-only by default; the script writes ONLY under --aggregate, and only
+  // on the default branch. The runner's close-out sync sets
+  // SKILL_REVIEW_AGGREGATE=1 so this step is the single writer for the previous
+  // day's memory/skill-review/<date>.md. argv array form — never a shell string.
+  const reviewArgs = ["scripts/skill-session-review.ts"];
+  if (process.env.SKILL_REVIEW_AGGREGATE === "1") {
+    reviewArgs.push("--aggregate");
+    const reviewDate = process.env.SKILL_SESSION_REVIEW_DATE;
+    if (reviewDate) reviewArgs.push("--date", reviewDate);
+  }
+  const reviewRes = await $`bun ${reviewArgs}`.nothrow();
   if (reviewRes.exitCode !== 0) {
-    console.warn(`⚠️  Step 3.96c: skill-session-review.ts failed (non-blocking, exit ${reviewRes.exitCode})`);
+    // Non-fatal: a refused aggregate degrades to "no aggregate written tonight".
+    // Carry the script's actionable line (guard reason / date refusal) so the
+    // miss is visible in the run log.
+    const reviewDetail = reviewRes.stderr
+      .toString()
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .pop();
+    console.warn(
+      `⚠️  Step 3.96c: skill-session-review.ts exited ${reviewRes.exitCode} (non-blocking)${reviewDetail ? ` — ${reviewDetail}` : ""}`,
+    );
   }
   // Full health report pass — the analyzer is L0-only, so this sub-step only
   // runs where the script exists (workspace root / L0 dev machines).

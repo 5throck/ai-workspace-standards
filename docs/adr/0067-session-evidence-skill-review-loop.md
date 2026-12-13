@@ -99,6 +99,16 @@ state machine, every human-triage duty, and the WARN-first non-fatal posture (De
 Design: `docs/designs/2026-12-07-skill-review-block-idempotency-design.md`
 (`T-20261207-015`).
 
+## Amendment (2026-12-14): one writer, one daily aggregate
+
+Decision 2's write is now a once-daily **aggregate** written only by a
+default-branch `--aggregate` run (the nightly close-out sync); feature-branch
+`/sync` is report-only. One block per date, previous local day by default,
+human triage preserved, idempotent. Rationale: N writers to one shared file
+caused cross-branch PR merge conflicts; `merge=union` does not apply to
+GitHub's server-side merge. Spec:
+`docs/designs/2026-12-14-skill-review-single-writer-design.md`.
+
 ## Accessibility Impact
 
 Non-UI pipeline/governance change (CLI scripts + markdown docs). ADR-0065

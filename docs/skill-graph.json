@@ -8635,8 +8635,8 @@
       "name": "sync",
       "scope": "co-safety",
       "capability": "sync",
-      "content_hash": "7e150937414d0789",
-      "version": "1.13.1",
+      "content_hash": "89785d13a1f662d7",
+      "version": "1.13.2",
       "mirrors": [
         "templates/co-safety/skills/sync/SKILL.md"
       ],
@@ -9115,8 +9115,8 @@
       "name": "sync",
       "scope": "common",
       "capability": "sync",
-      "content_hash": "c6999cfef0dac0fd",
-      "version": "1.13.1",
+      "content_hash": "7f38e49c68c30e36",
+      "version": "1.13.2",
       "mirrors": [
         "templates/common/skills/sync/SKILL.md"
       ],
@@ -9802,8 +9802,8 @@
       "name": "sync",
       "scope": "root",
       "capability": "sync",
-      "content_hash": "63bc40e0d9180f34",
-      "version": "1.13.1",
+      "content_hash": "7da682428611b9c2",
+      "version": "1.13.2",
       "mirrors": [
         "skills/sync/SKILL.md",
         ".claude/skills/sync/SKILL.md",
