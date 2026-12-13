@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: U-20261214-002
+kind: manual
+title: Upstream request from co-newbiz
+priority: normal
+status: backlog
+attempts: 0
+created_at: 2026-12-14T06:01:53.548+09:00
+history:
+  - at: 2026-12-14T06:01:53.548+09:00
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:c1c4b5163ce6f7fa3816be996960076d3f99650e5e70608d06ab28e1a8efe3d2
+upstream:
+  project: co-newbiz
+  variant: co-newbiz
+  template_version: 0.34.0
+  source: project/co-newbiz
+  trust: untrusted
+  suspected_layer: L1
+  symptom: 'When the sync pipeline executes from a detached-HEAD checkout, the memory session block it writes carries the literal branch name HEAD: the marker line reads branch=HEAD. Code-visible inputs: the branch comes from symbolic-ref, and when that fails, from ''rev-parse --abbrev-ref HEAD'', which prints the literal string HEAD for a detached checkout; the value is used as the marker key with no detached-HEAD test. Expected: an unresolved branch emits no marker block, or the marker names a real ref. Observed effect: a junk block reaches the merged memory file and a person has to delete it, and every detached run shares one pseudo-branch key for the replace-versus-append decision.'
+  affected_paths:
+    - scripts/dev-sync.ts
+    - memory/
+  identity_source: cwd
+  repro: |-
+    1. Add a worktree at HEAD without creating a branch.
+    2. In that worktree, execute the sync pipeline with the scoped-staging entry point.
+    3. Open the memory file the run produced: the session marker reads branch=HEAD.
+    Supporting check inside the same worktree: 'git symbolic-ref --short -q HEAD' exits 1 and 'git rev-parse --abbrev-ref HEAD' prints HEAD, which is the value the pipeline assigns to its branch variable and interpolates into the marker.
+  triage: inbox
+  flagged: false
+  triage_reasons:
+    - 'path_not_template_managed: memory/'
+    - info:in_last_delivery scripts/dev-sync.ts=true
+    - info:in_last_delivery memory/=false
+  dedupe_key: 85d68472ef03bc422334dda12edf0b65599bd2ef811949a085709930bc44814b
+  duplicates:
+    - project: co-newbiz
+      at: 2026-12-14T06:01:53.548+09:00
