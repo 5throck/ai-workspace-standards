@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-14](2026-12-14.md) | chore(tickets): file three upstream requests from co-newbiz |
 | [2026-12-13](2026-12-13.md) | chore: track handbook link checker upstream issue |
 | [2026-12-12](2026-12-12.md) | chore(tickets): workspace sync (5 files) |
 | [2026-12-12](2026-12-12.md) | fix(co-workspace): refresh baked CLI pins |
