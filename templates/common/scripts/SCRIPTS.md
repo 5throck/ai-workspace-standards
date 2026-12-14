@@ -225,7 +225,7 @@ Their absence from the table is policy-consistent, not an oversight.
 | `handbook/build-search-index.ts` | L0 | 1.0.0 | active | — | — | common | — |
 | `handbook/check-a11y.ts` | L0 | 1.0.1 | active | — | — | common | — |
 | `handbook/check-authoring.ts` | L0 | 1.4.0 | active | — | — | common | — |
-| `handbook/check-external-links.ts` | L0 | 1.3.2 | active | — | — | common | — |
+| `handbook/check-external-links.ts` | L0 | 1.3.3 | active | — | — | common | — |
 | `handbook/check-generated-content.ts` | L0 | 1.0.1 | active | — | — | common | — |
 | `handbook/check-i18n-parity.ts` | L0 | 1.0.1 | active | — | — | common | — |
 | `handbook/check-labels.ts` | L0 | 1.0.0 | active | — | — | common | — |

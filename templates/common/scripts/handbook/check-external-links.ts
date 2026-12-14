@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // scripts/handbook/check-external-links.ts
 // L4 — External link validation for handbook HTML files.
-// @version 1.3.2
+// @version 1.3.3
 // v1.3.2 (2026-12-14, T-20261213-001): the transport is now selected per request
 //   from the URL being fetched (transportFor), so a redirect that crosses
 //   http<->https no longer keeps the first hop's Node module. Failures carry a
@@ -53,6 +53,9 @@ const SKIP_DOMAINS = new Set([
   "www.law.go.kr",
   "kosis.kr",
   "www.data.go.kr",
+  // Korea Copyright Commission KOGL portal: same .go.kr/.or.kr geo filtering — verified healthy
+  // in a browser and via curl, but Node clients on overseas CI runners get ECONNRESET
+  "www.kogl.or.kr",
 ]);
 
 // ---------------------------------------------------------------------------
