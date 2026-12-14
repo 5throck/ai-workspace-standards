@@ -1,0 +1,51 @@
+schemaVersion: 1
+id: T-20261214-003
+kind: manual
+title: >-
+  auto-merge workflow bypasses the protected-path SSOT (PR #2578 auto-merged
+  with protected paths)
+priority: high
+description: >-
+  The auto-merge workflow carried its own hand-copied protected-path list and
+  merged a PR that touched protected governance paths, bypassing the ADR-0105
+  Decision 2 hold-for-human-merge floor.
+
+
+  Observed 2026-12-14: PR #2578 was merged by app/github-actions at
+  2026-12-14T00:33:10Z. Its diff touches docs/governance/** and
+  prompts.manifest.json. Both are entries in docs/protected-paths.json (the
+  SSOT); neither was in the workflow's inline pattern list, so the guard
+  reported clean and armed auto-merge.
+
+
+  Root cause: .github/workflows/auto-merge.yml restated 8 of the SSOT's 25
+  patterns inline instead of reading the SSOT. A partial copy can only ever be
+  behind the source, and nothing reported the divergence. The same class applies
+  to any future consumer that restates the list.
+
+
+  Fix: scripts/check-protected-paths.ts v1.0.0 imports the matcher from
+  scripts/merge-gate.ts (globToRegExp / protectedGlobFor) and reads
+  protectedPaths[] from docs/protected-paths.json, so no consumer carries its
+  own copy. The workflow now checks out the PR BASE commit (guard code and floor
+  cannot be tampered with by the PR), writes the changed-file list from
+  pulls.listFiles, and arms auto-merge only on exit 0; exit 1 (hit) and exit 2
+  (cannot evaluate) both leave the PR for a human merge. Pinned by
+  tests/unit/check-protected-paths.test.ts.
+status: backlog
+attempts: 0
+created_at: '2026-12-14T09:52:20.905+09:00'
+history:
+  - at: '2026-12-14T09:52:20.905+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:a6ca2729d93d5ece94bb74965841eadc8d07f1d6d1f41f22e7fd53bdb97d2573
+evidence:
+  - 'PR #2578 → merged by app/github-actions at 2026-12-14T00:33:10Z; changed files include docs/governance/automation-prompts/orca-runner-v9.snapshot.txt and prompts.manifest.json, both protected by docs/protected-paths.json'
+  - 'docs/protected-paths.json protectedPaths[] → 25 patterns; the pre-fix .github/workflows/auto-merge.yml restated only 8 inline regexes, so docs/governance/** and prompts.manifest.json were invisible to the guard'
+  - 'ADR-0105 Decision 2 → a PR touching a protectedPaths[] entry is hold-for-human-merge; PR #2578 merged with no human action'
+  - 'bun scripts/check-protected-paths.ts --paths-file <PR #2578 files> → exit 1, lines protected_path:docs/governance/**, protected_path:memory/**, protected_path:prompts.manifest.json (read-only replay 2026-12-14)'
+  - 'scripts/check-protected-paths.ts v1.0.0 → reads protectedPaths[] from the SSOT and matches with merge-gate.ts globToRegExp/protectedGlobFor; exit 0 clean · 1 hit · 2 cannot-evaluate (fail closed)'
+  - '.github/workflows/auto-merge.yml → checks out the PR base sha, paginates pulls.listFiles into a JSON array, arms auto-merge only on guard exit 0; pinned by tests/unit/check-protected-paths.test.ts'

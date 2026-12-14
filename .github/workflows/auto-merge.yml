@@ -3,7 +3,19 @@ name: Auto-merge (CI + approval)
 # Arms GitHub native auto-merge on same-repository pull requests. The merge
 # itself still waits for the branch's required status checks (branch protection),
 # so this workflow never merges on its own. Protected-path PRs are left for a
-# human merge (ADR-0105).
+# human merge (ADR-0105 Decision 2).
+#
+# The protected-path guard reads docs/protected-paths.json — the SSOT — through
+# scripts/check-protected-paths.ts, NOT an inline copy of the list. The previous
+# inline list covered 8 of the SSOT's 25 patterns and auto-merged PR #2578,
+# which touched docs/governance/** and prompts.manifest.json (merged by
+# app/github-actions at 2026-12-14T00:33:10Z, T-20261214-003).
+#
+# The checkout pins the PR's BASE commit: the guard script and the SSOT it read
+# are base-branch code, so a PR cannot tamper with its own guard or floor. A PR
+# that edits the guard is judged by the base-branch code it ships over — and on
+# the very first PR that introduces the script the base has neither, so the step
+# takes the cannot-evaluate path and leaves the PR unarmed (fail closed).
 #
 # Prerequisite per repository: `allow_auto_merge=true` and branch protection on
 # `main` with the repo's CI check names. Apply with
@@ -29,37 +41,90 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Protected-path guard
-        id: guard
+      # Base commit, not the PR head: the guard code and the protected-path SSOT
+      # must be the ones the PR is judged against, so the PR cannot widen its own
+      # floor. persist-credentials is off — this job never pushes.
+      - name: Checkout base commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: echo "bun=$(node -p "require('./toolchain.json').bun")" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.toolchain.outputs.bun }}
+
+      - name: Collect changed files
+        id: changed
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v7.0.1
         with:
           script: |
-            const files = await github.paginate(github.rest.pulls.listFiles, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: context.payload.pull_request.number,
-              per_page: 100,
-            });
-            const protectedPatterns = [
-              /^\.githooks\//,
-              /^scripts\/hooks\//,
-              /^\.claude\/settings\.json$/,
-              /^\.gemini\/settings\.json$/,
-              /^docs\/context\.md$/,
-              /^scripts\/SCRIPTS\.md$/,
-              /^\.github\/workflows\//,
-              /^docs\/protected-paths\.json$/,
-            ];
-            const hit = files
-              .filter(file => protectedPatterns.some(pattern => pattern.test(file.filename)))
-              .map(file => file.filename);
-            core.setOutput('skip', hit.length > 0 ? 'true' : 'false');
-            if (hit.length > 0) {
-              console.log(`Protected path(s): ${hit.join(', ')} — leaving for a human merge.`);
+            const fs = require('node:fs');
+            const path = require('node:path');
+            let files;
+            try {
+              files = await github.paginate(github.rest.pulls.listFiles, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: context.payload.pull_request.number,
+                per_page: 100,
+              });
+            } catch (error) {
+              // Fail closed: an unevaluable diff is never a clean diff.
+              core.setOutput('skip', 'true');
+              core.warning(
+                `Could not list the PR's changed files (${error.message}) — leaving for a human merge (SSOT: docs/protected-paths.json)`,
+              );
+              return;
             }
+            const changed = files.map(file => file.filename);
+            const out = path.join(process.env.RUNNER_TEMP, 'changed-files.json');
+            fs.writeFileSync(out, JSON.stringify(changed), 'utf8');
+            core.info(`Collected ${changed.length} changed file(s) → ${out}`);
+            core.setOutput('skip', 'false');
+
+      - name: Protected-path guard
+        id: guard
+        if: steps.changed.outputs.skip != 'true'
+        shell: bash
+        env:
+          CHANGED_FILES: ${{ runner.temp }}/changed-files.json
+        # Never fails the job: either auto-merge is armed below, or it simply is
+        # not. Exit 2 (config/usage/read error) is treated as protected.
+        run: |
+          # The checkout is the BASE commit, so on the very first PR that
+          # introduces this script it does not exist there yet. That is the
+          # cannot-evaluate class (exit 2), never a clean verdict.
+          if [ ! -f scripts/check-protected-paths.ts ] || [ ! -f docs/protected-paths.json ]; then
+            echo "Protected-path guard unavailable on the base commit (scripts/check-protected-paths.ts or docs/protected-paths.json missing) — leaving for a human merge (SSOT: docs/protected-paths.json)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          set +e
+          findings=$(bun scripts/check-protected-paths.ts --paths-file "$CHANGED_FILES")
+          status=$?
+          set -e
+          if [ -n "$findings" ]; then
+            printf '%s\n' "$findings"
+          fi
+          if [ "$status" -eq 0 ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -eq 1 ] && [ -n "$findings" ]; then
+            echo "Protected path(s) touched — leaving for a human merge (SSOT: docs/protected-paths.json)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Protected-path guard could not evaluate the diff (exit $status, ${#findings} byte(s) of findings) — leaving for a human merge (SSOT: docs/protected-paths.json)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Enable auto-merge
-        if: steps.guard.outputs.skip != 'true'
+        if: steps.changed.outputs.skip != 'true' && steps.guard.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         # Re-running on a synchronize event may find auto-merge already enabled;

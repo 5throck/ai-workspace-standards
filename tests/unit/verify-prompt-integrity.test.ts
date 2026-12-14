@@ -10,7 +10,7 @@
  * memory-log line, urgent-ticket filing, --no-ticket / --gate suppression,
  * exit codes).
  *
- * @version 1.1.0
+ * @version 1.2.0
  */
 import { describe, test, expect, afterAll, beforeEach } from 'bun:test';
 import { Database } from 'bun:sqlite';
@@ -746,6 +746,140 @@ describe('parity closure (§3.6.4 fleet-parity carve-out vs engine classificatio
     expect(badReport.exitCode).toBe(1);
     expect(badReport.parityClosure).toBeUndefined();
     expect(badReport.memoryLines.join('\n')).toContain('fleetParityCarveOut unreadable/malformed — cannot-verify');
+  });
+});
+
+describe('retired entries (v1.3.0, T-20261214-003)', () => {
+  const OTHER_ID = 'automation-11111111-2222-3333-4444-555555555555';
+
+  test('readManifest parses retired as a boolean and passes retiredAt/retiredReason through', () => {
+    const p = join(root, 'manifest-retired.json');
+    writeFileSync(
+      p,
+      JSON.stringify({
+        entries: [
+          {
+            id: RUNNER_ID,
+            sha256: 'h1',
+            retired: true,
+            retiredAt: '2026-12-14',
+            retiredReason: 'ZCode runner disabled (enabled: 0)',
+          },
+        ],
+      }),
+      'utf8',
+    );
+    const m = readManifest(p);
+    expect(m.entries[0]?.retired).toBe(true);
+    expect(m.entries[0]?.retiredAt).toBe('2026-12-14');
+    expect(m.entries[0]?.retiredReason).toContain('enabled: 0');
+  });
+
+  test('readManifest ignores a non-boolean retired value — a typo cannot silence a live entry', () => {
+    const p = join(root, 'manifest-retired-typed.json');
+    writeFileSync(p, JSON.stringify({ entries: [{ id: RUNNER_ID, sha256: 'h1', retired: 'true' }] }), 'utf8');
+    expect(readManifest(p).entries[0]?.retired).toBe(false);
+  });
+
+  test('a retired entry whose live text differs produces no alert and leaves the exit code at 0', () => {
+    const fx = makeFixture({
+      livePrompt: 'live text that differs from the ratified record',
+      manifestEntries: [
+        { id: RUNNER_ID, sha256: sha256Text('ratified text'), retired: true, retiredAt: '2026-12-14' },
+      ],
+    });
+    const report = runVerification({
+      manifestPath: fx.manifestPath,
+      storePath: fx.storePath,
+      stateDir: fx.stateDir,
+      memoryDir: fx.memoryDir,
+      workspaceRoot: fx.workspace,
+      noTicket: true,
+      now: new Date('2026-12-14T12:00:00Z'),
+    });
+    expect(report.exitCode).toBe(0);
+    expect(report.clean).toBe(true);
+    expect(report.entries[0]?.verdict).toBe('retired');
+    expect(report.entries[0]?.isAlert).toBe(false);
+    expect(report.entries[0]?.detail).toContain('skipped (not drift)');
+    expect(report.total).toBe(0); // retired entries are not part of the live population
+    expect(report.matchCount).toBe(0);
+    expect(report.memoryLines.join('\n')).toContain('prompt integrity verify: 0/0 match');
+    expect(existsSync(alertJsonPath(fx.stateDir, '2026-12-14'))).toBe(false);
+  });
+
+  test('a retired entry whose automation is MISSING is a skip, not missing-automation drift', () => {
+    const fx = makeFixture({
+      manifestEntries: [{ id: OTHER_ID, sha256: 'x', retired: true }],
+    });
+    const report = runVerification({
+      manifestPath: fx.manifestPath,
+      storePath: fx.storePath,
+      stateDir: fx.stateDir,
+      memoryDir: fx.memoryDir,
+      workspaceRoot: fx.workspace,
+      noTicket: true,
+      now: new Date('2026-12-14T12:00:00Z'),
+    });
+    expect(report.exitCode).toBe(0);
+    expect(report.entries[0]?.verdict).toBe('retired');
+    expect(report.tickets).toEqual([]);
+  });
+
+  test('a non-retired entry with the same shape still alerts (the skip is opt-in, not a default)', () => {
+    const fx = makeFixture({
+      livePrompt: 'live text that differs from the ratified record',
+      manifestEntries: [{ id: RUNNER_ID, sha256: sha256Text('ratified text') }],
+    });
+    const alertingFiler: TicketFiler = () => ({ filed: true, alreadyFiled: false, detail: 'created' });
+    const report = runVerification({
+      manifestPath: fx.manifestPath,
+      storePath: fx.storePath,
+      stateDir: fx.stateDir,
+      memoryDir: fx.memoryDir,
+      workspaceRoot: fx.workspace,
+      ticketFiler: alertingFiler,
+      now: new Date('2026-12-14T12:00:00Z'),
+    });
+    expect(report.exitCode).toBe(1);
+    expect(report.entries[0]?.verdict).toBe('drift-both');
+    expect(report.entries[0]?.isAlert).toBe(true);
+
+    const missing = makeFixture({ manifestEntries: [{ id: OTHER_ID, sha256: 'x' }] });
+    const missingReport = runVerification({
+      manifestPath: missing.manifestPath,
+      storePath: missing.storePath,
+      stateDir: missing.stateDir,
+      memoryDir: missing.memoryDir,
+      workspaceRoot: missing.workspace,
+      noTicket: true,
+      now: new Date('2026-12-14T12:00:00Z'),
+    });
+    expect(missingReport.exitCode).toBe(1);
+    expect(missingReport.entries[0]?.verdict).toBe('missing-automation');
+  });
+
+  test('a mixed manifest keeps the contract line over the live entries only', () => {
+    const fx = makeFixture({
+      manifestEntries: [
+        { id: RUNNER_ID, sha256: sha256Text(LIVE_PROMPT) },
+        { id: OTHER_ID, sha256: 'x', retired: true },
+      ],
+    });
+    const report = runVerification({
+      manifestPath: fx.manifestPath,
+      storePath: fx.storePath,
+      stateDir: fx.stateDir,
+      memoryDir: fx.memoryDir,
+      workspaceRoot: fx.workspace,
+      noTicket: true,
+      now: new Date('2026-12-14T12:00:00Z'),
+    });
+    expect(report.exitCode).toBe(0);
+    expect(report.total).toBe(1);
+    expect(report.matchCount).toBe(1);
+    expect(report.entries.map((e) => e.verdict)).toEqual(['match', 'retired']);
+    expect(report.memoryLines.join('\n')).toContain('prompt integrity verify: 1/1 match');
   });
 });
 

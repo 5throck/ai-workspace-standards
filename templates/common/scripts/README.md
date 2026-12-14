@@ -34,6 +34,45 @@ run ends with one `TEST-RUN-SUMMARY` line — the exit code stays the verdict.
 
 ### Everyday Development Scripts (Tier 2 —`bun run <script>`)
 
+#### `check-protected-paths.ts`
+**Purpose**: Protected-path predicate for CI consumers (T-20261214-003). Reads the
+`protectedPaths[]` floor from `docs/protected-paths.json` (ADR-0105 Decision 2 SSOT) and
+reports every input path that matches it, one `protected_path:<glob>\t<path>` line per hit.
+The matcher is NOT re-implemented: it imports `globToRegExp` / `protectedGlobFor` from
+`scripts/merge-gate.ts`, so CI and the batch runner can never disagree about what a
+protected path is — the defect it closes is the auto-merge workflow's hand-copied, partial
+inline list, which auto-merged PR #2578 (docs/governance/**, prompts.manifest.json) despite
+the SSOT naming both. Input is the PR's changed-file list: `--paths-file` accepts a JSON
+array of strings (what the workflow writes) or newline-separated text; without the flag the
+list is read from stdin. Fail closed: exit 2 (usage/config/read error) means "do not
+auto-merge", never "clean".
+**Usage**: `bun scripts/check-protected-paths.ts --paths-file <json|txt> [--config docs/protected-paths.json]`
+(exit 0 clean · 1 protected path(s) touched · 2 error)
+**Runs automatically**: `.github/workflows/auto-merge.yml` — the guard step decides whether
+auto-merge is armed (any hit, or any error, leaves the PR for a human merge)
+
+#### `verify-prompt-integrity.ts`
+**Purpose**: Prompt-integrity verifier of record for the unified 03:00 batch runner
+(T-20261120-002; design `docs/designs/2026-11-20-runner-hardening-integrity-design.md`
+§T-20261120-002; DEC-20261120-04; ADR-0105 §Prompt-Integrity; AC-15). Hashes each LIVE
+automation prompt (bun:sqlite read-only for ZCode entries, the Orca CLI for `source: orca` —
+never the sqlite3 CLI) and reconciles it against `prompts.manifest.json`:
+match / unratified-live-edit / drift-both / stale-snapshot (WARN, not an alert) /
+missing-automation / cannot-verify (never a pass). A manifest entry marked `retired: true`
+is SKIPPED (v1.3.0, T-20261214-003) — no live read, no alert, no exit-code contribution, one
+neutral `retired — skipped (not drift)` line; its sha256/snapshot stay as history and it is
+excluded from the `N/N match` total. Alerts exit 1, write
+`.pipeline-state/prompt-integrity-alert-<date>.json`, append a memory-log line and (unless
+`--no-ticket`) file an urgent governance ticket. `--exec-closure` requires every
+`bun scripts/*.ts` the live prompt names to sit inside protectedPaths[] ∪
+`docs/runner-exec-allowlist.json`; `--parity-closure` checks the fleet-parity carve-out
+against the engine's LOCKED/MERGE_MANAGED classification; `--gate` is the runner STEP 0
+wrapper (implies `--no-ticket`). The store is LIVE operator state — read-only, never
+written (WAL-safe read path, v1.2.0). Full version history: the script's file header.
+**Usage**: `bun scripts/verify-prompt-integrity.ts [--store <path>] [--exec-closure] [--parity-closure] [--gate] [--no-ticket]`
+**Runs automatically**: host launchd job `ai.workspace.prompt-integrity-verify.plist` daily
+06:00 KST (tracked copy + install notes under `docs/governance/automation-prompts/`)
+
 #### `audit-country-assets.ts`
 **Purpose**: Read-only fleet gate for country-scoped asset / profile drift (design
 docs/designs/2026-12-06-country-asset-drift-gate-design.md). Reads the asset registry
