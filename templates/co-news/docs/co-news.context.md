@@ -258,4 +258,4 @@ Key rules:
 
 ---
 
-*co-news.context.md version: 1.4 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 1.3 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.2 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.1 — platform lifecycle mirror note registered (stable graduation context-sync fix) (2026-11-30); previous: 1.0 — version footer added (T-012-adjacent hygiene pass) (2026-09-11)*
+*co-news.context.md version: 1.5*

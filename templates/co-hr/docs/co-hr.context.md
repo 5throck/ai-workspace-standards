@@ -235,4 +235,4 @@ Key rules:
 
 ---
 
-*co-hr.context.md version: 1.5 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 1.4 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.3 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.2 — platform lifecycle mirror note registered (stable graduation context-sync fix) (2026-11-30); previous: 1.1 — restructured to the WS-09 standard slot order (Tech Stack / Agents / Skills / Environment Setup / Development Workflow / Guidelines / File Organization Policy / Domain Rules); v1.0 content preserved*
+*co-hr.context.md version: 1.6*

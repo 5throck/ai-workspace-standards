@@ -217,6 +217,24 @@ If examples fail, the check exits with code 1 and blocks the PR.
 > For the complete manual pre-ship checklist (35 items with per-section verification), see **`AUTHORING_GUIDELINES.md §A`**.
 > The checklist below is a condensed summary grouped by area for quick scanning during review sessions.
 
+### Page Opening (every chapter, section, appendix, practice page)
+
+- [ ] Opening is exactly: eyebrow → `h1` → `p.lead` → `p.source-line` (if a verifiable source exists) → `div.keypoints`
+- [ ] `p.lead` is 2–3 declarative sentences stating what question the page answers; no `~합니다/입니다/하세요` register, no marketing adjectives
+- [ ] `kp-title` matches page type (`이 장에서` / `이 절에서` / `이 부록에서` / `이 문서에서` / `이 실습에서` / `이 과정에서`, with en/es/ja equivalents)
+- [ ] Key items describe what is covered; they are not copied section headings (`1. 역할 정의하기`)
+- [ ] Key item count and meaning match across ko/en/es/ja
+- [ ] No `p.subtitle`, no `div.document-meta` block, no duplicated key-points block at the top
+- [ ] Korean page titles are Korean — no leftover English working titles
+- [ ] Per-page metadata lives in `data/document-meta.json`; `bun run check-document-meta` passes
+
+### Diagrams and Tables
+
+- [ ] SVG `<text>` uses `fill="var(--…)"`, never `style="color:…"` (color is ignored; text renders black and vanishes in dark mode)
+- [ ] Diagram checked in both light and dark themes
+- [ ] `narrow-col-N` applied only to columns of short bounded vocabulary, never to free-text columns
+- [ ] A short first column opts in with a two-class selector; `check-tables` passes
+
 ### Content Quality (§1–§7)
 
 - [ ] §1 Concept explanations include analogies and reasoning

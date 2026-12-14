@@ -226,4 +226,4 @@ Key rules:
 
 ---
 
-*co-learning.context.md version: 1.4 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 1.3 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.2 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.1 — Phase 6 finalization wording: `/sync` is dispatched to `automation-engineer`; previous: 1.0 — derived from the co-learning canonical template structure (2026-10-06)*
+*co-learning.context.md version: 1.5*

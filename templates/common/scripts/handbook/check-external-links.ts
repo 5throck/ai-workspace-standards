@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // scripts/handbook/check-external-links.ts
 // L4 — External link validation for handbook HTML files.
-// @version 1.3.1
+// @version 1.3.2
 // Extends the internal-only check-links.ts by testing external URLs:
 //   1. Extracts all <a href="http..."> links from HTML files
 //   2. Performs HTTP HEAD requests with redirect following (max 5 hops)
@@ -48,6 +48,9 @@ const SKIP_DOMAINS = new Set([
   "www.law.go.kr",
   "kosis.kr",
   "www.data.go.kr",
+  // Korea Copyright Commission KOGL portal: same .go.kr/.or.kr geo filtering — verified healthy
+  // in a browser and via curl, but Node clients on overseas CI runners get ECONNRESET
+  "www.kogl.or.kr",
 ]);
 
 // ---------------------------------------------------------------------------
