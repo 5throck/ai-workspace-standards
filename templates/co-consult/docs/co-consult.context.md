@@ -290,7 +290,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 ---
 
-*co-consult.context.md version: 2.10 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 2.9 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 2.8 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 2.7 — Phase 6 finalization wording: `/sync` is dispatched to `automation-engineer`, PM verifies the landing; previous: 2.6 — portfolio/backtest analytics recorded out-of-domain (Domain Rule 11)*
+*co-consult.context.md version: 2.11*
 
 ## Template Provenance
 

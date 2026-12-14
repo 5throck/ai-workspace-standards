@@ -234,7 +234,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 *Created 2026-08-08 as part of Phase A scaffold. See `_ORIGIN.md` for provenance.*
 
-*co-export.context.md version: 1.7 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 1.6 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.5 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.4 — Status line corrected beta → stable (graduation context-sync follow-up: the v1.3 pass registered the mirror rows but missed this line) (2026-11-30); previous: 1.3 — platform lifecycle mirror rows registered (stable graduation context-sync fix) (2026-11-30); previous: 1.2 — Phase 5-6 finalization wording: `/sync` is dispatched to `automation-engineer`; previous: 1.1 — added canonical section structure (Tool Stack, Scripts, Git/PR Workflow, File Organization Policy, Domain Rules), closed VARIANT-INJECT tag, removed redundant Variant-Specific PM Configuration block*
+*co-export.context.md version: 1.8*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
 

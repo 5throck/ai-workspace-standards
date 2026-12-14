@@ -113,6 +113,17 @@ What IS standardized is **structure**: 7 of 8 collaboration-family variants alre
 
 **Severity policy** — WS-09 started in `variantValidationPolicy.warningOnly` (`docs/templates/lifecycle-governance.json`) during rollout and **graduated to a hard FAIL on 2026-08-21**, mirroring WS-08's 2026-08-09 graduation, once the last non-conforming variant (`co-news`) was brought into conformance (its 4 missing slots were added with newsroom-specific content, not generic filler).
 
+### Context Current-State Rule
+
+`docs/<variant>.context.md` and the common `docs/context.md` describe the **current state only**. History lives somewhere else.
+
+- **Describe now, not then.** A context file states what the project has and does today: its stack, agents, skills, scripts, workflow, guidelines, and domain rules.
+- **No timeline sections or entries.** Do not create wave, phase, milestone, or sprint sections or list items. Do not write dated implementation-status logs ("Implementation status (YYYY-MM-DD)", "Wave 5.10", "post-Wave", "added in the 0.18.0 upgrade wave", "previous: ...") in the body.
+- **Rewrite, never append.** When something changes, rewrite the current-state sentence in the relevant subject section. Never append a dated entry.
+- **History has two homes.** Session-by-session detail belongs to `memory/YYYY-MM-DD.md`; user-visible releases belong to `CHANGELOG.md`. ADR, ticket, and design references are allowed to justify a current-state statement, but not as chronology.
+- **One version marker.** The only version marker is the single-line footer `*<variant>.context.md version: X.Y*` (common: `*context.md version: X.Y*`). No `— description`, no `previous:` chain, no dated change text.
+- **Enforcement.** `validate-templates.ts` Check **`context-current-state`** reports a WARN on a history-pattern hit or a malformed version footer. The check lands in the same change set as this rule.
+
 ### Agent Lifecycle Frontmatter Standard
 
 Every variant agent runtime definition (`templates/co-*/agents/*.md`) MUST carry a `lifecycle:` frontmatter block with at minimum `phase` and `governance`. `validate-templates.ts` Check **WS-10** enforces this.

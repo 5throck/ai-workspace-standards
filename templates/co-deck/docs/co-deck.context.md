@@ -1,6 +1,6 @@
 ---
 # co-deck — Variant Configuration
-# Last Updated: 2026-12-07
+# Last Updated: 2026-12-14
 ---
 
 > Extends docs/context.md. This file IS the customization layer for this project.
@@ -714,14 +714,7 @@ This ensures the same `agents/*.md` files work under Claude, Gemini, and any fut
 
 ---
 
-*co-deck.context.md version: 5.6 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 5.5 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 5.4 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 5.3 — updated 2026-12-02: premium-dark note no longer names a private client deck (prose redaction). Prior: 5.2 — updated 2026-12-01: Humanize External section pin v1.0.2 → v1.0.3 (commit `26c29a8`; package.json toolchain-pin delta over v1.0.2, issue #2288). Prior: 5.1 — updated 2026-11-30: no content change — Last-Updated stamp refresh only (sync-propagate artifact; the upgrade-project content-changed-vs-baseline guard requires a version advance for any template-side edit, so the stamp bump is versioned rather than reverted). Prior: 5.0 — updated 2026-11-29: 'Humanize External (Korean AI-tell lint)' section added with the 'LLM configuration (dormant)' subsection — external-config/humanize.env contract, adapter .env symlink materialization + the narrow doctrine amendment, D4 exit-4/degrade postures, V11 value-blind gate, ADR-0091 layering cross-reference (T-20261129-001, spec docs/designs/2026-11-28-external-llm-config-design.md). Prior: 4.9 — updated 2026-11-17: Structural Slide Rules item 2 added — videoLocal emission rule (slidedata producer contract; pool-checked `yt-<id>.mp4` → `videoLocal`, YouTube fallback automatic; U-20261116-009 PR-3).*
-*co-deck.context.md version: 4.8 — updated 2026-11-16: header `Last Updated` refresh landed via the origin/main template sync (no substantive content change); version bumped so upgrade-project can distinguish old from new (CV-02 same-version-content-change).*
-*co-deck.context.md version: 4.5 — updated 2026-07-19: merged Architecture Principles (Why Multi-Agent, Harness Pattern, Layer Separation, AI Neutrality) from root ARCHITECTURE.md.*
-*co-deck.context.md version: 4.4 — updated 2026-08-17: handbook search index is manifest-driven (`search-manifest.json` → `build-search-index.ts` → `search-data.js`); validation layered and aggregated via `validate-handbook.ts` (8 check groups).*
-*co-deck.context.md version: 4.5 — updated 2026-11-15: scaffold deliverables/ migration (presentations/ → deliverables/); path references updated throughout.*
-*co-deck.context.md version: 4.5 — updated 2026-10-05: theme/style registry sync (outlook + white-bubble rows, 6×6 compatibility matrix, gen-slides-pdf v1.9.0); skills table synced to variant.json (added slide-layout-gate/presenter-mode; removed dead handbook/graft/agent-lifecycle-manager paths); gate model aligned to user-guide §4 (Gates 2 and 5 mandatory; 1.5, 3, 4 optional).*
-*co-deck.context.md version: 4.6 — updated 2026-10-30: backport: generalized structural slide rules from Projects/co-deck 2026-10-30 (DEC-20261030-01 lineage) — video quality policy (`already-max`), injector order contract, background semantic `matches` rationale, diagram label convention, generalized caption policy (sidecar VTT contract, `manual|auto|translated|translated-llm` vocabulary, merge-on-refetch, CC selector, OFF default, video-box-relative cue sizing).*
-*co-deck.context.md version: 4.8 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 4.7 — updated 2026-11-11: Content Rule 7 — Font Parity (PDF ↔ HTML) typography SSOT pointer, backported from Projects/co-deck rule 9 (DEC-20261110-02, co-deck PR #216; upstream request U-20261111-004) so template deliveries stop dropping it; rule body lives in the html-build SKILL "Font Parity" section (v1.7.0).*
+*co-deck.context.md version: 5.7*
 
 ## Template Provenance
 

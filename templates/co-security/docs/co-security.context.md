@@ -254,4 +254,4 @@ Key rules:
 
 ---
 
-*co-security.context.md version: 1.5 — Patch artifact layout corrected: one `playbooks/PATCH-NNNN.yml` per finding and `docs/patches/PATCH_LOG.md` as the engagement log; the phantom patch/inventory shell entry points and the unshipped Ansible tree claim are removed (U-20261208-004, U-20261208-005); previous: 1.4 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 1.3 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.2 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.1 — normalized to canonical template structure*
+*co-security.context.md version: 1.6*

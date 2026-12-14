@@ -1,4 +1,14 @@
-// @version 2.80.0
+// @version 2.81.0
+// v2.81.0 (2026-12-14, context-document current-state rule): new WARN-only
+//          project arm beside checkProjectDocMarkerDrift — every fleet member's
+//          Projects/*/docs/*.context.md is scanned with
+//          helpers/context-current-state.ts v1.0.0 for dated history masquerading
+//          as current-state prose (dated implementation logs, numbered Wave N
+//          markers, post-Wave notes, dated wave markers, legacy multi-version
+//          footers). Fleet membership comes from lib/fleet.ts listFleetProjects()
+//          (linked worktrees and non-git husk directories are skipped by the
+//          membership SSOT), Projects/ is gitignored so L1/L3 copies self-skip,
+//          and every finding is a WARN — never a FAIL.
 // v2.80.0 (2026-12-10, spec docs/designs/2026-12-10-actionlint-workflow-lint-design.md, PR-1): new
 //          actionlint workflow-lint arm, guarded by fs.existsSync("scripts/workflow-lint.ts") so it stays inert
 //          wherever the wrapper is absent (it is L0-only and never delivered to templates; hint strings
@@ -472,6 +482,7 @@ import { sourceShellInjectionPatterns, isSourceCommentLine } from "./helpers/sec
 import { collectTemplateAuditHooks } from "./helpers/audit-hook-sweep.ts";
 import { splitIntoSections, getContentLines, stripMarkerZones } from "./helpers/context-sections.ts";
 import { findL0LeakLines } from "./helpers/l0-ref-policy.ts";
+import { findContextHistoryFindings } from "./helpers/context-current-state.ts";
 import { classifySpecHeader } from "./helpers/spec-header-consistency.ts";
 import * as url from "node:url";
 import { safeFetch } from "./lib/ssrf.ts";
@@ -2721,6 +2732,71 @@ if (!LIFECYCLE_ONLY) {
     }
   }
   checkProjectDocMarkerDrift();
+
+  // Context-document current-state rule (WARN-only, 2026-12-14).
+  // Fleet members' docs/*.context.md are current-state documents: dated
+  // implementation logs, numbered Wave N markers, post-Wave notes, dated wave
+  // markers, and legacy multi-version footers belong in memory/YYYY-MM-DD.md or
+  // CHANGELOG.md. Detection is the pure helpers/context-current-state.ts — one
+  // derivation shared with validate-templates.ts Check CN-01. Projects/ is
+  // gitignored, so L1/L3 copies self-skip; fleet membership comes from
+  // listFleetProjects() (linked worktrees and .git-less husk dirs are skipped).
+  function checkProjectContextCurrentState() {
+    const projectsDir = "Projects";
+    if (!fs.existsSync(projectsDir)) {
+      Skip("Project context current-state check: Projects/ not present locally, skipped");
+      return;
+    }
+
+    let fleetDirs: string[];
+    try {
+      fleetDirs = listFleetProjects();
+    } catch (err) {
+      Fail(
+        `Project context current-state check: fleet registry failed to load — ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return;
+    }
+
+    let scanned = 0;
+    let findingCount = 0;
+    for (const projectDir of fleetDirs) {
+      const docsDir = path.join(projectDir, "docs");
+      if (!fs.existsSync(docsDir)) continue;
+      let files: string[];
+      try {
+        files = fs.readdirSync(docsDir).filter((f) => f.endsWith(".context.md"));
+      } catch (err) {
+        recordSkippedFile(docsDir, err instanceof Error ? err.message : String(err));
+        continue;
+      }
+      for (const file of files) {
+        const filePath = path.join(docsDir, file);
+        let content: string;
+        try {
+          content = readUTF8File(filePath);
+        } catch (err) {
+          recordSkippedFile(filePath, err instanceof Error ? err.message : String(err));
+          continue;
+        }
+        scanned++;
+        for (const finding of findContextHistoryFindings(content, filePath)) {
+          // Warn() applies the [WARN] label; strip the helper's own prefix.
+          Warn(finding.replace(/^\[WARN\]\s*/, ""));
+          findingCount++;
+        }
+      }
+    }
+
+    if (findingCount === 0) {
+      Pass(`Project context current-state check: ${scanned} context file(s) carry current-state prose only`);
+    } else {
+      Warn(
+        `Project context current-state check: ${findingCount} dated-history finding(s) across ${scanned} context file(s) — move the history to memory/YYYY-MM-DD.md or CHANGELOG.md and keep current-state prose`,
+      );
+    }
+  }
+  checkProjectContextCurrentState();
 
   // Cross-variant context commonization check (INFO-only since 2026-11-06, DEC-20261106-03, first-pass heuristic).
   // Flags docs/<variant>.context.md sections that duplicate the SAME-heading section in
