@@ -1,5 +1,14 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-12-14, context-document current-state rule): the version footer
+//           is written in the single-line current-state form
+//           `*context.md version: X.(Y+1)*` — no `— description`, no
+//           `previous:` chain. The parser accepts BOTH the legacy form
+//           (`*context.md version: X.Y — …*`, `previous:` chains) and the new
+//           form, so existing footers migrate on the next promote. The pure
+//           footer parse/bump moved to helpers/context-current-state.ts v1.0.0
+//           so it is unit-testable without running this CLI (which parses argv
+//           and writes files at import time).
 // v1.1.0 (2026-09-22, ADR-0050 Part 3 nested-heading fix): section extraction and
 //           removal are now NESTING-AWARE via findHeadingSpan/removeHeadingSpan
 //           (helpers/context-sections.ts v1.6.0). The old removal regex stopped at
@@ -39,6 +48,7 @@ import {
   findHeadingSpan,
   removeHeadingSpan,
 } from "./helpers/context-sections.ts";
+import { bumpContextFooterVersion } from "./helpers/context-current-state.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -192,14 +202,12 @@ const newCommonLines = [
 ];
 let newCommonContent = newCommonLines.join("\n");
 
-// Bump the version footer: "*context.md version: X.Y — description*" → X.(Y+1)
-const versionMatch = newCommonContent.match(/\*context\.md version:\s*(\d+)\.(\d+)(?:\s*—[^*]*)?\*/);
-if (versionMatch) {
-  const [full, major, minor] = versionMatch;
-  const newVersion = `${major}.${Number(minor) + 1}`;
-  const newFooter = `*context.md version: ${newVersion} — promoted "${args.heading}" section from ${found.length} variants (${args.variants.join(", ")})*`;
-  newCommonContent = newCommonContent.replace(full, newFooter);
-  console.log(`📌 docs/context.md version footer: ${major}.${minor} → ${newVersion}`);
+// Bump the version footer: "*context.md version: X.Y*" (legacy `— description` /
+// `previous:` chains accepted) → the single-line current-state form X.(Y+1).
+const bumped = bumpContextFooterVersion(newCommonContent);
+if (bumped) {
+  newCommonContent = bumped.content;
+  console.log(`📌 docs/context.md version footer: ${bumped.from} → ${bumped.to} (single-line form)`);
 } else {
   console.log('  ⚠️  No "*context.md version: X.Y*" footer found — version not bumped, add one manually.');
 }

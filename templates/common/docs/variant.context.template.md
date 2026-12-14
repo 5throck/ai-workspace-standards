@@ -203,4 +203,4 @@ All numeric outputs in deliverables (aggregations, statistics, percentages, metr
 
 ---
 
-*{{VARIANT_NAME}}.context.md version: {{VERSION}} — created by /new-project*
+*{{VARIANT_NAME}}.context.md version: {{VERSION}}*

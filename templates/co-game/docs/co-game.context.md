@@ -237,7 +237,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 ---
 
-*co-game.context.md version: 2.4 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 2.3 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 2.2 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 2.1 — Phase 5 finalization wording: `/sync` is dispatched to `automation-engineer`; previous: 2.0 — updated for game development project*
+*co-game.context.md version: 2.5*
 
 ## Template Provenance
 
