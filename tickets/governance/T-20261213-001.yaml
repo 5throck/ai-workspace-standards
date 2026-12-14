@@ -11,7 +11,7 @@ description: >-
   the project is not registered with the workspace service. Review
   templates/common/scripts/handbook/check-external-links.ts and the local patch
   before replacing the pending marker.
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-13T07:39:36.291+09:00'
 history:
@@ -24,8 +24,12 @@ history:
   - at: '2026-12-14T13:18:36.292+09:00'
     from: waiting
     to: review
+  - at: '2026-12-14T15:24:45.913+09:00'
+    from: review
+    to: done
 result: >-
-  Fixed in branch pr/20261214-process-remaining-tickets
+  Landed in PR #2584 (merged b0fc715d4, 2026-12-14) from branch
+  pr/20261214-process-remaining-tickets
   (templates/common/scripts/handbook/check-external-links.ts v1.3.2). The
   transport is now selected per request inside performRequest from
   urlObj.protocol via the exported transportFor() helper, so an http<->https
@@ -44,3 +48,5 @@ result: >-
   templates/common/scripts/SCRIPTS.md row updated.
 error: null
 fingerprint: sha256:81da8156106e4ba85fdeaa77fe735941686529dc1da36960a5c2f13896a1b4cf
+evidence:
+  - 'PR #2584 merged b0fc715d4 (2026-12-14); link checker v1.3.2; tests pass'
