@@ -3,13 +3,16 @@ id: U-20261214-001
 kind: manual
 title: Upstream request from co-newbiz
 priority: normal
-status: backlog
+status: waiting
 attempts: 0
-created_at: 2026-12-14T06:01:44.930+09:00
+created_at: '2026-12-14T06:01:44.930+09:00'
 history:
-  - at: 2026-12-14T06:01:44.930+09:00
+  - at: '2026-12-14T06:01:44.930+09:00'
     from: null
     to: backlog
+  - at: '2026-12-14T13:18:29.545+09:00'
+    from: backlog
+    to: waiting
 result: null
 error: null
 fingerprint: sha256:b499ccbba98d5bcab2ea638ec8e2488fe9d16c4b84fff7749b3b91f9f0218da6
@@ -20,17 +23,38 @@ upstream:
   source: project/co-newbiz
   trust: untrusted
   suspected_layer: L1
-  symptom: 'Re-deriving the session-review report for the same day and branch replaces the whole previously generated block, so content written by the earlier run is lost. Observed: a block carrying a ''## Structural Findings (session-modified skills)'' section, holding a WARN that a skill''s governance record did not mention its new version, came back from a later run of the same pipeline without that section, and a note appended below the block was lost with it. Code-visible inputs: the touched-skill set is recomputed from the working-tree status on every run, so a re-run after the change is already committed yields an empty set; the rendered block is a function of that set; and the block''s segment is replaced rather than merged. Expected: a re-derivation of the same day''s segment is byte-stable and preserves what an earlier run of the same pipeline wrote.'
+  symptom: >-
+    Re-deriving the session-review report for the same day and branch replaces
+    the whole previously generated block, so content written by the earlier run
+    is lost. Observed: a block carrying a '## Structural Findings
+    (session-modified skills)' section, holding a WARN that a skill's governance
+    record did not mention its new version, came back from a later run of the
+    same pipeline without that section, and a note appended below the block was
+    lost with it. Code-visible inputs: the touched-skill set is recomputed from
+    the working-tree status on every run, so a re-run after the change is
+    already committed yields an empty set; the rendered block is a function of
+    that set; and the block's segment is replaced rather than merged. Expected:
+    a re-derivation of the same day's segment is byte-stable and preserves what
+    an earlier run of the same pipeline wrote.
   affected_paths:
     - scripts/skill-session-review.ts
     - scripts/dev-sync.ts
     - memory/skill-review/
   identity_source: cwd
-  repro: |-
-    1. On a branch that already carries a memory/skill-review/<date>.md block containing a '## Structural Findings' section, and text appended below the block, execute the sync pipeline for that branch again.
-    2. Compare the file before and after: it is not byte-identical, and the findings section plus the appended text are gone.
-    3. Minimal check against the block writer, using the module's exported functions: render a block with a non-empty findings list and merge it in; then render the same day and branch with an empty findings list and merge again. The second merge reports action 'replaced', and the findings section is absent from the result.
-  triage: inbox
+  repro: >-
+    1. On a branch that already carries a memory/skill-review/<date>.md block
+    containing a '## Structural Findings' section, and text appended below the
+    block, execute the sync pipeline for that branch again.
+
+    2. Compare the file before and after: it is not byte-identical, and the
+    findings section plus the appended text are gone.
+
+    3. Minimal check against the block writer, using the module's exported
+    functions: render a block with a non-empty findings list and merge it in;
+    then render the same day and branch with an empty findings list and merge
+    again. The second merge reports action 'replaced', and the findings section
+    is absent from the result.
+  triage: ready
   flagged: false
   triage_reasons:
     - 'path_not_template_managed: memory/skill-review/'
@@ -40,4 +64,4 @@ upstream:
   dedupe_key: f10c1e1dc1b60ca77465fe9b0bc032377529cf9ffe65d98ad0bc3f72760a5866
   duplicates:
     - project: co-newbiz
-      at: 2026-12-14T06:01:44.930+09:00
+      at: '2026-12-14T06:01:44.930+09:00'
