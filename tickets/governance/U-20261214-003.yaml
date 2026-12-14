@@ -3,7 +3,7 @@ id: U-20261214-003
 kind: manual
 title: Upstream request from co-newbiz
 priority: normal
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-14T06:01:57.693+09:00'
 history:
@@ -13,7 +13,15 @@ history:
   - at: '2026-12-14T13:18:29.612+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-14T15:24:56.065+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-14T15:24:56.065+09:00'
+    from: review
+    to: done
+result: >-
+  The governance-record version check applies only when the record carries a '##
+  Changelog' or '## Version History' section.
 error: null
 fingerprint: sha256:0e9e8f2670c633dee5d17ad393fc2449aec24306a117e505b432146761c1e91e
 upstream:
@@ -58,3 +66,15 @@ upstream:
   duplicates:
     - project: co-newbiz
       at: '2026-12-14T06:01:57.693+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2584
+    template_version: unreleased
+    summary: >-
+      The governance-record version check applies only when the record carries a
+      '## Changelog' or '## Version History' section.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2584
