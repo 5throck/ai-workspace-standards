@@ -1,0 +1,43 @@
+schemaVersion: 1
+id: T-20261214-007
+kind: manual
+title: >-
+  fix(security): the ticket-content denylist is unprovisioned, warns once, and
+  checks nothing — no setup procedure exists
+priority: normal
+description: >-
+  `readSensitiveTerms()` in `scripts/lib/ticket-content-config.ts` returns `{
+  terms: [], warning: "Sensitive terms file missing; denylist checks skipped" }`
+  when `AIWS_SENSITIVE_TERMS_FILE` and
+  `~/.config/ai-workspace/sensitive-terms.txt` are both absent. The file must
+  resolve outside every git working tree (ADR-0110; design
+  `docs/designs/2026-12-02-no-security-sensitive-tickets-design.md` D2 option
+  C).
+
+
+  Observed on 2026-12-14: `bun scripts/ticket.ts create` printed
+  `[ticket-content] WARN: Sensitive terms file missing; denylist checks
+  skipped`, and the `D:client-name` HARD BLOCK rule therefore cannot fire at
+  all.
+
+
+  Secondary fact: `docs/governance/ticket-content-gate.json` sets all three
+  families (`patterns`, `denylist`, `keywords`) to `shadow`, so even a
+  provisioned list would not block; and no setup or onboarding document for the
+  file exists (the only mention is the design doc).
+
+
+  Expected: a documented provisioning step (path, format, permissions, the
+  outside-git requirement), and a decision on whether a machine without the file
+  should degrade silently, warn once, or refuse. Do not prescribe the client
+  terms themselves.
+status: backlog
+attempts: 0
+created_at: '2026-12-14T20:38:33.669+09:00'
+history:
+  - at: '2026-12-14T20:38:33.669+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:90e79732d63f78710166be077e6c3d17b1a8aad53da64770016aa7ea6367cc69
