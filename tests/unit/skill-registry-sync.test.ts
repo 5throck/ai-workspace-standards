@@ -7,17 +7,25 @@
  * gate/apply/idempotency, and the real-tree day-one state (only the 7 known
  * catalog-divergent findings).
  *
- * @version 1.0.0
+ * @version 1.1.0
+ *
+ * v1.1.0 (2026-12-14, T-20261214-002): surface 5 — docs/templates/common-contract.json
+ *         skill versions. A frontmatter bump now plans a contract convergence;
+ *         divergent platform copies and double-registered cross-section
+ *         divergence are reported and left untouched (never guessed), and the
+ *         shared --check core carries the contract surface.
  */
 import { describe, test, expect, afterAll } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
+  collectCommonContractDrift,
   collectRegistryDrift,
   collectWorkspaceRegistryFindings,
   formatCatalogVariantCell,
   parseSkillRegistryRows,
+  planCommonContract,
   splitRootRegistry,
   syncVariantExclusiveCatalog,
 } from '../../scripts/helpers/skills-registry.ts';
@@ -312,5 +320,106 @@ describe('real-tree registry sync state (W5)', () => {
         expect(readFileSync(p, 'utf-8')).toMatch(/^catalog-parity:\s*skip\b/m);
       }
     }
+  });
+});
+
+// ── Surface 5: common-contract.json skill versions (T-20261214-002) ──────────
+
+describe('common-contract.json skill versions (T-20261214-002)', () => {
+  function contractRoot(contract: unknown, skillVersions: Record<string, string>): string {
+    const root = mkdtempSync(join(tmpdir(), 'common-contract-'));
+    tmpRoots.push(root);
+    for (const [rel, version] of Object.entries(skillVersions)) {
+      const abs = join(root, rel);
+      mkdirSync(join(abs, '..'), { recursive: true });
+      writeFileSync(
+        abs,
+        ['---', `name: ${rel.split('/').slice(-2)[0]}`, `version: ${version}`, '---', '# body', ''].join('\n'),
+        'utf-8',
+      );
+    }
+    mkdirSync(join(root, 'docs', 'templates'), { recursive: true });
+    writeFileSync(join(root, 'docs', 'templates', 'common-contract.json'), JSON.stringify(contract, null, 2) + '\n', 'utf-8');
+    return root;
+  }
+
+  const baseContract = () => ({
+    version: '1.0.0',
+    common_skills: { alpha: { source: 'skills/alpha/SKILL.md', version: '1.0.0' } },
+    common_platform_skills: {
+      alpha: { claude_source: '.claude/skills/alpha/SKILL.md', version: '1.0.0' },
+    },
+  });
+
+  const skillFiles = (common = '2.0.0', platform = '2.0.0') => ({
+    'skills/alpha/SKILL.md': common,
+    'templates/common/skills/alpha/SKILL.md': common,
+    'templates/common/.claude/skills/alpha/SKILL.md': platform,
+  });
+
+  test('a frontmatter bump yields drift findings for both sections', () => {
+    const root = contractRoot(baseContract(), skillFiles());
+    const findings = collectCommonContractDrift(root);
+    expect(findings.map((f) => f.kind)).toEqual(['contract-version-drift', 'contract-version-drift']);
+    expect(findings.map((f) => f.skill)).toEqual(['alpha', 'alpha']);
+  });
+
+  test('the plan converges every resolvable entry and is idempotent', () => {
+    const root = contractRoot(baseContract(), skillFiles());
+    const plan = planCommonContract(root)!;
+    expect(plan.changes).toHaveLength(2);
+    expect(plan.after).not.toBe(plan.before);
+
+    const after = JSON.parse(plan.after);
+    expect(after.common_skills.alpha.version).toBe('2.0.0');
+    expect(after.common_platform_skills.alpha.version).toBe('2.0.0');
+    // Byte fidelity: nothing but the version cells moves.
+    expect(plan.after.replace(/2\.0\.0/g, '1.0.0')).toBe(plan.before);
+
+    writeFileSync(plan.path, plan.after, 'utf-8');
+    expect(collectCommonContractDrift(root)).toEqual([]);
+    expect(planCommonContract(root)!.changes).toEqual([]);
+  });
+
+  test('divergent platform copies are reported and left untouched', () => {
+    const root = contractRoot(baseContract(), {
+      'skills/alpha/SKILL.md': '2.0.0',
+      'templates/common/skills/alpha/SKILL.md': '2.0.0',
+      'templates/common/.claude/skills/alpha/SKILL.md': '2.0.0',
+      'templates/common/.gemini/skills/alpha/SKILL.md': '1.5.0',
+    });
+    const contract = baseContract();
+    contract.common_platform_skills.alpha.gemini_source = '.gemini/skills/alpha/SKILL.md';
+    writeFileSync(join(root, 'docs', 'templates', 'common-contract.json'), JSON.stringify(contract, null, 2) + '\n', 'utf-8');
+
+    const findings = collectCommonContractDrift(root);
+    const divergent = findings.find((f) => f.kind === 'contract-divergent');
+    expect(divergent).toBeDefined();
+    expect(divergent!.message).toContain('divergent platform copies');
+
+    const plan = planCommonContract(root)!;
+    // Only the common_skills entry converges; the platform entry is untouched.
+    expect(plan.changes).toEqual(['common_skills.alpha: 1.0.0 → 2.0.0']);
+    expect(JSON.parse(plan.after).common_platform_skills.alpha.version).toBe('1.0.0');
+  });
+
+  test('a double-registered cross-section divergence is reported, never guessed', () => {
+    const root = contractRoot(baseContract(), {
+      'skills/alpha/SKILL.md': '2.0.0',
+      'templates/common/skills/alpha/SKILL.md': '2.0.0',
+      'templates/common/.claude/skills/alpha/SKILL.md': '1.0.0',
+    });
+    const findings = collectCommonContractDrift(root);
+    expect(findings.some((f) => f.message.includes('divergent versions'))).toBe(true);
+
+    const plan = planCommonContract(root)!;
+    expect(plan.changes).toEqual(['common_skills.alpha: 1.0.0 → 2.0.0']);
+    expect(JSON.parse(plan.after).common_platform_skills.alpha.version).toBe('1.0.0');
+  });
+
+  test('the shared --check core (VA-08 / CLI --check) carries the contract surface', () => {
+    const root = contractRoot(baseContract(), skillFiles());
+    const findings = collectWorkspaceRegistryFindings(root);
+    expect(findings.some((f) => f.surface.includes('common-contract.json'))).toBe(true);
   });
 });

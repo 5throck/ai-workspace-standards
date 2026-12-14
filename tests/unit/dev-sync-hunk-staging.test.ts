@@ -9,7 +9,7 @@
  * tests/unit/dev-sync-scoped-staging-default.test.ts — these tests read the real
  * source and assert the contract textually.
  *
- * @version 1.0.3
+ * @version 1.0.4
  * v1.0.3 (2026-11-29): T8 pin 1.58.0 → 1.59.0 — dev-sync.ts bumped for the
  *          fresh-worktree store story (T-20261129-028, spec
  *          docs/designs/2026-11-29-ticket-store-root-resolution-design.md):
@@ -121,7 +121,10 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // archival retired from /sync — pin moved.
     // v1.66.4 (2026-12-14, spec 2026-12-14-skill-review-single-writer-design):
     // step 3.96c adds --aggregate only under SKILL_REVIEW_AGGREGATE=1 — pin moved.
-    expect(src).toMatch(/@version 1\.66\.4/);
+    // v1.67.0 (2026-12-14, T-20261214-002, spec
+    // 2026-12-14-skill-surface-preconvergence-design): steps 3.89c/4.62b skill
+    // surface pre-convergence + step 4.6 --all-variants — pin moved.
+    expect(src).toMatch(/@version 1\.67\.0/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });

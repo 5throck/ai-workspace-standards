@@ -1,5 +1,22 @@
 #!/usr/bin/env bun
-// @version 1.11.0
+// @version 1.12.0
+// v1.12.0 (2026-12-14, T-20261214-001): argv is STRICT and `--dry-run` is REAL.
+//   Defect evidence: `bun scripts/sync-skills.ts --all-variants --dry-run` applied
+//   in full — 100 untracked mirror files under templates/co-security — because
+//   resolveTargetRoots() matched only `--dir`/`--all-variants` and every other
+//   token silently fell through to the default `[workspaceRoot]`, while the
+//   write phase (mkdir/copy/rm/manifest) was unconditional. Two changes:
+//   (1) parseArgs() now rejects every unrecognised token with a usage error
+//   (exit 2) instead of falling through, so any future typo is a visible failure
+//   rather than a silent full apply; `--help` prints usage and exits 0.
+//   (2) `--dry-run` threads a dryRun flag through syncSkills(): the copy phase,
+//   the Phase 1c retired-mirror sweep, the managed-mirror manifest write, the
+//   Phase 1b command mirror and the Phase 2 back-sync all report what they WOULD
+//   write and write nothing (no mkdir, no copy, no rm, no manifest, and no
+//   `.sync-skills.lock` — a preview takes no lock because it mutates nothing).
+//   Valid invocations (`--dir <path>`, `--all-variants`, none) behave exactly as
+//   before. Pinned by tests/unit/sync-skills.test.ts (dry-run write gate + argv
+//   strictness + a CLI exit-2 assertion).
 // v1.11.0 (2026-10-01): Phase 1c is provenance-based — user-added platform skills are never
 //   removed. sync-skills records the skills it mirrors in `skills/.sync-skills-managed.json`
 //   (project contexts) and removes a platform mirror only when it is recorded there AND its
@@ -68,8 +85,10 @@
  *
  * Concurrency: the CLI takes an advisory `.sync-skills.lock` at the workspace root
  * (PID-stamped, stale-lock recovering) and fails fast when another run is active.
+ * `--dry-run` takes no lock: a preview mutates nothing, so there is nothing to
+ * serialize against, and acquiring the lock would itself be a write.
  *
- * @version 1.9.0
+ * @version 1.12.0
  */
 
 import * as fs from "node:fs";
@@ -77,6 +96,82 @@ import * as path from "node:path";
 
 const scriptDir = import.meta.dir;
 const workspaceRoot = path.resolve(scriptDir, "..");
+
+/** Usage error — the CLI maps this to exit 2 (`1` stays a sync error). */
+export class UsageError extends Error {}
+
+export const USAGE = `Usage: bun scripts/sync-skills.ts [--dir <path> | --all-variants] [--dry-run] [--help]
+
+  (no flags)      distribute the workspace-root skills/ SSOT to its five platform skill dirs
+  --dir <path>    target one project root instead (e.g. templates/co-consult, templates/common)
+  --all-variants  target every templates/co-*/ variant plus templates/common
+  --dry-run       report what would be written and write nothing (no lock, no mkdir, no copy)
+  --help          print this usage and exit 0
+
+Unknown arguments are a usage error (exit 2) — never a silent fall-through to the
+default workspace-root target. Exit codes: 0 ok · 1 sync error · 2 usage error.`;
+
+export interface SyncSkillsArgs {
+  targetRoots: string[];
+  dryRun: boolean;
+  help: boolean;
+}
+
+/**
+ * Parses argv strictly (T-20261214-001). Every token must be one of the
+ * recognised flags; anything else throws UsageError. Before v1.12.0 an
+ * unrecognised token (including a mistyped `--dry-run`) was silently ignored
+ * and the run fell through to the default workspace-root target, which is how
+ * `--all-variants --dry-run` performed a full 100-file apply.
+ *
+ * Exported for unit tests; the CLI maps UsageError to exit 2.
+ */
+export function parseArgs(argv: string[] = process.argv.slice(2)): SyncSkillsArgs {
+  let dryRun = false;
+  let help = false;
+  let allVariants = false;
+  let dirValue: string | undefined;
+
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (token === "--help" || token === "-h") {
+      help = true;
+    } else if (token === "--dry-run") {
+      dryRun = true;
+    } else if (token === "--all-variants") {
+      allVariants = true;
+    } else if (token === "--dir") {
+      const value = argv[++i];
+      if (!value || value.startsWith("--")) {
+        throw new UsageError(
+          "--dir requires a path argument (e.g. `bun scripts/sync-skills.ts --dir templates/co-consult`)",
+        );
+      }
+      dirValue = value;
+    } else {
+      throw new UsageError(`Unknown argument: ${token}`);
+    }
+  }
+
+  if (dirValue !== undefined && allVariants) {
+    throw new UsageError("--dir and --all-variants are mutually exclusive — pass exactly one target");
+  }
+
+  if (help) return { targetRoots: [], dryRun, help: true };
+
+  if (dirValue !== undefined) {
+    return { targetRoots: [path.resolve(workspaceRoot, dirValue)], dryRun, help };
+  }
+  if (allVariants) {
+    const templatesDir = path.join(workspaceRoot, "templates");
+    const variants = fs
+      .readdirSync(templatesDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && d.name.startsWith("co-"))
+      .map((d) => path.join(templatesDir, d.name));
+    return { targetRoots: [...variants, path.join(templatesDir, "common")], dryRun, help };
+  }
+  return { targetRoots: [workspaceRoot], dryRun, help };
+}
 
 /**
  * Resolves the target roots from argv. Exported for unit tests.
@@ -86,25 +181,12 @@ const workspaceRoot = path.resolve(scriptDir, "..");
  * `--dir` forgotten at the end of the command) would rewrite all four platform
  * directories at the wrong root. Callers should also verify the returned roots
  * exist before writing (done in the CLI entry point).
+ *
+ * T-20261214-001: delegates to parseArgs(), so EVERY unrecognised token is a hard
+ * error too (previously only `--dir`'s value was validated).
  */
 export function resolveTargetRoots(argv: string[] = process.argv.slice(2)): string[] {
-  const dirArgIndex = argv.indexOf("--dir");
-  if (dirArgIndex !== -1) {
-    const dirValue = argv[dirArgIndex + 1];
-    if (!dirValue || dirValue.startsWith("--")) {
-      throw new Error("--dir requires a path argument (e.g. `bun scripts/sync-skills.ts --dir templates/co-consult`)");
-    }
-    return [path.resolve(workspaceRoot, dirValue)];
-  }
-  if (argv.includes("--all-variants")) {
-    const templatesDir = path.join(workspaceRoot, "templates");
-    const variants = fs
-      .readdirSync(templatesDir, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && d.name.startsWith("co-"))
-      .map((d) => path.join(templatesDir, d.name));
-    return [...variants, path.join(templatesDir, "common")];
-  }
-  return [workspaceRoot];
+  return parseArgs(argv).targetRoots;
 }
 
 function dirsFor(root: string): SkillSyncDirs {
@@ -130,6 +212,20 @@ export interface SkillSyncDirs {
 export interface SyncSkillsOptions {
   /** Overridable for tests; defaults to an idempotent (compare-then-copy) real fs copy. */
   copyDir?: (src: string, dest: string) => void;
+  /**
+   * T-20261214-001: compute-and-report only. Every write point (mkdir, copy, rm
+   * of a retired mirror, the managed-mirror manifest, the Phase 1b command
+   * mirror) is skipped and its intended effect is recorded in `planned`
+   * instead, so an operator can see exactly what a real run would change.
+   */
+  dryRun?: boolean;
+}
+
+export interface SyncSkillsResult {
+  errors: string[];
+  warnings: string[];
+  /** T-20261214-001: what a dry run would have written (always populated when dryRun). */
+  planned: string[];
 }
 
 /**
@@ -226,9 +322,14 @@ function readManagedMirrors(manifestPath: string, warnings: string[]): Set<strin
   }
 }
 
+/** Serialized managed-mirror manifest body; shared by the writer and the dry-run gate. */
+function managedMirrorsContent(mirrored: Set<string>): string {
+  return JSON.stringify({ version: 1, mirrored: [...mirrored].sort() }, null, 2) + "\n";
+}
+
 /** Records the skills mirrored by this run; rewrites only when the content changes. */
 function writeManagedMirrors(manifestPath: string, mirrored: Set<string>, warnings: string[]): void {
-  const content = JSON.stringify({ version: 1, mirrored: [...mirrored].sort() }, null, 2) + "\n";
+  const content = managedMirrorsContent(mirrored);
   try {
     if (fs.existsSync(manifestPath) && fs.readFileSync(manifestPath, "utf-8") === content) return;
     fs.writeFileSync(manifestPath, content, "utf-8");
@@ -245,25 +346,37 @@ function writeManagedMirrors(manifestPath: string, mirrored: Set<string>, warnin
  * is wrapped independently in try/catch (M2): a failure on one item is
  * collected and reported, and does not abort processing of the rest.
  */
-export async function syncSkills(
-  dirs: SkillSyncDirs,
-  opts: SyncSkillsOptions = {},
-): Promise<{ errors: string[]; warnings: string[] }> {
+export async function syncSkills(dirs: SkillSyncDirs, opts: SyncSkillsOptions = {}): Promise<SyncSkillsResult> {
   const copyDir = opts.copyDir ?? defaultCopyDir;
+  const dryRun = opts.dryRun === true;
   const { ssotSkills, claudeSkills, geminiSkills, agentsSkills, codexSkills, hermesSkills } = dirs;
   const root = path.dirname(ssotSkills);
+  const planned: string[] = [];
+  /**
+   * A write (or removal) that a dry run reports instead of performing.
+   * `plannedLine` is the dry-run wording; `realLog` is the unchanged real-run
+   * line, so default output stays byte-identical to pre-1.12.0.
+   */
+  const act = (plannedLine: string, run: () => void, realLog?: string): void => {
+    if (dryRun) {
+      planned.push(plannedLine);
+      console.log(`  -> [dry-run] ${plannedLine}`);
+      return;
+    }
+    run();
+    if (realLog) console.log(realLog);
+  };
 
-  fs.mkdirSync(claudeSkills, { recursive: true });
-  fs.mkdirSync(geminiSkills, { recursive: true });
-  fs.mkdirSync(agentsSkills, { recursive: true });
-  fs.mkdirSync(codexSkills, { recursive: true });
-  fs.mkdirSync(hermesSkills, { recursive: true });
+  const platformDirs = [claudeSkills, geminiSkills, agentsSkills, codexSkills, hermesSkills];
+  if (!dryRun) {
+    for (const platformDir of platformDirs) fs.mkdirSync(platformDir, { recursive: true });
+  }
 
   const errors: string[] = [];
   const warnings: string[] = [];
 
   if (!fs.existsSync(ssotSkills)) {
-    return { errors, warnings };
+    return { errors, warnings, planned };
   }
 
   // --- Phase 2 pre-flight: SSOT-divergence visibility (T-20260912-017) ---
@@ -342,8 +455,11 @@ export async function syncSkills(
         if (dirsEqual(itemPath, target)) {
           continue; // idempotent skip — content already matches
         }
-        copyDir(itemPath, target);
-        console.log(`  -> Synced ${item} to ${path.relative(root, targetDir)}/`);
+        act(
+          `sync ${item} to ${path.relative(root, targetDir)}/`,
+          () => copyDir(itemPath, target),
+          `  -> Synced ${item} to ${path.relative(root, targetDir)}/`,
+        );
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -379,15 +495,22 @@ export async function syncSkills(
         if (!fs.statSync(target).isDirectory()) continue;
         if (fs.existsSync(path.join(ssotSkills, item))) continue;
         if (!previouslyMirrored.has(item)) continue; // not ours — user-added or unknown
-        fs.rmSync(target, { recursive: true, force: true });
         retiredCount++;
-        console.log(
+        act(
+          `remove retired platform mirror ${path.relative(root, target)}/ (its skills/ SSOT skill no longer exists)`,
+          () => fs.rmSync(target, { recursive: true, force: true }),
           `  -> Removed retired platform mirror ${path.relative(root, target)}/ (its skills/ SSOT skill no longer exists)`,
         );
       }
     }
     if (retiredCount === 0) console.log("  -> No retired platform mirrors found");
-    writeManagedMirrors(manifestPath, mirrored, warnings);
+    const manifestChanged =
+      !fs.existsSync(manifestPath) || fs.readFileSync(manifestPath, "utf-8") !== managedMirrorsContent(mirrored);
+    if (manifestChanged) {
+      act(`write ${path.relative(root, manifestPath)} (${mirrored.size} mirrored skill(s))`, () =>
+        writeManagedMirrors(manifestPath, mirrored, warnings),
+      );
+    }
   }
 
   // --- Phase 1b: Mirror .claude/commands/*.md to .codex/prompts/ (ADR-0077 D4) ---
@@ -398,7 +521,7 @@ export async function syncSkills(
   const claudeCmdSource = path.join(root, ".claude", "commands");
   const codexPromptsDir = path.join(root, ".codex", "prompts");
   if (fs.existsSync(claudeCmdSource)) {
-    fs.mkdirSync(codexPromptsDir, { recursive: true });
+    act(`create ${path.relative(root, codexPromptsDir)}/`, () => fs.mkdirSync(codexPromptsDir, { recursive: true }));
     for (const cmdFile of fs.readdirSync(claudeCmdSource)) {
       try {
         if (!cmdFile.endsWith(".md")) continue;
@@ -406,8 +529,11 @@ export async function syncSkills(
         if (!fs.statSync(src).isFile()) continue;
         const dst = path.join(codexPromptsDir, cmdFile);
         if (dirsEqual(src, dst)) continue;
-        fs.copyFileSync(src, dst);
-        console.log(`  -> Mirrored command ${cmdFile} to .codex/prompts/`);
+        act(
+          `mirror command ${cmdFile} to .codex/prompts/`,
+          () => fs.copyFileSync(src, dst),
+          `  -> Mirrored command ${cmdFile} to .codex/prompts/`,
+        );
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         errors.push(`Phase 1b: ${cmdFile}: ${msg}`);
@@ -441,8 +567,11 @@ export async function syncSkills(
           if (dirsEqual(source, target)) {
             continue; // idempotent skip
           }
-          copyDir(source, target);
-          console.log(`  -> Synced shortcut ${item} to ${path.relative(root, targetDir)}/`);
+          act(
+            `sync shortcut ${item} to ${path.relative(root, targetDir)}/`,
+            () => copyDir(source, target),
+            `  -> Synced shortcut ${item} to ${path.relative(root, targetDir)}/`,
+          );
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -452,7 +581,7 @@ export async function syncSkills(
     }
   }
 
-  return { errors, warnings };
+  return { errors, warnings, planned };
 }
 
 // ── Concurrency guard (T-20260912-017) ────────────────────────────────────────
@@ -537,13 +666,23 @@ function acquireLock(): void {
 }
 
 if (import.meta.main) {
-  let targetRoots: string[];
+  let args: SyncSkillsArgs;
   try {
-    targetRoots = resolveTargetRoots();
+    args = parseArgs();
   } catch (err) {
+    // Usage errors are exit 2 (T-20261214-001): an unrecognised token used to be
+    // silently ignored, which turned a typo into a full write run.
     console.error(`❌ ${err instanceof Error ? err.message : err}`);
-    process.exit(1);
+    console.error("");
+    console.error(USAGE);
+    process.exit(2);
   }
+  if (args.help) {
+    console.log(USAGE);
+    process.exit(0);
+  }
+  const dryRun = args.dryRun;
+  const targetRoots = args.targetRoots;
   // Reject nonexistent targets BEFORE any writes (T-20260912-017): a typo'd
   // --dir path must not have its four platform directories created at the
   // wrong root as a side effect of running the sync.
@@ -554,17 +693,21 @@ if (import.meta.main) {
     }
   }
 
-  acquireLock();
+  // A dry run mutates nothing, so it takes no lock (acquiring one would itself
+  // be a write, and there is no interleaved state to protect).
+  if (!dryRun) acquireLock();
 
   const allErrors: string[] = [];
   const allWarnings: string[] = [];
+  const allPlanned: string[] = [];
 
   for (const root of targetRoots) {
     const dirs = dirsFor(root);
     console.log(`Syncing skills from SSOT (${dirs.ssotSkills})...`);
-    const { errors, warnings } = await syncSkills(dirs);
+    const { errors, warnings, planned } = await syncSkills(dirs, { dryRun });
     allErrors.push(...errors);
     allWarnings.push(...warnings);
+    allPlanned.push(...planned);
   }
 
   if (allWarnings.length > 0) {
@@ -578,5 +721,12 @@ if (import.meta.main) {
     process.exitCode = 1;
   }
 
-  console.log("Skill synchronization complete!");
+  if (dryRun) {
+    console.log(
+      `\n🧪 Dry run complete: ${allPlanned.length} write(s) planned across ${targetRoots.length} target root(s), nothing written.`,
+    );
+    if (allPlanned.length > 0) console.log("   Re-run without --dry-run to apply.");
+  } else {
+    console.log("Skill synchronization complete!");
+  }
 }
