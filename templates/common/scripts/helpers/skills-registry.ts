@@ -41,7 +41,13 @@
  * its own reconcile because its 7th column is the owner-variant list, not
  * `notes`.
  *
- * @version 1.2.0
+ * Surface 5 (T-20261214-002): `docs/templates/common-contract.json` skill
+ * versions — `resolveContractSkillVersions()` / `collectCommonContractDrift()` /
+ * `planCommonContract()`. The C-CM-03/03b gates had no generator, so every skill
+ * version bump needed a hand-edited contract entry; a bump now converges from
+ * the source SKILL.md frontmatter in the same /sync run.
+ *
+ * @version 1.3.0
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -444,7 +450,9 @@ export interface RegistrySyncFinding {
     | "missing-row" // delivered skill with no row
     | "unparseable" // dir exists but SKILL.md has no parseable version
     | "variant-cell" // catalog row's variant cell != owning variants
-    | "catalog-divergent"; // multi-variant skill with divergent frontmatter
+    | "catalog-divergent" // multi-variant skill with divergent frontmatter
+    | "contract-version-drift" // common-contract.json version != SKILL.md frontmatter (T-20261214-002)
+    | "contract-divergent"; // common-contract.json entry unresolvable (cross-section/platform split)
   message: string;
 }
 
@@ -914,5 +922,231 @@ export function collectWorkspaceRegistryFindings(root: string): RegistrySyncFind
     }
   }
 
+  // Surface 5 (T-20261214-002): the common-contract skill-version registry. The
+  // C-CM-03/03a/03b gates (validate-templates) had no generator, so every skill
+  // version bump needed a hand edit of docs/templates/common-contract.json.
+  findings.push(...collectCommonContractDrift(root));
+
   return findings;
+}
+
+// ── common-contract.json skill versions (T-20261214-002) ──────────────────────
+//
+// `docs/templates/common-contract.json` is the fourth surface a skill version
+// bump touches and the only one that had no generator: `common_skills` is
+// pinned by validate-templates C-CM-03 (contract version == templates/common
+// SKILL.md frontmatter) and `common_platform_skills` by C-CM-03b (contract
+// version == every declared platform-tree copy, plus cross-section equality
+// with `common_skills` when a skill is double-registered). An unrung bump
+// therefore blocks CI on a hand-edited registry.
+//
+// Resolution rule (deliberately conservative — never guesses):
+//   * `common_skills` — the entry's declared `source` SKILL.md (default
+//     `skills/<name>/SKILL.md`) is authoritative. When it is absent, the
+//     templates/common copy stands in.
+//   * `common_platform_skills` — EVERY declared `*_source` copy must exist, carry
+//     a parseable version, and agree; a skill listed in both sections must also
+//     agree across sections. Disagreement is reported (`contract-divergent`) and
+//     the entry is left untouched — a human resolves it, the sync never picks a
+//     winner between two real copies.
+// Absent files, an unparseable contract and entries without a declared platform
+// source contribute findings, never writes.
+
+export const COMMON_CONTRACT_PATH = "docs/templates/common-contract.json";
+
+/** `common_platform_skills` source key → platform tree directory (C-CM-03b parity). */
+const PLATFORM_SOURCE_KEYS: Readonly<Record<string, string>> = {
+  claude_source: ".claude",
+  gemini_source: ".gemini",
+  agents_source: ".agents",
+  codex_source: ".codex",
+};
+
+export interface ContractVersionSource {
+  /** Repo-relative path the version was read from. */
+  path: string;
+  version: string | null;
+}
+
+export interface ContractVersionResolution {
+  skill: string;
+  section: "common_skills" | "common_platform_skills";
+  /** Current contract value (may be absent). */
+  contractVersion: string | null;
+  /** Unanimous frontmatter version, or null when the entry cannot be resolved. */
+  resolvedVersion: string | null;
+  sources: ContractVersionSource[];
+  /** Non-empty ⇒ leave the entry untouched and report. */
+  issues: string[];
+}
+
+function readSkillVersionAt(root: string, relPath: string): ContractVersionSource {
+  const abs = join(root, relPath);
+  if (!existsSync(abs)) return { path: relPath, version: null };
+  const version = extractFrontmatterVersionAndReviewed(abs).version || null;
+  return { path: relPath, version };
+}
+
+/** Resolve the contract's skill-version entries against their source SKILL.md files. */
+export function resolveContractSkillVersions(root: string): ContractVersionResolution[] {
+  const contractPath = join(root, COMMON_CONTRACT_PATH);
+  if (!existsSync(contractPath)) return [];
+  let contract: Record<string, unknown>;
+  try {
+    contract = JSON.parse(readFileSync(contractPath, "utf-8")) as Record<string, unknown>;
+  } catch {
+    return [];
+  }
+
+  const commonSkills = (contract.common_skills ?? {}) as Record<string, { source?: string; version?: string }>;
+  const platformSkills = (contract.common_platform_skills ?? {}) as Record<string, Record<string, unknown>>;
+  const resolutions: ContractVersionResolution[] = [];
+  /** common_skills resolutions by name, for the cross-section parity arm. */
+  const commonByName = new Map<string, ContractVersionResolution>();
+
+  for (const [skill, entry] of Object.entries(commonSkills)) {
+    const sourceRel = typeof entry.source === "string" && entry.source ? entry.source : `skills/${skill}/SKILL.md`;
+    const sources = [readSkillVersionAt(root, sourceRel)];
+    // Visibility only: the CI gate compares against the templates/common copy, so a
+    // root/L1 disagreement is named but never silently resolved.
+    const commonRel = `templates/common/skills/${skill}/SKILL.md`;
+    const commonCopy = readSkillVersionAt(root, commonRel);
+    if (sources[0].version === null && commonCopy.version !== null) {
+      sources.push(commonCopy);
+    }
+    const issues: string[] = [];
+    const versions = sources.map((s) => s.version).filter((v): v is string => v !== null);
+    if (versions.length === 0) issues.push(`no parseable version at ${sourceRel}`);
+    else if (new Set(versions).size > 1) issues.push(`divergent versions: ${versions.join(" vs ")}`);
+    if (sources[0].version !== null && commonCopy.version !== null && commonCopy.version !== sources[0].version) {
+      issues.push(
+        `${sourceRel}=${sources[0].version} but ${commonRel}=${commonCopy.version} — propagate before the C-CM-03 gate`,
+      );
+    }
+    const resolution: ContractVersionResolution = {
+      skill,
+      section: "common_skills",
+      contractVersion: typeof entry.version === "string" ? entry.version : null,
+      resolvedVersion: versions.length > 0 && new Set(versions).size === 1 ? versions[0] : null,
+      sources: [sources[0], ...(sources[1] ? [sources[1]] : [])],
+      issues,
+    };
+    resolutions.push(resolution);
+    commonByName.set(skill, resolution);
+  }
+
+  for (const [skill, entry] of Object.entries(platformSkills)) {
+    const declared = Object.keys(PLATFORM_SOURCE_KEYS).filter(
+      (k) => typeof entry[k] === "string" && (entry[k] as string).length > 0,
+    );
+    // The declared `*_source` paths are relative to templates/common/ — the
+    // contract's platform trees are the L1 copies (C-CM-03b joins
+    // TEMPLATES_DIR/common/<platform>/skills/), not the workspace-root platform dirs.
+    const sources = declared.map((k) => readSkillVersionAt(root, join("templates", "common", entry[k] as string)));
+    const issues: string[] = [];
+    if (declared.length === 0) {
+      issues.push("no claude_source/gemini_source/agents_source/codex_source key declared");
+    }
+    const missing = sources.filter((s) => s.version === null).map((s) => s.path);
+    if (missing.length > 0) issues.push(`no parseable version at ${missing.join(", ")}`);
+    const versions = sources.map((s) => s.version).filter((v): v is string => v !== null);
+    if (new Set(versions).size > 1) issues.push(`divergent platform copies: ${versions.join(" vs ")}`);
+    const commonEntry = commonByName.get(skill);
+    if (commonEntry?.resolvedVersion && versions.length > 0 && commonEntry.resolvedVersion !== versions[0]) {
+      issues.push(
+        `double-registered with divergent versions: common_skills=${commonEntry.resolvedVersion}, common_platform_skills=${versions[0]}`,
+      );
+    }
+    resolutions.push({
+      skill,
+      section: "common_platform_skills",
+      contractVersion: typeof entry.version === "string" ? entry.version : null,
+      resolvedVersion: declared.length > 0 && missing.length === 0 && new Set(versions).size === 1 ? versions[0] : null,
+      sources,
+      issues,
+    });
+  }
+
+  return resolutions;
+}
+
+/** Read-only drift findings for the common-contract skill versions (the `--check` arm). */
+export function collectCommonContractDrift(root: string): RegistrySyncFinding[] {
+  const contractPath = join(root, COMMON_CONTRACT_PATH);
+  if (!existsSync(contractPath)) return [];
+  try {
+    JSON.parse(readFileSync(contractPath, "utf-8"));
+  } catch (err) {
+    return [
+      {
+        surface: COMMON_CONTRACT_PATH,
+        skill: "-",
+        kind: "contract-divergent",
+        message: `${COMMON_CONTRACT_PATH} is not valid JSON (${err instanceof Error ? err.message : String(err)})`,
+      },
+    ];
+  }
+
+  const findings: RegistrySyncFinding[] = [];
+  for (const r of resolveContractSkillVersions(root)) {
+    if (r.issues.length > 0) {
+      findings.push({
+        surface: `${COMMON_CONTRACT_PATH} (${r.section})`,
+        skill: r.skill,
+        kind: "contract-divergent",
+        message: `${r.skill}: ${r.issues.join("; ")}`,
+      });
+      continue;
+    }
+    if (r.resolvedVersion && r.contractVersion !== r.resolvedVersion) {
+      findings.push({
+        surface: `${COMMON_CONTRACT_PATH} (${r.section})`,
+        skill: r.skill,
+        kind: "contract-version-drift",
+        message: `${r.skill}: contract=${r.contractVersion ?? "(absent)"}, SKILL.md=${r.resolvedVersion}`,
+      });
+    }
+  }
+  return findings;
+}
+
+/**
+ * Plan the common-contract rewrite: every resolvable entry's `version` is set to
+ * its unanimous frontmatter version; unresolvable entries are left byte-identical
+ * and reported. Pure (root → before/after strings); the caller writes.
+ *
+ * Byte-fidelity: the contract round-trips through JSON.parse/stringify
+ * byte-identically at 2-space indent (verified on the live file), so a converged
+ * plan returns the original bytes and only version cells move.
+ */
+export function planCommonContract(root: string): {
+  path: string;
+  before: string;
+  after: string;
+  findings: RegistrySyncFinding[];
+  changes: string[];
+} | null {
+  const contractPath = join(root, COMMON_CONTRACT_PATH);
+  if (!existsSync(contractPath)) return null;
+  const before = readFileSync(contractPath, "utf-8");
+  const findings = collectCommonContractDrift(root);
+  let contract: Record<string, unknown>;
+  try {
+    contract = JSON.parse(before) as Record<string, unknown>;
+  } catch {
+    return { path: contractPath, before, after: before, findings, changes: [] };
+  }
+
+  const changes: string[] = [];
+  for (const r of resolveContractSkillVersions(root)) {
+    if (!r.resolvedVersion || r.issues.length > 0) continue;
+    if (r.contractVersion === r.resolvedVersion) continue;
+    const section = contract[r.section] as Record<string, { version?: string }> | undefined;
+    if (!section || !section[r.skill]) continue;
+    section[r.skill].version = r.resolvedVersion;
+    changes.push(`${r.section}.${r.skill}: ${r.contractVersion ?? "(absent)"} → ${r.resolvedVersion}`);
+  }
+
+  const after = changes.length > 0 ? `${JSON.stringify(contract, null, 2)}\n` : before;
+  return { path: contractPath, before, after, findings, changes };
 }

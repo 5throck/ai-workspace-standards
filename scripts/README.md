@@ -359,6 +359,9 @@ to ensure Claude Code, Gemini CLI, Antigravity, Antigravity CLI, Codex, and Herm
 - `bun run sync-skills` — workspace root only (default, unchanged from prior versions)
 - `bun scripts/sync-skills.ts --dir templates/co-consult` — a single project root (variant or `templates/common`)
 - `bun scripts/sync-skills.ts --all-variants` — every `templates/co-*/` variant plus `templates/common/`
+- `bun scripts/sync-skills.ts [--dir <path> | --all-variants] --dry-run` — report every write the run would make and write nothing (no lock, no mkdir, no copy, no manifest)
+- `bun scripts/sync-skills.ts --help` — usage + exit codes
+**v1.12.0** (2026-12-14, T-20261214-001): `--dry-run` is real and argv is strict — an unrecognised token (including a mistyped `--dry-run`) is a usage error with exit 2 instead of a silent fall-through to the default workspace-root target. Defect evidence: `--all-variants --dry-run` performed a full 100-file mirror apply because every unknown token fell through and the write phase was unconditional.
 **v1.9.0**: fifth platform target `.hermes/skills/` (NousResearch Hermes Agent, ADR-0088 W1 — Hermes invokes skills natively as `/<skill-name>`, so no Phase 1b analog exists).
 **v1.7.0**: fourth platform target `.codex/skills/` (Codex CLI + Desktop App, ADR-0077 W1) and Phase 1b — `.claude/commands/*.md` mirrored to `.codex/prompts/` as Codex custom prompts (live-support gate in W5).
 **v1.4.0**: added `--dir`/`--all-variants` — the workspace-root-only default was silently leaving `.agents/skills/` (Antigravity CLI) far behind `.claude/skills/`/`.gemini/skills/` in every variant (discovered during a full skill-lifecycle audit, 2026-07-19). Run `--all-variants` after any variant-level skill change.
@@ -374,8 +377,9 @@ to ensure Claude Code, Gemini CLI, Antigravity, Antigravity CLI, Codex, and Herm
 - engines: aligned if shared fields differ
 
 #### `sync-skills-to-l2.ts`
-**Purpose**: Synchronizes explicitly requested skills or scripts from L1 (templates/common) to L2 variants.
-**Usage**: `bun scripts/sync-skills-to-l2.ts`
+**Purpose**: Synchronizes skills or scripts from L1 (templates/common) to L2 variants — `--check-drift` reports, `--apply` heals L2-STALE copies (frontmatter-preserving), `--dry-run` previews.
+**Usage**: `bun scripts/sync-skills-to-l2.ts [--variant=<co-*>] [--skill=<name>] [--script=<name>] [--dry-run|--check-drift|--apply]`
+**Unscoped**: a mode flag alone enumerates every `templates/co-*` variant (v2.1.0) — this is the /sync step 3.89c / 4.62b lane. A declared fork, an undeclared L2-AHEAD and a SAME-VER-DIFF are all refused with exit 1 and nothing is written; dev-sync reads the refusal text so only the human-ruling rows warn.
 
 #### `resolve-variants.ts`
 **Purpose**: L1-B Phase script that pre-resolves `extends:` skeleton references in each `templates/co-*/` variant. Writes fully-merged files in-place so that audit can validate complete content before `new-project` runs. After resolution, `new-project.ts` only needs a simple file copy — no `merge-frontmatter` step required.

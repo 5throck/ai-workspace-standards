@@ -4,7 +4,14 @@
  * regression guard), atomic copy semantics and dynamic shortcut back-sync
  * (T-20260912-017).
  *
- * @version 1.3.0
+ * @version 1.4.0
+ *
+ * v1.4.0 (2026-12-14, T-20261214-001): argv strictness + the `--dry-run` write
+ *         gate — parseArgs rejects every unrecognised token (the defect: an
+ *         unknown flag fell through to the default workspace-root target, so
+ *         `--all-variants --dry-run` performed a full apply), the CLI maps a
+ *         usage error to exit 2, and a dry run creates no directory, overwrites
+ *         no mirror, removes no retired mirror and writes no manifest.
  *
  * v1.3.0 (2026-10-01, ADR-0076 amendment): graft joins the skills/ SSOT — regression
  *         block pinning all-five-platform mirroring and survival of the Phase 1c sweep.
@@ -16,7 +23,7 @@
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { syncSkills, dirsEqual, defaultCopyDir, resolveTargetRoots } from '../../scripts/sync-skills.ts';
+import { syncSkills, dirsEqual, defaultCopyDir, resolveTargetRoots, parseArgs, UsageError } from '../../scripts/sync-skills.ts';
 
 const scratchRoot = path.resolve(import.meta.dir, '..', '.temp', 'sync-skills-test');
 
@@ -428,5 +435,139 @@ describe('user-added platform skills are never removed (Phase 1c provenance)', (
 
         expect(fs.existsSync(path.join(dirs.claudeSkills, 'platform-only'))).toBe(true);
         expect(fs.existsSync(manifestOf(dirs))).toBe(false);
+    });
+});
+
+describe('argv strictness (T-20261214-001)', () => {
+    test('an unrecognised token is a usage error, never a default-target fall-through', () => {
+        expect(() => parseArgs(['--bogus'])).toThrow(UsageError);
+        expect(() => parseArgs(['--bogus'])).toThrow(/Unknown argument: --bogus/);
+    });
+
+    test('a misspelled dry-run flag is a usage error (the defect shape)', () => {
+        expect(() => resolveTargetRoots(['--all-variants', '--dry-runn'])).toThrow(/Unknown argument: --dry-runn/);
+        expect(() => parseArgs(['--dryrun'])).toThrow(UsageError);
+    });
+
+    test('--dry-run is recognised and resolves the default root', () => {
+        const parsed = parseArgs(['--dry-run']);
+        expect(parsed.dryRun).toBe(true);
+        expect(parsed.help).toBe(false);
+        expect(parsed.targetRoots).toHaveLength(1);
+    });
+
+    test('--help resolves no targets and asks for usage output', () => {
+        const parsed = parseArgs(['--help']);
+        expect(parsed.help).toBe(true);
+        expect(parsed.targetRoots).toEqual([]);
+    });
+
+    test('--dir and --all-variants are mutually exclusive', () => {
+        expect(() => parseArgs(['--dir', 'templates/common', '--all-variants'])).toThrow(/mutually exclusive/);
+    });
+
+    test('valid invocations keep their pre-1.12.0 target roots', () => {
+        expect(parseArgs([]).targetRoots).toHaveLength(1);
+        expect(parseArgs(['--dir', 'templates/co-consult']).targetRoots[0]).toContain(
+            path.join('templates', 'co-consult'),
+        );
+        const all = parseArgs(['--all-variants']).targetRoots;
+        expect(all.length).toBeGreaterThan(1);
+        expect(all.some(r => r.endsWith(path.join('templates', 'common')))).toBe(true);
+    });
+
+    test('the CLI exits 2 with usage on an unknown flag', () => {
+        const scriptPath = path.resolve(import.meta.dir, '..', '..', 'scripts', 'sync-skills.ts');
+        const res = Bun.spawnSync({
+            cmd: [process.execPath, scriptPath, '--definitely-not-a-flag'],
+            cwd: path.resolve(import.meta.dir, '..', '..'),
+            stdout: 'pipe',
+            stderr: 'pipe',
+        });
+        expect(res.exitCode).toBe(2);
+        const combined = `${res.stdout.toString()}${res.stderr.toString()}`;
+        expect(combined).toContain('Unknown argument: --definitely-not-a-flag');
+        expect(combined).toContain('Usage: bun scripts/sync-skills.ts');
+    });
+});
+
+describe('--dry-run write gate (T-20261214-001)', () => {
+    beforeEach(() => fs.rmSync(scratchRoot, { recursive: true, force: true }));
+    afterEach(() => fs.rmSync(scratchRoot, { recursive: true, force: true }));
+
+    /** Roots under a temp dir WITHOUT creating any of the platform dirs. */
+    function plannedDirs() {
+        return {
+            ssotSkills: path.join(scratchRoot, 'skills'),
+            claudeSkills: path.join(scratchRoot, '.claude', 'skills'),
+            geminiSkills: path.join(scratchRoot, '.gemini', 'skills'),
+            agentsSkills: path.join(scratchRoot, '.agents', 'skills'),
+            codexSkills: path.join(scratchRoot, '.codex', 'skills'),
+            hermesSkills: path.join(scratchRoot, '.hermes', 'skills'),
+        };
+    }
+
+    test('a fresh root gains no platform directory and no file', async () => {
+        const dirs = plannedDirs();
+        fs.mkdirSync(dirs.ssotSkills, { recursive: true });
+        makeSkill(dirs.ssotSkills, 'demo-skill', '---\nname: demo\nversion: 1.0.0\n---\n');
+
+        const result = await syncSkills(dirs, { dryRun: true });
+
+        expect(result.errors).toEqual([]);
+        // 5 platform mirrors would be written, and the report names them.
+        expect(result.planned).toHaveLength(5);
+        expect(result.planned.every(p => p.includes('sync demo-skill to'))).toBe(true);
+        // Zero writes: the root still holds only the SSOT tree.
+        expect(fs.readdirSync(scratchRoot)).toEqual(['skills']);
+        for (const d of [dirs.claudeSkills, dirs.geminiSkills, dirs.agentsSkills, dirs.codexSkills, dirs.hermesSkills]) {
+            expect(fs.existsSync(d)).toBe(false);
+        }
+    });
+
+    test('an existing stale mirror is reported but left byte-identical', async () => {
+        const dirs = plannedDirs();
+        fs.mkdirSync(dirs.ssotSkills, { recursive: true });
+        makeSkill(dirs.ssotSkills, 'demo-skill', '---\nname: demo\nversion: 2.0.0\n---\n');
+        makeSkill(dirs.claudeSkills, 'demo-skill', '---\nname: demo\nversion: 1.0.0\n---\nSTALE\n');
+
+        const before = fs.readFileSync(path.join(dirs.claudeSkills, 'demo-skill', 'SKILL.md'), 'utf-8');
+        const result = await syncSkills(dirs, { dryRun: true });
+        const after = fs.readFileSync(path.join(dirs.claudeSkills, 'demo-skill', 'SKILL.md'), 'utf-8');
+
+        expect(after).toBe(before);
+        expect(result.planned.some(p => p.includes(path.join('demo-skill')))).toBe(true);
+        // The other four mirrors (absent) are still only planned.
+        expect(fs.existsSync(dirs.geminiSkills)).toBe(false);
+    });
+
+    test('a retired mirror and the managed-mirror manifest are not written in project context', async () => {
+        const dirs = plannedDirs();
+        fs.mkdirSync(dirs.ssotSkills, { recursive: true });
+        fs.writeFileSync(path.join(scratchRoot, 'template-version.txt'), '1.0.0\n', 'utf-8');
+        makeSkill(dirs.ssotSkills, 'kept-skill', '---\nname: kept\n---\n');
+        makeSkill(dirs.claudeSkills, 'retired-skill', '---\nname: retired\n---\n');
+        const manifestPath = path.join(dirs.ssotSkills, '.sync-skills-managed.json');
+        fs.writeFileSync(manifestPath, JSON.stringify({ version: 1, mirrored: ['retired-skill'] }, null, 2) + '\n', 'utf-8');
+        const manifestBefore = fs.readFileSync(manifestPath, 'utf-8');
+
+        const result = await syncSkills(dirs, { dryRun: true });
+
+        expect(fs.existsSync(path.join(dirs.claudeSkills, 'retired-skill'))).toBe(true);
+        expect(fs.readFileSync(manifestPath, 'utf-8')).toBe(manifestBefore);
+        expect(result.planned.some(p => p.startsWith('remove retired platform mirror'))).toBe(true);
+    });
+
+    test('a real run after a dry run still applies (dry run has no side effects)', async () => {
+        const dirs = plannedDirs();
+        fs.mkdirSync(dirs.ssotSkills, { recursive: true });
+        makeSkill(dirs.ssotSkills, 'demo-skill', '---\nname: demo\n---\n');
+
+        await syncSkills(dirs, { dryRun: true });
+        expect(fs.existsSync(path.join(dirs.claudeSkills, 'demo-skill'))).toBe(false);
+
+        const real = await syncSkills(dirs);
+        expect(real.planned).toEqual([]);
+        expect(fs.existsSync(path.join(dirs.claudeSkills, 'demo-skill', 'SKILL.md'))).toBe(true);
     });
 });
