@@ -1,4 +1,12 @@
-// @version 1.67.0
+// @version 1.67.1
+// v1.67.1 (2026-12-14, U-20261214-002): the memory session marker never carries
+//          `branch=HEAD`. On a detached checkout `rev-parse --abbrev-ref HEAD`
+//          prints the literal string "HEAD", which used to become the marker key
+//          — a junk block in the merged day log, and one shared pseudo-branch
+//          for every detached run's replace-vs-append decision. An unresolved or
+//          "HEAD" name now resolves to `detached-<short-sha>`; when the short
+//          sha cannot be read either, no marker is emitted and the legacy append
+//          path runs.
 // v1.67.0 (2026-12-14, T-20261214-002 — spec
 //          docs/designs/2026-12-14-skill-surface-preconvergence-design.md). Four
 //          same-class pre-convergence gaps, each verified in this file before the
@@ -1614,11 +1622,27 @@ try {
   if (symbolicRes.exitCode === 0) {
     sessionBranch = symbolicRes.stdout.toString().trim();
   } else {
-    const { stdout } = await $`git rev-parse --abbrev-ref HEAD`.quiet().nothrow();
-    sessionBranch = stdout.toString().trim();
+    const abbrev = await $`git rev-parse --abbrev-ref HEAD`.quiet().nothrow();
+    sessionBranch = abbrev.exitCode === 0 ? abbrev.stdout.toString().trim() : "";
   }
 } catch (err) {
   console.error(`[dev-sync] Error: ${err}`);
+}
+// U-20261214-002: `rev-parse --abbrev-ref HEAD` prints the literal "HEAD" on a
+// detached checkout. A marker keyed `branch=HEAD` writes a junk block into the
+// day log and makes every detached run share one pseudo-branch key for the
+// replace-vs-append decision. Use a real ref-like stable key instead —
+// `detached-<short-sha>` — and fall back to no marker (legacy append path)
+// when even the short sha cannot be resolved.
+if (sessionBranch === "HEAD" || sessionBranch === "") {
+  try {
+    const shortSha = await $`git rev-parse --short HEAD`.quiet().nothrow();
+    const sha = shortSha.exitCode === 0 ? shortSha.stdout.toString().trim() : "";
+    sessionBranch = sha !== "" ? `detached-${sha}` : "";
+  } catch (err) {
+    console.error(`[dev-sync] Error: ${err}`);
+    sessionBranch = "";
+  }
 }
 const sessionMarkerLine = sessionBranch ? `<!-- dev-sync:session branch=${sessionBranch} -->` : "";
 

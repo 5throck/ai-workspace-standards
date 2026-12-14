@@ -1,5 +1,5 @@
 /**
- * Unit tests for scripts/skill-session-review.ts v1.5.0 single-writer
+ * Unit tests for scripts/skill-session-review.ts v1.5.1.single-writer
  * aggregation (spec docs/designs/2026-12-14-skill-review-single-writer-design.md,
  * T-20261207-010 / T-20261207-015 follow-up).
  *
@@ -33,10 +33,13 @@ import { join, resolve } from "node:path";
 import { gitCleanEnvForShell } from "../../scripts/lib/git-env.ts";
 import { assertCallerEnvSafeForGitFixtures, assertFixtureGitIdentity } from "../helpers/fixture-git.ts";
 import {
+  checkGovernanceVersionMention,
+  hasVersionHistorySection,
   isRealCalendarDate,
   planAggregate,
   previousLocalDateISO,
   resolveAggregateTargetDate,
+  type ReviewRecord,
 } from "../../scripts/skill-session-review.ts";
 import { evaluateSkillReviewAppend, parseUnifiedDiff } from "../../scripts/merge-gate.ts";
 
@@ -429,6 +432,96 @@ describe("A5/A6 — collapse", () => {
   });
 });
 
+/** The one derived record the aggregate tests reuse. */
+const oneRecord = (): Map<string, ReviewRecord> =>
+  new Map([
+    [
+      "sync::repeated_manual_intervention",
+      {
+        skill: "sync",
+        observed_symptom: { type: "repeated_manual_intervention", description: "observed" },
+        evidence: { sessions: 1, occurrences: 1, sessions_list: [DATE] },
+        diagnosis: { likely_cause: "" },
+        candidate: { priority: "", confidence: "", suggested_action: "", status: "proposed" },
+      },
+    ],
+  ]);
+
+const FINDINGS_WARN = "WARN sync: governance record Changelog does not mention version 1.2.3";
+const FINDINGS_HEADING = "## Structural Findings (session-modified skills)";
+
+describe("U-20261214-001 — a re-run with no findings keeps the prior section", () => {
+  test("the prior Structural Findings section survives an empty-findings re-derivation", () => {
+    const first = planAggregate(null, DATE, oneRecord(), [], [FINDINGS_WARN]);
+    expect(first.action).toBe("created");
+    expect(first.content).toContain(FINDINGS_HEADING);
+    expect(first.content).toContain(`- ${FINDINGS_WARN}`);
+
+    // The touched-skill set is recomputed from the working tree on every run, so
+    // a re-run after the change is committed derives NO findings at all.
+    const second = planAggregate(first.content, DATE, oneRecord(), [], []);
+    expect(second.content).toContain(FINDINGS_HEADING);
+    expect(second.content).toContain(`- ${FINDINGS_WARN}`);
+    // Exactly one section — carried, not duplicated.
+    expect(second.content.split(FINDINGS_HEADING).length - 1).toBe(1);
+  });
+
+  test("a second empty-findings run is byte-stable and reports unchanged", () => {
+    const first = planAggregate(null, DATE, oneRecord(), [], [FINDINGS_WARN]).content;
+    const second = planAggregate(first, DATE, oneRecord(), [], []);
+    const third = planAggregate(second.content, DATE, oneRecord(), [], []);
+    expect(third.action).toBe("unchanged");
+    expect(third.content).toBe(second.content);
+    expect(third.content).toContain(FINDINGS_HEADING);
+  });
+
+  test("text appended below the block stays untouched across the carry-forward", () => {
+    const note = "Operator note: this prose must survive a re-derivation.\n";
+    const seeded = `${planAggregate(null, DATE, oneRecord(), [], [FINDINGS_WARN]).content}\n---\n\n${note}`;
+    const plan = planAggregate(seeded, DATE, oneRecord(), [], []);
+    expect(plan.content).toContain(FINDINGS_HEADING);
+    expect(plan.content.endsWith(note)).toBe(true);
+    expect(plan.content.startsWith(FINDINGS_HEADING) || plan.content.includes(FINDINGS_HEADING)).toBe(true);
+  });
+
+  test("new findings win — the carried section is not duplicated", () => {
+    const first = planAggregate(null, DATE, oneRecord(), [], [FINDINGS_WARN]).content;
+    const NEXT = "WARN sync: description present but metadata.triggers is empty";
+    const plan = planAggregate(first, DATE, oneRecord(), [], [NEXT]);
+    expect(plan.content).toContain(`- ${NEXT}`);
+    expect(plan.content).not.toContain(FINDINGS_WARN);
+    expect(plan.content.split(FINDINGS_HEADING).length - 1).toBe(1);
+  });
+});
+
+describe("U-20261214-003 — governance record version check", () => {
+  const record = (extra: string) => `# sync\n\n- **Version**: 1.2.3\n${extra}`;
+
+  test("a record with no version-history heading is not checked", () => {
+    const check = checkGovernanceVersionMention(record(""), "1.2.4");
+    expect(check.applies).toBe(false);
+    expect(hasVersionHistorySection(record(""))).toBe(false);
+  });
+
+  test("a record with ## Changelog IS checked (missing mention still fails)", () => {
+    const content = record("\n## Changelog\n\n- 1.2.3: prior entry\n");
+    const check = checkGovernanceVersionMention(content, "1.2.4");
+    expect(check.applies).toBe(true);
+    expect(check.mentioned).toBe(false);
+    expect(hasVersionHistorySection(content)).toBe(true);
+  });
+
+  test("a record with ## Version History naming the version passes", () => {
+    const content = record("\n## Version History\n\n- 1.2.4: current\n");
+    expect(checkGovernanceVersionMention(content, "1.2.4")).toEqual({ applies: true, mentioned: true });
+  });
+
+  test("hasVersionHistorySection ignores a lower-level or inline mention", () => {
+    expect(hasVersionHistorySection(record("\n### Changelog\n"))).toBe(false);
+    expect(hasVersionHistorySection(record("mentions ## Changelog inline\n"))).toBe(false);
+  });
+});
+
 describe("A7 — idempotence", () => {
   test("a second run is byte-identical, reports unchanged, and performs no write", () => {
     const root = setupRepo("main");
@@ -455,7 +548,7 @@ describe("A8/A9 — merge-gate contract", () => {
     const content = readFileSync(reviewFile(root), "utf8");
     const lines = content.split("\n");
     expect(lines[0]).toBe(`# Skill Session Review — ${DATE}`);
-    expect(lines[2]).toBe("> Auto-generated by scripts/skill-session-review.ts v1.5.0.");
+    expect(lines[2]).toBe("> Auto-generated by scripts/skill-session-review.ts v1.5.1.");
     expect(content).toContain(`<!-- skill-session-review:block date=${DATE} aggregate=1 -->`);
     expect(content).toContain("## Summary");
 

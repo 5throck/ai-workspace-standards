@@ -1,7 +1,12 @@
 #!/usr/bin/env bun
 // scripts/handbook/check-external-links.ts
 // L4 — External link validation for handbook HTML files.
-// @version 1.3.1
+// @version 1.3.2
+// v1.3.2 (2026-12-14, T-20261213-001): the transport is now selected per request
+//   from the URL being fetched (transportFor), so a redirect that crosses
+//   http<->https no longer keeps the first hop's Node module. Failures carry a
+//   short sanitized reason and the failing hop (userinfo is never printed)
+//   instead of a bare "ERROR".
 // Extends the internal-only check-links.ts by testing external URLs:
 //   1. Extracts all <a href="http..."> links from HTML files
 //   2. Performs HTTP HEAD requests with redirect following (max 5 hops)
@@ -59,41 +64,108 @@ export interface ExternalLinkIssue {
   url: string;
   status: number | "TIMEOUT" | "ERROR";
   redirectChain?: string; // Optional: show redirect chain when final status fails
+  error?: string; // Optional: short sanitized reason for TIMEOUT/ERROR
 }
 
 // ---------------------------------------------------------------------------
 // HTTP request helper with redirect following and HEAD→GET fallback
 // ---------------------------------------------------------------------------
 
-interface CheckResult {
+export interface CheckResult {
   status: number;
   redirectChain: string; // Only populated when final result fails
 }
 
+/** A request that never produced a status code. */
+export interface CheckFailure {
+  status: "TIMEOUT" | "ERROR";
+  reason: string; // short, sanitized — never request headers or credentials
+  redirectChain: string; // redirect hops plus the failing hop
+}
+
+export type CheckOutcome = CheckResult | CheckFailure;
+
 const MAX_REDIRECTS = 5;
 const RETRYABLE_HEAD_STATUS = new Set([403, 405, 501]);
+const MAX_REASON_CHARS = 120;
+
+/**
+ * Select the Node transport module for a URL protocol.
+ *
+ * Chosen PER REQUEST, never once from the first URL: a redirect may cross
+ * between http and https, and the wrong module fails that hop in ways that
+ * look like a dead link (T-20261213-001). Exported so the selection is unit
+ * testable without a live network.
+ */
+export function transportFor(protocol: string): typeof http | null {
+  if (protocol === "https:") return https as unknown as typeof http;
+  if (protocol === "http:") return http;
+  return null;
+}
+
+/**
+ * Short, sanitized description of a request error. Prefers the stable error
+ * code (`ECONNREFUSED`, `CERT_HAS_EXPIRED`, …); falls back to the message with
+ * any URL stripped and control characters removed, capped in length. Nothing
+ * here can carry request headers or credentials.
+ */
+export function sanitizeNetworkError(err: unknown): string {
+  const code = (err as { code?: unknown } | null)?.code;
+  const raw =
+    typeof code === "string" && code.trim() !== ""
+      ? code.trim()
+      : err instanceof Error
+        ? err.message
+        : typeof err === "string"
+          ? err
+          : "unknown error";
+  const cleaned = raw
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/https?:\/\/[^\s]+/gi, "<url>")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned.length > MAX_REASON_CHARS ? `${cleaned.slice(0, MAX_REASON_CHARS)}…` : cleaned;
+}
+
+/** URL text safe to print: scheme, host and path only — userinfo is dropped. */
+function displayUrl(u: URL): string {
+  return `${u.protocol}//${u.host}${u.pathname}${u.search}`;
+}
 
 /**
  * Perform HTTP request with redirect following and HEAD→GET fallback.
  * Follows 3xx redirects (max 5 hops). If HEAD returns 403/405/501, retries with GET.
  * Returns final status after all redirects and fallback attempts.
  */
-function checkUrl(urlStr: string): Promise<CheckResult | "TIMEOUT" | "ERROR"> {
+export function checkUrl(urlStr: string): Promise<CheckOutcome> {
   return new Promise((resolve) => {
     let parsed: URL;
     try {
       parsed = new URL(urlStr);
     } catch {
-      resolve("ERROR");
+      resolve({ status: "ERROR", reason: "invalid url", redirectChain: "" });
       return;
     }
 
-    const transport = parsed.protocol === "https:" ? https : http;
     let redirectCount = 0;
     const redirectChain: string[] = [];
     let currentMethod = "HEAD";
 
+    const fail = (reason: string, hop: URL | null, status: "TIMEOUT" | "ERROR" = "ERROR"): void => {
+      if (hop) redirectChain.push(displayUrl(hop));
+      resolve({ status, reason, redirectChain: redirectChain.join(" → ") });
+    };
+
     const performRequest = (urlObj: URL): void => {
+      // Per-hop transport: recomputed for every request so an http<->https
+      // redirect is fetched with the module that matches the hop's protocol.
+      const transport = transportFor(urlObj.protocol);
+      if (!transport) {
+        fail(`unsupported protocol ${urlObj.protocol}`, urlObj);
+        return;
+      }
+
       const req = transport.request(
         {
           hostname: urlObj.hostname,
@@ -121,18 +193,18 @@ function checkUrl(urlStr: string): Promise<CheckResult | "TIMEOUT" | "ERROR"> {
           if (status >= 300 && status < 400 && res.headers.location) {
             if (redirectCount >= MAX_REDIRECTS) {
               // Too many redirects - treat as error
-              resolve("ERROR");
+              fail(`too many redirects (max ${MAX_REDIRECTS})`, urlObj);
               return;
             }
 
             redirectCount++;
-            redirectChain.push(`${urlObj.href} → ${status}`);
+            redirectChain.push(`${displayUrl(urlObj)} → ${status}`);
 
             let nextUrl: string;
             try {
               nextUrl = new URL(res.headers.location, urlObj.href).href;
             } catch {
-              resolve("ERROR");
+              fail("unresolvable redirect Location", urlObj);
               return;
             }
 
@@ -140,7 +212,7 @@ function checkUrl(urlStr: string): Promise<CheckResult | "TIMEOUT" | "ERROR"> {
             try {
               nextParsed = new URL(nextUrl);
             } catch {
-              resolve("ERROR");
+              fail("unparseable redirect target", urlObj);
               return;
             }
 
@@ -170,11 +242,11 @@ function checkUrl(urlStr: string): Promise<CheckResult | "TIMEOUT" | "ERROR"> {
 
       req.on("timeout", () => {
         req.destroy();
-        resolve("TIMEOUT");
+        fail(`timeout after ${TIMEOUT_MS}ms`, urlObj, "TIMEOUT");
       });
 
-      req.on("error", () => {
-        resolve("ERROR");
+      req.on("error", (err) => {
+        fail(sanitizeNetworkError(err), urlObj);
       });
 
       req.end();
@@ -269,7 +341,7 @@ export async function checkExternalLinks(): Promise<ExternalLinkIssue[]> {
   });
 
   // Build a status map for quick lookup
-  const statusMap = new Map<string, CheckResult | "TIMEOUT" | "ERROR">();
+  const statusMap = new Map<string, CheckOutcome>();
   for (const { url, result } of results) {
     statusMap.set(url, result);
   }
@@ -278,7 +350,7 @@ export async function checkExternalLinks(): Promise<ExternalLinkIssue[]> {
   for (const pair of fileUrlPairs) {
     const status = statusMap.get(pair.url);
     if (status === undefined) continue;
-    if (typeof status === "object") {
+    if (typeof status.status === "number") {
       // Non-2xx status is a broken link
       if (status.status < 200 || status.status >= 300) {
         all.push({
@@ -289,8 +361,14 @@ export async function checkExternalLinks(): Promise<ExternalLinkIssue[]> {
         });
       }
     } else {
-      // TIMEOUT or ERROR
-      all.push({ file: pair.file, url: pair.url, status });
+      // TIMEOUT or ERROR — keep the redirect chain and the sanitized reason.
+      all.push({
+        file: pair.file,
+        url: pair.url,
+        status: status.status,
+        redirectChain: status.redirectChain || undefined,
+        error: status.reason || undefined,
+      });
     }
   }
 
@@ -316,7 +394,8 @@ if (import.meta.main) {
       if (seen.has(key)) continue;
       seen.add(key);
       const redirectInfo = issue.redirectChain ? ` (${issue.redirectChain})` : "";
-      console.error(`  ${issue.file}: ${issue.url} -> ${issue.status}${redirectInfo}`);
+      const errorInfo = issue.error ? ` [${issue.error}]` : "";
+      console.error(`  ${issue.file}: ${issue.url} -> ${issue.status}${errorInfo}${redirectInfo}`);
     }
     process.exit(1);
   });
