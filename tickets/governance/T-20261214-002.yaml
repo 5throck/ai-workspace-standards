@@ -1,0 +1,63 @@
+schemaVersion: 1
+id: T-20261214-002
+kind: manual
+title: >-
+  /sync cannot converge variant skill mirrors or L1-to-L2 shadows, and a skill
+  version bump needs four manual registries
+priority: high
+description: >-
+  Defect found while landing spec 2026-12-14-skill-review-single-writer-design.
+  The /sync pipeline has no step that converges the state a skill version bump
+  touches, so every bump forces manual registry edits and surfaces as a
+  same-class gate failure that blocks the pipeline again on the next attempt.
+
+
+  Four distinct gaps, all verified in scripts/dev-sync.ts on 2026-12-14:
+
+  (1) Step 4.6 runs `bun scripts/sync-skills.ts` WITHOUT --all-variants, so the
+  variant template platform mirrors are never refreshed by /sync; the root
+  platform directories are updated and the variant mirrors keep their previous
+  content.
+
+  (2) dev-sync.ts contains no call to scripts/sync-skills-to-l2.ts, so
+  undeclared L1-to-L2 shadows drift silently. A project that carries a shadow
+  copy of a skill diverges from L1 with no signal and no reconciler.
+
+  (3) skills/SKILLS.md registry convergence runs at step 4.63, which is AFTER
+  the blocking step 3.9 gate. A registry that is out of date therefore fails the
+  gate before the pipeline reaches the step that would have fixed it.
+
+  (4) docs/templates/common-contract.json has no generator, so its skill version
+  entries are hand-maintained and fall out of date on every bump.
+
+
+  Observed during the spec landing: /sync stopped four times on same-class
+  pre-convergence gaps (CV-02 same-version content change, SKILLS.md registry
+  drift, a co-safety L2 shadow, and common-contract version) plus one variant
+  mirror failure (VA-07). Each stop was individually fixable but none was
+  reachable by the pipeline itself, so an operator had to converge the state by
+  hand between runs.
+
+
+  Required fix: wire --all-variants into the step 4.6 invocation and place it
+  before the step 3.9 gate; wire the L1-to-L2 reconciler so both declared and
+  undeclared shadows are converged or reported; move the registry convergence
+  that currently sits at step 4.63 ahead of step 3.9; and add a generator for the
+  common-contract.json skill versions. Add regression tests that assert a
+  version bump converges in one /sync run with no manual registry edit.
+status: backlog
+attempts: 0
+created_at: '2026-12-14T08:45:00.000+09:00'
+history:
+  - at: '2026-12-14T08:45:00.000+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:e2ecd18e57a57dccd33853a9393ee8100545d8f224a62e6ee8d265391278ad5b
+evidence:
+  - 'scripts/dev-sync.ts step 4.6 invokes `bun scripts/sync-skills.ts` in a nothrow call with no `--all-variants` flag'
+  - 'scripts/dev-sync.ts → zero occurrences of `sync-skills-to-l2`, so no L1→L2 reconciler runs in /sync'
+  - 'scripts/dev-sync.ts → registry convergence is step 4.63, after the blocking step 3.9 spec-check gate'
+  - 'scripts/ → no generator writes docs/templates/common-contract.json skill versions (hand-maintained)'
+  - '/sync run 2026-12-14 → stopped 4x on CV-02, SKILLS.md registry drift, co-safety L2 shadow, common-contract version, plus variant mirror VA-07'

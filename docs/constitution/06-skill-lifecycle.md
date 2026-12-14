@@ -374,15 +374,25 @@ the skills it actually loaded into `memory/YYYY-MM-DD.md` under `## Skills Used`
     - "<what worked / what required manual workarounds>"
 ```
 
-**2. Automatic detection** — dev-sync step 3.96c runs
+**2. Automatic detection (single-writer aggregate)** — dev-sync step 3.96c runs
 `bun scripts/skill-session-review.ts` (non-fatal), which classifies evidence
 into Observed Symptoms (taxonomy: `description_trigger_mismatch`,
 `missing_procedure`, `repeated_manual_intervention`, `outcome_failure`) and
-writes one marker-keyed block per (date, branch) to
-`memory/skill-review/YYYY-MM-DD.md`; a re-run replaces its own block in place,
-so a repeat run produces no diff (ADR-0067 §Amendment 2026-12-07). The script generates
+prints them as a report. The script is **report-only by default** and writes
+nothing under `memory/skill-review/`; it writes only when invoked with
+`--aggregate` on the repository default branch (`main`/`master`), and then it
+aggregates **one completed day** (default: the previous local day) into exactly
+**one** block in `memory/skill-review/YYYY-MM-DD.md`, collapsing any
+pre-existing same-date blocks into the first block's position and preserving
+human triage merged by `skill::type`. A second run over unchanged inputs writes
+nothing (idempotent). `/sync` step 3.96c therefore writes only when
+`SKILL_REVIEW_AGGREGATE=1` is set — the nightly runner's close-out sync; every
+other `/sync`, including a feature-branch run, stays report-only. Design:
+`docs/designs/2026-12-14-skill-review-single-writer-design.md`; block
+idempotency history: ADR-0067 §Amendment 2026-12-07. The script generates
 **only** `observed_symptom` + `evidence` — observation and judgment are
-structurally separated.
+structurally separated, `diagnosis`/`candidate` are filled only at triage time
+(step 3), and nothing is ever auto-applied.
 
 **3. Human triage** — PM / lifecycle-manager fills `diagnosis.likely_cause`
 and the improvement `candidate` (priority, confidence, `suggested_action`,

@@ -57,3 +57,14 @@ CHANGELOG.md merge=union
 memory/*.md merge=union
 docs/VERSION_MANIFEST.md merge=union
 scripts/README.md merge=union
+
+# v1.5.0 (2026-12-14, spec docs/designs/2026-12-14-skill-review-single-writer-design.md):
+# Belt-and-braces for LOCAL merges only — explicitly NOT the conflict fix.
+# `merge=union` is a client-side merge driver, and GitHub's server-side
+# mergeability check plus `gh pr merge` ignore it, so this rule cannot clear a
+# reported PR conflict. The fix is single-writer aggregation (only
+# `scripts/skill-session-review.ts --aggregate` on the default branch writes the
+# file); union only keeps a stray per-branch write from leaving conflict markers
+# in a local `git merge`. The nested path needs its own rule — `memory/*.md` does
+# not match `memory/skill-review/<date>.md` (`*` never crosses `/`).
+memory/skill-review/*.md merge=union

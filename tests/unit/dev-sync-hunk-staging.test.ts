@@ -119,7 +119,9 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // v1.66.3 (2026-12-12, spec
     // 2026-12-12-memory-archive-weekly-maintenance-design): step 3.8 memory
     // archival retired from /sync — pin moved.
-    expect(src).toMatch(/@version 1\.66\.3/);
+    // v1.66.4 (2026-12-14, spec 2026-12-14-skill-review-single-writer-design):
+    // step 3.96c adds --aggregate only under SKILL_REVIEW_AGGREGATE=1 — pin moved.
+    expect(src).toMatch(/@version 1\.66\.4/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });

@@ -24,7 +24,7 @@ Full project sync pipeline covering lifecycle update, audit, L0→L1 publish, co
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-07-08 | - | production | Initial production record | automation-engineer |
+| 2026-07-08 | - | production | v1.13.1 → v1.13.2 (spec 2026-12-14-skill-review-single-writer-design): step 3.96c documents the report-only default and the `SKILL_REVIEW_AGGREGATE=1` / `SKILL_SESSION_REVIEW_DATE` opt-in for the default-branch single-writer aggregate. Patch bump required by CV-02 (template copies changed at the same version). | automation-engineer |
 
 ## Acceptance Criteria
 

@@ -175,7 +175,7 @@ Please validate:
 - **GREEN** — at least one completed check and zero failures. `/sync` may merge its own PR on GREEN.
 - **BILLING_WALL** — the account billing wall is active; under the ADR-0105 conditions the gate may return BILLING_WALL, and every merge under the wall records `test-integrity: unverified` with the gate's evidence.
 
-A PR touching any path in `docs/protected-paths.json` is hold-for-human-merge and no agent may merge it, itself included — except the mechanical carve-outs `scripts/merge-gate.ts` v1.3.0 admits: purely additive `memory/YYYY-MM-DD.md` session blocks, generated `memory/skill-review/**` blocks, `--fix-structure` separator repairs, and the fleet parity carve-out. Everything else on the protected list still holds.
+A PR touching any path in `docs/protected-paths.json` is hold-for-human-merge and no agent may merge it, itself included — except the mechanical carve-outs `scripts/merge-gate.ts` v1.8.1 admits: purely additive `memory/YYYY-MM-DD.md` session blocks, generated `memory/skill-review/**` blocks, `--fix-structure` separator repairs, and the fleet parity carve-out. Everything else on the protected list still holds.
 
 **A PR merges only on the user's explicit request.** There is no standing auto-merge on "all tests pass" or a fixed approval count — the gate verdict is the condition that makes a merge legal, and the user's request is what authorises it. Every other gate (§3 and §6) still applies.
 

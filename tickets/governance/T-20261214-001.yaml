@@ -1,0 +1,53 @@
+schemaVersion: 1
+id: T-20261214-001
+kind: manual
+title: >-
+  sync-skills.ts --dry-run is a false safety promise: unknown argv is silently
+  ignored and writes are unconditional
+priority: high
+description: >-
+  Defect found while landing spec 2026-12-14-skill-review-single-writer-design.
+  scripts/sync-skills.ts has no dry-run implementation at all, and it silently
+  ignores any argv it does not recognise. An operator who adds --dry-run to a
+  sync-skills invocation believes the run is a preview; the script instead
+  performs the full write phase. This is a false safety promise on a script that
+  rewrites platform mirrors across the workspace and every variant template.
+
+
+  Evidence: resolveTargetRoots() at scripts/sync-skills.ts:90 matches only --dir
+  and --all-variants; every other token falls through to the default
+  [workspaceRoot] return. There is no dry-run branch anywhere in the file and no
+  unknown-flag rejection. Writes are unconditional once a target root resolves:
+  writeManagedMirrors() at ~:230, fs.mkdirSync calls for each platform skills
+  directory at ~:256-260, and fs.copyFileSync at ~:409.
+
+
+  Observed 2026-12-14: `bun scripts/sync-skills.ts --all-variants --dry-run`
+  applied in full. The run created 100 untracked files under
+  templates/co-security/.{agents,claude,codex,gemini,hermes}/skills/security-audit/.
+  No tracked content changed, and the untracked tree was cleaned up manually, so
+  the blast radius was contained this time; the defect is that the operator had
+  no way to know before running.
+
+
+  Required fix: reject unrecognised flags with a hard argument error instead of
+  falling through to a default target root; implement a real dry-run gate that
+  wraps the entire write phase and reports what would be written without writing
+  it; and add unit tests for both the unknown-flag rejection and the
+  writes-nothing guarantee of the dry-run path. A hard error on unknown flags is
+  the higher-value half of the fix, because it converts every future typo into a
+  visible failure instead of a silent full apply.
+status: backlog
+attempts: 0
+created_at: '2026-12-14T08:45:00.000+09:00'
+history:
+  - at: '2026-12-14T08:45:00.000+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:9878602d49e4817b3feb638335839c1fe3a8d17fc9f543816702053c55002a1f
+evidence:
+  - '`bun scripts/sync-skills.ts --all-variants --dry-run` → applied in full, 100 untracked files created under templates/co-security/.{agents,claude,codex,gemini,hermes}/skills/security-audit/ (2026-12-14)'
+  - 'scripts/sync-skills.ts → no `dry-run`/`dryRun` token anywhere in the file; resolveTargetRoots() at :90 recognises only `--dir` and `--all-variants` and falls through to `[workspaceRoot]`'
+  - 'scripts/sync-skills.ts → writes unconditional at writeManagedMirrors() :230, fs.mkdirSync :256-260, fs.copyFileSync :409'

@@ -1,8 +1,8 @@
 ---
 name: sync
 description: Runs the full project sync pipeline — lifecycle update, audit, L0→L1 publish, commit, push, and PR creation.
-version: 1.13.1
-last_reviewed: 2026-12-12
+version: 1.13.2
+last_reviewed: 2026-12-14
 status: active
 scope: common
 l2_propagate: true
@@ -94,7 +94,7 @@ Runs the full project sync pipeline (`scripts/dev-sync.ts`). This is the single 
 | 3.9 | Spec Registry Check | **FATAL** (L0) | Runs `audit.ts --spec-check --lifecycle-only` — blocks on the spec-relevance Fail (code diff with no spec activity; ADR-0055 Stage 2) and any always-on audit Fail; stale/missing-spec stay WARN; escape hatch `--spec-exempt=E1-E5` (AGENTS.md §5.1.1); substantive LLM-assisted work must reach this gate through the PM routing path (ADR-0078); a missing `docs/specs/registry.json` is a loud WARN (gate INACTIVE — Universal Design Gate, ADR-0074; activate via `spec-register.ts`; the registry seed ships to projects add-if-missing) |
 | 3.95 | QA Pre-checks | non-fatal | Runs project tests (if `package.json` has `test` script) and warns if `README_ko.md` is missing |
 | 3.95b | Typecheck Gate | **FATAL** (L0) | Runs `scripts/typecheck.ts` — `tsc --noEmit` over `scripts/` against the zero-error baseline (`scripts/helpers/typecheck-baseline.json`; T-20260910-012). Root context only; L1+ contexts skip cleanly via the missing-baseline guard. Never raise the error count — fix the error instead |
-| 3.96c | Session-Evidence Skill Review | non-fatal | Runs `skill-session-review.ts` — accumulates Observed Symptom + Evidence from the day's `## Skills Used` section into `memory/skill-review/` (diagnosis/candidate left empty for human triage); plus a non-fatal full `skill-dependency-analysis.ts --report` pass (SkillHone-inspired loop; design doc `docs/designs/2026-09-06-skill-session-review-design.md`) |
+| 3.96c | Session-Evidence Skill Review | non-fatal | Runs `skill-session-review.ts` — report-only by default: it derives Observed Symptom + Evidence from the day's `## Skills Used` section and prints them (diagnosis/candidate left empty for human triage) without writing under `memory/skill-review/`. `SKILL_REVIEW_AGGREGATE=1` adds `--aggregate`, and `SKILL_SESSION_REVIEW_DATE` adds `--date D`; aggregation writes only on the default branch (one block per date, previous local day by default), so only the nightly runner's close-out sync writes — a feature-branch run never does. Also a non-fatal full `skill-dependency-analysis.ts --report` pass (SkillHone-inspired loop; design docs `docs/designs/2026-09-06-skill-session-review-design.md`, `docs/designs/2026-12-14-skill-review-single-writer-design.md`) |
 | 3.97 | Governance Reflection Gate | **FATAL** (L0) | Runs `verify-adr-governance.ts --strict` — blocks sync when post-cutoff Accepted ADRs lack governance-doc references (ADR-0059 Stages 2+2b: unlinked-ADR and marker-drift findings block); skipped in scaffolded projects (L0-only validator) |
 | 4.5 | L0 to L1 Publish | **FATAL** (L0) / non-fatal (L1) | Propagates scripts, skills, commands, docs via `propagate-to-templates.ts --apply`; fatal only in L0 context (CONSTITUTION.md present) |
 | 4.52 | Template Dependency Sync | **FATAL** (L0) | Runs `sync-template-deps.ts --apply` — aligns shared dependency versions from root `package.json` into `templates/common/package.json` and regenerates `bun.lock` (shared keys only; root-only deps never added, template-only deps never removed); workspace-root gated |
