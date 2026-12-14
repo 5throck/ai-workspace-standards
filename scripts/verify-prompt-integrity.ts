@@ -1,9 +1,26 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0
 // verify-prompt-integrity.ts — the prompt-integrity verifier of record for the
 // unified 03:00 batch runner (T-20261120-002; T-20261112-003 reopen; design
 // docs/designs/2026-11-20-runner-hardening-integrity-design.md §T-20261120-002;
 // ADR-0105 §Prompt-Integrity; DEC-20261120-04; spec AC-15).
+//
+// v1.3.0 (2026-12-14, T-20261214-003): RETIRED ENTRIES. A manifest entry may now
+//   carry `retired: true` (+ optional `retiredAt` / `retiredReason`). The
+//   verifier SKIPS a retired entry — it never reads the live store, never reads
+//   the snapshot, never alerts, and contributes nothing to the exit code — and
+//   prints one neutral line per skip (`– <id> retired — skipped (not drift)`).
+//   Retired entries are excluded from the total, so the clean-run contract line
+//   keeps its `N/N match` meaning over the LIVE population. History is not
+//   deleted: the sha256 and snapshot stay on the entry (and its snapshot file),
+//   so a later ratification can still compare against the recorded bytes. First
+//   use: automation-dfba3ff1-a1df-42e3-b358-7c641f974648 — the ZCode runner is
+//   disabled (enabled: 0) and the live unified runner is the Orca automation
+//   599d872c-0205-44c3-b43c-a85bfb71853a; the disabled entry's unratified drift
+//   read as a daily unratified-live-edit alert about a prompt nothing runs.
+//   `retired` is parsed as a boolean only: any other type is ignored (false),
+//   so a typo can never silence a live entry silently. Every verdict, alert and
+//   exit path for a non-retired entry is unchanged.
 //
 // v1.2.0 (2026-12-07, T-20261207-018): WAL-safe read path. The ZCode store runs
 //   in WAL mode; when the app is CLOSED it leaves no -wal/-shm sidecars, and
@@ -156,6 +173,12 @@ export interface ManifestEntry {
   title?: string;
   sha256: string;
   snapshot?: string;
+  /** v1.3.0: the entry's automation is no longer live (disabled/removed). A
+   *  retired entry is SKIPPED — no live read, no snapshot read, no alert, no
+   *  exit-code contribution. The recorded sha256/snapshot stay as history. */
+  retired?: boolean;
+  retiredAt?: string;
+  retiredReason?: string;
 }
 
 export interface PromptManifest {
@@ -184,6 +207,11 @@ export function readManifest(path: string): PromptManifest {
       title: typeof rec.title === "string" ? rec.title : undefined,
       sha256: rec.sha256,
       snapshot: typeof rec.snapshot === "string" ? rec.snapshot : undefined,
+      // v1.3.0: boolean only. Any other type reads as false — a typo must never
+      // silence a live entry, and must never turn a skip into a silent pass.
+      retired: rec.retired === true,
+      retiredAt: typeof rec.retiredAt === "string" ? rec.retiredAt : undefined,
+      retiredReason: typeof rec.retiredReason === "string" ? rec.retiredReason : undefined,
     });
   }
   return { generatedAt: typeof parsed.generatedAt === "string" ? parsed.generatedAt : undefined, entries: out };
@@ -346,7 +374,8 @@ export type VerdictClass =
   | "drift-both"
   | "stale-snapshot"
   | "missing-automation"
-  | "cannot-verify";
+  | "cannot-verify"
+  | "retired";
 
 export const ALERT_CLASSES: readonly VerdictClass[] = [
   "unratified-live-edit",
@@ -372,6 +401,25 @@ export function id8Of(automationId: string): string {
   const tail = automationId.startsWith("automation-") ? automationId.slice("automation-".length) : automationId;
   const first = tail.split("-")[0] ?? "";
   return first.length >= 6 ? first : tail.slice(-8);
+}
+
+/**
+ * v1.3.0: the neutral record for a `retired: true` entry. Never an alert, never
+ * a match, never a mismatch — the entry names an automation nothing runs any
+ * more, so its live text (or its absence) is not evidence of drift.
+ */
+export function retiredVerdict(entry: ManifestEntry): EntryVerdict {
+  return {
+    id: entry.id,
+    id8: id8Of(entry.id),
+    verdict: "retired",
+    isAlert: false,
+    manifestHash: entry.sha256,
+    detail:
+      "retired — skipped (not drift)" +
+      (entry.retiredAt ? ` (retiredAt ${entry.retiredAt})` : "") +
+      (entry.retiredReason ? `: ${entry.retiredReason}` : ""),
+  };
 }
 
 /**
@@ -749,7 +797,9 @@ export function runVerification(opts: VerifyOptions = {}): VerifyReport {
     return finishWithAlerts(report, [side], [], stateDir, memoryDir, date, now, opts);
   }
 
-  report.total = manifest.entries.length;
+  // v1.3.0: the population the contract line reports on — retired entries are
+  // skipped, so they are excluded from the total as well as from matchCount.
+  report.total = manifest.entries.filter((e) => !e.retired).length;
 
   // One read-only connection per entry keeps a corrupt row from poisoning the
   // others (each read is independent; the self-test re-runs per entry).
@@ -757,6 +807,13 @@ export function runVerification(opts: VerifyOptions = {}): VerifyReport {
   const liveTextsForClosure: string[] = [];
 
   for (const entry of manifest.entries) {
+    // v1.3.0: retired entries are skipped BEFORE the live store / snapshot read.
+    // No read means no alert is possible from them, and their absence from the
+    // store is not `missing-automation`.
+    if (entry.retired) {
+      report.entries.push(retiredVerdict(entry));
+      continue;
+    }
     const live =
       entry.source === "orca" ? readOrcaLivePrompt(entry.id, opts.orcaExecutable) : readLivePrompt(storePath, entry.id);
     const verdict = classifyEntry(entry, live, workspaceRoot);
@@ -922,6 +979,12 @@ const main = (): number => {
 
   const host = hostname();
   for (const e of report.entries) {
+    // v1.3.0: a retired entry gets one neutral line — never a ✓ (it proved
+    // nothing) and never a ✗ (it is not drift).
+    if (e.verdict === "retired") {
+      process.stdout.write(`– ${e.id} retired — skipped (not drift)\n`);
+      continue;
+    }
     const mark = e.isAlert ? "✗" : e.verdict === "stale-snapshot" ? "⚠️" : "✓";
     process.stdout.write(`${mark} ${e.id} — ${e.verdict}: ${e.detail}\n`);
     if (e.hunkSummary) process.stdout.write(`   hunks: ${e.hunkSummary}\n`);
