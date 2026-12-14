@@ -45,7 +45,7 @@ description: >-
   that currently sits at step 4.63 ahead of step 3.9; and add a generator for
   the common-contract.json skill versions. Add regression tests that assert a
   version bump converges in one /sync run with no manual registry edit.
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-14T08:45:00.000+09:00'
 history:
@@ -64,59 +64,18 @@ history:
   - at: '2026-12-14T12:15:08.904+09:00'
     from: waiting
     to: review
+  - at: '2026-12-14T13:06:30.924+09:00'
+    from: review
+    to: done
 result: >-
-  All four items landed in branch pr/20261214-process-tickets-001-002-003
-  (scripts/dev-sync.ts v1.67.0; no documented remainder). (1) EARLY REGISTRY
-  CONVERGENCE — new step 3.89c, between 3.89b and 3.9, runs
-  sync-skill-registries.ts (apply) before the blocking 3.9 gate, so the
-  SKILLS.md version/reviewed drift the gate reads is healed before the gate
-  runs; step 4.63 stays the final pass with its unchanged fatal-in-L0 posture.
-  (2) L1-TO-L2 SHADOW CONVERGENCE — 3.89c also runs sync-skills-to-l2.ts --apply
-  (unscoped; that script's usage guard had to be relaxed first, v2.1.0, because
-  it previously rejected an unscoped apply, so the ticket premise was verified
-  rather than assumed). Gated explicitly on this run's change set touching
-  skills/** or templates/*/skills/** (git status --porcelain=v1 -z -uall probe,
-  fail-open), non-fatal, and skipped when the L0-only script is absent. Its
-  refusal/exit matrix is deliberately unchanged (a landed test pins that a
-  declared fork is refused with exit 1), so the step classifies the refusal
-  text: the 12 declared-fork rows report as an informational converged line,
-  while an undeclared L2-AHEAD or same-version content change warns. NEW step
-  4.62b re-runs the same heal after the 4.62 cascade re-publish and before 4.63
-  — without it a pre-3.9 heal only sees templates/common as it stood before
-  4.5/4.62, so a bump would converge on the NEXT run, which is the
-  manual-between-runs defect this ticket removes. (3) VARIANT PLATFORM MIRRORS —
-  step 4.6 now invokes sync-skills.ts --all-variants at a workspace root (root +
-  every templates/co-* + templates/common), healing validate-templates VA-07; a
-  delivered project with no templates/ tree keeps the single-root invocation.
-  The step reports the mirror write count so the expected large first run (the
-  co-security 100-file class) is visible in the log. (4) COMMON-CONTRACT VERSION
-  GENERATOR — surface 5 in sync-skill-registries.ts v1.1.0 (+
-  helpers/skills-registry.ts v1.3.0): common_skills follows the entry's source
-  SKILL.md with a templates/common cross-check, common_platform_skills requires
-  every declared platform copy under templates/common to agree, and a
-  double-registered skill must agree across sections; any disagreement is
-  reported and left untouched, never guessed. It runs in the same pre-3.9 pass,
-  so C-CM-03/03b no longer needs a hand edit. Live check: 57 entries resolved, 0
-  unresolved, --check 0 findings. Tests: dev-sync-pipeline-order v1.1.0 (step
-  order for all four items), skill-registry-sync v1.1.0 (contract
-  drift/plan/idempotency/divergence), sync-skills v1.4.0 (dry-run). Design:
-  docs/designs/2026-12-14-skill-surface-preconvergence-design.md (spec
-  registered).
+  Pre-3.9 convergence landed: step 3.89c runs sync-skill-registries (apply) and
+  the L1-to-L2 shadow heal (gated on skills/** changes), step 4.6 passes
+  --all-variants, step 4.62b re-runs the L2 heal after cascade publish, and
+  sync-skill-registries reconciles common-contract skill versions; regression
+  tests added.
 error: null
 fingerprint: sha256:e2ecd18e57a57dccd33853a9393ee8100545d8f224a62e6ee8d265391278ad5b
 evidence:
   - >-
-    scripts/dev-sync.ts step 4.6 invokes `bun scripts/sync-skills.ts` in a
-    nothrow call with no `--all-variants` flag
-  - >-
-    scripts/dev-sync.ts → zero occurrences of `sync-skills-to-l2`, so no L1→L2
-    reconciler runs in /sync
-  - >-
-    scripts/dev-sync.ts → registry convergence is step 4.63, after the blocking
-    step 3.9 spec-check gate
-  - >-
-    scripts/ → no generator writes docs/templates/common-contract.json skill
-    versions (hand-maintained)
-  - >-
-    /sync run 2026-12-14 → stopped 4x on CV-02, SKILLS.md registry drift,
-    co-safety L2 shadow, common-contract version, plus variant mirror VA-07
+    PR #2580 merged 081659478 (2026-12-14); dev-sync pipeline-order tests; audit
+    passed; 100-file co-security mirror tree delivered
