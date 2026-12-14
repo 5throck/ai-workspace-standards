@@ -1231,6 +1231,12 @@
       }
     },
     {
+      "type": "references",
+      "from": "investment-feasibility-review",
+      "to": "competitive-intelligence",
+      "source": "prose"
+    },
+    {
       "type": "composes_with",
       "from": "investment-feasibility-review",
       "to": "consulting-report-writing",
@@ -1241,6 +1247,12 @@
         "field": "relates_to",
         "index": 3
       }
+    },
+    {
+      "type": "references",
+      "from": "investment-feasibility-review",
+      "to": "consulting-report-writing",
+      "source": "prose"
     },
     {
       "type": "composes_with",
@@ -1255,6 +1267,12 @@
       }
     },
     {
+      "type": "references",
+      "from": "investment-feasibility-review",
+      "to": "evidence-ledger",
+      "source": "prose"
+    },
+    {
       "type": "composes_with",
       "from": "investment-feasibility-review",
       "to": "financial-modeling",
@@ -1267,6 +1285,18 @@
       }
     },
     {
+      "type": "references",
+      "from": "investment-feasibility-review",
+      "to": "financial-modeling",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "investment-feasibility-review",
+      "to": "financial-statement-analysis",
+      "source": "prose"
+    },
+    {
       "type": "composes_with",
       "from": "investment-feasibility-review",
       "to": "industry-research-pack",
@@ -1277,6 +1307,12 @@
         "field": "relates_to",
         "index": 4
       }
+    },
+    {
+      "type": "references",
+      "from": "investment-feasibility-review",
+      "to": "industry-research-pack",
+      "source": "prose"
     },
     {
       "type": "phase",
@@ -1301,6 +1337,12 @@
         "field": "relates_to",
         "index": 0
       }
+    },
+    {
+      "type": "references",
+      "from": "investment-feasibility-review",
+      "to": "research-analysis",
+      "source": "prose"
     },
     {
       "type": "used_by",

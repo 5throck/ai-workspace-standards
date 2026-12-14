@@ -12,6 +12,7 @@
 | 2026-07-03 | production | production | Lifecycle record created (retroactive) | lifecycle-manager |
 | 2026-10-05 | production | production | Stable admission ratified per ADR-0099 (migration fast-track); criteria 6/8/10 waived, remainder verified in the 2026-10-05 scoped review — see PROMOTION_CHECKLIST.md Review History | pm |
 | 2026-12-08 | production | production | Record reconciled: Version field added (1.1.0) for cross-record comparability; phase unchanged | pm |
+| 2026-12-14 | production | production | Skill content refresh: `investment-feasibility-review` 1.0.0 → 2.2.1 — the template now carries the co-consult project original (8-step method) instead of the condensed 6-step adaptation; single maintenance point, no agent or variant-contract change | pm |
 
 ## Acceptance Criteria
 
@@ -33,5 +34,5 @@
 - **Current Phase**: production
 - **Version**: 1.1.0
 - **Owner**: pm
-- **Last Updated**: 2026-12-08
+- **Last Updated**: 2026-12-14
 - **Last Reviewer**: pm

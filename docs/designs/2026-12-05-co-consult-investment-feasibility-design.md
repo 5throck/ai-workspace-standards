@@ -67,6 +67,40 @@ Avoid a dangling reference to the project-only `tender-feasibility-review`.
 Use a version and lifecycle history that accurately distinguish the adapted
 template from the project source, with provenance recorded in the change.
 
+## Amendment (2026-12-14): template carries the project original
+
+The delivered template skill now carries the co-consult project original
+(`skills/investment-feasibility-review/SKILL.md`, version 2.2.1, 158 lines)
+instead of the condensed v1.0.0 adaptation (103 lines, 6 steps) described
+above.
+
+**Why.** The template tracked the project skill, so the condensed copy was a
+second maintenance point and had drifted from it: it omitted the scope lock
+with explicit asset variants, the mandatory search behind every "not material"
+risk verdict, the deal-structure preconditions, the parallel-research step, and
+the modeling checks (units, periods, IRR wrapping, magnitude sanity, cached
+values). One copy of the method is now maintained and delivered.
+
+**What is superseded.** The "instructions that require correction before
+delivery" list in the Decision section no longer describes the shipped text;
+the project wording ships under the user's 2026-12-14 ruling, with only the two
+canonical variant-skill section headings applied — the project's `## Output`
+heading is renamed `## Output Format` and a `## Related Skills` section is added
+(both required by the variant skill-section audit, same adaptation the
+2026-12-09 fleet backport applied). The capability-resolved tooling
+substitution, the prohibition on direct XML cache injection, and the
+sequential-research allowance are therefore withdrawn, not silently dropped —
+the original text resolves spreadsheet and document tooling through the `xlsx`
+/ `docx` skill conventions and describes the `openpyxl` cached-value fallback,
+which this record keeps as an accepted risk (see Open risks).
+
+**What still holds.** The project-side
+`<!-- LOCAL-PATCH(upstream-request: U-20261204-001) -->` marker is removed from
+the template copy: it records a patch to a delivered file, which has no meaning
+inside the template that delivers it. No project-only identifiers, engagement
+inputs, or findings are carried over. The earlier scope decision (co-consult
+L2, not common) and the owner mapping (strategy-analyst) are unchanged.
+
 ## Alternatives and trade-offs
 
 | Option | Benefit | Cost | Decision |
@@ -114,6 +148,17 @@ template from the project source, with provenance recorded in the change.
 Not applicable: this change delivers agent instructions, not an interactive UI.
 
 ## Open risks
+
+The original project text (shipped since the 2026-12-14 amendment) names the
+`xlsx` and `docx` skill conventions and the `openpyxl` cached-value fallback.
+Neither skill id is guaranteed to resolve in every project that receives this
+variant; the text requires the agent to report an unavailable tool or an
+unvalidated calculation rather than conceal it, which bounds the risk but does
+not remove it. Re-validate if either skill id is introduced or renamed at L0/L1.
+
+The original text also allows parallel research tracks where the platform
+supports them; projects whose platform has no parallel dispatch run the same
+tracks sequentially, and the method does not require parallel execution.
 
 The original project's `tender-feasibility-review` is deprecated and names
 `investment-feasibility-review` as its successor. Do not revive or promote it.

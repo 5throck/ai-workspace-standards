@@ -7,17 +7,17 @@
 - **Skill**: investment-feasibility-review
 - **Status**: active
 - **Owner**: strategy-analyst
-- **Created**: 2026-12-05
+- **Created**: 2026-12-04
 
 ## Description
 
-Guides a decision-specific feasibility review of a tender, investment, or market-entry opportunity. Researches site-specific comparables, screens risks, compares deal structures, models scenarios, and recommends decision gates.
+Guides a full feasibility review of a business/investment opportunity — a competitive bid or tender with a public announcement document, OR a market-entry/asset-investment opportunity with no such document. Pins down the exact opportunity (site, asset variants, decision to be made), researches comparable cases for that exact location, structures risk into categories and verifies each one by search (including "not applicable" verdicts), compares business-model/deal-structure options, builds a scenario financial model with breakeven and sensitivity analysis driven by the verified material risks, and writes a full report whose conclusion restates the model results and gives an explicit go/no-go recommendation with decision gates. Use when: a user asks for a business case, or feasibility review of a bid, tender, or investment/market-entry opportunity, with or without a source document.
 
 ## Phase History
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-12-05 | - | production | Initial record derived from SKILL.md frontmatter | strategy-analyst |
+| 2026-12-04 | - | production | Initial record derived from SKILL.md frontmatter | strategy-analyst |
 
 ## Acceptance Criteria
 

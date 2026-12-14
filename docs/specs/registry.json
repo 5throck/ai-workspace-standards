@@ -4781,7 +4781,8 @@
       "status": "implemented",
       "source": "architect",
       "created": "2026-12-05",
-      "last_updated": "2026-12-05"
+      "last_updated": "2026-12-14",
+      "review_notes": "T-20261214 amendment in docs/designs/2026-12-05-co-consult-investment-feasibility-design.md — template now carries project original v2.2.1"
     },
     {
       "id": "2026-12-05-co-design-state-token-backport-design",
