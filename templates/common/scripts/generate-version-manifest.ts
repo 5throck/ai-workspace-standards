@@ -1,4 +1,17 @@
-// @version 1.14.1
+// @version 1.15.0
+// v1.15.0 (2026-12-14 — spec docs/designs/2026-12-14-version-manifest-determinism-design.md):
+//          deterministic manifest content. renderManifest() no longer interpolates
+//          `new Date().toISOString()` into the `**Generated**:` header line; it emits
+//          a fixed provenance pointer instead, because the wall-clock stamp carried no
+//          information (the "Last Modified" cells already derive from the committed
+//          `git log`, and --check masks the date columns) and rewrote the exact same
+//          file line on every /sync, colliding on every parallel PR — GitHub's
+//          server-side merge ignores `.gitattributes merge=union`. writeManifest()
+//          now compares the rendered bytes against the target file first and returns
+//          without writing (no mtime churn, reported "unchanged" by the CLI) when they
+//          are already identical; a legacy multi-stamp / timestamped file still
+//          differs, so it is rewritten to the single deterministic stamp as before.
+//          The exactly-one-`**Generated**:` invariant check is unchanged.
 // v1.14.1 (2026-12-02, U-20261201-002 — spec docs/designs/2026-12-02-root-dependency-free-audit-chain-design.md):
 //          replaced js-yaml with the shared dependency-free loadYamlSubset
 //          engine (scripts/helpers/pm-md-parser.ts) so audit.ts's spawned
@@ -808,12 +821,20 @@ export async function collectManifestData(): Promise<ManifestData> {
   return { agents, skills, scripts, commands, driftIssues: detectDrift(agents, skills, commands) };
 }
 
-// The only nondeterministic content in the rendered manifest is the generation
-// timestamp. `--check` normalizes that one line on BOTH sides so the comparison
-// is deterministic (T-20260915-004). In shallow mode the volatile "Last
-// Modified" date cells are masked on BOTH sides too (T-20260916-013).
+// The only historically nondeterministic content in the rendered manifest was
+// the generation timestamp. Since v1.15.0 the renderer emits a fixed stamp line
+// (no wall-clock value), so a manifest regenerated from the same committed tree
+// is byte-identical; `--check` still normalizes the line on BOTH sides for
+// back-compat with older on-disk manifests and for the duplicate-stamp collapse
+// below (T-20260915-004). In shallow mode the volatile "Last Modified" date
+// cells are masked on BOTH sides too (T-20260916-013).
 const GENERATED_LINE_RE = /^\*\*Generated\*\*: .*$/;
 const GENERATED_PLACEHOLDER = "**Generated**: <timestamp>";
+
+// Deterministic stamp line: stable across runs, matches GENERATED_LINE_RE, and
+// carries no wall-clock value — provenance lives in git history (spec
+// docs/designs/2026-12-14-version-manifest-determinism-design.md).
+const GENERATED_STAMP_LINE = "**Generated**: deterministic (from the committed tree; provenance in git history)";
 
 export function normalizeManifestForCompare(content: string): string {
   const normalized = content.split("\n").map((line) => (GENERATED_LINE_RE.test(line) ? GENERATED_PLACEHOLDER : line));
@@ -960,7 +981,7 @@ export function renderManifest(data: ManifestData): string {
 
   let markdown = `# VERSION_MANIFEST.md
 
-**Generated**: ${new Date().toISOString()}
+${GENERATED_STAMP_LINE}
 **Manifest Version**: ${MANIFEST_VERSION}
 **Location**: ${normalizePath(MANIFEST_PATH)}
 
@@ -1062,14 +1083,24 @@ export function renderManifest(data: ManifestData): string {
 }
 
 /**
- * Render and overwrite `manifestPath` in place with exactly one `**Generated**:`
+ * Render and write `manifestPath` in place with exactly one `**Generated**:`
  * header stamp (collapsing any pre-existing union-merge duplicate stamps).
+ *
+ * Deterministic no-op write (v1.15.0, spec
+ * docs/designs/2026-12-14-version-manifest-determinism-design.md): when the
+ * target file already carries byte-identical rendered content, nothing is
+ * written — no mtime churn, no git-visible change on a sync that changed no
+ * version or row. A legacy file (wall-clock stamp, multiple stamps) differs
+ * and is rewritten as before. Returns the rendered content either way.
  */
 export function writeManifest(data: ManifestData, manifestPath: string = MANIFEST_PATH): string {
   const rendered = renderManifest(data);
   const stamps = countGeneratedStamps(rendered);
   if (stamps !== 1) {
     throw new Error(`VERSION_MANIFEST invariant violated: expected 1 **Generated** stamp, rendered ${stamps}`);
+  }
+  if (fs.existsSync(manifestPath) && fs.readFileSync(manifestPath, "utf-8") === rendered) {
+    return rendered;
   }
   const docsDir = path.dirname(manifestPath);
   if (!fs.existsSync(docsDir)) {
@@ -1083,8 +1114,16 @@ async function generateManifest() {
   console.log(`${CYAN}Collecting workspace data...${RESET}`);
   const data = await collectManifestData();
 
-  writeManifest(data, MANIFEST_PATH);
-  console.log(`${GREEN}✓ Manifest generated: ${MANIFEST_PATH}${RESET}`);
+  const before = fs.existsSync(MANIFEST_PATH) ? fs.readFileSync(MANIFEST_PATH, "utf-8") : null;
+  const rendered = writeManifest(data, MANIFEST_PATH);
+  // Deterministic render (v1.15.0): a run that changed no version or row leaves
+  // the file (and its mtime) untouched and reports "unchanged" instead of the
+  // old per-sync "generated" churn.
+  if (before === rendered) {
+    console.log(`${CYAN}= Manifest unchanged: ${MANIFEST_PATH} already matches the deterministic render${RESET}`);
+  } else {
+    console.log(`${GREEN}✓ Manifest generated: ${MANIFEST_PATH}${RESET}`);
+  }
   console.log(
     `${GREEN}✓ ${data.agents.length} agents, ${data.skills.length} skills, ${data.scripts.length} scripts, ${data.commands.length} commands${RESET}`,
   );

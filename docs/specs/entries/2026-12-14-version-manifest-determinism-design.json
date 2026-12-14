@@ -1,0 +1,9 @@
+{
+  "id": "2026-12-14-version-manifest-determinism-design",
+  "title": "version manifest determinism design",
+  "file": "docs/designs/2026-12-14-version-manifest-determinism-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-14",
+  "last_updated": "2026-12-14"
+}
