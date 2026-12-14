@@ -11,10 +11,11 @@ name: Auto-merge (CI + approval)
 # which touched docs/governance/** and prompts.manifest.json (merged by
 # app/github-actions at 2026-12-14T00:33:10Z, T-20261214-003).
 #
-# The checkout pins the PR's BASE commit: the guard script and the SSOT it reads
+# The checkout pins the PR's BASE commit: the guard script and the SSOT it read
 # are base-branch code, so a PR cannot tamper with its own guard or floor. A PR
-# that edits the guard therefore runs the OLD (base) guard and is itself held for
-# a human merge.
+# that edits the guard is judged by the base-branch code it ships over — and on
+# the very first PR that introduces the script the base has neither, so the step
+# takes the cannot-evaluate path and leaves the PR unarmed (fail closed).
 #
 # Prerequisite per repository: `allow_auto_merge=true` and branch protection on
 # `main` with the repo's CI check names. Apply with
@@ -97,6 +98,14 @@ jobs:
         # Never fails the job: either auto-merge is armed below, or it simply is
         # not. Exit 2 (config/usage/read error) is treated as protected.
         run: |
+          # The checkout is the BASE commit, so on the very first PR that
+          # introduces this script it does not exist there yet. That is the
+          # cannot-evaluate class (exit 2), never a clean verdict.
+          if [ ! -f scripts/check-protected-paths.ts ] || [ ! -f docs/protected-paths.json ]; then
+            echo "Protected-path guard unavailable on the base commit (scripts/check-protected-paths.ts or docs/protected-paths.json missing) — leaving for a human merge (SSOT: docs/protected-paths.json)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           set +e
           findings=$(bun scripts/check-protected-paths.ts --paths-file "$CHANGED_FILES")
           status=$?
@@ -104,19 +113,15 @@ jobs:
           if [ -n "$findings" ]; then
             printf '%s\n' "$findings"
           fi
-          case "$status" in
-            0)
-              echo "skip=false" >> "$GITHUB_OUTPUT"
-              ;;
-            1)
-              echo "Protected path(s) touched — leaving for a human merge (SSOT: docs/protected-paths.json)."
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-              ;;
-            *)
-              echo "Protected-path guard could not evaluate the diff (exit $status) — leaving for a human merge (SSOT: docs/protected-paths.json)."
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-              ;;
-          esac
+          if [ "$status" -eq 0 ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -eq 1 ] && [ -n "$findings" ]; then
+            echo "Protected path(s) touched — leaving for a human merge (SSOT: docs/protected-paths.json)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Protected-path guard could not evaluate the diff (exit $status, ${#findings} byte(s) of findings) — leaving for a human merge (SSOT: docs/protected-paths.json)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Enable auto-merge
         if: steps.changed.outputs.skip != 'true' && steps.guard.outputs.skip != 'true'
