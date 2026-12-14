@@ -1,12 +1,13 @@
 /**
  * Tests for generate-version-manifest.ts — parseSkillFrontmatter() nested
- * metadata.triggers parsing, malformed-YAML handling, and detectDrift()
- * severity/dedup behavior.
+ * metadata.triggers parsing, malformed-YAML handling, detectDrift()
+ * severity/dedup behavior, and the deterministic render/write contract
+ * (spec docs/designs/2026-12-14-version-manifest-determinism-design.md).
  *
- * @version 1.0.0
+ * @version 1.1.0
  */
 import { afterAll, describe, test, expect } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -262,6 +263,20 @@ describe('single Generated stamp invariant on regeneration (T-20261201-002)', ()
         expect(countGeneratedStamps(rendered)).toBe(1);
     });
 
+    test('renderManifest emits no wall-clock ISO stamp (deterministic provenance line instead)', () => {
+        const rendered = renderManifest(sampleData);
+        const stampLines = rendered.split('\n').filter((line) => /^\*\*Generated\*\*: /.test(line));
+        expect(stampLines.length).toBe(1);
+        // No `new Date().toISOString()` shape anywhere in the rendered output —
+        // the header used to be the only such value.
+        expect(rendered).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/);
+        expect(stampLines[0]).toContain('deterministic');
+    });
+
+    test('renderManifest is byte-identical across two renders of the same data (determinism)', () => {
+        expect(renderManifest(sampleData)).toBe(renderManifest(sampleData));
+    });
+
     test('writeManifest replaces a pre-existing 7-stamp file in place with a single stamp and stays single on repeated runs', () => {
         const dir = mkdtempSync(join(tmpdir(), 'manifest-stamp-'));
         tmpDirs.push(dir);
@@ -287,5 +302,43 @@ describe('single Generated stamp invariant on regeneration (T-20261201-002)', ()
 
         writeManifest(sampleData, manifestFile);
         expect(countGeneratedStamps(readFileSync(manifestFile, 'utf-8'))).toBe(1);
+    });
+
+    test('writeManifest collapses a legacy timestamped file to one deterministic stamp with no ISO value', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'manifest-legacy-'));
+        tmpDirs.push(dir);
+        const manifestFile = join(dir, 'VERSION_MANIFEST.md');
+        writeFileSync(
+            manifestFile,
+            '# VERSION_MANIFEST.md\n\n**Generated**: 2026-12-01T09:00:00.000Z\n**Manifest Version**: 1.0\n',
+            'utf-8',
+        );
+
+        writeManifest(sampleData, manifestFile);
+        const written = readFileSync(manifestFile, 'utf-8');
+        expect(countGeneratedStamps(written)).toBe(1);
+        expect(written).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/);
+        expect(written).toContain('**Generated**: deterministic');
+    });
+
+    test('a second writeManifest over an already-identical file does not touch the bytes or the mtime (idempotence)', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'manifest-idempotent-'));
+        tmpDirs.push(dir);
+        const manifestFile = join(dir, 'VERSION_MANIFEST.md');
+
+        const first = writeManifest(sampleData, manifestFile);
+        const bytesAfterFirst = readFileSync(manifestFile, 'utf-8');
+        expect(bytesAfterFirst).toBe(first);
+
+        // Pin an unmistakable past mtime: a rewrite would replace it with "now",
+        // so an unchanged mtime proves the no-op branch returned before any write.
+        const past = new Date('2020-01-02T03:04:05.000Z');
+        utimesSync(manifestFile, past, past);
+        const mtimeBefore = statSync(manifestFile).mtime.getTime();
+
+        const second = writeManifest(sampleData, manifestFile);
+        expect(second).toBe(first);
+        expect(readFileSync(manifestFile, 'utf-8')).toBe(bytesAfterFirst);
+        expect(statSync(manifestFile).mtime.getTime()).toBe(mtimeBefore);
     });
 });

@@ -30,7 +30,14 @@
 # so parallel PR branches always edit the same anchor lines; union keeps both sides'
 # content, eliminating the conflict-marker step for the common case. Entry order after
 # a union merge may need a quick manual pass; transient duplicates in fully-regenerated
-# files (VERSION_MANIFEST.md, scripts/README.md) are overwritten at the next sync.
+# files (scripts/README.md) are overwritten at the next sync.
+# docs/VERSION_MANIFEST.md is the exception: the union driver here is only a local-merge
+# convenience (a rebase/replay in this checkout). The file itself is deterministic since
+# generate-version-manifest.ts v1.15.0 — no wall-clock `**Generated**` stamp, so a tree
+# that changed no version or row regenerates byte-identical content and two branches
+# never touch the same line. GitHub's server-side merge ignores .gitattributes anyway,
+# so determinism, not the union driver, is what keeps parallel PRs conflict-free
+# (spec docs/designs/2026-12-14-version-manifest-determinism-design.md).
 CHANGELOG.md merge=union
 memory/**/*.md merge=union
 docs/VERSION_MANIFEST.md merge=union
