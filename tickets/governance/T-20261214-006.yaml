@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: T-20261214-006
+kind: manual
+title: >-
+  fix(tickets): the service store cannot classify non-executable work —
+  services.yaml declares only 'audit', so every other ticket is misfiled
+priority: normal
+description: >-
+  services.yaml is a runnable service catalog: `run: {type: skill|script, ref}`
+  is mandatory and enforced by `validateCatalog` in
+  `scripts/helpers/ticket-store.ts`. `ticket.ts create <service-id>` validates
+  the requested id against that catalog (`scripts/ticket.ts`, around line 897,
+  `unknown service id`), and the only declared service is `audit`
+  (`services.yaml`, "Run the workspace QA gate"). Therefore skill, template, and
+  governance work has no honest service id.
+
+
+  Observed instance: on 2026-12-14 a defect about the skill lifecycle-record
+  gate (`scripts/generate-skill-lifecycle-records.ts` 1.4.0 vs
+  `scripts/validate-templates.ts` 1.96.0 `evaluateSlr`) was filed as service
+  ticket T-20261214-005 with `service: audit`, which misdescribes it.
+
+
+  Expected: a non-executable ticket class that needs no runnable ref (or
+  `--manual` as the documented default for work with no runnable service), so
+  ticket classification stops being a forced choice. Note that `--manual` exists
+  but is undocumented in the create usage that agents see, and the misfiling
+  happened anyway.
+status: backlog
+attempts: 0
+created_at: '2026-12-14T20:38:24.687+09:00'
+history:
+  - at: '2026-12-14T20:38:24.687+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:d9d070e02753325a9c07902ed53a782bccf61eebc869415ade417d2e32c08733
