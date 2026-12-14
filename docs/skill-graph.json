@@ -6730,8 +6730,8 @@
       "name": "investment-feasibility-review",
       "scope": "co-consult",
       "capability": "investment-feasibility-review",
-      "content_hash": "b8f338956d65b143",
-      "version": "1.0.0",
+      "content_hash": "a2aa159bd800dc16",
+      "version": "2.2.1",
       "mirrors": [
         "templates/co-consult/skills/investment-feasibility-review/SKILL.md"
       ]
@@ -26379,6 +26379,12 @@
       }
     },
     {
+      "type": "references",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:co-consult/competitive-intelligence",
+      "source": "prose"
+    },
+    {
       "type": "composes_with",
       "from": "skill:co-consult/investment-feasibility-review",
       "to": "skill:co-consult/consulting-report-writing",
@@ -26389,6 +26395,12 @@
         "field": "relates_to",
         "index": 3
       }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:co-consult/consulting-report-writing",
+      "source": "prose"
     },
     {
       "type": "composes_with",
@@ -26403,6 +26415,18 @@
       }
     },
     {
+      "type": "references",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:co-consult/financial-modeling",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:co-consult/financial-statement-analysis",
+      "source": "prose"
+    },
+    {
       "type": "composes_with",
       "from": "skill:co-consult/investment-feasibility-review",
       "to": "skill:co-consult/industry-research-pack",
@@ -26413,6 +26437,12 @@
         "field": "relates_to",
         "index": 4
       }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:co-consult/industry-research-pack",
+      "source": "prose"
     },
     {
       "type": "composes_with",
@@ -26427,6 +26457,12 @@
       }
     },
     {
+      "type": "references",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:common/evidence-ledger",
+      "source": "prose"
+    },
+    {
       "type": "composes_with",
       "from": "skill:co-consult/investment-feasibility-review",
       "to": "skill:root/research-analysis",
@@ -26437,6 +26473,12 @@
         "field": "relates_to",
         "index": 0
       }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/investment-feasibility-review",
+      "to": "skill:root/research-analysis",
+      "source": "prose"
     },
     {
       "type": "used_by",

@@ -1,6 +1,5 @@
 # VERSION_MANIFEST.md
 
-**Generated**: 2026-12-14T10:02:04.072Z
 **Generated**: deterministic (from the committed tree; provenance in git history)
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
