@@ -1,4 +1,19 @@
-// @version 1.5.0
+// @version 1.5.1
+// v1.5.1 (2026-12-14, U-20261214-001 + U-20261214-003): (1) aggregate
+//           re-derivation preserves what an earlier run wrote — when a re-run
+//           derives NO structural findings, the `## Structural Findings
+//           (session-modified skills)` section of the prior same-date block is
+//           carried forward verbatim instead of being dropped (the touched-skill
+//           set is recomputed from the working tree on every run, so a re-run
+//           after the change is committed sees an empty set); a block that DOES
+//           have findings never duplicates the carried section. Appended
+//           non-block text was already preserved and stays untouched.
+//           (2) The governance-record version-mention check applies only when
+//           the record actually carries a `## Changelog` or `## Version
+//           History` heading — the generator writes neither, so 108/109 records
+//           used to WARN on every touch, hiding a record that genuinely omits a
+//           version bump; records without such a section now report at most one
+//           INFO line per run.
 // v1.5.0 (2026-12-14, spec docs/designs/2026-12-14-skill-review-single-writer-design.md,
 //           T-20261207-010 + T-20261207-015 follow-up): ONE WRITER, ONE FILE PER
 //           DATE. The v1.4.x write is idempotent per (date, branch) but still
@@ -117,7 +132,7 @@ import { parseSkillsUsed, type SkillEvidence } from "./lib/skills-used.ts";
 import { localDateISO } from "./lib/local-date.ts";
 import { escapeQuotedString } from "./helpers/sanitize-strings.ts";
 
-const VERSION = "1.5.0";
+const VERSION = "1.5.1";
 const GREEN = "\x1b[32m";
 const YELLOW = "\x1b[33m";
 const CYAN = "\x1b[36m";
@@ -291,6 +306,40 @@ function readFrontmatterField(skill: string, field: string): string | null {
   return m ? m[1].trim() : null;
 }
 
+/** Headings a governance record uses to carry its own version history. */
+const VERSION_HISTORY_HEADING_RE = /^##\s+(Changelog|Version History)\s*$/im;
+
+/**
+ * True when a governance record carries a version-history section.
+ * `generate-skill-lifecycle-records.ts` writes neither heading today, so the
+ * version-mention check below is only meaningful on records that do
+ * (U-20261214-003).
+ */
+export function hasVersionHistorySection(record: string): boolean {
+  return VERSION_HISTORY_HEADING_RE.test(record);
+}
+
+export interface GovernanceVersionCheck {
+  /** False when the record has no section the check could read. */
+  applies: boolean;
+  /** True when the record text contains the skill's current version. */
+  mentioned: boolean;
+}
+
+/**
+ * Decision core for the governance-record version check: the version-mention
+ * requirement applies ONLY to a record that actually carries a `## Changelog`
+ * or `## Version History` heading. A record with neither heading is skipped —
+ * warning on it would fire on nearly every touched skill and hide the real
+ * signal (a record that omits a version bump it should carry).
+ */
+export function checkGovernanceVersionMention(record: string, version: string): GovernanceVersionCheck {
+  return {
+    applies: hasVersionHistorySection(record),
+    mentioned: version !== "" && record.includes(version),
+  };
+}
+
 export function manifestVersion(skill: string): string | null {
   const p = path.join(import.meta.dir, "..", "docs", "VERSION_MANIFEST.md");
   if (!fs.existsSync(p)) return null;
@@ -304,6 +353,7 @@ export function manifestVersion(skill: string): string | null {
 
 export async function runStructuralChecks(skills: string[]): Promise<string[]> {
   const findings: string[] = [];
+  let recordsWithoutVersionHistory = 0;
   for (const skill of skills) {
     // U-20261031-001 (design R2.1): strict name allowlist — reject before
     // any downstream use (fs paths, `bun -e`, new RegExp, subprocess args).
@@ -321,8 +371,16 @@ export async function runStructuralChecks(skills: string[]): Promise<string[]> {
     const gov = path.join(import.meta.dir, "..", "docs", "lifecycle", "skills", `${skill}.md`);
     if (fs.existsSync(gov)) {
       const govContent = fs.readFileSync(gov, "utf-8");
-      if (fmVersion && !govContent.includes(fmVersion)) {
-        findings.push(`WARN ${skill}: governance record Changelog does not mention version ${fmVersion}`);
+      const versionCheck = checkGovernanceVersionMention(govContent, fmVersion ?? "");
+      if (versionCheck.applies) {
+        if (fmVersion && !versionCheck.mentioned) {
+          findings.push(`WARN ${skill}: governance record Changelog does not mention version ${fmVersion}`);
+        }
+      } else {
+        // U-20261214-003: the generator writes no version-history section, so a
+        // missing mention is not evidence of a missed bump. Counted, reported
+        // once below — not one WARN per skill.
+        recordsWithoutVersionHistory++;
       }
     } else {
       findings.push(`WARN ${skill}: no governance record at docs/lifecycle/skills/${skill}.md`);
@@ -350,6 +408,11 @@ export async function runStructuralChecks(skills: string[]): Promise<string[]> {
         findings.push(`WARN ${skill}: skill-dependency-analysis reported issues (exit ${depRes.exitCode})`);
       }
     }
+  }
+  if (recordsWithoutVersionHistory > 0) {
+    findings.push(
+      `INFO: ${recordsWithoutVersionHistory} governance record(s) carry no '## Changelog' or '## Version History' section — version mention not checked (the record generator writes none)`,
+    );
   }
   return findings;
 }
@@ -606,6 +669,8 @@ export function renderEntry(r: ReviewRecord, t?: Triage, entryDate: string = dat
  *                 branch-keyed one;
  *  - `triage`   — a pre-merged triage map (all same-date blocks harvested by
  *                 `mergeTriage`); overrides `priorOwnBlock` when supplied.
+ *  - `carriedFindings` — a prior same-date block's Structural Findings section
+ *                 to re-emit when this run derived none (U-20261214-001).
  */
 export function renderMarkdown(
   records: Map<string, ReviewRecord>,
@@ -613,7 +678,7 @@ export function renderMarkdown(
   findings: string[],
   branch = "unknown",
   priorOwnBlock: string | null = null,
-  opts: { date?: string; aggregate?: boolean; triage?: Map<string, Triage> } = {},
+  opts: { date?: string; aggregate?: boolean; triage?: Map<string, Triage>; carriedFindings?: string | null } = {},
 ): string {
   const targetDate = opts.date ?? date;
   const triage = opts.triage ?? extractTriage(priorOwnBlock);
@@ -662,9 +727,15 @@ export function renderMarkdown(
   }
   for (const [, t] of retired) lines.push(t.raw, "");
   if (findings.length > 0) {
-    lines.push("## Structural Findings (session-modified skills)", "");
+    lines.push(STRUCTURAL_FINDINGS_HEADING, "");
     for (const f of findings) lines.push(`- ${f}`);
     lines.push("");
+  } else if (opts.carriedFindings) {
+    // U-20261214-001: this run derived no findings (the touched-skill set is
+    // recomputed from the working tree, so a re-run after the change is
+    // committed sees none) — keep what the earlier run of the same pipeline
+    // wrote instead of silently dropping it.
+    lines.push(opts.carriedFindings, "");
   }
   return lines.join("\n");
 }
@@ -743,6 +814,30 @@ function segmentBody(content: string, segment: ReviewSegment): string {
   return content.slice(segment.bodyStart, segment.bodyEnd);
 }
 
+/** The heading `renderMarkdown` emits for a non-empty findings list. */
+export const STRUCTURAL_FINDINGS_HEADING = "## Structural Findings (session-modified skills)";
+
+/**
+ * The `## Structural Findings (session-modified skills)` section of a rendered
+ * block, verbatim and without trailing blank lines — or null when absent.
+ * U-20261214-001: a re-run whose touched-skill set is empty (the change is
+ * already committed) must not drop what the earlier run wrote.
+ */
+export function extractStructuralFindingsSection(block: string): string | null {
+  const lines = block.split("\n");
+  const start = lines.findIndex((line) => line.replace(/\r$/, "").trim() === STRUCTURAL_FINDINGS_HEADING);
+  if (start === -1) return null;
+  const section: string[] = [lines[start]!];
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    const trimmed = line.replace(/\r$/, "").trim();
+    if (/^##\s/.test(trimmed) || trimmed === "---") break;
+    section.push(line);
+  }
+  while (section.length > 0 && (section[section.length - 1] ?? "").trim() === "") section.pop();
+  return section.join("\n");
+}
+
 /**
  * Collapse every generated block for `date` into one, at the first block's
  * position, leaving every other segment byte-identical (design §Aggregate
@@ -779,10 +874,19 @@ export function planAggregate(
   }
 
   const triage = mergeTriage(sameDate.map((segment) => segmentBody(existing, segment)));
+  // U-20261214-001: an empty new findings list must not erase the prior block's
+  // Structural Findings section. Non-empty findings win (no duplication).
+  const carriedFindings =
+    findings.length === 0
+      ? (sameDate
+          .map((segment) => extractStructuralFindingsSection(segmentBody(existing, segment)))
+          .find((s) => s !== null) ?? null)
+      : null;
   const block = renderMarkdown(records, evidence, findings, "aggregate", null, {
     date: targetDate,
     aggregate: true,
     triage,
+    carriedFindings,
   });
 
   // Delete every LATER same-date segment together with the separator

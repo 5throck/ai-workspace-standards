@@ -11,13 +11,36 @@ description: >-
   the project is not registered with the workspace service. Review
   templates/common/scripts/handbook/check-external-links.ts and the local patch
   before replacing the pending marker.
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-13T07:39:36.291+09:00'
 history:
   - at: '2026-12-13T07:39:36.291+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-14T13:18:36.261+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-14T13:18:36.292+09:00'
+    from: waiting
+    to: review
+result: >-
+  Fixed in branch pr/20261214-process-remaining-tickets
+  (templates/common/scripts/handbook/check-external-links.ts v1.3.2). The
+  transport is now selected per request inside performRequest from
+  urlObj.protocol via the exported transportFor() helper, so an http<->https
+  redirect is fetched with the module that matches the hop (the pre-fix single
+  selection from the initial URL is gone). Failures no longer collapse to a bare
+  ERROR: CheckFailure carries a short sanitized reason (the stable error code
+  when present, URLs/control characters stripped, capped at 120 chars — request
+  headers and userinfo never reach the report) plus the redirect chain including
+  the failing hop, and the CLI prints the reason next to the status.
+  Same-protocol redirect behavior is unchanged (a 302 to a 200 still resolves
+  200 and the hop stays in the chain). Tests:
+  tests/unit/handbook-check-external-links-redirect.test.ts (transportFor
+  mapping, source guard against the upfront selection, sanitizeNetworkError
+  code/URL-strip/length, a live local http 302->200, and a refused-connection
+  ERROR with the hop). @version 1.3.1 -> 1.3.2 and the
+  templates/common/scripts/SCRIPTS.md row updated.
 error: null
 fingerprint: sha256:81da8156106e4ba85fdeaa77fe735941686529dc1da36960a5c2f13896a1b4cf
