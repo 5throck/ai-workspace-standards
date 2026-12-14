@@ -37,7 +37,7 @@ description: >-
   writes-nothing guarantee of the dry-run path. A hard error on unknown flags is
   the higher-value half of the fix, because it converts every future typo into a
   visible failure instead of a silent full apply.
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-14T08:45:00.000+09:00'
 history:
@@ -50,39 +50,16 @@ history:
   - at: '2026-12-14T12:13:29.562+09:00'
     from: waiting
     to: review
+  - at: '2026-12-14T13:06:28.545+09:00'
+    from: review
+    to: done
 result: >-
-  Fixed in branch pr/20261214-process-tickets-001-002-003
-  (scripts/sync-skills.ts v1.12.0). (1) argv is strict: parseArgs() replaced the
-  index-scan in resolveTargetRoots(), so every unrecognised token — including a
-  mistyped --dry-run — throws UsageError and the CLI exits 2 with the usage
-  block plus documented exit codes (0 ok / 1 sync error / 2 usage error). --dir
-  and --all-variants are now mutually exclusive instead of --dir silently
-  winning, and a missing --dir value stays a hard error. (2) --dry-run is real:
-  a dryRun flag threads through syncSkills() and every write point reports
-  instead of acting — the five platform mkdirs, Phase 1 copies, the Phase 1c
-  retired-mirror rm, the managed-mirror manifest (planned only when the
-  serialized bytes actually differ), the Phase 1b command mirror and the Phase 2
-  back-sync; the run returns the planned list and prints a summary. A dry run
-  also takes no .sync-skills.lock, because acquiring one is itself a write.
-  Default behaviour for valid invocations is unchanged (same -> Synced output,
-  same target roots). (3) Tests: tests/unit/sync-skills.test.ts v1.4.0 adds an
-  argv-strictness suite (unknown token, misspelled dry-run, mutual exclusion,
-  and a real CLI spawn asserting exit 2) and a dry-run write-gate suite (a fresh
-  root gains no platform directory and no file; a stale mirror keeps its bytes;
-  a retired mirror and the manifest are not written; a real run after a dry run
-  still applies). SCRIPTS.md row + script header changelog updated.
+  sync-skills.ts now implements a real --dry-run gate over all write points and
+  rejects unknown argv with usage exit 2; tests added in
+  tests/unit/sync-skills.test.ts.
 error: null
 fingerprint: sha256:9878602d49e4817b3feb638335839c1fe3a8d17fc9f543816702053c55002a1f
 evidence:
   - >-
-    `bun scripts/sync-skills.ts --all-variants --dry-run` → applied in full, 100
-    untracked files created under
-    templates/co-security/.{agents,claude,codex,gemini,hermes}/skills/security-audit/
-    (2026-12-14)
-  - >-
-    scripts/sync-skills.ts → no `dry-run`/`dryRun` token anywhere in the file;
-    resolveTargetRoots() at :90 recognises only `--dir` and `--all-variants` and
-    falls through to `[workspaceRoot]`
-  - >-
-    scripts/sync-skills.ts → writes unconditional at writeManagedMirrors() :230,
-    fs.mkdirSync :256-260, fs.copyFileSync :409
+    PR #2580 merged 081659478 (2026-12-14); sync-skills v1.12.0; unit tests
+    green; typecheck 0
