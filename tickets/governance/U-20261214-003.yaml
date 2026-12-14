@@ -3,14 +3,25 @@ id: U-20261214-003
 kind: manual
 title: Upstream request from co-newbiz
 priority: normal
-status: backlog
+status: done
 attempts: 0
-created_at: 2026-12-14T06:01:57.693+09:00
+created_at: '2026-12-14T06:01:57.693+09:00'
 history:
-  - at: 2026-12-14T06:01:57.693+09:00
+  - at: '2026-12-14T06:01:57.693+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-14T13:18:29.612+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-14T15:24:56.065+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-14T15:24:56.065+09:00'
+    from: review
+    to: done
+result: >-
+  The governance-record version check applies only when the record carries a '##
+  Changelog' or '## Version History' section.
 error: null
 fingerprint: sha256:0e9e8f2670c633dee5d17ad393fc2449aec24306a117e505b432146761c1e91e
 upstream:
@@ -20,17 +31,31 @@ upstream:
   source: project/co-newbiz
   trust: untrusted
   suspected_layer: L1
-  symptom: 'The generated skill governance records under docs/lifecycle/skills/ carry no version history or changelog section, while the session-review structural check warns whenever a session-modified skill''s record does not contain the skill''s current frontmatter version. Measured in one project: 108 of 109 records have no ''## Changelog'' heading, against 110 skills, so nearly every touched skill raises a warning that editing the skill cannot clear. The noise hides the real signal, which is a record that genuinely omits a version bump. Two remedies exist and the choice is the workspace''s: emit a version history from the record generator, or relax the check to a signal the generator actually produces.'
+  symptom: >-
+    The generated skill governance records under docs/lifecycle/skills/ carry no
+    version history or changelog section, while the session-review structural
+    check warns whenever a session-modified skill's record does not contain the
+    skill's current frontmatter version. Measured in one project: 108 of 109
+    records have no '## Changelog' heading, against 110 skills, so nearly every
+    touched skill raises a warning that editing the skill cannot clear. The
+    noise hides the real signal, which is a record that genuinely omits a
+    version bump. Two remedies exist and the choice is the workspace's: emit a
+    version history from the record generator, or relax the check to a signal
+    the generator actually produces.
   affected_paths:
     - scripts/generate-skill-lifecycle-records.ts
     - scripts/skill-session-review.ts
     - docs/lifecycle/skills/
   identity_source: cwd
-  repro: |-
+  repro: >-
     1. Change the frontmatter version of any skill's SKILL.md.
+
     2. Execute the session review for that skill.
-    3. Observe the WARN that the governance record does not mention the new version, then open docs/lifecycle/skills/<skill>.md: no changelog or version history section is present, and the generator writes none.
-  triage: inbox
+
+    3. Observe the WARN that the governance record does not mention the new
+    version, then open docs/lifecycle/skills/<skill>.md: no changelog or version
+    history section is present, and the generator writes none.
+  triage: ready
   flagged: false
   triage_reasons:
     - 'path_not_template_managed: docs/lifecycle/skills/'
@@ -40,4 +65,16 @@ upstream:
   dedupe_key: 1a86aeadd87e516e13a779b08fa1737d9eb237f16d1322901ec40dce5fb8aaf1
   duplicates:
     - project: co-newbiz
-      at: 2026-12-14T06:01:57.693+09:00
+      at: '2026-12-14T06:01:57.693+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2584
+    template_version: unreleased
+    summary: >-
+      The governance-record version check applies only when the record carries a
+      '## Changelog' or '## Version History' section.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2584

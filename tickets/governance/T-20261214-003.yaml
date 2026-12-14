@@ -32,20 +32,44 @@ description: >-
   pulls.listFiles, and arms auto-merge only on exit 0; exit 1 (hit) and exit 2
   (cannot evaluate) both leave the PR for a human merge. Pinned by
   tests/unit/check-protected-paths.test.ts.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-14T09:52:20.905+09:00'
 history:
   - at: '2026-12-14T09:52:20.905+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-14T12:13:11.434+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-14T12:13:11.465+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-14T12:13:17.141+09:00'
+    from: review
+    to: done
+result: >-
+  Already fixed by PR #2579 (merge commit
+  420b79af62c87d6333b1c87efcd6df25e8fbe27d, merged by 5throck) — no code change
+  was needed for this ticket. scripts/check-protected-paths.ts v1.0.0 imports
+  the matcher from scripts/merge-gate.ts (globToRegExp/protectedGlobFor) and
+  reads protectedPaths[] from docs/protected-paths.json (the ADR-0105 Decision 2
+  SSOT), so no consumer carries its own copy. .github/workflows/auto-merge.yml
+  checks out the PR BASE commit, writes the changed-file list from
+  pulls.listFiles, and arms auto-merge only on guard exit 0; exit 1 (hit) and
+  exit 2 (cannot evaluate) both leave the PR for a human merge. Replaying PR
+  #2578's file list through the guard yields exit 1 with
+  protected_path:docs/governance/**, protected_path:memory/** and
+  protected_path:prompts.manifest.json — exactly the paths the old inline
+  8-pattern copy could not see. The obsolete ZCode entry was retired and
+  verify-prompt-integrity is at 1.3.0. Pinned by
+  tests/unit/check-protected-paths.test.ts.
 error: null
 fingerprint: sha256:a6ca2729d93d5ece94bb74965841eadc8d07f1d6d1f41f22e7fd53bdb97d2573
 evidence:
-  - 'PR #2578 → merged by app/github-actions at 2026-12-14T00:33:10Z; changed files include docs/governance/automation-prompts/orca-runner-v9.snapshot.txt and prompts.manifest.json, both protected by docs/protected-paths.json'
-  - 'docs/protected-paths.json protectedPaths[] → 25 patterns; the pre-fix .github/workflows/auto-merge.yml restated only 8 inline regexes, so docs/governance/** and prompts.manifest.json were invisible to the guard'
-  - 'ADR-0105 Decision 2 → a PR touching a protectedPaths[] entry is hold-for-human-merge; PR #2578 merged with no human action'
-  - 'bun scripts/check-protected-paths.ts --paths-file <PR #2578 files> → exit 1, lines protected_path:docs/governance/**, protected_path:memory/**, protected_path:prompts.manifest.json (read-only replay 2026-12-14)'
-  - 'scripts/check-protected-paths.ts v1.0.0 → reads protectedPaths[] from the SSOT and matches with merge-gate.ts globToRegExp/protectedGlobFor; exit 0 clean · 1 hit · 2 cannot-evaluate (fail closed)'
-  - '.github/workflows/auto-merge.yml → checks out the PR base sha, paginates pulls.listFiles into a JSON array, arms auto-merge only on guard exit 0; pinned by tests/unit/check-protected-paths.test.ts'
+  - >-
+    PR #2579 merged (420b79af62c87d6333b1c87efcd6df25e8fbe27d);
+    scripts/check-protected-paths.ts v1.0.0 reads docs/protected-paths.json;
+    auto-merge.yml arms only on guard exit 0 from the PR base commit; replay of
+    PR #2578 file list -> exit 1 (protected_path:docs/governance/**,
+    prompts.manifest.json, memory/**)

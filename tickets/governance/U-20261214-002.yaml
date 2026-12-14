@@ -3,14 +3,25 @@ id: U-20261214-002
 kind: manual
 title: Upstream request from co-newbiz
 priority: normal
-status: backlog
+status: done
 attempts: 0
-created_at: 2026-12-14T06:01:53.548+09:00
+created_at: '2026-12-14T06:01:53.548+09:00'
 history:
-  - at: 2026-12-14T06:01:53.548+09:00
+  - at: '2026-12-14T06:01:53.548+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-14T13:18:29.580+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-14T15:24:53.297+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-14T15:24:53.297+09:00'
+    from: review
+    to: done
+result: >-
+  A detached HEAD resolves to detached-<short-sha>, so the memory session marker
+  never carries branch=HEAD.
 error: null
 fingerprint: sha256:c1c4b5163ce6f7fa3816be996960076d3f99650e5e70608d06ab28e1a8efe3d2
 upstream:
@@ -20,17 +31,35 @@ upstream:
   source: project/co-newbiz
   trust: untrusted
   suspected_layer: L1
-  symptom: 'When the sync pipeline executes from a detached-HEAD checkout, the memory session block it writes carries the literal branch name HEAD: the marker line reads branch=HEAD. Code-visible inputs: the branch comes from symbolic-ref, and when that fails, from ''rev-parse --abbrev-ref HEAD'', which prints the literal string HEAD for a detached checkout; the value is used as the marker key with no detached-HEAD test. Expected: an unresolved branch emits no marker block, or the marker names a real ref. Observed effect: a junk block reaches the merged memory file and a person has to delete it, and every detached run shares one pseudo-branch key for the replace-versus-append decision.'
+  symptom: >-
+    When the sync pipeline executes from a detached-HEAD checkout, the memory
+    session block it writes carries the literal branch name HEAD: the marker
+    line reads branch=HEAD. Code-visible inputs: the branch comes from
+    symbolic-ref, and when that fails, from 'rev-parse --abbrev-ref HEAD', which
+    prints the literal string HEAD for a detached checkout; the value is used as
+    the marker key with no detached-HEAD test. Expected: an unresolved branch
+    emits no marker block, or the marker names a real ref. Observed effect: a
+    junk block reaches the merged memory file and a person has to delete it, and
+    every detached run shares one pseudo-branch key for the
+    replace-versus-append decision.
   affected_paths:
     - scripts/dev-sync.ts
     - memory/
   identity_source: cwd
-  repro: |-
+  repro: >-
     1. Add a worktree at HEAD without creating a branch.
-    2. In that worktree, execute the sync pipeline with the scoped-staging entry point.
-    3. Open the memory file the run produced: the session marker reads branch=HEAD.
-    Supporting check inside the same worktree: 'git symbolic-ref --short -q HEAD' exits 1 and 'git rev-parse --abbrev-ref HEAD' prints HEAD, which is the value the pipeline assigns to its branch variable and interpolates into the marker.
-  triage: inbox
+
+    2. In that worktree, execute the sync pipeline with the scoped-staging entry
+    point.
+
+    3. Open the memory file the run produced: the session marker reads
+    branch=HEAD.
+
+    Supporting check inside the same worktree: 'git symbolic-ref --short -q
+    HEAD' exits 1 and 'git rev-parse --abbrev-ref HEAD' prints HEAD, which is
+    the value the pipeline assigns to its branch variable and interpolates into
+    the marker.
+  triage: ready
   flagged: false
   triage_reasons:
     - 'path_not_template_managed: memory/'
@@ -39,4 +68,16 @@ upstream:
   dedupe_key: 85d68472ef03bc422334dda12edf0b65599bd2ef811949a085709930bc44814b
   duplicates:
     - project: co-newbiz
-      at: 2026-12-14T06:01:53.548+09:00
+      at: '2026-12-14T06:01:53.548+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2584
+    template_version: unreleased
+    summary: >-
+      A detached HEAD resolves to detached-<short-sha>, so the memory session
+      marker never carries branch=HEAD.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2584

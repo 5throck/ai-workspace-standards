@@ -9,6 +9,12 @@
  *   2. root skills/SKILLS.md Variant-Exclusive catalog  vs templates/<co-variant> skills frontmatter
  *   3. templates/common/skills/SKILLS.md (seed)         vs common dirs
  *   4. templates/<co-variant>/skills/SKILLS.md          vs each variant's own dirs
+ *   5. docs/templates/common-contract.json skill versions vs the source SKILL.md
+ *      frontmatter (T-20261214-002 — the C-CM-03/03b registry had no generator,
+ *      so a skill version bump needed a hand edit; see the helper's resolution
+ *      rule: `common_skills` follows the entry's `source`, `common_platform_skills`
+ *      requires every declared platform copy to agree, and any disagreement is
+ *      reported and left untouched rather than guessed)
  *
  * Modes:
  *   (default)   apply  — rewrite drifted tables in place (exit 0; drift is
@@ -24,9 +30,11 @@
  * nothing. Pure reconcile logic lives in scripts/helpers/skills-registry.ts.
  *
  * Wired as dev-sync Step 4.63 (apply mode, workspace root, after the 4.62
- * cascade re-publish) so every /sync re-converges the registries.
+ * cascade re-publish) so every /sync re-converges the registries, AND as the
+ * pre-3.9 skill-surface pre-convergence step 3.89c (T-20261214-002) so the
+ * registry drift the blocking 3.9 gate reads is healed before the gate runs.
  *
- * @version 1.0.0
+ * @version 1.1.0
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -37,6 +45,7 @@ import {
   collectDeliveredSkills,
   collectWorkspaceRegistryFindings,
   listSkillDirs,
+  planCommonContract,
   splitRootRegistry,
   syncGenericRegistry,
   syncVariantExclusiveCatalog,
@@ -56,6 +65,8 @@ interface SurfacePlan {
   before: string;
   after: string;
   findings: RegistrySyncFinding[];
+  /** JSON surfaces (the common contract) report their own change lines. */
+  changes?: string[];
 }
 
 function parseArgs(argv: string[]): { check: boolean; dryRun: boolean; root: string } {
@@ -127,6 +138,29 @@ function planSurfaces(root: string): SurfacePlan[] {
   const plans: SurfacePlan[] = [];
   const rootPlan = planRootRegistry(root);
   if (rootPlan) plans.push(rootPlan);
+
+  // Surface 5 (T-20261214-002): the common-contract skill versions. Planned
+  // before the variants so the diff order matches the file read order.
+  const contractPlan = planCommonContract(root);
+  if (contractPlan && contractPlan.after !== contractPlan.before) {
+    plans.push({
+      label: "docs/templates/common-contract.json (skill versions)",
+      path: contractPlan.path,
+      before: contractPlan.before,
+      after: contractPlan.after,
+      findings: contractPlan.findings,
+      changes: contractPlan.changes,
+    });
+  } else if (contractPlan) {
+    // Report the divergences even when nothing is writable.
+    plans.push({
+      label: "docs/templates/common-contract.json (skill versions)",
+      path: contractPlan.path,
+      before: contractPlan.before,
+      after: contractPlan.before,
+      findings: contractPlan.findings,
+    });
+  }
 
   const commonRegistryPath = join(root, "templates", "common", "skills", "SKILLS.md");
   const commonPlan = planGenericSurface(
@@ -204,7 +238,11 @@ async function main(): Promise<number> {
     }
     changed++;
     console.log(`  ${CYAN}📝 ${plan.label}${RESET}`);
-    for (const note of describeChange(plan.before, plan.after)) console.log(note);
+    if (plan.changes?.length) {
+      for (const change of plan.changes) console.log(`   ${YELLOW}🔄 ${change}${RESET}`);
+    } else {
+      for (const note of describeChange(plan.before, plan.after)) console.log(note);
+    }
     if (!dryRun) writeFileSync(plan.path, plan.after, "utf-8");
   }
 

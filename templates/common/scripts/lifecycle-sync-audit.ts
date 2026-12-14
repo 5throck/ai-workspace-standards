@@ -47,7 +47,14 @@
  *          governance-hook presence arm (lib/hook-dedupe.ts v1.3.0) — missing and
  *          matcher-mismatch findings report at ERROR level.
  *
- * @version 1.27.0
+ * @version 1.27.1
+ * v1.27.1 (2026-12-14, T-20261214-002): Check X's INTENTIONAL_CROSS_REFS gains
+ *          `dev-sync:sync-skills-to-l2` — the new pre/post-convergence shadow
+ *          heal steps (3.89c, 4.62b) invokes the L0-only L1→L2 healer behind an
+ *          existsSync guard on both `templates/` and the script itself, so a
+ *          delivered copy in an L1 template or L3 project skips cleanly (same
+ *          existsSync-guarded class as dev-sync:sync-skill-registries).
+ *          Data-only allowlist addition; detection semantics unchanged.
  * v1.27.0 (2026-12-07, T-20261005-022 — spec
  *          docs/designs/2026-12-07-stable-operational-readiness-design.md): Check X
  *          INTENTIONAL_CROSS_REFS gains the three L0-only references the L1-delivered
@@ -1630,6 +1637,7 @@ const INTENTIONAL_CROSS_REFS = new Set([
   "dev-sync:generate-skill-graph", // dev-sync.ts step 4.65: guarded by existsSync — skipped when L0 generator absent (ADR-0060 skill graph gate; scaffolded projects ship no skill graph tooling)
   "dev-sync:verify-skill-graph", // dev-sync.ts step 4.65: guarded by existsSync — skipped when L0 verifier absent (ADR-0060 skill graph gate; scaffolded projects ship no skill graph tooling)
   "dev-sync:sync-template-deps", // dev-sync.ts step 4.52: called only inside isWorkspaceRoot guard (same shape as dev-sync:propagate-to-templates; template dep mirror is L0-only tooling)
+  "dev-sync:sync-skills-to-l2", // dev-sync.ts steps 3.89c/4.62b: guarded by existsSync("templates") + existsSync("scripts/sync-skills-to-l2.ts") — the L1→L2 shadow healer is workspace-root-only tooling and a delivered copy skips cleanly (T-20261214-002, spec docs/designs/2026-12-14-skill-surface-preconvergence-design.md)
   "dev-sync:skill-dependency-analysis", // dev-sync.ts step 3.96c: full health report pass is non-fatal + existsSync-guarded; skill-session-review.ts itself is L0+L1 (ADR-0067) so needs no entry
   "skill-session-review:skill-dependency-analysis", // skill-session-review.ts: per-skill re-analysis is existsSync-guarded (import.meta.dir sibling check) and skips in L1/L3 where the analyzer is absent (ADR-0067 §Decision 5)
   "audit:sync-template-deps", // audit.ts: string mention in FAIL fix hint only; checkTemplateDependencyMirror skips entirely when templates/common/package.json is absent (L1/L3)

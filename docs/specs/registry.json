@@ -5415,6 +5415,24 @@
       "last_updated": "2026-12-14"
     },
     {
+      "id": "2026-12-14-skill-surface-preconvergence-design",
+      "title": "skill surface preconvergence design",
+      "file": "docs/designs/2026-12-14-skill-surface-preconvergence-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-14",
+      "last_updated": "2026-12-14"
+    },
+    {
+      "id": "2026-12-14-ticket-batch-link-checker-and-session-review-fixes-design",
+      "title": "ticket batch link checker and session review fixes design",
+      "file": "docs/designs/2026-12-14-ticket-batch-link-checker-and-session-review-fixes-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-14",
+      "last_updated": "2026-12-14"
+    },
+    {
       "id": "co-hr-variant-promotion-design",
       "title": "co hr variant promotion design",
       "file": "docs/designs/co-hr-variant-promotion-design.md",
