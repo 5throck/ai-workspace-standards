@@ -2,7 +2,12 @@
  * Pipeline order enforcement tests for dev-sync.ts
  * Validates step sequencing invariants (e.g., cascade re-publish must follow skill sync).
  *
- * @version 1.0.0
+ * @version 1.1.0
+ *
+ * v1.1.0 (2026-12-14, T-20261214-002): step 3.89c skill-surface pre-convergence
+ *         (registry + L1→L2 shadow heal before the blocking 3.9 gate), the
+ *         4.62b shadow re-heal after the cascade re-publish, and the 4.6
+ *         --all-variants invocation at a workspace root.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -155,5 +160,83 @@ describe('dev-sync step 3.89 pre-convergence and step 3.9 hint (v1.53.0)', () =>
     expect(devSyncSource).toContain('--spec-exempt=E1..E5 (docs/governance/agents/execution-plan-templates.md §5.1.1 categories');
     // The no-registry INACTIVE branch is untouched.
     expect(devSyncSource).toContain('the Universal Design Gate spec-check is INACTIVE in this repository');
+  });
+});
+
+// T-20261214-002, spec docs/designs/2026-12-14-skill-surface-preconvergence-design.md —
+// the four same-class pre-convergence gaps behind the "a skill version bump needs
+// four hand-edited registries" defect. dev-sync.ts is not import-safe, so the
+// wiring is asserted textually (house pattern); the pure cores are pinned in
+// tests/unit/skill-registry-sync.test.ts and tests/unit/sync-skills.test.ts.
+describe('dev-sync skill-surface pre-convergence (T-20261214-002)', () => {
+  const step389b = devSyncSource.indexOf('3.89b Ticket identity reconcile');
+  const step389c = devSyncSource.indexOf('3.89c Skill-surface pre-convergence');
+  const firstAudit = devSyncSource.indexOf('bun scripts/audit.ts --spec-check --lifecycle-only');
+  const step46 = devSyncSource.indexOf('Step 4.6: Syncing skills to platform directories');
+  const step462 = devSyncSource.indexOf('Step 4.62: Cascade re-publish');
+  const step462b = devSyncSource.indexOf('4.62b L1→L2 shadow re-heal');
+  const step463 = devSyncSource.indexOf('4.63 Skill registry sync');
+
+  test('item 1 — registry convergence runs BEFORE the blocking 3.9 gate and 4.63 stays the final pass', () => {
+    expect(step389b).toBeGreaterThan(-1);
+    expect(step389c).toBeGreaterThan(step389b);
+    expect(firstAudit).toBeGreaterThan(step389c);
+
+    const invocations = Array.from(devSyncSource.matchAll(/bun scripts\/sync-skill-registries\.ts/g)).map(
+      (m) => m.index ?? -1,
+    );
+    expect(invocations.length).toBeGreaterThanOrEqual(2);
+    // pre-convergence (apply) before 3.9 ...
+    expect(invocations[0]).toBeLessThan(firstAudit);
+    expect(invocations[0]).toBeGreaterThan(step389c);
+    // ... and the 4.63 final pass is still present after the cascade re-publish.
+    const last = invocations[invocations.length - 1];
+    expect(last).toBeGreaterThan(step462);
+    const step464 = devSyncSource.indexOf('4.64 Graph Delta Log');
+    expect(step464).toBeGreaterThan(step463);
+    expect(devSyncSource.slice(step463, step464)).toContain('bun scripts/sync-skill-registries.ts');
+  });
+
+  test('item 2 — the L1→L2 shadow heal is wired, gated on the change set, and non-fatal', () => {
+    // One shared helper, called from both convergence points.
+    expect(devSyncSource).toContain('async function convergeL2SkillShadows(');
+    expect(devSyncSource).toContain('bun scripts/sync-skills-to-l2.ts --apply');
+    expect(devSyncSource.match(/await convergeL2SkillShadows\(/g)?.length).toBe(2);
+    // Pre-3.9 call site (item 2 = "before 3.9").
+    expect(devSyncSource.indexOf('await convergeL2SkillShadows("3.89c")')).toBeLessThan(firstAudit);
+    // Explicit change-set gate + absent-script guard (L0-only file).
+    expect(devSyncSource).toContain('async function skillSurfaceTouched(');
+    expect(devSyncSource).toContain('const SKILL_SURFACE_RE = /^(?:skills\\/|templates\\/[^/]+\\/skills\\/)/;');
+    expect(devSyncSource).toContain('if (!fs.existsSync("templates") || !fs.existsSync(path.join("scripts", "sync-skills-to-l2.ts"))) return;');
+    // Non-fatal: a non-zero heal exit is a WARN that names the step.
+    expect(devSyncSource).toContain('L1→L2 shadow heal exited ${res.exitCode} — continuing sync');
+    // The registry pre-pass is a WARN too — 4.63 keeps the fatal-in-L0 posture.
+    expect(devSyncSource).toContain('Step 3.89c: skill registry pre-convergence failed (exit ${preRegistryRes.exitCode})');
+  });
+
+  test('item 2 (final pass) — 4.62b re-heals after the cascade re-publish and before 4.63', () => {
+    expect(step462b).toBeGreaterThan(step462);
+    expect(step462b).toBeLessThan(step463);
+    expect(devSyncSource.indexOf('await convergeL2SkillShadows("4.62b")')).toBeGreaterThan(step462);
+    expect(devSyncSource.indexOf('await convergeL2SkillShadows("4.62b")')).toBeLessThan(step463);
+  });
+
+  test('item 3 — step 4.6 refreshes the variant template mirrors at a workspace root', () => {
+    const block = devSyncSource.slice(step46, step46 + 1600);
+    expect(block).toContain('bun scripts/sync-skills.ts --all-variants');
+    // The delivered-project path keeps the single-root invocation.
+    expect(block).toContain('? await $`bun scripts/sync-skills.ts --all-variants`.nothrow()');
+    expect(block).toContain(': await $`bun scripts/sync-skills.ts`.nothrow()');
+    expect(block).toContain('const syncSkillsAllVariants = isWorkspaceRoot && fs.existsSync(path.join("templates"));');
+    // The write count is reported (the co-security 100-file first run is expected).
+    expect(block).toContain('mirror write(s)');
+  });
+
+  test('item 3 detail — the plain 4.6 invocation is still the first sync-skills reference (4.5 < 4.6 < 4.62 order preserved)', () => {
+    const firstSyncSkills = devSyncSource.indexOf('bun scripts/sync-skills.ts');
+    const firstApply = devSyncSource.indexOf('propagate-to-templates.ts --apply');
+    expect(firstApply).toBeGreaterThan(-1);
+    expect(firstApply).toBeLessThan(firstSyncSkills);
+    expect(firstSyncSkills).toBeLessThan(step462);
   });
 });

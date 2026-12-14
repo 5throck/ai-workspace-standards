@@ -1,6 +1,8 @@
 # VERSION_MANIFEST.md
 
 **Generated**: 2026-12-14T04:02:35.961Z
+**Generated**: 2026-12-14T03:22:58.450Z
+**Generated**: 2026-12-14T03:28:54.048Z
 **Manifest Version**: 1.0
 **Location**: docs/VERSION_MANIFEST.md
 
@@ -135,7 +137,7 @@
 | design-gate-coverage.ts | 1.1.0 | scripts/design-gate-coverage.ts | fs, path |
 | design-lint.ts | 2.6.1 | scripts/design-lint.ts | fs, path |
 | detect-backport.ts | 1.0.0 | scripts/detect-backport.ts | child_process, crypto, fs, path |
-| dev-sync.ts | 1.66.4 | scripts/dev-sync.ts | bun, crypto, fs, path |
+| dev-sync.ts | 1.67.0 | scripts/dev-sync.ts | bun, crypto, fs, path |
 | dispatch-parallel.ts | 1.1.2 | scripts/dispatch-parallel.ts | N/A |
 | dispatch-serial.ts | 1.2.0 | scripts/dispatch-serial.ts | fs, path, url |
 | dispatch.ts | 1.2.0 | scripts/dispatch.ts | fs, path |
@@ -163,7 +165,7 @@
 | ingest-security-frameworks.ts | 1.1.0 | scripts/ingest-security-frameworks.ts | fs, path |
 | install-upstream-mcp.ts | 2.2.1 | scripts/install-upstream-mcp.ts | child_process, fs, os, path, url |
 | l3-to-variant-pipeline.ts | 1.23.4 | scripts/l3-to-variant-pipeline.ts | child_process, fs, path, process, url |
-| lifecycle-sync-audit.ts | 1.27.0 | scripts/lifecycle-sync-audit.ts | child_process, crypto, fs, path, process |
+| lifecycle-sync-audit.ts | 1.27.1 | scripts/lifecycle-sync-audit.ts | child_process, crypto, fs, path, process |
 | lint-instructions.ts | 1.0.0 | scripts/lint-instructions.ts | fs, path |
 | list-template-versions.ts | 1.2.0 | scripts/list-template-versions.ts | bun, path |
 | mcp-governance-server.ts | 1.2.0 | scripts/mcp-governance-server.ts | child_process, fs, path, readline, url |
@@ -207,10 +209,10 @@
 | sync-agent-mirrors.ts | 1.4.1 | scripts/sync-agent-mirrors.ts | fs, path, url |
 | sync-md.ts | 1.4.1 | scripts/sync-md.ts | N/A |
 | sync-model-registry.ts | 1.4.0 | scripts/sync-model-registry.ts | fs, path |
-| sync-skill-registries.ts | 1.0.0 | scripts/sync-skill-registries.ts | fs, path |
+| sync-skill-registries.ts | 1.1.0 | scripts/sync-skill-registries.ts | fs, path |
 | sync-skill-status.ts | 1.1.0 | scripts/sync-skill-status.ts | child_process, fs, path, process |
-| sync-skills-to-l2.ts | 2.0.0 | scripts/sync-skills-to-l2.ts | crypto, fs, path |
-| sync-skills.ts | 1.11.0 | scripts/sync-skills.ts | fs, path |
+| sync-skills-to-l2.ts | 2.1.0 | scripts/sync-skills-to-l2.ts | crypto, fs, path |
+| sync-skills.ts | 1.12.0 | scripts/sync-skills.ts | fs, path |
 | sync-template-deps.ts | 1.0.1 | scripts/sync-template-deps.ts | fs, path |
 | sync-variant-settings.ts | 1.6.0 | scripts/sync-variant-settings.ts | fs, path, url |
 | tag-template.ts | 1.2.0 | scripts/tag-template.ts | bun, fs, path |

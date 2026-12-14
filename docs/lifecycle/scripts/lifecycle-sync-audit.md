@@ -4,9 +4,9 @@
 
 - **Script**: lifecycle-sync-audit
 - **Status**: active
-- **Version**: 1.27.0
+- **Version**: 1.27.1
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-07
+- **Last Updated**: 2026-12-14
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort — created 2026-10-26 with the current entry; full version detail lives in the SCRIPTS.md registry row.
 
 ## Created
@@ -19,6 +19,7 @@ Cross-surface lifecycle sync audit (Checks A–J): script @version vs SCRIPTS.md
 
 ## Phase History
 
+- **1.27.1** (2026-12-14, T-20261214-002): Check X's INTENTIONAL_CROSS_REFS gains `dev-sync:sync-skills-to-l2` — dev-sync's new 3.89c/4.62b shadow-heal steps invoke the L0-only L1→L2 healer behind existsSync guards on both `templates/` and the script, so a delivered copy in an L1 template or L3 project skips cleanly (same guarded class as dev-sync:sync-skill-registries). Data-only allowlist addition; detection semantics unchanged.
 - **1.25.0** (2026-12-06, design docs/designs/2026-12-06-country-asset-drift-gate-design.md): Check X's INTENTIONAL_CROSS_REFS gains `audit:audit-country-assets` — the country-scoped asset / profile drift gate in audit.ts is existsSync-guarded on both the L0-only auditor and the fleet root `Projects/`, so L1/L3 delivered copies never execute it. Detection semantics unchanged.
 - **1.24.2** (2026-12-05, CodeQL js/incomplete-sanitization): the registry-row version regex now escapes all regex metacharacters in `registryVersion`, not just dots.
 - **1.24.0** (2026-11-29, T-20261129-028 — spec docs/designs/2026-11-29-ticket-store-root-resolution-design.md): Check X's INTENTIONAL_CROSS_REFS gains `dev-sync:ticket` + `ticket-drift:ticket` — the 3.87/3.88 gate fix strings legitimately instruct the operator to run the L0-only workspace-root ticket CLI (`bun scripts/ticket.ts mirror-store --from <main-checkout-root>`) from L1-delivered copies; same string-mention class as audit:validate-ticket-doc-commands. No scan semantics changed; version bump is registry consistency for the allowlist edit.

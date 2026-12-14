@@ -1,5 +1,17 @@
 #!/usr/bin/env bun
-// @version 2.0.0
+// @version 2.1.0
+// v2.1.0 (2026-12-14, T-20261214-002): unscoped runs are a first-class mode.
+//           The usage guard used to reject `--apply`/`--dry-run` unless
+//           `--variant=` was given, so the "heal every variant shadow" mode the
+//           /sync pre-convergence step needs could not be expressed: a full
+//           apply was reachable only as N per-variant spawns. A mode flag alone
+//           now enumerates ALL co-* variants (the same enumeration --check-drift
+//           already used); the guard fires only when no mode flag is present at
+//           all, so the usage error still catches a bare invocation.
+//           Apply-mode exit semantics and every refusal are UNCHANGED: a declared
+//           fork, an undeclared L2-AHEAD and a same-version content change are
+//           all still refused with exit 1 and nothing written. Repeat runs are
+//           idempotent, which is what makes the two /sync call sites safe.
 // v2.0.0 (2026-11-28, T-20261128-004 — design
 //           docs/designs/2026-11-28-origin-l2-drift-design.md §3.3/§3.4):
 //           check-drift repair + frontmatter-preserving heal.
@@ -51,7 +63,10 @@ const variantArg = args.find((a) => a.startsWith("--variant="));
 const skillArg = args.find((a) => a.startsWith("--skill="));
 const scriptArg = args.find((a) => a.startsWith("--script="));
 
-if (!variantArg && !isCheckDrift) {
+if (!variantArg && !isCheckDrift && !isApply && !isDryRun) {
+  // v2.1.0 (T-20261214-002): only a mode-less invocation is a usage error. A
+  // mode flag alone enumerates every co-* variant (the /sync pre-convergence
+  // lane), which the old guard rejected.
   console.error(
     "Usage: bun scripts/sync-skills-to-l2.ts [--variant=<co-*>] [--skill=<name>] [--script=<name>] [--dry-run|--check-drift|--apply]",
   );
@@ -271,6 +286,10 @@ if (isApply) {
   for (const d of diffs) {
     if (d.status === "in-sync") continue;
     if (d.status === "L2-AHEAD" || d.declaredFork) {
+      // Exit 1 stays: the caller must SEE that a row was refused (pinned by
+      // tests/unit/sync-skills-l2-drift.test.ts). A consumer that wants to treat
+      // the declared-fork steady state as informational reads the message text —
+      // dev-sync's 3.89c/4.62b heal does exactly that (T-20261214-002).
       console.error(
         `❌ REFUSED ${d.type} ${d.name} for ${d.variant}: ${
           d.declaredFork ? "declared fork" : "undeclared L2-AHEAD"
