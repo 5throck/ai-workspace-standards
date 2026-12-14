@@ -197,4 +197,4 @@ Key rules:
 
 ---
 
-*co-design.context.md version: 1.7 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 1.6 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.5 — playground nested-install esbuild gap rule added: the root overrides security floor (esbuild >= 0.28.1) does not reach the playground's nested install (2026-12-04); previous: 1.4 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.3 — playground dependency workflow added*
+*co-design.context.md version: 1.8*

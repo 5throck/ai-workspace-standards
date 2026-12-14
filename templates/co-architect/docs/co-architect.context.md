@@ -251,7 +251,7 @@ Root-level `*_ko.md` files (e.g. `README_ko.md`) are the declared Korean transla
 
 ## CAD Intelligence Platform Architecture (v5.1 Frozen Constitution)
 
-> **Implementation status (2026-08-04)**: All 4 milestones of the v5.1 Frozen Constitution are implemented per ADR-017 (docs/adr/). Milestone A (Foundation: `GraphIdentity`, `GraphMetadata`, `GraphDelta`, `EdgeDelta`, immutability fixes), Milestone B (Platform Core: `GeometryService`, 3 Views, EntityQuery package, `DiffService`, `HistoryService`, EventBus GraphDelta), Milestone C (Platform Runtime: 5 DI Providers, `PlatformContext`, `RuleEngine`+`RuleRegistry`, 5 Capabilities, `QueryBundle`), and Milestone D (Hardening: `ToleranceProfile` with `.derive()`, traceability helpers, `constraint_engine.py` deprecation, 8 Architecture Fitness Functions). Total: 37 new files, 4,212 tests passing.
+> **Implementation state**: The v5.1 Frozen Constitution is implemented in full per ADR-017 (docs/adr/). Milestone A (Foundation: `GraphIdentity`, `GraphMetadata`, `GraphDelta`, `EdgeDelta`, immutability fixes), Milestone B (Platform Core: `GeometryService`, 3 Views, EntityQuery package, `DiffService`, `HistoryService`, EventBus GraphDelta), Milestone C (Platform Runtime: 5 DI Providers, `PlatformContext`, `RuleEngine`+`RuleRegistry`, 5 Capabilities, `QueryBundle`), and Milestone D (Hardening: `ToleranceProfile` with `.derive()`, traceability helpers, `constraint_engine.py` deprecation, 8 Architecture Fitness Functions) are all in place.
 
 The `src/cad_intelligence/` backend operates as an **Explainable CAD Reasoning Operating System** governed by 20 Architectural Decision Records (ADR-001…ADR-020) and 8 CI-automated Architecture Fitness Functions. The platform constitution is ADR-017 in docs/adr/ (status: **Accepted**). The recognition chain is governed by [ADR-018](adr/ADR-018-vision-first-space-recognition.md) (vision-first space recognition, adopted review-augmented), [ADR-019](adr/ADR-019-deprecate-geometry-first-room-detection.md) (geometry-first room detection demoted to a candidate generator; exit review by 2026-12-31) and [ADR-020](adr/ADR-020-plan-reading-ontology.md) (plan-reading ontology behind the reading rules).
 
@@ -406,8 +406,6 @@ Configuration is loaded from `config.py` and can be overridden via environment v
 
 ---
 
-*co-architect.context.md version: 2.5 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 2.4 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 2.3 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 2.2 — added "Agent bindings — automation-engineer" (CAD-specific rules folded out of the removed variant agent file); previous: 2.1 — updated to current 6-team structure (Design, Research, Project, Engineering, Platform Engineering + PM Orchestration)*
-
 ## Template Provenance
 
 - **Template-Version**: 0.5.3
@@ -463,4 +461,4 @@ Key rules:
 
 ---
 
-*co-architect.context.md version 2.2 — COMMON-CONTEXT zones added and variant registered in propagation-map.json variant-context domain (2026-11-01, hub-spoke Phase 1 Batch E5 promotion; previous: 2.1 six-team structure update)*
+*co-architect.context.md version: 2.6*

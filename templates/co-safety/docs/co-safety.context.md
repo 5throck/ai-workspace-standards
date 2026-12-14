@@ -290,7 +290,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 <!-- COMMON-CONTEXT:END -->
 
 ---
-*co-safety.context.md version: 1.6 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 1.5 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.4 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.3 — execution plan ends with the `automation-engineer` `/sync` row plus the PM landing verification; previous: 1.2 — PM model-ID table refreshed to current registry (claude-opus-5-5 / claude-sonnet-5-5) (2026-09-13); previous: 1.1 COMMON-CONTEXT zone added (T-20260913-002); 1.0 version footer added (2026-09-11)*
+*co-safety.context.md version: 1.7*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
 

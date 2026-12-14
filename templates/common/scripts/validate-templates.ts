@@ -1,7 +1,16 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.95.0
+ * @version 1.96.0
+ * v1.96.0 (2026-12-14, context-document current-state rule): new WARN-only
+ *          check CN-01 `context-current-state` — every context document in the
+ *          template tree (templates/common/docs/context.md and every
+ *          templates/co-<variant>/docs/*.context.md) must be current-state prose, not a
+ *          dated implementation log. helpers/context-current-state.ts v1.0.0
+ *          flags `Implementation status (`, numbered `Wave N` markers,
+ *          `post-Wave`, `YYYY-MM-DD wave`, and legacy multi-version footers
+ *          (`previous:` chain or a `— description`). `wave systems` and prose
+ *          without a number never match. WARN-first per ADR-0055; no FAIL arm.
  * v1.95.0 (2026-12-09, landing merge — PR #2515 ADR-0116 + PR #2516 ADR-0117):
  *          both v1.94.0 arms now live in this one file: VA-11
  *          `gemini-denylist-baseline` (ADR-0116) and the RDG-01 criterion
@@ -861,6 +870,7 @@ import { PLATFORM_AGENT_ADAPTERS } from "./sync-agent-mirrors.ts";
 import { loadSkillGraph, findCapabilityDivergence } from "./lib/skill-graph-compat.ts";
 import { parseSyncDetection } from "./detect-backport.ts";
 import { listFleetProjects } from "./lib/fleet.ts";
+import { findContextHistoryFindings } from "./helpers/context-current-state.ts";
 import { evaluateScaffoldPackageContract } from "./lib/package-merge.ts";
 import { parseGeneratorManifest, validateManifestAgainstRoot } from "./lib/generator-manifest.ts";
 import {
@@ -2825,6 +2835,57 @@ function checkContextSync(variant: string): void {
     );
   } else {
     pass(`${variant}/docs/context.md has all ${expectedSkills.size} skills from AGENTS.md`);
+  }
+}
+
+// Check CN-01: context-document current-state rule (WARN-first, ADR-0055).
+// Context files are current-state documents. Dated implementation logs, numbered
+// "Wave N" markers, post-Wave notes, dated wave markers, and multi-version footers
+// belong in memory/YYYY-MM-DD.md or CHANGELOG.md. Detection is the pure
+// helpers/context-current-state.ts; this arm never FAILs.
+function checkContextCurrentState(): void {
+  if (!JSON_MODE) console.log("\n=== Check CN-01: context-document current-state rule ===");
+  const targets: { variant: string; path: string }[] = [];
+
+  const commonContextMd = join(TEMPLATES_DIR, "common", "docs", "context.md");
+  if (existsSync(commonContextMd)) targets.push({ variant: "common", path: commonContextMd });
+
+  if (existsSync(TEMPLATES_DIR)) {
+    for (const entry of readdirSync(TEMPLATES_DIR, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.startsWith("co-")) continue;
+      if (isTransientTestFixture(entry.name)) continue;
+      const docsDir = join(TEMPLATES_DIR, entry.name, "docs");
+      if (!existsSync(docsDir)) continue;
+      for (const file of readdirSync(docsDir)) {
+        if (!file.endsWith(".context.md")) continue;
+        targets.push({ variant: entry.name, path: join(docsDir, file) });
+      }
+    }
+  }
+
+  let findings = 0;
+  for (const target of targets) {
+    let content: string;
+    try {
+      content = readFileSync(target.path, "utf-8");
+    } catch {
+      continue;
+    }
+    // The helper emits complete WARN strings; warn() applies the [WARN] label,
+    // so strip the helper's prefix to avoid a doubled marker.
+    for (const finding of findContextHistoryFindings(content, relative(ROOT, target.path))) {
+      warn(
+        target.variant,
+        "context-current-state",
+        finding.replace(/^\[WARN\]\s*/, ""),
+        "Move dated history to memory/YYYY-MM-DD.md or CHANGELOG.md; keep only current-state prose",
+      );
+      findings++;
+    }
+  }
+
+  if (findings === 0) {
+    pass(`context-current-state: ${targets.length} context file(s) carry current-state prose only`);
   }
 }
 
@@ -9965,6 +10026,7 @@ function main(): number {
   checkHookCommandTargets(); // U-20261112-013: hook command targets exist in the effective template tree (fail-on-missing)
   checkVariantIndexCoverage(manifests); // WS-12
   checkMirrorHygiene(); // R6: mirrors carry only skill dirs (spec 2026-09-25-verifier-platform-expansion-design)
+  checkContextCurrentState(); // CN-01: context documents carry current-state prose, not dated history (2026-12-14)
 
   checkCountryProfileDivergence(); // B-05: cross-variant last_verified divergence
 

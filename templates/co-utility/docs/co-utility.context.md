@@ -160,4 +160,4 @@ Key rules:
 
 ---
 
-*co-utility.context.md version 1.0 — first numbered revision. Variant overlay created with the initial co-utility template (QuickDL doctrine, 2026-11-19; `consumption: adoption-only`) and the COMMON-CONTEXT zones delivered from `templates/common/docs/context.md`. Footer added 2026-12-08 so this overlay is version-comparable with the other fifteen; the earlier unreleased revisions were not tracked in-file.*
+*co-utility.context.md version: 1.1*

@@ -627,7 +627,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 <!-- COMMON-CONTEXT:END -->
 
 ---
-*co-abap.context.md version: 1.6 — COMMON-CONTEXT zone refreshed: coding-guidelines key rules gain the single test-runner entry point and the toolchain.json SSOT (context.md 2.22); previous: 1.5 — Sensitive Content (binding) section delivered from common (ADR-0112); previous: 1.4 — Antigravity project MCP file `.agents/mcp_config.json` added (ADR-0111 PR-B); previous: 1.3 — COMMON-CONTEXT zone refreshed: Security-Sensitive Content and Incident Reporting (ADR-0110) (2026-12-02); previous: 1.2 — Data Access Rules DA-1..DA-8 restored (upstream request U-20261112-016; added 2026-10-10 at v1.1 in the source project and dropped by the 0.18.0 upgrade wave); vsp binary facts corrected to the pinned 2.60.0 install; ghost sync-mcp.ts registry row removed; migrated 2026-08-15*
+*co-abap.context.md version: 1.7*
 *Source project: co-abap*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
