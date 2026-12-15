@@ -5,8 +5,8 @@
     {
       "id": "ppt-master",
       "repo": "https://github.com/hugohe3/ppt-master",
-      "pin": "v6.11.0",
-      "commit": "f2f03da8f81bea8eec6ab680809fcf106cb20041",
+      "pin": "v7.1.0",
+      "commit": "ed319aafd559e41cf7980ef70ab84ec24f68c059",
       "install": "git clone --depth 1 --branch {pin} {repo} {dir}",
       "install_dir": "external/ppt-master",
       "consumer": "deck pipeline (scripts/deck/ppt-master-adapter.ts)",
