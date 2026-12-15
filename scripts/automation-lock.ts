@@ -1,7 +1,16 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.1.0
 // automation-lock.ts — file-based exclusivity lock for unattended local
 // automations (T-20260926-021; design docs/designs/2026-09-26-runner-lock-retry-enforcement-design.md D1).
+//
+// v1.1.0 (2026-12-15, owner-authorized Orca runner production activation;
+// DEC-20261215-01): add the long-lived `hold` subcommand. An unattended agent
+// runner cannot wrap itself in `run <name> -- <command>`, so `hold` acquires the
+// lock in its own long-lived process, verifies ownership, stays alive, re-checks
+// ownership periodically (exiting 1 without releasing another owner's lock if
+// the record changes or disappears), and releases only its own lock on
+// SIGINT/SIGTERM. `hold` never breaks stale/foreign/corrupt/held locks; it
+// accepts unified-automation (the `acquire` refusal for that name stays).
 //
 // v1.0.0 (2026-09-26): the 01:30 fleet-review and 03:00 governance-ticket
 // runners documented collision safety as prompt prose only. This script makes
@@ -15,11 +24,15 @@
 //   bun scripts/automation-lock.ts acquire <name> [--break-stale]
 //   bun scripts/automation-lock.ts release <name> [--force]
 //   bun scripts/automation-lock.ts status [name]
+//   bun scripts/automation-lock.ts run <name> --state-dir <shared-absolute-path> -- <command> [args...]
+//   bun scripts/automation-lock.ts hold <name> --state-dir <shared-absolute-path>
 //
-// Exit codes: 0 (acquired / released / reported), 1 (lock held, stale lock
-// without --break-stale, or usage error). Runners wire the empty-queue fast
-// path lock-free and call `acquire` right before batch work; a non-zero exit
-// means "defer this run, report only".
+// Exit codes: 0 (acquired / released / reported / hold released on signal),
+// 1 (lock held, stale lock without --break-stale, hold could not acquire,
+// ownership lost while holding, release failure, or usage error). Runners wire
+// the empty-queue fast path lock-free and call `acquire` right before batch
+// work; a non-zero exit means "defer this run, report only". `hold` stays alive
+// for the whole run and releases only its own lock.
 //
 // Non-goals (design D4): no cross-host advisory locking — a foreign-host
 // record is treated as stale and breakable, matching the single-operator
@@ -256,6 +269,67 @@ if (import.meta.main) {
     }
     process.exit(result);
   }
+  if (cmd === "hold") {
+    // Long-lived lock owner for agent runners that cannot wrap themselves in
+    // `run`. Fail closed: never break stale/foreign/corrupt locks; release only
+    // this process's own lock on signal.
+    const options = args.slice(1);
+    const name = options[0];
+    const stateIndex = options.indexOf("--state-dir");
+    const stateDir = stateIndex >= 0 ? options[stateIndex + 1] : undefined;
+    if (!name || !stateDir || options.length !== 3 || stateIndex !== 1) {
+      console.error("usage: bun scripts/automation-lock.ts hold <name> --state-dir <shared-absolute-path>");
+      process.exit(1);
+    }
+    if (!isAbsolute(stateDir)) {
+      console.error("lock state directory must be an absolute shared path");
+      process.exit(1);
+    }
+    const acquired = acquireLock(name, { stateDir });
+    if (!acquired.ok) process.exit(print(acquired));
+    const owner = readLock(name, { stateDir });
+    if (!owner || owner.pid !== process.pid || owner.hostname !== hostname()) {
+      console.error("unable to verify lock ownership; refusing to hold");
+      process.exit(1);
+    }
+    print(acquired);
+    const stillOwns = (): boolean => {
+      const current = readLock(name, { stateDir });
+      return (
+        current !== null &&
+        current.pid === owner.pid &&
+        current.hostname === owner.hostname &&
+        current.acquiredAt === owner.acquiredAt
+      );
+    };
+    let exiting = false;
+    const releaseOwnLock = (): never => {
+      if (exiting) process.exit(1);
+      exiting = true;
+      if (!stillOwns()) {
+        console.error("lock ownership changed; refusing to release another owner's lock");
+        process.exit(1);
+      }
+      const released = releaseLock(name, { stateDir });
+      if (!released.ok) {
+        console.error(`lock release failed: ${released.message}`);
+        process.exit(1);
+      }
+      process.exit(print(released));
+    };
+    for (const signal of ["SIGINT", "SIGTERM"] as const) {
+      process.on(signal, () => {
+        releaseOwnLock();
+      });
+    }
+    setInterval(() => {
+      if (!stillOwns()) {
+        console.error("lock ownership lost (record changed or disappeared); exiting without releasing");
+        process.exit(1);
+      }
+    }, 2000);
+    await new Promise<never>(() => {});
+  }
   const name = args.find((a) => !a.startsWith("--") && a !== cmd);
   const breakStale = args.includes("--break-stale");
   const force = args.includes("--force");
@@ -290,6 +364,8 @@ if (import.meta.main) {
     }
     process.exit(code);
   }
-  console.error("usage: bun scripts/automation-lock.ts <acquire|release|status> [name] [--break-stale|--force]");
+  console.error(
+    "usage: bun scripts/automation-lock.ts <acquire|release|status|run|hold> [name] [--break-stale|--force]",
+  );
   process.exit(1);
 }
