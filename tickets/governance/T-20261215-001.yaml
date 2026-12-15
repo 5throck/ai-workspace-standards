@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: T-20261215-001
+kind: manual
+title: 'Workspace root .claude/settings.json TaskCompleted hook command still uses cwd-relative bun scripts/audit.ts after PR #2607'
+priority: normal
+description: 'Location: workspace root (L0). Current state on origin/main after PR #2607 (U-20261215-003): all scripts/hooks/* commands in .claude/settings.json and .gemini/settings.json use the quoted ${CLAUDE_PROJECT_DIR:-.} form. One hook command remains cwd-relative: TaskCompleted runs bun scripts/audit.ts in .claude/settings.json, so it fails with Module not found from a worktree or subdirectory. Also .claude/settings.json registers post-write-lifecycle-check.ts on both PostToolUse (Write|Edit) and TeammateIdle; these are distinct events (no same-event duplicate registration) - confirm both are intended. Expected: TaskCompleted uses bun "${CLAUDE_PROJECT_DIR:-.}/scripts/audit.ts". Repro: read .claude/settings.json; invoke bun scripts/audit.ts from a directory other than the repository root.'
+status: backlog
+attempts: 0
+created_at: 2026-12-15T19:23:27.023+09:00
+history:
+  - at: 2026-12-15T19:23:27.023+09:00
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:dff0f8aab45d1bfe63a1b00c348c23a5094c9f4e359358378269461ed311d047
