@@ -1,4 +1,6 @@
-// @version 1.2.0
+// @version 1.2.1
+// v1.2.1 (2026-12-15, U-20261215-002): biome strict-profile compliance — format,
+// import order, no non-null assertions, template literal.
 // Guards the handbook mobile sidebar drawer (SIDEBAR-DRAWER v1) contract:
 // CSS block, page templates, sidebar-toggle.js, and the "every var() is defined"
 // invariant that a past undefined-token bug (--line-height) violated.
@@ -6,7 +8,7 @@
 // Paths resolve ../../skills/handbook from both templates/common/scripts/tests
 // and a delivered project's scripts/tests.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -61,15 +63,18 @@ describe("handbook-components.css — mobile drawer block", () => {
     const block = mediaBlock(css, "@media (max-width: 900px)");
     const strip = block.match(/html\.sidebar-js body::before\s*\{([^}]*)\}/);
     expect(strip).not.toBeNull();
-    expect(strip![1]).toContain("position: fixed");
-    expect(strip![1]).toMatch(/z-index:\s*140;/);
-    expect(strip![1]).toContain("var(--bg)");
+    const stripBody = strip?.[1] ?? "";
+    expect(stripBody).toContain("position: fixed");
+    expect(stripBody).toMatch(/z-index:\s*140;/);
+    expect(stripBody).toContain("var(--bg)");
     expect(mediaBlock(css, "@media print")).toContain("html.sidebar-js body::before");
   });
 
   test("640px block lets long values wrap inside .version-box/.variant-list instead of being clipped", () => {
     const block = mediaBlock(css, "@media (max-width: 640px)");
-    expect(block).toMatch(/\.version-box,\s*\.variant-list\s*\{\s*grid-template-columns:\s*fit-content\(45%\)\s*minmax\(0,\s*1fr\);/);
+    expect(block).toMatch(
+      /\.version-box,\s*\.variant-list\s*\{\s*grid-template-columns:\s*fit-content\(45%\)\s*minmax\(0,\s*1fr\);/,
+    );
     expect(block).toMatch(/\.vvalue,\s*\.variant-row > \*\s*\{\s*min-width:\s*0;\s*overflow-wrap:\s*anywhere;/);
   });
 
@@ -126,7 +131,7 @@ describe("page templates", () => {
 
     if (isSidebar) {
       test(`${f}: sidebar page loads sidebar-toggle.js in <head> after the components CSS, without defer`, () => {
-        const head = html.match(/<head[\s>][\s\S]*?<\/head>/i)![0];
+        const head = html.match(/<head[\s>][\s\S]*?<\/head>/i)?.[0] ?? "";
         expect(head).toMatch(
           /handbook-components\.css">\s*<script src="(?:\.\.\/)*assets\/sidebar-toggle\.js"><\/script>/,
         );
@@ -183,7 +188,8 @@ describe("migrate-sidebar-drawer.ts", () => {
   const SCRIPT = resolve(import.meta.dir, "..", "handbook", "migrate-sidebar-drawer.ts");
   let docs: string;
 
-  const PAGE = (head: string) => `<!DOCTYPE html>\n<html lang="ko">\n<head>\n  <meta charset="UTF-8">\n${head}</head>\n<body>\n<div class="layout">\n<nav></nav>\n<main></main>\n</div>\n</body>\n</html>\n`;
+  const PAGE = (head: string) =>
+    `<!DOCTYPE html>\n<html lang="ko">\n<head>\n  <meta charset="UTF-8">\n${head}</head>\n<body>\n<div class="layout">\n<nav></nav>\n<main></main>\n</div>\n</body>\n</html>\n`;
   const LINK = '  <link rel="stylesheet" href="assets/css/handbook-components.css">\n';
 
   function run(...extra: string[]) {
@@ -198,7 +204,10 @@ describe("migrate-sidebar-drawer.ts", () => {
     writeFileSync(join(docs, "a.html"), PAGE(LINK));
     writeFileSync(join(docs, "ch01", "b.html"), PAGE(LINK.replace("assets/", "../assets/")));
     writeFileSync(join(docs, "ch01", "crlf.html"), PAGE(LINK.replace("assets/", "../assets/")).replace(/\n/g, "\r\n"));
-    writeFileSync(join(docs, "index.html"), "<html lang=\"ko\"><head>" + LINK + "</head><body><div class=\"wrap\"></div></body></html>\n");
+    writeFileSync(
+      join(docs, "index.html"),
+      `<html lang="ko"><head>${LINK}</head><body><div class="wrap"></div></body></html>\n`,
+    );
   });
 
   afterEach(() => {
@@ -231,7 +240,9 @@ describe("migrate-sidebar-drawer.ts", () => {
     const second = run();
     expect(second.exitCode).toBe(0);
     expect(second.stdout.toString()).toContain("0 page(s) changed");
-    expect(["a.html", "ch01/b.html", "ch01/crlf.html"].map((f) => readFileSync(join(docs, f), "utf-8"))).toEqual(snapshot);
+    expect(["a.html", "ch01/b.html", "ch01/crlf.html"].map((f) => readFileSync(join(docs, f), "utf-8"))).toEqual(
+      snapshot,
+    );
     expect(run("--check").exitCode).toBe(0);
     expect(existsSync(join(docs, "assets", "sidebar-toggle.js"))).toBe(true);
   });

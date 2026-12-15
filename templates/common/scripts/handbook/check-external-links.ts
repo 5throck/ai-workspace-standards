@@ -1,7 +1,13 @@
 #!/usr/bin/env bun
+
 // scripts/handbook/check-external-links.ts
 // L4 — External link validation for handbook HTML files.
-// @version 1.3.3
+// @version 1.3.4
+// v1.3.4 (2026-12-15, U-20261215-002): biome strict-profile compliance — the
+//   control-character strip uses the Unicode Cc property class (/\\p{Cc}/gu)
+//   instead of a regex literal with explicit control escapes, so delivered
+//   projects pass the template's recommended-preset biome check without a
+//   project-local override.
 // v1.3.2 (2026-12-14, T-20261213-001): the transport is now selected per request
 //   from the URL being fetched (transportFor), so a redirect that crosses
 //   http<->https no longer keeps the first hop's Node module. Failures carry a
@@ -22,11 +28,11 @@
 //   bun run scripts/check-external-links.ts --docs-dir docs
 // Exit code 0 if no broken links, 1 otherwise.
 
-import { findAllHtmlFiles, readFile, getDocsDir, configureDocsDir } from "./nav-utils.ts";
-import { relative } from "node:path";
 import http from "node:http";
 import https from "node:https";
+import { relative } from "node:path";
 import { URL } from "node:url";
+import { configureDocsDir, findAllHtmlFiles, getDocsDir, readFile } from "./nav-utils.ts";
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -123,8 +129,7 @@ export function sanitizeNetworkError(err: unknown): string {
           ? err
           : "unknown error";
   const cleaned = raw
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\p{Cc}/gu, " ")
     .replace(/https?:\/\/[^\s]+/gi, "<url>")
     .replace(/\s+/g, " ")
     .trim();

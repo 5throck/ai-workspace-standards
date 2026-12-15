@@ -225,7 +225,7 @@ Their absence from the table is policy-consistent, not an oversight.
 | `handbook/build-search-index.ts` | L0 | 1.0.0 | active | — | — | common | — |
 | `handbook/check-a11y.ts` | L0 | 1.0.1 | active | — | — | common | — |
 | `handbook/check-authoring.ts` | L0 | 1.4.0 | active | — | — | common | — |
-| `handbook/check-external-links.ts` | L0 | 1.3.3 | active | — | — | common | — |
+| `handbook/check-external-links.ts` | L0 | 1.3.4 | active | — | — | common | — |
 | `handbook/check-generated-content.ts` | L0 | 1.0.1 | active | — | — | common | — |
 | `handbook/check-i18n-parity.ts` | L0 | 1.0.1 | active | — | — | common | — |
 | `handbook/check-labels.ts` | L0 | 1.0.0 | active | — | — | common | — |
@@ -247,9 +247,9 @@ Their absence from the table is policy-consistent, not an oversight.
 | `handbook/validate-handbook.ts` | L0 | 1.1.0 | active | — | — | common | — |
 | `handbook/validate-nav.ts` | L0 | 1.0.0 | active | — | — | common | — |
 | `tests/apply-handbook-theme.test.ts` | L0 | 1.1.0 | active | — | — | common | — |
-| `tests/check-structure.test.ts` | L0 | 1.1.0 | active | — | — | common | — |
+| `tests/check-structure.test.ts` | L0 | 1.1.1 | active | — | — | common | — |
 | `tests/deploy-readme-patch.test.ts` | L0 | 1.0.2 | active | — | — | common | — |
-| `tests/handbook-mobile-drawer.test.ts` | L0 | 1.2.0 | active | — | — | common | — |
+| `tests/handbook-mobile-drawer.test.ts` | L0 | 1.2.1 | active | — | — | common | — |
 | `translate-readme.ts` | L0 | 1.0.0 | active | —| —| L0+L1 | —|
 | `delegate.ts` | L0+L1 | 1.2.0 | active | v1.2.0 (2026-12-06, Windows CI): check 3 compares canonical paths (`realpathSync.native` first, `realpathSync` fallback, win32 case-fold) so an 8.3 short-name or drive-letter-cased `--root` no longer refuses a legitimate root; exact-root semantics unchanged. Prior: v1.1.0 (2026-12-06, spec docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md §4.8): approval-verify passthrough — the project is stamped from the shim and a disagreeing --project is refused with exit 2. Prior: v1.0.0 (2026-12-06): spoke-side delegation shim. v1.0.0 (2026-12-06, spec docs/designs/2026-12-06-spoke-delegation-improvement-gate-design.md §2.4): spoke-side delegation shim — three fail-closed root checks on realpath, requester stamped from its own location, refuses a set TICKET_WORKSPACE_ROOT, and execs the root ticket.ts create / change-request / status. Delivered to projects (the design's L0+L1+L2 vocabulary maps to this registry's L0+L1). | — | L0+L1 | — |
 | `typecheck.ts` | L0 | 1.2.0 | active | v1.2.0 (2026-10-07, U-20261006-004): the context skip prints a [SKIP]-prefixed line instead of a plain banner — a self-skipped gate never reads as a pass in battery output; exit code unchanged (a skip is not a failure). Prior: v1.1.1 tsc/tsconfig hardening | —| L0+L1 | —|
