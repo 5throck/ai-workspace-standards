@@ -3,14 +3,24 @@ id: U-20261215-002
 kind: manual
 title: Upstream request from co-newbiz
 priority: normal
-status: waiting
+status: done
 attempts: 0
-created_at: 2026-12-15T14:58:41.040+09:00
+created_at: '2026-12-15T14:58:41.040+09:00'
 history:
-  - at: 2026-12-15T14:58:41.040+09:00
+  - at: '2026-12-15T14:58:41.040+09:00'
     from: null
     to: waiting
-result: null
+  - at: '2026-12-15T17:48:45.816+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-15T17:48:45.816+09:00'
+    from: review
+    to: done
+result: >-
+  Template-common handbook scripts now pass the strict biome profile with no
+  override: check-external-links.ts v1.3.4 uses /\p{Cc}/gu,
+  check-structure.test.ts v1.1.1 and handbook-mobile-drawer.test.ts v1.2.1 are
+  format/import/lint clean.
 error: null
 fingerprint: sha256:062a4bb39267826ff192a7a80d8b6e8583c3ad904c647b5262fcc1ff57d95248
 upstream:
@@ -20,13 +30,37 @@ upstream:
   source: project/co-newbiz
   trust: untrusted
   suspected_layer: L1
-  symptom: 'Delivered files fail biome under the template''s strict profile (recommended rules plus formatter: indentWidth 2, lineWidth 120, double quotes, semicolons). scripts/handbook/check-external-links.ts line 127 contains the regex /[\u0000-\u001f\u007f]/g and trips lint/suspicious/noControlCharactersInRegex twice (127:16 and 127:23); co-newbiz added the file to an override in biome.json to silence it. scripts/tests/check-structure.test.ts and scripts/tests/handbook-mobile-drawer.test.ts are not formatted to the strict profile. handbook-mobile-drawer.test.ts also trips lint/style/noNonNullAssertion (lines 64-66 and 129) and lint/style/useTemplate (line 201). Expected: delivered files pass biome check and format under the template''s own strict profile without project-local overrides.'
+  symptom: >-
+    Delivered files fail biome under the template's strict profile (recommended
+    rules plus formatter: indentWidth 2, lineWidth 120, double quotes,
+    semicolons). scripts/handbook/check-external-links.ts line 127 contains the
+    regex /[\u0000-\u001f\u007f]/g and trips
+    lint/suspicious/noControlCharactersInRegex twice (127:16 and 127:23);
+    co-newbiz added the file to an override in biome.json to silence it.
+    scripts/tests/check-structure.test.ts and
+    scripts/tests/handbook-mobile-drawer.test.ts are not formatted to the strict
+    profile. handbook-mobile-drawer.test.ts also trips
+    lint/style/noNonNullAssertion (lines 64-66 and 129) and
+    lint/style/useTemplate (line 201). Expected: delivered files pass biome
+    check and format under the template's own strict profile without
+    project-local overrides.
   affected_paths:
     - scripts/handbook/check-external-links.ts
     - scripts/tests/check-structure.test.ts
     - scripts/tests/handbook-mobile-drawer.test.ts
   identity_source: cwd
-  repro: '1. Copy the three template files from templates/common into a fresh directory with the delivered biome.json rules (recommended preset, formatter lineWidth 120) and no override list. 2. Run `biome check .`: check-external-links.ts reports 2 lint/suspicious/noControlCharactersInRegex errors at 127:16 and 127:23; check-structure.test.ts and handbook-mobile-drawer.test.ts report format errors; handbook-mobile-drawer.test.ts also reports lint/style/noNonNullAssertion warnings at 64:12, 65:12, 66:12, 129:22 and a lint/style/useTemplate error at 201:45. 3. The project masked the first defect by adding scripts/handbook/check-external-links.ts to the linter override includes in biome.json with noControlCharactersInRegex set to off.'
+  repro: >-
+    1. Copy the three template files from templates/common into a fresh
+    directory with the delivered biome.json rules (recommended preset, formatter
+    lineWidth 120) and no override list. 2. Run `biome check .`:
+    check-external-links.ts reports 2 lint/suspicious/noControlCharactersInRegex
+    errors at 127:16 and 127:23; check-structure.test.ts and
+    handbook-mobile-drawer.test.ts report format errors;
+    handbook-mobile-drawer.test.ts also reports lint/style/noNonNullAssertion
+    warnings at 64:12, 65:12, 66:12, 129:22 and a lint/style/useTemplate error
+    at 201:45. 3. The project masked the first defect by adding
+    scripts/handbook/check-external-links.ts to the linter override includes in
+    biome.json with noControlCharactersInRegex set to off.
   triage: ready
   flagged: false
   triage_reasons:
@@ -36,4 +70,18 @@ upstream:
   dedupe_key: 466e9e78a88347c5cd3acd028ea83ac34f5e4155c688c8526ced93fe3a414ee0
   duplicates:
     - project: co-newbiz
-      at: 2026-12-15T14:58:41.040+09:00
+      at: '2026-12-15T14:58:41.040+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2601
+    template_version: unreleased
+    summary: >-
+      Template-common handbook scripts now pass the strict biome profile with no
+      override: check-external-links.ts v1.3.4 uses /\p{Cc}/gu,
+      check-structure.test.ts v1.1.1 and handbook-mobile-drawer.test.ts v1.2.1
+      are format/import/lint clean.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2601
