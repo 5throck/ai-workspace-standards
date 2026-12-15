@@ -6,8 +6,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   GENERATED_MARKER,
+  applyVariantNotes,
   evaluateSlr,
   groupSlrFindings,
+  injectVariantNotes,
   mapTree,
   parseEnforcementFlag,
   planTemplateRecords,
@@ -66,6 +68,35 @@ describe("SLR rules", () => {
     files[p] = files[p] + "tampered\n";
     const f = evaluateSlr(mapTree(files), {}).findings.filter((x) => x.rule === "parity");
     expect(f.map((x) => x.path)).toEqual([p]);
+  });
+
+  test("parity: a well-formed variant-notes block is preserved and PASSes (T-20261214-005)", () => {
+    const files = published();
+    const p = "templates/co-a/docs/lifecycle/skills/own.md";
+    const block = "<!-- variant-notes:start -->\nVariant delivery note.\n<!-- variant-notes:end -->";
+    files[p] = injectVariantNotes(files[p], block);
+    expect(evaluateSlr(mapTree(files), {}).findings).toEqual([]);
+  });
+
+  test("parity: a malformed variant-notes block reports the generator warning wording", () => {
+    const files = published();
+    const p = "templates/co-a/docs/lifecycle/skills/own.md";
+    files[p] = injectVariantNotes(files[p], "<!-- variant-notes:start -->\nunclosed note");
+    const f = evaluateSlr(mapTree(files), {}).findings.filter((x) => x.rule === "parity");
+    expect(f).toHaveLength(1);
+    expect(f[0].path).toBe(p);
+    expect(f[0].message).toContain("variant-notes block start marker without an end marker");
+    expect(f[0].message).toContain("dropped — fix the markers and re-run");
+  });
+
+  test("applyVariantNotes returns malformed-block warnings and injects well-formed blocks into the plan", () => {
+    const files = published();
+    const p = "templates/co-a/docs/lifecycle/skills/own.md";
+    const block = "<!-- variant-notes:start -->\nVariant delivery note.\n<!-- variant-notes:end -->";
+    files[p] = injectVariantNotes(files[p], block);
+    const plan = planTemplateRecords(mapTree(files), {});
+    expect(applyVariantNotes(mapTree(files), plan)).toEqual([]);
+    expect(plan.records.find((r) => r.path === p)?.content).toContain(block);
   });
 
   test("parity: a record that lost the marker is hand-owned and not compared", () => {
