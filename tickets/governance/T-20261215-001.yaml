@@ -1,36 +1,16 @@
 schemaVersion: 1
 id: T-20261215-001
 kind: manual
-title: >-
-  Workspace root hook settings use cwd-relative paths; .claude/settings.json
-  repeats post-write-lifecycle-check.ts on PostToolUse and TeammateIdle
+title: 'Workspace root .claude/settings.json TaskCompleted hook command still uses cwd-relative bun scripts/audit.ts after PR #2607'
 priority: normal
-description: >-
-  Location: workspace root (L0). Symptom: every bun hook command in
-  .claude/settings.json (9 of 11 command entries: delete-guard.ts --mode ask,
-  orca-model-gate.ts, gateguard-fact-force.ts --mode ask, agent-model-gate.ts,
-  pm-dispatch-gate.ts, post-write-lifecycle-check.ts, audit.ts,
-  pm-role-bootstrap.ts) and .gemini/settings.json (5 of 6: delete-guard.ts
-  --platform gemini, gateguard-fact-force.ts --platform gemini,
-  pm-dispatch-gate.ts, pm-role-bootstrap.ts, post-write-lifecycle-check.ts
-  --platform gemini) uses a cwd-relative path (bun scripts/hooks/<file>.ts);
-  only the trail SessionStart hook uses ${CLAUDE_PROJECT_DIR:-.}. A hook invoked
-  from a worktree or subdirectory fails with Module not found. Also
-  .claude/settings.json registers bun
-  scripts/hooks/post-write-lifecycle-check.ts on both PostToolUse (Write|Edit)
-  and TeammateIdle; these are different events, no same-event duplicate
-  registration exists, confirm whether both events are intended. Expected: every
-  hook command uses bun "${CLAUDE_PROJECT_DIR:-.}/scripts/..." with arguments
-  preserved. Repro: read .claude/settings.json and .gemini/settings.json; from
-  any directory other than the repo root invoke bun
-  scripts/hooks/delete-guard.ts.
+description: 'Location: workspace root (L0). Current state on origin/main after PR #2607 (U-20261215-003): all scripts/hooks/* commands in .claude/settings.json and .gemini/settings.json use the quoted ${CLAUDE_PROJECT_DIR:-.} form. One hook command remains cwd-relative: TaskCompleted runs bun scripts/audit.ts in .claude/settings.json, so it fails with Module not found from a worktree or subdirectory. Also .claude/settings.json registers post-write-lifecycle-check.ts on both PostToolUse (Write|Edit) and TeammateIdle; these are distinct events (no same-event duplicate registration) - confirm both are intended. Expected: TaskCompleted uses bun "${CLAUDE_PROJECT_DIR:-.}/scripts/audit.ts". Repro: read .claude/settings.json; invoke bun scripts/audit.ts from a directory other than the repository root.'
 status: backlog
 attempts: 0
-created_at: '2026-12-15T19:23:27.023+09:00'
+created_at: 2026-12-15T19:23:27.023+09:00
 history:
-  - at: '2026-12-15T19:23:27.023+09:00'
+  - at: 2026-12-15T19:23:27.023+09:00
     from: null
     to: backlog
 result: null
 error: null
-fingerprint: sha256:fa4a6944367d857e73626fa6d81e77dc9c86eed934fce3421974d2e10171625d
+fingerprint: sha256:dff0f8aab45d1bfe63a1b00c348c23a5094c9f4e359358378269461ed311d047
