@@ -101,6 +101,47 @@ inside the template that delivers it. No project-only identifiers, engagement
 inputs, or findings are carried over. The earlier scope decision (co-consult
 L2, not common) and the owner mapping (strategy-analyst) are unchanged.
 
+## Amendment (2026-12-15): cached-value provenance reporting
+
+The step 6 `- **Cached values**:` bullet now requires the agent to report when
+cached values came from the `openpyxl` fallback and which figures were not
+independently recalculated.
+
+**Why.** When LibreOffice (`soffice`) is unavailable, the bullet tells the agent
+to replicate formulas in plain Python and inject cached `<v>` values into the
+sheet XML. The fallback's verification reloads the workbook with
+`data_only=True` and checks that summary cells are non-empty — a rendering
+check, not an arithmetic validation. The step did not require reporting the
+fallback, so cached values could read as if LibreOffice had recalculated them.
+The accepted risk recorded in the 2026-12-14 amendment and `## Open risks` is
+not reversed; only the disclosure duty is made explicit.
+
+**Decision.** Add exactly one sentence to the step 6 `- **Cached values**:`
+bullet, immediately after the existing "Verify by reloading with
+`data_only=True` that summary cells are non-empty." sentence:
+
+> Using this fallback is not equivalent to a LibreOffice recalculation: the
+> `data_only=True` check shows the cells are populated, not that the arithmetic
+> is right. When you use the fallback, state in the report that cached values
+> came from the fallback and which figures were not independently recalculated.
+
+**Version.** Template skill frontmatter `version: 2.2.1` → `2.2.2` (content
+change ≥ patch per skill-lifecycle-manager §6.6) and `last_reviewed:
+2026-12-04` → `2026-12-15`.
+
+**Scope.** Canonical
+`templates/co-consult/skills/investment-feasibility-review/SKILL.md` plus the
+five platform mirrors (`.claude`, `.gemini`, `.agents`, `.codex`, `.hermes`);
+registry rows in `templates/co-consult/skills/SKILLS.md` and
+`skills/SKILLS.md`; template lifecycle history row in
+`docs/lifecycle/templates/co-consult.md`; derived skill graph and
+`VERSION_MANIFEST` regenerated in the implementation row.
+
+**What is unchanged.** `Projects/co-consult/skills/investment-feasibility-review/SKILL.md`
+stays at 2.2.1: the template is the delivery canonical copy and the next
+project upgrade delivers 2.2.2. The accepted risk entry in `## Open risks`
+stands.
+
 ## Alternatives and trade-offs
 
 | Option | Benefit | Cost | Decision |
