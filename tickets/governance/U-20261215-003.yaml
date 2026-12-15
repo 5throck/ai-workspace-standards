@@ -1,0 +1,86 @@
+schemaVersion: 1
+id: U-20261215-003
+kind: manual
+title: Upstream request from co-newbiz
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-15T18:01:25.586+09:00'
+history:
+  - at: '2026-12-15T18:01:25.586+09:00'
+    from: null
+    to: waiting
+  - at: '2026-12-15T19:23:32.630+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-15T19:23:32.630+09:00'
+    from: review
+    to: done
+result: >-
+  All workspace root and template hook commands now use the project-root form
+  bun "${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/<file>.ts" with arguments
+  preserved (36 settings files, 234 commands; root + templates/common + all
+  templates/co-*). When CLAUDE_PROJECT_DIR is unset the fallback to dot
+  preserves prior behavior. Existing project copies receive the template form on
+  upgrade; removing the already-duplicated relative entries in the project copy
+  is project-side cleanup.
+error: null
+fingerprint: sha256:0fa5274fbc288ecb9d8dfe669748aa58493bc90b397086f22fcb1793fc3d2b60
+upstream:
+  project: co-newbiz
+  variant: co-newbiz
+  template_version: 0.34.0
+  source: project/co-newbiz
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    templates/common/.claude/settings.json and
+    templates/common/.gemini/settings.json register every hook with a
+    cwd-relative path (bun scripts/hooks/<file>.ts). When the agent host invokes
+    a hook from a working directory other than the project root (a worktree, a
+    subdirectory, or after cd), the command fails with Module not found
+    "scripts/hooks/<file>.ts". Expected: every hook command resolves through the
+    project root (bun "${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/<file>.ts"), with
+    arguments such as --mode ask or --platform gemini preserved. Because the
+    template form is relative, the project copy also accumulated both a relative
+    and a project-dir entry for the same hook (18 entries where the template has
+    11), so each gate fires twice.
+  affected_paths:
+    - .claude/settings.json
+    - .gemini/settings.json
+  identity_source: cwd
+  repro: >-
+    1. Read templates/common/.claude/settings.json and
+    templates/common/.gemini/settings.json: every hook command starts with a
+    relative scripts/hooks path. 2. From a directory other than the repository
+    root, invoke a hook command with the relative path: bun reports Module not
+    found for scripts/hooks/delete-guard.ts and
+    scripts/hooks/orca-model-gate.ts. 3. Observe a project copy carrying
+    duplicate hook entries for the same hook (one relative, one project-dir
+    form), so one PreToolUse event triggers the same gate twice.
+  triage: ready
+  flagged: false
+  triage_reasons:
+    - info:in_last_delivery .claude/settings.json=true
+    - info:in_last_delivery .gemini/settings.json=true
+  dedupe_key: 9591c6bc533a49108ce3502f75620402bfb36315ec23607f17cc713f5937832d
+  duplicates:
+    - project: co-newbiz
+      at: '2026-12-15T18:01:25.586+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2607
+    template_version: unreleased
+    summary: >-
+      All workspace root and template hook commands now use the project-root
+      form bun "${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/<file>.ts" with arguments
+      preserved (36 settings files, 234 commands; root + templates/common + all
+      templates/co-*). When CLAUDE_PROJECT_DIR is unset the fallback to dot
+      preserves prior behavior. Existing project copies receive the template
+      form on upgrade; removing the already-duplicated relative entries in the
+      project copy is project-side cleanup.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2607
