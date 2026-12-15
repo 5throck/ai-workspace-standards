@@ -697,6 +697,8 @@ function makeTicketCli(): string {
     // helpers/ticket-drift.ts v1.3.0 imports the git redirection env sanitizer
     // (L0+L1 delivered alongside it), so the fixture closure must carry it too.
     'git-env.ts',
+    // ticket.ts v1.32.0 imports the delivery-parity gate for resolve --outcome fixed.
+    'delivery-parity.ts',
   ]) {
     cpSync(join(REPO_ROOT, 'scripts', 'lib', file), join(root, 'scripts', 'lib', file));
   }
