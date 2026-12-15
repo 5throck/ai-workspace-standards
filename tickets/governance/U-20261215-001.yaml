@@ -3,14 +3,27 @@ id: U-20261215-001
 kind: manual
 title: Upstream request from co-newbiz
 priority: normal
-status: waiting
+status: done
 attempts: 0
-created_at: 2026-12-15T14:58:41.025+09:00
+created_at: '2026-12-15T14:58:41.025+09:00'
 history:
-  - at: 2026-12-15T14:58:41.025+09:00
+  - at: '2026-12-15T14:58:41.025+09:00'
     from: null
     to: waiting
-result: null
+  - at: '2026-12-15T17:58:28.293+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-15T17:58:28.293+09:00'
+    from: review
+    to: done
+result: >-
+  Owner decision (option 2): the workspace/template auto-merge policy stays the
+  design of record (docs/designs/2026-12-12-fleet-auto-merge-design.md: arm
+  auto-merge on non-draft same-repository PRs subject to the protected-path
+  guard). co-newbiz's automerge-label opt-in contract (project DEC-20261213-01)
+  remains project-local; template .github/workflows/auto-merge.yml is not
+  switching to label opt-in. Escalate separately if the upgrade overwrite of a
+  project-authored workflow copy recurs.
 error: null
 fingerprint: sha256:d203f6b804ecc4115defaff18809a3401b26a70aebfc33c5522521c6ff4c5096
 upstream:
@@ -20,11 +33,33 @@ upstream:
   source: project/co-newbiz
   trust: untrusted
   suspected_layer: L1
-  symptom: 'The template copy of .github/workflows/auto-merge.yml arms GitHub native auto-merge on every non-draft same-repository pull request; its own header states it arms auto-merge on same-repository pull requests and it has no label condition. In co-newbiz a pull request was merged by app/github-actions with no human decision, and the project changed its copy to an explicit opt-in contract: trigger also on labeled/unlabeled, arm only when the pull request carries the `automerge` label, and run the workflow''s disable-auto step (`--disable-auto`) whenever the label is absent (project DEC-20261213-01, PR #1134). During upgrade-project the tree-sync tried to overwrite the project''s newer workflow with the older template copy, evicting 36 project-authored lines. Expected: the template adopts the label opt-in contract, or upgrade does not overwrite a project-authored workflow copy.'
+  symptom: >-
+    The template copy of .github/workflows/auto-merge.yml arms GitHub native
+    auto-merge on every non-draft same-repository pull request; its own header
+    states it arms auto-merge on same-repository pull requests and it has no
+    label condition. In co-newbiz a pull request was merged by
+    app/github-actions with no human decision, and the project changed its copy
+    to an explicit opt-in contract: trigger also on labeled/unlabeled, arm only
+    when the pull request carries the `automerge` label, and run the workflow's
+    disable-auto step (`--disable-auto`) whenever the label is absent (project
+    DEC-20261213-01, PR #1134). During upgrade-project the tree-sync tried to
+    overwrite the project's newer workflow with the older template copy,
+    evicting 36 project-authored lines. Expected: the template adopts the label
+    opt-in contract, or upgrade does not overwrite a project-authored workflow
+    copy.
   affected_paths:
     - .github/workflows/auto-merge.yml
   identity_source: cwd
-  repro: '1. Compare templates/common/.github/workflows/auto-merge.yml with Projects/co-newbiz/.github/workflows/auto-merge.yml: the template enables auto-merge on every non-draft same-repository PR with no label condition; the project copy gates on the `automerge` label and runs the auto-merge disable step when the label is absent. 2. Run upgrade-project on a project whose copy carries the label opt-in contract: the dry-run decision log shows the template file would overwrite the project copy (36 project-authored lines). 3. Incident record: project docs/decisions/DEC-20261213-01.md (PR #1133 merged by app/github-actions at 2026-12-12T17:27:40Z).'
+  repro: >-
+    1. Compare templates/common/.github/workflows/auto-merge.yml with
+    Projects/co-newbiz/.github/workflows/auto-merge.yml: the template enables
+    auto-merge on every non-draft same-repository PR with no label condition;
+    the project copy gates on the `automerge` label and runs the auto-merge
+    disable step when the label is absent. 2. Run upgrade-project on a project
+    whose copy carries the label opt-in contract: the dry-run decision log shows
+    the template file would overwrite the project copy (36 project-authored
+    lines). 3. Incident record: project docs/decisions/DEC-20261213-01.md (PR
+    #1133 merged by app/github-actions at 2026-12-12T17:27:40Z).
   triage: ready
   flagged: false
   triage_reasons:
@@ -32,4 +67,18 @@ upstream:
   dedupe_key: 2a09774363a1c0b7e959d48bcef3b3ffa3744a0451498477ce521cde9238a54c
   duplicates:
     - project: co-newbiz
-      at: 2026-12-15T14:58:41.025+09:00
+      at: '2026-12-15T14:58:41.025+09:00'
+  resolution:
+    outcome: local-only
+    template_version: unreleased
+    summary: >-
+      Owner decision (option 2): the workspace/template auto-merge policy stays
+      the design of record (docs/designs/2026-12-12-fleet-auto-merge-design.md:
+      arm auto-merge on non-draft same-repository PRs subject to the
+      protected-path guard). co-newbiz's automerge-label opt-in contract
+      (project DEC-20261213-01) remains project-local; template
+      .github/workflows/auto-merge.yml is not switching to label opt-in.
+      Escalate separately if the upgrade overwrite of a project-authored
+      workflow copy recurs.
+evidence:
+  - upstream resolution --outcome local-only → resolution recorded
