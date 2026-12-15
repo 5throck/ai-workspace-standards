@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { hostname, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { isLiveAutomationRun } from "../../scripts/watchdog-automation-stop.ts";
+import { acquireLock, readLock } from "../../scripts/automation-lock.ts";
 
 const script = resolve("scripts/automation-lock.ts");
 const stop = resolve("scripts/stop-gate.ts");
@@ -69,5 +70,57 @@ describe("persistent automation lock", () => {
   test("legacy acquire cannot falsely claim a persistent unified-runner lock", () => {
     const result = spawnSync("bun", [script, "acquire", "unified-automation"]);
     expect(result.status).toBe(1);
+  });
+
+  test("hold owns the lock for its lifetime, refuses a second holder, and releases on SIGTERM", async () => {
+    const stateDir = mkdtempSync(join(tmpdir(), "runner-hold-"));
+    const owner = spawn("bun", [script, "hold", "unified-automation", "--state-dir", stateDir], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    await new Promise<void>((resolveReady, reject) => {
+      owner.stdout.once("data", () => resolveReady());
+      owner.once("error", reject);
+      owner.once("exit", () => reject(new Error("hold exited before acquiring lock")));
+    });
+    const record = readLock("unified-automation", { stateDir });
+    expect(record?.pid).toBe(owner.pid);
+    const refused = acquireLock("unified-automation", { stateDir });
+    expect(refused.ok).toBe(false);
+    expect((refused as { state: string }).state).toBe("held-live");
+    const second = spawnSync("bun", [script, "hold", "unified-automation", "--state-dir", stateDir]);
+    expect(second.status).toBe(1);
+    owner.kill("SIGTERM");
+    expect(await new Promise<number | null>((done) => owner.once("exit", done))).toBe(0);
+    expect(readLock("unified-automation", { stateDir })).toBeNull();
+  });
+
+  test("hold refuses when another live lock exists and never breaks it", () => {
+    const stateDir = mkdtempSync(join(tmpdir(), "runner-hold-"));
+    const path = join(stateDir, "automation-unified-automation.lock");
+    const body = JSON.stringify({
+      name: "unified-automation",
+      pid: process.pid,
+      hostname: hostname(),
+      acquiredAt: new Date().toISOString(),
+    });
+    writeFileSync(path, body);
+    const result = spawnSync("bun", [script, "hold", "unified-automation", "--state-dir", stateDir]);
+    expect(result.status).toBe(1);
+    expect(readFileSync(path, "utf8")).toBe(body);
+  });
+
+  test("hold fails closed on stale, foreign, and corrupt locks", () => {
+    const stateDir = mkdtempSync(join(tmpdir(), "runner-hold-"));
+    const path = join(stateDir, "automation-unified-automation.lock");
+    for (const value of [
+      JSON.stringify({ name: "unified-automation", pid: 999999, hostname: hostname(), acquiredAt: "2026-01-01" }),
+      JSON.stringify({ name: "unified-automation", pid: 1, hostname: "other-host", acquiredAt: "2026-01-01" }),
+      "broken",
+    ]) {
+      writeFileSync(path, value);
+      const result = spawnSync("bun", [script, "hold", "unified-automation", "--state-dir", stateDir]);
+      expect(result.status).toBe(1);
+      expect(readFileSync(path, "utf8")).toBe(value);
+    }
   });
 });

@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-15](2026-12-15.md) | feat(orca): make the 03:00 runner executable — hold lock mode, production prompt v10, enable |
 | [2026-12-14](2026-12-14.md) | chore(tickets): file three upstream requests from co-newbiz |
 | [2026-12-13](2026-12-13.md) | chore: track handbook link checker upstream issue |
 | [2026-12-12](2026-12-12.md) | chore(tickets): workspace sync (5 files) |
