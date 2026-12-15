@@ -26,7 +26,7 @@ description: >-
   ticket classification stops being a forced choice. Note that `--manual` exists
   but is undocumented in the create usage that agents see, and the misfiling
   happened anyway.
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-14T20:38:24.687+09:00'
 history:
@@ -42,6 +42,15 @@ history:
   - at: '2026-12-15T17:30:34.991+09:00'
     from: running
     to: review
-result: null
+  - at: '2026-12-15T17:34:08.517+09:00'
+    from: review
+    to: done
+result: >-
+  ticket.ts v1.31.0 create usage documents --manual as the default for
+  non-executable work (combined CREATE_USAGE shows manual and service forms) and
+  unknown service ids suggest --manual. Resolved in PR #2598.
 error: null
 fingerprint: sha256:d9d070e02753325a9c07902ed53a782bccf61eebc869415ade417d2e32c08733
+evidence:
+  - 'PR #2598 merged 84f1a95a'
+  - bun test ticket-cli-create-usage 3 pass
