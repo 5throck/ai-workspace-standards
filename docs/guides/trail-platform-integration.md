@@ -20,6 +20,13 @@ upgrade) and machine-global (one-time local setup, never committed).
 | Claude Desktop App | — | `claude_desktop_config.json` (below) | global, hand-written |
 | OpenCode | `AGENTS.md` trail block | `opencode.json` `mcp.trail` | repo (committed) |
 
+**Claude Code user-scope fallback**: `trail init` deletes the tracked `.mcp.json`
+in migrated repos, so `~/.claude.json` keeps a user-scope `mcpServers.trail`
+entry with `args: ["mcp"]` (canonical; never `--brains`) as the fallback for
+those repos. User-scope Gemini (`~/.gemini/settings.json`) and Codex
+(`~/.codex/config.toml`) trail entries are redundant while the project config
+exists; the doctor warns on that drift.
+
 `trail mcp [dir]` accepts the repo root as a positional argument and otherwise
 resolves the repo from the session's working directory. Hosts that cannot set a
 working directory MUST pass the path explicitly.
@@ -117,12 +124,48 @@ if a stable `npx` is on the GUI process's PATH (it usually is not). Name entries
 repo (`trail-ai-workspace`, `trail-co-newbiz`, …); the fleet-wide registry is not
 recommended for a single global file.
 
+## Multiple `trail mcp` processes and the doctor
+
+Trail's MCP transport is **stdio**: every live client session/workspace spawns
+its own `trail mcp` process. Several processes are normal when several clients
+(Claude Code, OpenCode/Orca, Hermes, Codex, …) or workspaces are open — one per
+parent PID + cwd is expected, and one client process may carry several children
+for different workspaces. Diagnose with:
+
+```bash
+bun scripts/trail-mcp-doctor.ts            # human-readable inventory + findings
+bun scripts/trail-mcp-doctor.ts --json     # machine-readable report
+bun scripts/trail-mcp-doctor.ts --strict   # exit 1 when warnings exist
+```
+
+The doctor warns on real problems only:
+
+- **duplicate-process** — two `trail mcp` under the same parent PID and cwd
+  (restart the client session; do not keep both);
+- **orphan-process** — parent PID 1 or dead parent (the session ended without
+  closing the server);
+- **duplicate-binary** — more than one *physical* trail install on PATH
+  (multiple PATH entries resolving to the same `realpath` are fine);
+- **config-drift** — `~/.claude.json` trail args other than `["mcp"]`,
+  user-scope `~/.gemini/settings.json` trail, trail in both
+  `~/.codex/config.toml` and the workspace `.codex/config.toml`, or a Hermes
+  trail entry without an absolute repo path.
+
+Hygiene rules: keep **one physical install** of `@trailhq/trail-code` (the node
+toolchain install) and make other PATH entries such as `~/.local/bin/trail`
+symlinks to the same `dist/bin/trail.js`; Hermes has no project-scoped config
+and spawns from home, so its `mcp_servers.trail.args` must pass the repo path
+explicitly (`"mcp"` followed by an absolute repo directory). Long-lived client
+sessions keep their children alive until the client restarts; restart/close
+idle sessions instead of killing `trail mcp` directly.
+
 ## Verification
 
 ```bash
 cd <repo>
 trail check                 # index freshness (manual — no CI gate by decision, ADR-0076 D8)
 ls .trail/cache/INDEX.md    # migrated layout; pre-migration repos still carry graft/
+bun scripts/trail-mcp-doctor.ts
 ```
 
 The `AGENTS.md` instruction block is tool-managed — do not hand-edit it; a
