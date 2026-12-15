@@ -7,7 +7,7 @@
 - **Skill**: investment-feasibility-review
 - **Status**: active
 - **Owner**: strategy-analyst
-- **Created**: 2026-12-04
+- **Created**: 2026-12-15
 
 ## Description
 
@@ -17,7 +17,7 @@ Guides a full feasibility review of a business/investment opportunity — a comp
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-12-04 | - | production | Initial record derived from SKILL.md frontmatter | strategy-analyst |
+| 2026-12-15 | - | production | Initial record derived from SKILL.md frontmatter | strategy-analyst |
 
 ## Acceptance Criteria
 

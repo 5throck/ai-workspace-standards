@@ -6740,8 +6740,8 @@
       "name": "investment-feasibility-review",
       "scope": "co-consult",
       "capability": "investment-feasibility-review",
-      "content_hash": "a2aa159bd800dc16",
-      "version": "2.2.1",
+      "content_hash": "403c0d90c959e6f7",
+      "version": "2.2.2",
       "mirrors": [
         "templates/co-consult/skills/investment-feasibility-review/SKILL.md"
       ]
