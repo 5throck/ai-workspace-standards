@@ -18,7 +18,7 @@ description: >-
   "${CLAUDE_PROJECT_DIR:-.}/scripts/audit.ts". Repro: read
   .claude/settings.json; invoke bun scripts/audit.ts from a directory other than
   the repository root.
-status: running
+status: review
 attempts: 0
 created_at: '2026-12-15T19:23:27.023+09:00'
 history:
@@ -31,6 +31,9 @@ history:
   - at: '2026-12-16T03:07:28.126+09:00'
     from: waiting
     to: running
+  - at: '2026-12-16T03:09:40.970+09:00'
+    from: running
+    to: review
 result: null
 error: null
 fingerprint: sha256:dff0f8aab45d1bfe63a1b00c348c23a5094c9f4e359358378269461ed311d047
