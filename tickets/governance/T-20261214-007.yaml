@@ -31,7 +31,7 @@ description: >-
   outside-git requirement), and a decision on whether a machine without the file
   should degrade silently, warn once, or refuse. Do not prescribe the client
   terms themselves.
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-14T20:38:33.669+09:00'
 history:
@@ -47,6 +47,17 @@ history:
   - at: '2026-12-15T17:30:35.097+09:00'
     from: running
     to: review
-result: null
+  - at: '2026-12-15T17:34:08.545+09:00'
+    from: review
+    to: done
+result: >-
+  Added docs/guides/ticket-content-provisioning.md; ticket-content-config.ts
+  v1.1.0 warning points at the guide; missing-file behavior decision recorded
+  (visible once-per-process WARN, denylist family only skipped, never
+  silent/never refuse; inside-git path remains fail-closed). Resolved in PR
+  #2598.
 error: null
 fingerprint: sha256:90e79732d63f78710166be077e6c3d17b1a8aad53da64770016aa7ea6367cc69
+evidence:
+  - 'PR #2598 merged 84f1a95a'
+  - bun test ticket-content-guard 26 pass
