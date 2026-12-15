@@ -72,7 +72,9 @@ describe("persistent automation lock", () => {
     expect(result.status).toBe(1);
   });
 
-  test("hold owns the lock for its lifetime, refuses a second holder, and releases on SIGTERM", async () => {
+  // Windows child.kill("SIGTERM") terminates the child without delivering a catchable signal,
+  // so the graceful-release assertion is POSIX-only (the hold path itself is platform-neutral).
+  test.skipIf(process.platform === "win32")("hold owns the lock for its lifetime, refuses a second holder, and releases on SIGTERM", async () => {
     const stateDir = mkdtempSync(join(tmpdir(), "runner-hold-"));
     const owner = spawn("bun", [script, "hold", "unified-automation", "--state-dir", stateDir], {
       stdio: ["ignore", "pipe", "pipe"],

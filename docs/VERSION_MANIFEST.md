@@ -193,7 +193,7 @@
 | retry-handler.ts | 1.1.0 | scripts/retry-handler.ts | path |
 | review-baseline.ts | 1.6.0 | scripts/review-baseline.ts | N/A |
 | route-audit-scan.ts | 1.0.1 | scripts/route-audit-scan.ts | fs, path |
-| run-manifest.ts | 1.4.0 | scripts/run-manifest.ts | child_process, fs, path |
+| run-manifest.ts | 1.5.0 | scripts/run-manifest.ts | child_process, fs, path |
 | scan-merge-history.ts | 1.0.0 | scripts/scan-merge-history.ts | child_process, fs, os, path |
 | setup-github-branch-protection.ts | 1.1.1 | scripts/setup-github-branch-protection.ts | bun, fs, os, path |
 | skill-dependency-analysis.ts | 1.0.2 | scripts/skill-dependency-analysis.ts | fs, path, process |

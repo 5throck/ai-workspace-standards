@@ -1,5 +1,14 @@
 #!/usr/bin/env bun
-// @version 1.4.0
+// @version 1.5.0
+// v1.5.0 (2026-12-15, canary hardening — spec
+//   docs/designs/2026-12-15-runner-canary-shared-state-design.md): global
+//   `--state-dir <absolute-path>` option (accepted anywhere in argv, also
+//   `--state-dir=<path>`). When present the ledger state directory is that
+//   absolute path instead of the CWD-relative `.pipeline-state`, so the runner
+//   executing in an isolated per-run Orca worktree reads and writes the same
+//   shared ledger directory as the lock owner and watchdog. The option is
+//   stripped before subcommand flag parsing; a relative or missing path fails
+//   closed with exit 1. Absent the flag, behavior is byte-identical to v1.4.0.
 // v1.4.0: New ledgers record merge intents separately from confirmed remote
 //   merges. `merge` records an intent, `confirm-merge` queries GitHub and only
 //   records a merged PR whose head matches the intent. `verify --require-merged`
@@ -107,10 +116,10 @@
 //             4 fewer STEP I gate rows than reviewed projects (§4.2) · 5 a profile component has no
 //             steps row and no skippedBudget row (§4.3) · 6 a scheduled night has no manifest (§4.3)
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { execFileSync } from "node:child_process";
 
-const STATE_DIR = ".pipeline-state";
+let STATE_DIR = ".pipeline-state";
 const REQUIRED_ARRAYS = [
   "mergedPRs",
   "sanctionedRepairs",
@@ -349,7 +358,27 @@ function remoteMerged(pr: string, repo: string, expectedHead: string): { mergeSh
   return { mergeSha: info.mergeCommit!.oid! };
 }
 
-const { cmd, flags } = parseArgs(process.argv.slice(2));
+/** Pull the global `--state-dir <abs>` / `--state-dir=<abs>` option out of argv
+ *  (v1.5.0) before subcommand flag parsing. Relative or missing paths fail closed. */
+function extractStateDir(argv: string[]): { rest: string[]; stateDir?: string } {
+  const rest: string[] = [];
+  let stateDir: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--state-dir" || a.startsWith("--state-dir=")) {
+      const value = a === "--state-dir" ? argv[++i] : a.slice("--state-dir=".length);
+      if (!value || !isAbsolute(value)) die("--state-dir requires an absolute path");
+      stateDir = value;
+    } else {
+      rest.push(a);
+    }
+  }
+  return { rest, stateDir };
+}
+
+const extracted = extractStateDir(process.argv.slice(2));
+if (extracted.stateDir) STATE_DIR = extracted.stateDir;
+const { cmd, flags } = parseArgs(extracted.rest);
 const path = manifestPath(flags);
 
 switch (cmd) {
