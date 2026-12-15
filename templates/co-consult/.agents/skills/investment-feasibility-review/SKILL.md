@@ -16,8 +16,8 @@ description: >
   explicit go/no-go recommendation with decision gates. Use when: a user asks for
   a business case, or feasibility review of a bid, tender, or
   investment/market-entry opportunity, with or without a source document.
-version: 2.2.1
-last_reviewed: 2026-12-04
+version: 2.2.2
+last_reviewed: 2026-12-15
 status: active
 owner: strategy-analyst
 prerequisites: none
@@ -128,7 +128,7 @@ Follow the `xlsx` skill conventions (blue = hardcoded input, yellow fill = user-
 - **Periods**: the analysis/hold period is not the depreciation life or the loan tenor. Use realistic depreciation and amortization periods, and at the end of the hold period add an **exit value** (stabilized income ÷ exit cap rate, or multiple) and deduct the outstanding debt in equity cash flow. Fully amortizing within a short hold period fabricates losses.
 - **IRR errors**: wrap every `IRR()` as `IFERROR(IRR(range),"n/a (persistent loss)")` (use the report language for the label) — cash flows that never change sign have no IRR.
 - **Magnitude sanity**: CAPEX vs. revenue multiple and implied yield should be plausible for the asset class; leverage on a tiny CAPEX produces absurd equity IRRs. Ratio-type risk formulas must use *relative change from the deal-time baseline*, not an absolute ratio between differently scaled benchmarks.
-- **Cached values**: openpyxl leaves formula caches empty. If LibreOffice (`soffice`) is unavailable (check `which soffice` first; common on native Windows), replicate the formulas in plain Python and inject cached `<v>` values into the sheet XML (regex on `<c r="REF"...><f>…</f>(<v>…</v>)?</c>`, numeric or `t="str"` for the IFERROR text), then re-zip. Verify by reloading with `data_only=True` that summary cells are non-empty.
+- **Cached values**: openpyxl leaves formula caches empty. If LibreOffice (`soffice`) is unavailable (check `which soffice` first; common on native Windows), replicate the formulas in plain Python and inject cached `<v>` values into the sheet XML (regex on `<c r="REF"...><f>…</f>(<v>…</v>)?</c>`, numeric or `t="str"` for the IFERROR text), then re-zip. Verify by reloading with `data_only=True` that summary cells are non-empty. Using this fallback is not equivalent to a LibreOffice recalculation: the `data_only=True` check shows the cells are populated, not that the arithmetic is right. When you use the fallback, state in the report that cached values came from the fallback and which figures were not independently recalculated.
 - Keep the build script next to the deliverable so the model is reproducible, and have it export the headline results (per-track NPV/IRR, breakeven, sensitivity) to a small JSON file that the report builder reads — then every number in the report body, tables, and conclusion comes from one source and cannot drift after a model change.
 
 ### 7. Write the full feasibility report (Word)
