@@ -1,4 +1,14 @@
-/** Runtime configuration for the ADR-0110 ticket content guard. @version 1.0.0 */
+/**
+ * Runtime configuration for the ADR-0110 ticket content guard. @version 1.1.0
+ * v1.1.0 (2026-12-15, T-20261214-007 — spec
+ *          docs/designs/2026-12-15-ticket-content-provisioning-design.md):
+ *          missing-file warning names the provisioning guide
+ *          (docs/guides/ticket-content-provisioning.md). Missing-file behavior is
+ *          an explicit decision: one visible WARN per process/run, denylist family
+ *          skipped, patterns/keywords unaffected, never silent and never refuse
+ *          (ADR-0110 OQ3: CI stays pattern-only); a path inside a git working tree
+ *          remains a fail-closed config error.
+ */
 // @l2-propagate: false
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -52,7 +62,11 @@ export function readSensitiveTerms(env = process.env): { terms: SensitiveTerm[];
     throw new Error("Cannot verify sensitive terms path against git working trees");
   if (probe.status === 0 && probe.stdout.trim() === "true")
     throw new Error("Sensitive terms path must be outside every git working tree");
-  if (!existsSync(configured)) return { terms: [], warning: "Sensitive terms file missing; denylist checks skipped" };
+  if (!existsSync(configured))
+    return {
+      terms: [],
+      warning: "Sensitive terms file missing; denylist checks skipped (see docs/guides/ticket-content-provisioning.md)",
+    };
   const terms = readFileSync(configured, "utf8")
     .split(/\r?\n/)
     .flatMap((term, index) => {

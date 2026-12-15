@@ -31,13 +31,22 @@ description: >-
   outside-git requirement), and a decision on whether a machine without the file
   should degrade silently, warn once, or refuse. Do not prescribe the client
   terms themselves.
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-14T20:38:33.669+09:00'
 history:
   - at: '2026-12-14T20:38:33.669+09:00'
     from: null
     to: backlog
+  - at: '2026-12-15T17:30:35.027+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-15T17:30:35.062+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-15T17:30:35.097+09:00'
+    from: running
+    to: review
 result: null
 error: null
 fingerprint: sha256:90e79732d63f78710166be077e6c3d17b1a8aad53da64770016aa7ea6367cc69
