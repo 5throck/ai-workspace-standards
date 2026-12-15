@@ -171,6 +171,14 @@ Standard package managers for each platform:
 
 ## Documentation Standards
 
+### Core Writing Principles
+
+1. **Audience-first** — write for the reader; tailor tone, depth, and format to their context.
+2. **Clarity over cleverness** — plain language preferred; no jargon without definition.
+3. **Evidence-based** — all claims supported by sources or data; cite inline.
+4. **Consistent voice** — follow the established style guide for tone and terminology.
+5. **PR required** — all content changes via `/sync`; never direct push to main.
+
 ### Design Foundation
 
 UI-bearing projects derive their own design system via the Design Foundation framework — see
@@ -421,6 +429,28 @@ Key rules:
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
 
+### Core Coding Rules
+
+1. **Think before coding** — state assumptions; if uncertain, ask.
+2. **Simplicity first** — write the minimum code that solves the problem.
+3. **Surgical changes** — touch only what is necessary.
+4. **No hardcoded secrets** — always use env vars / `.env.sample`.
+5. **PR required** — all changes via `/sync`; never direct push to main.
+6. **LF line endings** — all text files use LF; `.gitattributes` defines the checkout policy and `bun scripts/audit.ts` detects violations.
+
+### Package Policy
+
+Prefer OSI-approved licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC.
+Avoid: GPL-3.0, AGPL-3.0, SSPL, BSL unless explicitly justified.
+
+---
+
+## Environment Setup
+
+- Copy `.env.sample` → `.env` and fill in all required values; never commit `.env`.
+- Install runtimes from the pins in `toolchain.json` (`bun install` for the JS/TS workspace; when the variant stack declares Python, create `.venv` and install `requirements.txt`).
+- Required environment keys are documented in `.env.sample`; variant-specific setup commands belong in `docs/<variant>.context.md` § Environment Setup.
+
 ---
 
 ## File Organization Policy
@@ -441,6 +471,10 @@ All agents must follow this file routing policy. **Creating `.md` files at the p
 | Configuration, tooling files | project root (allowed) |
 
 > **Rule**: When creating any file, always specify the full relative path. If unsure, default to `docs/`. Never create `.md` files at the project root unless it is a standard root file listed above.
+
+### Deliverable Artifacts Contract
+
+Every specialist dispatch leaves one durable artifact on disk — never chat output only (MetaGPT-style PRD/design/task hand-off chain). The same contract is stated in each agent file's `## Output Format → Required Deliverable Artifact` section.
 
 ---
 
@@ -541,7 +575,7 @@ Use an external computation tool when the task involves ANY of the following:
 
 > Conflicted-PR recovery (ADR-0081): when origin/main advances past your branch, merge it in early — dev-sync warns at pre-flight naming the diverged shared pipeline files. If a merge conflict lands despite §3.3, resolve it and conclude through the gates with /sync --conclude-merge (bare git commit stays blocked).
 
-> Billing-wall merge authority (ADR-0105 Decision 3, re-authorised 2026-12-06; DEC-20261206-01): when GitHub Actions fails on the account-level billing annotation so no real CI can run, the merge decision comes from `bun scripts/merge-gate.ts` — a verdict-only gate that prints `GREEN` / `BILLING_WALL` / `RED` / `PENDING` / `EMPTY` / `REFUSED` / `UNKNOWN`, exits 0 to permit and 1 to refuse, and never runs a merge itself. An empty check rollup is never green, and `scripts/battery.ts` is the compensation battery it runs. Every merge that lands under the wall records `test-integrity: unverified` with the gate's evidence.
+> Billing-wall merge authority (ADR-0105 Decision 3, re-authorised 2026-12-06; DEC-20261206-01): when GitHub Actions fails on the account-level billing annotation so no real CI can run, the merge decision comes from `bun scripts/merge-gate.ts` — a verdict-only gate that prints `GREEN` / `BILLING_WALL` / `RED` / `PENDING` / `EMPTY` / `REFUSED` / `UNKNOWN`, exits 0 to permit and 1 to refuse, and never runs a merge itself. An empty check rollup is never green, and `scripts/battery.ts` is the compensation battery it runs. Every merge that lands under the wall records `test-integrity: unverified` with the gate's evidence. When the gate exits 0 with a permitting verdict (`GREEN`, or `BILLING_WALL` with a passing compensation battery and evidence), merge under the billing wall with `gh pr merge <number> --repo <owner/repo> --merge --admin --match-head-commit <headSha>` (or the repository's merge-method flag); `--admin` is required because the failed required checks are the billing-wall artefact, not a code failure. If the head changed or the merge command fails, stop and rerun the gate before retrying.
 
 > Protected paths refuse before the rollup is read (ADR-0105 Decision 2, mechanical since merge-gate v1.1.0): the gate resolves `docs/protected-paths.json` and runs the protected-path arm after the author checks and **before** the check-rollup arms, so a PR touching any protected glob is `REFUSED` with `protected_path:<glob>` and can never report GREEN. The config is resolved, not assumed: a `Projects/*` member reads the workspace-root file (which wins over any project-local copy), a standalone checkout reads its own, and `--protected-paths <path>` overrides both. **A standalone scaffolded checkout ships no floor by design** — the SSOT is L0-only and protects workspace authority files, not project files — so it refuses every merge (`protected_paths_config_missing`, fail-closed, never a silent pass) until the operator supplies one: pass `--protected-paths <path>`, or commit a project-owned `docs/protected-paths.json` listing the files the project relies on (for example its own `AGENTS.md`, `.github/workflows/**`, `.githooks/**`, `scripts/hooks/**`, and the floor file itself). The refusal names the standalone case, the escape, and the consequence: no merge under the billing wall until a readable floor exists. Three purely additive carve-outs keep machine-written memory mergeable: the `/sync` session block in `memory/YYYY-MM-DD.md` for the PR's own branch, the `scripts/skill-session-review.ts` block appended to `memory/skill-review/YYYY-MM-DD.md`, and `--fix-structure` `---` separator repairs. Deletions, edits to a pre-existing block, `memory/MEMORY.md`, and `memory/archive/**` stay hold-for-human-merge.
 
@@ -690,4 +724,4 @@ See the workspace governance documentation (Governance Enforcement Layers) and A
 
 ---
 
-*context.md version: 2.31*
+*context.md version: 2.33*

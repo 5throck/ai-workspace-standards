@@ -63,20 +63,7 @@
 
 ## Development Workflow
 
-```
-Design brief received
-  —
-/sync "type(scope): description"
-  —
-  0. git add <task files> —stage task files explicitly (never git add -A)
-  1. memory/YYYY-MM-DD.md —session log (4-section format) + MEMORY.md index update
-  2. CHANGELOG.md [Unreleased] —entry required; empty CHANGELOG is fatal
-  3. audit gate —abort on failure
-  4. pr/<timestamp>-<slug> branch created (if on main)
-  5. commit + push + gh pr create (English PR body)
-```
-
-> Normative pipeline: `.agents/skills/sync/SKILL.md` (step order, scoped staging, PR-body contract). This block is a compact summary.
+> The `/sync` pipeline is the workspace standard — see `docs/context.md` § Git / PR Workflow for current steps (scoped staging, CHANGELOG/spec gate, branch/PR creation).
 
 ### Agent Dispatch Order (co-design standard)
 
@@ -119,19 +106,9 @@ Design PM
 
 Maintain component library consistency: reuse existing components before creating new ones. Document new components in `docs/specs/` (see Recommended Folder Structure below). Component-to-token bindings are defined in `docs/component-primitives.md`; token values live in `tokens.json` (SSOT).
 
-### Hybrid Scripting
-
-All scripts are TypeScript (`.ts`) executed via Bun — no `.sh`/`.ps1` counterparts (ADR-0036).
 <!-- END VARIANT-INJECT -->
 
 ---
-
-## Computational Integrity
-
-All numeric outputs in deliverables (aggregations, statistics, percentages, metrics) must be computed by executed code (bun/TypeScript scripts) — never by the AI performing arithmetic directly. High-precision or safety-critical domains (Class A: aerospace, precision control, regulated finance) require validated external tools. See `docs/context.md` § Computational Integrity Standards for the full policy; label AI estimates **approximate**.
-
----
-
 
 ## File Organization Policy
 
@@ -219,8 +196,6 @@ Key rules:
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
 
-
-
 ---
 
-*co-design.context.md version: 1.9*
+*co-design.context.md version: 1.10*

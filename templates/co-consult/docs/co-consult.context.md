@@ -101,7 +101,7 @@
 ## Environment Setup
 
 <!-- VARIANT-INJECT: environment-setup [REQUIRED] -->
-- Copy `.env.sample` → `.env` and fill in all required values.
+- See `docs/context.md` § Environment Setup for the baseline; list project-specific setup keys below.
 - Required env keys (see `.env.sample`): *(fill in after project creation)*
 <!-- END VARIANT-INJECT -->
 
@@ -109,18 +109,7 @@
 
 ## Development Workflow
 
-```
-Client brief / task received
-  —
-/sync "feat: description"
-  —
-  1. audit.ts — abort on failure
-  2. memory/YYYY-MM-DD.md — session log (4-section format)
-  3. MEMORY.md index update
-  4. git add -A → commit
-  5. pr/<date>-<slug> branch created (if on main)
-  6. git push + gh pr create
-```
+> The `/sync` pipeline is the workspace standard — see `docs/context.md` § Git / PR Workflow for current steps (scoped staging, CHANGELOG/spec gate, branch/PR creation).
 
 ### Agent Dispatch Order (co-consult standard)
 
@@ -189,13 +178,6 @@ See [`docs/team-configuration-guide.md`](team-configuration-guide.md) for full s
 <!-- END VARIANT-INJECT -->
 
 ---
-
-## Computational Integrity
-
-All numeric outputs in deliverables (aggregations, statistics, percentages, metrics) must be computed by executed code (bun/TypeScript scripts) — never by the AI performing arithmetic directly. High-precision or safety-critical domains (Class A: aerospace, precision control, regulated finance) require validated external tools. See `docs/context.md` § Computational Integrity Standards for the full policy; label AI estimates **approximate**.
-
----
-
 
 ## File Organization Policy
 
@@ -290,7 +272,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 ---
 
-*co-consult.context.md version: 2.12*
+*co-consult.context.md version: 2.13*
 
 ## Template Provenance
 

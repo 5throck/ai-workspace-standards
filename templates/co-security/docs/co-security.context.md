@@ -131,9 +131,6 @@ All specialist agents are dispatched by PM only. Direct invocation is refused.
 
 Maintain a current threat model in `docs/threat-model.md`. Review after any architectural change.
 
-### Hybrid Scripting
-
-All scripts are TypeScript (`.ts`) executed via Bun — no `.sh`/`.ps1` counterparts (ADR-0036).
 <!-- END VARIANT-INJECT -->
 
 ### Usage Scope
@@ -170,13 +167,6 @@ Patch deployment is Phase 4 remediation work performed by the `patch-engineer` a
 **Starting point:** `agents/patch-engineer.md` — the authoritative procedure for this project: the authorization prerequisite, per-finding playbook authoring, the mandatory dry-run rule, the patch log entry format, and the constraint that credentials never sit in a playbook or a log.
 
 ---
-
-## Computational Integrity
-
-All numeric outputs in deliverables (aggregations, statistics, percentages, metrics) must be computed by executed code (bun/TypeScript scripts) — never by the AI performing arithmetic directly. High-precision or safety-critical domains (Class A: aerospace, precision control, regulated finance) require validated external tools. See `docs/context.md` § Computational Integrity Standards for the full policy; label AI estimates **approximate**.
-
----
-
 
 ## File Organization Policy
 
@@ -253,8 +243,6 @@ Key rules:
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
 
-
-
 ---
 
-*co-security.context.md version: 1.7*
+*co-security.context.md version: 1.8*

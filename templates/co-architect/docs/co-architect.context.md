@@ -26,7 +26,6 @@
 | **zwcad-mcp** | `zwcad-mcp` | 2D/3D ZWCAD file automation and drawing generation (56 tools) | active |
 | **base-map** | `base-map` | Local LLM inference for code review, embeddings, and ensemble consultation | active |
 
-
 ---
 
 ## Design Stack
@@ -109,7 +108,6 @@
 | Agent | File | Role | Status |
 |-------|------|------|--------|
 | Architect | `agents/architect.md` | Team lead; implementation plans, design docs, ADRs for MCP server / CAD-automation backend (Phase 1-2) | active |
-| Automation Engineer | `agents/automation-engineer.md` | Implements approved plans — MCP tools, Python data models, COM handlers, unit tests (Phase 3-4) | active |
 
 **Platform Engineering Team Scope**: This team owns the *software* layer (`src/cad_intelligence/`, `src/agent/`, `src/file_curator/`, `src/lisp/`, `src/mcp_connector/`, `src/parser/`) — MCP tool implementation, data models, geometry/COM automation logic. It is distinct from Engineering Team, which owns *CAD drawing production* (SketchUp models, ZWCAD drawings) using the tools this team builds. A feature that needs both (e.g. a new elevation-generation capability) is planned by architect, implemented by automation-engineer, and only then produced as drawings by zwcad-drafter. Also distinct from Design Team (visual/design-system architecture).
 
@@ -142,18 +140,7 @@ Also uses the L1 common skills inherited from `templates/common/skills/` (e.g. `
 ## Development Workflow
 <!-- VARIANT-INJECT: development-workflow -->
 
-```
-Brief / task received
-  —
-/sync "feat: description"
-  —
-  1. audit.ts —abort on failure
-  2. memory/YYYY-MM-DD.md —session log (4-section format)
-  3. MEMORY.md index update
-  4. git add -A —commit
-  5. pr/<date>-<slug> branch created (if on main)
-  6. git push + gh pr create
-```
+> The `/sync` pipeline is the workspace standard — see `docs/context.md` § Git / PR Workflow for current steps (scoped staging, CHANGELOG/spec gate, branch/PR creation).
 
 ### Agent Dispatch Order
 
@@ -212,21 +199,10 @@ Co-Architect PM
 ## Writing Guidelines
 <!-- canonical: this project's coding/PR guidelines, maintained locally -->
 
-### Core Principles
-
-1. **Audience-first** — write for the reader; tailor tone, depth, and format to their context.
-2. **Clarity over cleverness** — plain language preferred; no jargon without definition.
-3. **Evidence-based** — all claims supported by sources or data; cite inline.
-4. **Consistent voice** — follow the established style guide for tone and terminology.
-5. **PR required** — all content changes via `/sync`; never direct push to main.
-
 ### Content Review Process
 
 All content must pass a peer review before publication. Use the content review checklist in `docs/content-review-checklist.md`.
 
-### Hybrid Scripting
-
-All scripts are TypeScript (`.ts`) executed via Bun — no `.sh`/`.ps1` counterparts (ADR-0036).
 <!-- END VARIANT-INJECT -->
 
 ### Translation Zone Convention
@@ -459,8 +435,6 @@ Key rules:
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
 
-
-
 ---
 
-*co-architect.context.md version: 2.7*
+*co-architect.context.md version: 2.8*

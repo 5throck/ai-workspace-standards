@@ -66,28 +66,9 @@
 
 ---
 
-## Environment Setup
-
-- Copy `.env.sample` → `.env` and fill in all required values.
-- **Node.js**: `bun install` (in both root and `projects/pacman/` directories)
-- Required env keys (see `.env.sample`): *(fill in after project creation)*
-
----
-
 ## Development Workflow
 
-```
-Edit code
-  →
-/sync "feat: description"
-  →
-1. audit.ts — abort on failure
-2. memory/YYYY-MM-DD.md — session log (4-section format)
-3. MEMORY.md index update
-4. git add -A → commit
-5. pr/<date>-<slug> branch created (if on main)
-6. git push + gh pr create
-```
+> The `/sync` pipeline is the workspace standard — see `docs/context.md` § Git / PR Workflow for current steps (scoped staging, CHANGELOG/spec gate, branch/PR creation).
 
 ### Agent Dispatch Order (co-game standard)
 
@@ -126,14 +107,6 @@ PM → Game Designer (universal: core loop + difficulty + reward)
 <!-- VARIANT-INJECT: guidelines [REQUIRED] -->
 ## Coding Guidelines
 
-### Core Rules
-
-1. **Think before coding** — state assumptions; if uncertain, ask.
-2. **Simplicity first** — minimum code that solves the problem.
-3. **Surgical changes** — touch only what is necessary.
-4. **No hardcoded secrets** — always use env vars / `.env.sample`.
-5. **PR required** — all changes via `/sync`; never direct push to main.
-
 ### Game Development Specific Rules
 
 1. **60fps frame budget** — All per-frame logic must complete within ~16ms. Profile when adding new systems.
@@ -157,21 +130,7 @@ Each implementation task follows the Phase 4 execution loop:
 4. **audit script** validates compliance
 Maximum 3 iterations before escalating to user.
 
-### Hybrid Scripting
-All scripts are TypeScript (`.ts`) executed via Bun — no `.sh`/`.ps1` counterparts (ADR-0036).
-
-### Package Policy
-
-Prefer OSI-approved licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC.
-Avoid: GPL-3.0, AGPL-3.0, SSPL, BSL unless explicitly justified.
-
 <!-- END VARIANT-INJECT -->
-
----
-
-## Computational Integrity
-
-All numeric outputs in deliverables (aggregations, statistics, percentages, metrics) must be computed by executed code (bun/TypeScript scripts) — never by the AI performing arithmetic directly. High-precision or safety-critical domains (Class A: aerospace, precision control, regulated finance) require validated external tools. See `docs/context.md` § Computational Integrity Standards for the full policy; label AI estimates **approximate**.
 
 ---
 
@@ -237,7 +196,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 ---
 
-*co-game.context.md version: 2.5*
+*co-game.context.md version: 2.6*
 
 ## Template Provenance
 

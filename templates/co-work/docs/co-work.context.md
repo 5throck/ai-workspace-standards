@@ -59,18 +59,7 @@
 
 ## Development Workflow
 
-```
-Brief / task received
-  —
-/sync "feat: description"
-  —
-  1. audit.ts —abort on failure
-  2. memory/YYYY-MM-DD.md —session log (4-section format)
-  3. MEMORY.md index update
-  4. git add -A —commit
-  5. pr/<date>-<slug> branch created (if on main)
-  6. git push + gh pr create
-```
+> The `/sync` pipeline is the workspace standard — see `docs/context.md` § Git / PR Workflow for current steps (scoped staging, CHANGELOG/spec gate, branch/PR creation).
 
 ### Agent Dispatch Order (co-work standard)
 
@@ -101,21 +90,10 @@ Collaboration PM
 <!-- VARIANT-INJECT: guidelines [REQUIRED] -->
 ## Writing Guidelines
 
-### Core Principles
-
-1. **Audience-first** — write for the reader; tailor tone, depth, and format to their context.
-2. **Clarity over cleverness** — plain language preferred; no jargon without definition.
-3. **Evidence-based** — all claims supported by sources or data; cite inline.
-4. **Consistent voice** — follow the established style guide for tone and terminology.
-5. **PR required** — all content changes via `/sync`; never direct push to main.
-
 ### Content Review Process
 
 All content must pass a peer review before publication. Use the content review checklist in `docs/content-review-checklist.md`.
 
-### Hybrid Scripting
-
-All scripts are TypeScript (`.ts`) executed via Bun — no `.sh`/`.ps1` counterparts (ADR-0036).
 <!-- END VARIANT-INJECT -->
 
 ## Automation Runbook — When to Script vs When to Hand Off
@@ -138,12 +116,6 @@ Every recurring task in an engagement lands in exactly one of three lanes. Decid
 **Tie-breakers**: torn between Lanes 1 and 2, prefer Lane 1 for anything that produces deliverable content (Computational Integrity applies to it) and Lane 2 only for orchestration around that content. When a Lane 3 task reaches its third repetition, re-decide — it has usually become Lane 1 or 2 by then.
 
 **Hard boundaries**: connector contracts are planning artifacts, not executors (Domain Rule 5) — the workspace never runs a cross-system automation. Conversely, deliverable-producing computation never lives in an external platform, where it escapes version control and audit.
-
----
-
-## Computational Integrity
-
-All numeric outputs in deliverables (aggregations, statistics, percentages, metrics) must be computed by executed code (bun/TypeScript scripts) — never by the AI performing arithmetic directly. High-precision or safety-critical domains (Class A: aerospace, precision control, regulated finance) require validated external tools. See `docs/context.md` § Computational Integrity Standards for the full policy; label AI estimates **approximate**.
 
 ---
 
@@ -271,8 +243,6 @@ Key rules:
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
 
-
-
 ---
 
-*co-work.context.md version: 1.14*
+*co-work.context.md version: 1.15*

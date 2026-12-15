@@ -623,7 +623,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-design/agents/ux-researcher.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-design/agents/visual-designer.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-design/docs/accessibility.md` | doc | `root/accessibility-audit` | — | — |
-| `doc:co-design/docs/co-design.context.md` | doc | `common/sync`, `root/accessibility-audit`, `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-design/docs/co-design.context.md` | doc | `root/accessibility-audit`, `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-design/docs/component-primitives.md` | doc | `co-design/token-usage-lint`, `root/accessibility-audit` | — | — |
 | `doc:co-design/docs/phase-definitions.md` | doc | `root/project-review` | — | — |
 | `doc:co-design/docs/third-party-notices.md` | doc | `root/accessibility-audit` | — | — |
