@@ -232,9 +232,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 ---
 
-*Created 2026-08-08 as part of Phase A scaffold. See `_ORIGIN.md` for provenance.*
-
-*co-export.context.md version: 1.8*
+*co-export.context.md version: 1.9*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
 
@@ -246,3 +244,4 @@ Key rules:
 - Tests run through one entry point: `bun run test` → `bun scripts/test-runner.ts all`, the same selection CI and `/sync` execute. The runner fails closed — a suite that discovers zero tests exits 1 with `result=no-tests`, never a silent pass. A test that depends on an OS declares it in the file name (`<name>.win32.test.ts`, `.darwin.`, `.linux.`), and a project may declare suites in `test-suites.json` (quarantine needs `path`, `ticket`, `reason`, and an `expires` date at most 60 days out).
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
+

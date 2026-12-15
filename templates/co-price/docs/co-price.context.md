@@ -54,7 +54,7 @@ authoritative definitions in `agents/*.md`.
 
 ## Skills
 
-Active registry with owners: [`skills/README.md`](skills/README.md).
+Active registry with owners: [`skills/SKILLS.md`](../skills/SKILLS.md).
 Highlights: `harness-verification` (5-gate engine certification), `van-westendorp-psm`
 and `gabor-granger` (pricing research), `prisma-7`, `i18n-audit`.
 Planned v10.1 additions are listed there and in `variant.json → skill_manifest`.
@@ -63,8 +63,7 @@ Planned v10.1 additions are listed there and in `variant.json → skill_manifest
 
 ## Scripts
 
-Single language: TypeScript under `scripts/` (run with `bun`). The former
-ps1/sh pairs were retired 2026-08-25.
+Single language: TypeScript under `scripts/` (run with `bun`); no `.sh`/`.ps1` pairs.
 
 | Command | Purpose |
 |---|---|
@@ -181,6 +180,31 @@ Use `bun scripts/dev-sync.ts "feat: …"` (or the `/sync` slash command) to comm
 
 ---
 
+## Governance & Integrity Rules
+
+### Single Sources of Truth
+
+| Document | Authority |
+|---|---|
+| `docs/context.md` | Project-wide rules, tech stack, workflow |
+| `docs/biz_logic.md` | Mathematical formulas & business rules (constitution for engine logic) |
+| `docs/erd.md` | Data architecture (Prisma + SimulationState JSON) |
+| `AGENTS.md` | Agent roster, dispatch protocol, role boundaries |
+
+### Integrity Rules
+
+- Double-entry invariant: Assets = Liabilities + Equity must hold per month.
+- Boundary guards GUA-01…GUA-04 (`docs/biz_logic.md §1.2`) are enforced at engine level.
+- Structural changes MUST pass the `bun run test` harness suite before Git synchronization.
+- Traceability: Vitest descriptions MUST carry `[Ref: BIZ_LOGIC.Section_X]` tags; no engine modification without an accompanying tagged test.
+
+### Documentation Integrity
+
+- `README.md` changes require a simultaneous `README_ko.md` sync.
+- `CHANGELOG.md` records what changed (user-facing); `memory/` logs record how and why (developer-facing). Significant architectural decisions are logged in `memory/YYYY-MM-DD.md` and indexed in `memory/MEMORY.md`.
+
+---
+
 <!-- COMMON-CONTEXT:START -->
 ### Instruction Standard (LLM Interaction Standard, ADR-0098)
 
@@ -214,7 +238,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 <!-- COMMON-CONTEXT:END -->
 
 ---
-*co-price.context.md version: 1.5*
+*co-price.context.md version: 1.6*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
 
@@ -226,3 +250,4 @@ Key rules:
 - Tests run through one entry point: `bun run test` → `bun scripts/test-runner.ts all`, the same selection CI and `/sync` execute. The runner fails closed — a suite that discovers zero tests exits 1 with `result=no-tests`, never a silent pass. A test that depends on an OS declares it in the file name (`<name>.win32.test.ts`, `.darwin.`, `.linux.`), and a project may declare suites in `test-suites.json` (quarantine needs `path`, `ticket`, `reason`, and an `expires` date at most 60 days out).
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
+

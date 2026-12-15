@@ -13,11 +13,13 @@
 
 | Layer | Technology / Standard |
 |-------|----------------------|
-| **Design Tokens** | [e.g., Figma Variables / CSS Custom Properties] |
-| **Component Library** | [e.g., Custom / shadcn/ui / Material Design] |
-| **Prototyping Tool** | [e.g., Figma / Framer / Principle] |
-| **Handoff Format** | [e.g., Figma Dev Mode / Zeplin / Storybook] |
-| **Research Tools** | [e.g., Maze, UserTesting, Hotjar] |
+| **Design Tokens** | JSON SSOT (`tokens.json`) compiled to CSS custom properties + TS via `scripts/compile-tokens.ts` (themes emitted as `[data-theme]` blocks) |
+| **Component Library** | Custom, token-bound primitives catalog (`docs/component-primitives.md`); no external UI dependency |
+| **Prototyping Tool** | Built-in vanilla TypeScript playground (`playground/`, Vite) — live pattern demos with accessibility evidence |
+| **Handoff Format** | `docs/component-primitives.md` + `docs/screen-patterns.md` + `docs/accessibility.md` + compiled token artifacts |
+| **Research Tools** | UX audit → re-audit walkthroughs + `accessibility-audit` skill (axe-core, WCAG 2.1 AA) |
+
+> The design system of record is `docs/component-primitives.md` and `tokens.json`; this table is a pointer summary.
 
 ---
 
@@ -31,11 +33,12 @@
 | Agent | File | Role | Status |
 |-------|------|------|--------|
 | Design PM (Orchestrator) | `agents/pm.md` | Design workflow management, dispatch, quality gates | active |
+| I18N Specialist | `agents/i18n-specialist.md` | Locale configuration, formatting, text layout guidance | active |
 | UX Researcher | `agents/ux-researcher.md` | User research and insights | active |
 | Design Lead | `agents/design-lead.md` | Design direction and system architecture | active |
 | Visual Designer | `agents/visual-designer.md` | Visual designs and specifications | active |
 | Prototype Engineer | `agents/prototype-engineer.md` | Interactive prototypes and handoff | active |
-| Storyteller | `agents/storyteller.md` | Narrative and user journey definition | active |
+| Storyteller | `agents/storyteller.md` | Brand narrative, design principles, cross-pattern consistency | active |
 | Typography Expert | `agents/typography-expert.md` | Type hierarchy and font systems | active |
 | Service Designer | `agents/service-designer.md` | End-to-end service experience design | active |
 
@@ -63,15 +66,17 @@
 ```
 Design brief received
   —
-/sync "feat: description"
+/sync "type(scope): description"
   —
-  1. audit.ts —abort on failure
-  2. memory/YYYY-MM-DD.md —session log (4-section format)
-  3. MEMORY.md index update
-  4. git add -A —commit
-  5. pr/<date>-<slug> branch created (if on main)
-  6. git push + gh pr create
+  0. git add <task files> —stage task files explicitly (never git add -A)
+  1. memory/YYYY-MM-DD.md —session log (4-section format) + MEMORY.md index update
+  2. CHANGELOG.md [Unreleased] —entry required; empty CHANGELOG is fatal
+  3. audit gate —abort on failure
+  4. pr/<timestamp>-<slug> branch created (if on main)
+  5. commit + push + gh pr create (English PR body)
 ```
+
+> Normative pipeline: `.agents/skills/sync/SKILL.md` (step order, scoped staging, PR-body contract). This block is a compact summary.
 
 ### Agent Dispatch Order (co-design standard)
 
@@ -85,16 +90,17 @@ Design PM
 
 ### Workflow Phases
 
-| Phase | Name | What Happens | Lead Agent(s) |
-|-------|------|--------------|---------------|
-| 0 | Team Assembly | PM creates specialized design agents/skills | Design PM |
-| 1 | Narrative & Ecosystem Mapping | Core user story, service touchpoints, problem space | Storyteller, UX Researcher |
-| 2 | Foundational Exploration | Typographic hierarchy, visual mood boards, layout frameworks | Typography Expert, Visual Designer |
-| 3 | Rapid Prototyping Loops | Continuous build/test low-fi —high-fi prototypes | Prototype Engineer, Design Lead |
-| 4 | Continuous Validation | Parallel user testing and a11y validation | UX Researcher, Design Lead |
-| 5 | System Refinement & Handoff | Polish, finalize design system, dev handoff | Visual Designer, Prototype Engineer |
+| Phase | Name | What Happens | Who Acts |
+|-------|------|--------------|----------|
+| 0 | Project Initiation | Clarify the design objective, confirm scope, assemble the team | PM |
+| 1 | User Research & Narrative Foundation | User research, personas, design philosophy statement | `ux-researcher`, `storyteller` |
+| 2 | Design Direction & Approval | Direction + token architecture synthesized; explicit user-approval gate | PM + `design-lead`, `storyteller` |
+| 3 | Design System & Execution | High-fidelity designs, specifications, type system per approved direction | `design-lead`, `visual-designer`, `service-designer`, `typography-expert` |
+| 4 | Prototyping & Handoff | Interactive prototypes, interaction specs, developer handoff docs | `prototype-engineer` (optional support: `i18n-specialist`) |
+| 5 | Lifecycle Finalization | Governance records updated, decisions logged | PM |
+| 6 | Quality Assurance & Finalization | Audit gate, `/sync`, PR | PM |
 
-> Phases 3 and 4 operate as a continuous loop rather than sequential steps.
+> Authoritative phase model: [docs/phase-definitions.md](phase-definitions.md) (derived from agent frontmatter `phases:`).
 
 ---
 
@@ -151,6 +157,24 @@ All numeric outputs in deliverables (aggregations, statistics, percentages, metr
 
 ---
 
+## Decision-Records Topology
+
+This project keeps **no local `docs/adr/` ledger** — by design, not omission:
+
+- Normative workspace decisions live in the **workspace root** `docs/adr/`
+  (e.g. ADR-0061 gate-moment decision records, ADR-0065 accessibility baseline,
+  ADR-0066 design pipeline, ADR-0068 Universal Design lens, ADR-0070 rendered-preview
+  verification, ADR-0073 template upgrade, ADR-0074 Universal Design Gate, ADR-0078
+  LLM work routing, ADR-0079 instruction writing standard, ADR-0080 PM team
+  management, ADR-0090 thin dispatch, ADR-0093 Hermes delivery).
+- **Project-level** decision records are design docs under `docs/designs/`,
+  registered in `docs/specs/registry.json` via `scripts/spec-register.ts` (the
+  Universal Design Gate's project-side trail).
+
+Do not create a parallel local ADR ledger; reference workspace ADRs by number.
+
+---
+
 <!-- COMMON-CONTEXT:START -->
 ### Instruction Standard (LLM Interaction Standard, ADR-0098)
 
@@ -195,6 +219,8 @@ Key rules:
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
 
+
+
 ---
 
-*co-design.context.md version: 1.8*
+*co-design.context.md version: 1.9*

@@ -161,12 +161,14 @@ It installs into the gitignored `external/<id>/` directory.
 bun scripts/external-deps.ts install --id humanize
 bun scripts/humanize/humanize-adapter.ts serve [--port 8765]
 bun scripts/humanize/humanize-adapter.ts analyze <file> [--url http://localhost:8765] [--json]
+bun scripts/humanize/humanize-adapter.ts lint <file> [--json] [--gate]
 bun scripts/humanize/humanize-adapter.ts paths [--json]
 bun scripts/humanize/humanize-adapter.ts selftest
 ```
 
 - Agents call `scripts/humanize/humanize-adapter.ts` only — never a clone file directly — and never edit files inside `external/`.
 - `analyze` is advisory: when the server is unreachable it prints "humanize: lint unavailable (server unreachable)" and exits 0, so it never blocks a build.
+- `lint` is the **serverless** path: the same rules engine loaded in-process from the clone's `lib/engine.mjs` — no HTTP, no key — so CI and headless runs still get findings. Advisory by default; `--gate` exits 3; a missing clone exits 1 with the install remediation (never a silent pass). Grade caveat: engine `grade()` bands on change rate (A = 10–25%), so a zero-finding document scores B at 0% — read `s1`/`s2` for quality.
 - The `humanize` pin `v1.0.3` (commit `26c29a8`, 2026-12-01; package.json toolchain-pin delta over v1.0.2) carries upstream v1.0.1's rule-engine relocation into `engine/` (`rules.js` → `engine/rules.js`, `prompt.js` → `engine/prompt.js`, `chunking.js` → `engine/chunking.js`; adds `engine/lexicon.js`, `engine/lexicon-data.js`, `engine/fidelity.js`) — the adapter's selftest contract follows the new layout.
 
 ### LLM configuration (dormant — nothing wired today)
@@ -269,6 +271,8 @@ Key rules:
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
 
+
+
 ---
 
-*co-work.context.md version: 1.13*
+*co-work.context.md version: 1.14*

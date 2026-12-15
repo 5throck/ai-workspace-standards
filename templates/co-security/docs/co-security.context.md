@@ -38,6 +38,7 @@
 | Agent | File | Role | Status |
 |-------|------|------|--------|
 | Security PM (Orchestrator) | `agents/pm.md` | Scope, authorization, risk management, dispatch | active |
+| I18N Specialist | `agents/i18n-specialist.md` | Locale documentation, translation zones, language-policy enforcement | active |
 | Red Team Lead | `agents/red-team-lead.md` | Attack methodology, kill chain design, PoC review | active |
 | Pentester | `agents/pentester.md` | Vulnerability discovery, PoC development | active |
 | Threat Modeler | `agents/threat-modeler.md` | STRIDE analysis, MITRE ATT&CK mapping | active |
@@ -137,7 +138,7 @@ All scripts are TypeScript (`.ts`) executed via Bun — no `.sh`/`.ps1` counterp
 
 ### Usage Scope
 
-**Current Status**: co-security is in **stable** status (promoted from beta on 2026-06-13).
+**Current Status**: co-security is in **stable** status.
 
 **Supported Activities**:
 - Controlled penetration testing engagements with proper authorization
@@ -193,8 +194,8 @@ All numeric outputs in deliverables (aggregations, statistics, percentages, metr
 
 1. **Authorization first**: No offensive work (recon, exploitation, PoC) begins without a signed authorization document. **[SEC-R1]**
 2. **Scope compliance**: All agents must refuse work targeting out-of-scope hosts without PM re-authorization.
-3. **Dry-run mandatory**: Every new or modified Ansible playbook must pass `--check` before it is applied to any target host.
-4. **Finding traceability**: Every remediation entry in `docs/patches/PATCH_LOG.md` must reference a `FIND-NNNN` ticket or CVE.
+3. **Dry-run mandatory**: Every new or modified patch automation script must pass its dry-run/check mode before it is applied to any target host.
+4. **Finding traceability**: Every remediation entry in the engagement log must reference a `FIND-NNNN` ticket or CVE.
 5. **Executive summary**: Final reports must include a non-technical executive summary readable by C-level stakeholders.
 
 ### Key Files
@@ -252,6 +253,8 @@ Key rules:
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
 
+
+
 ---
 
-*co-security.context.md version: 1.6*
+*co-security.context.md version: 1.7*

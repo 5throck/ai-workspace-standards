@@ -23,7 +23,6 @@
 
 | Server Name | Configuration Key | Purpose | Status |
 |-------------|-------------------|---------|--------|
-| **building_skill** | `building_skill` | Korean Building Act and zoning regulations analyzer | active |
 | **zwcad-mcp** | `zwcad-mcp` | 2D/3D ZWCAD file automation and drawing generation (56 tools) | active |
 | **base-map** | `base-map` | Local LLM inference for code review, embeddings, and ensemble consultation | active |
 
@@ -110,6 +109,7 @@
 | Agent | File | Role | Status |
 |-------|------|------|--------|
 | Architect | `agents/architect.md` | Team lead; implementation plans, design docs, ADRs for MCP server / CAD-automation backend (Phase 1-2) | active |
+| Automation Engineer | `agents/automation-engineer.md` | Implements approved plans — MCP tools, Python data models, COM handlers, unit tests (Phase 3-4) | active |
 
 **Platform Engineering Team Scope**: This team owns the *software* layer (`src/cad_intelligence/`, `src/agent/`, `src/file_curator/`, `src/lisp/`, `src/mcp_connector/`, `src/parser/`) — MCP tool implementation, data models, geometry/COM automation logic. It is distinct from Engineering Team, which owns *CAD drawing production* (SketchUp models, ZWCAD drawings) using the tools this team builds. A feature that needs both (e.g. a new elevation-generation capability) is planned by architect, implemented by automation-engineer, and only then produced as drawings by zwcad-drafter. Also distinct from Design Team (visual/design-system architecture).
 
@@ -400,7 +400,7 @@ Configuration is loaded from `config.py` and can be overridden via environment v
 4. Publication artifacts must be version-controlled before distribution.
 5. ZWCAD Path Standards: Never hardcode ZWCAD, ArchiOffice, or Windows Support directories in Python, Bun, or LISP scripts. Always read path configurations dynamically from the project root `.env` file (see `.env.sample` for available variables: `ZWCAD_PATH`, `ZWCAD_VERSION`).
 6. LISP Security Compliance: Custom LISP scripts must comply with the scripts/audit-security.ts linter. For verified dynamic path operations (like open, load), include the ; @allow-dynamic-path comment on the exact line to bypass false-positive security blockages.
-7. Legal Compliance: Live lookup, structure parsing, and building code checks for residential (Apartments) and semi-residential (Officetels) compliance (e.g., corridor widths, fireproofing boundary walls) using `mcp-connector.ts` and the closed-loop design in [MCP-001-cad-compliance-integration-design.md](designs/MCP-001-cad-compliance-integration-design.md) are integrated. The PM gateway and execution rules apply to all legal-related dispatches.
+7. Legal Compliance: Korean statute, precedent, administrative-rule and municipal-ordinance lookup for residential (Apartments) and semi-residential (Officetels) compliance runs through the `k-law` skill (Korean Law Information Center Open API, `LAW_API_OC`); `verifyLegalBasis` in `mcp-connector.ts` validates legal_basis field formats. The former `building_skill` MCP server is decommissioned; the closed-loop compliance design in `MCP-001` is retained as the historical record. The PM gateway and execution rules apply to all legal-related dispatches.
 8. Testing Standards: All test code, mock assets, and temporary files must follow the [testing-guidelines.md](testing-guidelines.md) standards. Keep the workspace root clean, use exception-safe tempfile contexts, and isolate static test data inside `tests/test_data/`.
 <!-- END VARIANT-INJECT -->
 
@@ -459,6 +459,8 @@ Key rules:
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
 
+
+
 ---
 
-*co-architect.context.md version: 2.6*
+*co-architect.context.md version: 2.7*

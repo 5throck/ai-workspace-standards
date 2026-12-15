@@ -1,7 +1,4 @@
----
 # co-deck — Variant Configuration
-# Last Updated: 2026-12-14
----
 
 > Extends docs/context.md. This file IS the customization layer for this project.
 > context.md is IMMUTABLE — all project-specific changes belong here.
@@ -91,7 +88,7 @@ Three flags control agent execution in the co-deck pipeline:
 
 > `source-verifier` and `image-curator` agents have no skill trigger files (PM-dispatched only; no user-facing trigger phrases).
 
-> Common-provided skills (via `inherits_common`, not in the table above): `handbook` + `handbook-sync-audit` — the H-Stage handbook skills were promoted from this variant to `templates/common/skills/` on 2026-08-30. `handbook-writer`/`handbook-reviewer` dispatch through the common `handbook` skill.
+> Common-provided skills (via `inherits_common`, not in the table above): `handbook` + `handbook-sync-audit` (provided by `templates/common/skills/`). `handbook-writer`/`handbook-reviewer` dispatch through the common `handbook` skill.
 
 > Skill layer: A (engine-agnostic) — platform parity copies in `.claude/skills/` and `.gemini/skills/`
 
@@ -219,9 +216,9 @@ A **style** is a CSS variable override file that controls color, font, and spaci
 | `academic` | `docs/html-themes/styles/academic/style.css` | Research / thesis | 30% illustration panel |
 | `white-bubble` | `docs/html-themes/styles/white-bubble/style.css` | Zen storytelling — one sentence per slide in a white bubble card, orange keyword highlights (zen-only) | Full-bleed background + white bubble |
 
-> **`premium-dark` is the default style** as of 2026-06-22 (replaces `classic`). Projects whose `lecture-profile.md` does not set `style` now render `premium-dark`. Derived from an executive lecture deck; compatible with all themes.
+> **`premium-dark` is the default style.** Projects whose `lecture-profile.md` does not set `style` render `premium-dark`. Derived from an executive lecture deck; compatible with all themes.
 >
-> **`classic` color-spec drift fix** (2026-06-22): `styles/classic/pdf_color_spec.json` previously held a dark palette that mismatched its light CSS — corrected to the matching LIGHT palette. The dark palette now lives under `styles/premium-dark/pdf_color_spec.json`.
+> `styles/classic/pdf_color_spec.json` holds the LIGHT palette matching its CSS; the dark palette lives under `styles/premium-dark/pdf_color_spec.json`.
 
 **CSS Load Order** (injected by html-build; later layers override earlier ones):
 
@@ -714,7 +711,7 @@ This ensures the same `agents/*.md` files work under Claude, Gemini, and any fut
 
 ---
 
-*co-deck.context.md version: 5.7*
+*co-deck.context.md version: 5.8*
 
 ## Template Provenance
 
@@ -778,3 +775,4 @@ convention: the layout is pipeline-load-bearing (lecture-profile, image-manifest
 theme assets are consumed by the 11-stage build chain), so migrating it for
 cosmetic conformity would break the deck pipeline (ruling
 2026-11-14-consult-output-destination-and-constitution-refs-ruling.md, U-20261113-009).
+

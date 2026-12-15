@@ -14371,6 +14371,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:common/k-law",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
       "to": "skill:root/agent-lifecycle-manager",
       "source": "workflow-doc"
     },
@@ -15835,6 +15841,18 @@
     {
       "type": "cites_skill",
       "from": "doc:co-design/docs/accessibility.md",
+      "to": "skill:root/accessibility-audit",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/docs/co-design.context.md",
+      "to": "skill:common/sync",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/docs/co-design.context.md",
       "to": "skill:root/accessibility-audit",
       "source": "workflow-doc"
     },

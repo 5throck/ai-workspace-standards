@@ -4,11 +4,11 @@
 > context.md is IMMUTABLE — all project-specific changes belong here.
 >
 > Read order for all AI tools:
->   1. docs/context.md            — immutable project identity (architecture, standards)
+>   1. docs/context.md            — immutable shared architecture and standards
 >   2. docs/co-abap.context.md    — THIS FILE — tech stack, agents, skills, workflow
 >
-> Tool-specific overrides live in `../CLAUDE.md` (Claude Code CLI + Desktop App), `../.codex/config.toml` and `../.codex/hooks.json` (Codex), `../GEMINI.md` (Gemini CLI).
-> Claude Code Desktop App shares all config with CLI but PostToolUse hooks do not fire — run Post-Write chain manually.
+> Tool-specific overrides live in `../CLAUDE.md` (Claude Code CLI + Desktop App), `../CODEX.md` + `../.codex/config.toml` (Codex), `../GEMINI.md` (Gemini CLI, Antigravity), `../HERMES.md` (Hermes Agent).
+> SAP safety does not depend on hooks: every platform reaches `abap` through `scripts/sap-mcp-proxy.ts` (approvals: human runs `bun scripts/sap-approve.ts <id>`; stored outside the repo in `~/.config/co-abap/`; one-time `bun scripts/sap-integrity.ts init`).
 > Agent roles and orchestration rules live in `../AGENTS.md`.
 > Per-session technical guidelines and custom skills live in `skills/` (auto-discovered from the `skills/` directory).
 > ABAP development history (date-archived) lives in `../memory/`.
@@ -201,10 +201,9 @@ Manual equivalent: `bun scripts/dev-sync.ts "feat: description"`.
 |------|-------|
 | Binary | `vsp` (project root; gitignored — `/vsp` in `.gitignore`) |
 | Version | `2.60.0` (pinned — see Tech Stack above and `PINNED_VERSION` in `scripts/co-abap/install-vsp.ts`) |
-| Last replaced | 2026-10-11 (SHA256-verified install via `scripts/co-abap/install-vsp.ts`) |
+| Install | SHA256-verified via `scripts/co-abap/install-vsp.ts` |
 | Mode | `hyperfocused` (see `.mcp.json`) |
 
-> Historical: the deployment before 2026-10-11 was version 2.38.1 (commit a75fbfd9, built 2026-04-07) — superseded, retained for provenance only.
 > To upgrade: run `bun scripts/co-abap/install-vsp.ts` and update this table. Agents do not execute the `vsp` binary directly — all SAP access goes through the `abap` MCP server fronted by `scripts/sap-mcp-proxy.ts` (see SECURITY.md control tiers).
 
 ---
@@ -591,6 +590,7 @@ For a full comparison of tool capabilities (Claude Code CLI vs Desktop App vs An
 
 ## File Encoding Rule (Markdown & Scripts)
 - All text files, including Markdown (.md) and scripts (.ps1, .sh, .py, .js, etc.), must be saved as **UTF-8 (without BOM)**.
+- All text files must use **LF** line endings. `.gitattributes` defines the checkout policy, and `bun scripts/audit.ts` detects violations.
 - Script outputs (Add-Content, Set-Content) must explicitly specify -Encoding UTF8.
 
 ---
@@ -627,7 +627,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 <!-- COMMON-CONTEXT:END -->
 
 ---
-*co-abap.context.md version: 1.7*
+*co-abap.context.md version: 1.8*
 *Source project: co-abap*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
@@ -640,3 +640,4 @@ Key rules:
 - Tests run through one entry point: `bun run test` → `bun scripts/test-runner.ts all`, the same selection CI and `/sync` execute. The runner fails closed — a suite that discovers zero tests exits 1 with `result=no-tests`, never a silent pass. A test that depends on an OS declares it in the file name (`<name>.win32.test.ts`, `.darwin.`, `.linux.`), and a project may declare suites in `test-suites.json` (quarantine needs `path`, `ticket`, `reason`, and an `expires` date at most 60 days out).
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
+
