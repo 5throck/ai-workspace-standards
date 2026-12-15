@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/gateguard-fact-force.ts --platform gemini",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/gateguard-fact-force.ts\" --platform gemini",
             "timeout": 5000
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/pm-dispatch-gate.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/pm-dispatch-gate.ts\"",
             "timeout": 5000
           }
         ]
@@ -25,7 +25,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/delete-guard.ts --platform gemini",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/delete-guard.ts\" --platform gemini",
             "timeout": 5000
           }
         ]
@@ -41,7 +41,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/pm-role-bootstrap.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/pm-role-bootstrap.ts\"",
             "timeout": 8000
           }
         ]
@@ -53,7 +53,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/post-write-lifecycle-check.ts --platform gemini",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/post-write-lifecycle-check.ts\" --platform gemini",
             "timeout": 5000
           }
         ]

@@ -43,7 +43,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/post-write-lifecycle-check.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/post-write-lifecycle-check.ts\"",
             "timeout": 60,
             "async": true,
             "asyncRewake": true,
@@ -81,7 +81,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/pm-role-bootstrap.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/pm-role-bootstrap.ts\"",
             "timeout": 10,
             "statusMessage": "Loading PM bootstrap..."
           }
@@ -129,7 +129,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/gateguard-fact-force.ts --mode ask",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/gateguard-fact-force.ts\" --mode ask",
             "timeout": 30,
             "statusMessage": "GateGuard: checking first-edit importers..."
           }
@@ -139,7 +139,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/pm-dispatch-gate.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/pm-dispatch-gate.ts\"",
             "timeout": 10,
             "statusMessage": "Checking PM dispatch policy..."
           }
@@ -150,7 +150,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/delete-guard.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/delete-guard.ts\"",
             "timeout": 10,
             "statusMessage": "Checking recursive-delete guard..."
           }
@@ -162,7 +162,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/agent-model-gate.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/agent-model-gate.ts\"",
             "timeout": 10,
             "statusMessage": "Checking Agent dispatch model tier..."
           }
@@ -172,7 +172,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/orca-model-gate.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/orca-model-gate.ts\"",
             "timeout": 10,
             "statusMessage": "Checking Orca dispatch model flag..."
           }
@@ -185,7 +185,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/hooks/post-write-lifecycle-check.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/hooks/post-write-lifecycle-check.ts\"",
             "timeout": 60,
             "async": true,
             "asyncRewake": true,
