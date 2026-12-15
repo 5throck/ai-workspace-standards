@@ -61,3 +61,14 @@ Issue #2475 refreshes the deliberately pinned Claude Code and Codex packages to
 2.1.341 and 0.177.1, respectively. The image build and in-image version probes
 must pass before review. After merge, the operator follows P3 to refresh the
 runtime; this PR does not deploy it.
+
+## 6. Pin refresh — 2026-12-15
+
+Issue #2591 refreshes the deliberately pinned Claude Code and Codex packages to
+2.1.347 and 0.177.4, respectively. Probe evidence collected in the pinned
+`node:22-slim` base before review: `npm install -g --prefix=/usr/local --omit=dev
+@anthropic-ai/claude-code@2.1.347 @openai/codex@0.177.4` succeeded and reported
+`claude 2.1.347 (Claude Code)` and `codex codex-cli 0.177.4`; the Dockerfile's
+in-build `claude --version` / `codex --version` probes remain in place. After
+merge, the operator follows P3 to refresh the stack with
+`services/co-workspace/docker/rebuild.sh --runtime`; this PR does not deploy it.
