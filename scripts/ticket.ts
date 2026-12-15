@@ -1,5 +1,19 @@
 #!/usr/bin/env bun
-// @version 1.31.0
+// @version 1.32.0
+// v1.32.0 (2026-12-15, spec
+//          docs/designs/2026-12-15-backport-delivery-parity-gate-design.md):
+//          backport delivery parity gate. `resolve --outcome fixed` now refuses
+//          (exit 1, before setUpstreamResolution — no ticket write or status
+//          transition) when an in-scope affected path present under
+//          Projects/<project>/<path> has an effective template copy
+//          (templates/<variant>/<path> else templates/common/<path>) that is
+//          missing (`not-delivered`), version-behind, or content-diverged
+//          (< 0.85 normalized project-line coverage). Non-fixed outcomes skip;
+//          project-absent and non-scope paths skip silently. `doctor` gains a
+//          report-only "Backport delivery parity" arm re-checking live done
+//          `fixed` upstream tickets against current workspace files; never
+//          mutates, never changes the exit code. Shared pure derivation:
+//          lib/delivery-parity.ts v1.0.0.
 // v1.31.0 (2026-12-15, T-20261214-006 — spec
 //          docs/designs/2026-12-15-ticket-create-manual-usage-design.md): create's usage
 //          messages (no-arg, --manual missing title, unknown service id) now document both
@@ -326,6 +340,7 @@ import {
 } from "./helpers/ticket-schema.ts";
 import { parseActor, ReprioritizeRefusedError } from "./helpers/reprioritize.ts";
 import { effectiveFilingState, effectiveOperationalState, readState, HubStateError } from "./helpers/hub-state.ts";
+import { evaluateDeliveryParity, isParityScopePath, type DeliveryParityFinding } from "./lib/delivery-parity.ts";
 
 // Test seam (T-20261001-016): TICKET_WORKSPACE_ROOT redirects the tickets/ root for
 // subprocess CLI tests — same pattern as the installer's UPSTREAM_INSTALL_HOME.
@@ -657,6 +672,66 @@ function printReconcileReport(
 function fail(msg: string): never {
   console.error(`❌ ${msg}`);
   process.exit(1);
+}
+
+// ── v1.32.0: backport delivery parity (design 2026-12-15) ──
+
+/** Single path-segment guard for ticket-supplied project/variant names. */
+function isSafePathSegment(value: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value) && !value.includes("..");
+}
+
+/** Effective template copy for a project path: variant template first, then
+ *  templates/common. `project` is carried for call-site symmetry with the
+ *  project source path. Returns null when neither copy exists. */
+function resolveEffectiveTemplatePath(
+  root: string,
+  variant: string | null | undefined,
+  _project: string,
+  rel: string,
+): string | null {
+  if (variant && isSafePathSegment(variant)) {
+    const variantPath = join(root, "templates", variant, rel);
+    if (existsSync(variantPath)) return variantPath;
+  }
+  const commonPath = join(root, "templates", "common", rel);
+  if (existsSync(commonPath)) return commonPath;
+  return null;
+}
+
+/** Live comparison for one upstream ticket's affected in-scope paths. Paths
+ *  absent under Projects/<project>/ are skipped; non-scope paths stay silent.
+ *  Shared by the resolve closure gate and the doctor report-only arm. */
+function collectLiveDeliveryParityFindings(
+  root: string,
+  upstream: NonNullable<Ticket["upstream"]>,
+): DeliveryParityFinding[] {
+  const findings: DeliveryParityFinding[] = [];
+  const project = upstream.project;
+  if (!project || !isSafePathSegment(project)) return findings;
+  const variant = upstream.variant ?? null;
+  for (const rel of upstream.affected_paths ?? []) {
+    if (!isParityScopePath(rel)) continue;
+    const projectPath = join(root, "Projects", project, rel);
+    if (!existsSync(projectPath)) continue;
+    let projectText: string;
+    try {
+      projectText = readFileSync(projectPath, "utf-8");
+    } catch {
+      continue;
+    }
+    const templatePath = resolveEffectiveTemplatePath(root, variant, project, rel);
+    let templateText: string | null = null;
+    if (templatePath !== null) {
+      try {
+        templateText = readFileSync(templatePath, "utf-8");
+      } catch {
+        templateText = null;
+      }
+    }
+    findings.push(...evaluateDeliveryParity({ path: rel, projectText, templateText }));
+  }
+  return findings;
 }
 
 const CREATE_USAGE = [
@@ -1463,6 +1538,25 @@ try {
         fail(`--pr-url must be an https URL (got: ${prUrl})`);
       }
       const { dir, id: bareId } = resolveTicketDir(id);
+      // v1.32.0 (spec 2026-12-15-backport-delivery-parity-gate-design.md §Integration 1):
+      // a `fixed` closure claims delivery into the template copy — verify live content
+      // parity for in-scope affected paths BEFORE setUpstreamResolution writes anything.
+      if (outcome === "fixed") {
+        const ticket = readTicket(dir, bareId);
+        if (ticket.upstream) {
+          const parityFindings = collectLiveDeliveryParityFindings(workspaceRoot, ticket.upstream);
+          if (parityFindings.length > 0) {
+            const lines = parityFindings.map((f) => `  - ${f.path} [${f.code}] ${f.detail}`);
+            fail(
+              [
+                `${id}: backport delivery parity failed — the template copy is not at parity with the project source:`,
+                ...lines,
+                "Remedy: carry the project source text into the template copy with only canonical section adaptations (or bump template version ≥ project source version), then re-run resolve.",
+              ].join("\n"),
+            );
+          }
+        }
+      }
       const t = setUpstreamResolution(
         dir,
         bareId,
@@ -1818,6 +1912,37 @@ try {
           console.log(`📝  ${t.id} [${t.kind}] done ${doneAt.slice(0, 10)}`);
         }
         console.log(`    Fix: close with 'move <id> done --result "<summary>" --evidence "<check> → <outcome>"'.`);
+      }
+      // v1.32.0 (spec 2026-12-15-backport-delivery-parity-gate-design.md §Integration 2):
+      // backport delivery parity arm — report-only like every other arm (never mutates,
+      // never changes the exit code). Re-runs the same live comparison as the resolve
+      // gate over live done tickets whose upstream resolution outcome is `fixed`;
+      // archived tickets are out of scope.
+      {
+        const fixedUpstreamDone = liveTickets.filter(
+          (t) => t.status === "done" && t.upstream?.resolution?.outcome === "fixed",
+        );
+        const parityRows: Array<{ id: string; findings: DeliveryParityFinding[] }> = [];
+        for (const t of fixedUpstreamDone) {
+          if (!t.upstream) continue;
+          const findings = collectLiveDeliveryParityFindings(workspaceRoot, t.upstream);
+          if (findings.length > 0) parityRows.push({ id: t.id, findings });
+        }
+        if (parityRows.length === 0) {
+          console.log("No backport delivery parity findings.");
+        } else {
+          console.log(
+            `\nBackport delivery parity findings (${parityRows.length} of ${fixedUpstreamDone.length} done fixed upstream ticket(s); report-only):`,
+          );
+          for (const row of parityRows) {
+            for (const f of row.findings) {
+              console.log(`📐  ${row.id}: ${f.path} [${f.code}] ${f.detail}`);
+            }
+          }
+          console.log(
+            "    Fix: carry the project source text into the template copy with only canonical section adaptations (or bump template version ≥ project source version).",
+          );
+        }
       }
       // v1.19.0 (T-20261129-021, spec
       // docs/designs/2026-11-29-ticket-lock-semaphore-v2-design.md §3-D,
