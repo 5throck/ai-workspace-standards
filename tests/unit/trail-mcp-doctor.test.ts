@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import {
   analyzeBinaries,
   analyzeProcesses,
@@ -84,7 +84,7 @@ describe("trail-mcp-doctor findings", () => {
       mkdirSync(join(root, "b"), { recursive: true });
       writeFileSync(join(root, "a", "trail"), "#!/usr/bin/env node\n", "utf-8");
       symlinkSync(join(root, "a", "trail"), join(root, "b", "trail"));
-      const found = collectTrailBinaries(`${join(root, "a")}:${join(root, "b")}`);
+      const found = collectTrailBinaries([join(root, "a"), join(root, "b")].join(delimiter));
       expect(found).toHaveLength(2);
       expect(found[0].realPath).toBe(found[1].realPath);
       expect(analyzeBinaries(found)).toEqual([]);

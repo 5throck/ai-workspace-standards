@@ -90,6 +90,9 @@ Investigation showed:
 
 `tests/unit/trail-mcp-doctor.test.ts` pins: ps row parsing and strict Trail
 command selection (excludes `tail -f .../trail mcp`); lsof cwd parsing;
+POSIX/Windows PATH-list construction uses `path.delimiter` (the first version
+hard-coded `:`, which failed deterministically on windows-latest as an empty
+PATH list);
 same-parent different-cwd is clean while same parent+cwd warns; orphan
 detection; same-realpath PATH entries clean vs two physical installs warn;
 temp-dir symlink collection; config-drift matrix (Claude `--brains`,
