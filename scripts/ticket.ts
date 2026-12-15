@@ -1,5 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.30.0
+// @version 1.31.0
+// v1.31.0 (2026-12-15, T-20261214-006 — spec
+//          docs/designs/2026-12-15-ticket-create-manual-usage-design.md): create's usage
+//          messages (no-arg, --manual missing title, unknown service id) now document both
+//          forms side by side and name `--manual` as the default for non-executable work
+//          (docs, skills, templates, governance) that has no runnable service in
+//          services.yaml. No new ticket kind or store schema — the existing manual store is
+//          the documented non-executable class.
 // v1.30.0 (2026-12-07, T-20261207-014 — spec
 //          docs/designs/2026-12-07-ticket-id-reservation-design.md): push-based id
 //          reservation. `create` now claims its id on origin (refs/ticket-reservations/<ID>,
@@ -652,6 +659,13 @@ function fail(msg: string): never {
   process.exit(1);
 }
 
+const CREATE_USAGE = [
+  'usage: ticket.ts create --manual "<title>" [--priority low|normal|high|urgent] [--priority-alias P0|P1|P2|P3] [--not-before YYYY-MM-DD] [--description "<text>"] [--hub co-<slug> [--requester co-<slug> [--parent-ticket T-YYYYMMDD-NNN]]] [--allow-duplicate]',
+  "         (non-executable work: docs, skills, templates, governance — no runnable service is needed)",
+  '       ticket.ts create <service-id> [--priority ...] [--priority-alias P0|P1|P2|P3] [--inputs \'{"k":"v"}\'] [--hub co-<slug> [--requester co-<slug> [--parent-ticket T-YYYYMMDD-NNN]]]',
+  "         (runnable service declared in services.yaml — currently: audit)",
+].join("\n");
+
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -844,10 +858,7 @@ try {
       const notBefore = notBeforeFlag as string | undefined;
       if (flags.manual) {
         const title = positional[0];
-        if (!title)
-          fail(
-            'usage: ticket.ts create --manual "<title>" [--priority low|normal|high|urgent] [--priority-alias P0|P1|P2|P3] [--not-before YYYY-MM-DD] [--hub co-<slug> [--requester co-<slug> [--parent-ticket T-YYYYMMDD-NNN]]] [--description "<text>"] [--allow-duplicate]',
-          );
+        if (!title) fail(CREATE_USAGE);
         // v1.18.0 (T-20261129-013): --description carries the multi-paragraph
         // manual-ticket context as one quoted argv element (literal newlines are
         // fine — parseFlags binds any next token not starting with `--`). Shape
@@ -889,13 +900,12 @@ try {
         );
       } else {
         const serviceId = positional[0];
-        if (!serviceId)
-          fail(
-            'usage: ticket.ts create <service-id> [--priority ...] [--priority-alias P0|P1|P2|P3] [--inputs \'{"k":"v"}\'] [--hub co-<slug> [--requester co-<slug> [--parent-ticket T-YYYYMMDD-NNN]]]',
-          );
+        if (!serviceId) fail(CREATE_USAGE);
         const catalog = loadCatalog(catalogPath);
         if (!catalog.services.some((s) => s.id === serviceId))
-          fail(`unknown service id: ${serviceId} (see services.yaml)`);
+          fail(
+            `unknown service id: ${serviceId} (see services.yaml) — for work with no runnable service, use --manual: ticket.ts create --manual "<title>"`,
+          );
         let inputs: Record<string, string> | undefined;
         if (flags.inputs) {
           try {

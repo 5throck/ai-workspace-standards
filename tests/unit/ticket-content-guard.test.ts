@@ -65,9 +65,12 @@ describe("ticket content guard", () => {
     expect(spawnSync("git", ["init", "-q", root]).status).toBe(0);
     expect(() => readSensitiveTerms({ AIWS_SENSITIVE_TERMS_FILE: join(root, "missing.txt") })).toThrow("outside every git");
   });
-  test("warns when a private denylist does not exist", () => {
+  test("warns when a private denylist does not exist and points at the provisioning guide", () => {
     const root = mkdtempSync(join(tmpdir(), "content-private-"));
-    expect(readSensitiveTerms({ AIWS_SENSITIVE_TERMS_FILE: join(root, "missing.txt") }).warning).toBeTruthy();
+    const warning = readSensitiveTerms({ AIWS_SENSITIVE_TERMS_FILE: join(root, "missing.txt") }).warning;
+    expect(warning).toBeTruthy();
+    expect(warning).toContain("denylist checks skipped");
+    expect(warning).toContain("docs/guides/ticket-content-provisioning.md");
   });
   test("scans evidence[] exactly like result (completion evidence, spec 2026-12-06)", () => {
     // Same fixtures the result/title cases above use: a long-hex pattern and a

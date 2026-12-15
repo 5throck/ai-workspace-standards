@@ -34,7 +34,15 @@
  * record is re-emitted verbatim after the title on regeneration; malformed blocks are WARNed
  * and dropped.
  *
- * @version 1.4.0
+ * @version 1.5.0
+ *
+ * v1.5.0 (2026-12-15, T-20261214-005 — spec
+ *         docs/designs/2026-12-15-slr-variant-notes-parity-design.md): evaluateSlr() applies the
+ *         same variant-notes preservation as main() through the shared exported
+ *         applyVariantNotes() helper, so the validate-templates SLR parity gate agrees with the
+ *         generator --check on annotated records (a well-formed block PASSes both gates). A
+ *         malformed block surfaces the generator's `variant-notes block <defect>; dropped — fix
+ *         the markers and re-run` wording in the parity finding instead of a bare parity diff.
  *
  * v1.4.0 (2026-11-22, T-20261122-003 / U-20261122-008 — design
  *         docs/designs/2026-11-22-skill-record-variant-notes-design.md): marked-block
@@ -751,6 +759,30 @@ export function templateRecordDirs(tree: Tree): string[] {
   return ["common", ...templateVariants(tree)].map((v) => `templates/${v}/${RECORD_DIR}`);
 }
 
+export interface VariantNotesWarning {
+  path: string;
+  warning: string;
+}
+
+/**
+ * Apply variant-notes preservation across a plan's generated records: lift the sanctioned
+ * `<!-- variant-notes:start -->` … `<!-- variant-notes:end -->` block out of each existing
+ * generated target and inject it into the planned content before comparison/write. Shared by
+ * main() (--check/--write) and evaluateSlr() so both gates agree on annotated records. Returns
+ * one entry per malformed-block warning (the block is dropped, never preserved).
+ */
+export function applyVariantNotes(tree: Tree, plan: Plan): VariantNotesWarning[] {
+  const warnings: VariantNotesWarning[] = [];
+  for (const r of plan.records) {
+    const existing = tree.read(r.path);
+    if (existing === null || !isGeneratedRecord(existing)) continue;
+    const extracted = extractVariantNotes(existing);
+    for (const warning of extracted.warnings) warnings.push({ path: r.path, warning });
+    if (extracted.block !== null) r.content = injectVariantNotes(r.content, extracted.block);
+  }
+  return warnings;
+}
+
 // ---------------------------------------------------------------------------
 // SLR evaluation (validate-templates check SLR)
 // ---------------------------------------------------------------------------
@@ -789,6 +821,14 @@ export interface SlrResult {
 export function evaluateSlr(tree: Tree, ownerMap: OwnerMap): SlrResult {
   const findings: SlrFinding[] = [];
   const plan = planTemplateRecords(tree, ownerMap);
+  // Same preservation choke point as main() (v1.5.0, T-20261214-005): both gates must agree.
+  const notesWarnings = applyVariantNotes(tree, plan);
+  const warningsByPath = new Map<string, string[]>();
+  for (const w of notesWarnings) {
+    const list = warningsByPath.get(w.path) ?? [];
+    list.push(w.warning);
+    warningsByPath.set(w.path, list);
+  }
   const variants = templateVariants(tree);
   const commonDir = `templates/common/${RECORD_DIR}`;
   const rosterBase = new Set<string>([...agentNames(tree, "agents"), ...agentNames(tree, "templates/common/agents")]);
@@ -842,15 +882,18 @@ export function evaluateSlr(tree: Tree, ownerMap: OwnerMap): SlrResult {
 
   for (const f of checkPlan(tree, plan, templateRecordDirs(tree))) {
     if (f.kind === "missing") continue; // reported by coverage when the skill is active
+    const noteWarnings = warningsByPath.get(f.path);
     findings.push({
       rule: "parity",
       variant: f.group.startsWith("templates/") ? f.group.split("/")[1] : f.group,
       path: f.path,
       name: f.skill,
       message:
-        f.kind === "stale"
-          ? `${f.path} differs from the regenerated record — run bun scripts/generate-skill-lifecycle-records.ts --write (never hand-edit a generated record)`
-          : `${f.path} carries the generated marker but no skill produces it`,
+        noteWarnings !== undefined
+          ? `${f.path}: variant-notes block ${noteWarnings.join("; ")}; dropped — fix the markers and re-run`
+          : f.kind === "stale"
+            ? `${f.path} differs from the regenerated record — run bun scripts/generate-skill-lifecycle-records.ts --write (never hand-edit a generated record)`
+            : `${f.path} carries the generated marker but no skill produces it`,
     });
   }
   for (const p of plan.problems) {
@@ -1041,14 +1084,8 @@ export function main(argv: string[], root: string = ROOT): number {
   // and inject it into the regenerated content before comparison/write. Keeps
   // --check parity exact for annotated records and leaves renderRecord untouched
   // for the pure projection/derivation tests.
-  for (const r of plan.records) {
-    const existing = tree.read(r.path);
-    if (existing === null || !isGeneratedRecord(existing)) continue;
-    const { block, warnings } = extractVariantNotes(existing);
-    for (const w of warnings) {
-      console.error(`[WARN] ${r.path}: variant-notes block ${w}; dropped — fix the markers and re-run`);
-    }
-    if (block !== null) r.content = injectVariantNotes(r.content, block);
+  for (const { path, warning } of applyVariantNotes(tree, plan)) {
+    console.error(`[WARN] ${path}: variant-notes block ${warning}; dropped — fix the markers and re-run`);
   }
 
   if (check) {
