@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Singu-daejopyo (신구대조표, old-vs-new amendment comparison table) assembler.
- * @version 1.0.0
+ * @version 1.0.1
  *
  * Design D5(b): `kordoc compare --json` yields diff DATA only (stats + block-level
  * before/after + similarity); it has no file output. Assembling the actual
@@ -60,7 +60,11 @@ function blockLabel(block: CompareBlock): string {
 
 /** Single-line flattening of block text for table cells (pipes and newlines escaped). */
 function cellText(block: CompareBlock): string {
-  const text = (block.text ?? "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ").trim();
+  const text = (block.text ?? "")
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .replace(/\r?\n/g, " ")
+    .trim();
   return text.length > 0 ? text : "—";
 }
 
