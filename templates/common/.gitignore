@@ -95,4 +95,9 @@ tests/.temp/
 .hermes/skills/graft/
 .claude/helpers/graft-hooks.cjs
 .claude/helpers/graft-statusline.cjs
+
+# External-dependency clones (external-deps.json install_dir) — project-local,
+# regenerable, never committed (design 2026-11-07-external-deps-machinery D1/D5).
+external/
+
 <!-- /WORKSPACE-MANAGED -->

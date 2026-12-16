@@ -25,6 +25,49 @@
       "license_decision": "DEC-20261106-04"
     },
     {
+      "id": "kordoc",
+      "repo": "https://github.com/chrisryugj/kordoc",
+      "pin": "v4.24.53",
+      "install": "bun add --cwd {dir} kordoc@{pin}",
+      "install_dir": "external/kordoc",
+      "propagation": "never",
+      "checksum": "sha512-65sF75AF6mkc7tkSFP3aCFpP84dXGT8I7k1sBINXVmBdt4NX89nWIjjroC0P2yblqCU41F4dXyrciPnlmYTxRA==",
+      "consumer": "the HWP adapter (scripts/hwp/, implementation map)",
+      "compatibility_test": "bun scripts/hwp/hwp-adapter.ts paths",
+      "license": "MIT",
+      "usage": "as-is",
+      "adapter": "scripts/hwp/hwp-adapter.ts"
+    },
+    {
+      "id": "rhwp",
+      "repo": "https://github.com/edwardkim/rhwp",
+      "pin": "v0.9.1",
+      "install": "curl --fail --location --silent --show-error --output {dir}/rhwp-{pin}-macos-aarch64.tar.gz {repo}/releases/download/{pin}/rhwp-{pin}-macos-aarch64.tar.gz",
+      "install_dir": "external/rhwp",
+      "propagation": "never",
+      "commit": "c9095c5f67632e6721e800ccc7fb43ea49d26682",
+      "checksum": "5993462a26878b1e8c39cd93c2515d9c373d10e617d9e3ff7e8b9336efb11974",
+      "consumer": "the HWP adapter (scripts/hwp/, implementation map)",
+      "compatibility_test": "bun scripts/hwp/hwp-adapter.ts paths",
+      "license": "MIT",
+      "usage": "as-is",
+      "adapter": "scripts/hwp/hwp-adapter.ts"
+    },
+    {
+      "id": "officecli",
+      "repo": "https://github.com/iOfficeAI/OfficeCLI",
+      "pin": "v1.0.161",
+      "install": "curl --fail --location --silent --show-error --output {dir}/officecli-{pin}-mac-arm64 {repo}/releases/download/{pin}/officecli-mac-arm64",
+      "install_dir": "external/officecli",
+      "propagation": "never",
+      "checksum": "14c71ed62b04e895b0dc4818908ccdc14f6012513350be4ee19c0cbef91fc71b",
+      "consumer": "the Office adapter (scripts/office/, implementation map)",
+      "compatibility_test": "bun scripts/office/office-adapter.ts paths",
+      "license": "Apache-2.0",
+      "usage": "as-is",
+      "adapter": "scripts/office/office-adapter.ts"
+    },
+    {
       "id": "humanize",
       "repo": "https://github.com/5throck/Humanize",
       "pin": "v1.0.10",
@@ -37,7 +80,9 @@
       "license": "MIT",
       "usage": "as-is",
       "adapter": "scripts/humanize/humanize-adapter.ts",
-      "market_scope": ["ko-language"]
+      "market_scope": [
+        "ko-language"
+      ]
     }
   ]
 }

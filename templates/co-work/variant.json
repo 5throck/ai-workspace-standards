@@ -65,6 +65,14 @@
     {
       "name": "i18n-layout",
       "file": "skills/i18n-layout/SKILL.md"
+    },
+    {
+      "name": "hwp-document-processing",
+      "file": "skills/hwp-document-processing/SKILL.md"
+    },
+    {
+      "name": "office-document-processing",
+      "file": "skills/office-document-processing/SKILL.md"
     }
   ],
   "agent_manifest": {
@@ -106,6 +114,28 @@
         "layer": "workspace",
         "used_by_agents": [
           "deck-builder"
+        ],
+        "phases": [
+          3
+        ],
+        "platform_parity": "required"
+      },
+      {
+        "name": "hwp-document-processing",
+        "layer": "workspace",
+        "used_by_agents": [
+          "pm"
+        ],
+        "phases": [
+          3
+        ],
+        "platform_parity": "required"
+      },
+      {
+        "name": "office-document-processing",
+        "layer": "workspace",
+        "used_by_agents": [
+          "pm"
         ],
         "phases": [
           3

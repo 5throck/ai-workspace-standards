@@ -1,5 +1,15 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0
+// v1.3.0 (2026-12-07 — spec docs/designs/2026-12-07-humanize-local-lint-design.md):
+//          new `lint` subcommand — the SAME rules engine, loaded in-process from
+//          the clone's lib/engine.mjs (loadEngine), with no HTTP server and no
+//          LLM key. `analyze` stays the server-mode surface and keeps its
+//          advisory degrade ("unavailable", exit 0); `lint` is the surface CI
+//          and headless agent runs can rely on, because the server dependency
+//          was the only reason it could silently no-op. `--gate` turns
+//          findings into exit 3; the default stays advisory. Grade note
+//          recorded: grade() bands on CHANGE RATE (10–25% = A), so an already
+//          clean document scores B at 0% — read s1/s2 for quality, not grade.
 // v1.2.0 (2026-11-29, T-20261129-001 — spec
 //          docs/designs/2026-11-28-external-llm-config-design.md D3/D4):
 //          external-LLM config materialization (DORMANT — the manifest
@@ -52,17 +62,28 @@
  *   bun scripts/humanize/humanize-adapter.ts paths [--json]
  *   bun scripts/humanize/humanize-adapter.ts serve [--port N]
  *   bun scripts/humanize/humanize-adapter.ts analyze <file> [--url U] [--json]
+ *   bun scripts/humanize/humanize-adapter.ts lint <file> [--json] [--gate]
  *   bun scripts/humanize/humanize-adapter.ts selftest
  * Global option: --project <dir> (default: process.cwd()).
  *
  * `analyze` is advisory: when the lint server is unreachable it prints
  * "humanize: lint unavailable (server unreachable)" and exits 0, so it can
- * never block a build.
+ * never block a build. `lint` is the serverless counterpart: it loads the
+ * clone's own engine (lib/engine.mjs) in-process and therefore works in CI and
+ * in headless runs where nothing is listening on 8765. Default is advisory;
+ * `--gate` exits 3 on findings.
+ *
+ * Grade caveat: engine `grade()` bands on the CHANGE RATE it measured during a
+ * polish pass (A needs 10–25%). A document that was authored cleanly — or
+ * fixed by hand before linting — scores B at 0% while having zero findings.
+ * Report `s1`/`s2` (residual tells) as the quality signal; treat `grade` as a
+ * change-volume badge only.
  */
 
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 
 export const HUMANIZE_DIR = "external/humanize";
 
@@ -74,6 +95,12 @@ export const KEY_FILES: ReadonlyArray<{ clone: string; path: string }> = [
 
 export const DEFAULT_PORT = 8765;
 export const UNAVAILABLE_MSG = "humanize: lint unavailable (server unreachable)";
+
+/** In-process engine entry shipped by the clone (v1.1.1 layout). */
+export const LOCAL_ENGINE = `${HUMANIZE_DIR}/lib/engine.mjs`;
+
+/** Gate exit code for `lint --gate` (mirrors the HWP adapter's GATE code). */
+export const LINT_GATE_EXIT = 3;
 
 export interface Finding {
   id: string;
@@ -299,6 +326,55 @@ async function cmdAnalyze(projectDir: string, file: string | undefined, url: str
   return 0;
 }
 
+/**
+ * Run the clone's rule engine in-process (no server, no key) and return the
+ * same shape `/api/analyze` produces. Throws when the clone or its engine is
+ * absent — `lint` must fail loudly, unlike `analyze`'s advisory degrade.
+ */
+export async function lintText(projectDir: string, text: string): Promise<AnalyzeResult> {
+  const engineAbs = join(projectDir, LOCAL_ENGINE);
+  if (!existsSync(engineAbs)) {
+    throw new Error(
+      `humanize: clone/engine missing (${LOCAL_ENGINE}) — run: bun scripts/external-deps.ts install --id humanize`,
+    );
+  }
+  const mod = (await import(pathToFileURL(engineAbs).href)) as {
+    loadEngine: () => { Rules: { analyze: (t: string) => AnalyzeResult } };
+  };
+  const { Rules } = mod.loadEngine();
+  return Rules.analyze(text);
+}
+
+async function cmdLint(projectDir: string, file: string | undefined, json: boolean, gate: boolean): Promise<number> {
+  if (!file) {
+    console.error("usage: lint <file> [--json] [--gate]");
+    return 2;
+  }
+  if (!existsSync(file)) {
+    console.error(`humanize: file not found: ${file}`);
+    return 2;
+  }
+  let result: AnalyzeResult;
+  try {
+    result = await lintText(projectDir, readFileSync(file, "utf8"));
+  } catch (err) {
+    console.error((err as Error).message);
+    return 1;
+  }
+  if (json) {
+    console.log(JSON.stringify({ file, ...result }, null, 2));
+  } else {
+    console.log(`humanize lint: ${result.total} finding(s) (S1 ${result.s1}, S2 ${result.s2}) — ${file}`);
+    for (const f of result.findings) console.log(`  [S${f.severity}] ${f.id} ${f.name} x${f.count}`);
+    if (result.total === 0) console.log("  no findings");
+  }
+  if (gate && result.total > 0) {
+    console.error(`humanize: lint gate FAILED — ${result.total} finding(s); fix or drop --gate`);
+    return LINT_GATE_EXIT;
+  }
+  return 0;
+}
+
 function cmdSelftest(projectDir: string): number {
   const missing = missingKeyFiles(projectDir);
   if (missing.length === 0) {
@@ -326,10 +402,15 @@ async function main(argv: string[]): Promise<number> {
       const url = flag(rest, "--url") ?? process.env.HUMANIZE_URL ?? `http://localhost:${DEFAULT_PORT}`;
       return cmdAnalyze(projectDir, file, url, json);
     }
+    case "lint": {
+      const valueFlags = new Set(["--project"]);
+      const file = rest.find((a, i) => !a.startsWith("--") && !valueFlags.has(rest[i - 1] ?? ""));
+      return cmdLint(projectDir, file, json, rest.includes("--gate"));
+    }
     case "selftest":
       return cmdSelftest(projectDir);
     default:
-      console.error("usage: humanize-adapter.ts <paths|serve|analyze|selftest> [options]");
+      console.error("usage: humanize-adapter.ts <paths|serve|analyze|lint|selftest> [options]");
       return 2;
   }
 }
