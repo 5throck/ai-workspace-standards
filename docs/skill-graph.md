@@ -572,7 +572,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-architect/agents/ux-researcher.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-architect/agents/visual-designer.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-architect/agents/zwcad-drafter.md` | doc | `root/meeting-facilitation` | — | — |
-| `doc:co-architect/docs/co-architect.context.md` | doc | `co-architect/cad-server-manager`, `co-architect/cad-space-recognition`, `co-architect/cad-svg-preview`, `co-architect/generate-room-elevation`, `co-architect/zwcad-ai-drawing`, `common/decision-record`, `common/evidence-ledger`, `root/agent-lifecycle-manager`, `root/design-foundation`, `root/explain-me`, `root/skill-lifecycle-manager`, `root/standup-synthesizer` | — | — |
+| `doc:co-architect/docs/co-architect.context.md` | doc | `co-architect/cad-server-manager`, `co-architect/cad-space-recognition`, `co-architect/cad-svg-preview`, `co-architect/generate-room-elevation`, `co-architect/zwcad-ai-drawing`, `common/decision-record`, `common/evidence-ledger`, `common/k-law`, `root/agent-lifecycle-manager`, `root/design-foundation`, `root/explain-me`, `root/skill-lifecycle-manager`, `root/standup-synthesizer` | — | — |
 | `doc:co-consult/AGENTS.md` | doc | `common/handbook`, `common/handbook-sync-audit`, `common/k-dart`, `common/k-law`, `common/sync`, `root/agent-lifecycle-manager`, `root/delegate-to-hub`, `root/explain-me`, `root/finishing-a-development-branch`, `root/meeting-facilitation`, `root/platform-command-lifecycle-manager`, `root/platform-skill-lifecycle-manager`, `root/project-review`, `root/security-scan`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-consult/README.md` | doc | `co-consult/change-impact-assessment`, `co-consult/company-intelligence`, `co-consult/competitive-intelligence`, `co-consult/consulting-report-writing`, `co-consult/executive-presentation`, `co-consult/financial-modeling`, `co-consult/financial-statement-analysis`, `co-consult/insight-synthesis`, `co-consult/mece-logic-auditor`, `co-consult/narrative-framework`, `co-consult/org-readiness-assessment`, `co-consult/project-delivery`, `co-consult/sample-driven-report-writing`, `co-consult/solution-design`, `co-consult/stakeholder-alignment`, `co-consult/stakeholder-review-management`, `co-consult/technical-feasibility`, `root/meeting-facilitation` | — | — |
 | `doc:co-consult/agents/change-management-partner.md` | doc | `root/meeting-facilitation` | — | — |
@@ -623,7 +623,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-design/agents/ux-researcher.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-design/agents/visual-designer.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-design/docs/accessibility.md` | doc | `root/accessibility-audit` | — | — |
-| `doc:co-design/docs/co-design.context.md` | doc | `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-design/docs/co-design.context.md` | doc | `root/accessibility-audit`, `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-design/docs/component-primitives.md` | doc | `co-design/token-usage-lint`, `root/accessibility-audit` | — | — |
 | `doc:co-design/docs/phase-definitions.md` | doc | `root/project-review` | — | — |
 | `doc:co-design/docs/third-party-notices.md` | doc | `root/accessibility-audit` | — | — |

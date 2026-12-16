@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-16](2026-12-16.md) | docs(context): backport fleet context principles and clean task-history residue |
 | [2026-12-16](2026-12-16.md) | docs(context): state billing-wall --admin merge step |
 | [2026-12-15](2026-12-15.md) | feat(orca): make the 03:00 runner executable — hold lock mode, production prompt v10, enable |
 | [2026-12-14](2026-12-14.md) | chore(tickets): file three upstream requests from co-newbiz |

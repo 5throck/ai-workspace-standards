@@ -171,6 +171,14 @@ Standard package managers for each platform:
 
 ## Documentation Standards
 
+### Core Writing Principles
+
+1. **Audience-first** — write for the reader; tailor tone, depth, and format to their context.
+2. **Clarity over cleverness** — plain language preferred; no jargon without definition.
+3. **Evidence-based** — all claims supported by sources or data; cite inline.
+4. **Consistent voice** — follow the established style guide for tone and terminology.
+5. **PR required** — all content changes via `/sync`; never direct push to main.
+
 ### Design Foundation
 
 UI-bearing projects derive their own design system via the Design Foundation framework — see
@@ -421,6 +429,28 @@ Key rules:
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
 
+### Core Coding Rules
+
+1. **Think before coding** — state assumptions; if uncertain, ask.
+2. **Simplicity first** — write the minimum code that solves the problem.
+3. **Surgical changes** — touch only what is necessary.
+4. **No hardcoded secrets** — always use env vars / `.env.sample`.
+5. **PR required** — all changes via `/sync`; never direct push to main.
+6. **LF line endings** — all text files use LF; `.gitattributes` defines the checkout policy and `bun scripts/audit.ts` detects violations.
+
+### Package Policy
+
+Prefer OSI-approved licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC.
+Avoid: GPL-3.0, AGPL-3.0, SSPL, BSL unless explicitly justified.
+
+---
+
+## Environment Setup
+
+- Copy `.env.sample` → `.env` and fill in all required values; never commit `.env`.
+- Install runtimes from the pins in `toolchain.json` (`bun install` for the JS/TS workspace; when the variant stack declares Python, create `.venv` and install `requirements.txt`).
+- Required environment keys are documented in `.env.sample`; variant-specific setup commands belong in `docs/<variant>.context.md` § Environment Setup.
+
 ---
 
 ## File Organization Policy
@@ -441,6 +471,10 @@ All agents must follow this file routing policy. **Creating `.md` files at the p
 | Configuration, tooling files | project root (allowed) |
 
 > **Rule**: When creating any file, always specify the full relative path. If unsure, default to `docs/`. Never create `.md` files at the project root unless it is a standard root file listed above.
+
+### Deliverable Artifacts Contract
+
+Every specialist dispatch leaves one durable artifact on disk — never chat output only (MetaGPT-style PRD/design/task hand-off chain). The same contract is stated in each agent file's `## Output Format → Required Deliverable Artifact` section.
 
 ---
 
@@ -690,4 +724,4 @@ See the workspace governance documentation (Governance Enforcement Layers) and A
 
 ---
 
-*context.md version: 2.32*
+*context.md version: 2.33*

@@ -101,7 +101,7 @@
 ## Environment Setup
 
 <!-- VARIANT-INJECT: environment-setup [REQUIRED] -->
-- Copy `.env.sample` → `.env` and fill in all required values.
+- See `docs/context.md` § Environment Setup for the baseline; list project-specific setup keys below.
 - Required env keys (see `.env.sample`): *(fill in after project creation)*
 <!-- END VARIANT-INJECT -->
 
@@ -109,18 +109,7 @@
 
 ## Development Workflow
 
-```
-Client brief / task received
-  —
-/sync "feat: description"
-  —
-  1. audit.ts — abort on failure
-  2. memory/YYYY-MM-DD.md — session log (4-section format)
-  3. MEMORY.md index update
-  4. git add -A → commit
-  5. pr/<date>-<slug> branch created (if on main)
-  6. git push + gh pr create
-```
+> The `/sync` pipeline is the workspace standard — see `docs/context.md` § Git / PR Workflow for current steps (scoped staging, CHANGELOG/spec gate, branch/PR creation).
 
 ### Agent Dispatch Order (co-consult standard)
 
@@ -190,13 +179,6 @@ See [`docs/team-configuration-guide.md`](team-configuration-guide.md) for full s
 
 ---
 
-## Computational Integrity
-
-All numeric outputs in deliverables (aggregations, statistics, percentages, metrics) must be computed by executed code (bun/TypeScript scripts) — never by the AI performing arithmetic directly. High-precision or safety-critical domains (Class A: aerospace, precision control, regulated finance) require validated external tools. See `docs/context.md` § Computational Integrity Standards for the full policy; label AI estimates **approximate**.
-
----
-
-
 ## File Organization Policy
 
 ### Recommended Folder Structure (co-consult)
@@ -254,7 +236,7 @@ Each agent must save its deliverables to the designated folder with the specifie
 9. Ingested quantitative market data MUST conform to `docs/market-data-schema.json` (canonical financial model: column, unit, and currency contract) before entering the KPI pipeline — `financial-kpi.ts`, `financial-driver-tree.ts`, and the `financial-modeling` skill consume only schema-valid canonical models. **[CONSULT-R2]**
 9. Phase 1 research deliverables MUST pass cross-validation before entering `insight-synthesis`. PM dispatches validator agents per the Cross-Validation Matrix in [`engagement-orchestration.md`](engagement-orchestration.md). See Phase 1.5 Cross-Validation section for checklist and re-execution triggers.
 10. **Korean-terminology reference assets are SSOT'd at `docs/terms-ko.json`** (workspace root — not per-skill). Any skill that needs a Korean-original ↔ English glossary (business/financial/corporate-research terms not covered by the workspace English-only doc policy) MUST read/link `docs/terms-ko.json` rather than maintaining a local `references/terms-ko.json` copy. Rationale: a skill-local copy is duplicated 4× across platform mirrors (`skills/`, `.claude/skills/`, `.gemini/skills/`, `.agents/skills/`) and, when two or more skills need overlapping terms (e.g. `company-intelligence` and `financial-statement-analysis` both need financial-statement account names), those per-skill copies drift out of sync with no audit check catching it. Extending an entry: add it directly to `docs/terms-ko.json` under the relevant category (create a new category if none fits); do not add category duplicates. Currently consumed by: `company-intelligence`, `financial-statement-analysis`.
-11. **Portfolio/backtest analytics is out-of-domain for co-consult.** OpenBB-class investment-portfolio capabilities (portfolio construction, strategy backtesting, factor-exposure analysis, P&L attribution, execution analytics) are deliberately NOT part of this variant. co-consult's financial scope is research- and analysis-shaped: company intelligence, financial-statement analysis, and business financial modeling for strategic recommendations, not investment-portfolio management. Operative rule: engagement requests that need portfolio/backtest analytics MUST be scoped out at engagement intake (Phase 1) and recorded in the engagement kickoff artifacts as an external dependency or a follow-up engagement - agents MUST NOT improvise portfolio analytics with `financial-modeling`; that skill models business outcomes (revenue, cost, valuation scenarios), not security portfolios. Decision record: `docs/variant-benchmark-backlog.md` §4, gap closed 2026-08-25 via the record-out-of-domain option (scoping a `portfolio-analytics` skill was rejected: no consulting-workflow consumer, OpenBB parity would drag a data-terminal dependency chain into a strategy variant).
+11. **Portfolio/backtest analytics is out-of-domain for co-consult.** OpenBB-class investment-portfolio capabilities (portfolio construction, strategy backtesting, factor-exposure analysis, P&L attribution, execution analytics) are deliberately NOT part of this variant. co-consult's financial scope is research- and analysis-shaped: company intelligence, financial-statement analysis, and business financial modeling for strategic recommendations, not investment-portfolio management. Operative rule: engagement requests that need portfolio/backtest analytics MUST be scoped out at engagement intake (Phase 1) and recorded in the engagement kickoff artifacts as an external dependency or a follow-up engagement - agents MUST NOT improvise portfolio analytics with `financial-modeling`; that skill models business outcomes (revenue, cost, valuation scenarios), not security portfolios. Decision record: `docs/variant-benchmark-backlog.md` §4 (scoping a `portfolio-analytics` skill was rejected: no consulting-workflow consumer, and OpenBB parity would drag a data-terminal dependency chain into a strategy variant).
 
 <!-- COMMON-CONTEXT:START -->
 ### Instruction Standard (LLM Interaction Standard, ADR-0098)
@@ -290,7 +272,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 ---
 
-*co-consult.context.md version: 2.11*
+*co-consult.context.md version: 2.13*
 
 ## Template Provenance
 
@@ -307,3 +289,4 @@ Key rules:
 - Tests run through one entry point: `bun run test` → `bun scripts/test-runner.ts all`, the same selection CI and `/sync` execute. The runner fails closed — a suite that discovers zero tests exits 1 with `result=no-tests`, never a silent pass. A test that depends on an OS declares it in the file name (`<name>.win32.test.ts`, `.darwin.`, `.linux.`), and a project may declare suites in `test-suites.json` (quarantine needs `path`, `ticket`, `reason`, and an `expires` date at most 60 days out).
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
+

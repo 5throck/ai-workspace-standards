@@ -61,14 +61,6 @@ writes) → QA gate → `/sync` PR. Utility-specific gates:
 ## Coding Guidelines
 
 <!-- VARIANT-INJECT: guidelines [REQUIRED] -->
-### Core Rules
-
-1. **Think before coding** —state assumptions; if uncertain, ask.
-2. **Simplicity first** —minimum code that solves the problem.
-3. **Surgical changes** —touch only what is necessary.
-4. **No hardcoded secrets** —always use env vars / the environment sample.
-5. **PR required** —all changes via `/sync`; never direct push to the default branch.
-
 ### Utility-Specific Rules
 
 - **Minimum runtime version is a contract** — code targets the documented floor
@@ -160,4 +152,4 @@ Key rules:
 
 ---
 
-*co-utility.context.md version: 1.1*
+*co-utility.context.md version: 1.2*

@@ -23,10 +23,8 @@
 
 | Server Name | Configuration Key | Purpose | Status |
 |-------------|-------------------|---------|--------|
-| **building_skill** | `building_skill` | Korean Building Act and zoning regulations analyzer | active |
 | **zwcad-mcp** | `zwcad-mcp` | 2D/3D ZWCAD file automation and drawing generation (56 tools) | active |
 | **base-map** | `base-map` | Local LLM inference for code review, embeddings, and ensemble consultation | active |
-
 
 ---
 
@@ -142,18 +140,7 @@ Also uses the L1 common skills inherited from `templates/common/skills/` (e.g. `
 ## Development Workflow
 <!-- VARIANT-INJECT: development-workflow -->
 
-```
-Brief / task received
-  —
-/sync "feat: description"
-  —
-  1. audit.ts —abort on failure
-  2. memory/YYYY-MM-DD.md —session log (4-section format)
-  3. MEMORY.md index update
-  4. git add -A —commit
-  5. pr/<date>-<slug> branch created (if on main)
-  6. git push + gh pr create
-```
+> The `/sync` pipeline is the workspace standard — see `docs/context.md` § Git / PR Workflow for current steps (scoped staging, CHANGELOG/spec gate, branch/PR creation).
 
 ### Agent Dispatch Order
 
@@ -212,21 +199,10 @@ Co-Architect PM
 ## Writing Guidelines
 <!-- canonical: this project's coding/PR guidelines, maintained locally -->
 
-### Core Principles
-
-1. **Audience-first** — write for the reader; tailor tone, depth, and format to their context.
-2. **Clarity over cleverness** — plain language preferred; no jargon without definition.
-3. **Evidence-based** — all claims supported by sources or data; cite inline.
-4. **Consistent voice** — follow the established style guide for tone and terminology.
-5. **PR required** — all content changes via `/sync`; never direct push to main.
-
 ### Content Review Process
 
 All content must pass a peer review before publication. Use the content review checklist in `docs/content-review-checklist.md`.
 
-### Hybrid Scripting
-
-All scripts are TypeScript (`.ts`) executed via Bun — no `.sh`/`.ps1` counterparts (ADR-0036).
 <!-- END VARIANT-INJECT -->
 
 ### Translation Zone Convention
@@ -400,7 +376,7 @@ Configuration is loaded from `config.py` and can be overridden via environment v
 4. Publication artifacts must be version-controlled before distribution.
 5. ZWCAD Path Standards: Never hardcode ZWCAD, ArchiOffice, or Windows Support directories in Python, Bun, or LISP scripts. Always read path configurations dynamically from the project root `.env` file (see `.env.sample` for available variables: `ZWCAD_PATH`, `ZWCAD_VERSION`).
 6. LISP Security Compliance: Custom LISP scripts must comply with the scripts/audit-security.ts linter. For verified dynamic path operations (like open, load), include the ; @allow-dynamic-path comment on the exact line to bypass false-positive security blockages.
-7. Legal Compliance: Live lookup, structure parsing, and building code checks for residential (Apartments) and semi-residential (Officetels) compliance (e.g., corridor widths, fireproofing boundary walls) using `mcp-connector.ts` and the closed-loop design in [MCP-001-cad-compliance-integration-design.md](designs/MCP-001-cad-compliance-integration-design.md) are integrated. The PM gateway and execution rules apply to all legal-related dispatches.
+7. Legal Compliance: Korean statute, precedent, administrative-rule and municipal-ordinance lookup for residential (Apartments) and semi-residential (Officetels) compliance runs through the `k-law` skill (Korean Law Information Center Open API, `LAW_API_OC`); `verifyLegalBasis` in `mcp-connector.ts` validates legal_basis field formats. The former `building_skill` MCP server is decommissioned; the closed-loop compliance design in `MCP-001` is retained as the historical record. The PM gateway and execution rules apply to all legal-related dispatches.
 8. Testing Standards: All test code, mock assets, and temporary files must follow the [testing-guidelines.md](testing-guidelines.md) standards. Keep the workspace root clean, use exception-safe tempfile contexts, and isolate static test data inside `tests/test_data/`.
 <!-- END VARIANT-INJECT -->
 
@@ -461,4 +437,4 @@ Key rules:
 
 ---
 
-*co-architect.context.md version: 2.6*
+*co-architect.context.md version: 2.8*

@@ -59,18 +59,7 @@
 
 ## Development Workflow
 
-```
-Brief / task received
-  —
-/sync "feat: description"
-  —
-  1. audit.ts —abort on failure
-  2. memory/YYYY-MM-DD.md —session log (4-section format)
-  3. MEMORY.md index update
-  4. git add -A —commit
-  5. pr/<date>-<slug> branch created (if on main)
-  6. git push + gh pr create
-```
+> The `/sync` pipeline is the workspace standard — see `docs/context.md` § Git / PR Workflow for current steps (scoped staging, CHANGELOG/spec gate, branch/PR creation).
 
 ### Agent Dispatch Order (co-work standard)
 
@@ -101,21 +90,10 @@ Collaboration PM
 <!-- VARIANT-INJECT: guidelines [REQUIRED] -->
 ## Writing Guidelines
 
-### Core Principles
-
-1. **Audience-first** — write for the reader; tailor tone, depth, and format to their context.
-2. **Clarity over cleverness** — plain language preferred; no jargon without definition.
-3. **Evidence-based** — all claims supported by sources or data; cite inline.
-4. **Consistent voice** — follow the established style guide for tone and terminology.
-5. **PR required** — all content changes via `/sync`; never direct push to main.
-
 ### Content Review Process
 
 All content must pass a peer review before publication. Use the content review checklist in `docs/content-review-checklist.md`.
 
-### Hybrid Scripting
-
-All scripts are TypeScript (`.ts`) executed via Bun — no `.sh`/`.ps1` counterparts (ADR-0036).
 <!-- END VARIANT-INJECT -->
 
 ## Automation Runbook — When to Script vs When to Hand Off
@@ -141,12 +119,6 @@ Every recurring task in an engagement lands in exactly one of three lanes. Decid
 
 ---
 
-## Computational Integrity
-
-All numeric outputs in deliverables (aggregations, statistics, percentages, metrics) must be computed by executed code (bun/TypeScript scripts) — never by the AI performing arithmetic directly. High-precision or safety-critical domains (Class A: aerospace, precision control, regulated finance) require validated external tools. See `docs/context.md` § Computational Integrity Standards for the full policy; label AI estimates **approximate**.
-
----
-
 ## Humanize External (Korean AI-tell lint)
 
 The external clone declared in `external-deps.json` (spec `docs/designs/2026-11-16-humanize-external-design.md`; 2026-11-21 owner ruling per `docs/designs/2026-11-21-cowork-imnotai-retirement-design.md` retired the former im-not-ai dependency) supports Korean prose quality checks:
@@ -161,12 +133,14 @@ It installs into the gitignored `external/<id>/` directory.
 bun scripts/external-deps.ts install --id humanize
 bun scripts/humanize/humanize-adapter.ts serve [--port 8765]
 bun scripts/humanize/humanize-adapter.ts analyze <file> [--url http://localhost:8765] [--json]
+bun scripts/humanize/humanize-adapter.ts lint <file> [--json] [--gate]
 bun scripts/humanize/humanize-adapter.ts paths [--json]
 bun scripts/humanize/humanize-adapter.ts selftest
 ```
 
 - Agents call `scripts/humanize/humanize-adapter.ts` only — never a clone file directly — and never edit files inside `external/`.
 - `analyze` is advisory: when the server is unreachable it prints "humanize: lint unavailable (server unreachable)" and exits 0, so it never blocks a build.
+- `lint` is the **serverless** path: the same rules engine loaded in-process from the clone's `lib/engine.mjs` — no HTTP, no key — so CI and headless runs still get findings. Advisory by default; `--gate` exits 3; a missing clone exits 1 with the install remediation (never a silent pass). Grade caveat: engine `grade()` bands on change rate (A = 10–25%), so a zero-finding document scores B at 0% — read `s1`/`s2` for quality.
 - The `humanize` pin `v1.0.3` (commit `26c29a8`, 2026-12-01; package.json toolchain-pin delta over v1.0.2) carries upstream v1.0.1's rule-engine relocation into `engine/` (`rules.js` → `engine/rules.js`, `prompt.js` → `engine/prompt.js`, `chunking.js` → `engine/chunking.js`; adds `engine/lexicon.js`, `engine/lexicon-data.js`, `engine/fidelity.js`) — the adapter's selftest contract follows the new layout.
 
 ### LLM configuration (dormant — nothing wired today)
@@ -271,4 +245,4 @@ Key rules:
 
 ---
 
-*co-work.context.md version: 1.13*
+*co-work.context.md version: 1.15*

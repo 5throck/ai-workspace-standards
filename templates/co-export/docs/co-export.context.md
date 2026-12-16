@@ -83,18 +83,7 @@ Platform lifecycle mirrors (registered in `AGENTS.md`): `platform-command-lifecy
 
 ## Development Workflow
 
-```
-Client engagement / task received
-  —
-/sync "feat: description"
-  —
-  1. audit.ts — abort on failure
-  2. memory/YYYY-MM-DD.md — session log (4-section format)
-  3. MEMORY.md index update
-  4. git add -A → commit
-  5. pr/<date>-<slug> branch created (if on main)
-  6. git push + gh pr create
-```
+> The `/sync` pipeline is the workspace standard — see `docs/context.md` § Git / PR Workflow for current steps (scoped staging, CHANGELOG/spec gate, branch/PR creation).
 
 ### Agent Dispatch Order (Dispatch / Handoff Chain)
 
@@ -147,13 +136,6 @@ PM (Phase 0: triage + scope)
 <!-- END VARIANT-INJECT -->
 
 ---
-
-## Computational Integrity
-
-All numeric outputs in deliverables (aggregations, statistics, percentages, metrics) must be computed by executed code (bun/TypeScript scripts) — never by the AI performing arithmetic directly. High-precision or safety-critical domains (Class A: aerospace, precision control, regulated finance) require validated external tools. See `docs/context.md` § Computational Integrity Standards for the full policy; label AI estimates **approximate**.
-
----
-
 
 ## File Organization Policy
 
@@ -232,9 +214,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 ---
 
-*Created 2026-08-08 as part of Phase A scaffold. See `_ORIGIN.md` for provenance.*
-
-*co-export.context.md version: 1.8*
+*co-export.context.md version: 1.10*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
 
@@ -246,3 +226,4 @@ Key rules:
 - Tests run through one entry point: `bun run test` → `bun scripts/test-runner.ts all`, the same selection CI and `/sync` execute. The runner fails closed — a suite that discovers zero tests exits 1 with `result=no-tests`, never a silent pass. A test that depends on an OS declares it in the file name (`<name>.win32.test.ts`, `.darwin.`, `.linux.`), and a project may declare suites in `test-suites.json` (quarantine needs `path`, `ticket`, `reason`, and an `expires` date at most 60 days out).
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
+

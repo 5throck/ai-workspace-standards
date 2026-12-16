@@ -20,12 +20,11 @@ PM (CSO — Chief Safety Officer)
   Emergency track  : PM → emergency-agent  [SGM bypassed]
 ```
 
-40 specialist agents: 2 orchestration (SGM, SWM), 9 functional (compliance,
-legal, risk, reporting, training, PSM, asset integrity, contractor, occupational
-health, MSDS), 22 industry (EHSChem, EHSConst, GasTerm, PowerGen, GMP, GLP,
-GDP, GCP, GVP, MedDevice, Food, Cosmetics, Semicon, Battery, Shipbuilding,
-Steel, DataCenter, Logistics, Railway, Waste, Defense, Biotech), 1 shared docs-writer,
-2 audit/emergency, 2 GxP lifecycle. Full roster: `AGENTS.md`.
+40 agent files = 1 PM stub + 2 orchestration (SGM, SWM) + 12 `_shared/`
+specialists + 3 functional (msds, psm, training) + 22 industry (EHSChem,
+EHSConst, GasTerm, PowerGen, GMP, GLP, GDP, GCP, GVP, MedDevice, Food,
+Cosmetics, Semicon, Battery, Shipbuilding, Steel, DataCenter, Logistics,
+Railway, Waste, Defense, Biotech) — 39 specialists + PM. Full roster: `AGENTS.md`.
 <!-- END VARIANT-INJECT -->
 
 ## Skills
@@ -49,7 +48,7 @@ ess-fire-risk-assessor, tank-integrity-validator, etc.). Full list: `AGENTS.md`.
 
 1. PM triages user request → dispatches to specialist agent
 2. Specialist executes workflow (risk assessment, PTW, TBM, audit, etc.)
-3. Evidence records written to `evidence-models/` with semver'd schemas
+3. Evidence records written to `memory/` against the versioned schemas in `evidence-models/` (semver'd JSON schemas)
 4. Every workflow record MUST include `legal_basis` (>=3 Korean EHS law articles)
 5. `scripts/co-safety/safety-audit.ts` validates `legal_basis` gate on audit runs
 <!-- END VARIANT-INJECT -->
@@ -243,7 +242,7 @@ dispatch triggers: `AGENTS.md` Specialist Agent Roster.
 **Tier Governance Principles** — these supplement the CSO routing rules above and apply to all Safety OS agent dispatch:
 
 - *Platform Column Rule*: Every execution plan row MUST declare Platform: `Both` / `Claude` / `Antigravity` / `L0-only`.
-- *Tier Ceiling Rule*: Safety OS agent tiers are defined in each agent's frontmatter — that frontmatter is authoritative, not this table. No tier elevation is permitted. SGM and SWM are High-tier (per their frontmatter `tier.claude: high`); compliance-agent, risk-assessment-agent, and audit-agent are Medium-tier (no agent in `agents/` is currently declared Low-tier).
+- *Tier Ceiling Rule*: Safety OS agent tiers are defined in each agent's frontmatter — that frontmatter is authoritative, not this table. No tier elevation is permitted. SGM and SWM are High-tier (per their frontmatter `tier: high`); compliance-agent, risk-assessment-agent, and audit-agent are Medium-tier (no agent in `agents/` is currently declared Low-tier).
 - *Model Parameter Enforcement Rule*: Writing a model name in the execution plan table's Model column does **not** apply it. When calling the `Agent` tool, you MUST pass the `model` parameter explicitly as a short alias, mapped from the Registry Model ID in the execution plan:
 
   | Tier | Registry Model ID | `Agent(model: ...)` value (Short Alias) |
@@ -290,7 +289,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 <!-- COMMON-CONTEXT:END -->
 
 ---
-*co-safety.context.md version: 1.7*
+*co-safety.context.md version: 1.8*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
 
@@ -302,3 +301,4 @@ Key rules:
 - Tests run through one entry point: `bun run test` → `bun scripts/test-runner.ts all`, the same selection CI and `/sync` execute. The runner fails closed — a suite that discovers zero tests exits 1 with `result=no-tests`, never a silent pass. A test that depends on an OS declares it in the file name (`<name>.win32.test.ts`, `.darwin.`, `.linux.`), and a project may declare suites in `test-suites.json` (quarantine needs `path`, `ticket`, `reason`, and an `expires` date at most 60 days out).
 - Runtime versions live in `toolchain.json` at the repo root — the single hand-maintained SSOT for `bun`, `node` and `python` (`bun` is an exact `x.y.z` pin; `node` a major and `python` a major.minor, both optional). `.tool-versions` is generated from it: regenerate with `bun scripts/toolchain-check.ts --sync` and never hand-edit either file. CI reads the JSON through a `Read pinned toolchain` step, so docs, Dockerfiles and PR text point at `toolchain.json` and never restate a version.
 <!-- COMMON-CONTEXT:END -->
+

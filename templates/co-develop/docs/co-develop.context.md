@@ -59,29 +59,9 @@
 
 ---
 
-## Environment Setup
-
-- Copy `.env.sample` —`.env` and fill in all required values.
-- **Node.js**: `bun install`
-- **Python**: `python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`
-- Required env keys (see `.env.sample`): *(fill in after project creation)*
-
----
-
 ## Development Workflow
 
-```
-Edit code
-  —
-/sync "feat: description"
-  —
-  1. audit.ts —abort on failure
-  2. memory/YYYY-MM-DD.md —session log (4-section format)
-  3. MEMORY.md index update
-  4. git add -A —commit
-  5. pr/<date>-<slug> branch created (if on main)
-  6. git push + gh pr create
-```
+> The `/sync` pipeline is the workspace standard — see `docs/context.md` § Git / PR Workflow for current steps (scoped staging, CHANGELOG/spec gate, branch/PR creation).
 
 ### Agent Dispatch Order (co-develop standard)
 
@@ -111,14 +91,6 @@ Canonical 7-phase model (see `docs/phase-definitions.md`):
 <!-- VARIANT-INJECT: guidelines [REQUIRED] -->
 ## Coding Guidelines
 
-### Core Rules
-
-1. **Think before coding** —state assumptions; if uncertain, ask.
-2. **Simplicity first** —minimum code that solves the problem.
-3. **Surgical changes** —touch only what is necessary.
-4. **No hardcoded secrets** —always use env vars / `.env.sample`.
-5. **PR required** —all changes via `/sync`; never direct push to main.
-
 ### Plan Mode
 
 Enter plan mode when: new feature, significant refactor, or change touches more than 2 files.
@@ -131,24 +103,9 @@ Each implementation task follows the Phase 4 execution loop:
 3. **audit script** validates compliance
 Maximum 3 iterations before escalating to user.
 
-### Hybrid Scripting
-All scripts are TypeScript (`.ts`) executed via Bun — no `.sh`/`.ps1` counterparts (ADR-0036).
-
-### Package Policy
-
-Prefer OSI-approved licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC.
-Avoid: GPL-3.0, AGPL-3.0, SSPL, BSL unless explicitly justified.
-
 <!-- END VARIANT-INJECT -->
 
 ---
-
-## Computational Integrity
-
-All numeric outputs in deliverables (aggregations, statistics, percentages, metrics) must be computed by executed code (bun/TypeScript scripts) — never by the AI performing arithmetic directly. High-precision or safety-critical domains (Class A: aerospace, precision control, regulated finance) require validated external tools. See `docs/context.md` § Computational Integrity Standards for the full policy; label AI estimates **approximate**.
-
----
-
 
 ## File Organization Policy
 
@@ -164,7 +121,7 @@ All numeric outputs in deliverables (aggregations, statistics, percentages, metr
 
 ## Per-Role Deliverable Artifacts
 
-Every specialist dispatch leaves one durable artifact on disk - never chat output only (MetaGPT-style PRD/design/task hand-off chain). The same contract is stated in each agent file's `## Output Format → Required Deliverable Artifact` section.
+Every specialist dispatch leaves one durable artifact on disk (see `docs/context.md` § Deliverable Artifacts Contract). Role-specific artifacts:
 
 | Role | Required artifact | Path convention | Consumed by |
 |------|-------------------|-----------------|-------------|
@@ -234,4 +191,4 @@ Key rules:
 
 ---
 
-*co-develop.context.md version: 1.7*
+*co-develop.context.md version: 1.8*

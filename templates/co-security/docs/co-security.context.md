@@ -38,6 +38,7 @@
 | Agent | File | Role | Status |
 |-------|------|------|--------|
 | Security PM (Orchestrator) | `agents/pm.md` | Scope, authorization, risk management, dispatch | active |
+| I18N Specialist | `agents/i18n-specialist.md` | Locale documentation, translation zones, language-policy enforcement | active |
 | Red Team Lead | `agents/red-team-lead.md` | Attack methodology, kill chain design, PoC review | active |
 | Pentester | `agents/pentester.md` | Vulnerability discovery, PoC development | active |
 | Threat Modeler | `agents/threat-modeler.md` | STRIDE analysis, MITRE ATT&CK mapping | active |
@@ -130,14 +131,11 @@ All specialist agents are dispatched by PM only. Direct invocation is refused.
 
 Maintain a current threat model in `docs/threat-model.md`. Review after any architectural change.
 
-### Hybrid Scripting
-
-All scripts are TypeScript (`.ts`) executed via Bun — no `.sh`/`.ps1` counterparts (ADR-0036).
 <!-- END VARIANT-INJECT -->
 
 ### Usage Scope
 
-**Current Status**: co-security is in **stable** status (promoted from beta on 2026-06-13).
+**Current Status**: co-security is in **stable** status.
 
 **Supported Activities**:
 - Controlled penetration testing engagements with proper authorization
@@ -170,13 +168,6 @@ Patch deployment is Phase 4 remediation work performed by the `patch-engineer` a
 
 ---
 
-## Computational Integrity
-
-All numeric outputs in deliverables (aggregations, statistics, percentages, metrics) must be computed by executed code (bun/TypeScript scripts) — never by the AI performing arithmetic directly. High-precision or safety-critical domains (Class A: aerospace, precision control, regulated finance) require validated external tools. See `docs/context.md` § Computational Integrity Standards for the full policy; label AI estimates **approximate**.
-
----
-
-
 ## File Organization Policy
 
 ### Recommended Folder Structure (co-security)
@@ -193,8 +184,8 @@ All numeric outputs in deliverables (aggregations, statistics, percentages, metr
 
 1. **Authorization first**: No offensive work (recon, exploitation, PoC) begins without a signed authorization document. **[SEC-R1]**
 2. **Scope compliance**: All agents must refuse work targeting out-of-scope hosts without PM re-authorization.
-3. **Dry-run mandatory**: Every new or modified Ansible playbook must pass `--check` before it is applied to any target host.
-4. **Finding traceability**: Every remediation entry in `docs/patches/PATCH_LOG.md` must reference a `FIND-NNNN` ticket or CVE.
+3. **Dry-run mandatory**: Every new or modified patch automation script must pass its dry-run/check mode before it is applied to any target host.
+4. **Finding traceability**: Every remediation entry in the engagement log must reference a `FIND-NNNN` ticket or CVE.
 5. **Executive summary**: Final reports must include a non-technical executive summary readable by C-level stakeholders.
 
 ### Key Files
@@ -254,4 +245,4 @@ Key rules:
 
 ---
 
-*co-security.context.md version: 1.6*
+*co-security.context.md version: 1.8*
