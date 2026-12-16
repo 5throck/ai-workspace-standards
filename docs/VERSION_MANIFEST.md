@@ -10,7 +10,7 @@
 
 - **Agents**: 9
 - **Skills**: 61
-- **Scripts**: 158 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
+- **Scripts**: 159 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
 - **Commands**: 7
 
 ---
@@ -52,7 +52,7 @@
 | evidence-ledger | 1.2.0 | active | templates/common/skills/evidence-ledger/SKILL.md | common | evidence ledger, citation ledger, ledger row, claim-to-source trace, supersede a ledger row | pm |
 | explain-me | 1.0.1 | experimental | skills/explain-me/SKILL.md | workspace | /explain-me, /reportme, make a report, create report, explain this topic | pm |
 | finishing-a-development-branch | 1.1.1 | active | skills/finishing-a-development-branch/SKILL.md | workspace | finish branch, complete work, wrap up, finishing a development branch, merge branch, create PR, push and PR | pm |
-| fleet-backport-commonization | 1.0.0 | active | skills/fleet-backport-commonization/SKILL.md | workspace | fleet backport, fleet context backport, fleet commonization, backport commonization, fleet asset backport, cross-project promotion | pm |
+| fleet-backport-commonization | 1.1.0 | active | skills/fleet-backport-commonization/SKILL.md | workspace | fleet backport, fleet context backport, fleet commonization, backport commonization, fleet asset backport, cross-project promotion | pm |
 | gateguard | 1.0.2 | active | skills/gateguard/SKILL.md | workspace | gateguard, /gateguard, investigate file, check before edit, pre-edit check | pm |
 | handbook | 0.8.0 | active | templates/common/skills/handbook/SKILL.md | common | make handbook, create handbook, build course site, companion handbook, update handbook, handbook sync, handbook maintenance | pm |
 | handbook-sync-audit | 1.0.5 | active | templates/common/skills/handbook-sync-audit/SKILL.md | common | audit handbook, handbook parity check, handbook sync audit, textbook drift check | pm |
@@ -118,7 +118,8 @@
 | audit.ts | 2.81.0 | scripts/audit.ts | bun, child_process, crypto, fs, os, path, url |
 | auto-release-template.ts | 1.0.0 | scripts/auto-release-template.ts | child_process, fs, path |
 | automation-lock.ts | 1.1.0 | scripts/automation-lock.ts | child_process, fs, os, path, url |
-| backport-diff.ts | 1.3.0 | scripts/backport-diff.ts | child_process, fs, path |
+| backport-diff.ts | 1.4.0 | scripts/backport-diff.ts | child_process, fs, path |
+| backport-parity.ts | 1.0.0 | scripts/backport-parity.ts | fs, path |
 | battery.ts | 1.2.0 | scripts/battery.ts | crypto, fs, path |
 | bootstrap-stages.ts | 1.1.1 | scripts/bootstrap-stages.ts | fs, js-yaml, path |
 | changelog-normalize.ts | 1.0.0 | scripts/changelog-normalize.ts | fs |

@@ -1,18 +1,20 @@
 /**
  * Pure-function tests for backport-diff.ts (project-resync Step 2 support):
- * 5-surface classification, counterpart resolution order, and divergence
- * direction from the (base, HEAD, counterpart) content snapshots.
+ * surface classification (incl. v1.4.0 docs surface), counterpart resolution
+ * order, divergence direction from the (base, HEAD, counterpart) content
+ * snapshots, and auto-base selection.
  *
- * @version 1.0.0
+ * @version 1.1.0
  */
 import { describe, test, expect } from 'bun:test';
 import {
+  chooseAutoBase,
   counterpartCandidates,
   directionFor,
   surfaceFor,
 } from '../../scripts/backport-diff.ts';
 
-describe('surfaceFor — 5-surface classification', () => {
+describe('surfaceFor — multi-surface classification', () => {
   test('skills surface for project skills/', () => {
     expect(surfaceFor('skills/my-skill/SKILL.md')).toBe('skills');
   });
@@ -31,6 +33,12 @@ describe('surfaceFor — 5-surface classification', () => {
     expect(surfaceFor('docs/co-deck.context.md')).toBe('context');
     expect(surfaceFor('docs/context.md')).toBe('context');
     expect(surfaceFor('CLAUDE.md')).toBe('context');
+  });
+
+  test('v1.4.0 docs surface for non-context docs/', () => {
+    expect(surfaceFor('docs/designs/foo-design.md')).toBe('docs');
+    expect(surfaceFor('docs/guides/user-guide.md')).toBe('docs');
+    expect(surfaceFor('docs/market-data-schema.json')).toBe('docs');
   });
 
   test('agents surface for roster files', () => {
@@ -94,5 +102,38 @@ describe('directionFor — divergence direction', () => {
 
   test('deleted in range → project-ahead (with note upstream)', () => {
     expect(directionFor('base', null, 'template-content')).toBe('project-ahead');
+  });
+});
+
+
+describe('chooseAutoBase — base ergonomics (v1.4.0)', () => {
+  test('prefers the last template-version upgrade commit over HEAD~1', () => {
+    expect(
+      chooseAutoBase({
+        lastTemplateVersionCommit: 'upgrade-sha',
+        head: 'head-sha',
+        headParent: 'parent-sha',
+      }),
+    ).toEqual({ base: 'upgrade-sha', source: 'template-version' });
+  });
+
+  test('falls back to HEAD~1 when no template-version history exists', () => {
+    expect(
+      chooseAutoBase({
+        lastTemplateVersionCommit: null,
+        head: 'head-sha',
+        headParent: 'parent-sha',
+      }),
+    ).toEqual({ base: 'parent-sha', source: 'head-parent' });
+  });
+
+  test('single-commit repo falls back to HEAD (empty range, never unresolved)', () => {
+    expect(
+      chooseAutoBase({
+        lastTemplateVersionCommit: null,
+        head: 'only-sha',
+        headParent: null,
+      }),
+    ).toEqual({ base: 'only-sha', source: 'head' });
   });
 });

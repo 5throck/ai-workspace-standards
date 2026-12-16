@@ -26,9 +26,11 @@ DART JSON ──► validate.py ──► normalize.py ──► kpi.py / driver
 
 ```
 pip install -r requirements.txt
+# or with uv (pip-compatible mode):
+uv venv && uv pip install -r requirements.txt
 ```
 
-- `pandas>=2.0,<3.0` — Data processing (all scripts)
+- `pandas>=3.1.2,<4.0` — Data processing (all scripts)
 
 ## Usage
 

@@ -55,7 +55,7 @@ describe('surfaceFor (D5 — the five instruction files join the context surface
     expect(surfaceFor('agents/pm.md')).toBe('agents');
     expect(surfaceFor('docs/context.md')).toBe('context');
     expect(surfaceFor('docs/co-news.context.md')).toBe('context');
-    expect(surfaceFor('docs/designs/x.md')).toBe('other');
+    expect(surfaceFor('docs/designs/x.md')).toBe('docs');
   });
 });
 

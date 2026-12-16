@@ -29,6 +29,7 @@ const SCRIPTS_DIR = join(REPO_ROOT, 'scripts');
 const PINNED_FLEET_ITERATION_FILES = [
   'scripts/resync-audit.ts', // A1
   'scripts/backport-diff.ts', // A2
+  'scripts/backport-parity.ts', // A2 twin (cross-asset parity scan)
   'scripts/evidence-backport-scan.ts', // A3
   'scripts/skill-graph-fleet-report.ts', // A4
   'scripts/fleet-script-parity.ts', // A5

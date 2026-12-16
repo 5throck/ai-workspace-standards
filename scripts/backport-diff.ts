@@ -1,8 +1,18 @@
 #!/usr/bin/env bun
 /**
- * backport-diff.ts — 5-surface backport candidate differ for committed
+ * backport-diff.ts — multi-surface backport candidate differ for committed
  * Projects/co-* LOCAL-WORK (project-resync skill Step 2 support).
- * @version 1.3.0
+ * @version 1.4.0
+ *
+ * v1.4.0 (2026-12-16, fleet-backport-commonization follow-up):
+ *         - non-context `docs/**` files join their own `docs` surface (previously
+ *           fell into `other`, hiding docs backport candidates);
+ *         - base ergonomics: `--base auto` is now the default. It resolves the
+ *           project's last template-upgrade boundary (`template-version.txt`'s
+ *           `version=`/`variant=` history via `git log -G`), falling back to
+ *           `HEAD~1` then `HEAD` in a single-commit/template-less repo. Explicit
+ *           `--base <commit>` is unchanged. The resolved base + source are
+ *           reported in the report header and JSON row (`baseSource`).
  *
  * v1.3.0 (2026-11-08, spec
  *         docs/designs/2026-11-08-gw-tenant-loop-and-hardening-design.md §3.5,
@@ -41,12 +51,13 @@
  * it NEVER writes into templates/, Projects/, or anywhere else.
  *
  * Surfaces (docs/designs/2026-08-28-project-template-backport-design.md,
- * §Method — the 5-surface definition):
+ * §Method — the 5-surface definition plus the docs follow-up):
  *   1. skills   — project skills/<name>/ vs template skills/
  *   2. scripts  — project core scripts vs L0/L1/L2 canonical
  *   3. helpers  — project scripts/helpers/* vs templates/common/scripts/helpers/
- *   4. context  — docs/<variant>.context.md, docs/context.md, CLAUDE.md
+ *   4. context  — docs/<variant>.context.md, docs/context.md, instruction files
  *   5. agents   — name-level roster comparison
+ *   6. docs     — non-context docs/** (designs, guides, schemas) vs template docs
  * Anything else is surface "other" (engagement content — stays-project).
  *
  * Counterpart resolution is nearest delivery source first: variant L2
@@ -64,17 +75,18 @@
  *
  * Usage:
  *   bun scripts/backport-diff.ts --project <co-name>
- *                                [--surfaces all|skills|scripts|helpers|context|agents]
- *                                [--base <commit>] [--json] [--help]
+ *                                [--surfaces all|skills|scripts|helpers|context|agents|docs]
+ *                                [--base <commit|auto>] [--json] [--help]
  *
  * Options:
  *   --project <p>    project name (co-<x>) or path (repeatable; default: all
  *                    Projects/co-* directories)
  *   --surfaces <s>   comma-separated surface filter (default: all, which
  *                    includes "other")
- *   --base <commit>  diff base (default: HEAD~1 — pass the pre-work revision,
- *                    e.g. the last template-upgrade commit, when the cycle's
- *                    local work spans several commits)
+ *   --base <rev>     diff base (default: auto — resolves the last commit that
+ *                    changed template-version.txt's version/variant lines, then
+ *                    falls back to HEAD~1 / HEAD; pass an explicit commit for a
+ *                    fixed pre-window revision)
  *   --json           print the report as JSON instead of markdown
  *
  * Exit codes: 0 (report produced, incl. "no local work"), 1 (usage/setup error).
@@ -136,9 +148,10 @@ import {
   type TenantLoopTenant,
 } from "./lib/fleet.ts";
 
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 
-type Surface = "skills" | "scripts" | "helpers" | "context" | "agents" | "other";
+type Surface = "skills" | "scripts" | "helpers" | "context" | "agents" | "docs" | "other";
+export type BaseSource = "explicit" | "template-version" | "head-parent" | "head";
 type Direction = "project-ahead" | "template-ahead" | "both-changed" | "in-sync" | "project-only";
 
 /** D5 region-aware verdicts (design §5.1). */
@@ -170,6 +183,7 @@ interface ProjectReport {
   variant: string | null;
   branch: string;
   base: string;
+  baseSource: BaseSource;
   changedFiles: number;
   rows: DiffRow[];
 }
@@ -178,7 +192,7 @@ interface ProjectReport {
 // CLI plumbing
 // ---------------------------------------------------------------------------
 
-const SURFACES: Surface[] = ["skills", "scripts", "helpers", "context", "agents", "other"];
+const SURFACES: Surface[] = ["skills", "scripts", "helpers", "context", "agents", "docs", "other"];
 
 function parseArgs(): {
   projects: string[];
@@ -310,6 +324,9 @@ export function surfaceFor(relFile: string): Surface {
     return "context";
   }
   if ((INSTRUCTION_FILE_RELS as readonly string[]).includes(relFile)) return "context";
+  // v1.4.0: non-context docs get their own surface instead of falling into
+  // "other" (which the skill's verdict treats as engagement/stays-project).
+  if (relFile.startsWith("docs/")) return "docs";
   return "other";
 }
 
@@ -463,6 +480,63 @@ export function verdictFor(direction: Direction, ownership: Ownership, authoredD
 }
 
 // ---------------------------------------------------------------------------
+// Base resolution (v1.4.0 — exported pure picker for unit tests)
+// ---------------------------------------------------------------------------
+
+export interface AutoBaseInput {
+  /** Latest commit whose diff touched template-version.txt's version/variant lines. */
+  lastTemplateVersionCommit: string | null;
+  /** Current HEAD commit sha (fallback when no upgrade boundary is known). */
+  head: string;
+  /** HEAD's parent sha, when the repo has more than one commit. */
+  headParent: string | null;
+}
+
+/** Pick the automatic diff base: the last template-upgrade boundary when one
+ *  exists (post-upgrade local work only), else HEAD~1, else HEAD (single-commit
+ *  repo — empty range, never an unresolved-base error). */
+export function chooseAutoBase(input: AutoBaseInput): { base: string; source: BaseSource } {
+  if (input.lastTemplateVersionCommit) {
+    return { base: input.lastTemplateVersionCommit, source: "template-version" };
+  }
+  if (input.headParent) return { base: input.headParent, source: "head-parent" };
+  return { base: input.head, source: "head" };
+}
+
+/** Resolve a requested base (`"auto"`/undefined = per-project auto) against the
+ *  project's git history. Returns the commit/rev plus its source label. */
+function resolveBase(projectPath: string, requested: string | undefined): { base: string; source: BaseSource } {
+  if (requested && requested !== "auto") {
+    const verify = spawnSync("git", ["-C", projectPath, "rev-parse", "--verify", `${requested}^{commit}`], {
+      encoding: "utf-8",
+    });
+    if (verify.status !== 0) {
+      console.error(
+        `❌ backport-diff: base '${requested}' does not resolve in ${projectPath} — pass a valid --base <commit> or use --base auto.`,
+      );
+      process.exit(1);
+    }
+    return { base: requested, source: "explicit" };
+  }
+  const head = git(projectPath, ["rev-parse", "HEAD"]);
+  if (!head) {
+    console.error(`❌ backport-diff: ${projectPath} has no HEAD commit — cannot resolve --base auto.`);
+    process.exit(1);
+  }
+  const parent = git(projectPath, ["rev-parse", "--verify", "HEAD~1^{commit}"]);
+  // Only real version/variant changes mark the upgrade boundary; the workspace
+  // sync commits that rewrite `upgraded=<timestamp>` must not become the base.
+  const lastTemplateVersionCommit =
+    git(projectPath, ["log", "-1", "--format=%H", "-G", "^(version|variant)=", "--", "template-version.txt"]) || null;
+  const picked = chooseAutoBase({
+    lastTemplateVersionCommit,
+    head,
+    headParent: parent || null,
+  });
+  return picked;
+}
+
+// ---------------------------------------------------------------------------
 // Reporting
 // ---------------------------------------------------------------------------
 
@@ -474,7 +548,7 @@ function markdownReport(reports: ProjectReport[]): string {
   const lines: string[] = [
     `# backport-diff report — ${new Date().toISOString().slice(0, 10)}`,
     "",
-    "5-surface candidate table for the Step 2 backport review",
+    "Multi-surface candidate table for the Step 2 backport review",
     "(docs/designs/2026-08-28-project-template-backport-design.md). Read-only:",
     "the human judgment promotes — this tool never writes (ADR-0031 Principle 5).",
     DIRECTION_LEGEND,
@@ -487,7 +561,7 @@ function markdownReport(reports: ProjectReport[]): string {
     lines.push(
       `## ${p.project} (${p.base}..HEAD)`,
       "",
-      `- branch: \`${p.branch}\` · variant: \`${p.variant ?? "(none)"}\` · changed files: ${p.changedFiles}`,
+      `- branch: \`${p.branch}\` · variant: \`${p.variant ?? "(none)"}\` · base-source: \`${p.baseSource}\` · changed files: ${p.changedFiles}`,
       "",
     );
     if (p.rows.length === 0) {
@@ -520,14 +594,15 @@ function numstat(projectPath: string, base: string, relFile: string): [number, n
 export async function main(): Promise<void> {
   const { projects, surfaces, base, json, help } = parseArgs();
   if (help) {
-    console.log(`backport-diff.ts v${VERSION} — 5-surface backport candidate differ (project-resync Step 2 support).
+    console.log(`backport-diff.ts v${VERSION} — multi-surface backport candidate differ (project-resync Step 2 support).
 
 Usage:
-  bun scripts/backport-diff.ts --project <co-name> [--surfaces all|skills|scripts|helpers|context|agents] [--base <commit>] [--json]
+  bun scripts/backport-diff.ts --project <co-name> [--surfaces all|skills|scripts|helpers|context|agents|docs] [--base <commit|auto>] [--json]
 
-Default projects: all Projects/co-*. Default base: HEAD~1 (pass the pre-work
-revision for multi-commit local work). v1.1.0 rows carry the additive
-region-aware ownership + verdict columns (design
+Default projects: all Projects/co-*. Default base: auto (per project: last
+template-version.txt version/variant change, then HEAD~1, then HEAD; pass an
+explicit --base <commit> for a fixed pre-window revision). v1.1.0 rows carry
+the additive region-aware ownership + verdict columns (design
 2026-10-28-instruction-ownership-backport-hardening D5). Read-only — never
 writes.`);
     process.exit(0);
@@ -544,21 +619,16 @@ writes.`);
       console.warn(`⚠️  backport-diff: ${project} is not a git repo — skipped.`);
       continue;
     }
-    const resolvedBase = base ?? "HEAD~1";
-    const verify = spawnSync("git", ["-C", project, "rev-parse", "--verify", `${resolvedBase}^{commit}`], {
-      encoding: "utf-8",
-    });
-    if (verify.status !== 0) {
-      console.error(`❌ backport-diff: base '${resolvedBase}' does not resolve in ${project} — pass --base <commit>.`);
-      process.exit(1);
-    }
+    const { base: resolvedBase, source: baseSource } = resolveBase(project, base);
     const variant = variantName(project);
     const branch = git(project, ["rev-parse", "--abbrev-ref", "HEAD"]) || "?";
     const changed = git(project, ["diff", "--name-only", `${resolvedBase}..HEAD`])
       .split("\n")
       .filter(Boolean);
     if (changed.length === 0) {
-      console.log(`backport-diff: ${project} — no local work in ${resolvedBase}..HEAD (nothing to diff).`);
+      console.log(
+        `backport-diff: ${project} — no local work in ${resolvedBase}..HEAD (base-source: ${baseSource}; nothing to diff).`,
+      );
       continue;
     }
     const rows: DiffRow[] = [];
@@ -586,7 +656,7 @@ writes.`);
         verdict: verdictFor(direction, ownership, authored),
       });
     }
-    reports.push({ project, variant, branch, base: resolvedBase, changedFiles: changed.length, rows });
+    reports.push({ project, variant, branch, base: resolvedBase, baseSource, changedFiles: changed.length, rows });
   }
 
   if (reports.length === 0) {
