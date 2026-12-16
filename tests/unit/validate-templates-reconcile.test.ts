@@ -264,7 +264,7 @@ describe('C-CM-04 platform-skills sweep helpers (T-20260924-002 R1.3-R1.5)', () 
   test('real contract exclusions are live: every excluded dir exists in some mirror tree', () => {
     const exclusions = Object.keys(contract.common_platform_skill_exclusions as Record<string, unknown>);
     expect(exclusions.sort()).toEqual(
-      ['create-variant', 'design-token-adoption', 'new-project', 'promote-variant', 'simulate-pipeline'].sort(), // +1 design-token-adoption (T-20261030-003: L0-only learning-extraction skill, l2_propagate false)
+      ['create-variant', 'design-token-adoption', 'fleet-backport-commonization', 'new-project', 'promote-variant', 'simulate-pipeline'].sort(), // +1 design-token-adoption (T-20261030-003: L0-only learning-extraction skill, l2_propagate false); +1 fleet-backport-commonization (2026-12-16: L0-only operator skill)
     );
     const existing = new Set<string>();
     for (const tree of MIRROR_TREES) {

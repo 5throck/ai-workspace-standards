@@ -9354,8 +9354,8 @@
       "name": "design-foundation",
       "scope": "root",
       "capability": "design-foundation",
-      "content_hash": "74fdd004a399497b",
-      "version": "1.1.1",
+      "content_hash": "47b3285fade9279e",
+      "version": "1.2.0",
       "mirrors": [
         "skills/design-foundation/SKILL.md",
         "templates/common/skills/design-foundation/SKILL.md",
@@ -9439,6 +9439,24 @@
         ".agents/skills/finishing-a-development-branch/SKILL.md",
         ".codex/skills/finishing-a-development-branch/SKILL.md",
         ".hermes/skills/finishing-a-development-branch/SKILL.md"
+      ]
+    },
+    {
+      "id": "skill:root/fleet-backport-commonization",
+      "type": "skill",
+      "layer": "L0",
+      "name": "fleet-backport-commonization",
+      "scope": "root",
+      "capability": "fleet-backport-commonization",
+      "content_hash": "b2fd04fedb740b05",
+      "version": "1.0.0",
+      "mirrors": [
+        "skills/fleet-backport-commonization/SKILL.md",
+        ".claude/skills/fleet-backport-commonization/SKILL.md",
+        ".gemini/skills/fleet-backport-commonization/SKILL.md",
+        ".agents/skills/fleet-backport-commonization/SKILL.md",
+        ".codex/skills/fleet-backport-commonization/SKILL.md",
+        ".hermes/skills/fleet-backport-commonization/SKILL.md"
       ]
     },
     {
@@ -35495,6 +35513,76 @@
       "type": "references",
       "from": "skill:root/explain-me",
       "to": "skill:co-deck/research",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:root/fleet-backport-commonization",
+      "to": "skill:root/context-commonization-review",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "skills/fleet-backport-commonization/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:root/fleet-backport-commonization",
+      "to": "skill:root/context-commonization-review",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:root/fleet-backport-commonization",
+      "to": "skill:root/project-resync",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "skills/fleet-backport-commonization/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:root/fleet-backport-commonization",
+      "to": "skill:root/project-resync",
+      "source": "prose"
+    },
+    {
+      "type": "follows",
+      "from": "skill:root/fleet-backport-commonization",
+      "to": "skill:root/sync",
+      "source": "relates_to",
+      "provenance": {
+        "file": "skills/fleet-backport-commonization/SKILL.md",
+        "field": "relates_to",
+        "index": 3
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:root/fleet-backport-commonization",
+      "to": "skill:root/sync",
+      "source": "prose"
+    },
+    {
+      "type": "follows",
+      "from": "skill:root/fleet-backport-commonization",
+      "to": "skill:root/upgrade-project",
+      "source": "relates_to",
+      "provenance": {
+        "file": "skills/fleet-backport-commonization/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:root/fleet-backport-commonization",
+      "to": "skill:root/upgrade-project",
       "source": "prose"
     },
     {
