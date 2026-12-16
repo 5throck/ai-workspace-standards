@@ -77,7 +77,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/audit.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/audit.ts\"",
             "async": true,
             "asyncRewake": true
           }
@@ -106,7 +106,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/audit.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/audit.ts\"",
             "timeout": 120,
             "async": true,
             "statusMessage": "Running QA audit on task completion..."

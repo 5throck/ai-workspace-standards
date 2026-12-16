@@ -56,7 +56,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/co-safety/safety-audit.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/co-safety/safety-audit.ts\"",
             "timeout": 60,
             "async": true,
             "statusMessage": "Running Safety OS legal_basis check..."
@@ -103,7 +103,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/audit.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/audit.ts\"",
             "timeout": 120,
             "async": true,
             "statusMessage": "Running QA audit on task completion..."
@@ -115,7 +115,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bun scripts/co-safety/safety-audit.ts",
+            "command": "bun \"${CLAUDE_PROJECT_DIR:-.}/scripts/co-safety/safety-audit.ts\"",
             "timeout": 120,
             "async": true,
             "statusMessage": "Running Safety OS QA audit on task completion..."
