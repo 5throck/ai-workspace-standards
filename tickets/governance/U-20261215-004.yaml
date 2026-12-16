@@ -3,14 +3,24 @@ id: U-20261215-004
 kind: manual
 title: Upstream request from co-newbiz
 priority: normal
-status: waiting
+status: done
 attempts: 0
-created_at: 2026-12-15T19:23:15.458+09:00
+created_at: '2026-12-15T19:23:15.458+09:00'
 history:
-  - at: 2026-12-15T19:23:15.458+09:00
+  - at: '2026-12-15T19:23:15.458+09:00'
     from: null
     to: waiting
-result: null
+  - at: '2026-12-17T08:04:24.542+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-17T08:04:24.542+09:00'
+    from: review
+    to: done
+result: >-
+  All remaining template hook script commands now resolve through the project
+  root: bun "${CLAUDE_PROJECT_DIR:-.}/scripts/audit.ts", safety-audit.ts and
+  sync-md.ts across 18 template settings files (24 commands); added regression
+  test tests/unit/hook-command-project-dir.test.ts.
 error: null
 fingerprint: sha256:de193349ec3deba1ec57d68dfcac49dbac1857e44d8118a2aabe1d275676727a
 upstream:
@@ -20,12 +30,38 @@ upstream:
   source: project/co-newbiz
   trust: untrusted
   suspected_layer: L1
-  symptom: 'After PR #2607 (resolving U-20261215-003) changed scripts/hooks/* hook commands to the project-root form, hook commands that invoke other scripts are still cwd-relative in every template settings file, so they fail with Module not found when a host runs from a worktree or subdirectory. Remaining relative commands: bun scripts/audit.ts (TaskCompleted in all 17 templates'' .claude/settings.json; also PostToolUse in co-architect and co-security; TeammateIdle in co-architect; PostToolUse in templates/co-architect/.gemini/settings.json); bun scripts/co-safety/safety-audit.ts (PostToolUse and TaskCompleted in templates/co-safety/.claude/settings.json); bun scripts/sync-md.ts (PostToolUse in templates/co-abap/.claude/settings.json). Templates covered: co-abap, co-architect, co-consult, co-deck, co-design, co-develop, co-export, co-game, co-hr, co-learning, co-news, co-price, co-safety, co-security, co-utility, co-work, common. Expected: every hook command resolves through the project root as bun "${CLAUDE_PROJECT_DIR:-.}/scripts/..." with arguments preserved, matching co-newbiz PR #1209 which wraps scripts/audit.ts too.'
+  symptom: >-
+    After PR #2607 (resolving U-20261215-003) changed scripts/hooks/* hook
+    commands to the project-root form, hook commands that invoke other scripts
+    are still cwd-relative in every template settings file, so they fail with
+    Module not found when a host runs from a worktree or subdirectory. Remaining
+    relative commands: bun scripts/audit.ts (TaskCompleted in all 17 templates'
+    .claude/settings.json; also PostToolUse in co-architect and co-security;
+    TeammateIdle in co-architect; PostToolUse in
+    templates/co-architect/.gemini/settings.json); bun
+    scripts/co-safety/safety-audit.ts (PostToolUse and TaskCompleted in
+    templates/co-safety/.claude/settings.json); bun scripts/sync-md.ts
+    (PostToolUse in templates/co-abap/.claude/settings.json). Templates covered:
+    co-abap, co-architect, co-consult, co-deck, co-design, co-develop,
+    co-export, co-game, co-hr, co-learning, co-news, co-price, co-safety,
+    co-security, co-utility, co-work, common. Expected: every hook command
+    resolves through the project root as bun
+    "${CLAUDE_PROJECT_DIR:-.}/scripts/..." with arguments preserved, matching
+    co-newbiz PR #1209 which wraps scripts/audit.ts too.
   affected_paths:
     - .claude/settings.json
     - .gemini/settings.json
   identity_source: cwd
-  repro: '1. On origin/main after PR #2607, read templates/<variant>/.claude/settings.json: TaskCompleted still runs bun scripts/audit.ts; variant files also contain bun scripts/co-safety/safety-audit.ts (co-safety) and bun scripts/sync-md.ts (co-abap); templates/co-architect/.gemini/settings.json runs bun scripts/audit.ts on PostToolUse. 2. Invoke bun scripts/audit.ts from a directory other than the repository root: bun reports Module not found. 3. Reference: Projects/co-newbiz origin/main PR #1209 wraps scripts/audit.ts as bun "${CLAUDE_PROJECT_DIR:-.}/scripts/audit.ts".'
+  repro: >-
+    1. On origin/main after PR #2607, read
+    templates/<variant>/.claude/settings.json: TaskCompleted still runs bun
+    scripts/audit.ts; variant files also contain bun
+    scripts/co-safety/safety-audit.ts (co-safety) and bun scripts/sync-md.ts
+    (co-abap); templates/co-architect/.gemini/settings.json runs bun
+    scripts/audit.ts on PostToolUse. 2. Invoke bun scripts/audit.ts from a
+    directory other than the repository root: bun reports Module not found. 3.
+    Reference: Projects/co-newbiz origin/main PR #1209 wraps scripts/audit.ts as
+    bun "${CLAUDE_PROJECT_DIR:-.}/scripts/audit.ts".
   triage: ready
   flagged: false
   triage_reasons:
@@ -34,4 +70,19 @@ upstream:
   dedupe_key: 2d3905caa727c78ccc45e95ad4cc0cf646ed6ea43e2bf8d8f629584c01fa9477
   duplicates:
     - project: co-newbiz
-      at: 2026-12-15T19:23:15.458+09:00
+      at: '2026-12-15T19:23:15.458+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2625
+    template_version: unreleased
+    summary: >-
+      All remaining template hook script commands now resolve through the
+      project root: bun "${CLAUDE_PROJECT_DIR:-.}/scripts/audit.ts",
+      safety-audit.ts and sync-md.ts across 18 template settings files (24
+      commands); added regression test
+      tests/unit/hook-command-project-dir.test.ts.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2625

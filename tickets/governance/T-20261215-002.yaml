@@ -1,16 +1,65 @@
 schemaVersion: 1
 id: T-20261215-002
 kind: manual
-title: 'Projects: 14 .claude/settings.json files register pm-dispatch-gate/delete-guard twice (matcher-scoped plus catch-all PreToolUse); all 34 project settings files use cwd-relative hook paths'
+title: >-
+  Projects: 14 .claude/settings.json files register
+  pm-dispatch-gate/delete-guard twice (matcher-scoped plus catch-all
+  PreToolUse); all 34 project settings files use cwd-relative hook paths
 priority: normal
-description: 'Affected paths: Projects/<project>/.claude/settings.json (14 files with same-event duplicate registrations): co-abap, co-architect (delete-guard only), co-consult, co-deck, co-design, co-develop, co-export, co-game, co-hr, co-learning, co-news, co-price, co-safety, co-work. In 13 of them PreToolUse registers bun scripts/hooks/pm-dispatch-gate.ts twice (matcher Agent plus a matcher-less catch-all group) and bun scripts/hooks/delete-guard.ts twice (matcher Bash plus catch-all), so each gate runs twice per event; co-architect duplicates delete-guard only. All 34 project settings files (17 projects x .claude/settings.json and .gemini/settings.json; projects: co-abap, co-abap-plugin, co-architect, co-consult, co-deck, co-design, co-develop, co-export, co-game, co-hr, co-learning, co-newbiz, co-news, co-price, co-safety, co-security, co-work) use cwd-relative hook commands. Template PR #2607 updated scripts/hooks/* to the project-root form in workspace root and all templates; the remaining non-hooks script commands (bun scripts/audit.ts, safety-audit.ts, sync-md.ts) are tracked in U-20261215-004 and T-20261215-001. Project copies pick up the fixed template form on upgrade-project, and the duplicate PreToolUse groups must also be removed. Reference fix: Projects/co-newbiz origin/main PR #1209 (merge 61720382) dedupes both settings files and wraps every command in bun "${CLAUDE_PROJECT_DIR:-.}/scripts/..." with arguments preserved. Cross-event repeats such as post-write-lifecycle-check.ts in PostToolUse and TeammateIdle are present in project copies but are not same-event duplicates. Expected outcome: every project settings file has no duplicate same-event hook registration and every hook command resolves through ${CLAUDE_PROJECT_DIR:-.}.'
-status: backlog
+description: >-
+  Affected paths: Projects/<project>/.claude/settings.json (14 files with
+  same-event duplicate registrations): co-abap, co-architect (delete-guard
+  only), co-consult, co-deck, co-design, co-develop, co-export, co-game, co-hr,
+  co-learning, co-news, co-price, co-safety, co-work. In 13 of them PreToolUse
+  registers bun scripts/hooks/pm-dispatch-gate.ts twice (matcher Agent plus a
+  matcher-less catch-all group) and bun scripts/hooks/delete-guard.ts twice
+  (matcher Bash plus catch-all), so each gate runs twice per event; co-architect
+  duplicates delete-guard only. All 34 project settings files (17 projects x
+  .claude/settings.json and .gemini/settings.json; projects: co-abap,
+  co-abap-plugin, co-architect, co-consult, co-deck, co-design, co-develop,
+  co-export, co-game, co-hr, co-learning, co-newbiz, co-news, co-price,
+  co-safety, co-security, co-work) use cwd-relative hook commands. Template PR
+  #2607 updated scripts/hooks/* to the project-root form in workspace root and
+  all templates; the remaining non-hooks script commands (bun scripts/audit.ts,
+  safety-audit.ts, sync-md.ts) are tracked in U-20261215-004 and T-20261215-001.
+  Project copies pick up the fixed template form on upgrade-project, and the
+  duplicate PreToolUse groups must also be removed. Reference fix:
+  Projects/co-newbiz origin/main PR #1209 (merge 61720382) dedupes both settings
+  files and wraps every command in bun "${CLAUDE_PROJECT_DIR:-.}/scripts/..."
+  with arguments preserved. Cross-event repeats such as
+  post-write-lifecycle-check.ts in PostToolUse and TeammateIdle are present in
+  project copies but are not same-event duplicates. Expected outcome: every
+  project settings file has no duplicate same-event hook registration and every
+  hook command resolves through ${CLAUDE_PROJECT_DIR:-.}.
+status: done
 attempts: 0
-created_at: 2026-12-15T19:23:28.818+09:00
+created_at: '2026-12-15T19:23:28.818+09:00'
 history:
-  - at: 2026-12-15T19:23:28.818+09:00
+  - at: '2026-12-15T19:23:28.818+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-17T08:04:24.456+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-17T08:04:24.484+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-17T08:04:24.514+09:00'
+    from: review
+    to: done
+result: >-
+  All 34 project settings files (17 projects x .claude/.gemini) now have zero
+  duplicate same-event hook command entries and every hook script command
+  resolves through ${CLAUDE_PROJECT_DIR:-.}. Reference fix co-newbiz PR #1209
+  already landed; 16 remaining projects fixed in T-20261215-002 PRs: co-abap
+  #298, co-abap-plugin #134, co-architect #480, co-consult #180, co-deck #311,
+  co-design #134, co-develop #257, co-export #110, co-game #141, co-hr #68,
+  co-learning #83, co-news #63, co-price #248, co-safety #284, co-security #300,
+  co-work #109.
 error: null
 fingerprint: sha256:084da3700a5255b44db8fd690d7a69e1fbf92066b6dc386354988670f4fb2e3e
+evidence:
+  - >-
+    origin/main settings scan over 17 projects: 0 cwd-relative hook commands, 0
+    same-event duplicate commands; PRs merged 2026-12-17
+  - Automated origin/main hooks check → issues 0
