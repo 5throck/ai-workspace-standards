@@ -9448,8 +9448,8 @@
       "name": "fleet-backport-commonization",
       "scope": "root",
       "capability": "fleet-backport-commonization",
-      "content_hash": "b2fd04fedb740b05",
-      "version": "1.0.0",
+      "content_hash": "8fce54ab98a7f6d4",
+      "version": "1.1.0",
       "mirrors": [
         "skills/fleet-backport-commonization/SKILL.md",
         ".claude/skills/fleet-backport-commonization/SKILL.md",

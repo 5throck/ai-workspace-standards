@@ -151,14 +151,32 @@ exits 1 when zero graphs are found.
 `--json` daily, Friday FULL + weekly triage); operator-invoked on demand
 
 #### `backport-diff.ts`
-**Purpose**: Read-only 5-surface backport candidate differ for a project's committed LOCAL-WORK
+**Purpose**: Read-only multi-surface backport candidate differ for a project's committed LOCAL-WORK
 (project-resync skill Step 2 support). Diffs `--base..HEAD` over the project's files and maps each
-changed file to its best-matching template source (variant → common → L0) per the 5-surface method
-of docs/designs/2026-08-28-project-template-backport-design.md. Emits a candidate table: path |
-surface | divergence direction (project-ahead / template-ahead / both-changed / in-sync /
-project-only) | +added/-removed. L0-only — reads Projects/; no L1 mirror. Never writes anywhere.
-**Usage**: `bun scripts/backport-diff.ts --project <co-name> [--surfaces all|skills|scripts|helpers|context|agents] [--base <commit>] [--json]`
+changed file to its best-matching template source (variant → common → L0) per the backport surfaces
+(docs/designs/2026-08-28-project-template-backport-design.md §Method plus the docs follow-up).
+Surfaces: skills / scripts / helpers / context / agents / docs / other. Emits a candidate table:
+path | surface | divergence direction (project-ahead / template-ahead / both-changed / in-sync /
+project-only) | +added/-removed | ownership | verdict. v1.4.0: non-context `docs/**` gets its own
+`docs` surface; `--base auto` is the default and resolves the last commit that changed
+`template-version.txt` `version=`/`variant=` lines, falling back to `HEAD~1` / `HEAD`, with the
+resolved base reported (`baseSource`). L0-only — reads Projects/; no L1 mirror. Never writes.
+**Usage**: `bun scripts/backport-diff.ts --project <co-name> [--surfaces all|skills|scripts|helpers|context|agents|docs] [--base <commit|auto>] [--json]`
 **Runs automatically**: never automatic — operator-invoked via the `project-resync` skill
+
+#### `backport-parity.ts`
+**Purpose**: Read-only cross-asset backport delivery parity validator (follow-up to
+`lib/delivery-parity.ts` ticket-only scope and `fleet-script-parity.ts` script-only scope).
+Compares fleet project copies against their effective template counterpart (variant L2 →
+common L1) across docs (non-context markdown), agents markdown, skills markdown, and scripts.
+Markdown reuses the delivery-parity containment metric (`< 0.85` project line coverage =
+`diverged`, frontmatter `version` behind = `project-ahead`) plus reverse coverage / version for
+`template-ahead`; scripts compare bytes first, then classify with `@version` (or JSON `"version"`).
+Rows carrying canonical `LOCAL-PATCH` markers get a `local-patch (id)` label; paths declared in
+`docs/templates/variant-shadow-allowlist.json` get `declared-fork`. WARN-soak exit 0; `--strict`
+exits 1 when an unexplained `project-ahead` or `diverged` row exists. L0-only; never writes.
+**Usage**: `bun scripts/backport-parity.ts [--project <co-name|path> ...] [--assets docs,agents,skills,scripts] [--json] [--strict]`
+**Runs automatically**: never automatic — operator-invoked via the `fleet-backport-commonization` skill
 
 #### `design-gate-coverage.ts`
 **Purpose**: Windowed Design-Gate coverage check (T-20261028-001, design

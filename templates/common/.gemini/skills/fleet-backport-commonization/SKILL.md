@@ -1,6 +1,6 @@
 ---
 name: fleet-backport-commonization
-version: 1.0.0
+version: 1.1.0
 description: >
   Workspace-operator procedure for reviewing the Projects/co-* fleet and promoting,
   commonizing, or rejecting reusable content across docs, agents, skills, and
@@ -59,8 +59,14 @@ Supporting scripts (all report-only unless stated):
 
 - `bun scripts/fleet-list.ts --json` — fleet membership SSOT.
 - `bun scripts/resync-audit.ts` — uncommitted-content provenance audit.
-- `bun scripts/backport-diff.ts --project <p> --base <rev> --surfaces all --json`
-  — committed-diff candidate inventory (5-surface report).
+- `bun scripts/backport-diff.ts --project <p> --base auto --surfaces all --json`
+  — committed-diff candidate inventory (docs/agents/skills/scripts/helpers/
+  context surfaces; `--base auto` resolves the last template-upgrade boundary).
+- `bun scripts/backport-parity.ts [--project <p>] [--assets docs,agents,skills,scripts] [--json]`
+  — report-only cross-asset current-state parity validator (markdown delivery
+  parity for docs/agents/skills + hash/version parity for scripts; labels
+  LOCAL-PATCH and declared variant forks; `--strict` gates unexplained
+  project-ahead/diverged rows).
 - `bun scripts/evidence-backport-scan.ts` — evidence-model backport candidates.
 - `bun scripts/detect-backport.ts --json` — project-side sync detection report.
 - `bun scripts/audit.ts` — context commonization candidates, current-state rule,
@@ -113,7 +119,9 @@ Supporting scripts (all report-only unless stated):
    ```
 2. Collect candidates per project from three sources:
    - uncommitted/local work: `bun scripts/resync-audit.ts --snapshot-dir /tmp/resync-snapshots`
-   - committed work window: `bun scripts/backport-diff.ts --project <co-x> --base <rev> --surfaces all --json`
+   - committed work window: `bun scripts/backport-diff.ts --project <co-x> --base auto --surfaces all --json`
+     (default `--base auto` picks the last `template-version.txt` version/variant
+     change, falling back to `HEAD~1` / `HEAD`; explicit `--base <rev>` still works)
    - upgrade dry-run output: run `bun scripts/upgrade-project.ts Projects/<p> --variant <v> --dry-run --prune-removed --yes 2>&1 | tee /tmp/dry-<p>.out`
      and collect `PENDING BACKPORT`, `PRESERVED`, `PROJECT_AHEAD`, `EVOLVED_PRESERVE`,
      `CONFLICT`, `MARKER_LOSS`, `PRUNE`, and `KEEP` rows.
@@ -194,6 +202,7 @@ bun scripts/sync-skill-registries.ts --check
 bun scripts/verify-skill-graph.ts
 bun scripts/validate-docs-links.ts --all
 bun scripts/validate-md-language.ts
+bun scripts/backport-parity.ts --json   # report-only; non-blocking WARN-soak
 ```
 
 Regenerate generated artifacts through their scripts, then rerun the gates. If a new
@@ -262,10 +271,11 @@ Before finishing, explicitly check and report:
 5. **Upgrade hazards**: run a dry-run canary scan for `MARKER_LOSS`, stale
    `projectKeeps`, `PRUNE` of project-owned files, uncommitted trail-config conflicts,
    and missing renderer output before launching the wave.
-6. **Tooling gaps**: note whether the existing report-only tools (`backport-diff.ts`,
-   `resync-audit.ts`, `detect-backport.ts`, `evidence-backport-scan.ts`) cover the
-   discovered asset classes and, if not, record a follow-up rather than silently
-   manual-only coverage.
+6. **Tooling gaps**: note whether the existing report-only tools (`backport-diff.ts`
+   with its v1.4.0 docs surface + auto base, `backport-parity.ts` cross-asset
+   current-state parity, `resync-audit.ts`, `detect-backport.ts`,
+   `evidence-backport-scan.ts`) cover the discovered asset classes and, if not,
+   record a follow-up rather than silently manual-only coverage.
 
 ## Output Format
 
