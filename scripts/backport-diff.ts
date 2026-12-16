@@ -626,7 +626,9 @@ writes.`);
       .split("\n")
       .filter(Boolean);
     if (changed.length === 0) {
-      console.log(`backport-diff: ${project} — no local work in ${resolvedBase}..HEAD (base-source: ${baseSource}; nothing to diff).`);
+      console.log(
+        `backport-diff: ${project} — no local work in ${resolvedBase}..HEAD (base-source: ${baseSource}; nothing to diff).`,
+      );
       continue;
     }
     const rows: DiffRow[] = [];

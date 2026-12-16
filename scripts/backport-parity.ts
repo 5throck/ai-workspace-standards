@@ -45,7 +45,7 @@
  *                                  [--json] [--strict]
  */
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, type Dirent } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { listFleetProjects } from "./lib/fleet.ts";
 import {
@@ -225,13 +225,15 @@ export interface VariantAllowlistEntry {
 }
 
 /** True when `rel` is explicitly allowed to diverge for `variant`. */
-export function isDeclaredVariantAllowlist(rel: string, variant: string | null, entries: readonly VariantAllowlistEntry[]): boolean {
+export function isDeclaredVariantAllowlist(
+  rel: string,
+  variant: string | null,
+  entries: readonly VariantAllowlistEntry[],
+): boolean {
   if (!variant) return false;
   const normalized = rel.replace(/\\/g, "/");
   return entries.some(
-    (e) =>
-      e.path === normalized &&
-      (e.variants === "*" || (Array.isArray(e.variants) && e.variants.includes(variant))),
+    (e) => e.path === normalized && (e.variants === "*" || (Array.isArray(e.variants) && e.variants.includes(variant))),
   );
 }
 
@@ -247,10 +249,15 @@ function loadVariantAllowlist(): VariantAllowlistEntry[] {
 }
 
 function resolveProjectVariant(projectDir: string): string | null {
-  for (const marker of [join(projectDir, "template-version.txt"), join(projectDir, ".claude", "template-version.txt")]) {
+  for (const marker of [
+    join(projectDir, "template-version.txt"),
+    join(projectDir, ".claude", "template-version.txt"),
+  ]) {
     if (!existsSync(marker)) continue;
     try {
-      const raw = readFileSync(marker, "utf-8").match(/^variant=(.*)$/m)?.[1]?.trim();
+      const raw = readFileSync(marker, "utf-8")
+        .match(/^variant=(.*)$/m)?.[1]
+        ?.trim();
       if (raw) return raw;
     } catch {
       // fall through
@@ -263,7 +270,7 @@ function resolveProjectVariant(projectDir: string): string | null {
 function walkAssetFiles(projectDir: string): string[] {
   const out: string[] = [];
   const walk = (dir: string): void => {
-    let entries;
+    let entries: Dirent[];
     try {
       entries = readdirSync(dir, { withFileTypes: true });
     } catch {
@@ -376,12 +383,13 @@ function parseArgs(argv: string[]): {
     else if (arg === "--strict") strict = true;
     else if (arg === "--project") projects.push(argv[++i] ?? "");
     else if (arg === "--assets") {
-      const requested = (argv[++i] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+      const requested = (argv[++i] ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
       for (const raw of requested) {
         if (!ALL_ASSETS.includes(raw as ParityAsset)) {
-          console.error(
-            `backport-parity: unknown asset '${raw}' (valid: ${ALL_ASSETS.join(", ")})`,
-          );
+          console.error(`backport-parity: unknown asset '${raw}' (valid: ${ALL_ASSETS.join(", ")})`);
           process.exit(1);
         }
       }
@@ -454,7 +462,9 @@ function main(): void {
     if (rows.length === 0) {
       console.log("[OK] no parity findings across the scanned assets.");
     } else {
-      console.log(`[INFO] ${rows.length} parity row(s) (WARN-soak; --strict gates unexplained project-ahead/diverged):`);
+      console.log(
+        `[INFO] ${rows.length} parity row(s) (WARN-soak; --strict gates unexplained project-ahead/diverged):`,
+      );
       for (const row of rows) {
         const label = row.label ? ` [${row.label}]` : "";
         console.log(
@@ -463,16 +473,12 @@ function main(): void {
       }
     }
     if (unexplained.length > 0 && !strict) {
-      console.log(
-        `  note: ${unexplained.length} unexplained row(s) would fail with --strict.`,
-      );
+      console.log(`  note: ${unexplained.length} unexplained row(s) would fail with --strict.`);
     }
   }
 
   if (strict && unexplained.length > 0) {
-    console.error(
-      `backport-parity: FAIL — ${unexplained.length} unexplained project-ahead/diverged row(s).`,
-    );
+    console.error(`backport-parity: FAIL — ${unexplained.length} unexplained project-ahead/diverged row(s).`);
     process.exit(1);
   }
   process.exit(0);
