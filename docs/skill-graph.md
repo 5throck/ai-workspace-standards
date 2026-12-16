@@ -195,7 +195,9 @@
 | `co-security/stride-threat-matrix` | variant:co-security | 1.1.0 | co-security/threat-modeler | co-security/phase 1, co-security/phase 2 | co-security/finding-reconciliation (follows) | — | — |
 | `co-security/verify-authorization` | variant:co-security | 1.2.0 | co-security/pentester, co-security/red-team-lead | co-security/phase 1, co-security/phase 3 | co-security/stride-threat-matrix (follows) | — | — |
 | `co-utility/post-write-check` | variant:co-utility | 1.0.0 | co-utility/backend, co-utility/frontend, co-utility/qa | co-utility/phase 4 | — | — | — |
+| `co-work/hwp-document-processing` | variant:co-work | 1.1.0 | co-abap/pm | co-work/phase 3 | — | — | — |
 | `co-work/i18n-layout` | variant:co-work | 1.1.2 | — | — | — | — | — |
+| `co-work/office-document-processing` | variant:co-work | 1.1.0 | co-abap/pm | co-work/phase 3 | — | — | — |
 | `co-work/pptx-export` | variant:co-work | 2.0.2 | co-work/deck-builder | co-work/phase 3 | — | — | — |
 | `co-work/project-review` | variant:co-work | 1.3.5 | — | — | — | — | — |
 | `co-work/svg-quality-gate` | variant:co-work | 1.3.0 | co-work/deck-builder | co-work/phase 3 | — | — | — |
@@ -314,7 +316,7 @@ Skills used in specific lifecycle phases (from `variant.json` `skill_manifest`);
 - **co-security/phase 5** (Reporting & Lifecycle Finalization): co-security/finding-reconciliation, co-security/sarif-exporter, co-security/spdx-sbom
 - **co-security/phase 6** (Quality Assurance & Finalization): co-security/finding-reconciliation
 - **co-utility/phase 4** (QA Verification): co-utility/post-write-check
-- **co-work/phase 3** (Content Creation): co-work/pptx-export, co-work/svg-quality-gate, co-work/svg-slide-authoring
+- **co-work/phase 3** (Content Creation): co-work/hwp-document-processing, co-work/office-document-processing, co-work/pptx-export, co-work/svg-quality-gate, co-work/svg-slide-authoring
 
 ## Edge Types
 
@@ -782,7 +784,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-work/agents/project-coordinator.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-work/agents/storyteller.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:co-work/agents/technical-writer.md` | doc | `root/meeting-facilitation` | — | — |
-| `doc:co-work/docs/co-work.context.md` | doc | `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
+| `doc:co-work/docs/co-work.context.md` | doc | `co-work/hwp-document-processing`, `root/agent-lifecycle-manager`, `root/skill-lifecycle-manager` | — | — |
 | `doc:co-work/docs/document-style-registry.md` | doc | `co-deck/version`, `co-work/pptx-export`, `co-work/svg-slide-authoring` | — | — |
 | `doc:co-work/docs/phase-definitions.md` | doc | `co-work/project-review` | — | — |
 | `doc:co-work/docs/user-guide.md` | doc | `root/meeting-facilitation` | — | — |
@@ -1059,7 +1061,7 @@ Inferred from procedure steps that cite the skill and are owned via `step_by_age
 Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-16), window 90 days. Skill nodes with usage: 7.
 
 - **used-but-unlinked** (usage > 0, no `used_by`) (5): co-safety/sync, common/decision-record, root/gateguard, root/sync, root/trail
-- **unused** (0 sessions in 90 days) (246): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/fiori-rap-dev, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/investment-feasibility-review, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design, co-deck/html-build … and 206 more
+- **unused** (0 sessions in 90 days) (248): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/fiori-rap-dev, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/investment-feasibility-review, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design, co-deck/html-build … and 208 more
 
 ## Ambiguous Name Resolutions
 

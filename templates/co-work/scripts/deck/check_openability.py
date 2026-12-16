@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 r"""
-@version 1.1.0
+@version 1.2.0
 check_openability.py — cheap CI openability leg for produced .pptx decks
-(design docs/designs/2026-11-07-external-deps-machinery-design.md D6).
+(design docs/designs/2026-11-07-external-deps-machinery-design.md D6;
+local-only directive docs/designs/2026-12-01-deliverables-local-only-design.md D2).
 
 Opens a produced .pptx with python-pptx (when available) and asserts the
 expected shape from a JSON expectation file:
@@ -15,6 +16,17 @@ expected shape from a JSON expectation file:
               notes; null = do not assert notes at all.
   - "tables"  (optional): {"<slideNum>": <expected native table count on that
               slide>}; null = do not assert tables.
+
+v1.2.0 (2026-12-01): batch mode gains an existence skip — a deck listed in
+the expectations file but absent from the checkout prints
+`SKIP: <deck> not present in this checkout ...` and is not counted as a
+failure. Reason: deliverables are local-only per owner directive 2026-12-01
+(design docs/designs/2026-12-01-deliverables-local-only-design.md D2) —
+client-facing decks are untracked, so a fresh CI checkout legitimately has
+none; relocating them into tracked tests/fixtures/ was prohibited because it
+would re-publish the content the directive removes. The skip prints
+explicitly so it is never mistaken for a pass, and the job stays correct if
+decks are ever deliberately re-tracked.
 
 v1.1.0 (2026-11-07): batch mode for the CI openability leg —
 `--batch-expect <file>` takes a JSON object mapping deck paths to per-deck
@@ -50,6 +62,7 @@ harness is out of scope (standing no-Office-tooling policy; design D6).
 
 import argparse
 import json
+import os
 import sys
 
 
@@ -209,7 +222,18 @@ def main():
         batch = load_batch_expectations(args.batch_expect)
         failed = False
         passed = 0
+        skipped = 0
         for deck_path, expected_slides, expected_notes, expected_tables in batch:
+            if not os.path.exists(deck_path):
+                # v1.2.0 existence skip (design
+                # docs/designs/2026-12-01-deliverables-local-only-design.md D2):
+                # deliverables are local-only per owner directive 2026-12-01, so
+                # a fresh checkout legitimately has none. Explicit line keeps the
+                # skip auditable — never mistaken for a pass.
+                skipped += 1
+                print(f"SKIP: {deck_path} not present in this checkout "
+                      f"(deliverables local-only per owner directive 2026-12-01)")
+                continue
             problems, actual_slides = assert_deck(deck_path, expected_slides, expected_notes, expected_tables, Presentation)
             if problems:
                 failed = True
@@ -222,7 +246,8 @@ def main():
                       + (f", tables={ {str(k): v for k, v in sorted(expected_tables.items())} }" if expected_tables is not None else ""))
         if failed:
             sys.exit(1)
-        print(f"PASS: batch openability — {passed}/{len(batch)} deck(s) match {args.batch_expect}")
+        print(f"PASS: batch openability — {passed}/{len(batch)} deck(s) match {args.batch_expect}"
+              + (f" ({skipped} skipped — deck absent from this checkout; deliverables are local-only)" if skipped else ""))
         sys.exit(0)
 
     expected_slides, expected_notes, expected_tables = load_expectation(args.expect)

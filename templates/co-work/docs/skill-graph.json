@@ -38,6 +38,11 @@
       "layer": "variant:co-work"
     },
     {
+      "id": "hwp-document-processing",
+      "type": "skill",
+      "layer": "variant:co-work"
+    },
+    {
       "id": "i18n-formatting",
       "type": "skill",
       "layer": "common"
@@ -65,6 +70,11 @@
     {
       "id": "ms365-expert",
       "type": "agent",
+      "layer": "variant:co-work"
+    },
+    {
+      "id": "office-document-processing",
+      "type": "skill",
       "layer": "variant:co-work"
     },
     {
@@ -274,6 +284,36 @@
     },
     {
       "type": "references",
+      "from": "hwp-document-processing",
+      "to": "i18n-layout",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "hwp-document-processing",
+      "to": "office-document-processing",
+      "source": "prose"
+    },
+    {
+      "type": "phase",
+      "from": "hwp-document-processing",
+      "to": "phase3",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "used_by",
+      "from": "hwp-document-processing",
+      "to": "pm",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "references",
+      "from": "i18n-layout",
+      "to": "hwp-document-processing",
+      "source": "prose"
+    },
+    {
+      "type": "references",
       "from": "i18n-layout",
       "to": "i18n-formatting",
       "source": "prose"
@@ -294,6 +334,48 @@
       "type": "references",
       "from": "ms365-expert",
       "to": "meeting-facilitation",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "office-document-processing",
+      "to": "hwp-document-processing",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "office-document-processing",
+      "to": "i18n-layout",
+      "source": "prose"
+    },
+    {
+      "type": "phase",
+      "from": "office-document-processing",
+      "to": "phase3",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "used_by",
+      "from": "office-document-processing",
+      "to": "pm",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "references",
+      "from": "office-document-processing",
+      "to": "pptx-export",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "office-document-processing",
+      "to": "svg-quality-gate",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "office-document-processing",
+      "to": "svg-slide-authoring",
       "source": "prose"
     },
     {

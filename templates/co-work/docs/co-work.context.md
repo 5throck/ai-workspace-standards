@@ -125,7 +125,7 @@ The external clone declared in `external-deps.json` (spec `docs/designs/2026-11-
 
 | id | upstream | pin | provides |
 |----|----------|-----|----------|
-| `humanize` | `5throck/Humanize` (MIT) | `v1.0.3` | local lint server (`serve.ts`, `engine/rules.js`) that detects Korean AI-tell patterns |
+| `humanize` | `5throck/Humanize` (MIT) | `v1.0.10` | local lint server (`serve.ts`) and serverless engine entry (`lib/engine.mjs`) that detect Korean AI-tell patterns |
 
 It installs into the gitignored `external/<id>/` directory.
 
@@ -141,7 +141,7 @@ bun scripts/humanize/humanize-adapter.ts selftest
 - Agents call `scripts/humanize/humanize-adapter.ts` only — never a clone file directly — and never edit files inside `external/`.
 - `analyze` is advisory: when the server is unreachable it prints "humanize: lint unavailable (server unreachable)" and exits 0, so it never blocks a build.
 - `lint` is the **serverless** path: the same rules engine loaded in-process from the clone's `lib/engine.mjs` — no HTTP, no key — so CI and headless runs still get findings. Advisory by default; `--gate` exits 3; a missing clone exits 1 with the install remediation (never a silent pass). Grade caveat: engine `grade()` bands on change rate (A = 10–25%), so a zero-finding document scores B at 0% — read `s1`/`s2` for quality.
-- The `humanize` pin `v1.0.3` (commit `26c29a8`, 2026-12-01; package.json toolchain-pin delta over v1.0.2) carries upstream v1.0.1's rule-engine relocation into `engine/` (`rules.js` → `engine/rules.js`, `prompt.js` → `engine/prompt.js`, `chunking.js` → `engine/chunking.js`; adds `engine/lexicon.js`, `engine/lexicon-data.js`, `engine/fidelity.js`) — the adapter's selftest contract follows the new layout.
+- The `humanize` pin `v1.0.10` (commit `9b4ad162ce2ba032cfb19217e31edf0f2ff26c27`) carries upstream v1.0.1's rule-engine relocation and exposes the serverless engine entry at `lib/engine.mjs`; the adapter's selftest contract follows the pinned layout.
 
 ### LLM configuration (dormant — nothing wired today)
 
@@ -196,6 +196,7 @@ Each agent saves its deliverables to the designated folder with the naming conve
 4. Corporate document styles are SSOT'd at `docs/document-style-registry.json` - style bundles keyed by document type (memo, report, deck, reserved spreadsheet) for OOXML compilation. Agents producing OOXML deliverables MUST read the registry for the target document type rather than inventing styles; see `docs/document-style-registry.md` for the schema and consumption contract. **[WORK-R1]**
 5. Workflow connector contracts are SSOT'd at `docs/connector-schemas.json` - trigger/event and action node contracts per integration (n8n-style node typing) for coordination automations. `project-coordinator` automation proposals MUST cite a connector id + node id from the pack; contracts are planning artifacts, not executors. See `docs/connector-schemas.md` for the schema and consumption contract. **[WORK-R2]**
 6. **Automation lane decisions follow the Automation Runbook** **[WORK-R3]**: before the second manual repetition of any recurring task, record a lane decision (workspace script / platform hand-off / human process) with a one-line reason in the engagement coordination log, per the decision ladder in the Automation Runbook section. Cross-system automations are planned via `docs/connector-schemas.json` and executed in the org's workflow platform — never from this workspace; deliverable-producing computation stays in workspace scripts.
+7. **HWP/HWPX deliverables carry a pre-delivery audit** **[WORK-R4]**: documents generated, filled or edited through `scripts/hwp/` run the adapter's `audit --gate` before conversion and delivery — structural validation alone does not catch template residue (non-black text), italic runs or body-size drift. The measured template-editing rules (cell-margin mechanics, row-height budget, stale `linesegarray`, duplicated placeholders, verification ladder) live in `skills/hwp-document-processing/references/hwpx-layout-pitfalls.md`.
 
 ---
 
@@ -245,4 +246,4 @@ Key rules:
 
 ---
 
-*co-work.context.md version: 1.15*
+*co-work.context.md version: 1.16*

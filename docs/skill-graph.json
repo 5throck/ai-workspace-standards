@@ -8856,6 +8856,19 @@
       ]
     },
     {
+      "id": "skill:co-work/hwp-document-processing",
+      "type": "skill",
+      "layer": "variant:co-work",
+      "name": "hwp-document-processing",
+      "scope": "co-work",
+      "capability": "hwp-document-processing",
+      "content_hash": "9265d8c4e015dbc2",
+      "version": "1.1.0",
+      "mirrors": [
+        "templates/co-work/skills/hwp-document-processing/SKILL.md"
+      ]
+    },
+    {
       "id": "skill:co-work/i18n-layout",
       "type": "skill",
       "layer": "variant:co-work",
@@ -8866,6 +8879,19 @@
       "version": "1.1.2",
       "mirrors": [
         "templates/co-work/skills/i18n-layout/SKILL.md"
+      ]
+    },
+    {
+      "id": "skill:co-work/office-document-processing",
+      "type": "skill",
+      "layer": "variant:co-work",
+      "name": "office-document-processing",
+      "scope": "co-work",
+      "capability": "office-document-processing",
+      "content_hash": "4a9aaedc75e96362",
+      "version": "1.1.0",
+      "mirrors": [
+        "templates/co-work/skills/office-document-processing/SKILL.md"
       ]
     },
     {
@@ -19424,6 +19450,12 @@
       "type": "cites_skill",
       "from": "doc:co-work/agents/technical-writer.md",
       "to": "skill:root/meeting-facilitation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-work/docs/co-work.context.md",
+      "to": "skill:co-work/hwp-document-processing",
       "source": "workflow-doc"
     },
     {
@@ -32647,6 +32679,30 @@
       "source": "prose"
     },
     {
+      "type": "used_by",
+      "from": "skill:co-work/hwp-document-processing",
+      "to": "agent:co-abap/pm",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-work/hwp-document-processing",
+      "to": "phase:co-work/3",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-work/hwp-document-processing",
+      "to": "skill:co-work/i18n-layout",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-work/hwp-document-processing",
+      "to": "skill:co-work/office-document-processing",
+      "source": "prose"
+    },
+    {
       "type": "references",
       "from": "skill:co-work/i18n-layout",
       "to": "skill:co-deck/design",
@@ -32656,6 +32712,12 @@
       "type": "references",
       "from": "skill:co-work/i18n-layout",
       "to": "skill:co-deck/theme-authoring",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-work/i18n-layout",
+      "to": "skill:co-work/hwp-document-processing",
       "source": "prose"
     },
     {
@@ -32674,6 +32736,48 @@
       "type": "references",
       "from": "skill:co-work/i18n-layout",
       "to": "skill:common/translate",
+      "source": "prose"
+    },
+    {
+      "type": "used_by",
+      "from": "skill:co-work/office-document-processing",
+      "to": "agent:co-abap/pm",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "skill:co-work/office-document-processing",
+      "to": "phase:co-work/3",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-work/office-document-processing",
+      "to": "skill:co-work/hwp-document-processing",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-work/office-document-processing",
+      "to": "skill:co-work/i18n-layout",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-work/office-document-processing",
+      "to": "skill:co-work/pptx-export",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-work/office-document-processing",
+      "to": "skill:co-work/svg-quality-gate",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-work/office-document-processing",
+      "to": "skill:co-work/svg-slide-authoring",
       "source": "prose"
     },
     {
