@@ -16,8 +16,8 @@ description: >
   explicit go/no-go recommendation with decision gates. Use when: a user asks for
   a business case, or feasibility review of a bid, tender, or
   investment/market-entry opportunity, with or without a source document.
-version: 2.2.2
-last_reviewed: 2026-12-15
+version: 2.3.0
+last_reviewed: 2026-12-17
 status: active
 owner: strategy-analyst
 prerequisites: none
@@ -130,6 +130,16 @@ Follow the `xlsx` skill conventions (blue = hardcoded input, yellow fill = user-
 - **Magnitude sanity**: CAPEX vs. revenue multiple and implied yield should be plausible for the asset class; leverage on a tiny CAPEX produces absurd equity IRRs. Ratio-type risk formulas must use *relative change from the deal-time baseline*, not an absolute ratio between differently scaled benchmarks.
 - **Cached values**: openpyxl leaves formula caches empty. If LibreOffice (`soffice`) is unavailable (check `which soffice` first; common on native Windows), replicate the formulas in plain Python and inject cached `<v>` values into the sheet XML (regex on `<c r="REF"...><f>…</f>(<v>…</v>)?</c>`, numeric or `t="str"` for the IFERROR text), then re-zip. Verify by reloading with `data_only=True` that summary cells are non-empty. Using this fallback is not equivalent to a LibreOffice recalculation: the `data_only=True` check shows the cells are populated, not that the arithmetic is right. When you use the fallback, state in the report that cached values came from the fallback and which figures were not independently recalculated.
 - Keep the build script next to the deliverable so the model is reproducible, and have it export the headline results (per-track NPV/IRR, breakeven, sensitivity) to a small JSON file that the report builder reads — then every number in the report body, tables, and conclusion comes from one source and cannot drift after a model change.
+
+### Reproducibility, simulation and decision-governance checks
+
+System-integrated feasibility reviews add these controls around the Step 6 model and Step 7 report:
+
+- **Deterministic case versus distribution**: present the deterministic NPV/IRR alongside, where uncertainty is material, a seeded Monte Carlo distribution (p05/p50/p95 NPV). Record the seed and iteration count in the model and report; identical inputs and seed must reproduce identical percentiles. Never present a single point estimate as certainty and do not average away a negative downside tail.
+- **Explicit tax and working-capital lines**: model income taxes and working-capital movements as separate lines from operating costs and capital spending. Cite the statutory tax schedule and effective year; for a non-domestic project enter the applicable rates separately with a rationale. Do not fold tax or working capital into a footnote or opacity ratio.
+- **Pinned upstream inputs and staleness**: pin the exact upstream plan, budget or assumption snapshot (hash and version) that the model consumes. When an upstream input changes, mark the pin stale, recompute, and reconcile persisted outputs with current inputs before revising the recommendation; show the stale reason in the report.
+- **One result file and repeatable checks**: the headline results JSON stays the single source for report figures; keep a reproducible recompute/check command next to the deliverable and cover fixed inputs with a deterministic reproducibility test so numbers cannot drift silently.
+- **Human decision authority and audit trail**: the report may recommend go / conditional go / no-go, but the final verdict is recorded by a named person with rationale and decision gates in a durable log — never by the agent alone. List hard blockers separately from items the human must acknowledge; show any unassessed or unverifiable risk as "could not verify", never as pass.
 
 ### 7. Write the full feasibility report (Word)
 Follow the `docx` skill conventions. A complete report, not a digest — every finding from Steps 1-5 with real figures and cited sources. Structure:

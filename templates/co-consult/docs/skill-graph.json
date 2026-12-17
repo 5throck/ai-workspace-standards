@@ -86,6 +86,11 @@
       "layer": "variant:co-consult"
     },
     {
+      "id": "gtm-strategy",
+      "type": "skill",
+      "layer": "variant:co-consult"
+    },
+    {
       "id": "i18n-specialist",
       "type": "agent",
       "layer": "variant:co-consult"
@@ -116,7 +121,27 @@
       "layer": "common"
     },
     {
+      "id": "k-ecos",
+      "type": "skill",
+      "layer": "common"
+    },
+    {
+      "id": "k-kosis",
+      "type": "skill",
+      "layer": "common"
+    },
+    {
+      "id": "k-krx",
+      "type": "skill",
+      "layer": "common"
+    },
+    {
       "id": "k-law",
+      "type": "skill",
+      "layer": "common"
+    },
+    {
+      "id": "k-opendata",
       "type": "skill",
       "layer": "common"
     },
@@ -257,6 +282,16 @@
     },
     {
       "id": "sample-driven-report-writing",
+      "type": "skill",
+      "layer": "variant:co-consult"
+    },
+    {
+      "id": "service-design",
+      "type": "skill",
+      "layer": "L0"
+    },
+    {
+      "id": "site-selection",
       "type": "skill",
       "layer": "variant:co-consult"
     },
@@ -1048,6 +1083,253 @@
       "from": "gate.co-consult.DG-CONSULT-01",
       "to": "output_type.recommendation_set",
       "source": "decision_model"
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "company-intelligence",
+      "source": "prose"
+    },
+    {
+      "type": "follows",
+      "from": "gtm-strategy",
+      "to": "competitive-intelligence",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-consult/skills/gtm-strategy/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "competitive-intelligence",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "consulting-report-writing",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "evidence-ledger",
+      "source": "prose"
+    },
+    {
+      "type": "enables",
+      "from": "gtm-strategy",
+      "to": "executive-presentation",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-consult/skills/gtm-strategy/SKILL.md",
+        "field": "relates_to",
+        "index": 8
+      }
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "executive-presentation",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "gtm-strategy",
+      "to": "financial-modeling",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/gtm-strategy/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "financial-modeling",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "industry-research-pack",
+      "source": "prose"
+    },
+    {
+      "type": "enables",
+      "from": "gtm-strategy",
+      "to": "insight-synthesis",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-consult/skills/gtm-strategy/SKILL.md",
+        "field": "relates_to",
+        "index": 6
+      }
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "insight-synthesis",
+      "source": "prose"
+    },
+    {
+      "type": "follows",
+      "from": "gtm-strategy",
+      "to": "investment-feasibility-review",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-consult/skills/gtm-strategy/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "investment-feasibility-review",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "k-dart",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "k-ecos",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "k-kosis",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "k-krx",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "k-law",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "k-opendata",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "gtm-strategy",
+      "to": "mece-logic-auditor",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/gtm-strategy/SKILL.md",
+        "field": "relates_to",
+        "index": 5
+      }
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "mece-logic-auditor",
+      "source": "prose"
+    },
+    {
+      "type": "enables",
+      "from": "gtm-strategy",
+      "to": "narrative-framework",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-consult/skills/gtm-strategy/SKILL.md",
+        "field": "relates_to",
+        "index": 7
+      }
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "narrative-framework",
+      "source": "prose"
+    },
+    {
+      "type": "phase",
+      "from": "gtm-strategy",
+      "to": "phase1",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "gtm-strategy",
+      "to": "phase3",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "project-delivery",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "gtm-strategy",
+      "to": "research-analysis",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/gtm-strategy/SKILL.md",
+        "field": "relates_to",
+        "index": 4
+      }
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "research-analysis",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "gtm-strategy",
+      "to": "service-design",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/gtm-strategy/SKILL.md",
+        "field": "relates_to",
+        "index": 3
+      }
+    },
+    {
+      "type": "references",
+      "from": "gtm-strategy",
+      "to": "service-design",
+      "source": "prose"
+    },
+    {
+      "type": "used_by",
+      "from": "gtm-strategy",
+      "to": "strategy-analyst",
+      "source": "required_skills"
+    },
+    {
+      "type": "used_by",
+      "from": "gtm-strategy",
+      "to": "strategy-analyst",
+      "source": "skill_manifest"
     },
     {
       "type": "references",
@@ -1965,6 +2247,249 @@
       "from": "sample-driven-report-writing",
       "to": "phase4",
       "source": "skill_manifest"
+    },
+    {
+      "type": "composes_with",
+      "from": "site-selection",
+      "to": "company-intelligence",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/site-selection/SKILL.md",
+        "field": "relates_to",
+        "index": 7
+      }
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "company-intelligence",
+      "source": "prose"
+    },
+    {
+      "type": "follows",
+      "from": "site-selection",
+      "to": "competitive-intelligence",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-consult/skills/site-selection/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "competitive-intelligence",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "consulting-report-writing",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "site-selection",
+      "to": "evidence-ledger",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/site-selection/SKILL.md",
+        "field": "relates_to",
+        "index": 6
+      }
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "evidence-ledger",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "site-selection",
+      "to": "financial-modeling",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/site-selection/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "financial-modeling",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "site-selection",
+      "to": "industry-research-pack",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/site-selection/SKILL.md",
+        "field": "relates_to",
+        "index": 5
+      }
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "industry-research-pack",
+      "source": "prose"
+    },
+    {
+      "type": "enables",
+      "from": "site-selection",
+      "to": "insight-synthesis",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-consult/skills/site-selection/SKILL.md",
+        "field": "relates_to",
+        "index": 9
+      }
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "insight-synthesis",
+      "source": "prose"
+    },
+    {
+      "type": "enables",
+      "from": "site-selection",
+      "to": "investment-feasibility-review",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-consult/skills/site-selection/SKILL.md",
+        "field": "relates_to",
+        "index": 8
+      }
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "investment-feasibility-review",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "k-dart",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "k-ecos",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "k-kosis",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "k-krx",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "k-law",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "k-opendata",
+      "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "site-selection",
+      "to": "mece-logic-auditor",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/site-selection/SKILL.md",
+        "field": "relates_to",
+        "index": 3
+      }
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "mece-logic-auditor",
+      "source": "prose"
+    },
+    {
+      "type": "phase",
+      "from": "site-selection",
+      "to": "phase1",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "phase",
+      "from": "site-selection",
+      "to": "phase3",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "composes_with",
+      "from": "site-selection",
+      "to": "research-analysis",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/site-selection/SKILL.md",
+        "field": "relates_to",
+        "index": 4
+      }
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "research-analysis",
+      "source": "prose"
+    },
+    {
+      "type": "used_by",
+      "from": "site-selection",
+      "to": "strategy-analyst",
+      "source": "required_skills"
+    },
+    {
+      "type": "used_by",
+      "from": "site-selection",
+      "to": "strategy-analyst",
+      "source": "skill_manifest"
+    },
+    {
+      "type": "composes_with",
+      "from": "site-selection",
+      "to": "technical-feasibility",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/site-selection/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "references",
+      "from": "site-selection",
+      "to": "technical-feasibility",
+      "source": "prose"
     },
     {
       "type": "references",
