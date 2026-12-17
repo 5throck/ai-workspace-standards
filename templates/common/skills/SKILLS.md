@@ -54,7 +54,7 @@ Registry of the skills this template delivers: one row per `templates/common/ski
 | `k-dart` | 2.1.3 | active | public-data-analyst | 2026-08-09 | — | KR-scoped; pruned from region-neutral scaffolds. FSS DART OpenAPI queries: corporate disclosures, financial statements, major reports |
 | `k-ecos` | 1.0.1 | active | public-data-analyst | 2026-09-11 | — | KR-scoped; pruned from region-neutral scaffolds. Bank of Korea ECOS Open API: Korean macro-financial statistics |
 | `k-kosis` | 1.0.3 | active | public-data-analyst | 2026-08-23 | — | KR-scoped; pruned from region-neutral scaffolds. KOSIS Open API: Korean national statistics tables |
-| `k-krx` | 1.0.3 | active | public-data-analyst | 2026-09-11 | — | KR-scoped; pruned from region-neutral scaffolds. KRX Data Marketplace Open API: KOSPI/KOSDAQ market and stock data |
+| `k-krx` | 1.0.4 | active | public-data-analyst | 2026-12-18 | — | KR-scoped; pruned from region-neutral scaffolds. KRX Data Marketplace Open API: KOSPI/KOSDAQ market and stock data |
 | `k-law` | 1.0.3 | active | public-data-analyst | 2026-08-09 | — | KR-scoped; pruned from region-neutral scaffolds. Korea Ministry of Government Legislation Open API: statutes, precedents, ordinances |
 | `k-opendata` | 1.2.3 | active | public-data-analyst | 2026-09-03 | — | KR-scoped; pruned from region-neutral scaffolds. Korea Public Data Portal (data.go.kr) Open API gateway for government agency datasets |
 | `service-design` | 1.1.0 | active | pm | 2026-09-27 | — | Promoted from co-design (upgrade-path propagation per PM ruling 2026-09-27): customer journeys, service blueprints, touchpoint design; ADR-0068 diversity-profile review included |

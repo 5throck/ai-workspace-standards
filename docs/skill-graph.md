@@ -214,7 +214,7 @@
 | `common/k-dart` | common | 2.1.3 | common/public-data-analyst | — | common/k-ecos (composes_with), common/k-kosis (composes_with), common/k-law | — | — |
 | `common/k-ecos` | common | 1.0.1 | common/public-data-analyst | — | common/k-dart (composes_with), common/k-kosis (composes_with), common/k-opendata (composes_with) | — | — |
 | `common/k-kosis` | common | 1.0.3 | common/public-data-analyst | — | common/k-dart (composes_with), common/k-ecos (composes_with), common/k-law | — | — |
-| `common/k-krx` | common | 1.0.3 | common/public-data-analyst | — | common/k-dart (composes_with), common/k-ecos (composes_with), common/k-kosis (composes_with), common/k-opendata (composes_with) | — | — |
+| `common/k-krx` | common | 1.0.4 | common/public-data-analyst | — | common/k-dart (composes_with), common/k-ecos (composes_with), common/k-kosis (composes_with), common/k-opendata (composes_with) | — | — |
 | `common/k-law` | common | 1.0.3 | common/public-data-analyst | — | common/k-dart, common/k-kosis | — | — |
 | `common/k-opendata` | common | 1.2.3 | common/public-data-analyst | — | common/k-ecos (composes_with), common/k-kosis | — | — |
 | `common/sync` | common | 1.13.2 | common/automation-engineer | — | — | — | — |
@@ -1059,7 +1059,7 @@ Inferred from procedure steps that cite the skill and are owned via `step_by_age
 
 ## Skill Usage (E3)
 
-Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-17), window 90 days. Skill nodes with usage: 7.
+Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-18), window 90 days. Skill nodes with usage: 7.
 
 - **used-but-unlinked** (usage > 0, no `used_by`) (5): co-safety/sync, common/decision-record, root/gateguard, root/sync, root/trail
 - **unused** (0 sessions in 90 days) (249): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/fiori-rap-dev, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/investment-feasibility-review, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility, co-deck/design, co-deck/html-build … and 209 more

@@ -1,0 +1,65 @@
+schemaVersion: 1
+id: U-20261218-001
+kind: manual
+title: Upstream request from co-consult
+priority: normal
+status: review
+attempts: 0
+created_at: '2026-12-18T00:21:09.563+09:00'
+history:
+  - at: '2026-12-18T00:21:09.563+09:00'
+    from: null
+    to: waiting
+  - at: '2026-12-18T01:01:29.819+09:00'
+    from: waiting
+    to: review
+result: null
+error: null
+fingerprint: sha256:9bee21718dc96126172de4d69593c6de15db1267e2e1c1402c134e64ad40cf5a
+upstream:
+  project: co-consult
+  variant: co-consult
+  template_version: 0.34.0
+  source: project/co-consult
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    The k-krx skill (v1.0.3) documents authentication and the 31-service catalog
+    but gives no request parameter example and says field names must come from
+    each service's development specification. In practice the daily-trading
+    services (sto/stk_bydd_trd and sto/ksq_bydd_trd) require a base-date query
+    parameter named basDd in YYYYMMDD form. Without it the API returns HTTP 200
+    with an empty OutBlock_1 and no error envelope, which looks identical to a
+    rejected or unapproved key. The Failure Modes section only documents 401 for
+    an invalid key or unapproved service, so a user can wrongly conclude the key
+    or service approval is broken. Expected: the skill documents the basDd
+    parameter for daily services, the empty-200 behaviour when it is missing,
+    that a holiday or non-trading date also returns empty, and the observed
+    output field names. Observed on 2026-12-17 with a valid key: basDd=20261214
+    returned 934 rows from stk_bydd_trd and 1837 rows from ksq_bydd_trd; both
+    calls carried only the AUTH_KEY header and basDd. Output fields seen on
+    stk_bydd_trd: BAS_DD, ISU_CD, ISU_NM, MKT_NM, SECT_TP_NM, TDD_CLSPRC,
+    CMPPREVDD_PRC, FLUC_RT, TDD_OPNPRC, TDD_HGPRC, TDD_LWPRC, ACC_TRDVOL,
+    ACC_TRDVAL, MKTCAP, LIST_SHRS. Not verified: whether the same basDd pattern
+    applies to the *_isu_base_info, index, ETP, bond, derivative, commodity and
+    ESG services, so the fix should not generalise it beyond the two verified
+    services.
+  affected_paths:
+    - skills/k-krx/SKILL.md
+  identity_source: cwd
+  repro: >-
+    1) With a valid KRX Open API key that is approved for the stock
+    daily-trading service, call sto/stk_bydd_trd.json with only the AUTH_KEY
+    header: the response is HTTP 200 with an empty OutBlock_1 array. 2) Repeat
+    the call adding the query parameter basDd set to a recent trading day in
+    YYYYMMDD form: the response now contains the full day's rows. 3) The skill
+    text gives no way to discover step 2, and its failure-mode table points the
+    reader toward a key or approval problem for step 1.
+  triage: ready
+  flagged: false
+  triage_reasons:
+    - info:in_last_delivery skills/k-krx/SKILL.md=true
+  dedupe_key: 02e7258cdd3b993d5f75871d0143051a8dd7e330b70957a20d43c7a7ec977cd3
+  duplicates:
+    - project: co-consult
+      at: '2026-12-18T00:21:09.563+09:00'
