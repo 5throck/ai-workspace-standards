@@ -5574,6 +5574,16 @@
       "review_notes": "tests/unit/hook-command-project-dir.test.ts 41 pass; validate-templates hook-command-targets green; U-20261215-004"
     },
     {
+      "id": "2026-12-18-k-krx-basdd-documentation-design",
+      "title": "k krx basdd documentation design",
+      "file": "docs/designs/2026-12-18-k-krx-basdd-documentation-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-17",
+      "last_updated": "2026-12-17",
+      "review_notes": "U-20261218-001; skill 1.0.4 mirrors byte-identical; validate-templates/audit green"
+    },
+    {
       "id": "co-hr-variant-promotion-design",
       "title": "co hr variant promotion design",
       "file": "docs/designs/co-hr-variant-promotion-design.md",

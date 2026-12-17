@@ -11,8 +11,8 @@ description: >
   the 7-category / 31-service catalog, authentication, request formatting,
   and error handling. Requires KRX_API_KEY environment variable (issued via
   openapi.krx.co.kr with administrator approval; no public demo key).
-version: 1.0.3
-last_reviewed: 2026-09-11
+version: 1.0.4
+last_reviewed: 2026-12-18
 status: active
 owner: public-data-analyst
 prerequisites: KRX_API_KEY environment variable (issued via openapi.krx.co.kr; administrator approval required)
@@ -68,9 +68,9 @@ Unified skill for the KRX (Korea Exchange, `한국거래소`) Data Marketplace O
 
 1. **Verify Prerequisites**: Confirm `KRX_API_KEY` environment variable is set. If not, guide the user through key issuance (see Prerequisites) — note that both the key issuance and the per-service usage application require administrator approval, which takes time; apply early.
 2. **Select Service**: Match the request to one of the 31 services in the Service Catalog below (7 categories: 지수/주식/증권상품/채권/파생상품/일반상품/ESG). Most user requests map to a `*_bydd_trd` (daily trading) or `*_isu_base_info` (stock master) service.
-3. **Resolve Parameters**: Open the service's detail page (URL pattern in the catalog) while logged in to the portal and read its 개발 명세서 (specification: request parameters and output fields, downloadable per service). Parameter and output field names are published per service there — do not guess them.
+3. **Resolve Parameters**: Open the service's detail page (URL pattern in the catalog) while logged in to the portal and read its 개발 명세서 (specification: request parameters and output fields, downloadable per service). Parameter and output field names are published per service there — do not guess them. For the two verified stock daily-trading services (`sto/stk_bydd_trd`, `sto/ksq_bydd_trd`), pass `basDd` in `YYYYMMDD` form (see Verified Daily-Trading Parameters below).
 4. **Execute API Call**: `curl` with the `AUTH_KEY` header against `https://data-dbg.krx.co.kr/svc/apis/{category}/{apiId}.{json|xml}` (see Request URL Format).
-5. **Process Response**: A JSON success payload carries the data rows; an error is a bare `{"respCode":"...","respMsg":"..."}` object — treat any response with `respCode` and no data payload as an error and surface `respCode`+`respMsg` verbatim (see Error Handling).
+5. **Process Response**: A JSON success payload carries the data rows in `OutBlock_1`; an error is a bare `{"respCode":"...","respMsg":"..."}` object — treat any response with `respCode` and no data payload as an error and surface `respCode`+`respMsg` verbatim (see Error Handling). An HTTP 200 with an empty `OutBlock_1` is a missing-parameter or non-trading-date signal for the verified daily-trading services, not an auth error by itself.
 6. **Format Output**: Present rows sorted by date; keep original figures; convert units only for display (거래대금 in 억/조 KRW etc.) while preserving raw values in deliverables.
 7. **Save to Deliverables**: Store research findings in `deliverables/research/` per project conventions; append disclaimer "`한국거래소 Data Marketplace OPEN API 자료 기준 (조회: YYYY-MM-DD)`" with the actual retrieval date.
 
@@ -166,24 +166,43 @@ Detail page for each service (login required for spec/sample): `https://openapi.
 ### Example Requests
 
 ```bash
-# KOSPI (유가증권시장) listed shares — daily trading, JSON
+# KOSPI (유가증권시장) listed shares — daily trading, JSON (`basDd` required)
 curl -fsS -H "AUTH_KEY: $KRX_API_KEY" \
-  'https://data-dbg.krx.co.kr/svc/apis/sto/stk_bydd_trd.json'
+  'https://data-dbg.krx.co.kr/svc/apis/sto/stk_bydd_trd.json?basDd=20261214'
 
 # Same service in XML
 curl -fsS -H "AUTH_KEY: $KRX_API_KEY" \
-  'https://data-dbg.krx.co.kr/svc/apis/sto/stk_bydd_trd.xml'
+  'https://data-dbg.krx.co.kr/svc/apis/sto/stk_bydd_trd.xml?basDd=20261214'
 
-# ETF daily trading
+# KOSDAQ (코스닥) listed shares — daily trading, JSON (`basDd` required)
+curl -fsS -H "AUTH_KEY: $KRX_API_KEY" \
+  'https://data-dbg.krx.co.kr/svc/apis/sto/ksq_bydd_trd.json?basDd=20261214'
+
+# ETF daily trading (request parameters per 개발 명세서; `basDd` not verified for this service)
 curl -fsS -H "AUTH_KEY: $KRX_API_KEY" \
   'https://data-dbg.krx.co.kr/svc/apis/etp/etf_bydd_trd.json'
 
-# KOSDAQ listed stock master information
+# KOSDAQ listed stock master information (request parameters per 개발 명세서)
 curl -fsS -H "AUTH_KEY: $KRX_API_KEY" \
   'https://data-dbg.krx.co.kr/svc/apis/sto/ksq_isu_base_info.json'
 ```
 
-Attach the service's date-range / instrument filter query parameters exactly as named in its 개발 명세서 (step 3 of Execution Steps) — parameter names are not uniform across services and must not be guessed.
+Attach the service's date-range / instrument filter query parameters exactly as named in its 개발 명세서 (step 3 of Execution Steps) — parameter names are not uniform across services and must not be guessed. The exceptions verified live on 2026-12-17 are the two stock daily-trading services below, whose required date parameter is `basDd`.
+
+### Verified Daily-Trading Parameters (verified 2026-12-17)
+
+Live verification with an approved key on 2026-12-17 confirmed the following for the two stock daily-trading services only:
+
+| Service | Required query parameter | Format | Verified result for `basDd=20261214` |
+|---|---|---|---|
+| `sto/stk_bydd_trd` (KOSPI daily trading) | `basDd` | `YYYYMMDD` | 934 rows in `OutBlock_1` |
+| `sto/ksq_bydd_trd` (KOSDAQ daily trading) | `basDd` | `YYYYMMDD` | 1,837 rows in `OutBlock_1` |
+
+Both verified calls carried only the `AUTH_KEY` header and the `basDd` query parameter. Without `basDd`, the API returns **HTTP 200 with an empty `OutBlock_1` array and no error envelope** — treat that as a missing-parameter result, not as proof that the key or service approval is broken. A weekend, holiday, or other non-trading date also returns HTTP 200 with an empty `OutBlock_1`; confirm `basDd` is a trading day before diagnosing authentication.
+
+Observed output fields for `sto/stk_bydd_trd`: `BAS_DD`, `ISU_CD`, `ISU_NM`, `MKT_NM`, `SECT_TP_NM`, `TDD_CLSPRC`, `CMPPREVDD_PRC`, `FLUC_RT`, `TDD_OPNPRC`, `TDD_HGPRC`, `TDD_LWPRC`, `ACC_TRDVOL`, `ACC_TRDVAL`, `MKTCAP`, `LIST_SHRS`.
+
+Not verified: whether `basDd` (or another date parameter) applies to `*_isu_base_info`, index, ETP, bond, derivative, commodity, or ESG services. Do not generalise this parameter beyond the two verified daily-trading services; read each service's 개발 명세서.
 
 ### Error Handling
 
@@ -194,6 +213,8 @@ Verified live (2026-09-11): an unauthenticated or unauthorized call returns a ba
 ```
 
 Treat any JSON object carrying `respCode`/`respMsg` without a data payload as an error and surface both fields verbatim. Codes other than `401` are documented per service in the portal spec documents; map unknown codes to "see the service's 개발 명세서 / FAQ" rather than guessing.
+
+An HTTP 200 with an empty `OutBlock_1` and no `respCode` envelope is **not** an auth error by itself: for the two verified stock daily-trading services, check that `basDd` was supplied and is a trading day (see Verified Daily-Trading Parameters) before suspecting the key or service approval.
 
 ### Response Policy
 
@@ -213,12 +234,14 @@ The KRX 정보데이터시스템 web UI (<https://data.krx.co.kr>) exposes its d
 |---|---|---|
 | `401 Unauthorized Key` envelope | Key missing/invalid, expired usage period, or service not approved | Check `KRX_API_KEY`; verify 발급내역/이용현황 on the portal; re-apply if the usage period lapsed |
 | `404` on an API path | Wrong category segment or API ID | Copy the API ID from the Service Catalog / terms-ko.json verbatim |
-| Empty/short data | Requested period predates the service's coverage start | Check Coverage from in the Service Catalog |
+| HTTP 200 with empty `OutBlock_1` (daily trading: `sto/stk_bydd_trd`, `sto/ksq_bydd_trd`) | Missing required `basDd` query parameter (`YYYYMMDD`) | Add `basDd=<YYYYMMDD>`; do not assume a key or service-approval failure solely from empty rows |
+| HTTP 200 with empty `OutBlock_1` despite `basDd` | `basDd` is a weekend/holiday/non-trading date, or the requested period predates coverage | Use a recent trading day; check Coverage from in the Service Catalog |
+| Empty/short data (other services) | Requested period predates the service's coverage start, or a required service parameter is missing | Check Coverage and the service's 개발 명세서 parameters |
 | Portal spec/sample page shows "로그인 필요" | Spec and sample test require a logged-in portal session | Log in at openapi.krx.co.kr, then reopen the service detail page |
 
 ### Notes
 
 - Data source: [KRX Data Marketplace OPEN API](https://openapi.krx.co.kr/contents/OPP/MAIN/main/index.cmd) — service intro (`서비스 소개`), usage guide (`서비스 이용방법`), service list (`서비스 목록`), notices, and FAQ live on the portal.
-- All request paths, the 31 API IDs, the `AUTH_KEY` header name, the `json`/`xml` extension mechanism, and the error envelope above were verified against the live portal and API on 2026-09-11. Per-service request/output field names were not verifiable without an approved key — always read them from the service's 개발 명세서.
+- All request paths, the 31 API IDs, the `AUTH_KEY` header name, the `json`/`xml` extension mechanism, and the error envelope above were verified against the live portal and API on 2026-09-11. The stock daily-trading `basDd` parameter, the empty-HTTP-200 result when it is missing, and the `sto/stk_bydd_trd` output fields above were verified live on 2026-12-17 (`basDd=20261214`: 934 rows from `stk_bydd_trd`, 1,837 rows from `ksq_bydd_trd`). Other per-service request/output field names remain to be read from the service's 개발 명세서.
 - Rate limits/quotas are not publicly documented; usage is tracked per application in `마이페이지` → `이용현황`.
 - Market-price context pairs well with company fundamentals (`k-dart`) and macro statistics (`k-ecos`); prefer KRX for anything traded on-exchange (quotes, volumes, indices, listings).

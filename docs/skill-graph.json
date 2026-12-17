@@ -9117,8 +9117,8 @@
       "name": "k-krx",
       "scope": "common",
       "capability": "k-krx",
-      "content_hash": "4049e38d28de84aa",
-      "version": "1.0.3",
+      "content_hash": "6a9292bb178137c2",
+      "version": "1.0.4",
       "mirrors": [
         "templates/common/skills/k-krx/SKILL.md"
       ]
