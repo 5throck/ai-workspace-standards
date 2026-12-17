@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: T-20261218-003
+kind: manual
+title: >-
+  [script-gap] templates co-work/co-develop script_manifest coverage gaps;
+  co-work project-review skill missing from variant.json skills[]
+priority: normal
+description: >-
+  Review finding (Architecture+Scaffolding, 2026-12-18):
+  templates/co-work/variant.json:165-188 declares only 4 scripts/deck paths
+  while templates/co-work/scripts/co-work/SCRIPTS.md registers
+  humanize-adapter.ts, check_openability.py, hwp/hwp-adapter.ts,
+  office/office-adapter.ts (outside B-03r scan);
+  templates/co-develop/variant.json has no script_manifest while
+  scripts/audit-variant.ts and validate-ci-bun-pins.ts were added;
+  templates/co-work/variant.json skills[] omits the on-disk project-review
+  override listed in skills/SKILLS.md:15 and AGENTS.md:312. Fix variant.json
+  manifests or extend the validator scan.
+status: backlog
+attempts: 0
+created_at: '2026-12-18T03:17:03.101+09:00'
+history:
+  - at: '2026-12-18T03:17:03.101+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:ea8b0928e4fcc4882ce5b8d6ee1829388d53c54134a3c00222b8a41c15581c11
