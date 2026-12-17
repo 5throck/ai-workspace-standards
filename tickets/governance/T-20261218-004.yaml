@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: T-20261218-004
+kind: manual
+title: >-
+  docs: CONSTITUTION.md broken ADR-0103 link and stale lifecycle record count in
+  docs/lifecycle/README.md
+priority: low
+description: >-
+  Review finding (Docs+Security / Standards+Lifecycle, 2026-12-18):
+  CONSTITUTION.md:231 links docs/adr/0103-hub-spoke-delegation-channel.md but
+  only 0103-hub-delegation-channel-n2-exception.md exists;
+  docs/lifecycle/README.md:7 and docs/index.md:122 say 3 script lifecycle
+  records while docs/lifecycle/scripts has 31 files and the README tree omits
+  contract-gate-engineer, public-data-analyst, skill-graph-analyst and ~27
+  script records. Fix links/counts.
+status: backlog
+attempts: 0
+created_at: '2026-12-18T03:17:04.965+09:00'
+history:
+  - at: '2026-12-18T03:17:04.965+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:0b95d8015167e4808e30c873a1df31d339ffb61ed36a99411654693cbdb5e252
