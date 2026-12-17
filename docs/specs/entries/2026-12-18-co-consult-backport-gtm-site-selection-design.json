@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-18-co-consult-backport-gtm-site-selection-design",
+  "title": "co consult backport gtm site selection design",
+  "file": "docs/designs/2026-12-18-co-consult-backport-gtm-site-selection-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-17",
+  "last_updated": "2026-12-17",
+  "review_notes": "Backport gtm-strategy + site-selection + investment-feasibility-review 2.3.0 + strategy-analyst 1.4.0 from Projects/co-consult; registries/lifecycle/mirrors/graphs converged"
+}

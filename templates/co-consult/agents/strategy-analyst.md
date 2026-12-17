@@ -15,13 +15,13 @@ examples:
 phases: [1]
 handoff_to: [communications-lead, solutions-architect]
 handoff_from: [pm]
-required_skills: [company-intelligence, competitive-intelligence, financial-modeling, insight-synthesis, mece-logic-auditor, investment-feasibility-review]
-version: "1.2.0"
-last_updated: 2026-12-05
+required_skills: [company-intelligence, competitive-intelligence, financial-modeling, insight-synthesis, mece-logic-auditor, investment-feasibility-review, gtm-strategy, site-selection]
+version: "1.4.0"
+last_updated: 2026-12-18
 lifecycle:
   phase: production
   created: "2026-08-12"
-  last_updated: "2026-06-02"
+  last_updated: 2026-11-08
   governance: docs/lifecycle/agents/strategy-analyst.md
 ---
 
