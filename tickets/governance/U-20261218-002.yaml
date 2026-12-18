@@ -3,7 +3,7 @@ id: U-20261218-002
 kind: manual
 title: Upstream request from co-work
 priority: normal
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-18T11:43:10.970+09:00'
 history:
@@ -13,7 +13,18 @@ history:
   - at: '2026-12-18T12:10:32.771+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-18T13:40:26.583+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-18T13:40:26.583+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed in dev-sync 1.67.2 / template 0.35.0: the memory session-block marker
+  now names the planned pr/<timestamp>-<slug> branch when a sync starts on
+  main/master (resolved before step 2 and shared with step 5), so merge-gate's
+  append-only carve-out accepts first-sync PRs. Delivered to co-work in upgrade
+  PR #115 (template 0.35.1).
 error: null
 fingerprint: sha256:b6ce1a87f9953b6370b50bb698ae73009cc66d338fd35750d471361c6ee4635c
 upstream:
@@ -61,3 +72,18 @@ upstream:
   duplicates:
     - project: co-work
       at: '2026-12-18T11:43:10.970+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2631
+    template_version: 0.35.0
+    summary: >-
+      Fixed in dev-sync 1.67.2 / template 0.35.0: the memory session-block
+      marker now names the planned pr/<timestamp>-<slug> branch when a sync
+      starts on main/master (resolved before step 2 and shared with step 5), so
+      merge-gate's append-only carve-out accepts first-sync PRs. Delivered to
+      co-work in upgrade PR #115 (template 0.35.1).
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2631

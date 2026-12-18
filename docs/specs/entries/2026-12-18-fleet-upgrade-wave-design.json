@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-18-fleet-upgrade-wave-design",
+  "title": "fleet upgrade wave design",
+  "file": "docs/designs/2026-12-18-fleet-upgrade-wave-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-18",
+  "last_updated": "2026-12-18",
+  "review_notes": "Template 0.35.1 canary + full fleet upgrade wave; U-20261218-002 resolved; T-20261218-008 readiness reports recorded; private-repo billing-wall merges documented"
+}
