@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: T-20261218-007
+kind: manual
+title: >-
+  [script-gap] contained-run.ts POSIX-bound path/shell/process-group handling
+  and un-awaited gitConfig write
+priority: normal
+description: >-
+  Review finding (Automation, 2026-12-18): scripts/contained-run.ts:168 does not
+  await Bun.write(gitConfig,...); lines 173-186 and 248-255 use /bin/sh, path
+  slicing on '/', ':' PATH joining, and process.kill(-pid) despite the win32
+  branch (83-94) and Windows CI. Fix: await the config write, use
+  path.delimiter/dirname, and add a Windows process-tree strategy or an explicit
+  unsupported-platform refusal; add unit coverage.
+status: backlog
+attempts: 0
+created_at: '2026-12-18T09:29:59.985+09:00'
+history:
+  - at: '2026-12-18T09:29:59.985+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:fa8ae07d6244ae96ee57be29dbb63980ccb2a009dc4b1fc50ec2699bb3e5537a

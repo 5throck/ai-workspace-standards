@@ -1,7 +1,17 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.2.0
 // automation-lock.ts — file-based exclusivity lock for unattended local
 // automations (T-20260926-021; design docs/designs/2026-09-26-runner-lock-retry-enforcement-design.md D1).
+//
+// v1.2.0 (2026-12-18, design docs/designs/2026-12-18-automation-lock-state-dir-release-fix-design.md):
+// `status`, `acquire` and `release` now accept `--state-dir <absolute-path>` (same
+// flag shape as `run`/`hold`); a relative or missing value fails closed with exit
+// 1. Before this, `status` always read the script-relative default directory, so a
+// runner in an isolated per-run worktree verified "free" against an empty local
+// `.pipeline-state` while the shared lock stayed held. `releaseLock` also refuses
+// a foreign-host lock without `--force` (fail closed: never break a foreign-host
+// lock by default). Model-level release/acquire/status behavior for the default
+// state directory is unchanged.
 //
 // v1.1.0 (2026-12-15, owner-authorized Orca runner production activation;
 // DEC-20261215-01): add the long-lived `hold` subcommand. An unattended agent
@@ -21,9 +31,9 @@
 // without a human.
 //
 // Usage:
-//   bun scripts/automation-lock.ts acquire <name> [--break-stale]
-//   bun scripts/automation-lock.ts release <name> [--force]
-//   bun scripts/automation-lock.ts status [name]
+//   bun scripts/automation-lock.ts acquire <name> [--break-stale] [--state-dir <absolute-path>]
+//   bun scripts/automation-lock.ts release <name> [--force] [--state-dir <absolute-path>]
+//   bun scripts/automation-lock.ts status [name] [--state-dir <absolute-path>]
 //   bun scripts/automation-lock.ts run <name> --state-dir <shared-absolute-path> -- <command> [args...]
 //   bun scripts/automation-lock.ts hold <name> --state-dir <shared-absolute-path>
 //
@@ -170,6 +180,14 @@ export function releaseLock(name: string, opts: LockOptions = {}): LockOutcome {
     return { ok: true, state: "missing", message: `no lock '${name}' to release` };
   }
   const sameHost = record.hostname === hostname();
+  if (!opts.force && !sameHost) {
+    return {
+      ok: false,
+      state: "foreign",
+      record,
+      message: `lock '${name}' was left by foreign host ${record.hostname} — refusing to release without --force`,
+    };
+  }
   if (!opts.force && sameHost && pidAlive(record.pid) && record.pid !== process.pid) {
     return {
       ok: false,
@@ -330,12 +348,30 @@ if (import.meta.main) {
     }, 2000);
     await new Promise<never>(() => {});
   }
-  const name = args.find((a) => !a.startsWith("--") && a !== cmd);
-  const breakStale = args.includes("--break-stale");
-  const force = args.includes("--force");
+  // Global `--state-dir <absolute-path>` for the plain (non-run/hold) subcommands.
+  // `run`/`hold` keep their own strict option parsing above (their args include a
+  // child command after `--`, which must never be scanned for this flag).
+  const plainArgs: string[] = [];
+  let cliStateDir: string | undefined;
+  for (let i = 1; i < args.length; i++) {
+    const a = args[i]!;
+    if (a === "--state-dir" || a.startsWith("--state-dir=")) {
+      const value = a === "--state-dir" ? args[++i] : a.slice("--state-dir=".length);
+      if (!value || !isAbsolute(value)) {
+        console.error("lock state directory must be an absolute shared path");
+        process.exit(1);
+      }
+      cliStateDir = value;
+    } else {
+      plainArgs.push(a);
+    }
+  }
+  const name = plainArgs.find((a) => !a.startsWith("--"));
+  const breakStale = plainArgs.includes("--break-stale");
+  const force = plainArgs.includes("--force");
   if ((cmd === "acquire" || cmd === "release") && !name) {
     console.error(
-      `usage: bun scripts/automation-lock.ts ${cmd} <name> ${cmd === "acquire" ? "[--break-stale]" : "[--force]"}`,
+      `usage: bun scripts/automation-lock.ts ${cmd} <name> ${cmd === "acquire" ? "[--break-stale]" : "[--force]"} [--state-dir <absolute-path>]`,
     );
     process.exit(1);
   }
@@ -345,27 +381,28 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
-  if (cmd === "acquire" && name) process.exit(print(acquireLock(name, { breakStale })));
-  if (cmd === "release" && name) process.exit(print(releaseLock(name, { force })));
+  if (cmd === "acquire" && name) process.exit(print(acquireLock(name, { breakStale, stateDir: cliStateDir })));
+  if (cmd === "release" && name) process.exit(print(releaseLock(name, { force, stateDir: cliStateDir })));
   if (cmd === "status") {
-    if (name) process.exit(print(lockStatus(name)));
-    // No name → report every lock file in the state dir.
+    if (name) process.exit(print(lockStatus(name, { stateDir: cliStateDir })));
+    // No name → report every lock file in the state dir (explicit or default).
     const { readdirSync, existsSync } = await import("node:fs");
-    if (!existsSync(DEFAULT_STATE_DIR)) process.exit(0);
-    const locks = readdirSync(DEFAULT_STATE_DIR).filter((f) => f.startsWith("automation-") && f.endsWith(".lock"));
+    const stateDir = cliStateDir ?? DEFAULT_STATE_DIR;
+    if (!existsSync(stateDir)) process.exit(0);
+    const locks = readdirSync(stateDir).filter((f) => f.startsWith("automation-") && f.endsWith(".lock"));
     if (locks.length === 0) {
       console.log("✅ no automation locks present");
       process.exit(0);
     }
     let code = 0;
     for (const f of locks) {
-      const outcome = lockStatus(f.replace(/^automation-/, "").replace(/\.lock$/, ""));
+      const outcome = lockStatus(f.replace(/^automation-/, "").replace(/\.lock$/, ""), { stateDir });
       console.log(outcome.ok ? `ℹ️  ${outcome.message}` : `❌ ${outcome.message}`);
     }
     process.exit(code);
   }
   console.error(
-    "usage: bun scripts/automation-lock.ts <acquire|release|status|run|hold> [name] [--break-stale|--force]",
+    "usage: bun scripts/automation-lock.ts <acquire|release|status|run|hold> [name] [--break-stale|--force] [--state-dir <absolute-path>]",
   );
   process.exit(1);
 }
