@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: T-20261211-001
+kind: manual
+title: co-architect diverged-history reconciliation (121 conflicts)
+priority: normal
+description: >-
+  Local main diverged from origin/main (~966 behind / ~932 ahead; most local
+  commits are content-duplicated upstream). A plain merge produced 121 conflicts
+  (97 add/add, 24 both-modified; roughly 81 template-managed paths and ~40
+  project-local paths under src/, tests/, docs/). Bulk classified reconciliation
+  (blob-hash dedup for add/add pairs, template-vs-local classification) needs a
+  Design Gate decision before specialist dispatch. Filed 2026-12-11 during the
+  T-20261202-020 redaction landing (PR #2545) so the deferred work is durable.
+status: done
+attempts: 0
+created_at: '2026-12-11T11:41:51.972+09:00'
+history:
+  - at: '2026-12-11T11:41:51.972+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-18T12:19:36.944+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-18T12:19:37.372+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-18T12:19:37.801+09:00'
+    from: running
+    to: review
+  - at: '2026-12-18T12:19:38.226+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved by resetting the co-architect local main to origin/main on
+  2026-12-18; no local-only content was lost.
+error: null
+fingerprint: sha256:e733c774e5b284bf17d02e1b72e542e1b85e88f45967e0d53aa7252f0dcc6227
+evidence:
+  - >-
+    Tree comparison against the origin commit for the matching PR showed only
+    one generated report file differing; backup tag kept locally; ahead/behind
+    now 0/0.
