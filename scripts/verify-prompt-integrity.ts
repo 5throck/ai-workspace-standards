@@ -1,10 +1,24 @@
 #!/usr/bin/env bun
-// @version 1.3.0
+// @version 1.4.0
 // verify-prompt-integrity.ts — the prompt-integrity verifier of record for the
 // unified 03:00 batch runner (T-20261120-002; T-20261112-003 reopen; design
 // docs/designs/2026-11-20-runner-hardening-integrity-design.md §T-20261120-002;
 // ADR-0105 §Prompt-Integrity; DEC-20261120-04; spec AC-15).
 //
+// v1.4.0 (2026-12-19 — design
+//   docs/designs/2026-12-19-runner-topology-integrity-guard-design.md): ORCA
+//   EXECUTION-TOPOLOGY CHECK. The Orca automation record's `workspaceMode` is
+//   now read alongside the prompt and must equal `new_per_run` (exported
+//   ORCA_REQUIRED_WORKSPACE_MODE). A live Orca `automations edit --prompt`
+//   without `--workspace-mode new-per-run` can silently reset the saved mode to
+//   `existing`; the 2026-12-19 03:00 run then executed in the root checkout on a
+//   foreign feature branch and stopped before mutation (no ledger/log/report).
+//   `classifyEntry` now returns alert verdict `orca-topology-drift` (exit 1,
+//   alert JSON/memory/ticket side effects unchanged) whenever `workspaceMode`
+//   differs from `new_per_run` or is missing/malformed; ZCode entries are
+//   unaffected (they carry no topology field). The clean match detail records
+//   the verified Orca topology. Unit-pinned by
+//   tests/unit/orca-prompt-integrity.test.ts.
 // v1.3.0 (2026-12-14, T-20261214-003): RETIRED ENTRIES. A manifest entry may now
 //   carry `retired: true` (+ optional `retiredAt` / `retiredReason`). The
 //   verifier SKIPS a retired entry — it never reads the live store, never reads
@@ -219,8 +233,15 @@ export function readManifest(path: string): PromptManifest {
 
 // ── Live store read (bun:sqlite ONLY — see header V3 note) ──────────────────
 
+/** v1.4.0: the runner's fresh-worktree/shared-state topology requires Orca's
+ *  per-run workspace mode. `existing` runs in the root checkout and breaks the
+ *  checkout invariant whenever another session left a non-default branch. */
+export const ORCA_REQUIRED_WORKSPACE_MODE = "new_per_run";
+
+export type OrcaTopology = { workspaceMode: string };
+
 export type LivePromptRead =
-  | { ok: true; text: string }
+  | { ok: true; text: string; orcaTopology?: OrcaTopology }
   | { ok: false; reason: "store-absent" | "self-test-failed" | "query-failed" };
 
 interface StoreHandle {
@@ -338,12 +359,21 @@ export function readOrcaLivePrompt(
     });
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return { ok: false, reason: "self-test-failed" };
-    const response = value as { ok?: unknown; result?: { automation?: { id?: unknown; prompt?: unknown } } };
+    const response = value as {
+      ok?: unknown;
+      result?: { automation?: { id?: unknown; prompt?: unknown; workspaceMode?: unknown } };
+    };
     const automation = response.result?.automation;
     if (response.ok !== true || automation?.id !== automationId || typeof automation.prompt !== "string") {
       return { ok: false, reason: "self-test-failed" };
     }
-    return { ok: true, text: automation.prompt };
+    return {
+      ok: true,
+      text: automation.prompt,
+      orcaTopology: {
+        workspaceMode: typeof automation.workspaceMode === "string" ? automation.workspaceMode : "(missing)",
+      },
+    };
   } catch {
     return { ok: false, reason: "self-test-failed" };
   }
@@ -374,6 +404,7 @@ export type VerdictClass =
   | "drift-both"
   | "stale-snapshot"
   | "missing-automation"
+  | "orca-topology-drift"
   | "cannot-verify"
   | "retired";
 
@@ -381,6 +412,7 @@ export const ALERT_CLASSES: readonly VerdictClass[] = [
   "unratified-live-edit",
   "drift-both",
   "missing-automation",
+  "orca-topology-drift",
   "cannot-verify",
 ];
 
@@ -486,7 +518,26 @@ export function classifyEntry(
   }
 
   const liveHash = sha256Text(live.text);
+
+  // v1.4.0: Orca execution-topology check — prompt bytes matching the manifest
+  // is NOT sufficient when the automation's saved workspaceMode drifted (e.g.
+  // `edit --prompt` resetting new_per_run -> existing). Fail closed before the
+  // hash arms so the alert can never be masked by a matching prompt.
+  if (live.orcaTopology && live.orcaTopology.workspaceMode !== ORCA_REQUIRED_WORKSPACE_MODE) {
+    return {
+      ...base,
+      verdict: "orca-topology-drift",
+      isAlert: true,
+      liveHash,
+      detail:
+        `live Orca automation workspaceMode is '${live.orcaTopology.workspaceMode}' but the runner requires ` +
+        `'${ORCA_REQUIRED_WORKSPACE_MODE}' — existing-workspace runs execute in the root checkout and break the ` +
+        `fresh-worktree/shared-state control (pass --workspace-mode new-per-run when editing the prompt)`,
+    };
+  }
+
   const snap = snapshotText(entry, workspaceRoot);
+  const topologyNote = live.orcaTopology ? `; Orca workspaceMode ${live.orcaTopology.workspaceMode}` : "";
 
   if (liveHash === entry.sha256) {
     if (snap.present && snap.hash !== entry.sha256) {
@@ -505,9 +556,10 @@ export function classifyEntry(
       isAlert: false,
       liveHash,
       snapshotHash: snap.hash,
-      detail: snap.present
-        ? "live, manifest, and snapshot agree"
-        : "live matches the manifest (no snapshot file to reconcile)",
+      detail:
+        (snap.present
+          ? "live, manifest, and snapshot agree"
+          : "live matches the manifest (no snapshot file to reconcile)") + topologyNote,
     };
   }
 
@@ -939,9 +991,9 @@ function finishWithAlerts(
 // ── CLI ─────────────────────────────────────────────────────────────────────
 
 const USAGE = `usage: bun scripts/verify-prompt-integrity.ts [--store <path>] [--exec-closure] [--parity-closure] [--gate] [--no-ticket]
-  Verifies the live automation prompt bytes against prompts.manifest.json (bun:sqlite read-only — never the sqlite3 CLI).
+  Verifies the live automation prompt bytes against prompts.manifest.json (bun:sqlite read-only — never the sqlite3 CLI); for Orca entries also verifies workspaceMode=new_per_run.
   --parity-closure guards the fleet-parity carve-out against the engine LOCKED/MERGE_MANAGED classification (design §3.6.4).
-  Exit 0 all match · 1 any alert (drift / missing / cannot-verify / exec-closure / parity-closure) · 2 usage error.`;
+  Exit 0 all match · 1 any alert (drift / missing / cannot-verify / orca-topology-drift / exec-closure / parity-closure) · 2 usage error.`;
 
 const main = (): number => {
   const args = process.argv.slice(2);
