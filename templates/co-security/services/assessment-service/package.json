@@ -1,0 +1,19 @@
+{
+  "name": "assessment-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ARTEX consumer starter — sidecar deployment (compose/.env.sample) plus the single coupling client (src/services/artex-client.ts). Template starter only: after creation the co-security project's own assessment-service is authoritative.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "probe": "bun run src/probe.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

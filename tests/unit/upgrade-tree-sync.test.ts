@@ -1031,3 +1031,101 @@ describe('upgrade-project.ts VARIANT.JSON SEED-WHEN-ABSENT (U-20261129-003/-004)
     }
   }, 300000);
 });
+
+// ============================================================================
+// SERVICES NON-OVERWRITE (design docs/designs/2026-12-13-co-security-artex-
+// template-seed-design.md §5.5, AC-8/AC-9): services/** claims PROJECT_STATE —
+// the scaffold delivers the ARTEX consumer starter, and no upgrade pass ever
+// seeds, overwrites or reports a services/** file. Fixtures mirror a scaffolded
+// project's services/assessment-service/ tree.
+//   AC-8 — a project copy with a diverged compose, a diverged .env.sample and an
+//          extra file keeps its bytes through an apply-mode upgrade; no decision
+//          row names a services/** path; the dry run shows zero services/ rows.
+//   AC-9 — a project with the directory but WITHOUT the adapter receives nothing
+//          (no silent self-heal); its own verify --manifest-only reports V4 FAIL
+//          naming the missing coupling file.
+// ============================================================================
+describe('upgrade-project.ts SERVICES NON-OVERWRITE (ARTEX starter, AC-8/AC-9)', () => {
+  const STARTER = join(workspaceRoot, 'templates', 'co-security', 'services', 'assessment-service');
+
+  function readDecisionLog(tmp: string): Array<{ path: string; verdict: string; detail: string }> {
+    const manifest = JSON.parse(readFileSync(join(tmp, '.claude', 'last-upgrade-delivery.json'), 'utf8'));
+    return manifest.decisions ?? [];
+  }
+
+  test('AC-8: a diverged services tree is byte-identical after an apply upgrade; no services decision row', () => {
+    const tmp = freshFromBaseline();
+    try {
+      // Scaffold-shaped project copy, then diverge three ways: compose edited,
+      // .env.sample edited, one extra file the template never had.
+      mkdirSync(join(tmp, 'services', 'assessment-service', 'src', 'services'), { recursive: true });
+      const composeSeed = readFileSync(join(STARTER, 'docker-compose.yml'), 'utf8');
+      const composeDiverged = composeSeed + '\n# project-local divergence that must survive every upgrade\n';
+      writeFileSync(join(tmp, 'services', 'assessment-service', 'docker-compose.yml'), composeDiverged);
+      const envSeed = readFileSync(join(STARTER, '.env.sample'), 'utf8');
+      const envDiverged = envSeed + '\n# project-local env row that must survive every upgrade\nARTEX_LOCAL_ONLY=1\n';
+      writeFileSync(join(tmp, 'services', 'assessment-service', '.env.sample'), envDiverged);
+      writeFileSync(join(tmp, 'services', 'assessment-service', 'src', 'services', 'project-extra.ts'), '// project-owned addition\n');
+      git(tmp, 'add', '-A');
+      git(tmp, 'commit', '-q', '-m', 'chore: diverged services tree');
+
+      // Dry run first: zero services/ rows reported.
+      const dry = runUpgrade(tmp, ['--dry-run']);
+      expect(dry.status).toBe(0);
+      expect(dry.out).not.toMatch(/services\//);
+
+      // Apply run: bytes unchanged, nothing delivered, no decision row.
+      const result = runUpgrade(tmp);
+      expect(result.status).toBe(0);
+      expect(result.out).not.toContain('services/');
+      expect(readFileSync(join(tmp, 'services', 'assessment-service', 'docker-compose.yml'), 'utf8')).toBe(composeDiverged);
+      expect(readFileSync(join(tmp, 'services', 'assessment-service', '.env.sample'), 'utf8')).toBe(envDiverged);
+      expect(readFileSync(join(tmp, 'services', 'assessment-service', 'src', 'services', 'project-extra.ts'), 'utf8')).toBe('// project-owned addition\n');
+      const rows = readDecisionLog(tmp).filter((d) => d.path.startsWith('services/'));
+      expect(rows).toEqual([]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 600000);
+
+  test('AC-9: directory without the adapter receives nothing; its own verify reports V4 FAIL naming the path', () => {
+    const tmp = freshFromBaseline();
+    try {
+      mkdirSync(join(tmp, 'services', 'assessment-service'), { recursive: true });
+      writeFileSync(join(tmp, 'services', 'assessment-service', 'README.md'), '# project copy — adapter renamed away\n');
+      writeFileSync(join(tmp, 'services', 'assessment-service', 'docker-compose.yml'), '# project-owned compose\n');
+      // The seed-merged manifest a scaffolded project would carry (V4 reads the
+      // PROJECT's manifest — the fixture needs the artex entry with its adapter).
+      cpSync(
+        join(workspaceRoot, 'templates', 'co-security', 'external-deps.json'),
+        join(tmp, 'external-deps.json'),
+      );
+      git(tmp, 'add', '-A');
+      git(tmp, 'commit', '-q', '-m', 'chore: services dir without the adapter');
+
+      const result = runUpgrade(tmp);
+      expect(result.status).toBe(0);
+      // Nothing delivered: the adapter did not silently reappear, no services rows.
+      expect(result.out).not.toContain('services/');
+      expect(existsSync(join(tmp, 'services', 'assessment-service', 'src'))).toBe(false);
+      expect(readDecisionLog(tmp).filter((d) => d.path.startsWith('services/'))).toEqual([]);
+
+      // The coupling contract is enforced by the project's own verify gate, not by
+      // delivery: V4 FAIL names the one missing coupling file.
+      const verify = spawnSync(
+        'bun',
+        [join(workspaceRoot, 'scripts', 'external-deps.ts'), 'verify', '--manifest-only', '--project', tmp, '--json'],
+        { encoding: 'utf-8', timeout: 120000 },
+      );
+      expect(verify.status).toBe(1);
+      const parsed = JSON.parse(verify.stdout ?? '{}') as {
+        findings: Array<{ check: string; severity: string; message: string }>;
+      };
+      const v4 = parsed.findings.find((f) => f.check === 'V4');
+      expect(v4?.severity).toBe('fail');
+      expect(v4?.message).toContain('services/assessment-service/src/services/artex-client.ts');
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 600000);
+});

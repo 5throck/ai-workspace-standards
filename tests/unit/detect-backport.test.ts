@@ -230,6 +230,35 @@ describe('E2 — delivered edits (§5.2)', () => {
     const report = reportFor(root);
     expect(report.candidates.filter((c) => c.evidence_class === 'E2_DELIVERED_EDIT')).toHaveLength(0);
   });
+
+  // 2026-12-13 (design docs/designs/2026-12-13-co-security-artex-template-seed-design
+  // §5.3, AC-11): services/** claims PROJECT_STATE — a project-owned ARTEX starter file
+  // edited in the landing is neither an E2 delivered-edit candidate (policy SYNC fails)
+  // nor an E3 candidate (PROJECT_STATE is outside the delivered-content set), and it is
+  // not an E4 managed surface. A scaffold-only-delivered service tree must never be
+  // proposed as a template backport.
+  test('a project-modified services/** file is not an E2/E3 backport candidate (PROJECT_STATE claim)', () => {
+    const root = seedProject({
+      baseline: (r) => {
+        mkdirSync(join(r, 'services', 'assessment-service', 'src', 'services'), { recursive: true });
+        writeFileSync(join(r, 'services', 'assessment-service', 'docker-compose.yml'), '# baseline compose\n');
+        writeFileSync(join(r, 'services', 'assessment-service', 'src', 'services', 'artex-client.ts'), 'export const v = 1;\n');
+      },
+      landing: (r) => {
+        writeFileSync(
+          join(r, 'services', 'assessment-service', 'docker-compose.yml'),
+          '# baseline compose\n# project-local divergence\n',
+        );
+        writeFileSync(join(r, 'services', 'assessment-service', 'src', 'services', 'artex-client.ts'), 'export const v = 2;\n');
+      },
+      variantJson: gateBlock(),
+    });
+    const report = reportFor(root);
+    expect(
+      report.candidates.filter((c) => c.affected_paths.some((p) => p.startsWith('services/'))),
+    ).toEqual([]);
+    expect(report.candidates.filter((c) => c.evidence_class === 'E2_DELIVERED_EDIT')).toHaveLength(0);
+  });
 });
 
 describe('E3 — retired tokens (§4 worked example, AC-3)', () => {

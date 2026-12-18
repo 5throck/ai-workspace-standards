@@ -8995,6 +8995,14 @@ const VARIANT_ASSET_DIR_SKIP = new Set([
   // and then skip all 3 files at the pass-identity filter — a misleading
   // COMMON DIR row for a directory this pass never delivers.
   ".trail",
+  // 2026-12-13 (design docs/designs/2026-12-13-co-security-artex-template-seed-design):
+  // co-security's services/ ships the ARTEX consumer starter, and resolveClaim returns
+  // PROJECT_STATE for every services/** rel (scaffold-only delivery — the project owns
+  // the deployment after creation). Without this entry the pass announces services/ and
+  // then skips every file at the pass-identity filter, and the fleet static guard
+  // (tests/unit/variant-asset-claim-collision.test.ts) fails: a PROJECT_STATE pass is
+  // foreign to its allowed set (VARIANT ASSET DIRS / PROCEDURES / REGION PROFILES).
+  "services",
 ]);
 // ^ `.codex` joined in v1.47.0 (platform-parity P1 bug 3 — spec
 //   docs/designs/2026-09-24-platform-parity-p1-bugfixes-design.md D3): without

@@ -1,0 +1,18 @@
+{
+  "$comment": "co-security variant seed (schema v2) — extends templates/common/external-deps.json (merge on id). artex: the ARTEX technical-analysis engine is consumed as a published container image, never cloned and never rebuilt (standard Addendum D, design docs/designs/2026-12-06-external-deps-image-type-design.md; image carve-out DEC-20261206-02). Provenance: this entry tracks the fork https://github.com/BaaRai/ARTEX — image ghcr.io/baarai/artex, multi-arch amd64+arm64, AGPL-3.0 — which replaces the earlier ghcr.io/jiwoochris/artex-global image: that image still pulls, but its upstream GitHub repository no longer exists, so the fork is the traceable source of the code we run. License: AGPL-3.0 as a SEPARATE SERVICE across a network boundary; the review-standalone class admits it only with a decision record, and license_decision DEC-20261119-02 is the co-security boundary record. Coupling: exactly ONE file, services/assessment-service/src/services/artex-client.ts, shipped by this variant as part of the starter skeleton (templates/co-security/services/assessment-service) — the project's copy is authoritative after creation and may diverge. INSTALL HAPPENS AT PROJECT CREATION, NEVER IN THE TEMPLATE: the scaffold runs the external-deps fetch (scripts/new-project.ts) which pulls the pinned image into the new project's Docker and writes the resolved digest into the new project's external-deps.json; templates/co-security performs no pull, starts no container and holds no digest. A missing Docker or a failed pull is a scaffold WARN (retry: bun scripts/external-deps.ts install --id artex, or upgrade-project --external-deps-only at the root); the digest appears only after a real install and verify WARNs (V12) until then. Image pins move MANUALLY; the upgrade pass never moves an image pin, and 'latest' is refused. Design docs/designs/2026-12-13-co-security-artex-template-seed-design.md; deployment detail in the project's 2026-12-13-artex-baarai-071-migration-design.",
+  "schema_version": 2,
+  "dependencies": [
+    {
+      "id": "artex",
+      "type": "image",
+      "image": "ghcr.io/baarai/artex",
+      "pin": "v0.7.1",
+      "propagation": "never",
+      "license": "AGPL-3.0",
+      "usage": "as-is",
+      "consumer": "co-security ARTEX scanner sidecar over REST/SSE (starter client services/assessment-service/src/services/artex-client.ts; upstream never modified)",
+      "adapter": "services/assessment-service/src/services/artex-client.ts",
+      "license_decision": "DEC-20261119-02"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ All notable changes to the template variants are documented here.
 > Release-cut rule (T-20261129-010): when `templates/VERSION` bumps, the corresponding section must be cut from [Unreleased] in the same train.
 
 ## [Unreleased]
+- **[2026-12-13]**: feat(security): **co-security ships an ARTEX consumer starter — `services/assessment-service/` (compose, `.env.sample`, the `artex-client.ts` single coupling adapter, trimmed contracts, probe, one offline test) plus the `external-deps.json` seed for `ghcr.io/baarai/artex:v0.7.1` (AGPL-3.0, `review-standalone`, `DEC-20261119-02`; fork provenance `https://github.com/BaaRai/ARTEX`).** The template installs nothing: the scaffold copies the starter and its external-deps step pulls the image into the new project and writes the digest there. `services/**` claims `PROJECT_STATE` (scaffold-only; an evolved project service is never seeded, overwritten or backported) and `services` joins `VARIANT_ASSET_DIR_SKIP`. No schema, loader, validator or engine-pass change; one scaffold report-line fix (image entries print their digest, AC-18). Design `docs/designs/2026-12-13-co-security-artex-template-seed-design.md`; DEC-20261213-02. | automation-engineer
 
 ## [0.35.1] - 2026-12-18
 - **[2026-12-18]**: fix(co-work): **`scripts/hwp/lib/paths.ts` 1.0.0 → 1.0.1 (backport from Projects/co-work PR #114).** On Windows the pinned `rhwp` binary resolves to `external/rhwp/rhwp.exe`; non-Windows behavior is unchanged. Design `docs/designs/2026-12-18-co-work-rhwp-windows-paths-backport-design.md`. | automation-engineer

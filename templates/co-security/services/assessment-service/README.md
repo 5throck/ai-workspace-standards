@@ -1,0 +1,96 @@
+# assessment-service — ARTEX consumer starter (template)
+
+This directory is the **starter subset** the `co-security` variant template ships so
+every new project can consume the ARTEX engine (image `ghcr.io/baarai/artex`, pinned
+`v0.7.1`, AGPL-3.0 as a separate service across a network boundary — `DEC-20261119-02`)
+from day one: the sidecar compose stack, its `.env.sample`, the single coupling client
+(`src/services/artex-client.ts`), the trimmed zod contracts it parses, a runnable probe
+entry point, and one offline test.
+
+**Ownership boundary: this is a starter; the project's copy is authoritative.** After
+creation the co-security project owns its `services/assessment-service/` tree and it is
+expected to diverge (new endpoints, its own contracts, the full compose with the app
+service). Delivery is scaffold-only — an upgrade never creates, overwrites or proposes a
+backport of a `services/**` file (`PROJECT_STATE` claim; `services` in
+`VARIANT_ASSET_DIR_SKIP`).
+
+The authoritative deployment design is `2026-12-13-artex-baarai-071-migration-design.md`
+in the co-security project's repository (`Projects/co-security/docs/designs/` at the
+workspace root). This starter **cites** it for the v0.7.1 deployment facts (sandbox
+required, panel/runner/postgres topology, volume and runner-root derivation, credentials)
+and never duplicates it; the template-side design is
+`docs/designs/2026-12-13-co-security-artex-template-seed-design.md` in the workspace root.
+
+## What is installed when
+
+**Nothing installs into the template.** The template carries files only: no clone, no
+`docker pull`, no running stack, no lockfile, no recorded digest. The scaffold copies
+this tree into the new project, and the scaffold's external-deps step then pulls the
+pinned image into the **new project's** Docker and writes the resolved digest into the
+**new project's** `external-deps.json`. A missing Docker or a failed pull is a scaffold
+WARN — the project is still created; the documented retries are:
+
+- from the project root: `bun scripts/external-deps.ts install --id artex`
+- from the workspace root: `bun scripts/upgrade-project.ts "<dir>" --external-deps-only`
+
+## Run steps (fresh project)
+
+1. `cp .env.sample .env` and fill in:
+   - `COMPOSE_PROJECT_NAME` — the project's name; it namespaces the derived volume
+     names, so two co-security projects on one host never share a database or key volume;
+   - `ARTEX_RUNNER_TOKEN` — `openssl rand -hex 32` (root-equivalent secret);
+   - `ARTEX_PG_PASSWORD`.
+2. Pre-create the data volume and derive the runner roots (the compose requires them,
+   `:?`, and the **daemon** resolves the strings — derive, never type; the command is
+   inline in `.env.sample`):
+   `docker volume create "${COMPOSE_PROJECT_NAME}_artex-data"`, then run the
+   `docker volume inspect … --format` derivation from `.env.sample` and set
+   `ARTEX_HOST_WORKSPACE_ROOT` (`<mountpoint>/tasks`) and `ARTEX_HOST_AUDIT_ROOT`
+   (`<mountpoint>/egress-audit`).
+3. `bun install` (this package — for the client and the probe).
+4. `docker compose --profile sandbox-images pull` — pre-pulls the worker and
+   egress-proxy images at the same `ARTEX_TAG` (without this the first task fails at
+   container create).
+5. `docker compose up -d` — starts panel, postgres and runner; the panel is reachable
+   at `127.0.0.1:8787`.
+6. Bootstrap: open `/setup` and enter the one-time token the panel printed to **stderr**
+   (`docker compose logs artex` shows it once at boot) plus the admin password.
+   Nothing automates this step by design (project migration design D5).
+7. `bun run probe` — prints the typed probe result, exits 0 when the sidecar answers.
+
+Runnability, stated exactly: the sidecar stack runs and the client can talk to it. What
+the starter cannot do standalone is *be consumed by an application* — `ARTEX_BASE_URL`
+defaults to `http://127.0.0.1:8787`; a project that runs its app in a compose network
+overrides it to `http://artex:8787` and joins `artexnet`. LLM credentials are not wired
+in the starter compose; tasks that need a model get them by adding the upstream
+`ARTEX_LLM_*` / API-key rows to `.env` and the panel environment (project's decision).
+
+## Client env contract (`src/probe.ts`, `src/services/artex-client.ts`)
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `ARTEX_BASE_URL` | Panel base URL | `http://127.0.0.1:8787` |
+| `ARTEX_MIN_VERSION` | Version floor (prefix compare) | `0.7.1` |
+| `ARTEX_ADMIN_PASSWORD` | The `/setup` admin credential — **export at runtime, not persisted**: deliberately NOT a `.env.sample` row (the name is the retired upstream panel variable; the v0.7.1 panel ignores it; the client uses it only as its own login credential) | unset → probe exits 1 (`credential_missing`) |
+| `ARTEX_ENFORCE_VERSION_FLOOR` | `false` downgrades a floor miss to a probe warning | `true` |
+
+Auth is bearer-only (`Authorization: Bearer`; no URL query credential anywhere), one
+zod parse per ARTEX response at this boundary, exactly one re-login and call retry on
+a 401. `bun run typecheck` typechecks this package on its own (`tsconfig.json` is a
+self-contained root); `bun test` runs the offline starter test.
+
+## Excluded from this starter
+
+The starter consumes ARTEX; it does not *be* the assessment service. Deliberately
+absent (the project's tree owns all of it, and the project's fuller files replace these
+without import edits):
+
+- the assessment-service web UI — `src/web/**` (CSP, ops pages, the embed island);
+- the REST/MCP application layer — `src/api/**`, `src/mcp/**`;
+- the findings/ingestion pipeline and scanners — `src/scanners/**`;
+- `artex-proxy.ts` and the `Caddyfile` (they depend on the app's session/CSRF layer);
+- backups/retention/scheduler;
+- the app `Dockerfile`;
+- database schema and migrations;
+- the project's `data/` runtime tree;
+- the root `.env.sample` rows for the app.
