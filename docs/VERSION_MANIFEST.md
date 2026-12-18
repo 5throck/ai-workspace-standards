@@ -136,8 +136,8 @@
 | dependency-audit.ts | 1.4.1 | scripts/dependency-audit.ts | fs, path |
 | design-gate-coverage.ts | 1.1.0 | scripts/design-gate-coverage.ts | fs, path |
 | design-lint.ts | 2.6.1 | scripts/design-lint.ts | fs, path |
-| detect-backport.ts | 1.0.0 | scripts/detect-backport.ts | child_process, crypto, fs, path |
-| dev-sync.ts | 1.67.1 | scripts/dev-sync.ts | bun, crypto, fs, path |
+| detect-backport.ts | 1.0.1 | scripts/detect-backport.ts | child_process, crypto, fs, path |
+| dev-sync.ts | 1.67.2 | scripts/dev-sync.ts | bun, crypto, fs, path |
 | dispatch-parallel.ts | 1.1.2 | scripts/dispatch-parallel.ts | N/A |
 | dispatch-serial.ts | 1.2.0 | scripts/dispatch-serial.ts | fs, path, url |
 | dispatch.ts | 1.2.0 | scripts/dispatch.ts | fs, path |
@@ -156,7 +156,7 @@
 | generate-scripts-readme.ts | 1.0.4 | scripts/generate-scripts-readme.ts | fs, path, process |
 | generate-skill-graph.ts | 2.3.2 | scripts/generate-skill-graph.ts | child_process, fs, path, url |
 | generate-skill-lifecycle-records.ts | 1.5.0 | scripts/generate-skill-lifecycle-records.ts | fs, js-yaml, path, url |
-| generate-version-manifest.ts | 1.15.0 | scripts/generate-version-manifest.ts | bun, child_process, fs, module, path |
+| generate-version-manifest.ts | 1.16.0 | scripts/generate-version-manifest.ts | bun, child_process, fs, module, path |
 | graph-delta-log.ts | 1.1.1 | scripts/graph-delta-log.ts | child_process, fs, path, url |
 | hub-bootstrap.ts | 1.6.0 | scripts/hub-bootstrap.ts | child_process, crypto, fs, path |
 | hub-probe.ts | 1.4.0 | scripts/hub-probe.ts | fs, path |
@@ -165,7 +165,7 @@
 | ingest-security-frameworks.ts | 1.1.0 | scripts/ingest-security-frameworks.ts | fs, path |
 | install-upstream-mcp.ts | 2.2.1 | scripts/install-upstream-mcp.ts | child_process, fs, os, path, url |
 | l3-to-variant-pipeline.ts | 1.23.4 | scripts/l3-to-variant-pipeline.ts | child_process, fs, path, process, url |
-| lifecycle-sync-audit.ts | 1.27.1 | scripts/lifecycle-sync-audit.ts | child_process, crypto, fs, path, process |
+| lifecycle-sync-audit.ts | 1.27.2 | scripts/lifecycle-sync-audit.ts | child_process, crypto, fs, path, process |
 | lint-instructions.ts | 1.0.0 | scripts/lint-instructions.ts | fs, path |
 | list-template-versions.ts | 1.2.0 | scripts/list-template-versions.ts | bun, path |
 | mcp-governance-server.ts | 1.2.0 | scripts/mcp-governance-server.ts | child_process, fs, path, readline, url |
@@ -272,13 +272,13 @@
 
 | Name | File | Platform | Skill Integration |
 |------|------|----------|-------------------|
-| changelog | .claude/commands/changelog.md | claude | N/A |
-| commit-push-pr | .claude/commands/commit-push-pr.md | claude | N/A |
-| gateguard | .claude/commands/gateguard.md | claude | N/A |
-| memlog | .claude/commands/memlog.md | claude | N/A |
-| new-task | .claude/commands/new-task.md | claude | N/A |
-| project-review | .claude/commands/project-review.md | claude | N/A |
-| sync | .claude/commands/sync.md | claude | N/A |
+| changelog | .claude/commands/changelog.md | all | N/A |
+| commit-push-pr | .claude/commands/commit-push-pr.md | all | N/A |
+| gateguard | .claude/commands/gateguard.md | all | N/A |
+| memlog | .claude/commands/memlog.md | all | N/A |
+| new-task | .claude/commands/new-task.md | all | N/A |
+| project-review | .claude/commands/project-review.md | all | N/A |
+| sync | .claude/commands/sync.md | all | N/A |
 
 ---
 
@@ -286,9 +286,9 @@
 
 **Checked**: Claude (.claude/), Gemini (.gemini/), Antigravity (.agents/), Codex (.codex/ prompts mapping)
 
-- **Commands with parity (gemini mirror)**: 0 / 7
-- **Commands with codex prompts mapping**: 0 / 7
-- **Skills in all four mirrors**: 0 / 47
+- **Commands with parity (gemini mirror)**: 7 / 7
+- **Commands with codex prompts mapping**: 7 / 7
+- **Skills in all four mirrors**: 46 / 47
 - **Skills in claude+gemini only (both)**: 0 / 47 (common-template skills are parity-exempt)
 
 ---

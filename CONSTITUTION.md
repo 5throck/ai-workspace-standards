@@ -228,7 +228,7 @@ Before dispatching any specialist agents (Level 2 tasks), PM **must** output an 
 
 **Team Management (ADR-0080)**: PM owns agent-team composition and skill-change rulings — hiring/firing is PM-decided from workflow signals (decision record per ADR-0061 before dispatch; default exit `status: deprecated`, hard delete only on explicit user request), and skill add/remove requests are agent-initiated but proceed only on PM approval. Authority summary: [docs/governance/agents/pm-gateway-workflow.md](docs/governance/agents/pm-gateway-workflow.md) (AGENTS.md §3.11 pointer target, ADR-0090) and [ADR-0080](docs/adr/0080-pm-team-management-authority.md).
 
-**Cross-Project Authority (hub-and-spoke)**: each domain hub (`co-develop`, `co-design`, `co-security`, `co-work`) owns its domain's canonical assets and delivers them to variant projects as a service, not as a superior organization. A spoke project never writes across repositories. Escalation from a spoke goes through a delegation ticket under [ADR-0103](docs/adr/0103-hub-spoke-delegation-channel.md) (procedure: the `delegate-to-hub` skill). The workspace-root PM is the final adjudicator of any hub-spoke conflict — see [docs/guides/hub-operator-guide.md](docs/guides/hub-operator-guide.md).
+**Cross-Project Authority (hub-and-spoke)**: each domain hub (`co-develop`, `co-design`, `co-security`, `co-work`) owns its domain's canonical assets and delivers them to variant projects as a service, not as a superior organization. A spoke project never writes across repositories. Escalation from a spoke goes through a delegation ticket under [ADR-0103](docs/adr/0103-hub-delegation-channel-n2-exception.md) (procedure: the `delegate-to-hub` skill). The workspace-root PM is the final adjudicator of any hub-spoke conflict — see [docs/guides/hub-operator-guide.md](docs/guides/hub-operator-guide.md).
 
 **Decision-Record Duty**: every gate ruling that shapes design, scope or asset disposition emits a `docs/decisions/DEC-YYYYMMDD-NN.md` before work continues. Mechanical dispatch bookkeeping may live in the ticket history instead.
 
@@ -789,4 +789,4 @@ Agent, skill, and command frontmatter structures are validated against JSON Sche
 
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-18*
