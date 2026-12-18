@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: T-20261218-008
+kind: manual
+title: >-
+  [script-gap] six stable templates lack readiness reports (co-abap, co-consult,
+  co-develop, co-export, co-hr, co-news)
+priority: normal
+description: >-
+  Review finding (Architecture+Scaffolding, 2026-12-18):
+  docs/lifecycle/readiness/ holds only co-deck, co-design, co-game, co-safety,
+  co-security, co-work. Stable templates co-abap, co-consult, co-develop,
+  co-export, co-hr and co-news have no readiness report; all six statusSince
+  values predate 2026-12-07 so RDG-01 passes only via grandfathering and R12
+  ADR-implementation evidence is unmeasured. Fix: run bun
+  scripts/validate-variant-readiness.ts --variant <v> --readiness --record for
+  the six and land the reports.
+status: backlog
+attempts: 0
+created_at: '2026-12-18T09:30:02.335+09:00'
+history:
+  - at: '2026-12-18T09:30:02.335+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:2be9cecec5eeb090e225fe387e4ac387d71e81ceb6b2154e27e96a338f57b5e5
