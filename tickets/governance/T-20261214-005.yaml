@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: T-20261214-005
+kind: manual
+title: SLR variant-notes parity (backfilled record)
+priority: normal
+description: >-
+  Backfill record created on 2026-12-18. The original ticket was a
+  worktree-local record that was lost when its worktree was removed, so it was
+  never committed to the store. This file is a reconstruction so the memory log
+  citations resolve. The real work landed in merged PR #2598 (commit dd31c1e81,
+  "fix(tickets): process T-20261214-005/006/007"), which aligned the skill
+  lifecycle-record generator with the validator on variant-notes parity (see
+  docs/designs/2026-12-15-slr-variant-notes-parity-design.md); follow-up PRs
+  #2599, #2601, #2602, #2603, #2606, #2607 and #2608 completed the surrounding
+  ticket queue. History below is flat and stamped at the backfill time; it does
+  not reproduce the original contemporaneous transitions.
+status: done
+attempts: 0
+created_at: '2026-12-18T00:00:00.000+09:00'
+history:
+  - at: '2026-12-18T00:00:00.000+09:00'
+    from: null
+    to: done
+result: >-
+  Backfilled record. The SLR variant-notes parity work landed in merged PR #2598
+  (merge commit 84f1a95a4); no further code change is made by this record.
+error: null
+evidence:
+  - 'PR #2598 merged 84f1a95a4 (commit dd31c1e81 names T-20261214-005)'
+  - 'memory/2026-12-15.md records T-20261214-005 as done (PRs #2598-#2608)'
