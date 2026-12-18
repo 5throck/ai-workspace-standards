@@ -14,13 +14,32 @@ description: >-
   ADR-implementation evidence is unmeasured. Fix: run bun
   scripts/validate-variant-readiness.ts --variant <v> --readiness --record for
   the six and land the reports.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-18T09:30:02.335+09:00'
 history:
   - at: '2026-12-18T09:30:02.335+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-18T13:43:05.588+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-18T13:43:05.617+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-18T13:43:05.643+09:00'
+    from: running
+    to: review
+  - at: '2026-12-18T13:43:05.668+09:00'
+    from: review
+    to: done
+result: >-
+  Recorded stable-operational readiness reports for co-abap, co-consult,
+  co-develop, co-export, co-hr and co-news via validate-variant-readiness.ts
+  --readiness --record; all six READY with 0 FAIL.
 error: null
 fingerprint: sha256:2be9cecec5eeb090e225fe387e4ac387d71e81ceb6b2154e27e96a338f57b5e5
+evidence:
+  - >-
+    docs/lifecycle/readiness/{co-abap,co-consult,co-develop,co-export,co-hr,co-news}.json;
+    validate-variant-readiness --readiness --record each exit 0 READY
