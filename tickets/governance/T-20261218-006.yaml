@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: T-20261218-006
+kind: manual
+title: >-
+  runner prompt v12: persist carryover mechanically, capture run-start at
+  session start, and complete steps only after evidence is collected
+priority: normal
+description: >-
+  Self-audit of unified-2026-12-18 found three procedural gaps against the v11
+  prompt amendments: (a) carried-wave / 2e learning-extraction overflow is
+  prose-only in the daily report — no machine-readable carryover file drives
+  next-run ordering and deadlines; (b) run_start was recorded about 2.5 minutes
+  after session start; (c) STEP_C was marked complete before the Friday FULL
+  domain reviews were collected and the report written. Fix in the checked-in
+  machinery/prompt snapshot: a persisted carryover state file consumed by the
+  next run, a session-start clock capture, and a step-completion order check.
+  Prompt changes require the prompts.manifest.json hash + snapshot update in the
+  same governance change set.
+status: backlog
+attempts: 0
+created_at: '2026-12-18T09:29:58.188+09:00'
+history:
+  - at: '2026-12-18T09:29:58.188+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:91bb186d103a6513e51f033e9c9d41e605c24fe2b11e12035b19d058d812a758
