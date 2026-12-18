@@ -13,13 +13,32 @@ description: >-
   records while docs/lifecycle/scripts has 31 files and the README tree omits
   contract-gate-engineer, public-data-analyst, skill-graph-analyst and ~27
   script records. Fix links/counts.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-18T03:17:04.965+09:00'
 history:
   - at: '2026-12-18T03:17:04.965+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-18T12:41:50.173+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-18T12:41:50.199+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-18T12:41:50.224+09:00'
+    from: running
+    to: review
+  - at: '2026-12-18T12:41:50.330+09:00'
+    from: review
+    to: done
+result: >-
+  CONSTITUTION.md ADR-0103 link corrected; docs/lifecycle/README.md and
+  docs/index.md report 31 script records; lifecycle tree reconciled with
+  agents/scripts/skills/templates.
 error: null
 fingerprint: sha256:0b95d8015167e4808e30c873a1df31d339ffb61ed36a99411654693cbdb5e252
+evidence:
+  - >-
+    PR #2631 merged (d357cfd78); validate-docs-links.ts --all pass; audit.ts
+    pass

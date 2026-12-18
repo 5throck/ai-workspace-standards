@@ -14,13 +14,32 @@ description: >-
   auto-merge.yml evaluates the guard from the base commit, so a PR weakening the
   guard passes the old guard. Fix: add both paths to protectedPaths and add a
   self-check test.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-18T03:16:35.692+09:00'
 history:
   - at: '2026-12-18T03:16:35.692+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-18T12:41:49.934+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-18T12:41:49.965+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-18T12:41:49.992+09:00'
+    from: running
+    to: review
+  - at: '2026-12-18T12:41:50.251+09:00'
+    from: review
+    to: done
+result: >-
+  Added scripts/merge-gate.ts and scripts/check-protected-paths.ts to
+  docs/protected-paths.json protectedPaths; self-check unit test added and
+  green.
 error: null
 fingerprint: sha256:3cfb12d019ddb62a782965c1b72e6c7353e25e2c1ac6c01151144b216f908a37
+evidence:
+  - >-
+    PR #2631 merged (d357cfd78); bun test
+    tests/unit/check-protected-paths.test.ts; bun scripts/audit.ts pass

@@ -16,13 +16,33 @@ description: >-
   generate-version-manifest.ts:377 keeps a private single-line regex instead of
   the shared header-first extractor. Fix generator, regenerate manifest, add
   unit coverage.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-18T03:17:01.158+09:00'
 history:
   - at: '2026-12-18T03:17:01.158+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-18T12:41:50.018+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-18T12:41:50.044+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-18T12:41:50.070+09:00'
+    from: running
+    to: review
+  - at: '2026-12-18T12:41:50.277+09:00'
+    from: review
+    to: done
+result: >-
+  generate-version-manifest.ts 1.16.0 probes .gemini/commands/*.toml (7/7),
+  counts workspace-skill mirrors (46/47), uses shared header-first version
+  extractor (detect-backport 1.0.1); manifest regenerated and unit-tested.
 error: null
 fingerprint: sha256:d3eca3613627f70103db6bcf78917a3bfc4d98672b0cb8225840a6c419d7cec4
+evidence:
+  - >-
+    PR #2631 merged (d357cfd78); bun test
+    tests/unit/generate-version-manifest.test.ts; docs/VERSION_MANIFEST.md
+    parity 7/7, 46/47, detect-backport 1.0.1
