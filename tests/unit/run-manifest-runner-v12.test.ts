@@ -233,9 +233,10 @@ describe("prompt v12 snapshot and manifest lockstep", () => {
     const entry = manifest.entries.find((e: any) => e.id === "599d872c-0205-44c3-b43c-a85bfb71853a");
     expect(entry.snapshot).toBe("docs/governance/automation-prompts/orca-runner-v12.snapshot.txt");
     const bytes = await Bun.file(join(root, entry.snapshot)).bytes();
-    const hash = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+    // Snapshot bytes are LF in the repository; normalize CRLF checkouts on Windows.
+    const text = new TextDecoder().decode(bytes).replace(/\r\n/g, "\n");
+    const hash = new Bun.CryptoHasher("sha256").update(text, "utf8").digest("hex");
     expect(entry.sha256).toBe(hash);
-    const text = new TextDecoder().decode(bytes);
     for (const needle of ["session-start", "carryover", "--evidence", "scope-check", "--require-session-start"]) {
       expect(text).toContain(needle);
     }
