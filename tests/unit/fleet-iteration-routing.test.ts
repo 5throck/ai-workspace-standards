@@ -66,6 +66,9 @@ const ENUMERATOR_ALLOWLIST: Record<string, string> = {
   'scripts/create-l3-scaffold.ts': 'B4 scaffold destination join (design §3.2 B4)',
   // B8: identity gate — deliberately NOT coupled to membership (design §3.2 B8/§6.2.6)
   'scripts/mcp-upstream-server.ts': 'B8 upstream identity gate, membership-orthogonal (design §6.2 item 6)',
+  // B-class single-project lookup: scope-check joins Projects/<project> for one explicit project
+  // (T-20261218-005); its readdirSync reads .pipeline-state ledger files, never Projects enumeration.
+  'scripts/run-manifest.ts': 'B-class single-project scope-check lookup; readdirSync is .pipeline-state only (T-20261218-005)',
   // C6-genus: lint/scan skip-dir entry
   'scripts/helpers/local-patch-scan.ts': 'skip-dir entry in a scan exclusion set (C6-genus, design §3.3 C6)',
   // C6-genus: Projects/ is an EXCLUSION from the nested-package enumeration (U-20261128-005 — the runner must never install inside Projects/*)

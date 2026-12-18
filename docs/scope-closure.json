@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "_comment": "STEP I scope-closure dispositions for fleet projects that have no templates/<variant> directory. Consumed by scripts/run-manifest.ts scope-check (T-20261218-005) and referenced by the unified runner prompt v12 STEP I (0). Allowed classes: template (implicit when templates/<variant> exists), worktree-mirror, host-only, phase-a-prototype. Every row must name the decision that authorized it; an unclassified mismatch still SKIPs the project with a filed ticket.",
+  "classes": {
+    "worktree-mirror": "A worktree-mirror of an out-of-tree adoption site; no variant template promotion expected.",
+    "host-only": "A host-only project shape that carries no template-delivered variant tree.",
+    "phase-a-prototype": "A self-declared Phase A L3 prototype held from variant promotion (T-20261207-022): receives templates/common-only upgrades from the common tree and is an accepted shape without templates/<variant> (variant.json promotionHold.hold plus phaseAComplete false)."
+  },
+  "exclusions": [
+    {
+      "project": "co-newbiz",
+      "variant": "co-newbiz",
+      "class": "phase-a-prototype",
+      "reason": "Unpromoted Phase A prototype (disposition (c), T-20261207-022; standing directive 2026-08-29 holds promotion). Receives templates/common-only upgrades; templates/co-newbiz is intentionally absent and must not be created as a fix.",
+      "decided": "2026-12-18",
+      "decision_ref": "T-20261218-005"
+    }
+  ]
+}

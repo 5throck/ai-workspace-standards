@@ -130,7 +130,7 @@
 | cleanup-completed-md.ts | 1.1.0 | scripts/cleanup-completed-md.ts | fs, path |
 | clear-pm-approval.ts | 1.0.0 | scripts/clear-pm-approval.ts | fs |
 | compile-tokens.ts | 1.3.0 | scripts/compile-tokens.ts | fs, path |
-| contained-run.ts | 1.3.1 | scripts/contained-run.ts | child_process, fs, os, path |
+| contained-run.ts | 1.3.2 | scripts/contained-run.ts | child_process, fs, os, path |
 | create-l3-scaffold.ts | 1.22.0 | scripts/create-l3-scaffold.ts | child_process, fs, path, url |
 | delegate.ts | 1.2.0 | scripts/delegate.ts | child_process, fs, path |
 | dependency-audit.ts | 1.4.1 | scripts/dependency-audit.ts | fs, path |
@@ -195,7 +195,7 @@
 | retry-handler.ts | 1.1.0 | scripts/retry-handler.ts | path |
 | review-baseline.ts | 1.6.0 | scripts/review-baseline.ts | N/A |
 | route-audit-scan.ts | 1.0.1 | scripts/route-audit-scan.ts | fs, path |
-| run-manifest.ts | 1.5.0 | scripts/run-manifest.ts | child_process, fs, path |
+| run-manifest.ts | 1.6.0 | scripts/run-manifest.ts | child_process, fs, os, path |
 | scan-merge-history.ts | 1.0.0 | scripts/scan-merge-history.ts | child_process, fs, os, path |
 | setup-github-branch-protection.ts | 1.1.1 | scripts/setup-github-branch-protection.ts | bun, fs, os, path |
 | skill-dependency-analysis.ts | 1.0.2 | scripts/skill-dependency-analysis.ts | fs, path, process |
@@ -234,7 +234,7 @@
 | upgrade-project.ts | 1.140.0 | scripts/upgrade-project.ts | child_process, crypto, fs, path |
 | validate-agents.ts | 1.4.2 | scripts/validate-agents.ts | fs, path, process |
 | validate-decisions.ts | 1.5.0 | scripts/validate-decisions.ts | child_process, fs, js-yaml, path, process |
-| validate-doc-folder.ts | 1.9.0 | scripts/validate-doc-folder.ts | fs, path |
+| validate-doc-folder.ts | 1.10.0 | scripts/validate-doc-folder.ts | fs, path |
 | validate-docs-links.ts | 1.6.2 | scripts/validate-docs-links.ts | fs, path |
 | validate-md-language.ts | 1.17.0 | scripts/validate-md-language.ts | child_process, fs, path |
 | validate-model-registry.ts | 2.5.2 | scripts/validate-model-registry.ts | fs, path, url |

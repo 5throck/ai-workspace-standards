@@ -16,13 +16,19 @@ description: >-
   next run, a session-start clock capture, and a step-completion order check.
   Prompt changes require the prompts.manifest.json hash + snapshot update in the
   same governance change set.
-status: backlog
+status: running
 attempts: 0
 created_at: '2026-12-18T09:29:58.188+09:00'
 history:
   - at: '2026-12-18T09:29:58.188+09:00'
     from: null
     to: backlog
+  - at: '2026-12-18T21:42:29.338+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-18T21:42:29.365+09:00'
+    from: waiting
+    to: running
 result: null
 error: null
 fingerprint: sha256:91bb186d103a6513e51f033e9c9d41e605c24fe2b11e12035b19d058d812a758

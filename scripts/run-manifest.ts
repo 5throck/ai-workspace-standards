@@ -1,5 +1,20 @@
 #!/usr/bin/env bun
-// @version 1.5.0
+// @version 1.6.0
+// v1.6.0 (2026-12-18, T-20261218-006 + T-20261218-005):
+//   - `session-start --run <id>` captures the session-start clock once into
+//     `<state-dir>/session-start.json` (prints the ISO timestamp); `init` consumes
+//     it and `--require-session-start` fails closed when it is absent or mismatched.
+//   - `step --status complete` requires one or more non-empty `--evidence <path>`
+//     artifacts and every preceding pipeline component must already be terminal;
+//     STEP_C additionally requires its daily review report path as evidence.
+//   - `carryover` persists runner overflow (carried-wave / learning-extraction)
+//     in `<state-dir>/runner-carryover.json`; `--action list --json` returns the
+//     mechanically ordered next-run worklist with computed dueDate/overdue flags,
+//     `add` appends and `done` resolves.
+//   - `scope-check --project <p>` validates STEP I scope closure against
+//     `templates/<variant>` or the declared classes in `docs/scope-closure.json`,
+//     recording a `scopeChecks[]` row; new ledgers initialize `scopeChecks: []`
+//     and `gate-step-i` requires a passing scope-check row when that array exists.
 // v1.5.0 (2026-12-15, canary hardening — spec
 //   docs/designs/2026-12-15-runner-canary-shared-state-design.md): global
 //   `--state-dir <absolute-path>` option (accepted anywhere in argv, also
@@ -100,8 +115,11 @@
 //   amendment).
 //
 // Usage:
-//   bun scripts/run-manifest.ts init   --run <id> [--repo <path> ...] [--date YYYY-MM-DD] [--force-rekey]
-//   bun scripts/run-manifest.ts step   --step <NAME> --status <begin|complete|failed|skipped-budget> [--reason <text>]
+//   bun scripts/run-manifest.ts session-start --run <id> [--at <ISO>]
+//   bun scripts/run-manifest.ts init   --run <id> [--repo <path> ...] [--date YYYY-MM-DD] [--force-rekey] [--require-session-start]
+//   bun scripts/run-manifest.ts step   --step <NAME> --status <begin|complete|failed|skipped-budget> [--reason <text>] [--evidence <path> ...]
+//   bun scripts/run-manifest.ts carryover --action <add|list|done> [--kind <kind> --subject <text> --reason <text>] [--deadline-days N] [--id <id>] [--json]
+//   bun scripts/run-manifest.ts scope-check --project <name> [--root <path>]
 //   bun scripts/run-manifest.ts merge  --pr <number> --repo <owner/repo> --sha <head-sha> [--kind real|wall-exception]
 //   bun scripts/run-manifest.ts confirm-merge --pr <number> --repo <owner/repo>
 //   bun scripts/run-manifest.ts skip   --step <NAME> --reason <text>
@@ -115,8 +133,9 @@
 //             3 no merges recorded while --require-merged
 //             4 fewer STEP I gate rows than reviewed projects (§4.2) · 5 a profile component has no
 //             steps row and no skippedBudget row (§4.3) · 6 a scheduled night has no manifest (§4.3)
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { hostname } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 
 let STATE_DIR = ".pipeline-state";
@@ -187,6 +206,7 @@ type Manifest = Record<string, unknown> & {
   projectReviews: unknown[];
   gateChecks: unknown[];
   mergeIntents?: unknown[];
+  scopeChecks?: unknown[];
   ledgerVersion?: number;
 };
 
@@ -255,6 +275,7 @@ function schemaProblems(m: Manifest): string[] {
   const problems: string[] = [];
   for (const key of REQUIRED_ARRAYS) if (!Array.isArray(m[key])) problems.push(`missing required array '${key}'`);
   if ("mergeIntents" in m && !Array.isArray(m.mergeIntents)) problems.push("mergeIntents must be an array");
+  if ("scopeChecks" in m && !Array.isArray(m.scopeChecks)) problems.push("scopeChecks must be an array");
   if ("ledgerVersion" in m && m.ledgerVersion !== 2) problems.push("unsupported ledgerVersion");
   if (m.ledgerVersion === 2 && !Array.isArray(m.mergeIntents)) problems.push("ledgerVersion 2 requires mergeIntents");
   if (Array.isArray(m.mergeIntents) && m.ledgerVersion !== 2) problems.push("mergeIntents requires ledgerVersion 2");
@@ -322,6 +343,191 @@ function writeManifest(p: string, m: Manifest): void {
   renameSync(tmp, p);
 }
 
+function writeJsonAtomic(p: string, data: unknown): void {
+  const tmp = `${p}.tmp-${process.pid}`;
+  writeFileSync(tmp, `${JSON.stringify(data, null, 1)}\n`);
+  renameSync(tmp, p);
+}
+
+/** KST calendar date (Asia/Seoul) for a capture instant. */
+function kstDate(iso: string = new Date().toISOString()): string {
+  const d = new Date(iso);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(d);
+  const pick = (t: string): string => parts.find((p) => p.type === t)?.value ?? "";
+  return `${pick("year")}-${pick("month")}-${pick("day")}`;
+}
+
+function addDays(dateStr: string, n: number): string {
+  const ms = Date.parse(`${dateStr}T00:00:00Z`);
+  if (!Number.isFinite(ms)) die(`bad date '${dateStr}'`);
+  return new Date(ms + n * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function assertDateShape(date: string, what: string): void {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(`${date}T00:00:00Z`))) {
+    die(`bad ${what} '${date}' (expected YYYY-MM-DD)`);
+  }
+}
+
+function sessionStartPath(): string {
+  return join(STATE_DIR, "session-start.json");
+}
+
+function carryoverPath(): string {
+  return join(STATE_DIR, "runner-carryover.json");
+}
+
+type CarryoverItem = {
+  id: string;
+  kind: string;
+  subject: string;
+  reason: string;
+  createdAt: string;
+  createdDate: string;
+  deadlineDays: number;
+  dueDate: string;
+  order: number;
+  status: "open" | "done";
+  resolvedAt?: string;
+  resolvedRun?: string | null;
+};
+type CarryoverState = { version: 1; updatedAt: string; items: CarryoverItem[] };
+
+function readCarryover(): CarryoverState {
+  const p = carryoverPath();
+  if (!existsSync(p)) return { version: 1, updatedAt: new Date().toISOString(), items: [] };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(p, "utf8"));
+  } catch (e) {
+    die(`carryover state unparsable at ${p}: ${(e as Error).message}`);
+  }
+  const obj = parsed as Partial<CarryoverState>;
+  if (!obj || obj.version !== 1 || !Array.isArray(obj.items)) die(`carryover state malformed at ${p}`);
+  return { version: 1, updatedAt: String(obj.updatedAt ?? ""), items: obj.items as CarryoverItem[] };
+}
+
+/** Next-run ordering and due status are computed from persisted rows, never prose. */
+function orderedCarryover(items: CarryoverItem[], asOf: string): Array<CarryoverItem & { overdue: boolean }> {
+  return [...items]
+    .sort((a, b) => {
+      if (a.status !== b.status) return a.status === "open" ? -1 : 1;
+      if (a.dueDate !== b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+      return a.order - b.order;
+    })
+    .map((it) => ({ ...it, overdue: it.status === "open" && it.dueDate < asOf }));
+}
+
+const SCOPE_CLASSES = new Set(["worktree-mirror", "host-only", "phase-a-prototype"]);
+
+type ScopeClosureRow = {
+  project: string;
+  variant?: string;
+  class: string;
+  reason?: string;
+  decision_ref?: string;
+};
+type ScopeClosureRegistry = {
+  version: number;
+  classes?: Record<string, string>;
+  exclusions?: ScopeClosureRow[];
+};
+
+function resolveScopeClosure(
+  root: string,
+  project: string,
+): { verdict: "pass" | "fail"; variant: string; className: string; detail: string } {
+  const projectDir = join(root, "Projects", project);
+  let variant = "";
+  try {
+    const v = JSON.parse(readFileSync(join(projectDir, "variant.json"), "utf8")) as { name?: unknown };
+    if (typeof v.name === "string" && v.name.trim()) variant = v.name.trim();
+  } catch {
+    /* fall through to template-version.txt */
+  }
+  if (!variant) {
+    try {
+      const txt = readFileSync(join(projectDir, "template-version.txt"), "utf8");
+      const m = txt.match(/^variant=(.+)$/m);
+      if (m && m[1].trim()) variant = m[1].trim();
+    } catch {
+      /* unresolved below */
+    }
+  }
+  if (!variant) {
+    return {
+      verdict: "fail",
+      variant: "",
+      className: "unclassified",
+      detail: `scope closure: cannot determine declared variant for Projects/${project}`,
+    };
+  }
+  if (existsSync(join(root, "templates", variant))) {
+    return {
+      verdict: "pass",
+      variant,
+      className: "template",
+      detail: `scope closure: templates/${variant} present`,
+    };
+  }
+  const registryPath = join(root, "docs", "scope-closure.json");
+  if (!existsSync(registryPath)) {
+    return {
+      verdict: "fail",
+      variant,
+      className: "unclassified",
+      detail: `scope closure: no templates/${variant} and no docs/scope-closure.json declaration`,
+    };
+  }
+  let registry: ScopeClosureRegistry;
+  try {
+    registry = JSON.parse(readFileSync(registryPath, "utf8")) as ScopeClosureRegistry;
+  } catch (e) {
+    return {
+      verdict: "fail",
+      variant,
+      className: "invalid",
+      detail: `scope closure: docs/scope-closure.json unparsable (${(e as Error).message})`,
+    };
+  }
+  if (!registry || registry.version !== 1 || !Array.isArray(registry.exclusions)) {
+    return {
+      verdict: "fail",
+      variant,
+      className: "invalid",
+      detail: "scope closure: docs/scope-closure.json malformed (version 1 + exclusions[] required)",
+    };
+  }
+  const row = registry.exclusions.find((r) => r && r.project === project && (!r.variant || r.variant === variant));
+  if (!row) {
+    return {
+      verdict: "fail",
+      variant,
+      className: "unclassified",
+      detail: `scope closure: no templates/${variant} and no declared exclusion class for ${project}`,
+    };
+  }
+  if (!SCOPE_CLASSES.has(row.class)) {
+    return {
+      verdict: "fail",
+      variant,
+      className: String(row.class),
+      detail: `scope closure: declared class '${String(row.class)}' is not an allowed class (${[...SCOPE_CLASSES].join(", ")})`,
+    };
+  }
+  return {
+    verdict: "pass",
+    variant,
+    className: row.class,
+    detail: `scope closure: declared class ${row.class}${row.decision_ref ? ` (${row.decision_ref})` : ""}`,
+  };
+}
+
 function gitHead(repo: string): string {
   try {
     return execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -382,6 +588,29 @@ const { cmd, flags } = parseArgs(extracted.rest);
 const path = manifestPath(flags);
 
 switch (cmd) {
+  case "session-start": {
+    const run = one(flags, "run");
+    if (!run) die("session-start requires --run <id>");
+    const atRaw = one(flags, "at");
+    let startedAt: string;
+    if (atRaw) {
+      if (!Number.isFinite(Date.parse(atRaw))) die(`bad --at '${atRaw}' (expected ISO timestamp)`);
+      startedAt = new Date(atRaw).toISOString();
+    } else {
+      startedAt = new Date().toISOString();
+    }
+    mkdirSync(STATE_DIR, { recursive: true });
+    writeJsonAtomic(sessionStartPath(), {
+      run,
+      startedAt,
+      host: hostname(),
+      capturedAt: new Date().toISOString(),
+    });
+    // stdout is the machine-readable captured ISO so STEP 0 can pass it to stop-gate.
+    console.log(startedAt);
+    break;
+  }
+
   case "init": {
     const run = one(flags, "run");
     if (!run) die("init requires --run <id>");
@@ -397,10 +626,33 @@ switch (cmd) {
       }
       prerunHeads[r] = { branch, head: gitHead(r) };
     }
+    let started = new Date().toISOString();
+    let startedSource = "init";
+    if (existsSync(sessionStartPath())) {
+      try {
+        const ss = JSON.parse(readFileSync(sessionStartPath(), "utf8")) as {
+          run?: unknown;
+          startedAt?: unknown;
+        };
+        if (ss.run === run && typeof ss.startedAt === "string" && Number.isFinite(Date.parse(ss.startedAt))) {
+          started = new Date(ss.startedAt).toISOString();
+          startedSource = "session-start";
+        }
+      } catch {
+        if (flags["require-session-start"]) die("session-start.json is unparsable — re-run session-start");
+      }
+    }
+    if (flags["require-session-start"] && startedSource !== "session-start") {
+      die(
+        `init --require-session-start: no matching session-start capture for run '${run}' — ` +
+          `run 'session-start --run ${run}' first`,
+      );
+    }
     const m: Manifest = {
       ledgerVersion: 2,
       run,
-      started: new Date().toISOString(),
+      started,
+      startedSource,
       prerunHeads,
       mergedPRs: [],
       sanctionedRepairs: [],
@@ -409,6 +661,7 @@ switch (cmd) {
       steps: [],
       projectReviews: [],
       gateChecks: [],
+      scopeChecks: [],
       mergeIntents: [],
     };
     if (existsSync(path)) {
@@ -459,10 +712,169 @@ switch (cmd) {
     const status = one(flags, "status");
     if (!step || !status) die("step requires --step <NAME> --status <begin|complete|failed|skipped-budget>");
     if (!["begin", "complete", "failed", "skipped-budget"].includes(status)) die(`bad status '${status}'`);
-    m.steps.push({ step, status, at: new Date().toISOString(), reason: one(flags, "reason") ?? null });
+    const evidence = (flags.evidence ?? []).filter((e) => e.length > 0);
+    if (status === "complete") {
+      if (evidence.length === 0) {
+        die(
+          "step --status complete requires --evidence <path> [--evidence ...] — " +
+            "a step completes only after its evidence exists",
+        );
+      }
+      for (const e of evidence) {
+        const full = isAbsolute(e) ? e : resolve(process.cwd(), e);
+        if (!existsSync(full) || !statSync(full).isFile() || statSync(full).size === 0) {
+          die(`step ${step} evidence missing or empty: ${e}`);
+        }
+      }
+      const idx = COMPONENTS_BY_PROFILE.full.indexOf(step);
+      if (idx > 0) {
+        const prev = COMPONENTS_BY_PROFILE.full[idx - 1];
+        const prevTerminal =
+          m.steps.some(
+            (r) =>
+              (r as { step?: unknown }).step === prev &&
+              ["complete", "failed", "skipped-budget"].includes(String((r as { status?: unknown }).status)),
+          ) ||
+          m.skippedBudget.some(
+            (r) => (r as { step?: unknown }).step === prev && ((r as { project?: unknown }).project ?? null) === null,
+          );
+        if (!prevTerminal) {
+          die(`step ${step} cannot complete before preceding ${prev} is terminal (complete/failed/skipped-budget)`);
+        }
+      }
+      if (step === "STEP_C") {
+        const date = one(flags, "date") ?? todayLocal();
+        const report = resolve(process.cwd(), "docs", "reports", `${date}-project-review-daily.md`);
+        const named = evidence.some((e) => (isAbsolute(e) ? resolve(e) : resolve(process.cwd(), e)) === report);
+        if (!named) {
+          die(
+            `step STEP_C complete requires --evidence docs/reports/${date}-project-review-daily.md ` +
+              `(collect the reviews and write the report before completing the step)`,
+          );
+        }
+      }
+    }
+    const row: Record<string, unknown> = {
+      step,
+      status,
+      at: new Date().toISOString(),
+      reason: one(flags, "reason") ?? null,
+    };
+    if (evidence.length > 0) row.evidence = evidence;
+    m.steps.push(row);
     writeManifest(path, m);
     console.log(`✓ step ${step} → ${status}`);
     break;
+  }
+
+  case "carryover": {
+    const action = one(flags, "action") ?? "list";
+    const state = readCarryover();
+    if (action === "add") {
+      const kind = one(flags, "kind");
+      const subject = one(flags, "subject");
+      const reason = one(flags, "reason");
+      if (!kind || !subject || !reason) {
+        die("carryover --action add requires --kind <kind> --subject <text> --reason <text>");
+      }
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(kind)) die(`bad carryover --kind '${kind}'`);
+      const createdAt = new Date().toISOString();
+      const createdDate = one(flags, "date") ?? kstDate(createdAt);
+      assertDateShape(createdDate, "carryover --date");
+      const daysRaw = one(flags, "deadline-days") ?? "1";
+      const deadlineDays = Number(daysRaw);
+      if (!Number.isInteger(deadlineDays) || deadlineDays < 0 || deadlineDays > 60) {
+        die(`bad --deadline-days '${daysRaw}' (integer 0..60)`);
+      }
+      const dueDate = addDays(createdDate, deadlineDays);
+      const dateCompact = createdDate.replace(/-/g, "");
+      const seq = state.items.filter((it) => it.id.startsWith(`C-${dateCompact}-`)).length + 1;
+      const id = `C-${dateCompact}-${String(seq).padStart(2, "0")}`;
+      const order = state.items.reduce((mx, it) => Math.max(mx, Number(it.order) || 0), 0) + 1;
+      const item: CarryoverItem = {
+        id,
+        kind,
+        subject,
+        reason,
+        createdAt,
+        createdDate,
+        deadlineDays,
+        dueDate,
+        order,
+        status: "open",
+      };
+      state.items.push(item);
+      state.updatedAt = createdAt;
+      mkdirSync(STATE_DIR, { recursive: true });
+      writeJsonAtomic(carryoverPath(), state);
+      console.log(`✓ carryover added: ${id} (${kind}) due ${dueDate} (#${order})`);
+      break;
+    }
+    if (action === "done") {
+      const id = one(flags, "id");
+      if (!id) die("carryover --action done requires --id <id>");
+      const item = state.items.find((it) => it.id === id);
+      if (!item) die(`carryover item '${id}' not found`);
+      if (item.status !== "done") {
+        item.status = "done";
+        item.resolvedAt = new Date().toISOString();
+        item.resolvedRun = one(flags, "run") ?? null;
+        state.updatedAt = item.resolvedAt;
+        mkdirSync(STATE_DIR, { recursive: true });
+        writeJsonAtomic(carryoverPath(), state);
+      }
+      console.log(`✓ carryover resolved: ${id}`);
+      break;
+    }
+    if (action === "list") {
+      const asOfRaw = one(flags, "as-of") ?? kstDate();
+      assertDateShape(asOfRaw, "carryover --as-of");
+      const items = orderedCarryover(state.items, asOfRaw);
+      if (flags.json) {
+        console.log(
+          JSON.stringify({ version: state.version, updatedAt: state.updatedAt, asOf: asOfRaw, items }, null, 2),
+        );
+      } else {
+        if (items.length === 0) console.log("carryover: empty");
+        for (const it of items) {
+          console.log(
+            `#${it.order} [${it.status}${it.overdue ? ",overdue" : ""}] due=${it.dueDate} ` +
+              `${it.id} (${it.kind}) ${it.subject} — ${it.reason}`,
+          );
+        }
+      }
+      break;
+    }
+    die(`unknown carryover --action '${action}' (add|list|done)`);
+    break;
+  }
+
+  case "scope-check": {
+    const project = one(flags, "project");
+    if (!project) die("scope-check requires --project <name>");
+    if (!/^co-[a-z0-9-]{1,40}$/.test(project)) die(`bad project '${project}' (expected co-*)`);
+    const root = one(flags, "root") ? resolve(one(flags, "root")!) : resolve(import.meta.dir, "..");
+    const result = resolveScopeClosure(root, project);
+    const m = readManifest(path);
+    if (!Array.isArray(m.scopeChecks)) m.scopeChecks = [];
+    m.scopeChecks.push({
+      project,
+      variant: result.variant || null,
+      className: result.className,
+      verdict: result.verdict,
+      detail: result.detail,
+      at: new Date().toISOString(),
+    });
+    writeManifest(path, m);
+    if (result.verdict === "pass") {
+      console.log(`✓ scope-check ${project}: ${result.detail}`);
+      break;
+    }
+    console.error(`✗ scope-check ${project}: ${result.detail}`);
+    console.error(
+      `SKIP ${project} in STEP I and file a ticket (or declare an exclusion class in docs/scope-closure.json)`,
+    );
+    process.exit(1);
   }
 
   case "merge": {
@@ -682,6 +1094,20 @@ switch (cmd) {
         // project-to-findings index, so do not admit the project.
         verdict = "fail";
         detail = `review found (${detail}), but current unresolved Critical/High findings cannot be independently verified`;
+      }
+      if (verdict === "pass" && Array.isArray(m.scopeChecks)) {
+        const rows = m.scopeChecks.filter((r) => (r as { project?: unknown }).project === project) as Array<{
+          verdict?: unknown;
+          detail?: unknown;
+        }>;
+        const scope = rows[rows.length - 1];
+        if (!scope) {
+          verdict = "fail";
+          detail = "scope closure: no scope-check row for this project — run scope-check before gate-step-i";
+        } else if (scope.verdict !== "pass") {
+          verdict = "fail";
+          detail = `scope closure: ${String(scope.detail ?? "scope-check failed")}`;
+        }
       }
       m.gateChecks.push({
         gate: STEP_I_GATE,
@@ -947,5 +1373,7 @@ switch (cmd) {
   }
 
   default:
-    die(`unknown command '${cmd}' (init|step|merge|confirm-merge|skip|repair|review|gate-step-i|verify)`);
+    die(
+      `unknown command '${cmd}' (session-start|init|step|carryover|scope-check|merge|confirm-merge|skip|repair|review|gate-step-i|verify)`,
+    );
 }

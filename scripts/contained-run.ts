@@ -1,5 +1,10 @@
 #!/usr/bin/env bun
-// @version 1.3.1
+// @version 1.3.2
+// v1.3.2 (2026-12-18, T-20261218-007): Windows/POSIX correctness — await the
+//   scratch .gitconfig write; resolve node via Bun.which() and runtime dirs via
+//   path.dirname(); join PATH with path.delimiter and platform-appropriate system
+//   dirs; Windows timeout kills the process tree with taskkill /T /F (POSIX keeps
+//   process-group SIGKILL). Exported containedPath() is unit-pinned.
 // contained-run.ts — run project code without the runner's authority (meeting 2026-11-20, issue C)
 //
 // v1.3.1 (2026-12-01, T-20261201-007 — design docs/designs/2026-12-01-toolchain-upgrade-and-browser-consolidation-design.md):
@@ -73,7 +78,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
-import { join, posix as posixPath, resolve, win32 as win32Path } from "node:path";
+import { delimiter, dirname, join, posix as posixPath, resolve, win32 as win32Path } from "node:path";
 
 /**
  * Playwright's canonical machine-global default browser store per platform
@@ -92,6 +97,35 @@ export function defaultPlaywrightBrowsersPath(
     return win32Path.join(base, "ms-playwright");
   }
   return posixPath.join(home, ".cache", "ms-playwright");
+}
+
+/** Join deduplicated non-empty PATH entries with the platform delimiter (pure/testable). */
+export function containedPath(parts: Array<string | null | undefined>, sep: string = delimiter): string {
+  return [...new Set(parts.filter((p): p is string => typeof p === "string" && p.length > 0))].join(sep);
+}
+
+/** Resolve node's directory without a shell; Bun.which searches the inherited PATH. */
+export function resolveNodeDir(): string | undefined {
+  try {
+    const bin = Bun.which("node");
+    return bin ? dirname(bin) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Kill the child tree: POSIX process group on POSIX, `taskkill /T /F` on Windows. */
+function killProcessTree(pid: number): void {
+  try {
+    if (process.platform === "win32") {
+      const r = spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore" });
+      if (r.status !== 0) process.kill(pid, "SIGKILL");
+    } else {
+      process.kill(-pid, "SIGKILL");
+    }
+  } catch {
+    /* already gone */
+  }
 }
 
 function die(msg: string, code = 2): never {
@@ -165,25 +199,20 @@ async function main(): Promise<void> {
   // ── Environment allowlist (not bare env -i: bun needs PATH and HOME) ─────────
   const scratchHome = mkdtempSync(join(tmpdir(), "contained-home-"));
   const gitConfig = join(scratchHome, ".gitconfig");
-  Bun.write(gitConfig, "[user]\n\tname = contained-run\n\temail = contained-run@localhost\n");
+  await Bun.write(gitConfig, "[user]\n\tname = contained-run\n\temail = contained-run@localhost\n");
   // PATH: the standard system dirs plus ONLY the directory of the running runtime
   // and the directory of `node` resolved from the inherited PATH (v1.2.0,
   // U-20261128-001 — never assume node sits next to the runtime; never the full
   // inherited PATH).
-  const runtimeDir = process.execPath.slice(0, process.execPath.lastIndexOf("/")) || "/usr/bin";
-  let nodeDir: string | undefined;
-  try {
-    const probe = spawnSync("/bin/sh", ["-c", "command -v node"], { encoding: "utf8", timeout: 5000 });
-    const resolved = (probe.stdout ?? "").trim();
-    if (probe.status === 0 && resolved.includes("/")) {
-      nodeDir = resolved.slice(0, resolved.lastIndexOf("/")) || undefined;
-    }
-  } catch {
-    /* node unresolvable — the contained PATH simply omits it (pre-v1.2.0 shape) */
-  }
-  const pathParts = ["/usr/bin", "/bin", "/usr/sbin", "/sbin", runtimeDir, nodeDir];
+  const runtimeDir = dirname(process.execPath) || (process.platform === "win32" ? "" : "/usr/bin");
+  const nodeDir = resolveNodeDir();
+  const systemRoot = process.env.SystemRoot || process.env.SYSTEMROOT;
+  const pathParts =
+    process.platform === "win32"
+      ? [systemRoot ? join(systemRoot, "System32") : undefined, systemRoot, runtimeDir, nodeDir]
+      : ["/usr/bin", "/bin", "/usr/sbin", "/sbin", runtimeDir, nodeDir];
   const env: Record<string, string> = {
-    PATH: [...new Set(pathParts)].filter((p): p is string => typeof p === "string").join(":"),
+    PATH: containedPath(pathParts),
     HOME: scratchHome,
     TMPDIR: scratchHome,
     LANG: process.env.LANG ?? "en_US.UTF-8",
@@ -245,17 +274,13 @@ async function main(): Promise<void> {
     cwd: projectDir,
     env,
     stdio: "inherit",
-    detached: true, // own process group → the deadline kill reaches grandchildren
+    detached: process.platform !== "win32", // POSIX process group reaches grandchildren; Windows uses taskkill /T
   });
 
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
-    try {
-      if (child.pid) process.kill(-child.pid, "SIGKILL");
-    } catch {
-      /* already gone */
-    }
+    if (child.pid) killProcessTree(child.pid);
   }, timeoutSec * 1000);
 
   const exitCode: number = await new Promise((resolveExit) => {
