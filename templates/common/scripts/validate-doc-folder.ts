@@ -1,7 +1,10 @@
 #!/usr/bin/env bun
 /**
  * Validate docs/ folder structure compliance
- * @version 1.9.0
+ * @version 1.10.0
+ * v1.10.0 (2026-12-18, T-20261218-005): allowlist gains `scope-closure.json` —
+ *           the L0-only STEP I scope-closure registry consumed by
+ *           run-manifest.ts scope-check (docs/README.md §2 row is the contract).
  * v1.9.0 (2026-12-10, spec docs/designs/2026-12-10-actionlint-workflow-lint-design.md,
  *           PR-1): allowlist gains `workflow-lint-baseline.json` — the shrink-only
  *           actionlint baseline read by scripts/workflow-lint.ts (L0-only, never
@@ -113,6 +116,7 @@ const ALLOWED_ROOT_FILES: ReadonlySet<string> = new Set([
   "variant-benchmark-backlog.md",
   "fleet-membership.json",
   "skill-intent.json",
+  "scope-closure.json",
   "protected-paths.json",
   "expected-gate-failures.json",
   "runner-exec-allowlist.json",

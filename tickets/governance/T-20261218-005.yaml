@@ -13,13 +13,33 @@ description: >-
   mismatch to be skipped with a filed ticket. Fix: record an explicit exclusion
   class / disposition or promote templates/co-newbiz so STEP I can admit
   co-newbiz without per-run ambiguity.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-18T09:29:56.344+09:00'
 history:
   - at: '2026-12-18T09:29:56.344+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-18T21:42:29.283+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-18T21:42:29.313+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-18T21:46:30.305+09:00'
+    from: running
+    to: review
+  - at: '2026-12-18T21:46:30.334+09:00'
+    from: review
+    to: done
+result: >-
+  Added docs/scope-closure.json declaring co-newbiz as phase-a-prototype
+  (T-20261207-022) and run-manifest.ts 1.6.0 scope-check/scopeChecks gate;
+  co-newbiz no longer an unclassified scope mismatch in STEP I.
 error: null
 fingerprint: sha256:343a3bc8e49d0e620a5cdeedbce80e6b16f52f4ed384633676c24fc7d7c0a27a
+evidence:
+  - >-
+    PR #2635; bun test tests/unit/run-manifest-runner-v12.test.ts; fleet
+    scope-check smoke 16/16 pass (co-newbiz=phase-a-prototype); bun
+    scripts/audit.ts pass

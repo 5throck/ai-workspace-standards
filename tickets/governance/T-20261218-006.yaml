@@ -16,13 +16,36 @@ description: >-
   next run, a session-start clock capture, and a step-completion order check.
   Prompt changes require the prompts.manifest.json hash + snapshot update in the
   same governance change set.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-18T09:29:58.188+09:00'
 history:
   - at: '2026-12-18T09:29:58.188+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-18T21:42:29.338+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-18T21:42:29.365+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-18T21:46:30.360+09:00'
+    from: running
+    to: review
+  - at: '2026-12-18T21:46:30.387+09:00'
+    from: review
+    to: done
+result: >-
+  Runner prompt v12 + run-manifest.ts 1.6.0 implement session-start clock
+  capture (init --require-session-start), persisted runner-carryover.json
+  (add/list/done mechanical dueDate/sequence/overdue), and evidence-gated step
+  completion (non-empty --evidence, terminal prior component, STEP_C daily
+  review report evidence); prompt snapshot and prompts.manifest.json hash
+  updated together.
 error: null
 fingerprint: sha256:91bb186d103a6513e51f033e9c9d41e605c24fe2b11e12035b19d058d812a758
+evidence:
+  - >-
+    PR #2635; orca-runner-v12.snapshot.txt sha256
+    dae3365881200f633c5487fc96cd342e763da288468a91123fe9c08fd1cadfda; bun test
+    tests/unit/run-manifest-runner-v12.test.ts; prompt integrity tests pass

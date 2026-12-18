@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0 (T-20261218-007: cross-platform PATH delimiter/node resolution helpers)
 // contained-run-env.test.ts — U-20261128-001: the env allowlist forwards
 // PLAYWRIGHT_BROWSERS_PATH when the caller sets it (v1.2.0 pass-through, like
 // BUN_INSTALL_CACHE_DIR), and the contained PATH carries the directory of the
@@ -23,9 +23,9 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 
-import { defaultPlaywrightBrowsersPath } from '../../scripts/contained-run.ts';
+import { containedPath, defaultPlaywrightBrowsersPath, resolveNodeDir } from '../../scripts/contained-run.ts';
 import { gitCleanEnv } from '../../scripts/lib/git-env.ts';
 import { assertCallerEnvSafeForGitFixtures, assertFixtureGitIdentity } from '../helpers/fixture-git.ts';
 
@@ -58,11 +58,9 @@ function run(dir: string, extraEnv: Record<string, string>): { exit: number; env
   return { exit: r.status ?? -1, env: JSON.parse(line!.slice('ENVJSON:'.length)) };
 }
 
-function resolveNodeDir(): string | null {
-  const probe = spawnSync('/bin/sh', ['-c', 'command -v node'], { encoding: 'utf-8' });
-  const resolved = (probe.stdout ?? '').trim();
-  if (probe.status !== 0 || !resolved.includes('/')) return null;
-  return resolved.slice(0, resolved.lastIndexOf('/')) || null;
+function resolveNodeDirForTest(): string | null {
+  const p = Bun.which('node');
+  return p ? dirname(p) : null;
 }
 
 afterAll(() => {
@@ -106,7 +104,7 @@ describe('contained-run — env allowlist (U-20261128-001)', () => {
   });
 
   test('the contained PATH carries the node dir resolved from the inherited PATH', () => {
-    const nodeDir = resolveNodeDir();
+    const nodeDir = resolveNodeDirForTest();
     if (!nodeDir) {
       console.log('skip: node not resolvable in the test environment');
       return;
@@ -114,7 +112,7 @@ describe('contained-run — env allowlist (U-20261128-001)', () => {
     const dir = project();
     const { exit, env } = run(dir, {});
     expect(exit).toBe(0);
-    const parts = (env.path ?? '').split(':');
+    const parts = (env.path ?? '').split(delimiter);
     expect(parts).toContain(nodeDir);
   });
 
@@ -142,5 +140,18 @@ describe('contained-run — credential deny-list is unchanged alongside the new 
     expect(env.npm).toBeNull();
     // The one sanctioned pass-through still works next to the denied set.
     expect(env.pw).toBe('/tmp/contained-run-env-test-browsers');
+  });
+});
+
+describe('contained-run — cross-platform helpers (T-20261218-007)', () => {
+  test('containedPath dedupes and joins with the platform delimiter', () => {
+    expect(containedPath(['/a', undefined, '/a', '/b'], ':')).toBe('/a:/b');
+    expect(containedPath(['C:\\a', '', 'C:\\b'], ';')).toBe('C:\\a;C:\\b');
+    expect(containedPath([null, undefined])).toBe('');
+  });
+
+  test('resolveNodeDir uses the resolvable node binary directory', () => {
+    const expected = Bun.which('node') ? dirname(Bun.which('node')!) : undefined;
+    expect(resolveNodeDir()).toBe(expected);
   });
 });

@@ -62,7 +62,10 @@ DEC-20261107-01), the adjudicated skill-intent registry
 `scripts/skill-graph-fleet-report.ts` classifyConvergence, design
 2026-11-26-skill-drift-structural-fixes §4.3), the unified-runner protected-path SSOT
 (`protected-paths.json` — L0-only registry, merge-predicate floor,
-ADR-0105), the unified runner's sanctioned-repairs list
+ADR-0105), the STEP I scope-closure registry (`scope-closure.json` —
+L0-only declared exclusion classes for template-less fleet projects such as
+co-newbiz `phase-a-prototype`, consumed by `scripts/run-manifest.ts
+scope-check`, T-20261218-005), the unified runner's sanctioned-repairs list
 (`expected-gate-failures.json` — L0-only registry, ADR-0105), the unified
 runner's execution-surface allowlist (`runner-exec-allowlist.json` — L0-only
 registry consumed by `scripts/verify-prompt-integrity.ts --exec-closure`,
