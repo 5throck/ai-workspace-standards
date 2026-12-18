@@ -7,7 +7,7 @@
  * ADR-0105 Decision 2). The guard must evaluate against the SSOT through
  * merge-gate.ts's matcher, and must fail closed (exit 2) when it cannot.
  *
- * @version 1.0.0
+ * @version 1.1.0
  */
 import { describe, test, expect, afterAll } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
@@ -48,6 +48,11 @@ describe("findProtectedHits — SSOT globs (the PR #2578 defect class)", () => {
 
   test("scripts/dev-sync.ts is protected as an exact path", () => {
     expect(globsFor("scripts/dev-sync.ts")).toBe("scripts/dev-sync.ts");
+  });
+
+  test("the merge predicate and its CI guard protect themselves (T-20261218-001)", () => {
+    expect(globsFor("scripts/merge-gate.ts")).toBe("scripts/merge-gate.ts");
+    expect(globsFor("scripts/check-protected-paths.ts")).toBe("scripts/check-protected-paths.ts");
   });
 
   test("Projects/*/external-deps.json covers a single fleet member", () => {

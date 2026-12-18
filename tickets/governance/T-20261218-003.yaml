@@ -16,13 +16,33 @@ description: >-
   templates/co-work/variant.json skills[] omits the on-disk project-review
   override listed in skills/SKILLS.md:15 and AGENTS.md:312. Fix variant.json
   manifests or extend the validator scan.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-18T03:17:03.101+09:00'
 history:
   - at: '2026-12-18T03:17:03.101+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-18T12:41:50.096+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-18T12:41:50.122+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-18T12:41:50.148+09:00'
+    from: running
+    to: review
+  - at: '2026-12-18T12:41:50.304+09:00'
+    from: review
+    to: done
+result: >-
+  co-work variant.json declares project-review (7 variant skills) and all 14
+  registered scripts with humanize serve.ts external spawn target; co-develop
+  gains script_manifest.local and audit-variant.ts 1.0.1 cwd anchoring;
+  lifecycle-sync-audit.ts 1.27.2 resolves nested Check V paths.
 error: null
 fingerprint: sha256:ea8b0928e4fcc4882ce5b8d6ee1829388d53c54134a3c00222b8a41c15581c11
+evidence:
+  - >-
+    PR #2631 merged (d357cfd78); validate-variant-claims co-work/co-develop
+    PASS; lifecycle-sync-audit pass; bun scripts/audit.ts pass

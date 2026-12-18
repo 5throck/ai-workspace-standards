@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 // Variant-specific audit hook for co-develop.
 // Invoked by core scripts/audit.ts (§27 pluggable variant audit hook, ADR-0044).
 // Spec: docs/designs/2026-10-31-variant-asset-adoption-design.md (§3a).
@@ -18,7 +18,15 @@
 // tracked file carries a machine-local absolute path, so a re-bake can never
 // be committed; machine-local values belong in untracked *.local.json files.
 import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execSync, execFileSync } from 'node:child_process';
+
+// The hook is spawned from the workspace root by audit.ts's section-28 sweep,
+// while in a scaffolded project it runs with cwd = project root. Anchor cwd to
+// this script's parent directory (the project/template root) so git ls-files
+// and the scripts/validate-ci-bun-pins.ts spawn target the same tree either way.
+process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
 
 const RED = '\x1b[31m';
 const YELLOW = '\x1b[33m';

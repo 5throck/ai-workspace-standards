@@ -109,6 +109,20 @@
       }
     ]
   },
+  "script_manifest": {
+    "local": [
+      {
+        "name": "audit-variant",
+        "path": "scripts/audit-variant.ts",
+        "status": "active"
+      },
+      {
+        "name": "validate-ci-bun-pins",
+        "path": "scripts/validate-ci-bun-pins.ts",
+        "status": "active"
+      }
+    ]
+  },
   "agent_manifest": {
     "variant_agents_dir": "agents",
     "pipeline_order": [

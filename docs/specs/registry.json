@@ -5594,6 +5594,26 @@
       "review_notes": "Backport gtm-strategy + site-selection + investment-feasibility-review 2.3.0 + strategy-analyst 1.4.0 from Projects/co-consult; registries/lifecycle/mirrors/graphs converged"
     },
     {
+      "id": "2026-12-18-co-work-rhwp-windows-paths-backport-design",
+      "title": "co work rhwp windows paths backport design",
+      "file": "docs/designs/2026-12-18-co-work-rhwp-windows-paths-backport-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-18",
+      "last_updated": "2026-12-18",
+      "review_notes": "Port co-work scripts/hwp/lib/paths.ts v1.0.1 (Windows rhwp.exe) into templates/co-work; template 0.35.1"
+    },
+    {
+      "id": "2026-12-18-fleet-upgrade-wave-design",
+      "title": "fleet upgrade wave design",
+      "file": "docs/designs/2026-12-18-fleet-upgrade-wave-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-18",
+      "last_updated": "2026-12-18",
+      "review_notes": "Template 0.35.1 canary + full fleet upgrade wave; U-20261218-002 resolved; T-20261218-008 readiness reports recorded; private-repo billing-wall merges documented"
+    },
+    {
       "id": "2026-12-18-k-krx-basdd-documentation-design",
       "title": "k krx basdd documentation design",
       "file": "docs/designs/2026-12-18-k-krx-basdd-documentation-design.md",
@@ -5602,6 +5622,16 @@
       "created": "2026-12-17",
       "last_updated": "2026-12-17",
       "review_notes": "U-20261218-001; skill 1.0.4 mirrors byte-identical; validate-templates/audit green"
+    },
+    {
+      "id": "2026-12-18-ticket-batch-and-fleet-backport-design",
+      "title": "ticket batch and fleet backport design",
+      "file": "docs/designs/2026-12-18-ticket-batch-and-fleet-backport-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-18",
+      "last_updated": "2026-12-18",
+      "review_notes": "T-20261218-001..004 + U-20261218-002 fixes; fleet backport verdict; template 0.35.0 release cut"
     },
     {
       "id": "co-hr-variant-promotion-design",

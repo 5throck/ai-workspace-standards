@@ -1,4 +1,12 @@
-// @version 1.67.1
+// @version 1.67.2
+// v1.67.2 (2026-12-18, U-20261218-002 — upstream co-work): a first /sync from
+//          main/master creates its pr/<timestamp>-<slug> branch at step 5, AFTER
+//          step 2 writes the memory session block. The block marker therefore
+//          carried branch=main while the PR head ref was pr/..., so merge-gate's
+//          append-only carve-out refused the pipeline's own block with
+//          marker_mismatch/foreign_session_marker. The planned PR branch name is
+//          now resolved before step 2 and shared with step 5, so the marker
+//          matches the PR head branch.
 // v1.67.1 (2026-12-14, U-20261214-002): the memory session marker never carries
 //          `branch=HEAD`. On a detached checkout `rev-parse --abbrev-ref HEAD`
 //          prints the literal string "HEAD", which used to become the marker key
@@ -1610,6 +1618,22 @@ skill-session-review.ts (WARN only on malformed entries).
 -->
 `;
 
+// Planned PR branch name — shared by step 2's session-block marker and step 5's
+// branch creation. On main/master the branch does not exist yet at step 2; the
+// marker must still name the FINAL PR head branch (U-20261218-002).
+function computePrBranchName(subject: string, now: Date = new Date()): string {
+  let slug = subject
+    .replace(/[^a-z0-9]/gi, "-")
+    .replace(/-+/g, "-")
+    .toLowerCase()
+    .replace(/-$/, "");
+  slug = slug.substring(0, Math.min(40, slug.length));
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  const timestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  return `pr/${timestamp}-${slug}`;
+}
+let plannedPrBranch: string | null = null;
+
 // B2 (dev-sync 1.50.0, design docs/designs/2026-11-17-root-machinery-batch-design.md §2.2,
 // owner default O-4): session-block identity = ONE block per branch per day, carried by an
 // explicit marker comment. The branch is resolved here (same symbolic-ref → rev-parse
@@ -1643,6 +1667,13 @@ if (sessionBranch === "HEAD" || sessionBranch === "") {
     console.error(`[dev-sync] Error: ${err}`);
     sessionBranch = "";
   }
+}
+// When the sync starts on main/master, step 5 will create a pr/* branch. Name
+// the session marker for that planned branch so the merge-gate append-only
+// carve-out matches the PR head ref (U-20261218-002).
+if (sessionBranch === "main" || sessionBranch === "master") {
+  plannedPrBranch = computePrBranchName(msg);
+  sessionBranch = plannedPrBranch;
 }
 const sessionMarkerLine = sessionBranch ? `<!-- dev-sync:session branch=${sessionBranch} -->` : "";
 
@@ -3671,19 +3702,9 @@ try {
 
 let branch = currentBranch;
 if (currentBranch === "main" || currentBranch === "master") {
-  let slug = msg
-    .replace(/[^a-z0-9]/gi, "-")
-    .replace(/-+/g, "-")
-    .toLowerCase()
-    .replace(/-$/, "");
-  slug = slug.substring(0, Math.min(40, slug.length));
-
-  // yyyyMMdd-HHmmss
-  const pad = (n: number) => n.toString().padStart(2, "0");
-  const d = new Date();
-  const timestamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-
-  branch = `pr/${timestamp}-${slug}`;
+  // Reuse the branch name resolved before step 2 so the session marker and the
+  // PR head ref are the same branch (U-20261218-002).
+  branch = plannedPrBranch ?? computePrBranchName(msg);
   // Fail-closed branch gate (T-20260912-007): every command here runs under
   // .nothrow(), so failures surface ONLY via .exitCode — the old try/catch was
   // dead code, and a refused checkout (e.g. "local changes would be overwritten")

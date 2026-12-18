@@ -4,7 +4,7 @@
  * severity/dedup behavior, and the deterministic render/write contract
  * (spec docs/designs/2026-12-14-version-manifest-determinism-design.md).
  *
- * @version 1.1.0
+ * @version 1.2.0
  */
 import { afterAll, describe, test, expect } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
@@ -16,6 +16,7 @@ import {
     detectDrift,
     deriveSkillsPlatform,
     deriveCommandPlatform,
+    extractScriptVersion,
     countGeneratedStamps,
     renderManifest,
     writeManifest,
@@ -340,5 +341,31 @@ describe('single Generated stamp invariant on regeneration (T-20261201-002)', ()
         expect(second).toBe(first);
         expect(readFileSync(manifestFile, 'utf-8')).toBe(bytesAfterFirst);
         expect(statSync(manifestFile).mtime.getTime()).toBe(mtimeBefore);
+    });
+});
+
+describe('platform parity counts and header-first script versions (T-20261218-002)', () => {
+    test('workspace skills count their four mirrors in the all-mirrors parity numerator', () => {
+        const rendered = renderManifest({
+            agents: [],
+            skills: [
+                { name: 'mirrored', version: '1.0.0', status: 'active', location: 'skills/mirrored/SKILL.md', platform: 'workspace', triggers: ['x'], owner: 'pm', mirrors: { claude: true, gemini: true, agents: true, codex: true } },
+                { name: 'claude-only', version: '1.0.0', status: 'active', location: 'skills/claude-only/SKILL.md', platform: 'workspace', triggers: ['y'], owner: 'pm', mirrors: { claude: true, gemini: false, agents: false, codex: false } },
+                { name: 'common-exempt', version: '1.0.0', status: 'active', location: 'templates/common/skills/common-exempt/SKILL.md', platform: 'common', triggers: ['z'], owner: 'pm' },
+            ],
+            scripts: [],
+            commands: [
+                { name: 'sync', file: '.claude/commands/sync.md', platform: 'all', skill_integration: 'sync' },
+            ],
+            driftIssues: [],
+        });
+        expect(rendered).toContain('**Commands with parity (gemini mirror)**: 1 / 1');
+        expect(rendered).toContain('**Skills in all four mirrors**: 1 / 2');
+        expect(rendered).toContain('**Skills in claude+gemini only (both)**: 0 / 2');
+    });
+
+    test('extractScriptVersion reads the header first (detect-backport mid-file marker class)', () => {
+        const content = `#!/usr/bin/env bun\n/**\n * detect-backport.ts\n * @version 1.0.1\n *\n * @version 1.0.0\n */\n`;
+        expect(extractScriptVersion(content)).toBe('1.0.1');
     });
 });

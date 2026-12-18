@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Pinned-binary path resolution for the HWP adapter.
- * @version 1.0.0
+ * @version 1.0.1
  *
  * Design: docs/designs/2026-11-07-kordoc-rhwp-adoption-hwp-domain-design.md
  * - D2: pins come from the materialized installs (external/kordoc, external/rhwp);
@@ -22,7 +22,12 @@ export const PROJECT_ROOT = dirname(dirname(dirname(dirname(import.meta.path))))
 
 export const EXTERNAL_DEPS_JSON = join(PROJECT_ROOT, "external-deps.json");
 export const KORDOC_BIN = join(PROJECT_ROOT, "external", "kordoc", "node_modules", ".bin", "kordoc");
-export const RHWP_BIN = join(PROJECT_ROOT, "external", "rhwp", "rhwp");
+export const RHWP_BIN = join(
+  PROJECT_ROOT,
+  "external",
+  "rhwp",
+  process.platform === "win32" ? "rhwp.exe" : "rhwp",
+);
 
 /**
  * Commands this adapter must NEVER invoke (design D4).

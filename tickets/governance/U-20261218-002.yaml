@@ -1,0 +1,89 @@
+schemaVersion: 1
+id: U-20261218-002
+kind: manual
+title: Upstream request from co-work
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-18T11:43:10.970+09:00'
+history:
+  - at: '2026-12-18T11:43:10.970+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-18T12:10:32.771+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-18T13:40:26.583+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-18T13:40:26.583+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed in dev-sync 1.67.2 / template 0.35.0: the memory session-block marker
+  now names the planned pr/<timestamp>-<slug> branch when a sync starts on
+  main/master (resolved before step 2 and shared with step 5), so merge-gate's
+  append-only carve-out accepts first-sync PRs. Delivered to co-work in upgrade
+  PR #115 (template 0.35.1).
+error: null
+fingerprint: sha256:b6ce1a87f9953b6370b50bb698ae73009cc66d338fd35750d471361c6ee4635c
+upstream:
+  project: co-work
+  variant: co-work
+  template_version: 0.34.0
+  source: project/co-work
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    Every PR produced by the sync pipeline is refused by the merge gate and can
+    only be merged by a human. dev-sync always adds the daily memory log
+    (memory/YYYY-MM-DD.md) to the commit, and the gate treats memory/** as a
+    protected path. Its detail reports memory_append_refused:marker_mismatch and
+    memory_additive_refused:foreign_session_marker, so the append-only carve-out
+    does not apply even though the only memory change is the pipeline's own
+    session block. Expected: a PR whose only protected-path change is the
+    pipeline-generated, append-only memory session block (written under the same
+    branch marker) should pass the gate, or the gate should state which marker
+    mismatch blocks it. Observed on five consecutive sync PRs in one day; each
+    needed a manual merge.
+  affected_paths:
+    - scripts/merge-gate.ts
+    - scripts/dev-sync.ts
+    - memory/2026-12-18.md
+  identity_source: cwd
+  repro: >-
+    1. Change any tracked doc and run the sync pipeline, which appends a session
+    block to memory/YYYY-MM-DD.md and opens a PR. 2. Run bun
+    scripts/merge-gate.ts --repo OWNER/REPO --pr N --json
+    --account-scope-confirmed --secrets-scan --wall-count 1 --cap 16. 3. The
+    verdict refuses the merge with memory_append_refused:marker_mismatch /
+    memory_additive_refused:foreign_session_marker. A second sync on the same
+    branch (re-run) also rewrites the session block, which may be what changes
+    the marker.
+  triage: ready
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - 'path_not_template_managed: memory/2026-12-18.md'
+    - info:in_last_delivery scripts/merge-gate.ts=true
+    - info:in_last_delivery scripts/dev-sync.ts=true
+    - info:in_last_delivery memory/2026-12-18.md=false
+  dedupe_key: 1b26ca99ad46decbcd447eaa6deeaddd4d2e26ef8ec6f6f4abdbe5fcb94c6cca
+  duplicates:
+    - project: co-work
+      at: '2026-12-18T11:43:10.970+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2631
+    template_version: 0.35.0
+    summary: >-
+      Fixed in dev-sync 1.67.2 / template 0.35.0: the memory session-block
+      marker now names the planned pr/<timestamp>-<slug> branch when a sync
+      starts on main/master (resolved before step 2 and shared with step 5), so
+      merge-gate's append-only carve-out accepts first-sync PRs. Delivered to
+      co-work in upgrade PR #115 (template 0.35.1).
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2631

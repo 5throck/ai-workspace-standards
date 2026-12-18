@@ -1,4 +1,5 @@
-// @version 1.15.0
+// @version 1.16.0
+// v1.16.0 (2026-12-18, T-20261218-002): platform parity counts report the real tree — Gemini command parity probes `.gemini/commands/<name>.toml` (was `.md`, structurally 0/7), the skills parity numerator counts workspace skills whose four mirrors exist (46/47 instead of 0/47), and script versions use the shared header-first extractor (detect-backport.ts reads 1.0.1, not the mid-file 1.0.0).
 // v1.15.0 (2026-12-14 — spec docs/designs/2026-12-14-version-manifest-determinism-design.md):
 //          deterministic manifest content. renderManifest() no longer interpolates
 //          `new Date().toISOString()` into the `**Generated**:` header line; it emits
@@ -168,6 +169,7 @@ import { builtinModules } from "node:module";
 import { $ } from "bun";
 import { loadYamlSubset as yamlLoad } from "./helpers/pm-md-parser.ts";
 import { gitCleanEnv, gitCleanEnvForShell } from "./lib/git-env.ts";
+import { extractScriptVersionFromContent } from "./helpers/upgrade-versions.ts";
 
 const MANIFEST_PATH = path.join("docs", "VERSION_MANIFEST.md");
 const MANIFEST_VERSION = "1.0";
@@ -252,6 +254,8 @@ export interface SkillInfo {
   owner: string;
   status?: string;
   parseError?: string;
+  /** Raw four-mirror presence; kept alongside the display-oriented `platform` so parity counts see workspace skills too. */
+  mirrors?: { claude: boolean; gemini: boolean; agents: boolean; codex: boolean };
 }
 
 export interface ScriptInfo {
@@ -374,17 +378,8 @@ export function parseSkillFrontmatter(content: string): {
   };
 }
 
-function extractScriptVersion(content: string): string {
-  // Match single-line comment style: // @version X.Y.Z
-  const singleLineMatch = /^\/\/ @version\s*([\d.]+)$/m.exec(content);
-  if (singleLineMatch) return singleLineMatch[1].trim();
-  // Match JSDoc style:  * @version X.Y.Z
-  const jsdocMatch = /^\s*\*\s*@version\s+([\d.]+)/m.exec(content);
-  if (jsdocMatch) return jsdocMatch[1].trim();
-  // Match inline block comments and same-line metadata containing @version.
-  const inlineMatch = /@version\s+([\d.]+)/m.exec(content);
-  if (inlineMatch) return inlineMatch[1].trim();
-  return "N/A";
+export function extractScriptVersion(content: string): string {
+  return extractScriptVersionFromContent(content) || "N/A";
 }
 
 /**
@@ -660,6 +655,7 @@ async function collectSkills(): Promise<SkillInfo[]> {
         owner: owner || "N/A",
         status,
         parseError,
+        mirrors,
       });
     }
   }
@@ -720,7 +716,7 @@ async function collectCommands(): Promise<CommandInfo[]> {
     const filePath = path.join(commandsDir, file);
     if (!keep(filePath)) continue;
     const content = fs.readFileSync(filePath, "utf-8");
-    const geminiCmd = path.join(".gemini", "commands", file);
+    const geminiCmd = path.join(".gemini", "commands", file.replace(/\.md$/, ".toml"));
     const hasGemini = fs.existsSync(geminiCmd) && keepGemini(geminiCmd);
     // Codex consumes .claude/commands as .codex/prompts (ADR-0077 D4 mapping)
     const codexPrompt = path.join(".codex", "prompts", file);
@@ -1048,6 +1044,7 @@ ${GENERATED_STAMP_LINE}
     markdown += `| ${cmd.name} | ${normalizePath(cmd.file)} | ${cmd.platform} | ${cmd.skill_integration} |\n`;
   }
 
+  const paritySkills = skills.filter((s) => s.platform !== "common");
   markdown += `
 ---
 
@@ -1057,8 +1054,8 @@ ${GENERATED_STAMP_LINE}
 
 - **Commands with parity (gemini mirror)**: ${commands.filter((c) => c.platform === "both" || c.platform === "all").length} / ${commands.length}
 - **Commands with codex prompts mapping**: ${commands.filter((c) => c.platform === "all").length} / ${commands.length}
-- **Skills in all four mirrors**: ${skills.filter((s) => s.platform === "all").length} / ${skills.filter((s) => s.platform !== "common").length}
-- **Skills in claude+gemini only (both)**: ${skills.filter((s) => s.platform === "both").length} / ${skills.filter((s) => s.platform !== "common").length} (common-template skills are parity-exempt)
+- **Skills in all four mirrors**: ${paritySkills.filter((s) => (s.mirrors ? s.mirrors.claude && s.mirrors.gemini && s.mirrors.agents && s.mirrors.codex : s.platform === "all")).length} / ${paritySkills.length}
+- **Skills in claude+gemini only (both)**: ${paritySkills.filter((s) => (s.mirrors ? s.mirrors.claude && s.mirrors.gemini && !s.mirrors.agents && !s.mirrors.codex : s.platform === "both")).length} / ${paritySkills.length} (common-template skills are parity-exempt)
 
 ---
 
