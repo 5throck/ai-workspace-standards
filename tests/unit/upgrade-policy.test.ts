@@ -166,6 +166,40 @@ describe('upgrade-policy resolveClaim — dedicated passes keep their paths', ()
   });
 });
 
+// ── services/** — the ARTEX consumer starter is PROJECT_STATE (design
+//    docs/designs/2026-12-13-co-security-artex-template-seed-design.md §5.3): the
+//    scaffold copies the starter, the project owns the deployment after creation, and
+//    an upgrade never seeds, overwrites or backports a services/** file. The claim
+//    sits beside the procedures/region-profiles seed branches, ABOVE the generic
+//    top-dir fall-through, so every rel under services/ resolves to PROJECT_STATE —
+//    including the nested .env.sample, which must NOT inherit the root ENV_SAMPLE SYNC.
+describe('upgrade-policy resolveClaim — services/** is project-owned (ARTEX starter)', () => {
+  const V = 'co-security';
+
+  test('compose, adapter, .env.sample and nested test resolve PROJECT_STATE (AC-6)', () => {
+    for (const rel of [
+      'services/assessment-service/docker-compose.yml',
+      'services/assessment-service/src/services/artex-client.ts',
+      'services/assessment-service/.env.sample',
+      'services/assessment-service/test/starter.test.ts',
+    ]) {
+      expect(resolveClaim(rel, V)).toEqual({ policy: 'PROJECT_STATE', pass: '(project-owned service skeleton)' });
+    }
+    // A nested .env.sample must not be swallowed by the root ENV_SAMPLE SYNC claim.
+    expect(resolveClaim('services/assessment-service/.env.sample', V).pass)
+      .not.toBe('ENV_SAMPLE SYNC');
+  });
+
+  test('PROJECT_STATE is not a delivery policy (out of the coverage/placeholder gates)', () => {
+    expect(isDeliveryPolicy(resolveClaim('services/assessment-service/docker-compose.yml', V).policy)).toBe(false);
+  });
+
+  test('regression: the ROOT .env.sample still resolves SYNC / ENV_SAMPLE SYNC', () => {
+    expect(resolveClaim('.env.sample', V)).toEqual({ policy: 'SYNC', pass: 'ENV_SAMPLE SYNC' });
+    expect(resolveClaim('.env.sample', VARIANT)).toEqual({ policy: 'SYNC', pass: 'ENV_SAMPLE SYNC' });
+  });
+});
+
 // ── T-20260924-011 claim-contract pins (spec 2026-09-25-codex-merge-claim-routing-design D4 row 3) ──
 // These pass on the unmodified claim table by design: they pin the contract the
 // VARIANT ASSET DIRS pass filter (upgrade-project.ts) relies on, not a regression.

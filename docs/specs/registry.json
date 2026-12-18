@@ -5392,10 +5392,11 @@
       "id": "2026-12-13-co-security-artex-template-seed-design",
       "title": "co security artex template seed design",
       "file": "docs/designs/2026-12-13-co-security-artex-template-seed-design.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "architect",
       "created": "2026-12-13",
-      "last_updated": "2026-12-13"
+      "last_updated": "2026-12-18",
+      "review_notes": "DEC-20261213-02 — the implementation row the decision record authorizes (PM execution plan Row 1, 2026-12-18); PR number assigned at the /sync row"
     },
     {
       "id": "2026-12-14-context-current-state-rule-design",

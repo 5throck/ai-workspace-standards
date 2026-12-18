@@ -342,7 +342,7 @@ import { pruneUnselectedProfiles } from "./lib/platform-prune.ts";
 import { addTrailJson, addTrailToml, addTrailZcodeJson } from "./helpers/trail-mcp.ts";
 import { appendRegistryRows } from "./helpers/registry-append.ts";
 import { runGovernancePrecheck } from "./helpers/validate-output.ts";
-import { fetchProjectExternalDeps } from "./lib/external-deps.ts";
+import { fetchProjectExternalDeps, formatInstalledRef } from "./lib/external-deps.ts";
 
 // ── Argument parsing ───────────────────────────────────────────────────────────
 let projectName = "";
@@ -2334,7 +2334,10 @@ try {
   } else {
     for (const dep of fetchResult.results) {
       if (dep.ok) {
-        console.log(`  ✅ ${dep.id}: ${dep.status} at ${dep.commit?.slice(0, 12) ?? "<unknown commit>"}`);
+        // AC-18 (design 2026-12-13-co-security-artex-template-seed-design §5.4): an image
+        // install resolves a digest, not a commit — the success line must print the
+        // recorded digest, never "<unknown commit>", for a successful pull.
+        console.log(`  ✅ ${dep.id}: ${dep.status} at ${formatInstalledRef(dep)}`);
       } else if (dep.status === "skipped") {
         // v1.44.0 — E5 (external-deps standard §5.4): the pre-install gate
         // (license policy + external/<id> convention) refused the entry; a

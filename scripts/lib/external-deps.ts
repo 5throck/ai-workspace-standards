@@ -1,4 +1,5 @@
-// @version 1.7.0
+// @version 1.8.0
+// v1.8.0 (2026-12-13, design docs/designs/2026-12-13-co-security-artex-template-seed-design.md §5.4, AC-18): formatInstalledRef() — the report-ref half of the scaffold's post-install success line; an image install resolves a RepoDigest, not a commit, so the digest prints instead of "<unknown commit>" (new-project.ts §7.9 consumes it). No parse/verify/install behavior change.
 // v1.7.0 (2026-12-06, image type — spec docs/designs/2026-12-06-external-deps-image-type-design.md, DEC-20261206-02): ExternalDepEntry is a git-or-image union; image parse/validation, docker pull + digest writeback, image pin probe, verify V12, and the review-standalone AGPL/GPL carve-out for image entries.
 // v1.6.0 (2026-11-29, U-20261129-006 — upstream request from co-newbiz,
 //          independently reproduced on a local fixture repo): fix the
@@ -1715,6 +1716,20 @@ export interface FetchDepResult {
   /** Image entries: resolved digest (advisory tripwire). */
   digest?: string;
   error?: string;
+}
+
+/**
+ * The `at <ref>` half of the scaffold's post-install success line (new-project.ts §7.9).
+ * A git install resolves a commit; an image install resolves a RepoDigest — an image
+ * result carries ONLY `digest`, so reading `commit` alone printed `<unknown commit>` for a
+ * successful pull while the digest was written correctly (design
+ * docs/designs/2026-12-13-co-security-artex-template-seed-design.md §5.4, AC-18). Digest
+ * wins when present, else the truncated commit, else the honest fallback.
+ */
+export function formatInstalledRef(dep: { commit?: string; digest?: string }): string {
+  if (dep.digest) return dep.digest;
+  if (dep.commit) return dep.commit.slice(0, 12);
+  return "<unknown commit>";
 }
 
 export interface FetchProjectResult {

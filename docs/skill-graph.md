@@ -535,6 +535,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `dec:DEC-20261209-01` | decision | `common/decision-record` | — | — |
 | `dec:DEC-20261209-02` | decision | `common/decision-record` | — | — |
 | `dec:DEC-20261210-01` | decision | `common/decision-record` | — | — |
+| `dec:DEC-20261213-02` | decision | `common/decision-record` | — | — |
 | `dec:DEC-20261214-01` | decision | `common/decision-record` | — | dec:DEC-20261209-02 |
 | `dec:DEC-20261215-01` | decision | `common/decision-record` | — | — |
 | `dec:DEC-20261215-02` | decision | `common/decision-record` | — | — |

@@ -1,0 +1,190 @@
+# ARTEX v0.7.1 sidecar stack — TEMPLATE STARTER (scaffold-delivered).
+#
+# This is the starter deployment a new co-security project consumes ARTEX with: the
+# panel (`artex`), its dedicated postgres, and the sandbox runner, plus the two
+# per-task images (worker, egress-proxy) declared pull-only. The project's own
+# services/assessment-service is the authoritative copy after creation — its fuller
+# compose adds the app plane, TLS/monitoring profiles and the hardening narrative
+# (design 2026-12-13-artex-baarai-071-migration-design.md, cited never duplicated).
+#
+# What this starter deliberately does NOT ship: the app service, the Caddyfile, the
+# app Dockerfile, backups/scheduler, the DB schema. See README.md ("Excluded").
+#
+# Commands:
+#   docker compose --profile sandbox-images pull   # pre-pull worker + egress-proxy at the same tag
+#   docker compose up -d                           # panel + postgres + runner
+#
+# Pin policy: exact release tags only, never :latest. One ARTEX_TAG drives all four
+# images; upgrade = re-pin ARTEX_TAG (and the two image rows in .env.sample with it),
+# pull, up -d. Upstream-pristine constraint (DEC-20261119-02): the image is consumed
+# as published — never built, never patched. Image pins move MANUALLY; nothing in the
+# workspace upgrade machinery moves them.
+name: ${COMPOSE_PROJECT_NAME:?set COMPOSE_PROJECT_NAME in .env to this project's name — it namespaces the derived volumes, so two co-security projects on one host never share a database or a key volume}
+
+services:
+  # ARTEX panel (AGPL-3.0, upstream-pristine — stock image, never rebuilt;
+  # DEC-20261119-02). Reachable on the host loopback only.
+  artex:
+    image: ghcr.io/baarai/artex:${ARTEX_TAG:-v0.7.1}
+    # Compose does NOT inherit the image CMD once `entrypoint` is overridden, so the
+    # stock start arguments are declared explicitly (pinned image's CMD verbatim —
+    # re-check this line if upstream changes its flags; entrypoint override per D8:
+    # umask 0077 hardening + the persisted /app/keys directory, symlink workaround retired).
+    entrypoint: ["/bin/sh", "-c", "umask 0077; mkdir -p /app/keys /app/data; exec /app/start.sh \"$@\"", "--"]
+    command: ["-addr", ":8787", "-proxy", ":8788"]
+    depends_on:
+      artex-postgres:
+        condition: service_healthy
+      artex-runner:
+        condition: service_healthy
+    environment:
+      # D2 (migration design): sandbox `required`; `off` is not a lever we own — it runs
+      # agent processes inside the panel container and needs its own decision record.
+      # Hardcoded on purpose: an env override would make `off` a one-.env-edit regression.
+      ARTEX_SANDBOX: required
+      # D7: database as parts, never a pasted DSN — the DSN form is deliberately absent
+      # from this file so a stale .env value cannot silently win.
+      ARTEX_PG_HOST: ${ARTEX_PG_HOST:-artex-postgres}
+      ARTEX_PG_PORT: ${ARTEX_PG_PORT:-5432}
+      ARTEX_PG_USER: ${ARTEX_PG_USER:-artex}
+      ARTEX_PG_PASSWORD: ${ARTEX_PG_PASSWORD:?set ARTEX_PG_PASSWORD in .env — no default password}
+      ARTEX_PG_DBNAME: ${ARTEX_PG_DBNAME:-artex}
+      ARTEX_PG_SSLMODE: ${ARTEX_PG_SSLMODE:-disable}
+      # Sandbox runner link (D4/§5): the runner holds the Docker socket and is the only
+      # untrusted-execution boundary; the panel talks to it over the internal runner-net.
+      ARTEX_RUNNER_URL: ${ARTEX_RUNNER_URL:-http://artex-runner:8789}
+      ARTEX_RUNNER_TOKEN: ${ARTEX_RUNNER_TOKEN:?generate with: openssl rand -hex 32 (root-equivalent secret — see README)}
+      # D8: JWT signing keys live in the persisted /app/keys volume (symlink workaround retired).
+      ARTEX_JWT_KEY_DIR: /app/keys
+      # Sealed-secrets key: EMPTY BY DESIGN — the generated keys/secret.key lives on the
+      # persisted artex-keys volume (D8). Losing that volume loses stored ARTEX-side secrets.
+      ARTEX_SECRET_KEY: ${ARTEX_SECRET_KEY:-}
+      # Upstream defaults, kept empty on purpose (XFF ignored; untrusted boundary on;
+      # no private LLM endpoints). Do not set without reading the migration design §6.
+      ARTEX_TRUSTED_PROXIES: ${ARTEX_TRUSTED_PROXIES:-}
+      ARTEX_UNTRUSTED_BOUNDARY: ${ARTEX_UNTRUSTED_BOUNDARY:-}
+      ARTEX_LLM_PRIVATE_ENDPOINTS: ${ARTEX_LLM_PRIVATE_ENDPOINTS:-}
+      # Deliberately ABSENT (the env reads v0.7.1 removed — the panel bootstraps through
+      # /setup with the one-time stderr token, README "Bootstrap"): the retired admin /
+      # setup / CORS / language variables and the DSN form; the isolation bypass flags
+      # are forbidden outright (D9b). Names: migration design §6 "remove" rows.
+    volumes:
+      - artex-data:/app/data
+      - artex-keys:/app/keys
+    ports:
+      # Loopback-only host publish. The recording proxy (:8788) stays compose-internal
+      # and unpublished.
+      - "127.0.0.1:8787:8787"
+    networks:
+      # artexnet — egress-capable bridge: panel LLM egress and (for an adopting app)
+      # the app→panel path. artexdb — internal, panel→postgres only. runner-net —
+      # internal, panel→runner only. The panel never sees the socket, the task
+      # networks, or egress-net (§5.1 who-may-reach-whom table).
+      - artexnet
+      - artexdb
+      - runner-net
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  # Sandbox runner (D3/D4/§5): the ONLY service holding the Docker socket (read-write —
+  # `:ro` is theater, D4), writing task workspaces into the same artex-data volume the
+  # panel uses. No ports, internal network only, root-equivalent token auth.
+  artex-runner:
+    image: ghcr.io/baarai/artex-runner:${ARTEX_TAG:-v0.7.1}
+    environment:
+      ARTEX_RUNNER_TOKEN: ${ARTEX_RUNNER_TOKEN:?generate with: openssl rand -hex 32 (root-equivalent secret — see README)}
+      # Runner-launched images (same ARTEX_TAG; .env.sample rows re-pin with ARTEX_TAG).
+      ARTEX_WORKER_IMAGE: ${ARTEX_WORKER_IMAGE:-ghcr.io/baarai/artex-worker:${ARTEX_TAG:-v0.7.1}}
+      ARTEX_EGRESS_PROXY_IMAGE: ${ARTEX_EGRESS_PROXY_IMAGE:-ghcr.io/baarai/artex-egress-proxy:${ARTEX_TAG:-v0.7.1}}
+      # D9: daemon-resolvable absolute roots, REQUIRED (`:?` makes `docker compose config`
+      # fail loudly instead of silently binding a wrong path). Derive — never type — from
+      # the data volume's daemon mountpoint; the derivation command is inline in .env.sample.
+      ARTEX_HOST_WORKSPACE_ROOT: ${ARTEX_HOST_WORKSPACE_ROOT:?derive from the artex-data volume mountpoint — see .env.sample (mountpoint + /tasks)}
+      ARTEX_HOST_AUDIT_ROOT: ${ARTEX_HOST_AUDIT_ROOT:?derive from the artex-data volume mountpoint — see .env.sample (mountpoint + /egress-audit)}
+      # D11: per-task internal networks (prefix) + the global egress bridge (name).
+      ARTEX_TASK_NET_PREFIX: ${ARTEX_TASK_NET_PREFIX:-artex-task-}
+      ARTEX_EGRESS_NET: ${ARTEX_EGRESS_NET:-egress-net}
+    volumes:
+      # The blast-radius boundary (D4, §5.2): runner compromise = host compromise —
+      # recorded residual, compensating controls are internal-only + token-gated.
+      - /var/run/docker.sock:/var/run/docker.sock:rw
+      - artex-data:/app/data
+    networks:
+      - runner-net
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8789/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  # Dedicated ARTEX postgres — never shared with any other database (§5 plane table).
+  artex-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${ARTEX_PG_USER:-artex}
+      POSTGRES_PASSWORD: ${ARTEX_PG_PASSWORD:?set ARTEX_PG_PASSWORD in .env — no default password}
+      POSTGRES_DB: ${ARTEX_PG_DBNAME:-artex}
+    volumes:
+      - artex-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ARTEX_PG_USER:-artex} -d ${ARTEX_PG_DBNAME:-artex}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - artexdb
+    restart: unless-stopped
+
+  # Declared pull-only (profile sandbox-images): `up -d` never starts them; the runner
+  # creates workers + egress proxies per task at container-create time. The profile
+  # exists so `docker compose --profile sandbox-images pull` fetches and pins both at
+  # the same ARTEX_TAG — without it the first task fails at container create.
+  artex-worker:
+    image: ghcr.io/baarai/artex-worker:${ARTEX_TAG:-v0.7.1}
+    profiles: ["sandbox-images"]
+
+  artex-egress-proxy:
+    image: ghcr.io/baarai/artex-egress-proxy:${ARTEX_TAG:-v0.7.1}
+    profiles: ["sandbox-images"]
+
+volumes:
+  # Deliberately NO `name:` on any volume: Compose derives
+  # ${COMPOSE_PROJECT_NAME}_artex-data / -artex-keys / -artex-pgdata (the project name
+  # is required via the top-level `name:` above), so two co-security projects on one
+  # host never share a database or a key volume. The first `docker volume create` in
+  # the README run steps pre-creates artex-data so the runner roots can be derived
+  # from its real daemon mountpoint before the first `up`.
+  artex-data:
+  artex-keys:
+  artex-pgdata:
+# VOLUME ADOPTION OVERRIDE — the only path to a shared volume, and therefore an
+# auditable one (design 2026-12-13-co-security-artex-template-seed-design §8.5): to
+# adopt an existing deployment's volumes, comment out the three keys above, un-comment
+# this block, and set both variables in .env (`:?` — the adopter must set both; a
+# rehearsal points at its own copies and never touches production data).
+# volumes:
+#   artex-data:
+#     name: ${ARTEX_DATA_VOLUME:?set ARTEX_DATA_VOLUME in .env to adopt an existing data volume}
+#   artex-keys:
+#     name: ${ARTEX_KEYS_VOLUME:?set ARTEX_KEYS_VOLUME in .env to adopt an existing keys volume}
+#   artex-pgdata:
+
+# Four network planes, deliberately disjoint (§5.4): artexnet (egress-capable: panel
+# LLM egress + the adopting app's client path — an app that runs in a compose network
+# overrides ARTEX_BASE_URL to http://artex:8787 and joins artexnet), artexdb
+# (internal: panel→postgres), runner-net (internal: panel→runner), egress-net
+# (global name: per-task egress proxies only — the runner's proxy containers join it
+# by that exact unprefixed name, D11).
+networks:
+  artexnet:
+    name: ${ARTEX_NET_NAME:-artexnet}
+  artexdb:
+    internal: true
+  runner-net:
+    internal: true
+  egress-net:
+    name: ${ARTEX_EGRESS_NET:-egress-net}

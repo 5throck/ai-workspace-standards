@@ -130,4 +130,22 @@ describe('variant asset-dir claim collision guard (T-20260924-011 fleet static g
       expect(checked).toBeGreaterThan(0);
     }
   });
+
+  // 2026-12-13 (design docs/designs/2026-12-13-co-security-artex-template-seed-design
+  // §5.3 Change 2): co-security's services/ ships the ARTEX consumer starter whose
+  // files resolve to PROJECT_STATE — the first top-level dir whose claim is foreign to
+  // this guard's allowed set. It is admitted through the skip set (re-parsed above
+  // from scripts/upgrade-project.ts), so the walk never visits it; this test pins the
+  // entry and the underlying claim so neither can silently regress.
+  test('services/ is in the parsed skip set and its files resolve PROJECT_STATE (first PROJECT_STATE asset dir)', () => {
+    expect(SKIP_SET.has('services')).toBe(true);
+    const claims = [
+      'services/assessment-service/docker-compose.yml',
+      'services/assessment-service/src/services/artex-client.ts',
+      'services/assessment-service/.env.sample',
+    ].map((rel) => resolveClaim(rel, 'co-security'));
+    for (const claim of claims) {
+      expect(claim).toEqual({ policy: 'PROJECT_STATE', pass: '(project-owned service skeleton)' });
+    }
+  });
 });

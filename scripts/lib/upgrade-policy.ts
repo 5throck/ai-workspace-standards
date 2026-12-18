@@ -1,4 +1,5 @@
-// @version 1.66.0
+// @version 1.67.0
+// v1.67.0 (2026-12-13, design docs/designs/2026-12-13-co-security-artex-template-seed-design.md §5.3): resolveClaim adds the services/** branch — PROJECT_STATE / "(project-owned service skeleton)", beside the procedures/region-profiles seed branches and above the generic top-dir fall-through. The scaffold delivers the ARTEX consumer starter; an upgrade never seeds, overwrites or backports a services/** file. No existing claim changed.
 // v1.66.0 (2026-12-09, U-006/U-007 — design
 //          docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md):
 //          delivery truthfulness. (U-006a) censusDivergentBlocks() — the pure
@@ -981,6 +982,13 @@ export function resolveClaim(relPath: string, variant = ""): UpgradeClaim {
   // delivered once (scaffold or first upgrade carrying it) and is never overwritten —
   // project deltas are intentional (ADR-0091 R2). Dedicated REGION PROFILES pass.
   if (underDir(rel, "region-profiles")) return { policy: "ADD_IF_MISSING", pass: REGION_PROFILES_PASS };
+
+  // services/** — the ARTEX consumer starter (design 2026-12-13-co-security-artex-
+  // template-seed-design). Delivered by the SCAFFOLD copy only: the template ships the
+  // starter, the project owns the deployment after creation (host-specific volumes,
+  // secrets, its own app service). Never seeded into an existing project and never
+  // overwritten — an upgrade must not deliver a second .env.sample or a stale compose.
+  if (underDir(rel, "services")) return { policy: "PROJECT_STATE", pass: "(project-owned service skeleton)" };
 
   // Platform skill mirrors are distributed by the post-upgrade sync-skills.ts run, not file
   // passes. Codex mirrors (ADR-0077 W1/W4) joined them in the 2026-09-21 review (C-1); the
