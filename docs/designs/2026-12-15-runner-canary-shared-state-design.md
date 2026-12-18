@@ -98,3 +98,18 @@ live 1, corrupt 2), watchdog idle skip and live-event write.
   live = manifest = v11 snapshot sha; hold acquire/refuse/SIGTERM/release on the
   real shared state directory; stop-gate and run-manifest shared-state checks
   from a fresh worktree CWD; Orca enabled with next run 2026-12-16 03:00 KST.
+
+## 2026-12-19 addendum — topology drift incident guard
+
+A 2026-12-18 live prompt sync (`orca automations edit <id> --prompt …` without
+`--workspace-mode`) reset the automation's saved `workspaceMode` from
+`new_per_run` to `existing`, so the 2026-12-19 03:00 run launched in the root
+checkout on a foreign feature branch and stopped before mutation (no ledger,
+log, reports, or PR). The live automation was restored to `new_per_run`; the
+manual re-run then completed normally in a fresh isolated worktree.
+`scripts/verify-prompt-integrity.ts` v1.4.0 now checks the live Orca
+`workspaceMode === new_per_run` as part of prompt-integrity verification and
+emits `orca-topology-drift` (exit 1) on drift. When updating the live prompt,
+always include `--workspace-mode new-per-run` and confirm with
+`orca automations show <id> --json`. Design
+`docs/designs/2026-12-19-runner-topology-integrity-guard-design.md`.

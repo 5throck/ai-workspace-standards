@@ -31,12 +31,28 @@ function fakeCli(name: string, result: unknown): string {
 
 describe("Orca live prompt verification", () => {
   test("round-trips Unicode and rejects failed, malformed or wrong-identity responses", () => {
-    const good = fakeCli("good", { ok: true, result: { automation: { id, prompt } } });
-    expect(readOrcaLivePrompt(id, good)).toEqual({ ok: true, text: prompt });
+    const good = fakeCli("good", {
+      ok: true,
+      result: { automation: { id, prompt, workspaceMode: "new_per_run" } },
+    });
+    expect(readOrcaLivePrompt(id, good)).toEqual({
+      ok: true,
+      text: prompt,
+      orcaTopology: { workspaceMode: "new_per_run" },
+    });
+    const existing = fakeCli("existing-ws", {
+      ok: true,
+      result: { automation: { id, prompt, workspaceMode: "existing" } },
+    });
+    expect(readOrcaLivePrompt(id, existing)).toEqual({
+      ok: true,
+      text: prompt,
+      orcaTopology: { workspaceMode: "existing" },
+    });
     for (const [name, result] of [
       ["error", { ok: false }],
-      ["wrong", { ok: true, result: { automation: { id: "different", prompt } } }],
-      ["missing", { ok: true, result: { automation: { id } } }],
+      ["wrong", { ok: true, result: { automation: { id: "different", prompt, workspaceMode: "new_per_run" } } }],
+      ["missing", { ok: true, result: { automation: { id, workspaceMode: "new_per_run" } } }],
     ] as const) {
       expect(readOrcaLivePrompt(id, fakeCli(name, result)).ok).toBe(false);
     }
@@ -51,7 +67,10 @@ describe("Orca live prompt verification", () => {
     writeFileSync(join(docs, "protected-paths.json"), JSON.stringify({ protectedPaths: [] }));
     const manifest = join(dir, "manifest.json");
     writeFileSync(manifest, JSON.stringify({ entries: [{ id, source: "orca", sha256: sha256Text(prompt) }] }));
-    const cli = fakeCli("verify", { ok: true, result: { automation: { id, prompt } } });
+    const cli = fakeCli("verify", {
+      ok: true,
+      result: { automation: { id, prompt, workspaceMode: "new_per_run" } },
+    });
     const opts = { workspaceRoot: dir, manifestPath: manifest, stateDir: join(dir, "state"), memoryDir: join(dir, "memory"), orcaExecutable: cli, noTicket: true };
     expect(runVerification(opts).exitCode).toBe(0);
     const checked = runVerification({ ...opts, execClosure: true });
@@ -59,5 +78,34 @@ describe("Orca live prompt verification", () => {
     expect(checked.execClosure?.violations.map((v) => v.ref)).toContain("scripts/unauthorized.ts");
     writeFileSync(manifest, JSON.stringify({ entries: [{ id, source: "orcca", sha256: sha256Text(prompt) }] }));
     expect(runVerification(opts).exitCode).toBe(1);
+  });
+
+  test("Orca workspaceMode drift alerts even when the prompt bytes match the manifest", () => {
+    for (const [label, automation] of [
+      ["existing", { id, prompt, workspaceMode: "existing" }],
+      ["missing-mode", { id, prompt }],
+    ] as const) {
+      const dir = mkdtempSync(join(root, `topology-${label}-`));
+      mkdirSync(join(dir, "docs"));
+      writeFileSync(join(dir, "docs", "protected-paths.json"), JSON.stringify({ protectedPaths: [] }));
+      const manifest = join(dir, "manifest.json");
+      writeFileSync(manifest, JSON.stringify({ entries: [{ id, source: "orca", sha256: sha256Text(prompt) }] }));
+      const cli = fakeCli(`topology-${label}`, { ok: true, result: { automation } });
+      const report = runVerification({
+        workspaceRoot: dir,
+        manifestPath: manifest,
+        stateDir: join(dir, "state"),
+        memoryDir: join(dir, "memory"),
+        orcaExecutable: cli,
+        noTicket: true,
+      });
+      expect(report.exitCode).toBe(1);
+      expect(report.clean).toBe(false);
+      expect(report.matchCount).toBe(0);
+      expect(report.entries[0]?.verdict).toBe("orca-topology-drift");
+      expect(report.entries[0]?.isAlert).toBe(true);
+      expect(report.entries[0]?.detail).toContain("new_per_run");
+      expect(report.entries[0]?.detail).toContain(label === "existing" ? "'existing'" : "'(missing)'");
+    }
   });
 });
