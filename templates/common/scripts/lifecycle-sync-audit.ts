@@ -47,7 +47,11 @@
  *          governance-hook presence arm (lib/hook-dedupe.ts v1.3.0) — missing and
  *          matcher-mismatch findings report at ERROR level.
  *
- * @version 1.27.1
+ * @version 1.27.2
+ * v1.27.2 (2026-12-18, T-20261218-003): Check V resolves a script_manifest.local
+ *          path with nested subdirectories by trying its scripts/-stripped
+ *          relative path before basename, so co-work's nested registry keys
+ *          (hwp/hwp-adapter.ts, office/lib/commands.ts) match their declarations.
  * v1.27.1 (2026-12-14, T-20261214-002): Check X's INTENTIONAL_CROSS_REFS gains
  *          `dev-sync:sync-skills-to-l2` — the new pre/post-convergence shadow
  *          heal steps (3.89c, 4.62b) invokes the L0-only L1→L2 healer behind an
@@ -1877,9 +1881,12 @@ function runCheckV(): SyncIssue[] {
       // Preserve subdirectory prefix for registry lookup (e.g. "handbook/check-labels.ts")
       // instead of stripping it via basename() (which yields just "check-labels.ts")
       const variantScriptsPrefix = `scripts/${variantName}/`;
+      const scriptsStripped = entry.path.replace(/^scripts\//, "");
       const registryKey = entry.path.startsWith(variantScriptsPrefix)
         ? entry.path.slice(variantScriptsPrefix.length)
-        : basename(entry.path);
+        : variantRegistry.has(scriptsStripped)
+          ? scriptsStripped
+          : basename(entry.path);
       const registryVersion = variantRegistry.get(registryKey);
 
       if (fileVersion === null) {

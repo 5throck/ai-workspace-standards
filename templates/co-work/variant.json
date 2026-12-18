@@ -59,6 +59,10 @@
       "file": "skills/svg-quality-gate/SKILL.md"
     },
     {
+      "name": "project-review",
+      "file": "skills/project-review/SKILL.md"
+    },
+    {
       "name": "pptx-export",
       "file": "skills/pptx-export/SKILL.md"
     },
@@ -184,6 +188,56 @@
         "name": "svg-check-semantics",
         "path": "scripts/deck/tests/test_svg_check.py",
         "status": "active"
+      },
+      {
+        "name": "check-openability",
+        "path": "scripts/deck/check_openability.py",
+        "status": "active"
+      },
+      {
+        "name": "humanize-adapter",
+        "path": "scripts/humanize/humanize-adapter.ts",
+        "status": "active"
+      },
+      {
+        "name": "humanize-adapter-config",
+        "path": "scripts/humanize/tests/humanize-adapter-config.test.ts",
+        "status": "active"
+      },
+      {
+        "name": "hwp-adapter",
+        "path": "scripts/hwp/hwp-adapter.ts",
+        "status": "active"
+      },
+      {
+        "name": "hwp-build-fixtures",
+        "path": "scripts/hwp/build-fixtures.ts",
+        "status": "active"
+      },
+      {
+        "name": "hwp-audit",
+        "path": "scripts/hwp/lib/audit.ts",
+        "status": "active"
+      },
+      {
+        "name": "hwp-audit-test",
+        "path": "scripts/hwp/tests/hermetic/audit.test.ts",
+        "status": "active"
+      },
+      {
+        "name": "office-adapter",
+        "path": "scripts/office/office-adapter.ts",
+        "status": "active"
+      },
+      {
+        "name": "office-build-fixtures",
+        "path": "scripts/office/build-fixtures.ts",
+        "status": "active"
+      },
+      {
+        "name": "office-commands",
+        "path": "scripts/office/lib/commands.ts",
+        "status": "active"
       }
     ],
     "external": [],
@@ -197,6 +251,11 @@
         "prefix": "$PROJ/",
         "provided_by": "run-time artifact: PROJ is the ppt-master project dir scaffolded by their project_manager.py (ppt-master-adapter.ts:223-228) and opc_check.py is written into it by ppt-master-adapter.ts itself (writeFileSync join(args.out,'opc_check.py'), line 366) before run-chain.sh executes",
         "rationale": "run-chain.sh literal $PROJ/opc_check.py resolves only after the adapter generates the project dir — no static template-tree target can exist"
+      },
+      {
+        "prefix": "serve.ts",
+        "provided_by": "humanize pinned clone v1.0.0 (MIT) per project external-deps.json (id humanize, install_dir external/humanize): humanize-adapter.ts cmdServe runs spawnSync(\"bun\", [\"serve.ts\"], { cwd: join(projectDir, HUMANIZE_DIR) }), so the literal resolves at the external clone root",
+        "rationale": "the literal is relative to the clone cwd (external/humanize), not the template root; clone delivery is delegated to the external-deps machinery (D2 scaffold fetch + D3 compatibility tests)"
       }
     ],
     "notes": "svg_check.py (2.1.0, python 3.10+ stdlib) is the canonical-SVG quality gate and the SINGLE checker since 2026-11-07 — 2.0.0 was the faithful port of svg-check.ts 1.5.x, switched only after tests/test_svg_check_parity.py proved byte-identical fingerprints and identical verdicts over the 100-page main deck, the 12-page exec cut, and the golden fixture (Phase 2 of design 2026-11-06-deck-emitter-ppt-master-rebase-design); 2.1.0 adds exec-cut contract support (the W-CONTENT-UNRENDERED reverse diff active for ## E01–## E12 contracts: section termination at any other markdown heading, structured-field awareness — focal/title/runs content checked, footnote/table/visual blocks structural — and punctuation-insensitive loose matching; ## Page <n> output byte-identical, main fingerprint aa3baf43… unchanged). svg-check.ts was DELETED 2026-11-07 (oracle retirement) after the differential parity run: the harness became the python-only semantics suite tests/test_svg_check.py (real-deck fingerprints aa3baf43… / ffa4d390… pinned; E-contract mutation pin proves the reverse diff). svg-to-pptx.ts was DELETED 2026-11-07: superseded as the export engine by ppt-master-adapter.ts + the ppt-master v6.8.0 (MIT) chain consumed as-is (design D1/D6, DEC-20261106-04); its golden pins were superseded — entity/notes/ID pins live in the python semantics suite, export pins are carried by ppt-master's own validators (pptx_opc_validation.py, pptx_delivery_check.py). render_previews.py (1.0.0) renders white-underlay previews (resvg-py engine, bun+@resvg/resvg-js subprocess fallback) — replaces the retired svg-to-pptx --render-png mode. Deps: python 3.10+ stdlib (gate, semantics suite), resvg-py (previews), fflate + fast-xml-parser (adapter), @resvg/resvg-js (preview fallback). External dep: ppt-master pin v6.8.0 per project external-deps.json (gitignored external/ppt-master/ clone delivered by the external-deps machinery; PyMuPDF/AGPL excluded)."

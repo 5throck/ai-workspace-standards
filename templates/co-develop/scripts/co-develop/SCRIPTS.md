@@ -11,7 +11,7 @@
 
 | script | version | status | description | cli-usage |
 |--------|---------|--------|-------------|-----------|
-| `audit-variant.ts` | 1.0.0 | active | co-develop pluggable variant audit hook probed by core `audit.ts` §27: FAILs on machine-local absolute paths in tracked code/config (graft upkeep guard) and WARNs on a missing untracked `graft.local.json`; section 3 spawns `validate-ci-bun-pins.ts` | `bun scripts/audit-variant.ts` (spawned by `bun scripts/audit.ts`) |
+| `audit-variant.ts` | 1.0.1 | active | co-develop pluggable variant audit hook probed by core `audit.ts` §27: FAILs on machine-local absolute paths in tracked code/config (graft upkeep guard) and WARNs on a missing untracked `graft.local.json`; section 3 spawns `validate-ci-bun-pins.ts` | `bun scripts/audit-variant.ts` (spawned by `bun scripts/audit.ts`) |
 | `validate-ci-bun-pins.ts` | 1.1.0 | active | Fail-closed CI bun pin guard: under `lockfileVersion >= 2`, every non-comment `bun-version:` pin in `.github/workflows/*.yml` must resolve to bun >= 1.4; accepts the ADR-0109 `toolchain.json` SSOT expression and fails closed when the pin is missing or below the floor | `bun scripts/validate-ci-bun-pins.ts` |
 
 ---
@@ -28,4 +28,4 @@ These scripts deliver to the project root `scripts/` directory through the varia
 
 **Reference:** ADR-0033 · ADR-0090 · Script Lifecycle §6.5
 
-*Last Updated: 2026-12-16 — registry created with the fleet asset backport (audit-variant.ts 1.0.0, validate-ci-bun-pins.ts 1.1.0).*
+*Last Updated: 2026-12-18 — `audit-variant.ts` 1.0.0 → 1.0.1 (anchors cwd to the project/template root so the audit.ts section-28 sweep from the workspace root scans the variant tree).*

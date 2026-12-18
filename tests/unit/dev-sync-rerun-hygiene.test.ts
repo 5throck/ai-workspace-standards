@@ -618,7 +618,7 @@ describe('dev-sync 1.50.0 B2: branch-keyed session-block replace (step-2 memory 
 // DL-T2..T4 pin the invariants around the exception.
 
 describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 memory block)', () => {
-  const MAIN_MARKER_RE = /<!-- dev-sync:session branch=main -->/g;
+  const MAIN_MARKER_RE = /<!-- dev-sync:session branch=landing -->/g;
 
   /** Scratch repo pinned to branch `main` (the deadlock's landing branch). */
   function makeMainRepo(name: string): ScratchRepo {
@@ -626,7 +626,7 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
     fs.writeFileSync(path.join(repo.root, 'base.txt'), 'x\n');
     repo.run(['add', '.']);
     repo.run(['commit', '-qm', 'init']);
-    repo.run(['checkout', '-qb', 'main']);
+    repo.run(['checkout', '-qb', 'landing']);
     return repo;
   }
 
@@ -671,7 +671,7 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
     fs.writeFileSync(dayLogPath(repo), `${other}\n`);
     repo.run(['add', '-A']);
     repo.run(['commit', '-qm', 'fix/x deletes the main session block']);
-    repo.run(['checkout', '-q', 'main']);
+    repo.run(['checkout', '-q', 'landing']);
     expect(repo.run(['merge', '--no-ff', '-m', 'merge fix/x (drops the main block)', 'fix/x']).exitCode).toBe(0);
     const blob = (rev: string): string => {
       const p = Bun.spawnSync(['git', 'show', `${rev}:memory/${localDate()}.md`], {
@@ -689,7 +689,7 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
   }
 
   test('DL-T1: restored gate-owed block survives the replace; repairedAtHead credits it; gate tiers repaired-at-head', async () => {
-    const owed = sessionBlock('main', 'chore: owed main session');
+    const owed = sessionBlock('landing', 'chore: owed main session');
     const other = sessionBlock('feature/other', 'chore: other branch session');
     const { repo, ours, theirs, merged } = makeDroppingMergeRepo('dlt1', owed, other);
     // the guidance-prescribed repair: restore the owed block verbatim as a
@@ -729,8 +729,8 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
     // drafts from earlier failed runs — so the day log stays OUT of the commit.
     const repo = makeMainRepo('dlt2');
     fs.mkdirSync(path.join(repo.root, 'memory'));
-    const stale1 = sessionBlock('main', 'chore: stale draft one');
-    const stale2 = sessionBlock('main', 'chore: stale draft two');
+    const stale1 = sessionBlock('landing', 'chore: stale draft one');
+    const stale2 = sessionBlock('landing', 'chore: stale draft two');
     fs.writeFileSync(dayLogPath(repo), `${stale1}\n---\n${stale2}\n`);
 
     const result = runMemoryDriver(repo, 'chore: fresh sync run subject');
@@ -747,10 +747,10 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
   });
 
   test('DL-T3 (mixed): owed segment spared, stale draft replaced, skills carried from the REPLACED segment', () => {
-    const owed = sessionBlock('main', 'chore: owed main session');
+    const owed = sessionBlock('landing', 'chore: owed main session');
     const other = sessionBlock('feature/other', 'chore: other branch session');
     const filled = '\n## Skills Used\n- skill: sync\n  usage: primary\n  outcome: completed\n';
-    const stale = sessionBlock('main', 'chore: stale draft from a failed run', filled);
+    const stale = sessionBlock('landing', 'chore: stale draft from a failed run', filled);
     const { repo } = makeDroppingMergeRepo('dlt3', owed, other);
     // worktree: merge content + owed restored + a stale same-branch draft.
     // The owed segment comes FIRST in file order — the pre-fix code keyed the
@@ -769,12 +769,12 @@ describe('dev-sync 1.52.0 DL: step-2 sparing of union-gate-owed blocks (step-2 m
     // skills carry-forward taken from the replaced (non-owed) draft
     expect(content.split('- skill: sync').length - 1).toBe(1);
     expect(content).toContain('outcome: completed');
-    expect(result.stdout).toContain("spared union-gate-owed block for branch 'main'");
+    expect(result.stdout).toContain("spared union-gate-owed block for branch 'landing'");
     expect(result.stdout).toContain('replaced 1 / collapsed 0 stray(s) / spared 1 union-owed');
   });
 
   test('DL-T4 (all-owed): every same-branch segment owed → append-path fall-through, nothing destroyed', async () => {
-    const owed = sessionBlock('main', 'chore: owed main session');
+    const owed = sessionBlock('landing', 'chore: owed main session');
     const other = sessionBlock('feature/other', 'chore: other branch session');
     const { repo, ours, theirs, merged } = makeDroppingMergeRepo('dlt4', owed, other);
     fs.writeFileSync(dayLogPath(repo), `${other}\n---\n${owed}\n`);

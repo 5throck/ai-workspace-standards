@@ -4,9 +4,9 @@
 
 - **Script**: generate-version-manifest
 - **Status**: active
-- **Version**: 1.15.0
+- **Version**: 1.16.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-14 (v1.15.0 — spec docs/designs/2026-12-14-version-manifest-determinism-design.md: deterministic `**Generated**:` header line (no wall-clock stamp) + no-op write when the rendered bytes are already on disk. Prior: 2026-12-02 v1.14.1 — U-20261201-002: replaced js-yaml with dependency-free loadYamlSubset from scripts/helpers/pm-md-parser.ts; Prior: 2026-12-01 v1.14.0 — T-20261201-002: single-stamp write-path invariant (`renderManifest`, `countGeneratedStamps`, `writeManifest` exported) and `--check` duplicate-stamp warning; Prior: 2026-11-28 v1.13.0 — T-20261127-009: COMMAND_SKILL_EXEMPT gains security-check — variant-specific command dispatches agents/security-monitor.md and is command-only by design; the sanctioned exemption shape clears the drift row class fleet-wide. Prior: 2026-11-12
+- **Last Updated**: 2026-12-18 (v1.16.0 — T-20261218-002: Gemini command parity probes `.toml`, workspace-skill mirror parity counts 46/47, header-first script version extraction reads detect-backport 1.0.1. Prior: 2026-12-14 (v1.15.0 — spec docs/designs/2026-12-14-version-manifest-determinism-design.md: deterministic `**Generated**:` header line (no wall-clock stamp) + no-op write when the rendered bytes are already on disk. Prior: 2026-12-02 v1.14.1 — U-20261201-002: replaced js-yaml with dependency-free loadYamlSubset from scripts/helpers/pm-md-parser.ts; Prior: 2026-12-01 v1.14.0 — T-20261201-002: single-stamp write-path invariant (`renderManifest`, `countGeneratedStamps`, `writeManifest` exported) and `--check` duplicate-stamp warning; Prior: 2026-11-28 v1.13.0 — T-20261127-009: COMMAND_SKILL_EXEMPT gains security-check — variant-specific command dispatches agents/security-monitor.md and is command-only by design; the sanctioned exemption shape clears the drift row class fleet-wide. Prior: 2026-11-12
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort — created 2026-10-26 with the current entry; full version detail lives in the SCRIPTS.md registry row.
 
 ## Created
@@ -19,11 +19,13 @@ Regenerates docs/VERSION_MANIFEST.md (the declared skill/version SSOT) from the 
 
 ## Phase History
 
+- **1.16.0** (2026-12-18, T-20261218-002): platform parity probes `.gemini/commands/<name>.toml` (7/7), counts workspace skills by their four raw mirrors (46/47), and delegates script versions to the shared header-first `extractScriptVersionFromContent` (detect-backport.ts reads 1.0.1).
 - **1.15.0** (2026-12-14 — spec docs/designs/2026-12-14-version-manifest-determinism-design.md): deterministic render — the `**Generated**:` header is a fixed provenance line instead of `new Date().toISOString()`, and `writeManifest` skips the write (and mtime churn) when the target bytes already equal the rendered content. Stops the per-sync same-line rewrite that conflicted on every parallel PR.
 - **1.14.0** (2026-12-01, T-20261201-002 — spec docs/designs/2026-12-01-validators-manifest-and-changelog-design.md): single-stamp write-path invariant (`renderManifest`, `countGeneratedStamps`, `writeManifest` exported) + `--check` warning on >1 `**Generated**:` stamps.
 - **1.13.0** (2026-11-28, T-20261127-009): COMMAND_SKILL_EXEMPT += security-check (command-only by design).
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-18 | production | production | v1.15.0 → v1.16.0 (T-20261218-002): Gemini command parity probes `.gemini/commands/<name>.toml`, workspace-skill mirror parity counts 46/47, header-first script version extraction reads detect-backport 1.0.1. Pinned by tests/unit/generate-version-manifest.test.ts. | automation-engineer |
 | 2026-12-14 | production | production | v1.14.1 → v1.15.0 (spec docs/designs/2026-12-14-version-manifest-determinism-design.md): deterministic `**Generated**:` header line (no wall-clock ISO stamp) and a no-op write path when the rendered bytes already match the file; legacy timestamped/multi-stamp files still collapse to one deterministic stamp. Pinned in tests/unit/generate-version-manifest.test.ts. | automation-engineer |
 | 2026-12-01 | production | production | v1.13.0 → v1.14.0 (T-20261201-002): exported `renderManifest`, `countGeneratedStamps`, `writeManifest` enforcing single-stamp replacement in place + `--check` warning on duplicate union-merge stamps; unit-pinned in tests/unit/generate-version-manifest.test.ts. | automation-engineer |
 | 2026-11-12 | production | production | v1.12.0 → v1.12.1 (U-20261112-009): collectAgents no longer counts locale READMEs (agents/README_ko.md) as agents — shares the validate-agents.ts isAgentFile filter (README(_xx).md and `_`-prefixed excluded), exported as isAgentFileName. Pinned by tests/unit/generate-version-manifest-agent-filter.test.ts. | automation-engineer |

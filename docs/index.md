@@ -119,7 +119,7 @@ Lifecycle registries for workspace components, audit reports, historical reviews
   - [Lifecycle Architecture Overview](lifecycle/README.md) — Design and usage of component lifecycle registries
   - [Agent Lifecycle Registries](lifecycle/agents/) — Registration and status for workspace agents (e.g., `pm.md`, `architect.md`, `auditor.md`, `docs-writer.md`)
   - [Skill Lifecycle Registries](lifecycle/skills/) — Catalog of registered skills and lifecycle metadata
-  - [Script Lifecycle Registries](lifecycle/scripts/) — Best-effort per-script records (currently 3); `scripts/SCRIPTS.md` is the SSOT for full script lifecycle state
+  - [Script Lifecycle Registries](lifecycle/scripts/) — Best-effort per-script records (currently 31); `scripts/SCRIPTS.md` is the SSOT for full script lifecycle state
   - [Template Lifecycle Registries](lifecycle/templates/) — Variant template lifecycle specifications (e.g., `co-develop.md`, `co-work.md`)
 - [**Workspace Audit Reports**](reports/) — Workspace evaluation, governance diet, and audit reports:
   - [Governance Docs Diet Analysis](reports/governance-docs-diet-analysis.md) — Optimization and consolidation audit of governance docs

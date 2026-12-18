@@ -125,8 +125,9 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // 2026-12-14-skill-surface-preconvergence-design): steps 3.89c/4.62b skill
     // surface pre-convergence + step 4.6 --all-variants — pin moved.
     // v1.67.1 (2026-12-14, U-20261214-002): detached-HEAD session marker —
-    // pin moved.
-    expect(src).toMatch(/@version 1\.67\.1/);
+    // pin moved. v1.67.2 (2026-12-18, U-20261218-002): planned PR branch
+    // marker — pin moved.
+    expect(src).toMatch(/@version 1\.67\.2/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });

@@ -5594,6 +5594,16 @@
       "review_notes": "U-20261218-001; skill 1.0.4 mirrors byte-identical; validate-templates/audit green"
     },
     {
+      "id": "2026-12-18-ticket-batch-and-fleet-backport-design",
+      "title": "ticket batch and fleet backport design",
+      "file": "docs/designs/2026-12-18-ticket-batch-and-fleet-backport-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-18",
+      "last_updated": "2026-12-18",
+      "review_notes": "T-20261218-001..004 + U-20261218-002 fixes; fleet backport verdict; template 0.35.0 release cut"
+    },
+    {
       "id": "co-hr-variant-promotion-design",
       "title": "co hr variant promotion design",
       "file": "docs/designs/co-hr-variant-promotion-design.md",

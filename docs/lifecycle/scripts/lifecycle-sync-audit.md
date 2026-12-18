@@ -4,9 +4,9 @@
 
 - **Script**: lifecycle-sync-audit
 - **Status**: active
-- **Version**: 1.27.1
+- **Version**: 1.27.2
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-14
+- **Last Updated**: 2026-12-18
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort — created 2026-10-26 with the current entry; full version detail lives in the SCRIPTS.md registry row.
 
 ## Created
@@ -19,6 +19,7 @@ Cross-surface lifecycle sync audit (Checks A–J): script @version vs SCRIPTS.md
 
 ## Phase History
 
+- **1.27.2** (2026-12-18, T-20261218-003): Check V resolves nested `script_manifest.local` paths by their scripts/-stripped relative path before basename, matching co-work hwp/office registry keys.
 - **1.27.1** (2026-12-14, T-20261214-002): Check X's INTENTIONAL_CROSS_REFS gains `dev-sync:sync-skills-to-l2` — dev-sync's new 3.89c/4.62b shadow-heal steps invoke the L0-only L1→L2 healer behind existsSync guards on both `templates/` and the script, so a delivered copy in an L1 template or L3 project skips cleanly (same guarded class as dev-sync:sync-skill-registries). Data-only allowlist addition; detection semantics unchanged.
 - **1.25.0** (2026-12-06, design docs/designs/2026-12-06-country-asset-drift-gate-design.md): Check X's INTENTIONAL_CROSS_REFS gains `audit:audit-country-assets` — the country-scoped asset / profile drift gate in audit.ts is existsSync-guarded on both the L0-only auditor and the fleet root `Projects/`, so L1/L3 delivered copies never execute it. Detection semantics unchanged.
 - **1.24.2** (2026-12-05, CodeQL js/incomplete-sanitization): the registry-row version regex now escapes all regex metacharacters in `registryVersion`, not just dots.
@@ -28,6 +29,7 @@ Cross-surface lifecycle sync audit (Checks A–J): script @version vs SCRIPTS.md
 
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-18 | production | production | v1.27.1 → v1.27.2 (T-20261218-003): Check V nested script_manifest.local path lookup tries the scripts/-stripped relative path before basename. | automation-engineer |
 | 2026-12-07 | production | production | v1.25.0 → v1.26.0 (design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md §17.3 / §20 row 20): Check X's INTENTIONAL_CROSS_REFS gains `orca-dispatch:upgrade-project` — the L1-delivered orca-dispatch.ts carries the design-mandated exit-2 refusal string naming the workspace-root upgrade engine for a checkout without an `orca_routes` block (string mention only; the hint never executes the L0-only script). Detection semantics unchanged. | automation-engineer |
 | 2026-10-31 | production | production | v1.20.0 → v1.20.1 (design docs/designs/2026-10-31-graft-trail-migration-design.md R2.5/R2.6 annotation, U-20261031-009): Check I docstring annotation only — arm-(b) findings whose excess commands reference graft-era helpers are EXPECTED standing WARNs on pre-migration roots (the L0 surface flip is deferred to each root's own `trail init` visit, design R2.5); no check behavior change. | automation-engineer |
 | 2026-10-31 | production | production | v1.19.0 → v1.20.0 (spec docs/designs/2026-10-31-template-security-hardening-design.md R2.6 arm 2, U-20261031-008): new Check I — .claude/settings.json hook drift: WARNs when an event carries an exact-duplicate (matcher, command) pair or an entry count exceeding templates/common/.claude/settings.json (arm (b) skipped where the template is absent — L1 context); runs in both L0 and L1 contexts, WARN-first per ADR-0055; drift semantics shared with the upgrade JSON_MERGE dedupe via lib/hook-dedupe.ts (analyzeClaudeHookDrift); dedup is within-event only (cross-event repeats are intentional). | automation-engineer |

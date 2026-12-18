@@ -4,7 +4,7 @@
 
 Records and governs the lifecycle of agents, skills, and scripts.
 
-> **Coverage**: per-component records are maintained for every agent and skill. Per-script records under `scripts/` are optional and best-effort — currently 3 records (`error-handling.md`, `new-project.md`, `validate-pm-extends.md`). `scripts/SCRIPTS.md` is the Single Source of Truth for script lifecycle state (see [§6.5 Script Lifecycle](../constitution/06.5-script-lifecycle.md)).
+> **Coverage**: per-component records are maintained for every agent and skill. Per-script records under `scripts/` are optional and best-effort — currently 31 records under `docs/lifecycle/scripts/`. `scripts/SCRIPTS.md` is the Single Source of Truth for script lifecycle state (see [§6.5 Script Lifecycle](../constitution/06.5-script-lifecycle.md)).
 
 ## File Structure
 
@@ -15,28 +15,65 @@ docs/lifecycle/
 │   ├── architect.md
 │   ├── auditor.md
 │   ├── automation-engineer.md
+│   ├── contract-gate-engineer.md
+│   ├── design-system-lead.md
 │   ├── docs-writer.md
 │   ├── i18n-specialist.md
 │   ├── lifecycle-manager.md
 │   ├── pm.md
+│   ├── public-data-analyst.md
 │   ├── scaffolding-expert.md
-│   └── security-expert.md
+│   ├── security-expert.md
+│   └── skill-graph-analyst.md
 ├── scripts/
+│   ├── agent-lifecycle-audit.md
+│   ├── agent-model-gate.md
+│   ├── commit-message.md
+│   ├── dev-sync.md
 │   ├── error-handling.md
+│   ├── generate-skill-lifecycle-records.md
+│   ├── generate-variant.md
+│   ├── generate-version-manifest.md
+│   ├── hook-dedupe.md
+│   ├── lifecycle-sync-audit.md
 │   ├── new-project.md
-│   └── validate-pm-extends.md
+│   ├── orca-dispatch.md
+│   ├── orca-model-gate.md
+│   ├── pre-push.md
+│   ├── repo-integrity.md
+│   ├── schema-validator.md
+│   ├── skill-session-review.md
+│   ├── ssrf.md
+│   ├── sync-agent-mirrors.md
+│   ├── sync-model-registry.md
+│   ├── team-builder.md
+│   ├── test-platform-parity.md
+│   ├── test-runner.md
+│   ├── upgrade-project.md
+│   ├── validate-model-registry.md
+│   ├── validate-pm-extends.md
+│   ├── validate-templates.md
+│   ├── variant-feature.md
+│   ├── verify-memory.md
+│   ├── verify-prompt-integrity.md
+│   └── watchdog-automation-stop.md
 ├── skills/
 │   ├── accessibility-audit.md
+│   ├── adopt-project.md
 │   ├── agent-lifecycle-manager.md
 │   ├── api-documentation.md
 │   ├── audit-workspace.md
 │   ├── ci-triage.md
 │   ├── context-commonization-review.md
 │   ├── create-variant.md
+│   ├── decision-write-integrity.md
+│   ├── delegate-to-hub.md
 │   ├── design-foundation.md
+│   ├── design-token-adoption.md
 │   ├── documentation-writing.md
 │   ├── explain-me.md
 │   ├── finishing-a-development-branch.md
+│   ├── fleet-backport-commonization.md
 │   ├── gateguard.md
 │   ├── handbook-sync-audit.md
 │   ├── k-dart.md
@@ -47,6 +84,9 @@ docs/lifecycle/
 │   ├── k-opendata.md
 │   ├── meeting-facilitation.md
 │   ├── meeting.md
+│   ├── migrate-project.md
+│   ├── model-migration.md
+│   ├── new-project.md
 │   ├── platform-command-lifecycle-manager.md
 │   ├── platform-skill-lifecycle-manager.md
 │   ├── project-resync.md
@@ -57,9 +97,11 @@ docs/lifecycle/
 │   ├── research-analysis.md
 │   ├── script-lifecycle-manager.md
 │   ├── security-scan.md
+│   ├── service-design.md
 │   ├── simulate-l3-to-variant-promotion.md
 │   ├── simulate-pipeline.md
 │   ├── simulate-project-creation.md
+│   ├── skill-graph-analytics.md
 │   ├── skill-lifecycle-manager.md
 │   ├── source-command-commit-push-pr.md
 │   ├── standup-synthesizer.md
@@ -67,6 +109,7 @@ docs/lifecycle/
 │   ├── team-builder.md
 │   ├── ticket-run.md
 │   ├── token-usage-lint.md
+│   ├── trail.md
 │   ├── translate.md
 │   ├── ui-ux-design-intelligence.md
 │   ├── update-bun-packages.md
@@ -76,6 +119,7 @@ docs/lifecycle/
 │   └── zod-contract-gate.md
 └── templates/
     ├── co-abap.md
+    ├── co-architect.md
     ├── co-consult.md
     ├── co-deck.md
     ├── co-design.md
@@ -83,10 +127,12 @@ docs/lifecycle/
     ├── co-export.md
     ├── co-game.md
     ├── co-hr.md
+    ├── co-learning.md
     ├── co-news.md
     ├── co-price.md
     ├── co-safety.md
     ├── co-security.md
+    ├── co-utility.md
     ├── co-work.md
     └── common.md
 ```
