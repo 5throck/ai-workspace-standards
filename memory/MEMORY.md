@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-19](2026-12-19.md) | fix(co-security): template ARTEX starter accepts the real v0.7.1 health shape ({"ok":true}) |
 | [2026-12-18](2026-12-18.md) | docs(k-krx): document stock daily-trading basDd param and empty-200 trap |
 | [2026-12-17](2026-12-17.md) | fix(templates): resolve remaining hook script commands through project dir |
 | [2026-12-16](2026-12-16.md) | docs(context): backport fleet context principles and clean task-history residue |

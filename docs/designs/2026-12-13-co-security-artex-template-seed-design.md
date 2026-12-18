@@ -1,7 +1,7 @@
 # co-security ARTEX image seed — template-delivered service skeleton
 
 - **Spec ID:** `2026-12-13-co-security-artex-template-seed-design`
-- **Status:** Proposed
+- **Status:** Implemented (shipped in PR #2636; health-contract amendment 2026-12-19 in this PR)
 - **Date:** 2026-12-13
 - **Owner:** architect + automation-engineer
 - **Scope:** `templates/co-security/external-deps.json` (new), `templates/co-security/services/assessment-service/**` (new, inventory §5.2, 9 files), `scripts/lib/upgrade-policy.ts`, `scripts/upgrade-project.ts` (`VARIANT_ASSET_DIR_SKIP`), `scripts/new-project.ts` (image-install report line, §5.4), `tests/unit/upgrade-policy.test.ts`, `tests/unit/variant-asset-claim-collision.test.ts`, `tests/unit/upgrade-tree-sync.test.ts`, `tests/unit/new-project-external-deps-report.test.ts` (new), `templates/CHANGELOG.md` `[Unreleased]`; decision record `docs/decisions/DEC-20261213-02.md` (proposed here, written at approval). No `Projects/**` change lands in this task.
@@ -203,7 +203,7 @@ The project is the reference, the template is the starter. `Projects/co-security
 - **AC-11** A `services/**` file is never a backport candidate (`detect-backport` E2/E3 filters) and never a `--surfaces` claim.
 - **AC-12** The starter builds, typechecks and tests on its own: install works, `bun x tsc -p services/assessment-service --noEmit` clean, `bun test` in that directory passes offline.
 - **AC-13** Compose consistency asserted from the file text: `ARTEX_SANDBOX=required`; one `ARTEX_TAG` drives all four images; the socket appears in exactly one service; `no-new-privileges` on panel and runner; `ARTEX_PG_DSN` absent and `ARTEX_PG_*` parts present; `ARTEX_JWT_KEY_DIR=/app/keys`; `ARTEX_HOST_WORKSPACE_ROOT` / `ARTEX_HOST_AUDIT_ROOT` required (`:?`); **the three volumes carry no `name:` key** (Compose derives `<project>_artex-{data,keys}` / `<project>_artex-pgdata`, so two projects on one host never share a database or key volume), and the adoption path is asserted instead of the pin — `ARTEX_DATA_VOLUME` / `ARTEX_KEYS_VOLUME` are honoured when set and absent by default. The pinned identity lives in the **project's** compose (`Projects/co-security/services/assessment-service/docker-compose.yml`), a different file with a different requirement (preserve existing data during its migration).
-- **AC-14** Contract parity: no `?token=` / query-string credential anywhere in the starter; the probe-reason union and version floor `0.7.1` match the project's client; one zod parse per ARTEX response.
+- **AC-14** Contract parity: no `?token=` / query-string credential anywhere in the starter; the probe-reason union and version floor `0.7.1` match the project's client; one zod parse per ARTEX response. *Health shape amended — see "Amendment 2026-12-19 — health contract" below.*
 - **AC-15** No `.gitignore` change — `templates/common/.gitignore:1-16` ignores `.env`, `.env.*`, negates `!.env.sample`, ignores `node_modules/` unanchored; no host directory is created.
 - **AC-16 (doc sweep)** After the skeleton lands: no delivered document claims the variant ships no service files, and no document outside the starter README describes the assessment service. Recorded with the grep used, since no gate covers it (§5.8).
 - **AC-17** `templates/VERSION` unchanged; one `templates/CHANGELOG.md` `[Unreleased]` row (§8.3); `docs/decisions/DEC-20261213-02.md` exists with the §5.6 ruling text and this design's Related list cites it; the spec is registered.
@@ -245,3 +245,45 @@ The project is the reference, the template is the starter. `Projects/co-security
 2. **Creation-time dependency install.** The scaffold runs `bun install` for the project root only; the starter's `zod` is installed by the developer (`cd services/assessment-service && bun install`). Should a follow-up add a scaffold step for nested packages? (Out of scope; it touches `new-project.ts`'s post-copy sequence.)
 3. **Compatibility test.** Should a later wave add `compatibility_test` to the seed once an offline probe exists (today's probe needs a live panel + credential)? Image pin moves are manual, so nothing needs it yet.
 4. **Top-dir naming and claim strength.** `services/` is a new top-level convention (`procedures/`, `process/`, `governance/`, `decisions/` are the existing ones), and `PROJECT_STATE` means no upgrade ever seeds it — including into a project that predates it. Confirm both before a second variant grows one.
+
+---
+
+## Amendment 2026-12-19 — health contract
+
+**Finding.** A live rehearsal against `ghcr.io/baarai/artex:v0.7.1` (image revision
+`6479ed70`) showed `GET /api/health` answering exactly `{"ok":true}` — no `service`, no
+`version`. The starter had copied the project's pre-rehearsal contract (`service`
+required, a missing `version` parsed as `"dev"`), so a new co-security project's
+`bun run probe` would have failed with `api_surface_changed` against the real image.
+
+**Source of truth.** The project's
+`Projects/co-security/docs/designs/2026-12-13-artex-baarai-071-migration-design.md`,
+section *§9.1 Amendment 2026-12-19 — health contract (rehearsal finding)*, rules B.1–B.9
+and the mapping table C. This amendment mirrors its health and probe parts into the
+starter; nothing else of the project client is copied.
+
+**Changes (R6 / AC-14).**
+
+- `artexHealthSchema` (`src/domain/contracts.ts`): `ok` required boolean; `service` and
+  `version` optional (`version` no longer defaults to `""`).
+- `probeOnce` (`src/services/artex-client.ts`): `ok:false` → new reason `unhealthy`;
+  `service_mismatch` only when `service` is **present** and not `artex`; `version_unknown`
+  narrowed to "reported but unparseable" and still fails; `version_floor` unchanged.
+- **No runtime version** → probe `ok:true`, `version` undefined, warning
+  `version_unverified`, independent of `ARTEX_ENFORCE_VERSION_FLOOR`. Failing closed here
+  would make ARTEX permanently unavailable on the pinned image; the floor is enforced by
+  the `ARTEX_TAG` pin / image label instead. No endpoint is invented or called for a
+  version.
+- `src/probe.ts`: a warning prints to stderr and keeps exit 0. The README states the
+  runtime-version gap and the pin-as-version-check; the `.env.sample` comment on
+  `ARTEX_MIN_VERSION` says it applies only when a version is reported.
+- `test/starter.test.ts`: the default health body is the recorded literal `{"ok":true}`
+  with a `source:` citation (rule D of the project amendment), replayed through a real
+  `ArtexClient`; the richer bodies (v0.3.15 `{ok,service,version}`, `ok:false`, a foreign
+  `service`) are opt-in variants via the existing injected fetch. No stub helper file is
+  added, so the §5.2 inventory stays exactly 9 files (AC-1) and nothing installs into the
+  template (AC-5).
+
+**Scope note.** The project's client also gained `auth_not_initialized` (an auth-status
+check before the authenticated surface). That step is not part of the health contract and
+is not mirrored here; the project's fuller client replaces this one after creation.

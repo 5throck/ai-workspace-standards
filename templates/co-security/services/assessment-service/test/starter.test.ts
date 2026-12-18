@@ -74,7 +74,14 @@ describe("starter contract: version floor + probe-reason mapping (offline)", () 
 
   const HEALTH = (u: string) => u.includes("/api/health");
   const LOGIN = (u: string) => u.includes("/api/auth/login");
-  const okHealth = { ok: true, service: "artex", version: "0.7.1" };
+  // Default health body — the recorded literal, replayed byte-for-byte as the body.
+  // source: recorded live 2026-12-19, ghcr.io/baarai/artex:v0.7.1 (image revision 6479ed70)
+  // — project migration design §9.1 Amendment 2026-12-19.
+  const RECORDED_HEALTH_BODY = '{"ok":true}';
+  const healthRoute: Route = { match: HEALTH, respond: () => new Response(RECORDED_HEALTH_BODY) };
+  // Opt-in variant ONLY for tests that need a richer shape (the v0.3.15 body, failure cases).
+  // source: source reading of the pre-0.7.1 contract — NOT observed live on v0.7.1.
+  const healthWith = (body: object): Route => ({ match: HEALTH, respond: () => Response.json(body) });
   // A real-shaped JWT (valid exp) — the client reads `exp` to decide proactive
   // re-login; a token without it would re-login on every call.
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -85,7 +92,7 @@ describe("starter contract: version floor + probe-reason mapping (offline)", () 
     // shadow its base route.
     return [
       ...overrides,
-      { match: HEALTH, respond: () => Response.json(okHealth) },
+      healthRoute,
       { match: LOGIN, respond: () => Response.json({ token: TOKEN }) },
       { match: (u) => u.includes("/api/tasks"), respond: () => Response.json({ items: [] }) },
       {
@@ -112,15 +119,13 @@ describe("starter contract: version floor + probe-reason mapping (offline)", () 
 
   test("wrong service identity → service_mismatch", async () => {
     expect(
-      await probeReason([
-        { match: HEALTH, respond: () => Response.json({ ok: true, service: "not-artex", version: "0.7.1" }) },
-      ]),
+      await probeReason([healthWith({ ok: true, service: "not-artex", version: "0.7.1" })]),
     ).toBe("service_mismatch");
   });
 
   test("version below the 0.7.1 floor → version_floor", async () => {
     const result = (await withRoutes(
-      [{ match: HEALTH, respond: () => Response.json({ ok: true, service: "artex", version: "0.3.15" }) }],
+      [healthWith({ ok: true, service: "artex", version: "0.3.15" })],
       () => client().probe(true),
     )) as { reason?: string; floor?: string };
     expect(result.reason).toBe("version_floor");
@@ -129,7 +134,7 @@ describe("starter contract: version floor + probe-reason mapping (offline)", () 
 
   test("malformed health payload → api_surface_changed (one zod parse at the boundary)", async () => {
     expect(
-      await probeReason([{ match: HEALTH, respond: () => Response.json({ service: "artex" }) }]),
+      await probeReason([healthWith({ service: "artex" })]),
     ).toBe("api_surface_changed");
   });
 
@@ -139,10 +144,71 @@ describe("starter contract: version floor + probe-reason mapping (offline)", () 
     ).toBe("api_surface_changed");
   });
 
-  test("happy path: reachable, artex, at floor, surface intact → ok", async () => {
-    const result = (await withRoutes(baseRoutes(), () => client().probe(true))) as { ok: boolean; version?: string };
+  // ── Health-contract replays (project migration design §9.1 Amendment 2026-12-19) ──
+
+  test("replay: the recorded v0.7.1 literal body {\"ok\":true} passes with warning version_unverified", async () => {
+    const result = (await withRoutes(baseRoutes(), () => client().probe(true))) as {
+      ok: boolean;
+      reason?: string;
+      warning?: string;
+      version?: string;
+      floor?: string;
+    };
     expect(result.ok).toBe(true);
-    expect(result.version).toBe("0.7.1");
+    expect(result.reason).toBeUndefined();
+    expect(result.warning).toBe("version_unverified");
+    expect(result.version).toBeUndefined();
+    expect("version" in result).toBe(false);
+    expect(result.floor).toBe("0.7.1");
+  });
+
+  test("no runtime version + ARTEX_ENFORCE_VERSION_FLOOR=false: still ok with version_unverified", async () => {
+    const c = new ArtexClient({ baseUrl: "http://127.0.0.1:8787", minVersion: "0.7.1", enforceVersionFloor: false, password: "p" });
+    const result = (await withRoutes(baseRoutes(), () => c.probe(true))) as { ok: boolean; warning?: string };
+    expect(result.ok).toBe(true);
+    expect(result.warning).toBe("version_unverified");
+  });
+
+  test("health ok:false → unhealthy (not ignored)", async () => {
+    expect(await probeReason([healthWith({ ok: false })])).toBe("unhealthy");
+    expect(await probeReason([healthWith({ ok: false, service: "artex", version: "0.7.1" })])).toBe("unhealthy");
+  });
+
+  test("present foreign service → service_mismatch; absent service → continue (identity via the authed surface)", async () => {
+    expect(await probeReason([healthWith({ ok: true, service: "other" })])).toBe("service_mismatch");
+    // service present and equal to `artex`: no reason fires and the probe reaches the
+    // authenticated surface (which the base routes answer).
+    const ok = (await withRoutes(baseRoutes([healthWith({ ok: true, service: "artex", version: "0.7.1" })]), () => client().probe(true))) as {
+      ok: boolean;
+      warning?: string;
+      version?: string;
+    };
+    expect(ok.ok).toBe(true);
+    expect(ok.warning).toBeUndefined(); // a reported version at floor is verified
+    expect(ok.version).toBe("0.7.1");
+  });
+
+  test("legacy v0.3.15 shape {ok,service,version} → version_floor (opt-in variant, not the default)", async () => {
+    const result = (await withRoutes(
+      [healthWith({ ok: true, service: "artex", version: "0.3.15-global.1" })],
+      () => client().probe(true),
+    )) as { ok: boolean; reason?: string; version?: string; warning?: string };
+    expect(result.ok).toBe(false);
+    expect(result.reason).toBe("version_floor");
+    expect(result.version).toBe("0.3.15-global.1");
+    expect(result.warning).toBeUndefined();
+  });
+
+  test("reported-but-unparseable version → version_unknown (fails)", async () => {
+    expect(await probeReason([healthWith({ ok: true, version: "dev" })])).toBe("version_unknown");
+  });
+
+  test("citation guard: the default health literal is exactly {\"ok\":true} and carries a source citation", () => {
+    const src = readFileSync(join(PKG_ROOT, "test", "starter.test.ts"), "utf8");
+    expect(RECORDED_HEALTH_BODY).toBe('{"ok":true}');
+    expect(src).toContain("source: recorded live 2026-12-19, ghcr.io/baarai/artex:v0.7.1 (image revision 6479ed70)");
+    // The default route serves that literal object — nothing richer.
+    expect(baseRoutes().find((r) => r.match("http://x/api/health"))?.respond().status).toBe(200);
   });
 
   test("login 429 → auth_rate_limited, and the cooldown fails fast without touching ARTEX", async () => {
