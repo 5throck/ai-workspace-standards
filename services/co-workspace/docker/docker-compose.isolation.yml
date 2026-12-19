@@ -41,7 +41,7 @@ services:
       context: ../../../
       dockerfile: services/co-workspace/docker/Dockerfile
       args:
-        HERMES_TAG: ${HERMES_TAG:-latest}
+        HERMES_TAG: ${HERMES_TAG:?set HERMES_TAG in docker/.env to a pinned tag or digest}
     command: ["bun", "src/docker-broker.ts"]
     restart: unless-stopped
     # Root is required to read the host socket (root:root 660, DAC bypass); every

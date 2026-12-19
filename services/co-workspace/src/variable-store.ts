@@ -1704,6 +1704,54 @@ export class VariableStore {
     }));
   }
 
+  /**
+   * Persist the crash-safety scrub marker before the child starts (design §3 item 10).
+   * `entries` is JSON text of `<variable id>@<version>` pairs — it never holds a value.
+   * `sealed_at` starts NULL; the transcript scrub stage (4B) clears or seals the row.
+   */
+  createScrubPendingMarker(input: {
+    tenantId: string;
+    turnId: string;
+    runtime: string;
+    entries: string | Array<{ id: string; version: number }>;
+    createdAt?: string;
+  }): void {
+    const entries =
+      typeof input.entries === "string"
+        ? input.entries
+        : JSON.stringify(input.entries.map((e) => `${e.id}@${e.version}`));
+    this.db
+      .query(
+        "INSERT INTO variable_scrub_pending (tenant_id, turn_id, runtime, entries, created_at, sealed_at) VALUES (?, ?, ?, ?, ?, NULL)",
+      )
+      .run(input.tenantId, input.turnId, input.runtime, entries, input.createdAt ?? new Date().toISOString());
+  }
+
+  /** 4B hook: seal a pending marker after a failed scrub or a boot snapshot loss. */
+  markScrubSealed(tenantId: string, turnId: string, sealedAt: string = new Date().toISOString()): number {
+    return Number(
+      this.db
+        .query("UPDATE variable_scrub_pending SET sealed_at = ? WHERE tenant_id = ? AND turn_id = ?")
+        .run(sealedAt, tenantId, turnId).changes,
+    );
+  }
+
+  /** 4B hook: remove a pending marker after a successful transcript scrub. */
+  clearScrubPending(tenantId: string, turnId: string): number {
+    return Number(
+      this.db
+        .query("DELETE FROM variable_scrub_pending WHERE tenant_id = ? AND turn_id = ?")
+        .run(tenantId, turnId).changes,
+    );
+  }
+
+  /** Transcript purge completion: clear every scrub marker of the team (unseals it). */
+  clearScrubPendingForTenant(tenantId: string): number {
+    return Number(
+      this.db.query("DELETE FROM variable_scrub_pending WHERE tenant_id = ?").run(tenantId).changes,
+    );
+  }
+
   // ── Checkpoint / vacuum (design §2 checkpoint rule) ───────────────────────────
 
   private tryCheckpoint(): boolean {

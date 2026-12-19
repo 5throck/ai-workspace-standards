@@ -10,6 +10,7 @@ import { assertPrincipalQuota, assertQuota } from "./access";
 import { effectivePolicyFor } from "./policy";
 import { runChat, usageSummary } from "./chat";
 import type { RedactionSet } from "./redaction";
+import type { CallerKind } from "./variable-store";
 
 /** 2026-10-03 review M1: SSE error frames previously embedded `String(err)` — fs paths,
  * spawn stderr tails and provider errors went to the client. Intentional rejections
@@ -29,6 +30,7 @@ export function nativeChatResponse(
   message: string,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  callerKind: CallerKind = "none",
 ): Response {
   const stream = sseStream(async (sink) => {
       try {
@@ -72,7 +74,7 @@ export function nativeChatResponse(
             timing.mark("t_first_sse_frame", { surface: "native", evt: evt.type });
           }
           sink.enqueue(sseData(evt));
-        }, sink.onProc, actingPrincipal, redaction);
+        }, sink.onProc, actingPrincipal, redaction, callerKind);
         sink.enqueue(
           sseData({
             type: "done",
@@ -99,9 +101,10 @@ export async function openaiChatResponse(
   provisioning?: Promise<void>,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  callerKind: CallerKind = "none",
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction);
+    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, callerKind);
     return jsonResponse(
       completionPayload(
         completionId(),
@@ -169,7 +172,7 @@ export async function openaiChatResponse(
             sink.enqueue(enc.encode(chunkData(id, model, created, { role: "assistant" }, null)));
           }
           sink.enqueue(enc.encode(chunkData(id, model, created, { content: evt.text }, null)));
-        }, sink.onProc, actingPrincipal, redaction);
+        }, sink.onProc, actingPrincipal, redaction, callerKind);
         sink.enqueue(enc.encode(chunkData(id, model, created, {}, "stop")));
         sink.enqueue(enc.encode(doneData()));
       } catch (err) {
@@ -193,9 +196,10 @@ export async function anthropicChatResponse(
   stream: boolean,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  callerKind: CallerKind = "none",
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction);
+    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, callerKind);
     const tokens = (result.tokens ?? {}) as Record<string, unknown>;
     const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
     return jsonResponse(
@@ -233,7 +237,7 @@ export async function anthropicChatResponse(
             enqueue(frames.contentStart());
           }
           enqueue(frames.contentDelta(evt.text));
-        }, sink.onProc, actingPrincipal, redaction);
+        }, sink.onProc, actingPrincipal, redaction, callerKind);
         if (startedContent) enqueue(frames.contentStop());
         const tokens = (result.tokens ?? {}) as Record<string, unknown>;
         const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -260,9 +264,10 @@ export async function geminiChatResponse(
   stream: boolean,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  callerKind: CallerKind = "none",
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction);
+    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, callerKind);
     const tokens = (result.tokens ?? {}) as Record<string, unknown>;
     const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
     return jsonResponse(
@@ -292,7 +297,7 @@ export async function geminiChatResponse(
           if (progress) sink.enqueue(enc.encode(progress));
           if (evt.type !== "text" || typeof evt.text !== "string") return;
           frames.delta(evt.text).forEach((f) => sink.enqueue(f));
-        }, sink.onProc, actingPrincipal, redaction);
+        }, sink.onProc, actingPrincipal, redaction, callerKind);
         const tokens = (result.tokens ?? {}) as Record<string, unknown>;
         const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
         frames.end(n(tokens.input), n(tokens.output)).forEach((f) => sink.enqueue(f));

@@ -101,6 +101,10 @@ export interface TurnRecord {
    * NULL = legacy row (pre-migration) or a callerless surface — personal-team rendering
    * treats NULL exactly as before ("legacy" tag in the web history). */
   actingPrincipal: string | null;
+  /** Caller kind resolved at turn start (design 2026-12-19 §1); NULL on legacy rows. */
+  callerKind: string | null;
+  /** Random v4 UUID generated at turn start; NULL on legacy rows. */
+  turnId: string | null;
 }
 
 const MAX_TURNS_PER_TENANT = 100;
@@ -134,11 +138,26 @@ export class TurnStore {
     } catch (err) {
       if (!(err instanceof Error && err.message.includes("duplicate column name"))) throw err;
     }
+    // Design 2026-12-19 §1: caller kind and random turn id added guardedly; legacy rows NULL.
+    for (const ddl of [
+      "ALTER TABLE turns ADD COLUMN caller_kind TEXT",
+      "ALTER TABLE turns ADD COLUMN turn_id TEXT",
+    ]) {
+      try {
+        this.db.exec(ddl);
+      } catch (err) {
+        if (!(err instanceof Error && err.message.includes("duplicate column name"))) throw err;
+      }
+    }
   }
 
   record(
     tenantId: string,
-    turn: Omit<TurnRecord, "tenantId" | "seq" | "at" | "actingPrincipal"> & { actingPrincipal?: string | null },
+    turn: Omit<TurnRecord, "tenantId" | "seq" | "at" | "actingPrincipal" | "callerKind" | "turnId"> & {
+      actingPrincipal?: string | null;
+      callerKind?: string | null;
+      turnId?: string | null;
+    },
   ): void {
     // SINGLE-PROCESS ONLY (2026-10-03 review): MAX(seq)+1 + INSERT is race-free under the
     // gateway's one-process + per-tenant chatLock assumptions. A second gateway process
@@ -150,8 +169,8 @@ export class TurnStore {
     const seq = row.max + 1;
     this.db
       .query(
-        `INSERT INTO turns (tenant_id, seq, session_id, exit_code, final_text, input_tokens, output_tokens, at, acting_principal)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO turns (tenant_id, seq, session_id, exit_code, final_text, input_tokens, output_tokens, at, acting_principal, caller_kind, turn_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         tenantId,
@@ -163,6 +182,8 @@ export class TurnStore {
         turn.outputTokens,
         new Date().toISOString(),
         turn.actingPrincipal ?? null,
+        turn.callerKind ?? null,
+        turn.turnId ?? null,
       );
     // C4: prune to the last MAX_TURNS_PER_TENANT per tenant.
     this.db
@@ -216,6 +237,8 @@ export class TurnStore {
       outputTokens: (r.output_tokens as number) ?? 0,
       at: r.at as string,
       actingPrincipal: (r.acting_principal as string | null) ?? null,
+      callerKind: (r.caller_kind as string | null) ?? null,
+      turnId: (r.turn_id as string | null) ?? null,
     }));
   }
 }

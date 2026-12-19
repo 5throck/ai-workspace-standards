@@ -63,6 +63,18 @@ function webBuildStamp(): number {
 }
 
   if (req.method === "GET" && path === "/health") {
+    // Unauthenticated status only (design §7): no counts and no tenant ids. Sealed rows
+    // take precedence; a scrub-sealed team reports degraded.
+    const vstatus = state.variables.getVariableStatus();
+    const sealedRows =
+      Object.values(vstatus.sealed.missing_version).reduce((n, v) => n + Number(v), 0) +
+      Object.values(vstatus.sealed.auth_failed).reduce((n, v) => n + Number(v), 0);
+    const variablesHealth: "ok" | "degraded" | "sealed" =
+      sealedRows > 0 || vstatus.installMismatch
+        ? "sealed"
+        : vstatus.scrubSealedTeams.length > 0
+          ? "degraded"
+          : "ok";
     return jsonResponse({
       ok: true,
       service: "co-workspace",
@@ -75,6 +87,7 @@ function webBuildStamp(): number {
       templateVersion: state.cfg.templateVersion ?? "head",
       webBuild: webBuildStamp(),
       tenants: state.registry.list().length,
+      variables: variablesHealth,
     });
   }
 

@@ -11,6 +11,7 @@ import type { GatewayState } from "../../state";
 import type { StoredVariableRow } from "../../variable-store";
 import { toVariableMetadata } from "../../variable-store";
 import type { Ctx } from "../ctx";
+import { purgeTenantTranscripts, TranscriptPurgeError } from "../../variable-purge";
 import {
   applyWriteBody,
   assertVariablesEnabled,
@@ -63,6 +64,7 @@ export async function handleAdminVariables(state: GatewayState, req: Request, ct
     path === "/admin/variables" ||
     path === "/admin/variables/platform" ||
     path === "/admin/variables/status" ||
+    path === "/admin/variables/transcript-purge" ||
     Boolean(platformItem);
   if (!isKnown) return null;
 
@@ -83,6 +85,36 @@ export async function handleAdminVariables(state: GatewayState, req: Request, ct
       `scope=platform count=${metadata.length} names=${namesOf(metadata)}`,
     );
     return jsonResponse({ variables: metadata });
+  }
+
+  if (req.method === "POST" && path === "/admin/variables/transcript-purge") {
+    const caller = requireAdminReady(state, req);
+    await requireAdminReauth(state, req);
+    if (!state.variablesTranscriptPurgeLimiter.allow(caller.principal)) {
+      throw new HttpError(429, "transcript purge rate limit exceeded", "rate_limited");
+    }
+    const rawTenant = url.searchParams.get("tenant");
+    const tenantId = rawTenant?.trim() ?? "";
+    if (!tenantId) throw new HttpError(400, "tenant query parameter is required", "invalid_request");
+    const rec = state.registry.get(tenantId);
+    if (!rec) throw new HttpError(404, `tenant ${tenantId} not found`);
+    try {
+      const result = await purgeTenantTranscripts(state, rec, caller.principal);
+      return jsonResponse({
+        ok: true,
+        tenantId: result.tenantId,
+        deleted: result.deleted,
+        runtimes: result.runtimes,
+      });
+    } catch (err) {
+      if (err instanceof TranscriptPurgeError) {
+        return jsonResponse(
+          { error: err.message, code: err.code, deleted: err.deleted },
+          err.status,
+        );
+      }
+      throw err;
+    }
   }
 
   if (req.method === "GET" && path === "/admin/variables/status") {

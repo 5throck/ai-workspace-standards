@@ -13,7 +13,16 @@ import type { GatewayState } from "./state";
 import { hostSidePath, tenantSubpathBase } from "./lifecycle";
 import { TurnTiming, turnLogKey } from "./timing";
 import type { RedactionSet } from "./redaction";
-import { redactText } from "./redaction";
+import { mergeRedactionSets, redactText } from "./redaction";
+import type { CallerKind } from "./variable-store";
+import { planTurnVariables, recordVariableInjectAudit, type TurnVariablePlan } from "./variable-delivery";
+import {
+  EMPTY_REDACTION_SET,
+  finalizeTurnScrub,
+  retryPendingScrubsForInjectingTurn,
+  scrubSnapshotKey,
+  type ScrubSnapshot,
+} from "./variable-scrub";
 
 /** Serialized per tenant: one Hermes session writer per HERMES_HOME (state.db is a per-home
  * SQLite WAL; concurrent writers across processes are unsafe). Attached tenants additionally
@@ -24,15 +33,25 @@ export async function runChat(
   state: GatewayState,
   rec: TenantRecord,
   message: string,
-  onEvent?: (evt: HermesEvent) => void,
-  onProc?: (proc: { kill: (code?: number) => void }) => void,
+  onEvent: ((evt: HermesEvent) => void) | undefined,
+  onProc: ((proc: { kill: (code?: number) => void }) => void) | undefined,
   /** Round-3 shared teams (D-S4): the authenticated principal that issued this turn,
    * persisted on the turn row (NULL = legacy/anonymous — renders as before). */
-  actingPrincipal?: string | null,
+  actingPrincipal: string | null | undefined,
   /** Per-turn secret literal set (design 2026-12-19 §3 item 10): redacts runtime events,
    * finalText and stderrTail before they are recorded or returned. */
-  redaction?: RedactionSet,
+  redaction: RedactionSet | undefined,
+  /** Required caller kind resolved by the route (design 2026-12-19 §1): selects which
+   * variables inject and is stored on the turn row beside the random turn id. */
+  callerKind: CallerKind,
 ): Promise<HermesTurnResult> {
+  // Production always passes the route-resolved kind; the runtime fallback only protects
+  // legacy direct test callers and never injects (none).
+  const effectiveCallerKind: CallerKind = callerKind ?? "none";
+  const turnId = crypto.randomUUID();
+  // Filled by the turn-start variable plan inside the chat lock; kept for the post-turn
+  // redaction safety net (store secret literals stay in gateway memory only).
+  let effectiveRedaction: RedactionSet | undefined = redaction;
   // Addendum 17 Decision 4: attach sessions launch under docker isolation ONLY — enforced on
   // every turn (the routes gate earlier with the same 409; this covers every surface).
   if (rec.kind === ATTACH_KIND && state.cfg.isolation !== "docker") {
@@ -62,7 +81,7 @@ export async function runChat(
   const task = prev
     .catch(() => undefined)
     .then(() => (prevHub ? prevHub.catch(() => undefined) : undefined))
-    .then(() => {
+    .then(async () => {
       timing.mark("t_lock");
       // 2026-10-03 review M10: a turn queued behind a long chain can start AFTER its tenant
       // was deleted (deleteTenantData's bounded wait gives up after 30s and removes files).
@@ -79,6 +98,115 @@ export async function runChat(
       // credential is resolved below. Zero ambient env inheritance is enforced separately by
       // attachDockerEnv (the constructed docker-CLI env for attach turns).
       const turnCfg: GatewayConfig = rec.attachProviderKey ? { ...state.cfg, llmApiKey: rec.attachProviderKey } : state.cfg;
+      // 2026-10-03 CLI provider-key design (D2): non-hermes turns receive the configured
+      // deployment key under the CLI's native env name (claude: ANTHROPIC_API_KEY
+      // [+ ANTHROPIC_BASE_URL]; codex: OPENAI_API_KEY) — precedence over interactive
+      // logins; nothing is injected when keyless, mismatched, or antigravity. Attach tenants
+      // resolve against turnCfg so the PER-SESSION key applies, never the deployment key.
+      const cliKeyEnv = runtimeProviderKeyEnv(state.cfg.runtime, turnCfg);
+      const cliKeyEnts = Object.entries(cliKeyEnv ?? {});
+      const cliSecret = cliKeyEnts.find(([k]) => k.endsWith("_API_KEY"));
+      const cliSecretPair = cliSecret ? { name: cliSecret[0], value: cliSecret[1] } : undefined;
+      // ANTHROPIC_AUTH_TOKEN is a credential: pass it bare `-e NAME` (CLI env) like the
+      // provider key, never as `-e NAME=value` in argv. Non-secret literals stay `-e NAME=value`.
+      const providerTokenEntry = cliKeyEnts.find(([k]) => k === "ANTHROPIC_AUTH_TOKEN");
+      const cliLiterals = cliKeyEnts
+        .filter(([k]) => !k.endsWith("_API_KEY") && k !== "ANTHROPIC_AUTH_TOKEN")
+        .map(([k, v]) => `${k}=${v}`);
+      const cliEnv = cliKeyEnv ? { ...process.env, ...cliKeyEnv } : undefined;
+
+      // Design 2026-12-19 §3 item 1: resolve the effective variable set once, inside the
+      // chat lock, after the deleted-tenant check and before the child starts. The plan is
+      // this turn's snapshot: later writes/deletes/flag changes apply to the next turn.
+      let storeEnv: Record<string, string> | undefined;
+      let scrubSnapshot: ScrubSnapshot | undefined;
+      const providerTokenMap: Record<string, string> = providerTokenEntry ? { [providerTokenEntry[0]]: providerTokenEntry[1] } : {};
+      let variablePlan: TurnVariablePlan | null = null;
+      if (state.cfg.variablesMode === "store" || state.cfg.variablesMode === "inject") {
+        variablePlan = planTurnVariables({
+          store: state.variables,
+          tenantId: rec.tenantId,
+          callerKind: effectiveCallerKind,
+          actingPrincipal: actingPrincipal ?? null,
+          cfg: state.cfg,
+          turnCfg,
+          attach: rec.kind === ATTACH_KIND,
+          baseEnv: process.env,
+        });
+        if (variablePlan.mode === "inject") {
+          // Before an injecting turn starts, retry any runtime-failed scrub marker with its
+          // in-memory snapshot. A boot-sealed marker has no snapshot; a failed retry keeps
+          // the team sealed. Turns that inject nothing skip this check and still run.
+          if (variablePlan.selectedRowIds.length > 0) {
+            const retry = retryPendingScrubsForInjectingTurn(state, rec.tenantId);
+            if (!retry.ok) {
+              throw new HttpError(
+                503,
+                "variables are sealed until the runtime transcript scrub succeeds",
+                "variables_scrub_failed",
+              );
+            }
+          }
+          // Broker policy preflight: an injecting Docker turn runs only on a fresh matching
+          // answer from GET /coworkspace/limits (stale/mismatch/unreachable -> 503).
+          if (state.cfg.isolation === "docker" && Object.keys(variablePlan.storeEnv).length > 0) {
+            await state.brokerLimits.requireFreshMatching();
+          }
+          recordVariableInjectAudit(state.audit, {
+            tenantId: rec.tenantId,
+            turnId,
+            callerKind: effectiveCallerKind,
+            names: variablePlan.auditNames,
+            actor: actingPrincipal ?? "anonymous",
+          });
+          if (variablePlan.selectedRowIds.length > 0) {
+            state.variables.updateLastInjectedAt(variablePlan.selectedRowIds);
+          }
+          effectiveRedaction = mergeRedactionSets(redaction, variablePlan.redaction);
+          if (variablePlan.secretMarkers.length > 0) {
+            state.variables.createScrubPendingMarker({
+              tenantId: rec.tenantId,
+              turnId,
+              runtime: state.cfg.runtime,
+              entries: variablePlan.secretMarkers,
+            });
+            // Owner decision: the literal set stays in gateway memory only until scrub.
+            scrubSnapshot = {
+              tenantId: rec.tenantId,
+              turnId,
+              runtime: state.cfg.runtime,
+              redactionSet: effectiveRedaction ?? EMPTY_REDACTION_SET,
+              entries: variablePlan.secretMarkers.map((m) => ({ id: m.id, version: m.version })),
+              createdAt: new Date().toISOString(),
+            };
+            state.scrubSnapshots.set(scrubSnapshotKey(rec.tenantId, turnId), scrubSnapshot);
+          }
+          if (Object.keys(variablePlan.storeEnv).length > 0) storeEnv = variablePlan.storeEnv;
+        } else {
+          // Store mode records the names the turn would inject; nothing is decrypted,
+          // written to the env or refused.
+          recordVariableInjectAudit(state.audit, {
+            tenantId: rec.tenantId,
+            turnId,
+            callerKind: effectiveCallerKind,
+            names: variablePlan.auditNames,
+            actor: actingPrincipal ?? "anonymous",
+          });
+        }
+      }
+
+      let scrubFinalized = false;
+      const finalizeScrubOnce = () => {
+        if (scrubSnapshot && !scrubFinalized) {
+          scrubFinalized = true;
+          finalizeTurnScrub(state, scrubSnapshot);
+        }
+      };
+      try {
+      const runtimeEnvMap =
+        storeEnv || Object.keys(providerTokenMap).length > 0
+          ? { ...providerTokenMap, ...(storeEnv ?? {}) }
+          : undefined;
       // Keep the tenant home's credentials current: the containerized hermes (older release
       // lineage) resolves OAuth from its OWN home's auth.json and cannot consult the shared
       // store, so each turn re-copies the operator's CURRENT auth.json (Addendum 4 note).
@@ -115,8 +243,25 @@ export async function runChat(
         ),
       );
       timing.mark("t_stamp");
+      // After the child exits (still inside the team chat lock), scrub the runtime's own
+      // session store for a secret-injecting turn. The turn result is returned either way;
+      // a failed scrub seals the team for its next injecting turn.
+      const finishChild = async (
+        run: () => Promise<HermesTurnResult> | HermesTurnResult,
+      ): Promise<HermesTurnResult> => {
+        let res: HermesTurnResult;
+        try {
+          res = await run();
+        } catch (err) {
+          finalizeScrubOnce();
+          throw err;
+        }
+        finalizeScrubOnce();
+        return res;
+      };
       if (state.cfg.runtime === "antigravity") {
-        return runAntigravityTurn(
+        return finishChild(() =>
+          runAntigravityTurn(
           {
             agyBin: state.cfg.antigravityBin,
             binPrefix: state.cfg.antigravityBinPrefix,
@@ -128,27 +273,17 @@ export async function runChat(
             // 2026-10-03 review H1: uniform cancel/kill + watchdog contract for every runtime.
             timeoutMs: state.cfg.runBudgetSeconds * 1000,
             onSpawn: registerProc,
-            redaction,
+            redaction: effectiveRedaction,
+            ...(runtimeEnvMap ? { storeEnv: runtimeEnvMap } : {}),
           },
           onEvent,
+        ),
         );
       }
       // Addendum 17 Decision 5: the attach mount plan — scratch + hub ticket-queue ONLY.
       // Denylist violations surface HERE, at mount construction (named 409s), and the hub
       // checkout itself is never mounted (pilot posture: outputs land in scratch/tickets).
       const attachPlan = rec.kind === ATTACH_KIND ? attachMountPlan(state.cfg, rec) : null;
-      // 2026-10-03 CLI provider-key design (D2): non-hermes turns receive the configured
-      // deployment key under the CLI's native env name (claude: ANTHROPIC_API_KEY
-      // [+ ANTHROPIC_BASE_URL]; codex: OPENAI_API_KEY) — precedence over interactive
-      // logins; nothing is injected when keyless, mismatched, or antigravity. Attach tenants
-      // resolve against turnCfg so the PER-SESSION key applies, never the deployment key.
-      const cliKeyEnv = runtimeProviderKeyEnv(state.cfg.runtime, turnCfg);
-      const cliSecret = Object.entries(cliKeyEnv ?? {}).find(([k]) => k.endsWith("_API_KEY"));
-      const cliSecretPair = cliSecret ? { name: cliSecret[0], value: cliSecret[1] } : undefined;
-      const cliLiterals = Object.entries(cliKeyEnv ?? {})
-        .filter(([k]) => !k.endsWith("_API_KEY"))
-        .map(([k, v]) => `${k}=${v}`);
-      const cliEnv = cliKeyEnv ? { ...process.env, ...cliKeyEnv } : undefined;
       // 2026-10-03 sibling-turns design (D6): docker-isolated sibling turns for claude/codex
       // — same container contract as hermes turns (name/labels/caps); antigravity stays
       // blocked (fail-fast at boot). Bind mode needs dataDirHost for host-visible sources.
@@ -180,7 +315,8 @@ export async function runChat(
             }
           : undefined;
       if (state.cfg.runtime === "claude") {
-        return runClaudeTurn(
+        return finishChild(() =>
+          runClaudeTurn(
           {
             claudeBin: state.cfg.claudeBin,
             projectDir: rec.projectDir,
@@ -194,10 +330,10 @@ export async function runChat(
             ],
             timeoutMs: state.cfg.runBudgetSeconds * 1000,
             onSpawn: registerProc,
-            redaction,
+            redaction: effectiveRedaction,
             // Attach container turns get the CONSTRUCTED env (zero ambient inheritance,
             // Decision 7) instead of the process-env merge used by regular container turns.
-            env: cliContainer ? (attachPlan ? attachDockerEnv(cliSecretPair) : undefined) : cliEnv,
+            env: cliContainer ? (attachPlan ? attachDockerEnv(cliSecretPair, process.env, runtimeEnvMap) : undefined) : cliEnv,
             ...(cliContainer
               ? {
                   container: cliContainer,
@@ -205,12 +341,15 @@ export async function runChat(
                   extraEnvPairs: cliLiterals,
                 }
               : {}),
+            ...(runtimeEnvMap ? { storeEnv: runtimeEnvMap } : {}),
           },
           onEvent,
+        ),
         );
       }
       if (state.cfg.runtime === "codex") {
-        return runCodexTurn(
+        return finishChild(() =>
+          runCodexTurn(
           {
             codexBin: state.cfg.codexBin,
             projectDir: rec.projectDir,
@@ -219,19 +358,22 @@ export async function runChat(
             extraArgs: state.cfg.hermesExtraArgs,
             timeoutMs: state.cfg.runBudgetSeconds * 1000,
             onSpawn: registerProc,
-            redaction,
-            env: cliContainer ? (attachPlan ? attachDockerEnv(cliSecretPair) : undefined) : cliEnv,
+            redaction: effectiveRedaction,
+            env: cliContainer ? (attachPlan ? attachDockerEnv(cliSecretPair, process.env, runtimeEnvMap) : undefined) : cliEnv,
             ...(cliContainer
               ? {
                   container: cliContainer,
                   providerKeyEnv: cliSecretPair,
                 }
               : {}),
+            ...(runtimeEnvMap ? { storeEnv: runtimeEnvMap } : {}),
           },
           onEvent,
+        ),
         );
       }
-      return runHermesTurn(
+      return finishChild(() =>
+        runHermesTurn(
         {
           hermesBin: state.cfg.hermesBin,
           binPrefix: state.cfg.hermesBinPrefix,
@@ -252,7 +394,8 @@ export async function runChat(
           // onto the shared Nous store, failing the turn (exit 111, observed 2026-09-28).
           // Process-mode tenants keep the shared store (single HOME, refreshes stay valid).
           sharedAuthDir: state.cfg.isolation === "docker" ? undefined : resolveAuthDir(state.cfg),
-          redaction,
+          redaction: effectiveRedaction,
+          ...(runtimeEnvMap ? { storeEnv: runtimeEnvMap } : {}),
           onSpawn: (proc) => {
             state.activeProcs.set(rec.tenantId, proc);
             onProc?.(proc);
@@ -260,7 +403,7 @@ export async function runChat(
           // Decision 7: attach turns run with the CONSTRUCTED docker-CLI env — no ambient
           // host/gateway variable passes through unlisted, so no gateway secret can reach the
           // container env (the value side of providerKeyEnv rides this env explicitly).
-          env: attachPlan ? attachDockerEnv(resolveLlmProviderKey(turnCfg) ?? undefined) : undefined,
+          env: attachPlan ? attachDockerEnv(resolveLlmProviderKey(turnCfg) ?? undefined, process.env, runtimeEnvMap) : undefined,
           container:
             state.cfg.isolation === "docker"
               ? {
@@ -301,9 +444,17 @@ export async function runChat(
               : undefined,
         },
         onEvent,
+      ),
       );
+      } catch (err) {
+        finalizeScrubOnce();
+        throw err;
+      }
     });
   const tail = task.catch(() => undefined);
+  // Counter and lock chain are updated in the same synchronous step (design §5): a purge
+  // checks this counter and takes over the lock tail without races.
+  state.chatPending.set(rec.tenantId, (state.chatPending.get(rec.tenantId) ?? 0) + 1);
   state.chatLocks.set(rec.tenantId, tail);
   // Per-hub attach serialization (Decision 11): the same tail keys the hub chain. Never
   // pruned by the tenant cleanup (a resolved promise chain is GC-cheap; the next turn on the
@@ -314,15 +465,17 @@ export async function runChat(
     result = await task;
   } finally {
     state.activeProcs.delete(rec.tenantId);
+    // Turn completed (success, failure or early return): release its pending slot.
+    state.chatPending.set(rec.tenantId, Math.max(0, (state.chatPending.get(rec.tenantId) ?? 1) - 1));
     // Prune only when no later turn has queued behind this one.
     if (state.chatLocks.get(rec.tenantId) === tail) state.chatLocks.delete(rec.tenantId);
   }
-  if (redaction) {
+  if (effectiveRedaction) {
     // Safety net: skip any literal that survives a runtime adapter before persistence/return.
     result = {
       ...result,
-      finalText: redactText(result.finalText, redaction),
-      stderrTail: redactText(result.stderrTail, redaction),
+      finalText: redactText(result.finalText, effectiveRedaction),
+      stderrTail: redactText(result.stderrTail, effectiveRedaction),
     };
   }
   if (result.sessionId) {
@@ -362,6 +515,8 @@ export async function runChat(
       inputTokens: n(tokens.input),
       outputTokens: n(tokens.output),
       actingPrincipal: actingPrincipal ?? null,
+      callerKind: effectiveCallerKind,
+      turnId,
     });
   }
   return result;
