@@ -38,6 +38,7 @@ import { z } from "zod";
 export type ArtexProbeReason =
   | "unconfigured"
   | "network_error"
+  | "unhealthy"
   | "service_mismatch"
   | "version_unknown"
   | "version_floor"
@@ -50,7 +51,11 @@ export type ArtexProbeReason =
 export interface ArtexProbeResult {
   ok: boolean;
   reason?: ArtexProbeReason;
-  /** Downgraded warning (ARTEX_ENFORCE_VERSION_FLOOR=false). */
+  /**
+   * Non-failing warning: `version_floor` when ARTEX_ENFORCE_VERSION_FLOOR=false, or
+   * `version_unverified` when the image reports no runtime version (v0.7.1) — the
+   * latter is emitted whatever ARTEX_ENFORCE_VERSION_FLOOR says.
+   */
   warning?: string;
   version?: string;
   floor?: string;
@@ -228,7 +233,10 @@ export class ArtexClient {
     return { ...init, headers: { ...(init?.headers ?? {}), authorization: `Bearer ${this.token}` } };
   }
 
-  /** Unauthenticated health endpoint (design §1.4). */
+  /**
+   * Unauthenticated health endpoint (design §1.4). `{"ok":true}` is the whole body on
+   * the published v0.7.1 image; `service` and `version` are optional when present.
+   */
   async health(): Promise<ArtexHealth> {
     const res = await this.raw("/api/health");
     if (res.status !== 200) {
@@ -260,22 +268,36 @@ export class ArtexClient {
   private async probeOnce(): Promise<ArtexProbeResult> {
     const checkedAt = new Date().toISOString();
     const fail = (reason: ArtexProbeReason): ArtexProbeResult => ({ ok: false, reason, checkedAt });
-    // 1. reachability + service identity (unauthenticated health, upstream-auth-exempt)
+    // 1. reachability + health (unauthenticated health, upstream-auth-exempt).
+    // Contract per the project's migration design §9.1 Amendment 2026-12-19: the
+    // published v0.7.1 image answers `{"ok":true}` only. `ok:false` is `unhealthy`;
+    // `service` is optional passthrough and only a PRESENT non-`artex` value is
+    // `service_mismatch` — when absent, identity is established by the authenticated
+    // API-surface check in step 3.
     let health: ArtexHealth;
     try {
       health = await this.health();
     } catch (err) {
       return fail(err instanceof ArtexClientError ? err.reason : "network_error");
     }
-    if (health.service !== "artex") return { ...fail("service_mismatch"), version: health.version };
-    const version = health.version || "dev";
-    const base = { version, floor: this.opts.minVersion, checkedAt };
-    // 2. version floor ("dev"/unparseable = unknown — deployments must pin release tags)
-    const prefix = parseVersionPrefix(version);
-    if (!prefix) return { ...fail("version_unknown"), ...base };
-    if (!versionAtLeast(version, this.opts.minVersion)) {
-      if (this.opts.enforceVersionFloor) return { ...fail("version_floor"), ...base };
-      return { ok: true, warning: "version_floor", ...base };
+    if (!health.ok) return fail("unhealthy");
+    if (health.service !== undefined && health.service !== "artex") {
+      return { ...fail("service_mismatch"), version: health.version };
+    }
+    // 2. version floor. Only health.version is read (the v0.3.15 image reports it;
+    // v0.7.1 does not). No other endpoint is called for a version. `version` is
+    // undefined when none is reported.
+    const version = health.version;
+    const versionReported = version !== undefined;
+    const base = { ...(versionReported ? { version } : {}), floor: this.opts.minVersion, checkedAt };
+    if (versionReported) {
+      // reported but unparseable ("dev") = version_unknown — still fails
+      const prefix = parseVersionPrefix(version);
+      if (!prefix) return { ...fail("version_unknown"), ...base };
+      if (!versionAtLeast(version, this.opts.minVersion)) {
+        if (this.opts.enforceVersionFloor) return { ...fail("version_floor"), ...base };
+        return { ok: true, warning: "version_floor", ...base };
+      }
     }
     // 3. API-surface check on authenticated endpoints (the mismatch catcher)
     try {
@@ -300,7 +322,12 @@ export class ArtexClient {
           return { ...fail("api_surface_changed"), ...base };
         }
       }
-      return { ok: true, ...base };
+      // No runtime version reported (the pinned v0.7.1 image): the floor cannot be
+      // enforced by probe, whatever ARTEX_ENFORCE_VERSION_FLOOR says — failing closed
+      // here would make ARTEX permanently unavailable. The probe passes with warning
+      // `version_unverified`; the image's version is proven by the ARTEX_TAG pin /
+      // image-label check instead.
+      return { ok: true, ...(versionReported ? {} : { warning: "version_unverified" }), ...base };
     } catch (err) {
       return fail(err instanceof ArtexClientError ? err.reason : "network_error");
     }

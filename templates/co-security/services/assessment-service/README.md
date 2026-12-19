@@ -56,7 +56,9 @@ WARN — the project is still created; the documented retries are:
 6. Bootstrap: open `/setup` and enter the one-time token the panel printed to **stderr**
    (`docker compose logs artex` shows it once at boot) plus the admin password.
    Nothing automates this step by design (project migration design D5).
-7. `bun run probe` — prints the typed probe result, exits 0 when the sidecar answers.
+7. `bun run probe` — prints the typed probe result, exits 0 when the sidecar answers
+   (a non-failing warning prints as `probe: WARNING (<warning>)` on stderr and keeps
+   exit 0); exit 1 when the probe fails.
 
 Runnability, stated exactly: the sidecar stack runs and the client can talk to it. What
 the starter cannot do standalone is *be consumed by an application* — `ARTEX_BASE_URL`
@@ -70,7 +72,7 @@ in the starter compose; tasks that need a model get them by adding the upstream
 | Variable | Meaning | Default |
 |---|---|---|
 | `ARTEX_BASE_URL` | Panel base URL | `http://127.0.0.1:8787` |
-| `ARTEX_MIN_VERSION` | Version floor (prefix compare) | `0.7.1` |
+| `ARTEX_MIN_VERSION` | Version floor (prefix compare) — **applies only when the image reports a version** (see "Health and version" below) | `0.7.1` |
 | `ARTEX_ADMIN_PASSWORD` | The `/setup` admin credential — **export at runtime, not persisted**: deliberately NOT a `.env.sample` row (the name is the retired upstream panel variable; the v0.7.1 panel ignores it; the client uses it only as its own login credential) | unset → probe exits 1 (`credential_missing`) |
 | `ARTEX_ENFORCE_VERSION_FLOOR` | `false` downgrades a floor miss to a probe warning | `true` |
 
@@ -78,6 +80,30 @@ Auth is bearer-only (`Authorization: Bearer`; no URL query credential anywhere),
 zod parse per ARTEX response at this boundary, exactly one re-login and call retry on
 a 401. `bun run typecheck` typechecks this package on its own (`tsconfig.json` is a
 self-contained root); `bun test` runs the offline starter test.
+
+## Health and version
+
+The published `ghcr.io/baarai/artex:v0.7.1` image answers `GET /api/health` with
+exactly `{"ok":true}` — **no `service`, no `version`** (recorded live 2026-12-19,
+image revision `6479ed70`; project migration design §9.1 Amendment 2026-12-19). The
+client therefore treats `service` and `version` as optional:
+
+| Health body | Probe result |
+|---|---|
+| `{"ok":true}` (the v0.7.1 literal) | `ok:true`, `warning:"version_unverified"`, no `version` field — exit 0 |
+| `ok:false` | `unhealthy` — exit 1 |
+| `service` present and not `artex` | `service_mismatch` — exit 1 |
+| `version` present but unparseable | `version_unknown` — exit 1 |
+| `version` present and below `ARTEX_MIN_VERSION` | `version_floor` — exit 1, or a warning when `ARTEX_ENFORCE_VERSION_FLOOR=false` |
+| `service` absent | continue; identity is established by the authenticated API-surface check |
+
+**Version 0.7.1 is not reported at runtime**, and no other endpoint is called for a
+version. The `version_unverified` warning is expected on the pinned image and is
+emitted whatever `ARTEX_ENFORCE_VERSION_FLOOR` says. The version check for that image
+is the **`ARTEX_TAG` pin** (it drives all four images in `docker-compose.yml`), which
+the release's image label `org.opencontainers.image.version` confirms at rollout —
+not the probe. `ARTEX_MIN_VERSION` keeps its meaning only for an image that reports a
+version (the v0.3.15 image does; that is the half-migrated case it exists for).
 
 ## Excluded from this starter
 
