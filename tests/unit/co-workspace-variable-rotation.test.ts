@@ -176,7 +176,8 @@ function createGw(label: string, opts: GwOpts = {}): {
     CO_WORKSPACE_API_KEYS_FILE: keyFile,
     CO_WORKSPACE_CSRF_REQUIRED: "false",
     ...(opts.processAck ? { CO_WORKSPACE_VARS_PROCESS_ACK: "1" } : {}),
-    ...(opts.hermesBin ? { HERMES_BIN: opts.hermesBin } : {}),
+    // HERMES_BIN_PREFIX lets the plain .ts fake run on Windows CI via `bun fake-hermes.ts`.
+    ...(opts.hermesBin ? { HERMES_BIN: opts.hermesBin, HERMES_BIN_PREFIX: "bun" } : {}),
   };
   const state = createState(loadConfig(env));
   return { state, root, dataDir, ringPath, env };
