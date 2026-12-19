@@ -1,6 +1,6 @@
 # Integrated Skill Graph Dashboard
 
-- **Status:** Proposed
+- **Status:** Implemented
 - **Date:** 2026-12-19
 - **Scope:** Workspace-root dashboard for graph exploration, project comparison, and history, with staged opt-in ingestion from independently cloned projects.
 
@@ -87,6 +87,14 @@ Run SVD, PageRank, and eigenvector analysis in the service by default. Publish o
 3. Record median orbit fps, frame-time p95, dropped frames and main-thread long tasks. Measure selection-to-visible-feedback p95 and mark both interaction start and first visible feedback. Separately time selection-to-final geometry, main-thread preparation, worker queue and compute, structured clone or transferable-buffer round trips, JS–WebAssembly calls and memory copies, and render submission and GPU timing where supported. Report module fetch, compressed payload size, compilation and instantiation time, and peak worker and linear-memory usage. Label GPU time unavailable where unsupported. Use timing traces to locate the bottleneck before attributing a gain to the worker.
 4. Compare edge and bundle membership, counts, stable placement, and ordering on the same fixtures. Check coordinates against an agreed numeric tolerance. Test cancellation, rapid filter and snapshot changes, deterministic output, and failure fallback. Repeat keyboard and screen-reader selection, reduced motion, and no-WebGL paths, including project-to-agent-to-skill drill-down. Both engines must preserve accessible controls, focus, table outputs, and deep links.
 5. Keep TypeScript when the baseline meets the Phase 4 targets of 30 fps median orbit and warmed selection feedback below 200 ms p95. If a target is missed, trial WebAssembly only when traces identify worker CPU layout or bundling as a material cause. Adopt it only when the repeatable end-to-end result closes the target gap on the affected fixture and device, with no material regression against predeclared cold-start, memory, payload, or responsiveness budgets. A faster isolated kernel is insufficient. Review the added toolchain, build reproducibility, dependency updates, debugging, dual-engine tests, and maintenance owner before adoption. Capture traces and the go/no-go decision in the Phase 4 preview record.
+
+## Multilingual UI
+
+The dashboard UI ships **English** (`en`, source language and fallback) and **Korean** (`ko`) from the flat dotted-key dictionaries in `scripts/skill-graph-dashboard-ui/i18n.js` (`MESSAGES` plus localized short status labels in `STATUS_LABELS`). Values are plain text with `{param}` interpolation; missing keys fall back locale → `en` → the key, and unknown enum statuses pass through unchanged rather than being invented.
+
+Language resolution precedence is an explicit `lang` deep-link parameter (query or hash), then the stored browser preference (`sgd-lang` in `localStorage`), then the primary subtag of `navigator.language`, then English. Language codes match the shipped language prefix case-insensitively with `-`/`_` separators (`ko_KR` → `ko`); unsupported or malformed values are ignored. The header language selector switches the whole interface: it updates `document.documentElement.lang`, re-renders the static `data-i18n` / `data-i18n-attr` attributes and all dynamic views, persists the choice, and round-trips `lang` in deep links alongside snapshot, scope, selection and filters. Reduced-motion, keyboard and accessible-name behavior are unchanged; the language label is an endonym (`English`, `한국어`).
+
+The module is served at `/i18n.js` and loaded before `app.js`; server API, MCP and CLI responses remain English, and the locale is a UI preference only, never an authorization input. Adding a language extends `LANGS` with a full dictionary and status-label set; `tests/unit/skill-graph-dashboard-i18n.test.ts` enforces key and placeholder parity between catalogs, detection precedence, persistence/deep-link wiring, and that every static `data-i18n` key and every `T("…")` call in `app.js` resolves in both catalogs.
 
 ## External project measurement
 
