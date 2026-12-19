@@ -77,7 +77,9 @@ const NUMERIC_CAPS: ReadonlyArray<readonly [string, number]> = [
   ["CO_WORKSPACE_ATTACH_HUB_MAX_SESSIONS", 0],
 ];
 
-const LLM_PROVIDERS = ["openai", "anthropic", "gemini", "zai", "custom", "none"] as const;
+/** Safe provider token format (config.ts accepts any OpenAI-compatible provider name — it is
+ * stamped into Hermes config.yaml; `none` remains accepted). */
+const LLM_PROVIDER_TOKEN_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/i;
 
 export type BootCheckResult = { ok: true; warnings: string[] } | { ok: false; reasons: string[] };
 
@@ -180,10 +182,10 @@ export function validateBootRequirements(input: BootCheckInput): BootCheckResult
   }
   const provider = env.CO_WORKSPACE_LLM_PROVIDER;
   if (hasRaw(provider)) {
-    const normalized = provider.trim().toLowerCase();
-    if (!(LLM_PROVIDERS as readonly string[]).includes(normalized)) {
+    const trimmed = provider.trim();
+    if (trimmed.length === 0 || !LLM_PROVIDER_TOKEN_RE.test(trimmed)) {
       reasons.push(
-        `[co-workspace] CO_WORKSPACE_LLM_PROVIDER must be one of ${LLM_PROVIDERS.join(", ")} — refusing to boot.`,
+        `[co-workspace] CO_WORKSPACE_LLM_PROVIDER must be a safe provider token (1-64 letters, digits, dots, underscores or hyphens, starting alphanumeric) — refusing to boot.`,
       );
     }
   }

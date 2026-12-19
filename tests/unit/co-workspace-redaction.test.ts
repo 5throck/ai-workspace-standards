@@ -13,6 +13,7 @@ import { join } from "node:path";
 import {
   MIN_REDACT_BYTES,
   StreamingRedactor,
+  StreamingTextRedactor,
   buildRedactionSet,
   redactBytes,
   redactLogLine,
@@ -25,7 +26,7 @@ import { runCodexTurn } from "../../services/co-workspace/src/codex";
 import { runAntigravityTurn } from "../../services/co-workspace/src/antigravity";
 import { sseStream } from "../../services/co-workspace/src/sse";
 import { loadConfig } from "../../services/co-workspace/src/config";
-import { createState } from "../../services/co-workspace/src/server";
+import { createState, openaiChatResponse } from "../../services/co-workspace/src/server";
 import { runChat } from "../../services/co-workspace/src/chat";
 import { evaluateTenantUpgrade } from "../../services/co-workspace/src/tenant-loop";
 import type { GatewayState } from "../../services/co-workspace/src/state";
@@ -291,6 +292,33 @@ describe("StreamingRedactor", () => {
     expect(dec.decode(concat([head, rest, flushed]))).toBe("tail [redacted:TOKEN]");
   });
 
+  test("StreamingTextRedactor catches a sentinel split across pushes and handles multi-byte UTF-8", () => {
+    const set = buildRedactionSet([{ name: "TOKEN", value: SENTINEL }]);
+    const r = new StreamingTextRedactor(set);
+    const cut = 10;
+    const parts = [
+      r.push(`héllo 😀 ${SENTINEL.slice(0, cut)}`),
+      r.push(`${SENTINEL.slice(cut)} wörld`),
+      r.flush(),
+    ];
+    expect(parts.join("")).toBe("héllo 😀 [redacted:TOKEN] wörld");
+    expect(parts.join("")).not.toContain(SENTINEL);
+
+    // Splitting a surrogate pair across text pushes still emits one valid emoji.
+    const emoji = "😀";
+    const r2 = new StreamingTextRedactor(set);
+    const hi = emoji.slice(0, 1);
+    const lo = emoji.slice(1);
+    expect(hi.length).toBe(1);
+    expect(lo.length).toBe(1);
+    const emojiOut = [r2.push(`x${hi}`), r2.push(`${lo} y ${SENTINEL}`), r2.flush()];
+    expect(emojiOut.join("")).toBe("x😀 y [redacted:TOKEN]");
+
+    const pass = new StreamingTextRedactor(undefined);
+    expect(pass.push("abc")).toBe("abc");
+    expect(pass.flush()).toBe("");
+  });
+
   test("sseStream runs one streaming redactor and flushes before close", async () => {
     const set = buildRedactionSet([{ name: "TOKEN", value: SENTINEL }]);
     const full = `data: {"text":"prefix ${SENTINEL} suffix"}\n\n`;
@@ -326,7 +354,8 @@ describe("runtime adapters redact events, finalText and stderr", () => {
     `await Bun.stdin.text().catch(() => {});
 const s = ${JSON.stringify(SENTINEL)};
 console.log(JSON.stringify({ type: "system", subtype: "init", session_id: "sess-1" }));
-console.log(JSON.stringify({ type: "text", text: "hello " + s }));
+console.log(JSON.stringify({ type: "text", text: "hello " + s.slice(0, 10) }));
+console.log(JSON.stringify({ type: "text", text: s.slice(10) + " world" }));
 console.log("raw " + s);
 console.error("stderr " + s);
 console.log(JSON.stringify({ type: "result", session_id: "sess-1", exit_code: 0, text: "final " + s, tokens: { input: 1, output: 2, total: 3 } }));
@@ -337,7 +366,8 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-1", exit_code: 0,
     "fake-claude.ts",
     `const s = ${JSON.stringify(SENTINEL)};
 console.log(JSON.stringify({ type: "system", subtype: "init", session_id: "cc-1" }));
-console.log(JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "hello " + s }], usage: {} } }));
+console.log(JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "hello " + s.slice(0, 12) }], usage: {} } }));
+console.log(JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: s.slice(12) + " end" }], usage: {} } }));
 console.error("stderr " + s);
 console.log(JSON.stringify({ type: "result", subtype: "success", session_id: "cc-1", result: "final " + s, usage: { input_tokens: 1, output_tokens: 2, total_tokens: 3 } }));
 `,
@@ -371,7 +401,19 @@ console.log(JSON.stringify({ event: "result", result: { conversation_id: "conv-1
     expect(result.finalText).not.toContain(SENTINEL);
     expect(result.stderrTail).toContain("[redacted:TOKEN]");
     expect(result.stderrTail).not.toContain(SENTINEL);
-    expect(JSON.stringify(events)).not.toContain(SENTINEL);
+    const json = JSON.stringify(events);
+    expect(json).not.toContain(SENTINEL);
+    for (const fragment of [SENTINEL.slice(0, 8), SENTINEL.slice(8, 16), SENTINEL.slice(16)]) {
+      expect(json).not.toContain(fragment);
+    }
+    for (const evt of events as Array<Record<string, unknown>>) {
+      expect("raw" in evt).toBe(false);
+    }
+    const joined = (events as Array<{ type?: string; text?: unknown }>)
+      .filter((e) => e.type === "text")
+      .map((e) => (typeof e.text === "string" ? e.text : ""))
+      .join("");
+    expect(joined).toContain("[redacted:TOKEN]");
     expect(JSON.stringify(result.result)).not.toContain(SENTINEL);
   }
 
@@ -522,6 +564,70 @@ console.log(JSON.stringify({ type: "result", session_id: "stderr-1", exit_code: 
     expect(result.stderrTail).not.toContain(fragment);
     expect(result.stderrTail).not.toContain(SENTINEL);
     expect(result.stderrTail).toContain("[redacted:TOKEN]");
+  }, 15_000);
+
+  test("openaiChatResponse SSE chunks redact a sentinel split across text deltas", async () => {
+    const root = mkdtempSync(join(scratchRoot, "sse-"));
+    const dataDir = join(root, "data");
+    const workspaceDir = join(root, "workspace");
+    mkdirSync(join(workspaceDir, "scripts"), { recursive: true });
+    const hermesBin = fake(
+      root,
+      "fake-hermes-sse-split.ts",
+      `const s = ${JSON.stringify(SENTINEL)};
+const prefix = "x".repeat(220);
+await Bun.stdin.text().catch(() => {});
+console.log(JSON.stringify({ type: "system", subtype: "init", session_id: "sess-sse" }));
+console.log(JSON.stringify({ type: "text", text: prefix + s.slice(0, 10) }));
+console.log(JSON.stringify({ type: "text", text: s.slice(10) + " suffix" }));
+console.log(JSON.stringify({ type: "result", session_id: "sess-sse", exit_code: 0, text: "", tokens: { input: 1, output: 2, total: 3 } }));
+`,
+    );
+    const cfg = loadConfig({
+      CO_WORKSPACE_HOST: "127.0.0.1",
+      CO_WORKSPACE_PORT: "0",
+      CO_WORKSPACE_DATA_DIR: dataDir,
+      CO_WORKSPACE_WORKSPACE_DIR: workspaceDir,
+      CO_WORKSPACE_VARIANTS: "co-consult",
+      CO_WORKSPACE_LLM_PROVIDER: "none",
+      HERMES_BIN: hermesBin,
+      HERMES_BIN_PREFIX: "bun",
+    });
+    const state: GatewayState = createState(cfg);
+    try {
+      const rec = state.registry.create({ variant: "co-consult", ownerPrincipal: "alice", name: "sse-split" });
+      rec.status = "ready";
+      state.registry.upsert(rec);
+      mkdirSync(rec.hermesHome, { recursive: true });
+      mkdirSync(rec.projectDir, { recursive: true });
+      const redaction = buildRedactionSet([{ name: "TOKEN", value: SENTINEL }]);
+      const res = await openaiChatResponse(state, rec, "hi", true, undefined, undefined, redaction);
+      expect(res.status).toBe(200);
+      const body = await res.text();
+      const contents: string[] = [];
+      for (const frame of body.split("\n\n")) {
+        if (!frame.startsWith("data: ")) continue;
+        const data = frame.slice(6).trim();
+        if (!data || data === "[DONE]") continue;
+        const parsed = JSON.parse(data) as { choices?: Array<{ delta?: { content?: unknown } }> };
+        const content = parsed.choices?.[0]?.delta?.content;
+        if (typeof content === "string") contents.push(content);
+      }
+      const joined = contents.join("");
+      expect(joined).toContain("[redacted:TOKEN]");
+      expect(joined).not.toContain(SENTINEL);
+      expect(joined).not.toContain(SENTINEL.slice(0, 10));
+      expect(joined).not.toContain(SENTINEL.slice(10));
+      expect(body).not.toContain(SENTINEL);
+    } finally {
+      for (const store of [state.registry, state.turns, state.users, state.audit]) {
+        try {
+          store.close();
+        } catch {
+          /* best effort */
+        }
+      }
+    }
   }, 15_000);
 });
 

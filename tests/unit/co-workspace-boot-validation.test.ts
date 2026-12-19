@@ -173,15 +173,27 @@ describe("operator configuration hardening (design 2026-12-19 §6, stage 1)", ()
     expect(check({ CO_WORKSPACE_LLM_BASE_URL: "https://api.example.test/v1" }).ok).toBe(true);
   });
 
-  test("CO_WORKSPACE_LLM_PROVIDER must be in the allowed set; value not echoed", () => {
-    for (const bad of ["bogus-provider-sentinel", "zen"]) {
+  test("CO_WORKSPACE_LLM_PROVIDER accepts any safe provider token; value not echoed on refusal", () => {
+    for (const bad of ["bad provider", "bad/provider", "zen$", "-bad", "a".repeat(65)]) {
       const msg = reasonsOf(check({ CO_WORKSPACE_LLM_PROVIDER: bad }));
       expect(msg).toContain("CO_WORKSPACE_LLM_PROVIDER");
       expect(msg).not.toContain(bad);
-      expect(msg).toContain("openai");
+      expect(msg).toContain("safe provider token");
     }
     expect(reasonsOf(check({ CO_WORKSPACE_LLM_PROVIDER: " " }))).toContain("CO_WORKSPACE_LLM_PROVIDER");
-    for (const good of ["openai", "anthropic", "gemini", "zai", "custom", "none", "OPENAI", " Anthropic "]) {
+    expect(check({ CO_WORKSPACE_LLM_PROVIDER: "" }).ok).toBe(true);
+    for (const good of [
+      "openai",
+      "anthropic",
+      "gemini",
+      "zai",
+      "custom",
+      "none",
+      "OPENAI",
+      " Anthropic ",
+      "openrouter",
+      "my-provider_1.2",
+    ]) {
       expect(check({ CO_WORKSPACE_LLM_PROVIDER: good }).ok).toBe(true);
     }
   });

@@ -11,7 +11,7 @@
 import type { HermesEvent, HermesTurnResult, HermesSpawnOptions } from "./hermes";
 import { allowlistedEnv, turnSpawnArgv, dockerCliEnv, containerKillHandle } from "./hermes";
 import type { RedactionSet } from "./redaction";
-import { redactText, redactUnknown } from "./redaction";
+import { StreamingTextRedactor, redactText, redactUnknown } from "./redaction";
 
 export interface ClaudeSpawnOptions {
   claudeBin: string;
@@ -164,15 +164,47 @@ export async function runClaudeTurn(
   let buffer = "";
   const decoder = new TextDecoder();
   const reader = (proc.stdout as ReadableStream<Uint8Array>).getReader();
+  const textRedactor = o.redaction ? new StreamingTextRedactor(o.redaction) : undefined;
+
+  const withoutRaw = (evt: HermesEvent): HermesEvent => {
+    if (!("raw" in evt)) return evt;
+    const { raw: _raw, ...rest } = evt;
+    return rest as HermesEvent;
+  };
+
+  const emitText = (text: string, rest?: Record<string, unknown>) => {
+    if (text.length === 0) return;
+    finalText += text;
+    onEvent?.({ ...(rest ?? {}), type: "text", text } as HermesEvent);
+  };
+
+  const flushText = () => {
+    if (!textRedactor) return;
+    const tail = textRedactor.flush();
+    if (tail.length > 0) emitText(tail);
+  };
 
   const handleLine = (line: string) => {
     const parsed = parseClaudeLine(line);
     if (!parsed) return;
-    const evt = o.redaction ? redactUnknown(parsed, o.redaction) : parsed;
+    if (parsed.type === "text" && typeof parsed.text === "string") {
+      if (textRedactor) {
+        const emitted = textRedactor.push(parsed.text);
+        if (emitted.length === 0) return;
+        const { raw: _raw, text: _text, ...rest } = parsed;
+        const safeRest = redactUnknown(rest, o.redaction);
+        emitText(emitted, safeRest as Record<string, unknown>);
+      } else {
+        emitText(parsed.text, parsed as Record<string, unknown>);
+      }
+      return;
+    }
+    const evt = o.redaction ? withoutRaw(redactUnknown(parsed, o.redaction)) : parsed;
+    if (evt.type === "result") flushText();
     if (evt.type === "system" && typeof evt.session_id === "string") {
       sessionId = evt.session_id;
     } else if (evt.type === "text" && typeof evt.text === "string") {
-      finalText += evt.text;
+      // Handled above.
     } else if (evt.type === "result") {
       result = evt;
       if (typeof evt.session_id === "string") sessionId = evt.session_id;
@@ -200,9 +232,9 @@ export async function runClaudeTurn(
     readLoop,
   ]);
   if (watchdog) clearTimeout(watchdog);
+  flushText();
 
   if (result && typeof result.text === "string" && result.text) finalText = result.text;
-  if (o.redaction) finalText = redactText(finalText, o.redaction);
   const stderr = o.redaction ? redactText(stderrRaw, o.redaction) : stderrRaw;
   const rawTokens = (result?.tokens ?? {}) as Record<string, unknown>;
   const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);

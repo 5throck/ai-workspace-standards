@@ -6,5 +6,5 @@
   "source": "manual",
   "created": "2026-12-19",
   "last_updated": "2026-12-19",
-  "review_notes": "Owner approved FINAL 2026-12-19; ADR-0092 Addendum 18; design PR stages 0-2"
+  "review_notes": "Owner approved FINAL 2026-12-19; ADR-0092 Addendum 18; design PR stages 0-2; volume-mode secrets policy (409 secrets_require_scrub_access) pending owner confirmation before stage 4"
 }

@@ -210,7 +210,9 @@ export function redactLogLine(line: string, set?: RedactionSet): string {
   return redactText(line, set);
 }
 
-/** Redact a complete byte buffer (convenience for non-streaming sinks). */
+/** Redact a complete byte buffer (convenience for non-streaming sinks). Invalid UTF-8 bytes
+ * are decoded with replacement characters (U+FFFD), so callers with binary payloads should
+ * not use this; no caller uses it today. */
 export function redactBytes(bytes: Uint8Array, set?: RedactionSet): Uint8Array {
   if (!set || set.forms.length === 0) return bytes;
   return encoder.encode(redactText(decoder.decode(bytes), set));
@@ -351,5 +353,54 @@ export class StreamingRedactor {
       pos = bestIdx + best.literal.length;
     }
     return joinBytes(out);
+  }
+}
+
+/**
+ * Text-delta redactor wrapping StreamingRedactor over UTF-8 chunks. Runtime adapters push
+ * each streamed text delta here so a secret split across two JSONL text events (separated by
+ * JSON framing in the byte stream) is still caught. Output is only complete UTF-8 text; held
+ * bytes are returned by flush(). With no forms push() returns its input and flush() returns "".
+ */
+export class StreamingTextRedactor {
+  private readonly redactor: StreamingRedactor;
+  private readonly hasForms: boolean;
+  private readonly decoder = new TextDecoder();
+  /** A high surrogate at the end of a text delta is held until its low surrogate arrives,
+   * so a surrogate pair split across deltas is encoded as one character, not U+FFFD twice. */
+  private pendingHighSurrogate = "";
+
+  constructor(set?: RedactionSet) {
+    this.hasForms = (set?.forms?.length ?? 0) > 0;
+    this.redactor = new StreamingRedactor(set);
+  }
+
+  push(text: string): string {
+    if (!this.hasForms) return text;
+    let input = this.pendingHighSurrogate + text;
+    this.pendingHighSurrogate = "";
+    if (input.length > 0) {
+      const last = input.charCodeAt(input.length - 1);
+      if (last >= 0xd800 && last <= 0xdbff) {
+        this.pendingHighSurrogate = input.slice(-1);
+        input = input.slice(0, -1);
+      }
+    }
+    if (input.length === 0) return "";
+    const out = this.redactor.push(encoder.encode(input));
+    return out.length === 0 ? "" : this.decoder.decode(out);
+  }
+
+  flush(): string {
+    if (!this.hasForms) return "";
+    let result = "";
+    if (this.pendingHighSurrogate.length > 0) {
+      const out = this.redactor.push(encoder.encode(this.pendingHighSurrogate));
+      this.pendingHighSurrogate = "";
+      if (out.length > 0) result += this.decoder.decode(out);
+    }
+    const out = this.redactor.flush();
+    if (out.length > 0) result += this.decoder.decode(out);
+    return result;
   }
 }

@@ -98,8 +98,11 @@ is printed as a `[co-workspace] ...` line:
 - missing mode requirements: `CO_WORKSPACE_ISOLATION=docker` without
   `CO_WORKSPACE_DATA_DIR_HOST`, or volume mode (`CO_WORKSPACE_DATA_VOLUME`) without
   `CO_WORKSPACE_ISOLATION=docker` or without `CO_WORKSPACE_BROKER_TOKEN`;
-- malformed values: `CO_WORKSPACE_LLM_BASE_URL` not a valid `https://` URL,
-  `CO_WORKSPACE_LLM_PROVIDER` outside `openai|anthropic|gemini|zai|custom|none`,
+- malformed values: `CO_WORKSPACE_LLM_BASE_URL` not a valid `https://` URL (no
+  whitespace), `CO_WORKSPACE_LLM_PROVIDER` not a safe provider token
+  (`[a-z0-9][a-z0-9._-]{0,63}`, trimmed; `none` is accepted; documented selectors are
+  `openai`, `anthropic`, `gemini`, `zai`, `custom`; other safe tokens use the
+  OpenAI-compatible key mapping),
   `CO_WORKSPACE_LLM_API_KEY` or an entry in `CO_WORKSPACE_ATTACH_LLM_API_KEYS` over 4 KiB
   of UTF-8, or an invalid integer cap (`CO_WORKSPACE_RUN_BUDGET_SECONDS`,
   `CO_WORKSPACE_MAX_TURNS`, `CO_WORKSPACE_SCAFFOLD_TIMEOUT_MS`,
@@ -248,6 +251,32 @@ that branch is lost with it. Export or push the project first if that matters.
 
 Two independent things can need a rollback: the gateway code and the stores. Decide which
 one moved.
+
+### Upgrade notice / pre-upgrade checks (stage 1 hardening)
+
+Before upgrading an existing deployment, expect boot to refuse configurations that used
+to start (messages name variables/files only, never values or contents):
+
+- a `CO_WORKSPACE_LLM_BASE_URL` that is not a valid `https://` URL with no whitespace;
+- `CO_WORKSPACE_API_KEYS_FILE`, `CO_WORKSPACE_VARS_KEYRING_FILE` or
+  `<data>/turn-config.json` that is group/world-accessible (must be mode `0600`) or not
+  owned by the gateway uid; a ring path equal to or under `CO_WORKSPACE_DATA_DIR`;
+- an invalid mode (`CO_WORKSPACE_ISOLATION`, `CO_WORKSPACE_VARIABLES` fixed at `off`),
+  invalid numeric caps, an unsafe `CO_WORKSPACE_LLM_PROVIDER` token, or an oversized
+  provider key / `CO_WORKSPACE_ATTACH_LLM_API_KEYS` entry (>4 KiB UTF-8).
+
+One-line pre-upgrade checks (run from `services/co-workspace/docker`, using the real host
+paths for the key file, ring file and data dir):
+
+```sh
+stat -c '%a %u %g %n' "$CO_WORKSPACE_API_KEYS_FILE_HOST" "$CO_WORKSPACE_VARS_KEYRING_FILE" "$CO_WORKSPACE_DATA_DIR_HOST/turn-config.json"   # expect 600 and gateway uid
+grep -nE '^CO_WORKSPACE_LLM_BASE_URL=' .env | grep -vE '=https://[^[:space:]]+$'   # expect no output
+```
+
+Files on Linux host bind mounts may need `chown 10000:10000` (the gateway uid; macOS
+Docker Desktop maps ownership). For stage 3+ ring loading through Docker secrets:
+Docker secrets mount files root-owned `0444` by default, so the compose `secrets:` entry
+must set `uid: "10000"`, `gid: "10000"` and `mode: 0600` to satisfy the ring file check.
 
 ### 5.1 Code rollback
 

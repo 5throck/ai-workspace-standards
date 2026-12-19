@@ -14,7 +14,7 @@
 
 import { TurnTiming } from "./timing";
 import type { RedactionSet } from "./redaction";
-import { redactText, redactUnknown } from "./redaction";
+import { StreamingTextRedactor, redactText, redactUnknown } from "./redaction";
 
 export interface HermesEvent {
   type: string;
@@ -391,11 +391,50 @@ export async function runHermesTurn(
   let sawResult = false;
   const decoder = new TextDecoder();
   const reader = (proc.stdout as ReadableStream<Uint8Array>).getReader();
+  const textRedactor = o.redaction ? new StreamingTextRedactor(o.redaction) : undefined;
+
+  // When redaction is active the `raw` field (the original parsed JSON object) is omitted:
+  // no src consumer reads it, and for split text deltas its nested strings would carry the
+  // unredacted fragments.
+  const withoutRaw = (evt: HermesEvent): HermesEvent => {
+    if (!("raw" in evt)) return evt;
+    const { raw: _raw, ...rest } = evt;
+    return rest as HermesEvent;
+  };
+
+  const emitText = (text: string, rest?: Record<string, unknown>) => {
+    if (text.length === 0) return;
+    finalText += text;
+    if (!sawFirstText) {
+      sawFirstText = true;
+      timing.mark("t_first_text");
+    }
+    onEvent?.({ ...(rest ?? {}), type: "text", text } as HermesEvent);
+  };
+
+  const flushText = () => {
+    if (!textRedactor) return;
+    const tail = textRedactor.flush();
+    if (tail.length > 0) emitText(tail);
+  };
 
   const handleLine = (line: string) => {
     const parsed = parseHermesLine(line);
     if (!parsed) return;
-    const evt = o.redaction ? redactUnknown(parsed, o.redaction) : parsed;
+    if (parsed.type === "text" && typeof parsed.text === "string") {
+      if (textRedactor) {
+        const emitted = textRedactor.push(parsed.text);
+        if (emitted.length === 0) return; // held: could be a prefix of a literal split across deltas
+        const { raw: _raw, text: _text, ...rest } = parsed;
+        const safeRest = redactUnknown(rest, o.redaction);
+        emitText(emitted, safeRest as Record<string, unknown>);
+      } else {
+        emitText(parsed.text, parsed as Record<string, unknown>);
+      }
+      return;
+    }
+    const evt = o.redaction ? withoutRaw(redactUnknown(parsed, o.redaction)) : parsed;
+    if (evt.type === "result") flushText();
     if (evt.type === "system" && typeof evt.session_id === "string") {
       sessionId = evt.session_id;
       if (!sawSystem) {
@@ -403,11 +442,7 @@ export async function runHermesTurn(
         timing.mark("t_system", { model: evt.model, session_id: evt.session_id });
       }
     } else if (evt.type === "text" && typeof evt.text === "string") {
-      finalText += evt.text;
-      if (!sawFirstText) {
-        sawFirstText = true;
-        timing.mark("t_first_text");
-      }
+      // A parser that returns a non-string text never reaches here; handled above.
     } else if (evt.type === "tool_use" && !sawFirstTool) {
       sawFirstTool = true;
       timing.mark("t_first_tool", { name: evt.name });
@@ -449,9 +484,11 @@ export async function runHermesTurn(
     readLoop,
   ]);
   timing.mark("t_exit", { exitCode });
+  // Deliver any held text tail when the stream ended without a terminal result (or with
+  // one that carried no text remainder). flush() is idempotent once emptied.
+  flushText();
 
   if (result && typeof result.text === "string" && result.text) finalText = result.text;
-  if (o.redaction) finalText = redactText(finalText, o.redaction);
   // Redact the FULL stderr stream before cutting the tail (a literal can straddle the cut).
   const stderr = o.redaction ? redactText(stderrRaw, o.redaction) : stderrRaw;
   const tokens =
