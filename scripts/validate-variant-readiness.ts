@@ -1,5 +1,17 @@
 #!/usr/bin/env bun
-// @version 2.1.0
+// @version 3.0.1
+// v3.0.1 (2026-12-19): biome formatting only — no behavior change.
+// v3.0.0 (2026-12-19, design
+//          docs/designs/2026-12-19-ai-governance-and-audit-design.md): new
+//          readiness criterion R13 `ai-governance-audit` — a template-scope
+//          AI governance & IT-audit assessment at
+//          docs/ai-governance/assessment.json must validate against the
+//          schema SSOT (`docs/standards/ai-governance/assessment.schema.json`
+//          at L0; `docs/ai-governance/assessment.schema.json` delivered) and
+//          the promotion checklist must carry the AI governance row. The
+//          amendment-date soak mirrors R12: stable transitions on/after
+//          AI_GOVERNANCE_AMENDMENT_DATE FAIL, pre-date stable templates WARN,
+//          and --require-ready applies R13 to beta promotion intent.
 // v2.1.0 (2026-12-09, design
 //          docs/designs/2026-12-09-adr-implementation-readiness-gate-design.md;
 //          ADR-0117): new readiness criterion R12 `adr-implementation`. The
@@ -107,11 +119,14 @@ import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { listFleetProjects } from "./lib/fleet.ts";
 import { PLATFORM_MIRROR_DIRS } from "./lib/platforms.ts";
+import { checklistHasAiGovernanceRow, validateAssessmentFile } from "./lib/ai-governance.ts";
 
-export const SCRIPT_VERSION = "2.1.0";
+export const SCRIPT_VERSION = "3.0.0";
 export const READINESS_AMENDMENT_DATE = "2026-12-07";
 /** Stable transitions on/after this date must carry implemented ADRs (R12). */
 export const ADR_IMPLEMENTATION_AMENDMENT_DATE = "2026-12-09";
+/** Stable transitions on/after this date must carry a valid AI governance assessment (R13). */
+export const AI_GOVERNANCE_AMENDMENT_DATE = "2026-12-19";
 export const READINESS_SCHEMA_VERSION = 1;
 
 const GREEN = "\x1b[32m";
@@ -523,6 +538,18 @@ export function adrImplementationSoak(input: {
   amendmentDate?: string;
 }): boolean {
   const amendment = input.amendmentDate ?? ADR_IMPLEMENTATION_AMENDMENT_DATE;
+  if (input.status !== "stable") return false;
+  if (!input.statusSince) return true;
+  return input.statusSince < amendment;
+}
+
+/** v3.0.0: pre-amendment stable template grandfathering for R13 (mirrors R12 soak). */
+export function aiGovernanceSoak(input: {
+  status: string;
+  statusSince: string | null;
+  amendmentDate?: string;
+}): boolean {
+  const amendment = input.amendmentDate ?? AI_GOVERNANCE_AMENDMENT_DATE;
   if (input.status !== "stable") return false;
   if (!input.statusSince) return true;
   return input.statusSince < amendment;
@@ -1389,6 +1416,65 @@ function evaluateR12(ctx: VariantContext): Criterion {
     title,
     "PASS",
     `${inScope.length} accepted ADR(s), every one carries resolvable implementation evidence`,
+  );
+}
+
+function evaluateR13(ctx: VariantContext): Criterion {
+  const title = "AI governance and IT audit assessment";
+  const assessmentPath = path.join(ctx.dir, "docs", "ai-governance", "assessment.json");
+  const lifecycle = ctx.manifest.lifecycle as { statusSince?: unknown } | undefined;
+  const statusSince = typeof lifecycle?.statusSince === "string" ? lifecycle.statusSince : null;
+  const soak = aiGovernanceSoak({ status: ctx.status, statusSince });
+
+  // Evaluate R13 at the transition evidence snapshot for stable templates: statusSince
+  // is the promotion date, so post-promotion freshness drift is a periodic-audit finding
+  // and never a retroactive R13 FAIL. Beta promotion intent evaluates as of today.
+  const stableSnapshot =
+    ctx.status === "stable" && statusSince && /^\d{4}-\d{2}-\d{2}$/.test(statusSince) ? statusSince : undefined;
+  const result = validateAssessmentFile(assessmentPath, {
+    root: ctx.dir,
+    expectedScope: "template",
+    expectedSubject: ctx.name,
+    allowDelegatedToProject: true,
+    gapSeverity: "error",
+    ...(stableSnapshot ? { asOf: stableSnapshot } : {}),
+  });
+  const errors = result.findings.filter((f) => f.severity === "error");
+  const checklistPath = path.join(ctx.dir, "PROMOTION_CHECKLIST.md");
+  const checklist = readTextOrNull(checklistPath) ?? "";
+  const hasChecklistRow = checklistHasAiGovernanceRow(checklist);
+  const problems: string[] = [];
+  if (!hasChecklistRow) problems.push("PROMOTION_CHECKLIST.md has no AI Governance & IT Audit readiness row");
+  if (errors.length > 0) {
+    const sample = errors
+      .slice(0, 4)
+      .map((f) => `${f.field ?? "assessment"}: [${f.code}] ${f.message}`)
+      .join("; ");
+    problems.push(`${errors.length} assessment finding(s): ${sample}`);
+  }
+  if (problems.length > 0) {
+    const summary = problems.join(" | ");
+    if (soak) {
+      return crit(
+        "R13",
+        title,
+        "WARN",
+        `SOAK (pre-amendment stable template, statusSince ${statusSince ?? "(none)"} < ${AI_GOVERNANCE_AMENDMENT_DATE}; this row FAILs for stable transitions on/after that date) — ${summary}`,
+      );
+    }
+    return crit(
+      "R13",
+      title,
+      "FAIL",
+      `${summary}; complete docs/ai-governance/assessment.json against the schema and add the checklist row (design 2026-12-19-ai-governance-and-audit-design)`,
+    );
+  }
+  const s = result.summary;
+  return crit(
+    "R13",
+    title,
+    "PASS",
+    `assessment valid: ${s.resolvedRows}/${s.totalRows} rows resolved, risk_tier ${s.risk_tier ?? "?"}, jurisdictions ${(s.jurisdictions ?? []).join(",") || "?"}; checklist row present`,
   );
 }
 
@@ -2342,6 +2428,7 @@ export function evaluateLocalCriteria(
     evaluateR10(ctx),
     evaluateR11(ctx),
     evaluateR12(ctx),
+    evaluateR13(ctx),
   ];
   const svc = evaluateServiceSection(ctx);
   criteria.push(...svc.criteria);
@@ -2387,6 +2474,7 @@ export function buildVariantReport(
         evaluateR10(ctx),
         evaluateR11(ctx),
         evaluateR12(ctx),
+        evaluateR13(ctx),
       ];
       const svc = evaluateServiceSection(ctx);
       serviceBearing = svc.bearing;

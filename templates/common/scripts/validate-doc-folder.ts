@@ -1,7 +1,10 @@
 #!/usr/bin/env bun
 /**
  * Validate docs/ folder structure compliance
- * @version 1.10.0
+ * @version 1.11.0
+ * v1.11.0 (2026-12-19, design 2026-12-19-ai-governance-and-audit-design):
+ *           ALLOWED_DIRS gains `ai-governance` for the assessment artifact
+ *           schema/assessment delivered to projects.
  * v1.10.0 (2026-12-18, T-20261218-005): allowlist gains `scope-closure.json` —
  *           the L0-only STEP I scope-closure registry consumed by
  *           run-manifest.ts scope-check (docs/README.md §2 row is the contract).
@@ -77,6 +80,7 @@ const OPTIONAL_FOLDERS = ["variant", "superpowers"];
 /** Allowed top-level DIRECTORIES under docs/ at the workspace root. */
 const ALLOWED_DIRS: ReadonlySet<string> = new Set([
   "adr",
+  "ai-governance",
   "architecture",
   "archive",
   "constitution",

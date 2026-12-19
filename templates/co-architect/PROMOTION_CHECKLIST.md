@@ -51,6 +51,7 @@
 | 8 | Zero unresolved bugs | Pending | 0 open bug reports at promotion time |
 | 9 | User feedback | Pending | Positive feedback from beta users; no critical complaints |
 | 10 | Hub consumption verified | Pending | audit.ts hub-resolve + validate-templates hub-consumer-min-version stay green through at least one promotion wave |
+| 11 | **AI governance & IT audit readiness (R13)** | Pending | `docs/ai-governance/assessment.json` resolves all 7 legal domains + 4 IT-audit controls (reviewed with evidence or not_applicable with rationale; template runtime/data obligations delegated_to_project); `bun scripts/validate-variant-readiness.ts --variant co-architect --deep --require-ready --record` reports R13 PASS. |
 
 ## Known Gaps / Follow-ups (for PM)
 

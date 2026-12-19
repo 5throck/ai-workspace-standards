@@ -1,0 +1,264 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://templates.circuit.stream/common/ai-governance/assessment.schema.json",
+  "title": "AI Governance and IT Audit Assessment",
+  "description": "Machine-readable single source of truth for AI governance legal-domain IDs, IT-audit control IDs, status enums, risk triggers, and required fields. L0 copy at docs/standards/ai-governance/assessment.schema.json and L1 delivered copy at templates/common/docs/ai-governance/assessment.schema.json are byte-identical.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "scope",
+    "subject",
+    "jurisdictions",
+    "risk_tier",
+    "risk_triggers",
+    "updated_at",
+    "legal_domains",
+    "it_audit_controls",
+    "legal_review"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "scope": {
+      "enum": [
+        "workspace",
+        "template",
+        "project"
+      ]
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1
+    },
+    "jurisdictions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}(-[A-Z0-9]+)?$"
+      }
+    },
+    "risk_tier": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "risk_triggers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "autonomous_employment_evaluation",
+          "credit_or_financial_decision",
+          "medical_or_safety_function",
+          "biometric_analysis",
+          "public_sector_decision",
+          "education_student_evaluation",
+          "critical_infrastructure_or_transport_control",
+          "public_sector_or_large_scale_personal_data",
+          "personal_data_processing",
+          "external_model_transfer",
+          "generative_public_content",
+          "user_facing_recommendation_or_ranking",
+          "agent_tool_side_effects",
+          "intellectual_property_training_data"
+        ]
+      }
+    },
+    "updated_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "legal_domains": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "labor_law",
+        "privacy",
+        "ai_basic_act",
+        "ip_unfair_competition",
+        "network_financial",
+        "fair_trade_labeling",
+        "industry_specific"
+      ],
+      "properties": {
+        "labor_law": {
+          "$ref": "#/$defs/assessmentRow"
+        },
+        "privacy": {
+          "$ref": "#/$defs/assessmentRow"
+        },
+        "ai_basic_act": {
+          "$ref": "#/$defs/assessmentRow"
+        },
+        "ip_unfair_competition": {
+          "$ref": "#/$defs/assessmentRow"
+        },
+        "network_financial": {
+          "$ref": "#/$defs/assessmentRow"
+        },
+        "fair_trade_labeling": {
+          "$ref": "#/$defs/assessmentRow"
+        },
+        "industry_specific": {
+          "$ref": "#/$defs/assessmentRow"
+        }
+      }
+    },
+    "it_audit_controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "data_governance",
+        "audit_logging_traceability",
+        "access_control_hitl",
+        "model_reliability_validation"
+      ],
+      "properties": {
+        "data_governance": {
+          "$ref": "#/$defs/assessmentRow"
+        },
+        "audit_logging_traceability": {
+          "$ref": "#/$defs/assessmentRow"
+        },
+        "access_control_hitl": {
+          "$ref": "#/$defs/assessmentRow"
+        },
+        "model_reliability_validation": {
+          "$ref": "#/$defs/assessmentRow"
+        }
+      }
+    },
+    "legal_review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "reviewer_role": {
+          "enum": [
+            "counsel",
+            "legal",
+            "owner"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewed_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "required": [
+        "type",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "path",
+            "ref"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "assessmentRow": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "reviewed",
+            "not_applicable",
+            "delegated_to_project",
+            "open"
+          ]
+        },
+        "owner": {
+          "type": "string"
+        },
+        "reviewed_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "delegated_to": {
+          "enum": [
+            "project"
+          ]
+        }
+      }
+    }
+  },
+  "x-ai-governance": {
+    "riskTierOrder": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "riskTriggers": {
+      "high": [
+        "autonomous_employment_evaluation",
+        "credit_or_financial_decision",
+        "medical_or_safety_function",
+        "biometric_analysis",
+        "public_sector_decision",
+        "education_student_evaluation",
+        "critical_infrastructure_or_transport_control",
+        "public_sector_or_large_scale_personal_data"
+      ],
+      "medium": [
+        "personal_data_processing",
+        "external_model_transfer",
+        "generative_public_content",
+        "user_facing_recommendation_or_ranking",
+        "agent_tool_side_effects",
+        "intellectual_property_training_data"
+      ]
+    },
+    "freshnessDays": {
+      "low": 365,
+      "medium": 365,
+      "high": 180
+    },
+    "industrySpecificDomain": "industry_specific",
+    "delegableGroups": [
+      "it_audit_controls"
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "scope": "template",
+  "subject": "co-learning",
+  "jurisdictions": [
+    "KR"
+  ],
+  "risk_tier": "medium",
+  "risk_triggers": [
+    "agent_tool_side_effects"
+  ],
+  "updated_at": "2026-12-19",
+  "legal_domains": {
+    "labor_law": {
+      "status": "open",
+      "owner": "pm"
+    },
+    "privacy": {
+      "status": "open",
+      "owner": "pm"
+    },
+    "ai_basic_act": {
+      "status": "open",
+      "owner": "pm"
+    },
+    "ip_unfair_competition": {
+      "status": "open",
+      "owner": "pm"
+    },
+    "network_financial": {
+      "status": "open",
+      "owner": "pm"
+    },
+    "fair_trade_labeling": {
+      "status": "open",
+      "owner": "pm"
+    },
+    "industry_specific": {
+      "status": "open",
+      "owner": "pm"
+    }
+  },
+  "it_audit_controls": {
+    "data_governance": {
+      "status": "open",
+      "owner": "pm"
+    },
+    "audit_logging_traceability": {
+      "status": "open",
+      "owner": "pm"
+    },
+    "access_control_hitl": {
+      "status": "open",
+      "owner": "pm"
+    },
+    "model_reliability_validation": {
+      "status": "open",
+      "owner": "pm"
+    }
+  },
+  "legal_review": {
+    "required": false
+  },
+  "notes": "Initial baseline skeleton; legal/IT-audit review pending (status open)."
+}

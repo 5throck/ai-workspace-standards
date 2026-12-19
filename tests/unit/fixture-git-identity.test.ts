@@ -58,6 +58,7 @@
  *          the fail-closed direction (a differently-styled leak still refuses), and the
  *          both-sides seam wiring of both probes.
  *
+ * @version 1.9.0 (2026-12-19: registry gains upgrade-ai-governance-seed.test.ts for the AI governance assessment seed dry-run/preserve fixtures)
  * @version 1.8.0 (2026-12-06: registry gains ticket-reconcile.test.ts and ticket-reconcile-fixture-repo.test.ts — the identity reconcile CLI and two-machine merge fixtures spawn real git under gitCleanEnv(), spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md §7)
  * @version 1.7.1 (2026-11-29: afterAll Temp teardown switches bare rmSync to rmWithRetry — EBUSY-class retry with best-effort escalation, T-20261129-026 windows CI flake; fixture-git repos with .git dirs are prime indexer-handle targets)
  * @version 1.7.0 (2026-11-26: registry gains upgrade-template-advance-guards.test.ts and upgrade-stub-shape-guards.test.ts — the S1/T-3 guard-scene suites split out of their delivery-suite siblings for the windows CI per-suite budget, each spawning git for the fixture project checkouts)
@@ -117,6 +118,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "skill-session-review-aggregate.test.ts",
   "skill-session-review-idempotency.test.ts",
   "template-vintage.test.ts",
+  "upgrade-ai-governance-seed.test.ts",
   "upgrade-decision-log.test.ts",
   "upgrade-core-locked-fork.test.ts",
   "upgrade-overwrite-protection.test.ts",
