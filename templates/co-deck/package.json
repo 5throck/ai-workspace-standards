@@ -19,10 +19,10 @@
     "fflate": "^0.8.4",
     "pdf-lib": "^1.17.1",
     "pdf-to-png-converter": "^4.2.1",
-    "puppeteer-core": "^26.1.0"
+    "puppeteer-core": "^26.2.0"
   },
   "optionalDependencies": {
-    "playwright": "^1.65.2"
+    "playwright": "^1.66.0"
   },
   "engines": {
     "bun": ">=1.0.0"

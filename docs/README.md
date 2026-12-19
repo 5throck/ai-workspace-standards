@@ -49,7 +49,8 @@ It exists to stop folder proliferation: a folder is a contract, not a scratch sp
 | `reports/` | Dated outcome reports | fleet reviews, resync sweeps, UI verifications | decision records |
 | `security/` | Security policies and security audit records | extends-chain rules, dependency policies, completion reports | general audit reports (→ `reports/`) |
 | `specs/` | Design Gate machinery | `registry.json` (spec-register/audit read it) | design prose (→ `designs/`) |
-| `standards/` | Cross-cutting normative standards | `llm-interaction-standard.md` (ADR-0098) | decision records, designs |
+| `ai-governance/` | AI governance & IT-audit assessment records and schemas | workspace assessment and governance records | designs (→ `designs/`) |
+| `standards/` | Cross-cutting normative standards | `llm-interaction-standard.md` (ADR-0098), `ai-governance-and-audit-standard.md` (design 2026-12-19-ai-governance-and-audit-design) | decision records, designs |
 | `templates/` | Governance contracts and schemas for the template fleet | `common-contract.json`, propagation schemas | project-facing doc templates (→ L1 docs) |
 
 Root-level loose files are allowed only for: the two indexes (`README.md`,

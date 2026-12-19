@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.140.0
+// @version 1.141.0
+// v1.141.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): AI GOVERNANCE SEED step renders templates/common/docs/ai-governance/assessment.template.json into docs/ai-governance/assessment.json only when absent (existing project assessments never overwritten; dry-run aware; delivery manifest recorded).
 // v1.140.0 (2026-12-09, ADR-0115 invariant 1 / design
 //           docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md F5):
 //           the BASE_SECTION_SEEDED honesty comparison is extracted to the pure
@@ -1755,6 +1756,7 @@ import {
   splitValidEntries,
 } from "./helpers/external-deps-reconcile.ts";
 import { applySubstitutions } from "./helpers/substitute-placeholders.ts";
+import { renderAssessmentSeed } from "./lib/ai-governance.ts";
 import { selectIgnoredToolingArtifacts } from "./helpers/ignored-tooling.ts";
 import { mergeGitleaksToml } from "./helpers/gitleaks-merge.ts";
 import {
@@ -10392,6 +10394,38 @@ console.log("");
       "identity seed rendered (absent from the project — AC4: existing files are never overwritten)",
     );
     console.log(`  ${dryTag}COPIED: docs/project.md`);
+    treeChanged++;
+  }
+}
+
+// ── AI GOVERNANCE SEED: docs/ai-governance/assessment.json (add-if-missing
+//    render — design docs/designs/2026-12-19-ai-governance-and-audit-design.md) ─
+// The template seed is docs/ai-governance/assessment.template.json (TEMPLATE_ONLY)
+// and the project assessment is project-owned state (ADD_IF_MISSING defensive no-op).
+// Dedicated seed step (same shape as IDENTITY SEED): seed ONLY when absent; an
+// existing project assessment is never overwritten.
+{
+  const assessmentTplPath = join(commonDir, "docs", "ai-governance", "assessment.template.json");
+  const assessmentDestPath = join(projectDir, "docs", "ai-governance", "assessment.json");
+  if (existsSync(assessmentTplPath) && !existsSync(assessmentDestPath) && !isLocallyModified(assessmentDestPath)) {
+    console.log("  NEW    docs/ai-governance/assessment.json  (AI governance seed — add-if-missing)");
+    if (!dryRun) {
+      const rendered = renderAssessmentSeed(readFileSync(assessmentTplPath, "utf8"), {
+        subject: basename(projectDir),
+        scope: "project",
+      });
+      mkdirSync(dirname(assessmentDestPath), { recursive: true });
+      writeFileSync(assessmentDestPath, rendered, "utf8");
+      noteDelivered("docs/ai-governance/assessment.json");
+    }
+    recordDecision(
+      "docs/ai-governance/assessment.json",
+      "ADD_IF_MISSING",
+      "AI GOVERNANCE SEED",
+      "NEW",
+      "AI governance assessment seed rendered (absent from the project — existing assessments are never overwritten)",
+    );
+    console.log(`  ${dryTag}COPIED: docs/ai-governance/assessment.json`);
     treeChanged++;
   }
 }

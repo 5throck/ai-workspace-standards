@@ -1,5 +1,8 @@
 /** Server-sent events (SSE) streaming plumbing: heartbeat, sink lifecycle, data encoding. */
 
+import type { RedactionSet } from "./redaction";
+import { StreamingRedactor } from "./redaction";
+
 /** P2-11 (QA fair): keep SSE connections alive through silent tool phases — a comment ping
  * every 15s, cleared when the stream ends or the client cancels. */
 export function startHeartbeat(sink: SseSink): void {
@@ -35,23 +38,37 @@ export interface SseSink {
  * enqueue/close safe after cancel, clears timers, and kills the turn this stream started.
  * Every runtime now registers its live process via the uniform `onSpawn` contract
  * (2026-10-03 review H1), so a disconnect kills the turn regardless of runtime. */
-export function sseStream(run: (sink: SseSink) => Promise<void>): ReadableStream<Uint8Array> {
+export function sseStream(
+  run: (sink: SseSink) => Promise<void>,
+  redaction?: RedactionSet,
+): ReadableStream<Uint8Array> {
   let closed = false;
   let proc: { kill: (code?: number) => void } | undefined;
   const timers = new Set<ReturnType<typeof setInterval>>();
   let controller!: ReadableStreamDefaultController<Uint8Array>;
+  // One streaming redactor per SSE response: holds back (longest literal − 1) bytes so a
+  // literal split across frames/chunks is still caught, and flushes at stream end.
+  const redactor = redaction ? new StreamingRedactor(redaction) : undefined;
   const clearTimers = () => {
     for (const t of timers) clearInterval(t);
     timers.clear();
   };
+  const write = (chunk: Uint8Array) => {
+    try {
+      controller.enqueue(chunk);
+    } catch {
+      closed = true;
+      clearTimers();
+    }
+  };
   const sink: SseSink = {
     enqueue(chunk) {
       if (closed) return;
-      try {
-        controller.enqueue(chunk);
-      } catch {
-        closed = true;
-        clearTimers();
+      if (redactor) {
+        const redacted = redactor.push(chunk);
+        if (redacted.length > 0) write(redacted);
+      } else {
+        write(chunk);
       }
     },
     isClosed: () => closed,
@@ -74,6 +91,10 @@ export function sseStream(run: (sink: SseSink) => Promise<void>): ReadableStream
       } finally {
         clearTimers();
         if (!closed) {
+          if (redactor) {
+            const tail = redactor.flush();
+            if (tail.length > 0) write(tail);
+          }
           closed = true;
           try {
             c.close();

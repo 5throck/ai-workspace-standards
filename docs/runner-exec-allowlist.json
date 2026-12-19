@@ -41,6 +41,10 @@
     {
       "path": "scripts/fleet-visibility-check.ts",
       "reason": "STEP 0b fleet visibility drift check (ADR-0113 clause 8, T-20261207-002) — read-only policy-of-record comparison before the merge sweeps"
+    },
+    {
+      "path": "scripts/ai-governance-audit.ts",
+      "reason": "weekly Friday fleet AI governance & IT-audit periodic audit referenced by the runner's Section R1 duties (design 2026-12-19-ai-governance-and-audit-design)"
     }
   ]
 }

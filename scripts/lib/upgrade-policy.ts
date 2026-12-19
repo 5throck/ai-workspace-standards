@@ -1,4 +1,5 @@
-// @version 1.67.0
+// @version 1.68.0
+// v1.68.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): docs/ai-governance/assessment.template.json and docs/ai-governance/assessment.json are TEMPLATE_ONLY (template-scope assessment evidence is never synced into projects); projects receive their assessment only from the AI GOVERNANCE SEED step rendering assessment.template.json (never overwritten).
 // v1.67.0 (2026-12-13, design docs/designs/2026-12-13-co-security-artex-template-seed-design.md §5.3): resolveClaim adds the services/** branch — PROJECT_STATE / "(project-owned service skeleton)", beside the procedures/region-profiles seed branches and above the generic top-dir fall-through. The scaffold delivers the ARTEX consumer starter; an upgrade never seeds, overwrites or backports a services/** file. No existing claim changed.
 // v1.66.0 (2026-12-09, U-006/U-007 — design
 //          docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md):
@@ -721,6 +722,8 @@ const TEMPLATE_ONLY_DIRS = ["docs/_common", "docs/_templates", "docs/_examples",
 const TEMPLATE_ONLY_FILES = new Set([
   "docs/variant.context.template.md",
   "docs/project.template.md", // rendered into docs/project.md at scaffold time, then removed (spec 2026-09-24-scaffold-identity-overview-design)
+  "docs/ai-governance/assessment.template.json", // rendered into docs/ai-governance/assessment.json at scaffold/upgrade time; never delivered raw (design 2026-12-19-ai-governance-and-audit-design)
+  "docs/ai-governance/assessment.json", // template-scope promotion assessment is template-side evidence only; never synced into projects (project seed comes from assessment.template.json)
   "agents/lifecycle-manager.md",
   "agents/_COMMON.md",
   "agents/pm.md.backup",
@@ -763,6 +766,10 @@ const ADD_IF_MISSING_FILES = new Set([
   // (co-abap-plugin, DEC-20261107-01) are unreachable through fleet
   // machinery — the reclassification cannot reach them.
   "variant.json",
+  // v1.68.0: docs/ai-governance/assessment.json is NOT an ADD_IF_MISSING delivery path.
+  // The template copy is template-promotion evidence (scope: template) and lives in
+  // TEMPLATE_ONLY_FILES; the project assessment is seeded by the dedicated AI GOVERNANCE
+  // SEED step in upgrade-project / new-project §5.2b from assessment.template.json.
 ]);
 
 /** Project runtime / generated state — exists in projects but is never template-delivered.

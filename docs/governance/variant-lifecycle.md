@@ -75,6 +75,7 @@ A variant migrated from a proven standalone project may enter directly at `stabl
 | **Documentation** | All docs reviewed and approved |
 | **User Feedback** | Positive feedback from beta users (no critical UX/functional complaints) |
 | **Script Health** | 0 deprecated scripts in use (all scripts at `active` status in SCRIPTS.md) |
+| **AI Governance & IT Audit Readiness (R13)** | `docs/ai-governance/assessment.json` resolves all 7 legal/regulatory domains and 4 IT-audit controls (`reviewed` with evidence or `not_applicable` with rationale; high-risk legal review recorded); `validate-variant-readiness.ts --deep --require-ready --record` reports R13 PASS (design `2026-12-19-ai-governance-and-audit-design`; ADR-0099 Amendment 2) |
 
 **Characteristics:**
 - Full support commitment
@@ -114,7 +115,7 @@ A variant migrated from a proven standalone project may enter directly at `stabl
 | Current Status | Next Status | Required Criteria | Approval Authority |
 |----------------|-------------|-------------------|-------------------|
 | **draft** | **beta** | 1. 100% required files complete (validate-templates.ts A-04 passing)<br>2. PostToolUse hook enabled in `.claude/settings.json`<br>3. verify-authorization skill implemented (security variants)<br>4. A-04 verification: all checks passing<br>5. Variant documentation complete | Platform Lead |
-| **beta** | **stable** | 1. Minimum 3 successful engagements logged<br>2. 0 unresolved bug reports<br>3. Minimum 3 months in beta<br>4. Documentation reviewed<br>5. User feedback validated | Platform Lead |
+| **beta** | **stable** | 1. Minimum 3 successful engagements logged<br>2. 0 unresolved bug reports<br>3. Minimum 3 months in beta<br>4. Documentation reviewed<br>5. User feedback validated<br>6. Readiness gate PASS including R13 AI Governance & IT Audit assessment | Platform Lead |
 | **stable** | **deprecated** | 1. New major version released (vX.0.0)<br>2. Deprecation announcement published<br>3. 6-month support timeline communicated | Platform Lead |
 | **deprecated** | **archive** | 1. 6-month deprecation period elapsed<br>2. No active projects (or migration complete) | Platform Lead |
 

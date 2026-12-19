@@ -98,10 +98,26 @@ function sample(items: string[], n = 3): string {
   return items.slice(0, n).join(", ") + (items.length > n ? `, … (+${items.length - n})` : "");
 }
 
+export interface StructureParityOptions {
+  /**
+   * The legacy structure HTML report is emitted by the periodic (daily) fleet
+   * reporter, so the live graph can legitimately contain nodes/edges added
+   * after the report's cutoff. With this option, additions on the dashboard
+   * side are allowed; legacy-side-only nodes/edges and per-type count
+   * regressions still fail.
+   */
+  allowDashboardAdditions?: boolean;
+}
+
 /** Compare the dashboard snapshot against the legacy structure report. */
-export function compareStructureParity(snapshot: DashboardSnapshot, legacy: LegacyStructure): ParityResult {
+export function compareStructureParity(
+  snapshot: DashboardSnapshot,
+  legacy: LegacyStructure,
+  options: StructureParityOptions = {},
+): ParityResult {
   const checked: string[] = [];
   const diffs: string[] = [];
+  const allowAdditions = options.allowDashboardAdditions === true;
 
   // node ids
   checked.push("node ids");
@@ -109,7 +125,13 @@ export function compareStructureParity(snapshot: DashboardSnapshot, legacy: Lega
   const graphIds = new Set(snapshot.graph.nodes.map((n) => n.id));
   const onlyLegacy = [...legacyIds].filter((id) => !graphIds.has(id));
   const onlyGraph = [...graphIds].filter((id) => !legacyIds.has(id));
-  if (onlyLegacy.length || onlyGraph.length) {
+  if (allowAdditions) {
+    if (onlyLegacy.length) {
+      diffs.push(
+        `node ids missing from dashboard: ${onlyLegacy.length} of ${legacyIds.size} legacy node(s) [${sample(sorted(onlyLegacy))}]`,
+      );
+    }
+  } else if (onlyLegacy.length || onlyGraph.length) {
     diffs.push(
       `node ids differ: ${legacyIds.size} legacy vs ${graphIds.size} dashboard (only legacy: ${onlyLegacy.length} [${sample(sorted(onlyLegacy))}]; only dashboard: ${onlyGraph.length} [${sample(sorted(onlyGraph))}])`,
     );
@@ -117,7 +139,7 @@ export function compareStructureParity(snapshot: DashboardSnapshot, legacy: Lega
 
   // edge count
   checked.push("edge count");
-  if (legacy.adj.length !== snapshot.edgeCount) {
+  if (allowAdditions ? snapshot.edgeCount < legacy.adj.length : legacy.adj.length !== snapshot.edgeCount) {
     diffs.push(`edge count differs: ${legacy.adj.length} legacy vs ${snapshot.edgeCount} dashboard`);
   }
 
@@ -136,7 +158,7 @@ export function compareStructureParity(snapshot: DashboardSnapshot, legacy: Lega
   for (const t of sorted([...allTypes])) {
     const l = legacyTypeCounts.get(t) ?? 0;
     const g = graphTypeCounts.get(t) ?? 0;
-    if (l !== g) diffs.push(`edge type ${t}: ${l} legacy vs ${g} dashboard`);
+    if (allowAdditions ? g < l : l !== g) diffs.push(`edge type ${t}: ${l} legacy vs ${g} dashboard`);
   }
 
   // exact edge set (type, from, to)
@@ -151,7 +173,14 @@ export function compareStructureParity(snapshot: DashboardSnapshot, legacy: Lega
   const graphEdges = new Set(snapshot.graph.edges.map((e) => `${e.type}\u0000${e.from}\u0000${e.to}`));
   const onlyLegacyEdges = [...legacyEdges].filter((k) => !graphEdges.has(k));
   const onlyGraphEdges = [...graphEdges].filter((k) => !legacyEdges.has(k));
-  if (onlyLegacyEdges.length || onlyGraphEdges.length) {
+  if (allowAdditions) {
+    if (onlyLegacyEdges.length) {
+      const fmt = (k: string) => k.replaceAll("\u0000", " ");
+      diffs.push(
+        `edge set missing from dashboard: ${onlyLegacyEdges.length} legacy edge(s) [${sample(sorted(onlyLegacyEdges).map(fmt))}]`,
+      );
+    }
+  } else if (onlyLegacyEdges.length || onlyGraphEdges.length) {
     const fmt = (k: string) => k.replaceAll("\u0000", " ");
     diffs.push(
       `edge set differs: only legacy ${onlyLegacyEdges.length} [${sample(sorted(onlyLegacyEdges).map(fmt))}]; only dashboard ${onlyGraphEdges.length} [${sample(sorted(onlyGraphEdges).map(fmt))}]`,

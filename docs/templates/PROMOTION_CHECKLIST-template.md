@@ -1,7 +1,7 @@
 # Promotion Checklist Template
 
-**Version**: 1.1.0
-**Purpose**: Define 7 criteria for variant promotion from Phase A (Prototype) to Phase C (Template Creation)
+**Version**: 1.2.0
+**Purpose**: Define 8 criteria for variant promotion from Phase A (Prototype) to Phase C (Template Creation)
 **Usage**: Copy this file to `Projects/[variant-name]/PROMOTION_CHECKLIST.md` and verify each criterion before promotion
 
 ---
@@ -150,6 +150,23 @@ Use this checklist to verify your variant is ready for promotion from Phase A (P
 
 ---
 
+### Criteria 8: AI Governance & IT Audit Readiness
+
+**Objective**: The template carries a complete AI governance and IT-audit assessment and blocks beta→stable promotion until it is resolved.
+
+**Checklist**:
+- [ ] `docs/ai-governance/assessment.json` exists and validates against `docs/ai-governance/assessment.schema.json`
+- [ ] All seven legal/regulatory domains and four IT-audit controls are `reviewed` with evidence (or `not_applicable` with a written rationale); no `open` rows
+- [ ] Template-scope runtime/data obligations are `delegated_to_project` with rationale, or resolved at template level
+- [ ] High-risk triggers carry human/counsel `legal_review` with opaque reference and date
+- [ ] `bun scripts/validate-variant-readiness.ts --variant <co-name> --deep --require-ready --record` reports R13 PASS
+
+**Pass Criteria**: R13 PASS with a committed readiness report (`docs/lifecycle/readiness/<variant>.json`)
+
+**Fail Criteria**: Missing/invalid/open assessment or R13 FAIL ❌ → Complete the assessment before promotion
+
+---
+
 ## Promotion Decision
 
 ### Summary
@@ -163,6 +180,7 @@ Use this checklist to verify your variant is ready for promotion from Phase A (P
 | 5. Platform Parity | [ ] PASS / [ ] FAIL | |
 | 6. Documentation Completeness | [ ] PASS / [ ] FAIL | |
 | 7. Test Coverage | [ ] PASS / [ ] FAIL | |
+| 8. AI Governance & IT Audit Readiness | [ ] PASS / [ ] FAIL | |
 
 ### Overall Decision
 
@@ -184,4 +202,4 @@ Use this checklist to verify your variant is ready for promotion from Phase A (P
 ---
 
 *Template Owner: pm*
-*Last Updated: 2026-10-04*
+*Last Updated: 2026-12-19*

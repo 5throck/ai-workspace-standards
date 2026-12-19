@@ -14,13 +14,37 @@ description: >-
   Proposed L0 tooling improvement: validate the PR body language before
   commit/push, or make the PR-creation step resumable without duplicating memory
   blocks.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-19T05:56:48.700+09:00'
 history:
   - at: '2026-12-19T05:56:48.700+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-19T18:24:13.801+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-19T18:24:13.830+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-19T18:24:13.857+09:00'
+    from: running
+    to: review
+  - at: '2026-12-19T18:24:13.885+09:00'
+    from: review
+    to: done
+result: >-
+  Added an early --body-file English gate in dev-sync.ts v1.67.3 (L0+L1) before
+  the step-2 memory write and before commit/push, so a non-English agent-written
+  PR body exits 1 without producing a pushed branch or forcing a duplicate
+  session block on re-run; step 7 retains its late guard as defense in depth.
 error: null
 fingerprint: sha256:530d0c4f87d41bf94a468d0c73042ece737f23439edf75632712013d5c565d53
+evidence:
+  - >-
+    bun test tests/unit/dev-sync-pr-body-language-gate.test.ts
+    tests/unit/dev-sync-hunk-staging.test.ts tests/unit/ticket-reconcile.test.ts
+    → 33 pass
+  - >-
+    design registered:
+    docs/designs/2026-12-19-dev-sync-early-pr-body-language-gate-design.md

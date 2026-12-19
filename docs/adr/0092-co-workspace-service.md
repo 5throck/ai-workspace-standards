@@ -212,6 +212,57 @@ Rationale: these are the operations where a reduced-capability hub's failure mod
 
 Recorded at Phase 0 of the user-approved v7 execution baseline (spec `2026-11-01-coworkspace-attach-mode-design`; approved 2026-11-01).
 
+## Addendum 18 (2026-12-19): Environment Variables and Secrets — Permission Model and Open Decisions
+
+**Scope**: this addendum is normative for the co-workspace environment variable and secret store. It records the owner-decided permission model and the open decisions of the design `docs/designs/2026-12-19-co-workspace-environment-variables-design.md` (§1, §4 and Open decisions). Staged rollout (§10 of the design):
+
+- Stage 0 (this addendum) records the decisions and passes the Design Gate.
+- Stages 0–2 land together in the first design PR, with the feature flag fixed at `off`.
+- Stages 3 and later (store API, injection, UI and import, rotation and purge, and the optional migrations) follow in separate PRs. This addendum and the first PR do not implement them.
+
+**Permission model (owner-decided 2026-12-19):**
+
+| Scope | Owner | Writers | Phase |
+|---|---|---|---|
+| `platform` | Operator | Administrators only, through the console, with password re-confirmation | Phase 1 |
+| `team`, shared team | One tenant | Administrators only. When a group-manager role exists, writes are delegable to that role | Phase 1 |
+| `team`, attach tenant | One tenant (the owner is a spoke-key principal) | Administrators only. The variables API accepts session callers only, and plain variables only | Phase 1 |
+| `team`, personal team | One tenant | Its single owner principal only. Secrets only under Docker isolation | Phase 1 |
+| `personal` | One principal | That principal only | Later phase |
+
+- A personal-team owner cannot write platform variables or any shared team's variables.
+- A shared-team member who is not an administrator gets `403` on every write.
+- Members of a shared team read metadata and plain values only.
+- **Administrator reads.** Administrators read plain values on shared teams and attach tenants, the teams they write. On a personal team reached only through the admin bypass they read metadata only. Secrets are write-only for everyone, administrators included: no API returns a secret value or a mask of it. The admin console shows metadata only.
+
+**Precedence.** The effective set for a turn resolves platform first, then team, then personal. The personal layer applies only for the turn's acting principal. A later layer overrides an earlier one for the same name. No layer can set a reserved name.
+
+**Injection by caller kind.** Each row carries an optional `inject_for` set. Caller kinds are `session`, `admin`, `bearer`, `attach` and `none`.
+
+- Defaults: a plain row is `{session, bearer, attach}`; a secret row is `{session, bearer}`.
+- `none` (tenant-loop automation and any source without a principal) is never allowed in `inject_for` and injects nothing.
+- `admin` (an administrator who is neither the team's owner nor a live member of its owning group) is not in any default set; a writer may add it.
+- `attach` is not in a secret row's default set, and a secret row cannot add it.
+- **Attach tenants never receive secrets.** A turn on an attach tenant whose filtered effective set still selects a secret row is refused with `409 secrets_unsupported_for_attach` before the child starts. A team-scope secret write on an attach tenant, and any secret write whose `inject_for` contains `attach`, return `409 secrets_unsupported_for_attach`. Plain variables still inject.
+- **Extending secrets to attach later** requires three decisions recorded in an addendum (§4 of the design): where an attach session's runtime state lives so the scrub and purge can name it; whether attach sessions on one hub share that location; and how the purge takes or checks the `attach-hub:<hub>` lock in the same synchronous step as the team lock.
+
+**Isolation rules.**
+
+- Secrets exist only under Docker isolation.
+- Under process isolation, secret writes are refused with `409 secrets_require_docker`. Boot refuses a configured ring without `CO_WORKSPACE_VARS_PROCESS_ACK=1`, and refuses with the acknowledgement while any row has `kind = secret` (sealed rows included). Plain variables are injected only behind the acknowledgement. Without a ring in process mode, the store stays off.
+- Volume mode is an opt-in overlay on top of Docker isolation, not a separate isolation mode.
+- Attach tenants are Docker-only and never receive secrets (above).
+
+**Open decisions** (recorded from the design's Open decisions section; status is unchanged unless stated):
+
+| Decision | Recorded default | Why |
+|---|---|---|
+| Personal variables | Defer. When added, apply them only to the acting principal's turns and warn that shared project files are visible to members | The agent can write any value it receives into shared files |
+| Master key location | Docker secret file (`CO_WORKSPACE_VARS_KEYRING_FILE`, default `/run/secrets/co_workspace_keyring`), with an env fallback (`CO_WORKSPACE_VARS_KEYRING`) that warns at boot | The file stays outside env inspection and outside the data dir, and so outside backups |
+| Secrets under process isolation | Refused with `409 secrets_require_docker`. Plain variables only, behind `CO_WORKSPACE_VARS_PROCESS_ACK=1`, and boot refuses while any secret row exists (above) | Only Docker isolation gives a turn its own container boundary |
+| Secrets under volume mode (new policy, owner confirmation pending) | Injecting turns are refused with `409 secrets_require_scrub_access` until the broker gains path-limited scrub and purge operations. Plain-only turns still run, and the default layout is unaffected | The scrub and the purge must run where the files are, and the gateway does not mount the tenant data volume in volume mode. Volume mode is an opt-in overlay, so the default layout is unaffected. PM checked the operator host on 2026-12-19 and found no active volume-mode deployment (the current stack is bind-mode Docker isolation), so this policy affects only future volume-mode opt-ins. Owner confirmation remains pending before stage 4 |
+| Team-provided provider key | Out of scope. Provider names stay reserved; a later managed field may add it | Provider keys drive quota, the `config.yaml` stamp and runtime protocol checks |
+
 ## References
 
 - Design: `docs/designs/2026-09-27-co-workspace-service-design.md` (verified building blocks, D1–D8, waves, live-verification record)

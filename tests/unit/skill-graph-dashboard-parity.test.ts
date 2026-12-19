@@ -88,6 +88,22 @@ describe("legacy structure report parity (B)", () => {
     expect(result.ok).toBe(false);
     expect(result.diffs.some((d) => d.includes("node ids"))).toBe(true);
   });
+  test("allowDashboardAdditions tolerates graph growth since the periodic report cutoff", () => {
+    // Legacy report predates the beta node/edge; additions are allowed, legacy-side-only is not.
+    const subset = parseLegacyStructureHtml(
+      legacyStructureHtml(["adr:0001", "skill:root/alpha"], ["references"], [[0, 1, 0]]),
+    )!;
+    expect(compareStructureParity(snap(), subset).ok).toBe(false);
+    const grown = compareStructureParity(snap(), subset, { allowDashboardAdditions: true });
+    expect(grown.ok).toBe(true);
+    expect(grown.diffs).toEqual([]);
+    const stale = parseLegacyStructureHtml(
+      legacyStructureHtml(["adr:0001", "skill:root/alpha", "skill:root/gamma"], ["references"], [[0, 1, 0]]),
+    )!;
+    const staleResult = compareStructureParity(snap(), stale, { allowDashboardAdditions: true });
+    expect(staleResult.ok).toBe(false);
+    expect(staleResult.diffs.some((d) => d.includes("missing from dashboard"))).toBe(true);
+  });
   test("returns null for malformed html (explicit missingness)", () => {
     expect(parseLegacyStructureHtml("<html>no island</html>")).toBeNull();
   });
@@ -129,7 +145,11 @@ describe("real repository parity (same cutoff)", () => {
     const s = buildSnapshot(defaultDashboardConfig({ root: cwd }), { now: NOW, todayIso: TODAY });
     const structure = parseLegacyStructureHtml(readFileSync(structurePath, "utf-8"));
     expect(structure).not.toBeNull();
-    const sr = compareStructureParity(s, structure!);
+    // The legacy structure HTML is emitted by the periodic daily fleet report,
+    // so the live graph may have nodes/edges added since that cutoff. The
+    // dashboard must still contain every legacy node/edge with no regressions;
+    // legacy-side-only items remain a failure.
+    const sr = compareStructureParity(s, structure!, { allowDashboardAdditions: true });
     expect(sr.diffs).toEqual([]);
     expect(sr.ok).toBe(true);
     const history = parseLegacyHistoryHtml(readFileSync(historyPath, "utf-8"));

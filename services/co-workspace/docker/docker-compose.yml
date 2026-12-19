@@ -32,6 +32,9 @@ services:
       # (services/co-workspace/docker/), so three levels up = the repo root.
       context: ../../../
       dockerfile: services/co-workspace/docker/Dockerfile
+      args:
+        # Pinned tag/digest in .env; default latest until the stage-4 build gate requires pinning.
+        HERMES_TAG: ${HERMES_TAG:-latest}
     image: co-workspace-gateway:latest
     entrypoint: [] # bypass the base image's s6 init — the server runs as PID 1
     command: ["bun", "src/server.ts"]
@@ -50,6 +53,9 @@ services:
     user: "${CO_WORKSPACE_GATEWAY_UID:-10000}:${CO_WORKSPACE_GATEWAY_GID:-10000}"
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # Crash output hardening: core dumps disabled for the gateway container.
+    ulimits:
+      core: 0
     ports:
       # D6 loopback default; set CO_WORKSPACE_PUBLISH=0.0.0.0 in .env to expose on all
       # interfaces — turn on auth first (CO_WORKSPACE_LOGIN_REQUIRED / CO_WORKSPACE_API_KEYS).
@@ -65,6 +71,14 @@ services:
       CO_WORKSPACE_TEMPLATE_VERSION: ${CO_WORKSPACE_TEMPLATE_VERSION:-}
       CO_WORKSPACE_API_KEYS: ${CO_WORKSPACE_API_KEYS:-}
       CO_WORKSPACE_API_KEYS_FILE: /seed/.env.keys
+      # Variable-store hardening (design 2026-12-19 §6): stage 1 ships the schema/flag only;
+      # the flag is fixed at off in this release. The ring file path defaults to a Docker
+      # secret path but is not mounted yet. CO_WORKSPACE_VARS_KEYRING is an env fallback
+      # (boot warns when used) — prefer the file. Values are never interpolated into argv.
+      CO_WORKSPACE_VARIABLES: ${CO_WORKSPACE_VARIABLES:-off}
+      CO_WORKSPACE_VARS_PROCESS_ACK: ${CO_WORKSPACE_VARS_PROCESS_ACK:-}
+      CO_WORKSPACE_VARS_KEYRING_FILE: ${CO_WORKSPACE_VARS_KEYRING_FILE:-/run/secrets/co_workspace_keyring}
+      CO_WORKSPACE_VARS_KEYRING: ${CO_WORKSPACE_VARS_KEYRING:-}
       CO_WORKSPACE_QUOTA_WINDOW: ${CO_WORKSPACE_QUOTA_WINDOW:-lifetime}
       CO_WORKSPACE_TENANT_MAX_TURNS: ${CO_WORKSPACE_TENANT_MAX_TURNS:-0}
       CO_WORKSPACE_TENANT_MAX_TOKENS: ${CO_WORKSPACE_TENANT_MAX_TOKENS:-0}
