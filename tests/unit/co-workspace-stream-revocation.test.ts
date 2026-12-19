@@ -76,7 +76,7 @@ const cfg = loadConfig({
   CO_WORKSPACE_HERMES_SEED_HOME: tempDir("seed"),
 });
 const state = createState(cfg);
-for (const store of [state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(store);
+for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(store);
 
 afterAll(() => {
   for (const handle of CLOSEABLE) {

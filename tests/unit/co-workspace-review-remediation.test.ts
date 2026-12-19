@@ -204,13 +204,13 @@ describe("delete-vs-queued-turn abort (2026-10-03 review M10)", () => {
         outputTokens: 0,
       } as TenantRecord;
       // No registry row on purpose: the queued task must abort against the deleted tenant.
-      const result = await runChat(state, rec, "hello");
+      const result = await runChat(state, rec, "hello", undefined, undefined, undefined, undefined, "none");
       expect(result.exitCode).toBeNull();
       expect(result.stderrTail).toContain("tenant deleted");
       expect(state.turns.list(rec.tenantId)).toEqual([]);
     } finally {
       // Windows cannot delete an open SQLite file — release the handles before cleanup.
-      for (const store of [state.registry, state.turns, state.users, state.audit]) {
+      for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
         try {
           store.close();
         } catch {
@@ -395,7 +395,7 @@ describe("admin users table per-user rollup (live bug found 2026-10-03)", () => 
       expect(pu).toBeTruthy();
       expect(pu.tenantCount).toBe(1);
     } finally {
-      for (const store of [state.registry, state.turns, state.users, state.audit]) {
+      for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
         try { store.close(); } catch { /* best effort */ }
       }
     }
@@ -498,7 +498,7 @@ describe("session hardening (2026-10-03 session-hardening design, T-20261003-027
       const good = await call("longenough1").then((r) => r.status, (e) => ({ status: e.status, message: e.message }));
       expect(good.status ?? good).toBe(404);
     } finally {
-      for (const store of [state.registry, state.turns, state.users, state.audit]) {
+      for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
         try { store.close(); } catch { /* best effort */ }
       }
     }

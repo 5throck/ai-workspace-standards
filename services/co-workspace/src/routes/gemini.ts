@@ -1,6 +1,6 @@
 import { estimateTokens as geminiEstimateTokens, parseGeminiRequest } from "../gemini";
 import { HttpError, jsonResponse, readJsonBody } from "../http";
-import { assertPrincipalQuota, assertQuota, callerPrincipal, captureStreamAuth, buildStreamGuard } from "../access";
+import { assertPrincipalQuota, assertQuota, callerPrincipal, resolveCallerKind, captureStreamAuth, buildStreamGuard } from "../access";
 import { effectivePolicyFor } from "../policy";
 import { ensureReady, resolveLazyTenant } from "../lifecycle";
 import { geminiChatResponse } from "../responses";
@@ -45,7 +45,16 @@ export async function handleGemini(state: GatewayState, req: Request, ctx: Ctx):
     assertPrincipalQuota(state, ready.ownerPrincipal ?? "anonymous");
     const guard = buildStreamGuard(state, streamAuth, ready.tenantId);
     if (guard === null) throw new HttpError(401, "sign-in required"); // revoked during the await — no turn
-    return await geminiChatResponse(state, ready, parsed.req.message, geminiAction[2] === "streamGenerateContent", callerPrincipal(state, req) ?? "anonymous", undefined, guard);
+    return await geminiChatResponse(
+      state,
+      ready,
+      parsed.req.message,
+      geminiAction[2] === "streamGenerateContent",
+      callerPrincipal(state, req) ?? "anonymous",
+      undefined,
+      resolveCallerKind(state, req, ready),
+      guard,
+    );
   }
 
   return null;

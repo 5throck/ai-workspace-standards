@@ -45,7 +45,7 @@ function makeState(name: string): { state: GatewayState; root: string } {
       CO_WORKSPACE_VARIANTS: "co-consult,co-develop",
     }),
   );
-  for (const store of [state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(store);
+  for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(store);
   return { state, root };
 }
 

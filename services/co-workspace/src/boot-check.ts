@@ -17,8 +17,10 @@
  * CO_WORKSPACE_VARIANTS_INCLUDE_BETA pattern).
  */
 
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { computeKcv, deriveSubkeys, kcvMatches } from "./variable-crypto";
+import { DEFAULT_KEYRING_FILE, parseKeyring, resolveKeyringText, type ParsedKeyring } from "./variable-ring";
 
 export const ALLOW_EMPTY_CATALOG_ENV = "CO_WORKSPACE_ALLOW_EMPTY_CATALOG";
 
@@ -37,6 +39,17 @@ export interface BootCheckInput {
   stat?: (path: string) => { mode: number; uid: number } | null;
   /** Gateway uid for file-ownership checks (defaults to process.getuid?.()). */
   uid?: number;
+  /** Injectable text-file reader for pure keyring checks (null = missing/unreadable). */
+  readFile?: (path: string) => string | null;
+  /** Store-derived checks injected by the server boot path (never values). */
+  variableChecks?: {
+    /** Stored KCV blob for a KEK version from variable_keys (null when absent). */
+    getStoredKcv?: (kekVersion: number) => Buffer | Uint8Array | null;
+    /** Count of rows with kind = 'secret' (sealed rows included). */
+    secretRowCount?: number;
+    /** True when the ring install id differs from the registry install id: every row is sealed. */
+    installMismatch?: boolean;
+  };
 }
 
 const ENCODER = new TextEncoder();
@@ -49,6 +62,15 @@ function defaultStat(path: string): { mode: number; uid: number } | null {
   try {
     const st = statSync(path);
     return { mode: st.mode, uid: st.uid };
+  } catch {
+    return null;
+  }
+}
+
+function defaultReadFile(path: string): string | null {
+  try {
+    if (!existsSync(path)) return null;
+    return readFileSync(path, "utf8");
   } catch {
     return null;
   }
@@ -139,10 +161,14 @@ export function validateBootRequirements(input: BootCheckInput): BootCheckResult
     reasons.push(`[co-workspace] CO_WORKSPACE_ISOLATION must be "process" or "docker" — refusing to boot.`);
   }
   const variablesFlag = env.CO_WORKSPACE_VARIABLES;
-  if (hasRaw(variablesFlag) && variablesFlag !== "off") {
-    // Fixed at off in this release (stages 1-2); any other value is refused, never echoed.
+  const variablesMode: "off" | "store" | "inject" =
+    variablesFlag === undefined || variablesFlag === "" ? "off"
+    : variablesFlag === "store" || variablesFlag === "inject" ? variablesFlag
+    : "off";
+  if (hasRaw(variablesFlag) && variablesFlag !== "off" && variablesFlag !== "store" && variablesFlag !== "inject") {
+    // Stage 4 enables inject; any other value stays refused.
     reasons.push(
-      `[co-workspace] CO_WORKSPACE_VARIABLES must be "off" in this release — refusing to boot.`,
+      `[co-workspace] CO_WORKSPACE_VARIABLES accepts "off", "store" or "inject" — refusing to boot.`,
     );
   }
 
@@ -231,31 +257,110 @@ export function validateBootRequirements(input: BootCheckInput): BootCheckResult
   };
   const keysFile = env.CO_WORKSPACE_API_KEYS_FILE;
   if (hasRaw(keysFile)) checkFile(keysFile, "CO_WORKSPACE_API_KEYS_FILE");
-  const ringFile = env.CO_WORKSPACE_VARS_KEYRING_FILE;
-  if (hasRaw(ringFile)) {
-    checkFile(ringFile, "CO_WORKSPACE_VARS_KEYRING_FILE");
-    // Ring content (install/active/key lines and KCV) checks are stage 3; stage 1 checks
-    // placement only: the ring must live outside the data dir so backups never contain it.
-    if (hasTrimmed(input.dataDir)) {
-      const dataRoot = resolve(input.dataDir);
-      const ringPath = resolve(ringFile);
-      const isUnder = (rel: string) => rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
-      const rel = relative(dataRoot, ringPath);
-      const relLower = relative(dataRoot.toLowerCase(), ringPath.toLowerCase());
-      if (isUnder(rel) || isUnder(relLower)) {
-        reasons.push(
-          `[co-workspace] CO_WORKSPACE_VARS_KEYRING_FILE must resolve outside CO_WORKSPACE_DATA_DIR (got ${displayPath(ringPath)}) — refusing to boot.`,
-        );
-      }
+  const ringFileEnv = env.CO_WORKSPACE_VARS_KEYRING_FILE;
+  const effectiveRingFile = hasRaw(ringFileEnv) ? ringFileEnv : DEFAULT_KEYRING_FILE;
+  checkFile(effectiveRingFile, "CO_WORKSPACE_VARS_KEYRING_FILE");
+  // Placement: the ring must live outside the data dir so backups never contain it.
+  if (hasTrimmed(input.dataDir)) {
+    const dataRoot = resolve(input.dataDir);
+    const ringPath = resolve(effectiveRingFile);
+    const isUnder = (rel: string) => rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+    const rel = relative(dataRoot, ringPath);
+    const relLower = relative(dataRoot.toLowerCase(), ringPath.toLowerCase());
+    if (isUnder(rel) || isUnder(relLower)) {
+      reasons.push(
+        `[co-workspace] CO_WORKSPACE_VARS_KEYRING_FILE must resolve outside CO_WORKSPACE_DATA_DIR (got ${displayPath(ringPath)}) — refusing to boot.`,
+      );
     }
   }
   if (hasTrimmed(input.dataDir)) {
     checkFile(join(input.dataDir, "turn-config.json"), "turn-config.json");
   }
 
+  // ── Keyring resolution/content and mode checks (design 2026-12-19 §2, §4, §6) ──
+  const ringSource = resolveKeyringText({
+    filePath: effectiveRingFile,
+    envValue: env.CO_WORKSPACE_VARS_KEYRING,
+    readFile: input.readFile ?? defaultReadFile,
+  });
+  let parsedRing: ParsedKeyring | null = null;
+  const preWarnings: string[] = [];
+  if (ringSource.ok) {
+    if (ringSource.usedEnvFallback && ringSource.warning) preWarnings.push(ringSource.warning);
+    try {
+      parsedRing = parseKeyring(ringSource.text);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "invalid keyring";
+      reasons.push(
+        `[co-workspace] variable keyring (${ringSource.source === "env" ? "CO_WORKSPACE_VARS_KEYRING" : displayPath(ringSource.path)}) is invalid: ${message} — refusing to boot.`,
+      );
+    }
+  }
+
+  if ((variablesMode === "store" || variablesMode === "inject") && !ringSource.ok) {
+    reasons.push(
+      `[co-workspace] CO_WORKSPACE_VARIABLES=${variablesMode} requires a usable variable keyring: ` +
+        `provide a readable CO_WORKSPACE_VARS_KEYRING_FILE (default ${DEFAULT_KEYRING_FILE}) or CO_WORKSPACE_VARS_KEYRING — refusing to boot.`,
+    );
+  }
+
+  // Design default isolation is process; docker only when explicitly set.
+  const isProcess = isolation !== "docker";
+  if (parsedRing) {
+    if (input.variableChecks?.installMismatch) {
+      // A different ring install id cannot match stored KCVs; the store seals every row and
+      // refuses writes. Boot continues with a warning instead of failing the active KCV check.
+      preWarnings.push(
+        `[co-workspace] variable keyring install id differs from the registry install id; ` +
+          `every variable row is sealed and writes refuse — booting with all variables sealed.`,
+      );
+    } else {
+      // Active KCV mismatch refuses boot; non-active mismatches only degrade coverage.
+      const getStoredKcv = input.variableChecks?.getStoredKcv;
+      if (getStoredKcv) {
+        const versions = [...parsedRing.keys.keys()].sort((a, b) => a - b);
+        for (const version of versions) {
+          const stored = getStoredKcv(version);
+          if (!stored) continue;
+          const kek = parsedRing.keys.get(version)!;
+          const computed = computeKcv(deriveSubkeys(kek, parsedRing.installId).kcvKey, parsedRing.installId);
+          if (!kcvMatches(stored, computed)) {
+            if (version === parsedRing.activeVersion) {
+              reasons.push(
+                `[co-workspace] variable keyring active version ${version} failed its key-check — refusing to boot.`,
+              );
+            } else {
+              preWarnings.push(
+                `[co-workspace] variable keyring version ${version} failed its key-check; rows under it are sealed and only that version's coverage degrades.`,
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (ringSource.ok && isProcess) {
+    const ack = env.CO_WORKSPACE_VARS_PROCESS_ACK === "1";
+    if (!ack) {
+      reasons.push(
+        `[co-workspace] process isolation with a configured variable keyring requires CO_WORKSPACE_VARS_PROCESS_ACK=1 — refusing to boot.`,
+      );
+    } else if ((input.variableChecks?.secretRowCount ?? 0) > 0) {
+      reasons.push(
+        `[co-workspace] process isolation refuses to boot while secret variable rows exist (sealed rows included); ` +
+          `boot once under CO_WORKSPACE_ISOLATION=docker and delete or purge the secret rows first — refusing to boot.`,
+      );
+    } else {
+      preWarnings.push(
+        `[co-workspace] process isolation with CO_WORKSPACE_VARS_PROCESS_ACK=1: plain variables may be injected; no secret rows exist.`,
+      );
+    }
+  }
+
   if (reasons.length > 0) return { ok: false, reasons };
 
-  const warnings: string[] = [];
+  const warnings: string[] = [...preWarnings];
   if (input.variants.length === 0 && escaped) {
     warnings.push(
       `[co-workspace] variant catalog is empty and ${ALLOW_EMPTY_CATALOG_ENV} is set — ` +

@@ -282,24 +282,20 @@ describe("registry migration v6 — schema only, dormant behind off", () => {
         db.close();
       }
 
-      // Stage 2 is schema only: the flag is fixed at off and not functionally wired. Config,
-      // registry and server never mention CO_WORKSPACE_VARIABLES; only boot-check validates
-      // the fixed-off value (stage 1), refusing any other value.
-      const srcDir = join(import.meta.dir, "../../services/co-workspace/src");
-      for (const file of ["config.ts", "registry-db.ts", "server.ts"]) {
-        const text = readFileSync(join(srcDir, file), "utf8");
-        expect(text).not.toContain("CO_WORKSPACE_VARIABLES");
-      }
+      // Stage 4 wires CO_WORKSPACE_VARIABLES=inject into config/server (both store and inject
+      // are accepted by boot when a usable ring is configured; without one inject refuses).
+      const configText = readFileSync(join(import.meta.dir, "../../services/co-workspace/src/config.ts"), "utf8");
+      expect(configText).toContain("CO_WORKSPACE_VARIABLES");
       const base = {
         variants: ["co-consult"],
         workspaceDir: "/w",
         env: {} as Record<string, string | undefined>,
         exists: () => true,
       };
-      const refused = validateBootRequirements({ ...base, env: { CO_WORKSPACE_VARIABLES: "store" } });
-      expect(refused.ok).toBe(false);
-      if (!refused.ok) {
-        expect(refused.reasons.some((r) => r.includes("CO_WORKSPACE_VARIABLES"))).toBe(true);
+      const noRing = validateBootRequirements({ ...base, env: { CO_WORKSPACE_VARIABLES: "inject" } });
+      expect(noRing.ok).toBe(false);
+      if (!noRing.ok) {
+        expect(noRing.reasons.some((r) => r.includes("CO_WORKSPACE_VARIABLES=inject requires a usable variable keyring"))).toBe(true);
       }
       expect(validateBootRequirements({ ...base, env: { CO_WORKSPACE_VARIABLES: "off" } }).ok).toBe(true);
     } finally {

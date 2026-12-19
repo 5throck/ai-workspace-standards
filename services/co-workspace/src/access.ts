@@ -2,10 +2,11 @@
 
 import { timingSafeEqual } from "node:crypto";
 import type { GatewayState } from "./state";
-import { GatewayConfig, readKeyEntries, runtimeProviderKeyGap } from "./config";
-import { credentialValid, presentedCredential, principalFor } from "./auth";
+import { GatewayConfig, keyEntryExpired, readKeyEntries, runtimeProviderKeyGap } from "./config";
+import { constantTimeEquals, credentialValid, presentedCredential, principalFor } from "./auth";
 import { sessionTokenFromCookie, UserRecord } from "./users";
 import type { TenantRecord } from "./tenant";
+import type { CallerKind } from "./variable-store";
 import { HttpError } from "./http";
 import { tenantLoopDisabled } from "./tenant-loop";
 import { effectivePolicyFor, type EffectivePolicy } from "./policy";
@@ -131,6 +132,50 @@ export function requireAdminEntitlement(state: GatewayState, req: Request): User
     throw new HttpError(403, ADMIN_FORBIDDEN_MESSAGE);
   }
   return user;
+}
+
+/**
+ * Resolve the caller kind for a turn on `rec` (design 2026-12-19 §1). Ownership and live
+ * group membership are checked BEFORE the administrator check, so an administrator who owns
+ * the team or belongs to its owning group resolves to `session` — unlike the access gate,
+ * which short-circuits on the admin bypass. Bearer/attach keys resolve from the verified
+ * credential: a matching key-file entry with a non-empty spoke id is `attach`, any other
+ * valid key is `bearer`; anything unmapped is `none` (injects nothing).
+ */
+export function resolveCallerKind(state: GatewayState, req: Request, rec: TenantRecord): CallerKind {
+  const sessionUser = state.users.resolveSession(sessionTokenFromCookie(req));
+  if (sessionUser) {
+    if (rec.ownerPrincipal && rec.ownerPrincipal === sessionUser.principal) return "session";
+    if (rec.teamKind === "shared" || rec.ownerPrincipal?.startsWith("group:")) {
+      const ownerGroup =
+        rec.ownerGroup ??
+        (rec.ownerPrincipal?.startsWith("group:") ? rec.ownerPrincipal.slice("group:".length) : undefined);
+      if (
+        ownerGroup &&
+        state.users.groupsOf(sessionUser.principal).some((g) => g.groupId === ownerGroup)
+      ) {
+        return "session";
+      }
+    }
+    if (sessionUser.role === "admin") return "admin";
+    return "none";
+  }
+  const cred = presentedCredential(req);
+  if (cred && credentialValid(state.cfg, cred)) {
+    let entries: ReturnType<typeof readKeyEntries> = [];
+    try {
+      entries = readKeyEntries(state.cfg.apiKeysFile);
+    } catch {
+      entries = [];
+    }
+    for (const entry of entries) {
+      if (!entry.spokeId) continue;
+      if (keyEntryExpired(entry)) continue;
+      if (constantTimeEquals(entry.key, cred)) return "attach";
+    }
+    return "bearer";
+  }
+  return "none";
 }
 
 /** Back-compat entry point for the existing admin routes: same uniform semantics. */

@@ -49,7 +49,7 @@ function makeState(name: string, env: Record<string, string> = {}): GatewayState
       ...env,
     }),
   );
-  for (const s of [state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(s);
+  for (const s of [state.variables, state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(s);
   return state;
 }
 
