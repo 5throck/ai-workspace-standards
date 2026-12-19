@@ -691,8 +691,11 @@ export function ledgerLockIsHeldBy(lock: LedgerLock): boolean {
  * without its owner (the old mkdir-then-write-owner order could leave an empty
  * lock dir on a crash, forcing waiters to wait out the full stale timeout). If
  * another contender wins the same generation, rename fails (target is a
- * non-empty directory) and we retry after rescanning. Returns false when this
- * attempt lost a race. */
+ * non-empty directory) and we retry after rescanning. On Windows the failed
+ * rename onto an existing directory reports EPERM/EACCES (or EBUSY) rather
+ * than EEXIST/ENOTEMPTY, so those codes also count as a lost race when the
+ * target directory exists; any other failure still propagates (fail closed).
+ * Returns false when this attempt lost a race. */
 function publishLockDir(stateDir: string, gen: number, token: string): boolean {
   const dir = join(stateDir, `ledger.lock.${gen}`);
   const tmp = join(stateDir, `ledger.lock-tmp.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`);
@@ -709,6 +712,10 @@ function publishLockDir(stateDir: string, gen: number, token: string): boolean {
     } catch (err) {
       const code = (err as { code?: string }).code;
       if (code === "EEXIST" || code === "ENOTEMPTY" || code === "ENOTDIR" || code === "ENOENT") return false;
+      // Windows reports a rename onto an existing directory as EPERM/EACCES/EBUSY
+      // instead of EEXIST. Treat it as a lost race only if the target really exists;
+      // a permission error with no target stays a genuine (fail-closed) failure.
+      if ((code === "EPERM" || code === "EACCES" || code === "EBUSY") && existsSync(dir)) return false;
       throw err;
     }
     return true;
