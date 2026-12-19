@@ -15,6 +15,7 @@ import {
 } from "../../config";
 import type { GatewayState } from "../../state";
 import type { Ctx } from "../ctx";
+import { writeManagedProviderKeyVerified } from "../../variable-migrations";
 import { deleteUserWithTenants } from "./users";
 
 /** Stats, single-user reset/rename/delete, cancel, audit, turn-config, and mail-outbox: the
@@ -62,8 +63,7 @@ export async function handleLegacy(state: GatewayState, req: Request, ctx: Ctx):
 
   const resetRoute = path.match(/^\/admin\/users\/([^/]+)\/reset-password$/);
   if (req.method === "POST" && resetRoute) {
-    const caller = state.users.resolveSession(sessionTokenFromCookie(req));
-    if (!caller || caller.role !== "admin") throw new HttpError(403, "admin only");
+    const caller = requireAdminReady(state, req); // uniform gate (fix round 1 review item 4)
     await requireAdminReauth(state, req); // session-hardening D4: re-present the password
     const target = state.users.findById(decodeURIComponent(resetRoute[1]));
     if (!target) throw new HttpError(404, "user not found");
@@ -87,8 +87,7 @@ export async function handleLegacy(state: GatewayState, req: Request, ctx: Ctx):
 
   const deleteRoute = path.match(/^\/admin\/users\/([^/]+)$/);
   if (req.method === "DELETE" && deleteRoute) {
-    const caller = state.users.resolveSession(sessionTokenFromCookie(req));
-    if (!caller || caller.role !== "admin") throw new HttpError(403, "admin only");
+    const caller = requireAdminReady(state, req); // uniform gate (fix round 1 review item 4)
     await requireAdminReauth(state, req); // session-hardening D4
     const targetId = decodeURIComponent(deleteRoute[1]);
     const target = state.users.findById(targetId);
@@ -166,6 +165,40 @@ export async function handleLegacy(state: GatewayState, req: Request, ctx: Ctx):
     const patch = validateTurnOverridesBody(body);
     if (Object.keys(patch).length === 0) throw new HttpError(400, "turn-config: no fields to update");
     const merged = { ...readTurnOverrides(state.cfg.dataDir), ...patch };
+    const managedAvailable = state.cfg.isolation === "docker" && state.variables.hasActiveRing;
+    // Managed path: explicit key updates always target the managed store (blocked/sealed
+    // stores surface 503 variables_sealed), or an existing legacy file key migrates only
+    // when the managed store is usable. Unrelated edits on a blocked store keep the legacy
+    // merged file path (preserving its apiKey) instead of failing.
+    const useManagedStore =
+      managedAvailable &&
+      (patch.apiKey !== undefined ||
+        (merged.apiKey !== undefined && state.variables.canWriteManagedSecret()));
+    if (useManagedStore) {
+      // Design §8: with an active ring under Docker isolation the provider key belongs in the
+      // reserved platform-managed secret, never in turn-config.json. Validate against a
+      // throwaway copy first so a bad body or a sealed store (install mismatch/KCV failure)
+      // leaves both the live config and the plaintext-free file untouched.
+      // Shallow copy of state.cfg: throwaway validation must not mutate the live config.
+      const probe = { ...state.cfg };
+      applyTurnOverrides(probe, merged);
+      const key = (merged.apiKey as string).trim();
+      writeManagedProviderKeyVerified(state, key, caller.principal);
+      const { apiKey: _dropped, ...nonSecret } = merged;
+      persistTurnOverrides(state.cfg.dataDir, nonSecret);
+      const { applied, warnings } = applyTurnOverrides(state.cfg, merged);
+      state.audit.record(caller.principal, "turn-config.update", applied.join(","), `runtime=${state.cfg.runtime}`);
+      return jsonResponse({
+        applied,
+        warnings,
+        runtime: state.cfg.runtime,
+        provider: state.cfg.llmProvider ?? "none",
+        apiKeyMasked: maskApiKey(state.cfg.llmApiKey),
+        baseUrl: state.cfg.llmBaseUrl ?? null,
+        model: state.cfg.hermesModel ?? null,
+        extraArgs: state.cfg.hermesExtraArgs,
+      });
+    }
     const { applied, warnings } = applyTurnOverrides(state.cfg, merged);
     persistTurnOverrides(state.cfg.dataDir, merged);
     state.audit.record(caller.principal, "turn-config.update", applied.join(","), `runtime=${state.cfg.runtime}`);

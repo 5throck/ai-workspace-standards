@@ -12,6 +12,68 @@ import {
   prepareDonutSlices,
   validatePolicyLimits,
 } from "./app-helpers.js";
+import {
+  applyStaticI18n,
+  detectLocale,
+  fillLanguageSelect,
+  formatDateTime,
+  formatNumber,
+  makeT,
+  normalizeLocale,
+  readLocale,
+  setDocumentLocale,
+  writeLocale,
+} from "./i18n.js";
+
+// Fix round 1 (review item 6, design §"Admin-only access" client contract): when the
+// session or the admin entitlement is invalidated, every admin API answers 401 or the
+// uniform {"error":"forbidden"} — the console detects it HERE, clears its state, and
+// returns to the sign-in screen with a short message instead of silently failing.
+// Only the UNIFORM body triggers the redirect: other 403s (wrong reauth password, CSRF
+// header) are request-level errors, not entitlement loss.
+(() => {
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const res = await originalFetch(...args);
+    const url = typeof args[0] === "string" ? args[0] : (args[0]?.url ?? "");
+    if (typeof url === "string" && url.startsWith("/admin") && (res.status === 401 || res.status === 403)) {
+      let code = "";
+      try {
+        code = (await res.clone().json()).error ?? "";
+      } catch {
+        /* non-JSON body — not the uniform denial */
+      }
+      if (res.status === 401 || code === "forbidden") {
+        try {
+          sessionStorage.setItem("loginNotice", "admin.loginNotice");
+        } catch {
+          /* private mode — the redirect still happens */
+        }
+        location.assign("/login");
+      }
+    }
+    return res;
+  };
+})();
+
+// ── Locale (다국어 지원): stored choice > browser language > en. The console chrome
+// (nav, page titles, picker, invalidation notice) is translated; page bodies stay English
+// for now (documented in README). ──
+let locale = detectLocale(navigator.languages ?? [navigator.language], readLocale(localStorage));
+const tr = (key, vars) => makeT(locale)(key, vars);
+setDocumentLocale(document, locale);
+applyStaticI18n(document, locale);
+document.title = tr("admin.consoleTitle");
+fillLanguageSelect(document.getElementById("langSel"), locale, document);
+document.getElementById("langSel").addEventListener("change", (e) => {
+  locale = normalizeLocale(e.target.value) ?? "en";
+  writeLocale(localStorage, locale);
+  setDocumentLocale(document, locale);
+  applyStaticI18n(document, locale);
+  document.title = tr("admin.consoleTitle");
+  fillLanguageSelect(e.target, locale, document);
+  route(); // re-render the current page (its title is localized)
+});
 
 const view = document.getElementById("view");
 const pageTitle = document.getElementById("pageTitle");
@@ -25,15 +87,18 @@ const POLICY_NUMERIC = [
   ["maxTokens", "Max tokens per tenant", "per quota window"],
   ["maxPrincipalTokens", "Max lifetime tokens", "across every tenant a member owns"],
 ];
+// Page titles resolve through web/i18n.js (admin console chrome; body content stays
+// English for now — see README "Languages" note).
 const TITLES = {
-  dashboard: "Dashboard",
-  users: "Users",
-  groups: "Groups",
-  tenants: "Tenants",
-  policies: "Policies",
-  "tenant-loop": "Tenant Loop",
-  audit: "Audit Log",
-  system: "System",
+  dashboard: "admin.nav.dashboard",
+  users: "admin.nav.users",
+  groups: "admin.nav.groups",
+  tenants: "admin.nav.tenants",
+  policies: "admin.nav.policies",
+  variables: "Variables",
+  "tenant-loop": "admin.nav.tenantLoop",
+  audit: "admin.nav.audit",
+  system: "admin.nav.system",
 };
 const ERROR_TEXT = {
   self_lockout: "You cannot suspend, delete or demote your own account",
@@ -82,12 +147,15 @@ async function api(path, { method = "GET", body, text, password } = {}) {
 }
 
 function errorMessage(code) {
-  return ERROR_TEXT[code] ?? code;
+  // Errors are translated through the i18n catalog (admin.err.<code>); unknown codes fall
+  // back to the raw code, never a blank.
+  return ERROR_TEXT[code] ? tr(`admin.err.${code}`) : code;
 }
 
 function errorText({ status }, data) {
   const code = data?.error ?? `HTTP ${status}`;
-  return ERROR_TEXT[code] ? `${ERROR_TEXT[code]} (${code})` : code;
+  const localized = ERROR_TEXT[code] ? tr(`admin.err.${code}`) : null;
+  return localized ? `${localized} (${code})` : code;
 }
 
 let pendingFlash = null;
@@ -138,7 +206,7 @@ function fmtBytes(b) {
   return b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : b > 1e3 ? `${(b / 1e3).toFixed(0)} KB` : `${b} B`;
 }
 
-const fmtCount = (n) => Number(n ?? 0).toLocaleString("en-US");
+const fmtCount = (n) => formatNumber(locale, Number(n ?? 0));
 const badge = (text, kind = text) => `<span class="badge ${esc(kind)}">${esc(text)}</span>`;
 const option = (value, label, current = "") => `<option value="${esc(value)}"${String(value) === String(current) ? " selected" : ""}>${esc(label)}</option>`;
 
@@ -266,10 +334,16 @@ function bulkResultHtml(last) {
     `</div>`;
 }
 
+// /health also reports the Atlas flag — the user drawer's "Why does this user have access?"
+// link opens the per-user lens in Atlas only when Atlas is enabled (a disabled Atlas shows
+// its "disabled" page).
+let atlasEnabled = false;
+
 async function loadVariants() {
   try {
     const res = await fetch("/health");
     const body = await res.json();
+    atlasEnabled = body.atlasEnabled === true;
     return Array.isArray(body.variants) ? body.variants : [];
   } catch {
     return [];
@@ -312,6 +386,7 @@ const PAGES = {
   groups: renderGroups,
   tenants: renderTenants,
   policies: renderPolicies,
+  variables: renderVariables,
   "tenant-loop": renderTenantLoop,
   audit: renderAudit,
   system: renderSystem,
@@ -330,7 +405,7 @@ async function route() {
     return;
   }
   for (const a of document.querySelectorAll("nav a[data-route]")) a.classList.toggle("active", a.dataset.route === name);
-  pageTitle.textContent = TITLES[name];
+  pageTitle.textContent = tr(TITLES[name]);
   closeDrawer();
   try {
     await page(parts.slice(1), live);
@@ -348,11 +423,26 @@ window.addEventListener("hashchange", route);
 
 // ── Dashboard ──
 async function renderDashboard(_args, live) {
-  const { res, data: stats } = await api("/admin/stats");
+  const [{ res, data: stats }, queueRes] = await Promise.all([api("/admin/stats"), api("/admin/work-queue")]);
   if (!live()) return;
   if (!res.ok) return paint(`<div class="flash err">⚠ ${esc(errorText(res, stats))}</div>`);
   const tenantTotal = Object.values(stats.tenants).reduce((a, b) => a + b, 0);
   const perUser = stats.perUser ?? [];
+  const queue = queueRes.res.ok ? queueRes.data : null;
+  const workQueueHtml = queue
+    ? `<h3>${esc(tr("admin.workQueue"))} <span class="hint">${esc(tr("admin.workQueueAsOf", { asOf: String(queue.asOf ?? "").slice(0, 19).replace("T", " ") }))}</span></h3>
+       ${queue.provisioningFailures.length === 0 && queue.tenantLoop.status === "ok" && queue.auditSignals.loginFailed === 0 && queue.auditSignals.accessDenied === 0
+         ? `<div class="hint">${esc(tr("admin.workQueueEmpty"))}</div>`
+         : `<div class="statGrid">
+             <a class="statBox" href="#/tenants"><div class="n">${fmtCount(queue.provisioningFailures.length)}</div><div class="l">${esc(tr("admin.workQueueProvisioning"))}</div></a>
+             <a class="statBox" href="#/tenant-loop"><div class="n">${esc(tr(`admin.loopStatus.${queue.tenantLoop.status}`))}</div><div class="l">${esc(tr("admin.workQueueLoop"))}</div></a>
+             <a class="statBox" href="#/audit"><div class="n">${fmtCount(queue.auditSignals.loginFailed)}</div><div class="l">${esc(tr("admin.workQueueLoginFailed"))}</div></a>
+             <a class="statBox" href="#/audit"><div class="n">${fmtCount(queue.auditSignals.accessDenied)}</div><div class="l">${esc(tr("admin.workQueueAccessDenied"))} (${esc(tr("admin.workQueueSignals", { minutes: queue.auditSignals.windowMinutes }))})</div></a>
+           </div>` +
+           (queue.provisioningFailures.length
+             ? `<ul>${queue.provisioningFailures.slice(0, 10).map((f) => `<li>${esc(f.name ?? f.tenantId)} <span class="hint">${esc(f.variant)} — ${esc(f.error ?? "")}</span></li>`).join("")}</ul>`
+             : "")}`
+    : "";
   paint(`
     <div class="statGrid">
       <div class="statBox"><div class="n">${fmtCount(stats.users.active)}</div><div class="l">active users</div></div>
@@ -367,6 +457,7 @@ async function renderDashboard(_args, live) {
       ${donutChart("Tenants by variant", (stats.tenantsPerVariant ?? []).map((r) => ({ label: r.variant, value: r.count })))}
       ${donutChart("Users by state", Object.entries(stats.users).map(([label, value]) => ({ label, value })))}
     </div>
+    ${workQueueHtml}
     <h3>Tenants per user</h3>${barChart(perUser.map((u) => [u.principal, u.tenantCount]))}
     <h3>Disk usage per user</h3>${barChart(perUser.map((u) => [u.principal, u.diskBytes]), fmtBytes)}
   `);
@@ -427,7 +518,7 @@ async function renderUsers(args, live) {
       `<td>${u.groups.map((g) => `<span class="chip">${esc(groupName(g))}</span>`).join("") || '<span class="hint">—</span>'}</td>` +
       `<td class="num">${fmtCount(u.tenantCount)}</td>` +
       `<td class="num">${fmtCount(u.usage.input + u.usage.output)}</td>` +
-      `<td>${esc(String(u.createdAt ?? "").slice(0, 10))}</td></tr>`)
+      `<td>${esc(formatDateTime(locale, u.createdAt ?? "", { dateStyle: "medium" }))}</td></tr>`)
     .join("");
 
   paint(`
@@ -722,13 +813,14 @@ async function openUserDrawer(id, live) {
     .join("") || '<span class="hint">none</span>';
   drawer.innerHTML = `
     <div class="toolbar"><h2 style="margin:0">@${esc(user.loginId)}</h2><span class="spacer"></span><button class="ghost" type="button" data-close>Close</button></div>
+    ${atlasEnabled ? `<p><a class="ghost" href="/admin/atlas#/users/${enc}">${esc(tr("admin.whyAccess"))}</a></p>` : ""}
     <h3>Details</h3>
     <table class="kv">
       <tr><td>Name</td><td>${esc(user.name)}</td></tr>
       <tr><td>Role</td><td>${badge(user.role, user.role)}</td></tr>
       <tr><td>Status</td><td>${badge(user.status)}</td></tr>
-      <tr><td>Created</td><td>${esc(user.createdAt ?? "")}</td></tr>
-      <tr><td>Suspended at</td><td>${esc(user.disabledAt ?? "—")}</td></tr>
+      <tr><td>Created</td><td>${esc(formatDateTime(locale, user.createdAt ?? "", { dateStyle: "medium" }))}</td></tr>
+      <tr><td>Suspended at</td><td>${esc(user.disabledAt ? formatDateTime(locale, user.disabledAt, { dateStyle: "medium" }) : "—")}</td></tr>
       <tr><td>Tokens (in / out)</td><td>${fmtCount(user.usage.input)} / ${fmtCount(user.usage.output)}</td></tr>
     </table>
     <h3>Groups</h3>
@@ -1219,7 +1311,7 @@ async function renderTenants(_args, live) {
       <tbody>${tenants.map((t) => `<tr><td><input type="checkbox" data-tselect="${esc(t.tenantId)}" aria-label="select ${esc(t.tenantId)}"${tenantsState.selected.has(t.tenantId) ? " checked" : ""}></td>` +
         `<td>${esc(t.tenantId)}${t.name ? `<div class="hint">${esc(t.name)}</div>` : ""}</td><td>${esc(t.variant)}</td><td>${esc(t.ownerPrincipal)}</td>` +
         `<td>${t.archivedAt ? badge("archived") : badge("active")}</td><td class="num">${fmtCount(t.sessions)}</td>` +
-        `<td class="num">${fmtCount(t.inputTokens + t.outputTokens)}</td><td>${esc(String(t.createdAt ?? "").slice(0, 10))}</td></tr>`).join("") ||
+        `<td class="num">${fmtCount(t.inputTokens + t.outputTokens)}</td><td>${esc(formatDateTime(locale, t.createdAt ?? "", { dateStyle: "medium" }))}</td></tr>`).join("") ||
         '<tr><td colspan="8" class="hint">No tenants match these filters</td></tr>'}</tbody>
     </table>
     ${pagerHtml(tenantsState.total, tenantsState.page, PAGE_SIZE)}`);
@@ -1711,7 +1803,7 @@ async function renderTenantLoop(_args, live) {
     const ageH = written ? (Date.now() - written.getTime()) / 3_600_000 : null;
     // §4.5: the workspace reader fails closed on an export older than 24h — say so here.
     const stale = ageH !== null && ageH >= 24;
-    fresh.innerHTML = `source: ${esc(String(body.source ?? "?"))} · written ${written ? esc(written.toISOString().slice(0, 16).replace("T", " ")) + " UTC" : "?"} · ` +
+    fresh.innerHTML = `source: ${esc(String(body.source ?? "?"))} · written ${written ? esc(formatDateTime(locale, written, { dateStyle: "short", timeStyle: "short", timeZone: "UTC" })) + " UTC" : "?"} · ` +
       (ageH === null
         ? `<span class="tlStale">no timestamp</span>`
         : `<span class="${stale ? "tlStale" : "tlFresh"}">${stale ? `stale — ${Math.round(ageH)}h old (readers fail closed past 24h)` : "fresh"}</span>`);
@@ -1807,7 +1899,7 @@ async function renderAudit(_args, live) {
     </div>
     <table>
       <thead><tr><th>When (UTC)</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
-      <tbody>${(data.entries ?? []).map((e) => `<tr><td>${esc(String(e.at).replace("T", " ").slice(0, 19))}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td><td>${esc(e.target ?? "")}</td><td>${esc(e.detail ?? "")}</td></tr>`).join("") ||
+      <tbody>${(data.entries ?? []).map((e) => `<tr><td>${esc(formatDateTime(locale, e.at, { dateStyle: "short", timeStyle: "medium", timeZone: "UTC" }))}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td><td>${esc(e.target ?? "")}</td><td>${esc(e.detail ?? "")}</td></tr>`).join("") ||
         '<tr><td colspan="5" class="hint">No entries match these filters</td></tr>'}</tbody>
     </table>
     ${pagerHtml(data.total ?? 0, data.page ?? 1, data.size ?? PAGE_SIZE)}`);
@@ -1830,6 +1922,171 @@ async function renderAudit(_args, live) {
     auditState.page = page;
     refresh();
   });
+}
+
+// ── Variables (stage 5 admin console metadata view, design 2026-12-19 §5) ──
+// Read-only across teams: names, kinds, scopes, secret size buckets and modifiers only.
+// Both admin endpoints return metadata; no value is ever rendered here.
+const variablesState = { q: "", kind: "", scope: "", tenant: "" };
+
+function variableWhen(v) {
+  return v ? esc(String(v).replace("T", " ").slice(0, 19)) : '<span class="hint">—</span>';
+}
+
+function filteredVariableRows(rows) {
+  const q = variablesState.q.toLowerCase();
+  const tenant = variablesState.tenant.toLowerCase();
+  return rows.filter((r) => {
+    if (q && !String(r.name ?? "").toLowerCase().includes(q)) return false;
+    if (variablesState.kind && r.kind !== variablesState.kind) return false;
+    if (variablesState.scope && r.scope !== variablesState.scope) return false;
+    if (tenant && !String(r.scopeId ?? "").toLowerCase().includes(tenant)) return false;
+    return true;
+  });
+}
+
+function variableRowsHtml(rows) {
+  if (!rows.length) return '<tr><td colspan="8" class="hint">No variables match these filters</td></tr>';
+  return rows.map((r) => {
+    const secret = r.kind === "secret";
+    const team = r.scope === "platform" ? '<span class="hint">—</span>' : `<code>${esc(r.scopeId ?? "")}</code>`;
+    return `<tr>` +
+      `<td><code>${esc(r.name)}</code></td>` +
+      `<td>${badge(r.kind ?? "", secret ? "danger" : "general")}</td>` +
+      `<td>${badge(r.scope ?? "", r.scope === "platform" ? "admin" : "shared")}</td>` +
+      `<td>${team}</td>` +
+      `<td>${secret ? esc(r.sizeBucket ?? "—") : '<span class="hint">—</span>'}</td>` +
+      `<td>${r.description ? esc(r.description) : '<span class="hint">—</span>'}</td>` +
+      `<td>${r.updatedBy ? esc(r.updatedBy) : '<span class="hint">—</span>'}<div class="hint">${variableWhen(r.updatedAt)}</div></td>` +
+      `<td>${r.lastInjectedAt ? variableWhen(r.lastInjectedAt) : '<span class="hint">never</span>'}</td></tr>`;
+  }).join("");
+}
+
+function variableStatusHtml(res, status) {
+  if (!res.ok) return `<div class="flash err" role="alert">⚠ ${esc(errorText(res, status))}</div>`;
+  const sealed = status?.sealed ?? {};
+  const missing = sealed.missing_version ?? status?.missing_version ?? {};
+  const authFailed = sealed.auth_failed ?? status?.auth_failed ?? {};
+  const versionKeys = [...new Set([...Object.keys(missing), ...Object.keys(authFailed)])]
+    .sort((a, b) => Number(a) - Number(b));
+  const sum = (m) => Object.values(m).reduce((a, b) => a + Number(b ?? 0), 0);
+  const exposed = Array.isArray(status?.processExposedVersions) ? status.processExposedVersions : [];
+  const scrub = Array.isArray(status?.scrubSealedTeams) ? status.scrubSealedTeams : [];
+  const mismatch = status?.installMismatch === true;
+  const versionRows = versionKeys.map((v) =>
+    `<tr><td><code>${esc(v)}</code></td><td class="num">${fmtCount(missing[v] ?? 0)}</td>` +
+    `<td class="num">${fmtCount(authFailed[v] ?? 0)}</td></tr>`).join("") ||
+    '<tr><td colspan="3" class="hint">No sealed rows</td></tr>';
+  const scrubRows = scrub.map((t) =>
+    `<tr><td><code>${esc(t.tenantId ?? t.tenant_id ?? "")}</code></td><td>${esc(t.runtime ?? "")}</td>` +
+    `<td>${variableWhen(t.sealedAt ?? t.sealed_at)}</td></tr>`).join("") ||
+    '<tr><td colspan="3" class="hint">No scrub-sealed teams</td></tr>';
+  const totalSealed = sum(missing) + sum(authFailed);
+  return `
+    <h3 style="margin-top:0">Variable health (metadata only)</h3>
+    <div class="statGrid">
+      <div class="statBox"><div class="n">${fmtCount(sum(missing))}</div><div class="l">sealed rows · missing_version</div></div>
+      <div class="statBox"><div class="n">${fmtCount(sum(authFailed))}</div><div class="l">sealed rows · auth_failed</div></div>
+      <div class="statBox"><div class="n">${fmtCount(scrub.length)}</div><div class="l">scrub-sealed teams</div></div>
+      <div class="statBox"><div class="n">${fmtCount(exposed.length)}</div><div class="l">process-exposed KEK versions</div></div>
+    </div>
+    ${mismatch
+      ? '<div class="flash err" role="alert">⚠ Install id mismatch: the keyring install id and the registry install id differ.</div>'
+      : '<div class="flash ok">Keyring install id matches the registry.</div>'}
+    <p class="hint" id="vStatusLive" role="status" aria-live="polite">${esc(`${fmtCount(totalSealed)} sealed row(s), ${fmtCount(scrub.length)} scrub-sealed team(s), installMismatch=${mismatch ? "true" : "false"}.`)}</p>
+    <h3>Sealed rows by KEK version</h3>
+    <table aria-label="Sealed rows by KEK version">
+      <thead><tr><th scope="col">KEK version</th><th scope="col" class="num">missing_version</th><th scope="col" class="num">auth_failed</th></tr></thead>
+      <tbody>${versionRows}</tbody>
+    </table>
+    <h3>Process-exposed KEK versions</h3>
+    <div>${exposed.length ? exposed.map((v) => `<span class="chip"><code>${esc(v)}</code></span>`).join("") : '<span class="hint">none</span>'}</div>
+    <h3>Scrub-sealed teams</h3>
+    <table aria-label="Scrub-sealed teams">
+      <thead><tr><th scope="col">Tenant</th><th scope="col">Runtime</th><th scope="col">Sealed at</th></tr></thead>
+      <tbody>${scrubRows}</tbody>
+    </table>`;
+}
+
+async function renderVariables(_args, live) {
+  const [listRes, statusRes] = await Promise.all([api("/admin/variables"), api("/admin/variables/status")]);
+  if (!live()) return;
+  const allRows = listRes.res.ok && Array.isArray(listRes.data?.variables) ? listRes.data.variables : [];
+  const listError = listRes.res.ok
+    ? ""
+    : `<div class="flash err" role="alert">⚠ ${esc(errorText(listRes.res, listRes.data))}</div>`;
+  paint(`
+    <section aria-labelledby="varsTitle">
+      <div class="toolbar">
+        <h2 id="varsTitle" style="margin:0">Variables</h2>
+        <span class="spacer"></span>
+        <button class="ghost" id="vRefresh" type="button">Refresh</button>
+      </div>
+      <div class="hint">Metadata across all teams: names, kinds, scopes, secret size buckets, modifiers and last injection. Secret and plain values are never shown here; platform writes use the variables API.</div>
+    </section>
+    <div class="card wide">
+      <h3 style="margin-top:0">Variable metadata</h3>
+      <div class="toolbar">
+        <label class="hint" for="vQ">Name</label>
+        <input id="vQ" type="search" placeholder="Search name" value="${esc(variablesState.q)}" aria-label="Filter variables by name" style="width:190px">
+        <label class="hint" for="vKind">Kind</label>
+        <select id="vKind" aria-label="Filter variables by kind">${[["", "any kind"], ["plain", "plain"], ["secret", "secret"]].map(([v, l]) => option(v, l, variablesState.kind)).join("")}</select>
+        <label class="hint" for="vScope">Scope</label>
+        <select id="vScope" aria-label="Filter variables by scope">${[["", "any scope"], ["platform", "platform"], ["team", "team"], ["personal", "personal"]].map(([v, l]) => option(v, l, variablesState.scope)).join("")}</select>
+        <label class="hint" for="vTenant">Tenant</label>
+        <input id="vTenant" type="search" placeholder="Scope / team id" value="${esc(variablesState.tenant)}" aria-label="Filter variables by tenant id" style="width:190px">
+        <button class="ghost" id="vReset" type="button">Reset filters</button>
+      </div>
+      ${listError}
+      ${listError ? "" :
+        `<div id="vLive" class="hint" role="status" aria-live="polite"></div>
+        <table aria-label="Variables metadata">
+          <thead><tr>
+            <th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Scope</th><th scope="col">Scope/team</th>
+            <th scope="col">Size bucket</th><th scope="col">Description</th><th scope="col">Last modifier/time</th><th scope="col">Last injected</th>
+          </tr></thead>
+          <tbody id="vRows">${variableRowsHtml(filteredVariableRows(allRows))}</tbody>
+        </table>`}
+    </div>
+    <div class="card wide" id="vStatusCard">
+      ${variableStatusHtml(statusRes.res, statusRes.data)}
+    </div>`);
+  const updateRows = () => {
+    const rows = filteredVariableRows(allRows);
+    const tbody = view.querySelector("#vRows");
+    if (tbody) tbody.innerHTML = variableRowsHtml(rows);
+    const liveEl = view.querySelector("#vLive");
+    if (liveEl) liveEl.textContent = `Showing ${fmtCount(rows.length)} of ${fmtCount(allRows.length)} variable(s).`;
+  };
+  const bindFilter = (id, key, ev = "input") => {
+    const el = view.querySelector(`#${id}`);
+    if (!el) return;
+    el.addEventListener(ev, () => {
+      variablesState[key] = el.value.trim();
+      updateRows();
+    });
+  };
+  bindFilter("vQ", "q");
+  bindFilter("vKind", "kind", "change");
+  bindFilter("vScope", "scope", "change");
+  bindFilter("vTenant", "tenant");
+  const reset = view.querySelector("#vReset");
+  if (reset) reset.addEventListener("click", () => {
+    variablesState.q = "";
+    variablesState.kind = "";
+    variablesState.scope = "";
+    variablesState.tenant = "";
+    for (const id of ["vQ", "vKind", "vScope", "vTenant"]) {
+      const el = view.querySelector(`#${id}`);
+      if (el) el.value = "";
+    }
+    updateRows();
+    const nameEl = view.querySelector("#vQ");
+    if (nameEl) nameEl.focus();
+  });
+  const refreshBtn = view.querySelector("#vRefresh");
+  if (refreshBtn) refreshBtn.addEventListener("click", () => refresh());
+  updateRows();
 }
 
 // ── System: turn-config and mail outbox ──
@@ -1902,4 +2159,6 @@ async function renderSystem(_args, live) {
   });
 }
 
+// Prime the /health flags (atlasEnabled → the user drawer's lens link).
+void loadVariants();
 route();

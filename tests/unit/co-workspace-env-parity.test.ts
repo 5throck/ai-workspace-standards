@@ -31,6 +31,7 @@ const COMPOSE_EXEMPT: Record<string, string> = {
   CO_WORKSPACE_BROKER_PORT: "docker socket broker env — set on the docker-broker service in docker-compose.isolation.yml, not on the gateway",
   CO_WORKSPACE_BROKER_SOCKET: "docker socket broker env — set on the docker-broker service in docker-compose.isolation.yml, not on the gateway",
   CO_WORKSPACE_BROKER_MAX_CONN: "docker socket broker env — set on the docker-broker service in docker-compose.isolation.yml, not on the gateway",
+  HERMES_TAG: "pinned Hermes base-image build argument set in docker/.env (passed to docker compose build and the in-image SQLite version gate), not a runtime container environment entry",
 };
 
 /** Vars read by src/ but intentionally NOT documented in .env.sample. */

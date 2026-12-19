@@ -34,6 +34,8 @@ export interface CodexSpawnOptions {
   providerKeyEnv?: { name: string; value: string };
   /** Per-turn secret literal set (design 2026-12-19 §3 item 10). */
   redaction?: RedactionSet;
+  /** Store-injected variables (design 2026-12-19 §3 items 4-5): env only, bare -e in argv. */
+  storeEnv?: Record<string, string>;
 }
 
 /** Process-mode child env: always built through the ambient allowlist (gateway secrets
@@ -42,7 +44,9 @@ export function codexProcessEnv(
   o: CodexSpawnOptions,
   base: Record<string, string | undefined> = process.env,
 ): Record<string, string | undefined> {
-  return allowlistedEnv(o.env ?? base);
+  const env = allowlistedEnv(o.env ?? base);
+  if (o.storeEnv) Object.assign(env, o.storeEnv);
+  return env;
 }
 
 /** Container-mode argv for one codex turn (shared turnSpawnArgv contract). The provider
@@ -59,6 +63,7 @@ export function codexContainerArgv(o: CodexSpawnOptions): string[] {
     homeSource: container.hostRuntimeHome ?? "",
     envPairs: ["CODEX_HOME=/work/codex-home"],
     providerKeyEnv: o.providerKeyEnv,
+    storeEnv: o.storeEnv,
   });
 }
 
@@ -132,7 +137,7 @@ export async function runCodexTurn(
     stdout: "pipe",
     stderr: "pipe",
     env: o.container
-      ? dockerCliEnv(o.providerKeyEnv, o.env ?? process.env)
+      ? dockerCliEnv(o.providerKeyEnv, o.env ?? process.env, o.storeEnv)
       : codexProcessEnv(o),
   });
   o.onSpawn?.(o.container ? containerKillHandle(proc, o.container) : proc);

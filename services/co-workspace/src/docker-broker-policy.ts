@@ -10,6 +10,7 @@
 
 import { lstatSync as fsLstatSync, realpathSync as fsRealpathSync } from "node:fs";
 import { resolve as pathResolve } from "node:path";
+import { validateEnvName } from "./env-names";
 
 // ---------------------------------------------------------------------------------------------
 // Config
@@ -57,7 +58,11 @@ export const SUBPATH_RE =
 export const SUBPATH_BASE_RE =
   /^storage\/((?!\.{1,2}$)[A-Za-z0-9@._+-]{1,128})\/((?!\.{1,2}$)[A-Za-z0-9@._+-]{1,128})$/;
 
-export const MAX_CREATE_BODY_BYTES = 64 * 1024;
+export const BROKER_POLICY_VERSION = 2;
+export const MAX_CREATE_BODY_BYTES = 128 * 1024;
+/** Broker Env total cap (UTF-16 code units of the full `NAME=value` entries) — design
+ * 2026-12-19 §3 item 11. Owned here and imported by the gateway budget code. */
+export const MAX_ENV_TOTAL_CHARS = 64 * 1024;
 const MAX_JSON_DEPTH = 32;
 const MAX_FILTERS_LEN = 4096;
 const PROVIDER_KEY_ENVS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "ZAI_API_KEY"];
@@ -65,6 +70,7 @@ const PROVIDER_KEY_ENVS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KE
  * ANTHROPIC_API_KEY (bearer-gateway support) — same credential, so it does not
  * count toward the one-provider-key limit. */
 const PROVIDER_TOKEN_ENVS = ["ANTHROPIC_AUTH_TOKEN"];
+const PROXY_ENV_NAMES = new Set(["HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY"]);
 const MOUNT_PROJECT = "/work/project";
 const MOUNT_HERMES_HOME = "/work/hermes-home";
 
@@ -397,10 +403,19 @@ export function tenantPartOfName(name: string): string {
   return name.slice(NAME_PREFIX.length, -9);
 }
 
-/**
- * Validates a /containers/create body (design B.2 b+c) for container `name` (the `name` query
- * value). Returns a canonical body rebuilt ONLY from validated values.
- */
+/** Parity-checked admission predicate for store-supplied env names (stage 4 injection/broker
+ * share the same name rules so the write, injection and broker paths can never disagree). */
+export function validateBrokerVariableEnvName(name: string): ReturnType<typeof validateEnvName> {
+  return validateEnvName(name);
+}
+
+/** Alias used by parity tests and stage-4 brokers. */
+export function isAllowedBrokerStoreEnvName(name: string): boolean {
+  return validateEnvName(name).ok;
+}
+
+/** Validates a /containers/create body (design B.2 b+c) for container `name` (the `name` query
+ * value). Returns a canonical body rebuilt ONLY from validated values. */
 export function validateCreate(bodyText: string, cfg: PolicyConfig, name: string): CreateResult {
   try {
     if (!NAME_RE.test(name)) rej("container name not allowed");
@@ -442,7 +457,7 @@ export function validateCreate(bodyText: string, cfg: PolicyConfig, name: string
     const epRaw = Array.isArray(b.Entrypoint) && b.Entrypoint.length === 1 ? String(b.Entrypoint[0]) : "";
     const profile = RUNTIME_TURN_PROFILES[epRaw === cfg.hermesBin ? "hermes" : epRaw];
     if (!profile) rej("Entrypoint not allowed");
-    const env = strArray(b.Env, "Env", 16 * 1024, 64 * 1024);
+    const env = strArray(b.Env, "Env", 16 * 1024, MAX_ENV_TOTAL_CHARS);
     const envNames = new Set<string>();
     let providerCount = 0;
     const envOut: string[] = [];
@@ -462,8 +477,14 @@ export function validateCreate(bodyText: string, cfg: PolicyConfig, name: string
         // bearer-token variant of the same credential — allowed, not counted as a second provider key
       } else if (PROVIDER_KEY_ENVS.includes(k)) {
         if (++providerCount > 1) rej("Env has more than one provider key");
-      } else {
+      } else if (/^DOCKER_/.test(k) || PROXY_ENV_NAMES.has(k)) {
+        // Store variables must never steer the docker CLI or the network path (design §3 items 6-9).
+        rej(`Env ${k} not allowed: reserved docker/proxy variable`);
+      } else if (!validateEnvName(k).ok) {
+        // Shared name rules (format + reserved namespaces): write path, injection and broker agree.
         rej(`Env ${k} not allowed`);
+      } else {
+        // Store-provided variable: accepted by the shared name rules; copied canonically below.
       }
       envOut.push(`${k}=${v}`);
     }
@@ -833,7 +854,7 @@ export function validateBindsOnDisk(
 // Routes
 // ---------------------------------------------------------------------------------------------
 
-export type RouteOp = "ping" | "version" | "list" | "create" | "attach" | "start" | "wait" | "kill" | "delete" | "volume" | "volinspect";
+export type RouteOp = "ping" | "version" | "list" | "create" | "attach" | "start" | "wait" | "kill" | "delete" | "volume" | "volinspect" | "limits";
 
 export type RouteDecision =
   | {
@@ -924,6 +945,13 @@ export function checkRoute(
     const name = query.get("name");
     if (name === undefined || !NAME_RE.test(name)) return deny("container name not allowed");
     return { ...base, op: "create", mode: "buffered", name };
+  }
+
+  // Broker-internal policy limits route (design 2026-12-19 §3 item 11): GET only, no query,
+  // answered by the broker itself with its policy version and caps — never proxied to Docker.
+  if (norm === "/coworkspace/limits") {
+    if (method !== "GET") return deny("method not allowed");
+    return unknownKey([]) ?? { ...base, op: "limits", mode: "buffered" };
   }
 
   // T-20260930-038: broker-internal volume lifecycle control route. Volume mode only (403 in

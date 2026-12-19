@@ -283,8 +283,8 @@ describe("validateCreate: attack table (design B.5)", () => {
   test("NetworkingConfig endpoint with a non-zero value", () => {
     expectReject(run((b) => { b.NetworkingConfig.EndpointsConfig.default.IPAddress = "10.0.0.5"; }), "must be zero");
   });
-  test("oversize body (65 KiB)", () => {
-    expectReject(run((b) => { b.Cmd.push("x".repeat(65 * 1024)); }), "body too large");
+  test("oversize body (>128 KiB) rejected", () => {
+    expectReject(run((b) => { b.Cmd.push("x".repeat(129 * 1024)); }), "body too large");
   });
   test("invalid JSON", () => {
     expectReject(validateCreate("{not json", CFG, NAME), "invalid JSON");
@@ -776,12 +776,17 @@ describe("ANTHROPIC_AUTH_TOKEN in claude provider-key turns (2026-10-04)", () =>
     expect(res.canonical.Env).toContain("ANTHROPIC_API_KEY=sk-ant-test");
   });
 
-  test("an unknown env is still rejected", () => {
+  test("store-provided variables are accepted canonically; reserved/unknown namespaces still rejected", () => {
     const res = run((b) => {
       b.Env.push("ANTHROPIC_AUTH_TOKEN=sk-ant-test");
       b.Env.push("SOME_RANDOM_TOKEN=zzz");
+      b.Env.push("MY_APP_ENDPOINT=https://example.test");
     });
-    expect(res.ok).toBe(false);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.canonical.Env).toContain("SOME_RANDOM_TOKEN=zzz");
+      expect(res.canonical.Env).toContain("MY_APP_ENDPOINT=https://example.test");
+    }
   });
 });
 

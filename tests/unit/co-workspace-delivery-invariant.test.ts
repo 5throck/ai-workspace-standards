@@ -200,6 +200,38 @@ describe("process-mode child env built by allowlistedEnv (per runtime)", () => {
     expect(env.OPENAI_API_KEY).toBe(CRED);
   });
 
+  test("storeEnv merges after ambient/provider for every runtime env builder and appears only as bare -e in argv", () => {
+    const storeEnv = { APP_SETTING: "store-value-1", API_ENDPOINT: "https://store.example.test" };
+    const h = hermesEnv(hermesBase({ storeEnv }), baseEnv);
+    expect(h.APP_SETTING).toBe("store-value-1");
+    expect(h.PATH).toBe("/usr/local/bin:/usr/bin");
+    const c = claudeProcessEnv(claudeBase({ storeEnv }), baseEnv);
+    expect(c.APP_SETTING).toBe("store-value-1");
+    const x = codexProcessEnv(codexBase({ storeEnv }), baseEnv);
+    expect(x.APP_SETTING).toBe("store-value-1");
+    const a = agyProcessEnv(agyBase({ storeEnv }), baseEnv);
+    expect(a.APP_SETTING).toBe("store-value-1");
+    const d = dockerCliEnv({ name: "OPENAI_API_KEY", value: CRED }, baseEnv, storeEnv);
+    expect(d.APP_SETTING).toBe("store-value-1");
+    expect(d.DOCKER_HOST).toBe("tcp://docker-broker:2375");
+    expect(d.OPENAI_API_KEY).toBe(CRED);
+    const att = attachDockerEnv({ name: "OPENAI_API_KEY", value: CRED }, baseEnv, storeEnv);
+    expect(att.APP_SETTING).toBe("store-value-1");
+    expect(att.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(Object.keys(att).sort()).toEqual(["API_ENDPOINT", "APP_SETTING", "DOCKER_HOST", "HOME", "OPENAI_API_KEY", "PATH"]);
+
+    const hat = hermesSpawnArgv(hermesBase({ container: { ...containerBase }, storeEnv }));
+    expect(hat.some((v, i) => v === "-e" && hat[i + 1] === "APP_SETTING")).toBe(true);
+    expect(hat.join("\u0000")).not.toContain("store-value-1");
+    expect(hat.join("\u0000")).not.toContain("API_ENDPOINT=https");
+    const cat = claudeContainerArgv(claudeBase({ container: { ...containerBase }, storeEnv }));
+    expect(cat.some((v, i) => v === "-e" && cat[i + 1] === "APP_SETTING")).toBe(true);
+    expect(cat.join("\u0000")).not.toContain("store-value-1");
+    const xat = codexContainerArgv(codexBase({ container: { ...containerBase }, storeEnv }));
+    expect(xat.some((v, i) => v === "-e" && xat[i + 1] === "APP_SETTING")).toBe(true);
+    expect(xat.join("\u0000")).not.toContain("store-value-1");
+  });
+
   test("attachDockerEnv has zero ambient inheritance (ATTACH_ENV_EXACT + DOCKER_* + provider key)", () => {
     const ambient = { ...baseEnv, ANTHROPIC_API_KEY: "ambient-key-should-not-pass" };
     const env = attachDockerEnv({ name: "OPENAI_API_KEY", value: CRED }, ambient);
@@ -317,7 +349,7 @@ describe("runtime spawn call sites use the exported env/argv builders", () => {
   test("hermes.ts uses hermesEnv/dockerCliEnv and turnSpawnArgv", () => {
     const src = readFileSync(join(SRC, "hermes.ts"), "utf8");
     expect(src).toContain("hermesEnv(o, o.env ?? process.env)");
-    expect(src).toContain("dockerCliEnv(o.providerKeyEnv, o.env ?? process.env)");
+    expect(src).toContain("dockerCliEnv(o.providerKeyEnv, o.env ?? process.env, o.storeEnv)");
     expect(src).toContain('"--ulimit"');
     expect(src).toContain('"core=0"');
   });

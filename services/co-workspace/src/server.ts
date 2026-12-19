@@ -12,13 +12,15 @@
  */
 
 
-import { dockerProbe, dockerVolumeProbe } from "./config";
+import { dockerProbe, dockerVolumeProbe, loadConfig } from "./config";
 import { credentialValid, presentedCredential, requestAuthorized } from "./auth";
+import { requireAdminEntitlement } from "./access";
 import { sessionTokenFromCookie } from "./users";
 import { csrfRequired, sweepOutbox } from "./hardening";
 import { exportTenantLoopRegistry } from "./tenant-loop";
 import { validateBootRequirements } from "./boot-check";
-import { HttpError, jsonResponse, resolveClientIp } from "./http";
+import { primeBrokerLimits } from "./broker-limits";
+import { HttpError, jsonResponse, resolveClientIp, withAdminHeaders } from "./http";
 import type { GatewayState } from "./state";
 import { createState } from "./state";
 import { bootstrapAdminFromEnv, isolationPostureWarning, openModeWarning, runtimeProviderKeyWarning } from "./access";
@@ -26,12 +28,16 @@ import { runtimeProviderKeyEnv } from "./config";
 import type { Ctx } from "./routes/ctx";
 import { handlePublic } from "./routes/public";
 import { handleTenants } from "./routes/tenants";
+import { handleVariables } from "./routes/variables";
 import { handleCompat } from "./routes/compat";
 import { handleFiles } from "./routes/files";
+import { handleAtlas } from "./routes/atlas";
 import { handleAuth } from "./routes/auth";
 import { handleAdmin } from "./routes/admin/index";
 import { handleGemini } from "./routes/gemini";
 import { reapOrphanedTurns } from "./reaper";
+import { recoverScrubMarkersAtBoot } from "./variable-scrub";
+import { runOptionalVariableMigrations } from "./variable-migrations";
 
 export { resolveClientIp } from "./http";
 export { createState } from "./state";
@@ -40,6 +46,7 @@ export { variantStatus } from "./pages";
 export {
   bootstrapAdminFromEnv,
   callerPrincipal,
+  resolveCallerKind,
   isAdminCaller,
   requireTenantAccess,
   principalTokenUsage,
@@ -55,10 +62,26 @@ export { provisionTenant, sanitizeProjectName, tenantKeyFor, hostSidePath, getOr
 import { sweepOrphanedScaffolds, sweepOrphanedStorage } from "./lifecycle";
 export { runChat, resolveAuthDir } from "./chat";
 export { openaiChatResponse } from "./responses";
+export { recoverScrubMarkersAtBoot, recoverPendingScrubsAtBoot } from "./variable-scrub";
+export {
+  runOptionalVariableMigrations,
+  loadManagedProviderKey,
+  writeManagedProviderKeyVerified,
+} from "./variable-migrations";
+export type { VariableMigrationSummary, VariableMigrationSkipReason } from "./variable-migrations";
+export {
+  setTranscriptPurgeTestHooks,
+  setPurgeTestHooks,
+  purgeTenantTranscripts,
+  TranscriptPurgeError,
+} from "./variable-purge";
 
 export async function handleRequest(state: GatewayState, req: Request, peerIp?: string): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
+  // 2026-12-19 UI design (§Admin-only access): admin/Atlas surfaces carry no-store +
+  // Vary: Cookie on EVERY response — including signed-out 302s and 500 errors.
+  const adminSurface = path === "/admin" || path === "/admin.js" || path.startsWith("/admin/");
   try {
     const sessionUser = state.users.resolveSession(sessionTokenFromCookie(req));
     const clientIp = resolveClientIp(state.cfg.trustProxy, req, peerIp);
@@ -89,14 +112,26 @@ export async function handleRequest(state: GatewayState, req: Request, peerIp?: 
     // Wave B gate: when login is required, the web UI demands a session; the API demands a
     // key (Bearer) or a valid session — a key-authenticated caller satisfies the demand
     // without a session. Exempt: /login page, /auth/*, /health.
+    // 2026-12-19 UI design (§Admin-only access): signed-out API requests answer 401 (as for
+    // other gateway APIs) — including GETs on /admin/* and Atlas API routes — while PAGE
+    // navigations pass through sign-in first (302). Preserves the legacy 302 for the
+    // workspace surfaces (/ and non-admin paths).
     if (state.cfg.loginRequired) {
       const exempt =
         path === "/login" ||
+        path === "/i18n.js" || // the login page's module imports it before a session exists
         path.startsWith("/auth/") ||
         path === "/health";
       if (!exempt && !sessionUser && !hasApiKey) {
-        if (path === "/" || req.method === "GET") {
-          return new Response(null, { status: 302, headers: { location: "/login" } });
+        const pageNavigation =
+          req.method === "GET" &&
+          (path === "/" ||
+            path === "/admin" ||
+            path === "/admin/atlas" ||
+            !path.startsWith("/admin/"));
+        if (pageNavigation) {
+          const redirect = new Response(null, { status: 302, headers: { location: "/login" } });
+          return adminSurface ? withAdminHeaders(redirect) : redirect;
         }
         throw new HttpError(401, "sign-in required");
       }
@@ -114,11 +149,24 @@ export async function handleRequest(state: GatewayState, req: Request, peerIp?: 
       }
     }
     const ctx: Ctx = { url, path, sessionUser, clientIp };
+    // 2026-12-19 UI design (§Admin-only access) — fix round 1 (review item 4): ONE uniform
+    // admin check for EVERY /admin/* API path, BEFORE route resolution — a non-admin gets
+    // the same byte-identical 403 whether the route exists, was removed (410 pointers), or
+    // never existed, on any method. The page surfaces (`/admin`, `/admin/atlas` on
+    // GET/HEAD) and the admin.js asset keep their redirect/page semantics; /admin.js is
+    // served by routes/public.ts. requireAdminEntitlement re-runs inside the handlers as
+    // defense in depth.
+    const pageExempt = (path === "/admin" || path === "/admin/atlas") && (req.method === "GET" || req.method === "HEAD");
+    if ((path === "/admin" || path.startsWith("/admin/")) && path !== "/admin.js" && !pageExempt) {
+      requireAdminEntitlement(state, req);
+    }
     const routed =
       (await handlePublic(state, req, ctx)) ??
       (await handleTenants(state, req, ctx)) ??
+      (await handleVariables(state, req, ctx)) ??
       (await handleCompat(state, req, ctx)) ??
       (await handleFiles(state, req, ctx)) ??
+      (await handleAtlas(state, req, ctx)) ??
       (await handleAuth(state, req, ctx)) ??
       (await handleAdmin(state, req, ctx)) ??
       (await handleGemini(state, req, ctx));
@@ -127,12 +175,23 @@ export async function handleRequest(state: GatewayState, req: Request, peerIp?: 
     throw new HttpError(404, `no route: ${req.method} ${path}`);
   } catch (err) {
     if (err instanceof HttpError) {
-      return jsonResponse({ error: err.message, ...(err.code ? { code: err.code } : {}) }, err.status);
+      const res = jsonResponse({ error: err.message, ...(err.code ? { code: err.code } : {}) }, err.status);
+      // Fix round 1 (review item 3): ERROR responses on the admin/Atlas surfaces carry the
+      // same no-store + Vary: Cookie mandate as successes — a cached 403/401/404 would
+      // replay stale authorization state across principals.
+      return adminSurface ? withAdminHeaders(res) : res;
+    }
+    // Malformed percent-encoding in a path segment (decodeURIComponent throws URIError)
+    // is a client error, not an internal one — answer 400 with the normal error JSON.
+    if (err instanceof URIError) {
+      const res = jsonResponse({ error: "malformed path encoding" }, 400);
+      return adminSurface ? withAdminHeaders(res) : res;
     }
     // 2026-10-03 review M1: non-HttpError throws carry internals (fs paths, SQLite and
     // spawn stderr tails). Log the full error server-side; the client gets a generic body.
     console.error(`[co-workspace] 500 on ${req.method} ${path}:`, err);
-    return jsonResponse({ error: "internal error" }, 500);
+    const res = jsonResponse({ error: "internal error" }, 500);
+    return adminSurface ? withAdminHeaders(res) : res;
   }
 }
 
@@ -147,25 +206,67 @@ export function createServer(state: GatewayState) {
 
 if (import.meta.main) {
   console.log(`[co-workspace] running as uid ${process.getuid?.() ?? "n/a"}`);
-  const state = createState();
+  // Pre-boot validation before opening stores/recording boot audits: static env/ring checks.
+  const cfg = loadConfig();
+  const preboot = validateBootRequirements({
+    variants: cfg.variants,
+    workspaceDir: cfg.workspaceDir,
+    dataDir: cfg.dataDir,
+    env: process.env,
+  });
+  if (!preboot.ok) {
+    for (const reason of preboot.reasons) console.error(reason);
+    process.exit(1);
+  }
+  const state = createState(cfg);
   if (state.turnOverrides) {
     console.log(`[co-workspace] turn-config overlay applied: ${state.turnOverrides.applied.join(", ")}`);
     for (const w of state.turnOverrides.warnings) console.warn(`[co-workspace] turn-config warning: ${w}`);
   }
   // D3.2 boot validation (spec docs/designs/2026-11-08-gw-tenant-loop-and-hardening-design.md §5.2):
-  // a silent-empty variant catalog or a missing scaffold engine used to boot and fail
-  // later in confusing ways — refuse BEFORE listening / any boot sweep.
+  // re-run with store-derived checks (active KCV, secret row count) before listening.
   const boot = validateBootRequirements({
     variants: state.cfg.variants,
     workspaceDir: state.cfg.workspaceDir,
     dataDir: state.cfg.dataDir,
     env: process.env,
+    variableChecks: {
+      getStoredKcv: (v) => state.variables.getStoredKcv(v),
+      secretRowCount: state.variables.secretRowCount(),
+      installMismatch: state.variables.installMismatchState,
+    },
   });
   if (!boot.ok) {
     for (const reason of boot.reasons) console.error(reason);
     process.exit(1);
   }
   for (const warning of boot.warnings) console.warn(warning);
+  // Design 2026-12-19 §8 optional migrations: one-shot, audited, resumable, skipped while
+  // the ring is absent/unusable or isolation is not Docker. Runs before serving turns.
+  const migrations = runOptionalVariableMigrations(state);
+  if (!migrations.skipped) {
+    if (migrations.providerKeyMigrated || migrations.attachKeysMigrated > 0) {
+      console.log(
+        `[co-workspace] variable migrations: provider_key=${migrations.providerKeyMigrated ? "migrated" : "none"} attach_keys=${migrations.attachKeysMigrated}`,
+      );
+    }
+    if (migrations.providerKeyFailed || migrations.attachKeysFailed > 0) {
+      console.warn(
+        `[co-workspace] variable migrations incomplete: provider_key_failed=${migrations.providerKeyFailed} attach_keys_failed=${migrations.attachKeysFailed}`,
+      );
+    }
+  }
+  // Design 2026-12-19 §3 item 10: process every persisted scrub marker before serving.
+  // Rebuilt literal sets let unchanged rows re-scrub; lost/changed rows seal the team.
+  const scrubRecovery = recoverScrubMarkersAtBoot(state);
+  if (scrubRecovery.processed > 0) {
+    console.log(
+      `[co-workspace] scrub markers: processed=${scrubRecovery.processed} cleared=${scrubRecovery.cleared} sealed=${scrubRecovery.sealed}`,
+    );
+  }
+  // Design 2026-12-19 §3 item 11: read the broker policy limits at boot when Docker turns
+  // can inject variables (best effort; injecting turns require a fresh matching answer).
+  await primeBrokerLimits(state);
   // 2026-10-03 review H3: graceful shutdown — kill running turn children, drain the chat
   // locks with a bound, checkpoint the SQLite WALs, then exit. Docker mode is rescued by
   // the reaper + `init: true`; bare-host process mode previously left orphaned children
@@ -186,7 +287,7 @@ if (import.meta.main) {
       Promise.allSettled([...state.chatLocks.values()]),
       new Promise((r) => setTimeout(r, 10_000)),
     ]).then(() => {
-      for (const store of [state.registry, state.turns, state.users, state.audit]) {
+      for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
         try {
           store.close();
         } catch {

@@ -47,7 +47,7 @@ step. Re-running a migrated database applies nothing.
 | Version | Name | What it changes | Reversible? |
 |---|---|---|---|
 | 5 | shared teams | adds `team_kind` (default `personal`) and `owner_group`; refuses boot when two rows share a non-NULL `key`; replaces the non-unique `idx_tenants_key` with `idx_tenants_key_unique` | **no** |
-| 6 | variables schema (stage 2) | creates `variables`, `variable_history`, `variable_keys`, `variable_meta`, `variable_scrub_pending` plus `idx_variables_scope` and `idx_variable_scrub_pending_tenant`; schema only, no data seeded, dormant behind `CO_WORKSPACE_VARIABLES=off` | yes (drop tables); still one-way for the downgrade guard — an older binary refuses a v6 registry |
+| 6 | variables schema (stage 2; store/inject active from stage 4 behind `CO_WORKSPACE_VARIABLES=store\|inject`) | creates `variables`, `variable_history`, `variable_keys`, `variable_meta`, `variable_scrub_pending` plus `idx_variables_scope` and `idx_variable_scrub_pending_tenant`; schema only, no data seeded; store/inject read/write these tables when `CO_WORKSPACE_VARIABLES=store` or `inject` (default `off`) | yes (drop tables); still one-way for the downgrade guard — an older binary refuses a v6 registry |
 
 Steps v4, v5 and registry v6 run inside one `db.transaction`. A crash mid-step rolls back
 to the previous version instead of stranding a half-applied schema. The runner itself
@@ -115,6 +115,24 @@ There is no down migration. "Rollback" means one of two things:
 If the new binary never started, the stores are untouched. Check out the previous commit
 and rebuild; nothing else is needed.
 
+### 5.1b users.db v6 — per-principal entitlement versions (2026-12-19, one-way)
+
+The 2026-12-19 co-workspace UI design (§Admin-only access) adds a per-principal
+entitlement version (migration v6: `sessions.entitlement_version` + `entitlement_versions`
+table). The version bumps on every admin-role grant or revocation, every group-membership
+change, and logout; admin surfaces compare the session's recorded version on every request
+and stream and fail closed after a mismatch.
+
+Consequences for operators:
+
+- **After upgrading to v6, every admin session must sign in again once.** Pre-v6 sessions
+  carry no recorded version (NULL) and fail the admin gate fail-closed.
+- **An older binary refuses a v6 users.db** (`MigrationDowngradeError` via the downgrade
+  guard). Rolling the gateway back to a pre-v6 build requires **restoring the
+  pre-migration `users.db` backup** — the same posture as the v4 one-way step.
+- users.db v5 is deliberately skipped: registry.db v5 = shared teams, and the two stores
+  share one numbering sequence.
+
 ### 5.2 Roll back the code after a one-way migration
 
 An older binary refuses to open a store whose `user_version` is above its own head. The
@@ -138,11 +156,11 @@ to reconstruct it from the named policies.
 
 ### 5.4 Registry v6: schema-only variables tables
 
-Registry migration v6 ships the environment-variables schema one release before the
+Registry migration v6 shipped the environment-variables schema one release before the
 store API (design
 `docs/designs/2026-12-19-co-workspace-environment-variables-design.md` §2, §8, §10
-stage 2). In this release the feature flag stays fixed at `off`: no configuration, crypto,
-store or API code reads these tables, and the gateway works exactly as before.
+stage 2). Stage 3 activates the encrypted store and its HTTP API behind
+`CO_WORKSPACE_VARIABLES=store` or `inject` (default `off`; a ring is required for both).
 
 | Table | Purpose |
 |---|---|
