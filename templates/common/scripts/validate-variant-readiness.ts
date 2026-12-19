@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 3.0.0
+// @version 3.0.1
+// v3.0.1 (2026-12-19): biome formatting only — no behavior change.
 // v3.0.0 (2026-12-19, design
 //          docs/designs/2026-12-19-ai-governance-and-audit-design.md): new
 //          readiness criterion R13 `ai-governance-audit` — a template-scope
@@ -1445,7 +1446,10 @@ function evaluateR13(ctx: VariantContext): Criterion {
   const problems: string[] = [];
   if (!hasChecklistRow) problems.push("PROMOTION_CHECKLIST.md has no AI Governance & IT Audit readiness row");
   if (errors.length > 0) {
-    const sample = errors.slice(0, 4).map((f) => `${f.field ?? "assessment"}: [${f.code}] ${f.message}`).join("; ");
+    const sample = errors
+      .slice(0, 4)
+      .map((f) => `${f.field ?? "assessment"}: [${f.code}] ${f.message}`)
+      .join("; ");
     problems.push(`${errors.length} assessment finding(s): ${sample}`);
   }
   if (problems.length > 0) {

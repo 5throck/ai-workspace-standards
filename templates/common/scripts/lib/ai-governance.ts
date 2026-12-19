@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-19): biome formatting only — no behavior change.
 // v1.0.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md):
 // Pure schema-driven validator for AI governance & IT-audit assessments.
 // The JSON Schema (`docs/standards/ai-governance/assessment.schema.json` at L0,
@@ -136,7 +137,8 @@ export function schemaFromObject(raw: Record<string, unknown>): AiGovernanceSche
     riskTriggers?: { high?: unknown; medium?: unknown };
     freshnessDays?: Record<string, unknown>;
   };
-  const asStrings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  const asStrings = (v: unknown): string[] =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
   if (!Array.isArray(legal.required) || !Array.isArray(audit.required) || !Array.isArray(statuses)) {
     throw new Error("AI governance schema malformed: legal_domains/it_audit_controls/status enum missing");
   }
@@ -167,14 +169,18 @@ export function schemaFromObject(raw: Record<string, unknown>): AiGovernanceSche
     },
     riskTierOrder: asStrings(x.riskTierOrder).length ? asStrings(x.riskTierOrder) : ["low", "medium", "high"],
     freshnessDays: freshness,
-    jurisdictionsPattern: String((props.jurisdictions?.items as { pattern?: unknown } | undefined)?.pattern ?? "^[A-Z]{2}$"),
+    jurisdictionsPattern: String(
+      (props.jurisdictions?.items as { pattern?: unknown } | undefined)?.pattern ?? "^[A-Z]{2}$",
+    ),
     scopes: scopes.length ? scopes : ["workspace", "template", "project"],
     reviewerRoles: reviewerRoles.length ? reviewerRoles : ["counsel", "legal", "owner"],
     topLevelFields: Object.keys(props),
-    industrySpecificDomain: typeof xgo.industrySpecificDomain === "string" ? xgo.industrySpecificDomain : "industry_specific",
+    industrySpecificDomain:
+      typeof xgo.industrySpecificDomain === "string" ? xgo.industrySpecificDomain : "industry_specific",
     delegableGroups: asStrings(xgo.delegableGroups).length ? asStrings(xgo.delegableGroups) : ["it_audit_controls"],
     rowFields: Object.keys(
-      (raw.$defs as Record<string, { properties?: Record<string, unknown> }> | undefined)?.assessmentRow?.properties ?? {},
+      (raw.$defs as Record<string, { properties?: Record<string, unknown> }> | undefined)?.assessmentRow?.properties ??
+        {},
     ),
     raw,
   };
@@ -186,10 +192,7 @@ export function loadAiGovernanceSchema(schemaPath?: string, root?: string): AiGo
   return schemaFromObject(raw);
 }
 
-export function deriveRiskTier(
-  triggers: readonly string[],
-  schema: AiGovernanceSchema,
-): "low" | "medium" | "high" {
+export function deriveRiskTier(triggers: readonly string[], schema: AiGovernanceSchema): "low" | "medium" | "high" {
   if (triggers.some((t) => schema.riskTriggers.high.includes(t))) return "high";
   if (triggers.some((t) => schema.riskTriggers.medium.includes(t))) return "medium";
   return "low";
@@ -226,10 +229,7 @@ function evidenceValueResolves(root: string, value: string): boolean {
 }
 
 /** Validate one assessment object against the schema-derived rules. */
-export function validateAssessment(
-  data: unknown,
-  opts: ValidateAssessmentOptions,
-): AssessmentValidationResult {
+export function validateAssessment(data: unknown, opts: ValidateAssessmentOptions): AssessmentValidationResult {
   const schema = opts.schema ?? loadAiGovernanceSchema(opts.schemaPath, opts.root);
   const findings: AssessmentFinding[] = [];
   const err = (code: string, field: string, message: string) =>
@@ -258,7 +258,8 @@ export function validateAssessment(
   } else {
     const re = new RegExp(schema.jurisdictionsPattern);
     for (const j of jurisdictions)
-      if (typeof j !== "string" || !re.test(j)) err("schema-invalid", "jurisdictions", `invalid jurisdiction '${String(j)}'`);
+      if (typeof j !== "string" || !re.test(j))
+        err("schema-invalid", "jurisdictions", `invalid jurisdiction '${String(j)}'`);
   }
   const triggers = obj.risk_triggers;
   if (!Array.isArray(triggers)) {
@@ -266,7 +267,8 @@ export function validateAssessment(
   } else {
     const allowed = new Set([...schema.riskTriggers.high, ...schema.riskTriggers.medium]);
     for (const t of triggers)
-      if (typeof t !== "string" || !allowed.has(t)) err("schema-invalid", "risk_triggers", `unknown trigger '${String(t)}'`);
+      if (typeof t !== "string" || !allowed.has(t))
+        err("schema-invalid", "risk_triggers", `unknown trigger '${String(t)}'`);
     if (new Set(triggers).size !== triggers.length)
       err("schema-invalid", "risk_triggers", "risk_triggers must not contain duplicates");
   }
@@ -276,7 +278,11 @@ export function validateAssessment(
   if (Array.isArray(triggers) && triggers.every((t) => typeof t === "string")) {
     const derived = deriveRiskTier(triggers as string[], schema);
     if (declaredTier && derived !== declaredTier)
-      err("risk-tier-mismatch", "risk_tier", `risk_tier '${declaredTier}' does not match derived tier '${derived}' from risk_triggers`);
+      err(
+        "risk-tier-mismatch",
+        "risk_tier",
+        `risk_tier '${declaredTier}' does not match derived tier '${derived}' from risk_triggers`,
+      );
   }
   const today = (opts.now ?? new Date()).toISOString().slice(0, 10);
   const asOf = opts.asOf ?? today;
@@ -285,15 +291,22 @@ export function validateAssessment(
 
   if (!validDate(obj.updated_at)) err("schema-invalid", "updated_at", "updated_at must be YYYY-MM-DD");
   else {
-    if (dateDays(obj.updated_at, today) < 0) err("invalid-date", "updated_at", `updated_at '${obj.updated_at}' is in the future`);
+    if (dateDays(obj.updated_at, today) < 0)
+      err("invalid-date", "updated_at", `updated_at '${obj.updated_at}' is in the future`);
     else if (dateDays(obj.updated_at, asOf) > freshDays)
-      gap("assessment-stale", "updated_at", `assessment updated_at ${obj.updated_at} is ${dateDays(obj.updated_at, asOf)} days old (max ${freshDays} for ${declaredTier})`);
+      gap(
+        "assessment-stale",
+        "updated_at",
+        `assessment updated_at ${obj.updated_at} is ${dateDays(obj.updated_at, asOf)} days old (max ${freshDays} for ${declaredTier})`,
+      );
   }
   summary.subject = typeof obj.subject === "string" ? obj.subject : undefined;
   summary.scope = typeof obj.scope === "string" ? obj.scope : undefined;
   summary.risk_tier = declaredTier || undefined;
-  summary.risk_triggers = Array.isArray(triggers) ? (triggers.filter((t): t is string => typeof t === "string")) : [];
-  summary.jurisdictions = Array.isArray(jurisdictions) ? (jurisdictions.filter((j): j is string => typeof j === "string")) : [];
+  summary.risk_triggers = Array.isArray(triggers) ? triggers.filter((t): t is string => typeof t === "string") : [];
+  summary.jurisdictions = Array.isArray(jurisdictions)
+    ? jurisdictions.filter((j): j is string => typeof j === "string")
+    : [];
 
   const checkGroup = (groupName: "legal_domains" | "it_audit_controls", requiredIds: readonly string[]) => {
     const delegable = schema.delegableGroups.includes(groupName);
@@ -342,14 +355,20 @@ export function validateAssessment(
         if (r.delegated_to !== "project")
           err("schema-invalid", `${field}.delegated_to`, "delegated_to_project requires delegated_to: 'project'");
         if (typeof r.rationale !== "string" || !r.rationale.trim())
-          err("missing-rationale", `${field}.rationale`, "delegated_to_project requires a rationale naming the project obligation");
+          err(
+            "missing-rationale",
+            `${field}.rationale`,
+            "delegated_to_project requires a rationale naming the project obligation",
+          );
         else summary.resolvedRows++;
         continue;
       }
       if (status === "reviewed") {
         const ev = r.evidence;
-        if (typeof r.owner !== "string" || !r.owner.trim()) err("missing-owner", `${field}.owner`, "reviewed requires owner");
-        if (!validDate(r.reviewed_at)) err("invalid-date", `${field}.reviewed_at`, "reviewed requires valid reviewed_at YYYY-MM-DD");
+        if (typeof r.owner !== "string" || !r.owner.trim())
+          err("missing-owner", `${field}.owner`, "reviewed requires owner");
+        if (!validDate(r.reviewed_at))
+          err("invalid-date", `${field}.reviewed_at`, "reviewed requires valid reviewed_at YYYY-MM-DD");
         if (!Array.isArray(ev) || ev.length === 0) {
           err("missing-evidence", `${field}.evidence`, "reviewed requires non-empty evidence");
         } else {
@@ -364,7 +383,11 @@ export function validateAssessment(
             if (typeof entry.value !== "string" || !entry.value.trim()) {
               err("missing-evidence", `${field}.evidence`, "evidence value must be non-empty");
             } else if (entry.type === "path" && !evidenceValueResolves(opts.root, entry.value)) {
-              err("evidence-path-missing", `${field}.evidence`, `evidence path '${entry.value}' does not exist under subject root`);
+              err(
+                "evidence-path-missing",
+                `${field}.evidence`,
+                `evidence path '${entry.value}' does not exist under subject root`,
+              );
             }
           }
         }
@@ -373,14 +396,20 @@ export function validateAssessment(
             err("invalid-date", `${field}.reviewed_at`, `reviewed_at '${r.reviewed_at}' is in the future`);
           const age = dateDays(r.reviewed_at, asOf);
           if (age > freshDays)
-            gap("row-stale", `${field}.reviewed_at`, `reviewed_at ${r.reviewed_at} is ${age} days old (max ${freshDays} for ${declaredTier})`);
+            gap(
+              "row-stale",
+              `${field}.reviewed_at`,
+              `reviewed_at ${r.reviewed_at} is ${age} days old (max ${freshDays} for ${declaredTier})`,
+            );
         }
         summary.resolvedRows++;
         continue;
       }
       if (status === "not_applicable") {
-        if (typeof r.owner !== "string" || !r.owner.trim()) err("missing-owner", `${field}.owner`, "not_applicable requires owner");
-        if (!validDate(r.reviewed_at)) err("invalid-date", `${field}.reviewed_at`, "not_applicable requires valid reviewed_at YYYY-MM-DD");
+        if (typeof r.owner !== "string" || !r.owner.trim())
+          err("missing-owner", `${field}.owner`, "not_applicable requires owner");
+        if (!validDate(r.reviewed_at))
+          err("invalid-date", `${field}.reviewed_at`, "not_applicable requires valid reviewed_at YYYY-MM-DD");
         if (typeof r.rationale !== "string" || !r.rationale.trim())
           err("missing-rationale", `${field}.rationale`, "not_applicable requires a written rationale");
         if (
@@ -388,14 +417,22 @@ export function validateAssessment(
           typeof r.rationale === "string" &&
           !/industry|sector|vertical|업종|산업/i.test(r.rationale)
         ) {
-          err("missing-rationale", `${field}.rationale`, "industry_specific not_applicable requires a domain-specific rationale naming the industry/sector scope");
+          err(
+            "missing-rationale",
+            `${field}.rationale`,
+            "industry_specific not_applicable requires a domain-specific rationale naming the industry/sector scope",
+          );
         }
         if (validDate(r.reviewed_at)) {
           if (dateDays(r.reviewed_at, today) < 0)
             err("invalid-date", `${field}.reviewed_at`, `reviewed_at '${r.reviewed_at}' is in the future`);
           const age = dateDays(r.reviewed_at, asOf);
           if (age > freshDays)
-            gap("row-stale", `${field}.reviewed_at`, `reviewed_at ${r.reviewed_at} is ${age} days old (max ${freshDays} for ${declaredTier})`);
+            gap(
+              "row-stale",
+              `${field}.reviewed_at`,
+              `reviewed_at ${r.reviewed_at} is ${age} days old (max ${freshDays} for ${declaredTier})`,
+            );
         }
         summary.resolvedRows++;
       }
@@ -405,13 +442,24 @@ export function validateAssessment(
   checkGroup("it_audit_controls", schema.itAuditControls);
 
   const lr = obj.legal_review;
-  if (!lr || typeof lr !== "object" || Array.isArray(lr) || typeof (lr as Record<string, unknown>).required !== "boolean") {
+  if (
+    !lr ||
+    typeof lr !== "object" ||
+    Array.isArray(lr) ||
+    typeof (lr as Record<string, unknown>).required !== "boolean"
+  ) {
     err("schema-invalid", "legal_review", "legal_review.required boolean is required");
   } else {
     const review = lr as Record<string, unknown>;
-    const highRisk = declaredTier === "high" || (Array.isArray(triggers) && triggers.some((t) => schema.riskTriggers.high.includes(String(t))));
+    const highRisk =
+      declaredTier === "high" ||
+      (Array.isArray(triggers) && triggers.some((t) => schema.riskTriggers.high.includes(String(t))));
     if (highRisk && review.required !== true)
-      err("legal-review-required", "legal_review.required", "high risk requires legal_review.required=true with human counsel/legal review");
+      err(
+        "legal-review-required",
+        "legal_review.required",
+        "high risk requires legal_review.required=true with human counsel/legal review",
+      );
     if (review.required === true) {
       if (!schema.reviewerRoles.includes(String(review.reviewer_role)))
         err(
@@ -420,7 +468,11 @@ export function validateAssessment(
           `required legal_review needs reviewer_role ${schema.reviewerRoles.join("|")}`,
         );
       if (validDate(review.reviewed_at) && dateDays(review.reviewed_at, today) < 0)
-        err("invalid-date", "legal_review.reviewed_at", `legal_review.reviewed_at '${review.reviewed_at}' is in the future`);
+        err(
+          "invalid-date",
+          "legal_review.reviewed_at",
+          `legal_review.reviewed_at '${review.reviewed_at}' is in the future`,
+        );
       if (validDate(review.reviewed_at) && dateDays(review.reviewed_at, asOf) > freshDays)
         gap(
           "legal-review-stale",
@@ -430,7 +482,11 @@ export function validateAssessment(
       if (typeof review.ref !== "string" || !review.ref.trim())
         err("legal-review-incomplete", "legal_review.ref", "required legal_review needs an opaque ref");
       if (!validDate(review.reviewed_at))
-        err("legal-review-incomplete", "legal_review.reviewed_at", "required legal_review needs reviewed_at YYYY-MM-DD");
+        err(
+          "legal-review-incomplete",
+          "legal_review.reviewed_at",
+          "required legal_review needs reviewed_at YYYY-MM-DD",
+        );
     }
   }
 
@@ -441,14 +497,23 @@ export function validateAssessment(
   return { exists: true, valid: findings.every((f) => f.severity !== "error"), findings, summary };
 }
 
-export function validateAssessmentFile(
-  filePath: string,
-  opts: ValidateAssessmentOptions,
-): AssessmentValidationResult {
+export function validateAssessmentFile(filePath: string, opts: ValidateAssessmentOptions): AssessmentValidationResult {
   const emptySummary: AssessmentValidationSummary = { resolvedRows: 0, openRows: 0, totalRows: 0 };
   if (!existsSync(filePath)) {
     const shown = relative(opts.root, filePath).replace(/\\/g, "/") || filePath;
-    return { exists: false, valid: false, findings: [{ code: "assessment-missing", severity: opts.gapSeverity ?? "error", field: "(file)", message: `assessment file not found: ${shown}` }], summary: emptySummary };
+    return {
+      exists: false,
+      valid: false,
+      findings: [
+        {
+          code: "assessment-missing",
+          severity: opts.gapSeverity ?? "error",
+          field: "(file)",
+          message: `assessment file not found: ${shown}`,
+        },
+      ],
+      summary: emptySummary,
+    };
   }
   let parsed: unknown;
   try {
@@ -457,7 +522,14 @@ export function validateAssessmentFile(
     return {
       exists: true,
       valid: false,
-      findings: [{ code: "assessment-unparsable", severity: "error", field: "(file)", message: `assessment JSON unparsable: ${(e as Error).message}` }],
+      findings: [
+        {
+          code: "assessment-unparsable",
+          severity: "error",
+          field: "(file)",
+          message: `assessment JSON unparsable: ${(e as Error).message}`,
+        },
+      ],
       summary: emptySummary,
     };
   }

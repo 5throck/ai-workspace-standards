@@ -72,7 +72,13 @@ function gapSeverity(mode: AuditMode): "warn" | "error" {
   return mode === "enforce" ? "error" : "warn";
 }
 
-export function auditWorkspace(root: string, mode: AuditMode, schema: AiGovernanceSchema, asOf: string, seen?: Set<string>): AuditFinding[] {
+export function auditWorkspace(
+  root: string,
+  mode: AuditMode,
+  schema: AiGovernanceSchema,
+  asOf: string,
+  seen?: Set<string>,
+): AuditFinding[] {
   const out: AuditFinding[] = [];
   seen?.add("workspace/ai_workspace");
   const add = (code: string, severity: AuditFinding["severity"], message: string, evidence?: string) =>
@@ -84,11 +90,16 @@ export function auditWorkspace(root: string, mode: AuditMode, schema: AiGovernan
   if (commonStd === null) add("standard-missing", "error", `${COMMON_STANDARD_REL} is missing`);
   if (std !== null) {
     for (const id of [...schema.legalDomains, ...schema.itAuditControls]) {
-      if (!std.includes(`\`${id}\``)) add("standard-incomplete", "error", `standard does not name required backticked id '${id}'`, STANDARD_REL);
+      if (!std.includes(`\`${id}\``))
+        add("standard-incomplete", "error", `standard does not name required backticked id '${id}'`, STANDARD_REL);
     }
   }
   if (std !== null && commonStd !== null && !commonStd.startsWith(std.trimEnd())) {
-    add("standard-parity", "error", "L1 standard does not carry the L0 standard body verbatim (expected L1 = L0 + layer-scoping note)");
+    add(
+      "standard-parity",
+      "error",
+      "L1 standard does not carry the L0 standard body verbatim (expected L1 = L0 + layer-scoping note)",
+    );
   }
   const rootSchema = readText(join(root, SCHEMA_REL));
   const commonSchema = readText(join(root, COMMON_SCHEMA_REL));
@@ -120,11 +131,23 @@ export function auditWorkspace(root: string, mode: AuditMode, schema: AiGovernan
   return out;
 }
 
-export function auditTemplates(root: string, mode: AuditMode, schema: AiGovernanceSchema, asOf: string, seen?: Set<string>): AuditFinding[] {
+export function auditTemplates(
+  root: string,
+  mode: AuditMode,
+  schema: AiGovernanceSchema,
+  asOf: string,
+  seen?: Set<string>,
+): AuditFinding[] {
   const out: AuditFinding[] = [];
   const templatesDir = join(root, "templates");
   if (!existsSync(templatesDir)) {
-    out.push({ scope: "templates", subject: "templates", code: "templates-dir-missing", severity: "error", message: "templates/ directory is missing" });
+    out.push({
+      scope: "templates",
+      subject: "templates",
+      code: "templates-dir-missing",
+      severity: "error",
+      message: "templates/ directory is missing",
+    });
     return out;
   }
   const dirs = readdirSync(templatesDir, { withFileTypes: true })
@@ -150,23 +173,43 @@ export function auditTemplates(root: string, mode: AuditMode, schema: AiGovernan
     // grandfathered (not retroactively edited) per the design's beta-only update rule.
     let tplStatus = "";
     try {
-      tplStatus = String((JSON.parse(readText(join(tplDir, "variant.json")) ?? "{}") as { status?: unknown }).status ?? "");
+      tplStatus = String(
+        (JSON.parse(readText(join(tplDir, "variant.json")) ?? "{}") as { status?: unknown }).status ?? "",
+      );
     } catch {
       tplStatus = "";
     }
     if (tplStatus === "beta") {
       const checklist = readText(join(tplDir, "PROMOTION_CHECKLIST.md"));
       if (checklist === null) {
-        out.push({ scope: "templates", subject: name, code: "promotion-checklist-missing", severity: gapSeverity(mode), message: "PROMOTION_CHECKLIST.md is missing" });
+        out.push({
+          scope: "templates",
+          subject: name,
+          code: "promotion-checklist-missing",
+          severity: gapSeverity(mode),
+          message: "PROMOTION_CHECKLIST.md is missing",
+        });
       } else if (!checklistHasAiGovernanceRow(checklist)) {
-        out.push({ scope: "templates", subject: name, code: "promotion-checklist-row-missing", severity: gapSeverity(mode), message: "PROMOTION_CHECKLIST.md has no AI Governance & IT Audit readiness row (with assessment path)" });
+        out.push({
+          scope: "templates",
+          subject: name,
+          code: "promotion-checklist-row-missing",
+          severity: gapSeverity(mode),
+          message: "PROMOTION_CHECKLIST.md has no AI Governance & IT Audit readiness row (with assessment path)",
+        });
       }
     }
   }
   return out;
 }
 
-export function auditFleet(root: string, mode: AuditMode, schema: AiGovernanceSchema, asOf: string, seen?: Set<string>): AuditFinding[] {
+export function auditFleet(
+  root: string,
+  mode: AuditMode,
+  schema: AiGovernanceSchema,
+  asOf: string,
+  seen?: Set<string>,
+): AuditFinding[] {
   const out: AuditFinding[] = [];
   const projectsDir = join(root, "Projects");
   if (!existsSync(projectsDir)) {
@@ -185,7 +228,13 @@ export function auditFleet(root: string, mode: AuditMode, schema: AiGovernanceSc
     members = listFleetProjects(root);
   } catch (e) {
     seen?.add("fleet/fleet");
-    out.push({ scope: "fleet", subject: "fleet", code: "fleet-registry-error", severity: "error", message: `fleet registry failure: ${(e as Error).message}` });
+    out.push({
+      scope: "fleet",
+      subject: "fleet",
+      code: "fleet-registry-error",
+      severity: "error",
+      message: `fleet registry failure: ${(e as Error).message}`,
+    });
     return out;
   }
   for (const rel of members) {
@@ -194,7 +243,13 @@ export function auditFleet(root: string, mode: AuditMode, schema: AiGovernanceSc
     seen?.add(`fleet/${name}`);
     const stdOk = existsSync(join(projectDir, "docs", "standards", "ai-governance-and-audit-standard.md"));
     if (!stdOk) {
-      out.push({ scope: "fleet", subject: name, code: "standard-not-delivered", severity: gapSeverity(mode), message: "project does not carry docs/standards/ai-governance-and-audit-standard.md (upgrade pending)" });
+      out.push({
+        scope: "fleet",
+        subject: name,
+        code: "standard-not-delivered",
+        severity: gapSeverity(mode),
+        message: "project does not carry docs/standards/ai-governance-and-audit-standard.md (upgrade pending)",
+      });
     }
     const assessmentPath = join(projectDir, "docs", "ai-governance", "assessment.json");
     const result = validateAssessmentFile(assessmentPath, {
@@ -241,19 +296,15 @@ function renderMarkdown(report: AuditReport): string {
   ];
   for (const [key, fs] of [...bySubject.entries()].sort()) {
     const st = subjectStatus(fs);
-    for (const f of fs) lines.push(`| ${key} | ${st} | ${f.code} | ${f.severity} | ${f.message.replace(/\|/g, "\\|")} |`);
+    for (const f of fs)
+      lines.push(`| ${key} | ${st} | ${f.code} | ${f.severity} | ${f.message.replace(/\|/g, "\\|")} |`);
   }
   if (bySubject.size === 0) lines.push("| (none) | pass | — | — | no findings |");
   lines.push("");
   return `${lines.join("\n")}`;
 }
 
-export function runAudit(opts: {
-  root: string;
-  scopes: AuditScope[];
-  mode: AuditMode;
-  asOf: string;
-}): AuditReport {
+export function runAudit(opts: { root: string; scopes: AuditScope[]; mode: AuditMode; asOf: string }): AuditReport {
   const root = resolve(opts.root);
   const schema = loadAiGovernanceSchema(undefined, root);
   const findings: AuditFinding[] = [];
@@ -303,7 +354,10 @@ const USAGE = `usage: bun scripts/ai-governance-audit.ts [--scope workspace|temp
 function parseScopes(rawValues: string[]): AuditScope[] | null {
   const set = new Set<AuditScope>();
   for (const raw of rawValues) {
-    for (const token of raw.split(",").map((s) => s.trim()).filter(Boolean)) {
+    for (const token of raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)) {
       if (token === "all") {
         set.add("workspace");
         set.add("templates");
