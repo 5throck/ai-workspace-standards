@@ -508,7 +508,7 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-persist", exit_co
       mkdirSync(rec.hermesHome, { recursive: true });
       mkdirSync(rec.projectDir, { recursive: true });
       const redaction = buildRedactionSet([{ name: "TOKEN", value: SENTINEL }]);
-      const result = await runChat(state, rec, "hi", undefined, undefined, undefined, redaction);
+      const result = await runChat(state, rec, "hi", undefined, undefined, undefined, redaction, "none");
       expect(result.finalText).toContain("[redacted:TOKEN]");
       expect(result.finalText).not.toContain(SENTINEL);
       const rows = state.turns.list(rec.tenantId);

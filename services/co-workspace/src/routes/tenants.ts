@@ -4,7 +4,7 @@ import { modelsPayload } from "../openai";
 import { genId } from "../util";
 import { HttpError, jsonResponse, readJsonBody } from "../http";
 import { variantStatus } from "../pages";
-import { callerPrincipal, callerPolicyFor, isPasswordSetAdmin, requireTenantAccess, assertPrincipalQuota, assertQuota, assertProvisioningAllowed, assertTenantCap } from "../access";
+import { callerPrincipal, callerPolicyFor, isPasswordSetAdmin, requireTenantAccess, resolveCallerKind, assertPrincipalQuota, assertQuota, assertProvisioningAllowed, assertTenantCap } from "../access";
 import { effectivePolicyFor } from "../policy";
 import { getOrStartTenant, sanitizeProjectName, tenantKeyFor, startProvisioning, deleteTenantData } from "../lifecycle";
 import { allocateAttachProviderKey, assertAttachHubAdmittable, ATTACH_KIND, resolveAttachDir } from "../attach";
@@ -247,7 +247,14 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
     // The stream starts immediately: provisioning progress is streamed as `: …` comment
     // frames while the team prepares, instead of the response blocking until ready.
     // Round-3 shared teams (D-S4): the turn is attributed to the calling principal.
-    return nativeChatResponse(state, rec, message, callerPrincipal(state, req) ?? "anonymous");
+    return nativeChatResponse(
+      state,
+      rec,
+      message,
+      callerPrincipal(state, req) ?? "anonymous",
+      undefined,
+      resolveCallerKind(state, req, rec),
+    );
   }
 
   return null;

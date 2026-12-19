@@ -650,10 +650,33 @@ describe("boot checks for variables (stage 3)", () => {
     }
   });
 
-  test("inject is refused in this stage", () => {
-    const res = check({ CO_WORKSPACE_VARIABLES: "inject" });
-    expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.reasons.join("\n")).toContain("CO_WORKSPACE_VARIABLES");
+  test("inject is accepted with a usable ring (stage 4); without one it refuses", () => {
+    const ring = ringText();
+    const missing = check({ CO_WORKSPACE_VARIABLES: "inject" });
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.reasons.join("\n")).toContain("CO_WORKSPACE_VARIABLES=inject requires a usable variable keyring");
+    const ok = check({
+      CO_WORKSPACE_VARIABLES: "inject",
+      CO_WORKSPACE_VARS_KEYRING: ring,
+      CO_WORKSPACE_ISOLATION: "docker",
+      CO_WORKSPACE_DATA_DIR_HOST: "/d",
+    });
+    expect(ok.ok).toBe(true);
+    // Process-mode inject still obeys the ring ACK / secret-row boot rules.
+    const processNoAck = check({
+      CO_WORKSPACE_VARIABLES: "inject",
+      CO_WORKSPACE_VARS_KEYRING: ring,
+      CO_WORKSPACE_ISOLATION: "process",
+    });
+    expect(processNoAck.ok).toBe(false);
+    if (!processNoAck.ok) expect(processNoAck.reasons.join("\n")).toContain("CO_WORKSPACE_VARS_PROCESS_ACK=1");
+    const processAck = check({
+      CO_WORKSPACE_VARIABLES: "inject",
+      CO_WORKSPACE_VARS_KEYRING: ring,
+      CO_WORKSPACE_ISOLATION: "process",
+      CO_WORKSPACE_VARS_PROCESS_ACK: "1",
+    });
+    expect(processAck.ok).toBe(true);
   });
 
   test("process mode with ring requires ACK; with ACK refuses secret rows (sealed included)", () => {

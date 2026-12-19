@@ -119,7 +119,7 @@ describe("deleteTenantData", () => {
 describe("runChat bookkeeping", () => {
   test("failed turn leaves no activeProcs or chatLocks entry", async () => {
     const rec = makeTenant("failer");
-    await runChat(state, rec, "hello").catch(() => undefined);
+    await runChat(state, rec, "hello", undefined, undefined, undefined, undefined, "none").catch(() => undefined);
     expect(state.activeProcs.has(rec.tenantId)).toBe(false);
     expect(state.chatLocks.has(rec.tenantId)).toBe(false);
   });

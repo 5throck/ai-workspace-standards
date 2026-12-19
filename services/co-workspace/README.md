@@ -254,6 +254,7 @@ design). In-container background self-updates are inert by design.
 | `CO_WORKSPACE_TENANT_MAX_TURNS` / `CO_WORKSPACE_TENANT_MAX_TOKENS` | `0` | Per-team turn/token caps (`429`, enforced before a turn starts) |
 | `CO_WORKSPACE_ISOLATION` | `process` | `docker` = per-turn ephemeral sibling container (tenant files only) |
 | `CO_WORKSPACE_RUNTIME_IMAGE` | `co-workspace-runtime:latest` | Runtime image for docker isolation (the gateway image also qualifies — it carries hermes) |
+| `HERMES_TAG` | — (required for builds) | Required pinned Hermes base image tag or digest — the suffix after `nousresearch/hermes-agent:` (a specific tag such as `v0.21.0`, or `tag@sha256:<digest>`). Set it in `docker/.env`; there is no default and an unset/empty or `latest` value fails the build. A change is deliberate and classified [Rebuild]: `./rebuild.sh --runtime` builds the gateway/runtime images, runs the in-image SQLite version gate (records the pinned tag, Bun `sqlite_version()`, Hermes Python `sqlite3.sqlite_version` and the Hermes scrub self-test), and recreates containers only after the gate passes |
 | `CO_WORKSPACE_DOCKER_BIN` | `docker` | Docker CLI used for isolation spawns |
 | `CO_WORKSPACE_INSTANCE_ID` | `default` | Label value on turn containers; at boot the gateway removes leftover turn containers carrying its own id (set distinct ids when several gateways share one Docker daemon) |
 | `CO_WORKSPACE_COOKIE_SECURE` | `auto` | `true`/`false` force the session-cookie `Secure` flag; `auto` sets it on HTTPS requests, or on `X-Forwarded-Proto: https` only when `CO_WORKSPACE_TRUST_PROXY=true` |
@@ -264,17 +265,59 @@ design). In-container background self-updates are inert by design.
 | `CO_WORKSPACE_ATTACH_HUB_MAX_SESSIONS` | `2` | Per-hub concurrent attach-session cap (Decision 9); `0` = off; the serialized-lock pilot posture (Decision 11) sets `1` — one attach session per hub at a time. Junk values fall back to the default (never silently off) |
 | `CO_WORKSPACE_ATTACH_LLM_API_KEYS` | — | Low-limit provider key POOL for attach sessions (Decision 7): one key is allocated per attach session, stamped into THAT tenant's `config.yaml`, released at detach (provider-side revocation stays an operator act, audited at release). Empty pool = the deployment `CO_WORKSPACE_LLM_API_KEY` applies (Addendum 9 posture). Pool exhausted → `409 attach_provider_key_pool_exhausted` |
 | `CO_WORKSPACE_TENANT_LOOP_DISABLED` | — (empty) | Tenant-loop kill switch (2026-11-08 tenant-loop design §4.4): any non-empty value answers `403 tenant_loop_disabled` on every `/admin/tenant-loop/*` route (audited) and suspends every tenant in the `.pipeline-state/tenant-loop-registry.json` export without mutating the records |
-| `CO_WORKSPACE_VARIABLES` | `off` | Variable-store flag (design 2026-12-19 §8): `off` (default) or `store` in this release; `store` enables the session-authenticated variables API and requires a usable master-key ring (boot refuses without one). `inject` is stage 4 and any unsupported value refuses boot naming the variable only |
+| `CO_WORKSPACE_VARIABLES` | `off` | Variable-store flag (design 2026-12-19 §8): `off` (default), `store` or `inject`; `store` enables the session-authenticated variables API and records the names turns would inject, `inject` adds per-turn delivery to the turn child env, and both require a usable master-key ring (boot refuses without one). Any unsupported value refuses boot naming the variable only |
 | `CO_WORKSPACE_VARS_KEYRING_FILE` | `/run/secrets/co_workspace_keyring` | Master-key ring file path for encrypted variables. Boot enforces placement and permissions: lives outside the data dir (never in backups), mode `0600`, owned by the gateway uid; a ring path under the data dir refuses boot. Ring content is validated at boot: one `install=` (canonical base64 → 16 bytes), one `<version>:<base64>` per KEK (canonical base64 → 32 bytes, no duplicates), one `active=<version>` naming a present version; KCV/key-check mismatches seal rows (active mismatch refuses boot) and an install-id mismatch seals all rows. The ring lives outside the data dir and `bun run backup` never copies it |
 | `CO_WORKSPACE_VARS_PROCESS_ACK` | — | Process-isolation acknowledgement (`1`) for plain variables: with a ring configured, process-mode boot refuses without it and refuses while any secret row exists (deleted/purged first under Docker isolation). With `1` and no secrets, plain variables are allowed and every ring KEK version is recorded in process-exposed versions; a later Docker secret write while the active version is exposed returns `409 kek_rotation_required` |
 | `CO_WORKSPACE_VARS_KEYRING` | — | Env fallback for the ring content; boot warns when it is used because env is visible to process/container inspection — prefer `CO_WORKSPACE_VARS_KEYRING_FILE` |
 
-### Variable store (stage 3)
+### Variable store (stage 3 + 4A injection + 4B transcript scrub/purge + 4C SQLite gate/rebuild)
 
 `CO_WORKSPACE_VARIABLES=store` enables the session-authenticated variable API (browser
 session required; bearer and attach API keys alone are refused). Encrypted values live in
 `registry.db` under a master-key ring that sits outside the data dir and backups.
+`CO_WORKSPACE_VARIABLES=inject` adds per-turn delivery: the effective set (platform then
+team; caller-kind filtered by `inject_for`) resolves once at turn start inside the team
+chat lock and reaches only the turn child env — Docker turns pass every value via the CLI
+env with bare `-e NAME`, process mode injects plain values only with
+`CO_WORKSPACE_VARS_PROCESS_ACK=1`, attach tenants receive plain values only, volume-mode
+secret turns refuse `409 secrets_require_scrub_access` pending broker scrub access, and
+`store` mode records the would-inject names (`variable.inject`) without injecting.
+Docker turns require a fresh matching broker `GET /coworkspace/limits` answer
+(`503 broker_policy_mismatch` otherwise) and respect the 32 KiB store / 64 KiB `Env`
+budgets (`409 variables_too_large`).
 
+- **Transcript scrub (stage 4B):** after each secret-injecting turn's child exits, under the
+  same team chat lock, the gateway scrubs that runtime's own session store using the turn's
+  literal set: Hermes `hermes-home/state.db` (plus `-wal`/`-shm`, FTS5 clean including a
+  contentless table by delete/re-insert, then `wal_checkpoint(TRUNCATE)`/`VACUUM`/
+  `checkpoint` with busy retries), Claude `projects/`, `history.jsonl`, `file-history/`,
+  `debug/`, `shell-snapshots/`, `todos/` (atomic temp+fsync+rename rewrite) and Codex
+  `sessions/`, `history.jsonl`, `log/` plus any SQLite state DB found in `codex-home/`.
+  A whole-home sentinel scan confirms no literal remains; Antigravity never receives
+  secrets. A persisted `variable_scrub_pending` marker (written before the child starts for
+  secret turns only; plain-only turns write none) is cleared on success. A failed scrub
+  audits `variables.scrub.failed` (runtime + reason only), sets `sealed_at` and keeps the
+  literal snapshot in memory only; no timer retries. The team's next injecting turn retries
+  with that snapshot (success unseals; failure refuses `503 variables_scrub_failed`), while
+  turns that inject nothing still run. Boot recovery processes every pending marker before
+  serving: unchanged rows are re-scrubbed from the store; a missing/changed/undecryptable
+  row seals the team (`snapshot_lost`) so only the admin transcript purge unseals it.
+- **Transcript purge:** `POST /admin/variables/transcript-purge?tenant=<id>` (password-set
+  admin + `x-admin-password` re-confirmation + CSRF, 3 calls per principal per 10 minutes)
+  requires a scrub-sealed team (`409 not_scrub_sealed` otherwise), refuses while a turn is
+  active or queued (`state.chatPending > 0` or `state.activeProcs`, `409 turn_active`), and
+  takes the team lock synchronously (a turn requested during the purge queues behind it;
+  a second purge answers `409 turn_active`). It writes intent audit
+  `variables.transcript_purge` before clearing `conversationId` and deleting only the exact
+  runtime-store paths above (leaving `turns.db`, project files, audit rows, variables and
+  every other home file untouched, and never waiting on an `attach-hub:` lock). Success
+  clears the team's markers (unsealing) and audits `variables.transcript_purge.done` with
+  the deleted count; a deletion failure stops, keeps markers/sealed, audits
+  `variables.transcript_purge.failed` with the deleted count and is retryable. Volume mode
+  refuses with `409 secrets_require_scrub_access` until broker scrub access exists.
+  `GET /admin/variables/status` lists scrub-sealed teams (tenant id, runtime, `sealed_at`);
+  unauthenticated `GET /health` adds only `variables: ok|degraded|sealed` (sealed rows ->
+  `sealed`, scrub-sealed team -> `degraded`; no counts or tenant ids).
 - **Permissions:** platform scope — password-set administrators only, with `x-admin-password`
   re-confirmation on writes; shared teams — password-set administrators only to write (members
   read); attach tenants — password-set administrators only, plain variables only (secret writes answer
@@ -294,10 +337,10 @@ session required; bearer and attach API keys alone are refused). Encrypted value
   `POST /tenants/:id/variables/stop-turns`; admin metadata-only console routes
   `GET /admin/variables?tenant=`, `GET /admin/variables/platform`,
   `GET /admin/variables/platform/:name`, `PUT/DELETE /admin/variables/platform/:name`,
-  `GET /admin/variables/status`.
+  `GET /admin/variables/status`, `POST /admin/variables/transcript-purge?tenant=`.
   All mutating variables routes require `x-requested-with: co-workspace` regardless of
   `CO_WORKSPACE_CSRF_REQUIRED`. Per-principal limits: 30 writes/min, 5 imports/min,
-  10 stop-turns/min (`429`).
+  10 stop-turns/min, 3 transcript-purges/10 min (`429`).
 - **Classification:** a new name matching `KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|AUTH|CERT|DSN|COOKIE|SESSION`,
   a PEM block, or a URL with userinfo defaults to `secret`; the writer may override the kind.
   Changing secret to plain requires re-entering the value; plain→secret purges history.
@@ -310,8 +353,20 @@ session required; bearer and attach API keys alone are refused). Encrypted value
   confirm requires `expectedVersions` for every non-rejected row (`400` if missing, `409`
   if stale, nothing stored), and rejected rows are reported and not applied.
   Audit rows carry names, versions, counts and reason codes only.
-- **Later stages:** UI tab (stage 5), per-turn injection + transcript scrub/purge (stage 4),
-  KEK rotation / purge-sealed (stage 6), personal scope (stage 7).
+- **SQLite version gate (stage 4C):** `HERMES_TAG` is a required compose build argument set in
+  `docker/.env` to a pinned tag or `tag@sha256:digest`; an unset/empty or `latest` value
+  fails the Dockerfile build check (and compose interpolation). The in-image gate
+  `bun src/sqlite-version-gate.ts <tag>` runs inside the built gateway image and, with
+  `--runtime`, inside the built runtime image: it records the pinned tag, Bun
+  `sqlite_version()`, Hermes Python `sqlite3.sqlite_version`, creates a Hermes-like
+  `state.db` with the image's Python runtime (content rows and external-content,
+  default-content and contentless FTS5 tables), runs the gateway Hermes scrub, and asserts
+  zero FTS5 `MATCH` hits plus no raw sentinel bytes in `state.db`/`-wal`/`-shm` (free pages
+  included). `rebuild.sh` runs preflight (`.env` exists and is owner-only, mode `0600`) →
+  gateway build → runtime build (`--runtime`) → gate in the built images → and only then
+  `docker compose up -d`; a failing build or gate leaves running containers unchanged.
+- **Later stages:** UI tab (stage 5), KEK rotation / purge-sealed (stage 6), personal
+  scope (stage 7); broker volume scrub access remains pending.
 
 ### Attach mode (ADR-0092 Addendum 17)
 
@@ -364,7 +419,7 @@ If you copy or back up the data dir by hand, preserve that mode — a world-read
 (not group/world accessible) and owned by the gateway uid; the ring path must resolve
 outside the data dir. On Linux host bind mounts, `chown` those files to the gateway uid
 (default `10000:10000`); macOS Docker Desktop maps ownership. `CO_WORKSPACE_VARIABLES=store`
-requires a readable ring whose content parses as `install=`/`<version>:<base64>`/`active=`
+or `inject` requires a readable ring whose content parses as `install=`/`<version>:<base64>`/`active=`
 with valid key lengths and matching active KCV; a ring install-id mismatch seals every row and boots
 with a warning instead of refusing; process-isolation boot with a ring also
 requires `CO_WORKSPACE_VARS_PROCESS_ACK=1` and no secret rows. There is no compose
@@ -395,13 +450,13 @@ storage must survive reboots, so keep it off `/tmp` (the default
 ```sh
 cat > services/co-workspace/docker/.env <<'ENV'
 CO_WORKSPACE_DATA_DIR_HOST=/absolute/durable/path/for/services/co-workspace/data
+HERMES_TAG=v0.21.0
 CO_WORKSPACE_ISOLATION=docker
 # Docker isolation adds a socket proxy (see Security model):
 COMPOSE_FILE=docker-compose.yml:docker-compose.isolation.yml
 # Legacy OAuth mode only: also mount the Hermes home via the seed override:
 #CO_WORKSPACE_HERMES_SEED_HOME=/Users/you/.hermes
 #COMPOSE_FILE=docker-compose.yml:docker-compose.isolation.yml:docker-compose.seed.yml
-# Build it once from your working Hermes build: ./build-runtime-image.sh
 CO_WORKSPACE_RUNTIME_IMAGE=co-workspace-runtime:latest
 CO_WORKSPACE_HERMES_MODEL=upstage/solar-pro4:free
 # Provider key mode (recommended over the OAuth flow) — full inventory in .env.sample:
@@ -409,11 +464,26 @@ CO_WORKSPACE_HERMES_MODEL=upstage/solar-pro4:free
 #CO_WORKSPACE_LLM_BASE_URL=https://api.openai.com/v1
 #CO_WORKSPACE_LLM_API_KEY=your_provider_api_key_here
 ENV
+chmod 600 services/co-workspace/docker/.env
 
 cd services/co-workspace/docker
-docker compose build && docker compose up -d
+./rebuild.sh --runtime
+# builds the gateway + turn runtime images, runs the SQLite version gate, then recreates containers
 # serves http://127.0.0.1:9030 — bootstrap the admin with CO_WORKSPACE_ADMIN_EMAIL if needed
 ```
+
+The base image is pinned through the required `HERMES_TAG` build argument (`docker/.env`):
+a specific tag (for example `v0.21.0`) or `tag@sha256:<digest>`. There is no default; a
+build with `HERMES_TAG` unset/empty or exactly `latest` fails, and changing it is a
+deliberate edit followed by `./rebuild.sh --runtime` (never an implicit pull of a newer
+base). `rebuild.sh` checks that `docker/.env` exists and is owner-only (mode `0600`; it
+fails when group/world bits are set), builds the gateway image (and broker when the
+isolation layer is active) and, with `--runtime`, the runtime image, then runs the in-image
+SQLite version gate inside the built images and only then `docker compose up -d`. The gate
+records the pinned tag, the gateway Bun SQLite version, the Hermes Python SQLite version
+and passes the Hermes transcript-scrub self-test (FTS5 `MATCH` zero hits and no sentinel
+bytes in `state.db`/`-wal`/`-shm`); a failing gate exits nonzero before any container is
+recreated, leaving the running containers unchanged.
 
 Operating a deployment (start/stop, upgrade, rollback, credential rotation, logs, incidents)
 is documented in [`docs/operator-runbook.md`](docs/operator-runbook.md). Back up the data
@@ -427,7 +497,7 @@ are one-way: [`docs/migrations.md`](docs/migrations.md).
   (`/var/run/docker.sock`) is never mounted into the gateway: docker isolation requires the
   `docker/docker-compose.isolation.yml` override (a socket proxy), enabled via `COMPOSE_FILE`
   in `.env` or `docker compose -f docker-compose.yml -f docker-compose.isolation.yml ...`.
-  The runtime image must be pre-built (`./build-runtime-image.sh`).
+  The runtime image must be pre-built (`./rebuild.sh --runtime`).
 - Provisioning scaffolds into the clone's `Projects/` and relocates the team immediately;
   docker-isolated turns run as the unprivileged runtime user (10000) and the team tree is
   chowned to it at provisioning.
@@ -439,17 +509,23 @@ What a code change needs before the running stack serves it:
 | You changed | How it reaches Docker |
 | --- | --- |
 | `templates/**` (L1/L2 team templates) | Nothing — `/workspace` is a live bind mount; the next tenant provisioning scaffolds from the edited templates |
-| `services/co-workspace/src/**` or `web/**` | `./rebuild.sh` — rebuilds the image and recreates the containers; or layer `docker-compose.dev.yml` (below) to reflect edits live |
-| The Hermes checkout (`~/.hermes/hermes-agent`) | `./rebuild.sh --runtime` — also rebuilds the per-turn runtime image |
-| `Dockerfile`, `package.json`/`bun.lock`, compose files | `./rebuild.sh` |
+| `services/co-workspace/src/**` or `web/**` | `./rebuild.sh` — rebuilds the image, runs the SQLite version gate and recreates the containers; or layer `docker-compose.dev.yml` (below) to reflect edits live |
+| The Hermes checkout (`~/.hermes/hermes-agent`) | `./rebuild.sh --runtime` — also rebuilds and gates the per-turn runtime image |
+| `HERMES_TAG` in `docker/.env`, `Dockerfile`, `package.json`/`bun.lock`, compose files | `./rebuild.sh` (or `./rebuild.sh --runtime` when the runtime image is used) — a build with `HERMES_TAG` unset/latest fails |
 
 One command for the common case (run from `services/co-workspace/docker/`; it preserves
-your `COMPOSE_FILE` layering from `.env`):
+your `COMPOSE_FILE` layering from `.env`; `docker/.env` must exist and be mode `0600`):
 
 ```sh
-./rebuild.sh            # gateway image + container recreation
-./rebuild.sh --runtime  # + turn runtime image from the Hermes checkout
+./rebuild.sh            # gateway image build -> SQLite gate -> container recreation
+./rebuild.sh --runtime  # + turn runtime image build and gate from the Hermes checkout
 ```
+
+`rebuild.sh` runs in stage-4C order: preflight (`.env` owner-only and pinned `HERMES_TAG`),
+gateway image build, runtime image build when `--runtime` is passed, the in-image SQLite
+version gate in the built gateway image (and runtime image when built), then
+`docker compose up -d --remove-orphans`. A failing build or gate exits nonzero before any
+container is recreated, leaving the running containers unchanged.
 
 For an inner-loop development cycle (edit → save → the container restarts with the new
 source, no image build), layer the dev overlay:
@@ -478,9 +554,22 @@ source only, not `node_modules`.
   (session) and wire clients (key) at once (ADR-0092 Addendum 15).
 - **Authorization** — tenant reads/writes/deletes are owner-or-admin (`requireTenantAccess`);
   `?mine=1` is session-aware; keyless mutating requests require the CSRF header.
-- **Variables store (stage 3)** — `CO_WORKSPACE_VARIABLES=store` enables the
+- **Variables store (stage 3 + 4A injection + 4B scrub/purge)** — `CO_WORKSPACE_VARIABLES=store` enables the
   session-authenticated variables API (`/tenants/:id/variables*`,
-  `/admin/variables*`); bearer/attach keys without a session are refused. Platform
+  `/admin/variables*`); bearer/attach keys without a session are refused. `inject` adds
+  per-turn delivery with caller-kind filtering (`session`/`admin`/`bearer`/`attach`/`none`),
+  Docker bare `-e NAME` store env (secret values redacted from turn output), process-mode
+  plain-only delivery behind `CO_WORKSPACE_VARS_PROCESS_ACK=1`, attach plain-only, and
+  volume-mode secret refusal until scrub access exists; each turn audits `variable.inject`
+  with `turn_id`/`caller` and stores the same `turn_id`/`caller_kind` on its turn row.
+  Secret turns write a crash-safe scrub marker before the child starts; after the child
+  exits the runtime session store is scrubbed under the team lock (with retry on the next
+  injecting turn and boot recovery, `503 variables_scrub_failed` while sealed), and the
+  admin transcript purge destroys a sealed team's runtime stores (`POST
+  /admin/variables/transcript-purge`, re-auth + CSRF + 3/10 min limit, `state.chatPending`
+  held by queued turns and lock handoff). `/admin/variables/status` lists sealed teams and
+  `/health` reports `variables: ok|degraded|sealed` only.
+  Platform
   writes are password-set admins with `x-admin-password`; shared/attach writes are
   password-set admins (attach: plain only, secret writes `409
   secrets_unsupported_for_attach`); personal teams are written by their owner only.
@@ -492,8 +581,10 @@ source only, not `node_modules`.
   or PEM/userinfo values to secret; writers may override, kind changes need a
   re-entered value for secret→plain, and plain→secret purges history. All mutating
   variables routes require `x-requested-with: co-workspace` regardless of
-  `CO_WORKSPACE_CSRF_REQUIRED`; per-principal limits are 30 writes, 5 imports and
-  10 stop-turns per minute. UI, turn injection/scrub, rotation/purge-sealed and
+  `CO_WORKSPACE_CSRF_REQUIRED`; per-principal limits are 30 writes, 5 imports, 10
+  stop-turns and 3 transcript-purges per window. The in-image SQLite version gate and
+  rebuild ordering are active in stage 4C (`HERMES_TAG` pinned, unset/latest fails the
+  build; `./rebuild.sh` gates before recreating containers). UI, rotation/purge-sealed and
   personal scope follow in later stages.
 - **Isolation** — docker mode runs each turn in an ephemeral sibling (memory/cpus/pids
   caps, `no-new-privileges`, `cap-drop ALL`, non-root runtime user) mounting only that
@@ -511,10 +602,11 @@ source only, not `node_modules`.
   streaming byte redaction and `redactLogLine`. When a set is supplied, runtime adapter
   event strings, `finalText`, the full stderr stream before its tail is cut, SSE output
   chunks (streaming with a longest-literal − 1 byte hold-back across frames) and
-  tenant-loop result tails are redacted before persistence/streaming. `redactLogLine` is a
-  helper/backstop ready for per-turn literals; stage 4 wires the per-turn sets into
-  logging. It is a backstop: transformed values (for example base64-encoded) and values
-  under 8 UTF-8 bytes are not redacted. Gateway, broker and turn containers disable core
+  tenant-loop result tails are redacted before persistence/streaming. Store-injected
+  secret values build the per-turn literal set in stage 4A and are passed to every
+  runtime adapter; `redactLogLine` remains the log-line backstop. It is a backstop:
+  transformed values (for example base64-encoded) and values under 8 UTF-8 bytes are
+  not redacted. Gateway, broker and turn containers disable core
   dumps (`ulimits.core: 0` in compose; `--ulimit core=0` on the turn container argv).
 - **Rate limiting** — login/signup limits key on the socket peer IP (never a client-supplied
   `X-Forwarded-For`), and logins are additionally limited per login ID. Behind Docker's

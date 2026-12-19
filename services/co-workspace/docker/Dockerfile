@@ -8,9 +8,10 @@
 # Phase 0 posture: the workspace clone is MOUNTED at /workspace for provisioning; Phase 2 bakes
 # a pinned workspace snapshot into the image instead.
 
-# HERMES_TAG: pin to a specific tag or digest for reproducible builds (default: latest).
-# Declared before the first FROM so it is global and usable in the FROM line below.
-ARG HERMES_TAG=latest
+# HERMES_TAG: REQUIRED pinned Hermes base image tag or digest (no default; never `latest`).
+# Set it in docker/.env; compose passes it as a build argument and an unset/empty or `latest`
+# value fails the build. Declared before the first FROM so it is global and usable in FROM.
+ARG HERMES_TAG
 
 # BUN_VERSION mirrors toolchain.json `bun` (ADR-0109 Amendment 1): the JSON cannot be read inside
 # `docker build`, so this global default is kept equal by `bun scripts/toolchain-check.ts --sync`.
@@ -25,6 +26,15 @@ FROM oven/bun:${BUN_VERSION} AS bun
 FROM node:22-slim AS node
 
 FROM nousresearch/hermes-agent:${HERMES_TAG}
+
+# Re-declare the global ARG inside the build stage and refuse an unpinned base image. An unset
+# ARG also fails the FROM reference above; this check gives empty and `latest` a clear error.
+ARG HERMES_TAG
+RUN case "$HERMES_TAG" in \
+      ""|latest) \
+        echo "[FAIL] HERMES_TAG must be a pinned tag or tag@sha256:digest (unset/empty or 'latest' is not allowed); set it in docker/.env" >&2; \
+        exit 1 ;; \
+    esac
 
 USER root
 RUN apt-get update \

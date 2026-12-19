@@ -150,6 +150,31 @@ export function buildRedactionSet(entries: RedactionEntry[]): RedactionSet {
   return { forms, longestFormBytes };
 }
 
+/** Merge redaction sets (existing per-turn set + store-secret literals), deduplicating by
+ * literal. Same deterministic longest-first ordering as buildRedactionSet. Returns undefined
+ * when no forms remain. */
+export function mergeRedactionSets(...sets: Array<RedactionSet | undefined>): RedactionSet | undefined {
+  const seen = new Map<string, RedactionForm>();
+  for (const set of sets) {
+    if (!set) continue;
+    for (const form of set.forms) {
+      if (!seen.has(form.literal)) seen.set(form.literal, form);
+    }
+  }
+  if (seen.size === 0) return undefined;
+  const sized = [...seen.values()].map((form) => ({ form, bytes: utf8Length(form.literal) }));
+  sized.sort((a, b) => {
+    if (b.bytes !== a.bytes) return b.bytes - a.bytes;
+    if (a.form.name !== b.form.name) return a.form.name < b.form.name ? -1 : 1;
+    if (a.form.literal === b.form.literal) return 0;
+    return a.form.literal < b.form.literal ? -1 : 1;
+  });
+  const forms = sized.map((entry) => entry.form);
+  let longestFormBytes = 0;
+  for (const entry of sized) longestFormBytes = Math.max(longestFormBytes, entry.bytes);
+  return { forms, longestFormBytes };
+}
+
 /** Replace every literal in `text`. Scans left-to-right: at the earliest match position the
  * longest literal wins (overlapping forms cannot leave a tail of the literal behind). */
 export function redactText(text: string, set?: RedactionSet): string {

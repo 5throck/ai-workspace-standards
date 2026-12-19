@@ -168,9 +168,9 @@ describe("shared-team chatLock serialization (D-S3) — two members' turns never
     mkdirSync(shared.hermesHome, { recursive: true });
     const started = Date.now();
     // A's turn holds the per-tenant chatLock (SLOW ≈ 400ms); B's turn is issued while A runs.
-    const a = runChat(state, shared, "SLOW turn from alice", undefined, undefined, "alice");
+    const a = runChat(state, shared, "SLOW turn from alice", undefined, undefined, "alice", undefined, "session");
     await new Promise((r) => setTimeout(r, 80)); // A has the lock and is mid-turn
-    const b = runChat(state, shared, "turn from bob", undefined, undefined, "bob");
+    const b = runChat(state, shared, "turn from bob", undefined, undefined, "bob", undefined, "session");
     const [resultA, resultB] = await Promise.all([a, b]);
     expect(resultA.exitCode).toBe(0);
     expect(resultB.exitCode).toBe(0);

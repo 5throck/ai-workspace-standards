@@ -160,6 +160,7 @@ const ATTACH_ENV_EXACT = [
 export function attachDockerEnv(
   providerKeyEnv: { name: string; value: string } | undefined,
   base: Record<string, string | undefined> = process.env,
+  storeEnv?: Record<string, string>,
 ): Record<string, string | undefined> {
   const out: Record<string, string | undefined> = {};
   for (const k of ATTACH_ENV_EXACT) {
@@ -170,6 +171,7 @@ export function attachDockerEnv(
     if (v !== undefined && /^DOCKER_/.test(k)) out[k] = v;
   }
   if (providerKeyEnv) out[providerKeyEnv.name] = providerKeyEnv.value;
+  if (storeEnv) Object.assign(out, storeEnv);
   return out;
 }
 

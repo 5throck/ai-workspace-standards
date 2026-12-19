@@ -11,6 +11,7 @@ import { exportTenantLoopRegistry } from "./tenant-loop";
 import type { GatewayState } from "./state";
 import { callerPrincipal, callerPolicyFor, requireTenantAccess, assertProvisioningAllowed, assertTenantCap } from "./access";
 import { effectivePolicyFor, type EffectivePolicy } from "./policy";
+import { clearScrubSnapshotsForTenant } from "./variable-scrub";
 
 /** Addendum 17 Decision 2: attach provisioning — NO scaffold, NO relocate. The existing
  * checkout IS `rec.projectDir`; the gateway creates only its own artifacts (the per-session
@@ -522,6 +523,8 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
     }
     state.turns.deleteTenant(tenantId);
     state.variables.purgeTenant(tenantId, actor);
+    clearScrubSnapshotsForTenant(state.scrubSnapshots, tenantId);
+    state.chatPending.delete(tenantId);
     state.registry.delete(tenantId);
     state.chatLocks.delete(tenantId);
     state.activeProcs.delete(tenantId);
@@ -565,6 +568,8 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
   }
   state.turns.deleteTenant(tenantId);
   state.variables.purgeTenant(tenantId, actor);
+  clearScrubSnapshotsForTenant(state.scrubSnapshots, tenantId);
+  state.chatPending.delete(tenantId);
   state.registry.delete(tenantId);
   state.chatLocks.delete(tenantId);
   state.activeProcs.delete(tenantId);

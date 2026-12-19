@@ -282,8 +282,8 @@ describe("registry migration v6 — schema only, dormant behind off", () => {
         db.close();
       }
 
-      // Stage 3 wires CO_WORKSPACE_VARIABLES into config/server (store enabled; inject refused
-      // by boot-check until stage 4). Data operations on the tenant registry still work.
+      // Stage 4 wires CO_WORKSPACE_VARIABLES=inject into config/server (both store and inject
+      // are accepted by boot when a usable ring is configured; without one inject refuses).
       const configText = readFileSync(join(import.meta.dir, "../../services/co-workspace/src/config.ts"), "utf8");
       expect(configText).toContain("CO_WORKSPACE_VARIABLES");
       const base = {
@@ -292,10 +292,10 @@ describe("registry migration v6 — schema only, dormant behind off", () => {
         env: {} as Record<string, string | undefined>,
         exists: () => true,
       };
-      const refused = validateBootRequirements({ ...base, env: { CO_WORKSPACE_VARIABLES: "inject" } });
-      expect(refused.ok).toBe(false);
-      if (!refused.ok) {
-        expect(refused.reasons.some((r) => r.includes("CO_WORKSPACE_VARIABLES"))).toBe(true);
+      const noRing = validateBootRequirements({ ...base, env: { CO_WORKSPACE_VARIABLES: "inject" } });
+      expect(noRing.ok).toBe(false);
+      if (!noRing.ok) {
+        expect(noRing.reasons.some((r) => r.includes("CO_WORKSPACE_VARIABLES=inject requires a usable variable keyring"))).toBe(true);
       }
       expect(validateBootRequirements({ ...base, env: { CO_WORKSPACE_VARIABLES: "off" } }).ok).toBe(true);
     } finally {
