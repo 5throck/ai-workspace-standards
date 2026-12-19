@@ -365,7 +365,7 @@ describe("(e) the admin panel moved out of index.html", () => {
   });
 
   test("admin.html carries every nav route and the shared container", () => {
-    for (const route of ["dashboard", "users", "groups", "tenants", "policies", "tenant-loop", "audit", "system"]) {
+    for (const route of ["dashboard", "users", "groups", "tenants", "policies", "variables", "tenant-loop", "audit", "system"]) {
       expect(adminPage, route).toContain(`href="#/${route}"`);
     }
     expect(adminPage).toContain('id="view"');

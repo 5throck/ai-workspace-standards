@@ -90,6 +90,25 @@ export class AuditLog {
     return { entries, total };
   }
 
+  /**
+   * Every audit row for one target in chronological order (oldest first), optionally
+   * filtered by an action prefix. Used for metadata-only variable history timelines.
+   */
+  entriesForTarget(target: string, actionPrefix?: string, limit = 500): AuditEntry[] {
+    const bounded = Math.min(Math.max(1, Math.floor(limit)), 5000);
+    if (actionPrefix) {
+      const escaped = actionPrefix.replace(/[\\%_]/g, (c) => `\\${c}`);
+      return this.db
+        .query(
+          "SELECT at, actor, action, target, detail FROM audit WHERE target = ? AND action LIKE ? ESCAPE '\\' ORDER BY id ASC LIMIT ?",
+        )
+        .all(target, `${escaped}%`, bounded) as AuditEntry[];
+    }
+    return this.db
+      .query("SELECT at, actor, action, target, detail FROM audit WHERE target = ? ORDER BY id ASC LIMIT ?")
+      .all(target, bounded) as AuditEntry[];
+  }
+
   /** Graceful shutdown (2026-10-03 review H3): checkpoint WAL before process exit. */
   close(): void {
     this.db.close();
