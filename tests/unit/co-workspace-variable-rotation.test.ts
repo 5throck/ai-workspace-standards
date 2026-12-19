@@ -479,12 +479,14 @@ describe("stage 6A KEK rewrap", () => {
       const admin = addUser(state, "root-admin", "admin", "admin-password-1");
       const alice = addUser(state, "alice");
 
+      // Central admin gate before route resolution: a bearer-only call has no admin
+      // browser session and is 401 sign-in required.
       const noSession = await send(state, "/admin/variables/rewrap", {
         method: "POST",
         bearer: "bearer-test-key",
       });
-      expect(noSession.status).toBe(403);
-      expect((await noSession.json()).code).toBe("session_required");
+      expect(noSession.status).toBe(401);
+      expect((await noSession.json()).error).toBe("sign-in required");
       const nonAdmin = await send(state, "/admin/variables/rewrap", { method: "POST", token: alice.token });
       expect(nonAdmin.status).toBe(403);
       const noCsrf = await send(state, "/admin/variables/rewrap", {
@@ -766,13 +768,15 @@ describe("stage 6A purge-sealed", () => {
         auth_failed: { "2": 1 },
       });
 
+      // Central admin gate before route resolution: a bearer-only call has no admin
+      // browser session and is 401 sign-in required.
       const noSession = await send(state, "/admin/variables/purge-sealed", {
         method: "POST",
         bearer: "bearer-test-key",
         csrf: true,
       });
-      expect(noSession.status).toBe(403);
-      expect((await noSession.json()).code).toBe("session_required");
+      expect(noSession.status).toBe(401);
+      expect((await noSession.json()).error).toBe("sign-in required");
       const nonAdmin = await send(state, "/admin/variables/purge-sealed", {
         method: "POST",
         token: alice.token,
