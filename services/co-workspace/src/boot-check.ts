@@ -165,10 +165,10 @@ export function validateBootRequirements(input: BootCheckInput): BootCheckResult
     variablesFlag === undefined || variablesFlag === "" ? "off"
     : variablesFlag === "store" || variablesFlag === "inject" ? variablesFlag
     : "off";
-  if (hasRaw(variablesFlag) && variablesFlag !== "off" && variablesFlag !== "store") {
-    // Stage 3 enables store; inject is stage 4 and any other value stays refused.
+  if (hasRaw(variablesFlag) && variablesFlag !== "off" && variablesFlag !== "store" && variablesFlag !== "inject") {
+    // Stage 4 enables inject; any other value stays refused.
     reasons.push(
-      `[co-workspace] CO_WORKSPACE_VARIABLES accepts "off" or "store" in this release — refusing to boot.`,
+      `[co-workspace] CO_WORKSPACE_VARIABLES accepts "off", "store" or "inject" — refusing to boot.`,
     );
   }
 
@@ -297,9 +297,9 @@ export function validateBootRequirements(input: BootCheckInput): BootCheckResult
     }
   }
 
-  if (variablesMode === "store" && !ringSource.ok) {
+  if ((variablesMode === "store" || variablesMode === "inject") && !ringSource.ok) {
     reasons.push(
-      `[co-workspace] CO_WORKSPACE_VARIABLES=store requires a usable variable keyring: ` +
+      `[co-workspace] CO_WORKSPACE_VARIABLES=${variablesMode} requires a usable variable keyring: ` +
         `provide a readable CO_WORKSPACE_VARS_KEYRING_FILE (default ${DEFAULT_KEYRING_FILE}) or CO_WORKSPACE_VARS_KEYRING — refusing to boot.`,
     );
   }

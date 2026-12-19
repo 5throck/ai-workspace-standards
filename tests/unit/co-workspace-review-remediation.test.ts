@@ -204,7 +204,7 @@ describe("delete-vs-queued-turn abort (2026-10-03 review M10)", () => {
         outputTokens: 0,
       } as TenantRecord;
       // No registry row on purpose: the queued task must abort against the deleted tenant.
-      const result = await runChat(state, rec, "hello");
+      const result = await runChat(state, rec, "hello", undefined, undefined, undefined, undefined, "none");
       expect(result.exitCode).toBeNull();
       expect(result.stderrTail).toContain("tenant deleted");
       expect(state.turns.list(rec.tenantId)).toEqual([]);

@@ -32,6 +32,8 @@ export interface AntigravitySpawnOptions {
   onSpawn?: (proc: { kill: (code?: number) => void }) => void;
   /** Per-turn secret literal set (design 2026-12-19 §3 item 10). */
   redaction?: RedactionSet;
+  /** Store-injected variables (design 2026-12-19 §3 items 4-5): env only (process mode). */
+  storeEnv?: Record<string, string>;
 }
 
 /** Process-mode child env: always built through the ambient allowlist (gateway secrets
@@ -40,7 +42,9 @@ export function agyProcessEnv(
   o: AntigravitySpawnOptions,
   base: Record<string, string | undefined> = process.env,
 ): Record<string, string | undefined> {
-  return allowlistedEnv(o.env ?? base);
+  const env = allowlistedEnv(o.env ?? base);
+  if (o.storeEnv) Object.assign(env, o.storeEnv);
+  return env;
 }
 
 export function agyArgs(o: AntigravitySpawnOptions): string[] {

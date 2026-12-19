@@ -142,8 +142,8 @@ export interface GatewayConfig {
   /** Host-side path of `workspaceDir` — attach ticket-queue bind sources must resolve on the
    * HOST when the gateway itself runs inside a container (same pattern as `dataDirHost`). */
   workspaceDirHost?: string;
-  /** Variable store flag (design 2026-12-19 §8): off | store | inject. Stage 3 enables store;
-   * inject is parsed here but boot-check refuses it until stage 4. */
+  /** Variable store flag (design 2026-12-19 §8): off | store | inject. `store` enables the
+   * API/UI and records the names turns would inject; `inject` (stage 4) enables delivery. */
   variablesMode: "off" | "store" | "inject";
   /** Master-key ring file path (default /run/secrets/co_workspace_keyring). */
   variablesKeyringFile: string;

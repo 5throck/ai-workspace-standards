@@ -4,7 +4,7 @@ import { modelsPayload } from "../openai";
 import { genId } from "../util";
 import { HttpError, jsonResponse, readJsonBody } from "../http";
 import { variantStatus } from "../pages";
-import { callerPrincipal, callerPolicyFor, isPasswordSetAdmin, requireTenantAccess, assertPrincipalQuota, assertQuota, assertProvisioningAllowed, assertTenantCap, captureStreamAuth, buildStreamGuard } from "../access";
+import { callerPrincipal, callerPolicyFor, isPasswordSetAdmin, requireTenantAccess, resolveCallerKind, assertPrincipalQuota, assertQuota, assertProvisioningAllowed, assertTenantCap, captureStreamAuth, buildStreamGuard } from "../access";
 import { isTerminal } from "../runs";
 import { effectivePolicyFor } from "../policy";
 import { getOrStartTenant, sanitizeProjectName, tenantKeyFor, startProvisioning, deleteTenantData } from "../lifecycle";
@@ -284,7 +284,15 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
     // Round-3 shared teams (D-S4): the turn is attributed to the calling principal.
     const streamGuard = buildStreamGuard(state, streamAuth, rec.tenantId);
     if (streamGuard === null) throw new HttpError(401, "sign-in required"); // revoked before the stream opened
-    return nativeChatResponse(state, rec, message, callerPrincipal(state, req) ?? "anonymous", undefined, streamGuard);
+    return nativeChatResponse(
+      state,
+      rec,
+      message,
+      callerPrincipal(state, req) ?? "anonymous",
+      undefined,
+      resolveCallerKind(state, req, rec),
+      streamGuard,
+    );
   }
 
   // ── Stage 2 run-scoped cancel (design §"Concurrent creation and stream ownership") ──
