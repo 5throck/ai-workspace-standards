@@ -363,7 +363,7 @@ describe("attacks through the socket", () => {
       const dup = `POST ${target} HTTP/1.1\r\nHost: x\r\nContent-Length: ${Buffer.byteLength(body)}\r\nContent-Length: 0\r\n\r\n${body}`;
       expect(statusOf(await exchange(e.broker.port, dup))).toBe(400);
       const c = await connect(e.broker.port);
-      c.write(`POST ${target} HTTP/1.1\r\nHost: x\r\nContent-Length: ${65 * 1024}\r\n\r\n`);
+      c.write(`POST ${target} HTTP/1.1\r\nHost: x\r\nContent-Length: ${128 * 1024 + 1}\r\n\r\n`);
       await c.closed;
       expect(statusOf(c.received().toString("latin1"))).toBe(413);
       const pct = await exchange(e.broker.port, req("POST", `/v1.56/containers/co-workspace-turn-a%2F..-12345678/kill`, { "Content-Length": "0" }));

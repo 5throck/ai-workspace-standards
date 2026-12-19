@@ -25,7 +25,7 @@ document says so and gives the manual procedure.
 | Team files | `<data>/storage/<principal>/<folder>/project` and `.../hermes-home` |
 | Verification-mail outbox | `<data>/mail-outbox/` |
 | Turn-config overlay | `<data>/turn-config.json` (mode `0600`, holds a plaintext provider key) |
-| Variable-store master-key ring | `CO_WORKSPACE_VARS_KEYRING_FILE` (default container path `/run/secrets/co_workspace_keyring`) — stage 1 boot checks require it to live outside the data dir, mode `0600`, owned by the gateway uid; stage 3+ loads the ring (not active in this release, not mounted yet); never copied by `bun run backup` |
+| Variable-store master-key ring | `CO_WORKSPACE_VARS_KEYRING_FILE` (default container path `/run/secrets/co_workspace_keyring`) — boot checks require it to live outside the data dir, mode `0600`, owned by the gateway uid; store/inject modes load and validate the ring; never copied by `bun run backup` |
 | Gateway container | compose service `co-workspace` |
 | Isolation broker container | compose service `docker-broker` (only with the isolation overlay) |
 | Default URL | `http://127.0.0.1:9030` (compose publish binding `CO_WORKSPACE_PUBLISH`) |
@@ -93,8 +93,16 @@ is printed as a `[co-workspace] ...` line:
   check the `docker-broker` container and `DOCKER_HOST`;
 - a store migration failed, or a store is newer than this binary (section 7);
 - an invalid `CO_WORKSPACE_ISOLATION` (only `process` or `docker` are accepted) or an
-  unsupported `CO_WORKSPACE_VARIABLES` value (fixed at `off` in this release; messages name
-  the variable only and never echo the value);
+  unsupported `CO_WORKSPACE_VARIABLES` value (accepts `off`, `store` or `inject`; messages
+  name the variable only and never echo the value);
+- a variable-store configuration failure: `CO_WORKSPACE_VARIABLES=store` or `inject`
+  without a readable
+  `CO_WORKSPACE_VARS_KEYRING_FILE` (or env fallback); an invalid ring line/format, a key
+  line not canonical base64 decoding to exactly 32 bytes, a duplicate version/install/active
+  line, a missing `active=` or active version absent from the ring, or the active version's
+  key-check (KCV) mismatch; a ring path under the data dir; a process-isolation boot with a
+  ring without `CO_WORKSPACE_VARS_PROCESS_ACK=1`, or with it while any secret row exists
+  (including sealed rows — boot once under Docker isolation and delete/purge them first);
 - missing mode requirements: `CO_WORKSPACE_ISOLATION=docker` without
   `CO_WORKSPACE_DATA_DIR_HOST`, or volume mode (`CO_WORKSPACE_DATA_VOLUME`) without
   `CO_WORKSPACE_ISOLATION=docker` or without `CO_WORKSPACE_BROKER_TOKEN`;
@@ -114,9 +122,11 @@ is printed as a `[co-workspace] ...` line:
   `CO_WORKSPACE_VARS_KEYRING_FILE` or `<data>/turn-config.json` is group/world accessible
   (mode must be `0600`) or not owned by the gateway uid (missing files are skipped), or
   `CO_WORKSPACE_VARS_KEYRING_FILE` resolves inside `CO_WORKSPACE_DATA_DIR` (the ring must
-  stay outside the data dir and backups). Those file-path/permission/placement checks are
-  active in stage 1; errors name variables/files only, never contents or values. Ring
-  loading/content and key-check validation land with stage 3.
+  stay outside the data dir and backups). Errors name variables/files only, never contents
+  or values. A non-active ring version that fails its KCV does not refuse boot; it only
+  warns and seals rows under that version (`GET /admin/variables/status` reports counts).
+  A ring install-id mismatch seals every row and boots with a warning (writes refuse).
+  `CO_WORKSPACE_VARS_KEYRING` env fallback logs a warning when used.
 
 ---
 
@@ -138,6 +148,7 @@ anyone signs in. It returns JSON with no secrets:
 | `loginRequired` | the web app demands a session |
 | `isolation` | `process` or `docker` |
 | `runtime` | `hermes`, `antigravity`, `claude`, or `codex` |
+| `variables` | `ok`, `degraded` (a scrub-sealed team) or `sealed` (sealed variable rows); never counts or tenant ids |
 | `variants` | resolved variant catalog |
 | `templateVersion` | pinned template version, or `head` |
 | `webBuild` | newest static-asset mtime (the open tab uses it to notice a redeploy) |
@@ -160,16 +171,49 @@ logs (section 6) before restarting.
 | `services/co-workspace/src/**` or `web/**` | `./rebuild.sh` |
 | The Hermes checkout (`~/.hermes/hermes-agent`) | `./rebuild.sh --runtime` |
 | `Dockerfile`, `package.json`, `bun.lock`, compose files | `./rebuild.sh` |
+| `HERMES_TAG` in `docker/.env` | `./rebuild.sh --runtime` (or `./rebuild.sh` when no runtime image is used) |
 | Only `.env` values | `docker compose up -d` (recreates containers, no build) |
 
 ```sh
 cd services/co-workspace/docker
-./rebuild.sh            # build the gateway image, recreate containers
-./rebuild.sh --runtime  # also rebuild the per-turn runtime image from the Hermes checkout
+chmod 600 .env           # rebuild.sh refuses a group/world-accessible .env
+./rebuild.sh            # build the gateway image, run the SQLite gate, recreate containers
+./rebuild.sh --runtime  # also build and gate the per-turn runtime image from the Hermes checkout
 ```
 
 `rebuild.sh` preserves your `COMPOSE_FILE` layering from `.env` and always calls plain
 `docker compose`. It does not pull templates and does not touch the data dir.
+
+Stage-4C ordering (design 2026-12-19 §3 item 10, §6):
+
+1. **Host preflight:** `docker/.env` must exist and be owner-only (mode `0600`); group or
+   world permission bits make the script exit nonzero before any Docker command. `HERMES_TAG`
+   must be present in `.env` (or the environment) and must not be unset/empty or `latest`.
+2. **Gateway build:** `docker compose build` builds the gateway image and the broker when the
+   isolation layer is active. The Dockerfile has no default `HERMES_TAG`; an unset/empty or
+   `latest` value fails the build (compose interpolation requires it too).
+3. **Runtime build (`--runtime`):** `build-runtime-image.sh` rebuilds the runtime image
+   from the Hermes checkout on top of the gateway image under a local candidate tag derived
+   from `CO_WORKSPACE_RUNTIME_IMAGE` (for example `co-workspace-runtime:gate-candidate-<pid>`).
+   The published runtime tag is not moved yet.
+4. **In-image SQLite version gate:** before any `docker compose up -d`, the script runs
+   `bun src/sqlite-version-gate.ts <HERMES_TAG>` inside the built gateway image (honoring
+   `CO_WORKSPACE_GATEWAY_IMAGE` from the environment or `.env`, default
+   `co-workspace-gateway:latest`) and, with `--runtime`, inside the runtime candidate image
+   (never the published tag). The gate records the pinned tag, the gateway Bun
+   `sqlite_version()`, the Hermes Python runtime `sqlite3.sqlite_version` and the resolved
+   Python interpreter path, creates a Hermes-like `state.db` with the image's Python
+   (content rows plus external-content, default-content and contentless FTS5 tables), runs
+   the gateway Hermes scrub, and asserts zero FTS5 `MATCH` hits and no raw sentinel bytes in
+   `state.db`/`-wal`/`-shm` (free pages included). Only after the runtime candidate gate
+   passes does `rebuild.sh` retag the candidate to `CO_WORKSPACE_RUNTIME_IMAGE` (and
+   best-effort remove the candidate tag), so the order is build → gate → tag → up.
+5. **Deploy:** only after all gates pass does `docker compose up -d --remove-orphans` run. A
+   failing build or gate exits nonzero and leaves the running containers unchanged. On a
+   runtime gate failure the published runtime tag (`CO_WORKSPACE_RUNTIME_IMAGE`) is also
+   unchanged; the candidate is discarded best-effort. The gateway compose build still tags
+   the gateway image before its gate, but running containers are not recreated and isolated
+   turns keep using the existing runtime image.
 
 For an inner loop without image builds, layer `docker-compose.dev.yml`
 (`COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml`). It bind-mounts `src/` and
@@ -182,17 +226,26 @@ tags each line too):
 
 | Class | What changes this way | How to apply |
 |---|---|---|
-| Hot reload | Key-file entries (`CO_WORKSPACE_API_KEYS_FILE` content); `turn-config.json` fields via the admin API; encrypted store variables (future stages, next turn) | `POST /admin/reload`, `PUT /admin/turn-config`, or the next turn |
+| Hot reload | Key-file entries (`CO_WORKSPACE_API_KEYS_FILE` content); `turn-config.json` fields via the admin API; store variables are saved immediately and apply at the next turn under `CO_WORKSPACE_VARIABLES=inject` (`store` records would-inject names only) | `POST /admin/reload`, `PUT /admin/turn-config`, the variables API |
 | Restart | Master-key ring file content (`CO_WORKSPACE_VARS_KEYRING_FILE`) | `docker compose restart` (stop/start the gateway process; no rebuild) |
 | Recreate | Every `docker/.env` value: `CO_WORKSPACE_DATA_DIR_HOST`, `CO_WORKSPACE_ISOLATION`, `CO_WORKSPACE_VARIABLES`, `CO_WORKSPACE_LLM_API_KEY`, `CO_WORKSPACE_LLM_PROVIDER`, `CO_WORKSPACE_LLM_BASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `CO_WORKSPACE_API_KEYS`, `CO_WORKSPACE_API_KEYS_FILE_HOST`, `CO_WORKSPACE_BROKER_TOKEN`, `CO_WORKSPACE_ATTACH_LLM_API_KEYS`, `CO_WORKSPACE_ATTACH_HUB_MAX_SESSIONS`, `CO_WORKSPACE_VARS_PROCESS_ACK`, `CO_WORKSPACE_VARS_KEYRING_FILE`, `CO_WORKSPACE_VARS_KEYRING`, quotas/budgets/session knobs, `COMPOSE_FILE`, `HERMES_BIN`, `HERMES_INFERENCE_*`, `CO_WORKSPACE_RUNTIME_IMAGE`, `CO_WORKSPACE_CONTAINER_*`, and the remaining `CO_WORKSPACE_*` variables | `docker compose up -d` (recreates containers, no build) |
-| Rebuild | `HERMES_TAG` (container image tag suffix or `tag@sha256:digest`; never implicit `latest`) and Dockerfile/code changes | `./rebuild.sh --runtime` — in this release the script builds the images and then recreates containers; stage 4 will reorder it to run the SQLite version gate after both builds and before any container is recreated |
+| Rebuild | `HERMES_TAG` (container image tag suffix or `tag@sha256:digest`; required, never unset or implicit `latest`) and Dockerfile/code changes | `./rebuild.sh --runtime` — builds the gateway image, builds the runtime image when `--runtime` is passed, runs the in-image SQLite version gate inside the built images, and recreates containers only after the gate passes; an unset/empty or `latest` `HERMES_TAG` fails the build |
 
-The variable-store flag `CO_WORKSPACE_VARIABLES` is fixed at `off` in this release, so
-changing it to another value refuses boot; the `store`/`inject` modes, ring loading, the
-`CO_WORKSPACE_VARS_KEYRING` env-fallback warning and `CO_WORKSPACE_VARS_PROCESS_ACK` are
-stages 3+ and are not active now. The ring file PATH is Recreate; changing the file
-CONTENT is Restart. Stage 1 boot checks do enforce the ring file's path/placement and
-permissions (outside the data dir, mode `0600`, gateway-owned).
+Stage 3 enables `CO_WORKSPACE_VARIABLES=store` and stage 4A enables `inject`: the gateway
+loads and validates the master-key ring at boot, enables the session-only variables API,
+and encrypts values in `registry.db`. Under `inject`, the effective set resolves at turn
+start inside the team chat lock and reaches only the child env (Docker: bare `-e NAME` from
+the CLI env; process: plain values only with `CO_WORKSPACE_VARS_PROCESS_ACK=1`; attach
+tenants: plain values only; volume-mode secret turns refuse `409
+secrets_require_scrub_access` until broker scrub access exists). Docker injecting turns
+require a fresh matching `GET /coworkspace/limits` answer (`503 broker_policy_mismatch`
+otherwise) and the 32 KiB store / 64 KiB `Env` budgets (`409 variables_too_large`).
+`CO_WORKSPACE_VARS_KEYRING` env fallback logs a boot warning;
+`CO_WORKSPACE_VARS_PROCESS_ACK=1` is required for a ring-backed process-isolation boot and
+refuses while any secret row exists. The ring file PATH is Recreate; changing the file
+CONTENT is Restart. Boot checks enforce the ring file's path/placement and permissions
+(outside the data dir, mode `0600`, gateway-owned) plus ring content/KCV validation (see
+Boot refusals).
 
 ### 4.2 Upgrade a deployment
 
@@ -206,7 +259,10 @@ permissions (outside the data dir, mode `0600`, gateway-owned).
    and prunes under the retention policy without stopping the gateway. If you need a
    quiescent copy of everything (or use a named volume), follow the stop/copy procedure in
    [`backup-restore.md`](backup-restore.md) §2.3 instead.
-3. Update the checkout, then rebuild:
+3. Update the checkout, then rebuild (the build requires a pinned `HERMES_TAG` in
+   `docker/.env`; `rebuild.sh` checks `.env` mode `0600`, builds the images, runs the
+   in-image SQLite version gate, and recreates containers only if the gate passes — a
+   failing gate leaves the running containers unchanged):
    ```sh
    git -C <workspace checkout> fetch origin
    git -C <workspace checkout> checkout <target tag or commit>
@@ -253,7 +309,7 @@ that branch is lost with it. Export or push the project first if that matters.
 Two independent things can need a rollback: the gateway code and the stores. Decide which
 one moved.
 
-### Upgrade notice / pre-upgrade checks (stage 1 hardening)
+### Upgrade notice / pre-upgrade checks
 
 Before upgrading an existing deployment, expect boot to refuse configurations that used
 to start (messages name variables/files only, never values or contents):
@@ -262,9 +318,12 @@ to start (messages name variables/files only, never values or contents):
 - `CO_WORKSPACE_API_KEYS_FILE`, `CO_WORKSPACE_VARS_KEYRING_FILE` or
   `<data>/turn-config.json` that is group/world-accessible (must be mode `0600`) or not
   owned by the gateway uid; a ring path equal to or under `CO_WORKSPACE_DATA_DIR`;
-- an invalid mode (`CO_WORKSPACE_ISOLATION`, `CO_WORKSPACE_VARIABLES` fixed at `off`),
-  invalid numeric caps, an unsafe `CO_WORKSPACE_LLM_PROVIDER` token, or an oversized
-  provider key / `CO_WORKSPACE_ATTACH_LLM_API_KEYS` entry (>4 KiB UTF-8).
+- an invalid mode (`CO_WORKSPACE_ISOLATION`, unsupported `CO_WORKSPACE_VARIABLES` value),
+  a ring that is unreadable/invalid without `store`/`inject`, an
+  active KCV mismatch, a process-isolation boot with a ring missing
+  `CO_WORKSPACE_VARS_PROCESS_ACK=1` or with secret rows, invalid numeric caps, an unsafe
+  `CO_WORKSPACE_LLM_PROVIDER` token, or an oversized provider key /
+  `CO_WORKSPACE_ATTACH_LLM_API_KEYS` entry (>4 KiB UTF-8).
 
 One-line pre-upgrade checks (run from `services/co-workspace/docker`, using the real host
 paths for the key file, ring file and data dir):
@@ -275,9 +334,10 @@ grep -nE '^CO_WORKSPACE_LLM_BASE_URL=' .env | grep -vE '=https://[^[:space:]]+$'
 ```
 
 Files on Linux host bind mounts may need `chown 10000:10000` (the gateway uid; macOS
-Docker Desktop maps ownership). For stage 3+ ring loading through Docker secrets:
-Docker secrets mount files root-owned `0444` by default, so the compose `secrets:` entry
-must set `uid: "10000"`, `gid: "10000"` and `mode: 0600` to satisfy the ring file check.
+Docker Desktop maps ownership). For ring loading through Docker secrets:
+Docker secrets mount files root-owned `0444` by default, so a compose `secrets:` entry
+(not present in the shipped compose files yet) must set `uid: "10000"`, `gid: "10000"` and
+`mode: 0600` to satisfy the ring file check; see §6.7 for a wiring snippet.
 
 ### 5.1 Code rollback
 
@@ -333,7 +393,13 @@ curl -X PUT http://127.0.0.1:9030/admin/turn-config \
 ```
 
 The change applies to new turns immediately and is persisted to `<data>/turn-config.json`
-(mode `0600`). `GET /admin/turn-config` returns a masked key. Each team's
+(mode `0600`). With an active usable ring under Docker isolation, `PUT /admin/turn-config`
+writes the `apiKey` to the reserved platform-managed secret `CO_WORKSPACE_LLM_API_KEY` in
+the encrypted store, verifies a decrypt read-back, and keeps only non-secret overlay fields
+in `turn-config.json`; an install-mismatched/sealed store returns `503 variables_sealed`
+without writing the plaintext key to the file. Without a ring (or under process isolation)
+the legacy file behavior above applies. `GET /admin/turn-config` returns a masked key from
+the live config (loaded from the managed secret at boot). Each team's
 `hermes-home/config.yaml` keeps the previously stamped key until that team's next turn
 re-stamps it, so a team that never chats again keeps the old key on disk.
 
@@ -414,25 +480,316 @@ admin action or credential change.
 
 ### 6.6 Secrets that sit on disk
 
-- `<data>/turn-config.json` carries the provider key in plaintext at mode `0600`. Preserve
-  the mode when you copy or back up the data dir.
+> **WARNING — verify the ring before `POST /admin/variables/purge-sealed`:** purge-sealed
+> destroys rows under a ring version whose KCV fails (the ring reports `failedVersions` /
+> a mismatched KCV, or a wrong ring was supplied after restore). If the ring/key is wrong,
+> those rows may still be recoverable with the correct ring — purge deletes them
+> permanently. Restore/verify the correct keyring first; purge only after confirming the
+> keys cannot be recovered.
+
+- `<data>/turn-config.json` carries the provider key in plaintext at mode `0600` unless
+  the optional managed migration has moved it to the encrypted store (or a ring-backed
+  `PUT /admin/turn-config` wrote it there). Rewriting the file during migration overwrites
+  it atomically (`0600`) without a secure erase of the old blocks (low residual on
+  filesystems that do not zero overwritten blocks; preserve the mode and treat old data-dir
+  copies/backups as secret). On an install-mismatch `purge-sealed`, the managed provider-key
+  row is deleted with all rows — re-enter the provider key (for example `PUT
+  /admin/turn-config`) after the purge adopts the new ring. Preserve the mode when you copy
+  or back up the data dir. Optional one-shot migrations run at boot only with an active,
+  usable ring under Docker isolation (skipped while the ring is absent,
+  sealed/install-mismatched, process-exposed, or isolation is `process`): `turn-config.json`
+  `apiKey` -> platform-managed secret `CO_WORKSPACE_LLM_API_KEY` (file left with
+  non-secret fields, audit `variable.migrate.provider_key` target `platform:`), and each
+  tenant record `attachProviderKey` -> team-managed secret `CO_WORKSPACE_ATTACH_LLM_API_KEY`
+  (old field cleared after verified read-back, audit `variable.migrate.attach_key` target
+  `team:<id>`). New attach sessions created under a usable ring write the allocated pool
+  key straight into the team-managed secret (audit `variable.migrate.attach_key`) and keep
+  no plaintext in the registry row. Both migrations are idempotent/resumable, audited once
+  on completion, and never put the key value in audits or logs; managed rows are reserved
+  (`CO_WORKSPACE_*`), secret kind with `inject_for=[]` (never delivered through store
+  injection), and return metadata plus size bucket only through team/admin APIs. After
+  migration, attach turns, pool allocation, provisioning and detach's masked release audit
+  resolve the team secret, and detach's `variable.purge` removes it. Attach turns,
+  provisioning, seeding and pool allocation fail closed with `503 variables_sealed` when the
+  team-managed row exists but is sealed (never falling back to the deployment key); detach
+  still removes the row and audits `attach.providerKey.unresolved`.
 - Each team's `hermes-home/config.yaml` carries the provider key in plaintext by design
   (ADR-0092 Addendum 9). Under docker isolation the team can read it; a prompt-injected
   turn could exfiltrate it because egress is open. Use a dedicated low-limit key and
   rotate it on suspicion.
-- Attached teams additionally store their per-session provider key in the registry row.
-  Backups therefore contain credentials. Treat a backup as a secret.
-- Stage 1 hardening in this release covers the fixed-off `CO_WORKSPACE_VARIABLES` flag and
-  the ring file PATH/placement/permission boot checks (`CO_WORKSPACE_VARS_KEYRING_FILE`
-  must live outside the data dir, mode `0600`, owned by the gateway uid). Ring-backed store
-  behavior — loading the ring, the `CO_WORKSPACE_VARS_KEYRING` env-fallback warning, process
-  acknowledgement (`CO_WORKSPACE_VARS_PROCESS_ACK`), and the `store`/`inject` modes — is
-  stages 3+ and is not active in this release (flag fixed `off`). When enabled, encrypted
-  variable-store secrets will exist only under Docker isolation; process isolation will
-  refuse secret writes (plain variables require `CO_WORKSPACE_VARS_PROCESS_ACK=1`).
-  Volume-mode secret injection is a new policy pending owner confirmation and is not
-  enabled. The master-key ring lives outside the data dir and backups; losing it makes
-  stored values unrecoverable by design.
+- Attached teams store their per-session provider key in the registry row under legacy/no
+  ring, or in the team-managed encrypted secret under a usable ring. Backups therefore
+  contain credentials. Treat a backup as a secret.
+- Stage 3 enables the encrypted variable store (`CO_WORKSPACE_VARIABLES=store`). The
+  ring file path/placement/permissions are checked at boot, and the ring content is
+  validated (install id, 32-byte KEKs, active version, KCV). Values are encrypted with a
+  per-row DEK wrapped under the active KEK; variable rows, history and wrapped DEKs live
+  in `registry.db`. Secret values are never returned by any endpoint or audit row.
+  Secret writes are refused under process isolation (`409 secrets_require_docker`), and
+  attach tenants accept plain variables only (`409 secrets_unsupported_for_attach`).
+  Process-isolation boots with a ring require `CO_WORKSPACE_VARS_PROCESS_ACK=1` and refuse
+  while secret rows exist; exposed KEK versions require rotation (`409
+  kek_rotation_required` on Docker secret writes). Missing/failed non-active ring versions
+  seal only their rows; an install-id mismatch seals every row. The master-key ring lives
+  outside the data dir and backups; losing it makes stored values unrecoverable by design.
+  Turn injection is active in stage 4A (`CO_WORKSPACE_VARIABLES=inject`, policies above),
+  and stage 4B adds transcript scrub/purge: secret turns write a `variable_scrub_pending`
+  marker before the child starts and scrub the runtime home after the child exits under
+  the team lock; failed scrubs seal the team (`503 variables_scrub_failed` on injecting
+  turns, retry before the next injecting turn or at boot, turns injecting nothing still
+  run). `POST /admin/variables/transcript-purge?tenant=` (password-set admin with
+  `x-admin-password`, CSRF, 3 per principal per 10 minutes) destroys a scrub-sealed team's
+  runtime session stores, clears its markers unless a deletion fails (retryable), and
+  audits `variables.transcript_purge` intent before deleting, then `.done`/`.failed`.
+  `GET /admin/variables/status` lists scrub-sealed teams and `/health` reports `variables`
+  as `ok`/`degraded`/`sealed` with no counts or tenant ids. Stage 4C pins the Hermes base
+  through the required `HERMES_TAG` build argument (unset/empty or `latest` fails the
+  build), runs the in-image SQLite version gate inside the built gateway and runtime
+  images (records the tag, Bun `sqlite_version()` and Hermes Python
+  `sqlite3.sqlite_version`, and passes the Hermes scrub self-test), and orders
+  `rebuild.sh` so the gate runs after both builds and before any container is recreated.
+  Stage 6 adds KEK rotation and recovery: append a new `<version>:<base64 32-byte key>`
+  line, set `active=<new version>` and restart; then as a password-set admin call
+  `POST /admin/variables/rewrap` (with `x-admin-password` and CSRF) to rewrap DEKs of live
+  rows and history under non-active versions (`wrapped_dek`, `wrap_nonce`, `kek_version`
+  only; ciphertext, nonces and row `version` unchanged; CAS per row so a concurrent
+  replace wins; idempotent/resumable, returns `activeVersion`, `rewrapped`,
+  `remainingByVersion`, audits `variables.rewrap.start`/`.finish`). Remove the old ring
+  version once its remaining count is 0; rows under a missing/failed old key stay sealed
+  and counted until restored or purged. `GET /admin/variables/status` splits sealed rows
+  into `missing_version` and `auth_failed` (failed GCM on decrypt, audited
+  `variable.decrypt.failed`), and a restore without the matching ring boots with rows
+  sealed (`503 variables_sealed` only on turns that would inject; other teams keep
+  running). `POST /admin/variables/purge-sealed` (password-set admin +
+  `x-admin-password` + CSRF) deletes sealed rows/history, audits `variables.purge_sealed`
+  (`count=<n> history=<n> adopted=<true|false>`), preserves healthy rows, and on an install
+  mismatch deletes all rows, adopts the ring install id, resets `process_exposed_versions`
+  and replaces KCV rows. Verify the ring before purging: rows under a version whose KCV
+  fails are destroyed even though a corrected ring could have recovered them; after an
+  install-mismatch purge the managed provider-key row is gone, so re-enter the key.
+  Stage 7 adds personal scope: each signed-in principal manages their own rows through
+  session-only `/me/variables*` endpoints (self-only; admins manage only their own there),
+  precedence platform → team → personal with personal applied only for the turn's
+  `actingPrincipal`, and secrets still Docker-only (`409 secrets_require_docker` under
+  process isolation). Personal variables apply only to your turns, and the agent can write
+  their values into shared project files that other team members can see — the UI shows
+  an accessible warning banner when personal rows/source are displayed. User deletion
+  purges personal rows/history (`variable.purge` target `personal:<principal>`).
+  Volume-mode secret injection (pending broker scrub access and owner confirmation)
+  remains a later stage; the Team settings Variables tab is active (stage 5B, §6.8).
+
+### 6.7 Variables API (stage 3+)
+
+`CO_WORKSPACE_VARIABLES=store` or `inject` turns on the variables API; data is encrypted in
+`registry.db`. Under `inject` turn delivery, per-turn `variable.inject` auditing,
+transcript scrub and admin transcript purge are active; the in-image SQLite version gate
+and `rebuild.sh` ordering are active in stage 4C. A scrub-sealed team refuses any injecting
+turn — including a plain-only variable turn — with `503 variables_scrub_failed`; turns that
+inject nothing still run. History listing, plain-value rollback endpoints and the Team
+settings Variables tab are active (stage 5A backend + stage 5B UI, §6.8); KEK rotation
+(`POST /admin/variables/rewrap`), sealed-row status/health and purge-sealed
+(`POST /admin/variables/purge-sealed`) are active (stage 6, §6.6), together with the
+optional one-shot provider/attach key migrations into reserved managed secrets
+(`CO_WORKSPACE_LLM_API_KEY`, `CO_WORKSPACE_ATTACH_LLM_API_KEY`) documented in §6.6/§6.1.
+Personal scope (`/me/variables*`) is active (stage 7): the effective list for a turn is
+platform → team → personal, with the personal layer resolved only for the turn's
+`actingPrincipal` (absent/anonymous/`none` gets none; admin-bypass turns apply only the
+admin's own rows; bearer keys apply their label principal's rows if any). A bearer key's
+label maps to a principal for personal rows only if a matching principal exists; the
+reserved namespace rule (API-key labels cannot be claimed as user login IDs) prevents a
+bearer key from aliasing a user's personal scope.
+
+All routes require a browser session — bearer and attach API keys alone are refused
+(`401 session_required`). With the flag `off`, every variables route answers
+`403 variables_disabled`. Every mutating route requires `x-requested-with: co-workspace`
+regardless of `CO_WORKSPACE_CSRF_REQUIRED` (`403` otherwise). Per-principal limits:
+30 writes/min, 5 imports/min, 10 stop-turns/min (`429`).
+
+| Endpoint | Rule |
+|---|---|
+| `GET /tenants/:id/variables` | Session + `requireTenantAccess`; effective list (platform → team → caller's own personal layer) with source/override metadata. Plain values are revealed to the personal owner, live shared-team members, and administrators on shared/attach teams; administrators reaching a personal team only through the admin bypass get metadata only. Secrets never carry a value (metadata + size bucket only); another member's personal rows never appear |
+| `PUT /tenants/:id/variables/:name` | Writer check; body `{ kind?, value, expectedVersion?, description?, injectFor? }`; returns metadata, classification/override, warnings and version. Secret→plain needs a re-entered value; `expectedVersion` mismatch `409 version_mismatch` |
+| `DELETE /tenants/:id/variables/:name?version=n` | Writer check; version query required (non-negative integer); stale `409`, missing row `404` |
+| `POST /tenants/:id/variables/import` | Writer check; body `{ text, dryRun?, expectedVersions? }`, `dryRun` defaults true; dry run returns names, line numbers, versions and reason codes only (never values); confirm requires `expectedVersions` for every non-rejected row (added/changed/unchanged/replace; missing coverage `400 invalid_request`), applies atomically, and any stale expected version returns `409 version_mismatch` storing nothing; rejected rows are reported and not applied. Text is capped at 256 KiB UTF-8 (`413 payload_too_large`) and 500 entries (`400 invalid_request`) |
+| `GET /tenants/:id/variables/export` | Plain values only plus `# NAME=<secret, not exported>` placeholder lines; admin-bypass personal export refused `403` |
+| `POST /tenants/:id/variables/stop-turns` | Writer check; kills the team's active turn through `state.activeProcs`; returns `{ stopped: boolean }` and audits `variable.stop_turns` |
+| `GET /tenants/:id/variables/:name/history` | Session + `requireTenantAccess`; metadata-only timeline for the row: `{ name, kind, timeline: [{ at, actor, action, version, rollbackable }], availableRollbackVersions }` built from audit rows for `team:<id>` with exact `name=<name>` and `version=<n>` (never values); `availableRollbackVersions` lists plain history versions only (`[]` for secrets, whose entries are never rollbackable); `404` missing row |
+| `POST /tenants/:id/variables/:name/rollback` | Writer check; body `{ version, expectedVersion }` (non-negative integers); CSRF unconditional; write rate limit (30/min). Plain rows only: decrypts the history entry under its own KEK version and history AD, then re-encrypts under a fresh DEK/nonce and active KEK with live AD at new version `current+1`; records the previous live value into history at the current version (last 10 kept); metadata-only response (`rolledBackTo`, new `version`, `action: variable.replace`, never a value); audits `variable.replace`. `409 rollback_plain_only` for secrets, `409 version_mismatch` stale, `404 history_version_not_found`, `503 variables_sealed` on decrypt/key failure (live row unchanged) |
+| `GET /me/variables` | Session only (bearer/attach keys `401 session_required`); returns the caller's own personal rows (`scope: "personal"`, `principal`, `variables` with `source: "personal"` and plain values only — secrets metadata + size bucket only) plus `warning` text: personal variables apply only to your own turns and the agent can write their values into shared project files other team members can see |
+| `PUT /me/variables/:name` | Session only, self-only (scope id = session principal; no tenant/principal/scope parameter); same body/classification/versions/limits as tenant PUT; response metadata includes a single `warning` (shared-project-file caution); 409 `secrets_require_docker` under process isolation; secret `injectFor` containing `attach` refused; audit target `personal:<principal>` |
+| `DELETE /me/variables/:name?version=n` | Session only, self-only; version required; purges history; audit target `personal:<principal>` |
+| `POST /me/variables/import` | Session only, self-only; same dry-run/confirm/atomic/limits semantics as tenant import; import rate limit 5/min |
+| `GET /me/variables/export` | Session only, self-only; plain values plus `# NAME=<secret, not exported>`; audits `variable.export` target `personal:<principal>` |
+| `GET /me/variables/:name/history` | Session only, self-only; metadata-only timeline built from audit rows for `personal:<principal>` (no values); secrets keep no rollbackable history |
+| `POST /me/variables/:name/rollback` | Session only, self-only; body `{ version, expectedVersion }`; same plain-only rollback crypto and refusals as tenant rollback (fresh DEK/nonce, new live version AD); write rate limit; audit `variable.replace` target `personal:<principal>` |
+| `GET /admin/variables?tenant=` / `GET /admin/variables/platform` / `GET /admin/variables/platform/:name` | Password-set admin, metadata and secret size buckets only — never values of either kind; item read is `404` when missing; audit `variable.admin.read` (item detail `scope=platform name=<name>`) |
+| `PUT/DELETE /admin/variables/platform/:name` | Password-set admin + `x-admin-password` re-confirmation; metadata-only response; delete requires `?version=n` |
+| `GET /admin/variables/platform/:name/history` / `POST /admin/variables/platform/:name/rollback` | Password-set admin; history is metadata-only timeline/versions (audited `variable.admin.read` with `history=1`); rollback additionally requires `x-admin-password` re-confirmation and CSRF, shares the write rate limit, and returns metadata only (`variable.replace` audit). History purge on delete or kind change to secret still applies |
+| `GET /admin/variables/status` | Password-set admin; sealed counts split by `missing_version`/`auth_failed`, `scrubSealedTeams` (tenant id, runtime, `sealed_at`), `processExposedVersions`, `installMismatch`; no values |
+| `POST /admin/variables/rewrap` | Password-set admin + `x-admin-password` re-confirmation + CSRF; rewraps DEKs of live rows and history under non-active KEK versions to the active version (ciphertext/nonces/row `version` unchanged; CAS per row, idempotent/resumable). Returns `{ activeVersion, rewrapped, remainingByVersion }` metadata only; audits `variables.rewrap.start`/`.finish` (`from=<v> to=<v> remaining=<n>`). No ring `400 no_keyring`; install mismatch/active KCV failure `503 variables_sealed` with no changes |
+| `POST /admin/variables/purge-sealed` | Password-set admin + `x-admin-password` re-confirmation + CSRF; deletes sealed rows (`missing_version`/`auth_failed`) and their history, keeps healthy rows, audits `variables.purge_sealed` (`count=<n> history=<n> adopted=<true\|false>`) and returns the count. Destroys rows under a version whose KCV fails even if the correct ring could later recover them — verify the ring first. On install mismatch deletes all rows/history (including the managed provider-key row: re-enter the key), adopts the ring's install id, resets `process_exposed_versions` to `[]` and replaces `variable_keys` KCV rows for the current ring |
+| `POST /admin/variables/transcript-purge?tenant=<id>` | Password-set admin + `x-admin-password` re-confirmation + CSRF; 3 per principal per 10 minutes (`429`); team must be scrub-sealed (`409 not_scrub_sealed`), no active/queued turn (`409 turn_active` via `state.chatPending`/`state.activeProcs`), volume mode refuses `409 secrets_require_scrub_access`. Audits `variables.transcript_purge` before clearing `conversationId` and deleting only the runtime-store paths (Hermes `state.db{,-wal,-shm}`, Claude `projects/`, `history.jsonl`, `file-history/`, `debug/`, `shell-snapshots/`, `todos/`, Codex `sessions/`, `history.jsonl`, `log/`); success clears markers and audits `.done`, failure keeps sealed and audits `.failed` with deleted count (retryable) |
+
+**Writers:** platform = password-set administrators (existing admin-ready gate;
+passwordless admins must set a password first) with password re-confirmation; shared team =
+password-set administrators only, passwordless admins must set a password first (members
+read); attach tenant = password-set administrators with plain variables only (secret write
+`409 secrets_unsupported_for_attach`; any secret whose `injectFor` contains `attach` is refused
+in every scope); personal team = its single owner principal only; personal scope = that
+principal only through `/me/variables*` (self-only; no cross-principal writes, admin
+callers manage only their own personal rows). Non-writers get `403`;
+refused writes audit `variable.write.refused` with the scope target and reason only; invalid
+or reserved names are audited as `name=-` and never echoed.
+
+**Isolation:** secrets exist only under Docker isolation. Process-mode secret writes return
+`409 secrets_require_docker`. A process-mode boot records every ring KEK version as
+process-exposed, so a later Docker secret write while the active version is exposed returns
+`409 kek_rotation_required` until a new active KEK version is added and
+`POST /admin/variables/rewrap` finishes. Missing/failed non-active ring versions
+seal only their rows; an install-id mismatch seals every row and boots with a warning
+(`GET /admin/variables/status` reports counts). A sealed row refuses an injecting turn
+with `503 variables_sealed` only when the turn would actually inject it; unauthenticated
+`/health` reports only `variables: ok|degraded|sealed` with no counts or tenant ids.
+
+**Keyring generation and Compose secrets:** generate a ring with a 16-byte install id and
+32-byte KEKs, base64-encoded, for example:
+
+```sh
+{
+  printf 'install=%s\n' "$(openssl rand -base64 16)"
+  printf '1:%s\n' "$(openssl rand -base64 32)"
+  printf 'active=1\n'
+} > co_workspace_keyring
+chmod 600 co_workspace_keyring
+```
+
+No compose file mounts the ring secret by default in this release. When you enable
+`CO_WORKSPACE_VARIABLES=store` or `inject`, add a top-level `secrets:` block and a service reference;
+Docker secrets mount files root-owned `0444` by default, so set the uid, gid and mode:
+
+```yaml
+secrets:
+  co_workspace_keyring:
+    file: ./co_workspace_keyring
+
+services:
+  co-workspace:
+    secrets:
+      - source: co_workspace_keyring
+        target: co_workspace_keyring
+        uid: "10000"
+        gid: "10000"
+        mode: 0600
+```
+
+**Limits and classification:** values ≤ 4 KiB UTF-8 (no NUL); names match
+`^[A-Z_][A-Z0-9_]{0,63}$` and reject reserved namespaces (`CO_WORKSPACE_*`, `GOOGLE_*`,
+`DOCKER_*`, provider/runtime prefixes, `PATH`, `LD_*`, `GIT_*`, etc.); at most 100 rows per
+scope instance; secret sizes are reported only as buckets (`value_bytes` stays
+server-side). New names matching
+`KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|AUTH|CERT|DSN|COOKIE|SESSION`, a PEM
+block, or a URL with userinfo default to `secret`; the writer may override the kind and
+the response names the matched rule. Secret→plain requires re-entering the value;
+plain→secret purges history; secrets under 8 bytes are accepted with a warning. Import
+never changes an existing row's kind (a plain row with a secret-pattern name rejects with
+`kind_change_requires_edit`). Audit details carry names, versions, counts and reason codes
+only (`variable.create/replace/delete/kind.change/import/export/write.refused/stop_turns/decrypt.failed/admin.read`).
+
+### 6.8 Team settings Variables tab (stage 5B)
+
+The team chat header shows **⚙ Team settings** when a team is selected. Its **Variables**
+tab is a session-authenticated UI over the variables API; bearer/attach keys alone cannot
+use it. The list shows the effective set (name, kind, effective value, source badge,
+description, last modifier, last injected with a **Used in last turn** marker, overrides
+metadata link and actions: copy name, edit/replace, history, delete). Search filters by
+name; kind and source selects filter the rows. Row actions route by source
+(`app-helpers.js` `variableRowActions`/`variableScopeBase`): personal rows call
+`/me/variables/:name` (PUT/DELETE/history/rollback), team rows call
+`/tenants/:id/variables/:name`, and platform rows are read-only in the tab (copy-name and
+override metadata remain; edit/replace, history and delete are hidden with the note
+"Managed by platform administrators (admin console/API)"). Plain values render escaped;
+secret rows render only "set — write-only" and never a value. Banners explain process
+isolation (secrets require Docker isolation; plain only), attached teams (plain only),
+variables disabled and scrub-sealed/degraded health. The empty state recommends storing
+only low-privilege, scoped, revocable credentials. When any personal row/source is visible
+the tab also shows an accessible warning banner (`role="note"`): personal variables apply
+only to your own turns, and the agent can write their values into shared project files
+that other team members can see.
+
+- **Create/edit:** the form has a labelled **Scope** selector — `Team (this team)`
+  (default) or `Personal (only my turns)` — with the warning "Personal variables apply only
+  to your turns; the agent can write them into shared project files visible to other team
+  members." when Personal is selected. Editing locks the scope to the row's source
+  (personal rows save to `PUT /me/variables/:name`, team rows to
+  `PUT /tenants/:id/variables/:name`; platform rows cannot be edited), so a personal edit
+  cannot accidentally write to the team. The form mirrors the server classification
+  (`KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|AUTH|CERT|DSN|COOKIE|SESSION`,
+  PEM block, URL userinfo) and shows the matched rule ("name contains TOKEN"); the
+  sensitive toggle overrides it. Editing loads metadata only (never a secret value); a
+  blank value on an existing row keeps the current value unless a secret-to-plain kind
+  change requires re-entry. Secret values under 8 bytes show the redaction warning. The
+  secret wording reads: "This secret is available to the agent in every turn on this
+  team. It cannot be viewed in the UI or API after saving." `injectFor` checkboxes default
+  to `{session,bearer,attach}` for plain and `{session,bearer}` for secret (attach is
+  disabled for secrets; `none` is never offered). Save sends `PUT` with
+  `expectedVersion` (0 create, row version edit) and `x-requested-with`; a 409 version
+  conflict shows a conflict message. Delete asks for confirmation and sends
+  `DELETE ...?version=<n>` with CSRF.
+- **Paste and import:** Import operates on team variables only; personal import is
+  API-only (`POST /me/variables/import`). Pasting `.env` text into the name field (newline
+  or `NAME=` assignment) or using **Import .env** / the `.env,text/plain` file input opens
+  the import panel. **Preview** posts `{ text, dryRun: true }` with CSRF and renders Added / Changed /
+  Unchanged / Replace / Rejected groups using names, line numbers and reason codes only —
+  no submitted values are echoed. A successful preview captures that exact text and locks
+  the textarea (`readonly`/`aria-readonly`); **Edit text** unlocks and clears the preview.
+  **Confirm import** posts the captured previewed text as
+  `{ text, dryRun: false, expectedVersions }` where `expectedVersions` covers every
+  non-rejected row; a 409 shows "row changed; preview again" and stores nothing. Cancel
+  closes without storing. A plain row matching a secret pattern is rejected with
+  `kind_change_requires_edit`; edit it in the single-row editor.
+- **Export and stop turns:** **Export** operates on team variables only (personal export
+  is API-only: `GET /me/variables/export`), fetches `GET .../variables/export`, shows the
+  text (secrets appear only as `# NAME=<secret, not exported>`) and offers copy and
+  `variables.env` download. **Stop active turn** posts
+  `POST .../variables/stop-turns` with CSRF and reports stopped / no active turn.
+- **History and rollback:** each row's **History** action fetches
+  `GET .../variables/:name/history` from the row's scope base (`/me/variables/:name/history`
+  for personal rows, `/tenants/:id/variables/:name/history` for team rows; platform rows
+  expose no history/rollback) and shows a metadata-only timeline (time, actor,
+  action, version, rollbackable). The timeline selects the newest audit rows filtered by
+  exact `name=<NAME> ` in SQL (busy scopes keep recent history) and only includes entries
+  from the current row incarnation (`createdAt` / last `variable.delete`), so a
+  delete+recreate never makes stale versions rollbackable. Secrets keep no rollback history
+  and show no rollback buttons. Plain rows offer rollback controls for
+  `availableRollbackVersions` / `rollbackable` entries; confirming posts
+  `POST .../variables/:name/rollback` on the row's scope base (`/me/variables/:name/rollback`
+  for personal rows) with `{ version, expectedVersion: row.version }` and CSRF, then
+  refreshes list and history. Rollback audits `variable.replace` with
+  `name=<NAME> version=<new> rolledBackTo=<target>`. A 409 refreshes the list and asks to
+  try again; values are never displayed.
+- **Accessibility:** the dialog and Variables tab meet WCAG 2.1 Level AA: semantic table
+  with caption and column scopes, labelled controls, live status and alert regions, focus
+  moved into the dialog, Tab focus trap, Escape closes layered panels/dialog, focus returns
+  to the trigger, and light/dark theme tokens with visible focus rings. The manual
+  keyboard/screen-reader checklist is
+  [`accessibility-variables-checklist.md`](accessibility-variables-checklist.md).
+
+### 6.9 Admin console Variables panel (stage 5)
+
+The admin console (`/admin`, password-set admins only) has a read-only **Variables**
+section (`#/variables`) over `GET /admin/variables` and `GET /admin/variables/status`:
+
+- **Variable metadata table:** name, kind, scope, scope/team id, secret size bucket
+  (secrets only; exact `value_bytes` is never exposed), description, last modifier/time and
+  last injected. Search/filter by name, kind, scope and tenant; **Refresh** re-reads both
+  GET endpoints. Plain and secret values are never included in the admin API responses and
+  are never rendered.
+- **Health summary:** sealed-row counts per KEK version split by `missing_version` and
+  `auth_failed`, scrub-sealed teams (tenant id, runtime, `sealed_at`), process-exposed KEK
+  versions and the `installMismatch` flag, with live status and error messages.
+- **Read-only:** there are no mutating controls here; platform variable writes and
+  transcript purge stay on the variables API described in §6.7. Non-admins never receive
+  the console page or `/admin/variables*` routes.
 
 ---
 
@@ -536,6 +893,9 @@ ticket, chat, or PR.
 |---|---|---|
 | Turn produces no response, logs mention `ENOENT ... /seed/auth.json` | legacy OAuth mode without the seed overlay, or a stale single-file bind | add `docker-compose.seed.yml` to `COMPOSE_FILE` (directory bind, Addendum 7) |
 | Every isolated turn fails at spawn | runtime image missing | `docker image inspect co-workspace-runtime:latest`; run `./rebuild.sh --runtime` |
+| Rebuild fails asking for `HERMES_TAG` | `HERMES_TAG` unset/empty or `latest`, or missing from `docker/.env` | set a pinned tag or `tag@sha256:digest` in `docker/.env`; `./rebuild.sh` fails the build when unset or `latest` |
+| Rebuild refuses `.env` mode | `docker/.env` is group/world accessible | `chmod 600 services/co-workspace/docker/.env`; preflight requires owner-only permissions |
+| SQLite version gate fails before containers are recreated | in-image Bun/Hermes Python SQLite or Hermes scrub self-test failed | read the gate output (tag, Bun/Python SQLite versions, Python interpreter); running containers are unchanged, `docker compose up -d` was not run, and on a runtime gate failure the published `CO_WORKSPACE_RUNTIME_IMAGE` tag is unchanged (candidate discarded) |
 | `docker isolation unusable` at boot | broker down or `DOCKER_HOST` wrong | `docker compose ps docker-broker`, broker logs |
 | Login answers 429 | rate limit (per IP, or per login ID) | wait; behind a proxy set `CO_WORKSPACE_TRUST_PROXY=true` only if the proxy is really trusted |
 | Sign-in page 401 | `GET /login` is key-exempt by design; a 401 here means a proxy or a modified route table | restore the shipped auth routes |

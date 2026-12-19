@@ -30,6 +30,7 @@ import { HttpError } from "./http";
 import type { GatewayState } from "./state";
 import type { GatewayConfig } from "./config";
 import type { TenantRecord } from "./tenant";
+import { MANAGED_ATTACH_KEY_NAME, type SealedReason } from "./variable-store";
 
 /** Registry `kind` for attach tenants. */
 export const ATTACH_KIND = "attached";
@@ -160,6 +161,7 @@ const ATTACH_ENV_EXACT = [
 export function attachDockerEnv(
   providerKeyEnv: { name: string; value: string } | undefined,
   base: Record<string, string | undefined> = process.env,
+  storeEnv?: Record<string, string>,
 ): Record<string, string | undefined> {
   const out: Record<string, string | undefined> = {};
   for (const k of ATTACH_ENV_EXACT) {
@@ -170,6 +172,7 @@ export function attachDockerEnv(
     if (v !== undefined && /^DOCKER_/.test(k)) out[k] = v;
   }
   if (providerKeyEnv) out[providerKeyEnv.name] = providerKeyEnv.value;
+  if (storeEnv) Object.assign(out, storeEnv);
   return out;
 }
 
@@ -261,17 +264,71 @@ export function assertAttachHubAdmittable(state: GatewayState, hubDir: string, a
 
 // ── Decision 7: per-session low-limit provider keys ──────────────────────────────────────────
 
+/**
+ * Typed sealed result of per-session provider key resolution (the managed team secret row
+ * exists but cannot be decrypted: missing/failed KEK version, install mismatch, tamper/AD
+ * mismatch). Callers MUST fail closed and never fall back to the deployment key.
+ */
+export interface SealedAttachProviderKey {
+  sealed: true;
+  reason?: SealedReason;
+}
+
+/**
+ * Typed per-session provider key resolution:
+ *  - string: the legacy record field (explicit/migrated key still held there) or a healthy
+ *    managed team secret decrypts;
+ *  - `SealedAttachProviderKey`: the managed team secret row exists but is sealed;
+ *  - undefined: no legacy field and no managed row — the pool-empty legacy deployment-key
+ *    fallback is allowed.
+ */
+export type AttachProviderKeyResolution = string | SealedAttachProviderKey | undefined;
+
+export function isSealedAttachProviderKey(
+  value: AttachProviderKeyResolution,
+): value is SealedAttachProviderKey {
+  return typeof value === "object" && value !== null && value.sealed === true;
+}
+
+/**
+ * Resolve an attach session's provider key: the legacy registry field wins while present,
+ * otherwise the reserved team-managed secret (design §8 migration clears the old field only
+ * after the encrypted row round-trips). A managed row that exists but is sealed is reported
+ * as a typed sealed result, never silently as undefined (which would fall back to the
+ * deployment key).
+ */
+export function resolveAttachProviderKey(state: GatewayState, rec: TenantRecord): AttachProviderKeyResolution {
+  if (rec.attachProviderKey) return rec.attachProviderKey;
+  const res = state.variables.readManagedSecret({
+    scope: "team",
+    scopeId: rec.tenantId,
+    name: MANAGED_ATTACH_KEY_NAME,
+  });
+  if (!res.exists) return undefined;
+  if (res.ok && res.value !== undefined) return res.value;
+  return { sealed: true, ...(res.reason ? { reason: res.reason } : {}) };
+}
+
 /** Allocate ONE pool key to this attach session (Decision 7: one key per session). Keys held
- * by live attached rows are not re-allocated. Pool exhausted → 409 (add keys or detach).
+ * by live attached rows — in the legacy record field OR the migrated team-managed secret —
+ * are not re-allocated. A held row whose managed secret cannot be resolved fails closed
+ * (503 variables_sealed) rather than risking reuse of a key that may still be held.
+ * Pool exhausted → 409 (add keys or detach).
  * The key is "killed at session end" by the gateway releasing it at detach — provider-side
  * revocation stays an operator act, audited at release time. Empty pool = the deployment
  * provider key applies (Addendum 9 posture). */
 export function allocateAttachProviderKey(state: GatewayState): string | undefined {
   const pool = state.cfg.attachLlmApiKeys;
   if (pool.length === 0) return undefined;
-  const held = new Set(
-    state.registry.list().filter((r) => r.kind === ATTACH_KIND && r.attachProviderKey).map((r) => r.attachProviderKey!),
-  );
+  const held = new Set<string>();
+  for (const r of state.registry.list()) {
+    if (r.kind !== ATTACH_KIND) continue;
+    const resolved = resolveAttachProviderKey(state, r);
+    if (isSealedAttachProviderKey(resolved)) {
+      throw new HttpError(503, "variables_sealed", "variables_sealed");
+    }
+    if (typeof resolved === "string") held.add(resolved);
+  }
   const free = pool.find((k) => !held.has(k));
   if (!free) {
     throw new HttpError(

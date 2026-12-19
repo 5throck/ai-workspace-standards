@@ -177,6 +177,102 @@
     .composerTools .modelPick { max-width: 140px; min-width: 0; }
     .voiceStatus { min-width: 0; }
   }
+  /* ── Team settings: Variables tab (design 2026-12-19 §5, stage 5B) ── */
+  :root {
+    --ts-ok: #3fb950; --ts-ok-bg: rgba(63, 185, 80, .14);
+    --ts-warn: #e3b341; --ts-warn-bg: rgba(210, 153, 34, .16);
+    --ts-danger: #ff7b72; --ts-danger-bg: rgba(248, 81, 73, .16);
+    --ts-info: #79c0ff; --ts-info-bg: rgba(56, 139, 253, .16);
+    --ts-focus: #58a6ff;
+    --ts-btn-bg: #1f6feb; --ts-btn-fg: #ffffff;
+  }
+  [data-theme="light"] {
+    --ts-ok: #1a7f37; --ts-ok-bg: rgba(26, 127, 55, .10);
+    --ts-warn: #7a4f01; --ts-warn-bg: rgba(154, 103, 0, .12);
+    --ts-danger: #cf222e; --ts-danger-bg: rgba(207, 34, 46, .10);
+    --ts-info: #0969da; --ts-info-bg: rgba(9, 105, 218, .10);
+    --ts-focus: #0969da;
+    --ts-btn-bg: #0969da; --ts-btn-fg: #ffffff;
+  }
+  .tsModal[hidden], .tsModal [hidden], .ts-modal-wrap [hidden] { display: none !important; }
+  .tsModal { width: min(1120px, 96vw); max-height: 92vh; overflow: auto; background: var(--panel); color: var(--fg); border: 1px solid var(--border2); border-radius: 12px; padding: 18px 20px; }
+  .tsModal:focus-visible, .tsModal button:focus-visible, .tsModal input:focus-visible, .tsModal select:focus-visible, .tsModal textarea:focus-visible, #teamSettingsBtn:focus-visible {
+    outline: 2px solid var(--ts-focus); outline-offset: 2px;
+  }
+  .ts-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ts-head h3 { margin: 0; font-size: 1.05rem; color: var(--fg); }
+  .ts-icon-btn { background: transparent; color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 4px 9px; cursor: pointer; }
+  .tsModal .ts-icon-btn { background: transparent; color: var(--fg); border: 1px solid var(--border2); padding: 4px 9px; }
+  .tsModal .formErr { color: var(--ts-danger); }
+  .ts-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin: 10px 0 12px; }
+  .ts-tab { background: transparent !important; color: var(--muted) !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; padding: 7px 10px !important; cursor: pointer; font: inherit; }
+  .ts-tab[aria-selected="true"] { color: var(--accent) !important; border-bottom-color: var(--accent) !important; font-weight: 600; }
+  .ts-panel { display: flex; flex-direction: column; gap: 10px; }
+  .ts-banners { display: flex; flex-direction: column; gap: 6px; }
+  .ts-banner { border: 1px solid var(--border2); border-radius: 8px; padding: 8px 10px; font-size: .8rem; line-height: 1.4; background: var(--panel); color: var(--fg); }
+  .ts-banner-info { border-color: var(--ts-info); background: var(--ts-info-bg); }
+  .ts-banner-warn { border-color: var(--ts-warn); background: var(--ts-warn-bg); }
+  .ts-banner-danger { border-color: var(--ts-danger); background: var(--ts-danger-bg); }
+  .ts-status { min-height: 1.1em; font-size: .78rem; color: var(--ts-ok); }
+  .ts-error { min-height: 1.1em; font-size: .78rem; color: var(--ts-danger); }
+  .ts-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg2); }
+  .ts-field { display: flex; flex-direction: column; gap: 3px; font-size: .76rem; color: var(--muted); }
+  .ts-field > label, .ts-fieldset > legend { font-size: .76rem; color: var(--muted); }
+  .tsModal .ts-field input[type="text"], .tsModal .ts-field input[type="search"], .tsModal .ts-field textarea, .tsModal textarea, .tsModal select {
+    background: var(--input-bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 7px 9px; font: inherit; width: 100%;
+  }
+  .tsModal textarea { min-height: 3.2em; resize: vertical; }
+  .tsModal input[type="checkbox"] { width: auto; min-width: 16px; height: 16px; accent-color: var(--ts-btn-bg); }
+  .ts-toolbar .ts-field { flex: 1 1 140px; min-width: 130px; }
+  .ts-toolbar select { width: auto; min-width: 110px; }
+  .ts-toolbar-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ts-btn { background: var(--ts-btn-bg) !important; color: var(--ts-btn-fg) !important; border: 1px solid var(--border2) !important; border-radius: 7px !important; padding: 6px 10px !important; font: inherit !important; font-size: .78rem !important; cursor: pointer; }
+  .ts-btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .ts-btn-secondary { background: var(--bg2) !important; color: var(--fg) !important; }
+  .ts-btn-danger { background: var(--ts-danger) !important; color: var(--panel) !important; }
+  .ts-link-btn { background: transparent !important; color: var(--accent) !important; border: 0 !important; padding: 1px 2px !important; font: inherit !important; font-size: .72rem !important; cursor: pointer; text-decoration: underline; }
+  .ts-file-label { font-size: .74rem; color: var(--muted); }
+  .tsModal input[type="file"] { border: 0; padding: 0; background: transparent; color: var(--fg); font: inherit; font-size: .74rem; width: auto; }
+  .ts-hint { font-size: .72rem; color: var(--muted); }
+  .ts-muted { color: var(--muted); }
+  .ts-warn { font-size: .74rem; color: var(--ts-warn); font-weight: 600; }
+  .ts-note { font-size: .76rem; color: var(--muted); background: var(--bg2); border-left: 3px solid var(--ts-warn); padding: 6px 8px; margin: 4px 0 0; border-radius: 4px; }
+  .ts-gws-hidden, .gws-hidden { display: none !important; }
+  .ts-subpanel { border: 1px solid var(--border2); border-radius: 8px; padding: 12px; background: var(--bg2); display: flex; flex-direction: column; gap: 8px; }
+  .ts-subhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ts-subpanel h4, .ts-editor h4 { margin: 0; font-size: .9rem; color: var(--fg); }
+  .ts-editor { border: 1px solid var(--border2); border-radius: 8px; padding: 12px; background: var(--bg2); display: flex; flex-direction: column; gap: 8px; }
+  .ts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .ts-check { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .ts-check .ts-check-label { display: flex; align-items: center; gap: 6px; color: var(--fg); font-size: .8rem; }
+  .ts fieldset, .ts-fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 0; }
+  .ts-fieldset { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .ts-fieldset label { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; color: var(--fg); }
+  .ts-fieldset .ts-hint { flex-basis: 100%; }
+  .ts-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ts-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .ts-table { width: 100%; border-collapse: collapse; font-size: .78rem; color: var(--fg); background: var(--panel); }
+  .ts-table caption { text-align: left; padding: 8px 10px; color: var(--muted); font-size: .74rem; }
+  .ts-table th, .ts-table td { border-bottom: 1px solid var(--border); padding: 7px 8px; text-align: left; vertical-align: top; }
+  .ts-table th { color: var(--muted); font-weight: 600; font-size: .72rem; white-space: nowrap; background: var(--bg2); }
+  .ts-table tbody tr:last-child td { border-bottom: 0; }
+  .ts-overrides-row td { background: var(--bg2); color: var(--muted); font-size: .74rem; }
+  .ts-badge { display: inline-block; border-radius: 999px; padding: 1px 7px; font-size: .68rem; border: 1px solid var(--border2); color: var(--fg); background: var(--bg2); white-space: nowrap; }
+  .ts-kind-secret, .ts-source-team { border-color: var(--ts-warn); color: var(--ts-warn); background: var(--ts-warn-bg); }
+  .ts-kind-plain, .ts-source-personal { border-color: var(--ts-ok); color: var(--ts-ok); background: var(--ts-ok-bg); }
+  .ts-source-platform { border-color: var(--ts-info); color: var(--ts-info); background: var(--ts-info-bg); }
+  .ts-marker { display: inline-block; margin-left: 4px; border-radius: 999px; padding: 1px 6px; font-size: .66rem; color: var(--ts-ok); background: var(--ts-ok-bg); border: 1px solid var(--ts-ok); white-space: nowrap; }
+  .ts-secret-val { color: var(--ts-warn); font-style: italic; }
+  .ts-plain-val { background: var(--bg2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; word-break: break-all; color: var(--fg); }
+  .ts-empty { border: 1px dashed var(--border2); border-radius: 8px; padding: 14px; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+  .ts-empty b { color: var(--fg); display: block; margin-bottom: 4px; }
+  .ts-import-group { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin-top: 6px; background: var(--panel); }
+  .ts-import-group h5 { margin: 0 0 4px; font-size: .78rem; color: var(--fg); }
+  .ts-import-group ul { margin: 0; padding-left: 18px; font-size: .76rem; }
+  .ts-reason { color: var(--ts-danger); font-weight: 600; }
+  .ts-export-text { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 8px; white-space: pre-wrap; word-break: break-word; max-height: 280px; overflow: auto; font-size: .76rem; }
+  .ts-table button + button { margin-left: 4px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -193,6 +289,7 @@
   <header>
     <button class="collapsebtn" id="collapseLeft" data-i18n-title="workspace.collapseLeft" title="Toggle sidebar">☰</button>
     <span class="pname" id="pnameLabel" style="flex:1"></span>
+    <button class="collapsebtn gws-hidden" id="teamSettingsBtn" type="button" title="Team settings — variables" aria-label="Team settings">⚙ Team settings</button>
     <select class="langSel" id="langSel" data-i18n-aria-label="common.language" aria-label="Language" title="Language"></select>
     <button class="collapsebtn" id="switcherBtn" data-i18n-title="workspace.switcherButtonTitle" title="Switch team (Ctrl+K)">⌘K</button>
     <button class="collapsebtn" id="themeBtn" data-i18n-title="workspace.themeTitle" title="Toggle theme">◐</button>
@@ -237,7 +334,7 @@
 <script type="module">
   // T-20260928-012: pure helpers (donut slice math, recency grouping) live in
   // /app-helpers.js so they can be unit-tested without a browser.
-  import { RECENCY_GROUP_ORDER, recencyGroupLabel, speakableText, spokenSummary, speechRecognitionSupported, speechSynthesisSupported, voiceTransition, shouldAutoSend, detectVoiceLang, VOICE_LANGUAGES, formatTurnActivity } from "./app-helpers.js";
+  import { RECENCY_GROUP_ORDER, recencyGroupLabel, speakableText, spokenSummary, speechRecognitionSupported, speechSynthesisSupported, voiceTransition, shouldAutoSend, detectVoiceLang, VOICE_LANGUAGES, formatTurnActivity, classifyVariableHint, isLikelyEnvPaste, filterVariables, buildImportExpectedVersions, wasInjectedInLastTurn, defaultInjectFor, variableSecretDisplay, formatVariableSource, hasPersonalVariableRows, personalVariablesWarning, variableRowActions, variableScopeBase, variableEditorScope } from "./app-helpers.js";
   // Team switcher (2026-12-19 UI design §"Team switcher"): Cmd/Ctrl-K palette for the
   // workspace entry point — carries no Atlas/console entry (user-bundle rule).
   import { mountTeamSwitcher } from "./team-switcher.js";
@@ -415,6 +512,7 @@
     if (seq !== loadSessionsSeq) return; // superseded — never paint a stale snapshot
     myTeams = mine;
     renderTeamSelect();
+    updateTeamSettingsButton();
     // R6: variant grouping by default (catalog order, recency inside, collapsible);
     // the persisted toggle flips back to the recency grouping.
     const grouping = localStorage.getItem("gw-grouping") ?? "variant";
@@ -474,7 +572,7 @@
           return;
         }
       }
-      if (tenants.some((team) => team.tenantId === currentTenantId)) currentTenantId = "";
+      if (tenants.some((team) => team.tenantId === currentTenantId)) { currentTenantId = ""; updateTeamSettingsButton(); }
       wrap.remove();
       loadSessions();
     });
@@ -535,7 +633,7 @@
           if (!confirm(tr("workspace.deleteConfirm", { name }))) return;
           const res = await fetch(`/tenants/${t.tenantId}`, { method: "DELETE", headers: { "x-requested-with": "co-workspace" } });
           if (res.status === 200) {
-            if (t.tenantId === currentTenantId) { currentTenantId = ""; pnameLabel.textContent = ""; }
+            if (t.tenantId === currentTenantId) { currentTenantId = ""; pnameLabel.textContent = ""; updateTeamSettingsButton(); }
             loadSessions();
           }
         });
@@ -570,7 +668,7 @@
       go.disabled = true;
       const res = await fetch(`/tenants/${t.tenantId}`, { method: "DELETE", headers: { "x-requested-with": "co-workspace" } });
       if (res.status === 200) {
-        if (t.tenantId === currentTenantId) { currentTenantId = ""; pnameLabel.textContent = ""; }
+        if (t.tenantId === currentTenantId) { currentTenantId = ""; pnameLabel.textContent = ""; updateTeamSettingsButton(); }
         wrap.remove();
         loadSessions();
       } else {
@@ -585,6 +683,7 @@
     if (currentTenantId === t.tenantId && provisionPollTimer) return; // already watching this provisioning tenant
     currentTenantId = t.tenantId;
     currentModel = t.variant;
+    updateTeamSettingsButton();
     modelSel.value = t.tenantId;
     const name = displayName(t);
     // Guard every interpolated number: tr() and this innerHTML concatenation do not escape.
@@ -1155,6 +1254,7 @@
     input.placeholder = lock ? tr("workspace.composerLocked") : tr("workspace.composerPlaceholder");
     const newTeamBtn = $("newTeam");
     if (newTeamBtn) newTeamBtn.disabled = lock;
+    updateTeamSettingsButton();
   }
 
   function renderAuthCard() {
@@ -1388,6 +1488,1203 @@
     renderAuthCard();
     applyComposerLock();
   })();
+
+  // ── Team settings: Variables tab (design 2026-12-19 §5, stage 5B) ──
+  const teamSettingsBtn = $("teamSettingsBtn");
+  let teamSettingsCtx = null;
+
+  function canManageTeamSettings() {
+    return Boolean(currentTenantId) && !(loginRequiredFlag && !me);
+  }
+
+  function updateTeamSettingsButton() {
+    if (!teamSettingsBtn) return;
+    const show = canManageTeamSettings();
+    teamSettingsBtn.classList.toggle("gws-hidden", !show);
+    teamSettingsBtn.disabled = !show;
+  }
+
+  function tsErrText(body, res) {
+    const base = body && typeof body.error === "string" ? body.error : `HTTP ${res.status}`;
+    return body && body.code ? `${base} (${body.code})` : base;
+  }
+
+  function setTsStatus(ctx, msg) {
+    const el = ctx.wrap.querySelector("#tsStatus");
+    if (el) el.textContent = msg;
+  }
+
+  function setTsError(ctx, msg) {
+    const el = ctx.wrap.querySelector("#tsError");
+    if (el) el.textContent = msg;
+  }
+
+  function getModalFocusable(wrap) {
+    const nodes = Array.from(wrap.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ));
+    return nodes.filter((el) => {
+      if (typeof el.closest === "function" && el.closest("[hidden]")) return false;
+      if (el.classList.contains("gws-hidden") || el.classList.contains("ts-gws-hidden")) return false;
+      return true;
+    });
+  }
+
+  function onTeamSettingsKeydown(event) {
+    const ctx = teamSettingsCtx;
+    if (!ctx) return;
+    const wrap = ctx.wrap;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      const importPanel = wrap.querySelector("#tsImportPanel");
+      const historyPanel = wrap.querySelector("#tsHistoryPanel");
+      const exportPanel = wrap.querySelector("#tsExportPanel");
+      if (importPanel && !importPanel.hidden) { closeImportPanel(ctx); return; }
+      if (historyPanel && !historyPanel.hidden) { closeHistoryPanel(ctx); return; }
+      if (exportPanel && !exportPanel.hidden) { closeExportPanel(ctx); return; }
+      closeTeamSettings();
+      return;
+    }
+    if (event.key === "Tab") {
+      const items = getModalFocusable(wrap);
+      const dialog = wrap.querySelector(".tsModal");
+      if (items.length === 0) { event.preventDefault(); if (dialog) dialog.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!wrap.contains(document.activeElement)) { event.preventDefault(); first.focus(); return; }
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  }
+
+  function closeTeamSettings() {
+    const ctx = teamSettingsCtx;
+    if (!ctx) return;
+    teamSettingsCtx = null;
+    document.removeEventListener("keydown", ctx.keyHandler);
+    ctx.wrap.remove();
+    const trigger = ctx.trigger;
+    if (trigger && trigger.isConnected && typeof trigger.focus === "function") trigger.focus();
+    else if (teamSettingsBtn) teamSettingsBtn.focus();
+  }
+
+  function updateToolbarState(ctx) {
+    const disabled = Boolean(ctx.variablesDisabled);
+    for (const sel of ["#tsNewBtn", "#tsImportBtn", "#tsFileInput", "#tsExportBtn", "#tsStopBtn", "#tsEditSave", "#tsImportPreview"]) {
+      const el = ctx.wrap.querySelector(sel);
+      if (el) el.disabled = disabled;
+    }
+    if (disabled) {
+      const confirmBtn = ctx.wrap.querySelector("#tsImportConfirm");
+      if (confirmBtn) confirmBtn.disabled = true;
+    }
+  }
+
+  function renderBanners(ctx) {
+    const el = ctx.wrap.querySelector("#tsBanners");
+    if (!el) return;
+    const banners = [];
+    if (ctx.variablesDisabled) {
+      banners.push({ cls: "ts-banner ts-banner-danger", text: "Variables are disabled on this gateway (CO_WORKSPACE_VARIABLES=off)." });
+    } else if (ctx.disabledReason) {
+      banners.push({ cls: "ts-banner ts-banner-danger", text: ctx.disabledReason });
+    }
+    const isolation = ctx.health && ctx.health.isolation;
+    if (isolation === "process") {
+      banners.push({ cls: "ts-banner ts-banner-warn", text: "Process isolation: Secrets require Docker isolation; plain variables only." });
+    } else if (isolation === "docker") {
+      banners.push({ cls: "ts-banner ts-banner-info", text: "Docker isolation: secrets are stored encrypted and decrypted only for injecting turns." });
+    }
+    if (ctx.team && ctx.team.kind === "attached") {
+      banners.push({ cls: "ts-banner ts-banner-warn", text: "Attached team: plain variables only — secrets are not available on attached teams." });
+    }
+    const vh = ctx.health && ctx.health.variables;
+    if (vh === "degraded") {
+      banners.push({ cls: "ts-banner ts-banner-warn", text: "Transcript scrub is pending on a team — injecting turns may be refused for that team." });
+    } else if (vh === "sealed") {
+      banners.push({ cls: "ts-banner ts-banner-danger", text: "Some variable rows are sealed and unavailable (key version or authentication check failed)." });
+    }
+    if (hasPersonalVariableRows(ctx.rows)) {
+      banners.push({ cls: "ts-banner ts-banner-warn", role: "note", text: personalVariablesWarning(ctx.rows) });
+    }
+    el.innerHTML = banners.map((b) => `<div class="${b.cls}"${b.role ? ` role="${esc(b.role)}"` : ""}>${esc(b.text)}</div>`).join("");
+  }
+
+  function renderVariableRow(ctx, row, idx) {
+    const name = String(row.name ?? "");
+    const kind = row.kind === "secret" ? "secret" : "plain";
+    let effective;
+    if (row.sealed) {
+      effective = `<span class="ts-muted">sealed — unavailable</span>`;
+    } else if (kind === "secret") {
+      effective = `<span class="ts-secret-val">${esc(variableSecretDisplay("secret"))}</span>`;
+    } else if (typeof row.value === "string") {
+      effective = `<code class="ts-plain-val">${esc(row.value)}</code>`;
+    } else {
+      effective = `<span class="ts-muted">hidden</span>`;
+    }
+    const srcKey = ["platform", "team", "personal"].includes(row.source) ? row.source : "unknown";
+    const overrides = Array.isArray(row.overrides) ? row.overrides : [];
+    const expanded = ctx.expandedOverrides.has(name);
+    const ovId = `ts-ov-${idx}`;
+    const ovButton = overrides.length
+      ? `<div><button type="button" class="ts-link-btn" data-action="overrides" data-name="${esc(name)}" aria-expanded="${expanded ? "true" : "false"}" aria-controls="${ovId}">Overrides (${overrides.length})</button></div>`
+      : "";
+    const injectedAt = row.lastInjectedAt ? esc(String(row.lastInjectedAt)) : "never";
+    const lastTurnMarker = wasInjectedInLastTurn(row.lastInjectedAt, ctx.turns)
+      ? ` <span class="ts-marker">Used in last turn</span>`
+      : "";
+    const updatedBy = row.updatedBy ? esc(String(row.updatedBy)) : "—";
+    const updatedAt = row.updatedAt ? `<div class="ts-muted">${esc(String(row.updatedAt))}</div>` : "";
+    const description = row.description ? esc(String(row.description)) : "—";
+    const actions = variableRowActions(row);
+    const editLabel = kind === "secret" ? "Replace" : "Edit";
+    const actionButtons = [
+      `<button type="button" class="ts-btn ts-btn-secondary" data-action="copy-name" data-name="${esc(name)}" aria-label="Copy name ${esc(name)}">Copy name</button>`,
+    ];
+    if (actions.canEdit) actionButtons.push(`<button type="button" class="ts-btn ts-btn-secondary" data-action="edit" data-name="${esc(name)}" aria-label="${editLabel} ${esc(name)}">${editLabel}</button>`);
+    if (actions.canHistory) actionButtons.push(`<button type="button" class="ts-btn ts-btn-secondary" data-action="history" data-name="${esc(name)}" aria-label="History for ${esc(name)}">History</button>`);
+    if (actions.canDelete) actionButtons.push(`<button type="button" class="ts-btn ts-btn-secondary" data-action="delete" data-name="${esc(name)}" aria-label="Delete ${esc(name)}">Delete</button>`);
+    const actionNote = actions.note
+      ? `<div class="ts-muted ts-row-note" role="note">${esc(actions.note)}</div>`
+      : "";
+    const main = `<tr data-var-name="${esc(name)}">
+      <td><strong>${esc(name)}</strong></td>
+      <td><span class="ts-badge ts-kind-${kind}">${esc(kind)}</span></td>
+      <td>${effective}</td>
+      <td><span class="ts-badge ts-badge-source ts-source-${srcKey}">${esc(formatVariableSource(row.source))}</span>${ovButton}</td>
+      <td>${description}</td>
+      <td>${updatedBy}${updatedAt}</td>
+      <td>${injectedAt}${lastTurnMarker}</td>
+      <td>
+        ${actionButtons.join("\n        ")}
+        ${actionNote}
+      </td>
+    </tr>`;
+    if (!expanded || overrides.length === 0) return main;
+    const ovItems = overrides.map((ov) => {
+      const scopeLabel = formatVariableSource(ov && ov.scope);
+      const ver = ov && ov.version !== undefined ? ` · version ${esc(String(ov.version))}` : "";
+      return `<li>${esc(scopeLabel)}${ver}</li>`;
+    }).join("");
+    const detail = `<tr class="ts-overrides-row" id="${ovId}"><td colspan="8"><div>Shadowed layers (metadata only — values are not shown):</div><ul>${ovItems}</ul></td></tr>`;
+    return main + detail;
+  }
+
+  function renderTable(ctx) {
+    const wrap = ctx.wrap;
+    const tableWrap = wrap.querySelector("#tsTableWrap");
+    const emptyEl = wrap.querySelector("#tsEmpty");
+    const loadingEl = wrap.querySelector("#tsListLoading");
+    if (loadingEl) loadingEl.hidden = true;
+    const rows = Array.isArray(ctx.rows) ? ctx.rows : [];
+    const filtered = filterVariables(rows, ctx.filters);
+    if (rows.length === 0) {
+      tableWrap.innerHTML = "";
+      if (ctx.variablesDisabled) {
+        emptyEl.innerHTML = `<div class="ts-empty"><b>Variables are unavailable</b>Enable the variable store on the gateway (CO_WORKSPACE_VARIABLES=store or inject) to manage team variables.</div>`;
+      } else {
+        emptyEl.innerHTML = `<div class="ts-empty"><b>No variables yet</b>Store only low-privilege, scoped, revocable credentials here — for example a dedicated token with a narrow scope that you can rotate or revoke. Plain values are visible to readers who can access the team; secrets are write-only and never shown after saving.</div>`;
+      }
+      return;
+    }
+    if (filtered.length === 0) {
+      tableWrap.innerHTML = "";
+      emptyEl.innerHTML = `<div class="ts-empty">No variables match your search or filters.</div>`;
+      return;
+    }
+    emptyEl.innerHTML = "";
+    const bodyRows = filtered.map((row, idx) => renderVariableRow(ctx, row, idx)).join("");
+    tableWrap.innerHTML = `<div class="ts-table-wrap"><table class="ts-table"><caption>Team variables — secret values are write-only and never shown</caption><thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Effective value</th><th scope="col">Source</th><th scope="col">Description</th><th scope="col">Last modified</th><th scope="col">Last injected</th><th scope="col">Actions</th></tr></thead><tbody>${bodyRows}</tbody></table></div>`;
+  }
+
+  function setInjectForChecks(wrap, list, kind) {
+    const selected = new Set(Array.isArray(list) ? list.map(String) : []);
+    for (const box of wrap.querySelectorAll('input[name="tsInjectFor"]')) {
+      const val = box.value;
+      if (kind === "secret" && val === "attach") {
+        box.checked = false;
+        box.disabled = true;
+      } else {
+        box.disabled = false;
+        box.checked = selected.has(val);
+      }
+    }
+  }
+
+  function readInjectFor(wrap) {
+    const out = [];
+    for (const box of wrap.querySelectorAll('input[name="tsInjectFor"]')) {
+      if (box.checked && !box.disabled) out.push(box.value);
+    }
+    return out;
+  }
+
+  function hideEditor(ctx, silent) {
+    const editor = ctx.wrap.querySelector("#tsEditor");
+    if (editor) editor.hidden = true;
+    const valueInput = ctx.wrap.querySelector("#tsEditValue");
+    if (valueInput) valueInput.value = "";
+    ctx.editor = null;
+    ctx.kindTouched = false;
+    ctx.injectTouched = false;
+    if (!silent) {
+      const btn = ctx.wrap.querySelector("#tsNewBtn");
+      if (btn) btn.focus();
+    }
+  }
+
+  function setImportTextLocked(ctx, locked) {
+    const ta = ctx.wrap.querySelector("#tsImportText");
+    if (ta) {
+      ta.readOnly = locked;
+      ta.setAttribute("aria-readonly", locked ? "true" : "false");
+    }
+    const editBtn = ctx.wrap.querySelector("#tsImportEditText");
+    if (editBtn) editBtn.hidden = !locked;
+  }
+
+  function clearImportPreview(ctx) {
+    ctx.importDryRun = null;
+    ctx.importPreviewText = null;
+    const confirmBtn = ctx.wrap.querySelector("#tsImportConfirm");
+    if (confirmBtn) confirmBtn.disabled = true;
+    const result = ctx.wrap.querySelector("#tsImportResult");
+    if (result) result.innerHTML = "";
+    setImportTextLocked(ctx, false);
+  }
+
+  function closeImportPanel(ctx, silent) {
+    const panel = ctx.wrap.querySelector("#tsImportPanel");
+    if (!panel) return;
+    panel.hidden = true;
+    clearImportPreview(ctx);
+    const ta = ctx.wrap.querySelector("#tsImportText");
+    if (ta) ta.value = "";
+    const err = ctx.wrap.querySelector("#tsImportError");
+    if (err) err.textContent = "";
+    if (!silent) {
+      const btn = ctx.wrap.querySelector("#tsImportBtn");
+      if (btn) btn.focus();
+    }
+  }
+
+  function closeExportPanel(ctx, silent) {
+    const panel = ctx.wrap.querySelector("#tsExportPanel");
+    if (!panel) return;
+    panel.hidden = true;
+    const pre = ctx.wrap.querySelector("#tsExportText");
+    if (pre) pre.textContent = "";
+    ctx.exportText = "";
+    if (!silent) {
+      const btn = ctx.wrap.querySelector("#tsExportBtn");
+      if (btn) btn.focus();
+    }
+  }
+
+  function closeHistoryPanel(ctx, silent) {
+    const panel = ctx.wrap.querySelector("#tsHistoryPanel");
+    if (!panel) return;
+    panel.hidden = true;
+    const msg = ctx.wrap.querySelector("#tsHistoryMsg");
+    if (msg) msg.textContent = "";
+    const err = ctx.wrap.querySelector("#tsHistoryError");
+    if (err) err.textContent = "";
+    const bodyEl = ctx.wrap.querySelector("#tsHistoryBody");
+    if (bodyEl) bodyEl.innerHTML = "";
+    ctx.historyRowName = "";
+    if (!silent) {
+      const trigger = ctx.historyTrigger;
+      ctx.historyTrigger = null;
+      if (trigger && trigger.isConnected && typeof trigger.focus === "function") trigger.focus();
+      else {
+        const btn = ctx.wrap.querySelector("#tsRefreshBtn");
+        if (btn) btn.focus();
+      }
+    }
+  }
+
+  function openImportPanel(ctx, text) {
+    hideEditor(ctx, true);
+    closeHistoryPanel(ctx, true);
+    closeExportPanel(ctx, true);
+    clearImportPreview(ctx);
+    const panel = ctx.wrap.querySelector("#tsImportPanel");
+    const ta = ctx.wrap.querySelector("#tsImportText");
+    const err = ctx.wrap.querySelector("#tsImportError");
+    ta.value = typeof text === "string" ? text : "";
+    if (err) err.textContent = "";
+    panel.hidden = false;
+    ta.focus();
+  }
+
+  function openExportPanel(ctx, text) {
+    hideEditor(ctx, true);
+    closeImportPanel(ctx, true);
+    closeHistoryPanel(ctx, true);
+    const panel = ctx.wrap.querySelector("#tsExportPanel");
+    const pre = ctx.wrap.querySelector("#tsExportText");
+    ctx.exportText = typeof text === "string" ? text : "";
+    pre.textContent = ctx.exportText.length ? ctx.exportText : "(empty export)";
+    panel.hidden = false;
+    const closeBtn = ctx.wrap.querySelector("#tsExportClose");
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function openEditor(ctx, mode, row) {
+    if (row) {
+      const rowActions = variableRowActions(row);
+      if (!rowActions.canEdit) {
+        setTsError(ctx, rowActions.note || "This row is read-only.");
+        return;
+      }
+    }
+    closeImportPanel(ctx, true);
+    closeHistoryPanel(ctx, true);
+    closeExportPanel(ctx, true);
+    const wrap = ctx.wrap;
+    ctx.editor = { mode, row: row || null, originalKind: row ? (row.kind === "secret" ? "secret" : "plain") : "plain" };
+    ctx.kindTouched = mode === "edit";
+    ctx.injectTouched = false;
+    const editor = wrap.querySelector("#tsEditor");
+    const title = wrap.querySelector("#tsEditorTitle");
+    const nameInput = wrap.querySelector("#tsEditName");
+    const valueInput = wrap.querySelector("#tsEditValue");
+    const secretBox = wrap.querySelector("#tsEditSecret");
+    const descInput = wrap.querySelector("#tsEditDescription");
+    const expInput = wrap.querySelector("#tsEditExpectedVersion");
+    const scopeInput = wrap.querySelector("#tsEditScope");
+    if (title) title.textContent = mode === "edit" && row ? `Edit variable — ${row.name}` : "New variable";
+    nameInput.value = row ? String(row.name) : "";
+    nameInput.readOnly = mode === "edit";
+    valueInput.value = "";
+    descInput.value = row && row.description ? String(row.description) : "";
+    expInput.value = mode === "edit" && row ? String(row.version ?? 0) : "0";
+    if (scopeInput) {
+      scopeInput.value = variableEditorScope(row);
+      scopeInput.disabled = mode === "edit";
+    }
+    const initialKind = row ? (row.kind === "secret" ? "secret" : "plain") : "plain";
+    secretBox.checked = initialKind === "secret";
+    const injectList = row && Array.isArray(row.injectFor) && row.injectFor.length ? row.injectFor : defaultInjectFor(initialKind);
+    setInjectForChecks(wrap, injectList, initialKind);
+    setTsError(ctx, "");
+    setTsStatus(ctx, "");
+    syncEditorScopeUi(ctx);
+    updateEditorHints(ctx);
+    if (editor) editor.hidden = false;
+    if (editor && typeof editor.scrollIntoView === "function") editor.scrollIntoView({ block: "nearest" });
+    const focusTarget = mode === "edit" ? valueInput : nameInput;
+    if (focusTarget) focusTarget.focus();
+  }
+
+  function editorScope(ctx) {
+    const ed = ctx.editor;
+    if (ed && ed.mode === "edit" && ed.row) return variableEditorScope(ed.row);
+    const scopeInput = ctx.wrap.querySelector("#tsEditScope");
+    return scopeInput && scopeInput.value === "personal" ? "personal" : "team";
+  }
+
+  function syncEditorScopeUi(ctx) {
+    const wrap = ctx.wrap;
+    const scopeInput = wrap.querySelector("#tsEditScope");
+    const warn = wrap.querySelector("#tsEditPersonalWarn");
+    if (!scopeInput || !warn) return;
+    warn.hidden = scopeInput.value !== "personal";
+  }
+
+  function updateEditorHints(ctx) {
+    const wrap = ctx.wrap;
+    const ed = ctx.editor;
+    if (!ed) return;
+    const name = wrap.querySelector("#tsEditName").value;
+    const value = wrap.querySelector("#tsEditValue").value;
+    const secretBox = wrap.querySelector("#tsEditSecret");
+    const classification = classifyVariableHint(name, value);
+    if (!ctx.kindTouched && ed.mode === "create") {
+      const prevKind = secretBox.checked ? "secret" : "plain";
+      const nextKind = classification.kind === "secret" ? "secret" : "plain";
+      if (prevKind !== nextKind) {
+        secretBox.checked = nextKind === "secret";
+        if (!ctx.injectTouched) setInjectForChecks(wrap, defaultInjectFor(nextKind), nextKind);
+      }
+    }
+    const kind = secretBox.checked ? "secret" : "plain";
+    const attachBox = wrap.querySelector('input[name="tsInjectFor"][value="attach"]');
+    if (attachBox) {
+      if (kind === "secret") { attachBox.checked = false; attachBox.disabled = true; }
+      else attachBox.disabled = false;
+    }
+    const valueBox = wrap.querySelector("#tsEditValue");
+    if (valueBox && valueBox.style) {
+      try { valueBox.style.webkitTextSecurity = kind === "secret" ? "disc" : ""; } catch (e) { /* unsupported */ }
+    }
+    const classHint = wrap.querySelector("#tsEditClassHint");
+    if (classHint) {
+      let text = classification.kind === "secret"
+        ? `Classification: secret — ${classification.rule}.`
+        : "Classification: plain.";
+      if (kind !== classification.kind) text += ` Overridden: you chose ${kind}.`;
+      classHint.textContent = text;
+    }
+    const wording = wrap.querySelector("#tsEditSecretWording");
+    if (wording) wording.hidden = kind !== "secret";
+    const shortWarn = wrap.querySelector("#tsEditShortWarn");
+    if (shortWarn) {
+      let bytes = value.length;
+      try { bytes = new TextEncoder().encode(value).length; } catch { bytes = value.length; }
+      shortWarn.textContent = kind === "secret" && value.length > 0 && bytes < 8
+        ? "Warning: secret values under 8 bytes cannot be redacted from output — use a longer value."
+        : "";
+    }
+    const valueHint = wrap.querySelector("#tsEditValueHint");
+    if (valueHint) {
+      valueHint.textContent = ed.mode === "edit"
+        ? "Leave blank to keep the existing value, or enter a new value. Secret values are never loaded into this field."
+        : "Use a low-privilege, scoped credential you can revoke. Secret values are never shown again after saving.";
+    }
+  }
+
+  async function submitEditor(ctx, event) {
+    event.preventDefault();
+    const wrap = ctx.wrap;
+    const ed = ctx.editor;
+    if (!ed) return;
+    setTsError(ctx, "");
+    setTsStatus(ctx, "");
+    const name = wrap.querySelector("#tsEditName").value.trim();
+    const value = wrap.querySelector("#tsEditValue").value;
+    const kind = wrap.querySelector("#tsEditSecret").checked ? "secret" : "plain";
+    const description = wrap.querySelector("#tsEditDescription").value;
+    const expectedVersion = Number(wrap.querySelector("#tsEditExpectedVersion").value || 0);
+    const injectFor = readInjectFor(wrap);
+    const saveBtn = wrap.querySelector("#tsEditSave");
+    if (ed.mode === "edit" && ed.row) {
+      const rowActions = variableRowActions(ed.row);
+      if (!rowActions.canEdit) {
+        setTsError(ctx, rowActions.note || "This row is read-only.");
+        return;
+      }
+    }
+    const scope = editorScope(ctx);
+    const base = variableScopeBase(scope === "personal" ? "personal" : "tenant", ctx.tenantId);
+    if (!base) {
+      setTsError(ctx, "This row cannot be edited from the team tab.");
+      return;
+    }
+    if (ed.mode === "create") {
+      if (!/^[A-Z_][A-Z0-9_]{0,63}$/.test(name)) {
+        setTsError(ctx, "Name must match ^[A-Z_][A-Z0-9_]{0,63}$.");
+        wrap.querySelector("#tsEditName").focus();
+        return;
+      }
+      if (value === "") {
+        setTsError(ctx, "Value is required.");
+        wrap.querySelector("#tsEditValue").focus();
+        return;
+      }
+    } else if (ed.originalKind === "secret" && kind === "plain" && value === "") {
+      setTsError(ctx, "Changing a secret to plain requires re-entering the value.");
+      wrap.querySelector("#tsEditValue").focus();
+      return;
+    }
+    if (description.length > 200) { setTsError(ctx, "Description must be at most 200 characters."); return; }
+    if (kind === "secret" && injectFor.includes("attach")) { setTsError(ctx, "Secrets cannot be injected into attach turns."); return; }
+    const body = { kind, expectedVersion, description: description === "" ? null : description, injectFor };
+    if (ed.mode === "create" || value !== "") body.value = value;
+    const authHeaders = { "content-type": "application/json", "x-requested-with": "co-workspace" };
+    if (saveBtn) saveBtn.disabled = true;
+    try {
+      const res = await fetch(`${base}/${encodeURIComponent(name)}`, {
+        method: "PUT",
+        headers: authHeaders,
+        body: JSON.stringify(body),
+      });
+      const resBody = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 409 && (!resBody.code || resBody.code === "version_mismatch")) {
+          setTsError(ctx, "Version conflict (409): this variable changed since it was loaded. Refresh and try again.");
+        } else if (res.status === 409) {
+          setTsError(ctx, `Conflict (409): ${tsErrText(resBody, res)}`);
+        } else {
+          setTsError(ctx, tsErrText(resBody, res));
+        }
+        if (res.status === 409) refreshVariables(ctx);
+        return;
+      }
+      const valueInput = wrap.querySelector("#tsEditValue");
+      if (valueInput) valueInput.value = "";
+      const warnings = Array.isArray(resBody.warnings) ? resBody.warnings : [];
+      const classificationText = resBody.classification && resBody.classification.kind
+        ? `${resBody.classification.kind}${resBody.classificationRule ? ` (${resBody.classificationRule})` : ""}`
+        : kind;
+      const overrideText = resBody.classificationOverridden ? " — override applied" : "";
+      let msg = `Saved ${name} (v${resBody.version ?? ""}) · classification: ${classificationText}${overrideText}.`;
+      if (warnings.length) msg += ` Warnings: ${warnings.join(" ")}`;
+      if (resBody.shortSecretWarning && !warnings.includes(resBody.shortSecretWarning)) msg += ` Warning: ${resBody.shortSecretWarning}`;
+      ctx.editor = null;
+      ctx.kindTouched = false;
+      ctx.injectTouched = false;
+      const editorEl = wrap.querySelector("#tsEditor");
+      if (editorEl) editorEl.hidden = true;
+      setTsStatus(ctx, msg);
+      const newBtn = wrap.querySelector("#tsNewBtn");
+      if (newBtn) newBtn.focus();
+      await refreshVariables(ctx);
+    } catch (err) {
+      setTsError(ctx, "Save failed — check your connection and try again.");
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
+    }
+  }
+
+  async function deleteVariable(ctx, row) {
+    const name = String(row.name ?? "");
+    const actions = variableRowActions(row);
+    if (!actions.canDelete) {
+      setTsError(ctx, actions.note || "This row cannot be deleted from the team tab.");
+      return;
+    }
+    const base = variableScopeBase(actions.base, ctx.tenantId);
+    if (!base) {
+      setTsError(ctx, "This row cannot be deleted from the team tab.");
+      return;
+    }
+    if (!confirm(`Delete variable "${name}"? Its stored value and history are removed.`)) return;
+    const authHeaders = { "x-requested-with": "co-workspace" };
+    setTsError(ctx, "");
+    try {
+      const res = await fetch(`${base}/${encodeURIComponent(name)}?version=${encodeURIComponent(String(row.version ?? 0))}`, {
+        method: "DELETE",
+        headers: authHeaders,
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 409) {
+          setTsError(ctx, "Version conflict (409): the variable changed. List refreshed — try again.");
+          await refreshVariables(ctx);
+        } else {
+          setTsError(ctx, tsErrText(body, res));
+        }
+        return;
+      }
+      ctx.expandedOverrides.delete(name);
+      if (ctx.editor && ctx.editor.row && ctx.editor.row.name === name) {
+        ctx.editor = null;
+        const ed = ctx.wrap.querySelector("#tsEditor");
+        if (ed) ed.hidden = true;
+      }
+      setTsStatus(ctx, `Deleted ${name}.`);
+      await refreshVariables(ctx);
+    } catch (err) {
+      setTsError(ctx, "Delete failed — check your connection and try again.");
+    }
+  }
+
+  function importLineText(item) {
+    const parts = [];
+    if (item && item.line !== undefined) parts.push(`line ${item.line}`);
+    if (item && item.firstLine !== undefined) parts.push(`first line ${item.firstLine}`);
+    if (item && Array.isArray(item.lines)) parts.push(`lines ${item.lines.join(", ")}`);
+    return parts.length ? ` (${parts.join("; ")})` : "";
+  }
+
+  function renderImportResult(ctx, result) {
+    const el = ctx.wrap.querySelector("#tsImportResult");
+    if (!el) return;
+    if (!result) { el.innerHTML = ""; return; }
+    const groups = [
+      ["added", "Added", result.added, "New variables."],
+      ["changed", "Changed", result.changed, "Plain values that change."],
+      ["unchanged", "Unchanged", result.unchanged, "Plain values that already match."],
+      ["replace", "Replace", result.replace, "Existing secrets are always replaced; secret values are never compared or shown."],
+      ["rejected", "Rejected", result.rejected, "Not imported — fix these entries and preview again."],
+    ];
+    let html = `<div class="ts-hint" role="status">Dry run only — nothing has been stored. Review the groups, then Confirm import.</div>`;
+    for (const [key, label, items, note] of groups) {
+      const list = Array.isArray(items) ? items : [];
+      const li = list.map((item) => {
+        const name = item && item.name !== undefined ? esc(String(item.name)) : "(unnamed)";
+        const line = esc(importLineText(item));
+        const reason = key === "rejected" && item && item.reason !== undefined
+          ? ` — <span class="ts-reason">${esc(String(item.reason))}</span>`
+          : "";
+        const version = key !== "rejected" && item && item.version !== undefined
+          ? ` · v${esc(String(item.version))}`
+          : "";
+        return `<li>${name}${line}${version}${reason}</li>`;
+      }).join("");
+      html += `<section class="ts-import-group" aria-label="${esc(label)}"><h5>${esc(label)} (${list.length})</h5><div class="ts-hint">${esc(note)}</div>${list.length ? `<ul>${li}</ul>` : `<div class="ts-hint">None.</div>`}</section>`;
+    }
+    el.innerHTML = html;
+  }
+
+  async function previewImport(ctx) {
+    const wrap = ctx.wrap;
+    const ta = wrap.querySelector("#tsImportText");
+    const errEl = wrap.querySelector("#tsImportError");
+    const confirmBtn = wrap.querySelector("#tsImportConfirm");
+    const text = ta.value;
+    if (!text.trim()) { errEl.textContent = "Paste .env content first."; return; }
+    errEl.textContent = "";
+    clearImportPreview(ctx);
+    const authHeaders = { "content-type": "application/json", "x-requested-with": "co-workspace" };
+    try {
+      const res = await fetch(`/tenants/${encodeURIComponent(ctx.tenantId)}/variables/import`, {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({ text, dryRun: true }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errEl.textContent = `⚠ ${tsErrText(body, res)}`;
+        renderImportResult(ctx, null);
+        return;
+      }
+      ctx.importDryRun = body;
+      ctx.importPreviewText = text;
+      setImportTextLocked(ctx, true);
+      renderImportResult(ctx, body);
+      const nonRejected = ["added", "changed", "unchanged", "replace"].some((k) => Array.isArray(body[k]) && body[k].length > 0);
+      confirmBtn.disabled = !nonRejected || body.ok === false;
+    } catch (err) {
+      errEl.textContent = "Preview failed — check your connection and try again.";
+    }
+  }
+
+  async function confirmImport(ctx) {
+    const wrap = ctx.wrap;
+    const errEl = wrap.querySelector("#tsImportError");
+    const confirmBtn = wrap.querySelector("#tsImportConfirm");
+    if (!ctx.importDryRun || typeof ctx.importPreviewText !== "string") {
+      errEl.textContent = "Preview the import before confirming.";
+      return;
+    }
+    // Send exactly the text that was previewed, never the live textarea value.
+    const text = ctx.importPreviewText;
+    const expectedVersions = buildImportExpectedVersions(ctx.importDryRun);
+    errEl.textContent = "";
+    confirmBtn.disabled = true;
+    const authHeaders = { "content-type": "application/json", "x-requested-with": "co-workspace" };
+    try {
+      const res = await fetch(`/tenants/${encodeURIComponent(ctx.tenantId)}/variables/import`, {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({ text, dryRun: false, expectedVersions }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        errEl.textContent = "⚠ 409: row changed; preview again. Nothing was stored.";
+        clearImportPreview(ctx);
+        renderImportResult(ctx, null);
+        await refreshVariables(ctx);
+        return;
+      }
+      if (!res.ok) {
+        errEl.textContent = `⚠ ${tsErrText(body, res)}`;
+        confirmBtn.disabled = false;
+        return;
+      }
+      const counts = body.counts || {};
+      closeImportPanel(ctx);
+      setTsStatus(ctx, `Import complete: added ${counts.added ?? 0}, changed ${counts.changed ?? 0}, unchanged ${counts.unchanged ?? 0}, replaced ${counts.replace ?? 0}, rejected ${counts.rejected ?? 0}.`);
+      await refreshVariables(ctx);
+    } catch (err) {
+      errEl.textContent = "Import failed — check your connection and try again.";
+      confirmBtn.disabled = false;
+    }
+  }
+
+  async function fetchExport(ctx) {
+    setTsError(ctx, "");
+    try {
+      const res = await fetch(`/tenants/${encodeURIComponent(ctx.tenantId)}/variables/export`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setTsError(ctx, tsErrText(body, res));
+        return;
+      }
+      const text = await res.text();
+      openExportPanel(ctx, text);
+    } catch (err) {
+      setTsError(ctx, "Export failed — check your connection and try again.");
+    }
+  }
+
+  async function stopActiveTurn(ctx) {
+    const btn = ctx.wrap.querySelector("#tsStopBtn");
+    if (btn) btn.disabled = true;
+    const authHeaders = { "x-requested-with": "co-workspace" };
+    try {
+      const res = await fetch(`/tenants/${encodeURIComponent(ctx.tenantId)}/variables/stop-turns`, {
+        method: "POST",
+        headers: authHeaders,
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) { setTsError(ctx, tsErrText(body, res)); return; }
+      setTsStatus(ctx, body.stopped ? "Stopped the team's active turn." : "No active turn to stop.");
+    } catch (err) {
+      setTsError(ctx, "Stop turns failed — check your connection and try again.");
+    } finally {
+      if (btn && !ctx.variablesDisabled) btn.disabled = false;
+    }
+  }
+
+  function renderVariableHistory(ctx, name, data) {
+    const bodyEl = ctx.wrap.querySelector("#tsHistoryBody");
+    if (!bodyEl) return;
+    const timeline = Array.isArray(data.timeline) ? data.timeline : [];
+    const available = Array.isArray(data.availableRollbackVersions) ? data.availableRollbackVersions : [];
+    const kind = data.kind === "secret" ? "secret" : "plain";
+    const controls = kind === "secret"
+      ? `<p class="ts-note">Secrets keep no rollback history. Replace the secret to change its value.</p>`
+      : "";
+    const timelineRollback = new Set(timeline.filter((e) => e && e.rollbackable).map((e) => e.version));
+    const rowsHtml = timeline.map((entry) => {
+      const v = entry && entry.version !== undefined ? entry.version : 0;
+      const rollbackable = Boolean(entry && entry.rollbackable) && kind !== "secret";
+      const rb = rollbackable
+        ? `<button type="button" class="ts-btn ts-btn-secondary" data-rollback-version="${esc(String(v))}">Roll back to v${esc(String(v))}</button>`
+        : `<span class="ts-muted">—</span>`;
+      return `<tr><td>${esc(String(entry && entry.at !== undefined ? entry.at : ""))}</td><td>${esc(String(entry && entry.actor !== undefined ? entry.actor : ""))}</td><td>${esc(String(entry && entry.action !== undefined ? entry.action : ""))}</td><td>v${esc(String(v))}</td><td>${rb}</td></tr>`;
+    }).join("");
+    const extraVersions = kind === "plain" ? available.filter((v) => !timelineRollback.has(v)) : [];
+    const extraHtml = extraVersions.length
+      ? `<div class="ts-row"><span class="ts-hint">Available rollback versions:</span>${extraVersions.map((v) => `<button type="button" class="ts-btn ts-btn-secondary" data-rollback-version="${esc(String(v))}">Roll back to v${esc(String(v))}</button>`).join("")}</div>`
+      : "";
+    const tableHtml = timeline.length
+      ? `<div class="ts-table-wrap"><table class="ts-table"><caption>Metadata-only timeline for ${esc(name)} — values are never shown</caption><thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Version</th><th scope="col">Rollback</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`
+      : `<p class="ts-hint">No history entries yet.</p>`;
+    bodyEl.innerHTML = controls + tableHtml + extraHtml;
+  }
+
+  async function loadHistory(ctx, name) {
+    const bodyEl = ctx.wrap.querySelector("#tsHistoryBody");
+    const row = ctx.rows.find((r) => r && r.name === name);
+    const actions = variableRowActions(row);
+    const base = actions.canHistory ? variableScopeBase(actions.base, ctx.tenantId) : null;
+    if (!base) {
+      bodyEl.innerHTML = `<div class="formErr" role="alert">⚠ ${esc(actions.note || "History is not available for this row.")}</div>`;
+      return;
+    }
+    try {
+      const res = await fetch(`${base}/${encodeURIComponent(name)}/history`);
+      const body = await res.json().catch(() => ({}));
+      if (ctx.historyRowName !== name) return;
+      if (!res.ok) {
+        bodyEl.innerHTML = `<div class="formErr" role="alert">⚠ ${esc(tsErrText(body, res))}</div>`;
+        return;
+      }
+      renderVariableHistory(ctx, name, body);
+    } catch (err) {
+      if (ctx.historyRowName === name) {
+        bodyEl.innerHTML = `<div class="formErr" role="alert">⚠ History could not be loaded.</div>`;
+      }
+    }
+  }
+
+  function openHistory(ctx, row, trigger) {
+    const actions = variableRowActions(row);
+    if (!actions.canHistory) {
+      setTsError(ctx, actions.note || "History is not available for this row.");
+      return;
+    }
+    hideEditor(ctx, true);
+    closeImportPanel(ctx, true);
+    closeExportPanel(ctx, true);
+    ctx.historyRowName = String(row.name ?? "");
+    ctx.historyTrigger = trigger || null;
+    const panel = ctx.wrap.querySelector("#tsHistoryPanel");
+    const title = ctx.wrap.querySelector("#tsHistoryTitle");
+    const msg = ctx.wrap.querySelector("#tsHistoryMsg");
+    const err = ctx.wrap.querySelector("#tsHistoryError");
+    const bodyEl = ctx.wrap.querySelector("#tsHistoryBody");
+    if (title) title.textContent = `History — ${row.name}`;
+    if (msg) msg.textContent = "";
+    if (err) err.textContent = "";
+    if (bodyEl) bodyEl.innerHTML = `<p class="ts-hint" role="status">Loading history…</p>`;
+    panel.hidden = false;
+    const closeBtn = ctx.wrap.querySelector("#tsHistoryClose");
+    if (closeBtn) closeBtn.focus();
+    loadHistory(ctx, ctx.historyRowName);
+  }
+
+  async function rollbackVariable(ctx, name, version) {
+    const row = ctx.rows.find((r) => r && r.name === name);
+    const err = ctx.wrap.querySelector("#tsHistoryError");
+    const msg = ctx.wrap.querySelector("#tsHistoryMsg");
+    if (!row) { if (err) err.textContent = "Variable not found — refresh the list and try again."; return; }
+    const actions = variableRowActions(row);
+    if (!actions.canRollback) { if (err) err.textContent = actions.note || "This row cannot be rolled back."; return; }
+    const base = variableScopeBase(actions.base, ctx.tenantId);
+    if (!base) { if (err) err.textContent = "This row cannot be rolled back."; return; }
+    if (row.kind === "secret") { if (err) err.textContent = "Secrets cannot be rolled back."; return; }
+    if (!confirm(`Roll back ${name} to version ${version}? The current plain value is kept in history.`)) return;
+    if (msg) msg.textContent = "";
+    if (err) err.textContent = "";
+    const authHeaders = { "content-type": "application/json", "x-requested-with": "co-workspace" };
+    try {
+      const res = await fetch(`${base}/${encodeURIComponent(name)}/rollback`, {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({ version, expectedVersion: row.version }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 409) {
+          if (err) err.textContent = "Version conflict (409): the variable changed. List refreshed — try again.";
+          await refreshVariables(ctx);
+          await loadHistory(ctx, name);
+        } else if (err) {
+          err.textContent = tsErrText(body, res);
+        }
+        return;
+      }
+      if (msg) msg.textContent = `Rolled back ${name} to version ${version} (now v${body.version ?? ""}).`;
+      setTsStatus(ctx, `Rolled back ${name} to version ${version}.`);
+      await refreshVariables(ctx);
+      await loadHistory(ctx, name);
+    } catch (e) {
+      if (err) err.textContent = "Rollback failed — check your connection and try again.";
+    }
+  }
+
+  async function copyText(ctx, text, okMsg, failMsg) {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+        setTsStatus(ctx, okMsg);
+        return;
+      }
+      throw new Error("clipboard unavailable");
+    } catch (err) {
+      let ok = false;
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch (e) { ok = false; }
+      setTsStatus(ctx, ok ? okMsg : (failMsg || "Clipboard unavailable."));
+    }
+  }
+
+  async function refreshVariables(ctx) {
+    if (teamSettingsCtx !== ctx) return;
+    const wrap = ctx.wrap;
+    const loadingEl = wrap.querySelector("#tsListLoading");
+    if (loadingEl) loadingEl.hidden = false;
+    try {
+      const [healthRes, listRes, turnsRes] = await Promise.all([
+        fetch("/health").catch(() => null),
+        fetch(`/tenants/${encodeURIComponent(ctx.tenantId)}/variables`),
+        fetch(`/tenants/${encodeURIComponent(ctx.tenantId)}/history`).catch(() => null),
+      ]);
+      if (!ctx.wrap.isConnected) return;
+      if (healthRes && healthRes.ok) ctx.health = await healthRes.json().catch(() => null);
+      if (turnsRes && turnsRes.ok) {
+        const tb = await turnsRes.json().catch(() => ({}));
+        ctx.turns = Array.isArray(tb.turns) ? tb.turns : [];
+      }
+      const freshTeam = myTeams.find((t) => t && t.tenantId === ctx.tenantId);
+      if (freshTeam) ctx.team = freshTeam;
+      if (listRes.status === 403) {
+        const body = await listRes.json().catch(() => ({}));
+        ctx.variablesDisabled = true;
+        ctx.disabledReason = body && body.code === "variables_disabled"
+          ? ""
+          : (body && body.error ? `Access denied: ${body.error}` : "You do not have access to this team's variables.");
+        ctx.rows = [];
+      } else if (listRes.status === 401) {
+        ctx.variablesDisabled = true;
+        ctx.disabledReason = "Sign in with a browser session to manage team variables.";
+        ctx.rows = [];
+      } else if (!listRes.ok) {
+        const body = await listRes.json().catch(() => ({}));
+        ctx.variablesDisabled = true;
+        ctx.disabledReason = tsErrText(body, listRes);
+        ctx.rows = [];
+      } else {
+        ctx.variablesDisabled = false;
+        ctx.disabledReason = "";
+        const data = await listRes.json().catch(() => ({}));
+        ctx.rows = Array.isArray(data.variables) ? data.variables : [];
+      }
+      if (loadingEl) loadingEl.hidden = true;
+      renderBanners(ctx);
+      renderTable(ctx);
+      updateToolbarState(ctx);
+    } catch (err) {
+      if (loadingEl) loadingEl.hidden = true;
+      setTsError(ctx, "Could not load variables — check your connection and use Refresh.");
+      updateToolbarState(ctx);
+    }
+  }
+
+  function openTeamSettings() {
+    if (!currentTenantId) return;
+    if (teamSettingsCtx) closeTeamSettings();
+    const trigger = document.activeElement && typeof document.activeElement.focus === "function"
+      ? document.activeElement
+      : teamSettingsBtn;
+    const tenantId = currentTenantId;
+    const team = myTeams.find((t) => t && t.tenantId === tenantId) || null;
+    const wrap = document.createElement("div");
+    wrap.className = "modalWrap ts-modal-wrap";
+    wrap.innerHTML = `<div class="modal tsModal" role="dialog" aria-modal="true" aria-labelledby="tsTitle" tabindex="-1">
+      <div class="ts-head">
+        <h3 id="tsTitle">Team settings</h3>
+        <button type="button" id="tsClose" class="ts-icon-btn" aria-label="Close team settings">✕</button>
+      </div>
+      <div class="ts-tabs" role="tablist" aria-label="Team settings tabs" aria-orientation="horizontal">
+        <button type="button" role="tab" class="ts-tab" id="tsTabVariables" aria-selected="true" aria-controls="tsPanelVariables" tabindex="0">Variables</button>
+      </div>
+      <div role="tabpanel" id="tsPanelVariables" aria-labelledby="tsTabVariables" tabindex="0" class="ts-panel">
+        <div id="tsBanners" class="ts-banners" role="region" aria-label="Variable status"></div>
+        <div id="tsStatus" class="ts-status" role="status" aria-live="polite"></div>
+        <div id="tsError" class="formErr ts-error" role="alert"></div>
+        <div class="ts-toolbar" role="toolbar" aria-label="Variable tools">
+          <div class="ts-field"><label for="tsSearch">Search by name</label><input id="tsSearch" type="search" autocomplete="off" placeholder="Filter variables"></div>
+          <div class="ts-field"><label for="tsKind">Kind</label><select id="tsKind"><option value="all">All kinds</option><option value="plain">Plain</option><option value="secret">Secret</option></select></div>
+          <div class="ts-field"><label for="tsSource">Source</label><select id="tsSource"><option value="all">All sources</option><option value="platform">Platform</option><option value="team">Team</option><option value="personal">Personal</option></select></div>
+          <div class="ts-toolbar-actions">
+            <button type="button" id="tsNewBtn" class="ts-btn">New variable</button>
+            <button type="button" id="tsImportBtn" class="ts-btn ts-btn-secondary">Import .env</button>
+            <label class="ts-file-label" for="tsFileInput">Import .env file</label>
+            <input id="tsFileInput" type="file" accept=".env,text/plain" aria-label="Import .env file">
+            <button type="button" id="tsExportBtn" class="ts-btn ts-btn-secondary">Export</button>
+            <button type="button" id="tsStopBtn" class="ts-btn ts-btn-secondary">Stop active turn</button>
+            <button type="button" id="tsRefreshBtn" class="ts-btn ts-btn-secondary">Refresh</button>
+          </div>
+        </div>
+        <section id="tsExportPanel" class="ts-subpanel" role="region" aria-labelledby="tsExportTitle" hidden>
+          <div class="ts-subhead"><h4 id="tsExportTitle">Export variables</h4><button type="button" id="tsExportClose" class="ts-btn ts-btn-secondary" aria-label="Close export">Close</button></div>
+          <p class="ts-hint">Export applies to team variables; personal export is API-only (/me/variables/export). Plain values are shown; secrets appear only as <code># NAME=&lt;secret, not exported&gt;</code> lines.</p>
+          <pre id="tsExportText" class="ts-export-text" tabindex="0"></pre>
+          <div class="ts-row">
+            <button type="button" id="tsExportCopy" class="ts-btn">Copy export</button>
+            <button type="button" id="tsExportDownload" class="ts-btn ts-btn-secondary">Download .env</button>
+          </div>
+        </section>
+        <section id="tsEditor" class="ts-editor" aria-labelledby="tsEditorTitle" hidden>
+          <h4 id="tsEditorTitle">New variable</h4>
+          <form id="tsEditForm" novalidate>
+            <div class="ts-grid">
+              <div class="ts-field">
+                <label for="tsEditScope">Scope</label>
+                <select id="tsEditScope" aria-describedby="tsEditScopeHint tsEditPersonalWarn">
+                  <option value="team">Team (this team)</option>
+                  <option value="personal">Personal (only my turns)</option>
+                </select>
+                <div id="tsEditScopeHint" class="ts-hint">Personal variables are yours alone; team variables apply to everyone on this team. Scope cannot be changed after creation.</div>
+                <p id="tsEditPersonalWarn" class="ts-warn" role="note" hidden>Personal variables apply only to your turns; the agent can write them into shared project files visible to other team members.</p>
+              </div>
+              <div class="ts-field">
+                <label for="tsEditName">Name</label>
+                <input id="tsEditName" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" pattern="[A-Z_][A-Z0-9_]{0,63}" aria-describedby="tsEditNameHint">
+                <div id="tsEditNameHint" class="ts-hint">Uppercase letters, digits and underscore; start with a letter or underscore (max 64 characters). Pasting a .env block opens Import.</div>
+              </div>
+              <div class="ts-field">
+                <label for="tsEditValue">Value (write-only)</label>
+                <textarea id="tsEditValue" rows="2" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="tsEditValueHint"></textarea>
+                <div id="tsEditValueHint" class="ts-hint"></div>
+              </div>
+              <div class="ts-field ts-check">
+                <label class="ts-check-label" for="tsEditSecret"><input type="checkbox" id="tsEditSecret"> Sensitive (store as secret)</label>
+                <div id="tsEditClassHint" class="ts-hint" role="status" aria-live="polite"></div>
+                <div id="tsEditShortWarn" class="ts-warn" role="status" aria-live="polite"></div>
+                <p id="tsEditSecretWording" class="ts-note" hidden>This secret is available to the agent in every turn on this team. It cannot be viewed in the UI or API after saving.</p>
+              </div>
+              <div class="ts-field">
+                <label for="tsEditDescription">Description (optional, max 200)</label>
+                <input id="tsEditDescription" type="text" maxlength="200" autocomplete="off">
+              </div>
+            </div>
+            <fieldset class="ts-fieldset">
+              <legend>Inject into turn kinds</legend>
+              <label><input type="checkbox" name="tsInjectFor" value="session" checked> Session</label>
+              <label><input type="checkbox" name="tsInjectFor" value="admin"> Admin</label>
+              <label><input type="checkbox" name="tsInjectFor" value="bearer" checked> Bearer</label>
+              <label><input type="checkbox" name="tsInjectFor" value="attach" checked> Attach</label>
+              <div class="ts-hint">Secrets cannot be injected into attach turns. Turns with caller kind "none" never receive variables.</div>
+            </fieldset>
+            <input type="hidden" id="tsEditExpectedVersion" value="0">
+            <div class="ts-row">
+              <button type="submit" id="tsEditSave" class="ts-btn">Save variable</button>
+              <button type="button" id="tsEditCancel" class="ts-btn ts-btn-secondary">Cancel</button>
+            </div>
+          </form>
+        </section>
+        <section id="tsImportPanel" class="ts-subpanel" role="dialog" aria-labelledby="tsImportTitle" aria-modal="false" tabindex="-1" hidden>
+          <h4 id="tsImportTitle">Import .env</h4>
+          <label for="tsImportText">Paste .env content</label>
+          <textarea id="tsImportText" rows="6" autocomplete="off" spellcheck="false" aria-describedby="tsImportHint"></textarea>
+          <div id="tsImportHint" class="ts-hint">Import applies to team variables; personal import is API-only (/me/variables/import). Nothing is stored until you Preview and then Confirm import. Import never changes the kind of an existing row — a plain row matching a secret pattern is rejected with kind_change_requires_edit; change it in the editor instead.</div>
+          <div class="ts-row">
+            <button type="button" id="tsImportPreview" class="ts-btn">Preview</button>
+            <button type="button" id="tsImportConfirm" class="ts-btn" disabled>Confirm import</button>
+            <button type="button" id="tsImportEditText" class="ts-btn ts-btn-secondary" hidden>Edit text</button>
+            <button type="button" id="tsImportCancel" class="ts-btn ts-btn-secondary">Cancel</button>
+          </div>
+          <div id="tsImportError" class="formErr" role="alert"></div>
+          <div id="tsImportResult" class="ts-import-result" role="region" aria-label="Import preview" aria-live="polite"></div>
+        </section>
+        <div id="tsListRegion">
+          <p class="ts-hint" id="tsListLoading" hidden>Loading variables…</p>
+          <div id="tsTableWrap"></div>
+          <div id="tsEmpty"></div>
+        </div>
+        <section id="tsHistoryPanel" class="ts-subpanel" role="region" aria-labelledby="tsHistoryTitle" tabindex="-1" hidden>
+          <div class="ts-subhead"><h4 id="tsHistoryTitle">Variable history</h4><button type="button" id="tsHistoryClose" class="ts-btn ts-btn-secondary" aria-label="Close history">Close</button></div>
+          <div id="tsHistoryMsg" class="ts-status" role="status" aria-live="polite"></div>
+          <div id="tsHistoryError" class="formErr" role="alert"></div>
+          <div id="tsHistoryBody"></div>
+        </section>
+      </div>
+    </div>`;
+    document.body.appendChild(wrap);
+    const ctx = {
+      wrap, tenantId, team, trigger,
+      rows: [], turns: [], health: null,
+      variablesDisabled: false, disabledReason: "",
+      filters: { query: "", kind: "all", source: "all" },
+      expandedOverrides: new Set(),
+      editor: null, kindTouched: false, injectTouched: false,
+      importDryRun: null, importPreviewText: null, exportText: "",
+      historyRowName: "", historyTrigger: null,
+      keyHandler: onTeamSettingsKeydown,
+    };
+    teamSettingsCtx = ctx;
+    document.addEventListener("keydown", ctx.keyHandler);
+
+    const q = (sel) => wrap.querySelector(sel);
+    q("#tsClose").addEventListener("click", () => closeTeamSettings());
+    wrap.addEventListener("click", (e) => { if (e.target === wrap) closeTeamSettings(); });
+    q("#tsTabVariables").addEventListener("click", () => { q("#tsTabVariables").setAttribute("aria-selected", "true"); });
+    q("#tsSearch").addEventListener("input", (e) => { ctx.filters.query = e.target.value; renderTable(ctx); });
+    q("#tsKind").addEventListener("change", (e) => { ctx.filters.kind = e.target.value; renderTable(ctx); });
+    q("#tsSource").addEventListener("change", (e) => { ctx.filters.source = e.target.value; renderTable(ctx); });
+    q("#tsNewBtn").addEventListener("click", () => openEditor(ctx, "create", null));
+    q("#tsRefreshBtn").addEventListener("click", () => { setTsError(ctx, ""); refreshVariables(ctx); });
+    q("#tsImportBtn").addEventListener("click", () => openImportPanel(ctx, ""));
+    q("#tsFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        e.target.value = "";
+        openImportPanel(ctx, text);
+      } catch (err) {
+        e.target.value = "";
+        setTsError(ctx, "Could not read the selected file.");
+      }
+    });
+    q("#tsExportBtn").addEventListener("click", () => fetchExport(ctx));
+    q("#tsStopBtn").addEventListener("click", () => stopActiveTurn(ctx));
+    q("#tsExportClose").addEventListener("click", () => closeExportPanel(ctx));
+    q("#tsExportCopy").addEventListener("click", () => {
+      if (!ctx.exportText) return;
+      copyText(ctx, ctx.exportText, "Export copied to clipboard.", "Clipboard unavailable — select the export text below to copy it.");
+    });
+    q("#tsExportDownload").addEventListener("click", () => {
+      try {
+        const blob = new Blob([ctx.exportText], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "variables.env";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setTsStatus(ctx, "Export downloaded as variables.env.");
+      } catch (err) {
+        setTsError(ctx, "Could not download the export.");
+      }
+    });
+    q("#tsEditForm").addEventListener("submit", (e) => submitEditor(ctx, e));
+    q("#tsEditCancel").addEventListener("click", () => hideEditor(ctx));
+    q("#tsEditName").addEventListener("input", () => updateEditorHints(ctx));
+    q("#tsEditValue").addEventListener("input", () => updateEditorHints(ctx));
+    q("#tsEditName").addEventListener("paste", (e) => {
+      const cd = e.clipboardData;
+      const text = cd && typeof cd.getData === "function" ? cd.getData("text/plain") : "";
+      if (isLikelyEnvPaste(text)) {
+        e.preventDefault();
+        openImportPanel(ctx, text);
+      }
+    });
+    q("#tsEditScope").addEventListener("change", () => syncEditorScopeUi(ctx));
+    q("#tsEditSecret").addEventListener("change", (e) => {
+      ctx.kindTouched = true;
+      ctx.injectTouched = false;
+      const kind = e.target.checked ? "secret" : "plain";
+      setInjectForChecks(wrap, defaultInjectFor(kind), kind);
+      updateEditorHints(ctx);
+    });
+    for (const box of wrap.querySelectorAll('input[name="tsInjectFor"]')) {
+      box.addEventListener("change", () => { ctx.injectTouched = true; updateEditorHints(ctx); });
+    }
+    q("#tsImportText").addEventListener("input", () => {
+      clearImportPreview(ctx);
+    });
+    q("#tsImportPreview").addEventListener("click", () => previewImport(ctx));
+    q("#tsImportConfirm").addEventListener("click", () => confirmImport(ctx));
+    q("#tsImportEditText").addEventListener("click", () => {
+      clearImportPreview(ctx);
+      const ta = q("#tsImportText");
+      if (ta) ta.focus();
+    });
+    q("#tsImportCancel").addEventListener("click", () => closeImportPanel(ctx));
+    q("#tsHistoryClose").addEventListener("click", () => closeHistoryPanel(ctx));
+    q("#tsHistoryBody").addEventListener("click", (e) => {
+      const btn = e.target && typeof e.target.closest === "function"
+        ? e.target.closest("button[data-rollback-version]")
+        : null;
+      if (!btn) return;
+      const version = Number(btn.dataset.rollbackVersion);
+      if (!Number.isInteger(version) || version < 0) return;
+      if (ctx.historyRowName) rollbackVariable(ctx, ctx.historyRowName, version);
+    });
+    q("#tsTableWrap").addEventListener("click", (e) => {
+      const btn = e.target && typeof e.target.closest === "function"
+        ? e.target.closest("button[data-action]")
+        : null;
+      if (!btn) return;
+      const name = btn.dataset.name;
+      const action = btn.dataset.action;
+      const row = ctx.rows.find((r) => r && r.name === name);
+      if (!row) return;
+      if (action === "copy-name") {
+        copyText(ctx, name, `Copied variable name: ${name}`, `Clipboard unavailable — variable name: ${name}`);
+      } else if (action === "overrides") {
+        if (ctx.expandedOverrides.has(name)) ctx.expandedOverrides.delete(name);
+        else ctx.expandedOverrides.add(name);
+        renderTable(ctx);
+      } else if (action === "edit") {
+        if (variableRowActions(row).canEdit) openEditor(ctx, "edit", row);
+      } else if (action === "delete") {
+        if (variableRowActions(row).canDelete) deleteVariable(ctx, row);
+      } else if (action === "history") {
+        if (variableRowActions(row).canHistory) openHistory(ctx, row, btn);
+      }
+    });
+
+    renderBanners(ctx);
+    renderTable(ctx);
+    updateToolbarState(ctx);
+    q("#tsListLoading").hidden = false;
+    refreshVariables(ctx);
+    q("#tsTabVariables").focus();
+  }
+
+  teamSettingsBtn.addEventListener("click", () => openTeamSettings());
+  updateTeamSettingsButton();
 
   for (const chip of document.querySelectorAll(".chip")) {
     chip.addEventListener("click", () => openNewTeamModal(chip.dataset.fillKey ? tr(chip.dataset.fillKey) : chip.dataset.fill));
