@@ -4,7 +4,8 @@
  * unit-model plan — 2026-11-09 amendment): tz-aware windows, registry export (atomic write,
  * schema pins, written after mutation + at boot), the dry-run vs confirm upgrade executor
  * with a FAKED subprocess, and the CO-GOVERNANCE ACL over (group_id, variant) enrollments
- * and loop_operators (admin OR an operator of any covering group; the pre-v4
+ * and loop_operators (admin-only: a signed-in admin who has set a password — the covering-
+ * group operator path is removed per the 2026-12-19 admin-only decision; the pre-v4
  * designatedUsers path is deleted). Fixtures: mkdtempSync + absolute tmpdir roots only
  * (T-20261104-003).
  *
@@ -813,34 +814,35 @@ describe("tenant-loop co-governance ACL (round-2 amendment B)", () => {
     expect(allow?.detail).toBe("via=admin");
   });
 
-  test("operator of the covering group passes (via=operator)", async () => {
+  test("DECIDED (2026-12-19 UI design §Admin-only access, supersedes /admin operator access): a covering-group operator gets the UNIFORM 403 on /admin/tenant-loop/*", async () => {
+    // Fix round 1 (review item 4): the admin check runs FIRST on every /admin/* path —
+    // non-admin responses are byte-identical whether or not the target exists, and the
+    // co-governance operator pass-through on the /admin surface is superseded. Nothing
+    // executes for a non-admin; the denial is audited at the admin gate (value-free).
     const res = await req(fx.state, "POST", `/admin/tenant-loop/tenants/${tenantA.tenantId}/upgrade`, { token: sessionA, body: {} });
-    expect(res.status).toBe(200);
-    const allow = fx.state.audit.list(20).find((e) => e.action === "tenant.loop.upgrade.allowed" && e.actor === memberA.principal);
-    expect(allow?.detail).toBe("via=operator");
-    expect(allow?.target).toBe("group-a");
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "forbidden" });
+    expect(fx.state.registry.get(tenantA.tenantId)?.loopState).toBeUndefined(); // nothing executed
+    expect(fx.state.audit.list(50).some((e) => e.action === "admin.access.denied" && e.actor === memberA.principal)).toBe(true);
   });
 
-  test("operator of a NON-covering group → 403 default deny, audited with the covering-group attribution", async () => {
-    // memberB is an operator of group-b, which does NOT cover tenantA.
+  test("operator of a NON-covering group gets the SAME uniform 403 as any non-admin (no attribution leak)", async () => {
+    // memberB is an operator of group-b, which does NOT cover tenantA. Under the
+    // 2026-12-19 admin-only contract the gate answers before any covering-set logic —
+    // the body is identical to every other non-admin denial (no target, no attribution).
     enrollFixture(fx.state, { groupId: "group-b", principal: memberB.principal, scopes: { upgrade: true }, operators: [memberB.principal] });
     const res = await req(fx.state, "POST", `/admin/tenant-loop/tenants/${tenantA.tenantId}/upgrade`, { token: sessionB, body: { group: "group-b" } });
     expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "forbidden" });
     expect(fx.state.registry.get(tenantA.tenantId)?.loopState).toBeUndefined(); // nothing executed
-    const deny = fx.state.audit.list(20).find((e) => e.action === "tenant.loop.upgrade.denied" && e.actor === memberB.principal);
-    // Attribution names the TENANT'S covering set — body.group was ignored, never trusted.
-    expect(deny?.target).toBe("group-a");
-    expect(deny?.detail).toBe(`not an operator of any covering group (group-a)`);
   });
 
-  test("plain user and unauthenticated → 403 default deny, audited", async () => {
+  test("plain user → uniform 403; unauthenticated → 401 (design §Admin-only access table rows)", async () => {
     const res = await req(fx.state, "POST", `/admin/tenant-loop/tenants/${tenantA.tenantId}/upgrade`, { token: outsiderSession, body: {} });
     expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "forbidden" });
     const anon = await req(fx.state, "POST", `/admin/tenant-loop/tenants/${tenantA.tenantId}/upgrade`, { body: {} });
-    expect(anon.status).toBe(403);
-    const denies = fx.state.audit.list(20).filter((e) => e.action === "tenant.loop.upgrade.denied");
-    expect(denies.some((e) => e.actor === outsider.principal)).toBe(true);
-    expect(denies.some((e) => e.actor === "anonymous" && e.detail === "unauthenticated")).toBe(true);
+    expect(anon.status).toBe(401); // signed-out API request → 401
   });
 
   test("uncovered tenant → 409 typed BEFORE the ACL (even for an admin)", async () => {
@@ -893,25 +895,24 @@ describe("cross-group authorization — covering set comes from the store (QA S2
     mkdirSync(fx.state.registry.get(tenantB.tenantId)!.projectDir, { recursive: true });
   });
 
-  test("a group-A operator cannot upgrade a group-B-covered tenant, even naming group-a in the body", async () => {
+  test("a group-A operator cannot upgrade a group-B-covered tenant — the uniform 403 names nothing", async () => {
     const res = await req(fx.state, "POST", `/admin/tenant-loop/tenants/${tenantB.tenantId}/upgrade`, {
       token: sessionA,
       body: { group: "group-a", confirm: true },
     });
     expect(res.status).toBe(403);
-    const deny = fx.state.audit.list(20).find((e) => e.action === "tenant.loop.upgrade.denied" && e.actor === memberA.principal);
-    expect(deny?.target).toBe("group-b"); // the tenant's real covering set
-    expect(deny?.detail).toBe(`not an operator of any covering group (group-b)`);
+    expect(await res.json()).toEqual({ error: "forbidden" });
+    expect(fx.state.registry.get(tenantB.tenantId)?.loopState).toBeUndefined(); // nothing executed
   });
 
-  test("the covering group's own operator CAN upgrade (the legitimate path)", async () => {
+  test("the covering group's own operator is ALSO denied under the 2026-12-19 admin-only contract", async () => {
+    // Superseded surface: the group operator used to pass via=operator on /admin/*.
     const res = await req(fx.state, "POST", `/admin/tenant-loop/tenants/${tenantB.tenantId}/upgrade`, {
       token: fx.state.users.createSession(memberB.id),
       body: {},
     });
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.dryRun).toBe(true);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "forbidden" });
   });
 
   test("an admin can always upgrade, and the designatedUsers read path is structurally gone", () => {
