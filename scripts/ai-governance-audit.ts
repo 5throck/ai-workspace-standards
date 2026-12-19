@@ -273,6 +273,10 @@ function subjectStatus(findings: AuditFinding[]): "pass" | "warn" | "fail" | "sk
   return "skip";
 }
 
+export function escapeMarkdownCell(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+}
+
 function renderMarkdown(report: AuditReport): string {
   const bySubject = new Map<string, AuditFinding[]>();
   for (const f of report.findings) {
@@ -297,7 +301,9 @@ function renderMarkdown(report: AuditReport): string {
   for (const [key, fs] of [...bySubject.entries()].sort()) {
     const st = subjectStatus(fs);
     for (const f of fs)
-      lines.push(`| ${key} | ${st} | ${f.code} | ${f.severity} | ${f.message.replace(/\|/g, "\\|")} |`);
+      lines.push(
+        `| ${escapeMarkdownCell(key)} | ${st} | ${f.code} | ${f.severity} | ${escapeMarkdownCell(f.message)} |`,
+      );
   }
   if (bySubject.size === 0) lines.push("| (none) | pass | — | — | no findings |");
   lines.push("");

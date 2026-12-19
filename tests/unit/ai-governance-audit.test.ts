@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { escapeMarkdownCell } from "../../scripts/ai-governance-audit.ts";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const SCRIPT = join(ROOT, "scripts", "ai-governance-audit.ts");
@@ -157,6 +158,10 @@ describe("ai-governance-audit.ts", () => {
     writeFileSync(p, JSON.stringify(a));
     const res = cli(["--root", root, "--scope", "workspace", "--as-of", "2026-12-19", "--mode", "baseline", "--json"]);
     expect(JSON.parse(res.stdout).findings.some((f: { code: string }) => f.code === "assessment-stale")).toBe(true);
+  });
+
+  test("markdown table cells escape backslashes, pipes and newlines", () => {
+    expect(escapeMarkdownCell("a\\b|c\nd")).toBe("a\\\\b\\|c d");
   });
 
   test("invalid scope and invalid --as-of dates return usage error 2", () => {
