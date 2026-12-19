@@ -420,6 +420,61 @@ export function formatVariableSource(source) {
 export const VARIABLE_PERSONAL_WARNING =
   "Personal variables apply only to your own turns. The agent can write their values into shared project files that other team members can see.";
 
+/** Create/edit form warning shown when the personal scope is selected. */
+export const VARIABLE_PERSONAL_FORM_WARNING =
+  "Personal variables apply only to your turns; the agent can write them into shared project files visible to other team members.";
+
+/** Explanatory note for rows the Variables tab cannot mutate (platform-managed rows). */
+export const VARIABLE_PLATFORM_NOTE = "Managed by platform administrators (admin console/API)";
+
+/**
+ * Per-row action routing for the Variables tab (stage 7 review H1). Personal rows are
+ * self-only and must call `/me/variables*`; team rows call the tenant endpoints; platform
+ * rows are managed by platform administrators and expose no edit/delete/history/rollback
+ * actions (copy-name and override metadata remain available in the row renderer).
+ * Returns { base: "personal" | "tenant" | null, canEdit, canDelete, canHistory,
+ * canRollback, note }.
+ */
+export function variableRowActions(row) {
+  const source = row && typeof row === "object" ? row.source : undefined;
+  if (source === "personal") {
+    return { base: "personal", canEdit: true, canDelete: true, canHistory: true, canRollback: true, note: "" };
+  }
+  if (source === "team") {
+    return { base: "tenant", canEdit: true, canDelete: true, canHistory: true, canRollback: true, note: "" };
+  }
+  if (source === "platform") {
+    return {
+      base: null,
+      canEdit: false,
+      canDelete: false,
+      canHistory: false,
+      canRollback: false,
+      note: VARIABLE_PLATFORM_NOTE,
+    };
+  }
+  return {
+    base: null,
+    canEdit: false,
+    canDelete: false,
+    canHistory: false,
+    canRollback: false,
+    note: "Read-only row — unknown source",
+  };
+}
+
+/** URL base for a Variables API action: personal -> /me/variables, tenant -> /tenants/:id/variables. */
+export function variableScopeBase(base, tenantId) {
+  if (base === "personal") return "/me/variables";
+  if (base === "tenant") return `/tenants/${encodeURIComponent(tenantId)}/variables`;
+  return null;
+}
+
+/** Form scope initial value for a row: personal rows lock to personal; team/platform default to team. */
+export function variableEditorScope(row) {
+  return row && row.source === "personal" ? "personal" : "team";
+}
+
 /** True when any listed row (or shadowed layer) is personal scope. */
 export function hasPersonalVariableRows(rows) {
   if (!Array.isArray(rows)) return false;

@@ -36,9 +36,14 @@ import { principalFor } from "../../services/co-workspace/src/auth";
 import { PERSONAL_VARIABLES_WARNING } from "../../services/co-workspace/src/routes/variables";
 import {
   VARIABLE_PERSONAL_WARNING,
+  VARIABLE_PERSONAL_FORM_WARNING,
+  VARIABLE_PLATFORM_NOTE,
   hasPersonalVariableRows,
   personalVariablesWarning,
   formatVariableSource,
+  variableRowActions,
+  variableScopeBase,
+  variableEditorScope,
 } from "../../services/co-workspace/web/app-helpers.js";
 
 const KEY1 = Buffer.alloc(32, 0x91);
@@ -790,8 +795,8 @@ describe("personal scope CRUD, self-only access and tenant effective list", () =
       version: 1,
       action: "variable.create",
       warning: PERSONAL_VARIABLES_WARNING,
-      sharedFilesWarning: PERSONAL_VARIABLES_WARNING,
     });
+    expect(alicePlainJson).not.toHaveProperty("sharedFilesWarning");
     expect(alicePlainJson).not.toHaveProperty("valueBytes");
     expect(JSON.stringify(alicePlainJson)).not.toContain("alice-plain-1");
 
@@ -1455,6 +1460,97 @@ describe("Variables UI personal source and warning", () => {
     const bannerStart = indexHtml.indexOf("if (hasPersonalVariableRows(ctx.rows))");
     expect(bannerStart).toBeGreaterThan(-1);
     expect(indexHtml.slice(bannerStart, bannerStart + 300)).toContain("personalVariablesWarning(ctx.rows)");
+  });
+
+  test("variableRowActions routes personal rows to /me/variables, team rows to tenant routes, and disables platform rows", () => {
+    const personal = variableRowActions({ name: "P", source: "personal" });
+    expect(personal).toEqual({
+      base: "personal",
+      canEdit: true,
+      canDelete: true,
+      canHistory: true,
+      canRollback: true,
+      note: "",
+    });
+    expect(variableScopeBase(personal.base, "team-1")).toBe("/me/variables");
+
+    const team = variableRowActions({ name: "T", source: "team" });
+    expect(team).toEqual({
+      base: "tenant",
+      canEdit: true,
+      canDelete: true,
+      canHistory: true,
+      canRollback: true,
+      note: "",
+    });
+    expect(variableScopeBase(team.base, "team/1")).toBe("/tenants/team%2F1/variables");
+
+    const platform = variableRowActions({ name: "PLAT", source: "platform" });
+    expect(platform).toEqual({
+      base: null,
+      canEdit: false,
+      canDelete: false,
+      canHistory: false,
+      canRollback: false,
+      note: "Managed by platform administrators (admin console/API)",
+    });
+    expect(platform.note).toBe(VARIABLE_PLATFORM_NOTE);
+    expect(variableScopeBase(platform.base, "team-1")).toBeNull();
+
+    // Unknown/missing sources fail closed (no mutation route).
+    for (const row of [null, undefined, {}, { name: "X", source: "other" }]) {
+      const actions = variableRowActions(row);
+      expect(actions.base).toBeNull();
+      expect(actions.canEdit).toBe(false);
+      expect(actions.canDelete).toBe(false);
+      expect(actions.canHistory).toBe(false);
+      expect(actions.canRollback).toBe(false);
+      expect(actions.note.length).toBeGreaterThan(0);
+    }
+    expect(variableEditorScope({ source: "personal" })).toBe("personal");
+    expect(variableEditorScope({ source: "team" })).toBe("team");
+    expect(variableEditorScope({ source: "platform" })).toBe("team");
+    expect(variableEditorScope(null)).toBe("team");
+  });
+
+  test("index.html routes every row action through the scope helpers and offers a personal scope selector", () => {
+    const root = join(import.meta.dir, "..", "..");
+    const indexHtml = readFileSync(join(root, "services", "co-workspace", "web", "index.html"), "utf8");
+    expect(indexHtml).toContain("variableRowActions");
+    expect(indexHtml).toContain("variableScopeBase");
+    expect(indexHtml).toContain("variableEditorScope");
+    expect(indexHtml).toContain("/me/variables/import");
+    expect(indexHtml).toContain("/me/variables/export");
+
+    // Row action dispatchers must resolve the base per row source, never hardcode the tenant path.
+    const submitFn = indexHtml.slice(indexHtml.indexOf("async function submitEditor"), indexHtml.indexOf("async function deleteVariable"));
+    const deleteFn = indexHtml.slice(indexHtml.indexOf("async function deleteVariable"), indexHtml.indexOf("function importLineText"));
+    const loadHistoryFn = indexHtml.slice(indexHtml.indexOf("async function loadHistory(ctx, name)"), indexHtml.indexOf("function openHistory"));
+    const rollbackFn = indexHtml.slice(indexHtml.indexOf("async function rollbackVariable"), indexHtml.indexOf("async function copyText"));
+    for (const fn of [submitFn, deleteFn, loadHistoryFn, rollbackFn]) {
+      expect(fn).toContain("variableScopeBase");
+      expect(fn).not.toMatch(/fetch\(`\/tenants\//);
+    }
+    expect(deleteFn).toContain("?version=${encodeURIComponent(String(row.version");
+    expect(rollbackFn).toContain("expectedVersion: row.version");
+    expect(indexHtml).toContain('if (variableRowActions(row).canEdit) openEditor(ctx, "edit", row)');
+    expect(indexHtml).toContain('if (variableRowActions(row).canDelete) deleteVariable(ctx, row)');
+    expect(indexHtml).toContain('if (variableRowActions(row).canHistory) openHistory(ctx, row, btn)');
+    expect(indexHtml).toContain("const actionNote = actions.note");
+    expect(indexHtml).toContain('class="ts-muted ts-row-note" role="note"');
+
+    // Scope selector and personal shared-files warning in the create/edit form.
+    expect(indexHtml).toContain('<label for="tsEditScope">Scope</label>');
+    expect(indexHtml).toContain('<option value="team">Team (this team)</option>');
+    expect(indexHtml).toContain('<option value="personal">Personal (only my turns)</option>');
+    expect(indexHtml).toContain('id="tsEditPersonalWarn" class="ts-warn" role="note" hidden>');
+    expect(indexHtml).toContain(VARIABLE_PERSONAL_FORM_WARNING);
+    expect(indexHtml).toContain("scopeInput.disabled = mode === \"edit\"");
+    expect(indexHtml).toContain("syncEditorScopeUi(ctx)");
+    expect(indexHtml).toContain("const scope = editorScope(ctx)");
+    // Secrets are still never rendered into the row/form markup.
+    expect(indexHtml).not.toContain("${row.value}");
+    expect(indexHtml).not.toMatch(/\$\{row\.secret/);
   });
 
   test("tenant GET and /me responses include warning; docs describe personal scope and shared-file visibility", () => {

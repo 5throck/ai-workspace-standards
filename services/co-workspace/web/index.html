@@ -296,7 +296,7 @@
 <script type="module">
   // T-20260928-012: pure helpers (donut slice math, recency grouping) live in
   // /app-helpers.js so they can be unit-tested without a browser.
-  import { RECENCY_GROUP_ORDER, recencyGroupLabel, speakableText, spokenSummary, speechRecognitionSupported, speechSynthesisSupported, voiceTransition, shouldAutoSend, detectVoiceLang, VOICE_LANGUAGES, formatTurnActivity, classifyVariableHint, isLikelyEnvPaste, filterVariables, buildImportExpectedVersions, wasInjectedInLastTurn, defaultInjectFor, variableSecretDisplay, formatVariableSource, hasPersonalVariableRows, personalVariablesWarning } from "./app-helpers.js";
+  import { RECENCY_GROUP_ORDER, recencyGroupLabel, speakableText, spokenSummary, speechRecognitionSupported, speechSynthesisSupported, voiceTransition, shouldAutoSend, detectVoiceLang, VOICE_LANGUAGES, formatTurnActivity, classifyVariableHint, isLikelyEnvPaste, filterVariables, buildImportExpectedVersions, wasInjectedInLastTurn, defaultInjectFor, variableSecretDisplay, formatVariableSource, hasPersonalVariableRows, personalVariablesWarning, variableRowActions, variableScopeBase, variableEditorScope } from "./app-helpers.js";
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const modelSel = $("model"), sessionsEl = $("sessions"), log = $("log"),
@@ -1582,7 +1582,17 @@
     const updatedBy = row.updatedBy ? esc(String(row.updatedBy)) : "—";
     const updatedAt = row.updatedAt ? `<div class="ts-muted">${esc(String(row.updatedAt))}</div>` : "";
     const description = row.description ? esc(String(row.description)) : "—";
+    const actions = variableRowActions(row);
     const editLabel = kind === "secret" ? "Replace" : "Edit";
+    const actionButtons = [
+      `<button type="button" class="ts-btn ts-btn-secondary" data-action="copy-name" data-name="${esc(name)}" aria-label="Copy name ${esc(name)}">Copy name</button>`,
+    ];
+    if (actions.canEdit) actionButtons.push(`<button type="button" class="ts-btn ts-btn-secondary" data-action="edit" data-name="${esc(name)}" aria-label="${editLabel} ${esc(name)}">${editLabel}</button>`);
+    if (actions.canHistory) actionButtons.push(`<button type="button" class="ts-btn ts-btn-secondary" data-action="history" data-name="${esc(name)}" aria-label="History for ${esc(name)}">History</button>`);
+    if (actions.canDelete) actionButtons.push(`<button type="button" class="ts-btn ts-btn-secondary" data-action="delete" data-name="${esc(name)}" aria-label="Delete ${esc(name)}">Delete</button>`);
+    const actionNote = actions.note
+      ? `<div class="ts-muted ts-row-note" role="note">${esc(actions.note)}</div>`
+      : "";
     const main = `<tr data-var-name="${esc(name)}">
       <td><strong>${esc(name)}</strong></td>
       <td><span class="ts-badge ts-kind-${kind}">${esc(kind)}</span></td>
@@ -1592,10 +1602,8 @@
       <td>${updatedBy}${updatedAt}</td>
       <td>${injectedAt}${lastTurnMarker}</td>
       <td>
-        <button type="button" class="ts-btn ts-btn-secondary" data-action="copy-name" data-name="${esc(name)}" aria-label="Copy name ${esc(name)}">Copy name</button>
-        <button type="button" class="ts-btn ts-btn-secondary" data-action="edit" data-name="${esc(name)}" aria-label="${editLabel} ${esc(name)}">${editLabel}</button>
-        <button type="button" class="ts-btn ts-btn-secondary" data-action="history" data-name="${esc(name)}" aria-label="History for ${esc(name)}">History</button>
-        <button type="button" class="ts-btn ts-btn-secondary" data-action="delete" data-name="${esc(name)}" aria-label="Delete ${esc(name)}">Delete</button>
+        ${actionButtons.join("\n        ")}
+        ${actionNote}
       </td>
     </tr>`;
     if (!expanded || overrides.length === 0) return main;
@@ -1769,6 +1777,13 @@
   }
 
   function openEditor(ctx, mode, row) {
+    if (row) {
+      const rowActions = variableRowActions(row);
+      if (!rowActions.canEdit) {
+        setTsError(ctx, rowActions.note || "This row is read-only.");
+        return;
+      }
+    }
     closeImportPanel(ctx, true);
     closeHistoryPanel(ctx, true);
     closeExportPanel(ctx, true);
@@ -1783,23 +1798,44 @@
     const secretBox = wrap.querySelector("#tsEditSecret");
     const descInput = wrap.querySelector("#tsEditDescription");
     const expInput = wrap.querySelector("#tsEditExpectedVersion");
+    const scopeInput = wrap.querySelector("#tsEditScope");
     if (title) title.textContent = mode === "edit" && row ? `Edit variable — ${row.name}` : "New variable";
     nameInput.value = row ? String(row.name) : "";
     nameInput.readOnly = mode === "edit";
     valueInput.value = "";
     descInput.value = row && row.description ? String(row.description) : "";
     expInput.value = mode === "edit" && row ? String(row.version ?? 0) : "0";
+    if (scopeInput) {
+      scopeInput.value = variableEditorScope(row);
+      scopeInput.disabled = mode === "edit";
+    }
     const initialKind = row ? (row.kind === "secret" ? "secret" : "plain") : "plain";
     secretBox.checked = initialKind === "secret";
     const injectList = row && Array.isArray(row.injectFor) && row.injectFor.length ? row.injectFor : defaultInjectFor(initialKind);
     setInjectForChecks(wrap, injectList, initialKind);
     setTsError(ctx, "");
     setTsStatus(ctx, "");
+    syncEditorScopeUi(ctx);
     updateEditorHints(ctx);
     if (editor) editor.hidden = false;
     if (editor && typeof editor.scrollIntoView === "function") editor.scrollIntoView({ block: "nearest" });
     const focusTarget = mode === "edit" ? valueInput : nameInput;
     if (focusTarget) focusTarget.focus();
+  }
+
+  function editorScope(ctx) {
+    const ed = ctx.editor;
+    if (ed && ed.mode === "edit" && ed.row) return variableEditorScope(ed.row);
+    const scopeInput = ctx.wrap.querySelector("#tsEditScope");
+    return scopeInput && scopeInput.value === "personal" ? "personal" : "team";
+  }
+
+  function syncEditorScopeUi(ctx) {
+    const wrap = ctx.wrap;
+    const scopeInput = wrap.querySelector("#tsEditScope");
+    const warn = wrap.querySelector("#tsEditPersonalWarn");
+    if (!scopeInput || !warn) return;
+    warn.hidden = scopeInput.value !== "personal";
   }
 
   function updateEditorHints(ctx) {
@@ -1868,6 +1904,19 @@
     const expectedVersion = Number(wrap.querySelector("#tsEditExpectedVersion").value || 0);
     const injectFor = readInjectFor(wrap);
     const saveBtn = wrap.querySelector("#tsEditSave");
+    if (ed.mode === "edit" && ed.row) {
+      const rowActions = variableRowActions(ed.row);
+      if (!rowActions.canEdit) {
+        setTsError(ctx, rowActions.note || "This row is read-only.");
+        return;
+      }
+    }
+    const scope = editorScope(ctx);
+    const base = variableScopeBase(scope === "personal" ? "personal" : "tenant", ctx.tenantId);
+    if (!base) {
+      setTsError(ctx, "This row cannot be edited from the team tab.");
+      return;
+    }
     if (ed.mode === "create") {
       if (!/^[A-Z_][A-Z0-9_]{0,63}$/.test(name)) {
         setTsError(ctx, "Name must match ^[A-Z_][A-Z0-9_]{0,63}$.");
@@ -1891,7 +1940,7 @@
     const authHeaders = { "content-type": "application/json", "x-requested-with": "co-workspace" };
     if (saveBtn) saveBtn.disabled = true;
     try {
-      const res = await fetch(`/tenants/${encodeURIComponent(ctx.tenantId)}/variables/${encodeURIComponent(name)}`, {
+      const res = await fetch(`${base}/${encodeURIComponent(name)}`, {
         method: "PUT",
         headers: authHeaders,
         body: JSON.stringify(body),
@@ -1936,11 +1985,21 @@
 
   async function deleteVariable(ctx, row) {
     const name = String(row.name ?? "");
+    const actions = variableRowActions(row);
+    if (!actions.canDelete) {
+      setTsError(ctx, actions.note || "This row cannot be deleted from the team tab.");
+      return;
+    }
+    const base = variableScopeBase(actions.base, ctx.tenantId);
+    if (!base) {
+      setTsError(ctx, "This row cannot be deleted from the team tab.");
+      return;
+    }
     if (!confirm(`Delete variable "${name}"? Its stored value and history are removed.`)) return;
     const authHeaders = { "x-requested-with": "co-workspace" };
     setTsError(ctx, "");
     try {
-      const res = await fetch(`/tenants/${encodeURIComponent(ctx.tenantId)}/variables/${encodeURIComponent(name)}?version=${encodeURIComponent(String(row.version ?? 0))}`, {
+      const res = await fetch(`${base}/${encodeURIComponent(name)}?version=${encodeURIComponent(String(row.version ?? 0))}`, {
         method: "DELETE",
         headers: authHeaders,
       });
@@ -2146,8 +2205,15 @@
 
   async function loadHistory(ctx, name) {
     const bodyEl = ctx.wrap.querySelector("#tsHistoryBody");
+    const row = ctx.rows.find((r) => r && r.name === name);
+    const actions = variableRowActions(row);
+    const base = actions.canHistory ? variableScopeBase(actions.base, ctx.tenantId) : null;
+    if (!base) {
+      bodyEl.innerHTML = `<div class="formErr" role="alert">⚠ ${esc(actions.note || "History is not available for this row.")}</div>`;
+      return;
+    }
     try {
-      const res = await fetch(`/tenants/${encodeURIComponent(ctx.tenantId)}/variables/${encodeURIComponent(name)}/history`);
+      const res = await fetch(`${base}/${encodeURIComponent(name)}/history`);
       const body = await res.json().catch(() => ({}));
       if (ctx.historyRowName !== name) return;
       if (!res.ok) {
@@ -2163,6 +2229,11 @@
   }
 
   function openHistory(ctx, row, trigger) {
+    const actions = variableRowActions(row);
+    if (!actions.canHistory) {
+      setTsError(ctx, actions.note || "History is not available for this row.");
+      return;
+    }
     hideEditor(ctx, true);
     closeImportPanel(ctx, true);
     closeExportPanel(ctx, true);
@@ -2188,13 +2259,17 @@
     const err = ctx.wrap.querySelector("#tsHistoryError");
     const msg = ctx.wrap.querySelector("#tsHistoryMsg");
     if (!row) { if (err) err.textContent = "Variable not found — refresh the list and try again."; return; }
+    const actions = variableRowActions(row);
+    if (!actions.canRollback) { if (err) err.textContent = actions.note || "This row cannot be rolled back."; return; }
+    const base = variableScopeBase(actions.base, ctx.tenantId);
+    if (!base) { if (err) err.textContent = "This row cannot be rolled back."; return; }
     if (row.kind === "secret") { if (err) err.textContent = "Secrets cannot be rolled back."; return; }
     if (!confirm(`Roll back ${name} to version ${version}? The current plain value is kept in history.`)) return;
     if (msg) msg.textContent = "";
     if (err) err.textContent = "";
     const authHeaders = { "content-type": "application/json", "x-requested-with": "co-workspace" };
     try {
-      const res = await fetch(`/tenants/${encodeURIComponent(ctx.tenantId)}/variables/${encodeURIComponent(name)}/rollback`, {
+      const res = await fetch(`${base}/${encodeURIComponent(name)}/rollback`, {
         method: "POST",
         headers: authHeaders,
         body: JSON.stringify({ version, expectedVersion: row.version }),
@@ -2334,7 +2409,7 @@
         </div>
         <section id="tsExportPanel" class="ts-subpanel" role="region" aria-labelledby="tsExportTitle" hidden>
           <div class="ts-subhead"><h4 id="tsExportTitle">Export variables</h4><button type="button" id="tsExportClose" class="ts-btn ts-btn-secondary" aria-label="Close export">Close</button></div>
-          <p class="ts-hint">Plain values are shown; secrets appear only as <code># NAME=&lt;secret, not exported&gt;</code> lines.</p>
+          <p class="ts-hint">Export applies to team variables; personal export is API-only (/me/variables/export). Plain values are shown; secrets appear only as <code># NAME=&lt;secret, not exported&gt;</code> lines.</p>
           <pre id="tsExportText" class="ts-export-text" tabindex="0"></pre>
           <div class="ts-row">
             <button type="button" id="tsExportCopy" class="ts-btn">Copy export</button>
@@ -2345,6 +2420,15 @@
           <h4 id="tsEditorTitle">New variable</h4>
           <form id="tsEditForm" novalidate>
             <div class="ts-grid">
+              <div class="ts-field">
+                <label for="tsEditScope">Scope</label>
+                <select id="tsEditScope" aria-describedby="tsEditScopeHint tsEditPersonalWarn">
+                  <option value="team">Team (this team)</option>
+                  <option value="personal">Personal (only my turns)</option>
+                </select>
+                <div id="tsEditScopeHint" class="ts-hint">Personal variables are yours alone; team variables apply to everyone on this team. Scope cannot be changed after creation.</div>
+                <p id="tsEditPersonalWarn" class="ts-warn" role="note" hidden>Personal variables apply only to your turns; the agent can write them into shared project files visible to other team members.</p>
+              </div>
               <div class="ts-field">
                 <label for="tsEditName">Name</label>
                 <input id="tsEditName" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" pattern="[A-Z_][A-Z0-9_]{0,63}" aria-describedby="tsEditNameHint">
@@ -2385,7 +2469,7 @@
           <h4 id="tsImportTitle">Import .env</h4>
           <label for="tsImportText">Paste .env content</label>
           <textarea id="tsImportText" rows="6" autocomplete="off" spellcheck="false" aria-describedby="tsImportHint"></textarea>
-          <div id="tsImportHint" class="ts-hint">Nothing is stored until you Preview and then Confirm import. Import never changes the kind of an existing row — a plain row matching a secret pattern is rejected with kind_change_requires_edit; change it in the editor instead.</div>
+          <div id="tsImportHint" class="ts-hint">Import applies to team variables; personal import is API-only (/me/variables/import). Nothing is stored until you Preview and then Confirm import. Import never changes the kind of an existing row — a plain row matching a secret pattern is rejected with kind_change_requires_edit; change it in the editor instead.</div>
           <div class="ts-row">
             <button type="button" id="tsImportPreview" class="ts-btn">Preview</button>
             <button type="button" id="tsImportConfirm" class="ts-btn" disabled>Confirm import</button>
@@ -2480,6 +2564,7 @@
         openImportPanel(ctx, text);
       }
     });
+    q("#tsEditScope").addEventListener("change", () => syncEditorScopeUi(ctx));
     q("#tsEditSecret").addEventListener("change", (e) => {
       ctx.kindTouched = true;
       ctx.injectTouched = false;
@@ -2527,11 +2612,11 @@
         else ctx.expandedOverrides.add(name);
         renderTable(ctx);
       } else if (action === "edit") {
-        openEditor(ctx, "edit", row);
+        if (variableRowActions(row).canEdit) openEditor(ctx, "edit", row);
       } else if (action === "delete") {
-        deleteVariable(ctx, row);
+        if (variableRowActions(row).canDelete) deleteVariable(ctx, row);
       } else if (action === "history") {
-        openHistory(ctx, row, btn);
+        if (variableRowActions(row).canHistory) openHistory(ctx, row, btn);
       }
     });
 

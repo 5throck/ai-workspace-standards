@@ -452,14 +452,26 @@ budgets (`409 variables_too_large`).
   `name=<NAME> ` in SQL before taking the newest 500, and only includes entries from the
   current row incarnation (`createdAt` / last `variable.delete` for the name), so busy scopes
   keep recent history and stale pre-recreate entries are never rollbackable.
-- **Team settings Variables tab (stage 5B):** the chat header gains a **Team settings**
-  button when a team is selected; its **Variables** tab drives the session-authenticated
-  API above with a semantic table (search by name; kind/source filters; source badges
-  including `personal`; override metadata links; copy-name; edit/replace; delete with
-  `?version=`; history). When any personal row/source is shown, an accessible warning
-  banner states that personal variables apply only to your own turns and that the agent
-  can write their values into shared project files visible to other team members
-  (`app-helpers.js` `VARIABLE_PERSONAL_WARNING` / `personalVariablesWarning`). The
+- **Team settings Variables tab (stage 5B, personal scope stage 7):** the chat header gains
+  a **Team settings** button when a team is selected; its **Variables** tab drives the
+  session-authenticated API above with a semantic table (search by name; kind/source
+  filters; source badges including `personal`; override metadata links; copy-name;
+  edit/replace; delete with `?version=`; history). Row actions route by row source
+  (`app-helpers.js` `variableRowActions` / `variableScopeBase`): personal rows call
+  `/me/variables/:name` (PUT/DELETE/history/rollback), team rows call
+  `/tenants/:id/variables/:name`, and platform rows are read-only in the tab (copy-name and
+  override metadata remain; edit/replace, history and delete are hidden with the note
+  "Managed by platform administrators (admin console/API)"). The create/edit form has a
+  labelled **Scope** selector — `Team (this team)` (default) or `Personal (only my turns)`;
+  editing locks the scope to the row's source so a personal row is never saved to the team.
+  Choosing Personal shows the warning "Personal variables apply only to your turns; the
+  agent can write them into shared project files visible to other team members." When any
+  personal row/source is shown, an accessible warning banner states that personal variables
+  apply only to your own turns and that the agent can write their values into shared
+  project files visible to other team members (`app-helpers.js`
+  `VARIABLE_PERSONAL_WARNING` / `personalVariablesWarning`). Personal import and export are
+  API-only (`POST /me/variables/import`, `GET /me/variables/export`); the tab's Import and
+  Export panels operate on team variables. The
   form mirrors the server classification rule
   (`web/app-helpers.js` `classifyVariableHint`), states the exact secret write-only
   wording, warns on secret values under 8 bytes, and sends `injectFor` defaults

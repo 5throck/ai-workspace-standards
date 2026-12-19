@@ -559,7 +559,6 @@ export async function handlePersonalVariables(state: GatewayState, req: Request,
     return jsonResponse({
       ...publicVariableWriteResult(result),
       warning: PERSONAL_VARIABLES_WARNING,
-      sharedFilesWarning: PERSONAL_VARIABLES_WARNING,
     });
   }
 
