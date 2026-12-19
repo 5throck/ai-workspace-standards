@@ -1070,10 +1070,10 @@ describe("variable history and rollback API", () => {
       ).status,
     ).toBe(200);
 
-    for (const opts of [{ token: alice.token }, { bearer: "bearer-test-key" }]) {
-      const res = await send(st, "/admin/variables/platform/P_ROLL/history", opts);
-      expect(res.status).toBe(403);
-    }
+    // Central admin gate before route resolution: a non-admin session is 403; a bearer-only
+    // call has no admin browser session and is 401 sign-in required.
+    expect((await send(st, "/admin/variables/platform/P_ROLL/history", { token: alice.token })).status).toBe(403);
+    expect((await send(st, "/admin/variables/platform/P_ROLL/history", { bearer: "bearer-test-key" })).status).toBe(401);
     const hist = await send(st, "/admin/variables/platform/P_ROLL/history", { token: admin.token });
     expect(hist.status).toBe(200);
     const histText = await hist.text();

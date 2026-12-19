@@ -10,6 +10,7 @@ import { runCodexTurn } from "./codex";
 import { ATTACH_KIND, attachDockerEnv, attachMountPlan } from "./attach";
 import { HttpError } from "./http";
 import type { GatewayState } from "./state";
+import { finishRun, isRunCancelRequested, markRunRunning } from "./runs";
 import { hostSidePath, tenantSubpathBase } from "./lifecycle";
 import { TurnTiming, turnLogKey } from "./timing";
 import type { RedactionSet } from "./redaction";
@@ -40,10 +41,13 @@ export async function runChat(
   actingPrincipal: string | null | undefined,
   /** Per-turn secret literal set (design 2026-12-19 §3 item 10): redacts runtime events,
    * finalText and stderrTail before they are recorded or returned. */
-  redaction: RedactionSet | undefined,
+  redaction?: RedactionSet,
   /** Required caller kind resolved by the route (design 2026-12-19 §1): selects which
    * variables inject and is stored on the turn row beside the random turn id. */
-  callerKind: CallerKind,
+  callerKind?: CallerKind,
+  /** Server-issued run handle (POST/stream dispatch): queued cancellation skips the spawn;
+   * proc registration marks it running and honors a late cancel request. */
+  runId?: string,
 ): Promise<HermesTurnResult> {
   // Production always passes the route-resolved kind; the runtime fallback only protects
   // legacy direct test callers and never injects (none).
@@ -74,6 +78,11 @@ export async function runChat(
   const registerProc = (proc: { kill: (code?: number) => void }) => {
     state.activeProcs.set(rec.tenantId, proc);
     onProc?.(proc);
+    if (runId) {
+      markRunRunning(state, runId);
+      // A cancel that landed between "running" and process spawn kills immediately.
+      if (isRunCancelRequested(state, runId)) proc.kill();
+    }
   };
   const prev = state.chatLocks.get(rec.tenantId) ?? Promise.resolve();
   const hubLockKey = rec.kind === ATTACH_KIND && rec.attachHub ? `attach-hub:${resolve(rec.attachHub)}` : null;
@@ -93,6 +102,17 @@ export async function runChat(
           stderrTail: "tenant deleted while this turn was queued",
         } as HermesTurnResult;
       }
+      // Stage 2 run-scoped cancel: a run cancelled while QUEUED never spawns a process and
+      // records no turn row (no sessionId below) — distinct from terminating an active turn.
+      if (runId && isRunCancelRequested(state, runId)) {
+        finishRun(state, runId, "cancelled");
+        return {
+          exitCode: null,
+          finalText: "",
+          stderrTail: "run cancelled while queued",
+        } as HermesTurnResult;
+      }
+      if (runId) markRunRunning(state, runId);
       // Addendum 17 Decision 7: an attached tenant turns with its OWN per-session provider
       // key (never the deployment key) — a per-tenant config view swaps it in everywhere a
       // credential is resolved below. Zero ambient env inheritance is enforced separately by
@@ -460,7 +480,7 @@ export async function runChat(
   // pruned by the tenant cleanup (a resolved promise chain is GC-cheap; the next turn on the
   // hub replaces the reference).
   if (hubLockKey) state.chatLocks.set(hubLockKey, tail);
-  let result: HermesTurnResult;
+  let result: HermesTurnResult | undefined;
   try {
     result = await task;
   } finally {
@@ -476,7 +496,11 @@ export async function runChat(
     }
     // Prune only when no later turn has queued behind this one.
     if (state.chatLocks.get(rec.tenantId) === tail) state.chatLocks.delete(rec.tenantId);
+    // A rejected task leaves `result` unset — the run settles "failed" (a cancelled run
+    // still records "cancelled" via cancelRequested inside finishRun).
+    if (runId) finishRun(state, runId, result?.exitCode === 0 ? "completed" : "failed");
   }
+  if (!result) throw new Error("turn task produced no result"); // unreachable: task rejection propagated above
   if (effectiveRedaction) {
     // Safety net: skip any literal that survives a runtime adapter before persistence/return.
     result = {

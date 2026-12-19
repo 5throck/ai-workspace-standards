@@ -33,6 +33,7 @@ import {
   MAX_ENV_TOTAL_CHARS,
 } from "../../services/co-workspace/src/docker-broker-policy";
 
+const posixOnly = process.platform === "win32";
 const KEY1 = Buffer.alloc(32, 0x4c);
 const INSTALL = Buffer.alloc(16, 0x2d);
 function ringText(): string {
@@ -219,7 +220,8 @@ describe("POST /admin/variables/transcript-purge", () => {
       // Non-admin session is refused.
       const nonAdmin = await send(state, path, { token: gw.memberToken, adminPassword: "member-password-1" });
       expect(nonAdmin.status).toBe(403);
-      // Missing session (bearer key only) is refused.
+      // Missing admin browser session (bearer key only) is refused by the central admin gate:
+      // 401 sign-in required before route resolution.
       const noSession = await handleRequest(
         state,
         new Request(`http://127.0.0.1${path}`, {
@@ -231,7 +233,7 @@ describe("POST /admin/variables/transcript-purge", () => {
           },
         }),
       );
-      expect(noSession.status).toBe(403);
+      expect(noSession.status).toBe(401);
       // Cookie call without CSRF header is refused.
       const noCsrf = await send(state, path, {
         token: gw.adminToken,
@@ -297,7 +299,7 @@ describe("POST /admin/variables/transcript-purge", () => {
     }
   });
 
-  test("active and queued turns return turn_active and delete nothing", async () => {
+  test.skipIf(posixOnly)("active and queued turns return turn_active and delete nothing", async () => {
     const root = makeRoot("active");
     const capture = join(root, "cap.json");
     const dockerBin = join(root, "fake-docker.ts");
@@ -364,7 +366,7 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-hermes", exit_cod
     }
   }, 20_000);
 
-  test("success: lock handoff queues a turn behind purge, clears conversationId and markers, deletes only exact paths", async () => {
+  test.skipIf(posixOnly)("success: lock handoff queues a turn behind purge, clears conversationId and markers, deletes only exact paths", async () => {
     const root = makeRoot("success");
     const capture = join(root, "cap.json");
     const dockerBin = join(root, "fake-docker.ts");

@@ -116,6 +116,12 @@ services:
       # an explicitly EMPTY value stays empty and omits the stamp (server.ts keeps "" as-is).
       CO_WORKSPACE_HERMES_REASONING_EFFORT: ${CO_WORKSPACE_HERMES_REASONING_EFFORT-low}
       CO_WORKSPACE_LOGIN_REQUIRED: ${CO_WORKSPACE_LOGIN_REQUIRED:-true}
+      # Atlas (2026-12-19 UI design): the admin-only team index + support topology, behind
+      # its own operator-controlled rollout flag (admin gate runs BEFORE this flag).
+      CO_WORKSPACE_ATLAS_ENABLED: ${CO_WORKSPACE_ATLAS_ENABLED:-false}
+      # Stage 2 workspace UI rollout (2026-12-19 UI design): legacy (default) or modular
+      # (native ES-module shell). /legacy and /app reach both entry points regardless.
+      CO_WORKSPACE_WEB_UI: ${CO_WORKSPACE_WEB_UI:-legacy}
       CO_WORKSPACE_CSRF_REQUIRED: ${CO_WORKSPACE_CSRF_REQUIRED:-true}
       CO_WORKSPACE_TRUST_PROXY: ${CO_WORKSPACE_TRUST_PROXY:-false}
       CO_WORKSPACE_TENANT_MAX_PER_PRINCIPAL: ${CO_WORKSPACE_TENANT_MAX_PER_PRINCIPAL:-10}

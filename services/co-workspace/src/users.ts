@@ -85,6 +85,10 @@ export interface UserRecord {
   deletedAt: string | null;
   /** Admin console (v3): non-NULL means the account is suspended — no session resolves. */
   disabledAt: string | null;
+  /** Entitlement version the SESSION was issued under (design 2026-12-19 "Admin-only
+   * access"). Attached by resolveSession from the session row — NOT a users-table column;
+   * null on a users-table-only lookup (findById) or a pre-v6 session. */
+  sessionEntitlementVersion?: number | null;
 }
 
 export type GroupKind = "general" | "loop";
@@ -491,13 +495,17 @@ export class UserStore {
 
   /** Create a login session; returns the raw token (cookie value). Stored hashed.
    * Absolute expiry = now + TTL (session-hardening design D2); the idle window is tracked
-   * by last_seen_at and slides with activity up to the absolute cap. */
+   * by last_seen_at and slides with activity up to the absolute cap. The session records
+   * the principal's CURRENT entitlement version (design 2026-12-19 "Admin-only access") —
+   * admin surfaces compare it on every request and fail closed after any bump. */
   createSession(userId: string): string {
     const token = randomBytes(32).toString("hex");
     const now = new Date();
+    const owner = this.findById(userId);
+    const entitlementVersion = owner ? this.entitlementVersionOf(owner.principal) : 1;
     this.db
-      .query("INSERT INTO sessions (token_hash, user_id, expires_at, last_seen_at, created_at) VALUES (?, ?, ?, ?, ?)")
-      .run(hashToken(token), userId, new Date(now.getTime() + this.sessionTtlMs).toISOString(), now.toISOString(), now.toISOString());
+      .query("INSERT INTO sessions (token_hash, user_id, expires_at, last_seen_at, created_at, entitlement_version) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(hashToken(token), userId, new Date(now.getTime() + this.sessionTtlMs).toISOString(), now.toISOString(), now.toISOString(), entitlementVersion);
     return token;
   }
 
@@ -527,7 +535,10 @@ export class UserStore {
     if (now - lastSeen > this.sessionIdleMs / 12) {
       this.db.query("UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?").run(new Date(now).toISOString(), hashToken(token));
     }
-    return user;
+    // The session's recorded entitlement version rides the resolved user (design
+    // 2026-12-19 "Admin-only access"); pre-v6 sessions carry NULL and fail the admin
+    // check once — fail-closed.
+    return { ...user!, sessionEntitlementVersion: (row.entitlement_version as number | null) ?? null };
   }
 
   /** 2026-10-03 session-hardening design (D6): the caller's own sessions, newest
@@ -563,7 +574,34 @@ export class UserStore {
   }
 
   destroySession(token: string | undefined): void {
-    if (token) this.db.query("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(token));
+    if (!token) return;
+    // Logout bumps the principal's entitlement version (design 2026-12-19 "Admin-only
+    // access"): cursors, streams and pinned-projection handles issued before the logout
+    // fail closed on their next use.
+    const row = this.db.query("SELECT principal FROM users WHERE id = (SELECT user_id FROM sessions WHERE token_hash = ?)").get(hashToken(token)) as { principal: string } | null;
+    this.db.query("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(token));
+    if (row) this.bumpEntitlementVersion(row.principal);
+  }
+
+  // ── Per-principal entitlement versions (design 2026-12-19 "Admin-only access") ──
+
+  /** The principal's current entitlement version; 1 when never bumped. */
+  entitlementVersionOf(principal: string): number {
+    const row = this.db
+      .query("SELECT version FROM entitlement_versions WHERE principal = ?")
+      .get(principal) as { version: number } | null;
+    return row ? Number(row.version) : 1;
+  }
+
+  /** Bump on every admin-role grant or revocation, every entitlement (group membership)
+   * change and logout. Sessions, streams and cursors issued under the old version fail
+   * closed afterwards; the client recovers with a fresh sign-in. */
+  bumpEntitlementVersion(principal: string): number {
+    const next = this.entitlementVersionOf(principal) + 1;
+    this.db
+      .query("INSERT INTO entitlement_versions (principal, version) VALUES (?, ?) ON CONFLICT(principal) DO UPDATE SET version = excluded.version")
+      .run(principal, next);
+    return next;
   }
 
   /** Graceful shutdown (2026-10-03 review H3): checkpoint WAL before process exit. */
@@ -705,8 +743,12 @@ export class UserStore {
       // Cascade (round-2 amendment C): same group-id-reuse inheritance-escalation rationale
       // as deleteGeneralGroup — the v4 rows must not outlive the group id.
       this.deleteGroupDependencyRows(groupId);
+      // Every member loses an entitlement (their membership) — bump each one (design
+      // 2026-12-19 "Admin-only access"), captured BEFORE the rows are deleted.
+      const members = this.db.query("SELECT principal FROM user_groups WHERE group_id = ?").all(groupId) as Array<{ principal: string }>;
       const info = this.db.query("DELETE FROM groups WHERE group_id=?").run(groupId);
       this.db.query("DELETE FROM user_groups WHERE group_id=?").run(groupId);
+      for (const m of members) this.bumpEntitlementVersion(m.principal);
       return Number(info.changes) > 0;
     })();
   }
@@ -795,9 +837,12 @@ export class UserStore {
     return this.db.transaction(() => {
       const row = this.db.query("SELECT kind FROM groups WHERE group_id = ?").get(groupId) as { kind: string } | null;
       if (!row || row.kind !== "general") return false;
+      // Members lose their entitlement — bump each (design 2026-12-19 "Admin-only access").
+      const members = this.db.query("SELECT principal FROM user_groups WHERE group_id = ?").all(groupId) as Array<{ principal: string }>;
       this.deleteGroupDependencyRows(groupId);
       this.db.query("DELETE FROM user_groups WHERE group_id = ?").run(groupId);
       this.db.query("DELETE FROM groups WHERE group_id = ?").run(groupId);
+      for (const m of members) this.bumpEntitlementVersion(m.principal);
       return true;
     })();
   }
@@ -827,7 +872,11 @@ export class UserStore {
           unknown.push(principal);
           continue;
         }
-        added += Number(this.db.query("INSERT OR IGNORE INTO user_groups (group_id, principal) VALUES (?, ?)").run(groupId, principal).changes);
+        const inserted = Number(this.db.query("INSERT OR IGNORE INTO user_groups (group_id, principal) VALUES (?, ?)").run(groupId, principal).changes);
+        // Group membership is an entitlement (design 2026-12-19 "Admin-only access"): a
+        // change bumps the member's version, so their recorded-state handles fail closed.
+        if (inserted > 0) this.bumpEntitlementVersion(principal);
+        added += inserted;
       }
     })();
     return { added, unknown };
@@ -838,7 +887,9 @@ export class UserStore {
     this.db.transaction(() => {
       this.assertGeneralGroup(groupId);
       for (const principal of new Set(principals)) {
-        removed += Number(this.db.query("DELETE FROM user_groups WHERE group_id = ? AND principal = ?").run(groupId, principal).changes);
+        const deleted = Number(this.db.query("DELETE FROM user_groups WHERE group_id = ? AND principal = ?").run(groupId, principal).changes);
+        if (deleted > 0) this.bumpEntitlementVersion(principal);
+        removed += deleted;
       }
     })();
     return { removed };
@@ -1134,15 +1185,6 @@ export class UserStore {
     return rows.map((r) => ({ groupId: r.group_id, principal: r.principal }));
   }
 
-  /** ACL helper (co-governance): is the principal an operator of ANY of these groups? */
-  isLoopOperatorOfAny(principal: string, groupIds: string[]): boolean {
-    if (!principal || groupIds.length === 0) return false;
-    const placeholders = groupIds.map(() => "?").join(", ");
-    return Boolean(
-      this.db.query(`SELECT 1 FROM loop_operators WHERE principal = ? AND group_id IN (${placeholders})`).get(principal, ...groupIds),
-    );
-  }
-
   /** Raw membership rows (group_id, principal) — the tenant-loop resolver's group-membership
    * input, read once per export/preview instead of per tenant. */
   groupMembershipList(): Array<{ groupId: string; principal: string }> {
@@ -1241,7 +1283,13 @@ export class UserStore {
     let n = 0;
     this.db.transaction(() => {
       for (const id of new Set(userIds)) {
+        // A role grant or revocation is an entitlement change: bump BEFORE/AFTER the write
+        // so every session of the target principal fails the admin check from now on
+        // (design 2026-12-19 "Admin-only access") — the fresh state is reached by a new
+        // sign-in.
+        const target = this.findById(id);
         n += Number(this.db.query("UPDATE users SET role = ? WHERE id = ? AND deleted_at IS NULL").run(role, id).changes);
+        if (target) this.bumpEntitlementVersion(target.principal);
       }
     })();
     return n;

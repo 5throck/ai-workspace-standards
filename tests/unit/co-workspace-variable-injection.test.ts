@@ -35,6 +35,7 @@ import {
   worstCaseJsonEscapedBytes,
 } from "../../services/co-workspace/src/variable-delivery";
 
+const posixOnly = process.platform === "win32";
 const KEY1 = Buffer.alloc(32, 0x71);
 const INSTALL = Buffer.alloc(16, 0x81);
 function ringText(): string {
@@ -460,7 +461,7 @@ describe("TurnStore caller_kind and turn_id", () => {
 // ── Store mode vs off mode ──────────────────────────────────────────────────────────────
 
 describe("store mode and off mode turn behavior", () => {
-  test("store mode records names, never injects/decrypts/refuses or writes a marker", async () => {
+  test.skipIf(posixOnly)("store mode records names, never injects/decrypts/refuses or writes a marker", async () => {
     const root = makeRoot("store");
     const capture = join(root, "cap.json");
     const dockerBin = writeExe(root, "fake-docker.ts", fakeDockerScript(capture));
@@ -495,7 +496,7 @@ describe("store mode and off mode turn behavior", () => {
     }
   }, 15_000);
 
-  test("off mode resolves nothing, injects nothing and audits no variable.inject row", async () => {
+  test.skipIf(posixOnly)("off mode resolves nothing, injects nothing and audits no variable.inject row", async () => {
     const root = makeRoot("off");
     const capture = join(root, "cap.json");
     const bin = writeExe(root, "fake-hermes.ts", processRuntimeScript(capture, "hermes"));
@@ -529,7 +530,7 @@ describe("inject mode process isolation (plain only with ACK, secrets excluded)"
   ];
 
   for (const { kind, binKey } of runtimes) {
-    test(`${kind}: child env holds the filtered effective set; argv/redaction/audit/marker/turn row`, async () => {
+    test.skipIf(posixOnly)(`${kind}: child env holds the filtered effective set; argv/redaction/audit/marker/turn row`, async () => {
       const root = makeRoot(`proc-${kind}`);
       const capture = join(root, "cap.json");
       const bin = writeExe(root, `fake-${kind}.ts`, processRuntimeScript(capture, kind));
@@ -579,7 +580,7 @@ describe("inject mode process isolation (plain only with ACK, secrets excluded)"
     }, 15_000);
   }
 
-  test("caller kind filtering and defaults: bearer/admin/none per inject_for", async () => {
+  test.skipIf(posixOnly)("caller kind filtering and defaults: bearer/admin/none per inject_for", async () => {
     const root = makeRoot("proc-callers");
     const capture = join(root, "cap.json");
     const bin = writeExe(root, "fake-hermes.ts", processRuntimeScript(capture, "hermes"));
@@ -617,7 +618,7 @@ describe("inject mode process isolation (plain only with ACK, secrets excluded)"
     }
   }, 15_000);
 
-  test("process isolation without ACK injects nothing and runs", async () => {
+  test.skipIf(posixOnly)("process isolation without ACK injects nothing and runs", async () => {
     const root = makeRoot("proc-noack");
     const capture = join(root, "cap.json");
     const bin = writeExe(root, "fake-hermes.ts", processRuntimeScript(capture, "hermes"));
@@ -637,7 +638,7 @@ describe("inject mode process isolation (plain only with ACK, secrets excluded)"
     }
   }, 15_000);
 
-  test("process isolation with ACK excludes an existing secret row (no marker, no refusal)", async () => {
+  test.skipIf(posixOnly)("process isolation with ACK excludes an existing secret row (no marker, no refusal)", async () => {
     const root = makeRoot("proc-secret");
     const capture = join(root, "cap.json");
     // First write a secret row under a Docker-isolated store in the same data dir.
@@ -677,7 +678,7 @@ describe("inject mode process isolation (plain only with ACK, secrets excluded)"
 describe("inject mode Docker isolation (bind/attach/volume)", () => {
   const SECRET_VALUE = "docker-secret-value-123456";
 
-  test("hermes bind Docker: bare -e names, values in CLI env, secret output redacted, marker/audit/turn row", async () => {
+  test.skipIf(posixOnly)("hermes bind Docker: bare -e names, values in CLI env, secret output redacted, marker/audit/turn row", async () => {
     const root = makeRoot("docker-hermes");
     const capture = join(root, "cap.json");
     const dockerBin = writeExe(root, "fake-docker.ts", fakeDockerScript(capture));
@@ -731,7 +732,7 @@ describe("inject mode Docker isolation (bind/attach/volume)", () => {
     }
   }, 15_000);
 
-  test("claude and codex Docker runtimes receive store env and bare -e names (no values in argv)", async () => {
+  test.skipIf(posixOnly)("claude and codex Docker runtimes receive store env and bare -e names (no values in argv)", async () => {
     for (const runtime of ["claude", "codex"] as const) {
       const root = makeRoot(`docker-${runtime}`);
       const capture = join(root, "cap.json");
@@ -771,7 +772,7 @@ describe("inject mode Docker isolation (bind/attach/volume)", () => {
     }
   }, 25_000);
 
-  test("attach tenant plain variables inject with zero ambient inheritance; a selected secret refuses before child", async () => {
+  test.skipIf(posixOnly)("attach tenant plain variables inject with zero ambient inheritance; a selected secret refuses before child", async () => {
     const root = makeRoot("docker-attach");
     const capture = join(root, "cap.json");
     const dockerBin = writeExe(root, "fake-docker.ts", fakeDockerScript(capture));
@@ -809,7 +810,7 @@ describe("inject mode Docker isolation (bind/attach/volume)", () => {
     }
   }, 20_000);
 
-  test("volume mode: plain turns run with bare -e names; secret-selecting turns refuse 409 before child", async () => {
+  test.skipIf(posixOnly)("volume mode: plain turns run with bare -e names; secret-selecting turns refuse 409 before child", async () => {
     const root = makeRoot("docker-volume");
     const capture = join(root, "cap.json");
     const dockerBin = writeExe(root, "fake-docker.ts", fakeDockerScript(capture));
@@ -872,7 +873,7 @@ describe("inject mode Docker isolation (bind/attach/volume)", () => {
     }
   }, 15_000);
 
-  test("sealed row that would inject -> 503 variables_sealed + decrypt audit; excluded sealed row does not refuse", async () => {
+  test.skipIf(posixOnly)("sealed row that would inject -> 503 variables_sealed + decrypt audit; excluded sealed row does not refuse", async () => {
     const root = makeRoot("sealed");
     const capture = join(root, "cap.json");
     const dockerBin = writeExe(root, "fake-docker.ts", fakeDockerScript(capture));
@@ -951,7 +952,7 @@ describe("injection budgets and broker policy preflight", () => {
     }
   }, 20_000);
 
-  test("mismatched broker limits refuse injecting turn 503 before child; no-variable turn runs without broker", async () => {
+  test.skipIf(posixOnly)("mismatched broker limits refuse injecting turn 503 before child; no-variable turn runs without broker", async () => {
     const root = makeRoot("broker-mismatch");
     const capture = join(root, "cap.json");
     const dockerBin = writeExe(root, "fake-docker.ts", fakeDockerScript(capture));

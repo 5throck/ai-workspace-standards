@@ -1,0 +1,237 @@
+// Modular workspace shell (2026-12-19 UI design, Stage 2 vertical slices): layout, locale,
+// theme, shared state, view scopes and the boot pipeline. Feature modules (teams, chat,
+// artifacts, account) own their DOM listeners and async lifetime. The user bundle carries
+// NO Atlas/console entry. Legacy parity: unknown/deep-link targets resolve against fresh
+// authorization (teams-loaded list); expired sessions route to /login.
+
+import { apiFetch, RequestError } from "./request.js";
+import { createAbortRegistry, createPollManager, createViewScope } from "./scope.js";
+import { applyTheme, clearPrivate, getPref, initialTheme, setPref } from "./prefs.js";
+import { detectLocale, fillLanguageSelect, makeT, normalizeLocale, readLocale, setDocumentLocale, writeLocale } from "../i18n.js";
+import { el, showModal } from "./dom.js";
+import { mountTeams } from "./teams.js";
+import { mountChat } from "./chat.js";
+import { mountArtifacts } from "./artifacts.js";
+import { mountAccount } from "./account.js";
+
+const TEAM_HASH_RE = /^#\/team\/([A-Za-z0-9._-]+)$/;
+
+export function mountWorkspace({ root, storage = localStorage, doc = document, fetchImpl = fetch } = {}) {
+  let locale = detectLocale(typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : ["en"], readLocale(storage));
+  setDocumentLocale(doc, locale);
+  applyTheme(doc.documentElement, initialTheme(storage, false));
+
+  const scope = createViewScope();
+  const aborts = createAbortRegistry();
+  const polls = createPollManager();
+  const rerenders = new Set();
+
+  const app = {
+    doc,
+    storage,
+    scope,
+    aborts,
+    polls,
+    state: { me: null, teams: [], teamsLoaded: false, currentTenantId: "", health: null },
+    tr: (key, vars) => makeT(locale)(key, vars),
+    locale: () => locale,
+    setLocale(code) {
+      locale = normalizeLocale(code) ?? "en";
+      writeLocale(storage, locale);
+      setDocumentLocale(doc, locale);
+      paintChrome();
+      for (const fn of rerenders) {
+        try {
+          fn();
+        } catch {
+          /* one feature render must not break the shell */
+        }
+      }
+    },
+    api: (path, opts = {}) => apiFetch(path, { fetchImpl, ...opts }),
+    /** Raw fetch for SSE streams (no JSON parsing; CSRF header is added by the caller). */
+    fetchRaw: (path, opts = {}) => fetchImpl(path, { credentials: "same-origin", ...opts }),
+    showModal: (opts) => showModal(opts),
+    /** Modules register a re-render callback (locale switch) and get an unsubscribe. */
+    onRerender(fn) {
+      rerenders.add(fn);
+      return () => rerenders.delete(fn);
+    },
+    hooks: {},
+    say(message) {
+      statusEl.textContent = message;
+    },
+    /** Session expiry / signed-out transition: clear scoped client state, route to login. */
+    handleAuthError(err) {
+      if (err instanceof RequestError && (err.authExpired || err.status === 401)) {
+        signOutLocal();
+        doc.location.assign("/login");
+        return true;
+      }
+      return false;
+    },
+  };
+
+  // ── layout ────────────────────────────────────────────────────────────────
+  root.textContent = "";
+  root.style.display = "flex";
+  const sidebar = el("aside", { class: "ws-sidebar", "aria-label": "Teams" });
+  const main = el("section", { class: "ws-main" });
+  const artifacts = el("aside", { class: "ws-artifacts", "aria-label": "Artifacts" });
+  const statusEl = el("div", { class: "ws-note", role: "status", "aria-live": "polite", style: "position:fixed; left:14px; bottom:8px;" });
+
+  const brand = el("div", { class: "brand" }, el("span", { class: "accent" }));
+  const teamsRegion = el("div", { class: "ws-region" });
+  const authRegion = el("div", { class: "ws-auth" });
+  sidebar.append(brand, teamsRegion, authRegion);
+
+  const pnameEl = el("span", { class: "pname grow" });
+  const collapseLeftBtn = el("button", { class: "ws-btn icon", type: "button", onclick: () => togglePanel(sidebar) });
+  const langSel = el("select", { class: "langSel", "aria-label": "Language" });
+  const themeBtn = el("button", { class: "ws-btn icon", type: "button", onclick: () => toggleTheme() });
+  const collapseRightBtn = el("button", { class: "ws-btn", type: "button", onclick: () => togglePanel(artifacts) });
+  const header = el("header", { class: "ws-header" }, collapseLeftBtn, pnameEl, langSel, themeBtn, collapseRightBtn);
+
+  const chatRegion = el("div", { class: "ws-region" });
+  const artifactsRegion = el("div", { class: "ws-region" });
+  main.append(header, chatRegion);
+  artifacts.append(artifactsRegion);
+  root.append(sidebar, main, artifacts, statusEl);
+
+  function paintChrome() {
+    const tr = app.tr;
+    brand.textContent = "";
+    brand.append(el("span", { text: tr("workspace.brand") }), " ", el("span", { class: "accent", text: tr("workspace.brandAccent") }));
+    const gapView = sidebar.classList.contains("ws-collapsed");
+    collapseLeftBtn.textContent = "☰";
+    collapseLeftBtn.title = tr("workspace.collapseLeft");
+    collapseLeftBtn.setAttribute("aria-label", tr("workspace.collapseLeft"));
+    collapseLeftBtn.setAttribute("aria-expanded", String(!gapView));
+    themeBtn.textContent = "◐";
+    themeBtn.title = tr("workspace.themeTitle");
+    themeBtn.setAttribute("aria-label", tr("workspace.themeTitle"));
+    collapseRightBtn.textContent = tr("workspace.artifacts");
+    langSel.setAttribute("aria-label", tr("common.language"));
+    fillLanguageSelect(langSel, locale, doc);
+    doc.title = tr("workspace.brand") + " · " + tr("workspace.brandAccent");
+  }
+  langSel.addEventListener("change", () => app.setLocale(langSel.value));
+
+  function toggleTheme() {
+    const next = doc.documentElement.dataset.theme === "light" ? "dark" : "light";
+    applyTheme(doc.documentElement, next);
+    setPref(storage, "theme", next);
+  }
+  function togglePanel(panel) {
+    const collapsed = panel.classList.toggle("ws-collapsed");
+    const key = panel === sidebar ? "collapse-left" : "collapse-right";
+    setPref(storage, key, collapsed ? "1" : "0");
+  }
+  if (getPref(storage, "collapse-left", "0") === "1") sidebar.classList.add("ws-collapsed");
+  if (getPref(storage, "collapse-right", "0") === "1") artifacts.classList.add("ws-collapsed");
+
+  // ── auth + team selection ─────────────────────────────────────────────────
+  function signOutLocal() {
+    app.voice?.stop?.();
+    polls.stopAll();
+    aborts.abortAll();
+    scope.invalidateAll();
+    clearPrivate(storage);
+    app.state.teams = [];
+    app.state.teamsLoaded = false;
+    app.state.currentTenantId = "";
+  }
+  app.signOut = async () => {
+    try {
+      await app.api("/auth/logout", { method: "POST" });
+    } catch {
+      /* local reset regardless */
+    }
+    signOutLocal();
+    doc.location.assign("/login");
+  };
+  app.selectTeam = (team) => {
+    if (!team) return;
+    app.state.currentTenantId = team.tenantId;
+    try {
+      doc.defaultView.history.replaceState(null, "", `#/team/${encodeURIComponent(team.tenantId)}`);
+    } catch {
+      /* history unavailable */
+    }
+    app.hooks.teamSelected?.(team);
+  };
+  app.teamById = (id) => app.state.teams.find((t) => t.tenantId === id) ?? null;
+  app.teamResolved = (id) => {
+    // Deep link against fresh authorization: unknown ids resolve to null (UI falls back
+    // to the most recent accessible team without revealing whether the id exists).
+    return app.teamById(id);
+  };
+
+  app.loadTeams = async () => {
+    const gen = scope.begin("teams");
+    const ctl = aborts.acquire("teams");
+    try {
+      const body = await app.api("/tenants?mine=1", { signal: ctl.signal });
+      if (!scope.isCurrent("teams", gen)) return;
+      app.state.teams = (body.tenants ?? []).slice().reverse();
+      app.state.teamsLoaded = true;
+      app.hooks.teamsLoaded?.();
+      // Deep link first (resolved against the freshly authorized list), else most recent.
+      const m = TEAM_HASH_RE.exec(doc.location.hash || "");
+      const linked = m ? app.teamResolved(decodeURIComponent(m[1])) : null;
+      if (!app.state.currentTenantId || !app.teamById(app.state.currentTenantId)) {
+        app.selectTeam(linked ?? app.state.teams[0] ?? null);
+      } else {
+        // Data refresh only: do NOT replay teamSelected here — that rebuilds the chat log
+        // from history and would wipe the live turn (e.g. a "Stopped" state) after every send.
+        app.hooks.teamsRefreshed?.(app.teamById(app.state.currentTenantId));
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+      if (!scope.isCurrent("teams", gen)) return;
+      if (app.handleAuthError(err)) return;
+      app.say(app.tr("common.requestFailed"));
+    }
+  };
+
+  doc.defaultView?.addEventListener("hashchange", () => {
+    const m = TEAM_HASH_RE.exec(doc.location.hash || "");
+    const team = m ? app.teamResolved(decodeURIComponent(m[1])) : null;
+    if (team && team.tenantId !== app.state.currentTenantId) app.selectTeam(team);
+  });
+
+  // ── boot ──────────────────────────────────────────────────────────────────
+  paintChrome();
+  (async () => {
+    try {
+      app.state.health = await app.api("/health");
+    } catch {
+      app.state.health = {};
+    }
+    try {
+      const me = await app.api("/auth/me");
+      app.state.me = me.user ?? null;
+    } catch {
+      app.state.me = null;
+    }
+    if (app.state.health?.loginRequired && !app.state.me) {
+      const link = el("p", {}, el("a", { href: "/login", text: app.tr("workspace.goSignIn") }));
+      main.append(el("div", { class: "ws-empty" }, el("b", { text: app.tr("workspace.notSignedIn") }), link));
+      return;
+    }
+    if (app.state.me?.mustChangePassword || app.state.me?.passwordSetRequired) {
+      // The forced-change dialog is part of the account slice; legacy handles the
+      // rotation prompt equally — keep the reminder visible until the user rotates.
+      app.say(app.tr("workspace.forcePasswordDefaultHint"));
+    }
+    mountTeams(app, teamsRegion);
+    mountChat(app, chatRegion, pnameEl);
+    mountArtifacts(app, artifactsRegion);
+    mountAccount(app, authRegion);
+    await app.loadTeams();
+  })();
+
+  return {
+    debug: () => ({ ...app.state, locale, polls: polls.activeKeys() }),
+  };
+}

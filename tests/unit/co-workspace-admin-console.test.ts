@@ -561,7 +561,9 @@ describe("suspension (admin-suspend)", () => {
     const secondTok = sessionFor(state, second);
     state.users.setDisabled([second.id], true);
     const res = await send(state, "/admin/users", { token: secondTok });
-    expect(res.status).toBe(403);
+    // 2026-12-19 UI design §"Admin-only access": a suspended account resolves no session
+    // (existing §7 drop) — the uniform signed-out response is 401, not a distinct 403.
+    expect(res.status).toBe(401);
   });
 });
 
@@ -913,9 +915,16 @@ describe("GET /admin page gate for a must-change admin", () => {
     expect(userPage.headers.get("location")).toBe("/");
   });
 
-  test("a non-GET admin request without the SEC-09 header is refused even with an API key", async () => {
+  test("a non-GET admin request without the SEC-09 header is refused — admin check first (fix round 1 item 4)", async () => {
+    // An API key carries NO admin session: under the 2026-12-19 admin-only contract the
+    // admin check runs FIRST and a key-only caller is a signed-out API request → 401.
+    // An ADMIN SESSION without the header still hits the CSRF guard 403 (second case).
     const state = makeState("csrf-admin", apiKeyEnv("csrf-admin"));
-    const res = await send(state, "/admin/users/bulk", { apiKey: FIXTURE_KEY, csrf: false, body: { ids: ["x"], action: "suspend" } });
+    const keyOnly = await send(state, "/admin/users/bulk", { apiKey: FIXTURE_KEY, csrf: false, body: { ids: ["x"], action: "suspend" } });
+    expect(keyOnly.status).toBe(401);
+    const admin = state.users.createUser({ email: "csrf-admin@example.com", name: "Admin", password: "csrf-admin-pass-1", role: "admin" })!;
+    const token = state.users.createSession(admin.id);
+    const res = await send(state, "/admin/users/bulk", { token, csrf: false, body: { ids: ["x"], action: "suspend" } });
     expect(res.status).toBe(403);
     expect((await json(res)).error).toContain("CSRF guard");
   });
@@ -1127,7 +1136,7 @@ describe("review L4: migration v3 tolerates only duplicate-column errors", () =>
       kind TEXT NOT NULL DEFAULT 'loop', policy TEXT, description TEXT, created_at TEXT);`);
     db.exec("CREATE TABLE user_groups (group_id TEXT NOT NULL, principal TEXT NOT NULL, PRIMARY KEY (group_id, principal));");
     db.exec("PRAGMA user_version = 2");
-    expect(runMigrations(db)).toBe(2); // v3 (tolerated duplicates) + v4
+    expect(runMigrations(db)).toBe(3); // v3 (tolerated duplicates) + v4 + v6 (entitlement versions; users.db v5 skipped)
     expect((db.query("PRAGMA user_version").get() as { user_version: number }).user_version).toBe(MIGRATION_HEAD);
     db.close();
   });

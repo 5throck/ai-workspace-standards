@@ -31,7 +31,7 @@ describe("admin console Variables route and navigation", () => {
     expect(adminJs).toContain("async function renderVariables(");
     // Existing hash router toggles active state from data-route and paints TITLES[name].
     expect(adminJs).toContain('a.dataset.route === name');
-    expect(adminJs).toContain("pageTitle.textContent = TITLES[name]");
+    expect(adminJs).toContain("pageTitle.textContent = tr(TITLES[name])");
   });
 
   test("admin.js parses as plain JS and admin.html loads it as a module", () => {

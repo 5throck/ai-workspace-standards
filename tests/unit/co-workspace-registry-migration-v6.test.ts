@@ -132,7 +132,7 @@ describe("registry migration v6 — schema only, dormant behind off", () => {
   test("fresh TenantRegistry reaches head 6; tables present; registry operations still work", () => {
     const root = tempRoot("fresh");
     try {
-      expect(MIGRATION_HEAD).toBe(4); // users.db head unchanged
+      expect(MIGRATION_HEAD).toBe(6); // users.db head: v6 per-principal entitlement versions (UI design) on top of main's v4
       expect(REGISTRY_MIGRATION_HEAD).toBe(6);
       const registry = new TenantRegistry(root);
       const created = registry.create({ variant: "co-consult", key: "co-consult::alice", name: "Alice", ownerPrincipal: "alice" });

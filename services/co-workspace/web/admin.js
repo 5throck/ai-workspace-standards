@@ -12,6 +12,68 @@ import {
   prepareDonutSlices,
   validatePolicyLimits,
 } from "./app-helpers.js";
+import {
+  applyStaticI18n,
+  detectLocale,
+  fillLanguageSelect,
+  formatDateTime,
+  formatNumber,
+  makeT,
+  normalizeLocale,
+  readLocale,
+  setDocumentLocale,
+  writeLocale,
+} from "./i18n.js";
+
+// Fix round 1 (review item 6, design §"Admin-only access" client contract): when the
+// session or the admin entitlement is invalidated, every admin API answers 401 or the
+// uniform {"error":"forbidden"} — the console detects it HERE, clears its state, and
+// returns to the sign-in screen with a short message instead of silently failing.
+// Only the UNIFORM body triggers the redirect: other 403s (wrong reauth password, CSRF
+// header) are request-level errors, not entitlement loss.
+(() => {
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const res = await originalFetch(...args);
+    const url = typeof args[0] === "string" ? args[0] : (args[0]?.url ?? "");
+    if (typeof url === "string" && url.startsWith("/admin") && (res.status === 401 || res.status === 403)) {
+      let code = "";
+      try {
+        code = (await res.clone().json()).error ?? "";
+      } catch {
+        /* non-JSON body — not the uniform denial */
+      }
+      if (res.status === 401 || code === "forbidden") {
+        try {
+          sessionStorage.setItem("loginNotice", "admin.loginNotice");
+        } catch {
+          /* private mode — the redirect still happens */
+        }
+        location.assign("/login");
+      }
+    }
+    return res;
+  };
+})();
+
+// ── Locale (다국어 지원): stored choice > browser language > en. The console chrome
+// (nav, page titles, picker, invalidation notice) is translated; page bodies stay English
+// for now (documented in README). ──
+let locale = detectLocale(navigator.languages ?? [navigator.language], readLocale(localStorage));
+const tr = (key, vars) => makeT(locale)(key, vars);
+setDocumentLocale(document, locale);
+applyStaticI18n(document, locale);
+document.title = tr("admin.consoleTitle");
+fillLanguageSelect(document.getElementById("langSel"), locale, document);
+document.getElementById("langSel").addEventListener("change", (e) => {
+  locale = normalizeLocale(e.target.value) ?? "en";
+  writeLocale(localStorage, locale);
+  setDocumentLocale(document, locale);
+  applyStaticI18n(document, locale);
+  document.title = tr("admin.consoleTitle");
+  fillLanguageSelect(e.target, locale, document);
+  route(); // re-render the current page (its title is localized)
+});
 
 const view = document.getElementById("view");
 const pageTitle = document.getElementById("pageTitle");
@@ -25,16 +87,18 @@ const POLICY_NUMERIC = [
   ["maxTokens", "Max tokens per tenant", "per quota window"],
   ["maxPrincipalTokens", "Max lifetime tokens", "across every tenant a member owns"],
 ];
+// Page titles resolve through web/i18n.js (admin console chrome; body content stays
+// English for now — see README "Languages" note).
 const TITLES = {
-  dashboard: "Dashboard",
-  users: "Users",
-  groups: "Groups",
-  tenants: "Tenants",
-  policies: "Policies",
+  dashboard: "admin.nav.dashboard",
+  users: "admin.nav.users",
+  groups: "admin.nav.groups",
+  tenants: "admin.nav.tenants",
+  policies: "admin.nav.policies",
   variables: "Variables",
-  "tenant-loop": "Tenant Loop",
-  audit: "Audit Log",
-  system: "System",
+  "tenant-loop": "admin.nav.tenantLoop",
+  audit: "admin.nav.audit",
+  system: "admin.nav.system",
 };
 const ERROR_TEXT = {
   self_lockout: "You cannot suspend, delete or demote your own account",
@@ -83,12 +147,15 @@ async function api(path, { method = "GET", body, text, password } = {}) {
 }
 
 function errorMessage(code) {
-  return ERROR_TEXT[code] ?? code;
+  // Errors are translated through the i18n catalog (admin.err.<code>); unknown codes fall
+  // back to the raw code, never a blank.
+  return ERROR_TEXT[code] ? tr(`admin.err.${code}`) : code;
 }
 
 function errorText({ status }, data) {
   const code = data?.error ?? `HTTP ${status}`;
-  return ERROR_TEXT[code] ? `${ERROR_TEXT[code]} (${code})` : code;
+  const localized = ERROR_TEXT[code] ? tr(`admin.err.${code}`) : null;
+  return localized ? `${localized} (${code})` : code;
 }
 
 let pendingFlash = null;
@@ -139,7 +206,7 @@ function fmtBytes(b) {
   return b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : b > 1e3 ? `${(b / 1e3).toFixed(0)} KB` : `${b} B`;
 }
 
-const fmtCount = (n) => Number(n ?? 0).toLocaleString("en-US");
+const fmtCount = (n) => formatNumber(locale, Number(n ?? 0));
 const badge = (text, kind = text) => `<span class="badge ${esc(kind)}">${esc(text)}</span>`;
 const option = (value, label, current = "") => `<option value="${esc(value)}"${String(value) === String(current) ? " selected" : ""}>${esc(label)}</option>`;
 
@@ -267,10 +334,16 @@ function bulkResultHtml(last) {
     `</div>`;
 }
 
+// /health also reports the Atlas flag — the user drawer's "Why does this user have access?"
+// link opens the per-user lens in Atlas only when Atlas is enabled (a disabled Atlas shows
+// its "disabled" page).
+let atlasEnabled = false;
+
 async function loadVariants() {
   try {
     const res = await fetch("/health");
     const body = await res.json();
+    atlasEnabled = body.atlasEnabled === true;
     return Array.isArray(body.variants) ? body.variants : [];
   } catch {
     return [];
@@ -332,7 +405,7 @@ async function route() {
     return;
   }
   for (const a of document.querySelectorAll("nav a[data-route]")) a.classList.toggle("active", a.dataset.route === name);
-  pageTitle.textContent = TITLES[name];
+  pageTitle.textContent = tr(TITLES[name]);
   closeDrawer();
   try {
     await page(parts.slice(1), live);
@@ -350,11 +423,26 @@ window.addEventListener("hashchange", route);
 
 // ── Dashboard ──
 async function renderDashboard(_args, live) {
-  const { res, data: stats } = await api("/admin/stats");
+  const [{ res, data: stats }, queueRes] = await Promise.all([api("/admin/stats"), api("/admin/work-queue")]);
   if (!live()) return;
   if (!res.ok) return paint(`<div class="flash err">⚠ ${esc(errorText(res, stats))}</div>`);
   const tenantTotal = Object.values(stats.tenants).reduce((a, b) => a + b, 0);
   const perUser = stats.perUser ?? [];
+  const queue = queueRes.res.ok ? queueRes.data : null;
+  const workQueueHtml = queue
+    ? `<h3>${esc(tr("admin.workQueue"))} <span class="hint">${esc(tr("admin.workQueueAsOf", { asOf: String(queue.asOf ?? "").slice(0, 19).replace("T", " ") }))}</span></h3>
+       ${queue.provisioningFailures.length === 0 && queue.tenantLoop.status === "ok" && queue.auditSignals.loginFailed === 0 && queue.auditSignals.accessDenied === 0
+         ? `<div class="hint">${esc(tr("admin.workQueueEmpty"))}</div>`
+         : `<div class="statGrid">
+             <a class="statBox" href="#/tenants"><div class="n">${fmtCount(queue.provisioningFailures.length)}</div><div class="l">${esc(tr("admin.workQueueProvisioning"))}</div></a>
+             <a class="statBox" href="#/tenant-loop"><div class="n">${esc(tr(`admin.loopStatus.${queue.tenantLoop.status}`))}</div><div class="l">${esc(tr("admin.workQueueLoop"))}</div></a>
+             <a class="statBox" href="#/audit"><div class="n">${fmtCount(queue.auditSignals.loginFailed)}</div><div class="l">${esc(tr("admin.workQueueLoginFailed"))}</div></a>
+             <a class="statBox" href="#/audit"><div class="n">${fmtCount(queue.auditSignals.accessDenied)}</div><div class="l">${esc(tr("admin.workQueueAccessDenied"))} (${esc(tr("admin.workQueueSignals", { minutes: queue.auditSignals.windowMinutes }))})</div></a>
+           </div>` +
+           (queue.provisioningFailures.length
+             ? `<ul>${queue.provisioningFailures.slice(0, 10).map((f) => `<li>${esc(f.name ?? f.tenantId)} <span class="hint">${esc(f.variant)} — ${esc(f.error ?? "")}</span></li>`).join("")}</ul>`
+             : "")}`
+    : "";
   paint(`
     <div class="statGrid">
       <div class="statBox"><div class="n">${fmtCount(stats.users.active)}</div><div class="l">active users</div></div>
@@ -369,6 +457,7 @@ async function renderDashboard(_args, live) {
       ${donutChart("Tenants by variant", (stats.tenantsPerVariant ?? []).map((r) => ({ label: r.variant, value: r.count })))}
       ${donutChart("Users by state", Object.entries(stats.users).map(([label, value]) => ({ label, value })))}
     </div>
+    ${workQueueHtml}
     <h3>Tenants per user</h3>${barChart(perUser.map((u) => [u.principal, u.tenantCount]))}
     <h3>Disk usage per user</h3>${barChart(perUser.map((u) => [u.principal, u.diskBytes]), fmtBytes)}
   `);
@@ -429,7 +518,7 @@ async function renderUsers(args, live) {
       `<td>${u.groups.map((g) => `<span class="chip">${esc(groupName(g))}</span>`).join("") || '<span class="hint">—</span>'}</td>` +
       `<td class="num">${fmtCount(u.tenantCount)}</td>` +
       `<td class="num">${fmtCount(u.usage.input + u.usage.output)}</td>` +
-      `<td>${esc(String(u.createdAt ?? "").slice(0, 10))}</td></tr>`)
+      `<td>${esc(formatDateTime(locale, u.createdAt ?? "", { dateStyle: "medium" }))}</td></tr>`)
     .join("");
 
   paint(`
@@ -724,13 +813,14 @@ async function openUserDrawer(id, live) {
     .join("") || '<span class="hint">none</span>';
   drawer.innerHTML = `
     <div class="toolbar"><h2 style="margin:0">@${esc(user.loginId)}</h2><span class="spacer"></span><button class="ghost" type="button" data-close>Close</button></div>
+    ${atlasEnabled ? `<p><a class="ghost" href="/admin/atlas#/users/${enc}">${esc(tr("admin.whyAccess"))}</a></p>` : ""}
     <h3>Details</h3>
     <table class="kv">
       <tr><td>Name</td><td>${esc(user.name)}</td></tr>
       <tr><td>Role</td><td>${badge(user.role, user.role)}</td></tr>
       <tr><td>Status</td><td>${badge(user.status)}</td></tr>
-      <tr><td>Created</td><td>${esc(user.createdAt ?? "")}</td></tr>
-      <tr><td>Suspended at</td><td>${esc(user.disabledAt ?? "—")}</td></tr>
+      <tr><td>Created</td><td>${esc(formatDateTime(locale, user.createdAt ?? "", { dateStyle: "medium" }))}</td></tr>
+      <tr><td>Suspended at</td><td>${esc(user.disabledAt ? formatDateTime(locale, user.disabledAt, { dateStyle: "medium" }) : "—")}</td></tr>
       <tr><td>Tokens (in / out)</td><td>${fmtCount(user.usage.input)} / ${fmtCount(user.usage.output)}</td></tr>
     </table>
     <h3>Groups</h3>
@@ -1221,7 +1311,7 @@ async function renderTenants(_args, live) {
       <tbody>${tenants.map((t) => `<tr><td><input type="checkbox" data-tselect="${esc(t.tenantId)}" aria-label="select ${esc(t.tenantId)}"${tenantsState.selected.has(t.tenantId) ? " checked" : ""}></td>` +
         `<td>${esc(t.tenantId)}${t.name ? `<div class="hint">${esc(t.name)}</div>` : ""}</td><td>${esc(t.variant)}</td><td>${esc(t.ownerPrincipal)}</td>` +
         `<td>${t.archivedAt ? badge("archived") : badge("active")}</td><td class="num">${fmtCount(t.sessions)}</td>` +
-        `<td class="num">${fmtCount(t.inputTokens + t.outputTokens)}</td><td>${esc(String(t.createdAt ?? "").slice(0, 10))}</td></tr>`).join("") ||
+        `<td class="num">${fmtCount(t.inputTokens + t.outputTokens)}</td><td>${esc(formatDateTime(locale, t.createdAt ?? "", { dateStyle: "medium" }))}</td></tr>`).join("") ||
         '<tr><td colspan="8" class="hint">No tenants match these filters</td></tr>'}</tbody>
     </table>
     ${pagerHtml(tenantsState.total, tenantsState.page, PAGE_SIZE)}`);
@@ -1713,7 +1803,7 @@ async function renderTenantLoop(_args, live) {
     const ageH = written ? (Date.now() - written.getTime()) / 3_600_000 : null;
     // §4.5: the workspace reader fails closed on an export older than 24h — say so here.
     const stale = ageH !== null && ageH >= 24;
-    fresh.innerHTML = `source: ${esc(String(body.source ?? "?"))} · written ${written ? esc(written.toISOString().slice(0, 16).replace("T", " ")) + " UTC" : "?"} · ` +
+    fresh.innerHTML = `source: ${esc(String(body.source ?? "?"))} · written ${written ? esc(formatDateTime(locale, written, { dateStyle: "short", timeStyle: "short", timeZone: "UTC" })) + " UTC" : "?"} · ` +
       (ageH === null
         ? `<span class="tlStale">no timestamp</span>`
         : `<span class="${stale ? "tlStale" : "tlFresh"}">${stale ? `stale — ${Math.round(ageH)}h old (readers fail closed past 24h)` : "fresh"}</span>`);
@@ -1809,7 +1899,7 @@ async function renderAudit(_args, live) {
     </div>
     <table>
       <thead><tr><th>When (UTC)</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
-      <tbody>${(data.entries ?? []).map((e) => `<tr><td>${esc(String(e.at).replace("T", " ").slice(0, 19))}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td><td>${esc(e.target ?? "")}</td><td>${esc(e.detail ?? "")}</td></tr>`).join("") ||
+      <tbody>${(data.entries ?? []).map((e) => `<tr><td>${esc(formatDateTime(locale, e.at, { dateStyle: "short", timeStyle: "medium", timeZone: "UTC" }))}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td><td>${esc(e.target ?? "")}</td><td>${esc(e.detail ?? "")}</td></tr>`).join("") ||
         '<tr><td colspan="5" class="hint">No entries match these filters</td></tr>'}</tbody>
     </table>
     ${pagerHtml(data.total ?? 0, data.page ?? 1, data.size ?? PAGE_SIZE)}`);
@@ -2069,4 +2159,6 @@ async function renderSystem(_args, live) {
   });
 }
 
+// Prime the /health flags (atlasEnabled → the user drawer's lens link).
+void loadVariants();
 route();
