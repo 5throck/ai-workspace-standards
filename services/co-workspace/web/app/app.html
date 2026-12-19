@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>co-workspace · Atlas (admin)</title>
+<!-- 2026-12-19 UI design §"Admin-only access": this page is served ONLY from the admin
+     entry point (/admin/atlas) with Cache-Control: no-store + Vary: Cookie, admin-gated
+     server-side. No service worker is registered here (none exists anywhere in this app —
+     the requirement is that the admin entry point must not gain one). -->
+<link rel="stylesheet" href="/admin/atlas/tokens.css">
+<style>
+  /* Page-level chrome only — all reusable values come from the token sheet. */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: var(--fs-md); }
+  a { color: var(--accent); }
+  .atlas-status { position: fixed; bottom: 10px; left: 14px; font-size: var(--fs-sm); color: var(--muted); }
+  .atlas-nav .brand { font-weight: 700; font-size: var(--fs-lg); padding-bottom: var(--sp-2); }
+  .atlas-nav a { display: block; padding: var(--sp-1) 0; text-decoration: none; }
+  .atlas-nav a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  .atlas-nav .atlas-auth { margin-top: auto; display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); border-top: 1px solid var(--border); padding-top: var(--sp-2); }
+  .atlas-view h2 { font-size: var(--fs-xl); }
+  .meta { color: var(--faint); font-size: var(--fs-xs); }
+  .grouphead { font-size: var(--fs-sm); color: var(--accent); font-weight: 600; padding: var(--sp-2) 0 2px; letter-spacing: .03em; }
+  .atlas-group { margin-bottom: var(--sp-3); }
+</style>
+</head>
+<body>
+<div id="shell"></div>
+<script type="module">
+  // pageshow restore (bfcache): hide content and re-check authorization before rendering
+  // again — a persisted restore must never replay admin content (2026-12-19 UI design
+  // §"Admin-only access"). A reload re-fetches the page, which is admin-gated and
+  // no-store, so a revoked or demoted principal lands on the workspace instead.
+  document.documentElement.style.visibility = "hidden";
+  addEventListener("pageshow", (event) => {
+    if (event.persisted) location.reload();
+    else document.documentElement.style.visibility = "";
+  });
+  import { mountShell } from "/admin/atlas/shell.js";
+  mountShell({ root: document.getElementById("shell") });
+</script>
+</body>
+</html>

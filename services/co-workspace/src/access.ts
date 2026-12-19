@@ -72,12 +72,64 @@ export function isPasswordSetAdmin(state: GatewayState, req: Request): boolean {
  * password set. An admin provisioned without a password (CO_WORKSPACE_ADMIN_EMAIL bootstrap,
  * or SSO-linked) must complete the one-time set (PATCH /auth/me with just the new password —
  * no current-password check for a null hash, session-hardening D5) before ANY admin action;
- * previously only the D4 destructive ops refused them. Returns the session admin. */
-export function requireAdminReady(state: GatewayState, req: Request): UserRecord {
+ * previously only the D4 destructive ops refused them. Returns the session admin.
+ *
+ * 2026-12-19 co-workspace UI design ("Admin-only access"): the gate is now UNIFORM —
+ *   - signed-out → 401 (as for other gateway APIs);
+ *   - role/password/entitlement failures → the SAME 403 body with no data and no
+ *     existence signal (identical whether or not the target exists);
+ *   - the session's recorded entitlement version must equal the principal's current one —
+ *     a role grant/revoke, a group-membership change or a logout bumps the version and
+ *     every session issued before the bump fails closed until a fresh sign-in. */
+export const ADMIN_FORBIDDEN_MESSAGE = "forbidden";
+
+const DENIAL_WINDOW_MS = 60_000;
+const denialWindows = new Map<string, { windowStart: number; count: number }>();
+
+/** Value-free route class for the denial audit (no paths, no ids in the payload). */
+function denialRouteClass(pathname: string): string {
+  if (pathname === "/admin/atlas" || pathname.startsWith("/admin/atlas/")) return "atlas";
+  for (const cls of ["users", "groups", "policies", "tenants", "tenant-loop", "shared"]) {
+    if (pathname.startsWith(`/admin/${cls}`)) return cls;
+  }
+  return "other";
+}
+
+/** Fix round 1 (review item 7): ONE `admin.access.denied` row per (principal, route
+ * class) per minute. The first denial of a window is audited immediately; suppressed
+ * repeats are counted in memory and reported with the next window's row. Payloads stay
+ * value-free (no targets, no paths, no query values). */
+function recordDenialAudit(state: GatewayState, principal: string, pathname: string, reason: string): void {
+  const cls = denialRouteClass(pathname);
+  const key = `${principal}|${cls}`;
+  const now = Date.now();
+  const window = denialWindows.get(key);
+  if (!window || now - window.windowStart >= DENIAL_WINDOW_MS) {
+    const carried = window && window.count > 1 ? `, ${window.count - 1} suppressed in the prior window` : "";
+    denialWindows.set(key, { windowStart: now, count: 1 });
+    state.audit.record(principal, "admin.access.denied", undefined, `${reason} (${cls}${carried})`);
+    if (denialWindows.size > 512) {
+      for (const [k, w] of denialWindows) {
+        if (now - w.windowStart >= DENIAL_WINDOW_MS) denialWindows.delete(k);
+      }
+    }
+  } else {
+    window.count += 1;
+  }
+}
+
+export function requireAdminEntitlement(state: GatewayState, req: Request): UserRecord {
   const user = state.users.resolveSession(sessionTokenFromCookie(req));
-  if (!user || user.role !== "admin") throw new HttpError(403, "admin only");
-  if (!user.passwordHash) {
-    throw new HttpError(403, "set a password first to use admin actions (Account > set password; PATCH /auth/me with the new password)");
+  if (!user) throw new HttpError(401, "sign-in required");
+  const roleReady = user.role === "admin" && Boolean(user.passwordHash);
+  const versionCurrent =
+    user.sessionEntitlementVersion !== null &&
+    user.sessionEntitlementVersion !== undefined &&
+    user.sessionEntitlementVersion === state.users.entitlementVersionOf(user.principal);
+  if (!roleReady || !versionCurrent) {
+    // Throttled, value-free audit — the RESPONSE stays uniform (no existence signal).
+    recordDenialAudit(state, user.principal, new URL(req.url).pathname, roleReady ? "stale entitlement version" : "non-admin");
+    throw new HttpError(403, ADMIN_FORBIDDEN_MESSAGE);
   }
   return user;
 }
@@ -124,6 +176,98 @@ export function resolveCallerKind(state: GatewayState, req: Request, rec: Tenant
     return "bearer";
   }
   return "none";
+}
+
+/** Back-compat entry point for the existing admin routes: same uniform semantics. */
+export function requireAdminReady(state: GatewayState, req: Request): UserRecord {
+  return requireAdminEntitlement(state, req);
+}
+
+/** Is this session user a fully ready admin with a CURRENT entitlement version? Page
+ * navigation uses this boolean form (redirect instead of a JSON error). */
+export function isCurrentAdmin(state: GatewayState, user: UserRecord | null): boolean {
+  if (!user) return false;
+  if (user.role !== "admin" || !user.passwordHash) return false;
+  return (
+    user.sessionEntitlementVersion !== null &&
+    user.sessionEntitlementVersion !== undefined &&
+    user.sessionEntitlementVersion === state.users.entitlementVersionOf(user.principal)
+  );
+}
+
+/**
+ * Stream-revocation contract (design §"Concurrent creation and stream ownership":
+ * "Recheck authorization on stream delivery using entitlement invalidation and write-time
+ * checks, close an affected SSE stream on revocation").
+ *
+ * Fix round 1 (review item 1 — the guard used to FAIL OPEN): the authorization context is
+ * captured at REQUEST ENTRY (before any await), re-validated when the guard is built after
+ * ensureReady/provisioning, and the live closure is re-checked by the ≤5s heartbeat and
+ * before the turn spawns. A session-supplied caller whose session died or whose
+ * entitlement version moved during the await window FAILS CLOSED (401, no turn) — never
+ * "unguarded".
+ */
+export interface StreamAuthContext {
+  /** The presented session cookie, if any (null = key/open-mode caller). */
+  token: string | null;
+  /** The principal at capture time (null when no session or the session was already dead). */
+  principal: string | null;
+  /** The entitlement version at capture time. */
+  version: number | null;
+}
+
+/** Capture at REQUEST ENTRY — call this BEFORE any await in the route handler, so a slow
+ * ensureReady/provisioning window cannot blur which authorization the request started
+ * under. */
+export function captureStreamAuth(state: GatewayState, req: Request): StreamAuthContext {
+  const token = sessionTokenFromCookie(req);
+  if (!token) return { token: null, principal: null, version: null };
+  const user = state.users.resolveSession(token);
+  if (!user) return { token, principal: null, version: null }; // dead at entry — build fails closed
+  return { token, principal: user.principal, version: state.users.entitlementVersionOf(user.principal) };
+}
+
+/** Build the live guard AFTER the awaits (ensureReady / provisioning). Returns null when
+ * a session-supplied caller's session has died or its entitlement version moved during
+ * the await window — the caller MUST fail closed (401, no turn started). Returns a no-op
+ * allow guard for key/open-mode callers (nothing to revoke). */
+export function buildStreamGuard(state: GatewayState, auth: StreamAuthContext, tenantId: string): (() => boolean) | null {
+  if (!auth.token) return () => true; // key-authenticated / open-mode turn — no session to revoke
+  const user = state.users.resolveSession(auth.token);
+  if (!user || user.principal !== auth.principal) return null; // destroyed before the stream opened
+  if (state.users.entitlementVersionOf(user.principal) !== auth.version) return null; // bumped during the await
+  return () => streamGuardLive(state, auth, tenantId);
+}
+
+/** The live re-check the heartbeat runs every ≤5s (and the spawn path runs once). */
+function streamGuardLive(state: GatewayState, auth: StreamAuthContext, tenantId: string): boolean {
+  const user = auth.token ? state.users.resolveSession(auth.token) : null;
+  if (!user) return false; // revoked, expired, or signed out
+  if (state.users.entitlementVersionOf(user.principal) !== auth.version) return false;
+  const rec = state.registry.get(tenantId);
+  if (!rec || rec.archivedAt) return false;
+  // Same rules as requireTenantAccess, evaluated live (open mode, ownership, shared
+  // membership, password-set-admin bypass — the version check above already pins the role).
+  const openMode = state.cfg.apiKeys.length === 0 && !state.cfg.loginRequired;
+  if (openMode && (rec.ownerPrincipal ?? "anonymous") === "anonymous") return true;
+  if (user.principal === rec.ownerPrincipal) return true;
+  if (rec.teamKind === "shared") {
+    const ownerGroup = rec.ownerGroup
+      ?? (rec.ownerPrincipal?.startsWith("group:") ? rec.ownerPrincipal.slice("group:".length) : undefined);
+    if (ownerGroup && state.users.groupsOf(user.principal).some((g) => g.groupId === ownerGroup)) return true;
+  }
+  if (user.role === "admin" && Boolean(user.passwordHash)) return true;
+  return false;
+}
+
+/** Back-compat combined helper for callers that capture and build in one step (unit
+ * tests, no awaits in between): a session already dead AT BUILD TIME yields a guard that
+ * always answers false — fail closed, never the old fail-open `() => true`. */
+export function streamAuthGuard(state: GatewayState, token: string, tenantId: string): () => boolean {
+  const auth = captureStreamAuth(state, new Request("http://stream-guard.local/", { headers: token ? { cookie: `gw_session=${token}` } : {} }));
+  const guard = buildStreamGuard(state, auth, tenantId);
+  if (guard === null) return () => false;
+  return guard;
 }
 
 /** SEC-01: tenant access requires owner match, admin role, live group membership (shared
@@ -322,8 +466,9 @@ export function runtimeProviderKeyWarning(cfg: {
  * Passwordless (SSO/bootstrap) admins have no proof to give: they must set a password
  * first (first-time set needs no current password — see PATCH /auth/me). */
 export async function requireAdminReauth(state: GatewayState, req: Request): Promise<void> {
-  const user = state.users.resolveSession(sessionTokenFromCookie(req));
-  if (!user || user.role !== "admin") throw new HttpError(403, "admin only");
+  // Fix round 1 (review item 4): the identity half of the reauth gate is the SAME uniform
+  // admin gate — no divergent "admin only" body can leak from here.
+  const user = requireAdminEntitlement(state, req);
   const presented = req.headers.get("x-admin-password") ?? "";
   if (!user.passwordHash) {
     throw new HttpError(403, "password re-confirmation required — set a password first (Account > set password)");
@@ -370,14 +515,18 @@ export function openModeWarning(cfg: {
   return null;
 }
 
-/** ── Tenant-loop ACL — round-2 CO-GOVERNANCE (design
- * docs/designs/2026-11-09-gw-admin-console-round2-plan.md, amendment part B, rewriting the
- * 2026-11-08 design §4.2 gate): the governing set is ALL active enrollment groups covering
- * the tenant, and the permitted non-admin caller pool is the union of those groups'
- * `loop_operators`. Everything else: 403 default deny. The pre-v4 per-tenant designated-user
- * read path is DELETED (no fallback) — it rode the deprecated per-tenant loopGroup, which
- * the unit model removed. Every decision — allow AND deny — is audited as
- * `tenant.loop.<op>.allowed|denied` with the sorted covering-group set as the attribution. ── */
+/** ── Tenant-loop ACL (design
+ * docs/designs/2026-11-09-gw-admin-console-round2-plan.md, amendment part B, as superseded by
+ * the 2026-12-19 UI "Admin-only access" decision): /admin/tenant-loop/* is ADMIN-ONLY — a
+ * signed-in admin who has set a password. The covering-group operator fallback
+ * (`loop_operators`) is REMOVED from the authorization path; the table and enrollment API
+ * still carry `operators` for storage/tests, but it grants nothing. Every non-admin gets the
+ * uniform 403 from `requireAdminReady` (audited at the admin gate). The governing set for
+ * the upgrade route is still the active enrollment groups covering the tenant; an uncovered
+ * tenant is refused (409) before this gate. Every allow is audited as
+ * `tenant.loop.<op>.allowed` (with the sorted covering-group set as attribution); the only
+ * deny recorded here is the empty covering-group set. The pre-v4 per-tenant designated-user
+ * read path is DELETED (no fallback). ── */
 
 export type TenantLoopOp = "upgrade";
 
@@ -389,10 +538,12 @@ export function tenantLoopSwitchBlocked(state: GatewayState, req: Request, path:
   return true;
 }
 
-/** Default-deny gate for one tenant-loop operation. `coveringGroups` is the sorted set of
- * active enrollment groups covering the tenant (resolveEnrollment's coveringGroups — the
- * route resolves it BEFORE calling this; an empty set is denied outright, so an uncovered
- * tenant can never be acted on by naming a group). Returns the acting principal. */
+/** Admin-only gate for one tenant-loop operation (2026-12-19 decision). `coveringGroups` is
+ * the sorted set of active enrollment groups covering the tenant (resolveEnrollment's
+ * coveringGroups — the route resolves it BEFORE calling this; an empty set is denied
+ * outright, so an uncovered tenant can never be acted on by naming a group). Returns the
+ * acting admin principal; every non-admin fails in `requireAdminReady` with the uniform 403
+ * (the admin gate audits and names nothing). */
 export function assertTenantLoopAllowed(state: GatewayState, req: Request, op: TenantLoopOp, coveringGroups: string[]): string {
   const principal = callerPrincipal(state, req);
   const caller = principal ?? "anonymous";
@@ -407,16 +558,7 @@ export function assertTenantLoopAllowed(state: GatewayState, req: Request, op: T
   if (coveringGroups.length === 0) {
     deny("no active enrollment covers this tenant");
   }
-  try {
-    const admin = requireAdminReady(state, req);
-    state.audit.record(admin.principal, `tenant.loop.${op}.allowed`, attribution, "via=admin");
-    return admin.principal;
-  } catch {
-    /* not a password-set admin — fall through to the co-governance operator pool */
-  }
-  if (principal && state.users.isLoopOperatorOfAny(principal, coveringGroups)) {
-    state.audit.record(principal, `tenant.loop.${op}.allowed`, attribution, "via=operator");
-    return principal;
-  }
-  deny(principal ? `not an operator of any covering group (${attribution})` : "unauthenticated");
+  const admin = requireAdminReady(state, req);
+  state.audit.record(admin.principal, `tenant.loop.${op}.allowed`, attribution, "via=admin");
+  return admin.principal;
 }

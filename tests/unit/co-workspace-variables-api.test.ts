@@ -277,9 +277,15 @@ describe("stage 3 variables API request controls", () => {
     });
     expect(offPut.status).toBe(403);
     expect((await jsonOf(offPut)).code).toBe("variables_disabled");
-    const offAdmin = await send(offGw.state, "/admin/variables/platform", { bearer: "bearer-test-key" });
+    // Flag off with a ready admin session: the admin variables route answers the typed
+    // variables_disabled error. A bearer-only /admin/* call hits the central admin gate
+    // first (401 sign-in required; admin routes are session-only).
+    const offAdminUser = addUser(offGw.state, "off-admin", "admin", "admin-password-1");
+    const offAdmin = await send(offGw.state, "/admin/variables/platform", { token: offAdminUser.token });
     expect(offAdmin.status).toBe(403);
     expect((await jsonOf(offAdmin)).code).toBe("variables_disabled");
+    const offAdminBearer = await send(offGw.state, "/admin/variables/platform", { bearer: "bearer-test-key" });
+    expect(offAdminBearer.status).toBe(401);
     closeState(offGw.state);
   });
 });
@@ -322,11 +328,15 @@ describe("stage 3 variables permissions and read rules", () => {
       body: { value: "v", expectedVersion: 0 },
     });
     expect(alicePlatformWrite.status).toBe(403);
+    // The central admin gate refuses a non-admin session BEFORE the route runs, so the
+    // handler never writes variable.write.refused; the gate records a throttled, value-free
+    // admin.access.denied row (one per principal+route-class per window, so an earlier test
+    // in this file may already have consumed the window's row).
     expect(
       auditEntries(main, "variable.write.refused").some(
         (e) => e.target === "platform:" && e.detail === "name=X reason=forbidden",
       ),
-    ).toBe(true);
+    ).toBe(false);
 
     // Shared team: administrator writes; plain values readable by admin and members; secrets never.
     const sharedPlain = await send(main, `${varsPath(shared.tenantId)}/SHARED_PLAIN`, {
@@ -1208,7 +1218,7 @@ describe("stage 3 variables stop-turns", () => {
 });
 
 describe("stage 3 admin variables console metadata and status", () => {
-  test("admin metadata reads never return values; status carries sealed counts; non-admin/bearer 403", async () => {
+  test("admin metadata reads never return values; status carries sealed counts; non-admin 403 / bearer 401", async () => {
     const shared = sharedTenant(main, uniq("team-admin"), ["alice"], "shared-admin");
     main.variables.writeVariable({ scope: "platform", scopeId: "", name: "PLATFORM_PLAIN", value: "platform-plain-value", expectedVersion: 0, actor: "system" });
     main.variables.writeVariable({ scope: "platform", scopeId: "", name: "PLATFORM_SECRET", value: "platform-secret-value", expectedVersion: 0, actor: "system" });
@@ -1312,8 +1322,10 @@ describe("stage 3 admin variables console metadata and status", () => {
     ]) {
       const nonAdmin = await send(main, path, { token: alice.token });
       expect(nonAdmin.status).toBe(403);
+      // The central admin gate runs before route resolution: a bearer-only call has no
+      // admin browser session and is 401 sign-in required.
       const bearer = await send(main, path, { bearer: "bearer-test-key" });
-      expect(bearer.status).toBe(403);
+      expect(bearer.status).toBe(401);
     }
   });
 });
