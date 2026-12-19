@@ -8,6 +8,9 @@ import { UserStore } from "./users";
 import { AuditLog, RateLimiter } from "./hardening";
 import { parseKeyring, resolveKeyringText, type ParsedKeyring } from "./variable-ring";
 import { VariableStore } from "./variable-store";
+import { BrokerLimitsClient } from "./broker-limits";
+import type { ScrubSnapshot } from "./variable-scrub";
+import { loadManagedProviderKey } from "./variable-migrations";
 
 /** A server-issued turn run (design §"Concurrent creation and stream ownership"): bound to
  * the tenant and the submitting principal; terminal outcomes retained briefly so repeated
@@ -33,6 +36,8 @@ export interface GatewayState {
   /** Encrypted environment-variable store (design 2026-12-19 §2); always open for lifecycle
    * purges, writes/reads gated by CO_WORKSPACE_VARIABLES at the route layer. */
   variables: VariableStore;
+  /** Broker policy-limits client/cache (design 2026-12-19 §3 item 11); per gateway state. */
+  brokerLimits: BrokerLimitsClient;
   loginLimiter: RateLimiter;
   signupLimiter: RateLimiter;
   sessionLimiter: RateLimiter;
@@ -40,8 +45,19 @@ export interface GatewayState {
   variablesWriteLimiter: RateLimiter;
   variablesImportLimiter: RateLimiter;
   variablesStopTurnsLimiter: RateLimiter;
+  /** Transcript-purge request control (design §5): 3 calls per principal per 10 minutes. */
+  variablesTranscriptPurgeLimiter: RateLimiter;
   provisioning: Map<string, Promise<void>>;
   chatLocks: Map<string, Promise<unknown>>;
+  /**
+   * Per-team chat lock bookkeeping (design §5 "Held, defined"): `runChat` increments in the
+   * same synchronous step that chains the turn onto the team's lock and decrements when it
+   * settles (success, failure or early return). Zero/absent means no turn is queued or
+   * running; the transcript purge refuses while it is above 0.
+   */
+  chatPending: Map<string, number>;
+  /** In-memory-only turn literal snapshots for transcript scrub retry (never persisted). */
+  scrubSnapshots: Map<string, ScrubSnapshot>;
   /** QA-07: live child processes per tenant, killable via POST /tenants/:id/cancel. */
   activeProcs: Map<string, { kill: (code?: number) => void }>;
   /** Run-scoped handles (Stage 2 stream-ownership contract): runId → record. */
@@ -84,24 +100,32 @@ export function createState(cfg: GatewayConfig = loadConfig()): GatewayState {
     isolation: cfg.isolation,
     processAck: cfg.variablesProcessAck,
   });
-  return {
+  const state: GatewayState = {
     turnOverrides,
     cfg,
     turns: new TurnStore(cfg.dataDir),
     users: new UserStore(cfg.dataDir, cfg.sessionTtlMs, cfg.sessionIdleMs),
     audit,
     variables,
+    brokerLimits: new BrokerLimitsClient(),
     loginLimiter: new RateLimiter(10, 15 * 60 * 1000),
     signupLimiter: new RateLimiter(5, 3600 * 1000),
     sessionLimiter: new RateLimiter(10, 3600 * 1000),
     variablesWriteLimiter: new RateLimiter(30, 60_000),
     variablesImportLimiter: new RateLimiter(5, 60_000),
     variablesStopTurnsLimiter: new RateLimiter(10, 60_000),
+    variablesTranscriptPurgeLimiter: new RateLimiter(3, 10 * 60_000),
     registry,
     provisioning: new Map(),
     chatLocks: new Map(),
+    chatPending: new Map(),
+    scrubSnapshots: new Map(),
     activeProcs: new Map(),
     runs: new Map(),
     idempotency: new Map(),
   };
+  // Design §8: once the turn-config provider key has been migrated, boot applies the
+  // managed platform secret to the live config (same precedence the overlay key had).
+  loadManagedProviderKey(state);
+  return state;
 }

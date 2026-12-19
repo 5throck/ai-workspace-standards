@@ -4,13 +4,19 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { GatewayConfig, maskApiKey, resolveLlmProviderKey, resolveLlmProviderName } from "./config";
 import { scaffoldProject } from "./scaffold";
 import { chownTree, recordProgress, runtimeHomeDir, seedHermesHome, sweepTenantStragglers, tenantFolderOf, TenantRecord } from "./tenant";
-import { attachScratchDir, ATTACH_KIND } from "./attach";
+import {
+  attachScratchDir,
+  ATTACH_KIND,
+  isSealedAttachProviderKey,
+  resolveAttachProviderKey,
+} from "./attach";
 import { dirSize, moveDir } from "./util";
 import { HttpError } from "./http";
 import { exportTenantLoopRegistry } from "./tenant-loop";
 import type { GatewayState } from "./state";
 import { callerPrincipal, callerPolicyFor, requireTenantAccess, assertProvisioningAllowed, assertTenantCap } from "./access";
 import { effectivePolicyFor, type EffectivePolicy } from "./policy";
+import { clearScrubSnapshotsForTenant } from "./variable-scrub";
 
 /** Addendum 17 Decision 2: attach provisioning — NO scaffold, NO relocate. The existing
  * checkout IS `rec.projectDir`; the gateway creates only its own artifacts (the per-session
@@ -18,25 +24,35 @@ import { effectivePolicyFor, type EffectivePolicy } from "./policy";
  * them without ever touching the hub tree. The docker chown deliberately SKIPS rec.projectDir
  * (the hub tree must stay hub-owned). */
 async function provisionAttachedTenant(state: GatewayState, rec: TenantRecord): Promise<void> {
+  // Design §8 / review H: a managed per-session key row that exists but is sealed fails
+  // closed (503 variables_sealed) — seeding must never fall back to the deployment key.
+  const attachKeyRes = resolveAttachProviderKey(state, rec);
+  if (isSealedAttachProviderKey(attachKeyRes)) {
+    rec.status = "failed";
+    rec.error = "variables_sealed";
+    state.registry.upsert(rec);
+    throw new HttpError(503, "variables_sealed", "variables_sealed");
+  }
+  const attachProviderKey = typeof attachKeyRes === "string" ? attachKeyRes : undefined;
   try {
     recordProgress(rec, "attaching", `attaching ${basename(rec.attachHub ?? rec.projectDir)} (no scaffold — Addendum 17)…`);
     state.registry.upsert(rec);
     recordProgress(rec, "seeding", "seeding session scratch + runtime homes…");
     state.registry.upsert(rec);
     mkdirSync(attachScratchDir(rec), { recursive: true, mode: 0o700 });
-    const key = rec.attachProviderKey ?? state.cfg.llmApiKey;
+    const key = attachProviderKey ?? state.cfg.llmApiKey;
     seedHermesHome(
       rec,
       state.cfg.hermesSeedHome,
       state.cfg.hermesModel,
-      resolveLlmProviderKey(state.cfg) || rec.attachProviderKey
+      resolveLlmProviderKey(state.cfg) || attachProviderKey
         ? {
             name: resolveLlmProviderName(state.cfg),
             baseUrl: state.cfg.llmBaseUrl,
             apiKey: key,
           }
         : undefined,
-      resolveLlmProviderKey(state.cfg) || rec.attachProviderKey ? state.cfg.hermesReasoningEffort ?? "low" : undefined,
+      resolveLlmProviderKey(state.cfg) || attachProviderKey ? state.cfg.hermesReasoningEffort ?? "low" : undefined,
     );
     if (state.cfg.isolation === "docker") {
       if (state.cfg.dataVolume) {
@@ -509,7 +525,12 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
       rmSync(tenantFolder, { recursive: true, force: true });
       sweepTenantStragglers(dirname(tenantFolder), tenantId, basename(tenantFolder));
     }
-    if (rec.attachProviderKey) {
+    // Resolve before purgeTenant removes the team's managed secret row: the legacy record
+    // field and the migrated reserved team secret both release the same masked key. A
+    // sealed/unresolved managed row still detaches cleanly; audit the masked release only
+    // when the key resolves and records an unresolved note otherwise (never a fallback key).
+    const released = resolveAttachProviderKey(state, rec);
+    if (typeof released === "string") {
       // Decision 7: the per-session key is released at session end. Gateway-side release is
       // automatic; provider-side revocation is the operator's act — the audit line names the
       // masked key so the operator knows which credential to kill.
@@ -517,11 +538,20 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
         actor,
         "attach.providerKey.released",
         tenantId,
-        `per-session provider key released — revoke at the provider (${maskApiKey(rec.attachProviderKey)})`,
+        `per-session provider key released — revoke at the provider (${maskApiKey(released)})`,
+      );
+    } else if (isSealedAttachProviderKey(released)) {
+      state.audit.record(
+        actor,
+        "attach.providerKey.unresolved",
+        tenantId,
+        "per-session provider key unresolved (sealed) — managed row removed at detach",
       );
     }
     state.turns.deleteTenant(tenantId);
     state.variables.purgeTenant(tenantId, actor);
+    clearScrubSnapshotsForTenant(state.scrubSnapshots, tenantId);
+    state.chatPending.delete(tenantId);
     state.registry.delete(tenantId);
     state.chatLocks.delete(tenantId);
     state.activeProcs.delete(tenantId);
@@ -565,6 +595,8 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
   }
   state.turns.deleteTenant(tenantId);
   state.variables.purgeTenant(tenantId, actor);
+  clearScrubSnapshotsForTenant(state.scrubSnapshots, tenantId);
+  state.chatPending.delete(tenantId);
   state.registry.delete(tenantId);
   state.chatLocks.delete(tenantId);
   state.activeProcs.delete(tenantId);

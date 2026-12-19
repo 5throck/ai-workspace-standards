@@ -124,18 +124,20 @@ describe("operator configuration hardening (design 2026-12-19 §6, stage 1)", ()
     expect(check({ CO_WORKSPACE_ISOLATION: "docker", CO_WORKSPACE_DATA_DIR_HOST: "/srv/data" }).ok).toBe(true);
   });
 
-  test("CO_WORKSPACE_VARIABLES allows off/store in stage 3; inject/invalid refuse without echoing", () => {
-    for (const value of ["on", "inject", "OFF", "bogus-var-sentinel"]) {
+  test("CO_WORKSPACE_VARIABLES allows off/store/inject in stage 4; invalid values refuse without echoing", () => {
+    for (const value of ["on", "OFF", "bogus-var-sentinel"]) {
       const msg = reasonsOf(check({ CO_WORKSPACE_VARIABLES: value }));
       expect(msg).toContain("CO_WORKSPACE_VARIABLES");
-      if (value !== "inject") expect(msg).not.toContain(value);
+      expect(msg).not.toContain(value);
     }
     expect(check({}).ok).toBe(true);
     expect(check({ CO_WORKSPACE_VARIABLES: "off" }).ok).toBe(true);
-    // store now needs a usable ring; without one it is refused naming the variable.
-    const storeMsg = reasonsOf(check({ CO_WORKSPACE_VARIABLES: "store" }));
-    expect(storeMsg).toContain("CO_WORKSPACE_VARIABLES");
-    expect(storeMsg).toContain("CO_WORKSPACE_VARS_KEYRING_FILE");
+    // store/inject both need a usable ring; without one they are refused naming the variables.
+    for (const mode of ["store", "inject"]) {
+      const msg = reasonsOf(check({ CO_WORKSPACE_VARIABLES: mode }));
+      expect(msg).toContain("CO_WORKSPACE_VARIABLES");
+      expect(msg).toContain("CO_WORKSPACE_VARS_KEYRING_FILE");
+    }
   });
 
   test("docker isolation requires CO_WORKSPACE_DATA_DIR_HOST", () => {

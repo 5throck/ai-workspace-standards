@@ -1,7 +1,9 @@
 /**
- * Team-scope variable API routes (design 2026-12-19 co-workspace environment variables §1,
- * §4, §5, §8). Session-authenticated only; bearer and attach API keys cannot manage variables.
- * Tenant id always comes from the server-resolved registry record, never a request body.
+ * Team-scope and personal-scope variable API routes (design 2026-12-19 co-workspace
+ * environment variables §1, §4, §5, §8, §10 stage 7). Session-authenticated only; bearer and
+ * attach API keys cannot manage variables. Tenant id always comes from the server-resolved
+ * registry record, never a request body; the personal scope owner is always the session
+ * principal (never a path/query/body parameter).
  */
 
 import { ATTACH_KIND } from "../attach";
@@ -12,12 +14,22 @@ import type { GatewayState } from "../state";
 import type { TenantRecord } from "../tenant";
 import type { UserRecord } from "../users";
 import { parseEnvFile } from "../variable-import";
-import type { WriteVariableResult } from "../variable-store";
+import type {
+  RollbackVariableResult,
+  VariableHistoryListing,
+  VariableKind,
+  WriteVariableResult,
+} from "../variable-store";
 import type { Ctx } from "./ctx";
 
 export const VARIABLES_DISABLED_CODE = "variables_disabled";
 export const VARIABLES_SESSION_CODE = "session_required";
 export const VARIABLES_CSRF_CODE = "csrf_required";
+
+/** Warning shown with personal variables (design §1/§10 stage 7): the agent can copy a
+ * value it receives into shared project files that other team members can read. */
+export const PERSONAL_VARIABLES_WARNING =
+  "Personal variables apply only to your own turns. The agent can write their values into shared project files that other team members can see.";
 
 export function assertVariablesEnabled(state: GatewayState): void {
   if (state.cfg.variablesMode === "off") {
@@ -217,6 +229,128 @@ export function publicVariableWriteResult(result: WriteVariableResult) {
   };
 }
 
+/** Rollback responses carry metadata only: never a value or exact value bytes. */
+export function publicVariableRollbackResult(result: RollbackVariableResult) {
+  const { valueBytes, ...rest } = result;
+  void valueBytes;
+  return rest;
+}
+
+export interface VariableRollbackBody {
+  version: number;
+  expectedVersion: number;
+}
+
+/** Validate the rollback body (both versions required non-negative integers); errors are static. */
+export function parseVariableRollbackBody(raw: unknown): VariableRollbackBody {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new HttpError(400, "request body must be a JSON object", "invalid_request");
+  }
+  const body = raw as Record<string, unknown>;
+  if (!isNonNegativeInteger(body.version)) {
+    throw new HttpError(400, "version must be a non-negative integer", "invalid_request");
+  }
+  if (!isNonNegativeInteger(body.expectedVersion)) {
+    throw new HttpError(400, "expectedVersion must be a non-negative integer", "invalid_request");
+  }
+  return { version: body.version, expectedVersion: body.expectedVersion };
+}
+
+export interface VariableTimelineEntry {
+  at: string;
+  actor: string;
+  action: string;
+  version: number;
+  rollbackable: boolean;
+}
+
+const TIMELINE_ACTIONS = new Set([
+  "variable.create",
+  "variable.replace",
+  "variable.kind.change",
+  "variable.import",
+]);
+
+function parseAuditDetailFields(detail: string | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!detail) return out;
+  for (const token of detail.split(/\s+/)) {
+    const idx = token.indexOf("=");
+    if (idx > 0) out[token.slice(0, idx)] = token.slice(idx + 1);
+  }
+  return out;
+}
+
+/**
+ * Metadata-only timeline for one variable from audit rows for its scope target. Rows are
+ * filtered in SQL by the exact `name=<name> ` detail prefix (newest 500 kept) and then
+ * matched by exact detail fields; each entry must carry `version=<n>`. Only entries from the
+ * current row incarnation are considered: the timeline resets at the last `variable.delete`
+ * for the name and ignores entries older than the row's `createdAt` when supplied. Secrets
+ * are never rollbackable.
+ */
+export function buildVariableTimeline(
+  state: GatewayState,
+  target: string,
+  name: string,
+  opts: { kind: VariableKind; availableVersions: number[]; createdAt?: string },
+): VariableTimelineEntry[] {
+  const available = new Set(opts.availableVersions);
+  let timeline: VariableTimelineEntry[] = [];
+  for (const entry of state.audit.entriesForTarget(target, "variable.", 500, `name=${name} `)) {
+    const fields = parseAuditDetailFields(entry.detail);
+    if (fields.name !== name) continue;
+    if (entry.action === "variable.delete") {
+      timeline = [];
+      continue;
+    }
+    if (!TIMELINE_ACTIONS.has(entry.action)) continue;
+    if (opts.createdAt !== undefined && entry.at < opts.createdAt) continue;
+    const versionRaw = fields.version;
+    if (versionRaw === undefined || !/^\d+$/.test(versionRaw)) continue;
+    const version = Number(versionRaw);
+    if (!Number.isSafeInteger(version)) continue;
+    timeline.push({
+      at: entry.at,
+      actor: entry.actor,
+      action: entry.action,
+      version,
+      rollbackable: opts.kind === "plain" && available.has(version),
+    });
+  }
+  return timeline;
+}
+
+export interface VariableHistoryResponse {
+  name: string;
+  kind: VariableKind;
+  createdAt: string;
+  timeline: VariableTimelineEntry[];
+  availableRollbackVersions: number[];
+}
+
+/** Build the shared history response: store metadata (no values) + audit timeline. */
+export function buildVariableHistoryResponse(
+  state: GatewayState,
+  target: string,
+  listing: VariableHistoryListing,
+): VariableHistoryResponse {
+  const availableRollbackVersions =
+    listing.kind === "plain" ? listing.entries.map((e) => e.version).sort((a, b) => a - b) : [];
+  const timeline = buildVariableTimeline(state, target, listing.name, {
+    kind: listing.kind,
+    availableVersions: availableRollbackVersions,
+    createdAt: listing.createdAt,
+  });
+  return {
+    name: listing.name,
+    kind: listing.kind,
+    createdAt: listing.createdAt,
+    timeline,
+    availableRollbackVersions,
+  };
+}
+
 function isPasswordSetAdmin(user: UserRecord): boolean {
   return user.role === "admin" && Boolean(user.passwordHash);
 }
@@ -310,12 +444,147 @@ export function applyWriteBody(body: VariableWriteBody) {
   };
 }
 
+/**
+ * Personal-scope routes (`/me/variables*`, design §10 stage 7): session-only, self-only
+ * management of the caller's own personal rows (scope_id = session principal). No tenant,
+ * principal or scope parameter is accepted; admin callers manage only their own rows here,
+ * and tenant/admin routes never write personal scope.
+ */
+export async function handlePersonalVariables(state: GatewayState, req: Request, ctx: Ctx): Promise<Response | null> {
+  const { path } = ctx;
+  const collection = path === "/me/variables";
+  const item = path.match(/^\/me\/variables\/([^/]+)$/);
+  const itemAction = path.match(/^\/me\/variables\/([^/]+)\/(history|rollback)$/);
+
+  type Op = "list" | "put" | "delete" | "import" | "export" | "history" | "rollback";
+  let op: Op | null = null;
+  let subRaw: string | undefined;
+  if (collection) {
+    if (req.method === "GET") op = "list";
+  } else if (item) {
+    subRaw = item[1]!;
+    if (req.method === "GET" && subRaw === "export") op = "export";
+    else if (req.method === "POST" && subRaw === "import") op = "import";
+    else if (req.method === "PUT" && subRaw !== "import" && subRaw !== "export") op = "put";
+    else if (req.method === "DELETE" && subRaw !== "import" && subRaw !== "export") op = "delete";
+  } else if (itemAction) {
+    subRaw = itemAction[1]!;
+    if (req.method === "GET" && itemAction[2] === "history") op = "history";
+    else if (req.method === "POST" && itemAction[2] === "rollback") op = "rollback";
+  }
+  if (!op) return null;
+
+  assertVariablesEnabled(state);
+  if (req.method !== "GET" && req.method !== "HEAD") requireVariablesCsrf(req);
+  const user = requireVariablesSession(ctx);
+  const principal = user.principal;
+
+  if (op === "list") {
+    const entries = state.variables.listScope("personal", principal, {
+      revealPlain: true,
+      actor: principal,
+    });
+    const variables = entries.map((entry) => ({
+      ...entry,
+      source: "personal" as const,
+      overrides: [],
+    }));
+    return jsonResponse({
+      scope: "personal",
+      principal,
+      warning: PERSONAL_VARIABLES_WARNING,
+      variables,
+    });
+  }
+
+  if (op === "export") {
+    const text = state.variables.exportVariables("personal", principal, principal);
+    return new Response(text, {
+      status: 200,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
+
+  if (op === "import") {
+    const body = parseVariableImportBody(await readJsonBody(req));
+    checkVariableRateLimit(state, "import", principal);
+    const result = state.variables.importVariables({
+      scope: "personal",
+      scopeId: principal,
+      text: body.text,
+      dryRun: body.dryRun,
+      ...(body.expectedVersions !== undefined ? { expectedVersions: body.expectedVersions } : {}),
+      actor: principal,
+    });
+    return jsonResponse(result);
+  }
+
+  const name = decodeVariablePathSegment(subRaw!);
+
+  if (op === "history") {
+    const listing = state.variables.listVariableHistory({
+      scope: "personal",
+      scopeId: principal,
+      name,
+    });
+    return jsonResponse(buildVariableHistoryResponse(state, `personal:${principal}`, listing));
+  }
+
+  if (op === "rollback") {
+    const body = parseVariableRollbackBody(await readJsonBody(req));
+    // Validate body before consuming a rate slot so malformed input never consumes quota.
+    checkVariableRateLimit(state, "write", principal);
+    const result = state.variables.rollbackVariable({
+      scope: "personal",
+      scopeId: principal,
+      name,
+      version: body.version,
+      expectedVersion: body.expectedVersion,
+      actor: principal,
+    });
+    return jsonResponse(publicVariableRollbackResult(result));
+  }
+
+  if (op === "put") {
+    const body = parseVariableWriteBody(await readJsonBody(req));
+    // Validate body before consuming a rate slot so malformed input never consumes quota.
+    checkVariableRateLimit(state, "write", principal);
+    const result = state.variables.writeVariable({
+      scope: "personal",
+      scopeId: principal,
+      name,
+      ...applyWriteBody(body),
+      actor: principal,
+    });
+    return jsonResponse({
+      ...publicVariableWriteResult(result),
+      warning: PERSONAL_VARIABLES_WARNING,
+    });
+  }
+
+  // delete
+  const version = parseRequiredVersion(ctx.url.searchParams.get("version"));
+  checkVariableRateLimit(state, "write", principal);
+  const result = state.variables.deleteVariable({
+    scope: "personal",
+    scopeId: principal,
+    name,
+    expectedVersion: version,
+    actor: principal,
+  });
+  return jsonResponse({ deleted: true, name: result.name, version: result.version });
+}
+
 export async function handleVariables(state: GatewayState, req: Request, ctx: Ctx): Promise<Response | null> {
   const { path } = ctx;
+  if (path === "/me/variables" || path.startsWith("/me/variables/")) {
+    return handlePersonalVariables(state, req, ctx);
+  }
   const collection = path.match(/^\/tenants\/([^/]+)\/variables$/);
   const item = path.match(/^\/tenants\/([^/]+)\/variables\/([^/]+)$/);
+  const itemAction = path.match(/^\/tenants\/([^/]+)\/variables\/([^/]+)\/(history|rollback)$/);
 
-  type Op = "list" | "put" | "delete" | "import" | "export" | "stop";
+  type Op = "list" | "put" | "delete" | "import" | "export" | "stop" | "history" | "rollback";
   let op: Op | null = null;
   let tenantRaw = "";
   let subRaw: string | undefined;
@@ -332,6 +601,11 @@ export async function handleVariables(state: GatewayState, req: Request, ctx: Ct
     else if (req.method === "POST" && subRaw === "stop-turns") op = "stop";
     else if (req.method === "PUT" && subRaw !== "import" && subRaw !== "export" && subRaw !== "stop-turns") op = "put";
     else if (req.method === "DELETE" && subRaw !== "import" && subRaw !== "export" && subRaw !== "stop-turns") op = "delete";
+  } else if (itemAction) {
+    tenantRaw = itemAction[1]!;
+    subRaw = itemAction[2]!;
+    if (req.method === "GET" && itemAction[3] === "history") op = "history";
+    else if (req.method === "POST" && itemAction[3] === "rollback") op = "rollback";
   }
   if (!op) return null;
 
@@ -346,6 +620,9 @@ export async function handleVariables(state: GatewayState, req: Request, ctx: Ct
     const variables = state.variables.listEffectiveForTenant(rec.tenantId, {
       revealPlain,
       actor: user.principal,
+      // The caller's own personal layer (never another member's) is resolved after
+      // platform and team; personal plain values follow the existing reveal rule.
+      principal: user.principal,
     });
     return jsonResponse({ tenantId: rec.tenantId, variables });
   }
@@ -401,6 +678,35 @@ export async function handleVariables(state: GatewayState, req: Request, ctx: Ct
   }
 
   const name = decodeVariablePathSegment(subRaw!);
+
+  if (op === "history") {
+    const rec = resolveTenantRecord(state, tenantRaw);
+    requireTenantAccess(state, req, rec);
+    const listing = state.variables.listVariableHistory({
+      scope: "team",
+      scopeId: rec.tenantId,
+      name,
+    });
+    return jsonResponse(buildVariableHistoryResponse(state, `team:${rec.tenantId}`, listing));
+  }
+
+  if (op === "rollback") {
+    const rec = resolveTenantRecord(state, tenantRaw);
+    requireTenantAccessForWrite(state, req, rec, user.principal, name);
+    assertTenantWriter(state, rec, user, name);
+    const body = parseVariableRollbackBody(await readJsonBody(req));
+    // Validate body before consuming a rate slot so malformed input never consumes quota.
+    checkVariableRateLimit(state, "write", user.principal);
+    const result = state.variables.rollbackVariable({
+      scope: "team",
+      scopeId: rec.tenantId,
+      name,
+      version: body.version,
+      expectedVersion: body.expectedVersion,
+      actor: user.principal,
+    });
+    return jsonResponse(publicVariableRollbackResult(result));
+  }
 
   if (op === "put") {
     const rec = resolveTenantRecord(state, tenantRaw);

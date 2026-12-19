@@ -19,6 +19,7 @@ import { sessionTokenFromCookie } from "./users";
 import { csrfRequired, sweepOutbox } from "./hardening";
 import { exportTenantLoopRegistry } from "./tenant-loop";
 import { validateBootRequirements } from "./boot-check";
+import { primeBrokerLimits } from "./broker-limits";
 import { HttpError, jsonResponse, resolveClientIp, withAdminHeaders } from "./http";
 import type { GatewayState } from "./state";
 import { createState } from "./state";
@@ -35,6 +36,8 @@ import { handleAuth } from "./routes/auth";
 import { handleAdmin } from "./routes/admin/index";
 import { handleGemini } from "./routes/gemini";
 import { reapOrphanedTurns } from "./reaper";
+import { recoverScrubMarkersAtBoot } from "./variable-scrub";
+import { runOptionalVariableMigrations } from "./variable-migrations";
 
 export { resolveClientIp } from "./http";
 export { createState } from "./state";
@@ -43,6 +46,7 @@ export { variantStatus } from "./pages";
 export {
   bootstrapAdminFromEnv,
   callerPrincipal,
+  resolveCallerKind,
   isAdminCaller,
   requireTenantAccess,
   principalTokenUsage,
@@ -58,6 +62,19 @@ export { provisionTenant, sanitizeProjectName, tenantKeyFor, hostSidePath, getOr
 import { sweepOrphanedScaffolds, sweepOrphanedStorage } from "./lifecycle";
 export { runChat, resolveAuthDir } from "./chat";
 export { openaiChatResponse } from "./responses";
+export { recoverScrubMarkersAtBoot, recoverPendingScrubsAtBoot } from "./variable-scrub";
+export {
+  runOptionalVariableMigrations,
+  loadManagedProviderKey,
+  writeManagedProviderKeyVerified,
+} from "./variable-migrations";
+export type { VariableMigrationSummary, VariableMigrationSkipReason } from "./variable-migrations";
+export {
+  setTranscriptPurgeTestHooks,
+  setPurgeTestHooks,
+  purgeTenantTranscripts,
+  TranscriptPurgeError,
+} from "./variable-purge";
 
 export async function handleRequest(state: GatewayState, req: Request, peerIp?: string): Promise<Response> {
   const url = new URL(req.url);
@@ -224,6 +241,32 @@ if (import.meta.main) {
     process.exit(1);
   }
   for (const warning of boot.warnings) console.warn(warning);
+  // Design 2026-12-19 §8 optional migrations: one-shot, audited, resumable, skipped while
+  // the ring is absent/unusable or isolation is not Docker. Runs before serving turns.
+  const migrations = runOptionalVariableMigrations(state);
+  if (!migrations.skipped) {
+    if (migrations.providerKeyMigrated || migrations.attachKeysMigrated > 0) {
+      console.log(
+        `[co-workspace] variable migrations: provider_key=${migrations.providerKeyMigrated ? "migrated" : "none"} attach_keys=${migrations.attachKeysMigrated}`,
+      );
+    }
+    if (migrations.providerKeyFailed || migrations.attachKeysFailed > 0) {
+      console.warn(
+        `[co-workspace] variable migrations incomplete: provider_key_failed=${migrations.providerKeyFailed} attach_keys_failed=${migrations.attachKeysFailed}`,
+      );
+    }
+  }
+  // Design 2026-12-19 §3 item 10: process every persisted scrub marker before serving.
+  // Rebuilt literal sets let unchanged rows re-scrub; lost/changed rows seal the team.
+  const scrubRecovery = recoverScrubMarkersAtBoot(state);
+  if (scrubRecovery.processed > 0) {
+    console.log(
+      `[co-workspace] scrub markers: processed=${scrubRecovery.processed} cleared=${scrubRecovery.cleared} sealed=${scrubRecovery.sealed}`,
+    );
+  }
+  // Design 2026-12-19 §3 item 11: read the broker policy limits at boot when Docker turns
+  // can inject variables (best effort; injecting turns require a fresh matching answer).
+  await primeBrokerLimits(state);
   // 2026-10-03 review H3: graceful shutdown — kill running turn children, drain the chat
   // locks with a bound, checkpoint the SQLite WALs, then exit. Docker mode is rescued by
   // the reaper + `init: true`; bare-host process mode previously left orphaned children

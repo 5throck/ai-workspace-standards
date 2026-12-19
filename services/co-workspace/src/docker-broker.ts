@@ -28,9 +28,11 @@
 
 import type { Socket, TCPSocketListener } from "bun";
 import {
+  BROKER_POLICY_VERSION,
   checkRoute,
   loadPolicyConfig,
   MAX_CREATE_BODY_BYTES,
+  MAX_ENV_TOTAL_CHARS,
   NAME_RE,
   semanticEqual,
   SUBPATH_BASE_RE,
@@ -590,17 +592,33 @@ export function startBroker(cfg: BrokerConfig): BrokerHandle {
     }
   }
 
+  /** Same token check as the volume control route when CO_WORKSPACE_BROKER_TOKEN is set. */
+  function brokerTokenOk(c: AnySocket): boolean {
+    if (cfg.brokerToken === undefined) return true;
+    const tok = st(c).head?.headers["x-co-workspace-token"];
+    return typeof tok === "string" && constantTimeEquals(tok, cfg.brokerToken);
+  }
+
+  /** GET /coworkspace/limits: broker answers its own policy version and caps; never proxied. */
+  async function handleLimits(c: AnySocket): Promise<void> {
+    const s = st(c);
+    if (!brokerTokenOk(c)) return respond(c, 403, "limits token mismatch");
+    logLine(s, "allow", "limits");
+    const body = JSON.stringify({
+      ok: true,
+      policyVersion: BROKER_POLICY_VERSION,
+      maxCreateBodyBytes: MAX_CREATE_BODY_BYTES,
+      maxEnvTotalChars: MAX_ENV_TOTAL_CHARS,
+    });
+    respondRaw(c, 200, "OK", "application/json", null, Buffer.from(body));
+  }
+
   /** Parse + validate the POST /coworkspace/volume control body, then run the helper. */
   async function handleVolumeControl(c: AnySocket, body: Buffer): Promise<void> {
     const s = st(c);
-    if (cfg.brokerToken !== undefined) {
-      const tok = s.head?.headers["x-co-workspace-token"];
-      // T-20261001-002: constant-time compare per the codebase standard (auth.ts) —
-      // the route is internal-network only, defense-in-depth for a leaked token map.
-      if (typeof tok !== "string" || !constantTimeEquals(tok, cfg.brokerToken)) {
-        return respond(c, 403, "volume control token mismatch");
-      }
-    }
+    // T-20261001-002: constant-time compare per the codebase standard (auth.ts) —
+    // the route is internal-network only, defense-in-depth for a leaked token map.
+    if (!brokerTokenOk(c)) return respond(c, 403, "volume control token mismatch");
     if (cfg.policy.dataVolume === undefined) return respond(c, 403, "volume control route requires volume mode");
     let req: { op?: unknown; subpath?: unknown };
     try {
@@ -709,6 +727,7 @@ export function startBroker(cfg: BrokerConfig): BrokerHandle {
     try {
       if (d.op === "create") await handleCreate(c, d, body);
       else if (d.op === "list") await handleList(c, d);
+      else if (d.op === "limits") await handleLimits(c);
       else if (d.op === "volume") await handleVolumeControl(c, body);
       else if (d.op === "volinspect") await handleStream(c, d);
       else await handleStream(c, d);

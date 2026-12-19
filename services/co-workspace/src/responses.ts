@@ -11,6 +11,7 @@ import { effectivePolicyFor } from "./policy";
 import { runChat, usageSummary } from "./chat";
 import { beginRun, finishQueuedRun } from "./runs";
 import type { RedactionSet } from "./redaction";
+import type { CallerKind } from "./variable-store";
 
 /** 2026-10-03 review M1: SSE error frames previously embedded `String(err)` — fs paths,
  * spawn stderr tails and provider errors went to the client. Intentional rejections
@@ -30,6 +31,7 @@ export function nativeChatResponse(
   message: string,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  callerKind: CallerKind = "none",
   streamGuard?: () => boolean,
 ): Response {
   // Stage 2 run-scoped handle: issued at dispatch, bound to tenant + submitting principal.
@@ -94,6 +96,7 @@ export function nativeChatResponse(
         sink.onProc,
         actingPrincipal,
         redaction,
+        callerKind,
         run.runId,
       );
       sink.enqueue(
@@ -124,6 +127,7 @@ export async function openaiChatResponse(
   provisioning?: Promise<void>,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  callerKind: CallerKind = "none",
   streamGuard?: () => boolean,
 ): Promise<Response> {
   if (!stream) {
@@ -131,7 +135,7 @@ export async function openaiChatResponse(
     const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
     let result: Awaited<ReturnType<typeof runChat>>;
     try {
-      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, run.runId);
+      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, callerKind, run.runId);
     } catch (err) {
       finishQueuedRun(state, run.runId, "failed");
       throw err;
@@ -214,6 +218,7 @@ export async function openaiChatResponse(
         sink.onProc,
         actingPrincipal,
         redaction,
+        callerKind,
         run.runId,
       );
       sink.enqueue(enc.encode(chunkData(id, model, created, {}, "stop")));
@@ -241,6 +246,7 @@ export async function anthropicChatResponse(
   stream: boolean,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  callerKind: CallerKind = "none",
   streamGuard?: () => boolean,
 ): Promise<Response> {
   if (!stream) {
@@ -248,7 +254,7 @@ export async function anthropicChatResponse(
     const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
     let result: Awaited<ReturnType<typeof runChat>>;
     try {
-      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, run.runId);
+      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, callerKind, run.runId);
     } catch (err) {
       finishQueuedRun(state, run.runId, "failed");
       throw err;
@@ -301,6 +307,7 @@ export async function anthropicChatResponse(
         sink.onProc,
         actingPrincipal,
         redaction,
+        callerKind,
         run.runId,
       );
       if (startedContent) enqueue(frames.contentStop());
@@ -331,6 +338,7 @@ export async function geminiChatResponse(
   stream: boolean,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  callerKind: CallerKind = "none",
   streamGuard?: () => boolean,
 ): Promise<Response> {
   if (!stream) {
@@ -338,7 +346,7 @@ export async function geminiChatResponse(
     const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
     let result: Awaited<ReturnType<typeof runChat>>;
     try {
-      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, run.runId);
+      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, callerKind, run.runId);
     } catch (err) {
       finishQueuedRun(state, run.runId, "failed");
       throw err;
@@ -383,6 +391,7 @@ export async function geminiChatResponse(
         sink.onProc,
         actingPrincipal,
         redaction,
+        callerKind,
         run.runId,
       );
       const tokens = (result.tokens ?? {}) as Record<string, unknown>;

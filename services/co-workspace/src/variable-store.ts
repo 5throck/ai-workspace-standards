@@ -22,13 +22,16 @@ import { classifyVariable, type VariableClassification } from "./variable-classi
 import {
   decryptHistoryValue,
   decryptValue,
+  dekAssociatedData,
   encryptHistoryValue,
   encryptValue,
   kcvMatches,
   computeKcv,
   deriveSubkeys,
+  unwrapDek,
   valueSizeBucket,
   VariableCryptoError,
+  wrapDek,
   type EncryptedValue,
   type ValueSizeBucket,
 } from "./variable-crypto";
@@ -51,6 +54,65 @@ export const MAX_VALUE_BYTES = 4096;
 export const MAX_DESCRIPTION_CHARS = 200;
 export const MAX_ROWS_PER_SCOPE = 100;
 export const MAX_HISTORY_VERSIONS = 10;
+
+/**
+ * Reserved managed secret names (design §8 optional migrations). Managed rows live in the
+ * same encrypted store as user variables but are never writable through the normal store or
+ * API write path, are always `kind = 'secret'` with `inject_for = []` (never delivered via
+ * store injection), and carry no plaintext value or ciphertext in any response or audit.
+ */
+export const MANAGED_PROVIDER_KEY_NAME = "CO_WORKSPACE_LLM_API_KEY";
+export const MANAGED_ATTACH_KEY_NAME = "CO_WORKSPACE_ATTACH_LLM_API_KEY";
+export type ManagedSecretName = typeof MANAGED_PROVIDER_KEY_NAME | typeof MANAGED_ATTACH_KEY_NAME;
+
+export function isManagedSecretName(name: unknown): name is ManagedSecretName {
+  return name === MANAGED_PROVIDER_KEY_NAME || name === MANAGED_ATTACH_KEY_NAME;
+}
+
+export type ManagedSecretBlockReason =
+  | "no_ring"
+  | "isolation_not_docker"
+  | "install_mismatch"
+  | "ring_unusable"
+  | "kek_rotation_required";
+
+export interface WriteManagedSecretInput {
+  scope: VariableScope;
+  scopeId: string;
+  name: string;
+  value: string;
+  actor?: string;
+}
+
+export interface WriteManagedSecretResult {
+  id: string;
+  scope: VariableScope;
+  scopeId: string;
+  name: ManagedSecretName;
+  kind: "secret";
+  version: number;
+  injectFor: [];
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+  valueBytes: number;
+  action: "variable.create" | "variable.replace";
+}
+
+export interface ReadManagedSecretInput {
+  scope: VariableScope;
+  scopeId: string;
+  name: string;
+  actor?: string;
+}
+
+export interface ManagedSecretReadResult {
+  exists: boolean;
+  ok: boolean;
+  value?: string;
+  reason?: SealedReason;
+  version?: number;
+}
 
 export type SealedReason = "missing_version" | "auth_failed";
 
@@ -162,6 +224,87 @@ export interface DeleteVariableInput {
   expectedVersion?: number;
   version?: number;
   actor?: string;
+}
+
+export interface VariableHistoryEntry {
+  version: number;
+  createdAt: string;
+  createdBy: string | null;
+}
+
+export interface VariableHistoryListing {
+  name: string;
+  kind: VariableKind;
+  currentVersion: number;
+  /** Creation time of the current live row (incarnation bound for the audit timeline). */
+  createdAt: string;
+  /** Metadata for rollbackable history versions, newest first. Never carries values or ciphertext. */
+  entries: VariableHistoryEntry[];
+}
+
+export interface RollbackVariableInput {
+  scope: VariableScope;
+  scopeId: string;
+  name: string;
+  version: number;
+  expectedVersion: number;
+  actor?: string;
+}
+
+export interface RollbackVariableResult {
+  id: string;
+  scope: VariableScope;
+  scopeId: string;
+  name: string;
+  kind: VariableKind;
+  version: number;
+  injectFor: InjectableCallerKind[];
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+  valueBytes: number;
+  action: "variable.replace";
+  /** History version whose value was restored into the new live version. */
+  rolledBackTo: number;
+}
+
+/** Rotation (design §7): result metadata only — never key material, DEKs or values. */
+export interface RewrapVariablesResult {
+  activeVersion: number;
+  /** DEK rows rewrapped across variables and variable_history (CAS successes). */
+  rewrapped: number;
+  /** Remaining non-active rows per KEK version after the attempt (variables + history). */
+  remainingByVersion: Record<string, number>;
+}
+
+export interface RewrapCasHookInfo {
+  kind: "variable" | "history";
+  table: "variables" | "variable_history";
+  /** Row id for variables; variable_id for history rows. */
+  id: string;
+  /** Live row version or history version. */
+  version: number;
+  kekVersion: number;
+}
+
+export interface RewrapVariablesOptions {
+  actor?: string;
+  /** Test hook (optional): runs after the new DEK wrap is computed and before the CAS UPDATE. */
+  onBeforeCas?: (info: RewrapCasHookInfo) => void;
+}
+
+/** Purge-sealed (design §7): deletes undecryptable rows only, or all rows on install mismatch. */
+export interface PurgeSealedOptions {
+  actor?: string;
+}
+
+export interface PurgeSealedResult {
+  /** Deleted live variable rows. */
+  count: number;
+  /** Deleted variable_history entries (including history of deleted rows). */
+  historyDeleted: number;
+  /** True when an install-id mismatch was resolved by adopting the ring's install id. */
+  installAdopted: boolean;
 }
 
 export interface ImportVariablesInput {
@@ -290,6 +433,18 @@ interface DbVariableRow {
   updated_at: string;
   updated_by: string | null;
   last_injected_at: string | null;
+}
+
+interface DbHistoryRow {
+  version: number;
+  ciphertext: Uint8Array;
+  nonce: Uint8Array;
+  wrapped_dek: Uint8Array;
+  wrap_nonce: Uint8Array;
+  kek_version: number;
+  value_bytes: number;
+  created_at: string;
+  created_by: string | null;
 }
 
 class WriteRefused extends Error {
@@ -613,6 +768,28 @@ export class VariableStore {
     return this.installMismatch;
   }
 
+  /** True when a parsed ring with a present active KEK version is loaded (even if sealed). */
+  get hasActiveRing(): boolean {
+    return this.ring !== null && this.activeVersion !== null && this.ring.keys.has(this.activeVersion);
+  }
+
+  /**
+   * Why a managed secret write is unavailable right now, or null when writable. Managed
+   * migrations skip on any non-null reason; writes throw the matching typed error.
+   */
+  managedSecretBlockReason(): ManagedSecretBlockReason | null {
+    if (!this.hasActiveRing) return "no_ring";
+    if (this.isolation !== "docker") return "isolation_not_docker";
+    if (this.installMismatch) return "install_mismatch";
+    if (this.activeKcvMismatch || this.failedVersions.has(this.activeVersion!)) return "ring_unusable";
+    if (this.isActiveVersionExposed()) return "kek_rotation_required";
+    return null;
+  }
+
+  canWriteManagedSecret(): boolean {
+    return this.managedSecretBlockReason() === null;
+  }
+
   get processExposedVersions(): number[] {
     return [...this.exposedVersions];
   }
@@ -731,6 +908,177 @@ export class VariableStore {
       .query("SELECT COUNT(*) AS n FROM variables WHERE scope = ? AND scope_id = ?")
       .get(scope, scopeId) as { n: number };
     return Number(row.n);
+  }
+
+  // ── Managed reserved secret rows (design §8 optional migrations) ──────────────
+
+  private validateManagedTarget(
+    scopeRaw: VariableScope,
+    scopeIdRaw: string,
+    name: string,
+  ): { scope: VariableScope; scopeId: string; name: ManagedSecretName } {
+    const scope = this.normalizeScope(scopeRaw);
+    const scopeId = typeof scopeIdRaw === "string" ? scopeIdRaw : "";
+    if (name === MANAGED_PROVIDER_KEY_NAME && scope === "platform" && scopeId === "") {
+      return { scope, scopeId, name };
+    }
+    if (name === MANAGED_ATTACH_KEY_NAME && scope === "team" && scopeId !== "") {
+      return { scope, scopeId, name };
+    }
+    throw new HttpError(400, "invalid managed variable target", "invalid_request");
+  }
+
+  /**
+   * Internal managed-secret write (bypasses the user reserved-name check only). Enforces the
+   * same security rules as a secret write: usable active ring (no install mismatch/KCV
+   * failure), Docker isolation, active KEK not process-exposed, size limits, `kind='secret'`,
+   * `inject_for=[]` (never selected for store injection), normal envelope crypto/AD with a
+   * fresh DEK, and version increment on rewrite (the row id is preserved). Deliberately emits
+   * no `variable.create`/`variable.replace` audit here: callers audit the one-shot migration
+   * completion (`variable.migrate.*`) or the existing `turn-config.update`; no value,
+   * ciphertext or DEK is ever returned or logged.
+   */
+  writeManagedSecret(input: WriteManagedSecretInput): WriteManagedSecretResult {
+    this.retryPendingCheckpoint();
+    const { scope, scopeId, name } = this.validateManagedTarget(input.scope, input.scopeId, input.name);
+    const actor = input.actor ?? "system";
+    const block = this.managedSecretBlockReason();
+    if (block === "isolation_not_docker") {
+      throw new HttpError(409, "secrets require Docker isolation", "secrets_require_docker");
+    }
+    if (block === "kek_rotation_required") {
+      throw new HttpError(
+        409,
+        "active KEK version was exposed in process mode; rotate before storing secrets",
+        "kek_rotation_required",
+      );
+    }
+    if (block !== null) {
+      throw new HttpError(503, "variables_sealed", "variables_sealed");
+    }
+    const value = input.value;
+    if (typeof value !== "string" || value.length === 0) {
+      throw new HttpError(400, "managed secret value must be a non-empty string", "invalid_request");
+    }
+    const valueBytes = Buffer.byteLength(value, "utf8");
+    if (valueBytes > MAX_VALUE_BYTES) {
+      throw new HttpError(400, "variable value must be at most 4 KiB of UTF-8", "size");
+    }
+    if (value.includes("\0")) {
+      throw new HttpError(400, "variable value must not contain a NUL byte", "invalid_request");
+    }
+
+    const { ring, kek, active } = this.requireWritableRing();
+    const existing = this.getRowByName(scope, scopeId, name);
+    const id = existing?.id ?? randomUUID();
+    const version = existing ? existing.version + 1 : 1;
+    const now = new Date().toISOString();
+    const enc: EncryptedValue = encryptValue(
+      {
+        kek,
+        installId: ring.installId,
+        id,
+        scope,
+        scopeId,
+        name,
+        kind: "secret",
+        version,
+        kekVersion: active,
+      },
+      value,
+    );
+
+    let changedForCheckpoint = false;
+    const tx = this.db.transaction(() => {
+      if (existing) {
+        if (existing.kind !== "secret") {
+          this.db.query("DELETE FROM variable_history WHERE variable_id = ?").run(existing.id);
+          changedForCheckpoint = true;
+        }
+        const changes = Number(
+          this.db
+            .query(
+              `UPDATE variables SET kind = 'secret', ciphertext = ?, nonce = ?, wrapped_dek = ?, wrap_nonce = ?,
+                 kek_version = ?, value_bytes = ?, inject_for = '[]', version = ?, updated_at = ?, updated_by = ?
+               WHERE id = ? AND version = ?`,
+            )
+            .run(
+              enc.ciphertext,
+              enc.nonce,
+              enc.wrappedDek,
+              enc.wrapNonce,
+              active,
+              enc.valueBytes,
+              version,
+              now,
+              actor,
+              existing.id,
+              existing.version,
+            ).changes,
+        );
+        if (changes === 0) throw new HttpError(409, "version mismatch", "version_mismatch");
+      } else {
+        this.db
+          .query(
+            `INSERT INTO variables
+              (id, scope, scope_id, name, kind, ciphertext, nonce, wrapped_dek, wrap_nonce, kek_version,
+               value_bytes, inject_for, description, version, created_at, updated_at, updated_by, last_injected_at)
+             VALUES (?, ?, ?, ?, 'secret', ?, ?, ?, ?, ?, ?, '[]', NULL, ?, ?, ?, ?, NULL)`,
+          )
+          .run(
+            id,
+            scope,
+            scopeId,
+            name,
+            enc.ciphertext,
+            enc.nonce,
+            enc.wrappedDek,
+            enc.wrapNonce,
+            active,
+            enc.valueBytes,
+            version,
+            now,
+            now,
+            actor,
+          );
+      }
+    });
+    tx();
+    if (changedForCheckpoint) this.maintainAfterRowChange();
+    return {
+      id,
+      scope,
+      scopeId,
+      name,
+      kind: "secret",
+      version,
+      injectFor: [],
+      description: existing?.description ?? null,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      valueBytes: enc.valueBytes,
+      action: existing ? "variable.replace" : "variable.create",
+    };
+  }
+
+  /**
+   * Internal managed-secret read: decrypts (AES-GCM + AD verification binds install id, row
+   * id, scope, scope_id, name, kind and version) and returns metadata only on failure.
+   */
+  readManagedSecret(input: ReadManagedSecretInput): ManagedSecretReadResult {
+    const { scope, scopeId, name } = this.validateManagedTarget(input.scope, input.scopeId, input.name);
+    const row = this.getRowByName(scope, scopeId, name);
+    if (!row) return { exists: false, ok: false };
+    const dec = this.decryptRow(row, input.actor);
+    if (!dec.ok) {
+      return { exists: true, ok: false, reason: dec.reason ?? "auth_failed", version: row.version };
+    }
+    return { exists: true, ok: true, value: dec.value!, version: row.version };
+  }
+
+  hasManagedSecret(input: { scope: VariableScope; scopeId: string; name: string }): boolean {
+    const { scope, scopeId, name } = this.validateManagedTarget(input.scope, input.scopeId, input.name);
+    return this.getRowByName(scope, scopeId, name) !== null;
   }
 
   secretRowCount(): number {
@@ -875,6 +1223,207 @@ export class VariableStore {
       scrubSealedTeams: scrubList,
       processExposedVersions: [...this.exposedVersions],
       installMismatch: this.installMismatch,
+    };
+  }
+
+  // ── KEK rotation: DEK rewrap (design §7) ─────────────────────────────────────
+
+  private countRowsUnderKekVersion(version: number): number {
+    const row = this.db
+      .query(
+        `SELECT (SELECT COUNT(*) FROM variables WHERE kek_version = ?) +
+                (SELECT COUNT(*) FROM variable_history WHERE kek_version = ?) AS n`,
+      )
+      .get(version, version) as { n: number };
+    return Number(row.n);
+  }
+
+  private remainingByNonActiveKekVersion(active: number): Record<string, number> {
+    const rows = this.db
+      .query(
+        `SELECT v, COUNT(*) AS n FROM (
+           SELECT kek_version AS v FROM variables WHERE kek_version != ?
+           UNION ALL
+           SELECT kek_version AS v FROM variable_history WHERE kek_version != ?
+         ) GROUP BY v ORDER BY v`,
+      )
+      .all(active, active) as Array<{ v: number; n: number }>;
+    const out: Record<string, number> = {};
+    for (const r of rows) {
+      const n = Number(r.n);
+      if (n > 0) out[String(Number(r.v))] = n;
+    }
+    return out;
+  }
+
+  /**
+   * Rewrap DEKs of rows and history entries under non-active KEK versions to the active
+   * version. Ciphertext, value nonces, row versions and metadata stay byte-identical; only
+   * wrapped_dek, wrap_nonce and kek_version change, each via compare-and-set
+   * (`WHERE id/version/kek_version = read`) so a concurrent replace wins and is skipped.
+   * Idempotent and resumable: rows under an unavailable/failed old KEK or failing unwrap
+   * stay untouched and are reported in remainingByVersion. Never returns keys/values.
+   */
+  rewrapVariableKeys(opts: RewrapVariablesOptions | string = {}): RewrapVariablesResult {
+    this.retryPendingCheckpoint();
+    const options: RewrapVariablesOptions = typeof opts === "string" ? { actor: opts } : opts;
+    const actor = options.actor ?? "system";
+
+    if (!this.ring || this.activeVersion === null || !this.ring.keys.has(this.activeVersion)) {
+      throw new HttpError(400, "no variable keyring is loaded", "no_keyring");
+    }
+    if (this.installMismatch || this.activeKcvMismatch || this.failedVersions.has(this.activeVersion)) {
+      throw new HttpError(503, "variables_sealed", "variables_sealed");
+    }
+    const ring = this.ring;
+    const active = this.activeVersion;
+    const activeKek = ring.keys.get(active)!;
+    const installId = ring.installId;
+    const newWrapKey = deriveSubkeys(activeKek, installId).wrapKey;
+
+    const oldVersionRows = this.db
+      .query(
+        `SELECT DISTINCT v FROM (
+           SELECT kek_version AS v FROM variables WHERE kek_version != ?
+           UNION
+           SELECT kek_version AS v FROM variable_history WHERE kek_version != ?
+         ) ORDER BY v`,
+      )
+      .all(active, active) as Array<{ v: number }>;
+    const oldVersions = oldVersionRows.map((r) => Number(r.v));
+
+    if (oldVersions.length === 0) {
+      this.recordAudit(actor, "variables.rewrap.start", "variables", `from=${active} to=${active} remaining=0`);
+      this.recordAudit(actor, "variables.rewrap.finish", "variables", `from=${active} to=${active} remaining=0`);
+      return { activeVersion: active, rewrapped: 0, remainingByVersion: {} };
+    }
+
+    let rewrapped = 0;
+
+    const rewrapOne = (
+      kind: RewrapCasHookInfo["kind"],
+      id: string,
+      version: number,
+      oldVersion: number,
+      oldWrapKey: Buffer,
+      wrappedDek: Uint8Array,
+      wrapNonce: Uint8Array,
+    ): void => {
+      const oldWrapAd = dekAssociatedData({ installId, id, kekVersion: oldVersion });
+      let dek: Buffer;
+      try {
+        dek = unwrapDek({
+          wrappedDek: Buffer.from(wrappedDek),
+          wrapNonce: Buffer.from(wrapNonce),
+          wrapKey: oldWrapKey,
+          ad: oldWrapAd,
+        });
+      } catch {
+        // Old key unavailable or wrap authentication failed: leave the row untouched.
+        return;
+      }
+      let rewrappedDek: { wrappedDek: Buffer; wrapNonce: Buffer };
+      try {
+        const newWrapAd = dekAssociatedData({ installId, id, kekVersion: active });
+        rewrappedDek = wrapDek(dek, newWrapKey, newWrapAd);
+      } catch {
+        return;
+      }
+      options.onBeforeCas?.({
+        kind,
+        table: kind === "variable" ? "variables" : "variable_history",
+        id,
+        version,
+        kekVersion: oldVersion,
+      });
+      if (kind === "variable") {
+        const changes = Number(
+          this.db
+            .query(
+              `UPDATE variables SET wrapped_dek = ?, wrap_nonce = ?, kek_version = ?
+               WHERE id = ? AND version = ? AND kek_version = ?`,
+            )
+            .run(rewrappedDek.wrappedDek, rewrappedDek.wrapNonce, active, id, version, oldVersion).changes,
+        );
+        if (changes > 0) rewrapped += 1;
+      } else {
+        const changes = Number(
+          this.db
+            .query(
+              `UPDATE variable_history SET wrapped_dek = ?, wrap_nonce = ?, kek_version = ?
+               WHERE variable_id = ? AND version = ? AND kek_version = ?`,
+            )
+            .run(rewrappedDek.wrappedDek, rewrappedDek.wrapNonce, active, id, version, oldVersion).changes,
+        );
+        if (changes > 0) rewrapped += 1;
+      }
+    };
+
+    for (const oldVersion of oldVersions) {
+      const before = this.countRowsUnderKekVersion(oldVersion);
+      this.recordAudit(
+        actor,
+        "variables.rewrap.start",
+        "variables",
+        `from=${oldVersion} to=${active} remaining=${before}`,
+      );
+      const oldKek = ring.keys.get(oldVersion);
+      if (oldKek && !this.failedVersions.has(oldVersion)) {
+        const oldWrapKey = deriveSubkeys(oldKek, installId).wrapKey;
+        const variableRows = this.db
+          .query("SELECT id, version, wrapped_dek, wrap_nonce FROM variables WHERE kek_version = ? ORDER BY id")
+          .all(oldVersion) as Array<{
+          id: string;
+          version: number;
+          wrapped_dek: Uint8Array;
+          wrap_nonce: Uint8Array;
+        }>;
+        for (const row of variableRows) {
+          rewrapOne(
+            "variable",
+            row.id,
+            Number(row.version),
+            oldVersion,
+            oldWrapKey,
+            row.wrapped_dek,
+            row.wrap_nonce,
+          );
+        }
+        const historyRows = this.db
+          .query(
+            "SELECT variable_id, version, wrapped_dek, wrap_nonce FROM variable_history WHERE kek_version = ? ORDER BY variable_id, version",
+          )
+          .all(oldVersion) as Array<{
+          variable_id: string;
+          version: number;
+          wrapped_dek: Uint8Array;
+          wrap_nonce: Uint8Array;
+        }>;
+        for (const row of historyRows) {
+          rewrapOne(
+            "history",
+            row.variable_id,
+            Number(row.version),
+            oldVersion,
+            oldWrapKey,
+            row.wrapped_dek,
+            row.wrap_nonce,
+          );
+        }
+      }
+      const after = this.countRowsUnderKekVersion(oldVersion);
+      this.recordAudit(
+        actor,
+        "variables.rewrap.finish",
+        "variables",
+        `from=${oldVersion} to=${active} remaining=${after}`,
+      );
+    }
+
+    return {
+      activeVersion: active,
+      rewrapped,
+      remainingByVersion: this.remainingByNonActiveKekVersion(active),
     };
   }
 
@@ -1281,6 +1830,11 @@ export class VariableStore {
     const expected = input.expectedVersion ?? input.version;
     const existing = this.getRowByName(scope, input.scopeId, input.name);
     if (!existing) throw new HttpError(404, "variable not found", "not_found");
+    if (isManagedSecretName(existing.name)) {
+      // Reserved managed rows are internal (optional migration targets); the user delete
+      // path cannot remove them (purge-sealed is the admin recovery path).
+      throw new HttpError(400, "variable name is reserved", "reserved");
+    }
     if (expected !== undefined && expected !== existing.version) {
       throw new HttpError(409, "version mismatch", "version_mismatch");
     }
@@ -1301,6 +1855,238 @@ export class VariableStore {
     );
     this.maintainAfterRowChange();
     return { name: existing.name, version: existing.version, deleted: true };
+  }
+
+  // ── History / rollback (design §2 history, §5 UI/API) ─────────────────────────
+
+  /**
+   * Metadata-only history for a row: rollbackable previous versions of plain rows, newest
+   * first. Secrets keep no history (always an empty list). Missing rows return 404. Never
+   * decrypts or returns values/ciphertext.
+   */
+  listVariableHistory(input: { scope: VariableScope; scopeId: string; name: string }): VariableHistoryListing {
+    const scope = this.normalizeScope(input.scope);
+    const row = this.getRowByName(scope, input.scopeId, input.name);
+    if (!row) throw new HttpError(404, "variable not found", "not_found");
+    if (row.kind === "secret") {
+      return { name: row.name, kind: row.kind, currentVersion: row.version, createdAt: row.createdAt, entries: [] };
+    }
+    const rows = this.db
+      .query(
+        "SELECT version, created_at, created_by FROM variable_history WHERE variable_id = ? ORDER BY version DESC",
+      )
+      .all(row.id) as Array<{ version: number; created_at: string; created_by: string | null }>;
+    return {
+      name: row.name,
+      kind: row.kind,
+      currentVersion: row.version,
+      createdAt: row.createdAt,
+      entries: rows.map((r) => ({
+        version: Number(r.version),
+        createdAt: r.created_at,
+        createdBy: r.created_by ?? null,
+      })),
+    };
+  }
+
+  private kekUsableForDecrypt(kekVersion: number): boolean {
+    if (!this.ring || this.installMismatch) return false;
+    if (!this.ring.keys.has(kekVersion)) return false;
+    if (this.failedVersions.has(kekVersion)) return false;
+    return true;
+  }
+
+  private decryptHistoryEntryForRow(row: StoredVariableRow, entry: DbHistoryRow, actor: string): string {
+    const kekVersion = Number(entry.kek_version);
+    if (!this.kekUsableForDecrypt(kekVersion)) {
+      this.recordDecryptFailure(row, "missing_version", actor);
+      throw new VariableSealedError("missing_version");
+    }
+    const kek = this.ring!.keys.get(kekVersion)!;
+    try {
+      return decryptHistoryValue({
+        kek,
+        installId: this.ring!.installId,
+        id: row.id,
+        version: Number(entry.version),
+        kekVersion,
+        ciphertext: Buffer.from(entry.ciphertext),
+        nonce: Buffer.from(entry.nonce),
+        wrappedDek: Buffer.from(entry.wrapped_dek),
+        wrapNonce: Buffer.from(entry.wrap_nonce),
+      });
+    } catch {
+      this.recordDecryptFailure(row, "auth_failed", actor);
+      throw new VariableSealedError("auth_failed");
+    }
+  }
+
+  /**
+   * Roll a plain row back to a previous history version. The history value is decrypted under
+   * its own KEK version and history AD, then re-encrypted under a fresh DEK, fresh nonce and
+   * the active KEK with the live value AD of a NEW live version (current + 1). The current live
+   * plain value is recorded into history at the current version before the update. Old
+   * ciphertext/wrapped DEKs are never copied. Secrets are refused (they keep no history).
+   */
+  rollbackVariable(input: RollbackVariableInput): RollbackVariableResult {
+    this.retryPendingCheckpoint();
+    const scope = this.normalizeScope(input.scope);
+    const scopeId = typeof input.scopeId === "string" ? input.scopeId : "";
+    const name = typeof input.name === "string" ? input.name : "";
+    const actor = input.actor ?? "system";
+    if (!Number.isInteger(input.version) || input.version < 0) {
+      throw new HttpError(400, "version must be a non-negative integer", "invalid_request");
+    }
+    if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 0) {
+      throw new HttpError(400, "expectedVersion must be a non-negative integer", "invalid_request");
+    }
+
+    let changedForCheckpoint = false;
+
+    const tx = this.db.transaction((): RollbackVariableResult => {
+      const existing = this.getRowByName(scope, scopeId, name);
+      if (!existing) throw new HttpError(404, "variable not found", "not_found");
+      if (existing.kind !== "plain") {
+        this.recordAudit(
+          actor,
+          "variable.write.refused",
+          `${scope}:${scopeId}`,
+          `name=${auditSafeEnvName(name)} reason=rollback_plain_only`,
+        );
+        throw new HttpError(409, "secret variables keep no history and cannot be rolled back", "rollback_plain_only");
+      }
+      if (existing.version !== input.expectedVersion) {
+        throw new HttpError(409, "version mismatch", "version_mismatch");
+      }
+      if (input.version >= existing.version) {
+        throw new HttpError(404, "history version not found", "history_version_not_found");
+      }
+      const hist = this.db
+        .query(
+          `SELECT version, ciphertext, nonce, wrapped_dek, wrap_nonce, kek_version, value_bytes, created_at, created_by
+           FROM variable_history WHERE variable_id = ? AND version = ?`,
+        )
+        .get(existing.id, input.version) as DbHistoryRow | null;
+      if (!hist) throw new HttpError(404, "history version not found", "history_version_not_found");
+
+      // Active writable ring is required for the new encryptions; never fall back.
+      const { ring, kek, active } = this.requireWritableRing();
+
+      const restoredValue = this.decryptHistoryEntryForRow(existing, hist, actor);
+      const liveDec = this.tryDecrypt(existing);
+      if (!liveDec.ok) {
+        const reason = liveDec.reason ?? "auth_failed";
+        this.recordDecryptFailure(existing, reason, actor);
+        throw new VariableSealedError(reason);
+      }
+      const currentValue = liveDec.value!;
+
+      const now = new Date().toISOString();
+      const newVersion = existing.version + 1;
+      const liveEnc: EncryptedValue = encryptValue(
+        {
+          kek,
+          installId: ring.installId,
+          id: existing.id,
+          scope: existing.scope,
+          scopeId: existing.scopeId,
+          name: existing.name,
+          kind: "plain",
+          version: newVersion,
+          kekVersion: active,
+        },
+        restoredValue,
+      );
+      const histEnc: EncryptedValue = encryptHistoryValue(
+        {
+          kek,
+          installId: ring.installId,
+          id: existing.id,
+          version: existing.version,
+          kekVersion: active,
+        },
+        currentValue,
+      );
+
+      // Record the previous live value at the current version under its own fresh DEK; the
+      // target history version stays intact (target < current, so this never overwrites it).
+      this.db
+        .query(
+          `INSERT OR REPLACE INTO variable_history
+            (variable_id, version, ciphertext, nonce, wrapped_dek, wrap_nonce, kek_version, value_bytes, created_at, created_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          existing.id,
+          existing.version,
+          histEnc.ciphertext,
+          histEnc.nonce,
+          histEnc.wrappedDek,
+          histEnc.wrapNonce,
+          histEnc.kekVersion,
+          histEnc.valueBytes,
+          existing.updatedAt,
+          existing.updatedBy,
+        );
+      const pruned = Number(
+        this.db
+          .query(
+            `DELETE FROM variable_history WHERE variable_id = ? AND version NOT IN (
+               SELECT version FROM variable_history WHERE variable_id = ? ORDER BY version DESC LIMIT ${MAX_HISTORY_VERSIONS}
+             )`,
+          )
+          .run(existing.id, existing.id).changes,
+      );
+      if (pruned > 0) changedForCheckpoint = true;
+
+      const changes = Number(
+        this.db
+          .query(
+            `UPDATE variables SET ciphertext = ?, nonce = ?, wrapped_dek = ?, wrap_nonce = ?,
+               kek_version = ?, value_bytes = ?, version = ?, updated_at = ?, updated_by = ?
+             WHERE id = ? AND version = ? AND kind = 'plain'`,
+          )
+          .run(
+            liveEnc.ciphertext,
+            liveEnc.nonce,
+            liveEnc.wrappedDek,
+            liveEnc.wrapNonce,
+            active,
+            liveEnc.valueBytes,
+            newVersion,
+            now,
+            actor,
+            existing.id,
+            existing.version,
+          ).changes,
+      );
+      if (changes === 0) throw new HttpError(409, "version mismatch", "version_mismatch");
+
+      return {
+        id: existing.id,
+        scope: existing.scope,
+        scopeId: existing.scopeId,
+        name: existing.name,
+        kind: "plain",
+        version: newVersion,
+        injectFor: [...existing.injectFor],
+        description: existing.description,
+        createdAt: existing.createdAt,
+        updatedAt: now,
+        valueBytes: liveEnc.valueBytes,
+        action: "variable.replace",
+        rolledBackTo: input.version,
+      };
+    });
+    const finalized = tx();
+    this.recordAudit(
+      actor,
+      "variable.replace",
+      `${scope}:${scopeId}`,
+      `name=${finalized.name} version=${finalized.version} rolledBackTo=${finalized.rolledBackTo}`,
+    );
+    if (changedForCheckpoint) this.maintainAfterRowChange();
+    return finalized;
   }
 
   // ── Import / export ───────────────────────────────────────────────────────────
@@ -1622,6 +2408,141 @@ export class VariableStore {
 
   // ── Purge / lifecycle ─────────────────────────────────────────────────────────
 
+  /**
+   * Delete sealed rows (design §7): missing-version and auth-failed live rows plus their
+   * history, and sealed history entries of surviving rows. Healthy rows stay. On install
+   * mismatch, deletes all rows and history, adopts the ring's install id, resets
+   * process_exposed_versions and replaces variable_keys KCV rows with the current ring's.
+   * With no ring loaded every row is missing_version and is deleted (install id untouched).
+   */
+  purgeSealed(opts: PurgeSealedOptions | string = {}): PurgeSealedResult {
+    this.retryPendingCheckpoint();
+    const options: PurgeSealedOptions = typeof opts === "string" ? { actor: opts } : opts;
+    const actor = options.actor ?? "system";
+
+    if (this.installMismatch) {
+      return this.purgeAllOnInstallMismatch(actor);
+    }
+
+    const rows = this.listAllRows();
+    const sealedIds = new Set<string>();
+    for (const row of rows) {
+      if (!this.ring || this.isRowSealedMissingVersion(row)) {
+        sealedIds.add(row.id);
+        continue;
+      }
+      const dec = this.tryDecrypt(row);
+      if (!dec.ok) sealedIds.add(row.id);
+    }
+
+    const sealedHistory: Array<{ id: string; version: number }> = [];
+    const historyRows = this.db
+      .query(
+        `SELECT variable_id, version, ciphertext, nonce, wrapped_dek, wrap_nonce, kek_version
+         FROM variable_history ORDER BY variable_id, version`,
+      )
+      .all() as Array<DbHistoryRow & { variable_id: string }>;
+    for (const hist of historyRows) {
+      if (sealedIds.has(hist.variable_id)) continue; // deleted with its live row
+      const kekVersion = Number(hist.kek_version);
+      let sealed = false;
+      if (!this.ring || !this.ring.keys.has(kekVersion) || this.failedVersions.has(kekVersion)) {
+        sealed = true;
+      } else {
+        const kek = this.ring.keys.get(kekVersion)!;
+        try {
+          decryptHistoryValue({
+            kek,
+            installId: this.ring.installId,
+            id: hist.variable_id,
+            version: Number(hist.version),
+            kekVersion,
+            ciphertext: Buffer.from(hist.ciphertext),
+            nonce: Buffer.from(hist.nonce),
+            wrappedDek: Buffer.from(hist.wrapped_dek),
+            wrapNonce: Buffer.from(hist.wrap_nonce),
+          });
+        } catch {
+          sealed = true;
+        }
+      }
+      if (sealed) sealedHistory.push({ id: hist.variable_id, version: Number(hist.version) });
+    }
+
+    const tx = this.db.transaction(() => {
+      let count = 0;
+      let historyDeleted = 0;
+      for (const id of sealedIds) {
+        historyDeleted += Number(
+          this.db.query("DELETE FROM variable_history WHERE variable_id = ?").run(id).changes,
+        );
+        count += Number(this.db.query("DELETE FROM variables WHERE id = ?").run(id).changes);
+      }
+      for (const key of sealedHistory) {
+        historyDeleted += Number(
+          this.db
+            .query("DELETE FROM variable_history WHERE variable_id = ? AND version = ?")
+            .run(key.id, key.version).changes,
+        );
+      }
+      return { count, historyDeleted };
+    });
+    const { count, historyDeleted } = tx();
+    this.recordAudit(
+      actor,
+      "variables.purge_sealed",
+      "variables",
+      `count=${count} history=${historyDeleted} adopted=false`,
+    );
+    if (count > 0 || historyDeleted > 0) this.maintainAfterRowChange();
+    return { count, historyDeleted, installAdopted: false };
+  }
+
+  private purgeAllOnInstallMismatch(actor: string): PurgeSealedResult {
+    const ring = this.ring;
+    let count = 0;
+    let historyDeleted = 0;
+    const tx = this.db.transaction(() => {
+      historyDeleted = Number(this.db.query("DELETE FROM variable_history").run().changes);
+      count = Number(this.db.query("DELETE FROM variables").run().changes);
+      if (ring) {
+        this.db
+          .query("UPDATE variable_meta SET install_id = ?, process_exposed_versions = '[]' WHERE id = 1")
+          .run(ring.installId.toString("base64"));
+        this.db.query("DELETE FROM variable_keys").run();
+        for (const [version, kek] of ring.keys) {
+          const kcv = computeKcv(deriveSubkeys(kek, ring.installId).kcvKey, ring.installId);
+          this.db.query("INSERT INTO variable_keys (kek_version, kcv) VALUES (?, ?)").run(version, kcv);
+        }
+      }
+    });
+    tx();
+    let installAdopted = false;
+    if (ring) {
+      installAdopted = true;
+      this.installMismatch = false;
+      this.failedVersions.clear();
+      this.activeKcvMismatch = false;
+      this.exposedVersions = [];
+      this.bootResult = {
+        ...this.bootResult,
+        installId: ring.installId.toString("base64"),
+        installMismatch: false,
+        failedVersions: [],
+        activeKcvMismatch: false,
+        exposedVersions: [],
+      };
+    }
+    this.recordAudit(
+      actor,
+      "variables.purge_sealed",
+      "variables",
+      `count=${count} history=${historyDeleted} adopted=${installAdopted}`,
+    );
+    if (count > 0 || historyDeleted > 0 || installAdopted) this.maintainAfterRowChange();
+    return { count, historyDeleted, installAdopted };
+  }
+
   purgeScopeRows(scope: VariableScope, scopeId: string, actor: string): number {
     const rows = this.listRows(scope, scopeId);
     const ids = rows.map((r) => r.id);
@@ -1704,6 +2625,54 @@ export class VariableStore {
     }));
   }
 
+  /**
+   * Persist the crash-safety scrub marker before the child starts (design §3 item 10).
+   * `entries` is JSON text of `<variable id>@<version>` pairs — it never holds a value.
+   * `sealed_at` starts NULL; the transcript scrub stage (4B) clears or seals the row.
+   */
+  createScrubPendingMarker(input: {
+    tenantId: string;
+    turnId: string;
+    runtime: string;
+    entries: string | Array<{ id: string; version: number }>;
+    createdAt?: string;
+  }): void {
+    const entries =
+      typeof input.entries === "string"
+        ? input.entries
+        : JSON.stringify(input.entries.map((e) => `${e.id}@${e.version}`));
+    this.db
+      .query(
+        "INSERT INTO variable_scrub_pending (tenant_id, turn_id, runtime, entries, created_at, sealed_at) VALUES (?, ?, ?, ?, ?, NULL)",
+      )
+      .run(input.tenantId, input.turnId, input.runtime, entries, input.createdAt ?? new Date().toISOString());
+  }
+
+  /** 4B hook: seal a pending marker after a failed scrub or a boot snapshot loss. */
+  markScrubSealed(tenantId: string, turnId: string, sealedAt: string = new Date().toISOString()): number {
+    return Number(
+      this.db
+        .query("UPDATE variable_scrub_pending SET sealed_at = ? WHERE tenant_id = ? AND turn_id = ?")
+        .run(sealedAt, tenantId, turnId).changes,
+    );
+  }
+
+  /** 4B hook: remove a pending marker after a successful transcript scrub. */
+  clearScrubPending(tenantId: string, turnId: string): number {
+    return Number(
+      this.db
+        .query("DELETE FROM variable_scrub_pending WHERE tenant_id = ? AND turn_id = ?")
+        .run(tenantId, turnId).changes,
+    );
+  }
+
+  /** Transcript purge completion: clear every scrub marker of the team (unseals it). */
+  clearScrubPendingForTenant(tenantId: string): number {
+    return Number(
+      this.db.query("DELETE FROM variable_scrub_pending WHERE tenant_id = ?").run(tenantId).changes,
+    );
+  }
+
   // ── Checkpoint / vacuum (design §2 checkpoint rule) ───────────────────────────
 
   private tryCheckpoint(): boolean {
@@ -1744,6 +2713,16 @@ export class VariableStore {
 
   private retryPendingCheckpoint(): void {
     if (!this.checkpointPending) return;
+    this.maintainAfterRowChange();
+  }
+
+  /**
+   * Checkpoint(TRUNCATE) + VACUUM the shared registry database. Used after a migration
+   * removes plaintext credential material from the tenants table (secure_delete free-page
+   * overwrite + WAL truncation + full rebuild) so no raw value survives in free pages or -wal.
+   */
+  compactRegistryStorage(): void {
+    this.retryPendingCheckpoint();
     this.maintainAfterRowChange();
   }
 
