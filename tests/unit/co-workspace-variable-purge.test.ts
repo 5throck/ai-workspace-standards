@@ -219,7 +219,8 @@ describe("POST /admin/variables/transcript-purge", () => {
       // Non-admin session is refused.
       const nonAdmin = await send(state, path, { token: gw.memberToken, adminPassword: "member-password-1" });
       expect(nonAdmin.status).toBe(403);
-      // Missing session (bearer key only) is refused.
+      // Missing admin browser session (bearer key only) is refused by the central admin gate:
+      // 401 sign-in required before route resolution.
       const noSession = await handleRequest(
         state,
         new Request(`http://127.0.0.1${path}`, {
@@ -231,7 +232,7 @@ describe("POST /admin/variables/transcript-purge", () => {
           },
         }),
       );
-      expect(noSession.status).toBe(403);
+      expect(noSession.status).toBe(401);
       // Cookie call without CSRF header is refused.
       const noCsrf = await send(state, path, {
         token: gw.adminToken,

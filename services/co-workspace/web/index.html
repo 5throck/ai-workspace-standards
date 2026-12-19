@@ -7,11 +7,11 @@
 <style>
   :root {
     --bg: #0d1117; --bg2: #10161d; --panel: #12181f; --border: #21262d; --border2: #30363d;
-    --fg: #e6edf3; --muted: #8b949e; --faint: #6e7681; --accent: #58a6ff; --input-bg: #0d1117;
+    --fg: #e6edf3; --muted: #8b949e; --faint: #7d8590; --accent: #58a6ff; --input-bg: #0d1117;
   }
   [data-theme="light"] {
     --bg: #f6f8fa; --bg2: #ffffff; --panel: #ffffff; --border: #d0d7de; --border2: #d8dee4;
-    --fg: #1f2328; --muted: #656d76; --faint: #8c959f; --accent: #0969da; --input-bg: #ffffff;
+    --fg: #1f2328; --muted: #656d76; --faint: #57606a; --accent: #0969da; --input-bg: #ffffff;
   }
   :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   * { box-sizing: border-box; }
@@ -122,7 +122,6 @@
   #authCard .switch { color: var(--accent); cursor: pointer; text-align: center; font-size: .72rem; }
   #userInfo { font-size: .78rem; color: var(--muted); }
   #userInfo b { color: var(--fg); }
-  #adminMenu { background: var(--panel); color: var(--fg); border: 1px solid var(--border2); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: .78rem; cursor: pointer; text-decoration: none; display: inline-block; }
   .formErr { color: #f85149; font-size: .78rem; min-height: 1em; margin-top: 6px; }
   .modalWrap { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 100; }
   .modal { background: var(--panel); border: 1px solid var(--border2); border-radius: 12px; padding: 18px 20px; width: min(460px, 92vw); }
@@ -140,59 +139,98 @@
   .ntKindActive { background: #1f6feb; color: #fff; border-color: #1f6feb; }
   .sharedTag { background: rgba(31,111,235,.16); color: #4a9eff; border-radius: 5px; padding: 1px 5px; font-size: .68rem; white-space: nowrap; }
   .modal select { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 7px 9px; font: inherit; width: 100%; }
+  .langSel { background: var(--bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 3px 6px; font: inherit; font-size: .72rem; }
+  /* ── Team switcher (2026-12-19 UI design §"Team switcher") ── */
+  .tsw-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 120; }
+  .tsw-overlay.open { display: flex; }
+  .tsw-box { background: var(--panel); border: 1px solid var(--border2); border-radius: 12px; width: min(520px, 92vw); max-height: 70vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .tsw-input { background: transparent; color: var(--fg); border: 0; border-bottom: 1px solid var(--border); padding: 12px 14px; font: inherit; font-size: .92rem; outline: none; }
+  .tsw-list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; }
+  .tsw-row { display: flex; width: 100%; align-items: center; gap: 10px; background: transparent; color: var(--fg); border: 0; border-radius: 8px; padding: 8px 10px; font: inherit; font-size: .84rem; cursor: pointer; text-align: left; }
+  .tsw-row:hover, .tsw-row.active { background: color-mix(in srgb, var(--accent) 14%, transparent); outline: none; }
+  .tsw-row:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+  .tsw-avatar { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; align-items: center; justify-content: center; font-size: .62rem; font-weight: 700; flex-shrink: 0; }
+  .tsw-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tsw-meta { color: #6e7681; font-size: .7rem; white-space: nowrap; }
+  .tsw-chip { border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; font-size: .64rem; }
+  .tsw-chip[data-kind="ok"] { color: #3fb950; }
+  .tsw-chip[data-kind="warn"] { color: #d29922; }
+  .tsw-chip[data-kind="danger"] { color: #f85149; }
+  .tsw-empty { padding: 14px; color: #8b949e; font-size: .8rem; }
+  .tsw-hint { border-top: 1px solid var(--border); color: #6e7681; font-size: .68rem; padding: 6px 12px; }
+  @media (prefers-reduced-motion: reduce) { .tsw-overlay, .tsw-row { transition: none; animation: none; } }
+  /* ── Narrow workspace layout (Stage 5, ≤860px): single column; the fixed sidebar /
+     artifacts widths stack full-width and the legacy horizontal overflow at 320px is gone.
+     Desktop (>860px) is unchanged; the collapse toggles keep working. ── */
+  @media (max-width: 860px) {
+    body { flex-direction: column; height: auto; min-height: 100vh; overflow: auto; }
+    aside, section, #artifacts { width: 100% !important; min-width: 0 !important; max-width: 100%; }
+    aside { border-right: 0; border-bottom: 1px solid var(--border); max-height: 45vh; }
+    #artifacts { border-left: 0; border-top: 1px solid var(--border); max-height: 60vh; }
+    header { flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
+    #log { padding: 12px; }
+    .composer { padding: 8px 10px 10px; }
+    .modal { width: min(460px, 94vw); }
+    /* Composer tools wrap on narrow screens: the variant picker + voice status + Send
+       must fit 320px (the fixed min-width voice status and 180px picker overflowed). */
+    .composerTools { flex-wrap: wrap; }
+    .composerTools .modelPick { max-width: 140px; min-width: 0; }
+    .voiceStatus { min-width: 0; }
+  }
 </style>
 </head>
 <body>
 <aside>
-  <div class="brand">co-workspace <span>teams</span></div>
-  <button class="newbtn" id="newTeam">＋ New team</button>
-  <div class="sidetitle" style="display:flex; align-items:center; justify-content:space-between;">SESSIONS
-    <button class="collapsebtn" id="groupToggle" title="Switch between variant and recency grouping" aria-pressed="true" style="font-size:.64rem; letter-spacing:0;">variant ▾</button>
+  <div class="brand"><span data-i18n="workspace.brand">co-workspace</span> <span data-i18n="workspace.brandAccent">teams</span></div>
+  <button class="newbtn" id="newTeam" data-i18n="workspace.newTeam">＋ New team</button>
+  <div class="sidetitle" style="display:flex; align-items:center; justify-content:space-between;"><span data-i18n="workspace.sessions">SESSIONS</span>
+    <button class="collapsebtn" id="groupToggle" data-i18n-title="workspace.groupingTitle" title="Switch between variant and recency grouping" aria-pressed="true" style="font-size:.64rem; letter-spacing:0;">variant ▾</button>
   </div>
   <div id="sessions"></div>
   <div id="authCard"></div>
 </aside>
 <section>
   <header>
-    <button class="collapsebtn" id="collapseLeft" title="Toggle sidebar">☰</button>
+    <button class="collapsebtn" id="collapseLeft" data-i18n-title="workspace.collapseLeft" title="Toggle sidebar">☰</button>
     <span class="pname" id="pnameLabel" style="flex:1"></span>
-    <a id="adminMenu" class="gws-hidden" href="/admin">⚙ Admin</a>
-    <button class="collapsebtn" id="themeBtn" title="Toggle theme">◐</button>
-    <button class="collapsebtn" id="collapseRight" title="Toggle artifacts panel">▤ Artifacts</button>
+    <select class="langSel" id="langSel" data-i18n-aria-label="common.language" aria-label="Language" title="Language"></select>
+    <button class="collapsebtn" id="switcherBtn" data-i18n-title="workspace.switcherButtonTitle" title="Switch team (Ctrl+K)">⌘K</button>
+    <button class="collapsebtn" id="themeBtn" data-i18n-title="workspace.themeTitle" title="Toggle theme">◐</button>
+    <button class="collapsebtn" id="collapseRight" data-i18n-title="workspace.collapseRight" title="Toggle artifacts panel"><span data-i18n="workspace.artifacts">▤ Artifacts</span></button>
   </header>
   <div id="turnActivity" class="turnActivity hidden">⏳ 0s</div>
   <div id="log">
     <div class="empty">
-      <b>What can the team do for you?</b>
-      Create a team from a variant, then chat — teams are private to you and reused when you return.
+      <b data-i18n="workspace.emptyHeading">What can the team do for you?</b>
+      <span data-i18n="workspace.emptySub">Create a team from a variant, then chat — teams are private to you and reused when you return.</span>
       <div class="chips">
-        <button type="button" class="chip" data-fill="Analyze this data and summarize the key findings">📊 Analyze data</button>
-        <button type="button" class="chip" data-fill="Draft a project plan with milestones and owners">📋 Draft a plan</button>
-        <button type="button" class="chip" data-fill="Research this topic and summarize what you find">🔍 Research</button>
-        <button type="button" class="chip" data-fill="Review this document and suggest improvements">✍️ Review a doc</button>
+        <button type="button" class="chip" data-fill-key="workspace.chip.analyzePrompt" data-fill="Analyze this data and summarize the key findings"><span data-i18n="workspace.chip.analyze">📊 Analyze data</span></button>
+        <button type="button" class="chip" data-fill-key="workspace.chip.planPrompt" data-fill="Draft a project plan with milestones and owners"><span data-i18n="workspace.chip.plan">📋 Draft a plan</span></button>
+        <button type="button" class="chip" data-fill-key="workspace.chip.researchPrompt" data-fill="Research this topic and summarize what you find"><span data-i18n="workspace.chip.research">🔍 Research</span></button>
+        <button type="button" class="chip" data-fill-key="workspace.chip.reviewPrompt" data-fill="Review this document and suggest improvements"><span data-i18n="workspace.chip.review">✍️ Review a doc</span></button>
       </div>
     </div>
   </div>
   <form class="composer" id="composer">
     <div class="composerBox">
-      <textarea id="message" rows="1" placeholder="Ask the team…"></textarea>
+      <textarea id="message" rows="1" data-i18n-placeholder="workspace.composerPlaceholder" placeholder="Ask the team…"></textarea>
       <div class="composerTools">
-        <select id="model" aria-label="Variant" class="modelPick"></select>
+        <select id="model" data-i18n-aria-label="workspace.variant" aria-label="Variant" class="modelPick"></select>
         <span style="flex:1"></span>
         <span id="voiceStatus" aria-live="polite" class="voiceStatus"></span>
-        <select id="voiceLangSel" class="modelPick voiceLangSel hidden" aria-label="Voice language" title="Voice language"></select>
-        <button type="button" id="voiceOrb" class="voiceOrb hidden" aria-pressed="false" title="Voice conversation">🎙</button>
-        <button type="button" id="stopBtn" class="stopBtn hidden">■ Stop</button>
-        <button type="submit" id="send" class="sendBtn">Send</button>
+        <select id="voiceLangSel" class="modelPick voiceLangSel hidden" data-i18n-aria-label="workspace.voiceLang" data-i18n-title="workspace.voiceLang" aria-label="Voice language" title="Voice language"></select>
+        <button type="button" id="voiceOrb" class="voiceOrb hidden" aria-pressed="false" data-i18n-title="workspace.voiceTitle" title="Voice conversation">🎙</button>
+        <button type="button" id="stopBtn" class="stopBtn hidden" data-i18n="workspace.stop">■ Stop</button>
+        <button type="submit" id="send" class="sendBtn" data-i18n="workspace.send">Send</button>
       </div>
     </div>
   </form>
 </section>
 <aside id="artifacts">
   <div class="tabs">
-    <button data-tab="files" class="active">Files</button>
-    <button data-tab="preview">Preview</button>
-    <button data-tab="history">History</button>
+    <button data-tab="files" class="active" data-i18n="workspace.tabFiles">Files</button>
+    <button data-tab="preview" data-i18n="workspace.tabPreview">Preview</button>
+    <button data-tab="history" data-i18n="workspace.tabHistory">History</button>
   </div>
   <div class="content" id="artifactsContent"></div>
 </aside>
@@ -200,7 +238,29 @@
   // T-20260928-012: pure helpers (donut slice math, recency grouping) live in
   // /app-helpers.js so they can be unit-tested without a browser.
   import { RECENCY_GROUP_ORDER, recencyGroupLabel, speakableText, spokenSummary, speechRecognitionSupported, speechSynthesisSupported, voiceTransition, shouldAutoSend, detectVoiceLang, VOICE_LANGUAGES, formatTurnActivity } from "./app-helpers.js";
+  // Team switcher (2026-12-19 UI design §"Team switcher"): Cmd/Ctrl-K palette for the
+  // workspace entry point — carries no Atlas/console entry (user-bundle rule).
+  import { mountTeamSwitcher } from "./team-switcher.js";
+  // 다국어 지원 (web/i18n.js): en source + ko, stored preference > browser language > en.
+  import {
+    applyStaticI18n,
+    detectLocale,
+    fillLanguageSelect,
+    makeT,
+    normalizeLocale,
+    readLocale,
+    setDocumentLocale,
+    writeLocale,
+    collatorFor,
+    formatDateTime,
+    formatNumber,
+  } from "./i18n.js";
   const $ = (id) => document.getElementById(id);
+  let locale = detectLocale(navigator.languages ?? [navigator.language], readLocale(localStorage));
+  // `tr` not `t`: many callbacks below use `t` as a team/turn parameter.
+  const tr = (key, vars) => makeT(locale)(key, vars);
+  const trRecency = (bucket) => tr(`recency.${bucket}`);
+  let onLocaleApplied = null; // set by the page bottom: re-render dynamic views on switch
   const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const modelSel = $("model"), sessionsEl = $("sessions"), log = $("log"),
         form = $("composer"), input = $("message"), send = $("send"),
@@ -265,33 +325,33 @@
   // unchanged path) or Shared (a group-owned team created idempotently on the group key).
   function openNewTeamModal(presetMessage = "") {
     const authHeaders = { "content-type": "application/json", "x-requested-with": "co-workspace" };
-    const wrap = showModal({ title: "New team", bodyHtml: `
+    const wrap = showModal({ title: tr("workspace.newTeamTitle"), bodyHtml: `
       <div class="field" style="flex-direction:row; gap:6px; align-items:center;">
-        <button type="button" id="nt-kind-personal" class="ntKind ntKindActive">Personal</button>
-        <button type="button" id="nt-kind-shared" class="ntKind">Shared</button>
-        <span class="hint" id="nt-kind-hint" style="flex:1">just for you</span>
+        <button type="button" id="nt-kind-personal" class="ntKind ntKindActive">${esc(tr("workspace.kindPersonal"))}</button>
+        <button type="button" id="nt-kind-shared" class="ntKind">${esc(tr("workspace.kindShared"))}</button>
+        <span class="hint" id="nt-kind-hint" style="flex:1">${esc(tr("workspace.kindPersonalHint"))}</span>
       </div>
-      <div class="field gws-hidden" id="nt-group-row"><label for="nt-group">Owner group (all members share this team)</label><select id="nt-group" aria-label="Owner group"></select></div>
-      <div class="field"><input id="nt-name" placeholder="Team name (optional)"></div>
-      <label class="betaPick" style="margin: 2px 0 8px;"><input type="checkbox" id="nt-beta" style="width:auto"> include beta variants</label>
+      <div class="field gws-hidden" id="nt-group-row"><label for="nt-group">${esc(tr("workspace.ownerGroup"))}</label><select id="nt-group" aria-label="${esc(tr("workspace.ownerGroupAria"))}"></select></div>
+      <div class="field"><input id="nt-name" placeholder="${esc(tr("workspace.teamNamePlaceholder"))}"></div>
+      <label class="betaPick" style="margin: 2px 0 8px;"><input type="checkbox" id="nt-beta" style="width:auto"> ${esc(tr("workspace.includeBeta"))}</label>
       <div id="nt-list" style="display:flex; flex-direction:column; gap:6px; max-height:280px; overflow:auto;"></div>
       <div class="formErr" id="nt-err" role="alert"></div>
-      <div class="row"><span class="spacer"></span><button id="nt-close" type="button" style="background:transparent;color:var(--muted);border:1px solid var(--border2);">Close</button></div>` });
+      <div class="row"><span class="spacer"></span><button id="nt-close" type="button" style="background:transparent;color:var(--muted);border:1px solid var(--border2);">${esc(tr("common.close"))}</button></div>` });
     const betaBox2 = wrap.querySelector("#nt-beta");
     betaBox2.checked = localStorage.getItem("gw-beta") === "1";
     let kind = "personal";
     const groupSel = wrap.querySelector("#nt-group");
     const renderGroups = () => {
       groupSel.innerHTML = myGroups.length
-        ? myGroups.map((g) => `<option value="${esc(g.groupId)}">${esc(g.name || g.groupId)} · ${g.members?.length ?? g.memberCount ?? 0} members</option>`).join("")
-        : `<option value="">(no groups — you are not a member of any group)</option>`;
+        ? myGroups.map((g) => `<option value="${esc(g.groupId)}">${esc(g.name || g.groupId)} · ${tr("workspace.members", { count: g.members?.length ?? g.memberCount ?? 0 })}</option>`).join("")
+        : `<option value="">${esc(tr("workspace.noGroups"))}</option>`;
     };
     const renderKind = () => {
       wrap.querySelector("#nt-kind-personal").classList.toggle("ntKindActive", kind === "personal");
       wrap.querySelector("#nt-kind-shared").classList.toggle("ntKindActive", kind === "shared");
       wrap.querySelector("#nt-group-row").classList.toggle("gws-hidden", kind !== "shared");
       wrap.querySelector("#nt-kind-hint").textContent =
-        kind === "shared" ? "every group member works in this team" : "just for you";
+        kind === "shared" ? tr("workspace.kindSharedHint") : tr("workspace.kindPersonalHint");
     };
     wrap.querySelector("#nt-kind-personal").addEventListener("click", () => { kind = "personal"; renderKind(); });
     wrap.querySelector("#nt-kind-shared").addEventListener("click", () => { kind = "shared"; loadMyGroups().then(() => { renderGroups(); renderKind(); }); renderGroups(); renderKind(); });
@@ -299,7 +359,7 @@
       const list = catalog.filter((m) => betaBox2.checked || m.meta?.status !== "beta");
       wrap.querySelector("#nt-list").innerHTML = list
         .map((m) => `<button type="button" class="ntOption" data-variant="${esc(m.id)}">${esc(m.id)}${m.meta?.status === "beta" ? " · beta" : ""}</button>`)
-        .join("") || `<div class="hint">No variants available.</div>`;
+        .join("") || `<div class="hint">${esc(tr("workspace.noVariants"))}</div>`;
       for (const b of wrap.querySelectorAll(".ntOption")) {
         b.addEventListener("click", () => createTeam(b.dataset.variant));
       }
@@ -309,7 +369,7 @@
     const createTeam = async (variant) => {
       const name = wrap.querySelector("#nt-name").value.trim();
       if (kind === "shared" && !groupSel.value) {
-        wrap.querySelector("#nt-err").textContent = "⚠ pick an owner group first (or switch back to Personal)";
+        wrap.querySelector("#nt-err").textContent = tr("workspace.pickGroupFirst");
         return;
       }
       const res = await fetch("/sessions", { method: "POST", headers: authHeaders, body: JSON.stringify({
@@ -324,7 +384,7 @@
         if (team) selectSession(team);
         if (presetMessage) { input.value = presetMessage; form.requestSubmit(); }
       } else {
-        wrap.querySelector("#nt-err").textContent = `⚠ ${body.error ?? "team creation failed"}`;
+        wrap.querySelector("#nt-err").textContent = `⚠ ${body.error ?? tr("workspace.teamCreateFailed")}`;
         if (presetMessage) input.value = presetMessage; // never lose the typed message
       }
     };
@@ -335,7 +395,7 @@
   $("newTeam").addEventListener("click", () => openNewTeamModal());
 
   // Untitled legacy sessions predate auto-titling — never expose raw thread ids as names.
-  const displayName = (t) => t.name || (t.status === "failed" ? "Failed session" : "New chat");
+  const displayName = (team) => team.name || (team.status === "failed" ? tr("workspace.failedSession") : tr("workspace.newChat"));
 
   // User-reported duplicate-sidebar fix (2026-09-29): two concurrent loadSessions
   // calls (the provisioning poll firing loadSessions while createTeam's own call is
@@ -368,7 +428,7 @@
       const catalogOrder = catalog.map((m) => m.id);
       const labels = [...groups.keys()].sort((a, b) => {
         const ia = catalogOrder.indexOf(a), ib = catalogOrder.indexOf(b);
-        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib) || a.localeCompare(b);
+        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib) || collatorFor(locale).compare(a, b);
       });
       for (const label of labels) emitGroup(label, groups.get(label), grouping === "variant");
     } else {
@@ -390,14 +450,14 @@
   // teams' project files and history are removed permanently.
   function confirmVariantDelete(variant, tenants) {
     const list = tenants
-      .map((t) => `<div style="padding:1px 0;">• ${esc(displayName(t))} — ${t.sessions} turns</div>`)
+      .map((team) => `<div style="padding:1px 0;">${esc(tr("workspace.deleteVariantRow", { name: displayName(team), turns: team.sessions }))}</div>`)
       .join("");
-    const wrap = showModal({ title: `Delete ${variant} teams`, bodyHtml: `
-      <div class="field">This permanently deletes ${tenants.length} team(s) of this variant — including all project files and history:</div>
+    const wrap = showModal({ title: tr("workspace.deleteVariantModalTitle", { variant }), bodyHtml: `
+      <div class="field">${esc(tr("workspace.deleteVariantModalIntro", { count: tenants.length }))}</div>
       <div class="field">${list}</div>
-      <label class="field" style="flex-direction:row; align-items:center; gap:6px;"><input type="checkbox" id="vd-ack" style="width:auto"> I have secured the files I need</label>
+      <label class="field" style="flex-direction:row; align-items:center; gap:6px;"><input type="checkbox" id="vd-ack" style="width:auto"> ${esc(tr("workspace.deleteVariantAck"))}</label>
       <div class="formErr" id="vd-err" role="status"></div>
-      <div class="row"><span class="spacer"></span><button id="vd-cancel" type="button" style="background:transparent;color:var(--muted);border:1px solid var(--border2);">Cancel</button><button id="vd-go" disabled>Delete teams</button></div>` });
+      <div class="row"><span class="spacer"></span><button id="vd-cancel" type="button" style="background:transparent;color:var(--muted);border:1px solid var(--border2);">${esc(tr("common.cancel"))}</button><button id="vd-go" disabled>${esc(tr("workspace.deleteVariantGo"))}</button></div>` });
     const ack = wrap.querySelector("#vd-ack");
     const go = wrap.querySelector("#vd-go");
     ack.addEventListener("change", () => { go.disabled = !ack.checked; });
@@ -405,16 +465,16 @@
     go.addEventListener("click", async () => {
       go.disabled = true;
       const err = wrap.querySelector("#vd-err");
-      for (const t of tenants) {
-        const res = await fetch(`/tenants/${t.tenantId}`, { method: "DELETE", headers: { "x-requested-with": "co-workspace" } });
+      for (const team of tenants) {
+        const res = await fetch(`/tenants/${team.tenantId}`, { method: "DELETE", headers: { "x-requested-with": "co-workspace" } });
         if (res.status !== 200) {
           const body = await res.json().catch(() => ({}));
-          err.textContent = `⚠ ${body.error ?? "delete failed"}`;
+          err.textContent = `⚠ ${body.error ?? tr("workspace.deleteFailed")}`;
           go.disabled = false;
           return;
         }
       }
-      if (tenants.some((t) => t.tenantId === currentTenantId)) currentTenantId = "";
+      if (tenants.some((team) => team.tenantId === currentTenantId)) currentTenantId = "";
       wrap.remove();
       loadSessions();
     });
@@ -435,8 +495,8 @@
       const groupDel = document.createElement("button");
       groupDel.className = "groupDel";
       groupDel.type = "button";
-      groupDel.textContent = "Delete variant";
-      groupDel.title = `Delete all ${label} teams`;
+      groupDel.textContent = tr("workspace.deleteVariant");
+      groupDel.title = tr("workspace.deleteVariantTitle", { variant: label });
       groupDel.addEventListener("click", (e) => { e.stopPropagation(); confirmVariantDelete(label, tenants); });
       head.appendChild(groupDel);
       head.addEventListener("click", () => {
@@ -447,7 +507,7 @@
       });
       if (isCollapsed) return;
     } else {
-      head.textContent = label;
+      head.textContent = trRecency(label); // recency-group headings display localized
     }
     const today = new Date().toDateString();
     for (const t of tenants) {
@@ -457,22 +517,22 @@
       const name = displayName(t);
       const tag = t.status === "failed" ? " ⚠" : t.status === "provisioning" ? " ⏳" : "";
       // Round-3 shared teams (D-S10): a `shared · <group>` badge marks group-owned teams.
-      const sharedBadge = t.teamKind === "shared" ? ` <span class="sharedTag">shared · ${esc(groupNameOf(t.ownerGroup))}</span>` : "";
-      const todayBadge = collapsible && new Date(t.createdAt).toDateString() === today ? '<span class="todayBadge">Today</span>' : "";
+      const sharedBadge = t.teamKind === "shared" ? ` <span class="sharedTag">${esc(tr("teams.shared"))} · ${esc(groupNameOf(t.ownerGroup))}</span>` : "";
+      const todayBadge = collapsible && new Date(t.createdAt).toDateString() === today ? `<span class="todayBadge">${esc(tr("recency.Today"))}</span>` : "";
       // In variant grouping the row sits inside its variant group — the tag would be redundant.
       const meta = collapsible
-        ? `${t.sessions} turns`
-        : `<span class="vtag">${esc(t.variant)}</span> · ${t.sessions} turns`;
+        ? esc(tr("teams.turns", { count: t.sessions }))
+        : `<span class="vtag">${esc(t.variant)}</span> · ${esc(tr("teams.turns", { count: t.sessions }))}`;
       row.innerHTML = `<div><div class="nm">${esc(name)}${sharedBadge}${tag}${todayBadge}</div>` +
         `<div class="meta">${meta}</div></div>`;
         const del = document.createElement("button");
-        del.className = "del"; del.textContent = "Delete"; del.title = "Delete session";
+        del.className = "del"; del.textContent = tr("common.delete"); del.title = tr("workspace.deleteTitle");
         del.addEventListener("click", async (e) => {
           e.stopPropagation();
           // Round-3 shared teams (D-S10): a shared delete destroys the whole group's context —
           // it gets the strong confirm (owner group + member set + explicit ack), not a bare confirm().
           if (t.teamKind === "shared") { confirmSharedDelete(t, name); return; }
-          if (!confirm(`Delete "${name}"? Project files will be removed.`)) return;
+          if (!confirm(tr("workspace.deleteConfirm", { name }))) return;
           const res = await fetch(`/tenants/${t.tenantId}`, { method: "DELETE", headers: { "x-requested-with": "co-workspace" } });
           if (res.status === 200) {
             if (t.tenantId === currentTenantId) { currentTenantId = ""; pnameLabel.textContent = ""; }
@@ -496,12 +556,12 @@
       const g = myGroups.find((g2) => g2.groupId === t.ownerGroup);
       if (g) { groupName = g.name || groupName; members = g.members ?? []; }
     } catch { /* fall back to the group id — the confirm still shows */ }
-    const wrap = showModal({ title: "Delete shared team", bodyHtml: `
-      <div class="field">"${esc(name)}" is owned by the group <b>${esc(groupName)}</b>. Deleting permanently removes its project files and history — <b>every member loses access</b>:</div>
-      <div class="field">${members.length ? members.map((m) => `• ${esc(m)}`).join("<br>") : "(member list unavailable — the group still loses everything)"}</div>
-      <label class="field" style="flex-direction:row; align-items:center; gap:6px;"><input type="checkbox" id="sd-ack" style="width:auto"> I understand every member loses access</label>
+    const wrap = showModal({ title: tr("workspace.deleteSharedTitle"), bodyHtml: `
+      <div class="field">${esc(tr("workspace.deleteSharedBody", { name, group: groupName }))}</div>
+      <div class="field">${members.length ? members.map((m) => `• ${esc(m)}`).join("<br>") : esc(tr("workspace.deleteSharedMembersUnavailable"))}</div>
+      <label class="field" style="flex-direction:row; align-items:center; gap:6px;"><input type="checkbox" id="sd-ack" style="width:auto"> ${esc(tr("workspace.deleteSharedAck"))}</label>
       <div class="formErr" id="sd-err" role="status"></div>
-      <div class="row"><span class="spacer"></span><button id="sd-cancel" type="button" style="background:transparent;color:var(--muted);border:1px solid var(--border2);">Cancel</button><button id="sd-go" disabled>Delete shared team</button></div>` });
+      <div class="row"><span class="spacer"></span><button id="sd-cancel" type="button" style="background:transparent;color:var(--muted);border:1px solid var(--border2);">${esc(tr("common.cancel"))}</button><button id="sd-go" disabled>${esc(tr("workspace.deleteSharedGo"))}</button></div>` });
     const ack = wrap.querySelector("#sd-ack");
     const go = wrap.querySelector("#sd-go");
     ack.addEventListener("change", () => { go.disabled = !ack.checked; });
@@ -515,7 +575,7 @@
         loadSessions();
       } else {
         const body = await res.json().catch(() => ({}));
-        wrap.querySelector("#sd-err").textContent = `⚠ ${body.error ?? "delete failed"}`;
+        wrap.querySelector("#sd-err").textContent = `⚠ ${body.error ?? tr("workspace.deleteFailed")}`;
         go.disabled = false;
       }
     });
@@ -527,14 +587,16 @@
     currentModel = t.variant;
     modelSel.value = t.tenantId;
     const name = displayName(t);
-    const usage = t.usage ? ` · ${t.usage.inputTokens ?? 0}→${t.usage.outputTokens ?? 0} tok` : "";
+    // Guard every interpolated number: tr() and this innerHTML concatenation do not escape.
+    const num = (v) => { const n = Number(v ?? 0); return Number.isFinite(n) ? n : 0; };
+    const usage = t.usage ? ` · ${formatNumber(locale, num(t.usage.inputTokens))}→${formatNumber(locale, num(t.usage.outputTokens))} tok` : "";
     // Round-3 shared teams (D-S10): the header names the owner group and the member count
     // (live /auth/me/groups data; omitted when the group is unknown to this caller).
     const sharedGroup = t.teamKind === "shared" ? myGroups.find((g) => g.groupId === t.ownerGroup) : null;
     const sharedInfo = t.teamKind === "shared"
-      ? ` · <span class="sharedTag">shared · ${esc(groupNameOf(t.ownerGroup))}</span>${sharedGroup?.members?.length ? ` · ${sharedGroup.members.length} members` : ""}`
+      ? ` · <span class="sharedTag">${esc(tr("teams.shared"))} · ${esc(groupNameOf(t.ownerGroup))}</span>${sharedGroup?.members?.length ? ` · ${esc(tr("workspace.members", { count: sharedGroup.members.length }))}` : ""}`
       : "";
-    pnameLabel.innerHTML = `project: <b>${esc(name)}</b> · ${t.sessions} turns${usage}${sharedInfo}`;
+    pnameLabel.innerHTML = tr("workspace.projectLine", { name: esc(name), turns: Number(t.sessions) || 0 }) + `${usage}${sharedInfo}`;
     log.innerHTML = "";
     // QA-09: replay recent turns as read-only bubbles
     try {
@@ -545,7 +607,7 @@
     } catch { /* history is best-effort */ }
     if (t.status === "provisioning") {
       // R7: a freshly created team streams its provisioning stages into the log until ready.
-      const note = bubble("assistant", "⏳ Preparing the team workspace…");
+      const note = bubble("assistant", tr("workspace.preparing"));
       if (provisionPollTimer) { clearInterval(provisionPollTimer); provisionPollTimer = null; }
       const timer = setInterval(async () => {
         if (currentTenantId !== t.tenantId) { clearInterval(timer); provisionPollTimer = null; return; }
@@ -555,17 +617,17 @@
         note.textContent = `⏳ [${last?.stage ?? "preparing"}] ${last?.label ?? "…"}`;
         if (d.status === "ready") {
           clearInterval(timer); provisionPollTimer = null;
-          note.textContent = `✔ Team "${name}" is ready — send your first message below.`;
+          note.textContent = tr("workspace.readyNote", { name });
           loadSessions();
         } else if (d.status === "failed") {
           clearInterval(timer); provisionPollTimer = null;
-          note.textContent = `⚠ Team provisioning failed: ${d.error ?? "unknown"} — delete it and create a new team.`;
+          note.textContent = tr("workspace.provisionFailed", { error: d.error ?? "unknown" });
           loadSessions();
         }
       }, 1000);
       provisionPollTimer = timer;
     } else {
-      bubble("assistant", `Resumed "${name}" (${t.variant}) — ${t.sessions} earlier turns. Continue below.`);
+      bubble("assistant", tr("workspace.resumed", { name, variant: t.variant, turns: t.sessions }));
     }
     document.querySelectorAll(".sess").forEach((el) => el.classList.toggle("active", el.dataset.tid === currentTenantId));
   }
@@ -600,14 +662,14 @@
     || detectVoiceLang(navigator.languages ?? [navigator.language]);
   if (!VOICE_LANGUAGES.includes(voiceLang)) voiceLang = "ko-KR";
 
-  const STATUS_TEXT = { idle: "", listening: "Listening…", thinking: "Thinking…", speaking: "Speaking…" };
+  const STATUS_TEXT = { idle: "", listening: "workspace.voiceStatusListening", thinking: "workspace.voiceStatusThinking", speaking: "workspace.voiceStatusSpeaking" };
   function applyVoiceUi() {
-    voiceStatus.textContent = STATUS_TEXT[voiceState] ?? "";
+    voiceStatus.textContent = STATUS_TEXT[voiceState] ? tr(STATUS_TEXT[voiceState]) : "";
     // Visibility follows the SETTINGS toggle; the orb's pressed state follows the loop.
     orbBtn.classList.toggle("hidden", !voiceEnabled);
     voiceLangSel.classList.toggle("hidden", !voiceEnabled);
     orbBtn.setAttribute("aria-pressed", voiceMode ? "true" : "false");
-    orbBtn.title = voiceMode ? "Voice conversation ON — click to stop" : "Voice conversation";
+    orbBtn.title = voiceMode ? tr("workspace.voiceOnTitle") : tr("workspace.voiceTitle");
   }
 
   function dispatchVoice(event) {
@@ -660,7 +722,7 @@
       voiceMode = false;
       try { localStorage.setItem("gw-voice-mode", "0"); } catch { /* private mode */ }
       dispatchVoice("error");
-      voiceStatus.textContent = event.error === "not-allowed" ? "Microphone permission denied" : `Voice error: ${event.error}`;
+      voiceStatus.textContent = event.error === "not-allowed" ? tr("workspace.voiceMicDenied") : tr("workspace.voiceError", { error: event.error });
     };
     recognizing = true;
     try { recognition.start(); } catch { /* start() throws if already started — benign race */ }
@@ -687,7 +749,7 @@
     speechSynthesis.resume();
     const watchdog = setTimeout(() => { speechSynthesis.cancel(); finish(); },
       Math.min(90_000, 8_000 + spoken.length * 150));
-    utter.onend = () => { clearTimeout(watchdog); voiceStatus.textContent = "Full answer on screen ↑"; setTimeout(finish, TTS_REARM_DEBOUNCE_MS); };
+    utter.onend = () => { clearTimeout(watchdog); voiceStatus.textContent = tr("workspace.voiceFullAnswer"); setTimeout(finish, TTS_REARM_DEBOUNCE_MS); };
     utter.onerror = () => { clearTimeout(watchdog); setTimeout(finish, TTS_REARM_DEBOUNCE_MS); };
     speechSynthesis.speak(utter);
   }
@@ -734,7 +796,7 @@
   const bootWebBuild = Number((await (await fetch("/health")).json()).webBuild ?? 0);
   const updateChip = document.createElement("button");
   updateChip.className = "updateChip hidden";
-  updateChip.textContent = "↻ New version available — Reload";
+  updateChip.textContent = tr("workspace.updateAvailable");
   updateChip.addEventListener("click", () => location.reload());
   document.body.appendChild(updateChip);
   setInterval(async () => {
@@ -934,17 +996,17 @@
   async function loadFilesTab() {
     const tenantId = currentTenantForArtifacts();
     if (!tenantId) {
-      artContent.innerHTML = '<div class="hint">Select or start a session to browse its workspace.</div>';
+      artContent.innerHTML = `<div class="hint">${esc(tr("workspace.selectSessionHint"))}</div>`;
       return;
     }
     const res = await fetch(`/tenants/${tenantId}/files/${cwd}`);
-    if (res.status === 404) { artContent.innerHTML = '<div class="hint">No files yet.</div>'; return; }
+    if (res.status === 404) { artContent.innerHTML = `<div class="hint">${esc(tr("workspace.noFiles"))}</div>`; return; }
     const { entries } = await res.json();
     artContent.innerHTML = "";
     if (cwd) {
       const up = document.createElement("div");
       up.className = "fileRow dir";
-      up.textContent = "↩ ..";
+      up.textContent = tr("workspace.up");
       up.addEventListener("click", () => {
         cwd = cwd.split("/").slice(0, -1).join("/");
         loadFilesTab();
@@ -970,18 +1032,18 @@
 
   async function loadPreviewTab(filePath) {
     const tenantId = currentTenantForArtifacts();
-    if (!tenantId) { artContent.innerHTML = '<div class="hint">No session selected.</div>'; return; }
+    if (!tenantId) { artContent.innerHTML = `<div class="hint">${esc(tr("workspace.noSession"))}</div>`; return; }
     if (!filePath) {
       // remember the last clicked file path in dataset
       filePath = artContent.dataset.lastFile ?? "";
     }
     if (!filePath) {
-      artContent.innerHTML = '<div class="hint">Click a file in the Files tab to preview it here.</div>';
+      artContent.innerHTML = `<div class="hint">${esc(tr("workspace.clickFile"))}</div>`;
       return;
     }
     const res = await fetch(`/tenants/${tenantId}/file/${filePath}`);
-    if (res.status === 413) { artContent.innerHTML = '<div class="hint">File exceeds the 256KB preview cap.</div>'; return; }
-    if (res.status !== 200) { artContent.innerHTML = '<div class="hint">File not available.</div>'; return; }
+    if (res.status === 413) { artContent.innerHTML = `<div class="hint">${esc(tr("workspace.fileTooLarge"))}</div>`; return; }
+    if (res.status !== 200) { artContent.innerHTML = `<div class="hint">${esc(tr("workspace.fileUnavailable"))}</div>`; return; }
     const { content } = await res.json();
     artContent.innerHTML = `<div class="hint" style="margin-bottom:6px;">${esc(filePath)}</div>` +
       `<pre class="preview">${content.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
@@ -990,7 +1052,7 @@
   const historyCache = new Map();
   async function loadHistoryTab() {
     const tenantId = currentTenantForArtifacts();
-    if (!tenantId) { artContent.innerHTML = '<div class="hint">No session selected.</div>'; return; }
+    if (!tenantId) { artContent.innerHTML = `<div class="hint">${esc(tr("workspace.noSession"))}</div>`; return; }
     const detail = await (await fetch(`/tenants/${tenantId}`)).json();
     const cached = historyCache.get(tenantId);
     if (cached && cached.sessions === detail.sessions) {
@@ -1003,14 +1065,14 @@
   }
 
   function renderHistory(turns) {
-    if (!turns.length) { artContent.innerHTML = '<div class="hint">No turns recorded yet.</div>'; return; }
+    if (!turns.length) { artContent.innerHTML = `<div class="hint">${esc(tr("workspace.noTurns"))}</div>`; return; }
     artContent.innerHTML = "";
     for (const t of turns) {
       const div = document.createElement("div");
       div.className = "turnRow";
       // Round-3 shared teams (D-S6/§6): the author tag rides each turn; NULL = legacy row
       // (rendered as "legacy", never a fabricated attribution).
-      div.innerHTML = `<div class="meta">#${t.seq} · ${esc(t.at)} · exit ${t.exitCode} · ${t.inputTokens}→${t.outputTokens} tok · ${esc(t.actingPrincipal ?? "legacy")}</div>` +
+      div.innerHTML = `<div class="meta">#${t.seq} · ${esc(formatDateTime(locale, t.at, { dateStyle: "short", timeStyle: "short", timeZone: "UTC" }))} · exit ${t.exitCode} · ${esc(formatNumber(locale, t.inputTokens))}→${esc(formatNumber(locale, t.outputTokens))} tok · ${esc(t.actingPrincipal ?? "legacy")}</div>` +
         `<div class="txt">${esc((t.finalText || "(empty)").slice(0, 220))}</div>`;
       artContent.appendChild(div);
     }
@@ -1032,17 +1094,17 @@
   loadFilesTab = async function () {
     const tenantId = currentTenantForArtifacts();
     if (!tenantId) {
-      artContent.innerHTML = '<div class="hint">Select or start a session to browse its workspace.</div>';
+      artContent.innerHTML = `<div class="hint">${esc(tr("workspace.selectSessionHint"))}</div>`;
       return;
     }
     const res = await fetch(`/tenants/${tenantId}/files/${cwd}`);
-    if (res.status === 404) { artContent.innerHTML = '<div class="hint">No files yet.</div>'; return; }
+    if (res.status === 404) { artContent.innerHTML = `<div class="hint">${esc(tr("workspace.noFiles"))}</div>`; return; }
     const { entries } = await res.json();
     artContent.innerHTML = "";
     if (cwd) {
       const up = document.createElement("div");
       up.className = "fileRow dir";
-      up.textContent = "↩ ..";
+      up.textContent = tr("workspace.up");
       up.addEventListener("click", () => { cwd = cwd.split("/").slice(0, -1).join("/"); loadFilesTab(); });
       artContent.appendChild(up);
     }
@@ -1082,7 +1144,6 @@
 
   // ── Wave B1/B3: auth state, login/signup UI, user info, admin panel ──
   const authCard = $("authCard");
-  const adminMenu = $("adminMenu");
 
   // Unauthenticated visitors get a locked composer when the deployment demands sign-in,
   // instead of an invite to type that would only end in a 401 error bubble.
@@ -1091,7 +1152,7 @@
     const lock = loginRequiredFlag && !me;
     input.disabled = lock;
     send.disabled = lock;
-    input.placeholder = lock ? "Sign in to chat…" : "Ask the team…";
+    input.placeholder = lock ? tr("workspace.composerLocked") : tr("workspace.composerPlaceholder");
     const newTeamBtn = $("newTeam");
     if (newTeamBtn) newTeamBtn.disabled = lock;
   }
@@ -1102,11 +1163,11 @@
         `<div style="display:flex; align-items:center; gap:8px;">` +
         `<span class="avatar">${esc((me.loginId ?? "?")[0].toUpperCase())}</span>` +
         `<span style="flex:1; overflow:hidden;"><span style="display:block; font-size:.78rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(me.name)}</span>` +
-        `<span style="font-size:.68rem; color:var(--muted);">${esc(me.loginId)}${me.role === "admin" ? " · admin" : ""}</span></span>` +
-        `<button id="profileBtn" class="collapsebtn" title="Account settings" style="font-size:.8rem;">✎</button>` +
-        `<button id="logoutBtn" class="collapsebtn" title="Sign out" style="font-size:.8rem;">⎋</button></div>`;
+        `<span style="font-size:.68rem; color:var(--muted);">${esc(me.loginId)}${me.role === "admin" ? ` · ${esc(tr("atlas.adminMode"))}` : ""}</span></span>` +
+        `<button id="profileBtn" class="collapsebtn" title="${esc(tr("workspace.accountSettings"))}" style="font-size:.8rem;">✎</button>` +
+        `<button id="logoutBtn" class="collapsebtn" title="${esc(tr("common.signOut"))}" style="font-size:.8rem;">⎋</button></div>`;
       $("logoutBtn").addEventListener("click", async () => {
-        if (!confirm("Sign out of co-workspace?")) return;
+        if (!confirm(tr("workspace.signOutConfirm"))) return;
         // Full reset: keeps the signed-out user from seeing the previous account's
         // session list, open conversation, or profile/admin panel state.
         await fetch("/auth/logout", { method: "POST", headers: { "x-requested-with": "co-workspace" } });
@@ -1117,8 +1178,8 @@
       // Sign-in lives on the dedicated /login page (ID/password, signup, Google SSO).
       // The sidebar carries no auth form — just a pointer for signed-out visitors.
       authCard.innerHTML =
-        `<div class="field"><b>Not signed in</b></div>` +
-        `<div class="field"><a href="/login" style="color:var(--accent);">Go to sign in →</a></div>`;
+        `<div class="field"><b>${esc(tr("workspace.notSignedIn"))}</b></div>` +
+        `<div class="field"><a href="/login" style="color:var(--accent);">${esc(tr("workspace.goSignIn"))}</a></div>`;
     }
   }
 
@@ -1131,32 +1192,34 @@
     // skips the check for a null hash). The previous unconditional current-password demand
     // made the remediation path unreachable for exactly the accounts that need it.
     const setPassword = me?.hasPassword === false;
-    const wrap = showModal({ title: `Account — @${me?.loginId ?? ""}`, bodyHtml: `
-      <h3 style="font-size:.85rem; margin: 12px 0 6px;">${setPassword ? "Set password" : "Change password"}</h3>
-      ${setPassword ? "" : `<div class="field"><input id="ac-cur" type="password" placeholder="Current password" autocomplete="off" readonly></div>`}
-      <div class="field"><input id="ac-new" type="password" placeholder="New password (8+)" autocomplete="new-password"></div>
-      <div class="field"><input id="ac-new2" type="password" placeholder="Repeat new password" autocomplete="new-password"></div>
-      <div class="row" style="justify-content:flex-start;"><button id="ac-pw-save">${setPassword ? "Set password" : "Change password"}</button></div>
+    const pwHeading = setPassword ? tr("workspace.setPassword") : tr("workspace.changePassword");
+    const voiceStateText = voiceEnabled ? tr("workspace.voiceEnabled") : tr("workspace.voiceDisabled");
+    const wrap = showModal({ title: tr("workspace.accountTitle", { id: me?.loginId ?? "" }), bodyHtml: `
+      <h3 style="font-size:.85rem; margin: 12px 0 6px;">${esc(pwHeading)}</h3>
+      ${setPassword ? "" : `<div class="field"><input id="ac-cur" type="password" placeholder="${esc(tr("workspace.currentPassword"))}" autocomplete="off" readonly></div>`}
+      <div class="field"><input id="ac-new" type="password" placeholder="${esc(tr("workspace.newPassword"))}" autocomplete="new-password"></div>
+      <div class="field"><input id="ac-new2" type="password" placeholder="${esc(tr("workspace.repeatPassword"))}" autocomplete="new-password"></div>
+      <div class="row" style="justify-content:flex-start;"><button id="ac-pw-save">${esc(pwHeading)}</button></div>
       <div class="formErr" id="ac-pw-err" role="alert"></div>
-      <h3 style="font-size:.85rem; margin: 14px 0 6px;">Voice conversation</h3>
+      <h3 style="font-size:.85rem; margin: 14px 0 6px;">${esc(tr("workspace.voiceConversation"))}</h3>
       <div class="row" style="justify-content:flex-start; gap:8px;">
-        <button id="ac-voice-toggle" class="ghost" style="background:transparent;color:var(--fg);border:1px solid var(--border2);">${voiceEnabled ? "Voice conversation: enabled — shows the voice button in the composer" : "Voice conversation: disabled — no voice controls in the composer"}</button>
-        <select id="ac-voice-lang" class="modelPick" aria-label="Voice language" title="Voice language"></select>
+        <button id="ac-voice-toggle" class="ghost" style="background:transparent;color:var(--fg);border:1px solid var(--border2);">${esc(voiceStateText)}</button>
+        <select id="ac-voice-lang" class="modelPick" aria-label="${esc(tr("workspace.voiceLang"))}" title="${esc(tr("workspace.voiceLang"))}"></select>
       </div>
-      <h3 style="font-size:.85rem; margin: 14px 0 6px;">Change email</h3>
-      <div class="field"><input id="ac-email" type="email" placeholder="New email (a verification key will be sent)" autocomplete="email"></div>
-      <div class="row" style="justify-content:flex-start;"><button id="ac-email-send" class="ghost" style="background:transparent;color:var(--fg);border:1px solid var(--border2);">Send verification</button></div>
-      <div class="field" id="ac-verify-row" style="display:none;"><input id="ac-verify-key" placeholder="Verification key from the mail"></div>
-      <div class="row" style="justify-content:flex-start; display:none;" id="ac-verify-rowbtn"><button id="ac-email-verify">Confirm email</button></div>
+      <h3 style="font-size:.85rem; margin: 14px 0 6px;">${esc(tr("workspace.changeEmail"))}</h3>
+      <div class="field"><input id="ac-email" type="email" placeholder="${esc(tr("workspace.newEmailPlaceholder"))}" autocomplete="email"></div>
+      <div class="row" style="justify-content:flex-start;"><button id="ac-email-send" class="ghost" style="background:transparent;color:var(--fg);border:1px solid var(--border2);">${esc(tr("workspace.sendVerification"))}</button></div>
+      <div class="field" id="ac-verify-row" style="display:none;"><input id="ac-verify-key" placeholder="${esc(tr("workspace.verifyKeyPlaceholder"))}"></div>
+      <div class="row" style="justify-content:flex-start; display:none;" id="ac-verify-rowbtn"><button id="ac-email-verify">${esc(tr("workspace.confirmEmail"))}</button></div>
       <div class="formErr" id="ac-email-err" role="alert"></div>
-      <h3 style="font-size:.85rem; margin: 14px 0 6px;">Sessions</h3>
-      <div id="ac-sessions" class="hint" style="margin:0 0 6px;">loading…</div>
+      <h3 style="font-size:.85rem; margin: 14px 0 6px;">${esc(tr("workspace.sessionsHeading"))}</h3>
+      <div id="ac-sessions" class="hint" style="margin:0 0 6px;">…</div>
       <div class="row" style="justify-content:flex-start; gap:8px;">
-        <button id="ac-sess-others" class="ghost" style="background:transparent;color:var(--fg);border:1px solid var(--border2);">Sign out other sessions</button>
-        <button id="ac-sess-all" style="color:#f85149;background:transparent;border:1px solid var(--border2);">Sign out everywhere</button>
+        <button id="ac-sess-others" class="ghost" style="background:transparent;color:var(--fg);border:1px solid var(--border2);">${esc(tr("workspace.signOutOtherSessions"))}</button>
+        <button id="ac-sess-all" style="color:#f85149;background:transparent;border:1px solid var(--border2);">${esc(tr("workspace.signOutEverywhere"))}</button>
       </div>
       <div class="formErr" id="ac-sess-err" role="alert"></div>
-      <div class="row"><span class="spacer"></span><button id="ac-close" type="button" style="background:transparent;color:var(--muted);border:1px solid var(--border2);">Close</button></div>` });
+      <div class="row"><span class="spacer"></span><button id="ac-close" type="button" style="background:transparent;color:var(--muted);border:1px solid var(--border2);">${esc(tr("common.close"))}</button></div>` });
     const authHeaders = { "content-type": "application/json", "x-requested-with": "co-workspace" };
     wrap.querySelector("#ac-close").addEventListener("click", () => wrap.remove());
     // session-hardening D7: list + revoke the caller's sessions
@@ -1166,21 +1229,21 @@
       try {
         const body = await (await fetch("/auth/sessions", { headers: authHeaders })).json();
         sessList.innerHTML = (body.sessions ?? []).map((x) =>
-          `${x.current ? "<b>this session</b>" : "other session"} — last active ${esc(String(x.lastActive).slice(0, 16).replace("T", " "))} UTC`).join("<br>") || "no sessions";
-      } catch { sessList.textContent = "could not load sessions"; }
+          `${x.current ? `<b>${esc(tr("workspace.thisSession"))}</b>` : esc(tr("workspace.otherSession"))} — ${esc(tr("workspace.lastActive", { time: formatDateTime(locale, x.lastActive, { dateStyle: "short", timeStyle: "short", timeZone: "UTC" }) }))}`).join("<br>") || esc(tr("workspace.noSessions"));
+      } catch { sessList.textContent = tr("workspace.couldNotLoadSessions"); }
     }
     refreshSessions();
     wrap.querySelector("#ac-sess-others").addEventListener("click", async () => {
       const res = await fetch("/auth/sessions/revoke-others", { method: "POST", headers: authHeaders });
       const body = await res.json().catch(() => ({}));
       sessErr.style.color = res.status === 200 ? "#3fb950" : "#f85149";
-      sessErr.textContent = res.status === 200 ? `✔ ${body.message}` : `⚠ ${body.error ?? "revoke failed"}`;
+      sessErr.textContent = res.status === 200 ? `✔ ${body.message}` : `⚠ ${body.error ?? tr("workspace.revokeFailed")}`;
       if (res.status === 200) refreshSessions();
     });
     wrap.querySelector("#ac-sess-all").addEventListener("click", async () => {
       const res = await fetch("/auth/sessions/revoke-all", { method: "POST", headers: authHeaders });
       if (res.status === 200) { wrap.remove(); location.href = "/login"; }
-      else sessErr.textContent = "⚠ revoke-all failed";
+      else sessErr.textContent = `⚠ ${tr("workspace.revokeAllFailed")}`;
     });
     // Autofill guard: password managers fill `readonly` fields never; the field
     // unlocks on focus so the user still types the current password normally.
@@ -1193,9 +1256,7 @@
     const voiceToggle = wrap.querySelector("#ac-voice-toggle");
     if (voiceToggle) {
       const paint = () => {
-        voiceToggle.textContent = voiceEnabled
-          ? "Voice conversation: enabled — shows the voice button in the composer"
-          : "Voice conversation: disabled — no voice controls in the composer";
+        voiceToggle.textContent = voiceEnabled ? tr("workspace.voiceEnabled") : tr("workspace.voiceDisabled");
       };
       paint();
       voiceToggle.addEventListener("click", () => {
@@ -1226,18 +1287,18 @@
       const cur = wrap.querySelector("#ac-cur")?.value ?? "";
       const a = wrap.querySelector("#ac-new").value;
       const b = wrap.querySelector("#ac-new2").value;
-      if (me?.hasPassword !== false && !cur) { err.textContent = "⚠ Current password is required."; return; }
-      if (a.length < 8) { err.textContent = "⚠ New password must be at least 8 characters."; return; }
-      if (a !== b) { err.textContent = "⚠ New passwords do not match."; return; }
+      if (me?.hasPassword !== false && !cur) { err.textContent = tr("workspace.currentPasswordRequired"); return; }
+      if (a.length < 8) { err.textContent = tr("workspace.newPasswordMin"); return; }
+      if (a !== b) { err.textContent = tr("workspace.newPasswordsMismatch"); return; }
       const res = await fetch("/auth/me", { method: "PATCH", headers: authHeaders, body: JSON.stringify({ ...(me?.hasPassword !== false ? { currentPassword: cur } : {}), password: a }) });
       if (res.status === 200) {
         err.textContent = "";
         err.style.color = "#3fb950";
-        err.textContent = "✔ Password changed. Other sessions were signed out.";
+        err.textContent = tr("workspace.passwordChanged");
         me = { ...(me ?? {}), hasPassword: true, passwordSetRequired: false };
       } else {
         const body = await res.json().catch(() => ({}));
-        err.textContent = `⚠ ${body.error ?? `change failed (HTTP ${res.status})`}`;
+        err.textContent = `⚠ ${body.error ?? tr("workspace.changeFailed", { status: res.status })}`;
       }
     });
     wrap.querySelector("#ac-email-send").addEventListener("click", async () => {
@@ -1252,7 +1313,7 @@
         err.textContent = `✔ ${body.message}`;
         err.style.color = "#3fb950";
       } else {
-        err.textContent = `⚠ ${body.error ?? "request failed"}`;
+        err.textContent = `⚠ ${body.error ?? tr("common.requestFailed")}`;
       }
     });
     wrap.querySelector("#ac-email-verify").addEventListener("click", async () => {
@@ -1263,9 +1324,9 @@
       const body = await res.json().catch(() => ({}));
       if (res.status === 200) {
         err.style.color = "#3fb950";
-        err.textContent = "✔ Email updated.";
+        err.textContent = tr("workspace.emailUpdated");
       } else {
-        err.textContent = `⚠ ${body.error ?? "verification failed"}`;
+        err.textContent = `⚠ ${body.error ?? tr("workspace.verificationFailed")}`;
       }
     });
   }
@@ -1279,12 +1340,12 @@
   // session server-side; the rotating session survives, so after the save the app
   // continues signed in as the same user (2026-10-02 rotation-keeps-session design —
   // no drop to the signed-out card).
-  function forcePasswordChange(hint = "Your sign-in used a temporary password. Choose a new one to continue.") {
-    const wrap = showModal({ title: "Set a new password", dismissible: false, bodyHtml: `
-      <div class="hint">${hint}</div>
-      <div class="field"><input id="fc-new" type="password" placeholder="New password (8+)" autocomplete="new-password"></div>
-      <div class="field"><input id="fc-new2" type="password" placeholder="Repeat new password" autocomplete="new-password"></div>
-      <div class="row" style="justify-content:flex-start;"><button id="fc-save">Save and continue</button></div>
+  function forcePasswordChange(hint = tr("workspace.forcePasswordDefaultHint")) {
+    const wrap = showModal({ title: tr("workspace.setNewPasswordTitle"), dismissible: false, bodyHtml: `
+      <div class="hint">${esc(hint)}</div>
+      <div class="field"><input id="fc-new" type="password" placeholder="${esc(tr("workspace.newPassword"))}" autocomplete="new-password"></div>
+      <div class="field"><input id="fc-new2" type="password" placeholder="${esc(tr("workspace.repeatPassword"))}" autocomplete="new-password"></div>
+      <div class="row" style="justify-content:flex-start;"><button id="fc-save">${esc(tr("workspace.saveAndContinue"))}</button></div>
       <div class="formErr" id="fc-err" role="alert"></div>` });
     const err = wrap.querySelector("#fc-err");
     wrap.querySelector("#fc-save").addEventListener("click", async () => {
@@ -1292,28 +1353,23 @@
       err.style.color = "";
       const a = wrap.querySelector("#fc-new").value;
       const b = wrap.querySelector("#fc-new2").value;
-      if (a.length < 8) { err.textContent = "⚠ New password must be at least 8 characters."; return; }
-      if (a !== b) { err.textContent = "⚠ New passwords do not match."; return; }
+      if (a.length < 8) { err.textContent = tr("workspace.newPasswordMin"); return; }
+      if (a !== b) { err.textContent = tr("workspace.newPasswordsMismatch"); return; }
       const res = await fetch("/auth/me", { method: "PATCH", headers: { "content-type": "application/json", "x-requested-with": "co-workspace" }, body: JSON.stringify({ password: a }) });
       const body = await res.json().catch(() => ({}));
       if (res.status === 200) {
         wrap.remove();
         me = { ...(me ?? {}), ...(body.user ?? {}), mustChangePassword: false, hasPassword: true, passwordSetRequired: false };
         renderAuthCard();
-        applyAdminVisibility();
         applyComposerLock();
         loadSessions();
-        bubble("assistant", "✔ password updated — other sessions were signed out");
+        bubble("assistant", tr("workspace.passwordUpdatedBubble"));
       } else {
-        err.textContent = `⚠ ${body.error ?? `change failed (HTTP ${res.status})`}`;
+        err.textContent = `⚠ ${body.error ?? tr("workspace.changeFailed", { status: res.status })}`;
       }
     });
   }
 
-
-  function applyAdminVisibility() {
-    adminMenu.classList.toggle("gws-hidden", me?.role !== "admin");
-  }
 
   // auth state on load
   let googleConfiguredFlag = false;
@@ -1324,9 +1380,8 @@
     const res = await fetch("/auth/me");
     if (res.status === 200) {
       me = (await res.json()).user;
-      applyAdminVisibility();
       if (me.mustChangePassword) forcePasswordChange();
-      else if (me.passwordSetRequired) forcePasswordChange("Your admin account has no password yet. Choose one to unlock admin actions.");
+      else if (me.passwordSetRequired) forcePasswordChange(tr("workspace.forcePasswordAdminHint"));
     }
     await loadMyGroups();
     loadSessions();
@@ -1335,7 +1390,7 @@
   })();
 
   for (const chip of document.querySelectorAll(".chip")) {
-    chip.addEventListener("click", () => openNewTeamModal(chip.dataset.fill));
+    chip.addEventListener("click", () => openNewTeamModal(chip.dataset.fillKey ? tr(chip.dataset.fillKey) : chip.dataset.fill));
   }
 
   // Enter sends, Shift+Enter breaks a line. isComposing guards the IME case: pressing
@@ -1350,7 +1405,7 @@
   const groupToggle = $("groupToggle");
   function applyGroupToggle() {
     const grouping = localStorage.getItem("gw-grouping") ?? "variant";
-    groupToggle.textContent = grouping === "variant" ? "variant ▾" : "recency ▾";
+    groupToggle.textContent = grouping === "variant" ? tr("workspace.groupVariant") : tr("workspace.groupRecency");
     groupToggle.setAttribute("aria-pressed", grouping === "variant" ? "true" : "false");
   }
   groupToggle.addEventListener("click", () => {
@@ -1358,10 +1413,44 @@
     applyGroupToggle();
     loadSessions();
   });
-  applyGroupToggle();
-  applyComposerLock();
+  // ── Locale application (다국어 지원): static markup, dynamic chrome, picker sync. A
+  // language switch re-renders the visible views immediately and persists the choice. ──
+  function applyLocaleNow() {
+    setDocumentLocale(document, locale);
+    applyStaticI18n(document, locale);
+    fillLanguageSelect($("langSel"), locale, document);
+    applyGroupToggle();
+    applyComposerLock();
+    renderAuthCard();
+    if (typeof applyVoiceUi === "function") applyVoiceUi();
+    loadSessions();
+    switchTab(activeTab);
+  }
+  $("langSel").addEventListener("change", () => {
+    locale = normalizeLocale($("langSel").value) ?? "en";
+    writeLocale(localStorage, locale);
+    if (onLocaleApplied) onLocaleApplied();
+    applyLocaleNow();
+  });
+  applyLocaleNow(); // also loads sessions + refreshes the visible tab
   loadModels();
-  loadSessions();
+
+  // ── Team switcher mount (2026-12-19 UI design §"Team switcher"): Cmd/Ctrl-K palette,
+  // pinned-first ordering, status chips, server-backed search, optimistic switch
+  // (selectSession paints the target shell at once; its authorized history fetch fills
+  // the data when it arrives). Pinned teams are a localStorage UI preference.
+  const switcher = mountTeamSwitcher({
+    principal: me?.loginId ?? "anonymous", // per-principal pins — opaque id, never an email
+    tr, // web/i18n.js translator (English default inside the module keeps it standalone)
+    getLocale: () => locale,
+    getTeams: () => myTeams,
+    onSearch: async (q) => {
+      const res = await fetch(`/tenants?mine=1&q=${encodeURIComponent(q)}`);
+      return res.ok ? ((await res.json()).tenants ?? []) : [];
+    },
+    onSelect: (t) => void selectSession(t),
+  });
+  $("switcherBtn").addEventListener("click", () => switcher.open());
 </script>
 </body>
 </html>

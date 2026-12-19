@@ -11,6 +11,19 @@ import { VariableStore } from "./variable-store";
 import { BrokerLimitsClient } from "./broker-limits";
 import type { ScrubSnapshot } from "./variable-scrub";
 
+/** A server-issued turn run (design §"Concurrent creation and stream ownership"): bound to
+ * the tenant and the submitting principal; terminal outcomes retained briefly so repeated
+ * Stop reports the same result. */
+export interface RunRecord {
+  runId: string;
+  tenantId: string;
+  principal: string;
+  state: "queued" | "running" | "completed" | "failed" | "cancelled";
+  cancelRequested: boolean;
+  createdAt: string;
+  finishedAtMs?: number;
+}
+
 export interface GatewayState {
   /** Turn-runtime overlay result (null = no overlay file). */
   turnOverrides: { applied: string[]; warnings: string[] } | null;
@@ -46,6 +59,11 @@ export interface GatewayState {
   scrubSnapshots: Map<string, ScrubSnapshot>;
   /** QA-07: live child processes per tenant, killable via POST /tenants/:id/cancel. */
   activeProcs: Map<string, { kill: (code?: number) => void }>;
+  /** Run-scoped handles (Stage 2 stream-ownership contract): runId → record. */
+  runs: Map<string, RunRecord>;
+  /** Shared-create idempotency records (Stage 2 concurrent-creation contract):
+   * key `${principal}|${op}|${idempotency-key}` → stored response. */
+  idempotency: Map<string, { principal: string; op: string; payloadKey: string; status: number; body: unknown; atMs: number }>;
 }
 
 export function createState(cfg: GatewayConfig = loadConfig()): GatewayState {
@@ -102,5 +120,7 @@ export function createState(cfg: GatewayConfig = loadConfig()): GatewayState {
     chatPending: new Map(),
     scrubSnapshots: new Map(),
     activeProcs: new Map(),
+    runs: new Map(),
+    idempotency: new Map(),
   };
 }

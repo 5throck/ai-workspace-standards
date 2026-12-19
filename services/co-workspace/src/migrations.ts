@@ -253,6 +253,40 @@ export const MIGRATION_STEPS: MigrationStep[] = [
       })();
     },
   },
+  {
+    // users.db v5 is deliberately SKIPPED: registry.db v5 = shared teams and the two stores
+    // share one numbering sequence (see the registry block below), so the next users.db
+    // step starts at v6 to keep "<version N> names the same change on both stores" true.
+    version: 6,
+    // Per-principal entitlement versions (spec docs/designs/2026-12-19-co-workspace-
+    // architecture-and-ui-design.md §"Admin-only access"): the gateway keeps a version per
+    // principal that changes on every admin-role grant or revocation, every entitlement
+    // (group membership) change and logout. Sessions record the version they were issued
+    // under; admin surfaces compare on every request and stream and fail closed on a
+    // mismatch. One-way and additive: pre-v6 sessions carry NULL and fail the admin check
+    // once (re-login) — fail-closed by design.
+    name: "per-principal entitlement versions: sessions.entitlement_version + entitlement_versions table",
+    up(db: Database): void {
+      // Self-sufficient step: a database handed to the runner directly (backup tooling,
+      // tests) may not have gone through the constructor's base-table block first.
+      db.exec(`CREATE TABLE IF NOT EXISTS sessions (
+        token_hash TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      );`);
+      try {
+        db.exec("ALTER TABLE sessions ADD COLUMN entitlement_version INTEGER");
+      } catch (err) {
+        // Only "already applied" is benign (the v3/registry-v5 pattern); anything else is a
+        // real schema problem and must stop the migration.
+        if (!(err instanceof Error && err.message.includes("duplicate column name"))) throw err;
+      }
+      db.exec(`CREATE TABLE IF NOT EXISTS entitlement_versions (
+        principal TEXT PRIMARY KEY,
+        version   INTEGER NOT NULL
+      );`);
+    },
+  },
 ];
 
 export const MIGRATION_HEAD = MIGRATION_STEPS[MIGRATION_STEPS.length - 1].version;
@@ -265,7 +299,8 @@ export class MigrationDowngradeError extends Error {}
 // PRAGMA user_version) but through the same runner and the same step numbering
 // sequence, so "v5 = shared teams" names the same change on both stores. There
 // is no users.db v5 step: round 3 needs no users.db change (groups/enrollments
-// already exist), so MIGRATION_HEAD stays 4.
+// already exist). The UI design's users.db v6 (entitlement versions) is the only later
+// users.db step; this section's registry head is independent.
 
 /** Refusal signal for the registry v5 pre-check: the design (§4) mandates REFUSAL, not
  * dedupe — two rows sharing a registry key make findByKey first-row-wins, i.e. team
