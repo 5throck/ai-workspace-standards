@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "scope": "project",
+  "subject": "{{projectName}}",
+  "jurisdictions": ["KR"],
+  "risk_tier": "low",
+  "risk_triggers": [],
+  "updated_at": "{{date}}",
+  "legal_domains": {
+    "labor_law": { "status": "open", "owner": "" },
+    "privacy": { "status": "open", "owner": "" },
+    "ai_basic_act": { "status": "open", "owner": "" },
+    "ip_unfair_competition": { "status": "open", "owner": "" },
+    "network_financial": { "status": "open", "owner": "" },
+    "fair_trade_labeling": { "status": "open", "owner": "" },
+    "industry_specific": { "status": "open", "owner": "" }
+  },
+  "it_audit_controls": {
+    "data_governance": { "status": "open", "owner": "" },
+    "audit_logging_traceability": { "status": "open", "owner": "" },
+    "access_control_hitl": { "status": "open", "owner": "" },
+    "model_reliability_validation": { "status": "open", "owner": "" }
+  },
+  "legal_review": { "required": false },
+  "notes": "Project-level AI governance & IT audit assessment. Resolve every row to reviewed (with evidence) or not_applicable (with rationale) before beta-to-stable promotion or production AI deployment. This record is a review, not legal advice."
+}

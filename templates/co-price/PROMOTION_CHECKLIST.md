@@ -26,6 +26,7 @@
 | 8 | **Minimum beta duration** | Pending | 3 months in beta status (beta since 2026-08-25). |
 | 9 | **Zero unresolved bugs** | Pending | 0 open bug reports at promotion time. |
 | 10 | **User feedback** | Pending | Positive feedback from beta users; no critical complaints. |
+| 11 | **AI governance & IT audit readiness (R13)** | Pending | `docs/ai-governance/assessment.json` resolves all 7 legal domains + 4 IT-audit controls; R13 PASS in the recorded readiness report. |
 
 ## Domain-Specific Validation
 

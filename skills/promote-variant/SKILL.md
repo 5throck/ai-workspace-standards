@@ -6,9 +6,9 @@ description: >
 status: active
 scope: common
 l2_propagate: false
-version: 1.6.0
+version: 1.7.0
 owner: pm
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-19
 relates_to:
   - skill: create-variant
     type: follows
@@ -206,6 +206,14 @@ bun scripts/validate-variant-readiness.ts --variant co-<name> --deep --require-r
   `docs/designs/2026-12-09-adr-implementation-readiness-gate-design.md`; ADR-0117;
   convention in `docs/adr/README.md`). Templates promoted before 2026-12-09 soak at WARN
   and are not failed retroactively.
+- **R13 `ai-governance-audit`** (design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`; ADR-0099 Amendment 2):
+  `templates/co-<name>/docs/ai-governance/assessment.json` must exist and validate against the schema SSOT
+  (`docs/ai-governance/assessment.schema.json`): all seven legal/regulatory domains and four IT-audit
+  controls resolved (`reviewed` with evidence or `not_applicable` with rationale; template runtime/data
+  obligations `delegated_to_project`), high-risk triggers carry human/counsel `legal_review` by opaque
+  reference, no `open` rows, and `PROMOTION_CHECKLIST.md` carries the AI Governance & IT Audit row.
+  R13 FAILs a stable transition on/after the implementation amendment date; pre-date stable templates
+  soak as WARN. `--require-ready` applies R13 to the beta promotion intent.
 - Commit the report in the same change that flips `variant.json` to `stable`
   (`lifecycle.statusSince` = the promotion date). `validate-templates` RDG-01 fails a
   stable variant whose report has a FAIL, whose report predates the transition, or whose
@@ -267,7 +275,7 @@ bun run agent:verify
 - [ ] co-<name> added to all 6 index READMEs — root `README.md` / `README_ko.md` / `README_es.md` / `README_ja.md` (tree + variant table) and `templates/README.md` / `templates/README_ko.md` (enforced by WS-12)
 - [ ] `bun scripts/new-project.ts` correctly lists co-<name> in `--help` output (auto-detected from `templates/`)
 - [ ] `templates/co-<name>/variant.json` status is `beta` with correct lifecycle dates
-- [ ] Stable promotion: `bun scripts/validate-variant-readiness.ts --variant co-<name> --deep --require-ready --record` is PASS (including R12 adr-implementation), and `docs/lifecycle/readiness/co-<name>.json` is committed with the `status: stable` flip (RDG-01 gate)
+- [ ] Stable promotion: `bun scripts/validate-variant-readiness.ts --variant co-<name> --deep --require-ready --record` is PASS (including R12 adr-implementation and R13 ai-governance-audit), and `docs/lifecycle/readiness/co-<name>.json` is committed with the `status: stable` flip (RDG-01 gate)
 - [ ] `Projects/<variant-name>/variant.json` has `phaseAComplete: true`
 - [ ] `tag-template.ts` run and tag published
 - [ ] Workspace AGENTS.md updated (if needed)

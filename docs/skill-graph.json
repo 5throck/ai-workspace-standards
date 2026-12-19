@@ -9686,8 +9686,8 @@
       "name": "promote-variant",
       "scope": "root",
       "capability": "promote-variant",
-      "content_hash": "b18cedfc6d16b8ef",
-      "version": "1.6.0",
+      "content_hash": "c848727264bbf624",
+      "version": "1.7.0",
       "mirrors": [
         "skills/promote-variant/SKILL.md",
         ".claude/skills/promote-variant/SKILL.md",

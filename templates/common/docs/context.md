@@ -438,6 +438,14 @@ Key rules:
 5. **PR required** — all changes via `/sync`; never direct push to main.
 6. **LF line endings** — all text files use LF; `.gitattributes` defines the checkout policy and `bun scripts/audit.ts` detects violations.
 
+### AI Governance & Audit-by-Design
+
+Any AI-capable design screens legal/regulatory obligations and IT-audit controls at design time and records evidence in `docs/ai-governance/assessment.json` against the schema SSOT (`docs/ai-governance/assessment.schema.json`). The normative standard is `docs/standards/ai-governance-and-audit-standard.md`.
+
+- **Legal/regulatory domains**: labor law, personal information law, AI Basic Act (effective 2026-01-22), intellectual property/unfair competition, network/financial regulation, fair trade/labeling/advertising, industry-specific law — each `reviewed` with evidence or `not_applicable` with rationale.
+- **IT-audit controls by design**: data governance (lineage, bias assessment, de-identification, retention); audit logging/traceability (prompt/input, model version, output, agent access, tamper-evident storage); least-privilege access/API keys and human-in-the-loop for critical actions; model reliability (hallucination controls, drift monitoring, red-teaming, AI impact assessment, risk-management plan).
+- **Rules**: derive `risk_tier` from schema triggers; high-tier triggers require human/counsel legal review recorded by opaque reference; `open` rows never satisfy a gate; agents never provide legal advice. beta→stable promotion requires readiness criterion R13; periodic audit is `bun scripts/ai-governance-audit.ts`.
+
 ### Package Policy
 
 Prefer OSI-approved licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC.
@@ -724,4 +732,4 @@ See the workspace governance documentation (Governance Enforcement Layers) and A
 
 ---
 
-*context.md version: 2.33*
+*context.md version: 2.34*

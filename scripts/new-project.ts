@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.48.0
+// @version 1.49.0
+// v1.49.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): §5.2b seeds docs/ai-governance/assessment.json from templates/common/docs/ai-governance/assessment.template.json (subject=project name, scope=project) and removes the raw template copy (TEMPLATE_ONLY).
 // v1.48.0: preserve Trail MCP registration after variant overlay, per selected platform.
 // v1.47.0 (2026-11-21, spec docs/designs/2026-11-21-new-project-remote-collision-guard-design.md,
 //          T-20261121-004): remote-collision guard — the 2026-11-20 co-work incident shape
@@ -315,6 +316,7 @@ import { exclusionForName } from "./lib/fleet.ts";
 import { checkRemoteCollision } from "./lib/remote-collision.ts";
 import { mergePackageJson } from "./lib/package-merge.ts";
 import { resolveProvenanceVersion } from "./helpers/template-version.ts";
+import { renderAssessmentSeed } from "./lib/ai-governance.ts";
 import {
   NEW_PROJECT_COPY_SKIP_ENTRIES,
   NEW_PROJECT_WORKSPACE_ONLY_FILES,
@@ -1254,6 +1256,14 @@ for (const srcFile of walkFiles(templatesDir)) {
     console.log(`  ⏭️  Skipped variant overlay (registry reconcile seeds from common): ${relPath}`);
     continue;
   }
+  // AI governance: templates/<variant>/docs/ai-governance/assessment.json is the
+  // TEMPLATE's promotion-gate evidence (scope: template). It is never delivered to a
+  // project; new-project §5.2b seeds the project-scope assessment from the common
+  // template instead (design docs/designs/2026-12-19-ai-governance-and-audit-design.md).
+  if (relPath === "docs/ai-governance/assessment.json") {
+    console.log(`  ⏭️  Skipped variant overlay (template assessment; project seed runs separately): ${relPath}`);
+    continue;
+  }
   // v1.35.0 (T-20261009-002): a variant package.json MERGES over the §2.5c-generated
   // one (scalar keys variant-wins, object keys merge per-key) instead of clobbering
   // it — the generated file carries the Tier 2 scripts (audit/dev-sync/sync-md) a
@@ -1717,6 +1727,31 @@ if (existsSync(substitutePlaceholders)) {
       "  ⚠️  docs/project.template.md not found in the template source — docs/project.md was NOT rendered (old template version?)",
     );
   }
+}
+
+// ── 5.2b. Seed docs/ai-governance/assessment.json (add-if-missing render) ─────
+// Design docs/designs/2026-12-19-ai-governance-and-audit-design.md: the common seed
+// template is rendered into the project-owned assessment; the raw template copy is
+// removed (TEMPLATE_ONLY in upgrade-policy, also NEW_PROJECT_CLEANUP_FILES).
+{
+  const assessmentTemplatePath = join(commonDir, "docs", "ai-governance", "assessment.template.json");
+  const deliveredTemplateCopy = join(projectDir, "docs", "ai-governance", "assessment.template.json");
+  const assessmentOutPath = join(projectDir, "docs", "ai-governance", "assessment.json");
+  if (existsSync(assessmentTemplatePath) && !existsSync(assessmentOutPath)) {
+    try {
+      mkdirSync(dirname(assessmentOutPath), { recursive: true });
+      const seeded = renderAssessmentSeed(readFileSync(assessmentTemplatePath, "utf8"), {
+        subject: basename(projectName),
+        scope: "project",
+      });
+      writeFileSync(assessmentOutPath, seeded, "utf-8");
+      console.log("  ✅ docs/ai-governance/assessment.json seeded from the AI governance template");
+    } catch (err) {
+      console.error(`❌ Failed to seed docs/ai-governance/assessment.json: ${(err as Error).message}`);
+      if (import.meta.main) process.exit(1);
+    }
+  }
+  if (existsSync(deliveredTemplateCopy)) rmSync(deliveredTemplateCopy);
 }
 
 // ── 5.5b. Update lifecycle.statusSince in variant.json ────────────────────────
