@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="app.title">Skill Graph Dashboard</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="shell-header">
+  <div class="brand">
+    <h1 data-i18n="app.title">Skill Graph Dashboard</h1>
+    <p class="muted" data-i18n="app.subtitle">Local, read-only, snapshot-pinned explorer for the workspace fleet.</p>
+  </div>
+  <div class="snapshot-bar">
+    <span id="snapshot-badge" class="badge" title="Pinned snapshot id" data-i18n="badge.snapshot.loading" data-i18n-attr="title:badge.snapshot.title">snapshot: loading…</span>
+    <span id="freshness-badge" class="badge" title="Fleet metrics freshness" data-i18n="badge.freshness.loading" data-i18n-attr="title:badge.freshness.title">freshness: …</span>
+    <span id="projection-badge" class="badge" title="Observed project evidence source" data-i18n="badge.projection.loading" data-i18n-attr="title:badge.projection.title">projections: …</span>
+    <button id="refresh-btn" type="button" data-i18n="btn.refresh">Refresh snapshot</button>
+    <label class="lang-picker"><span data-i18n="lang.label">Language</span>
+      <select id="lang-select" aria-label="Language" data-i18n-attr="aria-label:lang.label">
+        <option value="en" data-i18n="lang.en">English</option>
+        <option value="ko" data-i18n="lang.ko">한국어</option>
+      </select>
+    </label>
+  </div>
+</header>
+<nav aria-label="Dashboard view" class="tabs" data-i18n-attr="aria-label:nav.label">
+  <button data-tab="explore" aria-pressed="true" data-i18n="tab.explore">Explore</button>
+  <button data-tab="compare" aria-pressed="false" data-i18n="tab.compare">Compare</button>
+  <button data-tab="history" aria-pressed="false" data-i18n="tab.history">History</button>
+</nav>
+<p id="snapshot-notice" class="notice" role="status" hidden></p>
+
+<main>
+  <section id="view-explore" aria-label="Explore" data-i18n-attr="aria-label:explore.aria">
+    <div class="explore-layout">
+      <div class="panel graph-panel">
+        <div class="controls-bar">
+          <div class="control-group" id="overview-mode-group" role="group" aria-label="Overview mode" data-i18n-attr="aria-label:overviewMode.group">
+            <button data-overview-mode="structure" aria-pressed="true" data-i18n="overviewMode.structure">Structure</button>
+            <button data-overview-mode="hub" aria-pressed="false" data-i18n="overviewMode.hub">Hub support</button>
+          </div>
+          <div class="control-group" id="graph-view-group" role="group" aria-label="Graph rendering" data-i18n-attr="aria-label:graphView.group">
+            <button data-graph-view="3d" aria-pressed="true" data-i18n="graphView.3d">3D sphere</button>
+            <button data-graph-view="2d" aria-pressed="false" data-i18n="graphView.2d">2D graph</button>
+            <button data-graph-view="table" aria-pressed="false" data-i18n="graphView.table">Table</button>
+          </div>
+          <div id="project-filter-bar" class="control-group" hidden>
+            <label><span data-i18n="filter.relation">Relationship</span>
+              <select id="relation-filter"><option value="all" data-i18n="filter.relation.all">All types</option></select>
+            </label>
+            <label><span data-i18n="filter.direction">Direction</span>
+              <select id="direction-filter">
+                <option value="all" data-i18n="filter.direction.all">All directions</option>
+                <option value="out" data-i18n="filter.direction.out">Outgoing from selection</option>
+                <option value="in" data-i18n="filter.direction.in">Incoming to selection</option>
+              </select>
+            </label>
+            <label><span data-i18n="filter.evidence">Evidence</span>
+              <select id="evidence-filter">
+                <option value="all" data-i18n="filter.evidence.all">Declared + observed</option>
+                <option value="declared" data-i18n="filter.evidence.declared">Registry-declared</option>
+                <option value="observed" data-i18n="filter.evidence.observed">Versioned (observed)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div id="project-banner" class="project-banner" hidden>
+          <button id="project-back" type="button" data-i18n="btn.overview">← Overview</button>
+          <small id="project-crumb" class="muted"></small>
+        </div>
+        <div id="canvas-stage" class="canvas-stage">
+          <span id="graph-tip" class="graph-tip" hidden></span>
+          <canvas id="sphere" tabindex="0" aria-label="Hub and project sphere. Drag to orbit. Arrow keys orbit, plus and minus zoom, zero resets, space pauses rotation, escape clears selection. Use the region list for keyboard selection." data-i18n-attr="aria-label:canvas.aria"></canvas>
+          <canvas id="sphere-gl" hidden aria-hidden="true" tabindex="-1"></canvas>
+          <canvas id="sphere-labels" hidden aria-hidden="true" tabindex="-1"></canvas>
+          <div class="legend" id="graph-legend"></div>
+        </div>
+        <div id="svg-stage" class="svg-stage" hidden></div>
+        <div id="table-stage" class="table-stage" hidden></div>
+      </div>
+      <aside class="panel evidence-panel" id="evidence" aria-label="Selected item evidence" aria-live="polite" tabindex="0" data-i18n-attr="aria-label:evidence.aria"></aside>
+    </div>
+    <div class="panel list-panel">
+      <h2 id="list-title" data-i18n="list.title.regions">Regions</h2>
+      <p class="muted" id="list-caption" data-i18n="list.caption.regions">Select a hub or project to inspect its evidence. Every graph interaction has a list equivalent here.</p>
+      <div class="connections" id="node-list"></div>
+    </div>
+  </section>
+
+  <section id="view-compare" aria-label="Compare" data-i18n-attr="aria-label:compare.aria" hidden>
+    <div class="panel pad">
+      <h2 data-i18n="compare.title">Capability coverage</h2>
+      <p class="muted" data-i18n="compare.desc">Project × capability matrix with declared, observed and version-comparison evidence. Unknown comparisons are labeled, never mocked.</p>
+      <div class="controls-bar">
+        <label><span data-i18n="compare.type">Type</span>
+          <select id="compare-type">
+            <option value="" data-i18n="compare.type.all">All types</option>
+            <option value="skill" data-i18n="compare.type.skill">Skills</option>
+            <option value="agent" data-i18n="compare.type.agent">Agents</option>
+          </select>
+        </label>
+        <label><span data-i18n="compare.search">Search</span> <input id="compare-q" type="search" placeholder="capability substring" maxlength="200" data-i18n-attr="placeholder:compare.search.placeholder"></label>
+        <label><span data-i18n="compare.projects">Projects</span> <input id="compare-projects" type="text" placeholder="comma-separated scopes (default: all)" maxlength="200" data-i18n-attr="placeholder:compare.projects.placeholder"></label>
+        <button id="compare-apply" type="button" data-i18n="btn.apply">Apply</button>
+        <span id="compare-paging" class="muted"></span>
+        <button id="compare-prev" type="button" data-i18n="btn.prev">‹ Prev</button>
+        <button id="compare-next" type="button" data-i18n="btn.next">Next ›</button>
+      </div>
+      <div class="tablewrap"><table id="compare-table"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="view-history" aria-label="History" data-i18n-attr="aria-label:history.aria" hidden>
+    <div class="panel pad">
+      <h2 data-i18n="history.title">Fleet history</h2>
+      <p id="history-unavailable" class="notice" role="status" hidden></p>
+      <h3 data-i18n="history.trend.title">Reported project totals per dated snapshot</h3>
+      <div class="trend" id="trend" role="img" aria-label="Bar chart of total reported project nodes per dated fleet snapshot" data-i18n-attr="aria-label:history.trend.aria"></div>
+      <div class="tablewrap"><table id="trend-table"><thead></thead><tbody></tbody></table></div>
+      <h3 data-i18n="history.gaps.title">Snapshot gaps</h3>
+      <ul id="gap-list" class="muted"></ul>
+      <h3 data-i18n="history.changes.title">Changes</h3>
+      <div class="controls-bar">
+        <label><span data-i18n="changes.from">From</span> <input id="changes-from" type="date"></label>
+        <label><span data-i18n="changes.to">To</span> <input id="changes-to" type="date"></label>
+        <label><span data-i18n="changes.level">Level</span>
+          <select id="changes-level">
+            <option value="aggregate" data-i18n="changes.level.aggregate">Aggregate (fleet snapshots)</option>
+            <option value="nodes" data-i18n="changes.level.nodes">Node-level (root-backfill timeline)</option>
+          </select>
+        </label>
+        <button id="changes-apply" type="button" data-i18n="btn.showChanges">Show changes</button>
+      </div>
+      <div id="changes-result" aria-live="polite"></div>
+      <h3 data-i18n="history.tickets.title">Runner tickets</h3>
+      <div class="tablewrap"><table id="ticket-table"><thead><tr><th data-i18n="ticket.col.ticket">Ticket</th><th data-i18n="ticket.col.status">Status</th><th data-i18n="ticket.col.priority">Priority</th><th data-i18n="ticket.col.source">Source</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<footer class="shell-footer muted" data-i18n="footer.text">
+  Read-only local service · binds loopback only · snapshot-pinned APIs · no telemetry.
+  Deep links carry scope, snapshot and selection.
+</footer>
+<script src="/ui-utils.js" defer></script>
+<script src="/i18n.js" defer></script>
+<script src="/app.js" defer></script>
+</body>
+</html>

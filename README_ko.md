@@ -1,5 +1,5 @@
 ---
-translated_from_hash: 277eea914856ce6acb279d7319b4909fd2b998a9fd7a9dcacc0898672f35cbd0
+translated_from_hash: a726b0f93b81193ae7ec34a50b13e1f8afcfad800f25286e5873fcdecd8d5b57
 sync_version: 4
 lang: ko
 lang_reason: source-material
@@ -430,10 +430,18 @@ AI 입문자 및 Claude Desktop App 사용자(macOS, Windows, Linux)를 위한 �
 
 ---
 
+## 프로젝트 사용 통계 공유
+
+이 템플릿으로 만든 프로젝트의 주간 사용 통계를 원하는 사용자가 공유할 수 있도록 지원할 예정입니다. 각자 복제한 저장소에서 만든 프로젝트도 참여할 수 있습니다. 집계한 통계는 템플릿, 스킬, 에이전트를 개선하는 데 쓰입니다.
+
+수집과 전송은 기본으로 꺼져 있으며, 참여자는 공유하기 전에 로컬 요약을 미리 볼 수 있습니다. 공유 보고서에는 스킬과 에이전트 사용 횟수, 완료와 재시도 횟수, 측정한 소요 시간이나 토큰 사용량의 합계를 담을 수 있습니다. 프롬프트, 소스 코드, 파일 경로, Git 원격 저장소 URL은 수집 대상에서 제외됩니다.
+
+---
+
 ## 라이선스 (License)
 
 AGPL-3.0 - [LICENSE](LICENSE) 파일 참조
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-09*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-19*

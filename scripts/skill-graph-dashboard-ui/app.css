@@ -1,0 +1,542 @@
+/* Skill Graph Dashboard — production UI styles.
+   Dark theme aligned with the interaction reference (tests/skill-graph-dashboard-demo.html);
+   WCAG 2.1 AA targets: visible focus, contrast, relative units, narrow reflow. */
+
+:root {
+  color-scheme: dark;
+  --bg: #10141e;
+  --panel: #181f2e;
+  --panel-2: #202a3d;
+  --border: #313a4d;
+  --text: #f1f4fc;
+  --muted: #b1bdd4;
+  --blue: #91b6ff;
+  --green: #71e8c2;
+  --amber: #ffbd86;
+  --focus: #4de3a2;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  font-size: 100%;
+}
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at top, #202f4c 0, transparent 58%), var(--bg);
+  color: var(--text);
+  font:
+    15px / 1.5 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 1400px;
+  margin: auto;
+  padding: 16px 4vw 32px;
+}
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(22px, 3vw, 36px);
+  letter-spacing: -0.03em;
+}
+h2 {
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+h3 {
+  font-size: 15px;
+  margin: 18px 0 6px;
+}
+.muted {
+  color: var(--muted);
+}
+small {
+  color: var(--muted);
+}
+
+.shell-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 16px;
+  flex-wrap: wrap;
+  max-width: 1400px;
+  margin: auto;
+  padding: 24px 4vw 0;
+}
+.snapshot-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.badge {
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.badge[data-status="fresh"] {
+  color: var(--green);
+}
+.badge[data-status="warn"] {
+  color: var(--amber);
+}
+.badge[data-status="fail"],
+.badge[data-status="stale-carried-forward"],
+.badge[data-status="missing"],
+.badge[data-status="unconfigured"] {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  max-width: 1400px;
+  margin: 16px auto 0;
+  padding: 0 4vw;
+}
+.tabs button,
+.controls-bar button,
+.connections button,
+.legend button,
+button {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+button[aria-pressed="true"] {
+  color: #0a1928;
+  background: var(--blue);
+  border-color: var(--blue);
+  font-weight: 650;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+canvas:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.notice {
+  border: 1px solid var(--amber);
+  background: #2b2317;
+  color: var(--amber);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 10px 4vw 0;
+  max-width: 1400px;
+}
+.notice.info {
+  border-color: var(--border);
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.controls-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 12px 0;
+}
+.control-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+}
+select,
+input {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font: inherit;
+}
+
+.explore-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 32%);
+  gap: 16px;
+  align-items: start;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.pad {
+  padding: 16px;
+}
+.list-panel {
+  margin-top: 16px;
+  padding: 14px 16px;
+}
+.connections {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.connections button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.canvas-stage {
+  position: relative;
+  background: radial-gradient(ellipse at 50% 47%, #18283e, #0d141f 74%);
+}
+.canvas-stage canvas {
+  display: block;
+  width: 100%;
+  height: clamp(340px, 55vh, 560px);
+  touch-action: none;
+  cursor: grab;
+}
+.canvas-stage canvas:active {
+  cursor: grabbing;
+}
+/* WebGL baseline (design Phase 4): the WebGL canvas and the 2D label overlay
+   stack over the 2D canvas, which stays in flow for sizing and input. */
+.canvas-stage canvas[hidden] {
+  display: none;
+}
+#sphere-gl,
+#sphere-labels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 10px 14px;
+  background: #141a27;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+.legend button {
+  min-width: 40px;
+  padding: 4px 8px;
+}
+.dot-hub {
+  color: var(--green);
+}
+.dot-fleet {
+  color: var(--blue);
+}
+.dot-base {
+  color: var(--muted);
+}
+.graph-tip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 9px;
+  background: #151e2e;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  pointer-events: none;
+  max-width: 320px;
+}
+.project-banner {
+  padding: 12px 14px 0;
+}
+.project-banner button {
+  margin-right: 8px;
+}
+
+.svg-stage {
+  padding: 8px;
+  background: radial-gradient(ellipse at 50% 40%, #18283e, #0d141f 74%);
+}
+.stage-caption {
+  padding: 8px 12px 0;
+}
+.svg-stage svg {
+  width: 100%;
+  height: clamp(300px, 48vh, 500px);
+  display: block;
+}
+.svg-stage svg:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.svg-stage g[data-node] {
+  cursor: pointer;
+}
+.svg-stage g[data-node]:focus-visible rect,
+.svg-stage g[data-node]:focus-visible circle {
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+
+.table-stage,
+.tablewrap {
+  overflow: auto;
+  padding: 6px;
+  max-height: 560px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+td,
+th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+th {
+  color: var(--muted);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+tbody th {
+  background: transparent;
+  position: static;
+}
+td.wrap,
+th.wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* Column-sum overflow shrinks wrappable cells to min-content — which with
+   overflow-wrap:anywhere is a single character per line ("Capability" crushed
+   vertically next to "Type" in the Compare matrix). min-width keeps them
+   readable; the wrapper still scrolls horizontally. */
+td.wrap,
+th.wrap {
+  min-width: 220px;
+}
+#compare-table thead th:first-child,
+#compare-table tbody th[scope="row"] {
+  min-width: 240px;
+}
+
+.evidence-panel {
+  padding: 16px;
+  min-height: 320px;
+}
+.evidence-panel h2 {
+  overflow-wrap: anywhere;
+}
+.section {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+.section h3 {
+  margin-top: 0;
+}
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+}
+.kv dt {
+  color: var(--muted);
+}
+.kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.unavailable {
+  color: var(--amber);
+}
+.rel-group {
+  border-top: 1px solid var(--border);
+}
+.rel-group:first-of-type {
+  border-top: 0;
+}
+.rel-group summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 2px;
+  cursor: pointer;
+  color: var(--text);
+  list-style: none;
+}
+.rel-group summary::-webkit-details-marker {
+  display: none;
+}
+.rel-group summary::before {
+  content: "▸";
+  color: var(--muted);
+}
+.rel-group[open] summary::before {
+  content: "▾";
+}
+.rel-group summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.rel-type {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rel-count {
+  color: var(--muted);
+  font-size: 12px;
+}
+.rel-line {
+  padding: 3px 0 3px 20px;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.rel-more {
+  padding: 2px 0 6px 20px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.pill {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 1px 9px;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 2px 4px 2px 0;
+}
+.pill.ok {
+  color: var(--green);
+}
+.pill.warn {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+
+.trend {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  height: 160px;
+  margin: 14px 0;
+  overflow-x: auto;
+}
+.column {
+  flex: 0 0 52px;
+  display: grid;
+  height: 100%;
+  grid-template-rows: 1fr auto;
+  align-items: end;
+  gap: 6px;
+  text-align: center;
+}
+.measure {
+  padding: 3px;
+  background: #39578a;
+  border-radius: 5px 5px 0 0;
+  min-height: 24px;
+  font-size: 12px;
+}
+
+.changes-block table {
+  margin-top: 8px;
+}
+ul#gap-list {
+  padding-left: 18px;
+}
+
+.shell-footer {
+  max-width: 1400px;
+  margin: auto;
+  padding: 8px 4vw 28px;
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .explore-layout {
+    grid-template-columns: 1fr;
+  }
+  .evidence-panel {
+    min-height: 0;
+  }
+}
+@media (min-width: 901px) {
+  /* The evidence panel must not stretch the page: long selection evidence
+     (co-architect lists 30+ typed relations) grew it past 2× the viewport.
+     Cap it to the viewport, give it its own scrollbar, and keep it pinned
+     next to the graph while the page scrolls. */
+  .explore-layout .evidence-panel {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .explore-layout .evidence-panel::-webkit-scrollbar {
+    width: 8px;
+  }
+  .explore-layout .evidence-panel::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 4px;
+  }
+}
+@media (max-width: 720px) {
+  main {
+    padding: 10px 3vw 24px;
+  }
+  .shell-header {
+    padding: 16px 3vw 0;
+  }
+  .canvas-stage canvas {
+    height: 320px;
+  }
+  .connections {
+    grid-template-columns: 1fr;
+  }
+  .controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .controls-bar label {
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
