@@ -415,3 +415,22 @@ export function formatVariableSource(source) {
   if (source === "personal") return "Personal";
   return source == null ? "" : String(source);
 }
+
+/** Shared-files warning mirror of the server's PERSONAL_VARIABLES_WARNING (routes/variables.ts). */
+export const VARIABLE_PERSONAL_WARNING =
+  "Personal variables apply only to your own turns. The agent can write their values into shared project files that other team members can see.";
+
+/** True when any listed row (or shadowed layer) is personal scope. */
+export function hasPersonalVariableRows(rows) {
+  if (!Array.isArray(rows)) return false;
+  return rows.some((row) => {
+    if (!row || typeof row !== "object") return false;
+    if (row.source === "personal" || row.scope === "personal") return true;
+    return Array.isArray(row.overrides) && row.overrides.some((ov) => ov && ov.scope === "personal");
+  });
+}
+
+/** Warning text to show when personal rows/source are visible, or "" when none are. */
+export function personalVariablesWarning(rows) {
+  return hasPersonalVariableRows(rows) ? VARIABLE_PERSONAL_WARNING : "";
+}

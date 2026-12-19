@@ -566,9 +566,16 @@ admin action or credential change.
   and replaces KCV rows. Verify the ring before purging: rows under a version whose KCV
   fails are destroyed even though a corrected ring could have recovered them; after an
   install-mismatch purge the managed provider-key row is gone, so re-enter the key.
-  Personal scope (stage 7) and volume-mode secret injection (pending broker scrub access
-  and owner confirmation) are later stages; the Team settings Variables tab is active
-  (stage 5B, §6.8).
+  Stage 7 adds personal scope: each signed-in principal manages their own rows through
+  session-only `/me/variables*` endpoints (self-only; admins manage only their own there),
+  precedence platform → team → personal with personal applied only for the turn's
+  `actingPrincipal`, and secrets still Docker-only (`409 secrets_require_docker` under
+  process isolation). Personal variables apply only to your turns, and the agent can write
+  their values into shared project files that other team members can see — the UI shows
+  an accessible warning banner when personal rows/source are displayed. User deletion
+  purges personal rows/history (`variable.purge` target `personal:<principal>`).
+  Volume-mode secret injection (pending broker scrub access and owner confirmation)
+  remains a later stage; the Team settings Variables tab is active (stage 5B, §6.8).
 
 ### 6.7 Variables API (stage 3+)
 
@@ -583,6 +590,10 @@ settings Variables tab are active (stage 5A backend + stage 5B UI, §6.8); KEK r
 (`POST /admin/variables/purge-sealed`) are active (stage 6, §6.6), together with the
 optional one-shot provider/attach key migrations into reserved managed secrets
 (`CO_WORKSPACE_LLM_API_KEY`, `CO_WORKSPACE_ATTACH_LLM_API_KEY`) documented in §6.6/§6.1.
+Personal scope (`/me/variables*`) is active (stage 7): the effective list for a turn is
+platform → team → personal, with the personal layer resolved only for the turn's
+`actingPrincipal` (absent/anonymous/`none` gets none; admin-bypass turns apply only the
+admin's own rows; bearer keys apply their label principal's rows if any).
 
 All routes require a browser session — bearer and attach API keys alone are refused
 (`401 session_required`). With the flag `off`, every variables route answers
@@ -592,7 +603,7 @@ regardless of `CO_WORKSPACE_CSRF_REQUIRED` (`403` otherwise). Per-principal limi
 
 | Endpoint | Rule |
 |---|---|
-| `GET /tenants/:id/variables` | Session + `requireTenantAccess`; effective list with source/override metadata. Plain values are revealed to the personal owner, live shared-team members, and administrators on shared/attach teams; administrators reaching a personal team only through the admin bypass get metadata only. Secrets never carry a value (metadata + size bucket only) |
+| `GET /tenants/:id/variables` | Session + `requireTenantAccess`; effective list (platform → team → caller's own personal layer) with source/override metadata. Plain values are revealed to the personal owner, live shared-team members, and administrators on shared/attach teams; administrators reaching a personal team only through the admin bypass get metadata only. Secrets never carry a value (metadata + size bucket only); another member's personal rows never appear |
 | `PUT /tenants/:id/variables/:name` | Writer check; body `{ kind?, value, expectedVersion?, description?, injectFor? }`; returns metadata, classification/override, warnings and version. Secret→plain needs a re-entered value; `expectedVersion` mismatch `409 version_mismatch` |
 | `DELETE /tenants/:id/variables/:name?version=n` | Writer check; version query required (non-negative integer); stale `409`, missing row `404` |
 | `POST /tenants/:id/variables/import` | Writer check; body `{ text, dryRun?, expectedVersions? }`, `dryRun` defaults true; dry run returns names, line numbers, versions and reason codes only (never values); confirm requires `expectedVersions` for every non-rejected row (added/changed/unchanged/replace; missing coverage `400 invalid_request`), applies atomically, and any stale expected version returns `409 version_mismatch` storing nothing; rejected rows are reported and not applied. Text is capped at 256 KiB UTF-8 (`413 payload_too_large`) and 500 entries (`400 invalid_request`) |
@@ -600,6 +611,13 @@ regardless of `CO_WORKSPACE_CSRF_REQUIRED` (`403` otherwise). Per-principal limi
 | `POST /tenants/:id/variables/stop-turns` | Writer check; kills the team's active turn through `state.activeProcs`; returns `{ stopped: boolean }` and audits `variable.stop_turns` |
 | `GET /tenants/:id/variables/:name/history` | Session + `requireTenantAccess`; metadata-only timeline for the row: `{ name, kind, timeline: [{ at, actor, action, version, rollbackable }], availableRollbackVersions }` built from audit rows for `team:<id>` with exact `name=<name>` and `version=<n>` (never values); `availableRollbackVersions` lists plain history versions only (`[]` for secrets, whose entries are never rollbackable); `404` missing row |
 | `POST /tenants/:id/variables/:name/rollback` | Writer check; body `{ version, expectedVersion }` (non-negative integers); CSRF unconditional; write rate limit (30/min). Plain rows only: decrypts the history entry under its own KEK version and history AD, then re-encrypts under a fresh DEK/nonce and active KEK with live AD at new version `current+1`; records the previous live value into history at the current version (last 10 kept); metadata-only response (`rolledBackTo`, new `version`, `action: variable.replace`, never a value); audits `variable.replace`. `409 rollback_plain_only` for secrets, `409 version_mismatch` stale, `404 history_version_not_found`, `503 variables_sealed` on decrypt/key failure (live row unchanged) |
+| `GET /me/variables` | Session only (bearer/attach keys `401 session_required`); returns the caller's own personal rows (`scope: "personal"`, `principal`, `variables` with `source: "personal"` and plain values only — secrets metadata + size bucket only) plus `warning` text: personal variables apply only to your own turns and the agent can write their values into shared project files other team members can see |
+| `PUT /me/variables/:name` | Session only, self-only (scope id = session principal; no tenant/principal/scope parameter); same body/classification/versions/limits as tenant PUT; response metadata includes `warning`/`sharedFilesWarning`; 409 `secrets_require_docker` under process isolation; secret `injectFor` containing `attach` refused; audit target `personal:<principal>` |
+| `DELETE /me/variables/:name?version=n` | Session only, self-only; version required; purges history; audit target `personal:<principal>` |
+| `POST /me/variables/import` | Session only, self-only; same dry-run/confirm/atomic/limits semantics as tenant import; import rate limit 5/min |
+| `GET /me/variables/export` | Session only, self-only; plain values plus `# NAME=<secret, not exported>`; audits `variable.export` target `personal:<principal>` |
+| `GET /me/variables/:name/history` | Session only, self-only; metadata-only timeline built from audit rows for `personal:<principal>` (no values); secrets keep no rollbackable history |
+| `POST /me/variables/:name/rollback` | Session only, self-only; body `{ version, expectedVersion }`; same plain-only rollback crypto and refusals as tenant rollback (fresh DEK/nonce, new live version AD); write rate limit; audit `variable.replace` target `personal:<principal>` |
 | `GET /admin/variables?tenant=` / `GET /admin/variables/platform` / `GET /admin/variables/platform/:name` | Password-set admin, metadata and secret size buckets only — never values of either kind; item read is `404` when missing; audit `variable.admin.read` (item detail `scope=platform name=<name>`) |
 | `PUT/DELETE /admin/variables/platform/:name` | Password-set admin + `x-admin-password` re-confirmation; metadata-only response; delete requires `?version=n` |
 | `GET /admin/variables/platform/:name/history` / `POST /admin/variables/platform/:name/rollback` | Password-set admin; history is metadata-only timeline/versions (audited `variable.admin.read` with `history=1`); rollback additionally requires `x-admin-password` re-confirmation and CSRF, shares the write rate limit, and returns metadata only (`variable.replace` audit). History purge on delete or kind change to secret still applies |
@@ -613,7 +631,9 @@ passwordless admins must set a password first) with password re-confirmation; sh
 password-set administrators only, passwordless admins must set a password first (members
 read); attach tenant = password-set administrators with plain variables only (secret write
 `409 secrets_unsupported_for_attach`; any secret whose `injectFor` contains `attach` is refused
-in every scope); personal team = its single owner principal only. Non-writers get `403`;
+in every scope); personal team = its single owner principal only; personal scope = that
+principal only through `/me/variables*` (self-only; no cross-principal writes, admin
+callers manage only their own personal rows). Non-writers get `403`;
 refused writes audit `variable.write.refused` with the scope target and reason only; invalid
 or reserved names are audited as `name=-` and never echoed.
 
@@ -682,7 +702,10 @@ name; kind and source selects filter the rows. Plain values render escaped; secr
 render only "set — write-only" and never a value. Banners explain process isolation
 (secrets require Docker isolation; plain only), attached teams (plain only), variables
 disabled and scrub-sealed/degraded health. The empty state recommends storing only
-low-privilege, scoped, revocable credentials.
+low-privilege, scoped, revocable credentials. When any personal row/source is visible the
+tab also shows an accessible warning banner (`role="note"`): personal variables apply only
+to your own turns, and the agent can write their values into shared project files that
+other team members can see.
 
 - **Create/edit:** the form mirrors the server classification
   (`KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|AUTH|CERT|DSN|COOKIE|SESSION`,

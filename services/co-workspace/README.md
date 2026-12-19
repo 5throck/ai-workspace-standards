@@ -302,9 +302,10 @@ design). In-container background self-updates are inert by design.
 `CO_WORKSPACE_VARIABLES=store` enables the session-authenticated variable API (browser
 session required; bearer and attach API keys alone are refused). Encrypted values live in
 `registry.db` under a master-key ring that sits outside the data dir and backups.
-`CO_WORKSPACE_VARIABLES=inject` adds per-turn delivery: the effective set (platform then
-team; caller-kind filtered by `inject_for`) resolves once at turn start inside the team
-chat lock and reaches only the turn child env — Docker turns pass every value via the CLI
+`CO_WORKSPACE_VARIABLES=inject` adds per-turn delivery: the effective set (platform →
+team → personal; the personal layer only for the turn's acting principal; caller-kind
+filtered by `inject_for`) resolves once at turn start inside the team chat lock and reaches
+only the turn child env — Docker turns pass every value via the CLI
 env with bare `-e NAME`, process mode injects plain values only with
 `CO_WORKSPACE_VARS_PROCESS_ACK=1`, attach tenants receive plain values only, volume-mode
 secret turns refuse `409 secrets_require_scrub_access` pending broker scrub access, and
@@ -348,21 +349,46 @@ budgets (`409 variables_too_large`).
 - **Permissions:** platform scope — password-set administrators only, with `x-admin-password`
   re-confirmation on writes; shared teams — password-set administrators only to write (members
   read); attach tenants — password-set administrators only, plain variables only (secret writes answer
-  `409 secrets_unsupported_for_attach`); personal teams — the single owner principal only. The
+  `409 secrets_unsupported_for_attach`); personal teams — the single owner principal only;
+  personal scope — each principal manages only their own rows through `/me/variables*`
+  (session-only, self-only). The
   password-set requirement follows the existing admin-ready gate (`requireAdminReady` /
   T-20261003-027): passwordless administrators must set a password first.
 - **Values:** plain rows are revealed to readers allowed for the scope (administrators on
   shared/attach teams, owners, members); an administrator reaching a personal team only
-  through the admin bypass gets metadata only. Secret values are never returned by any
+  through the admin bypass gets metadata only. `GET /tenants/:id/variables` resolves the
+  caller's own personal layer on top of platform and team, so another member's personal
+  rows never appear. Secret values are never returned by any
   endpoint, response or audit row — metadata and size buckets only. Under process isolation
   secret writes answer `409 secrets_require_docker`; a secret with `injectFor` containing
   `attach` is refused in every scope.
+- **Personal scope (stage 7):** session-only self-management endpoints
+  `GET /me/variables` (own rows metadata + plain values; `warning` text about shared
+  project files), `PUT/DELETE /me/variables/:name`, `POST /me/variables/import`,
+  `GET /me/variables/export`, `GET /me/variables/:name/history`,
+  `POST /me/variables/:name/rollback`. The scope id is always the session principal — no
+  tenant, principal or scope parameter is accepted, admin callers manage only their own
+  rows there, and tenant/admin routes never write personal scope. Precedence for a turn is
+  platform → team → personal, with the personal layer applied only for the turn's
+  `actingPrincipal` (a missing/anonymous principal or `none` caller resolves none; bearer
+  keys apply their label principal's rows; admin-bypass turns apply only the admin's own
+  rows, never the owner's or a member's). Personal rows are still filtered by `inject_for`
+  caller kind; personal secrets require Docker isolation (`409 secrets_require_docker` in
+  process mode) and a selected personal secret refuses attach turns
+  (`409 secrets_unsupported_for_attach`). **Warning:** the agent can write personal values
+  into shared project files that other team members can see; the UI shows an accessible
+  banner whenever personal rows/source are displayed. User deletion purges that
+  principal's personal rows and history (`variable.purge` target `personal:<principal>`).
+  Rate limits and limits match tenant routes; audit targets are `personal:<principal>`.
 - **Endpoints:** `GET /tenants/:id/variables`, `PUT/DELETE /tenants/:id/variables/:name`,
   `POST /tenants/:id/variables/import` (dry run by default; confirm requires
   `expectedVersions` for every non-rejected row, missing coverage answers `400` and stale
   versions `409` storing nothing; rejected rows are reported and not applied), `GET /tenants/:id/variables/export`,
   `POST /tenants/:id/variables/stop-turns`, `GET /tenants/:id/variables/:name/history`,
-  `POST /tenants/:id/variables/:name/rollback`; admin metadata-only console routes
+  `POST /tenants/:id/variables/:name/rollback`; personal routes `GET /me/variables`,
+  `PUT/DELETE /me/variables/:name`, `POST /me/variables/import`,
+  `GET /me/variables/export`, `GET /me/variables/:name/history`,
+  `POST /me/variables/:name/rollback`; admin metadata-only console routes
   `GET /admin/variables?tenant=`, `GET /admin/variables/platform`,
   `GET /admin/variables/platform/:name`, `PUT/DELETE /admin/variables/platform/:name`,
   `GET /admin/variables/platform/:name/history`, `POST /admin/variables/platform/:name/rollback`,
@@ -428,8 +454,12 @@ budgets (`409 variables_too_large`).
   keep recent history and stale pre-recreate entries are never rollbackable.
 - **Team settings Variables tab (stage 5B):** the chat header gains a **Team settings**
   button when a team is selected; its **Variables** tab drives the session-authenticated
-  API above with a semantic table (search by name; kind/source filters; source badges;
-  override metadata links; copy-name; edit/replace; delete with `?version=`; history). The
+  API above with a semantic table (search by name; kind/source filters; source badges
+  including `personal`; override metadata links; copy-name; edit/replace; delete with
+  `?version=`; history). When any personal row/source is shown, an accessible warning
+  banner states that personal variables apply only to your own turns and that the agent
+  can write their values into shared project files visible to other team members
+  (`app-helpers.js` `VARIABLE_PERSONAL_WARNING` / `personalVariablesWarning`). The
   form mirrors the server classification rule
   (`web/app-helpers.js` `classifyVariableHint`), states the exact secret write-only
   wording, warns on secret values under 8 bytes, and sends `injectFor` defaults
@@ -470,7 +500,7 @@ budgets (`409 variables_too_large`).
   included). `rebuild.sh` runs preflight (`.env` exists and is owner-only, mode `0600`) →
   gateway build → runtime build (`--runtime`) → gate in the built images → and only then
   `docker compose up -d`; a failing build or gate leaves running containers unchanged.
-- **Later stages:** personal scope (stage 7); broker volume scrub access remains pending.
+- **Later stages:** broker volume scrub access remains pending (personal scope is active, stage 7).
 
 ### Attach mode (ADR-0092 Addendum 17)
 
@@ -678,7 +708,10 @@ source only, not `node_modules`.
   Platform
   writes are password-set admins with `x-admin-password`; shared/attach writes are
   password-set admins (attach: plain only, secret writes `409
-  secrets_unsupported_for_attach`); personal teams are written by their owner only.
+  secrets_unsupported_for_attach`); personal teams are written by their owner only;
+  personal scope (`/me/variables*`) is self-only session management of the caller's own
+  rows and injects only into that principal's turns (warning: the agent can copy values
+  into shared project files visible to team members).
   Secret values are never returned by any response or audit row; plain values follow
   the scope's read rule (admin-bypass personal reads are metadata only). Values are
   encrypted in `registry.db`; secret writes are refused under process isolation
@@ -694,7 +727,9 @@ source only, not `node_modules`.
   settings Variables tab (list/filter, create/edit, paste/import, export, stop active turn,
   metadata-only history and plain rollback) with secret write-only fields and an
   accessibility checklist; KEK rewrap, sealed-row status/health and purge-sealed are
-  active in stage 6; personal scope follows in a later stage.
+  active in stage 6; stage 7 adds personal scope (`/me/variables*`, self-only, precedence
+  platform → team → personal only for the turn's acting principal, accessible warning
+  when personal rows/source are shown, and shared-project-file visibility caution).
 - **Isolation** — docker mode runs each turn in an ephemeral sibling (memory/cpus/pids
   caps, `no-new-privileges`, `cap-drop ALL`, non-root runtime user) mounting only that
   team's project dir and Hermes home. Process mode (default in bare-metal quickstarts)
