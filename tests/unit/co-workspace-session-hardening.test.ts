@@ -32,7 +32,7 @@ function scratch(name: string): string {
 const STATES: GatewayState[] = [];
 afterAll(() => {
   for (const state of STATES) {
-    for (const store of [state.registry, state.turns, state.users, state.audit]) {
+    for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
       try { store.close(); } catch { /* best effort */ }
     }
   }

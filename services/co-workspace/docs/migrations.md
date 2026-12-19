@@ -47,7 +47,7 @@ step. Re-running a migrated database applies nothing.
 | Version | Name | What it changes | Reversible? |
 |---|---|---|---|
 | 5 | shared teams | adds `team_kind` (default `personal`) and `owner_group`; refuses boot when two rows share a non-NULL `key`; replaces the non-unique `idx_tenants_key` with `idx_tenants_key_unique` | **no** |
-| 6 | variables schema (stage 2) | creates `variables`, `variable_history`, `variable_keys`, `variable_meta`, `variable_scrub_pending` plus `idx_variables_scope` and `idx_variable_scrub_pending_tenant`; schema only, no data seeded, dormant behind `CO_WORKSPACE_VARIABLES=off` | yes (drop tables); still one-way for the downgrade guard — an older binary refuses a v6 registry |
+| 6 | variables schema (stage 2; store active in stage 3 behind `CO_WORKSPACE_VARIABLES=store`) | creates `variables`, `variable_history`, `variable_keys`, `variable_meta`, `variable_scrub_pending` plus `idx_variables_scope` and `idx_variable_scrub_pending_tenant`; schema only, no data seeded; stage 3 store reads/writes these tables when `CO_WORKSPACE_VARIABLES=store` (default `off`) | yes (drop tables); still one-way for the downgrade guard — an older binary refuses a v6 registry |
 
 Steps v4, v5 and registry v6 run inside one `db.transaction`. A crash mid-step rolls back
 to the previous version instead of stranding a half-applied schema. The runner itself
@@ -138,11 +138,11 @@ to reconstruct it from the named policies.
 
 ### 5.4 Registry v6: schema-only variables tables
 
-Registry migration v6 ships the environment-variables schema one release before the
+Registry migration v6 shipped the environment-variables schema one release before the
 store API (design
 `docs/designs/2026-12-19-co-workspace-environment-variables-design.md` §2, §8, §10
-stage 2). In this release the feature flag stays fixed at `off`: no configuration, crypto,
-store or API code reads these tables, and the gateway works exactly as before.
+stage 2). Stage 3 activates the encrypted store and its HTTP API behind
+`CO_WORKSPACE_VARIABLES=store` (default `off`; a ring is required for `store`).
 
 | Table | Purpose |
 |---|---|
