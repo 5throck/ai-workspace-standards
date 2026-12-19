@@ -5,6 +5,7 @@
  */
 
 import { requireAdminReady, requireAdminReauth } from "../../access";
+import { auditSafeEnvName } from "../../env-names";
 import { HttpError, jsonResponse, readJsonBody } from "../../http";
 import type { GatewayState } from "../../state";
 import type { StoredVariableRow } from "../../variable-store";
@@ -47,7 +48,7 @@ async function requirePlatformWriter(
         ctx.sessionUser.principal,
         "variable.write.refused",
         "platform:",
-        `name=${name && name.length > 0 ? name : "-"} reason=forbidden`,
+        `name=${auditSafeEnvName(name)} reason=forbidden`,
       );
     }
     throw err;
@@ -116,6 +117,20 @@ export async function handleAdminVariables(state: GatewayState, req: Request, ct
 
   if (platformItem) {
     const name = decodeVariablePathSegment(platformItem[1]!);
+
+    if (req.method === "GET") {
+      const caller = requireAdminReady(state, req);
+      const row = state.variables.getRowByName("platform", "", name);
+      if (!row) throw new HttpError(404, "variable not found", "not_found");
+      const metadata = metadataOnly([row])[0]!;
+      state.audit.record(
+        caller.principal,
+        "variable.admin.read",
+        "platform:",
+        `scope=platform name=${auditSafeEnvName(name)}`,
+      );
+      return jsonResponse({ variable: metadata });
+    }
 
     if (req.method === "PUT") {
       const caller = await requirePlatformWriter(state, req, ctx, name);

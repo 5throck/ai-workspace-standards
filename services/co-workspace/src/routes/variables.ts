@@ -6,10 +6,12 @@
 
 import { ATTACH_KIND } from "../attach";
 import { requireTenantAccess } from "../access";
+import { auditSafeEnvName } from "../env-names";
 import { HttpError, jsonResponse, readJsonBody } from "../http";
 import type { GatewayState } from "../state";
 import type { TenantRecord } from "../tenant";
 import type { UserRecord } from "../users";
+import { parseEnvFile } from "../variable-import";
 import type { WriteVariableResult } from "../variable-store";
 import type { Ctx } from "./ctx";
 
@@ -137,6 +139,9 @@ export function parseVariableWriteBody(raw: unknown): VariableWriteBody {
   };
 }
 
+export const MAX_IMPORT_TEXT_BYTES = 256 * 1024;
+export const MAX_IMPORT_ENTRIES = 500;
+
 export interface VariableImportBody {
   text: string;
   dryRun: boolean;
@@ -155,6 +160,12 @@ export function parseVariableImportBody(raw: unknown): VariableImportBody {
   const body = raw as Record<string, unknown>;
   if (typeof body.text !== "string") {
     throw new HttpError(400, "text must be a string", "invalid_request");
+  }
+  if (Buffer.byteLength(body.text, "utf8") > MAX_IMPORT_TEXT_BYTES) {
+    throw new HttpError(413, "import text is too large", "payload_too_large");
+  }
+  if (parseEnvFile(body.text).entries.length > MAX_IMPORT_ENTRIES) {
+    throw new HttpError(400, "import text has too many entries", "invalid_request");
   }
   let dryRun = true;
   if (body.dryRun !== undefined) {
@@ -221,6 +232,10 @@ function isAttachTenantRecord(rec: TenantRecord): boolean {
 /**
  * Writer check (design §1): platform -> admin; shared team -> password-set admin; attach
  * tenant -> password-set admin (plain only enforced by the store); personal team -> owner only.
+ *
+ * Password-set is intentional and matches the existing admin-ready policy: `requireAdminReady`
+ * (T-20261003-027) and the `requireTenantAccess` admin bypass both require a password hash
+ * before any admin action, so a passwordless administrator must set a password first.
  */
 export function canWriteTenantVariables(rec: TenantRecord, user: UserRecord): boolean {
   if (isAttachTenantRecord(rec)) return isPasswordSetAdmin(user);
@@ -250,7 +265,7 @@ function auditWriteRefused(
   name: string | undefined,
   reason: string,
 ): void {
-  const safeName = name && name.length > 0 ? name : "-";
+  const safeName = auditSafeEnvName(name);
   state.audit.record(actor, "variable.write.refused", `${scope}:${scopeId}`, `name=${safeName} reason=${reason}`);
 }
 

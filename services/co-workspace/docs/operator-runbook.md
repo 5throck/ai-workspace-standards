@@ -124,6 +124,7 @@ is printed as a `[co-workspace] ...` line:
   stay outside the data dir and backups). Errors name variables/files only, never contents
   or values. A non-active ring version that fails its KCV does not refuse boot; it only
   warns and seals rows under that version (`GET /admin/variables/status` reports counts).
+  A ring install-id mismatch seals every row and boots with a warning (writes refuse).
   `CO_WORKSPACE_VARS_KEYRING` env fallback logs a warning when used.
 
 ---
@@ -288,8 +289,9 @@ grep -nE '^CO_WORKSPACE_LLM_BASE_URL=' .env | grep -vE '=https://[^[:space:]]+$'
 
 Files on Linux host bind mounts may need `chown 10000:10000` (the gateway uid; macOS
 Docker Desktop maps ownership). For ring loading through Docker secrets:
-Docker secrets mount files root-owned `0444` by default, so the compose `secrets:` entry
-must set `uid: "10000"`, `gid: "10000"` and `mode: 0600` to satisfy the ring file check.
+Docker secrets mount files root-owned `0444` by default, so a compose `secrets:` entry
+(not present in the shipped compose files yet) must set `uid: "10000"`, `gid: "10000"` and
+`mode: 0600` to satisfy the ring file check; see §6.7 for a wiring snippet.
 
 ### 5.1 Code rollback
 
@@ -466,26 +468,59 @@ regardless of `CO_WORKSPACE_CSRF_REQUIRED` (`403` otherwise). Per-principal limi
 | `GET /tenants/:id/variables` | Session + `requireTenantAccess`; effective list with source/override metadata. Plain values are revealed to the personal owner, live shared-team members, and administrators on shared/attach teams; administrators reaching a personal team only through the admin bypass get metadata only. Secrets never carry a value (metadata + size bucket only) |
 | `PUT /tenants/:id/variables/:name` | Writer check; body `{ kind?, value, expectedVersion?, description?, injectFor? }`; returns metadata, classification/override, warnings and version. Secret→plain needs a re-entered value; `expectedVersion` mismatch `409 version_mismatch` |
 | `DELETE /tenants/:id/variables/:name?version=n` | Writer check; version query required (non-negative integer); stale `409`, missing row `404` |
-| `POST /tenants/:id/variables/import` | Writer check; body `{ text, dryRun?, expectedVersions? }`, `dryRun` defaults true; dry run returns names, line numbers, versions and reason codes only (never values); confirm applies atomically and any stale expected version returns `409` storing nothing |
+| `POST /tenants/:id/variables/import` | Writer check; body `{ text, dryRun?, expectedVersions? }`, `dryRun` defaults true; dry run returns names, line numbers, versions and reason codes only (never values); confirm requires `expectedVersions` for every non-rejected row (added/changed/unchanged/replace; missing coverage `400 invalid_request`), applies atomically, and any stale expected version returns `409 version_mismatch` storing nothing; rejected rows are reported and not applied. Text is capped at 256 KiB UTF-8 (`413 payload_too_large`) and 500 entries (`400 invalid_request`) |
 | `GET /tenants/:id/variables/export` | Plain values only plus `# NAME=<secret, not exported>` placeholder lines; admin-bypass personal export refused `403` |
 | `POST /tenants/:id/variables/stop-turns` | Writer check; kills the team's active turn through `state.activeProcs`; returns `{ stopped: boolean }` and audits `variable.stop_turns` |
-| `GET /admin/variables?tenant=` / `GET /admin/variables/platform` | Password-set admin, metadata and secret size buckets only — never values of either kind; audit `variable.admin.read` |
+| `GET /admin/variables?tenant=` / `GET /admin/variables/platform` / `GET /admin/variables/platform/:name` | Password-set admin, metadata and secret size buckets only — never values of either kind; item read is `404` when missing; audit `variable.admin.read` (item detail `scope=platform name=<name>`) |
 | `PUT/DELETE /admin/variables/platform/:name` | Password-set admin + `x-admin-password` re-confirmation; metadata-only response; delete requires `?version=n` |
 | `GET /admin/variables/status` | Password-set admin; sealed counts split by `missing_version`/`auth_failed`, `scrubSealedTeams`, `processExposedVersions`, `installMismatch`; no values |
 
-**Writers:** platform = administrators with password re-confirmation; shared team =
-password-set administrators only (members read); attach tenant = password-set
-administrators with plain variables only (secret write `409
-secrets_unsupported_for_attach`; any secret whose `injectFor` contains `attach` is refused
+**Writers:** platform = password-set administrators (existing admin-ready gate;
+passwordless admins must set a password first) with password re-confirmation; shared team =
+password-set administrators only, passwordless admins must set a password first (members
+read); attach tenant = password-set administrators with plain variables only (secret write
+`409 secrets_unsupported_for_attach`; any secret whose `injectFor` contains `attach` is refused
 in every scope); personal team = its single owner principal only. Non-writers get `403`;
-refused writes audit `variable.write.refused` with the scope target and reason only.
+refused writes audit `variable.write.refused` with the scope target and reason only; invalid
+or reserved names are audited as `name=-` and never echoed.
 
 **Isolation:** secrets exist only under Docker isolation. Process-mode secret writes return
 `409 secrets_require_docker`. A process-mode boot records every ring KEK version as
 process-exposed, so a later Docker secret write while the active version is exposed returns
 `409 kek_rotation_required` until rotation (stage 6). Missing/failed non-active ring versions
-seal only their rows; an install-id mismatch seals every row (`GET /admin/variables/status`
-reports counts).
+seal only their rows; an install-id mismatch seals every row and boots with a warning
+(`GET /admin/variables/status` reports counts).
+
+**Keyring generation and Compose secrets:** generate a ring with a 16-byte install id and
+32-byte KEKs, base64-encoded, for example:
+
+```sh
+{
+  printf 'install=%s\n' "$(openssl rand -base64 16)"
+  printf '1:%s\n' "$(openssl rand -base64 32)"
+  printf 'active=1\n'
+} > co_workspace_keyring
+chmod 600 co_workspace_keyring
+```
+
+No compose file mounts the ring secret by default in this release. When you enable
+`CO_WORKSPACE_VARIABLES=store`, add a top-level `secrets:` block and a service reference;
+Docker secrets mount files root-owned `0444` by default, so set the uid, gid and mode:
+
+```yaml
+secrets:
+  co_workspace_keyring:
+    file: ./co_workspace_keyring
+
+services:
+  co-workspace:
+    secrets:
+      - source: co_workspace_keyring
+        target: co_workspace_keyring
+        uid: "10000"
+        gid: "10000"
+        mode: 0600
+```
 
 **Limits and classification:** values ≤ 4 KiB UTF-8 (no NUL); names match
 `^[A-Z_][A-Z0-9_]{0,63}$` and reject reserved namespaces (`CO_WORKSPACE_*`, `GOOGLE_*`,

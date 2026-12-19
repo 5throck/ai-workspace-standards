@@ -131,3 +131,12 @@ export function validateEnvName(name: string): EnvNameValidation {
 export function isAllowedEnvName(name: string): boolean {
   return validateEnvName(name).ok;
 }
+
+/**
+ * Audit-safe variable name: echo a name only when it passes full variable-name validation;
+ * anything else (invalid format, reserved, empty, wrong type) becomes "-". Never leaks an
+ * invalid/untrusted name fragment into audit details or messages.
+ */
+export function auditSafeEnvName(name: unknown): string {
+  return typeof name === "string" && validateEnvName(name).ok ? name : "-";
+}

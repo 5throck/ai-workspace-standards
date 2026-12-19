@@ -277,8 +277,10 @@ session required; bearer and attach API keys alone are refused). Encrypted value
 
 - **Permissions:** platform scope — password-set administrators only, with `x-admin-password`
   re-confirmation on writes; shared teams — password-set administrators only to write (members
-  read); attach tenants — administrators only, plain variables only (secret writes answer
-  `409 secrets_unsupported_for_attach`); personal teams — the single owner principal only.
+  read); attach tenants — password-set administrators only, plain variables only (secret writes answer
+  `409 secrets_unsupported_for_attach`); personal teams — the single owner principal only. The
+  password-set requirement follows the existing admin-ready gate (`requireAdminReady` /
+  T-20261003-027): passwordless administrators must set a password first.
 - **Values:** plain rows are revealed to readers allowed for the scope (administrators on
   shared/attach teams, owners, members); an administrator reaching a personal team only
   through the admin bypass gets metadata only. Secret values are never returned by any
@@ -286,10 +288,13 @@ session required; bearer and attach API keys alone are refused). Encrypted value
   secret writes answer `409 secrets_require_docker`; a secret with `injectFor` containing
   `attach` is refused in every scope.
 - **Endpoints:** `GET /tenants/:id/variables`, `PUT/DELETE /tenants/:id/variables/:name`,
-  `POST /tenants/:id/variables/import` (dry run by default), `GET /tenants/:id/variables/export`,
+  `POST /tenants/:id/variables/import` (dry run by default; confirm requires
+  `expectedVersions` for every non-rejected row, missing coverage answers `400` and stale
+  versions `409` storing nothing; rejected rows are reported and not applied), `GET /tenants/:id/variables/export`,
   `POST /tenants/:id/variables/stop-turns`; admin metadata-only console routes
   `GET /admin/variables?tenant=`, `GET /admin/variables/platform`,
-  `PUT/DELETE /admin/variables/platform/:name`, `GET /admin/variables/status`.
+  `GET /admin/variables/platform/:name`, `PUT/DELETE /admin/variables/platform/:name`,
+  `GET /admin/variables/status`.
   All mutating variables routes require `x-requested-with: co-workspace` regardless of
   `CO_WORKSPACE_CSRF_REQUIRED`. Per-principal limits: 30 writes/min, 5 imports/min,
   10 stop-turns/min (`429`).
@@ -299,8 +304,11 @@ session required; bearer and attach API keys alone are refused). Encrypted value
   Secret values under 8 bytes are accepted with a warning (redaction cannot mask them).
 - **Limits:** value ≤ 4 KiB UTF-8 with no NUL, at most 100 rows per scope instance, names
   `^[A-Z_][A-Z0-9_]{0,63}$` excluding the reserved namespaces; optimistic-concurrency
-  `expectedVersion` mismatches answer `409`. Import never changes an existing row's kind
-  (plain row + secret pattern rejects `kind_change_requires_edit`) and confirm is atomic.
+  `expectedVersion` mismatches answer `409`. Import text is capped at 256 KiB UTF-8 and
+  500 entries (`413 payload_too_large` / `400 invalid_request`). Import never changes an
+  existing row's kind (plain row + secret pattern rejects `kind_change_requires_edit`),
+  confirm requires `expectedVersions` for every non-rejected row (`400` if missing, `409`
+  if stale, nothing stored), and rejected rows are reported and not applied.
   Audit rows carry names, versions, counts and reason codes only.
 - **Later stages:** UI tab (stage 5), per-turn injection + transcript scrub/purge (stage 4),
   KEK rotation / purge-sealed (stage 6), personal scope (stage 7).
@@ -357,10 +365,22 @@ If you copy or back up the data dir by hand, preserve that mode — a world-read
 outside the data dir. On Linux host bind mounts, `chown` those files to the gateway uid
 (default `10000:10000`); macOS Docker Desktop maps ownership. `CO_WORKSPACE_VARIABLES=store`
 requires a readable ring whose content parses as `install=`/`<version>:<base64>`/`active=`
-with valid key lengths and matching active KCV; process-isolation boot with a ring also
-requires `CO_WORKSPACE_VARS_PROCESS_ACK=1` and no secret rows. Docker secrets mount files
-root-owned `0444` by default, so the compose `secrets:` entry must set `uid: "10000"`,
-`gid: "10000"` and `mode: 0600` to satisfy the ring file check.
+with valid key lengths and matching active KCV; a ring install-id mismatch seals every row and boots
+with a warning instead of refusing; process-isolation boot with a ring also
+requires `CO_WORKSPACE_VARS_PROCESS_ACK=1` and no secret rows. There is no compose
+`secrets:` entry for the ring in this release; if you add one, Docker secrets mount files
+root-owned `0444` by default, so the entry must set `uid: "10000"`, `gid: "10000"` and
+`mode: 0600` to satisfy the ring file check. A ring can be generated with 16 random bytes
+for `install=` and 32 random bytes per KEK (canonical base64), for example:
+
+```sh
+{
+  printf 'install=%s\n' "$(openssl rand -base64 16)"
+  printf '1:%s\n' "$(openssl rand -base64 32)"
+  printf 'active=1\n'
+} > co_workspace_keyring
+chmod 600 co_workspace_keyring
+```
 
 ## Docker deployment
 

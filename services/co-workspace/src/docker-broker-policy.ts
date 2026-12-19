@@ -398,10 +398,6 @@ export function tenantPartOfName(name: string): string {
   return name.slice(NAME_PREFIX.length, -9);
 }
 
-/**
- * Validates a /containers/create body (design B.2 b+c) for container `name` (the `name` query
- * value). Returns a canonical body rebuilt ONLY from validated values.
- */
 /** Parity-checked admission predicate for store-supplied env names (stage 4 injection/broker
  * will call this; stage 3 keeps the broker's fixed allowlist unchanged while sharing the same
  * name rules so the write, injection and broker paths can never disagree). */

@@ -176,6 +176,7 @@ if (import.meta.main) {
     variableChecks: {
       getStoredKcv: (v) => state.variables.getStoredKcv(v),
       secretRowCount: state.variables.secretRowCount(),
+      installMismatch: state.variables.installMismatchState,
     },
   });
   if (!boot.ok) {

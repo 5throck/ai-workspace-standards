@@ -17,7 +17,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { AuditLog } from "./hardening";
 import { HttpError } from "./http";
-import { validateEnvName } from "./env-names";
+import { auditSafeEnvName, validateEnvName } from "./env-names";
 import { classifyVariable, type VariableClassification } from "./variable-classify";
 import {
   decryptHistoryValue,
@@ -969,11 +969,17 @@ export class VariableStore {
     }
 
     let description: string | null;
-    try {
-      description = this.validateDescription(input.description);
-    } catch (err) {
-      if (err instanceof WriteRefused) throw err;
-      throw new WriteRefused("size", 400, "invalid description", "description_too_long");
+    if (input.description === undefined) {
+      description = existing ? existing.description : null;
+    } else if (input.description === null) {
+      description = null;
+    } else {
+      try {
+        description = this.validateDescription(input.description);
+      } catch (err) {
+        if (err instanceof WriteRefused) throw err;
+        throw new WriteRefused("size", 400, "invalid description", "description_too_long");
+      }
     }
 
     if (input.kind !== undefined && input.kind !== "plain" && input.kind !== "secret") {
@@ -1066,7 +1072,7 @@ export class VariableStore {
       kind,
       value,
       injectFor,
-      description: description ?? (existing ? existing.description : null),
+      description,
       version: existing ? existing.version + 1 : 1,
       classification,
       classificationOverridden,
@@ -1248,7 +1254,7 @@ export class VariableStore {
       applied = tx();
     } catch (err) {
       if (err instanceof WriteRefused) {
-        const name = typeof input.name === "string" ? input.name : "";
+        const name = auditSafeEnvName(input.name);
         this.recordAudit(
           input.actor ?? "system",
           "variable.write.refused",
@@ -1521,27 +1527,36 @@ export class VariableStore {
     const outcomes: AppliedWrite[] = [];
 
     const tx = this.db.transaction(() => {
-      // Validate every supplied expectedVersion before writing anything.
-      if (input.expectedVersions !== undefined) {
-        const namesToCheck = new Set<string>();
-        for (const e of parsed.entries) namesToCheck.add(e.name);
-        if (!Array.isArray(input.expectedVersions)) {
-          for (const k of Object.keys(input.expectedVersions)) namesToCheck.add(k);
-        } else {
-          for (const item of input.expectedVersions) namesToCheck.add(item.name);
-        }
-        for (const name of namesToCheck) {
-          const exp = this.expectedVersionFor(input.expectedVersions, name);
-          if (exp === undefined) continue;
-          const existing = this.getRowByName(scope, scopeId, name);
-          const current = existing ? existing.version : 0;
-          if (current !== exp) throw new HttpError(409, "version mismatch", "version_mismatch");
-        }
-      }
-
       const { plan } = this.buildImportPlan(scope, scopeId, parsed.entries, {
         isAttachTenant: input.isAttachTenant,
       });
+      if (input.expectedVersions === undefined) {
+        throw new HttpError(400, "expectedVersions is required for every imported variable", "invalid_request");
+      }
+      // Every non-rejected plan row (added/changed/unchanged/replace) must carry its expected
+      // version; missing coverage refuses the whole confirm before any write.
+      for (const item of plan) {
+        if (item.group === "rejected") continue;
+        if (this.expectedVersionFor(input.expectedVersions, item.entry.name) === undefined) {
+          throw new HttpError(400, "expectedVersions is required for every imported variable", "invalid_request");
+        }
+      }
+      // Validate every supplied expectedVersion (including extra/unknown names) against
+      // current state before writing anything; stale values return 409.
+      const suppliedNames = new Set<string>();
+      if (Array.isArray(input.expectedVersions)) {
+        for (const item of input.expectedVersions) suppliedNames.add(item.name);
+      } else {
+        for (const k of Object.keys(input.expectedVersions)) suppliedNames.add(k);
+      }
+      for (const name of suppliedNames) {
+        const exp = this.expectedVersionFor(input.expectedVersions, name);
+        if (exp === undefined) continue;
+        const existing = this.getRowByName(scope, scopeId, name);
+        const current = existing ? existing.version : 0;
+        if (current !== exp) throw new HttpError(409, "version mismatch", "version_mismatch");
+      }
+
       for (const item of plan) {
         if (item.group === "added" || item.group === "changed" || item.group === "replace") {
           const existing = item.existing;
@@ -1566,7 +1581,7 @@ export class VariableStore {
     try {
       tx();
     } catch (err) {
-      const detailName = parsed.entries[0]?.name ?? "";
+      const detailName = auditSafeEnvName(parsed.entries[0]?.name);
       if (err instanceof WriteRefused) {
         this.recordAudit(actor, "variable.write.refused", `${scope}:${scopeId}`, `name=${detailName} reason=${err.reason}`);
         throw new HttpError(err.status, err.message, err.code);

@@ -5,7 +5,7 @@
  */
 
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../../services/co-workspace/src/config";
@@ -691,7 +691,7 @@ describe("stage 3 variables names, limits, versions, classification and history"
     }
     expect(
       auditEntries(main, "variable.write.refused").some(
-        (e) => e.target === `team:${rec.tenantId}` && e.detail === "name=PATH reason=reserved",
+        (e) => e.target === `team:${rec.tenantId}` && e.detail === "name=- reason=reserved",
       ),
     ).toBe(true);
 
@@ -976,7 +976,7 @@ describe("stage 3 variables import and export", () => {
 
     // Version race: another writer changes GREETING between dry run and confirm -> 409, nothing stored.
     const expectedVersions: Record<string, number> = {};
-    for (const item of [...dryJson.added, ...dryJson.changed, ...dryJson.replace]) {
+    for (const item of [...dryJson.added, ...dryJson.changed, ...dryJson.unchanged, ...dryJson.replace]) {
       expectedVersions[item.name] = item.expectedVersion;
     }
     main.variables.writeVariable({
@@ -1006,7 +1006,7 @@ describe("stage 3 variables import and export", () => {
       await send(main, `${path}/import`, { method: "POST", token: alice.token, body: { text, dryRun: true } }),
     );
     const expected2: Record<string, number> = {};
-    for (const item of [...dry2.added, ...dry2.changed, ...dry2.replace]) {
+    for (const item of [...dry2.added, ...dry2.changed, ...dry2.unchanged, ...dry2.replace]) {
       expected2[item.name] = item.expectedVersion;
     }
     const confirmedRes = await send(main, `${path}/import`, {
@@ -1062,6 +1062,105 @@ describe("stage 3 variables import and export", () => {
     // Admin bypass on a personal team cannot export plain values.
     const adminExport = await send(main, `${path}/export`, { token: admin.token });
     expect(adminExport.status).toBe(403);
+  });
+
+  test("confirm requires expectedVersions for every non-rejected row; missing/partial 400, stale 409, nothing stored", async () => {
+    const gw = createGateway("import-confirm");
+    const st = gw.state;
+    const user = addUser(st, "alice");
+    const rec = personalTenant(st, "alice");
+    const path = varsPath(rec.tenantId);
+    st.variables.writeVariable({
+      scope: "team",
+      scopeId: rec.tenantId,
+      name: "EXISTING",
+      value: "keep",
+      expectedVersion: 0,
+      actor: "alice",
+    });
+    const text = ["EXISTING=keep", "NEW_ONE=new-value", "PATH=reserved-value"].join("\n");
+    const dry = await jsonOf(
+      await send(st, `${path}/import`, { method: "POST", token: user.token, body: { text, dryRun: true } }),
+    );
+    expect(dry.unchanged.map((i: any) => i.name)).toEqual(["EXISTING"]);
+    expect(dry.added.map((i: any) => i.name)).toEqual(["NEW_ONE"]);
+    expect(dry.rejected.map((r: any) => r.name)).toEqual(["PATH"]);
+
+    const missing = await send(st, `${path}/import`, {
+      method: "POST",
+      token: user.token,
+      body: { text, dryRun: false },
+    });
+    expect(missing.status).toBe(400);
+    const missingJson = await jsonOf(missing);
+    expect(missingJson.code).toBe("invalid_request");
+    expect(missingJson.error).toBe("expectedVersions is required for every imported variable");
+    expect(st.variables.getRowByName("team", rec.tenantId, "NEW_ONE")).toBeNull();
+
+    const partial = await send(st, `${path}/import`, {
+      method: "POST",
+      token: user.token,
+      body: { text, dryRun: false, expectedVersions: { NEW_ONE: 0 } },
+    });
+    expect(partial.status).toBe(400);
+    expect((await jsonOf(partial)).error).toBe("expectedVersions is required for every imported variable");
+    expect(st.variables.getRowByName("team", rec.tenantId, "NEW_ONE")).toBeNull();
+
+    const stale = await send(st, `${path}/import`, {
+      method: "POST",
+      token: user.token,
+      body: { text, dryRun: false, expectedVersions: { EXISTING: 99, NEW_ONE: 0 } },
+    });
+    expect(stale.status).toBe(409);
+    expect((await jsonOf(stale)).code).toBe("version_mismatch");
+    expect(st.variables.getRowByName("team", rec.tenantId, "NEW_ONE")).toBeNull();
+
+    const confirmed = await send(st, `${path}/import`, {
+      method: "POST",
+      token: user.token,
+      body: { text, dryRun: false, expectedVersions: { EXISTING: 1, NEW_ONE: 0 } },
+    });
+    expect(confirmed.status).toBe(200);
+    const confirmedJson = await jsonOf(confirmed);
+    expect(confirmedJson.applied).toBe(true);
+    expect(confirmedJson.added.map((i: any) => i.name)).toEqual(["NEW_ONE"]);
+    expect(confirmedJson.rejected.some((r: any) => r.name === "PATH" && r.reason === "reserved")).toBe(true);
+    expect(JSON.stringify(confirmedJson)).not.toContain("new-value");
+    expect(st.variables.decryptRowForRead(st.variables.getRowByName("team", rec.tenantId, "NEW_ONE")!)).toBe(
+      "new-value",
+    );
+    expect(st.variables.getRowByName("team", rec.tenantId, "PATH")).toBeNull();
+    closeState(st);
+  });
+
+  test("import text byte size and entry count caps refuse without echoing values", async () => {
+    const gw = createGateway("import-caps");
+    const st = gw.state;
+    const user = addUser(st, "alice");
+    const rec = personalTenant(st, "alice");
+    const path = varsPath(rec.tenantId);
+
+    const tooLarge = await send(st, `${path}/import`, {
+      method: "POST",
+      token: user.token,
+      body: { text: `BIG_VALUE=${"x".repeat(256 * 1024)}`, dryRun: true },
+    });
+    expect(tooLarge.status).toBe(413);
+    expect((await jsonOf(tooLarge)).code).toBe("payload_too_large");
+
+    const tooManyText = Array.from({ length: 501 }, (_, i) => `CAP_NAME_${i}=cap-sentinel-value`).join("\n");
+    const tooMany = await send(st, `${path}/import`, {
+      method: "POST",
+      token: user.token,
+      body: { text: tooManyText, dryRun: true },
+    });
+    expect(tooMany.status).toBe(400);
+    const tooManyJson = await jsonOf(tooMany);
+    expect(tooManyJson.code).toBe("invalid_request");
+    expect(tooManyJson.error).toBe("import text has too many entries");
+    expect(JSON.stringify(tooManyJson)).not.toContain("cap-sentinel-value");
+    expect(st.variables.getRowByName("team", rec.tenantId, "CAP_NAME_0")).toBeNull();
+    closeState(st);
   });
 });
 
@@ -1136,6 +1235,24 @@ describe("stage 3 admin variables console metadata and status", () => {
       ),
     ).toBe(true);
 
+    // Single platform item metadata read: never values, audited with the safe name, 404 missing.
+    const platformItemRead = await send(main, "/admin/variables/platform/PLATFORM_SECRET", { token: admin.token });
+    expect(platformItemRead.status).toBe(200);
+    const platformItemText = await platformItemRead.text();
+    expect(platformItemText).not.toContain("platform-secret-value");
+    expect(platformItemText).not.toContain("valueBytes");
+    const platformItemJson = JSON.parse(platformItemText) as { variable: any };
+    expect(platformItemJson.variable.name).toBe("PLATFORM_SECRET");
+    expect(platformItemJson.variable.value).toBeUndefined();
+    expect(platformItemJson.variable.sizeBucket).toBe("< 256 B");
+    expect(
+      auditEntries(main, "variable.admin.read").some(
+        (e) => e.target === "platform:" && e.detail === "scope=platform name=PLATFORM_SECRET",
+      ),
+    ).toBe(true);
+    const missingItem = await send(main, "/admin/variables/platform/NO_SUCH_VAR", { token: admin.token });
+    expect(missingItem.status).toBe(404);
+
     const listRead = await send(main, `/admin/variables?tenant=${shared.tenantId}`, { token: admin.token });
     expect(listRead.status).toBe(200);
     const listText = await listRead.text();
@@ -1187,7 +1304,12 @@ describe("stage 3 admin variables console metadata and status", () => {
     ).toBe(true);
 
     // Non-admin session and bearer-key callers are refused.
-    for (const path of ["/admin/variables/platform", "/admin/variables/status", "/admin/variables"]) {
+    for (const path of [
+      "/admin/variables/platform",
+      "/admin/variables/platform/PLATFORM_SECRET",
+      "/admin/variables/status",
+      "/admin/variables",
+    ]) {
       const nonAdmin = await send(main, path, { token: alice.token });
       expect(nonAdmin.status).toBe(403);
       const bearer = await send(main, path, { bearer: "bearer-test-key" });
@@ -1276,16 +1398,87 @@ describe("stage 3 variables leak scan and audit targets", () => {
     }
 
     closeState(st);
-    const files = [
-      join(gw.dataDir, "tenants", "registry.db"),
-      join(gw.dataDir, "tenants", "registry.db-wal"),
-      join(gw.dataDir, "tenants", "audit.db"),
-      join(gw.dataDir, "tenants", "audit.db-wal"),
-    ];
     expect(existsSync(join(gw.dataDir, "tenants", "registry.db"))).toBe(true);
     expect(existsSync(join(gw.dataDir, "tenants", "audit.db"))).toBe(true);
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else files.push(full);
+      }
+    };
+    walk(gw.dataDir);
+    expect(files.some((f) => f.endsWith("registry.db"))).toBe(true);
+    expect(files.some((f) => f.endsWith("audit.db"))).toBe(true);
     for (const file of files) {
-      if (!existsSync(file)) continue;
+      const bytes = readFileSync(file);
+      for (const form of [sentinel, escaped]) {
+        expect(bytes.indexOf(Buffer.from(form, "utf8"))).toBe(-1);
+      }
+    }
+  });
+
+  test("invalid path/platform names are never echoed into refusal audits or DB files", async () => {
+    const gw = createGateway("invalid-name-leak");
+    const st = gw.state;
+    const owner = addUser(st, "sentinel-owner");
+    const admin = addUser(st, "sentinel-admin", "admin", "admin-password-1");
+    const rec = personalTenant(st, "sentinel-owner");
+    const sentinel = `sk-live-sentinel-"${crypto.randomUUID()}"`;
+    const escaped = JSON.stringify(sentinel).slice(1, -1);
+    const invalidName = `API_KEY=${sentinel}`;
+
+    const pathRes = await send(st, `${varsPath(rec.tenantId)}/${encodeURIComponent(invalidName)}`, {
+      method: "PUT",
+      token: owner.token,
+      body: { value: "ignored-value", expectedVersion: 0 },
+    });
+    expect(pathRes.status).toBe(400);
+    const pathJson = await jsonOf(pathRes);
+    expect(pathJson.code).toBe("format");
+    expect(
+      auditEntries(st, "variable.write.refused").some(
+        (e) => e.target === `team:${rec.tenantId}` && e.detail === "name=- reason=format",
+      ),
+    ).toBe(true);
+
+    const platformRes = await send(st, `/admin/variables/platform/${encodeURIComponent(invalidName)}`, {
+      method: "PUT",
+      token: admin.token,
+      adminPassword: "admin-password-1",
+      body: { value: "ignored-value", expectedVersion: 0 },
+    });
+    expect(platformRes.status).toBe(400);
+    const platformJson = await jsonOf(platformRes);
+    expect(platformJson.code).toBe("format");
+    expect(
+      auditEntries(st, "variable.write.refused").some(
+        (e) => e.target === "platform:" && e.detail === "name=- reason=format",
+      ),
+    ).toBe(true);
+
+    const auditText = JSON.stringify(auditEntries(st));
+    const bodies = JSON.stringify([pathJson, platformJson]);
+    for (const form of [sentinel, escaped]) {
+      expect(auditText).not.toContain(form);
+      expect(bodies).not.toContain(form);
+    }
+
+    closeState(st);
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else files.push(full);
+      }
+    };
+    walk(gw.dataDir);
+    const targets = files.filter((f) => /(audit|registry)\.db(-wal|-shm)?$/.test(f));
+    expect(targets.some((f) => f.endsWith("audit.db") || f.endsWith("audit.db-wal"))).toBe(true);
+    expect(targets.some((f) => f.endsWith("registry.db") || f.endsWith("registry.db-wal"))).toBe(true);
+    for (const file of targets) {
       const bytes = readFileSync(file);
       for (const form of [sentinel, escaped]) {
         expect(bytes.indexOf(Buffer.from(form, "utf8"))).toBe(-1);
@@ -1303,7 +1496,7 @@ describe("stage 3 variables leak scan and audit targets", () => {
     expect((await send(main, `${path}/AUDIT_PLAIN`, { method: "PUT", token: alice.token, body: { kind: "secret", value: values[2], expectedVersion: 2 } })).status).toBe(200);
     expect((await send(main, `${path}/AUDIT_PLAIN?version=3`, { method: "DELETE", token: alice.token })).status).toBe(200);
     expect((await send(main, `${path}/PATH`, { method: "PUT", token: alice.token, body: { value: "reserved-value", expectedVersion: 0 } })).status).toBe(400);
-    expect((await send(main, `${path}/import`, { method: "POST", token: alice.token, body: { text: `IMPORTED_PLAIN=${values[3]}`, dryRun: false } })).status).toBe(200);
+    expect((await send(main, `${path}/import`, { method: "POST", token: alice.token, body: { text: `IMPORTED_PLAIN=${values[3]}`, dryRun: false, expectedVersions: { IMPORTED_PLAIN: 0 } } })).status).toBe(200);
     expect((await send(main, `${path}/export`, { token: alice.token })).status).toBe(200);
     expect((await send(main, `${path}/stop-turns`, { method: "POST", token: alice.token })).status).toBe(200);
     expect((await send(main, "/admin/variables/platform", { token: admin.token })).status).toBe(200);
@@ -1332,7 +1525,7 @@ describe("stage 3 variables leak scan and audit targets", () => {
     const del = teamEntries.find((e) => e.action === "variable.delete");
     expect(del?.detail).toBe("name=AUDIT_PLAIN version=3");
     const refused = teamEntries.find((e) => e.action === "variable.write.refused");
-    expect(refused?.detail).toBe("name=PATH reason=reserved");
+    expect(refused?.detail).toBe("name=- reason=reserved");
     const imported = teamEntries.find((e) => e.action === "variable.import");
     expect(imported?.detail).toBe("name=IMPORTED_PLAIN version=1");
     const exported = teamEntries.find((e) => e.action === "variable.export");

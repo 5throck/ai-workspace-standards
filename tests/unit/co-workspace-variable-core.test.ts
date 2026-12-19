@@ -632,6 +632,22 @@ describe("boot checks for variables (stage 3)", () => {
     );
     expect(nonActiveMismatch.ok).toBe(true);
     if (nonActiveMismatch.ok) expect(nonActiveMismatch.warnings.join("\n")).toContain("version 1 failed its key-check");
+
+    // Install-id mismatch skips KCV refusal/warnings (rows are all sealed) and boots with a warning.
+    const installMismatch = check(
+      { CO_WORKSPACE_VARIABLES: "store", CO_WORKSPACE_VARS_KEYRING: ring, CO_WORKSPACE_ISOLATION: "docker", CO_WORKSPACE_DATA_DIR_HOST: "/d" },
+      {
+        variableChecks: {
+          installMismatch: true,
+          getStoredKcv: (v) => (v === 1 ? goodKcv1 : Buffer.alloc(32, 9)),
+        },
+      },
+    );
+    expect(installMismatch.ok).toBe(true);
+    if (installMismatch.ok) {
+      expect(installMismatch.warnings.join("\n")).toContain("install id differs");
+      expect(installMismatch.warnings.join("\n")).not.toContain("failed its key-check");
+    }
   });
 
   test("inject is refused in this stage", () => {

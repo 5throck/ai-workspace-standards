@@ -77,6 +77,16 @@ function openStore(
   });
 }
 
+function closeGatewayState(state: ReturnType<typeof createState>): void {
+  for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
+    try {
+      store.close();
+    } catch {
+      /* best effort */
+    }
+  }
+}
+
 function auditActions(dir: string): Array<{ action: string; detail: string | null; target: string | null; actor: string }> {
   const log = new AuditLog(dir);
   try {
@@ -192,6 +202,78 @@ describe("variable store writes and validation", () => {
     expect(audit.some((a) => a.action === "variable.replace" && a.detail === "name=GREETING version=2")).toBe(true);
     expect(audit.some((a) => a.actor === "alice" && a.action === "variable.create")).toBe(true);
 
+    // Strict description semantics: omitted keeps the existing description; explicit null clears it.
+    const described = store.writeVariable({
+      scope: "team",
+      scopeId: "gw-team",
+      name: "DESCRIBED",
+      value: "v1",
+      description: "keep me",
+      expectedVersion: 0,
+      actor: "alice",
+    });
+    expect(described.description).toBe("keep me");
+    const kept = store.writeVariable({
+      scope: "team",
+      scopeId: "gw-team",
+      name: "DESCRIBED",
+      value: "v2",
+      expectedVersion: 1,
+      actor: "alice",
+    });
+    expect(kept.description).toBe("keep me");
+    expect(store.getRowByName("team", "gw-team", "DESCRIBED")!.description).toBe("keep me");
+    const cleared = store.writeVariable({
+      scope: "team",
+      scopeId: "gw-team",
+      name: "DESCRIBED",
+      value: "v3",
+      description: null,
+      expectedVersion: 2,
+      actor: "alice",
+    });
+    expect(cleared.description).toBeNull();
+    expect(store.getRowByName("team", "gw-team", "DESCRIBED")!.description).toBeNull();
+    const reset = store.writeVariable({
+      scope: "team",
+      scopeId: "gw-team",
+      name: "DESCRIBED",
+      value: "v4",
+      description: "new desc",
+      expectedVersion: 3,
+      actor: "alice",
+    });
+    expect(reset.description).toBe("new desc");
+
+    store.close();
+  });
+
+  test("invalid and reserved names are never echoed in refusal audits", () => {
+    const dir = tempDir("safe-name-audit");
+    const store = openStore(dir);
+    const sentinel = `S3CRET-"name"-${crypto.randomUUID()}`;
+    const invalidName = `API_KEY=${sentinel}`;
+    expectHttpError(
+      () => store.writeVariable({ scope: "team", scopeId: "t", name: invalidName, value: "v", expectedVersion: 0 }),
+      400,
+      "format",
+    );
+    const auditText = JSON.stringify(auditActions(dir));
+    for (const form of [sentinel, JSON.stringify(sentinel).slice(1, -1)]) {
+      expect(auditText).not.toContain(form);
+    }
+    expect(
+      auditActions(dir).some((a) => a.action === "variable.write.refused" && a.detail === "name=- reason=format"),
+    ).toBe(true);
+
+    expectHttpError(
+      () => store.writeVariable({ scope: "team", scopeId: "t", name: "PATH", value: "v", expectedVersion: 0 }),
+      400,
+      "reserved",
+    );
+    expect(
+      auditActions(dir).some((a) => a.action === "variable.write.refused" && a.detail === "name=- reason=reserved"),
+    ).toBe(true);
     store.close();
   });
 
@@ -531,7 +613,7 @@ describe("import and export", () => {
 
     // Confirm with a stale expectedVersion rejects atomically and stores nothing.
     const expected = Object.fromEntries(
-      [...dry.added, ...dry.changed, ...dry.replace].map((i) => [i.name, i.expectedVersion]),
+      [...dry.added, ...dry.changed, ...dry.unchanged, ...dry.replace].map((i) => [i.name, i.expectedVersion]),
     );
     const stale = { ...expected, GREETING: 99 };
     expectHttpError(
@@ -539,6 +621,30 @@ describe("import and export", () => {
       409,
       "version_mismatch",
     );
+    expect(store.getRowByName("team", scopeId, "NEW_PLAIN")).toBeNull();
+    expect(store.decryptRowForRead(store.getRowByName("team", scopeId, "GREETING")!)).toBe("old");
+
+    // Confirm without expectedVersions, or with partial coverage, refuses 400 and stores nothing.
+    for (const partial of [
+      undefined,
+      Object.fromEntries([...dry.added, ...dry.changed, ...dry.replace].map((i) => [i.name, i.expectedVersion])),
+    ]) {
+      const err = expectHttpError(
+        () =>
+          store.importVariables({
+            scope: "team",
+            scopeId,
+            text,
+            dryRun: false,
+            ...(partial !== undefined ? { expectedVersions: partial } : {}),
+            actor: "alice",
+          }),
+        400,
+        "invalid_request",
+      );
+      expect(err.message).toBe("expectedVersions is required for every imported variable");
+      expect(err.message).not.toContain("NEW_PLAIN");
+    }
     expect(store.getRowByName("team", scopeId, "NEW_PLAIN")).toBeNull();
     expect(store.decryptRowForRead(store.getRowByName("team", scopeId, "GREETING")!)).toBe("old");
 
@@ -588,6 +694,55 @@ describe("import and export", () => {
     expect(exported).not.toContain("replacement-secret");
     expect(exported).not.toContain("added-secret");
     expect(auditActions(dir).some((a) => a.action === "variable.export" && a.actor === "alice")).toBe(true);
+    store.close();
+  });
+
+  test("confirm requires expectedVersions coverage for every non-rejected row; stale/extra names refused", () => {
+    const dir = tempDir("import-coverage");
+    const store = openStore(dir);
+    const scopeId = "gw-import-coverage";
+    store.writeVariable({ scope: "team", scopeId, name: "EXISTING", value: "keep", expectedVersion: 0 });
+    const text = ["EXISTING=keep", "NEW_ONE=one", "PATH=reserved-value"].join("\n");
+
+    const dry = store.importVariables({ scope: "team", scopeId, text, dryRun: true });
+    expect(dry.unchanged.map((i) => i.name)).toEqual(["EXISTING"]);
+    expect(dry.added.map((i) => i.name)).toEqual(["NEW_ONE"]);
+    expect(dry.rejected.map((r) => [r.name, r.reason])).toEqual([["PATH", "reserved"]]);
+
+    const confirm = (expectedVersions?: Record<string, number>) =>
+      store.importVariables({
+        scope: "team",
+        scopeId,
+        text,
+        dryRun: false,
+        ...(expectedVersions !== undefined ? { expectedVersions } : {}),
+        actor: "alice",
+      });
+
+    // Missing expectedVersions entirely -> 400 with no echoed values; nothing stored.
+    const noMap = expectHttpError(() => confirm(undefined), 400, "invalid_request");
+    expect(noMap.message).toBe("expectedVersions is required for every imported variable");
+    expect(store.getRowByName("team", scopeId, "NEW_ONE")).toBeNull();
+
+    // Partial coverage omits the unchanged row -> 400; nothing stored.
+    expectHttpError(() => confirm({ NEW_ONE: 0 }), 400, "invalid_request");
+    expect(store.getRowByName("team", scopeId, "NEW_ONE")).toBeNull();
+
+    // Stale expectedVersion on an included row -> 409; nothing stored.
+    expectHttpError(() => confirm({ EXISTING: 99, NEW_ONE: 0 }), 409, "version_mismatch");
+    expect(store.getRowByName("team", scopeId, "NEW_ONE")).toBeNull();
+
+    // Extra/unknown supplied name with a stale version is refused safely.
+    expectHttpError(() => confirm({ EXISTING: 1, NEW_ONE: 0, GHOST: 7 }), 409, "version_mismatch");
+    expect(store.getRowByName("team", scopeId, "NEW_ONE")).toBeNull();
+
+    // Complete coverage applies added rows and reports rejected rows without storing them.
+    const ok = confirm({ EXISTING: 1, NEW_ONE: 0, GHOST: 0 });
+    expect(ok.ok).toBe(true);
+    expect(ok.applied).toBe(true);
+    expect(store.decryptRowForRead(store.getRowByName("team", scopeId, "NEW_ONE")!)).toBe("one");
+    expect(store.getRowByName("team", scopeId, "PATH")).toBeNull();
+    expect(ok.rejected.some((r) => r.name === "PATH" && r.reason === "reserved")).toBe(true);
     store.close();
   });
 });
@@ -686,6 +841,89 @@ describe("sealing, tampering, status and key coverage", () => {
     expect(status.installMismatch).toBe(true);
     expect(status.sealed.missing_version["1"]).toBe(1);
     reopened.close();
+  });
+
+  test("install-id mismatch boots through validateBootRequirements with a warning while rows stay sealed", () => {
+    const dir = tempDir("install-boot");
+    const ringA = ringText({ install: INSTALL, keys: [[1, KEY1]], active: 1 });
+    const cfgA = loadConfig({
+      CO_WORKSPACE_DATA_DIR: dir,
+      CO_WORKSPACE_VARIABLES: "store",
+      CO_WORKSPACE_VARS_KEYRING: ringA,
+      CO_WORKSPACE_ISOLATION: "docker",
+    });
+    const stateA = createState(cfgA);
+    stateA.variables.writeVariable({
+      scope: "team",
+      scopeId: "t",
+      name: "KEEP",
+      value: "value-under-install-a",
+      expectedVersion: 0,
+      actor: "system",
+    });
+    closeGatewayState(stateA);
+
+    // Same KEK bytes but a different install id: every stored row is sealed.
+    const ringB = ringText({ install: INSTALL2, keys: [[1, KEY1]], active: 1 });
+    const cfgB = loadConfig({
+      CO_WORKSPACE_DATA_DIR: dir,
+      CO_WORKSPACE_VARIABLES: "store",
+      CO_WORKSPACE_VARS_KEYRING: ringB,
+      CO_WORKSPACE_ISOLATION: "docker",
+    });
+    const stateB = createState(cfgB);
+    expect(stateB.variables.installMismatchState).toBe(true);
+    const boot = validateBootRequirements({
+      variants: ["co-consult"],
+      workspaceDir: "/w",
+      env: {
+        CO_WORKSPACE_VARIABLES: "store",
+        CO_WORKSPACE_VARS_KEYRING: ringB,
+        CO_WORKSPACE_ISOLATION: "docker",
+        CO_WORKSPACE_DATA_DIR_HOST: "/d",
+      },
+      exists: () => true,
+      stat: () => null,
+      uid: 1000,
+      dataDir: dir,
+      variableChecks: {
+        getStoredKcv: (v) => stateB.variables.getStoredKcv(v),
+        secretRowCount: stateB.variables.secretRowCount(),
+        installMismatch: stateB.variables.installMismatchState,
+      },
+    });
+    expect(boot.ok).toBe(true);
+    if (boot.ok) {
+      expect(boot.warnings.join("\n")).toContain("install id differs");
+      expect(boot.warnings.join("\n")).not.toContain("failed its key-check");
+    }
+    const status = stateB.variables.getVariableStatus();
+    expect(status.installMismatch).toBe(true);
+    expect(status.sealed.missing_version["1"]).toBe(1);
+    expect(JSON.stringify(stateB.variables.listScope("team", "t", { revealPlain: true }))).not.toContain(
+      "value-under-install-a",
+    );
+    try {
+      stateB.variables.decryptRowForRead(stateB.variables.getRowByName("team", "t", "KEEP")!);
+      throw new Error("expected sealed error");
+    } catch (err) {
+      expect(err).toBeInstanceOf(VariableSealedError);
+      expect((err as VariableSealedError).status).toBe(503);
+      expect((err as VariableSealedError).code).toBe("variables_sealed");
+    }
+    expectHttpError(
+      () =>
+        stateB.variables.writeVariable({
+          scope: "team",
+          scopeId: "t",
+          name: "NEW",
+          value: "v",
+          expectedVersion: 0,
+        }),
+      503,
+      "variables_sealed",
+    );
+    closeGatewayState(stateB);
   });
 
   test("missing or failed non-active version seals only its rows; active mismatch fails boot check", () => {

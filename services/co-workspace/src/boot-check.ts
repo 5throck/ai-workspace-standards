@@ -47,6 +47,8 @@ export interface BootCheckInput {
     getStoredKcv?: (kekVersion: number) => Buffer | Uint8Array | null;
     /** Count of rows with kind = 'secret' (sealed rows included). */
     secretRowCount?: number;
+    /** True when the ring install id differs from the registry install id: every row is sealed. */
+    installMismatch?: boolean;
   };
 }
 
@@ -305,24 +307,33 @@ export function validateBootRequirements(input: BootCheckInput): BootCheckResult
   // Design default isolation is process; docker only when explicitly set.
   const isProcess = isolation !== "docker";
   if (parsedRing) {
-    // Active KCV mismatch refuses boot; non-active mismatches only degrade coverage.
-    const getStoredKcv = input.variableChecks?.getStoredKcv;
-    if (getStoredKcv) {
-      const versions = [...parsedRing.keys.keys()].sort((a, b) => a - b);
-      for (const version of versions) {
-        const stored = getStoredKcv(version);
-        if (!stored) continue;
-        const kek = parsedRing.keys.get(version)!;
-        const computed = computeKcv(deriveSubkeys(kek, parsedRing.installId).kcvKey, parsedRing.installId);
-        if (!kcvMatches(stored, computed)) {
-          if (version === parsedRing.activeVersion) {
-            reasons.push(
-              `[co-workspace] variable keyring active version ${version} failed its key-check — refusing to boot.`,
-            );
-          } else {
-            preWarnings.push(
-              `[co-workspace] variable keyring version ${version} failed its key-check; rows under it are sealed and only that version's coverage degrades.`,
-            );
+    if (input.variableChecks?.installMismatch) {
+      // A different ring install id cannot match stored KCVs; the store seals every row and
+      // refuses writes. Boot continues with a warning instead of failing the active KCV check.
+      preWarnings.push(
+        `[co-workspace] variable keyring install id differs from the registry install id; ` +
+          `every variable row is sealed and writes refuse — booting with all variables sealed.`,
+      );
+    } else {
+      // Active KCV mismatch refuses boot; non-active mismatches only degrade coverage.
+      const getStoredKcv = input.variableChecks?.getStoredKcv;
+      if (getStoredKcv) {
+        const versions = [...parsedRing.keys.keys()].sort((a, b) => a - b);
+        for (const version of versions) {
+          const stored = getStoredKcv(version);
+          if (!stored) continue;
+          const kek = parsedRing.keys.get(version)!;
+          const computed = computeKcv(deriveSubkeys(kek, parsedRing.installId).kcvKey, parsedRing.installId);
+          if (!kcvMatches(stored, computed)) {
+            if (version === parsedRing.activeVersion) {
+              reasons.push(
+                `[co-workspace] variable keyring active version ${version} failed its key-check — refusing to boot.`,
+              );
+            } else {
+              preWarnings.push(
+                `[co-workspace] variable keyring version ${version} failed its key-check; rows under it are sealed and only that version's coverage degrades.`,
+              );
+            }
           }
         }
       }
