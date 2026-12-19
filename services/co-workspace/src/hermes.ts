@@ -13,6 +13,8 @@
  */
 
 import { TurnTiming } from "./timing";
+import type { RedactionSet } from "./redaction";
+import { StreamingTextRedactor, redactText, redactUnknown } from "./redaction";
 
 export interface HermesEvent {
   type: string;
@@ -100,6 +102,12 @@ export interface HermesSpawnOptions {
   /** T-20260930-011: caller-owned stage timer so hermes stages join the chat.ts t0
    * timeline under one turn key; direct callers get a local timer instead. */
   timing?: TurnTiming;
+  /** Per-turn secret literal set (design 2026-12-19 §3 item 10): parsed event strings,
+   * finalText and stderr are redacted before they leave the runtime adapter. */
+  redaction?: RedactionSet;
+  /** Store-injected variables (design 2026-12-19 §3 items 4-5): values ride the child/CLI
+   * env only; docker argv carries just bare `-e NAME`. */
+  storeEnv?: Record<string, string>;
 }
 
 const MOUNT_PROJECT = "/work/project";
@@ -165,6 +173,7 @@ export function hermesSpawnArgv(o: HermesSpawnOptions): string[] {
     homeSource: o.container.hostHermesHome ?? o.hermesHome,
     envPairs: [`HERMES_HOME=${MOUNT_HERMES_HOME}`, "HERMES_ACCEPT_HOOKS=1"],
     providerKeyEnv: o.providerKeyEnv,
+    storeEnv: o.storeEnv,
     sharedAuthDir: o.sharedAuthDir,
     hostAuthDir: o.container.hostAuthDir,
   });
@@ -188,6 +197,8 @@ export function turnSpawnArgv(o: {
   envPairs: string[];
   /** Secret provider key: bare `-e NAME` — docker copies the value from the CLI env. */
   providerKeyEnv?: { name: string; value: string };
+  /** Store-injected variables: bare `-e NAME` for every entry (value rides the CLI env). */
+  storeEnv?: Record<string, string>;
   /** Hermes-only shared credential store (never set for claude/codex). */
   sharedAuthDir?: string;
   hostAuthDir?: string;
@@ -216,6 +227,9 @@ export function turnSpawnArgv(o: {
     ...(c.memory ? ["--memory", c.memory] : []),
     ...(c.cpus ? ["--cpus", c.cpus] : []),
     ...(c.pidsLimit ? ["--pids-limit", String(c.pidsLimit)] : []),
+    // Crash output: core dumps off for every turn container (design 2026-12-19 §6).
+    "--ulimit",
+    "core=0",
     "--security-opt",
     "no-new-privileges",
     "--cap-drop",
@@ -243,6 +257,11 @@ export function turnSpawnArgv(o: {
     ...(c.extraBinds ?? []).flatMap((b) => ["-v", b]),
     ...o.envPairs.flatMap((e) => ["-e", e]),
     ...(o.providerKeyEnv ? ["-e", o.providerKeyEnv.name] : []),
+    ...(o.storeEnv
+      ? Object.keys(o.storeEnv)
+          .sort()
+          .flatMap((name) => ["-e", name])
+      : []),
     ...(o.sharedAuthDir
       ? [
           "-v",
@@ -315,6 +334,7 @@ export function hermesEnv(o: HermesSpawnOptions, base: Record<string, string | u
   };
   if (o.sharedAuthDir) env.HERMES_SHARED_AUTH_DIR = o.sharedAuthDir;
   if (o.providerKeyEnv) env[o.providerKeyEnv.name] = o.providerKeyEnv.value;
+  if (o.storeEnv) Object.assign(env, o.storeEnv);
   return env;
 }
 
@@ -325,6 +345,7 @@ export function hermesEnv(o: HermesSpawnOptions, base: Record<string, string | u
 export function dockerCliEnv(
   providerKeyEnv: { name: string; value: string } | undefined,
   base: Record<string, string | undefined> = process.env,
+  storeEnv?: Record<string, string>,
 ): Record<string, string | undefined> {
   const env = allowlistedEnv(base);
   // The docker CLI locates its daemon/config through DOCKER_* (HOST, CONTEXT, CONFIG, ...).
@@ -332,6 +353,7 @@ export function dockerCliEnv(
     if (v !== undefined && /^DOCKER_/.test(k)) env[k] = v;
   }
   if (providerKeyEnv) env[providerKeyEnv.name] = providerKeyEnv.value;
+  if (storeEnv) Object.assign(env, storeEnv);
   return env;
 }
 
@@ -362,7 +384,7 @@ export async function runHermesTurn(
     stdout: "pipe",
     stderr: "pipe",
     env: o.container
-      ? dockerCliEnv(o.providerKeyEnv, o.env ?? process.env)
+      ? dockerCliEnv(o.providerKeyEnv, o.env ?? process.env, o.storeEnv)
       : hermesEnv(o, o.env ?? process.env),
   });
   timing.mark("t_spawn", { ms_since_t0: Date.now() - tSpawn0 });
@@ -383,10 +405,50 @@ export async function runHermesTurn(
   let sawResult = false;
   const decoder = new TextDecoder();
   const reader = (proc.stdout as ReadableStream<Uint8Array>).getReader();
+  const textRedactor = o.redaction ? new StreamingTextRedactor(o.redaction) : undefined;
+
+  // When redaction is active the `raw` field (the original parsed JSON object) is omitted:
+  // no src consumer reads it, and for split text deltas its nested strings would carry the
+  // unredacted fragments.
+  const withoutRaw = (evt: HermesEvent): HermesEvent => {
+    if (!("raw" in evt)) return evt;
+    const { raw: _raw, ...rest } = evt;
+    return rest as HermesEvent;
+  };
+
+  const emitText = (text: string, rest?: Record<string, unknown>) => {
+    if (text.length === 0) return;
+    finalText += text;
+    if (!sawFirstText) {
+      sawFirstText = true;
+      timing.mark("t_first_text");
+    }
+    onEvent?.({ ...(rest ?? {}), type: "text", text } as HermesEvent);
+  };
+
+  const flushText = () => {
+    if (!textRedactor) return;
+    const tail = textRedactor.flush();
+    if (tail.length > 0) emitText(tail);
+  };
 
   const handleLine = (line: string) => {
-    const evt = parseHermesLine(line);
-    if (!evt) return;
+    const parsed = parseHermesLine(line);
+    if (!parsed) return;
+    if (parsed.type === "text" && typeof parsed.text === "string") {
+      if (textRedactor) {
+        const emitted = textRedactor.push(parsed.text);
+        if (emitted.length === 0) return; // held: could be a prefix of a literal split across deltas
+        const { raw: _raw, text: _text, ...rest } = parsed;
+        const safeRest = redactUnknown(rest, o.redaction);
+        emitText(emitted, safeRest as Record<string, unknown>);
+      } else {
+        emitText(parsed.text, parsed as Record<string, unknown>);
+      }
+      return;
+    }
+    const evt = o.redaction ? withoutRaw(redactUnknown(parsed, o.redaction)) : parsed;
+    if (evt.type === "result") flushText();
     if (evt.type === "system" && typeof evt.session_id === "string") {
       sessionId = evt.session_id;
       if (!sawSystem) {
@@ -394,11 +456,7 @@ export async function runHermesTurn(
         timing.mark("t_system", { model: evt.model, session_id: evt.session_id });
       }
     } else if (evt.type === "text" && typeof evt.text === "string") {
-      finalText += evt.text;
-      if (!sawFirstText) {
-        sawFirstText = true;
-        timing.mark("t_first_text");
-      }
+      // A parser that returns a non-string text never reaches here; handled above.
     } else if (evt.type === "tool_use" && !sawFirstTool) {
       sawFirstTool = true;
       timing.mark("t_first_tool", { name: evt.name });
@@ -434,14 +492,19 @@ export async function runHermesTurn(
     if (buffer.trim()) handleLine(buffer);
   })();
 
-  const [stderr, exitCode] = await Promise.all([
+  const [stderrRaw, exitCode] = await Promise.all([
     new Response(proc.stderr).text(),
     proc.exited,
     readLoop,
   ]);
   timing.mark("t_exit", { exitCode });
+  // Deliver any held text tail when the stream ended without a terminal result (or with
+  // one that carried no text remainder). flush() is idempotent once emptied.
+  flushText();
 
   if (result && typeof result.text === "string" && result.text) finalText = result.text;
+  // Redact the FULL stderr stream before cutting the tail (a literal can straddle the cut).
+  const stderr = o.redaction ? redactText(stderrRaw, o.redaction) : stderrRaw;
   const tokens =
     result && typeof result.tokens === "object" && result.tokens !== null
       ? (result.tokens as Record<string, unknown>)

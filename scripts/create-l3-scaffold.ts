@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.22.0
+// @version 1.23.0
+// v1.23.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md):
+//          copy docs/ai-governance/assessment.schema.json alongside docs/standards/ so the
+//          AI governance standard's project-local schema pointer resolves in L3 scaffolds.
 // v1.22.0 (2026-12-02): seed the ADR-0110 internal findings pointer.
 // v1.21.0 (2026-11-15, spec docs/designs/2026-11-15-co-deck-deliverables-migration-design.md):
 //          lecture-type scaffold seeds deliverables/ instead of presentations/ —
@@ -787,6 +790,14 @@ function createDomainDocs(projectDir: string, domain: string | null, variant: st
   // open for future standards; upgrades refresh the tree via the docs/ SYNC claim.
   copyItem(path.join(COMMON_DIR, "docs", "standards"), path.join(projectDir, "docs", "standards"));
   log("  ✅ docs/standards/ copied (LLM Interaction Standard, ADR-0098)");
+
+  // docs/ai-governance/assessment.schema.json — project-local schema referenced by
+  // docs/standards/ai-governance-and-audit-standard.md (design 2026-12-19).
+  const aiGovSchema = path.join(COMMON_DIR, "docs", "ai-governance", "assessment.schema.json");
+  if (fs.existsSync(aiGovSchema)) {
+    copyItem(aiGovSchema, path.join(projectDir, "docs", "ai-governance", "assessment.schema.json"));
+    log("  ✅ docs/ai-governance/assessment.schema.json copied (AI governance assessment schema)");
+  }
 
   // docs/workspace-schema.json — the locale/country registry SSOT the project-side
   // validate-md-language.ts resolves at <project>/docs/workspace-schema.json. Without it

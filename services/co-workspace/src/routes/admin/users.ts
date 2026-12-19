@@ -52,6 +52,7 @@ export async function deleteUserWithTenants(
   // amendment C cascade). Both dispositions change loop coverage (membership + tenant set),
   // so the registry export is refreshed before returning.
   state.users.removePrincipalFromAllGroups(target.principal);
+  state.variables.purgePersonal(target.principal, actor);
   let handled = 0;
   const errors: Array<{ tenantId: string; error: string }> = [];
   for (const t of state.registry.list()) {
@@ -146,8 +147,15 @@ export async function handleUsers(state: GatewayState, req: Request, ctx: Ctx): 
   const { path, url } = ctx;
 
   if (req.method === "GET" && path === "/admin/users") {
-    requireAdminReady(state, req);
+    const caller = requireAdminReady(state, req);
     const query = parseUserQuery(url.searchParams);
+    // Admin-read audit (design §"Admin user awareness"): user searches are audited with the
+    // administrator, the search terms (bounded), and the time. The CSV export route below
+    // already records `user.export`.
+    const searchTerms = typeof query.q === "string" ? query.q.trim() : "";
+    if (searchTerms) {
+      state.audit.record(caller.principal, "user.search", undefined, `terms="${searchTerms.slice(0, 100)}"`);
+    }
     const { users, total } = state.users.queryUsers(query);
     const usage = usageByPrincipal(state);
     return jsonResponse({

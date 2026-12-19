@@ -1,5 +1,5 @@
 schemaVersion: 1
-id: T-20261214-005
+id: T-20261214-008
 kind: manual
 title: SLR variant-notes parity (backfilled record)
 priority: normal
@@ -21,6 +21,14 @@ history:
   - at: '2026-12-18T00:00:00.000+09:00'
     from: null
     to: done
+  - at: '2026-12-19T20:37:25.619+09:00'
+    action: id-reallocated
+    actor: reconcile
+    from: T-20261214-005
+    to: T-20261214-008
+    reason: >-
+      id collision on T-20261214-005: kept the earlier record
+      (2026-12-14T20:32:54.349+09:00)
 result: >-
   Backfilled record. The SLR variant-notes parity work landed in merged PR #2598
   (merge commit 84f1a95a4); no further code change is made by this record.

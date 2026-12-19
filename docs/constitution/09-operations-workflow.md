@@ -38,6 +38,12 @@ bun scripts/archive-memory.ts --dry-run
 # compat-gated upgrade pass, never a hand-edit (private upstreams unreachable from CI are
 # visible here — the sweep runs with the operator's git credentials)
 for d in Projects/*/; do bun scripts/external-deps.ts check-updates --project "$d"; done
+
+# AI governance & IT audit periodic audit (Phase 2 enforce per DEC-20261219-01:
+# workspace/templates hosted + local fleet; structural/coverage gaps FAIL and are filed
+# as tickets; exit 1 is the enforce-finding channel while fleet upgrades are pending and
+# must not block unrelated per-project syncs)
+bun scripts/ai-governance-audit.ts --scope all --mode enforce --report docs/reports/$(date +%Y-%m-%d)-ai-governance-audit.md || true
 ```
 
 **Checklist**:
@@ -47,6 +53,7 @@ for d in Projects/*/; do bun scripts/external-deps.ts check-updates --project "$
 - [ ] Deprecated items list is current
 - [ ] No design docs missing from `docs/specs/registry.json` (or run `bun scripts/spec-backfill.ts` to close the gap)
 - [ ] No ready governance-backlog tickets ignored — action them or explicitly defer (update `not_before`)
+- [ ] AI governance periodic audit reviewed — enforce findings filed as tickets (Phase 2 active per DEC-20261219-01; never promote a beta→stable template without R13 PASS)
 - [ ] Ticket archive dry-run reviewed — past-dwell done tickets applied (`bun scripts/ticket.ts archive --apply`) or consciously deferred
 - [ ] Memory archive dry-run reviewed — apply deliberately (`bun scripts/archive-memory.ts`) when eligible logs are reported; never as a side effect of an unrelated sync
 

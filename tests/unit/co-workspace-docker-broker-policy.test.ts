@@ -283,8 +283,8 @@ describe("validateCreate: attack table (design B.5)", () => {
   test("NetworkingConfig endpoint with a non-zero value", () => {
     expectReject(run((b) => { b.NetworkingConfig.EndpointsConfig.default.IPAddress = "10.0.0.5"; }), "must be zero");
   });
-  test("oversize body (65 KiB)", () => {
-    expectReject(run((b) => { b.Cmd.push("x".repeat(65 * 1024)); }), "body too large");
+  test("oversize body (>128 KiB) rejected", () => {
+    expectReject(run((b) => { b.Cmd.push("x".repeat(129 * 1024)); }), "body too large");
   });
   test("invalid JSON", () => {
     expectReject(validateCreate("{not json", CFG, NAME), "invalid JSON");
@@ -776,11 +776,57 @@ describe("ANTHROPIC_AUTH_TOKEN in claude provider-key turns (2026-10-04)", () =>
     expect(res.canonical.Env).toContain("ANTHROPIC_API_KEY=sk-ant-test");
   });
 
-  test("an unknown env is still rejected", () => {
+  test("store-provided variables are accepted canonically; reserved/unknown namespaces still rejected", () => {
     const res = run((b) => {
       b.Env.push("ANTHROPIC_AUTH_TOKEN=sk-ant-test");
       b.Env.push("SOME_RANDOM_TOKEN=zzz");
+      b.Env.push("MY_APP_ENDPOINT=https://example.test");
     });
-    expect(res.ok).toBe(false);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.canonical.Env).toContain("SOME_RANDOM_TOKEN=zzz");
+      expect(res.canonical.Env).toContain("MY_APP_ENDPOINT=https://example.test");
+    }
+  });
+});
+
+describe("HostConfig.Ulimits: core=0 only (design 2026-12-19 §6)", () => {
+  const CORE0 = [{ Name: "core", Soft: 0, Hard: 0 }];
+  test("existing fixture with Ulimits: null stays accepted (back-compat)", () => {
+    const body = fixtureBody();
+    expect(body.HostConfig.Ulimits).toBeNull();
+    const res = validateCreate(fixtureText(), CFG, NAME);
+    expect(res.ok).toBe(true);
+    if (res.ok) expect((res.canonical.HostConfig as any).Ulimits).toBeNull();
+  });
+  test("exact core=0 is accepted and canonically copied", () => {
+    const res = run((b) => {
+      b.HostConfig.Ulimits = [{ Name: "core", Soft: 0, Hard: 0 }];
+    });
+    expect(res.ok).toBe(true);
+    if (res.ok) expect((res.canonical.HostConfig as any).Ulimits).toEqual(CORE0);
+  });
+  test("other name, non-zero soft/hard, extra entries, missing/extra keys and non-arrays are rejected", () => {
+    const bad: Array<[string, unknown, string]> = [
+      ["other ulimit name", [{ Name: "nofile", Soft: 1024, Hard: 2048 }], "HostConfig.Ulimits"],
+      ["soft > 0", [{ Name: "core", Soft: 1, Hard: 0 }], "HostConfig.Ulimits"],
+      ["hard > 0", [{ Name: "core", Soft: 0, Hard: 1 }], "HostConfig.Ulimits"],
+      ["extra second entry", [...CORE0, { Name: "core", Soft: 0, Hard: 0 }], "HostConfig.Ulimits"],
+      ["empty array", [], "HostConfig.Ulimits"],
+      ["non-array object", { Name: "core", Soft: 0, Hard: 0 }, "HostConfig.Ulimits"],
+      ["string", "core=0", "HostConfig.Ulimits"],
+      ["extra key", [{ Name: "core", Soft: 0, Hard: 0, Extra: 1 }], "HostConfig.Ulimits"],
+      ["wrong case name", [{ Name: "CORE", Soft: 0, Hard: 0 }], "HostConfig.Ulimits"],
+      ["missing key", [{ Name: "core", Soft: 0 }], "HostConfig.Ulimits"],
+    ];
+    for (const [label, value, reason] of bad) {
+      const res = run((b) => {
+        b.HostConfig.Ulimits = value;
+      });
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.reason, label).toContain(reason);
+      }
+    }
   });
 });

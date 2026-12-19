@@ -11,6 +11,9 @@
 #                                  at /data here AND used as the sibling-mount source, so
 #                                  docker-isolation turns can reach tenant dirs (the gateway
 #                                  passes CO_WORKSPACE_DATA_DIR_HOST down for exactly this).
+# Required build argument:
+#   HERMES_TAG                     pinned Hermes base tag or digest in docker/.env (unset/empty
+#                                  or `latest` fails the build; no default).
 # Optional environment (see volumes below):
 #   CO_WORKSPACE_HERMES_SEED_HOME    Legacy OAuth mode only: add docker-compose.seed.yml to
 #                                    COMPOSE_FILE to mount it read-only at /seed-home. Without
@@ -32,7 +35,11 @@ services:
       # (services/co-workspace/docker/), so three levels up = the repo root.
       context: ../../../
       dockerfile: services/co-workspace/docker/Dockerfile
-    image: co-workspace-gateway:latest
+      args:
+        # Required pinned tag/digest in docker/.env (no `latest` default; an unset value fails
+        # compose interpolation before the build).
+        HERMES_TAG: ${HERMES_TAG:?set HERMES_TAG in docker/.env to a pinned tag or digest}
+    image: ${CO_WORKSPACE_GATEWAY_IMAGE:-co-workspace-gateway:latest}
     entrypoint: [] # bypass the base image's s6 init — the server runs as PID 1
     command: ["bun", "src/server.ts"]
     init: true
@@ -50,6 +57,9 @@ services:
     user: "${CO_WORKSPACE_GATEWAY_UID:-10000}:${CO_WORKSPACE_GATEWAY_GID:-10000}"
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # Crash output hardening: core dumps disabled for the gateway container.
+    ulimits:
+      core: 0
     ports:
       # D6 loopback default; set CO_WORKSPACE_PUBLISH=0.0.0.0 in .env to expose on all
       # interfaces — turn on auth first (CO_WORKSPACE_LOGIN_REQUIRED / CO_WORKSPACE_API_KEYS).
@@ -65,6 +75,14 @@ services:
       CO_WORKSPACE_TEMPLATE_VERSION: ${CO_WORKSPACE_TEMPLATE_VERSION:-}
       CO_WORKSPACE_API_KEYS: ${CO_WORKSPACE_API_KEYS:-}
       CO_WORKSPACE_API_KEYS_FILE: /seed/.env.keys
+      # Variable-store hardening (design 2026-12-19 §6): stage 1 ships the schema/flag only;
+      # the flag is fixed at off in this release. The ring file path defaults to a Docker
+      # secret path but is not mounted yet. CO_WORKSPACE_VARS_KEYRING is an env fallback
+      # (boot warns when used) — prefer the file. Values are never interpolated into argv.
+      CO_WORKSPACE_VARIABLES: ${CO_WORKSPACE_VARIABLES:-off}
+      CO_WORKSPACE_VARS_PROCESS_ACK: ${CO_WORKSPACE_VARS_PROCESS_ACK:-}
+      CO_WORKSPACE_VARS_KEYRING_FILE: ${CO_WORKSPACE_VARS_KEYRING_FILE:-/run/secrets/co_workspace_keyring}
+      CO_WORKSPACE_VARS_KEYRING: ${CO_WORKSPACE_VARS_KEYRING:-}
       CO_WORKSPACE_QUOTA_WINDOW: ${CO_WORKSPACE_QUOTA_WINDOW:-lifetime}
       CO_WORKSPACE_TENANT_MAX_TURNS: ${CO_WORKSPACE_TENANT_MAX_TURNS:-0}
       CO_WORKSPACE_TENANT_MAX_TOKENS: ${CO_WORKSPACE_TENANT_MAX_TOKENS:-0}
@@ -98,6 +116,12 @@ services:
       # an explicitly EMPTY value stays empty and omits the stamp (server.ts keeps "" as-is).
       CO_WORKSPACE_HERMES_REASONING_EFFORT: ${CO_WORKSPACE_HERMES_REASONING_EFFORT-low}
       CO_WORKSPACE_LOGIN_REQUIRED: ${CO_WORKSPACE_LOGIN_REQUIRED:-true}
+      # Atlas (2026-12-19 UI design): the admin-only team index + support topology, behind
+      # its own operator-controlled rollout flag (admin gate runs BEFORE this flag).
+      CO_WORKSPACE_ATLAS_ENABLED: ${CO_WORKSPACE_ATLAS_ENABLED:-false}
+      # Stage 2 workspace UI rollout (2026-12-19 UI design): legacy (default) or modular
+      # (native ES-module shell). /legacy and /app reach both entry points regardless.
+      CO_WORKSPACE_WEB_UI: ${CO_WORKSPACE_WEB_UI:-legacy}
       CO_WORKSPACE_CSRF_REQUIRED: ${CO_WORKSPACE_CSRF_REQUIRED:-true}
       CO_WORKSPACE_TRUST_PROXY: ${CO_WORKSPACE_TRUST_PROXY:-false}
       CO_WORKSPACE_TENANT_MAX_PER_PRINCIPAL: ${CO_WORKSPACE_TENANT_MAX_PER_PRINCIPAL:-10}

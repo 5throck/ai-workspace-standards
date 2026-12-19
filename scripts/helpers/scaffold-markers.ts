@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Shared Scaffold Delivery Contracts
- * @version 1.10.8
+ * @version 1.11.0
+ * v1.11.0 (2026-12-19, design 2026-12-19-ai-governance-and-audit-design): NEW_PROJECT_CLEANUP_FILES gains docs/ai-governance/assessment.template.json (rendered into docs/ai-governance/assessment.json by new-project §5.2b, raw template removed).
  * v1.10.8 (2026-12-07): comment-only — the ticket citation becomes a design-doc pointer so a concurrent-session id renumber never touches this file again (no behavior change).
  * v1.10.7 (2026-12-07, spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): comment-only ticket-citation alignment (no behavior change).
  * v1.10.6 (2026-12-07, spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): comment-only note alignment (no behavior change).
@@ -339,6 +340,9 @@ export const NEW_PROJECT_CLEANUP_FILES: readonly string[] = [
   // removed — same copy-then-remove lifecycle as docs/variant.context.template.md.
   // (spec 2026-09-24-scaffold-identity-overview-design)
   "docs/project.template.md",
+  // AI governance assessment seed template (rendered into docs/ai-governance/assessment.json
+  // by new-project §5.2b, then the raw template copy is removed).
+  "docs/ai-governance/assessment.template.json",
 ];
 
 /** Legacy hardcoded L0-only skills new-project removes as a safety net. */
@@ -725,6 +729,14 @@ export function deriveL3ScaffoldDelivery(commonDir: string, opts: { workspaceRoo
   // (create-l3-scaffold v1.18.0, spec 2026-10-04-llm-interaction-standard-design).
   const standardsDir = join(commonDir, "docs", "standards");
   if (existsSync(standardsDir)) addTree(standardsDir, "docs/standards");
+
+  // Step 6.6: docs/ai-governance/assessment.schema.json — the AI governance
+  // standard (docs/standards/ai-governance-and-audit-standard.md) points to this
+  // project-local schema; the raw assessment.template.json stays a new-project
+  // seed input (NEW_PROJECT_CLEANUP_FILES), not an L3 scaffold artifact.
+  if (existsSync(join(commonDir, "docs", "ai-governance", "assessment.schema.json"))) {
+    out.add("docs/ai-governance/assessment.schema.json");
+  }
 
   // Dedicated-step deliveries (stubs / governance record) that collide with
   // common relpaths.

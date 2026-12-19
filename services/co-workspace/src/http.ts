@@ -20,6 +20,24 @@ export function jsonResponse(payload: unknown, status = 200, extraHeaders: Recor
  * browser or proxy (2026-11-09 review L6). */
 export const NO_STORE_HEADERS: Record<string, string> = { "cache-control": "no-store" };
 
+/** 2026-12-19 co-workspace UI design (§Admin-only access): every admin and Atlas
+ * response — API, HTML and assets — carries `Cache-Control: no-store` and `Vary: Cookie`
+ * so no proxy or browser cache can replay admin data to a different or revoked principal.
+ * These two headers ALWAYS win over extras (a base header set like htmlHeaders() carries
+ * its own cache-control — the mandate overrides it, never the reverse). */
+export function adminResponseHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  return { ...extra, "cache-control": "no-store", vary: "Cookie" };
+}
+
+/** Wrap an existing response with the admin no-store headers (the admin and Atlas
+ * dispatchers apply this so every handler inherits them without per-route boilerplate). */
+export function withAdminHeaders(res: Response): Response {
+  const headers = new Headers(res.headers);
+  headers.set("cache-control", "no-store");
+  headers.set("vary", "Cookie");
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 export async function readJsonBody(req: Request): Promise<unknown> {
   try {
     return await req.json();

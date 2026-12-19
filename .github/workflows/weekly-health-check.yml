@@ -69,6 +69,22 @@ jobs:
       - name: Validate templates (variant manifests + country profiles)
         run: bun run validate-templates
 
+      - name: AI governance & IT audit periodic audit (enforce)
+        # Design docs/designs/2026-12-19-ai-governance-and-audit-design.md: Phase 2
+        # enforce per DEC-20261219-01. Workspace and template assessments are backfilled;
+        # coverage gaps and structural errors are FAIL. Fleet (Projects/) is untracked and
+        # checked by the local weekly runner instead (fleet gaps do not block this job).
+        shell: bash
+        run: |
+          set +e
+          bun scripts/ai-governance-audit.ts --scope workspace,templates --mode enforce --report /tmp/ai-governance-audit.md
+          rc=$?
+          set -e
+          if [ -f /tmp/ai-governance-audit.md ]; then
+            cat /tmp/ai-governance-audit.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $rc
+
       - name: Secret scanning - gitleaks
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:

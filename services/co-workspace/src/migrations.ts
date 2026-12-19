@@ -253,6 +253,40 @@ export const MIGRATION_STEPS: MigrationStep[] = [
       })();
     },
   },
+  {
+    // users.db v5 is deliberately SKIPPED: registry.db v5 = shared teams and the two stores
+    // share one numbering sequence (see the registry block below), so the next users.db
+    // step starts at v6 to keep "<version N> names the same change on both stores" true.
+    version: 6,
+    // Per-principal entitlement versions (spec docs/designs/2026-12-19-co-workspace-
+    // architecture-and-ui-design.md §"Admin-only access"): the gateway keeps a version per
+    // principal that changes on every admin-role grant or revocation, every entitlement
+    // (group membership) change and logout. Sessions record the version they were issued
+    // under; admin surfaces compare on every request and stream and fail closed on a
+    // mismatch. One-way and additive: pre-v6 sessions carry NULL and fail the admin check
+    // once (re-login) — fail-closed by design.
+    name: "per-principal entitlement versions: sessions.entitlement_version + entitlement_versions table",
+    up(db: Database): void {
+      // Self-sufficient step: a database handed to the runner directly (backup tooling,
+      // tests) may not have gone through the constructor's base-table block first.
+      db.exec(`CREATE TABLE IF NOT EXISTS sessions (
+        token_hash TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      );`);
+      try {
+        db.exec("ALTER TABLE sessions ADD COLUMN entitlement_version INTEGER");
+      } catch (err) {
+        // Only "already applied" is benign (the v3/registry-v5 pattern); anything else is a
+        // real schema problem and must stop the migration.
+        if (!(err instanceof Error && err.message.includes("duplicate column name"))) throw err;
+      }
+      db.exec(`CREATE TABLE IF NOT EXISTS entitlement_versions (
+        principal TEXT PRIMARY KEY,
+        version   INTEGER NOT NULL
+      );`);
+    },
+  },
 ];
 
 export const MIGRATION_HEAD = MIGRATION_STEPS[MIGRATION_STEPS.length - 1].version;
@@ -265,7 +299,8 @@ export class MigrationDowngradeError extends Error {}
 // PRAGMA user_version) but through the same runner and the same step numbering
 // sequence, so "v5 = shared teams" names the same change on both stores. There
 // is no users.db v5 step: round 3 needs no users.db change (groups/enrollments
-// already exist), so MIGRATION_HEAD stays 4.
+// already exist). The UI design's users.db v6 (entitlement versions) is the only later
+// users.db step; this section's registry head is independent.
 
 /** Refusal signal for the registry v5 pre-check: the design (§4) mandates REFUSAL, not
  * dedupe — two rows sharing a registry key make findByKey first-row-wins, i.e. team
@@ -324,6 +359,80 @@ export const REGISTRY_MIGRATION_STEPS: MigrationStep[] = [
         // lookup); findByKey keeps its LIMIT 1 shape, now deterministic by constraint.
         db.exec("DROP INDEX IF EXISTS idx_tenants_key");
         db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_tenants_key_unique ON tenants(key)");
+      })();
+    },
+  },
+  {
+    // Environment variables and secrets (design docs/designs/2026-12-19-co-workspace-environment-variables-design.md
+    // §2, §8, §10 stage 2): SCHEMA ONLY. Ships one release before the store API and stays dormant
+    // behind CO_WORKSPACE_VARIABLES=off (no config, store, crypto or API code reads these tables
+    // yet). Additive and reversible (drop tables) — the one-release-earlier sequencing keeps a
+    // binary rollback by one release (N-1) able to open the registry unchanged; a binary older
+    // than this step refuses a v6 registry through the downgrade guard, and its recovery is the
+    // pre-migration backup (runbook §5.2). Wrapped in one db.transaction (the v4 pattern): a
+    // mid-step crash rolls back to a clean v5.
+    //
+    // `variable_history` holds previous encrypted values of plain rows only (last 10 per row,
+    // for rollback); secrets keep no history. `variable_scrub_pending` records transcript scrub
+    // markers (never values). No values or keys are seeded here.
+    version: 6,
+    name: "variables: schema only (variables, variable_history, variable_keys, variable_meta, variable_scrub_pending) [dormant behind off]",
+    up(db: Database): void {
+      db.transaction(() => {
+        db.exec(`CREATE TABLE IF NOT EXISTS variables (
+          id               TEXT PRIMARY KEY,
+          scope            TEXT NOT NULL CHECK (scope IN ('platform', 'team', 'personal')),
+          scope_id         TEXT NOT NULL,
+          name             TEXT NOT NULL,
+          kind             TEXT NOT NULL CHECK (kind IN ('plain', 'secret')),
+          ciphertext       BLOB NOT NULL,
+          nonce            BLOB NOT NULL,
+          wrapped_dek      BLOB NOT NULL,
+          wrap_nonce       BLOB NOT NULL,
+          kek_version      INTEGER NOT NULL,
+          value_bytes      INTEGER NOT NULL,
+          inject_for       TEXT NOT NULL,
+          description      TEXT,
+          version          INTEGER NOT NULL,
+          created_at       TEXT NOT NULL,
+          updated_at       TEXT NOT NULL,
+          updated_by       TEXT,
+          last_injected_at TEXT,
+          UNIQUE (scope, scope_id, name)
+        );`);
+        db.exec("CREATE INDEX IF NOT EXISTS idx_variables_scope ON variables(scope, scope_id)");
+        db.exec(`CREATE TABLE IF NOT EXISTS variable_history (
+          variable_id  TEXT NOT NULL REFERENCES variables(id) ON DELETE CASCADE,
+          version      INTEGER NOT NULL,
+          ciphertext   BLOB NOT NULL,
+          nonce        BLOB NOT NULL,
+          wrapped_dek  BLOB NOT NULL,
+          wrap_nonce   BLOB NOT NULL,
+          kek_version  INTEGER NOT NULL,
+          value_bytes  INTEGER NOT NULL,
+          created_at   TEXT NOT NULL,
+          created_by   TEXT,
+          PRIMARY KEY (variable_id, version)
+        );`);
+        db.exec(`CREATE TABLE IF NOT EXISTS variable_keys (
+          kek_version INTEGER PRIMARY KEY,
+          kcv         BLOB NOT NULL
+        );`);
+        db.exec(`CREATE TABLE IF NOT EXISTS variable_meta (
+          id                        INTEGER PRIMARY KEY CHECK (id = 1),
+          install_id                TEXT,
+          process_exposed_versions  TEXT NOT NULL DEFAULT '[]'
+        );`);
+        db.exec(`CREATE TABLE IF NOT EXISTS variable_scrub_pending (
+          tenant_id  TEXT NOT NULL,
+          turn_id    TEXT NOT NULL,
+          runtime    TEXT NOT NULL,
+          entries    TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          sealed_at  TEXT,
+          PRIMARY KEY (tenant_id, turn_id)
+        );`);
+        db.exec("CREATE INDEX IF NOT EXISTS idx_variable_scrub_pending_tenant ON variable_scrub_pending(tenant_id)");
       })();
     },
   },

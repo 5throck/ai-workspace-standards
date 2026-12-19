@@ -30,57 +30,106 @@
   .ok { color: #56d364; }
   .hint { font-size: .72rem; color: var(--muted); margin-top: 10px; line-height: 1.5; }
   .hidden { display: none; }
+  .langRow { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; font-size: .78rem; color: var(--muted); }
+  .langRow select { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 4px 8px; font: inherit; }
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>co-workspace <span>sign in</span></h1>
-  <p class="sub">Variant agent teams, served over OpenAI/Anthropic/Gemini-compatible APIs.</p>
+  <h1><span data-i18n="login.heading">co-workspace</span> <span data-i18n="login.headingAccent">sign in</span></h1>
+  <p class="sub" data-i18n="login.sub">Variant agent teams, served over OpenAI/Anthropic/Gemini-compatible APIs.</p>
   <div class="msg" id="msg"></div>
+  <div class="msg" id="notice" style="color:#d29922;"></div>
 
   <form id="loginForm">
-    <label>Login ID
+    <label><span data-i18n="login.loginId">Login ID</span>
       <input id="li-id" autocomplete="username" required>
     </label>
-    <label>Password
+    <label><span data-i18n="login.password">Password</span>
       <input id="li-pw" type="password" autocomplete="current-password" required>
     </label>
-    <button type="submit">Sign in</button>
-    <button type="button" class="google hidden" id="googleBtn">Sign in with Google</button>
-    <button type="button" class="ghost" id="toSignup">Create an account →</button>
+    <button type="submit" data-i18n="login.signIn">Sign in</button>
+    <button type="button" class="google hidden" id="googleBtn" data-i18n="login.google">Sign in with Google</button>
+    <button type="button" class="ghost" id="toSignup" data-i18n="login.createAccount">Create an account →</button>
   </form>
 
   <form id="signupForm" class="hidden">
-    <label>Login ID <span>(a-z, 0-9, hyphen)</span>
+    <label><span data-i18n="login.signupId">Login ID</span> <span data-i18n="login.signupIdHint">(a-z, 0-9, hyphen)</span>
       <input id="su-id" autocomplete="username" required>
     </label>
-    <label>Email <span>(verification mail; discarded after verification)</span>
+    <label><span data-i18n="login.email">Email</span> <span data-i18n="login.emailHint">(verification mail; discarded after verification)</span>
       <input id="su-email" type="email" autocomplete="email" required>
     </label>
-    <label>Password <span>(8+ chars)</span>
+    <label><span data-i18n="login.password">Password</span> <span data-i18n="login.passwordHint">(8+ chars)</span>
       <input id="su-pw" type="password" autocomplete="new-password" required>
     </label>
-    <label>Confirm password
+    <label><span data-i18n="login.confirmPassword">Confirm password</span>
       <input id="su-pw2" type="password" autocomplete="new-password" required>
     </label>
     <div class="msg" id="su-msg" style="min-height:0;"></div>
     <div class="field hidden" id="verifyRow">
-      <label>Verification key from mail
-        <input id="verify-key" placeholder="paste the key">
+      <label><span data-i18n="login.verifyKey">Verification key from mail</span>
+        <input id="verify-key" data-i18n-placeholder="login.verifyPlaceholder" placeholder="paste the key">
       </label>
-      <button type="button" id="verifyBtn">Activate account</button>
+      <button type="button" id="verifyBtn" data-i18n="login.activate">Activate account</button>
     </div>
-    <button type="submit" id="signupBtn">Sign up</button>
-    <button type="button" class="ghost" id="toLogin">← Back to sign in</button>
+    <button type="submit" id="signupBtn" data-i18n="login.signUp">Sign up</button>
+    <button type="button" class="ghost" id="toLogin" data-i18n="login.backToSignIn">← Back to sign in</button>
   </form>
 
-  <p class="hint">Sign in with your ID to use the web workspace. API access requires a Bearer
+  <p class="hint" data-i18n="login.hint">Sign in with your ID to use the web workspace. API access requires a Bearer
   key issued by your administrator. Your email is used once for verification and then
   discarded — only a hash is retained.</p>
+  <div class="langRow">
+    <label for="langSel" data-i18n="common.language">Language</label>
+    <select id="langSel" aria-label="Language"></select>
+  </div>
 </div>
+<script>
+  // Fix round 1 (review item 6): an invalidated admin console hands over a short message
+  // via sessionStorage — shown once, then cleared.
+  // The notice may be a catalog KEY ("admin.loginNotice") — the inline module resolves it
+  // through the current locale; legacy plain-text values still render verbatim.
+  try {
+    const notice = sessionStorage.getItem("loginNotice");
+    if (notice) {
+      sessionStorage.removeItem("loginNotice");
+      window.__loginNotice = notice;
+    }
+  } catch {}
+</script>
 <script type="module">
+  import {
+    CATALOGS,
+    applyStaticI18n,
+    detectLocale,
+    fillLanguageSelect,
+    makeT,
+    normalizeLocale,
+    readLocale,
+    setDocumentLocale,
+    writeLocale,
+  } from "./i18n.js";
   const $ = (id) => document.getElementById(id);
-  const msg = (t, ok) => { $("msg").textContent = t; $("msg").className = "msg" + (ok ? " ok" : ""); };
+  // Locale: stored choice > browser language > en (presentation-layer i18n — the API
+  // keeps English machine-readable error strings, which pass through verbatim).
+  let locale = detectLocale(navigator.languages ?? [navigator.language], readLocale(localStorage));
+  const t = (key, vars) => makeT(locale)(key, vars);
+  function applyLocale() {
+    setDocumentLocale(document, locale);
+    applyStaticI18n(document, locale);
+    fillLanguageSelect($("langSel"), locale, document);
+    if (window.__loginNotice) {
+      $("notice").textContent = CATALOGS.en[window.__loginNotice] ? t(window.__loginNotice) : window.__loginNotice;
+    }
+  }
+  $("langSel").addEventListener("change", () => {
+    locale = normalizeLocale($("langSel").value) ?? "en";
+    writeLocale(localStorage, locale);
+    applyLocale();
+  });
+  applyLocale();
+  const msg = (text, ok) => { $("msg").textContent = text; $("msg").className = "msg" + (ok ? " ok" : ""); };
 
   const health = await (await fetch("/health")).json();
   if (health.googleSso) $("googleBtn").classList.remove("hidden");
@@ -106,13 +155,13 @@
       body: JSON.stringify({ loginId: $("li-id").value, password: $("li-pw").value }),
     });
     if (res.status === 200) location.href = "/";
-    else msg((await res.json()).error ?? "login failed");
+    else msg((await res.json()).error ?? t("login.loginFailed"));
   });
 
   $("signupForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     if ($("su-pw").value !== $("su-pw2").value) {
-      msg("passwords do not match");
+      msg(t("login.passwordsMismatch"));
       return;
     }
     const res = await fetch("/auth/signup", {
@@ -124,9 +173,9 @@
     if (res.status === 200) {
       $("verifyRow").classList.remove("hidden");
       $("signupBtn").disabled = true;
-      msg("verification mail generated — enter the key to activate", true);
+      msg(t("login.verifySent"), true);
     } else {
-      msg(body.error ?? "signup failed");
+      msg(body.error ?? t("login.signupFailed"));
     }
   });
 
@@ -141,7 +190,7 @@
       msg("account activated — sign in with your ID", true);
       setTimeout(() => { $("signupForm").classList.add("hidden"); $("loginForm").classList.remove("hidden"); msg(""); }, 1200);
     } else {
-      msg(body.error ?? "verification failed");
+      msg(body.error ?? t("login.verificationFailed"));
     }
   });
 </script>

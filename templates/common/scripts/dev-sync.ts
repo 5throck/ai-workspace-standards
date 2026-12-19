@@ -1,4 +1,10 @@
-// @version 1.67.2
+// @version 1.67.3
+// v1.67.3 (2026-12-19, T-20261219-001 — upstream co-consult learning): reject a
+//          non-English --body-file BEFORE the pipeline mutates memory or commits/pushes.
+//          Previously the PR-body language check ran only at step 7, after commit and
+//          push, leaving a pushed branch with no PR and forcing a re-run that duplicated
+//          the memory session block. The early guard exits 1 before any git mutation;
+//          step 7 keeps its late check as defense in depth.
 // v1.67.2 (2026-12-18, U-20261218-002 — upstream co-work): a first /sync from
 //          main/master creates its pr/<timestamp>-<slug> branch at step 5, AFTER
 //          step 2 writes the memory session block. The block marker therefore
@@ -1251,6 +1257,23 @@ if (hasNonEnglish(msg) || hasNonEnglish(msgBody)) {
   console.log(`${YELLOW}   Translate the message and re-run: /sync "<english message>"${RESET}`);
   if (import.meta.main) {
     process.exit(1);
+  }
+}
+
+// PR body language gate (T-20261219-001) — validate an agent-written --body-file
+// BEFORE step 2 writes the memory session block and before commit/push. The late
+// guard at step 7 stays as defense in depth; failing only there leaves a pushed
+// branch without a PR and re-running duplicates the session block.
+if (bodyFilePath && fs.existsSync(bodyFilePath)) {
+  const earlyBody = fs.readFileSync(bodyFilePath, "utf-8").trim();
+  if (earlyBody && hasNonEnglish(earlyBody)) {
+    console.log(
+      `${RED}❌ Agent-written PR body must be written in English (${fs.existsSync("CONSTITUTION.md") ? "CONSTITUTION.md §3" : "docs/context.md §3"}).${RESET}`,
+    );
+    console.log(`${YELLOW}   Translate the body and re-run: /sync "<english message>"${RESET}`);
+    if (import.meta.main) {
+      process.exit(1);
+    }
   }
 }
 

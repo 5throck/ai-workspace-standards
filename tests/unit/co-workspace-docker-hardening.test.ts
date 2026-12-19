@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as fs from "node:fs";
 import { chownTree } from "../../services/co-workspace/src/tenant";
+import { turnSpawnArgv } from "../../services/co-workspace/src/hermes";
 
 const DOCKER = "services/co-workspace/docker";
 const read = (f: string) => readFileSync(join(DOCKER, f), "utf-8").replace(/\r\n/g, "\n");
@@ -47,6 +48,25 @@ describe("base compose", () => {
     expect(base).not.toContain("/seed-home");
     expect(base).not.toContain(":?set CO_WORKSPACE_HERMES_SEED_HOME");
   });
+  test("gateway container disables core dumps", () => {
+    const gw = serviceBlock(read("docker-compose.yml"), "co-workspace");
+    expect(gw).toMatch(/ulimits:\s*\n\s+core:\s*0/);
+  });
+  test("turn container argv disables core dumps (--ulimit core=0)", () => {
+    const argv = turnSpawnArgv({
+      entrypointBin: "hermes",
+      innerArgs: ["hermes"],
+      container: { image: "co-workspace-runtime:latest" },
+      projectSource: "/data/storage/p/n/project",
+      homeLeaf: "hermes-home",
+      homeSource: "/data/storage/p/n/hermes-home",
+      envPairs: ["HERMES_HOME=/work/hermes-home"],
+    });
+    const idx = argv.indexOf("--ulimit");
+    expect(idx).toBeGreaterThan(0);
+    expect(argv[idx + 1]).toBe("core=0");
+    expect(idx).toBeLessThan(argv.indexOf("co-workspace-runtime:latest"));
+  });
 });
 
 describe("isolation override", () => {
@@ -78,6 +98,9 @@ describe("isolation override", () => {
     expect(broker).toMatch(/cap_drop:\s*\[ALL\]/);
     expect(broker).toMatch(/no-new-privileges/);
     expect(broker).toMatch(/read_only:\s*true/);
+  });
+  test("broker container disables core dumps", () => {
+    expect(broker).toMatch(/ulimits:\s*\n\s+core:\s*0/);
   });
   test("gateway reaches the broker over DOCKER_HOST", () => {
     expect(gw).toContain("DOCKER_HOST: tcp://docker-broker:2375");

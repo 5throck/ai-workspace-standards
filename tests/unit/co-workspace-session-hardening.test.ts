@@ -32,7 +32,7 @@ function scratch(name: string): string {
 const STATES: GatewayState[] = [];
 afterAll(() => {
   for (const state of STATES) {
-    for (const store of [state.registry, state.turns, state.users, state.audit]) {
+    for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
       try { store.close(); } catch { /* best effort */ }
     }
   }
@@ -167,7 +167,7 @@ describe("passwordless-admin one-time password set (sub-feature 4)", () => {
     for (const p of ["/admin/users", "/admin/stats", "/admin/audit", "/admin/mail-outbox"]) {
       const out = await statusOf(handleAdmin(state, authed(p, token), ctxFor(state, token, p)));
       expect(out.status).toBe(403);
-      expect(out.message).toMatch(/set a password first/);
+      expect(out.message).toBe("forbidden"); // uniform denial (2026-12-19 UI design §"Admin-only access") — the password-set state no longer changes the body
     }
     const rename = await statusOf(handleAdmin(state, authed("/admin/users/x/name", token, { method: "PATCH", body: JSON.stringify({ name: "n" }) }), ctxFor(state, token, "/admin/users/x/name")));
     expect(rename.status).toBe(403);
@@ -210,7 +210,7 @@ describe("passwordless-admin one-time password set (sub-feature 4)", () => {
     const t = state.users.createSession(sso.id);
     const adminGate = await statusOf(handleAdmin(state, authed("/admin/users", t), ctxFor(state, t, "/admin/users")));
     expect(adminGate.status).toBe(403);
-    expect(adminGate.message).toBe("admin only"); // role gate, not the password-set force
+    expect(adminGate.message).toBe("forbidden"); // uniform denial (2026-12-19 UI design §"Admin-only access") — role and version failures are indistinguishable
     const me = await handleAuth(state, authed("/auth/me", t), ctxFor(state, t, "/auth/me"));
     expect(((await me!.json()) as { user: { passwordSetRequired: boolean } }).user.passwordSetRequired).toBe(false);
     const listed = await handleTenants(state, authed("/tenants", t), ctxFor(state, t, "/tenants"));
