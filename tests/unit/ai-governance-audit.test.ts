@@ -173,6 +173,6 @@ describe("ai-governance-audit.ts", () => {
 
   test("weekly health check wires the baseline periodic audit", () => {
     const workflow = readFileSync(join(ROOT, ".github", "workflows", "weekly-health-check.yml"), "utf8");
-    expect(workflow).toContain("bun scripts/ai-governance-audit.ts --scope workspace,templates --mode baseline");
+    expect(workflow).toContain("bun scripts/ai-governance-audit.ts --scope workspace,templates --mode enforce");
   });
 });

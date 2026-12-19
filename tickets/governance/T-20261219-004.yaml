@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: T-20261219-004
+kind: manual
+title: >-
+  Fleet AI governance upgrade wave: deliver standard/schema/seed and backfill 16
+  project assessments
+priority: normal
+description: >-
+  After the Phase 2 enforce activation (DEC-20261219-01), release the next
+  template version and run the fleet upgrade wave for the 16 Projects/co-*
+  members so each receives docs/standards/ai-governance-and-audit-standard.md,
+  docs/ai-governance/assessment.schema.json, and the seeded
+  docs/ai-governance/assessment.json, then resolve each project assessment at
+  project scope and re-run the local fleet enforce audit. co-newbiz carries an
+  active feature branch with uncommitted work and must be handled via its own
+  lifecycle; this is the accepted fleet residual from T-20261219-003.
+status: backlog
+attempts: 0
+created_at: '2026-12-19T17:59:04.229+09:00'
+history:
+  - at: '2026-12-19T17:59:04.229+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:f0a283fd9cf9981e3b04b54e9e8565321dd24e4c2b29d6bbed51fd3fc2177b47

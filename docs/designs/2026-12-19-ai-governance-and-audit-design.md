@@ -241,3 +241,9 @@ Checks:
 - **Verdict**: approve (final pass, no blocking correctness/security/governance/test/consistency defects).
 - **Findings resolved**: template assessment leakage into projects (TEMPLATE_ONLY + project seed), `--as-of` threading, R13 transition-snapshot semantics (future-date checks use the real current date while freshness uses `statusSince`), schema-derived IDs/enums/row fields, delegated-to-project group restriction, evidence symlink-escape guard, unknown row/date validation, adopt coverage via upstream upgrade engine, L0/L1 mirror parity, snapshot tests that fail if `asOf` is removed, and workflow wiring test.
 - **Operational handoff**: the live Orca automation must be updated to `orca-runner-v13` with `--workspace-mode new-per-run` after this PR merges; exact command is carried in the PR body/handoff.
+
+## 12. Execution update (2026-12-19)
+
+- **Assessment backfill**: workspace and all 16 template assessments resolved at design level (0 open rows); evidence/rationale recorded per the standard. Fleet project assessments remain the accepted residual delivered by the next template upgrade wave.
+- **Phase 2 enforcement**: activated by DEC-20261219-01. Hosted weekly audit runs `--scope workspace,templates --mode enforce`; local §9.1 procedure and Orca runner v14 run `--scope all --mode enforce`, filing fleet findings as governance tickets without blocking unrelated project syncs.
+- **Residual tracking**: governance ticket `T-20261219-004` tracks the fleet template-release/upgrade/assessment wave; `T-20261219-003` closes the workspace/template backfill and Phase 2 activation.

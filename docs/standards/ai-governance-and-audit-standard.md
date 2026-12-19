@@ -1,7 +1,7 @@
 # AI Governance, Legal Compliance & IT Audit Assurance Standard
 
 **Status:** Adopted
-**Version:** 1.0.0 (2026-12-19; design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`; ADR-0099 Amendment 2)
+**Version:** 1.1.0 (2026-12-19; Phase 2 enforce per DEC-20261219-01; design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`; ADR-0099 Amendment 2)
 **Scope:** Every layer of this workspace: L0 workspace root, L1 `templates/common`, L2 variant templates (`templates/co-*`), and L3 projects (`Projects/co-*` and scaffolded/adopted projects).
 **Normative artifact:** `docs/standards/ai-governance/assessment.schema.json` (L0) and its byte-identical L1 copy `templates/common/docs/ai-governance/assessment.schema.json` are the machine SSOT for required IDs, enums, risk triggers, and required fields.
 
@@ -66,7 +66,7 @@ Every assessed subject maintains `docs/ai-governance/assessment.json` (`scope: w
 
 - **Design gate:** new AI/data/automation designs include the legal and IT-audit impact in the design doc and update the affected assessment rows.
 - **Beta→stable promotion:** readiness criterion R13 (`validate-variant-readiness.ts --deep --require-ready --record`) requires a complete template assessment and checklist row. Transitions on/after the implementation amendment date FAIL when R13 fails; pre-date stable templates soak as WARN.
-- **Periodic audit:** `bun scripts/ai-governance-audit.ts --scope workspace,templates` (hosted weekly) and `--scope fleet` (local weekly) report gaps and regressions. Phase 1 is baseline report mode; Phase 2 (`--mode enforce`) is an explicit owner decision recorded in a decision record/ADR addendum.
+- **Periodic audit:** `bun scripts/ai-governance-audit.ts --scope workspace,templates` (hosted weekly) and `--scope fleet` (local weekly) report gaps and regressions. Phase 2 (`--mode enforce`) is active per DEC-20261219-01; workspace/templates are backfilled, and fleet enforcement gaps are surfaced as findings/tickets without blocking unrelated per-project `/sync` runs.
 
 ## 7. Roles
 
