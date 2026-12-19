@@ -107,6 +107,36 @@ Only authorized workspace operators deploy and configure the official service, c
 
 Show the exact destination and data policy before opt-in. Fail closed on an unexpected destination or policy version and prevent automatic or redirected submission to a new destination. Resume only after explicit re-consent and credential rebinding. Preview uses local data or synthetic fixtures. Browser and MCP views display redacted enrollment status without exposing credentials. Release to a controlled cohort only after validating deployment permissions, credential issuance, rotation and revocation, destination mismatch, re-consent, queue isolation and data deletion.
 
+### Hosted deployment through Cloudflare Tunnel
+
+The official endpoint is `https://graph.bizknights.org`. Add a Published Application route on the existing Cloudflare Tunnel with origin `http://graph-app:8080`. The existing `cloudflared` container reaches the dashboard by its unique `graph-app` alias on the external Docker network `cloudflare_default`. That network is managed by the existing connector stack. Publish no dashboard container host ports and add no host listeners on ports 80 or 443. Scope the deployment to this hostname and app stack. Leave existing published routes and origin mappings intact.
+
+Cloudflare terminates public HTTPS at the edge and conveys requests through the existing tunnel. The documented HTTP origin hop runs on the shared Docker network. Treat that network as a restricted connector-to-origin boundary and verify its membership. Keep the data store on a separate private app network with no connector attachment or published port. Grant the dashboard only the store permissions it needs. Keep dashboard, store, connector, and ingestion credentials independently scoped. Store runtime credentials using the operator-approved secret mechanism.
+
+Illustrative Compose network attachment for the dashboard service:
+
+```yaml
+services:
+  graph-app:
+    networks:
+      tunnel:
+        aliases: [graph-app]
+      app-private: {}
+
+networks:
+  tunnel:
+    external: true
+    name: cloudflare_default
+  app-private:
+    internal: true
+```
+
+The application binds port 8080 inside its container. Attach the data store only to `app-private`. In production, operators control the Tunnel route, deployment, and administrative policy. Apply human operator access policy to operator routes. Keep the machine ingestion endpoint narrowly scoped and authenticated with the enrolled project and installation credential. If an edge service identity is required by policy, use an ingestion-specific identity alongside application credential validation. Do not give collectors any operator privileges or interactive sign-in dependency. Public aggregate permissions and private project authorization still apply at the application.
+
+Before enabling the route, verify connector health and actual network membership, existing route and DNS state, unique alias resolution from the connector network, and origin readiness on port 8080. Verify the store is reachable from the app and isolated from the connector network. Record existing route state and inspect the rendered Compose configuration for host port mappings. After rollout, verify public TLS, representative anonymous or authorized views, operator denial, registered machine submission and replay behavior, invalid credential rejection, and unchanged health of other published routes. Use a dedicated test enrollment for the ingestion check.
+
+If validation fails, remove or revert only the dashboard Published Application route and its associated DNS change as applicable. Revert only the dashboard app deployment and preserve the data volume and known-good snapshot. Leave the existing connector, shared network, and other hostnames in service. Verify their health again after rollback.
+
 ### Metrics and cohorts
 
 Track capability presence separately from observed use. Define an observed count per event family at a measurable local boundary, such as a supported invocation signal. A complete supported week with no matching events is zero. A missing submission, partial coverage, disabled measurement, or unsupported source is unknown and must carry its reason. Track week, collector version, coverage window, distinct observed projects, and eligible projects when the denominator exists. Compare event families only across consistent definitions and coverage. Do not infer invocations from static graph edges.
@@ -192,3 +222,5 @@ Define PageRank as a damped walk on the selected edge direction with a fixed bas
 - [Workspace topology registry](../workspace-schema.json)
 - [Co-architect variant manifest](../../templates/co-architect/variant.json)
 - [Trail-Code viewer](https://github.com/trailhq/Trail-Code#visualize-it-trail-viz)
+- [Cloudflare Published Applications](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/)
+- [Docker Compose networks](https://docs.docker.com/reference/compose-file/networks/)
