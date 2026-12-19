@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { GatewayConfig, SERVICE_ROOT } from "./config";
 import { isPasswordSetAdmin } from "./access";
 import { sessionTokenFromCookie } from "./users";
-import { htmlHeaders } from "./http";
+import { adminResponseHeaders, htmlHeaders } from "./http";
 import type { GatewayState } from "./state";
 
 export const DEMO_PAGE_PATH = resolve(SERVICE_ROOT, "web", "index.html");
@@ -46,15 +46,18 @@ export function demoPage(): Response {
  * authz themselves, so the redirect is cosmetic. */
 export function adminPage(state: GatewayState, req: Request): Response {
   const user = state.users.resolveSession(sessionTokenFromCookie(req));
+  // 2026-12-19 UI design (§Admin-only access): the admin HTML carries `Cache-Control:
+  // no-store` + `Vary: Cookie`; a non-admin page navigation redirects to the workspace
+  // with no target-specific message.
   if (!isPasswordSetAdmin(state, req) || user?.mustChangePassword) {
-    return new Response(null, { status: 302, headers: { location: "/" } });
+    return new Response(null, { status: 302, headers: adminResponseHeaders({ location: "/" }) });
   }
   if (existsSync(ADMIN_PAGE_PATH)) {
     return new Response(readFileSync(ADMIN_PAGE_PATH, "utf8"), {
-      headers: htmlHeaders(),
+      headers: adminResponseHeaders(htmlHeaders()),
     });
   }
   return new Response("<!doctype html><title>co-workspace admin</title><p>admin page not built</p>", {
-    headers: { "content-type": "text/html; charset=utf-8" },
+    headers: { "content-type": "text/html; charset=utf-8", ...adminResponseHeaders() },
   });
 }

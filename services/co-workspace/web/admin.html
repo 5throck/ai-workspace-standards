@@ -4,14 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>co-workspace admin</title>
+<script>
+  // 2026-12-19 UI design §"Admin-only access": a persisted (bfcache) restore must never
+  // replay admin content — hide, then re-check authorization by reloading the page (the
+  // admin HTML is no-store and server-gated, so a revoked or demoted principal lands on
+  // the workspace). No service worker is registered on this entry point.
+  document.documentElement.style.visibility = "hidden";
+  addEventListener("pageshow", function (event) {
+    if (event.persisted) location.reload();
+    else document.documentElement.style.visibility = "";
+  });
+</script>
 <style>
   :root {
     --bg: #0d1117; --bg2: #10161d; --panel: #12181f; --border: #21262d; --border2: #30363d;
-    --fg: #e6edf3; --muted: #8b949e; --faint: #6e7681; --accent: #58a6ff; --input-bg: #0d1117;
+    --fg: #e6edf3; --muted: #8b949e; --faint: #7d8590; --accent: #58a6ff; --input-bg: #0d1117;
   }
   [data-theme="light"] {
     --bg: #f6f8fa; --bg2: #ffffff; --panel: #ffffff; --border: #d0d7de; --border2: #d8dee4;
-    --fg: #1f2328; --muted: #656d76; --faint: #8c959f; --accent: #0969da; --input-bg: #ffffff;
+    --fg: #1f2328; --muted: #656d76; --faint: #57606a; --accent: #0969da; --input-bg: #ffffff;
   }
   :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   * { box-sizing: border-box; }
@@ -124,30 +135,32 @@
   .tlStale { color: #f85149; }
   #tl-root .card select, #tl-root .card textarea { width: 100%; }
   #tl-root .card h2 { font-size: .95rem; }
+  #langSel { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 4px 8px; font: inherit; font-size: .78rem; cursor: pointer; }
 </style>
 </head>
 <body>
-<nav id="nav" aria-label="Admin sections">
-  <div class="brand">co-workspace <span>admin</span></div>
-  <a href="#/dashboard" data-route="dashboard">Dashboard</a>
-  <a href="#/users" data-route="users">Users</a>
-  <a href="#/groups" data-route="groups">Groups</a>
-  <a href="#/tenants" data-route="tenants">Tenants</a>
-  <a href="#/policies" data-route="policies">Policies</a>
-  <a href="#/tenant-loop" data-route="tenant-loop">Tenant Loop</a>
-  <a href="#/audit" data-route="audit">Audit Log</a>
-  <a href="#/system" data-route="system">System</a>
-  <a class="back" href="/">← Back to chat</a>
+<nav id="nav" aria-label="Admin sections" data-i18n-aria-label="admin.navAria">
+  <div class="brand"><span data-i18n="workspace.brand">co-workspace</span> <span data-i18n="atlas.adminMode">admin</span></div>
+  <a href="#/dashboard" data-route="dashboard" data-i18n="admin.nav.dashboard">Dashboard</a>
+  <a href="#/users" data-route="users" data-i18n="admin.nav.users">Users</a>
+  <a href="#/groups" data-route="groups" data-i18n="admin.nav.groups">Groups</a>
+  <a href="#/tenants" data-route="tenants" data-i18n="admin.nav.tenants">Tenants</a>
+  <a href="#/policies" data-route="policies" data-i18n="admin.nav.policies">Policies</a>
+  <a href="#/tenant-loop" data-route="tenant-loop" data-i18n="admin.nav.tenantLoop">Tenant Loop</a>
+  <a href="#/audit" data-route="audit" data-i18n="admin.nav.audit">Audit Log</a>
+  <a href="#/system" data-route="system" data-i18n="admin.nav.system">System</a>
+  <a class="back" href="/" data-i18n="admin.backToChat">← Back to chat</a>
 </nav>
 <main>
   <header>
     <span id="pageTitle"></span>
     <span class="spacer"></span>
-    <button id="themeBtn" class="ghost" type="button" title="Toggle theme">◐</button>
+    <select id="langSel" class="ghost" data-i18n-aria-label="common.language" aria-label="Language"></select>
+    <button id="themeBtn" class="ghost" type="button" data-i18n-title="admin.themeTitle" title="Toggle theme">◐</button>
   </header>
   <div id="view"></div>
 </main>
-<div id="drawer" class="drawer gws-hidden" role="dialog" aria-label="Details"></div>
+<div id="drawer" class="drawer gws-hidden" role="dialog" data-i18n-aria-label="admin.detailsAria" aria-label="Details"></div>
 <script type="module" src="/admin.js"></script>
 </body>
 </html>

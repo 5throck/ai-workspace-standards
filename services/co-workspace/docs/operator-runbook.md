@@ -237,8 +237,9 @@ POST /admin/tenant-loop/tenants/<tenantId>/upgrade            # dry run: returns
 POST /admin/tenant-loop/tenants/<tenantId>/upgrade  {"confirm": true}
 ```
 
-The route accepts a signed-in admin who has set a password, or a loop operator of a
-covering group; it does not ask for password re-confirmation. The tenant must be covered
+The route accepts only a signed-in admin who has set a password (covering-group
+operators are not authorized on `/admin/tenant-loop/*`); it does not ask for password
+re-confirmation. The tenant must be covered
 by an active loop enrollment; an uncovered tenant answers 409.
 Before the upgrade, the engine creates a local git backup branch
 `tenant-backup/<timestamp>` inside the team's project. When the team has no remote

@@ -1,6 +1,9 @@
-/** Admin route dispatcher. Each module answers the paths it owns and returns null otherwise. */
+/** Admin route dispatcher. Each module answers the paths it owns and returns null otherwise.
+ * 2026-12-19 UI design (§Admin-only access): EVERY admin response — API, error, and redirect —
+ * carries `Cache-Control: no-store` + `Vary: Cookie` (withAdminHeaders), so no shared cache
+ * can replay admin data to another or revoked principal. */
 
-import { HttpError } from "../../http";
+import { HttpError, withAdminHeaders } from "../../http";
 import type { GatewayState } from "../../state";
 import type { Ctx } from "../ctx";
 import { handleLegacy } from "./legacy";
@@ -9,6 +12,7 @@ import { handleGroups } from "./groups";
 import { handlePolicies } from "./policies";
 import { handleAdminTenants } from "./tenants";
 import { handleTenantLoop } from "./tenant-loop";
+import { handleWorkQueue } from "./work-queue";
 
 export async function handleAdmin(state: GatewayState, req: Request, ctx: Ctx): Promise<Response | null> {
   const { path } = ctx;
@@ -18,12 +22,14 @@ export async function handleAdmin(state: GatewayState, req: Request, ctx: Ctx): 
   if (adminPath && req.method !== "GET" && req.method !== "HEAD" && req.headers.get("x-requested-with") !== "co-workspace") {
     throw new HttpError(403, "missing x-requested-with header (CSRF guard)");
   }
-  return (
+  if (path === "/admin" || path === "/admin.js") return null; // page + script asset: served by routes/public.ts
+  const routed =
     (await handleUsers(state, req, ctx)) ??
     (await handleGroups(state, req, ctx)) ??
     (await handlePolicies(state, req, ctx)) ??
     (await handleAdminTenants(state, req, ctx)) ??
     (await handleLegacy(state, req, ctx)) ??
-    (await handleTenantLoop(state, req, ctx))
-  );
+    (await handleTenantLoop(state, req, ctx)) ??
+    (await handleWorkQueue(state, req, ctx));
+  return routed ? withAdminHeaders(routed) : null;
 }
