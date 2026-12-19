@@ -37,6 +37,7 @@ import { handleAdmin } from "./routes/admin/index";
 import { handleGemini } from "./routes/gemini";
 import { reapOrphanedTurns } from "./reaper";
 import { recoverScrubMarkersAtBoot } from "./variable-scrub";
+import { runOptionalVariableMigrations } from "./variable-migrations";
 
 export { resolveClientIp } from "./http";
 export { createState } from "./state";
@@ -62,6 +63,12 @@ import { sweepOrphanedScaffolds, sweepOrphanedStorage } from "./lifecycle";
 export { runChat, resolveAuthDir } from "./chat";
 export { openaiChatResponse } from "./responses";
 export { recoverScrubMarkersAtBoot, recoverPendingScrubsAtBoot } from "./variable-scrub";
+export {
+  runOptionalVariableMigrations,
+  loadManagedProviderKey,
+  writeManagedProviderKeyVerified,
+} from "./variable-migrations";
+export type { VariableMigrationSummary, VariableMigrationSkipReason } from "./variable-migrations";
 export {
   setTranscriptPurgeTestHooks,
   setPurgeTestHooks,
@@ -234,6 +241,21 @@ if (import.meta.main) {
     process.exit(1);
   }
   for (const warning of boot.warnings) console.warn(warning);
+  // Design 2026-12-19 §8 optional migrations: one-shot, audited, resumable, skipped while
+  // the ring is absent/unusable or isolation is not Docker. Runs before serving turns.
+  const migrations = runOptionalVariableMigrations(state);
+  if (!migrations.skipped) {
+    if (migrations.providerKeyMigrated || migrations.attachKeysMigrated > 0) {
+      console.log(
+        `[co-workspace] variable migrations: provider_key=${migrations.providerKeyMigrated ? "migrated" : "none"} attach_keys=${migrations.attachKeysMigrated}`,
+      );
+    }
+    if (migrations.providerKeyFailed || migrations.attachKeysFailed > 0) {
+      console.warn(
+        `[co-workspace] variable migrations incomplete: provider_key_failed=${migrations.providerKeyFailed} attach_keys_failed=${migrations.attachKeysFailed}`,
+      );
+    }
+  }
   // Design 2026-12-19 §3 item 10: process every persisted scrub marker before serving.
   // Rebuilt literal sets let unchanged rows re-scrub; lost/changed rows seal the team.
   const scrubRecovery = recoverScrubMarkersAtBoot(state);
