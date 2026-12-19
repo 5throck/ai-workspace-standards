@@ -19,6 +19,8 @@ import { allowlistedEnv } from "./hermes";
 import type { TenantRecord } from "./tenant";
 import type { GatewayState } from "./state";
 import { tail } from "./util";
+import type { RedactionSet } from "./redaction";
+import { redactText } from "./redaction";
 
 /** Same shape `genId("gw")` emits (util.ts) — a different namespace from fleet ids (`co-*`). */
 export const TENANT_ID_RE = /^gw-[0-9a-f]{12}$/;
@@ -833,9 +835,10 @@ export function tenantUpgradeCommand(workspaceDir: string, rec: TenantRecord): {
 export async function evaluateTenantUpgrade(
   state: GatewayState,
   rec: TenantRecord,
-  opts: { confirm?: boolean; now?: Date; cap?: number; deps?: TenantLoopExecDeps } = {},
+  opts: { confirm?: boolean; now?: Date; cap?: number; deps?: TenantLoopExecDeps; redaction?: RedactionSet } = {},
 ): Promise<{ plan: TenantUpgradePlan } | { execution: TenantUpgradeExecution }> {
   const now = opts.now ?? new Date();
+  const redact = (text: string): string => (opts.redaction ? redactText(text, opts.redaction) : text);
   // Round-2 unit model: coverage comes from the owner's group enrollments — the deprecated
   // per-tenant loop fields are never read. Uncovered → refuse with the explicit reason;
   // an unrepresentable window intersection → refuse with the SAME reason string the export
@@ -923,9 +926,11 @@ export async function evaluateTenantUpgrade(
   state.registry.upsert(rec);
 
   const snapshot = git(["branch", plan.snapshotBranch], rec.projectDir);
-  const snapshotDetail = snapshot.exitCode === 0
-    ? `branch ${plan.snapshotBranch} created`
-    : `git branch failed (exit ${snapshot.exitCode}): ${tail((snapshot.stderr || snapshot.stdout).trim(), 200)}`;
+  const snapshotDetail = redact(
+    snapshot.exitCode === 0
+      ? `branch ${plan.snapshotBranch} created`
+      : `git branch failed (exit ${snapshot.exitCode}): ${tail(redact((snapshot.stderr || snapshot.stdout).trim()), 200)}`,
+  );
   // Best-effort: a failed snapshot is audited but does not block the upgrade (§4.4).
   state.audit.record("system", "tenant.loop.snapshot", rec.tenantId, snapshotDetail);
 
@@ -934,8 +939,8 @@ export async function evaluateTenantUpgrade(
     plan,
     snapshot: { ok: snapshot.exitCode === 0, branch: plan.snapshotBranch, detail: snapshotDetail },
     exitCode: result.exitCode,
-    stdoutTail: tail(result.stdout),
-    stderrTail: tail(result.stderr),
+    stdoutTail: tail(redact(result.stdout)),
+    stderrTail: tail(redact(result.stderr)),
   };
   state.audit.record(
     "system",

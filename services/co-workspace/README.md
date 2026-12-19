@@ -315,7 +315,7 @@ design). In-container background self-updates are inert by design.
 | `CO_WORKSPACE_HERMES_SEED_HOME` | — | Legacy/alternative (no provider key): Hermes home whose `auth.json`/`.env` seed team homes |
 | `CO_WORKSPACE_HERMES_AUTH_DIR` / `CO_WORKSPACE_HERMES_AUTH_DIR_HOST` | `<seed>/shared` | Shared credential store — one token store across operator and teams |
 | `CO_WORKSPACE_HERMES_MODEL` | Hermes auto | Model id stamped into team `config.yaml` (`model.default`), e.g. `upstage/solar-pro4:free` |
-| `CO_WORKSPACE_LLM_PROVIDER` + `CO_WORKSPACE_LLM_BASE_URL` + `CO_WORKSPACE_LLM_API_KEY` | — (off) | **Provider key+base-url mode** (recommended; co-newbiz scheme): `PROVIDER` selects `openai \| anthropic \| gemini \| zai \| custom` (default `custom`; `none` = off). Teams authenticate with a static provider key — stamped into team `config.yaml` (`model.api_key`; hermes agent turns resolve keys through their secret scope and do not borrow ambient env) plus injected as the provider's env name (`OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GOOGLE_API_KEY` / `ZAI_API_KEY`) — and `model.provider`/`model.base_url` are stamped into team `config.yaml`; the OAuth auth.json re-seed is skipped. `zai` pairs with `https://api.z.ai/api/anthropic` (the coding-plan endpoint; hermes's `zai` provider preserves dotted model ids like `GLM-5.3-Flash`). `BASE_URL` is required for `custom`, optional override for named providers. Unset key = legacy shared-store/auth.json path. The stamped key is plaintext on the tenant's disk — use a dedicated low-limit key (ADR-0092 Addendum 9) |
+| `CO_WORKSPACE_LLM_PROVIDER` + `CO_WORKSPACE_LLM_BASE_URL` + `CO_WORKSPACE_LLM_API_KEY` | — (off) | **Provider key+base-url mode** (recommended; co-newbiz scheme): `PROVIDER` selects `openai \| anthropic \| gemini \| zai \| custom` (default `custom`; `none` = off). Boot validation accepts any safe provider token (`[a-z0-9][a-z0-9._-]{0,63}`, trimmed; `none` stays accepted) while these are the documented selector values; other safe tokens use the OpenAI-compatible key mapping. `BASE_URL` must be a valid `https://` URL with no whitespace. Teams authenticate with a static provider key — stamped into team `config.yaml` (`model.api_key`; hermes agent turns resolve keys through their secret scope and do not borrow ambient env) plus injected as the provider's env name (`OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GOOGLE_API_KEY` / `ZAI_API_KEY`) — and `model.provider`/`model.base_url` are stamped into team `config.yaml`; the OAuth auth.json re-seed is skipped. `zai` pairs with `https://api.z.ai/api/anthropic` (the coding-plan endpoint; hermes's `zai` provider preserves dotted model ids like `GLM-5.3-Flash`). `BASE_URL` is required for `custom`, optional override for named providers. Unset key = legacy shared-store/auth.json path. The stamped key is plaintext on the tenant's disk — use a dedicated low-limit key (ADR-0092 Addendum 9) |
 | `CO_WORKSPACE_HERMES_REASONING_EFFORT` | `low` (key mode) | Default effort stamped into team `config.yaml` (`agent.reasoning_effort`) — thinking-mandatory models (glm-5.3-flash) reject effort-less requests, so key-mode turns run with zero operator flags. `low \| high \| max`; an explicitly empty value omits the stamp (compose uses `${VAR-low}`, so empty is kept, not defaulted) |
 | `CO_WORKSPACE_RUN_BUDGET_SECONDS` / `CO_WORKSPACE_MAX_TURNS` | `300` / `100` | Wall-clock and tool-iteration ceilings per turn |
 | `CO_WORKSPACE_INTERACTION_STANDARD` | `true` | Prepend the LLM Interaction Standard short form (docs/standards/llm-interaction-standard.md) to fresh sessions; `false` opts out |
@@ -344,6 +344,10 @@ design). In-container background self-updates are inert by design.
 | `CO_WORKSPACE_ATTACH_HUB_MAX_SESSIONS` | `2` | Per-hub concurrent attach-session cap (Decision 9); `0` = off; the serialized-lock pilot posture (Decision 11) sets `1` — one attach session per hub at a time. Junk values fall back to the default (never silently off) |
 | `CO_WORKSPACE_ATTACH_LLM_API_KEYS` | — | Low-limit provider key POOL for attach sessions (Decision 7): one key is allocated per attach session, stamped into THAT tenant's `config.yaml`, released at detach (provider-side revocation stays an operator act, audited at release). Empty pool = the deployment `CO_WORKSPACE_LLM_API_KEY` applies (Addendum 9 posture). Pool exhausted → `409 attach_provider_key_pool_exhausted` |
 | `CO_WORKSPACE_TENANT_LOOP_DISABLED` | — (empty) | Tenant-loop kill switch (2026-11-08 tenant-loop design §4.4): any non-empty value answers `403 tenant_loop_disabled` on every `/admin/tenant-loop/*` route (audited) and suspends every tenant in the `.pipeline-state/tenant-loop-registry.json` export without mutating the records |
+| `CO_WORKSPACE_VARIABLES` | `off` | Staged variable-store flag (design 2026-12-19 §8): fixed at `off` in this release and any other value refuses boot naming the variable only; `store`/`inject` modes are stages 3+ and not active |
+| `CO_WORKSPACE_VARS_KEYRING_FILE` | `/run/secrets/co_workspace_keyring` | Master-key ring file path for encrypted variables. Stage 1 boot checks enforce placement and permissions plainly: the path must live outside the data dir (so backups never contain it), be mode `0600` (not group/world accessible), and be owned by the gateway uid; a ring path under the data dir refuses boot. Ring loading/content and key-check validation are stage 3+ and not active in this release |
+| `CO_WORKSPACE_VARS_PROCESS_ACK` | — | Process-mode acknowledgement for plain variables (stage 3+, not enforced in this release): when enabled, ring-backed boot under process isolation will require it and secret writes stay refused under process isolation |
+| `CO_WORKSPACE_VARS_KEYRING` | — | Env fallback for the ring content (stage 3+, not active in this release): when enabled, boot will warn because env is visible to process/container inspection — prefer `CO_WORKSPACE_VARS_KEYRING_FILE` |
 
 ### Attach mode (ADR-0092 Addendum 17)
 
@@ -389,6 +393,16 @@ Headless spoke-PM sessions attached to an EXISTING checkout under `Projects/co-*
 writes it with mode `0600` regardless of the deployer's umask (T-20261004-026).
 If you copy or back up the data dir by hand, preserve that mode — a world-readable
 `turn-config.json` leaks the provider key to every local user.
+
+**Stage 1 boot configuration checks**: `CO_WORKSPACE_LLM_BASE_URL` must be a valid
+`https://` URL with no whitespace. When present, `CO_WORKSPACE_API_KEYS_FILE`,
+`CO_WORKSPACE_VARS_KEYRING_FILE`, and `<data dir>/turn-config.json` must be mode `0600`
+(not group/world accessible) and owned by the gateway uid; the ring path must resolve
+outside the data dir. On Linux host bind mounts, `chown` those files to the gateway uid
+(default `10000:10000`); macOS Docker Desktop maps ownership. Stage 3+ ring loading via
+Docker secrets: Docker secrets mount files root-owned `0444` by default, so the compose
+`secrets:` entry must set `uid: "10000"`, `gid: "10000"` and `mode: 0600` to satisfy the
+ring file check.
 
 ## Docker deployment
 
@@ -497,6 +511,16 @@ source only, not `node_modules`.
   principal's `storage/`, `users.db`, `turns.db`, the live mail outbox). The gateway prints
   this warning at boot when credentials are on; use `CO_WORKSPACE_ISOLATION=docker` for
   genuine per-tenant separation.
+- **Redaction and crash output** — Hardening stage 1 (design 2026-12-19 §3 item 10 and
+  §6): a pure redaction helper (`src/redaction.ts`) provides per-turn literal sets,
+  streaming byte redaction and `redactLogLine`. When a set is supplied, runtime adapter
+  event strings, `finalText`, the full stderr stream before its tail is cut, SSE output
+  chunks (streaming with a longest-literal − 1 byte hold-back across frames) and
+  tenant-loop result tails are redacted before persistence/streaming. `redactLogLine` is a
+  helper/backstop ready for per-turn literals; stage 4 wires the per-turn sets into
+  logging. It is a backstop: transformed values (for example base64-encoded) and values
+  under 8 UTF-8 bytes are not redacted. Gateway, broker and turn containers disable core
+  dumps (`ulimits.core: 0` in compose; `--ulimit core=0` on the turn container argv).
 - **Rate limiting** — login/signup limits key on the socket peer IP (never a client-supplied
   `X-Forwarded-For`), and logins are additionally limited per login ID. Behind Docker's
   bridge NAT all direct clients share one socket IP, so the per-IP limit is effectively

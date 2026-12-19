@@ -10,6 +10,8 @@
 
 import type { HermesEvent, HermesTurnResult, HermesSpawnOptions } from "./hermes";
 import { allowlistedEnv, turnSpawnArgv, dockerCliEnv, containerKillHandle } from "./hermes";
+import type { RedactionSet } from "./redaction";
+import { StreamingTextRedactor, redactText, redactUnknown } from "./redaction";
 
 export interface ClaudeSpawnOptions {
   claudeBin: string;
@@ -35,6 +37,35 @@ export interface ClaudeSpawnOptions {
   providerKeyEnv?: { name: string; value: string };
   /** Literal NAME=value pairs (non-secret, e.g. ANTHROPIC_BASE_URL). */
   extraEnvPairs?: string[];
+  /** Per-turn secret literal set (design 2026-12-19 §3 item 10). */
+  redaction?: RedactionSet;
+}
+
+/** Process-mode child env: always built through the ambient allowlist (gateway secrets
+ * such as CO_WORKSPACE_* and GOOGLE_CLIENT_* never reach a turn child). `o.env` wins over
+ * the injected base, matching chat.ts's cliEnv merge. */
+export function claudeProcessEnv(
+  o: ClaudeSpawnOptions,
+  base: Record<string, string | undefined> = process.env,
+): Record<string, string | undefined> {
+  return allowlistedEnv(o.env ?? base);
+}
+
+/** Container-mode argv for one claude turn (shared turnSpawnArgv contract). The provider
+ * key value rides the docker CLI env as a bare `-e NAME` — never in argv. */
+export function claudeContainerArgv(o: ClaudeSpawnOptions): string[] {
+  const container = o.container;
+  if (!container) throw new Error("claudeContainerArgv requires o.container");
+  return turnSpawnArgv({
+    entrypointBin: "claude",
+    innerArgs: claudeArgs(o),
+    container,
+    projectSource: container.hostProjectDir ?? o.projectDir,
+    homeLeaf: "claude-home",
+    homeSource: container.hostRuntimeHome ?? "",
+    envPairs: ["CLAUDE_CONFIG_DIR=/work/claude-home", ...(o.extraEnvPairs ?? [])],
+    providerKeyEnv: o.providerKeyEnv,
+  });
 }
 
 export function claudeArgs(o: ClaudeSpawnOptions): string[] {
@@ -102,18 +133,7 @@ export async function runClaudeTurn(
   // 2026-10-03 sibling-turns design (D5): container mode wraps the same inner argv in the
   // shared docker-run builder (project + claude-home mounts, CLAUDE_CONFIG_DIR, provider
   // key via bare -e). HOME inside the container is unset — CLAUDE_CONFIG_DIR is the state dir.
-  const argv = o.container
-    ? turnSpawnArgv({
-        entrypointBin: "claude",
-        innerArgs: claudeArgs(o),
-        container: o.container,
-        projectSource: o.container.hostProjectDir ?? o.projectDir,
-        homeLeaf: "claude-home",
-        homeSource: o.container.hostRuntimeHome ?? "",
-        envPairs: ["CLAUDE_CONFIG_DIR=/work/claude-home", ...(o.extraEnvPairs ?? [])],
-        providerKeyEnv: o.providerKeyEnv,
-      })
-    : claudeArgs(o);
+  const argv = o.container ? claudeContainerArgv(o) : claudeArgs(o);
   const proc = Bun.spawn(argv, {
     cwd: o.container ? undefined : o.projectDir,
     stdin: "ignore",
@@ -121,7 +141,7 @@ export async function runClaudeTurn(
     stderr: "pipe",
     env: o.container
       ? dockerCliEnv(o.providerKeyEnv, o.env ?? process.env)
-      : allowlistedEnv(o.env ?? process.env),
+      : claudeProcessEnv(o),
   });
   o.onSpawn?.(o.container ? containerKillHandle(proc, o.container) : proc);
 
@@ -144,14 +164,47 @@ export async function runClaudeTurn(
   let buffer = "";
   const decoder = new TextDecoder();
   const reader = (proc.stdout as ReadableStream<Uint8Array>).getReader();
+  const textRedactor = o.redaction ? new StreamingTextRedactor(o.redaction) : undefined;
+
+  const withoutRaw = (evt: HermesEvent): HermesEvent => {
+    if (!("raw" in evt)) return evt;
+    const { raw: _raw, ...rest } = evt;
+    return rest as HermesEvent;
+  };
+
+  const emitText = (text: string, rest?: Record<string, unknown>) => {
+    if (text.length === 0) return;
+    finalText += text;
+    onEvent?.({ ...(rest ?? {}), type: "text", text } as HermesEvent);
+  };
+
+  const flushText = () => {
+    if (!textRedactor) return;
+    const tail = textRedactor.flush();
+    if (tail.length > 0) emitText(tail);
+  };
 
   const handleLine = (line: string) => {
-    const evt = parseClaudeLine(line);
-    if (!evt) return;
+    const parsed = parseClaudeLine(line);
+    if (!parsed) return;
+    if (parsed.type === "text" && typeof parsed.text === "string") {
+      if (textRedactor) {
+        const emitted = textRedactor.push(parsed.text);
+        if (emitted.length === 0) return;
+        const { raw: _raw, text: _text, ...rest } = parsed;
+        const safeRest = redactUnknown(rest, o.redaction);
+        emitText(emitted, safeRest as Record<string, unknown>);
+      } else {
+        emitText(parsed.text, parsed as Record<string, unknown>);
+      }
+      return;
+    }
+    const evt = o.redaction ? withoutRaw(redactUnknown(parsed, o.redaction)) : parsed;
+    if (evt.type === "result") flushText();
     if (evt.type === "system" && typeof evt.session_id === "string") {
       sessionId = evt.session_id;
     } else if (evt.type === "text" && typeof evt.text === "string") {
-      finalText += evt.text;
+      // Handled above.
     } else if (evt.type === "result") {
       result = evt;
       if (typeof evt.session_id === "string") sessionId = evt.session_id;
@@ -173,14 +226,16 @@ export async function runClaudeTurn(
     if (buffer.trim()) handleLine(buffer);
   })();
 
-  const [stderr, exitCode] = await Promise.all([
+  const [stderrRaw, exitCode] = await Promise.all([
     new Response(proc.stderr).text(),
     proc.exited,
     readLoop,
   ]);
   if (watchdog) clearTimeout(watchdog);
+  flushText();
 
   if (result && typeof result.text === "string" && result.text) finalText = result.text;
+  const stderr = o.redaction ? redactText(stderrRaw, o.redaction) : stderrRaw;
   const rawTokens = (result?.tokens ?? {}) as Record<string, unknown>;
   const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 

@@ -96,3 +96,218 @@ describe("validateBootRequirements (pure, injected env/exists)", () => {
     expect(validateBootRequirements(base({ variants: [] })).ok).toBe(false);
   });
 });
+
+describe("operator configuration hardening (design 2026-12-19 §6, stage 1)", () => {
+  const check = (
+    env: Record<string, string | undefined>,
+    overrides: Partial<BootCheckInput> = {},
+  ): ReturnType<typeof validateBootRequirements> =>
+    validateBootRequirements({
+      variants: ["co-consult"],
+      workspaceDir: WS,
+      env,
+      exists: EXISTS_ALL,
+      stat: () => null,
+      uid: 1000,
+      ...overrides,
+    });
+  const reasonsOf = (res: ReturnType<typeof validateBootRequirements>): string => {
+    expect(res.ok).toBe(false);
+    return res.ok ? "" : res.reasons.join("\n");
+  };
+
+  test("invalid CO_WORKSPACE_ISOLATION refuses naming the variable, not the value", () => {
+    const msg = reasonsOf(check({ CO_WORKSPACE_ISOLATION: "vm-sentinel-mode" }));
+    expect(msg).toContain("CO_WORKSPACE_ISOLATION");
+    expect(msg).not.toContain("vm-sentinel-mode");
+    expect(check({ CO_WORKSPACE_ISOLATION: "process" }).ok).toBe(true);
+    expect(check({ CO_WORKSPACE_ISOLATION: "docker", CO_WORKSPACE_DATA_DIR_HOST: "/srv/data" }).ok).toBe(true);
+  });
+
+  test("CO_WORKSPACE_VARIABLES is fixed at off in this release; other values refuse and are not echoed", () => {
+    for (const value of ["on", "store", "inject", "OFF", "bogus-var-sentinel"]) {
+      const msg = reasonsOf(check({ CO_WORKSPACE_VARIABLES: value }));
+      expect(msg).toContain("CO_WORKSPACE_VARIABLES");
+      expect(msg).not.toContain(value);
+    }
+    expect(check({}).ok).toBe(true);
+    expect(check({ CO_WORKSPACE_VARIABLES: "off" }).ok).toBe(true);
+  });
+
+  test("docker isolation requires CO_WORKSPACE_DATA_DIR_HOST", () => {
+    const msg = reasonsOf(check({ CO_WORKSPACE_ISOLATION: "docker" }));
+    expect(msg).toContain("CO_WORKSPACE_DATA_DIR_HOST");
+    const blank = reasonsOf(check({ CO_WORKSPACE_ISOLATION: "docker", CO_WORKSPACE_DATA_DIR_HOST: "   " }));
+    expect(blank).toContain("CO_WORKSPACE_DATA_DIR_HOST");
+  });
+
+  test("volume mode requires docker isolation and CO_WORKSPACE_BROKER_TOKEN", () => {
+    const wrongMode = reasonsOf(check({ CO_WORKSPACE_DATA_VOLUME: "vol-sentinel" }));
+    expect(wrongMode).toContain("CO_WORKSPACE_DATA_VOLUME");
+    expect(wrongMode).toContain("CO_WORKSPACE_ISOLATION");
+    expect(wrongMode).toContain("CO_WORKSPACE_BROKER_TOKEN");
+    expect(wrongMode).not.toContain("vol-sentinel");
+
+    const noToken = reasonsOf(
+      check({ CO_WORKSPACE_ISOLATION: "docker", CO_WORKSPACE_DATA_DIR_HOST: "/srv/data", CO_WORKSPACE_DATA_VOLUME: "vol" }),
+    );
+    expect(noToken).toContain("CO_WORKSPACE_BROKER_TOKEN");
+    expect(noToken).not.toContain("vol-sentinel");
+
+    expect(
+      check({
+        CO_WORKSPACE_ISOLATION: "docker",
+        CO_WORKSPACE_DATA_DIR_HOST: "/srv/data",
+        CO_WORKSPACE_DATA_VOLUME: "vol",
+        CO_WORKSPACE_BROKER_TOKEN: "broker-token-sentinel",
+      }).ok,
+    ).toBe(true);
+  });
+
+  test("CO_WORKSPACE_LLM_BASE_URL must be a valid https URL; value not echoed", () => {
+    for (const bad of ["http://sentinel.example.test", "not a url sentinel", "https://with space sentinel", "ftp://x"]) {
+      const msg = reasonsOf(check({ CO_WORKSPACE_LLM_BASE_URL: bad }));
+      expect(msg).toContain("CO_WORKSPACE_LLM_BASE_URL");
+      expect(msg).not.toContain(bad);
+    }
+    expect(check({ CO_WORKSPACE_LLM_BASE_URL: "https://api.example.test/v1" }).ok).toBe(true);
+  });
+
+  test("CO_WORKSPACE_LLM_PROVIDER accepts any safe provider token; value not echoed on refusal", () => {
+    for (const bad of ["bad provider", "bad/provider", "zen$", "-bad", "a".repeat(65)]) {
+      const msg = reasonsOf(check({ CO_WORKSPACE_LLM_PROVIDER: bad }));
+      expect(msg).toContain("CO_WORKSPACE_LLM_PROVIDER");
+      expect(msg).not.toContain(bad);
+      expect(msg).toContain("safe provider token");
+    }
+    expect(reasonsOf(check({ CO_WORKSPACE_LLM_PROVIDER: " " }))).toContain("CO_WORKSPACE_LLM_PROVIDER");
+    expect(check({ CO_WORKSPACE_LLM_PROVIDER: "" }).ok).toBe(true);
+    for (const good of [
+      "openai",
+      "anthropic",
+      "gemini",
+      "zai",
+      "custom",
+      "none",
+      "OPENAI",
+      " Anthropic ",
+      "openrouter",
+      "my-provider_1.2",
+    ]) {
+      expect(check({ CO_WORKSPACE_LLM_PROVIDER: good }).ok).toBe(true);
+    }
+  });
+
+  test("provider key and attach pool entries cap at 4096 UTF-8 bytes; values not echoed", () => {
+    const big = "k".repeat(4097);
+    const keyMsg = reasonsOf(check({ CO_WORKSPACE_LLM_API_KEY: big }));
+    expect(keyMsg).toContain("CO_WORKSPACE_LLM_API_KEY");
+    expect(keyMsg).not.toContain(big);
+    expect(check({ CO_WORKSPACE_LLM_API_KEY: "k".repeat(4096) }).ok).toBe(true);
+
+    const attachMsg = reasonsOf(check({ CO_WORKSPACE_ATTACH_LLM_API_KEYS: `small-key, ${big}` }));
+    expect(attachMsg).toContain("CO_WORKSPACE_ATTACH_LLM_API_KEYS");
+    expect(attachMsg).not.toContain(big);
+    expect(check({ CO_WORKSPACE_ATTACH_LLM_API_KEYS: "small-key, other-key" }).ok).toBe(true);
+  });
+
+  test("numeric caps reject non-integers, negatives and out-of-range values naming the variable only", () => {
+    const caps: Array<[string, number]> = [
+      ["CO_WORKSPACE_RUN_BUDGET_SECONDS", 1],
+      ["CO_WORKSPACE_MAX_TURNS", 1],
+      ["CO_WORKSPACE_SCAFFOLD_TIMEOUT_MS", 1],
+      ["CO_WORKSPACE_TENANT_MAX_TURNS", 0],
+      ["CO_WORKSPACE_TENANT_MAX_TOKENS", 0],
+      ["CO_WORKSPACE_TENANT_MAX_PER_PRINCIPAL", 0],
+      ["CO_WORKSPACE_PRINCIPAL_MAX_TOKENS", 0],
+      ["CO_WORKSPACE_SESSION_TTL_HOURS", 1],
+      ["CO_WORKSPACE_SESSION_IDLE_HOURS", 1],
+      ["CO_WORKSPACE_CONTAINER_PIDS_LIMIT", 0],
+      ["CO_WORKSPACE_ATTACH_HUB_MAX_SESSIONS", 0],
+    ];
+    for (const [name, min] of caps) {
+      for (const bad of ["abc", "-1", "1.5", "NaN", "Infinity"]) {
+        const msg = reasonsOf(check({ [name]: bad }));
+        expect(msg).toContain(name);
+        expect(msg).not.toContain(bad);
+      }
+      expect(check({ [name]: "0" }).ok).toBe(min === 0);
+      expect(check({ [name]: "5" }).ok).toBe(true);
+    }
+  });
+
+  test("file permissions and ownership: group/world bits or wrong uid refuse; missing skipped", () => {
+    const keysFile = "/srv/secrets/keys-file-sentinel";
+    const modeMsg = reasonsOf(
+      check(
+        { CO_WORKSPACE_API_KEYS_FILE: keysFile },
+        { stat: (p) => (p === keysFile ? { mode: 0o644, uid: 1000 } : null) },
+      ),
+    );
+    expect(modeMsg).toContain(keysFile);
+    expect(modeMsg).toContain("CO_WORKSPACE_API_KEYS_FILE");
+    expect(modeMsg).not.toContain("SECRET_FILE_CONTENT");
+
+    const uidMsg = reasonsOf(
+      check(
+        { CO_WORKSPACE_API_KEYS_FILE: keysFile },
+        { stat: (p) => (p === keysFile ? { mode: 0o600, uid: 0 } : null) },
+      ),
+    );
+    expect(uidMsg).toContain(keysFile);
+    expect(uidMsg).toContain("CO_WORKSPACE_API_KEYS_FILE");
+
+    expect(
+      check(
+        { CO_WORKSPACE_API_KEYS_FILE: keysFile },
+        { stat: (p) => (p === keysFile ? { mode: 0o600, uid: 1000 } : null) },
+      ).ok,
+    ).toBe(true);
+    expect(check({ CO_WORKSPACE_API_KEYS_FILE: keysFile }, { stat: () => null }).ok).toBe(true);
+
+    const ring = "/run/secrets/co_workspace_keyring";
+    const ringMsg = reasonsOf(
+      check(
+        { CO_WORKSPACE_VARS_KEYRING_FILE: ring },
+        { dataDir: "/srv/data", stat: (p) => (p === ring ? { mode: 0o640, uid: 1000 } : null) },
+      ),
+    );
+    expect(ringMsg).toContain(ring);
+    expect(ringMsg).toContain("CO_WORKSPACE_VARS_KEYRING_FILE");
+    expect(
+      check(
+        { CO_WORKSPACE_VARS_KEYRING_FILE: ring },
+        { dataDir: "/srv/data", stat: (p) => (p === ring ? { mode: 0o600, uid: 1000 } : null) },
+      ).ok,
+    ).toBe(true);
+
+    const dataDir = "/srv/data";
+    const turnConfig = join(dataDir, "turn-config.json");
+    const tcMsg = reasonsOf(
+      check({}, { dataDir, stat: (p) => (p === turnConfig ? { mode: 0o644, uid: 1000 } : null) }),
+    );
+    expect(tcMsg).toContain(turnConfig);
+    expect(tcMsg).toContain("turn-config.json");
+    expect(
+      check({}, { dataDir, stat: (p) => (p === turnConfig ? { mode: 0o600, uid: 1000 } : null) }).ok,
+    ).toBe(true);
+    expect(check({}, { dataDir, stat: () => null }).ok).toBe(true);
+  });
+
+  test("ring path equal to or under the data dir refuses, naming variable and path", () => {
+    const dataDir = "/srv/data";
+    for (const ring of [`${dataDir}/keyring`, dataDir, `${dataDir}/nested/keyring`]) {
+      const msg = reasonsOf(
+        check({ CO_WORKSPACE_VARS_KEYRING_FILE: ring }, { dataDir, stat: () => null }),
+      );
+      expect(msg).toContain("CO_WORKSPACE_VARS_KEYRING_FILE");
+      expect(msg).toContain(ring);
+    }
+    expect(
+      check(
+        { CO_WORKSPACE_VARS_KEYRING_FILE: "/run/secrets/co_workspace_keyring" },
+        { dataDir, stat: () => null },
+      ).ok,
+    ).toBe(true);
+  });
+});

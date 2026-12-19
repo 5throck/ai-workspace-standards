@@ -30,7 +30,7 @@ export async function handleCompat(state: GatewayState, req: Request, ctx: Ctx):
     // D-S4: the turn is attributed to the authenticated caller (personal teams only on the wires — D-S9).
     const guard = buildStreamGuard(state, streamAuth, ready.tenantId);
     if (guard === null) throw new HttpError(401, "sign-in required"); // revoked during the await — no turn
-    return await openaiChatResponse(state, ready, parsed.req.message, parsed.req.stream, promise ?? undefined, callerPrincipal(state, req) ?? "anonymous", guard);
+    return await openaiChatResponse(state, ready, parsed.req.message, parsed.req.stream, promise ?? undefined, callerPrincipal(state, req) ?? "anonymous", undefined, guard);
   }
 
   if (req.method === "POST" && path === "/v1/messages") {
@@ -49,7 +49,7 @@ export async function handleCompat(state: GatewayState, req: Request, ctx: Ctx):
     assertPrincipalQuota(state, ready.ownerPrincipal ?? "anonymous");
     const anthropicGuard = buildStreamGuard(state, streamAuth, ready.tenantId);
     if (anthropicGuard === null) throw new HttpError(401, "sign-in required"); // revoked during the await — no turn
-    return await anthropicChatResponse(state, ready, parsed.req.message, parsed.req.stream, callerPrincipal(state, req) ?? "anonymous", anthropicGuard);
+    return await anthropicChatResponse(state, ready, parsed.req.message, parsed.req.stream, callerPrincipal(state, req) ?? "anonymous", undefined, anthropicGuard);
   }
 
   // Phase 2 key rotation: re-read the key file and re-union with the process-immutable env

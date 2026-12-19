@@ -3,9 +3,9 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.48.0
+- **Version**: 1.49.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-11-21
+- **Last Updated**: 2026-12-19
 - **Last Reviewer**: automation-engineer
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort. The duplicate Metadata section (a v1.10.0-era leftover) was merged into this single section on 2026-09-16.
 
@@ -15,6 +15,7 @@
 
 ## Phase History
 
+- **2026-12-19**: v1.49.0 — §5.2b seeds `docs/ai-governance/assessment.json` from `templates/common/docs/ai-governance/assessment.template.json` (subject=project name, scope=project) and removes the raw template copy; design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`.
 - **2026-12-06**: v1.48.0 — preserve Trail MCP registration for selected platforms after variant overlay, including an existing ZCode override.
 
 - **2026-09-21**: v1.24.0 — git init runs with cwd: projectDir (T-20260921-003: parent-repo reinit inherited the workspace origin); README content_hash + README_ko translated_from_hash refreshed post-substitution (T-20260921-002).
@@ -82,3 +83,7 @@
 - Apply context template for variant-specific documentation
 - Clean up scaffolding-only artifacts (templates, examples, `variant.context.template.md`)
 - Cross-platform path handling and encoding enforcement
+
+## Adoption note
+
+`adopt-project.ts` PHASE 5 delegates delivery to `upgrade-project.ts`, so adoption inherits the `docs/ai-governance/assessment.json` AI GOVERNANCE SEED behavior (rendered from `assessment.template.json`, add-if-missing, project-owned; template-scope assessment remains TEMPLATE_ONLY/never delivered).

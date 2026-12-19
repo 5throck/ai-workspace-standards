@@ -226,18 +226,18 @@ function initLedgerForTest(): void {
   expect(cli(["init", "--run", "r1", "--date", DATE]).exit).toBe(0);
 }
 
-describe("prompt v12 snapshot and manifest lockstep", () => {
-  test("the Orca manifest hash matches the v12 snapshot and the snapshot carries the new controls", async () => {
+describe("Orca prompt snapshot and manifest lockstep", () => {
+  test("the Orca manifest hash matches the active snapshot and the snapshot carries the v12+ controls", async () => {
     const root = join(import.meta.dir, "..", "..");
     const manifest = JSON.parse(await Bun.file(join(root, "prompts.manifest.json")).text());
     const entry = manifest.entries.find((e: any) => e.id === "599d872c-0205-44c3-b43c-a85bfb71853a");
-    expect(entry.snapshot).toBe("docs/governance/automation-prompts/orca-runner-v12.snapshot.txt");
+    expect(entry.snapshot).toMatch(/^docs\/governance\/automation-prompts\/orca-runner-v\d+\.snapshot\.txt$/);
     const bytes = await Bun.file(join(root, entry.snapshot)).bytes();
     // Snapshot bytes are LF in the repository; normalize CRLF checkouts on Windows.
     const text = new TextDecoder().decode(bytes).replace(/\r\n/g, "\n");
     const hash = new Bun.CryptoHasher("sha256").update(text, "utf8").digest("hex");
     expect(entry.sha256).toBe(hash);
-    for (const needle of ["session-start", "carryover", "--evidence", "scope-check", "--require-session-start"]) {
+    for (const needle of ["session-start", "carryover", "--evidence", "scope-check", "--require-session-start", "ai-governance-audit.ts"]) {
       expect(text).toContain(needle);
     }
   });

@@ -13,6 +13,8 @@ import type { GatewayState } from "./state";
 import { finishRun, isRunCancelRequested, markRunRunning } from "./runs";
 import { hostSidePath, tenantSubpathBase } from "./lifecycle";
 import { TurnTiming, turnLogKey } from "./timing";
+import type { RedactionSet } from "./redaction";
+import { redactText } from "./redaction";
 
 /** Serialized per tenant: one Hermes session writer per HERMES_HOME (state.db is a per-home
  * SQLite WAL; concurrent writers across processes are unsafe). Attached tenants additionally
@@ -28,6 +30,9 @@ export async function runChat(
   /** Round-3 shared teams (D-S4): the authenticated principal that issued this turn,
    * persisted on the turn row (NULL = legacy/anonymous — renders as before). */
   actingPrincipal?: string | null,
+  /** Per-turn secret literal set (design 2026-12-19 §3 item 10): redacts runtime events,
+   * finalText and stderrTail before they are recorded or returned. */
+  redaction?: RedactionSet,
   /** Server-issued run handle (POST/stream dispatch): queued cancellation skips the spawn;
    * proc registration marks it running and honors a late cancel request. */
   runId?: string,
@@ -143,6 +148,7 @@ export async function runChat(
             // 2026-10-03 review H1: uniform cancel/kill + watchdog contract for every runtime.
             timeoutMs: state.cfg.runBudgetSeconds * 1000,
             onSpawn: registerProc,
+            redaction,
           },
           onEvent,
         );
@@ -208,6 +214,7 @@ export async function runChat(
             ],
             timeoutMs: state.cfg.runBudgetSeconds * 1000,
             onSpawn: registerProc,
+            redaction,
             // Attach container turns get the CONSTRUCTED env (zero ambient inheritance,
             // Decision 7) instead of the process-env merge used by regular container turns.
             env: cliContainer ? (attachPlan ? attachDockerEnv(cliSecretPair) : undefined) : cliEnv,
@@ -232,6 +239,7 @@ export async function runChat(
             extraArgs: state.cfg.hermesExtraArgs,
             timeoutMs: state.cfg.runBudgetSeconds * 1000,
             onSpawn: registerProc,
+            redaction,
             env: cliContainer ? (attachPlan ? attachDockerEnv(cliSecretPair) : undefined) : cliEnv,
             ...(cliContainer
               ? {
@@ -264,6 +272,7 @@ export async function runChat(
           // onto the shared Nous store, failing the turn (exit 111, observed 2026-09-28).
           // Process-mode tenants keep the shared store (single HOME, refreshes stay valid).
           sharedAuthDir: state.cfg.isolation === "docker" ? undefined : resolveAuthDir(state.cfg),
+          redaction,
           onSpawn: (proc) => {
             state.activeProcs.set(rec.tenantId, proc);
             onProc?.(proc);
@@ -332,6 +341,14 @@ export async function runChat(
     if (runId) finishRun(state, runId, result?.exitCode === 0 ? "completed" : "failed");
   }
   if (!result) throw new Error("turn task produced no result"); // unreachable: task rejection propagated above
+  if (redaction) {
+    // Safety net: skip any literal that survives a runtime adapter before persistence/return.
+    result = {
+      ...result,
+      finalText: redactText(result.finalText, redaction),
+      stderrTail: redactText(result.stderrTail, redaction),
+    };
+  }
   if (result.sessionId) {
     const current = state.registry.get(rec.tenantId) ?? rec;
     if (state.cfg.runtime !== "hermes") current.conversationId = result.sessionId;

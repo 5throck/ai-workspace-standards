@@ -284,7 +284,7 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
     // Round-3 shared teams (D-S4): the turn is attributed to the calling principal.
     const streamGuard = buildStreamGuard(state, streamAuth, rec.tenantId);
     if (streamGuard === null) throw new HttpError(401, "sign-in required"); // revoked before the stream opened
-    return nativeChatResponse(state, rec, message, callerPrincipal(state, req) ?? "anonymous", streamGuard);
+    return nativeChatResponse(state, rec, message, callerPrincipal(state, req) ?? "anonymous", undefined, streamGuard);
   }
 
   // ── Stage 2 run-scoped cancel (design §"Concurrent creation and stream ownership") ──

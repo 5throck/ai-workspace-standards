@@ -14,15 +14,16 @@ store constructors in `src/users.ts` and `src/registry-db.ts`.
 | Store | Path | Runner | Version |
 |---|---|---|---|
 | Accounts, sessions, groups, policies | `<data>/tenants/users.db` | `runMigrations` (default `MIGRATION_STEPS`) | `PRAGMA user_version`, current head **4** |
-| Team registry | `<data>/tenants/registry.db` | `runMigrations(..., REGISTRY_MIGRATION_STEPS)` | `PRAGMA user_version`, current head **5** |
+| Team registry | `<data>/tenants/registry.db` | `runMigrations(..., REGISTRY_MIGRATION_STEPS)` | `PRAGMA user_version`, current head **6** |
 | Turn summaries | `<data>/tenants/turns.db` | none | additive `CREATE TABLE IF NOT EXISTS` plus a guarded `ALTER TABLE ... ADD COLUMN acting_principal` |
 | Audit trail | `<data>/tenants/audit.db` | none | `CREATE TABLE IF NOT EXISTS` only |
 
 `MIGRATION_HEAD` is the highest step version known to this binary (`4`).
-`REGISTRY_MIGRATION_HEAD` is `5`. The two stores version independently: each has its own
+`REGISTRY_MIGRATION_HEAD` is `6`. The two stores version independently: each has its own
 `user_version`, but they share the step-numbering sequence, so "v5" names the same
 round-3 change on both stores. There is no users.db v5 step, because shared teams needed
-no users.db change.
+no users.db change. Registry v6 (variables schema) is registry-only as well, so users.db
+stays at head 4.
 
 **Semantics of `user_version`**: a database at version N has every step with
 `version <= N` applied. Steps run in order; each is idempotent. A fresh database runs every
@@ -46,10 +47,11 @@ step. Re-running a migrated database applies nothing.
 | Version | Name | What it changes | Reversible? |
 |---|---|---|---|
 | 5 | shared teams | adds `team_kind` (default `personal`) and `owner_group`; refuses boot when two rows share a non-NULL `key`; replaces the non-unique `idx_tenants_key` with `idx_tenants_key_unique` | **no** |
+| 6 | variables schema (stage 2) | creates `variables`, `variable_history`, `variable_keys`, `variable_meta`, `variable_scrub_pending` plus `idx_variables_scope` and `idx_variable_scrub_pending_tenant`; schema only, no data seeded, dormant behind `CO_WORKSPACE_VARIABLES=off` | yes (drop tables); still one-way for the downgrade guard — an older binary refuses a v6 registry |
 
-Both one-way steps run inside one `db.transaction`. A crash mid-step rolls back to the
-previous version instead of stranding a half-applied schema. The runner itself applies
-steps without a per-step transaction; the transaction is inside each one-way step.
+Steps v4, v5 and registry v6 run inside one `db.transaction`. A crash mid-step rolls back
+to the previous version instead of stranding a half-applied schema. The runner itself
+applies steps without a per-step transaction; the transaction is inside each step.
 
 ---
 
@@ -97,7 +99,7 @@ new binary once.
      db.close();
    }'
    ```
-   Expected: `users` 4, `registry` 5.
+   Expected: `users` 4, `registry` 6.
 5. **Check data**, not just versions: sign in, open a team, confirm history.
 6. Keep the backup for at least the verification window defined in
    [`backup-restore.md`](backup-restore.md).
@@ -151,6 +153,36 @@ changed; the v4 migration nulls the legacy column, so a reverse data migration w
 to reconstruct it from the named policies.
 
 ---
+
+### 5.4 Registry v6: schema-only variables tables
+
+Registry migration v6 ships the environment-variables schema one release before the
+store API (design
+`docs/designs/2026-12-19-co-workspace-environment-variables-design.md` §2, §8, §10
+stage 2). In this release the feature flag stays fixed at `off`: no configuration, crypto,
+store or API code reads these tables, and the gateway works exactly as before.
+
+| Table | Purpose |
+|---|---|
+| `variables` | One encrypted variable row: `id` (random UUID, never reused), `scope` (`platform`/`team`/`personal`), `scope_id` (`''` for platform, tenant id for team, principal for personal), `name`, `kind` (`plain`/`secret`), ciphertext + nonce encrypted under a per-row DEK, `wrapped_dek` + `wrap_nonce` + `kek_version`, exact `value_bytes`, `inject_for` caller-kind set, optional `description`, optimistic-concurrency `version`, timestamps/actor metadata. `UNIQUE (scope, scope_id, name)`; lookup index on `(scope, scope_id)` |
+| `variable_history` | Previous encrypted values of plain rows only (last 10 per row, for rollback). Secrets keep no history. `PRIMARY KEY (variable_id, version)`; `variable_id` references `variables(id) ON DELETE CASCADE` |
+| `variable_keys` | Key-check value (`kcv`) per KEK version, for boot-time ring verification |
+| `variable_meta` | Single-row store metadata (`id = 1`): `install_id` and `process_exposed_versions` (default `'[]'`) |
+| `variable_scrub_pending` | Transcript scrub markers: `tenant_id`, `turn_id`, `runtime`, `entries` (`<variable id>@<version>` pairs, never values), `created_at`, `sealed_at`. `PRIMARY KEY (tenant_id, turn_id)`; index on `tenant_id` |
+
+**Why schema one release early.** The schema is additive-only, so the release-N binary
+opens and ignores a v6 registry, and a binary rollback by one release (N-1) still opens
+the registry unchanged. Shipping the schema first means the store release does not combine
+a schema migration with the feature.
+
+**Downgrade behavior.** A binary that knows only v5 (or earlier) hits the downgrade guard
+on a v6 registry: `runMigrations` throws `MigrationDowngradeError` before applying
+anything, so the database is never mutated (`user_version` stays 6 and the v6 tables are
+left in place). The gateway exits with that error. There is no down migration; the
+recovery is to restore the pre-migration backup (the data dir copy taken before the
+upgrade, runbook §5.2) alongside the older binary, and to keep the newer binary when the
+v6 tables are present. Losing the v6 tables costs nothing in the stage-2 release because
+no rows exist yet, but the guard refuses regardless of data.
 
 ## 6. The v5 duplicate-key refusal
 

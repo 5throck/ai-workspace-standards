@@ -198,6 +198,7 @@ if (import.meta.main) {
   const boot = validateBootRequirements({
     variants: state.cfg.variants,
     workspaceDir: state.cfg.workspaceDir,
+    dataDir: state.cfg.dataDir,
     env: process.env,
   });
   if (!boot.ok) {

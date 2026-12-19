@@ -12,6 +12,7 @@ owner: PM
 **Amended**: 2026-10-07 (T-20261006-005 — Decision 1 ratification extended to co-deck, whose 74-day beta window predates the 3-month criterion)
 **Amended**: 2026-11-30 (owner ruling) — co-export, co-hr, co-news and co-safety admitted as stable with the beta-duration and engagement criteria explicitly waived, not claimed; see docs/designs/2026-11-30-variant-graduations-design.md.
 **Amended**: 2026-12-07 (Amendment 1, T-20261005-022) — `stable` gains an operational-readiness definition and a machine gate; admission and readiness are separated. See "Amendment 1" below and `docs/designs/2026-12-07-stable-operational-readiness-design.md`.
+**Amended**: 2026-12-19 (Amendment 2) — readiness gains criterion R13 `ai-governance-audit`; beta→stable transitions on/after the implementation amendment date require a resolved AI governance & IT-audit assessment with amendment-date soak for pre-date stable templates. See "Amendment 2" below and `docs/designs/2026-12-19-ai-governance-and-audit-design.md`.
 
 ## Context
 
@@ -103,3 +104,35 @@ that refuses, or (since ADR-0092) a shipped web app with no runbook, backup poli
   check cannot be inferred.
 - The follow-up audit is the first consumer; it will report which of the twelve stable variants are
   NOT-READY today. This amendment does not retroactively unset their status.
+
+## Amendment 2 (2026-12-19) — AI governance & IT audit readiness (R13)
+
+**Deciders**: owner request 2026-12-19; design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`.
+
+### Decision
+
+1. **R13 `ai-governance-audit` joins the readiness gate.** `scripts/validate-variant-readiness.ts` evaluates
+   `templates/<variant>/docs/ai-governance/assessment.json` against the schema SSOT and requires all seven
+   legal/regulatory domains and four IT-audit controls to be resolved (`reviewed` with evidence or
+   `not_applicable` with rationale; template-scope runtime/data obligations may be `delegated_to_project`);
+   no `open` rows; high-risk triggers require human/counsel `legal_review` with an opaque reference; and
+   `PROMOTION_CHECKLIST.md` carries the AI Governance & IT Audit readiness row.
+2. **Posture and soak.** Stable transitions on/after the implementation amendment date FAIL when R13 fails.
+   Stable templates promoted before that date report R13 as WARN soak (not `counts.fail`), matching R12.
+   `--require-ready` applies R13 to beta promotion intent immediately. Post-promotion staleness is a
+   periodic-audit finding, never a retroactive R13 FAIL on an already-recorded readiness report.
+3. **Periodic inspection.** `scripts/ai-governance-audit.ts` audits workspace, templates, and fleet
+   (fleet through `scripts/lib/fleet.ts`; explicit SKIP when `Projects/` is absent in hosted CI). Hosted
+   weekly health check covers workspace/templates; local weekly runner/procedure covers fleet. Phase 1 is
+   baseline report mode; Phase 2 (`--mode enforce`) requires an explicit owner decision record.
+4. **Human legal boundary.** Assessments record review evidence; they are not legal advice. High-risk
+   designs require human/counsel review recorded by opaque reference; confidential legal material is
+   never committed.
+
+### Consequences
+
+- A beta→stable promotion cannot claim readiness without a complete AI governance and IT-audit assessment.
+- Existing stable templates remain valid; their gaps surface as R13 WARN soak and periodic baseline WARNs
+  until backfilled by owner/PM decision.
+- The workspace, templates, and fleet share one standard (`docs/standards/ai-governance-and-audit-standard.md`)
+  and one schema SSOT (`assessment.schema.json`), avoiding 16 divergent copies.

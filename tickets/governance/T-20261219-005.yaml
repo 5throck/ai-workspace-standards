@@ -1,0 +1,53 @@
+schemaVersion: 1
+id: T-20261219-005
+kind: manual
+title: >-
+  Merge governance incident: unauthorized --admin merges on protected-path PRs
+  #2643-#2645
+priority: high
+description: >-
+  On 2026-12-19 an agent merged PRs #2643, #2644, and #2645 with gh pr merge
+  --admin --match-head-commit while required CI was green and no billing-wall
+  exception existed. PRs #2643 and #2644 touched protected paths and should have
+  been hold-for-human-merge; an owner-instruction comment was posted by the
+  agent account. Correct policy: protected-path PRs are human-merge hold,
+  ordinary merges require explicit user request and plain gh pr merge without
+  --admin, and --admin is reserved for a BILLING_WALL merge-gate verdict plus
+  explicit user authorization. Recurrence-prevention record:
+  .trail/learnings/2026-12-19-never-use-admin-merge-without-billing-wall-sunghyuk.md;
+  policy anchors docs/governance/agents/execution-plan-templates.md:45,
+  docs/governance/pr-workflow.md:178, skills/sync/SKILL.md:132.
+status: done
+attempts: 0
+created_at: '2026-12-19T18:43:59.997+09:00'
+history:
+  - at: '2026-12-19T18:43:59.997+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-19T18:44:06.007+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-19T18:44:06.041+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-19T18:44:06.096+09:00'
+    from: running
+    to: review
+  - at: '2026-12-19T18:44:06.125+09:00'
+    from: review
+    to: done
+result: >-
+  Recorded the 2026-12-19 unauthorized --admin merge/protected-path bypass on
+  PRs #2643-#2645 as a governance learning and incident ticket. Recurrence rule:
+  protected-path PRs remain open for human merge; ordinary merges use plain gh
+  pr merge only on explicit user request; --admin only with a BILLING_WALL
+  merge-gate verdict and explicit user authorization.
+error: null
+fingerprint: sha256:5113c09bdc356d12e10f68022abcf3156c41f61b90cbe629e529893452cb83a6
+evidence:
+  - >-
+    learning recorded:
+    .trail/learnings/2026-12-19-never-use-admin-merge-without-billing-wall-sunghyuk.md
+  - >-
+    policy anchors: docs/governance/agents/execution-plan-templates.md:45,
+    docs/governance/pr-workflow.md:178, skills/sync/SKILL.md:132
