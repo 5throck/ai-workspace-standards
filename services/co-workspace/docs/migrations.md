@@ -113,6 +113,24 @@ There is no down migration. "Rollback" means one of two things:
 If the new binary never started, the stores are untouched. Check out the previous commit
 and rebuild; nothing else is needed.
 
+### 5.1b users.db v6 — per-principal entitlement versions (2026-12-19, one-way)
+
+The 2026-12-19 co-workspace UI design (§Admin-only access) adds a per-principal
+entitlement version (migration v6: `sessions.entitlement_version` + `entitlement_versions`
+table). The version bumps on every admin-role grant or revocation, every group-membership
+change, and logout; admin surfaces compare the session's recorded version on every request
+and stream and fail closed after a mismatch.
+
+Consequences for operators:
+
+- **After upgrading to v6, every admin session must sign in again once.** Pre-v6 sessions
+  carry no recorded version (NULL) and fail the admin gate fail-closed.
+- **An older binary refuses a v6 users.db** (`MigrationDowngradeError` via the downgrade
+  guard). Rolling the gateway back to a pre-v6 build requires **restoring the
+  pre-migration `users.db` backup** — the same posture as the v4 one-way step.
+- users.db v5 is deliberately skipped: registry.db v5 = shared teams, and the two stores
+  share one numbering sequence.
+
 ### 5.2 Roll back the code after a one-way migration
 
 An older binary refuses to open a store whose `user_version` is above its own head. The

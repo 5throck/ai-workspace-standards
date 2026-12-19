@@ -62,8 +62,7 @@ export async function handleLegacy(state: GatewayState, req: Request, ctx: Ctx):
 
   const resetRoute = path.match(/^\/admin\/users\/([^/]+)\/reset-password$/);
   if (req.method === "POST" && resetRoute) {
-    const caller = state.users.resolveSession(sessionTokenFromCookie(req));
-    if (!caller || caller.role !== "admin") throw new HttpError(403, "admin only");
+    const caller = requireAdminReady(state, req); // uniform gate (fix round 1 review item 4)
     await requireAdminReauth(state, req); // session-hardening D4: re-present the password
     const target = state.users.findById(decodeURIComponent(resetRoute[1]));
     if (!target) throw new HttpError(404, "user not found");
@@ -87,8 +86,7 @@ export async function handleLegacy(state: GatewayState, req: Request, ctx: Ctx):
 
   const deleteRoute = path.match(/^\/admin\/users\/([^/]+)$/);
   if (req.method === "DELETE" && deleteRoute) {
-    const caller = state.users.resolveSession(sessionTokenFromCookie(req));
-    if (!caller || caller.role !== "admin") throw new HttpError(403, "admin only");
+    const caller = requireAdminReady(state, req); // uniform gate (fix round 1 review item 4)
     await requireAdminReauth(state, req); // session-hardening D4
     const targetId = decodeURIComponent(deleteRoute[1]);
     const target = state.users.findById(targetId);

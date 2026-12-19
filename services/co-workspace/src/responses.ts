@@ -9,6 +9,7 @@ import type { GatewayState } from "./state";
 import { assertPrincipalQuota, assertQuota } from "./access";
 import { effectivePolicyFor } from "./policy";
 import { runChat, usageSummary } from "./chat";
+import { beginRun, finishQueuedRun } from "./runs";
 
 /** 2026-10-03 review M1: SSE error frames previously embedded `String(err)` — fs paths,
  * spawn stderr tails and provider errors went to the client. Intentional rejections
@@ -22,7 +23,9 @@ function sseErrorMessage(err: unknown): string {
 
 /** Native chat → raw Hermes events (SSE) + a terminal done event. `actingPrincipal` is the
  * authenticated caller, persisted on the turn row (round-3 shared-teams attribution, D-S4). */
-export function nativeChatResponse(state: GatewayState, rec: TenantRecord, message: string, actingPrincipal?: string | null): Response {
+export function nativeChatResponse(state: GatewayState, rec: TenantRecord, message: string, actingPrincipal?: string | null, streamGuard?: () => boolean): Response {
+  // Stage 2 run-scoped handle: issued at dispatch, bound to tenant + submitting principal.
+  const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
   const stream = sseStream(async (sink) => {
       try {
         // R7 UX: while the team is still provisioning, stream its progress stages as `: …`
@@ -31,6 +34,12 @@ export function nativeChatResponse(state: GatewayState, rec: TenantRecord, messa
         if (current.status === "provisioning") {
           const deadline = Date.now() + state.cfg.scaffoldTimeoutMs + 5_000;
           while (Date.now() < deadline) {
+            // Fix round 1 (review item 1): the guard is re-checked every provisioning tick
+            // — a revocation during the wait closes the stream BEFORE the turn spawns.
+            if (streamGuard && !streamGuard()) {
+              sink.close();
+              return;
+            }
             current = state.registry.get(rec.tenantId) ?? current;
             const last = current.progress?.[current.progress.length - 1];
             sink.enqueue(
@@ -56,7 +65,11 @@ export function nativeChatResponse(state: GatewayState, rec: TenantRecord, messa
         // Hermes event; the comment frames cover the gap before the first event).
         const enc = new TextEncoder();
         sink.enqueue(enc.encode(": thinking…\n\n"));
-        startHeartbeat(sink);
+        startHeartbeat(sink, streamGuard);
+        if (streamGuard && !streamGuard()) {
+          sink.close(); // revoked between stream open and spawn — no turn
+          return;
+        }
         const timing = new TurnTiming(turnLogKey(rec.tenantId));
         let sawFirstFrame = false;
         const result = await runChat(state, current, message, (evt) => {
@@ -65,7 +78,7 @@ export function nativeChatResponse(state: GatewayState, rec: TenantRecord, messa
             timing.mark("t_first_sse_frame", { surface: "native", evt: evt.type });
           }
           sink.enqueue(sseData(evt));
-        }, sink.onProc, actingPrincipal);
+        }, sink.onProc, actingPrincipal, run.runId);
         sink.enqueue(
           sseData({
             type: "done",
@@ -77,9 +90,11 @@ export function nativeChatResponse(state: GatewayState, rec: TenantRecord, messa
         );
       } catch (err) {
         sink.enqueue(sseData({ type: "error", error: sseErrorMessage(err) }));
+      } finally {
+        finishQueuedRun(state, run.runId, "failed"); // dispatch settled before runChat
       }
   });
-  return new Response(stream, { headers: SSE_HEADERS });
+  return new Response(stream, { headers: { ...SSE_HEADERS, "x-run-id": run.runId } });
 }
 
 /** OpenAI chat completions: stream=true → role chunk, content chunks, finish chunk, [DONE];
@@ -91,9 +106,18 @@ export async function openaiChatResponse(
   stream: boolean,
   provisioning?: Promise<void>,
   actingPrincipal?: string | null,
+  streamGuard?: () => boolean,
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal);
+    if (streamGuard && !streamGuard()) throw new HttpError(401, "sign-in required"); // revoked — no turn
+    const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
+    let result: Awaited<ReturnType<typeof runChat>>;
+    try {
+      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, run.runId);
+    } catch (err) {
+      finishQueuedRun(state, run.runId, "failed");
+      throw err;
+    }
     return jsonResponse(
       completionPayload(
         completionId(),
@@ -102,8 +126,11 @@ export async function openaiChatResponse(
         result.finalText,
         completionUsage(result.result?.tokens),
       ),
+      200,
+      { "x-run-id": run.runId },
     );
   }
+  const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
   const id = completionId();
   const created = Math.floor(Date.now() / 1000);
   const model = rec.variant;
@@ -144,7 +171,7 @@ export async function openaiChatResponse(
         // T-20260930-010: the OpenAI builder forwards only `text` events, so clients saw
         // nothing for the whole thinking phase — emit an immediate comment frame, keep a
         // heartbeat running, and map tool/system events to progress comments.
-        startHeartbeat(sink);
+        startHeartbeat(sink, streamGuard);
         sink.enqueue(enc.encode(": thinking…\n\n"));
         const timing = new TurnTiming(turnLogKey(rec.tenantId));
         let sawFirstFrame = false;
@@ -161,7 +188,7 @@ export async function openaiChatResponse(
             sink.enqueue(enc.encode(chunkData(id, model, created, { role: "assistant" }, null)));
           }
           sink.enqueue(enc.encode(chunkData(id, model, created, { content: evt.text }, null)));
-        }, sink.onProc, actingPrincipal);
+        }, sink.onProc, actingPrincipal, run.runId);
         sink.enqueue(enc.encode(chunkData(id, model, created, {}, "stop")));
         sink.enqueue(enc.encode(doneData()));
       } catch (err) {
@@ -171,9 +198,11 @@ export async function openaiChatResponse(
           ),
         );
         sink.enqueue(enc.encode(doneData()));
+      } finally {
+        finishQueuedRun(state, run.runId, "failed");
       }
   });
-  return new Response(body, { headers: SSE_HEADERS });
+  return new Response(body, { headers: { ...SSE_HEADERS, "x-run-id": run.runId } });
 }
 
 /** Anthropic Messages surface: stream=true → message_start / content_block_* / message_delta /
@@ -184,9 +213,18 @@ export async function anthropicChatResponse(
   message: string,
   stream: boolean,
   actingPrincipal?: string | null,
+  streamGuard?: () => boolean,
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal);
+    if (streamGuard && !streamGuard()) throw new HttpError(401, "sign-in required"); // revoked — no turn
+    const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
+    let result: Awaited<ReturnType<typeof runChat>>;
+    try {
+      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, run.runId);
+    } catch (err) {
+      finishQueuedRun(state, run.runId, "failed");
+      throw err;
+    }
     const tokens = (result.tokens ?? {}) as Record<string, unknown>;
     const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
     return jsonResponse(
@@ -194,8 +232,11 @@ export async function anthropicChatResponse(
         input_tokens: n(tokens.input),
         output_tokens: n(tokens.output),
       }),
+      200,
+      { "x-run-id": run.runId },
     );
   }
+  const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
   const id = messageId();
   const model = rec.variant;
   const frames = anthropicStream(id, model);
@@ -207,7 +248,7 @@ export async function anthropicChatResponse(
         enqueue(frames.messageStart());
         // T-20260930-010: immediate progress frame + heartbeat; the Anthropic builder
         // forwards only `text`, so tool/system events surface as SSE comments.
-        startHeartbeat(sink);
+        startHeartbeat(sink, streamGuard);
         sink.enqueue(enc.encode(": thinking…\n\n"));
         const timing = new TurnTiming(turnLogKey(rec.tenantId));
         let sawFirstFrame = false;
@@ -224,7 +265,7 @@ export async function anthropicChatResponse(
             enqueue(frames.contentStart());
           }
           enqueue(frames.contentDelta(evt.text));
-        }, sink.onProc, actingPrincipal);
+        }, sink.onProc, actingPrincipal, run.runId);
         if (startedContent) enqueue(frames.contentStop());
         const tokens = (result.tokens ?? {}) as Record<string, unknown>;
         const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -236,9 +277,11 @@ export async function anthropicChatResponse(
             error: { type: "api_error", message: sseErrorMessage(err) },
           }),
         );
+      } finally {
+        finishQueuedRun(state, run.runId, "failed");
       }
   });
-  return new Response(body, { headers: SSE_HEADERS });
+  return new Response(body, { headers: { ...SSE_HEADERS, "x-run-id": run.runId } });
 }
 
 /** Gemini wire (Antigravity/Gemini ecosystem): stream=true → per-delta candidate chunks then a
@@ -250,9 +293,18 @@ export async function geminiChatResponse(
   message: string,
   stream: boolean,
   actingPrincipal?: string | null,
+  streamGuard?: () => boolean,
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal);
+    if (streamGuard && !streamGuard()) throw new HttpError(401, "sign-in required"); // revoked — no turn
+    const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
+    let result: Awaited<ReturnType<typeof runChat>>;
+    try {
+      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, run.runId);
+    } catch (err) {
+      finishQueuedRun(state, run.runId, "failed");
+      throw err;
+    }
     const tokens = (result.tokens ?? {}) as Record<string, unknown>;
     const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
     return jsonResponse(
@@ -261,11 +313,14 @@ export async function geminiChatResponse(
         candidatesTokenCount: n(tokens.output),
         totalTokenCount: n(tokens.total),
       }),
+      200,
+      { "x-run-id": run.runId },
     );
   }
+  const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
   const frames = geminiStream();
   const body = sseStream(async (sink) => {
-      startHeartbeat(sink);
+      startHeartbeat(sink, streamGuard);
       const enc = new TextEncoder();
       // T-20260930-010: parity with the other surfaces — immediate progress frame and
       // tool/system events as comments (the Gemini builder forwards only `text` deltas).
@@ -282,7 +337,7 @@ export async function geminiChatResponse(
           if (progress) sink.enqueue(enc.encode(progress));
           if (evt.type !== "text" || typeof evt.text !== "string") return;
           frames.delta(evt.text).forEach((f) => sink.enqueue(f));
-        }, sink.onProc, actingPrincipal);
+        }, sink.onProc, actingPrincipal, run.runId);
         const tokens = (result.tokens ?? {}) as Record<string, unknown>;
         const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
         frames.end(n(tokens.input), n(tokens.output)).forEach((f) => sink.enqueue(f));
@@ -292,7 +347,9 @@ export async function geminiChatResponse(
             `data: ${JSON.stringify(geminiError(500, sseErrorMessage(err)))}\n\n`,
           ),
         );
+      } finally {
+        finishQueuedRun(state, run.runId, "failed");
       }
   });
-  return new Response(body, { headers: SSE_HEADERS });
+  return new Response(body, { headers: { ...SSE_HEADERS, "x-run-id": run.runId } });
 }
