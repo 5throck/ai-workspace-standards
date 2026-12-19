@@ -9,6 +9,7 @@ import type { GatewayState } from "./state";
 import { assertPrincipalQuota, assertQuota } from "./access";
 import { effectivePolicyFor } from "./policy";
 import { runChat, usageSummary } from "./chat";
+import { beginRun, finishQueuedRun } from "./runs";
 import type { RedactionSet } from "./redaction";
 
 /** 2026-10-03 review M1: SSE error frames previously embedded `String(err)` — fs paths,
@@ -29,64 +30,88 @@ export function nativeChatResponse(
   message: string,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  streamGuard?: () => boolean,
 ): Response {
+  // Stage 2 run-scoped handle: issued at dispatch, bound to tenant + submitting principal.
+  const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
   const stream = sseStream(async (sink) => {
-      try {
-        // R7 UX: while the team is still provisioning, stream its progress stages as `: …`
-        // comment frames (wire-legal SSE comments) so the wait is visible in the client.
-        let current = state.registry.get(rec.tenantId) ?? rec;
-        if (current.status === "provisioning") {
-          const deadline = Date.now() + state.cfg.scaffoldTimeoutMs + 5_000;
-          while (Date.now() < deadline) {
-            current = state.registry.get(rec.tenantId) ?? current;
-            const last = current.progress?.[current.progress.length - 1];
-            sink.enqueue(
-              new TextEncoder().encode(
-                `: provisioning: ${last ? `[${last.stage}] ${last.label}` : current.status + "…"}\n\n`,
-              ),
-            );
-            if (current.status !== "provisioning" || sink.isClosed()) break;
-            await Bun.sleep(1000);
+    try {
+      // R7 UX: while the team is still provisioning, stream its progress stages as `: …`
+      // comment frames (wire-legal SSE comments) so the wait is visible in the client.
+      let current = state.registry.get(rec.tenantId) ?? rec;
+      if (current.status === "provisioning") {
+        const deadline = Date.now() + state.cfg.scaffoldTimeoutMs + 5_000;
+        while (Date.now() < deadline) {
+          // Fix round 1 (review item 1): the guard is re-checked every provisioning tick
+          // — a revocation during the wait closes the stream BEFORE the turn spawns.
+          if (streamGuard && !streamGuard()) {
+            sink.close();
+            return;
           }
-          if (current.status === "failed") {
-            throw new Error(`team provisioning failed: ${current.error ?? "unknown"}`);
-          }
-          if (current.status === "provisioning") {
-            throw new Error("team provisioning timed out — try again shortly");
-          }
+          current = state.registry.get(rec.tenantId) ?? current;
+          const last = current.progress?.[current.progress.length - 1];
+          sink.enqueue(
+            new TextEncoder().encode(
+              `: provisioning: ${last ? `[${last.stage}] ${last.label}` : current.status + "…"}\n\n`,
+            ),
+          );
+          if (current.status !== "provisioning" || sink.isClosed()) break;
+          await Bun.sleep(1000);
         }
-        assertQuota(state.cfg, current, undefined, effectivePolicyFor(state, current.ownerPrincipal ?? "anonymous"));
-        assertPrincipalQuota(state, current.ownerPrincipal ?? "anonymous");
-        if (sink.isClosed()) return;
-        // T-20260930-010: show the silent thinking phase immediately and keep the
-        // connection warm while the model works (native clients already see every raw
-        // Hermes event; the comment frames cover the gap before the first event).
-        const enc = new TextEncoder();
-        sink.enqueue(enc.encode(": thinking…\n\n"));
-        startHeartbeat(sink);
-        const timing = new TurnTiming(turnLogKey(rec.tenantId));
-        let sawFirstFrame = false;
-        const result = await runChat(state, current, message, (evt) => {
+        if (current.status === "failed") {
+          throw new Error(`team provisioning failed: ${current.error ?? "unknown"}`);
+        }
+        if (current.status === "provisioning") {
+          throw new Error("team provisioning timed out — try again shortly");
+        }
+      }
+      assertQuota(state.cfg, current, undefined, effectivePolicyFor(state, current.ownerPrincipal ?? "anonymous"));
+      assertPrincipalQuota(state, current.ownerPrincipal ?? "anonymous");
+      if (sink.isClosed()) return;
+      // T-20260930-010: show the silent thinking phase immediately and keep the
+      // connection warm while the model works (native clients already see every raw
+      // Hermes event; the comment frames cover the gap before the first event).
+      const enc = new TextEncoder();
+      sink.enqueue(enc.encode(": thinking…\n\n"));
+      startHeartbeat(sink, streamGuard);
+      if (streamGuard && !streamGuard()) {
+        sink.close(); // revoked between stream open and spawn — no turn
+        return;
+      }
+      const timing = new TurnTiming(turnLogKey(rec.tenantId));
+      let sawFirstFrame = false;
+      const result = await runChat(
+        state,
+        current,
+        message,
+        (evt) => {
           if (!sawFirstFrame) {
             sawFirstFrame = true;
             timing.mark("t_first_sse_frame", { surface: "native", evt: evt.type });
           }
           sink.enqueue(sseData(evt));
-        }, sink.onProc, actingPrincipal, redaction);
-        sink.enqueue(
-          sseData({
-            type: "done",
-            sessionId: result.sessionId ?? null,
-            exitCode: result.exitCode,
-            finalText: result.finalText,
-            usage: usageSummary(result),
-          }),
-        );
-      } catch (err) {
-        sink.enqueue(sseData({ type: "error", error: sseErrorMessage(err) }));
-      }
+        },
+        sink.onProc,
+        actingPrincipal,
+        redaction,
+        run.runId,
+      );
+      sink.enqueue(
+        sseData({
+          type: "done",
+          sessionId: result.sessionId ?? null,
+          exitCode: result.exitCode,
+          finalText: result.finalText,
+          usage: usageSummary(result),
+        }),
+      );
+    } catch (err) {
+      sink.enqueue(sseData({ type: "error", error: sseErrorMessage(err) }));
+    } finally {
+      finishQueuedRun(state, run.runId, "failed"); // dispatch settled before runChat
+    }
   }, redaction);
-  return new Response(stream, { headers: SSE_HEADERS });
+  return new Response(stream, { headers: { ...SSE_HEADERS, "x-run-id": run.runId } });
 }
 
 /** OpenAI chat completions: stream=true → role chunk, content chunks, finish chunk, [DONE];
@@ -99,9 +124,18 @@ export async function openaiChatResponse(
   provisioning?: Promise<void>,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  streamGuard?: () => boolean,
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction);
+    if (streamGuard && !streamGuard()) throw new HttpError(401, "sign-in required"); // revoked — no turn
+    const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
+    let result: Awaited<ReturnType<typeof runChat>>;
+    try {
+      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, run.runId);
+    } catch (err) {
+      finishQueuedRun(state, run.runId, "failed");
+      throw err;
+    }
     return jsonResponse(
       completionPayload(
         completionId(),
@@ -110,53 +144,60 @@ export async function openaiChatResponse(
         result.finalText,
         completionUsage(result.result?.tokens),
       ),
+      200,
+      { "x-run-id": run.runId },
     );
   }
+  const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
   const id = completionId();
   const created = Math.floor(Date.now() / 1000);
   const model = rec.variant;
   let sentRole = false;
   const body = sseStream(async (sink) => {
-      const enc = new TextEncoder();
-      try {
-        // P8: while a lazy tenant is provisioning, stream progress as SSE comments
-        // (`: …` lines are wire-legal and ignored by OpenAI clients, visible to humans).
-        if (provisioning) {
-          const emitTrail = () => {
-            for (const p of state.registry.get(rec.tenantId)?.progress ?? []) {
-              sink.enqueue(enc.encode(`: provisioning: [${p.stage}] ${p.label}\n`));
-            }
-          };
-          emitTrail();
-          let ticks = 0;
-          const timer = setInterval(() => {
-            ticks += 1;
-            const cur = state.registry.get(rec.tenantId) ?? rec;
-            if (cur.progress?.length) {
-              const last = cur.progress[cur.progress.length - 1];
-              sink.enqueue(enc.encode(`: provisioning: [${last.stage}] ${last.label}\n`));
-            } else {
-              sink.enqueue(enc.encode(`: provisioning: ${cur.status}…\n`));
-            }
-            if (ticks > 900) clearInterval(timer);
-          }, 1000);
-          sink.track(timer);
-          try {
-            await provisioning;
-          } finally {
-            clearInterval(timer); // H4: also on rejection
+    const enc = new TextEncoder();
+    try {
+      // P8: while a lazy tenant is provisioning, stream progress as SSE comments
+      // (`: …` lines are wire-legal and ignored by OpenAI clients, visible to humans).
+      if (provisioning) {
+        const emitTrail = () => {
+          for (const p of state.registry.get(rec.tenantId)?.progress ?? []) {
+            sink.enqueue(enc.encode(`: provisioning: [${p.stage}] ${p.label}\n`));
           }
-          sink.enqueue(enc.encode(": provisioning: ready\n\n"));
+        };
+        emitTrail();
+        let ticks = 0;
+        const timer = setInterval(() => {
+          ticks += 1;
+          const cur = state.registry.get(rec.tenantId) ?? rec;
+          if (cur.progress?.length) {
+            const last = cur.progress[cur.progress.length - 1];
+            sink.enqueue(enc.encode(`: provisioning: [${last.stage}] ${last.label}\n`));
+          } else {
+            sink.enqueue(enc.encode(`: provisioning: ${cur.status}…\n`));
+          }
+          if (ticks > 900) clearInterval(timer);
+        }, 1000);
+        sink.track(timer);
+        try {
+          await provisioning;
+        } finally {
+          clearInterval(timer); // H4: also on rejection
         }
-        if (sink.isClosed()) return;
-        // T-20260930-010: the OpenAI builder forwards only `text` events, so clients saw
-        // nothing for the whole thinking phase — emit an immediate comment frame, keep a
-        // heartbeat running, and map tool/system events to progress comments.
-        startHeartbeat(sink);
-        sink.enqueue(enc.encode(": thinking…\n\n"));
-        const timing = new TurnTiming(turnLogKey(rec.tenantId));
-        let sawFirstFrame = false;
-        const result = await runChat(state, rec, message, (evt) => {
+        sink.enqueue(enc.encode(": provisioning: ready\n\n"));
+      }
+      if (sink.isClosed()) return;
+      // T-20260930-010: the OpenAI builder forwards only `text` events, so clients saw
+      // nothing for the whole thinking phase — emit an immediate comment frame, keep a
+      // heartbeat running, and map tool/system events to progress comments.
+      startHeartbeat(sink, streamGuard);
+      sink.enqueue(enc.encode(": thinking…\n\n"));
+      const timing = new TurnTiming(turnLogKey(rec.tenantId));
+      let sawFirstFrame = false;
+      const result = await runChat(
+        state,
+        rec,
+        message,
+        (evt) => {
           if (!sawFirstFrame) {
             sawFirstFrame = true;
             timing.mark("t_first_sse_frame", { surface: "openai", evt: evt.type });
@@ -169,19 +210,26 @@ export async function openaiChatResponse(
             sink.enqueue(enc.encode(chunkData(id, model, created, { role: "assistant" }, null)));
           }
           sink.enqueue(enc.encode(chunkData(id, model, created, { content: evt.text }, null)));
-        }, sink.onProc, actingPrincipal, redaction);
-        sink.enqueue(enc.encode(chunkData(id, model, created, {}, "stop")));
-        sink.enqueue(enc.encode(doneData()));
-      } catch (err) {
-        sink.enqueue(
-          enc.encode(
-            `data: ${JSON.stringify({ error: { message: sseErrorMessage(err) } })}\n\n`,
-          ),
-        );
-        sink.enqueue(enc.encode(doneData()));
-      }
+        },
+        sink.onProc,
+        actingPrincipal,
+        redaction,
+        run.runId,
+      );
+      sink.enqueue(enc.encode(chunkData(id, model, created, {}, "stop")));
+      sink.enqueue(enc.encode(doneData()));
+    } catch (err) {
+      sink.enqueue(
+        enc.encode(
+          `data: ${JSON.stringify({ error: { message: sseErrorMessage(err) } })}\n\n`,
+        ),
+      );
+      sink.enqueue(enc.encode(doneData()));
+    } finally {
+      finishQueuedRun(state, run.runId, "failed");
+    }
   }, redaction);
-  return new Response(body, { headers: SSE_HEADERS });
+  return new Response(body, { headers: { ...SSE_HEADERS, "x-run-id": run.runId } });
 }
 
 /** Anthropic Messages surface: stream=true → message_start / content_block_* / message_delta /
@@ -193,9 +241,18 @@ export async function anthropicChatResponse(
   stream: boolean,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  streamGuard?: () => boolean,
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction);
+    if (streamGuard && !streamGuard()) throw new HttpError(401, "sign-in required"); // revoked — no turn
+    const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
+    let result: Awaited<ReturnType<typeof runChat>>;
+    try {
+      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, run.runId);
+    } catch (err) {
+      finishQueuedRun(state, run.runId, "failed");
+      throw err;
+    }
     const tokens = (result.tokens ?? {}) as Record<string, unknown>;
     const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
     return jsonResponse(
@@ -203,24 +260,31 @@ export async function anthropicChatResponse(
         input_tokens: n(tokens.input),
         output_tokens: n(tokens.output),
       }),
+      200,
+      { "x-run-id": run.runId },
     );
   }
+  const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
   const id = messageId();
   const model = rec.variant;
   const frames = anthropicStream(id, model);
   const body = sseStream(async (sink) => {
-      try {
-        let startedContent = false;
-        const enqueue = (frameset: Uint8Array[]) => frameset.forEach((f) => sink.enqueue(f));
-        const enc = new TextEncoder();
-        enqueue(frames.messageStart());
-        // T-20260930-010: immediate progress frame + heartbeat; the Anthropic builder
-        // forwards only `text`, so tool/system events surface as SSE comments.
-        startHeartbeat(sink);
-        sink.enqueue(enc.encode(": thinking…\n\n"));
-        const timing = new TurnTiming(turnLogKey(rec.tenantId));
-        let sawFirstFrame = false;
-        const result = await runChat(state, rec, message, (evt) => {
+    try {
+      let startedContent = false;
+      const enqueue = (frameset: Uint8Array[]) => frameset.forEach((f) => sink.enqueue(f));
+      const enc = new TextEncoder();
+      enqueue(frames.messageStart());
+      // T-20260930-010: immediate progress frame + heartbeat; the Anthropic builder
+      // forwards only `text`, so tool/system events surface as SSE comments.
+      startHeartbeat(sink, streamGuard);
+      sink.enqueue(enc.encode(": thinking…\n\n"));
+      const timing = new TurnTiming(turnLogKey(rec.tenantId));
+      let sawFirstFrame = false;
+      const result = await runChat(
+        state,
+        rec,
+        message,
+        (evt) => {
           if (!sawFirstFrame) {
             sawFirstFrame = true;
             timing.mark("t_first_sse_frame", { surface: "anthropic", evt: evt.type });
@@ -233,21 +297,28 @@ export async function anthropicChatResponse(
             enqueue(frames.contentStart());
           }
           enqueue(frames.contentDelta(evt.text));
-        }, sink.onProc, actingPrincipal, redaction);
-        if (startedContent) enqueue(frames.contentStop());
-        const tokens = (result.tokens ?? {}) as Record<string, unknown>;
-        const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-        enqueue(frames.messageStop(n(tokens.input), n(tokens.output)));
-      } catch (err) {
-        sink.enqueue(
-          anthropicEvent("error", {
-            type: "error",
-            error: { type: "api_error", message: sseErrorMessage(err) },
-          }),
-        );
-      }
+        },
+        sink.onProc,
+        actingPrincipal,
+        redaction,
+        run.runId,
+      );
+      if (startedContent) enqueue(frames.contentStop());
+      const tokens = (result.tokens ?? {}) as Record<string, unknown>;
+      const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+      enqueue(frames.messageStop(n(tokens.input), n(tokens.output)));
+    } catch (err) {
+      sink.enqueue(
+        anthropicEvent("error", {
+          type: "error",
+          error: { type: "api_error", message: sseErrorMessage(err) },
+        }),
+      );
+    } finally {
+      finishQueuedRun(state, run.runId, "failed");
+    }
   }, redaction);
-  return new Response(body, { headers: SSE_HEADERS });
+  return new Response(body, { headers: { ...SSE_HEADERS, "x-run-id": run.runId } });
 }
 
 /** Gemini wire (Antigravity/Gemini ecosystem): stream=true → per-delta candidate chunks then a
@@ -260,9 +331,18 @@ export async function geminiChatResponse(
   stream: boolean,
   actingPrincipal?: string | null,
   redaction?: RedactionSet,
+  streamGuard?: () => boolean,
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction);
+    if (streamGuard && !streamGuard()) throw new HttpError(401, "sign-in required"); // revoked — no turn
+    const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
+    let result: Awaited<ReturnType<typeof runChat>>;
+    try {
+      result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction, run.runId);
+    } catch (err) {
+      finishQueuedRun(state, run.runId, "failed");
+      throw err;
+    }
     const tokens = (result.tokens ?? {}) as Record<string, unknown>;
     const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
     return jsonResponse(
@@ -271,19 +351,26 @@ export async function geminiChatResponse(
         candidatesTokenCount: n(tokens.output),
         totalTokenCount: n(tokens.total),
       }),
+      200,
+      { "x-run-id": run.runId },
     );
   }
+  const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
   const frames = geminiStream();
   const body = sseStream(async (sink) => {
-      startHeartbeat(sink);
-      const enc = new TextEncoder();
-      // T-20260930-010: parity with the other surfaces — immediate progress frame and
-      // tool/system events as comments (the Gemini builder forwards only `text` deltas).
-      sink.enqueue(enc.encode(": thinking…\n\n"));
-      const timing = new TurnTiming(turnLogKey(rec.tenantId));
-      let sawFirstFrame = false;
-      try {
-        const result = await runChat(state, rec, message, (evt) => {
+    startHeartbeat(sink, streamGuard);
+    const enc = new TextEncoder();
+    // T-20260930-010: parity with the other surfaces — immediate progress frame and
+    // tool/system events as comments (the Gemini builder forwards only `text` deltas).
+    sink.enqueue(enc.encode(": thinking…\n\n"));
+    const timing = new TurnTiming(turnLogKey(rec.tenantId));
+    let sawFirstFrame = false;
+    try {
+      const result = await runChat(
+        state,
+        rec,
+        message,
+        (evt) => {
           if (!sawFirstFrame) {
             sawFirstFrame = true;
             timing.mark("t_first_sse_frame", { surface: "gemini", evt: evt.type });
@@ -292,17 +379,24 @@ export async function geminiChatResponse(
           if (progress) sink.enqueue(enc.encode(progress));
           if (evt.type !== "text" || typeof evt.text !== "string") return;
           frames.delta(evt.text).forEach((f) => sink.enqueue(f));
-        }, sink.onProc, actingPrincipal, redaction);
-        const tokens = (result.tokens ?? {}) as Record<string, unknown>;
-        const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-        frames.end(n(tokens.input), n(tokens.output)).forEach((f) => sink.enqueue(f));
-      } catch (err) {
-        sink.enqueue(
-          new TextEncoder().encode(
-            `data: ${JSON.stringify(geminiError(500, sseErrorMessage(err)))}\n\n`,
-          ),
-        );
-      }
+        },
+        sink.onProc,
+        actingPrincipal,
+        redaction,
+        run.runId,
+      );
+      const tokens = (result.tokens ?? {}) as Record<string, unknown>;
+      const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+      frames.end(n(tokens.input), n(tokens.output)).forEach((f) => sink.enqueue(f));
+    } catch (err) {
+      sink.enqueue(
+        new TextEncoder().encode(
+          `data: ${JSON.stringify(geminiError(500, sseErrorMessage(err)))}\n\n`,
+        ),
+      );
+    } finally {
+      finishQueuedRun(state, run.runId, "failed");
+    }
   }, redaction);
-  return new Response(body, { headers: SSE_HEADERS });
+  return new Response(body, { headers: { ...SSE_HEADERS, "x-run-id": run.runId } });
 }

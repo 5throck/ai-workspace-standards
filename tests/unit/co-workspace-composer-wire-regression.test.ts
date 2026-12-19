@@ -214,8 +214,13 @@ describe("UI pins (D-S10) — served page carries the shared-team surfaces", () 
   test("strong shared-delete confirm: owner group + member set + explicit ack", () => {
     const html = index();
     expect(html).toContain("confirmSharedDelete");
-    expect(html).toContain("I understand every member loses access");
-    expect(html).toContain("every member loses access");
+    // The copy moved into the i18n catalog (다국어 지원, web/i18n.js en source) — the
+    // served page references the keys; the English source strings live in the catalog.
+    const i18n = readFileSync(join(import.meta.dir, "..", "..", "services", "co-workspace", "web", "i18n.js"), "utf8");
+    expect(html).toContain('workspace.deleteSharedAck');
+    expect(html).toContain('workspace.deleteSharedBody');
+    expect(i18n).toContain("I understand every member loses access");
+    expect(i18n).toContain("every member loses access");
   });
 
   test("admin console team list may show the shared kind", () => {
