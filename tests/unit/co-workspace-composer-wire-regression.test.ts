@@ -78,7 +78,7 @@ writeFileSync(projectsRoot + "/" + name + "/AGENTS.md", "# fake tenant\\n");
       HERMES_BIN_PREFIX: "bun",
     }),
   );
-  for (const store of [state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(store);
+  for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(store);
   return state;
 }
 

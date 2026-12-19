@@ -104,7 +104,7 @@ function auditActions(state: GatewayState, limit = 100): string[] {
 
 /** Checkpoint + release the SQLite handles so the tmpdir can be removed (Windows CI). */
 function closeState(state: GatewayState): void {
-  for (const store of [state.registry, state.turns, state.users, state.audit]) {
+  for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
     try {
       store.close();
     } catch {

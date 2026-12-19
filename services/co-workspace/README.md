@@ -344,10 +344,54 @@ design). In-container background self-updates are inert by design.
 | `CO_WORKSPACE_ATTACH_HUB_MAX_SESSIONS` | `2` | Per-hub concurrent attach-session cap (Decision 9); `0` = off; the serialized-lock pilot posture (Decision 11) sets `1` — one attach session per hub at a time. Junk values fall back to the default (never silently off) |
 | `CO_WORKSPACE_ATTACH_LLM_API_KEYS` | — | Low-limit provider key POOL for attach sessions (Decision 7): one key is allocated per attach session, stamped into THAT tenant's `config.yaml`, released at detach (provider-side revocation stays an operator act, audited at release). Empty pool = the deployment `CO_WORKSPACE_LLM_API_KEY` applies (Addendum 9 posture). Pool exhausted → `409 attach_provider_key_pool_exhausted` |
 | `CO_WORKSPACE_TENANT_LOOP_DISABLED` | — (empty) | Tenant-loop kill switch (2026-11-08 tenant-loop design §4.4): any non-empty value answers `403 tenant_loop_disabled` on every `/admin/tenant-loop/*` route (audited) and suspends every tenant in the `.pipeline-state/tenant-loop-registry.json` export without mutating the records |
-| `CO_WORKSPACE_VARIABLES` | `off` | Staged variable-store flag (design 2026-12-19 §8): fixed at `off` in this release and any other value refuses boot naming the variable only; `store`/`inject` modes are stages 3+ and not active |
-| `CO_WORKSPACE_VARS_KEYRING_FILE` | `/run/secrets/co_workspace_keyring` | Master-key ring file path for encrypted variables. Stage 1 boot checks enforce placement and permissions plainly: the path must live outside the data dir (so backups never contain it), be mode `0600` (not group/world accessible), and be owned by the gateway uid; a ring path under the data dir refuses boot. Ring loading/content and key-check validation are stage 3+ and not active in this release |
-| `CO_WORKSPACE_VARS_PROCESS_ACK` | — | Process-mode acknowledgement for plain variables (stage 3+, not enforced in this release): when enabled, ring-backed boot under process isolation will require it and secret writes stay refused under process isolation |
-| `CO_WORKSPACE_VARS_KEYRING` | — | Env fallback for the ring content (stage 3+, not active in this release): when enabled, boot will warn because env is visible to process/container inspection — prefer `CO_WORKSPACE_VARS_KEYRING_FILE` |
+| `CO_WORKSPACE_VARIABLES` | `off` | Variable-store flag (design 2026-12-19 §8): `off` (default) or `store` in this release; `store` enables the session-authenticated variables API and requires a usable master-key ring (boot refuses without one). `inject` is stage 4 and any unsupported value refuses boot naming the variable only |
+| `CO_WORKSPACE_VARS_KEYRING_FILE` | `/run/secrets/co_workspace_keyring` | Master-key ring file path for encrypted variables. Boot enforces placement and permissions: lives outside the data dir (never in backups), mode `0600`, owned by the gateway uid; a ring path under the data dir refuses boot. Ring content is validated at boot: one `install=` (canonical base64 → 16 bytes), one `<version>:<base64>` per KEK (canonical base64 → 32 bytes, no duplicates), one `active=<version>` naming a present version; KCV/key-check mismatches seal rows (active mismatch refuses boot) and an install-id mismatch seals all rows. The ring lives outside the data dir and `bun run backup` never copies it |
+| `CO_WORKSPACE_VARS_PROCESS_ACK` | — | Process-isolation acknowledgement (`1`) for plain variables: with a ring configured, process-mode boot refuses without it and refuses while any secret row exists (deleted/purged first under Docker isolation). With `1` and no secrets, plain variables are allowed and every ring KEK version is recorded in process-exposed versions; a later Docker secret write while the active version is exposed returns `409 kek_rotation_required` |
+| `CO_WORKSPACE_VARS_KEYRING` | — | Env fallback for the ring content; boot warns when it is used because env is visible to process/container inspection — prefer `CO_WORKSPACE_VARS_KEYRING_FILE` |
+
+### Variable store (stage 3)
+
+`CO_WORKSPACE_VARIABLES=store` enables the session-authenticated variable API (browser
+session required; bearer and attach API keys alone are refused). Encrypted values live in
+`registry.db` under a master-key ring that sits outside the data dir and backups.
+
+- **Permissions:** platform scope — password-set administrators only, with `x-admin-password`
+  re-confirmation on writes; shared teams — password-set administrators only to write (members
+  read); attach tenants — password-set administrators only, plain variables only (secret writes answer
+  `409 secrets_unsupported_for_attach`); personal teams — the single owner principal only. The
+  password-set requirement follows the existing admin-ready gate (`requireAdminReady` /
+  T-20261003-027): passwordless administrators must set a password first.
+- **Values:** plain rows are revealed to readers allowed for the scope (administrators on
+  shared/attach teams, owners, members); an administrator reaching a personal team only
+  through the admin bypass gets metadata only. Secret values are never returned by any
+  endpoint, response or audit row — metadata and size buckets only. Under process isolation
+  secret writes answer `409 secrets_require_docker`; a secret with `injectFor` containing
+  `attach` is refused in every scope.
+- **Endpoints:** `GET /tenants/:id/variables`, `PUT/DELETE /tenants/:id/variables/:name`,
+  `POST /tenants/:id/variables/import` (dry run by default; confirm requires
+  `expectedVersions` for every non-rejected row, missing coverage answers `400` and stale
+  versions `409` storing nothing; rejected rows are reported and not applied), `GET /tenants/:id/variables/export`,
+  `POST /tenants/:id/variables/stop-turns`; admin metadata-only console routes
+  `GET /admin/variables?tenant=`, `GET /admin/variables/platform`,
+  `GET /admin/variables/platform/:name`, `PUT/DELETE /admin/variables/platform/:name`,
+  `GET /admin/variables/status`.
+  All mutating variables routes require `x-requested-with: co-workspace` regardless of
+  `CO_WORKSPACE_CSRF_REQUIRED`. Per-principal limits: 30 writes/min, 5 imports/min,
+  10 stop-turns/min (`429`).
+- **Classification:** a new name matching `KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|AUTH|CERT|DSN|COOKIE|SESSION`,
+  a PEM block, or a URL with userinfo defaults to `secret`; the writer may override the kind.
+  Changing secret to plain requires re-entering the value; plain→secret purges history.
+  Secret values under 8 bytes are accepted with a warning (redaction cannot mask them).
+- **Limits:** value ≤ 4 KiB UTF-8 with no NUL, at most 100 rows per scope instance, names
+  `^[A-Z_][A-Z0-9_]{0,63}$` excluding the reserved namespaces; optimistic-concurrency
+  `expectedVersion` mismatches answer `409`. Import text is capped at 256 KiB UTF-8 and
+  500 entries (`413 payload_too_large` / `400 invalid_request`). Import never changes an
+  existing row's kind (plain row + secret pattern rejects `kind_change_requires_edit`),
+  confirm requires `expectedVersions` for every non-rejected row (`400` if missing, `409`
+  if stale, nothing stored), and rejected rows are reported and not applied.
+  Audit rows carry names, versions, counts and reason codes only.
+- **Later stages:** UI tab (stage 5), per-turn injection + transcript scrub/purge (stage 4),
+  KEK rotation / purge-sealed (stage 6), personal scope (stage 7).
 
 ### Attach mode (ADR-0092 Addendum 17)
 
@@ -394,15 +438,29 @@ writes it with mode `0600` regardless of the deployer's umask (T-20261004-026).
 If you copy or back up the data dir by hand, preserve that mode — a world-readable
 `turn-config.json` leaks the provider key to every local user.
 
-**Stage 1 boot configuration checks**: `CO_WORKSPACE_LLM_BASE_URL` must be a valid
+**Boot configuration checks**: `CO_WORKSPACE_LLM_BASE_URL` must be a valid
 `https://` URL with no whitespace. When present, `CO_WORKSPACE_API_KEYS_FILE`,
 `CO_WORKSPACE_VARS_KEYRING_FILE`, and `<data dir>/turn-config.json` must be mode `0600`
 (not group/world accessible) and owned by the gateway uid; the ring path must resolve
 outside the data dir. On Linux host bind mounts, `chown` those files to the gateway uid
-(default `10000:10000`); macOS Docker Desktop maps ownership. Stage 3+ ring loading via
-Docker secrets: Docker secrets mount files root-owned `0444` by default, so the compose
-`secrets:` entry must set `uid: "10000"`, `gid: "10000"` and `mode: 0600` to satisfy the
-ring file check.
+(default `10000:10000`); macOS Docker Desktop maps ownership. `CO_WORKSPACE_VARIABLES=store`
+requires a readable ring whose content parses as `install=`/`<version>:<base64>`/`active=`
+with valid key lengths and matching active KCV; a ring install-id mismatch seals every row and boots
+with a warning instead of refusing; process-isolation boot with a ring also
+requires `CO_WORKSPACE_VARS_PROCESS_ACK=1` and no secret rows. There is no compose
+`secrets:` entry for the ring in this release; if you add one, Docker secrets mount files
+root-owned `0444` by default, so the entry must set `uid: "10000"`, `gid: "10000"` and
+`mode: 0600` to satisfy the ring file check. A ring can be generated with 16 random bytes
+for `install=` and 32 random bytes per KEK (canonical base64), for example:
+
+```sh
+{
+  printf 'install=%s\n' "$(openssl rand -base64 16)"
+  printf '1:%s\n' "$(openssl rand -base64 32)"
+  printf 'active=1\n'
+} > co_workspace_keyring
+chmod 600 co_workspace_keyring
+```
 
 ## Docker deployment
 
@@ -500,6 +558,23 @@ source only, not `node_modules`.
   (session) and wire clients (key) at once (ADR-0092 Addendum 15).
 - **Authorization** — tenant reads/writes/deletes are owner-or-admin (`requireTenantAccess`);
   `?mine=1` is session-aware; keyless mutating requests require the CSRF header.
+- **Variables store (stage 3)** — `CO_WORKSPACE_VARIABLES=store` enables the
+  session-authenticated variables API (`/tenants/:id/variables*`,
+  `/admin/variables*`); bearer/attach keys without a session are refused. Platform
+  writes are password-set admins with `x-admin-password`; shared/attach writes are
+  password-set admins (attach: plain only, secret writes `409
+  secrets_unsupported_for_attach`); personal teams are written by their owner only.
+  Secret values are never returned by any response or audit row; plain values follow
+  the scope's read rule (admin-bypass personal reads are metadata only). Values are
+  encrypted in `registry.db`; secret writes are refused under process isolation
+  (`409 secrets_require_docker`). Classification defaults names matching
+  `KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|AUTH|CERT|DSN|COOKIE|SESSION`
+  or PEM/userinfo values to secret; writers may override, kind changes need a
+  re-entered value for secret→plain, and plain→secret purges history. All mutating
+  variables routes require `x-requested-with: co-workspace` regardless of
+  `CO_WORKSPACE_CSRF_REQUIRED`; per-principal limits are 30 writes, 5 imports and
+  10 stop-turns per minute. UI, turn injection/scrub, rotation/purge-sealed and
+  personal scope follow in later stages.
 - **Isolation** — docker mode runs each turn in an ephemeral sibling (memory/cpus/pids
   caps, `no-new-privileges`, `cap-drop ALL`, non-root runtime user) mounting only that
   team's project dir and Hermes home. Process mode (default in bare-metal quickstarts)

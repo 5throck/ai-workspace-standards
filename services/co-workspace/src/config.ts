@@ -142,6 +142,15 @@ export interface GatewayConfig {
   /** Host-side path of `workspaceDir` — attach ticket-queue bind sources must resolve on the
    * HOST when the gateway itself runs inside a container (same pattern as `dataDirHost`). */
   workspaceDirHost?: string;
+  /** Variable store flag (design 2026-12-19 §8): off | store | inject. Stage 3 enables store;
+   * inject is parsed here but boot-check refuses it until stage 4. */
+  variablesMode: "off" | "store" | "inject";
+  /** Master-key ring file path (default /run/secrets/co_workspace_keyring). */
+  variablesKeyringFile: string;
+  /** Env fallback carrying ring text (boot warns when used). */
+  variablesKeyring?: string;
+  /** Process-isolation acknowledgement for plain variables (CO_WORKSPACE_VARS_PROCESS_ACK=1). */
+  variablesProcessAck: boolean;
 }
 
 export const SERVICE_ROOT = resolve(import.meta.dir, "..");
@@ -417,6 +426,13 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       .map((s) => s.trim())
       .filter(Boolean),
     workspaceDirHost: env.CO_WORKSPACE_WORKSPACE_DIR_HOST || undefined,
+    variablesMode:
+      env.CO_WORKSPACE_VARIABLES === "store" || env.CO_WORKSPACE_VARIABLES === "inject"
+        ? env.CO_WORKSPACE_VARIABLES
+        : "off",
+    variablesKeyringFile: env.CO_WORKSPACE_VARS_KEYRING_FILE || "/run/secrets/co_workspace_keyring",
+    variablesKeyring: env.CO_WORKSPACE_VARS_KEYRING || undefined,
+    variablesProcessAck: env.CO_WORKSPACE_VARS_PROCESS_ACK === "1",
   };
   // 2026-10-03 review M6: anonymous provisioning with all quotas off means unmetered
   // provider spend for unauthenticated callers. Fail boot with remediation — consistent
