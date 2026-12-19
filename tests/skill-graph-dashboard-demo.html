@@ -7,7 +7,7 @@
 <style>
 :root{color-scheme:dark;--bg:#10141e;--panel:#181f2e;--border:#313a4d;--text:#f1f4fc;--muted:#b1bdd4;--blue:#91b6ff;--green:#71e8c2}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#202f4c 0,transparent 58%),var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}main{max-width:1400px;margin:auto;padding:30px 4vw}header{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:24px}h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,44px);letter-spacing:-.045em}h2{font-size:19px}.muted,small{color:var(--muted)}nav,.controls{display:flex;gap:8px;flex-wrap:wrap}button,select,input{background:#202a3d;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font:inherit}button{cursor:pointer}button[aria-pressed=true]{color:#0a1928;background:var(--blue);border-color:var(--blue);font-weight:650}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:3px}.bar{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:16px 0}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,32%);gap:16px}.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden}.pad{padding:20px}.canvasbox{position:relative;background:radial-gradient(ellipse at 50% 45%,#273751,#121826 70%)}canvas{display:block;width:100%;height:clamp(320px,55vh,540px);touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.legend{display:flex;gap:16px;flex-wrap:wrap;padding:12px 18px;background:#141a27;color:var(--muted)}.hub{color:var(--green)}.fleet{color:var(--blue)}.external{color:#ffbd86}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:16px 0}.stat{padding:9px;background:#222d42;border-radius:8px}.stat strong{display:block;font-size:20px}.section{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}.connections{display:grid;gap:6px;margin-top:8px}.connections button{text-align:left}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}th{color:var(--muted);font-weight:600}.list{min-height:360px}.trend{display:flex;align-items:end;gap:12px;height:170px;margin:20px 0}.column{flex:1;display:grid;height:100%;grid-template-rows:1fr auto;align-items:end;gap:6px;text-align:center}.measure{padding:4px;background:#39578a;border-radius:5px 5px 0 0;min-height:28px}.caption{margin:12px 0}.badge{border:1px solid var(--border);padding:6px 10px;border-radius:99px;color:var(--muted)}[hidden]{display:none!important}@media(max-width:720px){main{padding:16px}.layout{grid-template-columns:1fr}header{margin-bottom:14px}.pad{padding:14px}canvas{height:350px}}
 .project-map{width:100%;min-height:235px;display:block;background:#141a27;border-radius:10px;margin:12px 0}.project-map g{cursor:pointer}.project-map g:focus-visible rect{stroke:#fff;stroke-width:3}.project-map text{font-family:system-ui;fill:#f1f4fc;font-size:13px;pointer-events:none}.node-chip{overflow-wrap:anywhere}.project-banner{margin-bottom:13px}.project-banner button{margin-right:8px}
-</style>
+.project-3d{margin:12px 0;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse,#273751,#141a27 72%)}.project-3d canvas{height:clamp(275px,44vh,420px)}.project-3d .legend{align-items:center}.canvasbox,.project-3d{background:radial-gradient(ellipse at 50% 47%,#18283e,#0d141f 74%)}.legend button{min-width:42px}.graph-tip{position:absolute;top:12px;left:12px;padding:5px 9px;background:#151e2e;border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;pointer-events:none}.project-3d{position:relative}</style>
 </head>
 <body>
 <main>
@@ -15,7 +15,7 @@
 <nav aria-label="Dashboard view"><button data-tab="explore" aria-pressed="true">Explore</button><button data-tab="compare" aria-pressed="false">Compare</button><button data-tab="history" aria-pressed="false">History</button></nav>
 <div class="bar"><label>Cohort <select id="cohort"><option value="all">Combined</option><option value="fleet">Fleet</option><option value="external">External opt-in</option></select></label><div id="view-buttons" class="controls" aria-label="Graph view"><button id="sphere" aria-pressed="true">3D sphere</button><button id="list" aria-pressed="false">Relationship list</button></div></div>
 <section id="explore" class="layout" aria-label="Explore">
-<div class="panel"><div id="project-view" class="pad" hidden></div><div class="canvasbox" id="sphere-view"><canvas id="globe" aria-label="Rotatable hub and project graph. Use the relationship list for keyboard selection."></canvas><div class="legend"><span class="hub">● Hub</span><span class="fleet">● Fleet</span><span class="external">● External cohort</span><span>Drag to rotate</span><button id="reset">Reset view</button></div></div><div class="pad list" id="list-view" hidden><h2>Relationships</h2><p class="muted caption">Select a visible hub or project to inspect its evidence.</p><div class="connections" id="node-list"></div></div></div>
+<div class="panel"><div id="project-view" class="pad" hidden></div><div class="canvasbox" id="sphere-view"><span id="overview-tip" class="graph-tip" hidden></span><canvas id="globe" aria-label="Rotatable hub and project graph. Use the relationship list for keyboard selection."></canvas><div class="legend"><span class="hub">● Hub</span><span class="fleet">● Fleet</span><span class="external">● External cohort</span><span>Drag to rotate · Selected links</span><button data-motion>Pause rotation</button><button data-overview-orbit="left" aria-label="Rotate overview left">←</button><button data-overview-orbit="right" aria-label="Rotate overview right">→</button><button id="reset">Reset view</button></div></div><div class="pad list" id="list-view" hidden><h2>Relationships</h2><p class="muted caption">Select a visible hub or project to inspect its evidence.</p><div class="connections" id="node-list"></div></div></div>
 <aside class="panel pad" id="evidence" aria-label="Selected node evidence" aria-live="polite"></aside>
 </section>
 <section id="compare" class="panel pad" aria-label="Compare" hidden><h2>Capability coverage</h2><p class="muted caption">Weekly reports. Unknown projects are shown separately from measured zeros.</p><div class="tablewrap"><table><thead><tr><th>Capability</th><th>Fleet executions</th><th>External executions</th><th>Coverage</th></tr></thead><tbody id="compare-body"></tbody></table></div></section>
@@ -39,7 +39,9 @@ const projectDetails={
  platform:{agent:'Release engineer',primary:'Code review',support:'Release check',version:'2.1.0'},
  operations:{agent:'Operations coordinator',primary:'Documentation',support:'Planning',version:'1.1.0'}
 };
-let project=null, localNode='agent', relation='all', direction='all';
+let project=null, localNode='agent', relation='all', direction='all', projectMode='3d';
+let orbit={yaw:-.35,pitch:.24};
+const positions={agent:[-.78,0,.42],primary:[.53,.55,.31],support:[.36,-.61,-.57]};
 const localEdges=[{from:'agent',to:'primary',type:'invokes'},{from:'agent',to:'support',type:'invokes'},{from:'primary',to:'support',type:'requires'}];
 const layout={agent:[24,90],primary:[250,26],support:[250,162]};
 const edges=[['design','architect'],['design','product'],['design','external-design'],['develop','platform'],['develop','external-dev'],['work','operations'],['work','product'],['work','external-work']];
@@ -47,37 +49,99 @@ const colors={hub:'#71e8c2',fleet:'#91b6ff',external:'#ffbd86'}, canvas=document
 const el=id=>document.getElementById(id), rad=Math.PI/180, find=id=>nodes.find(n=>n.id===id);
 let selected='design', angle=0, pitch=-0.08, dots=[], mode='sphere', tab='explore', drag;
 const visible=n=>el('cohort').value==='all'||n.kind==='hub'||n.kind===el('cohort').value;
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+let motionEnabled=!motionPreference.matches, frame=0, lastTime=null, projectDragging=false;
+const onscreen=new WeakSet();
+const visibilityObserver=new IntersectionObserver(entries=>{
+ for(const entry of entries){
+  if(entry.isIntersecting)onscreen.add(entry.target);else onscreen.delete(entry.target);
+ }
+ scheduleOrbit();
+});
+function activeSurface(){
+ if(tab!=='explore'||document.hidden||!motionEnabled)return null;
+ if(project)return projectMode==='3d'&&!projectDragging?el('project-canvas'):null;
+ return mode==='sphere'&&!drag?canvas:null;
+}
+function scheduleOrbit(){
+ const surface=activeSurface();
+ if(surface&&onscreen.has(surface)){if(!frame)frame=requestAnimationFrame(tick);}
+ else{if(frame)cancelAnimationFrame(frame);frame=0;lastTime=null;}
+}
+function tick(time){
+ frame=0;
+ const surface=activeSurface();
+ if(!surface||!onscreen.has(surface)){lastTime=null;return;}
+ const advance=lastTime===null?0:Math.min(45,time-lastTime)*.00017;
+ lastTime=time;
+ if(project){orbit.yaw=(orbit.yaw+advance)%(2*Math.PI);repaintProject?.();}
+ else{angle=(angle+advance)%(2*Math.PI);draw();}
+ scheduleOrbit();
+}
+function updateMotionButtons(){
+ document.querySelectorAll('[data-motion]').forEach(button=>{button.textContent=motionEnabled?'Pause rotation':'Play rotation';});
+ scheduleOrbit();
+}
+motionPreference.addEventListener('change',event=>{if(event.matches){motionEnabled=false;updateMotionButtons();}});
+document.addEventListener('visibilitychange',scheduleOrbit);
+function prepareCanvas(surface,pen,w,h,ratio){
+ const width=Math.round(w*ratio),height=Math.round(h*ratio);
+ if(surface.width!==width||surface.height!==height){surface.width=width;surface.height=height;}
+ pen.setTransform(ratio,0,0,ratio,0,0);pen.clearRect(0,0,w,h);
+}
+function faintSphere(pen,x,y,r){
+ const rim=pen.createRadialGradient(x,y,r*.76,x,y,r*1.02);
+ rim.addColorStop(0,'#8aabc000');rim.addColorStop(.92,'#8aabc011');rim.addColorStop(1,'#8aabc000');
+ pen.fillStyle=rim;pen.beginPath();pen.arc(x,y,r*1.02,0,2*Math.PI);pen.fill();
+ pen.strokeStyle='#92b8e429';pen.lineWidth=1;pen.beginPath();pen.arc(x,y,r,0,2*Math.PI);pen.stroke();
+}
+function drawDot(pen,x,y,r,color,active,alpha){
+ pen.globalAlpha=alpha;pen.fillStyle=color;
+ pen.shadowBlur=active?11:5;pen.shadowColor=color;
+ pen.beginPath();pen.arc(x,y,r,0,2*Math.PI);pen.fill();pen.shadowBlur=0;
+ if(active){pen.globalAlpha=.9;pen.strokeStyle=color;pen.lineWidth=1;pen.beginPath();pen.arc(x,y,r+4,0,2*Math.PI);pen.stroke();}
+ pen.globalAlpha=1;
+}
+function nodeLabel(pen,label,x,y,w){
+ pen.font='600 12px system-ui';const width=pen.measureText(label).width;
+ const left=Math.max(6,Math.min(x+11,w-width-15));
+ pen.fillStyle='#111924ec';pen.fillRect(left-5,y-20,width+10,18);
+ pen.fillStyle='#f1f6ff';pen.fillText(label,left,y-7);
+}
+function tooltip(id,label){
+ const box=el(id);
+ if(!box)return;
+ box.textContent=label||'';box.hidden=!label;
+}
 function vector(lat,lon){lat*=rad;lon*=rad;return [Math.cos(lat)*Math.sin(lon),Math.sin(lat),Math.cos(lat)*Math.cos(lon)];}
 function projectPoint(v,w,h,r){const [x,y,z]=v, a=x*Math.cos(angle)+z*Math.sin(angle), b=-x*Math.sin(angle)+z*Math.cos(angle), c=y*Math.cos(pitch)-b*Math.sin(pitch), d=y*Math.sin(pitch)+b*Math.cos(pitch);return {x:w/2+a*r,y:h/2-c*r,z:d};}
 function draw(){
  if(tab!=='explore'||mode!=='sphere'||project)return;
  const {width:w,height:h}=canvas.getBoundingClientRect(), ratio=Math.min(2,devicePixelRatio||1);
  if(!w||!h)return;
- canvas.width=w*ratio;canvas.height=h*ratio;ctx.scale(ratio,ratio);
+ prepareCanvas(canvas,ctx,w,h,ratio);
  const r=Math.min(w*.34,h*.39);
  const P=v=>projectPoint(v,w,h,r);
  function line(vs,color,width=1,dash=[]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();vs.forEach((v,i)=>{const p=P(v);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.stroke();ctx.setLineDash([]);}
- ctx.beginPath();ctx.arc(w/2,h/2,r,0,Math.PI*2);ctx.strokeStyle='#60799f';ctx.stroke();
- for(let lat=-60;lat<=60;lat+=30)line(Array.from({length:73},(_,i)=>vector(lat,i*5)),'#667ea33b');
- for(let lon=0;lon<180;lon+=30)line(Array.from({length:73},(_,i)=>i<=36?vector(i*5-90,lon):vector(270-i*5,lon+180)),'#667ea33b');
+ faintSphere(ctx,w/2,h/2,r);
+ for(const lat of [-30,0,30])line(Array.from({length:49},(_,i)=>vector(lat,i*7.5)),'#7899bc18');
+ for(const lon of [0,60,120])line(Array.from({length:49},(_,i)=>i<=24?vector(i*7.5-90,lon):vector(270-i*7.5,lon+180)),'#7899bc18');
  edges.forEach(([a,b])=>{
-  if(!visible(find(a))||!visible(find(b)))return;
+  if((a!==selected&&b!==selected)||!visible(find(a))||!visible(find(b)))return;
   const A=vector(find(a).lat,find(a).lon),B=vector(find(b).lat,find(b).lon);
   const v=Array.from({length:31},(_,i)=>{const t=i/30, p=A.map((x,j)=>x*(1-t)+B[j]*t), norm=Math.hypot(...p), lift=1+.13*Math.sin(Math.PI*t);return p.map(x=>x*lift/norm);});
-  line(v,a===selected||b===selected?'#9debd9':'#8098c689',a===selected||b===selected?2:1,find(b).kind==='external'?[4,4]:[]);
+  line(v,'#89cebd9c',1,find(b).kind==='external'?[3,4]:[]);
  });
  dots=nodes.filter(visible).map(n=>({...n,...P(vector(n.lat,n.lon))})).sort((a,b)=>a.z-b.z);
  for(const n of dots){
-  ctx.globalAlpha=n.z<0?.54:1;const active=n.id===selected;
-  ctx.fillStyle=colors[n.kind];ctx.beginPath();ctx.arc(n.x,n.y,active?9:n.kind==='hub'?7:5,0,Math.PI*2);ctx.fill();
-  if(active){ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(n.x,n.y,14,0,Math.PI*2);ctx.stroke();}
-  if(active||n.z>.15){ctx.font=active?'bold 13px system-ui':'12px system-ui';const width=ctx.measureText(n.label).width;const x=Math.min(w-width-5,n.x+11);ctx.lineWidth=4;ctx.strokeStyle='#121826';ctx.strokeText(n.label,x,n.y-10);ctx.fillStyle='#eff5ff';ctx.fillText(n.label,x,n.y-10);}
+  const active=n.id===selected, radius=(active?3.8:2.5)+.6*n.z;
+  drawDot(ctx,n.x,n.y,radius,colors[n.kind],active,active?1:.67+.24*n.z);
+  if(active)nodeLabel(ctx,n.label,n.x,n.y,w);
  }
- ctx.globalAlpha=1;
 }
 function select(id){
  selected=id;
- if(projectDetails[id]){project=id;localNode='agent';relation='all';direction='all';}
+ if(projectDetails[id]){project=id;localNode='agent';relation='all';direction='all';projectMode='3d';orbit={yaw:-.35,pitch:.24};}
  render();
  if(project)el('project-back').focus();
 }
@@ -86,8 +150,10 @@ function updateProject(){
  const relevant=localEdges.filter(e=>(relation==='all'||e.type===relation)&&(direction==='all'||e[direction]===localNode));
  const graph=relevant.map(e=>{const a=layout[e.from],b=layout[e.to], vertical=a[0]===b[0], x=vertical?a[0]+73:a[0]+145,y=a[1]+(vertical?46:23), tx=b[0]+(vertical?73:0),ty=b[1]+(vertical?0:23);return `<line x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" stroke="#91b6ff" stroke-width="2" marker-end="url(#arrow)"/>`;}).join('');
  const items=Object.entries(layout).map(([id,[x,y]])=>`<g data-local="${id}" role="button" tabindex="0" aria-label="${d[id]}" aria-pressed="${id===localNode}"><rect x="${x}" y="${y}" width="145" height="46" rx="7" fill="${id===localNode?'#376283':'#26364b'}" stroke="${id==='agent'?'#71e8c2':'#91b6ff'}"/><text x="${x+9}" y="${y+29}">${d[id]}</text></g>`).join('');
- el('project-view').innerHTML=`<div class="project-banner"><button id="project-back">← Overview</button><small>Fleet / ${p.label}</small></div><h2>${p.label} relationships</h2><div class="bar"><label>Relationship <select id="relation"><option value="all">All types</option><option value="invokes">Invokes</option><option value="requires">Requires</option></select></label><label>Direction <select id="direction"><option value="all">All directions</option><option value="from">Outgoing from selection</option><option value="to">Incoming to selection</option></select></label></div><svg class="project-map" viewBox="0 0 419 230" aria-label="Project agent and skill graph"><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b6ff"/></marker></defs>${graph}${items}</svg><div class="tablewrap"><table><thead><tr><th>From</th><th>Relationship</th><th>To</th></tr></thead><tbody>${relevant.map(e=>`<tr><td><button data-local="${e.from}" aria-pressed="${e.from===localNode}">${d[e.from]}</button></td><td>${e.type}</td><td><button data-local="${e.to}" aria-pressed="${e.to===localNode}">${d[e.to]}</button></td></tr>`).join('')||'<tr><td colspan="3">No relationships match these filters.</td></tr>'}</tbody></table></div>`;
+ el('project-view').innerHTML=`<div class="project-banner"><button id="project-back">← Overview</button><small>Fleet / ${p.label}</small></div><h2>${p.label} relationships</h2><div class="bar"><label>Relationship <select id="relation"><option value="all">All types</option><option value="invokes">Invokes</option><option value="requires">Requires</option></select></label><label>Direction <select id="direction"><option value="all">All directions</option><option value="from">Outgoing from selection</option><option value="to">Incoming to selection</option></select></label></div><div class="controls" aria-label="Project view">${[['3d','3D graph'],['2d','2D graph'],['list','Relationship list']].map(([id,label])=>`<button data-project-mode="${id}" aria-pressed="${id===projectMode}">${label}</button>`).join('')}</div><div class="project-3d" ${projectMode!=='3d'?'hidden':''}><span id="project-tip" class="graph-tip" hidden></span><canvas id="project-canvas" aria-label="Agent and skill graph. Drag to rotate, or use the controls below."></canvas><div class="legend"><span class="hub">● Agent</span><span class="fleet">● Skill</span><span>Selected links · → Invokes · ⇢ Requires</span><button data-motion>Pause rotation</button><button data-orbit="left" aria-label="Rotate project left">←</button><button data-orbit="right" aria-label="Rotate project right">→</button><button data-orbit="up" aria-label="Tilt project up">↑</button><button data-orbit="down" aria-label="Tilt project down">↓</button><button data-orbit="reset">Reset view</button></div></div><svg ${projectMode!=='2d'?'hidden':''} class="project-map" viewBox="0 0 419 230" aria-label="Project agent and skill graph"><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b6ff"/></marker></defs>${graph}${items}</svg><div class="controls project-nodes">${Object.keys(layout).map(id=>`<button data-local="${id}" aria-pressed="${id===localNode}">${d[id]}</button>`).join('')}</div><div class="tablewrap" ${projectMode!=='list'?'hidden':''}><table><thead><tr><th>From</th><th>Relationship</th><th>To</th></tr></thead><tbody>${relevant.map(e=>`<tr><td><button data-local="${e.from}" aria-pressed="${e.from===localNode}">${d[e.from]}</button></td><td>${e.type}</td><td><button data-local="${e.to}" aria-pressed="${e.to===localNode}">${d[e.to]}</button></td></tr>`).join('')||'<tr><td colspan="3">No relationships match these filters.</td></tr>'}</tbody></table></div>`;
  el('relation').value=relation;el('direction').value=direction;
+ projectResize.disconnect();
+ if(projectMode==='3d')mountProjectGraph(d,relevant);
  el('evidence').innerHTML=`<small class="fleet">${p.label} · ${localNode==='agent'?'Agent':'Skill'}</small><h2>${d[localNode]}</h2><div class="section"><h2>Evidence</h2><p class="muted">Synthetic project projection · version ${d.version}</p><p class="muted node-chip">Scoped ID: ${localNode==='agent'?'agent':'skill'}:${project}/${d[localNode].toLowerCase().replaceAll(' ','-')}</p></div><div class="section"><h2>Reporting</h2><p class="muted">Week 50 · ${p.coverage} coverage</p><p class="muted">Provisional. Weekly reports close after the 14-day correction window.</p></div>`;
 }
 function syncView(){
@@ -95,9 +161,82 @@ function syncView(){
  el('project-view').hidden=!project;
  for(const v of ['sphere','list'])el(v+'-view').hidden=!!project||mode!==v;
 }
-function chooseLocal(id,svg){localNode=id;render();const q=svg?'svg':'tbody';(el('project-view').querySelector(`${q} [data-local="${id}"]`)||el('project-view').querySelector(`svg [data-local="${id}"]`))?.focus();}
+function chooseLocal(id,svg){
+ localNode=id;render();
+ el('project-view').querySelector(`${svg?'svg':'.project-nodes'} [data-local="${id}"]`)?.focus();
+}
+let repaintProject=null;
+const projectResize=new ResizeObserver(()=>repaintProject?.());
+function mountProjectGraph(data,edges){
+ const surface=el('project-canvas'),pen=surface.getContext('2d');
+ let hit=[], drag=null;
+ function drawGraph(){
+  const {width:w,height:h}=surface.getBoundingClientRect();
+  if(!w||!h)return;
+  const scale=Math.min(2,devicePixelRatio||1),r=Math.min(w*.30,h*.38);
+  prepareCanvas(surface,pen,w,h,scale);
+  function point([x,y,z]){
+   const a=x*Math.cos(orbit.yaw)+z*Math.sin(orbit.yaw),b=z*Math.cos(orbit.yaw)-x*Math.sin(orbit.yaw);
+   const c=y*Math.cos(orbit.pitch)-b*Math.sin(orbit.pitch),depth=y*Math.sin(orbit.pitch)+b*Math.cos(orbit.pitch);
+   const perspective=3.5/(3.5-depth);
+   return {x:w/2+a*r*perspective,y:h/2-c*r*perspective,depth,size:3*perspective};
+  }
+  faintSphere(pen,w/2,h/2,r);
+  pen.lineWidth=1;pen.strokeStyle='#7899bc18';
+  for(const lon of [0,60,120]){
+   pen.beginPath();
+   for(let i=0;i<=60;i++){
+    const p=point(vector(i<=30?i*6-90:270-i*6,lon+(i>30?180:0)));
+    if(i)pen.lineTo(p.x,p.y);else pen.moveTo(p.x,p.y);
+   }
+   pen.stroke();
+  }
+  const points=Object.fromEntries(Object.entries(positions).map(([id,v])=>[id,point(v)]));
+  for(const {from,to,type} of edges){
+   if(from!==localNode&&to!==localNode)continue;
+   const a=points[from],b=points[to],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+   if(len<a.size+b.size+8)continue;
+   const ux=dx/len,uy=dy/len,ex=b.x-ux*(b.size+4),ey=b.y-uy*(b.size+4);
+   pen.strokeStyle=type==='requires'?'#ffbf91b5':'#9debd9aa';pen.fillStyle=pen.strokeStyle;
+   pen.lineWidth=1.3;
+   pen.setLineDash(type==='requires'?[5,4]:[]);pen.beginPath();pen.moveTo(a.x+ux*a.size,a.y+uy*a.size);pen.lineTo(ex,ey);pen.stroke();pen.setLineDash([]);
+   pen.beginPath();pen.moveTo(ex,ey);pen.lineTo(ex-ux*9-uy*4,ey-uy*9+ux*4);pen.lineTo(ex-ux*9+uy*4,ey-uy*9-ux*4);pen.closePath();pen.fill();
+  }
+  hit=Object.entries(points).sort((a,b)=>a[1].depth-b[1].depth);
+  for(const [id,p] of hit){
+   const active=id===localNode;
+   drawDot(pen,p.x,p.y,p.size+(active?.65:0),id==='agent'?colors.hub:colors.fleet,active,active?1:.72+.18*p.depth);
+   if(active)nodeLabel(pen,data[id],p.x,p.y,w);
+  }
+ }
+ repaintProject=drawGraph;projectResize.observe(surface);visibilityObserver.observe(surface);drawGraph();
+ function projectHit(e){
+  const r=surface.getBoundingClientRect();
+  return [...hit].reverse().find(([,p])=>Math.hypot(p.x-(e.clientX-r.left),p.y-(e.clientY-r.top))<p.size+11);
+ }
+ surface.addEventListener('pointerdown',e=>{surface.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,distance:0};projectDragging=true;tooltip('project-tip');scheduleOrbit();});
+ surface.addEventListener('pointermove',e=>{
+  if(!drag){const match=projectHit(e);tooltip('project-tip',match&&data[match[0]]);return;}
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  orbit.yaw+=dx*.01;orbit.pitch=Math.max(-1.5,Math.min(1.5,orbit.pitch+dy*.009));
+  drag.distance+=Math.hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY;drawGraph();
+ });
+ surface.addEventListener('pointerup',e=>{
+  if(drag&&drag.distance<6){
+   const match=projectHit(e);
+   if(match)chooseLocal(match[0],false);
+  }
+  drag=null;projectDragging=false;scheduleOrbit();
+ });
+ surface.addEventListener('pointercancel',()=>{drag=null;projectDragging=false;scheduleOrbit();});
+ surface.addEventListener('pointerleave',()=>tooltip('project-tip'));
+}
+
 
 function render(){
+ const previousSurface=el('project-canvas');
+ if(previousSurface)visibilityObserver.unobserve(previousSurface);
+ projectDragging=false;
  syncView();
  const n=find(selected);
  const rel=edges.filter(e=>e.includes(n.id)).map(e=>find(e.find(id=>id!==n.id))).filter(visible);
@@ -110,11 +249,22 @@ function render(){
  const values=filter==='all'?[112,131,149,167]:filter==='fleet'?[69,79,92,100]:[43,52,57,67], max=Math.max(...values);
  el('trend').innerHTML=values.map((v,i)=>`<div class="column"><div class="measure" style="height:${100*v/max}%">${v}</div><small>Week ${47+i}</small></div>`).join('');
  if(project)updateProject();
- draw();
+ else{projectResize.disconnect();repaintProject=null;}
+ draw();updateMotionButtons();
 }
 document.addEventListener('click',e=>{
  const local=e.target.closest('[data-local]');if(local){chooseLocal(local.dataset.local,!!local.closest('svg'));return;}
  const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-motion')){motionEnabled=!motionEnabled;updateMotionButtons();return;}
+ if(b.dataset.overviewOrbit){angle+=b.dataset.overviewOrbit==='left'?-.24:.24;draw();return;}
+ if(b.dataset.projectMode){projectMode=b.dataset.projectMode;render();el('project-view').querySelector(`[data-project-mode="${projectMode}"]`).focus();return;}
+ if(b.dataset.orbit){
+  const action=b.dataset.orbit;
+  if(action==='reset')orbit={yaw:-.35,pitch:.24};
+  else if(action==='left'||action==='right')orbit.yaw+=action==='left'?-.24:.24;
+  else orbit.pitch=Math.max(-1.5,Math.min(1.5,orbit.pitch+(action==='up'?-.24:.24)));
+  repaintProject?.();return;
+ }
  if(b.id==='project-back'){project=null;render();(mode==='list'?el('node-list').querySelector(`[data-node="${selected}"]`):el('sphere')).focus();return;}
  if(b.dataset.node){const id=b.dataset.node;const fromList=!!b.closest('#node-list');select(id);if(fromList&&!project)el('node-list').querySelector(`[data-node="${id}"]`)?.focus();}
  if(b.dataset.tab){tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(t=>{t.setAttribute('aria-pressed',t===b);el(t.dataset.tab).hidden=t!==b;});el('view-buttons').hidden=tab!=='explore';render();}
@@ -124,10 +274,23 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{const g=e.target.closest('svg [data-local]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();chooseLocal(g.dataset.local,true);}});
 el('project-view').addEventListener('change',e=>{const id=e.target.id;if(id==='relation')relation=e.target.value;if(id==='direction')direction=e.target.value;render();el(id)?.focus();});
 el('cohort').addEventListener('change',()=>{if(!visible(find(selected))){selected='design';project=null;}render();});
-canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dx:0,dy:0};});
-canvas.addEventListener('pointermove',e=>{if(!drag)return;const x=e.clientX-drag.x,y=e.clientY-drag.y;angle+=x*.009;pitch=Math.max(-1.5,Math.min(1.5,pitch+y*.008));drag.x=e.clientX;drag.y=e.clientY;drag.dx+=Math.abs(x);drag.dy+=Math.abs(y);draw();});
-canvas.addEventListener('pointerup',e=>{if(drag&&drag.dx+drag.dy<6){const p=canvas.getBoundingClientRect(), n=[...dots].reverse().find(n=>Math.hypot(n.x-(e.clientX-p.left),n.y-(e.clientY-p.top))<18);if(n)select(n.id);}drag=null;});
-canvas.addEventListener('pointercancel',()=>{drag=null;});
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dx:0,dy:0};tooltip('overview-tip');scheduleOrbit();});
+function overviewHit(e){
+ const p=canvas.getBoundingClientRect();
+ return [...dots].reverse().find(n=>Math.hypot(n.x-(e.clientX-p.left),n.y-(e.clientY-p.top))<13);
+}
+canvas.addEventListener('pointermove',e=>{
+ if(!drag){tooltip('overview-tip',overviewHit(e)?.label);return;}
+ const x=e.clientX-drag.x,y=e.clientY-drag.y;angle+=x*.009;pitch=Math.max(-1.5,Math.min(1.5,pitch+y*.008));
+ drag.x=e.clientX;drag.y=e.clientY;drag.dx+=Math.abs(x);drag.dy+=Math.abs(y);draw();
+});
+canvas.addEventListener('pointerup',e=>{
+ if(drag&&drag.dx+drag.dy<6){const n=overviewHit(e);if(n)select(n.id);}
+ drag=null;scheduleOrbit();
+});
+canvas.addEventListener('pointercancel',()=>{drag=null;scheduleOrbit();});
+canvas.addEventListener('pointerleave',()=>tooltip('overview-tip'));
+visibilityObserver.observe(canvas);
 new ResizeObserver(draw).observe(canvas);render();
 </script>
 </body>
