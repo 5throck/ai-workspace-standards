@@ -69,6 +69,8 @@ export async function handleAdminVariables(state: GatewayState, req: Request, ct
     path === "/admin/variables/platform" ||
     path === "/admin/variables/status" ||
     path === "/admin/variables/transcript-purge" ||
+    path === "/admin/variables/purge-sealed" ||
+    path === "/admin/variables/rewrap" ||
     Boolean(platformItem) ||
     Boolean(platformItemAction);
   if (!isKnown) return null;
@@ -120,6 +122,24 @@ export async function handleAdminVariables(state: GatewayState, req: Request, ct
       }
       throw err;
     }
+  }
+
+  if (req.method === "POST" && path === "/admin/variables/rewrap") {
+    const caller = requireAdminReady(state, req);
+    await requireAdminReauth(state, req);
+    const result = state.variables.rewrapVariableKeys({ actor: caller.principal });
+    return jsonResponse({
+      activeVersion: result.activeVersion,
+      rewrapped: result.rewrapped,
+      remainingByVersion: result.remainingByVersion,
+    });
+  }
+
+  if (req.method === "POST" && path === "/admin/variables/purge-sealed") {
+    const caller = requireAdminReady(state, req);
+    await requireAdminReauth(state, req);
+    const result = state.variables.purgeSealed({ actor: caller.principal });
+    return jsonResponse({ count: result.count, deleted: result.count });
   }
 
   if (req.method === "GET" && path === "/admin/variables/status") {

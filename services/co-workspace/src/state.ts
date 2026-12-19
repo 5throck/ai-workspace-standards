@@ -10,6 +10,7 @@ import { parseKeyring, resolveKeyringText, type ParsedKeyring } from "./variable
 import { VariableStore } from "./variable-store";
 import { BrokerLimitsClient } from "./broker-limits";
 import type { ScrubSnapshot } from "./variable-scrub";
+import { loadManagedProviderKey } from "./variable-migrations";
 
 export interface GatewayState {
   /** Turn-runtime overlay result (null = no overlay file). */
@@ -81,7 +82,7 @@ export function createState(cfg: GatewayConfig = loadConfig()): GatewayState {
     isolation: cfg.isolation,
     processAck: cfg.variablesProcessAck,
   });
-  return {
+  const state: GatewayState = {
     turnOverrides,
     cfg,
     turns: new TurnStore(cfg.dataDir),
@@ -103,4 +104,8 @@ export function createState(cfg: GatewayConfig = loadConfig()): GatewayState {
     scrubSnapshots: new Map(),
     activeProcs: new Map(),
   };
+  // Design §8: once the turn-config provider key has been migrated, boot applies the
+  // managed platform secret to the live config (same precedence the overlay key had).
+  loadManagedProviderKey(state);
+  return state;
 }

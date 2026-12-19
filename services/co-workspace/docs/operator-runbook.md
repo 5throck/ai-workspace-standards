@@ -392,7 +392,13 @@ curl -X PUT http://127.0.0.1:9030/admin/turn-config \
 ```
 
 The change applies to new turns immediately and is persisted to `<data>/turn-config.json`
-(mode `0600`). `GET /admin/turn-config` returns a masked key. Each team's
+(mode `0600`). With an active usable ring under Docker isolation, `PUT /admin/turn-config`
+writes the `apiKey` to the reserved platform-managed secret `CO_WORKSPACE_LLM_API_KEY` in
+the encrypted store, verifies a decrypt read-back, and keeps only non-secret overlay fields
+in `turn-config.json`; an install-mismatched/sealed store returns `503 variables_sealed`
+without writing the plaintext key to the file. Without a ring (or under process isolation)
+the legacy file behavior above applies. `GET /admin/turn-config` returns a masked key from
+the live config (loaded from the managed secret at boot). Each team's
 `hermes-home/config.yaml` keeps the previously stamped key until that team's next turn
 re-stamps it, so a team that never chats again keeps the old key on disk.
 
@@ -473,8 +479,22 @@ admin action or credential change.
 
 ### 6.6 Secrets that sit on disk
 
-- `<data>/turn-config.json` carries the provider key in plaintext at mode `0600`. Preserve
-  the mode when you copy or back up the data dir.
+- `<data>/turn-config.json` carries the provider key in plaintext at mode `0600` unless
+  the optional managed migration has moved it to the encrypted store (or a ring-backed
+  `PUT /admin/turn-config` wrote it there). Preserve the mode when you copy or back up the
+  data dir. Optional one-shot migrations run at boot only with an active, usable ring
+  under Docker isolation (skipped while the ring is absent, sealed/install-mismatched,
+  process-exposed, or isolation is `process`): `turn-config.json` `apiKey` ->
+  platform-managed secret `CO_WORKSPACE_LLM_API_KEY` (file left with non-secret fields,
+  audit `variable.migrate.provider_key` target `platform:`), and each tenant record
+  `attachProviderKey` -> team-managed secret `CO_WORKSPACE_ATTACH_LLM_API_KEY` (old field
+  cleared after verified read-back, audit `variable.migrate.attach_key` target
+  `team:<id>`). Both are idempotent/resumable, audited once on completion, and never put
+  the key value in audits or logs; managed rows are reserved (`CO_WORKSPACE_*`), secret
+  kind with `inject_for=[]` (never delivered through store injection), and return metadata
+  plus size bucket only through team/admin APIs. After migration, attach turns, pool
+  allocation, provisioning and detach's masked release audit resolve the team secret, and
+  detach's `variable.purge` removes it.
 - Each team's `hermes-home/config.yaml` carries the provider key in plaintext by design
   (ADR-0092 Addendum 9). Under docker isolation the team can read it; a prompt-injected
   turn could exfiltrate it because egress is open. Use a dedicated low-limit key and
@@ -509,9 +529,25 @@ admin action or credential change.
   images (records the tag, Bun `sqlite_version()` and Hermes Python
   `sqlite3.sqlite_version`, and passes the Hermes scrub self-test), and orders
   `rebuild.sh` so the gate runs after both builds and before any container is recreated.
-  KEK rotation/purge-sealed (stage 6), personal scope (stage 7) and
-  volume-mode secret injection (pending broker scrub access and owner confirmation) are
-  later stages; the Team settings Variables tab is active (stage 5B, §6.8).
+  Stage 6 adds KEK rotation and recovery: append a new `<version>:<base64 32-byte key>`
+  line, set `active=<new version>` and restart; then as a password-set admin call
+  `POST /admin/variables/rewrap` (with `x-admin-password` and CSRF) to rewrap DEKs of live
+  rows and history under non-active versions (`wrapped_dek`, `wrap_nonce`, `kek_version`
+  only; ciphertext, nonces and row `version` unchanged; CAS per row so a concurrent
+  replace wins; idempotent/resumable, returns `activeVersion`, `rewrapped`,
+  `remainingByVersion`, audits `variables.rewrap.start`/`.finish`). Remove the old ring
+  version once its remaining count is 0; rows under a missing/failed old key stay sealed
+  and counted until restored or purged. `GET /admin/variables/status` splits sealed rows
+  into `missing_version` and `auth_failed` (failed GCM on decrypt, audited
+  `variable.decrypt.failed`), and a restore without the matching ring boots with rows
+  sealed (`503 variables_sealed` only on turns that would inject; other teams keep
+  running). `POST /admin/variables/purge-sealed` (password-set admin +
+  `x-admin-password` + CSRF) deletes sealed rows/history, audits `variables.purge_sealed`
+  (`count=<n>`), preserves healthy rows, and on an install mismatch deletes all rows,
+  adopts the ring install id, resets `process_exposed_versions` and replaces KCV rows.
+  Personal scope (stage 7) and volume-mode secret injection (pending broker scrub access
+  and owner confirmation) are later stages; the Team settings Variables tab is active
+  (stage 5B, §6.8).
 
 ### 6.7 Variables API (stage 3+)
 
@@ -521,8 +557,11 @@ transcript scrub and admin transcript purge are active; the in-image SQLite vers
 and `rebuild.sh` ordering are active in stage 4C. A scrub-sealed team refuses any injecting
 turn — including a plain-only variable turn — with `503 variables_scrub_failed`; turns that
 inject nothing still run. History listing, plain-value rollback endpoints and the Team
-settings Variables tab are active (stage 5A backend + stage 5B UI, §6.8); KEK rotation and
-purge-sealed are later stages.
+settings Variables tab are active (stage 5A backend + stage 5B UI, §6.8); KEK rotation
+(`POST /admin/variables/rewrap`), sealed-row status/health and purge-sealed
+(`POST /admin/variables/purge-sealed`) are active (stage 6, §6.6), together with the
+optional one-shot provider/attach key migrations into reserved managed secrets
+(`CO_WORKSPACE_LLM_API_KEY`, `CO_WORKSPACE_ATTACH_LLM_API_KEY`) documented in §6.6/§6.1.
 
 All routes require a browser session — bearer and attach API keys alone are refused
 (`401 session_required`). With the flag `off`, every variables route answers
@@ -544,6 +583,8 @@ regardless of `CO_WORKSPACE_CSRF_REQUIRED` (`403` otherwise). Per-principal limi
 | `PUT/DELETE /admin/variables/platform/:name` | Password-set admin + `x-admin-password` re-confirmation; metadata-only response; delete requires `?version=n` |
 | `GET /admin/variables/platform/:name/history` / `POST /admin/variables/platform/:name/rollback` | Password-set admin; history is metadata-only timeline/versions (audited `variable.admin.read` with `history=1`); rollback additionally requires `x-admin-password` re-confirmation and CSRF, shares the write rate limit, and returns metadata only (`variable.replace` audit). History purge on delete or kind change to secret still applies |
 | `GET /admin/variables/status` | Password-set admin; sealed counts split by `missing_version`/`auth_failed`, `scrubSealedTeams` (tenant id, runtime, `sealed_at`), `processExposedVersions`, `installMismatch`; no values |
+| `POST /admin/variables/rewrap` | Password-set admin + `x-admin-password` re-confirmation + CSRF; rewraps DEKs of live rows and history under non-active KEK versions to the active version (ciphertext/nonces/row `version` unchanged; CAS per row, idempotent/resumable). Returns `{ activeVersion, rewrapped, remainingByVersion }` metadata only; audits `variables.rewrap.start`/`.finish` (`from=<v> to=<v> remaining=<n>`). No ring `400 no_keyring`; install mismatch/active KCV failure `503 variables_sealed` with no changes |
+| `POST /admin/variables/purge-sealed` | Password-set admin + `x-admin-password` re-confirmation + CSRF; deletes sealed rows (`missing_version`/`auth_failed`) and their history, keeps healthy rows, audits `variables.purge_sealed` (`count=<n>`) and returns the count. On install mismatch deletes all rows/history, adopts the ring's install id, resets `process_exposed_versions` to `[]` and replaces `variable_keys` KCV rows for the current ring |
 | `POST /admin/variables/transcript-purge?tenant=<id>` | Password-set admin + `x-admin-password` re-confirmation + CSRF; 3 per principal per 10 minutes (`429`); team must be scrub-sealed (`409 not_scrub_sealed`), no active/queued turn (`409 turn_active` via `state.chatPending`/`state.activeProcs`), volume mode refuses `409 secrets_require_scrub_access`. Audits `variables.transcript_purge` before clearing `conversationId` and deleting only the runtime-store paths (Hermes `state.db{,-wal,-shm}`, Claude `projects/`, `history.jsonl`, `file-history/`, `debug/`, `shell-snapshots/`, `todos/`, Codex `sessions/`, `history.jsonl`, `log/`); success clears markers and audits `.done`, failure keeps sealed and audits `.failed` with deleted count (retryable) |
 
 **Writers:** platform = password-set administrators (existing admin-ready gate;
@@ -558,9 +599,12 @@ or reserved names are audited as `name=-` and never echoed.
 **Isolation:** secrets exist only under Docker isolation. Process-mode secret writes return
 `409 secrets_require_docker`. A process-mode boot records every ring KEK version as
 process-exposed, so a later Docker secret write while the active version is exposed returns
-`409 kek_rotation_required` until rotation (stage 6). Missing/failed non-active ring versions
+`409 kek_rotation_required` until a new active KEK version is added and
+`POST /admin/variables/rewrap` finishes. Missing/failed non-active ring versions
 seal only their rows; an install-id mismatch seals every row and boots with a warning
-(`GET /admin/variables/status` reports counts).
+(`GET /admin/variables/status` reports counts). A sealed row refuses an injecting turn
+with `503 variables_sealed` only when the turn would actually inject it; unauthenticated
+`/health` reports only `variables: ok|degraded|sealed` with no counts or tenant ids.
 
 **Keyring generation and Compose secrets:** generate a ring with a 16-byte install id and
 32-byte KEKs, base64-encoded, for example:

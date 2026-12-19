@@ -366,10 +366,48 @@ budgets (`409 variables_too_large`).
   `GET /admin/variables?tenant=`, `GET /admin/variables/platform`,
   `GET /admin/variables/platform/:name`, `PUT/DELETE /admin/variables/platform/:name`,
   `GET /admin/variables/platform/:name/history`, `POST /admin/variables/platform/:name/rollback`,
-  `GET /admin/variables/status`, `POST /admin/variables/transcript-purge?tenant=`.
+  `GET /admin/variables/status`, `POST /admin/variables/transcript-purge?tenant=`,
+  `POST /admin/variables/rewrap`, `POST /admin/variables/purge-sealed`.
   All mutating variables routes require `x-requested-with: co-workspace` regardless of
   `CO_WORKSPACE_CSRF_REQUIRED`. Per-principal limits: 30 writes/min, 5 imports/min,
   10 stop-turns/min, 3 transcript-purges/10 min (`429`).
+- **KEK rotation and sealed rows (stage 6):** add a new key version to the ring file, set
+  `active=` to it and restart, then call `POST /admin/variables/rewrap` (password-set admin
+  + `x-admin-password` re-confirmation + CSRF). It rewraps DEKs of live rows and history
+  entries under non-active versions (`wrapped_dek`, `wrap_nonce`, `kek_version` only;
+  ciphertext, nonces, row `version` and metadata stay byte-identical) using per-row CAS, so
+  a concurrent replace wins; returns `{ activeVersion, rewrapped, remainingByVersion }` and
+  audits `variables.rewrap.start`/`.finish` (`from=<v> to=<v> remaining=<n>`). It is
+  idempotent and resumable; rows under a missing/failed old KEK or failing wrap stay
+  untouched and counted until fixed, then remove the old ring version once its count is 0.
+  Sealed rows split by cause in `GET /admin/variables/status`: `missing_version` (version
+  absent/failed KCV or install mismatch) and `auth_failed` (wrap/value GCM failure found on
+  decrypt, audited `variable.decrypt.failed`); `POST /admin/variables/purge-sealed`
+  (password-set admin + reauth + CSRF) deletes sealed rows and their history and audits
+  `variables.purge_sealed` (`count=<n>`). On an install-id mismatch it deletes all rows,
+  adopts the ring's install id, resets `process_exposed_versions` and replaces
+  `variable_keys` KCV rows; healthy rows survive a normal purge. A restore from backup
+  without the matching ring boots with rows sealed (`missing_version`), refuses affected
+  turns `503 variables_sealed` only when they would inject, and leaves other teams running.
+- **Optional provider/attach key migrations (stage 6B):** at boot with an active, usable
+  ring under Docker isolation, `runOptionalVariableMigrations` runs two one-shot, resumable
+  migrations (idempotent reruns are no-ops; skipped entirely while the ring is absent,
+  install-mismatched/sealed, process-exposed, or isolation is `process`): the
+  `turn-config.json` `apiKey` moves into the reserved platform-managed secret
+  `CO_WORKSPACE_LLM_API_KEY` (file rewritten atomically `0600` with only non-secret fields,
+  live `cfg.llmApiKey` applied, audit `variable.migrate.provider_key` target `platform:`),
+  and each `TenantRecord.attachProviderKey` moves into the reserved team-managed secret
+  `CO_WORKSPACE_ATTACH_LLM_API_KEY` (old record field cleared only after verified decrypt
+  read-back, audit `variable.migrate.attach_key` target `team:<id>`). Managed rows are
+  `kind=secret`, `inject_for=[]` (never delivered via store injection), reserve their names
+  against normal write/delete paths, and never return a value through any API/team/admin
+  listing (metadata + size bucket only). With an active ring under Docker isolation,
+  `PUT /admin/turn-config` writes `apiKey` to the platform-managed secret and persists only
+  non-secret fields in `turn-config.json` (a sealed/install-mismatched store returns `503`
+  without writing the plaintext key); without a ring or under process isolation the legacy
+  file behavior is unchanged. After migration, attach turns, pool allocation (migrated keys
+  still count as held), provisioning and detach's masked release audit resolve the key from
+  the team-managed secret; `variable.purge` removes the managed row at detach.
 - **History and rollback (stage 5A):** history endpoints return a metadata-only timeline
   (`{ name, kind, timeline: [{ at, actor, action, version, rollbackable }],
   availableRollbackVersions }`) built from audit rows; plain rows list their previous
@@ -429,8 +467,7 @@ budgets (`409 variables_too_large`).
   included). `rebuild.sh` runs preflight (`.env` exists and is owner-only, mode `0600`) →
   gateway build → runtime build (`--runtime`) → gate in the built images → and only then
   `docker compose up -d`; a failing build or gate leaves running containers unchanged.
-- **Later stages:** KEK rotation / purge-sealed (stage 6), personal
-  scope (stage 7); broker volume scrub access remains pending.
+- **Later stages:** personal scope (stage 7); broker volume scrub access remains pending.
 
 ### Attach mode (ADR-0092 Addendum 17)
 
@@ -472,10 +509,12 @@ Headless spoke-PM sessions attached to an EXISTING checkout under `Projects/co-*
 | `HERMES_INFERENCE_MODEL` / `_PROVIDER` | — | Passed through to Hermes sessions |
 
 **Data-dir file permissions**: the turn-config overlay the admin API persists
-(`<data dir>/turn-config.json`) carries a plaintext provider apiKey, so the gateway
-writes it with mode `0600` regardless of the deployer's umask (T-20261004-026).
-If you copy or back up the data dir by hand, preserve that mode — a world-readable
-`turn-config.json` leaks the provider key to every local user.
+(`<data dir>/turn-config.json`) carries a plaintext provider apiKey when no encrypted
+variable ring is active (legacy/process-mode behavior) or only non-secret fields after the
+managed-secret migration/PUT path, so the gateway always writes it with mode `0600`
+regardless of the deployer's umask (T-20261004-026). If you copy or back up the data dir by
+hand, preserve that mode — a world-readable `turn-config.json` leaks the provider key to
+every local user.
 
 **Boot configuration checks**: `CO_WORKSPACE_LLM_BASE_URL` must be a valid
 `https://` URL with no whitespace. When present, `CO_WORKSPACE_API_KEYS_FILE`,
@@ -651,7 +690,8 @@ source only, not `node_modules`.
   build; `./rebuild.sh` gates before recreating containers). Stage 5B adds the Team
   settings Variables tab (list/filter, create/edit, paste/import, export, stop active turn,
   metadata-only history and plain rollback) with secret write-only fields and an
-  accessibility checklist; rotation/purge-sealed and personal scope follow in later stages.
+  accessibility checklist; KEK rewrap, sealed-row status/health and purge-sealed are
+  active in stage 6; personal scope follows in a later stage.
 - **Isolation** — docker mode runs each turn in an ephemeral sibling (memory/cpus/pids
   caps, `no-new-privileges`, `cap-drop ALL`, non-root runtime user) mounting only that
   team's project dir and Hermes home. Process mode (default in bare-metal quickstarts)

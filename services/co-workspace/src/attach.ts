@@ -30,6 +30,7 @@ import { HttpError } from "./http";
 import type { GatewayState } from "./state";
 import type { GatewayConfig } from "./config";
 import type { TenantRecord } from "./tenant";
+import { MANAGED_ATTACH_KEY_NAME } from "./variable-store";
 
 /** Registry `kind` for attach tenants. */
 export const ATTACH_KIND = "attached";
@@ -263,17 +264,36 @@ export function assertAttachHubAdmittable(state: GatewayState, hubDir: string, a
 
 // ── Decision 7: per-session low-limit provider keys ──────────────────────────────────────────
 
+/**
+ * Resolve an attach session's provider key: the legacy registry field wins while present,
+ * otherwise the reserved team-managed secret (design §8 migration clears the old field only
+ * after the encrypted row round-trips). Returns undefined when neither holds a key.
+ */
+export function resolveAttachProviderKey(state: GatewayState, rec: TenantRecord): string | undefined {
+  if (rec.attachProviderKey) return rec.attachProviderKey;
+  const res = state.variables.readManagedSecret({
+    scope: "team",
+    scopeId: rec.tenantId,
+    name: MANAGED_ATTACH_KEY_NAME,
+  });
+  return res.exists && res.ok ? res.value : undefined;
+}
+
 /** Allocate ONE pool key to this attach session (Decision 7: one key per session). Keys held
- * by live attached rows are not re-allocated. Pool exhausted → 409 (add keys or detach).
+ * by live attached rows — in the legacy record field OR the migrated team-managed secret —
+ * are not re-allocated. Pool exhausted → 409 (add keys or detach).
  * The key is "killed at session end" by the gateway releasing it at detach — provider-side
  * revocation stays an operator act, audited at release time. Empty pool = the deployment
  * provider key applies (Addendum 9 posture). */
 export function allocateAttachProviderKey(state: GatewayState): string | undefined {
   const pool = state.cfg.attachLlmApiKeys;
   if (pool.length === 0) return undefined;
-  const held = new Set(
-    state.registry.list().filter((r) => r.kind === ATTACH_KIND && r.attachProviderKey).map((r) => r.attachProviderKey!),
-  );
+  const held = new Set<string>();
+  for (const r of state.registry.list()) {
+    if (r.kind !== ATTACH_KIND) continue;
+    const key = resolveAttachProviderKey(state, r);
+    if (key) held.add(key);
+  }
   const free = pool.find((k) => !held.has(k));
   if (!free) {
     throw new HttpError(

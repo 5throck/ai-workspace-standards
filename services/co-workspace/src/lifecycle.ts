@@ -4,7 +4,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { GatewayConfig, maskApiKey, resolveLlmProviderKey, resolveLlmProviderName } from "./config";
 import { scaffoldProject } from "./scaffold";
 import { chownTree, recordProgress, runtimeHomeDir, seedHermesHome, sweepTenantStragglers, tenantFolderOf, TenantRecord } from "./tenant";
-import { attachScratchDir, ATTACH_KIND } from "./attach";
+import { attachScratchDir, ATTACH_KIND, resolveAttachProviderKey } from "./attach";
 import { dirSize, moveDir } from "./util";
 import { HttpError } from "./http";
 import { exportTenantLoopRegistry } from "./tenant-loop";
@@ -25,19 +25,20 @@ async function provisionAttachedTenant(state: GatewayState, rec: TenantRecord): 
     recordProgress(rec, "seeding", "seeding session scratch + runtime homes…");
     state.registry.upsert(rec);
     mkdirSync(attachScratchDir(rec), { recursive: true, mode: 0o700 });
-    const key = rec.attachProviderKey ?? state.cfg.llmApiKey;
+    const attachProviderKey = resolveAttachProviderKey(state, rec);
+    const key = attachProviderKey ?? state.cfg.llmApiKey;
     seedHermesHome(
       rec,
       state.cfg.hermesSeedHome,
       state.cfg.hermesModel,
-      resolveLlmProviderKey(state.cfg) || rec.attachProviderKey
+      resolveLlmProviderKey(state.cfg) || attachProviderKey
         ? {
             name: resolveLlmProviderName(state.cfg),
             baseUrl: state.cfg.llmBaseUrl,
             apiKey: key,
           }
         : undefined,
-      resolveLlmProviderKey(state.cfg) || rec.attachProviderKey ? state.cfg.hermesReasoningEffort ?? "low" : undefined,
+      resolveLlmProviderKey(state.cfg) || attachProviderKey ? state.cfg.hermesReasoningEffort ?? "low" : undefined,
     );
     if (state.cfg.isolation === "docker") {
       if (state.cfg.dataVolume) {
@@ -510,7 +511,10 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
       rmSync(tenantFolder, { recursive: true, force: true });
       sweepTenantStragglers(dirname(tenantFolder), tenantId, basename(tenantFolder));
     }
-    if (rec.attachProviderKey) {
+    // Resolve before purgeTenant removes the team's managed secret row: the legacy record
+    // field and the migrated reserved team secret both release the same masked key.
+    const releasedKey = resolveAttachProviderKey(state, rec);
+    if (releasedKey) {
       // Decision 7: the per-session key is released at session end. Gateway-side release is
       // automatic; provider-side revocation is the operator's act — the audit line names the
       // masked key so the operator knows which credential to kill.
@@ -518,7 +522,7 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
         actor,
         "attach.providerKey.released",
         tenantId,
-        `per-session provider key released — revoke at the provider (${maskApiKey(rec.attachProviderKey)})`,
+        `per-session provider key released — revoke at the provider (${maskApiKey(releasedKey)})`,
       );
     }
     state.turns.deleteTenant(tenantId);
