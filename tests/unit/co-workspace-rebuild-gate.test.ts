@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const REBUILD_SRC = join(import.meta.dir, "../../services/co-workspace/docker/rebuild.sh");
+const posixOnly = process.platform === "win32";
 
 interface Fixture {
   dir: string;
@@ -132,7 +133,7 @@ afterEach(() => {
 });
 
 describe("rebuild.sh ordering", () => {
-  test("without --runtime: build -> gateway gate -> up -d last", () => {
+  test.skipIf(posixOnly)("without --runtime: build -> gateway gate -> up -d last", () => {
     const f = fixture(BASE_ENV);
     const res = f.run([]);
     expect(res.status).toBe(0);
@@ -153,7 +154,7 @@ describe("rebuild.sh ordering", () => {
     expect(res.lines.some((l) => l.startsWith("runtime-build"))).toBe(false);
   });
 
-  test("with --runtime: build -> candidate runtime build -> gateway gate -> candidate gate -> retag -> up -d last", () => {
+  test.skipIf(posixOnly)("with --runtime: build -> candidate runtime build -> gateway gate -> candidate gate -> retag -> up -d last", () => {
     const f = fixture(
       [
         "CO_WORKSPACE_DATA_DIR_HOST=/tmp/co-workspace-test-data",
@@ -196,7 +197,7 @@ describe("rebuild.sh ordering", () => {
     expect(res.lines[tagIdx]).toBe(`tag ${candidate} my-runtime:2`);
   });
 
-  test("candidate tag derivation: no tag and registry:port/name keep the repository name", () => {
+  test.skipIf(posixOnly)("candidate tag derivation: no tag and registry:port/name keep the repository name", () => {
     const f = fixture(
       [
         "CO_WORKSPACE_DATA_DIR_HOST=/tmp/co-workspace-test-data",
@@ -213,7 +214,7 @@ describe("rebuild.sh ordering", () => {
     expect(tagLine).toMatch(/^tag localhost:5000\/team\/runtime:gate-candidate-\d+ localhost:5000\/team\/runtime$/);
   });
 
-  test("environment CO_WORKSPACE_GATEWAY_IMAGE overrides .env and the default for the gateway gate", () => {
+  test.skipIf(posixOnly)("environment CO_WORKSPACE_GATEWAY_IMAGE overrides .env and the default for the gateway gate", () => {
     const f = fixture(
       [
         "CO_WORKSPACE_DATA_DIR_HOST=/tmp/co-workspace-test-data",
@@ -231,7 +232,7 @@ describe("rebuild.sh ordering", () => {
     expect(overridden.lines.find((l) => l.includes("sqlite-version-gate.ts"))).toContain("env-gateway:9");
   });
 
-  test("environment HERMES_TAG overrides .env and last .env assignment wins", () => {
+  test.skipIf(posixOnly)("environment HERMES_TAG overrides .env and last .env assignment wins", () => {
     const f = fixture(
       [
         "CO_WORKSPACE_DATA_DIR_HOST=/tmp/co-workspace-test-data",
@@ -255,7 +256,7 @@ describe("rebuild.sh ordering", () => {
 });
 
 describe("rebuild.sh failures never recreate containers", () => {
-  test("gateway gate failure without --runtime exits nonzero and never runs up -d", () => {
+  test.skipIf(posixOnly)("gateway gate failure without --runtime exits nonzero and never runs up -d", () => {
     const f = fixture(BASE_ENV);
     const res = f.run([], { FAKE_DOCKER_FAIL_MATCH: "sqlite-version-gate.ts" });
     expect(res.status).not.toBe(0);
@@ -264,7 +265,7 @@ describe("rebuild.sh failures never recreate containers", () => {
     expect(res.lines.some((l) => l.includes("sqlite-version-gate.ts"))).toBe(true);
   });
 
-  test("gateway gate failure with --runtime exits nonzero and never runs up -d or retags runtime", () => {
+  test.skipIf(posixOnly)("gateway gate failure with --runtime exits nonzero and never runs up -d or retags runtime", () => {
     const f = fixture(BASE_ENV);
     const res = f.run(["--runtime"], { FAKE_DOCKER_FAIL_MATCH: "sqlite-version-gate.ts" });
     expect(res.status).not.toBe(0);
@@ -275,7 +276,7 @@ describe("rebuild.sh failures never recreate containers", () => {
     expect(gates).toHaveLength(1); // gateway gate failed before the runtime gate
   });
 
-  test("runtime gate failure with --runtime exits nonzero, leaves the published runtime tag untouched and never runs up -d", () => {
+  test.skipIf(posixOnly)("runtime gate failure with --runtime exits nonzero, leaves the published runtime tag untouched and never runs up -d", () => {
     const f = fixture(BASE_ENV);
     const res = f.run(["--runtime"], { FAKE_DOCKER_FAIL_MATCH: "gate-candidate-" });
     expect(res.status).not.toBe(0);
@@ -288,7 +289,7 @@ describe("rebuild.sh failures never recreate containers", () => {
     expect(res.stderr).toContain("co-workspace-runtime:latest is unchanged");
   });
 
-  test("runtime image build failure exits nonzero before any gate or up -d", () => {
+  test.skipIf(posixOnly)("runtime image build failure exits nonzero before any gate or up -d", () => {
     const f = fixture(BASE_ENV);
     const res = f.run(["--runtime"], { FAKE_RUNTIME_BUILD_FAIL: "1" });
     expect(res.status).not.toBe(0);
@@ -297,7 +298,7 @@ describe("rebuild.sh failures never recreate containers", () => {
     expect(res.lines.some((l) => l.includes("compose up"))).toBe(false);
   });
 
-  test("compose build failure exits nonzero before any gate or up -d", () => {
+  test.skipIf(posixOnly)("compose build failure exits nonzero before any gate or up -d", () => {
     const f = fixture(BASE_ENV);
     const res = f.run([], { FAKE_DOCKER_FAIL_MATCH: "compose build" });
     expect(res.status).not.toBe(0);
@@ -307,7 +308,7 @@ describe("rebuild.sh failures never recreate containers", () => {
 });
 
 describe("rebuild.sh host preflight", () => {
-  test(".env with group/world bits (0644) fails before any Docker call", () => {
+  test.skipIf(posixOnly)(".env with group/world bits (0644) fails before any Docker call", () => {
     const f = fixture(BASE_ENV, 0o644);
     const res = f.run([]);
     expect(res.status).not.toBe(0);
@@ -316,7 +317,7 @@ describe("rebuild.sh host preflight", () => {
     expect(res.lines).toEqual([]);
   });
 
-  test(".env with 0660 fails before any Docker call", () => {
+  test.skipIf(posixOnly)(".env with 0660 fails before any Docker call", () => {
     const f = fixture(BASE_ENV, 0o660);
     const res = f.run([]);
     expect(res.status).not.toBe(0);
@@ -324,7 +325,7 @@ describe("rebuild.sh host preflight", () => {
     expect(res.lines).toEqual([]);
   });
 
-  test("missing .env fails before any Docker call", () => {
+  test.skipIf(posixOnly)("missing .env fails before any Docker call", () => {
     const f = fixture(null);
     const res = f.run([]);
     expect(res.status).not.toBe(0);
@@ -332,7 +333,7 @@ describe("rebuild.sh host preflight", () => {
     expect(res.lines).toEqual([]);
   });
 
-  test("missing or latest HERMES_TAG fails before any Docker call", () => {
+  test.skipIf(posixOnly)("missing or latest HERMES_TAG fails before any Docker call", () => {
     const missing = fixture("CO_WORKSPACE_DATA_DIR_HOST=/tmp/data\n");
     const resMissing = missing.run([]);
     expect(resMissing.status).not.toBe(0);

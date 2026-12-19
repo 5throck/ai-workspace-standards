@@ -33,6 +33,7 @@ import {
   MAX_ENV_TOTAL_CHARS,
 } from "../../services/co-workspace/src/docker-broker-policy";
 
+const posixOnly = process.platform === "win32";
 const KEY1 = Buffer.alloc(32, 0x4c);
 const INSTALL = Buffer.alloc(16, 0x2d);
 function ringText(): string {
@@ -298,7 +299,7 @@ describe("POST /admin/variables/transcript-purge", () => {
     }
   });
 
-  test("active and queued turns return turn_active and delete nothing", async () => {
+  test.skipIf(posixOnly)("active and queued turns return turn_active and delete nothing", async () => {
     const root = makeRoot("active");
     const capture = join(root, "cap.json");
     const dockerBin = join(root, "fake-docker.ts");
@@ -365,7 +366,7 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-hermes", exit_cod
     }
   }, 20_000);
 
-  test("success: lock handoff queues a turn behind purge, clears conversationId and markers, deletes only exact paths", async () => {
+  test.skipIf(posixOnly)("success: lock handoff queues a turn behind purge, clears conversationId and markers, deletes only exact paths", async () => {
     const root = makeRoot("success");
     const capture = join(root, "cap.json");
     const dockerBin = join(root, "fake-docker.ts");
