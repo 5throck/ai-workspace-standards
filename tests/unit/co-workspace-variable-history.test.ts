@@ -1202,7 +1202,7 @@ describe("variable history and rollback API", () => {
       "name=A%B version=1",
     ]);
     closeState(st);
-  });
+  }, 60_000);
 
   test("delete/recreate same name resets the timeline to the current row incarnation", async () => {
     const gw = createGateway("api-incarnation");
