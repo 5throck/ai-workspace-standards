@@ -1,6 +1,6 @@
 # Co-workspace architecture and UI
 
-**Status:** Proposed
+**Status:** Implemented
 **Scope:** The browser application and operator console served by the existing Bun gateway.
 
 ## Current model
@@ -22,6 +22,14 @@ The current UI consists of an inline application in `web/index.html`, separate l
 | Artifacts | Open the current team's files and history beside chat on wide displays. On narrow displays, use an independently navigable full-width view and restore selection, scroll and focus when returning. Provide a recoverable error or safe download when preview fails. |
 
 Prefer a desktop layout with team navigation, chat and an optional artifact panel. On mobile, prioritize the composer and active view, and make the team switcher and artifacts reachable from the same header. Reuse accessible buttons, alerts, dialogs, menus, tabs, status labels and table controls. Establish CSS tokens for typography, spacing, color, focus, surfaces, and responsive widths. Use text with status color, and honor reduced-motion and text-zoom preferences.
+
+## Multilingual UI (i18n)
+
+The web UI ships **English** (`en`, the source language and fallback for every key) and **Korean** (`ko`, the first shipped translation) from flat dot-namespaced catalogs in `web/i18n.js`. Locale codes are normalized to their BCP 47 primary subtag (`ko-KR` → `ko`); further locales are additive by adding a `LOCALES` entry and a `CATALOGS[code]` block with full key parity. Catalog values are plain text with `{name}` interpolation; the single allowlisted markup key `workspace.projectLine` wraps its escaped name in `<b>`, rendered through `innerHTML`, and every other key is set through `textContent`/`esc()`. Missing keys fall back locale → `en` → the key, so nothing renders blank.
+
+The page locale is a browser UI preference only and never grants access: it is stored under `gw-locale` in `localStorage`. Resolution precedence is a stored supported choice, then the first supported browser language, then English. Switching updates `document.documentElement.lang` and re-renders the visible views immediately. Locale-aware formatting helpers (`formatNumber`, `formatDateTime`, `collatorFor`) live in `web/i18n.js` and are wired into the pages: counts and dates in the admin console, turn/session timestamps and token counts in the workspace (legacy and modular shells), Atlas team/delegation/explore dates, and collation for the team switcher tie-break, variant/session ordering and the Atlas hub ring. Recency bucket labels are translated through catalog keys rather than `Intl`.
+
+Language pickers live on the login page, the workspace header, the Atlas navigation and the admin console header. Covered surfaces are the login page, workspace/chat chrome (sidebar, composer, artifacts, account modal, voice, delete confirms), the team switcher, Atlas shell and views, and admin console chrome (navigation and page titles). Admin console page bodies and server API error strings remain English because the API contract is machine-readable; there is no server-side locale. The catalog is served at `/i18n.js` with `no-cache` and is exempt from the login gate so the login page can load it before a session exists; the Atlas bundle imports the same module through `/admin/atlas/i18n.js` under the admin/Atlas asset gate (`no-store`, `Vary: Cookie`). `tests/unit/co-workspace-i18n.test.ts` enforces catalog key-set parity and non-empty values, the text-only rule with the `workspace.projectLine` allowlist, the `Intl` helpers, and that every `data-i18n` attribute variant (`-placeholder`/`-title`/`-aria-label`), literal `tr("…")`/`t("…")` call and admin `TITLES` key referenced by the served pages resolves in both catalogs; it does not compare `{…}` placeholders across catalogs. The user-facing summary lives in [`services/co-workspace/README.md`](../../services/co-workspace/README.md#languages-i18n).
 
 ## Atlas hub and spoke navigation
 
