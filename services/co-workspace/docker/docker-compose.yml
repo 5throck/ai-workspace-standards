@@ -39,7 +39,7 @@ services:
         # Required pinned tag/digest in docker/.env (no `latest` default; an unset value fails
         # compose interpolation before the build).
         HERMES_TAG: ${HERMES_TAG:?set HERMES_TAG in docker/.env to a pinned tag or digest}
-    image: co-workspace-gateway:latest
+    image: ${CO_WORKSPACE_GATEWAY_IMAGE:-co-workspace-gateway:latest}
     entrypoint: [] # bypass the base image's s6 init — the server runs as PID 1
     command: ["bun", "src/server.ts"]
     init: true

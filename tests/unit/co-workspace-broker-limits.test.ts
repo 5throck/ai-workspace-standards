@@ -443,6 +443,46 @@ describe("BrokerLimitsClient", () => {
     }
   });
 
+  test("fresh cached mismatch refetches once; matching answer recovers, persistent mismatch still refuses 503", async () => {
+    const clock = { now: 1_000_000 };
+    const mismatch = { ...MATCH, policyVersion: BROKER_POLICY_VERSION + 1 };
+
+    // Boot read caches a mismatched answer; the next requireFreshMatching sees a fresh
+    // cache, refetches once, and accepts the matching answer.
+    const recovered = client([{ body: mismatch }, { body: MATCH }], clock);
+    await recovered.c.refresh();
+    expect(recovered.calls.n).toBe(1);
+    const limits = await recovered.c.requireFreshMatching();
+    expect(limits.policyVersion).toBe(BROKER_POLICY_VERSION);
+    expect(recovered.calls.n).toBe(2);
+
+    // Fresh cached mismatch + refetch still mismatched -> refused after exactly one refetch.
+    const persistent = client([{ body: mismatch }, { body: { ...MATCH, maxCreateBodyBytes: MAX_CREATE_BODY_BYTES - 1 } }], clock);
+    await persistent.c.refresh();
+    try {
+      await persistent.c.requireFreshMatching();
+      throw new Error("expected mismatch");
+    } catch (err) {
+      expect(err).toBeInstanceOf(HttpError);
+      expect((err as HttpError).status).toBe(503);
+      expect((err as HttpError).code).toBe("broker_policy_mismatch");
+    }
+    expect(persistent.calls.n).toBe(2);
+
+    // Fresh cached mismatch + refetch failure -> 503, never trusts the old cached answer.
+    const unreachable = client([{ body: mismatch }, { throw: true }], clock);
+    await unreachable.c.refresh();
+    try {
+      await unreachable.c.requireFreshMatching();
+      throw new Error("expected refusal");
+    } catch (err) {
+      expect(err).toBeInstanceOf(HttpError);
+      expect((err as HttpError).status).toBe(503);
+      expect((err as HttpError).code).toBe("broker_policy_mismatch");
+    }
+    expect(unreachable.calls.n).toBe(2);
+  });
+
   test("malformed answer / non-200 status counts as no answer; missing DOCKER_HOST fails closed", async () => {
     const clock = { now: 1_000_000 };
     const { c } = client([{ status: 200, body: { ok: false } }], clock);

@@ -149,11 +149,14 @@ export class BrokerLimitsClient {
 
   /**
    * Fresh matching answer required for an injecting Docker turn. Refreshes when the cache
-   * is missing/stale; a failed refresh or any cap/version mismatch throws
-   * `503 broker_policy_mismatch`. Stale cached answers are never trusted.
+   * is missing/stale; a fresh cached mismatch is refetched once before refusing (a broker
+   * roll may have swapped the cached older answer). A failed refresh or a persistent
+   * cap/version mismatch throws `503 broker_policy_mismatch`. Stale cached answers are
+   * never trusted.
    */
   async requireFreshMatching(): Promise<BrokerLimits> {
     let limits = this.freshCached();
+    const fromCache = limits !== null;
     if (!limits) {
       const fresh = await this.refresh();
       if (!fresh.ok) {
@@ -161,7 +164,15 @@ export class BrokerLimitsClient {
       }
       limits = fresh.limits;
     }
-    const mismatch = this.mismatchReason(limits);
+    let mismatch = this.mismatchReason(limits);
+    if (mismatch && fromCache) {
+      const fresh = await this.refresh();
+      if (!fresh.ok) {
+        throw new HttpError(503, `broker policy mismatch: ${fresh.reason}`, "broker_policy_mismatch");
+      }
+      limits = fresh.limits;
+      mismatch = this.mismatchReason(limits);
+    }
     if (mismatch) {
       throw new HttpError(503, `broker policy mismatch: ${mismatch}`, "broker_policy_mismatch");
     }

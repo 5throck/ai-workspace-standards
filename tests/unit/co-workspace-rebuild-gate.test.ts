@@ -153,7 +153,7 @@ describe("rebuild.sh ordering", () => {
     expect(res.lines.some((l) => l.startsWith("runtime-build"))).toBe(false);
   });
 
-  test("with --runtime: build -> runtime build -> gateway gate -> runtime gate -> up -d last", () => {
+  test("with --runtime: build -> candidate runtime build -> gateway gate -> candidate gate -> retag -> up -d last", () => {
     const f = fixture(
       [
         "CO_WORKSPACE_DATA_DIR_HOST=/tmp/co-workspace-test-data",
@@ -168,22 +168,67 @@ describe("rebuild.sh ordering", () => {
     const buildIdx = res.lines.findIndex((l) => l === "compose build");
     const runtimeIdx = res.lines.findIndex((l) => l.startsWith("runtime-build"));
     const gateIdxs = res.lines.map((l, i) => (l.includes("sqlite-version-gate.ts") ? i : -1)).filter((i) => i >= 0);
+    const tagIdx = res.lines.findIndex((l) => l.startsWith("tag "));
     const upIdx = res.lines.findIndex((l) => l === "compose up -d --remove-orphans");
     expect(buildIdx).toBe(0);
     expect(runtimeIdx).toBeGreaterThan(buildIdx);
     expect(gateIdxs).toHaveLength(2);
     expect(gateIdxs[0]!).toBeGreaterThan(runtimeIdx);
     expect(gateIdxs[1]!).toBeGreaterThan(gateIdxs[0]!);
+    expect(tagIdx).toBeGreaterThan(gateIdxs[1]!);
     expect(upIdx).toBe(res.lines.length - 1);
-    expect(gateIdxs[1]!).toBeLessThan(upIdx);
+    expect(tagIdx).toBeLessThan(upIdx);
 
-    expect(res.lines[runtimeIdx]!).toContain("my-runtime:2");
+    // Runtime image is built and gated under a local candidate tag, never the published tag.
+    const candidateMatch = res.lines[runtimeIdx]!.match(/gate-candidate-\d+/);
+    expect(candidateMatch).not.toBeNull();
+    const candidate = `my-runtime:${candidateMatch![0]}`;
+    expect(res.lines[runtimeIdx]!).toContain(candidate);
+    expect(res.lines[runtimeIdx]!).not.toContain("my-runtime:2");
     const tag = "v0.22.0@sha256:" + "c".repeat(64);
     expect(res.lines[gateIdxs[0]!]!).toContain("my-gateway:1");
     expect(res.lines[gateIdxs[0]!]!).toContain(`HERMES_TAG=${tag}`);
     expect(res.lines[gateIdxs[0]!]!).toContain(`src/sqlite-version-gate.ts ${tag}`);
-    expect(res.lines[gateIdxs[1]!]!).toContain("my-runtime:2");
+    expect(res.lines[gateIdxs[1]!]!).toContain(candidate);
+    expect(res.lines[gateIdxs[1]!]!).not.toContain("my-runtime:2");
     expect(res.lines[gateIdxs[1]!]!).toContain(`src/sqlite-version-gate.ts ${tag}`);
+    // Only after both gates pass is the published runtime tag moved to the candidate.
+    expect(res.lines[tagIdx]).toBe(`tag ${candidate} my-runtime:2`);
+  });
+
+  test("candidate tag derivation: no tag and registry:port/name keep the repository name", () => {
+    const f = fixture(
+      [
+        "CO_WORKSPACE_DATA_DIR_HOST=/tmp/co-workspace-test-data",
+        "HERMES_TAG=v0.21.0",
+        "CO_WORKSPACE_RUNTIME_IMAGE=localhost:5000/team/runtime",
+        "",
+      ].join("\n"),
+    );
+    const res = f.run(["--runtime"]);
+    expect(res.status).toBe(0);
+    const runtimeLine = res.lines.find((l) => l.startsWith("runtime-build"))!;
+    expect(runtimeLine).toMatch(/localhost:5000\/team\/runtime:gate-candidate-\d+$/);
+    const tagLine = res.lines.find((l) => l.startsWith("tag "))!;
+    expect(tagLine).toMatch(/^tag localhost:5000\/team\/runtime:gate-candidate-\d+ localhost:5000\/team\/runtime$/);
+  });
+
+  test("environment CO_WORKSPACE_GATEWAY_IMAGE overrides .env and the default for the gateway gate", () => {
+    const f = fixture(
+      [
+        "CO_WORKSPACE_DATA_DIR_HOST=/tmp/co-workspace-test-data",
+        "HERMES_TAG=v0.21.0",
+        "CO_WORKSPACE_GATEWAY_IMAGE=dotenv-gateway:1",
+        "",
+      ].join("\n"),
+    );
+    const fromEnvFile = f.run([]);
+    expect(fromEnvFile.status).toBe(0);
+    expect(fromEnvFile.lines.find((l) => l.includes("sqlite-version-gate.ts"))).toContain("dotenv-gateway:1");
+
+    const overridden = f.run([], { CO_WORKSPACE_GATEWAY_IMAGE: "env-gateway:9" });
+    expect(overridden.status).toBe(0);
+    expect(overridden.lines.find((l) => l.includes("sqlite-version-gate.ts"))).toContain("env-gateway:9");
   });
 
   test("environment HERMES_TAG overrides .env and last .env assignment wins", () => {
@@ -219,24 +264,28 @@ describe("rebuild.sh failures never recreate containers", () => {
     expect(res.lines.some((l) => l.includes("sqlite-version-gate.ts"))).toBe(true);
   });
 
-  test("gateway gate failure with --runtime exits nonzero and never runs up -d", () => {
+  test("gateway gate failure with --runtime exits nonzero and never runs up -d or retags runtime", () => {
     const f = fixture(BASE_ENV);
     const res = f.run(["--runtime"], { FAKE_DOCKER_FAIL_MATCH: "sqlite-version-gate.ts" });
     expect(res.status).not.toBe(0);
     expect(res.lines.some((l) => l.includes("compose up"))).toBe(false);
     expect(res.lines.some((l) => l.startsWith("runtime-build"))).toBe(true);
+    expect(res.lines.some((l) => l.startsWith("tag "))).toBe(false);
     const gates = res.lines.filter((l) => l.includes("sqlite-version-gate.ts"));
     expect(gates).toHaveLength(1); // gateway gate failed before the runtime gate
   });
 
-  test("runtime gate failure with --runtime exits nonzero and never runs up -d", () => {
+  test("runtime gate failure with --runtime exits nonzero, leaves the published runtime tag untouched and never runs up -d", () => {
     const f = fixture(BASE_ENV);
-    const res = f.run(["--runtime"], { FAKE_DOCKER_FAIL_MATCH: "run --rm --entrypoint bun -e HERMES_TAG=v0.21.0 co-workspace-runtime:latest" });
+    const res = f.run(["--runtime"], { FAKE_DOCKER_FAIL_MATCH: "gate-candidate-" });
     expect(res.status).not.toBe(0);
     expect(res.lines.some((l) => l.includes("compose up"))).toBe(false);
+    expect(res.lines.some((l) => l.startsWith("tag "))).toBe(false);
     const gates = res.lines.filter((l) => l.includes("sqlite-version-gate.ts"));
     expect(gates).toHaveLength(2);
-    expect(gates[1]!).toContain("co-workspace-runtime:latest");
+    expect(gates[1]!).toContain("co-workspace-runtime:gate-candidate-");
+    expect(gates[1]!).not.toContain("co-workspace-runtime:latest");
+    expect(res.stderr).toContain("co-workspace-runtime:latest is unchanged");
   });
 
   test("runtime image build failure exits nonzero before any gate or up -d", () => {
@@ -300,18 +349,21 @@ describe("rebuild.sh host preflight", () => {
 
 describe("rebuild.sh static ordering", () => {
   const script = readFileSync(REBUILD_SRC, "utf8");
-  test("runs the SQLite gate in both images before docker compose up -d", () => {
+  test("runs the SQLite gate in both images before retagging the runtime candidate and docker compose up -d", () => {
     expect(script).not.toContain("HERMES_TAG:-latest");
     const up = script.indexOf("docker compose up -d");
     const gatewayGate = script.indexOf('"$IMAGE_GATEWAY" src/sqlite-version-gate.ts "$TAG"');
-    const runtimeGate = script.indexOf('"$IMAGE_RUNTIME" src/sqlite-version-gate.ts "$TAG"');
+    const runtimeGate = script.indexOf('"$IMAGE_RUNTIME_CANDIDATE" src/sqlite-version-gate.ts "$TAG"');
     const runtimeBuild = script.indexOf('"$SCRIPT_DIR/build-runtime-image.sh"');
+    const retag = script.indexOf('docker tag "$IMAGE_RUNTIME_CANDIDATE" "$IMAGE_RUNTIME"');
     const build = script.indexOf("docker compose build");
     expect(build).toBeGreaterThan(-1);
     expect(runtimeBuild).toBeGreaterThan(build);
-    expect(gatewayGate).toBeGreaterThan(build);
+    expect(gatewayGate).toBeGreaterThan(runtimeBuild);
     expect(runtimeGate).toBeGreaterThan(gatewayGate);
-    expect(up).toBeGreaterThan(runtimeGate);
+    expect(retag).toBeGreaterThan(runtimeGate);
+    expect(up).toBeGreaterThan(retag);
+    expect(script).toContain("runtime_candidate_tag");
     expect(script).toContain("chmod 600");
   });
 });

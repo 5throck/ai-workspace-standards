@@ -466,7 +466,14 @@ export async function runChat(
   } finally {
     state.activeProcs.delete(rec.tenantId);
     // Turn completed (success, failure or early return): release its pending slot.
-    state.chatPending.set(rec.tenantId, Math.max(0, (state.chatPending.get(rec.tenantId) ?? 1) - 1));
+    // Delete the key at zero (and never recreate it after tenant deletion) so the map
+    // holds no stale 0 entries.
+    const pending = state.chatPending.get(rec.tenantId);
+    if (pending !== undefined) {
+      const next = Math.max(0, pending - 1);
+      if (next === 0) state.chatPending.delete(rec.tenantId);
+      else state.chatPending.set(rec.tenantId, next);
+    }
     // Prune only when no later turn has queued behind this one.
     if (state.chatLocks.get(rec.tenantId) === tail) state.chatLocks.delete(rec.tenantId);
   }

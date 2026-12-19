@@ -9,9 +9,11 @@
 #                            checkout (build-runtime-image.sh) and gate it
 #
 # Ordering (stage 4C): preflight docker/.env, build gateway image, build the runtime image
-# when --runtime is passed, run the in-image SQLite version gate inside the gateway image
-# (and the runtime image when built), and only then recreate containers. A failing build or
-# gate exits nonzero and leaves the running containers unchanged.
+# under a candidate tag when --runtime is passed, run the in-image SQLite version gate inside
+# the gateway image and the runtime candidate image, and only after both gates pass retag the
+# runtime candidate to CO_WORKSPACE_RUNTIME_IMAGE and recreate containers. A failing build
+# or gate exits nonzero and leaves the running containers and the published runtime tag
+# unchanged (the candidate tag is discarded best-effort).
 #
 # Templates are NOT part of this: /workspace is a live bind mount, so template edits
 # reach the next tenant provisioning without any rebuild. The operator's compose
@@ -100,22 +102,50 @@ else
 fi
 [ -n "$IMAGE_RUNTIME" ] || IMAGE_RUNTIME="co-workspace-runtime:latest"
 
+# Local candidate tag for the runtime image: registry/name:tag -> registry/name:gate-candidate-$$,
+# registry/name (no tag) -> registry/name:gate-candidate-$$. The published tag is untouched
+# until the SQLite gate passes on the candidate.
+runtime_candidate_tag() {
+    _img="$1"
+    _last="${_img##*/}"
+    case "$_last" in
+        *:*) _repo="${_img%:*}" ;;
+        *) _repo="$_img" ;;
+    esac
+    printf '%s:gate-candidate-%s' "$_repo" "$$"
+}
+
 echo "[preflight] $ENV_FILE is owner-only (mode $ENV_MODE); HERMES_TAG=$TAG"
 
 echo "[build] Building images from the workspace checkout (gateway, plus the broker when the isolation layer is active)…"
 docker compose build
 
 if [ "$RUNTIME" = "1" ]; then
-    echo "[runtime] Rebuilding the turn runtime image from the Hermes checkout…"
-    CO_WORKSPACE_RUNTIME_IMAGE="$IMAGE_RUNTIME" "$SCRIPT_DIR/build-runtime-image.sh"
+    IMAGE_RUNTIME_CANDIDATE=$(runtime_candidate_tag "$IMAGE_RUNTIME")
+    echo "[runtime] Rebuilding the turn runtime image from the Hermes checkout (candidate $IMAGE_RUNTIME_CANDIDATE)…"
+    CO_WORKSPACE_RUNTIME_IMAGE="$IMAGE_RUNTIME_CANDIDATE" "$SCRIPT_DIR/build-runtime-image.sh"
 fi
 
 echo "[gate] Running the in-image SQLite version gate (gateway image: $IMAGE_GATEWAY)…"
-docker run --rm --entrypoint bun -e HERMES_TAG="$TAG" "$IMAGE_GATEWAY" src/sqlite-version-gate.ts "$TAG"
+if [ "$RUNTIME" = "1" ]; then
+    if ! docker run --rm --entrypoint bun -e HERMES_TAG="$TAG" "$IMAGE_GATEWAY" src/sqlite-version-gate.ts "$TAG"; then
+        docker rmi "$IMAGE_RUNTIME_CANDIDATE" >/dev/null 2>&1 || true
+        exit 1
+    fi
+else
+    docker run --rm --entrypoint bun -e HERMES_TAG="$TAG" "$IMAGE_GATEWAY" src/sqlite-version-gate.ts "$TAG"
+fi
 
 if [ "$RUNTIME" = "1" ]; then
-    echo "[gate] Running the in-image SQLite version gate (runtime image: $IMAGE_RUNTIME)…"
-    docker run --rm --entrypoint bun -e HERMES_TAG="$TAG" "$IMAGE_RUNTIME" src/sqlite-version-gate.ts "$TAG"
+    echo "[gate] Running the in-image SQLite version gate (runtime candidate: $IMAGE_RUNTIME_CANDIDATE)…"
+    if ! docker run --rm --entrypoint bun -e HERMES_TAG="$TAG" "$IMAGE_RUNTIME_CANDIDATE" src/sqlite-version-gate.ts "$TAG"; then
+        docker rmi "$IMAGE_RUNTIME_CANDIDATE" >/dev/null 2>&1 || true
+        echo "[FAIL] SQLite version gate failed for runtime candidate $IMAGE_RUNTIME_CANDIDATE; $IMAGE_RUNTIME is unchanged" >&2
+        exit 1
+    fi
+    echo "[runtime] Gate passed — retagging $IMAGE_RUNTIME_CANDIDATE -> $IMAGE_RUNTIME"
+    docker tag "$IMAGE_RUNTIME_CANDIDATE" "$IMAGE_RUNTIME"
+    docker rmi "$IMAGE_RUNTIME_CANDIDATE" >/dev/null 2>&1 || true
 fi
 
 echo "[deploy] Recreating containers whose image or config changed…"

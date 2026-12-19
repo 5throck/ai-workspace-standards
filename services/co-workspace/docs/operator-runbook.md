@@ -192,18 +192,28 @@ Stage-4C ordering (design 2026-12-19 §3 item 10, §6):
 2. **Gateway build:** `docker compose build` builds the gateway image and the broker when the
    isolation layer is active. The Dockerfile has no default `HERMES_TAG`; an unset/empty or
    `latest` value fails the build (compose interpolation requires it too).
-3. **Runtime build (`--runtime`):** `build-runtime-image.sh` rebuilds the runtime image from
-   the Hermes checkout on top of the gateway image.
+3. **Runtime build (`--runtime`):** `build-runtime-image.sh` rebuilds the runtime image
+   from the Hermes checkout on top of the gateway image under a local candidate tag derived
+   from `CO_WORKSPACE_RUNTIME_IMAGE` (for example `co-workspace-runtime:gate-candidate-<pid>`).
+   The published runtime tag is not moved yet.
 4. **In-image SQLite version gate:** before any `docker compose up -d`, the script runs
-   `bun src/sqlite-version-gate.ts <HERMES_TAG>` inside the built gateway image and, with
-   `--runtime`, inside the built runtime image. The gate records the pinned tag, the gateway
-   Bun `sqlite_version()` and the Hermes Python runtime `sqlite3.sqlite_version`, creates a
-   Hermes-like `state.db` with the image's Python (content rows plus external-content,
-   default-content and contentless FTS5 tables), runs the gateway Hermes scrub, and asserts
-   zero FTS5 `MATCH` hits and no raw sentinel bytes in `state.db`/`-wal`/`-shm` (free pages
-   included).
+   `bun src/sqlite-version-gate.ts <HERMES_TAG>` inside the built gateway image (honoring
+   `CO_WORKSPACE_GATEWAY_IMAGE` from the environment or `.env`, default
+   `co-workspace-gateway:latest`) and, with `--runtime`, inside the runtime candidate image
+   (never the published tag). The gate records the pinned tag, the gateway Bun
+   `sqlite_version()`, the Hermes Python runtime `sqlite3.sqlite_version` and the resolved
+   Python interpreter path, creates a Hermes-like `state.db` with the image's Python
+   (content rows plus external-content, default-content and contentless FTS5 tables), runs
+   the gateway Hermes scrub, and asserts zero FTS5 `MATCH` hits and no raw sentinel bytes in
+   `state.db`/`-wal`/`-shm` (free pages included). Only after the runtime candidate gate
+   passes does `rebuild.sh` retag the candidate to `CO_WORKSPACE_RUNTIME_IMAGE` (and
+   best-effort remove the candidate tag), so the order is build → gate → tag → up.
 5. **Deploy:** only after all gates pass does `docker compose up -d --remove-orphans` run. A
-   failing build or gate exits nonzero and leaves the running containers unchanged.
+   failing build or gate exits nonzero and leaves the running containers unchanged. On a
+   runtime gate failure the published runtime tag (`CO_WORKSPACE_RUNTIME_IMAGE`) is also
+   unchanged; the candidate is discarded best-effort. The gateway compose build still tags
+   the gateway image before its gate, but running containers are not recreated and isolated
+   turns keep using the existing runtime image.
 
 For an inner loop without image builds, layer `docker-compose.dev.yml`
 (`COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml`). It bind-mounts `src/` and
@@ -508,8 +518,9 @@ admin action or credential change.
 `CO_WORKSPACE_VARIABLES=store` or `inject` turns on the variables API; data is encrypted in
 `registry.db`. Under `inject` turn delivery, per-turn `variable.inject` auditing,
 transcript scrub and admin transcript purge are active; the in-image SQLite version gate
-and `rebuild.sh` ordering are active in stage 4C. The UI, KEK rotation and purge-sealed are
-later stages.
+and `rebuild.sh` ordering are active in stage 4C. A scrub-sealed team refuses any injecting
+turn — including a plain-only variable turn — with `503 variables_scrub_failed`; turns that
+inject nothing still run. The UI, KEK rotation and purge-sealed are later stages.
 
 All routes require a browser session — bearer and attach API keys alone are refused
 (`401 session_required`). With the flag `off`, every variables route answers
@@ -694,7 +705,7 @@ ticket, chat, or PR.
 | Every isolated turn fails at spawn | runtime image missing | `docker image inspect co-workspace-runtime:latest`; run `./rebuild.sh --runtime` |
 | Rebuild fails asking for `HERMES_TAG` | `HERMES_TAG` unset/empty or `latest`, or missing from `docker/.env` | set a pinned tag or `tag@sha256:digest` in `docker/.env`; `./rebuild.sh` fails the build when unset or `latest` |
 | Rebuild refuses `.env` mode | `docker/.env` is group/world accessible | `chmod 600 services/co-workspace/docker/.env`; preflight requires owner-only permissions |
-| SQLite version gate fails before containers are recreated | in-image Bun/Hermes Python SQLite or Hermes scrub self-test failed | read the gate output (tag, Bun/Python SQLite versions); running containers are unchanged and `docker compose up -d` was not run |
+| SQLite version gate fails before containers are recreated | in-image Bun/Hermes Python SQLite or Hermes scrub self-test failed | read the gate output (tag, Bun/Python SQLite versions, Python interpreter); running containers are unchanged, `docker compose up -d` was not run, and on a runtime gate failure the published `CO_WORKSPACE_RUNTIME_IMAGE` tag is unchanged (candidate discarded) |
 | `docker isolation unusable` at boot | broker down or `DOCKER_HOST` wrong | `docker compose ps docker-broker`, broker logs |
 | Login answers 429 | rate limit (per IP, or per login ID) | wait; behind a proxy set `CO_WORKSPACE_TRUST_PROXY=true` only if the proxy is really trusted |
 | Sign-in page 401 | `GET /login` is key-exempt by design; a 401 here means a proxy or a modified route table | restore the shipped auth routes |

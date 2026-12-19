@@ -219,8 +219,12 @@ export async function purgeTenantTranscripts(
       clearedMarkers,
     };
   } finally {
-    const next = Math.max(0, (state.chatPending.get(tenantId) ?? 1) - 1);
-    state.chatPending.set(tenantId, next);
+    const pending = state.chatPending.get(tenantId);
+    if (pending !== undefined) {
+      const next = Math.max(0, pending - 1);
+      if (next === 0) state.chatPending.delete(tenantId);
+      else state.chatPending.set(tenantId, next);
+    }
     if (state.chatLocks.get(tenantId) === purgeTail) state.chatLocks.delete(tenantId);
     releaseLock();
   }

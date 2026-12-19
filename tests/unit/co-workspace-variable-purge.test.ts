@@ -346,7 +346,7 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-hermes", exit_cod
       expect(existsSync(target)).toBe(true);
       expect(state.variables.listScrubPending()).toHaveLength(1);
       await turnP;
-      expect(state.chatPending.get(rec.tenantId) ?? 0).toBe(0);
+      expect(state.chatPending.has(rec.tenantId)).toBe(false);
 
       // Queued turn: counter above 0 with NO activeProcs entry.
       const turnId2 = crypto.randomUUID();
@@ -356,7 +356,7 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-hermes", exit_cod
       expect(queued.status).toBe(409);
       expect((await queued.json()).code).toBe("turn_active");
       expect(existsSync(target)).toBe(true);
-      state.chatPending.set(rec.tenantId, 0);
+      state.chatPending.delete(rec.tenantId);
       state.variables.clearScrubPending(rec.tenantId, state.variables.listScrubPending()[0]!.turnId);
       void turnId2;
     } finally {
@@ -502,7 +502,8 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-hermes", exit_cod
       const turnRes = await turnP;
       expect(turnRes.exitCode).toBe(0);
       expect(existsSync(capture)).toBe(true);
-      expect(state.chatPending.get(rec.tenantId) ?? 0).toBe(0);
+      expect(state.chatPending.has(rec.tenantId)).toBe(false);
+      expect(state.chatPending.size).toBe(0);
       expect(state.chatLocks.has(rec.tenantId)).toBe(false);
       // Second purge after success -> not scrub-sealed.
       state.variablesTranscriptPurgeLimiter.reset();
@@ -538,7 +539,8 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-hermes", exit_cod
       expect(state.registry.get(rec.tenantId)!.conversationId).toBe("keep-conv");
       expect(state.variables.listScrubPending()).toHaveLength(1);
       expect(auditRows(state, "variables.transcript_purge")).toEqual([]);
-      expect(state.chatPending.get(rec.tenantId) ?? 0).toBe(0);
+      expect(state.chatPending.has(rec.tenantId)).toBe(false);
+      expect(state.chatPending.size).toBe(0);
       state.audit.record = original;
     } finally {
       closeState(state);
@@ -578,7 +580,8 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-hermes", exit_cod
       expect(failed).toHaveLength(1);
       expect(failed[0]!.detail).toBe(`tenant=${rec.tenantId} deleted=2 reason=injected_failure`);
       expect(auditRows(state, "variables.transcript_purge.done")).toEqual([]);
-      expect(state.chatPending.get(rec.tenantId) ?? 0).toBe(0);
+      expect(state.chatPending.has(rec.tenantId)).toBe(false);
+      expect(state.chatPending.size).toBe(0);
 
       // Retry deletes remaining paths, clears markers, writes done.
       setTranscriptPurgeTestHooks(null);

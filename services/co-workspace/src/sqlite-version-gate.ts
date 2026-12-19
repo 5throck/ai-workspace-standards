@@ -51,13 +51,24 @@ export interface PythonExecResult {
 
 export type PythonExec = (bin: string, args: string[]) => PythonExecResult;
 
+/** Known Hermes image Python venv locations, checked in order when no explicit binary is given. */
+export const HERMES_PYTHON_CANDIDATES = [
+  "/opt/hermes/.venv/bin/python",
+  "/opt/hermes/venv/bin/python",
+] as const;
+
+/** Fallback Python executable when no Hermes image venv path exists. */
+export const DEFAULT_PYTHON_BIN = "python3";
+
 export interface SqliteGateOptions {
   /** Pinned tag or tag@sha256:digest. Default: argv[2], then env.HERMES_TAG. */
   tag?: string;
   /** Environment map for tag resolution (default process.env). */
   env?: Record<string, string | undefined>;
-  /** Python executable (default python3 — the Hermes base image runtime). */
+  /** Explicit Python executable override (skips candidate resolution). */
   pythonBin?: string;
+  /** Injectable existence check for Python candidate resolution (default fs.existsSync). */
+  pythonExists?: (path: string) => boolean;
   /** Injectable process runner for tests. */
   pythonExec?: PythonExec;
   /** Parent directory for the temporary Hermes home (default os.tmpdir()). The gate creates
@@ -71,7 +82,25 @@ export interface SqliteGateResult {
   tag: string;
   bunSqlite: string;
   pythonSqlite: string;
+  /** Resolved Python interpreter path (gate JSON output). */
+  python: string;
   scrub: "ok";
+}
+
+/**
+ * Resolve the Python interpreter used to build the Hermes-like fixture: an explicit
+ * `pythonBin`, then the known Hermes image venv paths when they exist, else `python3`.
+ */
+export function resolvePythonBin(opts: {
+  pythonBin?: string;
+  pythonExists?: (path: string) => boolean;
+} = {}): string {
+  if (opts.pythonBin) return opts.pythonBin;
+  const exists = opts.pythonExists ?? existsSync;
+  for (const candidate of HERMES_PYTHON_CANDIDATES) {
+    if (exists(candidate)) return candidate;
+  }
+  return DEFAULT_PYTHON_BIN;
 }
 
 /** Validate the pinned Hermes base tag. Empty/unset and `latest` are refused. */
@@ -283,7 +312,10 @@ function verifyScrub(home: string, dbPath: string): void {
  * temporary home is always removed. */
 export function runSqliteVersionGate(opts: SqliteGateOptions = {}): SqliteGateResult {
   const tag = resolveGateTag(opts);
-  const pythonBin = opts.pythonBin ?? "python3";
+  const pythonBin = resolvePythonBin({
+    pythonBin: opts.pythonBin,
+    pythonExists: opts.pythonExists,
+  });
   const exec = opts.pythonExec ?? defaultPythonExec;
   const log = opts.log ?? (() => {});
 
@@ -310,8 +342,8 @@ export function runSqliteVersionGate(opts: SqliteGateOptions = {}): SqliteGateRe
 
     verifyScrub(home, dbPath);
 
-    log(`[gate] tag=${tag} bunSqlite=${bunSqlite} pythonSqlite=${pythonSqlite} scrub=ok`);
-    return { tag, bunSqlite, pythonSqlite, scrub: "ok" };
+    log(`[gate] tag=${tag} bunSqlite=${bunSqlite} pythonSqlite=${pythonSqlite} python=${pythonBin} scrub=ok`);
+    return { tag, bunSqlite, pythonSqlite, python: pythonBin, scrub: "ok" };
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

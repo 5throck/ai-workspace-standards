@@ -764,14 +764,16 @@ describe("chatPending bookkeeping and scrub status/health", () => {
       // Both turn requests are counted synchronously at lock chaining, before p2 starts.
       expect(state.chatPending.get(rec.tenantId)).toBe(2);
       await Promise.all([p1, p2]);
-      expect(state.chatPending.get(rec.tenantId) ?? 0).toBe(0);
+      expect(state.chatPending.has(rec.tenantId)).toBe(false);
+      expect(state.chatPending.size).toBe(0);
 
       // Early return: tenant removed from registry before the turn starts.
       const dead = makeTenant(state, "bob");
       state.registry.delete(dead.tenantId);
       const early = await turn(state, dead, "none");
       expect(early.exitCode).toBeNull();
-      expect(state.chatPending.get(dead.tenantId) ?? 0).toBe(0);
+      expect(state.chatPending.has(dead.tenantId)).toBe(false);
+      expect(state.chatPending.size).toBe(0);
 
       // Failed turn (spawn error) still decrements.
       const bad = makeTenant(state, "carol");
@@ -786,7 +788,8 @@ describe("chatPending bookkeeping and scrub status/health", () => {
         const bad2 = makeTenant(gw2.state);
         const res = await turn(gw2.state, bad2, "none").catch(() => null);
         void res;
-        expect(gw2.state.chatPending.get(bad2.tenantId) ?? 0).toBe(0);
+        expect(gw2.state.chatPending.has(bad2.tenantId)).toBe(false);
+        expect(gw2.state.chatPending.size).toBe(0);
       } finally {
         closeState(gw2.state);
       }

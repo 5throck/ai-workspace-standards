@@ -6,10 +6,13 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  DEFAULT_PYTHON_BIN,
   GATE_FTS_NEEDLE,
   GATE_SENTINEL,
+  HERMES_PYTHON_CANDIDATES,
   SqliteGateError,
   resolveGateTag,
+  resolvePythonBin,
   runSqliteGateCli,
   runSqliteVersionGate,
   validatePinnedTag,
@@ -66,6 +69,11 @@ describe("pinned HERMES_TAG static build surface", () => {
     expect(requiredCount).toBe(2); // gateway + broker
   });
 
+  test("gateway image variable is honored by both base and isolation compose", () => {
+    expect(baseCompose).toContain("image: ${CO_WORKSPACE_GATEWAY_IMAGE:-co-workspace-gateway:latest}");
+    expect(isolationCompose).toContain("image: ${CO_WORKSPACE_GATEWAY_IMAGE:-co-workspace-gateway:latest}");
+  });
+
   test(".env.sample has an active required pinned HERMES_TAG placeholder (not latest)", () => {
     expect(envSample).toMatch(/^HERMES_TAG=<pinned-tag-or-tag@sha256:digest>/m);
     expect(envSample).not.toMatch(/^#\s*HERMES_TAG=/m);
@@ -107,6 +115,24 @@ describe("validatePinnedTag / resolveGateTag", () => {
   });
 });
 
+describe("resolvePythonBin", () => {
+  test("explicit pythonBin wins over candidates", () => {
+    expect(
+      resolvePythonBin({
+        pythonBin: "/custom/python",
+        pythonExists: () => true,
+      }),
+    ).toBe("/custom/python");
+  });
+
+  test("prefers existing Hermes venv candidates in order, else falls back to python3", () => {
+    const [first, second] = HERMES_PYTHON_CANDIDATES;
+    expect(resolvePythonBin({ pythonExists: () => false })).toBe(DEFAULT_PYTHON_BIN);
+    expect(resolvePythonBin({ pythonExists: (p) => p === second })).toBe(second);
+    expect(resolvePythonBin({ pythonExists: (p) => p === first || p === second })).toBe(first);
+  });
+});
+
 describe("runSqliteVersionGate", () => {
   const dirs: string[] = [];
   afterEach(() => {
@@ -133,8 +159,11 @@ describe("runSqliteVersionGate", () => {
     expect(result.tag).toBe("v0.21.0@sha256:" + "b".repeat(64));
     expect(result.bunSqlite).toMatch(/^\d+\.\d+/);
     expect(result.pythonSqlite).toMatch(/^\d+\.\d+/);
+    expect(typeof result.python).toBe("string");
+    expect(result.python.length).toBeGreaterThan(0);
     expect(result.scrub).toBe("ok");
     expect(lines.join("\n")).toContain("scrub=ok");
+    expect(lines.join("\n")).toContain(`python=${result.python}`);
     expect(readdirSync(root)).toEqual([]); // temporary home cleaned
   });
 
@@ -154,6 +183,7 @@ describe("runSqliteVersionGate", () => {
     expect(last.tag).toBe("v0.21.0");
     expect(typeof last.bunSqlite).toBe("string");
     expect(typeof last.pythonSqlite).toBe("string");
+    expect(typeof last.python).toBe("string");
     expect(last.scrub).toBe("ok");
   });
 
