@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-20](2026-12-20.md) | docs: preserve co-workspace UI demos and session decisions |
 | [2026-12-20](2026-12-20.md) | fix(co-workspace): address stage 6 review findings |
 | [2026-12-20](2026-12-20.md) | test(tests): workspace sync (93 files) |
 | [2026-12-19](2026-12-19.md) | fix(co-security): template ARTEX starter accepts the real v0.7.1 health shape ({"ok":true}) |
