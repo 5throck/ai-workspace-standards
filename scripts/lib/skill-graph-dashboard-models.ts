@@ -241,6 +241,14 @@ export function sha256Hex(content: string | Buffer): string {
   return createHash("sha256").update(content).digest("hex");
 }
 
+/** Normalize native path separators to POSIX forward slashes. Relative paths
+ * emitted into snapshot models and served source evidence are always
+ * repository-relative POSIX, independent of the host OS (Windows `path.join`
+ * and `path.relative` yield backslashes). Idempotent on POSIX paths. */
+export function toPosixPath(p: string): string {
+  return p.replace(/\\/g, "/");
+}
+
 /** Resolve `relPath` inside `root`, refusing escapes and absolute traversal.
  * Symlink-aware: when the target EXISTS, its REAL path must still live inside
  * the root, so a symlink planted inside the root cannot reach outside (QA
@@ -331,7 +339,7 @@ function recordSource(
     return {
       record: {
         key,
-        relativePath: relPath,
+        relativePath: toPosixPath(relPath),
         status: "excluded",
         revision: null,
         revisionKind: "absent",
@@ -348,7 +356,7 @@ function recordSource(
     return {
       record: {
         key,
-        relativePath: relPath,
+        relativePath: toPosixPath(relPath),
         status: "missing",
         revision: null,
         revisionKind: "absent",
@@ -370,7 +378,7 @@ function recordSource(
   return {
     record: {
       key,
-      relativePath: relPath,
+      relativePath: toPosixPath(relPath),
       status,
       revision: rev,
       revisionKind,
@@ -534,7 +542,7 @@ export function buildSnapshot(config: DashboardConfig, opts: BuildSnapshotOption
   const gaps = deriveGaps(rows.filter((r) => !r.parseError).map((r) => r.date));
   sources.push({
     key: "metrics-snapshots",
-    relativePath: config.metricsRelativeDir,
+    relativePath: toPosixPath(config.metricsRelativeDir),
     status: rows.length === 0 ? "missing" : freshness.status === "fail" ? "stale-carried-forward" : "fresh",
     revision: rows.length ? rows[rows.length - 1]!.date : null,
     contentDigest: metricFileDigests.length ? sha256Hex(metricFileDigests.sort().join("\n")) : null,
@@ -589,7 +597,7 @@ export function buildSnapshot(config: DashboardConfig, opts: BuildSnapshotOption
   }
   sources.push({
     key: "tickets",
-    relativePath: config.ticketsRelativeDir,
+    relativePath: toPosixPath(config.ticketsRelativeDir),
     status: ticketsStatus === "loaded" ? "fresh" : "missing",
     revision: null,
     revisionKind: "absent",
@@ -671,7 +679,7 @@ export function buildSnapshot(config: DashboardConfig, opts: BuildSnapshotOption
   const variants = scopes.filter((s) => s.startsWith("co-"));
   const manifests: Record<string, ManifestRecord> = {};
   for (const variant of variants) {
-    const rel = join(config.templatesRelativeDir, variant, "variant.json");
+    const rel = toPosixPath(join(config.templatesRelativeDir, variant, "variant.json"));
     const src = recordSource(
       config.root,
       `manifest:${variant}`,
@@ -743,7 +751,7 @@ export function buildSnapshot(config: DashboardConfig, opts: BuildSnapshotOption
     }
     sources.push({
       key: "project-projections",
-      relativePath: projectsRoot ?? "(unconfigured)",
+      relativePath: toPosixPath(projectsRoot ?? "(unconfigured)"),
       status: config.projectsDir ? "missing" : "excluded",
       revision: null,
       revisionKind: "absent",
@@ -757,7 +765,7 @@ export function buildSnapshot(config: DashboardConfig, opts: BuildSnapshotOption
   } else {
     const projectsLabel = basename(projectsRoot);
     for (const variant of variants) {
-      const rel = join(projectsLabel, variant, "docs", "skill-graph.json");
+      const rel = toPosixPath(join(projectsLabel, variant, "docs", "skill-graph.json"));
       const abs = join(projectsRoot, variant, "docs", "skill-graph.json");
       const pg = loadSkillGraph(abs);
       if (!pg) {
@@ -807,7 +815,7 @@ export function buildSnapshot(config: DashboardConfig, opts: BuildSnapshotOption
     }
     sources.push({
       key: "project-projections",
-      relativePath: config.projectsDir!,
+      relativePath: toPosixPath(config.projectsDir!),
       status: loadedCount > 0 ? "fresh" : "missing",
       revision: null,
       contentDigest: sha256Hex(projectDigests.sort().join("\n")),

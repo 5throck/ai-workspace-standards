@@ -2,6 +2,7 @@ import { test, expect, describe, beforeEach, afterEach } from "bun:test";
 import { mkdtempSync, mkdirSync, rmSync, existsSync, readFileSync, writeFileSync, readdirSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   enroll,
   loadConsent,
@@ -608,7 +609,13 @@ function stressSpawn(stateDir: string, payload: unknown) {
   return Bun.spawn(["bun", "-e", STRESS_WORKER], {
     stdout: "pipe",
     stderr: "pipe",
-    env: { ...process.env, STATE_DIR: stateDir, PAYLOAD: JSON.stringify(payload), LIB_PATH: join(import.meta.dir, "..", "..", "scripts", "lib", "skill-graph-weekly-ledger.ts") },
+    env: {
+      ...process.env,
+      STATE_DIR: stateDir,
+      PAYLOAD: JSON.stringify(payload),
+      // Dynamic `import()` needs a file:// URL to load an absolute path on Windows.
+      LIB_PATH: pathToFileURL(join(import.meta.dir, "..", "..", "scripts", "lib", "skill-graph-weekly-ledger.ts")).href,
+    },
   });
 }
 async function stressDrain(proc: ReturnType<typeof Bun.spawn>): Promise<{ out: string; err: string; code: number }> {
@@ -998,7 +1005,12 @@ describe("audited repair (QA round 5 item 4)", () => {
     }
   });
 
-  test("repair holds the lock for the whole sequence: a concurrent writer cannot interleave or lose a line", async () => {
+  // The deterministic pause below relies on a POSIX FIFO (mkfifo/cat) to hold
+  // repair inside its locked section; Windows has no FIFO fixture, so this
+  // probe would not block and the writer-interleaving assertion would fail
+  // spuriously. Skip only this FIFO-based test on Windows; the lock/repair
+  // contract is covered cross-platform by the adjacent tests.
+  test.skipIf(process.platform === "win32")("repair holds the lock for the whole sequence: a concurrent writer cannot interleave or lose a line", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sgd-repair-concurrent-"));
     const now = new Date("2026-12-19T00:00:00Z");
     const stamp = now.toISOString().replace(/[:.]/g, "-");
@@ -1014,7 +1026,7 @@ describe("audited repair (QA round 5 item 4)", () => {
       // inside its locked section, exposing any check-then-act window.
       const mk = Bun.spawnSync(["mkfifo", backupFifo]);
       expect(mk.exitCode).toBe(0);
-      const libPath = join(import.meta.dir, "..", "..", "scripts", "lib", "skill-graph-weekly-ledger.ts");
+      const libPath = pathToFileURL(join(import.meta.dir, "..", "..", "scripts", "lib", "skill-graph-weekly-ledger.ts")).href;
       const repairProc = Bun.spawn(["bun", "-e", `const { repairLedger } = await import(process.env.LIB_PATH); const r = repairLedger(process.env.STATE_DIR, { now: new Date("2026-12-19T00:00:00Z") }); console.log(JSON.stringify(r));`], {
         stdout: "pipe",
         stderr: "pipe",

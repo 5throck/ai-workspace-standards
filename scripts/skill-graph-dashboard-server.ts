@@ -53,6 +53,7 @@ import {
   type ChangesLevel,
   scopeOf,
   resolveInsideRoot,
+  toPosixPath,
 } from "./lib/skill-graph-dashboard-models.ts";
 import {
   centralityAnalysis,
@@ -944,7 +945,10 @@ function serverMain(cli: Cli): number {
               const hit = resolveInsideRoot(root, rel);
               if (hit && existsSync(hit)) {
                 abs = hit;
-                realRel = relative(realpathSync(resolve(root)), hit);
+                // `path.relative` yields native separators (backslashes on
+                // Windows); the scan/credential/extension checks split on "/",
+                // so normalize the real path to POSIX before classifying it.
+                realRel = toPosixPath(relative(realpathSync(resolve(root)), hit));
                 break;
               }
             }

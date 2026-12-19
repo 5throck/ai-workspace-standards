@@ -21,6 +21,7 @@ import {
   resolveInsideAllowedRoots,
   compareSemver,
   semverSatisfies,
+  toPosixPath,
   type DashboardSnapshot,
 } from "../../scripts/lib/skill-graph-dashboard-models.ts";
 
@@ -164,6 +165,22 @@ describe("buildSnapshot", () => {
     expect(s2.builtAt).not.toBe(s.builtAt);
   });
 
+  test("emits repository-relative paths with POSIX forward slashes on every platform", () => {
+    const s = snap();
+    const relPaths = [
+      ...s.sources.map((x) => x.relativePath),
+      ...Object.values(s.manifests).map((m) => m.relativePath),
+      ...Object.values(s.projects)
+        .map((p) => p.graphRelativePath)
+        .filter((p): p is string => p !== null),
+      ...s.relations.map((r) => r.evidence.relativePath),
+    ];
+    for (const p of relPaths) expect(p).not.toContain("\\");
+    expect(s.sources.find((x) => x.key === "root-graph")!.relativePath).toBe("docs/skill-graph.json");
+    expect(s.manifests["co-architect"]!.relativePath).toBe("templates/co-architect/variant.json");
+    expect(s.projects["co-design"]!.graphRelativePath).toBe("proj/co-design/docs/skill-graph.json");
+  });
+
   test("dedupes edges and keeps typed directional adjacency", () => {
     const s = snap();
     // one duplicate (from,to,type) pair dropped
@@ -219,7 +236,20 @@ describe("resolveInsideRoot", () => {
     expect(resolveInsideRoot(root, "../../etc/passwd")).toBe(null);
     expect(resolveInsideRoot(root, "/etc/passwd")).toBe(null);
     expect(resolveInsideRoot(root, "")).toBe(null);
-    expect(resolveInsideRoot(root, "docs\\..\\..\\x")).not.toBe(null); // backslash is a legal filename char on posix
+    if (process.platform === "win32") {
+      // On Windows backslash is a path separator, so this escapes the root.
+      expect(resolveInsideRoot(root, "docs\\..\\..\\x")).toBe(null);
+    } else {
+      expect(resolveInsideRoot(root, "docs\\..\\..\\x")).not.toBe(null); // backslash is a legal filename char on posix
+    }
+  });
+});
+
+describe("toPosixPath", () => {
+  test("normalizes native Windows separators to forward slashes", () => {
+    expect(toPosixPath("docs\\skill-graph.json")).toBe("docs/skill-graph.json");
+    expect(toPosixPath("templates\\co-design\\variant.json")).toBe("templates/co-design/variant.json");
+    expect(toPosixPath("docs/skill-graph.json")).toBe("docs/skill-graph.json");
   });
 });
 
