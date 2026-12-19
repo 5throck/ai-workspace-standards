@@ -12,54 +12,147 @@
   "updated_at": "2026-12-19",
   "legal_domains": {
     "labor_law": {
-      "status": "open",
-      "owner": "pm"
+      "status": "not_applicable",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "rationale": "Template design is advisory agent/prompt assets only; no workplace monitoring, worker evaluation, or automated employment decision logic is implemented at template scope."
     },
     "privacy": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "AGENTS.md"
+        },
+        {
+          "type": "path",
+          "value": "PROMOTION_CHECKLIST.md"
+        },
+        {
+          "type": "path",
+          "value": "docs/co-security.context.md"
+        }
+      ],
+      "rationale": "Design-level privacy screen: template ships prompt/skill/config assets with no deployed personal-data store or transfer pipeline; adopting projects complete data mapping, minimization, de-identification, and retention review."
     },
     "ai_basic_act": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "AGENTS.md"
+        },
+        {
+          "type": "path",
+          "value": "PROMOTION_CHECKLIST.md"
+        },
+        {
+          "type": "path",
+          "value": "docs/co-security.context.md"
+        }
+      ],
+      "rationale": "AI-capable template; R13 promotion gate and human-oversight instructions record design-level transparency/oversight; high-impact deployments escalate to project-level legal review."
     },
     "ip_unfair_competition": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "AGENTS.md"
+        },
+        {
+          "type": "path",
+          "value": "PROMOTION_CHECKLIST.md"
+        }
+      ],
+      "rationale": "Template distributes repository-licensed prompt/agent/skill assets only; no model training or scraping pipeline runs at template scope; projects verify third-party input/output rights."
     },
     "network_financial": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": ".claude/settings.json"
+        },
+        {
+          "type": "path",
+          "value": "AGENTS.md"
+        }
+      ],
+      "rationale": "No financial-sector decisioning or regulated payment flow is defined at template scope; external model/network access follows default platform settings and secret boundaries; deployment security review belongs to the project."
     },
     "fair_trade_labeling": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "AGENTS.md"
+        },
+        {
+          "type": "path",
+          "value": "PROMOTION_CHECKLIST.md"
+        }
+      ],
+      "rationale": "No algorithmic pricing/ranking/ad-auction logic is executed by the template design itself; adopting projects must review disclosure/labeling and advertising accuracy for generated public content."
     },
     "industry_specific": {
-      "status": "open",
-      "owner": "pm"
+      "status": "not_applicable",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "rationale": "No sector-specific regulatory approval or industry regime attaches to the template design itself (generic advisory workflow); adopting project scope determines applicable industry obligations."
     }
   },
   "it_audit_controls": {
     "data_governance": {
-      "status": "open",
-      "owner": "pm"
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "rationale": "Template ships no runtime data store or processing pipeline; the adopting project must document data lineage/provenance, preprocessing history, bias assessment/mitigation, de-identification, and retention/deletion."
     },
     "audit_logging_traceability": {
-      "status": "open",
-      "owner": "pm"
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "rationale": "Runtime prompt/input, model version/config, inference/output, and agent/tool action logging is deployed at project scope; the adopting project must define tamper-evident retention and log review."
     },
     "access_control_hitl": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": ".claude/settings.json"
+        },
+        {
+          "type": "path",
+          "value": "AGENTS.md"
+        }
+      ],
+      "rationale": "Default platform permissions/settings and agent role boundaries provide design-level least-privilege and human-review hooks; project deployment manages API-key rotation and critical-action approval records."
     },
     "model_reliability_validation": {
-      "status": "open",
-      "owner": "pm"
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "rationale": "The adopting project must maintain hallucination controls/grounding, evaluation tests, drift monitoring, adversarial/red-team defense, AI impact assessment, and a risk-management plan; the template promotion gate records design-level review."
     }
   },
   "legal_review": {
     "required": false
   },
-  "notes": "Initial baseline skeleton; legal/IT-audit review pending (status open)."
+  "notes": "Design-level template assessment completed 2026-12-19 for co-security (Security review and engineering workflow variant for Red Team operations, threat...). This record is a governance screen, not legal advice; high-impact project deployments require jurisdiction-specific human/counsel review. Runtime/data controls are delegated to project scope."
 }

@@ -12,54 +12,184 @@
   "updated_at": "2026-12-19",
   "legal_domains": {
     "labor_law": {
-      "status": "open",
-      "owner": "pm"
+      "status": "not_applicable",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "rationale": "Workspace governance tooling is development automation; it does not perform workplace monitoring, worker tracking, or automated employment evaluation."
     },
     "privacy": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "docs/adr/0110-no-security-sensitive-tickets.md"
+        },
+        {
+          "type": "path",
+          "value": "docs/adr/0112-security-sensitive-work-off-repository.md"
+        },
+        {
+          "type": "path",
+          "value": "docs/standards/ai-governance-and-audit-standard.md"
+        }
+      ],
+      "rationale": "Security-sensitive work and private reporting boundaries are documented; workspace does not operate a customer production personal-data store."
     },
     "ai_basic_act": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "docs/standards/ai-governance-and-audit-standard.md"
+        },
+        {
+          "type": "path",
+          "value": "docs/standards/ai-governance/jurisdictions/KR.md"
+        },
+        {
+          "type": "path",
+          "value": "docs/constitution/08-coding-guidelines.md"
+        }
+      ],
+      "rationale": "AI-assisted workspace design screens high-impact use through design gates, human approval, and the AI governance standard; this is an engineering screen, not legal advice."
     },
     "ip_unfair_competition": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "CONSTITUTION.md"
+        },
+        {
+          "type": "path",
+          "value": "docs/standards/ai-governance-and-audit-standard.md"
+        }
+      ],
+      "rationale": "Workspace governance covers source attribution and licensed-asset handling; no model training or scraping pipeline runs in the workspace."
     },
     "network_financial": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": ".github/workflows/weekly-health-check.yml"
+        },
+        {
+          "type": "path",
+          "value": ".claude/settings.json"
+        },
+        {
+          "type": "path",
+          "value": ".gemini/settings.json"
+        }
+      ],
+      "rationale": "No financial-sector decisioning or regulated payment flow is operated; network/secret/prompt-integrity gates are documented in workspace automation."
     },
     "fair_trade_labeling": {
-      "status": "open",
-      "owner": "pm"
+      "status": "not_applicable",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "rationale": "Workspace does not sell AI-generated content or operate pricing, ranking, or advertising; adopting projects handle public-content labeling and advertising accuracy."
     },
     "industry_specific": {
-      "status": "open",
-      "owner": "pm"
+      "status": "not_applicable",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "rationale": "No industry-specific regulatory regime applies to the generic workspace governance machinery; industry and sector obligations are assessed at template and project scope."
     }
   },
   "it_audit_controls": {
     "data_governance": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "docs/standards/ai-governance-and-audit-standard.md"
+        },
+        {
+          "type": "path",
+          "value": "docs/constitution/02-memory-system.md"
+        },
+        {
+          "type": "path",
+          "value": "docs/designs/2026-12-19-ai-governance-and-audit-design.md"
+        }
+      ],
+      "rationale": "Governance artifacts, memory, and tickets have documented storage/retention rules; AI governance assessment and schema define data-review expectations."
     },
     "audit_logging_traceability": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "scripts/run-manifest.ts"
+        },
+        {
+          "type": "path",
+          "value": "docs/constitution/09-operations-workflow.md"
+        },
+        {
+          "type": "path",
+          "value": "scripts/ai-governance-audit.ts"
+        }
+      ],
+      "rationale": "Run manifests, ledgers, prompt-integrity checks, and periodic audits provide traceability for automation and LLM actions."
     },
     "access_control_hitl": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": ".claude/settings.json"
+        },
+        {
+          "type": "path",
+          "value": ".gemini/settings.json"
+        },
+        {
+          "type": "path",
+          "value": "docs/governance/agents/pm-gateway-workflow.md"
+        }
+      ],
+      "rationale": "Platform settings, PM gateway, permission gates, and human merge approvals enforce least privilege and human-in-the-loop control."
     },
     "model_reliability_validation": {
-      "status": "open",
-      "owner": "pm"
+      "status": "reviewed",
+      "owner": "pm",
+      "reviewed_at": "2026-12-19",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "scripts/validate-variant-readiness.ts"
+        },
+        {
+          "type": "path",
+          "value": "scripts/verify-prompt-integrity.ts"
+        },
+        {
+          "type": "path",
+          "value": "scripts/ai-governance-audit.ts"
+        }
+      ],
+      "rationale": "Model/prompt ladders, prompt-integrity verification, readiness gates, and periodic AI governance audits provide design-level validation and monitoring; runtime evals/red-team remain project scope."
     }
   },
   "legal_review": {
     "required": false
   },
-  "notes": "Initial baseline skeleton; legal/IT-audit review pending (status open)."
+  "notes": "Design-level workspace assessment completed 2026-12-19 under docs/standards/ai-governance-and-audit-standard.md. This record is a governance screen, not legal advice; high-impact project deployments require human/counsel review. Fleet projects remain pending their template upgrade wave."
 }

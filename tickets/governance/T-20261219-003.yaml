@@ -14,13 +14,37 @@ description: >-
   record human legal review by opaque reference where high-risk triggers apply,
   and confirm the Phase 2 --mode enforce flip with an owner decision record. Do
   not claim legal conclusions without counsel review.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-19T16:57:49.652+09:00'
 history:
   - at: '2026-12-19T16:57:49.652+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-19T17:59:04.287+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-19T17:59:04.318+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-19T17:59:04.353+09:00'
+    from: running
+    to: review
+  - at: '2026-12-19T17:59:04.388+09:00'
+    from: review
+    to: done
+result: >-
+  Workspace and 16 template assessments backfilled at design level (0 open
+  rows); Phase 2 enforce activated by DEC-20261219-01 across hosted workflow,
+  §9.1 procedure, and Orca runner v14. Fleet project upgrade/assessment residual
+  accepted and tracked by T-20261219-004.
 error: null
 fingerprint: sha256:6bcfb25f786591d3091936d6038c8a3c1e495f5279fbc971b08578aa64fb4f5d
+evidence:
+  - >-
+    bun scripts/ai-governance-audit.ts --scope workspace,templates --mode
+    enforce --as-of 2026-12-19 → 17 pass, 0 warn, 0 fail, exit 0
+  - >-
+    bun scripts/ai-governance-audit.ts --scope all --mode baseline --as-of
+    2026-12-19 → regenerated report shows workspace/templates resolved and 16
+    fleet upgrade-pending warnings

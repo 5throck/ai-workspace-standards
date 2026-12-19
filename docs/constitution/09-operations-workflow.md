@@ -39,10 +39,11 @@ bun scripts/archive-memory.ts --dry-run
 # visible here — the sweep runs with the operator's git credentials)
 for d in Projects/*/; do bun scripts/external-deps.ts check-updates --project "$d"; done
 
-# AI governance & IT audit periodic audit (baseline Phase 1: workspace/templates hosted +
-# local fleet; gaps are WARN under baseline, structural errors FAIL; Phase 2 enforce is an
-# explicit owner decision recorded in a decision record/ADR addendum)
-bun scripts/ai-governance-audit.ts --scope all --mode baseline --report docs/reports/$(date +%Y-%m-%d)-ai-governance-audit.md
+# AI governance & IT audit periodic audit (Phase 2 enforce per DEC-20261219-01:
+# workspace/templates hosted + local fleet; structural/coverage gaps FAIL and are filed
+# as tickets; exit 1 is the enforce-finding channel while fleet upgrades are pending and
+# must not block unrelated per-project syncs)
+bun scripts/ai-governance-audit.ts --scope all --mode enforce --report docs/reports/$(date +%Y-%m-%d)-ai-governance-audit.md || true
 ```
 
 **Checklist**:
@@ -52,7 +53,7 @@ bun scripts/ai-governance-audit.ts --scope all --mode baseline --report docs/rep
 - [ ] Deprecated items list is current
 - [ ] No design docs missing from `docs/specs/registry.json` (or run `bun scripts/spec-backfill.ts` to close the gap)
 - [ ] No ready governance-backlog tickets ignored — action them or explicitly defer (update `not_before`)
-- [ ] AI governance periodic audit reviewed — workspace/templates gaps tracked, fleet assessment gaps filed (baseline Phase 1; never promote a beta→stable template without R13 PASS)
+- [ ] AI governance periodic audit reviewed — enforce findings filed as tickets (Phase 2 active per DEC-20261219-01; never promote a beta→stable template without R13 PASS)
 - [ ] Ticket archive dry-run reviewed — past-dwell done tickets applied (`bun scripts/ticket.ts archive --apply`) or consciously deferred
 - [ ] Memory archive dry-run reviewed — apply deliberately (`bun scripts/archive-memory.ts`) when eligible logs are reported; never as a side effect of an unrelated sync
 
