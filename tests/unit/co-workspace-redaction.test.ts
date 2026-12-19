@@ -516,7 +516,7 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-persist", exit_co
       expect(rows[0]!.finalText).toContain("[redacted:TOKEN]");
       expect(rows[0]!.finalText).not.toContain(SENTINEL);
     } finally {
-      for (const store of [state.registry, state.turns, state.users, state.audit]) {
+      for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
         try {
           store.close();
         } catch {
@@ -620,7 +620,7 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-sse", exit_code: 
       expect(joined).not.toContain(SENTINEL.slice(10));
       expect(body).not.toContain(SENTINEL);
     } finally {
-      for (const store of [state.registry, state.turns, state.users, state.audit]) {
+      for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
         try {
           store.close();
         } catch {
@@ -647,7 +647,7 @@ describe("tenant-loop evaluateTenantUpgrade redacts result tails and snapshot de
     });
     const state: GatewayState = createState(cfg);
     const closeState = () => {
-      for (const store of [state.registry, state.turns, state.users, state.audit]) {
+      for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
         try {
           store.close();
         } catch {

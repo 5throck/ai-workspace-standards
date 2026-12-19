@@ -10,6 +10,7 @@
 
 import { lstatSync as fsLstatSync, realpathSync as fsRealpathSync } from "node:fs";
 import { resolve as pathResolve } from "node:path";
+import { validateEnvName } from "./env-names";
 
 // ---------------------------------------------------------------------------------------------
 // Config
@@ -401,6 +402,20 @@ export function tenantPartOfName(name: string): string {
  * Validates a /containers/create body (design B.2 b+c) for container `name` (the `name` query
  * value). Returns a canonical body rebuilt ONLY from validated values.
  */
+/** Parity-checked admission predicate for store-supplied env names (stage 4 injection/broker
+ * will call this; stage 3 keeps the broker's fixed allowlist unchanged while sharing the same
+ * name rules so the write, injection and broker paths can never disagree). */
+export function validateBrokerVariableEnvName(name: string): ReturnType<typeof validateEnvName> {
+  return validateEnvName(name);
+}
+
+/** Alias used by parity tests and stage-4 brokers. */
+export function isAllowedBrokerStoreEnvName(name: string): boolean {
+  return validateEnvName(name).ok;
+}
+
+/** Validates a /containers/create body (design B.2 b+c) for container `name` (the `name` query
+ * value). Returns a canonical body rebuilt ONLY from validated values. */
 export function validateCreate(bodyText: string, cfg: PolicyConfig, name: string): CreateResult {
   try {
     if (!NAME_RE.test(name)) rej("container name not allowed");

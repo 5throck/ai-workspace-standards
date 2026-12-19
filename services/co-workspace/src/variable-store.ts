@@ -1,0 +1,1776 @@
+/**
+ * Encrypted environment-variable store (design 2026-12-19 co-workspace environment variables
+ * §2, §4, §5, §7). Owns a WAL connection to `<dataDir>/tenants/registry.db` (migration v6
+ * tables) and exposes a clean service API for the HTTP route layer.
+ *
+ * Security invariants:
+ *   - secret values are never returned by any list/status/import/export helper or error;
+ *   - every row's associated data binds install id, row id, scope, name, kind and version;
+ *   - delete / purge / kind change runs `PRAGMA secure_delete = ON`, checkpoint(TRUNCATE) and
+ *     VACUUM with bounded retries;
+ *   - audit details carry names, versions, counts and reason codes only.
+ */
+
+import { Database } from "bun:sqlite";
+import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import type { AuditLog } from "./hardening";
+import { HttpError } from "./http";
+import { validateEnvName } from "./env-names";
+import { classifyVariable, type VariableClassification } from "./variable-classify";
+import {
+  decryptHistoryValue,
+  decryptValue,
+  encryptHistoryValue,
+  encryptValue,
+  kcvMatches,
+  computeKcv,
+  deriveSubkeys,
+  valueSizeBucket,
+  VariableCryptoError,
+  type EncryptedValue,
+  type ValueSizeBucket,
+} from "./variable-crypto";
+import { formatEnvExport, parseEnvFile, type ExportVariableInput, type ParsedEnvEntry } from "./variable-import";
+import { parseKeyring, type ParsedKeyring } from "./variable-ring";
+import { REGISTRY_MIGRATION_STEPS, runMigrations } from "./migrations";
+
+export type VariableScope = "platform" | "team" | "personal";
+export type VariableKind = "plain" | "secret";
+export const CALLER_KINDS = ["session", "admin", "bearer", "attach", "none"] as const;
+export type CallerKind = (typeof CALLER_KINDS)[number];
+export type InjectableCallerKind = Exclude<CallerKind, "none">;
+
+export const DEFAULT_INJECT_FOR: Record<VariableKind, InjectableCallerKind[]> = {
+  plain: ["session", "bearer", "attach"],
+  secret: ["session", "bearer"],
+};
+
+export const MAX_VALUE_BYTES = 4096;
+export const MAX_DESCRIPTION_CHARS = 200;
+export const MAX_ROWS_PER_SCOPE = 100;
+export const MAX_HISTORY_VERSIONS = 10;
+
+export type SealedReason = "missing_version" | "auth_failed";
+
+export class VariableSealedError extends HttpError {
+  readonly sealedReason: SealedReason;
+  constructor(reason: SealedReason) {
+    super(503, "variable is sealed", "variables_sealed");
+    this.name = "VariableSealedError";
+    this.sealedReason = reason;
+  }
+}
+
+export interface StoredVariableRow {
+  id: string;
+  scope: VariableScope;
+  scopeId: string;
+  name: string;
+  kind: VariableKind;
+  ciphertext: Buffer;
+  nonce: Buffer;
+  wrappedDek: Buffer;
+  wrapNonce: Buffer;
+  kekVersion: number;
+  valueBytes: number;
+  injectFor: InjectableCallerKind[];
+  description: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string | null;
+  lastInjectedAt: string | null;
+}
+
+export interface VariableMetadata {
+  id: string;
+  scope: VariableScope;
+  scopeId: string;
+  name: string;
+  kind: VariableKind;
+  injectFor: InjectableCallerKind[];
+  description: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string | null;
+  lastInjectedAt: string | null;
+  /** Only secrets expose a bucket; exact value_bytes stays server-side. */
+  sizeBucket?: ValueSizeBucket;
+}
+
+export interface VariableListEntry extends VariableMetadata {
+  /** Present only for plain rows when revealPlain was requested and decryption succeeded. */
+  value?: string;
+  sealed?: boolean;
+  sealedReason?: SealedReason;
+}
+
+export interface EffectiveVariable extends VariableListEntry {
+  source: VariableScope;
+  /** Earlier layers shadowed by this row (metadata only). */
+  overrides: Array<{ id: string; scope: VariableScope; scopeId: string; version: number }>;
+}
+
+export interface DecryptResult {
+  ok: boolean;
+  value?: string;
+  reason?: SealedReason;
+}
+
+export interface WriteVariableInput {
+  scope: VariableScope;
+  scopeId: string;
+  name: string;
+  value?: string;
+  kind?: VariableKind;
+  expectedVersion?: number;
+  description?: string | null;
+  injectFor?: string[];
+  actor?: string;
+  /** Route override; otherwise store checks the tenants table for an attached tenant. */
+  isAttachTenant?: boolean;
+}
+
+export interface WriteVariableResult {
+  id: string;
+  scope: VariableScope;
+  scopeId: string;
+  name: string;
+  kind: VariableKind;
+  version: number;
+  injectFor: InjectableCallerKind[];
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+  valueBytes: number;
+  sizeBucket?: ValueSizeBucket;
+  classification: VariableClassification;
+  classificationOverridden: boolean;
+  warnings: string[];
+  shortSecretWarning?: string;
+  warning?: string;
+  action: "variable.create" | "variable.replace" | "variable.kind.change";
+}
+
+export interface DeleteVariableInput {
+  scope: VariableScope;
+  scopeId: string;
+  name: string;
+  expectedVersion?: number;
+  version?: number;
+  actor?: string;
+}
+
+export interface ImportVariablesInput {
+  scope: VariableScope;
+  scopeId: string;
+  text: string;
+  dryRun?: boolean;
+  expectedVersions?: Record<string, number> | Array<{ name: string; expectedVersion: number }>;
+  actor?: string;
+  isAttachTenant?: boolean;
+}
+
+export interface ImportItem {
+  name: string;
+  line: number;
+  /** Existing row version, or 0 when the row is new. */
+  version: number;
+  /** Value to send back on confirm. */
+  expectedVersion: number;
+}
+
+export interface ImportRejectedItem {
+  name?: string;
+  line?: number;
+  reason: string;
+  lines?: number[];
+  firstLine?: number;
+}
+
+export interface ImportVariablesResult {
+  ok: boolean;
+  dryRun: boolean;
+  applied: boolean;
+  counts: {
+    total: number;
+    added: number;
+    changed: number;
+    unchanged: number;
+    replace: number;
+    rejected: number;
+  };
+  added: ImportItem[];
+  changed: ImportItem[];
+  unchanged: ImportItem[];
+  replace: ImportItem[];
+  rejected: ImportRejectedItem[];
+  errors: Array<{ line?: number; name?: string; reason: string; firstLine?: number; lines?: number[] }>;
+}
+
+export interface VariableStatusResult {
+  sealed: {
+    missing_version: Record<string, number>;
+    auth_failed: Record<string, number>;
+  };
+  /** Flat aliases for callers that read counts directly from the status result. */
+  missing_version: Record<string, number>;
+  auth_failed: Record<string, number>;
+  scrubSealedTeams: Array<{
+    tenantId: string;
+    runtime: string;
+    sealedAt: string;
+    tenant_id: string;
+    sealed_at: string;
+  }>;
+  processExposedVersions: number[];
+  installMismatch: boolean;
+}
+
+export interface VariableListOptions {
+  revealPlain?: boolean;
+  actor?: string;
+}
+
+export interface EffectiveListOptions extends VariableListOptions {
+  /** When set, include and resolve the personal layer for this principal. */
+  principal?: string;
+  /** When set, skip effective rows whose inject_for does not include this caller kind. */
+  callerKind?: CallerKind;
+  /** Default true when principal is set. */
+  includePersonal?: boolean;
+}
+
+export interface VariableBootInit {
+  audit?: AuditLog;
+  ring?: ParsedKeyring | null;
+  ringError?: string | null;
+  ringSource?: "file" | "env" | null;
+  variablesMode?: "off" | "store" | "inject";
+  isolation?: "process" | "docker";
+  processAck?: boolean;
+}
+
+export interface VariableBootResult {
+  ringLoaded: boolean;
+  ringError?: string;
+  activeVersion: number | null;
+  installId: string | null;
+  installMismatch: boolean;
+  failedVersions: number[];
+  activeKcvMismatch: boolean;
+  exposedVersions: number[];
+  processAckRecorded: boolean;
+}
+
+export interface VariableStoreInit extends VariableBootInit {
+  dataDir: string;
+  audit?: AuditLog;
+}
+
+interface DbVariableRow {
+  id: string;
+  scope: VariableScope;
+  scope_id: string;
+  name: string;
+  kind: VariableKind;
+  ciphertext: Uint8Array;
+  nonce: Uint8Array;
+  wrapped_dek: Uint8Array;
+  wrap_nonce: Uint8Array;
+  kek_version: number;
+  value_bytes: number;
+  inject_for: string;
+  description: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  updated_by: string | null;
+  last_injected_at: string | null;
+}
+
+class WriteRefused extends Error {
+  constructor(
+    readonly reason: string,
+    readonly status: number,
+    message: string,
+    readonly code: string,
+  ) {
+    super(message);
+    this.name = "WriteRefused";
+  }
+}
+
+interface PreparedWrite {
+  scope: VariableScope;
+  scopeId: string;
+  name: string;
+  existing: StoredVariableRow | null;
+  id: string;
+  kind: VariableKind;
+  value: string;
+  injectFor: InjectableCallerKind[];
+  description: string | null;
+  version: number;
+  classification: VariableClassification;
+  classificationOverridden: boolean;
+  warnings: string[];
+  shortSecretWarning?: string;
+  actor: string;
+}
+
+interface AppliedWrite {
+  result: WriteVariableResult;
+  existing: StoredVariableRow | null;
+  changedForCheckpoint: boolean;
+}
+
+const CHECKPOINT_RETRIES = 3;
+const CHECKPOINT_RETRY_MS = 25;
+const BUSY_TIMEOUT_MS = 500;
+
+function sleepSync(ms: number): void {
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  } catch {
+    /* best effort */
+  }
+}
+
+function normalizeInjectFor(raw: string): InjectableCallerKind[] {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((v): v is InjectableCallerKind =>
+      v === "session" || v === "admin" || v === "bearer" || v === "attach",
+    );
+  } catch {
+    return [];
+  }
+}
+
+function rowToStored(row: DbVariableRow): StoredVariableRow {
+  return {
+    id: row.id,
+    scope: row.scope,
+    scopeId: row.scope_id,
+    name: row.name,
+    kind: row.kind,
+    ciphertext: Buffer.from(row.ciphertext),
+    nonce: Buffer.from(row.nonce),
+    wrappedDek: Buffer.from(row.wrapped_dek),
+    wrapNonce: Buffer.from(row.wrap_nonce),
+    kekVersion: Number(row.kek_version),
+    valueBytes: Number(row.value_bytes),
+    injectFor: normalizeInjectFor(row.inject_for),
+    description: row.description ?? null,
+    version: Number(row.version),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    updatedBy: row.updated_by ?? null,
+    lastInjectedAt: row.last_injected_at ?? null,
+  };
+}
+
+export function toVariableMetadata(row: StoredVariableRow): VariableMetadata {
+  return {
+    id: row.id,
+    scope: row.scope,
+    scopeId: row.scopeId,
+    name: row.name,
+    kind: row.kind,
+    injectFor: [...row.injectFor],
+    description: row.description,
+    version: row.version,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    updatedBy: row.updatedBy,
+    lastInjectedAt: row.lastInjectedAt,
+    ...(row.kind === "secret" ? { sizeBucket: valueSizeBucket(row.valueBytes) } : {}),
+  };
+}
+
+function expectString(value: unknown, label: string): string {
+  if (typeof value !== "string") throw new HttpError(400, `${label} must be a string`);
+  return value;
+}
+
+export class VariableStore {
+  readonly db: Database;
+  readonly registryPath: string;
+  private audit?: AuditLog;
+  private ring: ParsedKeyring | null = null;
+  private ringError: string | null = null;
+  private activeVersion: number | null = null;
+  private installMismatch = false;
+  private failedVersions = new Set<number>();
+  private activeKcvMismatch = false;
+  private exposedVersions: number[] = [];
+  private variablesMode: "off" | "store" | "inject" = "off";
+  private isolation: "process" | "docker" = "process";
+  private processAck = false;
+  private checkpointPending = false;
+  private bootResult: VariableBootResult = {
+    ringLoaded: false,
+    activeVersion: null,
+    installId: null,
+    installMismatch: false,
+    failedVersions: [],
+    activeKcvMismatch: false,
+    exposedVersions: [],
+    processAckRecorded: false,
+  };
+
+  constructor(init: VariableStoreInit) {
+    const dir = join(init.dataDir, "tenants");
+    mkdirSync(dir, { recursive: true });
+    this.registryPath = join(dir, "registry.db");
+    this.db = new Database(this.registryPath);
+    this.db.exec("PRAGMA journal_mode = WAL;");
+    this.db.exec("PRAGMA secure_delete = ON;");
+    this.db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS};`);
+    this.db.exec("PRAGMA foreign_keys = ON;");
+    this.audit = init.audit;
+    this.ensureSchema();
+    this.db
+      .query("INSERT OR IGNORE INTO variable_meta (id, install_id, process_exposed_versions) VALUES (1, NULL, '[]')")
+      .run();
+    this.initializeBoot(init);
+  }
+
+  /** Standalone use: create the minimal registry base table and run registry migrations. */
+  private ensureSchema(): void {
+    this.db.exec(`CREATE TABLE IF NOT EXISTS tenants (
+      tenant_id TEXT PRIMARY KEY,
+      variant TEXT NOT NULL,
+      status TEXT NOT NULL,
+      name TEXT,
+      owner_principal TEXT,
+      key TEXT,
+      created_at TEXT NOT NULL,
+      data TEXT NOT NULL
+    );`);
+    runMigrations(this.db, REGISTRY_MIGRATION_STEPS);
+  }
+
+  private getMeta(): { install_id: string | null; process_exposed_versions: string } {
+    return this.db
+      .query("SELECT install_id, process_exposed_versions FROM variable_meta WHERE id = 1")
+      .get() as { install_id: string | null; process_exposed_versions: string };
+  }
+
+  private parseExposed(raw: string): number[] {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (!Array.isArray(parsed)) return [];
+      return [...new Set(parsed.filter((v): v is number => typeof v === "number" && Number.isInteger(v) && v > 0))].sort(
+        (a, b) => a - b,
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  private initializeBoot(init: VariableBootInit): void {
+    this.variablesMode = init.variablesMode ?? "off";
+    this.isolation = init.isolation ?? "process";
+    this.processAck = init.processAck === true;
+    this.ringError = init.ringError ?? null;
+    if (init.ring) {
+      this.ring = init.ring;
+      this.activeVersion = init.ring.activeVersion;
+      const installB64 = init.ring.installId.toString("base64");
+      const meta = this.getMeta();
+      if (meta.install_id === null || meta.install_id === undefined) {
+        this.db.query("UPDATE variable_meta SET install_id = ? WHERE id = 1").run(installB64);
+      } else if (meta.install_id !== installB64) {
+        this.installMismatch = true;
+      }
+      if (!this.installMismatch) {
+        const versions = [...init.ring.keys.keys()].sort((a, b) => a - b);
+        for (const version of versions) {
+          const kek = init.ring.keys.get(version)!;
+          const kcv = computeKcv(deriveSubkeys(kek, init.ring.installId).kcvKey, init.ring.installId);
+          const stored = this.db.query("SELECT kcv FROM variable_keys WHERE kek_version = ?").get(version) as
+            | { kcv: Uint8Array }
+            | null;
+          if (!stored) {
+            this.db.query("INSERT INTO variable_keys (kek_version, kcv) VALUES (?, ?)").run(version, kcv);
+          } else if (!kcvMatches(Buffer.from(stored.kcv), kcv)) {
+            this.failedVersions.add(version);
+            if (version === init.ring.activeVersion) this.activeKcvMismatch = true;
+          }
+        }
+      }
+      this.exposedVersions = this.parseExposed(this.getMeta().process_exposed_versions);
+
+      if (
+        this.isolation === "process" &&
+        this.processAck &&
+        !this.installMismatch &&
+        !this.activeKcvMismatch &&
+        this.secretRowCount() === 0
+      ) {
+        this.recordAudit("system", "variables.process_ack", "variables");
+        const merged = [...new Set([...this.exposedVersions, ...init.ring.keys.keys()])].sort((a, b) => a - b);
+        this.db
+          .query("UPDATE variable_meta SET process_exposed_versions = ? WHERE id = 1")
+          .run(JSON.stringify(merged));
+        this.exposedVersions = merged;
+        this.bootResult.processAckRecorded = true;
+        console.warn(
+          `[co-workspace] process isolation with CO_WORKSPACE_VARS_PROCESS_ACK=1: plain variables may be injected; ` +
+            `no secret rows exist, and every ring KEK version is recorded as process-exposed (${merged.join(",")}).`,
+        );
+      }
+      this.recordKeyringLoadAudit(init.ring);
+    }
+
+    // Flag audit: emit only when the current mode differs from the last recorded mode.
+    const mode = this.variablesMode;
+    const lastMode = this.lastRecordedVariableFlag() ?? "off";
+    if (lastMode !== mode && (mode === "off" || this.ring !== null)) {
+      this.recordAudit("system", "variables.flag", "variables", `from=${lastMode} to=${mode}`);
+    }
+
+    // Boot retry of any pending checkpoint; still busy is audited, never treated as done.
+    const bootOk = this.tryCheckpoint();
+    if (!bootOk) {
+      this.checkpointPending = true;
+      this.recordAudit("system", "variables.checkpoint.busy", "variables", "db=registry");
+    }
+
+    const meta = this.getMeta();
+    this.bootResult = {
+      ...this.bootResult,
+      ringLoaded: this.ring !== null,
+      ringError: this.ringError ?? undefined,
+      activeVersion: this.activeVersion,
+      installId: meta.install_id ?? null,
+      installMismatch: this.installMismatch,
+      failedVersions: [...this.failedVersions].sort((a, b) => a - b),
+      activeKcvMismatch: this.activeKcvMismatch,
+      exposedVersions: [...this.exposedVersions],
+    };
+  }
+
+  private lastRecordedVariableFlag(): string | null {
+    if (!this.audit) return null;
+    try {
+      const res = this.audit.query({ action: "variables.flag", page: 1, size: 1 });
+      const detail = res.entries[0]?.detail ?? "";
+      const match = /to=([a-z]+)/.exec(detail);
+      return match?.[1] ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private recordKeyringLoadAudit(ring: ParsedKeyring): void {
+    const versionRows = this.db
+      .query(
+        `SELECT v, COUNT(*) AS n FROM (
+          SELECT kek_version AS v FROM variables
+          UNION ALL
+          SELECT kek_version AS v FROM variable_history
+        ) GROUP BY v`,
+      )
+      .all() as Array<{ v: number; n: number }>;
+    const counts = new Map<number, number>();
+    for (const r of versionRows) counts.set(Number(r.v), Number(r.n));
+    const versions = [...new Set([...ring.keys.keys(), ...counts.keys()])].sort((a, b) => a - b);
+    for (const v of ring.keys.keys()) if (!counts.has(v)) counts.set(v, 0);
+    const ringVersions = [...ring.keys.keys()].sort((a, b) => a - b);
+    const rowsDetail = versions.map((v) => `${v}:${counts.get(v) ?? 0}`).join(",");
+    this.recordAudit(
+      "system",
+      "variables.keyring.load",
+      "variables",
+      `active=${ring.activeVersion} versions=${ringVersions.join(",")} rows=${rowsDetail}`,
+    );
+  }
+
+  private recordAudit(actor: string, action: string, target?: string, detail?: string): void {
+    try {
+      this.audit?.record(actor, action, target, detail);
+    } catch {
+      /* audit failure must not hide the primary error; boot callers still see refused state */
+    }
+  }
+
+  getBootResult(): VariableBootResult {
+    return { ...this.bootResult, failedVersions: [...this.bootResult.failedVersions] };
+  }
+
+  get activeVersionValue(): number | null {
+    return this.activeVersion;
+  }
+
+  get installMismatchState(): boolean {
+    return this.installMismatch;
+  }
+
+  get processExposedVersions(): number[] {
+    return [...this.exposedVersions];
+  }
+
+  isActiveVersionExposed(): boolean {
+    return this.activeVersion !== null && this.exposedVersions.includes(this.activeVersion);
+  }
+
+  /** Rows under versions missing from the ring or failed at boot are sealed as missing_version. */
+  isRowSealedMissingVersion(row: StoredVariableRow): boolean {
+    if (!this.ring || this.installMismatch) return true;
+    if (!this.ring.keys.has(row.kekVersion)) return true;
+    if (this.failedVersions.has(row.kekVersion)) return true;
+    return false;
+  }
+
+  tryDecrypt(row: StoredVariableRow): DecryptResult {
+    if (this.isRowSealedMissingVersion(row)) return { ok: false, reason: "missing_version" };
+    const kek = this.ring!.keys.get(row.kekVersion)!;
+    try {
+      const value = decryptValue({
+        kek,
+        installId: this.ring!.installId,
+        id: row.id,
+        scope: row.scope,
+        scopeId: row.scopeId,
+        name: row.name,
+        kind: row.kind,
+        version: row.version,
+        kekVersion: row.kekVersion,
+        ciphertext: row.ciphertext,
+        nonce: row.nonce,
+        wrappedDek: row.wrappedDek,
+        wrapNonce: row.wrapNonce,
+      });
+      return { ok: true, value };
+    } catch (err) {
+      const reason: SealedReason =
+        err instanceof VariableCryptoError && err.reason === "missing_version" ? "missing_version" : "auth_failed";
+      return { ok: false, reason };
+    }
+  }
+
+  private recordDecryptFailure(row: StoredVariableRow, reason: SealedReason, actor?: string): void {
+    this.recordAudit(
+      actor ?? "system",
+      "variable.decrypt.failed",
+      `${row.scope}:${row.scopeId}`,
+      `name=${row.name} reason=${reason}`,
+    );
+  }
+
+  /** Decrypt a row for a read path; audits and omits the value on failure. */
+  decryptRow(row: StoredVariableRow, actor?: string): DecryptResult {
+    const result = this.tryDecrypt(row);
+    if (!result.ok && result.reason) this.recordDecryptFailure(row, result.reason, actor);
+    return result;
+  }
+
+  /** Decrypt a row or throw 503 variables_sealed (audits the failure). */
+  decryptRowForRead(row: StoredVariableRow, actor?: string): string {
+    const result = this.decryptRow(row, actor);
+    if (!result.ok) throw new VariableSealedError(result.reason ?? "auth_failed");
+    return result.value!;
+  }
+
+  readPlainValue(row: StoredVariableRow, actor?: string): string {
+    return this.decryptRowForRead(row, actor);
+  }
+
+  getKekForVersion(version: number): Buffer | null {
+    const kek = this.ring?.keys.get(version);
+    return kek ? Buffer.from(kek) : null;
+  }
+
+  private requireWritableRing(): { ring: ParsedKeyring; kek: Buffer; active: number } {
+    if (this.installMismatch || !this.ring || this.activeVersion === null) {
+      throw new HttpError(503, "variables_sealed", "variables_sealed");
+    }
+    if (this.activeKcvMismatch || this.failedVersions.has(this.activeVersion)) {
+      throw new HttpError(503, "variables_sealed", "variables_sealed");
+    }
+    const kek = this.ring.keys.get(this.activeVersion);
+    if (!kek) throw new HttpError(503, "variables_sealed", "variables_sealed");
+    return { ring: this.ring, kek, active: this.activeVersion };
+  }
+
+  // ── Raw row access ────────────────────────────────────────────────────────────
+
+  listRows(scope: VariableScope, scopeId: string): StoredVariableRow[] {
+    const rows = this.db
+      .query("SELECT * FROM variables WHERE scope = ? AND scope_id = ? ORDER BY name ASC")
+      .all(scope, scopeId) as DbVariableRow[];
+    return rows.map(rowToStored);
+  }
+
+  listAllRows(): StoredVariableRow[] {
+    const rows = this.db.query("SELECT * FROM variables ORDER BY scope ASC, scope_id ASC, name ASC").all() as DbVariableRow[];
+    return rows.map(rowToStored);
+  }
+
+  getRowById(id: string): StoredVariableRow | null {
+    const row = this.db.query("SELECT * FROM variables WHERE id = ?").get(id) as DbVariableRow | null;
+    return row ? rowToStored(row) : null;
+  }
+
+  getRowByName(scope: VariableScope, scopeId: string, name: string): StoredVariableRow | null {
+    const row = this.db
+      .query("SELECT * FROM variables WHERE scope = ? AND scope_id = ? AND name = ?")
+      .get(scope, scopeId, name) as DbVariableRow | null;
+    return row ? rowToStored(row) : null;
+  }
+
+  countRows(scope: VariableScope, scopeId: string): number {
+    const row = this.db
+      .query("SELECT COUNT(*) AS n FROM variables WHERE scope = ? AND scope_id = ?")
+      .get(scope, scopeId) as { n: number };
+    return Number(row.n);
+  }
+
+  secretRowCount(): number {
+    const row = this.db.query("SELECT COUNT(*) AS n FROM variables WHERE kind = 'secret'").get() as { n: number };
+    return Number(row.n);
+  }
+
+  getStoredKcv(version: number): Buffer | null {
+    const row = this.db.query("SELECT kcv FROM variable_keys WHERE kek_version = ?").get(version) as
+      | { kcv: Uint8Array }
+      | null;
+    return row ? Buffer.from(row.kcv) : null;
+  }
+
+  private isAttachTenant(scope: VariableScope, scopeId: string, override?: boolean): boolean {
+    if (override !== undefined) return override;
+    if (scope !== "team") return false;
+    const row = this.db.query("SELECT data FROM tenants WHERE tenant_id = ?").get(scopeId) as
+      | { data: string }
+      | null;
+    if (!row) return false;
+    try {
+      const data = JSON.parse(row.data) as { kind?: string };
+      return data.kind === "attached";
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * List a scope for display: metadata for every row; plain values only when revealPlain.
+   * Secrets never carry a value. Decrypt failures are audited and returned as sealed markers.
+   */
+  listScope(scope: VariableScope, scopeId: string, opts: VariableListOptions = {}): VariableListEntry[] {
+    const rows = this.listRows(scope, scopeId);
+    return rows.map((row) => {
+      const entry: VariableListEntry = { ...toVariableMetadata(row) };
+      if (row.kind === "secret") return entry;
+      if (opts.revealPlain) {
+        const dec = this.decryptRow(row, opts.actor);
+        if (dec.ok) entry.value = dec.value;
+        else {
+          entry.sealed = true;
+          if (dec.reason) entry.sealedReason = dec.reason;
+        }
+      } else if (this.isRowSealedMissingVersion(row)) {
+        entry.sealed = true;
+        entry.sealedReason = "missing_version";
+      }
+      return entry;
+    });
+  }
+
+  /**
+   * Effective set for a tenant: platform defaults, then team overrides, then (when principal
+   * is supplied) personal overrides. Caller-kind filtering happens after precedence.
+   */
+  listEffectiveForTenant(tenantId: string, opts: EffectiveListOptions = {}): EffectiveVariable[] {
+    const layers: VariableScope[] = ["platform", "team"];
+    const includePersonal = opts.includePersonal ?? Boolean(opts.principal);
+    if (includePersonal && opts.principal) layers.push("personal");
+
+    const byName = new Map<string, StoredVariableRow[]>();
+    for (const scope of layers) {
+      const scopeId = scope === "platform" ? "" : scope === "team" ? tenantId : opts.principal!;
+      for (const row of this.listRows(scope, scopeId)) {
+        const list = byName.get(row.name) ?? [];
+        list.push(row);
+        byName.set(row.name, list);
+      }
+    }
+
+    const out: EffectiveVariable[] = [];
+    for (const [name, rows] of byName) {
+      const effectiveRow = rows[rows.length - 1]!;
+      if (opts.callerKind !== undefined) {
+        if (opts.callerKind === "none") continue;
+        if (!effectiveRow.injectFor.includes(opts.callerKind as InjectableCallerKind)) continue;
+      }
+      const item: EffectiveVariable = {
+        ...toVariableMetadata(effectiveRow),
+        source: effectiveRow.scope,
+        overrides: rows.slice(0, -1).map((r) => ({
+          id: r.id,
+          scope: r.scope,
+          scopeId: r.scopeId,
+          version: r.version,
+        })),
+      };
+      if (effectiveRow.kind !== "secret") {
+        if (opts.revealPlain) {
+          const dec = this.decryptRow(effectiveRow, opts.actor);
+          if (dec.ok) item.value = dec.value;
+          else {
+            item.sealed = true;
+            if (dec.reason) item.sealedReason = dec.reason;
+          }
+        } else if (this.isRowSealedMissingVersion(effectiveRow)) {
+          item.sealed = true;
+          item.sealedReason = "missing_version";
+        }
+      }
+      out.push(item);
+      void name;
+    }
+    out.sort((a, b) => a.name.localeCompare(b.name));
+    return out;
+  }
+
+  getVariableStatus(): VariableStatusResult {
+    const missing: Record<string, number> = {};
+    const authFailed: Record<string, number> = {};
+    for (const row of this.listAllRows()) {
+      if (this.isRowSealedMissingVersion(row)) {
+        const key = String(row.kekVersion);
+        missing[key] = (missing[key] ?? 0) + 1;
+        continue;
+      }
+      const result = this.tryDecrypt(row);
+      if (!result.ok) {
+        const key = String(row.kekVersion);
+        if (result.reason === "missing_version") missing[key] = (missing[key] ?? 0) + 1;
+        else authFailed[key] = (authFailed[key] ?? 0) + 1;
+      }
+    }
+    const scrubRows = this.db
+      .query(
+        "SELECT tenant_id, runtime, sealed_at FROM variable_scrub_pending WHERE sealed_at IS NOT NULL ORDER BY tenant_id ASC, sealed_at ASC",
+      )
+      .all() as Array<{ tenant_id: string; runtime: string; sealed_at: string }>;
+    const scrubList = scrubRows.map((r) => ({
+      tenantId: r.tenant_id,
+      runtime: r.runtime,
+      sealedAt: r.sealed_at,
+      tenant_id: r.tenant_id,
+      sealed_at: r.sealed_at,
+    }));
+    return {
+      sealed: { missing_version: missing, auth_failed: authFailed },
+      missing_version: missing,
+      auth_failed: authFailed,
+      scrubSealedTeams: scrubList,
+      processExposedVersions: [...this.exposedVersions],
+      installMismatch: this.installMismatch,
+    };
+  }
+
+  // ── Write path ────────────────────────────────────────────────────────────────
+
+  private normalizeScope(scope: VariableScope): VariableScope {
+    if (scope !== "platform" && scope !== "team" && scope !== "personal") {
+      throw new HttpError(400, "invalid variable scope");
+    }
+    return scope;
+  }
+
+  private validateDescription(description: string | null | undefined): string | null {
+    if (description === undefined || description === null) return null;
+    if (typeof description !== "string") {
+      throw new WriteRefused("size", 400, "description must be a string", "size");
+    }
+    if ([...description].length > MAX_DESCRIPTION_CHARS) {
+      throw new WriteRefused("size", 400, "description must be at most 200 characters", "size");
+    }
+    return description;
+  }
+
+  private normalizeInjectForInput(raw: string[] | undefined, kind: VariableKind): InjectableCallerKind[] {
+    if (raw === undefined) return [...DEFAULT_INJECT_FOR[kind]];
+    if (!Array.isArray(raw)) throw new WriteRefused("format", 400, "injectFor must be an array", "format");
+    const out: InjectableCallerKind[] = [];
+    for (const item of raw) {
+      if (item === "session" || item === "admin" || item === "bearer" || item === "attach") {
+        if (!out.includes(item)) out.push(item);
+      } else {
+        throw new WriteRefused("format", 400, "injectFor contains an invalid caller kind", "format");
+      }
+    }
+    return out;
+  }
+
+  private preflightWrite(
+    input: WriteVariableInput,
+    opts: { expectedVersion?: number; skipVersionCheck?: boolean; skipCountCheck?: boolean } = {},
+  ): PreparedWrite {
+    const scope = this.normalizeScope(input.scope);
+    const scopeId = typeof input.scopeId === "string" ? input.scopeId : "";
+    const rawName = typeof input.name === "string" ? input.name : "";
+    const nameCheck = validateEnvName(rawName);
+    if (!nameCheck.ok) {
+      throw new WriteRefused(
+        nameCheck.reason,
+        400,
+        nameCheck.reason === "reserved"
+          ? "variable name is reserved"
+          : "variable name must match ^[A-Z_][A-Z0-9_]{0,63}$",
+        nameCheck.reason,
+      );
+    }
+    const name = rawName;
+    const existing = this.getRowByName(scope, scopeId, name);
+    const actor = input.actor ?? "system";
+
+    // Install mismatch seals every write (all kinds).
+    if (this.installMismatch) {
+      throw new HttpError(503, "variables_sealed", "variables_sealed");
+    }
+
+    // Resolve value (required on create; may be omitted on same-scope replace).
+    let value = input.value;
+    if (value !== undefined && typeof value !== "string") {
+      throw new WriteRefused("format", 400, "variable value must be a string", "format");
+    }
+    if (value === undefined) {
+      if (!existing) {
+        throw new WriteRefused("format", 400, "variable value is required on create", "format");
+      }
+      if (existing.kind === "secret" && input.kind === "plain") {
+        throw new WriteRefused(
+          "forbidden",
+          400,
+          "changing a secret to plain requires re-entering the value",
+          "kind_change_requires_value",
+        );
+      }
+      const dec = this.tryDecrypt(existing);
+      if (!dec.ok) throw new WriteRefused("forbidden", 503, "variables_sealed", "variables_sealed");
+      value = dec.value!;
+    }
+    const valueBytes = Buffer.byteLength(value, "utf8");
+    if (valueBytes > MAX_VALUE_BYTES) {
+      throw new WriteRefused("size", 400, "variable value must be at most 4 KiB of UTF-8", "size");
+    }
+    if (value.includes("\0")) {
+      throw new WriteRefused("format", 400, "variable value must not contain a NUL byte", "format");
+    }
+
+    let description: string | null;
+    try {
+      description = this.validateDescription(input.description);
+    } catch (err) {
+      if (err instanceof WriteRefused) throw err;
+      throw new WriteRefused("size", 400, "invalid description", "description_too_long");
+    }
+
+    if (input.kind !== undefined && input.kind !== "plain" && input.kind !== "secret") {
+      throw new WriteRefused("format", 400, "kind must be plain or secret", "format");
+    }
+    const classification = classifyVariable(name, value);
+    const kind: VariableKind =
+      input.kind !== undefined ? input.kind : existing ? existing.kind : classification.kind;
+    const classificationOverridden = kind !== classification.kind;
+
+    if (!existing && !opts.skipCountCheck) {
+      if (this.countRows(scope, scopeId) >= MAX_ROWS_PER_SCOPE) {
+        throw new WriteRefused(
+          "count",
+          400,
+          `a scope holds at most ${MAX_ROWS_PER_SCOPE} variables`,
+          "count",
+        );
+      }
+    }
+
+    if (!opts.skipVersionCheck) {
+      const expected = opts.expectedVersion ?? input.expectedVersion ?? 0;
+      if (!existing) {
+        if (expected !== 0) throw new HttpError(409, "version mismatch", "version_mismatch");
+      } else if (expected !== existing.version) {
+        throw new HttpError(409, "version mismatch", "version_mismatch");
+      }
+    }
+
+    const kindChangedForInject = existing ? existing.kind !== kind : true;
+    let injectFor: InjectableCallerKind[];
+    if (input.injectFor !== undefined) {
+      injectFor = this.normalizeInjectForInput(input.injectFor, kind);
+    } else if (existing && !kindChangedForInject) {
+      injectFor = [...existing.injectFor];
+    } else {
+      injectFor = [...DEFAULT_INJECT_FOR[kind]];
+    }
+
+    if (kind === "secret") {
+      if (injectFor.includes("attach")) {
+        throw new WriteRefused(
+          "secrets_unsupported_for_attach",
+          409,
+          "secret variables cannot be exposed to attach turns",
+          "secrets_unsupported_for_attach",
+        );
+      }
+      if (this.isAttachTenant(scope, scopeId, input.isAttachTenant)) {
+        throw new WriteRefused(
+          "secrets_unsupported_for_attach",
+          409,
+          "secret variables are unsupported on attach tenants",
+          "secrets_unsupported_for_attach",
+        );
+      }
+      if (this.isolation === "process") {
+        throw new WriteRefused(
+          "secrets_require_docker",
+          409,
+          "secrets require Docker isolation",
+          "secrets_require_docker",
+        );
+      }
+      if (this.isActiveVersionExposed()) {
+        throw new WriteRefused(
+          "kek_rotation_required",
+          409,
+          "active KEK version was exposed in process mode; rotate before storing secrets",
+          "kek_rotation_required",
+        );
+      }
+    }
+
+    const warnings: string[] = [];
+    let shortSecretWarning: string | undefined;
+    if (kind === "secret" && valueBytes < 8) {
+      shortSecretWarning =
+        "Secret values under 8 bytes cannot be redacted from output; use a longer value for redaction protection.";
+      warnings.push(shortSecretWarning);
+    }
+
+    return {
+      scope,
+      scopeId,
+      name,
+      existing,
+      id: existing?.id ?? randomUUID(),
+      kind,
+      value,
+      injectFor,
+      description: description ?? (existing ? existing.description : null),
+      version: existing ? existing.version + 1 : 1,
+      classification,
+      classificationOverridden,
+      warnings,
+      shortSecretWarning,
+      actor,
+    };
+  }
+
+  private applyPreparedWrite(p: PreparedWrite): AppliedWrite {
+    const { ring, kek, active } = this.requireWritableRing();
+    const now = new Date().toISOString();
+    const enc: EncryptedValue = encryptValue(
+      {
+        kek,
+        installId: ring.installId,
+        id: p.id,
+        scope: p.scope,
+        scopeId: p.scopeId,
+        name: p.name,
+        kind: p.kind,
+        version: p.version,
+        kekVersion: active,
+      },
+      p.value,
+    );
+
+    let changedForCheckpoint = false;
+    const existing = p.existing;
+
+    // History: plain rows keep the last 10 plaintext versions re-encrypted under fresh DEKs.
+    if (existing && existing.kind === "plain") {
+      if (p.kind === "secret") {
+        const deleted = Number(
+          this.db.query("DELETE FROM variable_history WHERE variable_id = ?").run(existing.id).changes,
+        );
+        changedForCheckpoint = deleted > 0 || true; // kind change to secret always checkpoints
+      } else {
+        const old = this.tryDecrypt(existing);
+        if (old.ok) {
+          const hist = encryptHistoryValue(
+            {
+              kek,
+              installId: ring.installId,
+              id: existing.id,
+              version: existing.version,
+              kekVersion: active,
+            },
+            old.value!,
+          );
+          this.db
+            .query(
+              `INSERT OR REPLACE INTO variable_history
+                (variable_id, version, ciphertext, nonce, wrapped_dek, wrap_nonce, kek_version, value_bytes, created_at, created_by)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .run(
+              existing.id,
+              existing.version,
+              hist.ciphertext,
+              hist.nonce,
+              hist.wrappedDek,
+              hist.wrapNonce,
+              hist.kekVersion,
+              hist.valueBytes,
+              existing.updatedAt,
+              existing.updatedBy,
+            );
+          const pruned = Number(
+            this.db
+              .query(
+                `DELETE FROM variable_history WHERE variable_id = ? AND version NOT IN (
+                   SELECT version FROM variable_history WHERE variable_id = ? ORDER BY version DESC LIMIT ${MAX_HISTORY_VERSIONS}
+                 )`,
+              )
+              .run(existing.id, existing.id).changes,
+          );
+          if (pruned > 0) changedForCheckpoint = true;
+        }
+      }
+    } else if (existing && existing.kind !== p.kind) {
+      // secret -> plain: no secret history is retained; kind change still checkpoints.
+      changedForCheckpoint = true;
+    }
+
+    if (existing) {
+      this.db
+        .query(
+          `UPDATE variables SET kind = ?, ciphertext = ?, nonce = ?, wrapped_dek = ?, wrap_nonce = ?,
+             kek_version = ?, value_bytes = ?, inject_for = ?, description = ?, version = ?,
+             updated_at = ?, updated_by = ?
+           WHERE id = ?`,
+        )
+        .run(
+          p.kind,
+          enc.ciphertext,
+          enc.nonce,
+          enc.wrappedDek,
+          enc.wrapNonce,
+          active,
+          enc.valueBytes,
+          JSON.stringify(p.injectFor),
+          p.description,
+          p.version,
+          now,
+          p.actor,
+          p.id,
+        );
+    } else {
+      this.db
+        .query(
+          `INSERT INTO variables
+            (id, scope, scope_id, name, kind, ciphertext, nonce, wrapped_dek, wrap_nonce, kek_version,
+             value_bytes, inject_for, description, version, created_at, updated_at, updated_by, last_injected_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+        )
+        .run(
+          p.id,
+          p.scope,
+          p.scopeId,
+          p.name,
+          p.kind,
+          enc.ciphertext,
+          enc.nonce,
+          enc.wrappedDek,
+          enc.wrapNonce,
+          active,
+          enc.valueBytes,
+          JSON.stringify(p.injectFor),
+          p.description,
+          p.version,
+          now,
+          now,
+          p.actor,
+        );
+    }
+
+    const action: WriteVariableResult["action"] = !existing
+      ? "variable.create"
+      : existing.kind !== p.kind
+        ? "variable.kind.change"
+        : "variable.replace";
+
+    const result: WriteVariableResult = {
+      id: p.id,
+      scope: p.scope,
+      scopeId: p.scopeId,
+      name: p.name,
+      kind: p.kind,
+      version: p.version,
+      injectFor: [...p.injectFor],
+      description: p.description,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      valueBytes: enc.valueBytes,
+      ...(p.kind === "secret" ? { sizeBucket: valueSizeBucket(enc.valueBytes) } : {}),
+      classification: p.classification,
+      classificationOverridden: p.classificationOverridden,
+      warnings: [...p.warnings],
+      ...(p.shortSecretWarning ? { shortSecretWarning: p.shortSecretWarning, warning: p.shortSecretWarning } : {}),
+      action,
+    };
+    return { result, existing, changedForCheckpoint };
+  }
+
+  private applyWriteTx(
+    input: WriteVariableInput,
+    opts: { expectedVersion?: number; skipVersionCheck?: boolean; skipCountCheck?: boolean } = {},
+  ): AppliedWrite {
+    const prepared = this.preflightWrite(input, opts);
+    return this.applyPreparedWrite(prepared);
+  }
+
+  writeVariable(input: WriteVariableInput): WriteVariableResult {
+    this.retryPendingCheckpoint();
+    let applied: AppliedWrite;
+    try {
+      const tx = this.db.transaction(() => this.applyWriteTx(input, { expectedVersion: input.expectedVersion ?? 0 }));
+      applied = tx();
+    } catch (err) {
+      if (err instanceof WriteRefused) {
+        const name = typeof input.name === "string" ? input.name : "";
+        this.recordAudit(
+          input.actor ?? "system",
+          "variable.write.refused",
+          `${input.scope}:${input.scopeId}`,
+          `name=${name} reason=${err.reason}`,
+        );
+        throw new HttpError(err.status, err.message, err.code);
+      }
+      throw err;
+    }
+    this.recordAudit(
+      input.actor ?? "system",
+      applied.result.action,
+      `${applied.result.scope}:${applied.result.scopeId}`,
+      `name=${applied.result.name} version=${applied.result.version}`,
+    );
+    if (applied.changedForCheckpoint) this.maintainAfterRowChange();
+    return applied.result;
+  }
+
+  deleteVariable(input: DeleteVariableInput): { name: string; version: number; deleted: boolean } {
+    this.retryPendingCheckpoint();
+    const scope = this.normalizeScope(input.scope);
+    const expected = input.expectedVersion ?? input.version;
+    const existing = this.getRowByName(scope, input.scopeId, input.name);
+    if (!existing) throw new HttpError(404, "variable not found", "not_found");
+    if (expected !== undefined && expected !== existing.version) {
+      throw new HttpError(409, "version mismatch", "version_mismatch");
+    }
+    const tx = this.db.transaction(() => {
+      this.db.query("DELETE FROM variable_history WHERE variable_id = ?").run(existing.id);
+      const changes = Number(
+        this.db.query("DELETE FROM variables WHERE id = ? AND version = ?").run(existing.id, existing.version).changes,
+      );
+      return changes;
+    });
+    const changes = tx();
+    if (changes === 0) throw new HttpError(409, "version mismatch", "version_mismatch");
+    this.recordAudit(
+      input.actor ?? "system",
+      "variable.delete",
+      `${scope}:${input.scopeId}`,
+      `name=${existing.name} version=${existing.version}`,
+    );
+    this.maintainAfterRowChange();
+    return { name: existing.name, version: existing.version, deleted: true };
+  }
+
+  // ── Import / export ───────────────────────────────────────────────────────────
+
+  private buildImportPlan(
+    scope: VariableScope,
+    scopeId: string,
+    entries: ParsedEnvEntry[],
+    opts: { isAttachTenant?: boolean } = {},
+  ): {
+    plan: Array<
+      | { group: "added" | "changed" | "unchanged" | "replace"; entry: ParsedEnvEntry; existing: StoredVariableRow | null }
+      | { group: "rejected"; entry?: ParsedEnvEntry; reason: string }
+    >;
+    parseErrorItems: ImportRejectedItem[];
+  } {
+    const plan: Array<
+      | { group: "added" | "changed" | "unchanged" | "replace"; entry: ParsedEnvEntry; existing: StoredVariableRow | null }
+      | { group: "rejected"; entry?: ParsedEnvEntry; reason: string }
+    > = [];
+    let addedCount = 0;
+    for (const entry of entries) {
+      const nameCheck = validateEnvName(entry.name);
+      if (!nameCheck.ok) {
+        plan.push({ group: "rejected", entry, reason: nameCheck.reason });
+        continue;
+      }
+      const valueBytes = Buffer.byteLength(entry.value, "utf8");
+      if (valueBytes > MAX_VALUE_BYTES) {
+        plan.push({ group: "rejected", entry, reason: "size" });
+        continue;
+      }
+      if (entry.value.includes("\0")) {
+        plan.push({ group: "rejected", entry, reason: "format" });
+        continue;
+      }
+      const existing = this.getRowByName(scope, scopeId, entry.name);
+      const classification = classifyVariable(entry.name, entry.value);
+      if (existing) {
+        if (existing.kind === "plain" && classification.kind === "secret") {
+          plan.push({ group: "rejected", entry, reason: "kind_change_requires_edit" });
+          continue;
+        }
+        if (existing.kind === "secret") {
+          // Secret values are never compared; any submitted value is a replace.
+          try {
+            this.preflightWrite(
+              {
+                scope,
+                scopeId,
+                name: entry.name,
+                value: entry.value,
+                kind: existing.kind,
+                expectedVersion: existing.version,
+                isAttachTenant: opts.isAttachTenant,
+              },
+              { skipVersionCheck: true, skipCountCheck: true },
+            );
+          } catch (err) {
+            if (err instanceof WriteRefused) {
+              plan.push({ group: "rejected", entry, reason: err.reason });
+              continue;
+            }
+            throw err;
+          }
+          plan.push({ group: "replace", entry, existing });
+          continue;
+        }
+        // existing plain, incoming classified plain: compare plaintext only.
+        const dec = this.tryDecrypt(existing);
+        if (dec.ok && dec.value === entry.value) {
+          plan.push({ group: "unchanged", entry, existing });
+        } else {
+          try {
+            this.preflightWrite(
+              {
+                scope,
+                scopeId,
+                name: entry.name,
+                value: entry.value,
+                kind: "plain",
+                expectedVersion: existing.version,
+                isAttachTenant: opts.isAttachTenant,
+              },
+              { skipVersionCheck: true, skipCountCheck: true },
+            );
+          } catch (err) {
+            if (err instanceof WriteRefused) {
+              plan.push({ group: "rejected", entry, reason: err.reason });
+              continue;
+            }
+            throw err;
+          }
+          plan.push({ group: "changed", entry, existing });
+        }
+        continue;
+      }
+      // New row: enforce count limit and classification/secret policy.
+      if (this.countRows(scope, scopeId) + addedCount >= MAX_ROWS_PER_SCOPE) {
+        plan.push({ group: "rejected", entry, reason: "count" });
+        continue;
+      }
+      try {
+        this.preflightWrite(
+          {
+            scope,
+            scopeId,
+            name: entry.name,
+            value: entry.value,
+            kind: classification.kind,
+            expectedVersion: 0,
+            isAttachTenant: opts.isAttachTenant,
+          },
+          { skipVersionCheck: true, skipCountCheck: true },
+        );
+      } catch (err) {
+        if (err instanceof WriteRefused) {
+          plan.push({ group: "rejected", entry, reason: err.reason });
+          continue;
+        }
+        throw err;
+      }
+      addedCount += 1;
+      plan.push({ group: "added", entry, existing: null });
+    }
+    return { plan, parseErrorItems: [] };
+  }
+
+  private planToResult(
+    plan: ReturnType<VariableStore["buildImportPlan"]>["plan"],
+    parseErrors: ImportRejectedItem[],
+    dryRun: boolean,
+    applied: boolean,
+  ): ImportVariablesResult {
+    const result: ImportVariablesResult = {
+      ok: parseErrors.length === 0,
+      dryRun,
+      applied,
+      counts: {
+        total: parseErrors.length,
+        added: 0,
+        changed: 0,
+        unchanged: 0,
+        replace: 0,
+        rejected: parseErrors.length,
+      },
+      added: [],
+      changed: [],
+      unchanged: [],
+      replace: [],
+      rejected: [...parseErrors],
+      errors: parseErrors.map((e) => ({
+        ...(e.line !== undefined ? { line: e.line } : {}),
+        ...(e.name !== undefined ? { name: e.name } : {}),
+        reason: e.reason,
+        ...(e.firstLine !== undefined ? { firstLine: e.firstLine } : {}),
+        ...(e.lines !== undefined ? { lines: e.lines } : {}),
+      })),
+    };
+    for (const item of plan) {
+      if (item.group === "rejected") {
+        result.rejected.push({
+          ...(item.entry ? { name: item.entry.name, line: item.entry.line } : {}),
+          reason: item.reason,
+        });
+        result.counts.rejected += 1;
+        result.counts.total += 1;
+        continue;
+      }
+      const entry = item.entry!;
+      const existing = item.existing;
+      const out: ImportItem = {
+        name: entry.name,
+        line: entry.line,
+        version: existing ? existing.version : 0,
+        expectedVersion: existing ? existing.version : 0,
+      };
+      result[item.group].push(out);
+      result.counts[item.group] += 1;
+      result.counts.total += 1;
+    }
+    return result;
+  }
+
+  private expectedVersionFor(
+    expected: ImportVariablesInput["expectedVersions"],
+    name: string,
+  ): number | undefined {
+    if (expected === undefined) return undefined;
+    if (Array.isArray(expected)) {
+      const found = expected.find((x) => x.name === name);
+      return found?.expectedVersion;
+    }
+    if (Object.prototype.hasOwnProperty.call(expected, name)) return expected[name];
+    return undefined;
+  }
+
+  importVariables(input: ImportVariablesInput): ImportVariablesResult {
+    const scope = this.normalizeScope(input.scope);
+    const scopeId = input.scopeId;
+    const dryRun = input.dryRun !== false;
+    const parsed = parseEnvFile(input.text);
+    if (!parsed.ok) {
+      const parseRejected: ImportRejectedItem[] = parsed.errors.map((e) => ({
+        ...(e.name !== undefined ? { name: e.name } : {}),
+        line: e.line,
+        reason: e.reason,
+        ...(e.firstLine !== undefined ? { firstLine: e.firstLine } : {}),
+        ...(e.lines !== undefined ? { lines: e.lines } : {}),
+      }));
+      return this.planToResult([], parseRejected, dryRun, false);
+    }
+
+    if (dryRun) {
+      const { plan } = this.buildImportPlan(scope, scopeId, parsed.entries, {
+        isAttachTenant: input.isAttachTenant,
+      });
+      return this.planToResult(plan, [], true, false);
+    }
+
+    this.retryPendingCheckpoint();
+    const actor = input.actor ?? "system";
+    let appliedResult: ImportVariablesResult | undefined;
+    const outcomes: AppliedWrite[] = [];
+
+    const tx = this.db.transaction(() => {
+      // Validate every supplied expectedVersion before writing anything.
+      if (input.expectedVersions !== undefined) {
+        const namesToCheck = new Set<string>();
+        for (const e of parsed.entries) namesToCheck.add(e.name);
+        if (!Array.isArray(input.expectedVersions)) {
+          for (const k of Object.keys(input.expectedVersions)) namesToCheck.add(k);
+        } else {
+          for (const item of input.expectedVersions) namesToCheck.add(item.name);
+        }
+        for (const name of namesToCheck) {
+          const exp = this.expectedVersionFor(input.expectedVersions, name);
+          if (exp === undefined) continue;
+          const existing = this.getRowByName(scope, scopeId, name);
+          const current = existing ? existing.version : 0;
+          if (current !== exp) throw new HttpError(409, "version mismatch", "version_mismatch");
+        }
+      }
+
+      const { plan } = this.buildImportPlan(scope, scopeId, parsed.entries, {
+        isAttachTenant: input.isAttachTenant,
+      });
+      for (const item of plan) {
+        if (item.group === "added" || item.group === "changed" || item.group === "replace") {
+          const existing = item.existing;
+          const writeInput: WriteVariableInput = {
+            scope,
+            scopeId,
+            name: item.entry.name,
+            value: item.entry.value,
+            kind: existing ? existing.kind : classifyVariable(item.entry.name, item.entry.value).kind,
+            expectedVersion: existing ? existing.version : 0,
+            actor,
+            isAttachTenant: input.isAttachTenant,
+          };
+          const applied = this.applyWriteTx(writeInput, {
+            expectedVersion: existing ? existing.version : 0,
+          });
+          outcomes.push(applied);
+        }
+      }
+      appliedResult = this.planToResult(plan, [], false, false);
+    });
+    try {
+      tx();
+    } catch (err) {
+      const detailName = parsed.entries[0]?.name ?? "";
+      if (err instanceof WriteRefused) {
+        this.recordAudit(actor, "variable.write.refused", `${scope}:${scopeId}`, `name=${detailName} reason=${err.reason}`);
+        throw new HttpError(err.status, err.message, err.code);
+      }
+      throw err;
+    }
+
+    for (const outcome of outcomes) {
+      this.recordAudit(
+        actor,
+        "variable.import",
+        `${scope}:${scopeId}`,
+        `name=${outcome.result.name} version=${outcome.result.version}`,
+      );
+    }
+    if (outcomes.some((o) => o.changedForCheckpoint)) this.maintainAfterRowChange();
+    const final = appliedResult ?? this.planToResult([], [], false, false);
+    final.ok = true;
+    final.applied = outcomes.length > 0;
+    return final;
+  }
+
+  exportVariables(scope: VariableScope, scopeId: string, actor?: string): string {
+    const rows = this.listRows(scope, scopeId);
+    const exportRows: ExportVariableInput[] = [];
+    for (const row of rows) {
+      if (row.kind === "secret") {
+        exportRows.push({ name: row.name, kind: "secret" });
+      } else {
+        const value = this.decryptRowForRead(row, actor);
+        exportRows.push({ name: row.name, kind: "plain", value });
+      }
+    }
+    const text = formatEnvExport(exportRows);
+    this.recordAudit(actor ?? "system", "variable.export", `${scope}:${scopeId}`, `count=${rows.length}`);
+    return text;
+  }
+
+  // ── Purge / lifecycle ─────────────────────────────────────────────────────────
+
+  purgeScopeRows(scope: VariableScope, scopeId: string, actor: string): number {
+    const rows = this.listRows(scope, scopeId);
+    const ids = rows.map((r) => r.id);
+    const tx = this.db.transaction(() => {
+      let count = 0;
+      for (const id of ids) {
+        this.db.query("DELETE FROM variable_history WHERE variable_id = ?").run(id);
+        count += Number(
+          this.db.query("DELETE FROM variables WHERE id = ? AND scope = ? AND scope_id = ?").run(id, scope, scopeId)
+            .changes,
+        );
+      }
+      return count;
+    });
+    const count = tx();
+    this.recordAudit(actor, "variable.purge", `${scope}:${scopeId}`, `count=${count}`);
+    if (count > 0) this.maintainAfterRowChange();
+    return count;
+  }
+
+  /** Team removal: deletes the team's variable rows + history + scrub markers. */
+  purgeTenant(tenantId: string, actor: string): number {
+    const tx = this.db.transaction(() => {
+      const ids = (
+        this.db.query("SELECT id FROM variables WHERE scope = 'team' AND scope_id = ?").all(tenantId) as Array<{
+          id: string;
+        }>
+      ).map((r) => r.id);
+      for (const id of ids) {
+        this.db.query("DELETE FROM variable_history WHERE variable_id = ?").run(id);
+      }
+      const count = Number(
+        this.db.query("DELETE FROM variables WHERE scope = 'team' AND scope_id = ?").run(tenantId).changes,
+      );
+      const scrub = Number(
+        this.db.query("DELETE FROM variable_scrub_pending WHERE tenant_id = ?").run(tenantId).changes,
+      );
+      return { count, changed: count > 0 || scrub > 0 };
+    });
+    const { count, changed } = tx();
+    this.recordAudit(actor, "variable.purge", `team:${tenantId}`, `count=${count}`);
+    if (changed) this.maintainAfterRowChange();
+    return count;
+  }
+
+  purgePersonal(principal: string, actor: string): number {
+    return this.purgeScopeRows("personal", principal, actor);
+  }
+
+  updateLastInjectedAt(rowIds: string[], at: string = new Date().toISOString()): number {
+    if (rowIds.length === 0) return 0;
+    let n = 0;
+    const tx = this.db.transaction(() => {
+      for (const id of rowIds) {
+        n += Number(this.db.query("UPDATE variables SET last_injected_at = ? WHERE id = ?").run(at, id).changes);
+      }
+    });
+    tx();
+    return n;
+  }
+
+  listScrubPending(): Array<{ tenantId: string; turnId: string; runtime: string; entries: string; createdAt: string; sealedAt: string | null }> {
+    const rows = this.db
+      .query("SELECT tenant_id, turn_id, runtime, entries, created_at, sealed_at FROM variable_scrub_pending ORDER BY tenant_id, turn_id")
+      .all() as Array<{
+      tenant_id: string;
+      turn_id: string;
+      runtime: string;
+      entries: string;
+      created_at: string;
+      sealed_at: string | null;
+    }>;
+    return rows.map((r) => ({
+      tenantId: r.tenant_id,
+      turnId: r.turn_id,
+      runtime: r.runtime,
+      entries: r.entries,
+      createdAt: r.created_at,
+      sealedAt: r.sealed_at,
+    }));
+  }
+
+  // ── Checkpoint / vacuum (design §2 checkpoint rule) ───────────────────────────
+
+  private tryCheckpoint(): boolean {
+    for (let attempt = 0; attempt < CHECKPOINT_RETRIES; attempt++) {
+      try {
+        const row = this.db.query("PRAGMA wal_checkpoint(TRUNCATE)").get() as { busy?: number } | null;
+        if (row && Number(row.busy ?? 0) === 0) return true;
+      } catch {
+        /* busy/locked — retry below */
+      }
+      if (attempt < CHECKPOINT_RETRIES - 1) sleepSync(CHECKPOINT_RETRY_MS);
+    }
+    return false;
+  }
+
+  private maintainAfterRowChange(): void {
+    const ok1 = this.tryCheckpoint();
+    if (!ok1) {
+      this.checkpointPending = true;
+      this.recordAudit("system", "variables.checkpoint.busy", "variables", "db=registry");
+      return;
+    }
+    try {
+      this.db.exec("VACUUM");
+    } catch {
+      this.checkpointPending = true;
+      this.recordAudit("system", "variables.checkpoint.busy", "variables", "db=registry");
+      return;
+    }
+    const ok2 = this.tryCheckpoint();
+    if (!ok2) {
+      this.checkpointPending = true;
+      this.recordAudit("system", "variables.checkpoint.busy", "variables", "db=registry");
+      return;
+    }
+    this.checkpointPending = false;
+  }
+
+  private retryPendingCheckpoint(): void {
+    if (!this.checkpointPending) return;
+    this.maintainAfterRowChange();
+  }
+
+  close(): void {
+    try {
+      this.db.close();
+    } catch {
+      /* best effort */
+    }
+  }
+}
+
+/** Parse ring text strictly and open the store with optional boot initialization. */
+export function openVariableStore(
+  dataDir: string,
+  opts: {
+    audit?: AuditLog;
+    ringText?: string | null;
+    ringError?: string | null;
+    ringSource?: "file" | "env" | null;
+    variablesMode?: "off" | "store" | "inject";
+    isolation?: "process" | "docker";
+    processAck?: boolean;
+  } = {},
+): VariableStore {
+  let ring: ParsedKeyring | null = null;
+  let ringError = opts.ringError ?? null;
+  if (opts.ringText !== undefined && opts.ringText !== null && ringError === null) {
+    try {
+      ring = parseKeyring(opts.ringText);
+    } catch (err) {
+      ringError = err instanceof Error ? err.message : "invalid keyring";
+    }
+  }
+  return new VariableStore({
+    dataDir,
+    audit: opts.audit,
+    ring,
+    ringError,
+    ringSource: opts.ringSource,
+    variablesMode: opts.variablesMode,
+    isolation: opts.isolation,
+    processAck: opts.processAck,
+  });
+}

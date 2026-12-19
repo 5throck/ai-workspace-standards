@@ -52,6 +52,7 @@ export async function deleteUserWithTenants(
   // amendment C cascade). Both dispositions change loop coverage (membership + tenant set),
   // so the registry export is refreshed before returning.
   state.users.removePrincipalFromAllGroups(target.principal);
+  state.variables.purgePersonal(target.principal, actor);
   let handled = 0;
   const errors: Array<{ tenantId: string; error: string }> = [];
   for (const t of state.registry.list()) {

@@ -521,6 +521,7 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
       );
     }
     state.turns.deleteTenant(tenantId);
+    state.variables.purgeTenant(tenantId, actor);
     state.registry.delete(tenantId);
     state.chatLocks.delete(tenantId);
     state.activeProcs.delete(tenantId);
@@ -563,6 +564,7 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
     sweepTenantStragglers(dirname(tenantFolder), tenantId, basename(tenantFolder));
   }
   state.turns.deleteTenant(tenantId);
+  state.variables.purgeTenant(tenantId, actor);
   state.registry.delete(tenantId);
   state.chatLocks.delete(tenantId);
   state.activeProcs.delete(tenantId);

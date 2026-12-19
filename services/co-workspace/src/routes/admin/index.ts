@@ -9,6 +9,7 @@ import { handleGroups } from "./groups";
 import { handlePolicies } from "./policies";
 import { handleAdminTenants } from "./tenants";
 import { handleTenantLoop } from "./tenant-loop";
+import { handleAdminVariables } from "./variables";
 
 export async function handleAdmin(state: GatewayState, req: Request, ctx: Ctx): Promise<Response | null> {
   const { path } = ctx;
@@ -23,6 +24,7 @@ export async function handleAdmin(state: GatewayState, req: Request, ctx: Ctx): 
     (await handleGroups(state, req, ctx)) ??
     (await handlePolicies(state, req, ctx)) ??
     (await handleAdminTenants(state, req, ctx)) ??
+    (await handleAdminVariables(state, req, ctx)) ??
     (await handleLegacy(state, req, ctx)) ??
     (await handleTenantLoop(state, req, ctx))
   );
