@@ -78,7 +78,7 @@ export class AuditLog {
     }
     if (opts.action) {
       where.push("action LIKE ? ESCAPE '\\'");
-      params.push(`${opts.action.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+      params.push(`${escapeLikePattern(opts.action)}%`);
     }
     const clause = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
     const size = Math.min(Math.max(1, Math.floor(opts.size ?? 50)), 200);
@@ -88,6 +88,35 @@ export class AuditLog {
       .query(`SELECT at, actor, action, target, detail FROM audit ${clause} ORDER BY id DESC LIMIT ? OFFSET ?`)
       .all(...params, size, (page - 1) * size) as AuditEntry[];
     return { entries, total };
+  }
+
+  /**
+   * The newest `limit` audit rows for one target, returned in chronological order (oldest of
+   * the kept window first). Optionally filtered by an action prefix and a detail prefix
+   * (matched against the full detail text with LIKE wildcards escaped). Used for
+   * metadata-only variable history timelines so busy scopes keep recent history.
+   */
+  entriesForTarget(target: string, actionPrefix?: string, limit = 500, detailPrefix?: string): AuditEntry[] {
+    const bounded = Math.min(Math.max(1, Math.floor(limit)), 5000);
+    const where = ["target = ?"];
+    const params: Array<string | number> = [target];
+    if (actionPrefix) {
+      where.push("action LIKE ? ESCAPE '\\'");
+      params.push(`${escapeLikePattern(actionPrefix)}%`);
+    }
+    if (detailPrefix) {
+      where.push("detail LIKE ? ESCAPE '\\'");
+      params.push(`${escapeLikePattern(detailPrefix)}%`);
+    }
+    return this.db
+      .query(
+        `SELECT at, actor, action, target, detail FROM (
+           SELECT id, at, actor, action, target, detail FROM audit
+           WHERE ${where.join(" AND ")}
+           ORDER BY id DESC LIMIT ?
+         ) ORDER BY id ASC`,
+      )
+      .all(...params, bounded) as AuditEntry[];
   }
 
   /** Graceful shutdown (2026-10-03 review H3): checkpoint WAL before process exit. */
@@ -102,6 +131,10 @@ export interface AuditEntry {
   action: string;
   target: string | null;
   detail: string | null;
+}
+
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
 /** SEC-09: CSRF guard — mutating routes must carry a custom header a cross-site form cannot

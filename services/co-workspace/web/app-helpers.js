@@ -304,3 +304,188 @@ export function createUpgradeFlow() {
     },
   };
 }
+
+// ── Team settings Variables tab helpers (design 2026-12-19 co-workspace environment
+// variables §5, stage 5B). Pure helpers only — no DOM, no fetch — unit-tested by
+// tests/unit/co-workspace-variables-ui.test.ts. ──
+
+/** Server name classification mirror (`src/variable-classify.ts`). */
+export const VARIABLE_SECRET_NAME_RE = /KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|AUTH|CERT|DSN|COOKIE|SESSION/i;
+export const VARIABLE_PEM_BLOCK_RE = /-----BEGIN [A-Z0-9 ]+-----/;
+export const VARIABLE_URL_USERINFO_RE = /[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s/@:]+:[^\s/@]*@[^\s/]+/;
+export const VARIABLE_SECRET_WORDING = "This secret is available to the agent in every turn on this team. It cannot be viewed in the UI or API after saving.";
+export const VARIABLE_CALLER_KINDS = ["session", "admin", "bearer", "attach"];
+
+/** Mirror of the server's new-variable classification recommendation and rule reason. */
+export function classifyVariableHint(name, value) {
+  const nameMatch = typeof name === "string" ? VARIABLE_SECRET_NAME_RE.exec(name) : null;
+  if (nameMatch) return { kind: "secret", rule: `name contains ${nameMatch[0].toUpperCase()}` };
+  if (typeof value === "string") {
+    if (VARIABLE_PEM_BLOCK_RE.test(value)) return { kind: "secret", rule: "value is a PEM block" };
+    if (VARIABLE_URL_USERINFO_RE.test(value)) return { kind: "secret", rule: "value is a URL with userinfo" };
+  }
+  return { kind: "plain" };
+}
+
+/** True when pasted text looks like a `.env` block (newline or NAME= assignment). */
+export function isLikelyEnvPaste(text) {
+  if (typeof text !== "string" || text.length === 0) return false;
+  if (/[\r\n]/.test(text)) return true;
+  return /^[ \t]*(?:export[ \t]+)?[A-Za-z_][A-Za-z0-9_]*[ \t]*=/m.test(text);
+}
+
+/** Filter effective variable rows by name query, kind and source. */
+export function filterVariables(rows, { query = "", kind = "all", source = "all" } = {}) {
+  const list = Array.isArray(rows) ? rows : [];
+  const q = String(query ?? "").trim().toLowerCase();
+  const wantKind = kind && kind !== "all" ? String(kind) : "";
+  const wantSource = source && source !== "all" ? String(source) : "";
+  return list.filter((row) => {
+    if (!row || typeof row !== "object") return false;
+    if (q && !String(row.name ?? "").toLowerCase().includes(q)) return false;
+    if (wantKind && row.kind !== wantKind) return false;
+    if (wantSource && row.source !== wantSource) return false;
+    return true;
+  });
+}
+
+/**
+ * Build the confirm `expectedVersions` map from a dry-run import result: every non-rejected
+ * row (added/changed/unchanged/replace) must be covered; rejected rows are excluded.
+ */
+export function buildImportExpectedVersions(dryRunResult) {
+  const out = {};
+  if (!dryRunResult || typeof dryRunResult !== "object") return out;
+  for (const group of ["added", "changed", "unchanged", "replace"]) {
+    const items = Array.isArray(dryRunResult[group]) ? dryRunResult[group] : [];
+    for (const item of items) {
+      if (!item || typeof item !== "object" || typeof item.name !== "string" || item.name === "") continue;
+      const v = typeof item.expectedVersion === "number"
+        ? item.expectedVersion
+        : typeof item.version === "number"
+          ? item.version
+          : 0;
+      out[item.name] = v;
+    }
+  }
+  return out;
+}
+
+/**
+ * "Used in last turn" marker: true when `lastInjectedAt` falls inside the latest turn's
+ * window (after the previous turn, no later than the latest turn's recorded timestamp).
+ * Turns come newest-first from GET /tenants/:id/history but any order works.
+ */
+export function wasInjectedInLastTurn(lastInjectedAt, turns) {
+  if (!lastInjectedAt || !Array.isArray(turns)) return false;
+  const list = turns.filter((t) => t && typeof t === "object");
+  if (list.length === 0) return false;
+  const ordered = list.slice().sort((a, b) => {
+    const sa = Number(a.seq), sb = Number(b.seq);
+    if (Number.isFinite(sa) && Number.isFinite(sb) && sa !== sb) return sb - sa;
+    return String(b.at ?? "").localeCompare(String(a.at ?? ""));
+  });
+  const latest = ordered[0];
+  const previous = ordered[1];
+  const injected = Date.parse(lastInjectedAt);
+  const latestAt = Date.parse(latest?.at);
+  if (!Number.isFinite(injected) || !Number.isFinite(latestAt)) return false;
+  if (injected > latestAt) return false;
+  if (previous) {
+    const previousAt = Date.parse(previous.at);
+    if (Number.isFinite(previousAt) && injected <= previousAt) return false;
+  }
+  return true;
+}
+
+/** Default injectFor by kind (server DEFAULT_INJECT_FOR mirror); returns a fresh array. */
+export function defaultInjectFor(kind) {
+  return kind === "secret" ? ["session", "bearer"] : ["session", "bearer", "attach"];
+}
+
+/** Display text for a secret's effective value cell (never derived from the value). */
+export function variableSecretDisplay(kind) {
+  return kind === "secret" ? "set — write-only" : "";
+}
+
+/** Badge label for a row source scope. */
+export function formatVariableSource(source) {
+  if (source === "platform") return "Platform";
+  if (source === "team") return "Team";
+  if (source === "personal") return "Personal";
+  return source == null ? "" : String(source);
+}
+
+/** Shared-files warning mirror of the server's PERSONAL_VARIABLES_WARNING (routes/variables.ts). */
+export const VARIABLE_PERSONAL_WARNING =
+  "Personal variables apply only to your own turns. The agent can write their values into shared project files that other team members can see.";
+
+/** Create/edit form warning shown when the personal scope is selected. */
+export const VARIABLE_PERSONAL_FORM_WARNING =
+  "Personal variables apply only to your turns; the agent can write them into shared project files visible to other team members.";
+
+/** Explanatory note for rows the Variables tab cannot mutate (platform-managed rows). */
+export const VARIABLE_PLATFORM_NOTE = "Managed by platform administrators (admin console/API)";
+
+/**
+ * Per-row action routing for the Variables tab (stage 7 review H1). Personal rows are
+ * self-only and must call `/me/variables*`; team rows call the tenant endpoints; platform
+ * rows are managed by platform administrators and expose no edit/delete/history/rollback
+ * actions (copy-name and override metadata remain available in the row renderer).
+ * Returns { base: "personal" | "tenant" | null, canEdit, canDelete, canHistory,
+ * canRollback, note }.
+ */
+export function variableRowActions(row) {
+  const source = row && typeof row === "object" ? row.source : undefined;
+  if (source === "personal") {
+    return { base: "personal", canEdit: true, canDelete: true, canHistory: true, canRollback: true, note: "" };
+  }
+  if (source === "team") {
+    return { base: "tenant", canEdit: true, canDelete: true, canHistory: true, canRollback: true, note: "" };
+  }
+  if (source === "platform") {
+    return {
+      base: null,
+      canEdit: false,
+      canDelete: false,
+      canHistory: false,
+      canRollback: false,
+      note: VARIABLE_PLATFORM_NOTE,
+    };
+  }
+  return {
+    base: null,
+    canEdit: false,
+    canDelete: false,
+    canHistory: false,
+    canRollback: false,
+    note: "Read-only row — unknown source",
+  };
+}
+
+/** URL base for a Variables API action: personal -> /me/variables, tenant -> /tenants/:id/variables. */
+export function variableScopeBase(base, tenantId) {
+  if (base === "personal") return "/me/variables";
+  if (base === "tenant") return `/tenants/${encodeURIComponent(tenantId)}/variables`;
+  return null;
+}
+
+/** Form scope initial value for a row: personal rows lock to personal; team/platform default to team. */
+export function variableEditorScope(row) {
+  return row && row.source === "personal" ? "personal" : "team";
+}
+
+/** True when any listed row (or shadowed layer) is personal scope. */
+export function hasPersonalVariableRows(rows) {
+  if (!Array.isArray(rows)) return false;
+  return rows.some((row) => {
+    if (!row || typeof row !== "object") return false;
+    if (row.source === "personal" || row.scope === "personal") return true;
+    return Array.isArray(row.overrides) && row.overrides.some((ov) => ov && ov.scope === "personal");
+  });
+}
+
+/** Warning text to show when personal rows/source are visible, or "" when none are. */
+export function personalVariablesWarning(rows) {
+  return hasPersonalVariableRows(rows) ? VARIABLE_PERSONAL_WARNING : "";
+}

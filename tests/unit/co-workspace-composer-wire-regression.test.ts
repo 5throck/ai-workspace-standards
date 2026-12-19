@@ -78,7 +78,7 @@ writeFileSync(projectsRoot + "/" + name + "/AGENTS.md", "# fake tenant\\n");
       HERMES_BIN_PREFIX: "bun",
     }),
   );
-  for (const store of [state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(store);
+  for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(store);
   return state;
 }
 
@@ -168,9 +168,9 @@ describe("shared-team chatLock serialization (D-S3) — two members' turns never
     mkdirSync(shared.hermesHome, { recursive: true });
     const started = Date.now();
     // A's turn holds the per-tenant chatLock (SLOW ≈ 400ms); B's turn is issued while A runs.
-    const a = runChat(state, shared, "SLOW turn from alice", undefined, undefined, "alice");
+    const a = runChat(state, shared, "SLOW turn from alice", undefined, undefined, "alice", undefined, "session");
     await new Promise((r) => setTimeout(r, 80)); // A has the lock and is mid-turn
-    const b = runChat(state, shared, "turn from bob", undefined, undefined, "bob");
+    const b = runChat(state, shared, "turn from bob", undefined, undefined, "bob", undefined, "session");
     const [resultA, resultB] = await Promise.all([a, b]);
     expect(resultA.exitCode).toBe(0);
     expect(resultB.exitCode).toBe(0);
@@ -214,8 +214,13 @@ describe("UI pins (D-S10) — served page carries the shared-team surfaces", () 
   test("strong shared-delete confirm: owner group + member set + explicit ack", () => {
     const html = index();
     expect(html).toContain("confirmSharedDelete");
-    expect(html).toContain("I understand every member loses access");
-    expect(html).toContain("every member loses access");
+    // The copy moved into the i18n catalog (다국어 지원, web/i18n.js en source) — the
+    // served page references the keys; the English source strings live in the catalog.
+    const i18n = readFileSync(join(import.meta.dir, "..", "..", "services", "co-workspace", "web", "i18n.js"), "utf8");
+    expect(html).toContain('workspace.deleteSharedAck');
+    expect(html).toContain('workspace.deleteSharedBody');
+    expect(i18n).toContain("I understand every member loses access");
+    expect(i18n).toContain("every member loses access");
   });
 
   test("admin console team list may show the shared kind", () => {

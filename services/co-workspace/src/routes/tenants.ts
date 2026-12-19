@@ -4,10 +4,13 @@ import { modelsPayload } from "../openai";
 import { genId } from "../util";
 import { HttpError, jsonResponse, readJsonBody } from "../http";
 import { variantStatus } from "../pages";
-import { callerPrincipal, callerPolicyFor, isPasswordSetAdmin, requireTenantAccess, assertPrincipalQuota, assertQuota, assertProvisioningAllowed, assertTenantCap } from "../access";
+import { callerPrincipal, callerPolicyFor, isPasswordSetAdmin, requireTenantAccess, resolveCallerKind, assertPrincipalQuota, assertQuota, assertProvisioningAllowed, assertTenantCap, captureStreamAuth, buildStreamGuard } from "../access";
+import { isTerminal } from "../runs";
 import { effectivePolicyFor } from "../policy";
 import { getOrStartTenant, sanitizeProjectName, tenantKeyFor, startProvisioning, deleteTenantData } from "../lifecycle";
 import { allocateAttachProviderKey, assertAttachHubAdmittable, ATTACH_KIND, resolveAttachDir } from "../attach";
+import { MANAGED_ATTACH_KEY_NAME } from "../variable-store";
+import { writeManagedAttachKeyVerified } from "../variable-migrations";
 import { nativeChatResponse } from "../responses";
 import type { GatewayState } from "../state";
 import type { Ctx } from "./ctx";
@@ -19,7 +22,7 @@ function attachRawFromBody(body: Record<string, unknown>): string | null {
 }
 
 export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx): Promise<Response | null> {
-  const { path } = ctx;
+  const { path, url } = ctx;
   if (req.method === "GET" && path === "/v1/models") {
     const runtimeMeta: Record<string, { runtime: string; provider: string }> = {
       hermes: { runtime: "hermes", provider: "operator-configured" },
@@ -75,12 +78,35 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
         state.audit.record(caller, "tenant.create.denied", groupRaw, `shared-team create: not a member of ${groupRaw}`);
         throw new HttpError(403, "you are not a member of this group");
       }
+      // Stage 2 concurrent-creation contract: a client Idempotency-Key on a shared create is
+      // bound to the authorized principal + operation + payload; a repeated key returns the
+      // SAME stable response (same status + body), and a key reused with a different payload
+      // is refused. Keys are per-principal (a different caller's key is independent).
+      const idemKey = (req.headers.get("idempotency-key") ?? "").trim().slice(0, 128);
+      const idemOp = "sessions.shared";
+      const idemPayload = JSON.stringify({ variant, group: groupRaw, name: name || null });
+      const idemStoreKey = `${caller}|${idemOp}|${idemKey}`;
+      if (idemKey) {
+        const prior = state.idempotency.get(idemStoreKey);
+        if (prior && Date.now() - prior.atMs < 15 * 60 * 1000) {
+          if (prior.payloadKey !== idemPayload) {
+            throw new HttpError(409, "idempotency key reused with a different payload", "idempotency_key_conflict");
+          }
+          return jsonResponse(prior.body, prior.status, { "idempotency-replayed": "true" });
+        }
+        if (prior) state.idempotency.delete(idemStoreKey);
+      }
       const started = getOrStartTenant(state, variant, caller, caller, undefined, { groupId: groupRaw, name: name || undefined });
       const existing = !started.promise;
-      return jsonResponse(
-        { tenantId: started.rec.tenantId, name: started.rec.name, status: started.rec.status, ...(existing ? { existing: true } : {}) },
-        existing ? 200 : 202,
-      );
+      const responseBody = { tenantId: started.rec.tenantId, name: started.rec.name, status: started.rec.status, ...(existing ? { existing: true } : {}) };
+      const status = existing ? 200 : 202;
+      if (idemKey) {
+        if (state.idempotency.size > 500) {
+          for (const [k, r] of state.idempotency) if (Date.now() - r.atMs >= 15 * 60 * 1000) state.idempotency.delete(k);
+        }
+        state.idempotency.set(idemStoreKey, { principal: caller, op: idemOp, payloadKey: idemPayload, status, body: responseBody, atMs: Date.now() });
+      }
+      return jsonResponse(responseBody, status);
     }
     let hubDir: string | null = null;
     if (attachRaw) {
@@ -131,8 +157,13 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
     }
     assertTenantCap(state, owner, callerPolicyFor(state, req));
     // Decision 7: one low-limit provider key per attach session (pool; empty pool = the
-    // deployment key per Addendum 9).
+    // deployment key per Addendum 9). With a usable managed store (Docker + active usable
+    // ring) the key goes into the team-managed secret and is never persisted in the
+    // registry row; otherwise the legacy plaintext record field stores it as before.
     const attachProviderKey = hubDir ? allocateAttachProviderKey(state) : undefined;
+    const managedAttachKey = Boolean(
+      hubDir && attachProviderKey && state.variables.canWriteManagedSecret(),
+    );
     const rec = state.registry.create({
       variant,
       key,
@@ -147,13 +178,47 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
             kind: "attached" as const,
             attachHub: hubDir,
             projectDir: hubDir,
-            attachProviderKey,
+            ...(attachProviderKey && !managedAttachKey ? { attachProviderKey } : {}),
             attachToolsets: typeof body.toolsets === "string" && body.toolsets.trim() !== "" ? body.toolsets.trim() : undefined,
           }
         : {}),
     });
+    if (managedAttachKey && attachProviderKey) {
+      try {
+        writeManagedAttachKeyVerified(state, rec.tenantId, attachProviderKey, owner);
+        state.audit.record(
+          owner,
+          "variable.migrate.attach_key",
+          `team:${rec.tenantId}`,
+          `name=${MANAGED_ATTACH_KEY_NAME}`,
+        );
+      } catch (err) {
+        // Fail closed: no plaintext key was ever written to the registry row, and the
+        // newly created row is removed so a failed setup leaves no half-created tenant.
+        try {
+          if (
+            state.variables.hasManagedSecret({
+              scope: "team",
+              scopeId: rec.tenantId,
+              name: MANAGED_ATTACH_KEY_NAME,
+            })
+          ) {
+            state.variables.purgeTenant(rec.tenantId, owner);
+          }
+        } catch {
+          /* best effort */
+        }
+        try {
+          state.registry.delete(rec.tenantId);
+        } catch {
+          /* best effort */
+        }
+        if (err instanceof HttpError) throw err;
+        throw new HttpError(503, "variables_sealed", "variables_sealed");
+      }
+    }
     state.audit.record(owner, hubDir ? "tenant.attach" : "tenant.create", rec.tenantId, hubDir ? basename(hubDir) : variant);
-    startProvisioning(state, rec);
+    void startProvisioning(state, rec).catch(() => undefined);
     return jsonResponse(
       { tenantId: rec.tenantId, name: rec.name, status: rec.status, ...(hubDir ? { attached: basename(hubDir) } : {}) },
       202,
@@ -185,6 +250,14 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
         (r) =>
           (r.ownerPrincipal ?? "anonymous") === principal ||
           (r.teamKind === "shared" && r.ownerGroup !== undefined && memberOf.has(r.ownerGroup)),
+      );
+    }
+    // Server-backed search for the team switcher (2026-12-19 UI design §"Team switcher"):
+    // ?q= narrows by team name or variant, server-side, on the already-authorized set.
+    const q = url.searchParams.get("q")?.trim().toLowerCase();
+    if (q) {
+      list = list.filter(
+        (r) => (r.name ?? "").toLowerCase().includes(q) || r.variant.toLowerCase().includes(q),
       );
     }
     return jsonResponse({ tenants: list.map(publicTenant) });
@@ -225,6 +298,9 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
 
   const tenantChat = path.match(/^\/tenants\/([^/]+)\/chat$/);
   if (req.method === "POST" && tenantChat) {
+    // Fix round 1 (review item 1): capture BEFORE any await — the native provisioning
+    // phase streams inside the request, and the captured version pins what it started under.
+    const streamAuth = captureStreamAuth(state, req);
     const body = (await readJsonBody(req)) as Record<string, unknown>;
     const message = typeof body.message === "string" ? body.message : "";
     if (!message.trim()) throw new HttpError(400, "message is required");
@@ -247,7 +323,56 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
     // The stream starts immediately: provisioning progress is streamed as `: …` comment
     // frames while the team prepares, instead of the response blocking until ready.
     // Round-3 shared teams (D-S4): the turn is attributed to the calling principal.
-    return nativeChatResponse(state, rec, message, callerPrincipal(state, req) ?? "anonymous");
+    const streamGuard = buildStreamGuard(state, streamAuth, rec.tenantId);
+    if (streamGuard === null) throw new HttpError(401, "sign-in required"); // revoked before the stream opened
+    return nativeChatResponse(
+      state,
+      rec,
+      message,
+      callerPrincipal(state, req) ?? "anonymous",
+      undefined,
+      resolveCallerKind(state, req, rec),
+      streamGuard,
+    );
+  }
+
+  // ── Stage 2 run-scoped cancel (design §"Concurrent creation and stream ownership") ──
+  // The server-issued run ID (response header `x-run-id` on every chat dispatch) authorizes
+  // the EXACT run: bound to tenant + submitting principal. The owner may stop their own
+  // queued/running run; a password-set admin may stop any run (audited with the ADMIN actor,
+  // independent of the run owner); anyone else gets a uniform 403. A repeated Stop returns
+  // the same terminal outcome. Cancelling a QUEUED run never spawns a process (distinct from
+  // terminating an active one); the legacy tenant-wide `POST /tenants/:id/cancel` is untouched.
+  const runCancel = path.match(/^\/tenants\/([^/]+)\/runs\/([^/]+)\/cancel$/);
+  if (req.method === "POST" && runCancel) {
+    const tenantId = decodeURIComponent(runCancel[1]);
+    const runId = decodeURIComponent(runCancel[2]);
+    const rec = state.registry.get(tenantId);
+    if (!rec) throw new HttpError(404, `tenant ${tenantId} not found`);
+    requireTenantAccess(state, req, rec);
+    const run = state.runs.get(runId);
+    // A run ID names a run only inside its own tenant — a mismatch is the same 404 as unknown.
+    if (!run || run.tenantId !== tenantId) throw new HttpError(404, "run not found");
+    const caller = callerPrincipal(state, req) ?? "anonymous";
+    const adminStop = isPasswordSetAdmin(state, req) && caller !== run.principal;
+    if (caller !== run.principal && !adminStop) {
+      state.audit.record(caller, "run.cancel.denied", run.runId, "not the run owner");
+      throw new HttpError(403, "forbidden");
+    }
+    if (run.cancelRequested || isTerminal(run.state)) {
+      // Repeated Stop: same terminal outcome, no re-kill, no duplicate audit row.
+      return jsonResponse({ runId: run.runId, state: run.cancelRequested ? "cancelled" : run.state });
+    }
+    run.cancelRequested = true;
+    const target = run.state; // "queued" | "running"
+    if (target === "running") state.activeProcs.get(tenantId)?.kill();
+    state.audit.record(
+      caller,
+      adminStop ? "admin.run.cancel" : "run.cancel",
+      run.runId,
+      `tenant=${tenantId} runOwner=${run.principal} target=${target}`,
+    );
+    return jsonResponse({ runId: run.runId, state: "cancelled", target });
   }
 
   return null;

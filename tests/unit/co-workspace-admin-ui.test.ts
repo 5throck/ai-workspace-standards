@@ -360,12 +360,13 @@ describe("(e) the admin panel moved out of index.html", () => {
     }
   });
 
-  test("#adminMenu is a plain link to /admin", () => {
-    expect(indexPage).toContain('<a id="adminMenu" class="gws-hidden" href="/admin">');
+  test("the ordinary-user bundle carries NO console link (fix round 1 item 10 — design §Browser architecture: no Atlas/console entry in the user bundle)", () => {
+    expect(indexPage).not.toContain("adminMenu");
+    expect(indexPage).not.toContain('href="/admin"');
   });
 
   test("admin.html carries every nav route and the shared container", () => {
-    for (const route of ["dashboard", "users", "groups", "tenants", "policies", "tenant-loop", "audit", "system"]) {
+    for (const route of ["dashboard", "users", "groups", "tenants", "policies", "variables", "tenant-loop", "audit", "system"]) {
       expect(adminPage, route).toContain(`href="#/${route}"`);
     }
     expect(adminPage).toContain('id="view"');

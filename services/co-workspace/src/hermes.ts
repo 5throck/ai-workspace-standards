@@ -105,6 +105,9 @@ export interface HermesSpawnOptions {
   /** Per-turn secret literal set (design 2026-12-19 §3 item 10): parsed event strings,
    * finalText and stderr are redacted before they leave the runtime adapter. */
   redaction?: RedactionSet;
+  /** Store-injected variables (design 2026-12-19 §3 items 4-5): values ride the child/CLI
+   * env only; docker argv carries just bare `-e NAME`. */
+  storeEnv?: Record<string, string>;
 }
 
 const MOUNT_PROJECT = "/work/project";
@@ -170,6 +173,7 @@ export function hermesSpawnArgv(o: HermesSpawnOptions): string[] {
     homeSource: o.container.hostHermesHome ?? o.hermesHome,
     envPairs: [`HERMES_HOME=${MOUNT_HERMES_HOME}`, "HERMES_ACCEPT_HOOKS=1"],
     providerKeyEnv: o.providerKeyEnv,
+    storeEnv: o.storeEnv,
     sharedAuthDir: o.sharedAuthDir,
     hostAuthDir: o.container.hostAuthDir,
   });
@@ -193,6 +197,8 @@ export function turnSpawnArgv(o: {
   envPairs: string[];
   /** Secret provider key: bare `-e NAME` — docker copies the value from the CLI env. */
   providerKeyEnv?: { name: string; value: string };
+  /** Store-injected variables: bare `-e NAME` for every entry (value rides the CLI env). */
+  storeEnv?: Record<string, string>;
   /** Hermes-only shared credential store (never set for claude/codex). */
   sharedAuthDir?: string;
   hostAuthDir?: string;
@@ -251,6 +257,11 @@ export function turnSpawnArgv(o: {
     ...(c.extraBinds ?? []).flatMap((b) => ["-v", b]),
     ...o.envPairs.flatMap((e) => ["-e", e]),
     ...(o.providerKeyEnv ? ["-e", o.providerKeyEnv.name] : []),
+    ...(o.storeEnv
+      ? Object.keys(o.storeEnv)
+          .sort()
+          .flatMap((name) => ["-e", name])
+      : []),
     ...(o.sharedAuthDir
       ? [
           "-v",
@@ -323,6 +334,7 @@ export function hermesEnv(o: HermesSpawnOptions, base: Record<string, string | u
   };
   if (o.sharedAuthDir) env.HERMES_SHARED_AUTH_DIR = o.sharedAuthDir;
   if (o.providerKeyEnv) env[o.providerKeyEnv.name] = o.providerKeyEnv.value;
+  if (o.storeEnv) Object.assign(env, o.storeEnv);
   return env;
 }
 
@@ -333,6 +345,7 @@ export function hermesEnv(o: HermesSpawnOptions, base: Record<string, string | u
 export function dockerCliEnv(
   providerKeyEnv: { name: string; value: string } | undefined,
   base: Record<string, string | undefined> = process.env,
+  storeEnv?: Record<string, string>,
 ): Record<string, string | undefined> {
   const env = allowlistedEnv(base);
   // The docker CLI locates its daemon/config through DOCKER_* (HOST, CONTEXT, CONFIG, ...).
@@ -340,6 +353,7 @@ export function dockerCliEnv(
     if (v !== undefined && /^DOCKER_/.test(k)) env[k] = v;
   }
   if (providerKeyEnv) env[providerKeyEnv.name] = providerKeyEnv.value;
+  if (storeEnv) Object.assign(env, storeEnv);
   return env;
 }
 
@@ -370,7 +384,7 @@ export async function runHermesTurn(
     stdout: "pipe",
     stderr: "pipe",
     env: o.container
-      ? dockerCliEnv(o.providerKeyEnv, o.env ?? process.env)
+      ? dockerCliEnv(o.providerKeyEnv, o.env ?? process.env, o.storeEnv)
       : hermesEnv(o, o.env ?? process.env),
   });
   timing.mark("t_spawn", { ms_since_t0: Date.now() - tSpawn0 });

@@ -177,6 +177,7 @@ jobs:
           bun run typecheck
           cd docker
           # Every shipped layering must parse; stub the required-interpolation vars.
+          export HERMES_TAG=ci-stub-pinned
           export CO_WORKSPACE_DATA_DIR_HOST=/tmp
           export CO_WORKSPACE_BROKER_TOKEN=ci-stub
           export CO_WORKSPACE_DATA_VOLUME=ci-stub-volume
