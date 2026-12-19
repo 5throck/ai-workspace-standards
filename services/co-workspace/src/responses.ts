@@ -9,6 +9,7 @@ import type { GatewayState } from "./state";
 import { assertPrincipalQuota, assertQuota } from "./access";
 import { effectivePolicyFor } from "./policy";
 import { runChat, usageSummary } from "./chat";
+import type { RedactionSet } from "./redaction";
 
 /** 2026-10-03 review M1: SSE error frames previously embedded `String(err)` — fs paths,
  * spawn stderr tails and provider errors went to the client. Intentional rejections
@@ -22,7 +23,13 @@ function sseErrorMessage(err: unknown): string {
 
 /** Native chat → raw Hermes events (SSE) + a terminal done event. `actingPrincipal` is the
  * authenticated caller, persisted on the turn row (round-3 shared-teams attribution, D-S4). */
-export function nativeChatResponse(state: GatewayState, rec: TenantRecord, message: string, actingPrincipal?: string | null): Response {
+export function nativeChatResponse(
+  state: GatewayState,
+  rec: TenantRecord,
+  message: string,
+  actingPrincipal?: string | null,
+  redaction?: RedactionSet,
+): Response {
   const stream = sseStream(async (sink) => {
       try {
         // R7 UX: while the team is still provisioning, stream its progress stages as `: …`
@@ -65,7 +72,7 @@ export function nativeChatResponse(state: GatewayState, rec: TenantRecord, messa
             timing.mark("t_first_sse_frame", { surface: "native", evt: evt.type });
           }
           sink.enqueue(sseData(evt));
-        }, sink.onProc, actingPrincipal);
+        }, sink.onProc, actingPrincipal, redaction);
         sink.enqueue(
           sseData({
             type: "done",
@@ -78,7 +85,7 @@ export function nativeChatResponse(state: GatewayState, rec: TenantRecord, messa
       } catch (err) {
         sink.enqueue(sseData({ type: "error", error: sseErrorMessage(err) }));
       }
-  });
+  }, redaction);
   return new Response(stream, { headers: SSE_HEADERS });
 }
 
@@ -91,9 +98,10 @@ export async function openaiChatResponse(
   stream: boolean,
   provisioning?: Promise<void>,
   actingPrincipal?: string | null,
+  redaction?: RedactionSet,
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal);
+    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction);
     return jsonResponse(
       completionPayload(
         completionId(),
@@ -161,7 +169,7 @@ export async function openaiChatResponse(
             sink.enqueue(enc.encode(chunkData(id, model, created, { role: "assistant" }, null)));
           }
           sink.enqueue(enc.encode(chunkData(id, model, created, { content: evt.text }, null)));
-        }, sink.onProc, actingPrincipal);
+        }, sink.onProc, actingPrincipal, redaction);
         sink.enqueue(enc.encode(chunkData(id, model, created, {}, "stop")));
         sink.enqueue(enc.encode(doneData()));
       } catch (err) {
@@ -172,7 +180,7 @@ export async function openaiChatResponse(
         );
         sink.enqueue(enc.encode(doneData()));
       }
-  });
+  }, redaction);
   return new Response(body, { headers: SSE_HEADERS });
 }
 
@@ -184,9 +192,10 @@ export async function anthropicChatResponse(
   message: string,
   stream: boolean,
   actingPrincipal?: string | null,
+  redaction?: RedactionSet,
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal);
+    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction);
     const tokens = (result.tokens ?? {}) as Record<string, unknown>;
     const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
     return jsonResponse(
@@ -224,7 +233,7 @@ export async function anthropicChatResponse(
             enqueue(frames.contentStart());
           }
           enqueue(frames.contentDelta(evt.text));
-        }, sink.onProc, actingPrincipal);
+        }, sink.onProc, actingPrincipal, redaction);
         if (startedContent) enqueue(frames.contentStop());
         const tokens = (result.tokens ?? {}) as Record<string, unknown>;
         const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -237,7 +246,7 @@ export async function anthropicChatResponse(
           }),
         );
       }
-  });
+  }, redaction);
   return new Response(body, { headers: SSE_HEADERS });
 }
 
@@ -250,9 +259,10 @@ export async function geminiChatResponse(
   message: string,
   stream: boolean,
   actingPrincipal?: string | null,
+  redaction?: RedactionSet,
 ): Promise<Response> {
   if (!stream) {
-    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal);
+    const result = await runChat(state, rec, message, undefined, undefined, actingPrincipal, redaction);
     const tokens = (result.tokens ?? {}) as Record<string, unknown>;
     const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
     return jsonResponse(
@@ -282,7 +292,7 @@ export async function geminiChatResponse(
           if (progress) sink.enqueue(enc.encode(progress));
           if (evt.type !== "text" || typeof evt.text !== "string") return;
           frames.delta(evt.text).forEach((f) => sink.enqueue(f));
-        }, sink.onProc, actingPrincipal);
+        }, sink.onProc, actingPrincipal, redaction);
         const tokens = (result.tokens ?? {}) as Record<string, unknown>;
         const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
         frames.end(n(tokens.input), n(tokens.output)).forEach((f) => sink.enqueue(f));
@@ -293,6 +303,6 @@ export async function geminiChatResponse(
           ),
         );
       }
-  });
+  }, redaction);
   return new Response(body, { headers: SSE_HEADERS });
 }

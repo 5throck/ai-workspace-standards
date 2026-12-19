@@ -25,6 +25,7 @@ document says so and gives the manual procedure.
 | Team files | `<data>/storage/<principal>/<folder>/project` and `.../hermes-home` |
 | Verification-mail outbox | `<data>/mail-outbox/` |
 | Turn-config overlay | `<data>/turn-config.json` (mode `0600`, holds a plaintext provider key) |
+| Variable-store master-key ring | `CO_WORKSPACE_VARS_KEYRING_FILE` (default container path `/run/secrets/co_workspace_keyring`) — stage 1 boot checks require it to live outside the data dir, mode `0600`, owned by the gateway uid; stage 3+ loads the ring (not active in this release, not mounted yet); never copied by `bun run backup` |
 | Gateway container | compose service `co-workspace` |
 | Isolation broker container | compose service `docker-broker` (only with the isolation overlay) |
 | Default URL | `http://127.0.0.1:9030` (compose publish binding `CO_WORKSPACE_PUBLISH`) |
@@ -32,6 +33,9 @@ document says so and gives the manual procedure.
 The four stores live under `data/tenants/`, not directly under `data/`. The registry
 constructor creates `data/tenants/registry.db`; `users.db`, `audit.db` and `turns.db` are
 created beside it.
+
+Gateway, broker and turn containers disable core dumps (`ulimits.core: 0` in compose;
+`--ulimit core=0` on the turn container argv), so crash output cannot carry credentials.
 
 Run every compose command from `services/co-workspace/docker`. That directory holds the
 operator `.env`, and compose reads `COMPOSE_FILE` from it.
@@ -87,7 +91,29 @@ is printed as a `[co-workspace] ...` line:
   `CO_WORKSPACE_WORKSPACE_DIR` at a checkout of this repository;
 - docker isolation probe failed (`CO_WORKSPACE_ISOLATION=docker` with an unusable broker) -
   check the `docker-broker` container and `DOCKER_HOST`;
-- a store migration failed, or a store is newer than this binary (section 7).
+- a store migration failed, or a store is newer than this binary (section 7);
+- an invalid `CO_WORKSPACE_ISOLATION` (only `process` or `docker` are accepted) or an
+  unsupported `CO_WORKSPACE_VARIABLES` value (fixed at `off` in this release; messages name
+  the variable only and never echo the value);
+- missing mode requirements: `CO_WORKSPACE_ISOLATION=docker` without
+  `CO_WORKSPACE_DATA_DIR_HOST`, or volume mode (`CO_WORKSPACE_DATA_VOLUME`) without
+  `CO_WORKSPACE_ISOLATION=docker` or without `CO_WORKSPACE_BROKER_TOKEN`;
+- malformed values: `CO_WORKSPACE_LLM_BASE_URL` not a valid `https://` URL,
+  `CO_WORKSPACE_LLM_PROVIDER` outside `openai|anthropic|gemini|zai|custom|none`,
+  `CO_WORKSPACE_LLM_API_KEY` or an entry in `CO_WORKSPACE_ATTACH_LLM_API_KEYS` over 4 KiB
+  of UTF-8, or an invalid integer cap (`CO_WORKSPACE_RUN_BUDGET_SECONDS`,
+  `CO_WORKSPACE_MAX_TURNS`, `CO_WORKSPACE_SCAFFOLD_TIMEOUT_MS`,
+  `CO_WORKSPACE_TENANT_MAX_TURNS`, `CO_WORKSPACE_TENANT_MAX_TOKENS`,
+  `CO_WORKSPACE_TENANT_MAX_PER_PRINCIPAL`, `CO_WORKSPACE_PRINCIPAL_MAX_TOKENS`,
+  `CO_WORKSPACE_SESSION_TTL_HOURS`, `CO_WORKSPACE_SESSION_IDLE_HOURS`,
+  `CO_WORKSPACE_CONTAINER_PIDS_LIMIT`, `CO_WORKSPACE_ATTACH_HUB_MAX_SESSIONS`);
+- unsafe file permissions: `CO_WORKSPACE_API_KEYS_FILE`,
+  `CO_WORKSPACE_VARS_KEYRING_FILE` or `<data>/turn-config.json` is group/world accessible
+  (mode must be `0600`) or not owned by the gateway uid (missing files are skipped), or
+  `CO_WORKSPACE_VARS_KEYRING_FILE` resolves inside `CO_WORKSPACE_DATA_DIR` (the ring must
+  stay outside the data dir and backups). Those file-path/permission/placement checks are
+  active in stage 1; errors name variables/files only, never contents or values. Ring
+  loading/content and key-check validation land with stage 3.
 
 ---
 
@@ -145,6 +171,25 @@ cd services/co-workspace/docker
 For an inner loop without image builds, layer `docker-compose.dev.yml`
 (`COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml`). It bind-mounts `src/` and
 `web/` and runs `bun --watch`; dependency changes still need `./rebuild.sh`.
+
+### Variable change classes
+
+Every operator variable/file has one apply class (design 2026-12-19 §6; `.env.sample`
+tags each line too):
+
+| Class | What changes this way | How to apply |
+|---|---|---|
+| Hot reload | Key-file entries (`CO_WORKSPACE_API_KEYS_FILE` content); `turn-config.json` fields via the admin API; encrypted store variables (future stages, next turn) | `POST /admin/reload`, `PUT /admin/turn-config`, or the next turn |
+| Restart | Master-key ring file content (`CO_WORKSPACE_VARS_KEYRING_FILE`) | `docker compose restart` (stop/start the gateway process; no rebuild) |
+| Recreate | Every `docker/.env` value: `CO_WORKSPACE_DATA_DIR_HOST`, `CO_WORKSPACE_ISOLATION`, `CO_WORKSPACE_VARIABLES`, `CO_WORKSPACE_LLM_API_KEY`, `CO_WORKSPACE_LLM_PROVIDER`, `CO_WORKSPACE_LLM_BASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `CO_WORKSPACE_API_KEYS`, `CO_WORKSPACE_API_KEYS_FILE_HOST`, `CO_WORKSPACE_BROKER_TOKEN`, `CO_WORKSPACE_ATTACH_LLM_API_KEYS`, `CO_WORKSPACE_ATTACH_HUB_MAX_SESSIONS`, `CO_WORKSPACE_VARS_PROCESS_ACK`, `CO_WORKSPACE_VARS_KEYRING_FILE`, `CO_WORKSPACE_VARS_KEYRING`, quotas/budgets/session knobs, `COMPOSE_FILE`, `HERMES_BIN`, `HERMES_INFERENCE_*`, `CO_WORKSPACE_RUNTIME_IMAGE`, `CO_WORKSPACE_CONTAINER_*`, and the remaining `CO_WORKSPACE_*` variables | `docker compose up -d` (recreates containers, no build) |
+| Rebuild | `HERMES_TAG` (container image tag suffix or `tag@sha256:digest`; never implicit `latest`) and Dockerfile/code changes | `./rebuild.sh --runtime` — in this release the script builds the images and then recreates containers; stage 4 will reorder it to run the SQLite version gate after both builds and before any container is recreated |
+
+The variable-store flag `CO_WORKSPACE_VARIABLES` is fixed at `off` in this release, so
+changing it to another value refuses boot; the `store`/`inject` modes, ring loading, the
+`CO_WORKSPACE_VARS_KEYRING` env-fallback warning and `CO_WORKSPACE_VARS_PROCESS_ACK` are
+stages 3+ and are not active now. The ring file PATH is Recreate; changing the file
+CONTENT is Restart. Stage 1 boot checks do enforce the ring file's path/placement and
+permissions (outside the data dir, mode `0600`, gateway-owned).
 
 ### 4.2 Upgrade a deployment
 
@@ -347,6 +392,17 @@ admin action or credential change.
   rotate it on suspicion.
 - Attached teams additionally store their per-session provider key in the registry row.
   Backups therefore contain credentials. Treat a backup as a secret.
+- Stage 1 hardening in this release covers the fixed-off `CO_WORKSPACE_VARIABLES` flag and
+  the ring file PATH/placement/permission boot checks (`CO_WORKSPACE_VARS_KEYRING_FILE`
+  must live outside the data dir, mode `0600`, owned by the gateway uid). Ring-backed store
+  behavior — loading the ring, the `CO_WORKSPACE_VARS_KEYRING` env-fallback warning, process
+  acknowledgement (`CO_WORKSPACE_VARS_PROCESS_ACK`), and the `store`/`inject` modes — is
+  stages 3+ and is not active in this release (flag fixed `off`). When enabled, encrypted
+  variable-store secrets will exist only under Docker isolation; process isolation will
+  refuse secret writes (plain variables require `CO_WORKSPACE_VARS_PROCESS_ACK=1`).
+  Volume-mode secret injection is a new policy pending owner confirmation and is not
+  enabled. The master-key ring lives outside the data dir and backups; losing it makes
+  stored values unrecoverable by design.
 
 ---
 

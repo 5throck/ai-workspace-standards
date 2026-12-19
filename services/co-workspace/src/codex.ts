@@ -10,6 +10,8 @@
 
 import type { HermesEvent, HermesTurnResult, HermesSpawnOptions } from "./hermes";
 import { allowlistedEnv, turnSpawnArgv, dockerCliEnv, containerKillHandle } from "./hermes";
+import type { RedactionSet } from "./redaction";
+import { redactText, redactUnknown } from "./redaction";
 
 export interface CodexSpawnOptions {
   codexBin: string;
@@ -30,6 +32,34 @@ export interface CodexSpawnOptions {
   container?: HermesSpawnOptions["container"];
   /** Secret provider key (bare `-e NAME`; the value rides the docker CLI env). */
   providerKeyEnv?: { name: string; value: string };
+  /** Per-turn secret literal set (design 2026-12-19 §3 item 10). */
+  redaction?: RedactionSet;
+}
+
+/** Process-mode child env: always built through the ambient allowlist (gateway secrets
+ * such as CO_WORKSPACE_* and GOOGLE_CLIENT_* never reach a turn child). */
+export function codexProcessEnv(
+  o: CodexSpawnOptions,
+  base: Record<string, string | undefined> = process.env,
+): Record<string, string | undefined> {
+  return allowlistedEnv(o.env ?? base);
+}
+
+/** Container-mode argv for one codex turn (shared turnSpawnArgv contract). The provider
+ * key value rides the docker CLI env as a bare `-e NAME` — never in argv. */
+export function codexContainerArgv(o: CodexSpawnOptions): string[] {
+  const container = o.container;
+  if (!container) throw new Error("codexContainerArgv requires o.container");
+  return turnSpawnArgv({
+    entrypointBin: "codex",
+    innerArgs: codexArgs(o),
+    container,
+    projectSource: container.hostProjectDir ?? o.projectDir,
+    homeLeaf: "codex-home",
+    homeSource: container.hostRuntimeHome ?? "",
+    envPairs: ["CODEX_HOME=/work/codex-home"],
+    providerKeyEnv: o.providerKeyEnv,
+  });
 }
 
 export function codexArgs(o: CodexSpawnOptions): string[] {
@@ -95,18 +125,7 @@ export async function runCodexTurn(
   // 2026-10-03 sibling-turns design (D5): container mode wraps the same inner argv in the
   // shared docker-run builder (project + codex-home mounts, CODEX_HOME, provider key via
   // bare -e).
-  const argv = o.container
-    ? turnSpawnArgv({
-        entrypointBin: "codex",
-        innerArgs: codexArgs(o),
-        container: o.container,
-        projectSource: o.container.hostProjectDir ?? o.projectDir,
-        homeLeaf: "codex-home",
-        homeSource: o.container.hostRuntimeHome ?? "",
-        envPairs: ["CODEX_HOME=/work/codex-home"],
-        providerKeyEnv: o.providerKeyEnv,
-      })
-    : codexArgs(o);
+  const argv = o.container ? codexContainerArgv(o) : codexArgs(o);
   const proc = Bun.spawn(argv, {
     cwd: o.container ? undefined : o.projectDir,
     stdin: "ignore",
@@ -114,7 +133,7 @@ export async function runCodexTurn(
     stderr: "pipe",
     env: o.container
       ? dockerCliEnv(o.providerKeyEnv, o.env ?? process.env)
-      : allowlistedEnv(o.env ?? process.env),
+      : codexProcessEnv(o),
   });
   o.onSpawn?.(o.container ? containerKillHandle(proc, o.container) : proc);
 
@@ -139,8 +158,9 @@ export async function runCodexTurn(
   const reader = (proc.stdout as ReadableStream<Uint8Array>).getReader();
 
   const handleLine = (line: string) => {
-    const evt = parseCodexLine(line);
-    if (!evt) return;
+    const parsed = parseCodexLine(line);
+    if (!parsed) return;
+    const evt = o.redaction ? redactUnknown(parsed, o.redaction) : parsed;
     if (evt.type === "system" && typeof evt.session_id === "string") {
       sessionId = evt.session_id;
     } else if (evt.type === "text" && typeof evt.text === "string") {
@@ -165,7 +185,7 @@ export async function runCodexTurn(
     if (buffer.trim()) handleLine(buffer);
   })();
 
-  const [stderr, exitCode] = await Promise.all([
+  const [stderrRaw, exitCode] = await Promise.all([
     new Response(proc.stderr).text(),
     proc.exited,
     readLoop,
@@ -173,6 +193,8 @@ export async function runCodexTurn(
   if (watchdog) clearTimeout(watchdog);
 
   if (result && typeof result.text === "string" && result.text) finalText = result.text;
+  if (o.redaction) finalText = redactText(finalText, o.redaction);
+  const stderr = o.redaction ? redactText(stderrRaw, o.redaction) : stderrRaw;
   const rawTokens = (result?.tokens ?? {}) as Record<string, unknown>;
   const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 

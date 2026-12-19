@@ -13,6 +13,8 @@
  */
 
 import { TurnTiming } from "./timing";
+import type { RedactionSet } from "./redaction";
+import { redactText, redactUnknown } from "./redaction";
 
 export interface HermesEvent {
   type: string;
@@ -100,6 +102,9 @@ export interface HermesSpawnOptions {
   /** T-20260930-011: caller-owned stage timer so hermes stages join the chat.ts t0
    * timeline under one turn key; direct callers get a local timer instead. */
   timing?: TurnTiming;
+  /** Per-turn secret literal set (design 2026-12-19 §3 item 10): parsed event strings,
+   * finalText and stderr are redacted before they leave the runtime adapter. */
+  redaction?: RedactionSet;
 }
 
 const MOUNT_PROJECT = "/work/project";
@@ -216,6 +221,9 @@ export function turnSpawnArgv(o: {
     ...(c.memory ? ["--memory", c.memory] : []),
     ...(c.cpus ? ["--cpus", c.cpus] : []),
     ...(c.pidsLimit ? ["--pids-limit", String(c.pidsLimit)] : []),
+    // Crash output: core dumps off for every turn container (design 2026-12-19 §6).
+    "--ulimit",
+    "core=0",
     "--security-opt",
     "no-new-privileges",
     "--cap-drop",
@@ -385,8 +393,9 @@ export async function runHermesTurn(
   const reader = (proc.stdout as ReadableStream<Uint8Array>).getReader();
 
   const handleLine = (line: string) => {
-    const evt = parseHermesLine(line);
-    if (!evt) return;
+    const parsed = parseHermesLine(line);
+    if (!parsed) return;
+    const evt = o.redaction ? redactUnknown(parsed, o.redaction) : parsed;
     if (evt.type === "system" && typeof evt.session_id === "string") {
       sessionId = evt.session_id;
       if (!sawSystem) {
@@ -434,7 +443,7 @@ export async function runHermesTurn(
     if (buffer.trim()) handleLine(buffer);
   })();
 
-  const [stderr, exitCode] = await Promise.all([
+  const [stderrRaw, exitCode] = await Promise.all([
     new Response(proc.stderr).text(),
     proc.exited,
     readLoop,
@@ -442,6 +451,9 @@ export async function runHermesTurn(
   timing.mark("t_exit", { exitCode });
 
   if (result && typeof result.text === "string" && result.text) finalText = result.text;
+  if (o.redaction) finalText = redactText(finalText, o.redaction);
+  // Redact the FULL stderr stream before cutting the tail (a literal can straddle the cut).
+  const stderr = o.redaction ? redactText(stderrRaw, o.redaction) : stderrRaw;
   const tokens =
     result && typeof result.tokens === "object" && result.tokens !== null
       ? (result.tokens as Record<string, unknown>)

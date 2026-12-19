@@ -17,8 +17,8 @@
  * CO_WORKSPACE_VARIANTS_INCLUDE_BETA pattern).
  */
 
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, statSync } from "node:fs";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export const ALLOW_EMPTY_CATALOG_ENV = "CO_WORKSPACE_ALLOW_EMPTY_CATALOG";
 
@@ -31,7 +31,53 @@ export interface BootCheckInput {
   env: Record<string, string | undefined>;
   /** Injectable existence predicate (defaults to node:fs existsSync) — keeps tests fs-free. */
   exists?: (path: string) => boolean;
+  /** Resolved data dir (state.cfg.dataDir): turn-config.json permission/location checks. */
+  dataDir?: string;
+  /** Injectable stat predicate for file permissions (returns null when missing/unreadable). */
+  stat?: (path: string) => { mode: number; uid: number } | null;
+  /** Gateway uid for file-ownership checks (defaults to process.getuid?.()). */
+  uid?: number;
 }
+
+const ENCODER = new TextEncoder();
+
+function utf8Length(value: string): number {
+  return ENCODER.encode(value).length;
+}
+
+function defaultStat(path: string): { mode: number; uid: number } | null {
+  try {
+    const st = statSync(path);
+    return { mode: st.mode, uid: st.uid };
+  } catch {
+    return null;
+  }
+}
+
+function hasRaw(v: string | undefined): v is string {
+  return typeof v === "string" && v.length > 0;
+}
+
+function hasTrimmed(v: string | undefined): v is string {
+  return typeof v === "string" && v.trim().length > 0;
+}
+
+/** Numeric operator caps: [env name, minimum]. 0 is allowed only where config allows 0. */
+const NUMERIC_CAPS: ReadonlyArray<readonly [string, number]> = [
+  ["CO_WORKSPACE_RUN_BUDGET_SECONDS", 1],
+  ["CO_WORKSPACE_MAX_TURNS", 1],
+  ["CO_WORKSPACE_SCAFFOLD_TIMEOUT_MS", 1],
+  ["CO_WORKSPACE_TENANT_MAX_TURNS", 0],
+  ["CO_WORKSPACE_TENANT_MAX_TOKENS", 0],
+  ["CO_WORKSPACE_TENANT_MAX_PER_PRINCIPAL", 0],
+  ["CO_WORKSPACE_PRINCIPAL_MAX_TOKENS", 0],
+  ["CO_WORKSPACE_SESSION_TTL_HOURS", 1],
+  ["CO_WORKSPACE_SESSION_IDLE_HOURS", 1],
+  ["CO_WORKSPACE_CONTAINER_PIDS_LIMIT", 0],
+  ["CO_WORKSPACE_ATTACH_HUB_MAX_SESSIONS", 0],
+];
+
+const LLM_PROVIDERS = ["openai", "anthropic", "gemini", "zai", "custom", "none"] as const;
 
 export type BootCheckResult = { ok: true; warnings: string[] } | { ok: false; reasons: string[] };
 
@@ -76,6 +122,133 @@ export function validateBootRequirements(input: BootCheckInput): BootCheckResult
         `(${displayPath(input.workspaceDir)}); point CO_WORKSPACE_WORKSPACE_DIR at a checkout of this ` +
         `repository, or set ${ALLOW_EMPTY_CATALOG_ENV}=true to boot without scaffolding.`,
     );
+  }
+
+  // ── Operator configuration hardening (design 2026-12-19 §6, stage 1) ──────────────
+  // Every refusal message below names variables/files ONLY — never an env value or file
+  // content. Ring content/key-check validation and flag+ring/process-ack rules are stage 3.
+  const env = input.env;
+  const stat = input.stat ?? defaultStat;
+  const uid = input.uid ?? process.getuid?.();
+
+  // Mode formats.
+  const isolation = env.CO_WORKSPACE_ISOLATION;
+  if (hasRaw(isolation) && isolation !== "process" && isolation !== "docker") {
+    reasons.push(`[co-workspace] CO_WORKSPACE_ISOLATION must be "process" or "docker" — refusing to boot.`);
+  }
+  const variablesFlag = env.CO_WORKSPACE_VARIABLES;
+  if (hasRaw(variablesFlag) && variablesFlag !== "off") {
+    // Fixed at off in this release (stages 1-2); any other value is refused, never echoed.
+    reasons.push(
+      `[co-workspace] CO_WORKSPACE_VARIABLES must be "off" in this release — refusing to boot.`,
+    );
+  }
+
+  // Required by mode.
+  const volumeMode = hasTrimmed(env.CO_WORKSPACE_DATA_VOLUME);
+  if (isolation === "docker" && !hasTrimmed(env.CO_WORKSPACE_DATA_DIR_HOST)) {
+    reasons.push(`[co-workspace] CO_WORKSPACE_ISOLATION=docker requires CO_WORKSPACE_DATA_DIR_HOST — refusing to boot.`);
+  }
+  if (volumeMode) {
+    if (isolation !== "docker") {
+      reasons.push(
+        `[co-workspace] volume mode (CO_WORKSPACE_DATA_VOLUME) requires CO_WORKSPACE_ISOLATION=docker — refusing to boot.`,
+      );
+    }
+    if (!hasTrimmed(env.CO_WORKSPACE_BROKER_TOKEN)) {
+      reasons.push(
+        `[co-workspace] volume mode (CO_WORKSPACE_DATA_VOLUME) requires CO_WORKSPACE_BROKER_TOKEN — refusing to boot.`,
+      );
+    }
+  }
+
+  // Value formats.
+  const baseUrl = env.CO_WORKSPACE_LLM_BASE_URL;
+  if (hasRaw(baseUrl)) {
+    let validUrl = false;
+    if (!/\s/.test(baseUrl)) {
+      try {
+        const parsed = new URL(baseUrl);
+        validUrl = parsed.protocol === "https:" && parsed.hostname.length > 0;
+      } catch {
+        validUrl = false;
+      }
+    }
+    if (!validUrl) {
+      reasons.push(`[co-workspace] CO_WORKSPACE_LLM_BASE_URL must be a valid https:// URL — refusing to boot.`);
+    }
+  }
+  const provider = env.CO_WORKSPACE_LLM_PROVIDER;
+  if (hasRaw(provider)) {
+    const normalized = provider.trim().toLowerCase();
+    if (!(LLM_PROVIDERS as readonly string[]).includes(normalized)) {
+      reasons.push(
+        `[co-workspace] CO_WORKSPACE_LLM_PROVIDER must be one of ${LLM_PROVIDERS.join(", ")} — refusing to boot.`,
+      );
+    }
+  }
+  const apiKey = env.CO_WORKSPACE_LLM_API_KEY;
+  if (hasRaw(apiKey) && utf8Length(apiKey) > 4096) {
+    reasons.push(`[co-workspace] CO_WORKSPACE_LLM_API_KEY must be at most 4096 UTF-8 bytes — refusing to boot.`);
+  }
+  const attachKeys = env.CO_WORKSPACE_ATTACH_LLM_API_KEYS;
+  if (hasRaw(attachKeys)) {
+    const entries = attachKeys.split(",").map((s) => s.trim()).filter((s) => s.length > 0);
+    if (entries.some((entry) => utf8Length(entry) > 4096)) {
+      reasons.push(
+        `[co-workspace] each CO_WORKSPACE_ATTACH_LLM_API_KEYS entry must be at most 4096 UTF-8 bytes — refusing to boot.`,
+      );
+    }
+  }
+  for (const [name, min] of NUMERIC_CAPS) {
+    const raw = env[name];
+    if (!hasRaw(raw)) continue;
+    const trimmed = raw.trim();
+    const parsed = Number(trimmed);
+    const valid = trimmed.length > 0 && Number.isFinite(parsed) && Number.isInteger(parsed) && parsed >= min;
+    if (!valid) {
+      reasons.push(
+        `[co-workspace] ${name} must be ${min === 0 ? "a non-negative integer" : "a positive integer"} — refusing to boot.`,
+      );
+    }
+  }
+
+  // File permissions: group/world accessible or wrong owner refuses boot. Missing files
+  // are skipped; contents are never read here.
+  const checkFile = (path: string, label: string) => {
+    const st = stat(path);
+    if (!st) return;
+    if ((st.mode & 0o077) !== 0) {
+      reasons.push(
+        `[co-workspace] ${path} (${label}) must not be group- or world-accessible (mode 0600) — refusing to boot.`,
+      );
+    }
+    if (uid !== undefined && st.uid !== uid) {
+      reasons.push(`[co-workspace] ${path} (${label}) must be owned by the gateway uid — refusing to boot.`);
+    }
+  };
+  const keysFile = env.CO_WORKSPACE_API_KEYS_FILE;
+  if (hasRaw(keysFile)) checkFile(keysFile, "CO_WORKSPACE_API_KEYS_FILE");
+  const ringFile = env.CO_WORKSPACE_VARS_KEYRING_FILE;
+  if (hasRaw(ringFile)) {
+    checkFile(ringFile, "CO_WORKSPACE_VARS_KEYRING_FILE");
+    // Ring content (install/active/key lines and KCV) checks are stage 3; stage 1 checks
+    // placement only: the ring must live outside the data dir so backups never contain it.
+    if (hasTrimmed(input.dataDir)) {
+      const dataRoot = resolve(input.dataDir);
+      const ringPath = resolve(ringFile);
+      const isUnder = (rel: string) => rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+      const rel = relative(dataRoot, ringPath);
+      const relLower = relative(dataRoot.toLowerCase(), ringPath.toLowerCase());
+      if (isUnder(rel) || isUnder(relLower)) {
+        reasons.push(
+          `[co-workspace] CO_WORKSPACE_VARS_KEYRING_FILE must resolve outside CO_WORKSPACE_DATA_DIR (got ${displayPath(ringPath)}) — refusing to boot.`,
+        );
+      }
+    }
+  }
+  if (hasTrimmed(input.dataDir)) {
+    checkFile(join(input.dataDir, "turn-config.json"), "turn-config.json");
   }
 
   if (reasons.length > 0) return { ok: false, reasons };
