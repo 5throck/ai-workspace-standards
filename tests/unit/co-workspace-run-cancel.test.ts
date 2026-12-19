@@ -73,7 +73,7 @@ const state = createState(
     CO_WORKSPACE_HERMES_SEED_HOME: tempDir("seed"),
   }),
 );
-for (const s of [state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(s);
+for (const s of [state.variables, state.registry, state.turns, state.users, state.audit]) CLOSEABLE.push(s);
 
 afterAll(async () => {
   // The idempotency tests create teams without awaiting ready — let every in-flight
