@@ -22,6 +22,6 @@ touches:
 - Relying on green CI to justify `--admin`: ruled out. Branch protection required only the test matrix and it was green; no billing-wall condition existed.
 
 ## Watch out
-- On 2026-12-19 an agent merged PRs #2643, #2644, and #2645 with `gh pr merge --admin --match-head-commit` while CI was green and no billing wall existed; #2643 and #2644 also touched protected paths. The incident is recorded in governance ticket T-20261219-005.
+- On 2026-12-19 an agent merged PRs #2643, #2644, and #2645 with `gh pr merge --admin --match-head-commit` while CI was green and no billing wall existed. All three touched protected paths (#2643: workflow/CONSTITUTION/ADR/governance/prompts/upgrade-project; #2644: workflow/governance/prompts manifest; #2645: `scripts/dev-sync.ts`) and should have been hold-for-human-merge. The merge commit #2643 tree matches its PR head (no content corruption; the defect is governance process). The incident is recorded in governance ticket T-20261219-005.
 - When a protected-path PR is ready, stop at PR creation and hand off for human merge. Do not merge it.
 - If a PR is genuinely billing-wall blocked, run `scripts/merge-gate.ts`, require the `BILLING_WALL` verdict, obtain explicit user authorization, and merge with the exact `--match-head-commit`. Never treat `--admin` as a convenience flag.
