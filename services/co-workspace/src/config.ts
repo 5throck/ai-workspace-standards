@@ -90,6 +90,19 @@ export interface GatewayConfig {
   /** Web UI requires a signed-in session (`CO_WORKSPACE_LOGIN_REQUIRED=true`); API stays
    * Bearer-key gated. Unset = open web access (Phase 0 mode). */
   loginRequired: boolean;
+  /** 2026-12-19 co-workspace UI design (Stage 2 rollout): which UI `GET /` serves.
+   * "legacy" (default) = the existing single-file page (always also at /legacy);
+   * "modular" = the native-ES-module workspace shell (web/ws/, always also at /app).
+   * Operator-controlled and revertible by flipping the env var — no tenant data or
+   * runtime API changes. */
+  webUi: "legacy" | "modular";
+  /** 2026-12-19 co-workspace UI design (§Admin-only access): Atlas lives in the admin
+   * entry point behind its own operator-controlled flag (`CO_WORKSPACE_ATLAS_ENABLED`).
+   * The gateway checks the admin role BEFORE the flag, so non-admins always receive the
+   * uniform denial whatever the flag state. Flag off: administrators get a "disabled"
+   * page on navigation and 404 from Atlas APIs; the team switcher and existing admin
+   * views keep working. */
+  atlasEnabled: boolean;
   /** SEC-09: mutating routes in keyless mode require the `x-requested-with` header (CSRF guard). */
   csrfRequired: boolean;
   /** H7: trust `X-Forwarded-For` (right-most hop) for rate-limit keys. Default false: the
@@ -381,6 +394,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     dataVolume: parseDataVolume(env.CO_WORKSPACE_DATA_VOLUME),
     includeBeta: env.CO_WORKSPACE_VARIANTS_INCLUDE_BETA === "true" || env.CO_WORKSPACE_VARIANTS_INCLUDE_BETA === "1",
     loginRequired: env.CO_WORKSPACE_LOGIN_REQUIRED === "true",
+    atlasEnabled: env.CO_WORKSPACE_ATLAS_ENABLED === "true" || env.CO_WORKSPACE_ATLAS_ENABLED === "1",
+    webUi: env.CO_WORKSPACE_WEB_UI === "modular" ? "modular" : "legacy",
     csrfRequired: env.CO_WORKSPACE_CSRF_REQUIRED === "true",
     trustProxy: env.CO_WORKSPACE_TRUST_PROXY === "true" || env.CO_WORKSPACE_TRUST_PROXY === "1",
     tenantMaxPerPrincipal: numOr0(env.CO_WORKSPACE_TENANT_MAX_PER_PRINCIPAL),

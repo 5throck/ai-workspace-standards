@@ -143,7 +143,7 @@ describe("migration v4 — round-2 unit model (named policies + enrollments, ONE
     try {
       const db = new Database(join(root, "users.db"));
       v3Fixture(db);
-      expect(runMigrations(db)).toBe(1); // only v4 remains
+      expect(runMigrations(db)).toBe(2); // v4 + v6 (entitlement versions) — users.db v5 is deliberately skipped (registry v5 = shared teams keeps the shared numbering sequence aligned)
       const v = db.query("PRAGMA user_version").get() as { user_version: number };
       expect(v.user_version).toBe(MIGRATION_HEAD);
 

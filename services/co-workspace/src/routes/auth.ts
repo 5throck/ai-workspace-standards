@@ -173,6 +173,9 @@ export async function handleAuth(state: GatewayState, req: Request, ctx: Ctx): P
         // force the one-time dialog for admins before they attempt gated admin actions.
         hasPassword: Boolean(user.passwordHash),
         passwordSetRequired: user.role === "admin" && !user.passwordHash,
+        // 2026-12-19 UI design (§"Admin-only access" ¶5 client contract): the Atlas shell's
+        // ≤5s revocation poll compares this against the version it booted under.
+        entitlementVersion: state.users.entitlementVersionOf(user.principal),
       },
       usage: { inputTokens: usage.input, outputTokens: usage.output, totalTokens: usage.input + usage.output },
       budget: effective.maxPrincipalTokens > 0 ? { maxTokens: effective.maxPrincipalTokens } : null,

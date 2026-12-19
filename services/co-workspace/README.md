@@ -21,10 +21,17 @@ record; the commands in them exist in this repository, and gaps are labelled as 
 |---|---|
 | [`docs/operator-runbook.md`](docs/operator-runbook.md) | Start/stop, health, deploy, upgrade, rollback, credential rotation, logs, incidents, known limitations |
 | [`docs/backup-restore.md`](docs/backup-restore.md) | The persistent stores, the online backup command with daily/weekly retention, scheduling, restore procedure, recorded restore test (2026-12-08) |
-| [`docs/migrations.md`](docs/migrations.md) | users.db v1-v4 and registry.db v5, the one-way steps, the downgrade guard, upgrade and rollback posture |
+| [`docs/migrations.md`](docs/migrations.md) | users.db v1-v6 and registry.db v5, the one-way steps, the downgrade guard, upgrade and rollback posture |
 | [`docs/data-handling.md`](docs/data-handling.md) | Data classes in the stores, retention as implemented, deletion path, erasure procedure |
 | [`docs/auth.md`](docs/auth.md) | Sign-in, sessions, API keys, admin rules, the Google SSO contract (state/PKCE/verified-email linking) and its failure modes |
 | [`docs/user-guide.md`](docs/user-guide.md) · [`docs/user-guide_ko.md`](docs/user-guide_ko.md) | The non-developer guide to the web app: sign-in, teams, chat, account settings |
+
+**Upgrade note — users.db v6 (2026-12-19 co-workspace UI design, §Admin-only access):** the
+v6 migration adds per-principal entitlement versions. After upgrading, **every admin
+session must sign in again once** (pre-v6 sessions carry no recorded version and fail the
+admin gate fail-closed). An **older binary refuses a v6 users.db** (the downgrade guard) —
+rolling the gateway back to a pre-v6 build requires **restoring the pre-migration
+`users.db` backup** (see [`docs/migrations.md`](docs/migrations.md) §5.2).
 
 Readiness is measured by `bun scripts/validate-variant-readiness.ts --workspace-service`
 (W1-W8; report-only at the workspace root today).
@@ -100,6 +107,77 @@ Readiness is measured by `bun scripts/validate-variant-readiness.ts --workspace-
   (tenant, runtime, `sealed_at`), process-exposed KEK versions and `installMismatch`.
   Metadata only — no plain or secret value is ever rendered. Platform writes remain via the
   API/runbook.
+
+## Stage 2–5 contract notes (2026-12-19 UI design, remaining scope)
+
+- **Modular workspace shell (Stage 2 slice)** — `web/ws/` native ES modules (shell, team
+  directory + create modal + provisioning poll, chat with incremental SSE framing and a
+  run-ID-only Stop, artifacts Files/Preview/History with safe text download, account card
+  + password/sessions modal). Rollout: `CO_WORKSPACE_WEB_UI=legacy` (default) serves the
+  existing page on `/`; `modular` serves the new shell; `GET /legacy` and `GET /app` always
+  reach both entry points, so rollback is the flag alone. Assets under `/ws/*` reuse the
+  shared client modules (`request`, `scope`, `prefs`, `downloads`) and the token sheet; the
+  modular user bundle carries no Atlas/console entry. The slice also carries voice
+  conversation (Web Speech loop over the same pure `app-helpers.js` state machine, orb +
+  voice-language select in the composer, voice-first reveal after the spoken summary,
+  `gw-voice-enabled` / `gw-voice-lang` shared with the legacy page) and the account modal's
+  email-change flow (verification key), so the modular shell is at feature parity with the
+  legacy workspace page for ordinary users.
+
+- **Run-scoped cancel** — every chat dispatch (native + OpenAI/Anthropic/Gemini wires)
+  returns a server-issued `x-run-id` header bound to tenant + submitting principal.
+  `POST /tenants/:id/runs/:runId/cancel` authorizes that EXACT run: the owner stops their
+  own run; a password-set admin may stop any run (audited as `admin.run.cancel` with the
+  admin actor, independent of the run owner); anyone else gets the uniform `403`. A
+  repeated Stop returns the same terminal outcome (`completed | failed | cancelled`).
+  Cancelling a QUEUED run never spawns a process; cancelling a RUNNING one kills it
+  (the turn settles as a partial row). The legacy tenant-wide `POST /tenants/:id/cancel`
+  is unchanged.
+- **Shared-create idempotency** — `POST /sessions` with `group` accepts an
+  `Idempotency-Key` header bound to principal + operation + payload (15-minute store):
+  a repeat returns the same status + body (`idempotency-replayed: true`); the same key
+  with a different payload is `409 idempotency_key_conflict`.
+- **Operator work queue** — `GET /admin/work-queue` (admin-only, no-store): provisioning
+  failures, tenant-loop export freshness (`ok | stale | missing | unreadable`), and
+  bounded audit signals. Rendered on the admin console dashboard with links to the owner
+  views; user searches (`GET /admin/users?q=`) and CSV exports write admin-read audit rows.
+- **Delegation projection** — `GET /admin/atlas/delegation` (admin-only, flag-gated,
+  audited): an allowlist-only read of `tickets/*.yaml` + `tickets/governance/*.yaml`
+  (`ref, kind, status, priority, coarse createdAt, source, actions: []`). Titles, bodies,
+  results, errors, fingerprints, history actors and metadata are never read or serialized;
+  no in-app action until a separately reviewed action contract exists.
+- **Negative-gate measurement** — `bun services/co-workspace/scripts/measure-negative-gate.ts
+  [--n 200] [--alpha 0.05]` boots an in-process gateway and sends ≥200 requests per class
+  (non-admin existing/nonexistent target, signed-out existing/nonexistent, same-length ids,
+  interleaved sampling): asserts byte-identical denials and a two-sided Mann-Whitney U test
+  at α = 0.05 (rank-based so a scheduling blip cannot create a false signal). Opt-in, not
+  part of the default test suite.
+- **Narrow layout + a11y baseline** — the legacy workspace page stacks to a single column
+  at ≤860px (no horizontal overflow at 320px); `--faint` tokens raised to WCAG 2.1 AA
+  contrast (5.07:1 dark / 6.00:1 light); tokens.css values and shell controls carry accessible
+  names; reduced-motion guards verified by tests.
+
+## Languages (i18n)
+
+The web UI ships **English (source)** and **Korean** (`web/i18n.js` catalogs; workspace
+i18n policy: flat dot keys, `en` source of truth, BCP 47 codes). Locale-aware `Intl` helpers
+(`formatNumber`, `formatDateTime`, `collatorFor`) are wired into the pages: counts and dates
+in the admin console, turn/session timestamps and token counts in the workspace (legacy and
+modular shells), Atlas team/delegation/explore dates, and collation for the team switcher
+tie-break, variant/session ordering and the Atlas hub ring. The page locale is a browser UI
+preference (`gw-locale` in localStorage): a stored choice
+wins, else the first supported browser language, else English. Language pickers live on
+the login page, the workspace header, the Atlas nav and the admin console header; switching
+re-renders the visible views immediately.
+
+Covered today: login page, workspace/chat page (sidebar, composer, artifacts, account
+modal, voice, delete confirms), team switcher, Atlas shell + views, admin console chrome
+(nav + page titles). Catalog values are plain text except the single allowlisted markup key
+`workspace.projectLine` (its interpolated name is escaped). Admin console **page bodies**
+and server API error strings remain English (machine-readable API contract). To add a
+locale: add a `LOCALES` entry and a `CATALOGS[code]` block with full key parity —
+`tests/unit/co-workspace-i18n.test.ts` enforces key-set parity and that every
+`data-i18n`/`tr("…")` key referenced by the pages resolves.
 
 ## Accounts & sign-in
 
@@ -274,6 +352,8 @@ design). In-container background self-updates are inert by design.
 | `CO_WORKSPACE_QUOTA_WINDOW` | `lifetime` | `daily` resets per-team quota counters each UTC day |
 | `CO_WORKSPACE_API_KEYS` / `CO_WORKSPACE_API_KEYS_FILE` | — | Bearer keys; `key:label` (key file only) maps a key to a trusted principal, extended by attach mode (ADR-0092 Addendum 17) to `key:label,expires,spoke-id` — `expires` (ISO timestamp) revokes by expiry (an expired or unparseable-expiry key 401s), `spoke-id` scopes the key to one spoke and becomes the principal for attached-tenant ownership (always gateway-derived from the verified key, never client-asserted); the file re-reads on `POST /admin/reload` |
 | `CO_WORKSPACE_LOGIN_REQUIRED` | compose: `true` | Web app requires a session; keyless, sessionless visitors are redirected. A valid Bearer key satisfies the demand without a session, so keys and the login gate compose (ADR-0092 Addendum 15) |
+| `CO_WORKSPACE_WEB_UI` | compose: `legacy` | Workspace UI served on `/`: `legacy` (existing single-file page, default) or `modular` (native-ES-module shell in `web/ws/`). `GET /legacy` and `GET /app` always reach the two entry points, so a rollout/rollback is the flag alone — no tenant data or runtime API changes |
+| `CO_WORKSPACE_ATLAS_ENABLED` | compose: `false` | Admin-only Atlas shell (team index + hub-and-spoke support topology, design 2026-12-19 §Admin-only access). The admin gate runs BEFORE this flag: non-admins always receive the uniform denial whatever the flag state. Flag off: admins get a "disabled" page on navigation and 404 from Atlas APIs |
 | `CO_WORKSPACE_PUBLISH` | `127.0.0.1` | Host IP of the compose publish binding; `0.0.0.0` exposes the gateway on all interfaces — keep auth on before widening (see Security model) |
 | `CO_WORKSPACE_CSRF_REQUIRED` | compose: `true` | Keyless mutating requests need `x-requested-with: co-workspace` |
 | `CO_WORKSPACE_TRUST_PROXY` | `false` | Key auth rate limits on the right-most `X-Forwarded-For` hop (set only behind a reverse proxy); otherwise the socket peer IP |

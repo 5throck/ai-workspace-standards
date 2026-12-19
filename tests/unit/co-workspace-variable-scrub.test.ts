@@ -52,6 +52,7 @@ import {
 } from "../../services/co-workspace/src/variable-scrub";
 import { deleteTenantData } from "../../services/co-workspace/src/lifecycle";
 
+const posixOnly = process.platform === "win32";
 const KEY1 = Buffer.alloc(32, 0x5a);
 const INSTALL = Buffer.alloc(16, 0x6b);
 function ringText(): string {
@@ -457,7 +458,7 @@ describe("runtime transcript scrub", () => {
 describe("transcript scrub turn integration", () => {
   const SECRET_VALUE = "turn-secret-value-1234567890";
 
-  test("hermes turn creates marker before child, scrubs its home and clears the marker", async () => {
+  test.skipIf(posixOnly)("hermes turn creates marker before child, scrubs its home and clears the marker", async () => {
     const root = makeRoot("turn-hermes");
     const capture = join(root, "cap.json");
     const dockerBin = join(root, "fake-docker.ts");
@@ -510,7 +511,7 @@ db.close();
     }
   }, 20_000);
 
-  test("plain-only turn writes no marker and keeps no snapshot", async () => {
+  test.skipIf(posixOnly)("plain-only turn writes no marker and keeps no snapshot", async () => {
     const root = makeRoot("turn-plain");
     const capture = join(root, "cap.json");
     const dockerBin = join(root, "fake-docker.ts");
@@ -537,7 +538,7 @@ db.close();
     }
   }, 20_000);
 
-  test("runtime scrub failure seals, audits, retains snapshot; retry succeeds or refuses 503; empty turn runs", async () => {
+  test.skipIf(posixOnly)("runtime scrub failure seals, audits, retains snapshot; retry succeeds or refuses 503; empty turn runs", async () => {
     const root = makeRoot("turn-retry");
     const capture = join(root, "cap.json");
     const dockerBin = join(root, "fake-docker.ts");
@@ -694,7 +695,7 @@ if (secret) {
     }
   });
 
-  test("boot-sealed team has no snapshot: injecting turns refused 503, no retry; delete cleans snapshots/markers", async () => {
+  test.skipIf(posixOnly)("boot-sealed team has no snapshot: injecting turns refused 503, no retry; delete cleans snapshots/markers", async () => {
     const root = makeRoot("boot-sealed");
     const capture = join(root, "cap.json");
     const dockerBin = join(root, "fake-docker.ts");
@@ -749,7 +750,7 @@ if (secret) {
 describe("chatPending bookkeeping and scrub status/health", () => {
   const SECRET_VALUE = "health-secret-value-123456";
 
-  test("queued turn increments before start; counter returns to 0 after success/failure/early return", async () => {
+  test.skipIf(posixOnly)("queued turn increments before start; counter returns to 0 after success/failure/early return", async () => {
     const root = makeRoot("pending");
     const capture = join(root, "cap.json");
     const dockerBin = join(root, "fake-docker.ts");
