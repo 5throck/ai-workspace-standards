@@ -10,7 +10,7 @@
 
 - **Agents**: 9
 - **Skills**: 61
-- **Scripts**: 159 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
+- **Scripts**: 162 *(top-level CLI scripts; library/helper modules under `scripts/lib/`, `scripts/helpers/`, `scripts/hooks/`, and `scripts/validators/` plus experiment files under `scripts/experiments/` are excluded here — `scripts/SCRIPTS.md` is the full registry)*
 - **Commands**: 7
 
 ---
@@ -199,7 +199,10 @@
 | scan-merge-history.ts | 1.0.0 | scripts/scan-merge-history.ts | child_process, fs, os, path |
 | setup-github-branch-protection.ts | 1.1.1 | scripts/setup-github-branch-protection.ts | bun, fs, os, path |
 | skill-dependency-analysis.ts | 1.0.2 | scripts/skill-dependency-analysis.ts | fs, path, process |
+| skill-graph-dashboard-mcp.ts | 1.0.0 | scripts/skill-graph-dashboard-mcp.ts | readline |
+| skill-graph-dashboard-server.ts | 1.0.0 | scripts/skill-graph-dashboard-server.ts | fs, path |
 | skill-graph-fleet-report.ts | 2.9.2 | scripts/skill-graph-fleet-report.ts | child_process, crypto, fs, path |
+| skill-graph-weekly-ledger.ts | 1.0.0 | scripts/skill-graph-weekly-ledger.ts | path |
 | skill-lifecycle-audit.ts | 1.16.0 | scripts/skill-lifecycle-audit.ts | fs, path, process |
 | skill-session-review.ts | 1.5.1 | scripts/skill-session-review.ts | bun, fs, path |
 | spec-backfill.ts | 1.0.0 | scripts/spec-backfill.ts | child_process, fs, path |
