@@ -384,9 +384,12 @@ budgets (`409 variables_too_large`).
   absent/failed KCV or install mismatch) and `auth_failed` (wrap/value GCM failure found on
   decrypt, audited `variable.decrypt.failed`); `POST /admin/variables/purge-sealed`
   (password-set admin + reauth + CSRF) deletes sealed rows and their history and audits
-  `variables.purge_sealed` (`count=<n>`). On an install-id mismatch it deletes all rows,
-  adopts the ring's install id, resets `process_exposed_versions` and replaces
-  `variable_keys` KCV rows; healthy rows survive a normal purge. A restore from backup
+  `variables.purge_sealed` (`count=<n> history=<n> adopted=<true|false>`). Verify the ring
+  before purging — rows under a version whose KCV fails are destroyed permanently even if a
+  corrected ring could recover them. On an install-id mismatch it deletes all rows
+  (including the managed provider key, so re-enter `apiKey` afterwards via
+  `PUT /admin/turn-config`), adopts the ring's install id, resets `process_exposed_versions`
+  and replaces `variable_keys` KCV rows; healthy rows survive a normal purge. A restore from backup
   without the matching ring boots with rows sealed (`missing_version`), refuses affected
   turns `503 variables_sealed` only when they would inject, and leaves other teams running.
 - **Optional provider/attach key migrations (stage 6B):** at boot with an active, usable

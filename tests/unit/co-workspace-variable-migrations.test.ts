@@ -31,7 +31,8 @@ import {
   isManagedSecretName,
 } from "../../services/co-workspace/src/variable-store";
 import { allocateAttachProviderKey, resolveAttachProviderKey } from "../../services/co-workspace/src/attach";
-import { deleteTenantData } from "../../services/co-workspace/src/lifecycle";
+import { deleteTenantData, provisionTenant } from "../../services/co-workspace/src/lifecycle";
+import { runChat } from "../../services/co-workspace/src/chat";
 import { HttpError } from "../../services/co-workspace/src/http";
 
 const KEY1 = Buffer.alloc(32, 0x61);
@@ -141,6 +142,7 @@ function addUser(state: GatewayState, principal: string, role: "user" | "admin" 
 interface SendOpts {
   method?: string;
   token?: string;
+  bearer?: string;
   adminPassword?: string;
   body?: unknown;
 }
@@ -148,6 +150,7 @@ interface SendOpts {
 function send(state: GatewayState, path: string, opts: SendOpts = {}): Promise<Response> {
   const headers: Record<string, string> = { "x-requested-with": "co-workspace" };
   if (opts.token) headers.cookie = `gw_session=${opts.token}`;
+  if (opts.bearer) headers.authorization = `Bearer ${opts.bearer}`;
   if (opts.adminPassword !== undefined) headers["x-admin-password"] = opts.adminPassword;
   const init: RequestInit = { method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"), headers };
   if (opts.body !== undefined) {
@@ -769,6 +772,404 @@ describe("stage 6B attach key migration", () => {
       expect(released.detail).not.toContain(ATTACH_KEY);
       expect(existsSync(hub)).toBe(true);
       expect(rawSentinelFiles(gw.dataDir, ATTACH_KEY)).toEqual([]);
+    } finally {
+      closeState(state);
+    }
+  });
+});
+
+// ── Review H: sealed managed attach rows fail closed (never deployment fallback) ─────────
+
+describe("stage 6 review H: sealed attach managed keys", () => {
+  const DEPLOY_KEY = "sk-deploy-sentinel-999999";
+  const ATTACH_KEY = "sk-attach-sealed-sentinel-1234";
+  const OTHER_KEY = "sk-attach-recovered-sentinel-5678";
+
+  function seedManagedAttach(state: GatewayState, rec: ReturnType<typeof makeAttachRec>["rec"], key: string, tamper = false) {
+    state.variables.writeManagedSecret({
+      scope: "team",
+      scopeId: rec.tenantId,
+      name: MANAGED_ATTACH_KEY_NAME,
+      value: key,
+      actor: "system",
+    });
+    if (tamper) {
+      const row = state.variables.getRowByName("team", rec.tenantId, MANAGED_ATTACH_KEY_NAME)!;
+      const bad = Buffer.from(row.ciphertext);
+      bad[0] ^= 0xff;
+      state.variables.db.query("UPDATE variables SET ciphertext = ? WHERE id = ?").run(bad, row.id);
+    }
+  }
+
+  async function expectRejectHttp(p: Promise<unknown>, status: number, code: string): Promise<HttpError> {
+    try {
+      await p;
+    } catch (err) {
+      expect(err).toBeInstanceOf(HttpError);
+      const he = err as HttpError;
+      expect(he.status).toBe(status);
+      expect((he as HttpError & { code?: string }).code).toBe(code);
+      return he;
+    }
+    throw new Error("expected HttpError rejection");
+  }
+
+  test("healthy managed row resolves, legacy field wins, and absent row is none (deployment fallback allowed)", () => {
+    const gw = createGw("attach-resolve");
+    const state = gw.state;
+    try {
+      const healthy = makeAttachRec(state);
+      seedManagedAttach(state, healthy.rec, ATTACH_KEY);
+      expect(resolveAttachProviderKey(state, healthy.rec)).toBe(ATTACH_KEY);
+
+      const legacy = makeAttachRec(state);
+      state.registry.upsert({ ...legacy.rec, attachProviderKey: DEPLOY_KEY });
+      expect(resolveAttachProviderKey(state, state.registry.get(legacy.rec.tenantId)!)).toBe(DEPLOY_KEY);
+
+      const none = makeAttachRec(state);
+      expect(resolveAttachProviderKey(state, none.rec)).toBeUndefined();
+    } finally {
+      closeState(state);
+    }
+  });
+
+  test("tampered managed row is sealed: resolve, chat, provision and pool allocation fail 503; deployment key never used", async () => {
+    const gw = createGw("attach-sealed-tamper", {
+      env: {
+        CO_WORKSPACE_LLM_API_KEY: DEPLOY_KEY,
+        CO_WORKSPACE_ATTACH_LLM_API_KEYS: "sk-pool-aaa,sk-pool-bbb",
+      },
+    });
+    const state = gw.state;
+    try {
+      const { rec } = makeAttachRec(state);
+      seedManagedAttach(state, rec, ATTACH_KEY, true);
+      expect(resolveAttachProviderKey(state, rec)).toEqual({ sealed: true, reason: "auth_failed" });
+
+      const chatErr = await expectRejectHttp(
+        runChat(state, rec, "hi", undefined, undefined, "spoke-attach", undefined, "session"),
+        503,
+        "variables_sealed",
+      );
+      expect(chatErr.message).toBe("variables_sealed");
+      expect(existsSync(join(rec.hermesHome, "config.yaml"))).toBe(false);
+
+      const provisioning = makeAttachRec(state);
+      seedManagedAttach(state, provisioning.rec, ATTACH_KEY, true);
+      await expectRejectHttp(provisionTenant(state, provisioning.rec), 503, "variables_sealed");
+      expect(existsSync(join(provisioning.rec.hermesHome, "config.yaml"))).toBe(false);
+      expect(state.registry.get(provisioning.rec.tenantId)?.status).toBe("failed");
+
+      expect(() => allocateAttachProviderKey(state)).toThrow(HttpError);
+      try {
+        allocateAttachProviderKey(state);
+      } catch (err) {
+        expect((err as HttpError).status).toBe(503);
+        expect((err as HttpError & { code?: string }).code).toBe("variables_sealed");
+      }
+    } finally {
+      closeState(state);
+    }
+  });
+
+  test("missing KEK version seals the managed row (chat/provision 503); replacing it under the new active key recovers", async () => {
+    const root = makeRoot("attach-sealed-missing");
+    const dataDir = join(root, "data");
+    let tenantId = "";
+    const gw1 = createGw("attach-missing-1", {
+      root,
+      dataDir,
+      env: { CO_WORKSPACE_LLM_API_KEY: DEPLOY_KEY },
+    });
+    try {
+      const { rec } = makeAttachRec(gw1.state);
+      tenantId = rec.tenantId;
+      seedManagedAttach(gw1.state, rec, ATTACH_KEY);
+    } finally {
+      closeState(gw1.state);
+    }
+    // Reopen with a ring that keeps the same install id but drops KEK version 1.
+    writeFileSync(join(root, "ring.key"), ringText({ keys: [[2, KEY2]], active: 2 }));
+    chmodSync(join(root, "ring.key"), 0o600);
+    const gw2 = createGw("attach-missing-2", {
+      root,
+      dataDir,
+      env: { CO_WORKSPACE_LLM_API_KEY: DEPLOY_KEY },
+    });
+    const state = gw2.state;
+    try {
+      const rec = state.registry.get(tenantId)!;
+      expect(resolveAttachProviderKey(state, rec)).toEqual({ sealed: true, reason: "missing_version" });
+      await expectRejectHttp(
+        runChat(state, rec, "hi", undefined, undefined, "spoke-attach", undefined, "session"),
+        503,
+        "variables_sealed",
+      );
+      await expectRejectHttp(provisionTenant(state, rec), 503, "variables_sealed");
+      expect(existsSync(join(rec.hermesHome, "config.yaml"))).toBe(false);
+
+      // Explicit replacement under the new active key recovers the managed row.
+      state.variables.writeManagedSecret({
+        scope: "team",
+        scopeId: tenantId,
+        name: MANAGED_ATTACH_KEY_NAME,
+        value: OTHER_KEY,
+        actor: "root-admin",
+      });
+      expect(resolveAttachProviderKey(state, state.registry.get(tenantId)!)).toBe(OTHER_KEY);
+      expect(state.variables.getRowByName("team", tenantId, MANAGED_ATTACH_KEY_NAME)!.version).toBe(2);
+    } finally {
+      closeState(state);
+    }
+  });
+
+  test("install mismatch seals the managed row: resolve sealed, chat 503, detach still deletes row with unresolved audit", async () => {
+    const root = makeRoot("attach-sealed-mismatch");
+    const dataDir = join(root, "data");
+    let tenantId = "";
+    const gw1 = createGw("attach-mismatch-1", {
+      root,
+      dataDir,
+      env: { CO_WORKSPACE_LLM_API_KEY: DEPLOY_KEY },
+    });
+    try {
+      const { rec } = makeAttachRec(gw1.state);
+      tenantId = rec.tenantId;
+      seedManagedAttach(gw1.state, rec, ATTACH_KEY);
+    } finally {
+      closeState(gw1.state);
+    }
+    writeFileSync(
+      join(root, "ring.key"),
+      ringText({ install: INSTALL_B, keys: [[1, KEY2]], active: 1 }),
+    );
+    chmodSync(join(root, "ring.key"), 0o600);
+    const gw2 = createGw("attach-mismatch-2", {
+      root,
+      dataDir,
+      env: { CO_WORKSPACE_LLM_API_KEY: DEPLOY_KEY },
+    });
+    const state = gw2.state;
+    try {
+      expect(state.variables.installMismatchState).toBe(true);
+      const rec = state.registry.get(tenantId)!;
+      expect(resolveAttachProviderKey(state, rec)).toEqual({ sealed: true, reason: "missing_version" });
+      await expectRejectHttp(
+        runChat(state, rec, "hi", undefined, undefined, "spoke-attach", undefined, "session"),
+        503,
+        "variables_sealed",
+      );
+
+      mkdirSync(join(dirname(rec.hermesHome), "project"), { recursive: true });
+      mkdirSync(rec.hermesHome, { recursive: true });
+      await deleteTenantData(state, rec, "spoke-attach");
+      expect(state.registry.get(tenantId)).toBeUndefined();
+      expect(state.variables.listRows("team", tenantId)).toHaveLength(0);
+      const audits = auditRows(state);
+      const unresolved = audits.find((a) => a.action === "attach.providerKey.unresolved" && a.target === tenantId);
+      expect(unresolved).toBeTruthy();
+      expect(unresolved!.detail).toContain("unresolved (sealed)");
+      expect(audits.some((a) => a.action === "attach.providerKey.released" && a.target === tenantId)).toBe(false);
+      expect(JSON.stringify(audits)).not.toContain(ATTACH_KEY);
+    } finally {
+      closeState(state);
+    }
+  });
+});
+
+// ── Review M1: POST /sessions attach under a usable ring stores the managed secret ───────
+
+describe("stage 6 review M1: attach creation managed key", () => {
+  const POOL_KEY_1 = "sk-pool-create-111111";
+  const POOL_KEY_2 = "sk-pool-create-222222";
+
+  function makeAttachHub(state: GatewayState, name: string): string {
+    const hub = join(state.cfg.workspaceDir, "Projects", name);
+    mkdirSync(join(hub, "tickets"), { recursive: true });
+    return hub;
+  }
+
+  test("with a usable ring POST /sessions attach writes the team-managed secret, leaves no plaintext in registry, audits once, and holds the pool key", async () => {
+    const gw = createGw("m1-attach-ring", {
+      env: {
+        CO_WORKSPACE_ALLOW_ANON_PROVISIONING: "true",
+        CO_WORKSPACE_TENANT_MAX_TURNS: "100",
+        CO_WORKSPACE_TENANT_MAX_TOKENS: "1000000",
+        CO_WORKSPACE_PRINCIPAL_MAX_TOKENS: "1000000",
+        CO_WORKSPACE_ATTACH_LLM_API_KEYS: `${POOL_KEY_1},${POOL_KEY_2}`,
+        CO_WORKSPACE_LLM_API_KEY: "sk-deploy-m1",
+      },
+    });
+    const state = gw.state;
+    try {
+      makeAttachHub(state, "co-m1-hub");
+      const owner = addUser(state, "owner-m1");
+      const res = await send(state, "/sessions", {
+        method: "POST",
+        token: owner.token,
+        body: { variant: "co-consult", attach_dir: "Projects/co-m1-hub" },
+      });
+      expect(res.status).toBe(202);
+      const body = (await res.json()) as { tenantId: string };
+      await state.provisioning.get(body.tenantId);
+      const rec = state.registry.get(body.tenantId)!;
+      expect(rec.kind).toBe("attached");
+      expect(rec.attachProviderKey).toBeUndefined();
+      expect("attachProviderKey" in rec).toBe(false);
+
+      const stored = state.variables.readManagedSecret({
+        scope: "team",
+        scopeId: rec.tenantId,
+        name: MANAGED_ATTACH_KEY_NAME,
+      });
+      expect(stored.ok).toBe(true);
+      expect(stored.value).toBe(POOL_KEY_1);
+      const audits = auditRows(state, "variable.migrate.attach_key");
+      expect(audits).toHaveLength(1);
+      expect(audits[0]!.target).toBe(`team:${rec.tenantId}`);
+      expect(audits[0]!.detail).toBe(`name=${MANAGED_ATTACH_KEY_NAME}`);
+      expect(JSON.stringify(audits)).not.toContain(POOL_KEY_1);
+      expect(rawSentinelFiles(gw.dataDir, POOL_KEY_1)).toEqual([]);
+      expect(JSON.stringify(auditRows(state))).not.toContain(POOL_KEY_1);
+
+      // The allocated key is held through the managed row: the next allocation gets key 2.
+      expect(allocateAttachProviderKey(state)).toBe(POOL_KEY_2);
+    } finally {
+      closeState(state);
+    }
+  });
+
+  test("with an active ring but a failed write/verify POST fails closed, removes the new row, and stores no plaintext", async () => {
+    const gw = createGw("m1-attach-fail", {
+      env: {
+        CO_WORKSPACE_ALLOW_ANON_PROVISIONING: "true",
+        CO_WORKSPACE_TENANT_MAX_TURNS: "100",
+        CO_WORKSPACE_TENANT_MAX_TOKENS: "1000000",
+        CO_WORKSPACE_PRINCIPAL_MAX_TOKENS: "1000000",
+        CO_WORKSPACE_ATTACH_LLM_API_KEYS: POOL_KEY_1,
+      },
+    });
+    const state = gw.state;
+    try {
+      makeAttachHub(state, "co-m1-fail");
+      const owner = addUser(state, "owner-m1-fail");
+      const originalRead = state.variables.readManagedSecret.bind(state.variables);
+      state.variables.readManagedSecret = (input) => {
+        const res = originalRead(input);
+        if (input.name === MANAGED_ATTACH_KEY_NAME) return { ...res, value: "sk-wrong-readback-value" };
+        return res;
+      };
+      const res = await send(state, "/sessions", {
+        method: "POST",
+        token: owner.token,
+        body: { variant: "co-consult", attach_dir: "Projects/co-m1-fail" },
+      });
+      expect(res.status).toBe(503);
+      expect(((await res.json()) as { code?: string }).code).toBe("variables_sealed");
+      expect(state.registry.list()).toHaveLength(0);
+      expect(
+        state.variables.hasManagedSecret({
+          scope: "team",
+          scopeId: state.registry.list()[0]?.tenantId ?? "none",
+          name: MANAGED_ATTACH_KEY_NAME,
+        }),
+      ).toBe(false);
+      expect(auditRows(state, "variable.migrate.attach_key")).toHaveLength(0);
+      expect(auditRows(state, "tenant.attach")).toHaveLength(0);
+      expect(rawSentinelFiles(gw.dataDir, POOL_KEY_1)).toEqual([]);
+    } finally {
+      closeState(state);
+    }
+  });
+
+  test("without a ring POST /sessions attach keeps the legacy plaintext record field", async () => {
+    const gw = createGw("m1-attach-noring", {
+      ringText: null,
+      env: {
+        CO_WORKSPACE_ALLOW_ANON_PROVISIONING: "true",
+        CO_WORKSPACE_TENANT_MAX_TURNS: "100",
+        CO_WORKSPACE_TENANT_MAX_TOKENS: "1000000",
+        CO_WORKSPACE_PRINCIPAL_MAX_TOKENS: "1000000",
+        CO_WORKSPACE_ATTACH_LLM_API_KEYS: POOL_KEY_1,
+      },
+    });
+    const state = gw.state;
+    try {
+      makeAttachHub(state, "co-m1-noring");
+      const owner = addUser(state, "owner-m1-noring");
+      const res = await send(state, "/sessions", {
+        method: "POST",
+        token: owner.token,
+        body: { variant: "co-consult", attach_dir: "Projects/co-m1-noring" },
+      });
+      expect(res.status).toBe(202);
+      const body = (await res.json()) as { tenantId: string };
+      await state.provisioning.get(body.tenantId);
+      const rec = state.registry.get(body.tenantId)!;
+      expect(rec.attachProviderKey).toBe(POOL_KEY_1);
+      expect(state.variables.listRows("team", body.tenantId)).toHaveLength(0);
+      expect(auditRows(state, "variable.migrate.attach_key")).toHaveLength(0);
+    } finally {
+      closeState(state);
+    }
+  });
+});
+
+// ── Review M2: blocked/sealed store must not break unrelated turn-config edits ───────────
+
+describe("stage 6 review M2: PUT /admin/turn-config on a sealed store with legacy file key", () => {
+  const LEGACY_KEY = "sk-legacy-file-sentinel-123456";
+  const NEW_KEY = "sk-new-explicit-sentinel-654321";
+
+  test("install mismatch + legacy file apiKey: model-only PUT succeeds (legacy path preserves apiKey); explicit apiKey returns 503 with no file change", async () => {
+    const root = makeRoot("m2-sealed-put");
+    const dataDir = join(root, "data");
+    const ringPath = join(root, "ring.key");
+    writeFileSync(ringPath, ringText({ install: INSTALL, keys: [[1, KEY1]], active: 1 }));
+    chmodSync(ringPath, 0o600);
+    const gw1 = createGw("m2-sealed-1", { root, dataDir });
+    closeState(gw1.state);
+    writeFileSync(ringPath, ringText({ install: INSTALL_B, keys: [[1, KEY2]], active: 1 }));
+    chmodSync(ringPath, 0o600);
+    persistTurnOverrides(dataDir, { runtime: "claude", provider: "anthropic", apiKey: LEGACY_KEY });
+
+    const gw2 = createGw("m2-sealed-2", { root, dataDir });
+    const state = gw2.state;
+    try {
+      expect(state.variables.installMismatchState).toBe(true);
+      expect(state.variables.hasActiveRing).toBe(true);
+      const admin = addUser(state, "root-admin", "admin", "admin-password-1");
+
+      const res = await send(state, "/admin/turn-config", {
+        method: "PUT",
+        token: admin.token,
+        adminPassword: "admin-password-1",
+        body: { model: "claude-model-only" },
+      });
+      expect(res.status).toBe(200);
+      const file = readTurnOverrides(dataDir);
+      expect(file.apiKey).toBe(LEGACY_KEY);
+      expect(file.model).toBe("claude-model-only");
+      expect(file.runtime).toBe("claude");
+      expect(state.cfg.llmApiKey).toBe(LEGACY_KEY);
+      expect(state.cfg.hermesModel).toBe("claude-model-only");
+      expect(state.variables.listAllRows()).toHaveLength(0);
+
+      const before = readFileSync(turnOverridesPath(dataDir), "utf8");
+      const explicit = await send(state, "/admin/turn-config", {
+        method: "PUT",
+        token: admin.token,
+        adminPassword: "admin-password-1",
+        body: { apiKey: NEW_KEY },
+      });
+      expect(explicit.status).toBe(503);
+      const text = await explicit.text();
+      expect(text).not.toContain(NEW_KEY);
+      expect((JSON.parse(text) as { code?: string }).code).toBe("variables_sealed");
+      expect(readFileSync(turnOverridesPath(dataDir), "utf8")).toBe(before);
+      expect(readTurnOverrides(dataDir).apiKey).toBe(LEGACY_KEY);
+      expect(state.cfg.llmApiKey).toBe(LEGACY_KEY);
+      expect(state.variables.listAllRows()).toHaveLength(0);
     } finally {
       closeState(state);
     }

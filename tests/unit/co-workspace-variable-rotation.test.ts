@@ -827,7 +827,7 @@ describe("stage 6A purge-sealed", () => {
       const purgeAudits = state.audit.query({ action: "variables.purge_sealed", page: 1, size: 50 }).entries;
       expect(purgeAudits).toHaveLength(1);
       expect(purgeAudits[0]!.actor).toBe(admin.user.principal);
-      expect(purgeAudits[0]!.detail).toBe("count=2");
+      expect(purgeAudits[0]!.detail).toBe("count=2 history=1 adopted=false");
       const auditText = JSON.stringify(state.audit.query({ page: 1, size: 200 }).entries);
       expect(auditText).not.toContain("missing-value");
       expect(auditText).not.toContain("tampered-value");
@@ -943,7 +943,7 @@ describe("stage 6A purge-sealed", () => {
       expect(status.sealed).toEqual({ missing_version: {}, auth_failed: {} });
 
       const purgeAudits = state.audit.query({ action: "variables.purge_sealed", page: 1, size: 50 }).entries;
-      expect(purgeAudits.some((e) => e.actor === admin.user.principal && e.detail === "count=3")).toBe(true);
+      expect(purgeAudits.some((e) => e.actor === admin.user.principal && e.detail === "count=3 history=0 adopted=true")).toBe(true);
 
       const healthAfter = await (await handleRequest(state, new Request("http://127.0.0.1/health"))).json();
       expect((healthAfter as { variables: string }).variables).toBe("ok");
@@ -1010,7 +1010,7 @@ describe("stage 6A purge-sealed", () => {
     const meta = s2.db.query("SELECT install_id FROM variable_meta WHERE id = 1").get() as { install_id: string | null };
     expect(meta.install_id).toBe(INSTALL.toString("base64"));
     const audits = auditRows(dir, "variables.purge_sealed");
-    expect(audits.some((a) => a.actor === "root-admin" && a.detail === "count=1")).toBe(true);
+    expect(audits.some((a) => a.actor === "root-admin" && a.detail === "count=1 history=1 adopted=false")).toBe(true);
     s2.close();
   });
 

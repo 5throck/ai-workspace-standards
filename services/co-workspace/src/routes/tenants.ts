@@ -8,6 +8,8 @@ import { callerPrincipal, callerPolicyFor, isPasswordSetAdmin, requireTenantAcce
 import { effectivePolicyFor } from "../policy";
 import { getOrStartTenant, sanitizeProjectName, tenantKeyFor, startProvisioning, deleteTenantData } from "../lifecycle";
 import { allocateAttachProviderKey, assertAttachHubAdmittable, ATTACH_KIND, resolveAttachDir } from "../attach";
+import { MANAGED_ATTACH_KEY_NAME } from "../variable-store";
+import { writeManagedAttachKeyVerified } from "../variable-migrations";
 import { nativeChatResponse } from "../responses";
 import type { GatewayState } from "../state";
 import type { Ctx } from "./ctx";
@@ -131,8 +133,13 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
     }
     assertTenantCap(state, owner, callerPolicyFor(state, req));
     // Decision 7: one low-limit provider key per attach session (pool; empty pool = the
-    // deployment key per Addendum 9).
+    // deployment key per Addendum 9). With a usable managed store (Docker + active usable
+    // ring) the key goes into the team-managed secret and is never persisted in the
+    // registry row; otherwise the legacy plaintext record field stores it as before.
     const attachProviderKey = hubDir ? allocateAttachProviderKey(state) : undefined;
+    const managedAttachKey = Boolean(
+      hubDir && attachProviderKey && state.variables.canWriteManagedSecret(),
+    );
     const rec = state.registry.create({
       variant,
       key,
@@ -147,13 +154,47 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
             kind: "attached" as const,
             attachHub: hubDir,
             projectDir: hubDir,
-            attachProviderKey,
+            ...(attachProviderKey && !managedAttachKey ? { attachProviderKey } : {}),
             attachToolsets: typeof body.toolsets === "string" && body.toolsets.trim() !== "" ? body.toolsets.trim() : undefined,
           }
         : {}),
     });
+    if (managedAttachKey && attachProviderKey) {
+      try {
+        writeManagedAttachKeyVerified(state, rec.tenantId, attachProviderKey, owner);
+        state.audit.record(
+          owner,
+          "variable.migrate.attach_key",
+          `team:${rec.tenantId}`,
+          `name=${MANAGED_ATTACH_KEY_NAME}`,
+        );
+      } catch (err) {
+        // Fail closed: no plaintext key was ever written to the registry row, and the
+        // newly created row is removed so a failed setup leaves no half-created tenant.
+        try {
+          if (
+            state.variables.hasManagedSecret({
+              scope: "team",
+              scopeId: rec.tenantId,
+              name: MANAGED_ATTACH_KEY_NAME,
+            })
+          ) {
+            state.variables.purgeTenant(rec.tenantId, owner);
+          }
+        } catch {
+          /* best effort */
+        }
+        try {
+          state.registry.delete(rec.tenantId);
+        } catch {
+          /* best effort */
+        }
+        if (err instanceof HttpError) throw err;
+        throw new HttpError(503, "variables_sealed", "variables_sealed");
+      }
+    }
     state.audit.record(owner, hubDir ? "tenant.attach" : "tenant.create", rec.tenantId, hubDir ? basename(hubDir) : variant);
-    startProvisioning(state, rec);
+    void startProvisioning(state, rec).catch(() => undefined);
     return jsonResponse(
       { tenantId: rec.tenantId, name: rec.name, status: rec.status, ...(hubDir ? { attached: basename(hubDir) } : {}) },
       202,

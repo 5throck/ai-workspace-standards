@@ -103,6 +103,29 @@ export function writeManagedProviderKeyVerified(state: GatewayState, value: stri
   }
 }
 
+/**
+ * Attach session creation managed write (stage 6 / review M1): writes the allocated pool
+ * key into the team-managed secret and verifies decryption read-back; throws 503
+ * variables_sealed before a plaintext registry field can be persisted. Callers emit the
+ * one-shot `variable.migrate.attach_key` audit only after this returns.
+ */
+export function writeManagedAttachKeyVerified(
+  state: GatewayState,
+  tenantId: string,
+  value: string,
+  actor: string,
+): void {
+  const target: ManagedTarget = {
+    scope: "team",
+    scopeId: tenantId,
+    name: MANAGED_ATTACH_KEY_NAME,
+  };
+  state.variables.writeManagedSecret({ ...target, value, actor });
+  if (!readBackMatches(state, target, value, actor)) {
+    throw new HttpError(503, "managed secret could not be verified", "variables_sealed");
+  }
+}
+
 function migrateProviderKey(
   state: GatewayState,
   actor: string,

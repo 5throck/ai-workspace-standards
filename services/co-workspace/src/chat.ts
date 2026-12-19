@@ -7,7 +7,14 @@ import { HermesEvent, HermesTurnResult, runHermesTurn, turnContainerName } from 
 import { runAntigravityTurn } from "./antigravity";
 import { runClaudeTurn } from "./claude";
 import { runCodexTurn } from "./codex";
-import { ATTACH_KIND, attachDockerEnv, attachMountPlan, resolveAttachProviderKey } from "./attach";
+import {
+  ATTACH_KIND,
+  attachDockerEnv,
+  attachMountPlan,
+  isSealedAttachProviderKey,
+  resolveAttachProviderKey,
+  type AttachProviderKeyResolution,
+} from "./attach";
 import { HttpError } from "./http";
 import type { GatewayState } from "./state";
 import { hostSidePath, tenantSubpathBase } from "./lifecycle";
@@ -95,10 +102,17 @@ export async function runChat(
       }
       // Addendum 17 Decision 7: an attached tenant turns with its OWN per-session provider
       // key (never the deployment key) — the legacy record field or the migrated reserved
-      // team secret (design §8). A per-tenant config view swaps it in everywhere a credential
-      // is resolved below. Zero ambient env inheritance is enforced separately by
-      // attachDockerEnv (the constructed docker-CLI env for attach turns).
-      const attachProviderKey = resolveAttachProviderKey(state, rec);
+      // team secret (design §8). A sealed managed row fails closed (503 variables_sealed)
+      // before the child spawns; it never falls back to the deployment key. A per-tenant
+      // config view swaps it in everywhere a credential is resolved below. Zero ambient env
+      // inheritance is enforced separately by attachDockerEnv (the constructed docker-CLI
+      // env for attach turns).
+      const attachKeyRes: AttachProviderKeyResolution =
+        rec.kind === ATTACH_KIND ? resolveAttachProviderKey(state, rec) : undefined;
+      if (isSealedAttachProviderKey(attachKeyRes)) {
+        throw new HttpError(503, "variables_sealed", "variables_sealed");
+      }
+      const attachProviderKey = typeof attachKeyRes === "string" ? attachKeyRes : undefined;
       const turnCfg: GatewayConfig = attachProviderKey ? { ...state.cfg, llmApiKey: attachProviderKey } : state.cfg;
       // 2026-10-03 CLI provider-key design (D2): non-hermes turns receive the configured
       // deployment key under the CLI's native env name (claude: ANTHROPIC_API_KEY

@@ -2488,7 +2488,12 @@ export class VariableStore {
       return { count, historyDeleted };
     });
     const { count, historyDeleted } = tx();
-    this.recordAudit(actor, "variables.purge_sealed", "variables", `count=${count}`);
+    this.recordAudit(
+      actor,
+      "variables.purge_sealed",
+      "variables",
+      `count=${count} history=${historyDeleted} adopted=false`,
+    );
     if (count > 0 || historyDeleted > 0) this.maintainAfterRowChange();
     return { count, historyDeleted, installAdopted: false };
   }
@@ -2528,7 +2533,12 @@ export class VariableStore {
         exposedVersions: [],
       };
     }
-    this.recordAudit(actor, "variables.purge_sealed", "variables", `count=${count}`);
+    this.recordAudit(
+      actor,
+      "variables.purge_sealed",
+      "variables",
+      `count=${count} history=${historyDeleted} adopted=${installAdopted}`,
+    );
     if (count > 0 || historyDeleted > 0 || installAdopted) this.maintainAfterRowChange();
     return { count, historyDeleted, installAdopted };
   }

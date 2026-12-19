@@ -168,11 +168,20 @@ export async function handleLegacy(state: GatewayState, req: Request, ctx: Ctx):
     if (Object.keys(patch).length === 0) throw new HttpError(400, "turn-config: no fields to update");
     const merged = { ...readTurnOverrides(state.cfg.dataDir), ...patch };
     const managedAvailable = state.cfg.isolation === "docker" && state.variables.hasActiveRing;
-    if (managedAvailable && merged.apiKey !== undefined) {
+    // Managed path: explicit key updates always target the managed store (blocked/sealed
+    // stores surface 503 variables_sealed), or an existing legacy file key migrates only
+    // when the managed store is usable. Unrelated edits on a blocked store keep the legacy
+    // merged file path (preserving its apiKey) instead of failing.
+    const useManagedStore =
+      managedAvailable &&
+      (patch.apiKey !== undefined ||
+        (merged.apiKey !== undefined && state.variables.canWriteManagedSecret()));
+    if (useManagedStore) {
       // Design §8: with an active ring under Docker isolation the provider key belongs in the
       // reserved platform-managed secret, never in turn-config.json. Validate against a
       // throwaway copy first so a bad body or a sealed store (install mismatch/KCV failure)
       // leaves both the live config and the plaintext-free file untouched.
+      // Shallow copy of state.cfg: throwaway validation must not mutate the live config.
       const probe = { ...state.cfg };
       applyTurnOverrides(probe, merged);
       const key = (merged.apiKey as string).trim();
