@@ -15,10 +15,13 @@ import { purgeTenantTranscripts, TranscriptPurgeError } from "../../variable-pur
 import {
   applyWriteBody,
   assertVariablesEnabled,
+  buildVariableHistoryResponse,
   checkVariableRateLimit,
   decodeVariablePathSegment,
   parseRequiredVersion,
+  parseVariableRollbackBody,
   parseVariableWriteBody,
+  publicVariableRollbackResult,
   publicVariableWriteResult,
   requireVariablesCsrf,
 } from "../variables";
@@ -60,12 +63,14 @@ async function requirePlatformWriter(
 export async function handleAdminVariables(state: GatewayState, req: Request, ctx: Ctx): Promise<Response | null> {
   const { path, url } = ctx;
   const platformItem = path.match(/^\/admin\/variables\/platform\/([^/]+)$/);
+  const platformItemAction = path.match(/^\/admin\/variables\/platform\/([^/]+)\/(history|rollback)$/);
   const isKnown =
     path === "/admin/variables" ||
     path === "/admin/variables/platform" ||
     path === "/admin/variables/status" ||
     path === "/admin/variables/transcript-purge" ||
-    Boolean(platformItem);
+    Boolean(platformItem) ||
+    Boolean(platformItemAction);
   if (!isKnown) return null;
 
   assertVariablesEnabled(state);
@@ -145,6 +150,40 @@ export async function handleAdminVariables(state: GatewayState, req: Request, ct
       `tenant=${resolvedTenantId ?? "all"} count=${metadata.length} names=${namesOf(metadata)}`,
     );
     return jsonResponse({ variables: metadata });
+  }
+
+  if (platformItemAction) {
+    const name = decodeVariablePathSegment(platformItemAction[1]!);
+    const action = platformItemAction[2]!;
+
+    if (action === "history" && req.method === "GET") {
+      const caller = requireAdminReady(state, req);
+      const listing = state.variables.listVariableHistory({ scope: "platform", scopeId: "", name });
+      state.audit.record(
+        caller.principal,
+        "variable.admin.read",
+        "platform:",
+        `scope=platform name=${auditSafeEnvName(name)} history=1`,
+      );
+      return jsonResponse(buildVariableHistoryResponse(state, "platform:", listing));
+    }
+
+    if (action === "rollback" && req.method === "POST") {
+      const caller = await requirePlatformWriter(state, req, ctx, name);
+      const body = parseVariableRollbackBody(await readJsonBody(req));
+      checkVariableRateLimit(state, "write", caller.principal);
+      const result = state.variables.rollbackVariable({
+        scope: "platform",
+        scopeId: "",
+        name,
+        version: body.version,
+        expectedVersion: body.expectedVersion,
+        actor: caller.principal,
+      });
+      return jsonResponse(publicVariableRollbackResult(result));
+    }
+
+    return null;
   }
 
   if (platformItem) {

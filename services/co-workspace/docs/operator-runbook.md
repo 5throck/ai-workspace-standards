@@ -510,9 +510,9 @@ admin action or credential change.
   images (records the tag, Bun `sqlite_version()` and Hermes Python
   `sqlite3.sqlite_version`, and passes the Hermes scrub self-test), and orders
   `rebuild.sh` so the gate runs after both builds and before any container is recreated.
-  KEK rotation/purge-sealed (stage 6), UI (stage 5), personal scope (stage 7) and
+  KEK rotation/purge-sealed (stage 6), personal scope (stage 7) and
   volume-mode secret injection (pending broker scrub access and owner confirmation) are
-  later stages.
+  later stages; the Team settings Variables tab is active (stage 5B, §6.8).
 
 ### 6.7 Variables API (stage 3+)
 
@@ -521,7 +521,9 @@ admin action or credential change.
 transcript scrub and admin transcript purge are active; the in-image SQLite version gate
 and `rebuild.sh` ordering are active in stage 4C. A scrub-sealed team refuses any injecting
 turn — including a plain-only variable turn — with `503 variables_scrub_failed`; turns that
-inject nothing still run. The UI, KEK rotation and purge-sealed are later stages.
+inject nothing still run. History listing, plain-value rollback endpoints and the Team
+settings Variables tab are active (stage 5A backend + stage 5B UI, §6.8); KEK rotation and
+purge-sealed are later stages.
 
 All routes require a browser session — bearer and attach API keys alone are refused
 (`401 session_required`). With the flag `off`, every variables route answers
@@ -537,8 +539,11 @@ regardless of `CO_WORKSPACE_CSRF_REQUIRED` (`403` otherwise). Per-principal limi
 | `POST /tenants/:id/variables/import` | Writer check; body `{ text, dryRun?, expectedVersions? }`, `dryRun` defaults true; dry run returns names, line numbers, versions and reason codes only (never values); confirm requires `expectedVersions` for every non-rejected row (added/changed/unchanged/replace; missing coverage `400 invalid_request`), applies atomically, and any stale expected version returns `409 version_mismatch` storing nothing; rejected rows are reported and not applied. Text is capped at 256 KiB UTF-8 (`413 payload_too_large`) and 500 entries (`400 invalid_request`) |
 | `GET /tenants/:id/variables/export` | Plain values only plus `# NAME=<secret, not exported>` placeholder lines; admin-bypass personal export refused `403` |
 | `POST /tenants/:id/variables/stop-turns` | Writer check; kills the team's active turn through `state.activeProcs`; returns `{ stopped: boolean }` and audits `variable.stop_turns` |
+| `GET /tenants/:id/variables/:name/history` | Session + `requireTenantAccess`; metadata-only timeline for the row: `{ name, kind, timeline: [{ at, actor, action, version, rollbackable }], availableRollbackVersions }` built from audit rows for `team:<id>` with exact `name=<name>` and `version=<n>` (never values); `availableRollbackVersions` lists plain history versions only (`[]` for secrets, whose entries are never rollbackable); `404` missing row |
+| `POST /tenants/:id/variables/:name/rollback` | Writer check; body `{ version, expectedVersion }` (non-negative integers); CSRF unconditional; write rate limit (30/min). Plain rows only: decrypts the history entry under its own KEK version and history AD, then re-encrypts under a fresh DEK/nonce and active KEK with live AD at new version `current+1`; records the previous live value into history at the current version (last 10 kept); metadata-only response (`rolledBackTo`, new `version`, `action: variable.replace`, never a value); audits `variable.replace`. `409 rollback_plain_only` for secrets, `409 version_mismatch` stale, `404 history_version_not_found`, `503 variables_sealed` on decrypt/key failure (live row unchanged) |
 | `GET /admin/variables?tenant=` / `GET /admin/variables/platform` / `GET /admin/variables/platform/:name` | Password-set admin, metadata and secret size buckets only — never values of either kind; item read is `404` when missing; audit `variable.admin.read` (item detail `scope=platform name=<name>`) |
 | `PUT/DELETE /admin/variables/platform/:name` | Password-set admin + `x-admin-password` re-confirmation; metadata-only response; delete requires `?version=n` |
+| `GET /admin/variables/platform/:name/history` / `POST /admin/variables/platform/:name/rollback` | Password-set admin; history is metadata-only timeline/versions (audited `variable.admin.read` with `history=1`); rollback additionally requires `x-admin-password` re-confirmation and CSRF, shares the write rate limit, and returns metadata only (`variable.replace` audit). History purge on delete or kind change to secret still applies |
 | `GET /admin/variables/status` | Password-set admin; sealed counts split by `missing_version`/`auth_failed`, `scrubSealedTeams` (tenant id, runtime, `sealed_at`), `processExposedVersions`, `installMismatch`; no values |
 | `POST /admin/variables/transcript-purge?tenant=<id>` | Password-set admin + `x-admin-password` re-confirmation + CSRF; 3 per principal per 10 minutes (`429`); team must be scrub-sealed (`409 not_scrub_sealed`), no active/queued turn (`409 turn_active` via `state.chatPending`/`state.activeProcs`), volume mode refuses `409 secrets_require_scrub_access`. Audits `variables.transcript_purge` before clearing `conversationId` and deleting only the runtime-store paths (Hermes `state.db{,-wal,-shm}`, Claude `projects/`, `history.jsonl`, `file-history/`, `debug/`, `shell-snapshots/`, `todos/`, Codex `sessions/`, `history.jsonl`, `log/`); success clears markers and audits `.done`, failure keeps sealed and audits `.failed` with deleted count (retryable) |
 
@@ -601,6 +606,83 @@ plain→secret purges history; secrets under 8 bytes are accepted with a warning
 never changes an existing row's kind (a plain row with a secret-pattern name rejects with
 `kind_change_requires_edit`). Audit details carry names, versions, counts and reason codes
 only (`variable.create/replace/delete/kind.change/import/export/write.refused/stop_turns/decrypt.failed/admin.read`).
+
+### 6.8 Team settings Variables tab (stage 5B)
+
+The team chat header shows **⚙ Team settings** when a team is selected. Its **Variables**
+tab is a session-authenticated UI over the variables API; bearer/attach keys alone cannot
+use it. The list shows the effective set (name, kind, effective value, source badge,
+description, last modifier, last injected with a **Used in last turn** marker, overrides
+metadata link and actions: copy name, edit/replace, history, delete). Search filters by
+name; kind and source selects filter the rows. Plain values render escaped; secret rows
+render only "set — write-only" and never a value. Banners explain process isolation
+(secrets require Docker isolation; plain only), attached teams (plain only), variables
+disabled and scrub-sealed/degraded health. The empty state recommends storing only
+low-privilege, scoped, revocable credentials.
+
+- **Create/edit:** the form mirrors the server classification
+  (`KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|AUTH|CERT|DSN|COOKIE|SESSION`,
+  PEM block, URL userinfo) and shows the matched rule ("name contains TOKEN"); the
+  sensitive toggle overrides it. Editing loads metadata only (never a secret value); a
+  blank value on an existing row keeps the current value unless a secret-to-plain kind
+  change requires re-entry. Secret values under 8 bytes show the redaction warning. The
+  secret wording reads: "This secret is available to the agent in every turn on this
+  team. It cannot be viewed in the UI or API after saving." `injectFor` checkboxes default
+  to `{session,bearer,attach}` for plain and `{session,bearer}` for secret (attach is
+  disabled for secrets; `none` is never offered). Save sends `PUT` with
+  `expectedVersion` (0 create, row version edit) and `x-requested-with`; a 409 version
+  conflict shows a conflict message. Delete asks for confirmation and sends
+  `DELETE ...?version=<n>` with CSRF.
+- **Paste and import:** pasting `.env` text into the name field (newline or `NAME=`
+  assignment) or using **Import .env** / the `.env,text/plain` file input opens the import
+  panel. **Preview** posts `{ text, dryRun: true }` with CSRF and renders Added / Changed /
+  Unchanged / Replace / Rejected groups using names, line numbers and reason codes only —
+  no submitted values are echoed. A successful preview captures that exact text and locks
+  the textarea (`readonly`/`aria-readonly`); **Edit text** unlocks and clears the preview.
+  **Confirm import** posts the captured previewed text as
+  `{ text, dryRun: false, expectedVersions }` where `expectedVersions` covers every
+  non-rejected row; a 409 shows "row changed; preview again" and stores nothing. Cancel
+  closes without storing. A plain row matching a secret pattern is rejected with
+  `kind_change_requires_edit`; edit it in the single-row editor.
+- **Export and stop turns:** **Export** fetches `GET .../variables/export`, shows the text
+  (secrets appear only as `# NAME=<secret, not exported>`) and offers copy and
+  `variables.env` download. **Stop active turn** posts
+  `POST .../variables/stop-turns` with CSRF and reports stopped / no active turn.
+- **History and rollback:** each row's **History** action fetches
+  `GET .../variables/:name/history` and shows a metadata-only timeline (time, actor,
+  action, version, rollbackable). The timeline selects the newest audit rows filtered by
+  exact `name=<NAME> ` in SQL (busy scopes keep recent history) and only includes entries
+  from the current row incarnation (`createdAt` / last `variable.delete`), so a
+  delete+recreate never makes stale versions rollbackable. Secrets keep no rollback history
+  and show no rollback buttons. Plain rows offer rollback controls for
+  `availableRollbackVersions` / `rollbackable` entries; confirming posts
+  `POST .../variables/:name/rollback` with `{ version, expectedVersion: row.version }` and
+  CSRF, then refreshes list and history. Rollback audits `variable.replace` with
+  `name=<NAME> version=<new> rolledBackTo=<target>`. A 409 refreshes the list and asks to
+  try again; values are never displayed.
+- **Accessibility:** the dialog and Variables tab meet WCAG 2.1 Level AA: semantic table
+  with caption and column scopes, labelled controls, live status and alert regions, focus
+  moved into the dialog, Tab focus trap, Escape closes layered panels/dialog, focus returns
+  to the trigger, and light/dark theme tokens with visible focus rings. The manual
+  keyboard/screen-reader checklist is
+  [`accessibility-variables-checklist.md`](accessibility-variables-checklist.md).
+
+### 6.9 Admin console Variables panel (stage 5)
+
+The admin console (`/admin`, password-set admins only) has a read-only **Variables**
+section (`#/variables`) over `GET /admin/variables` and `GET /admin/variables/status`:
+
+- **Variable metadata table:** name, kind, scope, scope/team id, secret size bucket
+  (secrets only; exact `value_bytes` is never exposed), description, last modifier/time and
+  last injected. Search/filter by name, kind, scope and tenant; **Refresh** re-reads both
+  GET endpoints. Plain and secret values are never included in the admin API responses and
+  are never rendered.
+- **Health summary:** sealed-row counts per KEK version split by `missing_version` and
+  `auth_failed`, scrub-sealed teams (tenant id, runtime, `sealed_at`), process-exposed KEK
+  versions and the `installMismatch` flag, with live status and error messages.
+- **Read-only:** there are no mutating controls here; platform variable writes and
+  transcript purge stay on the variables API described in §6.7. Non-admins never receive
+  the console page or `/admin/variables*` routes.
 
 ---
 

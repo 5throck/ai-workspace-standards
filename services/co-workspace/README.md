@@ -76,10 +76,37 @@ Readiness is measured by `bun scripts/validate-variant-readiness.ts --workspace-
   re-armed on page load, PR #1399, was superseded by this one-button per-session loop).
 - **Account modal** (✎) — password change (current password required) and self-service
   email change with verification. Display names are changed by an admin.
+- **Team settings → Variables** (header button when a team is selected) — lists the team's
+  effective variables (platform → team → personal precedence) with name, kind, effective
+  value (plain values shown escaped; secrets only as "set — write-only"), source badge,
+  description, last modifier/time, last injected with a **Used in last turn** marker, and
+  per-row copy-name / edit-or-replace / history / delete actions. Search and filter by
+  name, kind and source; overrides links reveal shadowed layer metadata (scope/version,
+  never values). Create/edit shows the server classification rule with an override toggle,
+  the secret write-only wording, short-secret redaction warnings, and `injectFor` caller
+  kinds (plain defaults to session/bearer/attach; secrets default to session/bearer and
+  cannot include attach). Paste a `.env` block into the name field or upload an `.env` file
+  to open the import panel: **Preview** runs a dry run grouped into Added / Changed /
+  Unchanged / Replace / Rejected (names, line numbers and reason codes only — never
+  values), and **Confirm import** sends per-row `expectedVersions`; a 409 row change asks
+  you to preview again and stores nothing. **Export** shows/copies/downloads the `.env`
+  text (secrets only as `# NAME=<secret, not exported>`), **Stop active turn** ends the
+  team's running turn, and **History** shows a metadata-only timeline with rollback
+  controls for plain rows only. Banners explain process-isolation plain-only mode, attach
+  plain-only mode, disabled variables and degraded/sealed health. Accessibility checklist:
+  [`docs/accessibility-variables-checklist.md`](docs/accessibility-variables-checklist.md).
 - **Admin panel** (⚙, admins only) — stat boxes, three composition donuts (tenants by
   status / by variant / users by state), per-user ranking bars, and the users table with
   search + paging: rename, reset password (one-time temp password, Copy button), delete
   (archive or remove tenant files).
+- **Admin console → Variables** (`#/variables`, admins only) — read-only metadata view over
+  `GET /admin/variables` and `GET /admin/variables/status`: search/filter by name, kind,
+  scope and tenant; table of name, kind, scope, scope/team, secret size bucket (never exact
+  `value_bytes`), description, last modifier/time and last injected; health summary with
+  sealed-row counts per KEK version (`missing_version` / `auth_failed`), scrub-sealed teams
+  (tenant, runtime, `sealed_at`), process-exposed KEK versions and `installMismatch`.
+  Metadata only — no plain or secret value is ever rendered. Platform writes remain via the
+  API/runbook.
 
 ## Stage 2–5 contract notes (2026-12-19 UI design, remaining scope)
 
@@ -414,13 +441,50 @@ budgets (`409 variables_too_large`).
   `POST /tenants/:id/variables/import` (dry run by default; confirm requires
   `expectedVersions` for every non-rejected row, missing coverage answers `400` and stale
   versions `409` storing nothing; rejected rows are reported and not applied), `GET /tenants/:id/variables/export`,
-  `POST /tenants/:id/variables/stop-turns`; admin metadata-only console routes
+  `POST /tenants/:id/variables/stop-turns`, `GET /tenants/:id/variables/:name/history`,
+  `POST /tenants/:id/variables/:name/rollback`; admin metadata-only console routes
   `GET /admin/variables?tenant=`, `GET /admin/variables/platform`,
   `GET /admin/variables/platform/:name`, `PUT/DELETE /admin/variables/platform/:name`,
+  `GET /admin/variables/platform/:name/history`, `POST /admin/variables/platform/:name/rollback`,
   `GET /admin/variables/status`, `POST /admin/variables/transcript-purge?tenant=`.
   All mutating variables routes require `x-requested-with: co-workspace` regardless of
   `CO_WORKSPACE_CSRF_REQUIRED`. Per-principal limits: 30 writes/min, 5 imports/min,
   10 stop-turns/min, 3 transcript-purges/10 min (`429`).
+- **History and rollback (stage 5A):** history endpoints return a metadata-only timeline
+  (`{ name, kind, timeline: [{ at, actor, action, version, rollbackable }],
+  availableRollbackVersions }`) built from audit rows; plain rows list their previous
+  history versions, secrets keep no history (`availableRollbackVersions: []`) and every
+  timeline entry is non-rollbackable. Rollback (`{ version, expectedVersion }`) decrypts the
+  history entry under its own KEK version and history AD, then re-encrypts under a fresh DEK
+  and active KEK bound to the new live version (`current + 1`), records the previous live
+  value into history at the current version (last 10 kept), and returns metadata only.
+  Refusals: secrets `409 rollback_plain_only`, stale `409 version_mismatch`, missing history
+  `404 history_version_not_found`, decrypt/key failure `503 variables_sealed` with the live
+  row unchanged; successful rollback audits `variable.replace` with
+  `name=<NAME> version=<new> rolledBackTo=<target>`. The timeline filters audit rows by exact
+  `name=<NAME> ` in SQL before taking the newest 500, and only includes entries from the
+  current row incarnation (`createdAt` / last `variable.delete` for the name), so busy scopes
+  keep recent history and stale pre-recreate entries are never rollbackable.
+- **Team settings Variables tab (stage 5B):** the chat header gains a **Team settings**
+  button when a team is selected; its **Variables** tab drives the session-authenticated
+  API above with a semantic table (search by name; kind/source filters; source badges;
+  override metadata links; copy-name; edit/replace; delete with `?version=`; history). The
+  form mirrors the server classification rule
+  (`web/app-helpers.js` `classifyVariableHint`), states the exact secret write-only
+  wording, warns on secret values under 8 bytes, and sends `injectFor` defaults
+  (`plain: session,bearer,attach`; `secret: session,bearer`, attach disabled). Pasting a
+  `.env` block into the name field or choosing a file opens Import: **Preview** is a
+  `dryRun: true` call whose Added / Changed / Unchanged / Replace / Rejected render lists
+  names, line numbers and reason codes only; a successful preview captures the exact
+  previewed text and locks the textarea (`readonly` / `aria-readonly`, **Edit text** unlocks
+  and clears the preview). **Confirm import** sends the captured previewed text as
+  `{ text, dryRun: false, expectedVersions }` with `expectedVersions` built for every
+  non-rejected row (409 shows "row changed; preview again" and stores nothing). Export
+  renders plain values plus `# NAME=<secret, not exported>`; Stop active turn posts to
+  `stop-turns`; History reads the metadata-only timeline and offers rollback for
+  `availableRollbackVersions`/`rollbackable` plain rows only. All mutating calls carry
+  `x-requested-with: co-workspace`. Manual WCAG 2.1 AA checklist:
+  `docs/accessibility-variables-checklist.md`.
 - **Classification:** a new name matching `KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|AUTH|CERT|DSN|COOKIE|SESSION`,
   a PEM block, or a URL with userinfo defaults to `secret`; the writer may override the kind.
   Changing secret to plain requires re-entering the value; plain→secret purges history.
@@ -445,7 +509,7 @@ budgets (`409 variables_too_large`).
   included). `rebuild.sh` runs preflight (`.env` exists and is owner-only, mode `0600`) →
   gateway build → runtime build (`--runtime`) → gate in the built images → and only then
   `docker compose up -d`; a failing build or gate leaves running containers unchanged.
-- **Later stages:** UI tab (stage 5), KEK rotation / purge-sealed (stage 6), personal
+- **Later stages:** KEK rotation / purge-sealed (stage 6), personal
   scope (stage 7); broker volume scrub access remains pending.
 
 ### Attach mode (ADR-0092 Addendum 17)
@@ -664,8 +728,10 @@ source only, not `node_modules`.
   `CO_WORKSPACE_CSRF_REQUIRED`; per-principal limits are 30 writes, 5 imports, 10
   stop-turns and 3 transcript-purges per window. The in-image SQLite version gate and
   rebuild ordering are active in stage 4C (`HERMES_TAG` pinned, unset/latest fails the
-  build; `./rebuild.sh` gates before recreating containers). UI, rotation/purge-sealed and
-  personal scope follow in later stages.
+  build; `./rebuild.sh` gates before recreating containers). Stage 5B adds the Team
+  settings Variables tab (list/filter, create/edit, paste/import, export, stop active turn,
+  metadata-only history and plain rollback) with secret write-only fields and an
+  accessibility checklist; rotation/purge-sealed and personal scope follow in later stages.
 - **Isolation** — docker mode runs each turn in an ephemeral sibling (memory/cpus/pids
   caps, `no-new-privileges`, `cap-drop ALL`, non-root runtime user) mounting only that
   team's project dir and Hermes home. Process mode (default in bare-metal quickstarts)

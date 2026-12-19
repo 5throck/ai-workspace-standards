@@ -12,7 +12,12 @@ import type { GatewayState } from "../state";
 import type { TenantRecord } from "../tenant";
 import type { UserRecord } from "../users";
 import { parseEnvFile } from "../variable-import";
-import type { WriteVariableResult } from "../variable-store";
+import type {
+  RollbackVariableResult,
+  VariableHistoryListing,
+  VariableKind,
+  WriteVariableResult,
+} from "../variable-store";
 import type { Ctx } from "./ctx";
 
 export const VARIABLES_DISABLED_CODE = "variables_disabled";
@@ -217,6 +222,128 @@ export function publicVariableWriteResult(result: WriteVariableResult) {
   };
 }
 
+/** Rollback responses carry metadata only: never a value or exact value bytes. */
+export function publicVariableRollbackResult(result: RollbackVariableResult) {
+  const { valueBytes, ...rest } = result;
+  void valueBytes;
+  return rest;
+}
+
+export interface VariableRollbackBody {
+  version: number;
+  expectedVersion: number;
+}
+
+/** Validate the rollback body (both versions required non-negative integers); errors are static. */
+export function parseVariableRollbackBody(raw: unknown): VariableRollbackBody {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new HttpError(400, "request body must be a JSON object", "invalid_request");
+  }
+  const body = raw as Record<string, unknown>;
+  if (!isNonNegativeInteger(body.version)) {
+    throw new HttpError(400, "version must be a non-negative integer", "invalid_request");
+  }
+  if (!isNonNegativeInteger(body.expectedVersion)) {
+    throw new HttpError(400, "expectedVersion must be a non-negative integer", "invalid_request");
+  }
+  return { version: body.version, expectedVersion: body.expectedVersion };
+}
+
+export interface VariableTimelineEntry {
+  at: string;
+  actor: string;
+  action: string;
+  version: number;
+  rollbackable: boolean;
+}
+
+const TIMELINE_ACTIONS = new Set([
+  "variable.create",
+  "variable.replace",
+  "variable.kind.change",
+  "variable.import",
+]);
+
+function parseAuditDetailFields(detail: string | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!detail) return out;
+  for (const token of detail.split(/\s+/)) {
+    const idx = token.indexOf("=");
+    if (idx > 0) out[token.slice(0, idx)] = token.slice(idx + 1);
+  }
+  return out;
+}
+
+/**
+ * Metadata-only timeline for one variable from audit rows for its scope target. Rows are
+ * filtered in SQL by the exact `name=<name> ` detail prefix (newest 500 kept) and then
+ * matched by exact detail fields; each entry must carry `version=<n>`. Only entries from the
+ * current row incarnation are considered: the timeline resets at the last `variable.delete`
+ * for the name and ignores entries older than the row's `createdAt` when supplied. Secrets
+ * are never rollbackable.
+ */
+export function buildVariableTimeline(
+  state: GatewayState,
+  target: string,
+  name: string,
+  opts: { kind: VariableKind; availableVersions: number[]; createdAt?: string },
+): VariableTimelineEntry[] {
+  const available = new Set(opts.availableVersions);
+  let timeline: VariableTimelineEntry[] = [];
+  for (const entry of state.audit.entriesForTarget(target, "variable.", 500, `name=${name} `)) {
+    const fields = parseAuditDetailFields(entry.detail);
+    if (fields.name !== name) continue;
+    if (entry.action === "variable.delete") {
+      timeline = [];
+      continue;
+    }
+    if (!TIMELINE_ACTIONS.has(entry.action)) continue;
+    if (opts.createdAt !== undefined && entry.at < opts.createdAt) continue;
+    const versionRaw = fields.version;
+    if (versionRaw === undefined || !/^\d+$/.test(versionRaw)) continue;
+    const version = Number(versionRaw);
+    if (!Number.isSafeInteger(version)) continue;
+    timeline.push({
+      at: entry.at,
+      actor: entry.actor,
+      action: entry.action,
+      version,
+      rollbackable: opts.kind === "plain" && available.has(version),
+    });
+  }
+  return timeline;
+}
+
+export interface VariableHistoryResponse {
+  name: string;
+  kind: VariableKind;
+  createdAt: string;
+  timeline: VariableTimelineEntry[];
+  availableRollbackVersions: number[];
+}
+
+/** Build the shared history response: store metadata (no values) + audit timeline. */
+export function buildVariableHistoryResponse(
+  state: GatewayState,
+  target: string,
+  listing: VariableHistoryListing,
+): VariableHistoryResponse {
+  const availableRollbackVersions =
+    listing.kind === "plain" ? listing.entries.map((e) => e.version).sort((a, b) => a - b) : [];
+  const timeline = buildVariableTimeline(state, target, listing.name, {
+    kind: listing.kind,
+    availableVersions: availableRollbackVersions,
+    createdAt: listing.createdAt,
+  });
+  return {
+    name: listing.name,
+    kind: listing.kind,
+    createdAt: listing.createdAt,
+    timeline,
+    availableRollbackVersions,
+  };
+}
+
 function isPasswordSetAdmin(user: UserRecord): boolean {
   return user.role === "admin" && Boolean(user.passwordHash);
 }
@@ -314,8 +441,9 @@ export async function handleVariables(state: GatewayState, req: Request, ctx: Ct
   const { path } = ctx;
   const collection = path.match(/^\/tenants\/([^/]+)\/variables$/);
   const item = path.match(/^\/tenants\/([^/]+)\/variables\/([^/]+)$/);
+  const itemAction = path.match(/^\/tenants\/([^/]+)\/variables\/([^/]+)\/(history|rollback)$/);
 
-  type Op = "list" | "put" | "delete" | "import" | "export" | "stop";
+  type Op = "list" | "put" | "delete" | "import" | "export" | "stop" | "history" | "rollback";
   let op: Op | null = null;
   let tenantRaw = "";
   let subRaw: string | undefined;
@@ -332,6 +460,11 @@ export async function handleVariables(state: GatewayState, req: Request, ctx: Ct
     else if (req.method === "POST" && subRaw === "stop-turns") op = "stop";
     else if (req.method === "PUT" && subRaw !== "import" && subRaw !== "export" && subRaw !== "stop-turns") op = "put";
     else if (req.method === "DELETE" && subRaw !== "import" && subRaw !== "export" && subRaw !== "stop-turns") op = "delete";
+  } else if (itemAction) {
+    tenantRaw = itemAction[1]!;
+    subRaw = itemAction[2]!;
+    if (req.method === "GET" && itemAction[3] === "history") op = "history";
+    else if (req.method === "POST" && itemAction[3] === "rollback") op = "rollback";
   }
   if (!op) return null;
 
@@ -401,6 +534,35 @@ export async function handleVariables(state: GatewayState, req: Request, ctx: Ct
   }
 
   const name = decodeVariablePathSegment(subRaw!);
+
+  if (op === "history") {
+    const rec = resolveTenantRecord(state, tenantRaw);
+    requireTenantAccess(state, req, rec);
+    const listing = state.variables.listVariableHistory({
+      scope: "team",
+      scopeId: rec.tenantId,
+      name,
+    });
+    return jsonResponse(buildVariableHistoryResponse(state, `team:${rec.tenantId}`, listing));
+  }
+
+  if (op === "rollback") {
+    const rec = resolveTenantRecord(state, tenantRaw);
+    requireTenantAccessForWrite(state, req, rec, user.principal, name);
+    assertTenantWriter(state, rec, user, name);
+    const body = parseVariableRollbackBody(await readJsonBody(req));
+    // Validate body before consuming a rate slot so malformed input never consumes quota.
+    checkVariableRateLimit(state, "write", user.principal);
+    const result = state.variables.rollbackVariable({
+      scope: "team",
+      scopeId: rec.tenantId,
+      name,
+      version: body.version,
+      expectedVersion: body.expectedVersion,
+      actor: user.principal,
+    });
+    return jsonResponse(publicVariableRollbackResult(result));
+  }
 
   if (op === "put") {
     const rec = resolveTenantRecord(state, tenantRaw);

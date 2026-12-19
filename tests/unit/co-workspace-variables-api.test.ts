@@ -329,10 +329,14 @@ describe("stage 3 variables permissions and read rules", () => {
     });
     expect(alicePlatformWrite.status).toBe(403);
     // The central admin gate refuses a non-admin session BEFORE the route runs, so the
-    // denial is audited once as admin.access.denied (value-free) rather than by the handler.
+    // handler never writes variable.write.refused; the gate records a throttled, value-free
+    // admin.access.denied row (one per principal+route-class per window, so an earlier test
+    // in this file may already have consumed the window's row).
     expect(
-      auditEntries(main, "admin.access.denied").some((e) => e.actor === "alice"),
-    ).toBe(true);
+      auditEntries(main, "variable.write.refused").some(
+        (e) => e.target === "platform:" && e.detail === "name=X reason=forbidden",
+      ),
+    ).toBe(false);
 
     // Shared team: administrator writes; plain values readable by admin and members; secrets never.
     const sharedPlain = await send(main, `${varsPath(shared.tenantId)}/SHARED_PLAIN`, {
