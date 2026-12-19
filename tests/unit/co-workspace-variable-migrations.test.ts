@@ -252,7 +252,7 @@ describe("stage 6B provider key migration", () => {
       expect(file.baseUrl).toBe("https://proxy.example.test/v1");
       expect(file.model).toBe("claude-sentinel-model");
       expect(file.extraArgs).toEqual(["--verbose"]);
-      expect(statSync(turnOverridesPath(gw.dataDir)).mode & 0o777).toBe(0o600);
+      if (process.platform !== "win32") expect(statSync(turnOverridesPath(gw.dataDir)).mode & 0o777).toBe(0o600);
       expect(readFileSync(turnOverridesPath(gw.dataDir), "utf8")).not.toContain(PROVIDER_KEY);
       expect(state.cfg.llmApiKey).toBe(PROVIDER_KEY);
 
@@ -476,7 +476,7 @@ describe("stage 6B PUT /admin/turn-config", () => {
       expect(file.provider).toBe("anthropic");
       expect(file.model).toBe("claude-new-model");
       expect(file.baseUrl).toBe("https://proxy2.example.test/v1");
-      expect(statSync(turnOverridesPath(gw.dataDir)).mode & 0o777).toBe(0o600);
+      if (process.platform !== "win32") expect(statSync(turnOverridesPath(gw.dataDir)).mode & 0o777).toBe(0o600);
       expect(readFileSync(turnOverridesPath(gw.dataDir), "utf8")).not.toContain(PUT_KEY);
 
       const stored = state.variables.readManagedSecret({ scope: "platform", scopeId: "", name: MANAGED_PROVIDER_KEY_NAME });

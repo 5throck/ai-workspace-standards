@@ -704,6 +704,7 @@ console.log(JSON.stringify({ type: "result", session_id: "sess-hermes", exit_cod
         dataDir: dataB,
         env: gwB.env,
         exists: () => true,
+        stat: () => null, // POSIX mode/ownership is asserted by boot-validation; Windows has no 0600 bits
         variableChecks: {
           getStoredKcv: (v) => stateB.variables.getStoredKcv(v),
           secretRowCount: stateB.variables.secretRowCount(),
@@ -982,6 +983,7 @@ describe("stage 6A purge-sealed", () => {
         dataDir: dataDir,
         env: gw3.env,
         exists: () => true,
+        stat: () => null, // POSIX mode/ownership is asserted by boot-validation; Windows has no 0600 bits
         variableChecks: {
           getStoredKcv: (v) => state3.variables.getStoredKcv(v),
           secretRowCount: state3.variables.secretRowCount(),
