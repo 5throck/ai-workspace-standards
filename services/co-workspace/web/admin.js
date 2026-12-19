@@ -31,6 +31,7 @@ const TITLES = {
   groups: "Groups",
   tenants: "Tenants",
   policies: "Policies",
+  variables: "Variables",
   "tenant-loop": "Tenant Loop",
   audit: "Audit Log",
   system: "System",
@@ -312,6 +313,7 @@ const PAGES = {
   groups: renderGroups,
   tenants: renderTenants,
   policies: renderPolicies,
+  variables: renderVariables,
   "tenant-loop": renderTenantLoop,
   audit: renderAudit,
   system: renderSystem,
@@ -1830,6 +1832,171 @@ async function renderAudit(_args, live) {
     auditState.page = page;
     refresh();
   });
+}
+
+// ── Variables (stage 5 admin console metadata view, design 2026-12-19 §5) ──
+// Read-only across teams: names, kinds, scopes, secret size buckets and modifiers only.
+// Both admin endpoints return metadata; no value is ever rendered here.
+const variablesState = { q: "", kind: "", scope: "", tenant: "" };
+
+function variableWhen(v) {
+  return v ? esc(String(v).replace("T", " ").slice(0, 19)) : '<span class="hint">—</span>';
+}
+
+function filteredVariableRows(rows) {
+  const q = variablesState.q.toLowerCase();
+  const tenant = variablesState.tenant.toLowerCase();
+  return rows.filter((r) => {
+    if (q && !String(r.name ?? "").toLowerCase().includes(q)) return false;
+    if (variablesState.kind && r.kind !== variablesState.kind) return false;
+    if (variablesState.scope && r.scope !== variablesState.scope) return false;
+    if (tenant && !String(r.scopeId ?? "").toLowerCase().includes(tenant)) return false;
+    return true;
+  });
+}
+
+function variableRowsHtml(rows) {
+  if (!rows.length) return '<tr><td colspan="8" class="hint">No variables match these filters</td></tr>';
+  return rows.map((r) => {
+    const secret = r.kind === "secret";
+    const team = r.scope === "platform" ? '<span class="hint">—</span>' : `<code>${esc(r.scopeId ?? "")}</code>`;
+    return `<tr>` +
+      `<td><code>${esc(r.name)}</code></td>` +
+      `<td>${badge(r.kind ?? "", secret ? "danger" : "general")}</td>` +
+      `<td>${badge(r.scope ?? "", r.scope === "platform" ? "admin" : "shared")}</td>` +
+      `<td>${team}</td>` +
+      `<td>${secret ? esc(r.sizeBucket ?? "—") : '<span class="hint">—</span>'}</td>` +
+      `<td>${r.description ? esc(r.description) : '<span class="hint">—</span>'}</td>` +
+      `<td>${r.updatedBy ? esc(r.updatedBy) : '<span class="hint">—</span>'}<div class="hint">${variableWhen(r.updatedAt)}</div></td>` +
+      `<td>${r.lastInjectedAt ? variableWhen(r.lastInjectedAt) : '<span class="hint">never</span>'}</td></tr>`;
+  }).join("");
+}
+
+function variableStatusHtml(res, status) {
+  if (!res.ok) return `<div class="flash err" role="alert">⚠ ${esc(errorText(res, status))}</div>`;
+  const sealed = status?.sealed ?? {};
+  const missing = sealed.missing_version ?? status?.missing_version ?? {};
+  const authFailed = sealed.auth_failed ?? status?.auth_failed ?? {};
+  const versionKeys = [...new Set([...Object.keys(missing), ...Object.keys(authFailed)])]
+    .sort((a, b) => Number(a) - Number(b));
+  const sum = (m) => Object.values(m).reduce((a, b) => a + Number(b ?? 0), 0);
+  const exposed = Array.isArray(status?.processExposedVersions) ? status.processExposedVersions : [];
+  const scrub = Array.isArray(status?.scrubSealedTeams) ? status.scrubSealedTeams : [];
+  const mismatch = status?.installMismatch === true;
+  const versionRows = versionKeys.map((v) =>
+    `<tr><td><code>${esc(v)}</code></td><td class="num">${fmtCount(missing[v] ?? 0)}</td>` +
+    `<td class="num">${fmtCount(authFailed[v] ?? 0)}</td></tr>`).join("") ||
+    '<tr><td colspan="3" class="hint">No sealed rows</td></tr>';
+  const scrubRows = scrub.map((t) =>
+    `<tr><td><code>${esc(t.tenantId ?? t.tenant_id ?? "")}</code></td><td>${esc(t.runtime ?? "")}</td>` +
+    `<td>${variableWhen(t.sealedAt ?? t.sealed_at)}</td></tr>`).join("") ||
+    '<tr><td colspan="3" class="hint">No scrub-sealed teams</td></tr>';
+  const totalSealed = sum(missing) + sum(authFailed);
+  return `
+    <h3 style="margin-top:0">Variable health (metadata only)</h3>
+    <div class="statGrid">
+      <div class="statBox"><div class="n">${fmtCount(sum(missing))}</div><div class="l">sealed rows · missing_version</div></div>
+      <div class="statBox"><div class="n">${fmtCount(sum(authFailed))}</div><div class="l">sealed rows · auth_failed</div></div>
+      <div class="statBox"><div class="n">${fmtCount(scrub.length)}</div><div class="l">scrub-sealed teams</div></div>
+      <div class="statBox"><div class="n">${fmtCount(exposed.length)}</div><div class="l">process-exposed KEK versions</div></div>
+    </div>
+    ${mismatch
+      ? '<div class="flash err" role="alert">⚠ Install id mismatch: the keyring install id and the registry install id differ.</div>'
+      : '<div class="flash ok">Keyring install id matches the registry.</div>'}
+    <p class="hint" id="vStatusLive" role="status" aria-live="polite">${esc(`${fmtCount(totalSealed)} sealed row(s), ${fmtCount(scrub.length)} scrub-sealed team(s), installMismatch=${mismatch ? "true" : "false"}.`)}</p>
+    <h3>Sealed rows by KEK version</h3>
+    <table aria-label="Sealed rows by KEK version">
+      <thead><tr><th scope="col">KEK version</th><th scope="col" class="num">missing_version</th><th scope="col" class="num">auth_failed</th></tr></thead>
+      <tbody>${versionRows}</tbody>
+    </table>
+    <h3>Process-exposed KEK versions</h3>
+    <div>${exposed.length ? exposed.map((v) => `<span class="chip"><code>${esc(v)}</code></span>`).join("") : '<span class="hint">none</span>'}</div>
+    <h3>Scrub-sealed teams</h3>
+    <table aria-label="Scrub-sealed teams">
+      <thead><tr><th scope="col">Tenant</th><th scope="col">Runtime</th><th scope="col">Sealed at</th></tr></thead>
+      <tbody>${scrubRows}</tbody>
+    </table>`;
+}
+
+async function renderVariables(_args, live) {
+  const [listRes, statusRes] = await Promise.all([api("/admin/variables"), api("/admin/variables/status")]);
+  if (!live()) return;
+  const allRows = listRes.res.ok && Array.isArray(listRes.data?.variables) ? listRes.data.variables : [];
+  const listError = listRes.res.ok
+    ? ""
+    : `<div class="flash err" role="alert">⚠ ${esc(errorText(listRes.res, listRes.data))}</div>`;
+  paint(`
+    <section aria-labelledby="varsTitle">
+      <div class="toolbar">
+        <h2 id="varsTitle" style="margin:0">Variables</h2>
+        <span class="spacer"></span>
+        <button class="ghost" id="vRefresh" type="button">Refresh</button>
+      </div>
+      <div class="hint">Metadata across all teams: names, kinds, scopes, secret size buckets, modifiers and last injection. Secret and plain values are never shown here; platform writes use the variables API.</div>
+    </section>
+    <div class="card wide">
+      <h3 style="margin-top:0">Variable metadata</h3>
+      <div class="toolbar">
+        <label class="hint" for="vQ">Name</label>
+        <input id="vQ" type="search" placeholder="Search name" value="${esc(variablesState.q)}" aria-label="Filter variables by name" style="width:190px">
+        <label class="hint" for="vKind">Kind</label>
+        <select id="vKind" aria-label="Filter variables by kind">${[["", "any kind"], ["plain", "plain"], ["secret", "secret"]].map(([v, l]) => option(v, l, variablesState.kind)).join("")}</select>
+        <label class="hint" for="vScope">Scope</label>
+        <select id="vScope" aria-label="Filter variables by scope">${[["", "any scope"], ["platform", "platform"], ["team", "team"], ["personal", "personal"]].map(([v, l]) => option(v, l, variablesState.scope)).join("")}</select>
+        <label class="hint" for="vTenant">Tenant</label>
+        <input id="vTenant" type="search" placeholder="Scope / team id" value="${esc(variablesState.tenant)}" aria-label="Filter variables by tenant id" style="width:190px">
+        <button class="ghost" id="vReset" type="button">Reset filters</button>
+      </div>
+      ${listError}
+      ${listError ? "" :
+        `<div id="vLive" class="hint" role="status" aria-live="polite"></div>
+        <table aria-label="Variables metadata">
+          <thead><tr>
+            <th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Scope</th><th scope="col">Scope/team</th>
+            <th scope="col">Size bucket</th><th scope="col">Description</th><th scope="col">Last modifier/time</th><th scope="col">Last injected</th>
+          </tr></thead>
+          <tbody id="vRows">${variableRowsHtml(filteredVariableRows(allRows))}</tbody>
+        </table>`}
+    </div>
+    <div class="card wide" id="vStatusCard">
+      ${variableStatusHtml(statusRes.res, statusRes.data)}
+    </div>`);
+  const updateRows = () => {
+    const rows = filteredVariableRows(allRows);
+    const tbody = view.querySelector("#vRows");
+    if (tbody) tbody.innerHTML = variableRowsHtml(rows);
+    const liveEl = view.querySelector("#vLive");
+    if (liveEl) liveEl.textContent = `Showing ${fmtCount(rows.length)} of ${fmtCount(allRows.length)} variable(s).`;
+  };
+  const bindFilter = (id, key, ev = "input") => {
+    const el = view.querySelector(`#${id}`);
+    if (!el) return;
+    el.addEventListener(ev, () => {
+      variablesState[key] = el.value.trim();
+      updateRows();
+    });
+  };
+  bindFilter("vQ", "q");
+  bindFilter("vKind", "kind", "change");
+  bindFilter("vScope", "scope", "change");
+  bindFilter("vTenant", "tenant");
+  const reset = view.querySelector("#vReset");
+  if (reset) reset.addEventListener("click", () => {
+    variablesState.q = "";
+    variablesState.kind = "";
+    variablesState.scope = "";
+    variablesState.tenant = "";
+    for (const id of ["vQ", "vKind", "vScope", "vTenant"]) {
+      const el = view.querySelector(`#${id}`);
+      if (el) el.value = "";
+    }
+    updateRows();
+    const nameEl = view.querySelector("#vQ");
+    if (nameEl) nameEl.focus();
+  });
+  const refreshBtn = view.querySelector("#vRefresh");
+  if (refreshBtn) refreshBtn.addEventListener("click", () => refresh());
+  updateRows();
 }
 
 // ── System: turn-config and mail outbox ──
