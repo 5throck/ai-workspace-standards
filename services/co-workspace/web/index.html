@@ -1668,19 +1668,35 @@
     }
   }
 
+  function setImportTextLocked(ctx, locked) {
+    const ta = ctx.wrap.querySelector("#tsImportText");
+    if (ta) {
+      ta.readOnly = locked;
+      ta.setAttribute("aria-readonly", locked ? "true" : "false");
+    }
+    const editBtn = ctx.wrap.querySelector("#tsImportEditText");
+    if (editBtn) editBtn.hidden = !locked;
+  }
+
+  function clearImportPreview(ctx) {
+    ctx.importDryRun = null;
+    ctx.importPreviewText = null;
+    const confirmBtn = ctx.wrap.querySelector("#tsImportConfirm");
+    if (confirmBtn) confirmBtn.disabled = true;
+    const result = ctx.wrap.querySelector("#tsImportResult");
+    if (result) result.innerHTML = "";
+    setImportTextLocked(ctx, false);
+  }
+
   function closeImportPanel(ctx, silent) {
     const panel = ctx.wrap.querySelector("#tsImportPanel");
     if (!panel) return;
     panel.hidden = true;
+    clearImportPreview(ctx);
     const ta = ctx.wrap.querySelector("#tsImportText");
     if (ta) ta.value = "";
     const err = ctx.wrap.querySelector("#tsImportError");
     if (err) err.textContent = "";
-    const result = ctx.wrap.querySelector("#tsImportResult");
-    if (result) result.innerHTML = "";
-    const confirmBtn = ctx.wrap.querySelector("#tsImportConfirm");
-    if (confirmBtn) confirmBtn.disabled = true;
-    ctx.importDryRun = null;
     if (!silent) {
       const btn = ctx.wrap.querySelector("#tsImportBtn");
       if (btn) btn.focus();
@@ -1726,16 +1742,12 @@
     hideEditor(ctx, true);
     closeHistoryPanel(ctx, true);
     closeExportPanel(ctx, true);
-    ctx.importDryRun = null;
+    clearImportPreview(ctx);
     const panel = ctx.wrap.querySelector("#tsImportPanel");
     const ta = ctx.wrap.querySelector("#tsImportText");
-    const confirmBtn = ctx.wrap.querySelector("#tsImportConfirm");
     const err = ctx.wrap.querySelector("#tsImportError");
-    const result = ctx.wrap.querySelector("#tsImportResult");
     ta.value = typeof text === "string" ? text : "";
     if (err) err.textContent = "";
-    if (result) result.innerHTML = "";
-    if (confirmBtn) confirmBtn.disabled = true;
     panel.hidden = false;
     ta.focus();
   }
@@ -1998,8 +2010,7 @@
     const text = ta.value;
     if (!text.trim()) { errEl.textContent = "Paste .env content first."; return; }
     errEl.textContent = "";
-    ctx.importDryRun = null;
-    confirmBtn.disabled = true;
+    clearImportPreview(ctx);
     const authHeaders = { "content-type": "application/json", "x-requested-with": "co-workspace" };
     try {
       const res = await fetch(`/tenants/${encodeURIComponent(ctx.tenantId)}/variables/import`, {
@@ -2014,6 +2025,8 @@
         return;
       }
       ctx.importDryRun = body;
+      ctx.importPreviewText = text;
+      setImportTextLocked(ctx, true);
       renderImportResult(ctx, body);
       const nonRejected = ["added", "changed", "unchanged", "replace"].some((k) => Array.isArray(body[k]) && body[k].length > 0);
       confirmBtn.disabled = !nonRejected || body.ok === false;
@@ -2024,11 +2037,14 @@
 
   async function confirmImport(ctx) {
     const wrap = ctx.wrap;
-    const ta = wrap.querySelector("#tsImportText");
     const errEl = wrap.querySelector("#tsImportError");
     const confirmBtn = wrap.querySelector("#tsImportConfirm");
-    if (!ctx.importDryRun) { errEl.textContent = "Preview the import before confirming."; return; }
-    const text = ta.value;
+    if (!ctx.importDryRun || typeof ctx.importPreviewText !== "string") {
+      errEl.textContent = "Preview the import before confirming.";
+      return;
+    }
+    // Send exactly the text that was previewed, never the live textarea value.
+    const text = ctx.importPreviewText;
     const expectedVersions = buildImportExpectedVersions(ctx.importDryRun);
     errEl.textContent = "";
     confirmBtn.disabled = true;
@@ -2042,9 +2058,8 @@
       const body = await res.json().catch(() => ({}));
       if (res.status === 409) {
         errEl.textContent = "⚠ 409: row changed; preview again. Nothing was stored.";
-        ctx.importDryRun = null;
+        clearImportPreview(ctx);
         renderImportResult(ctx, null);
-        confirmBtn.disabled = true;
         await refreshVariables(ctx);
         return;
       }
@@ -2054,7 +2069,6 @@
         return;
       }
       const counts = body.counts || {};
-      ctx.importDryRun = null;
       closeImportPanel(ctx);
       setTsStatus(ctx, `Import complete: added ${counts.added ?? 0}, changed ${counts.changed ?? 0}, unchanged ${counts.unchanged ?? 0}, replaced ${counts.replace ?? 0}, rejected ${counts.rejected ?? 0}.`);
       await refreshVariables(ctx);
@@ -2372,6 +2386,7 @@
           <div class="ts-row">
             <button type="button" id="tsImportPreview" class="ts-btn">Preview</button>
             <button type="button" id="tsImportConfirm" class="ts-btn" disabled>Confirm import</button>
+            <button type="button" id="tsImportEditText" class="ts-btn ts-btn-secondary" hidden>Edit text</button>
             <button type="button" id="tsImportCancel" class="ts-btn ts-btn-secondary">Cancel</button>
           </div>
           <div id="tsImportError" class="formErr" role="alert"></div>
@@ -2398,7 +2413,7 @@
       filters: { query: "", kind: "all", source: "all" },
       expandedOverrides: new Set(),
       editor: null, kindTouched: false, injectTouched: false,
-      importDryRun: null, exportText: "",
+      importDryRun: null, importPreviewText: null, exportText: "",
       historyRowName: "", historyTrigger: null,
       keyHandler: onTeamSettingsKeydown,
     };
@@ -2473,12 +2488,15 @@
       box.addEventListener("change", () => { ctx.injectTouched = true; updateEditorHints(ctx); });
     }
     q("#tsImportText").addEventListener("input", () => {
-      ctx.importDryRun = null;
-      q("#tsImportConfirm").disabled = true;
-      q("#tsImportResult").innerHTML = "";
+      clearImportPreview(ctx);
     });
     q("#tsImportPreview").addEventListener("click", () => previewImport(ctx));
     q("#tsImportConfirm").addEventListener("click", () => confirmImport(ctx));
+    q("#tsImportEditText").addEventListener("click", () => {
+      clearImportPreview(ctx);
+      const ta = q("#tsImportText");
+      if (ta) ta.focus();
+    });
     q("#tsImportCancel").addEventListener("click", () => closeImportPanel(ctx));
     q("#tsHistoryClose").addEventListener("click", () => closeHistoryPanel(ctx));
     q("#tsHistoryBody").addEventListener("click", (e) => {

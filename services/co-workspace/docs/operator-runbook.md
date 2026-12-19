@@ -636,7 +636,9 @@ low-privilege, scoped, revocable credentials.
   assignment) or using **Import .env** / the `.env,text/plain` file input opens the import
   panel. **Preview** posts `{ text, dryRun: true }` with CSRF and renders Added / Changed /
   Unchanged / Replace / Rejected groups using names, line numbers and reason codes only —
-  no submitted values are echoed. **Confirm import** posts
+  no submitted values are echoed. A successful preview captures that exact text and locks
+  the textarea (`readonly`/`aria-readonly`); **Edit text** unlocks and clears the preview.
+  **Confirm import** posts the captured previewed text as
   `{ text, dryRun: false, expectedVersions }` where `expectedVersions` covers every
   non-rejected row; a 409 shows "row changed; preview again" and stores nothing. Cancel
   closes without storing. A plain row matching a secret pattern is rejected with
@@ -647,12 +649,16 @@ low-privilege, scoped, revocable credentials.
   `POST .../variables/stop-turns` with CSRF and reports stopped / no active turn.
 - **History and rollback:** each row's **History** action fetches
   `GET .../variables/:name/history` and shows a metadata-only timeline (time, actor,
-  action, version, rollbackable). Secrets keep no rollback history and show no rollback
-  buttons. Plain rows offer rollback controls for `availableRollbackVersions` /
-  `rollbackable` entries; confirming posts
+  action, version, rollbackable). The timeline selects the newest audit rows filtered by
+  exact `name=<NAME> ` in SQL (busy scopes keep recent history) and only includes entries
+  from the current row incarnation (`createdAt` / last `variable.delete`), so a
+  delete+recreate never makes stale versions rollbackable. Secrets keep no rollback history
+  and show no rollback buttons. Plain rows offer rollback controls for
+  `availableRollbackVersions` / `rollbackable` entries; confirming posts
   `POST .../variables/:name/rollback` with `{ version, expectedVersion: row.version }` and
-  CSRF, then refreshes list and history. A 409 refreshes the list and asks to try again;
-  values are never displayed.
+  CSRF, then refreshes list and history. Rollback audits `variable.replace` with
+  `name=<NAME> version=<new> rolledBackTo=<target>`. A 409 refreshes the list and asks to
+  try again; values are never displayed.
 - **Accessibility:** the dialog and Variables tab meet WCAG 2.1 Level AA: semantic table
   with caption and column scopes, labelled controls, live status and alert regions, focus
   moved into the dialog, Tab focus trap, Escape closes layered panels/dialog, focus returns

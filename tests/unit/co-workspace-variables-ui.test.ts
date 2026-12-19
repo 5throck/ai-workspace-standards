@@ -335,6 +335,23 @@ describe("Variables tab static UI invariants (index.html)", () => {
     expect(indexHtml).toContain("kind_change_requires_edit");
   });
 
+  test("confirm import sends the captured preview text and locks the textarea after preview", () => {
+    const previewFn = indexHtml.slice(indexHtml.indexOf("async function previewImport"), indexHtml.indexOf("async function confirmImport"));
+    const confirmFn = indexHtml.slice(indexHtml.indexOf("async function confirmImport"), indexHtml.indexOf("async function fetchExport"));
+    expect(previewFn).toContain("ctx.importPreviewText = text");
+    expect(previewFn).toContain("setImportTextLocked(ctx, true)");
+    expect(confirmFn).toContain("const text = ctx.importPreviewText");
+    expect(confirmFn).not.toContain("ta.value");
+    expect(indexHtml).toContain("function setImportTextLocked(ctx, locked)");
+    expect(indexHtml).toContain("ta.readOnly = locked");
+    expect(indexHtml).toContain('ta.setAttribute("aria-readonly", locked ? "true" : "false")');
+    expect(indexHtml).toContain('id="tsImportEditText"');
+    expect(indexHtml).toContain('ctx.importPreviewText = null');
+    expect(indexHtml).toContain("clearImportPreview(ctx)");
+    // Confirm body still uses the captured `text`, not the textarea.
+    expect(confirmFn).toContain("body: JSON.stringify({ text, dryRun: false, expectedVersions })");
+  });
+
   test("export, stop-turns, history and rollback call the existing API", () => {
     expect(indexHtml).toContain("/variables/export");
     expect(indexHtml).toContain("variables/stop-turns");

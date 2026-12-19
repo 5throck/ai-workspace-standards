@@ -275,21 +275,30 @@ function parseAuditDetailFields(detail: string | null): Record<string, string> {
 }
 
 /**
- * Metadata-only timeline for one variable from audit rows for its scope target. Entries are
- * matched by exact `name=<name>` and must carry `version=<n>`. Secrets are never rollbackable.
+ * Metadata-only timeline for one variable from audit rows for its scope target. Rows are
+ * filtered in SQL by the exact `name=<name> ` detail prefix (newest 500 kept) and then
+ * matched by exact detail fields; each entry must carry `version=<n>`. Only entries from the
+ * current row incarnation are considered: the timeline resets at the last `variable.delete`
+ * for the name and ignores entries older than the row's `createdAt` when supplied. Secrets
+ * are never rollbackable.
  */
 export function buildVariableTimeline(
   state: GatewayState,
   target: string,
   name: string,
-  opts: { kind: VariableKind; availableVersions: number[] },
+  opts: { kind: VariableKind; availableVersions: number[]; createdAt?: string },
 ): VariableTimelineEntry[] {
   const available = new Set(opts.availableVersions);
-  const timeline: VariableTimelineEntry[] = [];
-  for (const entry of state.audit.entriesForTarget(target, "variable.")) {
-    if (!TIMELINE_ACTIONS.has(entry.action)) continue;
+  let timeline: VariableTimelineEntry[] = [];
+  for (const entry of state.audit.entriesForTarget(target, "variable.", 500, `name=${name} `)) {
     const fields = parseAuditDetailFields(entry.detail);
     if (fields.name !== name) continue;
+    if (entry.action === "variable.delete") {
+      timeline = [];
+      continue;
+    }
+    if (!TIMELINE_ACTIONS.has(entry.action)) continue;
+    if (opts.createdAt !== undefined && entry.at < opts.createdAt) continue;
     const versionRaw = fields.version;
     if (versionRaw === undefined || !/^\d+$/.test(versionRaw)) continue;
     const version = Number(versionRaw);
@@ -308,6 +317,7 @@ export function buildVariableTimeline(
 export interface VariableHistoryResponse {
   name: string;
   kind: VariableKind;
+  createdAt: string;
   timeline: VariableTimelineEntry[];
   availableRollbackVersions: number[];
 }
@@ -323,10 +333,12 @@ export function buildVariableHistoryResponse(
   const timeline = buildVariableTimeline(state, target, listing.name, {
     kind: listing.kind,
     availableVersions: availableRollbackVersions,
+    createdAt: listing.createdAt,
   });
   return {
     name: listing.name,
     kind: listing.kind,
+    createdAt: listing.createdAt,
     timeline,
     availableRollbackVersions,
   };

@@ -28,6 +28,7 @@ import {
 } from "../../services/co-workspace/src/variable-crypto";
 import { parseKeyring } from "../../services/co-workspace/src/variable-ring";
 import { VariableStore } from "../../services/co-workspace/src/variable-store";
+import { buildVariableTimeline } from "../../services/co-workspace/src/routes/variables";
 
 const KEY1 = Buffer.alloc(32, 0x71);
 const KEY2 = Buffer.alloc(32, 0x72);
@@ -264,7 +265,10 @@ describe("variable store history listing and rollback", () => {
     expect(store.listVariableHistory({ scope: "team", scopeId: "t", name: "PLAIN_HIST" }).entries.map((e) => e.version)).toEqual([3, 2, 1]);
 
     const replaceAudit = auditEntries(dir).find(
-      (e) => e.action === "variable.replace" && e.detail === "name=PLAIN_HIST version=4" && e.target === "team:t",
+      (e) =>
+        e.action === "variable.replace" &&
+        e.detail === "name=PLAIN_HIST version=4 rolledBackTo=1" &&
+        e.target === "team:t",
     );
     expect(replaceAudit?.actor).toBe("alice");
     expect(v3.version).toBe(3);
@@ -976,7 +980,7 @@ describe("variable history and rollback API", () => {
     expect(
       st.audit
         .entriesForTarget(`team:${rec.tenantId}`, "variable.replace")
-        .some((e) => e.actor === "alice" && e.detail === "name=ROLL_ME version=4"),
+        .some((e) => e.actor === "alice" && e.detail === "name=ROLL_ME version=4 rolledBackTo=1"),
     ).toBe(true);
 
     // Timeline after rollback marks newly available history versions; previous live value is v3.
@@ -1136,8 +1140,121 @@ describe("variable history and rollback API", () => {
     expect(
       st.audit
         .entriesForTarget("platform:", "variable.replace")
-        .some((e) => e.actor === "root-admin" && e.detail === "name=P_ROLL version=3"),
+        .some((e) => e.actor === "root-admin" && e.detail === "name=P_ROLL version=3 rolledBackTo=1"),
     ).toBe(true);
+    closeState(st);
+  });
+
+  test("busy scope keeps newest target history after >500 rows for other names; detail prefix escapes LIKE wildcards", async () => {
+    const gw = createGateway("api-busy");
+    const st = gw.state;
+    const alice = addUser(st, "alice");
+    const rec = personalTenant(st, "alice");
+    const base = `/tenants/${rec.tenantId}/variables`;
+    const target = `team:${rec.tenantId}`;
+
+    // Target events older than the flood.
+    expect(
+      (await send(st, `${base}/BUSY_VAR`, { method: "PUT", token: alice.token, body: { value: "b1", expectedVersion: 0 } })).status,
+    ).toBe(200);
+    expect(
+      (await send(st, `${base}/BUSY_VAR`, { method: "PUT", token: alice.token, body: { value: "b2", expectedVersion: 1 } })).status,
+    ).toBe(200);
+
+    // 600 newer variable.* audit rows for other names on the same scope target.
+    for (let i = 0; i < 600; i++) {
+      st.audit.record(
+        "alice",
+        i % 2 === 0 ? "variable.replace" : "variable.create",
+        target,
+        `name=OTHER_${i} version=1`,
+      );
+    }
+
+    // Newest target event after the flood would be dropped by an oldest-500 window.
+    expect(
+      (await send(st, `${base}/BUSY_VAR`, { method: "PUT", token: alice.token, body: { value: "b3", expectedVersion: 2 } })).status,
+    ).toBe(200);
+
+    const histRes = await send(st, `${base}/BUSY_VAR/history`, { token: alice.token });
+    expect(histRes.status).toBe(200);
+    const hist = (await histRes.json()) as any;
+    expect(hist.timeline.map((t: any) => [t.action, t.version, t.rollbackable])).toEqual([
+      ["variable.create", 1, true],
+      ["variable.replace", 2, true],
+      ["variable.replace", 3, false],
+    ]);
+
+    // Generic entriesForTarget keeps the newest rows, returned chronologically.
+    const recent = st.audit.entriesForTarget(target, "variable.", 10);
+    expect(recent.length).toBe(10);
+    expect(recent[recent.length - 1]!.detail).toBe("name=BUSY_VAR version=3");
+    for (let i = 1; i < recent.length; i++) expect(recent[i - 1]!.at <= recent[i]!.at).toBe(true);
+
+    // LIKE wildcards in the detail prefix are escaped: `_` and `%` match literally.
+    st.audit.record("alice", "variable.create", target, "name=A_B version=1");
+    st.audit.record("alice", "variable.create", target, "name=AXB version=1");
+    st.audit.record("alice", "variable.create", target, "name=A%B version=1");
+    expect(st.audit.entriesForTarget(target, "variable.create", 500, "name=A_B ").map((e) => e.detail)).toEqual([
+      "name=A_B version=1",
+    ]);
+    expect(st.audit.entriesForTarget(target, "variable.create", 500, "name=A%B ").map((e) => e.detail)).toEqual([
+      "name=A%B version=1",
+    ]);
+    closeState(st);
+  });
+
+  test("delete/recreate same name resets the timeline to the current row incarnation", async () => {
+    const gw = createGateway("api-incarnation");
+    const st = gw.state;
+    const alice = addUser(st, "alice");
+    const rec = personalTenant(st, "alice");
+    const base = `/tenants/${rec.tenantId}/variables`;
+    const target = `team:${rec.tenantId}`;
+
+    expect(
+      (await send(st, `${base}/RECREATED`, { method: "PUT", token: alice.token, body: { value: "old-1", expectedVersion: 0 } })).status,
+    ).toBe(200);
+    expect(
+      (await send(st, `${base}/RECREATED`, { method: "PUT", token: alice.token, body: { value: "old-2", expectedVersion: 1 } })).status,
+    ).toBe(200);
+    expect((await send(st, `${base}/RECREATED?version=2`, { method: "DELETE", token: alice.token })).status).toBe(200);
+    expect(
+      (await send(st, `${base}/RECREATED`, { method: "PUT", token: alice.token, body: { value: "new-1", expectedVersion: 0 } })).status,
+    ).toBe(200);
+    expect(
+      (await send(st, `${base}/RECREATED`, { method: "PUT", token: alice.token, body: { value: "new-2", expectedVersion: 1 } })).status,
+    ).toBe(200);
+
+    const row = st.variables.getRowByName("team", rec.tenantId, "RECREATED")!;
+    const histRes = await send(st, `${base}/RECREATED/history`, { token: alice.token });
+    const hist = (await histRes.json()) as any;
+    expect(hist.createdAt).toBe(row.createdAt);
+    expect(hist.availableRollbackVersions).toEqual([1]);
+    // Only the current incarnation's create v1 + replace v2 remain; stale old-incarnation
+    // entries (create v1, replace v2, delete) are dropped and never marked rollbackable.
+    expect(hist.timeline.map((t: any) => [t.action, t.version, t.rollbackable])).toEqual([
+      ["variable.create", 1, true],
+      ["variable.replace", 2, false],
+    ]);
+    for (const entry of hist.timeline) expect(entry.at >= row.createdAt).toBe(true);
+
+    // createdAt bound: entries older than the supplied creation time are excluded.
+    const future = buildVariableTimeline(st, target, "RECREATED", {
+      kind: "plain",
+      availableVersions: [1],
+      createdAt: "9999-01-01T00:00:00.000Z",
+    });
+    expect(future).toEqual([]);
+    const current = buildVariableTimeline(st, target, "RECREATED", {
+      kind: "plain",
+      availableVersions: [1],
+      createdAt: row.createdAt,
+    });
+    expect(current.map((e) => [e.action, e.version, e.rollbackable])).toEqual([
+      ["variable.create", 1, true],
+      ["variable.replace", 2, false],
+    ]);
     closeState(st);
   });
 });

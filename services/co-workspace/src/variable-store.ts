@@ -174,6 +174,8 @@ export interface VariableHistoryListing {
   name: string;
   kind: VariableKind;
   currentVersion: number;
+  /** Creation time of the current live row (incarnation bound for the audit timeline). */
+  createdAt: string;
   /** Metadata for rollbackable history versions, newest first. Never carries values or ciphertext. */
   entries: VariableHistoryEntry[];
 }
@@ -1367,7 +1369,7 @@ export class VariableStore {
     const row = this.getRowByName(scope, input.scopeId, input.name);
     if (!row) throw new HttpError(404, "variable not found", "not_found");
     if (row.kind === "secret") {
-      return { name: row.name, kind: row.kind, currentVersion: row.version, entries: [] };
+      return { name: row.name, kind: row.kind, currentVersion: row.version, createdAt: row.createdAt, entries: [] };
     }
     const rows = this.db
       .query(
@@ -1378,6 +1380,7 @@ export class VariableStore {
       name: row.name,
       kind: row.kind,
       currentVersion: row.version,
+      createdAt: row.createdAt,
       entries: rows.map((r) => ({
         version: Number(r.version),
         createdAt: r.created_at,
@@ -1580,7 +1583,7 @@ export class VariableStore {
       actor,
       "variable.replace",
       `${scope}:${scopeId}`,
-      `name=${finalized.name} version=${finalized.version}`,
+      `name=${finalized.name} version=${finalized.version} rolledBackTo=${finalized.rolledBackTo}`,
     );
     if (changedForCheckpoint) this.maintainAfterRowChange();
     return finalized;

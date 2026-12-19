@@ -380,7 +380,11 @@ budgets (`409 variables_too_large`).
   value into history at the current version (last 10 kept), and returns metadata only.
   Refusals: secrets `409 rollback_plain_only`, stale `409 version_mismatch`, missing history
   `404 history_version_not_found`, decrypt/key failure `503 variables_sealed` with the live
-  row unchanged; successful rollback audits `variable.replace`.
+  row unchanged; successful rollback audits `variable.replace` with
+  `name=<NAME> version=<new> rolledBackTo=<target>`. The timeline filters audit rows by exact
+  `name=<NAME> ` in SQL before taking the newest 500, and only includes entries from the
+  current row incarnation (`createdAt` / last `variable.delete` for the name), so busy scopes
+  keep recent history and stale pre-recreate entries are never rollbackable.
 - **Team settings Variables tab (stage 5B):** the chat header gains a **Team settings**
   button when a team is selected; its **Variables** tab drives the session-authenticated
   API above with a semantic table (search by name; kind/source filters; source badges;
@@ -391,7 +395,9 @@ budgets (`409 variables_too_large`).
   (`plain: session,bearer,attach`; `secret: session,bearer`, attach disabled). Pasting a
   `.env` block into the name field or choosing a file opens Import: **Preview** is a
   `dryRun: true` call whose Added / Changed / Unchanged / Replace / Rejected render lists
-  names, line numbers and reason codes only; **Confirm import** sends
+  names, line numbers and reason codes only; a successful preview captures the exact
+  previewed text and locks the textarea (`readonly` / `aria-readonly`, **Edit text** unlocks
+  and clears the preview). **Confirm import** sends the captured previewed text as
   `{ text, dryRun: false, expectedVersions }` with `expectedVersions` built for every
   non-rejected row (409 shows "row changed; preview again" and stores nothing). Export
   renders plain values plus `# NAME=<secret, not exported>`; Stop active turn posts to
