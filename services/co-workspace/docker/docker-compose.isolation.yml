@@ -40,6 +40,8 @@ services:
       # = the repo root), same as the gateway build in docker-compose.yml.
       context: ../../../
       dockerfile: services/co-workspace/docker/Dockerfile
+      args:
+        HERMES_TAG: ${HERMES_TAG:-latest}
     command: ["bun", "src/docker-broker.ts"]
     restart: unless-stopped
     # Root is required to read the host socket (root:root 660, DAC bypass); every
@@ -49,6 +51,9 @@ services:
     tmpfs: [/run]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges"]
+    # Crash output hardening: core dumps disabled for the broker container.
+    ulimits:
+      core: 0
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       # Read-only view of the data dir at its HOST path, for the lstat walk of bind sources.

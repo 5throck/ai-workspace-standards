@@ -355,12 +355,12 @@ const HC_DEFAULT_ZERO = [
 const HC_DEFAULT_NULLISH = [
   "VolumesFrom", "CapAdd", "Dns", "DnsOptions", "DnsSearch", "ExtraHosts", "GroupAdd", "Links",
   "BlkioWeightDevice", "BlkioDeviceReadBps", "BlkioDeviceWriteBps", "BlkioDeviceReadIOps",
-  "BlkioDeviceWriteIOps", "Devices", "DeviceCgroupRules", "DeviceRequests", "Ulimits", "MaskedPaths",
+  "BlkioDeviceWriteIOps", "Devices", "DeviceCgroupRules", "DeviceRequests", "MaskedPaths",
   "ReadonlyPaths", "PortBindings",
 ];
 const HC_REAL = [
   "Binds", "AutoRemove", "Init", "CapDrop", "SecurityOpt", "NetworkMode", "Memory", "NanoCpus", "PidsLimit",
-  "RestartPolicy", "LogConfig", "ConsoleSize", "MemorySwappiness",
+  "RestartPolicy", "LogConfig", "ConsoleSize", "MemorySwappiness", "Ulimits",
 ];
 const HC_KEYS = new Set([...HC_DEFAULT_FALSE, ...HC_DEFAULT_EMPTY_STRING, ...HC_DEFAULT_ZERO, ...HC_DEFAULT_NULLISH, ...HC_REAL]);
 const HC_FORBIDDEN = new Set(["User", "Mounts", "Runtime", "Sysctls", "Tmpfs", "StorageOpt", "Annotations"]);
@@ -546,6 +546,18 @@ export function validateCreate(bodyText: string, cfg: PolicyConfig, name: string
       if (has(hc, k)) {
         if (!isEmptyish(hc[k])) rej(`HostConfig.${k} must be empty`);
         hcOut[k] = clone(hc[k]); // validated: null, [] or {}
+      }
+    }
+    // Core dumps off for turn containers (design 2026-12-19 §6): Ulimits is accepted only in
+    // the exact `--ulimit core=0` shape, or as the CLI's null "unset" default (old captures
+    // and tests send `"Ulimits": null`); absent stays allowed too.
+    if (has(hc, "Ulimits")) {
+      if (hc.Ulimits === null) {
+        hcOut.Ulimits = null;
+      } else if (semanticEqual(hc.Ulimits, [{ Name: "core", Soft: 0, Hard: 0 }])) {
+        hcOut.Ulimits = [{ Name: "core", Soft: 0, Hard: 0 }];
+      } else {
+        rej('HostConfig.Ulimits must be exactly [{ Name: "core", Soft: 0, Hard: 0 }]');
       }
     }
     if (hc.AutoRemove !== true) rej("HostConfig.AutoRemove must be true");
