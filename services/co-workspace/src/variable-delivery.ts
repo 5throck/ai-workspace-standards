@@ -161,8 +161,18 @@ function dockerEnvPairsForTurn(
 export function planTurnVariables(input: PlanTurnVariablesInput): TurnVariablePlan {
   const cfg = input.cfg;
   const baseEnv = input.baseEnv ?? process.env;
+  // Personal layer applies only to the turn's acting principal (design §1). A missing,
+  // empty or anonymous principal resolves no personal rows. Precedence is platform → team
+  // → personal inside the store, then caller-kind filtering.
+  const personalPrincipal =
+    typeof input.actingPrincipal === "string" && input.actingPrincipal !== "" && input.actingPrincipal !== "anonymous"
+      ? input.actingPrincipal
+      : undefined;
   const entries = sortEntries(
-    input.store.listEffectiveForTenant(input.tenantId, { callerKind: input.callerKind }),
+    input.store.listEffectiveForTenant(input.tenantId, {
+      callerKind: input.callerKind,
+      ...(personalPrincipal ? { principal: personalPrincipal } : {}),
+    }),
   );
 
   if (cfg.variablesMode === "store") {

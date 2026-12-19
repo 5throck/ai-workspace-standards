@@ -1,7 +1,9 @@
 /**
- * Team-scope variable API routes (design 2026-12-19 co-workspace environment variables §1,
- * §4, §5, §8). Session-authenticated only; bearer and attach API keys cannot manage variables.
- * Tenant id always comes from the server-resolved registry record, never a request body.
+ * Team-scope and personal-scope variable API routes (design 2026-12-19 co-workspace
+ * environment variables §1, §4, §5, §8, §10 stage 7). Session-authenticated only; bearer and
+ * attach API keys cannot manage variables. Tenant id always comes from the server-resolved
+ * registry record, never a request body; the personal scope owner is always the session
+ * principal (never a path/query/body parameter).
  */
 
 import { ATTACH_KIND } from "../attach";
@@ -23,6 +25,11 @@ import type { Ctx } from "./ctx";
 export const VARIABLES_DISABLED_CODE = "variables_disabled";
 export const VARIABLES_SESSION_CODE = "session_required";
 export const VARIABLES_CSRF_CODE = "csrf_required";
+
+/** Warning shown with personal variables (design §1/§10 stage 7): the agent can copy a
+ * value it receives into shared project files that other team members can read. */
+export const PERSONAL_VARIABLES_WARNING =
+  "Personal variables apply only to your own turns. The agent can write their values into shared project files that other team members can see.";
 
 export function assertVariablesEnabled(state: GatewayState): void {
   if (state.cfg.variablesMode === "off") {
@@ -437,8 +444,142 @@ export function applyWriteBody(body: VariableWriteBody) {
   };
 }
 
+/**
+ * Personal-scope routes (`/me/variables*`, design §10 stage 7): session-only, self-only
+ * management of the caller's own personal rows (scope_id = session principal). No tenant,
+ * principal or scope parameter is accepted; admin callers manage only their own rows here,
+ * and tenant/admin routes never write personal scope.
+ */
+export async function handlePersonalVariables(state: GatewayState, req: Request, ctx: Ctx): Promise<Response | null> {
+  const { path } = ctx;
+  const collection = path === "/me/variables";
+  const item = path.match(/^\/me\/variables\/([^/]+)$/);
+  const itemAction = path.match(/^\/me\/variables\/([^/]+)\/(history|rollback)$/);
+
+  type Op = "list" | "put" | "delete" | "import" | "export" | "history" | "rollback";
+  let op: Op | null = null;
+  let subRaw: string | undefined;
+  if (collection) {
+    if (req.method === "GET") op = "list";
+  } else if (item) {
+    subRaw = item[1]!;
+    if (req.method === "GET" && subRaw === "export") op = "export";
+    else if (req.method === "POST" && subRaw === "import") op = "import";
+    else if (req.method === "PUT" && subRaw !== "import" && subRaw !== "export") op = "put";
+    else if (req.method === "DELETE" && subRaw !== "import" && subRaw !== "export") op = "delete";
+  } else if (itemAction) {
+    subRaw = itemAction[1]!;
+    if (req.method === "GET" && itemAction[2] === "history") op = "history";
+    else if (req.method === "POST" && itemAction[2] === "rollback") op = "rollback";
+  }
+  if (!op) return null;
+
+  assertVariablesEnabled(state);
+  if (req.method !== "GET" && req.method !== "HEAD") requireVariablesCsrf(req);
+  const user = requireVariablesSession(ctx);
+  const principal = user.principal;
+
+  if (op === "list") {
+    const entries = state.variables.listScope("personal", principal, {
+      revealPlain: true,
+      actor: principal,
+    });
+    const variables = entries.map((entry) => ({
+      ...entry,
+      source: "personal" as const,
+      overrides: [],
+    }));
+    return jsonResponse({
+      scope: "personal",
+      principal,
+      warning: PERSONAL_VARIABLES_WARNING,
+      variables,
+    });
+  }
+
+  if (op === "export") {
+    const text = state.variables.exportVariables("personal", principal, principal);
+    return new Response(text, {
+      status: 200,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
+
+  if (op === "import") {
+    const body = parseVariableImportBody(await readJsonBody(req));
+    checkVariableRateLimit(state, "import", principal);
+    const result = state.variables.importVariables({
+      scope: "personal",
+      scopeId: principal,
+      text: body.text,
+      dryRun: body.dryRun,
+      ...(body.expectedVersions !== undefined ? { expectedVersions: body.expectedVersions } : {}),
+      actor: principal,
+    });
+    return jsonResponse(result);
+  }
+
+  const name = decodeVariablePathSegment(subRaw!);
+
+  if (op === "history") {
+    const listing = state.variables.listVariableHistory({
+      scope: "personal",
+      scopeId: principal,
+      name,
+    });
+    return jsonResponse(buildVariableHistoryResponse(state, `personal:${principal}`, listing));
+  }
+
+  if (op === "rollback") {
+    const body = parseVariableRollbackBody(await readJsonBody(req));
+    // Validate body before consuming a rate slot so malformed input never consumes quota.
+    checkVariableRateLimit(state, "write", principal);
+    const result = state.variables.rollbackVariable({
+      scope: "personal",
+      scopeId: principal,
+      name,
+      version: body.version,
+      expectedVersion: body.expectedVersion,
+      actor: principal,
+    });
+    return jsonResponse(publicVariableRollbackResult(result));
+  }
+
+  if (op === "put") {
+    const body = parseVariableWriteBody(await readJsonBody(req));
+    // Validate body before consuming a rate slot so malformed input never consumes quota.
+    checkVariableRateLimit(state, "write", principal);
+    const result = state.variables.writeVariable({
+      scope: "personal",
+      scopeId: principal,
+      name,
+      ...applyWriteBody(body),
+      actor: principal,
+    });
+    return jsonResponse({
+      ...publicVariableWriteResult(result),
+      warning: PERSONAL_VARIABLES_WARNING,
+    });
+  }
+
+  // delete
+  const version = parseRequiredVersion(ctx.url.searchParams.get("version"));
+  checkVariableRateLimit(state, "write", principal);
+  const result = state.variables.deleteVariable({
+    scope: "personal",
+    scopeId: principal,
+    name,
+    expectedVersion: version,
+    actor: principal,
+  });
+  return jsonResponse({ deleted: true, name: result.name, version: result.version });
+}
+
 export async function handleVariables(state: GatewayState, req: Request, ctx: Ctx): Promise<Response | null> {
   const { path } = ctx;
+  if (path === "/me/variables" || path.startsWith("/me/variables/")) {
+    return handlePersonalVariables(state, req, ctx);
+  }
   const collection = path.match(/^\/tenants\/([^/]+)\/variables$/);
   const item = path.match(/^\/tenants\/([^/]+)\/variables\/([^/]+)$/);
   const itemAction = path.match(/^\/tenants\/([^/]+)\/variables\/([^/]+)\/(history|rollback)$/);
@@ -479,6 +620,9 @@ export async function handleVariables(state: GatewayState, req: Request, ctx: Ct
     const variables = state.variables.listEffectiveForTenant(rec.tenantId, {
       revealPlain,
       actor: user.principal,
+      // The caller's own personal layer (never another member's) is resolved after
+      // platform and team; personal plain values follow the existing reveal rule.
+      principal: user.principal,
     });
     return jsonResponse({ tenantId: rec.tenantId, variables });
   }

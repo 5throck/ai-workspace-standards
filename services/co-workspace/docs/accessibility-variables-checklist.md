@@ -70,7 +70,8 @@ run locally when `playwright`/`axe-core` are installed, but no new npm dependenc
 - [ ] Table caption and column headers are announced when navigating cells; badges read as
       text (Kind, Source) with readable context.
 - [ ] Banners (isolation, attach plain-only, scrub status, variables disabled) are readable
-      and not conveyed by colour alone.
+      and not conveyed by colour alone. When personal rows/source are shown, the personal
+      shared-files warning banner (`role="note"`) is announced and readable.
 - [ ] Import preview group headings announce counts; rejected reason codes are read.
 - [ ] Error/status messages are spoken without moving focus unexpectedly.
 
