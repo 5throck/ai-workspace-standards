@@ -86,6 +86,38 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
   const teamsRegion = el("div", { class: "ws-region" });
   const authRegion = el("div", { class: "ws-auth" });
   sidebar.append(teamsRegion, authRegion);
+  function addResize(panel, side) {
+    const key = `panel-width-${side}`;
+    const variable = side === "left" ? "--sidebar-w" : "--artifacts-w";
+    const handle = el("div", { class: "ws-resize", role: "separator", tabindex: "0", "aria-orientation": "vertical", "aria-label": side === "left" ? "Resize teams sidebar" : "Resize artifacts sidebar", "aria-valuemin": "180", "aria-valuemax": "480" });
+    function setWidth(value) {
+      const max = Math.max(180, Math.min(480, Math.floor((doc.defaultView?.innerWidth ?? 1200) * 0.4)));
+      const width = Math.max(180, Math.min(max, Math.round(value)));
+      root.style.setProperty(variable, `${width}px`);
+      handle.setAttribute("aria-valuenow", String(width));
+      setPref(storage, key, String(width));
+    }
+    const saved = Number(getPref(storage, key, side === "left" ? "245" : "305"));
+    setWidth(Number.isFinite(saved) && saved > 0 ? saved : (side === "left" ? 245 : 305));
+    handle.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      handle.setPointerCapture(event.pointerId);
+      const start = event.clientX, width = panel.getBoundingClientRect().width;
+      const move = (e) => setWidth(width + (side === "left" ? 1 : -1) * (e.clientX - start));
+      const finish = () => { handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", finish); handle.removeEventListener("pointercancel", finish); };
+      handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", finish); handle.addEventListener("pointercancel", finish);
+    });
+    handle.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      event.preventDefault();
+      const delta = event.key === "ArrowRight" ? 10 : -10;
+      setWidth(panel.getBoundingClientRect().width + (side === "left" ? delta : -delta));
+    });
+    panel.append(handle);
+  }
+  addResize(sidebar, "left");
+  addResize(artifacts, "right");
 
   const pnameEl = el("span", { class: "pname grow" });
   const collapseLeftBtn = el("button", { class: "ws-btn icon", type: "button", onclick: () => togglePanel(sidebar) });
