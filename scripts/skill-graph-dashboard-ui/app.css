@@ -212,6 +212,10 @@ input {
   position: relative;
   background: radial-gradient(ellipse at 50% 47%, #18283e, #0d141f 74%);
 }
+.canvas-viewport {
+  position: relative;
+  overflow: hidden;
+}
 .canvas-stage canvas {
   display: block;
   width: 100%;

@@ -71,10 +71,12 @@
           <small id="project-crumb" class="muted"></small>
         </div>
         <div id="canvas-stage" class="canvas-stage">
+          <div class="canvas-viewport">
           <span id="graph-tip" class="graph-tip" hidden></span>
           <canvas id="sphere" tabindex="0" aria-label="Hub and project sphere. Drag to orbit. Arrow keys orbit, plus and minus zoom, zero resets, space pauses rotation, escape clears selection. Use the region list for keyboard selection." data-i18n-attr="aria-label:canvas.aria"></canvas>
           <canvas id="sphere-gl" hidden aria-hidden="true" tabindex="-1"></canvas>
           <canvas id="sphere-labels" hidden aria-hidden="true" tabindex="-1"></canvas>
+          </div>
           <div class="legend" id="graph-legend"></div>
         </div>
         <div id="svg-stage" class="svg-stage" hidden></div>

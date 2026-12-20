@@ -30,7 +30,7 @@
 // Self-check (no server): --selfcheck
 
 import { join, relative, resolve } from "node:path";
-import { readFileSync, existsSync, statSync, realpathSync } from "node:fs";
+import { readFileSync, existsSync, statSync, realpathSync, lstatSync, unlinkSync } from "node:fs";
 import {
   defaultDashboardConfig,
   buildSnapshotKeepingLastGood,
@@ -180,6 +180,7 @@ interface Cli {
   refreshMinIntervalMs: number;
   selfcheck: boolean;
   allowNonLocal: boolean;
+  allowLoopbackHost: boolean;
 }
 
 function parseArgs(argv: string[]): Cli {
@@ -192,6 +193,7 @@ function parseArgs(argv: string[]): Cli {
     refreshMinIntervalMs: REFRESH_MIN_INTERVAL_MS,
     selfcheck: false,
     allowNonLocal: false,
+    allowLoopbackHost: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
@@ -217,6 +219,7 @@ function parseArgs(argv: string[]): Cli {
       cli.refreshMinIntervalMs = n;
     } else if (a === "--selfcheck") cli.selfcheck = true;
     else if (a === "--allow-non-local") cli.allowNonLocal = true;
+    else if (a === "--allow-loopback-host") cli.allowLoopbackHost = true;
     else {
       console.error(`unknown argument: ${a}`);
       process.exit(2);
@@ -567,479 +570,489 @@ function serverMain(cli: Cli): number {
 
   let server: ReturnType<typeof Bun.serve>;
   try {
-    server = Bun.serve({
-      port: cli.port,
-      hostname: cli.host,
-      idleTimeout: 30,
-      async fetch(req): Promise<Response> {
-        const url = new URL(req.url);
-        const path = url.pathname;
-        // Read-only service: everything is GET except the local refresh trigger.
-        if (req.method !== "GET" && !(path === "/api/refresh" && req.method === "POST")) {
-          return jsonError("not_found", `method ${req.method} not allowed on ${path}`, 404);
+    const handler = async (req: Request): Promise<Response> => {
+      const url = new URL(req.url);
+      const path = url.pathname;
+      // Read-only service: everything is GET except the local refresh trigger.
+      if (req.method !== "GET" && !(path === "/api/refresh" && req.method === "POST")) {
+        return jsonError("not_found", `method ${req.method} not allowed on ${path}`, 404);
+      }
+      // Host validation (QA round 2 f): reject DNS-rebinding hosts that resolve
+      // to this socket but do not present a loopback Host header.
+      const allowedHosts = new Set<string>();
+      {
+        const names = isLoopback
+          ? ["127.0.0.1", "localhost", "[::1]", "::1"]
+          : cli.allowLoopbackHost
+            ? [cli.host, "127.0.0.1", "localhost", "[::1]", "::1"]
+            : [cli.host];
+        for (const n of names) {
+          allowedHosts.add(`${n}:${cli.port}`);
+          allowedHosts.add(n);
         }
-        // Host validation (QA round 2 f): reject DNS-rebinding hosts that resolve
-        // to this socket but do not present a loopback Host header.
-        const allowedHosts = new Set<string>();
-        {
-          const names = isLoopback ? ["127.0.0.1", "localhost", "[::1]", "::1"] : [cli.host];
-          for (const n of names) {
-            allowedHosts.add(`${n}:${cli.port}`);
-            allowedHosts.add(n);
+      }
+      const hostHeader = req.headers.get("host") ?? "";
+      if (!allowedHosts.has(hostHeader)) {
+        return jsonError("bad_host", `host "${hostHeader}" is not an allowed loopback spelling`, 403);
+      }
+      // Cross-origin POST guard (QA round 2 f): a browser-sent Origin on the
+      // refresh trigger must be a loopback origin; non-browser callers send
+      // no Origin and are unaffected.
+      if (path === "/api/refresh" && req.method === "POST") {
+        const origin = req.headers.get("origin");
+        if (origin) {
+          let originOk = false;
+          try {
+            originOk = allowedHosts.has(new URL(origin).host);
+          } catch {
+            originOk = false;
+          }
+          if (!originOk) {
+            return jsonError("cross_origin_denied", `origin ${origin} is not an allowed loopback origin`, 403);
           }
         }
-        const hostHeader = req.headers.get("host") ?? "";
-        if (!allowedHosts.has(hostHeader)) {
-          return jsonError("bad_host", `host "${hostHeader}" is not an allowed loopback spelling`, 403);
-        }
-        // Cross-origin POST guard (QA round 2 f): a browser-sent Origin on the
-        // refresh trigger must be a loopback origin; non-browser callers send
-        // no Origin and are unaffected.
-        if (path === "/api/refresh" && req.method === "POST") {
-          const origin = req.headers.get("origin");
-          if (origin) {
-            let originOk = false;
-            try {
-              originOk = allowedHosts.has(new URL(origin).host);
-            } catch {
-              originOk = false;
-            }
-            if (!originOk) {
-              return jsonError("cross_origin_denied", `origin ${origin} is not an allowed loopback origin`, 403);
-            }
-          }
-        }
-        // Snapshot pinning (QA blocker 2): a request pinned to a snapshot id reads
-        // ONLY that snapshot — unknown ids are a typed 404, superseded or evicted
-        // ids a typed 410; unpinned requests serve the current snapshot.
-        let snap = state.snapshot!;
-        const pinnedRaw = url.searchParams.get("snapshot");
-        if (pinnedRaw !== null) {
-          const lenCheck = tooLong(pinnedRaw, "snapshot");
-          if (lenCheck) return lenCheck;
-          const pinned = state.registry.get(pinnedRaw);
-          if (!pinned) {
-            if (state.evictedIds.has(pinnedRaw)) {
-              return jsonError(
-                "snapshot_stale",
-                `snapshot ${pinnedRaw} was published here but is no longer retained (registry cap or restart) — current snapshot is ${state.snapshot!.snapshotId}`,
-                410,
-              );
-            }
-            return jsonError("snapshot_not_found", `snapshot ${pinnedRaw} is not available on this server`, 404);
-          }
-          if (pinned.snapshotId !== state.snapshot!.snapshotId) {
+      }
+      // Snapshot pinning (QA blocker 2): a request pinned to a snapshot id reads
+      // ONLY that snapshot — unknown ids are a typed 404, superseded or evicted
+      // ids a typed 410; unpinned requests serve the current snapshot.
+      let snap = state.snapshot!;
+      const pinnedRaw = url.searchParams.get("snapshot");
+      if (pinnedRaw !== null) {
+        const lenCheck = tooLong(pinnedRaw, "snapshot");
+        if (lenCheck) return lenCheck;
+        const pinned = state.registry.get(pinnedRaw);
+        if (!pinned) {
+          if (state.evictedIds.has(pinnedRaw)) {
             return jsonError(
               "snapshot_stale",
-              `snapshot ${pinnedRaw} has been superseded by ${state.snapshot!.snapshotId} — re-pin or refresh`,
+              `snapshot ${pinnedRaw} was published here but is no longer retained (registry cap or restart) — current snapshot is ${state.snapshot!.snapshotId}`,
               410,
             );
           }
-          snap = pinned;
+          return jsonError("snapshot_not_found", `snapshot ${pinnedRaw} is not available on this server`, 404);
+        }
+        if (pinned.snapshotId !== state.snapshot!.snapshotId) {
+          return jsonError(
+            "snapshot_stale",
+            `snapshot ${pinnedRaw} has been superseded by ${state.snapshot!.snapshotId} — re-pin or refresh`,
+            410,
+          );
+        }
+        snap = pinned;
+      }
+
+      const route = (): Response | Promise<Response> | null => {
+        // Static UI.
+        const stat = serveStatic(path);
+        if (stat) return stat;
+
+        // Health / meta.
+        if (path === "/api/health") {
+          return jsonOk(
+            {
+              ok: true,
+              snapshot: {
+                id: snap.snapshotId,
+                builtAt: snap.builtAt,
+                nodeCount: snap.nodeCount,
+                edgeCount: snap.edgeCount,
+              },
+              lastFailure: state.lastFailure,
+              lastRefreshAttemptAt: state.lastRefreshAttemptAt,
+              freshness: snap.metrics.freshness,
+              binding: { host: cli.host, port: cli.port, loopback: isLoopback },
+              projectsDirConfigured: cli.projectsDir !== null,
+            },
+            snap.snapshotId,
+          );
         }
 
-        const route = (): Response | Promise<Response> | null => {
-          // Static UI.
-          const stat = serveStatic(path);
-          if (stat) return stat;
-
-          // Health / meta.
-          if (path === "/api/health") {
-            return jsonOk(
-              {
-                ok: true,
-                snapshot: {
-                  id: snap.snapshotId,
-                  builtAt: snap.builtAt,
-                  nodeCount: snap.nodeCount,
-                  edgeCount: snap.edgeCount,
-                },
-                lastFailure: state.lastFailure,
-                lastRefreshAttemptAt: state.lastRefreshAttemptAt,
-                freshness: snap.metrics.freshness,
-                binding: { host: cli.host, port: cli.port, loopback: isLoopback },
-                projectsDirConfigured: cli.projectsDir !== null,
-              },
-              snap.snapshotId,
-            );
-          }
-
-          // Design query table: available snapshots, detail levels, source coverage.
-          if (path === "/api/snapshots") {
-            return jsonOk(
-              {
-                snapshot: { id: snap.snapshotId, schemaVersion: snap.schemaVersion, builtAt: snap.builtAt },
-                currentSnapshotId: snap.snapshotId,
-                availableSnapshots: [...state.registry.values()]
-                  .sort((a, b) => (a.builtAt < b.builtAt ? -1 : 1))
-                  .map((s2) => ({
-                    id: s2.snapshotId,
-                    builtAt: s2.builtAt,
-                    current: s2.snapshotId === snap.snapshotId,
-                  })),
-                graph: { nodeCount: snap.nodeCount, edgeCount: snap.edgeCount, scopes: snap.scopes },
-                detailLevels: [
-                  "summary",
-                  "search",
-                  "neighborhood",
-                  "node-detail",
-                  "compare-matrix",
-                  "aggregate-changes",
-                  "node-level-changes-when-both-rows-exist",
-                  "topology",
-                  "project-graph",
-                ],
-                sourceCoverage: snap.sources,
-                metrics: {
-                  rows: snap.metrics.rows.length,
-                  firstDate: snap.metrics.rows[0]?.date ?? null,
-                  lastDate: snap.metrics.rows[snap.metrics.rows.length - 1]?.date ?? null,
-                  freshness: snap.metrics.freshness,
-                  gaps: snap.metrics.gaps,
-                  retention: snap.metrics.retention,
-                },
-                fleet: snap.fleet,
-                lastFailure: state.lastFailure,
-              },
-              snap.snapshotId,
-            );
-          }
-
-          if (path === "/api/search") {
-            const q = url.searchParams.get("q") ?? "";
-            const limitCheck = tooLong(q, "q");
-            if (limitCheck) return limitCheck;
-            const type = url.searchParams.get("type");
-            const scope = url.searchParams.get("scope");
-            const capability = url.searchParams.get("capability");
-            const page = Number(url.searchParams.get("page") ?? "1");
-            const perPage = Number(url.searchParams.get("perPage") ?? "50");
-            if (!Number.isInteger(page) || page < 1)
-              return jsonError("bad_request", "page must be a positive integer", 400);
-            if (!Number.isInteger(perPage) || perPage < 1 || perPage > SEARCH_PER_PAGE_MAX) {
-              return jsonError("bad_request", `perPage must be 1..${SEARCH_PER_PAGE_MAX} (default 50)`, 400);
-            }
-            const result = searchNodes(snap, {
-              q,
-              type: type ?? undefined,
-              scope: scope ?? undefined,
-              capability: capability ?? undefined,
-              page,
-              perPage,
-            });
-            return jsonOk(
-              {
-                ...result,
-                items: result.items.map((n) => ({
-                  id: n.id,
-                  type: n.type,
-                  name: typeof n.name === "string" ? n.name : null,
-                  scope: scopeOf(n),
-                  layer: n.layer,
-                  version: n.version ?? null,
-                  capability:
-                    n.type === "skill" || n.type === "agent"
-                      ? typeof n.capability === "string"
-                        ? n.capability
-                        : null
-                      : null,
+        // Design query table: available snapshots, detail levels, source coverage.
+        if (path === "/api/snapshots") {
+          return jsonOk(
+            {
+              snapshot: { id: snap.snapshotId, schemaVersion: snap.schemaVersion, builtAt: snap.builtAt },
+              currentSnapshotId: snap.snapshotId,
+              availableSnapshots: [...state.registry.values()]
+                .sort((a, b) => (a.builtAt < b.builtAt ? -1 : 1))
+                .map((s2) => ({
+                  id: s2.snapshotId,
+                  builtAt: s2.builtAt,
+                  current: s2.snapshotId === snap.snapshotId,
                 })),
+              graph: { nodeCount: snap.nodeCount, edgeCount: snap.edgeCount, scopes: snap.scopes },
+              detailLevels: [
+                "summary",
+                "search",
+                "neighborhood",
+                "node-detail",
+                "compare-matrix",
+                "aggregate-changes",
+                "node-level-changes-when-both-rows-exist",
+                "topology",
+                "project-graph",
+              ],
+              sourceCoverage: snap.sources,
+              metrics: {
+                rows: snap.metrics.rows.length,
+                firstDate: snap.metrics.rows[0]?.date ?? null,
+                lastDate: snap.metrics.rows[snap.metrics.rows.length - 1]?.date ?? null,
+                freshness: snap.metrics.freshness,
+                gaps: snap.metrics.gaps,
+                retention: snap.metrics.retention,
               },
-              snap.snapshotId,
-            );
-          }
-
-          if (path === "/api/neighborhood") {
-            const id = url.searchParams.get("id");
-            if (!id) return jsonError("bad_request", "id is required", 400);
-            const lenCheck = tooLong(id, "id");
-            if (lenCheck) return lenCheck;
-            const depth = Number(url.searchParams.get("depth") ?? "1");
-            if (!Number.isInteger(depth) || depth < 1 || depth > NEIGHBORHOOD_MAX_DEPTH) {
-              return jsonError("bad_request", `depth must be 1..${NEIGHBORHOOD_MAX_DEPTH}`, 400);
-            }
-            const maxEdges = Number(url.searchParams.get("maxEdges") ?? "120");
-            if (!Number.isInteger(maxEdges) || maxEdges < 1 || maxEdges > NEIGHBORHOOD_MAX_EDGES) {
-              return jsonError("bad_request", `maxEdges must be 1..${NEIGHBORHOOD_MAX_EDGES} (design cap 500)`, 400);
-            }
-            const direction = (url.searchParams.get("direction") ?? "both") as Direction;
-            if (!["in", "out", "both"].includes(direction))
-              return jsonError("bad_request", "direction must be in|out|both", 400);
-            const types = url.searchParams.get("types")?.split(",").filter(Boolean) ?? undefined;
-            if (types && types.some((t) => t.length > 64))
-              return jsonError("bad_request", "types entries too long", 400);
-            const result = neighborhood(snap, { id, depth, direction, types, maxEdges });
-            if (!result) return jsonError("not_found", `node ${id} not in the pinned snapshot`, 404);
-            return jsonOk(result, snap.snapshotId);
-          }
-
-          if (path === "/api/node") {
-            const id = url.searchParams.get("id");
-            if (!id) return jsonError("bad_request", "id is required", 400);
-            const lenCheck = tooLong(id, "id");
-            if (lenCheck) return lenCheck;
-            const detail = nodeDetail(snap, id);
-            if (!detail) return jsonError("not_found", `node ${id} not in the pinned snapshot`, 404);
-            return jsonOk(detail, snap.snapshotId);
-          }
-
-          if (path === "/api/compare") {
-            const projects = url.searchParams.get("projects")?.split(",").filter(Boolean).slice(0, 24) ?? undefined;
-            for (const p of projects ?? []) {
-              const c = tooLong(p, "project id");
-              if (c) return c;
-            }
-            const capability = url.searchParams.get("capability") ?? undefined;
-            const type = url.searchParams.get("type");
-            if (type && type !== "skill" && type !== "agent")
-              return jsonError("bad_request", "type must be skill|agent", 400);
-            const q = url.searchParams.get("q") ?? "";
-            const qCheck = tooLong(q, "q");
-            if (qCheck) return qCheck;
-            const page = Number(url.searchParams.get("page") ?? "1");
-            const perPage = Number(url.searchParams.get("perPage") ?? "50");
-            if (!Number.isInteger(page) || page < 1)
-              return jsonError("bad_request", "page must be a positive integer", 400);
-            if (!Number.isInteger(perPage) || perPage < 1 || perPage > COMPARE_ROWS_MAX) {
-              return jsonError("bad_request", `perPage must be 1..${COMPARE_ROWS_MAX} (default 50)`, 400);
-            }
-            const result = compareMatrix(snap, {
-              projects,
-              capability,
-              type: type as "skill" | "agent" | undefined,
-              q,
-              page,
-              perPage,
-            });
-            return jsonOk(result, snap.snapshotId);
-          }
-
-          if (path === "/api/history") {
-            return jsonOk(historySummary(snap), snap.snapshotId);
-          }
-
-          if (path === "/api/changes") {
-            const from = url.searchParams.get("from") ?? "";
-            const to = url.searchParams.get("to") ?? "";
-            const level = (url.searchParams.get("level") ?? "aggregate") as ChangesLevel;
-            if (level !== "aggregate" && level !== "nodes")
-              return jsonError("bad_request", "level must be aggregate|nodes", 400);
-            const dateRe = /^\d{4}-\d{2}-\d{2}$/;
-            if (!dateRe.test(from) || !dateRe.test(to)) {
-              return jsonError("bad_request", "from and to must be YYYY-MM-DD", 400);
-            }
-            const result = changesBetweenDates(snap, from, to, level);
-            if (!result) return jsonError("bad_request", "invalid date range", 400);
-            // Uniform 404 shape with an explicit unavailable reason (design: same
-            // response shape for unavailable resources).
-            if (!result.detailAvailable && !result.nodes) {
-              return jsonError("not_found", result.unavailableReason ?? "requested history rows unavailable", 404);
-            }
-            return jsonOk(result, snap.snapshotId);
-          }
-
-          if (path === "/api/topology") {
-            return jsonOk(
-              {
-                hubs: snap.hubs,
-                assets: snap.assets,
-                relations: snap.relations,
-                manifests: Object.values(snap.manifests),
-                freshness: snap.sources.filter((s) => s.key === "topology-registry" || s.key.startsWith("manifest:")),
-                unavailable: snap.relations.filter((r) => r.status === "unavailable").length
-                  ? [`delegation_route rows are explicit-unavailable: no operator routing source configured`]
-                  : [],
-              },
-              snap.snapshotId,
-            );
-          }
-
-          if (path === "/api/graph/bundles") {
-            const minCount = Number(url.searchParams.get("minCount") ?? "1");
-            if (!Number.isInteger(minCount) || minCount < 1 || minCount > 10_000) {
-              return jsonError("bad_request", "minCount must be 1..10000", 400);
-            }
-            const max = Number(url.searchParams.get("max") ?? "100");
-            if (!Number.isInteger(max) || max < 1 || max > 100)
-              return jsonError("bad_request", "max must be 1..100", 400);
-            const bundles = scopeBundles(snap, { max }).filter((b) => b.count >= minCount);
-            return jsonOk({ bundles, truncated: bundles.length >= max }, snap.snapshotId);
-          }
-
-          if (path === "/api/project") {
-            const key = url.searchParams.get("key");
-            if (!key) return jsonError("bad_request", "key is required", 400);
-            const lenCheck = tooLong(key, "key");
-            if (lenCheck) return lenCheck;
-            const maxNodes = Number(url.searchParams.get("maxNodes") ?? String(PROJECT_GRAPH_MAX_NODES));
-            if (!Number.isInteger(maxNodes) || maxNodes < 1 || maxNodes > PROJECT_GRAPH_MAX_NODES) {
-              return jsonError("bad_request", `maxNodes must be 1..${PROJECT_GRAPH_MAX_NODES}`, 400);
-            }
-            const result = projectGraph(snap, key, { maxNodes });
-            if (!result) return jsonError("not_found", `project scope ${key} not in the pinned snapshot`, 404);
-            return jsonOk(result, snap.snapshotId);
-          }
-
-          if (path === "/api/analytics/centrality") {
-            const relations = url.searchParams.get("relations")?.split(",").filter(Boolean).slice(0, 32) ?? undefined;
-            const direction = (url.searchParams.get("direction") ?? "forward") as "forward" | "reversed";
-            if (!["forward", "reversed"].includes(direction))
-              return jsonError("bad_request", "direction must be forward|reversed", 400);
-            const damping = url.searchParams.get("damping") ? Number(url.searchParams.get("damping")) : 0.85;
-            if (!Number.isFinite(damping) || damping <= 0 || damping >= 1)
-              return jsonError("bad_request", "damping must be in (0,1)", 400);
-            const nodeType = url.searchParams.get("nodeType");
-            if (nodeType && nodeType !== "skill" && nodeType !== "agent")
-              return jsonError("bad_request", "nodeType must be skill|agent", 400);
-            const method = url.searchParams.get("method") ?? "pagerank";
-            if (method !== "pagerank" && method !== "eigenvector")
-              return jsonError("bad_request", "method must be pagerank|eigenvector", 400);
-            const limitCheck = relations
-              ? relations.map((r) => tooLong(r, "relation type")).find((r) => r !== null)
-              : null;
-            if (limitCheck) return limitCheck;
-            try {
-              const result =
-                method === "eigenvector"
-                  ? eigenvectorCentrality(snap, {
-                      relationTypes: relations,
-                      direction,
-                      nodeType: nodeType as "skill" | "agent" | undefined,
-                    })
-                  : centralityAnalysis(snap, {
-                      relationTypes: relations,
-                      direction,
-                      damping,
-                      nodeType: nodeType as "skill" | "agent" | undefined,
-                    });
-              return jsonOk(result, snap.snapshotId);
-            } catch (err) {
-              return jsonError("unavailable", `centrality unavailable: ${(err as Error).message}`, 404);
-            }
-          }
-
-          if (path === "/api/analytics/svd") {
-            const k = url.searchParams.get("k") ? Number(url.searchParams.get("k")) : SVD_DEFAULT_K;
-            if (!Number.isInteger(k) || k < 1 || k > SVD_MAX_K)
-              return jsonError("bad_request", `k must be 1..${SVD_MAX_K}`, 400);
-            try {
-              const result = svdAnalysis(snap, { k });
-              return jsonOk(result, snap.snapshotId);
-            } catch (err) {
-              return jsonError("unavailable", `svd unavailable: ${(err as Error).message}`, 404);
-            }
-          }
-
-          // Read-only source evidence inside the allowed roots only (QA blocker 1),
-          // filtered by a dotfile/secret deny list and an extension allowlist
-          // (QA round 2 e): source links point at doctrine/docs/metrics files,
-          // never at .git internals, .env, dot-directories or code.
-          if (path === "/api/source") {
-            const rel = url.searchParams.get("path") ?? "";
-            const lenCheck = tooLong(rel, "path");
-            if (lenCheck) return lenCheck;
-            const extraRoots = cli.projectsDir ? [cli.projectsDir] : [];
-            let abs: string | null = null;
-            let realRel: string | null = null;
-            for (const root of [cli.root, ...extraRoots]) {
-              const hit = resolveInsideRoot(root, rel);
-              if (hit && existsSync(hit)) {
-                abs = hit;
-                // `path.relative` yields native separators (backslashes on
-                // Windows); the scan/credential/extension checks split on "/",
-                // so normalize the real path to POSIX before classifying it.
-                realRel = toPosixPath(relative(realpathSync(resolve(root)), hit));
-                break;
-              }
-            }
-            if (!abs || realRel === null) return jsonError("not_found", "path resolves outside the allowed roots", 404);
-            // Dot-segment policy (QA round 3 item 1): benign `./` normalization is
-            // skipped; `..` is denied outright; the ONLY allowed dot directories
-            // are the platform mirror dirs from the SSOT (lib/platforms.ts), and
-            // inside them only SKILL.md / agent .md evidence files. Everything
-            // else hidden (.env, .git, .trail, …) stays denied. The scan runs on
-            // BOTH the requested path and the real path so a clean-named symlink
-            // cannot smuggle a denied target.
-            for (const candidate of [rel, realRel]) {
-              const scan = scanSourcePathSegments(candidate);
-              if (!scan.ok) {
-                return jsonError("not_found", `source path refused: ${scan.reason}`, 404);
-              }
-            }
-            // Credential-named files are refused regardless of extension
-            // (QA round 3 item 3) — evidence links never need them.
-            for (const candidate of [rel, realRel]) {
-              if (looksLikeCredentialName(candidate)) {
-                return jsonError("not_found", "credential-like file names are not readable source evidence", 404);
-              }
-            }
-            const extOf = (r: string) => (r.includes(".") ? (r.split(".").pop() ?? "").toLowerCase() : "");
-            const ext = extOf(rel) || extOf(realRel);
-            if (!ALLOWED_SOURCE_EXTENSIONS.has(ext)) {
-              return jsonError("not_found", `extension .${ext} is not readable source evidence`, 404);
-            }
-            if (!existsSync(abs) || !statSync(abs).isFile())
-              return jsonError("not_found", "source file not present", 404);
-            const buf = readFileSync(abs);
-            const truncated = buf.length > MAX_SOURCE_BYTES;
-            const body = truncated ? buf.subarray(0, MAX_SOURCE_BYTES) : buf;
-            return new Response(body, {
-              status: 200,
-              headers: withSecurityHeaders({
-                "content-type": "text/plain; charset=utf-8",
-                "cache-control": "no-store",
-                "x-source-truncated": truncated ? "true" : "false",
-              }),
-            });
-          }
-
-          if (path === "/api/refresh" && req.method === "POST") {
-            const gate = refreshLimiter.attempt(Date.now());
-            if (!gate.allowed) {
-              const retryAfterSec = Math.max(1, Math.ceil(gate.retryAfterMs / 1000));
-              return jsonError(
-                "refresh_rate_limited",
-                `refresh requested too soon — retry in ${retryAfterSec}s (minimum interval ${cli.refreshMinIntervalMs}ms)`,
-                429,
-                undefined,
-                { "retry-after": String(retryAfterSec) },
-              );
-            }
-            const r = state.refresh();
-            return jsonOk(
-              {
-                snapshotId: r.snapshotId,
-                keptPrevious: r.keptPrevious,
-                failure: r.failure,
-                note: r.keptPrevious
-                  ? "previous usable snapshot retained after refresh failure"
-                  : r.snapshotId
-                    ? "snapshot rebuilt"
-                    : "no snapshot available",
-              },
-              r.snapshotId ?? snap.snapshotId,
-            );
-          }
-
-          if (req.method === "POST") {
-            return jsonError("not_found", `no POST route for ${path}`, 404);
-          }
-          return jsonError("not_found", `no route for ${path}`, 404);
-        };
-
-        try {
-          const r = await route();
-          if (r instanceof Response) return r;
-          return new Response("unexpected handler result", {
-            status: 500,
-            headers: withSecurityHeaders({ "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }),
-          });
-        } catch (err) {
-          console.error(`handler error on ${path}:`, err);
-          return jsonError("internal", "handler failed; previous state unchanged", 500);
+              fleet: snap.fleet,
+              lastFailure: state.lastFailure,
+            },
+            snap.snapshotId,
+          );
         }
-      },
-    });
+
+        if (path === "/api/search") {
+          const q = url.searchParams.get("q") ?? "";
+          const limitCheck = tooLong(q, "q");
+          if (limitCheck) return limitCheck;
+          const type = url.searchParams.get("type");
+          const scope = url.searchParams.get("scope");
+          const capability = url.searchParams.get("capability");
+          const page = Number(url.searchParams.get("page") ?? "1");
+          const perPage = Number(url.searchParams.get("perPage") ?? "50");
+          if (!Number.isInteger(page) || page < 1)
+            return jsonError("bad_request", "page must be a positive integer", 400);
+          if (!Number.isInteger(perPage) || perPage < 1 || perPage > SEARCH_PER_PAGE_MAX) {
+            return jsonError("bad_request", `perPage must be 1..${SEARCH_PER_PAGE_MAX} (default 50)`, 400);
+          }
+          const result = searchNodes(snap, {
+            q,
+            type: type ?? undefined,
+            scope: scope ?? undefined,
+            capability: capability ?? undefined,
+            page,
+            perPage,
+          });
+          return jsonOk(
+            {
+              ...result,
+              items: result.items.map((n) => ({
+                id: n.id,
+                type: n.type,
+                name: typeof n.name === "string" ? n.name : null,
+                scope: scopeOf(n),
+                layer: n.layer,
+                version: n.version ?? null,
+                capability:
+                  n.type === "skill" || n.type === "agent"
+                    ? typeof n.capability === "string"
+                      ? n.capability
+                      : null
+                    : null,
+              })),
+            },
+            snap.snapshotId,
+          );
+        }
+
+        if (path === "/api/neighborhood") {
+          const id = url.searchParams.get("id");
+          if (!id) return jsonError("bad_request", "id is required", 400);
+          const lenCheck = tooLong(id, "id");
+          if (lenCheck) return lenCheck;
+          const depth = Number(url.searchParams.get("depth") ?? "1");
+          if (!Number.isInteger(depth) || depth < 1 || depth > NEIGHBORHOOD_MAX_DEPTH) {
+            return jsonError("bad_request", `depth must be 1..${NEIGHBORHOOD_MAX_DEPTH}`, 400);
+          }
+          const maxEdges = Number(url.searchParams.get("maxEdges") ?? "120");
+          if (!Number.isInteger(maxEdges) || maxEdges < 1 || maxEdges > NEIGHBORHOOD_MAX_EDGES) {
+            return jsonError("bad_request", `maxEdges must be 1..${NEIGHBORHOOD_MAX_EDGES} (design cap 500)`, 400);
+          }
+          const direction = (url.searchParams.get("direction") ?? "both") as Direction;
+          if (!["in", "out", "both"].includes(direction))
+            return jsonError("bad_request", "direction must be in|out|both", 400);
+          const types = url.searchParams.get("types")?.split(",").filter(Boolean) ?? undefined;
+          if (types && types.some((t) => t.length > 64)) return jsonError("bad_request", "types entries too long", 400);
+          const result = neighborhood(snap, { id, depth, direction, types, maxEdges });
+          if (!result) return jsonError("not_found", `node ${id} not in the pinned snapshot`, 404);
+          return jsonOk(result, snap.snapshotId);
+        }
+
+        if (path === "/api/node") {
+          const id = url.searchParams.get("id");
+          if (!id) return jsonError("bad_request", "id is required", 400);
+          const lenCheck = tooLong(id, "id");
+          if (lenCheck) return lenCheck;
+          const detail = nodeDetail(snap, id);
+          if (!detail) return jsonError("not_found", `node ${id} not in the pinned snapshot`, 404);
+          return jsonOk(detail, snap.snapshotId);
+        }
+
+        if (path === "/api/compare") {
+          const projects = url.searchParams.get("projects")?.split(",").filter(Boolean).slice(0, 24) ?? undefined;
+          for (const p of projects ?? []) {
+            const c = tooLong(p, "project id");
+            if (c) return c;
+          }
+          const capability = url.searchParams.get("capability") ?? undefined;
+          const type = url.searchParams.get("type");
+          if (type && type !== "skill" && type !== "agent")
+            return jsonError("bad_request", "type must be skill|agent", 400);
+          const q = url.searchParams.get("q") ?? "";
+          const qCheck = tooLong(q, "q");
+          if (qCheck) return qCheck;
+          const page = Number(url.searchParams.get("page") ?? "1");
+          const perPage = Number(url.searchParams.get("perPage") ?? "50");
+          if (!Number.isInteger(page) || page < 1)
+            return jsonError("bad_request", "page must be a positive integer", 400);
+          if (!Number.isInteger(perPage) || perPage < 1 || perPage > COMPARE_ROWS_MAX) {
+            return jsonError("bad_request", `perPage must be 1..${COMPARE_ROWS_MAX} (default 50)`, 400);
+          }
+          const result = compareMatrix(snap, {
+            projects,
+            capability,
+            type: type as "skill" | "agent" | undefined,
+            q,
+            page,
+            perPage,
+          });
+          return jsonOk(result, snap.snapshotId);
+        }
+
+        if (path === "/api/history") {
+          return jsonOk(historySummary(snap), snap.snapshotId);
+        }
+
+        if (path === "/api/changes") {
+          const from = url.searchParams.get("from") ?? "";
+          const to = url.searchParams.get("to") ?? "";
+          const level = (url.searchParams.get("level") ?? "aggregate") as ChangesLevel;
+          if (level !== "aggregate" && level !== "nodes")
+            return jsonError("bad_request", "level must be aggregate|nodes", 400);
+          const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+          if (!dateRe.test(from) || !dateRe.test(to)) {
+            return jsonError("bad_request", "from and to must be YYYY-MM-DD", 400);
+          }
+          const result = changesBetweenDates(snap, from, to, level);
+          if (!result) return jsonError("bad_request", "invalid date range", 400);
+          // Uniform 404 shape with an explicit unavailable reason (design: same
+          // response shape for unavailable resources).
+          if (!result.detailAvailable && !result.nodes) {
+            return jsonError("not_found", result.unavailableReason ?? "requested history rows unavailable", 404);
+          }
+          return jsonOk(result, snap.snapshotId);
+        }
+
+        if (path === "/api/topology") {
+          return jsonOk(
+            {
+              hubs: snap.hubs,
+              assets: snap.assets,
+              relations: snap.relations,
+              manifests: Object.values(snap.manifests),
+              freshness: snap.sources.filter((s) => s.key === "topology-registry" || s.key.startsWith("manifest:")),
+              unavailable: snap.relations.filter((r) => r.status === "unavailable").length
+                ? [`delegation_route rows are explicit-unavailable: no operator routing source configured`]
+                : [],
+            },
+            snap.snapshotId,
+          );
+        }
+
+        if (path === "/api/graph/bundles") {
+          const minCount = Number(url.searchParams.get("minCount") ?? "1");
+          if (!Number.isInteger(minCount) || minCount < 1 || minCount > 10_000) {
+            return jsonError("bad_request", "minCount must be 1..10000", 400);
+          }
+          const max = Number(url.searchParams.get("max") ?? "100");
+          if (!Number.isInteger(max) || max < 1 || max > 100)
+            return jsonError("bad_request", "max must be 1..100", 400);
+          const bundles = scopeBundles(snap, { max }).filter((b) => b.count >= minCount);
+          return jsonOk({ bundles, truncated: bundles.length >= max }, snap.snapshotId);
+        }
+
+        if (path === "/api/project") {
+          const key = url.searchParams.get("key");
+          if (!key) return jsonError("bad_request", "key is required", 400);
+          const lenCheck = tooLong(key, "key");
+          if (lenCheck) return lenCheck;
+          const maxNodes = Number(url.searchParams.get("maxNodes") ?? String(PROJECT_GRAPH_MAX_NODES));
+          if (!Number.isInteger(maxNodes) || maxNodes < 1 || maxNodes > PROJECT_GRAPH_MAX_NODES) {
+            return jsonError("bad_request", `maxNodes must be 1..${PROJECT_GRAPH_MAX_NODES}`, 400);
+          }
+          const result = projectGraph(snap, key, { maxNodes });
+          if (!result) return jsonError("not_found", `project scope ${key} not in the pinned snapshot`, 404);
+          return jsonOk(result, snap.snapshotId);
+        }
+
+        if (path === "/api/analytics/centrality") {
+          const relations = url.searchParams.get("relations")?.split(",").filter(Boolean).slice(0, 32) ?? undefined;
+          const direction = (url.searchParams.get("direction") ?? "forward") as "forward" | "reversed";
+          if (!["forward", "reversed"].includes(direction))
+            return jsonError("bad_request", "direction must be forward|reversed", 400);
+          const damping = url.searchParams.get("damping") ? Number(url.searchParams.get("damping")) : 0.85;
+          if (!Number.isFinite(damping) || damping <= 0 || damping >= 1)
+            return jsonError("bad_request", "damping must be in (0,1)", 400);
+          const nodeType = url.searchParams.get("nodeType");
+          if (nodeType && nodeType !== "skill" && nodeType !== "agent")
+            return jsonError("bad_request", "nodeType must be skill|agent", 400);
+          const method = url.searchParams.get("method") ?? "pagerank";
+          if (method !== "pagerank" && method !== "eigenvector")
+            return jsonError("bad_request", "method must be pagerank|eigenvector", 400);
+          const limitCheck = relations
+            ? relations.map((r) => tooLong(r, "relation type")).find((r) => r !== null)
+            : null;
+          if (limitCheck) return limitCheck;
+          try {
+            const result =
+              method === "eigenvector"
+                ? eigenvectorCentrality(snap, {
+                    relationTypes: relations,
+                    direction,
+                    nodeType: nodeType as "skill" | "agent" | undefined,
+                  })
+                : centralityAnalysis(snap, {
+                    relationTypes: relations,
+                    direction,
+                    damping,
+                    nodeType: nodeType as "skill" | "agent" | undefined,
+                  });
+            return jsonOk(result, snap.snapshotId);
+          } catch (err) {
+            return jsonError("unavailable", `centrality unavailable: ${(err as Error).message}`, 404);
+          }
+        }
+
+        if (path === "/api/analytics/svd") {
+          const k = url.searchParams.get("k") ? Number(url.searchParams.get("k")) : SVD_DEFAULT_K;
+          if (!Number.isInteger(k) || k < 1 || k > SVD_MAX_K)
+            return jsonError("bad_request", `k must be 1..${SVD_MAX_K}`, 400);
+          try {
+            const result = svdAnalysis(snap, { k });
+            return jsonOk(result, snap.snapshotId);
+          } catch (err) {
+            return jsonError("unavailable", `svd unavailable: ${(err as Error).message}`, 404);
+          }
+        }
+
+        // Read-only source evidence inside the allowed roots only (QA blocker 1),
+        // filtered by a dotfile/secret deny list and an extension allowlist
+        // (QA round 2 e): source links point at doctrine/docs/metrics files,
+        // never at .git internals, .env, dot-directories or code.
+        if (path === "/api/source") {
+          const rel = url.searchParams.get("path") ?? "";
+          const lenCheck = tooLong(rel, "path");
+          if (lenCheck) return lenCheck;
+          const extraRoots = cli.projectsDir ? [cli.projectsDir] : [];
+          let abs: string | null = null;
+          let realRel: string | null = null;
+          for (const root of [cli.root, ...extraRoots]) {
+            const hit = resolveInsideRoot(root, rel);
+            if (hit && existsSync(hit)) {
+              abs = hit;
+              // `path.relative` yields native separators (backslashes on
+              // Windows); the scan/credential/extension checks split on "/",
+              // so normalize the real path to POSIX before classifying it.
+              realRel = toPosixPath(relative(realpathSync(resolve(root)), hit));
+              break;
+            }
+          }
+          if (!abs || realRel === null) return jsonError("not_found", "path resolves outside the allowed roots", 404);
+          // Dot-segment policy (QA round 3 item 1): benign `./` normalization is
+          // skipped; `..` is denied outright; the ONLY allowed dot directories
+          // are the platform mirror dirs from the SSOT (lib/platforms.ts), and
+          // inside them only SKILL.md / agent .md evidence files. Everything
+          // else hidden (.env, .git, .trail, …) stays denied. The scan runs on
+          // BOTH the requested path and the real path so a clean-named symlink
+          // cannot smuggle a denied target.
+          for (const candidate of [rel, realRel]) {
+            const scan = scanSourcePathSegments(candidate);
+            if (!scan.ok) {
+              return jsonError("not_found", `source path refused: ${scan.reason}`, 404);
+            }
+          }
+          // Credential-named files are refused regardless of extension
+          // (QA round 3 item 3) — evidence links never need them.
+          for (const candidate of [rel, realRel]) {
+            if (looksLikeCredentialName(candidate)) {
+              return jsonError("not_found", "credential-like file names are not readable source evidence", 404);
+            }
+          }
+          const extOf = (r: string) => (r.includes(".") ? (r.split(".").pop() ?? "").toLowerCase() : "");
+          const ext = extOf(rel) || extOf(realRel);
+          if (!ALLOWED_SOURCE_EXTENSIONS.has(ext)) {
+            return jsonError("not_found", `extension .${ext} is not readable source evidence`, 404);
+          }
+          if (!existsSync(abs) || !statSync(abs).isFile())
+            return jsonError("not_found", "source file not present", 404);
+          const buf = readFileSync(abs);
+          const truncated = buf.length > MAX_SOURCE_BYTES;
+          const body = truncated ? buf.subarray(0, MAX_SOURCE_BYTES) : buf;
+          return new Response(body, {
+            status: 200,
+            headers: withSecurityHeaders({
+              "content-type": "text/plain; charset=utf-8",
+              "cache-control": "no-store",
+              "x-source-truncated": truncated ? "true" : "false",
+            }),
+          });
+        }
+
+        if (path === "/api/refresh" && req.method === "POST") {
+          const gate = refreshLimiter.attempt(Date.now());
+          if (!gate.allowed) {
+            const retryAfterSec = Math.max(1, Math.ceil(gate.retryAfterMs / 1000));
+            return jsonError(
+              "refresh_rate_limited",
+              `refresh requested too soon — retry in ${retryAfterSec}s (minimum interval ${cli.refreshMinIntervalMs}ms)`,
+              429,
+              undefined,
+              { "retry-after": String(retryAfterSec) },
+            );
+          }
+          const r = state.refresh();
+          return jsonOk(
+            {
+              snapshotId: r.snapshotId,
+              keptPrevious: r.keptPrevious,
+              failure: r.failure,
+              note: r.keptPrevious
+                ? "previous usable snapshot retained after refresh failure"
+                : r.snapshotId
+                  ? "snapshot rebuilt"
+                  : "no snapshot available",
+            },
+            r.snapshotId ?? snap.snapshotId,
+          );
+        }
+
+        if (req.method === "POST") {
+          return jsonError("not_found", `no POST route for ${path}`, 404);
+        }
+        return jsonError("not_found", `no route for ${path}`, 404);
+      };
+
+      try {
+        const r = await route();
+        if (r instanceof Response) return r;
+        return new Response("unexpected handler result", {
+          status: 500,
+          headers: withSecurityHeaders({ "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }),
+        });
+      } catch (err) {
+        console.error(`handler error on ${path}:`, err);
+        return jsonError("internal", "handler failed; previous state unchanged", 500);
+      }
+    };
+    server = Bun.serve({ port: cli.port, hostname: cli.host, idleTimeout: 30, fetch: handler });
+    if (process.env.GRAPH_UNIX_SOCKET) {
+      const socketPath = process.env.GRAPH_UNIX_SOCKET;
+      if (existsSync(socketPath)) {
+        if (!lstatSync(socketPath).isSocket()) throw new Error("Refusing to replace non-socket path");
+        unlinkSync(socketPath);
+      }
+      // Bun supports Unix sockets at runtime; the repository-pinned types predate this option.
+      Bun.serve({ unix: process.env.GRAPH_UNIX_SOCKET, idleTimeout: 30, fetch: handler } as unknown as Parameters<
+        typeof Bun.serve
+      >[0]);
+    }
   } catch (err) {
     if ((err as Error).message?.includes("EADDRINUSE") || (err as { code?: string }).code === "EADDRINUSE") {
       console.error(`❌ port ${cli.port} is already in use — pass --port <free-port> (default 8788)`);
