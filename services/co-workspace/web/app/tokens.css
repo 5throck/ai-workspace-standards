@@ -72,6 +72,14 @@
 }
 
 /* Shared primitives — accessible by construction: visible focus on every control. */
+.ws-artifacts .ws-panel {
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) var(--panel);
+}
+@media (forced-colors: active) {
+  .ws-artifacts .ws-panel { scrollbar-color: auto; scrollbar-width: auto; }
+}
+
 .atlas-btn,
 .atlas-row-btn {
   background: var(--panel);
