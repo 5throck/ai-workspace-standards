@@ -1,0 +1,74 @@
+name: skill-graph
+services:
+  socket-init:
+    image: skill-graph:local
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER, DAC_OVERRIDE]
+    volumes:
+      - graph-socket:/run/graph
+    entrypoint: ["sh", "-c"]
+    command: ["chown 10000:10000 /run/graph && chmod 0700 /run/graph"]
+    restart: "no"
+  app:
+    build:
+      context: ../..
+      dockerfile: services/skill-graph/Dockerfile
+    image: skill-graph:local
+    depends_on:
+      socket-init:
+        condition: service_completed_successfully
+    ports: ["127.0.0.1:9040:9040"]
+    restart: unless-stopped
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      CF_ACCESS_ISSUER: ${CF_ACCESS_ISSUER:?set Access team issuer}
+      CF_ACCESS_AUDIENCE: ${CF_ACCESS_AUDIENCE:?set Access application audience}
+      CF_ACCESS_OPERATOR_EMAIL: ${CF_ACCESS_OPERATOR_EMAIL:?set operator email}
+      GRAPH_PUBLIC_ORIGIN: https://graph.bizknights.org
+      GRAPH_BACKEND_SOCKET: /run/graph/dashboard.sock
+    volumes:
+      - graph-socket:/run/graph
+    networks:
+      tunnel:
+        aliases: [graph-app]
+      app-private: {}
+  backend:
+    image: skill-graph:local
+    networks: [app-private]
+    ports: ["127.0.0.1:9041:9041"]
+    depends_on:
+      socket-init:
+        condition: service_completed_successfully
+      app:
+        condition: service_started
+    restart: unless-stopped
+    read_only: true
+    user: "10000:10000"
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    volumes:
+      - ${GRAPH_WORKSPACE_ROOT:?set absolute workspace path}:/workspace:ro
+      - ../../scripts/skill-graph-dashboard-server.ts:/workspace/scripts/skill-graph-dashboard-server.ts:ro
+      - ../../scripts/skill-graph-dashboard-ui:/workspace/scripts/skill-graph-dashboard-ui:ro
+      - graph-socket:/run/graph
+    working_dir: /workspace
+    environment:
+      NODE_PATH: /opt/graph-deps/node_modules
+      GRAPH_UNIX_SOCKET: /run/graph/dashboard.sock
+    entrypoint: ["bun"]
+    command: ["scripts/skill-graph-dashboard-server.ts", "--host", "0.0.0.0", "--allow-non-local", "--allow-loopback-host", "--port", "9041", "--root", "/workspace", "--projects-dir", "/workspace/Projects", "--refresh-interval", "15"]
+networks:
+  tunnel:
+    external: true
+    name: cloudflare_default
+  app-private: {}
+volumes:
+  graph-socket:
+    name: skill-graph-gateway_graph-socket
