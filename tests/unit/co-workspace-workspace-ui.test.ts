@@ -73,6 +73,9 @@ describe("Stage 2 rollout — workspace UI routing + /ws assets", () => {
     const appHtml = await app.text();
     expect(appHtml).toContain("/ws/shell.js");
     expect(appHtml).toContain("/ws/tokens.css");
+    expect(appHtml).toContain("ws-topbar");
+    const shell = await get(state, "/ws/shell.js");
+    expect(await shell.text()).toContain('from "../team-switcher.js"');
     const legacy = await get(state, "/legacy");
     expect(legacy.status).toBe(200);
     expect(await legacy.text()).toContain('id="sessions"');
