@@ -72,6 +72,17 @@
 }
 
 /* Shared primitives — accessible by construction: visible focus on every control. */
+.ws-artifacts .ws-panel { scrollbar-width: thin; scrollbar-color: var(--muted) var(--panel); }
+@media (forced-colors: active) { .ws-artifacts .ws-panel { scrollbar-color: auto; scrollbar-width: auto; } }
+.ws-account-modal .ws-modal { width:min(560px,calc(100vw - 32px)); max-height:min(88vh,800px); padding:28px; border-radius:16px; box-shadow:0 24px 70px #0005; }
+.ws-account-modal .ws-modal > h3:first-child { font-size:1.3rem; letter-spacing:-.025em; padding-bottom:16px; border-bottom:1px solid var(--border); }
+.ws-account-modal .ws-modal > h3:not(:first-child) { font-size:1rem !important; margin:22px 0 10px !important; }
+.ws-account-modal .ws-modal .field { margin-bottom:10px; }
+.ws-account-modal .ws-modal input, .ws-account-modal .ws-modal select { padding:10px 12px; }
+.ws-account-modal .ws-modal .row { flex-wrap:wrap; gap:10px; }
+.ws-account-modal .ws-modal :is(button,input,select):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+@media (max-width: 600px) { .ws-account-modal .ws-modal { padding:20px; max-height:calc(100dvh - 24px); } }
+@media (forced-colors: active) { .ws-account-modal .ws-modal { border:2px solid CanvasText; } }
 .atlas-btn,
 .atlas-row-btn {
   background: var(--panel);
