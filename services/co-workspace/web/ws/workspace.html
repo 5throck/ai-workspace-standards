@@ -86,7 +86,9 @@
   .ws-row:focus-visible, .ws-btn:focus-visible, .ws-tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   .ws-row .nm { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ws-row .meta { color: var(--faint); font-size: var(--fs-xs); }
-  .ws-row .del { background: transparent; color: var(--danger); border: 0; cursor: pointer; font-size: var(--fs-xs); padding: 2px 4px; }
+  .ws-list .del { appearance: none; background: transparent; color: var(--danger); border: 0; border-radius: var(--radius-md); cursor: pointer; font: inherit; font-size: var(--fs-xs); padding: 2px 4px; flex-shrink: 0; }
+  .ws-list .del:hover { background: var(--bg); }
+  .ws-list .del:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   .ws-grouphead { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-xs); color: var(--accent); font-weight: 600; padding: 8px 4px 3px; cursor: pointer; user-select: none; }
   .ws-grouphead .gd { background: transparent; border: 0; color: var(--muted); font-size: 0.62rem; cursor: pointer; }
   .ws-btn { background: var(--panel); color: var(--fg); border: 1px solid var(--border2); border-radius: var(--radius-md); padding: 6px 12px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
