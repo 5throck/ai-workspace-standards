@@ -1,5 +1,5 @@
 ---
-translated_from_hash: a726b0f93b81193ae7ec34a50b13e1f8afcfad800f25286e5873fcdecd8d5b57
+translated_from_hash: 61d47eda0446a75da3aa0ced1b7d85dcb66e234ed99ca92d886f359eaf255a62
 sync_version: 4
 lang: ko
 lang_reason: source-material
@@ -444,4 +444,4 @@ AGPL-3.0 - [LICENSE](LICENSE) 파일 참조
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-19*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-20*

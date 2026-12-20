@@ -115,13 +115,7 @@ const RESET = "\x1b[0m";
  * BOTH sides carry a parseable @version.
  */
 export type ScriptStatus =
-  | "match"
-  | "mismatch"
-  | "mismatch-equal-version"
-  | "version-ahead"
-  | "version-behind"
-  | "missing"
-  | "orphan-test";
+  "match" | "mismatch" | "mismatch-equal-version" | "version-ahead" | "version-behind" | "missing" | "orphan-test";
 
 export interface ScriptRow {
   script: string;

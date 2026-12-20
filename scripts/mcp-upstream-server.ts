@@ -1320,8 +1320,7 @@ interface ResolvedIdentity {
   rootHashes: string[];
 }
 type IdentityResult =
-  | { ok: true; id: ResolvedIdentity }
-  | { ok: false; error: { code: number; message: string }; unregistered: boolean };
+  { ok: true; id: ResolvedIdentity } | { ok: false; error: { code: number; message: string }; unregistered: boolean };
 
 function unregisteredMessage(rule: string): string {
   return ENABLE_CLIENT_ROOTS

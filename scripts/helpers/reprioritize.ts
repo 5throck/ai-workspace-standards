@@ -68,8 +68,7 @@ export const REPRIORITIZE_RAISE_WINDOW_MS = 24 * 3_600_000;
 export type ReprioritizeRefusalCode = "no-op" | "p0-user-only" | "raise-cap" | "raise-window";
 
 export type ReprioritizeVerdict =
-  | { allowed: true }
-  | { allowed: false; violation: boolean; code: ReprioritizeRefusalCode; reason: string };
+  { allowed: true } | { allowed: false; violation: boolean; code: ReprioritizeRefusalCode; reason: string };
 
 /**
  * Pure cap check (design §5.2). `lastRaiseAt` is the `at` of the most recent

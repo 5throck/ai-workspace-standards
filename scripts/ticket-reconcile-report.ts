@@ -13,12 +13,7 @@ import { gitCleanEnv } from "./lib/git-env.ts";
 type Ticket = { id: string; status: string; history: unknown[] };
 type Entry = { bytes: Buffer; ticket: Ticket };
 export type Verdict =
-  | "identical"
-  | "local-only"
-  | "remote-only"
-  | "local-history-extends"
-  | "remote-history-extends"
-  | "divergent";
+  "identical" | "local-only" | "remote-only" | "local-history-extends" | "remote-history-extends" | "divergent";
 export type Row = {
   path: string;
   id: string;

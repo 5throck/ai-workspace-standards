@@ -1,6 +1,6 @@
 ---
 sync_version: 4
-content_hash: a726b0f93b81193ae7ec34a50b13e1f8afcfad800f25286e5873fcdecd8d5b57
+content_hash: 61d47eda0446a75da3aa0ced1b7d85dcb66e234ed99ca92d886f359eaf255a62
 ---
 
 **Languages**: [English](README.md) · [한국어](README_ko.md) · [Español](README_es.md) · [日本語](README_ja.md)
@@ -447,4 +447,4 @@ AGPL-3.0 - see [LICENSE](LICENSE)
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-19*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-20*

@@ -34,7 +34,7 @@
  * record is re-emitted verbatim after the title on regeneration; malformed blocks are WARNed
  * and dropped.
  *
- * @version 1.5.0
+ * @version 1.5.1
  *
  * v1.5.0 (2026-12-15, T-20261214-005 — spec
  *         docs/designs/2026-12-15-slr-variant-notes-parity-design.md): evaluateSlr() applies the
@@ -187,8 +187,7 @@ export function parseOwnerMap(raw: string | null): OwnerMap {
 }
 
 export type OwnerResolution =
-  | { ok: true; owner: string; source: "frontmatter" | "map" }
-  | { ok: false; reason: string };
+  { ok: true; owner: string; source: "frontmatter" | "map" } | { ok: false; reason: string };
 
 /** D5: frontmatter owner, then explicit map ("<variant>/<skill>" then "*\/<skill>"), else failure. */
 export function resolveOwner(opts: {
