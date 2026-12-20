@@ -388,6 +388,26 @@ describe("fix round 1 — Atlas + switcher in a real browser (deterministic, sel
       const sidebarText = await page.textContent(".ws-sidebar");
       expect(sidebarText).toContain("Architecture Team");
       expect(sidebarText).toContain("Shared Architecture");
+      // The modular shell uses the same authorized switcher as the legacy UI.
+      await page.locator(".ws-topbar button").first().click();
+      await page.waitForSelector(".tsw-overlay.open [role=option]");
+      expect(await page.locator(".tsw-overlay").innerText()).toContain("Architecture Team");
+      await page.keyboard.press("Escape");
+      expect(await page.locator(".tsw-overlay").isVisible()).toBe(false);
+      await page.locator(".ws-appearance summary").click();
+      await page.locator('[data-setting="font"]').selectOption("readable");
+      await page.locator('[data-setting="size"]').selectOption("140");
+      expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe("140%");
+      await page.reload();
+      await page.waitForSelector(".ws-appearance");
+      expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe("140%");
+      await page.locator(".ws-appearance summary").click();
+      await page.locator(".ws-appearance button").click();
+      expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe("100%");
+      await page.waitForSelector(".ws-sidebar .ws-row");
+      await page.keyboard.press("Control+k");
+      expect(await page.locator(".tsw-overlay").isVisible()).toBe(true);
+      await page.keyboard.press("Escape");
       // No Atlas/console entry in the user shell.
       expect(await page.locator('a[href^="/admin"], a[href*="atlas"]').count()).toBe(0);
 
