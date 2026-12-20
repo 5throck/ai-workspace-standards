@@ -5708,9 +5708,20 @@
       "last_updated": "2026-12-20"
     },
     {
+      "id": "2026-12-20-co-workspace-ui-preview-adoption-design",
+      "title": "co workspace ui preview adoption design",
+      "file": "docs/designs/2026-12-20-co-workspace-ui-preview-adoption-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-20",
+      "last_updated": "2026-12-20"
+    },
+    {
+
       "id": "2026-12-20-japanese-wiki-homoglyph-design",
       "title": "japanese wiki homoglyph design",
       "file": "docs/designs/2026-12-20-japanese-wiki-homoglyph-design.md",
+
       "status": "implemented",
       "source": "manual",
       "created": "2026-12-20",

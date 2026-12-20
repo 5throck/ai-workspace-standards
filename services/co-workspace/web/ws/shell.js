@@ -13,6 +13,8 @@ import { mountTeams } from "./teams.js";
 import { mountChat } from "./chat.js";
 import { mountArtifacts } from "./artifacts.js";
 import { mountAccount } from "./account.js";
+import { mountTeamSwitcher } from "../team-switcher.js";
+import { mountAppearance } from "./appearance.js";
 
 const TEAM_HASH_RE = /^#\/team\/([A-Za-z0-9._-]+)$/;
 
@@ -74,7 +76,7 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
 
   // ── layout ────────────────────────────────────────────────────────────────
   root.textContent = "";
-  root.style.display = "flex";
+  root.style.display = "grid";
   const sidebar = el("aside", { class: "ws-sidebar", "aria-label": "Teams" });
   const main = el("section", { class: "ws-main" });
   const artifacts = el("aside", { class: "ws-artifacts", "aria-label": "Artifacts" });
@@ -83,20 +85,23 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
   const brand = el("div", { class: "brand" }, el("span", { class: "accent" }));
   const teamsRegion = el("div", { class: "ws-region" });
   const authRegion = el("div", { class: "ws-auth" });
-  sidebar.append(brand, teamsRegion, authRegion);
+  sidebar.append(teamsRegion, authRegion);
 
   const pnameEl = el("span", { class: "pname grow" });
   const collapseLeftBtn = el("button", { class: "ws-btn icon", type: "button", onclick: () => togglePanel(sidebar) });
   const langSel = el("select", { class: "langSel", "aria-label": "Language" });
   const themeBtn = el("button", { class: "ws-btn icon", type: "button", onclick: () => toggleTheme() });
   const collapseRightBtn = el("button", { class: "ws-btn", type: "button", onclick: () => togglePanel(artifacts) });
-  const header = el("header", { class: "ws-header" }, collapseLeftBtn, pnameEl, langSel, themeBtn, collapseRightBtn);
+  const switcherBtn = el("button", { class: "ws-btn", type: "button", "aria-keyshortcuts": "Control+K Meta+K" });
+  const appearance = mountAppearance({ doc, storage, tr: app.tr });
+  const topbar = el("header", { class: "ws-topbar" }, brand, switcherBtn, collapseLeftBtn, langSel, themeBtn, appearance.element, collapseRightBtn);
+  const header = el("header", { class: "ws-header" }, pnameEl);
 
   const chatRegion = el("div", { class: "ws-region" });
   const artifactsRegion = el("div", { class: "ws-region" });
   main.append(header, chatRegion);
   artifacts.append(artifactsRegion);
-  root.append(sidebar, main, artifacts, statusEl);
+  root.append(topbar, sidebar, main, artifacts, statusEl);
 
   function paintChrome() {
     const tr = app.tr;
@@ -110,6 +115,8 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
     themeBtn.textContent = "◐";
     themeBtn.title = tr("workspace.themeTitle");
     themeBtn.setAttribute("aria-label", tr("workspace.themeTitle"));
+    switcherBtn.textContent = tr("workspace.switcherButtonTitle");
+    appearance.paint();
     collapseRightBtn.textContent = tr("workspace.artifacts");
     langSel.setAttribute("aria-label", tr("common.language"));
     fillLanguageSelect(langSel, locale, doc);
@@ -119,8 +126,7 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
 
   function toggleTheme() {
     const next = doc.documentElement.dataset.theme === "light" ? "dark" : "light";
-    applyTheme(doc.documentElement, next);
-    setPref(storage, "theme", next);
+    appearance.setTheme(next);
   }
   function togglePanel(panel) {
     const collapsed = panel.classList.toggle("ws-collapsed");
@@ -229,6 +235,17 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
     mountArtifacts(app, artifactsRegion);
     mountAccount(app, authRegion);
     await app.loadTeams();
+    const switcher = mountTeamSwitcher({
+      principal: app.state.me?.loginId ?? "anonymous",
+      getTeams: () => app.state.teams,
+      onSearch: async (query) => (await app.api(`/tenants?mine=1&q=${encodeURIComponent(query)}`)).tenants ?? [],
+      onSelect: (team) => app.selectTeam(team),
+      tr: app.tr,
+      getLocale: app.locale,
+      storage,
+      doc,
+    });
+    switcherBtn.addEventListener("click", () => switcher.open());
   })();
 
   return {

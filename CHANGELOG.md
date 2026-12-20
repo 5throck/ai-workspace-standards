@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- **[2026-12-20]**: feat(co-workspace): add persistent system theme, font and text size controls to the modular workspace. | automation-engineer
+
+- **[2026-12-20]**: feat(co-workspace): apply the warm preview layout and accessible team switcher to the modular workspace. | automation-engineer
+
 - **[2026-12-20]**: fix(co-workspace): allow the public login translation module to load when API-key authentication is enabled. | automation-engineer
 - **[2026-12-20]**: fix(audit): allow Japanese fullwidth parentheses in unambiguous Japanese wiki prose while preserving confusable checks elsewhere (U-20261220-001). | automation-engineer
 
