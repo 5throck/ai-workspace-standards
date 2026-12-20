@@ -81,11 +81,12 @@
   .ws-chiprow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
   .ws-chip { background: var(--panel); color: var(--fg); border: 1px solid var(--border2); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
   .ws-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .ws-row { padding: 7px 9px; border-radius: var(--radius-md); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; background: transparent; color: var(--fg); border: 0; font: inherit; text-align: left; width: 100%; }
+  .ws-row { min-width: 0; flex: 1 1 auto; padding: 7px 9px; border-radius: var(--radius-md); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; background: transparent; color: var(--fg); border: 0; font: inherit; text-align: left; width: 100%; }
   .ws-row:hover, .ws-row.active { background: var(--bg); outline: 1px solid var(--accent); }
   .ws-row:focus-visible, .ws-btn:focus-visible, .ws-tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-  .ws-row .nm { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ws-row .meta { color: var(--faint); font-size: var(--fs-xs); }
+  .ws-row .name-wrap { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ws-row .nm { font-size: var(--fs-sm); }
+  .ws-row .meta { flex-shrink: 0; color: var(--faint); font-size: var(--fs-xs); }
   .ws-list .del { appearance: none; background: transparent; color: var(--danger); border: 0; border-radius: var(--radius-md); cursor: pointer; font: inherit; font-size: var(--fs-xs); padding: 2px 4px; flex-shrink: 0; }
   .ws-list .del:hover { background: var(--bg); }
   .ws-list .del:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -101,9 +102,11 @@
   .ws-tabs button { flex: 1; background: transparent; color: var(--muted); border: 0; padding: 9px 4px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
   .ws-tabs button.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
   .ws-panel { flex: 1; overflow: auto; padding: 10px 12px; font-size: var(--fs-sm); }
-  .ws-file { display: flex; justify-content: space-between; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  .ws-file { display: flex; min-width: 0; gap: 8px; justify-content: space-between; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
   .ws-file:hover { background: var(--panel); }
   .ws-file.dir { color: var(--accent); font-weight: 600; }
+  .ws-file .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ws-file .size { flex-shrink: 0; }
   .ws-file .size, .ws-meta { color: var(--muted); font-size: var(--fs-xs); }
   .ws-preview { background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; overflow: auto; max-height: 100%; white-space: pre-wrap; font-size: var(--fs-sm); }
   .ws-turn { padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); }

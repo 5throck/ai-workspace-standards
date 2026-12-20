@@ -15,3 +15,5 @@ Add a keyboard-accessible appearance disclosure with system, light and dark them
 ### Sidebar sizing and dark palette
 
 The modular shell uses the preview's blue-gray dark palette. Desktop sidebars expose vertical separators that support pointer dragging and arrow keys. Widths are bounded to 180–480 pixels and at most 40% of the viewport when changed, and are stored in local preferences. On narrow screens the separators are hidden and the existing stacked layout remains in effect. The separators expose their orientation, label and current value to assistive technology.
+
+Long team and artifact names truncate within their allocated flex space rather than overlapping adjacent controls. The complete name remains in the title attribute and accessible text. Metadata and delete controls remain visible at narrow panel widths.
