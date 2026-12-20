@@ -4,7 +4,7 @@
  * UTF-8 encoding helpers for cross-platform file operations.
  * Addresses Risk #3: UTF-8 Encoding.
  *
- * @version 1.4.0
+ * @version 1.5.0
  * @Risk #3: UTF-8 Encoding (P0 - Critical)
  *
  * 1.4.0 (2026-11-17, spec docs/designs/2026-11-17-audit-external-scan-fix-design.md):
@@ -442,6 +442,51 @@ export function detectHomoglyphs(content: string): HomoglyphMatch[] {
   }
 
   return matches;
+}
+
+/** Audit-only exception for ordinary Japanese wiki paragraphs; all uncertainty fails closed. */
+export function detectAuditHomoglyphs(content: string, filePath: string): HomoglyphMatch[] {
+  const matches = detectHomoglyphs(content);
+  const path = filePath.replace(/\\/g, "/").replace(/^\.\//, "");
+  if (!/^docs\/wiki\/ja\/.+\.md$/.test(path) || path.split("/").includes("..")) return matches;
+  // Raw HTML may span Markdown paragraphs; URL-like content and marker clashes
+  // are deliberately excluded rather than inferred from rendering behavior.
+  if (/[<>]|\uE000|\uE001/.test(content) || !Bun.markdown?.render) return matches;
+  const candidates = matches.filter((m) => m.codePoint === "U+FF08" || m.codePoint === "U+FF09");
+  if (candidates.length > 256) return matches;
+  const lines = content.split("\n");
+  const offsets: number[] = [];
+  let position = 0;
+  for (const line of lines) {
+    offsets.push(position);
+    position += line.length + 1;
+  }
+  return matches.filter((match) => {
+    if (match.codePoint !== "U+FF08" && match.codePoint !== "U+FF09") return true;
+    const offset = offsets[match.line - 1] + match.column - 1;
+    const marked = `${content.slice(0, offset)}\uE000${content.slice(offset)}`;
+    let safe = false;
+    try {
+      Bun.markdown.render(
+        marked,
+        {
+          paragraph: (text) => {
+            if (text.includes("\uE000") && !/[\uE001:/@`\\\[\]]|\b[a-z0-9-]+\.[a-z]{2,}\b/i.test(text)) safe = true;
+            return "";
+          },
+          codespan: () => "\uE001",
+          code: () => "\uE001",
+          html: () => "\uE001",
+          link: () => "\uE001",
+          image: () => "\uE001",
+        },
+        { autolinks: true },
+      );
+    } catch {
+      return true;
+    }
+    return !safe;
+  });
 }
 
 // ============================================================================
