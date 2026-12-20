@@ -47,20 +47,20 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "engines": {
     "bun": ">=1.0.0"
   },
   "workspace-scripts": true,
   "dependencies": {
-    "js-yaml": "^5.6.0",
+    "js-yaml": "^5.6.1",
     "semver": "^7.8.6"
   },
   "optionalDependencies": {
-    "playwright": "^1.66.0"
+    "playwright": "^1.66.1"
   },
   "overrides": {
     "hono": ">=4.12.25",
