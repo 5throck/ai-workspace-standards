@@ -14,6 +14,7 @@ import { mountChat } from "./chat.js";
 import { mountArtifacts } from "./artifacts.js";
 import { mountAccount } from "./account.js";
 import { mountTeamSwitcher } from "../team-switcher.js";
+import { mountAppearance } from "./appearance.js";
 
 const TEAM_HASH_RE = /^#\/team\/([A-Za-z0-9._-]+)$/;
 
@@ -92,7 +93,8 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
   const themeBtn = el("button", { class: "ws-btn icon", type: "button", onclick: () => toggleTheme() });
   const collapseRightBtn = el("button", { class: "ws-btn", type: "button", onclick: () => togglePanel(artifacts) });
   const switcherBtn = el("button", { class: "ws-btn", type: "button", "aria-keyshortcuts": "Control+K Meta+K" });
-  const topbar = el("header", { class: "ws-topbar" }, brand, switcherBtn, collapseLeftBtn, langSel, themeBtn, collapseRightBtn);
+  const appearance = mountAppearance({ doc, storage, tr: app.tr });
+  const topbar = el("header", { class: "ws-topbar" }, brand, switcherBtn, collapseLeftBtn, langSel, themeBtn, appearance.element, collapseRightBtn);
   const header = el("header", { class: "ws-header" }, pnameEl);
 
   const chatRegion = el("div", { class: "ws-region" });
@@ -114,6 +116,7 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
     themeBtn.title = tr("workspace.themeTitle");
     themeBtn.setAttribute("aria-label", tr("workspace.themeTitle"));
     switcherBtn.textContent = tr("workspace.switcherButtonTitle");
+    appearance.paint();
     collapseRightBtn.textContent = tr("workspace.artifacts");
     langSel.setAttribute("aria-label", tr("common.language"));
     fillLanguageSelect(langSel, locale, doc);
@@ -123,8 +126,7 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
 
   function toggleTheme() {
     const next = doc.documentElement.dataset.theme === "light" ? "dark" : "light";
-    applyTheme(doc.documentElement, next);
-    setPref(storage, "theme", next);
+    appearance.setTheme(next);
   }
   function togglePanel(panel) {
     const collapsed = panel.classList.toggle("ws-collapsed");

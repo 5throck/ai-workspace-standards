@@ -21,6 +21,7 @@ import { createState } from "../../services/co-workspace/src/state";
 import type { GatewayState } from "../../services/co-workspace/src/state";
 import { createFrameSplitter, parseSseFrame, turnTransition } from "../../services/co-workspace/web/ws/sse-frames.js";
 import { downloadTextFile } from "../../services/co-workspace/web/app/downloads.js";
+import { appearanceValues, FONT_STACKS, TEXT_SIZES } from "../../services/co-workspace/web/ws/appearance.js";
 
 const WEB = join(import.meta.dir, "..", "..", "services", "co-workspace", "web");
 const ROOTS: string[] = [];
@@ -98,6 +99,7 @@ describe("Stage 2 rollout — workspace UI routing + /ws assets", () => {
       ["artifacts.js", "mountArtifacts", "text/javascript"],
       ["account.js", "mountAccount", "text/javascript"],
       ["voice.js", "mountVoice", "text/javascript"],
+      ["appearance.js", "mountAppearance", "text/javascript"],
       ["sse-frames.js", "createFrameSplitter", "text/javascript"],
       ["dom.js", "showModal", "text/javascript"],
       ["request.js", "gatewayHeaders", "text/javascript"], // shared app module
@@ -128,6 +130,15 @@ describe("Stage 2 rollout — workspace UI routing + /ws assets", () => {
     const token = state.users.createSession(user.id);
     expect((await get(state, "/app", token)).status).toBe(200);
     expect((await get(state, "/ws/shell.js", token)).status).toBe(200);
+  });
+});
+
+describe("workspace appearance preferences", () => {
+  test("uses only the declared font and text-size choices", () => {
+    for (const font of Object.keys(FONT_STACKS)) {
+      for (const size of TEXT_SIZES) expect(appearanceValues(font, size)).toEqual({ font, size });
+    }
+    expect(appearanceValues("__proto__", "999")).toEqual({ font: "default", size: "100" });
   });
 });
 

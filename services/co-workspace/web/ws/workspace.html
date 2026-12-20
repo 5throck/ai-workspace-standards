@@ -24,6 +24,11 @@
   .ws-main { grid-area:main; }
   .ws-artifacts { grid-area:files; }
   .ws-topbar .brand { flex:1; min-width:0; }
+  .ws-appearance { position:relative; }
+  .ws-appearance summary { cursor:pointer; padding:7px 10px; border:1px solid var(--border2); border-radius:8px; }
+  .ws-appearance-panel { position:absolute; right:0; top:100%; z-index:110; display:grid; gap:10px; min-width:210px; padding:12px; background:var(--panel); border:1px solid var(--border2); border-radius:8px; box-shadow:0 8px 24px #0004; }
+  .ws-appearance-panel label { display:grid; gap:4px; }
+  .ws-appearance-panel select { max-width:100%; color:var(--fg); background:var(--input-bg); border:1px solid var(--border2); border-radius:6px; padding:6px; font:inherit; }
   .tsw-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:flex-start; justify-content:center; padding-top:12vh; z-index:120; }
   .tsw-overlay.open { display:flex; }
   .tsw-box { background:var(--panel); border:1px solid var(--border2); border-radius:12px; width:min(520px,92vw); max-height:70vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,.4); }
