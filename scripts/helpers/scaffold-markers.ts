@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Shared Scaffold Delivery Contracts
- * @version 1.11.0
+ * @version 1.11.1
  * v1.11.0 (2026-12-19, design 2026-12-19-ai-governance-and-audit-design): NEW_PROJECT_CLEANUP_FILES gains docs/ai-governance/assessment.template.json (rendered into docs/ai-governance/assessment.json by new-project §5.2b, raw template removed).
  * v1.10.8 (2026-12-07): comment-only — the ticket citation becomes a design-doc pointer so a concurrent-session id renumber never touches this file again (no behavior change).
  * v1.10.7 (2026-12-07, spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): comment-only ticket-citation alignment (no behavior change).
@@ -215,9 +215,7 @@ export const VERSION_MANIFEST_GENERATOR_RELPATH = "scripts/generate-version-mani
 
 /** The decision new-project §7.8 / upgrade-project regeneration implement. */
 export type ManifestGenerationDecision =
-  | { action: "generate" }
-  | { action: "skip-missing-generator" }
-  | { action: "skip-no-bun" };
+  { action: "generate" } | { action: "skip-missing-generator" } | { action: "skip-no-bun" };
 
 /**
  * Pure invoke semantics for the post-delivery manifest generation. The

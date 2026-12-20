@@ -1,4 +1,4 @@
-// @version 1.67.3
+// @version 1.67.4
 // v1.67.3 (2026-12-19, T-20261219-001 — upstream co-consult learning): reject a
 //          non-English --body-file BEFORE the pipeline mutates memory or commits/pushes.
 //          Previously the PR-body language check ran only at step 7, after commit and
@@ -985,8 +985,7 @@ import { unacknowledgedFusedSignatures } from "./helpers/memory-structure-fix.ts
 // erase at runtime). The runtime dependency stays the guarded dynamic import
 // below; this local union only types its result.
 type TryMirrorResult =
-  | { ok: true; plan: { copyCount: number; skipCount: number } }
-  | { ok: false; lockOccupied: boolean; reason: string };
+  { ok: true; plan: { copyCount: number; skipCount: number } } | { ok: false; lockOccupied: boolean; reason: string };
 import { classifyWorkspaceHygieneResidue, formatHygieneResidueReport } from "./lib/workspace-hygiene.ts";
 import { formatSpecCheckHint, parseAuditFailLines } from "./lib/audit-fail-hint.ts";
 import {

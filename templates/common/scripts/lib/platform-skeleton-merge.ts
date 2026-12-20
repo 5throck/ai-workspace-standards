@@ -1,4 +1,4 @@
-// @version 1.2.1
+// @version 1.2.2
 // v1.2.0 (2026-10-28, design
 //         docs/designs/2026-10-28-instruction-ownership-backport-hardening-design.md
 //         D3/D2): the ADR-0101 skeleton registry widens to ALL FIVE instruction
@@ -275,8 +275,7 @@ export interface ExtractedSkeletonSection {
 }
 
 export type SkeletonSectionExtraction =
-  | { ok: true; section: ExtractedSkeletonSection }
-  | { ok: false; reason: "missing" | "in-zone" };
+  { ok: true; section: ExtractedSkeletonSection } | { ok: false; reason: "missing" | "in-zone" };
 
 /**
  * Extract a registered section from template lines by its exact heading line,

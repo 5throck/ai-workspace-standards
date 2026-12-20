@@ -19,3 +19,7 @@ Option (b) from T-20261108-009: fix at the L0 canonical so every stricter-profil
 - [x] `bun run test:unit` green in co-newbiz with the fixed content
 - [x] L1 mirrors byte-identical to L0 canonical (propagate-to-templates --check-drift: tolerated-overlay only)
 - [x] Formatting verified via biome format on hand-edited files
+
+## Biome 2.6.11 formatter update
+
+PR #2651 updates Biome and adopts its compact layout for union types that fit on one line. Apply the formatter to the scripts flagged by CI and carry the matching edits into their common-template copies. Preserve union members and their order. Verify the Biome profile, template parity, and the required GitHub checks before merging.

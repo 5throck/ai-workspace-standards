@@ -1,0 +1,1919 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas · Co-workspace</title>
+<style>
+:root{color-scheme:light;--ink:#1e2633;--muted:#536074;--bg:#f2f5fa;--surface:#fff;--line:#d9e0ea;--accent:#2451a0;--tint:#e8effc;--warning:#80521a;--warning-bg:#f7edda;--ok:#1d5b3a;--ok-bg:#e1f2e7;--focus:#396ac1;--redact:#e9ecf1;--font:var(--chosen-font,Inter,Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,var(--cjk),sans-serif)}
+:root[data-theme=dark]{color-scheme:dark;--ink:#edf0f7;--muted:#b6becc;--bg:#17191e;--surface:#202329;--line:#39414d;--accent:#b0ccff;--tint:#26344d;--warning:#ffdaa0;--warning-bg:#463729;--ok:#a8e3bd;--ok-bg:#243a2e;--focus:#b8d2ff;--redact:#2a2e36}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--ink:#edf0f7;--muted:#b6becc;--bg:#17191e;--surface:#202329;--line:#39414d;--accent:#b0ccff;--tint:#26344d;--warning:#ffdaa0;--warning-bg:#463729;--ok:#a8e3bd;--ok-bg:#243a2e;--focus:#b8d2ff;--redact:#2a2e36}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font)}a{color:var(--accent)}button,select,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px}button{cursor:pointer}select,input{cursor:auto}button:hover:not(:disabled){background:var(--tint)}button:disabled{opacity:.6;cursor:not-allowed}:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.skip{position:absolute;top:-100px;left:10px;background:var(--surface);padding:9px;z-index:3}.skip:focus{top:8px}
+header{background:var(--surface);border-bottom:1px solid var(--line)}.header-inner,.wrap{max-width:1180px;margin:auto;padding:14px 24px}.header-inner,.controls,.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.header-inner{justify-content:space-between}.brand{font-weight:680;letter-spacing:-.035em}.controls a{padding:8px 0}
+.wrap{padding-top:27px}.context,small,.muted{color:var(--muted)}.context{margin:0}h1{line-height:1.15;letter-spacing:-.045em;margin:3px 0 8px}h2{line-height:1.2;letter-spacing:-.025em;margin:0 0 10px}h3{margin:14px 0 6px;font-size:1rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px;min-width:0}.toolbar{display:grid;gap:12px;margin:14px 0}.toolbar label{display:grid;gap:3px;font-size:.87rem;color:var(--muted)}.toolbar .row{align-items:end}.group{display:flex;flex-wrap:wrap;gap:6px}.group legend,.group .lbl{font-size:.87rem;color:var(--muted);width:100%;padding:0}fieldset{border:0;margin:0;padding:0;min-width:0}
+[aria-pressed=true]{background:var(--tint);border-color:var(--accent)}
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}#count{min-height:1.4em;font-size:.87rem;color:var(--muted)}
+.items{display:grid;gap:8px;margin:0;padding:0;list-style:none}.item{text-align:left;width:100%;min-height:58px}.item strong,.item small{display:block;overflow-wrap:anywhere}.item-top{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.pill{display:inline-block;border-radius:99px;padding:2px 8px;background:var(--tint);color:var(--accent);font-size:.8rem;white-space:nowrap}.pill.warn{background:var(--warning-bg);color:var(--warning)}.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.redacted{display:inline-block;border:1px dashed var(--muted);background:var(--redact);color:var(--muted);border-radius:6px;padding:0 8px;font-size:.87rem}
+dl{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:7px 12px;margin:10px 0}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+.rels{display:grid;gap:6px;margin:6px 0;padding:0;list-style:none}.rels button{width:100%;text-align:left}.ticket{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0}.ticket dl{margin:4px 0}
+.evidence{margin:6px 0;padding:0;list-style:none;display:grid;gap:6px}.evidence li{border-left:3px solid var(--line);padding:2px 10px}
+.note{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;font-size:.9rem;color:var(--muted)}
+.canvas-wrap,.svg-wrap{border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:auto}.svg-wrap svg{display:block;min-width:640px;width:100%;height:auto}#c3d{display:block;width:100%;height:420px;touch-action:none}
+svg text{fill:var(--ink);font-size:13px;pointer-events:none}svg .node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}svg .node.hub rect{fill:var(--tint);stroke:var(--accent)}svg .node{cursor:pointer}svg .node[aria-pressed=true] rect{stroke:var(--accent);stroke-width:3}svg .node:focus-visible{outline:none}svg .node:focus-visible rect{stroke:var(--focus);stroke-width:4}svg .edge{stroke:var(--accent);fill:none;stroke-width:1.6;opacity:.75;cursor:pointer}svg .edge.attn{stroke:var(--warning)}svg .edge.sel{stroke-width:3.5;opacity:1}svg .edge.dim{opacity:.18}svg .hit{stroke:transparent;stroke-width:12;fill:none;cursor:pointer}
+.legend-svg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;padding:0;list-style:none;font-size:.87rem;color:var(--muted)}.legend-svg svg{width:44px;height:8px;vertical-align:middle;margin-right:5px}.legend-svg line{stroke:var(--accent);stroke-width:2}
+.only-narrow{display:none}.hint{font-size:.87rem;color:var(--muted);margin:6px 0 0}
+.attach{margin-top:14px}.attach .row{align-items:end}.attach label{display:grid;gap:3px;font-size:.87rem;color:var(--muted)}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.only-narrow{display:inline-block;margin-bottom:10px}.layout.show-detail #browse{display:none}.layout:not(.show-detail) #detail-panel{display:none}}
+@media(max-width:680px){.header-inner,.wrap{padding-left:13px;padding-right:13px}.panel{padding:12px}button,select,input,.controls a{min-height:44px}.controls a{display:inline-flex;align-items:center}dl{grid-template-columns:minmax(0,1fr)}.wrap{padding-top:18px}.toolbar select,.toolbar input{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+html{font-size:calc(15px * var(--text-scale,1))}body{font-size:1rem}html[data-font=system]{--chosen-font:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,var(--cjk),sans-serif}html[data-font=modern]{--chosen-font:Inter,Geist,Arial,var(--cjk),sans-serif}html[data-font=readable]{--chosen-font:Verdana,Tahoma,system-ui,var(--cjk),sans-serif}.appearance{position:relative}.appearance summary{cursor:pointer;color:var(--ink);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);list-style:none}.appearance summary::after{content:" ▾"}.appearance summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.appearance-panel{position:absolute;right:0;top:calc(100% + 5px);z-index:4;display:grid;gap:9px;width:min(250px,calc(100vw - 26px));background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 10px 30px #0003}.appearance label{font-size:.9rem;display:grid;gap:4px}.appearance select{width:100%;font-size:1rem}.appearance button{font-size:.9rem}.brand{font-size:1.48rem}h1{font-size:clamp(1.8rem,4vw,2.85rem)}h2{font-size:1.28rem}input,select{min-width:0}button,a{overflow-wrap:anywhere}@media(max-width:600px){.appearance-panel{position:fixed;top:auto;right:12px}.appearance summary{min-height:44px;display:flex;align-items:center}.brand{font-size:1.3rem}}
+[hidden]{display:none!important}.identity{display:flex;align-items:center;gap:6px;font-size:.87rem;color:var(--muted)}.identity select{font-size:.95rem;padding:6px 8px}.denied{max-width:640px}.denied h1{margin-bottom:12px}
+.people{margin-top:14px}.people .layout{margin-top:10px}.who-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.plain{margin:6px 0;padding:0;list-style:none;display:grid;gap:6px}.plain li{border-left:3px solid var(--line);padding:2px 10px;overflow-wrap:anywhere}.danger{border-color:var(--warning);color:var(--warning)}
+@media(max-width:680px){.identity{width:100%}.identity select{flex:1}}
+.mode-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--warning);background:var(--warning-bg);color:var(--warning);border-radius:99px;padding:3px 10px;font-size:.82rem;font-weight:650;white-space:nowrap}.mode-badge::before{content:"";width:.55em;height:.55em;border-radius:50%;background:currentColor}
+@media(min-width:681px){header{position:sticky;top:0;z-index:5}html{scroll-padding-top:6rem}}.brand-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.asof-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}.asof{margin:0;font-size:.87rem;color:var(--muted)}.srcs{display:inline;list-style:none;margin:0;padding:0}.srcs li{display:inline-block;margin:0 10px 2px 0}
+.fchips{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accent);background:var(--tint);border-radius:99px;padding:2px 4px 2px 12px;font-size:.9rem}.fchip button{border:0;background:transparent;border-radius:99px;padding:2px 8px;min-height:32px;min-width:32px;line-height:1}.fchip button:hover{background:var(--surface)}
+.skel{display:grid;gap:8px}.skel i{display:block;height:58px;border-radius:8px;background:linear-gradient(90deg,var(--line),var(--tint),var(--line));background-size:200% 100%;animation:shimmer 1.2s linear infinite}@keyframes shimmer{to{background-position:-200% 0}}
+.notice{border:1px solid var(--warning);background:var(--warning-bg);color:var(--warning);border-radius:8px;padding:8px 12px}
+.chain{display:flex;flex-wrap:wrap;gap:2px 6px;list-style:none;margin:4px 0 0;padding:0;font-size:.87rem;color:var(--muted)}.plain .chain li{border:0;padding:0}.chain li+li::before{content:"→";margin-right:6px}.why-label{font-size:.82rem;color:var(--muted);font-weight:650;margin:6px 0 0}.lens-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(prefers-reduced-motion:reduce){.skel i{animation:none}}
+@media(min-width:681px){html[data-density=compact] .panel{padding:9px 11px}html[data-density=compact] .item{min-height:40px;padding:5px 10px}html[data-density=compact] .items,html[data-density=compact] .rels,html[data-density=compact] .plain{gap:4px}html[data-density=compact] dl{gap:3px 12px;margin:6px 0}html[data-density=compact] body{line-height:1.4}html[data-density=compact] .toolbar{gap:8px;margin:8px 0}}
+@media(max-width:680px){html[data-density=compact] .items,html[data-density=compact] .rels,html[data-density=compact] .plain{gap:4px}html[data-density=compact] .panel{padding:9px}html[data-density=compact] body{line-height:1.4}.header-inner{padding-top:10px;padding-bottom:10px}}
+
+:root{--cjk:"Apple SD Gothic Neo","Hiragino Sans","Noto Sans KR","Noto Sans JP","Malgun Gothic","Yu Gothic",Meiryo}
+:root:lang(ko){--cjk:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Hiragino Sans","Noto Sans JP"}
+:root:lang(ja){--cjk:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",Meiryo,"Apple SD Gothic Neo","Noto Sans KR"}
+body{overflow-wrap:break-word}html:lang(ko) body{word-break:keep-all}
+.lang{display:flex;align-items:center;gap:6px;font-size:.87rem;color:var(--muted)}.lang select{font-size:.95rem;padding:6px 8px;min-width:0;max-width:100%}.lang-icon{flex:none}.lang-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.controls{min-width:0;max-width:100%}
+@media(max-width:680px){.lang{width:100%}.lang select,.identity select{flex:1;min-width:0;width:0}}
+#user-search{max-width:100%}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
+<header><div class="header-inner"><div class="brand-row"><span class="brand">◈ co-workspace / Atlas</span><span class="mode-badge" id="admin-mode" hidden data-i18n="badge.admin">Admin mode</span></div><div class="controls"><label class="identity"><span data-i18n="hdr.signedIn">Signed in as</span> <select id="identity"><option value="member" data-i18n="id.member">Member</option><option value="shared" data-i18n="id.shared">Shared-team member</option><option value="admin" data-i18n="id.admin">Admin</option></select></label><label class="lang" data-i18n-attr="title:lang.label"><svg class="lang-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span class="lang-text" data-i18n="lang.label">Language</span><select id="lang"><option value="en" lang="en">English</option><option value="ko" lang="ko">한국어</option><option value="ja" lang="ja">日本語</option><option value="es" lang="es">Español</option></select></label><button type="button" id="revoke" hidden data-i18n="revoke">Revoke admin (demo)</button><details id="appearance" class="appearance"><summary id="appearance-toggle" data-i18n="app.appearance">Appearance</summary><div class="appearance-panel"><label><span data-i18n="app.theme">Theme</span> <select id="theme"><option value="system" data-i18n="theme.system">System</option><option value="light" data-i18n="theme.light">Light</option><option value="dark" data-i18n="theme.dark">Dark</option></select></label><label><span data-i18n="app.font">Font</span> <select id="appearance-font"><option value="default" data-i18n="font.default">Default</option><option value="system" data-i18n="font.system">System sans</option><option value="modern" data-i18n="font.modern">Modern sans</option><option value="readable" data-i18n="font.readable">Readable sans</option></select></label><label><span data-i18n="app.size">Text size</span> <select id="appearance-size"><option value="1">100%</option><option value="1.13">113%</option><option value="1.27">127%</option><option value="1.4">140%</option></select></label><button id="appearance-reset" type="button" data-i18n="app.reset">Reset font and text size</button></div></details><a href="co-workspace-ui-demo.html" data-i18n="nav.back">Back to workspace</a><a href="co-workspace-admin-demo.html" id="admin-link" hidden data-i18n="nav.admin">Admin console</a></div></div></header>
+<main class="wrap" id="main" tabindex="-1">
+<section class="denied" id="denied" aria-labelledby="denied-title" hidden><p class="context" data-i18n="denied.code">403 · Access denied</p><h1 id="denied-title" tabindex="-1" data-i18n="denied.title">You do not have access to Atlas</h1><p id="denied-body"></p><p id="revoked-note" class="notice" role="status" hidden data-i18n="denied.revoked">Admin access revoked. Your admin role was removed, open Atlas views were closed and the selection was cleared.</p><p><a href="co-workspace-ui-demo.html" data-i18n="nav.back">Back to workspace</a></p></section>
+<div id="app" hidden>
+<p class="context" data-i18n="at.context">Synthetic topology preview</p>
+<h1>Atlas</h1>
+<div class="asof-row"><p class="asof" id="asof"></p><button type="button" id="refresh" data-i18n="refresh">Refresh</button><span id="refresh-status" class="sr-only" role="status"></span></div>
+<p class="muted" data-i18n="at.intro">Teams (spokes) and the domain hubs that support them.</p>
+
+<section class="panel toolbar" aria-label="Atlas controls" data-i18n-attr="aria-label:tb.aria">
+<div class="row">
+<label><span data-i18n="ef.label">Evidence freshness</span> <select id="fresh"><option value="any" data-i18n="ef.any">Any</option><option value="fresh" data-i18n="ef.fresh">Fresh only</option><option value="attention" data-i18n="ef.attention">Needs attention (stale, missing, conflicting)</option></select></label>
+<label><span data-i18n="search.label">Search</span> <input type="search" id="search" placeholder="Team, hub or asset" data-i18n-attr="placeholder:search.ph"></label>
+</div>
+<div class="row">
+<fieldset class="group" id="modes"><legend data-i18n="start.legend">Start from</legend><button type="button" data-mode="spoke" aria-pressed="true" data-i18n="mode.spoke">Teams (spoke view)</button><button type="button" data-mode="hub" aria-pressed="false" data-i18n="mode.hub">Domains (hub view)</button></fieldset>
+<fieldset class="group" id="views"><legend data-i18n="display.legend">Display</legend><button type="button" data-view="list" aria-pressed="true" data-i18n="view.list">List</button><button type="button" data-view="2d" aria-pressed="false" data-i18n="view.2d">2D map</button><button type="button" data-view="3d" aria-pressed="false" data-i18n="view.3d">3D dots (optional)</button></fieldset>
+</div>
+<fieldset class="group" id="types"><legend data-i18n="types.legend">Relationship types</legend></fieldset>
+<ul class="legend-svg" id="legend" aria-label="Line styles used in the 2D and 3D views" data-i18n-attr="aria-label:legend.aria"></ul>
+<div class="row"><label><span data-i18n="sv.label">Saved views</span> <select id="sv"></select></label><button type="button" id="sv-apply" data-i18n="sv.apply">Apply view</button><button type="button" id="sv-delete" data-i18n="sv.delete">Delete view</button><label><span data-i18n="sv.name">New view name</span> <input id="sv-name" maxlength="40" placeholder="For example, Needs attention" data-i18n-attr="placeholder:sv.namePh"></label><button type="button" id="sv-save" data-i18n="sv.save">Save current filters</button></div>
+<p id="sv-status" class="hint" role="status"></p>
+<fieldset class="group" id="density"><legend data-i18n="density.label">Density</legend><button type="button" data-density="comfortable" aria-pressed="true" data-i18n="density.comfortable">Comfortable</button><button type="button" data-density="compact" aria-pressed="false" data-i18n="density.compact">Compact</button></fieldset>
+</section>
+<ul class="fchips" id="chips" aria-label="Active filters" data-i18n-attr="aria-label:chips.aria" hidden></ul>
+
+<p id="count" role="status"></p>
+<div class="layout" id="layout">
+<section class="panel" id="browse" aria-labelledby="browse-title"><h2 id="browse-title">Teams</h2><div id="browse-body"></div></section>
+<section class="panel" id="detail-panel" aria-labelledby="detail-title"><button type="button" id="detail-back" class="only-narrow" data-i18n="back.results">Back to results</button><h2 id="detail-title" tabindex="-1">Details</h2><div id="detail"></div></section>
+</div>
+
+<section class="panel people" id="people" aria-labelledby="people-title"><h2 id="people-title" data-i18n="people.title">People</h2>
+<p class="muted" data-i18n="people.desc">Display names and roles only.</p>
+<label class="muted"><span data-i18n="people.search">Search people</span> <input type="search" id="user-search" placeholder="Name or role" data-i18n-attr="placeholder:people.ph"></label><p id="user-count" class="hint" role="status"></p>
+<div class="layout"><div id="user-list"></div><div id="lens" aria-live="polite"></div></div></section>
+
+<section class="panel attach" aria-labelledby="attach-title"><h2 id="attach-title" data-i18n="attach.title">Attach session</h2>
+<p class="muted" data-i18n="attach.desc">Attach lets authorized spoke work run on a hub checkout.</p>
+<div class="row"><label><span data-i18n="attach.team">Team</span> <select id="attach-team"></select></label><label><span data-i18n="attach.hub">Hub checkout</span> <select id="attach-hub"></select></label><button type="button" id="attach-go" aria-describedby="attach-reason" data-i18n="attach.go">Request attach</button></div>
+<p id="attach-reason" class="hint"></p><p id="attach-result" class="hint" role="status"></p>
+</section>
+</div>
+</main>
+<script>
+/* ---- i18n dictionaries: English is the base; ko/ja/es mirror its keys ---- */
+const I18N={
+ en:{
+  "lang.label":"Language",
+  "hdr.signedIn":"Signed in as",
+  "id.member":"Member",
+  "id.shared":"Shared-team member",
+  "id.admin":"Admin",
+  "app.appearance":"Appearance",
+  "app.theme":"Theme",
+  "theme.system":"System",
+  "theme.light":"Light",
+  "theme.dark":"Dark",
+  "app.font":"Font",
+  "font.default":"Default",
+  "font.system":"System sans",
+  "font.modern":"Modern sans",
+  "font.readable":"Readable sans",
+  "app.size":"Text size",
+  "app.reset":"Reset font and text size",
+  "nav.admin":"Admin console",
+  "nav.back":"Back to workspace",
+  "skip":"Skip to main content",
+  "badge.admin":"Admin mode",
+  "denied.code":"403 · Access denied",
+  "refresh":"Refresh",
+  "refreshing":"Refreshing…",
+  "refreshed":"Refreshed at {time}. The synthetic data did not change.",
+  "asof":"Data as of {asof} (synthetic) · last checked {time} · Sources: ",
+  "fresh.fresh":"Fresh",
+  "fresh.aging":"Aging",
+  "sv.label":"Saved views",
+  "sv.apply":"Apply view",
+  "sv.delete":"Delete view",
+  "sv.name":"New view name",
+  "sv.save":"Save current filters",
+  "sv.none":"Choose a saved view",
+  "sv.empty":"No saved views yet",
+  "sv.needName":"Enter a name for this view first.",
+  "sv.saved":"Saved view “{name}”.",
+  "sv.chooseFirst":"Choose a saved view first.",
+  "sv.applied":"Applied view “{name}”.",
+  "sv.deleted":"Deleted view “{name}”.",
+  "density.label":"Density",
+  "density.comfortable":"Comfortable",
+  "density.compact":"Compact",
+  "chips.aria":"Active filters",
+  "chips.remove":"Remove filter {label}",
+  "chips.clearAll":"Clear all",
+  "chips.search":"Search: “{q}”",
+  "teams":"Teams",
+  "team.shared":"Shared",
+  "team.personal":"Personal",
+  "team.of":"{variant} team",
+  "variant.Operations":"Operations",
+  "variant.Research":"Research",
+  "variant.Design":"Design",
+  "variant.Engineering":"Engineering",
+  "title":"Atlas · Co-workspace",
+  "revoke":"Revoke admin (demo)",
+  "denied.title":"You do not have access to Atlas",
+  "denied.body":"Atlas is available to administrators only. You are signed in as {who}. No data is shown on this page.",
+  "denied.revoked":"Admin access revoked. Your admin role was removed, open Atlas views were closed and the selection was cleared.",
+  "at.context":"Synthetic topology preview",
+  "at.intro":"Teams (spokes) and the domain hubs that support them. Admin-only, read-only view: relationships carry their evidence and freshness, and ticket fields appear only when allowlisted, even for admins. People appear by display name and role only.",
+  "tb.aria":"Atlas controls",
+  "ef.label":"Evidence freshness",
+  "ef.any":"Any",
+  "ef.fresh":"Fresh only",
+  "ef.attention":"Needs attention (stale, missing, conflicting)",
+  "ef.attentionShort":"Needs attention",
+  "search.label":"Search",
+  "search.ph":"Team, hub or asset",
+  "start.legend":"Start from",
+  "mode.spoke":"Teams (spoke view)",
+  "mode.hub":"Domains (hub view)",
+  "display.legend":"Display",
+  "view.list":"List",
+  "view.2d":"2D map",
+  "view.3d":"3D dots (optional)",
+  "types.legend":"Relationship types",
+  "legend.aria":"Line styles used in the 2D and 3D views",
+  "type.declared":"Declared",
+  "type.observed":"Observed",
+  "type.allowed":"Delegation allowed",
+  "type.history":"Delegation history",
+  "dir.declared":"The team declares it consumes this hub asset",
+  "dir.observed":"Use of the hub asset was observed from the team",
+  "dir.allowed":"The team may delegate to this hub (computed from routing rules)",
+  "dir.history":"The team has requested work from this hub",
+  "sv.namePh":"For example, Needs attention",
+  "browse.hubs":"Domain hubs",
+  "back.results":"Back to results",
+  "details":"Details",
+  "people.title":"People",
+  "people.desc":"Display names and roles only. Select a person to see which teams and hubs they can access, and why.",
+  "people.search":"Search people",
+  "people.ph":"Name or role",
+  "n.people_one":"{n} person shown",
+  "n.people_other":"{n} people shown",
+  "people.none":"No people match this search.",
+  "people.pick":"Select a person to see their access.",
+  "attach.title":"Attach session",
+  "attach.desc":"Attach lets authorized spoke work run on a hub checkout. It is separate from creating a team and from deleting one: detaching never deletes the team, and a team with an attached session cannot be fully deleted.",
+  "attach.team":"Team",
+  "attach.hub":"Hub checkout",
+  "attach.go":"Request attach",
+  "attach.reason":"Attach needs a spoke PM binding. The admin role does not imply it, so this control is read-only here.",
+  "attach.result":"Demo only: no request was sent. A real attach would call the separately reviewed gateway contract with audit and idempotency.",
+  "fresh.stale":"Stale",
+  "fresh.missing":"No evidence",
+  "redacted":"Hidden · not on the allowlist",
+  "hubst.Available":"Available",
+  "hubst.Degraded":"Degraded",
+  "hubst.unknown":"Status unknown · lease expired",
+  "list.noTeams":"No teams match these filters.",
+  "list.noRel":"no matching relationships",
+  "hub.teams_one":"{n} authorized requesting team shown",
+  "hub.teams_other":"{n} authorized requesting teams shown",
+  "map2d.aria":"2D relationship map, scrollable. The list view has the same content.",
+  "map2d.svg":"Teams and hubs",
+  "node.hub":"Hub {name}",
+  "node.team":"Team {name}",
+  "map2d.hint":"Line styles: see the legend above. Orange lines have stale, missing or conflicting evidence. Click a line to open its evidence; keyboard users select nodes, then pick a relationship in the details.",
+  "map3d.aria":"3D dot view. Arrow keys rotate. N and P select the next or previous node. The list view has the same content.",
+  "rot.stop":"Stop rotation",
+  "rot.start":"Rotate automatically",
+  "rot.off":"Rotation off (reduced motion)",
+  "map3d.hint":"Drag or use arrow keys to rotate, click a dot (or press N / P) to select. Hubs sit in the inner core, teams on the outer shell. Same line styles as the 2D map.",
+  "sel.team":"Selected {name}",
+  "sel.rel":"Selected {name}, {rel}",
+  "rel.label":"{type}, {team} to {hub}",
+  "ev.title":"Evidence",
+  "ev.none":"No evidence recorded. The relationship is shown as unknown, not as absent.",
+  "ev.line":" · revision {rev} · observed {date} ({age}) ",
+  "ev.conflict":"Conflict: {text}",
+  "conflict.manifest":"The team manifest declares a minimum. The registry asset consumers list has no matching entry, so the sources conflict.",
+  "not.requested":"Not yet requested",
+  "not.approved":"Not yet approved",
+  "not.closed":"Not yet closed",
+  "tk.title":"Tickets (allowlisted fields only)",
+  "tk.aria":"Ticket {ref}",
+  "tk.ref":"Reference",
+  "tk.project":"Requesting project",
+  "tk.hub":"Receiving hub",
+  "tk.lane":"Lane",
+  "tk.status":"Status",
+  "tk.priority":"Priority",
+  "tk.created":"Created",
+  "tk.updated":"Updated",
+  "tk.reqBy":"Requested by",
+  "tk.apprBy":"Approved by",
+  "tk.closedBy":"Closed by",
+  "tk.hidden1":"Title, body, comments, attachments",
+  "tk.hidden2":"Parent links, private pointers",
+  "tk.none":"No tickets.",
+  "tk.note":"Never shown here, even to admins: title, body, comments, attachments, actor text, parent links or private pointers. Actors are display names with coarse times. Knowing a reference grants no access.",
+  "lane.standard":"standard",
+  "lane.review":"review",
+  "lane.urgent":"urgent",
+  "ts.closed":"Closed",
+  "ts.progress":"In progress",
+  "ts.waiting":"Waiting",
+  "prio.normal":"Normal",
+  "prio.high":"High",
+  "rd.direction":"Direction",
+  "rd.asset":"Asset or lane",
+  "rd.fresh":"Freshness",
+  "rd.na":"Not applicable",
+  "rd.allowedNote":"Eligibility is computed from the routing rules and the authorized project identity. It is not inferred from shared capability names or hub fan-in. Filing happens in the existing delegation tooling; this view does not file or approve.",
+  "asset.min":"{name}, minimum v{v}",
+  "asset.lane":"Lane: {lane}",
+  "ld.standardIntake":"standard intake",
+  "ld.review":"review",
+  "ld.reviewAuth":"review (authorization record required)",
+  "ld.standard":"standard",
+  "rel.conflictPill":"Conflict",
+  "mem.title":"Members",
+  "mem.none":"No members recorded.",
+  "mem.grant":" · Grant source: {src}",
+  "mem.noteHub":"Admins also have oversight access to every hub. They are not listed as hub members.",
+  "mem.noteTeam":"Admins also have oversight access to every team. They are not listed as team members.",
+  "role.owner":"Owner",
+  "role.editor":"Editor",
+  "role.viewer":"Viewer",
+  "role.hubpm":"Hub PM",
+  "role.operator":"Operator",
+  "role.admin":"Admin",
+  "role.member":"Member",
+  "role.oversight":"Oversight",
+  "role.canRequest":"Can request",
+  "gs.creator":"Team creator",
+  "gs.group":"Group: {g}",
+  "gs.invite":"Direct invite",
+  "gs.role":"Role assignment",
+  "runs.title":"Runs",
+  "runs.owner":"Current run owner",
+  "runs.none":"None",
+  "runs.active":"Active and queued runs",
+  "runs.empty":"No active or queued runs.",
+  "runs.line":" · owner {owner} · started {when}",
+  "rs.running":"Running",
+  "rs.queued":"Queued",
+  "dg.title":"Delegation activity",
+  "dg.none":"No delegations recorded.",
+  "dg.line":" · {team} to {hub}",
+  "dg.requested":"Requested",
+  "dg.approved":"Approved",
+  "dg.closed":"Closed",
+  "dt.empty":"Select a team or hub to see its relationships, evidence and freshness.",
+  "dt.template":"Template",
+  "dt.visibility":"Visibility",
+  "dt.sharedTeam":"Shared team",
+  "dt.personalTeam":"Personal team",
+  "dt.hubsupport":"Hub support",
+  "dt.hubsupportV":"Registered providers below; hub support is separate from team membership and governance ownership.",
+  "dt.providers":"Support providers",
+  "dt.norel":"No relationships match the current filters.",
+  "dt.status":"Status",
+  "dt.source":"Source",
+  "dt.hubsrc":"Hub lifecycle state file",
+  "dt.observed":"Observed",
+  "dt.lease":"Lease expires",
+  "dt.expired":"(expired)",
+  "dt.leaseNote":"The lease has expired, so availability is shown as unknown. Eligibility and capacity are not inferred.",
+  "dt.authorized":"Authorized requesting projects",
+  "dt.noauth":"No authorized relationships match the current filters.",
+  "gp.Operations":"Shared operations policy",
+  "gp.Engineering":"Engineering standard policy",
+  "gp.Hub operators":"Hub operator policy",
+  "gp.default":"Group policy",
+  "ch.created":"Created team {name}",
+  "ch.roleOn":"{role} role on {name}",
+  "ch.group":"Member of group {g}",
+  "ch.policy":"{policy} assigns the group",
+  "ch.on":"{role} on {name}",
+  "ch.invited":"Invited by {who}",
+  "ch.ownerFallback":"a team owner",
+  "ch.assigned":"Role assigned by a workspace admin",
+  "ch.adminRole":"Admin role",
+  "ch.ovTeams":"Oversight policy covers every team",
+  "ch.ovHubs":"Oversight policy covers every hub",
+  "ch.ovOn":"Oversight on {name}",
+  "ch.memberOf":"Member of {team} ({role})",
+  "ch.delegAllowed":"Team has delegation allowed to {hub}",
+  "ch.delegHistory":"Team has delegation history to {hub}",
+  "ch.canReq":"Can request work on {hub}",
+  "lens.why":"Why this user has access",
+  "lens.whyA":"Why this user has access to {name}",
+  "lens.access":"Access for {name}",
+  "lens.explain":"Why does this user have access? Each chain reads from the grant source to the access they end up with.",
+  "lens.teams":"Teams ({n})",
+  "lens.hubs":"Hubs ({n})",
+  "lens.noTeams":"No team access.",
+  "lens.noHubs":"No hub access.",
+  "lens.acts":"Delegation actions",
+  "lens.noActs":"No delegation actions recorded.",
+  "act.requested":"Requested {ref} · {when}",
+  "act.approved":"Approved {ref} · {when}",
+  "act.closed":"Closed {ref} · {when}",
+  "n.teams_one":"{n} team",
+  "n.teams_other":"{n} teams",
+  "n.rels_one":"{n} relationship",
+  "n.rels_other":"{n} relationships",
+  "count.sum":"{teams}, {rels} shown",
+  "chips.evidence":"Evidence: {v}",
+  "chips.hidden":"Hidden type: {label}",
+  "ek.routing":"Routing rules eligibility",
+  "ek.manifest":"Variant manifest hub.consumes",
+  "ek.gateway":"Gateway usage record",
+  "ek.deleg":"Delegation store",
+  "ek.hublife":"Hub lifecycle state",
+  "leases_one":"{n} lease expired",
+  "leases_other":"{n} leases expired",
+ },
+ ko:{
+  "lang.label":"언어",
+  "hdr.signedIn":"현재 사용자",
+  "id.member":"멤버",
+  "id.shared":"공유 팀 멤버",
+  "id.admin":"관리자",
+  "app.appearance":"화면 설정",
+  "app.theme":"테마",
+  "theme.system":"시스템",
+  "theme.light":"밝게",
+  "theme.dark":"어둡게",
+  "app.font":"글꼴",
+  "font.default":"기본",
+  "font.system":"시스템 고딕",
+  "font.modern":"모던 고딕",
+  "font.readable":"읽기 편한 고딕",
+  "app.size":"글자 크기",
+  "app.reset":"글꼴과 글자 크기 되돌리기",
+  "nav.admin":"관리자 콘솔",
+  "nav.back":"워크스페이스로 돌아가기",
+  "skip":"본문으로 건너뛰기",
+  "badge.admin":"관리자 모드",
+  "denied.code":"403 · 접근할 수 없음",
+  "refresh":"새로 고침",
+  "refreshing":"새로 고치는 중…",
+  "refreshed":"{time}에 새로 고쳤습니다. 가상 데이터는 바뀌지 않았습니다.",
+  "asof":"데이터 기준 시각 {asof} (가상) · 마지막 확인 {time} · 출처: ",
+  "fresh.fresh":"최신",
+  "fresh.aging":"오래되는 중",
+  "sv.label":"저장한 보기",
+  "sv.apply":"보기 적용",
+  "sv.delete":"보기 삭제",
+  "sv.name":"새 보기 이름",
+  "sv.save":"현재 필터 저장",
+  "sv.none":"저장한 보기를 선택하세요",
+  "sv.empty":"저장한 보기가 아직 없습니다",
+  "sv.needName":"먼저 이 보기의 이름을 입력하세요.",
+  "sv.saved":"“{name}” 보기를 저장했습니다.",
+  "sv.chooseFirst":"먼저 저장한 보기를 선택하세요.",
+  "sv.applied":"“{name}” 보기를 적용했습니다.",
+  "sv.deleted":"“{name}” 보기를 삭제했습니다.",
+  "density.label":"밀도",
+  "density.comfortable":"여유롭게",
+  "density.compact":"촘촘하게",
+  "chips.aria":"적용 중인 필터",
+  "chips.remove":"필터 해제: {label}",
+  "chips.clearAll":"모두 해제",
+  "chips.search":"검색: “{q}”",
+  "teams":"팀",
+  "team.shared":"공유",
+  "team.personal":"개인",
+  "team.of":"{variant} 팀",
+  "variant.Operations":"운영",
+  "variant.Research":"연구",
+  "variant.Design":"디자인",
+  "variant.Engineering":"엔지니어링",
+  "title":"Atlas · Co-workspace",
+  "revoke":"관리자 권한 해제(데모)",
+  "denied.title":"Atlas에 접근할 권한이 없습니다",
+  "denied.body":"Atlas는 관리자만 사용할 수 있습니다. 현재 {who}(으)로 로그인되어 있습니다. 이 페이지에는 데이터가 표시되지 않습니다.",
+  "denied.revoked":"관리자 권한이 해제되었습니다. 관리자 역할이 제거되어 열려 있던 Atlas 화면을 닫고 선택을 비웠습니다.",
+  "at.context":"가상 토폴로지 미리보기",
+  "at.intro":"팀(스포크)과 이를 지원하는 도메인 허브입니다. 관리자 전용 읽기 전용 화면으로, 관계마다 근거와 최신성이 함께 표시되며 티켓 항목은 관리자에게도 허용 목록에 있는 것만 보입니다. 사람은 표시 이름과 역할만 나옵니다.",
+  "tb.aria":"Atlas 설정",
+  "ef.label":"근거 최신성",
+  "ef.any":"전체",
+  "ef.fresh":"최신만",
+  "ef.attention":"확인 필요(오래됨, 누락, 상충)",
+  "ef.attentionShort":"확인 필요",
+  "search.label":"검색",
+  "search.ph":"팀, 허브 또는 자산",
+  "start.legend":"시작 기준",
+  "mode.spoke":"팀(스포크 보기)",
+  "mode.hub":"도메인(허브 보기)",
+  "display.legend":"표시 방식",
+  "view.list":"목록",
+  "view.2d":"2D 지도",
+  "view.3d":"3D 점(선택)",
+  "types.legend":"관계 유형",
+  "legend.aria":"2D·3D 보기에서 쓰는 선 모양",
+  "type.declared":"선언됨",
+  "type.observed":"관측됨",
+  "type.allowed":"위임 허용",
+  "type.history":"위임 이력",
+  "dir.declared":"팀이 이 허브 자산을 사용한다고 선언했습니다",
+  "dir.observed":"팀이 이 허브 자산을 사용하는 것이 관측되었습니다",
+  "dir.allowed":"팀이 이 허브에 위임할 수 있습니다(라우팅 규칙으로 계산)",
+  "dir.history":"팀이 이 허브에 작업을 요청한 적이 있습니다",
+  "sv.namePh":"예: 확인 필요",
+  "browse.hubs":"도메인 허브",
+  "back.results":"결과로 돌아가기",
+  "details":"상세 정보",
+  "people.title":"사람",
+  "people.desc":"표시 이름과 역할만 보입니다. 사람을 선택하면 접근할 수 있는 팀과 허브, 그 이유를 볼 수 있습니다.",
+  "people.search":"사람 검색",
+  "people.ph":"이름 또는 역할",
+  "n.people_one":"{n}명 표시",
+  "n.people_other":"{n}명 표시",
+  "people.none":"검색과 일치하는 사람이 없습니다.",
+  "people.pick":"사람을 선택하면 접근 권한을 볼 수 있습니다.",
+  "attach.title":"세션 연결",
+  "attach.desc":"세션 연결을 쓰면 권한이 있는 스포크 작업을 허브 체크아웃에서 실행할 수 있습니다. 팀 만들기나 팀 삭제와는 별개입니다. 연결을 해제해도 팀은 삭제되지 않으며, 세션이 연결된 팀은 완전히 삭제할 수 없습니다.",
+  "attach.team":"팀",
+  "attach.hub":"허브 체크아웃",
+  "attach.go":"연결 요청",
+  "attach.reason":"세션 연결에는 스포크 PM 바인딩이 필요합니다. 관리자 역할만으로는 충족되지 않으므로 이 컨트롤은 여기서 읽기 전용입니다.",
+  "attach.result":"데모 전용: 요청을 보내지 않았습니다. 실제 연결은 별도로 검토된 게이트웨이 계약을 감사 기록·멱등성과 함께 호출합니다.",
+  "fresh.stale":"오래됨",
+  "fresh.missing":"근거 없음",
+  "redacted":"숨김 · 허용 목록에 없음",
+  "hubst.Available":"사용 가능",
+  "hubst.Degraded":"성능 저하",
+  "hubst.unknown":"상태 알 수 없음 · 리스 만료",
+  "list.noTeams":"이 필터와 일치하는 팀이 없습니다.",
+  "list.noRel":"일치하는 관계 없음",
+  "hub.teams_one":"요청 권한이 있는 팀 {n}개 표시",
+  "hub.teams_other":"요청 권한이 있는 팀 {n}개 표시",
+  "map2d.aria":"2D 관계 지도(스크롤 가능). 목록 보기에도 같은 내용이 있습니다.",
+  "map2d.svg":"팀과 허브",
+  "node.hub":"허브 {name}",
+  "node.team":"팀 {name}",
+  "map2d.hint":"선 모양은 위의 범례를 참고하세요. 주황색 선은 근거가 오래되었거나 없거나 서로 상충합니다. 선을 누르면 근거가 열리며, 키보드 사용자는 노드를 선택한 뒤 상세에서 관계를 고르세요.",
+  "map3d.aria":"3D 점 보기. 화살표 키로 회전하고 N, P 키로 다음·이전 노드를 선택합니다. 목록 보기에도 같은 내용이 있습니다.",
+  "rot.stop":"회전 멈추기",
+  "rot.start":"자동으로 회전",
+  "rot.off":"회전 꺼짐(움직임 줄이기)",
+  "map3d.hint":"끌거나 화살표 키로 회전하고, 점을 누르거나 N/P 키로 선택합니다. 허브는 안쪽 중심에, 팀은 바깥쪽 껍질에 놓입니다. 선 모양은 2D 지도와 같습니다.",
+  "sel.team":"{name} 선택됨",
+  "sel.rel":"{name} 선택됨, {rel}",
+  "rel.label":"{type}, {team} → {hub}",
+  "ev.title":"근거",
+  "ev.none":"기록된 근거가 없습니다. 이 관계는 없는 것이 아니라 알 수 없는 것으로 표시됩니다.",
+  "ev.line":" · 리비전 {rev} · 관측일 {date}({age}) ",
+  "ev.conflict":"상충: {text}",
+  "conflict.manifest":"팀 매니페스트에는 최소 버전이 선언되어 있지만 레지스트리 자산의 소비자 목록에는 일치하는 항목이 없어, 두 출처가 서로 상충합니다.",
+  "not.requested":"아직 요청되지 않음",
+  "not.approved":"아직 승인되지 않음",
+  "not.closed":"아직 종료되지 않음",
+  "tk.title":"티켓(허용 목록의 항목만)",
+  "tk.aria":"티켓 {ref}",
+  "tk.ref":"참조 번호",
+  "tk.project":"요청 프로젝트",
+  "tk.hub":"받는 허브",
+  "tk.lane":"레인",
+  "tk.status":"상태",
+  "tk.priority":"우선순위",
+  "tk.created":"생성일",
+  "tk.updated":"수정일",
+  "tk.reqBy":"요청자",
+  "tk.apprBy":"승인자",
+  "tk.closedBy":"종료자",
+  "tk.hidden1":"제목, 본문, 댓글, 첨부 파일",
+  "tk.hidden2":"상위 링크, 비공개 포인터",
+  "tk.none":"티켓이 없습니다.",
+  "tk.note":"관리자에게도 여기에는 절대 표시되지 않는 항목: 제목, 본문, 댓글, 첨부 파일, 작업자 텍스트, 상위 링크, 비공개 포인터. 작업자는 표시 이름과 대략적인 시각만 보입니다. 참조 번호를 안다고 해서 접근 권한이 생기지는 않습니다.",
+  "lane.standard":"표준",
+  "lane.review":"검토",
+  "lane.urgent":"긴급",
+  "ts.closed":"종료",
+  "ts.progress":"진행 중",
+  "ts.waiting":"대기",
+  "prio.normal":"보통",
+  "prio.high":"높음",
+  "rd.direction":"방향",
+  "rd.asset":"자산 또는 레인",
+  "rd.fresh":"최신성",
+  "rd.na":"해당 없음",
+  "rd.allowedNote":"자격은 라우팅 규칙과 승인된 프로젝트 신원으로 계산하며, 공통 역량 이름이나 허브 유입 수로 추정하지 않습니다. 접수는 기존 위임 도구에서 이루어지며 이 화면에서는 접수나 승인을 하지 않습니다.",
+  "asset.min":"{name}, 최소 v{v}",
+  "asset.lane":"레인: {lane}",
+  "ld.standardIntake":"표준 접수",
+  "ld.review":"검토",
+  "ld.reviewAuth":"검토(승인 기록 필요)",
+  "ld.standard":"표준",
+  "rel.conflictPill":"상충",
+  "mem.title":"멤버",
+  "mem.none":"기록된 멤버가 없습니다.",
+  "mem.grant":" · 권한 부여 출처: {src}",
+  "mem.noteHub":"관리자는 모든 허브에 대한 감독 권한도 갖습니다. 허브 멤버로는 표시되지 않습니다.",
+  "mem.noteTeam":"관리자는 모든 팀에 대한 감독 권한도 갖습니다. 팀 멤버로는 표시되지 않습니다.",
+  "role.owner":"소유자",
+  "role.editor":"편집자",
+  "role.viewer":"열람자",
+  "role.hubpm":"허브 PM",
+  "role.operator":"운영자",
+  "role.admin":"관리자",
+  "role.member":"멤버",
+  "role.oversight":"감독",
+  "role.canRequest":"요청 가능",
+  "gs.creator":"팀 만든 사람",
+  "gs.group":"그룹: {g}",
+  "gs.invite":"직접 초대",
+  "gs.role":"역할 지정",
+  "runs.title":"실행",
+  "runs.owner":"현재 실행 담당자",
+  "runs.none":"없음",
+  "runs.active":"진행 중이거나 대기 중인 실행",
+  "runs.empty":"진행 중이거나 대기 중인 실행이 없습니다.",
+  "runs.line":" · 담당자 {owner} · 시작 {when}",
+  "rs.running":"실행 중",
+  "rs.queued":"대기 중",
+  "dg.title":"위임 활동",
+  "dg.none":"기록된 위임이 없습니다.",
+  "dg.line":" · {team} → {hub}",
+  "dg.requested":"요청",
+  "dg.approved":"승인",
+  "dg.closed":"종료",
+  "dt.empty":"팀이나 허브를 선택하면 관계, 근거, 최신성을 볼 수 있습니다.",
+  "dt.template":"템플릿",
+  "dt.visibility":"공개 범위",
+  "dt.sharedTeam":"공유 팀",
+  "dt.personalTeam":"개인 팀",
+  "dt.hubsupport":"허브 지원",
+  "dt.hubsupportV":"아래에 등록된 제공자가 표시됩니다. 허브 지원은 팀 멤버십이나 거버넌스 소유권과는 별개입니다.",
+  "dt.providers":"지원 제공자",
+  "dt.norel":"현재 필터와 일치하는 관계가 없습니다.",
+  "dt.status":"상태",
+  "dt.source":"출처",
+  "dt.hubsrc":"허브 수명 주기 상태 파일",
+  "dt.observed":"관측 시각",
+  "dt.lease":"리스 만료",
+  "dt.expired":"(만료됨)",
+  "dt.leaseNote":"리스가 만료되어 가용 여부를 알 수 없음으로 표시합니다. 자격과 처리 용량은 추정하지 않습니다.",
+  "dt.authorized":"요청 권한이 있는 프로젝트",
+  "dt.noauth":"현재 필터와 일치하는 승인된 관계가 없습니다.",
+  "gp.Operations":"공유 운영 정책",
+  "gp.Engineering":"엔지니어링 표준 정책",
+  "gp.Hub operators":"허브 운영자 정책",
+  "gp.default":"그룹 정책",
+  "ch.created":"{name} 팀을 만들었습니다",
+  "ch.roleOn":"{name}의 {role} 역할",
+  "ch.group":"{g} 그룹 멤버",
+  "ch.policy":"{policy}이(가) 이 그룹에 권한을 부여합니다",
+  "ch.on":"{name}의 {role}",
+  "ch.invited":"{who}이(가) 초대함",
+  "ch.ownerFallback":"팀 소유자",
+  "ch.assigned":"워크스페이스 관리자가 역할을 지정함",
+  "ch.adminRole":"관리자 역할",
+  "ch.ovTeams":"감독 정책이 모든 팀에 적용됨",
+  "ch.ovHubs":"감독 정책이 모든 허브에 적용됨",
+  "ch.ovOn":"{name} 감독",
+  "ch.memberOf":"{team} 멤버({role})",
+  "ch.delegAllowed":"팀이 {hub}에 위임할 수 있음",
+  "ch.delegHistory":"팀에 {hub} 위임 이력이 있음",
+  "ch.canReq":"{hub}에 작업을 요청할 수 있음",
+  "lens.why":"이 사용자가 접근할 수 있는 이유",
+  "lens.whyA":"이 사용자가 {name}에 접근할 수 있는 이유",
+  "lens.access":"{name}의 접근 권한",
+  "lens.explain":"이 사용자가 접근할 수 있는 이유는 무엇일까요? 각 흐름은 권한을 부여한 출처에서 시작해 최종 접근 권한까지 이어집니다.",
+  "lens.teams":"팀 ({n})",
+  "lens.hubs":"허브 ({n})",
+  "lens.noTeams":"접근할 수 있는 팀이 없습니다.",
+  "lens.noHubs":"접근할 수 있는 허브가 없습니다.",
+  "lens.acts":"위임 작업 내역",
+  "lens.noActs":"기록된 위임 작업이 없습니다.",
+  "act.requested":"{ref} 요청 · {when}",
+  "act.approved":"{ref} 승인 · {when}",
+  "act.closed":"{ref} 종료 · {when}",
+  "n.teams_one":"팀 {n}개",
+  "n.teams_other":"팀 {n}개",
+  "n.rels_one":"관계 {n}개",
+  "n.rels_other":"관계 {n}개",
+  "count.sum":"{teams}, {rels} 표시",
+  "chips.evidence":"근거: {v}",
+  "chips.hidden":"숨긴 유형: {label}",
+  "ek.routing":"라우팅 규칙 자격",
+  "ek.manifest":"변형 매니페스트 hub.consumes",
+  "ek.gateway":"게이트웨이 사용 기록",
+  "ek.deleg":"위임 저장소",
+  "ek.hublife":"허브 수명 주기 상태",
+  "leases_one":"리스 {n}개 만료",
+  "leases_other":"리스 {n}개 만료",
+ },
+ ja:{
+  "lang.label":"言語",
+  "hdr.signedIn":"ログイン中のユーザー",
+  "id.member":"メンバー",
+  "id.shared":"共有チームのメンバー",
+  "id.admin":"管理者",
+  "app.appearance":"外観",
+  "app.theme":"テーマ",
+  "theme.system":"システム",
+  "theme.light":"ライト",
+  "theme.dark":"ダーク",
+  "app.font":"フォント",
+  "font.default":"標準",
+  "font.system":"システムゴシック",
+  "font.modern":"モダンゴシック",
+  "font.readable":"読みやすいゴシック",
+  "app.size":"文字サイズ",
+  "app.reset":"フォントと文字サイズをリセット",
+  "nav.admin":"管理コンソール",
+  "nav.back":"ワークスペースに戻る",
+  "skip":"メインコンテンツへ移動",
+  "badge.admin":"管理者モード",
+  "denied.code":"403 · アクセス拒否",
+  "refresh":"更新",
+  "refreshing":"更新中…",
+  "refreshed":"{time}に更新しました。サンプルデータに変更はありません。",
+  "asof":"データ基準日時 {asof}(サンプル)・最終確認 {time}・ソース: ",
+  "fresh.fresh":"最新",
+  "fresh.aging":"古くなりつつある",
+  "sv.label":"保存済みビュー",
+  "sv.apply":"ビューを適用",
+  "sv.delete":"ビューを削除",
+  "sv.name":"新しいビュー名",
+  "sv.save":"現在のフィルターを保存",
+  "sv.none":"保存済みビューを選択",
+  "sv.empty":"保存済みビューはまだありません",
+  "sv.needName":"先にこのビューの名前を入力してください。",
+  "sv.saved":"ビュー「{name}」を保存しました。",
+  "sv.chooseFirst":"先に保存済みビューを選択してください。",
+  "sv.applied":"ビュー「{name}」を適用しました。",
+  "sv.deleted":"ビュー「{name}」を削除しました。",
+  "density.label":"表示密度",
+  "density.comfortable":"ゆったり",
+  "density.compact":"コンパクト",
+  "chips.aria":"適用中のフィルター",
+  "chips.remove":"フィルターを解除: {label}",
+  "chips.clearAll":"すべて解除",
+  "chips.search":"検索: 「{q}」",
+  "teams":"チーム",
+  "team.shared":"共有",
+  "team.personal":"個人",
+  "team.of":"{variant}チーム",
+  "variant.Operations":"運用",
+  "variant.Research":"リサーチ",
+  "variant.Design":"デザイン",
+  "variant.Engineering":"エンジニアリング",
+  "title":"Atlas · Co-workspace",
+  "revoke":"管理者権限を取り消す(デモ)",
+  "denied.title":"Atlasへのアクセス権がありません",
+  "denied.body":"Atlasは管理者のみ利用できます。現在のユーザーは{who}です。このページにはデータは表示されません。",
+  "denied.revoked":"管理者権限が取り消されました。管理者ロールが削除されたため、開いていたAtlasの画面を閉じ、選択を解除しました。",
+  "at.context":"トポロジープレビュー(サンプルデータ)",
+  "at.intro":"チーム(スポーク)と、それを支えるドメインハブを表示します。管理者専用の読み取り専用ビューです。関係ごとに根拠と鮮度が付き、チケットの項目は管理者でも許可リストにあるものだけが表示されます。人物は表示名と役割のみ表示されます。",
+  "tb.aria":"Atlasのコントロール",
+  "ef.label":"根拠の鮮度",
+  "ef.any":"すべて",
+  "ef.fresh":"最新のみ",
+  "ef.attention":"要確認(古い、欠落、競合)",
+  "ef.attentionShort":"要確認",
+  "search.label":"検索",
+  "search.ph":"チーム、ハブ、アセット",
+  "start.legend":"起点",
+  "mode.spoke":"チーム(スポークビュー)",
+  "mode.hub":"ドメイン(ハブビュー)",
+  "display.legend":"表示形式",
+  "view.list":"リスト",
+  "view.2d":"2Dマップ",
+  "view.3d":"3Dドット(任意)",
+  "types.legend":"関係の種類",
+  "legend.aria":"2D・3Dビューで使う線のスタイル",
+  "type.declared":"宣言",
+  "type.observed":"観測",
+  "type.allowed":"委任を許可",
+  "type.history":"委任履歴",
+  "dir.declared":"チームがこのハブのアセットを利用すると宣言しています",
+  "dir.observed":"チームによるこのハブのアセットの利用が観測されました",
+  "dir.allowed":"チームはこのハブに委任できます(ルーティングルールから算出)",
+  "dir.history":"チームはこのハブに作業を依頼したことがあります",
+  "sv.namePh":"例: 要確認",
+  "browse.hubs":"ドメインハブ",
+  "back.results":"結果に戻る",
+  "details":"詳細",
+  "people.title":"人物",
+  "people.desc":"表示名と役割のみ表示します。人物を選ぶと、アクセスできるチームとハブ、およびその理由を確認できます。",
+  "people.search":"人物を検索",
+  "people.ph":"名前または役割",
+  "n.people_one":"{n}人を表示",
+  "n.people_other":"{n}人を表示",
+  "people.none":"検索に一致する人物はいません。",
+  "people.pick":"人物を選ぶとアクセス権を確認できます。",
+  "attach.title":"セッションのアタッチ",
+  "attach.desc":"アタッチすると、権限のあるスポークの作業をハブのチェックアウト上で実行できます。チームの作成や削除とは別の操作です。デタッチしてもチームは削除されず、セッションがアタッチされているチームは完全に削除できません。",
+  "attach.team":"チーム",
+  "attach.hub":"ハブのチェックアウト",
+  "attach.go":"アタッチを依頼",
+  "attach.reason":"アタッチにはスポークPMのバインドが必要です。管理者ロールだけでは満たされないため、このコントロールはここでは読み取り専用です。",
+  "attach.result":"デモ専用: リクエストは送信されていません。実際のアタッチでは、別途レビュー済みのゲートウェイ契約を、監査と冪等性を備えた形で呼び出します。",
+  "fresh.stale":"期限切れ",
+  "fresh.missing":"根拠なし",
+  "redacted":"非表示 · 許可リストにありません",
+  "hubst.Available":"利用可能",
+  "hubst.Degraded":"低下",
+  "hubst.unknown":"状態不明 · リース期限切れ",
+  "list.noTeams":"このフィルターに一致するチームはありません。",
+  "list.noRel":"一致する関係なし",
+  "hub.teams_one":"依頼権限のあるチームを{n}件表示",
+  "hub.teams_other":"依頼権限のあるチームを{n}件表示",
+  "map2d.aria":"2D関係マップ(スクロール可能)。リスト表示にも同じ内容があります。",
+  "map2d.svg":"チームとハブ",
+  "node.hub":"ハブ {name}",
+  "node.team":"チーム {name}",
+  "map2d.hint":"線のスタイルは上の凡例を参照してください。オレンジ色の線は、根拠が古い、欠落している、または競合しています。線をクリックすると根拠が開きます。キーボードの場合はノードを選び、詳細で関係を選んでください。",
+  "map3d.aria":"3Dドットビュー。矢印キーで回転し、NとPで次または前のノードを選択します。リスト表示にも同じ内容があります。",
+  "rot.stop":"回転を停止",
+  "rot.start":"自動で回転",
+  "rot.off":"回転オフ(視覚効果の低減)",
+  "map3d.hint":"ドラッグまたは矢印キーで回転し、ドットをクリック(またはN/Pキー)で選択します。ハブは内側の核に、チームは外側の殻に配置されます。線のスタイルは2Dマップと同じです。",
+  "sel.team":"{name}を選択しました",
+  "sel.rel":"{name}を選択しました、{rel}",
+  "rel.label":"{type}、{team} → {hub}",
+  "ev.title":"根拠",
+  "ev.none":"記録された根拠はありません。この関係は「存在しない」ではなく「不明」として表示されます。",
+  "ev.line":" · リビジョン {rev} · 観測日 {date}({age}) ",
+  "ev.conflict":"競合: {text}",
+  "conflict.manifest":"チームのマニフェストには最小バージョンが宣言されていますが、レジストリのアセットの利用者一覧に対応する項目がないため、ソース間で競合しています。",
+  "not.requested":"まだ依頼されていません",
+  "not.approved":"まだ承認されていません",
+  "not.closed":"まだクローズされていません",
+  "tk.title":"チケット(許可リストの項目のみ)",
+  "tk.aria":"チケット {ref}",
+  "tk.ref":"参照番号",
+  "tk.project":"依頼元プロジェクト",
+  "tk.hub":"受け取るハブ",
+  "tk.lane":"レーン",
+  "tk.status":"ステータス",
+  "tk.priority":"優先度",
+  "tk.created":"作成日",
+  "tk.updated":"更新日",
+  "tk.reqBy":"依頼者",
+  "tk.apprBy":"承認者",
+  "tk.closedBy":"クローズした人",
+  "tk.hidden1":"タイトル、本文、コメント、添付ファイル",
+  "tk.hidden2":"親リンク、非公開ポインター",
+  "tk.none":"チケットはありません。",
+  "tk.note":"管理者であってもここには表示されない項目: タイトル、本文、コメント、添付ファイル、担当者のテキスト、親リンク、非公開ポインター。担当者は表示名とおおまかな時刻のみです。参照番号を知っていてもアクセス権は得られません。",
+  "lane.standard":"標準",
+  "lane.review":"レビュー",
+  "lane.urgent":"緊急",
+  "ts.closed":"クローズ",
+  "ts.progress":"進行中",
+  "ts.waiting":"待機中",
+  "prio.normal":"通常",
+  "prio.high":"高",
+  "rd.direction":"方向",
+  "rd.asset":"アセットまたはレーン",
+  "rd.fresh":"鮮度",
+  "rd.na":"該当なし",
+  "rd.allowedNote":"適格性は、ルーティングルールと認可されたプロジェクトIDから算出されます。共通の機能名やハブへの集中度からは推測しません。申請は既存の委任ツールで行われ、この画面では申請も承認も行いません。",
+  "asset.min":"{name}、最小 v{v}",
+  "asset.lane":"レーン: {lane}",
+  "ld.standardIntake":"標準の受付",
+  "ld.review":"レビュー",
+  "ld.reviewAuth":"レビュー(認可記録が必要)",
+  "ld.standard":"標準",
+  "rel.conflictPill":"競合",
+  "mem.title":"メンバー",
+  "mem.none":"記録されたメンバーはいません。",
+  "mem.grant":" · 付与元: {src}",
+  "mem.noteHub":"管理者はすべてのハブに対する監督アクセス権も持ちます。ハブのメンバーとしては表示されません。",
+  "mem.noteTeam":"管理者はすべてのチームに対する監督アクセス権も持ちます。チームのメンバーとしては表示されません。",
+  "role.owner":"オーナー",
+  "role.editor":"編集者",
+  "role.viewer":"閲覧者",
+  "role.hubpm":"ハブPM",
+  "role.operator":"オペレーター",
+  "role.admin":"管理者",
+  "role.member":"メンバー",
+  "role.oversight":"監督",
+  "role.canRequest":"依頼可能",
+  "gs.creator":"チームの作成者",
+  "gs.group":"グループ: {g}",
+  "gs.invite":"直接の招待",
+  "gs.role":"ロールの割り当て",
+  "runs.title":"実行",
+  "runs.owner":"現在の実行の担当者",
+  "runs.none":"なし",
+  "runs.active":"実行中および待機中の実行",
+  "runs.empty":"実行中または待機中の実行はありません。",
+  "runs.line":" · 担当者 {owner} · 開始 {when}",
+  "rs.running":"実行中",
+  "rs.queued":"待機中",
+  "dg.title":"委任のアクティビティ",
+  "dg.none":"記録された委任はありません。",
+  "dg.line":" · {team} → {hub}",
+  "dg.requested":"依頼",
+  "dg.approved":"承認",
+  "dg.closed":"クローズ",
+  "dt.empty":"チームまたはハブを選ぶと、関係、根拠、鮮度を確認できます。",
+  "dt.template":"テンプレート",
+  "dt.visibility":"公開範囲",
+  "dt.sharedTeam":"共有チーム",
+  "dt.personalTeam":"個人チーム",
+  "dt.hubsupport":"ハブのサポート",
+  "dt.hubsupportV":"登録済みのプロバイダーを下に表示します。ハブのサポートは、チームのメンバーシップやガバナンス上の所有権とは別です。",
+  "dt.providers":"サポート提供元",
+  "dt.norel":"現在のフィルターに一致する関係はありません。",
+  "dt.status":"ステータス",
+  "dt.source":"ソース",
+  "dt.hubsrc":"ハブのライフサイクル状態ファイル",
+  "dt.observed":"観測日時",
+  "dt.lease":"リースの有効期限",
+  "dt.expired":"(期限切れ)",
+  "dt.leaseNote":"リースの期限が切れているため、可用性は不明として表示しています。適格性や容量は推測しません。",
+  "dt.authorized":"依頼権限のあるプロジェクト",
+  "dt.noauth":"現在のフィルターに一致する認可済みの関係はありません。",
+  "gp.Operations":"共有運用ポリシー",
+  "gp.Engineering":"エンジニアリング標準ポリシー",
+  "gp.Hub operators":"ハブオペレーターポリシー",
+  "gp.default":"グループポリシー",
+  "ch.created":"チーム {name} を作成",
+  "ch.roleOn":"{name} の{role}ロール",
+  "ch.group":"グループ {g} のメンバー",
+  "ch.policy":"{policy}がこのグループに割り当てます",
+  "ch.on":"{name} の{role}",
+  "ch.invited":"{who}が招待",
+  "ch.ownerFallback":"チームのオーナー",
+  "ch.assigned":"ワークスペース管理者がロールを割り当て",
+  "ch.adminRole":"管理者ロール",
+  "ch.ovTeams":"監督ポリシーがすべてのチームを対象にしています",
+  "ch.ovHubs":"監督ポリシーがすべてのハブを対象にしています",
+  "ch.ovOn":"{name} の監督",
+  "ch.memberOf":"{team} のメンバー({role})",
+  "ch.delegAllowed":"チームは {hub} への委任が許可されています",
+  "ch.delegHistory":"チームには {hub} への委任履歴があります",
+  "ch.canReq":"{hub} に作業を依頼できます",
+  "lens.why":"このユーザーにアクセス権がある理由",
+  "lens.whyA":"このユーザーが {name} にアクセスできる理由",
+  "lens.access":"{name} のアクセス権",
+  "lens.explain":"このユーザーにアクセス権がある理由は何でしょうか。各チェーンは、付与元から最終的なアクセス権までを順にたどります。",
+  "lens.teams":"チーム({n})",
+  "lens.hubs":"ハブ({n})",
+  "lens.noTeams":"アクセスできるチームはありません。",
+  "lens.noHubs":"アクセスできるハブはありません。",
+  "lens.acts":"委任の操作",
+  "lens.noActs":"記録された委任の操作はありません。",
+  "act.requested":"{ref} を依頼 · {when}",
+  "act.approved":"{ref} を承認 · {when}",
+  "act.closed":"{ref} をクローズ · {when}",
+  "n.teams_one":"{n}チーム",
+  "n.teams_other":"{n}チーム",
+  "n.rels_one":"{n}件の関係",
+  "n.rels_other":"{n}件の関係",
+  "count.sum":"{teams}、{rels}を表示",
+  "chips.evidence":"根拠: {v}",
+  "chips.hidden":"非表示の種類: {label}",
+  "ek.routing":"ルーティングルールの適格性",
+  "ek.manifest":"バリアントのマニフェスト hub.consumes",
+  "ek.gateway":"ゲートウェイの利用記録",
+  "ek.deleg":"委任ストア",
+  "ek.hublife":"ハブのライフサイクル状態",
+  "leases_one":"リース{n}件が期限切れ",
+  "leases_other":"リース{n}件が期限切れ",
+ },
+ es:{
+  "lang.label":"Idioma",
+  "hdr.signedIn":"Sesión iniciada como",
+  "id.member":"Miembro",
+  "id.shared":"Miembro de equipo compartido",
+  "id.admin":"Administrador",
+  "app.appearance":"Apariencia",
+  "app.theme":"Tema",
+  "theme.system":"Sistema",
+  "theme.light":"Claro",
+  "theme.dark":"Oscuro",
+  "app.font":"Fuente",
+  "font.default":"Predeterminada",
+  "font.system":"Sans del sistema",
+  "font.modern":"Sans moderna",
+  "font.readable":"Sans legible",
+  "app.size":"Tamaño del texto",
+  "app.reset":"Restablecer fuente y tamaño del texto",
+  "nav.admin":"Consola de administración",
+  "nav.back":"Volver al espacio de trabajo",
+  "skip":"Saltar al contenido principal",
+  "badge.admin":"Modo administrador",
+  "denied.code":"403 · Acceso denegado",
+  "refresh":"Actualizar",
+  "refreshing":"Actualizando…",
+  "refreshed":"Actualizado a las {time}. Los datos sintéticos no cambiaron.",
+  "asof":"Datos al {asof} (sintéticos) · última comprobación {time} · Fuentes: ",
+  "fresh.fresh":"Reciente",
+  "fresh.aging":"Envejeciendo",
+  "sv.label":"Vistas guardadas",
+  "sv.apply":"Aplicar vista",
+  "sv.delete":"Eliminar vista",
+  "sv.name":"Nombre de la nueva vista",
+  "sv.save":"Guardar filtros actuales",
+  "sv.none":"Elige una vista guardada",
+  "sv.empty":"Aún no hay vistas guardadas",
+  "sv.needName":"Primero escribe un nombre para esta vista.",
+  "sv.saved":"Vista “{name}” guardada.",
+  "sv.chooseFirst":"Primero elige una vista guardada.",
+  "sv.applied":"Vista “{name}” aplicada.",
+  "sv.deleted":"Vista “{name}” eliminada.",
+  "density.label":"Densidad",
+  "density.comfortable":"Cómoda",
+  "density.compact":"Compacta",
+  "chips.aria":"Filtros activos",
+  "chips.remove":"Quitar filtro {label}",
+  "chips.clearAll":"Quitar todos",
+  "chips.search":"Búsqueda: “{q}”",
+  "teams":"Equipos",
+  "team.shared":"Compartido",
+  "team.personal":"Personal",
+  "team.of":"Equipo de {variant}",
+  "variant.Operations":"Operaciones",
+  "variant.Research":"Investigación",
+  "variant.Design":"Diseño",
+  "variant.Engineering":"Ingeniería",
+  "title":"Atlas · Co-workspace",
+  "revoke":"Revocar administrador (demo)",
+  "denied.title":"No tienes acceso a Atlas",
+  "denied.body":"Atlas solo está disponible para administradores. Has iniciado sesión como {who}. En esta página no se muestra ningún dato.",
+  "denied.revoked":"Se revocó el acceso de administrador. Se quitó tu rol de administrador, se cerraron las vistas abiertas de Atlas y se borró la selección.",
+  "at.context":"Vista previa de topología sintética",
+  "at.intro":"Equipos (spokes) y los hubs de dominio que les dan soporte. Vista de solo lectura para administradores: cada relación incluye su evidencia y su actualidad, y los campos de los tickets solo aparecen si están en la lista de permitidos, incluso para administradores. Las personas aparecen solo con su nombre visible y su rol.",
+  "tb.aria":"Controles de Atlas",
+  "ef.label":"Actualidad de la evidencia",
+  "ef.any":"Cualquiera",
+  "ef.fresh":"Solo recientes",
+  "ef.attention":"Requiere atención (obsoleta, ausente o en conflicto)",
+  "ef.attentionShort":"Requiere atención",
+  "search.label":"Buscar",
+  "search.ph":"Equipo, hub o recurso",
+  "start.legend":"Empezar desde",
+  "mode.spoke":"Equipos (vista spoke)",
+  "mode.hub":"Dominios (vista hub)",
+  "display.legend":"Visualización",
+  "view.list":"Lista",
+  "view.2d":"Mapa 2D",
+  "view.3d":"Puntos 3D (opcional)",
+  "types.legend":"Tipos de relación",
+  "legend.aria":"Estilos de línea usados en las vistas 2D y 3D",
+  "type.declared":"Declarada",
+  "type.observed":"Observada",
+  "type.allowed":"Delegación permitida",
+  "type.history":"Historial de delegación",
+  "dir.declared":"El equipo declara que consume este recurso del hub",
+  "dir.observed":"Se observó que el equipo usa este recurso del hub",
+  "dir.allowed":"El equipo puede delegar en este hub (calculado a partir de las reglas de enrutamiento)",
+  "dir.history":"El equipo ha solicitado trabajo a este hub",
+  "sv.namePh":"Por ejemplo, Requiere atención",
+  "browse.hubs":"Hubs de dominio",
+  "back.results":"Volver a los resultados",
+  "details":"Detalles",
+  "people.title":"Personas",
+  "people.desc":"Solo nombres visibles y roles. Selecciona una persona para ver a qué equipos y hubs puede acceder y por qué.",
+  "people.search":"Buscar personas",
+  "people.ph":"Nombre o rol",
+  "n.people_one":"{n} persona mostrada",
+  "n.people_other":"{n} personas mostradas",
+  "people.none":"Ninguna persona coincide con la búsqueda.",
+  "people.pick":"Selecciona una persona para ver su acceso.",
+  "attach.title":"Adjuntar sesión",
+  "attach.desc":"Adjuntar permite ejecutar trabajo autorizado de un spoke en un checkout del hub. Es independiente de crear o eliminar un equipo: separar nunca elimina el equipo, y un equipo con una sesión adjunta no se puede eliminar por completo.",
+  "attach.team":"Equipo",
+  "attach.hub":"Checkout del hub",
+  "attach.go":"Solicitar adjuntar",
+  "attach.reason":"Adjuntar requiere un vínculo de PM del spoke. El rol de administrador no lo implica, así que este control es de solo lectura aquí.",
+  "attach.result":"Solo demostración: no se envió ninguna solicitud. Un adjuntado real llamaría al contrato de gateway revisado por separado, con auditoría e idempotencia.",
+  "fresh.stale":"Obsoleta",
+  "fresh.missing":"Sin evidencia",
+  "redacted":"Oculto · no está en la lista de permitidos",
+  "hubst.Available":"Disponible",
+  "hubst.Degraded":"Degradado",
+  "hubst.unknown":"Estado desconocido · concesión vencida",
+  "list.noTeams":"Ningún equipo coincide con estos filtros.",
+  "list.noRel":"sin relaciones coincidentes",
+  "hub.teams_one":"{n} equipo solicitante autorizado mostrado",
+  "hub.teams_other":"{n} equipos solicitantes autorizados mostrados",
+  "map2d.aria":"Mapa 2D de relaciones, desplazable. La vista de lista tiene el mismo contenido.",
+  "map2d.svg":"Equipos y hubs",
+  "node.hub":"Hub {name}",
+  "node.team":"Equipo {name}",
+  "map2d.hint":"Estilos de línea: consulta la leyenda de arriba. Las líneas naranjas tienen evidencia obsoleta, ausente o en conflicto. Haz clic en una línea para abrir su evidencia; con teclado, selecciona nodos y elige una relación en los detalles.",
+  "map3d.aria":"Vista de puntos 3D. Las flechas giran la vista. N y P seleccionan el nodo siguiente o anterior. La vista de lista tiene el mismo contenido.",
+  "rot.stop":"Detener rotación",
+  "rot.start":"Girar automáticamente",
+  "rot.off":"Rotación desactivada (movimiento reducido)",
+  "map3d.hint":"Arrastra o usa las flechas para girar; haz clic en un punto (o pulsa N / P) para seleccionar. Los hubs están en el núcleo interior y los equipos en la capa exterior. Mismos estilos de línea que el mapa 2D.",
+  "sel.team":"Seleccionado: {name}",
+  "sel.rel":"Seleccionado: {name}, {rel}",
+  "rel.label":"{type}, de {team} a {hub}",
+  "ev.title":"Evidencia",
+  "ev.none":"No hay evidencia registrada. La relación se muestra como desconocida, no como inexistente.",
+  "ev.line":" · revisión {rev} · observada el {date} ({age}) ",
+  "ev.conflict":"Conflicto: {text}",
+  "conflict.manifest":"El manifiesto del equipo declara un mínimo. La lista de consumidores del recurso en el registro no tiene una entrada que coincida, por lo que las fuentes entran en conflicto.",
+  "not.requested":"Aún no solicitado",
+  "not.approved":"Aún no aprobado",
+  "not.closed":"Aún no cerrado",
+  "tk.title":"Tickets (solo campos permitidos)",
+  "tk.aria":"Ticket {ref}",
+  "tk.ref":"Referencia",
+  "tk.project":"Proyecto solicitante",
+  "tk.hub":"Hub receptor",
+  "tk.lane":"Carril",
+  "tk.status":"Estado",
+  "tk.priority":"Prioridad",
+  "tk.created":"Creado",
+  "tk.updated":"Actualizado",
+  "tk.reqBy":"Solicitado por",
+  "tk.apprBy":"Aprobado por",
+  "tk.closedBy":"Cerrado por",
+  "tk.hidden1":"Título, cuerpo, comentarios, archivos adjuntos",
+  "tk.hidden2":"Enlaces superiores, punteros privados",
+  "tk.none":"No hay tickets.",
+  "tk.note":"Nunca se muestran aquí, ni siquiera a administradores: título, cuerpo, comentarios, archivos adjuntos, texto de los actores, enlaces superiores ni punteros privados. Los actores aparecen con su nombre visible y horas aproximadas. Conocer una referencia no concede acceso.",
+  "lane.standard":"estándar",
+  "lane.review":"revisión",
+  "lane.urgent":"urgente",
+  "ts.closed":"Cerrado",
+  "ts.progress":"En curso",
+  "ts.waiting":"En espera",
+  "prio.normal":"Normal",
+  "prio.high":"Alta",
+  "rd.direction":"Dirección",
+  "rd.asset":"Recurso o carril",
+  "rd.fresh":"Actualidad",
+  "rd.na":"No aplica",
+  "rd.allowedNote":"La elegibilidad se calcula a partir de las reglas de enrutamiento y la identidad autorizada del proyecto. No se deduce de nombres de capacidades compartidas ni de la afluencia al hub. El registro se hace en la herramienta de delegación existente; esta vista no registra ni aprueba.",
+  "asset.min":"{name}, mínimo v{v}",
+  "asset.lane":"Carril: {lane}",
+  "ld.standardIntake":"recepción estándar",
+  "ld.review":"revisión",
+  "ld.reviewAuth":"revisión (se requiere registro de autorización)",
+  "ld.standard":"estándar",
+  "rel.conflictPill":"Conflicto",
+  "mem.title":"Miembros",
+  "mem.none":"No hay miembros registrados.",
+  "mem.grant":" · Origen del permiso: {src}",
+  "mem.noteHub":"Los administradores también tienen acceso de supervisión a todos los hubs. No aparecen como miembros del hub.",
+  "mem.noteTeam":"Los administradores también tienen acceso de supervisión a todos los equipos. No aparecen como miembros del equipo.",
+  "role.owner":"Propietario",
+  "role.editor":"Editor",
+  "role.viewer":"Lector",
+  "role.hubpm":"PM del hub",
+  "role.operator":"Operador",
+  "role.admin":"Administrador",
+  "role.member":"Miembro",
+  "role.oversight":"Supervisión",
+  "role.canRequest":"Puede solicitar",
+  "gs.creator":"Creador del equipo",
+  "gs.group":"Grupo: {g}",
+  "gs.invite":"Invitación directa",
+  "gs.role":"Asignación de rol",
+  "runs.title":"Ejecuciones",
+  "runs.owner":"Responsable de la ejecución actual",
+  "runs.none":"Ninguno",
+  "runs.active":"Ejecuciones activas y en cola",
+  "runs.empty":"No hay ejecuciones activas ni en cola.",
+  "runs.line":" · responsable {owner} · iniciada {when}",
+  "rs.running":"En ejecución",
+  "rs.queued":"En cola",
+  "dg.title":"Actividad de delegación",
+  "dg.none":"No hay delegaciones registradas.",
+  "dg.line":" · de {team} a {hub}",
+  "dg.requested":"Solicitado",
+  "dg.approved":"Aprobado",
+  "dg.closed":"Cerrado",
+  "dt.empty":"Selecciona un equipo o un hub para ver sus relaciones, evidencia y actualidad.",
+  "dt.template":"Plantilla",
+  "dt.visibility":"Visibilidad",
+  "dt.sharedTeam":"Equipo compartido",
+  "dt.personalTeam":"Equipo personal",
+  "dt.hubsupport":"Soporte del hub",
+  "dt.hubsupportV":"Proveedores registrados abajo; el soporte del hub es independiente de la pertenencia al equipo y de la propiedad de gobernanza.",
+  "dt.providers":"Proveedores de soporte",
+  "dt.norel":"Ninguna relación coincide con los filtros actuales.",
+  "dt.status":"Estado",
+  "dt.source":"Origen",
+  "dt.hubsrc":"Archivo de estado del ciclo de vida del hub",
+  "dt.observed":"Observado",
+  "dt.lease":"La concesión vence",
+  "dt.expired":"(vencida)",
+  "dt.leaseNote":"La concesión ha vencido, por lo que la disponibilidad se muestra como desconocida. No se deducen ni la elegibilidad ni la capacidad.",
+  "dt.authorized":"Proyectos solicitantes autorizados",
+  "dt.noauth":"Ninguna relación autorizada coincide con los filtros actuales.",
+  "gp.Operations":"Política de operaciones compartidas",
+  "gp.Engineering":"Política estándar de ingeniería",
+  "gp.Hub operators":"Política de operadores del hub",
+  "gp.default":"Política de grupo",
+  "ch.created":"Creó el equipo {name}",
+  "ch.roleOn":"Rol de {role} en {name}",
+  "ch.group":"Miembro del grupo {g}",
+  "ch.policy":"{policy} asigna el grupo",
+  "ch.on":"{role} en {name}",
+  "ch.invited":"Invitado por {who}",
+  "ch.ownerFallback":"un propietario del equipo",
+  "ch.assigned":"Rol asignado por un administrador del espacio de trabajo",
+  "ch.adminRole":"Rol de administrador",
+  "ch.ovTeams":"La política de supervisión abarca todos los equipos",
+  "ch.ovHubs":"La política de supervisión abarca todos los hubs",
+  "ch.ovOn":"Supervisión de {name}",
+  "ch.memberOf":"Miembro de {team} ({role})",
+  "ch.delegAllowed":"El equipo tiene delegación permitida a {hub}",
+  "ch.delegHistory":"El equipo tiene historial de delegación a {hub}",
+  "ch.canReq":"Puede solicitar trabajo en {hub}",
+  "lens.why":"Por qué este usuario tiene acceso",
+  "lens.whyA":"Por qué este usuario tiene acceso a {name}",
+  "lens.access":"Acceso de {name}",
+  "lens.explain":"¿Por qué tiene acceso este usuario? Cada cadena va desde el origen del permiso hasta el acceso que obtiene.",
+  "lens.teams":"Equipos ({n})",
+  "lens.hubs":"Hubs ({n})",
+  "lens.noTeams":"Sin acceso a equipos.",
+  "lens.noHubs":"Sin acceso a hubs.",
+  "lens.acts":"Acciones de delegación",
+  "lens.noActs":"No hay acciones de delegación registradas.",
+  "act.requested":"Solicitó {ref} · {when}",
+  "act.approved":"Aprobó {ref} · {when}",
+  "act.closed":"Cerró {ref} · {when}",
+  "n.teams_one":"{n} equipo",
+  "n.teams_other":"{n} equipos",
+  "n.rels_one":"{n} relación",
+  "n.rels_other":"{n} relaciones",
+  "count.sum":"{teams}, {rels} mostradas",
+  "chips.evidence":"Evidencia: {v}",
+  "chips.hidden":"Tipo oculto: {label}",
+  "ek.routing":"Elegibilidad según reglas de enrutamiento",
+  "ek.manifest":"Manifiesto de variante hub.consumes",
+  "ek.gateway":"Registro de uso del gateway",
+  "ek.deleg":"Almacén de delegaciones",
+  "ek.hublife":"Estado del ciclo de vida del hub",
+  "leases_one":"{n} concesión vencida",
+  "leases_other":"{n} concesiones vencidas",
+ },
+};
+/* ---- i18n core (identical in all three demo pages) ---- */
+const LANGS=['en','ko','ja','es'],LANGKEY='co-workspace-demo-lang',NATIVE_NAMES={en:'English',ko:'한국어',ja:'日本語',es:'Español'};
+function detectLang(){
+ try{const v=localStorage.getItem(LANGKEY);if(LANGS.includes(v))return v;}catch{}
+ const list=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en'];
+ for(const l of list){const p=String(l).trim().toLowerCase().split(/[-_;]/)[0];if(LANGS.includes(p))return p;}
+ return 'en';
+}
+let lang=detectLang();
+function tx(key,p){
+ let s=I18N[lang]&&I18N[lang][key];
+ if(typeof s!=='string'||!s)s=I18N.en[key];
+ if(typeof s!=='string')return '';
+ return p?s.replace(/\{(\w+)\}/g,(m,k)=>{const v=p[k];return v==null?'':String(typeof v==='function'?v():v);}):s;
+}
+function txIn(l,key,p){const keep=lang;lang=l;try{return tx(key,p);}finally{lang=keep;}}
+function tn(base,n,p){
+ const cat=new Intl.PluralRules(lang).select(n);
+ for(const k of [base+'_'+cat,base+'_other'])if((I18N[lang]&&I18N[lang][k])||I18N.en[k])return tx(k,{...p,n:fmtNum(n)});
+ return '';
+}
+const fmtNum=(n,o)=>new Intl.NumberFormat(lang,o).format(n);
+const fmtDate=iso=>{
+ const s=String(iso),m=/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d))?/.exec(s);if(!m)return s;
+ const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)));
+ return new Intl.DateTimeFormat(lang,m[4]?{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}:{dateStyle:'medium',timeZone:'UTC'}).format(d)+(m[4]?' UTC':'');
+};
+const fmtClock=d=>new Intl.DateTimeFormat(lang,{timeStyle:'medium'}).format(d);
+const fmtRel=(n,unit)=>new Intl.RelativeTimeFormat(lang,{numeric:'auto'}).format(n,unit);
+const fmtUnit=(unit,n,digits)=>new Intl.NumberFormat(lang,{style:'unit',unit,unitDisplay:'short',minimumFractionDigits:digits||0,maximumFractionDigits:digits||0}).format(n);
+function rich(el,key,nodes){
+ const parts=tx(key).split(/(\{\w+\})/);el.replaceChildren();
+ for(const part of parts){const m=/^\{(\w+)\}$/.exec(part);if(m&&nodes[m[1]])el.append(nodes[m[1]]);else if(part)el.append(document.createTextNode(part));}
+}
+const msgs=new Map();
+function setMsg(id,key,params){msgs.set(id,{key,params});const e=document.getElementById(id);if(e)e.textContent=tx(key,params);}
+function clearMsg(id){msgs.delete(id);const e=document.getElementById(id);if(e)e.textContent='';}
+function applyStatic(){
+ for(const e of document.querySelectorAll('[data-i18n]'))e.textContent=tx(e.dataset.i18n);
+ for(const e of document.querySelectorAll('[data-i18n-attr]'))for(const pair of e.dataset.i18nAttr.split(';')){const i=pair.indexOf(':');e.setAttribute(pair.slice(0,i),tx(pair.slice(i+1)));}
+ for(const [id,m] of msgs){const e=document.getElementById(id);if(e)e.textContent=tx(m.key,m.params);}
+}
+function langDom(){
+ document.documentElement.lang=lang;document.title=tx('title');
+ const sel=document.getElementById('lang');if(sel)sel.value=lang;
+}
+const FOCUSABLE='button,a[href],input,select,textarea,summary,[tabindex],[role=option]';
+function keepFocus(fn){
+ const a=document.activeElement,id=a&&a.id,box=a&&a!==document.body?(a.id?null:a.closest('[id]')):null;
+ const idx=box?[...box.querySelectorAll(FOCUSABLE)].indexOf(a):-1,boxId=box&&box.id;
+ const rm=a&&a.dataset&&a.dataset.removeId;
+ fn();
+ if(a&&a.isConnected)return;
+ let target=null;
+ if(id)target=document.getElementById(id);
+ else if(rm)target=document.querySelector('[data-remove-id="'+rm+'"]');
+ else if(boxId&&idx>=0)target=[...document.getElementById(boxId).querySelectorAll(FOCUSABLE)][idx];
+ if(target)target.focus();
+}
+function changeLang(l,persist){
+ if(!LANGS.includes(l))l='en';
+ lang=l;
+ if(persist){try{localStorage.setItem(LANGKEY,l);}catch{}}
+ keepFocus(()=>{langDom();applyStatic();if(typeof relocalize==='function')relocalize();});
+}
+addEventListener('storage',e=>{if(e.key===LANGKEY||e.key===null){const next=detectLang();if(next!==lang)changeLang(next,false);}});
+document.getElementById('lang').addEventListener('change',e=>changeLang(e.target.value,true));
+function i18nCheck(){
+ const keys=l=>Object.keys(I18N[l]),en=new Set(keys('en')),out={ok:true,missing:{},extra:{},empty:[],params:[],dom:[]};
+ const ph=s=>[...String(s).matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort().join(',');
+ for(const l of LANGS){
+  if(l==='en')continue;const have=new Set(keys(l));
+  out.missing[l]=[...en].filter(k=>!have.has(k));out.extra[l]=[...have].filter(k=>!en.has(k));
+  for(const k of keys(l))if(en.has(k)&&ph(I18N[l][k])!==ph(I18N.en[k]))out.params.push(l+':'+k);
+ }
+ for(const l of LANGS)for(const k of keys(l))if(typeof I18N[l][k]!=='string'||!I18N[l][k].trim())out.empty.push(l+':'+k);
+ for(const e of document.querySelectorAll('[data-i18n]'))if(!en.has(e.dataset.i18n))out.dom.push(e.dataset.i18n);
+ for(const e of document.querySelectorAll('[data-i18n-attr]'))for(const p of e.dataset.i18nAttr.split(';')){const k=p.slice(p.indexOf(':')+1);if(!en.has(k))out.dom.push(k);}
+ out.counts=Object.fromEntries(LANGS.map(l=>[l,keys(l).length]));
+ out.ok=!out.empty.length&&!out.params.length&&!out.dom.length&&LANGS.every(l=>l==='en'||(!out.missing[l].length&&!out.extra[l].length));
+ return out;
+}
+window.__i18nCheck=i18nCheck;
+function showI18nCheck(){
+ if(!/[?&]i18ncheck(?:=|&|$)/.test(location.search))return;
+ const r=i18nCheck(),pre=document.createElement('pre');pre.id='i18n-check';pre.dataset.ok=String(r.ok);
+ pre.textContent='i18n check: '+(r.ok?'OK':'FAIL')+'\n'+JSON.stringify(r,null,1);document.body.append(pre);
+}
+langDom();applyStatic();
+/* ---- end i18n core ---- */
+
+const $=id=>document.getElementById(id);
+const NOW=Date.UTC(2026,11,19,9,0);
+const E=(kind,rev,date)=>({kind,rev,date});
+const TYPES={declared:{dash:''},observed:{dash:'2 4'},allowed:{dash:'8 5'},history:{dash:'12 4 2 4'}};
+const typeLabel=k=>tx('type.'+k),typeDir=k=>tx('dir.'+k),variantText=v=>tx('variant.'+v)||v;
+const ROLEKEY={Owner:'owner',Editor:'editor',Viewer:'viewer','Hub PM':'hubpm',Operator:'operator',Admin:'admin',Member:'member',Oversight:'oversight','Can request':'canRequest'};
+const roleText=r=>ROLEKEY[r]?tx('role.'+ROLEKEY[r]):r;
+const EVKEY={'Routing rules eligibility':'ek.routing','Variant manifest hub.consumes':'ek.manifest','Gateway usage record':'ek.gateway','Delegation store':'ek.deleg'};
+const evKind=k=>EVKEY[k]?tx(EVKEY[k]):k;
+const TSKEY={Closed:'ts.closed','In progress':'ts.progress',Waiting:'ts.waiting'};
+const grantText=s=>s==='Team creator'?tx('gs.creator'):s==='Direct invite'?tx('gs.invite'):s==='Role assignment'?tx('gs.role'):s.startsWith('Group: ')?tx('gs.group',{g:s.slice(7)}):s;
+const LANEDESC={'standard intake':'ld.standardIntake',review:'ld.review','review (authorization record required)':'ld.reviewAuth',standard:'ld.standard'};
+function assetText(a){let m=/^(.+), minimum v(\d+)$/.exec(a);if(m)return tx('asset.min',{name:m[1],v:m[2]});m=/^Lane: (.+)$/.exec(a);if(m)return tx('asset.lane',{lane:LANEDESC[m[1]]?tx(LANEDESC[m[1]]):m[1]});return a;}
+function ageText(a){const m=/(\d+) (min|hour)/.exec(a);return m?fmtRel(-m[1],m[2]==='min'?'minute':'hour'):a;}
+const hubs=[
+ {id:'co-develop',status:'Available',obs:'2026-12-19 08:10',lease:'2026-12-19 14:10'},
+ {id:'co-design',status:'Available',obs:'2026-12-19 07:40',lease:'2026-12-19 12:00'},
+ {id:'co-security',status:'Degraded',obs:'2026-12-19 06:55',lease:'2026-12-19 13:00'},
+ {id:'co-work',status:'Available',obs:'2026-12-17 22:05',lease:'2026-12-18 06:00'}
+];
+const teams=[
+ {id:'ops',name:'Service operations',variant:'Operations',shared:true,attach:true},
+ {id:'research',name:'Research studio',variant:'Research',shared:false,attach:true},
+ {id:'billing',name:'Billing platform',variant:'Engineering',shared:true,attach:false},
+ {id:'mobile',name:'Mobile app',variant:'Engineering',shared:true,attach:true},
+ {id:'brand',name:'Brand site',variant:'Design',shared:false,attach:false},
+ {id:'portal',name:'Partner portal',variant:'Engineering',shared:true,attach:false},
+ {id:'pipeline',name:'Data pipeline',variant:'Engineering',shared:false,attach:false}
+];
+const T=(ref,lane,status,priority,created,updated,actions)=>({ref,lane,status,priority,created,updated,actions});
+const rule=E('Routing rules eligibility','rt-33','2026-12-19'), mf=E('Variant manifest hub.consumes','m-12','2026-12-17');
+const rels=[
+ ['ops','co-work','declared','intake-triage, minimum v1',[mf]],
+ ['ops','co-work','observed','intake-triage',[E('Gateway usage record','obs-0891','2026-12-18')]],
+ ['ops','co-work','allowed','Lane: standard intake',[rule]],
+ ['ops','co-work','history','',[E('Delegation store','ds-204','2026-12-15')],null,[T('T-4F2A','standard','Closed','Normal','2026-12-02','2026-12-09',['view-status']),T('T-91C7','standard','In progress','High','2026-12-14','2026-12-18',['track','request-approval'])]],
+ ['ops','co-design','declared','accessibility-audit, minimum v2',[mf],'The team manifest declares a minimum. The registry asset consumers list has no matching entry, so the sources conflict.'],
+ ['research','co-design','declared','accessibility-audit, minimum v2',[mf]],
+ ['research','co-design','observed','accessibility-audit',[E('Gateway usage record','obs-0702','2026-11-20')]],
+ ['research','co-design','allowed','Lane: review',[rule]],
+ ['research','co-security','allowed','Lane: review (authorization record required)',[rule]],
+ ['research','co-security','history','',[E('Delegation store','ds-188','2026-12-01')],null,[T('T-2B80','review','Waiting','Normal','2026-11-29','2026-12-01',['view-status'])]],
+ ['billing','co-develop','declared','ci-pipeline, minimum v3',[E('Variant manifest hub.consumes','m-31','2026-12-18')]],
+ ['billing','co-develop','observed','ci-pipeline',[E('Gateway usage record','obs-0903','2026-12-19')]],
+ ['billing','co-develop','history','',[E('Delegation store','ds-210','2026-12-18')],null,[T('T-7D13','standard','Closed','Normal','2026-11-10','2026-11-18',['view-status']),T('T-3E5C','urgent','Closed','High','2026-11-22','2026-11-23',['view-status']),T('T-A046','standard','In progress','Normal','2026-12-16','2026-12-18',['track'])]],
+ ['billing','co-security','allowed','Lane: review (authorization record required)',[rule]],
+ ['mobile','co-design','declared','design-tokens, minimum v1',[E('Variant manifest hub.consumes','m-40','2026-12-10')]],
+ ['mobile','co-develop','declared','ci-pipeline, minimum v2',[E('Variant manifest hub.consumes','m-40','2026-12-10')]],
+ ['mobile','co-develop','observed','ci-pipeline',[E('Gateway usage record','obs-0880','2026-12-12')]],
+ ['mobile','co-design','history','',[E('Delegation store','ds-199','2026-12-08')],null,[T('T-58E1','standard','Closed','Normal','2026-12-03','2026-12-08',['view-status'])]],
+ ['mobile','co-security','history','',[E('Delegation store','ds-203','2026-12-12')],null,[T('T-C219','review','Waiting','High','2026-12-11','2026-12-12',['view-status'])]],
+ ['brand','co-design','declared','design-tokens, minimum v1',[E('Variant manifest hub.consumes','m-52','2026-12-16')]],
+ ['brand','co-design','observed','design-tokens',[E('Gateway usage record','obs-0899','2026-12-18')]],
+ ['brand','co-design','allowed','Lane: standard',[rule]],
+ ['brand','co-design','history','',[E('Delegation store','ds-207','2026-12-17')],null,[T('T-0F6A','standard','Closed','Normal','2026-12-01','2026-12-05',['view-status']),T('T-E7B4','standard','In progress','Normal','2026-12-15','2026-12-17',['track'])]],
+ ['portal','co-security','declared','threat-review, minimum v1',[E('Variant manifest hub.consumes','m-60','2026-11-02')]],
+ ['portal','co-security','allowed','Lane: review (authorization record required)',[rule]],
+ ['pipeline','co-develop','declared','ci-pipeline, minimum v3',[E('Variant manifest hub.consumes','m-71','2026-12-15')]],
+ ['pipeline','co-develop','observed','ci-pipeline',[E('Gateway usage record','obs-0850','2026-12-09')]],
+ ['pipeline','co-work','declared','intake-triage, minimum v1',[]]
+].map((r,i)=>({id:'r'+i,team:r[0],hub:r[1],type:r[2],asset:r[3],evidence:r[4],conflict:r[5]||'',tickets:r[6]||[]}));
+const users=[
+ {id:'u1',name:'Avery Quinn',role:'Admin'},{id:'u2',name:'Blake Moreno',role:'Member'},{id:'u3',name:'Casey Ito',role:'Member'},
+ {id:'u4',name:'Devon Okafor',role:'Member'},{id:'u5',name:'Emery Lund',role:'Member'},{id:'u6',name:'Finley Raza',role:'Member'},
+ {id:'u7',name:'Gray Novak',role:'Member'},{id:'u8',name:'Harper Sol',role:'Member'},{id:'u9',name:'Indigo Vance',role:'Member'},{id:'u10',name:'Jules Mercer',role:'Member'}
+];
+const M=(team,user,role,source)=>({team,user,role,source});
+const teamMembers=[
+ M('ops','u2','Owner','Team creator'),M('ops','u3','Editor','Group: Operations'),M('ops','u4','Editor','Group: Operations'),M('ops','u5','Viewer','Direct invite'),
+ M('research','u6','Owner','Team creator'),M('research','u3','Viewer','Direct invite'),
+ M('billing','u7','Owner','Team creator'),M('billing','u8','Editor','Group: Engineering'),M('billing','u9','Editor','Group: Engineering'),M('billing','u2','Viewer','Direct invite'),
+ M('mobile','u8','Owner','Team creator'),M('mobile','u9','Editor','Group: Engineering'),M('mobile','u10','Editor','Direct invite'),
+ M('brand','u10','Owner','Team creator'),M('brand','u5','Editor','Direct invite'),
+ M('portal','u7','Owner','Team creator'),M('portal','u9','Viewer','Group: Engineering'),M('portal','u4','Viewer','Direct invite'),
+ M('pipeline','u9','Owner','Team creator'),M('pipeline','u8','Viewer','Group: Engineering')
+];
+const H=(hub,user,role,source)=>({hub,user,role,source});
+const hubMembers=[
+ H('co-develop','u7','Hub PM','Role assignment'),H('co-develop','u8','Operator','Group: Hub operators'),
+ H('co-design','u10','Hub PM','Role assignment'),H('co-design','u5','Operator','Group: Hub operators'),
+ H('co-security','u4','Hub PM','Role assignment'),
+ H('co-work','u2','Hub PM','Role assignment'),H('co-work','u3','Operator','Group: Hub operators')
+];
+const RUN=(ref,owner,state,age)=>({ref,owner,state,age});
+const teamRuns={ops:[RUN('run-31','u3','Running','about 12 min'),RUN('run-32','u4','Queued','about 2 min')],research:[RUN('run-28','u6','Running','about 40 min')],billing:[],mobile:[RUN('run-35','u10','Queued','about 5 min')],brand:[],portal:[],pipeline:[]};
+const hubRuns={'co-develop':[RUN('att-07','u8','Running','about 1 hour')],'co-design':[],'co-security':[RUN('att-08','u4','Queued','about 8 min')],'co-work':[]};
+const A=(req,reqD,appr,apprD,closed,closedD)=>({req:[req,reqD],appr:appr?[appr,apprD]:null,closed:closed?[closed,closedD]:null});
+const actors={
+ 'T-4F2A':A('u3','2026-12-02','u2','2026-12-04','u2','2026-12-09'),'T-91C7':A('u4','2026-12-14','u2','2026-12-16'),
+ 'T-2B80':A('u6','2026-11-29'),'T-7D13':A('u8','2026-11-10','u7','2026-11-12','u7','2026-11-18'),
+ 'T-3E5C':A('u9','2026-11-22','u7','2026-11-22','u7','2026-11-23'),'T-A046':A('u8','2026-12-16','u7','2026-12-17'),
+ 'T-58E1':A('u8','2026-12-03','u10','2026-12-04','u10','2026-12-08'),'T-C219':A('u9','2026-12-11'),
+ 'T-0F6A':A('u10','2026-12-01','u10','2026-12-02','u10','2026-12-05'),'T-E7B4':A('u5','2026-12-15','u10','2026-12-16')
+};
+const rank={fresh:0,aging:1,stale:2,missing:3};
+const freshLabel=f=>tx('fresh.'+f);
+const teamById=id=>teams.find(t=>t.id===id), hubById=id=>hubs.find(h=>h.id===id), userById=id=>users.find(u=>u.id===id);
+const uname=id=>userById(id).name;
+function coarse(date){const d=ageOf(date);return d<14?fmtRel(-d,'day'):fmtRel(-Math.round(d/7),'week');}
+function ageOf(date){return Math.round((NOW-Date.parse(date+'T00:00:00Z'))/864e5);}
+function freshOf(rel){
+ if(!rel.evidence.length)return 'missing';
+ let worst='fresh';
+ for(const ev of rel.evidence){const d=ageOf(ev.date),f=d<=3?'fresh':d<=14?'aging':'stale';if(rank[f]>rank[worst])worst=f;}
+ return worst;
+}
+const needsAttention=rel=>['stale','missing'].includes(freshOf(rel))||!!rel.conflict;
+const leaseExpired=h=>Date.parse(h.lease.replace(' ','T')+':00Z')<NOW;
+
+const S={user:null,mode:'spoke',view:'list',types:new Set(Object.keys(TYPES)),fresh:'any',search:'',sel:null,rel:null,detailOpen:false,rotate:false,yaw:.6,pitch:.35};
+function visibleRels(){
+ const q=S.search.trim().toLowerCase();
+ return rels.filter(r=>{
+  const t=teamById(r.team);
+  if(!S.types.has(r.type))return false;
+  if(S.fresh!=='any'){if(S.fresh==='fresh'&&freshOf(r)!=='fresh')return false;if(S.fresh==='attention'&&!needsAttention(r))return false;}
+  if(q&&!(t.name+' '+r.hub+' '+r.asset).toLowerCase().includes(q))return false;
+  return true;
+ });
+}
+const visibleTeams=rl=>teams.filter(t=>(S.search.trim()?t.name.toLowerCase().includes(S.search.trim().toLowerCase())||rl.some(r=>r.team===t.id):true));
+
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
+function pill(text,cls){return el('span',text,'pill'+(cls?' '+cls:''));}
+function freshPill(f){return pill(freshLabel(f),f==='fresh'?'ok':f==='aging'?'':'warn');}
+function redacted(text){return el('span',text||tx('redacted'),'redacted');}
+function row(dl,label,value){dl.append(el('dt',label));const d=el('dd');if(value instanceof Node)d.append(value);else d.textContent=value;dl.append(d);}
+const narrow=()=>matchMedia('(max-width:900px)').matches;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+
+/* theme + typography (same keys as the other demos) */
+function applyTheme(v){if(v==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;$('theme').value=v;}
+let pref='system';try{pref=localStorage.getItem('co-workspace-demo-theme')||'system';}catch{}
+applyTheme(['light','dark'].includes(pref)?pref:'system');
+$('theme').onchange=()=>{applyTheme($('theme').value);try{localStorage.setItem('co-workspace-demo-theme',$('theme').value);}catch{}draw3d();};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw3d());
+const appearanceFonts=['default','system','modern','readable'],appearanceSizes=['1','1.13','1.27','1.4'];
+function setTypography(font,size,persist=false){
+ const choice=appearanceFonts.includes(font)?font:'default',scale=appearanceSizes.includes(size)?size:'1';
+ document.documentElement.dataset.font=choice;document.documentElement.style.setProperty('--text-scale',scale);
+ $('appearance-font').value=choice;$('appearance-size').value=scale;
+ if(persist){try{localStorage.setItem('co-workspace-demo-font',choice);localStorage.setItem('co-workspace-demo-text-scale',scale);}catch{}}
+}
+let sf,ss;try{sf=localStorage.getItem('co-workspace-demo-font');ss=localStorage.getItem('co-workspace-demo-text-scale');}catch{}
+setTypography(sf,ss);
+for(const id of ['appearance-font','appearance-size'])$(id).addEventListener('change',()=>setTypography($('appearance-font').value,$('appearance-size').value,true));
+$('appearance-reset').onclick=()=>setTypography('default','1',true);
+$('appearance').addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopPropagation();$('appearance').open=false;$('appearance-toggle').focus();});
+
+/* static controls */
+for(const [k,t] of Object.entries(TYPES)){
+ const b=el('button',typeLabel(k));b.type='button';b.dataset.type=k;b.setAttribute('aria-pressed','true');
+ b.onclick=()=>{if(S.types.has(k))S.types.delete(k);else S.types.add(k);filterChange();};
+ $('types').append(b);
+}
+function buildLegend(){
+ $('legend').replaceChildren();
+ for(const [k,t] of Object.entries(TYPES)){const li=el('li');const lg=document.createElementNS('http://www.w3.org/2000/svg','svg');lg.setAttribute('viewBox','0 0 44 8');lg.setAttribute('aria-hidden','true');const ln=document.createElementNS('http://www.w3.org/2000/svg','line');for(const [a,v] of [['x1','0'],['y1','4'],['x2','44'],['y2','4'],['stroke-dasharray',t.dash]])ln.setAttribute(a,v);lg.append(ln);li.append(lg,typeLabel(k));$('legend').append(li);}
+}
+buildLegend();
+$('fresh').onchange=()=>{S.fresh=$('fresh').value;filterChange();};
+$('search').oninput=()=>{S.search=$('search').value;filterChange({push:false,skel:false});};
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{S.mode=b.dataset.mode;filterChange({push:false});};
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{S.view=b.dataset.view;filterChange({push:false});};
+$('detail-back').onclick=()=>{S.detailOpen=false;render();const t=document.querySelector('#browse [aria-pressed=true],#browse button');if(t)t.focus();};
+
+function select(kind,id,relId,focusDetail,focusRel){
+ S.sel={kind,id};S.rel=relId||null;S.detailOpen=true;render();
+ if(focusDetail&&narrow())$('detail-title').focus();
+ if(focusRel)$('rel-'+focusRel)?.focus();
+ announce(tx(relId?'sel.rel':'sel.team',{name:kind==='team'?teamById(id).name:id,rel:relId?relLabel(rels.find(r=>r.id===relId)):''}));
+}
+function announce(msg){$('count').dataset.extra=msg;updateCount();}
+let lastCounts='';
+function updateCount(){$('count').textContent=lastCounts+($('count').dataset.extra?' · '+$('count').dataset.extra:'');}
+const relLabel=r=>tx('rel.label',{type:typeLabel(r.type),team:teamById(r.team).name,hub:r.hub});
+
+/* browse views */
+function selectedMatches(kind,id){return S.sel&&S.sel.kind===kind&&S.sel.id===id;}
+function renderList(rl,tl){
+ const body=$('browse-body');
+ if(S.mode==='spoke'){
+  if(!tl.length){body.append(el('p',tx('list.noTeams'),'muted'));return;}
+  const ul=el('ul','','items');
+  for(const t of tl){
+   const mine=rl.filter(r=>r.team===t.id),b=el('button','','item');b.type='button';b.setAttribute('aria-pressed',String(selectedMatches('team',t.id)));
+   const top=el('span','','item-top');top.append(el('strong',t.name),pill(tx(t.shared?'team.shared':'team.personal')));
+   b.append(top,el('small',tx('team.of',{variant:variantText(t.variant)})+' · '+(mine.length?[...new Set(mine.map(r=>r.hub))].join(', '):tx('list.noRel'))));
+   b.onclick=()=>select('team',t.id,null,true);const li=el('li');li.append(b);ul.append(li);
+  }
+  body.append(ul);
+ }else{
+  const ul=el('ul','','items');
+  for(const h of hubs){
+   const mine=rl.filter(r=>r.hub===h.id),b=el('button','','item');b.type='button';b.setAttribute('aria-pressed',String(selectedMatches('hub',h.id)));
+   const top=el('span','','item-top');top.append(el('strong',h.id),hubStatusPill(h));
+   b.append(top,el('small',tn('hub.teams',[...new Set(mine.map(r=>teamById(r.team).name))].length)));
+   b.onclick=()=>select('hub',h.id,null,true);const li=el('li');li.append(b);ul.append(li);
+  }
+  body.append(ul);
+ }
+}
+function hubStatusPill(h){return leaseExpired(h)?pill(tx('hubst.unknown'),'warn'):pill(tx('hubst.'+h.status),h.status==='Available'?'ok':'warn');}
+
+/* 2D map */
+const NS='http://www.w3.org/2000/svg';
+function s(tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text)e.textContent=text;return e;}
+const hubPos={'co-develop':[-80,-42],'co-design':[80,-42],'co-security':[-80,42],'co-work':[80,42]};
+function pos2d(tl){
+ const m=new Map();for(const h of hubs)m.set('hub:'+h.id,[360+hubPos[h.id][0],240+hubPos[h.id][1]]);
+ tl.forEach((t,i)=>{const a=-Math.PI/2+i*2*Math.PI/Math.max(tl.length,1);m.set('team:'+t.id,[360+270*Math.cos(a),240+190*Math.sin(a)]);});
+ return m;
+}
+function render2d(rl,tl){
+ const wrap=el('div','','svg-wrap');wrap.tabIndex=0;wrap.setAttribute('aria-label',tx('map2d.aria'));
+ const svg=s('svg',{viewBox:'0 0 720 480',role:'group','aria-label':tx('map2d.svg')});
+ const P=pos2d(tl),pair=new Map();
+ for(const r of rl){const k=r.team+'|'+r.hub;pair.set(k,[...(pair.get(k)||[]),r]);}
+ for(const [k,list] of pair){
+  list.forEach((r,i)=>{
+   const [x1,y1]=P.get('team:'+r.team),[x2,y2]=P.get('hub:'+r.hub),dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,off=(i-(list.length-1)/2)*7,ox=-dy/len*off,oy=dx/len*off;
+   const a={x1:x1+ox,y1:y1+oy,x2:x2+ox,y2:y2+oy};
+   const cls='edge'+(needsAttention(r)?' attn':'')+(S.rel===r.id?' sel':'')+(S.rel&&S.rel!==r.id?' dim':'');
+   const g=s('g',{});const tt=s('title',{},relLabel(r));
+   const line=s('line',{...a,class:cls,'stroke-dasharray':TYPES[r.type].dash}),hit=s('line',{...a,class:'hit'});
+   g.append(tt,line,hit);hit.addEventListener('click',()=>select(S.mode==='spoke'?'team':'hub',S.mode==='spoke'?r.team:r.hub,r.id,true));svg.append(g);
+  });
+ }
+ const node=(kind,id,label,w,hub)=>{
+  const [x,y]=P.get(kind+':'+id),g=s('g',{class:'node'+(hub?' hub':''),tabindex:'0',role:'button','aria-pressed':String(selectedMatches(kind,id)),'aria-label':tx(hub?'node.hub':'node.team',{name:label})});
+  g.append(s('rect',{x:x-w/2,y:y-16,width:w,height:32,rx:8}),s('text',{x,y:y+5,'text-anchor':'middle'},label));
+  const go=()=>select(kind,id,null,true);g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});svg.append(g);
+ };
+ for(const t of tl)node('team',t.id,t.name,t.name.length*7.4+24,false);
+ for(const h of hubs)node('hub',h.id,h.id,Math.max(104,h.id.length*8+24),true);
+ wrap.append(svg);$('browse-body').append(wrap,el('p',tx('map2d.hint'),'hint'));
+}
+
+/* 3D dots */
+let canvas=null,pts=[],drag=null,raf=0;
+function build3d(tl){
+ pts=[];const hv=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]];
+ hubs.forEach((h,i)=>{const n=Math.hypot(...hv[i]);pts.push({kind:'hub',id:h.id,label:h.id,v:hv[i].map(c=>c/n*.5)});});
+ tl.forEach((t,i)=>{const y=1-2*(i+.5)/tl.length,r=Math.sqrt(1-y*y),a=i*2.399963;pts.push({kind:'team',id:t.id,label:t.name,v:[r*Math.cos(a),y,r*Math.sin(a)]});});
+}
+function project(p,w,h){
+ let [x,y,z]=p.v;const cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),cp=Math.cos(S.pitch),sp=Math.sin(S.pitch);
+ [x,z]=[x*cy+z*sy,-x*sy+z*cy];[y,z]=[y*cp-z*sp,y*sp+z*cp];
+ const sc=2.6/(2.6-z),R=Math.min(w,h)*.36;return {x:w/2+x*R*sc,y:h/2+y*R*sc,z,sc};
+}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+let lastRels=[];
+function draw3d(){
+ if(!canvas||!canvas.isConnected)return;
+ const dpr=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+ const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+ const ink=css('--ink'),acc=css('--accent'),warn=css('--warning'),surf=css('--surface'),muted=css('--muted');
+ const pr=new Map(pts.map(p=>[p.kind+':'+p.id,project(p,w,h)]));
+ c.lineWidth=1.4;
+ for(const r of lastRels){
+  const a=pr.get('team:'+r.team),b=pr.get('hub:'+r.hub);if(!a||!b)continue;
+  const sel=S.rel===r.id;c.strokeStyle=needsAttention(r)?warn:acc;c.globalAlpha=sel?1:S.rel?.2:.55;c.lineWidth=sel?3.5:1.4;
+  c.setLineDash(TYPES[r.type].dash?TYPES[r.type].dash.split(' ').map(Number):[]);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();
+ }
+ c.setLineDash([]);c.globalAlpha=1;
+ const order=[...pts].sort((p,q)=>pr.get(p.kind+':'+p.id).z-pr.get(q.kind+':'+q.id).z);
+ c.font='13px '+getComputedStyle(document.body).fontFamily;c.textBaseline='middle';
+ for(const p of order){
+  const q=pr.get(p.kind+':'+p.id),sel=selectedMatches(p.kind,p.id),r=(p.kind==='hub'?9:6)*q.sc;
+  c.globalAlpha=.45+.55*((q.z+1)/2);c.beginPath();c.arc(q.x,q.y,r,0,7);c.fillStyle=p.kind==='hub'?acc:surf;c.fill();c.lineWidth=sel?3:1.5;c.strokeStyle=sel?ink:acc;c.stroke();c.globalAlpha=1;
+  if(p.kind==='hub'||sel||q.z>.45){c.fillStyle=p.kind==='hub'||sel?ink:muted;c.fillText(p.label,q.x+r+4,q.y);}
+ }
+ canvas._pr=pr;
+}
+function tick(){if(!S.rotate||S.view!=='3d')return;S.yaw+=.004;draw3d();raf=requestAnimationFrame(tick);}
+function pick(x,y){let best=null,d=18;for(const p of pts){const q=canvas._pr.get(p.kind+':'+p.id),dd=Math.hypot(q.x-x,q.y-y);if(dd<d){d=dd;best=p;}}return best;}
+function cycle(dir){
+ if(!pts.length)return;const i=pts.findIndex(p=>selectedMatches(p.kind,p.id)),n=pts[(i+dir+pts.length)%pts.length];
+ select(n.kind,n.id,null,false);
+}
+function render3d(rl,tl){
+ const wrap=el('div','','canvas-wrap');canvas=document.createElement('canvas');canvas.id='c3d';canvas.tabIndex=0;canvas.setAttribute('role','application');
+ canvas.setAttribute('aria-label',tx('map3d.aria'));
+ build3d(tl);lastRels=rl;wrap.append(canvas);
+ const ctl=el('div','','row');const rb=el('button',tx(S.rotate?'rot.stop':'rot.start'));rb.type='button';rb.setAttribute('aria-pressed',String(S.rotate));
+ if(reduced.matches){rb.disabled=true;rb.textContent=tx('rot.off');S.rotate=false;rb.setAttribute('aria-pressed','false');}
+ rb.onclick=()=>{S.rotate=!S.rotate;cancelAnimationFrame(raf);render();};
+ ctl.append(rb);$('browse-body').append(wrap,ctl,el('p',tx('map3d.hint'),'hint'));
+ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,moved:0};});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);S.yaw+=dx*.008;S.pitch=Math.max(-1.3,Math.min(1.3,S.pitch+dy*.008));drag.x=e.clientX;drag.y=e.clientY;draw3d();});
+ canvas.addEventListener('pointerup',e=>{const was=drag;drag=null;if(was&&was.moved<5){const b=canvas.getBoundingClientRect(),p=pick(e.clientX-b.left,e.clientY-b.top);if(p){select(p.kind,p.id,null,true);canvas.focus();}}});
+ canvas.addEventListener('keydown',e=>{
+  const k=e.key;let used=true;
+  if(k==='ArrowLeft')S.yaw-=.15;else if(k==='ArrowRight')S.yaw+=.15;else if(k==='ArrowUp')S.pitch=Math.max(-1.3,S.pitch-.15);else if(k==='ArrowDown')S.pitch=Math.min(1.3,S.pitch+.15);
+  else if(k==='n'||k==='N'){cycle(1);canvas.focus();return;}else if(k==='p'||k==='P'){cycle(-1);canvas.focus();return;}else used=false;
+  if(used){e.preventDefault();draw3d();}
+ });
+ requestAnimationFrame(draw3d);if(S.rotate)raf=requestAnimationFrame(tick);
+}
+new ResizeObserver(()=>draw3d()).observe(document.body);
+
+/* detail panel */
+function evidenceBlock(r){
+ const box=el('div');
+  box.append(el('h3',tx('ev.title')));
+ if(!r.evidence.length){box.append(el('p',tx('ev.none'),'muted'));}
+ const ul=el('ul','','evidence');
+ for(const ev of r.evidence){const d=ageOf(ev.date),f=d<=3?'fresh':d<=14?'aging':'stale',li=el('li');li.append(el('strong',evKind(ev.kind)),document.createTextNode(tx('ev.line',{rev:ev.rev,date:fmtDate(ev.date),age:fmtRel(-d,'day')})),freshPill(f));ul.append(li);}
+ box.append(ul);
+ if(r.conflict)box.append(el('p',tx('ev.conflict',{text:tx('conflict.manifest')}),'pill warn'));
+ return box;
+}
+function actorRow(pair,verb){return pair?uname(pair[0])+' · '+coarse(pair[1]):tx('not.'+verb);}
+function ticketBlock(r){
+ const box=el('div');box.append(el('h3',tx('tk.title')));
+ for(const t of r.tickets){
+  const a=el('article','','ticket'),ac=actors[t.ref];a.setAttribute('aria-label',tx('tk.aria',{ref:t.ref}));
+  const dl=el('dl');row(dl,tx('tk.ref'),pill(t.ref,'mono'));
+  row(dl,tx('tk.project'),teamById(r.team).name);row(dl,tx('tk.hub'),r.hub);
+  row(dl,tx('tk.lane'),tx('lane.'+t.lane));row(dl,tx('tk.status'),tx(TSKEY[t.status]));row(dl,tx('tk.priority'),tx('prio.'+t.priority.toLowerCase()));
+  row(dl,tx('tk.created'),fmtDate(t.created));row(dl,tx('tk.updated'),fmtDate(t.updated));
+  row(dl,tx('tk.reqBy'),actorRow(ac.req,'requested'));row(dl,tx('tk.apprBy'),actorRow(ac.appr,'approved'));row(dl,tx('tk.closedBy'),actorRow(ac.closed,'closed'));
+  row(dl,tx('tk.hidden1'),redacted());row(dl,tx('tk.hidden2'),redacted());
+  a.append(dl);box.append(a);
+ }
+ if(!r.tickets.length)box.append(el('p',tx('tk.none'),'muted'));
+ box.append(el('p',tx('tk.note'),'note'));
+ return box;
+}
+function relDetail(r){
+ const box=el('div');
+ box.append(el('h3',typeLabel(r.type)+' · '+teamById(r.team).name+' → '+r.hub));
+ const dl=el('dl');row(dl,tx('rd.direction'),typeDir(r.type));
+ row(dl,tx('rd.asset'),r.asset?assetText(r.asset):tx('rd.na'));
+ row(dl,tx('rd.fresh'),freshPill(freshOf(r)));
+ box.append(dl,evidenceBlock(r));
+ if(r.type==='allowed')box.append(el('p',tx('rd.allowedNote'),'note'));
+ if(r.type==='history')box.append(ticketBlock(r));
+  return box;
+}
+function relButtons(list,showTeam,showHub){
+ const ul=el('ul','','rels');
+ for(const r of list){
+  const b=el('button','','item');b.type='button';b.id='rel-'+r.id;b.setAttribute('aria-pressed',String(S.rel===r.id));
+  const top=el('span','','item-top');top.append(el('strong',(showTeam?teamById(r.team).name+' · ':'')+(showHub?r.hub+' · ':'')+typeLabel(r.type)));
+  top.append(freshPill(freshOf(r)));if(r.conflict)top.append(pill(tx('rel.conflictPill'),'warn'));
+  b.append(top);if(r.asset)b.append(el('small',assetText(r.asset)));
+  b.onclick=()=>{S.rel=S.rel===r.id?null:r.id;S.detailOpen=true;render();$('rel-'+r.id)?.focus();};
+  const li=el('li');li.append(b);ul.append(li);
+ }
+ return ul;
+}
+function membersBlock(list,hubSide){
+ const box=el('div');box.append(el('h3',tx('mem.title')));
+ if(!list.length)box.append(el('p',tx('mem.none'),'muted'));
+ const ul=el('ul','','plain');
+ for(const m of list){const li=el('li');li.append(el('strong',uname(m.user)),document.createTextNode(' '),pill(roleText(m.role)),el('small',tx('mem.grant',{src:grantText(m.source)})));ul.append(li);}
+ box.append(ul,el('p',tx(hubSide?'mem.noteHub':'mem.noteTeam'),'note'));
+ return box;
+}
+function runsBlock(list){
+ const box=el('div');box.append(el('h3',tx('runs.title')));const running=list.find(x=>x.state==='Running');
+ const dl=el('dl');row(dl,tx('runs.owner'),running?uname(running.owner):tx('runs.none'));box.append(dl);
+ box.append(el('p',tx('runs.active'),'muted'));
+ if(!list.length)box.append(el('p',tx('runs.empty'),'muted'));
+ const ul=el('ul','','plain');
+ for(const x of list){const li=el('li');li.append(el('strong',x.ref),document.createTextNode(' '),pill(tx('rs.'+x.state.toLowerCase()),x.state==='Running'?'ok':''),el('small',tx('runs.line',{owner:uname(x.owner),when:ageText(x.age)})));ul.append(li);}
+ box.append(ul);return box;
+}
+function delegationBlock(list){
+ const box=el('div');box.append(el('h3',tx('dg.title')));
+ const items=list.filter(r=>r.type==='history').flatMap(r=>r.tickets.map(t=>({r,t})));
+ if(!items.length)box.append(el('p',tx('dg.none'),'muted'));
+ const ul=el('ul','','plain');
+ for(const {r,t} of items){const ac=actors[t.ref],li=el('li');
+  li.append(el('strong',t.ref),document.createTextNode(' '),pill(tx(TSKEY[t.status]),t.status==='Closed'?'ok':''),el('small',tx('dg.line',{team:teamById(r.team).name,hub:r.hub})));
+  const dl=el('dl');row(dl,tx('dg.requested'),actorRow(ac.req,'requested'));row(dl,tx('dg.approved'),actorRow(ac.appr,'approved'));row(dl,tx('dg.closed'),actorRow(ac.closed,'closed'));li.append(dl);ul.append(li);}
+ box.append(ul);return box;
+}
+function renderDetail(rl){
+ const d=$('detail');d.replaceChildren();
+ if(!S.sel){$('detail-title').textContent=tx('details');d.append(el('p',tx('dt.empty'),'muted'));return;}
+ if(S.sel.kind==='team'){
+  const t=teamById(S.sel.id);$('detail-title').textContent=t.name;
+  const dl=el('dl');row(dl,tx('dt.template'),variantText(t.variant));row(dl,tx('dt.visibility'),tx(t.shared?'dt.sharedTeam':'dt.personalTeam'));row(dl,tx('dt.hubsupport'),tx('dt.hubsupportV'));d.append(dl);
+  const mine=rl.filter(r=>r.team===t.id);d.append(el('h3',tx('dt.providers')));
+  if(mine.length)d.append(relButtons(mine,false,true));else d.append(el('p',tx('dt.norel'),'muted'));
+  d.append(membersBlock(teamMembers.filter(m=>m.team===t.id),false),runsBlock(teamRuns[t.id]||[]),delegationBlock(rels.filter(r=>r.team===t.id)));
+ }else{
+  const h=hubById(S.sel.id);$('detail-title').textContent=h.id;
+  const dl=el('dl');row(dl,tx('dt.status'),hubStatusPill(h));row(dl,tx('dt.source'),tx('dt.hubsrc'));row(dl,tx('dt.observed'),fmtDate(h.obs));row(dl,tx('dt.lease'),fmtDate(h.lease)+(leaseExpired(h)?' '+tx('dt.expired'):''));
+  d.append(dl);
+  if(leaseExpired(h))d.append(el('p',tx('dt.leaseNote'),'note'));
+  const mine=rl.filter(r=>r.hub===h.id);d.append(el('h3',tx('dt.authorized')));
+  if(mine.length)d.append(relButtons(mine,true,false));else d.append(el('p',tx('dt.noauth'),'muted'));
+  d.append(membersBlock(hubMembers.filter(m=>m.hub===h.id),true),runsBlock(hubRuns[h.id]||[]),delegationBlock(rels.filter(r=>r.hub===h.id)));
+ }
+ const r=S.rel&&rl.find(x=>x.id===S.rel);if(r)d.append(relDetail(r));
+}
+
+/* attach */
+let keepAttachMsg=false;
+function renderAttach(){
+ $('attach-team').replaceChildren();$('attach-hub').replaceChildren();
+ for(const t of teams.filter(t=>t.attach)){const o=el('option',t.name);o.value=t.id;$('attach-team').append(o);}
+ for(const h of hubs){const o=el('option',h.id);o.value=h.id;$('attach-hub').append(o);}
+ $('attach-team').disabled=$('attach-hub').disabled=$('attach-go').disabled=true;
+ $('attach-reason').textContent=tx('attach.reason');
+ if(!keepAttachMsg)clearMsg('attach-result');
+}
+$('attach-go').onclick=()=>{setMsg('attach-result','attach.result');};
+
+/* people lens */
+const GROUP_POLICY={Operations:'gp.Operations',Engineering:'gp.Engineering','Hub operators':'gp.Hub operators'};
+function chainOf(kind,id,role,source){
+ const name=kind==='team'?teamById(id).name:id,rt=roleText(role);
+ if(source==='Team creator')return [tx('ch.created',{name}),tx('ch.roleOn',{role:rt,name})];
+ if(source.startsWith('Group: ')){const g=source.slice(7);return [tx('ch.group',{g}),tx('ch.policy',{policy:tx(GROUP_POLICY[g]||'gp.default')}),tx('ch.on',{role:rt,name})];}
+ if(source==='Direct invite'){const o=teamMembers.find(m=>m.team===id&&m.role==='Owner');return [tx('ch.invited',{who:o?uname(o.user):tx('ch.ownerFallback')}),tx('ch.on',{role:rt,name})];}
+ if(source==='Role assignment')return [tx('ch.assigned'),tx('ch.on',{role:rt,name})];
+ return [grantText(source),tx('ch.on',{role:rt,name})];
+}
+function accessFor(u){
+ const teamsOut=[],hubsOut=[];
+ if(u.role==='Admin'){
+  for(const t of teams)teamsOut.push({id:t.id,role:'Oversight',chain:[tx('ch.adminRole'),tx('ch.ovTeams'),tx('ch.ovOn',{name:t.name})]});
+  for(const h of hubs)hubsOut.push({id:h.id,role:'Oversight',chain:[tx('ch.adminRole'),tx('ch.ovHubs'),tx('ch.ovOn',{name:h.id})]});
+  return {teamsOut,hubsOut};
+ }
+ for(const m of teamMembers.filter(m=>m.user===u.id))teamsOut.push({id:m.team,role:m.role,chain:chainOf('team',m.team,m.role,m.source)});
+ for(const m of hubMembers.filter(m=>m.user===u.id))hubsOut.push({id:m.hub,role:m.role,chain:chainOf('hub',m.hub,m.role,m.source)});
+ for(const m of teamMembers.filter(m=>m.user===u.id&&m.role!=='Viewer'))for(const r of rels.filter(r=>r.team===m.team&&(r.type==='allowed'||r.type==='history'))){
+  if(hubsOut.some(x=>x.id===r.hub))continue;
+  hubsOut.push({id:r.hub,role:'Can request',chain:[tx('ch.memberOf',{team:teamById(m.team).name,role:roleText(m.role)}),tx(r.type==='allowed'?'ch.delegAllowed':'ch.delegHistory',{hub:r.hub}),tx('ch.canReq',{hub:r.hub})]});
+ }
+ return {teamsOut,hubsOut};
+}
+function lensEntry(kind,x){
+ const li=el('li'),row=el('div','','lens-row'),name=kind==='team'?teamById(x.id).name:x.id,b=el('button',name);b.type='button';b.onclick=()=>openFromLens(kind,x.id);
+ row.append(b,pill(roleText(x.role)));li.append(row,el('p',tx('lens.why'),'why-label'));
+ const ol=el('ol','','chain');ol.setAttribute('aria-label',tx('lens.whyA',{name}));for(const step of x.chain)ol.append(el('li',step));li.append(ol);return li;
+}
+function renderPeople(){
+ const q=$('user-search').value.trim().toLowerCase(),list=users.filter(u=>(u.name+' '+u.role).toLowerCase().includes(q));
+ $('user-count').textContent=tn('n.people',list.length);
+ const box=$('user-list');box.replaceChildren();
+ if(S.user&&!userById(S.user))S.user=null;
+ const ul=el('ul','','items');
+ for(const u of list){const b=el('button','','item');b.type='button';b.id='user-'+u.id;b.setAttribute('aria-pressed',String(S.user===u.id));
+  const top=el('span','','item-top');top.append(el('strong',u.name),pill(roleText(u.role),u.role==='Admin'?'warn':''));b.append(top);
+  b.onclick=()=>{S.user=S.user===u.id?null:u.id;renderPeople();$('user-'+u.id)?.focus();};const li=el('li');li.append(b);ul.append(li);}
+ if(!list.length)box.append(el('p',tx('people.none'),'muted'));else box.append(ul);
+ const lens=$('lens');lens.replaceChildren();
+ if(!S.user){lens.append(el('p',tx('people.pick'),'muted'));return;}
+ const u=userById(S.user),acc=accessFor(u);
+ const head=el('div','','who-row');head.append(el('h3',tx('lens.access',{name:u.name})),pill(roleText(u.role),u.role==='Admin'?'warn':''));lens.append(head);
+ lens.append(el('p',tx('lens.explain'),'muted'),el('h3',tx('lens.teams',{n:fmtNum(acc.teamsOut.length)})));
+ const tu=el('ul','','plain');
+ for(const x of acc.teamsOut)tu.append(lensEntry('team',x));
+ if(!acc.teamsOut.length)lens.append(el('p',tx('lens.noTeams'),'muted'));else lens.append(tu);
+ lens.append(el('h3',tx('lens.hubs',{n:fmtNum(acc.hubsOut.length)})));
+ const hu=el('ul','','plain');
+ for(const x of acc.hubsOut)hu.append(lensEntry('hub',x));
+ if(!acc.hubsOut.length)lens.append(el('p',tx('lens.noHubs'),'muted'));else lens.append(hu);
+ const acts=[];for(const [ref,ac] of Object.entries(actors))for(const [k,verb] of [['req','requested'],['appr','approved'],['closed','closed']])if(ac[k]&&ac[k][0]===u.id)acts.push(tx('act.'+verb,{ref,when:coarse(ac[k][1])}));
+ lens.append(el('h3',tx('lens.acts')));
+ if(!acts.length)lens.append(el('p',tx('lens.noActs'),'muted'));else{const au=el('ul','','plain');for(const a of acts)au.append(el('li',a));lens.append(au);}
+}
+function openFromLens(kind,id){
+ S.mode=kind==='team'?'spoke':'hub';S.search='';$('search').value='';select(kind,id,null,true);
+ if(!narrow())$('detail-title').focus();
+}
+$('user-search').oninput=renderPeople;
+
+/* main render */
+let skT=0;
+function render(skel){
+ const rl=visibleRels(),tl=visibleTeams(rl);
+ if(S.sel&&S.sel.kind==='team'&&!tl.some(t=>t.id===S.sel.id))S.sel=null;
+ if(S.rel&&!rl.some(r=>r.id===S.rel))S.rel=null;
+ if(!S.sel){S.detailOpen=false;}
+ for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===S.mode));
+ for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===S.view));
+ $('browse-title').textContent=tx(S.mode==='spoke'?'teams':'browse.hubs');
+ $('layout').classList.toggle('show-detail',S.detailOpen);
+ cancelAnimationFrame(raf);canvas=null;clearTimeout(skT);
+ const build=()=>{$('browse-body').replaceChildren();$('browse').removeAttribute('aria-busy');if(S.view==='list')renderList(rl,tl);else if(S.view==='2d')render2d(rl,tl);else render3d(rl,tl);};
+ if(skel===true){const sk=el('div','','skel');sk.setAttribute('aria-hidden','true');for(let i=0;i<4;i++)sk.append(document.createElement('i'));$('browse-body').replaceChildren(sk);$('browse').setAttribute('aria-busy','true');skT=setTimeout(build,260);}else build();
+ renderDetail(rl);renderAttach();renderPeople();
+ lastCounts=tx('count.sum',{teams:tn('n.teams',tl.length),rels:tn('n.rels',rl.length)});$('count').dataset.extra='';updateCount();
+ renderChips();
+ try{history.replaceState(null,'','#'+hashParams());}catch{}
+}
+const FRESH_VALUES=['any','fresh','attention'];
+function hashParams(){
+ const h=new URLSearchParams({view:S.view,mode:S.mode});if(S.sel)h.set('sel',S.sel.kind+':'+S.sel.id);if(S.rel)h.set('rel',S.rel);
+ if(S.fresh!=='any')h.set('fresh',S.fresh);if(S.search.trim())h.set('q',S.search.trim());
+ const hide=Object.keys(TYPES).filter(k=>!S.types.has(k));if(hide.length)h.set('hide',hide.join(','));
+ return h;
+}
+function filterQuery(){const h=hashParams();for(const k of ['sel','rel'])h.delete(k);return h.toString();}
+function applyFilterQuery(str){
+ const h=new URLSearchParams(str);
+ S.fresh=FRESH_VALUES.includes(h.get('fresh'))?h.get('fresh'):'any';S.search=(h.get('q')||'').slice(0,60);
+ const hide=(h.get('hide')||'').split(',');S.types=new Set(Object.keys(TYPES).filter(k=>!hide.includes(k)));
+}
+function syncControls(){
+ $('fresh').value=S.fresh;$('search').value=S.search;
+ for(const b of document.querySelectorAll('[data-type]'))b.setAttribute('aria-pressed',String(S.types.has(b.dataset.type)));
+}
+function filterChange(o={}){
+ const {push=true,skel=true}=o;syncControls();
+ const h='#'+hashParams();if(push&&h!==location.hash){try{history.pushState(null,'',h);}catch{}}
+ render(skel);
+}
+function chipDefs(){
+ const out=[];
+ if(S.fresh!=='any')out.push({label:tx('chips.evidence',{v:tx(S.fresh==='fresh'?'ef.fresh':'ef.attentionShort')}),clear:()=>{S.fresh='any';},focus:'#fresh'});
+ if(S.search.trim())out.push({label:tx('chips.search',{q:S.search.trim()}),clear:()=>{S.search='';},focus:'#search'});
+ for(const k of Object.keys(TYPES))if(!S.types.has(k))out.push({label:tx('chips.hidden',{label:typeLabel(k)}),clear:()=>{S.types.add(k);},focus:'[data-type="'+k+'"]'});
+ return out;
+}
+function renderChips(){
+ const ul=$('chips'),defs=chipDefs();ul.replaceChildren();ul.hidden=!defs.length;
+ defs.forEach((d,i)=>{
+  const li=el('li','','fchip');li.append(el('span',d.label));
+  const b=el('button','✕');b.type='button';b.setAttribute('aria-label',tx('chips.remove',{label:d.label}));
+  b.onclick=()=>{d.clear();filterChange();const next=i<defs.length-1?document.querySelectorAll('#chips .fchip button')[i]:null;(next||document.querySelector(d.focus))?.focus();};
+  li.append(b);ul.append(li);
+ });
+ if(defs.length>1){const li=el('li'),b=el('button',tx('chips.clearAll'));b.type='button';b.onclick=()=>{S.fresh='any';S.search='';S.types=new Set(Object.keys(TYPES));filterChange();$('search').focus();};li.append(b);ul.append(li);}
+}
+function init(skel){
+ const h=new URLSearchParams(location.hash.slice(1));S.sel=null;S.rel=null;S.detailOpen=false;S.mode='spoke';S.view='list';
+ if(['spoke','hub'].includes(h.get('mode')))S.mode=h.get('mode');if(['list','2d','3d'].includes(h.get('view')))S.view=h.get('view');
+ const sel=(h.get('sel')||'').split(':');if(sel[0]==='team'&&teamById(sel[1])||sel[0]==='hub'&&hubById(sel[1])){S.sel={kind:sel[0],id:sel[1]};S.detailOpen=narrow();}
+ if(rels.some(r=>r.id===h.get('rel')))S.rel=h.get('rel');
+ applyFilterQuery(location.hash.slice(1));syncControls();
+ render(skel);
+}
+/* as-of line and source freshness */
+const AS_OF='2026-12-19 09:00';let checkedAt=new Date();
+const clock=d=>fmtClock(d);
+function renderAsOf(){
+ const box=$('asof');box.replaceChildren();
+ box.append(document.createTextNode(tx('asof',{asof:fmtDate(AS_OF),time:clock(checkedAt)})));
+ const newest=new Map();for(const r of rels)for(const ev of r.evidence){const c=newest.get(ev.kind);if(!c||ev.date>c)newest.set(ev.kind,ev.date);}
+ const ul=el('ul','','srcs');
+ const add=(name,date,extra)=>{const d=ageOf(date),f=d<=3?'fresh':d<=14?'aging':'stale',li=el('li',name+' ');li.append(freshPill(f));if(extra)li.append(document.createTextNode(' '),pill(extra,'warn'));ul.append(li);};
+ for(const [k,d] of newest)add(evKind(k),d);
+ const expired=hubs.filter(leaseExpired).length;add(tx('ek.hublife'),'2026-12-19',expired?tn('leases',expired):'');
+ box.append(ul);
+}
+$('refresh').onclick=()=>{
+ $('refresh').disabled=true;setMsg('refresh-status','refreshing');render(true);
+ setTimeout(()=>{checkedAt=new Date();renderAsOf();$('refresh').disabled=false;{const at=checkedAt;setMsg('refresh-status','refreshed',{time:()=>clock(at)});}$('refresh').focus();},420);
+};
+/* density (shared with the admin console) */
+const DENKEY='co-workspace-demo-density';
+function readDensity(){try{return localStorage.getItem(DENKEY)==='compact'?'compact':'comfortable';}catch{return 'comfortable';}}
+function applyDensity(d){document.documentElement.dataset.density=d;for(const b of document.querySelectorAll('button[data-density]'))b.setAttribute('aria-pressed',String(b.dataset.density===d));}
+applyDensity(readDensity());
+for(const b of document.querySelectorAll('button[data-density]'))b.onclick=()=>{try{localStorage.setItem(DENKEY,b.dataset.density);}catch{}applyDensity(b.dataset.density);};
+/* saved views */
+const VIEWKEY='co-workspace-demo-views-atlas';
+function readViews(){try{const v=JSON.parse(localStorage.getItem(VIEWKEY));if(Array.isArray(v))return v.filter(x=>x&&typeof x.name==='string'&&typeof x.query==='string').slice(0,12);}catch{}return [];}
+function writeViews(v){try{localStorage.setItem(VIEWKEY,JSON.stringify(v));}catch{}}
+function renderViews(name){
+ const sel=$('sv'),views=readViews();sel.replaceChildren();
+ const none=el('option',tx(views.length?'sv.none':'sv.empty'));none.value='';sel.append(none);
+ for(const v of views){const o=el('option',v.name);o.value=v.name;sel.append(o);}
+ sel.value=name&&views.some(v=>v.name===name)?name:'';
+}
+const say=(k,p)=>setMsg('sv-status',k,p);
+$('sv-save').onclick=()=>{
+ const name=$('sv-name').value.trim().slice(0,40);
+ if(!name){say('sv.needName');$('sv-name').focus();return;}
+ const views=readViews().filter(v=>v.name!==name);views.push({name,query:filterQuery()});writeViews(views.slice(-12));
+ $('sv-name').value='';renderViews(name);say('sv.saved',{name});
+};
+$('sv-apply').onclick=()=>{
+ const v=readViews().find(x=>x.name===$('sv').value);
+ if(!v){say('sv.chooseFirst');$('sv').focus();return;}
+ const h=new URLSearchParams(v.query);
+ if(['spoke','hub'].includes(h.get('mode')))S.mode=h.get('mode');if(['list','2d','3d'].includes(h.get('view')))S.view=h.get('view');
+ applyFilterQuery(v.query);filterChange();say('sv.applied',{name:v.name});
+};
+$('sv-delete').onclick=()=>{
+ const name=$('sv').value;if(!name){say('sv.chooseFirst');$('sv').focus();return;}
+ writeViews(readViews().filter(v=>v.name!==name));renderViews();say('sv.deleted',{name});$('sv').focus();
+};
+renderViews();renderAsOf();
+/* demo identity (shared localStorage key across the three pages) */
+const IDENTITIES={member:1,shared:1,admin:1},IDKEY='co-workspace-demo-identity';
+function readIdentity(){try{const v=localStorage.getItem(IDKEY);if(IDENTITIES[v])return v;}catch{}return 'member';}
+let identity=readIdentity(),wasAdmin=false;
+function setIdentity(v){identity=v;try{localStorage.setItem(IDKEY,v);}catch{}apply(true);}
+function renderDenied(){const w=document.createElement('strong');w.id='who';w.textContent=tx('id.'+identity);rich($('denied-body'),'denied.body',{who:w});}
+function apply(changed){
+ const admin=identity==='admin';
+ $('identity').value=identity;$('admin-link').hidden=!admin;$('admin-mode').hidden=!admin;$('revoke').hidden=!admin;$('app').hidden=!admin;$('denied').hidden=admin;renderDenied();
+ if(admin){$('revoked-note').hidden=true;init();}
+ else{
+  cancelAnimationFrame(raf);canvas=null;S.sel=null;S.rel=null;S.user=null;S.detailOpen=false;S.search='';
+  for(const id of ['browse-body','detail','lens','user-list','attach-team','attach-hub'])$(id).replaceChildren();
+  $('detail-title').textContent=tx('details');$('count').textContent='';$('count').dataset.extra='';lastCounts='';$('search').value='';$('user-search').value='';$('user-count').textContent='';clearMsg('attach-result');$('chips').replaceChildren();$('chips').hidden=true;
+  try{history.replaceState(null,'',location.pathname+location.search);}catch{}
+  $('revoked-note').hidden=!wasAdmin;
+  if(changed)$('denied-title').focus();
+ }
+ wasAdmin=admin;
+}
+$('identity').onchange=()=>setIdentity($('identity').value);
+const REVOKEKEY='co-workspace-demo-admin-revoked';
+$('revoke').onclick=()=>{try{localStorage.setItem(REVOKEKEY,Date.now()+':'+Math.random());}catch{}setIdentity('member');};
+addEventListener('storage',e=>{if(e.key===IDKEY){identity=readIdentity();apply(true);}else if(e.key===DENKEY)applyDensity(readDensity());});
+addEventListener('hashchange',()=>{if(identity==='admin')init(true);});
+apply(false);
+function relocalize(){
+ renderDenied();
+ for(const b of document.querySelectorAll('#types button[data-type]'))b.textContent=typeLabel(b.dataset.type);
+ buildLegend();renderAsOf();renderViews($('sv').value);
+ if(identity==='admin'){keepAttachMsg=true;render();keepAttachMsg=false;}
+}
+showI18nCheck();
+</script>
+</body>
+</html>

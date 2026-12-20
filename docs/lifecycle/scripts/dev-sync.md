@@ -3,7 +3,7 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.67.3
+- **Version**: 1.67.4
 - **Owner**: automation-engineer
 - **Last Updated**: 2026-12-19
 - **Last Reviewer**: pm

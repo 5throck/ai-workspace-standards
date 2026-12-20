@@ -1,6 +1,6 @@
 ---
 sync_version: 4
-content_hash: 277eea914856ce6acb279d7319b4909fd2b998a9fd7a9dcacc0898672f35cbd0
+content_hash: 61d47eda0446a75da3aa0ced1b7d85dcb66e234ed99ca92d886f359eaf255a62
 ---
 
 **Languages**: [English](README.md) · [한국어](README_ko.md) · [Español](README_es.md) · [日本語](README_ja.md)
@@ -433,10 +433,18 @@ This is a **public repository**. Contributions are welcome via pull requests.
 
 ---
 
+## Optional project usage statistics
+
+We plan to let users share weekly usage statistics from projects created with these templates, including projects created from independent clones. These aggregate statistics will help improve templates, skills, and agents.
+
+Collection and upload will be off by default. Participants will be able to preview the local summary before sharing it. Shared reports can include skill and agent usage counts, completion and retry counts, and measured time or token totals. Reports exclude prompts, source code, file paths, and Git remote URLs.
+
+---
+
 ## License
 
 AGPL-3.0 - see [LICENSE](LICENSE)
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-09*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-20*

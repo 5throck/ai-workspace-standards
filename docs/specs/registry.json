@@ -3890,7 +3890,7 @@
       "status": "implemented",
       "source": "manual",
       "created": "2026-11-18",
-      "last_updated": "2026-11-18"
+      "last_updated": "2026-12-20"
     },
     {
       "id": "2026-11-19-retired-hook-removal-design",
@@ -5688,6 +5688,15 @@
       "source": "manual",
       "created": "2026-12-18",
       "last_updated": "2026-12-18"
+    },
+    {
+      "id": "2026-12-19-skill-graph-dashboard-design",
+      "title": "skill graph dashboard design",
+      "file": "docs/designs/2026-12-19-skill-graph-dashboard-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-19",
+      "last_updated": "2026-12-19"
     },
     {
       "id": "co-hr-variant-promotion-design",

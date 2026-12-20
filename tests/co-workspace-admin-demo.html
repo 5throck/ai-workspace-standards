@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin console · Co-workspace</title>
+<style>
+:root{color-scheme:light;--ink:#1e2633;--muted:#536074;--bg:#f2f5fa;--surface:#fff;--line:#d9e0ea;--accent:#2451a0;--tint:#e8effc;--warning:#80521a;--warning-bg:#f7edda;--focus:#396ac1;--font:var(--chosen-font,Inter,Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,var(--cjk),sans-serif)}
+:root[data-theme=dark]{color-scheme:dark;--ink:#edf0f7;--muted:#b6becc;--bg:#17191e;--surface:#202329;--line:#39414d;--accent:#b0ccff;--tint:#26344d;--warning:#ffdaa0;--warning-bg:#463729;--focus:#b8d2ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--ink:#edf0f7;--muted:#b6becc;--bg:#17191e;--surface:#202329;--line:#39414d;--accent:#b0ccff;--tint:#26344d;--warning:#ffdaa0;--warning-bg:#463729;--focus:#b8d2ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font)}a{color:var(--accent)}button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px}button:hover{background:var(--tint)}:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.skip{position:absolute;top:-100px;left:10px;background:var(--surface);padding:9px;z-index:3}.skip:focus{top:8px}
+header{background:var(--surface);border-bottom:1px solid var(--line)}.header-inner,.wrap{max-width:1120px;margin:auto;padding:14px 24px}.header-inner,.controls,.legend,.item-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}.brand{font-size:18px;font-weight:680;letter-spacing:-.035em}.controls{justify-content:flex-start}.controls label{font-size:13px;color:var(--muted)}.controls a{padding:8px 0}
+.wrap{padding-top:27px}.context{font-size:13px;color:var(--muted);margin:0}h1{font-size:clamp(29px,5vw,45px);line-height:1.15;letter-spacing:-.045em;margin:3px 0 20px}h2{font-size:20px;line-height:1.2;letter-spacing:-.025em;margin:0 0 10px}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 22px}.summary div,.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px}.summary strong{display:block;font-size:25px}.summary span,small{color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:14px;align-items:start}.legend{justify-content:flex-start;margin-bottom:10px}.legend button[aria-pressed=true],.item[aria-pressed=true]{background:var(--tint);border-color:var(--accent)}.items{display:grid;gap:8px}.item{text-align:left;min-height:58px}.item strong,.item small{display:block;overflow-wrap:anywhere}.pill{display:inline-block;border-radius:99px;padding:2px 8px;background:var(--tint);color:var(--accent);font-size:12px}.pill.warn{background:var(--warning-bg);color:var(--warning)}.panel p{margin:0 0 10px}.panel dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin:12px 0}.panel dd{margin:0;font-weight:600;overflow-wrap:anywhere}.panel dt{color:var(--muted)}.policy-note{border-top:1px solid var(--line);padding-top:10px}#count{min-height:1.4em;font-size:13px;color:var(--muted)}
+@media(max-width:680px){.header-inner,.wrap{padding-left:13px;padding-right:13px}.layout{grid-template-columns:minmax(0,1fr)}.summary div,.panel{padding:12px}.summary strong{font-size:21px}.summary span{font-size:12px}button,select,.controls a{min-height:44px}.controls a{display:inline-flex;align-items:center}.item-top{justify-content:flex-start}.wrap{padding-top:18px}}
+html{font-size:calc(15px * var(--text-scale,1))}body{font-size:1rem}html[data-font=system]{--chosen-font:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,var(--cjk),sans-serif}html[data-font=modern]{--chosen-font:Inter,Geist,Arial,var(--cjk),sans-serif}html[data-font=readable]{--chosen-font:Verdana,Tahoma,system-ui,var(--cjk),sans-serif}.appearance{position:relative}.appearance summary{cursor:pointer;color:var(--ink);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);list-style:none}.appearance summary::after{content:" ▾"}.appearance summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.appearance-panel{position:absolute;right:0;top:calc(100% + 5px);z-index:4;display:grid;gap:9px;width:min(250px,calc(100vw - 26px));background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 10px 30px #0003}.appearance label{font-size:.9rem!important;display:grid;gap:4px}.appearance select{width:100%;font-size:1rem}.appearance button{font-size:.9rem}.context,.sections,.muted,small,.badge,.pill,.controls label,.scenario,.search-label,#count,.runbar{font-size:.87rem}.brand{font-size:1.48rem}h1{font-size:clamp(1.8rem,4vw,2.85rem)}h2,aside h2,.files h2,.card h2{font-size:1.28rem}.preview{font-size:.88rem}input,select,textarea{min-width:0}button,a{overflow-wrap:anywhere}@media(max-width:600px){.appearance-panel{position:fixed;top:auto;right:12px}.appearance summary{min-height:44px;display:flex;align-items:center}.brand{font-size:1.3rem}}
+[hidden]{display:none!important}.identity{display:flex;align-items:center;gap:6px;font-size:.87rem;color:var(--muted)}.identity select{font-size:.95rem;padding:6px 8px}.denied{max-width:640px}.denied h1{margin-bottom:12px}@media(max-width:680px){.identity{width:100%}.identity select{flex:1}}
+.mode-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--warning);background:var(--warning-bg);color:var(--warning);border-radius:99px;padding:3px 10px;font-size:.82rem;font-weight:650;white-space:nowrap}.mode-badge::before{content:"";width:.55em;height:.55em;border-radius:50%;background:currentColor}
+@media(min-width:681px){header{position:sticky;top:0;z-index:5}html{scroll-padding-top:6rem}}.brand-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.asof-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:-8px 0 16px}.asof{margin:0;font-size:.87rem;color:var(--muted)}.srcs{display:inline;list-style:none;margin:0;padding:0}.srcs li{display:inline;margin-right:10px}.pill.ok{background:var(--ok-bg);color:var(--ok)}
+:root{--ok:#1d5b3a;--ok-bg:#e1f2e7;--danger:#9b1c1c}:root[data-theme=dark]{--ok:#a8e3bd;--ok-bg:#243a2e;--danger:#ffb4ab}@media(prefers-color-scheme:dark){:root:not([data-theme]){--ok:#a8e3bd;--ok-bg:#243a2e;--danger:#ffb4ab}}
+.toolbar{display:grid;gap:12px;margin:0 0 12px}.toolbar .row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}.toolbar label{display:grid;gap:3px;font-size:.87rem;color:var(--muted)}input{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:0}.group{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0}.group legend{font-size:.87rem;color:var(--muted);padding:0;width:100%}.toolbar [aria-pressed=true]{background:var(--tint);border-color:var(--accent)}
+.fchips{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accent);background:var(--tint);border-radius:99px;padding:2px 4px 2px 12px;font-size:.9rem}.fchip button{border:0;background:transparent;border-radius:99px;padding:2px 8px;min-height:32px;min-width:32px;line-height:1}.fchip button:hover{background:var(--surface)}
+.skel{display:grid;gap:8px}.skel i{display:block;height:58px;border-radius:8px;background:linear-gradient(90deg,var(--line),var(--tint),var(--line));background-size:200% 100%;animation:shimmer 1.2s linear infinite}@keyframes shimmer{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.skel i{animation:none}}
+.notice{border:1px solid var(--warning);background:var(--warning-bg);color:var(--warning);border-radius:8px;padding:8px 12px}
+@media(min-width:681px){html[data-density=compact] .panel,html[data-density=compact] .summary div{padding:9px 11px}html[data-density=compact] .item{min-height:40px;padding:5px 10px}html[data-density=compact] .items{gap:4px}html[data-density=compact] .panel dl{gap:3px;margin:6px 0}html[data-density=compact] body{line-height:1.4}html[data-density=compact] h1{margin-bottom:10px}}
+@media(max-width:680px){html[data-density=compact] .items{gap:4px}html[data-density=compact] .panel,html[data-density=compact] .summary div{padding:9px}html[data-density=compact] body{line-height:1.4}.header-inner{padding-top:10px;padding-bottom:10px}}
+
+:root{--cjk:"Apple SD Gothic Neo","Hiragino Sans","Noto Sans KR","Noto Sans JP","Malgun Gothic","Yu Gothic",Meiryo}
+:root:lang(ko){--cjk:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Hiragino Sans","Noto Sans JP"}
+:root:lang(ja){--cjk:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",Meiryo,"Apple SD Gothic Neo","Noto Sans KR"}
+body{overflow-wrap:break-word}html:lang(ko) body{word-break:keep-all}
+.lang{display:flex;align-items:center;gap:6px;font-size:.87rem;color:var(--muted)}.lang select{font-size:.95rem;padding:6px 8px;min-width:0;max-width:100%}.lang-icon{flex:none}.lang-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.controls{min-width:0;max-width:100%}
+@media(max-width:680px){.lang{width:100%}.lang select,.identity select{flex:1;min-width:0;width:0}}
+.summary span{hyphens:auto}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
+<header><div class="header-inner"><div class="brand-row"><span class="brand">◈ co-workspace / <span data-i18n="nav.admin">Admin console</span></span><span class="mode-badge" id="admin-mode" hidden data-i18n="badge.admin">Admin mode</span></div><div class="controls"><label class="identity"><span data-i18n="hdr.signedIn">Signed in as</span> <select id="identity"><option value="member" data-i18n="id.member">Member</option><option value="shared" data-i18n="id.shared">Shared-team member</option><option value="admin" data-i18n="id.admin">Admin</option></select></label><label class="lang" data-i18n-attr="title:lang.label"><svg class="lang-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span class="lang-text" data-i18n="lang.label">Language</span><select id="lang"><option value="en" lang="en">English</option><option value="ko" lang="ko">한국어</option><option value="ja" lang="ja">日本語</option><option value="es" lang="es">Español</option></select></label><details id="appearance" class="appearance"><summary id="appearance-toggle" data-i18n="app.appearance">Appearance</summary><div class="appearance-panel"><label><span data-i18n="app.theme">Theme</span> <select id="theme"><option value="system" data-i18n="theme.system">System</option><option value="light" data-i18n="theme.light">Light</option><option value="dark" data-i18n="theme.dark">Dark</option></select></label><label><span data-i18n="app.font">Font</span> <select id="appearance-font"><option value="default" data-i18n="font.default">Default</option><option value="system" data-i18n="font.system">System sans</option><option value="modern" data-i18n="font.modern">Modern sans</option><option value="readable" data-i18n="font.readable">Readable sans</option></select></label><label><span data-i18n="app.size">Text size</span> <select id="appearance-size"><option value="1">100%</option><option value="1.13">113%</option><option value="1.27">127%</option><option value="1.4">140%</option></select></label><button id="appearance-reset" type="button" data-i18n="app.reset">Reset font and text size</button></div></details><a href="co-workspace-atlas-demo.html" id="atlas-link" hidden data-i18n="nav.atlas">Atlas</a><a href="co-workspace-ui-demo.html" data-i18n="nav.back">Back to workspace</a></div></div></header>
+<main class="wrap" id="main" tabindex="-1"><div id="console"></div>
+<section class="denied" id="denied" aria-labelledby="denied-title" hidden><p class="context" data-i18n="denied.code">403 · Access denied</p><h1 id="denied-title" tabindex="-1" data-i18n="denied.title">You do not have access to the admin console</h1><p id="denied-body"></p><p id="revoked-note" class="notice" role="status" hidden data-i18n="denied.revoked">Admin access revoked. Your admin role was removed in another tab, so this console was closed.</p><p><a href="co-workspace-ui-demo.html" data-i18n="nav.back">Back to workspace</a></p></section></main>
+<template id="console-tpl">
+<p class="context" data-i18n="adm.context">Synthetic operations preview</p>
+<h1 data-i18n="adm.h1">Needs attention</h1>
+<div class="asof-row"><p class="asof" id="asof"></p><button type="button" id="refresh" data-i18n="refresh">Refresh</button><span id="refresh-status" class="sr-only" role="status"></span></div>
+<div class="summary" aria-label="Queue summary" data-i18n-attr="aria-label:sum.aria"><div><strong>3</strong><span data-i18n="sum.open">Open items</span></div><div><strong>1</strong><span data-i18n="sum.prov">Provisioning</span></div><div><strong>2</strong><span data-i18n="sum.review">Policy review</span></div></div>
+<section class="panel toolbar" aria-label="Filters and view options" data-i18n-attr="aria-label:tb.aria">
+<div class="row"><label><span data-i18n="tb.search">Search queue</span> <input type="search" id="q" placeholder="Team or detail" data-i18n-attr="placeholder:tb.searchPh"></label><label><span data-i18n="tb.source">Source</span> <select id="src"><option value="any" data-i18n="src.any">Any source</option><option value="Group assignment" data-i18n="src.group">Group assignment</option><option value="User assignment" data-i18n="src.user">User assignment</option></select></label>
+<fieldset class="group" id="density"><legend data-i18n="density.label">Density</legend><button type="button" data-density="comfortable" aria-pressed="true" data-i18n="density.comfortable">Comfortable</button><button type="button" data-density="compact" aria-pressed="false" data-i18n="density.compact">Compact</button></fieldset></div>
+<div class="row"><label><span data-i18n="sv.label">Saved views</span> <select id="sv"></select></label><button type="button" id="sv-apply" data-i18n="sv.apply">Apply view</button><button type="button" id="sv-delete" data-i18n="sv.delete">Delete view</button><label><span data-i18n="sv.name">New view name</span> <input id="sv-name" maxlength="40" placeholder="For example, Policy review" data-i18n-attr="placeholder:sv.namePh"></label><button type="button" id="sv-save" data-i18n="sv.save">Save current filters</button></div>
+<p id="sv-status" class="asof" role="status"></p>
+</section>
+<ul class="fchips" id="chips" aria-label="Active filters" data-i18n-attr="aria-label:chips.aria" hidden></ul>
+<div class="layout">
+<section class="panel" aria-labelledby="queue-title"><h2 id="queue-title" data-i18n="q.title">Work queue</h2><div class="legend" role="group" aria-label="Queue filters" data-i18n-attr="aria-label:q.filters"><button data-filter="all" aria-pressed="true" data-i18n="cat.all">All</button><button data-filter="provisioning" aria-pressed="false" data-i18n="cat.provisioning">Provisioning</button><button data-filter="policy" aria-pressed="false" data-i18n="cat.policy">Policy</button></div><p id="count" role="status"></p><div class="items" id="items"></div></section>
+<section class="panel" aria-labelledby="detail-title"><h2 id="detail-title" tabindex="-1">Item details</h2><div id="details"></div></section>
+</div>
+</template>
+<script>
+/* ---- i18n dictionaries: English is the base; ko/ja/es mirror its keys ---- */
+const I18N={
+ en:{
+  "lang.label":"Language",
+  "hdr.signedIn":"Signed in as",
+  "id.member":"Member",
+  "id.shared":"Shared-team member",
+  "id.admin":"Admin",
+  "app.appearance":"Appearance",
+  "app.theme":"Theme",
+  "theme.system":"System",
+  "theme.light":"Light",
+  "theme.dark":"Dark",
+  "app.font":"Font",
+  "font.default":"Default",
+  "font.system":"System sans",
+  "font.modern":"Modern sans",
+  "font.readable":"Readable sans",
+  "app.size":"Text size",
+  "app.reset":"Reset font and text size",
+  "nav.atlas":"Atlas",
+  "nav.admin":"Admin console",
+  "nav.back":"Back to workspace",
+  "skip":"Skip to main content",
+  "loading":"Loading…",
+  "status.failed":"Failed",
+  "badge.admin":"Admin mode",
+  "denied.code":"403 · Access denied",
+  "refresh":"Refresh",
+  "refreshing":"Refreshing…",
+  "refreshed":"Refreshed at {time}. The synthetic data did not change.",
+  "asof":"Data as of {asof} (synthetic) · last checked {time} · Sources: ",
+  "fresh.fresh":"Fresh",
+  "n.days_one":"{n} day",
+  "n.days_other":"{n} days",
+  "sv.label":"Saved views",
+  "sv.apply":"Apply view",
+  "sv.delete":"Delete view",
+  "sv.name":"New view name",
+  "sv.save":"Save current filters",
+  "sv.none":"Choose a saved view",
+  "sv.empty":"No saved views yet",
+  "sv.needName":"Enter a name for this view first.",
+  "sv.saved":"Saved view “{name}”.",
+  "sv.chooseFirst":"Choose a saved view first.",
+  "sv.applied":"Applied view “{name}”.",
+  "sv.deleted":"Deleted view “{name}”.",
+  "density.label":"Density",
+  "density.comfortable":"Comfortable",
+  "density.compact":"Compact",
+  "chips.aria":"Active filters",
+  "chips.remove":"Remove filter {label}",
+  "chips.clearAll":"Clear all",
+  "chips.search":"Search: “{q}”",
+  "title":"Admin console · Co-workspace",
+  "denied.title":"You do not have access to the admin console",
+  "denied.body":"The admin console is available to administrators only. You are signed in as {who}. No data is shown on this page.",
+  "denied.revoked":"Admin access revoked. Your admin role was removed in another tab, so this console was closed.",
+  "adm.context":"Synthetic operations preview",
+  "adm.h1":"Needs attention",
+  "sum.aria":"Queue summary",
+  "sum.open":"Open items",
+  "sum.prov":"Provisioning",
+  "sum.review":"Policy review",
+  "tb.aria":"Filters and view options",
+  "tb.search":"Search queue",
+  "tb.searchPh":"Team or detail",
+  "tb.source":"Source",
+  "src.any":"Any source",
+  "src.group":"Group assignment",
+  "src.user":"User assignment",
+  "sv.namePh":"For example, Policy review",
+  "q.title":"Work queue",
+  "q.filters":"Queue filters",
+  "cat.all":"All",
+  "cat.provisioning":"Provisioning",
+  "cat.policy":"Policy",
+  "chips.category":"Category: {cat}",
+  "chips.source":"Source: {src}",
+  "detail.title":"Item details",
+  "detail.policy":"Policy",
+  "dl.policy":"Effective policy",
+  "dl.source":"Source",
+  "dl.assigned":"Assigned to",
+  "dl.limit":"Limit",
+  "limit.week":"{n} tasks / week",
+  "count.items_one":"{n} item shown",
+  "count.items_other":"{n} items shown",
+  "empty.items":"No items match these filters. Remove a filter chip to widen the list.",
+  "qs.near":"Near limit",
+  "qs.review":"Review",
+  "q.requests.detail":"The team workspace did not finish provisioning.",
+  "q.requests.action":"Review the provisioning log before retrying in the live console.",
+  "q.operations.detail":"This shared team has used {used} of {limit} weekly tasks.",
+  "q.operations.action":"Check whether expected demand fits the assigned weekly limit.",
+  "q.research.detail":"Review the individually assigned policy before onboarding additional collaborators.",
+  "q.research.action":"Confirm the policy owner and current work estimate.",
+  "aging.days":"Aging ({days})",
+  "srcname.prov":"Provisioning log",
+  "srcname.policy":"Policy assignments",
+  "srcname.group":"Group directory",
+ },
+ ko:{
+  "lang.label":"언어",
+  "hdr.signedIn":"현재 사용자",
+  "id.member":"멤버",
+  "id.shared":"공유 팀 멤버",
+  "id.admin":"관리자",
+  "app.appearance":"화면 설정",
+  "app.theme":"테마",
+  "theme.system":"시스템",
+  "theme.light":"밝게",
+  "theme.dark":"어둡게",
+  "app.font":"글꼴",
+  "font.default":"기본",
+  "font.system":"시스템 고딕",
+  "font.modern":"모던 고딕",
+  "font.readable":"읽기 편한 고딕",
+  "app.size":"글자 크기",
+  "app.reset":"글꼴과 글자 크기 되돌리기",
+  "nav.atlas":"Atlas",
+  "nav.admin":"관리자 콘솔",
+  "nav.back":"워크스페이스로 돌아가기",
+  "skip":"본문으로 건너뛰기",
+  "loading":"불러오는 중…",
+  "status.failed":"실패",
+  "badge.admin":"관리자 모드",
+  "denied.code":"403 · 접근할 수 없음",
+  "refresh":"새로 고침",
+  "refreshing":"새로 고치는 중…",
+  "refreshed":"{time}에 새로 고쳤습니다. 가상 데이터는 바뀌지 않았습니다.",
+  "asof":"데이터 기준 시각 {asof} (가상) · 마지막 확인 {time} · 출처: ",
+  "fresh.fresh":"최신",
+  "n.days_one":"{n}일",
+  "n.days_other":"{n}일",
+  "sv.label":"저장한 보기",
+  "sv.apply":"보기 적용",
+  "sv.delete":"보기 삭제",
+  "sv.name":"새 보기 이름",
+  "sv.save":"현재 필터 저장",
+  "sv.none":"저장한 보기를 선택하세요",
+  "sv.empty":"저장한 보기가 아직 없습니다",
+  "sv.needName":"먼저 이 보기의 이름을 입력하세요.",
+  "sv.saved":"“{name}” 보기를 저장했습니다.",
+  "sv.chooseFirst":"먼저 저장한 보기를 선택하세요.",
+  "sv.applied":"“{name}” 보기를 적용했습니다.",
+  "sv.deleted":"“{name}” 보기를 삭제했습니다.",
+  "density.label":"밀도",
+  "density.comfortable":"여유롭게",
+  "density.compact":"촘촘하게",
+  "chips.aria":"적용 중인 필터",
+  "chips.remove":"필터 해제: {label}",
+  "chips.clearAll":"모두 해제",
+  "chips.search":"검색: “{q}”",
+  "title":"관리자 콘솔 · Co-workspace",
+  "denied.title":"관리자 콘솔에 접근할 권한이 없습니다",
+  "denied.body":"관리자 콘솔은 관리자만 사용할 수 있습니다. 현재 {who}(으)로 로그인되어 있습니다. 이 페이지에는 데이터가 표시되지 않습니다.",
+  "denied.revoked":"관리자 권한이 해제되었습니다. 다른 탭에서 관리자 역할이 제거되어 이 콘솔을 닫았습니다.",
+  "adm.context":"가상 운영 미리보기",
+  "adm.h1":"확인이 필요한 항목",
+  "sum.aria":"대기열 요약",
+  "sum.open":"열린 항목",
+  "sum.prov":"준비 중",
+  "sum.review":"정책 검토",
+  "tb.aria":"필터와 보기 옵션",
+  "tb.search":"대기열 검색",
+  "tb.searchPh":"팀 또는 세부 내용",
+  "tb.source":"출처",
+  "src.any":"모든 출처",
+  "src.group":"그룹 지정",
+  "src.user":"사용자 지정",
+  "sv.namePh":"예: 정책 검토",
+  "q.title":"작업 대기열",
+  "q.filters":"대기열 필터",
+  "cat.all":"전체",
+  "cat.provisioning":"준비 중",
+  "cat.policy":"정책",
+  "chips.category":"분류: {cat}",
+  "chips.source":"출처: {src}",
+  "detail.title":"항목 상세",
+  "detail.policy":"정책",
+  "dl.policy":"적용 정책",
+  "dl.source":"출처",
+  "dl.assigned":"지정 대상",
+  "dl.limit":"한도",
+  "limit.week":"주당 작업 {n}개",
+  "count.items_one":"항목 {n}개 표시",
+  "count.items_other":"항목 {n}개 표시",
+  "empty.items":"이 필터와 일치하는 항목이 없습니다. 필터를 해제해 목록을 넓혀 보세요.",
+  "qs.near":"한도 근접",
+  "qs.review":"검토",
+  "q.requests.detail":"팀 워크스페이스 준비가 끝나지 않았습니다.",
+  "q.requests.action":"실제 콘솔에서 다시 시도하기 전에 준비 로그를 확인하세요.",
+  "q.operations.detail":"이 공유 팀은 주간 작업 {limit}개 중 {used}개를 사용했습니다.",
+  "q.operations.action":"예상 수요가 지정된 주간 한도 안에 들어오는지 확인하세요.",
+  "q.research.detail":"협업자를 더 추가하기 전에 개별로 지정된 정책을 검토하세요.",
+  "q.research.action":"정책 담당자와 현재 작업량 추정치를 확인하세요.",
+  "aging.days":"오래됨 ({days})",
+  "srcname.prov":"준비 로그",
+  "srcname.policy":"정책 지정 내역",
+  "srcname.group":"그룹 디렉터리",
+ },
+ ja:{
+  "lang.label":"言語",
+  "hdr.signedIn":"ログイン中のユーザー",
+  "id.member":"メンバー",
+  "id.shared":"共有チームのメンバー",
+  "id.admin":"管理者",
+  "app.appearance":"外観",
+  "app.theme":"テーマ",
+  "theme.system":"システム",
+  "theme.light":"ライト",
+  "theme.dark":"ダーク",
+  "app.font":"フォント",
+  "font.default":"標準",
+  "font.system":"システムゴシック",
+  "font.modern":"モダンゴシック",
+  "font.readable":"読みやすいゴシック",
+  "app.size":"文字サイズ",
+  "app.reset":"フォントと文字サイズをリセット",
+  "nav.atlas":"Atlas",
+  "nav.admin":"管理コンソール",
+  "nav.back":"ワークスペースに戻る",
+  "skip":"メインコンテンツへ移動",
+  "loading":"読み込み中…",
+  "status.failed":"失敗",
+  "badge.admin":"管理者モード",
+  "denied.code":"403 · アクセス拒否",
+  "refresh":"更新",
+  "refreshing":"更新中…",
+  "refreshed":"{time}に更新しました。サンプルデータに変更はありません。",
+  "asof":"データ基準日時 {asof}(サンプル)・最終確認 {time}・ソース: ",
+  "fresh.fresh":"最新",
+  "n.days_one":"{n}日",
+  "n.days_other":"{n}日",
+  "sv.label":"保存済みビュー",
+  "sv.apply":"ビューを適用",
+  "sv.delete":"ビューを削除",
+  "sv.name":"新しいビュー名",
+  "sv.save":"現在のフィルターを保存",
+  "sv.none":"保存済みビューを選択",
+  "sv.empty":"保存済みビューはまだありません",
+  "sv.needName":"先にこのビューの名前を入力してください。",
+  "sv.saved":"ビュー「{name}」を保存しました。",
+  "sv.chooseFirst":"先に保存済みビューを選択してください。",
+  "sv.applied":"ビュー「{name}」を適用しました。",
+  "sv.deleted":"ビュー「{name}」を削除しました。",
+  "density.label":"表示密度",
+  "density.comfortable":"ゆったり",
+  "density.compact":"コンパクト",
+  "chips.aria":"適用中のフィルター",
+  "chips.remove":"フィルターを解除: {label}",
+  "chips.clearAll":"すべて解除",
+  "chips.search":"検索: 「{q}」",
+  "title":"管理コンソール · Co-workspace",
+  "denied.title":"管理コンソールへのアクセス権がありません",
+  "denied.body":"管理コンソールは管理者のみ利用できます。現在のユーザーは{who}です。このページにはデータは表示されません。",
+  "denied.revoked":"管理者権限が取り消されました。別のタブで管理者ロールが削除されたため、このコンソールを閉じました。",
+  "adm.context":"運用プレビュー(サンプルデータ)",
+  "adm.h1":"要対応",
+  "sum.aria":"キューの概要",
+  "sum.open":"未完了の項目",
+  "sum.prov":"プロビジョニング中",
+  "sum.review":"ポリシーレビュー",
+  "tb.aria":"フィルターと表示オプション",
+  "tb.search":"キューを検索",
+  "tb.searchPh":"チームまたは詳細",
+  "tb.source":"ソース",
+  "src.any":"すべてのソース",
+  "src.group":"グループ割り当て",
+  "src.user":"ユーザー割り当て",
+  "sv.namePh":"例: ポリシーレビュー",
+  "q.title":"作業キュー",
+  "q.filters":"キューのフィルター",
+  "cat.all":"すべて",
+  "cat.provisioning":"プロビジョニング",
+  "cat.policy":"ポリシー",
+  "chips.category":"カテゴリー: {cat}",
+  "chips.source":"ソース: {src}",
+  "detail.title":"項目の詳細",
+  "detail.policy":"ポリシー",
+  "dl.policy":"適用中のポリシー",
+  "dl.source":"ソース",
+  "dl.assigned":"割り当て先",
+  "dl.limit":"上限",
+  "limit.week":"週あたり{n}タスク",
+  "count.items_one":"{n}件を表示",
+  "count.items_other":"{n}件を表示",
+  "empty.items":"このフィルターに一致する項目はありません。フィルターを解除して一覧を広げてください。",
+  "qs.near":"上限に近い",
+  "qs.review":"レビュー",
+  "q.requests.detail":"チームワークスペースのプロビジョニングが完了しませんでした。",
+  "q.requests.action":"本番のコンソールで再試行する前に、プロビジョニングログを確認してください。",
+  "q.operations.detail":"この共有チームは週あたりのタスク{limit}件のうち{used}件を使用しました。",
+  "q.operations.action":"想定される需要が割り当てられた週あたりの上限に収まるか確認してください。",
+  "q.research.detail":"共同作業者を追加する前に、個別に割り当てられたポリシーを確認してください。",
+  "q.research.action":"ポリシーの担当者と現在の作業見積もりを確認してください。",
+  "aging.days":"古い({days})",
+  "srcname.prov":"プロビジョニングログ",
+  "srcname.policy":"ポリシー割り当て",
+  "srcname.group":"グループディレクトリ",
+ },
+ es:{
+  "lang.label":"Idioma",
+  "hdr.signedIn":"Sesión iniciada como",
+  "id.member":"Miembro",
+  "id.shared":"Miembro de equipo compartido",
+  "id.admin":"Administrador",
+  "app.appearance":"Apariencia",
+  "app.theme":"Tema",
+  "theme.system":"Sistema",
+  "theme.light":"Claro",
+  "theme.dark":"Oscuro",
+  "app.font":"Fuente",
+  "font.default":"Predeterminada",
+  "font.system":"Sans del sistema",
+  "font.modern":"Sans moderna",
+  "font.readable":"Sans legible",
+  "app.size":"Tamaño del texto",
+  "app.reset":"Restablecer fuente y tamaño del texto",
+  "nav.atlas":"Atlas",
+  "nav.admin":"Consola de administración",
+  "nav.back":"Volver al espacio de trabajo",
+  "skip":"Saltar al contenido principal",
+  "loading":"Cargando…",
+  "status.failed":"Con error",
+  "badge.admin":"Modo administrador",
+  "denied.code":"403 · Acceso denegado",
+  "refresh":"Actualizar",
+  "refreshing":"Actualizando…",
+  "refreshed":"Actualizado a las {time}. Los datos sintéticos no cambiaron.",
+  "asof":"Datos al {asof} (sintéticos) · última comprobación {time} · Fuentes: ",
+  "fresh.fresh":"Reciente",
+  "n.days_one":"{n} día",
+  "n.days_other":"{n} días",
+  "sv.label":"Vistas guardadas",
+  "sv.apply":"Aplicar vista",
+  "sv.delete":"Eliminar vista",
+  "sv.name":"Nombre de la nueva vista",
+  "sv.save":"Guardar filtros actuales",
+  "sv.none":"Elige una vista guardada",
+  "sv.empty":"Aún no hay vistas guardadas",
+  "sv.needName":"Primero escribe un nombre para esta vista.",
+  "sv.saved":"Vista “{name}” guardada.",
+  "sv.chooseFirst":"Primero elige una vista guardada.",
+  "sv.applied":"Vista “{name}” aplicada.",
+  "sv.deleted":"Vista “{name}” eliminada.",
+  "density.label":"Densidad",
+  "density.comfortable":"Cómoda",
+  "density.compact":"Compacta",
+  "chips.aria":"Filtros activos",
+  "chips.remove":"Quitar filtro {label}",
+  "chips.clearAll":"Quitar todos",
+  "chips.search":"Búsqueda: “{q}”",
+  "title":"Consola de administración · Co-workspace",
+  "denied.title":"No tienes acceso a la consola de administración",
+  "denied.body":"La consola de administración solo está disponible para administradores. Has iniciado sesión como {who}. En esta página no se muestra ningún dato.",
+  "denied.revoked":"Se revocó el acceso de administrador. Tu rol de administrador se quitó en otra pestaña, así que se cerró esta consola.",
+  "adm.context":"Vista previa operativa sintética",
+  "adm.h1":"Requiere atención",
+  "sum.aria":"Resumen de la cola",
+  "sum.open":"Elementos abiertos",
+  "sum.prov":"Aprovisionando",
+  "sum.review":"Revisión de políticas",
+  "tb.aria":"Filtros y opciones de vista",
+  "tb.search":"Buscar en la cola",
+  "tb.searchPh":"Equipo o detalle",
+  "tb.source":"Origen",
+  "src.any":"Cualquier origen",
+  "src.group":"Asignación por grupo",
+  "src.user":"Asignación por usuario",
+  "sv.namePh":"Por ejemplo, Revisión de políticas",
+  "q.title":"Cola de trabajo",
+  "q.filters":"Filtros de la cola",
+  "cat.all":"Todos",
+  "cat.provisioning":"Aprovisionamiento",
+  "cat.policy":"Política",
+  "chips.category":"Categoría: {cat}",
+  "chips.source":"Origen: {src}",
+  "detail.title":"Detalles del elemento",
+  "detail.policy":"Política",
+  "dl.policy":"Política vigente",
+  "dl.source":"Origen",
+  "dl.assigned":"Asignado a",
+  "dl.limit":"Límite",
+  "limit.week":"{n} tareas / semana",
+  "count.items_one":"{n} elemento mostrado",
+  "count.items_other":"{n} elementos mostrados",
+  "empty.items":"Ningún elemento coincide con estos filtros. Quita un filtro para ampliar la lista.",
+  "qs.near":"Cerca del límite",
+  "qs.review":"Revisión",
+  "q.requests.detail":"El espacio de trabajo del equipo no terminó de aprovisionarse.",
+  "q.requests.action":"Revisa el registro de aprovisionamiento antes de reintentar en la consola real.",
+  "q.operations.detail":"Este equipo compartido ha usado {used} de {limit} tareas semanales.",
+  "q.operations.action":"Comprueba si la demanda prevista cabe en el límite semanal asignado.",
+  "q.research.detail":"Revisa la política asignada individualmente antes de incorporar más colaboradores.",
+  "q.research.action":"Confirma quién es el responsable de la política y la estimación de trabajo actual.",
+  "aging.days":"Envejeciendo ({days})",
+  "srcname.prov":"Registro de aprovisionamiento",
+  "srcname.policy":"Asignaciones de políticas",
+  "srcname.group":"Directorio de grupos",
+ },
+};
+/* ---- i18n core (identical in all three demo pages) ---- */
+const LANGS=['en','ko','ja','es'],LANGKEY='co-workspace-demo-lang',NATIVE_NAMES={en:'English',ko:'한국어',ja:'日本語',es:'Español'};
+function detectLang(){
+ try{const v=localStorage.getItem(LANGKEY);if(LANGS.includes(v))return v;}catch{}
+ const list=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en'];
+ for(const l of list){const p=String(l).trim().toLowerCase().split(/[-_;]/)[0];if(LANGS.includes(p))return p;}
+ return 'en';
+}
+let lang=detectLang();
+function tx(key,p){
+ let s=I18N[lang]&&I18N[lang][key];
+ if(typeof s!=='string'||!s)s=I18N.en[key];
+ if(typeof s!=='string')return '';
+ return p?s.replace(/\{(\w+)\}/g,(m,k)=>{const v=p[k];return v==null?'':String(typeof v==='function'?v():v);}):s;
+}
+function txIn(l,key,p){const keep=lang;lang=l;try{return tx(key,p);}finally{lang=keep;}}
+function tn(base,n,p){
+ const cat=new Intl.PluralRules(lang).select(n);
+ for(const k of [base+'_'+cat,base+'_other'])if((I18N[lang]&&I18N[lang][k])||I18N.en[k])return tx(k,{...p,n:fmtNum(n)});
+ return '';
+}
+const fmtNum=(n,o)=>new Intl.NumberFormat(lang,o).format(n);
+const fmtDate=iso=>{
+ const s=String(iso),m=/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d))?/.exec(s);if(!m)return s;
+ const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)));
+ return new Intl.DateTimeFormat(lang,m[4]?{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}:{dateStyle:'medium',timeZone:'UTC'}).format(d)+(m[4]?' UTC':'');
+};
+const fmtClock=d=>new Intl.DateTimeFormat(lang,{timeStyle:'medium'}).format(d);
+const fmtRel=(n,unit)=>new Intl.RelativeTimeFormat(lang,{numeric:'auto'}).format(n,unit);
+const fmtUnit=(unit,n,digits)=>new Intl.NumberFormat(lang,{style:'unit',unit,unitDisplay:'short',minimumFractionDigits:digits||0,maximumFractionDigits:digits||0}).format(n);
+function rich(el,key,nodes){
+ const parts=tx(key).split(/(\{\w+\})/);el.replaceChildren();
+ for(const part of parts){const m=/^\{(\w+)\}$/.exec(part);if(m&&nodes[m[1]])el.append(nodes[m[1]]);else if(part)el.append(document.createTextNode(part));}
+}
+const msgs=new Map();
+function setMsg(id,key,params){msgs.set(id,{key,params});const e=document.getElementById(id);if(e)e.textContent=tx(key,params);}
+function clearMsg(id){msgs.delete(id);const e=document.getElementById(id);if(e)e.textContent='';}
+function applyStatic(){
+ for(const e of document.querySelectorAll('[data-i18n]'))e.textContent=tx(e.dataset.i18n);
+ for(const e of document.querySelectorAll('[data-i18n-attr]'))for(const pair of e.dataset.i18nAttr.split(';')){const i=pair.indexOf(':');e.setAttribute(pair.slice(0,i),tx(pair.slice(i+1)));}
+ for(const [id,m] of msgs){const e=document.getElementById(id);if(e)e.textContent=tx(m.key,m.params);}
+}
+function langDom(){
+ document.documentElement.lang=lang;document.title=tx('title');
+ const sel=document.getElementById('lang');if(sel)sel.value=lang;
+}
+const FOCUSABLE='button,a[href],input,select,textarea,summary,[tabindex],[role=option]';
+function keepFocus(fn){
+ const a=document.activeElement,id=a&&a.id,box=a&&a!==document.body?(a.id?null:a.closest('[id]')):null;
+ const idx=box?[...box.querySelectorAll(FOCUSABLE)].indexOf(a):-1,boxId=box&&box.id;
+ const rm=a&&a.dataset&&a.dataset.removeId;
+ fn();
+ if(a&&a.isConnected)return;
+ let target=null;
+ if(id)target=document.getElementById(id);
+ else if(rm)target=document.querySelector('[data-remove-id="'+rm+'"]');
+ else if(boxId&&idx>=0)target=[...document.getElementById(boxId).querySelectorAll(FOCUSABLE)][idx];
+ if(target)target.focus();
+}
+function changeLang(l,persist){
+ if(!LANGS.includes(l))l='en';
+ lang=l;
+ if(persist){try{localStorage.setItem(LANGKEY,l);}catch{}}
+ keepFocus(()=>{langDom();applyStatic();if(typeof relocalize==='function')relocalize();});
+}
+addEventListener('storage',e=>{if(e.key===LANGKEY||e.key===null){const next=detectLang();if(next!==lang)changeLang(next,false);}});
+document.getElementById('lang').addEventListener('change',e=>changeLang(e.target.value,true));
+function i18nCheck(){
+ const keys=l=>Object.keys(I18N[l]),en=new Set(keys('en')),out={ok:true,missing:{},extra:{},empty:[],params:[],dom:[]};
+ const ph=s=>[...String(s).matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort().join(',');
+ for(const l of LANGS){
+  if(l==='en')continue;const have=new Set(keys(l));
+  out.missing[l]=[...en].filter(k=>!have.has(k));out.extra[l]=[...have].filter(k=>!en.has(k));
+  for(const k of keys(l))if(en.has(k)&&ph(I18N[l][k])!==ph(I18N.en[k]))out.params.push(l+':'+k);
+ }
+ for(const l of LANGS)for(const k of keys(l))if(typeof I18N[l][k]!=='string'||!I18N[l][k].trim())out.empty.push(l+':'+k);
+ for(const e of document.querySelectorAll('[data-i18n]'))if(!en.has(e.dataset.i18n))out.dom.push(e.dataset.i18n);
+ for(const e of document.querySelectorAll('[data-i18n-attr]'))for(const p of e.dataset.i18nAttr.split(';')){const k=p.slice(p.indexOf(':')+1);if(!en.has(k))out.dom.push(k);}
+ out.counts=Object.fromEntries(LANGS.map(l=>[l,keys(l).length]));
+ out.ok=!out.empty.length&&!out.params.length&&!out.dom.length&&LANGS.every(l=>l==='en'||(!out.missing[l].length&&!out.extra[l].length));
+ return out;
+}
+window.__i18nCheck=i18nCheck;
+function showI18nCheck(){
+ if(!/[?&]i18ncheck(?:=|&|$)/.test(location.search))return;
+ const r=i18nCheck(),pre=document.createElement('pre');pre.id='i18n-check';pre.dataset.ok=String(r.ok);
+ pre.textContent='i18n check: '+(r.ok?'OK':'FAIL')+'\n'+JSON.stringify(r,null,1);document.body.append(pre);
+}
+langDom();applyStatic();
+/* ---- end i18n core ---- */
+
+const $=id=>document.getElementById(id);
+const queue=[
+ {id:'requests',category:'provisioning',status:'failed',team:'Customer requests',policy:'Standard operations',source:'Group assignment',assigned:'Customer operations',limit:20},
+ {id:'operations',category:'policy',status:'near',team:'Service operations',used:18,policy:'Shared operations',source:'Group assignment',assigned:'Operations',limit:20},
+ {id:'research',category:'policy',status:'review',team:'Research studio',policy:'Research individual',source:'User assignment',assigned:'Research owner',limit:12}
+];
+const qStatus=i=>tx(i.status==='failed'?'status.failed':'qs.'+i.status),qDetail=i=>tx('q.'+i.id+'.detail',{used:fmtNum(i.used||0),limit:fmtNum(i.limit)}),qAction=i=>tx('q.'+i.id+'.action');
+const qHay=i=>[i.team,qDetail(i),qStatus(i),txIn('en','q.'+i.id+'.detail',{used:i.used||0,limit:i.limit}),txIn('en',i.status==='failed'?'status.failed':'qs.'+i.status)].join(' ');
+const srcLabel=s=>s==='Group assignment'?tx('src.group'):s==='User assignment'?tx('src.user'):s;
+const theme=$('theme');
+function applyTheme(value){if(value==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=value;theme.value=value;}
+let preference='system';
+try{preference=localStorage.getItem('co-workspace-demo-theme')||'system';}catch{}
+applyTheme(['light','dark'].includes(preference)?preference:'system');
+theme.onchange=()=>{applyTheme(theme.value);try{localStorage.setItem('co-workspace-demo-theme',theme.value);}catch{}};
+function make(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
+const IDENTITIES={member:1,shared:1,admin:1},IDKEY='co-workspace-demo-identity';
+function readIdentity(){try{const v=localStorage.getItem(IDKEY);if(IDENTITIES[v])return v;}catch{}return 'member';}
+let identity=readIdentity(),revoked=false;
+const REVOKEKEY='co-workspace-demo-admin-revoked',DENKEY='co-workspace-demo-density',VIEWKEY='co-workspace-demo-views-admin';
+$('identity').onchange=()=>{identity=$('identity').value;revoked=false;try{localStorage.setItem(IDKEY,identity);}catch{}apply(true);};
+addEventListener('storage',e=>{
+ if(e.key===REVOKEKEY&&e.newValue){revoked=true;identity='member';apply(true);}
+ else if(e.key===IDKEY){const next=readIdentity();if(next!==identity)revoked=false;identity=next;apply(true);}
+ else if(e.key===DENKEY)applyDensity(readDensity());
+});
+/* density (shared with Atlas) */
+function readDensity(){try{return localStorage.getItem(DENKEY)==='compact'?'compact':'comfortable';}catch{return 'comfortable';}}
+function applyDensity(d){document.documentElement.dataset.density=d;for(const b of document.querySelectorAll('button[data-density]'))b.setAttribute('aria-pressed',String(b.dataset.density===d));}
+applyDensity(readDensity());
+/* sources and freshness */
+const NOW=Date.UTC(2026,11,19,9,0),AS_OF='2026-12-19 09:00';
+const sources=[['srcname.prov','2026-12-19'],['srcname.policy','2026-12-19'],['srcname.group','2026-12-14']];
+const ageOf=d=>Math.round((NOW-Date.parse(d+'T00:00:00Z'))/864e5);
+let checkedAt=new Date();
+const clock=d=>fmtClock(d);
+function renderAsOf(){
+ const box=$('asof');box.replaceChildren();
+ box.append(document.createTextNode(tx('asof',{asof:fmtDate(AS_OF),time:clock(checkedAt)})));
+ const ul=make('ul','','srcs');
+ for(const [name,date] of sources){const d=ageOf(date),f=d<=3?'fresh':'aging',li=make('li',tx(name)+' ');li.append(make('span',f==='fresh'?tx('fresh.fresh'):tx('aging.days',{days:tn('n.days',d)}),'pill'+(f==='fresh'?' ok':'')));ul.append(li);}
+ box.append(ul);
+}
+/* filters in the URL hash */
+const DEF={category:'all',q:'',source:'any'};
+let F={...DEF},filter='all',selected='requests',skelTimer=0;
+function filterParams(f){const h=new URLSearchParams();if(f.category!=='all')h.set('category',f.category);if(f.q)h.set('q',f.q);if(f.source!=='any')h.set('source',f.source);return h;}
+function parseFilters(str){
+ const h=new URLSearchParams(str),f={...DEF};
+ if(['provisioning','policy'].includes(h.get('category')))f.category=h.get('category');
+ f.q=(h.get('q')||'').slice(0,60);
+ if(['Group assignment','User assignment'].includes(h.get('source')))f.source=h.get('source');
+ return f;
+}
+function fullHash(){const h=filterParams(F);if(selected)h.set('item',selected);return '#'+h;}
+function commit(push){const h=fullHash();if(h===location.hash||(h==='#'&&!location.hash))return;try{push?history.pushState(null,'',h):history.replaceState(null,'',h);}catch{}}
+function loadHash(){
+ const h=new URLSearchParams(location.hash.slice(1));F=parseFilters(location.hash.slice(1));
+ const it=h.get('item');selected=queue.some(x=>x.id===it)?it:'requests';
+}
+function syncControls(){
+ if(!$('q'))return;
+ $('q').value=F.q;$('src').value=F.source;
+ for(const b of document.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b.dataset.filter===F.category));
+}
+function chipDefs(){
+ const out=[];
+ if(F.category!=='all')out.push({label:tx('chips.category',{cat:tx('cat.'+F.category)}),clear:()=>{F.category='all';},focus:'[data-filter="all"]'});
+ if(F.q)out.push({label:tx('chips.search',{q:F.q}),clear:()=>{F.q='';},focus:'#q'});
+ if(F.source!=='any')out.push({label:tx('chips.source',{src:srcLabel(F.source)}),clear:()=>{F.source='any';},focus:'#src'});
+ return out;
+}
+function renderChips(){
+ const ul=$('chips'),defs=chipDefs();ul.replaceChildren();ul.hidden=!defs.length;
+ defs.forEach((d,i)=>{
+  const li=make('li','','fchip');li.append(make('span',d.label));
+  const b=make('button','✕');b.type='button';b.setAttribute('aria-label',tx('chips.remove',{label:d.label}));
+  b.onclick=()=>{d.clear();change({push:true,focus:i<defs.length-1?'#chips li:nth-child('+(i+1)+') button':d.focus});};
+  li.append(b);ul.append(li);
+ });
+ if(defs.length>1){const li=make('li'),b=make('button',tx('chips.clearAll'));b.type='button';b.onclick=()=>{F={...DEF};change({push:true,focus:'#q'});};li.append(b);ul.append(li);}
+}
+function change({push=true,skeleton=true,focus}={}){
+ filter=F.category;commit(push);syncControls();renderChips();
+ if(skeleton)showSkeleton(()=>{render();if(focus)document.querySelector(focus)?.focus();});else{render();if(focus)document.querySelector(focus)?.focus();}
+}
+function showSkeleton(done){
+ clearTimeout(skelTimer);
+ for(const id of ['items','details']){const sk=make('div','','skel');sk.setAttribute('aria-hidden','true');for(let i=0;i<(id==='items'?3:2);i++)sk.append(document.createElement('i'));$(id).replaceChildren(sk);}
+ $('count').textContent=tx('loading');$('items').setAttribute('aria-busy','true');
+ skelTimer=setTimeout(()=>{$('items').removeAttribute('aria-busy');done();},260);
+}
+function render(focusId){
+ const q=F.q.trim().toLowerCase();
+ const rows=queue.filter(item=>(F.category==='all'||item.category===F.category)&&(F.source==='any'||item.source===F.source)&&(!q||qHay(item).toLowerCase().includes(q)));
+ if(!rows.some(item=>item.id===selected))selected=rows[0]?.id;
+ $('count').textContent=tn('count.items',rows.length);
+ $('items').replaceChildren();$('details').replaceChildren();
+ if(!rows.length)$('items').append(make('p',tx('empty.items'),'muted'));
+ for(const item of rows){
+  const b=make('button','','item');b.id='item-'+item.id;b.type='button';b.setAttribute('aria-pressed',String(item.id===selected));
+  const top=make('span','','item-top');top.append(make('strong',item.team),make('span',qStatus(item),'pill'+(item.status==='failed'?' warn':'')));b.append(top,make('small',qDetail(item)));
+  b.onclick=()=>{selected=item.id;commit(false);render();$('detail-title').focus();};$('items').append(b);
+ }
+ const current=rows.find(item=>item.id===selected);
+ if(current){
+  $('detail-title').textContent=current.team;
+  const dl=document.createElement('dl');
+  for(const [label,value] of [[tx('dl.policy'),current.policy],[tx('dl.source'),srcLabel(current.source)],[tx('dl.assigned'),current.assigned],[tx('dl.limit'),tx('limit.week',{n:fmtNum(current.limit)})]])dl.append(make('dt',label),make('dd',value));
+  $('details').append(make('p',qDetail(current)),make('h2',tx('detail.policy')),dl,make('p',qAction(current),'policy-note'));
+ }else $('detail-title').textContent=tx('detail.title');
+ if(focusId)$(focusId)?.focus();
+}
+/* saved views */
+function readViews(){try{const v=JSON.parse(localStorage.getItem(VIEWKEY));if(Array.isArray(v))return v.filter(x=>x&&typeof x.name==='string'&&typeof x.query==='string').slice(0,12);}catch{}return [];}
+function writeViews(v){try{localStorage.setItem(VIEWKEY,JSON.stringify(v));}catch{}}
+function renderViews(selectName){
+ const sel=$('sv'),views=readViews();sel.replaceChildren();
+ const none=make('option',tx(views.length?'sv.none':'sv.empty'));none.value='';sel.append(none);
+ for(const v of views){const o=make('option',v.name);o.value=v.name;sel.append(o);}
+ sel.value=selectName&&views.some(v=>v.name===selectName)?selectName:'';
+}
+const say=(k,p)=>setMsg('sv-status',k,p);
+function wireViews(){
+ renderViews();
+ $('sv-save').onclick=()=>{
+  const name=$('sv-name').value.trim().slice(0,40);
+  if(!name){say('sv.needName');$('sv-name').focus();return;}
+  const views=readViews().filter(v=>v.name!==name);views.push({name,query:filterParams(F).toString()});writeViews(views.slice(-12));
+  $('sv-name').value='';renderViews(name);say('sv.saved',{name});
+ };
+ $('sv-apply').onclick=()=>{
+  const v=readViews().find(x=>x.name===$('sv').value);
+  if(!v){say('sv.chooseFirst');$('sv').focus();return;}
+  F=parseFilters(v.query);change({push:true});say('sv.applied',{name:v.name});
+ };
+ $('sv-delete').onclick=()=>{
+  const name=$('sv').value;if(!name){say('sv.chooseFirst');$('sv').focus();return;}
+  writeViews(readViews().filter(v=>v.name!==name));renderViews();say('sv.deleted',{name});$('sv').focus();
+ };
+}
+function mount(){
+ $('console').append($('console-tpl').content.cloneNode(true));applyStatic();
+ loadHash();renderAsOf();applyDensity(readDensity());wireViews();
+ for(const button of document.querySelectorAll('[data-filter]'))button.onclick=()=>{F.category=button.dataset.filter;change({push:true});};
+ $('q').oninput=()=>{F.q=$('q').value.trim();change({push:false,skeleton:false});};
+ $('src').onchange=()=>{F.source=$('src').value;change({push:true});};
+ for(const b of document.querySelectorAll('button[data-density]'))b.onclick=()=>{try{localStorage.setItem(DENKEY,b.dataset.density);}catch{}applyDensity(b.dataset.density);};
+ $('refresh').onclick=()=>{
+  $('refresh').disabled=true;setMsg('refresh-status','refreshing');
+  showSkeleton(()=>{checkedAt=new Date();renderAsOf();render();$('refresh').disabled=false;{const at=checkedAt;setMsg('refresh-status','refreshed',{time:()=>clock(at)});}$('refresh').focus();});
+ };
+ syncControls();renderChips();render();
+}
+addEventListener('hashchange',()=>{if(identity!=='admin'||!$('q'))return;loadHash();filter=F.category;syncControls();renderChips();showSkeleton(()=>render());});
+function renderDenied(){const w=document.createElement('strong');w.id='who';w.textContent=tx('id.'+identity);rich($('denied-body'),'denied.body',{who:w});}
+function apply(changed){
+ const admin=identity==='admin';
+ $('identity').value=identity;$('atlas-link').hidden=!admin;$('admin-mode').hidden=!admin;renderDenied();$('denied').hidden=admin;
+ $('revoked-note').hidden=admin||!revoked;
+ if(admin){if(!$('console').firstChild)mount();}
+ else{clearTimeout(skelTimer);$('console').replaceChildren();F={...DEF};filter='all';selected='requests';if(changed)$('denied-title').focus();}
+}
+apply(false);
+const appearanceFonts=['default','system','modern','readable'], appearanceSizes=['1','1.13','1.27','1.4'];
+function setTypography(font,size,persist=false){
+ const choice=appearanceFonts.includes(font)?font:'default', scale=appearanceSizes.includes(size)?size:'1';
+ document.documentElement.dataset.font=choice;
+ document.documentElement.style.setProperty('--text-scale',scale);
+ $('appearance-font').value=choice;$('appearance-size').value=scale;
+ if(persist){try{localStorage.setItem('co-workspace-demo-font',choice);localStorage.setItem('co-workspace-demo-text-scale',scale);}catch{}}
+}
+let savedFont,savedSize;
+try{savedFont=localStorage.getItem('co-workspace-demo-font');savedSize=localStorage.getItem('co-workspace-demo-text-scale');}catch{}
+setTypography(savedFont,savedSize);
+for(const id of ['appearance-font','appearance-size'])$(id).addEventListener('change',()=>setTypography($('appearance-font').value,$('appearance-size').value,true));
+$('appearance-reset').onclick=()=>setTypography('default','1',true);
+$('appearance').addEventListener('keydown',event=>{
+ if(event.key!=='Escape')return;
+ event.stopPropagation();$('appearance').open=false;$('appearance-toggle').focus();
+});
+function relocalize(){
+ renderDenied();
+ if(!$('q'))return;
+ renderAsOf();renderViews($('sv').value);renderChips();
+ if($('items').hasAttribute('aria-busy'))$('count').textContent=tx('loading');else render();
+}
+showI18nCheck();
+</script>
+</body>
+</html>

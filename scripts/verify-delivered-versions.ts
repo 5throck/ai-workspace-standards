@@ -58,12 +58,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { baselineKeyFor, parseDeliveryManifest, toPosixPath } from "./lib/upgrade-policy.ts";
 
 export type FindingKind =
-  | "absent"
-  | "stale"
-  | "conflict"
-  | "conflict-overwritten"
-  | "accepted-divergence"
-  | "keep-stale";
+  "absent" | "stale" | "conflict" | "conflict-overwritten" | "accepted-divergence" | "keep-stale";
 export type Finding = { kind: FindingKind; path: string; detail: string };
 
 /** Input of the pure verification (design §4.4); paths are absolute directories. */

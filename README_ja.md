@@ -1,5 +1,5 @@
 ---
-translated_from_hash: 0f19496d7e1542b4a5960adc94cfcd81b0c81f1d8dbe9dc7730946fcfb979257
+translated_from_hash: 61d47eda0446a75da3aa0ced1b7d85dcb66e234ed99ca92d886f359eaf255a62
 sync_version: 4
 ---
 
@@ -415,10 +415,18 @@ AI初心者およびClaude Desktop Appユーザー（macOS、Windows、Linux）�
 
 ---
 
+## プロジェクト利用統計の任意共有
+
+これらのテンプレートで作成したプロジェクトの週次利用統計を、希望するユーザーが共有できるようにする予定です。各自がクローンしたリポジトリから作成したプロジェクトも対象です。集計した統計は、テンプレート、スキル、エージェントの改善に役立てます。
+
+収集と送信は既定で無効です。参加するユーザーは、共有する前にローカルで集計結果を確認できます。共有レポートには、スキルとエージェントの利用回数、タスクの完了回数と再試行回数、計測した所要時間やトークン使用量の合計を含めることができます。プロンプト、ソースコード、ファイルパス、Git リモートリポジトリの URL は対象外です。
+
+---
+
 ## ライセンス (License)
 
 AGPL-3.0 - [LICENSE](LICENSE)を参照
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-08*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-20*

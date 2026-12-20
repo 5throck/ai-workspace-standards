@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Co-workspace · UI preview</title>
+<style>
+:root{color-scheme:light;--font-sans:var(--chosen-font,Inter,Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,var(--cjk),sans-serif);--surface:#fff;--sidebar:#f1f0e8;--mine:#edf1e9;--selection:#a4b9a7;--button-ink:#fff;--button-fill:#24533c;--button-hover:#173f2b;--focus:#52735e;--ink:#232723;--muted:#5f675f;--line:#deded4;--paper:#f9f8f3;--green:#24533c;--tint:#e8eee4}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.55 var(--font-sans)}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px}button:hover{background:var(--tint)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 24px;border-bottom:1px solid var(--line);background:var(--surface)}.brand{font:680 24px/1.15 var(--font-sans);letter-spacing:-.05em}.mark{color:var(--green);margin-right:.4em}.muted,small{color:var(--muted)}.badge{font-size:12px;border-radius:99px;padding:3px 9px;background:var(--tint);color:var(--green);white-space:nowrap}.layout{display:grid;grid-template-columns:245px minmax(0,1fr) 305px;min-height:calc(100vh - 66px)}aside{padding:23px 15px;background:var(--sidebar);border-right:1px solid var(--line)}aside h2,.files h2{font:650 19px/1.2 var(--font-sans);letter-spacing:-.025em;margin:0 0 12px}.team,.session,.file{width:100%;text-align:left;margin:4px 0;display:block}.team[aria-current=true],.session[aria-current=true],.file[aria-current=true]{background:var(--tint);border-color:var(--selection)}.team small,.file small{display:block}.sidebar-action{width:100%;margin-top:9px}.sections{margin:24px 0 5px;font-size:13px;color:var(--muted)}main{min-width:0;display:flex;flex-direction:column}.title{padding:26px clamp(18px,4vw,55px) 20px;border-bottom:1px solid var(--line)}h1{font:670 clamp(27px,4vw,43px)/1.12 var(--font-sans);margin:4px 0 8px;letter-spacing:-.035em;overflow-wrap:anywhere}.title p{margin:0}.chat{flex:1;padding:24px clamp(18px,4vw,55px);max-width:850px;width:100%;align-self:center}.message{margin-bottom:18px;padding:15px 17px;border:1px solid var(--line);border-radius:12px;background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere}.message.mine{margin-left:8%;background:var(--mine)}.message strong{display:block;font-size:13px;margin-bottom:5px;color:var(--green)}.composer{padding:0 clamp(18px,4vw,55px) 25px;max-width:850px;width:100%;align-self:center}.composer textarea{display:block;resize:vertical;width:100%;min-height:75px;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:12px}.actions{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:10px}.primary{background:var(--button-fill);color:var(--button-ink);border-color:var(--button-fill)}.primary:hover{background:var(--button-hover)}.files{padding:23px 17px;border-left:1px solid var(--line);background:var(--surface);min-width:0}.file{overflow-wrap:anywhere}.preview{padding:13px;border:1px solid var(--line);border-radius:8px;background:var(--paper);min-height:90px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}.mobile{display:none}dialog{width:min(460px,92vw);border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:23px;color:var(--ink)}dialog::backdrop{background:var(--scrim,#19231c66)}dialog input,dialog select{display:block;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;margin:6px 0 15px;font:inherit}[hidden]{display:none!important}@media(max-width:830px){.layout{grid-template-columns:205px minmax(0,1fr)}.files{display:none}.mobile.artifacts{display:inline-block}.layout.show-files{grid-template-columns:205px minmax(0,1fr)}.show-files .files{display:block}.show-files main{display:none}}@media(max-width:600px){header{padding:12px;flex-wrap:wrap}.brand{font-size:21px}.layout,.layout.show-files{display:block}.layout aside{display:none}.mobile.teams{display:inline-block}.layout.show-teams aside{display:block}.show-teams main,.show-teams .files{display:none}.chat{padding-top:15px}.title{padding-top:18px}}
+:root[data-theme="dark"]{color-scheme:dark;--ink:#f0f1f4;--muted:#b0b7c5;--line:#353d4a;--paper:#17191e;--green:#accbff;--tint:#28344b;--surface:#202329;--sidebar:#1b1e24;--mine:#28344a;--selection:#6c87b5;--button-ink:#10223f;--button-fill:#a9c7fa;--button-hover:#c2d7fb;--focus:#b8d2ff;--scrim:#0b101acc}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--ink:#f0f1f4;--muted:#b0b7c5;--line:#353d4a;--paper:#17191e;--green:#accbff;--tint:#28344b;--surface:#202329;--sidebar:#1b1e24;--mine:#28344a;--selection:#6c87b5;--button-ink:#10223f;--button-fill:#a9c7fa;--button-hover:#c2d7fb;--focus:#b8d2ff;--scrim:#0b101acc}}
+.skip{position:absolute;left:8px;top:-100px;background:var(--surface);padding:10px;color:var(--ink);z-index:10}.skip:focus{top:8px}.theme-label,.scenario,.search-label{font-size:13px;color:var(--muted)}select,input[type=search]{color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px;font:inherit}.search-label input{width:100%;margin-top:4px}.runbar{padding:6px clamp(18px,4vw,55px);display:flex;align-items:center;gap:10px;min-height:42px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}.runbar button{padding:4px 8px}.inline-files{padding:0;display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:0 0 16px}.inline-files button{color:var(--green);text-align:left}.preview{overflow:auto}.actions{flex-wrap:wrap}@media(max-width:600px){button,select,input[type=search]{min-height:44px}header>div:last-child{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.files #close-files{margin-bottom:8px}.title .muted{overflow-wrap:anywhere}}
+.preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}.preview-head h3{margin:0;overflow-wrap:anywhere}#download-artifact{flex:none}
+.button-link{display:inline-flex;align-items:center;min-height:36px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 11px;text-decoration:none}.button-link:hover{background:var(--tint)}.button-link:focus-visible{outline:2px solid var(--focus);outline-offset:2px}@media(max-width:600px){.button-link{min-height:44px}}
+html{font-size:calc(15px * var(--text-scale,1))}body{font-size:1rem}html[data-font=system]{--chosen-font:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,var(--cjk),sans-serif}html[data-font=modern]{--chosen-font:Inter,Geist,Arial,var(--cjk),sans-serif}html[data-font=readable]{--chosen-font:Verdana,Tahoma,system-ui,var(--cjk),sans-serif}.appearance{position:relative}.appearance summary{cursor:pointer;color:var(--ink);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);list-style:none}.appearance summary::after{content:" ▾"}.appearance summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.appearance-panel{position:absolute;right:0;top:calc(100% + 5px);z-index:4;display:grid;gap:9px;width:min(250px,calc(100vw - 26px));background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 10px 30px #0003}.appearance label{font-size:.9rem!important;display:grid;gap:4px}.appearance select{width:100%;font-size:1rem}.appearance button{font-size:.9rem}.context,.sections,.muted,small,.badge,.pill,.controls label,.scenario,.search-label,#count,.runbar{font-size:.87rem}.brand{font-size:1.48rem}h1{font-size:clamp(1.8rem,4vw,2.85rem)}h2,aside h2,.files h2,.card h2{font-size:1.28rem}.preview{font-size:.88rem}input,select,textarea{min-width:0}button,a{overflow-wrap:anywhere}@media(max-width:600px){.appearance-panel{position:fixed;top:auto;right:12px}.appearance summary{min-height:44px;display:flex;align-items:center}.brand{font-size:1.3rem}}
+@media(min-width:601px){header>div:last-child{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}header>div:first-child{flex:0 0 auto}.appearance summary{display:none}.appearance-panel{position:static;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;width:auto;border:0;padding:0;background:none;box-shadow:none}.appearance label{display:flex;flex-direction:column;gap:2px;font-size:.75rem!important;color:var(--muted)}.appearance select{width:auto;max-width:100%;padding:5px 6px;font-size:.87rem}.appearance button{padding:6px 10px;font-size:.87rem}.identity{flex-wrap:wrap}}
+@media(max-width:600px){.identity{min-width:0}.identity select{min-width:0;width:0}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}:root{--danger:#9b1c1c}:root[data-theme=dark]{--danger:#ffb4ab}@media(prefers-color-scheme:dark){:root:not([data-theme]){--danger:#ffb4ab}}
+.chips{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:8px}.chips[hidden]{display:none}.chip{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:6px 6px 6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.chip-body{min-width:0;display:grid;line-height:1.3}.chip-name{overflow-wrap:anywhere;font-size:.93rem}.chip-meta{font-size:.8rem;color:var(--muted)}.chip progress{width:100%;height:4px;accent-color:var(--green)}.ficon{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:2.4em;padding:3px 4px;border-radius:6px;background:var(--tint);color:var(--green);font:700 .68rem/1 var(--font-sans);letter-spacing:.02em}.chip button.remove{flex:none;padding:2px 8px;min-height:32px;line-height:1}
+.attach-errors:not(:empty){margin:0 0 10px;padding:8px 12px;border:1px solid var(--danger);border-radius:8px;color:var(--danger);background:var(--surface);font-size:.9rem}.attach-errors ul{margin:0;padding-left:18px}.attach-errors p{margin:0 0 4px}
+.composer.dragging textarea{border-style:dashed;border-color:var(--focus);outline:2px dashed var(--focus);outline-offset:2px}.drop-hint{font-size:.82rem;color:var(--muted);margin:6px 0 0}.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#attach{display:inline-flex;align-items:center;gap:6px}#attach svg{width:1.1em;height:1.1em;flex:none}
+.cards{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px;white-space:normal}.cards button.card-file{display:flex;align-items:center;gap:8px;text-align:left;max-width:100%;min-width:0;background:var(--surface)}.cards .chip-body{min-width:0}
+@media(max-width:600px){.chip button.remove{min-height:44px;min-width:44px}.chip{width:100%}}
+.identity{display:flex;align-items:center;gap:6px;font-size:.87rem;color:var(--muted)}.identity select{font-size:.95rem;padding:6px 8px}@media(max-width:600px){.identity{width:100%}.identity select{flex:1}}
+
+.team{display:flex;align-items:center;gap:8px}.team-body{min-width:0;flex:1;display:grid}.team-name{overflow-wrap:anywhere}.team-body .st{justify-self:start;margin-top:3px}.pal-opt>.st{margin-left:auto}
+.av{flex:none;display:inline-flex;align-items:center;justify-content:center;width:2.1rem;height:2.1rem;border-radius:50%;font:700 .78rem/1 var(--font-sans);letter-spacing:.02em;background:var(--av-bg,#e8eee4);color:var(--av-ink,#24533c)}
+.av0{--av-bg:#e8eee4;--av-ink:#24533c}.av1{--av-bg:#e6edf7;--av-ink:#27466e}.av2{--av-bg:#f3e8e4;--av-ink:#7a3d20}.av3{--av-bg:#eee6f3;--av-ink:#52306b}
+:root[data-theme=dark] .av0{--av-bg:#26382c;--av-ink:#b5dfc0}:root[data-theme=dark] .av1{--av-bg:#28344b;--av-ink:#accbff}:root[data-theme=dark] .av2{--av-bg:#4a3328;--av-ink:#ffcdb0}:root[data-theme=dark] .av3{--av-bg:#3a2f4a;--av-ink:#d9c3f2}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) .av0{--av-bg:#26382c;--av-ink:#b5dfc0}:root:not([data-theme]) .av1{--av-bg:#28344b;--av-ink:#accbff}:root:not([data-theme]) .av2{--av-bg:#4a3328;--av-ink:#ffcdb0}:root:not([data-theme]) .av3{--av-bg:#3a2f4a;--av-ink:#d9c3f2}}
+:root{--warn:#80521a;--warn-bg:#f7edda;--danger-bg:#fbe9e7}:root[data-theme=dark]{--warn:#ffdaa0;--warn-bg:#463729;--danger-bg:#4a2a28}@media(prefers-color-scheme:dark){:root:not([data-theme]){--warn:#ffdaa0;--warn-bg:#463729;--danger-bg:#4a2a28}}
+.st{flex:none;border-radius:99px;padding:2px 8px;font-size:.78rem;line-height:1.4;white-space:nowrap;border:1px solid transparent}.st-ready{background:var(--tint);color:var(--green)}.st-provisioning{background:var(--warn-bg);color:var(--warn)}.st-failed{background:var(--danger-bg);color:var(--danger);border-color:var(--danger)}
+.kbd{font:600 .72rem/1 var(--font-sans);border:1px solid var(--line);border-radius:5px;padding:2px 5px;color:var(--muted);background:var(--paper);white-space:nowrap}
+#palette-btn{display:inline-flex;align-items:center;gap:7px}
+dialog#palette{padding:0;width:min(580px,94vw);margin:8vh auto auto;max-height:78vh;overflow:hidden}dialog#palette[open]{display:flex;flex-direction:column}.pal{display:flex;flex-direction:column;min-height:0;max-height:78vh}
+dialog#palette input{margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 16px;font-size:1.05rem;background:var(--surface)}dialog#palette input:focus-visible{outline-offset:-3px}
+.pal-list{overflow:auto;padding:6px;flex:1;min-height:60px}.pal-row{display:flex;align-items:center;gap:4px}.pal-opt{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}.pal-opt[aria-selected=true]{background:var(--tint);border-color:var(--selection)}.pal-opt .team-body{flex:1}
+.pal-pin{flex:none;min-width:40px;min-height:40px;padding:4px 8px;line-height:1}.pal-pin[aria-pressed=true]{background:var(--tint);border-color:var(--selection)}
+.pal-empty{padding:18px 12px;margin:0}.pal-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted)}.pal-hints{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.skel{display:grid;gap:12px}.skel i{display:block;height:64px;border-radius:12px;background:linear-gradient(90deg,var(--line),var(--tint),var(--line));background-size:200% 100%;animation:shimmer 1.2s linear infinite}.skel i:nth-child(2){height:92px;margin-left:8%}@keyframes shimmer{to{background-position:-200% 0}}
+.toast{margin:0;padding:9px clamp(18px,4vw,55px);background:var(--warn-bg);color:var(--warn);border-bottom:1px solid var(--line);font-size:.9rem}
+@media(prefers-reduced-motion:reduce){.skel i{animation:none}}
+@media(max-width:600px){.pal-hints{display:none}.pal-pin,#pal-close{min-height:44px;min-width:44px}.pal-opt{padding:10px 8px}dialog#palette{margin-top:3vh}dialog#palette input{font-size:1rem}}
+
+:root{--cjk:"Apple SD Gothic Neo","Hiragino Sans","Noto Sans KR","Noto Sans JP","Malgun Gothic","Yu Gothic",Meiryo}
+:root:lang(ko){--cjk:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Hiragino Sans","Noto Sans JP"}
+:root:lang(ja){--cjk:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",Meiryo,"Apple SD Gothic Neo","Noto Sans KR"}
+body{overflow-wrap:break-word}html:lang(ko) body{word-break:keep-all}
+.lang{display:flex;align-items:center;gap:6px;font-size:.87rem;color:var(--muted)}.lang select{font-size:.95rem;padding:6px 8px;min-width:0;max-width:100%}.lang-icon{flex:none}.lang-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+header>div:last-child{min-width:0;max-width:100%}
+@media(max-width:600px){.lang{width:100%}.lang select,.identity select{flex:1;min-width:0;width:0}}
+</style>
+<a class="skip" href="#chat-view" data-i18n="skip">Skip to main content</a><header><div><span class="brand"><span class="mark">◈</span>co-workspace</span> <span class="badge" data-i18n="badge.demo">Demo data</span></div><div><button type="button" id="palette-btn" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><span data-i18n="pal.btn">Switch team</span> <span class="kbd" id="kbd-hint" aria-hidden="true">Ctrl K</span></button> <button class="mobile teams" id="teams-toggle" aria-controls="sidebar" aria-expanded="false" data-i18n="teams">Teams</button> <button class="mobile artifacts" id="files-toggle" aria-controls="files" aria-expanded="false" data-i18n="artifacts">Artifacts</button> <label class="identity"><span data-i18n="hdr.signedIn">Signed in as</span> <select id="identity"><option value="member" data-i18n="id.member">Member</option><option value="shared" data-i18n="id.shared">Shared-team member</option><option value="admin" data-i18n="id.admin">Admin</option></select></label> <label class="lang" data-i18n-attr="title:lang.label"><svg class="lang-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span class="lang-text" data-i18n="lang.label">Language</span><select id="lang"><option value="en" lang="en">English</option><option value="ko" lang="ko">한국어</option><option value="ja" lang="ja">日本語</option><option value="es" lang="es">Español</option></select></label> <details id="appearance" class="appearance"><summary id="appearance-toggle" data-i18n="app.appearance">Appearance</summary><div class="appearance-panel"><label class="theme-label"><span data-i18n="app.theme">Theme</span> <select id="theme"><option value="system" data-i18n="theme.system">System</option><option value="light" data-i18n="theme.light">Light</option><option value="dark" data-i18n="theme.dark">Dark</option></select></label><label><span data-i18n="app.font">Font</span> <select id="appearance-font"><option value="default" data-i18n="font.default">Default</option><option value="system" data-i18n="font.system">System sans</option><option value="modern" data-i18n="font.modern">Modern sans</option><option value="readable" data-i18n="font.readable">Readable sans</option></select></label><label><span data-i18n="app.size">Text size</span> <select id="appearance-size"><option value="1">100%</option><option value="1.13">113%</option><option value="1.27">127%</option><option value="1.4">140%</option></select></label><button id="appearance-reset" type="button" data-i18n="app.reset">Reset font and text size</button></div></details> <a class="button-link" id="atlas-link" href="co-workspace-atlas-demo.html" hidden data-i18n="nav.atlas">Atlas</a> <a class="button-link" id="admin-link" href="co-workspace-admin-demo.html" hidden data-i18n="nav.admin">Admin console</a></div></header>
+<p class="toast" id="toast" role="status" hidden></p>
+<div class="layout" id="workspace">
+<aside id="sidebar"><nav aria-label="Team directory" data-i18n-attr="aria-label:nav.teamdir"><h2 data-i18n="teams">Teams</h2><label class="search-label"><span data-i18n="team.find">Find a team</span><input type="search" id="team-search" placeholder="Search teams" data-i18n-attr="placeholder:team.searchPh"></label><p class="sections" data-i18n="team.sections">Pinned and recent teams</p><div id="teams"></div><button class="sidebar-action" id="new-team">＋ <span data-i18n="team.create">Create team</span></button></nav></aside>
+<main id="chat-view" tabindex="-1"><div class="title"><p class="muted" id="context"></p><h1 id="heading" tabindex="-1"></h1><p class="muted" id="team-info"></p></div><div class="runbar"><span id="run-status" role="status"></span><button id="stop" type="button" hidden data-i18n="run.stop">Stop run</button></div><div class="chat" id="chat" aria-label="Team discussion" data-i18n-attr="aria-label:chat.aria"></div><form class="composer" id="composer"><label for="message" id="target"></label><ul class="chips" id="chips" aria-label="Attached files" data-i18n-attr="aria-label:attached.aria" hidden></ul><div class="attach-errors" id="attach-errors" role="alert"></div><div class="sr-only" id="attach-status" role="status"></div><textarea id="message" placeholder="Ask the team to continue…" data-i18n-attr="placeholder:composer.ph" aria-describedby="drop-hint"></textarea><p class="drop-hint" id="drop-hint"></p><input type="file" id="file-input" multiple hidden tabindex="-1" accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json"><div class="actions"><div class="tools"><button type="button" id="attach" aria-label="Attach documents" data-i18n-attr="aria-label:attach.aria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1 12.2 20.3a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg><span data-i18n="attach.label">Attach</span></button><label class="scenario"><span data-i18n="scenario.label">Demo outcome</span> <select id="scenario"><option value="complete" data-i18n="scenario.complete">Complete</option><option value="disconnected" data-i18n="scenario.disconnected">Disconnect</option><option value="failed" data-i18n="scenario.failed">Fail</option></select></label></div><button class="primary" id="send" data-i18n="send">Send message</button></div></form></main>
+<section class="files" id="files" aria-label="Artifacts" data-i18n-attr="aria-label:artifacts"><h2 data-i18n="artifacts">Artifacts</h2><button id="close-files" class="mobile artifacts" type="button" data-i18n="files.back">Back to conversation</button><div id="file-list"></div><div id="folder-list" aria-label="Folder downloads" data-i18n-attr="aria-label:files.folders"></div><div class="preview-head"><h3 id="preview-title">Preview</h3><button id="download-artifact" type="button" hidden data-i18n="download.file">Download file</button></div><pre class="preview" id="preview">Choose a file to preview it.</pre></section>
+</div>
+<dialog id="palette" aria-labelledby="pal-title"><div class="pal"><h2 id="pal-title" class="sr-only" data-i18n="pal.btn">Switch team</h2><input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" aria-label="Search teams" placeholder="Search teams…" data-i18n-attr="aria-label:team.searchPh;placeholder:pal.ph" autocomplete="off" spellcheck="false"><div id="pal-list" class="pal-list" role="listbox" aria-label="Teams" data-i18n-attr="aria-label:teams"></div><p class="sr-only" id="pal-status" role="status"></p><div class="pal-foot"><span class="pal-hints"><span><span class="kbd">↑</span> <span class="kbd">↓</span> <span data-i18n="pal.move">move</span></span><span><span class="kbd">Enter</span> <span data-i18n="pal.switch">switch</span></span><span><span class="kbd">Shift</span>+<span class="kbd">Enter</span> <span data-i18n="pal.pin">pin</span></span><span><span class="kbd">Esc</span> <span data-i18n="pal.close">close</span></span></span><button type="button" id="pal-close" data-i18n="pal.closeBtn">Close</button></div></div></dialog>
+<dialog id="create"><form method="dialog" id="create-form"><h2 data-i18n="create.title">Create a team</h2><label><span data-i18n="create.name">Team name</span><input id="team-name" maxlength="48" required placeholder="Customer operations" data-i18n-attr="placeholder:create.namePh"></label><label><span data-i18n="create.template">Template</span><select id="variant"><option value="Operations" data-i18n="variant.Operations">Operations</option><option value="Research" data-i18n="variant.Research">Research</option><option value="Design" data-i18n="variant.Design">Design</option></select></label><div class="actions"><button value="cancel" formnovalidate data-i18n="create.cancel">Cancel</button><button value="create" class="primary" data-i18n="team.create">Create team</button></div></form></dialog>
+<script>
+/* ---- i18n dictionaries: English is the base; ko/ja/es mirror its keys ---- */
+const I18N={
+ en:{
+  "lang.label":"Language",
+  "hdr.signedIn":"Signed in as",
+  "id.member":"Member",
+  "id.shared":"Shared-team member",
+  "id.admin":"Admin",
+  "app.appearance":"Appearance",
+  "app.theme":"Theme",
+  "theme.system":"System",
+  "theme.light":"Light",
+  "theme.dark":"Dark",
+  "app.font":"Font",
+  "font.default":"Default",
+  "font.system":"System sans",
+  "font.modern":"Modern sans",
+  "font.readable":"Readable sans",
+  "app.size":"Text size",
+  "app.reset":"Reset font and text size",
+  "nav.atlas":"Atlas",
+  "nav.admin":"Admin console",
+  "skip":"Skip to main content",
+  "loading":"Loading…",
+  "status.ready":"Ready",
+  "status.failed":"Failed",
+  "status.provisioning":"Provisioning",
+  "title":"Co-workspace · UI preview",
+  "badge.demo":"Demo data",
+  "pal.btn":"Switch team",
+  "teams":"Teams",
+  "artifacts":"Artifacts",
+  "nav.teamdir":"Team directory",
+  "team.find":"Find a team",
+  "team.searchPh":"Search teams",
+  "team.sections":"Pinned and recent teams",
+  "team.create":"Create team",
+  "team.none":"No teams match this search.",
+  "team.of":"{variant} team",
+  "team.shared":"Shared",
+  "team.personal":"Personal",
+  "team.pinned":"Pinned",
+  "team.load":"Loading {name}…",
+  "msg.to":"Message {name}",
+  "you":"You",
+  "chat.aria":"Team discussion",
+  "chat.empty":"Start a conversation with this team.",
+  "msg.complete":"This simulated run is complete. Your discussion stays with this team.",
+  "composer.ph":"Ask the team to continue…",
+  "drop.hint":"Attach, drop or paste PDF, DOCX, XLSX, PPTX, TXT, MD, CSV or JSON files. Up to {max} files, {size} each. Files stay in this browser and are not uploaded.",
+  "attach.aria":"Attach documents",
+  "attach.label":"Attach",
+  "scenario.label":"Demo outcome",
+  "scenario.complete":"Complete",
+  "scenario.disconnected":"Disconnect",
+  "scenario.failed":"Fail",
+  "send":"Send message",
+  "run.queued":"Queued",
+  "run.running":"Running",
+  "run.complete":"Complete",
+  "run.stopped":"Stopped",
+  "run.disconnected":"Disconnected · check your connection before trying again",
+  "run.failed":"Failed · you can retry this demo run",
+  "run.stop":"Stop run",
+  "files.back":"Back to conversation",
+  "files.team":"Team artifacts",
+  "files.none":"No artifacts yet.",
+  "files.folders":"Folder downloads",
+  "files.folderDl":"Download folder: {folder} (.zip)",
+  "preview.title":"Preview",
+  "preview.empty":"Choose a file to preview it.",
+  "download.file":"Download file",
+  "attached.aria":"Attached files",
+  "pal.ph":"Search teams…",
+  "pal.move":"move",
+  "pal.switch":"switch",
+  "pal.pin":"pin",
+  "pal.close":"close",
+  "pal.closeBtn":"Close",
+  "pal.current":"(current)",
+  "pal.pinA":"Pin {name}",
+  "pal.unpinA":"Unpin {name}",
+  "n.teams_one":"{n} team",
+  "n.teams_other":"{n} teams",
+  "create.title":"Create a team",
+  "create.name":"Team name",
+  "create.namePh":"Customer operations",
+  "create.template":"Template",
+  "create.cancel":"Cancel",
+  "variant.Operations":"Operations",
+  "variant.Research":"Research",
+  "variant.Design":"Design",
+  "variant.Engineering":"Engineering",
+  "kind.pdf":"PDF document",
+  "kind.docx":"Word document",
+  "kind.xlsx":"Excel workbook",
+  "kind.pptx":"PowerPoint deck",
+  "kind.txt":"Text file",
+  "kind.md":"Markdown file",
+  "kind.csv":"CSV file",
+  "kind.json":"JSON file",
+  "err.type":"{name}: this file type is not supported. Use PDF, DOCX, XLSX, PPTX, TXT, MD, CSV or JSON.",
+  "err.size":"{name}: this file is {size}. The limit is {limit} per file.",
+  "err.count":"{name}: only {max} files can be attached to one message.",
+  "err.preparing":"Files are still preparing. Send again in a moment.",
+  "err.summary_one":"{n} file was not attached:",
+  "err.summary_other":"{n} files were not attached:",
+  "ann.added_one":"{n} file attached.",
+  "ann.added_other":"{n} files attached.",
+  "ann.rejected_one":"{n} file rejected.",
+  "ann.rejected_other":"{n} files rejected.",
+  "ann.removed":"Removed {name}.",
+  "chip.preparing":"Preparing…",
+  "chip.preparingA":"Preparing {name}",
+  "chip.removeA":"Remove {name}",
+  "card.openA":"Open preview of {name}",
+  "preview.emptyFile":"(empty file)",
+  "preview.truncated":"… preview truncated",
+  "preview.none":"{name}\nType: {kind}\nSize: {size}\n\nA text preview is not available for this file type in the demo. Use {dl} to save a copy.",
+  "toast.revoked":"Admin access revoked in another tab. Admin links were removed.",
+ },
+ ko:{
+  "lang.label":"언어",
+  "hdr.signedIn":"현재 사용자",
+  "id.member":"멤버",
+  "id.shared":"공유 팀 멤버",
+  "id.admin":"관리자",
+  "app.appearance":"화면 설정",
+  "app.theme":"테마",
+  "theme.system":"시스템",
+  "theme.light":"밝게",
+  "theme.dark":"어둡게",
+  "app.font":"글꼴",
+  "font.default":"기본",
+  "font.system":"시스템 고딕",
+  "font.modern":"모던 고딕",
+  "font.readable":"읽기 편한 고딕",
+  "app.size":"글자 크기",
+  "app.reset":"글꼴과 글자 크기 되돌리기",
+  "nav.atlas":"Atlas",
+  "nav.admin":"관리자 콘솔",
+  "skip":"본문으로 건너뛰기",
+  "loading":"불러오는 중…",
+  "status.ready":"준비됨",
+  "status.failed":"실패",
+  "status.provisioning":"준비 중",
+  "title":"Co-workspace · UI 미리보기",
+  "badge.demo":"데모 데이터",
+  "pal.btn":"팀 전환",
+  "teams":"팀",
+  "artifacts":"산출물",
+  "nav.teamdir":"팀 목록",
+  "team.find":"팀 찾기",
+  "team.searchPh":"팀 검색",
+  "team.sections":"고정한 팀과 최근 팀",
+  "team.create":"팀 만들기",
+  "team.none":"검색과 일치하는 팀이 없습니다.",
+  "team.of":"{variant} 팀",
+  "team.shared":"공유",
+  "team.personal":"개인",
+  "team.pinned":"고정됨",
+  "team.load":"{name} 불러오는 중…",
+  "msg.to":"{name}에 메시지 보내기",
+  "you":"나",
+  "chat.aria":"팀 대화",
+  "chat.empty":"이 팀과 대화를 시작해 보세요.",
+  "msg.complete":"시뮬레이션 실행이 끝났습니다. 대화는 이 팀에 그대로 남아 있습니다.",
+  "composer.ph":"팀에 이어서 요청해 보세요…",
+  "drop.hint":"PDF, DOCX, XLSX, PPTX, TXT, MD, CSV, JSON 파일을 첨부하거나 끌어다 놓거나 붙여 넣을 수 있습니다. 파일은 최대 {max}개, 파일당 {size}까지 가능합니다. 파일은 이 브라우저에만 남고 업로드되지 않습니다.",
+  "attach.aria":"문서 첨부",
+  "attach.label":"첨부",
+  "scenario.label":"데모 결과",
+  "scenario.complete":"완료",
+  "scenario.disconnected":"연결 끊김",
+  "scenario.failed":"실패",
+  "send":"메시지 보내기",
+  "run.queued":"대기 중",
+  "run.running":"실행 중",
+  "run.complete":"완료",
+  "run.stopped":"중지됨",
+  "run.disconnected":"연결이 끊김 · 연결 상태를 확인한 뒤 다시 시도하세요",
+  "run.failed":"실패 · 이 데모 실행은 다시 시도할 수 있습니다",
+  "run.stop":"실행 중지",
+  "files.back":"대화로 돌아가기",
+  "files.team":"팀 산출물",
+  "files.none":"아직 산출물이 없습니다.",
+  "files.folders":"폴더 내려받기",
+  "files.folderDl":"폴더 내려받기: {folder} (.zip)",
+  "preview.title":"미리보기",
+  "preview.empty":"미리 볼 파일을 선택하세요.",
+  "download.file":"파일 내려받기",
+  "attached.aria":"첨부한 파일",
+  "pal.ph":"팀 검색…",
+  "pal.move":"이동",
+  "pal.switch":"전환",
+  "pal.pin":"고정",
+  "pal.close":"닫기",
+  "pal.closeBtn":"닫기",
+  "pal.current":"(현재)",
+  "pal.pinA":"{name} 고정",
+  "pal.unpinA":"{name} 고정 해제",
+  "n.teams_one":"팀 {n}개",
+  "n.teams_other":"팀 {n}개",
+  "create.title":"팀 만들기",
+  "create.name":"팀 이름",
+  "create.namePh":"고객 운영",
+  "create.template":"템플릿",
+  "create.cancel":"취소",
+  "variant.Operations":"운영",
+  "variant.Research":"연구",
+  "variant.Design":"디자인",
+  "variant.Engineering":"엔지니어링",
+  "kind.pdf":"PDF 문서",
+  "kind.docx":"Word 문서",
+  "kind.xlsx":"Excel 통합 문서",
+  "kind.pptx":"PowerPoint 프레젠테이션",
+  "kind.txt":"텍스트 파일",
+  "kind.md":"Markdown 파일",
+  "kind.csv":"CSV 파일",
+  "kind.json":"JSON 파일",
+  "err.type":"{name}: 지원하지 않는 파일 형식입니다. PDF, DOCX, XLSX, PPTX, TXT, MD, CSV, JSON 중 하나를 사용하세요.",
+  "err.size":"{name}: 파일 크기가 {size}입니다. 파일당 {limit}까지 첨부할 수 있습니다.",
+  "err.count":"{name}: 메시지 하나에는 파일을 {max}개까지만 첨부할 수 있습니다.",
+  "err.preparing":"파일을 아직 준비하는 중입니다. 잠시 뒤에 다시 보내세요.",
+  "err.summary_one":"파일 {n}개를 첨부하지 못했습니다:",
+  "err.summary_other":"파일 {n}개를 첨부하지 못했습니다:",
+  "ann.added_one":"파일 {n}개를 첨부했습니다.",
+  "ann.added_other":"파일 {n}개를 첨부했습니다.",
+  "ann.rejected_one":"파일 {n}개를 거부했습니다.",
+  "ann.rejected_other":"파일 {n}개를 거부했습니다.",
+  "ann.removed":"{name}을(를) 제거했습니다.",
+  "chip.preparing":"준비 중…",
+  "chip.preparingA":"{name} 준비 중",
+  "chip.removeA":"{name} 제거",
+  "card.openA":"{name} 미리보기 열기",
+  "preview.emptyFile":"(빈 파일)",
+  "preview.truncated":"… 미리보기가 잘렸습니다",
+  "preview.none":"{name}\n형식: {kind}\n크기: {size}\n\n데모에서는 이 형식의 텍스트 미리보기를 지원하지 않습니다. 사본을 저장하려면 “{dl}”를 사용하세요.",
+  "toast.revoked":"다른 탭에서 관리자 권한이 해제되었습니다. 관리자 링크를 없앴습니다.",
+ },
+ ja:{
+  "lang.label":"言語",
+  "hdr.signedIn":"ログイン中のユーザー",
+  "id.member":"メンバー",
+  "id.shared":"共有チームのメンバー",
+  "id.admin":"管理者",
+  "app.appearance":"外観",
+  "app.theme":"テーマ",
+  "theme.system":"システム",
+  "theme.light":"ライト",
+  "theme.dark":"ダーク",
+  "app.font":"フォント",
+  "font.default":"標準",
+  "font.system":"システムゴシック",
+  "font.modern":"モダンゴシック",
+  "font.readable":"読みやすいゴシック",
+  "app.size":"文字サイズ",
+  "app.reset":"フォントと文字サイズをリセット",
+  "nav.atlas":"Atlas",
+  "nav.admin":"管理コンソール",
+  "skip":"メインコンテンツへ移動",
+  "loading":"読み込み中…",
+  "status.ready":"準備完了",
+  "status.failed":"失敗",
+  "status.provisioning":"プロビジョニング中",
+  "title":"Co-workspace · UIプレビュー",
+  "badge.demo":"デモデータ",
+  "pal.btn":"チームを切り替え",
+  "teams":"チーム",
+  "artifacts":"成果物",
+  "nav.teamdir":"チーム一覧",
+  "team.find":"チームを探す",
+  "team.searchPh":"チームを検索",
+  "team.sections":"ピン留めしたチームと最近のチーム",
+  "team.create":"チームを作成",
+  "team.none":"検索に一致するチームはありません。",
+  "team.of":"{variant}チーム",
+  "team.shared":"共有",
+  "team.personal":"個人",
+  "team.pinned":"ピン留め済み",
+  "team.load":"{name}を読み込み中…",
+  "msg.to":"{name}にメッセージを送る",
+  "you":"あなた",
+  "chat.aria":"チームのディスカッション",
+  "chat.empty":"このチームとの会話を始めましょう。",
+  "msg.complete":"このシミュレーション実行は完了しました。ディスカッションはこのチームに残ります。",
+  "composer.ph":"チームに続きを依頼してください…",
+  "drop.hint":"PDF、DOCX、XLSX、PPTX、TXT、MD、CSV、JSON のファイルを添付、ドロップ、または貼り付けできます。最大{max}ファイル、1ファイルあたり{size}までです。ファイルはこのブラウザー内にとどまり、アップロードされません。",
+  "attach.aria":"書類を添付",
+  "attach.label":"添付",
+  "scenario.label":"デモの結果",
+  "scenario.complete":"完了",
+  "scenario.disconnected":"切断",
+  "scenario.failed":"失敗",
+  "send":"メッセージを送信",
+  "run.queued":"待機中",
+  "run.running":"実行中",
+  "run.complete":"完了",
+  "run.stopped":"停止しました",
+  "run.disconnected":"切断されました · 接続を確認してからもう一度お試しください",
+  "run.failed":"失敗 · このデモ実行は再試行できます",
+  "run.stop":"実行を停止",
+  "files.back":"会話に戻る",
+  "files.team":"チームの成果物",
+  "files.none":"成果物はまだありません。",
+  "files.folders":"フォルダーのダウンロード",
+  "files.folderDl":"フォルダーをダウンロード: {folder} (.zip)",
+  "preview.title":"プレビュー",
+  "preview.empty":"プレビューするファイルを選択してください。",
+  "download.file":"ファイルをダウンロード",
+  "attached.aria":"添付ファイル",
+  "pal.ph":"チームを検索…",
+  "pal.move":"移動",
+  "pal.switch":"切り替え",
+  "pal.pin":"ピン留め",
+  "pal.close":"閉じる",
+  "pal.closeBtn":"閉じる",
+  "pal.current":"(現在)",
+  "pal.pinA":"{name}をピン留め",
+  "pal.unpinA":"{name}のピン留めを解除",
+  "n.teams_one":"{n}チーム",
+  "n.teams_other":"{n}チーム",
+  "create.title":"チームを作成",
+  "create.name":"チーム名",
+  "create.namePh":"カスタマーオペレーション",
+  "create.template":"テンプレート",
+  "create.cancel":"キャンセル",
+  "variant.Operations":"運用",
+  "variant.Research":"リサーチ",
+  "variant.Design":"デザイン",
+  "variant.Engineering":"エンジニアリング",
+  "kind.pdf":"PDFドキュメント",
+  "kind.docx":"Wordドキュメント",
+  "kind.xlsx":"Excelブック",
+  "kind.pptx":"PowerPointプレゼンテーション",
+  "kind.txt":"テキストファイル",
+  "kind.md":"Markdownファイル",
+  "kind.csv":"CSVファイル",
+  "kind.json":"JSONファイル",
+  "err.type":"{name}: 対応していないファイル形式です。PDF、DOCX、XLSX、PPTX、TXT、MD、CSV、JSON のいずれかを使用してください。",
+  "err.size":"{name}: このファイルは{size}です。1ファイルあたりの上限は{limit}です。",
+  "err.count":"{name}: 1つのメッセージに添付できるのは{max}ファイルまでです。",
+  "err.preparing":"ファイルを準備中です。少し待ってからもう一度送信してください。",
+  "err.summary_one":"{n}件のファイルを添付できませんでした:",
+  "err.summary_other":"{n}件のファイルを添付できませんでした:",
+  "ann.added_one":"{n}件のファイルを添付しました。",
+  "ann.added_other":"{n}件のファイルを添付しました。",
+  "ann.rejected_one":"{n}件のファイルを受け付けませんでした。",
+  "ann.rejected_other":"{n}件のファイルを受け付けませんでした。",
+  "ann.removed":"{name}を削除しました。",
+  "chip.preparing":"準備中…",
+  "chip.preparingA":"{name}を準備中",
+  "chip.removeA":"{name}を削除",
+  "card.openA":"{name}のプレビューを開く",
+  "preview.emptyFile":"(空のファイル)",
+  "preview.truncated":"… プレビューは途中までです",
+  "preview.none":"{name}\n種類: {kind}\nサイズ: {size}\n\nデモでは、この種類のファイルのテキストプレビューは利用できません。コピーを保存するには「{dl}」を使用してください。",
+  "toast.revoked":"別のタブで管理者権限が取り消されました。管理者向けリンクを削除しました。",
+ },
+ es:{
+  "lang.label":"Idioma",
+  "hdr.signedIn":"Sesión iniciada como",
+  "id.member":"Miembro",
+  "id.shared":"Miembro de equipo compartido",
+  "id.admin":"Administrador",
+  "app.appearance":"Apariencia",
+  "app.theme":"Tema",
+  "theme.system":"Sistema",
+  "theme.light":"Claro",
+  "theme.dark":"Oscuro",
+  "app.font":"Fuente",
+  "font.default":"Predeterminada",
+  "font.system":"Sans del sistema",
+  "font.modern":"Sans moderna",
+  "font.readable":"Sans legible",
+  "app.size":"Tamaño del texto",
+  "app.reset":"Restablecer fuente y tamaño del texto",
+  "nav.atlas":"Atlas",
+  "nav.admin":"Consola de administración",
+  "skip":"Saltar al contenido principal",
+  "loading":"Cargando…",
+  "status.ready":"Listo",
+  "status.failed":"Con error",
+  "status.provisioning":"Aprovisionando",
+  "title":"Co-workspace · Vista previa de la interfaz",
+  "badge.demo":"Datos de demostración",
+  "pal.btn":"Cambiar de equipo",
+  "teams":"Equipos",
+  "artifacts":"Artefactos",
+  "nav.teamdir":"Directorio de equipos",
+  "team.find":"Buscar un equipo",
+  "team.searchPh":"Buscar equipos",
+  "team.sections":"Equipos fijados y recientes",
+  "team.create":"Crear equipo",
+  "team.none":"Ningún equipo coincide con la búsqueda.",
+  "team.of":"Equipo de {variant}",
+  "team.shared":"Compartido",
+  "team.personal":"Personal",
+  "team.pinned":"Fijado",
+  "team.load":"Cargando {name}…",
+  "msg.to":"Mensaje para {name}",
+  "you":"Tú",
+  "chat.aria":"Conversación del equipo",
+  "chat.empty":"Empieza una conversación con este equipo.",
+  "msg.complete":"Esta ejecución simulada ha terminado. Tu conversación permanece con este equipo.",
+  "composer.ph":"Pide al equipo que continúe…",
+  "drop.hint":"Adjunta, suelta o pega archivos PDF, DOCX, XLSX, PPTX, TXT, MD, CSV o JSON. Hasta {max} archivos de {size} cada uno. Los archivos se quedan en este navegador y no se suben.",
+  "attach.aria":"Adjuntar documentos",
+  "attach.label":"Adjuntar",
+  "scenario.label":"Resultado de la demo",
+  "scenario.complete":"Completada",
+  "scenario.disconnected":"Desconexión",
+  "scenario.failed":"Error",
+  "send":"Enviar mensaje",
+  "run.queued":"En cola",
+  "run.running":"En ejecución",
+  "run.complete":"Completada",
+  "run.stopped":"Detenida",
+  "run.disconnected":"Desconectado · comprueba tu conexión antes de volver a intentarlo",
+  "run.failed":"Con error · puedes reintentar esta ejecución de demostración",
+  "run.stop":"Detener ejecución",
+  "files.back":"Volver a la conversación",
+  "files.team":"Artefactos del equipo",
+  "files.none":"Aún no hay artefactos.",
+  "files.folders":"Descargas de carpetas",
+  "files.folderDl":"Descargar carpeta: {folder} (.zip)",
+  "preview.title":"Vista previa",
+  "preview.empty":"Elige un archivo para previsualizarlo.",
+  "download.file":"Descargar archivo",
+  "attached.aria":"Archivos adjuntos",
+  "pal.ph":"Buscar equipos…",
+  "pal.move":"mover",
+  "pal.switch":"cambiar",
+  "pal.pin":"fijar",
+  "pal.close":"cerrar",
+  "pal.closeBtn":"Cerrar",
+  "pal.current":"(actual)",
+  "pal.pinA":"Fijar {name}",
+  "pal.unpinA":"Dejar de fijar {name}",
+  "n.teams_one":"{n} equipo",
+  "n.teams_other":"{n} equipos",
+  "create.title":"Crear un equipo",
+  "create.name":"Nombre del equipo",
+  "create.namePh":"Atención al cliente",
+  "create.template":"Plantilla",
+  "create.cancel":"Cancelar",
+  "variant.Operations":"Operaciones",
+  "variant.Research":"Investigación",
+  "variant.Design":"Diseño",
+  "variant.Engineering":"Ingeniería",
+  "kind.pdf":"Documento PDF",
+  "kind.docx":"Documento de Word",
+  "kind.xlsx":"Libro de Excel",
+  "kind.pptx":"Presentación de PowerPoint",
+  "kind.txt":"Archivo de texto",
+  "kind.md":"Archivo Markdown",
+  "kind.csv":"Archivo CSV",
+  "kind.json":"Archivo JSON",
+  "err.type":"{name}: este tipo de archivo no es compatible. Usa PDF, DOCX, XLSX, PPTX, TXT, MD, CSV o JSON.",
+  "err.size":"{name}: este archivo pesa {size}. El límite es de {limit} por archivo.",
+  "err.count":"{name}: solo se pueden adjuntar {max} archivos a un mensaje.",
+  "err.preparing":"Los archivos aún se están preparando. Vuelve a enviar en un momento.",
+  "err.summary_one":"No se adjuntó {n} archivo:",
+  "err.summary_other":"No se adjuntaron {n} archivos:",
+  "ann.added_one":"Se adjuntó {n} archivo.",
+  "ann.added_other":"Se adjuntaron {n} archivos.",
+  "ann.rejected_one":"Se rechazó {n} archivo.",
+  "ann.rejected_other":"Se rechazaron {n} archivos.",
+  "ann.removed":"Se quitó {name}.",
+  "chip.preparing":"Preparando…",
+  "chip.preparingA":"Preparando {name}",
+  "chip.removeA":"Quitar {name}",
+  "card.openA":"Abrir vista previa de {name}",
+  "preview.emptyFile":"(archivo vacío)",
+  "preview.truncated":"… vista previa recortada",
+  "preview.none":"{name}\nTipo: {kind}\nTamaño: {size}\n\nEn la demo no hay vista previa de texto para este tipo de archivo. Usa «{dl}» para guardar una copia.",
+  "toast.revoked":"Se revocó el acceso de administrador en otra pestaña. Se quitaron los enlaces de administración.",
+ },
+};
+/* ---- i18n core (identical in all three demo pages) ---- */
+const LANGS=['en','ko','ja','es'],LANGKEY='co-workspace-demo-lang',NATIVE_NAMES={en:'English',ko:'한국어',ja:'日本語',es:'Español'};
+function detectLang(){
+ try{const v=localStorage.getItem(LANGKEY);if(LANGS.includes(v))return v;}catch{}
+ const list=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en'];
+ for(const l of list){const p=String(l).trim().toLowerCase().split(/[-_;]/)[0];if(LANGS.includes(p))return p;}
+ return 'en';
+}
+let lang=detectLang();
+function tx(key,p){
+ let s=I18N[lang]&&I18N[lang][key];
+ if(typeof s!=='string'||!s)s=I18N.en[key];
+ if(typeof s!=='string')return '';
+ return p?s.replace(/\{(\w+)\}/g,(m,k)=>{const v=p[k];return v==null?'':String(typeof v==='function'?v():v);}):s;
+}
+function txIn(l,key,p){const keep=lang;lang=l;try{return tx(key,p);}finally{lang=keep;}}
+function tn(base,n,p){
+ const cat=new Intl.PluralRules(lang).select(n);
+ for(const k of [base+'_'+cat,base+'_other'])if((I18N[lang]&&I18N[lang][k])||I18N.en[k])return tx(k,{...p,n:fmtNum(n)});
+ return '';
+}
+const fmtNum=(n,o)=>new Intl.NumberFormat(lang,o).format(n);
+const fmtDate=iso=>{
+ const s=String(iso),m=/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d))?/.exec(s);if(!m)return s;
+ const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)));
+ return new Intl.DateTimeFormat(lang,m[4]?{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}:{dateStyle:'medium',timeZone:'UTC'}).format(d)+(m[4]?' UTC':'');
+};
+const fmtClock=d=>new Intl.DateTimeFormat(lang,{timeStyle:'medium'}).format(d);
+const fmtRel=(n,unit)=>new Intl.RelativeTimeFormat(lang,{numeric:'auto'}).format(n,unit);
+const fmtUnit=(unit,n,digits)=>new Intl.NumberFormat(lang,{style:'unit',unit,unitDisplay:'short',minimumFractionDigits:digits||0,maximumFractionDigits:digits||0}).format(n);
+function rich(el,key,nodes){
+ const parts=tx(key).split(/(\{\w+\})/);el.replaceChildren();
+ for(const part of parts){const m=/^\{(\w+)\}$/.exec(part);if(m&&nodes[m[1]])el.append(nodes[m[1]]);else if(part)el.append(document.createTextNode(part));}
+}
+const msgs=new Map();
+function setMsg(id,key,params){msgs.set(id,{key,params});const e=document.getElementById(id);if(e)e.textContent=tx(key,params);}
+function clearMsg(id){msgs.delete(id);const e=document.getElementById(id);if(e)e.textContent='';}
+function applyStatic(){
+ for(const e of document.querySelectorAll('[data-i18n]'))e.textContent=tx(e.dataset.i18n);
+ for(const e of document.querySelectorAll('[data-i18n-attr]'))for(const pair of e.dataset.i18nAttr.split(';')){const i=pair.indexOf(':');e.setAttribute(pair.slice(0,i),tx(pair.slice(i+1)));}
+ for(const [id,m] of msgs){const e=document.getElementById(id);if(e)e.textContent=tx(m.key,m.params);}
+}
+function langDom(){
+ document.documentElement.lang=lang;document.title=tx('title');
+ const sel=document.getElementById('lang');if(sel)sel.value=lang;
+}
+const FOCUSABLE='button,a[href],input,select,textarea,summary,[tabindex],[role=option]';
+function keepFocus(fn){
+ const a=document.activeElement,id=a&&a.id,box=a&&a!==document.body?(a.id?null:a.closest('[id]')):null;
+ const idx=box?[...box.querySelectorAll(FOCUSABLE)].indexOf(a):-1,boxId=box&&box.id;
+ const rm=a&&a.dataset&&a.dataset.removeId;
+ fn();
+ if(a&&a.isConnected)return;
+ let target=null;
+ if(id)target=document.getElementById(id);
+ else if(rm)target=document.querySelector('[data-remove-id="'+rm+'"]');
+ else if(boxId&&idx>=0)target=[...document.getElementById(boxId).querySelectorAll(FOCUSABLE)][idx];
+ if(target)target.focus();
+}
+function changeLang(l,persist){
+ if(!LANGS.includes(l))l='en';
+ lang=l;
+ if(persist){try{localStorage.setItem(LANGKEY,l);}catch{}}
+ keepFocus(()=>{langDom();applyStatic();if(typeof relocalize==='function')relocalize();});
+}
+addEventListener('storage',e=>{if(e.key===LANGKEY||e.key===null){const next=detectLang();if(next!==lang)changeLang(next,false);}});
+document.getElementById('lang').addEventListener('change',e=>changeLang(e.target.value,true));
+function i18nCheck(){
+ const keys=l=>Object.keys(I18N[l]),en=new Set(keys('en')),out={ok:true,missing:{},extra:{},empty:[],params:[],dom:[]};
+ const ph=s=>[...String(s).matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort().join(',');
+ for(const l of LANGS){
+  if(l==='en')continue;const have=new Set(keys(l));
+  out.missing[l]=[...en].filter(k=>!have.has(k));out.extra[l]=[...have].filter(k=>!en.has(k));
+  for(const k of keys(l))if(en.has(k)&&ph(I18N[l][k])!==ph(I18N.en[k]))out.params.push(l+':'+k);
+ }
+ for(const l of LANGS)for(const k of keys(l))if(typeof I18N[l][k]!=='string'||!I18N[l][k].trim())out.empty.push(l+':'+k);
+ for(const e of document.querySelectorAll('[data-i18n]'))if(!en.has(e.dataset.i18n))out.dom.push(e.dataset.i18n);
+ for(const e of document.querySelectorAll('[data-i18n-attr]'))for(const p of e.dataset.i18nAttr.split(';')){const k=p.slice(p.indexOf(':')+1);if(!en.has(k))out.dom.push(k);}
+ out.counts=Object.fromEntries(LANGS.map(l=>[l,keys(l).length]));
+ out.ok=!out.empty.length&&!out.params.length&&!out.dom.length&&LANGS.every(l=>l==='en'||(!out.missing[l].length&&!out.extra[l].length));
+ return out;
+}
+window.__i18nCheck=i18nCheck;
+function showI18nCheck(){
+ if(!/[?&]i18ncheck(?:=|&|$)/.test(location.search))return;
+ const r=i18nCheck(),pre=document.createElement('pre');pre.id='i18n-check';pre.dataset.ok=String(r.ok);
+ pre.textContent='i18n check: '+(r.ok?'OK':'FAIL')+'\n'+JSON.stringify(r,null,1);document.body.append(pre);
+}
+langDom();applyStatic();
+/* ---- end i18n core ---- */
+
+const data=[
+ {id:'ops',status:'ready',name:'Service operations',variant:'Operations',shared:true,messages:[['You','Where can we simplify the incoming request process?'],['Operations team','Start with a single intake owner and a shared triage checklist. I drafted the checklist and mapped the handoff to a named role.']],files:{'triage-checklist.md':'Triage checklist\n\n1. Confirm the requested outcome.\n2. Record an owner and expected handoff.\n3. Flag unclear requests for review.','handoff-notes.txt':'Owner: rotating operations lead\nCadence: weekly\nDecision: review exceptions at handoff.','handoff/owner.txt':'Assigned to the rotating operations lead.','handoff/checklists/weekly.md':'# Weekly handoff\nReview open and escalated requests.'}},
+ {id:'research',status:'ready',name:'Research studio',variant:'Research',shared:false,messages:[['Research team','I drafted an interview outline with room for follow-up questions.']],files:{'interview-outline.md':'Interview outline\n\nAsk participants to describe their last experience.\nRecord observations separately from assumptions.'}},
+ {id:'requests',status:'failed',name:'Customer requests',variant:'Operations',shared:true,messages:[['Operations team','Provisioning did not finish for this team. An administrator can review the log.']],files:{}},
+ {id:'billing',status:'ready',name:'Billing platform',variant:'Engineering',shared:true,messages:[],files:{}},
+ {id:'portal',status:'provisioning',name:'Partner portal',variant:'Engineering',shared:true,messages:[],files:{}}
+];
+const $=id=>document.getElementById(id), workspace=$('workspace'), drafts=new Map(), runs=new Map(), root=document.documentElement;
+let ti=0, file='', previewTrigger=null, current=null;
+const attached=new Map();
+const team=()=>data[ti];
+let preference='system';
+try { preference=localStorage.getItem('co-workspace-demo-theme')||'system'; } catch {}
+function theme(value){
+ if(value==='system')delete root.dataset.theme;else root.dataset.theme=value;
+ $('theme').value=value;
+}
+theme(['light','dark'].includes(preference)?preference:'system');
+$('theme').onchange=()=>{
+ theme($('theme').value);
+ try { localStorage.setItem('co-workspace-demo-theme',$('theme').value); } catch {}
+};
+function element(tag,text,css){const e=document.createElement(tag);e.textContent=text;if(css)e.className=css;return e;}
+function option(parent,text,css,current,action,sub){const b=element('button',text,css);b.type='button';if(current)b.setAttribute('aria-current','true');if(sub)b.append(element('small',sub));b.addEventListener('click',()=>action(b));parent.append(b);}
+function view(type){workspace.classList.toggle('show-teams',type==='teams');workspace.classList.toggle('show-files',type==='files');$('teams-toggle').setAttribute('aria-expanded',type==='teams');$('files-toggle').setAttribute('aria-expanded',type==='files');}
+function closeFiles(){view('chat');const target=previewTrigger?.isConnected?previewTrigger:$('files-toggle');target.focus();previewTrigger=null;}
+let loadTimer=0,loadToken=0,loadingNow=false;
+function showSkeleton(){
+ const sk=element('div','','skel');sk.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)sk.append(document.createElement('i'));
+ $('chat').replaceChildren(sk);$('chat').setAttribute('aria-busy','true');
+ $('file-list').replaceChildren();$('folder-list').replaceChildren();
+ loadingNow=true;$('preview-title').textContent=tx('preview.title');$('preview').textContent=tx('loading');$('download-artifact').hidden=true;
+ $('run-status').textContent=tx('team.load',{name:team().name});$('stop').hidden=true;$('send').disabled=true;
+}
+function select(t){
+ drafts.set(team(),$('message').value);ti=t;file='';current=null;clearErrors();touch(team());view('chat');
+ renderHead();showSkeleton();$('heading').focus();
+ const token=++loadToken;clearTimeout(loadTimer);loadTimer=setTimeout(()=>{if(token===loadToken)renderBody();},380);
+}
+const statusText=s=>tx('status.'+s),variantText=v=>tx('variant.'+v)||v;
+const PINKEY='co-workspace-demo-pins',RECKEY='co-workspace-demo-recent';
+function stored(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));if(Array.isArray(v))return v.filter(x=>typeof x==='string'&&data.some(t=>t.id===x));}catch{}return fallback;}
+function persist(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
+let pins=stored(PINKEY,[]),recent=stored(RECKEY,['ops','research']);
+function ordered(){
+ const rank=t=>{const p=pins.indexOf(t.id);if(p>=0)return p;const r=recent.indexOf(t.id);return r>=0?100+r:1000+data.indexOf(t);};
+ return [...data].sort((a,b)=>rank(a)-rank(b));
+}
+function touch(t){recent=[t.id,...recent.filter(x=>x!==t.id)].slice(0,8);persist(RECKEY,recent);}
+function togglePin(t){pins=pins.includes(t.id)?pins.filter(x=>x!==t.id):[...pins,t.id];persist(PINKEY,pins);renderTeams();}
+function initials(name){const w=name.trim().split(/\s+/);return ((w[0]?.[0]??'')+(w[1]?.[0]??w[0]?.[1]??'')).toUpperCase();}
+function avatar(t){let h=0;for(const c of t.id)h+=c.charCodeAt(0);const a=element('span',initials(t.name),'av av'+(h%4));a.setAttribute('aria-hidden','true');return a;}
+const statusChip=t=>element('span',statusText(t.status),'st st-'+t.status);
+const teamSub=t=>variantText(t.variant)+' · '+tx(t.shared?'team.shared':'team.personal')+(pins.includes(t.id)?' · '+tx('team.pinned'):'');
+function renderTeams(){
+ const q=$('team-search').value.trim().toLowerCase();
+ $('teams').replaceChildren();
+ for(const t of ordered()){
+  if(!(t.name+' '+t.variant+' '+variantText(t.variant)).toLowerCase().includes(q))continue;
+  const b=element('button','','team');b.type='button';if(t===team())b.setAttribute('aria-current','true');
+  const body=element('span','','team-body');body.append(element('span',t.name,'team-name'),element('small',teamSub(t)),statusChip(t));
+  b.append(avatar(t),body);b.addEventListener('click',()=>select(data.indexOf(t)));$('teams').append(b);
+ }
+ if(!$('teams').children.length)$('teams').append(element('p',tx('team.none'),'muted'));
+ if(pal.open)renderPalette(false);
+}
+const stateKey={idle:'status.ready',queued:'run.queued',running:'run.running',complete:'run.complete',stopped:'run.stopped',disconnected:'run.disconnected',failed:'run.failed'};
+function renderRun(){
+ const state=runs.get(team())?.state??'idle';
+ $('run-status').textContent=tx(stateKey[state]);
+ const active=state==='queued'||state==='running';
+ $('stop').hidden=!active;
+ $('send').disabled=active;
+}
+function renderHead(keepDraft){
+ renderTeams();
+ $('context').textContent=tx('teams')+' / '+team().name;$('heading').textContent=team().name;$('team-info').textContent=[tx('team.of',{variant:variantText(team().variant)}),tx(team().shared?'team.shared':'team.personal'),statusText(team().status)].join(' · ');
+ $('target').textContent=tx('msg.to',{name:team().name});if(!keepDraft)$('message').value=drafts.get(team())??'';renderChips();
+}
+function render(){renderHead();renderBody();}
+function renderBody(){
+ clearTimeout(loadTimer);loadToken++;loadingNow=false;$('chat').removeAttribute('aria-busy');
+ $('file-list').replaceChildren();$('folder-list').replaceChildren();$('chat').replaceChildren();
+ for(const [who,msg,atts] of team().messages){const p=element('article','',who==='You'?'message mine':'message');p.append(element('strong',typeof who==='object'?tx('team.of',{variant:variantText(who.variant)}):who==='You'?tx('you'):who));if(msg)p.append(document.createTextNode(typeof msg==='object'?tx('msg.'+msg.sys):msg));if(atts?.length)p.append(messageCards(atts));$('chat').append(p);}
+ if(!team().messages.length)$('chat').append(element('p',tx('chat.empty'),'muted'));
+ const attachments=element('ul','','inline-files');attachments.setAttribute('aria-label',tx('files.team'));
+ for(const name of Object.keys(team().files)){
+   option($('file-list'),name,'file',file===name,()=>choose(name));
+   const item=element('li','');option(item,'▤ '+name,'',false,b=>{previewTrigger=b;view('files');choose(name);$('preview-title').focus();});attachments.append(item);
+ }
+ const folders=new Set(Object.keys(team().files).filter(path=>path.includes('/')).map(path=>path.split('/')[0]));
+ for(const folder of folders)option($('folder-list'),tx('files.folderDl',{folder}),'file',false,()=>downloadFolder(folder));
+ if(attachments.children.length)$('chat').append(attachments);else $('file-list').append(element('p',tx('files.none'),'muted'));
+ display();renderRun();
+}
+function display(){if(current){$('download-artifact').hidden=false;$('preview-title').textContent=current.name;$('preview-title').tabIndex=-1;$('preview').textContent=attachmentPreview(current);for(const b of $('file-list').querySelectorAll('button'))b.setAttribute('aria-current','false');return;}
+ $('download-artifact').hidden=!file||!Object.hasOwn(team().files,file);$('preview-title').textContent=file||tx('preview.title');$('preview-title').tabIndex=-1;$('preview').textContent=team().files[file]??tx('preview.empty');for(const b of $('file-list').querySelectorAll('button'))b.setAttribute('aria-current',String(b.textContent===file));}
+function choose(name){file=name;current=null;display();}
+$('download-artifact').onclick=()=>{
+ if(current){saveFile(current.file,current.name.replace(/[^a-zA-Z0-9._-]/g,'_').replace(/^\.+/,'')||'attachment.txt');return;}
+ if(!file||!Object.hasOwn(team().files,file))return;
+ const rawName=file.split(/[\\/]/).pop()??'';
+ const filename=rawName.replace(/[^a-zA-Z0-9._-]/g,'_').replace(/^\.+/,'')||'artifact.txt';
+ const type=filename.toLowerCase().endsWith('.md')?'text/markdown;charset=utf-8':'text/plain;charset=utf-8';
+ saveFile(new Blob([team().files[file]],{type}),filename);
+};
+function saveFile(blob,filename){
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+const crcTable=Uint32Array.from({length:256},(_,byte)=>{
+ for(let i=0;i<8;i++)byte=(byte>>>1)^((byte&1)?0xedb88320:0);
+ return byte>>>0;
+});
+function crc32(bytes){
+ let crc=0xffffffff;
+ for(const byte of bytes)crc=crcTable[(crc^byte)&0xff]^(crc>>>8);
+ return (crc^0xffffffff)>>>0;
+}
+function storedZip(files){
+ const encoder=new TextEncoder(), payload=[], directory=[];
+ let offset=0, directorySize=0;
+ for(const [path,content] of files){
+   const name=encoder.encode(path), bytes=encoder.encode(content), crc=crc32(bytes);
+   const local=new DataView(new ArrayBuffer(30));
+   local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);local.setUint16(6,0x0800,true);local.setUint16(12,33,true);
+   local.setUint32(14,crc,true);local.setUint32(18,bytes.length,true);local.setUint32(22,bytes.length,true);local.setUint16(26,name.length,true);
+   const central=new DataView(new ArrayBuffer(46));
+   central.setUint32(0,0x02014b50,true);central.setUint16(4,20,true);central.setUint16(6,20,true);central.setUint16(8,0x0800,true);central.setUint16(14,33,true);
+   central.setUint32(16,crc,true);central.setUint32(20,bytes.length,true);central.setUint32(24,bytes.length,true);central.setUint16(28,name.length,true);central.setUint32(42,offset,true);
+   payload.push(local.buffer,name,bytes);directory.push(central.buffer,name);
+   offset+=local.byteLength+name.length+bytes.length;directorySize+=central.byteLength+name.length;
+ }
+ const end=new DataView(new ArrayBuffer(22));
+ end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,directorySize,true);end.setUint32(16,offset,true);
+ return new Blob([...payload,...directory,end.buffer],{type:'application/zip'});
+}
+function safeArchivePath(path){
+ return path.split('/').every(part=>part.length>0&&part!=='.'&&part!=='..'&&/^[a-zA-Z0-9._-]+$/.test(part));
+}
+function downloadFolder(folder){
+ const files=Object.entries(team().files).filter(([path])=>path.startsWith(folder+'/')&&safeArchivePath(path));
+ if(files.length)saveFile(storedZip(files),folder+'.zip');
+}
+function transition(owner,run,state){
+ if(runs.get(owner)!==run)return;
+ if(owner===team())drafts.set(owner,$('message').value);
+ run.state=state;
+ if(state==='complete')owner.messages.push([{variant:owner.variant},{sys:'complete'}]);
+ if(owner===team()) { if(state==='complete')render();else renderRun(); }
+}
+$('composer').onsubmit=e=>{
+ e.preventDefault();const msg=$('message').value.trim(), owner=team(), outcome=$('scenario').value, list=attached.get(owner)??[];if((!msg&&!list.length)||!$('stop').hidden)return;
+ if(list.some(a=>a.state!=='ready')){clearErrors();showErrors([['err.preparing']]);return;}
+ clearErrors();owner.messages.push(['You',msg,list]);drafts.delete(owner);attached.delete(owner);
+ const run={state:'queued',timers:[]};runs.set(owner,run);render();$('message').focus();
+ run.timers.push(setTimeout(()=>transition(owner,run,'running'),260),setTimeout(()=>transition(owner,run,outcome),1350));
+};
+const MAX_BYTES=10*1024*1024, MAX_FILES=5;
+const kinds={
+ pdf:{label:'PDF document',mime:['application/pdf']},
+ docx:{label:'Word document',mime:['application/vnd.openxmlformats-officedocument.wordprocessingml.document']},
+ xlsx:{label:'Excel workbook',mime:['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']},
+ pptx:{label:'PowerPoint deck',mime:['application/vnd.openxmlformats-officedocument.presentationml.presentation']},
+ txt:{label:'Text file',mime:['text/plain'],text:true},
+ md:{label:'Markdown file',mime:['text/markdown','text/x-markdown','text/plain'],text:true},
+ csv:{label:'CSV file',mime:['text/csv','application/csv','application/vnd.ms-excel','text/plain'],text:true},
+ json:{label:'JSON file',mime:['application/json','text/json','text/plain'],text:true}
+};
+let attachId=0;
+const extOf=name=>{const i=name.lastIndexOf('.');return i<0?'':name.slice(i+1).toLowerCase();};
+function formatSize(n){return n<1024?fmtUnit('byte',n):n<1048576?fmtUnit('kilobyte',n/1024,n<10240?1:0):fmtUnit('megabyte',n/1048576,1);}
+const fmtLimit=()=>fmtUnit('megabyte',MAX_BYTES/1048576);
+function fileIcon(ext){return element('span',ext.toUpperCase(),'ficon');}
+let lastErrors=[];
+function clearErrors(){lastErrors=[];$('attach-errors').replaceChildren();}
+function showErrors(list){
+ const box=$('attach-errors');box.replaceChildren();lastErrors=list;if(!list.length)return;
+ box.append(element('p',tn('err.summary',list.length)));
+ const ul=document.createElement('ul');for(const [key,p] of list)ul.append(element('li',tx(key,p)));box.append(ul);
+}
+function announce(text){$('attach-status').textContent='';setTimeout(()=>{$('attach-status').textContent=text;},30);}
+function addFiles(files){
+ const owner=team(), list=attached.get(owner)??[], errors=[];let added=0;
+ clearErrors();
+ for(const f of files){
+  const ext=extOf(f.name), kind=kinds[ext];
+  if(!kind||(f.type&&f.type!=='application/octet-stream'&&!kind.mime.includes(f.type))){errors.push(['err.type',{name:f.name}]);continue;}
+  if(f.size>MAX_BYTES){errors.push(['err.size',{name:f.name,size:()=>formatSize(f.size),limit:fmtLimit}]);continue;}
+  if(list.length>=MAX_FILES){errors.push(['err.count',{name:f.name,max:()=>fmtNum(MAX_FILES)}]);continue;}
+  const att={id:++attachId,name:f.name,size:f.size,ext,file:f,state:'preparing',progress:0,text:null,timers:[]};
+  list.push(att);added++;
+  if(kind.text)f.text().then(t=>{att.cut=t.length>20000;att.text=att.cut?t.slice(0,20000):t;}).catch(()=>{});
+  att.timers.push(setTimeout(()=>{att.progress=60;refreshChips(owner);},250),setTimeout(()=>{att.progress=100;att.state='ready';refreshChips(owner);},650));
+ }
+ if(list.length)attached.set(owner,list);
+ showErrors(errors);
+ renderChips();
+ announce((added?tn('ann.added',added)+' ':'')+(errors.length?tn('ann.rejected',errors.length):''));
+}
+function refreshChips(owner){if(owner===team())renderChips();}
+function renderChips(){
+ const active=document.activeElement?.dataset?.removeId;
+ const list=attached.get(team())??[], ul=$('chips');
+ ul.replaceChildren();ul.hidden=!list.length;
+ for(const a of list){
+  const li=document.createElement('li');li.className='chip';
+  const body=document.createElement('span');body.className='chip-body';
+  const meta=formatSize(a.size)+' · '+tx('kind.'+a.ext)+' · '+(a.state==='ready'?tx('status.ready'):tx('chip.preparing'));
+  body.append(element('span',a.name,'chip-name'),element('span',meta,'chip-meta'));
+  if(a.state!=='ready'){const pr=document.createElement('progress');pr.max=100;pr.value=a.progress;pr.setAttribute('aria-label',tx('chip.preparingA',{name:a.name}));body.append(pr);}
+  const rm=element('button','✕','remove');rm.type='button';rm.dataset.removeId=a.id;rm.setAttribute('aria-label',tx('chip.removeA',{name:a.name}));
+  rm.onclick=()=>removeAttachment(a.id);
+  rm.onkeydown=e=>{if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();removeAttachment(a.id);}};
+  li.append(fileIcon(a.ext),body,rm);ul.append(li);
+ }
+ if(active){const b=ul.querySelector('[data-remove-id="'+active+'"]');if(b)b.focus();}
+}
+function removeAttachment(id){
+ const owner=team(), list=attached.get(owner)??[], i=list.findIndex(a=>a.id===id);if(i<0)return;
+ const [gone]=list.splice(i,1);gone.timers.forEach(clearTimeout);
+ if(!list.length)attached.delete(owner);
+ clearErrors();renderChips();
+ const next=list[i]??list[i-1];
+ (next?$('chips').querySelector('[data-remove-id="'+next.id+'"]'):$('attach'))?.focus();
+ announce(tx('ann.removed',{name:gone.name}));
+}
+function messageCards(atts){
+ const ul=document.createElement('ul');ul.className='cards';ul.setAttribute('aria-label',tx('attached.aria'));
+ for(const a of atts){
+  const li=document.createElement('li'), b=document.createElement('button');b.type='button';b.className='card-file';
+  const body=document.createElement('span');body.className='chip-body';
+  body.append(element('span',a.name,'chip-name'),element('span',formatSize(a.size)+' · '+tx('kind.'+a.ext),'chip-meta'));
+  b.setAttribute('aria-label',tx('card.openA',{name:a.name}));b.append(fileIcon(a.ext),body);
+  b.onclick=()=>{previewTrigger=b;current=a;file='';view('files');display();$('preview-title').focus();};
+  li.append(b);ul.append(li);
+ }
+ return ul;
+}
+function attachmentPreview(a){
+ if(a.text!=null)return a.text?a.text+(a.cut?'\n\n'+tx('preview.truncated'):''):tx('preview.emptyFile');
+ return tx('preview.none',{name:a.name,kind:tx('kind.'+a.ext),size:formatSize(a.size),dl:tx('download.file')});
+}
+$('attach').onclick=()=>$('file-input').click();
+$('file-input').onchange=()=>{const files=[...$('file-input').files];$('file-input').value='';if(files.length)addFiles(files);};
+const hasFiles=e=>[...(e.dataTransfer?.types??[])].includes('Files');
+$('composer').addEventListener('dragenter',e=>{if(hasFiles(e)){e.preventDefault();$('composer').classList.add('dragging');}});
+$('composer').addEventListener('dragover',e=>{if(hasFiles(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';$('composer').classList.add('dragging');}});
+$('composer').addEventListener('dragleave',e=>{if(!$('composer').contains(e.relatedTarget))$('composer').classList.remove('dragging');});
+$('composer').addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();$('composer').classList.remove('dragging');addFiles([...e.dataTransfer.files]);});
+for(const type of ['dragover','drop'])window.addEventListener(type,e=>{if(hasFiles(e))e.preventDefault();});
+$('message').addEventListener('paste',e=>{const files=[...(e.clipboardData?.files??[])];if(!files.length)return;e.preventDefault();addFiles(files);});
+$('stop').onclick=()=>{const owner=team(),run=runs.get(owner);if(!run)return;run.timers.forEach(clearTimeout);transition(owner,run,'stopped');$('message').focus();};
+$('team-search').oninput=renderTeams;
+$('new-team').onclick=()=>$('create').showModal();
+$('create').addEventListener('close',()=>{if($('create').returnValue!=='create')return;const name=$('team-name').value.trim();if(!name)return;const created={id:'new-'+data.length,status:'provisioning',name,variant:$('variant').value,shared:false,messages:[],files:{}};data.push(created);$('create-form').reset();$('team-search').value='';select(data.length-1);setTimeout(()=>{created.status='ready';if(team()===created)renderHead();else renderTeams();},1600);});
+$('teams-toggle').onclick=()=>{const opening=!workspace.classList.contains('show-teams');view(opening?'teams':'chat');if(opening)$('team-search').focus();};
+$('files-toggle').onclick=()=>{if(workspace.classList.contains('show-files')){closeFiles();return;}previewTrigger=$('files-toggle');view('files');$('preview-title').focus();};
+$('close-files').onclick=closeFiles;
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||$('create').open||pal.open)return;
+ if(workspace.classList.contains('show-files'))closeFiles();
+ else if(workspace.classList.contains('show-teams')){view('chat');$('teams-toggle').focus();}
+});
+const IDENTITIES={member:'Member',shared:'Shared-team member',admin:'Admin'},IDKEY='co-workspace-demo-identity';
+function readIdentity(){try{const v=localStorage.getItem(IDKEY);if(IDENTITIES[v])return v;}catch{}return 'member';}
+function applyIdentity(id){$('identity').value=id;$('atlas-link').hidden=$('admin-link').hidden=id!=='admin';}
+applyIdentity(readIdentity());
+$('identity').onchange=()=>{try{localStorage.setItem(IDKEY,$('identity').value);}catch{}applyIdentity($('identity').value);};
+const REVOKEKEY='co-workspace-demo-admin-revoked';let toastTimer=0;
+addEventListener('storage',e=>{
+ if(e.key===REVOKEKEY&&e.newValue&&!$('admin-link').hidden){setMsg('toast','toast.revoked');$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').hidden=true;clearMsg('toast');},8000);}
+ if(e.key===IDKEY)applyIdentity(readIdentity());
+});
+/* team switcher palette */
+const pal=$('palette'),palQ=$('pal-q'),palList=$('pal-list');
+let palItems=[],palActive='',palOpener=null,palChose=false;
+if(!/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent))$('kbd-hint').textContent='Ctrl K';else $('kbd-hint').textContent='⌘K';
+function openPalette(){
+ if(pal.open||$('create').open)return;
+ palOpener=document.activeElement;palQ.value='';palChose=false;
+ palActive=team().id;renderPalette(true);pal.showModal();palQ.focus();
+}
+function palMatches(){
+ const words=palQ.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ return ordered().filter(t=>{const hay=(t.name+' '+t.variant+' '+variantText(t.variant)+' '+statusText(t.status)+' '+txIn('en','status.'+t.status)+(pins.includes(t.id)?' '+tx('team.pinned')+' '+txIn('en','team.pinned'):'')).toLowerCase();return words.every(w=>hay.includes(w));});
+}
+function renderPalette(reset){
+ palItems=palMatches();
+ if(reset||!palItems.some(t=>t.id===palActive))palActive=palItems[0]?.id??'';
+ palList.replaceChildren();
+ for(const t of palItems){
+  const row=element('div','','pal-row');row.setAttribute('role','presentation');
+  const opt=element('div','','pal-opt');opt.id='pal-opt-'+t.id;opt.setAttribute('role','option');opt.setAttribute('aria-selected',String(t.id===palActive));
+  const body=element('span','','team-body');body.append(element('span',t.name+(t===team()?' '+tx('pal.current'):''),'team-name'),element('small',teamSub(t)));
+  opt.append(avatar(t),body,statusChip(t));
+  opt.addEventListener('mousemove',()=>setActive(t.id));opt.addEventListener('click',()=>chooseTeam(t));
+  const pin=element('button',pins.includes(t.id)?'★':'☆','pal-pin');pin.type='button';pin.tabIndex=-1;pin.setAttribute('aria-pressed',String(pins.includes(t.id)));
+  pin.setAttribute('aria-label',tx(pins.includes(t.id)?'pal.unpinA':'pal.pinA',{name:t.name}));
+  pin.addEventListener('mousedown',e=>e.preventDefault());pin.addEventListener('click',()=>{palActive=t.id;togglePin(t);});
+  row.append(opt,pin);palList.append(row);
+ }
+ if(!palItems.length)palList.append(element('p',tx('team.none'),'muted pal-empty'));
+ if(palActive)palQ.setAttribute('aria-activedescendant','pal-opt-'+palActive);else palQ.removeAttribute('aria-activedescendant');
+ $('pal-status').textContent=tn('n.teams',palItems.length);
+}
+function setActive(id){
+ if(palActive===id)return;palActive=id;
+ for(const o of palList.querySelectorAll('[role=option]'))o.setAttribute('aria-selected',String(o.id==='pal-opt-'+id));
+ palQ.setAttribute('aria-activedescendant','pal-opt-'+id);
+ document.getElementById('pal-opt-'+id)?.scrollIntoView({block:'nearest'});
+}
+function chooseTeam(t){palChose=true;pal.close();select(data.indexOf(t));}
+palQ.addEventListener('input',()=>renderPalette(true));
+pal.addEventListener('keydown',e=>{
+ const i=palItems.findIndex(t=>t.id===palActive);
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!palItems.length)return;setActive(palItems[(i+(e.key==='ArrowDown'?1:-1)+palItems.length)%palItems.length].id);}
+ else if(e.key==='Home'&&e.ctrlKey||e.key==='PageUp'){e.preventDefault();if(palItems.length)setActive(palItems[0].id);}
+ else if(e.key==='End'&&e.ctrlKey||e.key==='PageDown'){e.preventDefault();if(palItems.length)setActive(palItems[palItems.length-1].id);}
+ else if(e.key==='Enter'){e.preventDefault();const t=palItems[i];if(!t)return;if(e.shiftKey)togglePin(t);else chooseTeam(t);}
+ else if(e.key==='Tab'){const f=[palQ,$('pal-close')],at=f.indexOf(document.activeElement);e.preventDefault();f[(at+(e.shiftKey?-1:1)+f.length)%f.length].focus();}
+});
+pal.addEventListener('click',e=>{if(e.target===pal)pal.close();});
+$('pal-close').onclick=()=>pal.close();
+pal.addEventListener('close',()=>{if(palChose){palChose=false;return;}(palOpener?.isConnected?palOpener:$('palette-btn')).focus();});
+$('palette-btn').onclick=openPalette;
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette();}});
+if(location.hash==='#operator')location.replace('co-workspace-admin-demo.html');
+function uiStatic(){$('drop-hint').textContent=tx('drop.hint',{max:fmtNum(MAX_FILES),size:fmtLimit()});}
+uiStatic();render();
+const appearanceFonts=['default','system','modern','readable'], appearanceSizes=['1','1.13','1.27','1.4'];
+function setTypography(font,size,persist=false){
+ const choice=appearanceFonts.includes(font)?font:'default', scale=appearanceSizes.includes(size)?size:'1';
+ document.documentElement.dataset.font=choice;
+ document.documentElement.style.setProperty('--text-scale',scale);
+ $('appearance-font').value=choice;$('appearance-size').value=scale;
+ if(persist){try{localStorage.setItem('co-workspace-demo-font',choice);localStorage.setItem('co-workspace-demo-text-scale',scale);}catch{}}
+}
+let savedFont,savedSize;
+try{savedFont=localStorage.getItem('co-workspace-demo-font');savedSize=localStorage.getItem('co-workspace-demo-text-scale');}catch{}
+setTypography(savedFont,savedSize);
+for(const id of ['appearance-font','appearance-size'])$(id).addEventListener('change',()=>setTypography($('appearance-font').value,$('appearance-size').value,true));
+$('appearance-reset').onclick=()=>setTypography('default','1',true);
+const wideHeader=matchMedia('(min-width:601px)');
+function syncAppearance(){$('appearance').open=wideHeader.matches;}
+syncAppearance();wideHeader.addEventListener('change',syncAppearance);
+$('appearance').addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||wideHeader.matches)return;
+ event.stopPropagation();$('appearance').open=false;$('appearance-toggle').focus();
+});
+function relocalize(){
+ uiStatic();renderHead(true);
+ if(loadingNow){$('preview-title').textContent=tx('preview.title');$('preview').textContent=tx('loading');$('run-status').textContent=tx('team.load',{name:team().name});}
+ else renderBody();
+ showErrors(lastErrors);
+}
+showI18nCheck();
+</script>
+</html>

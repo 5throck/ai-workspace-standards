@@ -1,4 +1,4 @@
-// @version 1.68.0
+// @version 1.68.1
 // v1.68.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): docs/ai-governance/assessment.template.json and docs/ai-governance/assessment.json are TEMPLATE_ONLY (template-scope assessment evidence is never synced into projects); projects receive their assessment only from the AI GOVERNANCE SEED step rendering assessment.template.json (never overwritten).
 // v1.67.0 (2026-12-13, design docs/designs/2026-12-13-co-security-artex-template-seed-design.md §5.3): resolveClaim adds the services/** branch — PROJECT_STATE / "(project-owned service skeleton)", beside the procedures/region-profiles seed branches and above the generic top-dir fall-through. The scaffold delivers the ARTEX consumer starter; an upgrade never seeds, overwrites or backports a services/** file. No existing claim changed.
 // v1.66.0 (2026-12-09, U-006/U-007 — design
@@ -2243,11 +2243,7 @@ export function parseDeliveryManifest(raw: string): DeliveryManifest {
 
 /** How a project file relates to its delivered baseline and today's deliverable (design D1). */
 export type ProjectStateClassification =
-  | "UNTOUCHED"
-  | "IN_SYNC"
-  | "PROJECT_EVOLVED"
-  | "NO_BASELINE"
-  | "CONTENT_EQUIVALENT";
+  "UNTOUCHED" | "IN_SYNC" | "PROJECT_EVOLVED" | "NO_BASELINE" | "CONTENT_EQUIVALENT";
 
 export interface ProjectStateVerdict {
   state: ProjectStateClassification;

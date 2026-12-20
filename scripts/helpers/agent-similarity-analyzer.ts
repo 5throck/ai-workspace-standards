@@ -39,12 +39,7 @@ export type SimilarityBand = "high" | "medium" | "low";
 
 /** Valid section keys for agent_overrides.sections */
 export type SectionKey =
-  | "role"
-  | "responsibilities"
-  | "output_format"
-  | "constraints"
-  | "meeting_participation"
-  | "dispatch_protocol";
+  "role" | "responsibilities" | "output_format" | "constraints" | "meeting_participation" | "dispatch_protocol";
 
 /** Jaccard similarity scores for each agent section */
 export interface SectionSimilarityScores {

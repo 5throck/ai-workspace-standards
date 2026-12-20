@@ -1,5 +1,5 @@
 ---
-translated_from_hash: 0f19496d7e1542b4a5960adc94cfcd81b0c81f1d8dbe9dc7730946fcfb979257
+translated_from_hash: 61d47eda0446a75da3aa0ced1b7d85dcb66e234ed99ca92d886f359eaf255a62
 sync_version: 4
 ---
 
@@ -409,6 +409,14 @@ Este es un **repositorio público**. Las contribuciones son bienvenidas a travé
 3. Agrega una entrada en `CHANGELOG.md` bajo `[Unreleased]` antes de fusionar
 4. Sigue `CONSTITUTION.md §8 - Coding Behavior Guidelines`
 5. Se requiere al menos **1 revisión aprobada** antes de fusionar
+
+---
+
+## Estadísticas opcionales de uso de proyectos
+
+Prevemos que los usuarios puedan compartir estadísticas semanales de uso de los proyectos creados con estas plantillas, incluidos los que se creen desde clones independientes. Las estadísticas agregadas ayudarán a mejorar las plantillas, las habilidades y los agentes.
+
+La recopilación y el envío estarán desactivados de forma predeterminada. Los participantes podrán revisar el resumen local antes de compartirlo. Los informes podrán incluir los recuentos de uso de habilidades y agentes, de tareas completadas y de reintentos, así como los totales medidos de tiempo o tokens. Los informes excluyen las instrucciones de entrada, el código fuente, las rutas de archivos y las URL de repositorios remotos de Git.
 
 ---
 

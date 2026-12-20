@@ -53,12 +53,7 @@ export const ATTEST_SIGNER_WORKFLOW = "rhysd/actionlint/.github/workflows/releas
 export const DEFAULT_BASELINE = "docs/workflow-lint-baseline.json";
 
 export type PlatformKey =
-  | "darwin-arm64"
-  | "darwin-amd64"
-  | "linux-amd64"
-  | "linux-arm64"
-  | "windows-amd64"
-  | "windows-arm64";
+  "darwin-arm64" | "darwin-amd64" | "linux-amd64" | "linux-arm64" | "windows-amd64" | "windows-arm64";
 export type Mode = "off" | "shadow" | "enforce";
 
 export interface Pin {
