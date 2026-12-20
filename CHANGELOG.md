@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- **[2026-12-20]**: fix(co-workspace): allow the public login translation module to load when API-key authentication is enabled. | automation-engineer
 - **[2026-12-20]**: fix(audit): allow Japanese fullwidth parentheses in unambiguous Japanese wiki prose while preserving confusable checks elsewhere (U-20261220-001). | automation-engineer
 
 - **[2026-12-19]**: feat(dashboard): **implement the local read-only skill graph dashboard.** Snapshot-pinned read models over the root graph, fleet metrics history, topology registry, variant manifests and configured project projections; loopback-only server with bounded APIs, snapshot pinning, allowed-root source reads, Host/Origin checks and a 10s refresh rate limit; Explore/Compare/History UI with raw WebGL renderer (Canvas 2D fallback), 2D and table views, evidence panel, deep links, en/ko i18n and opt-in bench hooks; opt-in local weekly ledger (consent, suppression, hash chain, atomic generation-directory lock, audited `repair`); MCP read tools; SVD/eigenvector/PageRank analytics; retention windows; legacy report parity; WCAG automated checks. Design `docs/designs/2026-12-19-skill-graph-dashboard-design.md` (implemented). Tests: `bun test tests/unit/skill-graph-*.test.ts` (313 pass / 2 skip). | automation-engineer
