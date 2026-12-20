@@ -210,6 +210,18 @@ describe("loginRequired wave B gate (design 2026-09-30-coworkspace-login-exempt)
     expect(res.status).toBe(200);
   });
 
+  test("login translation module loads without a session while other assets stay gated", async () => {
+    const { state } = makeState({ CO_WORKSPACE_LOGIN_REQUIRED: "true", CO_WORKSPACE_API_KEYS: "k-valid" });
+    const module = await handleRequest(state, get("/i18n.js"));
+    expect(module.status).toBe(200);
+    expect(module.headers.get("content-type")).toContain("javascript");
+    expect(await module.text()).toContain("export function translate");
+    expect((await handleRequest(state, get("/admin/atlas/i18n.js"))).status).toBe(401);
+    expect((await handleRequest(state, get("/tenants"))).status).toBe(401);
+    const post = new Request("http://127.0.0.1/i18n.js", { method: "POST", headers: { "x-requested-with": "co-workspace" } });
+    expect((await handleRequest(state, post)).status).toBe(401);
+  });
+
   test("key-authenticated GET skips the session demand (no 302)", async () => {
     const { state } = makeState({ CO_WORKSPACE_LOGIN_REQUIRED: "true", CO_WORKSPACE_API_KEYS: "k-valid" });
     const res = await handleRequest(state, get("/tenants", { authorization: "Bearer k-valid" }));

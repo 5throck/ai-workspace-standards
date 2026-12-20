@@ -1,4 +1,4 @@
-// @version 2.81.0
+// @version 2.82.0
 // v2.81.0 (2026-12-14, context-document current-state rule): new WARN-only
 //          project arm beside checkProjectDocMarkerDrift — every fleet member's
 //          Projects/*/docs/*.context.md is scanned with
@@ -497,7 +497,7 @@ import { assessSnapshotFreshness, snapshotFreshnessGateApplies } from "./lib/sna
 import { findCwdRootAssignments, isContractTestPath } from "./lib/hermetic-test-roots.ts";
 import {
   detectEncoding,
-  detectHomoglyphs,
+  detectAuditHomoglyphs,
   detectZeroWidthChars,
   readUTF8File,
   scanMarkdownBomFiles,
@@ -893,7 +893,7 @@ if (!LIFECYCLE_ONLY) {
 
         try {
           const content = readUTF8File(filePath);
-          const matches = detectHomoglyphs(content);
+          const matches = detectAuditHomoglyphs(content, normalizedPath);
           if (matches.length > 0) {
             // Report first 5 matches per file to avoid spam
             const shown = matches.slice(0, 5);
