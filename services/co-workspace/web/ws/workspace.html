@@ -125,6 +125,12 @@
   .ws-hidden { display: none !important; }
   .ws-activity { color: var(--warn); font-size: var(--fs-sm); padding: 4px 16px; }
   .langSel { background: var(--bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 3px 6px; font: inherit; font-size: var(--fs-sm); }
+  /* Keep topbar controls consistent even when text size or language changes. */
+  .ws-topbar > .ws-btn:not(.icon), .ws-topbar > .langSel, .ws-topbar > .ws-appearance > summary { box-sizing:border-box; min-height:40px; display:inline-flex; align-items:center; padding:6px 12px; border:1px solid var(--border2); border-radius:var(--radius-md); font-family:inherit; font-size:var(--fs-sm); line-height:1.25; color:var(--fg); background:var(--panel); }
+  .ws-topbar > .ws-appearance > summary { list-style:none; }
+  .ws-topbar > .ws-appearance > summary::-webkit-details-marker { display:none; }
+  .ws-topbar > .langSel { max-width:100%; }
+  .ws-topbar > .ws-appearance > summary:focus-visible, .ws-topbar > .langSel:focus-visible { outline:none; box-shadow:var(--focus-ring); }
   .ws-input { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 5px 8px; font: inherit; font-size: var(--fs-sm); }
   .status-chip { display: inline-block; border: 1px solid currentColor; border-radius: 5px; padding: 1px 6px; font-size: var(--fs-xs); }
   .status-chip.ready { color: var(--ok); }
