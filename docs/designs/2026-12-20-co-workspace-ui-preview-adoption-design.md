@@ -11,3 +11,7 @@ Verify signed-in and signed-out routing, login module loading, team search and k
 ## Appearance controls
 
 Add a keyboard-accessible appearance disclosure with system, light and dark themes, four fixed font stacks and four text sizes. Persist only these non-sensitive preferences in the existing namespaced store. Validate stored values against fixed allowlists before applying CSS; escape closes the disclosure and restores focus. Default system theme tracks OS changes. Font and text-size reset does not change the theme. Preserve preferences across reload and keep the workspace usable at 140% text size and 320px viewport width.
+
+### Sidebar sizing and dark palette
+
+The modular shell uses the preview's blue-gray dark palette. Desktop sidebars expose vertical separators that support pointer dragging and arrow keys. Widths are bounded to 180–480 pixels and at most 40% of the viewport when changed, and are stored in local preferences. On narrow screens the separators are hidden and the existing stacked layout remains in effect. The separators expose their orientation, label and current value to assistive technology.
