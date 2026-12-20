@@ -10,16 +10,19 @@
 <link rel="stylesheet" href="/ws/tokens.css">
 <style>
   /* The approved preview's warm paper and green palette, scoped to this shell. */
-  :root { --bg:#171d19; --bg2:#202a22; --panel:#263329; --input-bg:#1b241e; --border:#36463a; --border2:#4b5c4e; --fg:#f1f5ee; --muted:#c4d2c3; --faint:#c4d2c3; --accent:#a9d4b3; --ok:#a9d4b3; --accent-contrast:#172219; --font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; --fs-md:0.94rem; --sidebar-w:245px; }
+  :root { --bg:#17191e; --bg2:#1b1e24; --panel:#202329; --input-bg:#17191e; --border:#353d4a; --border2:#6c87b5; --fg:#f0f1f4; --muted:#b0b7c5; --faint:#b0b7c5; --accent:#accbff; --ok:#accbff; --accent-contrast:#10223f; --font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; --fs-md:0.94rem; --sidebar-w:245px; --artifacts-w:305px; }
   [data-theme="light"] { --bg:#f9f8f3; --bg2:#f1f0e8; --panel:#fff; --input-bg:#fff; --border:#deded4; --border2:#c8d2c8; --fg:#232723; --muted:#5f675f; --faint:#5f675f; --accent:#24533c; --ok:#24533c; --accent-contrast:#fff; }
   /* Shell layout on the token sheet — feature modules render into the three regions. */
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: var(--fs-md); height: 100vh; display: flex; overflow: hidden; }
-  #ws-root { grid-template-columns: var(--sidebar-w) minmax(0,1fr) 305px; grid-template-rows: auto minmax(0,1fr); grid-template-areas:"top top top" "teams main files"; }
-  #ws-root:has(.ws-sidebar.ws-collapsed) { grid-template-columns: 0 minmax(0,1fr) 305px; }
+  #ws-root { grid-template-columns: var(--sidebar-w) minmax(0,1fr) var(--artifacts-w); grid-template-rows: auto minmax(0,1fr); grid-template-areas:"top top top" "teams main files"; }
+  #ws-root:has(.ws-sidebar.ws-collapsed) { grid-template-columns: 0 minmax(0,1fr) var(--artifacts-w); }
   #ws-root:has(.ws-artifacts.ws-collapsed) { grid-template-columns: var(--sidebar-w) minmax(0,1fr) 0; }
   #ws-root:has(.ws-sidebar.ws-collapsed):has(.ws-artifacts.ws-collapsed) { grid-template-columns: 0 minmax(0,1fr) 0; }
   .ws-topbar { grid-area:top; display:flex; align-items:center; gap:10px; padding:15px 24px; border-bottom:1px solid var(--border); background:var(--panel); }
+  .ws-resize { position:absolute; top:0; bottom:0; width:10px; z-index:3; cursor:col-resize; touch-action:none; }
+  .ws-resize:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .ws-sidebar .ws-resize { right:0; } .ws-artifacts .ws-resize { left:0; }
   .ws-sidebar { grid-area:teams; }
   .ws-main { grid-area:main; }
   .ws-artifacts { grid-area:files; }
@@ -78,12 +81,15 @@
   .ws-chiprow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
   .ws-chip { background: var(--panel); color: var(--fg); border: 1px solid var(--border2); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
   .ws-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .ws-row { padding: 7px 9px; border-radius: var(--radius-md); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; background: transparent; color: var(--fg); border: 0; font: inherit; text-align: left; width: 100%; }
+  .ws-row { min-width: 0; flex: 1 1 auto; padding: 7px 9px; border-radius: var(--radius-md); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; background: transparent; color: var(--fg); border: 0; font: inherit; text-align: left; width: 100%; }
   .ws-row:hover, .ws-row.active { background: var(--bg); outline: 1px solid var(--accent); }
   .ws-row:focus-visible, .ws-btn:focus-visible, .ws-tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-  .ws-row .nm { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ws-row .meta { color: var(--faint); font-size: var(--fs-xs); }
-  .ws-row .del { background: transparent; color: var(--danger); border: 0; cursor: pointer; font-size: var(--fs-xs); padding: 2px 4px; }
+  .ws-row .name-wrap { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ws-row .nm { font-size: var(--fs-sm); }
+  .ws-row .meta { flex-shrink: 0; color: var(--faint); font-size: var(--fs-xs); }
+  .ws-list .del { appearance: none; background: transparent; color: var(--danger); border: 0; border-radius: var(--radius-md); cursor: pointer; font: inherit; font-size: var(--fs-xs); padding: 2px 4px; flex-shrink: 0; }
+  .ws-list .del:hover { background: var(--bg); }
+  .ws-list .del:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   .ws-grouphead { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-xs); color: var(--accent); font-weight: 600; padding: 8px 4px 3px; cursor: pointer; user-select: none; }
   .ws-grouphead .gd { background: transparent; border: 0; color: var(--muted); font-size: 0.62rem; cursor: pointer; }
   .ws-btn { background: var(--panel); color: var(--fg); border: 1px solid var(--border2); border-radius: var(--radius-md); padding: 6px 12px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
@@ -96,9 +102,11 @@
   .ws-tabs button { flex: 1; background: transparent; color: var(--muted); border: 0; padding: 9px 4px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
   .ws-tabs button.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
   .ws-panel { flex: 1; overflow: auto; padding: 10px 12px; font-size: var(--fs-sm); }
-  .ws-file { display: flex; justify-content: space-between; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  .ws-file { display: flex; min-width: 0; gap: 8px; justify-content: space-between; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
   .ws-file:hover { background: var(--panel); }
   .ws-file.dir { color: var(--accent); font-weight: 600; }
+  .ws-file .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ws-file .size { flex-shrink: 0; }
   .ws-file .size, .ws-meta { color: var(--muted); font-size: var(--fs-xs); }
   .ws-preview { background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; overflow: auto; max-height: 100%; white-space: pre-wrap; font-size: var(--fs-sm); }
   .ws-turn { padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); }
@@ -120,6 +128,12 @@
   .ws-hidden { display: none !important; }
   .ws-activity { color: var(--warn); font-size: var(--fs-sm); padding: 4px 16px; }
   .langSel { background: var(--bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 3px 6px; font: inherit; font-size: var(--fs-sm); }
+  /* Keep topbar controls consistent even when text size or language changes. */
+  .ws-topbar > .ws-btn:not(.icon), .ws-topbar > .langSel, .ws-topbar > .ws-appearance > summary { box-sizing:border-box; min-height:40px; display:inline-flex; align-items:center; padding:6px 12px; border:1px solid var(--border2); border-radius:var(--radius-md); font-family:inherit; font-size:var(--fs-sm); line-height:1.25; color:var(--fg); background:var(--panel); }
+  .ws-topbar > .ws-appearance > summary { list-style:none; }
+  .ws-topbar > .ws-appearance > summary::-webkit-details-marker { display:none; }
+  .ws-topbar > .langSel { max-width:100%; }
+  .ws-topbar > .ws-appearance > summary:focus-visible, .ws-topbar > .langSel:focus-visible { outline:none; box-shadow:var(--focus-ring); }
   .ws-input { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 5px 8px; font: inherit; font-size: var(--fs-sm); }
   .status-chip { display: inline-block; border: 1px solid currentColor; border-radius: 5px; padding: 1px 6px; font-size: var(--fs-xs); }
   .status-chip.ready { color: var(--ok); }
@@ -139,6 +153,7 @@
     body { flex-direction: column; height: auto; min-height: 100vh; overflow: auto; }
     #ws-root, #ws-root:has(.ws-sidebar.ws-collapsed), #ws-root:has(.ws-artifacts.ws-collapsed), #ws-root:has(.ws-sidebar.ws-collapsed):has(.ws-artifacts.ws-collapsed) { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto minmax(60vh,auto) auto; grid-template-areas:"top" "teams" "main" "files"; height:auto !important; }
     .ws-topbar { flex-wrap:wrap; padding:12px 16px; }
+    .ws-resize { display:none; }
     .ws-sidebar, .ws-main, .ws-artifacts { width: 100% !important; min-width: 0 !important; max-width: 100%; }
     .ws-sidebar { border-right: 0; border-bottom: 1px solid var(--border); max-height: 45vh; }
     .ws-main { min-height: 60vh; }

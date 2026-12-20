@@ -273,9 +273,9 @@ export function mountTeams(app, container) {
       for (const team of groupTeams) {
         const name = displayName(team);
         const row = el("li", {});
-        const btn = el("button", { class: `ws-row${team.tenantId === app.state.currentTenantId ? " active" : ""}`, type: "button", "aria-current": team.tenantId === app.state.currentTenantId ? "true" : "false" });
+        const btn = el("button", { class: `ws-row${team.tenantId === app.state.currentTenantId ? " active" : ""}`, type: "button", title: name, "aria-current": team.tenantId === app.state.currentTenantId ? "true" : "false" });
         btn.append(
-          el("span", {}, el("span", { class: "nm", text: name }),
+          el("span", { class: "name-wrap" }, el("span", { class: "nm", text: name }),
             team.teamKind === "shared" ? el("span", { class: "status-chip ready", style: "margin-left:4px;", text: tr("teams.shared") + " · " + groupNameOf(team.ownerGroup) }) : null,
             team.status === "failed" ? el("span", { class: "status-chip failed", style: "margin-left:4px;", text: tr("switcher.chipFailed") }) : null,
             team.status === "provisioning" ? el("span", { class: "status-chip provisioning", style: "margin-left:4px;", text: tr("switcher.chipProvisioning") }) : null),

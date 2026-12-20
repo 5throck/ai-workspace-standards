@@ -70,7 +70,7 @@ export function mountArtifacts(app, container) {
     if (entries.length === 0) panelEl.append(el("div", { class: "ws-note", text: tr("workspace.noFiles") }));
     for (const e of entries) {
       const row = el("div", { class: `ws-file ${e.type}` });
-      row.append(el("span", { text: `${e.type === "dir" ? "📁" : "📄"} ${e.name}` }), el("span", { class: "size", text: e.type === "file" ? `${e.size ?? 0}B` : "" }));
+      row.append(el("span", { class: "file-name", title: e.name, text: `${e.type === "dir" ? "📁" : "📄"} ${e.name}` }), el("span", { class: "size", text: e.type === "file" ? `${e.size ?? 0}B` : "" }));
       row.addEventListener("click", () => {
         const rel = cwd ? `${cwd}/${e.name}` : e.name;
         if (e.type === "dir") {
