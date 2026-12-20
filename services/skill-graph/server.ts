@@ -27,6 +27,7 @@ const publicUrl = new URL(publicOrigin);
 if (publicUrl.protocol !== "https:" || publicUrl.pathname !== "/" || publicUrl.search || publicUrl.hash) {
   throw new Error("GRAPH_PUBLIC_ORIGIN must be an HTTPS origin");
 }
+const socketPath = process.env.GRAPH_BACKEND_SOCKET;
 const keys = createRemoteJWKSet(new URL("/cdn-cgi/access/certs", issuerUrl));
 
 Bun.serve({
@@ -48,11 +49,12 @@ Bun.serve({
     const headers = new Headers(request.headers);
     headers.delete("Cf-Access-Jwt-Assertion");
     headers.delete("Cookie");
-    headers.set("Host", "127.0.0.1:8788");
-    if (origin) headers.set("Origin", "http://127.0.0.1:8788");
+    headers.set("Host", "127.0.0.1:9041");
+    if (origin) headers.set("Origin", "http://127.0.0.1:9041");
     try {
-      return await fetch(`http://127.0.0.1:8788${url.pathname}${url.search}`, {
+      return await fetch(`http://127.0.0.1:9041${url.pathname}${url.search}`, {
         method: request.method,
+        ...(socketPath ? { unix: socketPath } : {}),
         headers,
         body: request.method === "POST" ? request.body : undefined,
         redirect: "manual",

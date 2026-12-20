@@ -123,35 +123,17 @@ Only authorized workspace operators deploy and configure the official service, c
 
 Show the exact destination and data policy before opt-in. Fail closed on an unexpected destination or policy version and prevent automatic or redirected submission to a new destination. Resume only after explicit re-consent and credential rebinding. Preview uses local data or synthetic fixtures. Browser and MCP views display redacted enrollment status without exposing credentials. Release to a controlled cohort only after validating deployment permissions, credential issuance, rotation and revocation, destination mismatch, re-consent, queue isolation and data deletion.
 
-### Hosted deployment through Cloudflare Tunnel
+### Current single-operator deployment
 
-The official endpoint is `https://graph.bizknights.org`. Add a Published Application route on the existing Cloudflare Tunnel with origin `http://host.docker.internal:9040`. The existing `cloudflared` container reaches the dashboard through the Docker host address. The gateway also joins the external Docker network `cloudflare_default` with its unique `graph-app` alias. Publish the gateway on host loopback port 9040 and add no host listeners on ports 80 or 443. Scope the deployment to this hostname and app stack. Leave existing published routes and origin mappings intact.
+The Compose project is `skill-graph`, defined in `services/skill-graph/compose.yaml`. Its `backend` runs one dashboard process over the read-only workspace and `Projects` roots, refreshing its in-memory snapshot every 15 minutes. The local browser uses `http://127.0.0.1:9041/`; the backend binds port 9041 inside its container and publishes it only on host loopback. There is no separate local proxy or second dashboard. The WebGL, label, and fallback canvases share a clipped viewport above the separate, wrapping legend; this keeps rotation and controls from overlapping at desktop and mobile widths. The dashboard validates Host and Origin headers. Local access does not use Cloudflare Access: users and local Docker containers able to reach the host-published port are within the local trust boundary. Docker network names alone are not an access-control boundary.
 
-Cloudflare terminates public HTTPS at the edge and conveys requests through the existing tunnel. The documented HTTP origin hop runs on the shared Docker network. Treat that network as a restricted connector-to-origin boundary and verify its membership. Keep the data store on a separate private app network with no connector attachment or published port. Grant the dashboard only the store permissions it needs. Keep dashboard, store, connector, and ingestion credentials independently scoped. Store runtime credentials using the operator-approved secret mechanism.
+The public endpoint is `https://graph.bizknights.org`. The existing Cloudflare Tunnel routes it to `http://host.docker.internal:9040`. The `app` gateway publishes host loopback port 9040, joins `cloudflare_default`, and verifies the Access JWT signature, issuer, audience, expiry, issue time, and the configured operator email before forwarding each request. Cloudflare Access is configured for `techcross@gmail.com`. The gateway validates Host and Origin and communicates with the same backend over `/run/graph/dashboard.sock`, not a second snapshot. The public deployment grants the single operator access to the configured workspace and fleet; project-scoped multi-user access, ingestion and public aggregates are future work, not implemented features.
 
-Illustrative Compose network attachment for the dashboard service:
+The `socket-init` service runs without network access and ensures the shared socket-volume directory is owned by UID/GID 10000 with mode 0700 before the gateway and backend start. The Compose volume explicitly retains its existing name `skill-graph-gateway_graph-socket`; it is not renamed or deleted during project migration. The gateway and backend share this volume, and the backend replaces a stale socket after a restart. The gateway and backend also join `app-private`; the gateway alone joins `cloudflare_default`. TCP connectivity between Docker networks is not assumed to be blocked.
 
-```yaml
-services:
-  graph-app:
-    networks:
-      tunnel:
-        aliases: [graph-app]
-      app-private: {}
+The backend mounts the dashboard server script read-only from the operating worktree `/Users/techcross/git/ai_workspace-worktrees/skill-graph-access-gateway` and mounts the workspace read-only. Preserve the worktree while this deployment runs; move the mount to a durable versioned location before removing it. Runtime configuration is stored outside the checkout at `~/.config/skill-graph/runtime.env`. Keep credentials out of the repository and logs. The graph image is independent of the co-workspace image.
 
-networks:
-  tunnel:
-    external: true
-    name: cloudflare_default
-  app-private:
-    internal: true
-```
-
-The gateway binds port 9040 inside its container and publishes 127.0.0.1:9040 on the host. Attach the data store only to `app-private`. In production, operators control the Tunnel route, deployment, and administrative policy. Apply human operator access policy to operator routes. Keep the machine ingestion endpoint narrowly scoped and authenticated with the enrolled project and installation credential. If an edge service identity is required by policy, use an ingestion-specific identity alongside application credential validation. Do not give collectors any operator privileges or interactive sign-in dependency. Public aggregate permissions and private project authorization still apply at the application.
-
-Before enabling the route, verify connector health and actual network membership, existing route and DNS state, host.docker.internal resolution from the connector network and origin readiness on port 9040. Verify the store is reachable from the app and isolated from the connector network. Record existing route state and inspect the rendered Compose configuration for host port mappings. After rollout, verify public TLS, representative anonymous or authorized views, operator denial, registered machine submission and replay behavior, invalid credential rejection, and unchanged health of other published routes. Use a dedicated test enrollment for the ingestion check.
-
-If validation fails, remove or revert only the dashboard Published Application route and its associated DNS change as applicable. Revert only the dashboard app deployment and preserve the data volume and known-good snapshot. Leave the existing connector, shared network, and other hostnames in service. Verify their health again after rollback.
+After a change, check the local health endpoint, verify that an invalid Host is rejected, confirm unauthenticated port 9040 requests return 401 and the public URL redirects to Cloudflare Access, and check that the gateway reaches the backend over the socket. Verify a permitted operator's browser session separately; an anonymous redirect alone does not prove authenticated access. Preserve the socket volume and unrelated tunnel routes during rollback. Future ingestion and project-scoped authorization require their own implementation and security validation before deployment.
 
 ### Metrics and cohorts
 
@@ -240,11 +222,3 @@ Define PageRank as a damped walk on the selected edge direction with a fixed bas
 - [Trail-Code viewer](https://github.com/trailhq/Trail-Code#visualize-it-trail-viz)
 - [Cloudflare Published Applications](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/)
 - [Docker Compose networks](https://docs.docker.com/reference/compose-file/networks/)
-
-### Single-operator hosted gateway
-
-The initial hosted deployment grants the workspace operator full access to the local workspace and configured fleet project projections. It supports exactly one configured email and does not implement multi-user project grants, public aggregates, or ingestion. Cloudflare Access enforces the operator policy at the edge. A gateway verifies the Access JWT signature against the team's published JWKS, issuer, audience, expiry, issue time and operator email on every request. It denies missing or invalid assertions before proxying to the dashboard. The backend listens only on loopback in the gateway's network namespace, so other tunnel-network containers cannot reach it directly. The gateway rewrites Host and validates browser Origin before forwarding. The issuer and application audience are operator-supplied and startup fails when absent. TLS terminates at Cloudflare and the connector-to-gateway hop remains restricted to the connector network. This backend-only change does not affect UI accessibility or layout.
-
-The operator requested an additional Docker host origin at `http://host.docker.internal:9040`. The gateway listens on port 9040 in its container and publishes port 9040 on host loopback only and continues to require the Access JWT on every request. The authenticated external hostname remains `graph.bizknights.org`.
-
-The local operator view uses separate local-only dashboard and proxy containers published on host loopback. The proxy restricts Host and Origin to loopback. The local view does not use Cloudflare Access and is accessible to local machine users. The public gateway retains JWT validation. The graph image is built separately from the co-workspace image.
