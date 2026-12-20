@@ -222,3 +222,7 @@ Define PageRank as a damped walk on the selected edge direction with a fixed bas
 - [Trail-Code viewer](https://github.com/trailhq/Trail-Code#visualize-it-trail-viz)
 - [Cloudflare Published Applications](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/)
 - [Docker Compose networks](https://docs.docker.com/reference/compose-file/networks/)
+
+### Ledger stress diagnostics
+
+When a concurrent ledger worker exits unexpectedly, stress-test assertions include its captured stderr and stdout. The test still requires every identical submission to succeed and verifies the final ledger and lock cleanup. This preserves the integrity checks while exposing the failure cause on Windows CI.

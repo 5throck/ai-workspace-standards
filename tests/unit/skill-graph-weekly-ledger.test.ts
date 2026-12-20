@@ -678,7 +678,7 @@ describe("deterministic multi-process stress (QA round 5 items 1+2)", () => {
         const payload = stressPayload("2026-W50", "shared-cap");
         const results = await Promise.all(Array.from({ length: STRESS_N }, () => stressDrain(stressSpawn(dir, payload))));
         assertStressClean(results, dir);
-        for (const r of results) expect(r.code).toBe(0);
+        for (const r of results) expect(r.code, `worker failed: ${r.err} ${r.out}`).toBe(0);
         const outcomes = results.map((r) => JSON.parse(r.out.trim()).outcome as string);
         expect(outcomes.filter((o) => o === "accepted").length).toBe(1);
         expect(outcomes.filter((o) => o === "duplicate-accepted").length).toBe(STRESS_N - 1);
@@ -703,7 +703,7 @@ describe("deterministic multi-process stress (QA round 5 items 1+2)", () => {
         const payload = stressPayload("2026-W50", "shared-cap");
         const results = await Promise.all(Array.from({ length: STRESS_N }, () => stressDrain(stressSpawn(dir, payload))));
         assertStressClean(results, dir);
-        for (const r of results) expect(r.code).toBe(0);
+        for (const r of results) expect(r.code, `worker failed: ${r.err} ${r.out}`).toBe(0);
         const outcomes = results.map((r) => JSON.parse(r.out.trim()).outcome as string);
         expect(outcomes.filter((o) => o === "accepted").length).toBe(1);
         expect(outcomes.filter((o) => o === "duplicate-accepted").length).toBe(STRESS_N - 1);
@@ -724,7 +724,7 @@ describe("deterministic multi-process stress (QA round 5 items 1+2)", () => {
         const weeks = Array.from({ length: STRESS_N }, (_, i) => `2026-W${String(i + 1).padStart(2, "0")}`);
         const results = await Promise.all(weeks.map((w, i) => stressDrain(stressSpawn(dir, stressPayload(w, `cap-${i}`)))));
         assertStressClean(results, dir);
-        for (const r of results) expect(r.code).toBe(0);
+        for (const r of results) expect(r.code, `worker failed: ${r.err} ${r.out}`).toBe(0);
         const lines = stressLedgerLines(dir);
         expect(lines.length).toBe(STRESS_N);
         const parsed = lines.map((l) => JSON.parse(l));
