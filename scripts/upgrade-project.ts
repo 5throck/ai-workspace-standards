@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.141.0
+// @version 1.142.0
+// v1.142.0 (2026-12-21, T-20261219-004 — design docs/designs/2026-12-21-ai-governance-fleet-assessment-design.md): the AI GOVERNANCE SEED subject resolves to the canonical project repo name from the git origin remote URL (fallback basename(projectDir)) instead of the raw checkout directory name, so an upgrade run in a linked worktree (e.g. co-newbiz-upgrade-wt) no longer stamps a worktree name into the project-owned assessment and fails the fleet auditor's subject check.
 // v1.141.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): AI GOVERNANCE SEED step renders templates/common/docs/ai-governance/assessment.template.json into docs/ai-governance/assessment.json only when absent (existing project assessments never overwritten; dry-run aware; delivery manifest recorded).
 // v1.140.0 (2026-12-09, ADR-0115 invariant 1 / design
 //           docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md F5):
@@ -1756,7 +1757,7 @@ import {
   splitValidEntries,
 } from "./helpers/external-deps-reconcile.ts";
 import { applySubstitutions } from "./helpers/substitute-placeholders.ts";
-import { renderAssessmentSeed } from "./lib/ai-governance.ts";
+import { deriveAssessmentSubjectFromRemote, renderAssessmentSeed } from "./lib/ai-governance.ts";
 import { selectIgnoredToolingArtifacts } from "./helpers/ignored-tooling.ts";
 import { mergeGitleaksToml } from "./helpers/gitleaks-merge.ts";
 import {
@@ -10404,6 +10405,20 @@ console.log("");
 // and the project assessment is project-owned state (ADD_IF_MISSING defensive no-op).
 // Dedicated seed step (same shape as IDENTITY SEED): seed ONLY when absent; an
 // existing project assessment is never overwritten.
+function resolveAssessmentSubject(dir: string): string {
+  // Linked worktrees (e.g. Projects/co-newbiz-upgrade-wt used by upgrade waves)
+  // carry a checkout directory name that is NOT the canonical project identity;
+  // the fleet auditor expects subject == project repository name. Derive it from
+  // the origin remote URL (no network), falling back to basename(dir).
+  let remoteUrl: string | undefined;
+  try {
+    const r = spawnSync("git", ["-C", dir, "remote", "get-url", "origin"], { encoding: "utf8" });
+    if (r.status === 0) remoteUrl = (r.stdout ?? "").trim();
+  } catch {
+    /* fall through to directory basename */
+  }
+  return deriveAssessmentSubjectFromRemote(remoteUrl, basename(dir));
+}
 {
   const assessmentTplPath = join(commonDir, "docs", "ai-governance", "assessment.template.json");
   const assessmentDestPath = join(projectDir, "docs", "ai-governance", "assessment.json");
@@ -10411,7 +10426,7 @@ console.log("");
     console.log("  NEW    docs/ai-governance/assessment.json  (AI governance seed — add-if-missing)");
     if (!dryRun) {
       const rendered = renderAssessmentSeed(readFileSync(assessmentTplPath, "utf8"), {
-        subject: basename(projectDir),
+        subject: resolveAssessmentSubject(projectDir),
         scope: "project",
       });
       mkdirSync(dirname(assessmentDestPath), { recursive: true });

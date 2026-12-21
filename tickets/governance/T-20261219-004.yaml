@@ -14,13 +14,47 @@ description: >-
   project scope and re-run the local fleet enforce audit. co-newbiz carries an
   active feature branch with uncommitted work and must be handled via its own
   lifecycle; this is the accepted fleet residual from T-20261219-003.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-19T17:59:04.229+09:00'
 history:
   - at: '2026-12-19T17:59:04.229+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-21T22:58:54.386+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-21T22:58:54.426+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-21T22:58:54.464+09:00'
+    from: running
+    to: review
+  - at: '2026-12-21T22:58:54.501+09:00'
+    from: review
+    to: done
+result: >-
+  Fleet AI governance wave complete: all 16 Projects/co-* carry the delivered
+  standard/schema/seed and resolved project-scope assessments (11/11 rows
+  reviewed or not_applicable, owner pm, 2026-12-21); local fleet enforce audit
+  passes 16/16 (workspace,templates 17/17); upgrade-project.ts v1.142.0 seed
+  subject derived from origin remote so worktree upgrades no longer stamp
+  worktree names (co-newbiz fixed).
 error: null
 fingerprint: sha256:f0a283fd9cf9981e3b04b54e9e8565321dd24e4c2b29d6bbed51fd3fc2177b47
+evidence:
+  - >-
+    16 fleet project PRs merged: co-abap #305, co-architect #483, co-consult
+    #193, co-deck #318, co-design #137, co-develop #260, co-export #116, co-game
+    #150, co-hr #73, co-learning #88, co-newbiz #1319, co-news #66, co-price
+    #257, co-safety #290, co-security #333, co-work #119
+  - >-
+    bun scripts/ai-governance-audit.ts --scope fleet --mode enforce --as-of
+    2026-12-21 → 16 pass, 0 warn, 0 fail, exit 0; report
+    docs/reports/2026-12-21-ai-governance-audit.md
+  - >-
+    bun scripts/ai-governance-audit.ts --scope workspace,templates --mode
+    enforce --as-of 2026-12-21 → 17 pass, 0 warn, 0 fail, exit 0
+  - >-
+    bun test tests/unit/upgrade-ai-governance-seed.test.ts → 3 pass, 0 fail
+    (worktree subject regression)
