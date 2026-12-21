@@ -20,11 +20,13 @@ import { z } from "zod";
  * still bounds what crosses into typed code; length caps below bound size.
  */
 /**
- * `GET /api/health` body. The published `ghcr.io/baarai/artex:v0.7.1` image answers
- * exactly `{"ok":true}` (recorded live 2026-12-19; project migration design §9.1
- * Amendment 2026-12-19). `service` and `version` are optional passthrough: accepted
- * when present (the v0.3.15 image reports both), never required. `version` stays
- * `undefined` when the image does not report one; the probe then warns
+ * `GET /api/health` body. The unauthenticated endpoint on the pinned
+ * `ghcr.io/baarai/artex:v0.7.2` image answers exactly `{"ok":true}` (unchanged from
+ * the recorded v0.7.1 literal of 2026-12-19; v0.7.2 adds service/version only to the
+ * authenticated response, which the probe does not call — project upgrade design
+ * 2026-12-21-artex-v072-upgrade-design). `service` and `version` are optional
+ * passthrough: accepted when present (the v0.3.15 image reports both), never required.
+ * `version` stays `undefined` when the image does not report one; the probe then warns
  * `version_unverified` instead of failing.
  */
 export const artexHealthSchema = z.object({
