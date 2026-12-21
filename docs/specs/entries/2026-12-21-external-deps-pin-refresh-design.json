@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-21-external-deps-pin-refresh-design",
+  "title": "external deps pin refresh design",
+  "file": "docs/designs/2026-12-21-external-deps-pin-refresh-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-21",
+  "last_updated": "2026-12-21",
+  "review_notes": "Refresh co-work external-deps seed pins (ppt-master v7.4.0, kordoc v4.26.2, rhwp v0.9.3, officecli v1.0.165) for issue #2692; compat tests + candidate probes recorded; project installs untouched."
+}
