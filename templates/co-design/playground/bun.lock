@@ -6,7 +6,7 @@
       "name": "co-design-playground",
       "devDependencies": {
         "axe-core": "^4.13.0",
-        "vite": "^6.0.0",
+        "vite": "^6.4.6",
       },
     },
   },
