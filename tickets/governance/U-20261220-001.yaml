@@ -1,0 +1,48 @@
+schemaVersion: 1
+id: U-20261220-001
+kind: manual
+title: Upstream request from co-newbiz
+priority: normal
+status: review
+attempts: 0
+created_at: '2026-12-20T19:08:49.234+09:00'
+history:
+  - at: '2026-12-20T19:08:49.234+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-20T19:21:30.982+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-20T19:21:38.944+09:00'
+    from: waiting
+    to: review
+result: null
+error: null
+fingerprint: sha256:8411f51b766f3a95d29e9290ff58a122725e02fb64418cdaed65a586ea396f76
+upstream:
+  project: co-newbiz
+  variant: co-newbiz
+  template_version: 0.35.1
+  source: project/co-newbiz
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    Homoglyph audit rejects normal Japanese fullwidth punctuation in localized
+    wiki documentation, blocking the localization PR.
+  affected_paths:
+    - scripts/audit.ts
+    - scripts/lib/encoding-utils.ts
+  identity_source: cwd
+  repro: >-
+    Add Japanese prose containing fullwidth parentheses under docs/wiki/ja and
+    run bun scripts/audit.ts; the homoglyph gate fails.
+  triage: ready
+  flagged: true
+  triage_reasons:
+    - needs_human_review
+    - info:in_last_delivery scripts/audit.ts=true
+    - info:in_last_delivery scripts/lib/encoding-utils.ts=true
+  dedupe_key: a380508b95edf2c76417541002d91e809ce438779948c5078fa2b63fbf64a8b0
+  duplicates:
+    - project: co-newbiz
+      at: '2026-12-20T19:08:49.234+09:00'
