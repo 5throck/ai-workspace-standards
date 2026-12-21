@@ -106,7 +106,7 @@
 
 | Name | Version | Location | Dependencies |
 |------|---------|----------|--------------|
-| adopt-project.ts | 1.8.2 | scripts/adopt-project.ts | child_process, crypto, fs, path |
+| adopt-project.ts | 1.9.0 | scripts/adopt-project.ts | child_process, crypto, fs, path |
 | agent-create.ts | 1.0.2 | scripts/agent-create.ts | fs, path |
 | agent-delete.ts | 1.0.2 | scripts/agent-delete.ts | fs, path |
 | agent-lifecycle-audit.ts | 1.11.0 | scripts/agent-lifecycle-audit.ts | child_process, fs, path, process |
@@ -116,7 +116,7 @@
 | analyze-git-history.ts | 1.0.2 | scripts/analyze-git-history.ts | child_process |
 | archive-memory.ts | 1.3.0 | scripts/archive-memory.ts | fs, path |
 | audit-country-assets.ts | 1.0.0 | scripts/audit-country-assets.ts | fs, path |
-| audit.ts | 2.82.0 | scripts/audit.ts | bun, child_process, crypto, fs, os, path, url |
+| audit.ts | 2.83.0 | scripts/audit.ts | bun, child_process, crypto, fs, os, path, url |
 | auto-release-template.ts | 1.0.0 | scripts/auto-release-template.ts | child_process, fs, path |
 | automation-lock.ts | 1.2.0 | scripts/automation-lock.ts | child_process, fs, os, path, url |
 | backport-diff.ts | 1.4.0 | scripts/backport-diff.ts | child_process, fs, path |
@@ -175,7 +175,7 @@
 | merge-gate.ts | 1.8.1 | scripts/merge-gate.ts | child_process, fs, path |
 | migrate-project.ts | 1.1.0 | scripts/migrate-project.ts | child_process, fs, path |
 | migrate-quality-gates.ts | 1.1.3 | scripts/migrate-quality-gates.ts | fs, js-yaml, path |
-| new-project.ts | 1.49.0 | scripts/new-project.ts | child_process, crypto, fs, os, path |
+| new-project.ts | 1.50.0 | scripts/new-project.ts | child_process, crypto, fs, os, path |
 | normalize-registry-provenance.ts | 1.2.2 | scripts/normalize-registry-provenance.ts | fs, path |
 | orca-dispatch.ts | 2.1.1 | scripts/orca-dispatch.ts | fs, os, path |
 | procedure-coverage.ts | 1.0.0 | scripts/procedure-coverage.ts | fs, js-yaml, path, url |
@@ -224,7 +224,7 @@
 | test-adopt-project.ts | 1.0.0 | scripts/test-adopt-project.ts | child_process, fs, path |
 | test-extends-validator.ts | 1.0.1 | scripts/test-extends-validator.ts | fs, path |
 | test-l3-to-variant-promotion.ts | 1.7.0 | scripts/test-l3-to-variant-promotion.ts | bun, child_process, fs, path, url |
-| test-new-project.ts | 1.13.0 | scripts/test-new-project.ts | bun, fs, js-yaml, path, process |
+| test-new-project.ts | 1.14.0 | scripts/test-new-project.ts | bun, fs, js-yaml, path, process |
 | test-platform-parity.ts | 0.6.0 | scripts/test-platform-parity.ts | fs, path |
 | test-runner.ts | 1.26.2 | scripts/test-runner.ts | fs, os, path |
 | test-scaffold-delivery-parity.ts | 1.0.0 | scripts/test-scaffold-delivery-parity.ts | path, url |
@@ -248,10 +248,10 @@
 | validate-raci.ts | 1.2.1 | scripts/validate-raci.ts | fs, js-yaml, path |
 | validate-skills.ts | 1.5.2 | scripts/validate-skills.ts | fs, path, process |
 | validate-surface-registry.ts | 1.1.2 | scripts/validate-surface-registry.ts | fs, path |
-| validate-templates.ts | 1.96.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
+| validate-templates.ts | 1.97.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
 | validate-ticket-content.ts | 1.0.0 | scripts/validate-ticket-content.ts | child_process, fs, js-yaml, path |
 | validate-ticket-doc-commands.ts | 1.0.1 | scripts/validate-ticket-doc-commands.ts | fs, path, url |
-| validate-variant-claims.ts | 1.7.1 | scripts/validate-variant-claims.ts | fs, js-yaml, path, url |
+| validate-variant-claims.ts | 1.8.0 | scripts/validate-variant-claims.ts | fs, js-yaml, path, url |
 | validate-variant-readiness.ts | 3.0.1 | scripts/validate-variant-readiness.ts | child_process, fs, path |
 | variant-feature.ts | 1.1.0 | scripts/variant-feature.ts | child_process, fs, path |
 | verify-adr-governance.ts | 1.8.0 | scripts/verify-adr-governance.ts | crypto, fs, path, url |

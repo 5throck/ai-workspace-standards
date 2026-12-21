@@ -1,7 +1,14 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.96.0
+ * @version 1.97.0
+ * v1.97.0 (2026-12-22, design docs/designs/2026-12-22-scaffold-variant-context-invariants-design.md):
+ *          three scaffold/context invariants — (1) scaffold-variant-json-retention
+ *          (new-project never removes variant.json from its cleanup/workspace-only
+ *          lists); (2) context-common-agents (every variant docs/<v>.context.md
+ *          Agents table lists the delivered common platform agents);
+ *          (3) qa-iteration-consistency (pm/workflows/phase-definitions/context docs
+ *          use canonical max 2 QA/review iterations, no 2-vs-3 contradiction).
  * v1.96.0 (2026-12-14, context-document current-state rule): new WARN-only
  *          check CN-01 `context-current-state` — every context document in the
  *          template tree (templates/common/docs/context.md and every
@@ -893,7 +900,14 @@ import {
 import { extractTrailBlock, compareTrailBlock, countGraftBlocks } from "./lib/trail-block-parity.ts";
 import { MANAGED_SKELETON_SECTIONS, validateSkeletonRegistry } from "./lib/platform-skeleton-merge.ts";
 import { MERGE_MANAGED_FILES, SCAFFOLD_COMMON_OWNED_FILES, TRAIL_RETIRED_SEEDS } from "./lib/upgrade-policy.ts";
-import { SCAFFOLD_MARKER_SOURCES, isCanonicalPmStubBody } from "./helpers/scaffold-markers.ts";
+import {
+  CANONICAL_QA_ITERATION_LIMIT,
+  SCAFFOLD_MARKER_SOURCES,
+  findMissingCommonAgentContextRows,
+  findQaIterationLimitFindings,
+  isCanonicalPmStubBody,
+  newProjectVariantJsonRetentionIssues,
+} from "./helpers/scaffold-markers.ts";
 import { evaluateReadinessGate, READINESS_AMENDMENT_DATE } from "./validate-variant-readiness.ts";
 
 interface VariantManifest {
@@ -9726,6 +9740,108 @@ function checkVariantCommonShadow(): void {
   }
 }
 
+// v1.97.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design):
+// scaffold/context invariants exposed by the 2026-12-21 co-consult incident.
+// CI (`Validate templates`) and dev-sync/audit consume this validator; merge-gate
+// requires its Test Suite check and re-runs audit.ts in the billing-wall battery.
+function scaffoldInvariantVariants(): string[] {
+  try {
+    return readdirSync(TEMPLATES_DIR, { withFileTypes: true })
+      .filter(
+        (e) =>
+          e.isDirectory() && e.name.startsWith("co-") && !isTransientTestFixture(e.name) && isCoVariantTracked(e.name),
+      )
+      .map((e) => e.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+function checkScaffoldVariantJsonRetention(): void {
+  if (!JSON_MODE) console.log("\n=== Check scaffold-variant-json-retention: new-project retains variant.json ===");
+  const issues = newProjectVariantJsonRetentionIssues();
+  if (issues.length > 0) {
+    for (const issue of issues) {
+      fail(
+        "root",
+        "scaffold-variant-json-retention",
+        issue,
+        "Remove variant.json from NEW_PROJECT_WORKSPACE_ONLY_FILES / NEW_PROJECT_CLEANUP_FILES (scripts/helpers/scaffold-markers.ts + L1 mirror); the variant overlay delivers it and retention is the scaffold parity contract",
+      );
+    }
+    return;
+  }
+  pass("scaffold-variant-json-retention: variant.json is retained by new-project");
+}
+
+function checkContextCommonAgentRows(): void {
+  if (!JSON_MODE) console.log("\n=== Check context-common-agents: delivered common agents in context tables ===");
+  const variants = scaffoldInvariantVariants();
+  let checked = 0;
+  let bad = 0;
+  for (const variant of variants) {
+    const rel = `templates/${variant}/docs/${variant}.context.md`;
+    const abs = join(ROOT, rel);
+    if (!existsSync(abs)) continue; // context-missing / checkContextSync owns missing docs
+    checked++;
+    const missing = findMissingCommonAgentContextRows(readFileSync(abs, "utf-8"));
+    if (missing.length > 0) {
+      fail(
+        variant,
+        "context-common-agents",
+        `${rel} Agents tables miss delivered common platform agent rows: ${missing.join(", ")}`,
+        "Add a Common Platform Agents table under ## Agents listing agents/automation-engineer.md, agents/contract-gate-engineer.md, agents/design-system-lead.md (or remove a common agent from templates/common/agents/ if retired)",
+      );
+      bad++;
+    }
+  }
+  if (checked === 0) {
+    pass("context-common-agents: no variant context docs found — vacuous pass");
+  } else if (bad === 0) {
+    pass(`context-common-agents: ${checked} variant context doc(s) list the common platform agents`);
+  }
+}
+
+function checkQaIterationConsistency(): void {
+  if (!JSON_MODE) console.log("\n=== Check qa-iteration-consistency: canonical QA iteration limit ===");
+  const variants = scaffoldInvariantVariants();
+  const rels = new Set<string>([
+    "agents/pm.md",
+    "docs/governance/agents/workflows.md",
+    "templates/common/agents/pm.md",
+    "templates/common/docs/governance/agents/workflows.md",
+    "templates/common/docs/phase-definitions.md",
+  ]);
+  for (const variant of variants) {
+    rels.add(`templates/${variant}/agents/pm.md`);
+    rels.add(`templates/${variant}/docs/phase-definitions.md`);
+    rels.add(`templates/${variant}/docs/${variant}.context.md`);
+  }
+  let checked = 0;
+  let bad = 0;
+  for (const rel of rels) {
+    const abs = join(ROOT, rel);
+    if (!existsSync(abs)) continue;
+    checked++;
+    const findings = findQaIterationLimitFindings(rel, readFileSync(abs, "utf-8"));
+    for (const finding of findings) {
+      fail(
+        "common",
+        "qa-iteration-consistency",
+        `${finding.path}:${finding.line} declares "${finding.match}" but the canonical QA/review-cycle limit is ${CANONICAL_QA_ITERATION_LIMIT}`,
+        "Align QA/review-cycle limits to max 2 iterations across agents/pm.md, workflows.md, phase-definitions.md and context docs; keep variant-specific implementation-loop limits (e.g. max 3 execution iterations) explicitly distinct",
+      );
+      bad++;
+    }
+  }
+  if (checked === 0) {
+    pass("qa-iteration-consistency: no iteration-limit docs found — vacuous pass");
+  } else if (bad === 0) {
+    pass(`qa-iteration-consistency: canonical QA limit ${CANONICAL_QA_ITERATION_LIMIT} across ${checked} document(s)`);
+  }
+}
+
 function main(): number {
   if (!JSON_MODE) {
     console.log(`${colors.cyan}Template Lifecycle Validator${colors.reset}`);
@@ -10055,6 +10171,9 @@ function main(): number {
   checkAgentsMdDestructiveFileOpsPin(); // §7 baseline pin: destructive-file-operations bullet on every template AGENTS.md (WARN; T-20261104-004 item 4)
   checkSkillGraphVersionDrift(); // skill-graph v2 E2: same-version-different-content across scopes (WARN)
   checkVariantCommonShadow(); // T-20261114-012: undeclared variant shadows of common files (WARN-only)
+  checkScaffoldVariantJsonRetention();
+  checkContextCommonAgentRows();
+  checkQaIterationConsistency();
 
   // B-07: Sync validated variant info back to VERSION_REGISTRY.json
   if (!JSON_MODE) console.log("\n=== B-07: VERSION_REGISTRY.json sync ===");

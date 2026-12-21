@@ -208,7 +208,7 @@ describe('buildAdoptionPlan', () => {
     expect(plan.foreignSkills).toContain('proj-own-skill');
     expect(plan.secretShapedTrackedFiles).toEqual(['.env']);
     expect(plan.roster).toContain('reviewer');
-    expect(plan.deliveredThenRemoved).toContain('variant.json');
+    expect(plan.deliveredThenRemoved).toEqual([]);
     expect(plan.deliveredPathCount).toBeGreaterThan(100); // real templates/common tree
   });
 });
@@ -308,7 +308,7 @@ describe('detectContextOverlayStubs', () => {
 describe('scanHygieneRootArtifacts (T-20261120-001 gap 2)', () => {
   test('flags the L2-only root artifacts with reasons; report-only list has no dirs or paths', () => {
     const hits = scanHygieneRootArtifacts(['README.md', 'PROMOTION_CHECKLIST.md', 'variant.json', 'docs']);
-    expect(hits.map((h) => h.file)).toEqual(['PROMOTION_CHECKLIST.md', 'variant.json']);
+    expect(hits.map((h) => h.file)).toEqual(['PROMOTION_CHECKLIST.md']);
     for (const h of hits) expect(h.reason).toMatch(/L2|scaffold parity/);
     expect(Object.keys(ADOPTION_HYGIENE_ROOT_ARTIFACTS)).not.toContain('README.md');
     expect(Object.keys(ADOPTION_HYGIENE_ROOT_ARTIFACTS)).not.toContain('AGENTS.md');

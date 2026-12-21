@@ -38,6 +38,16 @@
 > Lifecycle management: `bun scripts/agent-lifecycle-audit.ts`
 > After any agent change, update AGENTS.md and this table.
 
+### Common Platform Agents
+
+Shared L1 agents delivered to every project from `templates/common/agents/`:
+
+| Agent | File | Tier | Role |
+|-------|------|------|------|
+| Automation Engineer | `agents/automation-engineer.md` | Medium | Executes `/sync`, repository automation, and approved platform-layer implementation |
+| Contract Gate Engineer | `agents/contract-gate-engineer.md` | Medium | Owns runtime Zod contract patterns and the `zod-contract-gate` skill |
+| Design System Lead | `agents/design-system-lead.md` | Medium | Guides design principles and token architecture; owns the `design-foundation` skill |
+
 ---
 
 ## Skills
@@ -94,7 +104,7 @@ Each bank/exam task follows the Phase 4 execution loop:
 1. **exam-bank-steward** authors/reviews items and operates exams
 2. **exam-bank-steward** verifies bias metrics and acceptance criteria
 3. **audit script** validates compliance
-Maximum 3 iterations before escalating to user.
+Maximum 2 iterations before escalating to user.
 
 <!-- END VARIANT-INJECT -->
 
@@ -181,4 +191,4 @@ Key rules:
 
 ---
 
-*co-learning.context.md version: 1.6*
+*co-learning.context.md version: 1.7*
