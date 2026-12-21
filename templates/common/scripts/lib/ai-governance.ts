@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.0.1
+// @version 1.0.2
+// v1.0.2 (2026-12-21, T-20261219-004): add pure deriveAssessmentSubjectFromRemote(remoteUrl, dirName) — canonical project assessment subject from the git origin URL (fallback directory name) for worktree-safe seeding.
 // v1.0.1 (2026-12-19): biome formatting only — no behavior change.
 // v1.0.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md):
 // Pure schema-driven validator for AI governance & IT-audit assessments.
@@ -534,6 +535,22 @@ export function validateAssessmentFile(filePath: string, opts: ValidateAssessmen
     };
   }
   return validateAssessment(parsed, opts);
+}
+
+/** Derive the canonical project assessment subject from a git remote URL.
+ *  A linked-worktree checkout directory name (e.g. co-newbiz-upgrade-wt) is not
+ *  the project identity; the remote repo basename is. Falls back to dirName. */
+export function deriveAssessmentSubjectFromRemote(remoteUrl: string | null | undefined, dirName: string): string {
+  const url = (remoteUrl ?? "").trim();
+  if (url) {
+    const base = url
+      .replace(/\/+$/, "")
+      .replace(/\.git$/, "")
+      .split(/[/:]/)
+      .pop();
+    if (base) return base;
+  }
+  return dirName;
 }
 
 /** Build a project seed assessment from the common template. */

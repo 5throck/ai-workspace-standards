@@ -13,7 +13,7 @@ The 2026-12-19 AI governance baseline accepted fleet project assessments as a re
 ## Decision
 
 1. **Resolve all 16 project-scope assessments** (`reviewed` or `not_applicable` only; `delegated_to_project` is template-scope only). Each project assessment records owner `pm`, review date `2026-12-21`, project-scope rationale, and existing project evidence paths (project context, `AGENTS.md`, `docs/security.md`, delivered governance/LLM standards, `.claude/settings.json`, plus project-specific security/authorization/ADR docs where present). Risk tier is `medium` with `agent_tool_side_effects`, consistent with the delivered variant template assessments. These are engineering governance screens, not legal advice; high-impact deployments must re-assess and escalate to human/counsel review.
-2. **Deduplicate subject derivation in the seed**: `upgrade-project.ts` v1.142.0 resolves the assessment subject from the git `origin` remote URL (fallback `basename(projectDir)`), so an upgrade performed in a linked worktree seeds the canonical project name. Unit-pinned in `tests/unit/upgrade-ai-governance-seed.test.ts` (origin remote name wins over the directory basename).
+2. **Deduplicate subject derivation in the seed**: `lib/ai-governance.ts` v1.0.2 exports pure `deriveAssessmentSubjectFromRemote(remoteUrl, dirName)`; `upgrade-project.ts` v1.142.0 passes the git `origin` remote URL (fallback `basename(projectDir)`), so an upgrade performed in a linked worktree seeds the canonical project name. Unit-pinned in `tests/unit/ai-governance.test.ts`.
 3. **Verify with the local fleet enforce audit** and record the report at `docs/reports/2026-12-21-ai-governance-audit.md`.
 4. **Close T-20261219-004** after the 16 project PRs merge and the enforce audit returns 16/16 pass.
 
@@ -23,6 +23,6 @@ Each project received its own PR on its own repository lifecycle (15 merged thro
 
 ## Verification
 
-- `bun test tests/unit/upgrade-ai-governance-seed.test.ts` → 3 pass, 0 fail (includes worktree-subject regression test).
+- `bun test tests/unit/ai-governance.test.ts tests/unit/upgrade-ai-governance-seed.test.ts` → pass (includes worktree-subject helper regression).
 - Local validator: 16/16 fleet project assessments valid with 11/11 resolved rows and 0 open rows (after the final co-newbiz PR merge).
 - `bun scripts/ai-governance-audit.ts --scope fleet --mode enforce --as-of 2026-12-21` → exit 0, 16/16 pass; report committed at `docs/reports/2026-12-21-ai-governance-audit.md`.

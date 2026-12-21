@@ -1757,7 +1757,7 @@ import {
   splitValidEntries,
 } from "./helpers/external-deps-reconcile.ts";
 import { applySubstitutions } from "./helpers/substitute-placeholders.ts";
-import { renderAssessmentSeed } from "./lib/ai-governance.ts";
+import { deriveAssessmentSubjectFromRemote, renderAssessmentSeed } from "./lib/ai-governance.ts";
 import { selectIgnoredToolingArtifacts } from "./helpers/ignored-tooling.ts";
 import { mergeGitleaksToml } from "./helpers/gitleaks-merge.ts";
 import {
@@ -10410,21 +10410,14 @@ function resolveAssessmentSubject(dir: string): string {
   // carry a checkout directory name that is NOT the canonical project identity;
   // the fleet auditor expects subject == project repository name. Derive it from
   // the origin remote URL (no network), falling back to basename(dir).
+  let remoteUrl: string | undefined;
   try {
     const r = spawnSync("git", ["-C", dir, "remote", "get-url", "origin"], { encoding: "utf8" });
-    const url = (r.stdout ?? "").trim();
-    if (r.status === 0 && url) {
-      const base = url
-        .replace(/\/+$/, "")
-        .replace(/\.git$/, "")
-        .split(/[\/:]/)
-        .pop();
-      if (base) return base;
-    }
+    if (r.status === 0) remoteUrl = (r.stdout ?? "").trim();
   } catch {
     /* fall through to directory basename */
   }
-  return basename(dir);
+  return deriveAssessmentSubjectFromRemote(remoteUrl, basename(dir));
 }
 {
   const assessmentTplPath = join(commonDir, "docs", "ai-governance", "assessment.template.json");

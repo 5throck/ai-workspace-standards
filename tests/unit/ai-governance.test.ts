@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  deriveAssessmentSubjectFromRemote,
   deriveRiskTier,
   loadAiGovernanceSchema,
   renderAssessmentSeed,
@@ -256,6 +257,14 @@ describe("AI governance schema + helper", () => {
     const malformed = validateAssessmentFile(join(dir, "bad.json"), { root: dir, schema });
     expect(malformed.valid).toBe(false);
     expect(malformed.findings[0]?.code).toBe("assessment-unparsable");
+  });
+
+  test("deriveAssessmentSubjectFromRemote uses remote basename, fallback dir name", () => {
+    expect(deriveAssessmentSubjectFromRemote("https://github.com/5throck/co-newbiz.git", "co-newbiz-upgrade-wt")).toBe("co-newbiz");
+    expect(deriveAssessmentSubjectFromRemote("git@github.com:5throck/co-abap.git", "tmp")).toBe("co-abap");
+    expect(deriveAssessmentSubjectFromRemote("https://github.com/5throck/co-work/", "tmp")).toBe("co-work");
+    expect(deriveAssessmentSubjectFromRemote("", "co-newbiz-upgrade-wt")).toBe("co-newbiz-upgrade-wt");
+    expect(deriveAssessmentSubjectFromRemote(undefined, "my-project")).toBe("my-project");
   });
 
   test("renderAssessmentSeed fills subject/scope/date", () => {
