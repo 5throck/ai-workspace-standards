@@ -159,8 +159,11 @@ Readiness is measured by `bun scripts/validate-variant-readiness.ts --workspace-
 
 ## Languages (i18n)
 
-The web UI ships **English (source)** and **Korean** (`web/i18n.js` catalogs; workspace
-i18n policy: flat dot keys, `en` source of truth, BCP 47 codes). Locale-aware `Intl` helpers
+The web UI ships **English (source)**, **Korean** (`ko`), **Japanese** (`ja`) and
+**Spanish** (`es`) (`web/i18n.js` catalogs; workspace i18n policy: flat dot keys, `en`
+source of truth, BCP 47 codes). All four locales carry the full key set with matching
+placeholders; the language picker lists them in endonym order and a stored choice wins over
+browser language detection. Locale-aware `Intl` helpers
 (`formatNumber`, `formatDateTime`, `collatorFor`) are wired into the pages: counts and dates
 in the admin console, turn/session timestamps and token counts in the workspace (legacy and
 modular shells), Atlas team/delegation/explore dates, and collation for the team switcher
@@ -170,9 +173,9 @@ wins, else the first supported browser language, else English. Language pickers 
 the login page, the workspace header, the Atlas nav and the admin console header; switching
 re-renders the visible views immediately.
 
-Covered today: login page, workspace/chat page (sidebar, composer, artifacts, account
-modal, voice, delete confirms), team switcher, Atlas shell + views, admin console chrome
-(nav + page titles). Catalog values are plain text except the single allowlisted markup key
+Covered today: login page, workspace/chat page (sidebar, composer including attachment
+controls, artifacts, account modal, voice, delete confirms), team switcher, Atlas shell +
+views, admin console chrome (nav + page titles). Catalog values are plain text except the single allowlisted markup key
 `workspace.projectLine` (its interpolated name is escaped). Admin console **page bodies**
 and server API error strings remain English (machine-readable API contract). To add a
 locale: add a `LOCALES` entry and a `CATALOGS[code]` block with full key parity —
@@ -368,6 +371,7 @@ design). In-container background self-updates are inert by design.
 | `CO_WORKSPACE_SESSION_TTL_HOURS` / `CO_WORKSPACE_SESSION_IDLE_HOURS` | `24` / `4` | Session hardening (2026-10-03): absolute lifetime and idle expiry — activity slides the idle window but never past the absolute cap; sign-in is required again after either. Admin destructive ops additionally re-confirm the operator password per call |
 | `CO_WORKSPACE_ALLOW_ANON_PROVISIONING` | `false` | `false` = creating a team requires a credential (sign-in or API key); unauthenticated creation answers `401` and is audited (`tenant.provision.denied`). `true` restores zero-friction anonymous first-use for throwaway deploys — and REQUIRES explicit quotas (`CO_WORKSPACE_TENANT_MAX_TURNS`, `_TENANT_MAX_TOKENS`, `_PRINCIPAL_MAX_TOKENS`): boot fails when any of them is `0`, because anonymous tenants would otherwise spend unmetered provider tokens (2026-10-03 review M6) |
 | `CO_WORKSPACE_DATA_VOLUME` | — (bind mode) | Volume-subpath mode (T-20260930-038): a named Docker volume holding `storage/<P>/<N>/…`; turn containers mount it via `volume-subpath` and no host path is ever named to the daemon. Requires `docker-compose.volume.yml` in `COMPOSE_FILE` and `docker volume create` first (boot probe fails fast) |
+| `CO_WORKSPACE_ATTACHMENTS_VOLUME` | — (bind/process mode) / `coworkspace-attachments` (volume mode override) | Named Docker volume holding per-turn chat-attachment staging dirs in volume mode (design 2026-12-20-co-workspace-attachments-design): turn containers mount `<volume>/turn-*` read-only at `/work/attachments`; bind mode uses host binds under the data dir and process mode uses local files. An unset value in volume mode refuses attachment uploads with `409 attachments_unavailable_volume_mode` |
 | `CO_WORKSPACE_WORKSPACE_DIR_HOST` | repo checkout | Host path of the workspace clone (the compose `/workspace` mount source). **Attach mode (ADR-0092 Addendum 17) also uses it as the hub ticket-queue bind root** — attach turn containers bind `<WORKSPACE_DIR_HOST>/Projects/co-<hub>/tickets:/work/ticket-queue:rw`, so it must be set and resolve on the HOST for attach deployments; the docker broker accepts ONLY that exact bind shape and rejects attach binds when it is unset |
 | `CO_WORKSPACE_ATTACH_HUB_MAX_SESSIONS` | `2` | Per-hub concurrent attach-session cap (Decision 9); `0` = off; the serialized-lock pilot posture (Decision 11) sets `1` — one attach session per hub at a time. Junk values fall back to the default (never silently off) |
 | `CO_WORKSPACE_ATTACH_LLM_API_KEYS` | — | Low-limit provider key POOL for attach sessions (Decision 7): one key is allocated per attach session, stamped into THAT tenant's `config.yaml`, released at detach (provider-side revocation stays an operator act, audited at release). Empty pool = the deployment `CO_WORKSPACE_LLM_API_KEY` applies (Addendum 9 posture). Pool exhausted → `409 attach_provider_key_pool_exhausted` |

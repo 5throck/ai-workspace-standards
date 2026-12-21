@@ -31,6 +31,7 @@ import { handleTenants } from "./routes/tenants";
 import { handleVariables } from "./routes/variables";
 import { handleCompat } from "./routes/compat";
 import { handleFiles } from "./routes/files";
+import { handleAttachments } from "./routes/attachments";
 import { handleAtlas } from "./routes/atlas";
 import { handleAuth } from "./routes/auth";
 import { handleAdmin } from "./routes/admin/index";
@@ -166,6 +167,7 @@ export async function handleRequest(state: GatewayState, req: Request, peerIp?: 
       (await handleVariables(state, req, ctx)) ??
       (await handleCompat(state, req, ctx)) ??
       (await handleFiles(state, req, ctx)) ??
+      (await handleAttachments(state, req, ctx)) ??
       (await handleAtlas(state, req, ctx)) ??
       (await handleAuth(state, req, ctx)) ??
       (await handleAdmin(state, req, ctx)) ??

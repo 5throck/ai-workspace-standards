@@ -15,6 +15,11 @@ export function mountChat(app, container, pnameEl) {
   let logEl, activityEl, inputEl, sendBtn, stopBtn, formEl;
   let dispatchSeq = 0;
   let activeTurn = null; // { tenantId, runId, state, controller, bubble }
+  let attachmentTurnId = newAttachmentTurnId();
+  let pendingAttachments = []; // { id, name, size, uploading }
+  let uploadingCount = 0;
+  const MAX_ATTACHMENT_FILES = 5;
+  const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
   container.textContent = "";
   logEl = el("div", { class: "ws-log", role: "log", "aria-live": "polite", "aria-label": "Conversation" });
@@ -22,22 +27,134 @@ export function mountChat(app, container, pnameEl) {
   inputEl = el("textarea", { rows: "1", "aria-label": tr("workspace.composerPlaceholder") });
   sendBtn = el("button", { class: "ws-send", type: "submit", text: tr("workspace.send") });
   stopBtn = el("button", { class: "ws-stop ws-hidden", type: "button", text: tr("workspace.stop") });
+  const fileInput = el("input", { type: "file", multiple: true, class: "ws-hidden", "aria-hidden": "true", tabindex: "-1" });
+  const attachBtn = el("button", { class: "ws-btn icon ws-attach", type: "button", text: "📎" });
+  const attachList = el("div", { class: "ws-attachments ws-hidden" });
   formEl = el("form", { class: "ws-composer" });
   const box = el("div", { class: "ws-composer-box" });
   const voiceSlot = el("span", { class: "ws-voice-slot" });
   const tools = el("div", { class: "ws-composer-tools" });
-  tools.append(el("span", { class: "grow" }), voiceSlot, stopBtn, sendBtn);
-  box.append(inputEl, tools);
+  tools.append(attachBtn, fileInput, el("span", { class: "grow" }), voiceSlot, stopBtn, sendBtn);
+  box.append(attachList, inputEl, tools);
   formEl.append(box);
   container.append(logEl, activityEl, formEl);
+
+  function newAttachmentTurnId() {
+    return "turn-" + crypto.randomUUID();
+  }
 
   function paintChrome() {
     inputEl.setAttribute("aria-label", tr("workspace.composerPlaceholder"));
     inputEl.placeholder = tr("workspace.composerPlaceholder");
     sendBtn.textContent = tr("workspace.send");
     stopBtn.textContent = tr("workspace.stop");
+    attachBtn.title = tr("workspace.attachHint");
+    attachBtn.setAttribute("aria-label", tr("workspace.attach"));
+    renderAttachments();
     if (activeTurn) paintActivity(activeTurn.bubble);
   }
+
+  function renderAttachments() {
+    attachList.textContent = "";
+    attachList.classList.toggle("ws-hidden", pendingAttachments.length === 0);
+    for (const item of pendingAttachments) {
+      const chip = el("span", { class: "ws-attach-chip" });
+      chip.append(el("span", { class: "ws-attach-name", text: item.name }));
+      if (item.uploading) {
+        chip.append(el("span", { class: "ws-attach-state", text: "…" }));
+      } else {
+        const rm = el("button", { type: "button", class: "ws-attach-remove", text: "×" });
+        rm.title = tr("workspace.attachmentRemove", { name: item.name });
+        rm.setAttribute("aria-label", rm.title);
+        rm.addEventListener("click", () => void removeAttachment(item));
+        chip.append(rm);
+        if (item.error) chip.append(el("span", { class: "ws-attach-state err", text: item.error }));
+      }
+      attachList.append(chip);
+    }
+  }
+
+  function refreshBusy() {
+    const blocked = Boolean(activeTurn) || uploadingCount > 0;
+    sendBtn.disabled = blocked;
+    inputEl.disabled = blocked;
+    attachBtn.disabled = Boolean(activeTurn);
+  }
+
+  async function uploadFiles(files) {
+    const team = currentTeam;
+    if (!team?.tenantId || activeTurn || files.length === 0) return;
+    if (pendingAttachments.length + files.length > MAX_ATTACHMENT_FILES) {
+      app.say(tr("workspace.attachmentTooMany"));
+      return;
+    }
+    for (const file of files) {
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        app.say(tr("workspace.attachmentTooLarge", { name: file.name || "file" }));
+        continue;
+      }
+      const item = { id: null, name: file.name || "file", size: file.size, uploading: true, error: "" };
+      pendingAttachments.push(item);
+      uploadingCount++;
+      refreshBusy();
+      renderAttachments();
+      try {
+        const res = await app.fetchRaw(
+          `/tenants/${encodeURIComponent(team.tenantId)}/attachments?turnId=${encodeURIComponent(attachmentTurnId)}&name=${encodeURIComponent(file.name || "file")}`,
+          {
+            method: "POST",
+            headers: gatewayHeaders({ "content-type": "application/octet-stream" }),
+            body: file,
+          },
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 401) {
+            app.handleAuthError(Object.assign(new Error("auth"), { authExpired: true, status: 401 }));
+            pendingAttachments = pendingAttachments.filter((p) => p !== item);
+            return;
+          }
+          throw new Error(data.error ?? `HTTP ${res.status}`);
+        }
+        item.id = data.id;
+        item.name = data.name ?? item.name;
+        item.size = data.size ?? item.size;
+        item.uploading = false;
+      } catch (err) {
+        pendingAttachments = pendingAttachments.filter((p) => p !== item);
+        app.say(tr("workspace.attachmentUploadFailed", { error: err?.message ?? tr("common.requestFailed") }));
+      } finally {
+        uploadingCount--;
+        refreshBusy();
+        renderAttachments();
+      }
+    }
+  }
+
+  async function removeAttachment(item) {
+    const team = currentTeam;
+    pendingAttachments = pendingAttachments.filter((p) => p !== item);
+    renderAttachments();
+    if (team?.tenantId && item.id) {
+      try {
+        await app.fetchRaw(
+          `/tenants/${encodeURIComponent(team.tenantId)}/attachments/${encodeURIComponent(item.id)}?turnId=${encodeURIComponent(attachmentTurnId)}`,
+          { method: "DELETE", headers: gatewayHeaders() },
+        );
+      } catch {
+        /* best effort; the server expires unused uploads */
+      }
+    }
+  }
+
+  attachBtn.addEventListener("click", () => {
+    if (currentTeam && !activeTurn) fileInput.click();
+  });
+  fileInput.addEventListener("change", () => {
+    const files = [...(fileInput.files ?? [])];
+    fileInput.value = "";
+    void uploadFiles(files);
+  });
   app.onRerender(() => {
     paintChrome();
     paintPname();
@@ -111,12 +228,18 @@ export function mountChat(app, container, pnameEl) {
 
   function setBusy(busy) {
     stopBtn.classList.toggle("ws-hidden", !busy || !activeTurn?.runId);
-    sendBtn.disabled = busy;
-    inputEl.disabled = busy;
+    sendBtn.disabled = busy || uploadingCount > 0;
+    inputEl.disabled = busy || uploadingCount > 0;
+    attachBtn.disabled = busy;
   }
 
   // ── team selection: replay history BEFORE enabling context-sensitive actions ──
   async function teamSelected(team) {
+    if (team?.tenantId !== currentTeam?.tenantId) {
+      pendingAttachments = [];
+      attachmentTurnId = newAttachmentTurnId();
+      renderAttachments();
+    }
     currentTeam = team;
     if (!team) {
       paintPname();
@@ -202,8 +325,13 @@ export function mountChat(app, container, pnameEl) {
   async function send(message) {
     const team = currentTeam;
     if (!team || !team.tenantId || activeTurn) return;
-    if (!message.trim()) return;
+    if (!message.trim() || uploadingCount > 0) return;
     const tenantId = team.tenantId; // fixed at dispatch — team switch detaches the view
+    const attachmentIds = pendingAttachments.filter((a) => a.id).map((a) => a.id);
+    const payload = {
+      message,
+      ...(attachmentIds.length > 0 ? { turnId: attachmentTurnId, attachmentIds } : {}),
+    };
     const startedAt = Date.now();
     // Voice-first presentation: while the conversation loop is on, the full answer is
     // held back until the <=200-char summary has been spoken, then revealed on screen.
@@ -234,7 +362,7 @@ export function mountChat(app, container, pnameEl) {
       const res = await app.fetchRaw(`/tenants/${encodeURIComponent(tenantId)}/chat`, {
         method: "POST",
         headers: gatewayHeaders({ "content-type": "application/json" }),
-        body: JSON.stringify({ message }),
+        body: JSON.stringify(payload),
         signal: controller.signal,
       });
       if (!res.ok) {
@@ -247,6 +375,11 @@ export function mountChat(app, container, pnameEl) {
         throw new Error(body.error ?? `HTTP ${res.status}`);
       }
       turn.runId = res.headers.get("x-run-id");
+      if (attachmentIds.length > 0) {
+        pendingAttachments = [];
+        attachmentTurnId = newAttachmentTurnId();
+        renderAttachments();
+      }
       transition("dispatchAcknowledged");
       bubble.dataset.turnState = turn.state;
       // Stop is enabled only with a real run ID (never guess the active run).

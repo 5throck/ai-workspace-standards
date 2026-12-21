@@ -57,6 +57,14 @@ person's workspace. The `data` JSON can contain a credential (attached teams).
 | `<data>/turn-config.json` | Runtime overlay with the provider key (mode `0600`) | Until overwritten or deleted |
 | `<data>/seed/shared/` | Legacy OAuth token store | Until rotated or deleted |
 
+### 1.5a Chat attachment staging (`attachments/`)
+
+Uploaded chat attachments are transient: each turn gets a private `attachments/turn-*`
+directory, files are deleted after completion, cancellation or failure, unused uploads
+expire after one hour, and stale directories are cleared at boot. Display names are
+metadata; contents are never logged or copied to `turns.db`. Docker turn containers see the
+turn directory read-only at `/work/attachments`.
+
 ### 1.6 What is not collected
 
 No chat content is sent to a third party by the gateway itself. Turns call the configured

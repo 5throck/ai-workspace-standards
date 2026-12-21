@@ -8,6 +8,8 @@ import { UserStore } from "./users";
 import { AuditLog, RateLimiter } from "./hardening";
 import { parseKeyring, resolveKeyringText, type ParsedKeyring } from "./variable-ring";
 import { VariableStore } from "./variable-store";
+import { AttachmentStore } from "./attachment-store";
+import { join } from "node:path";
 import { BrokerLimitsClient } from "./broker-limits";
 import type { ScrubSnapshot } from "./variable-scrub";
 import { loadManagedProviderKey } from "./variable-migrations";
@@ -38,6 +40,8 @@ export interface GatewayState {
   variables: VariableStore;
   /** Broker policy-limits client/cache (design 2026-12-19 §3 item 11); per gateway state. */
   brokerLimits: BrokerLimitsClient;
+  /** Chat attachment staging store (design 2026-12-20); boot cleanup clears stale uploads. */
+  attachments: AttachmentStore;
   loginLimiter: RateLimiter;
   signupLimiter: RateLimiter;
   sessionLimiter: RateLimiter;
@@ -108,6 +112,7 @@ export function createState(cfg: GatewayConfig = loadConfig()): GatewayState {
     audit,
     variables,
     brokerLimits: new BrokerLimitsClient(),
+    attachments: new AttachmentStore(join(cfg.dataDir, "attachments")),
     loginLimiter: new RateLimiter(10, 15 * 60 * 1000),
     signupLimiter: new RateLimiter(5, 3600 * 1000),
     sessionLimiter: new RateLimiter(10, 3600 * 1000),

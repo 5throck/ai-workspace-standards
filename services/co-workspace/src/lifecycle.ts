@@ -550,6 +550,7 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
     }
     state.turns.deleteTenant(tenantId);
     state.variables.purgeTenant(tenantId, actor);
+    await state.attachments.purgeTenant(tenantId);
     clearScrubSnapshotsForTenant(state.scrubSnapshots, tenantId);
     state.chatPending.delete(tenantId);
     state.registry.delete(tenantId);
@@ -595,6 +596,7 @@ export async function deleteTenantData(state: GatewayState, rec: TenantRecord, a
   }
   state.turns.deleteTenant(tenantId);
   state.variables.purgeTenant(tenantId, actor);
+  await state.attachments.purgeTenant(tenantId);
   clearScrubSnapshotsForTenant(state.scrubSnapshots, tenantId);
   state.chatPending.delete(tenantId);
   state.registry.delete(tenantId);

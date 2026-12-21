@@ -73,6 +73,12 @@
   .ws-composer textarea { width: 100%; background: transparent; color: var(--fg); border: 0; font: inherit; min-height: 44px; resize: none; outline: none; }
   .ws-composer-tools { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
   .ws-composer-tools .grow { flex: 1; }
+  .ws-attachments { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .ws-attach-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border2); border-radius: 999px; padding: 2px 8px; font-size: var(--fs-xs); max-width: 100%; }
+  .ws-attach-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+  .ws-attach-remove { border: 0; background: transparent; color: var(--fg); cursor: pointer; font: inherit; padding: 0 2px; }
+  .ws-attach-state.err { color: var(--danger); }
+  .ws-attach { cursor: pointer; }
   .ws-send { background: var(--accent); color: var(--accent-contrast); border: 0; border-radius: 10px; padding: 7px 16px; font: inherit; font-weight: 600; cursor: pointer; }
   .ws-send:disabled { opacity: 0.45; cursor: default; }
   .ws-stop { background: #8b1f1f; color: #fff; border: 0; border-radius: 10px; padding: 7px 14px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }

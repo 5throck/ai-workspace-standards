@@ -13,6 +13,7 @@ import { MANAGED_ATTACH_KEY_NAME } from "../variable-store";
 import { writeManagedAttachKeyVerified } from "../variable-migrations";
 import { nativeChatResponse } from "../responses";
 import type { GatewayState } from "../state";
+import { validAttachmentTurnId } from "../attachment-policy";
 import type { Ctx } from "./ctx";
 
 /** Addendum 17: `attach_dir` (alias `existing_project`) — the existing checkout to attach to. */
@@ -307,6 +308,31 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
     const rec = state.registry.get(decodeURIComponent(tenantChat[1]));
     if (!rec) throw new HttpError(404, `tenant ${tenantChat[1]} not found`);
     requireTenantAccess(state, req, rec);
+    // Chat attachments (design 2026-12-20): validate the client turn id + staged ids
+    // against the authenticated principal/tenant BEFORE opening the stream. runChat
+    // rechecks and consumes them atomically inside the chat lock.
+    let attachmentTurn: { turnId: string; attachmentIds: string[] } | undefined;
+    if (body.attachmentIds !== undefined) {
+      if (!Array.isArray(body.attachmentIds) || body.attachmentIds.some((id) => typeof id !== "string")) {
+        throw new HttpError(400, "attachmentIds must be an array of strings", "invalid_attachment_list");
+      }
+      const attachmentIds = body.attachmentIds as string[];
+      if (attachmentIds.length > 0) {
+        if (!validAttachmentTurnId(body.turnId)) {
+          throw new HttpError(400, "invalid or missing turnId for attachments", "invalid_attachment_turn");
+        }
+        const owner = {
+          principal: callerPrincipal(state, req) ?? "anonymous",
+          tenantId: rec.tenantId,
+          turnId: body.turnId,
+        };
+        if (state.cfg.isolation === "docker" && state.cfg.dataVolume && !state.cfg.attachmentsVolume) {
+          throw new HttpError(409, "attachments require CO_WORKSPACE_ATTACHMENTS_VOLUME in volume mode", "attachments_unavailable_volume_mode");
+        }
+        state.attachments.validateTurn(owner, attachmentIds);
+        attachmentTurn = { turnId: body.turnId, attachmentIds };
+      }
+    }
     // Addendum 17 Decision 4: an attached tenant turns under docker isolation ONLY — refused
     // before the stream opens (the same contract as the quota 429s below). Covers the config
     // flipped after attach, not just creation-time.
@@ -333,6 +359,7 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
       undefined,
       resolveCallerKind(state, req, rec),
       streamGuard,
+      attachmentTurn,
     );
   }
 

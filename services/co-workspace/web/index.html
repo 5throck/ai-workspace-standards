@@ -85,6 +85,13 @@
                  border-radius: 16px; padding: 10px 12px 8px; }
   .composerBox:focus-within { outline: 1px solid var(--accent); }
   .composerTools { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .composerAttachments { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+  .composerAttachments.hidden { display: none; }
+  .attachChip { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border2); border-radius: 999px; padding: 2px 8px; font-size: .72rem; max-width: 100%; }
+  .attachChip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+  .attachChip .rm { border: 0; background: transparent; color: var(--fg); cursor: pointer; font: inherit; padding: 0 2px; }
+  .attachBtn { cursor: pointer; }
+  .attachBtn:disabled { opacity: .45; cursor: default; }
   .modelPick { background: transparent; color: var(--fg); border: 1px solid var(--border2); border-radius: 8px;
                padding: 4px 8px; font: inherit; font-size: .78rem; max-width: 180px; }
   .betaPick { font-size: .74rem; color: var(--muted); display: flex; gap: 4px; align-items: center; cursor: pointer; }
@@ -311,7 +318,10 @@
   <form class="composer" id="composer">
     <div class="composerBox">
       <textarea id="message" rows="1" data-i18n-placeholder="workspace.composerPlaceholder" placeholder="Ask the team…"></textarea>
+      <div class="composerAttachments hidden" id="composerAttachments" aria-live="polite"></div>
       <div class="composerTools">
+        <button type="button" id="attachBtn" class="collapsebtn attachBtn" title="Attach files (up to 5, 10 MB each)" data-i18n-title="workspace.attachHint" data-i18n-aria-label="workspace.attach" aria-label="Attach files">📎</button>
+        <input type="file" id="attachInput" multiple class="hidden" aria-hidden="true" tabindex="-1">
         <select id="model" data-i18n-aria-label="workspace.variant" aria-label="Variant" class="modelPick"></select>
         <span style="flex:1"></span>
         <span id="voiceStatus" aria-live="polite" class="voiceStatus"></span>
@@ -361,10 +371,17 @@
   const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const modelSel = $("model"), sessionsEl = $("sessions"), log = $("log"),
         form = $("composer"), input = $("message"), send = $("send"),
+        attachInput = $("attachInput"), attachBtn = $("attachBtn"), composerAttachments = $("composerAttachments"),
         pnameLabel = $("pnameLabel");
   let catalog = [];   // full variant catalog (New-team modal)
   let myTeams = [];   // the signed-in user's teams (composer select + sidebar)
   let currentTenantId = "";
+  const MAX_ATTACHMENT_FILES = 5;
+  const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+  let attachmentTurnId = newAttachmentTurnId();
+  let pendingAttachments = []; // { id, name, size, uploading }
+  let uploadingCount = 0;
+  function newAttachmentTurnId() { return "turn-" + crypto.randomUUID(); }
   // Single provisioning poller per tenant — the double-select (createTeam's explicit
   // selectSession + loadSessions's boot-select of the same new team) used to start two
   // polls, double the "ready" bubble, and double-fire loadSessions on completion.
@@ -681,6 +698,11 @@
 
   async function selectSession(t) {
     if (currentTenantId === t.tenantId && provisionPollTimer) return; // already watching this provisioning tenant
+    if (currentTenantId !== t.tenantId) {
+      pendingAttachments = [];
+      attachmentTurnId = newAttachmentTurnId();
+      renderAttachments();
+    }
     currentTenantId = t.tenantId;
     currentModel = t.variant;
     updateTeamSettingsButton();
@@ -908,8 +930,10 @@
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const message = input.value.trim();
-    if (!message) return;
+    if (!message || uploadingCount > 0) return;
     if (!currentTenantId) { openNewTeamModal(message); return; }
+    const attachmentIds = pendingAttachments.filter((a) => a.id).map((a) => a.id);
+    const chatPayload = { message, ...(attachmentIds.length > 0 ? { turnId: attachmentTurnId, attachmentIds } : {}) };
     const voiceFirst = voiceMode; // voice-first presentation: speak the summary, THEN reveal the full result
     let fullText = "";
     if (voiceMode) { dispatchVoice("sendStart"); stopRecognition(); }
@@ -947,12 +971,17 @@
       const res = await fetch(`/tenants/${currentTenantId}/chat`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-requested-with": "co-workspace" },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify(chatPayload),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: res.statusText }));
         if (res.status === 404) { currentTenantId = ""; loadSessions(); }
         throw new Error(err.error ?? `HTTP ${res.status}`);
+      }
+      if (attachmentIds.length > 0) {
+        pendingAttachments = [];
+        attachmentTurnId = newAttachmentTurnId();
+        renderAttachments();
       }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -1250,12 +1279,109 @@
   function applyComposerLock() {
     const lock = loginRequiredFlag && !me;
     input.disabled = lock;
-    send.disabled = lock;
+    send.disabled = lock || uploadingCount > 0;
+    attachBtn.disabled = lock || uploadingCount > 0;
     input.placeholder = lock ? tr("workspace.composerLocked") : tr("workspace.composerPlaceholder");
     const newTeamBtn = $("newTeam");
     if (newTeamBtn) newTeamBtn.disabled = lock;
+    renderAttachments();
     updateTeamSettingsButton();
   }
+
+  function renderAttachments() {
+    composerAttachments.textContent = "";
+    composerAttachments.classList.toggle("hidden", pendingAttachments.length === 0);
+    for (const item of pendingAttachments) {
+      const chip = document.createElement("span");
+      chip.className = "attachChip";
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      nm.textContent = item.name;
+      chip.appendChild(nm);
+      if (item.uploading) {
+        const st = document.createElement("span");
+        st.textContent = "…";
+        chip.appendChild(st);
+      } else {
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "rm";
+        rm.textContent = "×";
+        rm.title = tr("workspace.attachmentRemove", { name: item.name });
+        rm.setAttribute("aria-label", rm.title);
+        rm.addEventListener("click", () => void removePendingAttachment(item));
+        chip.appendChild(rm);
+      }
+      composerAttachments.appendChild(chip);
+    }
+  }
+
+  async function uploadAttachmentFiles(files) {
+    const tenantId = currentTenantId;
+    if (!tenantId || !files.length) return;
+    if (pendingAttachments.length + files.length > MAX_ATTACHMENT_FILES) {
+      bubble("assistant", `⚠ ${tr("workspace.attachmentTooMany")}`);
+      return;
+    }
+    for (const file of files) {
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        bubble("assistant", `⚠ ${tr("workspace.attachmentTooLarge", { name: file.name || "file" })}`);
+        continue;
+      }
+      const item = { id: null, name: file.name || "file", size: file.size, uploading: true };
+      pendingAttachments.push(item);
+      uploadingCount++;
+      applyComposerLock();
+      try {
+        const res = await fetch(
+          `/tenants/${encodeURIComponent(tenantId)}/attachments?turnId=${encodeURIComponent(attachmentTurnId)}&name=${encodeURIComponent(file.name || "file")}`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/octet-stream", "x-requested-with": "co-workspace" },
+            body: file,
+          },
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 401) { location.assign("/login"); return; }
+          throw new Error(data.error ?? `HTTP ${res.status}`);
+        }
+        item.id = data.id;
+        item.name = data.name ?? item.name;
+        item.size = data.size ?? item.size;
+        item.uploading = false;
+      } catch (err) {
+        pendingAttachments = pendingAttachments.filter((p) => p !== item);
+        bubble("assistant", `⚠ ${tr("workspace.attachmentUploadFailed", { error: err?.message ?? tr("common.requestFailed") })}`);
+      } finally {
+        uploadingCount--;
+        applyComposerLock();
+      }
+    }
+  }
+
+  async function removePendingAttachment(item) {
+    const tenantId = currentTenantId;
+    pendingAttachments = pendingAttachments.filter((p) => p !== item);
+    renderAttachments();
+    if (tenantId && item.id) {
+      try {
+        await fetch(
+          `/tenants/${encodeURIComponent(tenantId)}/attachments/${encodeURIComponent(item.id)}?turnId=${encodeURIComponent(attachmentTurnId)}`,
+          { method: "DELETE", headers: { "x-requested-with": "co-workspace" } },
+        );
+      } catch { /* best effort; the server expires unused uploads */ }
+    }
+  }
+
+  attachBtn.addEventListener("click", () => {
+    if (currentTenantId && !attachBtn.disabled) attachInput.click();
+  });
+  attachInput.addEventListener("change", () => {
+    const files = [...(attachInput.files ?? [])];
+    attachInput.value = "";
+    void uploadAttachmentFiles(files);
+  });
 
   function renderAuthCard() {
     if (me) {

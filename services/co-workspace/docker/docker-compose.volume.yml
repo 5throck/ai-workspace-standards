@@ -9,8 +9,14 @@
 # One-time setup (operator-run; the gateway boot probe asserts existence and fails fast):
 #   docker volume create coworkspace-data
 #
+# Chat attachments (design 2026-12-20): in volume mode the gateway cannot host-bind its
+# staging dir into turn containers, so a second named volume holds per-turn attachment dirs.
+# Compose creates it on first up (explicit name), mounted at /data/attachments in the gateway;
+# turn containers receive a read-only subpath mount of the same volume at /work/attachments.
+#
 # This file is also the env-parity surface for CO_WORKSPACE_DATA_VOLUME /
-# CO_WORKSPACE_BROKER_TOKEN / CO_WORKSPACE_VOLUME_INIT_IMAGE (the parity ratchet in
+# CO_WORKSPACE_BROKER_TOKEN / CO_WORKSPACE_VOLUME_INIT_IMAGE /
+# CO_WORKSPACE_ATTACHMENTS_VOLUME (the parity ratchet in
 # tests/unit/co-workspace-env-parity.test.ts unions this file's environment blocks).
 services:
   docker-broker:
@@ -28,6 +34,7 @@ services:
       # Helper image for the broker-internal volume init/rm containers. Pin by digest for
       # supply-chain hygiene, e.g. alpine:3.20@sha256:<digest>.
       CO_WORKSPACE_VOLUME_INIT_IMAGE: ${CO_WORKSPACE_VOLUME_INIT_IMAGE:-alpine:3.20}
+      CO_WORKSPACE_ATTACHMENTS_VOLUME: ${CO_WORKSPACE_ATTACHMENTS_VOLUME:-coworkspace-attachments}
 
   co-workspace:
     environment:
@@ -35,3 +42,10 @@ services:
       # provisioning/delete control calls (same value as the broker side).
       CO_WORKSPACE_DATA_VOLUME: ${CO_WORKSPACE_DATA_VOLUME:?set the tenant data volume name}
       CO_WORKSPACE_BROKER_TOKEN: ${CO_WORKSPACE_BROKER_TOKEN:?set CO_WORKSPACE_BROKER_TOKEN (volume mode requires the broker control token)}
+      CO_WORKSPACE_ATTACHMENTS_VOLUME: ${CO_WORKSPACE_ATTACHMENTS_VOLUME:-coworkspace-attachments}
+    volumes:
+      - coworkspace-attachments:/data/attachments
+
+volumes:
+  coworkspace-attachments:
+    name: ${CO_WORKSPACE_ATTACHMENTS_VOLUME:-coworkspace-attachments}
