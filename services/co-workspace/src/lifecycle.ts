@@ -53,6 +53,7 @@ async function provisionAttachedTenant(state: GatewayState, rec: TenantRecord): 
           }
         : undefined,
       resolveLlmProviderKey(state.cfg) || attachProviderKey ? state.cfg.hermesReasoningEffort ?? "low" : undefined,
+      state.cfg.runBudgetSeconds,
     );
     if (state.cfg.isolation === "docker") {
       if (state.cfg.dataVolume) {
@@ -110,6 +111,7 @@ export async function provisionTenant(state: GatewayState, rec: TenantRecord): P
           }
         : undefined,
       resolveLlmProviderKey(state.cfg) ? state.cfg.hermesReasoningEffort ?? "low" : undefined,
+      state.cfg.runBudgetSeconds,
     );
     if (state.cfg.isolation === "docker") {
       // The isolated turn runs as the hermes image's UID 10000 — the tenant tree must be

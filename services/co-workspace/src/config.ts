@@ -494,20 +494,24 @@ export function dockerVolumeProbe(dockerBin: string, volume: string): { ok: bool
 /** Provider-key mode resolution (R6, design 2026-09-29-co-workspace-provider-key-config):
  * the selector picks which env var carries the key — openai/custom → OPENAI_API_KEY,
  * anthropic → ANTHROPIC_API_KEY, gemini → GOOGLE_API_KEY (an exact name in hermes's env
- * allowlist; the GOOGLE_ prefix is not allowed because GOOGLE_CLIENT_SECRET is a gateway secret), zai → ZAI_API_KEY (hermes's `zai` provider is first-class and
- * preserves dotted model ids on Z.AI's anthropic-compatible endpoint) — mirroring the
- * co-newbiz scheme (`openai | anthropic | gemini | custom`; unset/`none` = off, default
- * `custom` when a key is present). Null = provider-key mode is off → legacy
- * shared-store path. */
+ * allowlist; the GOOGLE_ prefix is not allowed because GOOGLE_CLIENT_SECRET is a gateway secret),
+ * zai → ZAI_API_KEY (hermes's `zai` provider is first-class and preserves dotted model ids on
+ * Z.AI's anthropic-compatible endpoint), opencode-go → OPENCODE_GO_API_KEY,
+ * opencode-zen → OPENCODE_ZEN_API_KEY (Hermes built-in providers read those env names).
+ * Null = provider-key mode is off → legacy shared-store path. */
+const PROVIDER_KEY_ENV: Record<string, string> = {
+  anthropic: "ANTHROPIC_API_KEY",
+  gemini: "GOOGLE_API_KEY",
+  zai: "ZAI_API_KEY",
+  "opencode-go": "OPENCODE_GO_API_KEY",
+  "opencode-zen": "OPENCODE_ZEN_API_KEY",
+};
+
 export function resolveLlmProviderKey(cfg: GatewayConfig): { name: string; value: string } | null {
   if (!cfg.llmApiKey) return null;
   const name = (cfg.llmProvider || "custom").trim().toLowerCase();
   if (name === "none") return null;
-  const keyEnv =
-    name === "anthropic" ? "ANTHROPIC_API_KEY"
-    : name === "gemini" ? "GOOGLE_API_KEY"
-    : name === "zai" ? "ZAI_API_KEY"
-    : "OPENAI_API_KEY"; // openai | custom | any OpenAI-compatible provider name
+  const keyEnv = PROVIDER_KEY_ENV[name] ?? "OPENAI_API_KEY"; // openai | custom | any OpenAI-compatible provider name
   return { name: keyEnv, value: cfg.llmApiKey };
 }
 
