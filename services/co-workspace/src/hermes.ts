@@ -53,6 +53,8 @@ export interface HermesSpawnOptions {
    * used instead of `--resume latest` because the MRU lookup only covers the CLI source
    * family (run_agent.CLI_FAMILY_SOURCES) and skips non-default sources. */
   sessionName: string;
+  /** Wall-clock budget (seconds). Stamped into config.yaml as agent.run_budget_seconds —
+   * Hermes gateway-chat rejects the old --run-budget CLI flag (v1.0.4). */
   runBudgetSeconds: number;
   maxTurns: number;
   extraArgs?: string[];
@@ -141,8 +143,8 @@ export function hermesArgs(
     "--accept-hooks",
     "--max-turns",
     String(o.maxTurns),
-    "--run-budget",
-    String(o.runBudgetSeconds),
+    // Hermes v1.0.4 gateway-chat rejects `--run-budget` (it is config-only there:
+    // `agent.run_budget_seconds` in config.yaml, stamped by chat.ts/tenantConfigYaml).
     "--query-file",
     "-",
   ];

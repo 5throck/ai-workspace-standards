@@ -68,7 +68,14 @@ export const MAX_CREATE_BODY_BYTES = 128 * 1024;
 export const MAX_ENV_TOTAL_CHARS = 64 * 1024;
 const MAX_JSON_DEPTH = 32;
 const MAX_FILTERS_LEN = 4096;
-const PROVIDER_KEY_ENVS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "ZAI_API_KEY"];
+const PROVIDER_KEY_ENVS = [
+  "OPENAI_API_KEY",
+  "ANTHROPIC_API_KEY",
+  "GOOGLE_API_KEY",
+  "ZAI_API_KEY",
+  "OPENCODE_GO_API_KEY",
+  "OPENCODE_ZEN_API_KEY",
+];
 /** 2026-10-04: claude provider-key turns inject ANTHROPIC_AUTH_TOKEN alongside
  * ANTHROPIC_API_KEY (bearer-gateway support) — same credential, so it does not
  * count toward the one-provider-key limit. */

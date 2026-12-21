@@ -76,7 +76,9 @@ describe("hermesArgs — unattended chat invocation", () => {
     expect(args[args.indexOf("--query-file") + 1]).toBe("-");
     expect(args).not.toContain("-q"); // -q takes a value; the query travels via --query-file -
     expect(args[args.indexOf("--max-turns") + 1]).toBe("100");
-    expect(args[args.indexOf("--run-budget") + 1]).toBe("300");
+    // Hermes v1.0.4 gateway-chat rejects --run-budget; the budget is config-only
+    // (agent.run_budget_seconds stamped by tenantConfigYaml).
+    expect(args).not.toContain("--run-budget");
   });
 
   test("named thread is deterministic; extra args are appended verbatim", () => {

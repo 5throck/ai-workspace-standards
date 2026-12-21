@@ -55,6 +55,8 @@ describe("GatewayConfig (loadConfig)", () => {
     expect(resolveLlmProviderKey(loadConfig({ ...withKey, CO_WORKSPACE_LLM_PROVIDER: "anthropic" }))?.name).toBe("ANTHROPIC_API_KEY");
     expect(resolveLlmProviderKey(loadConfig({ ...withKey, CO_WORKSPACE_LLM_PROVIDER: "gemini" }))?.name).toBe("GOOGLE_API_KEY");
     expect(resolveLlmProviderKey(loadConfig({ ...withKey, CO_WORKSPACE_LLM_PROVIDER: "zai" }))?.name).toBe("ZAI_API_KEY");
+    expect(resolveLlmProviderKey(loadConfig({ ...withKey, CO_WORKSPACE_LLM_PROVIDER: "opencode-go" }))?.name).toBe("OPENCODE_GO_API_KEY");
+    expect(resolveLlmProviderKey(loadConfig({ ...withKey, CO_WORKSPACE_LLM_PROVIDER: "opencode-zen" }))?.name).toBe("OPENCODE_ZEN_API_KEY");
     expect(resolveLlmProviderName(loadConfig({ ...withKey, CO_WORKSPACE_LLM_PROVIDER: "anthropic" }))).toBe("anthropic");
     // none / unset key = off → legacy shared-store path
     expect(resolveLlmProviderKey(loadConfig({ ...withKey, CO_WORKSPACE_LLM_PROVIDER: "none" }))).toBeNull();
@@ -248,6 +250,7 @@ describe("seedHermesHome — per-tenant isolation and ADR-0088 D7 trust scoping"
       providerBaseUrl: "https://api.example.com/v1",
       providerApiKey: "sk-test",
       agentReasoningEffort: "low",
+      agentRunBudgetSeconds: 300,
     });
     expect(yaml).toContain('default: "my-model"');
     expect(yaml).toContain("provider: custom");
@@ -259,11 +262,14 @@ describe("seedHermesHome — per-tenant isolation and ADR-0088 D7 trust scoping"
     expect(yaml).toContain('api_key: "sk-test"');
     // Thinking-mandatory models (glm-5.3-flash) reject effort-less requests — the
     // stamped agent default effort lets turns run with zero operator flags (R7).
-    expect(yaml).toContain("agent:\n  reasoning_effort: low");
+    expect(yaml).toContain("agent:\n  reasoning_effort: low\n  run_budget_seconds: 300");
     const withoutProvider = tenantConfigYaml("/data/tenants/gw-1/project", "my-model");
     expect(withoutProvider).not.toContain("provider:");
     expect(withoutProvider).not.toContain("api_key:");
     expect(withoutProvider).not.toContain("reasoning_effort:");
+    expect(withoutProvider).not.toContain("run_budget_seconds:");
+    const budgetOnly = tenantConfigYaml("/data/tenants/gw-1/project", undefined, { agentRunBudgetSeconds: 45 });
+    expect(budgetOnly).toContain("agent:\n  run_budget_seconds: 45");
     const named = tenantConfigYaml("/data/tenants/gw-1/project", "m", { providerName: "anthropic" });
     expect(named).toContain("provider: anthropic");
     expect(named).not.toContain("base_url:");
