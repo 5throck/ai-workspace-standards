@@ -159,8 +159,11 @@ Readiness is measured by `bun scripts/validate-variant-readiness.ts --workspace-
 
 ## Languages (i18n)
 
-The web UI ships **English (source)** and **Korean** (`web/i18n.js` catalogs; workspace
-i18n policy: flat dot keys, `en` source of truth, BCP 47 codes). Locale-aware `Intl` helpers
+The web UI ships **English (source)**, **Korean** (`ko`), **Japanese** (`ja`) and
+**Spanish** (`es`) (`web/i18n.js` catalogs; workspace i18n policy: flat dot keys, `en`
+source of truth, BCP 47 codes). All four locales carry the full key set with matching
+placeholders; the language picker lists them in endonym order and a stored choice wins over
+browser language detection. Locale-aware `Intl` helpers
 (`formatNumber`, `formatDateTime`, `collatorFor`) are wired into the pages: counts and dates
 in the admin console, turn/session timestamps and token counts in the workspace (legacy and
 modular shells), Atlas team/delegation/explore dates, and collation for the team switcher
@@ -170,9 +173,9 @@ wins, else the first supported browser language, else English. Language pickers 
 the login page, the workspace header, the Atlas nav and the admin console header; switching
 re-renders the visible views immediately.
 
-Covered today: login page, workspace/chat page (sidebar, composer, artifacts, account
-modal, voice, delete confirms), team switcher, Atlas shell + views, admin console chrome
-(nav + page titles). Catalog values are plain text except the single allowlisted markup key
+Covered today: login page, workspace/chat page (sidebar, composer including attachment
+controls, artifacts, account modal, voice, delete confirms), team switcher, Atlas shell +
+views, admin console chrome (nav + page titles). Catalog values are plain text except the single allowlisted markup key
 `workspace.projectLine` (its interpolated name is escaped). Admin console **page bodies**
 and server API error strings remain English (machine-readable API contract). To add a
 locale: add a `LOCALES` entry and a `CATALOGS[code]` block with full key parity —
