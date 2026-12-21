@@ -5842,6 +5842,16 @@
       "last_updated": "2026-12-21"
     },
     {
+      "id": "2026-12-22-scaffold-variant-context-invariants-design",
+      "title": "scaffold variant context invariants design",
+      "file": "docs/designs/2026-12-22-scaffold-variant-context-invariants-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-21",
+      "last_updated": "2026-12-21",
+      "review_notes": "Fix scaffold variant.json retention (new-project cleanup), add common platform agent rows to all 16 variant context docs, canonicalize QA iteration limit to 2, and wire invariant checks into validate-templates/audit (CI + merge-gate)."
+    },
+    {
       "id": "co-hr-variant-promotion-design",
       "title": "co hr variant promotion design",
       "file": "docs/designs/co-hr-variant-promotion-design.md",

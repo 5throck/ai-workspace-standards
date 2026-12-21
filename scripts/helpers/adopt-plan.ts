@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): scaffold parity now RETAINS variant.json (new-project cleanup fix) — deliveredThenRemoved is empty and ADOPTION_HYGIENE_ROOT_ARTIFACTS no longer flags variant.json.
 // v1.1.0 (2026-11-20, T-20261120-001 — design
 //          docs/designs/2026-11-20-adoption-gaps-batch-design.md): settling helpers for
 //          the four verified adoption gaps — context-overlay stack substitution
@@ -369,15 +370,12 @@ export function detectContextOverlayStubs(content: string): OverlayStubFinding[]
  * Root files the effective L2 template tree can deliver that an L3 project must not
  * keep, with the reason each is L2-only. Report-only: the settling pass WARNs naming
  * the files, it never deletes. PROMOTION_CHECKLIST.md is the variant promotion gate
- * (validate-variant-readiness.ts B1 — template-side requirement); variant.json is the
- * L2 identity manifest that scaffold parity removes post-delivery, so a leftover means
- * the settling removal did not run.
+ * (validate-variant-readiness.ts B1 — template-side requirement). variant.json is
+ * retained (scaffold parity with new-project) and is not a hygiene artifact.
  */
 export const ADOPTION_HYGIENE_ROOT_ARTIFACTS: Readonly<Record<string, string>> = {
   "PROMOTION_CHECKLIST.md":
     "L2 promotion-gate artifact (validate-variant-readiness B1 — template-side); an L3 project has nothing left to promote",
-  "variant.json":
-    "L2 variant-template identity manifest — scaffold parity removes it after delivery; a leftover means the settling removal did not run",
 };
 
 /** Members of the hygiene list found among the supplied root-file names. Pure. */
@@ -465,8 +463,9 @@ export function buildAdoptionPlan(inputs: PlanInputs): AdoptionPlan {
     secretShapedTrackedFiles: findSecretShapedFiles(inputs.trackedFiles),
     workflowTraces: scanWorkflowTraces(inputs.projectDir),
     roster: inputs.variantDir ? listVariantRoster(inputs.variantDir) : [],
-    // Scaffold parity: new-project deletes these after delivery (NEW_PROJECT_CLEANUP_FILES
-    // semantics) — adopt records them so the settling pass removes the same set.
-    deliveredThenRemoved: ["variant.json"],
+    // Scaffold parity: new-project retains variant.json after delivery (new-project
+    // cleanup fix, design 2026-12-22-scaffold-variant-context-invariants-design), so
+    // adopt removes no scaffold-delivered root artifact at settling.
+    deliveredThenRemoved: [],
   };
 }

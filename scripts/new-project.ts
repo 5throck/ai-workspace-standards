@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.49.0
+// @version 1.50.0
+// v1.50.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): the scaffold retains variant.json (cleanup lists no longer include it) and fails closed if the delivered project is missing it after final cleanup.
 // v1.49.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): §5.2b seeds docs/ai-governance/assessment.json from templates/common/docs/ai-governance/assessment.template.json (subject=project name, scope=project) and removes the raw template copy (TEMPLATE_ONLY).
 // v1.48.0: preserve Trail MCP registration after variant overlay, per selected platform.
 // v1.47.0 (2026-11-21, spec docs/designs/2026-11-21-new-project-remote-collision-guard-design.md,
@@ -1909,6 +1910,18 @@ const cleanupFiles = [...NEW_PROJECT_CLEANUP_FILES];
 for (const f of cleanupFiles) {
   const fp = join(projectDir, f);
   if (existsSync(fp)) rmSync(fp);
+}
+
+// v1.50.0: variant.json is the project's delivered identity manifest (variant overlay
+// + §5.5b lifecycle stamp); it must never be in the cleanup/workspace-only lists.
+const deliveredVariantManifest = join(projectDir, "variant.json");
+if (!existsSync(deliveredVariantManifest)) {
+  console.error(
+    "❌ variant.json missing after scaffold — the variant template must ship it and the cleanup lists must not remove it (design 2026-12-22-scaffold-variant-context-invariants-design)",
+  );
+  if (import.meta.main) {
+    process.exit(1);
+  }
 }
 
 // Safety-net: remove any workspace-only skills that bypassed propagation filtering

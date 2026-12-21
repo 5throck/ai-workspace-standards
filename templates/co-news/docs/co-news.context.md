@@ -19,6 +19,16 @@ No runtime application stack — co-news produces article deliverables, not soft
 
 See [AGENTS.md](../AGENTS.md) for the full 8-agent roster.
 
+### Common Platform Agents
+
+Shared L1 agents delivered to every project from `templates/common/agents/`:
+
+| Agent | File | Tier | Role |
+|-------|------|------|------|
+| Automation Engineer | `agents/automation-engineer.md` | Medium | Executes `/sync`, repository automation, and approved platform-layer implementation |
+| Contract Gate Engineer | `agents/contract-gate-engineer.md` | Medium | Owns runtime Zod contract patterns and the `zod-contract-gate` skill |
+| Design System Lead | `agents/design-system-lead.md` | Medium | Guides design principles and token architecture; owns the `design-foundation` skill |
+
 ## Skills
 
 - `source-verification-ledger` — builds and enforces the citation ledger (2+ independent sources per material claim)
@@ -253,4 +263,4 @@ Key rules:
 
 ---
 
-*co-news.context.md version: 1.6*
+*co-news.context.md version: 1.7*

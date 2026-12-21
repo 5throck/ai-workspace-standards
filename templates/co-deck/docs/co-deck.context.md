@@ -65,6 +65,16 @@ Three flags control agent execution in the co-deck pipeline:
 
 **Example**: `source-verifier` is both `optional` (can be omitted) AND has a `retry_policy` (if it runs and fails trust threshold, it returns to `research` for another pass).
 
+### Common Platform Agents
+
+Shared L1 agents delivered to every project from `templates/common/agents/`:
+
+| Agent | File | Tier | Role |
+|-------|------|------|------|
+| Automation Engineer | `agents/automation-engineer.md` | Medium | Executes `/sync`, repository automation, and approved platform-layer implementation |
+| Contract Gate Engineer | `agents/contract-gate-engineer.md` | Medium | Owns runtime Zod contract patterns and the `zod-contract-gate` skill |
+| Design System Lead | `agents/design-system-lead.md` | Medium | Guides design principles and token architecture; owns the `design-foundation` skill |
+
 ---
 
 ## Skills
@@ -711,7 +721,7 @@ This ensures the same `agents/*.md` files work under Claude, Gemini, and any fut
 
 ---
 
-*co-deck.context.md version: 5.8*
+*co-deck.context.md version: 5.9*
 
 ## Template Provenance
 

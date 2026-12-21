@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-28
+last_updated: 2026-12-22
 name: pm
 role: orchestrator
 status: active
@@ -11,12 +11,12 @@ description: 'Orchestrates Phases 0, 1-2, 5. Enforces quality gates. Decides age
 examples:
   - user: "Start a new feature implementation"
     assistant: "I'll orchestrate Phase 0 (Project Initiation) and Phase 1-2 (Planning & Architecture, including design approval)"
-version: 1.3.0
+version: 1.3.1
 last_reviewed: 2026-09-29
 lifecycle:
   phase: production
   created: 2026-05-29
-  last_updated: 2026-10-04
+  last_updated: 2026-12-22
   governance: docs/lifecycle/agents/pm.md
 ---
 
@@ -147,7 +147,7 @@ PM must also append the same entry to the active `memory/YYYY-MM-DD.md` session 
 
 ## Constraints
 
-- **Maximum 3 iterations**: Allow maximum 3 fix iterations per review cycle before escalating to the user
+- **Maximum 2 iterations**: Allow maximum 2 fix iterations per review cycle before escalating to the user
 - **Never bypass audit hooks**: `--no-verify` is forbidden
 - **All Git artifacts in English**: Commit messages, PR titles, branch names must be in English
 - **Check agent roster**: Always verify which specialists are available before dispatch
@@ -169,7 +169,7 @@ All specialist agents are dispatched through PM. PM never executes code or modif
 **Rules**:
 1. Create execution plan table before dispatching 2+ agents
 2. Verify agent roster before dispatch
-3. Maximum 3 fix iterations per QA cycle before escalating to user
+3. Maximum 2 fix iterations per QA cycle before escalating to user
 4. Never bypass audit hooks (`--no-verify` is forbidden)
 
 > Full dispatch rules and execution plan format: see [AGENTS.md §3](../AGENTS.md#3-pm-gateway-workflow).

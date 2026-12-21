@@ -54,6 +54,16 @@ This variant follows the standard 7-phase workflow defined in [`phase-definition
 | Trade Documentation Specialist | `agents/trade-documentation-specialist.md` | Medium | 3 | — |
 | Logistics Coordinator | `agents/logistics-coordinator.md` | Low | 3, 4 | Phase 4 (delivery) |
 
+### Common Platform Agents
+
+Shared L1 agents delivered to every project from `templates/common/agents/`:
+
+| Agent | File | Tier | Role |
+|-------|------|------|------|
+| Automation Engineer | `agents/automation-engineer.md` | Medium | Executes `/sync`, repository automation, and approved platform-layer implementation |
+| Contract Gate Engineer | `agents/contract-gate-engineer.md` | Medium | Owns runtime Zod contract patterns and the `zod-contract-gate` skill |
+| Design System Lead | `agents/design-system-lead.md` | Medium | Guides design principles and token architecture; owns the `design-foundation` skill |
+
 ---
 
 ## Skills
@@ -214,7 +224,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 ---
 
-*co-export.context.md version: 1.10*
+*co-export.context.md version: 1.11*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
 

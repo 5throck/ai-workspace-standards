@@ -50,6 +50,16 @@ authoritative definitions in `agents/*.md`.
 | devops-admin | `agents/devops-admin.md` | bun toolchain, Docker, hooks, deploys | active |
 | i18n-specialist | `agents/i18n-specialist.md` | Locale configuration, locale-specific formatting, text layout | active |
 
+### Common Platform Agents
+
+Shared L1 agents delivered to every project from `templates/common/agents/`:
+
+| Agent | File | Tier | Role |
+|-------|------|------|------|
+| Automation Engineer | `agents/automation-engineer.md` | Medium | Executes `/sync`, repository automation, and approved platform-layer implementation |
+| Contract Gate Engineer | `agents/contract-gate-engineer.md` | Medium | Owns runtime Zod contract patterns and the `zod-contract-gate` skill |
+| Design System Lead | `agents/design-system-lead.md` | Medium | Guides design principles and token architecture; owns the `design-foundation` skill |
+
 ---
 
 ## Skills
@@ -238,7 +248,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 <!-- COMMON-CONTEXT:END -->
 
 ---
-*co-price.context.md version: 1.6*
+*co-price.context.md version: 1.7*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
 

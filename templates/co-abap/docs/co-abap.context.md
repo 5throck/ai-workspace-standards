@@ -96,6 +96,16 @@ Required env keys (see `.env.sample`):
 > Lifecycle management: `bun scripts/agent-verify.ts` (agent ↔ documentation sync check)
 > After any agent change, update AGENTS.md and this table.
 
+### Common Platform Agents
+
+Shared L1 agents delivered to every project from `templates/common/agents/`:
+
+| Agent | File | Tier | Role |
+|-------|------|------|------|
+| Automation Engineer | `agents/automation-engineer.md` | Medium | Executes `/sync`, repository automation, and approved platform-layer implementation |
+| Contract Gate Engineer | `agents/contract-gate-engineer.md` | Medium | Owns runtime Zod contract patterns and the `zod-contract-gate` skill |
+| Design System Lead | `agents/design-system-lead.md` | Medium | Guides design principles and token architecture; owns the `design-foundation` skill |
+
 ---
 
 ## Skills
@@ -627,7 +637,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 <!-- COMMON-CONTEXT:END -->
 
 ---
-*co-abap.context.md version: 1.8*
+*co-abap.context.md version: 1.9*
 *Source project: co-abap*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
