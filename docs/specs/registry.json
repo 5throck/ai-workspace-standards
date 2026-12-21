@@ -5754,6 +5754,16 @@
       "review_notes": "Implemented ja/es catalogs (360 keys each), picker/settings wiring, parity and browser-flow verification; see tests/unit/co-workspace-i18n.test.ts"
     },
     {
+      "id": "2026-12-21-japanese-wiki-homoglyph-prose-design",
+      "title": "japanese wiki homoglyph prose design",
+      "file": "docs/designs/2026-12-21-japanese-wiki-homoglyph-prose-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-21",
+      "last_updated": "2026-12-21",
+      "review_notes": "U-20261220-002; tests/unit/japanese-wiki-homoglyph.test.ts; 39 co-newbiz docs/wiki/ja files scan clean for fullwidth punctuation; PR pending"
+    },
+    {
       "id": "2026-12-21-workspace-artifacts-scrollbar-design",
       "title": "workspace artifacts scrollbar design",
       "file": "docs/designs/2026-12-21-workspace-artifacts-scrollbar-design.md",
