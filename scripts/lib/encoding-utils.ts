@@ -4,9 +4,17 @@
  * UTF-8 encoding helpers for cross-platform file operations.
  * Addresses Risk #3: UTF-8 Encoding.
  *
- * @version 1.5.0
+ * @version 1.6.0
  * @Risk #3: UTF-8 Encoding (P0 - Critical)
  *
+ * 1.6.0 (2026-12-21, U-20261220-002): broaden the audit-only Japanese wiki homoglyph
+ * exception from fullwidth parentheses in bare paragraphs to the fullwidth punctuation
+ * subset (not fullwidth letters/digits) across rendered prose contexts — paragraphs,
+ * headings, list items, quotes, table cells, emphasis and inline-code quoted UI labels —
+ * in one markdown pass. Fenced code, links, images, raw HTML, URL/domain/email tokens and
+ * every non-punctuation confusable still fail; candidate cap raised to 4096 for large
+ * translated wikis (the old 256-cap rejected whole files). Existing 1.5.0 parenthesis
+ * exception behavior is a subset of the new rule.
  * 1.4.0 (2026-11-17, spec docs/designs/2026-11-17-audit-external-scan-fix-design.md):
  * new scanMarkdownBomFiles() — audit.ts §3.5's UTF-8 BOM census extracted verbatim
  * so it is unit-testable (audit-hook-sweep precedent). Behavior deltas vs the inline
@@ -444,48 +452,83 @@ export function detectHomoglyphs(content: string): HomoglyphMatch[] {
   return matches;
 }
 
-/** Audit-only exception for ordinary Japanese wiki paragraphs; all uncertainty fails closed. */
+/** Fullwidth forms that are punctuation/symbols (U+FF01-FF5E minus the fullwidth
+ * ASCII letters and digits U+FF10-FF19, U+FF21-FF3A, U+FF41-FF5A). Fullwidth
+ * alphanumerics stay flagged even in Japanese prose because they can disguise identifiers. */
+const JAPANESE_WIKI_FULLWIDTH_PUNCTUATION = /^[\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF5E]$/;
+
+const JAPANESE_WIKI_URL_LIKE_RE =
+  /(?:[A-Za-z][A-Za-z0-9+.-]*:\/\/|www\.)[^\s]+|\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}[^\s]*|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/g;
+
+/** Audit-only exception for legitimate Japanese wiki prose and quoted UI labels.
+ * Only the fullwidth punctuation subset is exempt; all uncertainty fails closed. */
 export function detectAuditHomoglyphs(content: string, filePath: string): HomoglyphMatch[] {
   const matches = detectHomoglyphs(content);
   const path = filePath.replace(/\\/g, "/").replace(/^\.\//, "");
   if (!/^docs\/wiki\/ja\/.+\.md$/.test(path) || path.split("/").includes("..")) return matches;
-  // Raw HTML may span Markdown paragraphs; URL-like content and marker clashes
-  // are deliberately excluded rather than inferred from rendering behavior.
-  if (/[<>]|\uE000|\uE001/.test(content) || !Bun.markdown?.render) return matches;
-  const candidates = matches.filter((m) => m.codePoint === "U+FF08" || m.codePoint === "U+FF09");
-  if (candidates.length > 256) return matches;
+  // Marker clashes and raw HTML/autolink tags fail closed (blockquote markers and
+  // ordinary comparison symbols are prose, not HTML, so they stay eligible).
+  if (/<(?:[A-Za-z!/?])|\uE000|\uE001/.test(content) || !Bun.markdown?.render) return matches;
+  const candidates = matches.filter((m) => JAPANESE_WIKI_FULLWIDTH_PUNCTUATION.test(m.char));
+  if (candidates.length === 0) return matches;
+  // Bounded work per file: fall back to flagging everything instead of parsing an
+  // unbounded document (the old 256 cap rejected large translated wikis outright).
+  if (candidates.length > 4096) return matches;
+
   const lines = content.split("\n");
-  const offsets: number[] = [];
+  const lineStarts: number[] = [];
   let position = 0;
   for (const line of lines) {
-    offsets.push(position);
+    lineStarts.push(position);
     position += line.length + 1;
   }
-  return matches.filter((match) => {
-    if (match.codePoint !== "U+FF08" && match.codePoint !== "U+FF09") return true;
-    const offset = offsets[match.line - 1] + match.column - 1;
-    const marked = `${content.slice(0, offset)}\uE000${content.slice(offset)}`;
-    let safe = false;
-    try {
-      Bun.markdown.render(
-        marked,
-        {
-          paragraph: (text) => {
-            if (text.includes("\uE000") && !/[\uE001:/@`\\\[\]]|\b[a-z0-9-]+\.[a-z]{2,}\b/i.test(text)) safe = true;
-            return "";
-          },
-          codespan: () => "\uE001",
-          code: () => "\uE001",
-          html: () => "\uE001",
-          link: () => "\uE001",
-          image: () => "\uE001",
-        },
-        { autolinks: true },
-      );
-    } catch {
-      return true;
+  // Mark each candidate once with a private-use sentinel pair, then let one Markdown
+  // render tell us which contexts the character reached. Code blocks, links, images and
+  // raw HTML callbacks return "" so their markers never reach the rendered text; inline
+  // code spans and ordinary text callbacks pass markers through (quoted UI labels and
+  // Japanese prose stay readable).
+  let marked = "";
+  let last = 0;
+  for (const [id, match] of candidates.entries()) {
+    const offset = lineStarts[match.line - 1] + match.column - 1;
+    marked += content.slice(last, offset) + `\uE000${id.toString(36)}\uE001`;
+    last = offset + 1;
+  }
+  marked += content.slice(last);
+  let rendered = "";
+  try {
+    rendered = Bun.markdown.render(
+      marked,
+      {
+        code: () => "",
+        html: () => "",
+        link: () => "",
+        image: () => "",
+      },
+      { autolinks: true },
+    );
+  } catch {
+    return matches;
+  }
+  const allowed = new Set<number>();
+  for (const hit of rendered.matchAll(/\uE000([0-9a-z]+)\uE001/g)) {
+    allowed.add(parseInt(hit[1]!, 36));
+  }
+  const urlLike = (match: HomoglyphMatch): boolean => {
+    const line = lines[match.line - 1] ?? "";
+    const col = match.column - 1;
+    for (const hit of line.matchAll(JAPANESE_WIKI_URL_LIKE_RE)) {
+      const start = hit.index ?? 0;
+      if (col >= start && col < start + hit[0].length) return true;
     }
-    return !safe;
+    return false;
+  };
+  const candidateIds = new Map(candidates.map((match, id) => [match, id] as const));
+  return matches.filter((match) => {
+    const id = candidateIds.get(match);
+    if (id === undefined) return true; // not an exempt punctuation character
+    if (!allowed.has(id)) return true; // code block, link, image, HTML or unrendered
+    return urlLike(match);
   });
 }
 
