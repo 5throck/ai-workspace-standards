@@ -1,7 +1,7 @@
 # co-security ARTEX image seed — template-delivered service skeleton
 
 - **Spec ID:** `2026-12-13-co-security-artex-template-seed-design`
-- **Status:** Implemented (shipped in PR #2636; health-contract amendment 2026-12-19 in this PR)
+- **Status:** Implemented (shipped in PR #2636; health-contract amendment 2026-12-19; v0.7.2 starter amendment 2026-12-21)
 - **Date:** 2026-12-13
 - **Owner:** architect + automation-engineer
 - **Scope:** `templates/co-security/external-deps.json` (new), `templates/co-security/services/assessment-service/**` (new, inventory §5.2, 9 files), `scripts/lib/upgrade-policy.ts`, `scripts/upgrade-project.ts` (`VARIANT_ASSET_DIR_SKIP`), `scripts/new-project.ts` (image-install report line, §5.4), `tests/unit/upgrade-policy.test.ts`, `tests/unit/variant-asset-claim-collision.test.ts`, `tests/unit/upgrade-tree-sync.test.ts`, `tests/unit/new-project-external-deps-report.test.ts` (new), `templates/CHANGELOG.md` `[Unreleased]`; decision record `docs/decisions/DEC-20261213-02.md` (proposed here, written at approval). No `Projects/**` change lands in this task.
@@ -287,3 +287,45 @@ starter; nothing else of the project client is copied.
 **Scope note.** The project's client also gained `auth_not_initialized` (an auth-status
 check before the authenticated surface). That step is not part of the health contract and
 is not mirrored here; the project's fuller client replaces this one after creation.
+
+---
+
+## Amendment 2026-12-21 — ARTEX v0.7.2 pin and automatic sandbox release
+
+**Finding.** The project moved its ARTEX pin from `v0.7.1` to `v0.7.2` (project design
+`Projects/co-security/docs/designs/2026-12-21-artex-v072-upgrade-design.md`, project
+decision `DEC-20261221-01`, landed as `5throck/co-security#322`). v0.7.2 releases a
+finished task's `artex-worker-<id>` / `artex-egress-<id>` containers and its
+`artex-task-<id>` network after the task is terminal and quiescent for up to 10 minutes
+(and reaps stale sandboxes on panel start), while the task record, findings, activity,
+audit and workspace files remain. It also defaults a new task's Turbo mode to ON when
+the `turbo` field is omitted, and reports `service`/`version` only on the authenticated
+health response (the unauthenticated `/api/health` body is still `{"ok":true}`).
+
+**Changes (R1, R6, R7, R13, AC-10, AC-14).**
+
+- `templates/co-security/external-deps.json` — `artex.pin` `v0.7.1` → `v0.7.2`
+  (image, as-is, AGPL-3.0, `license_decision: DEC-20261119-02` unchanged; root
+  `DEC-20261221-02` records the template pin move).
+- `services/assessment-service/docker-compose.yml` and `.env.sample` — all four image
+  rows become `${ARTEX_TAG:-v0.7.2}` / `v0.7.2` (`.env.sample` also notes the v0.7.2
+  automatic release; `ARTEX_MIN_VERSION=0.7.1` stays the floor).
+- `src/services/artex-client.ts` — `createTask()` sends `turbo: false` explicitly
+  (v0.7.2 defaults Turbo ON when omitted; v0.7.1 ignores the unknown field); the
+  response DTO stays the same shape. Health comments note the unauthenticated v0.7.2
+  body is unchanged from the recorded v0.7.1 literal; the probe logic is unchanged.
+- `src/domain/contracts.ts`, `src/probe.ts`, `README.md` — pinned-version and health
+  wording updated; the starter README now cites the project's v0.7.2 upgrade design as
+  well as the v0.7.1 migration design.
+- `test/starter.test.ts` — AC-10 tag alignment asserts `v0.7.2`; AC-13 asserts the
+  compose defaults `v0.7.2`; a new contract test asserts `createTask()` sends
+  `turbo:false` and no `target_gate`. The recorded health literal citation stays the
+  historical v0.7.1 record (`source: recorded live 2026-12-19, ghcr.io/baarai/artex:v0.7.1
+  (image revision 6479ed70)`); the 9-file inventory is unchanged (AC-1) and nothing
+  installs into the template (AC-5).
+- `templates/CHANGELOG.md` `[Unreleased]` — one entry; `templates/VERSION` stays
+  unbumped (R12).
+
+**Scope note.** The template-starter ownership rule is unchanged (`services/**`
+`PROJECT_STATE`, scaffold-only). Existing projects receive nothing from this change;
+new co-security projects scaffold the v0.7.2 starter and the 2026-12-21 pin.

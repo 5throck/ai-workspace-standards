@@ -1,4 +1,4 @@
-# ARTEX v0.7.1 sidecar stack — TEMPLATE STARTER (scaffold-delivered).
+# ARTEX v0.7.2 sidecar stack — TEMPLATE STARTER (scaffold-delivered).
 #
 # This is the starter deployment a new co-security project consumes ARTEX with: the
 # panel (`artex`), its dedicated postgres, and the sandbox runner, plus the two
@@ -25,7 +25,7 @@ services:
   # ARTEX panel (AGPL-3.0, upstream-pristine — stock image, never rebuilt;
   # DEC-20261119-02). Reachable on the host loopback only.
   artex:
-    image: ghcr.io/baarai/artex:${ARTEX_TAG:-v0.7.1}
+    image: ghcr.io/baarai/artex:${ARTEX_TAG:-v0.7.2}
     # Compose does NOT inherit the image CMD once `entrypoint` is overridden, so the
     # stock start arguments are declared explicitly (pinned image's CMD verbatim —
     # re-check this line if upstream changes its flags; entrypoint override per D8:
@@ -64,7 +64,7 @@ services:
       ARTEX_TRUSTED_PROXIES: ${ARTEX_TRUSTED_PROXIES:-}
       ARTEX_UNTRUSTED_BOUNDARY: ${ARTEX_UNTRUSTED_BOUNDARY:-}
       ARTEX_LLM_PRIVATE_ENDPOINTS: ${ARTEX_LLM_PRIVATE_ENDPOINTS:-}
-      # Deliberately ABSENT (the env reads v0.7.1 removed — the panel bootstraps through
+      # Deliberately ABSENT (the env reads v0.7.2 removed — the panel bootstraps through
       # /setup with the one-time stderr token, README "Bootstrap"): the retired admin /
       # setup / CORS / language variables and the DSN form; the isolation bypass flags
       # are forbidden outright (D9b). Names: migration design §6 "remove" rows.
@@ -91,12 +91,12 @@ services:
   # `:ro` is theater, D4), writing task workspaces into the same artex-data volume the
   # panel uses. No ports, internal network only, root-equivalent token auth.
   artex-runner:
-    image: ghcr.io/baarai/artex-runner:${ARTEX_TAG:-v0.7.1}
+    image: ghcr.io/baarai/artex-runner:${ARTEX_TAG:-v0.7.2}
     environment:
       ARTEX_RUNNER_TOKEN: ${ARTEX_RUNNER_TOKEN:?generate with: openssl rand -hex 32 (root-equivalent secret — see README)}
       # Runner-launched images (same ARTEX_TAG; .env.sample rows re-pin with ARTEX_TAG).
-      ARTEX_WORKER_IMAGE: ${ARTEX_WORKER_IMAGE:-ghcr.io/baarai/artex-worker:${ARTEX_TAG:-v0.7.1}}
-      ARTEX_EGRESS_PROXY_IMAGE: ${ARTEX_EGRESS_PROXY_IMAGE:-ghcr.io/baarai/artex-egress-proxy:${ARTEX_TAG:-v0.7.1}}
+      ARTEX_WORKER_IMAGE: ${ARTEX_WORKER_IMAGE:-ghcr.io/baarai/artex-worker:${ARTEX_TAG:-v0.7.2}}
+      ARTEX_EGRESS_PROXY_IMAGE: ${ARTEX_EGRESS_PROXY_IMAGE:-ghcr.io/baarai/artex-egress-proxy:${ARTEX_TAG:-v0.7.2}}
       # D9: daemon-resolvable absolute roots, REQUIRED (`:?` makes `docker compose config`
       # fail loudly instead of silently binding a wrong path). Derive — never type — from
       # the data volume's daemon mountpoint; the derivation command is inline in .env.sample.
@@ -144,11 +144,11 @@ services:
   # exists so `docker compose --profile sandbox-images pull` fetches and pins both at
   # the same ARTEX_TAG — without it the first task fails at container create.
   artex-worker:
-    image: ghcr.io/baarai/artex-worker:${ARTEX_TAG:-v0.7.1}
+    image: ghcr.io/baarai/artex-worker:${ARTEX_TAG:-v0.7.2}
     profiles: ["sandbox-images"]
 
   artex-egress-proxy:
-    image: ghcr.io/baarai/artex-egress-proxy:${ARTEX_TAG:-v0.7.1}
+    image: ghcr.io/baarai/artex-egress-proxy:${ARTEX_TAG:-v0.7.2}
     profiles: ["sandbox-images"]
 
 volumes:

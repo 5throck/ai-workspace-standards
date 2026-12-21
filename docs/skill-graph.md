@@ -541,6 +541,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `dec:DEC-20261215-02` | decision | `common/decision-record` | — | — |
 | `dec:DEC-20261219-01` | decision | `common/decision-record` | — | — |
 | `dec:DEC-20261221-01` | decision | `common/decision-record` | — | — |
+| `dec:DEC-20261221-02` | decision | — | — | — |
 | `doc:AGENTS.md` | doc | `common/decision-record`, `common/evidence-ledger`, `common/handbook`, `common/handbook-sync-audit`, `common/i18n-audit`, `common/i18n-formatting`, `common/i18n-layout`, `common/i18n-locale-config`, `root/agent-lifecycle-manager`, `root/create-variant`, `root/delegate-to-hub`, `root/explain-me`, `root/meeting-facilitation`, `root/project-review`, `root/promote-variant`, `root/security-scan`, `root/simulate-pipeline`, `root/skill-graph-analytics`, `root/skill-lifecycle-manager`, `root/sync` | — | — |
 | `doc:CLAUDE.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:CODEX.md` | doc | `root/meeting-facilitation` | — | — |
@@ -1024,7 +1025,7 @@ Capabilities with >= 2 distinct content hashes. `version-drift` = two nodes shar
 |------|-------|-------|
 | adr | 66 | (expected until docs `references` edges are mined) |
 | agent | 13 | co-abap/i18n-specialist, co-architect/mep-engineer, co-architect/structural-engineer, co-architect/visualization-expert, co-design/i18n-specialist, co-develop/i18n-specialist, co-hr/i18n-specialist, co-hr/pm, co-news/pm, co-price/pm, co-security/i18n-specialist, co-utility/security, root/skill-graph-analyst |
-| decision | 34 | (expected until docs `references` edges are mined) |
+| decision | 35 | (expected until docs `references` edges are mined) |
 
 ## Skills Without `used_by` (G6)
 
