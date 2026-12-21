@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.7.1
+// @version 1.8.0
+// v1.8.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): context-doc Agent tables may list common platform agents — add templates/common/agents/*.md names to the roster set used by check n phantom-row detection.
 // v1.7.1 (2026-12-05, CodeQL js/useless-regexp-character-escape + js/incomplete-sanitization):
 //          the arrow-cited-key regex built `variant\.json` inside a plain template
 //          literal, where `\.` is parsed away to `.` before it ever reaches RegExp —
@@ -164,7 +165,7 @@ import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load as yamlLoad } from "js-yaml";
 
-const VERSION = "1.7.1";
+const VERSION = "1.8.0";
 const WORKSPACE_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
@@ -1357,6 +1358,20 @@ function checkM(): { skipped?: string } {
 function checkN(): void {
   const CHECK = "n";
   const rosterLower = new Set([...roster].map((r) => r.toLowerCase()));
+  // Common platform agents are delivered from templates/common/agents and
+  // legitimately appear in docs/<variant>.context.md Agent tables (added by the
+  // 2026-12-22 context-common-agents invariant). They are allowed row ids but not
+  // part of the variant roster that README completeness is asserted over.
+  const allowedAgentLower = new Set(rosterLower);
+  try {
+    for (const entry of readdirSync(join(WORKSPACE_ROOT, "templates", "common", "agents"))) {
+      if (entry.endsWith(".md") && !entry.startsWith("_") && !/^README/i.test(entry)) {
+        allowedAgentLower.add(entry.replace(/\.md$/, "").toLowerCase());
+      }
+    }
+  } catch {
+    /* common agents dir absent — variant roster only */
+  }
   const commonDir =
     typeof variant.inherits_common === "string"
       ? join(WORKSPACE_ROOT, variant.inherits_common)
@@ -1439,7 +1454,7 @@ function checkN(): void {
       const idLower = id.toLowerCase();
       if (tableKind === "agents") {
         agentIds.add(idLower);
-        if (!rosterLower.has(idLower)) {
+        if (!allowedAgentLower.has(idLower)) {
           add(
             CHECK,
             rel(p),

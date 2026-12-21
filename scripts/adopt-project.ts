@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.8.2
+// @version 1.9.0
+// v1.9.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): scaffold parity now RETAINS variant.json — the foreign-skill seed is no longer deleted after delivery (its info/exclude protection is dropped so the manifest is visible/trackable; adoption-only keeps it protected as the local birth certificate).
 // v1.8.2 (2026-12-06, project-preserving upgrade dispositions): adoption reads the
 //          delivery manifest through the shared versioned parser, preserving v1/v2/v3
 //          compatibility and refusing unsupported future schemas before consuming files[].
@@ -769,15 +770,15 @@ if (plan.retainedForeignScripts.length > 0 && existsSync(projScriptsMd)) {
     console.log(`  📋 ${report.registeredScripts.length} retained foreign script(s) registered in scripts/SCRIPTS.md`);
 }
 
-// 3. Remove the seeded variant.json (scaffold parity) + its info/exclude entry.
-// v1.8.0 (adoption-role design §5.6.2): an adoption-only variant's seed is KEPT — the
-// stamped `consumption` field is the project-side identity that makes the engine-level
-// upgrade gate bind for this project. It stays info/exclude-protected (never tracked).
+// 3. Retain the seeded variant.json (v1.9.0 scaffold parity — new-project now keeps
+// the template manifest). For a foreign-skill seed on a non-adoption-only project,
+// drop the info/exclude protection so the manifest is visible/trackable after
+// adoption; an adoption-only variant's seed stays info/exclude-protected as the
+// local consumption birth certificate.
 const seededVariantJson = join(projectDir, "variant.json");
 if (existsSync(seededVariantJson) && plan.foreignSkills.length > 0 && !templateAdoptionOnly) {
-  rmSync(seededVariantJson);
   removeInfoExclude(projectDir, "variant.json");
-  console.log("  🗑️  variant.json seed removed (scaffold parity)");
+  console.log("  ✅ variant.json retained (scaffold parity; adopted foreign skills registered)");
 }
 
 // 4. agents/*.md: self-contained (extends-stub resolution) + pm L1-B strip.

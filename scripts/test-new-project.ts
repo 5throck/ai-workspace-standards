@@ -2,7 +2,9 @@
 /**
  * test-new-project.ts — E2E Test for new-project.ts
  *
- * @version 1.13.0
+ * @version 1.14.0
+ * v1.14.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design):
+ *         Test 9 fails loudly when variant.json is missing after scaffold (was a skip), pinning new-project retention.
  * v1.13.0 (2026-11-21, T-20261121-005 — spec
  *         2026-11-21-e2e-skip-adoption-only-design): --all-variants mode consults each
  *         variant's variant.json `consumption` field before scaffolding — adoption-only
@@ -608,7 +610,10 @@ try {
   if (requireScaffold("Test 9")) {
     try {
       if (!fileExists("variant.json")) {
-        skip("Test 9", "variant.json not found");
+        fail(
+          "Test 9",
+          "variant.json not found — new-project must retain the variant manifest (design 2026-12-22-scaffold-variant-context-invariants-design)",
+        );
       } else {
         const vj = JSON.parse(readText("variant.json"));
         if (vj?.lifecycle?.statusSince === today) {

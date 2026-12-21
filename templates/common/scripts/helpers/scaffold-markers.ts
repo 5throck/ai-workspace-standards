@@ -1,7 +1,11 @@
 #!/usr/bin/env bun
 /**
  * Shared Scaffold Delivery Contracts
- * @version 1.11.1
+ * @version 1.12.0
+ * v1.12.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): new-project retains
+ *          variant.json (removed from NEW_PROJECT_WORKSPACE_ONLY_FILES + NEW_PROJECT_CLEANUP_FILES) so scaffolds
+ *          match the template manifest and the upgrade-policy ADD_IF_MISSING seed; add shared invariant helpers
+ *          (newProjectVariantJsonRetentionIssues, findMissingCommonAgentContextRows, findQaIterationLimitFindings).
  * v1.11.0 (2026-12-19, design 2026-12-19-ai-governance-and-audit-design): NEW_PROJECT_CLEANUP_FILES gains docs/ai-governance/assessment.template.json (rendered into docs/ai-governance/assessment.json by new-project §5.2b, raw template removed).
  * v1.10.8 (2026-12-07): comment-only — the ticket citation becomes a design-doc pointer so a concurrent-session id renumber never touches this file again (no behavior change).
  * v1.10.7 (2026-12-07, spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): comment-only ticket-citation alignment (no behavior change).
@@ -304,7 +308,6 @@ export const NEW_PROJECT_WORKSPACE_ONLY_FILES: readonly string[] = [
   "package-lock.json",
   "bun.lock",
   "bun.lockb",
-  "variant.json",
 ];
 
 /** L1-only agent files new-project removes (workspace governance machinery).
@@ -331,7 +334,6 @@ export const NEW_PROJECT_L1_ONLY_DIRS: readonly string[] = [
 /** Workspace-only files new-project's final cleanup removes. */
 export const NEW_PROJECT_CLEANUP_FILES: readonly string[] = [
   "scripts/propagation-map.json",
-  "variant.json",
   "agents/pm.md.backup",
   "docs/variant.context.template.md",
   // Rendered into docs/project.md at scaffold time (§5.2), then the raw copy is
@@ -345,6 +347,77 @@ export const NEW_PROJECT_CLEANUP_FILES: readonly string[] = [
 
 /** Legacy hardcoded L0-only skills new-project removes as a safety net. */
 export const NEW_PROJECT_LEGACY_L0_SKILLS: readonly string[] = ["simulate-project-creation"];
+
+/** Common platform agents that every project receives from templates/common/agents/
+ *  and that every variant context document's Agents table must therefore list.
+ *  public-data-analyst is country-scoped (workspace-schema country_scoped_assets)
+ *  and is intentionally omitted from the region-neutral baseline; pm/i18n-specialist
+ *  are variant-overlay candidates carried by each variant's own roster/context. */
+export const REQUIRED_CONTEXT_COMMON_AGENTS: readonly string[] = [
+  "automation-engineer",
+  "contract-gate-engineer",
+  "design-system-lead",
+];
+
+/** Canonical QA/review-cycle iteration limit shared by agents/pm.md,
+ *  docs/governance/agents/workflows.md, phase-definitions.md and context docs. */
+export const CANONICAL_QA_ITERATION_LIMIT = 2;
+
+/** Regression guard for the 2026-12-22 scaffold-manifest defect: a new-project
+ *  cleanup/workspace-only entry for variant.json deletes the template manifest
+ *  after overlay (leaving every scaffolded project without its variant identity). */
+export function newProjectVariantJsonRetentionIssues(): string[] {
+  const issues: string[] = [];
+  if (NEW_PROJECT_WORKSPACE_ONLY_FILES.includes("variant.json")) {
+    issues.push('"variant.json" must not appear in NEW_PROJECT_WORKSPACE_ONLY_FILES');
+  }
+  if (NEW_PROJECT_CLEANUP_FILES.includes("variant.json")) {
+    issues.push('"variant.json" must not appear in NEW_PROJECT_CLEANUP_FILES');
+  }
+  return issues;
+}
+
+/** Return required common agent ids that have no table row in a variant context doc. */
+export function findMissingCommonAgentContextRows(
+  contextMd: string,
+  required: readonly string[] = REQUIRED_CONTEXT_COMMON_AGENTS,
+): string[] {
+  const tableLines = contextMd.split(/\r?\n/).filter((line) => line.trim().startsWith("|"));
+  return required.filter((id) => !tableLines.some((line) => line.includes(`agents/${id}.md`)));
+}
+
+export interface QaIterationLimitFinding {
+  path: string;
+  line: number;
+  match: string;
+  count: number;
+}
+
+/** Flag conflicting QA/review-cycle iteration limits against the canonical
+ *  limit (2). Implementation-loop limits (e.g. "max 3 iterations" in a
+ *  co-game/co-develop execution loop) are intentionally outside these patterns. */
+export function findQaIterationLimitFindings(relPath: string, content: string): QaIterationLimitFinding[] {
+  const patterns: RegExp[] = [
+    /Maximum\s+(\d+)\s+(?:fix\s+)?iterations/gi,
+    /Max QA iterations\*\*\s*-\s*(\d+)/gi,
+    /Fix issues \(max (\d+) iterations\)/gi,
+  ];
+  const out: QaIterationLimitFinding[] = [];
+  content.split(/\r?\n/).forEach((line, index) => {
+    for (const pattern of patterns) {
+      pattern.lastIndex = 0;
+      let match = pattern.exec(line);
+      while (match !== null) {
+        const count = Number(match[1]);
+        if (count !== CANONICAL_QA_ITERATION_LIMIT) {
+          out.push({ path: relPath, line: index + 1, match: match[0], count });
+        }
+        match = pattern.exec(line);
+      }
+    }
+  });
+  return out;
+}
 
 /**
  * templates/common/ relpaths create-l3-scaffold delivers through dedicated

@@ -52,6 +52,16 @@ co-hr is a 13-agent Multi-AI-Team for labor-law compliance of the target jurisdi
 PM classifies the incoming request at Phase 0 intake and assigns it to the matching archetype row above. If a request spans multiple archetypes, PM either sequences them — letting one archetype's engagement complete (through Phase 4) before the next starts — or, for the "Cross-Functional HR Transformation" case, runs the relevant archetypes with PM directly coordinating cross-validation between leads, mirroring co-consult's Phase 1.5 Cross-Validation Matrix pattern (see [`engagement-orchestration.md`](engagement-orchestration.md)).
 <!-- END VARIANT-INJECT -->
 
+### Common Platform Agents
+
+Shared L1 agents delivered to every project from `templates/common/agents/`:
+
+| Agent | File | Tier | Role |
+|-------|------|------|------|
+| Automation Engineer | `agents/automation-engineer.md` | Medium | Executes `/sync`, repository automation, and approved platform-layer implementation |
+| Contract Gate Engineer | `agents/contract-gate-engineer.md` | Medium | Owns runtime Zod contract patterns and the `zod-contract-gate` skill |
+| Design System Lead | `agents/design-system-lead.md` | Medium | Guides design principles and token architecture; owns the `design-foundation` skill |
+
 ## Skills
 
 <!-- VARIANT-INJECT: skills -->
@@ -229,4 +239,4 @@ Key rules:
 
 ---
 
-*co-hr.context.md version: 1.7*
+*co-hr.context.md version: 1.8*

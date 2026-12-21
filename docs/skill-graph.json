@@ -928,8 +928,8 @@
       "name": "pm",
       "scope": "co-architect",
       "capability": "pm",
-      "content_hash": "f3aaf93340a4a790",
-      "version": "1.2.5",
+      "content_hash": "21ad35e83416def6",
+      "version": "1.2.6",
       "mirrors": [
         "templates/co-architect/agents/pm.md"
       ]
@@ -2699,8 +2699,8 @@
       "name": "pm",
       "scope": "common",
       "capability": "pm",
-      "content_hash": "0c2d6436e676a74e",
-      "version": "1.4.7",
+      "content_hash": "cc93b8999b2f5ce8",
+      "version": "1.4.8",
       "mirrors": [
         "templates/common/agents/pm.md"
       ]
@@ -2790,8 +2790,8 @@
       "name": "pm",
       "scope": "root",
       "capability": "pm",
-      "content_hash": "be338b4af8010dfc",
-      "version": "1.3.0",
+      "content_hash": "e5b526aa08501073",
+      "version": "1.3.1",
       "mirrors": [
         "agents/pm.md"
       ]
@@ -13903,6 +13903,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-abap/docs/co-abap.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/docs/co-abap.context.md",
       "to": "skill:root/meeting-facilitation",
       "source": "workflow-doc"
     },
@@ -13910,6 +13916,12 @@
       "type": "cites_skill",
       "from": "doc:co-abap/docs/co-abap.context.md",
       "to": "skill:root/project-review",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/docs/co-abap.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -14514,6 +14526,12 @@
     },
     {
       "type": "cites_skill",
+      "from": "doc:co-architect/docs/co-architect.context.md",
+      "to": "skill:root/zod-contract-gate",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
       "from": "doc:co-consult/AGENTS.md",
       "to": "skill:common/handbook",
       "source": "workflow-doc"
@@ -14923,6 +14941,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-consult/docs/co-consult.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/co-consult.context.md",
       "to": "skill:root/documentation-writing",
       "source": "workflow-doc"
     },
@@ -14954,6 +14978,12 @@
       "type": "cites_skill",
       "from": "doc:co-consult/docs/co-consult.context.md",
       "to": "skill:root/team-builder",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/co-consult.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -15661,6 +15691,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-deck/docs/co-deck.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/docs/co-deck.context.md",
       "to": "skill:root/platform-command-lifecycle-manager",
       "source": "workflow-doc"
     },
@@ -15674,6 +15710,12 @@
       "type": "cites_skill",
       "from": "doc:co-deck/docs/co-deck.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-deck/docs/co-deck.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -16003,6 +16045,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-design/docs/co-design.context.md",
+      "to": "skill:co-design/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/docs/co-design.context.md",
       "to": "skill:root/accessibility-audit",
       "source": "workflow-doc"
     },
@@ -16016,6 +16064,12 @@
       "type": "cites_skill",
       "from": "doc:co-design/docs/co-design.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-design/docs/co-design.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -16267,7 +16321,19 @@
     {
       "type": "cites_skill",
       "from": "doc:co-develop/docs/co-develop.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-develop/docs/co-develop.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-develop/docs/co-develop.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -16591,6 +16657,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-export/docs/co-export.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/docs/co-export.context.md",
       "to": "skill:root/platform-command-lifecycle-manager",
       "source": "workflow-doc"
     },
@@ -16604,6 +16676,12 @@
       "type": "cites_skill",
       "from": "doc:co-export/docs/co-export.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-export/docs/co-export.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -16891,7 +16969,19 @@
     {
       "type": "cites_skill",
       "from": "doc:co-game/docs/co-game.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/docs/co-game.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-game/docs/co-game.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -17257,6 +17347,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-hr/docs/co-hr.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/docs/co-hr.context.md",
       "to": "skill:root/platform-command-lifecycle-manager",
       "source": "workflow-doc"
     },
@@ -17270,6 +17366,12 @@
       "type": "cites_skill",
       "from": "doc:co-hr/docs/co-hr.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/docs/co-hr.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -17599,7 +17701,19 @@
     {
       "type": "cites_skill",
       "from": "doc:co-learning/docs/co-learning.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/docs/co-learning.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-learning/docs/co-learning.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -17881,6 +17995,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-news/docs/co-news.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-news/docs/co-news.context.md",
       "to": "skill:root/platform-command-lifecycle-manager",
       "source": "workflow-doc"
     },
@@ -17894,6 +18014,12 @@
       "type": "cites_skill",
       "from": "doc:co-news/docs/co-news.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-news/docs/co-news.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -18295,7 +18421,19 @@
     {
       "type": "cites_skill",
       "from": "doc:co-price/docs/co-price.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/docs/co-price.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-price/docs/co-price.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -18608,6 +18746,18 @@
       "type": "cites_skill",
       "from": "doc:co-safety/docs/co-safety.context.md",
       "to": "skill:root/agent-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/co-safety.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-safety/docs/co-safety.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -19225,7 +19375,19 @@
     {
       "type": "cites_skill",
       "from": "doc:co-security/docs/co-security.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-security/docs/co-security.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-security/docs/co-security.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -19399,7 +19561,19 @@
     {
       "type": "cites_skill",
       "from": "doc:co-utility/docs/co-utility.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-utility/docs/co-utility.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-utility/docs/co-utility.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {
@@ -19597,7 +19771,19 @@
     {
       "type": "cites_skill",
       "from": "doc:co-work/docs/co-work.context.md",
+      "to": "skill:root/design-foundation",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-work/docs/co-work.context.md",
       "to": "skill:root/skill-lifecycle-manager",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-work/docs/co-work.context.md",
+      "to": "skill:root/zod-contract-gate",
       "source": "workflow-doc"
     },
     {

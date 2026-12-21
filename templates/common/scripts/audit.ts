@@ -1,4 +1,8 @@
-// @version 2.82.0
+// @version 2.83.0
+// v2.83.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design):
+//          root scaffold invariants (variant.json retention list, common-agent
+//          context table rows, canonical QA iteration limit) + project variant.json
+//          presence check; same pure helpers as validate-templates.ts v1.97.0.
 // v2.81.0 (2026-12-14, context-document current-state rule): new WARN-only
 //          project arm beside checkProjectDocMarkerDrift — every fleet member's
 //          Projects/*/docs/*.context.md is scanned with
@@ -483,6 +487,14 @@ import { collectTemplateAuditHooks } from "./helpers/audit-hook-sweep.ts";
 import { splitIntoSections, getContentLines, stripMarkerZones } from "./helpers/context-sections.ts";
 import { findL0LeakLines } from "./helpers/l0-ref-policy.ts";
 import { findContextHistoryFindings } from "./helpers/context-current-state.ts";
+import {
+  CANONICAL_QA_ITERATION_LIMIT,
+  REQUIRED_CONTEXT_COMMON_AGENTS,
+  findMissingCommonAgentContextRows,
+  findQaIterationLimitFindings,
+  isTransientTestFixture,
+  newProjectVariantJsonRetentionIssues,
+} from "./helpers/scaffold-markers.ts";
 import { classifySpecHeader } from "./helpers/spec-header-consistency.ts";
 import * as url from "node:url";
 import { safeFetch } from "./lib/ssrf.ts";
@@ -2973,6 +2985,105 @@ if (!LIFECYCLE_ONLY) {
 // Workspace root detection: presence of context.md (and absence of variant.json)
 // distinguishes the governance root from generated project copies.
 const IS_WORKSPACE_ROOT = fs.existsSync("CONSTITUTION.md") && !fs.existsSync("variant.json");
+
+// ── Scaffold variant/context invariants (v2.83.0, 2026-12-22 design) ─────────
+// Root: new-project must retain variant.json, every variant context.md Agents
+// table must list the delivered common platform agents, and QA/review-cycle
+// iteration limits must agree on the canonical 2. Project: a scaffolded project
+// must carry its variant.json manifest.
+if (IS_WORKSPACE_ROOT) {
+  const retention = newProjectVariantJsonRetentionIssues();
+  if (retention.length > 0) {
+    for (const issue of retention) {
+      Fail(`Scaffold invariant scaffold-variant-json-retention: ${issue}`);
+    }
+  } else {
+    Pass("Scaffold invariant scaffold-variant-json-retention: new-project retains variant.json");
+  }
+
+  let contextChecked = 0;
+  let contextBad = 0;
+  if (fs.existsSync("templates")) {
+    let entries: fs.Dirent[] = [];
+    try {
+      entries = fs.readdirSync("templates", { withFileTypes: true });
+    } catch (err) {
+      recordSkippedFile("templates", err instanceof Error ? err.message : String(err));
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !entry.name.startsWith("co-") || isTransientTestFixture(entry.name)) continue;
+      const rel = `templates/${entry.name}/docs/${entry.name}.context.md`;
+      if (!fs.existsSync(rel)) continue;
+      contextChecked++;
+      let content = "";
+      try {
+        content = fs.readFileSync(rel, "utf-8");
+      } catch (err) {
+        recordSkippedFile(rel, err instanceof Error ? err.message : String(err));
+        continue;
+      }
+      const missing = findMissingCommonAgentContextRows(content);
+      if (missing.length > 0) {
+        contextBad++;
+        Fail(
+          `Scaffold invariant context-common-agents: ${rel} Agents tables miss delivered common agent rows: ${missing.join(", ")} (expected ${REQUIRED_CONTEXT_COMMON_AGENTS.join(", ")})`,
+        );
+      }
+    }
+  }
+  if (contextChecked > 0 && contextBad === 0) {
+    Pass(
+      `Scaffold invariant context-common-agents: ${contextChecked} variant context doc(s) list common platform agents`,
+    );
+  }
+
+  const qaRels = new Set<string>([
+    "agents/pm.md",
+    "templates/common/agents/pm.md",
+    "templates/common/docs/governance/agents/workflows.md",
+    "templates/common/docs/phase-definitions.md",
+  ]);
+  if (fs.existsSync("templates")) {
+    for (const entry of fs.readdirSync("templates", { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.startsWith("co-") || isTransientTestFixture(entry.name)) continue;
+      qaRels.add(`templates/${entry.name}/agents/pm.md`);
+      qaRels.add(`templates/${entry.name}/docs/phase-definitions.md`);
+      qaRels.add(`templates/${entry.name}/docs/${entry.name}.context.md`);
+    }
+  }
+  let qaChecked = 0;
+  let qaBad = 0;
+  for (const rel of qaRels) {
+    if (!fs.existsSync(rel)) continue;
+    qaChecked++;
+    let content = "";
+    try {
+      content = fs.readFileSync(rel, "utf-8");
+    } catch (err) {
+      recordSkippedFile(rel, err instanceof Error ? err.message : String(err));
+      continue;
+    }
+    for (const finding of findQaIterationLimitFindings(rel, content)) {
+      qaBad++;
+      Fail(
+        `Scaffold invariant qa-iteration-consistency: ${finding.path}:${finding.line} declares "${finding.match}" but the canonical QA/review-cycle limit is ${CANONICAL_QA_ITERATION_LIMIT}`,
+      );
+    }
+  }
+  if (qaChecked > 0 && qaBad === 0) {
+    Pass(
+      `Scaffold invariant qa-iteration-consistency: canonical QA limit ${CANONICAL_QA_ITERATION_LIMIT} across ${qaChecked} document(s)`,
+    );
+  }
+} else if (fs.existsSync(path.join("docs", "context.md"))) {
+  if (fs.existsSync("variant.json")) {
+    Pass("Scaffold invariant project-variant-manifest: variant.json present");
+  } else {
+    Fail(
+      "Scaffold invariant project-variant-manifest: variant.json is missing from this scaffolded project — variant overlay/cleanup dropped the identity manifest; restore it from the variant template or re-run upgrade-project",
+    );
+  }
+}
 
 // ── Tracked node_modules guard (T-20261009-005 follow-through; design
 //    2026-10-09-scaffold-package-merge-and-baseline-surfacing-design.md D4) ─────

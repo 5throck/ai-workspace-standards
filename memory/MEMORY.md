@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-22](2026-12-22.md) | fix(scaffold): retain variant.json, add common-agent context rows, align QA limit to 2 |
 | [2026-12-22](2026-12-22.md) | chore(runner): land 2026-12-22 daily reports and memory block |
 | [2026-12-21](2026-12-21.md) | fix(co-workspace): improve account settings dialog |
 | [2026-12-21](2026-12-21.md) | fix(co-workspace): style team deletion button |

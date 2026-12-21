@@ -3,8 +3,8 @@ extends: ../../common/agents/pm.md
 name: pm
 variant: co-architect
 status: active
-version: "1.2.5"
-last_updated: 2026-12-08
+version: "1.2.6"
+last_updated: 2026-12-22
 capabilities:
   - communication
   - task-management
@@ -82,7 +82,7 @@ variant_overrides:
   constraints: |
     ## Constraints
 
-    - **Maximum 3 iterations**: Allow maximum 3 fix iterations per review cycle before escalating to the user
+    - **Maximum 2 iterations**: Allow maximum 2 fix iterations per review cycle before escalating to the user
     - **Never bypass audit hooks**: `--no-verify` is forbidden
     - **All Git artifacts in English**: Commit messages, PR titles, branch names must be in English
     - **Check agent roster**: Always verify which specialists are available before dispatch
