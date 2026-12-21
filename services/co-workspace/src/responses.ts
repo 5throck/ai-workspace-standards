@@ -37,7 +37,17 @@ export function nativeChatResponse(
 ): Response {
   // Stage 2 run-scoped handle: issued at dispatch, bound to tenant + submitting principal.
   const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
+  const attachmentOwner =
+    attachmentTurn && attachmentTurn.attachmentIds.length > 0
+      ? { principal: actingPrincipal ?? "anonymous", tenantId: rec.tenantId, turnId: attachmentTurn.turnId }
+      : undefined;
+  const releaseStagedAttachments = async (): Promise<void> => {
+    if (!attachmentOwner) return;
+    await state.attachments.releaseTurn(attachmentOwner).catch(() => {});
+  };
   const stream = sseStream(async (sink) => {
+    let attachmentsHandedOff = false;
+    let runChatRejected = false;
     try {
       // R7 UX: while the team is still provisioning, stream its progress stages as `: …`
       // comment frames (wire-legal SSE comments) so the wait is visible in the client.
@@ -83,6 +93,9 @@ export function nativeChatResponse(
       }
       const timing = new TurnTiming(turnLogKey(rec.tenantId));
       let sawFirstFrame = false;
+      // From here the turn owns the attachments and releases them in runChat's finally;
+      // pre-dispatch failures (provisioning/quota/revocation) release them below.
+      attachmentsHandedOff = true;
       const result = await runChat(
         state,
         current,
@@ -100,7 +113,10 @@ export function nativeChatResponse(
         callerKind,
         run.runId,
         attachmentTurn,
-      );
+      ).catch((err) => {
+        runChatRejected = true;
+        throw err;
+      });
       sink.enqueue(
         sseData({
           type: "done",
@@ -111,8 +127,12 @@ export function nativeChatResponse(
         }),
       );
     } catch (err) {
+      // Release uploads for a pre-runChat failure or a runChat rejection (runChat itself
+      // releases on normal completion/cancellation; releaseTurn is idempotent).
+      if (attachmentOwner && (!attachmentsHandedOff || runChatRejected)) await releaseStagedAttachments();
       sink.enqueue(sseData({ type: "error", error: sseErrorMessage(err) }));
     } finally {
+      if (attachmentOwner && !attachmentsHandedOff) await releaseStagedAttachments();
       finishQueuedRun(state, run.runId, "failed"); // dispatch settled before runChat
     }
   }, redaction);

@@ -132,6 +132,8 @@
   .ws-alert.err { border-color: var(--danger); }
   .ws-note { color: var(--muted); font-size: var(--fs-sm); }
   .ws-hidden { display: none !important; }
+  .ws-update-chip { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--accent); color: var(--accent-contrast); border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+  .ws-update-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   .ws-activity { color: var(--warn); font-size: var(--fs-sm); padding: 4px 16px; }
   .langSel { background: var(--bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 3px 6px; font: inherit; font-size: var(--fs-sm); }
   /* Keep topbar controls consistent even when text size or language changes. */
