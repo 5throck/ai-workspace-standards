@@ -312,6 +312,7 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
     // against the authenticated principal/tenant BEFORE opening the stream. runChat
     // rechecks and consumes them atomically inside the chat lock.
     let attachmentTurn: { turnId: string; attachmentIds: string[] } | undefined;
+    let attachmentOwner: { principal: string; tenantId: string; turnId: string } | undefined;
     if (body.attachmentIds !== undefined) {
       if (!Array.isArray(body.attachmentIds) || body.attachmentIds.some((id) => typeof id !== "string")) {
         throw new HttpError(400, "attachmentIds must be an array of strings", "invalid_attachment_list");
@@ -321,46 +322,55 @@ export async function handleTenants(state: GatewayState, req: Request, ctx: Ctx)
         if (!validAttachmentTurnId(body.turnId)) {
           throw new HttpError(400, "invalid or missing turnId for attachments", "invalid_attachment_turn");
         }
-        const owner = {
+        attachmentOwner = {
           principal: callerPrincipal(state, req) ?? "anonymous",
           tenantId: rec.tenantId,
           turnId: body.turnId,
         };
         if (state.cfg.isolation === "docker" && state.cfg.dataVolume && !state.cfg.attachmentsVolume) {
+          await state.attachments.releaseTurn(attachmentOwner).catch(() => {});
           throw new HttpError(409, "attachments require CO_WORKSPACE_ATTACHMENTS_VOLUME in volume mode", "attachments_unavailable_volume_mode");
         }
-        state.attachments.validateTurn(owner, attachmentIds);
+        await state.attachments.validateTurn(attachmentOwner, attachmentIds);
         attachmentTurn = { turnId: body.turnId, attachmentIds };
       }
     }
-    // Addendum 17 Decision 4: an attached tenant turns under docker isolation ONLY — refused
-    // before the stream opens (the same contract as the quota 429s below). Covers the config
-    // flipped after attach, not just creation-time.
-    if (rec.kind === ATTACH_KIND && state.cfg.isolation !== "docker") {
-      throw new HttpError(409, "attach tenant requires CO_WORKSPACE_ISOLATION=docker (process isolation would share the gateway uid)", "attach_requires_docker");
+    try {
+      // Addendum 17 Decision 4: an attached tenant turns under docker isolation ONLY — refused
+      // before the stream opens (the same contract as the quota 429s below). Covers the config
+      // flipped after attach, not just creation-time.
+      if (rec.kind === ATTACH_KIND && state.cfg.isolation !== "docker") {
+        throw new HttpError(409, "attach tenant requires CO_WORKSPACE_ISOLATION=docker (process isolation would share the gateway uid)", "attach_requires_docker");
+      }
+      // Quota trips stay a plain 429 before streaming for ready tenants (contract of the
+      // 429-before-streaming tests); a provisioning team is checked once it turns ready,
+      // inside the stream where the progress frames are already flowing.
+      if (rec.status !== "provisioning") {
+        assertQuota(state.cfg, rec, undefined, effectivePolicyFor(state, rec.ownerPrincipal ?? "anonymous"));
+        assertPrincipalQuota(state, rec.ownerPrincipal ?? "anonymous");
+      }
+      // The stream starts immediately: provisioning progress is streamed as `: …` comment
+      // frames while the team prepares, instead of the response blocking until ready.
+      // Round-3 shared teams (D-S4): the turn is attributed to the calling principal.
+      const streamGuard = buildStreamGuard(state, streamAuth, rec.tenantId);
+      if (streamGuard === null) throw new HttpError(401, "sign-in required"); // revoked before the stream opened
+      return nativeChatResponse(
+        state,
+        rec,
+        message,
+        callerPrincipal(state, req) ?? "anonymous",
+        undefined,
+        resolveCallerKind(state, req, rec),
+        streamGuard,
+        attachmentTurn,
+      );
+    } catch (err) {
+      // Failed dispatch before the stream opened: release the validated turn's uploads
+      // (design 2026-12-20: delete after failed dispatch; nativeChatResponse handles
+      // subsequent stream-time failures itself).
+      if (attachmentOwner && attachmentTurn) await state.attachments.releaseTurn(attachmentOwner).catch(() => {});
+      throw err;
     }
-    // Quota trips stay a plain 429 before streaming for ready tenants (contract of the
-    // 429-before-streaming tests); a provisioning team is checked once it turns ready,
-    // inside the stream where the progress frames are already flowing.
-    if (rec.status !== "provisioning") {
-      assertQuota(state.cfg, rec, undefined, effectivePolicyFor(state, rec.ownerPrincipal ?? "anonymous"));
-      assertPrincipalQuota(state, rec.ownerPrincipal ?? "anonymous");
-    }
-    // The stream starts immediately: provisioning progress is streamed as `: …` comment
-    // frames while the team prepares, instead of the response blocking until ready.
-    // Round-3 shared teams (D-S4): the turn is attributed to the calling principal.
-    const streamGuard = buildStreamGuard(state, streamAuth, rec.tenantId);
-    if (streamGuard === null) throw new HttpError(401, "sign-in required"); // revoked before the stream opened
-    return nativeChatResponse(
-      state,
-      rec,
-      message,
-      callerPrincipal(state, req) ?? "anonymous",
-      undefined,
-      resolveCallerKind(state, req, rec),
-      streamGuard,
-      attachmentTurn,
-    );
   }
 
   // ── Stage 2 run-scoped cancel (design §"Concurrent creation and stream ownership") ──

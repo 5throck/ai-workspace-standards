@@ -81,6 +81,12 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
   const main = el("section", { class: "ws-main" });
   const artifacts = el("aside", { class: "ws-artifacts", "aria-label": "Artifacts" });
   const statusEl = el("div", { class: "ws-note", role: "status", "aria-live": "polite", style: "position:fixed; left:14px; bottom:8px;" });
+  // Stale-tab guard (legacy parity): a redeployed gateway bumps /health.webBuild;
+  // an already-open modular tab offers reload instead of keeping old ES modules
+  // (which may lack newly deployed composer/attachment controls) until a hard refresh.
+  const updateChip = el("button", { class: "ws-update-chip ws-hidden", type: "button" });
+  updateChip.addEventListener("click", () => doc.defaultView?.location.reload());
+  doc.body?.append(updateChip);
 
   const brand = el("div", { class: "brand" }, el("span", { class: "accent" }));
   const teamsRegion = el("div", { class: "ws-region" });
@@ -148,6 +154,7 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
     themeBtn.title = tr("workspace.themeTitle");
     themeBtn.setAttribute("aria-label", tr("workspace.themeTitle"));
     switcherBtn.textContent = tr("workspace.switcherButtonTitle");
+    updateChip.textContent = tr("workspace.updateAvailable");
     appearance.paint();
     collapseRightBtn.textContent = tr("workspace.artifacts");
     langSel.setAttribute("aria-label", tr("common.language"));
@@ -245,6 +252,19 @@ export function mountWorkspace({ root, storage = localStorage, doc = document, f
       app.state.health = await app.api("/health");
     } catch {
       app.state.health = {};
+    }
+    const bootWebBuild = Number(app.state.health?.webBuild ?? 0);
+    if (bootWebBuild && doc.defaultView?.setInterval) {
+      const timer = doc.defaultView.setInterval(async () => {
+        try {
+          const health = await app.api("/health");
+          const build = Number(health?.webBuild ?? 0);
+          if (build && build !== bootWebBuild) updateChip.classList.remove("ws-hidden");
+        } catch {
+          /* server briefly down — keep polling */
+        }
+      }, 60_000);
+      if (typeof timer === "object" && timer && "unref" in timer) timer.unref?.();
     }
     try {
       const me = await app.api("/auth/me");

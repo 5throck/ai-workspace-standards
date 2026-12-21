@@ -104,6 +104,14 @@ export async function runChat(
     .then(() => (prevHub ? prevHub.catch(() => undefined) : undefined))
     .then(async () => {
       timing.mark("t_lock");
+      // Chat attachments (design 2026-12-20): bind the release handle as soon as the
+      // queued task starts so early returns (deleted tenant / cancelled while queued)
+      // also clear the staged uploads through runChat's outer finally.
+      const attachmentOwner =
+        attachmentTurn && attachmentTurn.attachmentIds.length > 0
+          ? { principal: actingPrincipal ?? "anonymous", tenantId: rec.tenantId, turnId: attachmentTurn.turnId }
+          : undefined;
+      if (attachmentOwner) releaseAttachments = () => state.attachments.releaseTurn(attachmentOwner);
       // 2026-10-03 review M10: a turn queued behind a long chain can start AFTER its tenant
       // was deleted (deleteTenantData's bounded wait gives up after 30s and removes files).
       // Abort without touching the filesystem or re-inserting turn rows for a dead tenant.
@@ -130,9 +138,6 @@ export async function runChat(
       // read-only mount is. Released in runChat's finally after the turn settles.
       let attachmentDir = "";
       let attachmentFiles: Array<{ id: string; name: string; size: number; path: string }> = [];
-      const attachmentOwner = attachmentTurn
-        ? { principal: actingPrincipal ?? "anonymous", tenantId: rec.tenantId, turnId: attachmentTurn.turnId }
-        : undefined;
       if (attachmentTurn && attachmentTurn.attachmentIds.length > 0 && attachmentOwner) {
         if (state.cfg.isolation === "docker" && state.cfg.dataVolume && !state.cfg.attachmentsVolume) {
           throw new HttpError(409, "attachments require CO_WORKSPACE_ATTACHMENTS_VOLUME in volume mode", "attachments_unavailable_volume_mode");
@@ -144,7 +149,6 @@ export async function runChat(
           await state.attachments.releaseTurn(attachmentOwner).catch(() => {});
           throw err;
         }
-        releaseAttachments = () => state.attachments.releaseTurn(attachmentOwner);
         attachmentDir = claim.stagingDir;
         attachmentFiles = claim.files;
         const base = state.cfg.isolation === "docker" ? "/work/attachments" : attachmentDir;

@@ -5715,7 +5715,7 @@
       "source": "manual",
       "created": "2026-12-21",
       "last_updated": "2026-12-21",
-      "review_notes": "Implemented upload API, staging store, broker bind/volume mounts, runtime prompt delivery, composer UI and tests; browser/live Docker verification pending in isolated environment"
+      "review_notes": "Implemented upload API, staging store, broker bind/volume mounts, runtime prompt delivery, composer UI and tests. 2026-12-22 remediation: TTL purge on validation/claim/remove, empty turn-dir cleanup, failed-dispatch release, modular stale-tab reload guard, real Chromium E2E for both composers, README attachment endpoints; manual Docker read-only mount check passed (read ok, write refused)."
     },
     {
       "id": "2026-12-20-co-workspace-login-i18n-design",
