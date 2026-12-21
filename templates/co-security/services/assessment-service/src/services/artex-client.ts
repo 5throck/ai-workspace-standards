@@ -53,8 +53,9 @@ export interface ArtexProbeResult {
   reason?: ArtexProbeReason;
   /**
    * Non-failing warning: `version_floor` when ARTEX_ENFORCE_VERSION_FLOOR=false, or
-   * `version_unverified` when the image reports no runtime version (v0.7.1) — the
-   * latter is emitted whatever ARTEX_ENFORCE_VERSION_FLOOR says.
+   * `version_unverified` when the image reports no runtime version (the pinned
+   * v0.7.2 unauthenticated health) — the latter is emitted whatever
+   * ARTEX_ENFORCE_VERSION_FLOOR says.
    */
   warning?: string;
   version?: string;
@@ -235,7 +236,8 @@ export class ArtexClient {
 
   /**
    * Unauthenticated health endpoint (design §1.4). `{"ok":true}` is the whole body on
-   * the published v0.7.1 image; `service` and `version` are optional when present.
+   * the pinned v0.7.2 image (unchanged from v0.7.1); `service` and `version` are
+   * optional when present (the authenticated response carries them).
    */
   async health(): Promise<ArtexHealth> {
     const res = await this.raw("/api/health");
@@ -269,8 +271,9 @@ export class ArtexClient {
     const checkedAt = new Date().toISOString();
     const fail = (reason: ArtexProbeReason): ArtexProbeResult => ({ ok: false, reason, checkedAt });
     // 1. reachability + health (unauthenticated health, upstream-auth-exempt).
-    // Contract per the project's migration design §9.1 Amendment 2026-12-19: the
-    // published v0.7.1 image answers `{"ok":true}` only. `ok:false` is `unhealthy`;
+    // Contract per the project's migration design §9.1 Amendment 2026-12-19 and
+    // upgrade design 2026-12-21: the unauthenticated v0.7.2 health answers
+    // `{"ok":true}` only. `ok:false` is `unhealthy`;
     // `service` is optional passthrough and only a PRESENT non-`artex` value is
     // `service_mismatch` — when absent, identity is established by the authenticated
     // API-surface check in step 3.
@@ -285,7 +288,8 @@ export class ArtexClient {
       return { ...fail("service_mismatch"), version: health.version };
     }
     // 2. version floor. Only health.version is read (the v0.3.15 image reports it;
-    // v0.7.1 does not). No other endpoint is called for a version. `version` is
+    // the unauthenticated v0.7.2 response does not). No other endpoint is called for
+    // a version. `version` is
     // undefined when none is reported.
     const version = health.version;
     const versionReported = version !== undefined;
@@ -322,7 +326,7 @@ export class ArtexClient {
           return { ...fail("api_surface_changed"), ...base };
         }
       }
-      // No runtime version reported (the pinned v0.7.1 image): the floor cannot be
+      // No runtime version reported (the unauthenticated pinned v0.7.2 response): the floor cannot be
       // enforced by probe, whatever ARTEX_ENFORCE_VERSION_FLOOR says — failing closed
       // here would make ARTEX permanently unavailable. The probe passes with warning
       // `version_unverified`; the image's version is proven by the ARTEX_TAG pin /
@@ -344,6 +348,10 @@ export class ArtexClient {
         goal: req.goal,
         timeout_seconds: req.timeoutSeconds,
         coverage_enabled: req.coverageEnabled,
+        // v0.7.2 defaults Turbo mode ON for a new task when the field is omitted
+        // (auto-accepting its approval requests). Human approval gates stay in
+        // force, so opt out explicitly; v0.7.1 ignores the unknown field.
+        turbo: false,
       }),
     });
     if (res.status !== 201) {
