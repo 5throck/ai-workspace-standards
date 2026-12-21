@@ -265,6 +265,16 @@ describe("Stage 2 remainder — voice conversation loop lives in the modular she
     const shell = readFileSync(join(WEB, "ws", "shell.js"), "utf8");
     expect(shell).toContain("app.voice?.stop?.()");
   });
+
+  test("modular shell carries the stale-tab reload guard (legacy parity)", () => {
+    const shell = readFileSync(join(WEB, "ws", "shell.js"), "utf8");
+    expect(shell).toContain("bootWebBuild");
+    expect(shell).toContain('app.api("/health")');
+    expect(shell).toContain("workspace.updateAvailable");
+    expect(shell).toContain("ws-update-chip");
+    const html = readFileSync(join(WEB, "ws", "workspace.html"), "utf8");
+    expect(html).toContain(".ws-update-chip");
+  });
 });
 
 // ── Safe text download helper ───────────────────────────────────────────────

@@ -229,6 +229,21 @@ describe("attachments upload API and ownership", () => {
     await res.text();
     expect(stagingDirs().filter((d) => !before.has(d))).toEqual([]);
   });
+
+  test("failed dispatch before the stream releases staged uploads", async () => {
+    addTenant("att-quota", alice.principal);
+    const rec = state.registry.get("att-quota")!;
+    state.registry.upsert({ ...rec, sessions: 100 });
+    const turnId = "turn-quota-01";
+    const before = new Set(stagingDirs());
+    const up = await upload("att-quota", turnId, "quota.txt", "q", aliceCookie);
+    expect(up.status).toBe(201);
+    const { id } = await up.json();
+    expect(stagingDirs().filter((d) => !before.has(d))).toHaveLength(1);
+    const res = await chat("att-quota", { message: "hi", turnId, attachmentIds: [id] }, aliceCookie);
+    expect(res.status).toBe(429);
+    expect(stagingDirs().filter((d) => !before.has(d))).toEqual([]);
+  });
 });
 
 describe("attachments storage boundaries", () => {
@@ -247,8 +262,39 @@ describe("attachments storage boundaries", () => {
     now += 2000;
     expect(await timed.purgeExpired()).toBe(1);
     expect(readdirSync(join(root, "store-ttl"))).toEqual([]);
-    expect(() => timed.validateTurn(owner, [up.id])).toThrow();
+    await expect(timed.validateTurn(owner, [up.id])).rejects.toThrow();
     await timed.shutdown();
+    await store.shutdown();
+  });
+
+  test("validateTurn/claimTurn purge expired uploads; remove drops an emptied turn dir", async () => {
+    let now = 2_000_000;
+    const dir = join(root, "store-ttl-dispatch");
+    const store = new AttachmentStore(dir, { ttlMs: 1000, now: () => now });
+    const owner = { principal: "alice", tenantId: "t1", turnId: "turn-ttl-02" };
+    const up = await store.add(owner, new Blob(["data"]).stream(), "a.txt");
+    expect(readdirSync(dir).length).toBe(1);
+    now += 2000;
+    await expect(store.validateTurn(owner, [up.id])).rejects.toThrow();
+    expect(readdirSync(dir)).toEqual([]);
+
+    const owner2 = { principal: "alice", tenantId: "t1", turnId: "turn-ttl-03" };
+    const up2 = await store.add(owner2, new Blob(["data"]).stream(), "b.txt");
+    await expect(store.claimTurn(owner2, [up2.id])).resolves.toMatchObject({ files: [{ name: "b.txt" }] });
+    await store.releaseTurn(owner2);
+    expect(readdirSync(dir)).toEqual([]);
+
+    const owner3 = { principal: "alice", tenantId: "t1", turnId: "turn-ttl-04" };
+    const up3 = await store.add(owner3, new Blob(["data"]).stream(), "c.txt");
+    now += 2000;
+    await expect(store.claimTurn(owner3, [up3.id])).rejects.toThrow();
+    expect(readdirSync(dir)).toEqual([]);
+
+    const owner4 = { principal: "alice", tenantId: "t1", turnId: "turn-ttl-05" };
+    const up4 = await store.add(owner4, new Blob(["data"]).stream(), "d.txt");
+    expect(readdirSync(dir).length).toBe(1);
+    expect(await store.remove(owner4, up4.id)).toBe(true);
+    expect(readdirSync(dir)).toEqual([]);
     await store.shutdown();
   });
 
