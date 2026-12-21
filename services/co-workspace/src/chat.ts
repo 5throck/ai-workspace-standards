@@ -312,14 +312,17 @@ export async function runChat(
         tenantConfigYaml(
           rec.projectDir,
           state.cfg.hermesModel,
-          providerKey
-            ? {
-                providerName: resolveLlmProviderName(turnCfg),
-                providerBaseUrl: turnCfg.llmBaseUrl,
-                providerApiKey: turnCfg.llmApiKey,
-                agentReasoningEffort: state.cfg.hermesReasoningEffort ?? "low",
-              }
-            : undefined,
+          {
+            agentRunBudgetSeconds: state.cfg.runBudgetSeconds,
+            ...(providerKey
+              ? {
+                  providerName: resolveLlmProviderName(turnCfg),
+                  providerBaseUrl: turnCfg.llmBaseUrl,
+                  providerApiKey: turnCfg.llmApiKey,
+                  agentReasoningEffort: state.cfg.hermesReasoningEffort ?? "low",
+                }
+              : {}),
+          },
         ),
       );
       timing.mark("t_stamp");

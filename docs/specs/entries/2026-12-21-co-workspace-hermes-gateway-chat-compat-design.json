@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-21-co-workspace-hermes-gateway-chat-compat-design",
+  "title": "co workspace hermes gateway chat compat design",
+  "file": "docs/designs/2026-12-21-co-workspace-hermes-gateway-chat-compat-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-21",
+  "last_updated": "2026-12-21",
+  "review_notes": "Fix co-workspace Hermes v1.0.4 gateway-chat compatibility: config-only run budget + opencode-go provider key env mapping; deployed and verified"
+}
