@@ -5668,8 +5668,8 @@
       "status": "approved",
       "source": "manual",
       "created": "2026-12-19",
-      "last_updated": "2026-12-19",
-      "review_notes": "Owner approved FINAL 2026-12-19; ADR-0092 Addendum 18; design PR stages 0-2; volume-mode secrets policy (409 secrets_require_scrub_access) pending owner confirmation before stage 4"
+      "last_updated": "2026-12-21",
+      "review_notes": "Owner approved FINAL 2026-12-19; ADR-0092 Addendum 18; design PR stages 0-2; volume-mode secrets policy (409 secrets_require_scrub_access) owner-confirmed 2026-12-21 (DEC-20261221-01)"
     },
     {
       "id": "2026-12-19-dev-sync-early-pr-body-language-gate-design",
