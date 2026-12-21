@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 import { describe, expect, test } from "bun:test";
 import {
   parseBingHtml,
@@ -57,5 +57,11 @@ describe("web-search fallback parsers", () => {
     expect(sources).toHaveLength(1);
     expect(sources[0].url).toBe("https://example.com/ot");
     expect(sources[0].snippet).toBe("Snippet text");
+  });
+
+  test("parseDuckDuckGoHtml decodes entities once without double-unescaping", () => {
+    const html = `<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fot">A &amp;lt;tag&amp;gt; &amp;amp; B</a><a class="result__snippet">x</a>`;
+    const sources = parseDuckDuckGoHtml(html, 5);
+    expect(sources[0].title).toBe("A &lt;tag&gt; &amp; B");
   });
 });

@@ -3,7 +3,7 @@
  * co-consult web-search fallback — provider-chain search when the platform's
  * web-search tool/quota is unavailable.
  *
- * @version 1.0.0
+ * @version 1.0.1
  * Provider chain: Tavily (TAVILY_API_KEY) -> Brave Search (BRAVE_SEARCH_API_KEY)
  * -> Serper (SERPER_API_KEY) -> DuckDuckGo HTML/Lite (no key, best effort,
  * WEB_SEARCH_DDG_ENABLED=0/false/off disables) -> Google News RSS (no key,
@@ -220,14 +220,18 @@ async function serperSearch(
   }
 }
 
+const HTML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  "#x27": "'",
+  "#39": "'",
+  nbsp: " ",
+};
+
 function decodeHtmlEntities(value: string): string {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;|&#39;/g, "'")
-    .replace(/&nbsp;/g, " ");
+  return value.replace(/&(amp|lt|gt|quot|#x27|#39|nbsp);/g, (match, entity: string) => HTML_ENTITIES[entity] ?? match);
 }
 
 function stripHtml(value: string): string {
