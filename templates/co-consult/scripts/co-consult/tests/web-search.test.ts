@@ -6,7 +6,7 @@ import {
   parseDuckDuckGoHtml,
   parseGoogleNewsRss,
   resolveSearchLocale,
-} from "../co-consult/web-search.ts";
+} from "../web-search.ts";
 
 describe("web-search fallback parsers", () => {
   test("parseDotEnv reads keys, quotes and export without values leaking into other keys", () => {

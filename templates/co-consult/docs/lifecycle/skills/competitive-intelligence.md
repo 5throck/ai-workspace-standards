@@ -7,7 +7,7 @@
 - **Skill**: competitive-intelligence
 - **Status**: active
 - **Owner**: strategy-analyst
-- **Created**: 2026-12-18
+- **Created**: 2026-10-08
 
 ## Description
 
@@ -17,7 +17,7 @@ Guides the Strategy Analyst through systematic, evidence-based market and compet
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-12-18 | - | production | Initial record derived from SKILL.md frontmatter | strategy-analyst |
+| 2026-10-08 | - | production | Initial record derived from SKILL.md frontmatter | strategy-analyst |
 
 ## Acceptance Criteria
 

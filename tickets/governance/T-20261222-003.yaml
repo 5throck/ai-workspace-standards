@@ -13,13 +13,31 @@ description: >-
   missing-checkout. This contradicts the relation's own reason string. Fix: map
   missing/invalid project projection status to 'missing-checkout' (or
   'unavailable') consistent with consumes_domain.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-22T03:13:22.869+09:00'
 history:
   - at: '2026-12-22T03:13:22.869+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-22T07:04:50.176+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-22T07:04:50.207+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-22T07:11:52.574+09:00'
+    from: running
+    to: review
+  - at: '2026-12-22T07:11:52.839+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed declared_consumer status: missing/invalid/unconfigured project
+  projections map to missing-checkout instead of false evidenced.
 error: null
 fingerprint: sha256:5ec8e4156f9a4a8c1d291eed391a3a4857e0f24fef21c47fd29046a98e9259e8
+evidence:
+  - >-
+    bun test tests/unit/skill-graph-dashboard-models.test.ts → missing/invalid
+    projection test pass

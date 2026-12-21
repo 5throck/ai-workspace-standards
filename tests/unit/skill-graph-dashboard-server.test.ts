@@ -1,5 +1,5 @@
 import { test, expect, describe, afterAll } from "bun:test";
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { RefreshRateLimiter, REFRESH_MIN_INTERVAL_MS } from "../../scripts/lib/skill-graph-dashboard-refresh-limit.ts";
@@ -80,6 +80,21 @@ async function waitForReady(): Promise<void> {
 }
 await waitForReady();
 
+// ── Startup exit codes ───────────────────────────────────────────────────────
+
+describe("startup exit codes", () => {
+  test("non-loopback bind without --allow-non-local exits 2", async () => {
+    const p = Bun.spawn({
+      cmd: ["bun", join(import.meta.dir, "..", "..", "scripts", "skill-graph-dashboard-server.ts"), "--host", "0.0.0.0", "--root", fixtureRoot],
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const stderr = await new Response(p.stderr).text();
+    expect(await p.exited).toBe(2);
+    expect(stderr).toContain("refusing to bind non-loopback host");
+  });
+});
+
 afterAll(async () => {
   proc.kill();
   try { await proc.exited; } catch {}
@@ -101,6 +116,20 @@ describe("HTTP security contract", () => {
     const ok = await fetch(`${BASE}/api/source?path=${encodeURIComponent("docs/skill-graph.json")}`);
     expect(ok.status).toBe(200);
     expect(await ok.text()).toContain("accessibility-audit");
+  });
+
+  test.skipIf(process.platform === "win32")("source endpoint refuses a symlink whose allowed name targets a disallowed extension", async () => {
+    writeFileSync(join(fixtureRoot, "docs", "private-target.ts"), "export const value = 'not-source-evidence';\n");
+    const link = join(fixtureRoot, "docs", "leak.md");
+    symlinkSync("private-target.ts", link);
+    try {
+      const r = await fetch(`${BASE}/api/source?path=${encodeURIComponent("docs/leak.md")}`);
+      expect(r.status).toBe(404);
+      const body = await r.json();
+      expect(body.error.code).toBe("not_found");
+    } finally {
+      unlinkSync(link);
+    }
   });
 
   test("unbounded limits return 400 with the uniform error shape", async () => {

@@ -1,4 +1,6 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
+import { healthResponse, HEALTH_PATH } from "./health.ts";
+import { logEvent } from "./logging.ts";
 
 export async function authorize(token: string, key: JWTVerifyGetKey, issuer: string, audience: string, email: string): Promise<boolean> {
   try {
@@ -30,17 +32,22 @@ if (publicUrl.protocol !== "https:" || publicUrl.pathname !== "/" || publicUrl.s
 const socketPath = process.env.GRAPH_BACKEND_SOCKET;
 const keys = createRemoteJWKSet(new URL("/cdn-cgi/access/certs", issuerUrl));
 
+logEvent("gateway_started", { port: 9040, publicOrigin: publicUrl.origin, socket: Boolean(socketPath) });
+
 Bun.serve({
   hostname: "0.0.0.0",
   port: 9040,
   async fetch(request) {
+    const url = new URL(request.url);
+    // Static liveness endpoint (no data read, no backend call). The public
+    // origin remains gated by Cloudflare Access in front of the gateway.
+    if (request.method === "GET" && url.pathname === HEALTH_PATH) return healthResponse();
     const token = request.headers.get("Cf-Access-Jwt-Assertion");
     if (!token) return new Response("Unauthorized", { status: 401 });
     if (!(await authorize(token, keys, issuerUrl.origin, audience, operatorEmail))) {
       return new Response("Unauthorized", { status: 401 });
     }
     if (request.headers.get("Host") !== publicUrl.host) return new Response("Forbidden", { status: 403 });
-    const url = new URL(request.url);
     if (request.method !== "GET" && !(request.method === "POST" && url.pathname === "/api/refresh")) {
       return new Response("Method not allowed", { status: 405 });
     }
@@ -59,7 +66,11 @@ Bun.serve({
         body: request.method === "POST" ? request.body : undefined,
         redirect: "manual",
       });
-    } catch {
+    } catch (err) {
+      logEvent("backend_unavailable", {
+        path: url.pathname,
+        error: err instanceof Error ? err.message : "unknown",
+      });
       return new Response("Dashboard unavailable", { status: 503 });
     }
   },

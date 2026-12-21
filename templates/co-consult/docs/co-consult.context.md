@@ -20,7 +20,7 @@
 | Korean public data | `k-dart`, `k-kosis`, `k-ecos`, `k-krx`, `k-opendata`, `k-law` |
 | Communication | Project collaboration platform (engagement-specific) |
 
-> **Search engine status**: enabled for co-consult — `.claude/settings.json` allows `WebSearch(*)` and `WebFetch(*)`; `.gemini/settings.json` only denies shell `curl`/`wget` (use the native web search/fetch tool instead of shell download); OpenCode has built-in `websearch`/`webfetch` (global config also registers `web-search-prime`/`web-reader` MCP); Codex/Hermes have web search enabled by default. When the platform tool or quota is unavailable, `bun scripts/co-consult/web-search.ts "<query>" [--count N] [--locale ko|en] [--json]` runs the API/free fallback chain from `.env` keys (`TAVILY_API_KEY`, `BRAVE_SEARCH_API_KEY`, `SERPER_API_KEY`; optional `WEB_SEARCH_DDG_ENABLED`) — DuckDuckGo, Google News RSS and Bing HTML are no-key fallbacks. `competitive-intelligence`, `industry-research-pack` and `company-intelligence` require search-engine evidence acquisition and document this fallback.
+> **Search engine status**: enabled for co-consult — `.claude/settings.json` allows `WebSearch(*)` (page fetch/extract such as `WebFetch` is not pre-approved there; approve per use or use the platform fetch tool); `.gemini/settings.json` only denies shell `curl`/`wget` (use the native web search/fetch tool instead of shell download); OpenCode has built-in `websearch`/`webfetch` (global config also registers `web-search-prime`/`web-reader` MCP); Codex/Hermes have web search enabled by default. When the platform tool or quota is unavailable, `bun scripts/co-consult/web-search.ts "<query>" [--count N] [--locale ko|en] [--json]` runs the API/free fallback chain from `.env` keys (`TAVILY_API_KEY`, `BRAVE_SEARCH_API_KEY`, `SERPER_API_KEY`; optional `WEB_SEARCH_DDG_ENABLED`) — DuckDuckGo, Google News RSS and Bing HTML are no-key fallbacks. `competitive-intelligence`, `industry-research-pack` and `company-intelligence` require search-engine evidence acquisition and document this fallback.
 
 ---
 
@@ -275,7 +275,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 ---
 
-*co-consult.context.md version: 2.15*
+*co-consult.context.md version: 2.16*
 
 ## Template Provenance
 

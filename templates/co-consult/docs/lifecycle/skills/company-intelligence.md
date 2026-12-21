@@ -7,7 +7,7 @@
 - **Skill**: company-intelligence
 - **Status**: active
 - **Owner**: pm
-- **Created**: 2026-12-18
+- **Created**: 2026-12-02
 
 ## Description
 
@@ -17,7 +17,7 @@ Comprehensive company and corporate group intelligence gathering and analysis wi
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-12-18 | - | production | Initial record derived from SKILL.md frontmatter | pm |
+| 2026-12-02 | - | production | Initial record derived from SKILL.md frontmatter | pm |
 
 ## Acceptance Criteria
 

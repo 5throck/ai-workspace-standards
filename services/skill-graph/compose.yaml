@@ -16,7 +16,7 @@ services:
   app:
     build:
       context: ../..
-      dockerfile: services/skill-graph/Dockerfile
+      dockerfile: services/skill-graph/docker/Dockerfile
     image: skill-graph:local
     depends_on:
       socket-init:

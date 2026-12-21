@@ -1,0 +1,10 @@
+{
+  "ci_dependency_audit": "Root CI .github/workflows/test.yml runs bun scripts/dependency-audit.ts --exclude templates --warn-nested, which audits every manifest directory including services/skill-graph; the workflow leg does not name the service path literally.",
+  "ci_build": "Root suite covers the gateway (bun test services/skill-graph/server.test.ts) and dashboard (tests/unit/skill-graph-dashboard-server.test.ts); Compose configuration is validated before deploy in docs/operator-runbook.md.",
+  "data_store": "none",
+  "stateless_reason": "Read-only dashboard: the backend snapshots workspace/project graph files into memory and refreshes on an interval; the gateway holds no state. No database or persistent service store exists.",
+  "backup_policy": "Not applicable — stateless service; no service-owned data to back up. Source graph inputs live in git.",
+  "restore_test": "2026-12-22 — stateless restart/rebuild verified: snapshot rebuilds from the read-only workspace mount and GET /healthz returns ok: true with schemaVersion 2; no data restore required.",
+  "log_access": "docker compose -f services/skill-graph/compose.yaml logs app backend",
+  "data_handling": "No personal data, PII, customer data or tenant data is stored; the in-memory snapshot reads repository graph metadata only. Retention is the process lifetime; deletion path is updating or deleting source files (reflected at next refresh) or restarting the service."
+}

@@ -1,5 +1,10 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-22, T-20261222-003 — spec
+//          docs/designs/2026-12-22-review-findings-remediation-design.md):
+//          declared_consumer relations map missing/invalid/unconfigured project
+//          projections to missing-checkout instead of false evidenced (matches
+//          consumes_domain and the relation's own reason text).
 // v1.0.0 (2026-12-19, work/skill-graph-dashboard-implementation): presentation-neutral
 //          read models for the integrated skill-graph dashboard (design
 //          docs/designs/2026-12-19-skill-graph-dashboard-design.md §"Service and data
@@ -1054,12 +1059,7 @@ function buildRelations(
         to: `asset:${asset.domain}/${asset.asset}`,
         declaredScope: "asset",
         minimumVersion: c.minimumVersion || null,
-        status:
-          projectStatus === "loaded"
-            ? "evidenced"
-            : projectStatus === "unconfigured"
-              ? "missing-checkout"
-              : "evidenced",
+        status: projectStatus === "loaded" ? "evidenced" : "missing-checkout",
         evidence: {
           ...schemaEvidence(),
           version: asset.version,

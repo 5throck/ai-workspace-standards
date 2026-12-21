@@ -1,5 +1,8 @@
 # External dependency seed pin refresh — issue #2692
 
+- **Status**: implemented (2026-12-21)
+- **Date**: 2026-12-21
+
 ## Context and decision
 
 Issue #2692 reports drift in the co-work external dependency seed. Update

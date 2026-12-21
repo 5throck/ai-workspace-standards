@@ -34,7 +34,15 @@
  * record is re-emitted verbatim after the title on regeneration; malformed blocks are WARNed
  * and dropped.
  *
- * @version 1.5.1
+ * @version 1.5.2
+ *
+ * v1.5.2 (2026-12-22, T-20261222-005 — spec
+ *         docs/designs/2026-12-22-review-findings-remediation-design.md):
+ *         deriveRecord() accepts the existing generated record and preserves its
+ *         recorded `Created` date (and therefore the Phase History date) instead
+ *         of overwriting it from frontmatter `last_reviewed`; template and
+ *         project planners pass the existing record content. Existing variant
+ *         records keep their original creation date across regenerations.
  *
  * v1.5.0 (2026-12-15, T-20261214-005 — spec
  *         docs/designs/2026-12-15-slr-variant-notes-parity-design.md): evaluateSlr() applies the
@@ -489,12 +497,17 @@ function finalizeClean(content: string): string {
     .join("\n");
 }
 
-/** Derivation from SKILL.md frontmatter (variant-own and project-local skills). */
+/** Derivation from SKILL.md frontmatter (variant-own and project-local skills).
+
+ *  When an existing generated record is supplied, its recorded Created date is
+ *  preserved (v1.5.2, T-20261222-005) so regeneration never resets a record's
+ *  Created/Phase History date to the frontmatter's last_reviewed date. */
 export function deriveRecord(opts: {
   skill: string;
   variant: string;
   frontmatter: Frontmatter | null;
   ownerMap: OwnerMap;
+  existingContent?: string | null;
 }): RecordResult {
   const owner = resolveOwner({
     variant: opts.variant,
@@ -504,7 +517,14 @@ export function deriveRecord(opts: {
   });
   if (!owner.ok) return { ok: false, reason: owner.reason };
   const status = statusOf(opts.frontmatter, "active");
-  const created = fmDate(opts.frontmatter) ?? UNRECORDED;
+  const previous =
+    opts.existingContent && isGeneratedRecord(opts.existingContent) ? parseRecord(opts.existingContent) : null;
+  const previousCreated =
+    previous?.kv.get("created")?.match(DATE_RE)?.[0] ??
+    trimBlock(previous?.sections.get("created") ?? []).match(DATE_RE)?.[0] ??
+    trimBlock(previous?.sections.get("phase history") ?? []).match(DATE_RE)?.[0] ??
+    null;
+  const created = previousCreated ?? fmDate(opts.frontmatter) ?? UNRECORDED;
   const description = sanitizeText(foldDescription(opts.frontmatter)).trim() || "No description recorded.";
   return {
     ok: true,
@@ -660,7 +680,7 @@ export function planTemplateRecords(tree: Tree, ownerMap: OwnerMap): Plan {
             ownerMap,
             commonPathExists: (rel) => tree.exists(`templates/common/${rel}`),
           })
-        : deriveRecord({ skill: s.name, variant: "common", frontmatter: fm, ownerMap });
+        : deriveRecord({ skill: s.name, variant: "common", frontmatter: fm, ownerMap, existingContent: existing });
     if (!res.ok) plan.problems.push({ group: "common", skill: s.name, message: res.reason });
     else
       plan.records.push({
@@ -683,7 +703,7 @@ export function planTemplateRecords(tree: Tree, ownerMap: OwnerMap): Plan {
         continue;
       }
       const fm = parseSkillFrontmatter(tree.read(s.skillMd));
-      const res = deriveRecord({ skill: s.name, variant, frontmatter: fm, ownerMap });
+      const res = deriveRecord({ skill: s.name, variant, frontmatter: fm, ownerMap, existingContent: existing });
       if (!res.ok) plan.problems.push({ group: variant, skill: s.name, message: res.reason });
       else plan.records.push({ group: variant, skill: s.name, path, kind: "derived", content: res.content });
     }
@@ -714,7 +734,13 @@ export function planProjectRecords(opts: {
       plan.handAuthored.push({ group: "project", skill: s.name, path });
       continue;
     }
-    const res = deriveRecord({ skill: s.name, variant, frontmatter: fm, ownerMap: opts.ownerMap });
+    const res = deriveRecord({
+      skill: s.name,
+      variant,
+      frontmatter: fm,
+      ownerMap: opts.ownerMap,
+      existingContent: existing,
+    });
     if (!res.ok) plan.problems.push({ group: "project", skill: s.name, message: res.reason });
     else plan.records.push({ group: "project", skill: s.name, path, kind: "derived", content: res.content });
   }
