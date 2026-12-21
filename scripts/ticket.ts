@@ -1,5 +1,14 @@
 #!/usr/bin/env bun
-// @version 1.32.0
+// @version 1.33.0
+// v1.33.0 (2026-12-21, T-20261214-004, spec docs/designs/2026-12-21-ticket-gate-enforce-flip-design.md):
+//          default enforcement flip after the 14-day/10-transition soak gate
+//          (DEC-20261214-01 and the ticket re-verification: 14.9-day soak, 103
+//          governance post-gate done transitions all carrying evidence, 0
+//          evidence-less, 0 blocking reconcile classes). TICKET_EVIDENCE_MODE now
+//          defaults to enforce (unset/empty = enforce; explicit shadow remains
+//          accepted for rollback) and TICKET_RECONCILE_MODE now defaults to enforce
+//          (unset/empty = enforce; explicit report remains accepted for rollback).
+//          No other behavior changed.
 // v1.32.0 (2026-12-15, spec
 //          docs/designs/2026-12-15-backport-delivery-parity-gate-design.md):
 //          backport delivery parity gate. `resolve --outcome fixed` now refuses
@@ -265,11 +274,13 @@
 //   move <id>: <id> may be bare (resolved against both stores; ambiguous ids error)
 //   or explicitly prefixed as service/<id> / governance/<id> (T-20261001-009).
 //   move <id> done additionally accepts repeatable --evidence "<check> → <outcome>"
-//   (v1.23.0); TICKET_EVIDENCE_MODE=shadow|enforce (default shadow) controls whether
-//   missing evidence blocks the closure.
+//   (v1.23.0); TICKET_EVIDENCE_MODE=shadow|enforce (default enforce since v1.33.0;
+//   explicit shadow remains accepted for rollback) controls whether missing evidence
+//   blocks the closure.
 //   reconcile [--check] [--apply] [--backfill] reports and repairs ticket identity
-//   collisions (v1.24.0); TICKET_RECONCILE_MODE=report|enforce (default report)
-//   controls whether /sync's reconcile --check blocks on a blocking class.
+//   collisions (v1.24.0); TICKET_RECONCILE_MODE=report|enforce (default enforce since
+//   v1.33.0; explicit report remains accepted for rollback) controls whether /sync's
+//   reconcile --check blocks on a blocking class.
 //   show <id>: display full ticket with upstream request boundary tags when present.
 // Design: docs/archive/superpowers/specs/2026-07-16-service-ticket-kanban-design.md,
 //         docs/designs/2026-08-16-governance-backlog-design.md (not_before / --ready / --kind),
@@ -546,15 +557,16 @@ function evidenceValues(args: string[]): string[] {
 }
 
 /** v1.23.0 (spec 2026-12-06-ticket-completion-evidence §3.3): completion-evidence
- * enforcement switch. `shadow` (default; unset or empty) accepts and stores evidence
- * but never blocks absence; `enforce` refuses a done transition with no evidence. An
- * unrecognised value fails loudly — a typo'd env must not silently pick a mode (same
- * posture as TICKET_LOCK_MODE in the store). An env var rather than a flag because a
- * per-invocation flag is chosen by the same caller the gate constrains. */
+ * enforcement switch. `enforce` (default since v1.33.0, T-20261214-004; unset or
+ * empty) refuses a done transition with no evidence; an explicit `shadow` accepts and
+ * stores evidence but never blocks absence (rollback override). An unrecognised value
+ * fails loudly — a typo'd env must not silently pick a mode (same posture as
+ * TICKET_LOCK_MODE in the store). An env var rather than a flag because a per-invocation
+ * flag is chosen by the same caller the gate constrains. */
 function resolveEvidenceMode(): "shadow" | "enforce" {
   const raw = (process.env.TICKET_EVIDENCE_MODE ?? "").trim().toLowerCase();
-  if (raw === "" || raw === "shadow") return "shadow";
-  if (raw === "enforce") return "enforce";
+  if (raw === "" || raw === "enforce") return "enforce";
+  if (raw === "shadow") return "shadow";
   fail(`TICKET_EVIDENCE_MODE must be shadow|enforce (got: ${JSON.stringify(process.env.TICKET_EVIDENCE_MODE)})`);
 }
 
@@ -562,15 +574,15 @@ const EVIDENCE_MAX_ENTRIES = 20;
 const EVIDENCE_MAX_ENTRY_CHARS = 500;
 
 /** v1.24.0 (spec 2026-12-06-ticket-identity-reconcile §3.7): reconcile gate mode.
- * `report` (default; unset or empty) prints every finding and always exits 0;
- * `enforce` exits 1 when any blocking finding exists. Any other value fails loudly —
- * a typo'd env must not silently choose a mode (same posture as TICKET_LOCK_MODE and
- * TICKET_EVIDENCE_MODE). Read here, inside `reconcile`, so a manual run and the
- * /sync step obey one definition. */
+ * `enforce` (default since v1.33.0, T-20261214-004; unset or empty) exits 1 when any
+ * blocking finding exists; an explicit `report` prints every finding and always exits 0
+ * (rollback override). Any other value fails loudly — a typo'd env must not silently
+ * choose a mode (same posture as TICKET_LOCK_MODE and TICKET_EVIDENCE_MODE). Read here,
+ * inside `reconcile`, so a manual run and the /sync step obey one definition. */
 function resolveReconcileMode(): "report" | "enforce" {
   const raw = (process.env.TICKET_RECONCILE_MODE ?? "").trim().toLowerCase();
-  if (raw === "" || raw === "report") return "report";
-  if (raw === "enforce") return "enforce";
+  if (raw === "" || raw === "enforce") return "enforce";
+  if (raw === "report") return "report";
   fail(`TICKET_RECONCILE_MODE must be report|enforce (got: ${JSON.stringify(process.env.TICKET_RECONCILE_MODE)})`);
 }
 

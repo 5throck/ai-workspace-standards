@@ -113,10 +113,20 @@ describe("dry run is the default", () => {
 
 // ── §7.1 items 14-16 ─────────────────────────────────────────────────────────
 describe("--check", () => {
-  test("report mode: blocking findings present, exit 0, nothing written", () => {
+  test("default mode (T-20261214-004): blocking findings present, exit 1, nothing written", () => {
     seedDuplicatePair();
     const before = snapshot();
     const res = runCli(["reconcile", "--check"]);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain("duplicate");
+    expect(res.out).toContain("TICKET_RECONCILE_MODE=enforce");
+    expect(snapshot()).toEqual(before);
+  });
+
+  test("report mode (explicit override): blocking findings present, exit 0, nothing written", () => {
+    seedDuplicatePair();
+    const before = snapshot();
+    const res = runCli(["reconcile", "--check"], { TICKET_RECONCILE_MODE: "report" });
     expect(res.code).toBe(0);
     expect(res.out).toContain("duplicate");
     expect(res.out).toContain("BLOCKING (would fail under enforce)");

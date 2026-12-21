@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-21-ticket-gate-enforce-flip-design",
+  "title": "ticket gate enforce flip design",
+  "file": "docs/designs/2026-12-21-ticket-gate-enforce-flip-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-21",
+  "last_updated": "2026-12-21",
+  "review_notes": "T-20261214-004 ticket gate default-enforce flip after 14.9-day soak; U-20261220-001 resolution included"
+}

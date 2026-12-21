@@ -201,7 +201,7 @@ describe("Path-two parent ticket (§6.1 / ADR-0103 A1.2)", () => {
       for (const [status, args] of [
         ["waiting", []],
         ["review", []],
-        ["done", ["--result", "closed delegation"]],
+        ["done", ["--result", "closed delegation", "--evidence", "fixture move → done recorded"]],
       ] as const) {
         const moved = ws.ticket(["move", doneParent, status, ...args]);
         expect(moved.code).toBe(0);

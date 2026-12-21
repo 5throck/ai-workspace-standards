@@ -129,7 +129,8 @@ describe('dev-sync hunk-adjudicated staging (T-20261117-015)', () => {
     // marker — pin moved. v1.67.3 (2026-12-19, T-20261219-001): early
     // --body-file language gate — pin moved.
     // v1.67.4 (2026-12-20, PR #2651): Biome 2.6.11 formatter update.
-    expect(src).toMatch(/@version 1\.67\.4/);
+    // v1.67.5 (2026-12-21, T-20261214-004): step 3.89b default-enforce fallback — pin moved.
+    expect(src).toMatch(/@version 1\.67\.5/);
     expect(src).toMatch(/2026-11-18-dev-sync-hunk-staging-design\.md/);
     expect(src).toMatch(/2026-11-18-memory-gate-step2-deadlock-design\.md/);
   });
