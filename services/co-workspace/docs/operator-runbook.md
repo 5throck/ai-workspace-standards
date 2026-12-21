@@ -575,8 +575,9 @@ admin action or credential change.
   their values into shared project files that other team members can see — the UI shows
   an accessible warning banner when personal rows/source are displayed. User deletion
   purges personal rows/history (`variable.purge` target `personal:<principal>`).
-  Volume-mode secret injection (pending broker scrub access and owner confirmation)
-  remains a later stage; the Team settings Variables tab is active (stage 5B, §6.8).
+  Volume-mode secret injection (pending broker scrub access) remains a later stage;
+  the `409 secrets_require_scrub_access` refusal policy is owner-confirmed
+  (DEC-20261221-01). The Team settings Variables tab is active (stage 5B, §6.8).
 
 ### 6.7 Variables API (stage 3+)
 
