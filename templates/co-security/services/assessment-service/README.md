@@ -2,10 +2,14 @@
 
 This directory is the **starter subset** the `co-security` variant template ships so
 every new project can consume the ARTEX engine (image `ghcr.io/baarai/artex`, pinned
-`v0.7.1`, AGPL-3.0 as a separate service across a network boundary — `DEC-20261119-02`)
+`v0.7.2`, AGPL-3.0 as a separate service across a network boundary — `DEC-20261119-02`)
 from day one: the sidecar compose stack, its `.env.sample`, the single coupling client
 (`src/services/artex-client.ts`), the trimmed zod contracts it parses, a runnable probe
-entry point, and one offline test.
+entry point, and one offline test. The v0.7.2 image releases a finished task's sandbox
+containers and per-task network after quiescence (up to 10 minutes) while preserving the
+task record, findings, activity and workspace files (the project's
+`2026-12-21-artex-v072-upgrade-design.md`). The client sends `turbo:false` explicitly
+because v0.7.2 defaults Turbo mode ON when the field is omitted.
 
 **Ownership boundary: this is a starter; the project's copy is authoritative.** After
 creation the co-security project owns its `services/assessment-service/` tree and it is
@@ -14,12 +18,14 @@ service). Delivery is scaffold-only — an upgrade never creates, overwrites or 
 backport of a `services/**` file (`PROJECT_STATE` claim; `services` in
 `VARIANT_ASSET_DIR_SKIP`).
 
-The authoritative deployment design is `2026-12-13-artex-baarai-071-migration-design.md`
-in the co-security project's repository (`Projects/co-security/docs/designs/` at the
-workspace root). This starter **cites** it for the v0.7.1 deployment facts (sandbox
-required, panel/runner/postgres topology, volume and runner-root derivation, credentials)
-and never duplicates it; the template-side design is
-`docs/designs/2026-12-13-co-security-artex-template-seed-design.md` in the workspace root.
+The authoritative deployment designs are `2026-12-13-artex-baarai-071-migration-design.md`
+and `2026-12-21-artex-v072-upgrade-design.md` in the co-security project's repository
+(`Projects/co-security/docs/designs/` at the workspace root). This starter **cites** them
+for the v0.7.2 deployment facts (sandbox required, panel/runner/postgres topology,
+automatic sandbox release with records preserved, volume and runner-root derivation,
+credentials) and never duplicates them; the template-side design is
+`docs/designs/2026-12-13-co-security-artex-template-seed-design.md` in the workspace root
+(Amendment 2026-12-21).
 
 ## What is installed when
 
@@ -73,7 +79,7 @@ in the starter compose; tasks that need a model get them by adding the upstream
 |---|---|---|
 | `ARTEX_BASE_URL` | Panel base URL | `http://127.0.0.1:8787` |
 | `ARTEX_MIN_VERSION` | Version floor (prefix compare) — **applies only when the image reports a version** (see "Health and version" below) | `0.7.1` |
-| `ARTEX_ADMIN_PASSWORD` | The `/setup` admin credential — **export at runtime, not persisted**: deliberately NOT a `.env.sample` row (the name is the retired upstream panel variable; the v0.7.1 panel ignores it; the client uses it only as its own login credential) | unset → probe exits 1 (`credential_missing`) |
+| `ARTEX_ADMIN_PASSWORD` | The `/setup` admin credential — **export at runtime, not persisted**: deliberately NOT a `.env.sample` row (the name is the retired upstream panel variable; the pinned panel ignores it; the client uses it only as its own login credential) | unset → probe exits 1 (`credential_missing`) |
 | `ARTEX_ENFORCE_VERSION_FLOOR` | `false` downgrades a floor miss to a probe warning | `true` |
 
 Auth is bearer-only (`Authorization: Bearer`; no URL query credential anywhere), one
@@ -83,27 +89,31 @@ self-contained root); `bun test` runs the offline starter test.
 
 ## Health and version
 
-The published `ghcr.io/baarai/artex:v0.7.1` image answers `GET /api/health` with
-exactly `{"ok":true}` — **no `service`, no `version`** (recorded live 2026-12-19,
-image revision `6479ed70`; project migration design §9.1 Amendment 2026-12-19). The
-client therefore treats `service` and `version` as optional:
+The unauthenticated `GET /api/health` on the pinned `ghcr.io/baarai/artex:v0.7.2` image
+answers exactly `{"ok":true}` — **no `service`, no `version`** (unchanged from the
+recorded v0.7.1 literal of 2026-12-19, revision `6479ed70`; project migration design
+§9.1 Amendment 2026-12-19; v0.7.2 adds `service`/`version` only to the authenticated
+response, which the probe does not call). The client therefore treats `service` and
+`version` as optional:
 
 | Health body | Probe result |
 |---|---|
-| `{"ok":true}` (the v0.7.1 literal) | `ok:true`, `warning:"version_unverified"`, no `version` field — exit 0 |
+| `{"ok":true}` (the unauthenticated pinned literal) | `ok:true`, `warning:"version_unverified"`, no `version` field — exit 0 |
 | `ok:false` | `unhealthy` — exit 1 |
 | `service` present and not `artex` | `service_mismatch` — exit 1 |
 | `version` present but unparseable | `version_unknown` — exit 1 |
 | `version` present and below `ARTEX_MIN_VERSION` | `version_floor` — exit 1, or a warning when `ARTEX_ENFORCE_VERSION_FLOOR=false` |
 | `service` absent | continue; identity is established by the authenticated API-surface check |
 
-**Version 0.7.1 is not reported at runtime**, and no other endpoint is called for a
-version. The `version_unverified` warning is expected on the pinned image and is
-emitted whatever `ARTEX_ENFORCE_VERSION_FLOOR` says. The version check for that image
-is the **`ARTEX_TAG` pin** (it drives all four images in `docker-compose.yml`), which
-the release's image label `org.opencontainers.image.version` confirms at rollout —
-not the probe. `ARTEX_MIN_VERSION` keeps its meaning only for an image that reports a
-version (the v0.3.15 image does; that is the half-migrated case it exists for).
+**The unauthenticated health response does not report a version**, and no other endpoint
+is called for a version. The `version_unverified` warning is expected on the pinned image
+and is emitted whatever `ARTEX_ENFORCE_VERSION_FLOOR` says. The version check for that
+image is the **`ARTEX_TAG` pin** (it drives all four images in `docker-compose.yml`),
+which the release's image label `org.opencontainers.image.version` confirms at rollout
+(`0.7.2`, revision `1418228fc374b9df6bcb2fa1dded695571bf7ceb`) — not the probe.
+`ARTEX_MIN_VERSION` stays at the `0.7.1` floor and keeps its meaning only for an image
+that reports a version (the v0.3.15 image does; that is the half-migrated case it
+exists for).
 
 ## Excluded from this starter
 
