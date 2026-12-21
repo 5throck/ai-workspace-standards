@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- **[2026-12-21]**: fix(co-workspace): improve account settings dialog layout and keyboard access. | automation-engineer
+
 - **[2026-12-21]**: fix(co-workspace): match the artifacts scrollbar to the current theme. | automation-engineer
 - **[2026-12-20]**: feat(co-workspace): add persistent system theme, font and text size controls to the modular workspace. | automation-engineer
 

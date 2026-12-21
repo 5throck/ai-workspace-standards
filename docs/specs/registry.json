@@ -5727,11 +5727,18 @@
       "last_updated": "2026-12-20"
     },
     {
-
       "id": "2026-12-20-japanese-wiki-homoglyph-design",
       "title": "japanese wiki homoglyph design",
       "file": "docs/designs/2026-12-20-japanese-wiki-homoglyph-design.md",
-
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-20",
+      "last_updated": "2026-12-20"
+    },
+    {
+      "id": "2026-12-21-account-settings-modal-design",
+      "title": "account settings modal design",
+      "file": "docs/designs/2026-12-21-account-settings-modal-design.md",
       "status": "implemented",
       "source": "manual",
       "created": "2026-12-20",

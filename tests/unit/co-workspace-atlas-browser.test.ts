@@ -532,6 +532,10 @@ describe("fix round 1 — Atlas + switcher in a real browser (deterministic, sel
       expect(await page.textContent("#ws-ac-voice-toggle")).toContain("disabled");
       // Email change fields present; verification-key row hidden before requesting.
       expect(await page.locator("#ws-ac-email").count()).toBe(1);
+      expect(await page.locator("#ws-ac-email").getAttribute("aria-label")).toBeTruthy();
+      await page.locator("#ws-ac-close").focus();
+      await page.keyboard.press("Tab");
+      expect(await page.locator(".ws-account-modal .ws-modal").evaluate((el) => el.contains(document.activeElement))).toBe(true);
       expect(await page.locator("#ws-ac-verify-row.ws-hidden").count()).toBe(1);
       await page.click("#ws-ac-voice-toggle");
       expect(await page.textContent("#ws-ac-voice-toggle")).toContain("enabled");
