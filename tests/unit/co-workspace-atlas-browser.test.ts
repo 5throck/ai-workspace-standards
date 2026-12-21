@@ -301,6 +301,46 @@ describe("fix round 1 — Atlas + switcher in a real browser (deterministic, sel
       expect(await page.evaluate(() => document.documentElement.lang)).toBe("en"); // persisted
       expect(await page.inputValue("#langSel")).toBe("en");
 
+      // Japanese from settings to full screens: picker options include ja/es, live switch,
+      // every static + dynamic chrome string, and persistence across reload.
+      expect(await page.$$eval("#langSel option", (els) => els.map((e) => (e as HTMLOptionElement).value))).toEqual(["en", "ko", "ja", "es"]);
+      await page.selectOption("#langSel", "ja");
+      await page.waitForFunction(() => document.getElementById("send")?.textContent === "送信", null, { timeout: 3000 });
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("ja");
+      expect(await page.getAttribute("#message", "placeholder")).toBe("チームに聞く…");
+      expect(await page.textContent("body")).toContain("\uFF0B 新しいチーム");
+      expect(await page.textContent("body")).toContain("セッション");
+      await page.reload();
+      await page.waitForLoadState("networkidle");
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("ja");
+      expect(await page.inputValue("#langSel")).toBe("ja");
+      await page.goto(`${baseUrl}/login`);
+      await page.waitForSelector("#langSel option", { state: "attached" });
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("ja");
+      expect(await page.textContent("h1")).toContain("サインイン");
+      expect(await page.textContent("label")).toContain("ログイン ID");
+      expect(await page.inputValue("#langSel")).toBe("ja");
+
+      // Spanish from settings to full screens (login + workspace) and persistence.
+      await page.goto(`${baseUrl}/`);
+      await page.waitForLoadState("networkidle");
+      await page.selectOption("#langSel", "es");
+      await page.waitForFunction(() => document.getElementById("send")?.textContent === "Enviar", null, { timeout: 3000 });
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("es");
+      expect(await page.getAttribute("#message", "placeholder")).toBe("Pregunta al equipo…");
+      expect(await page.textContent("body")).toContain("\uFF0B Nuevo equipo");
+      expect(await page.textContent("body")).toContain("SESIONES");
+      await page.reload();
+      await page.waitForLoadState("networkidle");
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("es");
+      expect(await page.inputValue("#langSel")).toBe("es");
+      await page.goto(`${baseUrl}/login`);
+      await page.waitForSelector("#langSel option", { state: "attached" });
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("es");
+      expect(await page.textContent("h1")).toContain("iniciar sesión");
+      expect(await page.textContent("label")).toContain("ID de inicio de sesión");
+      expect(await page.inputValue("#langSel")).toBe("es");
+
       // Atlas (admin) in Korean when the stored preference is ko.
       const adminCookie = await cookieFor("root-c", "admin-password-1");
       const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "ko-KR" });
