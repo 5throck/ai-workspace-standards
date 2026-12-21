@@ -2177,7 +2177,7 @@
       "status": "implemented",
       "source": "manual",
       "created": "2026-10-03",
-      "last_updated": "2026-12-15",
+      "last_updated": "2026-12-21",
       "review_notes": "spec hygiene sweep second window 2026-10-11 (T-20261011-003): adjudicated implemented — CLI refresh shipped — pinned claude/codex in the gateway image, cli-version-drift.yml weekly check, rebuild.sh --runtime parity."
     },
     {
@@ -5772,6 +5772,16 @@
       "created": "2026-12-21",
       "last_updated": "2026-12-21",
       "review_notes": "Implemented ja/es catalogs (360 keys each), picker/settings wiring, parity and browser-flow verification; see tests/unit/co-workspace-i18n.test.ts"
+    },
+    {
+      "id": "2026-12-21-external-deps-pin-refresh-design",
+      "title": "external deps pin refresh design",
+      "file": "docs/designs/2026-12-21-external-deps-pin-refresh-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-21",
+      "last_updated": "2026-12-21",
+      "review_notes": "Refresh co-work external-deps seed pins (ppt-master v7.4.0, kordoc v4.26.2, rhwp v0.9.3, officecli v1.0.165) for issue #2692; compat tests + candidate probes recorded; project installs untouched."
     },
     {
       "id": "2026-12-21-fleet-backport-consult-price-tooling-design",
