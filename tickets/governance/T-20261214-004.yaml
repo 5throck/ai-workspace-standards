@@ -7,8 +7,8 @@ title: >-
 priority: normal
 not_before: '2026-12-20'
 description: >-
-  Supersedes T-20261206-003 per PM ruling DEC-20261214-01. That ticket proposed a
-  one-week soak; the ruling holds the stricter incumbent gate instead.
+  Supersedes T-20261206-003 per PM ruling DEC-20261214-01. That ticket proposed
+  a one-week soak; the ruling holds the stricter incumbent gate instead.
 
 
   THE GATE (both legs must hold, not either one)
@@ -61,24 +61,40 @@ description: >-
   If the re-check surfaces a real finding, fix the caller that skipped evidence
   or produced the duplicate — never weaken the gate, never acknowledge findings
   just to clear the count, and never use --force to work around it.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-14T13:20:00.000+09:00'
 history:
   - at: '2026-12-14T13:20:00.000+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-21T21:40:08.008+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-21T21:40:08.037+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-21T21:40:08.064+09:00'
+    from: review
+    to: done
+result: >-
+  Flipped TICKET_EVIDENCE_MODE and TICKET_RECONCILE_MODE unset/empty defaults to
+  enforce (scripts/ticket.ts v1.33.0; scripts/dev-sync.ts v1.67.5 + L1 mirror
+  aligned) after the 14.9-day soak; explicit shadow/report rollback overrides
+  retained. Landed in PR #2693 (merge 4b41f4f33); design
+  docs/designs/2026-12-21-ticket-gate-enforce-flip-design.md.
 error: null
 fingerprint: sha256:f7332cc8cb919f9fc02f5b2f97fc35ec8375bcfa2c655cb7512f689c1cabd7e6
 evidence:
   - >-
-    DEC-20261214-01: the 14-day/10-transition stage-1 gate and the
-    two-weekly-cycle reconcile stage-0 gate govern; soak measured 8 days on
-    2026-12-14, so no mode was flipped
+    bun scripts/ticket.ts doctor (2026-12-21) → no stale/capped/corrupt tickets;
+    0 duplicate/id-collision/unparseable; 0 evidence-less closes after gate
   - >-
-    bun scripts/ticket.ts doctor (2026-12-14) → "No ticket identity findings.";
-    102 evidence-less done tickets all closed before 2026-12-06T23:23:24+09:00
+    soak 2026-12-06T23:23:24+09:00 → 2026-12-21 = 14.9 days; 103 governance
+    post-gate done transitions all carrying evidence, 0 without
   - >-
-    bun scripts/ticket.ts reconcile --check (2026-12-14) → 9 findings, all
-    title-similar (advisory); 0 blocking classes
+    bun scripts/ticket.ts reconcile --check → 10 title-similar advisory only; 0
+    blocking classes (id-collision/duplicate/unparseable/unmerged)
+  - >-
+    two full weekly sync cycles printed since 2026-12-06 (dev-sync step 3.89b);
+    PR #2693 merged 4b41f4f33 (ticket.ts v1.33.0, dev-sync v1.67.5)

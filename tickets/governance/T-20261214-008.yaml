@@ -1,5 +1,6 @@
 schemaVersion: 1
 id: T-20261214-008
+fingerprint: sha256:ad7c495e0679934b9530d685b00e7780e6d52cf62ae7e25b5751e27d91452f7c
 kind: manual
 title: SLR variant-notes parity (backfilled record)
 priority: normal
