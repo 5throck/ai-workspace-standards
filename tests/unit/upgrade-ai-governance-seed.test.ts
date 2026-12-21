@@ -50,6 +50,27 @@ describe("AI governance assessment seed — upgrade-project dry-run", () => {
     expect(existsSync(join(dir, "docs", "ai-governance", "assessment.json"))).toBe(false);
   }, 600000);
 
+  test("seeded subject uses the origin remote project name, not a worktree directory name", () => {
+    const dir = makeProject();
+    spawnSync("git", ["-C", dir, "remote", "add", "origin", "https://github.com/5throck/expected-project.git"], {
+      env: gitCleanEnv(),
+      stdio: "ignore",
+    });
+    const r = spawnSync("bun", [upgradeScript, dir, "--variant", "co-develop", "--yes"], {
+      encoding: "utf8",
+      timeout: 600000,
+      env: gitCleanEnv(),
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    expect(r.status, `${r.stdout ?? ""}\n${r.stderr ?? ""}`).toBe(0);
+    const seeded = JSON.parse(readFileSync(join(dir, "docs", "ai-governance", "assessment.json"), "utf8")) as {
+      subject: string;
+      scope: string;
+    };
+    expect(seeded.subject).toBe("expected-project");
+    expect(seeded.scope).toBe("project");
+  }, 600000);
+
   test("existing project assessment is preserved: no seed row in dry-run", () => {
     const dir = makeProject();
     mkdirSync(join(dir, "docs", "ai-governance"), { recursive: true });
