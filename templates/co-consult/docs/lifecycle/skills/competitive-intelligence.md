@@ -7,17 +7,17 @@
 - **Skill**: competitive-intelligence
 - **Status**: active
 - **Owner**: strategy-analyst
-- **Created**: 2026-10-08
+- **Created**: 2026-12-18
 
 ## Description
 
-Guides the Strategy Analyst through systematic market and competitive analysis for consulting engagements. Includes market entry analysis module. Covers framework selection (Porter's Five Forces, SWOT, PESTEL, etc.), competitor profiling, market sizing, and opportunity assessment.
+Guides the Strategy Analyst through systematic, evidence-based market and competitive analysis for consulting engagements. Includes market entry analysis and an OT-security-depth market-sizing workflow: search-engine evidence acquisition, considered-source ledger, same-edition publisher-series observations with conflict/coverage records, sourced regional sizing, supporting sources, external-forecast comparability, scenario bands, and confidence/limitation registers. Covers framework selection (Porter's Five Forces, SWOT, PESTEL, etc.), competitor profiling, market sizing, and opportunity assessment.
 
 ## Phase History
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-10-08 | - | production | Initial record derived from SKILL.md frontmatter | strategy-analyst |
+| 2026-12-18 | - | production | Initial record derived from SKILL.md frontmatter | strategy-analyst |
 
 ## Acceptance Criteria
 

@@ -16,8 +16,11 @@
 
 | Purpose | Tool |
 |---------|------|
-| *(e.g., Research)* | *(e.g., your preferred research tool)* |
-| *(e.g., Communication)* | *(e.g., your team's platform)* |
+| Web research / market evidence discovery | Platform web search engine tool (Claude Code: `WebSearch`; OpenCode: `websearch` / `web-search-prime`; Gemini/Antigravity: built-in web search; Codex: web search; Hermes: `web_search`) plus page fetch/extract (`WebFetch` / `web-reader` / `web_fetch`); fallback: `bun scripts/co-consult/web-search.ts "<query>"` (Tavily → Brave → Serper → DuckDuckGo → Google News RSS → Bing HTML; keys in `.env`) |
+| Korean public data | `k-dart`, `k-kosis`, `k-ecos`, `k-krx`, `k-opendata`, `k-law` |
+| Communication | Project collaboration platform (engagement-specific) |
+
+> **Search engine status**: enabled for co-consult — `.claude/settings.json` allows `WebSearch(*)` and `WebFetch(*)`; `.gemini/settings.json` only denies shell `curl`/`wget` (use the native web search/fetch tool instead of shell download); OpenCode has built-in `websearch`/`webfetch` (global config also registers `web-search-prime`/`web-reader` MCP); Codex/Hermes have web search enabled by default. When the platform tool or quota is unavailable, `bun scripts/co-consult/web-search.ts "<query>" [--count N] [--locale ko|en] [--json]` runs the API/free fallback chain from `.env` keys (`TAVILY_API_KEY`, `BRAVE_SEARCH_API_KEY`, `SERPER_API_KEY`; optional `WEB_SEARCH_DDG_ENABLED`) — DuckDuckGo, Google News RSS and Bing HTML are no-key fallbacks. `competitive-intelligence`, `industry-research-pack` and `company-intelligence` require search-engine evidence acquisition and document this fallback.
 
 ---
 
@@ -101,7 +104,7 @@
 ## Environment Setup
 
 <!-- VARIANT-INJECT: environment-setup [REQUIRED] -->
-- See `docs/context.md` § Environment Setup for the baseline; list project-specific setup keys below.
+- Copy `.env.sample` → `.env` and fill in all required values (project-specific and optional web-search keys).
 - Required env keys (see `.env.sample`): *(fill in after project creation)*
 <!-- END VARIANT-INJECT -->
 
@@ -272,7 +275,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 
 ---
 
-*co-consult.context.md version: 2.14*
+*co-consult.context.md version: 2.15*
 
 ## Template Provenance
 

@@ -2,11 +2,12 @@
 name: company-intelligence
 scope: co-consult
 description: >
-  Comprehensive company and corporate group intelligence gathering and analysis.
-  Dispatches 5 parallel research agents to cover overview, financials, products/markets,
+  Comprehensive company and corporate group intelligence gathering and analysis
+  with search-engine evidence acquisition and citation verification. Dispatches 5
+  parallel research agents to cover overview, financials, products/markets,
   analyst coverage, and leadership/governance, then consolidates into a structured report.
-version: 1.0.1
-last_reviewed: 2026-12-02
+version: 1.1.1
+last_reviewed: 2026-12-18
 status: active
 owner: pm
 prerequisites: none
@@ -47,6 +48,13 @@ Use when the user asks to research, investigate, or analyze a company or corpora
 - Competitive landscape analysis requiring deep company profiles
 - Due diligence for M&A, partnerships, or investment decisions
 - Client requests for comprehensive company reports
+
+## Search engine and evidence discipline
+
+- Use the available web search engine tool for all research queries (Claude Code `WebSearch`; OpenCode `websearch`/`web-search-prime`; Gemini/Antigravity web search; Codex web search; Hermes `web_search`), with queries in the home-market language plus English for home-market companies. Do not rely on model memory for company facts, financials, or market share.
+- Record source URLs and access dates for every finding; open the actual filing, report, or page and verify the quoted figure/text before citing it. Prefer official disclosures and primary sources; use `k-dart` (or the country's disclosure system) for listed-company filings and `k-kosis`/`k-ecos`/`k-krx`/`k-opendata` for official statistics.
+- Distinguish reported/verified figures from estimates and modeled figures; keep conflicting figures visible with their source and period instead of silently choosing one. Mark unverifiable items `⚠️ Unverified` and never invent a number or claim absence from a missing page.
+- If the search engine or quota is unavailable, run `bun scripts/co-consult/web-search.ts "<query>"` (API/free fallback chain from `.env`) before falling back to direct official URL/API access; record the limitation, and mark affected findings as partial/unverified. Rate-limit or tool exhaustion is disclosed in the report limitations, never hidden.
 
 ## Execution Steps
 

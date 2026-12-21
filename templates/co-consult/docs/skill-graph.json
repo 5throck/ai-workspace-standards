@@ -526,6 +526,36 @@
       }
     },
     {
+      "type": "references",
+      "from": "company-intelligence",
+      "to": "k-dart",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "company-intelligence",
+      "to": "k-ecos",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "company-intelligence",
+      "to": "k-kosis",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "company-intelligence",
+      "to": "k-krx",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "company-intelligence",
+      "to": "k-opendata",
+      "source": "prose"
+    },
+    {
       "type": "composes_with",
       "from": "company-intelligence",
       "to": "org-readiness-assessment",
@@ -598,6 +628,12 @@
       }
     },
     {
+      "type": "references",
+      "from": "competitive-intelligence",
+      "to": "company-intelligence",
+      "source": "prose"
+    },
+    {
       "type": "composes_with",
       "from": "competitive-intelligence",
       "to": "financial-modeling",
@@ -610,6 +646,12 @@
       }
     },
     {
+      "type": "references",
+      "from": "competitive-intelligence",
+      "to": "financial-modeling",
+      "source": "prose"
+    },
+    {
       "type": "used_by",
       "from": "competitive-intelligence",
       "to": "industry-expert",
@@ -620,6 +662,12 @@
       "from": "competitive-intelligence",
       "to": "industry-expert",
       "source": "skill_manifest"
+    },
+    {
+      "type": "references",
+      "from": "competitive-intelligence",
+      "to": "industry-research-pack",
+      "source": "prose"
     },
     {
       "type": "composes_with",
@@ -640,6 +688,42 @@
       "source": "prose"
     },
     {
+      "type": "references",
+      "from": "competitive-intelligence",
+      "to": "k-dart",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "competitive-intelligence",
+      "to": "k-ecos",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "competitive-intelligence",
+      "to": "k-kosis",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "competitive-intelligence",
+      "to": "k-krx",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "competitive-intelligence",
+      "to": "k-law",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "competitive-intelligence",
+      "to": "k-opendata",
+      "source": "prose"
+    },
+    {
       "type": "phase",
       "from": "competitive-intelligence",
       "to": "phase1",
@@ -650,6 +734,12 @@
       "from": "competitive-intelligence",
       "to": "phase2",
       "source": "skill_manifest"
+    },
+    {
+      "type": "references",
+      "from": "competitive-intelligence",
+      "to": "research-analysis",
+      "source": "prose"
     },
     {
       "type": "used_by",
@@ -1338,10 +1428,34 @@
       "source": "prose"
     },
     {
+      "type": "composes_with",
+      "from": "industry-research-pack",
+      "to": "company-intelligence",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/industry-research-pack/SKILL.md",
+        "field": "relates_to",
+        "index": 3
+      }
+    },
+    {
       "type": "references",
       "from": "industry-research-pack",
       "to": "company-intelligence",
       "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "industry-research-pack",
+      "to": "competitive-intelligence",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/industry-research-pack/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
     },
     {
       "type": "references",
@@ -1376,6 +1490,42 @@
         "file": "templates/co-consult/skills/industry-research-pack/SKILL.md",
         "field": "prerequisites"
       }
+    },
+    {
+      "type": "references",
+      "from": "industry-research-pack",
+      "to": "k-dart",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "industry-research-pack",
+      "to": "k-ecos",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "industry-research-pack",
+      "to": "k-kosis",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "industry-research-pack",
+      "to": "k-krx",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "industry-research-pack",
+      "to": "k-law",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "industry-research-pack",
+      "to": "k-opendata",
+      "source": "prose"
     },
     {
       "type": "phase",

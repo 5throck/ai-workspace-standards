@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 - **[2026-12-21]**: fix(co-workspace): improve account settings dialog layout and keyboard access. | automation-engineer
+- **[2026-12-21]**: feat(templates): fleet backport — promote co-consult evidence-based research skills (company-intelligence, competitive-intelligence, industry-research-pack v1.1.1), the web-search fallback script/test/registry/env overlay, and regenerated lifecycle records/skill graph; port co-price ADR-0002/0003 amendments and ACTIVE.md heading; advance the common CI actions/setup-node pin to v7.2.0. Other pending rows adjudicated keep/deferred in the design record. | automation-engineer
 - **[2026-12-21]**: feat(co-workspace): add chat attachments from composer upload to read-only runtime delivery (streaming 5 files / 10 MiB / 50 MiB limits, principal+tenant+turn ownership, replay denial, boot/TTL/completion cleanup, Docker bind and volume-mode broker mounts, legacy + modular composer UI, tests). | automation-engineer
 - **[2026-12-21]**: fix(audit): broaden the Japanese wiki homoglyph exception to fullwidth punctuation in rendered prose and inline-code quoted UI labels while keeping fullwidth alphanumerics, confusables, code blocks, links/URLs/images and HTML flagged; raise the candidate cap to 4096 (U-20261220-002). | automation-engineer
 

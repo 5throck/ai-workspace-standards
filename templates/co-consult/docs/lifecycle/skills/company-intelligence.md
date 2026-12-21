@@ -7,17 +7,17 @@
 - **Skill**: company-intelligence
 - **Status**: active
 - **Owner**: pm
-- **Created**: 2026-12-02
+- **Created**: 2026-12-18
 
 ## Description
 
-Comprehensive company and corporate group intelligence gathering and analysis. Dispatches 5 parallel research agents to cover overview, financials, products/markets, analyst coverage, and leadership/governance, then consolidates into a structured report.
+Comprehensive company and corporate group intelligence gathering and analysis with search-engine evidence acquisition and citation verification. Dispatches 5 parallel research agents to cover overview, financials, products/markets, analyst coverage, and leadership/governance, then consolidates into a structured report.
 
 ## Phase History
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-12-02 | - | production | Initial record derived from SKILL.md frontmatter | pm |
+| 2026-12-18 | - | production | Initial record derived from SKILL.md frontmatter | pm |
 
 ## Acceptance Criteria
 

@@ -47,3 +47,13 @@ overwrite this project's own AIG agent roster and skills with foreign definition
   documented in the PR and plan so future sessions do not retry blindly.
 - Common-synced assets (`.githooks/`, `dev-sync|audit|sync-md` scripts) are tracked
   in `_ORIGIN.md` for future reconcile operations.
+
+## Amendment (2026-12-09): template-version marker path
+
+Decision 1 lists the marker as `.claude/template-version.txt`. As built, the tooling
+reads and writes the **project-root** `template-version.txt` — the stamp was migrated
+out of `.claude/` by the v0.8.3 template delivery (see `CHANGELOG.md`, 2026-10-01), and
+`upgrade-project` resolves the root path today. The amendment records the as-built
+location only: the marker mechanism, its purpose (enabling future tooling), and the
+deferred Phase C promotion are unchanged. Any reference to `.claude/template-version.txt`
+in this ADR should be read as the root path.

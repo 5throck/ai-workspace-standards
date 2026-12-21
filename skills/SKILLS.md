@@ -72,7 +72,7 @@ Skills registered in the catalog but without a `skills/<name>/` directory in the
 | skill | version | status | owner | last_reviewed | removal-date | variant |
 |-------|---------|--------|-------|---------------|--------------|---------|
 | `change-impact-assessment` | 1.0.0 | active | change-management-partner | 2026-06-13 | — | co-consult only |
-| `industry-research-pack` | 1.0.1 | active | pm | 2026-11-06 | — | co-consult only |
+| `industry-research-pack` | 1.1.1 | active | pm | 2026-12-18 | — | co-consult only |
 | `design` | 1.2.4 | active | design | 2026-11-28 | — | co-deck only |
 | `design-review` | 1.1.0 | active | pm | 2026-11-02 | — | co-design only |
 | `financial-modeling` | 1.0.1 | active | strategy-analyst | 2026-08-26 | — | co-consult only |
@@ -112,7 +112,7 @@ Skills registered in the catalog but without a `skills/<name>/` directory in the
 | `chemical-risk-assessment` | 1.1.0 | active | msds-agent | — | — | co-safety only |
 | `code-review` | 1.1.0 | active | pm | 2026-11-02 | — | co-develop, co-game |
 | `coke-oven-pah-heat-stress-planner` | 1.0.1 | active | steelmaking-agent | — | — | co-safety only |
-| `company-intelligence` | 1.0.1 | active | pm | 2026-12-02 | — | co-consult only |
+| `company-intelligence` | 1.1.1 | active | pm | 2026-12-18 | — | co-consult only |
 | `compensation-benchmarking` | 1.0.0 | active | compensation-benefits-analyst | 2026-08-23 | — | co-hr only |
 | `competency-modeling` | 1.0.0 | active | learning-development-specialist | 2026-08-25 | — | co-hr only |
 | `completion-inspection` | 1.0.0 | active | gasterm-agent | — | — | co-safety only |
