@@ -4,9 +4,12 @@
  * UTF-8 encoding helpers for cross-platform file operations.
  * Addresses Risk #3: UTF-8 Encoding.
  *
- * @version 1.6.0
+ * @version 1.6.1
  * @Risk #3: UTF-8 Encoding (P0 - Critical)
  *
+ * 1.6.1 (2026-12-21, U-20261220-002): URL-like token guard stops at markdown close parens/brackets,
+ * so fullwidth punctuation right after a Markdown link stays prose while URL/domain tokens
+ * with attached fullwidth punctuation still fail.
  * 1.6.0 (2026-12-21, U-20261220-002): broaden the audit-only Japanese wiki homoglyph
  * exception from fullwidth parentheses in bare paragraphs to the fullwidth punctuation
  * subset (not fullwidth letters/digits) across rendered prose contexts — paragraphs,
@@ -458,7 +461,7 @@ export function detectHomoglyphs(content: string): HomoglyphMatch[] {
 const JAPANESE_WIKI_FULLWIDTH_PUNCTUATION = /^[\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF5E]$/;
 
 const JAPANESE_WIKI_URL_LIKE_RE =
-  /(?:[A-Za-z][A-Za-z0-9+.-]*:\/\/|www\.)[^\s]+|\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}[^\s]*|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/g;
+  /(?:[A-Za-z][A-Za-z0-9+.-]*:\/\/|www\.)[^\s)\]]+|\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}[^\s)\]]*|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/g;
 
 /** Audit-only exception for legitimate Japanese wiki prose and quoted UI labels.
  * Only the fullwidth punctuation subset is exempt; all uncertainty fails closed. */

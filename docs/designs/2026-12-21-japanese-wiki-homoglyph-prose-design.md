@@ -17,7 +17,7 @@ outright.
 
 ## Design
 
-`detectAuditHomoglyphs` in `scripts/lib/encoding-utils.ts` (v1.6.0) keeps the narrow
+`detectAuditHomoglyphs` in `scripts/lib/encoding-utils.ts` (v1.6.1) keeps the narrow
 path scope (`docs/wiki/ja/**.md`, no `..` segments) and raw-HTML/marker fail-closed guards,
 then classifies candidates in a single `Bun.markdown.render` pass:
 
@@ -39,7 +39,7 @@ then classifies candidates in a single `Bun.markdown.render` pass:
 
 `templates/common/scripts/lib/encoding-utils.ts` mirrors the root file; both registries
 (`scripts/SCRIPTS.md`, `templates/common/scripts/SCRIPTS.md`) advance the version to
-1.6.0. `scripts/audit.ts` needs no change — it already calls `detectAuditHomoglyphs`.
+1.6.1. `scripts/audit.ts` needs no change — it already calls `detectAuditHomoglyphs`.
 
 ## Verification
 

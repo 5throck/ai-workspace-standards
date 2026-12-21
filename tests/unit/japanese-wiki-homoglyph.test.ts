@@ -16,6 +16,8 @@ describe("Japanese wiki audit exception", () => {
       `**\u5F37\u8ABF${pair}**`,
       `\u8AAC\u660E${punctuation}`,
       `\`\u30E9\u30D9\u30EB${pair}\``,
+      `\u30C6\u30AD\u30B9\u30C8\uFF1A\`\u30E9\u30D9\u30EB\`${pair}`,
+      `[link](https://example.com)${pair}`,
     ]) {
       expect(detectHomoglyphs(source).length).toBeGreaterThan(0);
       expect(detectAuditHomoglyphs(source, path)).toHaveLength(0);
