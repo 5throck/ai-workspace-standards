@@ -7,17 +7,17 @@
 - **Skill**: industry-research-pack
 - **Status**: active
 - **Owner**: pm
-- **Created**: 2026-11-06
+- **Created**: 2026-12-18
 
 ## Description
 
-Guides the production of an industry research pack: a source-priority ladder (official bodies > corporate filings > wire media > research firms; blogs excluded), one-source-one-document packaging with a fixed five-section per-source skeleton, per-bullet source citations, figure-by-figure cross-validation against a named second source, warning marks for single-source figures, and a search-quota-exhaustion fallback. Judgments are rendered AGAINST the user's hypotheses, not in support of them.
+Guides the production of an industry research pack: search-engine evidence acquisition with query/source provenance and quote verification, a source-priority ladder (official bodies > corporate filings > wire media > research firms; blogs excluded), one-source-one-document packaging with a fixed five-section per-source skeleton, per-bullet source citations, figure-by-figure cross-validation against a named second source, warning marks for single-source figures, market-data observations with conflict and coverage records, and a search-quota-exhaustion fallback. Judgments are rendered AGAINST the user's hypotheses, not in support of them.
 
 ## Phase History
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-11-06 | - | production | Initial record derived from SKILL.md frontmatter | pm |
+| 2026-12-18 | - | production | Initial record derived from SKILL.md frontmatter | pm |
 
 ## Acceptance Criteria
 

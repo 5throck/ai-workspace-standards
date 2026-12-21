@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-21-fleet-backport-consult-price-tooling-design",
+  "title": "fleet backport consult price tooling design",
+  "file": "docs/designs/2026-12-21-fleet-backport-consult-price-tooling-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-21",
+  "last_updated": "2026-12-21",
+  "review_notes": "Fleet backport pass: co-consult skills/web-search, co-price ADR amendments, common CI setup-node pin; other candidates adjudicated in doc"
+}

@@ -7,9 +7,9 @@ Curated registry for the co-consult variant-exclusive skills (T-20260924-009). O
 | skill | version | status | owner | last_reviewed | removal-date | notes |
 |-------|---------|--------|-------|---------------|--------------|-------|
 | `change-impact-assessment` | 1.0.0 | active | change-management-partner | 2026-06-13 | — | co-consult only — change-impact mapping for the Change Management Partner |
-| `company-intelligence` | 1.0.1 | active | pm | 2026-12-02 | — | co-consult only — company and corporate-group intelligence gathering |
-| `industry-research-pack` | 1.0.1 | active | pm | 2026-11-06 | — | co-consult only — source-laddered industry research pack: 1-source-1-doc, 5-section skeleton, cross-validation + warning marks, verify-user-hypotheses |
-| `competitive-intelligence` | 1.0.1 | active | strategy-analyst | 2026-10-08 | — | co-consult only — market and competitive analysis |
+| `company-intelligence` | 1.1.1 | active | pm | 2026-12-18 | — | co-consult only — company and corporate-group intelligence gathering with search-engine evidence discipline and citation verification |
+| `industry-research-pack` | 1.1.1 | active | pm | 2026-12-18 | — | co-consult only — source-laddered industry research pack with search-engine evidence acquisition, conflict/coverage records, 1-source-1-doc skeleton, cross-validation + warning marks, verify-user-hypotheses |
+| `competitive-intelligence` | 1.1.1 | active | strategy-analyst | 2026-12-18 | — | co-consult only — evidence-based market and competitive analysis, considered-source ledger, regional sizing and confidence register |
 | `consulting-report-writing` | 1.0.1 | active | communications-lead | 2026-10-08 | — | co-consult only — consulting-style report writing |
 | `executive-presentation` | 1.0.1 | active | communications-lead | 2026-10-08 | — | co-consult only — C-level strategy presentation design |
 | `investment-feasibility-review` | 2.3.0 | active | strategy-analyst | 2026-12-17 | — | co-consult only — project original v2.2.1 (8-step method: scope lock, location-keyed comparables, deal structures, search-verified risk screening, scenario model with breakeven/sensitivity, gated report); carries the project text, not the earlier 1.0.0 condensation; v2.2.2 adds the cached-value provenance reporting clause; v2.3.0 adds reproducibility, simulation and decision-governance checks |

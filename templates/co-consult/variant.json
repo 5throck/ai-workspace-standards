@@ -455,6 +455,10 @@
       {
         "name": "financial-report",
         "path": "scripts/co-consult/financial-report.ts"
+      },
+      {
+        "name": "web-search",
+        "path": "scripts/co-consult/web-search.ts"
       }
     ],
     "external": []

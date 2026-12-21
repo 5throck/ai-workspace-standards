@@ -6638,8 +6638,8 @@
       "name": "company-intelligence",
       "scope": "co-consult",
       "capability": "company-intelligence",
-      "content_hash": "0869db5c9e1f0156",
-      "version": "1.0.1",
+      "content_hash": "312e302c1877fb36",
+      "version": "1.1.1",
       "mirrors": [
         "templates/co-consult/skills/company-intelligence/SKILL.md"
       ]
@@ -6651,8 +6651,8 @@
       "name": "competitive-intelligence",
       "scope": "co-consult",
       "capability": "consulting-competitive-intelligence",
-      "content_hash": "6be7da5f96345207",
-      "version": "1.0.1",
+      "content_hash": "211527561a62d53d",
+      "version": "1.1.1",
       "mirrors": [
         "templates/co-consult/skills/competitive-intelligence/SKILL.md"
       ]
@@ -6747,8 +6747,8 @@
       "name": "industry-research-pack",
       "scope": "co-consult",
       "capability": "industry-research-pack",
-      "content_hash": "a99cf7ffc3bb1f7f",
-      "version": "1.0.1",
+      "content_hash": "2e1ad5d419c3abd4",
+      "version": "1.1.1",
       "mirrors": [
         "templates/co-consult/skills/industry-research-pack/SKILL.md"
       ]
@@ -14821,6 +14821,12 @@
     {
       "type": "cites_skill",
       "from": "doc:co-consult/docs/co-consult.context.md",
+      "to": "skill:co-consult/industry-research-pack",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/co-consult.context.md",
       "to": "skill:co-consult/insight-synthesis",
       "source": "workflow-doc"
     },
@@ -14876,6 +14882,36 @@
       "type": "cites_skill",
       "from": "doc:co-consult/docs/co-consult.context.md",
       "to": "skill:common/k-dart",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/co-consult.context.md",
+      "to": "skill:common/k-ecos",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/co-consult.context.md",
+      "to": "skill:common/k-kosis",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/co-consult.context.md",
+      "to": "skill:common/k-krx",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/co-consult.context.md",
+      "to": "skill:common/k-law",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/co-consult.context.md",
+      "to": "skill:common/k-opendata",
       "source": "workflow-doc"
     },
     {
@@ -25603,6 +25639,36 @@
     {
       "type": "references",
       "from": "skill:co-consult/company-intelligence",
+      "to": "skill:common/k-dart",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/company-intelligence",
+      "to": "skill:common/k-ecos",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/company-intelligence",
+      "to": "skill:common/k-kosis",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/company-intelligence",
+      "to": "skill:common/k-krx",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/company-intelligence",
+      "to": "skill:common/k-opendata",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/company-intelligence",
       "to": "term:감사",
       "source": "terms-ko.json",
       "provenance": {
@@ -25927,6 +25993,12 @@
       }
     },
     {
+      "type": "references",
+      "from": "skill:co-consult/competitive-intelligence",
+      "to": "skill:co-consult/company-intelligence",
+      "source": "prose"
+    },
+    {
       "type": "composes_with",
       "from": "skill:co-consult/competitive-intelligence",
       "to": "skill:co-consult/financial-modeling",
@@ -25937,6 +26009,18 @@
         "field": "relates_to",
         "index": 1
       }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/competitive-intelligence",
+      "to": "skill:co-consult/financial-modeling",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/competitive-intelligence",
+      "to": "skill:co-consult/industry-research-pack",
+      "source": "prose"
     },
     {
       "type": "composes_with",
@@ -25954,6 +26038,48 @@
       "type": "references",
       "from": "skill:co-consult/competitive-intelligence",
       "to": "skill:co-consult/insight-synthesis",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/competitive-intelligence",
+      "to": "skill:common/k-dart",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/competitive-intelligence",
+      "to": "skill:common/k-ecos",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/competitive-intelligence",
+      "to": "skill:common/k-kosis",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/competitive-intelligence",
+      "to": "skill:common/k-krx",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/competitive-intelligence",
+      "to": "skill:common/k-law",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/competitive-intelligence",
+      "to": "skill:common/k-opendata",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/competitive-intelligence",
+      "to": "skill:root/research-analysis",
       "source": "prose"
     },
     {
@@ -26595,10 +26721,34 @@
       "source": "skill_manifest"
     },
     {
+      "type": "composes_with",
+      "from": "skill:co-consult/industry-research-pack",
+      "to": "skill:co-consult/company-intelligence",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/industry-research-pack/SKILL.md",
+        "field": "relates_to",
+        "index": 3
+      }
+    },
+    {
       "type": "references",
       "from": "skill:co-consult/industry-research-pack",
       "to": "skill:co-consult/company-intelligence",
       "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/industry-research-pack",
+      "to": "skill:co-consult/competitive-intelligence",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/industry-research-pack/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
     },
     {
       "type": "references",
@@ -26633,6 +26783,42 @@
         "file": "templates/co-consult/skills/industry-research-pack/SKILL.md",
         "field": "prerequisites"
       }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/industry-research-pack",
+      "to": "skill:common/k-dart",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/industry-research-pack",
+      "to": "skill:common/k-ecos",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/industry-research-pack",
+      "to": "skill:common/k-kosis",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/industry-research-pack",
+      "to": "skill:common/k-krx",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/industry-research-pack",
+      "to": "skill:common/k-law",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/industry-research-pack",
+      "to": "skill:common/k-opendata",
+      "source": "prose"
     },
     {
       "type": "composes_with",

@@ -5764,6 +5764,16 @@
       "review_notes": "Implemented ja/es catalogs (360 keys each), picker/settings wiring, parity and browser-flow verification; see tests/unit/co-workspace-i18n.test.ts"
     },
     {
+      "id": "2026-12-21-fleet-backport-consult-price-tooling-design",
+      "title": "fleet backport consult price tooling design",
+      "file": "docs/designs/2026-12-21-fleet-backport-consult-price-tooling-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-21",
+      "last_updated": "2026-12-21",
+      "review_notes": "Fleet backport pass: co-consult skills/web-search, co-price ADR amendments, common CI setup-node pin; other candidates adjudicated in doc"
+    },
+    {
       "id": "2026-12-21-japanese-wiki-homoglyph-prose-design",
       "title": "japanese wiki homoglyph prose design",
       "file": "docs/designs/2026-12-21-japanese-wiki-homoglyph-prose-design.md",
