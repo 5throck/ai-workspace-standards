@@ -20,6 +20,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   CATALOGS,
+  HTML_LANG_TAGS,
   LOCALES,
   LOCALE_STORAGE_KEY,
   SOURCE_LOCALE,
@@ -32,6 +33,7 @@ import {
   makeT,
   normalizeLocale,
   readLocale,
+  setDocumentLocale,
   translate,
   writeLocale,
 } from "../../services/co-workspace/web/i18n.js";
@@ -58,15 +60,18 @@ afterAll(() => {
 
 // ── Catalog hygiene ─────────────────────────────────────────────────────────
 
-describe("catalogs — en source of truth, full ko parity", () => {
-  test("en and ko expose the exact same key set", () => {
+describe("catalogs — en source of truth, full parity for every shipped locale", () => {
+  test("en, ko, ja and es expose the exact same key set", () => {
     const enKeys = Object.keys(CATALOGS.en).sort();
-    const koKeys = Object.keys(CATALOGS.ko).sort();
-    const missingKo = enKeys.filter((k) => !koKeys.includes(k));
-    const strayKo = koKeys.filter((k) => !enKeys.includes(k));
-    expect(missingKo).toEqual([]);
-    expect(strayKo).toEqual([]);
     expect(enKeys.length).toBeGreaterThan(150);
+    for (const { code } of LOCALES) {
+      if (code === SOURCE_LOCALE) continue;
+      const keys = Object.keys(CATALOGS[code]).sort();
+      const missing = enKeys.filter((k) => !keys.includes(k));
+      const stray = keys.filter((k) => !enKeys.includes(k));
+      expect(missing, `${code} missing keys`).toEqual([]);
+      expect(stray, `${code} stray keys`).toEqual([]);
+    }
   });
 
   test("every key is a flat dot-namespaced key and every value is a non-empty string", () => {
@@ -83,11 +88,26 @@ describe("catalogs — en source of truth, full ko parity", () => {
     }
   });
 
+  test("every translation keeps the exact en placeholder set", () => {
+    const varsOf = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
+    for (const [key, enValue] of Object.entries(CATALOGS.en)) {
+      const expected = varsOf(enValue);
+      for (const { code } of LOCALES) {
+        if (code === SOURCE_LOCALE) continue;
+        expect(varsOf(CATALOGS[code][key]), `${code}:${key}`).toBe(expected);
+      }
+    }
+  });
+
   test("translations actually differ from English outside shared tokens", () => {
     // A few keys are intentionally identical (product name, symbols) — everything else
-    // must be translated: no accidental copy of the English catalog as the Korean one.
-    const shared = Object.keys(CATALOGS.en).filter((k) => CATALOGS.en[k] === CATALOGS.ko[k]);
-    expect(shared.length).toBeLessThan(Object.keys(CATALOGS.en).length * 0.15);
+    // must be translated: no accidental copy of the English catalog into another locale.
+    const enKeys = Object.keys(CATALOGS.en);
+    for (const { code } of LOCALES) {
+      if (code === SOURCE_LOCALE) continue;
+      const shared = enKeys.filter((k) => CATALOGS.en[k] === CATALOGS[code][k]);
+      expect(shared.length, `${code} identical-to-English keys`).toBeLessThan(enKeys.length * 0.15);
+    }
   });
 
   test("catalog values carry no HTML/script injection surface", () => {
@@ -103,14 +123,19 @@ describe("catalogs — en source of truth, full ko parity", () => {
     }
   });
 
-  test("LOCALES list is well-formed; en is marked as the source", () => {
+  test("LOCALES list is well-formed; en is marked as the source; ja and es are shipped", () => {
     expect(LOCALES.map((l) => l.code)).toContain("en");
     expect(LOCALES.map((l) => l.code)).toContain("ko");
+    expect(LOCALES.map((l) => l.code)).toContain("ja");
+    expect(LOCALES.map((l) => l.code)).toContain("es");
     for (const l of LOCALES) {
       expect(l.label.length).toBeGreaterThan(0);
       expect(["ltr", "rtl"]).toContain(l.dir);
+      expect(HTML_LANG_TAGS[l.code], l.code).toBe(l.code);
     }
     expect(SOURCE_LOCALE).toBe("en");
+    expect(LOCALES.find((l) => l.code === "ja")?.label).toBe("日本語");
+    expect(LOCALES.find((l) => l.code === "es")?.label).toBe("Español");
   });
 });
 
@@ -122,6 +147,10 @@ describe("locale resolution and translation", () => {
     expect(normalizeLocale("ko-KR")).toBe("ko");
     expect(normalizeLocale("KO_kr")).toBe("ko");
     expect(normalizeLocale("en-US")).toBe("en");
+    expect(normalizeLocale("ja")).toBe("ja");
+    expect(normalizeLocale("ja-JP")).toBe("ja");
+    expect(normalizeLocale("es-MX")).toBe("es");
+    expect(normalizeLocale("ES_es")).toBe("es");
     expect(normalizeLocale("fr")).toBeNull();
     expect(normalizeLocale(undefined)).toBeNull();
     expect(normalizeLocale("")).toBeNull();
@@ -131,8 +160,30 @@ describe("locale resolution and translation", () => {
     expect(detectLocale(["ko-KR"], "en")).toBe("en"); // stored wins
     expect(detectLocale(["en-US"], "ko")).toBe("ko");
     expect(detectLocale(["fr-FR", "ko-KR", "en-US"], "")).toBe("ko"); // first supported browser lang
+    expect(detectLocale(["ja-JP", "en-US"], "")).toBe("ja");
+    expect(detectLocale(["es-MX"], "")).toBe("es");
     expect(detectLocale(["fr-FR"], "")).toBe("en"); // no supported match → source
     expect(detectLocale("ko-KR", null)).toBe("ko"); // single-string browser input tolerated
+    expect(detectLocale("ja-JP", null)).toBe("ja");
+    expect(detectLocale("es-ES", null)).toBe("es");
+  });
+
+  test("settings helpers: picker lists every shipped locale and sets html lang", () => {
+    const opts: Array<{ value: string; textContent: string }> = [];
+    const select = { textContent: "", value: "", appendChild(o: { value: string; textContent: string }) { opts.push(o); } };
+    const doc = {
+      createElement: () => ({ value: "", textContent: "" }),
+      documentElement: { lang: "", dir: "" },
+    };
+    fillLanguageSelect(select as never, "es-MX", doc as never);
+    expect(opts.map((o) => o.value)).toEqual(["en", "ko", "ja", "es"]);
+    expect(opts.map((o) => o.textContent)).toEqual(["English", "한국어", "日本語", "Español"]);
+    expect(select.value).toBe("es");
+    setDocumentLocale(doc as never, "ja");
+    expect(doc.documentElement.lang).toBe("ja");
+    expect(doc.documentElement.dir).toBe("ltr");
+    setDocumentLocale(doc as never, "es");
+    expect(doc.documentElement.lang).toBe("es");
   });
 
   test("interpolate replaces placeholders; unknown placeholders stay literal", () => {
@@ -145,19 +196,33 @@ describe("locale resolution and translation", () => {
   test("translate falls back: locale → en → key", () => {
     expect(translate("ko", "login.signIn")).toBe("로그인");
     expect(translate("en", "login.signIn")).toBe("Sign in");
+    expect(translate("ja", "login.signIn")).toBe("サインイン");
+    expect(translate("ja-JP", "workspace.send")).toBe("送信");
+    expect(translate("es", "login.signIn")).toBe("Iniciar sesión");
+    expect(translate("es-MX", "workspace.send")).toBe("Enviar");
     // Unknown locale code → normalized to source:
     expect(translate("fr", "login.signIn")).toBe("Sign in");
     // Missing key → the key itself (visible, never blank):
     expect(translate("ko", "no.such.key")).toBe("no.such.key");
+    expect(translate("ja", "no.such.key")).toBe("no.such.key");
+    expect(translate("es", "no.such.key")).toBe("no.such.key");
     expect(translate("ko", "teams.noMatches", { query: "x" })).toContain("x");
+    expect(translate("ja", "teams.noMatches", { query: "x" })).toContain("x");
+    expect(translate("es", "teams.noMatches", { query: "x" })).toContain("x");
   });
 
   test("makeT binds the locale", () => {
     const tKo = makeT("ko-KR");
     const tEn = makeT("en");
+    const tJa = makeT("ja-JP");
+    const tEs = makeT("es-MX");
     expect(tKo("workspace.send")).toBe("전송");
     expect(tEn("workspace.send")).toBe("Send");
+    expect(tJa("workspace.send")).toBe("送信");
+    expect(tEs("workspace.send")).toBe("Enviar");
     expect(tKo("teams.turns", { count: 3 })).toContain("3");
+    expect(tJa("teams.turns", { count: 3 })).toContain("3");
+    expect(tEs("teams.turns", { count: 3 })).toContain("3");
   });
 
   test("storage round-trip: readLocale / writeLocale + normalize on write", () => {
@@ -170,6 +235,12 @@ describe("locale resolution and translation", () => {
     writeLocale(storage, "ko-KR");
     expect(map.get(LOCALE_STORAGE_KEY)).toBe("ko");
     expect(readLocale(storage)).toBe("ko");
+    writeLocale(storage, "ja-JP");
+    expect(map.get(LOCALE_STORAGE_KEY)).toBe("ja");
+    expect(readLocale(storage)).toBe("ja");
+    writeLocale(storage, "es-MX");
+    expect(map.get(LOCALE_STORAGE_KEY)).toBe("es");
+    expect(readLocale(storage)).toBe("es");
     writeLocale(storage, "xx");
     expect(map.get(LOCALE_STORAGE_KEY)).toBe("en"); // unsupported → source
   });
@@ -191,10 +262,11 @@ describe("locale resolution and translation", () => {
   });
 });
 
-// ── Surface coverage: every key the pages reference exists in BOTH catalogs ──
+// ── Surface coverage: every key the pages reference exists in EVERY catalog ──
 
-describe("coverage — every referenced key resolves in en AND ko", () => {
+describe("coverage — every referenced key resolves in en, ko, ja AND es", () => {
   const htmlFiles = ["login.html", "index.html", "admin.html"];
+  const shipped = () => LOCALES.map((l) => l.code);
 
   test("every data-i18n* attribute in the served HTML resolves", () => {
     const attrRe = /data-i18n(?:-placeholder|-title|-aria-label)?="([^"]+)"/g;
@@ -204,8 +276,9 @@ describe("coverage — every referenced key resolves in en AND ko", () => {
       for (const m of html.matchAll(attrRe)) {
         count++;
         const key = m[1]!;
-        expect(CATALOGS.en[key], `${file}:${key} (en)`).toBeTruthy();
-        expect(CATALOGS.ko[key], `${file}:${key} (ko)`).toBeTruthy();
+        for (const code of shipped()) {
+          expect(CATALOGS[code][key], `${file}:${key} (${code})`).toBeTruthy();
+        }
       }
     }
     expect(count).toBeGreaterThan(30);
@@ -230,8 +303,9 @@ describe("coverage — every referenced key resolves in en AND ko", () => {
       for (const m of src.matchAll(/\b(?:tr|t)\(\s*"([a-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)"/g)) {
         count++;
         const key = m[1]!;
-        expect(CATALOGS.en[key], `${file}:${key} (en)`).toBeTruthy();
-        expect(CATALOGS.ko[key], `${file}:${key} (ko)`).toBeTruthy();
+        for (const code of shipped()) {
+          expect(CATALOGS[code][key], `${file}:${key} (${code})`).toBeTruthy();
+        }
       }
     }
     // Also the inline module scripts of the HTML pages (they define `tr`).
@@ -240,8 +314,9 @@ describe("coverage — every referenced key resolves in en AND ko", () => {
       for (const m of html.matchAll(/\b(?:tr|t)\(\s*"([a-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)"/g)) {
         count++;
         const key = m[1]!;
-        expect(CATALOGS.en[key], `${file}:${key} (en)`).toBeTruthy();
-        expect(CATALOGS.ko[key], `${file}:${key} (ko)`).toBeTruthy();
+        for (const code of shipped()) {
+          expect(CATALOGS[code][key], `${file}:${key} (${code})`).toBeTruthy();
+        }
       }
     }
     expect(count).toBeGreaterThan(80);
@@ -274,14 +349,15 @@ describe("coverage — every referenced key resolves in en AND ko", () => {
     expect(wsAcc).toContain("formatDateTime(app.locale()");
   });
 
-  test("admin.js ERROR_TEXT codes map to admin.err.<code> catalog keys in both locales", () => {
+  test("admin.js ERROR_TEXT codes map to admin.err.<code> catalog keys in every locale", () => {
     const src = readFileSync(join(WEB, "admin.js"), "utf8");
     const block = src.slice(src.indexOf("const ERROR_TEXT = {"), src.indexOf("};", src.indexOf("const ERROR_TEXT = {")));
     const codes = [...block.matchAll(/^\s*([a-z_]+):/gm)].map((m) => m[1]!);
     expect(codes.length).toBeGreaterThan(10);
     for (const code of codes) {
-      expect(CATALOGS.en[`admin.err.${code}`], `admin.err.${code} (en)`).toBeTruthy();
-      expect(CATALOGS.ko[`admin.err.${code}`], `admin.err.${code} (ko)`).toBeTruthy();
+      for (const { code: loc } of LOCALES) {
+        expect(CATALOGS[loc][`admin.err.${code}`], `admin.err.${code} (${loc})`).toBeTruthy();
+      }
     }
   });
 
@@ -291,8 +367,9 @@ describe("coverage — every referenced key resolves in en AND ko", () => {
     const keys = [...block.matchAll(/"([a-z][A-Za-z0-9.]*)"/g)].map((m) => m[1]!);
     expect(keys.length).toBe(8);
     for (const key of keys) {
-      expect(CATALOGS.en[key], key).toBeTruthy();
-      expect(CATALOGS.ko[key], key).toBeTruthy();
+      for (const { code } of LOCALES) {
+        expect(CATALOGS[code][key], `${key} (${code})`).toBeTruthy();
+      }
     }
   });
 
@@ -343,6 +420,21 @@ describe("localized UI strings via pure models (ko translations reach the views)
     expect(flat).toContain("정본 전용 소비자");
     expect(lifecycleChipModel({ source: "present", operationalState: "UNAVAILABLE" }, tKo).label).toBe("불가용");
     expect(lifecycleChipModel({ source: "absent", operationalState: null }, tKo).label).toBe("미검증");
+  });
+
+  test("Japanese and Spanish translations reach the switcher, settings and Atlas models", () => {
+    for (const [locale, expected] of [
+      ["ja", { ready: "準備完了", failed: "失敗", chip: "利用不可", empty: "チームはまだありません" }],
+      ["es", { ready: "listo", failed: "fallido", chip: "no disponible", empty: "Aún no hay equipos" }],
+    ] as const) {
+      const t = makeT(locale);
+      expect(switcherStatus({ status: "ready" }, t).label).toBe(expected.ready);
+      expect(switcherStatus({ status: "failed" }, t).label).toBe(expected.failed);
+      expect(switcherDisplayName({ status: "failed" }, t)).toBe(translate(locale, "teams.failedTeam"));
+      expect(lifecycleChipModel({ source: "present", operationalState: "UNAVAILABLE" }, t).label).toBe(expected.chip);
+      const empty = teamsModel({ teams: [], tr: t });
+      expect(empty.emptyState?.text).toContain(expected.empty);
+    }
   });
 });
 
