@@ -126,7 +126,16 @@ function stagingDirs(): string[] {
 }
 
 afterAll(() => {
-  rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+  // Close SQLite stores before deleting temp dirs — Windows CI holds file locks
+  // until the handles are released (EBUSY on rm of the fixture root).
+  for (const store of [state.variables, state.registry, state.turns, state.users, state.audit]) {
+    try {
+      (store as { close?: () => void }).close?.();
+    } catch {
+      /* best effort */
+    }
+  }
+  rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 describe("attachments upload API and ownership", () => {
