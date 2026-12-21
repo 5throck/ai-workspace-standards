@@ -36,6 +36,7 @@ export function mountAccount(app, container) {
   function renderAccountModal() {
     const user = me();
     const setPassword = user?.hasPassword === false;
+    const opener = app.doc.activeElement;
     const wrap = app.showModal({
       title: tr("workspace.accountTitle", { id: user?.loginId ?? "" }),
       bodyHtml: `<h3 style="font-size:.85rem;margin:12px 0 6px;">${esc(setPassword ? tr("workspace.setPassword") : tr("workspace.changePassword"))}</h3>
@@ -64,6 +65,23 @@ ${setPassword ? "" : `<div class="field"><input id="ws-ac-cur" type="password" p
 <div class="ws-err" id="ws-ac-sess-err" role="alert"></div>
 <div class="row"><span class="grow"></span><button id="ws-ac-close" class="ws-btn" type="button">${esc(tr("common.close"))}</button></div>`,
     });
+    wrap.classList.add("ws-account-modal");
+    const dialog = wrap.querySelector(".ws-modal");
+    dialog.querySelectorAll("input[placeholder]").forEach((input) => input.setAttribute("aria-label", input.getAttribute("placeholder")));
+    const observer = new MutationObserver(() => {
+      if (!wrap.isConnected) { observer.disconnect(); if (opener?.isConnected) opener.focus(); }
+    });
+    observer.observe(app.doc.body, { childList: true });
+    wrap.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") { event.preventDefault(); wrap.remove(); return; }
+      if (event.key !== "Tab") return;
+      const nodes = [...dialog.querySelectorAll("button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]")].filter((node) => node.getClientRects().length);
+      if (!nodes.length) { event.preventDefault(); return; }
+      const first = nodes[0], last = nodes[nodes.length - 1];
+      if (event.shiftKey && app.doc.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && app.doc.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+    dialog.querySelector("input, button")?.focus();
     wrap.querySelector("#ws-ac-close").addEventListener("click", () => wrap.remove());
     const listEl = wrap.querySelector("#ws-ac-sessions");
     async function refreshSessions() {

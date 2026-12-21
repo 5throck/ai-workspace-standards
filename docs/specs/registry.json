@@ -5696,12 +5696,77 @@
       "status": "implemented",
       "source": "manual",
       "created": "2026-12-19",
-      "last_updated": "2026-12-19"
+      "last_updated": "2026-12-20"
+    },
+    {
+      "id": "2026-12-20-bun-dependency-refresh-design",
+      "title": "bun dependency refresh design",
+      "file": "docs/designs/2026-12-20-bun-dependency-refresh-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-20",
+      "last_updated": "2026-12-20"
+    },
+    {
+      "id": "2026-12-20-co-workspace-attachments-design",
+      "title": "co workspace attachments design",
+      "file": "docs/designs/2026-12-20-co-workspace-attachments-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-21",
+      "last_updated": "2026-12-21",
+      "review_notes": "Implemented upload API, staging store, broker bind/volume mounts, runtime prompt delivery, composer UI and tests; browser/live Docker verification pending in isolated environment"
+    },
+    {
+      "id": "2026-12-20-co-workspace-login-i18n-design",
+      "title": "co workspace login i18n design",
+      "file": "docs/designs/2026-12-20-co-workspace-login-i18n-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-20",
+      "last_updated": "2026-12-20"
+    },
+    {
+      "id": "2026-12-20-co-workspace-ui-preview-adoption-design",
+      "title": "co workspace ui preview adoption design",
+      "file": "docs/designs/2026-12-20-co-workspace-ui-preview-adoption-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-20",
+      "last_updated": "2026-12-20"
     },
     {
       "id": "2026-12-20-japanese-wiki-homoglyph-design",
       "title": "japanese wiki homoglyph design",
       "file": "docs/designs/2026-12-20-japanese-wiki-homoglyph-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-20",
+      "last_updated": "2026-12-20"
+    },
+    {
+      "id": "2026-12-21-account-settings-modal-design",
+      "title": "account settings modal design",
+      "file": "docs/designs/2026-12-21-account-settings-modal-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-20",
+      "last_updated": "2026-12-20"
+    },
+    {
+      "id": "2026-12-21-co-workspace-ja-es-locales-design",
+      "title": "co workspace ja es locales design",
+      "file": "docs/designs/2026-12-21-co-workspace-ja-es-locales-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-21",
+      "last_updated": "2026-12-21",
+      "review_notes": "Implemented ja/es catalogs (360 keys each), picker/settings wiring, parity and browser-flow verification; see tests/unit/co-workspace-i18n.test.ts"
+    },
+    {
+      "id": "2026-12-21-workspace-artifacts-scrollbar-design",
+      "title": "workspace artifacts scrollbar design",
+      "file": "docs/designs/2026-12-21-workspace-artifacts-scrollbar-design.md",
       "status": "implemented",
       "source": "manual",
       "created": "2026-12-20",

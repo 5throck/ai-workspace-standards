@@ -263,6 +263,37 @@ describe("starter contract: version floor + probe-reason mapping (offline)", () 
     expect(src).toContain("authorization: `Bearer ${this.token}`");
     expect(src).not.toContain("?token=");
   });
+
+  test("createTask opts out of v0.7.2 Turbo mode explicitly (turbo:false) and sends no target_gate", async () => {
+    let sent: Record<string, unknown> | null = null;
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("/api/auth/login")) return Response.json({ token: TOKEN });
+      if (url.endsWith("/api/tasks") && init?.method === "POST") {
+        sent = JSON.parse(String(init.body)) as Record<string, unknown>;
+        return new Response(JSON.stringify({ id: "7", status: "created", coverage_enabled: true }), {
+          status: 201,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      throw new Error(`no route for ${url}`);
+    }) as typeof fetch;
+    try {
+      const task = await client().createTask({
+        name: "n",
+        description: "d",
+        goal: "g",
+        timeoutSeconds: 60,
+        coverageEnabled: true,
+      });
+      expect(task.id).toBe("7");
+      const captured = sent as unknown as Record<string, unknown> | null;
+      expect(captured?.turbo).toBe(false);
+      expect(captured !== null && "target_gate" in captured).toBe(false);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
 });
 
 // ── Skeleton invariants (AC-1 / AC-10 / AC-13 / AC-16 direction B) ─────────────
@@ -302,7 +333,7 @@ describe("starter skeleton invariants", () => {
     const artex = manifest.dependencies?.find((d) => d.id === "artex");
     const pin = artex?.pin;
     if (!pin) throw new Error("seed manifest carries no artex entry/pin");
-    expect(pin).toBe("v0.7.1");
+    expect(pin).toBe("v0.7.2");
     expect(artex?.image).toBe("ghcr.io/baarai/artex");
     const composeDefaults = [...compose.matchAll(/\$\{ARTEX_TAG:-([^}]+)\}/g)].map((m) => m[1]!);
     expect(composeDefaults.length).toBeGreaterThan(0);
@@ -343,7 +374,7 @@ describe("starter skeleton invariants", () => {
     const images = [...compose.matchAll(/image:\s*(\S+)/g)].map((m) => m[1]!);
     const artexImages = images.filter((img) => img.startsWith("ghcr.io/baarai/artex"));
     expect(artexImages).toHaveLength(4);
-    for (const img of artexImages) expect(img).toContain("${ARTEX_TAG:-v0.7.1}");
+    for (const img of artexImages) expect(img).toContain("${ARTEX_TAG:-v0.7.2}");
     // Worker + egress-proxy are declared pull-only under the sandbox-images profile.
     expect(compose).toContain('profiles: ["sandbox-images"]');
     expect((compose.match(/profiles: \["sandbox-images"\]/g) ?? []).length).toBe(2);

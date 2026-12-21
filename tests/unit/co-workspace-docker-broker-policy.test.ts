@@ -830,3 +830,44 @@ describe("HostConfig.Ulimits: core=0 only (design 2026-12-19 §6)", () => {
     }
   });
 });
+
+describe("chat attachments mount policy (design 2026-12-20)", () => {
+  test("bind mode accepts one read-only attachments bind and rejects other shapes", () => {
+    const ok = run((b) => {
+      b.HostConfig.Binds.push(`${DATA}/attachments/turn-Abc123:/work/attachments:ro`);
+    });
+    if (!ok.ok) throw new Error(ok.reason);
+    expect(ok.facts.binds).toContain(`${DATA}/attachments/turn-Abc123:/work/attachments:ro`);
+
+    expectReject(run((b) => { b.HostConfig.Binds.push(`${DATA}/attachments/turn-Abc123:/work/attachments:rw`); }), "exactly 2 entries");
+    expectReject(run((b) => { b.HostConfig.Binds.push(`${DATA}/attachments/turn-Abc123:/work/project:ro`); }), "exactly 2 entries");
+    expectReject(run((b) => { b.HostConfig.Binds.push(`/etc/attachments/turn-Abc123:/work/attachments:ro`); }), "exactly 2 entries");
+    expectReject(run((b) => {
+      b.HostConfig.Binds.push(`${DATA}/attachments/turn-Abc123:/work/attachments:ro`);
+      b.HostConfig.Binds.push(`${DATA}/attachments/turn-Abc123:/work/attachments:ro`);
+    }), "duplicate bind target");
+  });
+
+  test("volume mode accepts one read-only attachments volume subpath and rejects bad shapes", () => {
+    const ACFG: PolicyConfig = { ...loadPolicyConfig({}), dataVolume: VOL, attachmentsVolume: "cow-att-vol" };
+    const vrunAtt = (extra: Record<string, unknown>, cfg: PolicyConfig = ACFG) => {
+      const b = volumeFixtureBody();
+      b.HostConfig.Mounts.push(extra);
+      return validateCreate(JSON.stringify(b), cfg, VNAME);
+    };
+    const ok = vrunAtt({
+      Type: "volume", Source: "cow-att-vol", Target: "/work/attachments", ReadOnly: true,
+      VolumeOptions: { Subpath: "turn-Abc123" },
+    });
+    if (!ok.ok) throw new Error(ok.reason);
+    expect(ok.canonical.HostConfig.Mounts).toHaveLength(3);
+    expect(ok.canonical.HostConfig.Mounts[2]).toMatchObject({
+      Type: "volume", Source: "cow-att-vol", Target: "/work/attachments", ReadOnly: true,
+      VolumeOptions: { Subpath: "turn-Abc123" },
+    });
+    expectReject(vrunAtt({ Type: "volume", Source: "other", Target: "/work/attachments", ReadOnly: true, VolumeOptions: { Subpath: "turn-Abc123" } }), "exactly 2 entries");
+    expectReject(vrunAtt({ Type: "volume", Source: "cow-att-vol", Target: "/work/attachments", ReadOnly: false, VolumeOptions: { Subpath: "turn-Abc123" } }), "exactly 2 entries");
+    expectReject(vrunAtt({ Type: "volume", Source: "cow-att-vol", Target: "/work/attachments", ReadOnly: true, VolumeOptions: { Subpath: "../../etc" } }), "exactly 2 entries");
+    expectReject(vrunAtt({ Type: "volume", Source: "cow-att-vol", Target: "/work/attachments", ReadOnly: true, VolumeOptions: { Subpath: "turn-Abc123" } }, VCFG), "exactly 2 entries");
+  });
+});

@@ -30,6 +30,9 @@ export interface PolicyConfig {
    * (the daemon enforces subpath containment). Exactly one of dataDirHost/dataVolume storage
    * validations is active per boot. */
   dataVolume?: string;
+  /** Named Docker volume holding chat attachment staging dirs (volume mode; design
+   * 2026-12-20-co-workspace-attachments-design). Unset = attachments cannot mount in volume mode. */
+  attachmentsVolume?: string;
   instanceId: string;
   hermesBin: string;
   memoryCapBytes: number;
@@ -58,7 +61,7 @@ export const SUBPATH_RE =
 export const SUBPATH_BASE_RE =
   /^storage\/((?!\.{1,2}$)[A-Za-z0-9@._+-]{1,128})\/((?!\.{1,2}$)[A-Za-z0-9@._+-]{1,128})$/;
 
-export const BROKER_POLICY_VERSION = 2;
+export const BROKER_POLICY_VERSION = 3;
 export const MAX_CREATE_BODY_BYTES = 128 * 1024;
 /** Broker Env total cap (UTF-16 code units of the full `NAME=value` entries) — design
  * 2026-12-19 §3 item 11. Owned here and imported by the gateway budget code. */
@@ -126,11 +129,16 @@ export function loadPolicyConfig(env: Record<string, string | undefined>): Polic
   if (dataVolume && !VOLUME_NAME_RE.test(dataVolume)) {
     throw new Error(`invalid CO_WORKSPACE_DATA_VOLUME: ${dataVolume}`);
   }
+  const attachmentsVolume = env.CO_WORKSPACE_ATTACHMENTS_VOLUME || undefined;
+  if (attachmentsVolume && !VOLUME_NAME_RE.test(attachmentsVolume)) {
+    throw new Error(`invalid CO_WORKSPACE_ATTACHMENTS_VOLUME: ${attachmentsVolume}`);
+  }
   return {
     runtimeImage: env.CO_WORKSPACE_RUNTIME_IMAGE ?? "co-workspace-runtime:latest",
     dataDirHost: dataDirHost ? stripTrailingSlash(dataDirHost) : undefined,
     workspaceDirHost: workspaceDirHost ? stripTrailingSlash(workspaceDirHost) : undefined,
     dataVolume,
+    attachmentsVolume,
     instanceId: env.CO_WORKSPACE_INSTANCE_ID || "default",
     hermesBin: env.HERMES_BIN || "hermes",
     memoryCapBytes,
@@ -667,7 +675,7 @@ function validateBindShape(
   homeLeaf: "hermes-home" | "claude-home" | "codex-home",
   workspaceDirHost?: string,
 ): { binds: string[]; sources: string[]; principal: string; project: string } {
-  if (!Array.isArray(v) || v.length < 2 || v.length > 3) rej("HostConfig.Binds must have exactly 2 entries");
+  if (!Array.isArray(v) || v.length < 2 || v.length > 4) rej("HostConfig.Binds must have exactly 2 entries");
   const data = escapeRe(stripTrailingSlash(dataDirHost));
   const re = new RegExp(`^(${data}/storage/([^/:]+)/([^/:]+)/(project|${homeLeaf})):/work/(project|${homeLeaf})(?::(rw))?$`);
   // Addendum 17 attach mode: the hub ticket-queue bind — an exact writable leaf under
@@ -678,12 +686,17 @@ function validateBindShape(
   const attachRe = workspaceDirHost
     ? new RegExp(`^(${escapeRe(stripTrailingSlash(workspaceDirHost))}/Projects/(co-[A-Za-z0-9._-]{1,64})/tickets):/work/ticket-queue:rw$`)
     : null;
+  // Chat attachments (design 2026-12-20): one read-only bind of the server-generated
+  // per-turn staging dir under <DATA_HOST>/attachments/turn-* at /work/attachments.
+  const attachmentsRe = new RegExp(`^(${data}/attachments/(turn-[A-Za-z0-9-]{1,80})):/work/attachments:ro$`);
   const arr = v as unknown[];
-  if (arr.length === 3) {
-    const third = arr[2];
-    if (!(typeof third === "string" && attachRe?.test(third))) {
-      rej("HostConfig.Binds must have exactly 2 entries");
-    }
+  // Backwards-compatible rejection for an extra bind that is neither the optional
+  // ticket-queue nor the optional attachments bind.
+  if (arr.length > 2) {
+    const hasOptional = arr.some((b) =>
+      typeof b === "string" && ((attachRe?.test(b) ?? false) || attachmentsRe.test(b)),
+    );
+    if (!hasOptional) rej("HostConfig.Binds must have exactly 2 entries");
   }
   const binds: string[] = [];
   const sources: string[] = [];
@@ -693,12 +706,20 @@ function validateBindShape(
   for (const raw of arr) {
     if (typeof raw !== "string") rej("bind must be a string");
     const s = raw as string;
-    if (arr.length === 3 && s === arr[2]) {
-      // The validated attach ticket-queue bind (tail position, writable, exact leaf).
-      if (seen.has("ticket-queue")) rej("duplicate bind target");
-      seen.add("ticket-queue");
+    if (attachRe && attachRe.test(s)) {
+      // The validated attach ticket-queue bind (writable, exact leaf).
+      if (seen.has("/work/ticket-queue")) rej("duplicate bind target");
+      seen.add("/work/ticket-queue");
       binds.push(s);
       sources.push(s.slice(0, s.indexOf(":/work/")));
+      continue;
+    }
+    const am = s.match(attachmentsRe);
+    if (am) {
+      if (seen.has("/work/attachments")) rej("duplicate bind target");
+      seen.add("/work/attachments");
+      binds.push(s);
+      sources.push(am[1]);
       continue;
     }
     const m = s.match(re);
@@ -708,8 +729,6 @@ function validateBindShape(
     if (suffix !== target) rej("bind source/target mismatch");
     if (seen.has(target)) rej("duplicate bind target");
     seen.add(target);
-    // Order-independent: the attach ticket-queue bind (skipped above via `continue`) may
-    // legally precede the standard pair in the Binds array.
     if (principal === "") {
       principal = p;
       project = nm;
@@ -743,21 +762,62 @@ const MOUNT_KEYS = new Set(["Type", "Source", "Target", "ReadOnly", "VolumeOptio
  */
 export function validateMounts(
   v: unknown,
-  cfg: Pick<PolicyConfig, "dataVolume">,
+  cfg: Pick<PolicyConfig, "dataVolume" | "attachmentsVolume">,
   homeLeaf: "hermes-home" | "claude-home" | "codex-home",
 ): { mounts: Obj[]; principal: string; project: string } {
   const dv = cfg.dataVolume as string;
-  if (!Array.isArray(v) || v.length !== 2) rej("HostConfig.Mounts must have exactly 2 entries");
+  if (!Array.isArray(v) || v.length < 2 || v.length > 3) rej("HostConfig.Mounts must have exactly 2 entries");
+  if ((v as unknown[]).length === 3) {
+    const hasAttachments = (v as unknown[]).some((e) =>
+      isObj(e) &&
+      e.Type === "volume" &&
+      e.Target === "/work/attachments" &&
+      Boolean(cfg.attachmentsVolume) &&
+      e.Source === cfg.attachmentsVolume &&
+      e.ReadOnly === true &&
+      isObj(e.VolumeOptions) &&
+      typeof (e.VolumeOptions as Obj).Subpath === "string" &&
+      /^turn-[A-Za-z0-9-]{1,80}$/.test((e.VolumeOptions as Obj).Subpath as string),
+    );
+    if (!hasAttachments) rej("HostConfig.Mounts must have exactly 2 entries");
+  }
   const seen = new Set<string>();
   let principal = "";
   let project = "";
+  let attachmentsMounts = 0;
   const mounts: Obj[] = [];
   for (const e of v as unknown[]) {
     if (!isObj(e)) rej("mount entry must be an object");
     checkKeys(e as Obj, MOUNT_KEYS, "HostConfig.Mounts[]");
     const m = e as Obj;
     if (m.Type !== "volume") rej("mount Type must be volume");
-    if (m.Source !== dv) rej("mount Source not allowed");
+    if (m.Source !== dv) {
+      // Optional chat-attachments mount (design 2026-12-20): named attachments volume,
+      // read-only, fixed target, server-generated turn-* subpath.
+      if (
+        cfg.attachmentsVolume &&
+        m.Source === cfg.attachmentsVolume &&
+        m.Target === "/work/attachments" &&
+        m.ReadOnly === true &&
+        isObj(m.VolumeOptions) &&
+        Object.keys(m.VolumeOptions as Obj).length === 1 &&
+        typeof (m.VolumeOptions as Obj).Subpath === "string" &&
+        /^turn-[A-Za-z0-9-]{1,80}$/.test((m.VolumeOptions as Obj).Subpath as string)
+      ) {
+        if (seen.has("/work/attachments")) rej("duplicate mount target");
+        seen.add("/work/attachments");
+        attachmentsMounts++;
+        mounts.push({
+          Type: "volume",
+          Source: cfg.attachmentsVolume,
+          Target: "/work/attachments",
+          ReadOnly: true,
+          VolumeOptions: { Subpath: (m.VolumeOptions as Obj).Subpath },
+        });
+        continue;
+      }
+      rej("mount Source not allowed");
+    }
     if (m.Target !== MOUNT_PROJECT && m.Target !== `/work/${homeLeaf}`) rej("mount Target not allowed");
     if (seen.has(m.Target as string)) rej("duplicate mount target");
     if (has(m, "ReadOnly") && m.ReadOnly !== false) rej("mount ReadOnly must be false");
@@ -783,11 +843,13 @@ export function validateMounts(
     seen.add(m.Target as string);
     mounts.push({ Type: "volume", Source: dv, Target: m.Target, VolumeOptions: { Subpath: s } });
   }
-  // Exactly 2 entries with distinct validated targets => both present exactly once. Canonical
-  // order is project first regardless of client order (same invariant as the bind rebuild).
-  mounts.sort((a, b) => (a.Target === MOUNT_PROJECT ? -1 : 1));
+  if (mounts.length === 3 && attachmentsMounts !== 1) rej("HostConfig.Mounts must have exactly 2 entries");
+  if (!seen.has(MOUNT_PROJECT) || !seen.has(`/work/${homeLeaf}`)) rej("HostConfig.Mounts must have exactly 2 entries");
+  // Exactly the standard project+home pair (plus at most one validated attachments mount).
+  mounts.sort((a, b) => (a.Target === MOUNT_PROJECT ? -1 : b.Target === MOUNT_PROJECT ? 1 : a.Target === "/work/attachments" ? 1 : -1));
   return { mounts, principal, project };
 }
+
 // On-disk bind containment (symlink walk)
 // ---------------------------------------------------------------------------------------------
 

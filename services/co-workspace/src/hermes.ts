@@ -95,6 +95,13 @@ export interface HermesSpawnOptions {
      * (source:target:rw). The broker policy validates the attach shape against
      * CO_WORKSPACE_WORKSPACE_DIR_HOST; unset there, the bind is rejected (fail closed). */
     extraBinds?: string[];
+    /** Chat attachments (design 2026-12-20-co-workspace-attachments-design): bind-mode host
+     * path of the per-turn staging dir, mounted read-only at /work/attachments. */
+    attachmentsHostDir?: string;
+    /** Volume-mode attachments: named volume + per-turn subpath (turn-*), mounted read-only
+     * at /work/attachments via --mount type=volume,...,volume-subpath=...,readonly. */
+    attachmentsVolume?: string;
+    attachmentsSubpath?: string;
   };
   /** Shared Nous credential store (HERMES_SHARED_AUTH_DIR) — one token store across the
    * operator + all tenants, refreshed in place (ADR-0092 Addendum 4). */
@@ -255,6 +262,12 @@ export function turnSpawnArgv(o: {
         ]),
     // Addendum 17 attach mode: the hub ticket-queue bind (scratch IS the project mount above).
     ...(c.extraBinds ?? []).flatMap((b) => ["-v", b]),
+    // Chat attachments: one read-only per-turn mount visible to the runtime.
+    ...(c.attachmentsVolume && c.attachmentsSubpath
+      ? ["--mount", `type=volume,src=${c.attachmentsVolume},dst=/work/attachments,volume-subpath=${c.attachmentsSubpath},readonly`]
+      : c.attachmentsHostDir
+        ? ["-v", `${c.attachmentsHostDir}:/work/attachments:ro`]
+        : []),
     ...o.envPairs.flatMap((e) => ["-e", e]),
     ...(o.providerKeyEnv ? ["-e", o.providerKeyEnv.name] : []),
     ...(o.storeEnv

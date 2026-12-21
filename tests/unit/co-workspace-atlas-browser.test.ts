@@ -301,6 +301,46 @@ describe("fix round 1 — Atlas + switcher in a real browser (deterministic, sel
       expect(await page.evaluate(() => document.documentElement.lang)).toBe("en"); // persisted
       expect(await page.inputValue("#langSel")).toBe("en");
 
+      // Japanese from settings to full screens: picker options include ja/es, live switch,
+      // every static + dynamic chrome string, and persistence across reload.
+      expect(await page.$$eval("#langSel option", (els) => els.map((e) => (e as HTMLOptionElement).value))).toEqual(["en", "ko", "ja", "es"]);
+      await page.selectOption("#langSel", "ja");
+      await page.waitForFunction(() => document.getElementById("send")?.textContent === "送信", null, { timeout: 3000 });
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("ja");
+      expect(await page.getAttribute("#message", "placeholder")).toBe("チームに聞く…");
+      expect(await page.textContent("body")).toContain("\uFF0B 新しいチーム");
+      expect(await page.textContent("body")).toContain("セッション");
+      await page.reload();
+      await page.waitForLoadState("networkidle");
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("ja");
+      expect(await page.inputValue("#langSel")).toBe("ja");
+      await page.goto(`${baseUrl}/login`);
+      await page.waitForSelector("#langSel option", { state: "attached" });
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("ja");
+      expect(await page.textContent("h1")).toContain("サインイン");
+      expect(await page.textContent("label")).toContain("ログイン ID");
+      expect(await page.inputValue("#langSel")).toBe("ja");
+
+      // Spanish from settings to full screens (login + workspace) and persistence.
+      await page.goto(`${baseUrl}/`);
+      await page.waitForLoadState("networkidle");
+      await page.selectOption("#langSel", "es");
+      await page.waitForFunction(() => document.getElementById("send")?.textContent === "Enviar", null, { timeout: 3000 });
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("es");
+      expect(await page.getAttribute("#message", "placeholder")).toBe("Pregunta al equipo…");
+      expect(await page.textContent("body")).toContain("\uFF0B Nuevo equipo");
+      expect(await page.textContent("body")).toContain("SESIONES");
+      await page.reload();
+      await page.waitForLoadState("networkidle");
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("es");
+      expect(await page.inputValue("#langSel")).toBe("es");
+      await page.goto(`${baseUrl}/login`);
+      await page.waitForSelector("#langSel option", { state: "attached" });
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe("es");
+      expect(await page.textContent("h1")).toContain("iniciar sesión");
+      expect(await page.textContent("label")).toContain("ID de inicio de sesión");
+      expect(await page.inputValue("#langSel")).toBe("es");
+
       // Atlas (admin) in Korean when the stored preference is ko.
       const adminCookie = await cookieFor("root-c", "admin-password-1");
       const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "ko-KR" });
@@ -388,6 +428,26 @@ describe("fix round 1 — Atlas + switcher in a real browser (deterministic, sel
       const sidebarText = await page.textContent(".ws-sidebar");
       expect(sidebarText).toContain("Architecture Team");
       expect(sidebarText).toContain("Shared Architecture");
+      // The modular shell uses the same authorized switcher as the legacy UI.
+      await page.locator(".ws-topbar button").first().click();
+      await page.waitForSelector(".tsw-overlay.open [role=option]");
+      expect(await page.locator(".tsw-overlay").innerText()).toContain("Architecture Team");
+      await page.keyboard.press("Escape");
+      expect(await page.locator(".tsw-overlay").isVisible()).toBe(false);
+      await page.locator(".ws-appearance summary").click();
+      await page.locator('[data-setting="font"]').selectOption("readable");
+      await page.locator('[data-setting="size"]').selectOption("140");
+      expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe("140%");
+      await page.reload();
+      await page.waitForSelector(".ws-appearance");
+      expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe("140%");
+      await page.locator(".ws-appearance summary").click();
+      await page.locator(".ws-appearance button").click();
+      expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe("100%");
+      await page.waitForSelector(".ws-sidebar .ws-row");
+      await page.keyboard.press("Control+k");
+      expect(await page.locator(".tsw-overlay").isVisible()).toBe(true);
+      await page.keyboard.press("Escape");
       // No Atlas/console entry in the user shell.
       expect(await page.locator('a[href^="/admin"], a[href*="atlas"]').count()).toBe(0);
 
@@ -512,6 +572,10 @@ describe("fix round 1 — Atlas + switcher in a real browser (deterministic, sel
       expect(await page.textContent("#ws-ac-voice-toggle")).toContain("disabled");
       // Email change fields present; verification-key row hidden before requesting.
       expect(await page.locator("#ws-ac-email").count()).toBe(1);
+      expect(await page.locator("#ws-ac-email").getAttribute("aria-label")).toBeTruthy();
+      await page.locator("#ws-ac-close").focus();
+      await page.keyboard.press("Tab");
+      expect(await page.locator(".ws-account-modal .ws-modal").evaluate((el) => el.contains(document.activeElement))).toBe(true);
       expect(await page.locator("#ws-ac-verify-row.ws-hidden").count()).toBe(1);
       await page.click("#ws-ac-voice-toggle");
       expect(await page.textContent("#ws-ac-voice-toggle")).toContain("enabled");

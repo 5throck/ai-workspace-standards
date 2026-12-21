@@ -85,6 +85,10 @@ export interface GatewayConfig {
    * unset = bind mode (host paths, unchanged). Validated against Docker's volume-name charset;
    * invalid value fails closed at boot. */
   dataVolume?: string;
+  /** Design 2026-12-20 chat attachments: named Docker volume for attachment staging dirs in
+   * volume mode (env CO_WORKSPACE_ATTACHMENTS_VOLUME). In bind mode attachments are host
+   * binds under dataDir/dataDirHost; in process mode they are plain local files. */
+  attachmentsVolume?: string;
   /** P1: catalog beta variants too (`CO_WORKSPACE_VARIANTS_INCLUDE_BETA=true`). */
   includeBeta: boolean;
   /** Web UI requires a signed-in session (`CO_WORKSPACE_LOGIN_REQUIRED=true`); API stays
@@ -392,6 +396,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     instanceId: env.CO_WORKSPACE_INSTANCE_ID || "default",
     dataDirHost: env.CO_WORKSPACE_DATA_DIR_HOST || undefined,
     dataVolume: parseDataVolume(env.CO_WORKSPACE_DATA_VOLUME),
+    attachmentsVolume: parseAttachmentsVolume(env.CO_WORKSPACE_ATTACHMENTS_VOLUME),
     includeBeta: env.CO_WORKSPACE_VARIANTS_INCLUDE_BETA === "true" || env.CO_WORKSPACE_VARIANTS_INCLUDE_BETA === "1",
     loginRequired: env.CO_WORKSPACE_LOGIN_REQUIRED === "true",
     atlasEnabled: env.CO_WORKSPACE_ATLAS_ENABLED === "true" || env.CO_WORKSPACE_ATLAS_ENABLED === "1",
@@ -454,6 +459,13 @@ function parseDataVolume(raw: string | undefined): string | undefined {
   const v = (raw ?? "").trim();
   if (!v) return undefined;
   if (!DATA_VOLUME_RE.test(v)) throw new Error(`invalid CO_WORKSPACE_DATA_VOLUME: ${v}`);
+  return v;
+}
+
+function parseAttachmentsVolume(raw: string | undefined): string | undefined {
+  const v = (raw ?? "").trim();
+  if (!v) return undefined;
+  if (!DATA_VOLUME_RE.test(v)) throw new Error(`invalid CO_WORKSPACE_ATTACHMENTS_VOLUME: ${v}`);
   return v;
 }
 

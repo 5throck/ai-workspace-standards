@@ -33,6 +33,7 @@ export function nativeChatResponse(
   redaction?: RedactionSet,
   callerKind: CallerKind = "none",
   streamGuard?: () => boolean,
+  attachmentTurn?: { turnId: string; attachmentIds: string[] },
 ): Response {
   // Stage 2 run-scoped handle: issued at dispatch, bound to tenant + submitting principal.
   const run = beginRun(state, rec.tenantId, actingPrincipal ?? "anonymous");
@@ -98,6 +99,7 @@ export function nativeChatResponse(
         redaction,
         callerKind,
         run.runId,
+        attachmentTurn,
       );
       sink.enqueue(
         sseData({

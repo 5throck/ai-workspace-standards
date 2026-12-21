@@ -9,10 +9,11 @@
  * panel or app code is needed to verify the sidecar is reachable, is ARTEX, and
  * answers its authenticated surface.
  *
- * Version note: the pinned v0.7.1 image does not report a version at runtime
- * (`GET /api/health` answers `{"ok":true}` only), so the probe passes with the
- * warning `version_unverified` and no `version` field. The version check for
- * that image is the ARTEX_TAG pin / image label, not this probe.
+ * Version note: the unauthenticated `GET /api/health` on the pinned v0.7.2 image
+ * answers `{"ok":true}` only (unchanged from v0.7.1; a runtime version is included
+ * only on the authenticated response, which this probe does not call), so the probe
+ * passes with the warning `version_unverified` and no `version` field. The version
+ * check for that image is the ARTEX_TAG pin / image label, not this probe.
  */
 import { ArtexClient } from "./services/artex-client";
 
@@ -24,7 +25,7 @@ function fail(message: string): never {
 const baseUrl = process.env.ARTEX_BASE_URL || "http://127.0.0.1:8787";
 const minVersion = process.env.ARTEX_MIN_VERSION || "0.7.1";
 // Runtime credential, deliberately NOT a .env.sample row (that name is the retired
-// upstream panel variable; v0.7.1 panels ignore it). The probe reads it from the
+// upstream panel variable; the pinned panel ignores it). The probe reads it from the
 // environment at invocation time — README "Client env contract".
 const password = process.env.ARTEX_ADMIN_PASSWORD;
 if (!password) fail("ARTEX_ADMIN_PASSWORD is not set — export the /setup credential and re-run.");

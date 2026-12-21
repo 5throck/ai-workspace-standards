@@ -9,18 +9,55 @@
      is always reachable at /legacy. This user bundle carries NO Atlas or console entry. -->
 <link rel="stylesheet" href="/ws/tokens.css">
 <style>
+  /* The approved preview's warm paper and green palette, scoped to this shell. */
+  :root { --bg:#17191e; --bg2:#1b1e24; --panel:#202329; --input-bg:#17191e; --border:#353d4a; --border2:#6c87b5; --fg:#f0f1f4; --muted:#b0b7c5; --faint:#b0b7c5; --accent:#accbff; --ok:#accbff; --accent-contrast:#10223f; --font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; --fs-md:0.94rem; --sidebar-w:245px; --artifacts-w:305px; }
+  [data-theme="light"] { --bg:#f9f8f3; --bg2:#f1f0e8; --panel:#fff; --input-bg:#fff; --border:#deded4; --border2:#c8d2c8; --fg:#232723; --muted:#5f675f; --faint:#5f675f; --accent:#24533c; --ok:#24533c; --accent-contrast:#fff; }
   /* Shell layout on the token sheet — feature modules render into the three regions. */
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: var(--fs-md); height: 100vh; display: flex; overflow: hidden; }
-  .brand { font-weight: 700; font-size: var(--fs-lg); padding: 2px 4px 8px; }
+  #ws-root { grid-template-columns: var(--sidebar-w) minmax(0,1fr) var(--artifacts-w); grid-template-rows: auto minmax(0,1fr); grid-template-areas:"top top top" "teams main files"; }
+  #ws-root:has(.ws-sidebar.ws-collapsed) { grid-template-columns: 0 minmax(0,1fr) var(--artifacts-w); }
+  #ws-root:has(.ws-artifacts.ws-collapsed) { grid-template-columns: var(--sidebar-w) minmax(0,1fr) 0; }
+  #ws-root:has(.ws-sidebar.ws-collapsed):has(.ws-artifacts.ws-collapsed) { grid-template-columns: 0 minmax(0,1fr) 0; }
+  .ws-topbar { grid-area:top; display:flex; align-items:center; gap:10px; padding:15px 24px; border-bottom:1px solid var(--border); background:var(--panel); }
+  .ws-resize { position:absolute; top:0; bottom:0; width:10px; z-index:3; cursor:col-resize; touch-action:none; }
+  .ws-resize:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .ws-sidebar .ws-resize { right:0; } .ws-artifacts .ws-resize { left:0; }
+  .ws-sidebar { grid-area:teams; }
+  .ws-main { grid-area:main; }
+  .ws-artifacts { grid-area:files; }
+  .ws-topbar .brand { flex:1; min-width:0; }
+  .ws-appearance { position:relative; }
+  .ws-appearance summary { cursor:pointer; padding:7px 10px; border:1px solid var(--border2); border-radius:8px; }
+  .ws-appearance-panel { position:absolute; right:0; top:100%; z-index:110; display:grid; gap:10px; min-width:210px; padding:12px; background:var(--panel); border:1px solid var(--border2); border-radius:8px; box-shadow:0 8px 24px #0004; }
+  .ws-appearance-panel label { display:grid; gap:4px; }
+  .ws-appearance-panel select { max-width:100%; color:var(--fg); background:var(--input-bg); border:1px solid var(--border2); border-radius:6px; padding:6px; font:inherit; }
+  .tsw-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:flex-start; justify-content:center; padding-top:12vh; z-index:120; }
+  .tsw-overlay.open { display:flex; }
+  .tsw-box { background:var(--panel); border:1px solid var(--border2); border-radius:12px; width:min(520px,92vw); max-height:70vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,.4); }
+  .tsw-header { display:flex; }
+  .tsw-input { flex:1; min-width:0; background:transparent; color:var(--fg); border:0; border-bottom:1px solid var(--border); padding:12px 14px; font:inherit; }
+  .tsw-order { background:var(--panel); color:var(--fg); border:1px solid var(--border2); font:inherit; }
+  .tsw-list { list-style:none; margin:0; padding:6px; overflow-y:auto; }
+  .tsw-row { display:flex; width:100%; align-items:center; gap:10px; background:transparent; color:var(--fg); border:0; border-radius:8px; padding:8px 10px; font:inherit; cursor:pointer; text-align:left; }
+  .tsw-row:hover, .tsw-row.active { background:color-mix(in srgb,var(--accent) 14%,transparent); }
+  .tsw-row:focus-visible { outline:2px solid var(--accent); }
+  .tsw-avatar { display:inline-flex; width:24px; height:24px; border-radius:50%; background:var(--accent); color:var(--accent-contrast); align-items:center; justify-content:center; font-size:.62rem; flex-shrink:0; }
+  .tsw-name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tsw-meta, .tsw-hint, .tsw-empty { color:var(--muted); font-size:.75rem; padding:6px; }
+  .tsw-chip { border:1px solid currentColor; border-radius:5px; padding:0 5px; font-size:.7rem; }
+  .tsw-chip[data-kind="ok"] { color:var(--ok); }
+  .tsw-chip[data-kind="warn"] { color:var(--warn); }
+  .tsw-chip[data-kind="danger"] { color:var(--danger); }
+  .brand { font-weight: 700; font-size: 1.45rem; letter-spacing:-.05em; }
   .brand .accent { color: var(--accent); }
-  .ws-sidebar { position: relative; width: var(--sidebar-w); min-width: 200px; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: var(--sp-3); gap: var(--sp-2); overflow: hidden; }
+  .ws-sidebar { position: relative; width: auto; min-width: 0; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 23px 15px; gap: var(--sp-2); overflow: hidden; }
   .ws-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .ws-artifacts { position: relative; width: 360px; min-width: 260px; border-left: 1px solid var(--border); background: var(--bg2); display: flex; flex-direction: column; }
+  .ws-artifacts { position: relative; width: auto; min-width: 0; border-left: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; }
   .ws-collapsed { display: none !important; }
   .ws-region { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; }
   .ws-scroll { flex: 1; overflow-y: auto; }
-  .ws-header { display: flex; align-items: center; gap: var(--sp-2); padding: 10px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .ws-header { display: flex; align-items: center; gap: var(--sp-2); padding: 26px clamp(18px,4vw,55px) 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
   .ws-header .grow { flex: 1; min-width: 0; }
   .ws-header .pname { color: var(--muted); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ws-header .pname b { color: var(--fg); }
@@ -36,7 +73,13 @@
   .ws-composer textarea { width: 100%; background: transparent; color: var(--fg); border: 0; font: inherit; min-height: 44px; resize: none; outline: none; }
   .ws-composer-tools { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
   .ws-composer-tools .grow { flex: 1; }
-  .ws-send { background: #1f6feb; color: #fff; border: 0; border-radius: 10px; padding: 7px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  .ws-attachments { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .ws-attach-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border2); border-radius: 999px; padding: 2px 8px; font-size: var(--fs-xs); max-width: 100%; }
+  .ws-attach-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+  .ws-attach-remove { border: 0; background: transparent; color: var(--fg); cursor: pointer; font: inherit; padding: 0 2px; }
+  .ws-attach-state.err { color: var(--danger); }
+  .ws-attach { cursor: pointer; }
+  .ws-send { background: var(--accent); color: var(--accent-contrast); border: 0; border-radius: 10px; padding: 7px 16px; font: inherit; font-weight: 600; cursor: pointer; }
   .ws-send:disabled { opacity: 0.45; cursor: default; }
   .ws-stop { background: #8b1f1f; color: #fff; border: 0; border-radius: 10px; padding: 7px 14px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
   .ws-empty { margin: auto; text-align: center; color: var(--muted); padding: 24px; }
@@ -44,12 +87,15 @@
   .ws-chiprow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
   .ws-chip { background: var(--panel); color: var(--fg); border: 1px solid var(--border2); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
   .ws-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .ws-row { padding: 7px 9px; border-radius: var(--radius-md); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; background: transparent; color: var(--fg); border: 0; font: inherit; text-align: left; width: 100%; }
+  .ws-row { min-width: 0; flex: 1 1 auto; padding: 7px 9px; border-radius: var(--radius-md); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; background: transparent; color: var(--fg); border: 0; font: inherit; text-align: left; width: 100%; }
   .ws-row:hover, .ws-row.active { background: var(--bg); outline: 1px solid var(--accent); }
   .ws-row:focus-visible, .ws-btn:focus-visible, .ws-tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-  .ws-row .nm { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ws-row .meta { color: var(--faint); font-size: var(--fs-xs); }
-  .ws-row .del { background: transparent; color: var(--danger); border: 0; cursor: pointer; font-size: var(--fs-xs); padding: 2px 4px; }
+  .ws-row .name-wrap { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ws-row .nm { font-size: var(--fs-sm); }
+  .ws-row .meta { flex-shrink: 0; color: var(--faint); font-size: var(--fs-xs); }
+  .ws-list .del { appearance: none; background: transparent; color: var(--danger); border: 0; border-radius: var(--radius-md); cursor: pointer; font: inherit; font-size: var(--fs-xs); padding: 2px 4px; flex-shrink: 0; }
+  .ws-list .del:hover { background: var(--bg); }
+  .ws-list .del:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   .ws-grouphead { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-xs); color: var(--accent); font-weight: 600; padding: 8px 4px 3px; cursor: pointer; user-select: none; }
   .ws-grouphead .gd { background: transparent; border: 0; color: var(--muted); font-size: 0.62rem; cursor: pointer; }
   .ws-btn { background: var(--panel); color: var(--fg); border: 1px solid var(--border2); border-radius: var(--radius-md); padding: 6px 12px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
@@ -62,9 +108,11 @@
   .ws-tabs button { flex: 1; background: transparent; color: var(--muted); border: 0; padding: 9px 4px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
   .ws-tabs button.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
   .ws-panel { flex: 1; overflow: auto; padding: 10px 12px; font-size: var(--fs-sm); }
-  .ws-file { display: flex; justify-content: space-between; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  .ws-file { display: flex; min-width: 0; gap: 8px; justify-content: space-between; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
   .ws-file:hover { background: var(--panel); }
   .ws-file.dir { color: var(--accent); font-weight: 600; }
+  .ws-file .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ws-file .size { flex-shrink: 0; }
   .ws-file .size, .ws-meta { color: var(--muted); font-size: var(--fs-xs); }
   .ws-preview { background: var(--input-bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; overflow: auto; max-height: 100%; white-space: pre-wrap; font-size: var(--fs-sm); }
   .ws-turn { padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); }
@@ -86,6 +134,12 @@
   .ws-hidden { display: none !important; }
   .ws-activity { color: var(--warn); font-size: var(--fs-sm); padding: 4px 16px; }
   .langSel { background: var(--bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 3px 6px; font: inherit; font-size: var(--fs-sm); }
+  /* Keep topbar controls consistent even when text size or language changes. */
+  .ws-topbar > .ws-btn:not(.icon), .ws-topbar > .langSel, .ws-topbar > .ws-appearance > summary { box-sizing:border-box; min-height:40px; display:inline-flex; align-items:center; padding:6px 12px; border:1px solid var(--border2); border-radius:var(--radius-md); font-family:inherit; font-size:var(--fs-sm); line-height:1.25; color:var(--fg); background:var(--panel); }
+  .ws-topbar > .ws-appearance > summary { list-style:none; }
+  .ws-topbar > .ws-appearance > summary::-webkit-details-marker { display:none; }
+  .ws-topbar > .langSel { max-width:100%; }
+  .ws-topbar > .ws-appearance > summary:focus-visible, .ws-topbar > .langSel:focus-visible { outline:none; box-shadow:var(--focus-ring); }
   .ws-input { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border2); border-radius: 7px; padding: 5px 8px; font: inherit; font-size: var(--fs-sm); }
   .status-chip { display: inline-block; border: 1px solid currentColor; border-radius: 5px; padding: 1px 6px; font-size: var(--fs-xs); }
   .status-chip.ready { color: var(--ok); }
@@ -103,6 +157,9 @@
   @media (prefers-reduced-motion: reduce) { .ws-voice-orb.listening, .ws-voice-orb.thinking, .ws-voice-orb.speaking { animation: none; } }
   @media (max-width: 860px) {
     body { flex-direction: column; height: auto; min-height: 100vh; overflow: auto; }
+    #ws-root, #ws-root:has(.ws-sidebar.ws-collapsed), #ws-root:has(.ws-artifacts.ws-collapsed), #ws-root:has(.ws-sidebar.ws-collapsed):has(.ws-artifacts.ws-collapsed) { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto minmax(60vh,auto) auto; grid-template-areas:"top" "teams" "main" "files"; height:auto !important; }
+    .ws-topbar { flex-wrap:wrap; padding:12px 16px; }
+    .ws-resize { display:none; }
     .ws-sidebar, .ws-main, .ws-artifacts { width: 100% !important; min-width: 0 !important; max-width: 100%; }
     .ws-sidebar { border-right: 0; border-bottom: 1px solid var(--border); max-height: 45vh; }
     .ws-main { min-height: 60vh; }

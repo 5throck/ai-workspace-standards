@@ -793,6 +793,32 @@ section (`#/variables`) over `GET /admin/variables` and `GET /admin/variables/st
 
 ---
 
+### 6.10 Chat attachments
+
+Chat attachments (design `docs/designs/2026-12-20-co-workspace-attachments-design.md`) let a
+user attach up to 5 files of 10 MiB each (50 MiB per turn) to a message from either
+workspace composer. The gateway streams each upload under `<data dir>/attachments/turn-*`
+(mode 0700; files server-generated names, mode 0600, sealed read-only before the turn), and
+mounts the turn directory read-only at `/work/attachments` inside Docker turn containers.
+Process-isolation turns read the sealed host directory directly.
+
+- Uploads are bound to the authenticated principal, team and client turn id; replay,
+  wrong-turn and cross-team use are refused. Files are deleted after completion,
+  cancellation, failed dispatch and tenant deletion; unused uploads expire after one hour
+  and boot clears crash residue.
+- **Bind mode:** the broker accepts one bind
+  `<CO_WORKSPACE_DATA_DIR_HOST>/attachments/turn-*:/work/attachments:ro` alongside the
+  standard project/home pair (and the attach ticket-queue bind for attached tenants).
+- **Volume mode:** set `CO_WORKSPACE_ATTACHMENTS_VOLUME` (default
+  `coworkspace-attachments` in `docker-compose.volume.yml`; compose creates the named volume
+  and mounts it at `/data/attachments` in the gateway). Turn containers receive a read-only
+  `--mount type=volume,src=<volume>,dst=/work/attachments,volume-subpath=turn-*,readonly`.
+  Without a configured attachments volume, uploads answer `409
+  attachments_unavailable_volume_mode`; plain messages keep working.
+- Attachment bytes/names are untrusted data: the runtime prompt lists them with a
+  read-only, do-not-execute warning; the gateway never logs file contents. Filenames are
+  metadata only and are rejected for path separators, `..`, NUL and control characters.
+
 ## 7. Stores and migrations
 
 Migrations run automatically at startup. The versions, the one-way steps, the downgrade
