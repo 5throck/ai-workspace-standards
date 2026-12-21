@@ -1,6 +1,6 @@
 # Co-workspace chat attachments
 
-Status: implemented (design 2026-12-20; implemented 2026-12-21).
+Status: implemented (design 2026-12-20; implemented 2026-12-21; remediation 2026-12-22).
 Spec id: `2026-12-20-co-workspace-attachments-design`.
 
 ## Problem
@@ -46,7 +46,8 @@ The demonstration accepts files in the browser without delivering them to a runt
 - `services/co-workspace/src/attachment-*.test.ts`: streaming limits, owner binding and staging concurrency/dispose.
 - `tests/unit/co-workspace-attachments.test.ts`: unauthenticated/cross-tenant upload refusal, invalid names/turn ids, streaming 10 MiB rejection, five-file cap, wrong-turn/cross-principal/replay dispatch denial, runtime delivery of a real upload (fake process runtime reads the file and returns its bytes), completion and cancellation cleanup, delete-before-dispatch, boot cleanup, TTL expiry, symlinked-root rejection, per-turn aggregate cap, bind/volume argv shapes, broker mount validation and composer UI wiring.
 - `tests/unit/co-workspace-docker-broker-policy.test.ts`: bind and volume-mode attachment mount acceptance/rejection including symlink 'shape' checks; full co-workspace unit suite passes.
-- Live browser upload/send and live Docker mount remain to be exercised in an isolated environment; the automated browser locale suite skips without Chromium.
+- `tests/unit/co-workspace-attachments-browser.test.ts` (2026-12-22): real Chromium E2E over both composer UIs (`/` modular and `/legacy`) — attach file → upload chip → send → fake runtime reads the delivered path and returns its bytes → cleanup; skips cleanly when no Chromium/Chrome binary is available.
+- 2026-12-22 remediation verification: TTL purge now runs on validation/claim/remove, single-chip delete drops an emptied turn dir, failed dispatch releases staged uploads (pre-stream route failures, stream-time pre-run failures, queued-cancel/delete early returns), and the modular shell carries the legacy stale-tab reload chip (`webBuild` poll). Manual Docker check on 2026-12-22 mounted a sealed turn dir read-only at `/work/attachments` in `co-workspace-gateway:latest` as uid 10000: read succeeded, write refused.
 
 ## Platform impact
 

@@ -265,7 +265,9 @@ rough chars/4 estimate, not a tokenizer count.
 | POST | `/sessions` | Create a team `{variant, name?, description?}` → `202`; idempotent per (principal, variant) → `200` + `existing: true` |
 | GET | `/tenants` , `/tenants?mine=1` , `/tenants/:id` | Registry (status: `provisioning/ready/failed`) — admins see all teams, everyone else only their own |
 | DELETE | `/tenants/:id` | Remove the team: registry row, project files, Hermes home, history |
-| POST | `/tenants/:id/chat` | Raw Hermes stream-json events over SSE + `done`; streams provisioning stages while the team prepares |
+| POST | `/tenants/:id/attachments?turnId=<id>&name=<name>` | Upload one chat attachment (max 5 files, 10 MiB each, 50 MiB per turn) bound to the caller, team and client turn id; Docker isolation exposes the sealed turn dir read-only at `/work/attachments` |
+| DELETE | `/tenants/:id/attachments/:attachmentId?turnId=<id>` | Remove an unclaimed attachment from the caller's turn |
+| POST | `/tenants/:id/chat` | Raw Hermes stream-json events over SSE + `done`; accepts `{ message, turnId?, attachmentIds? }` and streams provisioning stages while the team prepares |
 | POST | `/tenants/:id/cancel` | Cancel a running turn |
 | GET | `/tenants/:id/history` | Recent turn summaries |
 | GET | `/tenants/:id/files/*` , `/tenants/:id/file/*` | Team workspace listing / 256 KB-capped file content (owner or admin) |

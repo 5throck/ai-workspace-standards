@@ -138,14 +138,18 @@ export class AttachmentStore {
     return { entry, records };
   }
 
-  /** Recheck ownership at dispatch without consuming the turn. */
-  validateTurn(owner: AttachmentOwner, ids: string[]): void {
+  /** Recheck ownership at dispatch without consuming the turn. Opportunistically
+   * purges expired uploads first so a stale staging dir cannot be claimed after its
+   * one-hour TTL when no later upload has triggered cleanup. */
+  async validateTurn(owner: AttachmentOwner, ids: string[]): Promise<void> {
+    await this.purgeExpired();
     if (ids.length === 0) return;
     this.validate(owner, ids);
   }
 
   /** Atomically consume the turn's uploads and make them read-only for the runtime. */
   async claimTurn(owner: AttachmentOwner, ids: string[]): Promise<AttachmentTurnClaim> {
+    await this.purgeExpired();
     if (ids.length === 0) return { stagingDir: "", files: [] };
     const { entry, records } = this.validate(owner, ids);
     entry.consumed = true;
@@ -168,14 +172,24 @@ export class AttachmentStore {
   }
 
   async remove(owner: AttachmentOwner, id: string): Promise<boolean> {
+    await this.purgeExpired();
     this.assertOwnerShape(owner);
     const rec = this.byId.get(id);
     if (!rec) return false;
     if (!sameAttachmentOwner(rec.owner, owner)) return false;
-    const entry = this.turns.get(this.key(owner));
+    const key = this.key(owner);
+    const entry = this.turns.get(key);
     if (!entry || entry.consumed) return false;
     const removed = await entry.staging.remove(owner, id);
-    if (removed) this.byId.delete(id);
+    if (removed) {
+      this.byId.delete(id);
+      // Drop an emptied turn immediately instead of leaving an empty turn-* dir
+      // behind until the next purge/boot.
+      if (entry.staging.count === 0) {
+        this.turns.delete(key);
+        await entry.staging.dispose();
+      }
+    }
     return removed;
   }
 
