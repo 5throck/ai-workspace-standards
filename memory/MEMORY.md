@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-22](2026-12-22.md) | chore(runner): land 2026-12-22 daily reports and memory block |
 | [2026-12-21](2026-12-21.md) | fix(co-workspace): improve account settings dialog |
 | [2026-12-21](2026-12-21.md) | fix(co-workspace): style team deletion button |
 | [2026-12-20](2026-12-20.md) | docs: preserve co-workspace UI demos and session decisions |

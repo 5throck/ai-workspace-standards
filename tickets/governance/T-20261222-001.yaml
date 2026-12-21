@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: T-20261222-001
+kind: manual
+title: >-
+  skill-graph dashboard server discards startup exit codes (refused bind /
+  snapshot failure / port-in-use exit 0)
+priority: high
+description: >-
+  scripts/skill-graph-dashboard-server.ts:1075 calls serverMain(cli) without
+  propagating its numeric return value. Error paths return 2 (non-loopback host
+  refusal, line ~543), 1 (initial snapshot failure, line ~550), and 3
+  (EADDRINUSE, line ~1059), but the process exits 0. Verified: 'bun
+  scripts/skill-graph-dashboard-server.ts --host 0.0.0.0' prints the refusal and
+  exits 0, so health checks and CI see success on failed startup. Fix: const rc
+  = serverMain(cli); if (rc !== 0) process.exit(rc); leave the 0 path alive for
+  Bun.serve.
+status: backlog
+attempts: 0
+created_at: '2026-12-22T03:13:18.911+09:00'
+history:
+  - at: '2026-12-22T03:13:18.911+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:fdc8917ce2baaee62058022f0b2275ac8834444d68116d64d7805217101771af

@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: T-20261222-006
+kind: manual
+title: >-
+  Spec Status headers unparseable or contradict registry status for
+  2026-12-19..21 specs
+priority: normal
+description: >-
+  Five recently registered designs have Status headers that
+  scripts/helpers/spec-header-consistency.ts cannot parse (regex
+  ^\s*[-*]\s*\*\*Status\*\*\s*:), so Check 6 silently degrades to WARN:
+  docs/designs/2026-12-21-external-deps-pin-refresh-design.md (no Status
+  header), docs/designs/2026-12-20-co-workspace-attachments-design.md (plain
+  Status: line), docs/designs/2026-12-19-skill-graph-dashboard-design.md and
+  docs/designs/2026-12-21-co-workspace-ja-es-locales-design.md (- **Status:**
+  form). Also docs/designs/2026-10-03-coworkspace-cli-refresh-design.md:4 says
+  Status: Approved while docs/specs/registry.json and its entry say implemented.
+  Fix: normalize to '- **Status**: implemented (...)' and reconcile the
+  approved-vs-implemented contradiction.
+status: backlog
+attempts: 0
+created_at: '2026-12-22T03:13:28.906+09:00'
+history:
+  - at: '2026-12-22T03:13:28.906+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:cf4692cd40f6347b8c057d612dd66c2a5e0cd0d18d6ef978036c03f97f4b4854

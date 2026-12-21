@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: T-20261222-002
+kind: manual
+title: 'skill-graph dashboard source endpoint: symlink extension allowlist bypass'
+priority: normal
+description: >-
+  scripts/skill-graph-dashboard-server.ts:978-979 computes ext = extOf(rel) ||
+  extOf(realRel), trusting the requested path's extension first. A symlink
+  inside the root whose requested name carries an allowed extension (for example
+  docs/readme.md -> scripts/audit.ts or a binary) passes path-segment,
+  credential-name, and extension checks and serves the target bytes, defeating
+  the documented source-read allowlist. Verified by source inspection. Fix:
+  derive the extension from realRel, or require both rel and realRel extensions
+  to be in ALLOWED_SOURCE_EXTENSIONS.
+status: backlog
+attempts: 0
+created_at: '2026-12-22T03:13:20.845+09:00'
+history:
+  - at: '2026-12-22T03:13:20.845+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:a1430967f1b6cc1add6254c170d76d6e56c9ad0863f8fb5762e64edb44af9741
