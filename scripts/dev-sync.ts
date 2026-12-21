@@ -1,4 +1,8 @@
-// @version 1.67.4
+// @version 1.67.5
+// v1.67.5 (2026-12-21, T-20261214-004): step 3.89b mode fallback/messages follow the
+//          ticket.ts v1.33.0 default-enforce flip — TICKET_RECONCILE_MODE unset/empty
+//          is now enforce (was report); explicit report still accepted for rollback.
+//          No step logic changed.
 // v1.67.3 (2026-12-19, T-20261219-001 — upstream co-consult learning): reject a
 //          non-English --body-file BEFORE the pipeline mutates memory or commits/pushes.
 //          Previously the PR-body language check ran only at step 7, after commit and
@@ -178,8 +182,9 @@
 //          snapshot a concurrent create has already changed — the next sync re-runs
 //          it. Guarded on scripts/ticket.ts existing (ticket machinery is L0-only;
 //          a delivered project copy skips cleanly). The gate's own exit code follows
-//          TICKET_RECONCILE_MODE — report (default, unset/empty) always exits 0;
-//          enforce exits 1 on a blocking class; any other value fails loudly. The
+//          TICKET_RECONCILE_MODE — enforce (default since v1.67.5; unset/empty)
+//          exits 1 on a blocking class; explicit report always exits 0; any other
+//          value fails loudly. The
 //          step fails on a nonzero child exit, so a mode typo is loud rather than a
 //          silent skip. v1.61.2 (2026-12-05, project-preserving upgrade dispositions): auto-E5
 //          reads the v1/v2/v3 delivery manifest contract and refuses unsupported
@@ -2521,11 +2526,12 @@ if (fs.existsSync(preGenGraphTs)) {
 //      already changed — the next sync re-runs it. Guarded on scripts/ticket.ts
 //      existing: the ticket machinery is L0-only (AGENTS.md §3.7.5) and dev-sync is
 //      delivered to L1/L2, so a project copy skips cleanly. The child's exit code
-//      follows TICKET_RECONCILE_MODE (report default = always 0; enforce = 1 on a
-//      blocking class; anything else fails loudly), and a nonzero exit fails this
-//      step so a mode typo is loud rather than a silent skip.
+//      follows TICKET_RECONCILE_MODE (enforce default since v1.67.5; explicit
+//      report always exits 0; enforce exits 1 on a blocking class; anything else
+//      fails loudly), and a nonzero exit fails this step so a mode typo is loud
+//      rather than a silent skip.
 if (fs.existsSync(path.join("scripts", "ticket.ts"))) {
-  const reconcileMode = (process.env.TICKET_RECONCILE_MODE ?? "").trim() || "report";
+  const reconcileMode = (process.env.TICKET_RECONCILE_MODE ?? "").trim() || "enforce";
   const reconcileRes = await $`bun scripts/ticket.ts reconcile --check`.quiet().nothrow();
   process.stdout.write(reconcileRes.stdout);
   process.stderr.write(reconcileRes.stderr);

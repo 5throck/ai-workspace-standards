@@ -3,7 +3,7 @@ id: U-20261220-001
 kind: manual
 title: Upstream request from co-newbiz
 priority: normal
-status: review
+status: done
 attempts: 0
 created_at: '2026-12-20T19:08:49.234+09:00'
 history:
@@ -16,7 +16,15 @@ history:
   - at: '2026-12-20T19:21:38.944+09:00'
     from: waiting
     to: review
-result: null
+  - at: '2026-12-21T21:12:35.302+09:00'
+    from: review
+    to: done
+result: >-
+  Japanese wiki fullwidth-punctuation homoglyph false positives fixed: initial
+  prose exemption in scripts/lib/encoding-utils.ts + audit (PR #2674, merge
+  24425d65c) and broadened audit-only exemption v1.6.1 (PR #2687,
+  U-20261220-002); pinned by tests/unit/japanese-wiki-homoglyph.test.ts and
+  co-newbiz docs/wiki/ja scan clean.
 error: null
 fingerprint: sha256:8411f51b766f3a95d29e9290ff58a122725e02fb64418cdaed65a586ea396f76
 upstream:
@@ -46,3 +54,19 @@ upstream:
   duplicates:
     - project: co-newbiz
       at: '2026-12-20T19:08:49.234+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2674
+    template_version: unreleased
+    summary: >-
+      Japanese wiki fullwidth-punctuation homoglyph false positives fixed:
+      initial prose exemption in scripts/lib/encoding-utils.ts + audit (PR
+      #2674, merge 24425d65c) and broadened audit-only exemption v1.6.1 (PR
+      #2687, U-20261220-002); pinned by
+      tests/unit/japanese-wiki-homoglyph.test.ts and co-newbiz docs/wiki/ja scan
+      clean.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2674

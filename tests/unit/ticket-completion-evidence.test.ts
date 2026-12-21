@@ -230,7 +230,7 @@ describe('setUpstreamResolution completion evidence (v1.25.0)', () => {
 
 const ticketCli = join(import.meta.dir, '..', '..', 'scripts', 'ticket.ts');
 
-/** TICKET_EVIDENCE_MODE is deleted unless explicitly set, so the default-shadow
+/** TICKET_EVIDENCE_MODE is deleted unless explicitly set, so the default-enforce
  * cases cannot inherit the runner's environment. */
 function cliEnv(root: string, mode?: string): Record<string, string> {
   const env: Record<string, string> = {};
@@ -299,9 +299,20 @@ describe('ticket.ts move --evidence (CLI)', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  test('shadow (default): a done transition without evidence proceeds with one advisory line', () => {
+  test('enforce (default, T-20261214-004): a done transition without evidence is refused', () => {
+    seedTicket(root, 'T-20261206-100');
+    const before = readFileSync(ticketFile(root, 'T-20261206-100'), 'utf-8');
+    const r = runCli(['move', 'T-20261206-100', 'done', '--result', 'closed'], root);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('TICKET_EVIDENCE_MODE=enforce');
+    expect(r.err).toContain('--force does not bypass this');
+    expect(readFileSync(ticketFile(root, 'T-20261206-100'), 'utf-8')).toBe(before);
+    expect(readTicket(join(root, 'tickets', 'governance'), 'T-20261206-100').status).toBe('review');
+  });
+
+  test('shadow (explicit override): a done transition without evidence proceeds with one advisory line', () => {
     seedTicket(root, 'T-20261206-101');
-    const r = runCli(['move', 'T-20261206-101', 'done', '--result', 'closed'], root);
+    const r = runCli(['move', 'T-20261206-101', 'done', '--result', 'closed'], root, 'shadow');
     expect(r.code).toBe(0);
     expect(r.err).toContain('[ticket] done without evidence: T-20261206-101');
     expect(r.err).toContain('would be refused under TICKET_EVIDENCE_MODE=enforce');
@@ -314,6 +325,7 @@ describe('ticket.ts move --evidence (CLI)', () => {
     const moved = runCli(
       ['move', 'T-20261206-102', 'done', '--result', 'closed', '--evidence', 'check one → pass', '--evidence', 'check two → pass'],
       root,
+      'shadow',
     );
     expect(moved.code).toBe(0);
     expect(moved.err).not.toContain('done without evidence');
@@ -377,7 +389,7 @@ describe('ticket.ts move --evidence (CLI)', () => {
   test('inline --evidence=<text> is a loud usage error in both modes (never silently dropped)', () => {
     seedTicket(root, 'T-20261206-114');
     seedTicket(root, 'T-20261206-115');
-    for (const [mode, id] of [[undefined, 'T-20261206-114'], ['enforce', 'T-20261206-115']] as const) {
+    for (const [mode, id] of [['shadow', 'T-20261206-114'], ['enforce', 'T-20261206-115']] as const) {
       const r = runCli(['move', id, 'done', '--result', 'closed', '--evidence=check → pass'], root, mode);
       expect(r.code).toBe(1);
       expect(r.err).toContain('--evidence does not take an inline value');
@@ -411,8 +423,8 @@ describe('ticket.ts move --evidence (CLI)', () => {
   test('--evidence on a non-done transition is a usage error in both modes', () => {
     seedTicket(root, 'T-20261206-110');
     seedTicket(root, 'T-20261206-111');
-    for (const mode of [undefined, 'enforce']) {
-      const id = mode === undefined ? 'T-20261206-110' : 'T-20261206-111';
+    for (const mode of ['shadow', 'enforce']) {
+      const id = mode === 'shadow' ? 'T-20261206-110' : 'T-20261206-111';
       const r = runCli(['move', id, 'waiting', '--evidence', 'check → pass'], root, mode);
       expect(r.code).toBe(1);
       expect(r.err).toContain('--evidence is only valid on a done transition');
