@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 - **[2026-12-21]**: fix(co-workspace): improve account settings dialog layout and keyboard access. | automation-engineer
+- **[2026-12-21]**: fix(audit): broaden the Japanese wiki homoglyph exception to fullwidth punctuation in rendered prose and inline-code quoted UI labels while keeping fullwidth alphanumerics, confusables, code blocks, links/URLs/images and HTML flagged; raise the candidate cap to 4096 (U-20261220-002). | automation-engineer
 
 - **[2026-12-21]**: fix(co-workspace): match the artifacts scrollbar to the current theme. | automation-engineer
 - **[2026-12-20]**: feat(co-workspace): add persistent system theme, font and text size controls to the modular workspace. | automation-engineer

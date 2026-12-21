@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-21-japanese-wiki-homoglyph-prose-design",
+  "title": "japanese wiki homoglyph prose design",
+  "file": "docs/designs/2026-12-21-japanese-wiki-homoglyph-prose-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-21",
+  "last_updated": "2026-12-21",
+  "review_notes": "U-20261220-002; tests/unit/japanese-wiki-homoglyph.test.ts; 39 co-newbiz docs/wiki/ja files scan clean for fullwidth punctuation; PR pending"
+}
