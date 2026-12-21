@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: U-20261220-002
+kind: manual
+title: Upstream request from co-newbiz
+priority: normal
+status: waiting
+attempts: 0
+created_at: 2026-12-20T23:37:39.131+09:00
+history:
+  - at: 2026-12-20T23:37:39.131+09:00
+    from: null
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:3a76c66f2428e394ee928671758d39873c62622fd10433c92420c128f04f2003
+upstream:
+  project: co-newbiz
+  variant: co-newbiz
+  template_version: 0.35.1
+  source: project/co-newbiz
+  trust: untrusted
+  suspected_layer: L1
+  symptom: 'After upstream fix U-20261220-001, Japanese wiki audit remains blocked: isolated helper test on 38 translated Markdown files reports 1,214 remaining homoglyph matches, including fullwidth punctuation; the fix exempts parentheses only in limited contexts. Existing translated prose and quoted UI labels remain affected.'
+  affected_paths:
+    - scripts/audit.ts
+    - scripts/lib/encoding-utils.ts
+  identity_source: cwd
+  repro: Apply the merged workspace fix 24425d65c to an isolated copy and scan docs/wiki/ja Markdown files with the updated Japanese wiki homoglyph detection. Compare reported matches with legitimate Japanese prose and literal UI labels.
+  triage: ready
+  flagged: false
+  triage_reasons:
+    - info:in_last_delivery scripts/audit.ts=true
+    - info:in_last_delivery scripts/lib/encoding-utils.ts=true
+  dedupe_key: 253b37179037ef84007171f6bdf6e707a89d15d67dae1aee9c7a3c9cd0a0b5d2
+  duplicates:
+    - project: co-newbiz
+      at: 2026-12-20T23:37:39.131+09:00

@@ -37,6 +37,7 @@
     ]
   },
   "env": {
+    "SLASH_COMMAND_TOOL_CHAR_BUDGET": "30000",
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
   },
   "teammateMode": "auto",
