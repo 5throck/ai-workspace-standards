@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: T-20261222-008
+kind: manual
+title: README_es.md footer date stale after optional usage statistics section update
+priority: low
+description: >-
+  README_es.md:415 added the new optional project usage statistics section
+  (translated_from_hash bumped), but the footer at README_es.md:429 still reads
+  Ultima Actualizacion: 2026-12-06 while README.md/README_ja.md/README_ko.md
+  were updated to 2026-12-20. Fix: update the Spanish footer date.
+status: backlog
+attempts: 0
+created_at: '2026-12-22T03:13:33.036+09:00'
+history:
+  - at: '2026-12-22T03:13:33.036+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:92e18934a2178760095c7eb39482840b3c3d8d6ef2085647d26afc8088a43444
