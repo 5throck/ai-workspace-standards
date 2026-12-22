@@ -15,7 +15,7 @@ description: >-
   version literals from client chunks (Next/React).. Review-only request: decide
   promotion to template/skill/L0 tooling under the normal adjudicated-port
   procedure; never auto-promote.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-22T13:57:18.622+09:00'
 history:
@@ -25,6 +25,22 @@ history:
   - at: '2026-12-22T13:57:36.471+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-23T08:08:58.114+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T08:08:58.144+09:00'
+    from: review
+    to: done
+result: >-
+  Promoted as reusable pattern guidance:
+  docs/guides/web-proxy-and-ssrf-hardening.md §4 (node:http preload bounding
+  request-receive with 408 JSON + Connection: close, timer cleared only on
+  request receive completion) and §5 (Turbopack loader scrubbing exact
+  Next/React versions to 0.0.0, token-boundary, idempotent). Source: co-newbiz
+  9b4aa60ac4 (PR #1287).
 error: null
 fingerprint: sha256:952a52494b4d1cae1728d72a3bcb3d47de4514f46a6dc32fa1cdbdae9ce199ff
+evidence:
+  - >-
+    rg request-receive|Turbopack docs/guides/web-proxy-and-ssrf-hardening.md →
+    sections 4-5 present

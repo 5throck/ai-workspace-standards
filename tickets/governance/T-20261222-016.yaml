@@ -16,7 +16,7 @@ description: >-
   pass-through; reusable hardening against stale HTML pages.. Review-only
   request: decide promotion to template/skill/L0 tooling under the normal
   adjudicated-port procedure; never auto-promote.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-22T13:57:23.852+09:00'
 history:
@@ -26,6 +26,19 @@ history:
   - at: '2026-12-22T13:57:36.566+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-23T08:08:58.294+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T08:08:58.324+09:00'
+    from: review
+    to: done
+result: >-
+  Promoted as reusable pattern guidance:
+  docs/guides/ssr-html-hardening-patterns.md §2 records Cache-Control: no-store
+  keyed on response content-type text/html in the global security-header
+  middleware, with proxy/stream pass-through exemption. Source: co-security
+  6dc721ead8 (PR #311).
 error: null
 fingerprint: sha256:9f8f26a4656ae487492ed51cb768dba300d07baf37b4a8fc8e76282468de0170
+evidence:
+  - rg no-store docs/guides/ssr-html-hardening-patterns.md → §2 present

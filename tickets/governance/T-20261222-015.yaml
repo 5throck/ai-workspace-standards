@@ -14,7 +14,7 @@ description: >-
   (raw-text element); use dangerouslySetInnerHTML for static styles — generic
   SSR pitfall.. Review-only request: decide promotion to template/skill/L0
   tooling under the normal adjudicated-port procedure; never auto-promote.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-22T13:57:21.975+09:00'
 history:
@@ -24,6 +24,21 @@ history:
   - at: '2026-12-22T13:57:36.535+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-23T08:08:58.234+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T08:08:58.264+09:00'
+    from: review
+    to: done
+result: >-
+  Promoted as reusable pattern guidance:
+  docs/guides/ssr-html-hardening-patterns.md §1 records raw static CSS injection
+  via dangerouslySetInnerHTML (JSX child entity-escapes quoted-attribute
+  selectors) with rendered-output test guidance. Source: co-security a8f07706bf
+  (PR #314).
 error: null
 fingerprint: sha256:fb1a3a219f087e0fc5b9ebc8fc1c5150f5e60eb876e5173a90f4460163d82fbf
+evidence:
+  - >-
+    rg dangerouslySetInnerHTML docs/guides/ssr-html-hardening-patterns.md → §1
+    present
