@@ -102,18 +102,18 @@ describe('resolvePlatformModel (real schema models.claude)', () => {
   const schema = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'docs', 'workspace-schema.json'), 'utf8')) as WorkspaceSchemaLike;
   const models = schema.models as ModelRegistry;
 
-  test('claude high → opus (registry ID claude-opus-5-5 → alias)', () => {
+  test('claude high → opus (registry ID claude-opus-5-6 → alias)', () => {
     expect(resolvePlatformModel('claude', 'high', models)).toBe('opus');
   });
-  test('claude medium → sonnet (registry ID claude-sonnet-5-5 → alias)', () => {
+  test('claude medium → sonnet (registry ID claude-sonnet-5-6 → alias)', () => {
     expect(resolvePlatformModel('claude', 'medium', models)).toBe('sonnet');
   });
   test('claude low → haiku (registry ID claude-haiku-5-5 → alias)', () => {
     expect(resolvePlatformModel('claude', 'low', models)).toBe('haiku');
   });
   test('id-format passthrough renders the literal registry ID', () => {
-    expect(resolvePlatformModel('claude', 'high', models, 'id')).toBe('claude-opus-5-5');
-    expect(resolvePlatformModel('claude', 'medium', models, 'id')).toBe('claude-sonnet-5-5');
+    expect(resolvePlatformModel('claude', 'high', models, 'id')).toBe('claude-opus-5-6');
+    expect(resolvePlatformModel('claude', 'medium', models, 'id')).toBe('claude-sonnet-5-6');
   });
   test('unknown platform / tier throws with the repair pointer', () => {
     expect(() => resolvePlatformModel('nonexistent', 'high', models)).toThrow(/models registry/);

@@ -32,8 +32,8 @@ The mapping is immutable per generation:
 - **Low**: `gemini-4-hydrogen` (Fast, repetitive execution)
 
 **Claude Tier Mapping:**
-- **High**: `claude-opus-5-5`
-- **Medium**: `claude-sonnet-5-5`
+- **High**: `claude-opus-5-6`
+- **Medium**: `claude-sonnet-5-6`
 - **Low**: `claude-haiku-5-5`
 
 **Codex Tier Mapping:**
@@ -732,4 +732,4 @@ See the workspace governance documentation (Governance Enforcement Layers) and A
 
 ---
 
-*context.md version: 2.34*
+*context.md version: 2.35*

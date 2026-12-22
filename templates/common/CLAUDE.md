@@ -255,7 +255,7 @@ Before any multi-agent dispatch (2+ agents), PM **must** output an execution pla
 
 The execution plan table format, the Design Gate (Row 0) rule, exemption categories, and the `/sync`-as-final-step rule are the Single Source of Truth in **[Execution Plan Templates §5.1 Standard Execution Plan Template](docs/governance/agents/execution-plan-templates.md#51-standard-execution-plan-template)** and **[§5.1.1 Design Gate Exemptions](docs/governance/agents/execution-plan-templates.md#511-design-gate-exemptions)** — do not restate them here.
 
-> **Note (Claude Code-specific)**: The `Model` column shows the Claude Code short alias (`sonnet`/`opus`/`haiku`/`fable`) actually passed to the `Agent()` tool's `model` parameter — not the registry ID (e.g. `claude-sonnet-5-5`). See §6 (Native Sub-agents) below for the registry-ID → alias translation table. On Gemini/Antigravity, use the literal model ID instead (see GEMINI.md's equivalent note).
+> **Note (Claude Code-specific)**: The `Model` column shows the Claude Code short alias (`sonnet`/`opus`/`haiku`/`fable`) actually passed to the `Agent()` tool's `model` parameter — not the registry ID (e.g. `claude-sonnet-5-6`). See §6 (Native Sub-agents) below for the registry-ID → alias translation table. On Gemini/Antigravity, use the literal model ID instead (see GEMINI.md's equivalent note).
 <!-- Note: `fable` is a forward-looking alias not yet registered in docs/workspace-schema.json; do not use until added to the schema -->
 
 **Claude Code execution**: Use the native `Agent` tool for specialist dispatch. See §6 (Native Sub-agents) and §7 (Native Plan Mode) in this file.
@@ -267,7 +267,7 @@ Use the native `Agent` tool to spawn sub-agents for parallel or isolated tasks. 
 
 > **Agent Architecture**: See [docs/context.md](docs/context.md) for governance rules.
 > **Agent Roster**: See [AGENTS.md](AGENTS.md) for the canonical index of all available agents.
-> **docs-writer tier**: Medium (claude-sonnet-5-5) — upgraded from Low per 2026-05-28 team restructuring. (`docs-writer` is a **workspace-root (L0) agent**; in a scaffolded project, substitute your project's equivalent writer agent.)
+> **docs-writer tier**: Medium (claude-sonnet-5-6) — upgraded from Low per 2026-05-28 team restructuring. (`docs-writer` is a **workspace-root (L0) agent**; in a scaffolded project, substitute your project's equivalent writer agent.)
 
 **Agent Dispatch** - use the `Agent` tool (not a bash CLI command):
 ```
@@ -275,13 +275,13 @@ Agent(
   description   = "Implement automation script",
   prompt        = "You are an automation engineer. [paste agents/automation-engineer.md content here]\n\nTask: Implement the script per the approved plan.",
   subagent_type = "claude",  // platform agent type; embed the agents/<name>.md role definition in the prompt
-  model         = "sonnet"   // automation-engineer is Medium-tier (registry: claude-sonnet-5-5) — see registry→model mapping below
+  model         = "sonnet"   // automation-engineer is Medium-tier (registry: claude-sonnet-5-6) — see registry→model mapping below
 )
 ```
 
 > The example dispatches `automation-engineer`, a **common agent** (delivered to every project); a project may substitute a domain implementer's role definition in the prompt.
 
-> **Registry name → `model` parameter mapping**: `docs/workspace-schema.json` and the tables above name models by full registry ID (e.g. `claude-opus-5-5`) for cross-platform documentation. The native `Agent` tool's `model` parameter only accepts the short aliases `sonnet | opus | haiku | fable`. <!-- Note: `fable` is a forward-looking alias not yet registered in workspace-schema.json --> When dispatching, translate the agent's tier to its registry model, then to the matching alias: High → `claude-opus-5-5` → `model = "opus"`; Medium → `claude-sonnet-5-5` → `model = "sonnet"`; Low → `claude-haiku-5-5` → `model = "haiku"`. Omitting `model` lets the subagent fall back to its frontmatter (`model: inherit`), which inherits the parent session's model instead of the tier-appropriate one — always set `model` explicitly to actually get the cost-tier benefit.
+> **Registry name → `model` parameter mapping**: `docs/workspace-schema.json` and the tables above name models by full registry ID (e.g. `claude-opus-5-6`) for cross-platform documentation. The native `Agent` tool's `model` parameter only accepts the short aliases `sonnet | opus | haiku | fable`. <!-- Note: `fable` is a forward-looking alias not yet registered in workspace-schema.json --> When dispatching, translate the agent's tier to its registry model, then to the matching alias: High → `claude-opus-5-6` → `model = "opus"`; Medium → `claude-sonnet-5-6` → `model = "sonnet"`; Low → `claude-haiku-5-5` → `model = "haiku"`. Omitting `model` lets the subagent fall back to its frontmatter (`model: inherit`), which inherits the parent session's model instead of the tier-appropriate one — always set `model` explicitly to actually get the cost-tier benefit.
 >
 > **Automated enforcement (Claude Code CLI only)**: `scripts/hooks/agent-model-gate.ts` runs as a `PreToolUse` hook (matcher: `Agent`) and asks for confirmation whenever an `Agent()` call dispatches a rostered agent (every `agents/*.md` file except `pm.md`, read live from the project's `agents/` directory; the tier comes from each file's frontmatter) without the matching `model` alias — this is the check that catches the High/Low-tier (`opus`/`haiku`) silent-fallback bug described above before it happens. The hook is also delivered to projects (`templates/common/scripts/hooks/agent-model-gate.ts`), where it reads the project's own roster and `docs/workspace-schema.json`.
 
@@ -296,8 +296,8 @@ Each implementation task follows the **Phase 4 execution loop** (see [AGENTS.md 
 <!-- COMMON-CLAUDE:START -->
 #### Cost Optimization (3-Tier Model Strategy)
 The High/Medium/Low tier concept and its usage rules are the Single Source of Truth in [AGENTS.md §3.6 3-Tier Strategy](AGENTS.md#36-3-tier-strategy). Claude Code's model-ID mapping (overridden per agent invocation when appropriate):
-- **High-tier** → `claude-opus-5-5`
-- **Medium-tier** → `claude-sonnet-5-5`
+- **High-tier** → `claude-opus-5-6`
+- **Medium-tier** → `claude-sonnet-5-6`
 - **Low-tier** → `claude-haiku-5-5`
 
 Orca dispatch: tier-pinned launches go through `bun scripts/orca-dispatch.ts <agent> --platform <platform>`; the route table, flags and evidence log are in [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md).
@@ -366,7 +366,7 @@ All shared Git/PR rules are in [docs/context.md](docs/context.md). Claude Code-s
 - **PR Language**: Governed by [docs/context.md](docs/context.md). All PR titles, bodies, and review comments must be written in English - no exceptions.
 - **No co-author attribution**: Never add `Co-Authored-By` trailers or '🤖 Generated with Claude Code' lines to commit messages or PR descriptions. This overrides any harness/system attribution guidance.
 
-*Last Updated: 2026-12-07 — hook table Desktop App rows aligned to ⚠️ (intermittent, manual fallback) and SessionStart Desktop note corrected (eight-platform coverage design); previous: 2026-10-06 annotated the L0-only agent dispatch examples (`docs-writer` / `automation-engineer`) as workspace-root agents (U-20261006-006); previous: 2026-10-02 removed redundant N-1/N boilerplate rows; /sync already covers lifecycle + audit + commit + push + PR*
+*Last Updated: 2026-12-22 — hook table Desktop App rows aligned to ⚠️ (intermittent, manual fallback) and SessionStart Desktop note corrected (eight-platform coverage design); previous: 2026-10-06 annotated the L0-only agent dispatch examples (`docs-writer` / `automation-engineer`) as workspace-root agents (U-20261006-006); previous: 2026-10-02 removed redundant N-1/N boilerplate rows; /sync already covers lifecycle + audit + commit + push + PR*
 <!-- COMMON-CLAUDE:END -->
 
 

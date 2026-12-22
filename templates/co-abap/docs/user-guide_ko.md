@@ -1,7 +1,7 @@
 ---
 lang: ko
 lang_reason: source-material
-translated_from_hash: 96ac523c9555abafbbdd34364bc8b6650ae8a803c0ee3529db095888449a43d0
+translated_from_hash: 35f288bc24873d3aba7ee43f1a94dc97eb808d7e9981135e91f512e8d9a4d421
 ---
 # Co-ABAP 사용자 가이드
 
@@ -25,7 +25,7 @@ translated_from_hash: 96ac523c9555abafbbdd34364bc8b6650ae8a803c0ee3529db09588844
 
    | 작업 | 에이전트 | 티어 | 모델 | 플랫폼 |
    |------|----------|------|------|--------|
-   | 모듈 요구사항 분석 | sd-analyst | Medium | claude-sonnet-5-5 | Claude Code |
+   | 모듈 요구사항 분석 | sd-analyst | Medium | claude-sonnet-5-6 | Claude Code |
    | ABAP 구현 | code-writer | Low | claude-haiku-5-5 | Claude Code |
    | QA 체인 | test-runner | Low | claude-haiku-5-5 | Claude Code |
 

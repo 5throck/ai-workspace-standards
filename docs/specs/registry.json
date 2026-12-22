@@ -5833,6 +5833,15 @@
       "last_updated": "2026-12-20"
     },
     {
+      "id": "2026-12-22-claude-5-6-tier-refresh-design",
+      "title": "claude 5 6 tier refresh design",
+      "file": "docs/designs/2026-12-22-claude-5-6-tier-refresh-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-22",
+      "last_updated": "2026-12-22"
+    },
+    {
       "id": "2026-12-22-review-findings-remediation-design",
       "title": "review findings remediation design",
       "file": "docs/designs/2026-12-22-review-findings-remediation-design.md",

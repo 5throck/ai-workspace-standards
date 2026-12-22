@@ -1,7 +1,7 @@
 ---
 lang: ko
 lang_reason: source-material
-translated_from_hash: 2076cb94898b82aae9066079a0fdba7613e5d3b2824d85c0150d50975727c15a
+translated_from_hash: 6cdbefb3313f5a07fe4ad4bec3f087095a081897cb3c250589f7cf1c5b7ed2b0
 ---
 # Co-HR 사용자 가이드
 
@@ -24,8 +24,8 @@ translated_from_hash: 2076cb94898b82aae9066079a0fdba7613e5d3b2824d85c0150d509757
 
    | 작업 | 에이전트 | 티어 | 모델 | 플랫폼 |
    |------|----------|------|------|--------|
-   | 법령 리서치 (대상 관할권 노동법) | labor-compliance-analyst | High | claude-opus-5-5 | Claude Code |
-   | 인력 데이터 분석 | data-analyst | Medium | claude-sonnet-5-5 | Claude Code |
+   | 법령 리서치 (대상 관할권 노동법) | labor-compliance-analyst | High | claude-opus-5-6 | Claude Code |
+   | 인력 데이터 분석 | data-analyst | Medium | claude-sonnet-5-6 | Claude Code |
 
 4. 승인되면 전문가 에이전트가 실행됩니다 — 리서치는 안전한 범위에서 병렬, 쓰기는
    순차 처리됩니다. 법적 노출이 있는 engagement는 설계 착수 전 **컴플라이언스

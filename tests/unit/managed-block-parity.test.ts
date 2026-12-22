@@ -161,8 +161,8 @@ describe('real-tree invariant: the T-009 data fix is at parity', () => {
     expect((tierList.match(/gpt-6(?:\.\d)?-/g) ?? []).length).toBe(3);
     expect(tierList).not.toMatch(/gpt-5\.6-/);
     expect(tierList).not.toMatch(/gemini-3\.1-pro/);
-    expect(tierList).toContain('claude-opus-5-5');
-    expect(tierList).toContain('claude-sonnet-5-5');
+    expect(tierList).toContain('claude-opus-5-6');
+    expect(tierList).toContain('claude-sonnet-5-6');
     expect(tierList).toContain('claude-haiku-5-5');
     // 2026-12-07 Gemini tier refresh (spec
     // docs/designs/2026-12-07-gemini-tier-mapping-refresh-design.md): the

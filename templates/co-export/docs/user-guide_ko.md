@@ -1,7 +1,7 @@
 ---
 lang: ko
 lang_reason: source-material
-translated_from_hash: f8ed2463d16fe424bfdb7e6811f53c275475f7316fa15c3fff6b1a24a46c26bb
+translated_from_hash: 5352cbd54e1f3755abb32cb05321c5326919d1743b0d489af003e3e3c2cc88a8
 ---
 # Co-Export 사용자 가이드
 
@@ -25,9 +25,9 @@ translated_from_hash: f8ed2463d16fe424bfdb7e6811f53c275475f7316fa15c3fff6b1a24a4
 
    | 작업 | 에이전트 | 티어 | 모델 | 플랫폼 |
    |------|----------|------|------|--------|
-   | HS 분류 리서치 | hs-classification-specialist | High | claude-opus-5-5 | Claude Code |
-   | FTA 원산지 판정 | fta-origin-analyst | High | claude-opus-5-5 | Claude Code |
-   | 무역 서류 준비 | trade-documentation-specialist | Medium | claude-sonnet-5-5 | Claude Code |
+   | HS 분류 리서치 | hs-classification-specialist | High | claude-opus-5-6 | Claude Code |
+   | FTA 원산지 판정 | fta-origin-analyst | High | claude-opus-5-6 | Claude Code |
+   | 무역 서류 준비 | trade-documentation-specialist | Medium | claude-sonnet-5-6 | Claude Code |
 
 4. Phase 2는 **필수 사용자 승인 게이트**입니다: PM이 컴플라이언스 + 전략 결과를
    종합해 제시하며, 승인되지 않은 결과로는 Phase 3 실행 작업이 절대 시작되지
