@@ -611,7 +611,11 @@ function blockingFindingTickets(project: string): { verified: boolean; tickets: 
     const status = (text.match(/^status:\s*['"]?([A-Za-z0-9_-]+)/m)?.[1] ?? "").toLowerCase();
     const priority = (text.match(/^priority:\s*['"]?([A-Za-z0-9_-]+)/m)?.[1] ?? "").toLowerCase();
     if (!status || !priority) {
-      return { verified: false, tickets: [], reason: `ticket ${file} missing status/priority — cannot verify findings` };
+      return {
+        verified: false,
+        tickets: [],
+        reason: `ticket ${file} missing status/priority — cannot verify findings`,
+      };
     }
     if (TICKET_CLOSED_STATUSES.has(status)) continue;
     if (!TICKET_BLOCKING_PRIORITIES.has(priority)) continue;
