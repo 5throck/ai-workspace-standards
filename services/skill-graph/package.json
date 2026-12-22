@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "jose": "6.1.3"
+    "jose": "6.3.1"
   }
 }

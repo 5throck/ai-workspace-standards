@@ -781,7 +781,7 @@ const defaultSpawn = async (
 
 const defaultGit = (argv: string[], cwd: string): { exitCode: number; stdout: string; stderr: string } => {
   const proc = Bun.spawnSync(["git", ...argv], { cwd, stdout: "pipe", stderr: "pipe" });
-  return { exitCode: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+  return { exitCode: proc.exitCode ?? (proc.success ? 0 : 1), stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 };
 
 /** Git-ref-safe timestamp for the backup branch: `tenant-backup/20261108T120000Z`. */

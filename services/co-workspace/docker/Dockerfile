@@ -15,7 +15,7 @@ ARG HERMES_TAG
 
 # BUN_VERSION mirrors toolchain.json `bun` (ADR-0109 Amendment 1): the JSON cannot be read inside
 # `docker build`, so this global default is kept equal by `bun scripts/toolchain-check.ts --sync`.
-ARG BUN_VERSION=1.4.5
+ARG BUN_VERSION=1.5.0
 
 FROM oven/bun:${BUN_VERSION} AS bun
 
