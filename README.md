@@ -1,6 +1,6 @@
 ---
 sync_version: 4
-content_hash: 61d47eda0446a75da3aa0ced1b7d85dcb66e234ed99ca92d886f359eaf255a62
+content_hash: cf2da756c980d8cf43d4f790635e9aa6640426d77e69babb5d4acbcda02816db
 ---
 
 **Languages**: [English](README.md) · [한국어](README_ko.md) · [Español](README_es.md) · [日本語](README_ja.md)
@@ -90,7 +90,7 @@ environment requirements beyond the tools above (issue #2192 blocker 5):
 |-------------|-----|
 | **Developer Mode** (Settings → System → For developers), or an elevated shell | 10+ unit test files call `symlinkSync` directly with no capability guard; without Developer Mode they fail with `EPERM` on the symlink calls. |
 | **Git's `usr\bin` directory on PATH** (e.g. `C:\Program Files\Git\usr\bin`) | `tests/unit/commit-msg-hook.test.ts` spawns `bash`, and `tests/unit/automation-lock.test.ts` spawns `true` as a process-liveness probe. The Git for Windows installer does not add `usr\bin` to `PATH` by default — only the main `Git\bin`. |
-| **Bun 1.4.x** | CI reads its bun pin from `toolchain.json` (`.github/workflows/test.yml`); `package.json` engines require `bun >= 1.0.0`. Node.js is **not** required to run the suite — Bun is the only runtime (the CI `node-version` matrix value exists only to name the branch-protection check contexts). |
+| **Bun 1.5.x** | CI reads its bun pin from `toolchain.json` (`.github/workflows/test.yml`); `package.json` engines require `bun >= 1.0.0`. Node.js is **not** required to run the suite — Bun is the only runtime (the CI `node-version` matrix value exists only to name the branch-protection check contexts). |
 
 ---
 
@@ -447,4 +447,4 @@ AGPL-3.0 - see [LICENSE](LICENSE)
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-20*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-22*
