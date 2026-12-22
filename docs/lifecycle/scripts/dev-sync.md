@@ -3,9 +3,9 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.67.5
+- **Version**: 1.67.6
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-21
+- **Last Updated**: 2026-12-22
 - **Last Reviewer**: pm
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort.
 
@@ -17,6 +17,7 @@
 
 | Date | From | To | Reason | Approver |
 |------|------|-----|---------|----------|
+| 2026-12-22 | production | production | v1.67.5 → v1.67.6 (spec docs/designs/2026-12-22-runner-automation-reliability-design.md): detached-HEAD robustness — step 2 plans the pr/* branch name for a detached checkout (session marker names the final PR branch, not detached-<sha>) and step 5 creates/switches to it before commit/push. Pinned by tests/unit/dev-sync-session-branch-marker.test.ts. | automation-engineer |
 | 2026-12-21 | production | production | v1.67.3 → v1.67.5 (T-20261214-004): step 3.89b mode fallback/messages follow the ticket.ts v1.33.0 default-enforce flip (TICKET_RECONCILE_MODE unset/empty = enforce; explicit report still accepted); no step logic change. | automation-engineer |
 | 2026-12-19 | production | production | v1.67.2 → v1.67.3 (T-20261219-001, upstream co-consult learning): validate `--body-file` English language before step 2 memory write and commit/push, so a non-English PR body fails fast without a pushed branch or duplicated session block; step 7 keeps the late guard as defense in depth. Pinned by tests/unit/dev-sync-pr-body-language-gate.test.ts. | automation-engineer |
 | 2026-12-18 | production | production | v1.67.1 → v1.67.2 (U-20261218-002, upstream co-work): the memory session-block marker now names the planned `pr/<timestamp>-<slug>` branch when the sync starts on main/master (resolved before step 2 and shared with step 5), so merge-gate's append-only carve-out accepts the pipeline's own block instead of refusing `marker_mismatch`/`foreign_session_marker`. Pinned by tests/unit/dev-sync-session-branch-marker.test.ts. | automation-engineer |
