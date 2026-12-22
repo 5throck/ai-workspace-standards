@@ -53,16 +53,51 @@ test("coverage requires a passing gate or a project-specific skip in this run", 
   expect(run("verify", ...date).exitCode).toBe(0);
 });
 
-test("a previous-night review is found but cannot bypass the unresolved-findings gate", () => {
+test("a previous-night review is admitted when the ticket store has no open high/urgent finding", () => {
   const root = mkdtempSync(join(tmpdir(), "manifest-history-"));
+  mkdirSync(join(root, "tickets", "governance"), { recursive: true });
+  const run = (...args: string[]) => Bun.spawnSync(["bun", script, ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  expect(run("init", "--run", "yesterday", "--date", "2026-12-01").exitCode).toBe(0);
+  expect(run("review", "--date", "2026-12-01", "--project", "co-a", "--tier", "full", "--outcome", "pass", "--basis", sha).exitCode).toBe(0);
+  expect(run("init", "--run", "today", "--date", "2026-12-02").exitCode).toBe(0);
+  const ledgerPath = join(root, ".pipeline-state/run-manifest-2026-12-02.json");
+  const seeded = JSON.parse(readFileSync(ledgerPath, "utf8"));
+  seeded.scopeChecks.push({ project: "co-a", verdict: "pass", detail: "scope closure: declared class host-only" });
+  writeFileSync(ledgerPath, JSON.stringify(seeded, null, 1));
+  const gate = run("gate-step-i", "--date", "2026-12-02", "--project", "co-a", "--basis", sha);
+  expect(gate.exitCode).toBe(0);
+  expect(gate.stdout.toString()).toContain("fresh pass");
+  const ledger = JSON.parse(readFileSync(ledgerPath, "utf8"));
+  expect(ledger.gateChecks.at(-1).verdict).toBe("pass");
+});
+
+test("an open high/urgent governance ticket naming the project blocks admission", () => {
+  const root = mkdtempSync(join(tmpdir(), "manifest-history-ticket-"));
+  mkdirSync(join(root, "tickets", "governance"), { recursive: true });
+  writeFileSync(
+    join(root, "tickets", "governance", "T-20261202-001.yaml"),
+    "schemaVersion: 1\nid: T-20261202-001\nkind: manual\ntitle: >-\n  co-a: unresolved critical UI defect\npriority: high\nstatus: waiting\n",
+  );
   const run = (...args: string[]) => Bun.spawnSync(["bun", script, ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
   expect(run("init", "--run", "yesterday", "--date", "2026-12-01").exitCode).toBe(0);
   expect(run("review", "--date", "2026-12-01", "--project", "co-a", "--tier", "full", "--outcome", "pass", "--basis", sha).exitCode).toBe(0);
   expect(run("init", "--run", "today", "--date", "2026-12-02").exitCode).toBe(0);
   const gate = run("gate-step-i", "--date", "2026-12-02", "--project", "co-a", "--basis", sha);
   expect(gate.exitCode).toBe(1);
-  expect(gate.stdout.toString()).toContain("review found");
+  expect(gate.stdout.toString()).toContain("unresolved high/urgent governance finding ticket");
+  expect(gate.stdout.toString()).toContain("T-20261202-001");
+});
+
+test("missing or unreadable ticket store fails closed (cannot independently verify findings)", () => {
+  const root = mkdtempSync(join(tmpdir(), "manifest-history-nostore-"));
+  const run = (...args: string[]) => Bun.spawnSync(["bun", script, ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  expect(run("init", "--run", "yesterday", "--date", "2026-12-01").exitCode).toBe(0);
+  expect(run("review", "--date", "2026-12-01", "--project", "co-a", "--tier", "full", "--outcome", "pass", "--basis", sha).exitCode).toBe(0);
+  expect(run("init", "--run", "today", "--date", "2026-12-02").exitCode).toBe(0);
+  const gate = run("gate-step-i", "--date", "2026-12-02", "--project", "co-a", "--basis", sha);
+  expect(gate.exitCode).toBe(1);
   expect(gate.stdout.toString()).toContain("cannot be independently verified");
+  expect(gate.stdout.toString()).toContain("tickets/governance not found");
 });
 
 test("missing or malformed new-ledger fields cannot silently downgrade verification", () => {

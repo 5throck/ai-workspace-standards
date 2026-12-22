@@ -1,4 +1,12 @@
-// @version 1.5.1
+// @version 1.5.2
+// v1.5.2 (2026-12-22, spec docs/designs/2026-12-22-runner-automation-reliability-design.md):
+//           default-branch guard admits a detached HEAD that points at the fetched
+//           origin default branch commit (origin/main or origin/master). The batch
+//           runner's isolated per-run worktree starts detached at origin/main (the
+//           shared root already owns branch main); its final dev-sync must write the
+//           previous-day aggregate. Detached HEADs not identical to the origin default
+//           commit still fail closed (detached_head), and non-default branches still
+//           refuse (not_default_branch) — one writer per date on the default branch.
 // v1.5.1 (2026-12-14, U-20261214-001 + U-20261214-003): (1) aggregate
 //           re-derivation preserves what an earlier run wrote — when a re-run
 //           derives NO structural findings, the `## Structural Findings
@@ -132,7 +140,7 @@ import { parseSkillsUsed, type SkillEvidence } from "./lib/skills-used.ts";
 import { localDateISO } from "./lib/local-date.ts";
 import { escapeQuotedString } from "./helpers/sanitize-strings.ts";
 
-const VERSION = "1.5.1";
+const VERSION = "1.5.2";
 const GREEN = "\x1b[32m";
 const YELLOW = "\x1b[33m";
 const CYAN = "\x1b[36m";
@@ -460,18 +468,32 @@ export interface AggregateGuard {
 /**
  * Fail-closed default-branch guard (design 2026-12-14 §Default-branch guard).
  * Read-only: resolves HEAD's branch name, requires exactly `main`/`master`, and
- * corroborates against `origin/HEAD` when that ref resolves. There is no
- * override flag and no environment bypass.
+ * corroborates against `origin/HEAD` when that ref resolves. A detached HEAD is
+ * accepted ONLY when its commit equals the fetched origin default branch ref
+ * (v1.5.2, runner detached-at-origin-main worktree). There is no override flag
+ * and no environment bypass.
  */
 export async function checkAggregateGuard(): Promise<AggregateGuard> {
   const head = await $`git symbolic-ref --quiet --short HEAD`.quiet().nothrow();
   const branch = head.exitCode === 0 ? head.stdout.toString().trim() : "";
-  if (!branch) return { ok: false, branch: null, why: "detached_head" };
+  const origin = await $`git symbolic-ref --quiet --short refs/remotes/origin/HEAD`.quiet().nothrow();
+  const originRef = origin.exitCode === 0 ? origin.stdout.toString().trim() : "";
+  if (!branch) {
+    const candidates = [originRef, "origin/main", "origin/master"].filter((r) => r !== "");
+    for (const candidate of candidates) {
+      const originSha = await $`git rev-parse --verify --quiet ${candidate}`.quiet().nothrow();
+      if (originSha.exitCode !== 0) continue;
+      const headSha = await $`git rev-parse --verify --quiet HEAD`.quiet().nothrow();
+      if (headSha.exitCode !== 0) break;
+      if (originSha.stdout.toString().trim() === headSha.stdout.toString().trim()) {
+        return { ok: true, branch: null, why: "" };
+      }
+    }
+    return { ok: false, branch: null, why: "detached_head" };
+  }
   if (branch !== "main" && branch !== "master") {
     return { ok: false, branch, why: `not_default_branch:${branch}` };
   }
-  const origin = await $`git symbolic-ref --quiet --short refs/remotes/origin/HEAD`.quiet().nothrow();
-  const originRef = origin.exitCode === 0 ? origin.stdout.toString().trim() : "";
   if (originRef) {
     const originDefault = originRef.replace(/^origin\//, "");
     if (originDefault !== branch) {

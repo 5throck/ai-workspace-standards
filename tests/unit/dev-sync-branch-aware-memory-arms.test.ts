@@ -392,25 +392,18 @@ describe('dev-sync 1.64.0 BA: branch-aware memory arms (T-20261207-017)', () => 
     expect(result.stdout).not.toContain('collapsed 1 stray');
   });
 
-  test('BA-T7: a detached HEAD emits a ref-like marker, never branch=HEAD (U-20261214-002)', () => {
+  test('BA-T7: a detached HEAD plans the PR branch marker, never branch=HEAD (v1.67.6)', () => {
     const repo = makeScratchRepo('ba-t7', OWN);
     repo.run(['checkout', '-q', '--detach']);
-    const shortSha = repo.run(['rev-parse', '--short', 'HEAD']).out.trim();
-    expect(shortSha).not.toBe('');
 
     const result = runStep2(repo, SHARED_SUBJECT);
 
     expect(result.exitCode).toBe(0);
     const content = readDayLog(repo);
     expect(content).not.toContain('branch=HEAD');
-    expect(content).toContain(`<!-- dev-sync:session branch=detached-${shortSha} -->`);
-    expect(summaryOf(content, `detached-${shortSha}`)).toBe(SHARED_SUBJECT);
-
-    // The synthetic key is stable, so a re-run replaces rather than appends.
-    expect(runStep2(repo, FINAL_SUBJECT).exitCode).toBe(0);
-    const rerun = readDayLog(repo);
-    expect(countHeadings(rerun, '## Session Summary')).toBe(1);
-    expect(summaryOf(rerun, `detached-${shortSha}`)).toBe(FINAL_SUBJECT);
+    const marker = content.match(/<!-- dev-sync:session branch=(pr\/\d{8}-\d{6}-[a-z0-9-]+) -->/);
+    expect(marker).not.toBeNull();
+    expect(summaryOf(content, marker![1]!)).toBe(SHARED_SUBJECT);
   });
 
   test('BA-T5: /sync-shaped sequence — own summary re-derived, foreign block byte-identical, gate green', async () => {

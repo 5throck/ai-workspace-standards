@@ -1,4 +1,12 @@
-// @version 1.67.5
+// @version 1.67.6
+// v1.67.6 (2026-12-22, spec docs/designs/2026-12-22-runner-automation-reliability-design.md):
+//          detached-HEAD robustness for isolated per-run worktrees. A sync started on
+//          a detached HEAD now plans the pr/<timestamp>-<slug> branch name at step 2
+//          (so the memory session marker names the final PR branch, not a detached
+//          pseudo-branch) and step 5 creates/switches to that branch before staging,
+//          commit and push. Previously a detached worktree committed on a nameless
+//          HEAD and `git push` failed with "destination is not a full refname", and
+//          the marker could not pass merge-gate's append-only carve-out.
 // v1.67.5 (2026-12-21, T-20261214-004): step 3.89b mode fallback/messages follow the
 //          ticket.ts v1.33.0 default-enforce flip — TICKET_RECONCILE_MODE unset/empty
 //          is now enforce (was report); explicit report still accepted for rollback.
@@ -1667,12 +1675,14 @@ let plannedPrBranch: string | null = null;
 // fallback as step 5) because the marker keys the replace-vs-append decision at step 2,
 // before step 5 resolves its own copy. An empty branch (git failure / unborn HEAD edge)
 // falls back to the legacy append path (no marker).
+let detachedHead = false;
 let sessionBranch = "";
 try {
   const symbolicRes = await $`git symbolic-ref --short -q HEAD`.quiet().nothrow();
   if (symbolicRes.exitCode === 0) {
     sessionBranch = symbolicRes.stdout.toString().trim();
   } else {
+    detachedHead = true;
     const abbrev = await $`git rev-parse --abbrev-ref HEAD`.quiet().nothrow();
     sessionBranch = abbrev.exitCode === 0 ? abbrev.stdout.toString().trim() : "";
   }
@@ -1684,8 +1694,10 @@ try {
 // day log and makes every detached run share one pseudo-branch key for the
 // replace-vs-append decision. Use a real ref-like stable key instead —
 // `detached-<short-sha>` — and fall back to no marker (legacy append path)
-// when even the short sha cannot be resolved.
+// when even the short sha cannot be resolved. The planned PR-branch block
+// below replaces this pseudo-key when a branch will be created (v1.67.6).
 if (sessionBranch === "HEAD" || sessionBranch === "") {
+  detachedHead = true;
   try {
     const shortSha = await $`git rev-parse --short HEAD`.quiet().nothrow();
     const sha = shortSha.exitCode === 0 ? shortSha.stdout.toString().trim() : "";
@@ -1699,6 +1711,13 @@ if (sessionBranch === "HEAD" || sessionBranch === "") {
 // the session marker for that planned branch so the merge-gate append-only
 // carve-out matches the PR head ref (U-20261218-002).
 if (sessionBranch === "main" || sessionBranch === "master") {
+  plannedPrBranch = computePrBranchName(msg);
+  sessionBranch = plannedPrBranch;
+}
+// v1.67.6: a detached HEAD also gets a planned PR branch at step 5; name the
+// session marker for that branch (not detached-<sha>) so the committed block
+// matches the pushed PR head ref.
+if (detachedHead) {
   plannedPrBranch = computePrBranchName(msg);
   sessionBranch = plannedPrBranch;
 }
@@ -3729,9 +3748,10 @@ try {
 }
 
 let branch = currentBranch;
-if (currentBranch === "main" || currentBranch === "master") {
+const detachedCheckout = currentBranch === "" || currentBranch === "HEAD";
+if (currentBranch === "main" || currentBranch === "master" || detachedCheckout) {
   // Reuse the branch name resolved before step 2 so the session marker and the
-  // PR head ref are the same branch (U-20261218-002).
+  // PR head ref are the same branch (U-20261218-002 / v1.67.6 detached HEAD).
   branch = plannedPrBranch ?? computePrBranchName(msg);
   // Fail-closed branch gate (T-20260912-007): every command here runs under
   // .nothrow(), so failures surface ONLY via .exitCode — the old try/catch was

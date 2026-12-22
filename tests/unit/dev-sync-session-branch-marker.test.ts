@@ -42,4 +42,14 @@ describe("dev-sync session marker names the planned PR branch (U-20261218-002)",
     // The old step-5 inline slug/timestamp block must be gone.
     expect(devSyncSource).not.toContain("const timestamp = `${d.getFullYear()}");
   });
+
+  test("detached HEAD plans the PR branch before the marker and creates it in step 5 (v1.67.6)", () => {
+    const marker = devSyncSource.indexOf("const sessionMarkerLine =");
+    const detachedPlan = devSyncSource.indexOf("if (detachedHead) {");
+    expect(detachedPlan).toBeGreaterThan(-1);
+    expect(detachedPlan).toBeLessThan(marker);
+    const step5 = devSyncSource.indexOf("const detachedCheckout = currentBranch === \"\" || currentBranch === \"HEAD\";");
+    expect(step5).toBeGreaterThan(-1);
+    expect(devSyncSource.slice(step5, step5 + 500)).toContain("plannedPrBranch ?? computePrBranchName(msg)");
+  });
 });

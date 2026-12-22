@@ -1,5 +1,15 @@
 #!/usr/bin/env bun
-// @version 1.6.0
+// @version 1.7.0
+// v1.7.0 (2026-12-22, spec docs/designs/2026-12-22-runner-automation-reliability-design.md):
+//   - `gate-step-i` canonical findings verification: on ledger v2, after the
+//     fresh review pass and scope-closure checks, the gate independently checks
+//     the tracked governance ticket store (`tickets/governance/T-*.yaml`) for
+//     any non-closed high/urgent ticket naming the project. No such ticket and
+//     a readable store admits the project; an open finding ticket or an
+//     unreadable/absent store fails closed (the ticket store is the canonical
+//     project-to-findings index). Previously every ledger-v2 project failed
+//     unconditionally ("cannot be independently verified"), deferring all STEP I
+//     waves forever.
 // v1.6.0 (2026-12-18, T-20261218-006 + T-20261218-005):
 //   - `session-start --run <id>` captures the session-start clock once into
 //     `<state-dir>/session-start.json` (prints the ISO timestamp); `init` consumes
@@ -564,6 +574,52 @@ function remoteMerged(pr: string, repo: string, expectedHead: string): { mergeSh
   return { mergeSha: info.mergeCommit!.oid! };
 }
 
+// ── STEP I canonical findings verification (v1.7.0) ─────────────────────────
+//
+// The governance ticket store is the canonical project-to-findings index:
+// STEP E files every project finding as a ticket in tickets/governance/. An
+// open (non-closed) high/urgent ticket that names the project is an unresolved
+// Critical/High finding; absence of one (with a readable store) is independent
+// evidence that the fresh review pass admits the project. Fail closed when the
+// store is missing, unreadable or malformed rather than assuming no findings.
+const TICKET_CLOSED_STATUSES = new Set(["done", "closed", "archived", "cancelled", "canceled"]);
+const TICKET_BLOCKING_PRIORITIES = new Set(["high", "urgent"]);
+
+function blockingFindingTickets(project: string): { verified: boolean; tickets: string[]; reason?: string } {
+  const dir = join(process.cwd(), "tickets", "governance");
+  if (!existsSync(dir)) {
+    return { verified: false, tickets: [], reason: `tickets/governance not found at ${dir}` };
+  }
+  let files: string[];
+  try {
+    files = readdirSync(dir)
+      .filter((n) => /^T-.*\.yaml$/.test(n))
+      .sort();
+  } catch (e) {
+    return { verified: false, tickets: [], reason: `cannot read ticket store: ${(e as Error).message}` };
+  }
+  const escaped = project.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const mention = new RegExp(`(^|[^a-z0-9-])${escaped}([^a-z0-9-]|$)`);
+  const tickets: string[] = [];
+  for (const file of files) {
+    let text: string;
+    try {
+      text = readFileSync(join(dir, file), "utf8");
+    } catch (e) {
+      return { verified: false, tickets: [], reason: `unreadable ticket ${file}: ${(e as Error).message}` };
+    }
+    const status = (text.match(/^status:\s*['"]?([A-Za-z0-9_-]+)/m)?.[1] ?? "").toLowerCase();
+    const priority = (text.match(/^priority:\s*['"]?([A-Za-z0-9_-]+)/m)?.[1] ?? "").toLowerCase();
+    if (!status || !priority) {
+      return { verified: false, tickets: [], reason: `ticket ${file} missing status/priority — cannot verify findings` };
+    }
+    if (TICKET_CLOSED_STATUSES.has(status)) continue;
+    if (!TICKET_BLOCKING_PRIORITIES.has(priority)) continue;
+    if (mention.test(text.toLowerCase())) tickets.push(file.replace(/\.yaml$/, ""));
+  }
+  return { verified: true, tickets };
+}
+
 /** Pull the global `--state-dir <abs>` / `--state-dir=<abs>` option out of argv
  *  (v1.5.0) before subcommand flag parsing. Relative or missing paths fail closed. */
 function extractStateDir(argv: string[]): { rest: string[]; stateDir?: string } {
@@ -1090,10 +1146,17 @@ switch (cmd) {
       }
       if (verdict === "pass" && Array.isArray(m.mergeIntents)) {
         // A ledger pass only describes findings at review time, not findings
-        // discovered afterward. There is not yet an independently verifiable
-        // project-to-findings index, so do not admit the project.
-        verdict = "fail";
-        detail = `review found (${detail}), but current unresolved Critical/High findings cannot be independently verified`;
+        // discovered afterward. Independently verify the canonical findings
+        // source (tickets/governance: non-closed high/urgent tickets naming the
+        // project) — v1.7.0; an absent/unreadable store fails closed.
+        const findings = blockingFindingTickets(project);
+        if (!findings.verified) {
+          verdict = "fail";
+          detail = `review found (${detail}), but current unresolved Critical/High findings cannot be independently verified (${findings.reason})`;
+        } else if (findings.tickets.length > 0) {
+          verdict = "fail";
+          detail = `review found (${detail}), but unresolved high/urgent governance finding ticket(s) name this project: ${findings.tickets.join(", ")}`;
+        }
       }
       if (verdict === "pass" && Array.isArray(m.scopeChecks)) {
         const rows = m.scopeChecks.filter((r) => (r as { project?: unknown }).project === project) as Array<{
