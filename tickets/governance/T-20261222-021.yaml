@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: T-20261222-021
+kind: manual
+title: >-
+  learning: Generic multi-provider web-search fallback script
+  scripts/co-consult/web-search.ts with tests and skill integration
+priority: normal
+description: >-
+  Step 2e learning-extraction candidate from co-consult landing b1a0676197
+  (carryover C-20261219-20, subject: co-consult b1a0676197 Merge pull request
+  #190 from 5throck/pr/20261218-132720-feat-tools-add-web-search-api-free).
+  Area: cross-pollination. Evidence: Adds generic 534-line multi-provider
+  web-search fallback script + tests + .env.sample keys, wired into 3 skills;
+  reusable beyond co-consult. Review-only request: decide promotion to
+  template/skill/L0 tooling under the normal adjudicated-port procedure; never
+  auto-promote.
+status: waiting
+attempts: 0
+created_at: '2026-12-22T13:57:33.023+09:00'
+history:
+  - at: '2026-12-22T13:57:33.023+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-22T13:57:36.725+09:00'
+    from: backlog
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:f783215ee886038a316aa15af47e9c3c7f981cb15ca1efb119d5991ef993c6b0

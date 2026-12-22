@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: T-20261222-009
+kind: manual
+title: >-
+  co-newbiz STEP I delivery conflicts: template 0.35.1 dry-run preserves
+  .github/workflows/ci.yml (U-20261211-001 marker), scripts/lib/auth.ts and
+  scripts/lib/ssrf.ts equal-version drift; adjudicate project-side vs
+  template-side, then re-run upgrade and verify-delivered
+priority: normal
+description: >-
+  Dry-run of upgrade-project on Projects/co-newbiz at template 0.35.1 exits 1
+  with 3 PRESERVED delivery conflicts: (1) .github/workflows/ci.yml would lower
+  the LOCAL-PATCH marker count (U-20261211-001, MARKER_LOSS); (2)
+  scripts/lib/auth.ts project copy exports PBKDF2_ITERATIONS on an equal-version
+  drift with no provenance; (3) scripts/lib/ssrf.ts project copy adds
+  training-profile integration guards on an equal-version drift.
+  verify-delivered-versions.ts reports [conflict] for auth.ts and ssrf.ts
+  (delivery INCOMPLETE). Per STEP I rules never pass --disposition or overwrite
+  the preserved copies: decide whether each project-side change is a LOCAL-PATCH
+  to port template-side (with an upstream request) or drift to adopt-template
+  with a template version bump, land the decision, then re-run the STEP I
+  dry-run.
+status: waiting
+attempts: 0
+created_at: '2026-12-22T13:57:07.826+09:00'
+history:
+  - at: '2026-12-22T13:57:07.826+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-22T13:57:36.339+09:00'
+    from: backlog
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:6675d979dc30081a65d1993f4e810174c93edcfc01170e62b1f1a166314d907b

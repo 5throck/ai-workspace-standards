@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: T-20261222-019
+kind: manual
+title: >-
+  learning: Adopt cursor-aware .trail/hook.cjs: top-level additional_context on
+  cursor-session-start plus npm EACCES guidance
+priority: normal
+description: >-
+  Step 2e learning-extraction candidate from co-work landing ce859132be
+  (carryover C-20261219-21, subject: co-work ce859132be chore(trail): adopt
+  cursor-aware hook from preserved WIP (#116)). Area: l0-tooling. Evidence:
+  Modifies .trail/hook.cjs: cursor-session-start emits top-level
+  additional_context and adds npm EACCES guidance; cross-repo hook behavior.
+  Review-only request: decide promotion to template/skill/L0 tooling under the
+  normal adjudicated-port procedure; never auto-promote.
+status: waiting
+attempts: 0
+created_at: '2026-12-22T13:57:29.693+09:00'
+history:
+  - at: '2026-12-22T13:57:29.693+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-22T13:57:36.662+09:00'
+    from: backlog
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:4312c7b0f5fde12fba8eaf4aa9c1ed24b51db091c474449b5d08e218559c07fd
