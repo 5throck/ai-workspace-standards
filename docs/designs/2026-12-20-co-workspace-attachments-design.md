@@ -1,7 +1,7 @@
 # Co-workspace chat attachments
 
-Status: implemented (design 2026-12-20; implemented 2026-12-21; remediation 2026-12-22).
-Spec id: `2026-12-20-co-workspace-attachments-design`.
+- **Status**: implemented (design 2026-12-20; implemented 2026-12-21; remediation 2026-12-22).
+- **Spec id**: `2026-12-20-co-workspace-attachments-design`.
 
 ## Problem
 

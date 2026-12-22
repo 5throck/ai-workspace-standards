@@ -7,7 +7,7 @@
 - **Skill**: industry-research-pack
 - **Status**: active
 - **Owner**: pm
-- **Created**: 2026-12-18
+- **Created**: 2026-11-06
 
 ## Description
 
@@ -17,7 +17,7 @@ Guides the production of an industry research pack: search-engine evidence acqui
 
 | Date | From | To | Reason | Approver |
 |------|------|----|--------|----------|
-| 2026-12-18 | - | production | Initial record derived from SKILL.md frontmatter | pm |
+| 2026-11-06 | - | production | Initial record derived from SKILL.md frontmatter | pm |
 
 ## Acceptance Criteria
 

@@ -14,13 +14,32 @@ description: >-
   exits 0, so health checks and CI see success on failed startup. Fix: const rc
   = serverMain(cli); if (rc !== 0) process.exit(rc); leave the 0 path alive for
   Bun.serve.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-22T03:13:18.911+09:00'
 history:
   - at: '2026-12-22T03:13:18.911+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-22T07:04:50.043+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-22T07:04:50.077+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-22T07:11:52.502+09:00'
+    from: running
+    to: review
+  - at: '2026-12-22T07:11:52.776+09:00'
+    from: review
+    to: done
+result: >-
+  Fixed dashboard server startup exit codes: serverMain return propagated so
+  refused non-loopback bind (2), initial snapshot failure (1), and EADDRINUSE
+  (3) exit non-zero; 0 path stays alive.
 error: null
 fingerprint: sha256:fdc8917ce2baaee62058022f0b2275ac8834444d68116d64d7805217101771af
+evidence:
+  - >-
+    bun test tests/unit/skill-graph-dashboard-server.test.ts → 35 pass incl
+    non-loopback exit 2 test

@@ -292,6 +292,22 @@ describe("derivation", () => {
     expect(r.content).toContain("## Acceptance Criteria");
     expect(r.content).not.toMatch(/\*\*Version\*\*/);
   });
+  test("existing generated record keeps its Created date over frontmatter last_reviewed", () => {
+    const first = deriveRecord({ skill: "x", variant: "co-x", frontmatter: fm({ created: "2026-12-02", description: "d" }), ownerMap: {} });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const second = deriveRecord({
+      skill: "x",
+      variant: "co-x",
+      frontmatter: fm({ last_reviewed: "2026-12-18", description: "d" }),
+      ownerMap: {},
+      existingContent: first.content,
+    });
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    expect(second.content).toContain("- **Created**: 2026-12-02");
+    expect(second.content).toContain("| 2026-12-02 | - | production | Initial record derived from SKILL.md frontmatter | pm |");
+  });
   test("mapped owner is used when frontmatter has none", () => {
     const r = deriveRecord({ skill: "x", variant: "co-x", frontmatter: { description: "d" }, ownerMap: { "co-x/x": "mapped" } });
     expect(r.ok && r.content.includes("- **Owner**: mapped")).toBe(true);

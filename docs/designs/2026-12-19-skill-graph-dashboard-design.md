@@ -1,6 +1,6 @@
 # Integrated Skill Graph Dashboard
 
-- **Status:** Implemented
+- **Status**: implemented (2026-12-19)
 - **Date:** 2026-12-19
 - **Scope:** Workspace-root dashboard for graph exploration, project comparison, and history, with staged opt-in ingestion from independently cloned projects.
 

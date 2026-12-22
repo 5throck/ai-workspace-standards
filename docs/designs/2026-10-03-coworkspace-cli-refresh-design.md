@@ -1,7 +1,7 @@
 # co-workspace Baked-CLI Refresh Policy — 2026-10-03
 
 **Date**: 2026-10-03
-**Status**: Approved (Row 0 design; implementation lands in this wave)
+- **Status**: implemented (Row 0 design; implementation landed; registry SSOT implemented)
 **Spec id**: 2026-10-03-coworkspace-cli-refresh-design
 **Scope**: services/co-workspace docker images; root CI (scheduled check)
 **Problem**: the gateway image bakes four CLIs (hermes, claude, codex, agy). CLIs update on

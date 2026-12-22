@@ -1,5 +1,13 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.1.0
+// v1.1.0 (2026-12-22, T-20261222-001 + T-20261222-002 — spec
+//          docs/designs/2026-12-22-review-findings-remediation-design.md):
+//          (1) propagate serverMain()'s non-zero return value so refused host
+//          binding (2), initial snapshot failure (1), and EADDRINUSE (3) exit
+//          non-zero instead of 0; the 0 path stays alive under Bun.serve.
+//          (2) /api/source validates BOTH the requested path's extension and
+//          the realpath target's extension so a symlink with an allowed name
+//          cannot serve a disallowed target.
 // v1.0.0 (2026-12-19, work/skill-graph-dashboard-implementation): local read-only
 //          dashboard server (design docs/designs/2026-12-19-skill-graph-dashboard-design.md
 //          §"Service and data contract" item 4 — "Bind to loopback by default and
@@ -976,7 +984,9 @@ function serverMain(cli: Cli): number {
             }
           }
           const extOf = (r: string) => (r.includes(".") ? (r.split(".").pop() ?? "").toLowerCase() : "");
-          const ext = extOf(rel) || extOf(realRel);
+          // Derive the extension from the realpath target so a symlink with an
+          // allowed name cannot serve a disallowed target (T-20261222-002).
+          const ext = extOf(realRel);
           if (!ALLOWED_SOURCE_EXTENSIONS.has(ext)) {
             return jsonError("not_found", `extension .${ext} is not readable source evidence`, 404);
           }
@@ -1071,5 +1081,8 @@ const cli = parseArgs(process.argv.slice(2));
 if (cli.selfcheck) {
   process.exit(runSelfcheck(cli));
 }
-// Serve mode: serverMain keeps the process alive via Bun.serve — no exit here.
-serverMain(cli);
+// Serve mode: serverMain keeps the process alive via Bun.serve — propagate
+// non-zero startup failures so refused bind / snapshot failure / EADDRINUSE
+// do not report success (T-20261222-001).
+const rc = serverMain(cli);
+if (rc !== 0) process.exit(rc);

@@ -421,6 +421,24 @@ describe("topology projection", () => {
     expect(dc.minimumVersion).toBe("1.1.0");
     expect(dc.evidence.reason).toContain("satisfies");
   });
+  test("declared_consumer is missing-checkout when the project projection is missing or invalid", () => {
+    const isolated = mkdtempSync(join(tmpdir(), "sgd-models-missing-"));
+    try {
+      mkdirSync(join(isolated, "co-design", "docs"), { recursive: true });
+      writeFileSync(join(isolated, "co-design", "docs", "skill-graph.json"), projectGraphJson());
+      const missing = buildSnapshot(config({ projectsDir: isolated }), { now: NOW, todayIso: TODAY });
+      const dcMissing = missing.relations.find((r) => r.type === "declared_consumer" && r.from === "project:co-architect" && r.to === "asset:co-design/accessibility-audit")!;
+      expect(dcMissing.status).toBe("missing-checkout");
+
+      mkdirSync(join(isolated, "co-architect", "docs"), { recursive: true });
+      writeFileSync(join(isolated, "co-architect", "docs", "skill-graph.json"), "{broken");
+      const invalid = buildSnapshot(config({ projectsDir: isolated }), { now: NOW, todayIso: TODAY });
+      const dcInvalid = invalid.relations.find((r) => r.type === "declared_consumer" && r.from === "project:co-architect" && r.to === "asset:co-design/accessibility-audit")!;
+      expect(dcInvalid.status).toBe("missing-checkout");
+    } finally {
+      rmSync(isolated, { recursive: true, force: true });
+    }
+  });
   test("consumes_domain evaluates the manifest declaration at domain scope (design fixture)", () => {
     const s = snap();
     const cd = s.relations.find((r) => r.type === "consumes_domain" && r.from === "project:co-architect" && r.to === "hub:co-design")!;

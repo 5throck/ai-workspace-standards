@@ -14,13 +14,33 @@ description: >-
   the workspace-service layout and declarations, or record explicit readiness
   declarations, so the workspace audit stops emitting service-readiness
   failures.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-22T03:13:24.776+09:00'
 history:
   - at: '2026-12-22T03:13:24.776+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-22T07:04:50.252+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-22T07:04:50.283+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-22T07:11:52.612+09:00'
+    from: running
+    to: review
+  - at: '2026-12-22T07:11:52.871+09:00'
+    from: review
+    to: done
+result: >-
+  services/skill-graph aligned with workspace-service layout: docker/Dockerfile,
+  src/ gateway with structured logging, /healthz, schema migrations,
+  .env.sample, README/AGENTS/docs user-guide and operator-runbook, readiness
+  declarations.
 error: null
 fingerprint: sha256:5645b64e832a6fcd08f3b6953dac548ded50d17f10fe85a1948aa994b75f9ac6
+evidence:
+  - >-
+    bun scripts/validate-variant-readiness.ts --workspace-service skill-graph
+    --json → READY 8 pass / 0 fail

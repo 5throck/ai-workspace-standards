@@ -1,6 +1,6 @@
 # Co-workspace Japanese and Spanish UI locales
 
-- **Status:** implemented
+- **Status**: implemented
 - **Date:** 2026-12-21
 - **Scope:** Full Japanese (`ja`) and Spanish (`es`) translations of the co-workspace web UI, from the language setting to every screen string.
 - **Related:** [co-workspace login i18n](2026-12-20-co-workspace-login-i18n-design.md), `services/co-workspace/web/i18n.js`, `tests/unit/co-workspace-i18n.test.ts`, `tests/unit/co-workspace-atlas-browser.test.ts`

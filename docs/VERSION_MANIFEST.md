@@ -24,7 +24,7 @@
 | automation-engineer | agents/automation-engineer.md | medium | claude-sonnet-5-5 | 2026-11-12 |
 | docs-writer | agents/docs-writer.md | medium | claude-sonnet-5-5 | 2026-11-27 |
 | lifecycle-manager | agents/lifecycle-manager.md | medium | claude-sonnet-5-5 | 2026-10-30 |
-| pm | agents/pm.md | medium | claude-sonnet-5-5 | 2026-12-07 |
+| pm | agents/pm.md | medium | claude-sonnet-5-5 | 2026-12-21 |
 | scaffolding-expert | agents/scaffolding-expert.md | low | claude-haiku-5-5 | 2026-11-27 |
 | security-expert | agents/security-expert.md | medium | claude-sonnet-5-5 | 2026-11-27 |
 | skill-graph-analyst | agents/skill-graph-analyst.md | low | claude-haiku-5-5 | 2026-10-30 |
@@ -156,7 +156,7 @@
 | generate-scripts-mirror.ts | 1.1.1 | scripts/generate-scripts-mirror.ts | fs, path, url |
 | generate-scripts-readme.ts | 1.0.4 | scripts/generate-scripts-readme.ts | fs, path, process |
 | generate-skill-graph.ts | 2.3.2 | scripts/generate-skill-graph.ts | child_process, fs, path, url |
-| generate-skill-lifecycle-records.ts | 1.5.1 | scripts/generate-skill-lifecycle-records.ts | fs, js-yaml, path, url |
+| generate-skill-lifecycle-records.ts | 1.5.2 | scripts/generate-skill-lifecycle-records.ts | fs, js-yaml, path, url |
 | generate-version-manifest.ts | 1.16.0 | scripts/generate-version-manifest.ts | bun, child_process, fs, module, path |
 | graph-delta-log.ts | 1.1.1 | scripts/graph-delta-log.ts | child_process, fs, path, url |
 | hub-bootstrap.ts | 1.6.0 | scripts/hub-bootstrap.ts | child_process, crypto, fs, path |
@@ -201,7 +201,7 @@
 | setup-github-branch-protection.ts | 1.1.1 | scripts/setup-github-branch-protection.ts | bun, fs, os, path |
 | skill-dependency-analysis.ts | 1.0.2 | scripts/skill-dependency-analysis.ts | fs, path, process |
 | skill-graph-dashboard-mcp.ts | 1.0.0 | scripts/skill-graph-dashboard-mcp.ts | readline |
-| skill-graph-dashboard-server.ts | 1.0.0 | scripts/skill-graph-dashboard-server.ts | fs, path |
+| skill-graph-dashboard-server.ts | 1.1.0 | scripts/skill-graph-dashboard-server.ts | fs, path |
 | skill-graph-fleet-report.ts | 2.9.2 | scripts/skill-graph-fleet-report.ts | child_process, crypto, fs, path |
 | skill-graph-weekly-ledger.ts | 1.0.0 | scripts/skill-graph-weekly-ledger.ts | path |
 | skill-lifecycle-audit.ts | 1.16.0 | scripts/skill-lifecycle-audit.ts | fs, path, process |

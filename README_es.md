@@ -426,4 +426,4 @@ AGPL-3.0 - ver [LICENSE](LICENSE)
 
 ---
 
-*Mantenido por [@5throck](https://github.com/5throck) · Última Actualización: 2026-12-06*
+*Mantenido por [@5throck](https://github.com/5throck) · Última Actualización: 2026-12-20*

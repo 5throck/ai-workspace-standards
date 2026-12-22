@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
-import { authorize } from "./server";
+import { authorize } from "./src/server";
+import { healthPayload, HEALTH_PATH } from "./src/health";
+import { isSupportedSchemaVersion, SCHEMA_VERSION } from "./src/migrations";
 
 test("validates the Cloudflare signature, issuer, audience, expiration and operator", async () => {
   const pair = await generateKeyPair("RS256");
@@ -23,4 +25,11 @@ test("validates the Cloudflare signature, issuer, audience, expiration and opera
   expect(await authorize(forged, keys, issuer, "application", "techcross@gmail.com")).toBe(false);
   expect(await authorize(await sign("techcross@gmail.com"), keys, "https://other.cloudflareaccess.com", "application", "techcross@gmail.com")).toBe(false);
   expect(await authorize("invalid", keys, issuer, "application", "techcross@gmail.com")).toBe(false);
+});
+
+test("health payload reports the static liveness shape and schema version", () => {
+  expect(HEALTH_PATH).toBe("/healthz");
+  expect(healthPayload()).toEqual({ ok: true, service: "skill-graph", schemaVersion: SCHEMA_VERSION });
+  expect(isSupportedSchemaVersion(SCHEMA_VERSION)).toBe(true);
+  expect(isSupportedSchemaVersion(SCHEMA_VERSION + 1)).toBe(false);
 });
