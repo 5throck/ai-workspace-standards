@@ -182,12 +182,12 @@ describe("CLI exit codes (0 clean · 1 protected · 2 error)", () => {
     expect(r.stderr).toContain("cannot read changed-path list");
   });
 
-  test("templates/common auto-merge workflow matches root and carries no inline protected list", () => {
-    const rootWorkflow = readFileSync(join(ROOT, ".github/workflows/auto-merge.yml"), "utf8");
+  test("templates/common auto-merge workflow fails closed without the L0 SSOT guard and carries no inline protected list", () => {
     const templateWorkflow = readFileSync(join(ROOT, "templates/common/.github/workflows/auto-merge.yml"), "utf8");
-    expect(templateWorkflow).toBe(rootWorkflow);
-    expect(templateWorkflow).toContain("scripts/check-protected-paths.ts");
     expect(templateWorkflow).not.toContain("protectedPatterns");
+    expect(templateWorkflow).not.toContain("bun scripts/check-protected-paths.ts");
+    expect(templateWorkflow).toContain("skip=true");
+    expect(templateWorkflow).toContain("leaving for a human merge (fail closed)");
   });
 
   test("main() returns 0 for --help", () => {

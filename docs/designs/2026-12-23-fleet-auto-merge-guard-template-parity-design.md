@@ -11,7 +11,7 @@ T-20261214-003 replaced the root `.github/workflows/auto-merge.yml` inline prote
 
 ## Decision
 
-Make `templates/common/.github/workflows/auto-merge.yml` byte-identical to the root workflow. In a fleet checkout the base commit carries neither `scripts/check-protected-paths.ts` nor `docs/protected-paths.json` (both L0-only by design), so the guard takes the documented cannot-evaluate path (`skip=true`) and leaves PRs for a human merge. This is fail-closed: no fleet PR is auto-merged until a fleet-scoped protected-path floor is separately designed and delivered. A unit test pins the template/root byte parity and the absence of any inline `protectedPatterns` list in the template workflow.
+Replace `templates/common/.github/workflows/auto-merge.yml` with an explicit fail-closed fleet guard: the SSOT `docs/protected-paths.json` and its matcher consumer `scripts/check-protected-paths.ts` are L0-only and never delivered, so a fleet checkout cannot evaluate the protected-path floor. The template workflow therefore sets `skip=true` and leaves every PR for a human merge (it must not reference scripts absent from the template tree, which the `ci-template-fleet-test-baseline` invariant enforces). No fleet PR is auto-merged until a fleet-scoped protected-path floor is separately designed and delivered. A unit test pins the absence of any inline `protectedPatterns` list, the absence of dangling template script references, and the fail-closed `skip=true` contract.
 
 ## Scope and non-goals
 
