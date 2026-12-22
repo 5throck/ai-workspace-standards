@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: T-20261223-003
+kind: manual
+title: >-
+  co-design STEP I: stale accepted keep-project reviews block upgrade for
+  playground/bun.lock and playground/package.json
+priority: normal
+description: >-
+  co-design upgrade dry-run (template 0.35.1) exits 1: PROJECT_KEEP_STALE for
+  playground/bun.lock (accepted project=fe4a58bb60b4, effective
+  template=b5dcad1f4079, reviewHash 4b7a6c60) and playground/package.json
+  (accepted project=e2c79cf1f3f9, effective template=7e2c5fc0a940). The
+  2026-12-22 Bun 1.5.0 refresh changed templates/co-design/playground files
+  after the 2026-12-21 keep review; package.json is now byte-equal to the
+  template while bun.lock still diverges. Re-review the exact keep tuple (after
+  rerun dry-run pass --keep-review <path>=<hash> with matching keep-project
+  grant, or revoke the now-equal package.json keep), then resume the STEP I
+  wave. No --disposition or project overwrite was applied; project files
+  preserved.
+status: backlog
+attempts: 0
+created_at: '2026-12-23T07:03:20.037+09:00'
+history:
+  - at: '2026-12-23T07:03:20.037+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:c0782d81e26239c52859bfb0ec619fe7a5fe1f18e8f242587f34b7947f11db39

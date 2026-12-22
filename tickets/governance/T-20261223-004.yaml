@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: T-20261223-004
+kind: manual
+title: >-
+  fleet projects still run pre-fix inline-list auto-merge guard missing
+  memory/** — PR co-abap #310 auto-merged a protected path
+priority: high
+description: >-
+  Live governance incident during unified-2026-12-23 STEP I: runner merge-gate
+  on 5throck/co-abap #310 returned REFUSED protected_path:memory/**
+  (memory/MEMORY.md) per workspace-root docs/protected-paths.json, but the fleet
+  repo's delivered .github/workflows/auto-merge.yml still carries the pre-fix
+  inline protectedPatterns list (no memory/**, no docs/adr/**, no
+  docs/governance/**) instead of the SSOT-reading
+  scripts/check-protected-paths.ts guard delivered to the root workflow
+  (T-20261214-003 fixed root only). app/github-actions armed auto-merge at
+  22:04:19Z and merged PR #310 at 22:04:48Z. Deliver the current SSOT-reading
+  auto-merge workflow to fleet projects via template sync and verify the guard
+  holds on protected-path PRs.
+status: backlog
+attempts: 0
+created_at: '2026-12-23T07:06:06.900+09:00'
+history:
+  - at: '2026-12-23T07:06:06.900+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:e05cb2618e5c636d376d67a7199a169f9350ed7599fe4800a14e1717a9c7f4bf
