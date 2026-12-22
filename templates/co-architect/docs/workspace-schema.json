@@ -35,8 +35,8 @@
   },
   "models": {
     "claude": {
-      "high": "claude-opus-5-5",
-      "medium": "claude-sonnet-5-5",
+      "high": "claude-opus-5-6",
+      "medium": "claude-sonnet-5-6",
       "low": "claude-haiku-5-5"
     },
     "gemini": {
@@ -60,7 +60,7 @@
       "low": "gpt-6-luna"
     },
     "deepseek": {"high": "deepseek-v4-pro", "medium": "deepseek-flash", "low": "deepseek-flash"},
-    "hermes": {"high": "claude-opus-5-5", "medium": "claude-sonnet-5-5", "low": "claude-haiku-5-5"},
+    "hermes": {"high": "claude-opus-5-6", "medium": "claude-sonnet-5-6", "low": "claude-haiku-5-5"},
     "zai": {"high": "glm-5.4", "medium": "glm-5.3-flash", "low": "glm-5.3-flash"},
     "zcode": {"high": "glm-5.4", "medium": "glm-5.3-flash", "low": "glm-5.3-flash"}
   },

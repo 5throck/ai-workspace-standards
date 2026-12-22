@@ -20,7 +20,7 @@
 
    | Task | Agent | Tier | Model | Platform |
    |------|-------|------|-------|----------|
-   | Module requirements analysis | sd-analyst | Medium | claude-sonnet-5-5 | Claude Code |
+   | Module requirements analysis | sd-analyst | Medium | claude-sonnet-5-6 | Claude Code |
    | ABAP implementation | code-writer | Low | claude-haiku-5-5 | Claude Code |
    | QA chain | test-runner | Low | claude-haiku-5-5 | Claude Code |
 

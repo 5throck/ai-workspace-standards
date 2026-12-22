@@ -1,7 +1,7 @@
 ---
 lang: ko
 lang_reason: source-material
-translated_from_hash: f112486eb6a47915d6a853956d4fc0014e603e5fca4d61930ef51b6f5da2414c
+translated_from_hash: 951ca6d7194b72eac74c1bf242fd1f96af4d281902bf7ed0999d94014e98d659
 ---
 # Co-News 사용자 가이드
 
@@ -23,9 +23,9 @@ translated_from_hash: f112486eb6a47915d6a853956d4fc0014e603e5fca4d61930ef51b6f5d
 
    | 작업 | 에이전트 | 티어 | 모델 | 플랫폼 |
    |------|----------|------|------|--------|
-   | 재무 내러티브 브리프 | financial-analyst | High | claude-opus-5-5 | Claude Code |
-   | 법률 맥락 브리프 | legal-researcher | High | claude-opus-5-5 | Claude Code |
-   | 기사 초고 | reporter | Medium | claude-sonnet-5-5 | Claude Code |
+   | 재무 내러티브 브리프 | financial-analyst | High | claude-opus-5-6 | Claude Code |
+   | 법률 맥락 브리프 | legal-researcher | High | claude-opus-5-6 | Claude Code |
+   | 기사 초고 | reporter | Medium | claude-sonnet-5-6 | Claude Code |
 
 4. **출처 검증 게이트**는 절대 규칙입니다: 인용 원장(ledger)에 `UNVERIFIED` 주장이
    하나라도 남아 있으면 reporter는 디스패치되지 않습니다 (주장당 2개 이상의 독립
