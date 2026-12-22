@@ -14,7 +14,7 @@ description: >-
   reusable beyond co-consult. Review-only request: decide promotion to
   template/skill/L0 tooling under the normal adjudicated-port procedure; never
   auto-promote.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-22T13:57:33.023+09:00'
 history:
@@ -24,6 +24,22 @@ history:
   - at: '2026-12-22T13:57:36.725+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-23T08:08:58.601+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T08:08:58.631+09:00'
+    from: review
+    to: done
+result: >-
+  Already promoted before this review: root PR #2690 (commit 8e5229a2a)
+  backported scripts/co-consult/web-search.ts v1.0.1 (single-pass HTML entity
+  decoding in 3146e3158), its tests, .env.sample keys, SCRIPTS.md rows and skill
+  integrations into templates/co-consult; template copy is byte-identical to the
+  project copy. Source: co-consult b1a0676197 (PR #190).
 error: null
 fingerprint: sha256:f783215ee886038a316aa15af47e9c3c7f981cb15ca1efb119d5991ef993c6b0
+evidence:
+  - >-
+    diff templates/co-consult/scripts/co-consult/web-search.ts
+    Projects/co-consult/scripts/co-consult/web-search.ts → identical; root log →
+    PR #2690

@@ -6,7 +6,8 @@
 // refusal, requester stamping, and N11 (the seven legacy governance tickets with
 // non-hub `hub:` values still read cleanly — the rule is write-time only).
 import { describe, test, expect } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { listTickets, readTicket } from "../../scripts/helpers/ticket-store.ts";
 import { validateTicket } from "../../scripts/helpers/ticket-schema.ts";
 import { createDelegationWorkspace, REPO_ROOT } from "../helpers/delegation-workspace.ts";
@@ -378,14 +379,21 @@ describe("requester stamping and refusals", () => {
 
 describe("N11 — legacy governance tickets keep reading (no read-time hub rule)", () => {
   const govDir = `${REPO_ROOT}/tickets/governance`;
-  const legacyHubTickets = () => listTickets(govDir).filter((t) => t.hub !== undefined && t.delegation === undefined);
+  const archiveDir = `${govDir}/archive`;
+  // Live store plus archive: done tickets >= 7d dwell are archived by `ticket.ts archive`,
+  // so the legacy hub-ticket fixture survives in either store.
+  const legacyHubTickets = () =>
+    [...listTickets(govDir), ...listTickets(archiveDir)].filter(
+      (t) => t.hub !== undefined && t.delegation === undefined && t.created_at.slice(0, 10) >= "2026-12-01",
+    );
 
   test("the seven legacy non-hub `hub:` tickets still validate and read", () => {
     const tickets = legacyHubTickets();
     expect(tickets.length).toBeGreaterThanOrEqual(7);
     for (const t of tickets) {
       expect(() => validateTicket(t)).not.toThrow();
-      const reread = readTicket(govDir, t.id);
+      const dir = existsSync(join(govDir, `${t.id}.yaml`)) ? govDir : archiveDir;
+      const reread = readTicket(dir, t.id);
       expect(reread.hub).toBe(t.hub);
       expect(reread.delegation).toBeUndefined();
     }

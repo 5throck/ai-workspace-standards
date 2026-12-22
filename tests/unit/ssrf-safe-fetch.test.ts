@@ -138,6 +138,43 @@ describe('isBlockedIp CIDR pins (U-20261031-003)', () => {
     });
 });
 
+describe('isBlockedIp scoped IPv6 and IPv4-embedded literals (v1.3.0, T-20261222-018)', () => {
+    test('scoped IPv6 ranges are rejected', () => {
+        expect(isBlockedIp('::')).toBe('ipv6-unspecified');
+        expect(isBlockedIp('::1')).toBe('ipv6-loopback');
+        expect(isBlockedIp('::127.0.0.1')).toBe('loopback');
+        expect(isBlockedIp('fec0::1')).toBe('ipv6-site-local');
+        expect(isBlockedIp('feff:ffff:ffff:ffff:ffff:ffff:ffff:ffff')).toBe('ipv6-site-local');
+        expect(isBlockedIp('fe80::1')).toBe('ipv6-link-local');
+        expect(isBlockedIp('2001::1')).toBe('ipv6-ietf-protocol');
+        expect(isBlockedIp('2001:1ff:ffff:ffff:ffff:ffff:ffff:ffff')).toBe('ipv6-ietf-protocol');
+        expect(isBlockedIp('2001:db8::1')).toBe('ipv6-documentation');
+        expect(isBlockedIp('2002:7f00:1::1')).toBe('ipv6-6to4');
+        expect(isBlockedIp('3fff::1')).toBe('ipv6-documentation-2');
+        expect(isBlockedIp('5f00::1')).toBe('ipv6-srv6');
+        expect(isBlockedIp('64:ff9b::1')).toBe('ipv6-nat64');
+        expect(isBlockedIp('100::1')).toBe('ipv6-discard');
+        expect(isBlockedIp('fc00::1')).toBe('ipv6-unique-local');
+        expect(isBlockedIp('fdff:ffff::1')).toBe('ipv6-unique-local');
+        expect(isBlockedIp('ff02::1')).toBe('ipv6-multicast');
+    });
+
+    test('IPv4-embedded/wrapped IPv6 literals judge the embedded IPv4 first', () => {
+        expect(isBlockedIp('::ffff:127.0.0.1')).toBe('loopback');
+        expect(isBlockedIp('::ffff:169.254.169.254')).toBe('link-local-metadata');
+        expect(isBlockedIp('0:0:0:0:0:ffff:10.0.0.1')).toBe('private-10');
+        expect(isBlockedIp('64:ff9b::192.168.1.1')).toBe('private-192');
+        expect(isBlockedIp('::ffff:7f00:1')).toBe('ipv6-mapped');
+        expect(isBlockedIp('2002:7f00:1::1')).toBe('ipv6-6to4');
+    });
+
+    test('public IPv6 space stays allowed', () => {
+        expect(isBlockedIp('2001:4860:4860::8888')).toBeNull();
+        expect(isBlockedIp('2606:4700:4700::1111')).toBeNull();
+        expect(isBlockedIp('2a00:1450:4001:81b::200e')).toBeNull();
+    });
+});
+
 describe('safeFetch init.headers passthrough policy (U-20261127-003)', () => {
     // Spec docs/designs/2026-11-27-safefetch-headers-design.md — headers are
     // routed through http(s).request()'s structured `headers` option after a

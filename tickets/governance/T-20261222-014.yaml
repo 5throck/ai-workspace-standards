@@ -16,7 +16,7 @@ description: >-
   focused or dirty (value vs defaultValue); reusable for auto-refresh HTML
   pages.. Review-only request: decide promotion to template/skill/L0 tooling
   under the normal adjudicated-port procedure; never auto-promote.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-22T13:57:20.265+09:00'
 history:
@@ -26,6 +26,19 @@ history:
   - at: '2026-12-22T13:57:36.503+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-23T08:08:58.174+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T08:08:58.204+09:00'
+    from: review
+    to: done
+result: >-
+  Promoted as reusable pattern guidance:
+  docs/guides/ssr-html-hardening-patterns.md §3 records the 30s poll-reload
+  busy() guard (focused INPUT/TEXTAREA/SELECT or dirty value/checked/selected
+  versus defaults defers reload; static hash-pinned constant). Source:
+  co-security d34f8714aa (PR #315).
 error: null
 fingerprint: sha256:b7f9b21dc0478a9914a1730d0f3dfcf08d6509a5aa4c8aa1ae78448f30219e25
+evidence:
+  - rg busy() docs/guides/ssr-html-hardening-patterns.md → §3 present

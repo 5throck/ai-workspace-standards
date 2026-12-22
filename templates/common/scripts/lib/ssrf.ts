@@ -25,7 +25,20 @@
  * instead (verified empirically: fetch()'s `dns` init option is silently
  * ignored, while http(s).request()'s `lookup` option is honored).
  *
- * @version 1.2.0
+ * @version 1.3.0
+ * v1.3.0 (2026-12-23, learning promotion T-20261222-018 from co-security
+ *          cf328b4c54 / PR #317): IPv6 blocked-range coverage expanded —
+ *          site-local fec0::/10, IETF protocol assignments 2001::/23 (Teredo
+ *          and friends), documentation prefixes 2001:db8::/32 and 3fff::/20,
+ *          6to4 2002::/16, SRv6 5f00::/16, NAT64 64:ff9b::/32, discard-only
+ *          100::/64, deprecated IPv4-compatible ::/96 and unspecified ::/128;
+ *          IPv4-embedded/wrapped IPv6 literals with a dotted suffix judge the
+ *          embedded IPv4 first. Also fixes the pre-existing 64-bit IPv6 CIDR
+ *          literals (fc00::/7, fe80::/10, ::ffff:0:0/96, ff00::/8) to real
+ *          128-bit ranges — they never matched before — and drops the inert
+ *          out-of-range IPv4-table "ipv6-mapped-loopback" row. Public IPv6
+ *          space (e.g. 2001:4860::, 2606::) stays allowed; v1.2.0 behaviour
+ *          is unchanged for IPv4.
  * v1.2.0 (2026-11-27, spec docs/designs/2026-11-27-safefetch-headers-design.md,
  *          U-20261127-003): structured header passthrough — safeFetch()/fetchPinned()
  *          gain optional `init.headers?: Record<string, string>` routed through
@@ -89,8 +102,6 @@ const BLOCKED_CIDRS: ReadonlyArray<{ start: bigint; end: bigint; reason: string 
   { start: 0xe0000000n, end: 0xefffffffn, reason: "multicast" },
   // Reserved (240.0.0.0/4)
   { start: 0xf0000000n, end: 0xffffffffn, reason: "reserved" },
-  // IPv4-mapped IPv6 loopback (::ffff:127.0.0.0/104)
-  { start: 0xffff7f000000n, end: 0xffff7fffffffn, reason: "ipv6-mapped-loopback" },
 ];
 
 // ============================================================================
@@ -437,24 +448,77 @@ export function isBlockedIp(ip: string): string | null {
     const parts = ip.split(".").map(Number);
     ipNum = (BigInt(parts[0]) << 24n) | (BigInt(parts[1]) << 16n) | (BigInt(parts[2]) << 8n) | BigInt(parts[3]);
   } else if (net.isIPv6(ip)) {
-    // Check for IPv4-mapped IPv6 (::ffff:x.x.x.x)
-    const v4Match = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-    if (v4Match) {
-      return isBlockedIp(v4Match[1]);
+    // IPv4-embedded/wrapped IPv6 literals with a dotted suffix (::ffff:127.0.0.1,
+    // ::127.0.0.1, 64:ff9b::192.0.2.1, 0:0:0:0:0:ffff:7f00:1 in dotted form): judge
+    // the embedded IPv4 first, then fall through to the IPv6/prefix checks below.
+    if (ip.includes(".")) {
+      const embedded = ip.slice(ip.lastIndexOf(":") + 1);
+      if (net.isIPv4(embedded)) {
+        const embeddedBlocked = isBlockedIp(embedded);
+        if (embeddedBlocked !== null) return embeddedBlocked;
+      }
     }
     // Full IPv6 blocked range checks
     const ipv6Num = ipv6ToBigInt(ip);
     const BLOCKED_IPV6_CIDRS: ReadonlyArray<{ start: bigint; end: bigint; reason: string }> = [
+      // Unspecified (::/128)
+      { start: 0x0n, end: 0x0n, reason: "ipv6-unspecified" },
       // Loopback (::1/128)
       { start: 1n, end: 1n, reason: "ipv6-loopback" },
+      // Deprecated IPv4-compatible (::/96) — embeds an IPv4 address in the low 32 bits
+      { start: 0x0n, end: 0xffffffffn, reason: "ipv6-ipv4-compatible" },
+      // NAT64 well-known + local-use prefixes (64:ff9b::/32)
+      { start: 0x0064ff9b000000000000000000000000n, end: 0x0064ff9bffffffffffffffffffffffffn, reason: "ipv6-nat64" },
+      // Discard-only (100::/64)
+      { start: 0x01000000000000000000000000000000n, end: 0x0100000000000000ffffffffffffffffn, reason: "ipv6-discard" },
       // Unique local (fc00::/7)
-      { start: 0xfc00000000000000n, end: 0xfdffffffffffffffn, reason: "ipv6-unique-local" },
+      {
+        start: 0xfc000000000000000000000000000000n,
+        end: 0xfdffffffffffffffffffffffffffffffn,
+        reason: "ipv6-unique-local",
+      },
       // Link-local (fe80::/10)
-      { start: 0xfe80000000000000n, end: 0xfebfffffffffffffn, reason: "ipv6-link-local" },
-      // IPv4-mapped (::ffff:0:0/96)
-      { start: 0xffff000000000000n, end: 0xffffffffffffffffn, reason: "ipv6-mapped" },
+      {
+        start: 0xfe800000000000000000000000000000n,
+        end: 0xfebfffffffffffffffffffffffffffffn,
+        reason: "ipv6-link-local",
+      },
+      // Site-local (fec0::/10)
+      {
+        start: 0xfec00000000000000000000000000000n,
+        end: 0xfeffffffffffffffffffffffffffffffn,
+        reason: "ipv6-site-local",
+      },
+      // IETF protocol assignments (2001::/23 — Teredo 2001::/32, benchmarking, ORCHID, …)
+      {
+        start: 0x20010000000000000000000000000000n,
+        end: 0x200101ffffffffffffffffffffffffffn,
+        reason: "ipv6-ietf-protocol",
+      },
+      // Documentation (2001:db8::/32)
+      {
+        start: 0x20010db8000000000000000000000000n,
+        end: 0x20010db8ffffffffffffffffffffffffn,
+        reason: "ipv6-documentation",
+      },
+      // 6to4 (2002::/16)
+      { start: 0x20020000000000000000000000000000n, end: 0x2002ffffffffffffffffffffffffffffn, reason: "ipv6-6to4" },
+      // Documentation (3fff::/20)
+      {
+        start: 0x3fff0000000000000000000000000000n,
+        end: 0x3fff0fffffffffffffffffffffffffffn,
+        reason: "ipv6-documentation-2",
+      },
+      // SRv6 SIDs (5f00::/16)
+      { start: 0x5f000000000000000000000000000000n, end: 0x5f00ffffffffffffffffffffffffffffn, reason: "ipv6-srv6" },
+      // IPv4-mapped (::ffff:0:0/96) — 128-bit range (the prior 64-bit literal never matched)
+      { start: 0x00000000000000000000ffff00000000n, end: 0x00000000000000000000ffffffffffffn, reason: "ipv6-mapped" },
       // Multicast (ff00::/8)
-      { start: 0xff00000000000000n, end: 0xffffffffffffffffn, reason: "ipv6-multicast" },
+      {
+        start: 0xff000000000000000000000000000000n,
+        end: 0xffffffffffffffffffffffffffffffffn,
+        reason: "ipv6-multicast",
+      },
     ];
     for (const range of BLOCKED_IPV6_CIDRS) {
       if (ipv6Num >= range.start && ipv6Num <= range.end) {

@@ -13,7 +13,7 @@ description: >-
   additional_context and adds npm EACCES guidance; cross-repo hook behavior.
   Review-only request: decide promotion to template/skill/L0 tooling under the
   normal adjudicated-port procedure; never auto-promote.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-22T13:57:29.693+09:00'
 history:
@@ -23,6 +23,19 @@ history:
   - at: '2026-12-22T13:57:36.662+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-23T08:08:58.475+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T08:08:58.505+09:00'
+    from: review
+    to: done
+result: >-
+  Promoted to L0+L1: .trail/hook.cjs and templates/common/.trail/hook.cjs adopt
+  cursor-session-start top-level additional_context output plus npm EACCES
+  guidance (byte-identical copies). Source: co-work ce859132be (PR #116).
 error: null
 fingerprint: sha256:4312c7b0f5fde12fba8eaf4aa9c1ed24b51db091c474449b5d08e218559c07fd
+evidence:
+  - >-
+    diff .trail/hook.cjs templates/common/.trail/hook.cjs → identical; cmp with
+    Projects/co-work/.trail/hook.cjs → identical

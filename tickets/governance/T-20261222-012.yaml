@@ -14,7 +14,7 @@ description: >-
   so limiter runs; follow-up to security hardening.. Review-only request: decide
   promotion to template/skill/L0 tooling under the normal adjudicated-port
   procedure; never auto-promote.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-22T13:57:16.793+09:00'
 history:
@@ -24,6 +24,22 @@ history:
   - at: '2026-12-22T13:57:36.439+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-23T08:08:58.053+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T08:08:58.084+09:00'
+    from: review
+    to: done
+result: >-
+  Promoted as reusable pattern guidance:
+  docs/guides/web-proxy-and-ssrf-hardening.md §1-2 records the single-argument
+  Next.js proxy entrypoint (separate deterministic proxyAt helper) and the
+  two-window public-page limiter (120/10s burst + 1200/60s sustained, trusted
+  client identity key, bounded overflow map, 429 + Retry-After + no-store).
+  Source: co-newbiz 3e8ddc75dc (PR #1286).
 error: null
 fingerprint: sha256:b854510ad3698200a80db9344c69cc3113206a4bf311ac84d69223f097a7054c
+evidence:
+  - >-
+    rg two-window|single-argument docs/guides/web-proxy-and-ssrf-hardening.md →
+    sections 1-2 present
