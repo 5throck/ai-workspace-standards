@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: T-20261223-002
+kind: manual
+title: >-
+  learning: auth audit origin-context and refusal-audit patterns from co-newbiz
+  #1317 reusable for fleet web apps
+priority: normal
+description: >-
+  Step 2e learning-extraction candidate from co-newbiz landing ac95e94cc3 (PR
+  #1317, fix(security): remediate web assessment dev findings). Reusable assets:
+  auth refusal audit helper (app/web-next/lib/auth-refusal-audit.ts),
+  audit-origin-context DB migration
+  (db/migrations/0234_audit_origin_context.sql) with tests, login/auth audit
+  origin coverage, design docs docs/decisions/DEC-20261221-01.md,
+  DEC-20261221-02.md and
+  docs/designs/2026-12-21-auth-audit-findings-remediation-design.md. Request
+  only; no promotion applied.
+status: backlog
+attempts: 0
+created_at: '2026-12-23T07:00:52.379+09:00'
+history:
+  - at: '2026-12-23T07:00:52.379+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:e7214b5ee56f6e929a48bc39899f70010cc92eb35aecdf80a37c6a5c65fb2623
