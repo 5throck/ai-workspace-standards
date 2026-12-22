@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: T-20261222-011
+kind: manual
+title: >-
+  learning: Next.js proxy security hardening (image-endpoint block, explicit
+  CORS allowlist, public traffic limiter) reusable by fleet web apps
+priority: normal
+description: >-
+  Step 2e learning-extraction candidate from co-newbiz landing ae7f9c1d12
+  (carryover C-20261219-27, subject: co-newbiz ae7f9c1d12 Merge pull request
+  #1285 from 5throck/pr/20261218-225415-fix-security-close-residual-web-a).
+  Area: cross-pollination. Evidence: Next.js web-assessment remediation: blocks
+  /_next/image SSRF at proxy prefix, allowlists OAuth CORS origins, adds
+  public-page sliding-window limiter and security headers.. Review-only request:
+  decide promotion to template/skill/L0 tooling under the normal
+  adjudicated-port procedure; never auto-promote.
+status: waiting
+attempts: 0
+created_at: '2026-12-22T13:57:15.134+09:00'
+history:
+  - at: '2026-12-22T13:57:15.134+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-22T13:57:36.407+09:00'
+    from: backlog
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:e0efc9a6beee96bc9ab306ae66abf74e9ba52ab8354a43081a9d69ba4684d868

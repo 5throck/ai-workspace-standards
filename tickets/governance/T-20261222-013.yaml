@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: T-20261222-013
+kind: manual
+title: >-
+  learning: Bounded request-receive preload and framework-version scrub loader
+  for Next.js/Bun apps — reusable fleet hardening
+priority: normal
+description: >-
+  Step 2e learning-extraction candidate from co-newbiz landing 9b4aa60ac4
+  (carryover C-20261220-13, subject: co-newbiz 9b4aa60ac4 Merge pull request
+  #1287 from
+  5throck/pr/20261219-054744-fix-security-bound-stalled-uploads-and-s). Area:
+  cross-pollination. Evidence: Adds node:http preload bounding stalled request
+  receive (15s timeout, 408 JSON) and Turbopack loader scrubbing framework
+  version literals from client chunks (Next/React).. Review-only request: decide
+  promotion to template/skill/L0 tooling under the normal adjudicated-port
+  procedure; never auto-promote.
+status: waiting
+attempts: 0
+created_at: '2026-12-22T13:57:18.622+09:00'
+history:
+  - at: '2026-12-22T13:57:18.622+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-22T13:57:36.471+09:00'
+    from: backlog
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:952a52494b4d1cae1728d72a3bcb3d47de4514f46a6dc32fa1cdbdae9ce199ff

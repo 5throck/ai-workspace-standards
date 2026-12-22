@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: T-20261222-016
+kind: manual
+title: >-
+  learning: Content-type middleware emits Cache-Control: no-store on HTML
+  documents (proxy pass-through exempt) so stale pre-deploy pages cannot reuse
+  dead handlers.
+priority: normal
+description: >-
+  Step 2e learning-extraction candidate from co-security landing 6dc721ead8
+  (carryover C-20261220-19, subject: co-security 6dc721ead8
+  fix(assessment-service): emit Cache-Control no-store on HTML documents so
+  stale pre-deploy pages cannot resurrect dead handlers (#311)). Area:
+  cross-pollination. Evidence: App-global middleware sets Cache-Control:
+  no-store on responses whose content-type is text/html, exempting proxy
+  pass-through; reusable hardening against stale HTML pages.. Review-only
+  request: decide promotion to template/skill/L0 tooling under the normal
+  adjudicated-port procedure; never auto-promote.
+status: waiting
+attempts: 0
+created_at: '2026-12-22T13:57:23.852+09:00'
+history:
+  - at: '2026-12-22T13:57:23.852+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-22T13:57:36.566+09:00'
+    from: backlog
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:9f8f26a4656ae487492ed51cb768dba300d07baf37b4a8fc8e76282468de0170

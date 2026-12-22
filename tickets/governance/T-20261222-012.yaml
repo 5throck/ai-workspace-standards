@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: T-20261222-012
+kind: manual
+title: >-
+  learning: Two-window public-page rate limiter and single-arg Next.js proxy
+  pattern reusable across fleet web apps
+priority: normal
+description: >-
+  Step 2e learning-extraction candidate from co-newbiz landing 3e8ddc75dc
+  (carryover C-20261219-28, subject: co-newbiz 3e8ddc75dc Merge pull request
+  #1286 from 5throck/pr/20261218-234805-fix-security-keep-proxy-single-ar).
+  Area: cross-pollination. Evidence: Refines public-traffic limiter to two
+  sliding windows (120/10s burst, 1200/60s sustained) and keeps proxy single-arg
+  so limiter runs; follow-up to security hardening.. Review-only request: decide
+  promotion to template/skill/L0 tooling under the normal adjudicated-port
+  procedure; never auto-promote.
+status: waiting
+attempts: 0
+created_at: '2026-12-22T13:57:16.793+09:00'
+history:
+  - at: '2026-12-22T13:57:16.793+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-22T13:57:36.439+09:00'
+    from: backlog
+    to: waiting
+result: null
+error: null
+fingerprint: sha256:b854510ad3698200a80db9344c69cc3113206a4bf311ac84d69223f097a7054c
