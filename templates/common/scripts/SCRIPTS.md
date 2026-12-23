@@ -67,7 +67,7 @@ Their absence from the table is policy-consistent, not an oversight.
 | script | source | version | status | removal-date | security-advisory | layer | pair |
 |--------|--------|---------|--------|--------------|-------------------|-------|------|
 | `lib/dev-sync-lock.ts` | L0 | 1.0.0 | active | — | — | L0+L1 | — |
-| `lib/source-files.ts` | L0 | 1.0.0 | active | v1.0.0 (2026-12-23): deny list, tracked-file listing, disposable source copy and uncovered-path detection | — | L0+L1 | — |
+| `lib/source-files.ts` | L0 | 1.1.0 | active | v1.1.0 (2026-12-23): deny list ignores case and covers .envrc, .netrc, *.env. v1.0.0 (2026-12-23): deny list, tracked-file listing, disposable source copy and uncovered-path detection | — | L0+L1 | — |
 | `lib/template-hash.ts` | L0 | 1.0.0 | active | v1.0.0 (2026-12-23): template content hash stored in readiness reports | — | L0+L1 | — |
 | `helpers/sanitize-strings.ts` | L0+L1 | 1.0.0 | active | New (2026-12-05, CodeQL fleet-wide sanitization fixes): fixed-point HTML-comment/tag/script-block stripping and a backslash-then-quote string escaper, shared by agent-lifecycle-audit.ts, readme-lifecycle-audit.ts, lib/skills-used.ts, skill-session-review.ts, migrate-quality-gates.ts, and templates/common/scripts/handbook/*. | — | L0+L1 | — |
 | `agent-create.ts` | L0 | 1.0.2 | active | —| —| L0+L1 | —|

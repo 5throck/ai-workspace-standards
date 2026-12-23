@@ -1,4 +1,5 @@
-// @version 1.0.0
+// @version 1.1.0
+// v1.1.0 (2026-12-23): the deny list ignores case and covers .envrc, .netrc and *.env.
 // v1.0.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md §3/§5/§6):
 //          what may leave a source project (conversion, scaffold) and what must not.
 
@@ -7,16 +8,25 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpat
 import { basename, dirname, join } from "node:path";
 import { gitCleanEnv } from "./git-env.ts";
 
-const DENIED_NAMES = [/^\.env(\..*)?$/, /\.(db|sqlite|sqlite3)(-journal|-wal|-shm)?$/i, /\.log$/i, /\.(pem|key)$/i];
-const DENIED_SEGMENTS = new Set([".git", "node_modules", "logs", ".DS_Store"]);
+const DENIED_NAMES = [
+  /^\.env(\..*)?$/i,
+  /\.env$/i,
+  /^\.envrc$/i,
+  /^[._]netrc$/i,
+  /\.(db|sqlite|sqlite3)(-journal|-wal|-shm)?$/i,
+  /\.log$/i,
+  /\.(pem|key)$/i,
+];
+const DENIED_SEGMENTS = new Set([".git", "node_modules", "logs", ".ds_store"]);
 
 /** True for secrets, database files, logs, local settings and git internals (`.env.sample` is allowed). */
 export function isDeniedSourcePath(relPath: string): boolean {
   const rel = relPath.replace(/\\/g, "/");
+  const lower = rel.toLowerCase();
   const name = rel.slice(rel.lastIndexOf("/") + 1);
   if (name === ".env.sample") return false;
-  if (rel.split("/").some((segment) => DENIED_SEGMENTS.has(segment))) return true;
-  if (rel === ".claude/settings.local.json" || rel.endsWith("/.claude/settings.local.json")) return true;
+  if (lower.split("/").some((segment) => DENIED_SEGMENTS.has(segment))) return true;
+  if (lower === ".claude/settings.local.json" || lower.endsWith("/.claude/settings.local.json")) return true;
   return DENIED_NAMES.some((pattern) => pattern.test(name));
 }
 
