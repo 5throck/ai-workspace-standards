@@ -1,4 +1,5 @@
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-12-24): also denies .gemini/settings.local.json, .mcp.local.json, *.p12, *.pfx.
 // v1.1.0 (2026-12-23): the deny list ignores case and covers .envrc, .netrc and *.env.
 // v1.0.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md §3/§5/§6):
 //          what may leave a source project (conversion, scaffold) and what must not.
@@ -15,7 +16,8 @@ const DENIED_NAMES = [
   /^[._]netrc$/i,
   /\.(db|sqlite|sqlite3)(-journal|-wal|-shm)?$/i,
   /\.log$/i,
-  /\.(pem|key)$/i,
+  /\.(pem|key|p12|pfx)$/i,
+  /^\.mcp\.local\.json$/i,
 ];
 const DENIED_SEGMENTS = new Set([".git", "node_modules", "logs", ".ds_store"]);
 
@@ -26,7 +28,7 @@ export function isDeniedSourcePath(relPath: string): boolean {
   const name = rel.slice(rel.lastIndexOf("/") + 1);
   if (name === ".env.sample") return false;
   if (lower.split("/").some((segment) => DENIED_SEGMENTS.has(segment))) return true;
-  if (lower === ".claude/settings.local.json" || lower.endsWith("/.claude/settings.local.json")) return true;
+  if (/(^|\/)\.(claude|gemini)\/settings\.local\.json$/.test(lower)) return true;
   return DENIED_NAMES.some((pattern) => pattern.test(name));
 }
 

@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-24-template-security-hardening-design",
+  "title": "template security hardening design",
+  "file": "docs/designs/2026-12-24-template-security-hardening-design.md",
+  "status": "draft",
+  "source": "manual",
+  "created": "2026-12-23",
+  "last_updated": "2026-12-23",
+  "review_notes": "commit 0222b1f2a (base); hardening PR opened by /sync"
+}
