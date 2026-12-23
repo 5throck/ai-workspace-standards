@@ -158,7 +158,8 @@ jobs:
     # recorded `optOut` block in test-suites.json (fleet test baseline design
     # 2026-11-24 §4.3, ADR-0106).
     if: ${{ vars.CI_SKIP_DEFAULT_UNIT_TESTS != 'true' }}
-    timeout-minutes: 15
+    # Headroom for large suites: a 15-minute limit can cancel a passing run.
+    timeout-minutes: 25
     outputs:
       # `--plan-os` prints the non-linux platforms with a declared OS-specific
       # target, e.g. ["win32"]. `unit-tests-os` exists only when this is not [].
