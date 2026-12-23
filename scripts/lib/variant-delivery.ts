@@ -1,4 +1,5 @@
-// @version 1.1.1
+// @version 1.2.0
+// v1.2.0 (2026-12-23): translations of common documents that the co-newbiz app embeds.
 // v1.1.1 (2026-12-23): formatter layout only.
 // v1.1.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4.2, §4.5):
 // first delivery entries (co-newbiz) and the per-variant refresh command an upgrade prints.
@@ -52,6 +53,9 @@ export const VARIANT_DELIVERY: VariantDeliveryTable = {
     ...scaffoldOnly("docs/design/", "docs/methodology/", "docs/adr/", "docs/decisions/"),
     ...scaffoldOnly("docs/process-flow.md", "docs/process-flow_ja.md"),
     ...scaffoldOnly("docs/guides/base-rate-path-transition.md", "docs/guides/ja-style-guide.md"),
+    // Translations the app embeds; templates/common does not deliver them.
+    ...scaffoldOnly("docs/phase-definitions_ja.md", "docs/phase-definitions_ko.md"),
+    ...scaffoldOnly("docs/standards/llm-interaction-standard_ja.md"),
     // Delivered from templates/common to every project.
     "docs/governance/agents/": "upgrade-managed",
   },

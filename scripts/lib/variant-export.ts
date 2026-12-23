@@ -1,4 +1,6 @@
-// @version 1.0.1
+// @version 1.0.2
+// v1.0.2 (2026-12-23, security review of PR #2720): an exception can be pinned to line
+// content hashes; the node_modules skip tests the resolved path, not the import text.
 // v1.0.1 (2026-12-23): the import closure reads files that start with a shebang line, and
 // ignores imports into node_modules (installed after the scaffold, never in a template).
 // v1.0.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §3, §8.2, §9.3):
@@ -80,7 +82,13 @@ export interface ExportManifest {
   /** Variant-specific identifier patterns, added to the built-in ones. */
   identifierPatterns?: Array<{ id: string; pattern: string; flags?: string }>;
   /** Reviewed exceptions for identifier and closure findings, without the matched text. */
-  exceptions?: Array<{ path: string; pattern: string; reason: string }>;
+  exceptions?: Array<{
+    path: string;
+    pattern: string;
+    reason: string;
+    /** sha256 of each excepted line, trimmed. Without it the whole file is excepted for the rule. */
+    lines?: string[];
+  }>;
   /** Every path captured by group 1 of `pattern` in `files` must be in the template. */
   references?: Array<{ files: string; pattern: string }>;
   /** Binary files a person has looked at. A changed file needs a new review. */
@@ -143,8 +151,12 @@ export function parseExportManifest(raw: string): ExportManifest {
   if (!Array.isArray(exclude) || !exclude.every((e) => strings(e?.paths) && typeof e?.reason === "string" && e.reason))
     bad("exclude must be an array of {paths, reason}");
   if (value.templateOwned !== undefined && !strings(value.templateOwned)) bad("templateOwned must be globs");
-  for (const e of (value.exceptions ?? []) as Array<Record<string, unknown>>)
+  for (const e of (value.exceptions ?? []) as Array<Record<string, unknown>>) {
     if (!e.path || !e.pattern || !e.reason) bad("every exception needs path, pattern and reason");
+    const { lines } = e;
+    if (lines !== undefined && !(Array.isArray(lines) && lines.length && lines.every((h) => /^[0-9a-f]{64}$/.test(h))))
+      bad("exception lines must be sha256 hashes");
+  }
   const reviewed = (value.reviewedBinaries ?? []) as Array<{ reason?: unknown; files?: unknown }>;
   const hashes = (files: unknown) =>
     typeof files === "object" &&
@@ -689,6 +701,14 @@ export function scanImportPaths(rel: string, code: string): string[] | null {
   return paths;
 }
 
+/** True when a relative import of `from` really lands inside a node_modules directory. */
+function installedDependency(from: string, spec: string): boolean {
+  return posix
+    .normalize(posix.join(posix.dirname(from), spec))
+    .split("/")
+    .includes("node_modules");
+}
+
 /** Project-relative file a relative import of `from` lands on, or null. */
 export function resolveImport(from: string, spec: string, has: (rel: string) => boolean): string | null {
   const base = posix.normalize(posix.join(posix.dirname(from), spec.split("?")[0] as string));
@@ -767,7 +787,7 @@ export function checkClosures(
       if (paths === null) findings.push({ gate: "EG6", path: rel, rule: "unparseable" });
       for (const spec of paths ?? []) {
         if (!spec.startsWith("./") && !spec.startsWith("../") && spec !== "." && spec !== "..") continue;
-        if (spec.includes("/node_modules/") || resolveImport(rel, spec, has)) continue;
+        if (installedDependency(rel, spec) || resolveImport(rel, spec, has)) continue;
         const line = code.split("\n").findIndex((l) => l.includes(spec)) + 1;
         findings.push({ gate: "EG6", path: rel, line: line || undefined, rule: "unresolved-import" });
       }
@@ -895,13 +915,32 @@ export function checkHubAssets(staging: string, workspaceRoot: string, variant: 
   );
 }
 
-export function applyExceptions(findings: Finding[], manifest: ExportManifest): { open: Finding[]; excepted: number } {
-  const exceptions = (manifest.exceptions ?? []).map((e) => ({ path: globToRegExp(e.path), rule: e.pattern }));
-  const open = findings.filter(
-    (f) =>
-      // Secrets, private terms and denied paths have no exception.
-      (f.gate !== "EG3" && f.gate !== "EG6") || !exceptions.some((e) => e.rule === f.rule && e.path.test(f.path)),
-  );
+/** Hash that pins an exception to one line's content; null when the file has no plain lines. */
+export function exceptionLineHash(dir: string, rel: string, line: number | undefined): string | null {
+  if (!line) return null;
+  const text = decodeText(rel, readFileSync(join(dir, rel)))?.split("\n")[line - 1];
+  return text === undefined ? null : createHash("sha256").update(text.trim()).digest("hex");
+}
+
+export function applyExceptions(
+  findings: Finding[],
+  manifest: ExportManifest,
+  dir: string,
+): { open: Finding[]; excepted: number } {
+  const exceptions = (manifest.exceptions ?? []).map((e) => ({
+    path: globToRegExp(e.path),
+    rule: e.pattern,
+    lines: e.lines && new Set(e.lines),
+  }));
+  const excepted = (f: Finding) =>
+    exceptions.some((e) => {
+      if (e.rule !== f.rule || !e.path.test(f.path)) return false;
+      if (!e.lines) return true;
+      const hash = exceptionLineHash(dir, f.path, f.line);
+      return hash !== null && e.lines.has(hash);
+    });
+  // Secrets, private terms and denied paths have no exception.
+  const open = findings.filter((f) => (f.gate !== "EG3" && f.gate !== "EG6") || !excepted(f));
   return { open, excepted: findings.length - open.length };
 }
 
@@ -930,7 +969,7 @@ export function runGates(staging: string, options: GateOptions): { open: Finding
     ...checkUpgradeManagedScripts(staging, workspaceRoot, manifest.variant, options.delivery),
     ...checkHubAssets(staging, workspaceRoot, manifest.variant),
   ];
-  return applyExceptions(findings, manifest);
+  return applyExceptions(findings, manifest, staging);
 }
 
 // ---------------------------------------------------------------------------

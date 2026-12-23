@@ -32,6 +32,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { gitCleanEnv } from '../../scripts/lib/git-env.ts';
 import { baselineKeyFor, classifyProjectState } from '../../scripts/lib/upgrade-policy.ts';
 import {
+  applyExceptions,
   checkClosures,
   checkUpgradeManagedScripts,
   deniedByBuiltin,
@@ -299,10 +300,31 @@ describe('manifest export (V16)', () => {
     const f = fixture();
     write(
       join(f.source, 'app', 'cli.ts'),
-      "#!/usr/bin/env bun\nimport '../node_modules/dep/index.js';\nimport './nope';\n",
+      "#!/usr/bin/env bun\nimport '../node_modules/dep/index.js';\nimport './nope';\nimport '../node_modules/../app/gone';\n",
     );
     commit(f.source);
-    expect(run(f).findings.map((x) => `${x.path}:${x.line} ${x.rule}`)).toEqual(['app/cli.ts:3 unresolved-import']);
+    expect(run(f).findings.map((x) => `${x.path}:${x.line} ${x.rule}`).sort()).toEqual([
+      'app/cli.ts:3 unresolved-import',
+      'app/cli.ts:4 unresolved-import',
+    ]);
+  });
+
+  test('a pinned exception covers that line only', () => {
+    const staging = temp('export-pin-');
+    write(join(staging, 'a.ts'), '  reviewed line\nother line\n');
+    const pinned = {
+      ...MANIFEST,
+      exceptions: [
+        {
+          path: 'a.ts',
+          pattern: 'lan-address',
+          reason: 'fixture',
+          lines: [createHash('sha256').update('reviewed line').digest('hex')],
+        },
+      ],
+    };
+    const findings = [1, 2].map((line) => ({ gate: 'EG3' as const, path: 'a.ts', line, rule: 'lan-address' }));
+    expect(applyExceptions(findings, pinned, staging)).toEqual({ open: [findings[1]!], excepted: 1 });
   });
 
   test('a script named upgrade-managed must not be coupled to the app', () => {

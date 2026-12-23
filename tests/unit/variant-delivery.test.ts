@@ -161,4 +161,47 @@ describe('shipped delivery table and export manifests', () => {
     const tree = paths.map((path) => ({ mode: '100644', oid: '', path }));
     expect(selectFiles(tree, manifest, root).included.map((e) => e.path)).toEqual(paths);
   });
+
+  const coNewbiz = () => manifests.find((m) => m.variant === 'co-newbiz')!;
+  const select = (paths: string[]) =>
+    selectFiles(
+      paths.map((path) => ({ mode: '100644', oid: '', path })),
+      coNewbiz(),
+      root,
+    );
+
+  test('co-newbiz: one-off records stay out, and only named parts of db/ are taken', () => {
+    const out = [
+      'app/web-next/public/mockups/bms-v2.html',
+      'scripts/co-newbiz/backfill-hyd-brk-report.ts',
+      'scripts/co-newbiz/seed-hydraulic-breaker-matrix.ts',
+      'scripts/co-newbiz/register-hydraulic-breaker-assumptions.ts',
+      'scripts/co-newbiz/fix-construction-machinery-link.ts',
+      'docs/security/2026-11-11-admin-account-review.md',
+    ];
+    expect(select(out)).toEqual({ included: [], uncovered: [], refused: [] });
+    const db = ['client.ts', 'migrate.ts', 'lib/a.ts', 'repositories/a.ts', 'migrations/1.sql', 'data/base-rates/a.json'];
+    expect(select(db.map((p) => `db/${p}`)).included).toHaveLength(db.length);
+    expect(select(['db/data/new-dump.json', 'db/seed.sql']).uncovered).toHaveLength(2);
+  });
+
+  test('co-newbiz: deployment host and label shapes are identifiers, example ones are not', () => {
+    const patterns = coNewbiz().identifierPatterns!.map((p) => new RegExp(p.pattern, p.flags));
+    const hit = (text: string) => patterns.some((p) => p.test(text));
+    for (const text of ['https://newbiz.corp-x.org/a', 'org.corp-x.co-newbiz.prod.tick', '`org.corp-x.${SLUG}`'])
+      expect(hit(text), text).toBe(true);
+    for (const text of ['newbiz.example.org', 'dev-newbiz.example.org', 'org.example.co-newbiz', 'co-newbiz.context.md'])
+      expect(hit(text), text).toBe(false);
+  });
+
+  test('co-newbiz: every exception is pinned to line content', () => {
+    for (const exception of coNewbiz().exceptions ?? []) expect(exception.lines?.length, exception.path).toBeGreaterThan(0);
+  });
+
+  test('co-newbiz: translations the app embeds are scaffold-only, their common originals are not', () => {
+    for (const rel of ['docs/phase-definitions_ja.md', 'docs/phase-definitions_ko.md', 'docs/standards/llm-interaction-standard_ja.md'])
+      expect(isScaffoldOnly(rel, 'co-newbiz'), rel).toBe(true);
+    for (const rel of ['docs/phase-definitions.md', 'docs/standards/llm-interaction-standard.md', 'docs/countries/KR.md'])
+      expect(isScaffoldOnly(rel, 'co-newbiz'), rel).toBe(false);
+  });
 });

@@ -7,7 +7,11 @@
     "packages/**",
     "mcp/**",
     "i18n/**",
-    "db/**",
+    "db/{client,migrate}.ts",
+    "db/lib/**",
+    "db/repositories/**",
+    "db/migrations/**",
+    "db/data/base-rates/**",
     "docker/**",
     "docker-compose.yml",
     ".dockerignore",
@@ -71,6 +75,19 @@
     "docs/lifecycle/skills/**"
   ],
   "exclude": [
+    {
+      "paths": [
+        "app/web-next/public/mockups/bms-v2.html",
+        "scripts/co-newbiz/{backfill-hyd-brk-report,seed-hydraulic-breaker-matrix,register-hydraulic-breaker-assumptions,fix-construction-machinery-link}.ts"
+      ],
+      "reason": "Design mockup and one-off data scripts of one project's cases"
+    },
+    {
+      "paths": [
+        "docs/security/2026-11-11-admin-account-review.md"
+      ],
+      "reason": "Account review record of one deployment"
+    },
     {
       "paths": [
         "docker-compose.override.yml"
@@ -526,72 +543,136 @@
     {
       "path": ".env.sample",
       "pattern": "tailnet-address",
-      "reason": "Commented example value from the start of the range; no real host"
+      "reason": "Commented example value from the start of the range; no real host",
+      "lines": [
+        "88ce196676acc3700654b47ecc5361cc6a4179b408e06713076190298683e82c"
+      ]
     },
     {
       "path": "tests/unit/api.test.ts",
       "pattern": "lan-address",
-      "reason": "Synthetic private addresses as rate-limit client identifiers"
+      "reason": "Synthetic private addresses as rate-limit client identifiers",
+      "lines": [
+        "63def20e26a3662da165a6058bdf8ba99ab060a5af74428d895b3f2ddc36f515",
+        "f5d46fb040e0215eaedd13e7f6702bc90591613a985fb938f465a66a12eda7f3"
+      ]
     },
     {
       "path": "tests/unit/dev-origins.test.ts",
       "pattern": "lan-address",
-      "reason": "Synthetic private address as parser input"
+      "reason": "Synthetic private address as parser input",
+      "lines": [
+        "0f8bc18adafc1a63a756384965bdbb9f8292d2a0a3380ab800b52429ec2489fc",
+        "af19fdd6785a405d8c3fed2063d9b90603ce6b68088b0ffcc7afb0db3c1408eb"
+      ]
     },
     {
       "path": "tests/unit/login-form-hardening.test.ts",
       "pattern": "lan-address",
-      "reason": "Synthetic private address as a rate-limit client identifier"
+      "reason": "Synthetic private address as a rate-limit client identifier",
+      "lines": [
+        "a5b1dc485c6b45303dd42cb4ead6616f17eefd0b97b5beeaaa06e03b47c73b8c"
+      ]
     },
     {
       "path": "tests/unit/mcp-oauth.test.ts",
       "pattern": "lan-address",
-      "reason": "Synthetic private addresses as rate-limit client identifiers"
+      "reason": "Synthetic private addresses as rate-limit client identifiers",
+      "lines": [
+        "0b749ab6faec09e17bf0c8eded50f5e904f5cee206577910fda74e9499ea2f8a",
+        "6a1724e04708ccce9ff57c5bf63f67c65424d8d3c6154278b7a446502bd827c2"
+      ]
     },
     {
       "path": "tests/unit/profile-user-evidence.test.ts",
       "pattern": "lan-address",
-      "reason": "Synthetic private addresses as SSRF blocking fixtures"
+      "reason": "Synthetic private addresses as SSRF blocking fixtures",
+      "lines": [
+        "1f73c4b99223a9c8aefeb4740f5e14432fe1b6bf6efac5331c69c3d1b20c2bc6",
+        "6293dd380abc258840ebfc3e141d6c620a50b6d7eda7d2b121d16263040d502b",
+        "86837dc6351624cfc2d8be4be6ba2ce790d22909038581c2d51ec3c1c1e050e7",
+        "9bc6719cfb60876bfb75f2fa6f8c152f38857e2ec91af30ad39bab4cfc81f361",
+        "9fc3d8a191cf1f25d5dbe5fabce413545f1b3e0be63cf8da592c07269bd3a399",
+        "bfd06f991a5907b644a4eec5e04ece51d0ab1aea82fa0c7b3b2683729a272f0c"
+      ]
     },
     {
       "path": "tests/unit/s1-source-domains-store.test.ts",
       "pattern": "lan-address",
-      "reason": "Synthetic private address as a stored-source fixture"
+      "reason": "Synthetic private address as a stored-source fixture",
+      "lines": [
+        "1612665541c8030f844ea9a40974cfc8ffc37a6609e72bf6a767d702e6e791c9"
+      ]
     },
     {
       "path": "tests/unit/source-fetch.test.ts",
       "pattern": "lan-address",
-      "reason": "Synthetic private address as an SSRF blocking fixture"
+      "reason": "Synthetic private address as an SSRF blocking fixture",
+      "lines": [
+        "59f0e5e1b9b9c457bc4577606bb7e1440c73bec16f21efc18bbe4c11561d9865",
+        "e16f85925cfa6955ce5ab8b85f348ef31862bf0d0d218ef6be960628b8ba2cda"
+      ]
     },
     {
       "path": "tests/unit/entry-strategy.test.ts",
       "pattern": "email",
-      "reason": "Made-up one-letter address as text input"
+      "reason": "Made-up one-letter address as text input",
+      "lines": [
+        "43b8b57669254dc6a23f2ccb64c551781e88856de61260d23dac466e29602410"
+      ]
     },
     {
       "path": "tests/unit/notify-transport.test.ts",
       "pattern": "email",
-      "reason": "Made-up addresses that test address masking"
+      "reason": "Made-up addresses that test address masking",
+      "lines": [
+        "552ce4f6df8249bef57535b330b1a12e30ff03a2852028678f51ff578e8a7d5a",
+        "a9f89c15ca0560b0a705ada39862466b10a8905e5ff6a5b26cbb9667a3a2be14"
+      ]
     },
     {
       "path": "tests/unit/scheduler-p2-install.test.ts",
       "pattern": "email",
-      "reason": "A systemd template unit name, not an address"
+      "reason": "A systemd template unit name, not an address",
+      "lines": [
+        "70176d82f4295fb38c0e0c4d0c833add57ff74fff4ee3e61d4a10918ce04c561"
+      ]
     },
     {
       "path": "tests/unit/value-chain-link.test.ts",
       "pattern": "unresolved-import",
-      "reason": "Dynamic import of an optional path with a fallback to the existing module"
+      "reason": "Dynamic import of an optional path with a fallback to the existing module",
+      "lines": [
+        "9143c4edd3dfbc1df456972b594e03343a04286c1dc19054da41a409c7cc947e"
+      ]
     },
     {
       "path": "scripts/co-newbiz/generate-review-matrix.ts",
       "pattern": "unresolved-import",
-      "reason": "Import statement inside the template string of generated code"
+      "reason": "Import statement inside the template string of generated code",
+      "lines": [
+        "5303949d0fc3ff349597f835b0aeb0a64bcd6ed374d694bb8373206cf14aa2f4"
+      ]
     },
     {
       "path": "scripts/co-newbiz/generate-spec-activities.ts",
       "pattern": "unresolved-import",
-      "reason": "Import statement inside the template string of generated code"
+      "reason": "Import statement inside the template string of generated code",
+      "lines": [
+        "b1d04cf4eae4c3752ebd332c26128f23c5f11ad83c3a7dc60880283608bde7d0"
+      ]
+    }
+  ],
+  "identifierPatterns": [
+    {
+      "id": "deployment-host",
+      "pattern": "newbiz\\.(?!(?:[a-z0-9-]+\\.)*example\\b)(?:[a-z0-9-]{1,63}\\.){1,3}(?:org|com|net|io|kr|dev|app)(?![a-z0-9-])",
+      "flags": "i"
+    },
+    {
+      "id": "deployment-label",
+      "pattern": "(?<![a-z0-9.-])(?:org|com|net|io|kr)\\.(?!example\\.)[a-z0-9-]{1,63}\\.(?:co-newbiz|newbiz|\\$\\{SLUG\\})(?![a-z0-9])",
+      "flags": "i"
     }
   ],
   "references": [
