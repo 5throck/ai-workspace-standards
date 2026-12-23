@@ -1,14 +1,14 @@
 #!/usr/bin/env bun
 /**
  * Pinned-binary path resolution for the Office adapter.
- * @version 1.0.1
+ * @version 1.2.0
  *
  * - D1: OfficeCLI is consumed verbatim behind this adapter boundary — the
  *   binary is never modified; upgrades are pin moves; coupling is one-directional.
- * - D2: the pin lives in external-deps.json (v1.0.161, SHA256
- *   14c71ed6...); the version-pin is inherited from the materialized install,
- *   never re-fetched. The manifest install template is curl-only, so the
- *   executable bit is applied here as a first-use preflight (chmod +x).
+ * - D2: the pin and its sha256 live in external-deps.json; the version-pin is
+ *   inherited from the materialized install, never re-fetched. Every resolve
+ *   requires the file to match the recorded sha256; only then is the executable
+ *   bit applied.
  * - D3: the pinned binary is a single native binary (mac-arm64: Swift-linked
  *   Mach-O, system frameworks only — no Node/Bun/.NET runtime). It is spawned
  *   as-is; no runtime is forced onto it.
@@ -21,6 +21,7 @@
  * Every path below is resolved to an ABSOLUTE path and existence-checked.
  */
 
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import { CopyGuardError } from "./errors.ts";
@@ -37,8 +38,8 @@ export const OFFICECLI_BIN = join(OFFICECLI_EXTERNAL_DIR, "officecli");
  * values from the compatibility spike). Used by the contract suite's pin
  * integrity checks; do not edit without a manifest pin move.
  */
-export const OFFICECLI_PIN_ASSET_BYTES = 33_933_168;
-export const OFFICECLI_PIN_SHA256 = "14c71ed62b04e895b0dc4818908ccdc14f6012513350be4ee19c0cbef91fc71b";
+export const OFFICECLI_PIN_ASSET_BYTES = 33_979_392;
+export const OFFICECLI_PIN_SHA256 = "060994f5833462a78753145f2b882b30edb5a96c7536ef68a5a3b5deada7d393";
 
 /**
  * D4 allowlist — the spike report's §9-4 list, verbatim. Any verb NOT on this
@@ -102,6 +103,7 @@ export interface ExternalDepEntry {
   id: string;
   pin: string;
   install_dir: string;
+  checksum?: string;
   compatibility_test?: string;
 }
 
@@ -169,10 +171,24 @@ export interface ResolvedBin {
   manifestPin: string;
 }
 
+/** Hashes already computed in this process, keyed by path, size and mtime. */
+const verifiedHashes = new Map<string, string>();
+
+function sha256Of(path: string): string {
+  const st = statSync(path);
+  const key = `${path}:${st.size}:${st.mtimeMs}`;
+  let hash = verifiedHashes.get(key);
+  if (!hash) {
+    hash = createHash("sha256").update(readFileSync(path)).digest("hex");
+    verifiedHashes.set(key, hash);
+  }
+  return hash;
+}
+
 /**
- * Resolve the pinned binary by absolute path, verify it exists, and apply the
- * first-use executable-bit preflight (the manifest install template is
- * curl-only; chmod +x is the adapter's first-use obligation per D2).
+ * Resolve the pinned binary by absolute path, verify it exists and matches the
+ * recorded sha256, and apply the executable bit (the manifest install template
+ * is curl-only; chmod +x is the adapter's obligation per D2).
  */
 export function resolvePinnedBin(): ResolvedBin {
   const pin = manifestPin("officecli");
@@ -181,16 +197,18 @@ export function resolvePinnedBin(): ResolvedBin {
       "Pinned external dependency is not materialized. " +
         `Missing: officecli bin: ${OFFICECLI_BIN}. ` +
         "Remediation: run the install declared in external-deps.json " +
-        "(curl the pinned release asset into external/officecli/) and verify the " +
-        "SHA256SUMS row. Never substitute a bare `officecli` from PATH — the adapter " +
-        "consumes the materialized install only.",
+        "(it downloads the pinned release asset to external/officecli/officecli). Never substitute a " +
+        "bare `officecli` from PATH — the adapter consumes the materialized install only.",
     );
   }
-  // D2 first-use preflight: the curl template downloads a raw executable; make
-  // sure the bit is set (idempotent).
-  const st = statSync(OFFICECLI_BIN);
-  if (!(st.mode & 0o111)) {
-    chmodSync(OFFICECLI_BIN, 0o755);
+  const expected = readExternalDepsManifest().dependencies.find((d) => d.id === "officecli")?.checksum;
+  const actual = sha256Of(OFFICECLI_BIN);
+  if (actual !== expected) {
+    throw new Error(
+      `Refusing to run ${OFFICECLI_BIN}: its sha256 ${actual} does not match the checksum recorded in external-deps.json (${expected ?? "none"}). ` +
+        "Delete the file and re-run the install declared in external-deps.json.",
+    );
   }
+  if (!(statSync(OFFICECLI_BIN).mode & 0o111)) chmodSync(OFFICECLI_BIN, 0o755);
   return { bin: OFFICECLI_BIN, manifestPin: pin };
 }

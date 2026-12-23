@@ -149,6 +149,12 @@
     "security unlock-keychain",
     "run_shell_command(security unlock-keychain)"
   ],
+  "general": {
+    "defaultApprovalMode": "default"
+  },
+  "security": {
+    "disableYoloMode": true
+  },
   "mcpServers": {
     "trail": {
       "command": "trail",

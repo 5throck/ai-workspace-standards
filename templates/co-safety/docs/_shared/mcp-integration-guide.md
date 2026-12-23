@@ -6,7 +6,7 @@
 
 ## 1. Available MCP Servers
 
-Safety OS includes 1 Korean regulatory MCP server:
+Safety OS can use 1 Korean regulatory MCP server, which you provide:
 
 | Server | Location | Tools | Purpose |
 |--------|----------|-------|---------|
@@ -16,7 +16,8 @@ Statute CONTENT (law text, article structure, amendment history) is retrieved li
 
 ## 2. Configuration
 
-MCP server is configured in `.mcp.json`:
+The server code is not shipped and no configuration declares it. Once `mcp/kr-safety-regs/` exists in
+your project, declare it in `.mcp.json`:
 
 ```json
 {

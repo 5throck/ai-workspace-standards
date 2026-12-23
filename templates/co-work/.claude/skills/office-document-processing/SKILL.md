@@ -2,7 +2,7 @@
 name: office-document-processing
 description: >
   Korean+English Office document pipeline behind the adapter boundary —
-  OfficeCLI v1.0.160 (Apache-2.0): DOCX/XLSX full pipeline (create, read,
+  OfficeCLI v1.0.165 (Apache-2.0): DOCX/XLSX full pipeline (create, read,
   path-addressed DOM edit, {{key}} template merge from JSON, CSV import,
   formula evaluation verified on write, validate, render); PPTX
   edit/inspect/render of EXISTING files. Use when: creating, editing,
@@ -10,18 +10,18 @@ description: >
   data (DOCX/XLSX), inspecting or surgically editing existing PowerPoint
   decks, rendering a deck as a pre-delivery check, filling form templates,
   or working with .docx/.xlsx/.pptx files.
-version: 1.1.1
-last_reviewed: 2026-12-23
+version: 1.1.2
+last_reviewed: 2026-12-24
 status: active
 scope: co-work
 owner: pm
 lang: ko
 lang_reason: proper-noun
-prerequisites: Bun runtime; pinned install per project external-deps.json — OfficeCLI v1.0.160 at external/officecli (SHA256SUMS + GitHub API digest cross-anchored GitHub release), re-installable via the manifest machinery; render commands additionally need a chrome-family browser (preflight runs in the adapter)
+prerequisites: Bun runtime; pinned install per project external-deps.json — OfficeCLI v1.0.165 at external/officecli (GitHub release asset; sha256 recorded in external-deps.json and verified at install), re-installable via the manifest machinery; render commands additionally need a chrome-family browser (preflight runs in the adapter)
 attribution:
   source: https://github.com/iOfficeAI/OfficeCLI
   license: Apache-2.0
-  note: "Engine adopted per DEC-20261111-01 as amended by DEC-20261111-02: OfficeCLI v1.0.160 (Apache-2.0 — the workspace's first non-MIT engine), consumed verbatim behind scripts/office/office-adapter.ts; the pinned install keeps upstream LICENSE and NOTICE files intact (never stripped, Apache-2.0 §4)."
+  note: "Engine adopted per DEC-20261111-01 as amended by DEC-20261111-02: OfficeCLI v1.0.165 (Apache-2.0 — the workspace's first non-MIT engine), consumed verbatim behind scripts/office/office-adapter.ts; the pinned install keeps upstream LICENSE and NOTICE files intact (never stripped, Apache-2.0 §4)."
 metadata:
   type: capability
   triggers:
@@ -180,7 +180,7 @@ failure holds the pin).
 | Engine | OfficeCLI — single native binary (Swift-linked Mach-O on macOS) |
 | Source | https://github.com/iOfficeAI/OfficeCLI |
 | License | **Apache-2.0** — the workspace's first non-MIT engine |
-| Pin | v1.0.160 — GitHub release asset, SHA256SUMS-verified AND cross-anchored to the GitHub API asset digest (triple check: local hash = SHA256SUMS row = API digest; no upstream GPG/cosign signing exists) |
+| Pin | v1.0.165 — GitHub release asset; the sha256 in `external-deps.json` equals the release's published asset digest, and the installer refuses a download that does not match it (no upstream GPG/cosign signing exists) |
 
 The pinned install keeps upstream **LICENSE and NOTICE files intact — never
 stripped** (Apache-2.0 §4 NOTICE-retention obligation). Documents produced by
@@ -191,7 +191,7 @@ obligation (design D9).
 
 - **Bun runtime** (adapter).
 - **Pinned install** per project `external-deps.json`: `external/officecli`
-  (OfficeCLI v1.0.160), re-installable via the manifest machinery. Verify an
+  (OfficeCLI v1.0.165), re-installable via the manifest machinery. Verify an
   install with `bun scripts/office/office-adapter.ts paths`.
 - **Chrome-family browser for render commands only** (`screenshot`,
   `pptx-render`): the adapter runs a browser preflight first and raises a

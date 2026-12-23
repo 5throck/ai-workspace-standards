@@ -2,28 +2,28 @@
 name: hwp-document-processing
 description: >
   Korean HWP/HWPX document processing behind the co-work adapter boundary:
-  kordoc 4.24.51 (MIT) as the agent pipeline engine — HWP 3.x/5.x, HWPX,
+  kordoc 4.26.2 (MIT) as the agent pipeline engine — HWP 3.x/5.x, HWPX,
   HWPML, PDF, XLSX, DOCX, images + OCR read; Markdown→HWPX generation with
   official-document presets; style-preserving fill and patch; official-style
-  lint gate; compare + 신구대조표 assembly; validate/render — and rhwp v0.8.7
+  lint gate; compare + 신구대조표 assembly; validate/render — and rhwp v0.9.3
   (MIT) as the human-facing surface — svg/png/pdf export, HWPX→HWP5 reverse
   conversion with verification gates, offline editor proxy. Use when:
   generating, editing, converting, or verifying Korean official documents
   (공문서, 기안문, 보도자료, 회의록), filling HWPX form templates (서식
   채우기), producing amendment comparison tables (신구대조표), reading HWP or
   PDF content, rendering/exporting HWPX, or working with .hwpx files.
-version: 1.1.1
-last_reviewed: 2026-12-23
+version: 1.1.2
+last_reviewed: 2026-12-24
 status: active
 scope: co-work
 owner: pm
 lang: ko
 lang_reason: proper-noun
-prerequisites: Bun runtime; pinned installs per project external-deps.json — kordoc 4.24.51 at external/kordoc (npm registry pin) and rhwp v0.8.7 at external/rhwp (SHA256-verified GitHub release); both re-installable via the manifest machinery
+prerequisites: Bun runtime; pinned installs per project external-deps.json — kordoc 4.26.2 at external/kordoc (npm registry pin, dist integrity verified at install) and rhwp v0.9.3 at external/rhwp (GitHub release archive, sha256 verified at install); both re-installable via the manifest machinery
 attribution:
   source: https://github.com/chrisryugj/kordoc
   license: MIT
-  note: "Engines adopted per DEC-20261107-01: kordoc (MIT, npm pin 4.24.51) and rhwp (MIT, https://github.com/edwardkim/rhwp, release pin v0.8.7), consumed verbatim behind scripts/hwp/hwp-adapter.ts; pinned installs keep upstream LICENSE files intact."
+  note: "Engines adopted per DEC-20261107-01: kordoc (MIT, npm pin 4.26.2) and rhwp (MIT, https://github.com/edwardkim/rhwp, release pin v0.9.3), consumed verbatim behind scripts/hwp/hwp-adapter.ts; pinned installs keep upstream LICENSE files intact."
 metadata:
   type: capability
   triggers:
@@ -153,8 +153,8 @@ move).
 
 | Engine | Source | License | Role | Pin |
 |--------|--------|---------|------|-----|
-| kordoc | https://github.com/chrisryugj/kordoc | MIT | agent pipeline engine (D1) | 4.24.51 — npm registry version, never GitHub tags (D2) |
-| rhwp | https://github.com/edwardkim/rhwp | MIT | human-facing surface (D1) | v0.8.7 — GitHub release, SHA256-verified |
+| kordoc | https://github.com/chrisryugj/kordoc | MIT | agent pipeline engine (D1) | 4.26.2 — npm registry version, never GitHub tags (D2) |
+| rhwp | https://github.com/edwardkim/rhwp | MIT | human-facing surface (D1) | v0.9.3 — GitHub release archive, sha256 verified at install |
 
 Pinned installs keep upstream LICENSE/copyright files intact — never
 stripped. Documents produced by MIT tools are content, not software
@@ -164,7 +164,7 @@ redistribution — no per-document notice obligation (D9).
 
 - **Bun runtime** (adapter).
 - **Pinned installs** per project `external-deps.json`: `external/kordoc`
-  (kordoc 4.24.51) and `external/rhwp` (rhwp v0.8.7); both re-installable via
+  (kordoc 4.26.2) and `external/rhwp` (rhwp v0.9.3); both re-installable via
   the manifest machinery. Verify an install with
   `bun scripts/hwp/hwp-adapter.ts paths`.
 - **Contract tests** — `bun test scripts/hwp/tests/` — must pass on the

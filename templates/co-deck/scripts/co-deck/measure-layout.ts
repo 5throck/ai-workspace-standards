@@ -1,4 +1,6 @@
-// @version 1.1.2
+// @version 1.2.0
+// v1.2.0: the local server binds 127.0.0.1 and refuses dotfiles and escaping symlinks; the
+//   browser sandbox stays on unless --no-sandbox (or CO_DECK_NO_SANDBOX=1).
 // ⚠️ DEPRECATED (v1.2.0) — Replaced by estimate-layout.ts (Playwright-free).
 // This script requires Playwright and its output (layout_spec.json) was never
 // consumed by gen-slides-pdf.ts. The 4-layer spec merge in gen-slides-pdf.ts reads
@@ -12,7 +14,8 @@
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'http';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
-import { resolve, dirname, basename, join, sep } from 'path';
+import { resolve, dirname, basename, join } from 'path';
+import { resolveServable } from './lib/static-guard.ts';
 
 // Playwright is an optional dependency — check before importing
 try {
@@ -107,10 +110,9 @@ function startLocalServer(directory: string, port: number): Promise<() => void> 
   return new Promise((res, rej) => {
     const handler = (req: IncomingMessage, resp: ServerResponse) => {
       try {
-        const root = resolve(directory);
         const rel = decodeURIComponent((req.url ?? '/').split('?')[0]);
-        if (rel.includes('..') || rel.includes('\0')) { resp.writeHead(403); resp.end('Forbidden'); return; }
-        const filePath = join(root, rel);
+        const filePath = resolveServable(directory, rel);
+        if (!filePath) { resp.writeHead(404); resp.end('Not found'); return; }
         const data = readFileSync(filePath);
         const ext  = filePath.split('.').pop()?.toLowerCase() ?? '';
         const mime: Record<string, string> = {
@@ -124,7 +126,7 @@ function startLocalServer(directory: string, port: number): Promise<() => void> 
       }
     };
     const server = createServer(handler);
-    server.listen(port, () => res(() => server.close()));
+    server.listen(port, '127.0.0.1', () => res(() => server.close()));
     server.on('error', rej);
   });
 }
@@ -252,7 +254,7 @@ function validateHtml(htmlPath: string): void {
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
-  const args = process.argv.slice(2);
+  const args = process.argv.slice(2).filter(a => a !== '--no-sandbox');
   if (args.length < 1) {
     console.error('사용법: bun scripts/measure-layout.ts <html_file> [output_dir]');
     process.exit(1);
@@ -278,15 +280,18 @@ async function main() {
   console.log(`   출력: ${outputDir}\n`);
 
   const stopServer = await startLocalServer(htmlDir, port);
-  console.log(`✅ 로컬 서버 시작 (http://localhost:${port})`);
+  console.log(`✅ 로컬 서버 시작 (http://127.0.0.1:${port})`);
 
   const spec: Record<string, LayoutSpec> = {};
 
   try {
-    const browser = await chromium.launch({ headless: true });
+    const browser = await chromium.launch({
+      headless: true,
+      chromiumSandbox: !(process.argv.includes('--no-sandbox') || process.env.CO_DECK_NO_SANDBOX === '1'),
+    });
     const page    = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
-    const url = `http://localhost:${port}/${htmlName}`;
+    const url = `http://127.0.0.1:${port}/${htmlName}`;
     console.log(`📄 페이지 로드: ${url}`);
     await page.goto(url, { waitUntil: 'networkidle', timeout: 15000 });
     await page.waitForTimeout(1500);
