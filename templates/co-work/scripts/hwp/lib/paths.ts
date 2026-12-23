@@ -1,9 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Pinned-binary path resolution for the HWP adapter.
- * @version 1.0.1
+ * @version 1.0.2
  *
- * Design: docs/designs/2026-11-07-kordoc-rhwp-adoption-hwp-domain-design.md
  * - D2: pins come from the materialized installs (external/kordoc, external/rhwp);
  *   the version-pin is inherited from the materialized install, never re-fetched.
  * - D3: kordoc executes under Node via its own shebang (never `bunx --bun`);

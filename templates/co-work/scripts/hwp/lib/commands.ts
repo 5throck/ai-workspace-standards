@@ -1,9 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Command implementations for the HWP adapter (kordoc pipeline engine + rhwp surface).
- * @version 1.1.0
+ * @version 1.1.1
  *
- * Design: docs/designs/2026-11-07-kordoc-rhwp-adoption-hwp-domain-design.md
  *
  * Encoded discipline (D5):
  *  (a) patch is ONE transaction: patch -> read-back -> compare --json stats;

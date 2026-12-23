@@ -1,7 +1,7 @@
 ---
 name: html-build
-version: "1.4.2"
-last_updated: 2026-11-17
+version: "1.4.3"
+last_updated: 2026-12-23
 role: HTML slide builder and image integration specialist
 status: active
 tier: low
@@ -118,8 +118,6 @@ Available themes: `outline` | `outlook` | `pitch` | `pitch-enhanced` | `vertical
 > **Theme guide**: All 6 themes support `visualImage`, `visualTitle`/`visualDisplay` text panels, profile avatars, `contactPhone`, and `isPunchlineSlide` (except `outline` which ignores visual panels). PPT-engine themes (outline, pitch-enhanced, zen, vertical) share `ppt-engine.css`/`ppt-engine.js` for TOC drawer, transitions (fade/push/zoom), timer, and speaker notes. The `vertical` theme uses IntersectionObserver for scroll tracking and a sticky top bar (no footer). The original `pitch` theme uses its own layout (TOC drawer, no transitions). `pitch-enhanced` is the recommended choice for pitch aesthetics with full PPT features and style compatibility.
 
 ## Builder Boundary (Theme System Roadmap Task 4)
-
-> **Source:** `docs/designs/2026-07-01-theme-system-roadmap.md` — Meeting decision A-02/B-02.
 
 The deterministic `build-theme-deck.ts` builder handles the following; html-build is responsible for everything else:
 

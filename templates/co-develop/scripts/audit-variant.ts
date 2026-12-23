@@ -1,7 +1,6 @@
-// @version 1.0.1
+// @version 1.0.2
 // Variant-specific audit hook for co-develop.
 // Invoked by core scripts/audit.ts (§27 pluggable variant audit hook, ADR-0044).
-// Spec: docs/designs/2026-10-31-variant-asset-adoption-design.md (§3a).
 //
 // Provenance: adopted from Projects/co-game scripts/audit-variant.ts (same
 // spec) — sections 1 and 2 are the co-game hook verbatim (FAIL/WARN split
@@ -82,8 +81,7 @@ if (riskHits.length > 0) {
         `audit-variant: machine-local absolute paths found in ${riskHits.length} tracked location(s):\n` +
             riskHits.map((h) => `    ${h}`).join('\n') +
             `\n  Tracked files must stay machine-agnostic (graft issue #1048).` +
-            `\n  Fix: restore the dynamic-resolution version and put the path in the untracked graft.local.json override.` +
-            `\n  See docs/designs/2026-10-31-variant-asset-adoption-design.md (§3a).`
+            `\n  Fix: restore the dynamic-resolution version and put the path in the untracked graft.local.json override.`
     );
 }
 console.log(`${GREEN}✓ audit-variant: no machine-local absolute paths in tracked code/config files${RESET}`);
@@ -115,7 +113,6 @@ try {
 } catch (e) {
     fail(
         `audit-variant: scripts/validate-ci-bun-pins.ts failed — CI bun-version pin(s) cannot parse this repo's bun.lock (lockfileVersion >= 2).` +
-            `\n  Fix: pin bun to >= 1.4 in .github/workflows/*.yml.` +
-            `\n  See docs/designs/2026-10-31-variant-asset-adoption-design.md (§3b).`
+            `\n  Fix: pin bun to >= 1.4 in .github/workflows/*.yml.`
     );
 }

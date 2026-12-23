@@ -12,8 +12,8 @@ description: >
   (공문서, 기안문, 보도자료, 회의록), filling HWPX form templates (서식
   채우기), producing amendment comparison tables (신구대조표), reading HWP or
   PDF content, rendering/exporting HWPX, or working with .hwpx files.
-version: 1.1.0
-last_reviewed: 2026-12-07
+version: 1.1.1
+last_reviewed: 2026-12-23
 status: active
 scope: co-work
 owner: pm
@@ -194,7 +194,6 @@ Adapter commands emit human-readable summaries by default; most accept `--json` 
 ## References
 
 - Registry rows: `scripts/co-work/SCRIPTS.md` (`scripts/hwp/*` — flags, test map, discipline)
-- Design: `docs/designs/2026-11-07-kordoc-rhwp-adoption-hwp-domain-design.md` (D1–D9)
 - Decision record: `docs/decisions/DEC-20261107-01.md`
 - Layout boundary (UTF-8 conversion of legacy HWP content): `i18n-layout` skill, §HWP Documents
 - Template-editing pitfalls (measured rules + verification ladder): `references/hwpx-layout-pitfalls.md`

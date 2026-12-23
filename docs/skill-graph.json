@@ -811,8 +811,8 @@
       "name": "architect",
       "scope": "co-architect",
       "capability": "architect",
-      "content_hash": "7439a5d080be0211",
-      "version": "1.0.0",
+      "content_hash": "53a926791cc72d1e",
+      "version": "1.0.1",
       "mirrors": [
         "templates/co-architect/agents/architect.md"
       ]
@@ -1084,8 +1084,8 @@
       "name": "zwcad-drafter",
       "scope": "co-architect",
       "capability": "zwcad-drafter",
-      "content_hash": "82c8142719d5903f",
-      "version": "1.0.1",
+      "content_hash": "94d0d88110bde8f4",
+      "version": "1.0.2",
       "mirrors": [
         "templates/co-architect/agents/zwcad-drafter.md"
       ]
@@ -1279,8 +1279,8 @@
       "name": "html-build",
       "scope": "co-deck",
       "capability": "html-build",
-      "content_hash": "9be3bd36da223959",
-      "version": "1.4.2",
+      "content_hash": "1ed5891ed7f547b9",
+      "version": "1.4.3",
       "mirrors": [
         "templates/co-deck/agents/html-build.md"
       ]
@@ -6573,8 +6573,8 @@
       "name": "cad-space-recognition",
       "scope": "co-architect",
       "capability": "cad-space-recognition",
-      "content_hash": "1c4b9132007f80c3",
-      "version": "1.6.0",
+      "content_hash": "41070ab041fc899a",
+      "version": "1.6.1",
       "mirrors": [
         "templates/co-architect/skills/cad-space-recognition/SKILL.md"
       ]
@@ -6599,8 +6599,8 @@
       "name": "generate-room-elevation",
       "scope": "co-architect",
       "capability": "generate-room-elevation",
-      "content_hash": "29e8022155130208",
-      "version": "1.2.0",
+      "content_hash": "ff4faeec801e5456",
+      "version": "1.2.1",
       "mirrors": [
         "templates/co-architect/skills/generate-room-elevation/SKILL.md"
       ]
@@ -6946,8 +6946,8 @@
       "name": "html-build",
       "scope": "co-deck",
       "capability": "html-build",
-      "content_hash": "9a68e67933c3ce20",
-      "version": "1.8.2",
+      "content_hash": "9b7b9522cfd43c84",
+      "version": "1.8.3",
       "mirrors": [
         "templates/co-deck/skills/html-build/SKILL.md"
       ],
@@ -7105,8 +7105,8 @@
       "name": "design-review",
       "scope": "co-design",
       "capability": "design-review",
-      "content_hash": "6ca0b0620fe377cc",
-      "version": "1.1.0",
+      "content_hash": "d5b8215fbc2f1bc5",
+      "version": "1.1.1",
       "mirrors": [
         "templates/co-design/skills/design-review/SKILL.md"
       ]
@@ -8908,8 +8908,8 @@
       "name": "hwp-document-processing",
       "scope": "co-work",
       "capability": "hwp-document-processing",
-      "content_hash": "9265d8c4e015dbc2",
-      "version": "1.1.0",
+      "content_hash": "73e6b351559072b5",
+      "version": "1.1.1",
       "mirrors": [
         "templates/co-work/skills/hwp-document-processing/SKILL.md"
       ]
@@ -8934,8 +8934,8 @@
       "name": "office-document-processing",
       "scope": "co-work",
       "capability": "office-document-processing",
-      "content_hash": "4a9aaedc75e96362",
-      "version": "1.1.0",
+      "content_hash": "4828663a6a94ad01",
+      "version": "1.1.1",
       "mirrors": [
         "templates/co-work/skills/office-document-processing/SKILL.md"
       ]

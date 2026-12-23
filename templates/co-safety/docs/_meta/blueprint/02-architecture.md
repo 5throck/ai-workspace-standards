@@ -1,6 +1,6 @@
 # Safety OS Blueprint: Part II — Enterprise Architecture
 
-> **⚠️ Historical v4.0 design note (updated 2026-06):** The **CodeGraph** MCP and **Neo4j Knowledge Graph** described below were **NOT IMPLEMENTED** and have been removed/archived (see [`_meta/archive/code-graph/README.md`](../archive/code-graph/README.md)). Live regulatory traceability is achieved via `evidence-models/*.json` records + workflow `schema.yaml` `legal_basis` fields + `regulations/KR/legal-glossary.yaml` SSOT — not a graph database. References to CodeGraph/Neo4j/Knowledge Graph in this document are retained as design history only.
+> **⚠️ Historical v4.0 design note (updated 2026-06):** The **CodeGraph** MCP and **Neo4j Knowledge Graph** described below were **NOT IMPLEMENTED** and have been removed. Live regulatory traceability is achieved via `evidence-models/*.json` records + workflow `schema.yaml` `legal_basis` fields + `regulations/KR/legal-glossary.yaml` SSOT — not a graph database. References to CodeGraph/Neo4j/Knowledge Graph in this document are retained as design history only.
 
 ## Document Control
 

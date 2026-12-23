@@ -1,13 +1,13 @@
 ---
 name: generate-room-elevation
 status: active
-last_reviewed: "2026-09-26"
+last_reviewed: "2026-12-23"
 scope: co-architect
 description: >
   Generate 4-direction unfolded wall elevations (North -> East -> South -> West) for rooms in ZWCAD.
   Use when: drawing room-by-room elevations, generating elevations for all rooms in a floor plan, or generating elevations for selected rooms.
 owner: pm
-version: 1.2.0
+version: 1.2.1
 metadata: 
   type: process
   triggers:
@@ -69,15 +69,14 @@ per-wall docstring conventions (which corner is "left" on each face) — are
 what to check it against. Keep this in mind before "simplifying" Workflow B
 to match Workflow A's automation; its manual, explicit nature is the point.
 
-**Workflow B's two roles** (see `docs/adr/ADR-016-face-elevation-architecture.md`
-Roadmap Addendum for the full rationale):
+**Workflow B's two roles**:
 1. **Golden Fixture Generator** — its `WallDef`/`Opening` data is a human-verified input
    fixture, independent of how it's drawn.
 2. **Renderer Oracle** — its *drawn output* is currently treated as "the correct answer"
    to compare Workflow A's ZWCAD output against. This role is planned to migrate from
    Workflow B's hand-written draw functions onto a `REFERENCE` `RenderStyle` preset once
-   both workflows render through the shared `LayoutScene → RendererFactory` path (ADR-bb/cc
-   target architecture, not yet implemented) — at that point "the oracle" is a style
+   both workflows render through the shared `LayoutScene → RendererFactory` path (target
+   architecture, not yet implemented) — at that point "the oracle" is a style
    flag on the shared renderer, not a second hand-maintained implementation.
 
 ---
@@ -107,16 +106,15 @@ Use this workflow to automatically extract openings (doors/windows/sleeves) from
 > [!NOTE]
 > **`--render-mode simple` is a schematic mode by design, not an incomplete `detailed`.**
 > It intentionally omits brick/concrete hatch and door/window detail (plain rectangle +
-> `WxH` label only) — see `docs/adr/ADR-016-face-elevation-architecture.md` ADR-aa. Don't
-> "complete" it by copying `detailed` geometry into it; if a use case needs that, use
-> `detailed` instead.
+> `WxH` label only). Don't "complete" it by copying `detailed` geometry into it; if a use case
+> needs that, use `detailed` instead. Both modes consume the same `LayoutScene`: the style is a
+> renderer concern only. `detailed` adds brick or concrete hatch, a double door frame with a
+> handle and a two-line swing symbol, four-pane sliding windows, dimensions and annotation.
 >
 > **Workflow B does not support `--render-mode` at all** — it always draws one fixed,
-> hand-authored style. See ADR-aa's "Known parity gap" note and the "Roadmap Addendum:
-> Simple/Detailed Rendering Parity & Workflow A/B Convergence" section in the same doc for
-> the planned convergence (Workflow B onto the shared `ZWCADRendererFactory`) and the
-> current door-symbol mismatch between Workflow B's true arc and `detailed/door.py`'s
-> straight-line approximation.
+> hand-authored style. Its door swing is a true quarter-circle arc (`draw_swing_door`), which
+> matches neither renderer mode (known parity gap). The planned convergence is to move
+> Workflow B onto the shared `ZWCADRendererFactory`.
 
 ### Step A1: Verify Metadata Availability
 Before running, ensure the drawing metadata is extracted and available under `memory/drawings/` (usually extracted from `memory/drawings.zip` if compressed):

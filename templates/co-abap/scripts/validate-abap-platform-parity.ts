@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Platform Parity Validator
- * @version 1.2.0
+ * @version 1.2.1
  *
  * v1.2.0 (2026-11-13, U-20261112-015): MCP_CONFIGS gains two conditional
  *           surfaces — opencode.json (its `mcp` map, argv-array command shape)
@@ -16,8 +16,7 @@
  *
  * v1.1.0 (2026-10-11, T-20261011-008/T-20261011-013, spec
  *           docs/designs/2026-10-11-backlog-batch-2-design.md): promoted from the
- *           co-abap project (v1.0.0, design
- *           2026-10-10-cross-platform-parity-design.md) with profile-aware
+ *           co-abap project (v1.0.0) with profile-aware
  *           adaptation for scaffolded projects: surfaces a platform profile may
  *           legitimately omit (.codex/** on non-codex profiles, instruction files
  *           of unselected platforms, skill mirrors, config/commands) are SKIPPED
@@ -25,7 +24,7 @@
  *           .claude/settings.json, .gemini/settings.json, .agents/mcp.json,
  *           config/platforms/*) stay fail-on-missing.
  *
- * Checks cross-platform parity (docs/designs/2026-10-10-cross-platform-parity-design.md):
+ * Checks cross-platform parity:
  *   (a) rendered commands are in sync with config/commands (render-commands --check)
  *   (b) every platform MCP config routes `abap` through sap-mcp-proxy.ts, no direct vsp server entry
  *   (c) instruction files contain the required parity sections (data-driven, SECTIONS below)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * build-fixtures.ts — regenerate the golden HWP fixtures from their source of truth.
- * @version 1.0.0
+ * @version 1.0.1
  *
  * Run on every pin move (design §6: "The suite runs on every pin move; a failure
  * holds the pin"). Regenerates, under the CURRENT pins:
@@ -102,7 +102,6 @@ async function build(): Promise<void> {
   const manifest = {
     _provenance: {
       builder: "scripts/hwp/build-fixtures.ts",
-      design: "docs/designs/2026-11-07-kordoc-rhwp-adoption-hwp-domain-design.md",
       kordocPin: manifestPin("kordoc"),
       rhwpPin: manifestPin("rhwp"),
       generatedAt: new Date().toISOString(),

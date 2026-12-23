@@ -7,7 +7,7 @@ lang_reason: source-material
 
 > **Status**: Living reference — condensed from the architecture-vision source set
 > **Source**: `C:\git\ai_workspace\Projects\Arch\CAD_Intelligence_Documentation_Set\` (Vision.md, Architecture.md, Roadmap.md, AIIntegration.md, PluginSDK.md, PackageDesign.md, CodingGuidelines.md)
-> **Companion docs**: [`ADR-001-architecture-graph.md`](../adr/ADR-001-architecture-graph.md) · [`cad-intelligence-status.md`](cad-intelligence-status.md) · [`PKG-001-cad-intelligence-restructure-design.md`](../designs/PKG-001-cad-intelligence-restructure-design.md)
+> **Companion docs**: `ADR-001-architecture-graph` · [`cad-intelligence-status.md`](cad-intelligence-status.md) · `PKG-001-cad-intelligence-restructure-design`
 
 This document rewrites the short vision-set source files in co-architect's own terms — every layer below is mapped to its **real, concrete module** in `src/cad_intelligence/` (post-`PKG-001` migration path) wherever an implementation already exists, instead of using generic placeholder names.
 
@@ -24,7 +24,7 @@ This document rewrites the short vision-set source files in co-architect's own t
 
 co-architect's concrete realization of this pipeline today: ZWCAD 2026 (COM automation via `pywin32`) → `cad_intelligence.features` (Primitive Graph, connected components, component-based feature extraction, topology-based wall scoring) → `cad_intelligence.semantic` (opening/room semantics) → `cad_intelligence.graph` (Primitive Graph + RoomGraph) → **AI layer wired** (AIPipeline + graph_renderer) → drawing output back into ZWCAD, plus a partial Code Check plugin.
 
-The full 11-stage pipeline is formalized in [`ADR-004`](../adr/ADR-004-cad-intelligence-pipeline-design.md).
+The full 11-stage pipeline is formalized in `ADR-004`.
 
 ---
 
@@ -44,7 +44,7 @@ The full 11-stage pipeline is formalized in [`ADR-004`](../adr/ADR-004-cad-intel
 
 **Data flow** (vision): `DWG → CAD Objects → Geometry Model → Feature Store → Object Candidate → Pattern Library → Semantic Model → Architecture Graph → AI / BIM / SketchUp / IFC`.
 
-**Data flow** (co-architect, current): `DWG (ZWCAD COM) → WallSegment/DoorEntity/WindowEntity (com_bridge handlers) → Primitive Graph (graph/primitive_graph.py) → Connected Components → Feature Store (features/store.py) → topology-based wall scoring → SpacePolygon (geometry) → Room/opening assignment (semantic) → RoomGraph (graph.room_graph) → Architecture Graph → AI pipeline (graph_renderer) → drawing output`. Future stages (④–⑪) defined in [`ADR-004`](../adr/ADR-004-cad-intelligence-pipeline-design.md).
+**Data flow** (co-architect, current): `DWG (ZWCAD COM) → WallSegment/DoorEntity/WindowEntity (com_bridge handlers) → Primitive Graph (graph/primitive_graph.py) → Connected Components → Feature Store (features/store.py) → topology-based wall scoring → SpacePolygon (geometry) → Room/opening assignment (semantic) → RoomGraph (graph.room_graph) → Architecture Graph → AI pipeline (graph_renderer) → drawing output`. Future stages (④–⑪) defined in `ADR-004`.
 
 ---
 
@@ -53,7 +53,7 @@ The full 11-stage pipeline is formalized in [`ADR-004`](../adr/ADR-004-cad-intel
 > "각 모듈은 독립 테스트 가능해야 하며 순환 의존성을 허용하지 않는다."
 > (Each module must be independently testable; no circular dependencies allowed.)
 
-Target tree (adopted verbatim, see `PKG-001-cad-intelligence-restructure-design.md` for the full migration plan):
+Target tree (adopted verbatim, see `PKG-001-cad-intelligence-restructure-design` for the full migration plan):
 
 ```
 src/cad_intelligence/
@@ -76,7 +76,7 @@ Current-state note: no circular imports exist in `src/cad_intelligence/` today. 
 
 Vision's 9-step pipeline (Normalize → Merge → Detect Parallel → Detect Closed Region → Build Topology → Detect Walls → Detect Doors → Detect Windows → Detect Rooms) maps onto co-architect's real implementation as:
 
-- **Detect Walls / Detect Closed Region / Build Topology** → `geometry/space_geometry.py`'s `_build_space_polygons` (wall-centerline welding via `shapely`, polygonization, hole/multi-network handling — see `ELEV-002-design.md` §2 for the detailed algorithm).
+- **Detect Walls / Detect Closed Region / Build Topology** → `geometry/space_geometry.py`'s `_build_space_polygons` (wall-centerline welding via `shapely`, polygonization, hole/multi-network handling — see `ELEV-002-design` §2 for the detailed algorithm).
 - **Detect Doors / Detect Windows** → opening extraction in `cad_io/com_bridge.py`'s `handle_extract_cad_objects`, refined by `semantic/opening_evidence.py` and `semantic/opening_assignment.py`.
 - **Detect Rooms** → `geometry/wall_model.py`'s wall-centric `Room`/`Wall` model (v2, supersedes the room-centric v1 model — see ELEV-002).
 - **Output: Geometry Model** → the `SpacePolygon`/`Wall`/`Door`/`Window` dataclasses in `common/models.py`.
@@ -127,4 +127,4 @@ Vision's phase sequence (Phase1 CAD IO → Phase2 Geometry Engine → Phase3 Sem
 - Python 3.12+, type hints required, docstrings required, pytest-based tests, Black + Ruff formatting/linting.
 - SOLID design, small modules, prefer immutable data, clear interfaces.
 
-co-architect's existing `common/models.py` already uses `@dataclass` (introduced in the ELEV-002 v2 data model, see `ELEV-002-design.md` §2) — this aligns with the "immutable data first" principle, though dataclasses are mutable by default; the ELEV-002 design does not currently enforce `frozen=True`. This is noted here as a potential future hardening item, not a blocking gap for PKG-001.
+co-architect's existing `common/models.py` already uses `@dataclass` (introduced in the ELEV-002 v2 data model, see `ELEV-002-design` §2) — this aligns with the "immutable data first" principle, though dataclasses are mutable by default; the ELEV-002 design does not currently enforce `frozen=True`. This is noted here as a potential future hardening item, not a blocking gap for PKG-001.

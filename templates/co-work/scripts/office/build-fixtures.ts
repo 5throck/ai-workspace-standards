@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * build-fixtures.ts — regenerate the golden Office fixtures from their source of truth.
- * @version 1.1.0
+ * @version 1.1.1
  *
  * Run on every pin move (design §6: "The suite runs on every pin move; a failure
  * holds the pin"). Regenerates, under the CURRENT pin (v1.0.161 lineage):
@@ -216,8 +216,6 @@ async function build(): Promise<void> {
   const manifest = {
     _provenance: {
       builder: "scripts/office/build-fixtures.ts",
-      design: "docs/designs/2026-11-11-officecli-adoption-design.md",
-      pivotSurfaceDesign: "docs/designs/2026-11-15-office-pivottable-surface-design.md",
       officecliPin: manifestPin("officecli"),
       locale: FIXTURE_LOCALE,
       generatedAt: new Date().toISOString(),

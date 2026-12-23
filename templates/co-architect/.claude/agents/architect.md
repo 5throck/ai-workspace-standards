@@ -35,7 +35,7 @@ This ensures all work flows through the PM Gateway with proper quality gates (se
 
 ## Output Format
 
-Design docs follow the existing `docs/designs/*.md` convention (see `ELEV-001-design.md`/`ELEV-002-design.md` for the house style: 개요 → 데이터 모델/파이프라인 → Phase 분할 → 예외 처리 → 테스트 전략 → 미해결 항목). For a lighter-weight technical decision not warranting a full design doc, use:
+Design docs follow the existing `docs/designs/*.md` convention (house style: 개요 → 데이터 모델/파이프라인 → Phase 분할 → 예외 처리 → 테스트 전략 → 미해결 항목). For a lighter-weight technical decision not warranting a full design doc, use:
 
 ```
 ## Implementation Plan

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.3.0
-// v1.3.0 (2026-12-07 — spec docs/designs/2026-12-07-humanize-local-lint-design.md):
+// @version 1.3.1
+// v1.3.0 (2026-12-07):
 //          new `lint` subcommand — the SAME rules engine, loaded in-process from
 //          the clone's lib/engine.mjs (loadEngine), with no HTTP server and no
 //          LLM key. `analyze` stays the server-mode surface and keeps its
@@ -38,8 +38,7 @@
 //          need no further change. Pin moved v1.0.0 → v1.0.1 in the same
 //          wave after the compat gate re-ran green (upstream test.mjs + this
 //          selftest + the ppt-master svg_check gate). Path adaptation only — no
-//          behaviour change. v1.1.0 (2026-11-21, T-20261121-003, spec
-//          docs/designs/2026-11-21-imnotai-retirement-design.md):
+//          behaviour change. v1.1.0 (2026-11-21, T-20261121-003):
 //          im-not-ai arms retired per the 2026-11-21 owner ruling — epoko77-ai/im-not-ai is
 //          NEVER installed as a project dependency (its rulebook and prompt are already
 //          ported inside Humanize's rules.js/prompt.js), so the adapter couples to
@@ -52,7 +51,7 @@
 /**
  * humanize-adapter.ts — the ONLY coupling point between this project and the
  * Korean AI-tell clone (spec docs/designs/2026-11-16-humanize-external-design.md;
- * 2026-11-21 owner ruling per docs/designs/2026-11-21-imnotai-retirement-design.md).
+ * 2026-11-21 owner ruling).
  *
  * Clone (project-local, gitignored, delivered by the external-deps machinery):
  *   external/humanize/   — https://github.com/5throck/Humanize (MIT) lint server + engine/rules.js

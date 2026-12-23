@@ -1,6 +1,5 @@
 {
   "type": "module",
-  "name": "co-consult",
   "version": "1.0.0",
   "description": "co-consult variant — consulting deliverable scripts (DOCX/PDF report generation, financial statement analysis)",
   "private": true,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.2.1
 // new-requirement.ts - Scaffold a new requirement folder under deliverables/ (RTM Stage 1)
 // and register it in deliverables/index.md.
 //
@@ -18,7 +18,6 @@
 // only ever claims what was actually scaffolded.
 //
 // Referenced by: /triage (Step 7 — for requests classified as new functional scope)
-// Design: docs/designs/2026-09-26-new-requirement-scaffolding-design.md
 
 import path from "node:path";
 import * as fs from "node:fs";

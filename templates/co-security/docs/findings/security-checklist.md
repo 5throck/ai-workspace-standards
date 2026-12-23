@@ -11,9 +11,9 @@
 > sources this checklist was derived from live in the deployed workspace — consult
 > them there when a template-local path does not resolve:
 > `2026-10-01-fleet-security-countermeasure-catalog.md` (countermeasure catalog with
-> file:line exemplars), `docs/reports/2026-10-01-co-fleet-security-assessment.md`
+> file:line exemplars), the 2026-10-01 fleet security assessment report
 > (fleet findings), `docs/assessment-2026-09-bizknights.md` (prior web-app
-> engagement), `docs/reports/2026-10-03-co-workspace-deployment-review.md`
+> engagement), the 2026-10-03 workspace deployment review
 > (container/credential caps). Refresh rule: whenever the deployed checklist gains
 > derivations or items, refresh this template copy in the same PR
 > (spec 2026-10-04-co-security-checklist-backport-design).

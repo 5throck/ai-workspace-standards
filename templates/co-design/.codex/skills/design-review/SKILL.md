@@ -12,11 +12,11 @@ description: >
   Use when: reviewing an implemented UI for design conformance, running a
   UI/UX critique across the agent roster, auditing table/data-grid interaction
   affordances, or walking an implementation through user journeys.
-version: 1.1.0
+version: 1.1.1
 scope: co-design
 status: active
 owner: pm
-last_reviewed: 2026-11-02
+last_reviewed: 2026-12-23
 prerequisites: runnable artifact under review (URL or HTML/code files); browser automation (browser-use:control-browser or web-gui-tester) strongly recommended for Lens B/C — without it, interaction findings must be labeled static-analysis
 relates_to:
   - skill: design-foundation
@@ -57,8 +57,8 @@ PM Gateway. One skill, one issue log, one remediation loop — across three
 review lenses and one all-agent critique.
 
 > **Provenance**: v1.1.0 absorbs the field-validated practices of the
-> 2026-10-22 co-newbiz S1–S12 commission run (that project's
-> `docs/reports/2026-10-22-design-journey-review.md`): machine-baseline-first,
+> 2026-10-22 co-newbiz S1–S12 commission run (recorded in that project):
+> machine-baseline-first,
 > in-review baseline authoring, entry-pattern consolidation, multi-round
 > critique with per-surface verdicts, standards fold-back, and the machine
 > ratchet.

@@ -50,5 +50,5 @@
       "trigger": "Engine build complete; verification"
     }
   ],
-  "notes": "Engine guardrails per docs/co-price-plan.md: LLM never computes; critic blocks untraceable numbers; structured Zod outputs; certainty-language guard. Domain-adapted skills shared with co-consult/co-deck are registered variant-identity (hub_topology)."
+  "notes": "Engine guardrails: LLM never computes; critic blocks untraceable numbers; structured Zod outputs; certainty-language guard. Domain-adapted skills shared with co-consult/co-deck are registered variant-identity (hub_topology)."
 }

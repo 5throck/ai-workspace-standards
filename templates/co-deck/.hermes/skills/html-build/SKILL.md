@@ -1,7 +1,7 @@
 ---
 name: html-build
 scope: co-deck
-version: 1.8.2
+version: 1.8.3
 description: >
   Generates HTML slides from slide_deck.md and design_spec.md. Applies theme
   (data-theme attribute), binds images from image-manifest.json, inserts speaker
@@ -11,7 +11,7 @@ description: >
   workflow.
 status: active
 owner: html-build
-last_reviewed: "2026-11-28"
+last_reviewed: "2026-12-23"
 prerequisites: design
 relates_to:
   - skill: pdf-export
@@ -178,8 +178,7 @@ per `gen-slides-pdf.ts` `--font-dir` default). Every HTML build MUST:
 
 Any typography change (family, weights, font files) updates the PDF engine and
 the HTML theme/patch in the SAME change (spec activity per ADR-0074).
-Design: `docs/designs/2026-11-10-font-parity-ssot-principle-design.md`; gate
-record: `decisions/gates.yaml` DG-DECK-06 (S10 sample review).
+Gate record: `decisions/gates.yaml` DG-DECK-06 (S10 sample review).
 
 ---
 

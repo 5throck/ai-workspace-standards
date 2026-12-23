@@ -8,7 +8,6 @@ This directory contains content vendored from an upstream open-source project. T
 | Pinned upstream SHA | `c1c8a8c1471069fb0e188eeaff69b8e8db6564a8` (2026-09-14, "Clarify guidance and full audit modes") |
 | Vendored on | 2026-11-07 |
 | License | MIT — Copyright (c) 2025-2026 Cloudflare, Inc. |
-| Design doc | `docs/designs/2026-11-07-security-audit-skill-adoption-design.md` |
 | Decision record | `docs/decisions/DEC-20261107-01.md` (vendoring), `docs/decisions/DEC-20261107-02.md` (L2 promotion + version alignment) |
 | Workspace adoption version | 1.1.0 (SKILL.md frontmatter; bumped from 1.0.0 after hub_topology consumer-floor alignment, DEC-20261107-02 — upstream content unchanged) |
 

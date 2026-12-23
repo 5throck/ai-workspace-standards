@@ -11,7 +11,7 @@
 
 ## Description
 
-Supports Korean-speaking users end-to-end. Use when: recognizing spaces or rooms in a DWG, building or correcting a room ground truth, detecting doors/windows, handling mirrored units and shared cores, or scoring room detection.
+Recognizes rooms, non-room zones, doors, and windows in a ZWCAD floor plan with the vision-first workflow: render the plan from DWG entities, propose spaces from the image using reading rules, snap to CAD evidence, review with the user, and score against ground truth. Supports Korean-speaking users end-to-end. Use when: recognizing spaces or rooms in a DWG, building or correcting a room ground truth, detecting doors/windows, handling mirrored units and shared cores, or scoring room detection.
 
 ## Phase History
 
