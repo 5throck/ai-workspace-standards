@@ -58,3 +58,21 @@ paths = [
   # L2 Projects/ directory contains user engagements — outside audit scope
   '''Projects/''',
 ]
+
+# Three verified false positives in the co-newbiz export manifest: sha256 content
+# pins of the password-change screenshots, flagged by generic-api-key because the
+# file name contains "password" (user-approved 2026-12-24). Both the path AND the
+# exact value must match. Root-only: templates/common keeps its own config.
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "sha256 pins of three reviewed screenshots"
+  condition = "AND"
+  paths = ['''^docs/templates/exports/co-newbiz\.export\.json$''']
+  regexTarget = "secret"
+  regexes = [
+    '''^9b491883c71378e47c034b0fe4695590bc9f10e39a8d751badc0254881d745b0$''',
+    '''^4bbffbbe025a8ae125b4883084ae3ff4fb0b4abf819a4ad7f28936ec7452ee25$''',
+    '''^258e871d70d2a3e7ab912978d058f40d40afe44b007666e2de1fecf37fbf26c2$''',
+  ]
