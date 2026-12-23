@@ -55,6 +55,13 @@ jobs:
         if: ${{ hashFiles('package.json') != '' }}
         run: bun install --frozen-lockfile
 
+      # Variant web app dependencies (app/web-next projects only): design-lint
+      # resolves the app's own dependency tree while auditing; skipped when the
+      # project has no such lockfile (T-20261222-009 / U-20261211-001).
+      - name: Install web dependencies for variant audit
+        if: ${{ hashFiles('app/web-next/bun.lock') != '' }}
+        run: bun install --frozen-lockfile --cwd app/web-next
+
       - name: Run audit
         run: bun scripts/audit.ts
 
