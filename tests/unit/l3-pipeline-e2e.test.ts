@@ -89,7 +89,7 @@ beforeAll(() => {
   write(join(source, 'skills', 'zz-domain', 'assets', 'page.html'), '<html></html>\n');
   write(join(source, 'scripts', NAME, 'tool.ts'), '// @version 1.0.0\nexport {};\n');
   write(join(source, 'docs', 'zz-data.yaml'), 'a: 1\n');
-}, 300_000);
+}, 600_000); // copying and committing the workspace takes ~230s on windows-latest
 
 afterAll(() => {
   if (ws) rmSync(ws, { recursive: true, force: true });

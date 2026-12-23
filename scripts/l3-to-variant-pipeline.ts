@@ -190,9 +190,10 @@
  * - lib/error-handling.ts (Error management)
  */
 
+import "./lib/canonical-cwd.ts"; // must stay first: helpers capture process.cwd() on load
 import { join, basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { cwd } from "node:process";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readUTF8File } from "./lib/encoding-utils.ts";
@@ -2314,7 +2315,7 @@ async function main() {
   {
     let scriptRoot = fileURLToPath(new URL("..", import.meta.url));
     scriptRoot = scriptRoot.replace(/^\/([A-Z]:)/, "$1").replace(/\/$/, "");
-    if (process.cwd().replace(/[\\/]+$/, "") !== scriptRoot) {
+    if (process.cwd().replace(/[\\/]+$/, "") !== realpathSync.native(scriptRoot)) {
       console.error(
         `ERROR: l3-to-variant-pipeline.ts must run from the workspace root (expected cwd ${scriptRoot}, got ${process.cwd()}).`,
       );

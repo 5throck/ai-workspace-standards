@@ -1,6 +1,7 @@
 /**
  * test-runner.ts — Test Runner for TypeScript Test Suites
- * @version 1.26.3
+ * @version 1.26.4
+ * v1.26.4 (2026-12-23, PR #2715): l3-pipeline-e2e.test.ts suite budget 600s -> 900s after measured win32 setup time (job 158352875131).
  * v1.26.3 (2026-12-23, PR #2715): first-time FILE_TIME_BUDGETS rows for
  *          l3-pipeline-e2e.test.ts (suite 600s / test 300s) and upgrade-rollback.test.ts
  *          (suite 300s / test 60s). windows-latest job 158325438092 killed the former at
@@ -593,9 +594,9 @@ const FILE_TIME_BUDGETS: Record<string, { suite: number; test: number }> = {
   // if CI does not corroborate, trim/split the fixture instead of raising again.
   "memory-union-verify.test.ts": { suite: 480000, test: 120000 },
   // v1.26.3 (PR #2715, windows-latest job 158325438092): the full-pipeline e2e hit
-  // the 120000ms wall on both attempts, so its true win32 duration is not yet
-  // known; upgrade-rollback ran at 88801ms. First-time rows; no test loosened.
-  "l3-pipeline-e2e.test.ts": { suite: 600000, test: 300000 },
+  // the 120000ms wall on both attempts, and job 158352875131 measured 274-299s with
+  // the pipeline refusing to start (setup alone ~230s); upgrade-rollback ran at 88801ms. First-time rows; no test loosened.
+  "l3-pipeline-e2e.test.ts": { suite: 900000, test: 300000 },
   "upgrade-rollback.test.ts": { suite: 300000, test: 60000 },
 };
 
