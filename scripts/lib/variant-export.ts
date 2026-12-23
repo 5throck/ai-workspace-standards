@@ -451,20 +451,37 @@ export function unreviewedBinaries(dir: string, rels: string[], manifest: Export
 // Gates
 // ---------------------------------------------------------------------------
 
+/** The files inside an archive, down to three levels; anything else is itself. */
+function leafContents(buf: Buffer, depth = 0): Buffer[] {
+  const members = depth < 3 ? archiveMembers(buf) : [];
+  return members.length ? members.flatMap((member) => leafContents(member, depth + 1)) : [buf];
+}
+
 /**
  * A copy under names no allowlist knows. gitleaks' default rules skip lock
  * files, images, PDF and vendor directories by path, and the design allows no
- * path exception. UTF-16 is written back as UTF-8.
+ * path exception. UTF-16 is written back as UTF-8, and gzip and zip files are
+ * unpacked here because not every gitleaks release opens archives.
  */
 function neutralCopy(stagingDir: string, dest: string): Map<string, string> {
   mkdirSync(dest, { recursive: true });
   const names = new Map<string, string>();
   walkTree(stagingDir).forEach((rel, i) => {
     const content = readFileSync(join(stagingDir, rel));
-    // gitleaks opens an archive by its name.
-    const name = `${i}${startsWith(content, ZIP) ? ".zip" : startsWith(content, GZIP) ? ".gz" : ".txt"}`;
-    names.set(name, rel);
-    writeFileSync(join(dest, name), decodeText(rel, content) ?? content);
+    const leaves = leafContents(content);
+    const write = (name: string, bytes: string | Buffer) => {
+      names.set(name, rel);
+      writeFileSync(join(dest, name), bytes);
+    };
+    write(`${i}.txt`, decodeText(rel, content) ?? content);
+    if (leaves.length === 1 && leaves[0] === content) return;
+    leaves.forEach((leaf, k) => {
+      // gitleaks skips a file it takes for binary; a tar member is text between NUL bytes.
+      write(
+        `${i}-${k}.txt`,
+        decodeStrict(leaf) ?? Buffer.from(leaf.toString("latin1").replace(/\0+/g, "\n"), "latin1"),
+      );
+    });
   });
   return names;
 }
@@ -493,8 +510,6 @@ export function gitleaksScan(workspaceRoot: string, bin = "gitleaks"): SecretSca
             "--redact",
             "--no-banner",
             "--ignore-gitleaks-allow",
-            "--max-archive-depth",
-            "3",
             "--exit-code",
             "3",
           ],
@@ -511,13 +526,13 @@ export function gitleaksScan(workspaceRoot: string, bin = "gitleaks"): SecretSca
       const rows = [
         ...scan(stagingDir, join(work, "named.json")).map((r) => ({ ...r, File: r.File.replace(/\\/g, "/") })),
         ...scan(neutral, join(work, "neutral.json")).map((r) => {
-          const name = basename((r.File.split("!")[0] as string).replace(/\\/g, "/"));
+          const name = basename(r.File.replace(/\\/g, "/"));
           return { ...r, File: names.get(name) ?? name };
         }),
       ];
       const findings = new Map<string, Finding>();
       for (const r of rows) {
-        const path = (r.File.split("!")[0] as string).replace(/^\.\//, "");
+        const path = r.File.replace(/^\.\//, "");
         findings.set(`${path}\0${r.StartLine}\0${r.RuleID}`, {
           gate: "EG2",
           path,
