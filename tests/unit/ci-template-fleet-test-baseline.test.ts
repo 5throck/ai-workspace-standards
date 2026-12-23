@@ -72,6 +72,10 @@ describe("template unit-tests job (§4.6, AC6)", () => {
     expect(job["runs-on"]).toBe("ubuntu-latest");
   });
 
+  test("the job limit leaves headroom for large suites", () => {
+    expect(job["timeout-minutes"]).toBe(25);
+  });
+
   test("no detect step remains and nothing gates the test step", () => {
     expect(job.steps.some((s) => /Detect test:unit/.test(s.name ?? ""))).toBe(false);
     expect(job.steps.some((s) => s.id === "detect")).toBe(false);
