@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-23-template-release-0-36-0-design",
+  "title": "template release 0 36 0 design",
+  "file": "docs/designs/2026-12-23-template-release-0-36-0-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-23",
+  "last_updated": "2026-12-23",
+  "review_notes": "Template release 0.36.0; tag published post-merge"
+}

@@ -5908,6 +5908,16 @@
       "review_notes": "T-20261222-009 + T-20261223-001..004 batch; fleet wave follows"
     },
     {
+      "id": "2026-12-23-template-release-0-36-0-design",
+      "title": "template release 0 36 0 design",
+      "file": "docs/designs/2026-12-23-template-release-0-36-0-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-23",
+      "last_updated": "2026-12-23",
+      "review_notes": "Template release 0.36.0; tag published post-merge"
+    },
+    {
       "id": "co-hr-variant-promotion-design",
       "title": "co hr variant promotion design",
       "file": "docs/designs/co-hr-variant-promotion-design.md",

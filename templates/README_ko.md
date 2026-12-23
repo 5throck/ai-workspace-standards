@@ -5,7 +5,7 @@ lang_reason: source-material
 
 # AI 워크스페이스 템플릿
 
-![Template Version](https://img.shields.io/badge/version-0.33.1-blue)
+![Template Version](https://img.shields.io/badge/version-0.36.0-blue)
 
 이 디렉토리에는 AI 보조 프로젝트를 스캐폴딩하기 위한 템플릿 variant가 포함되어 있습니다.
 `bun scripts/new-project.ts <name> --variant <variant>` 실행 시 variant를 선택합니다.
@@ -125,4 +125,4 @@ bun scripts/validate-templates.ts  # 드리프트 없음 확인
 - **Minor** 범프: 신규 에이전트, 신규 variant stable 승격, 구조적 섹션 변경
 - **Patch** 범프: 문서 및 설명 갱신
 
-*Last Updated: 2026-12-08*
+*Last Updated: 2026-12-23*
