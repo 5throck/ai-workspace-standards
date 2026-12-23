@@ -4,9 +4,9 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.144.0
+- **Version**: 1.145.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-23 (v1.144.0)
+- **Last Updated**: 2026-12-23 (v1.145.0)
 
 ## Description
 
@@ -17,6 +17,7 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 ## Phase History
 
+- **2026-12-23**: v1.145.0 — every writing pass honours scaffold-only, with a verify-and-restore step after the passes; a removed template_role without delivery baselines refuses the run; an unreliable variant.json aborts.
 - **2026-12-23**: v1.144.0 — script lanes, asset dirs and prune leave scaffold-only paths alone; a project with variant.json template_role "source" stays common-only while its template is being built (design 2026-12-23-co-newbiz-variant-template-design).
 - **2026-12-21**: v1.142.0 — AI GOVERNANCE SEED subject resolves from the git origin remote URL with basename fallback, so a linked-worktree upgrade seeds the canonical project name rather than the worktree directory name; design `docs/designs/2026-12-21-ai-governance-fleet-assessment-design.md`.
 - **2026-12-19**: v1.141.0 — AI GOVERNANCE SEED step renders `templates/common/docs/ai-governance/assessment.template.json` into `docs/ai-governance/assessment.json` only when absent (same shape as IDENTITY SEED; existing project assessments preserved, dry-run aware, delivery manifest recorded); design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`.

@@ -119,7 +119,7 @@
 | audit.ts | 2.83.0 | scripts/audit.ts | bun, child_process, crypto, fs, os, path, url |
 | auto-release-template.ts | 1.1.0 | scripts/auto-release-template.ts | child_process, fs, path |
 | automation-lock.ts | 1.2.0 | scripts/automation-lock.ts | child_process, fs, os, path, url |
-| backport-diff.ts | 1.4.0 | scripts/backport-diff.ts | child_process, fs, path |
+| backport-diff.ts | 1.5.0 | scripts/backport-diff.ts | child_process, fs, path |
 | backport-parity.ts | 1.0.0 | scripts/backport-parity.ts | fs, path |
 | battery.ts | 1.2.0 | scripts/battery.ts | crypto, fs, path |
 | bootstrap-stages.ts | 1.1.1 | scripts/bootstrap-stages.ts | fs, js-yaml, path |
@@ -191,7 +191,7 @@
 | render-commands.ts | 1.1.0 | scripts/render-commands.ts | fs, path |
 | render-pdf-deck.ts | 1.0.2 | scripts/render-pdf-deck.ts | fs, path, url |
 | resolve-variants.ts | 1.0.3 | scripts/resolve-variants.ts | fs, js-yaml, path |
-| resync-audit.ts | 1.14.0 | scripts/resync-audit.ts | child_process, fs, path |
+| resync-audit.ts | 1.15.0 | scripts/resync-audit.ts | child_process, fs, path |
 | retract-delivery-tombstone.ts | 1.2.0 | scripts/retract-delivery-tombstone.ts | child_process, fs, path |
 | retry-handler.ts | 1.1.0 | scripts/retry-handler.ts | path |
 | review-baseline.ts | 1.6.0 | scripts/review-baseline.ts | N/A |
@@ -235,7 +235,7 @@
 | trail-mcp-doctor.ts | 1.0.0 | scripts/trail-mcp-doctor.ts | child_process, fs, os, path, url |
 | translate-readme.ts | 1.0.0 | scripts/translate-readme.ts | bun, crypto, fs, path, url |
 | typecheck.ts | 1.2.0 | scripts/typecheck.ts | fs, path |
-| upgrade-project.ts | 1.144.0 | scripts/upgrade-project.ts | child_process, crypto, fs, path |
+| upgrade-project.ts | 1.145.0 | scripts/upgrade-project.ts | child_process, crypto, fs, path |
 | validate-agents.ts | 1.4.2 | scripts/validate-agents.ts | fs, path, process |
 | validate-decisions.ts | 1.5.0 | scripts/validate-decisions.ts | child_process, fs, js-yaml, path, process |
 | validate-doc-folder.ts | 1.11.0 | scripts/validate-doc-folder.ts | fs, path |

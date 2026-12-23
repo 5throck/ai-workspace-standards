@@ -160,7 +160,8 @@ path | surface | divergence direction (project-ahead / template-ahead / both-cha
 project-only) | +added/-removed | ownership | verdict. v1.4.0: non-context `docs/**` gets its own
 `docs` surface; `--base auto` is the default and resolves the last commit that changed
 `template-version.txt` `version=`/`variant=` lines, falling back to `HEAD~1` / `HEAD`, with the
-resolved base reported (`baseSource`). L0-only — reads Projects/; no L1 mirror. Never writes.
+resolved base reported (`baseSource`). v1.5.0: a template source (`template_role: "source"`) is compared with
+`templates/common` only. L0-only — reads Projects/; no L1 mirror. Never writes.
 **Usage**: `bun scripts/backport-diff.ts --project <co-name> [--surfaces all|skills|scripts|helpers|context|agents|docs] [--base <commit|auto>] [--json]`
 **Runs automatically**: never automatic — operator-invoked via the `project-resync` skill
 
