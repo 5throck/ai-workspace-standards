@@ -2,7 +2,11 @@
 /**
  * resync-audit.ts — Provenance audit of uncommitted content in Projects/co-*
  * (project-resync skill Step 0).
- * @version 1.14.0
+ * @version 1.15.0
+ *
+ * v1.15.0 (2026-12-23, same design): a template source is compared with
+ *          templates/common only (no L0 root candidate); an unreliable
+ *          variant.json aborts instead of being ignored.
  *
  * v1.14.0 (2026-12-23, design 2026-12-23-co-newbiz-variant-template-design §9.2): a template-source
  *          project (variant.json template_role "source") is compared with templates/common only.
@@ -234,12 +238,13 @@ import { spawnSync } from "node:child_process";
 import { exclusionNotice, listFleetProjects, listTenantLoopProjects, tenantForProjectPath } from "./lib/fleet.ts";
 import {
   isTemplateSourceProject,
+  templateSourceError,
   parseDeliveryManifest,
   resolveClaim,
   UnsupportedDeliveryManifestVersionError,
 } from "./lib/upgrade-policy.ts";
 
-const VERSION = "1.14.0";
+const VERSION = "1.15.0";
 
 interface FileRow {
   file: string;
@@ -423,17 +428,21 @@ function isAdoptionOnlyProject(projectPath: string): boolean {
  * the fallback. A malformed tenant-loop registry throws (fail-closed, design
  * §6) — the same contract as exclusionNotice()'s fleet registry path.
  */
+function isTemplateSource(projectPath: string, name: string): boolean {
+  const file = join(projectPath, "variant.json");
+  if (!existsSync(file)) return false;
+  const text = readFileSync(file, "utf-8");
+  const problem = templateSourceError(text, name);
+  if (problem) throw new Error(`${file}: ${problem}`);
+  return isTemplateSourceProject(JSON.parse(text.replace(/^\uFEFF/, "")), name);
+}
+
 function variantName(projectPath: string): string | null {
   const tenant = tenantForProjectPath(projectPath);
   const name = tenant ? tenant.variant : (projectPath.split(/[\\/]/).pop() ?? "");
   // A template source (variant.json template_role "source") is compared with
   // templates/common only while its template is being built.
-  try {
-    const vj = JSON.parse(readFileSync(join(projectPath, "variant.json"), "utf-8"));
-    if (isTemplateSourceProject(vj, name)) return null;
-  } catch {
-    // absent or malformed variant.json — not a template source
-  }
+  if (isTemplateSource(projectPath, name)) return null;
   if (tenant) return name;
   return existsSync(join("templates", name)) ? name : null;
 }
@@ -448,8 +457,10 @@ function variantName(projectPath: string): string | null {
  */
 function sourceCandidates(projectPath: string, relFile: string): string[] {
   const variant = variantName(projectPath);
+  const tenantVariant = tenantForProjectPath(projectPath)?.variant;
+  const source = isTemplateSource(projectPath, tenantVariant ?? projectPath.split(/[\\/]/).pop() ?? "");
   const candidates: string[] = [];
-  for (const root of ["", "templates/common", variant ? join("templates", variant) : null]) {
+  for (const root of [source ? null : "", "templates/common", variant ? join("templates", variant) : null]) {
     if (root === null) continue;
     const candidate = root ? join(root, relFile) : relFile;
     if (existsSync(candidate)) candidates.push(candidate);

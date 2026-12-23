@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.144.0
+// @version 1.145.0
+// v1.145.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4/§9):
+//          every writing pass honours scaffold-only (verified and restored after
+//          the passes); a removed template_role without delivery baselines refuses
+//          the run; an unreliable variant.json aborts.
 // v1.144.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md):
 //          variant delivery classes — script lanes, asset dirs and prune leave
 //          scaffold-only paths alone (one summary line); a project with
@@ -1718,6 +1722,7 @@ import {
   realpathSync,
   renameSync,
   unlinkSync,
+  lstatSync,
   type Stats,
 } from "node:fs";
 import { resolve, join, dirname, basename, isAbsolute, relative } from "node:path";
@@ -1858,6 +1863,8 @@ import {
   isScaffoldOnly,
   isScaffoldOnlyDir,
   isTemplateSourceProject,
+  templateSourceError,
+  SCAFFOLD_ONLY_PASS,
   resolveDisposition,
   resolveEqualVersionDisposition,
   resolveUnbaselinedDisposition,
@@ -2873,21 +2880,34 @@ let commonOnlySync = false;
 // Template source (design 2026-12-23-co-newbiz-variant-template §9.2): while the
 // template this project is the source of is being built, the project declares
 // `template_role: "source"` and stays common-only, template directory or not.
-const templateSource = isTemplateSourceProject(
-  (() => {
-    try {
-      return JSON.parse(readFileSync(join(projectDir, "variant.json"), "utf8"));
-    } catch {
-      return null;
-    }
-  })(),
-  variant,
-);
+const variantJsonPath = join(projectDir, "variant.json");
+const variantJsonText = existsSync(variantJsonPath) ? readFileSync(variantJsonPath, "utf8") : null;
+const variantJsonProblem = variantJsonText === null ? null : templateSourceError(variantJsonText, variant);
+if (variantJsonProblem) {
+  console.error(`ERROR: ${variantJsonProblem}. Fix variant.json, then re-run. No project file was modified.`);
+  process.exit(1);
+}
+const templateSource =
+  variantJsonText !== null && isTemplateSourceProject(JSON.parse(variantJsonText.replace(/^\uFEFF/, "")), variant);
 /** Variant delivery classes of this run; a template source gets none (common-only). */
 const delivery: VariantDeliveryTable = templateSource ? {} : VARIANT_DELIVERY;
 /** Directory under templates/ that the variant passes read. For a template source it
  *  names a directory that does not exist, so every variant pass no-ops. */
 const variantTemplateName = templateSource ? `${variant}.template-source` : variant;
+
+/** Paths a pass left alone because the variant declares them scaffold-only. */
+const scaffoldOnlySkipped = new Set<string>();
+/** True when `rel` is scaffold-only: every writing pass asks before it touches a path. */
+function scaffoldSkip(rel: string): boolean {
+  if (!isScaffoldOnly(rel, variant, delivery)) return false;
+  scaffoldOnlySkipped.add(rel);
+  return true;
+}
+/** cpSync filter for whole-directory deliveries. */
+function scaffoldCopyFilter(src: string, dst: string): boolean {
+  const rel = relative(projectDir, dst).replace(/\\/g, "/");
+  return statSync(src).isDirectory() ? !isScaffoldOnlyDir(rel, variant, delivery) : !scaffoldSkip(rel);
+}
 if (templateSource) {
   commonOnlySync = true;
   console.log(
@@ -3274,6 +3294,44 @@ try {
   }
 }
 const priorBaselines: Record<string, DecisionBaseline> = priorManifest?.baselines ?? {};
+
+// Design §9.3: a former template source (the role is in its variant.json history
+// and no longer in the file) needs a delivery baseline for every template file it
+// holds a different copy of. Without one an upgrade overwrites the newer source work.
+if (
+  !templateSource &&
+  !commonOnlySync &&
+  spawnSync("git", ["log", "-1", "--format=%H", "-G", "template_role", "--", "variant.json"], {
+    cwd: projectDir,
+    encoding: "utf8",
+  })
+    .stdout?.toString()
+    .trim()
+) {
+  const normalized = (abs: string): string => readFileSync(abs, "utf8").replace(/\r\n/g, "\n");
+  const unbaselined: string[] = [];
+  for (const { rel, source, abs } of iterEffectiveTemplateFiles(commonDir, templatesDir)) {
+    if (source !== "variant" || rel === "variant.json" || priorBaselines[rel]) continue;
+    const { policy } = resolveClaim(rel, variant, delivery);
+    if (["PROJECT_STATE", "TEMPLATE_ONLY", "ADD_IF_MISSING", "PRESERVE"].includes(policy)) continue;
+    const dest = join(projectDir, rel);
+    if (existsSync(dest) && normalized(dest) !== normalized(abs)) unbaselined.push(rel);
+  }
+  if (unbaselined.length > 0) {
+    console.error(
+      `${dryRun ? "[DRY RUN] an apply run would be refused" : "ERROR"}: this project was the source of the '${variant}' template ` +
+        `(variant.json had template_role) and ${unbaselined.length} differing file(s) have no delivery baseline:`,
+    );
+    for (const rel of unbaselined) console.error(`  - ${rel}`);
+    console.error(
+      "  Record a delivery baseline at the export commit in .claude/last-upgrade-delivery.json (design §9.3 step 1), then re-run.",
+    );
+    if (!dryRun) {
+      console.error("No project file was modified.");
+      process.exit(1);
+    }
+  }
+}
 const priorProjectKeeps: Record<string, ProjectKeepEntry> =
   priorManifest?.schemaVersion === 3 ? priorManifest.projectKeeps : {};
 const keepReviewTuples = new Map<string, ProjectKeepReviewTuple>();
@@ -3843,6 +3901,7 @@ function floorAtProjectScriptVersion(scriptRelPath: string, proposed: string): s
 }
 
 function reconcileScriptRegistry(scriptRelPath: string): void {
+  if (scaffoldSkip("scripts/SCRIPTS.md")) return;
   const registryPath = join(projectDir, "scripts", "SCRIPTS.md");
   if (!existsSync(registryPath)) return;
   // Registry rows key scripts by path relative to scripts/ (no "scripts/" prefix).
@@ -4006,6 +4065,7 @@ function reconcileSkillLifecycleRecord(skillName: string, tplSkillFile: string, 
   const projRecordPath = join(projectDir, recordRel);
   const existingRecord = existsSync(projRecordPath) ? readFileSync(projRecordPath, "utf8") : null;
   if (existingRecord === null) return; // arm 1: WORKSPACE seeding owns the first copy
+  if (scaffoldSkip(recordRel)) return;
   const tplRecordPath = resolveTemplate(recordRel);
   const templateRecord = tplRecordPath && existsSync(tplRecordPath) ? readFileSync(tplRecordPath, "utf8") : null;
   const fm = parseSkillFrontmatter(readFileSync(tplSkillFile, "utf8"));
@@ -6258,6 +6318,34 @@ const preDeliveryVerify: PreDeliverySnapshot | null = (() => {
   }
 })();
 
+// ── Scaffold-only snapshot (design §4) ────────────────────────────────────────
+/** Every project file the variant declares scaffold-only, by path. */
+function scaffoldOnlyFiles(): string[] {
+  const found: string[] = [];
+  const walk = (rel: string): void => {
+    const abs = join(projectDir, rel);
+    if (!existsSync(abs)) return;
+    if (!lstatSync(abs).isDirectory()) {
+      if (isScaffoldOnly(rel, variant, delivery)) found.push(rel);
+      return;
+    }
+    for (const name of readdirSync(abs)) {
+      if (name !== "node_modules" && name !== ".git") walk(`${rel}/${name}`);
+    }
+  };
+  for (const [key, cls] of Object.entries(delivery[variant] ?? {})) {
+    if (cls === "scaffold-only") walk(key.replace(/\/+$/, ""));
+  }
+  return found;
+}
+const scaffoldOnlyBefore = new Map<string, Buffer>(
+  dryRun
+    ? []
+    : scaffoldOnlyFiles()
+        .filter((rel) => !lstatSync(join(projectDir, rel)).isSymbolicLink())
+        .map((rel) => [rel, readFileSync(join(projectDir, rel))]),
+);
+
 // ── LOCKED files ───────────────────────────────────────────────────────────────
 // (D6: pass output was already suppressed at the validation block when
 // --port-candidates mode is active; the terminal report restores it.)
@@ -6275,6 +6363,7 @@ const LOCKED_FILES = [
   ".github/gitleaks-full.toml",
 ];
 for (const rel of LOCKED_FILES) {
+  if (scaffoldSkip(rel)) continue;
   const src = resolveTemplate(rel);
   const dest = join(projectDir, rel);
   if (!src) {
@@ -6299,7 +6388,9 @@ for (const rel of LOCKED_FILES) {
   const rel = ".gitleaks.toml";
   const src = resolveTemplate(rel);
   const dest = join(projectDir, rel);
-  if (!src) {
+  if (scaffoldSkip(rel)) {
+    // project-owned
+  } else if (!src) {
     console.log(`  SKIP (no template): ${rel}`);
   } else {
     console.log(`  LOCKED (merge-aware): ${rel}`);
@@ -6313,7 +6404,9 @@ for (const rel of LOCKED_FILES) {
   const rel = ".gitattributes";
   const src = resolveTemplate(rel);
   const dest = join(projectDir, rel);
-  if (!src) {
+  if (scaffoldSkip(rel)) {
+    // project-owned
+  } else if (!src) {
     console.log(`  SKIP (no template): ${rel}`);
   } else {
     console.log(`  LOCKED (merge-aware): ${rel}`);
@@ -6501,6 +6594,7 @@ if (existsSync(join(templatesDir, variantContextRel)) || existsSync(join(commonD
 const DOCS_OVERWRITE_FILES: string[] = ["docs/phase-definitions.md"];
 
 for (const rel of DOCS_MERGE_FILES) {
+  if (scaffoldSkip(rel)) continue;
   const src = resolveTemplate(rel);
   const dest = join(projectDir, rel);
   if (!src) {
@@ -6560,6 +6654,7 @@ for (const rel of DOCS_MERGE_FILES) {
   mergeChanged++;
 }
 for (const rel of DOCS_OVERWRITE_FILES) {
+  if (scaffoldSkip(rel)) continue;
   const src = resolveTemplate(rel);
   const dest = join(projectDir, rel);
   if (!src) {
@@ -6660,7 +6755,9 @@ if (skipContextCommonization) {
 } else {
   const variantContextPath = join(projectDir, "docs", `${variant}.context.md`);
   const commonContextSrc = resolveTemplate("docs/context.md");
-  if (!existsSync(variantContextPath)) {
+  if (scaffoldSkip(`docs/${variant}.context.md`)) {
+    console.log(`  SKIP   (scaffold-only): docs/${variant}.context.md`);
+  } else if (!existsSync(variantContextPath)) {
     console.log(`  SKIP   (no variant context file): docs/${variant}.context.md`);
   } else if (!commonContextSrc) {
     console.log("  SKIP   (no common docs/context.md template)");
@@ -6811,6 +6908,7 @@ for (const cmdDir of COMMANDS_DIRS) {
     const rel = `${cmdDir}/${fname}`;
     const src = join(tplCmdDir, fname);
     const dest = join(projectDir, rel);
+    if (scaffoldSkip(rel)) continue;
     if (!existsSync(dest)) {
       // D2 (U-20261028-001): tombstone guard before the copy — a deleted,
       // previously delivered command file is not silently re-delivered.
@@ -6871,7 +6969,7 @@ console.log("");
 // ── SKILLS.md schema migration (layer column removal) ─────────────────────────
 console.log("--- SKILLS.md schema migration (layer column removal) ---");
 const skillsMdPath = join(projectDir, "skills", "SKILLS.md");
-if (existsSync(skillsMdPath)) {
+if (existsSync(skillsMdPath) && !scaffoldSkip("skills/SKILLS.md")) {
   const skillsMdContent = readFileSync(skillsMdPath, "utf8");
   const lines = skillsMdContent.split("\n");
 
@@ -6938,6 +7036,7 @@ if (existsSync(agentsDirPath)) {
   for (const name of readdirSync(agentsDirPath)
     .filter((f) => f.endsWith(".md"))
     .sort()) {
+    if (scaffoldSkip(`agents/${name}`)) continue;
     const agentPath = join(agentsDirPath, name);
     const before = readFileSync(agentPath, "utf8");
     const after = before.replace(/^(  [a-z-]+: *(?:high|medium|low)) *#.*$/gm, "$1");
@@ -7828,6 +7927,7 @@ for (const agentsDir of tplAgentsDirs) {
     const tplFile = join(agentsDir, fname);
     if (!statSync(tplFile).isFile()) continue;
     const rel = `agents/${fname}`;
+    if (scaffoldSkip(rel)) continue;
     // v1.105.0 (R2, T-20261112-004): pre-delivery country guard — a country-scoped
     // common agent (registry from the schema pair, lib/country-scoped-agents.ts v1.1.0)
     // is SKIPPED for a non-matching detectedCountry instead of being delivered and then
@@ -8302,6 +8402,7 @@ const catchUpDir = (srcRoot: string, dstRoot: string): { copied: number; drifted
         if (!dryRun) mkdirSync(dst, { recursive: true });
         walk(src, dst);
       } else if (entry.isFile()) {
+        if (scaffoldSkip(relative(projectDir, dst).replace(/\\/g, "/"))) continue;
         if (!existsSync(dst)) {
           if (!dryRun) copyFileSync(src, dst);
           copied++;
@@ -8447,12 +8548,16 @@ if (existsSync(tplSkillsDir)) {
       const tplSkillFile = join(tplSkillsDir, skillName, "SKILL.md");
       if (!existsSync(tplSkillFile)) continue;
       seenSkills.add(skillName);
+      if (scaffoldSkip(`skills/${skillName}/SKILL.md`)) continue;
       const projSkillFile = join(projectDir, "skills", skillName, "SKILL.md");
       const tplVer = extractFrontmatterVersion(tplSkillFile);
       const copyWholeSkillDir = (): void => {
         if (dryRun) return;
         mkdirSync(dirname(projSkillFile), { recursive: true });
-        cpSync(join(tplSkillsDir, skillName), join(projectDir, "skills", skillName), { recursive: true });
+        cpSync(join(tplSkillsDir, skillName), join(projectDir, "skills", skillName), {
+          recursive: true,
+          filter: scaffoldCopyFilter,
+        });
       };
       if (tplVer) {
         const projVer = extractFrontmatterVersion(projSkillFile);
@@ -8771,6 +8876,7 @@ if (existsSync(variantSkillsSrc)) {
     for (const skillName of readdirSync(variantSkillsSrc)) {
       const tplSkillFile = join(variantSkillsSrc, skillName, "SKILL.md");
       if (!existsSync(tplSkillFile)) continue;
+      if (scaffoldSkip(`skills/${skillName}/SKILL.md`)) continue;
       const tplSkillDir = join(variantSkillsSrc, skillName);
       const projSkillDir = join(projectDir, "skills", skillName);
       const projSkillFile = join(projSkillDir, "SKILL.md");
@@ -8780,7 +8886,7 @@ if (existsSync(variantSkillsSrc)) {
         mkdirSync(projSkillDir, { recursive: true });
         // v1.37.0: recursive merge — the old two-level walk skipped files at
         // depth ≥ 3 (e.g. references/validation/*).
-        cpSync(tplSkillDir, projSkillDir, { recursive: true });
+        cpSync(tplSkillDir, projSkillDir, { recursive: true, filter: scaffoldCopyFilter });
       };
       if (tplVer) {
         if (!existsSync(projSkillFile)) {
@@ -9269,7 +9375,7 @@ for (const fileName of GOVERNANCE_FILES) {
   if (surfacesBlocked("GOVERNANCE FILES")) break;
   const src = existsSync(join(templatesDir, fileName)) ? join(templatesDir, fileName) : join(commonDir, fileName);
   const dst = join(projectDir, fileName);
-  if (!existsSync(src)) continue;
+  if (!existsSync(src) || scaffoldSkip(fileName)) continue;
   if (existsSync(dst)) {
     console.log(`  OK     ${fileName}  (project-owned — preserved)`);
     recordDecision(
@@ -9315,7 +9421,7 @@ if (surfacesAllowsPass("PROCEDURES")) {
   // Seed _output-types.yaml if the project has no procedures vocabulary at all
   if (!dryRun && !existsSync(projProcDir)) mkdirSync(projProcDir, { recursive: true });
   const otypesDst = join(projProcDir, "_output-types.yaml");
-  if (!existsSync(otypesDst)) {
+  if (!existsSync(otypesDst) && !scaffoldSkip("procedures/_output-types.yaml")) {
     for (const srcDir of sources) {
       const otypesSrc = join(srcDir, "_output-types.yaml");
       if (existsSync(otypesSrc)) {
@@ -9333,6 +9439,10 @@ if (surfacesAllowsPass("PROCEDURES")) {
     for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
       if (!entry.isDirectory() || entry.name.startsWith("_")) continue; // _template stays template-only
       const dst = join(projProcDir, entry.name);
+      if (isScaffoldOnlyDir(`procedures/${entry.name}`, variant, delivery)) {
+        scaffoldOnlySkipped.add(`procedures/${entry.name}/`);
+        continue;
+      }
       if (existsSync(dst)) {
         console.log(`  OK     procedures/${entry.name}/  (project-owned — preserved)`);
         recordDecision(
@@ -9347,7 +9457,7 @@ if (surfacesAllowsPass("PROCEDURES")) {
       console.log(
         `  NEW    procedures/${entry.name}/  (from ${srcDir === variantProcDir ? "variant template" : "templates/common"})`,
       );
-      if (!dryRun) cpSync(join(srcDir, entry.name), dst, { recursive: true });
+      if (!dryRun) cpSync(join(srcDir, entry.name), dst, { recursive: true, filter: scaffoldCopyFilter });
       recordDecision(
         `procedures/${entry.name}/`,
         "ADD_IF_MISSING",
@@ -9384,6 +9494,7 @@ if (surfacesAllowsPass(REGION_PROFILES_PASS)) {
     for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
       if (entry.isDirectory()) continue; // the corpus is flat files (KR.yaml, _schema.yaml, _validate.ts)
       const rel = `region-profiles/${entry.name}`;
+      if (scaffoldSkip(rel)) continue;
       if (existsSync(join(dstDir, entry.name))) {
         console.log(`  OK     ${rel}  (project-owned — preserved)`);
         recordDecision(
@@ -10418,7 +10529,12 @@ console.log("");
   // stash (push -u) removes it from disk — without this guard the seed would fire
   // on the stashed-clean tree and the pop would leave the seeded form on top
   // (AC4 violation for uncommitted identity content). Present-but-dirty → skip.
-  if (existsSync(identityTplPath) && !existsSync(identityDestPath) && !isLocallyModified(identityDestPath)) {
+  if (
+    !scaffoldSkip("docs/project.md") &&
+    existsSync(identityTplPath) &&
+    !existsSync(identityDestPath) &&
+    !isLocallyModified(identityDestPath)
+  ) {
     console.log("  NEW    docs/project.md  (identity seed — add-if-missing)");
     if (!dryRun) {
       const identityRendered = applySubstitutions(readFileSync(identityTplPath, "utf8"), {
@@ -10467,7 +10583,12 @@ function resolveAssessmentSubject(dir: string): string {
 {
   const assessmentTplPath = join(commonDir, "docs", "ai-governance", "assessment.template.json");
   const assessmentDestPath = join(projectDir, "docs", "ai-governance", "assessment.json");
-  if (existsSync(assessmentTplPath) && !existsSync(assessmentDestPath) && !isLocallyModified(assessmentDestPath)) {
+  if (
+    !scaffoldSkip("docs/ai-governance/assessment.json") &&
+    existsSync(assessmentTplPath) &&
+    !existsSync(assessmentDestPath) &&
+    !isLocallyModified(assessmentDestPath)
+  ) {
     console.log("  NEW    docs/ai-governance/assessment.json  (AI governance seed — add-if-missing)");
     if (!dryRun) {
       const rendered = renderAssessmentSeed(readFileSync(assessmentTplPath, "utf8"), {
@@ -10539,7 +10660,9 @@ console.log("--- ENV_SAMPLE SYNC: .env.sample (country-aware) ---");
 {
   const envTplPath = resolveTemplate(".env.sample");
   const envDestPath = join(projectDir, ".env.sample");
-  if (!envTplPath) {
+  if (scaffoldSkip(".env.sample")) {
+    console.log("  SKIP   .env.sample  (scaffold-only)");
+  } else if (!envTplPath) {
     console.log("  (no template .env.sample — nothing to sync)");
   } else {
     const envPrune = pruneCountryScopedEnvBlocks(readFileSync(envTplPath, "utf8"), detectedCountry);
@@ -10674,7 +10797,7 @@ let countryPrunedSkills = 0;
     }
     for (const skillBase of PLATFORM_SKILL_BASES) {
       const projSkillDir = join(projectDir, skillBase, skillName);
-      if (!existsSync(projSkillDir)) continue;
+      if (!existsSync(projSkillDir) || scaffoldSkip(`${skillBase}/${skillName}/SKILL.md`)) continue;
       const skillMd = join(projSkillDir, "SKILL.md");
       if (existsSync(skillMd)) {
         // Stock template content (any source the copy passes above would use) is
@@ -10867,7 +10990,7 @@ console.log("--- VARIANT-SCOPE SKILL PRUNE ---");
     for (const skill of selection.prune) {
       for (const dir of PLATFORM_SKILL_BASES) {
         const target = join(projectDir, dir, skill);
-        if (!existsSync(target)) continue;
+        if (!existsSync(target) || scaffoldSkip(`${dir}/${skill}/SKILL.md`)) continue;
         // E2 (DEC-20261111-01 D4): a prune never silently deletes LOCAL-PATCH markers.
         if (deletionMarkerLossBlocks(`${dir}/${skill}`, "VARIANT_SCOPE_PRUNE", VARIANT_SCOPE_PRUNE_PASS, target))
           continue;
@@ -10965,7 +11088,7 @@ console.log("--- VARIANT-SCOPE SKILL PRUNE ---");
       }
       for (const dir of PLATFORM_SKILL_BASES) {
         const target = join(projectDir, dir, skill);
-        if (!existsSync(target)) continue;
+        if (!existsSync(target) || scaffoldSkip(`${dir}/${skill}/SKILL.md`)) continue;
         // E2 (DEC-20261111-01 D4): a prune never silently deletes LOCAL-PATCH markers.
         if (deletionMarkerLossBlocks(`${dir}/${skill}`, "VARIANT_SCOPE_PRUNE", VARIANT_SCOPE_PRUNE_PASS, target))
           continue;
@@ -10996,7 +11119,7 @@ console.log("");
 console.log("--- SKILLS_REGISTRY_RECONCILE: version, last_reviewed, status/owner, missing rows ---");
 const projSkillsPath = join(projectDir, "skills");
 const registryPath = join(projectDir, "skills", "SKILLS.md");
-if (existsSync(registryPath) && existsSync(projSkillsPath)) {
+if (existsSync(registryPath) && existsSync(projSkillsPath) && !scaffoldSkip("skills/SKILLS.md")) {
   const registryContent = readFileSync(registryPath, "utf8");
   const delivered: Array<{
     skill: string;
@@ -11074,6 +11197,7 @@ for (const fname of DOCS_OVERWRITE) {
     continue;
   }
   const rel = `docs/${fname}`;
+  if (scaffoldSkip(rel)) continue;
   if (!existsSync(dest)) {
     console.log(`  NEW   docs/${fname}`);
     recordDecision(rel, "OVERWRITE", "DOCS_OVERWRITE", "NEW", "delivered — project copy did not exist");
@@ -11605,6 +11729,43 @@ console.log("--- WORKSPACE-ONLY SKILL SWEEP (l2_propagate: false) ---");
   if (sweptSkills === 0) console.log("  (no workspace-only skills found — nothing to sweep)");
 }
 console.log("");
+
+// ── SCAFFOLD-ONLY VERIFY (design §4) ──────────────────────────────────────────
+// The passes above each skip scaffold-only paths. This holds the rule for any
+// writer that does not: restore the project copy, drop a delivered file, fail the run.
+if (!dryRun) {
+  const restored: string[] = [];
+  for (const [rel, content] of scaffoldOnlyBefore) {
+    const abs = join(projectDir, rel);
+    if (existsSync(abs) && readFileSync(abs).equals(content)) continue;
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, content);
+    restored.push(rel);
+  }
+  for (const rel of scaffoldOnlyFiles()) {
+    if (scaffoldOnlyBefore.has(rel) || lstatSync(join(projectDir, rel)).isSymbolicLink()) continue;
+    rmSync(join(projectDir, rel), { force: true });
+    restored.push(rel);
+  }
+  for (const rel of restored) {
+    console.log(`  ✗ SCAFFOLD-ONLY VIOLATION ${rel} — a pass changed a project-owned file; project state restored`);
+    recordDecision(
+      rel,
+      "PROJECT_STATE",
+      SCAFFOLD_ONLY_PASS,
+      "CONFLICT",
+      "a pass wrote a scaffold-only path; restored",
+      undefined,
+      "ERROR",
+    );
+  }
+}
+if (scaffoldOnlySkipped.size > 0) {
+  console.log(
+    `SKIPPED (scaffold-only) ${scaffoldOnlySkipped.size} other path(s) — project-owned, never delivered by an upgrade`,
+  );
+  console.log("");
+}
 
 // ── C-A post-delivery behavior verification (T-20261110-012, DEC-20261110-04 PR-3) ──
 // After every delivery pass, before the manifest is written (so the rows persist):

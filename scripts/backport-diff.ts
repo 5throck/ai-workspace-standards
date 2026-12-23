@@ -2,7 +2,11 @@
 /**
  * backport-diff.ts — multi-surface backport candidate differ for committed
  * Projects/co-* LOCAL-WORK (project-resync skill Step 2 support).
- * @version 1.4.0
+ * @version 1.5.0
+ *
+ * v1.5.0 (2026-12-23, design 2026-12-23-co-newbiz-variant-template-design §9.2):
+ *         a template source (variant.json template_role "source") is compared
+ *         with templates/common only; an unreliable variant.json aborts.
  *
  * v1.4.0 (2026-12-16, fleet-backport-commonization follow-up):
  *         - non-context `docs/**` files join their own `docs` surface (previously
@@ -137,6 +141,8 @@ import { join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
 import {
   INSTRUCTION_FILE_RELS,
+  templateSourceError,
+  isTemplateSourceProject,
   scanInstructionRegions,
   spanCarriesProjectAuthoredLines,
 } from "./lib/upgrade-policy.ts";
@@ -148,7 +154,7 @@ import {
   type TenantLoopTenant,
 } from "./lib/fleet.ts";
 
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 
 type Surface = "skills" | "scripts" | "helpers" | "context" | "agents" | "docs" | "other";
 export type BaseSource = "explicit" | "template-version" | "head-parent" | "head";
@@ -299,9 +305,24 @@ function tenantOrNull(projectPath: string): TenantLoopTenant | null {
  */
 export function variantName(projectPath: string): string | null {
   const tenant = tenantOrNull(projectPath);
+  if (isTemplateSource(projectPath)) return null;
   if (tenant) return tenant.variant;
   const base = projectPath.split(/[\\/]/).pop() ?? "";
   return existsSync(join("templates", base)) ? base : null;
+}
+
+/**
+ * True while the project is the source of a template that is being built (design
+ * §9.2). Throws when variant.json cannot say so reliably.
+ */
+export function isTemplateSource(projectPath: string): boolean {
+  const file = join(projectPath, "variant.json");
+  if (!existsSync(file)) return false;
+  const text = readFileSync(file, "utf-8");
+  const name = tenantOrNull(projectPath)?.variant ?? projectPath.split(/[\\/]/).filter(Boolean).pop() ?? "";
+  const problem = templateSourceError(text, name);
+  if (problem) throw new Error(`${file}: ${problem}`);
+  return isTemplateSourceProject(JSON.parse(text.replace(/^\uFEFF/, "")), name);
 }
 
 // ---------------------------------------------------------------------------
@@ -335,11 +356,11 @@ export function surfaceFor(relFile: string): Surface {
  * delivery source first (variant L2 → common L1 → L0 root). Context docs
  * additionally map docs/context.md to the variant's <variant>.context.md.
  */
-export function counterpartCandidates(relFile: string, variant: string | null): string[] {
+export function counterpartCandidates(relFile: string, variant: string | null, commonOnly = false): string[] {
   const roots: string[] = [];
-  if (variant) roots.push(join("templates", variant));
+  if (variant && !commonOnly) roots.push(join("templates", variant));
   roots.push(join("templates", "common"));
-  roots.push(""); // L0 workspace root
+  if (!commonOnly) roots.push(""); // L0 workspace root
   const candidates: string[] = [];
   const push = (rel: string) => {
     for (const root of roots) {
@@ -357,8 +378,8 @@ export function counterpartCandidates(relFile: string, variant: string | null): 
   return candidates;
 }
 
-function resolveCounterpart(relFile: string, variant: string | null): string | null {
-  for (const candidate of counterpartCandidates(relFile, variant)) {
+function resolveCounterpart(relFile: string, variant: string | null, commonOnly: boolean): string | null {
+  for (const candidate of counterpartCandidates(relFile, variant, commonOnly)) {
     if (existsSync(candidate)) return candidate;
   }
   return null;
@@ -621,6 +642,7 @@ writes.`);
     }
     const { base: resolvedBase, source: baseSource } = resolveBase(project, base);
     const variant = variantName(project);
+    const commonOnly = isTemplateSource(project);
     const branch = git(project, ["rev-parse", "--abbrev-ref", "HEAD"]) || "?";
     const changed = git(project, ["diff", "--name-only", `${resolvedBase}..HEAD`])
       .split("\n")
@@ -635,7 +657,7 @@ writes.`);
     for (const relFile of changed) {
       const surface = surfaceFor(relFile);
       if (!surfaces.has(surface)) continue;
-      const counterpart = resolveCounterpart(relFile, variant);
+      const counterpart = resolveCounterpart(relFile, variant, commonOnly);
       const baseContent = gitShow(project, resolvedBase, relFile);
       const headContent = gitShow(project, "HEAD", relFile);
       const counterpartContent =

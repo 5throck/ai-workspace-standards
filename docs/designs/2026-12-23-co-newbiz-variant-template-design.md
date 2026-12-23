@@ -165,7 +165,7 @@ An allowlist can drop a file that another file needs. The tool therefore checks 
 
 A global directory claim is not possible because of F9. The design adds one data module, `scripts/lib/variant-delivery.ts`. It holds the delivery classes of every variant that declares them. The engine code contains no variant name.
 
-`resolveClaim(rel, variant)` consults this data **first**, before every general rule:
+`resolveClaim(rel, variant)` consults this data **first**, before every general rule. Every upgrade pass that writes skips a `scaffold-only` path, and a check after the passes restores one that was written and fails the run:
 
 | Declared class | Claim |
 |---|---|
@@ -393,7 +393,7 @@ A template is finished when template PR-T1 has merged and V2 to V13 pass. The so
 
 With the baseline, a file that the source changed and the template did not is preserved. A file that both changed is a conflict, and the source copy stays. A file that only the template changed is delivered. Without the baseline, a differing file is overwritten (F10). Some passes compare no baseline (locked files, managed blocks, commands, skill mirrors), so the dry run is required and not optional.
 
-The engine does not end the role by itself. Ending it without the baseline is the unsafe order. The source removes the field together with the baseline.
+The engine does not end the role by itself. Ending it without the baseline is the unsafe order. The source removes the field together with the baseline. The engine enforces this: when the git history of `variant.json` shows the role and a differing variant template file has no baseline, an apply run is refused. A malformed `variant.json`, or a role whose name is not the detected variant, aborts the run.
 
 A source of any other template carries no role. It is already an ordinary target. Before its first upgrade after an export, steps 1, 3 and 4 apply to it too.
 

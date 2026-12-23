@@ -1,4 +1,5 @@
-// @version 1.70.0
+// @version 1.71.0
+// v1.71.0 (design 2026-12-23-co-newbiz-variant-template §9.2): templateSourceError — a variant.json that cannot say reliably whether the project is a template source is an error, never silently 'not a source'.
 // v1.70.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4/§9): resolveClaim consults lib/variant-delivery.ts first (scaffold-only / add-if-missing classes per variant; empty table = no change); deliveryClassFor, isScaffoldOnly, isScaffoldOnlyDir and isTemplateSourceProject added; claimAllowsScriptDelivery also refuses ADD_IF_MISSING scripts.
 // v1.69.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): LOCAL_PATCH_MARKER_RE matches real markers only; claimAllowsScriptDelivery added.
 // v1.68.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): docs/ai-governance/assessment.template.json and docs/ai-governance/assessment.json are TEMPLATE_ONLY (template-scope assessment evidence is never synced into projects); projects receive their assessment only from the AI GOVERNANCE SEED step rendering assessment.template.json (never overwritten).
@@ -951,6 +952,29 @@ export function isScaffoldOnlyDir(
   const dir = `${normalizeRel(dirPath).replace(/\/+$/, "")}/`;
   if (deliveryClassFor(`${dir}_`, variant, delivery) !== "scaffold-only") return false;
   return Object.entries(delivery[variant]!).every(([key, cls]) => !key.startsWith(dir) || cls === "scaffold-only");
+}
+
+/**
+ * Why a project's variant.json text cannot be trusted to decide the template-source
+ * role for `variant`, or null when it can. Callers abort on a message: ignoring it
+ * would treat a source project as an ordinary upgrade target.
+ */
+export function templateSourceError(variantJsonText: string, variant: string): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(variantJsonText.replace(/^\uFEFF/, ""));
+  } catch {
+    return "variant.json is not valid JSON";
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+    return "variant.json is not a JSON object";
+  const vj = parsed as { name?: unknown; template_role?: unknown };
+  if (vj.template_role === undefined) return null;
+  if (vj.template_role !== "source")
+    return `variant.json template_role must be "source" (found ${JSON.stringify(vj.template_role)})`;
+  if (vj.name !== variant)
+    return `variant.json has template_role "source" but its name ${JSON.stringify(vj.name ?? null)} is not the detected variant '${variant}'`;
+  return null;
 }
 
 /**
