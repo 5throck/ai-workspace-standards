@@ -107,6 +107,19 @@ describe('l3-to-variant pipeline', () => {
     rmSync(join(source, 'src'), { recursive: true });
   }, 300_000);
 
+  test('a target with an export manifest is refused before anything is written', () => {
+    const manifest = join(ws, 'docs', 'templates', 'exports', `${NAME}.export.json`);
+    write(manifest, '{}\n');
+    try {
+      const r = pipeline();
+      expect(r.status).toBe(1);
+      expect(r.out).toContain('--source-ref');
+      expect(existsSync(target)).toBe(false);
+    } finally {
+      rmSync(manifest);
+    }
+  }, 300_000);
+
   test('a failing readiness gate removes a new target and restores an overlaid one', () => {
     const gate = join(ws, 'scripts', 'validate-variant-readiness.ts');
     const realGate = readFileSync(gate, 'utf8');

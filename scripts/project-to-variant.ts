@@ -1,4 +1,6 @@
-// @version 1.6.0
+// @version 1.7.0
+// v1.7.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §10.2): manifest mode (--source-ref),
+//          --init-manifest, --seed-baseline; without a manifest the result is unchanged plus a deprecation notice.
 // v1.6.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): copies git-tracked files only minus a deny list; a copied variant.json gets the target identity; advice no longer copies the project.
 // v1.5.0 (2026-09-24, platform-parity P1 bug 1 — spec
 //          docs/designs/2026-09-24-platform-parity-p1-bugfixes-design.md D1):
@@ -39,6 +41,12 @@
  *   bun scripts/project-to-variant.ts --source Projects/co-legal --target co-legal --overlay-variant
  *   bun scripts/project-to-variant.ts --source Projects/co-legal --target co-legal --design-doc docs/designs/co-legal-design.md
  *   bun scripts/project-to-variant.ts --source Projects/co-legal --target co-legal --threshold-files 60 --threshold-dirs 5
+ *
+ * Manifest mode (exact copy of selected files from a pinned commit; see lib/variant-export.ts).
+ * The manifest is docs/templates/exports/<target>.export.json unless --manifest names one:
+ *   bun scripts/project-to-variant.ts --source <project> --target <name> --init-manifest
+ *   bun scripts/project-to-variant.ts --source <project> --target <name> --source-ref <sha> [--dry-run] [--overlay-variant]
+ *   bun scripts/project-to-variant.ts --source <project> --target <name> --seed-baseline [--dry-run]
  */
 
 import * as fs from "node:fs";
@@ -49,6 +57,13 @@ import { flattenCommonRelPath } from "./helpers/scaffold-markers.ts";
 import { listSourceFiles } from "./lib/source-files.ts";
 import { PLATFORM_SKILL_BASES } from "./lib/platforms.ts";
 import { isPrivateMcpSurface, restoreVariantMcpSurfaces } from "./helpers/variant-mcp-safety.ts";
+import {
+  draftManifest,
+  exportVariant,
+  formatFinding,
+  manifestPathFor,
+  seedSourceBaseline,
+} from "./lib/variant-export.ts";
 import {
   discardOverlaySnapshot,
   restoreOverlaySnapshot,
@@ -129,6 +144,61 @@ if (fs.existsSync(srcVariantJson)) {
 const targetDir = path.join(WORKSPACE_ROOT, "templates", targetArg);
 
 // ============================================================================
+// ROUTING (design 2026-12-23-co-newbiz-variant-template §10.2): does a manifest
+// exist for the target? These two subcommands write no template, so they run
+// before the overlay guard.
+// ============================================================================
+const manifestArg = getArg("--manifest");
+const sourceRef = getArg("--source-ref");
+const defaultManifest = manifestPathFor(WORKSPACE_ROOT, targetArg);
+const manifestPath = manifestArg ? path.resolve(WORKSPACE_ROOT, manifestArg) : defaultManifest;
+const manifestMode = Boolean(manifestArg || sourceRef) || args.includes("--seed-baseline");
+
+function exporting<T>(run: () => T): T {
+  try {
+    return run();
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
+}
+
+if (args.includes("--init-manifest")) {
+  if (fs.existsSync(manifestPath)) fail(`Manifest already exists: ${manifestPath}`);
+  const draft = exporting(() => draftManifest(sourceDir, targetArg, WORKSPACE_ROOT));
+  if (!DRY_RUN) {
+    fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
+    fs.writeFileSync(manifestPath, `${JSON.stringify(draft, null, 2)}\n`, "utf-8");
+  }
+  console.log(`${DRY_RUN ? "Would draft" : "Drafted"} ${path.relative(WORKSPACE_ROOT, manifestPath)}`);
+  console.log(`Undecided path(s), each needs an include or exclude rule: ${draft.undecided?.length ?? 0}`);
+  for (const key of draft.undecided ?? []) console.log(`  ${key}`);
+  process.exit(0);
+}
+if (args.includes("--seed-baseline")) {
+  const seeded = exporting(() =>
+    seedSourceBaseline({
+      workspaceRoot: WORKSPACE_ROOT,
+      sourceDir,
+      manifestPath,
+      variant: targetArg,
+      dryRun: DRY_RUN,
+    }),
+  );
+  console.log(
+    `${seeded.written ? "Recorded" : "[DRY RUN] would record"} ${seeded.baselines} delivery baseline(s) in the source ` +
+      `(${seeded.fromExport} as exported, ${seeded.fromTemplate} template-owned).`,
+  );
+  console.log("Next: remove template_role in the same commit, then run upgrade-project.ts --dry-run (design §9.3).");
+  process.exit(0);
+}
+if (!manifestMode && fs.existsSync(defaultManifest)) {
+  fail(
+    `'${targetArg}' has an export manifest (${path.relative(WORKSPACE_ROOT, defaultManifest)}). ` +
+      `Pass --source-ref <sha> to export from a pinned commit.`,
+  );
+}
+
+// ============================================================================
 // OVERLAY GUARD (v1.4.0, design 2026-09-16-variant-ization-overlay-guard §3.2
 // point 2) — fail-closed classification of the target slot BEFORE any write,
 // immediately after targetDir resolution. Read-only: refusal exits here, a
@@ -145,6 +215,48 @@ if (overlayVerdict.action === "refuse") {
 }
 const overlayMode = overlayVerdict.classification === "overlay-authorized";
 const freshMode = overlayVerdict.classification === "absent";
+
+if (manifestMode) {
+  if (!sourceRef) fail("Manifest mode needs --source-ref <sha>.");
+  if (!fs.existsSync(manifestPath)) {
+    fail(`No export manifest at ${manifestPath}. Draft one with --init-manifest.`);
+  }
+  const result = exporting(() =>
+    exportVariant({
+      workspaceRoot: WORKSPACE_ROOT,
+      sourceDir,
+      sourceRef: sourceRef as string,
+      manifestPath,
+      variant: targetArg,
+      dryRun: DRY_RUN,
+    }),
+  );
+  console.log(`Source commit : ${result.sourceCommit}`);
+  console.log(`Exported      : ${result.files} file(s), ${result.dropped} identical to templates/common`);
+  for (const rel of result.refused) console.log(`${YELLOW}  refused by a built-in deny rule: ${rel}${RESET}`);
+  if (result.uncovered.length > 0) {
+    console.error(`${RED}${result.uncovered.length} tracked path(s) are covered by no manifest rule:${RESET}`);
+    for (const rel of result.uncovered) console.error(`  ${rel}`);
+    fail("Nothing was written.");
+  }
+  if (result.findings.length > 0) {
+    console.error(`${RED}${result.findings.length} gate finding(s):${RESET}`);
+    for (const finding of result.findings) console.error(`  ${formatFinding(finding)}`);
+    fail("Nothing was written.");
+  }
+  console.log(`Gates         : passed (${result.excepted} reviewed exception(s)); EG5 is a review in the pull request`);
+  console.log(
+    result.written
+      ? `${GREEN}Wrote templates/${targetArg}/ and its provenance record.${RESET}\n` +
+          "Next: regenerate the platform mirrors, then run validate-templates.ts and validate-variant-readiness.ts."
+      : "DRY RUN — nothing was written.",
+  );
+  process.exit(0);
+}
+console.warn(
+  `${YELLOW}DEPRECATION: converting without an export manifest will be refused after one template release; ` +
+    `use --init-manifest, or l3-to-variant-pipeline.ts for a governance-only prototype.${RESET}`,
+);
 
 console.log(`${CYAN}=== project-to-variant.ts ===${RESET}`);
 console.log(`Source : ${path.relative(WORKSPACE_ROOT, sourceDir)}`);

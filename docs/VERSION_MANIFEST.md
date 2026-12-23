@@ -165,7 +165,7 @@
 | ingest-external-skills.ts | 1.1.0 | scripts/ingest-external-skills.ts | fs, path |
 | ingest-security-frameworks.ts | 1.1.0 | scripts/ingest-security-frameworks.ts | fs, path |
 | install-upstream-mcp.ts | 2.2.1 | scripts/install-upstream-mcp.ts | child_process, fs, os, path, url |
-| l3-to-variant-pipeline.ts | 1.24.0 | scripts/l3-to-variant-pipeline.ts | child_process, fs, path, process, url |
+| l3-to-variant-pipeline.ts | 1.25.0 | scripts/l3-to-variant-pipeline.ts | child_process, fs, path, process, url |
 | lifecycle-sync-audit.ts | 1.27.2 | scripts/lifecycle-sync-audit.ts | child_process, crypto, fs, path, process |
 | lint-instructions.ts | 1.0.0 | scripts/lint-instructions.ts | fs, path |
 | list-template-versions.ts | 1.2.0 | scripts/list-template-versions.ts | bun, path |
@@ -179,7 +179,7 @@
 | normalize-registry-provenance.ts | 1.2.2 | scripts/normalize-registry-provenance.ts | fs, path |
 | orca-dispatch.ts | 2.1.1 | scripts/orca-dispatch.ts | fs, os, path |
 | procedure-coverage.ts | 1.0.0 | scripts/procedure-coverage.ts | fs, js-yaml, path, url |
-| project-to-variant.ts | 1.6.0 | scripts/project-to-variant.ts | child_process, fs, path |
+| project-to-variant.ts | 1.7.0 | scripts/project-to-variant.ts | child_process, fs, path |
 | promote-context-section.ts | 1.2.0 | scripts/promote-context-section.ts | fs, path, url |
 | propagate-to-templates.ts | 2.24.0 | scripts/propagate-to-templates.ts | child_process, crypto, fs, path |
 | prune-merged-branches.ts | 1.0.0 | scripts/prune-merged-branches.ts | child_process, fs, path |

@@ -58,6 +58,7 @@
  *          the fail-closed direction (a differently-styled leak still refuses), and the
  *          both-sides seam wiring of both probes.
  *
+ * @version 1.11.0 (2026-12-23: registry gains variant-export.test.ts — manifest export and source delivery baseline)
  * @version 1.10.0 (2026-12-23: registry gains upgrade-variant-delivery.test.ts — variant delivery classes and template-source role)
  * @version 1.9.0 (2026-12-19: registry gains upgrade-ai-governance-seed.test.ts for the AI governance assessment seed dry-run/preserve fixtures)
  * @version 1.8.0 (2026-12-06: registry gains ticket-reconcile.test.ts and ticket-reconcile-fixture-repo.test.ts — the identity reconcile CLI and two-machine merge fixtures spawn real git under gitCleanEnv(), spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md §7)
@@ -141,6 +142,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "upgrade-lane-coverage.test.ts",
   "upgrade-variant-scripts-walk.test.ts",
   "upgrade-variant-delivery.test.ts",
+  "variant-export.test.ts",
   "upgrade-dry-run-tombstone.test.ts",
   "upgrade-country-skill-records.test.ts",
   "upgrade-vintage-pending.test.ts",
