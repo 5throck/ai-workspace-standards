@@ -1,0 +1,73 @@
+schemaVersion: 1
+id: U-20261223-001
+kind: manual
+title: Upstream request from co-abap-plugin
+priority: normal
+status: done
+attempts: 0
+created_at: '2026-12-23T18:39:50.343+09:00'
+history:
+  - at: '2026-12-23T18:39:50.343+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-23T18:41:56.527+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-23T18:43:53.534+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T18:43:53.534+09:00'
+    from: review
+    to: done
+result: >-
+  The template unit-tests job limit is raised from 15 to 25 minutes in common
+  and co-abap (effective once the PR is merged and released). The unit-tests-os
+  job stays at 15. The reported 25-minute history matches co-newbiz, not
+  co-abap-plugin. Template-owned jobs are still overwritten on upgrade; a
+  per-project override needs separate design.
+error: null
+fingerprint: sha256:000b28715cd5fddcf3ce914620a50266dc81f45fb4e8522fe5cca263b9f9bb61
+upstream:
+  project: co-abap-plugin
+  variant: co-abap
+  template_version: 0.34.0
+  source: project/co-abap-plugin
+  trust: untrusted
+  suspected_layer: L1
+  symptom: >-
+    The managed CI workflow sets timeout-minutes to 15 on the Unit Tests job. A
+    template upgrade to 0.35.1 overwrote a project value of 25 that had been set
+    from measured run times. Observed: the Unit Tests job ends as cancelled.
+    Expected: a project-specific timeout survives upgrade, or the template
+    default leaves enough headroom for large suites.
+  affected_paths:
+    - .github/workflows/ci.yml
+  identity_source: client_roots
+  repro: >-
+    Run upgrade-project on a project whose ci.yml has timeout-minutes 25 on the
+    unit-tests job; the value becomes 15. A suite needing 11-15 minutes of test
+    time then exceeds the job limit.
+  triage: ready
+  flagged: false
+  triage_reasons:
+    - identity:client_roots_untrusted
+    - info:in_last_delivery .github/workflows/ci.yml=true
+  dedupe_key: 7c7c4f24e29481500e1781e85674acf165060d3fb82ee0fc70a6a1582dd2429f
+  duplicates:
+    - project: co-abap-plugin
+      at: '2026-12-23T18:39:50.343+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2718
+    template_version: unreleased
+    summary: >-
+      The template unit-tests job limit is raised from 15 to 25 minutes in
+      common and co-abap (effective once the PR is merged and released). The
+      unit-tests-os job stays at 15. The reported 25-minute history matches
+      co-newbiz, not co-abap-plugin. Template-owned jobs are still overwritten
+      on upgrade; a per-project override needs separate design.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2718
