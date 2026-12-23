@@ -1,4 +1,6 @@
-// @version 1.10.0
+// @version 1.11.0
+// v1.11.0 (2026-12-24): the package install runs with --ignore-scripts; a failed install leaves no
+//          unverified file or node_modules; a download that writes no file is a failure.
 // v1.10.0 (2026-12-24): seedPinAnchors() — the seed commit and checksum a seed pin move may rely on.
 // v1.9.0 (2026-12-24): install integrity is enforced. curl/wget downloads are verified against the
 //          recorded sha256 and bun/npm installs against the recorded sha512 integrity, and refused
@@ -1422,10 +1424,13 @@ const DOWNLOAD_OUTPUT_FLAGS: Record<string, string[]> = {
 };
 
 /** The pin and commit the project manifest records for `id`, when readable. */
-function recordedManifestRow(projectDir: string, id: string): { pin?: unknown; commit?: unknown } | undefined {
+function recordedManifestRow(
+  projectDir: string,
+  id: string,
+): { pin?: unknown; commit?: unknown; checksum?: unknown } | undefined {
   try {
     const doc = JSON.parse(readFileSync(join(projectDir, "external-deps.json"), "utf8")) as {
-      dependencies?: Array<{ id?: unknown; pin?: unknown; commit?: unknown }>;
+      dependencies?: Array<{ id?: unknown; pin?: unknown; commit?: unknown; checksum?: unknown }>;
     };
     return doc.dependencies?.find((d) => d.id === id);
   } catch {
@@ -1508,12 +1513,20 @@ function installDownload(entry: GitExternalDepEntry, argv: string[], projectDir:
     return fail(`refused: ${entry.id} download output must be inside ${entry.install_dir}`);
   const temp = `${out}.unverified`;
   mkdirSync(dest, { recursive: true });
+  const sha256 = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+  // A file left by an earlier unverified install goes; the recorded release stays usable.
+  if (existsSync(out)) {
+    const present = sha256(out);
+    if (present !== entry.checksum && present !== recordedManifestRow(projectDir, entry.id)?.checksum)
+      rmSync(out, { force: true });
+  }
   const args = [...argv];
   args[at[0]] = temp;
   try {
     const error = runTool(args, projectDir);
     if (error) return fail(`install failed: ${error}`);
-    const actual = createHash("sha256").update(readFileSync(temp)).digest("hex");
+    if (!existsSync(temp)) return fail(`install failed: ${entry.id} ${entry.pin} wrote no output file`);
+    const actual = sha256(temp);
     if (actual !== entry.checksum) {
       return fail(
         `refused: sha256 mismatch for ${entry.id} ${entry.pin} — recorded ${entry.checksum}, downloaded ${actual}; the download was discarded (a pin change needs the new pin's checksum)`,
@@ -1527,9 +1540,9 @@ function installDownload(entry: GitExternalDepEntry, argv: string[], projectDir:
 }
 
 /**
- * bun/npm arm: resolve the package once into a throwaway directory with
- * lifecycle scripts off and compare the locked integrity, so nothing from an
- * unverified tarball runs; only then install into install_dir and re-check.
+ * bun/npm arm: resolve the package once into a throwaway directory and compare
+ * the locked integrity; only then install into install_dir and re-check.
+ * Lifecycle scripts stay off in both runs.
  * The checksum covers the named package, not its transitive dependencies.
  */
 function installPackage(entry: GitExternalDepEntry, argv: string[], projectDir: string): InstallOutcome {
@@ -1556,25 +1569,35 @@ function installPackage(entry: GitExternalDepEntry, argv: string[], projectDir: 
     if (!existsSync(join(dir, "package.json")))
       writeFileSync(join(dir, "package.json"), '{ "private": true }\n', "utf8");
   };
+  // After a failure, node_modules stays only if it is the verified new or recorded release.
+  const discardUnverified = (): void => {
+    const row = recordedManifestRow(projectDir, entry.id);
+    const recorded =
+      typeof row?.pin === "string" &&
+      typeof row.checksum === "string" &&
+      readLockedIntegrity(dest, name, row.pin.replace(/^v/, "")) === row.checksum;
+    if (!recorded && verify(dest) !== null) rmSync(join(dest, "node_modules"), { recursive: true, force: true });
+  };
   const staging = mkdtempSync(join(tmpdir(), "extdep-verify-"));
   try {
     ensurePackageJson(staging);
     const stagingArgv = argv.map((a) => (a === dest ? staging : a));
     if (!stagingArgv.includes(staging)) return fail(`refused: ${entry.id} install must pass {dir} as its own argument`);
     const staged = runTool([...stagingArgv, "--ignore-scripts"], projectDir);
-    if (staged) return fail(`install failed: ${staged}`);
-    const mismatch = verify(staging);
-    if (mismatch) return fail(mismatch);
+    const problem = staged ? `install failed: ${staged}` : verify(staging);
+    if (problem) {
+      discardUnverified();
+      return fail(problem);
+    }
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
   ensurePackageJson(dest);
-  const error = runTool(argv, projectDir);
-  if (error) return fail(`install failed: ${error}`);
-  const mismatch = verify(dest);
-  if (mismatch) {
-    rmSync(join(dest, "node_modules"), { recursive: true, force: true });
-    return fail(mismatch);
+  const error = runTool([...argv, "--ignore-scripts"], projectDir);
+  const problem = error ? `install failed: ${error}` : verify(dest);
+  if (problem) {
+    discardUnverified();
+    return fail(problem);
   }
   return { status: "installed" };
 }

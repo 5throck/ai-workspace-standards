@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.147.0
+// @version 1.148.0
+// v1.148.0 (2026-12-24): warns about MCP settings the merge keeps but the templates retired
+//           (lib/retired-mcp-settings.ts). Report-only.
 // v1.147.0 (2026-12-24): a seed pin move carries the seed's commit and checksum into the install
 //           and the project manifest; without them a download dependency could not be verified.
 // v1.146.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4.5):
@@ -1730,6 +1732,7 @@ import {
   lstatSync,
   type Stats,
 } from "node:fs";
+import { findRetiredMcpSettings } from "./lib/retired-mcp-settings.ts";
 import { resolve, join, dirname, basename, isAbsolute, relative } from "node:path";
 import { DeliveryManifestConflictError, writeDeliveryManifestIfUnchanged } from "./helpers/clear-delivery-tombstone.ts";
 import { beginRollbackRecord, finalizeRollbackRecord, rollbackLastUpgrade } from "./helpers/upgrade-rollback.ts";
@@ -12631,6 +12634,7 @@ console.log(
   `  LOCAL-PATCH markers  : ${localPatchFindings.length}${localPatchFindings.length > 0 ? " (see report above)" : ""}`,
 );
 if (pruneRemoved) console.log(`  Files pruned         : ${prunedCount}`);
+for (const line of findRetiredMcpSettings(projectDir)) console.log(`  ⚠️  MCP SETTING (kept, fix by hand) ${line}`);
 console.log(`  Security checks      : ${securityPass ? "PASSED" : "FAILED (see above)"}`);
 {
   const info = decisions.filter((d) => d.severity === "INFO").length;
