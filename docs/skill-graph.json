@@ -6985,8 +6985,8 @@
       "name": "prep-pdf",
       "scope": "co-deck",
       "capability": "prep-pdf",
-      "content_hash": "2c7860279234e994",
-      "version": "2.0.3",
+      "content_hash": "172ef261c8b8181e",
+      "version": "2.0.4",
       "mirrors": [
         "templates/co-deck/skills/prep-pdf/SKILL.md"
       ]
@@ -8908,8 +8908,8 @@
       "name": "hwp-document-processing",
       "scope": "co-work",
       "capability": "hwp-document-processing",
-      "content_hash": "73e6b351559072b5",
-      "version": "1.1.1",
+      "content_hash": "0c3aa3de10f2d6ae",
+      "version": "1.1.2",
       "mirrors": [
         "templates/co-work/skills/hwp-document-processing/SKILL.md"
       ]
@@ -8934,8 +8934,8 @@
       "name": "office-document-processing",
       "scope": "co-work",
       "capability": "office-document-processing",
-      "content_hash": "4828663a6a94ad01",
-      "version": "1.1.1",
+      "content_hash": "81e865121422b8df",
+      "version": "1.1.2",
       "mirrors": [
         "templates/co-work/skills/office-document-processing/SKILL.md"
       ]
@@ -13916,6 +13916,12 @@
       "type": "cites_skill",
       "from": "doc:co-abap/docs/co-abap.context.md",
       "to": "skill:root/project-review",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-abap/docs/co-abap.context.md",
+      "to": "skill:root/trail",
       "source": "workflow-doc"
     },
     {

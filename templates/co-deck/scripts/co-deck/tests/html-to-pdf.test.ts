@@ -1,4 +1,4 @@
-// @version 1.3.0 — T-20261117-006 (pitch buildBullets template fix): the pitch
+// @version 1.3.1 — T-20261117-006 (pitch buildBullets template fix): the pitch
 //   spot-render blocker is resolved — pitch/template.html now defines
 //   buildBullets (the sibling-theme helper shape: ul.slide-bullets + li +
 //   appendInline, styled by pitch/theme.css .slide-bullets), so a built pitch
@@ -31,7 +31,7 @@
 //   display:none was silently overridden by the print block's flex !important);
 //   --pages N >= slide count renders the full deck with no Hidden log; the
 //   legacy <section> twin is covered by the same .cdk-page-hidden rule.
-// @version 1.0.0 — v1.3.0 pins (design 2026-11-16-co-deck-pdf-html-backport
+// @version 1.3.1 — v1.3.0 pins (design 2026-11-16-co-deck-pdf-html-backport
 //   PR-2, U-008 item 1): dual-selector slide discovery + loud zero-slide
 //   failure for html-to-pdf.
 // html-to-pdf.test.ts — CLI-level regression pins for html-to-pdf.ts.
@@ -53,7 +53,7 @@
 // Run: bun test scripts/co-deck/tests/html-to-pdf.test.ts
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, cpSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve, dirname } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
@@ -84,9 +84,10 @@ function makeFixtureDir(tag: string): string {
   mkdirSync(dir, { recursive: true });
   tmpDirs.push(dir);
   // cssRoot '../../docs/html-themes' resolves to <ROOT>/docs/html-themes only
-  // when the wire path reaches the server's serve root; a docs symlink inside
-  // the served deck dir keeps the deck styled (and the 404 summary clean).
-  try { symlinkSync(join(ROOT, 'docs'), join(dir, 'docs'), 'dir'); } catch { /* best effort */ }
+  // when the wire path reaches the server's serve root; a copy of the themes
+  // inside the served deck dir keeps the deck styled (and the 404 summary clean).
+  // A symlink would be refused: the server serves nothing outside the deck dir.
+  cpSync(join(ROOT, 'docs', 'html-themes'), join(dir, 'docs', 'html-themes'), { recursive: true });
   return dir;
 }
 

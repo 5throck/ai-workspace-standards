@@ -1,4 +1,6 @@
-// @version 1.3.2 — Generate PDF from self-contained HTML slide deck using Puppeteer.
+// @version 1.4.0 — Generate PDF from self-contained HTML slide deck using Puppeteer.
+// v1.4.0: the local server binds 127.0.0.1 and refuses dotfiles and symlinks leaving the deck
+//   dir or pool; the browser sandbox stays on unless --no-sandbox (or CO_DECK_NO_SANDBOX=1).
 // v1.3.1 (design 2026-11-17-co-deck-pdf-followups PR-4, T-20261117-002/-003):
 //   (T-002) the chrome-hide block's legacy selectors (.footer-bar/.note-panel/
 //   .toc — matching none of the audited theme chrome, so the TOC drawer became
@@ -46,9 +48,10 @@
 //   --pages N: only render first N slides/sections (useful for sample/preview PDF)
 
 import puppeteer, { type Browser, type Page } from 'puppeteer-core';
-import { resolve, dirname, join, sep } from 'path';
-import { existsSync, readFileSync, statSync } from 'fs';
+import { resolve, dirname, join } from 'path';
+import { existsSync, readFileSync } from 'fs';
 import { platform } from 'os';
+import { resolveServable } from './lib/static-guard.ts';
 
 // ── Parse CLI args ─────────────────────────────────────────────────────────────
 
@@ -78,7 +81,7 @@ const args = parseArgs(process.argv.slice(2));
 
 const htmlPath = args['html'];
 if (!htmlPath) {
-  console.error('Usage: bun scripts/co-deck/html-to-pdf.ts --html <path> [--out output.pdf] [--width 1920] [--height 1080] [--scale 1.5]');
+  console.error('Usage: bun scripts/co-deck/html-to-pdf.ts --html <path> [--out output.pdf] [--width 1920] [--height 1080] [--scale 1.5] [--no-sandbox]');
   process.exit(1);
 }
 
@@ -93,6 +96,8 @@ const outPath = args['out']
   ? resolve(args['out'])
   : resolve(htmlDir, resolvedHtml.replace(/\.html$/i, '.pdf').split(/[\\/]/).pop() || 'output.pdf');
 
+// Opt-in only: needed where the browser cannot sandbox (e.g. root in a container).
+const noSandbox = args['no-sandbox'] !== undefined || process.env.CO_DECK_NO_SANDBOX === '1';
 const viewWidth = parseInt(args['width'] || '1920', 10);
 const viewHeight = parseInt(args['height'] || '1080', 10);
 const printScale = parseFloat(args['scale'] || '1.5');
@@ -168,35 +173,23 @@ async function main() {
     // `../assets/…`; the browser resolves that before sending, so the wire path
     // is `/assets/…` — a deck-local miss once deck-local asset dirs are gone.
     const poolRoot = resolve(dirname(serveDir), 'assets');
-    const isFile = (p: string): boolean => existsSync(p) && statSync(p).isFile();
     server = Bun.serve({
+      hostname: '127.0.0.1',
       port: 0, // random available port
       fetch(req) {
         const urlObj = new URL(req.url);
         let relativePath = decodeURIComponent(urlObj.pathname);
         // Windows: strip leading slash, normalize separators
         relativePath = relativePath.replace(/^\//, '');
-        const fullPath = join(serveDir, relativePath);
 
-        // Traversal guard: require fullPath to be inside serveDir (a sibling
-        // directory sharing the string prefix must NOT pass).
-        const resolvedFull = resolve(fullPath);
-        if (!resolvedFull.startsWith(serveDir + sep)) {
-          return new Response('Forbidden', { status: 403 });
-        }
-
-        let servePath = fullPath;
-        if (!isFile(fullPath)) {
-          // Pool fallback: only for a first path segment of `assets/`, and only
-          // when the re-resolved file stays inside the pool root — the same
-          // startsWith(dir + sep) discipline as the guard above, so `..` never
-          // survives resolve + check and nothing outside the pool is served.
-          const poolFile = resolve(dirname(serveDir), relativePath);
-          if (
-            relativePath.startsWith('assets/') &&
-            poolFile.startsWith(poolRoot + sep) &&
-            isFile(poolFile)
-          ) {
+        // Only regular files inside serveDir (or the shared pool for `assets/`):
+        // no dotfiles, no traversal, no symlink that leaves the root.
+        let servePath = resolveServable(serveDir, relativePath);
+        if (!servePath) {
+          const poolFile = relativePath.startsWith('assets/')
+            ? resolveServable(poolRoot, relativePath.slice('assets/'.length))
+            : null;
+          if (poolFile) {
             console.log(`🔀 pool: ${relativePath}`);
             servePath = poolFile;
           } else {
@@ -221,7 +214,7 @@ async function main() {
         });
       },
     });
-    const baseUrl = `http://localhost:${server.port}`;
+    const baseUrl = `http://127.0.0.1:${server.port}`;
     const htmlRelativePath = resolvedHtml.slice(serveDir.length).replace(/\\/g, '/').replace(/^\//, '');
     const pageUrl = `${baseUrl}/${htmlRelativePath}`;
     console.log(`🌐 Local server: ${baseUrl} (serving ${serveDir})`);
@@ -233,7 +226,7 @@ async function main() {
       headless: true,
       defaultViewport: null,
       args: [
-        '--no-sandbox',
+        ...(noSandbox ? ['--no-sandbox'] : []),
         '--disable-gpu',
         '--disable-dev-shm-usage',
         '--disable-software-rasterizer',

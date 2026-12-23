@@ -100,4 +100,8 @@ tests/.temp/
 # regenerable, never committed (design 2026-11-07-external-deps-machinery D1/D5).
 external/
 
+# External-dependency config files (external-deps.json config.path) — they hold
+# secrets and are never committed.
+external-config/
+
 <!-- /WORKSPACE-MANAGED -->

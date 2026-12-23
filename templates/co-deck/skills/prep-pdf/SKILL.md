@@ -1,7 +1,7 @@
 ---
 name: prep-pdf
 scope: co-deck
-version: 2.0.3
+version: 2.0.4
 description: >
   Playwright-free PDF preparation. Reads lecture-profile.md, resolves the 4-layer
   spec merge, validates fonts, outputs a layout summary, and optionally generates
@@ -10,7 +10,7 @@ description: >
   Stages 9-10 of the lecture workflow (simplified).
 status: active
 owner: pdf-export
-last_reviewed: "2026-11-28"
+last_reviewed: "2026-12-24"
 prerequisites: html-build
 relates_to:
   - skill: version
@@ -65,6 +65,9 @@ If the font check reports missing fonts:
 ```bash
 bun scripts/co-deck/download-font.ts pretendard
 ```
+
+The script refuses an archive with no pinned `expected_sha256`. No catalog entry has one yet, so
+ask the user before re-running with `--allow-unverified` after they have checked the printed source URL.
 
 ### Step 3: (Optional) Auto-Calibrate (CSS Estimation)
 

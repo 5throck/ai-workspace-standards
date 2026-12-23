@@ -53,7 +53,7 @@
 | `co-deck/design` | variant:co-deck | 1.2.4 | co-deck/design | co-deck/phase 3 | co-deck/html-build (enables), co-deck/html-build (follows), co-deck/pdf-export (composes_with), co-deck/research (composes_with) | storyline-outline | design-spec, theme-lock |
 | `co-deck/html-build` | variant:co-deck | 1.8.3 | co-deck/html-build | co-deck/phase 4 | co-deck/pdf-export (composes_with), co-deck/pdf-export (follows), co-deck/research (composes_with), co-deck/slide-layout-gate (follows), co-deck/storyline (composes_with) | slide-deck-draft, design-spec | slide-html |
 | `co-deck/pdf-export` | variant:co-deck | 2.2.2 | co-deck/pdf-export | co-deck/phase 4, co-deck/phase 5 | co-deck/research (composes_with), co-deck/storyline (composes_with) | slide-html | final-pdf |
-| `co-deck/prep-pdf` | variant:co-deck | 2.0.3 | co-deck/measure, co-deck/pdf-export | co-deck/phase 4 | co-deck/version (follows) | — | — |
+| `co-deck/prep-pdf` | variant:co-deck | 2.0.4 | co-deck/measure, co-deck/pdf-export | co-deck/phase 4 | co-deck/version (follows) | — | — |
 | `co-deck/presenter-mode` | variant:co-deck | 1.0.3 | co-deck/html-build | co-deck/phase 4 | — | — | — |
 | `co-deck/research` | variant:co-deck | 1.2.4 | co-deck/research | co-deck/phase 1 | co-deck/storyline (follows) | — | research-notes |
 | `co-deck/slide-layout-gate` | variant:co-deck | 1.0.4 | co-deck/pdf-export | co-deck/phase 4 | co-deck/pdf-export (composes_with), co-deck/pdf-export (follows) | slide-html | layout-gate-status |
@@ -197,9 +197,9 @@
 | `co-security/stride-threat-matrix` | variant:co-security | 1.1.0 | co-security/threat-modeler | co-security/phase 1, co-security/phase 2 | co-security/finding-reconciliation (follows) | — | — |
 | `co-security/verify-authorization` | variant:co-security | 1.2.0 | co-security/pentester, co-security/red-team-lead | co-security/phase 1, co-security/phase 3 | co-security/stride-threat-matrix (follows) | — | — |
 | `co-utility/post-write-check` | variant:co-utility | 1.0.0 | co-utility/backend, co-utility/frontend, co-utility/qa | co-utility/phase 4 | — | — | — |
-| `co-work/hwp-document-processing` | variant:co-work | 1.1.1 | co-abap/pm | co-work/phase 3 | — | — | — |
+| `co-work/hwp-document-processing` | variant:co-work | 1.1.2 | co-abap/pm | co-work/phase 3 | — | — | — |
 | `co-work/i18n-layout` | variant:co-work | 1.1.2 | — | — | — | — | — |
-| `co-work/office-document-processing` | variant:co-work | 1.1.1 | co-abap/pm | co-work/phase 3 | — | — | — |
+| `co-work/office-document-processing` | variant:co-work | 1.1.2 | co-abap/pm | co-work/phase 3 | — | — | — |
 | `co-work/pptx-export` | variant:co-work | 2.0.2 | co-work/deck-builder | co-work/phase 3 | — | — | — |
 | `co-work/project-review` | variant:co-work | 1.3.5 | — | — | — | — | — |
 | `co-work/svg-quality-gate` | variant:co-work | 1.3.0 | co-work/deck-builder | co-work/phase 3 | — | — | — |
@@ -556,7 +556,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `doc:co-abap/agents/mm-analyst.md` | doc | `co-abap/sap-mm` | — | — |
 | `doc:co-abap/agents/pp-analyst.md` | doc | `co-abap/sap-pp` | — | — |
 | `doc:co-abap/agents/sd-analyst.md` | doc | `co-abap/sap-sd` | — | — |
-| `doc:co-abap/docs/co-abap.context.md` | doc | `co-abap/abap-code-review`, `co-abap/abap-dev`, `co-abap/desktop-app-fallback`, `co-abap/dump-monitor`, `co-abap/performance-tuning`, `co-abap/post-write-chain`, `co-abap/sap-co`, `co-abap/sap-fi`, `co-abap/sap-le`, `co-abap/sap-mm`, `co-abap/sap-pp`, `co-abap/sap-sd`, `co-abap/source-command-celebrate`, `common/sync`, `root/design-foundation`, `root/meeting-facilitation`, `root/project-review`, `root/zod-contract-gate` | — | — |
+| `doc:co-abap/docs/co-abap.context.md` | doc | `co-abap/abap-code-review`, `co-abap/abap-dev`, `co-abap/desktop-app-fallback`, `co-abap/dump-monitor`, `co-abap/performance-tuning`, `co-abap/post-write-chain`, `co-abap/sap-co`, `co-abap/sap-fi`, `co-abap/sap-le`, `co-abap/sap-mm`, `co-abap/sap-pp`, `co-abap/sap-sd`, `co-abap/source-command-celebrate`, `common/sync`, `root/design-foundation`, `root/meeting-facilitation`, `root/project-review`, `root/trail`, `root/zod-contract-gate` | — | — |
 | `doc:co-abap/docs/sap-globalization-checklist.md` | doc | `common/i18n-formatting`, `common/i18n-locale-config` | — | — |
 | `doc:co-abap/docs/transport-release-checklist.md` | doc | `co-abap/abap-dev` | — | — |
 | `doc:co-abap/docs/user-guide.md` | doc | `co-abap/abap-dev`, `co-abap/desktop-app-fallback`, `co-abap/dump-monitor`, `co-abap/performance-tuning`, `co-abap/post-write-chain`, `co-abap/sap-le`, `co-abap/sap-sd` | — | — |
@@ -1065,7 +1065,7 @@ Inferred from procedure steps that cite the skill and are owned via `step_by_age
 
 ## Skill Usage (E3)
 
-Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-23), window 90 days. Skill nodes with usage: 7.
+Joined from memory `## Skills Used` sections (names resolve via capability); reference date = newest memory log (2026-12-24), window 90 days. Skill nodes with usage: 7.
 
 - **used-but-unlinked** (usage > 0, no `used_by`) (5): co-safety/sync, common/decision-record, root/gateguard, root/sync, root/trail
 - **unused** (0 sessions in 90 days) (251): co-abap/abap-code-review, co-abap/abap-dev, co-abap/desktop-app-fallback, co-abap/dump-monitor, co-abap/fiori-rap-dev, co-abap/performance-tuning, co-abap/post-write-chain, co-abap/sap-co, co-abap/sap-fi, co-abap/sap-le, co-abap/sap-mm, co-abap/sap-pp, co-abap/sap-sd, co-abap/source-command-celebrate, co-architect/cad-server-manager, co-architect/cad-space-recognition, co-architect/cad-svg-preview, co-architect/generate-room-elevation, co-architect/zwcad-ai-drawing, co-consult/change-impact-assessment, co-consult/company-intelligence, co-consult/competitive-intelligence, co-consult/consulting-report-writing, co-consult/executive-presentation, co-consult/financial-modeling, co-consult/financial-statement-analysis, co-consult/gtm-strategy, co-consult/industry-research-pack, co-consult/insight-synthesis, co-consult/investment-feasibility-review, co-consult/mece-logic-auditor, co-consult/narrative-framework, co-consult/org-readiness-assessment, co-consult/project-delivery, co-consult/sample-driven-report-writing, co-consult/site-selection, co-consult/solution-design, co-consult/stakeholder-alignment, co-consult/stakeholder-review-management, co-consult/technical-feasibility … and 211 more

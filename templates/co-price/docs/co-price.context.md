@@ -107,6 +107,26 @@ All changes reach `main` via PR only. Direct pushes to main are blocked by the p
 
 ---
 
+## Project MCP servers (not shipped)
+
+This variant declares no pricing or knowledge-base MCP server: it ships neither a server script nor a
+real host. Add your own to `.mcp.json` once the script or service exists. Example shape:
+
+```json
+{
+  "mcpServers": {
+    "pricing-sim": {
+      "command": "node",
+      "args": ["scripts/mcp-server.mjs"],
+      "env": { "DB_URL": "file:./prisma/dev.db", "MCP_MODE": "read-only" }
+    },
+    "internal-knowledge-base": { "type": "http", "url": "https://<your-internal-host>/mcp" }
+  }
+}
+```
+
+Point it only at a server you wrote or a host your organization operates.
+
 ## Global Financial Input Rules
 
 - Capital Stock: $1 – $10,000,000 USD · Financial seeds > 0
@@ -248,7 +268,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 <!-- COMMON-CONTEXT:END -->
 
 ---
-*co-price.context.md version: 1.7*
+*co-price.context.md version: 1.8*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.
 

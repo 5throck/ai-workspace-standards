@@ -19,13 +19,14 @@ Korean and English Office document pipeline behind the adapter boundary — Offi
 | 2026-11-12 | - | production | Initial registration of the co-work Office pipeline (`scripts/office/` adapter with contract suite, OfficeCLI pinned in `external-deps.json`); skill authored as the procedure, routing and attribution document for that pipeline. | pm |
 | 2026-12-07 | production | production | v1.1.0 adds Windows acceptance and DOCX/PDF parity guidance and the supplied-DOCX-form authoring lane, both with references. | pm |
 | 2026-12-23 | production | production | v1.1.1 removes citations of design documents that do not ship with the template. | pm |
+| 2026-12-24 | production | production | v1.1.2 corrects the engine pins and states what the installer verifies. | pm |
 
 ## Acceptance Criteria
 
 ### Production Phase
 
 - [x] Skill SKILL.md exists at `skills/office-document-processing/SKILL.md` (scripts live in `scripts/office/`)
-- [x] Frontmatter valid: name, description (Use when), status (`active`), scope (`co-work`), version (1.1.1), owner (`pm`), last_reviewed populated
+- [x] Frontmatter valid: name, description (Use when), status (`active`), scope (`co-work`), version (1.1.2), owner (`pm`), last_reviewed populated
 - [x] `metadata.type: capability` with English and Korean triggers
 - [x] Routing table encodes PPTX-MASTER-FIRST: deck deliverables use the SVG authoring, quality gate and ppt-master export chain; OfficeCLI `pptx-create` is fallback-only for non-deck utility artifacts with a mandatory rationale
 - [x] Attribution block present (OfficeCLI Apache-2.0; pinned install keeps LICENSE and NOTICE intact)

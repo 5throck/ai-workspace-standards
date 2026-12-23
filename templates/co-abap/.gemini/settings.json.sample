@@ -17,14 +17,6 @@
         "SAP_DISPATCH_GRANT": "$SAP_DISPATCH_GRANT",
         "SAP_DISPATCH_ROW": "$SAP_DISPATCH_ROW"
       }
-    },
-    "abap-docs": {
-      "type": "http",
-      "url": "https://mcp-abap.marianzeis.de/mcp"
-    },
-    "sap-docs": {
-      "type": "http",
-      "url": "https://mcp-sap-docs.marianzeis.de/mcp"
     }
   },
   "permissions": {
@@ -35,8 +27,6 @@
       "mcp__Claude_Preview__preview_logs",
       "mcp__Claude_Preview__preview_list",
       "mcp__abap__SAP",
-      "mcp__abap-docs__*",
-      "mcp__sap-docs__*",
       "Bash(git init *)",
       "Bash(git branch *)",
       "Bash(git add *)",
@@ -51,12 +41,6 @@
       "WebFetch(domain:raw.githubusercontent.com)"
     ]
   },
-  "enableAllProjectMcpServers": true,
-  "enabledMcpjsonServers": [
-    "abap",
-    "abap-docs",
-    "sap-docs"
-  ],
   "terminal.executionPolicy": "Off",
   "artifact.reviewPolicy": "Auto",
   "mcp.toolApproval": "Manual",

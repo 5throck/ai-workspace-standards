@@ -1,4 +1,10 @@
 {
+  "general": {
+    "defaultApprovalMode": "default"
+  },
+  "security": {
+    "disableYoloMode": true
+  },
   "mcpServers": { "trail": { "command": "trail", "args": ["mcp"] } },
   "hooks": {
     "BeforeTool": [

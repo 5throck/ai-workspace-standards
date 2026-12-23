@@ -1,4 +1,10 @@
 {
+  "general": {
+    "defaultApprovalMode": "default"
+  },
+  "security": {
+    "disableYoloMode": true
+  },
   "mcpServers": {
     "abap": {
       "command": "bun",
@@ -14,14 +20,6 @@
         "SAP_DISPATCH_ROW": "$SAP_DISPATCH_ROW"
       }
     },
-    "abap-docs": {
-      "type": "http",
-      "url": "https://mcp-abap.marianzeis.de/mcp"
-    },
-    "sap-docs": {
-      "type": "http",
-      "url": "https://mcp-sap-docs.marianzeis.de/mcp"
-    },
     "trail": {
       "command": "trail",
       "args": [
@@ -29,7 +27,6 @@
       ]
     }
   },
-  "enableAllProjectMcpServers": true,
   "hooks": {
     "SessionStart": [
       {

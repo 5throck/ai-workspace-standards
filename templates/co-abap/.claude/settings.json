@@ -8,14 +8,6 @@
         "--mode",
         "hyperfocused"
       ]
-    },
-    "abap-docs": {
-      "type": "http",
-      "url": "https://mcp-abap.marianzeis.de/mcp"
-    },
-    "sap-docs": {
-      "type": "http",
-      "url": "https://mcp-sap-docs.marianzeis.de/mcp"
     }
   },
   "hooks": {
@@ -164,7 +156,7 @@
     "UserPromptSubmit": [],
     "Stop": []
   },
-  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": ["abap", "trail"],
   "effortLevel": "high",
   "attribution": {
     "commit": "",

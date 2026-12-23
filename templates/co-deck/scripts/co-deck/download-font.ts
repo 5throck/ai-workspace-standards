@@ -1,4 +1,6 @@
-// @version 2.1.1 — supply-chain hardening: Pretendard pinned to a concrete release
+// @version 2.2.0 — sha256 verification fails closed: an archive whose catalog entry declares no
+//   expected_sha256 is refused unless --allow-unverified is passed (which prints the hash to pin).
+// v2.1.1: supply-chain hardening: Pretendard pinned to a concrete release
 // v2.1.1 (2026-11-15, spec docs/designs/2026-11-15-co-deck-deliverables-migration-design.md): doc-only — usage comments and path constants follow the fleet's deliverables/ consolidation (presentations/ → deliverables/); no logic change.
 //   tag (no releases/latest), optional per-font expected_sha256 verification of the
 //   downloaded archive, hard failure when extraction does not cover spec.files
@@ -7,7 +9,7 @@
 //   English console output.
 // Download Korean TTF fonts for PDF generation — saves to deliverables/assets/fonts/ directory.
 // Detects fonts already installed system-wide and skips the download.
-// Usage: bun scripts/co-deck/download-font.ts <font_name> [output_dir] [--os-font-dir]
+// Usage: bun scripts/co-deck/download-font.ts <font_name> [output_dir] [--os-font-dir] [--allow-unverified]
 //   output_dir defaults to the project-local deliverables/assets/fonts/; pass
 //   --os-font-dir (without output_dir) to write to the OS user font directory instead.
 // Fonts: maruburi | notosanskr | nanumsquareneo | pretendard
@@ -26,7 +28,7 @@ interface FontSpec {
   extract: string;
   nestedZip?: string | null;
   files: Record<string, string>;
-  /** SHA-256 of the downloaded archive (hex). Verification runs only when declared. */
+  /** SHA-256 of the downloaded archive (hex). Without it the download is refused. */
   expected_sha256?: string;
 }
 
@@ -154,10 +156,21 @@ async function downloadBytes(url: string, headers: Record<string, string>): Prom
   return bytes;
 }
 
-/** Verify the archive's SHA-256 against the declared checksum. Errors only when a checksum IS declared. */
-function verifySha256(bytes: Uint8Array, spec: FontSpec): void {
-  if (!spec.expected_sha256) return;
+function unpinnedMessage(spec: FontSpec): string {
+  return (
+    `no expected_sha256 is pinned for the ${spec.name} archive, so it cannot be verified. ` +
+    `Check the source (${spec.url}), then re-run with --allow-unverified to accept it once.`
+  );
+}
+
+/** Verify the archive's SHA-256 against the declared checksum; refuse when none is declared. */
+export function verifySha256(bytes: Uint8Array, spec: FontSpec, allowUnverified = false): void {
   const actual = createHash('sha256').update(bytes).digest('hex');
+  if (!spec.expected_sha256) {
+    if (!allowUnverified) throw new Error(unpinnedMessage(spec));
+    console.warn(`  WARNING: ${spec.name} archive accepted UNVERIFIED. SHA-256: ${actual}`);
+    return;
+  }
   if (actual !== spec.expected_sha256.toLowerCase()) {
     throw new Error(
       `SHA-256 mismatch for ${spec.name} archive: expected ${spec.expected_sha256}, got ${actual}. ` +
@@ -214,10 +227,11 @@ function verifyCoverage(saved: [string, number][], spec: FontSpec): void {
 async function main() {
   const args = process.argv.slice(2);
   const osFontDirFlag = args.includes('--os-font-dir');
+  const allowUnverified = args.includes('--allow-unverified');
   const positional = args.filter(a => !a.startsWith('--'));
 
   if (positional.length < 1) {
-    console.log(`Usage: bun scripts/co-deck/download-font.ts <font_name> [output_dir] [--os-font-dir]`);
+    console.log(`Usage: bun scripts/co-deck/download-font.ts <font_name> [output_dir] [--os-font-dir] [--allow-unverified]`);
     console.log(`\nSupported fonts: ${Object.keys(FONT_CATALOG).join(', ')}`);
     console.log(`\nDefault output directory (project-local): ${PROJECT_FONT_DIR}`);
     console.log(`Pass --os-font-dir (without output_dir) to write to the OS user font directory instead.`);
@@ -275,6 +289,11 @@ async function main() {
     process.exit(0);
   }
 
+  if (!spec.expected_sha256 && !allowUnverified) {
+    console.error(`\nError: ${unpinnedMessage(spec)}`);
+    process.exit(1);
+  }
+
   console.log(`\nDownloading ${spec.name}`);
   console.log(`   URL: ${spec.url}`);
   console.log(`   OS: ${platform()}`);
@@ -282,7 +301,7 @@ async function main() {
 
   try {
     const zipBytes = await downloadBytes(spec.url, spec.headers);
-    verifySha256(zipBytes, spec);
+    verifySha256(zipBytes, spec, allowUnverified);
     console.log(`  Extracting...`);
     const saved = extractFonts(zipBytes, spec, outputDir);
 
@@ -306,4 +325,4 @@ async function main() {
   }
 }
 
-main();
+if (import.meta.main) main();
