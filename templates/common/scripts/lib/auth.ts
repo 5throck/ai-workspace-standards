@@ -10,7 +10,10 @@
  * - 16-byte (128-bit) random salt
  * - 32-byte (256-bit) key length
  *
- * @version 1.0.0
+ * @version 1.1.0
+ * v1.1.0 (2026-12-23, T-20261222-009): export PBKDF2_ITERATIONS so project
+ *          callers and tests can pin the hash-cost constant (co-newbiz
+ *          db/lib/accounts.ts dummy-hash fixture) instead of drift-prone literals.
  * @security P1 — PBKDF2 hardening
  */
 
@@ -21,7 +24,7 @@ import * as crypto from "node:crypto";
 // ============================================================================
 
 /** OWASP 2023 recommended minimum iterations for PBKDF2-HMAC-SHA256 */
-const PBKDF2_ITERATIONS = 210_000;
+export const PBKDF2_ITERATIONS = 210_000;
 
 /** Salt length in bytes (128-bit) */
 const SALT_LENGTH = 16;
