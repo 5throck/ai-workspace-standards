@@ -1,8 +1,8 @@
 # co-newbiz variant template — application-carrying template with scaffold-only delivery
 
 - **Spec ID:** `2026-12-23-co-newbiz-variant-template-design`
-- **Status:** Proposed
-- **Implementation note (2026-12-23):** phases C2 and C3 (§11) were approved and implemented for the existing templates. The `co-newbiz` conversion is not approved by that step and has not started.
+- **Status:** Approved (2026-12-23). The user approved the promotion, including the lift of the hold, and decided O1 to O4 and O6. O5 is not approved (§17)
+- **Implementation note (2026-12-23):** phases C2 and C3 (§11) were approved and implemented for the existing templates. The `co-newbiz` conversion was approved later the same day. Phase P1 (root PR-1) is implemented; P2 to P7 (other than C2 and C3) have not started.
 - **Date:** 2026-12-23
 - **Owner:** architect (design); automation-engineer (root and template implementation); the co-newbiz project team (source changes)
 - **Scope:** root scripts, skills and tests (variant-independent tools), `templates/co-newbiz/**` (new), preparation work in the `co-newbiz` repository, and a conformance check with a remediation plan for all `templates/co-*`
@@ -19,15 +19,15 @@ The design has six parts:
 1. **One allowlist manifest** selects files from a pinned source commit. An extended `scripts/project-to-variant.ts` applies it. The same command creates and refreshes the template.
 2. **Variant-scoped delivery classes** mark the web system as scaffold-only. The mechanism works for every variant. Other variants keep their current behaviour.
 3. **Generic source first.** Deployment names, organization-specific text and project-history references are cleaned in the source repository. The export step does not rewrite content.
-4. **A source role** keeps the `co-newbiz` project from being upgraded by a template that was made from it.
+4. **A temporary source role** keeps a source project out of its template's upgrades only while the template is being built (§9).
 5. **General tools.** Selection, delivery classes and gates become shared libraries. The two converters get separate roles (§10).
 6. **A conformance check** applies the same criteria to all 16 existing templates. It starts as a report and becomes a gate later (§11).
 
 ### 1.1 Gate G0 — the promotion hold
 
-The source project declares `promotionHold.hold: true` in its `variant.json`. **The hold is not lifted.** The user approved starting this design only.
+The source project declares `promotionHold.hold: true` in its `variant.json`. **The user approved the lift on 2026-12-23.** The lift itself is still to be recorded.
 
-- The user lifts the hold when they approve this design. The lift is a commit in the `co-newbiz` repository.
+- The lift is a commit in the `co-newbiz` repository (§13 row 8).
 - No conversion step (§13 phase P4 or later) may start before that commit.
 - The general tool work (P1 and P3) and the conformance track (P7) do not convert this project. They need approval of this design, but not the lift of the hold.
 - `project-to-variant.ts` refuses to run while the hold is set. It has no bypass flag. This design adds none.
@@ -205,10 +205,10 @@ An entry names directories, files, or exceptions inside a directory. The most sp
 | `templates/common/scripts/lib/` | Identical copies of both files. `/sync` publishes them, see §13.1. The script registry gets a row for the new file |
 | `scripts/upgrade-project.ts`, script passes | Skip `PROJECT_STATE` paths in the common walk, the variant walk and the top-level overlay arm. Exempt them from the `UNCLASSIFIED` and registry-drift rows. Print one summary line (F1) |
 | `scripts/upgrade-project.ts`, asset pass | Filter directories with the new helper. Do **not** add the names to the global `VARIANT_ASSET_DIR_SKIP` set, because co-consult's `python/` and co-abap's `config/` need the pass |
-| `scripts/upgrade-project.ts`, mode selection | Honour the source role (§9) |
+| `scripts/upgrade-project.ts`, mode selection | Honour the temporary source role (§9.2) |
 | `scripts/upgrade-project.ts`, prune | Never prune a scaffold-only path. Confirm by test |
 | `scripts/new-project.ts` | §2.6b keeps files whose claim is not `TEMPLATE_ONLY` |
-| `scripts/helpers/scaffold-markers.ts` and its common copy | The delivery model for new projects applies the same §2.6b rule |
+| `scripts/helpers/scaffold-markers.ts` and its common copy | Holds the §2.6b rule (`removeTemplateOnlyFiles`). The delivery model needs no change: it covers `templates/common` files only, and the scaffold removes those before the overlay |
 | `scripts/fleet-script-parity.ts`, `scripts/helpers/adopt-plan.ts` | Pass the variant name to `resolveClaim`. Both omit it today |
 | `scripts/detect-backport.ts`, `scripts/resync-audit.ts` | Treat a source-role project as common-only |
 | Converters, validators and skills | See §10.3 |
@@ -368,27 +368,45 @@ Today `upgrade-project.ts` finds no `templates/co-newbiz`. The project declares 
 
 The mode ends as soon as the template exists. The next upgrade would apply the project's own, older and cleaned copy to it. Files without a delivery baseline would be overwritten (F10). Agents and skills are the main exposure.
 
-### 9.2 Source role
+### 9.2 Source role: a temporary build-time state
 
-The source project's `variant.json` gets a new field: `template_role: "source"`.
+**Decision (O3, changed by the user on 2026-12-23).** A project that a template was made from stays an ordinary upgrade target once the template is finished. This applies to every template. An exclusion holds only while the template is being built.
 
-- `upgrade-project.ts` keeps common-only mode when the project has this role and its name equals the variant name.
+While the template is being built, the source project's `variant.json` carries `template_role: "source"`.
+
+- `upgrade-project.ts` keeps common-only mode when the project has this role and its name equals the variant name. It applies no variant template content and no variant delivery class.
 - The project continues to receive `templates/common` updates, exactly as today.
 - Backport and resync tools compare the project with `templates/common` only.
 - The template's `variant.json` must not contain the field. The export removes it, and a validator check fails if it appears in a template.
-- `variant.schema.json` gets the field with one allowed value.
+- `variant.schema.json` has the field with one allowed value.
 
 **Order matters.** The engine change and the field must land **before** the template directory exists. Otherwise the next fleet upgrade run could reach the project in the wrong mode.
+
+### 9.3 Finishing the template
+
+A template is finished when template PR-T1 has merged and V2 to V13 pass. The source project then becomes an ordinary target in one source commit plus a check:
+
+1. **Delivery baseline at the export commit.** The source's delivery manifest gets one baseline for every path the template delivers. The baseline is the hash of the file as exported from that commit.
+2. **Remove `template_role`** in the same commit.
+3. **Dry run first.** Run `upgrade-project.ts --dry-run` on the source. Read every delivery row. No file that changed after the export commit may be overwritten. A finding stops the step.
+4. Only then may an upgrade be applied.
+
+With the baseline, a file that the source changed and the template did not is preserved. A file that both changed is a conflict, and the source copy stays. A file that only the template changed is delivered. Without the baseline, a differing file is overwritten (F10). Some passes compare no baseline (locked files, managed blocks, commands, skill mirrors), so the dry run is required and not optional.
+
+The engine does not end the role by itself. Ending it without the baseline is the unsafe order. The source removes the field together with the baseline.
+
+A source of any other template carries no role. It is already an ordinary target. Before its first upgrade after an export, steps 1, 3 and 4 apply to it too.
 
 The readiness gate uses `Projects/<variant>` as a representative project for some criteria. After the template exists, those criteria would run against the source. The implementer confirms that they give a correct result for a source-role project. This is **unverified**.
 
 The template ships an app, so the readiness gate will also apply its eight service criteria. They ask for a rollback procedure, an operator runbook, observability, accessibility evidence and third-party notices. The template declares these through `service_declarations` in `variant.json` and links to the shipped runbooks.
 
-### 9.3 Keeping the template current
+### 9.4 Keeping the template current
 
 The source had about 1,040 commits in the last 30 days. A continuous copy is not useful: existing projects never receive app changes, and each refresh adds large generated files to git history.
 
 - **Refresh on demand**, at most once per template release.
+- A refresh does not set the source role again. The source stays an ordinary target, and the refresh records new baselines (§9.3 step 1) before the source's next upgrade.
 - Input is one source commit with green CI on `origin/main`.
 - Each refresh is one pull request that contains only `templates/co-newbiz/**`, the provenance record and required release files.
 - The nightly runner never refreshes this template. It may report the age of the provenance commit.
@@ -444,10 +462,10 @@ Further changes that remove the overlap:
 | `project-to-variant.ts` | Manifest mode, `--init-manifest`, routing rule | Unchanged in stage 1 |
 | `l3-to-variant-pipeline.ts` | Refusal when a manifest exists, report of uncovered paths, use of the shared libraries | Same output files. New report lines only |
 | `upgrade-policy.ts` | First-position lookup in the delivery data | Same claim for every path (V1) |
-| `upgrade-project.ts` | Claims in the script passes, asset filter, source role (§4.3, §9.2) | No path has the new class, so nothing is skipped |
+| `upgrade-project.ts` | Claims in the script passes, asset filter, temporary source role (§4.3, §9.2) | No path has the new class, so nothing is skipped |
 | `new-project.ts` | §2.6b removes only `TEMPLATE_ONLY` files | Same files removed. No variant name enters the script |
 | `validate-templates.ts` | Calls the conformance library and prints its report | Exit code unchanged while the check is report-only |
-| `validate-variant-readiness.ts` | New criterion "Template conformance". Correct handling of a source-role project | `WARN` or `SKIP` only, until the gate stage in §11.5 |
+| `validate-variant-readiness.ts` | New criterion "Template conformance". Correct handling of a source project | `WARN` or `SKIP` only, until the gate stage in §11.5 |
 | `validate-template-conformance.ts` | **New** small command: `--variant`, `--all`, `--json` | Not applicable |
 | `skills/project-to-variant` | Describes the manifest flow. The manual removal of local files goes away | Not applicable |
 | `skills/promote-variant` | Chooses the tool by the rule in §10.2. Step 4 uses the manifest | Not applicable |
@@ -587,11 +605,12 @@ Phases C2 and C3 use one pull request per template. C1, C4 and C5 change root fi
 | V11 | V5 and V6 projects run at the same time | No conflict of name, port, image or volume |
 | V12 | Project audit, unit tests, app type check | Pass |
 | V13 | Upgrade test: change template files under each scaffold-only root, then upgrade the V5 project | Project files keep their hash. Agents and skills are updated |
-| V14 | Dry-run upgrade of the source project | Common-only mode, no path from `templates/co-newbiz` |
+| V14 | Dry-run upgrade of the source project while the role is set | Common-only mode, no path from `templates/co-newbiz` |
 | V15 | Converter runs without a manifest, on fixed test projects, before and after PR-2 | Same files and same exit code. Only the new notice differs |
 | V16 | Manifest mode on a small test project that is not co-newbiz | Create, refresh, uncovered path, deny rule and blocked gate all behave as specified |
 | V17 | Conformance check over all templates in report mode | Exit 0. The output matches §11.3, or each difference is explained |
 | V18 | Validators after PR-3 | Same exit codes as before for all 16 templates |
+| V19 | Finishing step (§9.3): baseline at the export commit, role removed, dry run | No file changed after the export commit is overwritten |
 
 Test databases, containers, volumes and images belong to the test only. The verifier removes only what the test created.
 
@@ -626,16 +645,16 @@ PM running on: `<session model>` (the PM fills this in at dispatch)
 | # | Phase / PR | Task | Agent | Tier | Model | Spec |
 |---|---|---|---|---|---|---|
 | 0 | P0 | This design document | architect | High | opus | NEW |
-| 0a | P0 | Design Gate. The user approves the design, decides O1 to O6 and decides on the hold | pm | Medium | inherit (`<session alias>`) | — |
-| 1 | P1 / root PR-1 | Delivery data module, claim lookup, script-pass claims, asset filter, §2.6b rule, source role, schema field, tests | automation-engineer | Medium | sonnet | this |
+| 0a | P0 | Design Gate. **Done 2026-12-23:** design and hold lift approved; O1 to O4 and O6 decided; O5 not approved | pm | Medium | inherit (`<session alias>`) | — |
+| 1 | P1 / root PR-1 | Delivery data module (no variant entries), claim lookup, script-pass claims, asset filter, §2.6b rule, temporary source role, schema field, tests | automation-engineer | Medium | sonnet | this |
 | 2 | P1 / root PR-1 | Review: no claim change for other variants (V1), no delivery path around the data | auditor | Medium | sonnet | this |
 | 3 | P1 / root PR-1 | `/sync`, then landing check by the PM | automation-engineer | Medium | sonnet | |
 | 4 | P2 / source PR-A | Remove the local patch in `ssrf.ts`: use a generic hook in the common script, or move the guard into the app. The hook itself needs its own root PR | backend-engineer (co-newbiz) | Medium | sonnet | this |
 | 5 | P2 / source PR-A | Compose override file, container lookup, scheduler slug, port variables, opt-in publish (§7) | infra-automation-engineer (co-newbiz) | Medium | sonnet | this |
 | 6 | P2 / source PR-B | Clean organization-specific text, remove project-specific library entries, regenerate app files | docs-writer and frontend-engineer (co-newbiz) | Medium | sonnet | this |
 | 7 | P2 / source PR-B | Review of PR-A and PR-B | security-engineer (co-newbiz) | High | opus | this |
-| 8 | P2 / source PR-C | Set `template_role: "source"`. Record the hold lift, only after the user approved it | release-engineer (co-newbiz) | Medium | sonnet | this |
-| 9 | P3 / root PR-2 | Export library, manifest mode, export gates, converter routing, tests with a neutral test project (V15, V16) | automation-engineer | Medium | sonnet | this |
+| 8 | P2 / source PR-C | Set `template_role: "source"` (temporary, §9.2). Record the approved hold lift | release-engineer (co-newbiz) | Medium | sonnet | this |
+| 9 | P3 / root PR-2 | Export library, manifest mode, export gates, converter routing, baseline seed for the source (§9.3 step 1), tests with a neutral test project (V15, V16) | automation-engineer | Medium | sonnet | this |
 | 10 | P3 / root PR-2 | Review of the gates and the unchanged mode without a manifest | security-expert | Medium | sonnet | this |
 | 11 | P3 / root PR-2 | `/sync`, then landing check by the PM | automation-engineer | Medium | sonnet | |
 | 12 | P3 / root PR-3 | Conformance library, command, report in both validators (V17, V18) | automation-engineer | Medium | sonnet | this |
@@ -650,11 +669,12 @@ PM running on: `<session model>` (the PM fills this in at dispatch)
 | 21 | P5 | Check acceptance criteria and evidence | pm | Medium | inherit (`<session alias>`) | — |
 | 22 | P5 / template PR-T1 | `/sync "feat(co-newbiz): add variant template"` | automation-engineer | Medium | sonnet | |
 | 23 | P5 | Verify landing: PR URL, branch, CI state, committed file set | pm | Medium | inherit (`<session alias>`) | — |
+| 23a | P5 / source PR-D | Finish the template (§9.3): baseline at the export commit, remove `template_role`, dry run and review (V19) | release-engineer (co-newbiz), auditor | Medium | sonnet | this |
 | 24 | P6 / root PR-5 | Update the variant lists in root documents, architecture map, version registry and dependency-update settings. Then `/sync` by automation-engineer | docs-writer | Medium | sonnet | this |
 | 25 | P7 / root PR-6 | C1: declare today's delivery classes. Then `/sync` | automation-engineer | Medium | sonnet | this |
 | 26 | P7 / one template PR per variant | C2: fix the defects that §11.3 lists for TC-03, TC-07 and TC-08 | automation-engineer | Medium | sonnet | this |
 | 27 | P7 / one template PR per variant | C3: remove dead files and history, after O6 | docs-writer | Medium | sonnet | this |
-| 28 | P7 / root PR-7 | C4: change two delivery classes, after O5 | automation-engineer | Medium | sonnet | this |
+| 28 | P7 / root PR-7 | C4: change two delivery classes. **Blocked: O5 is not approved** | automation-engineer | Medium | sonnet | this |
 | 29 | P7 | Review of C1 to C4 against the conformance report | auditor | Medium | sonnet | this |
 | 30 | P7 / root PR-8 | C5: ADR-0099 amendment and gate, after user approval | architect, then automation-engineer | High / Medium | opus / sonnet | this |
 | 31 | P7 | Verify each landing: PR URL, branch, CI state, committed file set | pm | Medium | inherit (`<session alias>`) | — |
@@ -667,11 +687,12 @@ PM running on: `<session model>` (the PM fills this in at dispatch)
 
 ### 13.3 Acceptance criteria
 
-- [ ] The source `variant.json` has no active hold, and the user approved the change in writing.
+- [ ] The source `variant.json` has no active hold. (The user approved the lift on 2026-12-23.)
 - [ ] V1 to V18 pass, with evidence.
 - [ ] No file in `templates/co-newbiz` is a database, cache, key file or environment file other than `.env.sample`.
 - [ ] No upgrade changes a scaffold-only file.
-- [ ] An upgrade of the source project uses no file from `templates/co-newbiz`.
+- [ ] While the source role is set, an upgrade of the source project uses no file from `templates/co-newbiz`.
+- [ ] When the template is finished, the source carries no `template_role`, has a delivery baseline at the export commit, and its dry run overwrites no file changed after that commit (V19).
 - [ ] The accessibility and preview evidence is attached to template PR-T1.
 - [ ] A template without a manifest and without delivery entries behaves exactly as before (V1, V15, V18).
 - [ ] No engine or validator file contains a rule that names one variant. Variant names occur only in data files and tests.
@@ -710,6 +731,8 @@ PM running on: `<session model>` (the PM fills this in at dispatch)
 | # | Risk | Mitigation |
 |---|---|---|
 | K1 | The template enters fleet upgrades before the source role works | Order in §9.2 and the gate before phase P4 |
+| K14 | The source role is removed without a baseline, so newer source files are overwritten | §9.3: one commit for both, then a dry run (V19) |
+| K15 | The source role stays after the template is finished, which the user rejected | Row 23a and its acceptance criterion |
 | K2 | Organization-specific text reaches a public template | Gates EG3 to EG5, clean-up in the source, fail-closed term list |
 | K3 | A generated file keeps text of an excluded document | Projection closure and `--check` run |
 | K4 | The workspace repository grows. All templates together use 56 MB on disk today | Refresh at most once per release. Record the size in the provenance file |
@@ -725,16 +748,16 @@ PM running on: `<session model>` (the PM fills this in at dispatch)
 
 ## 17. Open decisions for the user
 
-| # | Question | Recommendation |
-|---|---|---|
-| O1 | D4 says that procedures stay upgrade-managed, but the engine never updates existing procedures (§4.4). Accept this? | **Accept.** Procedures belong to the project after creation, like the app |
-| O2 | Ship the source project's decision records and design history? | **No.** Ship an empty index and the four records that seed data names |
-| O3 | Must the `co-newbiz` project stay outside its own template's upgrades (§9)? | **Yes.** It keeps receiving common updates only |
-| O4 | Is about 87 MB and 4,000 files acceptable in the workspace repository, with refreshes at most once per template release? | **Yes.** Tests, wiki images and report fonts are needed for a working, testable system |
-| O5 | Should sample apps in existing templates also become scaffold-only: `projects/` in co-game and `playground/` in co-design? | **Yes, for these two only.** They are starting points that a project edits. Existing projects then stop receiving updates for them. Libraries and engines stay upgrade-managed (§11.4) |
-| O6 | Should O2 also apply to existing templates, so that decision and design history leaves co-architect, co-deck, co-price, co-game and co-safety? | **Yes.** Move what a skill needs into that skill first. Existing projects lose nothing |
+| # | Question | Recommendation | Decision (2026-12-23) |
+|---|---|---|---|
+| O1 | D4 says that procedures stay upgrade-managed, but the engine never updates existing procedures (§4.4). Accept this? | **Accept.** Procedures belong to the project after creation, like the app | **Approved** |
+| O2 | Ship the source project's decision records and design history? | **No.** Ship an empty index and the four records that seed data names | **Approved** |
+| O3 | Must the `co-newbiz` project stay outside its own template's upgrades (§9)? | **Yes.** It keeps receiving common updates only | **Changed by the user.** A source stays an ordinary upgrade target once the template is finished, for every template. An exclusion holds only while the template is being built (§9.2, §9.3) |
+| O4 | Is about 87 MB and 4,000 files acceptable in the workspace repository, with refreshes at most once per template release? | **Yes.** Tests, wiki images and report fonts are needed for a working, testable system | **Approved** |
+| O5 | Should sample apps in existing templates also become scaffold-only: `projects/` in co-game and `playground/` in co-design? | **Yes, for these two only.** They are starting points that a project edits. Existing projects then stop receiving updates for them. Libraries and engines stay upgrade-managed (§11.4) | **Not approved** |
+| O6 | Should O2 also apply to existing templates, so that decision and design history leaves co-architect, co-deck, co-price, co-game and co-safety? | **Yes.** Move what a skill needs into that skill first. Existing projects lose nothing | **Approved** with phase C3 |
 
-Approval of this design also needs the explicit lift of the promotion hold (§1.1).
+The user also approved the lift of the promotion hold (§1.1).
 
 ## 18. Unverified items
 
@@ -742,6 +765,9 @@ Approval of this design also needs the explicit lift of the promotion hold (§1.
 - App behaviour in a project without a country (V6).
 - Collection run without the stock-code cache file (§6.3).
 - Readiness criteria that use the source as the representative project (§9.2).
+- §4.2 makes `process/` scaffold-only, but `templates/common` also ships `process/_template/`. A co-newbiz project would then receive no update to it. Phase P4 decides the entry (per file, or a narrower folder).
+- The upgrade report does not yet print the refresh command of §4.5. It needs per-variant data, because engine code names no variant. Phase P4.
+- A scaffold-only `scripts/<variant>/` also withholds that folder's `SCRIPTS.md`. Phase P4 names it upgrade-managed if a script there is ever upgrade-managed.
 - Compose behaviour of the source deployment after the override split (§7).
 - Validator run time with the larger template tree (K8).
 - Whether the seven failing upgrade dry-runs in §11.6 pass after the project-side reviews.

@@ -155,11 +155,11 @@ describe('engine — script lane gaps (design §4.6)', () => {
   // 1.0.1). The row-7 lockstep loop read those and LOWERED the correct rows in
   // all 7 real upgrade runs on 2026-11-26, failing the project's
   // lifecycle-sync-audit Check A. The file header is the source of truth.
-  test('rows for lib/error-handling.ts and detect-backport.ts stay at 1.4.0 / 1.0.1 after a delivery', () => {
+  test('rows for lib/error-handling.ts and detect-backport.ts stay at 1.4.0 / 1.1.0 after a delivery', () => {
     expect(first.status).toBe(0);
     const registry = readFileSync(join(project, 'scripts', 'SCRIPTS.md'), 'utf8');
     expect(registryRowVersion(registry, 'lib/error-handling.ts')).toBe('1.4.0');
-    expect(registryRowVersion(registry, 'detect-backport.ts')).toBe('1.0.1');
+    expect(registryRowVersion(registry, 'detect-backport.ts')).toBe('1.1.0');
     // No row was rewritten to the stray mid-file marker, and no drift row fired.
     expect(first.out).not.toContain('lib/error-handling.ts → v1.3.0');
     expect(first.out).not.toContain('detect-backport.ts → v1.0.0');
@@ -167,7 +167,7 @@ describe('engine — script lane gaps (design §4.6)', () => {
     // The delivered copies' headers agree with their rows.
     for (const [rel, expected] of [
       ['lib/error-handling.ts', '1.4.0'],
-      ['detect-backport.ts', '1.0.1'],
+      ['detect-backport.ts', '1.1.0'],
     ] as const) {
       const file = join(project, 'scripts', rel);
       if (!existsSync(file)) continue; // an L0-only script is not delivered to a variant target

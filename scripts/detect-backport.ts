@@ -3,7 +3,8 @@
  * detect-backport.ts — sync-embedded detection of backport candidates and
  * template-layer defects (design docs/designs/2026-11-17-sync-auto-detection-design.md,
  * detection batch PR-B / T-20261118-001).
- * @version 1.0.1
+ * @version 1.1.0
+ * v1.1.0 (2026-12-23, design 2026-12-23-co-newbiz-variant-template-design §9.2): a template-source project has no L2 candidates.
  *
  * v1.0.0 (2026-11-18, spec docs/designs/2026-11-17-sync-auto-detection-design.md
  *         §5/§6, DEC-20261117-06): opt-in detector run by a project's /sync flow
@@ -87,7 +88,7 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { gitCleanEnv } from "./lib/git-env.ts";
 import { scanLocalPatches, type LocalPatchFinding } from "./helpers/local-patch-scan.ts";
-import { resolveClaim, VARIANT_ASSET_DIRS_PASS } from "./lib/upgrade-policy.ts";
+import { isTemplateSourceProject, resolveClaim, VARIANT_ASSET_DIRS_PASS } from "./lib/upgrade-policy.ts";
 import { isDeliveryPolicy, type UpgradePolicy } from "./lib/upgrade-policy.ts";
 import { die } from "./lib/error-handling.ts";
 
@@ -714,6 +715,10 @@ export function runDetection(options: DetectionOptions = {}): DetectionResult {
     ...collectE3(surface, projectRoot, variantName, gate.retiredTokens),
     ...collectE4(surface, variantName, e1Files),
   ];
+  // A template source receives templates/common only, so no candidate is L2.
+  if (isTemplateSourceProject(variantJson, variantName)) {
+    for (const c of candidates) if (c.suspected_layer === "L2") c.suspected_layer = "L1";
+  }
   const overCap = allocateDispositions(candidates, state.state, cap);
   assignIds(candidates);
 

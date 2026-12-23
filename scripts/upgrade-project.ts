@@ -1,5 +1,10 @@
 #!/usr/bin/env bun
-// @version 1.143.0
+// @version 1.144.0
+// v1.144.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md):
+//          variant delivery classes — script lanes, asset dirs and prune leave
+//          scaffold-only paths alone (one summary line); a project with
+//          variant.json template_role "source" stays common-only while its
+//          template is being built.
 // v1.143.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): apply mode refuses a dirty tree instead of stashing it; the run records HEAD and changed paths (helpers/upgrade-rollback.ts) and --rollback restores exactly those.
 // v1.142.0 (2026-12-21, T-20261219-004 — design docs/designs/2026-12-21-ai-governance-fleet-assessment-design.md): the AI GOVERNANCE SEED subject resolves to the canonical project repo name from the git origin remote URL (fallback basename(projectDir)) instead of the raw checkout directory name, so an upgrade run in a linked worktree (e.g. co-newbiz-upgrade-wt) no longer stamps a worktree name into the project-owned assessment and fails the fleet auditor's subject check.
 // v1.141.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): AI GOVERNANCE SEED step renders templates/common/docs/ai-governance/assessment.template.json into docs/ai-governance/assessment.json only when absent (existing project assessments never overwritten; dry-run aware; delivery manifest recorded).
@@ -1850,6 +1855,9 @@ import {
   normalizeAgentTierFrontmatter,
   resolveClaim,
   claimAllowsScriptDelivery,
+  isScaffoldOnly,
+  isScaffoldOnlyDir,
+  isTemplateSourceProject,
   resolveDisposition,
   resolveEqualVersionDisposition,
   resolveUnbaselinedDisposition,
@@ -1880,6 +1888,7 @@ import {
   toPosixPath,
   type TombstoneEntry,
 } from "./lib/upgrade-policy.ts";
+import { VARIANT_DELIVERY, type VariantDeliveryTable } from "./lib/variant-delivery.ts";
 import {
   blobIdOf,
   blobIdsFor,
@@ -2861,7 +2870,32 @@ const validVariants = existsSync(join(workspaceRoot, "templates"))
       .sort()
   : [];
 let commonOnlySync = false;
-if (!validVariants.includes(variant)) {
+// Template source (design 2026-12-23-co-newbiz-variant-template §9.2): while the
+// template this project is the source of is being built, the project declares
+// `template_role: "source"` and stays common-only, template directory or not.
+const templateSource = isTemplateSourceProject(
+  (() => {
+    try {
+      return JSON.parse(readFileSync(join(projectDir, "variant.json"), "utf8"));
+    } catch {
+      return null;
+    }
+  })(),
+  variant,
+);
+/** Variant delivery classes of this run; a template source gets none (common-only). */
+const delivery: VariantDeliveryTable = templateSource ? {} : VARIANT_DELIVERY;
+/** Directory under templates/ that the variant passes read. For a template source it
+ *  names a directory that does not exist, so every variant pass no-ops. */
+const variantTemplateName = templateSource ? `${variant}.template-source` : variant;
+if (templateSource) {
+  commonOnlySync = true;
+  console.log(
+    `NOTE: '${variant}' is the source of a template that is being built (variant.json template_role: "source") — ` +
+      `this upgrade syncs from templates/common + project-owned files only. The field is temporary: the source ` +
+      `removes it, with a delivery baseline at the export commit, when the template is finished.`,
+  );
+} else if (!validVariants.includes(variant)) {
   const selfDeclared = (() => {
     try {
       const vj = JSON.parse(readFileSync(join(projectDir, "variant.json"), "utf8"));
@@ -2901,7 +2935,7 @@ if (existsSync(gateScript) && import.meta.main && !commonOnlySync) {
   }
 }
 
-const templatesDir = join(workspaceRoot, "templates", variant);
+const templatesDir = join(workspaceRoot, "templates", variantTemplateName);
 const commonDir = join(workspaceRoot, "templates", "common");
 // v1.45.3 invariant: an empty/whitespace variant would collapse templatesDir
 // onto the templates ROOT itself — every variant template (and common/) then
@@ -4768,13 +4802,13 @@ function evictionSuffix(rel: string, policy: string, pass: string, projectText: 
 let vintageHistory: TemplateBlobHistory | null = null;
 function getVintageHistory(): TemplateBlobHistory {
   if (!vintageHistory) {
-    vintageHistory = loadTemplateBlobHistory(workspaceRoot, [`templates/${variant}`, "templates/common"]);
+    vintageHistory = loadTemplateBlobHistory(workspaceRoot, [`templates/${variantTemplateName}`, "templates/common"]);
   }
   return vintageHistory;
 }
 /** Workspace-relative template paths a project path may descend from (variant, then common). */
 function vintageCandidates(rel: string): string[] {
-  return [`templates/${variant}/${rel}`, `templates/common/${rel}`];
+  return [`templates/${variantTemplateName}/${rel}`, `templates/common/${rel}`];
 }
 /** Vintage-proven: raw-bytes passes only — rendered / merged deliverables never match (design §4.4). */
 function isVintageProven(rel: string, projectContent: string): boolean {
@@ -6976,6 +7010,9 @@ function collectScriptFiles(root: string, dryTag: string): string[] {
   return found.sort();
 }
 
+/** Script paths a lane walked and left alone because the variant declares them scaffold-only. */
+const scaffoldOnlyScripts = new Set<string>();
+
 for (const [rel, relSourceRoot] of [...scriptSourceMap.entries()].sort(([a], [b]) => a.localeCompare(b))) {
   // v1.115.0: --surfaces claim-class gate — the pass id matches resolveClaim's scripts/** branch.
   if (surfacesBlocked("SYNC_IF_NEWER: scripts/")) {
@@ -6983,7 +7020,10 @@ for (const [rel, relSourceRoot] of [...scriptSourceMap.entries()].sort(([a], [b]
     break;
   }
   const relPath = `scripts/${rel}`;
-  if (!claimAllowsScriptDelivery(relPath, variant)) continue;
+  if (!claimAllowsScriptDelivery(relPath, variant, delivery)) {
+    if (isScaffoldOnly(relPath, variant, delivery)) scaffoldOnlyScripts.add(relPath);
+    continue;
+  }
   const tplFile = join(relSourceRoot, rel);
   const projFile = join(projectDir, relPath);
   const tplVer = extractScriptVersion(tplFile);
@@ -7202,7 +7242,10 @@ if (existsSync(variantScriptsSrc)) {
           seenVariantScripts.add(entryRel);
           seenVariantScriptsAll.add(entryRel);
           const rel2 = `scripts/${variant}/${entryRel}`;
-          if (!claimAllowsScriptDelivery(rel2, variant)) continue;
+          if (!claimAllowsScriptDelivery(rel2, variant, delivery)) {
+            if (isScaffoldOnly(rel2, variant, delivery)) scaffoldOnlyScripts.add(rel2);
+            continue;
+          }
           const projFile = join(projectDir, rel2);
           const tplVer = extractScriptVersion(abs);
           if (tplVer) {
@@ -7394,7 +7437,10 @@ if (existsSync(variantScriptsSrc)) {
       for (const entry of readdirSync(overlayScriptsTop, { withFileTypes: true })) {
         if (!entry.isFile() || !entry.name.endsWith(".ts")) continue;
         const rel2 = `scripts/${entry.name}`;
-        if (!claimAllowsScriptDelivery(rel2, variant)) continue;
+        if (!claimAllowsScriptDelivery(rel2, variant, delivery)) {
+          if (isScaffoldOnly(rel2, variant, delivery)) scaffoldOnlyScripts.add(rel2);
+          continue;
+        }
         const src = join(overlayScriptsTop, entry.name);
         const projFile = join(projectDir, rel2);
         const tplVer = extractScriptVersion(src);
@@ -7545,6 +7591,7 @@ if (existsSync(variantScriptsSrc)) {
     const variantRegDst = join(variantScriptsDst, "SCRIPTS.md");
     if (
       existsSync(variantRegSrc) &&
+      claimAllowsScriptDelivery(`scripts/${variant}/SCRIPTS.md`, variant, delivery) &&
       (!existsSync(variantRegDst) || fileHash(variantRegSrc) !== fileHash(variantRegDst)) &&
       // E2 (DEC-20261111-01 D4): the registry overwrite never drops LOCAL-PATCH markers.
       !markerLossBlocks(
@@ -7594,6 +7641,7 @@ if (existsSync(variantScriptsSrc)) {
       if (entry === "SCRIPTS.md" || entry.endsWith("/SCRIPTS.md")) continue; // registry files, not scripts
       // README.md / README_ko.md under scripts/ are documentation — a docs lane delivers them.
       if (/(^|[\\/])README(_[a-z]{2})?\.md$/.test(entry)) continue;
+      if (isScaffoldOnly(`scripts/${entry}`, variant, delivery)) continue;
       recordDecision(
         `scripts/${entry}`,
         "SYNC",
@@ -7608,6 +7656,7 @@ if (existsSync(variantScriptsSrc)) {
     const registryPath = join(projectDir, "scripts", "SCRIPTS.md");
     for (const [rel] of [...scriptSourceMap.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       if (isSubRegistryGoverned(`scripts/${rel}`, variant)) continue;
+      if (isScaffoldOnly(`scripts/${rel}`, variant, delivery)) continue;
       const projFile = join(projectDir, "scripts", rel);
       const tplFile = join(scriptSourceMap.get(rel)!, rel);
       if (!existsSync(projFile) || fileHash(projFile) !== fileHash(tplFile)) continue;
@@ -7631,6 +7680,13 @@ if (existsSync(variantScriptsSrc)) {
       }
     }
   }
+}
+
+if (scaffoldOnlyScripts.size > 0) {
+  console.log(
+    `SKIPPED (scaffold-only) ${scaffoldOnlyScripts.size} script file(s) — part of the project-owned application, never delivered by an upgrade`,
+  );
+  console.log("");
 }
 
 // ── Project asset allowlist (v1.16.0) ────────────────────────────────────────
@@ -8996,7 +9052,7 @@ const VARIANT_ASSET_DIR_SKIP = new Set([
 //   hash-synced over project-owned Codex config, contradicting the .codex/**
 //   ADD_IF_MISSING claim (upgrade-policy). The general resolveClaim bypass of
 //   this pass is a filed follow-up (T-20260924-011), not fixed here.
-const variantAssetDirs = existsSync(templatesDir)
+const variantTopDirs = existsSync(templatesDir)
   ? readdirSync(templatesDir, { withFileTypes: true })
       .filter((e) => e.isDirectory() && !VARIANT_ASSET_DIR_SKIP.has(e.name))
       .map((e) => e.name)
@@ -9008,15 +9064,21 @@ const variantAssetDirs = existsSync(templatesDir)
 // received schemas/** or the *_template seeds. Common dirs outside KNOWN_TOP_DIRS join
 // the pass; a variant dir of the same name still wins (it is already in the list), and
 // the per-file resolveClaim pass-identity filter below still gates every copy.
-const commonAssetDirs = existsSync(commonDir)
-  ? deliverableCommonAssetDirs(
-      readdirSync(commonDir, { withFileTypes: true })
-        .filter((e) => e.isDirectory())
-        .map((e) => e.name),
-      variantAssetDirs,
-      VARIANT_ASSET_DIR_SKIP,
-    )
-  : [];
+// A directory the variant declares scaffold-only is not walked. This is a per-variant
+// filter, not a VARIANT_ASSET_DIR_SKIP entry: another variant's directory of the
+// same name keeps its delivery.
+const variantAssetDirs = variantTopDirs.filter((d) => !isScaffoldOnlyDir(d, variant, delivery));
+const commonAssetDirs = (
+  existsSync(commonDir)
+    ? deliverableCommonAssetDirs(
+        readdirSync(commonDir, { withFileTypes: true })
+          .filter((e) => e.isDirectory())
+          .map((e) => e.name),
+        variantTopDirs,
+        VARIANT_ASSET_DIR_SKIP,
+      )
+    : []
+).filter((d) => !isScaffoldOnlyDir(d, variant, delivery));
 // v1.115.0: --surfaces claim-class gate — the pass is withheld when its class is not selected.
 if ((variantAssetDirs.length > 0 || commonAssetDirs.length > 0) && surfacesAllowsPass(VARIANT_ASSET_DIRS_PASS)) {
   console.log(`--- VARIANT ASSET DIRS: ${[...variantAssetDirs, ...commonAssetDirs].join(", ")} ---`);
@@ -9052,7 +9114,7 @@ if ((variantAssetDirs.length > 0 || commonAssetDirs.length > 0) && surfacesAllow
         skippedForeignClaim += syncAssetDir(srcPath, dstPath, relPath);
         continue;
       }
-      const claim = resolveClaim(relPath, variant);
+      const claim = resolveClaim(relPath, variant, delivery);
       // ZCode's project override is user-owned; its effective Trail entry is
       // merged by the corrective pass instead of overwriting the whole file.
       if (relPath === ".zcode/config.json" && existsSync(dstPath)) {
@@ -9377,7 +9439,7 @@ console.log("--- TEMPLATE TREE SYNC: uncovered template files (default policy) -
 if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
   const variantTplDir = existsSync(templatesDir) ? templatesDir : null;
   for (const { rel, abs } of iterEffectiveTemplateFiles(commonDir, variantTplDir)) {
-    const claim = resolveClaim(rel, variant);
+    const claim = resolveClaim(rel, variant, delivery);
     if (!claim || claim.pass !== TEMPLATE_TREE_SYNC_PASS) continue;
 
     // v1.91.0 (external-deps design D4): propagation exclusion — no template
@@ -11235,6 +11297,7 @@ if (pruneRemoved) {
             );
             continue;
           }
+          if (isScaffoldOnly(`${cat.label}${d}/SKILL.md`, variant, delivery)) continue;
           // E2 (DEC-20261111-01 D4): a prune never silently deletes LOCAL-PATCH markers.
           if (deletionMarkerLossBlocks(`${cat.label}${d}`, "PRUNE", "PRUNE REMOVED", join(cat.projDir, d))) continue;
           console.log(`  PRUNE  ${cat.label}${d}/  (retired upstream skill — explicit retirement record)`);
@@ -11286,6 +11349,10 @@ if (pruneRemoved) {
           continue;
         }
         const f = rel;
+        if (isScaffoldOnly(`${cat.label}${f}`, variant, delivery)) {
+          console.log(`  KEEP   ${cat.label}${f}  (scaffold-only: part of the project-owned application)`);
+          continue;
+        }
         // v1.45.1 (T-20260923-003, hardened after the first fleet pass):
         // prune ONLY scripts with an UPSTREAM registry row (L0 or L1) —
         // those were template-delivered and their absence from the template

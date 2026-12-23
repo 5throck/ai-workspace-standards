@@ -137,7 +137,7 @@
 | dependency-audit.ts | 1.4.1 | scripts/dependency-audit.ts | fs, path |
 | design-gate-coverage.ts | 1.1.0 | scripts/design-gate-coverage.ts | fs, path |
 | design-lint.ts | 2.6.1 | scripts/design-lint.ts | fs, path |
-| detect-backport.ts | 1.0.1 | scripts/detect-backport.ts | child_process, crypto, fs, path |
+| detect-backport.ts | 1.1.0 | scripts/detect-backport.ts | child_process, crypto, fs, path |
 | dev-sync.ts | 1.67.6 | scripts/dev-sync.ts | bun, crypto, fs, path |
 | dispatch-parallel.ts | 1.1.2 | scripts/dispatch-parallel.ts | N/A |
 | dispatch-serial.ts | 1.2.0 | scripts/dispatch-serial.ts | fs, path, url |
@@ -147,7 +147,7 @@
 | external-deps.ts | 1.2.0 | scripts/external-deps.ts | child_process, fs, path |
 | fix-script-versions.ts | 1.1.1 | scripts/fix-script-versions.ts | fs, path |
 | fleet-list.ts | 1.2.0 | scripts/fleet-list.ts | path |
-| fleet-script-parity.ts | 1.4.0 | scripts/fleet-script-parity.ts | crypto, fs, path |
+| fleet-script-parity.ts | 1.5.0 | scripts/fleet-script-parity.ts | crypto, fs, path |
 | fleet-visibility-check.ts | 1.0.0 | scripts/fleet-visibility-check.ts | child_process, fs, path |
 | gen-pr-body.ts | 1.2.1 | scripts/gen-pr-body.ts | bun, fs |
 | generate-ide-rules.ts | 1.0.1 | scripts/generate-ide-rules.ts | fs, path |
@@ -175,7 +175,7 @@
 | merge-gate.ts | 1.8.1 | scripts/merge-gate.ts | child_process, fs, path |
 | migrate-project.ts | 1.1.0 | scripts/migrate-project.ts | child_process, fs, path |
 | migrate-quality-gates.ts | 1.1.3 | scripts/migrate-quality-gates.ts | fs, js-yaml, path |
-| new-project.ts | 1.51.0 | scripts/new-project.ts | child_process, crypto, fs, os, path |
+| new-project.ts | 1.52.0 | scripts/new-project.ts | child_process, crypto, fs, os, path |
 | normalize-registry-provenance.ts | 1.2.2 | scripts/normalize-registry-provenance.ts | fs, path |
 | orca-dispatch.ts | 2.1.1 | scripts/orca-dispatch.ts | fs, os, path |
 | procedure-coverage.ts | 1.0.0 | scripts/procedure-coverage.ts | fs, js-yaml, path, url |
@@ -191,7 +191,7 @@
 | render-commands.ts | 1.1.0 | scripts/render-commands.ts | fs, path |
 | render-pdf-deck.ts | 1.0.2 | scripts/render-pdf-deck.ts | fs, path, url |
 | resolve-variants.ts | 1.0.3 | scripts/resolve-variants.ts | fs, js-yaml, path |
-| resync-audit.ts | 1.13.0 | scripts/resync-audit.ts | child_process, fs, path |
+| resync-audit.ts | 1.14.0 | scripts/resync-audit.ts | child_process, fs, path |
 | retract-delivery-tombstone.ts | 1.2.0 | scripts/retract-delivery-tombstone.ts | child_process, fs, path |
 | retry-handler.ts | 1.1.0 | scripts/retry-handler.ts | path |
 | review-baseline.ts | 1.6.0 | scripts/review-baseline.ts | N/A |
@@ -235,7 +235,7 @@
 | trail-mcp-doctor.ts | 1.0.0 | scripts/trail-mcp-doctor.ts | child_process, fs, os, path, url |
 | translate-readme.ts | 1.0.0 | scripts/translate-readme.ts | bun, crypto, fs, path, url |
 | typecheck.ts | 1.2.0 | scripts/typecheck.ts | fs, path |
-| upgrade-project.ts | 1.143.0 | scripts/upgrade-project.ts | child_process, crypto, fs, path |
+| upgrade-project.ts | 1.144.0 | scripts/upgrade-project.ts | child_process, crypto, fs, path |
 | validate-agents.ts | 1.4.2 | scripts/validate-agents.ts | fs, path, process |
 | validate-decisions.ts | 1.5.0 | scripts/validate-decisions.ts | child_process, fs, js-yaml, path, process |
 | validate-doc-folder.ts | 1.11.0 | scripts/validate-doc-folder.ts | fs, path |
@@ -248,7 +248,7 @@
 | validate-raci.ts | 1.2.1 | scripts/validate-raci.ts | fs, js-yaml, path |
 | validate-skills.ts | 1.5.2 | scripts/validate-skills.ts | fs, path, process |
 | validate-surface-registry.ts | 1.1.2 | scripts/validate-surface-registry.ts | fs, path |
-| validate-templates.ts | 1.98.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
+| validate-templates.ts | 1.99.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
 | validate-ticket-content.ts | 1.0.0 | scripts/validate-ticket-content.ts | child_process, fs, js-yaml, path |
 | validate-ticket-doc-commands.ts | 1.0.1 | scripts/validate-ticket-doc-commands.ts | fs, path, url |
 | validate-variant-claims.ts | 1.8.0 | scripts/validate-variant-claims.ts | fs, js-yaml, path, url |

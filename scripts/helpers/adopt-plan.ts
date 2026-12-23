@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0
+// v1.3.0 (2026-12-23, design 2026-12-23-co-newbiz-variant-template-design §4.3): claims are resolved with the variant name.
 // v1.2.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): scaffold parity now RETAINS variant.json (new-project cleanup fix) — deliveredThenRemoved is empty and ADOPTION_HYGIENE_ROOT_ARTIFACTS no longer flags variant.json.
 // v1.1.0 (2026-11-20, T-20261120-001 — design
 //          docs/designs/2026-11-20-adoption-gaps-batch-design.md): settling helpers for
@@ -26,7 +27,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { iterEffectiveTemplateFiles, resolveClaim } from "../lib/upgrade-policy.ts";
 
 // ============================================================================
@@ -98,12 +99,13 @@ function walkTemplateFiles(dir: string, prefix = ""): string[] {
  */
 export function deriveDeliveredPaths(commonDir: string, variantDir: string | null): Map<string, DeliveredPath> {
   const delivered = new Map<string, DeliveredPath>();
+  const variant = variantDir ? basename(variantDir) : "";
   const effective: Array<{ rel: string; source: "common" | "variant" }> = [];
   for (const f of iterEffectiveTemplateFiles(commonDir, variantDir && existsSync(variantDir) ? variantDir : null)) {
     effective.push({ rel: f.rel, source: f.source });
   }
   for (const { rel, source } of effective) {
-    delivered.set(rel, { rel, source, claimPass: resolveClaim(rel).pass });
+    delivered.set(rel, { rel, source, claimPass: resolveClaim(rel, variant).pass });
   }
   return delivered;
 }

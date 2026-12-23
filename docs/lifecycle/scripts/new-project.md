@@ -3,9 +3,9 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.51.0
+- **Version**: 1.52.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-22
+- **Last Updated**: 2026-12-23 (v1.52.0)
 - **Last Reviewer**: automation-engineer
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort. The duplicate Metadata section (a v1.10.0-era leftover) was merged into this single section on 2026-09-16.
 
@@ -15,6 +15,7 @@
 
 ## Phase History
 
+- **2026-12-23**: v1.52.0 — §2.6b removes only TEMPLATE_ONLY files, so a file a variant declares with a delivery class survives (design 2026-12-23-co-newbiz-variant-template-design).
 - **2026-12-22**: v1.50.0 — retains delivered `variant.json` (removed from the workspace-only/cleanup lists via helpers/scaffold-markers v1.12.0) and fails closed if the manifest is absent after final cleanup; design `docs/designs/2026-12-22-scaffold-variant-context-invariants-design.md`.
 - **2026-12-19**: v1.49.0 — §5.2b seeds `docs/ai-governance/assessment.json` from `templates/common/docs/ai-governance/assessment.template.json` (subject=project name, scope=project) and removes the raw template copy; design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`.
 - **2026-12-06**: v1.48.0 — preserve Trail MCP registration for selected platforms after variant overlay, including an existing ZCode override.

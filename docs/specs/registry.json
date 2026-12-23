@@ -5882,11 +5882,11 @@
       "id": "2026-12-23-co-newbiz-variant-template-design",
       "title": "co newbiz variant template design",
       "file": "docs/designs/2026-12-23-co-newbiz-variant-template-design.md",
-      "status": "proposed",
+      "status": "approved",
       "source": "architect",
       "created": "2026-12-23",
       "last_updated": "2026-12-23",
-      "review_notes": "Proposed; phases C2 and C3 approved and implemented 2026-12-23, conversion not started"
+      "review_notes": "User approval 2026-12-23: design and hold lift, O1-O4 and O6 (O3 changed: source stays an upgrade target once the template is finished), O5 not approved; ADR-0074 design gate; phase P1 (root PR-1) implemented, PR number follows"
     },
     {
       "id": "2026-12-23-fleet-auto-merge-guard-template-parity-design",

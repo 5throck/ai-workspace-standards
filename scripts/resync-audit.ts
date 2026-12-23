@@ -2,7 +2,10 @@
 /**
  * resync-audit.ts — Provenance audit of uncommitted content in Projects/co-*
  * (project-resync skill Step 0).
- * @version 1.13.0
+ * @version 1.14.0
+ *
+ * v1.14.0 (2026-12-23, design 2026-12-23-co-newbiz-variant-template-design §9.2): a template-source
+ *          project (variant.json template_role "source") is compared with templates/common only.
  *
  * v1.13.0 (2026-12-06, keep disposition QA): delivery-manifest census reads
  *          use the shared schema parser; unsupported future schemas now reject
@@ -229,9 +232,14 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { exclusionNotice, listFleetProjects, listTenantLoopProjects, tenantForProjectPath } from "./lib/fleet.ts";
-import { parseDeliveryManifest, resolveClaim, UnsupportedDeliveryManifestVersionError } from "./lib/upgrade-policy.ts";
+import {
+  isTemplateSourceProject,
+  parseDeliveryManifest,
+  resolveClaim,
+  UnsupportedDeliveryManifestVersionError,
+} from "./lib/upgrade-policy.ts";
 
-const VERSION = "1.13.0";
+const VERSION = "1.14.0";
 
 interface FileRow {
   file: string;
@@ -417,9 +425,17 @@ function isAdoptionOnlyProject(projectPath: string): boolean {
  */
 function variantName(projectPath: string): string | null {
   const tenant = tenantForProjectPath(projectPath);
-  if (tenant) return tenant.variant;
-  const base = projectPath.split(/[\\/]/).pop() ?? "";
-  return existsSync(join("templates", base)) ? base : null;
+  const name = tenant ? tenant.variant : (projectPath.split(/[\\/]/).pop() ?? "");
+  // A template source (variant.json template_role "source") is compared with
+  // templates/common only while its template is being built.
+  try {
+    const vj = JSON.parse(readFileSync(join(projectPath, "variant.json"), "utf-8"));
+    if (isTemplateSourceProject(vj, name)) return null;
+  } catch {
+    // absent or malformed variant.json — not a template source
+  }
+  if (tenant) return name;
+  return existsSync(join("templates", name)) ? name : null;
 }
 
 /**

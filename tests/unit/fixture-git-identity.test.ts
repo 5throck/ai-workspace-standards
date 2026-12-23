@@ -58,6 +58,7 @@
  *          the fail-closed direction (a differently-styled leak still refuses), and the
  *          both-sides seam wiring of both probes.
  *
+ * @version 1.10.0 (2026-12-23: registry gains upgrade-variant-delivery.test.ts — variant delivery classes and template-source role)
  * @version 1.9.0 (2026-12-19: registry gains upgrade-ai-governance-seed.test.ts for the AI governance assessment seed dry-run/preserve fixtures)
  * @version 1.8.0 (2026-12-06: registry gains ticket-reconcile.test.ts and ticket-reconcile-fixture-repo.test.ts — the identity reconcile CLI and two-machine merge fixtures spawn real git under gitCleanEnv(), spec docs/designs/2026-12-06-ticket-identity-reconcile-design.md §7)
  * @version 1.7.1 (2026-11-29: afterAll Temp teardown switches bare rmSync to rmWithRetry — EBUSY-class retry with best-effort escalation, T-20261129-026 windows CI flake; fixture-git repos with .git dirs are prime indexer-handle targets)
@@ -139,6 +140,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "upgrade-template-advance.test.ts",
   "upgrade-lane-coverage.test.ts",
   "upgrade-variant-scripts-walk.test.ts",
+  "upgrade-variant-delivery.test.ts",
   "upgrade-dry-run-tombstone.test.ts",
   "upgrade-country-skill-records.test.ts",
   "upgrade-vintage-pending.test.ts",

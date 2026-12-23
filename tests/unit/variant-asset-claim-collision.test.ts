@@ -16,12 +16,12 @@
  * ever mis-deliver it — the durable form of the "variant assets can never
  * clobber a foreign claim" invariant (design D2/D6).
  *
- * @version 1.0.0
+ * @version 1.1.0 — counts and profile owners derived from data (delivery classes)
  */
 import { readdirSync, statSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, test, expect } from 'bun:test';
-import { resolveClaim, VARIANT_ASSET_DIRS_PASS } from '../../scripts/lib/upgrade-policy.ts';
+import { deliveryClassFor, resolveClaim, VARIANT_ASSET_DIRS_PASS } from '../../scripts/lib/upgrade-policy.ts';
 
 const workspaceRoot = resolve(import.meta.dir, '..', '..');
 const templatesDir = join(workspaceRoot, 'templates');
@@ -50,9 +50,17 @@ const variants = readdirSync(templatesDir)
   .filter((d) => d.startsWith('co-') && statSync(join(templatesDir, d)).isDirectory())
   .sort();
 
+/** Every region-profiles/** file any template ships, as "<variant>/<rel>". */
+function regionProfileFiles(): string[] {
+  return variants
+    .filter((v) => statSync(join(templatesDir, v, 'region-profiles'), { throwIfNoEntry: false })?.isDirectory())
+    .flatMap((v) => [...walkFiles(join(templatesDir, v, 'region-profiles'), 'region-profiles')].map((rel) => `${v}/${rel}`))
+    .sort();
+}
+
 describe('variant asset-dir claim collision guard (T-20260924-011 fleet static guard)', () => {
-  test('fleet size sanity: all 16 variant templates present', () => {
-    expect(variants).toHaveLength(16);
+  test('fleet size sanity: the variant templates are present', () => {
+    expect(variants.length).toBeGreaterThanOrEqual(16);
   });
 
   test('every walked asset file resolves to VARIANT ASSET DIRS, except procedures/** → PROCEDURES and region-profiles/** → REGION PROFILES', () => {
@@ -67,6 +75,8 @@ describe('variant asset-dir claim collision guard (T-20260924-011 fleet static g
       for (const dirName of topDirs) {
         for (const rel of walkFiles(join(variantDir, dirName), dirName)) {
           const claim = resolveClaim(rel, variant);
+          // A declared delivery class (lib/variant-delivery.ts) is a deliberate claim.
+          if (deliveryClassFor(rel, variant) !== null) continue;
           if (claim.pass === VARIANT_ASSET_DIRS_PASS) continue;
           if (claim.pass === 'PROCEDURES') {
             proceduresPassRels.push(`${variant}/${rel}`);
@@ -91,16 +101,9 @@ describe('variant asset-dir claim collision guard (T-20260924-011 fleet static g
     // regression to zero coverage cannot pass unnoticed.
     expect(proceduresPassRels.length).toBeGreaterThan(0);
     // T-20260927-010: the REGION PROFILES-pass set is exactly the region-profiles/**
-    // rels; today only co-price's template ships the corpus, so the set is asserted
-    // non-empty and correctly rooted.
-    for (const entry of regionProfilesPassRels) {
-      expect(entry.includes('/region-profiles/')).toBe(true);
-    }
-    expect(regionProfilesPassRels.slice().sort()).toEqual([
-      'co-price/region-profiles/KR.yaml',
-      'co-price/region-profiles/_schema.yaml',
-      'co-price/region-profiles/_validate.ts',
-    ]);
+    // files of whichever templates ship the corpus.
+    expect(regionProfilesPassRels.slice().sort()).toEqual(regionProfileFiles());
+    expect(regionProfilesPassRels.length).toBeGreaterThan(0);
   });
 
   test('every region-profiles/** file in the walk resolves to the REGION PROFILES pass (no under-claim)', () => {
@@ -114,7 +117,7 @@ describe('variant asset-dir claim collision guard (T-20260924-011 fleet static g
         }
       }
     }
-    expect(checked).toBe(3);
+    expect(checked).toBe(regionProfileFiles().length);
   });
 
   test('every procedures/** file in the walk resolves to the PROCEDURES pass (no under-claim)', () => {
