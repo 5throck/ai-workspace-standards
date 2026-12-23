@@ -833,7 +833,7 @@
   },
   "hub_topology": {
       "description": "Hub-and-spoke topology registry (design docs/designs/2026-11-01-hub-consolidation-design.md §2). Static-only: identity, classification, canonical paths, versions, consumers, and pointers. Per-hub operational state NEVER lives here — it lives in each hub's local .pipeline-state/hub-<name>.state.json (write-owned by the hub PM) and the root observes it via the read-only weekly probe (design §3.5). The static-only constraint is structural, not stylistic: the L0<->L1 hash-parity gate (validate-templates.ts schema-hash-parity) fails on ANY divergence between the two hand-maintained copies of this file, so per-session state churn here would permanently break parity.",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "domains": [
         "co-develop",
         "co-design",
@@ -846,7 +846,8 @@
         "co-hr",
         "co-price",
         "co-safety",
-        "co-work"
+        "co-work",
+        "co-newbiz"
       ],
       "categories": [
         "variant-identity",
@@ -1697,6 +1698,16 @@
           "version": "1.0.1"
         },
         {
+          "asset": "competitive-intelligence",
+          "domain": "co-newbiz",
+          "hub_variant": "co-newbiz",
+          "category": "variant-identity",
+          "verticals": [],
+          "origin": "Projects/co-newbiz (identity copy; new-business market and competitive analysis adaptation of the co-consult origin; semantic merge not attempted; declared ahead of templates/co-newbiz (registry-only; no content change))",
+          "canonical_path": "templates/co-newbiz/skills/competitive-intelligence/SKILL.md",
+          "version": "1.2.0"
+        },
+        {
           "asset": "consulting-report-writing",
           "domain": "co-consult",
           "hub_variant": "co-consult",
@@ -1737,6 +1748,16 @@
           "version": "1.0.1"
         },
         {
+          "asset": "executive-presentation",
+          "domain": "co-newbiz",
+          "hub_variant": "co-newbiz",
+          "category": "variant-identity",
+          "verticals": [],
+          "origin": "Projects/co-newbiz (identity copy; investment-committee decision-deck adaptation of the co-consult origin; semantic merge not attempted; declared ahead of templates/co-newbiz (registry-only; no content change))",
+          "canonical_path": "templates/co-newbiz/skills/executive-presentation/SKILL.md",
+          "version": "1.0.0"
+        },
+        {
           "asset": "insight-synthesis",
           "domain": "co-consult",
           "hub_variant": "co-consult",
@@ -1757,6 +1778,16 @@
           "version": "1.0.1"
         },
         {
+          "asset": "insight-synthesis",
+          "domain": "co-newbiz",
+          "hub_variant": "co-newbiz",
+          "category": "variant-identity",
+          "verticals": [],
+          "origin": "Projects/co-newbiz (identity copy; stage-gate synthesis adaptation of the co-consult origin; semantic merge not attempted; declared ahead of templates/co-newbiz (registry-only; no content change))",
+          "canonical_path": "templates/co-newbiz/skills/insight-synthesis/SKILL.md",
+          "version": "1.0.0"
+        },
+        {
           "asset": "org-readiness-assessment",
           "domain": "co-consult",
           "hub_variant": "co-consult",
@@ -1775,6 +1806,16 @@
           "origin": "Projects/co-hr (identity copy; near-identical HR-engagement derivative of the co-consult origin (candidate for a future semantic merge); semantic merge not attempted; batch E④ variant-identity declaration (registry-only; no content change))",
           "canonical_path": "templates/co-hr/skills/org-readiness-assessment/SKILL.md",
           "version": "1.0.1"
+        },
+        {
+          "asset": "org-readiness-assessment",
+          "domain": "co-newbiz",
+          "hub_variant": "co-newbiz",
+          "category": "variant-identity",
+          "verticals": [],
+          "origin": "Projects/co-newbiz (identity copy; integration and ramp-up readiness adaptation of the co-consult origin; semantic merge not attempted; declared ahead of templates/co-newbiz (registry-only; no content change))",
+          "canonical_path": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
+          "version": "1.1.0"
         },
         {
           "asset": "pdf-export",
