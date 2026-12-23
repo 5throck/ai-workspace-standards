@@ -327,6 +327,54 @@ describe('manifest export (V16)', () => {
     expect(applyExceptions(findings, pinned, staging)).toEqual({ open: [findings[1]!], excepted: 1 });
   });
 
+  test('a secret exception covers one value of one rule in one file', () => {
+    const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+    const finding = (path: string, rule: string, value: string) => ({
+      gate: 'EG2' as const,
+      path,
+      line: 1,
+      rule,
+      valueSha256: hash(value),
+    });
+    const manifest = {
+      ...MANIFEST,
+      secretExceptions: [
+        { path: 'a.ts', rule: 'generic-api-key', values: [hash('s1.reviewed')], reason: 'key name', reviewer: 'r' },
+      ],
+    };
+    const covered = finding('a.ts', 'generic-api-key', 's1.reviewed');
+    const rest = [
+      finding('a.ts', 'generic-api-key', 's1.changed'),
+      finding('b.ts', 'generic-api-key', 's1.reviewed'),
+      finding('a.ts', 'jwt', 's1.reviewed'),
+      // No hash (a binary or ignore-file finding) is never excepted.
+      { gate: 'EG2' as const, path: 'a.ts', rule: 'generic-api-key' },
+    ];
+    expect(applyExceptions([covered, ...rest], manifest, temp('export-none-'))).toEqual({ open: rest, excepted: 1 });
+    // The older, unpinned exception list still cannot cover a secret.
+    const pathOnly = { ...MANIFEST, exceptions: [{ path: 'a.ts', pattern: 'generic-api-key', reason: 'r' }] };
+    expect(applyExceptions([covered], pathOnly, temp('export-none-')).excepted).toBe(0);
+  });
+
+  test('a secret exception needs an exact path, value hashes, reason and reviewer', () => {
+    const entry = { path: 'app/[id]/a.ts', rule: 'generic-api-key', values: ['0'.repeat(64)], reason: 'r', reviewer: 'r' };
+    const parse = (change: Record<string, unknown>) =>
+      parseExportManifest(JSON.stringify({ ...MANIFEST, secretExceptions: [{ ...entry, ...change }] }));
+    expect(parse({}).secretExceptions).toHaveLength(1);
+    for (const change of [
+      { path: 'app/**' },
+      { path: 'app/*.ts' },
+      { rule: '*' },
+      { values: [] },
+      { values: ['s1.reviewed'] },
+      { values: undefined },
+      { reason: '' },
+      { reviewer: undefined },
+      { line: 1 },
+    ])
+      expect(() => parse(change), JSON.stringify(change)).toThrow('secretException');
+  });
+
   test('a script named upgrade-managed must not be coupled to the app', () => {
     const staging = temp('export-stage-');
     const ws = temp('export-ws2-');
@@ -378,6 +426,24 @@ describe('manifest export (V16)', () => {
     const found = gitleaksScan(root)(dir);
     expect(found).toContainEqual(expect.objectContaining({ gate: 'EG2', path: 'a.ts', line: 2 }));
     expect(JSON.stringify(found)).not.toContain(token);
+  });
+
+  test.skipIf(!Bun.which('gitleaks'))('a pinned value passes; a different value at the same path fails', () => {
+    const dir = temp('export-pinned-');
+    const token = (tail: string) => `ghp_a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7${tail}`;
+    write(join(dir, 'a.ts'), `const token = '${token('R8')}';\n`);
+    const scan = gitleaksScan(root);
+    const [first] = scan(dir);
+    expect(first!.valueSha256).toBe(createHash('sha256').update(token('R8')).digest('hex'));
+    const manifest = {
+      ...MANIFEST,
+      secretExceptions: [
+        ...new Map(scan(dir).map((f) => [f.rule, f])).values(),
+      ].map((f) => ({ path: f.path, rule: f.rule, values: [f.valueSha256!], reason: 'fixture', reviewer: 'test' })),
+    };
+    expect(applyExceptions(scan(dir), manifest, dir).open).toEqual([]);
+    write(join(dir, 'a.ts'), `const token = '${token('S9')}';\n`);
+    expect(applyExceptions(scan(dir), manifest, dir).open.length).toBeGreaterThan(0);
   });
 });
 

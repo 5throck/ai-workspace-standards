@@ -1,4 +1,6 @@
-// @version 1.0.2
+// @version 1.1.0
+// v1.1.0 (2026-12-23, design §8.2): a gitleaks finding can be excepted only by exact path,
+// rule id and the hash of the matched value (manifest.secretExceptions).
 // v1.0.2 (2026-12-23, security review of PR #2720): an exception can be pinned to line
 // content hashes; the node_modules skip tests the resolved path, not the import text.
 // v1.0.1 (2026-12-23): the import closure reads files that start with a shebang line, and
@@ -79,6 +81,11 @@ export interface ExportManifest {
   templateOwned?: string[];
   /** Top-level keys removed from a JSON file. */
   stripJsonKeys?: Record<string, string[]>;
+  /**
+   * Reviewed secret-scan false positives. Each covers exact values of one rule in one
+   * file, pinned by sha256 of the matched value; the value is never written here.
+   */
+  secretExceptions?: Array<{ path: string; rule: string; values: string[]; reason: string; reviewer: string }>;
   /** Variant-specific identifier patterns, added to the built-in ones. */
   identifierPatterns?: Array<{ id: string; pattern: string; flags?: string }>;
   /** Reviewed exceptions for identifier and closure findings, without the matched text. */
@@ -102,6 +109,8 @@ export interface Finding {
   path: string;
   line?: number;
   rule: string;
+  /** EG2 only: sha256 of the matched value. */
+  valueSha256?: string;
 }
 
 export type SecretScan = (stagingDir: string) => Finding[];
@@ -127,6 +136,7 @@ const MANIFEST_KEYS = new Set([
   "stripJsonKeys",
   "identifierPatterns",
   "exceptions",
+  "secretExceptions",
   "references",
   "reviewedBinaries",
   "undecided",
@@ -157,6 +167,16 @@ export function parseExportManifest(raw: string): ExportManifest {
     if (lines !== undefined && !(Array.isArray(lines) && lines.length && lines.every((h) => /^[0-9a-f]{64}$/.test(h))))
       bad("exception lines must be sha256 hashes");
   }
+  const secrets = value.secretExceptions ?? [];
+  const pinned = (e: Record<string, unknown>) =>
+    Object.keys(e).every((k) => ["path", "rule", "values", "reason", "reviewer"].includes(k)) &&
+    [e.path, e.rule, e.reason, e.reviewer].every((s) => typeof s === "string" && s.trim()) &&
+    !/[*?{}]/.test(`${e.path}${e.rule}`.replace(/\[[^\]/]*\]/g, "")) &&
+    Array.isArray(e.values) &&
+    e.values.length > 0 &&
+    e.values.every((h) => typeof h === "string" && /^[0-9a-f]{64}$/.test(h));
+  if (!Array.isArray(secrets) || !secrets.every((e) => typeof e === "object" && e !== null && pinned(e)))
+    bad("every secretException needs an exact path, rule, value hashes, reason and reviewer, and no wildcard");
   const reviewed = (value.reviewedBinaries ?? []) as Array<{ reason?: unknown; files?: unknown }>;
   const hashes = (files: unknown) =>
     typeof files === "object" &&
@@ -521,7 +541,6 @@ export function gitleaksScan(workspaceRoot: string, bin = "gitleaks"): SecretSca
             "json",
             "--report-path",
             report,
-            "--redact",
             "--no-banner",
             "--ignore-gitleaks-allow",
             "--exit-code",
@@ -532,7 +551,22 @@ export function gitleaksScan(workspaceRoot: string, bin = "gitleaks"): SecretSca
         if (res.status === 0) return [];
         if (res.status !== 3 || !existsSync(report))
           throw new ExportError(`EG2: gitleaks did not complete (${res.error?.message ?? `exit ${res.status}`})`);
-        return JSON.parse(readFileSync(report, "utf8")) as Array<{ File: string; StartLine: number; RuleID: string }>;
+        // The report holds matched values: read it, delete it, keep only hashes.
+        const text = readFileSync(report, "utf8");
+        rmSync(report, { force: true });
+        let rows: Array<{ File: string; StartLine: number; RuleID: string; Secret?: string }>;
+        try {
+          rows = JSON.parse(text);
+        } catch {
+          // A parse error message can quote the report.
+          throw new ExportError("EG2: the gitleaks report is not valid JSON");
+        }
+        return rows.map(({ File, StartLine, RuleID, Secret }) => ({
+          File,
+          StartLine,
+          RuleID,
+          valueSha256: Secret ? createHash("sha256").update(Secret).digest("hex") : undefined,
+        }));
       };
       const neutral = join(work, "neutral");
       const names = neutralCopy(stagingDir, neutral);
@@ -547,11 +581,13 @@ export function gitleaksScan(workspaceRoot: string, bin = "gitleaks"): SecretSca
       const findings = new Map<string, Finding>();
       for (const r of rows) {
         const path = r.File.replace(/^\.\//, "");
-        findings.set(`${path}\0${r.StartLine}\0${r.RuleID}`, {
+        // The value is part of the key: a second value on the same line stays visible.
+        findings.set(`${path}\0${r.StartLine}\0${r.RuleID}\0${r.valueSha256}`, {
           gate: "EG2",
           path,
           line: r.StartLine,
           rule: r.RuleID,
+          valueSha256: r.valueSha256,
         });
       }
       return [...findings.values()];
@@ -939,8 +975,15 @@ export function applyExceptions(
       const hash = exceptionLineHash(dir, f.path, f.line);
       return hash !== null && e.lines.has(hash);
     });
-  // Secrets, private terms and denied paths have no exception.
-  const open = findings.filter((f) => (f.gate !== "EG3" && f.gate !== "EG6") || !excepted(f));
+  // Exact path, rule and value: nothing else about a secret finding can be excepted.
+  const pinnedSecret = (f: Finding) =>
+    f.gate === "EG2" &&
+    f.valueSha256 !== undefined &&
+    (manifest.secretExceptions ?? []).some(
+      (e) => e.path === f.path && e.rule === f.rule && e.values.includes(f.valueSha256 as string),
+    );
+  // Private terms and denied paths have no exception.
+  const open = findings.filter((f) => !pinnedSecret(f) && ((f.gate !== "EG3" && f.gate !== "EG6") || !excepted(f)));
   return { open, excepted: findings.length - open.length };
 }
 

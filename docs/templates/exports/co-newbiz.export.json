@@ -663,6 +663,142 @@
       ]
     }
   ],
+  "secretExceptions": [
+    {
+      "path": "app/web-next/components/stages/DdStage.tsx",
+      "rule": "generic-api-key",
+      "values": [
+        "d536660efc8811376f8e3f80ab8764502606f697a6470936a7ab338e2bc0e537"
+      ],
+      "reason": "Message catalog (i18n) key, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "app/web-next/lib/greenfield-dd-view.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "0ac02100356d722ce0a9b547fbc4e06a72c3567c4a42950c59a8c4a8d6dcd10e"
+      ],
+      "reason": "Code identifier of a message key, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "app/web-next/lib/pm-catalog.generated.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "556db5ec45afddb99d9a07f6855008708528f0e4c4aae0d3f0b98400bbcf4e28",
+        "c074f6e3209bb0dfdeb47fda075e9080b0dbf752f75194307ac1b699802884cc",
+        "aeb7194a445f80355492ab62f24bd2a457b3c8ae18be6fc8cee275695bc07d81",
+        "ffc46617dc9db243088ded0c6a7697b88a803b4dcd4ea3e3d66a5d02821f4c2e",
+        "ea07601c8ccea85870a3fe4d3160ca4d278887c18fcaeea4b312da72ef17ba02",
+        "97d89784e6edc0155af7033abb1eafd3fc67ac8f5b2fee0becb96d93825b1e25",
+        "37d9d6fca7481104dee86f7d3d02b6bfb4bc06863269e46d58dd1b6b334b55ba",
+        "e6c6b63d42a21aae24973e421a4e1da2db5417b34070a68d868cdc5ea19e4f43",
+        "24fb3e2e04d0d93c1d439ae9516b53140a50ff0786d7c5ad46b8c8ada5567fab"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "app/web-next/lib/prompts.generated.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "556db5ec45afddb99d9a07f6855008708528f0e4c4aae0d3f0b98400bbcf4e28",
+        "c074f6e3209bb0dfdeb47fda075e9080b0dbf752f75194307ac1b699802884cc",
+        "aeb7194a445f80355492ab62f24bd2a457b3c8ae18be6fc8cee275695bc07d81",
+        "97d89784e6edc0155af7033abb1eafd3fc67ac8f5b2fee0becb96d93825b1e25",
+        "37d9d6fca7481104dee86f7d3d02b6bfb4bc06863269e46d58dd1b6b334b55ba",
+        "e6c6b63d42a21aae24973e421a4e1da2db5417b34070a68d868cdc5ea19e4f43",
+        "ffc46617dc9db243088ded0c6a7697b88a803b4dcd4ea3e3d66a5d02821f4c2e",
+        "ea07601c8ccea85870a3fe4d3160ca4d278887c18fcaeea4b312da72ef17ba02",
+        "24fb3e2e04d0d93c1d439ae9516b53140a50ff0786d7c5ad46b8c8ada5567fab"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "app/web-next/prompts/prompts.json",
+      "rule": "generic-api-key",
+      "values": [
+        "556db5ec45afddb99d9a07f6855008708528f0e4c4aae0d3f0b98400bbcf4e28",
+        "c074f6e3209bb0dfdeb47fda075e9080b0dbf752f75194307ac1b699802884cc",
+        "aeb7194a445f80355492ab62f24bd2a457b3c8ae18be6fc8cee275695bc07d81",
+        "ffc46617dc9db243088ded0c6a7697b88a803b4dcd4ea3e3d66a5d02821f4c2e",
+        "ea07601c8ccea85870a3fe4d3160ca4d278887c18fcaeea4b312da72ef17ba02",
+        "97d89784e6edc0155af7033abb1eafd3fc67ac8f5b2fee0becb96d93825b1e25",
+        "37d9d6fca7481104dee86f7d3d02b6bfb4bc06863269e46d58dd1b6b334b55ba",
+        "e6c6b63d42a21aae24973e421a4e1da2db5417b34070a68d868cdc5ea19e4f43",
+        "24fb3e2e04d0d93c1d439ae9516b53140a50ff0786d7c5ad46b8c8ada5567fab"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "scripts/co-newbiz/generate-pm-catalog.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "37d9d6fca7481104dee86f7d3d02b6bfb4bc06863269e46d58dd1b6b334b55ba",
+        "e6c6b63d42a21aae24973e421a4e1da2db5417b34070a68d868cdc5ea19e4f43"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/dry-run-locale.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "28902cd1b18a899216b754b54dd744f957c46546ee113a842a3a68fb7f53979c"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/overseas-financial-api.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "97187278d531a2a637e7ed694eb06c5827ab919ebaa4225da2c2c076c6e54b88",
+        "5e129da47496ba2d2b01c89f35321ce35798b82a7c23f17f58c03ef7de8ee9fb"
+      ],
+      "reason": "Made-up idempotency key in a test fixture, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/pm-catalog.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "c074f6e3209bb0dfdeb47fda075e9080b0dbf752f75194307ac1b699802884cc"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/process-ssot-check.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "6259559ba893b812ed7f4084067dd13eeac8bb4ab8d41df23f9753710e31851d"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/s1-llm-call-attribution.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "b941f541404b1f61b0f2cb6406206d3c36517ca19ef1b88375bb60fe9e2a16fb"
+      ],
+      "reason": "Made-up API key that a test asserts is never logged",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/s1-market-scope.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "e1c089fedec22a2e4d79a8a283137afc50e9ae5feb2af1b67ab32c20b33c3175"
+      ],
+      "reason": "Words in a test title, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    }
+  ],
   "identifierPatterns": [
     {
       "id": "deployment-host",
