@@ -28,7 +28,7 @@
  *
  * v1.1.1: fixture git calls run with a stripped GIT_* env + private config
  * (stray-commit incident under the pre-push hook context).
- * @version 1.1.0
+ * @version 1.2.0
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 
@@ -39,6 +39,7 @@ import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 // test process before any test runs; the per-call GIT_ENV below is the second
 // layer.
 for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR', 'GIT_ALTERNATE_OBJECT_DIRECTORIES']) delete process.env[k];
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -80,6 +81,8 @@ import {
   classifyInstallArgv0,
   classifySeedDivergence,
   resolveSeedTarget,
+  readLockedIntegrity,
+  seedPinAnchors,
 } from '../../scripts/lib/external-deps.ts';
 
 // ── fixture helpers ────────────────────────────────────────────────────────────
@@ -1119,5 +1122,191 @@ describe('resolveSeedTarget (pin-divergence symmetry, Arm 2 max-rule)', () => {
     const res = resolveSeedTarget({ pin: 'v1.0.0' }, undefined, { ok: false, error: 'git ls-remote failed', tags: [] });
     expect(res.target).toBeUndefined();
     expect(res.source).toBe('upstream');
+  });
+});
+
+// ── Install integrity (every arm fails closed) ────────────────────────────────
+
+const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex');
+
+describe('install integrity', () => {
+  test("a seed pin move takes the seed's commit and checksum, never the old ones", () => {
+    const dep = entryFor('https://example.test/r');
+    const seed = { ...dep, pin: 'v7.0.0', commit: 'a'.repeat(40), checksum: 'b'.repeat(64) } as ExternalDepEntry;
+    expect(seedPinAnchors(dep as never, seed, 'v7.0.0')).toEqual({ commit: 'a'.repeat(40), checksum: 'b'.repeat(64) });
+    expect(seedPinAnchors(dep as never, seed, 'v7.1.0')).toEqual({});
+    expect(seedPinAnchors({ repo: 'https://example.test/other' }, seed, 'v7.0.0')).toEqual({});
+  });
+
+  beforeEach(() => { scratchRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'extdeps-test-')); });
+  afterEach(() => fs.rmSync(scratchRoot, { recursive: true, force: true }));
+
+  const project = (): string => {
+    const dir = path.join(scratchRoot, 'proj');
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+  };
+
+  function downloadEntry(payload: string, checksum?: string): ExternalDepEntry {
+    const source = path.join(scratchRoot, 'asset-v1.0.0');
+    fs.writeFileSync(source, payload);
+    return {
+      id: 'tool', repo: fileUrl(source), pin: 'v1.0.0', install_dir: 'external/tool', propagation: 'never',
+      install: 'curl --fail --silent --output {dir}/tool-{pin} {repo}',
+      ...(checksum ? { checksum } : {}),
+    } as ExternalDepEntry;
+  }
+
+  test('a download matching the recorded sha256 is put in place', () => {
+    const dir = project();
+    const outcome = installDependency(downloadEntry('payload', sha256('payload')), dir);
+    expect(outcome.status).toBe('installed');
+    expect(fs.readFileSync(path.join(dir, 'external/tool/tool-v1.0.0'), 'utf8')).toBe('payload');
+  });
+
+  test('a download that differs is discarded and reported', () => {
+    const dir = project();
+    const outcome = installDependency(downloadEntry('tampered', sha256('payload')), dir);
+    expect(outcome.status).toBe('failed');
+    expect(outcome.error).toContain('sha256 mismatch');
+    expect(fs.readdirSync(path.join(dir, 'external/tool'))).toEqual([]);
+  });
+
+  test('a failed download removes an unverified file left under the target name', () => {
+    const dir = project();
+    fs.mkdirSync(path.join(dir, 'external/tool'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'external/tool/tool-v1.0.0'), 'leftover');
+    expect(installDependency(downloadEntry('tampered', sha256('payload')), dir).status).toBe('failed');
+    expect(fs.readdirSync(path.join(dir, 'external/tool'))).toEqual([]);
+  });
+
+  test.skipIf(process.platform === 'win32')('a download tool that writes no file is a failure', () => {
+    const bin = path.join(scratchRoot, 'bin');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, 'curl'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    const savedPath = process.env.PATH;
+    process.env.PATH = `${bin}${path.delimiter}${savedPath}`;
+    try {
+      const outcome = installDependency(downloadEntry('payload', sha256('payload')), project());
+      expect(outcome.status).toBe('failed');
+      expect(outcome.error).toContain('no output file');
+    } finally {
+      process.env.PATH = savedPath;
+    }
+  });
+
+  test('a download without a recorded sha256 is refused before anything is fetched', () => {
+    const dir = project();
+    const outcome = installDependency(downloadEntry('payload'), dir);
+    expect(outcome.status).toBe('failed');
+    expect(outcome.error).toContain("no sha256 'checksum'");
+    expect(fs.existsSync(path.join(dir, 'external/tool'))).toBe(false);
+  });
+
+  test('a fresh clone whose tag is not the recorded commit is refused and removed', () => {
+    const repo = createFixtureRepo(path.join(scratchRoot, 'fixture-repo'), { secondTag: false });
+    const dir = project();
+    const outcome = installDependency({ ...entryFor(fileUrl(repo)), commit: '0'.repeat(40) } as ExternalDepEntry, dir);
+    expect(outcome.status).toBe('failed');
+    expect(outcome.error).toContain('recorded commit');
+    expect(fs.existsSync(path.join(dir, 'vendor/fixture-dep'))).toBe(false);
+  });
+
+  test('refresh refuses a moved tag; fetch never overwrites the recorded commit', () => {
+    const repo = createFixtureRepo(path.join(scratchRoot, 'fixture-repo'), { secondTag: false });
+    const dir = project();
+    const entry = entryFor(fileUrl(repo));
+    const first = installDependency(entry, dir);
+    fs.writeFileSync(path.join(repo, 'moved.txt'), 'moved\n');
+    git(['add', '-A'], repo);
+    git(['-c', 'user.email=fixture@test', '-c', 'user.name=Fixture', 'commit', '-q', '-m', 'moved'], repo);
+    git(['tag', '-f', 'v6.8.0'], repo);
+    const outcome = installDependency({ ...entry, commit: first.commit } as ExternalDepEntry, dir);
+    expect(outcome.status).toBe('failed');
+    expect(fs.existsSync(path.join(dir, 'vendor/fixture-dep/moved.txt'))).toBe(false);
+  });
+
+  test("a pin move is not held to the old pin's recorded commit", () => {
+    const repo = createFixtureRepo(path.join(scratchRoot, 'fixture-repo'));
+    const dir = project();
+    const entry = entryFor(fileUrl(repo));
+    const first = installDependency(entry, dir);
+    fs.writeFileSync(
+      path.join(dir, 'external-deps.json'),
+      JSON.stringify({ dependencies: [{ id: entry.id, pin: 'v6.8.0', commit: first.commit }] }),
+    );
+    const moved = installDependency({ ...entry, pin: 'v6.9.0', commit: first.commit } as ExternalDepEntry, dir);
+    expect(moved.status).toBe('refreshed');
+    expect(moved.commit).not.toBe(first.commit);
+  });
+
+  test('a package install without a recorded sha512 integrity is refused', () => {
+    const outcome = installDependency(
+      { id: 'pkg', repo: 'https://example.test/pkg', pin: 'v1.0.0', install_dir: 'external/pkg', propagation: 'never',
+        install: 'bun add --cwd {dir} pkg@{pin}' } as ExternalDepEntry,
+      project(),
+    );
+    expect(outcome.status).toBe('failed');
+    expect(outcome.error).toContain("no sha512 integrity 'checksum'");
+  });
+
+  test.skipIf(process.platform === 'win32')('package arm installs only after the staged integrity matches', () => {
+    // Stand-in npm: writes a lockfile under --prefix and logs each call.
+    const bin = path.join(scratchRoot, 'bin');
+    const log = path.join(scratchRoot, 'calls.log');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(
+      path.join(bin, 'npm'),
+      `#!/bin/sh\necho "$@" >> '${log}'\nprintf '%s' '{"packages":{"node_modules/pkg":{"version":"1.0.0","integrity":"sha512-GOOD"}}}' > "$3/package-lock.json"\n`,
+      { mode: 0o755 },
+    );
+    const entry = (checksum: string): ExternalDepEntry =>
+      ({ id: 'pkg', repo: 'https://example.test/pkg', pin: 'v1.0.0', install_dir: 'external/pkg', propagation: 'never',
+         install: 'npm install --prefix {dir} pkg@{pin}', checksum }) as ExternalDepEntry;
+    const dir = project();
+    const savedPath = process.env.PATH;
+    process.env.PATH = `${bin}${path.delimiter}${savedPath}`;
+    try {
+      const refused = installDependency(entry('sha512-OTHER'), dir);
+      expect(refused.status).toBe('failed');
+      const staged = fs.readFileSync(log, 'utf8').trim().split('\n');
+      expect(staged).toHaveLength(1);
+      expect(staged[0]).toContain('--ignore-scripts');
+      expect(fs.existsSync(path.join(dir, 'external/pkg'))).toBe(false);
+      expect(installDependency(entry('sha512-GOOD'), dir).status).toBe('installed');
+      for (const call of fs.readFileSync(log, 'utf8').trim().split('\n')) expect(call).toContain('--ignore-scripts');
+      // A later failed install drops node_modules it cannot verify.
+      fs.mkdirSync(path.join(dir, 'external/pkg/node_modules'), { recursive: true });
+      expect(installDependency(entry('sha512-OTHER'), dir).status).toBe('failed');
+      expect(fs.existsSync(path.join(dir, 'external/pkg/node_modules'))).toBe(false);
+    } finally {
+      process.env.PATH = savedPath;
+    }
+  });
+
+  test('locked integrity is read from bun.lock and package-lock.json', () => {
+    const dir = project();
+    fs.writeFileSync(path.join(dir, 'bun.lock'), '{ "packages": {\n  "pkg": ["pkg@1.0.0", "", {}, "sha512-AAAA=="],\n } }\n');
+    expect(readLockedIntegrity(dir, 'pkg', '1.0.0')).toBe('sha512-AAAA==');
+    expect(readLockedIntegrity(dir, 'pkg', '1.0.1')).toBeUndefined();
+    fs.rmSync(path.join(dir, 'bun.lock'));
+    fs.writeFileSync(
+      path.join(dir, 'package-lock.json'),
+      JSON.stringify({ packages: { 'node_modules/pkg': { version: '1.0.0', integrity: 'sha512-BBBB==' } } }),
+    );
+    expect(readLockedIntegrity(dir, 'pkg', '1.0.0')).toBe('sha512-BBBB==');
+  });
+
+  test('every non-git entry a template ships records a checksum of the right kind', () => {
+    const templates = path.join(import.meta.dir, '..', '..', 'templates');
+    for (const name of fs.readdirSync(templates)) {
+      const manifest = path.join(templates, name, 'external-deps.json');
+      if (!fs.existsSync(manifest)) continue;
+      for (const dep of JSON.parse(fs.readFileSync(manifest, 'utf8')).dependencies ?? []) {
+        const tool = String(dep.install ?? '').split(' ')[0];
+        if (tool === 'curl' || tool === 'wget') expect(dep.checksum).toMatch(/^[0-9a-f]{64}$/);
+        if (tool === 'bun' || tool === 'npm') expect(dep.checksum).toStartWith('sha512-');
+      }
+    }
   });
 });

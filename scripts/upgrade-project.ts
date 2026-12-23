@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.146.0
+// @version 1.148.0
+// v1.148.0 (2026-12-24): warns about MCP settings the merge keeps but the templates retired
+//           (lib/retired-mcp-settings.ts). Report-only.
+// v1.147.0 (2026-12-24): a seed pin move carries the seed's commit and checksum into the install
+//           and the project manifest; without them a download dependency could not be verified.
 // v1.146.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4.5):
 //          when a run changes the directory a variant's generated files are built
 //          from, print the variant's refresh commands (VARIANT_REFRESH data).
@@ -1728,6 +1732,7 @@ import {
   lstatSync,
   type Stats,
 } from "node:fs";
+import { findRetiredMcpSettings } from "./lib/retired-mcp-settings.ts";
 import { resolve, join, dirname, basename, isAbsolute, relative } from "node:path";
 import { DeliveryManifestConflictError, writeDeliveryManifestIfUnchanged } from "./helpers/clear-delivery-tombstone.ts";
 import { beginRollbackRecord, finalizeRollbackRecord, rollbackLastUpgrade } from "./helpers/upgrade-rollback.ts";
@@ -1914,6 +1919,7 @@ import {
   checkPinDrift,
   runCompatibilityTest,
   installDependency,
+  seedPinAnchors,
   ensureGitignoreCoverage,
   isUnderAnyInstallDir,
   extractInstallDirsLoose,
@@ -5964,13 +5970,19 @@ function runExternalDepsPass(ctx: ExternalDepsPassCtx): { changed: number; failu
   // Manifest rewrite after a successful pin-move fetch (shared by both arms —
   // mechanics identical; a rewrite failure leaves the clone refreshed at the
   // target while the manifest holds, i.e. manual fix required).
-  const rewriteManifestPin = (dep: GitExternalDepEntry, target: string, commit?: string): boolean => {
+  const rewriteManifestPin = (
+    dep: GitExternalDepEntry,
+    target: string,
+    commit?: string,
+    checksum?: string,
+  ): boolean => {
     try {
       const doc = JSON.parse(readFileSync(manifestPath, "utf8")) as { dependencies?: Array<Record<string, unknown>> };
       const row = doc.dependencies?.find((d) => d["id"] === dep.id);
       if (row) {
         row["pin"] = target;
         if (commit) row["commit"] = commit;
+        if (checksum) row["checksum"] = checksum;
         writeFileSync(manifestPath, `${JSON.stringify(doc, null, 2)}\n`, "utf8");
       }
       return true;
@@ -6118,7 +6130,8 @@ function runExternalDepsPass(ctx: ExternalDepsPassCtx): { changed: number; failu
           );
           failures++;
         } else {
-          const refreshed = installDependency({ ...dep, pin: target }, projectDir);
+          const anchors = seedPinAnchors(dep, seedDep, target);
+          const refreshed = installDependency({ ...dep, pin: target, ...anchors }, projectDir);
           if (refreshed.status === "failed") {
             console.log(`  ⚠️  ${dep.id}: seed-pin fetch to ${target} failed — ${refreshed.error}; pin ${dep.pin} HELD`);
             record(
@@ -6130,7 +6143,7 @@ function runExternalDepsPass(ctx: ExternalDepsPassCtx): { changed: number; failu
               "WARN",
             );
             failures++;
-          } else if (rewriteManifestPin(dep, target, refreshed.commit)) {
+          } else if (rewriteManifestPin(dep, target, refreshed.commit ?? anchors.commit, anchors.checksum)) {
             console.log(
               `  ✅ ${dep.id}: compatibility test passed — pin ${dep.pin} → ${target} (seed target; commit ${refreshed.commit?.slice(0, 12) ?? "?"})`,
             );
@@ -12621,6 +12634,7 @@ console.log(
   `  LOCAL-PATCH markers  : ${localPatchFindings.length}${localPatchFindings.length > 0 ? " (see report above)" : ""}`,
 );
 if (pruneRemoved) console.log(`  Files pruned         : ${prunedCount}`);
+for (const line of findRetiredMcpSettings(projectDir)) console.log(`  ⚠️  MCP SETTING (kept, fix by hand) ${line}`);
 console.log(`  Security checks      : ${securityPass ? "PASSED" : "FAILED (see above)"}`);
 {
   const info = decisions.filter((d) => d.severity === "INFO").length;

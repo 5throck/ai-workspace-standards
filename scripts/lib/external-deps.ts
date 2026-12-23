@@ -1,4 +1,11 @@
-// @version 1.8.0
+// @version 1.11.0
+// v1.11.0 (2026-12-24): the package install runs with --ignore-scripts; a failed install leaves no
+//          unverified file or node_modules; a download that writes no file is a failure.
+// v1.10.0 (2026-12-24): seedPinAnchors() — the seed commit and checksum a seed pin move may rely on.
+// v1.9.0 (2026-12-24): install integrity is enforced. curl/wget downloads are verified against the
+//          recorded sha256 and bun/npm installs against the recorded sha512 integrity, and refused
+//          when either is absent or differs; a git install refuses a tag that no longer resolves
+//          to the recorded commit instead of overwriting the record.
 // v1.8.0 (2026-12-13, design docs/designs/2026-12-13-co-security-artex-template-seed-design.md §5.4, AC-18): formatInstalledRef() — the report-ref half of the scaffold's post-install success line; an image install resolves a RepoDigest, not a commit, so the digest prints instead of "<unknown commit>" (new-project.ts §7.9 consumes it). No parse/verify/install behavior change.
 // v1.7.0 (2026-12-06, image type — spec docs/designs/2026-12-06-external-deps-image-type-design.md, DEC-20261206-02): ExternalDepEntry is a git-or-image union; image parse/validation, docker pull + digest writeback, image pin probe, verify V12, and the review-standalone AGPL/GPL carve-out for image entries.
 // v1.6.0 (2026-11-29, U-20261129-006 — upstream request from co-newbiz,
@@ -129,8 +136,20 @@
  * on PATH. No code-level workaround (documented in the consumers' WARN text).
  */
 
-import { mkdirSync, existsSync, readFileSync, readdirSync, writeFileSync, statSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import {
+  mkdirSync,
+  mkdtempSync,
+  existsSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+  statSync,
+} from "node:fs";
+import { createHash } from "node:crypto";
+import { tmpdir } from "node:os";
+import { isAbsolute, join, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 
 // ── Types (D1 schema; v2 per the standard design §5.2) ─────────────────────────
@@ -678,9 +697,9 @@ function validateCommandTemplate(cmd: string, field: string, origin: string): vo
 // T-20261108-002 (port of co-work #38 / LOCAL-PATCH U-20261107-002): bounded
 // non-git admission — deterministic package-manager/download tools only, so
 // no interpreter (`-c`-style code) injection surface opens. Multi-step
-// sequences (download → checksum-verify → extract) are NOT admitted this
-// round; the optional `checksum` field records the integrity anchor such
-// installs are verified against. Every git-based rule below is unchanged.
+// sequences (download → extract) are NOT admitted as templates; the executor
+// itself verifies the `checksum` field for every non-git install and fails
+// closed without it. Every git-based rule below is unchanged.
 const NON_GIT_INSTALL_ARGV0 = ["bun", "npm", "curl", "wget"] as const;
 
 /** Semver-looking pin for non-git entries: npm registry versions (`4.24.51`)
@@ -1396,11 +1415,199 @@ export interface InstallOutcome {
   error?: string;
 }
 
+// ── Install integrity ──────────────────────────────────────────────────────────
+
+const SHA256_RE = /^[0-9a-f]{64}$/;
+const DOWNLOAD_OUTPUT_FLAGS: Record<string, string[]> = {
+  curl: ["--output", "-o"],
+  wget: ["--output-document", "-O"],
+};
+
+/** The pin and commit the project manifest records for `id`, when readable. */
+function recordedManifestRow(
+  projectDir: string,
+  id: string,
+): { pin?: unknown; commit?: unknown; checksum?: unknown } | undefined {
+  try {
+    const doc = JSON.parse(readFileSync(join(projectDir, "external-deps.json"), "utf8")) as {
+      dependencies?: Array<{ id?: unknown; pin?: unknown; commit?: unknown; checksum?: unknown }>;
+    };
+    return doc.dependencies?.find((d) => d.id === id);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The commit a git install must resolve to. A pin-move caller overrides `pin`
+ * and leaves the old pin's `commit` on the entry; that stale value says nothing
+ * about the new tag. Any other recorded commit is binding.
+ */
+function expectedCommit(entry: GitExternalDepEntry, projectDir: string): string | undefined {
+  if (!entry.commit) return undefined;
+  const row = recordedManifestRow(projectDir, entry.id);
+  if (row && row.pin !== entry.pin && row.commit === entry.commit) return undefined;
+  return entry.commit;
+}
+
+function commitMismatch(entry: GitExternalDepEntry, expected: string, actual: string): InstallOutcome {
+  return {
+    status: "failed",
+    error: `refused: tag ${entry.pin} resolves to ${actual}, but the recorded commit is ${expected} — the tag may have been moved upstream; verify the source before changing the recorded commit`,
+  };
+}
+
+/** Integrity string recorded for `name@version` in a bun.lock or package-lock.json under `dir`. */
+export function readLockedIntegrity(dir: string, name: string, version: string): string | undefined {
+  const escaped = `${name}@${version}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const bunLock = join(dir, "bun.lock");
+  if (existsSync(bunLock)) {
+    const m = new RegExp(`\\["${escaped}",[^\\n]*"(sha512-[A-Za-z0-9+/]+={0,2})"\\]`).exec(
+      readFileSync(bunLock, "utf8"),
+    );
+    if (m) return m[1];
+  }
+  const npmLock = join(dir, "package-lock.json");
+  if (existsSync(npmLock)) {
+    const doc = JSON.parse(readFileSync(npmLock, "utf8")) as {
+      packages?: Record<string, { version?: string; integrity?: string }>;
+    };
+    const row = doc.packages?.[`node_modules/${name}`];
+    if (row?.version === version) return row.integrity;
+  }
+  return undefined;
+}
+
+function runTool(argv: string[], cwd: string): string | null {
+  const run = spawnSync(argv[0], argv.slice(1), { cwd, encoding: "utf8", timeout: 600_000 });
+  if (!run.error && run.status === 0) return null;
+  return run.stderr || (run.error ? String(run.error) : `exit ${run.status}`);
+}
+
+/**
+ * curl/wget arm: download beside the target, verify sha256, then rename into
+ * place. A file that fails verification is removed and never reaches the name
+ * anything would execute.
+ */
+function installDownload(entry: GitExternalDepEntry, argv: string[], projectDir: string): InstallOutcome {
+  const fail = (error: string): InstallOutcome => ({ status: "failed", error });
+  if (!entry.checksum || !SHA256_RE.test(entry.checksum)) {
+    return fail(
+      `refused: ${entry.id} downloads a file but records no sha256 'checksum' — add the publisher's sha256 for pin ${entry.pin} to external-deps.json`,
+    );
+  }
+  const flags = DOWNLOAD_OUTPUT_FLAGS[argv[0]] ?? [];
+  const at = argv.flatMap((a, i) => (flags.includes(a) ? [i + 1] : []));
+  const urls = argv.filter((a) => a.includes("://"));
+  const remoteName =
+    argv[0] === "curl" &&
+    argv.some((a) => a === "--remote-name" || a === "--remote-name-all" || /^-[A-Za-z]*O/.test(a));
+  if (at.length !== 1 || !argv[at[0]] || urls.length !== 1 || remoteName) {
+    return fail(
+      `refused: ${entry.id} install must name one URL and one output file (${flags.join(" or ")}) so the download can be verified`,
+    );
+  }
+  const dest = resolve(projectDir, entry.install_dir);
+  const out = resolve(projectDir, argv[at[0]]);
+  if (!out.startsWith(dest + sep))
+    return fail(`refused: ${entry.id} download output must be inside ${entry.install_dir}`);
+  const temp = `${out}.unverified`;
+  mkdirSync(dest, { recursive: true });
+  const sha256 = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+  // A file left by an earlier unverified install goes; the recorded release stays usable.
+  if (existsSync(out)) {
+    const present = sha256(out);
+    if (present !== entry.checksum && present !== recordedManifestRow(projectDir, entry.id)?.checksum)
+      rmSync(out, { force: true });
+  }
+  const args = [...argv];
+  args[at[0]] = temp;
+  try {
+    const error = runTool(args, projectDir);
+    if (error) return fail(`install failed: ${error}`);
+    if (!existsSync(temp)) return fail(`install failed: ${entry.id} ${entry.pin} wrote no output file`);
+    const actual = sha256(temp);
+    if (actual !== entry.checksum) {
+      return fail(
+        `refused: sha256 mismatch for ${entry.id} ${entry.pin} — recorded ${entry.checksum}, downloaded ${actual}; the download was discarded (a pin change needs the new pin's checksum)`,
+      );
+    }
+    renameSync(temp, out);
+    return { status: "installed" };
+  } finally {
+    rmSync(temp, { force: true });
+  }
+}
+
+/**
+ * bun/npm arm: resolve the package once into a throwaway directory and compare
+ * the locked integrity; only then install into install_dir and re-check.
+ * Lifecycle scripts stay off in both runs.
+ * The checksum covers the named package, not its transitive dependencies.
+ */
+function installPackage(entry: GitExternalDepEntry, argv: string[], projectDir: string): InstallOutcome {
+  const fail = (error: string): InstallOutcome => ({ status: "failed", error });
+  if (!entry.checksum?.startsWith("sha512-")) {
+    return fail(
+      `refused: ${entry.id} installs a package but records no sha512 integrity 'checksum' — add the registry's dist.integrity for pin ${entry.pin} to external-deps.json`,
+    );
+  }
+  const spec = argv.find((a) => a.endsWith(`@${entry.pin}`) && a.length > entry.pin.length + 1);
+  if (!spec)
+    return fail(`refused: ${entry.id} install must name the package as <name>@{pin} so its integrity can be verified`);
+  const name = spec.slice(0, -(entry.pin.length + 1));
+  const version = entry.pin.replace(/^v/, "");
+  const dest = resolve(projectDir, entry.install_dir);
+  const verify = (dir: string): string | null => {
+    const locked = readLockedIntegrity(dir, name, version);
+    if (locked === entry.checksum) return null;
+    return `refused: integrity of ${name}@${version} is ${locked ?? "not recorded by the package manager"}, recorded checksum is ${entry.checksum}`;
+  };
+  // Without its own package.json the package manager would walk up to the project's.
+  const ensurePackageJson = (dir: string): void => {
+    mkdirSync(dir, { recursive: true });
+    if (!existsSync(join(dir, "package.json")))
+      writeFileSync(join(dir, "package.json"), '{ "private": true }\n', "utf8");
+  };
+  // After a failure, node_modules stays only if it is the verified new or recorded release.
+  const discardUnverified = (): void => {
+    const row = recordedManifestRow(projectDir, entry.id);
+    const recorded =
+      typeof row?.pin === "string" &&
+      typeof row.checksum === "string" &&
+      readLockedIntegrity(dest, name, row.pin.replace(/^v/, "")) === row.checksum;
+    if (!recorded && verify(dest) !== null) rmSync(join(dest, "node_modules"), { recursive: true, force: true });
+  };
+  const staging = mkdtempSync(join(tmpdir(), "extdep-verify-"));
+  try {
+    ensurePackageJson(staging);
+    const stagingArgv = argv.map((a) => (a === dest ? staging : a));
+    if (!stagingArgv.includes(staging)) return fail(`refused: ${entry.id} install must pass {dir} as its own argument`);
+    const staged = runTool([...stagingArgv, "--ignore-scripts"], projectDir);
+    const problem = staged ? `install failed: ${staged}` : verify(staging);
+    if (problem) {
+      discardUnverified();
+      return fail(problem);
+    }
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+  ensurePackageJson(dest);
+  const error = runTool([...argv, "--ignore-scripts"], projectDir);
+  const problem = error ? `install failed: ${error}` : verify(dest);
+  if (problem) {
+    discardUnverified();
+    return fail(problem);
+  }
+  return { status: "installed" };
+}
+
 /**
  * Run a dependency's `install` (D2). Idempotent: an existing clone (a retry
  * after a partial scaffold, or the upgrade refresh path) is UPDATED to the pin
  * via `git fetch --depth 1 --force origin refs/tags/<pin>` + forced checkout
- * instead of a re-clone. Returns the resolved HEAD sha.
+ * instead of a re-clone. Returns the resolved HEAD sha. Every arm fails closed
+ * when what arrived does not match what the manifest records.
  */
 export function installDependency(entry: ExternalDepEntry, projectDir: string): InstallOutcome {
   if (isImageDep(entry)) return installImageDependency(entry);
@@ -1410,23 +1617,11 @@ export function installDependency(entry: ExternalDepEntry, projectDir: string): 
   } catch (err) {
     return { status: "failed", error: (err as Error).message };
   }
-  // T-20261108-002 non-git executor arm (port of co-work #38): the same
-  // shell-free argv-array spawnSync as every other subprocess here; no shell
-  // is ever involved, so the v1 safety posture holds unchanged. The
-  // install_dir is created first; there is no .git refresh analogue — a
-  // re-run simply re-executes the pinned command (idempotent) and no commit
-  // is resolved.
-  if (argv[0] !== "git") {
-    mkdirSync(resolve(projectDir, entry.install_dir), { recursive: true });
-    const run = spawnSync(argv[0], argv.slice(1), { cwd: projectDir, encoding: "utf8", timeout: 600_000 });
-    if (run.error || run.status !== 0) {
-      return {
-        status: "failed",
-        error: `install failed: ${run.stderr || (run.error ? String(run.error) : `exit ${run.status}`)}`,
-      };
-    }
-    return { status: "installed" };
-  }
+  // Non-git arms: the same shell-free argv-array spawnSync as every other
+  // subprocess here; no commit is resolved.
+  if (argv[0] === "curl" || argv[0] === "wget") return installDownload(entry, argv, projectDir);
+  if (argv[0] !== "git") return installPackage(entry, argv, projectDir);
+  const expected = expectedCommit(entry, projectDir);
   const dest = resolve(projectDir, entry.install_dir);
   const gitDir = join(dest, ".git");
   const preExisting = existsSync(gitDir);
@@ -1435,6 +1630,11 @@ export function installDependency(entry: ExternalDepEntry, projectDir: string): 
       cwd: dest,
     });
     if (!fetch.ok) return { status: "failed", error: `git fetch (refresh to ${entry.pin}) failed: ${fetch.stderr}` };
+    if (expected) {
+      const tag = git(["rev-parse", `refs/tags/${entry.pin}^{commit}`], { cwd: dest });
+      if (!tag.ok) return { status: "failed", error: `cannot resolve tag ${entry.pin}: ${tag.stderr}` };
+      if (tag.stdout !== expected) return commitMismatch(entry, expected, tag.stdout);
+    }
     const checkout = git(["checkout", "--force", entry.pin], { cwd: dest });
     if (!checkout.ok) return { status: "failed", error: `git checkout ${entry.pin} failed: ${checkout.stderr}` };
   } else {
@@ -1443,7 +1643,26 @@ export function installDependency(entry: ExternalDepEntry, projectDir: string): 
   }
   const head = git(["rev-parse", "HEAD"], { cwd: dest });
   if (!head.ok) return { status: "failed", error: `clone done but 'git rev-parse HEAD' failed: ${head.stderr}` };
+  if (expected && head.stdout !== expected) {
+    // Only a clone made by this call is removed.
+    if (!preExisting) rmSync(dest, { recursive: true, force: true });
+    return commitMismatch(entry, expected, head.stdout);
+  }
   return { status: preExisting ? "refreshed" : "installed", commit: head.stdout };
+}
+
+/**
+ * The commit and checksum a move to `target` may rely on: the template seed's, and only when it
+ * pins that very release of the same repository. Spread over the entry, so the old pin's checksum
+ * never stands in for the new one.
+ */
+export function seedPinAnchors(
+  dep: Pick<GitExternalDepEntry, "repo">,
+  seedDep: ExternalDepEntry | undefined,
+  target: string,
+): { commit?: string; checksum?: string } {
+  if (!seedDep || !isGitDep(seedDep) || seedDep.pin !== target || seedDep.repo !== dep.repo) return {};
+  return { commit: seedDep.commit, checksum: seedDep.checksum };
 }
 
 // ── Update-pass core (D3) ──────────────────────────────────────────────────────
