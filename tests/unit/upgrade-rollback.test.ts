@@ -96,6 +96,22 @@ describe('rollback record refusals', () => {
     expect(status(dir).trim()).toBe('?? mine.txt');
   });
 
+  test('restores the exact line endings under core.autocrlf=true', () => {
+    const dir = makeRepo();
+    git(dir, 'config', 'core.autocrlf', 'true');
+    writeFileSync(join(dir, 'windows.txt'), 'one\r\ntwo\r\n');
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'crlf file');
+    beginRollbackRecord(dir);
+    writeFileSync(join(dir, 'kept.txt'), 'delivered\n');
+    writeFileSync(join(dir, 'windows.txt'), 'delivered\n');
+    finalizeRollbackRecord(dir);
+    expect(rollbackLastUpgrade(dir).ok).toBe(true);
+    expect(readFileSync(join(dir, 'kept.txt'), 'utf8')).toBe('original\n');
+    expect(readFileSync(join(dir, 'windows.txt'), 'utf8')).toBe('one\r\ntwo\r\n');
+    expect(status(dir)).toBe('');
+  });
+
   test('refuses when a delivered file was edited afterwards', () => {
     const dir = delivered();
     writeFileSync(join(dir, 'kept.txt'), 'hand edit\n');

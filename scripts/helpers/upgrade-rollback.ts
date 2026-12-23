@@ -4,6 +4,9 @@
 //          clean tree, so "what this run delivered" is exactly what differs from
 //          the pre-upgrade HEAD when the run ends. The record lives in the git
 //          dir (never part of the work tree). Gitignored files are not covered.
+//          Restore is byte-exact across line-ending conversion: the record keeps
+//          the pre-upgrade hash of every tracked file, because a checkout under
+//          core.autocrlf=true would rewrite an LF file as CRLF.
 
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -24,6 +27,8 @@ export interface RollbackRecord {
   head: string;
   /** false while the run is in flight (or was killed before it could finish the record). */
   finalized: boolean;
+  /** On-disk hash of every tracked file before delivery. */
+  before: Record<string, string | null>;
   delivered: { path: string; hash: string | null }[];
 }
 
@@ -75,14 +80,36 @@ function write(projectDir: string, record: RollbackRecord): void {
 
 /** Called right before delivery, on a clean tree. */
 export function beginRollbackRecord(projectDir: string): void {
-  write(projectDir, { head: headOf(projectDir), finalized: false, delivered: [] });
+  const tracked = git(projectDir, ["ls-files", "-z"]).stdout.split("\0").filter(Boolean);
+  const before = Object.fromEntries(tracked.map((path) => [path, fingerprint(join(projectDir, path))]));
+  write(projectDir, { head: headOf(projectDir), finalized: false, before, delivered: [] });
 }
 
 /** Called when the run ends (any exit code): records what the run changed. */
 export function finalizeRollbackRecord(projectDir: string): void {
+  const record = JSON.parse(readFileSync(rollbackRecordPath(projectDir), "utf8")) as RollbackRecord;
   const head = headOf(projectDir);
   const delivered = changedPaths(projectDir).map((path) => ({ path, hash: fingerprint(join(projectDir, path)) }));
-  write(projectDir, { head, finalized: true, delivered });
+  write(projectDir, { ...record, head, finalized: true, delivered });
+}
+
+/**
+ * git restore applies checkout conversion, which need not reproduce the bytes
+ * that were on disk. Rewrite from the blob, as stored or with CRLF, whichever
+ * matches the pre-upgrade hash; then re-stat the index entry so status is clean.
+ */
+function restoreBytes(projectDir: string, head: string, path: string, hash: string | null | undefined): void {
+  const target = join(projectDir, path);
+  if (!hash || fingerprint(target) === hash || lstatSync(target).isSymbolicLink()) return;
+  const blob = spawnSync("git", ["-C", projectDir, "cat-file", "blob", `${head}:${path}`], {
+    env: gitCleanEnv(),
+    maxBuffer: 256 * 1024 * 1024,
+  }).stdout;
+  const crlf = Buffer.from(blob.toString("latin1").replace(/\r?\n/g, "\r\n"), "latin1");
+  const exact = [blob, crlf].find((bytes) => createHash("sha256").update(bytes).digest("hex") === hash);
+  if (!exact) return;
+  writeFileSync(target, exact);
+  git(projectDir, ["update-index", "--add", "--", path]);
 }
 
 function refuse(message: string): RollbackResult {
@@ -117,6 +144,7 @@ export function rollbackLastUpgrade(projectDir: string): RollbackResult {
     if (git(projectDir, ["cat-file", "-e", `${record.head}:${path}`]).status === 0) {
       const res = git(projectDir, ["restore", `--source=${record.head}`, "--staged", "--worktree", "--", path]);
       if (res.status !== 0) return { ok: false, restored, message: `Failed to restore ${path}: ${res.stderr}` };
+      restoreBytes(projectDir, record.head, path, record.before[path]);
     } else {
       git(projectDir, ["rm", "--cached", "--quiet", "--ignore-unmatch", "--", path]);
       if (hash !== null) unlinkSync(join(projectDir, path));

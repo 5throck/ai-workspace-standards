@@ -15,7 +15,8 @@ defects that lose data, report success falsely, or make the pipeline unable to s
 1. **Rollback.** Apply mode refuses a dirty tree. The run records the pre-upgrade HEAD
    and the paths it delivered in `<git-dir>/upgrade-rollback.json` (never part of the
    work tree). `--rollback` restores exactly those paths, and refuses when HEAD moved or a
-   delivered path was edited afterwards. Gitignored files are outside the record.
+   delivered path was edited afterwards. Gitignored files are outside the record. The record also keeps the on-disk hash of every
+   tracked file, so restore reproduces the original line endings under `core.autocrlf`.
 2. **Template snapshot.** The l3-to-variant pipeline keeps the previous template until
    the final gate passes; a failure restores it and removes a half-made new target.
 3. **Source hygiene.** Conversion copies git-tracked files only, minus a deny list
