@@ -82,6 +82,7 @@ import {
   classifySeedDivergence,
   resolveSeedTarget,
   readLockedIntegrity,
+  seedPinAnchors,
 } from '../../scripts/lib/external-deps.ts';
 
 // ── fixture helpers ────────────────────────────────────────────────────────────
@@ -1129,6 +1130,14 @@ describe('resolveSeedTarget (pin-divergence symmetry, Arm 2 max-rule)', () => {
 const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex');
 
 describe('install integrity', () => {
+  test("a seed pin move takes the seed's commit and checksum, never the old ones", () => {
+    const dep = entryFor('https://example.test/r');
+    const seed = { ...dep, pin: 'v7.0.0', commit: 'a'.repeat(40), checksum: 'b'.repeat(64) } as ExternalDepEntry;
+    expect(seedPinAnchors(dep as never, seed, 'v7.0.0')).toEqual({ commit: 'a'.repeat(40), checksum: 'b'.repeat(64) });
+    expect(seedPinAnchors(dep as never, seed, 'v7.1.0')).toEqual({});
+    expect(seedPinAnchors({ repo: 'https://example.test/other' }, seed, 'v7.0.0')).toEqual({});
+  });
+
   beforeEach(() => { scratchRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'extdeps-test-')); });
   afterEach(() => fs.rmSync(scratchRoot, { recursive: true, force: true }));
 
