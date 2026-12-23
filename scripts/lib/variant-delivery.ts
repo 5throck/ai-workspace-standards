@@ -1,4 +1,5 @@
-// @version 1.1.0
+// @version 1.1.1
+// v1.1.1 (2026-12-23): formatter layout only.
 // v1.1.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4.2, §4.5):
 // first delivery entries (co-newbiz) and the per-variant refresh command an upgrade prints.
 // v1.0.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4):
@@ -67,9 +68,6 @@ export interface VariantRefresh {
 export const VARIANT_REFRESH: Readonly<Record<string, VariantRefresh>> = {
   "co-newbiz": {
     trigger: "agents/",
-    commands: [
-      "bun scripts/co-newbiz/generate-agent-registry.ts",
-      "bun scripts/co-newbiz/generate-pm-catalog.ts",
-    ],
+    commands: ["bun scripts/co-newbiz/generate-agent-registry.ts", "bun scripts/co-newbiz/generate-pm-catalog.ts"],
   },
 };
