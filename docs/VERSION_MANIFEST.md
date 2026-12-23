@@ -179,7 +179,7 @@
 | normalize-registry-provenance.ts | 1.2.2 | scripts/normalize-registry-provenance.ts | fs, path |
 | orca-dispatch.ts | 2.1.1 | scripts/orca-dispatch.ts | fs, os, path |
 | procedure-coverage.ts | 1.0.0 | scripts/procedure-coverage.ts | fs, js-yaml, path, url |
-| project-to-variant.ts | 1.7.0 | scripts/project-to-variant.ts | child_process, fs, path |
+| project-to-variant.ts | 1.8.0 | scripts/project-to-variant.ts | child_process, fs, path |
 | promote-context-section.ts | 1.2.0 | scripts/promote-context-section.ts | fs, path, url |
 | propagate-to-templates.ts | 2.24.0 | scripts/propagate-to-templates.ts | child_process, crypto, fs, path |
 | prune-merged-branches.ts | 1.0.0 | scripts/prune-merged-branches.ts | child_process, fs, path |

@@ -553,7 +553,6 @@
       "pattern": "lan-address",
       "reason": "Synthetic private addresses as rate-limit client identifiers",
       "lines": [
-        "63def20e26a3662da165a6058bdf8ba99ab060a5af74428d895b3f2ddc36f515",
         "f5d46fb040e0215eaedd13e7f6702bc90591613a985fb938f465a66a12eda7f3"
       ]
     },
@@ -753,16 +752,6 @@
       "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
     },
     {
-      "path": "tests/unit/overseas-financial-api.test.ts",
-      "rule": "generic-api-key",
-      "values": [
-        "97187278d531a2a637e7ed694eb06c5827ab919ebaa4225da2c2c076c6e54b88",
-        "5e129da47496ba2d2b01c89f35321ce35798b82a7c23f17f58c03ef7de8ee9fb"
-      ],
-      "reason": "Made-up idempotency key in a test fixture, not a credential",
-      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
-    },
-    {
       "path": "tests/unit/pm-catalog.test.ts",
       "rule": "generic-api-key",
       "values": [
@@ -778,15 +767,6 @@
         "6259559ba893b812ed7f4084067dd13eeac8bb4ab8d41df23f9753710e31851d"
       ],
       "reason": "Prompt or stage key name, not a credential",
-      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
-    },
-    {
-      "path": "tests/unit/s1-llm-call-attribution.test.ts",
-      "rule": "generic-api-key",
-      "values": [
-        "b941f541404b1f61b0f2cb6406206d3c36517ca19ef1b88375bb60fe9e2a16fb"
-      ],
-      "reason": "Made-up API key that a test asserts is never logged",
       "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
     },
     {
