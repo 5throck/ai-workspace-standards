@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+- **[2026-12-24]**: chore(templates): pin all 273 reviewed binaries in the co-newbiz export manifest (267 wiki screenshots, font files, one test fixture). The review was an AI visual check, not the EG5 human sign-off. The root `.gitleaks.toml` allows exactly three content hashes in that manifest, which `generic-api-key` reported as false positives.
 - **[2026-12-24]**: chore(templates): prepare the co-newbiz export gates. `hub_topology` registers the four co-newbiz adaptations of consulting skills as variant-identity assets ahead of the template, and the export manifest drops one address exception that the source test values no longer need.
 - **[2026-12-24]**: fix(templates): review follow-ups. The co-work office adapter checks the binary checksum on every run and the install writes the file name the adapter expects; the co-deck static server also refuses a symlink that resolves to a dotfile.
 - **[2026-12-24]**: fix(templates): **template settings and tools now enforce what they declare.** Every variant Gemini config keeps the approval-mode lock; co-abap pre-approves only local MCP servers and makes the remote docs servers opt-in; co-deck local servers bind to loopback and keep the browser sandbox on; co-price and co-safety drop MCP entries that point at nothing shipped; `external-config/` is ignored. **Behavior change:** `download-font.ts` refuses an archive with no pinned checksum unless `--allow-unverified` is passed.
