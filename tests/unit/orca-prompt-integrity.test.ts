@@ -91,7 +91,8 @@ describe("Orca live prompt verification", () => {
     const entry = manifest.entries.find((e) => e.id === id);
     expect(entry?.snapshot).toBe("docs/governance/automation-prompts/orca-runner-v15.snapshot.txt");
     const snapshot = readFileSync(join(repoRoot, entry!.snapshot!), "utf8");
-    expect(sha256Text(snapshot)).toBe(entry!.sha256);
+    // Normalize CRLF: Windows checkouts materialize the LF-committed snapshot with CRLF.
+    expect(sha256Text(snapshot.replace(/\r\n/g, "\n"))).toBe(entry!.sha256);
     expect(snapshot).toContain("bun scripts/auto-release-template.ts --release");
     expect(snapshot).toContain("bun scripts/tag-template.ts --fail-on-push-error");
     const order = [
