@@ -1,0 +1,824 @@
+{
+  "$comment": "Export manifest of templates/co-newbiz (design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §3). Delivery classes live in scripts/lib/variant-delivery.ts, never here.",
+  "schema_version": 1,
+  "variant": "co-newbiz",
+  "include": [
+    "app/**",
+    "packages/**",
+    "mcp/**",
+    "i18n/**",
+    "db/{client,migrate}.ts",
+    "db/lib/**",
+    "db/repositories/**",
+    "db/migrations/**",
+    "db/data/base-rates/**",
+    "docker/**",
+    "docker-compose.yml",
+    ".dockerignore",
+    "python/**",
+    "config/**",
+    "agents/**",
+    "skills/**",
+    "procedures/**",
+    "process/**",
+    "checklists/**",
+    "policies/**",
+    "glossary/**",
+    "region-profiles/**",
+    "industry-profiles/**",
+    "legal-signoff/**",
+    "templates/**",
+    "schemas/**",
+    "decisions/_template/**",
+    "governance/_template/**",
+    "scripts/co-newbiz/**",
+    "scripts/eval/**",
+    "scripts/humanize/**",
+    "scripts/deploy-web.ts",
+    "scripts/coverage-baseline.ts",
+    "scripts/typecheck-baseline.ts",
+    "scripts/helpers/typecheck-baseline.json",
+    "scripts/lib/{env-drift,env-keys,env-value,prerelease-evidence-gate}.ts",
+    "ops/**",
+    "tests/**",
+    "package.json",
+    "bun.lock",
+    "tsconfig.json",
+    "tsconfig.core.json",
+    "biome.json",
+    "bunfig.toml",
+    "test-suites.json",
+    ".env.sample",
+    "external-deps.json",
+    "quality/**",
+    ".github/workflows/{docker,quality,visual-smoke,mcp-package}.yml",
+    "docs/wiki/**",
+    "docs/manuals/**",
+    "docs/guidelines/**",
+    "docs/design-system/**",
+    "docs/training/**",
+    "docs/governance/**",
+    "docs/security/**",
+    "docs/process-flow*.md",
+    "docs/runbooks/**",
+    "docs/dd/**",
+    "docs/architecture/**",
+    "docs/design/**",
+    "docs/methodology/**",
+    "docs/standards/**",
+    "docs/guides/**",
+    "docs/countries/KR.md",
+    "docs/co-newbiz.context.md",
+    "docs/phase-definitions_{ja,ko}.md",
+    "docs/decisions/{market-thresholds,technical-execution-thresholds,risk-thresholds,2026-08-24-class-c-decisions}.md",
+    "docs/lifecycle/agents/**",
+    "docs/lifecycle/skills/**"
+  ],
+  "exclude": [
+    {
+      "paths": [
+        "app/web-next/public/mockups/bms-v2.html",
+        "scripts/co-newbiz/{backfill-hyd-brk-report,seed-hydraulic-breaker-matrix,register-hydraulic-breaker-assumptions,fix-construction-machinery-link}.ts"
+      ],
+      "reason": "Design mockup and one-off data scripts of one project's cases"
+    },
+    {
+      "paths": [
+        "docs/security/2026-11-11-admin-account-review.md"
+      ],
+      "reason": "Account review record of one deployment"
+    },
+    {
+      "paths": [
+        "docker-compose.override.yml"
+      ],
+      "reason": "Names of the source deployment (design 7)"
+    },
+    {
+      "paths": [
+        "docs/adr/**",
+        "docs/designs/**",
+        "docs/specs/**",
+        "docs/decisions/*/**",
+        "docs/decisions/DEC-*.md",
+        "docs/decisions/{2026-08-24-evidence-source-backlog-disposition,2026-08-24-residual-decisions-pack,2026-11-13-proposal-ignore-suppression-design,substitution-threat-vocabulary}.md",
+        "docs/audits/**",
+        "docs/planning/**",
+        "docs/plans/**",
+        "docs/improvement-plans/**",
+        "CHANGELOG.md"
+      ],
+      "reason": "History of one project (design 3.3, O2); the four seed-referenced records are included above"
+    },
+    {
+      "paths": [
+        "docs/reports/**",
+        "docs/evidence/**",
+        "docs/media/**",
+        "docs/pilots/**",
+        "docs/research/**",
+        "workspace/**",
+        "training/captures/**",
+        "preview/**"
+      ],
+      "reason": "Work products of one project"
+    },
+    {
+      "paths": [
+        "docs/ai-governance/**",
+        "docs/project.md",
+        "docs/self-managed-surfaces.json"
+      ],
+      "reason": "Records and identity of one project"
+    },
+    {
+      "paths": [
+        "docs/countries/ACTIVE.md"
+      ],
+      "reason": "Country runtime state"
+    },
+    {
+      "paths": [
+        "docs/VERSION_MANIFEST.md",
+        "docs/skill-graph*",
+        "docs/graph/**",
+        "scripts-snapshot.json",
+        "template-version.txt",
+        "_ORIGIN.md",
+        "_COMMON_VERSION.md",
+        "**/.sync-{agent-mirrors,skills}-managed.json"
+      ],
+      "reason": "Generated in each project"
+    },
+    {
+      "paths": [
+        "db/data/dart-corpcode-cache.json",
+        "db/data/krx-stock-code-cache.json",
+        "db/archive/**",
+        "db/data/reports/**",
+        "db/backups/**"
+      ],
+      "reason": "Caches, archives and database output (design 6.3, D2)"
+    },
+    {
+      "paths": [
+        "memory/**",
+        ".trail/**",
+        ".omo/**",
+        ".openchrome/**",
+        ".pipeline-state/**",
+        "tickets/**"
+      ],
+      "reason": "Project state and tool state"
+    },
+    {
+      "paths": [
+        ".claude/*.{json,md}",
+        ".gemini/commands/**",
+        ".codex/*.{toml,json}",
+        ".claude/commands/**",
+        ".agents/skills.json",
+        ".gemini/skills.json",
+        ".mcp.json",
+        "opencode.json",
+        ".ignore"
+      ],
+      "reason": "Platform settings and server entries; the template owner writes reviewed versions"
+    },
+    {
+      "paths": [
+        ".github/workflows/{auto-merge,delete-merged-branches,docker-cleanup}.yml"
+      ],
+      "reason": "Policy of one repository (design 3.3)"
+    },
+    {
+      "paths": [
+        "agents/i18n-specialist.md",
+        "docs/lifecycle/agents/pm.md",
+        "docs/lifecycle/skills/accessibility-audit.md",
+        "docs/lifecycle/skills/agent-lifecycle-manager.md",
+        "docs/lifecycle/skills/api-documentation.md",
+        "docs/lifecycle/skills/ci-triage.md",
+        "docs/lifecycle/skills/decision-record.md",
+        "docs/lifecycle/skills/delegate-to-hub.md",
+        "docs/lifecycle/skills/documentation-writing.md",
+        "docs/lifecycle/skills/evidence-ledger.md",
+        "docs/lifecycle/skills/explain-me.md",
+        "docs/lifecycle/skills/finishing-a-development-branch.md",
+        "docs/lifecycle/skills/gateguard.md",
+        "docs/lifecycle/skills/handbook-sync-audit.md",
+        "docs/lifecycle/skills/handbook.md",
+        "docs/lifecycle/skills/k-dart.md",
+        "docs/lifecycle/skills/k-ecos.md",
+        "docs/lifecycle/skills/k-kosis.md",
+        "docs/lifecycle/skills/k-law.md",
+        "docs/lifecycle/skills/k-opendata.md",
+        "docs/lifecycle/skills/meeting-facilitation.md",
+        "docs/lifecycle/skills/platform-command-lifecycle-manager.md",
+        "docs/lifecycle/skills/platform-skill-lifecycle-manager.md",
+        "docs/lifecycle/skills/project-review.md",
+        "docs/lifecycle/skills/research-analysis.md",
+        "docs/lifecycle/skills/script-lifecycle-manager.md",
+        "docs/lifecycle/skills/security-scan.md",
+        "docs/lifecycle/skills/service-design.md",
+        "docs/lifecycle/skills/skill-lifecycle-manager.md",
+        "docs/lifecycle/skills/source-command-commit-push-pr.md",
+        "docs/lifecycle/skills/standup-synthesizer.md",
+        "docs/lifecycle/skills/sync.md",
+        "docs/lifecycle/skills/team-builder.md",
+        "docs/lifecycle/skills/token-usage-lint.md",
+        "docs/lifecycle/skills/translate.md",
+        "docs/lifecycle/skills/ui-ux-design-intelligence.md",
+        "docs/lifecycle/skills/update-bun-packages.md",
+        "docs/lifecycle/skills/zod-contract-gate.md",
+        "procedures/_template/schema.yaml",
+        "skills/SKILLS.md",
+        "skills/api-documentation/**",
+        "skills/documentation-writing/**",
+        "skills/gateguard/**",
+        "skills/k-law/**",
+        "skills/meeting-facilitation/**",
+        "skills/research-analysis/**",
+        "skills/team-builder/**",
+        "skills/translate/**"
+      ],
+      "reason": "Owned by templates/common; the source copy differs by version or date only"
+    },
+    {
+      "paths": [
+        ".editorconfig",
+        ".gitattributes",
+        ".githooks/commit-msg",
+        ".githooks/post-checkout",
+        ".githooks/pre-commit",
+        ".githooks/pre-push",
+        ".githooks/pre-rebase",
+        ".github/CODEOWNERS",
+        ".github/dependabot.yml",
+        ".github/gitleaks-full.toml",
+        ".github/pull_request_template.md",
+        ".github/workflows/auto-merge.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/delete-merged-branches.yml",
+        ".gitignore",
+        ".gitleaks.toml",
+        ".mcp.json",
+        ".tool-versions",
+        "CHANGELOG.md",
+        "CLAUDE.md",
+        "CODEX.md",
+        "GEMINI.md",
+        "SECURITY.md",
+        "docs/README.md",
+        "docs/README.template.md",
+        "docs/README_ko.md",
+        "docs/README_ko.template.md",
+        "docs/ai-governance/assessment.schema.json",
+        "docs/components.template.md",
+        "docs/context.md",
+        "docs/country-profiles.md",
+        "docs/design-foundation.md",
+        "docs/design-tokens.template.css",
+        "docs/phase-definitions.md",
+        "docs/procedure-schema-spec.md",
+        "docs/screen-patterns.template.md",
+        "docs/security.md",
+        "docs/skill-graph.json",
+        "docs/skill-graph.overrides.json",
+        "docs/specs/registry.json",
+        "docs/workspace-schema.json",
+        "opencode.json",
+        "scripts/README.md",
+        "scripts/README_ko.md",
+        "scripts/SCRIPTS.md",
+        "scripts/agent-create.ts",
+        "scripts/agent-delete.ts",
+        "scripts/agent-lifecycle-audit.ts",
+        "scripts/agent-list.ts",
+        "scripts/agent-verify.ts",
+        "scripts/analyze-git-history.ts",
+        "scripts/archive-memory.ts",
+        "scripts/audit.ts",
+        "scripts/battery.ts",
+        "scripts/bootstrap-stages.ts",
+        "scripts/changelog-normalize.ts",
+        "scripts/cleanup-completed-md.ts",
+        "scripts/clear-pm-approval.ts",
+        "scripts/compile-tokens.ts",
+        "scripts/delegate.ts",
+        "scripts/dependency-audit.ts",
+        "scripts/design-lint.ts",
+        "scripts/detect-backport.ts",
+        "scripts/dev-sync.ts",
+        "scripts/dispatch-parallel.ts",
+        "scripts/dispatch-serial.ts",
+        "scripts/dispatch.ts",
+        "scripts/evidence-backport-scan.ts",
+        "scripts/external-deps.ts",
+        "scripts/gen-pr-body.ts",
+        "scripts/generate-ide-rules.ts",
+        "scripts/generate-raci.ts",
+        "scripts/generate-skill-graph.ts",
+        "scripts/generate-skill-lifecycle-records.ts",
+        "scripts/generate-version-manifest.ts",
+        "scripts/graph-delta-log.ts",
+        "scripts/handbook/apply-handbook-theme.ts",
+        "scripts/handbook/build-search-index.ts",
+        "scripts/handbook/check-a11y.ts",
+        "scripts/handbook/check-authoring.ts",
+        "scripts/handbook/check-external-links.ts",
+        "scripts/handbook/check-generated-content.ts",
+        "scripts/handbook/check-i18n-parity.ts",
+        "scripts/handbook/check-labels.ts",
+        "scripts/handbook/check-links.ts",
+        "scripts/handbook/check-lint.ts",
+        "scripts/handbook/check-search.ts",
+        "scripts/handbook/check-spell.ts",
+        "scripts/handbook/check-structure.ts",
+        "scripts/handbook/check-symmetry.ts",
+        "scripts/handbook/check-tables.ts",
+        "scripts/handbook/deploy-handbook.ts",
+        "scripts/handbook/extract-copycode.ts",
+        "scripts/handbook/handbook-doctor.ts",
+        "scripts/handbook/handbook-sync-audit.ts",
+        "scripts/handbook/migrate-sidebar-drawer.ts",
+        "scripts/handbook/nav-utils.ts",
+        "scripts/handbook/scaffold-handbook.ts",
+        "scripts/handbook/update-footers.ts",
+        "scripts/handbook/validate-handbook.ts",
+        "scripts/handbook/validate-nav.ts",
+        "scripts/helpers/adoption-provenance.ts",
+        "scripts/helpers/agent-mechanical-date-bump.ts",
+        "scripts/helpers/audit-hook-sweep.ts",
+        "scripts/helpers/changelog-duplicates.ts",
+        "scripts/helpers/commit-message.ts",
+        "scripts/helpers/context-current-state.ts",
+        "scripts/helpers/context-sections.ts",
+        "scripts/helpers/delivery-riding.ts",
+        "scripts/helpers/design-lint-roots.ts",
+        "scripts/helpers/extends-validator.ts",
+        "scripts/helpers/gitleaks-merge.ts",
+        "scripts/helpers/golden-reference-loader.ts",
+        "scripts/helpers/hub-topology.ts",
+        "scripts/helpers/ignored-tooling.ts",
+        "scripts/helpers/l0-ref-policy.ts",
+        "scripts/helpers/layer-filter.ts",
+        "scripts/helpers/local-patch-coverage.ts",
+        "scripts/helpers/local-patch-scan.ts",
+        "scripts/helpers/markers.ts",
+        "scripts/helpers/memory-structure-fix.ts",
+        "scripts/helpers/memory-union-verify.ts",
+        "scripts/helpers/merge-frontmatter.ts",
+        "scripts/helpers/merge-state.ts",
+        "scripts/helpers/mirror-hygiene.ts",
+        "scripts/helpers/pm-md-parser.ts",
+        "scripts/helpers/pre-commit-script-gate.ts",
+        "scripts/helpers/registries/capability-registry.ts",
+        "scripts/helpers/registries/validation-policy.ts",
+        "scripts/helpers/registries/variant-type-registry.ts",
+        "scripts/helpers/registry-append.ts",
+        "scripts/helpers/resolve-pm-stub.ts",
+        "scripts/helpers/rollback-partial-project.ts",
+        "scripts/helpers/sanitize-strings.ts",
+        "scripts/helpers/scaffold-markers.ts",
+        "scripts/helpers/security-validator.ts",
+        "scripts/helpers/skills-registry.ts",
+        "scripts/helpers/spec-header-consistency.ts",
+        "scripts/helpers/substitute-placeholders.ts",
+        "scripts/helpers/template-utils.ts",
+        "scripts/helpers/theme-token-policy.ts",
+        "scripts/helpers/ticket-drift.ts",
+        "scripts/helpers/upgrade-versions.ts",
+        "scripts/helpers/variant-context.ts",
+        "scripts/helpers/version-bump.ts",
+        "scripts/hooks/agent-model-gate.ts",
+        "scripts/hooks/codex-user-prompt-gate.ts",
+        "scripts/hooks/delete-guard.ts",
+        "scripts/hooks/gateguard-fact-force.ts",
+        "scripts/hooks/orca-model-gate.ts",
+        "scripts/hooks/pm-dispatch-gate.ts",
+        "scripts/hooks/pm-role-bootstrap.ts",
+        "scripts/hooks/post-write-lifecycle-check.ts",
+        "scripts/hooks/pre-commit.ts",
+        "scripts/hooks/pre-push.ts",
+        "scripts/lib/ai-governance.ts",
+        "scripts/lib/audit-fail-hint.ts",
+        "scripts/lib/auth.ts",
+        "scripts/lib/ci-workflow-merge.ts",
+        "scripts/lib/constitution-scrub.ts",
+        "scripts/lib/context-md-schema.ts",
+        "scripts/lib/country-scoped-agents.ts",
+        "scripts/lib/dependency-guard.ts",
+        "scripts/lib/dev-sync-lock.ts",
+        "scripts/lib/encoding-utils.ts",
+        "scripts/lib/env-sample.ts",
+        "scripts/lib/error-handling.ts",
+        "scripts/lib/extends-resolution.ts",
+        "scripts/lib/external-deps.ts",
+        "scripts/lib/fleet.ts",
+        "scripts/lib/generator-manifest.ts",
+        "scripts/lib/git-aware-scan.ts",
+        "scripts/lib/git-env.ts",
+        "scripts/lib/git-status.ts",
+        "scripts/lib/hermetic-test-roots.ts",
+        "scripts/lib/hook-dedupe.ts",
+        "scripts/lib/language-guard.ts",
+        "scripts/lib/local-date.ts",
+        "scripts/lib/managed-block-merge.ts",
+        "scripts/lib/managed-block-parity.ts",
+        "scripts/lib/model-literal-patterns.ts",
+        "scripts/lib/orca-dispatch-lib.ts",
+        "scripts/lib/package-merge.ts",
+        "scripts/lib/pipeline-state.ts",
+        "scripts/lib/platform-context.ts",
+        "scripts/lib/platform-delivery.ts",
+        "scripts/lib/platform-mirror-freshness.ts",
+        "scripts/lib/platform-skeleton-merge.ts",
+        "scripts/lib/platforms.ts",
+        "scripts/lib/post-delivery-verify.ts",
+        "scripts/lib/propagation-map-schema.ts",
+        "scripts/lib/repo-integrity.ts",
+        "scripts/lib/self-managed-tools.ts",
+        "scripts/lib/skill-frontmatter-merge.ts",
+        "scripts/lib/skill-graph-compat.ts",
+        "scripts/lib/skills-used.ts",
+        "scripts/lib/snapshot-freshness.ts",
+        "scripts/lib/spec-landing.ts",
+        "scripts/lib/spec-record-gates.ts",
+        "scripts/lib/ssrf.ts",
+        "scripts/lib/template-vintage.ts",
+        "scripts/lib/trail-block-parity.ts",
+        "scripts/lib/upgrade-policy.ts",
+        "scripts/lib/variant-overlay-guard.ts",
+        "scripts/lib/workspace-hygiene.ts",
+        "scripts/lib/worktree-prep.ts",
+        "scripts/lifecycle-sync-audit.ts",
+        "scripts/lint-instructions.ts",
+        "scripts/md-to-ooxml.ts",
+        "scripts/merge-gate.ts",
+        "scripts/migrate-quality-gates.ts",
+        "scripts/normalize-registry-provenance.ts",
+        "scripts/orca-dispatch.ts",
+        "scripts/propagation-map.json",
+        "scripts/qa-gate.ts",
+        "scripts/readme-lifecycle-audit.ts",
+        "scripts/regenerate-agents-md.ts",
+        "scripts/render-commands.ts",
+        "scripts/render-pdf-deck.ts",
+        "scripts/resolve-variants.ts",
+        "scripts/retry-handler.ts",
+        "scripts/route-audit-scan.ts",
+        "scripts/setup-github-branch-protection.ts",
+        "scripts/skill-lifecycle-audit.ts",
+        "scripts/skill-session-review.ts",
+        "scripts/spec-register.ts",
+        "scripts/sync-agent-mirrors.ts",
+        "scripts/sync-md.ts",
+        "scripts/sync-skill-status.ts",
+        "scripts/sync-skills.ts",
+        "scripts/team-builder.ts",
+        "scripts/temp/.gitignore",
+        "scripts/test-runner.ts",
+        "scripts/tests/apply-handbook-theme.test.ts",
+        "scripts/tests/check-structure.test.ts",
+        "scripts/tests/deploy-readme-patch.test.ts",
+        "scripts/tests/handbook-mobile-drawer.test.ts",
+        "scripts/toolchain-check.ts",
+        "scripts/translate-readme.ts",
+        "scripts/typecheck.ts",
+        "scripts/validate-agents.ts",
+        "scripts/validate-decisions.ts",
+        "scripts/validate-doc-folder.ts",
+        "scripts/validate-docs-links.ts",
+        "scripts/validate-md-language.ts",
+        "scripts/validate-model-registry.ts",
+        "scripts/validate-pm-extends.ts",
+        "scripts/validate-procedures.ts",
+        "scripts/validate-process.ts",
+        "scripts/validate-raci.ts",
+        "scripts/validate-skills.ts",
+        "scripts/validate-surface-registry.ts",
+        "scripts/validate-templates.ts",
+        "scripts/validate-variant-readiness.ts",
+        "scripts/verify-agent-deliverables.ts",
+        "scripts/verify-memory.ts",
+        "scripts/verify-platform-lifecycle.ts",
+        "scripts/verify-readme-sync.ts",
+        "scripts/verify-scripts.ts",
+        "scripts/verify-skill-graph.ts",
+        "scripts/verify-skills.ts",
+        "toolchain.json"
+      ],
+      "reason": "Delivered by templates/common"
+    }
+  ],
+  "templateOwned": [
+    "README.md",
+    "README_ko.md",
+    "AGENTS.md",
+    "HERMES.md",
+    "PROMOTION_CHECKLIST.md",
+    "LICENSE",
+    "agents/pm.md",
+    "docs/user-guide.md",
+    "docs/user-guide_ko.md",
+    "docs/adr/README.md",
+    "scripts/co-newbiz/SCRIPTS.md",
+    ".claude/skills/**",
+    ".gemini/skills/**",
+    ".agents/skills/**",
+    ".codex/skills/**",
+    ".codex/prompts/**",
+    ".hermes/skills/**",
+    ".claude/agents/**",
+    ".gemini/settings.json"
+  ],
+  "stripJsonKeys": {
+    "package.json": [
+      "name",
+      "version"
+    ]
+  },
+  "exceptions": [
+    {
+      "path": ".env.sample",
+      "pattern": "tailnet-address",
+      "reason": "Commented example value from the start of the range; no real host",
+      "lines": [
+        "88ce196676acc3700654b47ecc5361cc6a4179b408e06713076190298683e82c"
+      ]
+    },
+    {
+      "path": "tests/unit/api.test.ts",
+      "pattern": "lan-address",
+      "reason": "Synthetic private addresses as rate-limit client identifiers",
+      "lines": [
+        "63def20e26a3662da165a6058bdf8ba99ab060a5af74428d895b3f2ddc36f515",
+        "f5d46fb040e0215eaedd13e7f6702bc90591613a985fb938f465a66a12eda7f3"
+      ]
+    },
+    {
+      "path": "tests/unit/dev-origins.test.ts",
+      "pattern": "lan-address",
+      "reason": "Synthetic private address as parser input",
+      "lines": [
+        "0f8bc18adafc1a63a756384965bdbb9f8292d2a0a3380ab800b52429ec2489fc",
+        "af19fdd6785a405d8c3fed2063d9b90603ce6b68088b0ffcc7afb0db3c1408eb"
+      ]
+    },
+    {
+      "path": "tests/unit/login-form-hardening.test.ts",
+      "pattern": "lan-address",
+      "reason": "Synthetic private address as a rate-limit client identifier",
+      "lines": [
+        "a5b1dc485c6b45303dd42cb4ead6616f17eefd0b97b5beeaaa06e03b47c73b8c"
+      ]
+    },
+    {
+      "path": "tests/unit/mcp-oauth.test.ts",
+      "pattern": "lan-address",
+      "reason": "Synthetic private addresses as rate-limit client identifiers",
+      "lines": [
+        "0b749ab6faec09e17bf0c8eded50f5e904f5cee206577910fda74e9499ea2f8a",
+        "6a1724e04708ccce9ff57c5bf63f67c65424d8d3c6154278b7a446502bd827c2"
+      ]
+    },
+    {
+      "path": "tests/unit/profile-user-evidence.test.ts",
+      "pattern": "lan-address",
+      "reason": "Synthetic private addresses as SSRF blocking fixtures",
+      "lines": [
+        "1f73c4b99223a9c8aefeb4740f5e14432fe1b6bf6efac5331c69c3d1b20c2bc6",
+        "6293dd380abc258840ebfc3e141d6c620a50b6d7eda7d2b121d16263040d502b",
+        "86837dc6351624cfc2d8be4be6ba2ce790d22909038581c2d51ec3c1c1e050e7",
+        "9bc6719cfb60876bfb75f2fa6f8c152f38857e2ec91af30ad39bab4cfc81f361",
+        "9fc3d8a191cf1f25d5dbe5fabce413545f1b3e0be63cf8da592c07269bd3a399",
+        "bfd06f991a5907b644a4eec5e04ece51d0ab1aea82fa0c7b3b2683729a272f0c"
+      ]
+    },
+    {
+      "path": "tests/unit/s1-source-domains-store.test.ts",
+      "pattern": "lan-address",
+      "reason": "Synthetic private address as a stored-source fixture",
+      "lines": [
+        "1612665541c8030f844ea9a40974cfc8ffc37a6609e72bf6a767d702e6e791c9"
+      ]
+    },
+    {
+      "path": "tests/unit/source-fetch.test.ts",
+      "pattern": "lan-address",
+      "reason": "Synthetic private address as an SSRF blocking fixture",
+      "lines": [
+        "59f0e5e1b9b9c457bc4577606bb7e1440c73bec16f21efc18bbe4c11561d9865",
+        "e16f85925cfa6955ce5ab8b85f348ef31862bf0d0d218ef6be960628b8ba2cda"
+      ]
+    },
+    {
+      "path": "tests/unit/entry-strategy.test.ts",
+      "pattern": "email",
+      "reason": "Made-up one-letter address as text input",
+      "lines": [
+        "43b8b57669254dc6a23f2ccb64c551781e88856de61260d23dac466e29602410"
+      ]
+    },
+    {
+      "path": "tests/unit/notify-transport.test.ts",
+      "pattern": "email",
+      "reason": "Made-up addresses that test address masking",
+      "lines": [
+        "552ce4f6df8249bef57535b330b1a12e30ff03a2852028678f51ff578e8a7d5a",
+        "a9f89c15ca0560b0a705ada39862466b10a8905e5ff6a5b26cbb9667a3a2be14"
+      ]
+    },
+    {
+      "path": "tests/unit/scheduler-p2-install.test.ts",
+      "pattern": "email",
+      "reason": "A systemd template unit name, not an address",
+      "lines": [
+        "70176d82f4295fb38c0e0c4d0c833add57ff74fff4ee3e61d4a10918ce04c561"
+      ]
+    },
+    {
+      "path": "tests/unit/value-chain-link.test.ts",
+      "pattern": "unresolved-import",
+      "reason": "Dynamic import of an optional path with a fallback to the existing module",
+      "lines": [
+        "9143c4edd3dfbc1df456972b594e03343a04286c1dc19054da41a409c7cc947e"
+      ]
+    },
+    {
+      "path": "scripts/co-newbiz/generate-review-matrix.ts",
+      "pattern": "unresolved-import",
+      "reason": "Import statement inside the template string of generated code",
+      "lines": [
+        "5303949d0fc3ff349597f835b0aeb0a64bcd6ed374d694bb8373206cf14aa2f4"
+      ]
+    },
+    {
+      "path": "scripts/co-newbiz/generate-spec-activities.ts",
+      "pattern": "unresolved-import",
+      "reason": "Import statement inside the template string of generated code",
+      "lines": [
+        "b1d04cf4eae4c3752ebd332c26128f23c5f11ad83c3a7dc60880283608bde7d0"
+      ]
+    }
+  ],
+  "secretExceptions": [
+    {
+      "path": "app/web-next/components/stages/DdStage.tsx",
+      "rule": "generic-api-key",
+      "values": [
+        "d536660efc8811376f8e3f80ab8764502606f697a6470936a7ab338e2bc0e537"
+      ],
+      "reason": "Message catalog (i18n) key, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "app/web-next/lib/greenfield-dd-view.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "0ac02100356d722ce0a9b547fbc4e06a72c3567c4a42950c59a8c4a8d6dcd10e"
+      ],
+      "reason": "Code identifier of a message key, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "app/web-next/lib/pm-catalog.generated.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "556db5ec45afddb99d9a07f6855008708528f0e4c4aae0d3f0b98400bbcf4e28",
+        "c074f6e3209bb0dfdeb47fda075e9080b0dbf752f75194307ac1b699802884cc",
+        "aeb7194a445f80355492ab62f24bd2a457b3c8ae18be6fc8cee275695bc07d81",
+        "ffc46617dc9db243088ded0c6a7697b88a803b4dcd4ea3e3d66a5d02821f4c2e",
+        "ea07601c8ccea85870a3fe4d3160ca4d278887c18fcaeea4b312da72ef17ba02",
+        "97d89784e6edc0155af7033abb1eafd3fc67ac8f5b2fee0becb96d93825b1e25",
+        "37d9d6fca7481104dee86f7d3d02b6bfb4bc06863269e46d58dd1b6b334b55ba",
+        "e6c6b63d42a21aae24973e421a4e1da2db5417b34070a68d868cdc5ea19e4f43",
+        "24fb3e2e04d0d93c1d439ae9516b53140a50ff0786d7c5ad46b8c8ada5567fab"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "app/web-next/lib/prompts.generated.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "556db5ec45afddb99d9a07f6855008708528f0e4c4aae0d3f0b98400bbcf4e28",
+        "c074f6e3209bb0dfdeb47fda075e9080b0dbf752f75194307ac1b699802884cc",
+        "aeb7194a445f80355492ab62f24bd2a457b3c8ae18be6fc8cee275695bc07d81",
+        "97d89784e6edc0155af7033abb1eafd3fc67ac8f5b2fee0becb96d93825b1e25",
+        "37d9d6fca7481104dee86f7d3d02b6bfb4bc06863269e46d58dd1b6b334b55ba",
+        "e6c6b63d42a21aae24973e421a4e1da2db5417b34070a68d868cdc5ea19e4f43",
+        "ffc46617dc9db243088ded0c6a7697b88a803b4dcd4ea3e3d66a5d02821f4c2e",
+        "ea07601c8ccea85870a3fe4d3160ca4d278887c18fcaeea4b312da72ef17ba02",
+        "24fb3e2e04d0d93c1d439ae9516b53140a50ff0786d7c5ad46b8c8ada5567fab"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "app/web-next/prompts/prompts.json",
+      "rule": "generic-api-key",
+      "values": [
+        "556db5ec45afddb99d9a07f6855008708528f0e4c4aae0d3f0b98400bbcf4e28",
+        "c074f6e3209bb0dfdeb47fda075e9080b0dbf752f75194307ac1b699802884cc",
+        "aeb7194a445f80355492ab62f24bd2a457b3c8ae18be6fc8cee275695bc07d81",
+        "ffc46617dc9db243088ded0c6a7697b88a803b4dcd4ea3e3d66a5d02821f4c2e",
+        "ea07601c8ccea85870a3fe4d3160ca4d278887c18fcaeea4b312da72ef17ba02",
+        "97d89784e6edc0155af7033abb1eafd3fc67ac8f5b2fee0becb96d93825b1e25",
+        "37d9d6fca7481104dee86f7d3d02b6bfb4bc06863269e46d58dd1b6b334b55ba",
+        "e6c6b63d42a21aae24973e421a4e1da2db5417b34070a68d868cdc5ea19e4f43",
+        "24fb3e2e04d0d93c1d439ae9516b53140a50ff0786d7c5ad46b8c8ada5567fab"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "scripts/co-newbiz/generate-pm-catalog.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "37d9d6fca7481104dee86f7d3d02b6bfb4bc06863269e46d58dd1b6b334b55ba",
+        "e6c6b63d42a21aae24973e421a4e1da2db5417b34070a68d868cdc5ea19e4f43"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/dry-run-locale.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "28902cd1b18a899216b754b54dd744f957c46546ee113a842a3a68fb7f53979c"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/overseas-financial-api.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "97187278d531a2a637e7ed694eb06c5827ab919ebaa4225da2c2c076c6e54b88",
+        "5e129da47496ba2d2b01c89f35321ce35798b82a7c23f17f58c03ef7de8ee9fb"
+      ],
+      "reason": "Made-up idempotency key in a test fixture, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/pm-catalog.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "c074f6e3209bb0dfdeb47fda075e9080b0dbf752f75194307ac1b699802884cc"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/process-ssot-check.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "6259559ba893b812ed7f4084067dd13eeac8bb4ab8d41df23f9753710e31851d"
+      ],
+      "reason": "Prompt or stage key name, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/s1-llm-call-attribution.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "b941f541404b1f61b0f2cb6406206d3c36517ca19ef1b88375bb60fe9e2a16fb"
+      ],
+      "reason": "Made-up API key that a test asserts is never logged",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    },
+    {
+      "path": "tests/unit/s1-market-scope.test.ts",
+      "rule": "generic-api-key",
+      "values": [
+        "e1c089fedec22a2e4d79a8a283137afc50e9ae5feb2af1b67ab32c20b33c3175"
+      ],
+      "reason": "Words in a test title, not a credential",
+      "reviewer": "automation-engineer (agent review 2026-12-24; not yet confirmed by a person)"
+    }
+  ],
+  "identifierPatterns": [
+    {
+      "id": "deployment-host",
+      "pattern": "newbiz\\.(?!(?:[a-z0-9-]+\\.)*example\\b)(?:[a-z0-9-]{1,63}\\.){1,3}(?:org|com|net|io|kr|dev|app)(?![a-z0-9-])",
+      "flags": "i"
+    },
+    {
+      "id": "deployment-label",
+      "pattern": "(?<![a-z0-9.-])(?:org|com|net|io|kr)\\.(?!example\\.)[a-z0-9-]{1,63}\\.(?:co-newbiz|newbiz|\\$\\{SLUG\\})(?![a-z0-9])",
+      "flags": "i"
+    }
+  ],
+  "references": [
+    {
+      "files": "app/web-next/lib/library.generated.ts",
+      "pattern": "\"file\": \"([^\"]+/[^\"]+)\""
+    },
+    {
+      "files": "db/migrations/*.sql",
+      "pattern": "'(docs/[A-Za-z0-9_./-]+\\.md)'"
+    }
+  ]
+}

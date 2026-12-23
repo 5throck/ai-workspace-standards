@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.145.0
+// @version 1.146.0
+// v1.146.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4.5):
+//          when a run changes the directory a variant's generated files are built
+//          from, print the variant's refresh commands (VARIANT_REFRESH data).
 // v1.145.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4/§9):
 //          every writing pass honours scaffold-only (verified and restored after
 //          the passes); a removed template_role without delivery baselines refuses
@@ -1895,7 +1898,7 @@ import {
   toPosixPath,
   type TombstoneEntry,
 } from "./lib/upgrade-policy.ts";
-import { VARIANT_DELIVERY, type VariantDeliveryTable } from "./lib/variant-delivery.ts";
+import { VARIANT_DELIVERY, VARIANT_REFRESH, type VariantDeliveryTable } from "./lib/variant-delivery.ts";
 import {
   blobIdOf,
   blobIdsFor,
@@ -6345,6 +6348,25 @@ const scaffoldOnlyBefore = new Map<string, Buffer>(
         .filter((rel) => !lstatSync(join(projectDir, rel)).isSymbolicLink())
         .map((rel) => [rel, readFileSync(join(projectDir, rel))]),
 );
+
+// ── Generated-file refresh (design §4.5) ──────────────────────────────────────
+const refresh = templateSource ? undefined : VARIANT_REFRESH[variant];
+/** Content hash of every file under the refresh trigger directory. */
+function refreshInputs(): string {
+  const hash = createHash("sha256");
+  const walk = (rel: string): void => {
+    const abs = join(projectDir, rel);
+    if (!existsSync(abs)) return;
+    if (!statSync(abs).isDirectory()) {
+      hash.update(`${rel}\0`).update(readFileSync(abs));
+      return;
+    }
+    for (const name of readdirSync(abs).sort()) walk(`${rel}/${name}`);
+  };
+  if (refresh) walk(refresh.trigger.replace(/\/+$/, ""));
+  return hash.digest("hex");
+}
+const refreshInputsBefore = refreshInputs();
 
 // ── LOCKED files ───────────────────────────────────────────────────────────────
 // (D6: pass output was already suppressed at the validation block when
@@ -12609,6 +12631,10 @@ console.log(`  Security checks      : ${securityPass ? "PASSED" : "FAILED (see a
   );
 }
 if (dryRun) console.log("\n  [DRY RUN] No files were modified.");
+if (refresh && refreshInputs() !== refreshInputsBefore) {
+  console.log(`\n  ── Refresh generated files (${refresh.trigger} changed) ──`);
+  for (const command of refresh.commands) console.log(`  ${command}`);
+}
 // T-20261024-001: emit the copy-safe /sync landing command so the operator's
 // next invocation cannot swap the argument order (the co-design PR #47
 // failure — "--body-file" reached the message slot and the delivered files
