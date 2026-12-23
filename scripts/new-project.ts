@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.51.0
+// @version 1.52.0
+// v1.52.0 (2026-12-23, design 2026-12-23-co-newbiz-variant-template-design): §2.6b keeps files a variant declares with a delivery class.
 // v1.51.0 (2026-12-23, design 2026-12-23-variant-upgrade-tool-defects-design): secrets, database files, logs and local settings are never copied from a template.
 // v1.50.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): the scaffold retains variant.json (cleanup lists no longer include it) and fails closed if the delivered project is missing it after final cleanup.
 // v1.49.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): §5.2b seeds docs/ai-governance/assessment.json from templates/common/docs/ai-governance/assessment.template.json (subject=project name, scope=project) and removes the raw template copy (TEMPLATE_ONLY).
@@ -325,6 +326,7 @@ import {
   NEW_PROJECT_WORKSPACE_ONLY_FILES,
   NEW_PROJECT_L1_ONLY_AGENTS,
   NEW_PROJECT_L1_ONLY_DIRS,
+  removeTemplateOnlyFiles,
   NEW_PROJECT_CLEANUP_FILES,
   NEW_PROJECT_LEGACY_L0_SKILLS,
   VERSION_MANIFEST_GENERATOR_RELPATH,
@@ -1534,10 +1536,13 @@ if (existsSync(pmMd)) {
 // ── 2.6b. Remove template-only docs/ subdirs (variant overlay may re-add; removed here after overlay)
 for (const d of L1_ONLY_DIRS) {
   // docs/specs stays (ADR-0074) — not in L1_ONLY_DIRS
-  const dp = join(projectDir, d);
-  if (existsSync(dp)) {
-    rmSync(dp, { recursive: true });
-    console.log(`  🗑️  Removed template-only dir: ${d}`);
+  if (existsSync(join(projectDir, d))) {
+    const kept = removeTemplateOnlyFiles(projectDir, d, variant);
+    console.log(
+      kept === 0
+        ? `  🗑️  Removed template-only dir: ${d}`
+        : `  🗑️  Removed template-only files under ${d} (${kept} variant-delivered file(s) kept)`,
+    );
   }
 }
 

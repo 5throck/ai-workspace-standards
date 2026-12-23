@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.98.0
+ * @version 1.99.0
+ * v1.99.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §9.2): a template variant.json carrying template_role fails.
  * v1.98.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md):
  *          RDG-01 warns (never fails) when a recorded readiness report's
  *          templateHash no longer matches the template content.
@@ -1660,6 +1661,17 @@ function checkVariantManifests(): Map<string, VariantManifest> {
           ccOk = false;
         }
         if (ccOk) pass(`templates/${dir}/variant.json country_config declaration OK (ADR-0091 R3)`);
+      }
+
+      // template_role is a project-side build-time field (design
+      // 2026-12-23-co-newbiz-variant-template §9.2) and never ships in a template.
+      if ("template_role" in raw) {
+        fail(
+          dir,
+          "variant-json",
+          `templates/${dir}/variant.json carries 'template_role' — a project-side field`,
+          `Remove template_role from the template's variant.json`,
+        );
       }
 
       // B-05 (U-20261028-014): variant.json `designLint` block shape check —

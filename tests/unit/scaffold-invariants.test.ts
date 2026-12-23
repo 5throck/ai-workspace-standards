@@ -4,7 +4,7 @@
 // co-consult incident (variant.json retention, common-agent context rows,
 // canonical QA iteration limit).
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   CANONICAL_QA_ITERATION_LIMIT,
@@ -43,8 +43,10 @@ describe("context common-agent rows", () => {
     expect(findMissingCommonAgentContextRows(table)).toEqual([]);
   });
 
-  test("all 16 variant context docs carry the required common platform rows", () => {
-    for (const variant of ["co-abap","co-architect","co-consult","co-deck","co-design","co-develop","co-export","co-game","co-hr","co-learning","co-news","co-price","co-safety","co-security","co-utility","co-work"]) {
+  test("all variant context docs carry the required common platform rows", () => {
+    const variants = readdirSync(join(ROOT, "templates")).filter((d) => d.startsWith("co-"));
+    expect(variants.length).toBeGreaterThanOrEqual(16);
+    for (const variant of variants) {
       const content = readFileSync(join(ROOT, "templates", variant, "docs", `${variant}.context.md`), "utf-8");
       expect(findMissingCommonAgentContextRows(content), variant).toEqual([]);
     }

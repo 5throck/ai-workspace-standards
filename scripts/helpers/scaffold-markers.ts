@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Shared Scaffold Delivery Contracts
- * @version 1.12.0
+ * @version 1.13.0
+ * v1.13.0 (2026-12-23, design 2026-12-23-co-newbiz-variant-template-design): removeTemplateOnlyFiles — §2.6b removes TEMPLATE_ONLY files, not whole directories.
  * v1.12.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): new-project retains
  *          variant.json (removed from NEW_PROJECT_WORKSPACE_ONLY_FILES + NEW_PROJECT_CLEANUP_FILES) so scaffolds
  *          match the template manifest and the upgrade-policy ADD_IF_MISSING seed; add shared invariant helpers
@@ -130,9 +131,11 @@
  * - test-scaffold-delivery-parity.ts / unit tests — derivations + diff
  */
 
-import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { readdirSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { join, basename } from "node:path";
 import { includeScriptInL3, parseScriptLayers } from "./layer-filter.ts";
+import { resolveClaim } from "../lib/upgrade-policy.ts";
+import type { VariantDeliveryTable } from "../lib/variant-delivery.ts";
 import { PLATFORM_SKILL_BASES } from "../lib/platforms.ts";
 import { loadCountryScopedAgents, agentPrunePaths } from "../lib/country-scoped-agents.ts";
 
@@ -330,6 +333,30 @@ export const NEW_PROJECT_L1_ONLY_DIRS: readonly string[] = [
   "docs/adr",
   "docs/variants",
 ];
+
+/**
+ * new-project §2.6b, after the variant overlay: remove the template-only files
+ * under one L1_ONLY dir. A file the variant declares with a delivery class is not
+ * TEMPLATE_ONLY and stays; a directory left empty is removed. Returns the number
+ * of files kept.
+ */
+export function removeTemplateOnlyFiles(
+  projectDir: string,
+  dir: string,
+  variant: string,
+  delivery?: VariantDeliveryTable,
+): number {
+  if (!existsSync(join(projectDir, dir))) return 0;
+  let kept = 0;
+  for (const entry of readdirSync(join(projectDir, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) kept += removeTemplateOnlyFiles(projectDir, rel, variant, delivery);
+    else if (resolveClaim(rel, variant, delivery).policy === "TEMPLATE_ONLY") rmSync(join(projectDir, rel));
+    else kept++;
+  }
+  if (kept === 0) rmSync(join(projectDir, dir), { recursive: true });
+  return kept;
+}
 
 /** Workspace-only files new-project's final cleanup removes. */
 export const NEW_PROJECT_CLEANUP_FILES: readonly string[] = [

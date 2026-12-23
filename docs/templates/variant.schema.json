@@ -26,6 +26,11 @@
       "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
       "description": "Semantic version (MAJOR.MINOR.PATCH)"
     },
+    "template_role": {
+      "type": "string",
+      "enum": ["source"],
+      "description": "Project-side only, temporary: this project is the source of a template that is still being built, so upgrades sync it from templates/common only. Removed when the template is finished. Never present in a template's variant.json."
+    },
     "lifecycle": {
       "type": "object",
       "description": "Lifecycle tracking metadata",

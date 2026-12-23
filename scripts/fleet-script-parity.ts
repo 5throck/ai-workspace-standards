@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.4.0
+// @version 1.5.0
+// v1.5.0 (2026-12-23, design 2026-12-23-co-newbiz-variant-template-design): delivery obligations are
+//          resolved per project variant; a template-source project has no variant section.
 // v1.4.0 (2026-12-09, U-20261209-006 a — spec
 //          docs/designs/2026-12-09-delivery-truthfulness-local-patch-and-manifest-coverage-design.md):
 //          LOCAL-PATCH coverage joins the summary. The `local-patch (id)` label
@@ -99,7 +101,7 @@ import { join, relative, sep } from "node:path";
 import { listFleetProjects } from "./lib/fleet.ts";
 import { scanLocalPatches } from "./helpers/local-patch-scan.ts";
 import { measureLocalPatchCoverage } from "./helpers/local-patch-coverage.ts";
-import { isDeliveryPolicy, resolveClaim } from "./lib/upgrade-policy.ts";
+import { isDeliveryPolicy, isTemplateSourceProject, resolveClaim } from "./lib/upgrade-policy.ts";
 
 const CYAN = "\x1b[36m";
 const GREEN = "\x1b[32m";
@@ -324,10 +326,11 @@ export function findMissingCommonScripts(
  */
 const SCRIPT_EXTENSIONS = [".ts", ".mts", ".cts", ".mjs", ".cjs", ".js"];
 
-export function deliveryObligations(commonScripts: readonly string[]): string[] {
+export function deliveryObligations(commonScripts: readonly string[], variant = ""): string[] {
   return commonScripts.filter(
     (rel) =>
-      SCRIPT_EXTENSIONS.some((ext) => rel.endsWith(ext)) && isDeliveryPolicy(resolveClaim(`scripts/${rel}`).policy),
+      SCRIPT_EXTENSIONS.some((ext) => rel.endsWith(ext)) &&
+      isDeliveryPolicy(resolveClaim(`scripts/${rel}`, variant).policy),
   );
 }
 
@@ -450,6 +453,16 @@ export function resolveProjectVariant(projectDir: string): string | null {
   return null;
 }
 
+/** True when the project declares itself the source of a template being built. */
+function isTemplateSourceDir(projectDir: string): boolean {
+  try {
+    const vj = JSON.parse(readFileSync(join(projectDir, "variant.json"), "utf-8"));
+    return isTemplateSourceProject(vj, resolveProjectVariant(projectDir) ?? "");
+  } catch {
+    return false;
+  }
+}
+
 /**
  * LOCAL-PATCH marker ids per scripts-relative path, from the canonical
  * scanner (helpers/local-patch-scan.ts — one marker definition fleet-wide).
@@ -557,7 +570,7 @@ function main(): void {
   // v1.3.0: delivery obligations only — a TEMPLATE_ONLY file parked in the
   // common tree is not a delivery gap (docs/designs/2026-12-07-common-script-
   // delivery-gap-check-design.md Decision 2).
-  const obligations = deliveryObligations(commonCanonicalFiles);
+  const obligations = deliveryObligations(commonCanonicalFiles); // fleet-wide count for the report
 
   const variantSets: Record<string, number> = {};
   interface RepoReport {
@@ -576,6 +589,9 @@ function main(): void {
     const project = projects[i];
     const projectDir = join(workspaceRoot, fleetPaths[i]);
 
+    // A template source is compared with templates/common only (no variant section).
+    const variant = isTemplateSourceDir(projectDir) ? null : resolveProjectVariant(projectDir);
+
     // ── common section (universe unchanged: every file under scripts/) ──
     const commonObserved = observeTree(join(projectsDir, project, "scripts"), false);
     const commonPatches = localPatchIdMap(projectDir, "scripts/");
@@ -590,7 +606,10 @@ function main(): void {
     );
     // v1.3.0: delivery gaps — delivery-claimed common scripts absent from the
     // project tree (the T-20261206-008 class: battery.ts reached 1 of 17).
-    for (const script of findMissingCommonScripts(obligations, commonObserved.files)) {
+    for (const script of findMissingCommonScripts(
+      deliveryObligations(commonCanonicalFiles, variant ?? ""),
+      commonObserved.files,
+    )) {
       const affected = gapProjects.get(script);
       if (affected === undefined) gapProjects.set(script, [project]);
       else affected.push(project);
@@ -602,7 +621,6 @@ function main(): void {
     for (const r of commonRows) if (r.status !== "match") details.push(detailLine(r, null));
 
     // ── per-variant section (design §4 Scope B) ──
-    const variant = resolveProjectVariant(projectDir);
     let variantSummary: RepoSummary | null = null;
     let variantRows: ScriptRow[] = [];
     if (variant !== null) {
