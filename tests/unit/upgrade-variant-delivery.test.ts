@@ -82,6 +82,7 @@ const PASS_OWNED: Array<[string, string, string, string | null]> = [
 const passOwnedRel = (tpl: string): string =>
   tpl.replace(/^templates\/[^/]+\//, '').replace(/^docs\/_common\//, 'docs/');
 
+const REFRESH = 'bun scripts/regenerate-fixture.ts';
 const MANAGED = `scripts/${VARIANT}/shared.ts`;
 const AGENT = 'agents/fixture-specialist.md';
 const agent = (body: string): string => `---\nname: fixture-specialist\nversion: 1.0.0\n---\n\n${body}\n`;
@@ -116,6 +117,9 @@ function makeWorkspace(): string {
       '    "scripts/top-level.ts": "scaffold-only",',
       ...PASS_OWNED.map(([, key]) => `    "${key}": "scaffold-only",`),
       '  },',
+      '};',
+      'export const VARIANT_REFRESH: Record<string, { trigger: string; commands: string[] }> = {',
+      `  "${VARIANT}": { trigger: "agents/", commands: ["${REFRESH}"] },`,
       '};',
       '',
     ].join('\n'),
@@ -192,6 +196,10 @@ describe('scaffold-only paths survive an upgrade', () => {
     expect(read(project, AGENT)).toBe(agent('Template body.'));
   });
 
+  test('a changed agent prints the refresh command of the variant', () => {
+    expect(run.out).toContain(REFRESH);
+  });
+
   test('add-if-missing seeds an absent file and keeps an existing one', () => {
     expect(read(project, 'industry-profiles/seeded.yaml')).toBe('from: template\n');
     expect(read(project, 'industry-profiles/kept.yaml')).toBe('from: project\n');
@@ -214,6 +222,7 @@ describe('template source: temporary build-time state', () => {
     expect(existsSync(join(project, AGENT))).toBe(false);
     expect(existsSync(join(project, 'industry-profiles/seeded.yaml'))).toBe(false);
     expect(read(project, 'docs/common-note.md')).toBe('# Common note\n');
+    expect(run.out).not.toContain(REFRESH);
   }, SPAWN_TIMEOUT);
 
   // Finished template. An unversioned file that differs from the template is

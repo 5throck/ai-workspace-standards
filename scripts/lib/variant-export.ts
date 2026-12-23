@@ -1,4 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-23): the import closure reads files that start with a shebang line, and
+// ignores imports into node_modules (installed after the scaffold, never in a template).
 // v1.0.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §3, §8.2, §9.3):
 // manifest-driven export of a variant template from a pinned source commit.
 // @l2-propagate: false
@@ -676,7 +678,8 @@ export function scanImportPaths(rel: string, code: string): string[] | null {
   const loader = /x$/.test(rel) ? "tsx" : /\.[cm]?ts$/.test(rel) ? "ts" : "jsx";
   let paths: string[];
   try {
-    paths = new Bun.Transpiler({ loader }).scanImports(code).map((i) => i.path);
+    // The transpiler rejects a shebang line.
+    paths = new Bun.Transpiler({ loader }).scanImports(code.replace(/^\uFEFF?#!.*/, "")).map((i) => i.path);
   } catch {
     return null;
   }
@@ -764,7 +767,7 @@ export function checkClosures(
       if (paths === null) findings.push({ gate: "EG6", path: rel, rule: "unparseable" });
       for (const spec of paths ?? []) {
         if (!spec.startsWith("./") && !spec.startsWith("../") && spec !== "." && spec !== "..") continue;
-        if (resolveImport(rel, spec, has)) continue;
+        if (spec.includes("/node_modules/") || resolveImport(rel, spec, has)) continue;
         const line = code.split("\n").findIndex((l) => l.includes(spec)) + 1;
         findings.push({ gate: "EG6", path: rel, line: line || undefined, rule: "unresolved-import" });
       }

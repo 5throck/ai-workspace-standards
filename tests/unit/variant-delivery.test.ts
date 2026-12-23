@@ -3,9 +3,9 @@
  * 2026-12-23-co-newbiz-variant-template-design §4, §9). The shipped table is data;
  * these tests inject their own.
  *
- * @version 1.0.0
+ * @version 1.1.0
  */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -19,7 +19,8 @@ import {
   isTemplateSourceProject,
   resolveClaim,
 } from '../../scripts/lib/upgrade-policy.ts';
-import type { VariantDeliveryTable } from '../../scripts/lib/variant-delivery.ts';
+import { commonDelivered, parseExportManifest, selectFiles } from '../../scripts/lib/variant-export.ts';
+import { VARIANT_DELIVERY, type VariantDeliveryTable } from '../../scripts/lib/variant-delivery.ts';
 
 const table: VariantDeliveryTable = {
   'co-fixture': {
@@ -117,5 +118,47 @@ describe('template source role (temporary build-time state)', () => {
     const root = resolve(import.meta.dir, '..', '..');
     const schema = JSON.parse(readFileSync(join(root, 'docs', 'templates', 'variant.schema.json'), 'utf8'));
     expect(schema.properties.template_role.enum).toEqual(['source']);
+  });
+});
+
+describe('shipped delivery table and export manifests', () => {
+  const root = resolve(import.meta.dir, '..', '..');
+  const dir = join(root, 'docs', 'templates', 'exports');
+  const manifests = readdirSync(dir)
+    .filter((name) => name.endsWith('.export.json'))
+    .map((name) => parseExportManifest(readFileSync(join(dir, name), 'utf8')));
+
+  test('every delivery key is a forward-slash relative path', () => {
+    for (const entries of Object.values(VARIANT_DELIVERY))
+      for (const key of Object.keys(entries)) expect(key).toMatch(/^(?!\.?\/)[^\\*]+$/);
+  });
+
+  test('no entry withholds a templates/common file that a scaffold keeps', () => {
+    const common = [...commonDelivered(root).keys()].filter((rel) => !rel.startsWith('docs/adr/'));
+    for (const variant of Object.keys(VARIANT_DELIVERY))
+      expect(common.filter((rel) => isScaffoldOnly(rel, variant))).toEqual([]);
+  });
+
+  test('a manifest is for a variant with delivery classes and never takes a database or environment file', () => {
+    for (const manifest of manifests) {
+      expect(Object.keys(VARIANT_DELIVERY)).toContain(manifest.variant);
+      const tree = ['.env', 'db/data/app.sqlite', 'key.pem'].map((path) => ({ mode: '100644', oid: '', path }));
+      expect(selectFiles(tree, manifest, root).included).toEqual([]);
+    }
+  });
+
+  test('co-newbiz: the four seed records and the diverging root files are exported', () => {
+    const manifest = manifests.find((m) => m.variant === 'co-newbiz')!;
+    const paths = [
+      ...['market-thresholds', 'technical-execution-thresholds', 'risk-thresholds', '2026-08-24-class-c-decisions'].map(
+        (name) => `docs/decisions/${name}.md`,
+      ),
+      '.env.sample',
+      'package.json',
+      'bun.lock',
+      'external-deps.json',
+    ];
+    const tree = paths.map((path) => ({ mode: '100644', oid: '', path }));
+    expect(selectFiles(tree, manifest, root).included.map((e) => e.path)).toEqual(paths);
   });
 });

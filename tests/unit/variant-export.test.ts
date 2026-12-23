@@ -295,6 +295,16 @@ describe('manifest export (V16)', () => {
     ]);
   });
 
+  test('closures: a shebang file is read, and an installed dependency is not a template file', () => {
+    const f = fixture();
+    write(
+      join(f.source, 'app', 'cli.ts'),
+      "#!/usr/bin/env bun\nimport '../node_modules/dep/index.js';\nimport './nope';\n",
+    );
+    commit(f.source);
+    expect(run(f).findings.map((x) => `${x.path}:${x.line} ${x.rule}`)).toEqual(['app/cli.ts:3 unresolved-import']);
+  });
+
   test('a script named upgrade-managed must not be coupled to the app', () => {
     const staging = temp('export-stage-');
     const ws = temp('export-ws2-');
