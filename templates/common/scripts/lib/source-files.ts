@@ -1,4 +1,5 @@
-// @version 1.2.0
+// @version 1.3.0
+// v1.3.0 (2026-12-24): also denies *.jks, *.keystore, *.p8, id_rsa and .npmrc.
 // v1.2.0 (2026-12-24): also denies .gemini/settings.local.json, .mcp.local.json, *.p12, *.pfx.
 // v1.1.0 (2026-12-23): the deny list ignores case and covers .envrc, .netrc and *.env.
 // v1.0.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md §3/§5/§6):
@@ -16,7 +17,9 @@ const DENIED_NAMES = [
   /^[._]netrc$/i,
   /\.(db|sqlite|sqlite3)(-journal|-wal|-shm)?$/i,
   /\.log$/i,
-  /\.(pem|key|p12|pfx)$/i,
+  /\.(pem|key|p12|pfx|p8|jks|keystore)$/i,
+  /^id_rsa$/i,
+  /^\.npmrc$/i,
   /^\.mcp\.local\.json$/i,
 ];
 const DENIED_SEGMENTS = new Set([".git", "node_modules", "logs", ".ds_store"]);

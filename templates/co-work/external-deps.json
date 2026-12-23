@@ -57,7 +57,7 @@
       "id": "officecli",
       "repo": "https://github.com/iOfficeAI/OfficeCLI",
       "pin": "v1.0.165",
-      "install": "curl --fail --location --silent --show-error --output {dir}/officecli-{pin}-mac-arm64 {repo}/releases/download/{pin}/officecli-mac-arm64",
+      "install": "curl --fail --location --silent --show-error --output {dir}/officecli {repo}/releases/download/{pin}/officecli-mac-arm64",
       "install_dir": "external/officecli",
       "propagation": "never",
       "checksum": "060994f5833462a78753145f2b882b30edb5a96c7536ef68a5a3b5deada7d393",

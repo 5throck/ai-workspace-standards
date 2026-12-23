@@ -1,4 +1,5 @@
-// @version 1.7.0
+// @version 1.8.0
+// v1.8.0 (2026-12-23): manifest mode prints exception pins that matched nothing.
 // v1.7.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §10.2): manifest mode (--source-ref),
 //          --init-manifest, --seed-baseline; without a manifest the result is unchanged plus a deprecation notice.
 // v1.6.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): copies git-tracked files only minus a deny list; a copied variant.json gets the target identity; advice no longer copies the project.
@@ -245,6 +246,10 @@ if (manifestMode) {
     // For review: paste into manifest.reviewedBinaries after looking at each file.
     console.log(JSON.stringify({ reason: "", files: result.unreviewedBinaries }, null, 2));
     process.exit(0);
+  }
+  if (result.unusedPins.length > 0) {
+    console.log(`${YELLOW}${result.unusedPins.length} manifest exception pin(s) matched nothing; remove them:${RESET}`);
+    for (const pin of result.unusedPins) console.log(`  ${pin}`);
   }
   if (result.findings.length > 0) {
     console.error(`${RED}${result.findings.length} gate finding(s):${RESET}`);

@@ -1172,6 +1172,29 @@ describe('install integrity', () => {
     expect(fs.readdirSync(path.join(dir, 'external/tool'))).toEqual([]);
   });
 
+  test('a failed download removes an unverified file left under the target name', () => {
+    const dir = project();
+    fs.mkdirSync(path.join(dir, 'external/tool'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'external/tool/tool-v1.0.0'), 'leftover');
+    expect(installDependency(downloadEntry('tampered', sha256('payload')), dir).status).toBe('failed');
+    expect(fs.readdirSync(path.join(dir, 'external/tool'))).toEqual([]);
+  });
+
+  test.skipIf(process.platform === 'win32')('a download tool that writes no file is a failure', () => {
+    const bin = path.join(scratchRoot, 'bin');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, 'curl'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    const savedPath = process.env.PATH;
+    process.env.PATH = `${bin}${path.delimiter}${savedPath}`;
+    try {
+      const outcome = installDependency(downloadEntry('payload', sha256('payload')), project());
+      expect(outcome.status).toBe('failed');
+      expect(outcome.error).toContain('no output file');
+    } finally {
+      process.env.PATH = savedPath;
+    }
+  });
+
   test('a download without a recorded sha256 is refused before anything is fetched', () => {
     const dir = project();
     const outcome = installDependency(downloadEntry('payload'), dir);
@@ -1251,6 +1274,11 @@ describe('install integrity', () => {
       expect(staged[0]).toContain('--ignore-scripts');
       expect(fs.existsSync(path.join(dir, 'external/pkg'))).toBe(false);
       expect(installDependency(entry('sha512-GOOD'), dir).status).toBe('installed');
+      for (const call of fs.readFileSync(log, 'utf8').trim().split('\n')) expect(call).toContain('--ignore-scripts');
+      // A later failed install drops node_modules it cannot verify.
+      fs.mkdirSync(path.join(dir, 'external/pkg/node_modules'), { recursive: true });
+      expect(installDependency(entry('sha512-OTHER'), dir).status).toBe('failed');
+      expect(fs.existsSync(path.join(dir, 'external/pkg/node_modules'))).toBe(false);
     } finally {
       process.env.PATH = savedPath;
     }

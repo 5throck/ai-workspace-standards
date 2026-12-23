@@ -4,9 +4,9 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.147.0
+- **Version**: 1.148.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-24 (v1.147.0)
+- **Last Updated**: 2026-12-24 (v1.148.0)
 
 ## Description
 
@@ -17,6 +17,7 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 ## Phase History
 
+- **2026-12-24**: v1.148.0 — the summary warns about MCP settings the merge keeps but the templates retired; nothing is deleted.
 - **2026-12-24**: v1.147.0 — a seed pin move carries the seed commit and checksum, so the installer can verify the new release.
 - **2026-12-23**: v1.146.0 — a run that changes the directory a variant's generated files are built from prints the variant's refresh commands (VARIANT_REFRESH data; co-newbiz design §4.5).
 - **2026-12-23**: v1.145.0 — every writing pass honours scaffold-only, with a verify-and-restore step after the passes; a removed template_role without delivery baselines refuses the run; an unreliable variant.json aborts.

@@ -1,7 +1,8 @@
 // static-guard.ts — path resolution for the deck tools' local static servers.
-// @version 1.0.0
+// @version 1.1.0
+// v1.1.0: the resolved target is checked for dot segments too, so a symlink cannot expose a dotfile.
 import { realpathSync, statSync } from 'node:fs';
-import { resolve, sep } from 'node:path';
+import { relative, resolve, sep } from 'node:path';
 
 /**
  * Resolve a decoded URL path to a regular file under `root`. Returns null for
@@ -14,7 +15,9 @@ export function resolveServable(root: string, urlPath: string): string | null {
   try {
     const realRoot = realpathSync(root);
     const real = realpathSync(resolve(root, ...segments));
-    return real.startsWith(realRoot + sep) && statSync(real).isFile() ? real : null;
+    if (!real.startsWith(realRoot + sep)) return null;
+    if (relative(realRoot, real).split(sep).some((s) => s.startsWith('.'))) return null;
+    return statSync(real).isFile() ? real : null;
   } catch {
     return null;
   }
