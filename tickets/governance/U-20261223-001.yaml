@@ -3,7 +3,7 @@ id: U-20261223-001
 kind: manual
 title: Upstream request from co-abap-plugin
 priority: normal
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-23T18:39:50.343+09:00'
 history:
@@ -13,7 +13,18 @@ history:
   - at: '2026-12-23T18:41:56.527+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-23T18:43:53.534+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T18:43:53.534+09:00'
+    from: review
+    to: done
+result: >-
+  The template unit-tests job limit is raised from 15 to 25 minutes in common
+  and co-abap (effective once the PR is merged and released). The unit-tests-os
+  job stays at 15. The reported 25-minute history matches co-newbiz, not
+  co-abap-plugin. Template-owned jobs are still overwritten on upgrade; a
+  per-project override needs separate design.
 error: null
 fingerprint: sha256:000b28715cd5fddcf3ce914620a50266dc81f45fb4e8522fe5cca263b9f9bb61
 upstream:
@@ -45,3 +56,18 @@ upstream:
   duplicates:
     - project: co-abap-plugin
       at: '2026-12-23T18:39:50.343+09:00'
+  resolution:
+    outcome: fixed
+    pr_url: https://github.com/5throck/ai-workspace-standards/pull/2718
+    template_version: unreleased
+    summary: >-
+      The template unit-tests job limit is raised from 15 to 25 minutes in
+      common and co-abap (effective once the PR is merged and released). The
+      unit-tests-os job stays at 15. The reported 25-minute history matches
+      co-newbiz, not co-abap-plugin. Template-owned jobs are still overwritten
+      on upgrade; a per-project override needs separate design.
+evidence:
+  - upstream resolution --outcome fixed → resolution recorded
+  - >-
+    upstream resolution pr_url →
+    https://github.com/5throck/ai-workspace-standards/pull/2718
