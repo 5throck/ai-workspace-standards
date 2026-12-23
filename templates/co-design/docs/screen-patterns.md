@@ -36,9 +36,7 @@ record (`playground/src/patterns.ts`).
 | 9 | **report** | Data presentation: chart-first series, bullet lists, wide tables | Chart block, bullet list, then the wide table in a horizontal-scroll container | None — read-only narrative surface | Routed to the feedback pattern (7) | table (pivot / data alternative), text scale (bullet lists), badge (units & provenance context) — the chart itself is a non-primitive surface carried by its text alternative | time series render chart-first with a pivot table and a text alternative (`role="img"` summary + data table); long text as bullet lists, never paragraph blocks; ≥ 4-column narrative tables wrap in a horizontal-scroll container with column minimum widths; CJK `word-break: keep-all`; units and provenance visible beside figures; numeric cells `tabular-nums`, right-aligned |
 
 Patterns 7–9 are generalized from sibling-variant practice (co-newbiz ADR-0121 shared
-surface primitives, ADR-0088 report data-presentation standard) via
-`docs/designs/2026-09-27-design-system-ssot-and-pattern-extension-design.md`
-(project instantiation record — co-design checkout, not the template tree).
+surface primitives, ADR-0088 report data-presentation standard).
 
 ## Rules
 

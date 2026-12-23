@@ -10,8 +10,8 @@ description: >
   data (DOCX/XLSX), inspecting or surgically editing existing PowerPoint
   decks, rendering a deck as a pre-delivery check, filling form templates,
   or working with .docx/.xlsx/.pptx files.
-version: 1.1.0
-last_reviewed: 2026-12-07
+version: 1.1.1
+last_reviewed: 2026-12-23
 status: active
 scope: co-work
 owner: pm
@@ -218,8 +218,7 @@ Adapter commands emit human-readable summaries by default; most accept `--json` 
 ## References
 
 - Registry rows: `scripts/co-work/SCRIPTS.md` (`scripts/office/*` — flags, test map, discipline)
-- Design: `docs/designs/2026-11-11-officecli-adoption-design.md` (D1–D9)
-- Decision records: `docs/decisions/DEC-20261111-01.md`, `docs/decisions/DEC-20261111-02.md` (PPTX-MASTER-FIRST ladder)
+- Decision records: `docs/decisions/DEC-20261111-01.md`, DEC-20261111-02 (PPTX-MASTER-FIRST ladder)
 - Deck chain (generation route for deck deliverables): `skills/svg-slide-authoring`, `skills/svg-quality-gate`, `skills/pptx-export`
 - Windows acceptance + DOCX↔PDF parity: `references/windows-acceptance-and-pdf-parity.md`
 - Supplied DOCX form lane (authoring inside template cells): `references/docx-form-fill.md`

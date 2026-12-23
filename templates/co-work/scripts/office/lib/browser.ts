@@ -1,9 +1,8 @@
 #!/usr/bin/env bun
 /**
  * D3 browser preflight for the Office adapter's render axis.
- * @version 1.0.0
+ * @version 1.0.1
  *
- * Design: docs/designs/2026-11-11-officecli-adoption-design.md, D3.
  *
  * The screenshot/render axis is the pinned binary's ONLY external dependency:
  * on non-Windows hosts the render path is "html" — a headless Chrome-family

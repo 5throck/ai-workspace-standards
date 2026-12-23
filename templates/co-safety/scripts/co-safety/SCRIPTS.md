@@ -33,7 +33,7 @@
 
 | Module | Version | Purpose |
 |--------|---------|---------|
-| `lib/auto-executor.ts` | 1.0.0 | Auto-mode workflow orchestrator (phase groups, checkpoints, rollback) |
+| `lib/auto-executor.ts` | 1.0.1 | Auto-mode workflow orchestrator (phase groups, checkpoints, rollback) |
 | `lib/checkpoint-manager.ts` | 1.0.0 | Session-only in-memory checkpoint manager |
 | `lib/evidence-validator.ts` | 1.0.0 | Evidence record validation (used by safety-audit, risk-register-rollup, training-ingest) |
 | `lib/mcp-cache.ts` | 1.0.0 | Caching layer for MCP OpenAPI calls |

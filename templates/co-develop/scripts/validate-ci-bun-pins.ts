@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
-// @version 1.1.0
-// v1.1.0 (2026-12-01, T-20261201-010 — spec docs/designs/2026-12-01-test-alias-and-ssot-bun-pin-design.md):
+// @version 1.1.1
+// v1.1.0 (2026-12-01, T-20261201-010 ):
 //           accept the ADR-0109 toolchain-SSOT read-step expression
 //           `${{ steps.toolchain.outputs.bun }}` without emitting false-positive
 //           WARNs. Evaluates the resolved `toolchain.json` `bun` pin against the
 //           same >= 1.4 floor (missing toolchain.json or missing/sub-1.4 bun key
 //           fails closed). Legacy literal pins remain valid.
-// v1.0.0 (2026-10-02, spec docs/designs/2026-10-02-ci-bun-pin-guard-design.md):
+// v1.0.0 (2026-10-02, fleet sync regression):
 //           initial validator — fail-closed CI bun pin guard. The v0.8.3 template
 //           sync reverted repo-local pins twice (co-design b91deef/719df64,
 //           co-develop aa66d60/0af6738), turning main red with bun 1.3.14
@@ -14,8 +14,7 @@
 //           makes the regression loud at audit time instead of cryptic at install
 //           time.
 // Provenance: adopted from Projects/co-design (original spec id
-//           2026-10-02-ci-bun-pin-guard) by
-//           docs/designs/2026-10-31-variant-asset-adoption-design.md (§3b).
+//           2026-10-02-ci-bun-pin-guard).
 //           Wiring here is the scripts/audit-variant.ts spawn (§3a), not a core
 //           audit.ts patch — core scripts are standardized (COMMON-AGENTS).
 // validate-ci-bun-pins.ts — CI workflow bun-version pins must parse the repo's bun.lock.
@@ -35,7 +34,6 @@
 // Adjacent machinery: lib/ci-workflow-merge.ts (ADR-0094) guards the
 // PROJECT-JOBS region at upgrade time in the workspace; this guards the pin
 // lines at audit time.
-// Design: docs/designs/2026-10-31-variant-asset-adoption-design.md (§3b).
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';

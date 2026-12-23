@@ -1,6 +1,5 @@
 {
   "type": "module",
-  "name": "co-deck",
   "version": "0.2.3",
   "description": "co-deck variant — presentation deck pipeline scripts (PDF/HTML build, theme tooling, tests)",
   "private": true,

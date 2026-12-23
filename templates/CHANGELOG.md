@@ -5,6 +5,13 @@ All notable changes to the template variants are documented here.
 > Release-cut rule (T-20261129-010): when `templates/VERSION` bumps, the corresponding section must be cut from [Unreleased] in the same train.
 
 ## [Unreleased]
+### Fixed
+- **[2026-12-23]**: fix(co-safety): `scripts/co-safety/lib/auto-executor.ts` 1.0.0 → 1.0.1 imports the retry helper from its real location (`../../retry-handler`).
+- **[2026-12-23]**: fix(co-architect, co-consult, co-deck, co-work): the variant `package.json` no longer sets `name`, so a new project is named after itself. The `bun.lock` files of co-deck and co-work now match the merged root `package.json` (entries added, no version moved).
+- **[2026-12-23]**: docs(templates): removed citations of documents that do not ship (co-abap, co-deck, co-design, co-develop, co-security, co-work). Content that co-architect skills need now lives in the skills (`cad-space-recognition` 1.6.1, `generate-room-elevation` 1.2.1).
+
+### Removed
+- **[2026-12-23]**: chore(co-architect, co-deck, co-game, co-price, co-safety): decision and design history (ADRs, design documents, spec entries, plans, archived sign-offs) no longer ships, so new projects do not receive it. Existing projects keep their files: an upgrade does not delete `docs/` paths.
 
 ## [0.36.0] - 2026-12-23
 ### Changed

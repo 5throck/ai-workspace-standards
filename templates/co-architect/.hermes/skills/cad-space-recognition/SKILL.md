@@ -1,10 +1,10 @@
 ---
 name: cad-space-recognition
-description: "Recognizes rooms, non-room zones, doors, and windows in a ZWCAD floor plan with the vision-first workflow (ADR-018): render the plan from DWG entities, propose spaces from the image using reading rules, snap to CAD evidence, review with the user, and score against ground truth. Supports Korean-speaking users end-to-end. Use when: recognizing spaces or rooms in a DWG, building or correcting a room ground truth, detecting doors/windows, handling mirrored units and shared cores, or scoring room detection."
-version: 1.6.0
+description: "Recognizes rooms, non-room zones, doors, and windows in a ZWCAD floor plan with the vision-first workflow: render the plan from DWG entities, propose spaces from the image using reading rules, snap to CAD evidence, review with the user, and score against ground truth. Supports Korean-speaking users end-to-end. Use when: recognizing spaces or rooms in a DWG, building or correcting a room ground truth, detecting doors/windows, handling mirrored units and shared cores, or scoring room detection."
+version: 1.6.1
 scope: co-architect
 status: active
-last_reviewed: "2026-09-26"
+last_reviewed: "2026-12-23"
 gemini-parity: sync
 owner: zwcad-drafter
 lang: ko
@@ -34,7 +34,7 @@ prerequisites: none
 
 ## Context
 
-This skill implements the vision-first space recognition workflow (ADR-018): it renders the DWG to an image, proposes rooms/zones from the image under the Korean reading rules, snaps proposals to CAD-exact evidence, reviews the result with the user, and scores the final ground truth. It is the co-architect identity skill for turning Korean apartment floor plans into reviewable room data.
+This skill implements the vision-first space recognition workflow: it renders the DWG to an image, proposes rooms/zones from the image under the Korean reading rules, snaps proposals to CAD-exact evidence, reviews the result with the user, and scores the final ground truth. It is the co-architect identity skill for turning Korean apartment floor plans into reviewable room data.
 
 ## Execution Steps
 
@@ -57,9 +57,21 @@ This skill implements the vision-first space recognition workflow (ADR-018): it 
 
 ## Overview
 
-Wall linework alone cannot tell what a space *is*. Geometry-first detection scored 1/9 rooms on `tests/아파트 평면도.dwg`. This skill applies the ADR-018 split: **the image proposes the layout, the CAD file disposes the numbers, and the user confirms the semantics.** Every run leaves a reusable ground truth, which lets later detector changes be scored objectively.
+Wall linework alone cannot tell what a space *is*. Geometry-first detection scored 1/9 rooms on `tests/아파트 평면도.dwg`. This skill applies one split: **the image proposes the layout, the CAD file disposes the numbers, and the user confirms the semantics.** Every run leaves a reusable ground truth, which lets later detector changes be scored objectively.
 
 Korean text in this file consists of trigger keywords and proper nouns (drawing, room, and layer names). The Korean user guide, with message templates and a glossary, is [`references/GUIDE-ko.md`](references/GUIDE-ko.md).
+
+## Decision and Acceptance Criteria
+
+Vision-first is the primary recognition path. Geometry code is the evidence and validation library (wall thickness, clip and leak checks, opening detection), not the primary room detector. The vision output is always a proposal: every vertex snaps to CAD evidence or is flagged for human review. Prefer an image rendered from DWG entities over a screen capture, because the pixel-to-mm transform is then exact.
+
+Acceptance criteria for a detector or workflow change:
+
+1. At least 8 of 9 rooms pass on the reference drawing `아파트 평면도` (`score_rooms.py`), with a proposal scored against a ground truth that was built independently of it.
+2. Snap, reconcile, and score give identical output over 3 runs.
+3. On a second drawing, the proposed room set matches the known labels.
+
+If a criterion fails, record why and report the numbers. A pass is one-to-one IoU matching with IoU >= 0.5, centroid distance <= 400 mm, and area ratio within [0.8, 1.15].
 
 ## When to Use This Skill
 
@@ -95,7 +107,7 @@ All scripts live in `scripts/co-architect/cad/diagnostics/`. Run them with `uv r
 
 5. **Load the reading rules** from `docs/reports/room-scoring/reading-rules.json` (R01–R26) and apply them while reading the image.
 6. **Write the proposal *before* any ground truth exists** (`vision-proposal.json`): labels, rough polygons in image pixels, non-rooms, the anchor px bbox, and the anchor mm bbox. A proposal made after seeing ground truth is not a measurement; say so if that is the case.
-   - **Geometry candidates as a starting point (ADR-019 option C).** If the drawing has no ground truth, `zwcad_generate_spaces` without a seed returns geometry-first spaces tagged `confidence_state: candidate` (`GEOMETRY_CANDIDATES_UNREVIEWED`). You may overlay them as a rough first draft, but they never replace the image proposal or the review. The tools that treat spaces as fact (`zwcad_map_space_info`, `zwcad_generate_wall_model`) refuse candidates with `SPACES_UNREVIEWED` unless the user explicitly passes `accept_candidate_spaces=true`.
+   - **Geometry candidates as a starting point.** If the drawing has no ground truth, `zwcad_generate_spaces` without a seed returns geometry-first spaces tagged `confidence_state: candidate` (`GEOMETRY_CANDIDATES_UNREVIEWED`). You may overlay them as a rough first draft, but they never replace the image proposal or the review. The tools that treat spaces as fact (`zwcad_map_space_info`, `zwcad_generate_wall_model`) refuse candidates with `SPACES_UNREVIEWED` unless the user explicitly passes `accept_candidate_spaces=true`.
 7. **Snap and check.** Live: `zwcad_generate_spaces(seed_from_proposal=true, proposal_path=..., grid_lines=..., mirror_axis_x=...)` returns spaces plus `reports`. Offline: Register the proposal and snap it (`proposal_snap.register` + `snap_polygon`, tolerance 600 mm, grid first, then wall centerlines). Report unsnapped coordinates and any move over 300 mm as review items. Check that each label text sits inside exactly one proposed room.
 
 ### Phase C — Openings
@@ -126,14 +138,14 @@ All scripts live in `scripts/co-architect/cad/diagnostics/`. Run them with `uv r
     - If the ground truth was built by correcting the proposal, state that the score is biased.
     - A bug fix that lowers a score must be reported with both numbers.
 14. **Update the reading rules.** Any new semantic lesson from the review becomes a new rule (R23 and up) in `reading-rules.json` and `.md`. Mark it `needs_confirmation` when the evidence is ambiguous.
-15. **Regenerate derived files** with `derive_room_metadata.py <drawing>`. It writes `rooms.json`, `walls.json`, `space-info.json` and `{drawing}.facts.json`, the ontology facts graph (ADR-020): spaces, faces, doors and windows linked by `has_face`, `placed_on`, `connects`, `opens_to` and `open_to`. Its `review` list holds the plan-reading rule violations (R10 mirror consistency, R13, R22, R24). Put every item into the review questions; they are questions, not automatic fixes.
-16. **Persist**: update the PoC report in `docs/reports/room-scoring/` and the ADR-018 Outcome section, then commit through `/sync`, never with a direct git command.
+15. **Regenerate derived files** with `derive_room_metadata.py <drawing>`. It writes `rooms.json`, `walls.json`, `space-info.json` and `{drawing}.facts.json`, the ontology facts graph: spaces, faces, doors and windows linked by `has_face`, `placed_on`, `connects`, `opens_to` and `open_to`. Its `review` list holds the plan-reading rule violations (R10 mirror consistency, R13, R22, R24). Put every item into the review questions; they are questions, not automatic fixes.
+16. **Persist**: update the report in `docs/reports/room-scoring/`, including the outcome against the acceptance criteria below, then commit through `/sync`, never with a direct git command.
 
 ## Expected Outputs
 
 - `docs/reports/room-scoring/<slug>/`: `evidence.json`, `plan.svg` (+ transform), `vision-proposal.json`, `vision-first.spaces.json`, `openings-detected.json`, `ground-truth.overlay.svg`, and the score JSON.
 - `memory/drawings/<drawing>.ground-truth.json` + `.md`, user-reviewed.
-- Reading-rules delta, plus a report and ADR-018 update.
+- Reading-rules delta, plus a report update.
 
 ## Honesty Rules
 
@@ -143,7 +155,6 @@ All scripts live in `scripts/co-architect/cad/diagnostics/`. Run them with `uv r
 
 ## Related
 
-- ADR: `docs/adr/ADR-018-vision-first-space-recognition.md`; design: `docs/designs/VISION-FIRST-001-design.md`
 - Modules: `src/cad_intelligence/geometry/{room_scoring,proposal_snap,room_validation,plan_evidence,proposal_spaces}.py`
 - Regression floors: `tests/test_space_recognition_harness.py`. Run it after any change to recognition logic.
 - Worked examples:

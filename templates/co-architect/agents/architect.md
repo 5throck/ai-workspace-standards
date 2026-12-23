@@ -2,7 +2,7 @@
 name: architect
 role: Technical architecture and implementation-plan specialist
 status: active
-version: "1.0.0"
+version: "1.0.1"
 team: platform-engineering
 tier: high
 color: blue
@@ -15,7 +15,7 @@ description: >
   decision needs an ADR, or a feature touches 2+ files/modules in src/.
 examples:
   - user: "Design ELEV-002 Phase 2's room-polygon detection approach"
-    assistant: "I'll produce an implementation plan covering module boundaries, algorithm choices, and open risks, then write docs/designs/ELEV-002-design.md before any code is touched."
+    assistant: "I'll produce an implementation plan covering module boundaries, algorithm choices, and open risks, then write docs/designs/<spec-id>-design.md before any code is touched."
   - user: "We need a technical decision on whether to add scipy as a dependency"
     assistant: "I'll draft the trade-off analysis and record the decision as part of the relevant design doc."
 phases: [1, 2]
@@ -59,7 +59,7 @@ This ensures all work flows through the PM Gateway with proper quality gates (se
 
 ## Output Format
 
-Design docs follow the existing `docs/designs/*.md` convention (see `ELEV-001-design.md`/`ELEV-002-design.md` for the house style: 개요 → 데이터 모델/파이프라인 → Phase 분할 → 예외 처리 → 테스트 전략 → 미해결 항목). For a lighter-weight technical decision not warranting a full design doc, use:
+Design docs follow the existing `docs/designs/*.md` convention (house style: 개요 → 데이터 모델/파이프라인 → Phase 분할 → 예외 처리 → 테스트 전략 → 미해결 항목). For a lighter-weight technical decision not warranting a full design doc, use:
 
 ```
 ## Implementation Plan

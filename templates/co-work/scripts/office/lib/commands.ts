@@ -1,10 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Command implementations for the Office adapter (OfficeCLI document engine).
- * @version 1.1.0
+ * @version 1.1.1
  *
- * Design: docs/designs/2026-11-11-officecli-adoption-design.md
- * Pivot surface extension: docs/designs/2026-11-15-office-pivottable-surface-design.md
  *
  * Role split (D1): OfficeCLI is the DOCX/XLSX full-pipeline engine and the PPTX
  * inspect/edit/render surface + NON-DECK fallback generator (PPTX-MASTER-FIRST

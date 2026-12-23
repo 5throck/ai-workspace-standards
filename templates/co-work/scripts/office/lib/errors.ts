@@ -1,9 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Error taxonomy for the Office adapter.
- * @version 1.0.0
+ * @version 1.0.1
  *
- * Design: docs/designs/2026-11-11-officecli-adoption-design.md
  *
  * Separate failure domains raise distinct error classes so one domain's failure
  * is never inferred as another's (D3 obligation 2):

@@ -71,7 +71,7 @@ Severity: 🔴 Critical · 🟡 High · 🟢 Moderate. **Class** drives action w
 | M-5 | `explain-me` is `experimental` but listed without status marker in both tables | Standards | systemic | T-15 |
 | M-6 | `docs/README.md` index drift: nonexistent `plans/`, missing `lifecycle/`+`specs/`, wrong ADR range | Docs+Security | one-time | T-17 |
 | M-7 | `docs/reports/` did not exist (mandated persist path) | Docs+Security | one-time | ✅ Fixed — created by this report |
-| M-8 | One language-policy violation: `docs/designs/2026-08-29-co-architect-identity-separation-design.md:5` Korean quote, no frontmatter; validator excludes `docs/designs/` | Docs+Security | script-gap | T-18 + VH-8 |
+| M-8 | One language-policy violation: `2026-08-29-co-architect-identity-separation-design:5` Korean quote, no frontmatter; validator excludes `docs/designs/` | Docs+Security | script-gap | T-18 + VH-8 |
 | M-9 | `docs/context.md:165-167` language-policy self-contradiction vs COMMON block | Docs+Security | one-time | T-18 |
 | M-10 | `pre-commit.ts` uses bare `which` (breaks gitleaks detection on Windows) | Automation | systemic | T-19 |
 | M-11 | `audit.ts:1859-1863` byte-identical win32/else branches; both require bash | Automation | one-time | T-19 |

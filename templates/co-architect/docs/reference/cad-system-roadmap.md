@@ -34,7 +34,7 @@ lang_reason: proper-noun
 > completed and merged via PR #47 (2026-07-04). DOCS-001 (docs/ taxonomy reorganization into
 > `designs/`/`reference/`/`firm-governance/`/`plans/`) completed and merged (commit `f264cae`).
 
-> **Architecture-vision alignment**: this M1–M5 execution roadmap is cross-mapped against the Arch vision docs' Phase1–Phase6 layer-completion roadmap in [`cad-intelligence-status.md` §2](cad-intelligence-status.md#2-roadmap-reconciliation-cad-system-roadmapmd-m1m5--vision-roadmapmd-phase1phase6). See also [`cad-intelligence-vision.md`](cad-intelligence-vision.md) (condensed vision synthesis mapped to real modules) and [`ADR-001-architecture-graph.md`](../adr/ADR-001-architecture-graph.md) (Architecture Graph as IR, adopted). The target package layout referenced throughout this document (`src/cad_intelligence/`) is defined in [`PKG-001-cad-intelligence-restructure-design.md`](../designs/PKG-001-cad-intelligence-restructure-design.md).
+> **Architecture-vision alignment**: this M1–M5 execution roadmap is cross-mapped against the Arch vision docs' Phase1–Phase6 layer-completion roadmap in [`cad-intelligence-status.md` §2](cad-intelligence-status.md#2-roadmap-reconciliation-cad-system-roadmapmd-m1m5--vision-roadmapmd-phase1phase6). See also [`cad-intelligence-vision.md`](cad-intelligence-vision.md) (condensed vision synthesis mapped to real modules) and `ADR-001-architecture-graph` (Architecture Graph as IR, adopted). The target package layout referenced throughout this document (`src/cad_intelligence/`) is defined in `PKG-001-cad-intelligence-restructure-design`.
 
 ---
 
@@ -220,13 +220,13 @@ an explicit owner and success criteria instead of leaving them implicit inside M
 
 ~~**Not a new milestone** — this is a scoped bug-fix backlog item, tracked here because it
 was previously invisible to any roadmap (it only existed inside
-`docs/designs/AXIS-001-design.md` §10 Open Items #13/#14, which is a design doc, not a
+`AXIS-001-design` §10 Open Items #13/#14, which is a design doc, not a
 tracked work item). It blocks AXIS-001's own §9 checkpoint targets (±10mm room-size,
 ±25mm opening-width accuracy) even though AXIS-001 itself is complete.~~
 
 **Owner**: ~~none yet — needs to be picked up as an ELEV-002-scoped fix, independent of AXIS-001.~~ Platform Engineering (implemented 2026-07-05).
 
-**Root cause** (per AXIS-001-design.md §10 Open Item #13, confirmed 2026-07-03):
+**Root cause** (per AXIS-001-design §10 Open Item #13, confirmed 2026-07-03):
 Three bugs found in `handle_classify_layers`/`handle_extract_cad_objects`:
 
 1. **Primary — manual_roles schema mismatch**: `layer_roles` in `{file}.layers.json` uses a nested-dict schema (`{"2sec": {"role": "wall_exterior", ...}}`) but the code treated it as flat (`dict[str, str]`). Result: manual override set `classification` to a dict object, not a string. `handle_extract_cad_objects` filter `classification == "wall"` always failed → `2sec`/`3SEC` never classified as walls.
@@ -370,7 +370,7 @@ Web Browser  → CAD Agent (agent_bridge) ─┘
 - New `zwcad_extract_text_labels` MCP tool added to extract `AcDbText`/`AcDbMText` content+position from any caller-specified layer, generalized (no hardcoded layer name) — added to correlate room-name labels with detected rooms (PR #178).
 - Room-detection quality investigation (prompted by the text-label work surfacing a giant ~800m² false "room" in both wall-processing modes): root-caused to a `HATCH`-named layer being misclassified as `wall` — fixed via a name-keyword hard-exclusion mechanism in the layer classifier, first as a soft 0.3x penalty then strengthened to a 0.0x hard exclusion after review caught the softer version as insufficient (PR #179). The same investigation then found furniture/display-fixture layers (`6fur`/`F-디스플레이`, 78% of everything extracted as "walls" on the live drawing) hitting the identical misclassification pattern, fixed via the same mechanism (PR #180, with a stray scratch-file cleanup in PR #181), followed by a third iteration excluding `9HAT`-style layers while explicitly preserving `4ELE` at the user's direction, since it was confirmed to carry real wall data in this drawing despite its "electric"-sounding name (PR #182).
 - Per user direction, further drawing-specific layer-role decisions for this drawing were moved out of the generalized Python keyword mechanism and into the pre-existing `{file}.layers.json` `layer_roles` manual-override system instead — recorded explicit `furniture`/`wall` roles for all layers found in the investigation above (PR #183).
-- Continued live-drawing UNCLOSED_WALLS investigation found ~78% of remaining dangle-point exceptions had another wall's endpoint within the existing weld tolerance yet failed to weld; partially root-caused to floating-point-noise near-zero-length wall segments (sub-nanometer, not exactly zero) slipping through the pre-existing exact-equality zero-length filter — tightened to an epsilon-based check (PR #184). Live re-verification showed no measurable change to the exception count, as the spec's own risk section anticipated (the float-noise segments were a small handful, not the dominant cause) — the larger remaining gap is attributed to the previously-abandoned `_weld_endpoints_v2` self-chaining defect (see `docs/superpowers/specs/2026-07-30-weld-endpoints-self-chaining-design.md`, ABANDONED after 3 failed fix attempts in an earlier session), left unresolved and out of scope for this pass.
+- Continued live-drawing UNCLOSED_WALLS investigation found ~78% of remaining dangle-point exceptions had another wall's endpoint within the existing weld tolerance yet failed to weld; partially root-caused to floating-point-noise near-zero-length wall segments (sub-nanometer, not exactly zero) slipping through the pre-existing exact-equality zero-length filter — tightened to an epsilon-based check (PR #184). Live re-verification showed no measurable change to the exception count, as the spec's own risk section anticipated (the float-noise segments were a small handful, not the dominant cause) — the larger remaining gap is attributed to the previously-abandoned `_weld_endpoints_v2` self-chaining defect (see `2026-07-30-weld-endpoints-self-chaining-design`, ABANDONED after 3 failed fix attempts in an earlier session), left unresolved and out of scope for this pass.
 - `generate-floorplan-svg` skill (added same session, PR #185/#187) reviewed and corrected: the skill assumed rectangular rooms and had a Y-axis coordinate-formula bug, neither of which matched real `SpacePolygon` polygon output; rewritten to support arbitrary room polygons (with holes), the real `DoorEntity`/`WindowEntity`/text-label input schemas, and flexible keyword-based room-name coloring instead of a fixed enum (PR #186).
 
 ---
@@ -388,9 +388,9 @@ Web Browser  → CAD Agent (agent_bridge) ─┘
 
 ## References
 
-- `docs/plans/MCP-000-zwcad-mcp-server-plan.md` — MCP server design specification
-- `docs/designs/MCP-001-cad-compliance-integration-design.md` — Compliance engine design
-- `docs/designs/AXIS-001-design.md` — AXIS-001 design record (complete); §10 Open Items #13/#14 are the source evidence for the ELEV-002 layer-misclassification backlog item above
+- `MCP-000-zwcad-mcp-server-plan` — MCP server design specification
+- `MCP-001-cad-compliance-integration-design` — Compliance engine design
+- `AXIS-001-design` — AXIS-001 design record (complete); §10 Open Items #13/#14 are the source evidence for the ELEV-002 layer-misclassification backlog item above
 - `docs/reference/cad-intelligence-status.md` — Layer status & Phase↔M-milestone reconciliation (source of the M3.5 gaps)
 - `docs/reference/file-curator-architecture.md` — File Curator architecture
 - `docs/firm-governance/regulatory-db-integration-research.md` — Law DB integration research

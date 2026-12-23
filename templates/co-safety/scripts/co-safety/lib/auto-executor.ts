@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Auto-Executor for Auto-Mode Workflow
- * @version 1.0.0
+ * @version 1.0.1
  *
  * Orchestrates the entire auto-mode workflow with proper error handling
  * and user interaction. Manages phase group execution, checkpoint creation,
@@ -17,7 +17,7 @@
  */
 
 import { createDispatcher, type PlatformDispatcher, type AgentTask, type DispatchResult } from './platform-dispatcher';
-import { withRetry, classifyError, getRecoverySuggestion, escalateToHuman } from '../retry-handler';
+import { withRetry, classifyError, getRecoverySuggestion, escalateToHuman } from '../../retry-handler';
 import checkpointManager, { type Checkpoint } from './checkpoint-manager';
 
 // ============================================================================
@@ -224,7 +224,7 @@ export class AutoExecutor {
         }
         return dispatchResult;
       },
-      { ...await import('../retry-handler').then(m => m.DEFAULT_CONFIG), maxRetries },
+      { ...await import('../../retry-handler').then(m => m.DEFAULT_CONFIG), maxRetries },
       task.description
     );
 

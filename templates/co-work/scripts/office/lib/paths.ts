@@ -1,9 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Pinned-binary path resolution for the Office adapter.
- * @version 1.0.0
+ * @version 1.0.1
  *
- * Design: docs/designs/2026-11-11-officecli-adoption-design.md
  * - D1: OfficeCLI is consumed verbatim behind this adapter boundary — the
  *   binary is never modified; upgrades are pin moves; coupling is one-directional.
  * - D2: the pin lives in external-deps.json (v1.0.161, SHA256

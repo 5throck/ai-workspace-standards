@@ -1,5 +1,4 @@
 {
-  "name": "co-architect-mcp",
   "version": "1.0.0",
   "private": true,
   "description": "Dependency root for Projects/co-architect/mcp/ — the MCP servers registered in .mcp.json (building-skill) resolve node_modules by walking up from mcp/<name>/index.ts, so this file must live at project root, not under scripts/ (which has its own separate package.json/bun.lock for scripts/ tooling).",

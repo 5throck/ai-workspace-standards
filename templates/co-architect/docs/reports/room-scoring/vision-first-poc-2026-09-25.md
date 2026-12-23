@@ -5,7 +5,7 @@ lang_reason: source-material
 
 # Vision-First PoC — 아파트 평면도 (2026-09-25)
 
-ADR: [ADR-018](../../adr/ADR-018-vision-first-space-recognition.md). All runs are scored with `score_rooms` against `memory/drawings/아파트 평면도.ground-truth.json`.
+ADR: ADR-018. All runs are scored with `score_rooms` against `memory/drawings/아파트 평면도.ground-truth.json`.
 
 ## Setup (parameters fixed before scoring)
 

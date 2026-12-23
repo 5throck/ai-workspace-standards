@@ -87,5 +87,5 @@ This created:
 | `tests/test_registry.py` | 24 behavior-oriented registry tests |
 | `tests/test_handler_common.py` | 8 `deserialize_entities` tests |
 | `tests/test_schema_drift.py` | 8 drift detection tests |
-| `docs/adr/ADR-010-mcp-tool-registry.md` | Architecture decision record |
-| `docs/superpowers/plans/2026-07-12-mcp-tool-registry.md` | Full implementation plan (v5 final) |
+| `ADR-010-mcp-tool-registry` | Architecture decision record |
+| `2026-07-12-mcp-tool-registry` | Full implementation plan (v5 final) |

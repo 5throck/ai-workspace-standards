@@ -13,7 +13,7 @@ co-design hub via `variant.json` `hub.consumes`.
 | skill | version | status | owner | last_reviewed | removal-date | notes |
 |-------|---------|--------|-------|---------------|--------------|-------|
 | `cad-server-manager` | 1.2.0 | active | pm | 2026-09-09 | — | co-architect only — variant-identity CAD/preview skill |
-| `cad-space-recognition` | 1.6.0 | active | zwcad-drafter | 2026-09-26 | — | co-architect only — variant-identity CAD/preview skill |
+| `cad-space-recognition` | 1.6.1 | active | zwcad-drafter | 2026-12-23 | — | co-architect only — variant-identity CAD/preview skill |
 | `cad-svg-preview` | 1.1.0 | active | zwcad-drafter | 2026-09-25 | — | co-architect only — variant-identity CAD/preview skill |
-| `generate-room-elevation` | 1.2.0 | active | pm | 2026-09-26 | — | co-architect only — variant-identity CAD/preview skill |
+| `generate-room-elevation` | 1.2.1 | active | pm | 2026-12-23 | — | co-architect only — variant-identity CAD/preview skill |
 | `zwcad-ai-drawing` | 1.3.0 | active | zwcad-drafter | 2026-09-09 | — | co-architect only — variant-identity CAD/preview skill |

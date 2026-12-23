@@ -309,7 +309,7 @@ Every new CDS view exposing Z/Y or business data — including composites of `I_
 - Never set `#NOT_REQUIRED` on a wrapper of a view that has its own check.
 - The DCL is active on the target system.
 - A negative test (user without authorization gets zero rows / an error) is attached.
-- The NL-analytics layer is stricter than DA-5 and excludes `#PRIVILEGED_ONLY` views entirely, with no template, free-form SQL, or break-glass path able to reach them (see `docs/designs/2026-10-10-sap-nl-analytics-semantic-layer-design.md`, runtime authorization).
+- The NL-analytics layer is stricter than DA-5 and excludes `#PRIVILEGED_ONLY` views entirely, with no template, free-form SQL, or break-glass path able to reach them.
 
 #### DA-6 CDS Conversion Regression
 Any conversion of existing logic to CDS (including during maintenance) requires:
@@ -637,7 +637,7 @@ SEV1 (confirmed secret/credential exposure in a tracked repo): tell the user in 
 <!-- COMMON-CONTEXT:END -->
 
 ---
-*co-abap.context.md version: 1.9*
+*co-abap.context.md version: 1.10*
 *Source project: co-abap*
 <!-- COMMON-CONTEXT:START -->
 This project follows the coding standards in the key-rules list below.

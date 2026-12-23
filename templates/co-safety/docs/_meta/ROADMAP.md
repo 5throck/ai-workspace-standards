@@ -1,7 +1,7 @@
 # Safety OS — Strategic Roadmap
 
 > Living document. Updated bi-weekly during architecture review meetings.
-> Last Updated: 2026-08-27 | Owner: PM / Chief Safety Officer (CSO)
+> Last Updated: 2026-12-23 | Owner: PM / Chief Safety Officer (CSO)
 
 ## Current State (2026-08-06)
 
@@ -86,7 +86,7 @@ Apply the ADR-001 promotion pattern to additional cross-cutting concerns:
 
 | Date | Decision | Reference |
 |------|----------|-----------|
-| 2026-08-06 | Adopt cross-cutting promotion pattern for shared evidence models | [ADR-001](adr/ADR-001-cross-cutting-evidence-promotion.md) |
+| 2026-08-06 | Adopt cross-cutting promotion pattern for shared evidence models | ADR-001 |
 | 2026-08-06 | First release cut (v0.1.0) — 51 days of development consolidated | CHANGELOG [0.1.0] |
 | 2026-08-06 | TBM promoted from ehsconst-only to cross-industry (13 domains) | CHANGELOG 2026-08-06 |
 | 2026-08-06 | Shift strategic direction from horizontal expansion to vertical maturation | This document |

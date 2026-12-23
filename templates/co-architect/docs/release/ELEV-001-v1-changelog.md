@@ -5,7 +5,7 @@ lang_reason: source-material
 
 # ELEV-001 Version 1 Changelog
 
-> **Status**: DEPRECATED (2026-07-05) — ELEV-001 fully retired. See [`ELEV-002-design.md`](../designs/ELEV-002-design.md).
+> **Status**: DEPRECATED (2026-07-05) — ELEV-001 fully retired. See `ELEV-002-design`.
 > Spec ID: ELEV-001 (평면도 기반 입면도 자동 생성)
 > Version 1.0 — Released 2026-07-01
 
@@ -130,7 +130,7 @@ elevation_start_y = existing_min_y              (평면도 상단과 정렬)
 | DOOR 매칭 부분적 | 일부 방에서 DOOR가 bbox 밖에 있어 매칭 누락 (욕실/파우더/MAIN) | Phase B |
 | 욕실 #2 X값 미지정 | rooms.json x_segments 빈 배열 → bbox 폴백 (873) | Phase B (사용자 입력 보완) |
 | DINING/LIVING 열린 공간 | 겹치는 공간의 정확한 경계 처리 미흡 | Phase B |
-| 외장재 해치 | ~~자동 적용 미구현~~ **해결됨 (후속 아키텍처)**: ELEV-001 범위 밖에서 후속 아키텍처(ELEV-002→ELEV-003→ADR-016-face-elevation-architecture.md)에 의해 구현됨 — `src/cad_intelligence/elevation/renderers/detailed/wall.py`의 `_draw_brick_hatch()` | Phase B (superseded) |
+| 외장재 해치 | ~~자동 적용 미구현~~ **해결됨 (후속 아키텍처)**: ELEV-001 범위 밖에서 후속 아키텍처(ELEV-002→ELEV-003→ADR-016-face-elevation-architecture)에 의해 구현됨 — `src/cad_intelligence/elevation/renderers/detailed/wall.py`의 `_draw_brick_hatch()` | Phase B (superseded) |
 | 미리보기 강조 UI | 색상 구분 미구현 | Phase B |
 | 스케일 자동 표기 | 미구현 | Phase B |
 
@@ -145,7 +145,7 @@ elevation_start_y = existing_min_y              (평면도 상단과 정렬)
 | `memory/drawings/아파트 평면도.layers.json` | 도면별 레이어 역할 정의 |
 | `memory/drawings/아파트 평면도.rooms.json` | 도면별 방 치수 (사용자 제공) |
 | `memory/drawings/아파트 평면도.walls.json` | 도면별 벽 정보 (detect-rooms 자동 생성) |
-| `docs/designs/ELEV-001-design.md` | 설계 문서 (본 버전 기준) |
+| `ELEV-001-design` | 설계 문서 (본 버전 기준) |
 
 ### Phase B 업그레이드 경로
 

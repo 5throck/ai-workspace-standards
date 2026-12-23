@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 r"""
-@version 1.2.0
+@version 1.2.1
 check_openability.py — cheap CI openability leg for produced .pptx decks
 (design docs/designs/2026-11-07-external-deps-machinery-design.md D6;
-local-only directive docs/designs/2026-12-01-deliverables-local-only-design.md D2).
+local-only deliverables directive, 2026-12-01).
 
 Opens a produced .pptx with python-pptx (when available) and asserts the
 expected shape from a JSON expectation file:
@@ -21,7 +21,7 @@ v1.2.0 (2026-12-01): batch mode gains an existence skip — a deck listed in
 the expectations file but absent from the checkout prints
 `SKIP: <deck> not present in this checkout ...` and is not counted as a
 failure. Reason: deliverables are local-only per owner directive 2026-12-01
-(design docs/designs/2026-12-01-deliverables-local-only-design.md D2) —
+—
 client-facing decks are untracked, so a fresh CI checkout legitimately has
 none; relocating them into tracked tests/fixtures/ was prohibited because it
 would re-publish the content the directive removes. The skip prints
@@ -225,8 +225,7 @@ def main():
         skipped = 0
         for deck_path, expected_slides, expected_notes, expected_tables in batch:
             if not os.path.exists(deck_path):
-                # v1.2.0 existence skip (design
-                # docs/designs/2026-12-01-deliverables-local-only-design.md D2):
+                # v1.2.0 existence skip:
                 # deliverables are local-only per owner directive 2026-12-01, so
                 # a fresh checkout legitimately has none. Explicit line keeps the
                 # skip auditable — never mistaken for a pass.
