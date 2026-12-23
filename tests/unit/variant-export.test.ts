@@ -22,6 +22,8 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -32,12 +34,14 @@ import { baselineKeyFor, classifyProjectState } from '../../scripts/lib/upgrade-
 import {
   checkClosures,
   checkUpgradeManagedScripts,
+  deniedByBuiltin,
   draftManifest,
   exportVariant,
   gitleaksScan,
   manifestPathFor,
   parseExportManifest,
   provenancePathFor,
+  runGates,
   scanIdentifiers,
   seedSourceBaseline,
   type ExportManifest,
@@ -342,6 +346,166 @@ describe('manifest export (V16)', () => {
     const found = gitleaksScan(root)(dir);
     expect(found).toContainEqual(expect.objectContaining({ gate: 'EG2', path: 'a.ts', line: 2 }));
     expect(JSON.stringify(found)).not.toContain(token);
+  });
+});
+
+/** A one-member zip, the container of xlsx, docx and jar files. */
+function zip(name: string, text: string): Buffer {
+  const data = Buffer.from(text);
+  const crc = Bun.hash.crc32(data);
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt32LE(crc, 14);
+  local.writeUInt32LE(data.length, 18);
+  local.writeUInt32LE(data.length, 22);
+  local.writeUInt16LE(name.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt32LE(crc, 16);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt32LE(data.length, 24);
+  central.writeUInt16LE(name.length, 28);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(46 + name.length, 12);
+  end.writeUInt32LE(30 + name.length + data.length, 16);
+  return Buffer.concat([local, Buffer.from(name), data, central, Buffer.from(name), end]);
+}
+
+const sha256 = (buf: Buffer) => createHash('sha256').update(buf).digest('hex');
+const fakeToken = () => `ghp_${'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8'}`;
+const fakeMail = () => ['someone', 'corp-domain.co.kr'].join('@');
+
+/** Run every gate on a staging tree made of `files`. */
+function gate(files: Record<string, string | Buffer>, extra: Partial<ExportManifest> = {}, terms = [TERM]) {
+  const staging = temp('export-gate-');
+  for (const [rel, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(staging, rel)), { recursive: true });
+    writeFileSync(join(staging, rel), content);
+  }
+  const list = join(temp('export-gate-terms-'), 'terms.txt');
+  write(list, `${terms.join('\n')}\n`);
+  return runGates(staging, {
+    workspaceRoot: temp('export-gate-ws-'),
+    manifest: { ...MANIFEST, ...extra },
+    env: { AIWS_SENSITIVE_TERMS_FILE: list },
+    secretScan: noSecrets,
+  }).open.map((f) => `${f.path} ${f.gate} ${f.rule}`);
+}
+
+describe('content the scans cannot read plainly', () => {
+  test('UTF-16 text is decoded and scanned', () => {
+    const le = Buffer.from(`\ufeff${fakeMail()}\n${TERM}\n`, 'utf16le');
+    const be = Buffer.from(le).swap16();
+    expect(gate({ 'a.txt': le, 'b.txt': be }).sort()).toEqual([
+      'a.txt EG3 email',
+      'a.txt EG4 private-term',
+      'b.txt EG3 email',
+      'b.txt EG4 private-term',
+    ]);
+  });
+
+  test('any other NUL or non-UTF-8 file fails unless reviewed by content hash', () => {
+    const nul = Buffer.from('\0data\n');
+    const latin1 = Buffer.from([0x63, 0x61, 0x66, 0xe9]);
+    const files = { 'a.txt': nul, 'b.txt': latin1 };
+    expect(gate(files).sort()).toEqual(['a.txt EG2 unreviewed-binary', 'b.txt EG2 unreviewed-binary']);
+    const reviewedBinaries = [{ reason: 'reviewed', files: { 'a.txt': sha256(nul), 'b.txt': sha256(latin1) } }];
+    expect(gate(files, { reviewedBinaries })).toEqual([]);
+    expect(gate({ 'a.txt': Buffer.from('\0changed') }, { reviewedBinaries })).toEqual(['a.txt EG2 unreviewed-binary']);
+  });
+
+  test('compressed files need a reviewed entry and their members are scanned', () => {
+    const files = {
+      'a.gz': gzipSync(`${fakeMail()} ${TERM}`),
+      'b.xlsx': zip('sheet.xml', `<c>${TERM}</c>`),
+      'c.pdf': Buffer.from('%PDF-1.4\n'),
+    };
+    const reviewedBinaries = [
+      { reason: 'reviewed', files: Object.fromEntries(Object.entries(files).map(([r, c]) => [r, sha256(c)])) },
+    ];
+    expect(gate(files, { reviewedBinaries }).sort()).toEqual([
+      'a.gz EG3 email',
+      'a.gz EG4 private-term',
+      'b.xlsx EG4 private-term',
+    ]);
+    expect(gate({ 'c.pdf': files['c.pdf'] })).toEqual(['c.pdf EG2 unreviewed-binary']);
+  });
+
+  test('the export lists unreviewed binaries with hashes; a reason is mandatory', () => {
+    const f = fixture();
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2]);
+    writeFileSync(join(f.source, 'docs', 'img.png'), png);
+    commit(f.source);
+    const result = run(f);
+    expect(result.written).toBe(false);
+    expect(result.unreviewedBinaries).toEqual({ 'docs/img.png': sha256(png) });
+    const reviewedBinaries = [{ reason: 'screenshot, reviewed', files: result.unreviewedBinaries }];
+    write(f.manifestPath, JSON.stringify({ ...MANIFEST, reviewedBinaries }));
+    expect(run(f).written).toBe(true);
+    for (const bad of [
+      { reason: '', files: result.unreviewedBinaries },
+      { reason: 'r', files: { 'docs/img.png': 'abc' } },
+    ])
+      expect(() => parseExportManifest(JSON.stringify({ ...MANIFEST, reviewedBinaries: [bad] }))).toThrow(
+        'reviewedBinaries',
+      );
+  });
+
+  test('environment and credential files are denied in any case', () => {
+    const denied = ['.ENV', '.Env.local', '.envrc', '.netrc', '_netrc', 'prod.env', 'conf/PROD.ENV', 'Node_Modules/x.js'];
+    expect(denied.filter((rel) => !deniedByBuiltin(rel))).toEqual([]);
+    expect(['.env.sample', 'app/environment.ts', 'env/readme.md'].filter(deniedByBuiltin)).toEqual([]);
+  });
+
+  test('private terms match inside identifiers and escapes', () => {
+    const escaped = `\\u007a${TERM.slice(1)}`;
+    const files = {
+      'a.ts': `const ${TERM}_id = 1;\nconst my${TERM}Client = 2;\n`,
+      'b.json': `{"n":"${escaped}"}\n`,
+      'c.json': `{"m":"someone\\u0040corp-domain.co.kr"}\n`,
+      'd.ts': 'const qxzId = 1;\nconst myQxz_2 = 1;\nconst QXZClient = 1;\nconst aqxzb = 1;\n',
+    };
+    const found = gate(files, {}, [TERM, 'qxz']);
+    expect(found.filter((f) => f.startsWith('a.ts'))).toHaveLength(2);
+    expect(found).toContain('b.json EG4 private-term');
+    expect(found).toContain('c.json EG3 email');
+    // A short term matches at identifier boundaries only.
+    expect(found.filter((f) => f.startsWith('d.ts'))).toHaveLength(3);
+  });
+
+  test('the provenance record does not claim the manual gate passed', () => {
+    const f = fixture();
+    run(f);
+    expect(JSON.parse(read(provenancePathFor(f.manifestPath))).gates.EG5).toStartWith('NOT CHECKED');
+  });
+
+  test.skipIf(!Bun.which('gitleaks'))('gitleaks has no path exceptions and reads UTF-16 and archives', () => {
+    const dir = temp('export-leak-paths-');
+    const line = `const token = '${fakeToken()}';\n`;
+    const files: Record<string, string | Buffer> = {
+      'app/bun.lock': line,
+      'app/package-lock.json': line,
+      'app/vendor/github.com/x.js': line,
+      'app/a.min.js': line,
+      'app/a.svg': line,
+      'app/b.pdf': line,
+      'app/u16.txt': Buffer.from(`\ufeff${line}`, 'utf16le'),
+      'app/c.gz': gzipSync(line),
+      'app/d.xlsx': zip('sheet.xml', line),
+    };
+    for (const [rel, content] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, rel)), { recursive: true });
+      writeFileSync(join(dir, rel), content);
+    }
+    const found = gitleaksScan(root)(dir);
+    expect([...new Set(found.map((f) => f.path))].sort()).toEqual(Object.keys(files).sort());
+    expect(JSON.stringify(found)).not.toContain(fakeToken());
   });
 });
 

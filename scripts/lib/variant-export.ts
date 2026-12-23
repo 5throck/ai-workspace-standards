@@ -10,6 +10,10 @@
  * template is replaced only when every gate passes. Gate findings name the file,
  * the line and the rule, never the matched text.
  *
+ * A file that is not plain text (UTF-8, or UTF-16 with a byte order mark), and
+ * every compressed or container file, needs a reviewed entry in the manifest,
+ * pinned by content hash. EG5 is a human review that this tool cannot check.
+ *
  * Variant-neutral: everything specific to one variant is data in its manifest or
  * in lib/variant-delivery.ts.
  */
@@ -31,6 +35,7 @@ import {
 import { builtinModules } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, posix } from "node:path";
+import { gunzipSync, inflateRawSync } from "node:zlib";
 import { flattenCommonRelPath } from "../helpers/scaffold-markers.ts";
 import {
   discardOverlaySnapshot,
@@ -76,6 +81,8 @@ export interface ExportManifest {
   exceptions?: Array<{ path: string; pattern: string; reason: string }>;
   /** Every path captured by group 1 of `pattern` in `files` must be in the template. */
   references?: Array<{ files: string; pattern: string }>;
+  /** Binary files a person has looked at. A changed file needs a new review. */
+  reviewedBinaries?: Array<{ reason: string; files: Record<string, string> }>;
   /** Paths a draft manifest could not decide. Any entry fails the export. */
   undecided?: string[];
 }
@@ -111,6 +118,7 @@ const MANIFEST_KEYS = new Set([
   "identifierPatterns",
   "exceptions",
   "references",
+  "reviewedBinaries",
   "undecided",
 ]);
 
@@ -135,6 +143,13 @@ export function parseExportManifest(raw: string): ExportManifest {
   if (value.templateOwned !== undefined && !strings(value.templateOwned)) bad("templateOwned must be globs");
   for (const e of (value.exceptions ?? []) as Array<Record<string, unknown>>)
     if (!e.path || !e.pattern || !e.reason) bad("every exception needs path, pattern and reason");
+  const reviewed = (value.reviewedBinaries ?? []) as Array<{ reason?: unknown; files?: unknown }>;
+  const hashes = (files: unknown) =>
+    typeof files === "object" &&
+    files !== null &&
+    Object.values(files).every((h) => typeof h === "string" && /^[0-9a-f]{64}$/.test(h));
+  if (!Array.isArray(reviewed) || !reviewed.every((g) => typeof g?.reason === "string" && g.reason && hashes(g.files)))
+    bad("reviewedBinaries must be an array of {reason, files: {path: sha256}}");
   return value as unknown as ExportManifest;
 }
 
@@ -351,8 +366,108 @@ function walkTree(root: string, rel = ""): string[] {
 }
 
 // ---------------------------------------------------------------------------
+// Content
+// ---------------------------------------------------------------------------
+
+const CONTAINER_NAME = /\.(gz|tgz|zip|xlsx|docx|pptx|hwpx|jar|pdf|7z|bz2|xz|zst|br|rar|tar)$/i;
+const GZIP = "\x1f\x8b";
+const ZIP = "PK\x03\x04";
+const CONTAINER_MAGIC = [GZIP, ZIP, "PK\x05\x06", "%PDF-", "7z\xbc\xaf", "\xfd7zXZ", "\x28\xb5\x2f\xfd"];
+const startsWith = (buf: Buffer, magic: string) => buf.subarray(0, magic.length).toString("latin1") === magic;
+
+function decodeStrict(buf: Buffer): string | null {
+  const bom = buf.length >= 2 ? buf.readUInt16BE(0) : 0;
+  const encoding = bom === 0xfffe ? "utf-16le" : bom === 0xfeff ? "utf-16be" : "utf-8";
+  try {
+    const text = new TextDecoder(encoding, { fatal: true }).decode(buf);
+    return text.includes("\0") ? null : text;
+  } catch {
+    return null;
+  }
+}
+
+/** The text of a plain text file, or null when the scans cannot read all of it. */
+export function decodeText(rel: string, buf: Buffer): string | null {
+  if (CONTAINER_NAME.test(rel) || CONTAINER_MAGIC.some((m) => startsWith(buf, m))) return null;
+  return decodeStrict(buf);
+}
+
+const MEMBER_LIMIT = 64 * 1024 * 1024;
+
+/** Members of a gzip or zip file. What cannot be opened yields nothing; it still needs a review. */
+function archiveMembers(buf: Buffer): Buffer[] {
+  const out: Buffer[] = [];
+  try {
+    if (startsWith(buf, GZIP)) return [gunzipSync(buf, { maxOutputLength: MEMBER_LIMIT })];
+    if (!startsWith(buf, ZIP)) return out;
+    const end = buf.lastIndexOf(Buffer.from("PK\x05\x06", "latin1"));
+    let at = buf.readUInt32LE(end + 16);
+    for (let n = buf.readUInt16LE(end + 10); n > 0; n--) {
+      const method = buf.readUInt16LE(at + 10);
+      const size = buf.readUInt32LE(at + 20);
+      const local = buf.readUInt32LE(at + 42);
+      const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+      const data = buf.subarray(start, start + size);
+      if (method === 0) out.push(data);
+      else if (method === 8) out.push(inflateRawSync(data, { maxOutputLength: MEMBER_LIMIT }));
+      at += 46 + buf.readUInt16LE(at + 28) + buf.readUInt16LE(at + 30) + buf.readUInt16LE(at + 32);
+    }
+  } catch {
+    // Truncated, encrypted or oversized: the review is the control.
+  }
+  return out;
+}
+
+/** Every text the pattern scans can read from a file: itself, or its archive members. */
+function readableTexts(rel: string, buf: Buffer, depth = 0): string[] {
+  const text = decodeText(rel, buf) ?? (depth > 0 ? decodeStrict(buf) : null);
+  if (text !== null) return [text];
+  return depth < 3 ? archiveMembers(buf).flatMap((member) => readableTexts("", member, depth + 1)) : [];
+}
+
+/** `\\u0040`, `\\u{40}` and `\\x40` written out. Line numbers are unchanged. */
+const unescapeText = (line: string): string =>
+  line.replace(/\\(?:u\{([0-9a-fA-F]{1,6})\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2}))/g, (all, a, b, c) => {
+    const code = Number.parseInt(a ?? b ?? c, 16);
+    return code > 0x10ffff || code === 10 ? all : String.fromCodePoint(code);
+  });
+
+/** Path -> sha256 of every file that needs a reviewed entry and has none. */
+export function unreviewedBinaries(dir: string, rels: string[], manifest: ExportManifest): Record<string, string> {
+  const reviewed = new Set(
+    (manifest.reviewedBinaries ?? []).flatMap((g) => Object.entries(g.files).map(([rel, hash]) => `${rel}\0${hash}`)),
+  );
+  const out: Record<string, string> = {};
+  for (const rel of rels) {
+    const content = readFileSync(join(dir, rel));
+    if (decodeText(rel, content) !== null) continue;
+    const hash = createHash("sha256").update(content).digest("hex");
+    if (!reviewed.has(`${rel}\0${hash}`)) out[rel] = hash;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // Gates
 // ---------------------------------------------------------------------------
+
+/**
+ * A copy under names no allowlist knows. gitleaks' default rules skip lock
+ * files, images, PDF and vendor directories by path, and the design allows no
+ * path exception. UTF-16 is written back as UTF-8.
+ */
+function neutralCopy(stagingDir: string, dest: string): Map<string, string> {
+  mkdirSync(dest, { recursive: true });
+  const names = new Map<string, string>();
+  walkTree(stagingDir).forEach((rel, i) => {
+    const content = readFileSync(join(stagingDir, rel));
+    // gitleaks opens an archive by its name.
+    const name = `${i}${startsWith(content, ZIP) ? ".zip" : startsWith(content, GZIP) ? ".gz" : ".txt"}`;
+    names.set(name, rel);
+    writeFileSync(join(dest, name), decodeText(rel, content) ?? content);
+  });
+  return names;
+}
 
 /** EG2: gitleaks with the rule set that has no path exceptions; inline allow comments are ignored. */
 export function gitleaksScan(workspaceRoot: string, bin = "gitleaks"): SecretScan {
@@ -363,40 +478,54 @@ export function gitleaksScan(workspaceRoot: string, bin = "gitleaks"): SecretSca
       return [{ gate: "EG2", path: ".gitleaksignore", rule: "ignore-file-not-allowed" }];
     const work = mkdtempSync(join(tmpdir(), "export-leaks-"));
     try {
-      const report = join(work, "report.json");
-      const res = spawnSync(
-        bin,
-        [
-          "dir",
-          ".",
-          "--config",
-          config,
-          "--report-format",
-          "json",
-          "--report-path",
-          report,
-          "--redact",
-          "--no-banner",
-          "--ignore-gitleaks-allow",
-          "--exit-code",
-          "3",
-        ],
-        { cwd: stagingDir, encoding: "utf8", env: gitCleanEnv(), maxBuffer: 64 * 1024 * 1024 },
-      );
-      if (res.status === 0) return [];
-      if (res.status !== 3 || !existsSync(report))
-        throw new ExportError(`EG2: gitleaks did not complete (${res.error?.message ?? `exit ${res.status}`})`);
-      const rows = JSON.parse(readFileSync(report, "utf8")) as Array<{
-        File: string;
-        StartLine: number;
-        RuleID: string;
-      }>;
-      return rows.map((r) => ({
-        gate: "EG2" as const,
-        path: r.File.replace(/\\/g, "/").replace(/^\.\//, ""),
-        line: r.StartLine,
-        rule: r.RuleID,
-      }));
+      const scan = (dir: string, report: string) => {
+        const res = spawnSync(
+          bin,
+          [
+            "dir",
+            ".",
+            "--config",
+            config,
+            "--report-format",
+            "json",
+            "--report-path",
+            report,
+            "--redact",
+            "--no-banner",
+            "--ignore-gitleaks-allow",
+            "--max-archive-depth",
+            "3",
+            "--exit-code",
+            "3",
+          ],
+          { cwd: dir, encoding: "utf8", env: gitCleanEnv(), maxBuffer: 64 * 1024 * 1024 },
+        );
+        if (res.status === 0) return [];
+        if (res.status !== 3 || !existsSync(report))
+          throw new ExportError(`EG2: gitleaks did not complete (${res.error?.message ?? `exit ${res.status}`})`);
+        return JSON.parse(readFileSync(report, "utf8")) as Array<{ File: string; StartLine: number; RuleID: string }>;
+      };
+      const neutral = join(work, "neutral");
+      const names = neutralCopy(stagingDir, neutral);
+      // The original names keep the rules that depend on a file name.
+      const rows = [
+        ...scan(stagingDir, join(work, "named.json")).map((r) => ({ ...r, File: r.File.replace(/\\/g, "/") })),
+        ...scan(neutral, join(work, "neutral.json")).map((r) => {
+          const name = basename((r.File.split("!")[0] as string).replace(/\\/g, "/"));
+          return { ...r, File: names.get(name) ?? name };
+        }),
+      ];
+      const findings = new Map<string, Finding>();
+      for (const r of rows) {
+        const path = (r.File.split("!")[0] as string).replace(/^\.\//, "");
+        findings.set(`${path}\0${r.StartLine}\0${r.RuleID}`, {
+          gate: "EG2",
+          path,
+          line: r.StartLine,
+          rule: r.RuleID,
+        });
+      }
+      return [...findings.values()];
     } finally {
       rmSync(work, { recursive: true, force: true });
     }
@@ -439,8 +568,6 @@ const IDENTIFIER_PATTERNS: Array<{ id: string; pattern: RegExp }> = [
   },
 ];
 
-const isBinary = (buf: Buffer): boolean => buf.subarray(0, 8000).includes(0);
-
 export function scanIdentifiers(dir: string, rels: string[], manifest: ExportManifest): Finding[] {
   const patterns = [
     ...IDENTIFIER_PATTERNS,
@@ -451,19 +578,32 @@ export function scanIdentifiers(dir: string, rels: string[], manifest: ExportMan
   ];
   const findings: Finding[] = [];
   for (const rel of rels) {
-    const content = readFileSync(join(dir, rel));
-    if (isBinary(content)) continue;
-    const lines = content.toString("utf8").split("\n");
-    for (let i = 0; i < lines.length; i++) {
-      for (const { id, pattern } of patterns) {
-        if (pattern.test(lines[i] as string)) findings.push({ gate: "EG3", path: rel, line: i + 1, rule: id });
+    for (const text of readableTexts(rel, readFileSync(join(dir, rel)))) {
+      const lines = text.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i] as string;
+        const plain = unescapeText(raw);
+        for (const { id, pattern } of patterns) {
+          if (pattern.test(raw) || (plain !== raw && pattern.test(plain)))
+            findings.push({ gate: "EG3", path: rel, line: i + 1, rule: id });
+        }
       }
     }
   }
-  return findings;
+  return distinct(findings);
 }
 
-/** EG4: the private term list of ADR-0110. A missing or empty list fails: it checks nothing. */
+/** One finding per place: archive members share line numbers. */
+const distinct = (findings: Finding[]): Finding[] => [
+  ...new Map(findings.map((f) => [`${f.path}\0${f.line}\0${f.rule}`, f])).values(),
+];
+
+/**
+ * EG4: the private term list of ADR-0110. A missing or empty list fails: it checks nothing.
+ * A term matches anywhere, also inside an identifier. A term of three characters or
+ * fewer matches between identifier parts only (`_`, digits, camel case), because
+ * this gate has no exceptions.
+ */
 export function scanPrivateTerms(dir: string, rels: string[], env: NodeJS.ProcessEnv = process.env): Finding[] {
   const { terms, warning } = readSensitiveTerms(env);
   if (warning || terms.length === 0)
@@ -471,32 +611,47 @@ export function scanPrivateTerms(dir: string, rels: string[], env: NodeJS.Proces
       "EG4: the private term list is missing or empty (docs/guides/ticket-content-provisioning.md)",
     );
   const fold = (s: string) => s.normalize("NFKC").toLocaleLowerCase("und");
-  const matchers = terms.map(({ term }) => {
-    const folded = fold(term).trim();
-    const escaped = folded.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const bounded = /[\p{Script=Hangul}]/u.test(folded) ? escaped : `(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`;
-    return { folded, pattern: new RegExp(bounded, "u") };
-  });
+  const words = (s: string) => s.replace(/(\p{Ll})(?=\p{Lu})|(\p{Lu})(?=\p{Lu}\p{Ll})/gu, "$1$2 ");
+  const matchers = terms
+    .map(({ term }) => {
+      const folded = fold(term).trim();
+      const escaped = folded.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const short = [...folded].length <= 3 && !/\p{Script=Hangul}/u.test(folded);
+      return { folded, short: short ? new RegExp(`(?<!\\p{L})${escaped}(?!\\p{L})`, "u") : null };
+    })
+    .filter((m) => m.folded);
+  const hit = (line: string) =>
+    matchers.some((m) =>
+      m.short ? m.short.test(fold(line)) || m.short.test(fold(words(line))) : fold(line).includes(m.folded),
+    );
   const findings: Finding[] = [];
   for (const rel of rels) {
-    const foldedRel = fold(rel);
     // A matching path is not echoed: the path itself is the sensitive text.
-    if (matchers.some((m) => m.pattern.test(foldedRel)))
+    if (hit(rel))
       findings.push({
         gate: "EG4",
         path: `(path withheld, sha256 ${createHash("sha256").update(rel).digest("hex").slice(0, 12)})`,
         rule: "private-term-in-path",
       });
-    const text = fold(readFileSync(join(dir, rel)).toString("utf8"));
-    const present = matchers.filter((m) => m.folded && text.includes(m.folded));
-    if (present.length === 0) continue;
-    const lines = text.split("\n");
-    for (let i = 0; i < lines.length; i++) {
-      if (present.some((m) => m.pattern.test(lines[i] as string)))
-        findings.push({ gate: "EG4", path: rel, line: i + 1, rule: "private-term" });
+    const content = readFileSync(join(dir, rel));
+    const texts = readableTexts(rel, content);
+    // Short terms occur by chance in compressed bytes, so a binary is searched for the longer ones only.
+    const binary = decodeText(rel, content) === null ? fold(content.toString("utf8")) : null;
+    if (binary !== null) {
+      binary.split("\n").forEach((line, i) => {
+        if (matchers.some((m) => !m.short && line.includes(m.folded)))
+          findings.push({ gate: "EG4", path: rel, line: i + 1, rule: "private-term" });
+      });
+    }
+    for (const text of texts) {
+      text.split("\n").forEach((line, i) => {
+        const plain = unescapeText(line);
+        if (hit(line) || (plain !== line && hit(plain)))
+          findings.push({ gate: "EG4", path: rel, line: i + 1, rule: "private-term" });
+      });
     }
   }
-  return findings;
+  return distinct(findings);
 }
 
 const CODE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -746,6 +901,11 @@ export function runGates(staging: string, options: GateOptions): { open: Finding
   const findings: Finding[] = [
     ...rels.filter(deniedByBuiltin).map((path) => ({ gate: "EG1" as const, path, rule: "denied-path" })),
     ...(options.secretScan ?? gitleaksScan(workspaceRoot))(staging),
+    ...Object.keys(unreviewedBinaries(staging, rels, manifest)).map((path) => ({
+      gate: "EG2" as const,
+      path,
+      rule: "unreviewed-binary",
+    })),
     ...scanIdentifiers(staging, rels, manifest),
     ...scanPrivateTerms(staging, rels, options.env),
     ...checkClosures(staging, workspaceRoot, manifest, options.delivery),
@@ -788,6 +948,8 @@ export interface ExportResult {
   uncovered: string[];
   refused: string[];
   findings: Finding[];
+  /** Binary files without a reviewed entry, path -> sha256. */
+  unreviewedBinaries: Record<string, string>;
   excepted: number;
   files: number;
   dropped: number;
@@ -840,6 +1002,7 @@ export function exportVariant(options: ExportOptions): ExportResult {
     uncovered: source.selection.uncovered,
     refused: source.selection.refused,
     findings: [],
+    unreviewedBinaries: {},
     excepted: 0,
     files: source.files.size,
     dropped: source.common.size,
@@ -880,6 +1043,7 @@ export function exportVariant(options: ExportOptions): ExportResult {
       env: options.env,
       delivery: options.delivery,
     });
+    result.unreviewedBinaries = unreviewedBinaries(staging, walkTree(staging).sort(), manifest);
     result.findings = gates.open;
     result.excepted = gates.excepted;
     if (gates.open.length > 0 || options.dryRun) return result;
@@ -898,7 +1062,7 @@ export function exportVariant(options: ExportOptions): ExportResult {
         EG2: "pass",
         EG3: "pass",
         EG4: "pass",
-        EG5: "manual review in the pull request",
+        EG5: "NOT CHECKED by this tool: security-expert sign-off in the pull request",
         EG6: "pass",
       },
       exceptedFindings: gates.excepted,

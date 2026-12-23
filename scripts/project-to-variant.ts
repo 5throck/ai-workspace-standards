@@ -47,6 +47,8 @@
  *   bun scripts/project-to-variant.ts --source <project> --target <name> --init-manifest
  *   bun scripts/project-to-variant.ts --source <project> --target <name> --source-ref <sha> [--dry-run] [--overlay-variant]
  *   bun scripts/project-to-variant.ts --source <project> --target <name> --seed-baseline [--dry-run]
+ *   bun scripts/project-to-variant.ts --source <project> --target <name> --source-ref <sha> --list-binaries
+ *     (prints the binary files that need a manifest.reviewedBinaries entry, with their hashes)
  */
 
 import * as fs from "node:fs";
@@ -228,7 +230,7 @@ if (manifestMode) {
       sourceRef: sourceRef as string,
       manifestPath,
       variant: targetArg,
-      dryRun: DRY_RUN,
+      dryRun: DRY_RUN || args.includes("--list-binaries"),
     }),
   );
   console.log(`Source commit : ${result.sourceCommit}`);
@@ -239,12 +241,20 @@ if (manifestMode) {
     for (const rel of result.uncovered) console.error(`  ${rel}`);
     fail("Nothing was written.");
   }
+  if (args.includes("--list-binaries")) {
+    // For review: paste into manifest.reviewedBinaries after looking at each file.
+    console.log(JSON.stringify({ reason: "", files: result.unreviewedBinaries }, null, 2));
+    process.exit(0);
+  }
   if (result.findings.length > 0) {
     console.error(`${RED}${result.findings.length} gate finding(s):${RESET}`);
     for (const finding of result.findings) console.error(`  ${formatFinding(finding)}`);
     fail("Nothing was written.");
   }
-  console.log(`Gates         : passed (${result.excepted} reviewed exception(s)); EG5 is a review in the pull request`);
+  console.log(`Gates         : EG1-EG4 and EG6 passed (${result.excepted} reviewed exception(s))`);
+  console.log(
+    `${YELLOW}EG5 is NOT checked by this tool: get the security-expert sign-off in the pull request.${RESET}`,
+  );
   console.log(
     result.written
       ? `${GREEN}Wrote templates/${targetArg}/ and its provenance record.${RESET}\n` +
