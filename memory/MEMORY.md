@@ -7,6 +7,7 @@
 | Date | Summary |
 |------|---------|
 | [2026-12-24](2026-12-24.md) | fix(templates): enforce the protections the templates declare |
+| [2026-12-24](2026-12-24.md) | feat(tooling): pinned secret-scan exceptions for the variant export |
 | [2026-12-23](2026-12-23.md) | chore(runner): land 2026-12-23 daily reports and memory block |
 | [2026-12-22](2026-12-22.md) | fix(scaffold): retain variant.json, add common-agent context rows, align QA limit to 2 |
 | [2026-12-22](2026-12-22.md) | chore(runner): land 2026-12-22 daily reports and memory block |

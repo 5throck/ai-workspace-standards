@@ -17,13 +17,14 @@ Make the shipped templates enforce the protections they already declare. Each ru
 
 ## Decisions
 
+- A seed pin move uses the seed's commit and checksum, only for the same repository and release.
 - A pin move is told apart from a reinstall by the pin recorded in the project manifest, so the old pin's commit does not block a new tag.
 - The package checksum covers the named package only, not its transitive dependencies.
 - The vendor-generated `.trail/hook.cjs` is not patched here.
 
 ## Not covered
 
-- Passing a seed's new download checksum through `upgrade-project` during a pin move. Until then such a move is held.
+- Moving a download dependency to a newer upstream release that no seed pins: it is held until its checksum is recorded.
 - Removing previously delivered settings or MCP entries from existing projects: the settings merge keeps project-only keys.
 - Pinning font archive hashes.
 

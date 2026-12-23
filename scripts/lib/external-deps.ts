@@ -1,4 +1,5 @@
-// @version 1.9.0
+// @version 1.10.0
+// v1.10.0 (2026-12-24): seedPinAnchors() — the seed commit and checksum a seed pin move may rely on.
 // v1.9.0 (2026-12-24): install integrity is enforced. curl/wget downloads are verified against the
 //          recorded sha256 and bun/npm installs against the recorded sha512 integrity, and refused
 //          when either is absent or differs; a git install refuses a tag that no longer resolves
@@ -1625,6 +1626,20 @@ export function installDependency(entry: ExternalDepEntry, projectDir: string): 
     return commitMismatch(entry, expected, head.stdout);
   }
   return { status: preExisting ? "refreshed" : "installed", commit: head.stdout };
+}
+
+/**
+ * The commit and checksum a move to `target` may rely on: the template seed's, and only when it
+ * pins that very release of the same repository. Spread over the entry, so the old pin's checksum
+ * never stands in for the new one.
+ */
+export function seedPinAnchors(
+  dep: Pick<GitExternalDepEntry, "repo">,
+  seedDep: ExternalDepEntry | undefined,
+  target: string,
+): { commit?: string; checksum?: string } {
+  if (!seedDep || !isGitDep(seedDep) || seedDep.pin !== target || seedDep.repo !== dep.repo) return {};
+  return { commit: seedDep.commit, checksum: seedDep.checksum };
 }
 
 // ── Update-pass core (D3) ──────────────────────────────────────────────────────
