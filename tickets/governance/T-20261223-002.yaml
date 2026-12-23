@@ -15,13 +15,30 @@ description: >-
   DEC-20261221-02.md and
   docs/designs/2026-12-21-auth-audit-findings-remediation-design.md. Request
   only; no promotion applied.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-23T07:00:52.379+09:00'
 history:
   - at: '2026-12-23T07:00:52.379+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-23T09:53:35.744+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-23T09:53:35.774+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T09:53:35.804+09:00'
+    from: review
+    to: done
+result: >-
+  Promoted as reusable guidance: docs/guides/auth-audit-patterns.md captures
+  co-newbiz #1317 (ac95e94cc3) auth-audit origin-context columns, bounded
+  deduped auth_denied refusal auditing, (anonymous) pre-auth actor attribution,
+  and login-oracle hardening. Landed via root PR #2711 (d0695f6ae).
 error: null
 fingerprint: sha256:e7214b5ee56f6e929a48bc39899f70010cc92eb35aecdf80a37c6a5c65fb2623
+evidence:
+  - >-
+    test -f docs/guides/auth-audit-patterns.md → present; PR #2711 merged
+    d0695f6ae

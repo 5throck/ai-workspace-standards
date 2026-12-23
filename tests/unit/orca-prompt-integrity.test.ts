@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -78,6 +78,37 @@ describe("Orca live prompt verification", () => {
     expect(checked.execClosure?.violations.map((v) => v.ref)).toContain("scripts/unauthorized.ts");
     writeFileSync(manifest, JSON.stringify({ entries: [{ id, source: "orcca", sha256: sha256Text(prompt) }] }));
     expect(runVerification(opts).exitCode).toBe(1);
+  });
+
+  test("v15 prompt wires template auto-release between STEP H and STEP I", () => {
+    // Root cause of the 2026-12-18 → 2026-12-23 stale template release: the
+    // auto-release step (2026-09-27-auto-template-release R16) was never carried
+    // into any unified-runner snapshot. v15 wires it and this pin keeps it there.
+    const repoRoot = join(import.meta.dir, "../..");
+    const manifest = JSON.parse(readFileSync(join(repoRoot, "prompts.manifest.json"), "utf8")) as {
+      entries: Array<{ id: string; sha256: string; snapshot?: string }>;
+    };
+    const entry = manifest.entries.find((e) => e.id === id);
+    expect(entry?.snapshot).toBe("docs/governance/automation-prompts/orca-runner-v15.snapshot.txt");
+    const snapshot = readFileSync(join(repoRoot, entry!.snapshot!), "utf8");
+    // Normalize CRLF: Windows checkouts materialize the LF-committed snapshot with CRLF.
+    expect(sha256Text(snapshot.replace(/\r\n/g, "\n"))).toBe(entry!.sha256);
+    expect(snapshot).toContain("bun scripts/auto-release-template.ts --release");
+    expect(snapshot).toContain("bun scripts/tag-template.ts --fail-on-push-error");
+    const order = [
+      snapshot.indexOf("- STEP H — BACKPORT PR + MERGE CLEAN."),
+      snapshot.indexOf("- TEMPLATE AUTO-RELEASE — between STEP H and STEP I"),
+      snapshot.indexOf("- STEP I — UPGRADE WAVES"),
+    ];
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect(order[0]).toBeLessThan(order[1]);
+    expect(order[1]).toBeLessThan(order[2]);
+    const allowlist = JSON.parse(readFileSync(join(repoRoot, "docs/runner-exec-allowlist.json"), "utf8")) as {
+      allowedScripts: Array<{ path: string }>;
+    };
+    const allowed = allowlist.allowedScripts.map((s) => s.path);
+    expect(allowed).toContain("scripts/auto-release-template.ts");
+    expect(allowed).toContain("scripts/tag-template.ts");
   });
 
   test("Orca workspaceMode drift alerts even when the prompt bytes match the manifest", () => {

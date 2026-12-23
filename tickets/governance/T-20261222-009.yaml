@@ -20,7 +20,7 @@ description: >-
   to port template-side (with an upstream request) or drift to adopt-template
   with a template version bump, land the decision, then re-run the STEP I
   dry-run.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-22T13:57:07.826+09:00'
 history:
@@ -30,6 +30,24 @@ history:
   - at: '2026-12-22T13:57:36.339+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-23T09:53:36.064+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T09:53:36.095+09:00'
+    from: review
+    to: done
+result: >-
+  Adjudicated and landed: ci.yml conditional web-deps audit step ported
+  template-side (PR #2711) and co-newbiz LOCAL-PATCH(U-20261211-001) marker
+  retired (#1333); auth.ts PBKDF2_ITERATIONS export promoted to L0+L1 v1.1.0 and
+  delivered (#1334); ssrf.ts training-profile guard kept as registered
+  LOCAL-PATCH(upstream-request: pending) on rebased template v1.3.0 body at
+  project v1.3.1 (#1333). STEP I dry-run exits 0 with 0 ERROR; only ssrf.ts
+  PROJECT_AHEAD remains; verify-delivered clean.
 error: null
 fingerprint: sha256:6675d979dc30081a65d1993f4e810174c93edcfc01170e62b1f1a166314d907b
+evidence:
+  - >-
+    upgrade-project Projects/co-newbiz --dry-run --prune-removed → exit 0, ERROR
+    0; verify-delivered-versions --project Projects/co-newbiz --template
+    templates/common → 7 paths, 0 conflict-preserved

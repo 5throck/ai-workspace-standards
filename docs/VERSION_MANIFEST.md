@@ -117,7 +117,7 @@
 | archive-memory.ts | 1.3.0 | scripts/archive-memory.ts | fs, path |
 | audit-country-assets.ts | 1.0.0 | scripts/audit-country-assets.ts | fs, path |
 | audit.ts | 2.83.0 | scripts/audit.ts | bun, child_process, crypto, fs, os, path, url |
-| auto-release-template.ts | 1.0.0 | scripts/auto-release-template.ts | child_process, fs, path |
+| auto-release-template.ts | 1.1.0 | scripts/auto-release-template.ts | child_process, fs, path |
 | automation-lock.ts | 1.2.0 | scripts/automation-lock.ts | child_process, fs, os, path, url |
 | backport-diff.ts | 1.4.0 | scripts/backport-diff.ts | child_process, fs, path |
 | backport-parity.ts | 1.0.0 | scripts/backport-parity.ts | fs, path |
