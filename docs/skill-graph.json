@@ -9345,8 +9345,8 @@
       "name": "create-variant",
       "scope": "root",
       "capability": "create-variant",
-      "content_hash": "d165ed57a984d03c",
-      "version": "1.4.3",
+      "content_hash": "c6831c4ce720af47",
+      "version": "1.4.4",
       "mirrors": [
         "skills/create-variant/SKILL.md",
         ".claude/skills/create-variant/SKILL.md",
@@ -9683,8 +9683,8 @@
       "name": "project-to-variant",
       "scope": "root",
       "capability": "project-to-variant",
-      "content_hash": "98d7856e20faa274",
-      "version": "1.3.2",
+      "content_hash": "0ae6d1b8ffcff724",
+      "version": "1.4.0",
       "mirrors": [
         "skills/project-to-variant/SKILL.md",
         ".claude/skills/project-to-variant/SKILL.md",
@@ -9701,8 +9701,8 @@
       "name": "promote-variant",
       "scope": "root",
       "capability": "promote-variant",
-      "content_hash": "c848727264bbf624",
-      "version": "1.7.0",
+      "content_hash": "6207d30b84b2194f",
+      "version": "1.8.0",
       "mirrors": [
         "skills/promote-variant/SKILL.md",
         ".claude/skills/promote-variant/SKILL.md",
@@ -10058,8 +10058,8 @@
       "name": "upgrade-project",
       "scope": "root",
       "capability": "upgrade-project",
-      "content_hash": "064c4535c9446d37",
-      "version": "1.6.8",
+      "content_hash": "cc5d5012165c04cc",
+      "version": "1.7.0",
       "mirrors": [
         "skills/upgrade-project/SKILL.md",
         ".claude/skills/upgrade-project/SKILL.md",

@@ -1,7 +1,10 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.97.0
+ * @version 1.98.0
+ * v1.98.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md):
+ *          RDG-01 warns (never fails) when a recorded readiness report's
+ *          templateHash no longer matches the template content.
  * v1.97.0 (2026-12-22, design docs/designs/2026-12-22-scaffold-variant-context-invariants-design.md):
  *          three scaffold/context invariants — (1) scaffold-variant-json-retention
  *          (new-project never removes variant.json from its cleanup/workspace-only
@@ -909,6 +912,7 @@ import {
   newProjectVariantJsonRetentionIssues,
 } from "./helpers/scaffold-markers.ts";
 import { evaluateReadinessGate, READINESS_AMENDMENT_DATE } from "./validate-variant-readiness.ts";
+import { templateContentHash } from "./lib/template-hash.ts";
 
 interface VariantManifest {
   name: string;
@@ -8581,6 +8585,14 @@ function checkStableReadinessReport(variant: string): void {
         verdict?: string;
         criteria?: Array<{ id?: unknown; status?: unknown }>;
       };
+      const recordedHash = (parsed as { templateHash?: unknown }).templateHash;
+      if (typeof recordedHash === "string" && recordedHash !== templateContentHash(join(TEMPLATES_DIR, variant))) {
+        warn(
+          variant,
+          "stale-readiness-report",
+          `RDG-01: templates/${variant} changed since docs/lifecycle/readiness/${variant}.json was recorded — re-record: bun scripts/validate-variant-readiness.ts --variant ${variant} --readiness --record`,
+        );
+      }
       if (parsed.counts && typeof parsed.counts.fail === "number" && typeof parsed.generatedAt === "string") {
         // Criteria ids are passed to the gate so a failure names R12 (or any other
         // row) instead of only a count — v2.1.0 of validate-variant-readiness.ts.

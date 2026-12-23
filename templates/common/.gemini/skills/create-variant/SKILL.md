@@ -6,9 +6,9 @@ description: >
 status: active
 scope: common
 l2_propagate: false
-version: 1.4.3
+version: 1.4.4
 owner: pm
-last_reviewed: 2026-11-08
+last_reviewed: 2026-12-23
 relates_to:
   - skill: promote-variant
     type: enables
@@ -58,7 +58,7 @@ bun scripts/create-l3-scaffold.ts <variant-name> --domain <type> [--country <COD
 bun scripts/create-l3-scaffold.ts safety-os --domain safety
 
 # Example (domain anchored to a specific jurisdiction):
-bun scripts/create-l3-scaffold.ts labor-kr --domain hr --country KR
+bun scripts/create-l3-scaffold.ts labor-kr --domain consulting --country KR
 ```
 
 > **Target country**: pass `--country <CODE>` (ISO 3166-1 alpha-2 or a well-known region code such as `EU`) when the domain is anchored to a specific jurisdiction. This deploys that country's scoped skills into the draft (e.g. `KR` deploys all six `k-*` skills registered under `country_scoped_assets` in `docs/workspace-schema.json`: `k-law`, `k-dart`, `k-kosis`, `k-opendata`, `k-ecos`, `k-krx`) and records the selection. Omit the flag for a region-neutral variant - country-scoped skills are then pruned from the scaffold. See `templates/common/docs/country-profiles.md` (shipped into the project as `docs/country-profiles.md`).

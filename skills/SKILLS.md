@@ -18,12 +18,12 @@ Skills with a `skills/<name>/` directory in the workspace root. These are the pr
 | skill | version | status | owner | last_reviewed | removal-date | notes |
 |-------|---------|--------|-------|---------------|--------------|-------|
 | `agent-lifecycle-manager` | 1.4.0 | active | pm | 2026-11-06 | — | PM-led hiring/firing workflows + skill attach/detach rules |
-| `create-variant` | 1.4.3 | active | pm | 2026-11-08 | — | Workspace operator only — not deployed to L2 |
+| `create-variant` | 1.4.4 | active | pm | 2026-12-23 | — | Workspace operator only — not deployed to L2 |
 | `decision-write-integrity` | 1.0.0 | active | pm | 2026-10-28 | — | Fleet process skill distilled from co-newbiz ADR-0186 gate-integrity: HARD BLOCK/ACK/DISPLAY taxonomy, off/shadow/enforce rollout, snapshot-hash propose-then-confirm, rationale substance, maker/checker, AI-divergence recording. L0-only (T-20261028-008) |
 | `finishing-a-development-branch` | 1.1.1 | active | pm | 2026-11-27 | — | Workspace override — redirects branch completion to /sync (mirrored 2026-09-04 from .claude/skills) |
 | `meeting-facilitation` | 1.6.0 | active | pm | 2026-11-21 | — | Canonical meeting skill; `meeting` is a trigger alias, not a separate skill directory |
 | `project-review` | 1.3.5 | active | pm | 2026-12-05 | — | — |
-| `promote-variant` | 1.7.0 | active | pm | 2026-12-19 | — | Workspace operator only — not deployed to L2 |
+| `promote-variant` | 1.8.0 | active | pm | 2026-12-23 | — | Workspace operator only — not deployed to L2 |
 | `platform-command-lifecycle-manager` | 1.1.1 | active | pm | 2026-11-27 | — | Mirrored 2026-09-04 from .claude/skills |
 | `platform-skill-lifecycle-manager` | 1.1.1 | active | pm | 2026-11-27 | — | Mirrored 2026-09-04 from .claude/skills |
 | `script-lifecycle-manager` | 1.2.3 | active | pm | 2026-11-26 | — | — |
@@ -34,9 +34,9 @@ Skills with a `skills/<name>/` directory in the workspace root. These are the pr
 | `sync` | 1.13.2 | active | automation-engineer | 2026-12-14 | — | Full project sync pipeline — lifecycle, audit, publish, commit, push, PR. Reassigned from lifecycle-manager — same orphan cause as security-scan. 1.13.1: step 3.8 memory archival retired — archival is the weekly maintenance action (`bun scripts/archive-memory.ts`, `--dry-run` reports; design 2026-12-12-memory-archive-weekly-maintenance-design). 1.12.0: green/billing arms call scripts/merge-gate.ts (ADR-0105 Decision 3 re-authorized 2026-12-06). 1.10.0: conditional opt-in detection steps (gate check, detect-backport filing, §5.8 warning, §5.6 auto-merge close-out; design 2026-11-17-sync-auto-detection) |
 | `team-builder` | 1.2.0 | active | pm | 2026-11-08 | — | — |
 | `translate` | 1.0.3 | active | pm | 2026-11-08 | — | — |
-| `project-to-variant` | 1.3.2 | active | scaffolding-expert | 2026-11-27 | — | Convert existing standalone project into official variant template |
+| `project-to-variant` | 1.4.0 | active | scaffolding-expert | 2026-12-23 | — | Convert existing standalone project into official variant template |
 | `adopt-project` | 1.1.3 | active | scaffolding-expert | 2026-11-27 | — | Convert an existing external project into a workspace-standard project in place (preserves content + git history); automates variant-conversion-guide §3 Scenario B |
-| `upgrade-project` | 1.6.8 | active | pm | 2026-12-09 | — | Upgrade existing L2/L3 project to current template version |
+| `upgrade-project` | 1.7.0 | active | pm | 2026-12-23 | — | Upgrade existing L2/L3 project to current template version |
 | `migrate-project` | 1.0.0 | active | scaffolding-expert | 2026-09-23 | — | End-to-end external-project migration: GitHub baseline → adopt-project → machine-verified result (artifacts, platform twins, provenance, hooksPath, audit smoke) |
 | `variant-feature` | 1.0.0 | active | scaffolding-expert | 2026-11-08 | — | Add features (agents, skills, scripts, docs) to existing variant |
 | `new-project` | 1.0.1 | active | scaffolding-expert | 2026-11-08 | — | Scaffold a fresh project instance from `templates/<variant>` (non-interactive `new-project.ts` dispatch: variant pick, platform profile, identity flags, post-scaffold verification); L0 operator only — not deployed to L2 |

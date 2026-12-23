@@ -33,6 +33,6 @@ See [`docs/designs/variant-readiness-gate.md`](../../../docs/designs/variant-rea
 
 - **Current Phase**: production
 - **Owner**: scaffolding-expert
-- **Version**: 1.3.2
-- **Last Updated**: 2026-11-27 (Version 1.3.1 → 1.3.2: body script version pin refreshed `l3-to-variant-pipeline.ts` v1.21.2 → v1.23.1 + last_reviewed stamp — citation only. Previous: 2026-09-15 Version/Owner backfilled after Check E silent-skip finding — 2026-09-15 project review H9)
+- **Version**: 1.4.0
+- **Last Updated**: 2026-12-23 (v1.4.0: full-pipeline step runs on the project directly, --key=value syntax, no recursive copy; design 2026-12-23-variant-upgrade-tool-defects)
 - **Last Reviewer**: automation-engineer

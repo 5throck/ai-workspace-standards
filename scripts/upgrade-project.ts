@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.142.0
+// @version 1.143.0
+// v1.143.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): apply mode refuses a dirty tree instead of stashing it; the run records HEAD and changed paths (helpers/upgrade-rollback.ts) and --rollback restores exactly those.
 // v1.142.0 (2026-12-21, T-20261219-004 — design docs/designs/2026-12-21-ai-governance-fleet-assessment-design.md): the AI GOVERNANCE SEED subject resolves to the canonical project repo name from the git origin remote URL (fallback basename(projectDir)) instead of the raw checkout directory name, so an upgrade run in a linked worktree (e.g. co-newbiz-upgrade-wt) no longer stamps a worktree name into the project-owned assessment and fails the fleet auditor's subject check.
 // v1.141.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): AI GOVERNANCE SEED step renders templates/common/docs/ai-governance/assessment.template.json into docs/ai-governance/assessment.json only when absent (existing project assessments never overwritten; dry-run aware; delivery manifest recorded).
 // v1.140.0 (2026-12-09, ADR-0115 invariant 1 / design
@@ -1716,6 +1717,7 @@ import {
 } from "node:fs";
 import { resolve, join, dirname, basename, isAbsolute, relative } from "node:path";
 import { DeliveryManifestConflictError, writeDeliveryManifestIfUnchanged } from "./helpers/clear-delivery-tombstone.ts";
+import { beginRollbackRecord, finalizeRollbackRecord, rollbackLastUpgrade } from "./helpers/upgrade-rollback.ts";
 import { spawnSync as nodeSpawnSync } from "node:child_process";
 // ── git spawn choke point (2026-11-09 rogue-commit incident) ─────────────────────
 // Every `git` invocation in this engine goes through the local `spawnSync` shim
@@ -1847,6 +1849,7 @@ import {
   mergeWorkspaceSchemaJson,
   normalizeAgentTierFrontmatter,
   resolveClaim,
+  claimAllowsScriptDelivery,
   resolveDisposition,
   resolveEqualVersionDisposition,
   resolveUnbaselinedDisposition,
@@ -3185,29 +3188,24 @@ console.log("========================================================\n");
 
 // ── Pre-upgrade snapshot ───────────────────────────────────────────────────────
 
-// G12: --rollback convenience flag
+// G12: --rollback convenience flag. Restores exactly the paths the last apply
+// run changed, to the HEAD it started from (helpers/upgrade-rollback.ts).
 if (rollback) {
   if (dryRun) {
-    console.log("--- [DRY RUN] --rollback would restore the latest pre-upgrade stash. No changes made.");
+    console.log("--- [DRY RUN] --rollback would restore the paths the last upgrade delivered. No changes made.");
     if (import.meta.main) process.exit(0);
   }
   console.log("--- Rolling back last upgrade ---");
-  const stashList = spawnSync("git", ["-C", projectDir, "stash", "list"], { encoding: "utf8" });
-  const preUpgradeStash = stashList.stdout.split("\n").find((l) => l.includes("pre-upgrade-snapshot"));
-  if (preUpgradeStash) {
-    const stashIdx = preUpgradeStash.match(/^stash@\{(\d+)\}/)?.[1] ?? "0";
-    const pop = spawnSync("git", ["-C", projectDir, "stash", "pop", `stash@{${stashIdx}}`], { encoding: "utf8" });
-    if (pop.status === 0) {
-      console.log("✅ Pre-upgrade stash restored successfully.");
-    } else {
-      console.error(`ERROR: Failed to restore stash: ${pop.stderr}`);
-      // A failed rollback must not read as success (2026-09-15 project review H3).
-      if (import.meta.main) process.exit(1);
-    }
+  const result = rollbackLastUpgrade(projectDir);
+  if (result.ok) {
+    console.log(`✅ ${result.message}`);
+    for (const path of result.restored) console.log(`   ${path}`);
+    if (import.meta.main) process.exit(0);
   } else {
-    console.log("INFO: No pre-upgrade stash found. Nothing to rollback.");
+    // A rollback that restored nothing must not read as success.
+    console.error(`ERROR: ${result.message}`);
+    if (import.meta.main) process.exit(1);
   }
-  if (import.meta.main) process.exit(0);
 }
 
 // H1 (2026-09-15 project review): capture the locally-modified set BEFORE any
@@ -3517,7 +3515,7 @@ if (!dryRun && preUpgradeDirty.has(".claude/last-upgrade-delivery.json")) {
     console.error("  A second apply run would stash that delivery and silently un-adopt its files. Choose one:");
     console.error("    1. commit the previous delivery, then re-run;");
     console.error(
-      "    2. discard the previous delivery (git restore the paths listed in its manifest and remove its untracked files; --rollback only pops the pre-upgrade stash, it does not revert delivered files), then re-run ONCE with every grant, e.g.",
+      "    2. discard the previous delivery (run with --rollback), then re-run ONCE with every grant, e.g.",
     );
     console.error(
       "         --disposition adopt-template=<fileA> --disposition adopt-template=<fileB>   (or adopt-template={<fileA>,<fileB>});",
@@ -3562,25 +3560,23 @@ if (trailConfigIssues.length > 0) {
   if (import.meta.main) process.exit(1);
 }
 
-/** Name of this run's pre-upgrade stash entry (null when none was created) - printed on a conflicted exit. */
-let preUpgradeStashName: string | null = null;
-
+// Apply mode requires a clean tree: rollback restores exactly what this run
+// changed, which is only well defined when nothing was changed before it.
 if (!dryRun) {
-  console.log("--- Creating pre-upgrade git stash snapshot (tracked + untracked) ---");
-  // v1.39.0 (T-20260921-001): fresh scaffolds have no initial commit — stash
-  // would fail and abort the whole upgrade. Skip the snapshot gracefully; the
-  // project tree is the scaffold state, rollback equals re-scaffolding.
+  // A fresh scaffold has no initial commit: there is nothing to roll back to
+  // (rollback equals re-scaffolding), so neither check applies.
   const hasHead =
     spawnSync("git", ["-C", projectDir, "rev-parse", "--verify", "-q", "HEAD"], { encoding: "utf8" }).status === 0;
   if (!hasHead) {
-    console.log("  INFO: no commits yet (fresh scaffold) — pre-upgrade stash skipped.");
-  }
-  // T-20261011-014: `git stash push -u` snapshots untracked but NOT gitignored
-  // files, so machine-local tooling (co-abap's gitignored vsp binary is the
-  // observed casualty) falls outside the rollback snapshot — and a delivery
-  // pass that replaces their directory destroys them. Warn with an inventory
-  // before the stash so the operator can back machine-local setup up.
-  if (hasHead) {
+    console.log("  INFO: no commits yet (fresh scaffold) — no rollback record.");
+  } else if (preUpgradeDirty.size > 0) {
+    console.error(`ERROR: the working tree has ${preUpgradeDirty.size} uncommitted file(s):`);
+    for (const path of [...preUpgradeDirty].slice(0, 10)) console.error(`    ${path}`);
+    console.error("  Commit or stash them before upgrading; project files were not modified.");
+    if (import.meta.main) process.exit(1);
+  } else {
+    // T-20261011-014: gitignored files are outside the rollback record, and a
+    // delivery pass replacing their directory destroys them — warn up front.
     const ignoredList = spawnSync(
       "git",
       ["-C", projectDir, "ls-files", "--others", "--ignored", "--exclude-standard"],
@@ -3590,35 +3586,21 @@ if (!dryRun) {
     if (toolingArtifacts.length > 0) {
       const samples = toolingArtifacts.slice(0, 5).join(", ");
       console.log(
-        `  ⚠️  ${toolingArtifacts.length} gitignored tooling-like artifact(s) are NOT covered by the pre-upgrade stash (stash push -u skips gitignored files): ${samples}${toolingArtifacts.length > 5 ? ` … (+${toolingArtifacts.length - 5} more)` : ""}`,
+        `  ⚠️  ${toolingArtifacts.length} gitignored tooling-like artifact(s) are NOT covered by --rollback: ${samples}${toolingArtifacts.length > 5 ? ` … (+${toolingArtifacts.length - 5} more)` : ""}`,
       );
       console.log(
         "     If these are machine-local setup (project tool binaries), back them up before upgrading — a delivery pass may replace their directory.",
       );
     }
-  }
-  const snapDate = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  // C2 (2026-09-15 project review): without -u, untracked files were absent
-  // from the snapshot while CONFLICT branches still told the operator "the
-  // pre-upgrade stash covers rollback" — an untracked CONFLICT file was
-  // overwritten with no copy anywhere.
-  const stash = hasHead
-    ? spawnSync("git", ["-C", projectDir, "stash", "push", "-u", "-m", `pre-upgrade-snapshot-${snapDate}`], {
-        encoding: "utf8",
-      })
-    : { status: 0, stdout: "No local changes", stderr: "" };
-  if (stash.status !== 0) {
-    // M4: a failed stash is NOT a clean tree — rollback coverage would be
-    // silently absent. Fail loudly instead of proceeding unprotected.
-    console.error(`ERROR: pre-upgrade stash failed (exit ${stash.status}): ${stash.stderr || stash.stdout}`);
-    if (import.meta.main) process.exit(1);
-  } else if (stash.stdout.includes("No local changes")) {
-    console.log("INFO: Nothing to stash (working tree clean) — snapshot skipped.");
-  } else {
-    preUpgradeStashName = `pre-upgrade-snapshot-${snapDate}`;
-    console.log("Snapshot saved. To revert: git stash pop or --rollback");
+    beginRollbackRecord(projectDir);
+    // Every later exit (success, conflict ERROR, crash) records what changed.
+    process.on("exit", () => finalizeRollbackRecord(projectDir));
   }
   console.log("");
+} else if (preUpgradeDirty.size > 0) {
+  console.log(
+    `  NOTE: ${preUpgradeDirty.size} uncommitted file(s) — the apply run will refuse until they are committed.\n`,
+  );
 }
 
 // ── Version utilities ─────────────────────────────────────────────────────────
@@ -4055,28 +4037,23 @@ function scriptRegistryTableRegion(): string {
 }
 
 function scriptIsRetiredDelivery(name: string): boolean {
-  // v1.45.1: the project row's source cell proved unreliable (project-local
-  // scripts hand-registered with source `L0` — co-consult financial-kpi,
-  // co-deck auto-calibrate, co-newbiz lib/env-keys were nearly pruned by the
-  // source-cell check). The reliable ownership signal is the UPSTREAM
-  // registry: a script ROW in the L0 or L1 SCRIPTS.md registry was
-  // template-delivered, so absence from the current template tree means a
-  // retired delivery (prunable); no upstream row means project-owned content
-  // (KEEP, whatever its source cell claims). Bounded to the registry table
-  // region like the project-side reads.
+  // Deleting needs two proofs (2026-12-23 design §7): this project really
+  // received the file (delivery baseline), and an UPSTREAM registry row of a
+  // delivered layer names it. An L0-only row describes a workspace tool that is
+  // never delivered — a project script of the same name is the project's own.
+  // The project row's source cell is not consulted (v1.45.1: unreliable).
+  if (!priorBaselines[`scripts/${name.replace(/\\/g, "/")}`]) return false;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const rowRe = new RegExp(`^\\| \`${escaped}\` \\|.*$`, "gm");
   for (const reg of [scriptsMd, join(commonDir, "scripts", "SCRIPTS.md")]) {
     if (!existsSync(reg)) continue;
     const content = readFileSync(reg, "utf8");
-    const lines = content.split("\n");
-    let table = content;
-    for (let i = 0; i < lines.length; i++) {
-      if (/^####\s+`/.test(lines[i])) {
-        table = lines.slice(0, i).join("\n");
-        break;
-      }
+    const detail = content.search(/^####\s+`/m);
+    for (const row of (detail === -1 ? content : content.slice(0, detail)).match(rowRe) ?? []) {
+      const cells = row.trim().split("|");
+      const layer = (cells[cells.length - 3] ?? "").trim();
+      if (layer !== "L0" && layer !== "L0-only") return true;
     }
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    if (new RegExp(`^\\| \`${escaped}\` \\|`, "m").test(table)) return true;
   }
   return false;
 }
@@ -6599,7 +6576,7 @@ for (const rel of DOCS_OVERWRITE_FILES) {
         "OVERWRITE",
         "DOCS_OVERWRITE",
         "CONFLICT",
-        "uncommitted local modifications overwritten by the template copy (pre-upgrade stash covers rollback)",
+        "uncommitted local modifications overwritten by the template copy (apply refuses a dirty tree until they are committed)",
         priorBaselines[rel],
         "WARN",
       );
@@ -7006,6 +6983,7 @@ for (const [rel, relSourceRoot] of [...scriptSourceMap.entries()].sort(([a], [b]
     break;
   }
   const relPath = `scripts/${rel}`;
+  if (!claimAllowsScriptDelivery(relPath, variant)) continue;
   const tplFile = join(relSourceRoot, rel);
   const projFile = join(projectDir, relPath);
   const tplVer = extractScriptVersion(tplFile);
@@ -7067,7 +7045,7 @@ for (const [rel, relSourceRoot] of [...scriptSourceMap.entries()].sort(([a], [b]
         "SYNC",
         "SYNC_IF_NEWER: scripts/",
         "CONFLICT",
-        `${projVer} → ${tplVer} — uncommitted local modifications overwritten (pre-upgrade stash covers rollback)`,
+        `${projVer} → ${tplVer} — uncommitted local modifications overwritten (apply refuses a dirty tree until they are committed)`,
         priorBaselines[relPath],
         "WARN",
       );
@@ -7224,6 +7202,7 @@ if (existsSync(variantScriptsSrc)) {
           seenVariantScripts.add(entryRel);
           seenVariantScriptsAll.add(entryRel);
           const rel2 = `scripts/${variant}/${entryRel}`;
+          if (!claimAllowsScriptDelivery(rel2, variant)) continue;
           const projFile = join(projectDir, rel2);
           const tplVer = extractScriptVersion(abs);
           if (tplVer) {
@@ -7274,7 +7253,7 @@ if (existsSync(variantScriptsSrc)) {
                     "SYNC",
                     "VARIANT SCRIPTS",
                     "CONFLICT",
-                    `${projVer} → ${tplVer} — uncommitted local modifications overwritten (pre-upgrade stash covers rollback)`,
+                    `${projVer} → ${tplVer} — uncommitted local modifications overwritten (apply refuses a dirty tree until they are committed)`,
                     priorBaselines[rel2],
                     "WARN",
                   );
@@ -7355,7 +7334,7 @@ if (existsSync(variantScriptsSrc)) {
                     "SYNC",
                     "VARIANT SCRIPTS",
                     "CONFLICT",
-                    "unversioned hash change over uncommitted local modifications (pre-upgrade stash covers rollback)",
+                    "unversioned hash change over uncommitted local modifications (apply refuses a dirty tree until they are committed)",
                     priorBaselines[rel2],
                     "WARN",
                   );
@@ -7415,6 +7394,7 @@ if (existsSync(variantScriptsSrc)) {
       for (const entry of readdirSync(overlayScriptsTop, { withFileTypes: true })) {
         if (!entry.isFile() || !entry.name.endsWith(".ts")) continue;
         const rel2 = `scripts/${entry.name}`;
+        if (!claimAllowsScriptDelivery(rel2, variant)) continue;
         const src = join(overlayScriptsTop, entry.name);
         const projFile = join(projectDir, rel2);
         const tplVer = extractScriptVersion(src);
@@ -7468,7 +7448,7 @@ if (existsSync(variantScriptsSrc)) {
                 "SYNC",
                 "VARIANT SCRIPTS",
                 "CONFLICT",
-                `${projVer} → ${tplVer} — uncommitted local modifications overwritten (pre-upgrade stash covers rollback)`,
+                `${projVer} → ${tplVer} — uncommitted local modifications overwritten (apply refuses a dirty tree until they are committed)`,
                 priorBaselines[rel2],
                 "WARN",
               );
@@ -7553,8 +7533,11 @@ if (existsSync(variantScriptsSrc)) {
       // the block predates the external-deps wave; the guard is the minimal fix
       // that unblocks any dry-run/apply of such projects).
       if (existsSync(variantScriptsDst)) scanVariantScripts(variantScriptsDst, variant);
-      if (missingRows.length > 0 && appendRegistryRows(projectRegPath, missingRows)) {
-        console.log(`  📝 SCRIPTS.md: registered ${missingRows.length} variant-delivered script(s) (T-20261012-001)`);
+      // A dry run writes nothing: a dirtied registry would make the apply run refuse.
+      if (missingRows.length > 0 && (dryRun || appendRegistryRows(projectRegPath, missingRows))) {
+        console.log(
+          `  📝 ${dryTag}SCRIPTS.md: registered ${missingRows.length} variant-delivered script(s) (T-20261012-001)`,
+        );
       }
     }
     // Sync the variant SCRIPTS.md registry from the template.
@@ -8039,7 +8022,7 @@ for (const agentsDir of tplAgentsDirs) {
           "SYNC",
           "SYNC_IF_NEWER: agents/",
           "CONFLICT",
-          `${projVer} → ${tplVer} — uncommitted local modifications overwritten (pre-upgrade stash covers rollback)`,
+          `${projVer} → ${tplVer} — uncommitted local modifications overwritten (apply refuses a dirty tree until they are committed)`,
           priorBaselines[rel],
           "WARN",
         );
@@ -8495,7 +8478,7 @@ if (existsSync(tplSkillsDir)) {
               "SYNC",
               "SYNC_IF_NEWER: skills/",
               "CONFLICT",
-              `${projVer || "(none)"} → ${tplVer} — uncommitted local modifications overwritten by the whole-directory copy (pre-upgrade stash covers rollback)`,
+              `${projVer || "(none)"} → ${tplVer} — uncommitted local modifications overwritten by the whole-directory copy (apply refuses a dirty tree until they are committed)`,
               priorBaselines[skillRel],
               "WARN",
             );
@@ -8792,7 +8775,7 @@ if (existsSync(variantSkillsSrc)) {
               "SYNC",
               "VARIANT SKILLS",
               "CONFLICT",
-              `${projVer} → ${tplVer} — uncommitted local modifications overwritten by the whole-directory copy (pre-upgrade stash covers rollback)`,
+              `${projVer} → ${tplVer} — uncommitted local modifications overwritten by the whole-directory copy (apply refuses a dirty tree until they are committed)`,
               priorBaselines[skillRel],
               "WARN",
             );
@@ -9128,7 +9111,7 @@ if ((variantAssetDirs.length > 0 || commonAssetDirs.length > 0) && surfacesAllow
             "SYNC",
             "VARIANT ASSET DIRS",
             "CONFLICT",
-            "hash change over uncommitted local modifications (pre-upgrade stash covers rollback)",
+            "hash change over uncommitted local modifications (apply refuses a dirty tree until they are committed)",
             priorBaselines[relPath],
             "WARN",
           );
@@ -9714,7 +9697,7 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
             claim.policy,
             TEMPLATE_TREE_SYNC_PASS,
             "CONFLICT",
-            "uncommitted local modifications — schema merge applied over them (pre-upgrade stash covers rollback)",
+            "uncommitted local modifications — schema merge applied over them (apply refuses a dirty tree until they are committed)",
             priorBaselines[rel],
             "WARN",
           );
@@ -10057,7 +10040,7 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
           claim.policy,
           TEMPLATE_TREE_SYNC_PASS,
           "CONFLICT",
-          `${reason} — uncommitted local modifications overwritten (pre-upgrade stash covers rollback)`,
+          `${reason} — uncommitted local modifications overwritten (apply refuses a dirty tree until they are committed)`,
           priorBaselines[rel],
           "WARN",
         );
@@ -10546,14 +10529,14 @@ console.log("--- ENV_SAMPLE SYNC: .env.sample (country-aware) ---");
         if (proceeded) {
           if (isLocallyModified(envDestPath)) {
             console.log(
-              "  ⚠️  CONFLICT .env.sample  (content changed — local modifications exist; the pre-upgrade stash covers rollback)",
+              "  ⚠️  CONFLICT .env.sample  (content changed — local modifications exist; apply refuses a dirty tree until they are committed)",
             );
             recordDecision(
               ".env.sample",
               "SYNC",
               "ENV_SAMPLE SYNC",
               "CONFLICT",
-              "merge delivery over uncommitted local modifications (pre-upgrade stash covers rollback)",
+              "merge delivery over uncommitted local modifications (apply refuses a dirty tree until they are committed)",
               priorBaselines[".env.sample"],
               "WARN",
             );
@@ -11061,7 +11044,7 @@ for (const fname of DOCS_OVERWRITE) {
           "OVERWRITE",
           "DOCS_OVERWRITE",
           "CONFLICT",
-          "uncommitted local modifications overwritten by the template copy (pre-upgrade stash covers rollback)",
+          "uncommitted local modifications overwritten by the template copy (apply refuses a dirty tree until they are committed)",
           priorBaselines[rel],
           "WARN",
         );
@@ -11312,7 +11295,9 @@ if (pruneRemoved) {
         // survives (ADR-0031); verify-scripts flags genuinely unregistered
         // files at audit time.
         if (cat.label === "scripts/" && !scriptIsRetiredDelivery(f)) {
-          console.log(`  KEEP   ${cat.label}${f}  (project-owned: no upstream delivery row)`);
+          console.log(
+            `  KEEP   ${cat.label}${f}  (project-owned: no delivery baseline with a delivered-layer upstream row)`,
+          );
           continue;
         }
         // v1.64.0 (U-20261006-005): agents/ has no upstream delivery registry
@@ -12710,8 +12695,8 @@ if (tombstoneGrantPreview) {
       console.log("   1. Take the template copy for the listed paths: this run's delivery is uncommitted and");
       console.log("      a second apply run on it is refused, so commit it or discard it first, then re-run");
       console.log("      ONCE with every grant — repeat --disposition adopt-template=<path> per file, or");
-      console.log("      adopt-template={<a>,<b>} / <a>,<b> — project-side changes are lost; the");
-      console.log("      pre-upgrade stash (--rollback) covers the reversal of local edits.");
+      console.log("      adopt-template={<a>,<b>} / <a>,<b> — project-side changes are replaced; the");
+      console.log("      committed pre-upgrade copy is the way back (--rollback).");
       console.log("   2. If the project side is canonical, port it into the template side per the");
       console.log("      adjudicated-port procedure (docs/designs/2026-10-27-sync-overwrite-policy-");
       console.log("      design.md §6 — bidirectional superset diff, dry-run no-op proof, protected-");
@@ -12724,11 +12709,9 @@ if (tombstoneGrantPreview) {
       console.log("   1. Adjudicate each failing case: a stale project test (fix/pin the test,");
       console.log("      as T-20261110-012 did) or a real behavior break (port the fix template-side).");
       console.log("   2. Re-run the upgrade (or the listed test files) until no new failures remain;");
-      console.log("      --rollback restores the pre-upgrade stash if the delivery must be reverted.");
+      console.log("      --rollback restores the delivered paths if the delivery must be reverted.");
     }
-    if (preUpgradeStashName) {
-      console.log(`\n  Pre-upgrade stash of this run: ${preUpgradeStashName} (restore with --rollback)`);
-    }
+    console.log("\n  To undo this run's delivery: re-run with --rollback");
     console.log("========================================================");
     process.exit(1);
   }

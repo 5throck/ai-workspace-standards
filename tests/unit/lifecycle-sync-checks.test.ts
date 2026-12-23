@@ -133,7 +133,7 @@ describe('lifecycle-sync-audit Check E (lifecycle record metadata gate)', () => 
     const cases: Array<[string, string, string]> = [
       ['sync', '1.13.2', 'automation-engineer'],
       ['security-scan', '1.3.0', 'pm'],
-      ['upgrade-project', '1.6.8', 'pm'],
+      ['upgrade-project', '1.7.0', 'pm'],
     ];
     for (const [skill, version, owner] of cases) {
       const fm = parseSkillFrontmatter(
@@ -184,7 +184,7 @@ describe('lifecycle-sync-audit Check H (script record version gate, T-20260915-0
   test('the three known script records carry a Version field matching SCRIPTS.md', () => {
     const cases: Array<[string, string]> = [
       ['error-handling', '1.4.0'],
-      ['new-project', '1.50.0'],
+      ['new-project', '1.51.0'],
       ['validate-pm-extends', '0.3.2'],
     ];
     for (const [record, version] of cases) {

@@ -1,12 +1,12 @@
 ---
 name: upgrade-project
 description: "Upgrade an existing L2/L3 project to the current template version. Use when: upgrading a variant-based project, syncing template improvements, refreshing scripts/agents/skills/docs/commands."
-version: 1.6.8
+version: 1.7.0
 status: active
 scope: workspace
 owner: pm
-last_updated: 2026-12-09
-last_reviewed: 2026-12-09
+last_updated: 2026-12-23
+last_reviewed: 2026-12-23
 relates_to:
   - skill: promote-variant
     type: follows
@@ -52,8 +52,8 @@ Upgrades an existing project created from a variant template to match the curren
 | `--variant <name>` | No | Auto-detected from project-root `template-version.txt` (legacy `.claude/template-version.txt` accepted) |
 | `--platform <val>` | No | `claude`, `antigravity`, `codex`, or `all` — all three platforms (default: `all`; `both` was renamed to `all` in v1.34.0) |
 | `--dry-run` | No | Analyze without making changes |
-| `--prune-removed` | No | Remove files present in project but absent from template (falls back to a direct delete when `git rm` fails on untracked files) |
-| `--rollback` | No | Restore pre-upgrade git stash snapshot; exits 1 when the restore fails. Under `--dry-run` it prints a no-op plan instead |
+| `--prune-removed` | No | Remove files present in project but absent from template (falls back to a direct delete when `git rm` fails on untracked files). A script is removed only with a delivery baseline and a delivered-layer upstream registry row; L0-only rows never qualify |
+| `--rollback` | No | Restore exactly the paths the last apply run changed, to the commit it started from; exits 1 (restoring nothing) when that is no longer safe. Under `--dry-run` it prints a no-op plan instead |
 | `--yes` | No | Confirm a target outside `Projects/` and skip the proceed prompt when `template-version.txt` is missing. It applies to dry runs as well as delivery. |
 | `--skip-context-commonization` | No | Opt out of the CONTEXT_COMMONIZATION pass for this run |
 | `--force-context-sync` | No | Take the template `docs/context.md` even when the project copy carries project-only content (the discarded section count is logged) |
@@ -113,9 +113,9 @@ Keyed markers (WORKSPACE-MANAGED, VARIANT-INJECT) match project blocks by their 
 
 ### Safety Mechanisms
 
-1. **Pre-upgrade git stash (tracked + untracked)**: apply mode runs `git stash push -u` creating `pre-upgrade-snapshot-YYYYMMDD`; since v1.28.0 untracked files are included, so every CONFLICT file has rollback coverage. A failed stash is a hard error (exit 1) — it is never treated as "working tree clean"
-2. **Pre-scan conflict semantics (v1.28.0)**: the locally-modified file set is snapshotted BEFORE the stash runs, so `--dry-run` CONFLICT verdicts match the apply run instead of being silently downgraded to UPDATE once the tree is stashed clean
-3. **Honest exit codes (v1.28.0)**: the script exits 1 when the pre-upgrade stash fails, when `--rollback` cannot restore the stash, or when the post-upgrade security summary is FAILED — a scripted consumer never sees a green exit for a red run
+1. **Clean tree required**: apply mode refuses a tree with uncommitted or untracked files and writes nothing. The run records the starting commit and the paths it changed in `<git-dir>/upgrade-rollback.json`. Gitignored files are not covered
+2. **Dry run on a dirty tree**: `--dry-run` still reports CONFLICT verdicts for uncommitted edits and notes that the apply run will refuse them
+3. **Honest exit codes (v1.28.0)**: the script exits 1 when the tree is dirty, when `--rollback` cannot restore, or when the post-upgrade security summary is FAILED — a scripted consumer never sees a green exit for a red run
 4. **Root-target guard (v1.27.0)**: a `<project-path>` resolving to the workspace ROOT is rejected with an error (the 2026-09-12 root-upgrade incident delivered the whole template/L1 tree through exactly this hole); targets outside `Projects/` warn
 5. **`--dry-run` mode**: full analysis with zero writes; bootstrap artifacts are only verified on apply (they are materialized there), so dry runs skip the security checklist instead of reporting spurious failures
 6. **Security bootstrap verification**: post-upgrade check of `.gitleaks.toml`, hooks, `.gitattributes`, `.gitignore`, and `core.hooksPath` (auto-fixed when drifted)
@@ -150,7 +150,7 @@ Run the upgrader from the workspace root (`bun scripts/upgrade-project.ts Projec
 
 1. **Check version**: `cat Projects/<p>/template-version.txt` (legacy fallback path: `.claude/template-version.txt`)
 2. **Dry run**: `bun scripts/upgrade-project.ts Projects/<p> --dry-run --prune-removed`. Save the complete output. When you review a CONFLICT or prepare an adjudication brief, build the file inventory from this full decision table (PRESERVED, CONFLICT, PENDING BACKPORT, MARKER_LOSS). Do not start from a verifier's list or a ticket's file list: those lists can be a subset (2026-11-25: a ticket named 12 files, the engine reported 42). Reconcile any shorter list against the dry run and state both counts in the brief.
-3. **Ensure a clean tree**: the pre-upgrade stash reverts uncommitted changes, so land local work first via the project's own pipeline: `cd Projects/<p> && bun scripts/dev-sync.ts --body-file <body> "<msg>"`
+3. **Ensure a clean tree**: apply mode refuses uncommitted changes, so land local work first via the project's own pipeline: `cd Projects/<p> && bun scripts/dev-sync.ts --body-file <body> "<msg>"`
 4. **Run upgrade**: `bun scripts/upgrade-project.ts Projects/<p> --prune-removed` (`--prune-removed` is mandatory to retire stale engine copies; see project-resync Step 4)
 5. **Review**: `cd Projects/<p> && git status && git diff --cached`
 6. **Land**: from the project, `bun scripts/dev-sync.ts --body-file <body> "chore: upgrade template to vX.Y.Z"`
@@ -159,10 +159,8 @@ Run the upgrader from the workspace root (`bun scripts/upgrade-project.ts Projec
 ### Rollback
 
 ```bash
-bun scripts/upgrade-project.ts <project> --rollback   # exits 1 if the restore fails
-# or manually:
-git stash list
-git stash pop stash@{0}
+bun scripts/upgrade-project.ts <project> --rollback   # exits 1 if nothing could be restored
+# Run it before committing the delivery; after a commit use git revert.
 ```
 
 ## Curated path (adoption-only variants)

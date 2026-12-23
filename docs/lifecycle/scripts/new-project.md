@@ -3,7 +3,7 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.50.0
+- **Version**: 1.51.0
 - **Owner**: automation-engineer
 - **Last Updated**: 2026-12-22
 - **Last Reviewer**: automation-engineer
@@ -59,6 +59,7 @@
 | 2026-11-07 | production | production | v1.44.0 (spec docs/designs/2026-11-07-external-deps-standard-design.md §5.3/§5.4 E5, T-20261107-005): §7.9 reports pre-install-gate refusals (lib/external-deps.ts v1.1.0 — license policy + R3 external/<id> convention; a deny-class dependency is never cloned) as distinct SKIPPED rows (--strict-external-deps hard-fails on them); the documented retry is the project-local CLI `bun scripts/external-deps.ts install` (root --external-deps-only stays valid). | automation-engineer |
 | 2026-11-21 | production | production | v1.47.0 (spec docs/designs/2026-11-21-new-project-remote-collision-guard-design.md, T-20261121-004): remote-collision guard — same-name remote exists + no conforming origin → HARD REFUSE pre-flight, no override flag (B1 refusal precedent); remote exists + origin already points at it → WARN + proceed; probe/derivation failure → WARN/INFO + proceed (offline scaffolds never blocked). Primitives in lib/remote-collision.ts v1.0.0 | automation-engineer |
 | 2026-11-21 | production | production | v1.46.0 (spec docs/designs/2026-11-21-co-utility-dedup-and-adoption-role-design.md §2.2): adoption-only consumption filter — getValidVariants() excludes adoption-only variants (filesystem + pinned-tag scans); explicit --variant fails fast with the adopt-project/project-to-variant pointer; absent key = scaffoldable default | automation-engineer |
+| 2026-12-23 | production | production | v1.50.0 → v1.51.0 (design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): template secrets, databases, logs and local settings are never copied | automation-engineer |
 
 ## Acceptance Criteria
 

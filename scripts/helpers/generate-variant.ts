@@ -5,7 +5,11 @@
  * Generates variant project structure from reconciled manifest.
  * Creates variant.json, directory structure, agent overrides, and skill directories.
  *
- * @version 1.20.2
+ * @version 1.21.0
+ *
+ * v1.21.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md):
+ *          shared-tier settings match across platforms; skills carry `file` and list only
+ *          shipped ones; PROMOTION_CHECKLIST.md is produced; variant scripts are copied.
  *
  * v1.20.1 (2026-11-12, common-agents CA-3.AE-3, design
  *          docs/designs/2026-11-12-sync-ownership-and-common-automation-engineer-design.md):
@@ -403,6 +407,7 @@ function generateVariantJson(metadata: VariantMetadata): string {
     })),
     skills: metadata.skills.map((skill) => ({
       name: skill.name,
+      file: `skills/${skill.name}/SKILL.md`,
     })),
     ...(metadata.agent_manifest && { agent_manifest: metadata.agent_manifest }),
     ...(metadata.theme_manifest && { theme_manifest: metadata.theme_manifest }),
@@ -1458,6 +1463,20 @@ export function ensureVariantInjectMarkers(content: string): string {
 // ============================================================================
 
 /**
+ * Shared-tier settings (validate-platform-parity compares them key by key, so
+ * the Claude and Gemini files must carry byte-identical values).
+ */
+const SHARED_MCP_SERVERS = { trail: { command: "trail", args: ["mcp"] } };
+const SHARED_SESSION_START = [
+  {
+    matcher: "",
+    hooks: [
+      { type: "command", command: "git config core.hooksPath .githooks", statusMessage: "Configuring git hooks..." },
+    ],
+  },
+];
+
+/**
  * Generate .claude/settings.json with full Agent Teams config, mcpServers, and all hooks.
  * Produces the same structure as other stable variants (co-design, co-work, etc.).
  * @version 1.0.0
@@ -1474,19 +1493,9 @@ function generateClaudeSettings(variantPath: string): string {
       CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: "1",
     },
     teammateMode: "auto",
+    mcpServers: SHARED_MCP_SERVERS,
     hooks: {
-      SessionStart: [
-        {
-          matcher: "",
-          hooks: [
-            {
-              type: "command",
-              command: "git config core.hooksPath .githooks",
-              statusMessage: "Configuring git hooks...",
-            },
-          ],
-        },
-      ],
+      SessionStart: SHARED_SESSION_START,
       PostToolUse: [
         {
           matcher: "Write|Edit",
@@ -1548,15 +1557,9 @@ function generateGeminiSettings(variantPath: string): string {
   const settingsPath = join(variantPath, ".gemini", "settings.json");
   const settings: Record<string, unknown> = {
     _comment: "Variant-specific overrides vs L1 (templates/common). These are intentional L2 variant settings.",
-    mcpServers: { trail: { command: "trail", args: ["mcp"] } },
+    mcpServers: SHARED_MCP_SERVERS,
     hooks: {
-      SessionStart: [
-        {
-          type: "command",
-          command: "git config core.hooksPath .githooks",
-          statusMessage: "Configuring git hooks...",
-        },
-      ],
+      SessionStart: SHARED_SESSION_START,
       PostToolUse: [
         {
           matcher: "Write|Edit",
@@ -1734,6 +1737,16 @@ export async function generateVariant(
 
   const variantJsonPath = join(variantPath, "variant.json");
 
+  // Declare only the skills this variant actually ships: reconcile drops common
+  // skills (delivered by templates/common), and a declared skill must resolve.
+  const shippedSkills = new Set(
+    manifest.keepInVariant.flatMap((f) => {
+      const m = f.targetPath.replace(/\\/g, "/").match(/skills\/([^/]+)\/SKILL\.md$/);
+      return m ? [m[1]] : [];
+    }),
+  );
+  metadata = { ...metadata, skills: metadata.skills.filter((s) => shippedSkills.has(s.name)) };
+
   console.log(`Output path: ${variantPath}`);
 
   // Create variant directory structure
@@ -1846,7 +1859,10 @@ export async function generateVariant(
     // Skip already handled files and migration artifacts
     if (
       normalizedTarget.startsWith("agents/") ||
-      normalizedTarget.startsWith("scripts/") ||
+      // Workspace/common scripts are delivered by L0/L1; the variant's own travel here.
+      (normalizedTarget.startsWith("scripts/") &&
+        (existsSync(join(WORKSPACE_ROOT, normalizedTarget)) ||
+          existsSync(join(WORKSPACE_ROOT, "templates", "common", normalizedTarget)))) ||
       normalizedTarget.includes("skills/") ||
       SKIP_IN_COPY.has(normalizedTarget)
     ) {
@@ -1893,6 +1909,17 @@ export async function generateVariant(
   }
 
   console.log(`Copied ${filesCopied} additional files`);
+
+  // PROMOTION_CHECKLIST.md is required of every variant. The source project's
+  // own copy wins (copied above); otherwise start from the workspace template,
+  // all boxes unchecked.
+  const checklistPath = join(variantPath, "PROMOTION_CHECKLIST.md");
+  if (!existsSync(checklistPath)) {
+    const template = readUTF8File(join(WORKSPACE_ROOT, "docs", "templates", "PROMOTION_CHECKLIST-template.md"));
+    writeUTF8File(checklistPath, template.replaceAll("[variant-name]", metadata.name));
+    filesCopied++;
+    console.log(`Created: ${checklistPath}`);
+  }
 
   // Compute summary
   const summary = {
