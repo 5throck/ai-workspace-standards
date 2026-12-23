@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-23-runner-auto-release-wiring-design",
+  "title": "runner auto release wiring design",
+  "file": "docs/designs/2026-12-23-runner-auto-release-wiring-design.md",
+  "status": "implemented",
+  "source": "manual",
+  "created": "2026-12-23",
+  "last_updated": "2026-12-23",
+  "review_notes": "Runner prompt v15 auto-release wiring; live Orca prompt update post-merge"
+}

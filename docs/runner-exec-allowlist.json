@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-20",
+  "version": "2026-12-23",
   "_comment": "Runner execution-surface allowlist (T-20261120-002 third scope item; design docs/designs/2026-11-20-runner-hardening-integrity-design.md §T-20261120-002, §T-20261119-006 adjacency). scripts/*.ts paths that the authority prompt (docs/governance/automation-prompts/runner-v8.snapshot.txt (as of v8)) names as executed commands (`bun scripts/...`) and that are NOT already covered by docs/protected-paths.json protectedPaths[] — the verifier's --exec-closure check requires every prompt-referenced script to sit inside the protectedPaths ∪ this-list union, so a NEW execution surface entering the authority prompt without a governance change set alerts (exit 1 + urgent ticket). Seeded 2026-11-20 from the live v5 prompt's referenced set (17 scripts; 9 already protected). Entries are gitignore-style patterns (exact path or glob). PROTECTION NOTE: this file is checked in and governance-gated by the same-PR rule, but its own docs/protected-paths.json protectedPaths[] entry is a HUMAN-merge follow-up (editing docs/protected-paths.json is itself protected; PR-2 is runner-mergeable per design §10 row 2 and must not touch protected files). Membership changes are governance decisions — update this list only in the same change set that updates the prompt.",
   "allowedScripts": [
     {
@@ -45,6 +45,14 @@
     {
       "path": "scripts/ai-governance-audit.ts",
       "reason": "weekly Friday fleet AI governance & IT-audit periodic audit referenced by the runner's Section R1 duties (design 2026-12-19-ai-governance-and-audit-design)"
+    },
+    {
+      "path": "scripts/auto-release-template.ts",
+      "reason": "template auto-release step between STEP H and STEP I (runner prompt v15; design 2026-12-23-runner-auto-release-wiring-design, implements 2026-09-27-auto-template-release R16)"
+    },
+    {
+      "path": "scripts/tag-template.ts",
+      "reason": "post-merge template release tag publication in the v15 auto-release step (`--fail-on-push-error`) — design 2026-12-23-runner-auto-release-wiring-design"
     }
   ]
 }

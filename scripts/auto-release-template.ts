@@ -1,8 +1,13 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.1.0
 // auto-release-template.ts — nightly automatic template release step
-// (spec docs/designs/2026-09-27-auto-template-release-design.md; ADR-0089
-// runner host, inserted between Phase I landing and Phase II start).
+// (spec docs/designs/2026-09-27-auto-template-release-design.md; wired into the
+// unified runner between STEP H and STEP I per
+// docs/designs/2026-12-23-runner-auto-release-wiring-design.md).
+//
+// v1.1.0 (2026-12-23): failure/manual-review guidance points at the valid
+//          `ticket.ts create --manual` form (the old `create auto-template-release`
+//          service id was never in services.yaml and failed); runner wiring note.
 //
 // Classifies the pending delivered-template diff against the current release
 // tag, then composes the existing atomic helpers — it never reimplements the
@@ -148,7 +153,7 @@ if (result.level === "manual-review") {
   console.error(`${RED}Manual review required — no auto-release (design R6):${RESET}`);
   for (const reason of result.reasons) console.error(`  - ${reason}`);
   console.error(
-    `File one ticket (bun scripts/ticket.ts create auto-template-release --priority high) and skip the release.`,
+    `File one ticket (bun scripts/ticket.ts create --manual "auto template release: manual review required" --priority high) and skip the release.`,
   );
   process.exit(2);
 }
@@ -243,7 +248,7 @@ try {
       "AUTO_TEMPLATE_RELEASE_FAILED",
       err instanceof Error ? err.message : String(err),
       undefined,
-      "File one ticket (bun scripts/ticket.ts create auto-template-release --priority high), continue Phase II (design R15).",
+      'File one ticket (bun scripts/ticket.ts create --manual "auto template release failed" --priority high), continue STEP I (design R15).',
     ),
   );
   process.exit(1);

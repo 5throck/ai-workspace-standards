@@ -17,13 +17,33 @@ description: >-
   22:04:19Z and merged PR #310 at 22:04:48Z. Deliver the current SSOT-reading
   auto-merge workflow to fleet projects via template sync and verify the guard
   holds on protected-path PRs.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-23T07:06:06.900+09:00'
 history:
   - at: '2026-12-23T07:06:06.900+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-23T09:53:35.972+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-23T09:53:36.003+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T09:53:36.033+09:00'
+    from: review
+    to: done
+result: >-
+  Delivered the fail-closed fleet auto-merge guard to all 16 fleet members via
+  upgrade-project template sync PRs: co-abap #311, co-architect #495, co-consult
+  #199, co-deck #324, co-design #144, co-develop #268, co-export #122, co-game
+  #156, co-hr #79, co-learning #94, co-newbiz #1334, co-news #73, co-price #263,
+  co-safety #296, co-security #342, co-work #125. All 16 copies are
+  byte-identical to templates/common/.github/workflows/auto-merge.yml (no
+  auto-arm; every PR left for human merge).
 error: null
 fingerprint: sha256:e05cb2618e5c636d376d67a7199a169f9350ed7599fe4800a14e1717a9c7f4bf
+evidence:
+  - >-
+    diff -q templates/common/.github/workflows/auto-merge.yml
+    Projects/co-*/.github/workflows/auto-merge.yml → 16/16 match

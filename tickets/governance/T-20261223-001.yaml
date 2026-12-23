@@ -3,13 +3,31 @@ id: T-20261223-001
 kind: manual
 title: prompt-integrity drift on automation-599d872c (orca-topology-drift)
 priority: urgent
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-23T07:00:42.753+09:00'
 history:
   - at: '2026-12-23T07:00:42.753+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-23T09:53:35.628+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-23T09:53:35.660+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T09:53:35.690+09:00'
+    from: review
+    to: done
+result: >-
+  Verified resolved: the drift was an Orca topology change (live workspaceMode
+  existing vs manifest-required new_per_run) on the halted 03:03 attempt;
+  remediation restored new_per_run and prompt integrity now reports 1/1 match
+  with exec-closure ok. Recorded in
+  docs/reports/2026-12-23-project-review-daily.md.
 error: null
 fingerprint: sha256:e099d431f181bbd6685c1d9d78f2ccf7d06d1dc6823525fd961595e551e331b7
+evidence:
+  - >-
+    bun scripts/verify-prompt-integrity.ts --exec-closure → 1/1 match,
+    workspaceMode new_per_run, exec-closure 18 scripts

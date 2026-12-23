@@ -17,13 +17,30 @@ description: >-
   grant, or revoke the now-equal package.json keep), then resume the STEP I
   wave. No --disposition or project overwrite was applied; project files
   preserved.
-status: backlog
+status: done
 attempts: 0
 created_at: '2026-12-23T07:03:20.037+09:00'
 history:
   - at: '2026-12-23T07:03:20.037+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-23T09:53:35.858+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-23T09:53:35.888+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-23T09:53:35.918+09:00'
+    from: review
+    to: done
+result: >-
+  Resolved: co-design stale keep reviews cleared — playground/package.json keep
+  revoked and playground/bun.lock re-reviewed at the current template tuple (PR
+  #142, merged ebec3d1); fail-closed auto-merge template delivered afterward (PR
+  #144, merged cd972fd). Dry-run exits 0 with 0 conflicts.
 error: null
 fingerprint: sha256:c0782d81e26239c52859bfb0ec619fe7a5fe1f18e8f242587f34b7947f11db39
+evidence:
+  - >-
+    co-design upgrade-project --dry-run --prune-removed → exit 0, 0 conflicts;
+    origin/main contains PRs #142 and #144
