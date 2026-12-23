@@ -549,14 +549,6 @@
       ]
     },
     {
-      "path": "tests/unit/api.test.ts",
-      "pattern": "lan-address",
-      "reason": "Synthetic private addresses as rate-limit client identifiers",
-      "lines": [
-        "f5d46fb040e0215eaedd13e7f6702bc90591613a985fb938f465a66a12eda7f3"
-      ]
-    },
-    {
       "path": "tests/unit/dev-origins.test.ts",
       "pattern": "lan-address",
       "reason": "Synthetic private address as parser input",
