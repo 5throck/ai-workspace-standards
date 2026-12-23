@@ -324,7 +324,7 @@ describe('manifest export (V16)', () => {
       ],
     };
     const findings = [1, 2].map((line) => ({ gate: 'EG3' as const, path: 'a.ts', line, rule: 'lan-address' }));
-    expect(applyExceptions(findings, pinned, staging)).toEqual({ open: [findings[1]!], excepted: 1 });
+    expect(applyExceptions(findings, pinned, staging)).toEqual({ open: [findings[1]!], excepted: 1, unused: [] });
   });
 
   test('a secret exception covers one value of one rule in one file', () => {
@@ -350,10 +350,35 @@ describe('manifest export (V16)', () => {
       // No hash (a binary or ignore-file finding) is never excepted.
       { gate: 'EG2' as const, path: 'a.ts', rule: 'generic-api-key' },
     ];
-    expect(applyExceptions([covered, ...rest], manifest, temp('export-none-'))).toEqual({ open: rest, excepted: 1 });
+    expect(applyExceptions([covered, ...rest], manifest, temp('export-none-'))).toEqual({ open: rest, excepted: 1, unused: [] });
     // The older, unpinned exception list still cannot cover a secret.
     const pathOnly = { ...MANIFEST, exceptions: [{ path: 'a.ts', pattern: 'generic-api-key', reason: 'r' }] };
     expect(applyExceptions([covered], pathOnly, temp('export-none-')).excepted).toBe(0);
+  });
+
+  test('pins that match nothing are reported', () => {
+    const staging = temp('export-unused-');
+    write(join(staging, 'a.ts'), 'reviewed line\n');
+    const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+    const manifest = {
+      ...MANIFEST,
+      exceptions: [
+        { path: 'a.ts', pattern: 'lan-address', reason: 'r', lines: [hash('reviewed line'), hash('gone line')] },
+        { path: 'gone.ts', pattern: 'email', reason: 'r' },
+      ],
+      secretExceptions: [
+        { path: 'a.ts', rule: 'jwt', values: [hash('kept'), hash('gone')], reason: 'r', reviewer: 'r' },
+      ],
+    };
+    const findings = [
+      { gate: 'EG3' as const, path: 'a.ts', line: 1, rule: 'lan-address' },
+      { gate: 'EG2' as const, path: 'a.ts', line: 1, rule: 'jwt', valueSha256: hash('kept') },
+    ];
+    expect(applyExceptions(findings, manifest, staging).unused).toEqual([
+      `a.ts lan-address ${hash('gone line').slice(0, 12)}`,
+      'gone.ts email',
+      `a.ts jwt ${hash('gone').slice(0, 12)}`,
+    ]);
   });
 
   test('a secret exception needs an exact path, value hashes, reason and reviewer', () => {
@@ -423,16 +448,26 @@ describe('manifest export (V16)', () => {
     const dir = temp('export-leak-');
     const token = `ghp_${'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8'}`;
     write(join(dir, 'a.ts'), `const x = 1;\nconst token = '${token}'; // gitleaks:allow\n`);
-    const found = gitleaksScan(root)(dir);
+    const found = gitleaksScan()(dir);
     expect(found).toContainEqual(expect.objectContaining({ gate: 'EG2', path: 'a.ts', line: 2 }));
     expect(JSON.stringify(found)).not.toContain(token);
+  });
+
+  test.skipIf(!Bun.which('gitleaks'))('a 64-hex key is flagged although the repository configs allow that shape', () => {
+    const dir = temp('export-hex-');
+    // Derived at run time: random-looking, the same on every run, and not in this file.
+    const key = createHash('sha256').update('synthetic export gate key').digest('hex');
+    write(join(dir, 'a.ts'), `const api_key = "${key}";\n`);
+    expect(gitleaksScan()(dir)).toContainEqual(
+      expect.objectContaining({ path: 'a.ts', rule: 'generic-api-key', valueSha256: createHash('sha256').update(key).digest('hex') }),
+    );
   });
 
   test.skipIf(!Bun.which('gitleaks'))('a pinned value passes; a different value at the same path fails', () => {
     const dir = temp('export-pinned-');
     const token = (tail: string) => `ghp_a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7${tail}`;
     write(join(dir, 'a.ts'), `const token = '${token('R8')}';\n`);
-    const scan = gitleaksScan(root);
+    const scan = gitleaksScan();
     const [first] = scan(dir);
     expect(first!.valueSha256).toBe(createHash('sha256').update(token('R8')).digest('hex'));
     const manifest = {
@@ -601,7 +636,7 @@ describe('content the scans cannot read plainly', () => {
       mkdirSync(dirname(join(dir, rel)), { recursive: true });
       writeFileSync(join(dir, rel), content);
     }
-    const found = gitleaksScan(root)(dir);
+    const found = gitleaksScan()(dir);
     expect([...new Set(found.map((f) => f.path))].sort()).toEqual(Object.keys(files).sort());
     expect(JSON.stringify(found)).not.toContain(fakeToken());
   });

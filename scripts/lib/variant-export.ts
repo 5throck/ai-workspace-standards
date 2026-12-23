@@ -1,4 +1,6 @@
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-12-23, security re-review of PR #2720): EG2 runs the default rules with
+// no allowlist of this workspace; the report stays off disk; unused pins are reported.
 // v1.1.0 (2026-12-23, design §8.2): a gitleaks finding can be excepted only by exact path,
 // rule id and the hash of the matched value (manifest.secretExceptions).
 // v1.0.2 (2026-12-23, security review of PR #2720): an exception can be pinned to line
@@ -520,16 +522,23 @@ function neutralCopy(stagingDir: string, dest: string): Map<string, string> {
   return names;
 }
 
-/** EG2: gitleaks with the rule set that has no path exceptions; inline allow comments are ignored. */
-export function gitleaksScan(workspaceRoot: string, bin = "gitleaks"): SecretScan {
+/**
+ * EG2 has its own configuration: the default rules and no allowlist. The configs under
+ * .github/ except values by shape, which suits a repository scan, not an export.
+ */
+const EXPORT_GITLEAKS_CONFIG = 'title = "variant export"\n\n[extend]\nuseDefault = true\n';
+
+/** EG2: gitleaks with no path or value exceptions of ours; inline allow comments are ignored. */
+export function gitleaksScan(bin = "gitleaks"): SecretScan {
   return (stagingDir) => {
-    const config = join(workspaceRoot, ".github", "gitleaks-full.toml");
-    if (!existsSync(config)) throw new ExportError("EG2: .github/gitleaks-full.toml is missing");
     if (existsSync(join(stagingDir, ".gitleaksignore")))
       return [{ gate: "EG2", path: ".gitleaksignore", rule: "ignore-file-not-allowed" }];
     const work = mkdtempSync(join(tmpdir(), "export-leaks-"));
     try {
-      const scan = (dir: string, report: string) => {
+      const config = join(work, "gitleaks.toml");
+      writeFileSync(config, EXPORT_GITLEAKS_CONFIG, "utf8");
+      // The report holds matched values, so it goes to stdout and never to a file.
+      const scan = (dir: string) => {
         const res = spawnSync(
           bin,
           [
@@ -540,7 +549,7 @@ export function gitleaksScan(workspaceRoot: string, bin = "gitleaks"): SecretSca
             "--report-format",
             "json",
             "--report-path",
-            report,
+            "-",
             "--no-banner",
             "--ignore-gitleaks-allow",
             "--exit-code",
@@ -549,14 +558,11 @@ export function gitleaksScan(workspaceRoot: string, bin = "gitleaks"): SecretSca
           { cwd: dir, encoding: "utf8", env: gitCleanEnv(), maxBuffer: 64 * 1024 * 1024 },
         );
         if (res.status === 0) return [];
-        if (res.status !== 3 || !existsSync(report))
+        if (res.status !== 3 || !res.stdout)
           throw new ExportError(`EG2: gitleaks did not complete (${res.error?.message ?? `exit ${res.status}`})`);
-        // The report holds matched values: read it, delete it, keep only hashes.
-        const text = readFileSync(report, "utf8");
-        rmSync(report, { force: true });
         let rows: Array<{ File: string; StartLine: number; RuleID: string; Secret?: string }>;
         try {
-          rows = JSON.parse(text);
+          rows = JSON.parse(res.stdout);
         } catch {
           // A parse error message can quote the report.
           throw new ExportError("EG2: the gitleaks report is not valid JSON");
@@ -572,8 +578,8 @@ export function gitleaksScan(workspaceRoot: string, bin = "gitleaks"): SecretSca
       const names = neutralCopy(stagingDir, neutral);
       // The original names keep the rules that depend on a file name.
       const rows = [
-        ...scan(stagingDir, join(work, "named.json")).map((r) => ({ ...r, File: r.File.replace(/\\/g, "/") })),
-        ...scan(neutral, join(work, "neutral.json")).map((r) => {
+        ...scan(stagingDir).map((r) => ({ ...r, File: r.File.replace(/\\/g, "/") })),
+        ...scan(neutral).map((r) => {
           const name = basename(r.File.replace(/\\/g, "/"));
           return { ...r, File: names.get(name) ?? name };
         }),
@@ -958,33 +964,54 @@ export function exceptionLineHash(dir: string, rel: string, line: number | undef
   return text === undefined ? null : createHash("sha256").update(text.trim()).digest("hex");
 }
 
-export function applyExceptions(
-  findings: Finding[],
-  manifest: ExportManifest,
-  dir: string,
-): { open: Finding[]; excepted: number } {
-  const exceptions = (manifest.exceptions ?? []).map((e) => ({
+export interface GateResult {
+  open: Finding[];
+  excepted: number;
+  /** Exceptions, or pinned values and lines of one, that matched nothing: remove them. */
+  unused: string[];
+}
+
+export function applyExceptions(findings: Finding[], manifest: ExportManifest, dir: string): GateResult {
+  const used = new Set<string>();
+  const entries = (manifest.exceptions ?? []).map((e) => ({
     path: globToRegExp(e.path),
     rule: e.pattern,
+    label: `${e.path} ${e.pattern}`,
     lines: e.lines && new Set(e.lines),
   }));
+  const secrets = manifest.secretExceptions ?? [];
+  const pinLabel = (path: string, rule: string, hash: string) => `${path} ${rule} ${hash.slice(0, 12)}`;
   const excepted = (f: Finding) =>
-    exceptions.some((e) => {
+    entries.filter((e) => {
       if (e.rule !== f.rule || !e.path.test(f.path)) return false;
-      if (!e.lines) return true;
+      if (!e.lines) {
+        used.add(e.label);
+        return true;
+      }
       const hash = exceptionLineHash(dir, f.path, f.line);
-      return hash !== null && e.lines.has(hash);
-    });
+      if (hash === null || !e.lines.has(hash)) return false;
+      used.add(`${e.label} ${hash.slice(0, 12)}`);
+      return true;
+    }).length > 0;
   // Exact path, rule and value: nothing else about a secret finding can be excepted.
-  const pinnedSecret = (f: Finding) =>
-    f.gate === "EG2" &&
-    f.valueSha256 !== undefined &&
-    (manifest.secretExceptions ?? []).some(
-      (e) => e.path === f.path && e.rule === f.rule && e.values.includes(f.valueSha256 as string),
-    );
+  const pinnedSecret = (f: Finding) => {
+    const value = f.valueSha256;
+    if (f.gate !== "EG2" || value === undefined) return false;
+    const hit = secrets.some((e) => e.path === f.path && e.rule === f.rule && e.values.includes(value));
+    if (hit) used.add(pinLabel(f.path, f.rule, value));
+    return hit;
+  };
   // Private terms and denied paths have no exception.
   const open = findings.filter((f) => !pinnedSecret(f) && ((f.gate !== "EG3" && f.gate !== "EG6") || !excepted(f)));
-  return { open, excepted: findings.length - open.length };
+  const declared = [
+    ...entries.flatMap((e) => (e.lines ? [...e.lines].map((h) => `${e.label} ${h.slice(0, 12)}`) : [e.label])),
+    ...secrets.flatMap((e) => e.values.map((h) => pinLabel(e.path, e.rule, h))),
+  ];
+  return {
+    open,
+    excepted: findings.length - open.length,
+    unused: [...new Set(declared)].filter((label) => !used.has(label)),
+  };
 }
 
 export interface GateOptions {
@@ -995,12 +1022,12 @@ export interface GateOptions {
   delivery?: VariantDeliveryTable;
 }
 
-export function runGates(staging: string, options: GateOptions): { open: Finding[]; excepted: number } {
+export function runGates(staging: string, options: GateOptions): GateResult {
   const { workspaceRoot, manifest } = options;
   const rels = walkTree(staging).sort();
   const findings: Finding[] = [
     ...rels.filter(deniedByBuiltin).map((path) => ({ gate: "EG1" as const, path, rule: "denied-path" })),
-    ...(options.secretScan ?? gitleaksScan(workspaceRoot))(staging),
+    ...(options.secretScan ?? gitleaksScan())(staging),
     ...Object.keys(unreviewedBinaries(staging, rels, manifest)).map((path) => ({
       gate: "EG2" as const,
       path,
@@ -1051,6 +1078,7 @@ export interface ExportResult {
   /** Binary files without a reviewed entry, path -> sha256. */
   unreviewedBinaries: Record<string, string>;
   excepted: number;
+  unusedPins: string[];
   files: number;
   dropped: number;
   written: boolean;
@@ -1104,6 +1132,7 @@ export function exportVariant(options: ExportOptions): ExportResult {
     findings: [],
     unreviewedBinaries: {},
     excepted: 0,
+    unusedPins: [],
     files: source.files.size,
     dropped: source.common.size,
     written: false,
@@ -1146,6 +1175,7 @@ export function exportVariant(options: ExportOptions): ExportResult {
     result.unreviewedBinaries = unreviewedBinaries(staging, walkTree(staging).sort(), manifest);
     result.findings = gates.open;
     result.excepted = gates.excepted;
+    result.unusedPins = gates.unused;
     if (gates.open.length > 0 || options.dryRun) return result;
 
     replaceTree(staging, targetDir, workspaceRoot);
