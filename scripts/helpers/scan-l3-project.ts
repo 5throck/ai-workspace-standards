@@ -5,7 +5,8 @@
  * Recursively scans L3 project directories and classifies files
  * for variant conversion pipeline.
  *
- * @version 1.5.0
+ * @version 1.6.0
+ * v1.6.0 (2026-12-23): skill assets, docs YAML, script registries and PROMOTION_CHECKLIST.md are scanned.
  * @phase 1: L3 Analysis
  *
  * v1.5.0 (2026-09-25, spec docs/designs/2026-09-25-verifier-platform-expansion-design.md
@@ -121,6 +122,7 @@ const SCAN_CATEGORIES = {
     "SECURITY.md",
     "CHANGELOG.md",
     "package.json",
+    "PROMOTION_CHECKLIST.md",
   ],
 } as const;
 
@@ -383,12 +385,14 @@ export async function scanL3Project(l3ProjectPath: string): Promise<L3ScanResult
         // Scan directory recursively
         const extensions =
           category === "scripts"
-            ? [".ts", ".sh", ".ps1"]
-            : category === "agents" || category === "skills"
-              ? [".md"]
-              : category === "procedures"
-                ? [".yaml", ".yml", ".ts"]
-                : [".md", ".json"];
+            ? [".ts", ".sh", ".ps1", ".md"] // .md: scripts/<variant>/SCRIPTS.md
+            : category === "skills"
+              ? [] // every skill asset travels with its SKILL.md
+              : category === "agents"
+                ? [".md"]
+                : category === "procedures"
+                  ? [".yaml", ".yml", ".ts"]
+                  : [".md", ".json", ".yaml", ".yml"];
         filesToScan = scanDirectoryRecursively(fullScanPath, l3ProjectPath, extensions);
       } else {
         // Single file

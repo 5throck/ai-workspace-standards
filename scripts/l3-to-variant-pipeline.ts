@@ -11,8 +11,12 @@
  * - Wave 3: Platform parity validation (validate-platform-parity.ts)
  * - Wave 3: Workspace integration (integration-helpers.ts)
  *
- * @version 1.23.4
+ * @version 1.24.0
  * @phase: Complete pipeline orchestration
+ *
+ * v1.24.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md):
+ *          the Variant Readiness Gate runs before the overlay snapshot is discarded,
+ *          so a gate failure restores the previous template.
  *
  * v1.23.4 (2026-12-07, T-20261207-023): PHASE 2.5 also excludes the country-scoped
  *          skill's per-skill lifecycle record (docs/lifecycle/skills/<name>.md) from
@@ -188,7 +192,7 @@
 
 import { join, basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { cwd } from "node:process";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readUTF8File } from "./lib/encoding-utils.ts";
@@ -200,6 +204,7 @@ import {
   snapshotDirForOverlay,
 } from "./helpers/rollback-partial-project.ts";
 import { scanL3Project, L3ScanResult } from "./helpers/scan-l3-project.ts";
+import { copySourceTree, findUncoveredPaths } from "./lib/source-files.ts";
 import { restoreVariantMcpSurfaces } from "./helpers/variant-mcp-safety.ts";
 import {
   normalizeAgentSkills,
@@ -282,6 +287,10 @@ export interface PipelineConfig {
    * with this flag (design 2026-09-16-variant-ization-overlay-guard §3.3).
    */
   overlayVariant?: boolean;
+  /** Source paths allowed to be left behind (globs). Uncovered paths otherwise fail the run. */
+  allowUncovered?: string[];
+  /** Run the Variant Readiness Gate as PHASE 8 (the CLI does, unless --force). */
+  runReadinessGate?: boolean;
   /** Variant version (default: '0.1.0') */
   version?: string;
   /** Variant lifecycle status (default: 'beta') */
@@ -291,8 +300,9 @@ export interface PipelineConfig {
    * 'enforce' (default) — a hub-doctrine asset canonical to ANOTHER variant is
    * NOT copied (the report names the required consume declaration) and a
    * foreign variant-identity asset refuses the run; 'report-only' downgrades
-   * both to warnings and the Phase 4.8 preflight to warn-only (operator
-   * observation runs; the design default is enforcement).
+   * the doctrine skip and the Phase 4.8 preflight to warnings (operator
+   * observation runs; the design default is enforcement). The identity
+   * refusal applies in BOTH modes.
    */
   hubClassificationMode?: "enforce" | "report-only";
   /**
@@ -756,6 +766,15 @@ export async function executeL3ToVariantPipeline(config: PipelineConfig): Promis
         ? "overlay"
         : null; // exempt-output
 
+  // v1.24.0: Phase 1.5 (and the opt-in auto-fixes) rewrite files under the
+  // source path. Every phase therefore runs on a disposable copy; the source
+  // project is never modified, refused runs included.
+  const workParent = join(cwd(), ".pipeline-state", `l3-work-${process.pid}-${Date.now()}`);
+  if (existsSync(config.l3ProjectPath)) {
+    config = { ...config, l3ProjectPath: copySourceTree(resolve(config.l3ProjectPath), workParent) };
+    process.once("exit", () => rmSync(workParent, { recursive: true, force: true }));
+  }
+
   let scanResult: L3ScanResult | undefined;
   let reconciledManifest: ReconciledManifest | undefined;
   let generatedVariant: GeneratedVariant | undefined;
@@ -773,6 +792,20 @@ export async function executeL3ToVariantPipeline(config: PipelineConfig): Promis
     console.log(`${"─".repeat(60)}`);
 
     scanResult = await scanL3Project(config.l3ProjectPath);
+
+    // Nothing may be dropped silently (v1.24.0).
+    const allowed = (config.allowUncovered ?? []).map((glob) => new Bun.Glob(glob));
+    const uncovered = findUncoveredPaths(
+      config.l3ProjectPath,
+      scanResult.files.map((f) => f.relativePath),
+      cwd(),
+    ).filter((path) => !allowed.some((glob) => glob.match(path)));
+    if (uncovered.length > 0) {
+      console.error(`\n❌ ${uncovered.length} source path(s) would NOT be copied into the variant:`);
+      for (const path of uncovered) console.error(`   ${path}`);
+      console.error(`   Move them under a promoted directory, or accept the loss with --allow-uncovered=<glob>.`);
+      throw new Error(`${uncovered.length} uncovered source path(s)`);
+    }
     phases.scan = { success: true, result: scanResult };
     console.log(`✅ PHASE 1 COMPLETE`);
   } catch (error) {
@@ -2153,6 +2186,33 @@ export async function executeL3ToVariantPipeline(config: PipelineConfig): Promis
   }
 
   // ============================================================================
+  // PHASE 8: VARIANT READINESS GATE (v1.24.0) — runs BEFORE the overlay snapshot
+  // is discarded, so a failing gate restores the previous tree and removes a
+  // half-made new target. Mirrors project-to-variant.ts.
+  // ============================================================================
+  if (config.runReadinessGate) {
+    const gateTs = join(import.meta.dir, "validate-variant-readiness.ts");
+    if (existsSync(gateTs) && generatedVariant?.variantPath) {
+      console.log(`\n${"─".repeat(60)}`);
+      console.log(`PHASE 8: Variant Readiness Gate`);
+      console.log(`${"─".repeat(60)}`);
+      try {
+        execFileSync(process.execPath, [gateTs, "--dir", generatedVariant.variantPath], {
+          cwd: join(import.meta.dir, ".."),
+          stdio: "inherit",
+        });
+        console.log(`✅ Variant Readiness Gate passed.`);
+      } catch {
+        const msg = "Variant Readiness Gate FAILED — the generated variant is not ready.";
+        console.error(`\n❌ ${msg}`);
+        console.error(`   Fix the issues above or re-run with --force.`);
+        errors.push({ phase: "readiness-gate", error: msg });
+        return failWithRollback();
+      }
+    }
+  }
+
+  // ============================================================================
   // PIPELINE COMPLETE
   // ============================================================================
 
@@ -2284,10 +2344,13 @@ async function main() {
   // history lives in git. stable/deprecated targets refuse even with the flag.
   const overlayVariantArg = args.includes("--overlay-variant");
   // Hub-topology classification escape hatch (v1.22.0, design §6.1 Phase 1.5):
-  // downgrades the hub-doctrine skip / identity refusal / §6.2 preflight to
-  // warnings for operator observation runs. DEFAULT is enforce — the design
+  // downgrades the hub-doctrine skip and the §6.2 preflight to warnings for
+  // operator observation runs (the identity refusal still applies). DEFAULT is enforce — the design
   // text is normative ("hub-doctrine asset | NOT copied into other variants").
   const hubClassifyReportOnlyArg = args.includes("--hub-classify-report-only");
+  const allowUncoveredArgs = args
+    .filter((arg) => arg.startsWith("--allow-uncovered="))
+    .map((arg) => arg.slice("--allow-uncovered=".length));
 
   if (!l3PathArg || !nameArg || !typeArg || !descArg) {
     console.error("Usage: bun scripts/l3-to-variant-pipeline.ts \\");
@@ -2308,6 +2371,7 @@ async function main() {
     console.error(
       "  [--hub-classify-report-only] (downgrade hub-topology classification + preflight to warnings; default is enforce per design §6.1/§6.2) \\",
     );
+    console.error("  [--allow-uncovered=<glob>] (repeatable: source paths that may be left behind) \\");
     console.error("  [--force] (skip the Variant Readiness Gate — see PHASE 8)");
     process.exit(1);
   }
@@ -2340,33 +2404,15 @@ async function main() {
     autoFixPmMd: autoFixPmMdArg,
     overlayVariant: overlayVariantArg,
     hubClassificationMode: hubClassifyReportOnlyArg ? "report-only" : "enforce",
+    runReadinessGate: !forceArg,
+    allowUncovered: allowUncoveredArgs,
   };
 
   try {
     const result = await executeL3ToVariantPipeline(config);
 
     if (result.success) {
-      // Variant Readiness Gate (VRG): a freshly generated variant must be READY
-      // before it is accepted. Block unless --force. Mirrors project-to-variant.ts.
-      const gateTs = join(import.meta.dir, "validate-variant-readiness.ts");
-      if (!forceArg && existsSync(gateTs) && result.variantPath) {
-        console.log(`\n${"─".repeat(60)}`);
-        console.log(`PHASE 8: Variant Readiness Gate`);
-        console.log(`${"─".repeat(60)}`);
-        try {
-          execFileSync(process.execPath, [gateTs, "--dir", result.variantPath], {
-            cwd: join(import.meta.dir, ".."),
-            stdio: "inherit",
-          });
-          console.log(`✅ Variant Readiness Gate passed.`);
-        } catch {
-          console.error(`\n❌ Variant Readiness Gate FAILED — the generated variant is not ready.`);
-          console.error(`   Fix the issues above or re-run with --force.`);
-          process.exit(1);
-        }
-      } else if (forceArg) {
-        console.log(`\n⚠️  Variant Readiness Gate skipped (--force).`);
-      }
+      if (forceArg) console.log(`\n⚠️  Variant Readiness Gate skipped (--force).`);
       console.log("\n✅ Pipeline execution successful");
       process.exit(0);
     } else {

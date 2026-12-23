@@ -3,8 +3,8 @@
  *  (a) repeated --disposition grants accumulate (OR) and every ADOPT row names its grant;
  *  (b) {a,b} alternation and comma lists are equivalent to repeated flags;
  *  (c) a second apply run on a tree holding the previous run's uncommitted delivery
- *      refuses (exit 1) — no new stash, no file un-adopted — and a conflicted run
- *      prints its stash name;
+ *      refuses (exit 1) — no file un-adopted — and a conflicted run points at
+ *      --rollback;
  *  (d) the preUpgradeDirty parser keeps the full path of worktree-only (' M path') entries.
  *
  * Engine runs spawn scripts/upgrade-project.ts against a temp project and the real
@@ -88,7 +88,7 @@ const C = 'docs/phase-definitions.md';
 const rels = [A, B, C];
 const evolvedOf = (rel: string): string => `${templateBytes(rel).trimEnd()}\n# project-only addition for ${rel}\n`;
 
-function seed(withScratch = false): string {
+function seed(): string {
   const tmp = makeTempProject();
   const manifest = {
     schemaVersion: 2,
@@ -109,8 +109,6 @@ function seed(withScratch = false): string {
   write(tmp, '.claude/last-upgrade-delivery.json', `${JSON.stringify(manifest, null, 2)}\n`);
   git(tmp, 'add', '-A');
   git(tmp, 'commit', '-q', '-m', 'seed evolved project');
-  // An untracked file makes apply mode create a pre-upgrade stash entry.
-  if (withScratch) write(tmp, 'scratch-notes.txt', 'local scratch\n');
   return tmp;
 }
 
@@ -158,17 +156,17 @@ describe('(b) {a,b} alternation and comma lists equal repeated flags', () => {
 });
 
 describe('(c) a second apply run on an uncommitted previous delivery refuses', () => {
-  const tmp = seed(true);
+  const tmp = seed();
   const run1 = runUpgrade(tmp, ['--disposition', `adopt-template=${A}`]);
   const stashesAfterRun1 = stashCount(tmp);
   const aAfterRun1 = read(tmp, A);
   const run2 = runUpgrade(tmp, ['--disposition', `adopt-template=${B}`]);
 
-  test('run 1 is conflicted (B, C preserved), names its stash, and adopts A', () => {
+  test('run 1 is conflicted (B, C preserved), names the rollback path, and adopts A', () => {
     expect(run1.status).toBe(1);
     expect(aAfterRun1).toBe(templateBytes(A));
-    expect(run1.out).toMatch(/Pre-upgrade stash of this run: pre-upgrade-snapshot-\d{8}/);
-    expect(stashesAfterRun1).toBe(1);
+    expect(run1.out).toContain('re-run with --rollback');
+    expect(stashesAfterRun1).toBe(0); // apply never stashes (clean tree required)
   });
 
   test('run 2 refuses before any write: exit 1, guidance, no new stash, A not un-adopted, B untouched', () => {

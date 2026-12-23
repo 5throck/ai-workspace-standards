@@ -1,4 +1,5 @@
-// @version 1.5.3
+// @version 1.6.0
+// v1.6.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): copies git-tracked files only minus a deny list; a copied variant.json gets the target identity; advice no longer copies the project.
 // v1.5.0 (2026-09-24, platform-parity P1 bug 1 — spec
 //          docs/designs/2026-09-24-platform-parity-p1-bugfixes-design.md D1):
 //          shouldSkip adopts PLATFORM_SKILL_BASES (lib/platforms.ts) — the
@@ -45,6 +46,7 @@ import * as path from "node:path";
 import { execFileSync } from "node:child_process";
 import { evaluateVariantOverlayTarget } from "./lib/variant-overlay-guard.ts";
 import { flattenCommonRelPath } from "./helpers/scaffold-markers.ts";
+import { listSourceFiles } from "./lib/source-files.ts";
 import { PLATFORM_SKILL_BASES } from "./lib/platforms.ts";
 import { isPrivateMcpSurface, restoreVariantMcpSurfaces } from "./helpers/variant-mcp-safety.ts";
 import {
@@ -175,10 +177,16 @@ const commonFiles = new Set(collectFiles(COMMON_DIR).map((f) => path.relative(CO
 const commonRelByDelivered = new Map<string, string>();
 for (const rel of commonFiles) commonRelByDelivered.set(flattenCommonRelPath(rel), rel);
 
-const sourceFiles = collectFiles(sourceDir).map((f) => ({
-  abs: f,
-  rel: path.relative(sourceDir, f).replace(/\\/g, "/"),
-}));
+// Only git-tracked files leave the source project, minus secrets/databases/logs.
+const listed = listSourceFiles(sourceDir);
+if (!listed.tracked) {
+  console.warn(
+    `${YELLOW}⚠️  ${sourceDir} has no git-tracked files — copying every file except the deny list; review the result.${RESET}`,
+  );
+}
+const sourceFiles = listed.files
+  .filter((rel) => !rel.split("/").includes("archive"))
+  .map((rel) => ({ abs: path.join(sourceDir, rel), rel }));
 
 // Load country-scoped assets registry for skill exclusion
 const schemaPath = path.join(WORKSPACE_ROOT, "docs", "workspace-schema.json");
@@ -286,9 +294,8 @@ if (variantUnique.length > THRESHOLD_FILES || largeDomainDirs.length > THRESHOLD
   );
   console.log(`Recommended: use the Full L2 Pipeline instead of this script:`);
   console.log(
-    `  cp -r ${sourceArg} Projects/${targetArg}/ && cd Projects/${targetArg}/ && git init && git add -A && git commit -m "initial"`,
+    `  bun scripts/l3-to-variant-pipeline.ts --l3-path=${sourceArg} --name=${targetArg} --type=<type> --description="<one line>" --auto-fix-agents-md`,
   );
-  console.log(`  bun scripts/l3-to-variant-pipeline.ts`);
   console.log(
     `This gets ADR-referenced review (see docs/adr/templates/variant-creation-template.md), ` +
       `anti-swelling (validate-templates.ts WS-02) and platform-parity checks (validate-platform-parity.ts) automatically.`,
@@ -399,6 +406,22 @@ for (const f of variantUnique) {
 
 if (!DRY_RUN) {
   console.log(`${GREEN}Copied ${copied} files to templates/${targetArg}/${RESET}`);
+  // A source variant.json copied above still carries the source's identity.
+  const copiedVariantJson = path.join(targetDir, "variant.json");
+  if (fs.existsSync(copiedVariantJson) && variantUnique.some((f) => f.rel === "variant.json")) {
+    const today = new Date().toISOString().slice(0, 10);
+    const identity = JSON.parse(fs.readFileSync(copiedVariantJson, "utf-8")) as Record<string, unknown>;
+    Object.assign(identity, {
+      name: targetArg,
+      status: "beta",
+      version: "0.1.0",
+      lifecycle: { statusSince: today, lastTransition: `initial → beta on ${today}`, stablePromotedOn: null },
+    });
+    fs.writeFileSync(copiedVariantJson, `${JSON.stringify(identity, null, 2)}\n`, "utf-8");
+    console.log(
+      `${GREEN}Rewrote templates/${targetArg}/variant.json identity (name, status, version, lifecycle)${RESET}`,
+    );
+  }
   if (!fs.existsSync(path.join(targetDir, "variant.json"))) {
     const agentsDir = path.join(targetDir, "agents");
     const skillsDir = path.join(targetDir, "skills");

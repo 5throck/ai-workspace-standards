@@ -227,7 +227,7 @@
 | `root/api-documentation` | L0 | 1.0.2 | co-architect/technical-writer, co-work/technical-writer | — | — | — | — |
 | `root/ci-triage` | L0 | 0.2.2 | common/automation-engineer | — | — | — | — |
 | `root/context-commonization-review` | L0 | 1.1.0 | — | — | root/meeting-facilitation (follows), root/promote-variant (follows) | — | — |
-| `root/create-variant` | L0 | 1.4.3 | — | — | root/documentation-writing (follows), root/promote-variant (enables) | — | — |
+| `root/create-variant` | L0 | 1.4.4 | — | — | root/documentation-writing (follows), root/promote-variant (enables) | — | — |
 | `root/decision-write-integrity` | L0 | 1.0.0 | — | — | root/meeting-facilitation | — | — |
 | `root/delegate-to-hub` | L0 | 1.2.0 | — | — | — | — | — |
 | `root/design-foundation` | L0 | 1.2.0 | common/design-system-lead | — | root/accessibility-audit (composes_with), root/token-usage-lint (composes_with), root/ui-ux-design-intelligence (enables) | — | — |
@@ -245,8 +245,8 @@
 | `root/platform-skill-lifecycle-manager` | L0 | 1.1.1 | — | — | — | — | — |
 | `root/project-resync` | L0 | 1.11.3 | — | — | root/project-review (composes_with), root/project-to-variant, root/sync (composes_with), root/upgrade-project (follows) | — | — |
 | `root/project-review` | L0 | 1.3.5 | — | — | — | — | — |
-| `root/project-to-variant` | L0 | 1.3.2 | — | — | root/promote-variant (composes_with) | — | — |
-| `root/promote-variant` | L0 | 1.7.0 | — | — | root/create-variant (follows), root/sync (follows) | — | — |
+| `root/project-to-variant` | L0 | 1.4.0 | — | — | root/promote-variant (composes_with) | — | — |
+| `root/promote-variant` | L0 | 1.8.0 | — | — | root/create-variant (follows), root/sync (follows) | — | — |
 | `root/release-template` | L0 | 1.0.0 | — | — | root/promote-variant | — | — |
 | `root/research-analysis` | L0 | 1.0.2 | co-architect/analyst, co-work/analyst | — | root/documentation-writing (enables) | — | — |
 | `root/script-lifecycle-manager` | L0 | 1.2.3 | common/automation-engineer | — | — | — | — |
@@ -265,7 +265,7 @@
 | `root/translate` | L0 | 1.0.3 | — | — | root/documentation-writing (composes_with) | — | — |
 | `root/ui-ux-design-intelligence` | L0 | 1.0.1 | co-architect/design-lead, co-architect/visual-designer | — | root/documentation-writing (follows) | — | — |
 | `root/update-bun-packages` | L0 | 1.3.1 | — | — | — | — | — |
-| `root/upgrade-project` | L0 | 1.6.8 | — | — | root/project-resync (composes_with), root/promote-variant (follows) | — | — |
+| `root/upgrade-project` | L0 | 1.7.0 | — | — | root/project-resync (composes_with), root/promote-variant (follows) | — | — |
 | `root/variant-feature` | L0 | 1.0.0 | — | — | root/upgrade-project (composes_with) | — | — |
 | `root/zod-contract-gate` | L0 | 1.0.3 | common/contract-gate-engineer | — | root/security-scan | — | — |
 

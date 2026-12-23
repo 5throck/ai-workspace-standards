@@ -41,7 +41,7 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.7.0
+- **Version**: 1.8.0
 - **Owner**: pm
-- **Last Updated**: 2026-12-19 (v1.7.0: Step 7.5 + checklist require R13 ai-governance-audit; ADR-0099 Amendment 2.)
+- **Last Updated**: 2026-12-23 (v1.8.0: committed-files-only copy commands and --allow-uncovered; design 2026-12-23-variant-upgrade-tool-defects)
 - **Last Reviewer**: architect

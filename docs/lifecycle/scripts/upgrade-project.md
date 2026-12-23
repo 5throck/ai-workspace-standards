@@ -4,7 +4,7 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.142.0
+- **Version**: 1.143.0
 - **Owner**: automation-engineer
 - **Last Updated**: 2026-12-21 (v1.142.0 AI governance assessment seed subject resolves to the canonical project name from the git origin remote instead of the checkout directory basename, so worktree-path upgrades seed the correct project subject; design docs/designs/2026-12-21-ai-governance-fleet-assessment-design.md). Prior: 2026-12-19 (v1.141.0 AI governance assessment seed add-if-missing; existing assessments never overwritten; dry-run aware, delivery manifest recorded; design docs/designs/2026-12-19-ai-governance-and-audit-design.md). Prior: 2026-12-09 (v1.140.0 ADR-0115 invariant 1/F5: the BASE_SECTION_SEEDED honesty comparison is extracted to the pure helpers/seed-claim-honesty.ts verifySeedClaims() (unit-pinned, incl. the claimed-but-absent FAIL path); engine behavior unchanged). Prior: 2026-12-09 (v1.138.0 fleet delivery integrity: post-merge base-section seeding, template-authored-section KEEP in commonization, fence-aware heading parsing, dry-run parity, BASE_SECTION_SEEDED honesty check, templates/common asset-dir delivery)
 
@@ -58,6 +58,7 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-23 | production | production | v1.142.0 → v1.143.0 (design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): clean tree required; rollback restores delivered paths; prune needs a baseline | automation-engineer |
 | 2026-12-09 | production | production | v1.139.0 → v1.140.0 (ADR-0115 invariant 1 / F5, design docs/designs/2026-12-09-adr-0115-0116-enforcement-design.md §2): BASE_SECTION_SEEDED honesty comparison extracted to helpers/seed-claim-honesty.ts v1.0.0 verifySeedClaims() — behavior unchanged, claimed-but-absent FAIL path unit-tested. | automation-engineer |
 | 2026-12-07 | production | production | v1.136.0 → v1.137.0 (T-20261207-023, spec docs/designs/2026-12-07-country-scoped-skill-record-gating-design.md): country-scoped skill lifecycle records gated with their skill — WORKSPACE claim withholds the record before the tombstone guard, INFO SKIP + loud line, manifest KEEP preserved; registry read hoisted. | automation-engineer |
 | 2026-12-06 | production | production | v1.133.0 → v1.134.0 (Trail MCP corrective): reconcile Trail MCP registrations across project creation, upgrade, and variant promotion while guarding user configuration and coordinating delivery-manifest writes; GRAFT→TRAIL MCP corrective pass honors selected platforms, custom registrations, and delivery tombstones. | automation-engineer |

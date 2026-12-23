@@ -1,4 +1,5 @@
-// @version 1.68.1
+// @version 1.69.0
+// v1.69.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): LOCAL_PATCH_MARKER_RE matches real markers only; claimAllowsScriptDelivery added.
 // v1.68.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): docs/ai-governance/assessment.template.json and docs/ai-governance/assessment.json are TEMPLATE_ONLY (template-scope assessment evidence is never synced into projects); projects receive their assessment only from the AI GOVERNANCE SEED step rendering assessment.template.json (never overwritten).
 // v1.67.0 (2026-12-13, design docs/designs/2026-12-13-co-security-artex-template-seed-design.md §5.3): resolveClaim adds the services/** branch — PROJECT_STATE / "(project-owned service skeleton)", beside the procedures/region-profiles seed branches and above the generic top-dir fall-through. The scaffold delivers the ARTEX consumer starter; an upgrade never seeds, overwrites or backports a services/** file. No existing claim changed.
 // v1.66.0 (2026-12-09, U-006/U-007 — design
@@ -1054,6 +1055,13 @@ export function resolveClaim(relPath: string, variant = ""): UpgradeClaim {
   // Root-level files with no dedicated pass (.editorconfig, …): the inversion —
   // deliver by default instead of silently dropping.
   return { policy: "SYNC", pass: TEMPLATE_TREE_SYNC_PASS };
+}
+
+/** Claim consultation for the script delivery lanes: a path claimed as project
+ *  state or template-only is never delivered, whatever lane walked it. */
+export function claimAllowsScriptDelivery(relPath: string, variant = ""): boolean {
+  const { policy } = resolveClaim(relPath, variant);
+  return policy !== "PROJECT_STATE" && policy !== "TEMPLATE_ONLY";
 }
 
 /** True when a claim's policy delivers file content into the project (validator placeholder check scope). */
@@ -2569,8 +2577,11 @@ export function resolveDisposition(
 /** LOCAL-PATCH marker (pm.md "Upstream Reporting Duty"): positive proof of intentional local content.
  *  Overwrite-protection design E2 (DEC-20261111-01 D4): EVERY form counts —
  *  `LOCAL-PATCH(upstream-request: …)`, `LOCAL-PATCH (design: …)`,
- *  `LOCAL-PATCH(project-local)` and the bare `LOCAL-PATCH U-…` form. */
-export const LOCAL_PATCH_MARKER_RE = /LOCAL-PATCH\b/;
+ *  `LOCAL-PATCH(project-local)` and the bare `LOCAL-PATCH U-…` form.
+ *  Only real markers count: instruction text that names the marker (inline
+ *  code, `<id>` placeholders, running prose) does not. */
+export const LOCAL_PATCH_MARKER_RE =
+  /(?<!`)LOCAL-PATCH(?:[ \t]*\((?![^)\n]*<)|[ \t]+(?:[UT]-\d|—))|(?:\/\/|\/\*|<!--|#)[ \t]*LOCAL-PATCH(?=[ \t]*(?::|-->|\*\/|\r?$))/m;
 
 /**
  * U-20261112-003: refresh the `- **Template-Version**: X` line of the `## Template Provenance` footer.
@@ -2598,7 +2609,7 @@ export function rewriteTemplateProvenanceVersion(
 
 /** Count of LOCAL-PATCH markers (every form) in `text`. */
 export function countLocalPatchMarkers(text: string): number {
-  return (text.match(/LOCAL-PATCH\b/g) ?? []).length;
+  return (text.match(new RegExp(LOCAL_PATCH_MARKER_RE.source, "gm")) ?? []).length;
 }
 
 /**
@@ -2824,7 +2835,7 @@ export function resolveUnbaselinedDisposition(
     verdict: "UNBASELINED_OVERWRITE",
     severity: "WARN",
     detail:
-      "no delivery baseline + project content differs (unmarked — usually pre-policy template vintage) — delivered over the project copy; review the diff (pre-upgrade stash covers rollback)",
+      "no delivery baseline + project content differs (unmarked — usually pre-policy template vintage) — delivered over the project copy; review the diff (--rollback restores the committed copy)",
   };
 }
 

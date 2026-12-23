@@ -38,7 +38,7 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.4.3
+- **Version**: 1.4.4
 - **Owner**: pm
-- **Last Updated**: 2026-10-31 (Version 1.4.2 → 1.4.3: graft/trail naming prose — surface checklist, managed-block note, and index-build step reworded to trail-era naming with graft-era alias notes per design 2026-10-31-graft-trail-migration, U-20261031-009; no workflow change)
+- **Last Updated**: 2026-12-23 (v1.4.4: invalid --domain example replaced; design 2026-12-23-variant-upgrade-tool-defects)
 - **Last Reviewer**: pm

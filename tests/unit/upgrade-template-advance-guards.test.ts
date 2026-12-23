@@ -131,9 +131,8 @@ const s4 = (() => {
   return { marked, rows: rowsFor(decisionsOf(tmp), REL), bytes: readFileSync(projFileOf(tmp), 'utf8') };
 })();
 
-// Scene 5 — positive attribution but uncommitted: the pre-upgrade stash means the
-// pass classifies the COMMITTED bytes (the drifted baseline), while the dirty set
-// proves project-side work — the CONFLICT warn path (design guard 3).
+// Scene 5 — positive attribution but uncommitted: apply refuses a dirty tree, so
+// no pass can classify or overwrite the project-side work.
 const s5 = (() => {
   const tmp = cloneFixture(base);
   const drifted = `${tplBytes}\n<!-- fixture: committed drift at the baseline -->\n`;
@@ -141,9 +140,9 @@ const s5 = (() => {
   forgeBaseline(tmp, drifted);
   commitAll(tmp, 'committed drifted state at the baseline');
   const uncommitted = `${drifted}<!-- fixture: uncommitted edit on top -->\n`;
-  writeFileSync(projFileOf(tmp), uncommitted); // dirty at run start; stash hides it from the passes
+  writeFileSync(projFileOf(tmp), uncommitted);
   runUpgrade(tmp);
-  return { uncommitted, rows: rowsFor(decisionsOf(tmp), REL), bytes: readFileSync(projFileOf(tmp), 'utf8') };
+  return { uncommitted, bytes: readFileSync(projFileOf(tmp), 'utf8') };
 })();
 
 // Scene 6 — in-sync equal-version skill (no-regression) + fleet-wide advance-path check.
@@ -166,16 +165,8 @@ describe('S1 equal-version gate — protective-guard scenes', () => {
     expect(s4.bytes).toBe(s4.marked);
   });
 
-  test('an uncommitted positive-attribution file takes the CONFLICT (WARN) path', () => {
-    const conflict = s5.rows.find((x) => x.verdict === 'CONFLICT');
-    expect(conflict).toBeDefined();
-    expect(conflict!.severity).toBe('WARN');
-    expect(s5.rows.find((x) => x.verdict === 'SYNC_TEMPLATE_ADVANCE')).toBeUndefined();
-    // The delivery is withheld: the file still holds the committed drifted bytes
-    // (the uncommitted tail sits in the pre-upgrade stash — the engine's
-    // documented rollback surface — so nothing was overwritten).
-    expect(s5.bytes).toBe(s5.uncommitted.slice(0, s5.bytes.length));
-    expect(s5.bytes).not.toContain('uncommitted edit on top');
+  test('an uncommitted positive-attribution file is left untouched (dirty tree refused)', () => {
+    expect(s5.bytes).toBe(s5.uncommitted);
   });
 
   test('an in-sync equal-version skill records no advance (no-regression guard)', () => {

@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.50.0
+// @version 1.51.0
+// v1.51.0 (2026-12-23, design 2026-12-23-variant-upgrade-tool-defects-design): secrets, database files, logs and local settings are never copied from a template.
 // v1.50.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): the scaffold retains variant.json (cleanup lists no longer include it) and fails closed if the delivered project is missing it after final cleanup.
 // v1.49.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md): §5.2b seeds docs/ai-governance/assessment.json from templates/common/docs/ai-governance/assessment.template.json (subject=project name, scope=project) and removes the raw template copy (TEMPLATE_ONLY).
 // v1.48.0: preserve Trail MCP registration after variant overlay, per selected platform.
@@ -307,6 +308,7 @@ import {
 import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
 import { resolve, join, dirname, basename, relative } from "node:path";
+import { isDeniedSourcePath } from "./lib/source-files.ts";
 import { spawnSync } from "node:child_process";
 import { applyContextTemplate, DEFAULT_PM_ROLE_DESCRIPTIONS } from "./helpers/template-utils.ts";
 import { computeContentHash } from "./verify-readme-sync.ts";
@@ -1035,6 +1037,8 @@ function copyDir(src: string, dest: string): void {
     if (entry === ".DS_Store") continue; // OS cruft — never copy into a scaffolded project
     if (COPY_SKIP_ENTRIES.has(entry)) continue;
     const srcPath = join(src, entry);
+    // Secrets, database files, logs and local settings never leave a template.
+    if (isDeniedSourcePath(relative(workspaceRoot, srcPath))) continue;
     const destPath = join(dest, entry);
     if (statSync(srcPath).isDirectory()) {
       copyDir(srcPath, destPath);
@@ -1241,6 +1245,7 @@ console.log("📝 Copying variant templates...");
 // this skip is defense-in-depth at scaffold time. (T-20260917-009)
 for (const srcFile of walkFiles(templatesDir)) {
   const relPath = relative(templatesDir, srcFile).replace(/\\/g, "/");
+  if (isDeniedSourcePath(relPath)) continue;
   if (SCAFFOLD_COMMON_OWNED_FILES.has(relPath)) {
     console.log(`  ⏭️  Skipped variant overlay (owned by templates/common/): ${relPath}`);
     continue;

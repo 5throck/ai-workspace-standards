@@ -482,7 +482,7 @@ describe('E2 LOCAL-PATCH marker recognition and marker-loss predicate (DEC-20261
   test('count is per occurrence across forms; unmarked text counts 0', () => {
     expect(countLocalPatchMarkers(FORMS.join('\n'))).toBe(4);
     expect(countLocalPatchMarkers('plain text, no markers\n')).toBe(0);
-    // word boundary: a longer token is not a marker
+    // a longer token is not a marker
     expect(countLocalPatchMarkers('LOCAL-PATCHES are discussed here')).toBe(0);
   });
   test('markerLoss is null when the count is preserved or grows', () => {
@@ -494,11 +494,17 @@ describe('E2 LOCAL-PATCH marker recognition and marker-loss predicate (DEC-20261
     expect(markerLoss(FORMS.join('\n'), FORMS[0])).toEqual({ lost: 3, before: 4, after: 1 });
     expect(markerLoss(FORMS[2], 'template without markers\n')).toEqual({ lost: 1, before: 1, after: 0 });
   });
-  test('template prose that mentions the term loses nothing (count-delta, not presence)', () => {
-    const prose = 'Mark patches with `LOCAL-PATCH(upstream-request: <id>)`. LOCAL-PATCH also appears here. LOCAL-PATCH thrice.';
-    expect(markerLoss(prose, prose)).toBeNull();
-    // a project copy with one extra real marker loses exactly one
-    expect(markerLoss(`${prose}\n${FORMS[1]}`, prose)).toEqual({ lost: 1, before: 4, after: 3 });
+  test('instruction text that names the marker is not a marker', () => {
+    const prose =
+      'Mark patches with `LOCAL-PATCH(upstream-request: <id>)`. LOCAL-PATCH also appears here.\n' +
+      'Add the comment `LOCAL-PATCH(upstream-request: pending)` next to the patch.\n' +
+      '    // LOCAL-PATCH(upstream-request: <U-id|pending>)\n';
+    expect(countLocalPatchMarkers(prose)).toBe(0);
+    expect(LOCAL_PATCH_MARKER_RE.test(prose)).toBe(false);
+    for (const marker of ['// LOCAL-PATCH: keep', '# LOCAL-PATCH', '<!-- LOCAL-PATCH -->']) {
+      expect(countLocalPatchMarkers(`${prose}${marker}\n`)).toBe(1);
+    }
+    expect(markerLoss(`${prose}\n${FORMS[1]}`, prose)).toEqual({ lost: 1, before: 1, after: 0 });
   });
   test('markerLossDetail names the counts and the override', () => {
     const d = markerLossDetail({ lost: 2, before: 3, after: 1 });

@@ -514,7 +514,8 @@ describe('E2 MARKER_LOSS — prune and instruction-file MERGE', () => {
 | script | source | version | status | removal-date | security-advisory | layer | pair |
 |--------|--------|---------|--------|--------------|-------------------|-------|------|
 `;
-  const PRUNED = 'scripts/helpers/beta-lifecycle.ts';
+  // A delivered-layer (L0+L2) upstream row, absent from the fixture variant's template.
+  const PRUNED = 'scripts/hwp/hwp-adapter.ts';
 
   test('prune of a retired delivery that carries a marker is MARKER_LOSS and the file is kept; unmarked is pruned', () => {
     // Two full engine runs inside the test body (one per prune candidate). Under the
@@ -525,12 +526,23 @@ describe('E2 MARKER_LOSS — prune and instruction-file MERGE', () => {
     // Assertions unchanged.
     const run = (content: string): { tmp: string; status: number; out: string } => {
       const tmp = makeTempProject();
-      mkdirSync(join(tmp, 'scripts', 'helpers'), { recursive: true });
+      mkdirSync(join(tmp, 'scripts', 'hwp'), { recursive: true });
       writeFileSync(
         join(tmp, 'scripts', 'SCRIPTS.md'),
-        `${REGISTRY_HEADER}| \`helpers/beta-lifecycle.ts\` | L0 | 1.0.0 | active | —| —| L0 | —|\n`,
+        `${REGISTRY_HEADER}| \`hwp/hwp-adapter.ts\` | co-work | 1.0.0 | active | —| —| L0+L2 | —|\n`,
       );
       writeFileSync(join(tmp, PRUNED), content);
+      // A prune needs proof of delivery: a baseline for the path.
+      mkdirSync(join(tmp, '.claude'), { recursive: true });
+      writeFileSync(
+        join(tmp, '.claude', 'last-upgrade-delivery.json'),
+        JSON.stringify({
+          schemaVersion: 2,
+          files: [],
+          decisions: [],
+          baselines: { [PRUNED]: { hash: 'delivered', templateVersion: '0.0.0' } },
+        }),
+      );
       commitAll(tmp, 'seed');
       const r = runUpgrade(tmp, ['--prune-removed']);
       return { tmp, ...r };

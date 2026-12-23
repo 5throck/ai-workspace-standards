@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.4.0
+// @version 1.4.1
+// v1.4.1 (2026-12-23): the co-game design spec moves to OPTIONAL_SURFACES (absence is not repo drift).
 // v1.4.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
 //           §13.4 — ADR-0114): new OPTIONAL_SURFACES list carries
 //           docs/guides/orca-platform-integration.md — the Orca route guide quotes
@@ -94,7 +95,6 @@ export const SURFACES: readonly string[] = [
   "templates/co-architect/CODEX.md",
   "templates/co-architect/docs/workspace-schema.json",
   "templates/co-game/docs/phase-definitions.md",
-  "templates/co-game/docs/designs/specs/2026-06-26-pacman-agent-team-design.md",
   "templates/co-safety/docs/co-safety.context.md",
   "templates/co-abap/docs/user-guide.md",
   "templates/co-abap/docs/user-guide_ko.md",
@@ -120,6 +120,9 @@ export const OPTIONAL_SURFACES: readonly string[] = [
   // §13.4): the route table lists registry ids, so a future model-ID bump must
   // reach it. Docs row owns the file; the sweep tolerates its absence until then.
   "docs/guides/orca-platform-integration.md",
+  // A dated design spec inside a variant template: it may be removed with the
+  // template's design history, which must not break the sweep.
+  "templates/co-game/docs/designs/specs/2026-06-26-pacman-agent-team-design.md",
 ];
 
 /** Variant glob expanded at runtime: every templates/<variant>/AGENTS.md. */

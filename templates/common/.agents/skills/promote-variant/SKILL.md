@@ -6,9 +6,9 @@ description: >
 status: active
 scope: common
 l2_propagate: false
-version: 1.7.0
+version: 1.8.0
 owner: pm
-last_reviewed: 2026-12-19
+last_reviewed: 2026-12-23
 relates_to:
   - skill: create-variant
     type: follows
@@ -111,14 +111,14 @@ Expected output:
 ### Step 4: Manual copy — pipeline-excluded directories
 
 Check `_ORIGIN.md §Manual Phase B Steps` for domain-specific folders NOT scanned by the pipeline.
+The pipeline fails and lists them; run it with `--allow-uncovered=<glob>` for each folder you copy here.
 
-Common exclusions (must copy manually):
+Copy committed files only (a plain recursive copy would carry `.env` files, databases and logs
+into a shared template). Name only the directories that exist:
+
 ```bash
-# Domain-specific directories (not auto-scanned by reconcile):
-cp -r Projects/<variant-name>/workflows  templates/co-<variant-name>/workflows
-cp -r Projects/<variant-name>/regulations  templates/co-<variant-name>/regulations
-cp -r Projects/<variant-name>/evidence-models  templates/co-<variant-name>/evidence-models
-cp -r Projects/<variant-name>/industry-profiles  templates/co-<variant-name>/industry-profiles
+git -C Projects/<variant-name> archive HEAD -- workflows regulations evidence-models industry-profiles \
+  | tar -x -C templates/co-<variant-name>
 # Add others per _ORIGIN.md
 ```
 
@@ -131,8 +131,8 @@ ls templates/co-<variant-name>/.gemini/skills/
 
 If common skills were stripped by reconcile (identical to L0), manually restore:
 ```bash
-cp -r templates/common/.claude/skills/. templates/co-<variant-name>/.claude/skills/
-cp -r templates/common/.gemini/skills/. templates/co-<variant-name>/.gemini/skills/
+git archive HEAD:templates/common/.claude/skills | tar -x -C templates/co-<variant-name>/.claude/skills
+git archive HEAD:templates/common/.gemini/skills | tar -x -C templates/co-<variant-name>/.gemini/skills
 ```
 
 > **Reconcile boundary**: `l3-to-variant-pipeline.ts` strips files from L2 that are identical to L0. Skills (`.claude/skills/`, `.gemini/skills/`) are **excluded from reconcile** and must always be present in L2. If skills are missing after pipeline run, restore them manually from `templates/common/.claude/skills/` and `templates/common/.gemini/skills/`.

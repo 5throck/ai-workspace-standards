@@ -105,19 +105,33 @@ describe('upgrade-project.ts PRUNE REMOVED (upstream-row semantics, v1.45.1)', (
     }
   }, 300000);
 
-  test('retired delivery (upstream L0 row) is pruned with its row; delivered subdir scripts survive', () => {
+  test('retired delivery (baseline + delivered-layer row) is pruned; L0-only and unbaselined rows are kept', () => {
     const tmp = makeTempProject();
     try {
-      // helpers/beta-lifecycle.ts is rowed L0-only in the REAL L0 registry
-      // (skills-registry.ts joined L0+L1 in the W5 batch, so it no longer
-      // exercises this path). Pruned recursively from the subdir, row dropped.
+      // REAL L0 registry rows: hwp/hwp-adapter.ts and hwp/lib/paths.ts are
+      // L0+L2 (absent from the co-develop template), helpers/beta-lifecycle.ts
+      // is L0-only. Only the baselined delivered-layer row is prunable.
       seedScriptRegistry(tmp, [
         '| `helpers/beta-lifecycle.ts` | L0 | 1.0.0 | active | —| —| L0 | —|',
+        '| `hwp/hwp-adapter.ts` | co-work | 1.0.0 | active | —| —| L0+L2 | —|',
         '| `deploy-web.ts` | co-develop | 1.0.0 | active | —| —| L3 | —|',
       ]);
       mkdirSync(join(tmp, 'scripts', 'helpers'), { recursive: true });
       writeFileSync(join(tmp, 'scripts', 'helpers', 'beta-lifecycle.ts'), 'export const HELPER = 1;\n');
       writeFileSync(join(tmp, 'scripts', 'deploy-web.ts'), 'export const LOCAL = 1;\n');
+      mkdirSync(join(tmp, 'scripts', 'hwp', 'lib'), { recursive: true });
+      writeFileSync(join(tmp, 'scripts', 'hwp', 'hwp-adapter.ts'), 'export const OLD = 1;\n');
+      writeFileSync(join(tmp, 'scripts', 'hwp', 'lib', 'paths.ts'), 'export const OWN = 1;\n');
+      const baseline = { hash: 'x', templateVersion: '0.0.0' };
+      writeFileSync(
+        join(tmp, '.claude', 'last-upgrade-delivery.json'),
+        JSON.stringify({
+          schemaVersion: 2,
+          files: [],
+          decisions: [],
+          baselines: { 'scripts/helpers/beta-lifecycle.ts': baseline, 'scripts/hwp/hwp-adapter.ts': baseline },
+        }),
+      );
       spawnSync('git', ['-C', tmp, 'add', '-A'], { cwd: tmp });
       spawnSync('git', ['-C', tmp, 'commit', '-q', '-m', 'chore: pre-upgrade'], { cwd: tmp });
 
@@ -128,9 +142,12 @@ describe('upgrade-project.ts PRUNE REMOVED (upstream-row semantics, v1.45.1)', (
       );
       expect(result.status).toBe(0);
       const out = result.stdout ?? '';
-      expect(out).toContain('PRUNE  scripts/helpers/beta-lifecycle.ts');
-      expect(existsSync(join(tmp, 'scripts', 'helpers', 'beta-lifecycle.ts'))).toBe(false);
-      expect(registryContains(tmp, 'helpers/beta-lifecycle.ts')).toBe(false);
+      expect(out).toContain('PRUNE  scripts/hwp/hwp-adapter.ts');
+      expect(existsSync(join(tmp, 'scripts', 'hwp', 'hwp-adapter.ts'))).toBe(false);
+      expect(registryContains(tmp, 'hwp/hwp-adapter.ts')).toBe(false);
+      // L0-only row (even baselined) and unbaselined delivered-layer row: kept.
+      expect(existsSync(join(tmp, 'scripts', 'helpers', 'beta-lifecycle.ts'))).toBe(true);
+      expect(existsSync(join(tmp, 'scripts', 'hwp', 'lib', 'paths.ts'))).toBe(true);
       // Project-local content survives.
       expect(existsSync(join(tmp, 'scripts', 'deploy-web.ts'))).toBe(true);
       expect(registryContains(tmp, 'deploy-web.ts')).toBe(true);
