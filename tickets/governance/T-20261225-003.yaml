@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: T-20261225-003
+kind: manual
+title: >-
+  STEP I 0.36.0: MARKER_LOSS delivery conflicts block co-newbiz upgrade
+  (.github/workflows/ci.yml, scripts/hooks/pre-push.ts)
+priority: normal
+description: >-
+  co-newbiz fails upgrade-project --dry-run --prune-removed with 2 MARKER_LOSS
+  rows (delivery would lower LOCAL-PATCH marker count 1→0):
+  .github/workflows/ci.yml (lost LOCAL-PATCH id U-20261223-001) and
+  scripts/hooks/pre-push.ts (lost LOCAL-PATCH pending). Project copies
+  preserved; upgrade skipped. Carry the project patch hunks template-side (or
+  retire the markers where superseded) and re-run the wave. No --disposition
+  passed.
+status: backlog
+attempts: 0
+created_at: '2026-12-25T03:27:57.868+09:00'
+history:
+  - at: '2026-12-25T03:27:57.868+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:c055f264a17a6a4a4108801ba9afcf15ea39d2e74cbb6a6e5950f6c4c98e53b7
