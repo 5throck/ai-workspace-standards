@@ -1,0 +1,13 @@
+{
+  "_comment": "Real docker CLI capture of the workspace server's tool create request (runner.ts argv), not hand-written. Edit: bind host prefix -> <DATA> placeholder (content-length recomputed).",
+  "method": "POST",
+  "path": "/v1.56/containers/create",
+  "query": "?name=co-workspace-tool-0123456789abcdef-0614fe3b",
+  "headers": {
+    "content-type": "application/json",
+    "host": "api.moby.localhost",
+    "user-agent": "Docker-Client/29.10.2 (darwin)",
+    "content-length": "1999"
+  },
+  "body": "{\"Hostname\":\"\",\"Domainname\":\"\",\"User\":\"10000:10000\",\"AttachStdin\":true,\"AttachStdout\":true,\"AttachStderr\":true,\"Tty\":false,\"OpenStdin\":true,\"StdinOnce\":true,\"Env\":null,\"Cmd\":[\"code\",\"bun\"],\"Image\":\"co-workspace-tools:dev\",\"Volumes\":{},\"WorkingDir\":\"/work/conversation\",\"Entrypoint\":[\"/usr/local/bin/cow-tool\"],\"Labels\":{\"co-workspace.instance\":\"default\",\"co-workspace.tool\":\"1\",\"co-workspace.workspace\":\"0123456789abcdef\"},\"HostConfig\":{\"Binds\":[\"<DATA>/teams/co-consult/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:/work/team:ro\",\"<DATA>/workspaces/0123456789abcdef/shared:/work/shared\",\"<DATA>/workspaces/0123456789abcdef/conversations/11111111-2222-4333-8444-555555555555:/work/conversation\"],\"ContainerIDFile\":\"\",\"LogConfig\":{\"Type\":\"\",\"Config\":{}},\"NetworkMode\":\"none\",\"PortBindings\":{},\"RestartPolicy\":{\"Name\":\"no\",\"MaximumRetryCount\":0},\"AutoRemove\":true,\"VolumeDriver\":\"\",\"VolumesFrom\":null,\"ConsoleSize\":[0,0],\"CapAdd\":null,\"CapDrop\":[\"ALL\"],\"CgroupnsMode\":\"\",\"Dns\":null,\"DnsOptions\":[],\"DnsSearch\":[],\"ExtraHosts\":null,\"GroupAdd\":null,\"IpcMode\":\"\",\"Cgroup\":\"\",\"Links\":null,\"OomScoreAdj\":0,\"PidMode\":\"\",\"Privileged\":false,\"PublishAllPorts\":false,\"ReadonlyRootfs\":true,\"SecurityOpt\":[\"no-new-privileges\"],\"Tmpfs\":{\"/tmp\":\"rw,nosuid,nodev,size=67108864\"},\"UTSMode\":\"\",\"UsernsMode\":\"\",\"ShmSize\":0,\"Isolation\":\"\",\"CpuShares\":0,\"Memory\":536870912,\"NanoCpus\":1000000000,\"CgroupParent\":\"\",\"BlkioWeight\":0,\"BlkioWeightDevice\":[],\"BlkioDeviceReadBps\":[],\"BlkioDeviceWriteBps\":[],\"BlkioDeviceReadIOps\":[],\"BlkioDeviceWriteIOps\":[],\"CpuPeriod\":0,\"CpuQuota\":0,\"CpuRealtimePeriod\":0,\"CpuRealtimeRuntime\":0,\"CpusetCpus\":\"\",\"CpusetMems\":\"\",\"Devices\":[],\"DeviceCgroupRules\":null,\"DeviceRequests\":null,\"MemoryReservation\":0,\"MemorySwap\":536870912,\"MemorySwappiness\":-1,\"OomKillDisable\":false,\"PidsLimit\":256,\"Ulimits\":null,\"CpuCount\":0,\"CpuPercent\":0,\"IOMaximumIOps\":0,\"IOMaximumBandwidth\":0,\"MaskedPaths\":null,\"ReadonlyPaths\":null,\"Init\":true},\"NetworkingConfig\":{\"EndpointsConfig\":{}}}"
+}

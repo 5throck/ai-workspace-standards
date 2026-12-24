@@ -9,11 +9,13 @@
  *     image must not carry a tag or a scheme
  *   - AGPL/GPL image entries are review-standalone (separate service) and need
  *     a license_decision; without one they fail the license gate
+ *   - an SSPL-1.0 image entry needs a license_decision (DEC-20261224-03); SSPL
+ *     source code and BUSL images stay denied
  *   - git entries keep their previous behavior (regression)
  *
  * Pure parsing + pure gate helpers — no network, no docker, no git.
  *
- * @version 1.0.0
+ * @version 1.1.0
  */
 import { describe, expect, test } from "bun:test";
 
@@ -145,5 +147,36 @@ describe("image license policy", () => {
   test("an image entry passes the pre-install gate with a decision", () => {
     const dep = parseExternalDepsManifest(manifest(imageEntry())).dependencies[0]!;
     expect(preInstallGate(dep).ok).toBe(true);
+  });
+});
+
+describe("SSPL image license policy (DEC-20261224-03)", () => {
+  const parsed = (entry: Record<string, unknown>) => parseExternalDepsManifest(manifest(entry)).dependencies[0]!;
+  const sspl = { license: "SSPL-1.0", license_decision: "DEC-20261224-03" };
+
+  test("an SSPL image without a decision fails and names SSPL", () => {
+    const e = imageEntry(sspl);
+    delete e.license_decision;
+    const v = evaluateLicensePolicy(parsed(e));
+    expect(v.severity).toBe("fail");
+    expect(v.message).toContain("AGPL/GPL/SSPL image");
+  });
+
+  test("an SSPL image with a decision passes as a separate service", () => {
+    const v = evaluateLicensePolicy(parsed(imageEntry(sspl)));
+    expect(v.class).toBe("review-standalone");
+    expect(v.severity).toBe("pass");
+  });
+
+  test("an SSPL git entry still fails with a decision", () => {
+    const v = evaluateLicensePolicy(parsed(gitEntry(sspl)));
+    expect(v.severity).toBe("fail");
+    expect(v.message).toContain("SSPL source");
+  });
+
+  test("a BUSL image still fails with a decision", () => {
+    const v = evaluateLicensePolicy(parsed(imageEntry({ ...sspl, license: "BUSL-1.1" })));
+    expect(v.class).toBe("deny");
+    expect(v.severity).toBe("fail");
   });
 });

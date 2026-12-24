@@ -10,7 +10,7 @@
 
 **Spec:** [2026-12-24-co-workspace-librechat-adoption-design.md](2026-12-24-co-workspace-librechat-adoption-design.md) · [ADR-0118](../adr/0118-co-workspace-librechat-native-agents.md) · [DEC-20261224-01](../decisions/DEC-20261224-01.md) · [DEC-20261224-02](../decisions/DEC-20261224-02.md) · [DEC-20261224-03](../decisions/DEC-20261224-03.md)
 
-**Status:** ready for owner review. Task 1 is implemented in the working tree and not committed. No other task has started.
+**Status:** tasks 1 to 15 are built and delivered in one pull request (the split into small pull requests below was waived). Stage 1 is **not complete**: several exit criteria are not met and nothing is deployed. See the [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md).
 
 ## Global Constraints
 

@@ -1,0 +1,44 @@
+{
+  "$comment": "co-workspace service manifest (schema v2). This file is the only place that names a version: compose reads the variables that scripts/external-images.ts prints. Images are used unmodified. MongoDB is SSPL-1.0 under DEC-20261224-03, which covers a private, internal-only image; offering the service to outside customers needs a legal review first. The Valkey pin has no -alpine suffix, because a suffixed tag cannot be compared for updates. The LibreChat compatibility_test is the contract run; it needs Docker and an installed Chrome.",
+  "schema_version": 2,
+  "dependencies": [
+    {
+      "id": "librechat",
+      "type": "image",
+      "image": "registry.librechat.ai/librechat-ai/librechat",
+      "pin": "v0.8.9",
+      "digest": "sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b",
+      "propagation": "never",
+      "license": "MIT",
+      "usage": "as-is",
+      "consumer": "co-workspace chat application, configured only",
+      "adapter": "docker/librechat/librechat.yaml",
+      "compatibility_test": "bun scripts/contract-librechat.ts"
+    },
+    {
+      "id": "valkey",
+      "type": "image",
+      "image": "docker.io/valkey/valkey",
+      "pin": "8.1.13",
+      "propagation": "never",
+      "license": "BSD-3-Clause",
+      "usage": "as-is",
+      "consumer": "LibreChat cache and resumable streams, in place of Redis",
+      "adapter": "scripts/external-images.ts",
+      "digest": "sha256:77155c89fcd7fd7a2c129f308630ca0807dc152b913897c7b03e5cfc29197dc0"
+    },
+    {
+      "id": "mongodb",
+      "type": "image",
+      "image": "docker.io/library/mongo",
+      "pin": "8.0.20",
+      "propagation": "never",
+      "license": "SSPL-1.0",
+      "usage": "as-is",
+      "consumer": "LibreChat database, private and internal only",
+      "adapter": "scripts/external-images.ts",
+      "license_decision": "DEC-20261224-03",
+      "digest": "sha256:098862b1339f031900ca66cf8fef799e616d6324fa41b9a263f2ec899552c1ef"
+    }
+  ]
+}

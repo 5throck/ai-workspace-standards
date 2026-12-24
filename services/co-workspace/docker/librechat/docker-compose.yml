@@ -1,0 +1,172 @@
+# Hardened LibreChat stack of co-workspace (stage 1). Start it with ./up.sh, which generates the
+# secrets outside git and passes the pinned images of ../../external-deps.json.
+# Publishes exactly two loopback ports: the web application and the signed file links. MongoDB,
+# Valkey, the broker and the MCP listener publish nothing.
+name: co-workspace-next
+
+services:
+  api:
+    image: ${LIBRECHAT_IMAGE:?}
+    ports: ["127.0.0.1:${LIBRECHAT_PORT:-9045}:3080"]
+    depends_on:
+      mongodb: { condition: service_healthy }
+      cache: { condition: service_healthy }
+      workspace: { condition: service_healthy }
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3080"
+      NODE_ENV: production
+      DOMAIN_CLIENT: http://127.0.0.1:${LIBRECHAT_PORT:-9045}
+      DOMAIN_SERVER: http://127.0.0.1:${LIBRECHAT_PORT:-9045}
+      APP_TITLE: ${APP_TITLE:-co-workspace}
+      MONGO_URI: mongodb://librechat:${MONGO_APP_PASSWORD:?}@mongodb:27017/LibreChat?authSource=LibreChat
+      USE_REDIS: "true"
+      USE_REDIS_STREAMS: "true"
+      REDIS_URI: redis://cache:6379
+      REDIS_PASSWORD: ${VALKEY_PASSWORD:?}
+      SEARCH: "false"
+      ALLOW_EMAIL_LOGIN: "true"
+      ALLOW_REGISTRATION: "false"
+      ALLOW_SOCIAL_LOGIN: "false"
+      ALLOW_SOCIAL_REGISTRATION: "false"
+      CREDS_KEY: ${CREDS_KEY:?}
+      CREDS_IV: ${CREDS_IV:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?}
+      WORKSPACE_SERVICE_TOKEN: ${WORKSPACE_SERVICE_TOKEN:?}
+      LLM_BASE_URL: ${LLM_BASE_URL:?set the model endpoint}
+      LLM_API_KEY: ${LLM_API_KEY:?set the model key}
+    volumes:
+      - ${LIBRECHAT_CONFIG_FILE:-./librechat.yaml}:/app/librechat.yaml:ro
+      - uploads:/app/uploads
+      - images:/app/client/public/images
+      - logs:/app/logs
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    mem_limit: 1536m
+    security_opt: ["no-new-privileges"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    networks: [edge, db, mcp]
+
+  mongodb:
+    image: ${MONGODB_IMAGE:?}
+    command: ["mongod", "--auth", "--quiet", "--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?}
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet -u \"$$MONGO_INITDB_ROOT_USERNAME\" -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval 'db.adminCommand({ping:1}).ok' | grep -q 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    mem_limit: 768m
+    security_opt: ["no-new-privileges"]
+    restart: unless-stopped
+    networks: [db]
+
+  cache:
+    image: ${VALKEY_IMAGE:?}
+    # The password goes through a file, so that it is not part of the process arguments.
+    command:
+      - sh
+      - -c
+      - >-
+        umask 077 && printf 'requirepass %s\nappendonly yes\nmaxmemory 128mb\nmaxmemory-policy noeviction\n' "$$VALKEY_PASSWORD" > /tmp/valkey.conf
+        && chown valkey /tmp/valkey.conf && exec docker-entrypoint.sh valkey-server /tmp/valkey.conf
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?}
+    volumes: [cache-data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$VALKEY_PASSWORD\" valkey-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 192m
+    security_opt: ["no-new-privileges"]
+    restart: unless-stopped
+    networks: [db]
+
+  broker:
+    image: ${WORKSPACE_IMAGE:?}
+    build: &build
+      context: ../..
+      dockerfile: docker/Dockerfile.workspace
+      args:
+        DOCKER_CLI_IMAGE: ${DOCKER_CLI_IMAGE:-docker:29.10.2-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439}
+    command: ["bun", "src/docker-broker.ts"]
+    # Root reads the host socket. DAC_READ_SEARCH lets it walk the 0700 workspace folders of
+    # uid 10000 to check bind sources; every other capability is dropped. The capability also
+    # opens open_by_handle_at in the default seccomp profile. That adds nothing here: whoever
+    # controls the process that holds the socket already controls the host.
+    user: "0:0"
+    read_only: true
+    tmpfs: [/run, /tmp]
+    cap_drop: [ALL]
+    cap_add: [DAC_READ_SEARCH]
+    security_opt: ["no-new-privileges"]
+    ulimits: { core: 0 }
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${CO_WORKSPACE_NEXT_DATA:?}:${CO_WORKSPACE_NEXT_DATA}:ro
+    environment:
+      CO_WORKSPACE_DATA_DIR_HOST: ${CO_WORKSPACE_NEXT_DATA}
+      CO_WORKSPACE_INSTANCE_ID: ${CO_WORKSPACE_NEXT_INSTANCE:-co-workspace-next}
+      CO_WORKSPACE_TOOL_IMAGE: ${CO_WORKSPACE_TOOL_IMAGE:-co-workspace-tools:dev}
+    mem_limit: 128m
+    restart: unless-stopped
+    networks: [dockerapi]
+
+  workspace:
+    image: ${WORKSPACE_IMAGE:?}
+    build: *build
+    command: ["bun", "src/workspace/server.ts"]
+    depends_on: [broker]
+    # Only the link listener is published. The MCP listener (9040) is reachable inside the
+    # stack and needs the service token.
+    ports: ["127.0.0.1:${LINK_PORT:-9046}:9041"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges"]
+    volumes:
+      - ${CO_WORKSPACE_NEXT_DATA:?}:${CO_WORKSPACE_NEXT_DATA}
+    environment:
+      DOCKER_HOST: tcp://broker:2375
+      WORKSPACE_SERVICE_TOKEN: ${WORKSPACE_SERVICE_TOKEN:?}
+      WORKSPACE_LINK_KEY: ${WORKSPACE_LINK_KEY:?}
+      WORKSPACE_DATA_DIR: ${CO_WORKSPACE_NEXT_DATA}
+      WORKSPACE_VARIANTS: co-consult,co-work,co-design
+      WORKSPACE_TOOL_IMAGE: ${CO_WORKSPACE_TOOL_IMAGE:-co-workspace-tools:dev}
+      WORKSPACE_INSTANCE_ID: ${CO_WORKSPACE_NEXT_INSTANCE:-co-workspace-next}
+      WORKSPACE_HOST: 0.0.0.0
+      WORKSPACE_LINK_HOST: 0.0.0.0
+      WORKSPACE_PUBLIC_URL: http://127.0.0.1:${LINK_PORT:-9046}
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:9040/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 256m
+    restart: unless-stopped
+    networks: [edge, mcp, dockerapi]
+
+networks:
+  edge: {}
+  db: { internal: true }
+  mcp: { internal: true }
+  dockerapi: { internal: true }
+
+volumes:
+  mongo-data: {}
+  cache-data: {}
+  uploads: {}
+  images: {}
+  logs: {}

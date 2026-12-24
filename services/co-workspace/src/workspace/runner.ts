@@ -1,0 +1,217 @@
+/** One container for each call, through the Docker CLI and the broker. The argument list here
+ * must match the broker's tool profile exactly. */
+import { redactText } from "../redaction";
+import type { WorkspaceConfig } from "./config";
+import { ToolError, type WorkspaceDirs } from "./paths";
+
+export interface RunRequest {
+  kind: "script" | "code" | "fs";
+  /** Arguments after the cow-tool subcommand. */
+  argv: string[];
+  stdin?: string | Uint8Array;
+  dirs: WorkspaceDirs;
+  /** "" = no team mount. */
+  teamDir: string;
+  timeoutMs: number;
+  signal: AbortSignal;
+  /** Bytes kept for each stream (the end). Default 64 KiB. */
+  maxOutputBytes?: number;
+  /** Mount the workspace folders read-only. */
+  readOnly?: boolean;
+  /** Container name, when the caller must be able to remove it later. Must match the broker's rule. */
+  name?: string;
+  /** Longest wait for a free container slot of this user. Default 30 s. */
+  slotWaitMs?: number;
+  /** Return stdout as bytes, unchanged, in `bytes` (file downloads). */
+  raw?: boolean;
+}
+export interface RunResult {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  truncated: boolean;
+  timedOut: boolean;
+  cancelled: boolean;
+  bytes?: Uint8Array;
+}
+
+const SLOT_WAIT_MS = 30_000;
+const MAX_SLOT_WAITERS = 64;
+
+interface Slots {
+  active: number;
+  waiters: Array<() => void>;
+}
+const slotTables = new WeakMap<WorkspaceConfig, Map<string, Slots>>();
+
+/** At most `cfg.userContainers` containers of one user at a time. Resolves to the release
+ * function, or null when the call was cancelled while it waited. */
+async function acquireSlot(cfg: WorkspaceConfig, owner: string, signal: AbortSignal, waitMs: number): Promise<(() => void) | null> {
+  let table = slotTables.get(cfg);
+  if (!table) slotTables.set(cfg, (table = new Map()));
+  let slots = table.get(owner);
+  if (!slots) table.set(owner, (slots = { active: 0, waiters: [] }));
+  const s = slots;
+  const t = table;
+  const busy = () => new ToolError("too many tool runs of this user at the same time; try again shortly");
+  const release = () => {
+    const next = s.waiters.shift();
+    if (next) return next();
+    s.active--;
+    if (s.active === 0) t.delete(owner);
+  };
+  if (s.active < cfg.userContainers) {
+    s.active++;
+    return release;
+  }
+  if (s.waiters.length >= MAX_SLOT_WAITERS) throw busy();
+  return new Promise((resolve, reject) => {
+    // A released slot is handed over without lowering the count.
+    const take = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
+      resolve(release);
+    };
+    const leave = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
+      s.waiters.splice(s.waiters.indexOf(take), 1);
+    };
+    const abort = () => (leave(), resolve(null));
+    const timer = setTimeout(() => (leave(), reject(busy())), waitMs);
+    s.waiters.push(take);
+    signal.addEventListener("abort", abort);
+  });
+}
+
+export const MAX_OUTPUT_BYTES = 64 * 1024;
+const KILL_RETRY_MS = 250;
+const KILL_ATTEMPTS = 40;
+
+/** Reads a stream to its end, holding at most `cap` bytes plus one chunk. */
+async function tail(stream: ReadableStream<Uint8Array>, cap: number): Promise<{ bytes: Buffer; truncated: boolean }> {
+  const parts: Uint8Array[] = [];
+  let held = 0;
+  let truncated = false;
+  for await (const chunk of stream) {
+    parts.push(chunk);
+    held += chunk.length;
+    while (parts.length > 1 && held - parts[0].length >= cap) {
+      held -= parts.shift()!.length;
+      truncated = true;
+    }
+  }
+  let bytes = Buffer.concat(parts);
+  if (bytes.length > cap) {
+    bytes = bytes.subarray(bytes.length - cap);
+    truncated = true;
+  }
+  // Do not start in the middle of a UTF-8 sequence.
+  if (truncated) {
+    let i = 0;
+    while (i < 3 && i < bytes.length && (bytes[i] & 0xc0) === 0x80) i++;
+    bytes = bytes.subarray(i);
+  }
+  return { bytes, truncated };
+}
+
+export function toolContainerArgv(cfg: WorkspaceConfig, r: RunRequest, name: string): string[] {
+  const host = (path: string): string => {
+    if (!path.startsWith(cfg.dataDir + "/") || path.includes(":")) throw new Error("mount source outside the data dir");
+    return cfg.dataDirHost + path.slice(cfg.dataDir.length);
+  };
+  const ro = r.readOnly ? ":ro" : "";
+  return [
+    "run", "--rm", "-i", "--init", "--name", name,
+    "--label", "co-workspace.tool=1", "--label", `co-workspace.instance=${cfg.instanceId}`, "--label", `co-workspace.workspace=${r.dirs.key}`,
+    "--network", "none", "--read-only", "--user", "10000:10000", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+    "--memory", "512m", "--memory-swap", "512m", "--cpus", "1", "--pids-limit", "256",
+    "--tmpfs", "/tmp:rw,nosuid,nodev,size=67108864",
+    ...(r.teamDir ? ["-v", `${host(r.teamDir)}:/work/team:ro`] : []),
+    "-v", `${host(r.dirs.shared)}:/work/shared${ro}`,
+    "-v", `${host(r.dirs.conversation)}:/work/conversation${ro}`,
+    "-w", "/work/conversation", "--entrypoint", "/usr/local/bin/cow-tool", cfg.toolImage,
+    r.kind, ...r.argv,
+  ];
+}
+
+export function toolContainerName(key: string): string {
+  return `co-workspace-tool-${key}-${Buffer.from(crypto.getRandomValues(new Uint8Array(4))).toString("hex")}`;
+}
+
+const notStarted = (): RunResult => ({ exitCode: -1, stdout: "", stderr: "", truncated: false, timedOut: false, cancelled: true });
+
+export async function runTool(cfg: WorkspaceConfig, r: RunRequest): Promise<RunResult> {
+  if (r.signal.aborted) return notStarted();
+  const release = await acquireSlot(cfg, r.dirs.owner ?? r.dirs.key, r.signal, r.slotWaitMs ?? SLOT_WAIT_MS);
+  if (!release) return notStarted();
+  try {
+    return r.signal.aborted ? notStarted() : await runContainer(cfg, r);
+  } finally {
+    release();
+  }
+}
+
+async function runContainer(cfg: WorkspaceConfig, r: RunRequest): Promise<RunResult> {
+  const name = r.name ?? toolContainerName(r.dirs.key);
+  const proc = Bun.spawn([cfg.dockerBin, ...toolContainerArgv(cfg, r, name)], {
+    env: cfg.dockerEnv,
+    stdin: typeof r.stdin === "object" ? r.stdin : new TextEncoder().encode(r.stdin ?? ""),
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const docker = (...args: string[]) =>
+    Bun.spawn([cfg.dockerBin, ...args], { env: cfg.dockerEnv, stdin: "ignore", stdout: "ignore", stderr: "ignore", timeout: 10_000 }).exited;
+
+  let exited = false;
+  let stopped: "timeout" | "cancel" | undefined;
+  let stopping: Promise<void> | undefined;
+  const stop = (why: "timeout" | "cancel") => {
+    if (stopped || exited) return;
+    stopped = why;
+    // The stop can arrive before the daemon has created or started the container, so repeat
+    // until the CLI returns.
+    stopping = (async () => {
+      for (let i = 0; i < KILL_ATTEMPTS && !exited; i++) {
+        await docker("kill", name);
+        await Promise.race([proc.exited, Bun.sleep(KILL_RETRY_MS)]);
+      }
+      if (!exited) proc.kill("SIGKILL");
+    })();
+  };
+  const timer = setTimeout(() => stop("timeout"), r.timeoutMs);
+  const onAbort = () => stop("cancel");
+  r.signal.addEventListener("abort", onAbort);
+  try {
+    const cap = r.maxOutputBytes ?? MAX_OUTPUT_BYTES;
+    const [out, err, exitCode] = await Promise.all([
+      tail(proc.stdout, cap),
+      tail(proc.stderr, cap),
+      proc.exited.then((code) => ((exited = true), code)),
+    ]);
+    if (stopped) {
+      await stopping;
+      // A container that was created but never started is not removed by --rm.
+      await docker("rm", "-f", name);
+    }
+    // Docker's own failure (for example a broker refusal) names host paths: log it, never return it.
+    if (exitCode === 125 && err.bytes.toString("utf8").startsWith("docker:")) {
+      console.error(`[workspace] tool container could not start: ${err.bytes.toString("utf8").slice(-500)}`);
+      throw new ToolError("the tool container could not start. The error was logged.");
+    }
+    const text = (b: Buffer) => redactText(b.toString("utf8"), cfg.redaction);
+    return {
+      exitCode,
+      stdout: r.raw ? "" : text(out.bytes),
+      ...(r.raw ? { bytes: out.bytes } : {}),
+      stderr: text(err.bytes),
+      truncated: out.truncated || err.truncated,
+      timedOut: stopped === "timeout",
+      cancelled: stopped === "cancel",
+    };
+  } finally {
+    clearTimeout(timer);
+    r.signal.removeEventListener("abort", onAbort);
+    if (!exited) proc.kill("SIGKILL");
+  }
+}

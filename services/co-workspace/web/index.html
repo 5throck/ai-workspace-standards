@@ -344,7 +344,7 @@
 <script type="module">
   // T-20260928-012: pure helpers (donut slice math, recency grouping) live in
   // /app-helpers.js so they can be unit-tested without a browser.
-  import { RECENCY_GROUP_ORDER, recencyGroupLabel, speakableText, spokenSummary, speechRecognitionSupported, speechSynthesisSupported, voiceTransition, shouldAutoSend, detectVoiceLang, VOICE_LANGUAGES, formatTurnActivity, classifyVariableHint, isLikelyEnvPaste, filterVariables, buildImportExpectedVersions, wasInjectedInLastTurn, defaultInjectFor, variableSecretDisplay, formatVariableSource, hasPersonalVariableRows, personalVariablesWarning, variableRowActions, variableScopeBase, variableEditorScope } from "./app-helpers.js";
+  import { RECENCY_GROUP_ORDER, recencyGroupLabel, speakableText, spokenSummary, speechRecognitionSupported, speechSynthesisSupported, voiceTransition, shouldAutoSend, detectVoiceLang, VOICE_LANGUAGES, formatTurnActivity, classifyVariableHint, isLikelyEnvPaste, filterVariables, buildImportExpectedVersions, wasInjectedInLastTurn, defaultInjectFor, variableSecretDisplay, formatVariableSource, hasPersonalVariableRows, personalVariablesWarning, variableRowActions, variableScopeBase, variableEditorScope, replayTurns } from "./app-helpers.js";
   // Team switcher (2026-12-19 UI design §"Team switcher"): Cmd/Ctrl-K palette for the
   // workspace entry point — carries no Atlas/console entry (user-bundle rule).
   import { mountTeamSwitcher } from "./team-switcher.js";
@@ -722,7 +722,7 @@
     // QA-09: replay recent turns as read-only bubbles
     try {
       const { turns } = await (await fetch(`/tenants/${t.tenantId}/history`)).json();
-      for (const turn of turns.slice(-10).reverse()) {
+      for (const turn of replayTurns(turns)) {
         if (turn.finalText) bubble("assistant", `[#${turn.seq}${turn.actingPrincipal ? ` · ${turn.actingPrincipal}` : ""}] ${turn.finalText}`);
       }
     } catch { /* history is best-effort */ }

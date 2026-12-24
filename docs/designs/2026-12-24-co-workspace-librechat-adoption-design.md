@@ -579,6 +579,7 @@ The new service runs beside the current one on its own port, network and volumes
 **Stage 0b: repair the current UI.** The owner chose the D2 repair only (decision O5). D1 and D3 stay unrepaired.
 
 - D2 is a small change: take the first ten turns instead of the last ten.
+- D2 is repaired with the stage 1 pull request (`replayTurns` in `web/app-helpers.js`). The table in section 2 records the behavior before the repair.
 - D1 needs a new column and a retention decision, because user messages are personal data.
 - D3 needs a stored event log and a rule for abandoned turns. It is the largest of the three.
 
