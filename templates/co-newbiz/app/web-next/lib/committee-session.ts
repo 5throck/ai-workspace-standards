@@ -21,6 +21,7 @@
 //
 // The chair synthesis always goes through buildSynthesis() (ADR-0096 §6):
 // veto-dissent positions are copied VERBATIM into gate_evaluation.dissent_json.
+import { findPositionMeta, stripCommentDelimiters } from "./position-meta.ts";
 import type { Database } from "bun:sqlite";
 import { getDb } from "../../../db/client.ts";
 import { defaultLocale, isLocale, type Locale } from "../i18n/config.ts";
@@ -760,8 +761,6 @@ function loadPositions(runId: string): SessionRow[] {
  */
 // Non-greedy to the closing comment (not the first `}`) — the marker may
 // contain nested JSON such as criteria_scores (ADR-0104).
-const POSITION_META_RE = /<!--position-meta:([\s\S]*?)-->/;
-
 export function parsePositionMeta(positionMd: string): {
   recommendation?: Recommendation;
   veto_dissent?: boolean;
@@ -769,10 +768,10 @@ export function parsePositionMeta(positionMd: string): {
   /** ADR-0104 quantitative scorecard — 5 criteria, 1-3 each (optional). */
   criteria_scores?: Record<string, number>;
 } {
-  const m = positionMd.match(POSITION_META_RE);
-  if (!m) return {};
+  const tail = findPositionMeta(positionMd);
+  if (!tail) return {};
   try {
-    const parsed = JSON.parse(m[1]) as {
+    const parsed = JSON.parse(tail.json) as {
       recommendation?: Recommendation;
       veto_dissent?: boolean;
       confidence?: number;
@@ -1644,7 +1643,8 @@ export function submitHumanPosition(opts: HumanPositionOpts): HumanPositionResul
     ...(opts.criteriaScores ? { criteria_scores: opts.criteriaScores } : {}),
   })}-->`;
   const positionId = ulid();
-  const md = [opts.seat ? `[seat: ${opts.seat}] ${opts.positionMd}` : opts.positionMd, marker].join("\n");
+  const statement = stripCommentDelimiters(opts.positionMd);
+  const md = [opts.seat ? `[seat: ${opts.seat}] ${statement}` : statement, marker].join("\n");
   getDb().run(
     `INSERT INTO agent_position (id, process_run_id, member_type, agent_key, human_user_id, position_md, confidence, round, created_at)
      VALUES (?,?,?,?,?,?,?,?,?)`,

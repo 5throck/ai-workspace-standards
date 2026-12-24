@@ -3,6 +3,7 @@
 // Client-safe: type-only imports, no db/server code. The stepper state, the
 // elapsed-time split, and the live-region throttle rule live here so they are
 // unit-testable without a DOM.
+import { removePositionMeta } from "./position-meta.ts";
 import type { MeetingAwaiting, MeetingProgress } from "./committee-progress.ts";
 // Type-only (erased at build): the wire shape of one turn, owned by the turn engine.
 import type { TurnView } from "./committee-turns.ts";
@@ -82,9 +83,8 @@ export function throttleDecision(
 
 // position-meta marker — the verbatim footnote appended to every stored
 // position. Stripped for display: it is a storage format, not reading matter.
-export const POSITION_META_RE = /<!--position-meta:(\{[\s\S]*?\})-->/;
 export function stripPositionMeta(positionMd: string): string {
-  return positionMd.replace(POSITION_META_RE, "").trim();
+  return removePositionMeta(positionMd);
 }
 
 export interface ResumableCandidate {

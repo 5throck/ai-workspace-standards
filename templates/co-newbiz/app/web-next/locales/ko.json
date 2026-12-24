@@ -7108,6 +7108,7 @@
       "must_change_password": "다른 작업 전에 비밀번호 변경이 필요합니다.",
       "na_reason_required": "세부 트랙 규칙으로 적용 여부가 정해진 항목을 '해당 없음(na)'으로 판정하려면 note에 사유가 필요합니다.",
       "name_required": "이름은 필수입니다.",
+      "name_too_long": "산업명은 200자 이하여야 합니다.",
       "no_agent_members": "에이전트 위원이 없어 소집할 수 없습니다.",
       "no_analysis": "저장된 분석이 없습니다 — 먼저 분석을 실행하세요.",
       "no_calibration_block": "최신 버전에 보정 블록이 없습니다 — 재분석이 먼저 필요합니다.",

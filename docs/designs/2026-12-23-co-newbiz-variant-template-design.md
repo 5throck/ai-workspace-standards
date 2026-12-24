@@ -148,6 +148,8 @@ These files are written for the template and survive a refresh:
 - `docs/user-guide.md` and `docs/user-guide_ko.md`. The variant contract requires them, and the source has neither
 - `docs/adr/README.md`, an empty decision index (§3.5)
 - `scripts/co-newbiz/SCRIPTS.md`, the sub-registry for variant scripts
+- `docs/ai-governance/assessment.json`, the draft governance assessment of the template. The source assessment records stay excluded
+- `docs/skill-graph.json` and `docs/skill-graph.overrides.json`, the skill graph of the template as delivered. The source graph files stay excluded
 
 ### 3.5 Closure rules
 

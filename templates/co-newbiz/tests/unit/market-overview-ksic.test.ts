@@ -600,3 +600,16 @@ describe("GET /api/market-overview/ksic — curated master search", () => {
     expect(body.meta.count).toBe(13);
   });
 });
+
+describe("industry name length", () => {
+  test("an over-long name is rejected before anything is stored", async () => {
+    const res = await req("/api/market-overview/analyses", {
+      method: "POST",
+      headers: { cookie: analystCookie },
+      body: JSON.stringify({ name_ko: "가".repeat(201), market_geography: "domestic" }),
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("name_too_long");
+    expect(industryCode("가".repeat(201))).toBeUndefined();
+  });
+});

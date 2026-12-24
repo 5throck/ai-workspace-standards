@@ -62,12 +62,12 @@ export function parseDuckDuckGoHtml(html: string, limit: number): WebSource[] {
   const decode = (s: string) =>
     s
       .replace(/<[^>]+>/g, "")
-      .replace(/&amp;/g, "&")
       .replace(/&lt;/g, "<")
       .replace(/&gt;/g, ">")
       .replace(/&quot;/g, '"')
       .replace(/&#x27;|&#39;/g, "'")
       .replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&")
       .replace(/\s+/g, " ")
       .trim();
   const titles: Array<{ url: string; title: string }> = [];

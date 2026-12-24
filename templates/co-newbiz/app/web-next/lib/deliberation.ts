@@ -21,6 +21,7 @@
 //     inject fakes and deployments choose deterministic vs LLM seats.
 //   - process_run bookkeeping (insertProcessRun / finishProcessRun / nowIso)
 //     is shared infrastructure re-exported from agent-orchestrator.ts.
+import { findPositionMeta } from "./position-meta.ts";
 import { getDb } from "../../../db/client.ts";
 import { ulid } from "../../../db/lib/ulid.ts";
 import {
@@ -239,8 +240,6 @@ export function estimateTokens(text: string): number {
   return Math.ceil(ascii / 4 + other / 1.5);
 }
 
-const META_TAIL_RE = /<!--position-meta:\s*(\{[\s\S]*?\})\s*-->/;
-
 /** A peer's position-meta line for a collapsed (over-cap) earlier round. */
 function peerMetaLine(p: DeliberationPosition): string {
   const m: Record<string, unknown> = {};
@@ -252,8 +251,8 @@ function peerMetaLine(p: DeliberationPosition): string {
   if (p.issues && p.issues.length > 0) m.issues = p.issues;
   if (Object.keys(m).length > 0) return `- ${p.memberKey}: ${JSON.stringify(m)}`;
   // Positions replayed from storage keep their tail inside the text.
-  const tail = p.positionMd.match(META_TAIL_RE);
-  return `- ${p.memberKey}: ${tail ? tail[1] : "(no position-meta)"}`;
+  const tail = findPositionMeta(p.positionMd);
+  return `- ${p.memberKey}: ${tail ? tail.json : "(no position-meta)"}`;
 }
 
 /** Preformatted data blocks (English labels) passed into committee.position.prompt. */

@@ -33,8 +33,16 @@ function norm(name: string): string {
 // (사용자 리포트, 2026-09-16 — "산업명에 [X]와 같은 표기가 나타나지 않는게
 // 바람직할 듯"). 이름 어디에 붙어 있든 제거한다.
 export function stripCitationMarkers(name: string): string {
-  return name.replace(/\s*\[\d+\]/g, "").trim();
+  // Split on the markers, then drop the whitespace before each one.
+  const parts = name.split(/\[\d+\]/);
+  return parts
+    .map((part, i) => (i < parts.length - 1 ? part.trimEnd() : part))
+    .join("")
+    .trim();
 }
+
+/** Upper bound for a submitted industry name. */
+export const INDUSTRY_NAME_MAX_LENGTH = 200;
 
 export function sanitizeRelatedProposals(
   items: Array<{ relation?: string; name?: string; note?: string }>,

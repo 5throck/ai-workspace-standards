@@ -42,7 +42,7 @@ async function renderSnapshotReport(
       {
         stdio: ["ignore", "pipe", "pipe"],
         env: { ...process.env },
-        shell: process.platform === "win32",
+        shell: false,
       },
     );
     let stdout = "";

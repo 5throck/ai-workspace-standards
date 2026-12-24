@@ -7108,6 +7108,7 @@
       "must_change_password": "Password change is required before any other action.",
       "na_reason_required": "Marking a sub-track-ruled item as 'na' requires a reason in note.",
       "name_required": "Name is required.",
+      "name_too_long": "Industry name must be 200 characters or fewer.",
       "no_agent_members": "No agent members available to convene.",
       "no_analysis": "No stored analysis — run the analysis first.",
       "no_calibration_block": "The latest version has no calibration block — re-analysis is required first.",

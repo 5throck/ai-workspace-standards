@@ -389,12 +389,12 @@ export async function tavilySearch(query: string, opts: TavilySearchOptions = {}
 export function parseDdgResults(html: string, limit = 10): WebSource[] {
   const decodeEntities = (s: string) =>
     s
-      .replace(/&amp;/g, "&")
       .replace(/&lt;/g, "<")
       .replace(/&gt;/g, ">")
       .replace(/&quot;/g, '"')
       .replace(/&#x27;|&#39;/g, "'")
-      .replace(/&nbsp;/g, " ");
+      .replace(/&nbsp;/g, " ")
+      .replace(/&amp;/g, "&");
   const stripTags = (s: string) => s.replace(/<[^>]*>/g, "");
   const links = [...html.matchAll(/<a[^>]+class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
   const snippets = [...html.matchAll(/<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/g)];
@@ -432,9 +432,9 @@ export function parseDdgLiteResults(html: string, limit = 10): WebSource[] {
   const strip = (x: string) =>
     x
       .replace(/<[^>]*>/g, "")
-      .replace(/&amp;/g, "&")
       .replace(/&quot;/g, '"')
       .replace(/&#x27;|&#39;/g, "'")
+      .replace(/&amp;/g, "&")
       .replace(/\s+/g, " ")
       .trim();
   const anchors = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].filter((m) => /result-link/.test(m[1]));

@@ -9,7 +9,7 @@ import { resolveRequestLocale } from "../../../../lib/request-locale.ts";
 import { badRequest, fail, ok } from "../../../../lib/envelope.ts";
 import { runSizingPipeline, resolveQueueRoot } from "../../../../lib/market-sizing-pipeline.ts";
 import { parseKsicInput } from "../../../../lib/ksic.ts";
-import { stripCitationMarkers } from "../../../../lib/value-chain-proposals.ts";
+import { INDUSTRY_NAME_MAX_LENGTH, stripCitationMarkers } from "../../../../lib/value-chain-proposals.ts";
 import { parseMarketGeographyInput } from "../../../../lib/market-geography.ts";
 import { buildAnalysisDataState } from "../../../../lib/s1-grounding.ts";
 import { inspectAnalysisQuarantine } from "../../../../lib/s1-quarantine.ts";
@@ -93,7 +93,11 @@ export async function POST(request: Request) {
   if (!geography.ok) return badRequest(geography.code, geography.message);
   // 산업명은 저장·표시용 식별자 — LLM 제안 등에서 붙은 인용 표기([2] 등)가
   // 섞여 들어오지 않도록 저장 전에 제거한다(사용자 리포트, 2026-09-16).
-  const nameKo = body.name_ko?.trim() ? stripCitationMarkers(body.name_ko.trim()) : undefined;
+  const rawName = typeof body.name_ko === "string" ? body.name_ko.trim() : "";
+  if (rawName.length > INDUSTRY_NAME_MAX_LENGTH) {
+    return badRequest("name_too_long", `Industry name must be ${INDUSTRY_NAME_MAX_LENGTH} characters or fewer.`);
+  }
+  const nameKo = rawName ? stripCitationMarkers(rawName) : undefined;
   if (!nameKo) return badRequest("name_required", "Industry name (name_ko) is required.");
   const ksic = parseKsicInput(body.ksic_code);
   if (!ksic.ok) return badRequest("invalid_ksic_code", ksic.reason);

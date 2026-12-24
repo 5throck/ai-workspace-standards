@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /** Pure execution-brief markdown composer. Inputs come from a read-only DB snapshot; no writes. */
 
 export interface ExecutionBriefGate {
@@ -51,6 +51,14 @@ export interface ExecutionBriefSnapshot {
 
 const n = (v: number | null | undefined): string => (v == null ? "—" : v.toFixed(2));
 
+/** One markdown table cell: escape backslash and pipe, keep the row on one line. */
+function tableCell(text: string): string {
+  return text
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .replace(/\r?\n|\r/g, " ");
+}
+
 export function renderExecutionBriefMarkdown(s: ExecutionBriefSnapshot): string {
   const lines: string[] = [];
   lines.push("<!-- automation draft: human review required; this output records no decision -->");
@@ -73,7 +81,7 @@ export function renderExecutionBriefMarkdown(s: ExecutionBriefSnapshot): string 
     lines.push("|---|---|---|---|---|---|");
     for (const g of s.gates) {
       lines.push(
-        `| ${g.entity_type} | ${g.gate} | ${g.decision} | ${g.decided_by} | ${g.decided_at} | ${g.rationale.replace(/\|/g, "\\|").slice(0, 240)} |`,
+        `| ${g.entity_type} | ${g.gate} | ${g.decision} | ${g.decided_by} | ${g.decided_at} | ${tableCell(g.rationale.slice(0, 240))} |`,
       );
     }
   }

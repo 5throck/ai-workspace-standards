@@ -202,7 +202,7 @@ function DebtView() {
     } catch {
       const out: Array<{ key: string; op: string; value: number }> = [];
       for (const m of raw.matchAll(/([A-Za-z]+)\s*(>=|<=|≥|≤|>|<)\s*([0-9.]+)/g)) {
-        out.push({ key: m[1], op: m[2].replace(">", "≥").replace("<", "≤"), value: Number(m[3]) });
+        out.push({ key: m[1], op: /[>≥]/.test(m[2]) ? "≥" : "≤", value: Number(m[3]) });
       }
       return out;
     }

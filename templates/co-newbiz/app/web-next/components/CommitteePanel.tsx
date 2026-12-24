@@ -8,6 +8,7 @@
 // the proposal pre-filled, override allowed) plus the 0066
 // gate_evaluation_id provenance link — in agent_team mode the panel stops at
 // PROPOSED: the confirming click is always human (design boundary #2).
+import { findPositionMeta } from "../lib/position-meta.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../lib/api.ts";
 import { useAuth } from "../lib/auth-client.tsx";
@@ -39,7 +40,6 @@ import {
   participantsByIssue,
   pickFailedTurnSession,
   pickResumableSession,
-  POSITION_META_RE,
   shouldAdvanceAwaiting,
   stripPositionMeta,
   type TurnView,
@@ -121,10 +121,10 @@ interface PositionMeta {
   criteria_scores?: Record<string, number>;
 }
 function parsePositionMeta(positionMd: string): PositionMeta {
-  const m = positionMd.match(POSITION_META_RE);
-  if (!m) return {};
+  const tail = findPositionMeta(positionMd);
+  if (!tail) return {};
   try {
-    return JSON.parse(m[1]) as PositionMeta;
+    return JSON.parse(tail.json) as PositionMeta;
   } catch {
     return {};
   }

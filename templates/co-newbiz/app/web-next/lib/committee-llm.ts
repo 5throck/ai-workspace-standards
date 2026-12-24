@@ -14,6 +14,7 @@
 // degrade honestly: the raw text becomes the position and the judgment fields
 // are left unset (an unparseable position is treated as a plain contribution,
 // never a fabricated verdict).
+import { findPositionMeta, removePositionMeta, stripCommentDelimiters } from "./position-meta.ts";
 import { complete } from "./llm.ts";
 import type { AgentCallResult, PositionAct, PositionResponse, Recommendation } from "./agent-orchestrator.ts";
 import { renderPrompt, type PromptKey, type RenderPromptResult, type TemplateKey } from "./prompts.ts";
@@ -41,10 +42,6 @@ function committeeComplete(
     ...(opts.signal ? { signal: opts.signal } : {}),
   });
 }
-
-// Lazy up to the closing comment (not the first `}`): the tail carries nested
-// JSON (criteria_scores, responds_to) — a `[^}]*` body never matched those.
-const META_RE = /<!--position-meta:\s*(\{[\s\S]*?\})\s*-->/;
 
 const CRITERIA_KEYS = [
   "control_need",
@@ -99,10 +96,10 @@ function normalizeIssues(value: unknown): string[] | undefined {
  * without them parse exactly as before.
  */
 export function parsePositionMeta(text: string, opts: { knownSeats?: readonly string[] } = {}): AgentCallResult | null {
-  const m = text.match(META_RE);
-  if (!m) return null;
+  const meta = findPositionMeta(text);
+  if (!meta) return null;
   try {
-    const raw = JSON.parse(m[1]) as {
+    const raw = JSON.parse(meta.json) as {
       recommendation?: string;
       confidence?: number;
       veto_dissent?: boolean;
@@ -127,7 +124,7 @@ export function parsePositionMeta(text: string, opts: { knownSeats?: readonly st
       if (Object.keys(clean).length > 0) criteriaScores = clean;
     }
     const result: AgentCallResult = {
-      positionMd: text.replace(META_RE, "").trim(),
+      positionMd: stripCommentDelimiters(removePositionMeta(text)).trim(),
       confidence,
       recommendation: rec,
       vetoDissent: raw.veto_dissent === true ? true : undefined,

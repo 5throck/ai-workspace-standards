@@ -7,22 +7,13 @@
 // listing exactly what to fetch. Requires ≥8 aligned observations per series.
 import { withRouteRefusalAudit } from "../../../../../../lib/auth-refusal-audit.ts";
 import { spawn } from "node:child_process";
+import { type CalibrateItem, parseCalibrateItems } from "../../../../../../lib/calibrate-request.ts";
 import { getDb } from "../../../../../../../../db/client.ts";
 import { authenticate } from "../../../../../../lib/auth.ts";
 import { badRequest, forbidden, notFound, ok } from "../../../../../../lib/envelope.ts";
 import { visibleProject } from "../../../../../../lib/project-visibility.ts";
 import { getLiveBindings } from "../../../../../../../../db/repositories/project-industry.repository.ts";
 import { listLinks } from "../../../../../../../../db/repositories/value-chain-link.repository.ts";
-
-interface CalibrateItem {
-  from_industry_id: string;
-  to_industry_id: string;
-  from_series_id: string;
-  to_series_id: string;
-  period_from: string; // YYYY-MM
-  period_to: string; // YYYY-MM
-  evidence_ref?: string;
-}
 
 function runOne(item: CalibrateItem): Promise<{ ok: boolean; output: string }> {
   return new Promise((resolvePromise) => {
@@ -46,7 +37,7 @@ function runOne(item: CalibrateItem): Promise<{ ok: boolean; output: string }> {
     const proc = spawn("bun", args, {
       stdio: ["ignore", "pipe", "pipe"],
       env: { ...process.env },
-      shell: process.platform === "win32",
+      shell: false,
     });
     let stdout = "";
     let stderr = "";
@@ -67,7 +58,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const project = visibleProject(auth.auth, id);
   if (!project) return notFound();
 
-  const body = (await request.json().catch(() => null)) as { items?: CalibrateItem[] } | null;
+  const body = (await request.json().catch(() => null)) as { items?: unknown } | null;
+  const hasItems = Boolean((body?.items as { length?: number } | undefined)?.length);
+  const items = hasItems ? parseCalibrateItems(body?.items) : [];
+  if (!items) {
+    return badRequest(
+      "invalid_item",
+      "Each item in items must include from_industry_id, to_industry_id, from_series_id, to_series_id, period_from, and period_to.",
+    );
+  }
 
   // Resolve candidate pairs: live industry bindings ∪ value-chain link
   // endpoints. When the caller supplies explicit items (with series ids),
@@ -82,8 +81,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (i !== j) boundPairs.push({ from: bindings[i], to: bindings[j] });
     }
   }
-  const pairs = body?.items?.length
-    ? body.items.map((i) => ({ from: i.from_industry_id, to: i.to_industry_id }))
+  const pairs = items.length
+    ? items.map((i) => ({ from: i.from_industry_id, to: i.to_industry_id }))
     : [...new Map(boundPairs.concat(linkPairs).map((p) => [`${p.from}->${p.to}`, p])).values()];
 
   if (pairs.length === 0) {
@@ -92,7 +91,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       "No industry pairs to calibrate — register industry bindings or value-chain links first.",
     );
   }
-  if (!body?.items?.length) {
+  if (!items.length) {
     return badRequest(
       "series_required",
       `No observation series (series ids) given for ${pairs.length} industry pairs. Specify from_series_id/to_series_id and periods in the body items, or load data first via the series collection pipeline (fetch --source ...). Targets: ${pairs.map((p) => `${p.from}->${p.to}`).join(", ")}`,
@@ -100,20 +99,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const results: Array<{ pair: string; ok: boolean; output: string }> = [];
-  for (const item of body.items) {
-    if (
-      !item.from_industry_id ||
-      !item.to_industry_id ||
-      !item.from_series_id ||
-      !item.to_series_id ||
-      !item.period_from ||
-      !item.period_to
-    ) {
-      return badRequest(
-        "invalid_item",
-        "Each item in items must include from_industry_id, to_industry_id, from_series_id, to_series_id, period_from, and period_to.",
-      );
-    }
+  for (const item of items) {
     const r = await runOne(item);
     results.push({ pair: `${item.from_industry_id}→${item.to_industry_id}`, ok: r.ok, output: r.output });
   }

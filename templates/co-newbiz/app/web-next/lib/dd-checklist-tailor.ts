@@ -292,31 +292,31 @@ function persistDrafts(
   }
 }
 
+const GRADE_A_DOMAINS = ["kosis.kr", "dart.fss.or.kr", "opendart.fss.or.kr"];
+const GRADE_B_DOMAINS = [
+  "reuters.com",
+  "bloomberg.com",
+  "bloomberg.co.kr",
+  "ft.com",
+  "mckinsey.com",
+  "bcg.com",
+  "pwc.com",
+  "pwc.co.kr",
+  "deloitte.com",
+  "kpmg.com",
+  "kpmg.co.kr",
+  "ey.com",
+];
+
 /** 출처 URL의 신뢰도 등급 — 정부·교육·통계·공시 A, 주요 글로벌 언론·컨설팅 B, 기타 C.
  * (S6 웹검색 후보 제안에서도 재사용 — ADR-0118 근거 표시 계약) */
 export function reliabilityForSource(url: string): "A" | "B" | "C" {
   try {
     const host = new URL(url).hostname.toLowerCase();
-    if (
-      host.endsWith(".gov") ||
-      host.endsWith(".go.kr") ||
-      host.endsWith(".edu") ||
-      host.includes("kosis") ||
-      host.includes("dart.fss")
-    )
+    const inDomain = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+    if (host.endsWith(".gov") || host.endsWith(".go.kr") || host.endsWith(".edu") || GRADE_A_DOMAINS.some(inDomain))
       return "A";
-    if (
-      host.includes("reuters") ||
-      host.includes("bloomberg") ||
-      host.includes("ft.com") ||
-      host.includes("mckinsey") ||
-      host.includes("bcg") ||
-      host.includes("pwc") ||
-      host.includes("deloitte") ||
-      host.includes("kpmg") ||
-      host.includes("ey.com")
-    )
-      return "B";
+    if (GRADE_B_DOMAINS.some(inDomain)) return "B";
     return "C";
   } catch {
     return "C";

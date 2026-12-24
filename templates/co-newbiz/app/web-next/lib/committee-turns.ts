@@ -27,6 +27,7 @@
 // persistence through RunTurnMeetingOpts.onProgress. LLM access is the
 // injected CallTurn seam; there is NO silent fallback — a call error or three
 // consecutive unusable turns stop the run (TurnEngineError → failed_at).
+import { findPositionMeta, removePositionMeta, stripCommentDelimiters } from "./position-meta.ts";
 import { z } from "zod";
 import { COMMITTEE_SEAT_LABEL_KEY } from "./label-keys.ts";
 import { renderFragment, renderPrompt, type RenderPromptResult } from "./prompts.ts";
@@ -174,8 +175,6 @@ export const turnMetaSchema = z.object({
 });
 export type TurnMeta = z.infer<typeof turnMetaSchema>;
 
-const POSITION_META_RE = /<!--position-meta:([\s\S]*?)-->/;
-
 export interface VoteTally {
   accept: number;
   reserve: number;
@@ -230,11 +229,11 @@ export function parseTurnRow(row: {
   human_user_id: string | null;
   created_at: string;
 }): TurnRecord | null {
-  const m = row.position_md.match(POSITION_META_RE);
-  if (!m) return null;
+  const tail = findPositionMeta(row.position_md);
+  if (!tail) return null;
   let raw: unknown;
   try {
-    raw = JSON.parse(m[1]);
+    raw = JSON.parse(tail.json);
   } catch {
     return null;
   }
@@ -242,7 +241,7 @@ export function parseTurnRow(row: {
   const parsed = turnMetaSchema.safeParse(raw);
   if (!parsed.success) return null;
   const t = parsed.data;
-  const rawUtterance = row.position_md.replace(POSITION_META_RE, "").trim();
+  const rawUtterance = removePositionMeta(row.position_md);
   const utteranceRef = parseStoredProseRef(rawUtterance) ?? undefined;
   return {
     id: row.id,
@@ -280,10 +279,10 @@ export function parseTurnRow(row: {
 
 /** True when the stored text carries a turn tail (cheap pre-filter for readers). */
 export function isTurnText(positionMd: string): boolean {
-  const m = positionMd.match(POSITION_META_RE);
-  if (!m) return false;
+  const tail = findPositionMeta(positionMd);
+  if (!tail) return false;
   try {
-    return (JSON.parse(m[1]) as { kind?: unknown } | null)?.kind === "turn";
+    return (JSON.parse(tail.json) as { kind?: unknown } | null)?.kind === "turn";
   } catch {
     return false;
   }
@@ -347,12 +346,11 @@ export interface NewTurn {
 }
 
 /**
- * An utterance can never carry a position-meta tail of its own: the reader takes
- * the FIRST tail in the text, so a model-forged "<!--position-meta:" would
- * otherwise override the engine's tail. Comment delimiters are removed.
+ * An utterance can never carry a position-meta tail of its own: comment
+ * delimiters are removed, and readers take only the final tail.
  */
 export function sanitizeUtterance(text: string): string {
-  return text.replace(/<!--/g, "").replace(/-->/g, "").replace(/\r\n/g, "\n").trim().slice(0, 2000);
+  return stripCommentDelimiters(text).replace(/\r\n/g, "\n").trim().slice(0, 2000);
 }
 
 type SqlDb = ReturnType<typeof getDb>;
@@ -373,10 +371,10 @@ export function insertTurnRow(db: SqlDb, runId: string, t: NewTurn): { id: strin
   }>;
   let max = 0;
   for (const r of rows) {
-    const m = r.position_md.match(POSITION_META_RE);
-    if (!m) continue;
+    const tail = findPositionMeta(r.position_md);
+    if (!tail) continue;
     try {
-      const j = JSON.parse(m[1]) as { kind?: unknown; seq?: unknown };
+      const j = JSON.parse(tail.json) as { kind?: unknown; seq?: unknown };
       if (j.kind === "turn" && typeof j.seq === "number" && j.seq > max) max = j.seq;
     } catch {
       /* not a turn tail */
@@ -2058,7 +2056,7 @@ export function finalStances(live: readonly TurnRecord[]): SynthesisPositionInpu
  * the prefix is translated in the requested locale while the verbatim text of
  * model/human turns passes through unchanged. */
 export function renderStoredTurnText(positionMd: string, locale: Locale = defaultLocale): string {
-  const tailIdx = positionMd.indexOf("<!--position-meta:");
+  const tailIdx = findPositionMeta(positionMd)?.start ?? -1;
   const body = (tailIdx >= 0 ? positionMd.slice(0, tailIdx) : positionMd).trim();
   const ref = parseStoredProseRef(body);
   if (!ref) return positionMd;
