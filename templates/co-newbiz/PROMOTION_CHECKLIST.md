@@ -21,7 +21,7 @@
 | 8 | Minimum beta duration | Pending | 3 months |
 | 9 | Zero unresolved bugs | Pending | |
 | 10 | User feedback | Pending | |
-| 11 | AI governance and IT audit readiness (R13) | Pending | |
+| 11 | AI governance and IT audit readiness (R13) | Pending | `docs/ai-governance/assessment.json` is an unsigned draft: all 7 legal domains and 4 IT-audit controls are `open`, pending owner sign-off |
 
 ## Template export conditions
 

@@ -245,6 +245,7 @@ C:\git\ (raíz del workspace - este repo)
     ├── co-hr/               # ✅ Stable — equipo de agentes para consultoría de RR. HH. y relaciones laborales (perfil de país KR incluido)
     ├── co-safety/           # ✅ Stable — equipo de agentes para plataforma de cumplimiento EHS/GxP (incluye perfil de país KR)
     ├── co-price/            # 🔶 Beta — simulador de gestión y consultoría de precios multi-industria (perfil de país KR incluido)
+    ├── co-newbiz/           # 🔶 Beta — equipo de revisión de nuevos negocios con una aplicación web ejecutable
     ├── co-architect/        # 🔶 Beta — equipo de agentes para colaboración en estudios de arquitectura (perfil de país KR incluido)
     ├── co-learning/         # 🔶 Beta — equipo de agentes para flujo de trabajo de aprendizaje y evaluación (derivado de co-develop)
     └── co-utility/          # 🔶 Beta — equipo de agentes para aplicaciones de utilidad/herramienta independientes (adoption-only; doctrina del encargo QuickDL)
@@ -298,6 +299,7 @@ Cada variante de plantilla en este workspace proporciona un **flujo de trabajo m
 - **co-develop**: Un pipeline de gobernanza lineal de 6 fases para el desarrollo y verificación de software.
 - **co-learning**: Flujo de trabajo de aprendizaje y evaluación — redacción de bancos de preguntas auditados contra sesgos, revisión del registro de remediación y operaciones de exámenes (beta; derivado de co-develop).
 - **co-utility**: Flujo de trabajo para aplicaciones utilitarias independientes — apps multi-interfaz (web UI + shell de escritorio + CLI) que comparten un servicio central, con aislamiento de salida en tiempo de ejecución, i18n por matriz de configuraciones regionales y auditorías de seguridad de entradas externas (beta; doctrina derivada del proyecto QuickDL).
+- **co-newbiz**: Un flujo de revisión de nuevos negocios (Green Field y Brown Field) con una cadena de 12 etapas con aprobación humana y una aplicación web, un servidor MCP y archivos Docker que un proyecto nuevo recibe una sola vez al crearse. Vea [`templates/co-newbiz/README.md`](templates/co-newbiz/README.md).
 - **co-design**: Un flujo de trabajo nativo de diseño iterativo de 5 fases enfocado en el prototipado rápido y la validación continua del usuario.
 - **co-work**: Un flujo de trabajo de colaboración asíncrona de 6 fases enfocado en la redacción paralela y la revisión continua de los stakeholders.
 - **co-security**: Un flujo de trabajo de compromiso de seguridad de 6 fases que cubre operaciones de Red Team, modelado de amenazas y automatización de parches basada en Ansible.
@@ -338,6 +340,7 @@ Los nuevos proyectos se generan a partir de variantes de plantillas versionadas.
 | `co-hr` | ✅ Stable | Consultoría de RR. HH. y relaciones laborales — PM, Analista de Cumplimiento Laboral, Especialista en Relaciones Laborales, Oficial de Seguridad y Salud, Especialista en Adquisición de Talento, Analista de Compensación y Beneficios, Consultor de Gestión del Desempeño, Especialista en L&D, Consultor de Carrera y Sucesión, Consultor de Diseño Organizacional, Socio de Gestión del Cambio, Analista de Datos. Alcance del derecho laboral mediante perfiles de país (perfil KR incluido) |
 | `co-safety` | ✅ Stable | Plataforma de cumplimiento EHS/GxP — PM/CSO, más de 40 agentes especializados (emergencia, cumplimiento, legal, formación, PSM, riesgo, auditoría, 15 dominios industriales y 5 dominios GxP), integración de investigación regulatoria k-law (alcance KR); contenido de jurisdicción mediante perfiles de país (perfil KR incluido) |
 | `co-price` | 🔶 Beta | Simulador de gestión y consultoría de precios multi-industria — PM, Líder de Estrategia Financiera, Auditor CPA, Estratega de Precios, Analista de Inteligencia de Mercado, Director de Encargo; perfil de país KR incluido |
+| `co-newbiz` | 🔶 Beta | Revisión de nuevos negocios — PM, cuatro líderes de dominio y especialistas, con una aplicación web ejecutable |
 | `co-architect` | 🔶 Beta | Flujo de colaboración para estudios de arquitectura — 5 equipos (Diseño, Investigación, Coordinación de Proyectos, Ingeniería, Ingeniería de Plataforma) con 24 agentes que cubren diseño UI/UX, modelado 3D en SketchUp, dibujo 2D en ZWCAD, revisión estructural/MEP y 6 flujos nombrados, desde la investigación de mercado hasta la ejecución de interiores; perfil de país KR incluido |
 
 ### Selección de versión y variante
