@@ -81,8 +81,11 @@ describe("convert-team", () => {
     expect(lead.subagents).toEqual({ enabled: true, allowSelf: false, agent_ids: [agentNamed("co-x-reader").id, writer.id] });
     const creates = lc.writes.filter((w) => w === "POST /skills" || w === "POST /agents");
     expect(creates).toEqual(["POST /skills", "POST /agents", "POST /agents", "POST /agents"]);
-    const team = loadTeam({ ...loadWorkspaceConfig({ WORKSPACE_SERVICE_TOKEN: "t".repeat(32), WORKSPACE_LINK_KEY: "k".repeat(32), WORKSPACE_DATA_DIR: data, WORKSPACE_VARIANTS: "co-x" }) }, "co-x")!;
-    await verifyBundle(team.dir, team.manifest, "scripts/co-x/run.ts");
+    // The server refuses a data path with ':', so this check cannot run on a Windows drive path.
+    if (process.platform !== "win32") {
+      const team = loadTeam({ ...loadWorkspaceConfig({ WORKSPACE_SERVICE_TOKEN: "t".repeat(32), WORKSPACE_LINK_KEY: "k".repeat(32), WORKSPACE_DATA_DIR: data, WORKSPACE_VARIANTS: "co-x" }) }, "co-x")!;
+      await verifyBundle(team.dir, team.manifest, "scripts/co-x/run.ts");
+    }
   });
 
   test("a second run without a source change makes zero writes", async () => {

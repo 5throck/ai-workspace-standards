@@ -69,7 +69,7 @@ describe("compose", () => {
   });
 
   test("the sample holds no value for a secret, and every secret is one that up.sh generates", () => {
-    const sample = Object.fromEntries(read(".env.sample").split("\n").filter((l) => /^[A-Z_]+=/.test(l)).map((l) => l.split("=")));
+    const sample = Object.fromEntries(read(".env.sample").split(/\r?\n/).filter((l) => /^[A-Z_]+=/.test(l)).map((l) => l.split("=")));
     expect(sample.ALLOW_REGISTRATION).toBe("false");
     const secrets = read("up.sh").match(/^SECRETS="([^"]+)"/m)![1].split(" ");
     for (const name of [...secrets, "LLM_API_KEY"]) expect(sample[name], name).toBe("");

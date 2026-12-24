@@ -6,12 +6,14 @@ import { openAudit } from "../../services/co-workspace/src/workspace/audit";
 import { loadWorkspaceConfig } from "../../services/co-workspace/src/workspace/config";
 import { createHandler, type ToolDef } from "../../services/co-workspace/src/workspace/mcp";
 
+// The server runs in a Linux container and refuses a data path with ':', so a Windows drive path.
+const posix = process.platform !== "win32";
 const dir = mkdtempSync(join(tmpdir(), "cows-mcp-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const TOKEN = "t".repeat(32);
-const cfg = loadWorkspaceConfig({
+const cfg = posix ? loadWorkspaceConfig({
   WORKSPACE_SERVICE_TOKEN: TOKEN, WORKSPACE_LINK_KEY: "k".repeat(32), WORKSPACE_DATA_DIR: dir, WORKSPACE_VARIANTS: "co-consult",
-});
+}) : undefined!;
 const USER = "0123456789abcdef01234567";
 const OTHER = "76543210fedcba9876543210";
 const CONV = "11111111-2222-4333-8444-555555555555";
@@ -44,7 +46,7 @@ const tools: ToolDef[] = [
   },
 ];
 const audit = openAudit(join(dir, "workspace-server.db"));
-const handle = createHandler(cfg, tools, audit);
+const handle = posix ? createHandler(cfg, tools, audit) : undefined!;
 
 const post = (body: unknown, headers: Record<string, string> = {}, raw?: string) =>
   handle(new Request("http://ws/mcp/co-consult", {
@@ -55,7 +57,7 @@ const post = (body: unknown, headers: Record<string, string> = {}, raw?: string)
 const call = (name: string, args: unknown = {}, id: unknown = 3) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
 const result = async (r: Response) => ((await r.json()) as any).result;
 
-describe("MCP endpoint", () => {
+describe.skipIf(!posix)("MCP endpoint", () => {
   test("initialize issues a session id; ping and tools/list need no identity", async () => {
     const init = await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } }, { "x-user-id": "", "x-conversation-id": "" });
     expect(init.headers.get("mcp-session-id")).toMatch(/^[0-9a-f-]{36}$/);
@@ -113,7 +115,7 @@ describe("MCP endpoint", () => {
   });
 });
 
-describe("cancellation is matched on user, session and request id", () => {
+describe.skipIf(!posix)("cancellation is matched on user, session and request id", () => {
   const cancel = (requestId: unknown, headers: Record<string, string>) =>
     post({ jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId, reason: "AbortError" } }, headers);
   const startWait = async (headers: Record<string, string>, id: unknown = 3) => {

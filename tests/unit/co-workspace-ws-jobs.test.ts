@@ -9,12 +9,13 @@ import { ensureWorkspace } from "../../services/co-workspace/src/workspace/paths
 import type { RunRequest, RunResult } from "../../services/co-workspace/src/workspace/runner";
 import { createTools } from "../../services/co-workspace/src/workspace/tools";
 
+// The server runs in a Linux container and refuses a data path with ':', so a Windows drive path.
 const posix = process.platform !== "win32";
 const dir = realpathSync(mkdtempSync(join(tmpdir(), "cows-jobs-")));
-const cfg = loadWorkspaceConfig({
+const cfg = posix ? loadWorkspaceConfig({
   WORKSPACE_SERVICE_TOKEN: "t".repeat(32), WORKSPACE_LINK_KEY: "k".repeat(32),
   WORKSPACE_DATA_DIR: join(dir, "data"), WORKSPACE_VARIANTS: "co-consult,co-work",
-});
+}) : undefined!;
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const caller = { userId: "0123456789abcdef01234567", conversationId: "11111111-2222-4333-8444-555555555555", variant: "co-consult" };

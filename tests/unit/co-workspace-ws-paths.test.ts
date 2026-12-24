@@ -5,14 +5,16 @@ import { join } from "node:path";
 import { loadWorkspaceConfig } from "../../services/co-workspace/src/workspace/config";
 import { ensureWorkspace, parseToolPath, workspaceKey } from "../../services/co-workspace/src/workspace/paths";
 
+// The server runs in a Linux container and refuses a data path with ':', so a Windows drive path.
+const posix = process.platform !== "win32";
 const dir = realpathSync(mkdtempSync(join(tmpdir(), "cows-paths-")));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
-const cfg = loadWorkspaceConfig({
+const cfg = posix ? loadWorkspaceConfig({
   WORKSPACE_SERVICE_TOKEN: "t".repeat(32), WORKSPACE_LINK_KEY: "k".repeat(32), WORKSPACE_DATA_DIR: join(dir, "data"), WORKSPACE_VARIANTS: "co-consult",
-});
+}) : undefined!;
 const caller = { userId: "0123456789abcdef01234567", conversationId: "11111111-2222-4333-8444-555555555555", variant: "co-consult" };
 
-describe("workspace keys", () => {
+describe.skipIf(!posix)("workspace keys", () => {
   test("16 hex of the documented input; users and variants get different keys", () => {
     const k = workspaceKey(caller);
     expect(k).toBe(new Bun.CryptoHasher("sha256").update(`user\0${caller.userId}\0co-consult`).digest("hex").slice(0, 16));

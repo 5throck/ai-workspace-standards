@@ -8,6 +8,7 @@ import { ensureWorkspace } from "../../services/co-workspace/src/workspace/paths
 import { createTools } from "../../services/co-workspace/src/workspace/tools";
 import { fakeDocker } from "./co-workspace-ws-fake-docker";
 
+// The server runs in a Linux container and refuses a data path with ':', so a Windows drive path.
 const posix = process.platform !== "win32";
 const dir = realpathSync(mkdtempSync(join(tmpdir(), "cows-files-")));
 const fake = posix ? fakeDocker() : undefined;
@@ -17,6 +18,7 @@ afterAll(() => {
 });
 let cfg: WorkspaceConfig;
 beforeAll(() => {
+  if (!posix) return;
   cfg = {
     ...loadWorkspaceConfig({
       WORKSPACE_SERVICE_TOKEN: "t".repeat(32), WORKSPACE_LINK_KEY: "k".repeat(32), WORKSPACE_DATA_DIR: join(dir, "data"), WORKSPACE_VARIANTS: "co-consult",
