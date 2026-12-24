@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-24-co-workspace-librechat-adoption-design",
+  "title": "co workspace librechat adoption design",
+  "file": "docs/designs/2026-12-24-co-workspace-librechat-adoption-design.md",
+  "status": "approved",
+  "source": "architect",
+  "created": "2026-12-24",
+  "last_updated": "2026-12-24",
+  "review_notes": "Owner approved 2026-12-24 (DEC-20261224-01, ADR-0118); extended to a full move with LibreChat as an external dependency (DEC-20261224-02). Stage 1 plan: docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md. Not implemented."
+}

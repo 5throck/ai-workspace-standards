@@ -503,6 +503,11 @@
       "layer": "L0"
     },
     {
+      "id": "adr:0118",
+      "type": "adr",
+      "layer": "L0"
+    },
+    {
       "id": "agent:co-abap/architect",
       "type": "agent",
       "layer": "variant:co-abap",
@@ -3292,6 +3297,21 @@
     },
     {
       "id": "dec:DEC-20261221-02",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
+      "id": "dec:DEC-20261224-01",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
+      "id": "dec:DEC-20261224-02",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
+      "id": "dec:DEC-20261224-03",
       "type": "decision",
       "layer": "L0"
     },

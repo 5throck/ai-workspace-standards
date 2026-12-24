@@ -6,6 +6,8 @@ author: PM
 
 # ADR-0092: Team Gateway — a Docker Web Service Serving Variant Agent Teams over OpenAI- and Anthropic-Compatible APIs
 
+> **Partially superseded for the new service (2026-12-24)**: [ADR-0118](0118-co-workspace-librechat-native-agents.md) replaces Decisions 3, 5 and 6 for the LibreChat-based service only. This ADR stays in force for the current service until stage 5 of that design. Addenda 17 and 18 stay in force for both.
+
 ## Context
 
 The 14 variant team templates (`templates/co-*`) are CLI-harness workspaces: their multi-agent teams (PM gateway, specialists, skills) run only inside Claude Code / Gemini CLI / Codex / Hermes sessions. Web clients — including Open WebUI, the originally requested integration target, and Anthropic Messages-API clients — cannot reach them, because the teams expose no HTTP surface. Follow-up analysis (2026-09-27 session) verified the building blocks for a generic bridge: (1) `scripts/new-project.ts` scaffolds a variant project unattended with `--variant --platform hermes --yes`; (2) Hermes Agent provides a machine-readable headless session protocol (`hermes chat --format stream-json`), per-container config isolation (`HERMES_HOME`), project-skill trust (`skills.trusted_project_dirs`), and run ceilings; (3) template releases are versioned artifacts (ADR-0089). The user requested a Docker-based web service that, on request, creates a project from `templates/<variant>` and serves user sessions against it, with environment-variable configuration and no user-facing configuration burden.
