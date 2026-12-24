@@ -112,6 +112,14 @@
     },
     {
       "paths": [
+        "tests/eval/golden/{cases,fixtures}/**",
+        "tests/eval/golden/{CHANGELOG.md,README.md,VERSION}",
+        "tests/unit/{eval-harness,eval-calibration}.test.ts"
+      ],
+      "reason": "Golden set built from real pilot cases, and the two tests that load it; its citations point at the excluded docs/pilots. schema.ts stays because scripts/eval imports it"
+    },
+    {
+      "paths": [
         "docs/reports/**",
         "docs/evidence/**",
         "docs/media/**",

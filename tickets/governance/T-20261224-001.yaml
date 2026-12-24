@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: T-20261224-001
+kind: manual
+title: Split org-readiness-assessment into a common core and variant extensions
+priority: normal
+description: >-
+  The org-readiness-assessment skill has separate copies in the co-consult,
+  co-hr and co-newbiz variants. Review them and move the shared method into one
+  common core. Keep the variant-specific parts as an extension in each of
+  co-consult, co-hr and co-newbiz. Do this after the co-newbiz template exists.
+  Done when the common core is delivered once, each variant keeps only its
+  extension, the hub_topology rows match the new layout, and the template
+  validators pass.
+status: backlog
+attempts: 0
+created_at: '2026-12-24T10:48:36.115+09:00'
+history:
+  - at: '2026-12-24T10:48:36.115+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:c615e436b5afbf1158cefa7fa71825bc279e407d9925ae3841035fb81f7869ae
