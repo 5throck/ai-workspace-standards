@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+- **[2026-12-25]**: fix(tests): the queued-run cancel test waits for the first output of the running turn before stopping it; it failed on loaded macOS runners, on main too.
 - **[2026-12-25]**: fix(co-newbiz): refresh the variant template from the current source main, which includes input-handling hardening. `docs/ai-governance/assessment.json`, `docs/skill-graph.json` and `docs/skill-graph.overrides.json` are now template-owned in the export manifest, so a re-export keeps them.
 - **[2026-12-24]**: fix(hooks): `gateguard-fact-force.ts` 1.3.5 prefilters the importer search on the literal module name. Matches are unchanged; the search no longer reaches its 3s limit (which silently passed the edit) on the larger tree.
 - **[2026-12-24]**: fix(tests): the l3-to-variant pipeline test no longer copies the `co-newbiz` application payload into its scratch workspace; setup exceeded its 600s limit on windows-latest. No assertion or time limit changed.
