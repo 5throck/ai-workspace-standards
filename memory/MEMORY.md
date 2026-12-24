@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-25](2026-12-25.md) | chore(templates): auto-release v0.37.0 |
 | [2026-12-24](2026-12-24.md) | fix(templates): enforce the protections the templates declare |
 | [2026-12-24](2026-12-24.md) | feat(tooling): pinned secret-scan exceptions for the variant export |
 | [2026-12-23](2026-12-23.md) | chore(runner): land 2026-12-23 daily reports and memory block |
