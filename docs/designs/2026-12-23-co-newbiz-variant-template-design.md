@@ -388,8 +388,11 @@ The user decided that the Korean business data of this template is accepted by t
 
 The scaffold changes inputs of some generated application files (agents and documents that `templates/common` delivers), and the application's design lint needs the web application's dependencies. `new-project.ts` therefore runs the steps that `VARIANT_SCAFFOLD_STEPS` declares, after all delivery and before the first audit:
 
-1. `bun install --frozen-lockfile` in `app/web-next`.
-2. The agent registry, PM catalog and library projection generators.
+1. The variant's `procedure_keys` are added to the `meeting-facilitation` and `k-law` skills, which `templates/common` delivers. An upgrade restores the common copy; that gap is open.
+2. `bun install --frozen-lockfile` in `app/web-next`.
+3. The agent registry, PM catalog and library projection generators.
+
+For a project without the matching country, the prune step also removes pruned skills from the `relates_to` lists of the skills that stay.
 
 A failed step warns and continues. The post-scaffold audit is the gate.
 

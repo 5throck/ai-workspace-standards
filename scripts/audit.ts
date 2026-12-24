@@ -1,4 +1,6 @@
-// @version 2.83.0
+// @version 2.84.0
+// v2.84.0 (2026-12-24): the audit-hook load check treats packages as external. A template has no
+//           installed dependencies; local imports must still resolve.
 // v2.83.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design):
 //          root scaffold invariants (variant.json retention list, common-agent
 //          context table rows, canonical QA iteration limit) + project variant.json
@@ -2573,7 +2575,9 @@ if (!LIFECYCLE_ONLY) {
       //     Output lands in the OS temp dir, never the repo (stray-artifact check).
       try {
         const outfile = path.join(os.tmpdir(), `audit-hook-smoke-${variant}-${process.pid}.js`);
-        execFileSync("bun", ["build", mirrorPath, "--target=bun", "--outfile", outfile], { stdio: "pipe" });
+        execFileSync("bun", ["build", mirrorPath, "--target=bun", "--packages=external", "--outfile", outfile], {
+          stdio: "pipe",
+        });
         try {
           fs.rmSync(outfile, { force: true });
         } catch {

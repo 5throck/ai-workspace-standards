@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 0.7.0
+// @version 0.8.0
+// v0.8.0 (2026-12-24): a pruned skill also leaves the relates_to lists of the skills that stay.
 // v0.7.0 (2026-12-07, T-20261207-023): the per-skill lifecycle record
 //         (docs/lifecycle/skills/<name>.md) is pruned alongside its country-scoped
 //         skill, so a region-neutral scaffold never receives the six KR records.
@@ -81,6 +82,7 @@ import { resolve, join, dirname } from "node:path";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pruneCountryScopedEnvBlocks } from "../lib/env-sample.ts";
+import { scrubRelatesTo } from "../lib/skill-relates-scrub.ts";
 import { PLATFORM_SKILL_BASES } from "../lib/platforms.ts";
 import { isPrunedForCountry } from "../lib/country-scoped-agents.ts";
 import { skillLifecycleRecordRel } from "../lib/country-scoped-skill-records.ts";
@@ -424,6 +426,21 @@ function scrubPrunedSkillReferences(): void {
     if (kept.length !== lines.length) {
       writeFileSync(ctxPath, kept.join("\n"), "utf-8");
       scrubbed += lines.length - kept.length;
+    }
+  }
+
+  // relates_to entries of the skills that stay: an edge to a pruned skill fails the skill graph.
+  for (const base of PLATFORM_SKILL_BASES) {
+    const skillsDir = join(targetDir, base);
+    if (!existsSync(skillsDir)) continue;
+    for (const entry of readdirSync(skillsDir)) {
+      const file = join(skillsDir, entry, "SKILL.md");
+      if (!existsSync(file)) continue;
+      const before = readFileSync(file, "utf-8");
+      const after = scrubRelatesTo(before, prunedSkillNames);
+      if (after === before) continue;
+      writeFileSync(file, after, "utf-8");
+      scrubbed += 1;
     }
   }
 

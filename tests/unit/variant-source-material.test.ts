@@ -7,7 +7,8 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { runVariantScaffoldSteps } from "../../scripts/helpers/variant-scaffold-steps.ts";
+import { addProcedureKeys, runVariantScaffoldSteps } from "../../scripts/helpers/variant-scaffold-steps.ts";
+import { scrubRelatesTo } from "../../scripts/lib/skill-relates-scrub.ts";
 import { isVariantSourceMaterial } from "../../scripts/validate-md-language.ts";
 
 const KOREAN = "name: 한국어 자료\n";
@@ -72,7 +73,7 @@ describe("validate-md-language run", () => {
 });
 
 describe("runVariantScaffoldSteps", () => {
-  const table = { "co-x": { installDirs: ["app"], generators: ["scripts/gen.ts", "scripts/absent.ts"] } };
+  const table = { "co-x": { installDirs: ["app"], generators: ["scripts/gen.ts", "scripts/absent.ts"], skillProcedureKeys: {} } };
 
   test("installs, then generates, and reports a missing script", () => {
     const dir = mkdtempSync(join(tmpdir(), "scaffold-steps-"));
@@ -100,5 +101,32 @@ describe("runVariantScaffoldSteps", () => {
 
   test("does nothing for a variant without declared steps", () => {
     expect(runVariantScaffoldSteps("/nonexistent", "constructor", () => false, table)).toEqual([]);
+  });
+});
+
+describe("addProcedureKeys", () => {
+  const skill = "---\nname: s\nmetadata:\n  type: process\n---\n\nbody\n";
+
+  test("adds the keys once", () => {
+    const added = addProcedureKeys(skill, ["a-review", "b-review"]) ?? "";
+    expect(added).toBe(
+      "---\nname: s\nmetadata:\n  procedure_keys:\n    - a-review\n    - b-review\n  type: process\n---\n\nbody\n",
+    );
+    expect(addProcedureKeys(added, ["a-review", "b-review"])).toBe(added);
+  });
+
+  test("reports a skill without metadata", () => {
+    expect(addProcedureKeys("---\nname: s\n---\n", ["a"])).toBeNull();
+  });
+});
+
+describe("scrubRelatesTo", () => {
+  test("removes entries for pruned skills only, and an emptied list", () => {
+    const skill =
+      "---\nrelates_to:\n  - skill: k-law\n    type: composes_with\n  - skill: kept\n    type: relates_to\n---\n- skill: k-law\n";
+    expect(scrubRelatesTo(skill, ["k-law"])).toBe(
+      "---\nrelates_to:\n  - skill: kept\n    type: relates_to\n---\n- skill: k-law\n",
+    );
+    expect(scrubRelatesTo(skill, ["k-law", "kept"])).toBe("---\n---\n- skill: k-law\n");
   });
 });

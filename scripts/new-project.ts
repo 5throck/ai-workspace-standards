@@ -2262,6 +2262,10 @@ function bunInstall(dir: string): void {
 }
 bunInstall(projectDir);
 
+// ── 7.55. Variant-declared steps (skill keys, app dependencies, generated files) ─
+// After every delivery step, and before the skill graph reads the skills.
+if (variant) runVariantScaffoldSteps(projectDir, variant);
+
 // ── 7.6. Scaffold-time skill graph generation (ADR-0060 Amendment 3, 2026-08-29) ──
 // Generates the project's own docs/skill-graph.json immediately at scaffold time,
 // instead of waiting for the first /sync (where dev-sync.ts step 4.65 would
@@ -2469,10 +2473,6 @@ if (!securityOk) {
   }
 }
 console.log("  ✅ All security bootstrap checks passed");
-
-// ── 7.9. Variant-declared steps (app dependencies, generated files) ──────────
-// After every delivery step, so generators read the project's final files.
-if (variant) runVariantScaffoldSteps(projectDir, variant);
 
 // ── 8. Post-scaffold audit ────────────────────────────────────────────────────
 console.log("\nRunning post-scaffold audit…");

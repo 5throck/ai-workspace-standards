@@ -1,4 +1,5 @@
-// @version 1.3.0
+// @version 1.4.0
+// v1.4.0 (2026-12-24): skillProcedureKeys on the new-project steps.
 // v1.3.0 (2026-12-24, design 2026-12-23-co-newbiz-variant-template-design §8.3, §8.4): Korean source
 // material the language check accepts, and the steps a new project runs after creation.
 // v1.2.0 (2026-12-23): translations of common documents that the co-newbiz app embeds.
@@ -111,6 +112,11 @@ export interface VariantScaffoldSteps {
   installDirs: readonly string[];
   /** Generator scripts whose inputs the scaffold changes. Run with no arguments. */
   generators: readonly string[];
+  /**
+   * Procedures of this variant that use a skill templates/common delivers. The scaffold adds them to
+   * the skill's metadata.procedure_keys. An upgrade restores the common copy.
+   */
+  skillProcedureKeys: Readonly<Record<string, readonly string[]>>;
 }
 
 /** Run once by new-project.ts, before the first audit of a new project (design §8.4). */
@@ -122,5 +128,9 @@ export const VARIANT_SCAFFOLD_STEPS: Readonly<Record<string, VariantScaffoldStep
       "scripts/co-newbiz/generate-pm-catalog.ts",
       "scripts/co-newbiz/sync-library-projection.ts",
     ],
+    skillProcedureKeys: {
+      "k-law": ["business-unit-establishment-execution", "entity-establishment-execution"],
+      "meeting-facilitation": ["entity-ic-review", "group-investment-review"],
+    },
   },
 };
