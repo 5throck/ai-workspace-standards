@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.2.0
+// @version 1.3.0
+// v1.3.0 (2026-12-24): check-updates reports newer stable image tags; install --id <id> --accept-digest;
+//          new subcommand test --id <id>.
 // v1.2.0 (2026-12-06, image type — spec docs/designs/2026-12-06-external-deps-image-type-design.md, DEC-20261206-02): list/install/verify/check-updates handle type:"image" entries (image + pin + optional digest; no clone fields).
 // v1.1.0 (2026-11-29, T-20261129-001 — design
 //          docs/designs/2026-11-28-external-llm-config-design.md D6): verify
@@ -22,9 +24,10 @@
  *
  * Usage:
  *   bun scripts/external-deps.ts list          [--json] [--project <dir>]
- *   bun scripts/external-deps.ts install       [--id <id>] [--project <dir>]
+ *   bun scripts/external-deps.ts install       [--id <id>] [--accept-digest] [--project <dir>]
  *   bun scripts/external-deps.ts verify        [--manifest-only] [--json] [--project <dir>]
  *   bun scripts/external-deps.ts check-updates [--json] [--project <dir>]
+ *   bun scripts/external-deps.ts test          --id <id> [--project <dir>]
  *
  * Subcommands:
  *   list           print id, pin, commit, license, usage, adapter, install state. Offline.
@@ -32,16 +35,20 @@
  *                  resolved commit back, ensure .gitignore coverage (install_dirs
  *                  AND declared external-config paths). Idempotent.
  *                  NEVER moves a pin (only the upgrade pass does, after the
- *                  compatibility test). The pre-install gate (license policy +
+ *                  compatibility test). An image with a recorded digest is pulled by that
+ *                  digest and stops when the tag moved; `--accept-digest` (needs --id)
+ *                  records the tag's current digest. The pre-install gate (license policy +
  *                  external/<id> convention, R3) refuses a gated entry. Network.
  *   verify         checks V1-V11 (standard §5.3; V10 market_scope and V11
  *                  external-config presence, T-20261121-001 / T-20261129-001);
  *                  `--manifest-only` runs the offline checks only (V1-V5 + V3a
  *                  + V10 + V11 — the commit-time and CI legs). Exit 1 on any
  *                  FAIL.
- *   check-updates  git ls-remote per entry; REPORTS newer release tags, never
- *                  writes the manifest. Network. Exit 0 (1 only when the
- *                  manifest itself is invalid).
+ *   check-updates  git ls-remote per git entry, registry tag list per image entry;
+ *                  REPORTS newer release tags, never writes the manifest. Network.
+ *                  Exit 0 (1 only when the manifest itself is invalid).
+ *   test           runs the entry's declared compatibility_test from the project
+ *                  folder and returns its exit code; 1 when none is declared.
  *
  * Exit codes: 0 ok · 1 failure (see subcommand) · 2 usage error.
  *
@@ -62,10 +69,13 @@ import {
   fetchProjectExternalDeps,
   verifyProjectExternalDeps,
   checkUpstreamTags,
+  checkImageUpdates,
+  isImageDep,
+  runCompatibilityTest,
   type ExternalDepsManifest,
 } from "./lib/external-deps.ts";
 
-const SUBCOMMANDS = ["list", "install", "verify", "check-updates"] as const;
+const SUBCOMMANDS = ["list", "install", "verify", "check-updates", "test"] as const;
 type Subcommand = (typeof SUBCOMMANDS)[number];
 
 interface CliOptions {
@@ -73,13 +83,14 @@ interface CliOptions {
   json: boolean;
   manifestOnly: boolean;
   id: string | null;
+  acceptDigest: boolean;
   projectDir: string;
 }
 
 function usage(msg?: string): never {
   if (msg) console.error(`external-deps: ${msg}`);
   console.error(
-    "Usage: bun scripts/external-deps.ts <list|install|verify|check-updates> [--json] [--manifest-only] [--id <id>] [--project <dir>]",
+    "Usage: bun scripts/external-deps.ts <list|install|verify|check-updates|test> [--json] [--manifest-only] [--id <id>] [--accept-digest] [--project <dir>]",
   );
   process.exit(2);
 }
@@ -93,12 +104,14 @@ export function parseArgs(argv: string[]): CliOptions {
     json: false,
     manifestOnly: false,
     id: null,
+    acceptDigest: false,
     projectDir: process.cwd(),
   };
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--json") opts.json = true;
     else if (a === "--manifest-only") opts.manifestOnly = true;
+    else if (a === "--accept-digest") opts.acceptDigest = true;
     else if (a === "--id") {
       opts.id = argv[++i] ?? usage("--id needs a value");
     } else if (a === "--project") {
@@ -106,7 +119,9 @@ export function parseArgs(argv: string[]): CliOptions {
     } else usage(`unknown flag '${a}'`);
   }
   if (opts.manifestOnly && opts.sub !== "verify") usage("--manifest-only applies to verify only");
-  if (opts.id && opts.sub !== "install") usage("--id applies to install only");
+  if (opts.id && opts.sub !== "install" && opts.sub !== "test") usage("--id applies to install and test only");
+  if (opts.sub === "test" && !opts.id) usage("test needs --id <id>");
+  if (opts.acceptDigest && (opts.sub !== "install" || !opts.id)) usage("--accept-digest needs install --id <id>");
   return opts;
 }
 
@@ -150,7 +165,9 @@ function cmdList(o: CliOptions): number {
       usage: d.usage ?? null,
       adapter: d.adapter ?? null,
       install_dir: image ? null : d.install_dir,
-      installed: image ? imagePresent(`${d.image}:${d.pin}`) : existsSync(join(o.projectDir, d.install_dir!, ".git")),
+      installed: image
+        ? imagePresent(d.digest ? `${d.image}@${d.digest}` : `${d.image}:${d.pin}`)
+        : existsSync(join(o.projectDir, d.install_dir!, ".git")),
     };
   });
   if (o.json) {
@@ -193,7 +210,11 @@ function cmdInstall(o: CliOptions): number {
     console.error(`❌ no dependency with id '${o.id}' in external-deps.json`);
     return 1;
   }
-  const r = fetchProjectExternalDeps(o.projectDir, { allowLocalRepos, onlyIds: o.id ? [o.id] : undefined });
+  const r = fetchProjectExternalDeps(o.projectDir, {
+    allowLocalRepos,
+    onlyIds: o.id ? [o.id] : undefined,
+    acceptDigest: o.acceptDigest,
+  });
   let failed = 0;
   for (const dep of r.results) {
     if (dep.ok)
@@ -233,16 +254,17 @@ function cmdVerify(o: CliOptions): number {
   return fails.length > 0 ? 1 : 0;
 }
 
-function cmdCheckUpdates(o: CliOptions): number {
+async function cmdCheckUpdates(o: CliOptions, deps: RunDeps): Promise<number> {
   const { manifest, present, error } = loadManifest(o.projectDir);
   if (error) {
     console.error(`❌ ${error}`);
     return 1;
   }
-  const rows = (manifest?.dependencies ?? []).map((d) => {
-    const u = checkUpstreamTags(d);
-    return { id: d.id, pin: d.pin, ok: u.ok, newer: u.newer ?? null, error: u.error ?? null };
-  });
+  const rows = [];
+  for (const d of manifest?.dependencies ?? []) {
+    const u = isImageDep(d) ? await checkImageUpdates(d, deps.fetchImpl) : checkUpstreamTags(d);
+    rows.push({ id: d.id, pin: d.pin, ok: u.ok, newer: u.newer ?? null, error: u.error ?? null });
+  }
   if (o.json) {
     console.log(JSON.stringify({ manifestPresent: present, updates: rows }, null, 2));
     return 0;
@@ -252,7 +274,8 @@ function cmdCheckUpdates(o: CliOptions): number {
     return 0;
   }
   for (const r of rows) {
-    if (!r.ok) console.log(`[WARN] ${r.id}: upstream check failed — ${r.error}`);
+    if (r.error === "no version comparison for this tag") console.log(`[WARN] ${r.id}: ${r.error}`);
+    else if (!r.ok) console.log(`[WARN] ${r.id}: upstream check failed — ${r.error}`);
     else if (r.newer)
       console.log(
         `[UPDATE] ${r.id}: ${r.pin} → ${r.newer} available (pin moves only via the upgrade pass after compatibility_test)`,
@@ -262,7 +285,29 @@ function cmdCheckUpdates(o: CliOptions): number {
   return 0;
 }
 
-export function run(argv: string[]): number {
+/** Runs the entry's declared compatibility_test from the project folder. */
+function cmdTest(o: CliOptions): number {
+  const { manifest, error } = loadManifest(o.projectDir);
+  if (error) {
+    console.error(`❌ ${error}`);
+    return 1;
+  }
+  const dep = manifest?.dependencies.find((d) => d.id === o.id);
+  if (!dep) {
+    console.error(`❌ no dependency with id '${o.id}' in external-deps.json`);
+    return 1;
+  }
+  const r = runCompatibilityTest(dep, o.projectDir, { inheritOutput: true });
+  if (!r.ok) console.error(`❌ ${dep.id}: compatibility test failed — ${r.error}`);
+  return r.ok ? 0 : (r.status ?? 1);
+}
+
+export interface RunDeps {
+  /** Test hook: stands in for the image registry. */
+  fetchImpl?: typeof fetch;
+}
+
+export async function run(argv: string[], deps: RunDeps = {}): Promise<number> {
   const o = parseArgs(argv);
   switch (o.sub) {
     case "list":
@@ -272,10 +317,12 @@ export function run(argv: string[]): number {
     case "verify":
       return cmdVerify(o);
     case "check-updates":
-      return cmdCheckUpdates(o);
+      return cmdCheckUpdates(o, deps);
+    case "test":
+      return cmdTest(o);
   }
 }
 
 if (import.meta.main) {
-  process.exit(run(process.argv.slice(2)));
+  process.exit(await run(process.argv.slice(2)));
 }

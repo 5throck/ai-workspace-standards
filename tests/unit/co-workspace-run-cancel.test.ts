@@ -125,6 +125,21 @@ async function drain(res: Response, maxMs = 30_000): Promise<string> {
   }
   return text;
 }
+/** Read until `needle` arrives, then release the reader so drain() can take the rest. */
+async function readUntil(res: Response, needle: string, maxMs = 6_000): Promise<void> {
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  const deadline = Date.now() + maxMs;
+  while (!text.includes(needle)) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error(`sse never carried ${needle}`);
+    const chunk = await Promise.race([reader.read(), Bun.sleep(remaining).then(() => "timeout" as const)]);
+    if (chunk === "timeout" || chunk.done) throw new Error(`sse never carried ${needle}`);
+    text += decoder.decode(chunk.value, { stream: true });
+  }
+  reader.releaseLock();
+}
 async function waitReady(tenantId: string): Promise<void> {
   for (let i = 0; i < 80; i++) {
     if (state.registry.get(tenantId)?.status === "ready") return;
@@ -219,6 +234,9 @@ describe("Stage 2 — run-scoped cancel contract", () => {
     const cancel2 = await request(`/tenants/${tenantId}/runs/${run2}/cancel`, { token: tok, method: "POST" });
     expect(cancel2.status).toBe(200);
     expect(((await cancel2.json()) as { target: string }).target).toBe("queued");
+    // Stop run 1 only once its process has printed: a turn row needs the session id, and
+    // "running" alone can precede the first output on a loaded machine.
+    await readUntil(res1, "Hello from fake hermes");
     // Let run 1 finish; run 2's turn must never start (no turn rows for it).
     await cancelRun(run1, tenantId, tok);
     await drain(res1, 15_000).catch(() => "");

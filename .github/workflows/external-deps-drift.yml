@@ -1,8 +1,9 @@
 # Weekly external-deps upstream drift scan (T-20261107-006, follow-up to the
 # external-deps standard T-20261107-005 / DEC-20261107-02). Signal-only: scans
-# every tracked template seed (templates/*/external-deps.json) against the
-# upstream repo's latest release tags (design 2026-11-17-external-deps-drift-workflow-fix-design;
-# DEC-20261117-02). Project-side pins are swept locally by the PM Weekly Health
+# every tracked template seed (templates/*/external-deps.json) and service
+# manifest (services/*/external-deps.json) against the upstream release tags
+# (design 2026-11-17-external-deps-drift-workflow-fix-design; DEC-20261117-02).
+# Project-side pins are swept locally by the PM Weekly Health
 # Check (CONSTITUTION §9.1) — CI cannot see Projects/ (gitignored sibling repos).
 # Opens an issue naming old→new. Pins move ONLY through a reviewed, compat-gated
 # delivery — this workflow never bumps anything.
@@ -32,7 +33,7 @@ jobs:
         with:
           bun-version: ${{ steps.toolchain.outputs.bun }}
 
-      - name: Scan template external-deps seed pins vs upstream latest releases
+      - name: Scan template and service external-deps pins vs upstream latest releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -40,36 +41,37 @@ jobs:
           summary="$GITHUB_STEP_SUMMARY"
           drift=0
           findings=""
-          for manifest in templates/*/external-deps.json; do
-            tpl=$(dirname "$manifest" | xargs basename)
-            echo "--- template: $tpl ---" | tee -a "$summary"
-            out=$(bun scripts/external-deps.ts check-updates --project "templates/$tpl")
+          for manifest in templates/*/external-deps.json services/*/external-deps.json; do
+            [ -f "$manifest" ] || continue
+            dir=$(dirname "$manifest")
+            echo "--- $dir ---" | tee -a "$summary"
+            out=$(bun scripts/external-deps.ts check-updates --project "$dir")
             printf '%s\n' "$out" | tee -a "$summary"
             while IFS= read -r line; do
               case "$line" in
                 "[UPDATE]"*)
                   drift=1
-                  findings="${findings}- **$tpl** \`${line#\[UPDATE\] }\`"$'\n'
+                  findings="${findings}- **$dir** \`${line#\[UPDATE\] }\`"$'\n'
                   ;;
                 "[WARN]"*)
-                  echo "- $tpl: \`${line#\[WARN\] }\`" >> "$summary"
+                  echo "- $dir: \`${line#\[WARN\] }\`" >> "$summary"
                   ;;
               esac
             done <<< "$out"
           done
           if [ "$drift" -eq 1 ]; then
             {
-              echo "### External-deps seed pin drift detected"
+              echo "### External-deps pin drift detected"
               echo ""
               echo "$findings"
               echo ""
-              echo "_Signal-only (T-20261107-006): template seed pins move through a reviewed, compat-gated delivery — never auto-bumped. Gated entries need their compatibility_test green before any pin move._"
+              echo "_Signal-only (T-20261107-006): pins move through a reviewed, compat-gated delivery — never auto-bumped. Gated entries need their compatibility_test green before any pin move._"
             } >> "$summary"
-            title="[templates] external-deps seed pins drifted from upstream releases"
+            title="[external-deps] pins drifted from upstream releases"
             existing=$(gh issue list --search "$title in:title" --state open --json number -q 'length' || echo 0)
             if [ "$existing" -eq 0 ]; then
-              gh issue create --title "$title" --body "$(printf 'Weekly external-deps drift scan (T-20261107-006) found drifted template seed pins:\n\n%s\nHandle per the external-deps standard (DEC-20261107-02): compat-gated, review-only pin moves.' "$findings")"
+              gh issue create --title "$title" --body "$(printf 'Weekly external-deps drift scan (T-20261107-006) found drifted pins:\n\n%s\nHandle per the external-deps standard (DEC-20261107-02): compat-gated, review-only pin moves.' "$findings")"
             fi
           else
-            echo "No external-deps seed pin drift." >> "$summary"
+            echo "No external-deps pin drift." >> "$summary"
           fi

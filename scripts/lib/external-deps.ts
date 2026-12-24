@@ -1,4 +1,8 @@
-// @version 1.11.0
+// @version 1.12.0
+// v1.12.0 (2026-12-24): image update detection from the registry tag list (listImageTags, newestStable,
+//          checkImageUpdates); a recorded image digest is what install pulls and is replaced only with
+//          acceptDigest; verify compares it with the tag (V12) and warns for a floating tag (V13); SSPL-1.0
+//          images need a license_decision (DEC-20261224-03).
 // v1.11.0 (2026-12-24): the package install runs with --ignore-scripts; a failed install leaves no
 //          unverified file or node_modules; a download that writes no file is a failure.
 // v1.10.0 (2026-12-24): seedPinAnchors() — the seed commit and checksum a seed pin move may rely on.
@@ -408,7 +412,7 @@ export interface ImageExternalDepEntry extends ExternalDepEntryBase {
   type: "image";
   /** Registry reference WITHOUT tag or digest (e.g. ghcr.io/org/name). */
   image: string;
-  /** Resolved image digest, advisory — drift tripwire, written back at pull. */
+  /** Image digest: install pulls it, verify compares the tag against it. Written at first pull. */
   digest?: string;
 }
 
@@ -1232,6 +1236,9 @@ const IMAGE_REVIEW_STANDALONE = new Set([
   "gpl-2.0-or-later",
   "gpl-3.0-only",
   "gpl-3.0-or-later",
+  // DEC-20261224-03: an unmodified, private, internal-only image. Offering it to
+  // outside customers is not covered and needs a legal review first.
+  "sspl-1.0",
 ]);
 
 export function evaluateLicensePolicy(
@@ -1289,14 +1296,14 @@ export function evaluateLicensePolicy(
             license: entry.license,
             class: cls,
             severity: "pass",
-            message: `${entry.id}: ${entry.license} — ${entry.type === "image" ? "separate-service AGPL/GPL" : "standalone-process GPL"}, admitted by ${entry.license_decision}`,
+            message: `${entry.id}: ${entry.license} — ${entry.type === "image" ? "separate-service AGPL/GPL/SSPL" : "standalone-process GPL"}, admitted by ${entry.license_decision}`,
           }
         : {
             id: entry.id,
             license: entry.license,
             class: cls,
             severity: "fail",
-            message: `${entry.id}: ${entry.license} — ${entry.type === "image" ? "AGPL/GPL image" : "GPL"} without a license_decision attesting ${entry.type === "image" ? "separate-service use" : "separate-process use"} is treated as linking (deny; R2, DEC-20261107-02)`,
+            message: `${entry.id}: ${entry.license} — ${entry.type === "image" ? "AGPL/GPL/SSPL image" : "GPL"} without a license_decision attesting ${entry.type === "image" ? "separate-service use" : "separate-process use"} is treated as linking (deny; R2, DEC-20261107-02)`,
           };
     default:
       return {
@@ -1304,7 +1311,7 @@ export function evaluateLicensePolicy(
         license: entry.license,
         class: "deny",
         severity: "fail",
-        message: `${entry.id}: ${entry.license} — deny class (AGPL / linking GPL / SSPL / BUSL / NOASSERTION / unknown id); no manifest override — only a reviewed change to EXTERNAL_DEP_LICENSE_POLICY can admit it`,
+        message: `${entry.id}: ${entry.license} — deny class (AGPL / linking GPL / SSPL source / BUSL / NOASSERTION / unknown id); no manifest override — only a reviewed change to EXTERNAL_DEP_LICENSE_POLICY can admit it`,
       };
   }
 }
@@ -1362,15 +1369,37 @@ function docker(
   };
 }
 
+/** The manifest-list digest the tag points to now (what Docker records), or
+ *  undefined when it cannot be read (no buildx, registry unreachable). */
+export function readTagDigest(entry: Pick<ImageExternalDepEntry, "image" | "pin">): string | undefined {
+  const r = docker(
+    ["buildx", "imagetools", "inspect", `${entry.image}:${entry.pin}`, "--format", "{{.Manifest.Digest}}"],
+    60_000,
+  );
+  return r.ok && IMAGE_DIGEST_RE.test(r.stdout) ? r.stdout : undefined;
+}
+
+function movedTagMessage(entry: ImageExternalDepEntry, current: string): string {
+  return `${entry.id}: ${entry.image}:${entry.pin} now points to ${current}, but the recorded digest is ${entry.digest} — the tag moved; review it, then run 'bun scripts/external-deps.ts install --id ${entry.id} --accept-digest'`;
+}
+
 /**
- * Image arm of `install` (2026-12-06): pull the pinned tag and resolve the
- * RepoDigest as the advisory drift tripwire. No clone, no install_dir, no
- * upstream edit — the image is consumed as published (design
+ * Image arm of `install` (2026-12-06). With a recorded digest, that digest is what gets
+ * pulled, and a tag that points elsewhere stops the install. Without one, the pinned tag is
+ * pulled and its digest recorded. `acceptDigest` records the tag's current digest instead.
+ * No clone, no install_dir, no upstream edit — the image is consumed as published (design
  * docs/designs/2026-12-06-external-deps-image-type-design.md).
  */
-export function installImageDependency(entry: ImageExternalDepEntry): InstallOutcome {
-  const ref = `${entry.image}:${entry.pin}`;
-  const pre = docker(["image", "inspect", "--format", "{{index .RepoDigests 0}}", ref], 60_000);
+export function installImageDependency(
+  entry: ImageExternalDepEntry,
+  opts: { acceptDigest?: boolean } = {},
+): InstallOutcome {
+  const pinned = opts.acceptDigest ? undefined : entry.digest;
+  const current = readTagDigest(entry);
+  if (pinned && current && current !== pinned) return { status: "failed", error: movedTagMessage(entry, current) };
+  const ref = pinned ? `${entry.image}@${pinned}` : `${entry.image}:${entry.pin}`;
+  const inspectArgs = ["image", "inspect", "--format", "{{index .RepoDigests 0}}", ref];
+  const pre = docker(inspectArgs, 60_000);
   const pull = docker(["pull", ref]);
   if (!pull.ok) {
     return {
@@ -1378,13 +1407,17 @@ export function installImageDependency(entry: ImageExternalDepEntry): InstallOut
       error: `docker pull ${ref} failed: ${pull.stderr || `exit ${pull.status}`} — is Docker installed and the registry reachable?`,
     };
   }
-  const inspect = docker(["image", "inspect", "--format", "{{index .RepoDigests 0}}", ref], 60_000);
-  let digest: string | undefined;
-  if (inspect.ok) {
-    const m = /@(sha256:[a-f0-9]{64})/.exec(inspect.stdout);
-    if (m) digest = m[1];
+  const status = pre.ok ? "refreshed" : "installed";
+  if (pinned) return { status, digest: pinned };
+  let digest = current;
+  if (!digest) {
+    const inspect = docker(inspectArgs, 60_000);
+    digest = inspect.ok ? /@(sha256:[a-f0-9]{64})/.exec(inspect.stdout)?.[1] : undefined;
   }
-  return { status: pre.ok ? "refreshed" : "installed", digest };
+  if (opts.acceptDigest && !digest) {
+    return { status: "failed", error: `${entry.id}: no digest could be read for ${ref} — the record is unchanged` };
+  }
+  return { status, digest };
 }
 
 // ── Git subprocess helpers (argv-array only — no shell, ever) ──────────────────
@@ -1609,8 +1642,12 @@ function installPackage(entry: GitExternalDepEntry, argv: string[], projectDir: 
  * instead of a re-clone. Returns the resolved HEAD sha. Every arm fails closed
  * when what arrived does not match what the manifest records.
  */
-export function installDependency(entry: ExternalDepEntry, projectDir: string): InstallOutcome {
-  if (isImageDep(entry)) return installImageDependency(entry);
+export function installDependency(
+  entry: ExternalDepEntry,
+  projectDir: string,
+  opts: { acceptDigest?: boolean } = {},
+): InstallOutcome {
+  if (isImageDep(entry)) return installImageDependency(entry, opts);
   let argv: string[];
   try {
     argv = resolveInstallArgv(entry, projectDir);
@@ -1698,19 +1735,11 @@ export interface UpstreamTagCheck {
   newer?: string;
 }
 
-/** `git ls-remote --tags --refs <repo>` + semver-aware compare against the pin. */
+/** `git ls-remote --tags --refs <repo>` + semver-aware compare against the pin.
+ *  Git entries only: image tags come from the registry (checkImageUpdates). */
 export function checkUpstreamTags(entry: ExternalDepEntry): UpstreamTagCheck {
   if (isImageDep(entry)) {
-    const ref = `${entry.image}:${entry.pin}`;
-    const probe = docker(["manifest", "inspect", ref], 60_000);
-    if (!probe.ok) {
-      return {
-        ok: false,
-        error: `docker manifest inspect ${ref} failed: ${probe.stderr || "tag not found or registry requires auth"} (automatic newer-tag discovery for images is out of scope)`,
-        tags: [],
-      };
-    }
-    return { ok: true, tags: [entry.pin] };
+    return { ok: false, error: "image entry — use checkImageUpdates (registry tag list)", tags: [] };
   }
   const ls = git(["ls-remote", "--tags", "--refs", entry.repo], { timeoutMs: 60_000 });
   if (!ls.ok) return { ok: false, error: `git ls-remote failed: ${ls.stderr || ls.stdout}`, tags: [] };
@@ -1837,14 +1866,128 @@ export function checkPinDrift(
   return { checked: true, drifted: head.stdout !== entry.commit, resolved: head.stdout };
 }
 
+// ── Image update detection (registry tag list API) ─────────────────────────────
+
+/** A release tag without a suffix: the only shape an image update is offered from. */
+const STABLE_TAG_RE = /^v?(\d+)\.(\d+)\.(\d+)$/;
+
+/** The newest stable tag strictly newer than the stable `pin`, if any. */
+export function newestStable(tags: string[], pin: string): string | undefined {
+  const parts = (t: string): number[] | null => STABLE_TAG_RE.exec(t)?.slice(1).map(Number) ?? null;
+  const newer = (a: number[], b: number[]): boolean => {
+    const i = a.findIndex((n, k) => n !== b[k]);
+    return i >= 0 && a[i]! > b[i]!;
+  };
+  let best: string | undefined;
+  let bestParts = parts(pin);
+  if (!bestParts) return undefined;
+  for (const tag of tags) {
+    const p = parts(tag);
+    if (p && newer(p, bestParts)) {
+      best = tag;
+      bestParts = p;
+    }
+  }
+  return best;
+}
+
+const DOCKER_HUB_HOSTS = ["docker.io", "index.docker.io", "registry-1.docker.io"];
+const REGISTRY_TIMEOUT_MS = 30_000;
+/** A registry that pages for longer than this is treated as broken. */
+const MAX_TAG_PAGES = 100;
+
+/** Registry host and repository path of an image reference without tag or digest. */
+function splitImageReference(image: string): { host: string; repository: string } {
+  const [first = "", ...rest] = image.split("/");
+  const named = first.includes(".") || first.includes(":") || first === "localhost";
+  const host = named && !DOCKER_HUB_HOSTS.includes(first) ? first : "registry-1.docker.io";
+  let repository = named ? rest.join("/") : image;
+  if (host === "registry-1.docker.io" && !repository.includes("/")) repository = `library/${repository}`;
+  return { host, repository };
+}
+
+/** Answer a `Bearer realm=…` challenge without credentials. */
+async function anonymousToken(challenge: string, fetchImpl: typeof fetch): Promise<string> {
+  const params = new Map([...challenge.matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1]!, m[2]!] as const));
+  const realm = params.get("realm");
+  if (!/^\s*bearer\s/i.test(challenge) || !realm) {
+    throw new Error("the registry asks for authentication without an anonymous token challenge");
+  }
+  const url = new URL(realm);
+  if (url.protocol !== "https:") throw new Error(`token realm '${url.origin}' is not HTTPS`);
+  for (const key of ["service", "scope"]) {
+    const value = params.get(key);
+    if (value) url.searchParams.set(key, value);
+  }
+  const res = await fetchImpl(url, { signal: AbortSignal.timeout(REGISTRY_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`token request answered HTTP ${res.status}`);
+  const body = (await res.json()) as { token?: unknown; access_token?: unknown };
+  const token = body.token ?? body.access_token;
+  if (typeof token !== "string" || !token) throw new Error("token answer carries no token");
+  return token;
+}
+
+/** Every tag of an image, read from the registry without an account, following pages. */
+export async function listImageTags(image: string, fetchImpl: typeof fetch = fetch): Promise<string[]> {
+  const { host, repository } = splitImageReference(image);
+  const base = `https://${host}`;
+  let url: URL | null = new URL(`${base}/v2/${repository}/tags/list?n=1000`);
+  let token: string | undefined;
+  const tags: string[] = [];
+  for (let page = 0; url; page++) {
+    if (page >= MAX_TAG_PAGES) throw new Error(`more than ${MAX_TAG_PAGES} tag pages`);
+    const request = (): Promise<Response> =>
+      fetchImpl(url!, {
+        headers: token ? { authorization: `Bearer ${token}` } : {},
+        signal: AbortSignal.timeout(REGISTRY_TIMEOUT_MS),
+      });
+    let res = await request();
+    if (res.status === 401) {
+      token = await anonymousToken(res.headers.get("www-authenticate") ?? "", fetchImpl);
+      res = await request();
+    }
+    if (!res.ok) throw new Error(`tag list answered HTTP ${res.status}`);
+    const body = (await res.json()) as { tags?: unknown };
+    if (!Array.isArray(body.tags)) throw new Error("tag list answer carries no tags");
+    tags.push(...body.tags.filter((t): t is string => typeof t === "string"));
+    const next: string | undefined = /<([^>]+)>\s*;\s*rel="?next"?/.exec(res.headers.get("link") ?? "")?.[1];
+    url = next ? new URL(next, url) : null;
+    if (url && url.origin !== new URL(base).origin) throw new Error("the next tag page points to another host");
+  }
+  return tags;
+}
+
+/** Newer stable tag of an image pin. Anything that prevents a comparison is `ok: false`. */
+export async function checkImageUpdates(
+  entry: Pick<ImageExternalDepEntry, "image" | "pin">,
+  fetchImpl: typeof fetch = fetch,
+): Promise<UpstreamTagCheck> {
+  if (!STABLE_TAG_RE.test(entry.pin)) return { ok: false, error: "no version comparison for this tag", tags: [] };
+  try {
+    const tags = await listImageTags(entry.image, fetchImpl);
+    if (!tags.includes(entry.pin)) {
+      return { ok: false, error: `the registry does not list the pinned tag ${entry.pin}`, tags };
+    }
+    return { ok: true, tags, newer: newestStable(tags, entry.pin) };
+  } catch (err) {
+    return { ok: false, error: `registry tag list failed: ${(err as Error).message}`, tags: [] };
+  }
+}
+
 export interface CompatTestOutcome {
   ran: boolean;
   ok: boolean;
+  /** Exit code of the test, when it ran to an end. */
+  status?: number;
   error?: string;
 }
 
 /** Run the dependency's compatibility_test from the project root (D3). */
-export function runCompatibilityTest(entry: ExternalDepEntry, projectDir: string): CompatTestOutcome {
+export function runCompatibilityTest(
+  entry: ExternalDepEntry,
+  projectDir: string,
+  opts: { inheritOutput?: boolean } = {},
+): CompatTestOutcome {
   if (!entry.compatibility_test)
     return { ran: false, ok: false, error: "no compatibility_test declared — a pin move requires one (design §5)" };
   let argv: string[];
@@ -1853,9 +1996,19 @@ export function runCompatibilityTest(entry: ExternalDepEntry, projectDir: string
   } catch (err) {
     return { ran: false, ok: false, error: (err as Error).message };
   }
-  const r = spawnSync(argv[0], argv.slice(1), { cwd: projectDir, encoding: "utf8", timeout: 600_000 });
+  const r = spawnSync(argv[0], argv.slice(1), {
+    cwd: projectDir,
+    encoding: "utf8",
+    timeout: 600_000,
+    stdio: opts.inheritOutput ? "inherit" : "pipe",
+  });
   if (r.error) return { ran: false, ok: false, error: `failed to start '${argv[0]}': ${String(r.error)}` };
-  return { ran: true, ok: r.status === 0, error: r.status === 0 ? undefined : `exit ${r.status}` };
+  return {
+    ran: true,
+    ok: r.status === 0,
+    status: r.status ?? undefined,
+    error: r.status === 0 ? undefined : `exit ${r.status}`,
+  };
 }
 
 // ── Gitignore coverage (D5) ────────────────────────────────────────────────────
@@ -1970,7 +2123,14 @@ export interface FetchProjectResult {
  */
 export function fetchProjectExternalDeps(
   projectDir: string,
-  opts: { strict?: boolean; dryRun?: boolean; allowLocalRepos?: boolean; onlyIds?: string[] } = {},
+  opts: {
+    strict?: boolean;
+    dryRun?: boolean;
+    allowLocalRepos?: boolean;
+    onlyIds?: string[];
+    /** Record the tag's current image digest. Honored only for the entries in `onlyIds`. */
+    acceptDigest?: boolean;
+  } = {},
 ): FetchProjectResult {
   const manifestPath = join(projectDir, "external-deps.json");
   const result: FetchProjectResult = {
@@ -2011,7 +2171,8 @@ export function fetchProjectExternalDeps(
       if (opts.strict) result.ok = false;
       continue;
     }
-    const outcome = installDependency(dep, projectDir);
+    const acceptDigest = opts.acceptDigest === true && !!opts.onlyIds?.length;
+    const outcome = installDependency(dep, projectDir, { acceptDigest });
     outcomes.push(outcome);
     result.results.push({
       id: dep.id,
@@ -2033,7 +2194,9 @@ export function fetchProjectExternalDeps(
       try {
         const doc = JSON.parse(readFileSync(manifestPath, "utf8")) as { dependencies?: Array<Record<string, unknown>> };
         const row = doc.dependencies?.find((d) => d["id"] === dep.id);
-        if (row && row[field] !== value) {
+        // A recorded image digest is never replaced without acceptDigest.
+        const keep = isImageDep(dep) && !!row?.[field] && !acceptDigest;
+        if (row && !keep && row[field] !== value) {
           row[field] = value;
           writeFileSync(manifestPath, `${JSON.stringify(doc, null, 2)}\n`, "utf8");
         }
@@ -2054,10 +2217,39 @@ export function fetchProjectExternalDeps(
 // ── Verify (standard §5.3 — V1-V10; backs scripts/external-deps.ts verify) ────
 
 export interface VerifyFinding {
-  check: "V1" | "V2" | "V3" | "V3a" | "V4" | "V5" | "V6" | "V7" | "V8" | "V9" | "V10" | "V11" | "V12";
+  check: "V1" | "V2" | "V3" | "V3a" | "V4" | "V5" | "V6" | "V7" | "V8" | "V9" | "V10" | "V11" | "V12" | "V13";
   id: string | null;
   severity: GateSeverity;
   message: string;
+}
+
+/** A pin that names one release, e.g. v1.2.3 or 8.0.20-noble. */
+const FULL_VERSION_RE = /\d+\.\d+\.\d+/;
+
+/** V12: a digest is recorded, and the tag still points to it. */
+function evaluateImageDigest(dep: ImageExternalDepEntry): VerifyFinding {
+  const row = (severity: GateSeverity, message: string): VerifyFinding => ({
+    check: "V12",
+    id: dep.id,
+    severity,
+    message,
+  });
+  if (!dep.digest) {
+    return row(
+      "warn",
+      `${dep.id}: no digest recorded — run 'bun scripts/external-deps.ts install --id ${dep.id}' to record it`,
+    );
+  }
+  const current = readTagDigest(dep);
+  if (!current) {
+    return row(
+      "warn",
+      `${dep.id}: digest recorded (${dep.digest.slice(0, 19)}…), but the tag's digest could not be read — not compared`,
+    );
+  }
+  return current === dep.digest
+    ? row("pass", `${dep.id}: digest recorded and matches the tag (${dep.digest.slice(0, 19)}…)`)
+    : row("fail", movedTagMessage(dep, current));
 }
 
 /** V8 (as-is): tracked upstream files unmodified. Untracked files are ignored —
@@ -2338,6 +2530,15 @@ export function verifyProjectExternalDeps(
     // rows only. VALUE-BLIND: key names and emptiness flags only.
     const cfgCheck = evaluateConfigRequirement(dep, projectDir);
     if (cfgCheck) findings.push({ check: "V11", id: dep.id, severity: cfgCheck.severity, message: cfgCheck.message });
+    // V13: a floating image tag. WARN only — existing manifests may use one. No row otherwise.
+    if (isImageDep(dep) && !FULL_VERSION_RE.test(dep.pin)) {
+      findings.push({
+        check: "V13",
+        id: dep.id,
+        severity: "warn",
+        message: `${dep.id}: pin ${dep.pin} has no full MAJOR.MINOR.PATCH version — the version is not fixed`,
+      });
+    }
     if (opts.manifestOnly) continue;
 
     if (isImageDep(dep)) {
@@ -2357,21 +2558,7 @@ export function verifyProjectExternalDeps(
               message: `${dep.id}: ${dep.image}:${dep.pin} does not resolve (docker manifest inspect) — pin must be a published release tag`,
             },
       );
-      findings.push(
-        dep.digest
-          ? {
-              check: "V12",
-              id: dep.id,
-              severity: "pass",
-              message: `${dep.id}: digest recorded (${dep.digest.slice(0, 19)}…)`,
-            }
-          : {
-              check: "V12",
-              id: dep.id,
-              severity: "warn",
-              message: `${dep.id}: no digest recorded — run 'bun scripts/external-deps.ts install --id ${dep.id}' to record the advisory tripwire`,
-            },
-      );
+      findings.push(evaluateImageDigest(dep));
       continue;
     }
 

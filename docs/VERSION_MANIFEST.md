@@ -144,7 +144,7 @@
 | dispatch.ts | 1.2.0 | scripts/dispatch.ts | fs, path |
 | ensure-github-repo.ts | 1.0.0 | scripts/ensure-github-repo.ts | child_process, fs, path |
 | evidence-backport-scan.ts | 1.4.0 | scripts/evidence-backport-scan.ts | child_process, fs, path |
-| external-deps.ts | 1.2.0 | scripts/external-deps.ts | child_process, fs, path |
+| external-deps.ts | 1.3.0 | scripts/external-deps.ts | child_process, fs, path |
 | fix-script-versions.ts | 1.1.1 | scripts/fix-script-versions.ts | fs, path |
 | fleet-list.ts | 1.2.0 | scripts/fleet-list.ts | path |
 | fleet-script-parity.ts | 1.5.0 | scripts/fleet-script-parity.ts | crypto, fs, path |

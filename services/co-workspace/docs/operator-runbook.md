@@ -958,3 +958,66 @@ ticket, chat, or PR.
   bind-mount ownership (verification ran on macOS Docker Desktop).
 - **Template catalog is read at boot.** Adding a variant directory does not add it to a
   running gateway; restart picks it up.
+
+## 11. LibreChat stack (stage 1, not deployed)
+
+The compose project `co-workspace-next` in `docker/librechat/` runs beside the current service and
+shares no network or volume with it. Use fictional or non-client data only.
+
+| Part | Where |
+|---|---|
+| Start, stop | `docker/librechat/up.sh`, `docker/librechat/up.sh down` |
+| Secrets and settings | `$CO_WORKSPACE_NEXT_STATE/stack.env` (default `~/.co-workspace-next`, 0600) |
+| Workspaces, team bundles, audit database | `CO_WORKSPACE_NEXT_DATA` (default `<state>/data`) |
+| Database, cache, uploads | Volumes `co-workspace-next_*` |
+| Published ports, loopback only | 9045 web, 9046 file links, 9455 local token issuer |
+
+### First setup
+
+1. `LLM_BASE_URL=... LLM_API_KEY=... docker/librechat/up.sh`. It builds the workspace and tool
+   images and creates the password-less service account of the converter.
+2. `bun scripts/librechat-ops.ts create-admin ...`, then `create-user` for each person. Every
+   person belongs to the one tenant `co-workspace`: the management API needs a tenant, and an
+   administrator can share only objects of their own tenant. A person created another way has no
+   tenant and cannot be given the teams.
+3. Run the converter (README). Then share each team by hand with the steps that `--group` prints:
+   skills at `/skills/<id>`, agents in the Agent Builder, the lead last.
+4. A group exists only if it comes from the identity provider or the admin panel, which this stack
+   does not include. Until then, share with each person.
+
+Steps 1 and 2 write to the database directly, which the integration boundary of the design
+otherwise forbids: the management API needs a tenant id on the service account and on each person,
+and the pinned release has no vendor script or admin route that sets it for a local account.
+`scripts/librechat-ops.ts` is the only writer. It uses the application database user, creates the
+service account once, and places only a local account that has no tenant yet. After an upgrade, run
+the contract check `vendor` before you use either command.
+
+On a Linux host the data directory must be writable for uid 10000.
+
+### Token issuer: local and production
+
+The local issuer (`scripts/dev-oidc-issuer.ts`) is for stage 1 and tests. It makes a new signing
+key in memory at each start, so no key file exists. It shares LibreChat's network namespace, because
+LibreChat accepts plain HTTP keys only from loopback.
+
+Production needs:
+
+- an identity provider with the client-credentials grant and RS256 or ES256 access tokens, over
+  HTTPS;
+- in `librechat.yaml`, `endpoints.agents.managementApi.auth`: its `issuer`, `audience` and
+  `jwksUri`, and one client binding with the client id, the subject if it differs from the client
+  id, the user id of the service account and the tenant id;
+- the client secret in a secret store, given to the converter as `LIBRECHAT_CLIENT_SECRET`, and a
+  rotation period;
+- `LOCAL_ISSUER=0 docker/librechat/up.sh`, so that the local issuer is not started.
+
+Sign-in of people (for example Google) is not configured in stage 1. It needs an OAuth client that
+the owner creates, and new accounts must receive the tenant id.
+
+### Limits
+
+- LibreChat v0.8.9 sends its model library's User-Agent to the model provider and ignores a
+  configured one. The conversation id header does arrive.
+- Upgrade: change the pin in `external-deps.json`, then run
+  `bun scripts/contract-librechat.ts`. A start on data of the previous version and the rollback
+  result have not been tested yet.
