@@ -375,6 +375,27 @@ Export gates on the staging tree, for the first export **and for every refresh**
 
 A blocked finding is described by file and line only. Sensitive detail goes to the owner's private store.
 
+### 8.3 Korean source material (decided 2026-12-24)
+
+The user decided that the Korean business data of this template is accepted by the English-only check and is not translated.
+
+- **Reason:** the system reviews Korean-market business. Its checklists, industry and region profiles, procedures, glossary and process definitions are the source material the application reads. Some documents quote the Korean interface labels, and one test fixture is Korean by purpose. A translation would change what the application shows and tests.
+- **Scope:** only `templates/co-newbiz/`. The list is data in `scripts/lib/variant-delivery.ts` (`VARIANT_SOURCE_MATERIAL`). Listed data directories accept `.yaml` and `.yml` files only. Every document is listed by exact path.
+- **Not covered:** agents, skills, governance documents, `*.context.md`, `SCRIPTS.md`, every other variant and the workspace root. A new Korean file outside the list fails the check.
+- **Scaffolded projects:** the check runs there, but its scan perimeter does not include these paths, so a project needs no exception.
+
+### 8.4 Steps at project creation
+
+The scaffold changes inputs of some generated application files (agents and documents that `templates/common` delivers), and the application's design lint needs the web application's dependencies. `new-project.ts` therefore runs the steps that `VARIANT_SCAFFOLD_STEPS` declares, after all delivery and before the first audit:
+
+1. The variant's `procedure_keys` are added to the `meeting-facilitation` and `k-law` skills, which `templates/common` delivers. An upgrade restores the common copy; that gap is open.
+2. `bun install --frozen-lockfile` in `app/web-next`.
+3. The agent registry, PM catalog and library projection generators.
+
+For a project without the matching country, the prune step also removes pruned skills from the `relates_to` lists of the skills that stay.
+
+A failed step warns and continues. The post-scaffold audit is the gate.
+
 ## 9. Effect on the source project
 
 ### 9.1 What would happen without a change

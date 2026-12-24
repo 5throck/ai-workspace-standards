@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.52.0
+// @version 1.53.0
+// v1.53.0 (2026-12-24, design 2026-12-23-co-newbiz-variant-template-design §8.4): runs the install and
+// generator steps a variant declares (VARIANT_SCAFFOLD_STEPS) before the first audit.
 // v1.52.0 (2026-12-23, design 2026-12-23-co-newbiz-variant-template-design): §2.6b keeps files a variant declares with a delivery class.
 // v1.51.0 (2026-12-23, design 2026-12-23-variant-upgrade-tool-defects-design): secrets, database files, logs and local settings are never copied from a template.
 // v1.50.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): the scaffold retains variant.json (cleanup lists no longer include it) and fails closed if the delivered project is missing it after final cleanup.
@@ -350,6 +352,7 @@ import { addTrailJson, addTrailToml, addTrailZcodeJson } from "./helpers/trail-m
 import { appendRegistryRows } from "./helpers/registry-append.ts";
 import { runGovernancePrecheck } from "./helpers/validate-output.ts";
 import { fetchProjectExternalDeps, formatInstalledRef } from "./lib/external-deps.ts";
+import { runVariantScaffoldSteps } from "./helpers/variant-scaffold-steps.ts";
 
 // ── Argument parsing ───────────────────────────────────────────────────────────
 let projectName = "";
@@ -2258,6 +2261,10 @@ function bunInstall(dir: string): void {
   }
 }
 bunInstall(projectDir);
+
+// ── 7.55. Variant-declared steps (skill keys, app dependencies, generated files) ─
+// After every delivery step, and before the skill graph reads the skills.
+if (variant) runVariantScaffoldSteps(projectDir, variant);
 
 // ── 7.6. Scaffold-time skill graph generation (ADR-0060 Amendment 3, 2026-08-29) ──
 // Generates the project's own docs/skill-graph.json immediately at scaffold time,
