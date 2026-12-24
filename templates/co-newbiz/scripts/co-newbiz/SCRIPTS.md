@@ -48,7 +48,7 @@
 | `generate-agent-registry.ts` | 1.2.0 | active | See the file header | `bun scripts/co-newbiz/generate-agent-registry.ts` |
 | `generate-committee-registry.ts` | 1.0.0 | active | generate-committee-registry.ts — procedures/_committees.yaml → app/web-next/lib/committee-registry.generated.ts generator (review F-3). | `bun scripts/co-newbiz/generate-committee-registry.ts` |
 | `generate-glossary-data.ts` | 1.1.0 | active | .yaml -> app/web-next/lib/glossary-data.generated.ts (ADR-0022, FR-SYS-04) | `bun scripts/co-newbiz/generate-glossary-data.ts` |
-| `generate-pm-catalog.ts` | 1.6.0 | active | See the file header | `bun scripts/co-newbiz/generate-pm-catalog.ts` |
+| `generate-pm-catalog.ts` | 1.6.1 | active | See the file header | `bun scripts/co-newbiz/generate-pm-catalog.ts` |
 | `generate-process-flow.ts` | 1.5.1 | active | ADR-0187 P3: stable engine blocker keys with the artifacts / criteria (0-based) each covers. | `bun scripts/co-newbiz/generate-process-flow.ts` |
 | `generate-prompt-registry.ts` | 3.5.0 | active | Changelog: 3.5.0 (2026-12-17, ADR-0230 / design 2026-12-16-llm-output-locale §5.4, §12 row 16) — removes the transitional Hangul allowlist mechanism: the registry is now... | `bun scripts/co-newbiz/generate-prompt-registry.ts` |
 | `generate-review-matrix.ts` | 1.0.0 | active | missing = stale | `bun scripts/co-newbiz/generate-review-matrix.ts` |

@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: T-20261225-001
+kind: manual
+title: >-
+  STEP I 0.36.0: stale accepted keep-project reviews block co-design,
+  co-develop, co-learning, co-safety, co-security upgrades
+priority: normal
+description: >-
+  Five fleet projects fail upgrade-project --dry-run --prune-removed with
+  PROJECT_KEEP_STALE (accepted keep review tuple is stale against current
+  template, version 0.35.1): co-design tokens.json + playground/bun.lock;
+  co-develop .env.sample; co-learning .env.sample; co-safety
+  docs/_shared/domain-onboarding-guide.md; co-security decisions/gates.yaml.
+  Template content changed (0.36.0 release / 2026-12-24 hardening) after the
+  accepted keeps, so the engine refuses delivery (fail-closed). Re-review each
+  exact keep tuple (--keep-review <path>=<hash> with matching keep-project
+  grant) or revoke, then re-run the wave. No --disposition passed; project
+  copies preserved. (co-design recurrence of T-20261223-003 after the template
+  moved.)
+status: backlog
+attempts: 0
+created_at: '2026-12-25T03:27:54.394+09:00'
+history:
+  - at: '2026-12-25T03:27:54.394+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:dc6cd785f36fe8e48a7d65b6f4d033fd5e9b134bdbf0ea5d7bfc48b418d1f061

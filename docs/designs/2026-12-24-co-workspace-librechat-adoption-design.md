@@ -1,0 +1,680 @@
+# co-workspace on LibreChat: native agents plus a workspace server
+
+- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md).
+- **Date**: 2026-12-24
+- **Spec id**: `2026-12-24-co-workspace-librechat-adoption-design`
+- **Scope**: `services/co-workspace` (user interface, conversation layer, agent runtime). `templates/` content stays the source of truth.
+- **Decision record**: [ADR-0118](../adr/0118-co-workspace-librechat-native-agents.md) supersedes [ADR-0092](../adr/0092-co-workspace-service.md) Decisions 3, 5 and 6 for the new service only (see [ADR impact](#16-adr-impact)).
+
+Evidence labels used in this document:
+
+| Label | Meaning |
+|---|---|
+| **[T]** | Verified in the local trial of 2026-12-24 (section 11) |
+| **[C]** | Read in this repository's code |
+| **[D]** | Stated in vendor documentation or source, linked in [References](#17-references), not exercised |
+| **[A]** | Assumption or proposal. It needs a check before a builder relies on it |
+
+## 1. Intent
+
+The owner judges the co-workspace user interface and features to be far behind current AI tools, asked for a structure based on LibreChat, and asked for a simpler connection than Hermes.
+
+The largest gaps are in the conversation layer, not in the styling: no formatted answers, one endless conversation per team, no visible tool steps, no approvals, and work that stops when the browser disconnects. LibreChat already provides these. The value that co-workspace adds is different: curated agent teams, team files and scripts, isolation, and policy. This design keeps the second group and stops building the first.
+
+The end state has no web UI, chat gateway or API wire of our own. LibreChat is an external dependency: a published image, pinned in a manifest, never changed by us, and replaced by a newer image when one is released.
+
+### Goals
+
+1. Give users a current chat experience: formatted answers, many conversations, branches, search, approvals, visible delegation, and resumable work.
+2. Run each `templates/co-*` team as LibreChat agents and skills, generated from the template.
+3. Give those agents an isolated workspace for team files and team scripts.
+4. Remove the per-turn CLI process, its output parser, and the second conversation store.
+5. Keep the security posture of the current service or improve it.
+6. Move every remaining feature to LibreChat, to an extension beside it, or out of the product, and then remove the current gateway.
+7. Make a LibreChat upgrade a pin change plus a test run, not a porting project.
+
+### Non-goals
+
+- Moving old conversations or accounts (section 8).
+- Changing agent, skill or script content in `templates/`. The free-cash-flow and percentage-point defects found in co-consult during the trial are separate work.
+- Replacing Hermes as a supported platform elsewhere in the workspace. Only the co-workspace runtime changes.
+- Public or multi-replica hosting.
+
+### Anti-goals
+
+The project fails, even if it works, when any of these is true:
+
+- We maintain a fork of LibreChat, or a patch that every release can break.
+- LibreChat becomes the only place where a team is defined.
+- An approval prompt hides what will run.
+- A secret, or another user's file, becomes reachable through a chat.
+- The current gateway stays for years because one feature never got a target.
+
+## 2. Current state
+
+The gateway runs `hermes chat --format stream-json` once per message, in a sibling container under Docker isolation, and translates the output into server-sent events **[C]** ([`src/hermes.ts`](../../services/co-workspace/src/hermes.ts), [`src/chat.ts`](../../services/co-workspace/src/chat.ts)). Every team has one named Hermes thread, `gw-<tenantId>` **[C]**.
+
+This coupling breaks when the CLI changes. On 2026-12-21 a rejected `--run-budget` option made every turn exit with code 2 ([design](2026-12-21-co-workspace-hermes-gateway-chat-compat-design.md)).
+
+### Confirmed defects
+
+| # | Defect | Evidence |
+|---|---|---|
+| D1 | The user's message is never stored. `TurnStore` has no column for it, and it cuts an answer to 4,000 characters and keeps 100 turns per team | **[C]** [`src/tenant-files.ts`](../../services/co-workspace/src/tenant-files.ts) |
+| D2 | Reopening a team replays the wrong turns. The server returns the latest 50 turns, newest first. The page takes the last ten of that list, which are the oldest ten of the window. The newest answers disappear once a team has more than ten turns | **[C]** `list()` in `src/tenant-files.ts`; `slice(-10).reverse()` in [`web/ws/chat.js`](../../services/co-workspace/web/ws/chat.js) and [`web/index.html`](../../services/co-workspace/web/index.html) |
+| D3 | A client disconnect kills the turn. `cancel()` in the SSE stream kills the process. A comment in `web/ws/chat.js` says that the server keeps the turn running, which is wrong | **[C]** [`src/sse.ts`](../../services/co-workspace/src/sse.ts); [`tests/unit/co-workspace-sse-cancel.test.ts`](../../tests/unit/co-workspace-sse-cancel.test.ts) asserts the kill |
+
+D3 was a deliberate choice to stop paying for abandoned turns. It conflicts with long agent work.
+
+## 3. Approaches
+
+| Approach | For | Against | Ruling |
+|---|---|---|---|
+| A. Improve the current UI in steps | No new platform. Keeps every existing rule | Rebuilds features that LibreChat already has. Needs new storage, resume and approval work on the server too | Rejected |
+| B. LibreChat in front of the Hermes API server | Hermes documents an OpenAI-compatible server with runs, stop and approvals **[D]** | Two conversation stores, two approval models and two stop paths to keep in step. The Hermes install is 2.2 GB in the current image **[T]** | Rejected |
+| C. LibreChat in front of OpenCode | Smaller install: one 224 MB binary **[T]**. Session, permission and fork APIs **[D]** | No OpenAI-compatible endpoint, so an adapter is needed **[T]**. Same duplication as B. Templates need conversion: raw co-consult and co-design copies loaded no team skills or agents **[T]** | Kept as the exit path |
+| D. LibreChat SDK runtime | Approvals and progress appear natively **[D]** | Experimental. A worker must return a real `@librechat/agents` run, and native file transfer is pending **[D]** | Rejected |
+| **E. LibreChat agents plus a workspace server** | One conversation store, one approval model, one stop path. Skills use the same `SKILL.md` form. The trial ran end to end **[T]** | Greater dependence on LibreChat. We own a new server and a converter. Token use is high (section 11) | **Recommended** |
+
+### Exit path
+
+- `templates/` stays the only source of a team. LibreChat receives a generated copy.
+- The workspace server speaks MCP, an open protocol. Another MCP-capable host can use it.
+- A team that fails the quality gate in section 12 may use OpenCode behind the same workspace volume. co-develop is the most likely case **[A]**. No OpenCode work starts before a team fails the gate.
+
+## 4. Architecture
+
+```text
+Browser
+  |  HTTPS, LibreChat session
+LibreChat (pinned, unmodified)      -- model provider (HTTPS)
+  |  accounts, conversations, agents, skills, approvals
+  |-- MongoDB   (authenticated, private network)
+  |-- Redis     (persistent, private network)
+  |
+  |  MCP over HTTP: service token + user id + conversation id
+Workspace server (new, Bun)
+  |  identity check, team lookup, limits, audit, redaction
+  |  constrained Docker API
+Docker broker (existing, extended)
+  |
+Tool containers: no network, read-only root, one user+team volume
+
+Team converter (new, operator job): templates/co-* -> LibreChat agents and skills
+```
+
+### Trust boundaries
+
+| Boundary | Rule |
+|---|---|
+| Browser to LibreChat | LibreChat authenticates. The browser never reaches the workspace server, except for signed download links |
+| LibreChat to workspace server | Private network plus a service token. The server trusts the user and conversation headers only after the token check. Anyone who holds the token can claim any user, so the token is a high-value secret |
+| Model output to tools | Untrusted. Every path, script name and argument is checked by the server |
+| Workspace server to Docker | Through the broker only. The server never mounts the Docker socket |
+| Tool container | Treated as hostile. It holds no provider key, no service token and no other team's data |
+
+### Identity headers
+
+LibreChat fills these placeholders for a configured MCP server **[D]**. The trial received the correct user and conversation, also from a subagent **[T]**.
+
+| Header | Value |
+|---|---|
+| `X-WS-Token` | `${WS_TOKEN}`, from the server environment |
+| `X-User-ID` | `{{LIBRECHAT_USER_ID}}` |
+| `X-Conversation-ID` | `{{LIBRECHAT_BODY_CONVERSATIONID}}` |
+
+The team comes from the URL path, for example `/mcp/co-consult`. A user could otherwise ask an agent for a different team in a tool argument. The server must reject a missing or malformed user id. It must reject a file or run call without a conversation id.
+
+Set `requiresOAuth: false` for this server. LibreChat read our `401` as a request for OAuth when the setting was absent **[T]**.
+
+### Request flow
+
+1. The user picks a team, which is the PM agent of a variant, and sends a message.
+2. The PM agent delegates to specialist subagents. Each has its own instructions, skills and tools.
+3. A subagent calls a workspace tool. LibreChat applies the approval policy, also inside a subagent **[T]**.
+4. The workspace server checks identity and policy, runs the tool in a container, redacts the output and returns it.
+5. LibreChat stores the conversation. The work continues when the browser disconnects **[T]**.
+
+### Integration boundary
+
+An upgrade stays cheap only when we touch LibreChat at documented points. Everything else is forbidden.
+
+| # | Allowed touch point | Used for | Our single adapter |
+|---|---|---|---|
+| B1 | `librechat.yaml` and environment | Endpoints, approval policy, theme, limits | `docker/librechat/librechat.yaml`, `.env.sample` |
+| B2 | MCP over HTTP | All workspace tools | `src/workspace/mcp.ts` |
+| B3 | Agent and skill HTTP APIs | Converter | `src/converter/librechat.ts` |
+| B4 | Admin and permission HTTP APIs | Group shares, group lookup | `src/converter/access.ts` |
+| B5 | Chat, status and resume HTTP APIs | Contract tests only | `scripts/contract-librechat.ts` |
+| B6 | Vendor command-line scripts in the image | First admin, user removal | `scripts/librechat-ops.ts` |
+| B7 | Tool approval hook, a documented trusted module | Only if the `allow` and `ask` lists cannot express a rule | None today |
+
+Paths are under `services/co-workspace/`. The trial used the browser API (`/api/agents`, `/api/skills`, `/api/permissions`) for B3 and B4 **[T]**. LibreChat also has a machine management API for agents and skills, which needs an OIDC client **[D]**. Prefer the management API. Where it has no function, the adapter uses the browser API, which has no stability promise **[A]**, so a contract test must cover each such call.
+
+Forbidden:
+
+- Changing, patching or rebuilding LibreChat source, server or client.
+- Mounting any file over its code. The documentation suggests mounting a logo into `client/dist/assets` **[D]**. Do not do that. Use a logo URL.
+- Reading or writing its MongoDB collections or Redis keys. Backup and restore tools are the only exception.
+- Injecting scripts or styles through a proxy.
+- Depending on internal class names, DOM structure or undocumented events.
+
+A static test checks the compose file for mounts under `/app` other than the configuration file, uploads, images, logs and data.
+
+### User interface
+
+LibreChat's client is the UI. The following is what we can set without a source change.
+
+| Item | How | Status |
+|---|---|---|
+| Product name, footer | `APP_TITLE`, `CUSTOM_FOOTER` | **[D]** |
+| Colors, corner radius and fonts for light and dark mode | `interface.theme`, inline definition with documented tokens. It yields to high-contrast mode | **[D]** |
+| Logo, dark logo, browser tab icon | `APP_LOGO_URL`, `APP_LOGO_DARK_URL`, `APP_ICON_URL`, each with an `http(s)` URL that we serve | **[D]** |
+| Welcome text, terms and privacy links | `customWelcome`, `termsOfService`, `privacyPolicy` | **[D]**. Replace the vendor's sample terms |
+| Team list | One lead agent for each team, shared to a group. `modelSpecs` can group and order entries with icons | Agents **[T]**. That a `modelSpecs` entry can point at a saved agent is **[A]** |
+| Hide model, parameter and preset menus | `interface.modelSelect`, `parameters`, `presets` | **[D]** |
+| Language | Each user picks one. The four current languages exist | **[D]** |
+| Administration | The separate admin panel: users, groups, roles, grants, configuration | **[D]** |
+
+What we cannot change without breaking the boundary:
+
+- The layout of the sidebar, the delegation view and the approval card. The card showed the raw tool name `run_script_mcp_workspace` in the trial **[T]**. Clear tool names and descriptions are our only lever.
+- Missing translations. Some labels were English in the Korean UI **[T]**. Send them upstream.
+- The icons in the web app manifest, which stay the vendor's **[D]**.
+- Custom pages or menu entries inside LibreChat. We found no setting for them.
+- A default language for all users. We found no setting for it.
+
+An improvement that needs a client change goes upstream as a contribution, or is dropped.
+
+## 5. What happens to each current module
+
+Paths are under `services/co-workspace/src/`. "Retire" happens only at stage 5. No module stays on the current gateway in the end state.
+
+| Module | Decision | Reason |
+|---|---|---|
+| `docker-broker.ts`, `docker-broker-policy.ts`, `broker-limits.ts` | Keep, extend | Add one runtime profile for tool containers (section 6) |
+| `reaper.ts`, `redaction.ts`, `env-names.ts` | Keep | Orphan cleanup, output redaction and name rules apply unchanged |
+| `variable-store.ts`, `variable-crypto.ts`, `variable-ring.ts`, `variable-classify.ts`, `variable-import.ts`, `variable-migrations.ts`, `routes/variables.ts`, `routes/admin/variables.ts` | Keep, re-home | Storage and permission rules stay. The principal key and the UI host change |
+| `variable-delivery.ts` | Adapt | Injection moves from a chat turn to one tool run |
+| `variable-scrub.ts`, `variable-purge.ts` | Open | They clean Hermes, Claude and Codex session files, which no longer exist. Transcripts move to MongoDB (section 8) |
+| `tenant-files.ts` | Split | Keep path confinement and the deny list. Retire `TurnStore` |
+| `attachment-*.ts`, `routes/attachments.ts` | Adapt | Keep limits, staging and checks behind an upload tool |
+| `policy.ts`, `access.ts` | Adapt | Keep strictest-policy resolution. Replace principals with LibreChat user ids |
+| `scaffold.ts`, `tenant.ts`, `lifecycle.ts`, `registry-db.ts` | Adapt | A workspace needs a small seeded volume, not a full scaffolded project. See the open question below |
+| `attach.ts` | Drop, or move to the workspace server | Decision O10 |
+| `tenant-loop.ts`, `routes/admin/tenant-loop.ts` | Retire | The converter replaces it (section 8) |
+| `atlas.ts`, `routes/atlas.ts`, `routes/admin/work-queue.ts` | Move to the admin page, read-only | Section 8 |
+| `interaction.ts` | Move | The converter adds the short form of the [LLM Interaction Standard](../standards/llm-interaction-standard.md) to agent instructions |
+| `hardening.ts` (audit part) | Move to the workspace server | One audit trail for tools and the admin page |
+| `routes/admin/*` (other), `web/admin*` | Retire | LibreChat admin panel. Gaps are in section 8 |
+| `hermes.ts`, `claude.ts`, `codex.ts`, `antigravity.ts` | Retire | No CLI runtime |
+| `chat.ts`, `responses.ts`, `sse.ts`, `runs.ts` | Retire | LibreChat owns turns, streams and stop |
+| `openai.ts`, `anthropic.ts`, `gemini.ts`, `routes/compat.ts`, `routes/gemini.ts` | Retire | Decision O12 |
+| `users.ts`, `auth.ts`, `google-sso.ts`, `routes/auth.ts` | Retire | LibreChat accounts |
+| `pages.ts`, `routes/public.ts`, `web/` | Retire | LibreChat UI. The admin page is new and small, and does not reuse the chat shell |
+
+**Open question.** Today a tenant is a full project created by [`scripts/new-project.ts`](../../scripts/new-project.ts). The trial seeded only `scripts/` and `python/` of the variant. Some scripts in other variants may need files from the common template. Stage 1 must list those files for each variant.
+
+## 6. Workspace server contract
+
+### Tools
+
+| Tool | Effect | Approval |
+|---|---|---|
+| `list_files`, `read_file` | Read the workspace | None |
+| `write_file` | Write under the conversation folder or `shared/`. Never under `scripts/` | None |
+| `run_script` | Run one team script by name, with arguments | Ask. The user can allow it for the rest of the conversation |
+| `run_code` | Run code that the model wrote. The code is an argument of the call | **Always ask** |
+| `start_script_job`, `start_code_job`, `get_job`, `cancel_job` | Long work | Same rule as `run_script` or `run_code`. Two start tools exist because LibreChat applies approval rules by tool name |
+| `import_upload` | Copy a chat attachment into the workspace | None |
+| `share_file` | Return a signed, short-lived link | None |
+
+### Why `run_script` and `run_code` are separate
+
+In the trial, the model wrote four new scripts into the team script folder and ran them. The trial runner approved them because it checked only the form of the name **[T]**. An approval that shows only a file name does not show what will run.
+
+Rules:
+
+1. Team scripts are mounted read-only, outside the writable volume. The model cannot add or change one.
+2. The converter produces a manifest of script paths and SHA-256 content hashes for each variant version. `run_script` runs a file only when its hash matches. A name match alone is never enough.
+3. New code goes through `run_code`. The approval card shows call arguments **[T]**, so the user sees the code itself. The server rejects a call that points to a file instead of carrying the code.
+4. The LibreChat approval configuration lists `run_code` under `ask`, so "always approve" cannot cover it **[D]**.
+5. Approval is a user control, not the security boundary. The container limits apply after approval.
+
+### Folder layout and sharing
+
+```text
+/work/team/                        read-only: scripts, python, reference files
+/work/shared/                      read-write: files the user or group chose to keep
+/work/conversations/<id>/inputs/   uploads
+/work/conversations/<id>/output/   results
+```
+
+- In the trial, three parallel conversations shared one folder, and agents read files of unrelated tasks **[T]**. A tool call therefore sees only its own conversation folder, `team/` and `shared/`.
+- The server mounts only those paths. It does not rely on instructions to the model.
+- A branched conversation gets the folder of the conversation id that LibreChat sends. The trial tested branch memory, not branch files **[A]**. Stage 1 must record whether a fork gets a new id. If it does, files are not copied automatically.
+- **Personal team**: the volume key is the user id plus the variant.
+- **Shared team**: the volume key is the group id plus the variant. Conversations stay private to each member. Only `shared/` is common.
+- LibreChat sends a user id, not a group id. The server must resolve the group itself and must never accept a group named in a request. This is the bypass that the earlier shared-team work closed. Decision O4 puts shared teams in stage 3.
+
+### Isolation
+
+| Control | Value | Status |
+|---|---|---|
+| Network | None | **[T]** |
+| Root filesystem | Read-only, with a temporary `/tmp` | **[T]** |
+| User | Unprivileged, all capabilities dropped, `no-new-privileges` | **[T]** |
+| Limits | 512 MB memory, 1 CPU, 256 processes | **[T]** as settings. Load behavior is untested |
+| Mounts | Only the paths above | **[A]** The trial mounted one volume per user and team |
+
+The trial used `docker exec` into long-lived containers from a host process. The broker does not allow that: its container routes are create, attach, start, wait, kill and delete **[C]**. Two changes are needed:
+
+- Use one short-lived container for each tool call, which fits the current broker model. Measure the added start time in stage 1. If it is too slow, keep file tools in the server with the existing path confinement, and use containers only for code and scripts.
+- Add a tool profile to [`src/docker-broker-policy.ts`](../../services/co-workspace/src/docker-broker-policy.ts). Today the policy accepts only the `default` and `bridge` network modes **[C]**. The tool profile must accept only `none`.
+
+Do not add an exec route and do not mount the raw Docker socket.
+
+### Long jobs
+
+The MCP timeout defaults to 60 seconds **[D]**. The trial set 180 seconds, and no script came close. The rule:
+
+- `run_script` and `run_code` stop at a limit below the MCP timeout and return a clear error that names the matching job tool.
+- A start tool returns a job id at once. `get_job` returns state, a bounded tail of output, and result files.
+- A job belongs to its user, team and conversation. Every call checks all three.
+- Jobs have a maximum duration and a per-user concurrency limit. The state survives a server restart. A job that was running during a restart is reported as `interrupted`, never as complete.
+
+### Files
+
+- **Upload**: LibreChat holds chat attachments. How the workspace server fetches one with the user's authority is not verified. Stage 1 must prove a path. The current limits stay: 5 files, 10 MiB each, 50 MiB together **[C]**.
+- **Download**: a link carries the workspace, path and expiry, signed with HMAC. The trial rejected a changed link **[T]**. Use a signing key that is separate from the service token; the trial reused one key. Serve files as downloads, with `nosniff`, and never render HTML on the LibreChat origin.
+- In the trial, one final answer contained a download link that the model had invented **[T]**. Instructions alone do not prevent this. Return links from `share_file` as opaque text, and make the link endpoint give a clear "invalid link" page.
+
+### Web search
+
+Tool containers have no network, so `web-search.ts` cannot work in them. Provide search as a separate tool with an outbound allowlist, query logging and result size limits. LibreChat also has a web search feature **[D]**. Decision O6 sets the default, and stage 2 compares the two. Search results are untrusted text.
+
+### Audit
+
+Write one row per call: time, user, team, conversation, tool, script hash or code hash, exit code, duration, output size. Do not store file content or secret values.
+
+## 7. Team converter
+
+The converter reads `templates/co-*` and writes agents and skills through LibreChat's management API. The trial converted co-consult through the normal user API: 21 skills and 12 agents (one PM, 11 specialists) in under one second **[T]**.
+
+### Mapping
+
+| Template | LibreChat |
+|---|---|
+| `agents/pm.md` | Lead agent. Its `subagents` list holds the specialists |
+| Other `agents/*.md` | One agent each. `README` files are skipped |
+| `required_skills` | The agent's selected skills |
+| `skills/*/SKILL.md` and bundled files | One skill each. The trial moved only `SKILL.md`, so bundled files are untested |
+| `scripts/`, `python/` | Workspace image or read-only mount, with the hash manifest |
+
+### Instructions
+
+- Repository rules (branches, sync, memory logs, PM Gateway) do not apply in a web chat. `AGENTS.md` in co-consult is about 35 KB, mostly of that kind. The converter must not copy it.
+- Each variant gets a short web preamble. It is a reviewed file in the converter, not text produced by a model.
+- The trial used a hand-written PM instruction, because the variant `pm.md` holds only frontmatter with `extends:`.
+- The converter **must resolve `extends:`**. 31 variant agent files use it, among them `pm.md` and `i18n-specialist.md` **[C]**. The trial converter did not resolve it, so the trial's `i18n-specialist` lacked its inherited instructions. This was not noticed until the design review.
+- The converter fails when an agent ends with an empty instruction body.
+
+### Limits
+
+| Limit | Value | Effect here |
+|---|---|---|
+| Subagents per agent | Default 10, hard cap 50 **[D]** | co-consult needs 11 and co-architect needs 22 **[C]**. Set `maxSubagents: 30` |
+| Skill description, model view | 250 characters by default **[D]** | The log showed `gtm-strategy` cut from 679 to 250 **[T]**. Warn, and put trigger words first |
+| Skill description, hard limit | 1,024 characters **[D]** | Fail the conversion |
+| Skill body | 100,000 characters **[D]** | The largest co-consult skill is 43,219 bytes **[T]** |
+| Skills in the catalog | 100 **[D]** | co-safety has 60 **[C]**. Give each agent only its own skills |
+| Skill names | Unique per owner **[D]** | Prefix generated names with the variant |
+| Step limit | Default 25 **[D]** | The trial used 100 and 200. One run made 30 tool calls in a row **[T]** |
+
+### Updates and drift
+
+- Each generated object stores the template version and a hash of its source. The converter keeps a mapping file of source path to LibreChat id.
+- A second run with no source change makes no writes.
+- An update changes objects in place, so that conversations and shares keep working. The skill API needs the expected version and returns `409` when it is stale **[D]**.
+- A dry run prints creates, updates and removals. Removal is a separate, explicit step.
+- A drift check compares LibreChat with the source and reports manual edits. The converter does not overwrite an edited object without a flag.
+- Users get the viewer role only, so they cannot change a generated agent.
+- Run the converter as a dedicated service account, not as a person.
+
+### Sharing
+
+Sharing one team needed 33 separate permissions in the trial: 12 agents and 21 skills **[T]**. A subagent that the user cannot see is skipped **[D]**, so a partial share silently weakens a team. The converter grants the whole bundle to a **group** and then verifies it as a member. Users join groups. No one shares single objects by hand.
+
+## 8. Accounts, access and existing features
+
+### Accounts
+
+- The current service stores only a hash of each email. Accounts cannot be moved to LibreChat, because it needs the address. Users register again or sign in with Google.
+- Old conversations cannot be rebuilt, because user messages were not stored (D1). Team files can be exported for each user.
+- Disable open registration. LibreChat gives the first registered account the admin role **[D]**, so the operator must create that account before anyone else can reach the server.
+
+### Feature targets
+
+Targets: **N** native LibreChat, **W** workspace server extension, **P** a small separate admin page, **X** dropped.
+
+| Current feature | Target | Stage | Reason and gaps |
+|---|---|---|---|
+| Users, groups, roles | N | 3 | Admin panel **[D]**. It cannot delete a user yet **[D]**; use the vendor script |
+| Variant allowlist | N | 3 | A group sees only the teams shared to it |
+| Turn and token policies | N, W | 3 | LibreChat balance and per-group configuration profiles **[D]**. "Strictest of several policies" becomes "highest priority profile wins", which is a behavior change. The workspace server keeps strictest-wins for storage, runs and jobs |
+| Audit log | W, N | 1, 4 | Tool calls in the workspace server. Sign-in and admin events depend on LibreChat logs, whose coverage is not verified. A gap there blocks stage 4 |
+| Run-scoped stop | N | 1 | Whether it stops a container is spike S1 |
+| Voice | N | 3 | Speech input and output **[D]**. The spoken-summary loop is dropped |
+| Languages | N | 1 | Section 4 |
+| Artifacts panel | N, W | 1 | Links and attachments. No file browser for `shared/` until an MCP App or the admin page needs one |
+| Plain variables | W, P | 4 | Injected for one tool run. Managed on the admin page |
+| Secrets | W, P | 5, gate | Separate reviewed design first. See below |
+| Attach mode | X or W | 5, gate | Decision O10 |
+| Tenant loop | X | 5 | It upgrades scaffolded projects, and the new model has none. A converter run updates every team at once. User schedules use LibreChat scheduled chats, which are experimental **[D]** |
+| Atlas, delegation view, work queue | P | 5 | Read-only operator views over repository files. They are independent of chat |
+| "Why does this user have access" lens | X | 5 | The admin panel shows groups and roles |
+| OpenAI wire | N | 5 | Agents API, Chat Completions form, in beta **[D]**. Keys belong to a user. No lazy team creation |
+| Anthropic and Gemini wires, token count stubs | X | 5 | No equivalent. Decision O12 |
+
+### The admin page
+
+One small read-only site with one write area, plain variables. It is a second entry point beside the workspace server, on its own port, reachable by operators only. It never proxies LibreChat and holds no chat data.
+
+- Sign-in: Google, limited to a configured list of administrators, with the current session and CSRF rules. A link from LibreChat's own admin role is not possible without reading its database, so the list is separate **[A]**. Decision O11.
+- It keeps the Atlas rules of today: no email, no free text, `no-store`, and an audit row for each read.
+- Do not add features that the LibreChat admin panel has.
+
+### MCP Apps
+
+LibreChat can render small interactive views from an MCP server. A connection that uses request-body placeholders does not get an interactive view **[D]**, and `X-Conversation-ID` is such a placeholder. If we want a view later, for example a browser for `shared/`:
+
+- Register a second MCP server entry, `/apps/<team>`, that sends the service token and user id only.
+- Give it read-only tools for `shared/`. It must not accept a conversation id as an argument, because the user could then name another conversation.
+- Keep `/mcp/<team>` unchanged for agents.
+
+No stage depends on MCP Apps.
+
+### Variables and secrets
+
+[ADR-0092](../adr/0092-co-workspace-service.md) Addendum 18 stays normative:
+
+- Secrets are write-only for everyone. No API returns a value or a mask.
+- Secrets exist only under Docker isolation.
+- Attach tenants never receive secrets.
+- The permission table, precedence and caller-kind rules apply to the new service without change.
+
+The new architecture adds a problem. A tool result becomes part of a conversation in MongoDB and is sent to the model provider. The current scrub cannot clean that store. Redaction before the result leaves the workspace server is then the only defense, and the current code documents its limits: it misses transformed values **[C]**.
+
+Rule: **the new service starts with plain variables only.** Secret injection waits for a separate reviewed design, written during stage 4. It must cover injection for one tool run, redaction of output and job logs, what a transcript in MongoDB may contain, and rotation. LibreChat's own per-user MCP variables are not a substitute, because Addendum 18 sets who may write a secret and at which scope. Teams that need secrets stay on the current service until the design is built. Stage 5 cannot start before that (decision O14).
+
+### Attach mode
+
+Addendum 17 stays normative and must not be weakened. Three of its rules do not fit LibreChat as they are: a key for each spoke with an identity that the gateway derives, a provider key for each session, and cancellation when a hub is unavailable. The addendum also says that the feature ends if its adoption test fails.
+
+Decided (O10): check real use first. If nobody uses it, end it under that rule. If it is used, build it as a workspace server team type with only the scratch and ticket-queue mounts, and write a new addendum for the identity and provider key rules before any code.
+
+## 9. Model provider
+
+| Topic | Finding |
+|---|---|
+| Provider | opencode-go, set as a custom endpoint in configuration and replaceable. Test a second provider in stage 2 |
+| Session header | The provider refused a request without `x-opencode-session` **[T]**. Send the real conversation id |
+| User agent | The provider asks clients to identify themselves **[D]**. The trial configured `co-workspace-trial/0.1`. Never imitate another client |
+| Context size | LibreChat did not know the custom model and compacted a conversation early **[T]**. Set `maxContextTokens` for every model. The trial used 120,000, which is not a confirmed model limit |
+| Data sent | Messages, instructions, skills, file content read by an agent, and tool output all go to the provider. Tell users this at sign-in. Client data needs an explicit owner decision first. That decision is **still open** (section 15) |
+
+## 10. Operations
+
+| Topic | Requirement |
+|---|---|
+| Version | LibreChat is an entry in `services/co-workspace/external-deps.json` (below). Pin v0.8.9 by digest: `sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b`, as pulled in the trial. GitHub marks v0.8.9, and the four releases before it, as prerelease. The vendor compose file uses a moving development image; do not use it |
+| MongoDB | The vendor compose file starts it with `--noauth` **[D]**. Require authentication, a private network and no published port |
+| Redis | Required, with persistence and `noeviction`. Without it, a restart lost a run that waited for approval, and schedules were off. With it, the approval survived and was completed **[T]** |
+| Search | Meilisearch gives message search **[D]**. The trial ran without it. Its license fails our policy (decision O9) |
+| File search (RAG) | Not in scope. The trial ran without it |
+| Backups | MongoDB, Redis, workspace volumes, the converter mapping file and configuration. Extend [`docs/backup-restore.md`](../../services/co-workspace/docs/backup-restore.md) and record a restore test before stage 4 |
+| Memory | In the trial: LibreChat 509 to 782 MB, MongoDB 328 to 424 MB, Redis 10 to 58 MB. An idle workspace container used about 1 MB, and up to 14 MB after work **[T]**. The test host gives Docker 8.3 GB |
+| Disk | The LibreChat image is 4.41 GB **[T]** |
+| Monitoring | Health of each service, failed and interrupted jobs, approval wait time, tokens per conversation, broker refusals, disk use |
+| Secrets | Separate values for the service token, link signing key, database passwords, session keys and provider key. Use Docker secret files where LibreChat supports them **[A]**. Never commit them |
+| Login limits | The default login limit blocked repeated trial sign-ins **[T]**. Keep it on. Use longer-lived service credentials for tests |
+
+### LibreChat as an external dependency
+
+The repository already tracks upstream software with [`scripts/external-deps.ts`](../../scripts/external-deps.ts). It has an entry type for published images ([design](2026-12-06-external-deps-image-type-design.md)). We use it with a new manifest at `services/co-workspace/external-deps.json`.
+
+```jsonc
+{
+  "id": "librechat",
+  "type": "image",
+  "image": "registry.librechat.ai/librechat-ai/librechat",
+  "pin": "v0.8.9",
+  "digest": "sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b",
+  "propagation": "never",
+  "license": "MIT",
+  "usage": "as-is",
+  "adapter": "docker/librechat/librechat.yaml",
+  "compatibility_test": "bun scripts/contract-librechat.ts"
+}
+```
+
+A scratch manifest was run through the tool on 2026-12-24. What works today: `--project` accepts any folder, the image name is valid, the license gate passes for MIT, and an adapter path is checked **[T]**. There is no registry allowlist in the code **[C]**.
+
+What does not work, all in [`scripts/lib/external-deps.ts`](../../scripts/lib/external-deps.ts) unless another file is named:
+
+| Gap | Finding | Effect |
+|---|---|---|
+| G1 | `checkUpstreamTags` only tests that the pinned image tag exists. With the pin at v0.8.8, `check-updates` printed `[OK] librechat: v0.8.8 is current`, although v0.8.9 was published **[T]** | An upgrade is never detected, and the message is wrong |
+| G2 | `isNewerTag` treats `v0.9.0-rc1` as newer than `v0.8.9` **[C]** | A tag search built on it would offer release candidates |
+| G3 | GitHub marks every LibreChat release as a prerelease, so its "latest release" request returns `404` **[T]** | Detection must read registry tags. The registry allows that without an account, and lists `v0.8.9` and its candidates **[T]** |
+| G4 | `installImageDependency` pulls by tag, then `fetchProjectExternalDeps` overwrites the recorded digest **[C]** | A moved tag changes the pin without a review |
+| G5 | Verification checks that a digest is recorded, not that the tag still has it **[C]** | A moved tag is not reported |
+| G6 | A floating tag such as `8-alpine` is accepted as a pin **[T]** | The version is not fixed |
+| G7 | [`external-deps-drift.yml`](../../.github/workflows/external-deps-drift.yml) scans `templates/*/external-deps.json` only **[C]** | The service manifest gets no weekly check |
+| G8 | Only `upgrade-project.ts` runs a `compatibility_test`, and it leaves image entries to a manual step **[C]** | Nothing runs our contract tests for a new version |
+| G9 | Nothing compares a compose file with the manifest **[C]** | Two places can name different versions |
+
+The stage 1 plan has one task for each group of gaps. The tool is shared with every project, so its changes must keep existing manifests valid.
+
+**Companion images**
+
+| Image | License and policy result | Ruling |
+|---|---|---|
+| Admin panel, `registry.librechat.ai/librechat-ai/librechat-admin-panel`, tag `1.1.0` | AGPL-3.0. Passes as a separate service with a decision record **[T]** | Declare. Its repository is separate and has its own version |
+| Redis 8 | Choice of RSALv2, SSPLv1 or AGPLv3 **[D]**. Passes when declared as AGPL-3.0 with a decision record **[T]** | Declare with an exact tag |
+| MongoDB | SSPL. The current policy denies it, and a decision record cannot override that **[T]** | LibreChat needs it. Allowed by decision O8. Declare after the policy change in stage 1, PR 4 |
+| Meilisearch | MIT, with parts under BUSL-1.1 **[D]**. Denied **[T]** | Leave out. Decision O9 |
+
+License notes here describe our policy tool. They are not legal advice.
+
+### Upgrade procedure
+
+| Step | Action | Stop when |
+|---|---|---|
+| 1. Detect | The weekly drift job lists newer stable tags and opens an issue | Nothing newer |
+| 2. Read | Read the release notes and every section of `UPGRADING.md` since our version. Note changed settings, removed features and database steps | A required feature is gone |
+| 3. Bump | In a branch, move tag and digest in the manifest. The compose file reads them from there | The new tag's digest does not match the registry |
+| 4. Test | Start the new image on a restored copy of the production data. Run all contract tests, the converter dry run, and one real task | Any contract test fails |
+| 5. Back up | MongoDB, Redis, workspaces, configuration and mapping file. Confirm that the backup restores | The restore fails |
+| 6. Switch | Announce, drain runs, change the image, run the smoke subset | The smoke subset fails |
+| 7. Watch | Check errors, stuck approvals and token use for one day | Go to rollback |
+
+**Rollback.** Without a database change, start the previous digest again. With one, the old version may not read the new data, so **restore the step 5 backup**. Work done after the switch is then lost. For that reason decide within one day.
+
+**Rules.** Stable tags only, never `rc`, `latest` or `-dev`. One LibreChat version per change. The admin panel moves in its own change. Never skip step 4 because a release looks small.
+
+**Cadence (decision O13).** The last five stable releases, v0.8.5 in April to v0.8.9 in November 2026, came 23 to 99 days apart. Look weekly, wait 14 days after a stable release, and finish within 30 days after that. A security fix that affects us skips the wait. The operator owns the decision, and automation-engineer does the work.
+
+## 11. Trial evidence
+
+The trial ran on one machine on 2026-12-24, separate from the running service, with LibreChat v0.8.9. The repository was not changed.
+
+### Plumbing, with a scripted mock model
+
+| Check | Result |
+|---|---|
+| Delegation, skill load, file write, script, link | Pass |
+| Approval card in the browser, opened in a different session from the one that started the run | Pass |
+| Approve, then continue | Pass |
+| Reject | Pass. The script did not run |
+| Approval for a script called inside a subagent | Pass |
+| Question to the user, then continue | Pass |
+| 11 specialists in parallel | Pass |
+| 30 tool calls in one turn | Pass |
+| Disconnect, reconnect, complete answer | Pass |
+| Separate memory in two conversation branches | Pass |
+| Restart while waiting for approval | Fail without Redis. Pass with Redis |
+| Second user without a share | `403` |
+| Second user with a share | Works, with an empty workspace of their own |
+| Path traversal, absolute path, missing token, network access, write to the root filesystem | All refused |
+
+### Real tasks, with `deepseek-v4.1-flash` and fictional data
+
+| Task | Time | Input tokens | Output tokens | Result against an independent reference |
+|---|---|---|---|---|
+| Market entry review | 7 min 21 s | 497,939 | 58,515 | Break-even volumes match. Preferred the newer survey over the outdated report and said why |
+| Financial diagnosis | 15 min 49 s | 2,066,087 | 142,074 | Compared ratios and cash-flow values match. Found a real inconsistency between two outputs |
+| Executive report | 10 min 8 s | 1,093,479 | 53,477 | Savings and payback match. Labeled an unsupported claim. DOCX created |
+
+### Limits of this evidence
+
+- Each real task ran once. This shows that success is possible, not how often it happens.
+- The plumbing checks used a mock model that followed a script.
+- The three real tasks ran at the same time, so the times include contention.
+- Scripts in the real tasks were approved automatically by a weak rule (section 6).
+- The report used a date that was not in the source, and one answer had an invented link.
+- Cost in money was not measured.
+- The `i18n-specialist` conversion was incomplete (section 7).
+- **Not tested**: PDF output, web search, uploads, bundled skill files, jobs longer than the timeout, stop of a running script, many users, any variant except co-consult, OpenCode with a real task, screen readers, mobile layout.
+
+## 12. Proposed gates
+
+These numbers are proposals **[A]**. The owner confirms them before stage 2.
+
+| Gate | Proposal |
+|---|---|
+| Task success | At least 9 of 10 runs for each of three reference tasks per variant, with every reference number correct |
+| Invented links, sources or dates | None in those runs |
+| Time | Median at or below 8 minutes for the reference tasks |
+| Input tokens | At least 50% below the trial figures |
+| First visible activity | Within 5 seconds for 95% of messages |
+| Tool start overhead | At or below 1 second for 95% of calls |
+| Isolation, approval and secret tests | 100% pass. One failure stops the rollout |
+
+Ways to reduce time and tokens, in order: stop agents from reading unrelated files (section 6), shorten the instructions, return file summaries and line ranges instead of whole files, tell subagents what the PM already read, and choose a smaller model for simple specialists. Measure one change at a time.
+
+## 13. Stages
+
+The new service runs beside the current one on its own port, network and volumes until stage 5. Stage 5 ends with the current gateway removed.
+
+| Stage | Work | Exit criteria | Rollback |
+|---|---|---|---|
+| 0. Decisions | Approve this design, record the decisions, write ADR-0118 and the stage 1 plan | Done when the documents land on `main` | None needed |
+| 1. Secure base | External dependency manifest and tool gaps, workspace server, broker tool profile, read-only scripts, `run_code`, conversation folders, jobs, upload path, converter with `extends:`, authenticated database | Contract tests pass for every touch point in section 4. Update detection reports a newer stable tag. Stop cancels a container. Security review has no open high finding | Remove the new stack |
+| 2. One team | co-consult with the real model, reference tasks, web search decision, second provider, tuning, theme and wording | Gates in section 12 pass. One upgrade rehearsal, from v0.8.8 to v0.8.9 or to a newer stable release | Remove the new stack |
+| 3. Pilot | A few invited users, two or three more variants, group shares, limits, admin panel, voice check | Owner accepts the results. No isolation failure. Restore test passes | Users go back to the current service, which still has their teams |
+| 4. Default | New teams start on LibreChat. The current service stays available. Export of team files. Admin page with plain variables. Secrets design | The owner sets the length of this stage. No missing feature blocks a user. Audit gaps closed | Point the entry address back to the current service |
+| 5. Retire | Atlas and work queue on the admin page. Secrets built. Attach mode moved or ended. Then remove the web UI, wires and gateway in small changes | Every row in section 8 has reached its target. No client uses a removed route. The gateway container is gone. Backups kept as [`docs/data-handling.md`](../../services/co-workspace/docs/data-handling.md) requires | Restore the image and data backup |
+
+**Stage 0b: repair the current UI.** The owner chose the D2 repair only (decision O5). D1 and D3 stay unrepaired.
+
+- D2 is a small change: take the first ten turns instead of the last ten.
+- D1 needs a new column and a retention decision, because user messages are personal data.
+- D3 needs a stored event log and a rule for abandoned turns. It is the largest of the three.
+
+## 14. Accessibility and preview verification
+
+**Accessibility** ([ADR-0065](../adr/0065-accessibility-standard.md)). Target: WCAG 2.1 AA for every user task.
+
+- We do not control the LibreChat UI. Test it, report defects upstream, and record gaps. A gap that blocks a core task blocks stage 4.
+- Areas: sign-in, team choice, composer, approval card, question card, delegation activity, download links, error states, and status announcements for long work.
+- Methods: keyboard-only run, one screen reader, contrast check in light and dark themes, 200% zoom, reduced motion.
+- Our own surfaces (invalid-link page, any variables page) must meet the target fully.
+- Generated DOCX files need headings, table headers and a document language.
+
+**Preview verification** ([ADR-0070](../adr/0070-ui-preview-verification.md)). Attach rendered evidence at 375 px and 1280 px wide. Cover at least: approve a script, reject a script, view code in a `run_code` approval, reload during work, and download a result. The trial viewed only a desktop width.
+
+## 15. Tests, risks and open decisions
+
+### Tests
+
+| Level | Content |
+|---|---|
+| Unit | Path rules, hash allowlist, link signing and expiry, job ownership, converter mapping, `extends:` resolution, limits |
+| Broker | The tool profile accepts only `none` networking and the listed mounts. Every other create request is refused |
+| Contract | Against the pinned LibreChat: headers arrive, also from subagents; approval inside a subagent; reject; resume after restart; share a whole team; stop |
+| Security | Two users and two groups cannot read each other's files. A model-written script cannot run through `run_script`. A forged header without the token fails. A secret write is refused |
+| Quality | Reference tasks with an independent answer key, repeated runs |
+
+Contract tests must use a mock model, so that they run without cost. Follow the existing `tests/unit/co-workspace-*` pattern.
+
+### Risks
+
+| Risk | Response |
+|---|---|
+| LibreChat changes an interface that we use | Pin by digest, one adapter and one contract test for each touch point, no fork |
+| A browser API that we use has no stability promise | Prefer the management API. Contract tests catch a change before the switch |
+| A failed upgrade after a database change loses recent work | Restored-copy test, backup, one-day decision |
+| LibreChat stops, or changes its license | Templates stay the source, and the tools speak MCP |
+| The provider is unavailable or changes its interface | Keep the provider replaceable by configuration and test a second provider in stage 2 |
+| Client data reaches a provider without a decision | Fictional or non-client data only until the owner decides. State the rule at sign-in |
+| Prompt injection from uploads or search | No network in tools, visible approvals, no secrets in tools, conversation folders |
+| Users approve without reading | Ask only for scripts and code. Limits still apply after approval |
+| Token cost grows | Per-user balance, step limits, the token gate |
+| Two services run for a long time | Secrets and attach mode have a decision each (O10, O14). A date for the stage 4 decision |
+| A leaked service token allows impersonation | Private network, separate keys, rotation, audit |
+
+### Recorded decisions
+
+The owner decided O1 to O7 on 2026-12-24: opencode-go as the provider, and the recommendation for everything else ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)).
+
+| # | Decision | Ruling |
+|---|---|---|
+| O1 | Model provider | Use opencode-go. Keep the provider replaceable, send an honest user agent and the real conversation id as the session id |
+| O2 | Accounts | Google sign-in for invited users, open registration off. Local accounts for those without Google |
+| O3 | Approval level | Ask once per conversation for `run_script`. Always ask for `run_code` |
+| O4 | Shared teams | Personal teams first. Shared teams in stage 3, with a server-side group lookup |
+| O5 | Current UI | Fix D2 only |
+| O6 | Web search | Workspace-side tool with an allowlist. Compare with LibreChat search in stage 2 |
+| O7 | Pilot variants | co-consult, co-work and co-design. co-develop gets a separate check |
+| O8 | MongoDB license (SSPL, which our policy denies) | Yes, unmodified, private and internal only. Change the policy so that an SSPL image needs a decision record, as AGPL images do. This does not cover offering the service to outside customers, which needs a legal review first |
+| O9 | Message search (Meilisearch, whose license our policy denies) | Leave search out. Review the license of the exact image in stage 2 |
+| O10 | Attach mode | Check use. End it if nobody uses it, otherwise move it with a new addendum |
+| O11 | A small admin page for Atlas, work queue and variables, with its own administrator list | Yes |
+| O12 | Drop the Anthropic and Gemini API forms | Yes, after a check of real clients |
+| O13 | Upgrade cadence and owner | Weekly check, 14 days wait, 30 days to finish. The operator decides |
+| O14 | Secrets must work on the new service before the old one goes | Yes |
+
+### Still open
+
+| Item | Rule until decided | Needed before |
+|---|---|---|
+| May client data go to the model provider? | Fictional or non-client data only | Any use with client data |
+| Are the gates in section 12 right? | They are proposals | Stage 2 |
+
+## 16. ADR impact
+
+ADR-0092 Decision 3 makes headless Hermes the session runtime. Decision 5 makes the gateway the wire surface. Decision 6 stamps the Hermes configuration for each tenant. This design replaces them for the new service.
+
+[ADR-0118](../adr/0118-co-workspace-librechat-native-agents.md) supersedes those three decisions for the new service only. Addendum 17 (attach mode) and Addendum 18 (variables and secrets) stay in force. ADR-0092 stays valid for the current service until stage 5, and is retired with it. At that point Addendum 18 moves to the new service's own ADR. Addendum 17 moves with it, or ends by its own adoption rule. The license policy change of decision O8 amends the [external dependency standard](2026-11-07-external-deps-standard-design.md) in stage 1, PR 4.
+
+## 17. References
+
+Repository:
+
+- [ADR-0092](../adr/0092-co-workspace-service.md), [ADR-0074](../adr/0074-universal-design-gate.md)
+- [Architecture and UI design](2026-12-19-co-workspace-architecture-and-ui-design.md)
+- [Environment variables design](2026-12-19-co-workspace-environment-variables-design.md)
+- [Attachments design](2026-12-20-co-workspace-attachments-design.md)
+- [Docker broker design](2026-09-30-coworkspace-docker-broker-raw-proxy-design.md)
+- [Attach mode design](2026-11-01-coworkspace-attach-mode-design.md)
+- [Shared teams design](2026-11-09-gw-shared-teams-design.md)
+- [Tenant loop design](2026-11-08-gw-tenant-loop-and-hardening-design.md)
+- [External dependency standard](2026-11-07-external-deps-standard-design.md) and [image type](2026-12-06-external-deps-image-type-design.md)
+
+Vendor documentation, read on 2026-12-24:
+
+- LibreChat: [upgrading notes](https://github.com/LibreChat-AI/LibreChat/blob/main/UPGRADING.md), [MCP Apps](https://github.com/LibreChat-AI/LibreChat/blob/main/docs/mcp-apps.md), [interface settings](https://www.librechat.ai/docs/configuration/librechat_yaml/object_structure/interface), [scheduled chats](https://www.librechat.ai/docs/features/scheduled_chats), [admin panel source](https://github.com/LibreChat-AI/admin-panel), [repository](https://github.com/LibreChat-AI/LibreChat), [agents](https://www.librechat.ai/docs/features/agents), [subagents](https://www.librechat.ai/docs/features/subagents), [skills](https://www.librechat.ai/docs/features/skills), [MCP servers](https://www.librechat.ai/docs/configuration/librechat_yaml/object_structure/mcp_servers), [agents configuration and tool approval](https://www.librechat.ai/docs/configuration/librechat_yaml/object_structure/agents), [resumable streams](https://www.librechat.ai/docs/features/resumable_streams), [admin panel](https://www.librechat.ai/docs/features/admin_panel), [balance](https://www.librechat.ai/docs/configuration/librechat_yaml/object_structure/balance), [Agents API](https://www.librechat.ai/docs/features/agents_api)
+- Hermes: [API server](https://hermes-agent.nousresearch.com/docs/user-guide/features/api-server)
+- Licenses: [Redis](https://github.com/redis/redis/blob/unstable/LICENSE.txt), [Meilisearch](https://github.com/meilisearch/meilisearch/blob/main/LICENSE)
+- OpenCode: [API](https://opencode.ai/docs/api/)

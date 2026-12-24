@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "variant": "co-newbiz",
-  "sourceCommit": "7e78a14c4b6cd5ac58442a2e76955e5ee4a68036",
+  "sourceCommit": "fa762e7b6d7d1254f15b8c7feb1fc0a44415fb62",
   "manifestHash": "d023cfeb3db1f2f514853fb916332819a2a217a49484f9f3f22a5499e696501b",
   "fileCount": 4128,
-  "byteCount": 88617389,
-  "treeHash": "2fc908aa2917c50e7eb4c38530e8ea861cc3d9e594731b8f9d92d0436069de66",
+  "byteCount": 88617262,
+  "treeHash": "ba290b373bae83a60a1c7f38bd65e514a4bb9c2deb13c8669dc3813bb9e48a68",
   "gates": {
     "EG1": "pass",
     "EG2": "pass",

@@ -11,13 +11,16 @@ description: >-
   Done when the common core is delivered once, each variant keeps only its
   extension, the hub_topology rows match the new layout, and the template
   validators pass.
-status: backlog
+status: waiting
 attempts: 0
 created_at: '2026-12-24T10:48:36.115+09:00'
 history:
   - at: '2026-12-24T10:48:36.115+09:00'
     from: null
     to: backlog
+  - at: '2026-12-25T03:05:28.543+09:00'
+    from: backlog
+    to: waiting
 result: null
 error: null
 fingerprint: sha256:c615e436b5afbf1158cefa7fa71825bc279e407d9925ae3841035fb81f7869ae

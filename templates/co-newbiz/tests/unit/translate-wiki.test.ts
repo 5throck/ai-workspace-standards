@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 // translate-wiki.ts — automatic translation of stale/missing wiki locale pages.
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
@@ -157,7 +157,7 @@ describe("translateWiki", () => {
           "translated_from_hash: deadbeef",
         ),
       );
-      writeFileSync(join(root, "ko", "Home.md"), masterHome().replace("이것은 설명입니다.", "이것은 설명입니다."));
+      writeFileSync(join(root, "ko", "Home.md"), masterHome());
       const result = await translateWiki({
         wikiRoot: root,
         masterLocale: "ko",

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * @version 1.6.0
+ * @version 1.6.1
  */
 // generate-pm-catalog.ts — 3 SSOT 조인(prompts.json × flow.spec.yaml × agents/*.md)을
 // 런타임 PM 활동 카탈로그(app/web-next/lib/pm-catalog.generated.ts)로 투영한다
@@ -443,7 +443,7 @@ export const CATALOG_SOURCES = ${JSON.stringify(
   },
   null,
   2,
-).replace(/"/g, '"')};
+)};
 
 export const PM_CATALOG: Record<PromptCatalogKey, PmCatalogEntry> = ${JSON.stringify(
   Object.fromEntries(entries.map((e) => [e.promptKey, e])),

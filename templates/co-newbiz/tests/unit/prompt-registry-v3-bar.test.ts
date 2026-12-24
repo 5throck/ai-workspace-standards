@@ -115,7 +115,7 @@ describe("prompt registry v3 machine bar", () => {
     expect(() =>
       validate([
         fixturePrompt({
-          system: systemWithLanguage().replace("Do the task.", "Do the task."),
+          system: systemWithLanguage(),
           params: [{ name: "unused", type: "string" }],
         }),
       ]),
