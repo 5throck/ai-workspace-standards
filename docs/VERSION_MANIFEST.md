@@ -231,7 +231,7 @@
 | test-variant-readiness.ts | 1.0.0 | scripts/test-variant-readiness.ts | child_process, fs, os, path |
 | ticket-reconcile-report.ts | 1.0.0 | scripts/ticket-reconcile-report.ts | child_process, fs, path |
 | ticket.ts | 1.33.0 | scripts/ticket.ts | child_process, fs, js-yaml, path |
-| toolchain-check.ts | 2.3.0 | scripts/toolchain-check.ts | fs, path |
+| toolchain-check.ts | 2.3.1 | scripts/toolchain-check.ts | fs, path |
 | trail-mcp-doctor.ts | 1.0.0 | scripts/trail-mcp-doctor.ts | child_process, fs, os, path, url |
 | translate-readme.ts | 1.0.0 | scripts/translate-readme.ts | bun, crypto, fs, path, url |
 | typecheck.ts | 1.2.0 | scripts/typecheck.ts | fs, path |

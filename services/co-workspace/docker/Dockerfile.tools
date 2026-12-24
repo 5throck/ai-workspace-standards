@@ -6,6 +6,7 @@ WORKDIR /opt/tools
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production --ignore-scripts --linker hoisted
 
+# toolchain-exempt: the workspace has no python pin; this image pins 3.13 by digest (revisit 2027-03-31)
 FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 # pandas for the data scripts; python-pptx and resvg_py (with their dependencies) for the
 # co-work deck scripts.

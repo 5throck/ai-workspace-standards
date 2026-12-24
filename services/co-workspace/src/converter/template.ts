@@ -67,7 +67,14 @@ export function stripGovernance(body: string): string {
   const out: string[] = [];
   let fenced = false;
   let skipping = false;
-  for (const line of body.replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+  // Repeat until stable: removing one comment can join the text around it into another.
+  let text = body;
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, "");
+  } while (text !== previous);
+  for (const line of text.split("\n")) {
     if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
     const heading = !fenced && line.match(/^(#{1,2})\s+(.*)$/);
     if (heading) {

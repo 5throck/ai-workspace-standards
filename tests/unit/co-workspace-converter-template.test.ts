@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { readTeam } from "../../services/co-workspace/src/converter/template";
+import { readTeam, stripGovernance } from "../../services/co-workspace/src/converter/template";
 
 const TEMPLATES = join(import.meta.dir, "../../templates");
 const team = await readTeam(TEMPLATES, "co-consult");
@@ -101,4 +101,8 @@ describe("fixtures", () => {
     const common = fixture({ ...agent("## Role\n\nx\n", "required_skills: [shared]\n"), "templates/common/skills/shared/SKILL.md": "---\nname: shared\ndescription: S.\n---\ny\n" });
     expect((await readTeam(common, "co-x")).skills.map((s) => s.name).sort()).toEqual(["draft", "shared"]);
   });
+});
+
+test("a comment that appears only after another is removed is removed too", () => {
+  expect(stripGovernance("keep\n<!<!-- a -->-- hidden -->\nend")).not.toContain("hidden");
 });

@@ -20,6 +20,11 @@ const CANDIDATES = [
 export const findBrowser = (env: Record<string, string | undefined> = process.env): string =>
   [env.CHROME_BIN ?? "", ...CANDIDATES].find((p) => p && existsSync(p)) ?? "";
 
+/** A string as a JavaScript literal that is safe to place inside generated page code. */
+function literal(value: string): string {
+  return JSON.stringify(value).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
 export class Page {
   constructor(private readonly browser: Browser, private readonly session: string) {}
 
@@ -56,8 +61,8 @@ export class Page {
 
   /** Focus the element and type into it as keyboard input. */
   async type(selector: string, text: string): Promise<void> {
-    await this.waitFor(`!!document.querySelector(${JSON.stringify(selector)})`);
-    await this.eval(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.focus(); e.select?.(); return true; })()`);
+    await this.waitFor(`!!document.querySelector(${literal(selector)})`);
+    await this.eval(`(() => { const e = document.querySelector(${literal(selector)}); e.focus(); e.select?.(); return true; })()`);
     await this.send("Input.insertText", { text });
   }
 
@@ -70,7 +75,7 @@ export class Page {
   /** The expression for the last visible, enabled control whose label or text matches. */
   private control(pattern: string): string {
     return `(() => {
-      const re = new RegExp(${JSON.stringify(pattern)}, "i");
+      const re = new RegExp(${literal(pattern)}, "i");
       const label = (e) => (e.getAttribute("aria-label") || e.innerText || "").trim();
       return [...document.querySelectorAll('button, [role="button"], [role="menuitem"], [role="option"], [role="radio"], [role="combobox"], a')]
         .filter((e) => e.offsetParent !== null && !e.disabled && re.test(label(e))).pop();
@@ -96,7 +101,7 @@ export class Page {
   }
 
   has(pattern: string): Promise<boolean> {
-    return this.eval(`new RegExp(${JSON.stringify(pattern)}, "i").test(document.body.innerText)`);
+    return this.eval(`new RegExp(${literal(pattern)}, "i").test(document.body.innerText)`);
   }
 
   text(): Promise<string> {

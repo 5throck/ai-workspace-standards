@@ -2,8 +2,10 @@
 /**
  * toolchain-check.ts — toolchain version SSOT guard (ADR-0109, design
  * docs/designs/2026-11-30-toolchain-version-ssot-design.md).
- * @version 2.3.0
+ * @version 2.3.1
  *
+ * v2.3.1 (2026-12-25): a `tag@sha256:<digest>` reference is checked by its tag instead of being
+ *          reported as not following the pin.
  * v2.3.0 (2026-12-03, ADR-0109 Amendment 1 rollout step B3): the `[surface:*]` checks ENFORCE by default —
  *          a floating Docker tag, a literal `python-version:`, a missing `python` key where python is used,
  *          or an `engines` range that excludes the pin now FAILS. `--warn-surfaces` restores the v2.2.x
@@ -165,7 +167,8 @@ function checkDockerSurface(tc: Toolchain, files: string[]): void {
         name === "oven/bun" ? "bun" : name === "node" ? "node" : name === "python" ? "python" : null;
       if (tool === null) return;
       const where = `${f}:${idx + 1}`;
-      const tag = rest.join(":");
+      // A digest suffix pins the content further; the tag before it must still follow the pin.
+      const tag = rest.join(":").replace(/@sha256:[0-9a-f]{64}$/, "");
       const EXEMPT = /#\s*toolchain-exempt:\s*(.+?)\s*\(revisit\s+(\d{4}-\d{2}-\d{2})\)/;
       const exempt = line.match(EXEMPT) ?? (idx > 0 ? lines[idx - 1]!.match(EXEMPT) : null);
       if (exempt) {

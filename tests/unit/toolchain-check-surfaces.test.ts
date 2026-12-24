@@ -84,6 +84,14 @@ describe('docker surface', () => {
     expect(run(expired).code).toBe(1);
   });
 
+  test('a digest suffix does not hide the tag: the tag still has to follow the pin', () => {
+    const digest = `@sha256:${'a'.repeat(64)}`;
+    const ok = repo({ Dockerfile: `FROM oven/bun:1.4.5${digest}\nFROM python:3.12-slim${digest}\n` });
+    expect(run(ok).out).not.toContain('[surface:docker]');
+    const stale = repo({ Dockerfile: `FROM oven/bun:1.4.4${digest}\n` });
+    expect(run(stale).code).toBe(1);
+  });
+
   test('python image without a python key says to add the key', () => {
     const dir = repo({ Dockerfile: 'FROM python:3.12-slim\n' }, '{\n  "bun": "1.4.5"\n}\n');
     writeFileSync(join(dir, '.tool-versions'), 'bun 1.4.5\n');
