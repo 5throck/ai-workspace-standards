@@ -9,7 +9,11 @@ import { createHandler, type ToolDef } from "../../services/co-workspace/src/wor
 // The server runs in a Linux container and refuses a data path with ':', so a Windows drive path.
 const posix = process.platform !== "win32";
 const dir = mkdtempSync(join(tmpdir(), "cows-mcp-"));
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+// Windows cannot delete an open database, so close it before the folder goes.
+afterAll(() => {
+  audit?.close();
+  rmSync(dir, { recursive: true, force: true });
+});
 const TOKEN = "t".repeat(32);
 const cfg = posix ? loadWorkspaceConfig({
   WORKSPACE_SERVICE_TOKEN: TOKEN, WORKSPACE_LINK_KEY: "k".repeat(32), WORKSPACE_DATA_DIR: dir, WORKSPACE_VARIANTS: "co-consult",
@@ -45,7 +49,7 @@ const tools: ToolDef[] = [
     },
   },
 ];
-const audit = openAudit(join(dir, "workspace-server.db"));
+const audit = posix ? openAudit(join(dir, "workspace-server.db")) : undefined!;
 const handle = posix ? createHandler(cfg, tools, audit) : undefined!;
 
 const post = (body: unknown, headers: Record<string, string> = {}, raw?: string) =>
