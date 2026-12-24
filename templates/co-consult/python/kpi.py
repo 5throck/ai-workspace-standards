@@ -158,8 +158,10 @@ def calc_growth(
     if len(years) >= 3 and idx >= 2:
         rev_start = _g(all_data[years[idx - 2]], "revenue")
         rev_end = _g(d, "revenue")
-        if rev_start is not None and rev_end is not None and rev_start > 0:
-            cagr = (rev_end / rev_start) ** (1 / 3) - 1
+        # Real span between the two years (two for consecutive years), as in driver_tree.py
+        span = int(year) - int(years[idx - 2])
+        if rev_start is not None and rev_end is not None and rev_start > 0 and span > 0:
+            cagr = (rev_end / rev_start) ** (1 / span) - 1
             cagr_entry = kpi_entry(cagr * 100, "%", round_pct=True)
         else:
             cagr_entry = kpi_entry(None, "%", note="insufficient revenue data for CAGR")
