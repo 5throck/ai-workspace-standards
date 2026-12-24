@@ -1,10 +1,11 @@
 /** List, read and write. Every operation runs in a tool container (spike S3 ruling), so the
  * server never opens a path that a script could have turned into a link. */
-import { lstatSync, readdirSync } from "node:fs";
+import { lstatSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isDeniedName } from "../tenant-files";
 import type { WorkspaceConfig } from "./config";
 import { parseToolPath, ToolError, type WorkspaceDirs } from "./paths";
+import { usedBytes } from "./quota";
 import { runTool, type RunRequest, type RunResult } from "./runner";
 
 export interface FileBackend {
@@ -18,21 +19,6 @@ const FS_TIMEOUT_MS = 30_000;
 const FS_OUTPUT_BYTES = 2 * 1024 * 1024;
 /** Same as the limit in docker/tools/cow-fs.ts. */
 export const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024;
-
-/** Bytes of all regular files below `dir`. Links are not followed. */
-function usedBytes(dir: string): number {
-  let total = 0;
-  for (const d of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, d.name);
-    try {
-      if (d.isDirectory()) total += usedBytes(p);
-      else if (d.isFile()) total += lstatSync(p).size;
-    } catch (e) {
-      if ((e as { code?: string }).code !== "ENOENT") throw e;
-    }
-  }
-  return total;
-}
 
 /** Size of the file that a write would replace; 0 when a component is a link or missing. */
 function replacedBytes(base: string, rel: string): number {
@@ -133,7 +119,7 @@ export class ContainerFileBackend implements FileBackend {
     const next = (this.queues.get(d.key) ?? Promise.resolve())
       .catch(() => {})
       .then(async () => {
-        const after = usedBytes(dirname(d.shared)) - replacedBytes(base, rel) + Buffer.byteLength(content);
+        const after = (await usedBytes(dirname(d.shared))) - replacedBytes(base, rel) + Buffer.byteLength(content);
         if (after > this.cfg.quotaBytes) throw new ToolError(`the workspace quota of ${this.cfg.quotaBytes} bytes would be exceeded`);
         const out = await this.fs(d, ["write", path], signal, content);
         return { bytes: out.bytes as number };

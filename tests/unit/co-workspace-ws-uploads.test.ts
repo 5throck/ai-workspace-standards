@@ -62,6 +62,8 @@ describe.skipIf(!posix)("uploads", () => {
     expect(page).toContain('enctype="multipart/form-data"');
     expect(page).toContain('<label for="files"');
     expect(page).toContain('name="viewport"');
+    // A long name without a space must wrap, or the page scrolls sideways at 375 px.
+    expect(page).toMatch(/main\{[^}]*overflow-wrap:anywhere/);
   });
 
   test("files land in inputs/ unchanged, without an execute bit, with Korean names", async () => {

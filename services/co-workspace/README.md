@@ -795,6 +795,7 @@ model then sends code to `run_code`, which always asks the user.
 | `WORKSPACE_PORT`, `WORKSPACE_HOST` | `9040`, `127.0.0.1` | MCP listener. Never publish it |
 | `WORKSPACE_LINK_PORT`, `WORKSPACE_LINK_HOST` | `9041`, `127.0.0.1` | Link listener |
 | `WORKSPACE_PUBLIC_URL` | `http://127.0.0.1:<link port>` | Base of the links as the browser sees it |
+| `WORKSPACE_QUOTA_BYTES` | `1073741824` | Storage of one person for one team, over all conversations and `shared/`. Uploads, `write_file`, scripts and code count. A running script or code that passes it is ended; a workspace that is over it can only delete |
 | `WORKSPACE_USER_CONTAINERS` | `4` | Tool containers that one user may run at once |
 | `WORKSPACE_JOB_TIMEOUT_MS` | `1800000` | Time limit of a background job |
 
@@ -833,9 +834,11 @@ export WORKSPACE_DATA_DIR=$HOME/.co-workspace-next/data
 
 ### Contract checks
 
-`bun services/co-workspace/scripts/contract-librechat.ts [--only <name>] [--image <ref>] [--keep]`
+`bun services/co-workspace/scripts/contract-librechat.ts [--only <name>] [--image <ref>] [--upgrade-from <ref>] [--keep]`
 starts its own throwaway project with a mock model, needs Docker and an installed Chrome, and takes
-about ten minutes. It is not part of `test:unit`.
+about ten minutes. It is not part of `test:unit`. `--upgrade-from` takes the image of the previous
+release and runs the list on data created by it. Only one contract run at a time: every run uses
+the same project name.
 
 ## Security model
 

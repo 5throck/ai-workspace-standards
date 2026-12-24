@@ -43,3 +43,6 @@ memory/**/*.md merge=union
 docs/VERSION_MANIFEST.md merge=union
 scripts/README.md merge=union
 templates/CHANGELOG.md merge=union
+
+# Extensionless scripts that run inside Linux containers
+services/co-workspace/docker/tools/cow-tool text eol=lf

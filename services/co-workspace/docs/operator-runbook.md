@@ -982,8 +982,9 @@ shares no network or volume with it. Use fictional or non-client data only.
    tenant and cannot be given the teams.
 3. Run the converter (README). Then share each team by hand with the steps that `--group` prints:
    skills at `/skills/<id>`, agents in the Agent Builder, the lead last.
-4. A group exists only if it comes from the identity provider or the admin panel, which this stack
-   does not include. Until then, share with each person.
+4. A group comes from the identity provider or is made through the administrator routes of the
+   server (`/api/admin/groups`); this stack includes no admin panel. The contract run checks
+   sharing with a group made that way.
 
 Steps 1 and 2 write to the database directly, which the integration boundary of the design
 otherwise forbids: the management API needs a tenant id on the service account and on each person,
@@ -1018,6 +1019,24 @@ the owner creates, and new accounts must receive the tenant id.
 
 - LibreChat v0.8.9 sends its model library's User-Agent to the model provider and ignores a
   configured one. The conversation id header does arrive.
-- Upgrade: change the pin in `external-deps.json`, then run
-  `bun scripts/contract-librechat.ts`. A start on data of the previous version and the rollback
-  result have not been tested yet.
+- LibreChat v0.8.9 can ignore the confirm button of an approval question without a message, on the
+  first turn of a new chat: its page still holds no saved conversation id, so no request is sent.
+  Reloading the page ends it. The contract run reports each time it had to do so.
+- The people picker of the share dialog can show "No results found" without having searched. Typing
+  one more character, or deleting and retyping the last one, starts the search.
+- A script or code run is checked against the workspace quota every 500 ms while it runs and once
+  when it ends, so a run can overshoot the quota by what it writes within one pause.
+
+### Upgrade and rollback
+
+1. Take a backup ([`backup-restore.md`](backup-restore.md) section 8.1).
+2. Change the `pin` and `digest` in `external-deps.json`, then run
+   `bun scripts/contract-librechat.ts --upgrade-from <image of the old pin>`. It creates accounts and
+   a conversation on the old release and runs the whole list on that data.
+3. `docker/librechat/up.sh`.
+4. The server log may suggest a data migration (`npm run migrate:...`). From v0.8.8 it suggests
+   `migrate:search-tokens`; people search works without it (it scans the accounts, tested
+   2026-12-25), so it is only worth running when there are many accounts.
+5. To go back, follow section 8.3 of `backup-restore.md`: restore the backup. Do not rely on starting
+   the old release on upgraded data. From v0.8.9 back to v0.8.8 it starts and shows old
+   conversations, but a new team chat got no answer (tested 2026-12-25).

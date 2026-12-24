@@ -58,7 +58,7 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0
 const COMMON_HEADERS = { "x-content-type-options": "nosniff", "cache-control": "private, no-store", "referrer-policy": "no-referrer" };
 const STYLE =
   "body{font:1rem/1.5 system-ui,sans-serif;margin:0;padding:1rem;color:#1a1a1a;background:#fff}" +
-  "main{max-width:36rem;margin:2rem auto}h1{font-size:1.5rem}li{overflow-wrap:anywhere}" +
+  "main{max-width:36rem;margin:2rem auto;overflow-wrap:anywhere}h1{font-size:1.5rem}" +
   "input,button{font:inherit;max-width:100%}label{display:block;font-weight:600;margin-bottom:.5rem}" +
   "button{margin-top:1rem;padding:.6rem 1.2rem;border:0;border-radius:.3rem;background:#0b57d0;color:#fff;cursor:pointer}" +
   ":focus-visible{outline:3px solid #0b57d0;outline-offset:2px}";
