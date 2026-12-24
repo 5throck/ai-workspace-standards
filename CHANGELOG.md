@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+- **[2026-12-24]**: fix(hooks): `gateguard-fact-force.ts` 1.3.5 prefilters the importer search on the literal module name. Matches are unchanged; the search no longer reaches its 3s limit (which silently passed the edit) on the larger tree.
 - **[2026-12-24]**: fix(tests): the l3-to-variant pipeline test no longer copies the `co-newbiz` application payload into its scratch workspace; setup exceeded its 600s limit on windows-latest. No assertion or time limit changed.
 - **[2026-12-24]**: fix(co-newbiz): **variant template checks** — `validate-variant-claims.ts` 1.10.0 accepts a human role registered in the template's `procedures/_human-roles.yaml` as a stage `owner_agent` (unregistered names still fail; test added). `.github/gitleaks-full.toml` (and its byte-identical template copy) gains path-and-value bound entries for reviewed co-newbiz identifier false positives. `templates/co-newbiz/docs/ai-governance/assessment.json` added as an unsigned draft with all rows `open` pending owner sign-off. README_es/README_ja list co-newbiz.
 - **[2026-12-24]**: chore(security): allowlist 10 prompt and message key names of `co-newbiz` that the secret scan flags as generic API keys, by exact value and exact path, in the root `.gitleaks.toml` and a variant copy for new projects.
