@@ -1,0 +1,38 @@
+# Python dependencies for python/*.py — the analysis-engine scripts
+# orchestrated from scripts/co-newbiz/*.ts (fin-analyze.ts, fin-pipeline.ts,
+# and the correlation/monte_carlo scripts). See design v1.0 section 4-8.
+#
+# Install with: bun run setup:python   (recommended — creates/updates the repo-root
+# .venv, installs this file, then auto-detects the accelerator and installs the
+# matching requirements-gpu-<cuda|mps|rocm|xpu>.txt; see
+# scripts/co-newbiz/setup-python-env.ts and the operations manual §3.3).
+# Manual, CPU-only equivalent: pip install -r python/requirements.txt
+# The app's `bun run dev` runs the same step automatically (predev, soft mode).
+
+# validate.py, normalize.py — DART financial-statement processing, reused
+# from Projects/co-consult/python/{validate,normalize}.py per design §4-4.
+pandas>=3.1,<4.0
+
+# correlation.py (proxy-chain calibration), monte_carlo.py (contingent-
+# liability Monte Carlo simulation), sim_engine/ (standalone simulation
+# engine, spec 2026-09-18-s8-business-case-evaluation) — design §4-5, §4-6,
+# ADR-0026. numpy alone runs the engine's CPU path; GPU accelerators are
+# OPTIONAL extras — see requirements-gpu-{cuda,rocm,mps,xpu}.txt (REQ-W7-3).
+numpy>=1.26,<3.0
+
+# kpi.py, driver_tree.py — stdlib only (driver_tree.py ported from
+# co-consult with unused math/pandas imports dropped).
+
+# Document renderer python/report/ (render_docx.py, render_pdf.py,
+# render_hwpx.py, glossary_appendix.py) — design §4-8. Pin convention
+# matches Projects/co-consult/python/requirements.txt (python-hwpx).
+python-docx>=1.1,<2.0
+reportlab>=5.2,<6.0
+python-hwpx>=7.4,<8
+
+# extract_hwp.py — legacy HWP 5.0 OLE compound-file parser (Wave C2).
+olefile>=0.47,<1.0
+
+# glossary_appendix.py — parses glossary/*.yaml for the report appendix
+# (design §3-3 tooling integration).
+PyYAML>=6.0,<7.0

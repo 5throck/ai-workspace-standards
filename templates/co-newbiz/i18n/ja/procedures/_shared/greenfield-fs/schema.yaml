@@ -1,0 +1,122 @@
+# counterpart: ../../../../../procedures/_shared/greenfield-fs/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-greenfield-fs
+title: Green Field 完全フィージビリティスタディ
+scope: shared
+level: entity
+version: 1.2.0
+effective_from: 2026-08-20
+status: active
+applicability: mandatory
+workflow_type: core
+gate: FS
+steps:
+  - id: 1
+    gate: FS
+    agent_key: financial-analyst
+    skill_key: growth-projection-modeling
+    output_type: growth_projection
+    description: |
+      アンカー付き成長予測(design §4-4)— 派生するすべての数値にanchor_refを付与する。ベースレートの確認:過去または同業他社の分布の上位十分位から外れる場合は、黙って承認せず、リスク担当者の承認を必要とする。
+  - id: 2
+    gate: FS
+    agent_key: greenfield-agent
+    skill_key: site-infrastructure-assessment
+    output_type: capex_schedule_with_permit_critical_path
+    description: |
+      許認可DAGのクリティカルパスに沿って順序付けた完全な設備投資スケジュール(permit-pathway-mapping)— 許認可のリードタイムは独立した脚注ではなく、IRRへの直接入力である。
+  - id: 3
+    gate: FS
+    agent_key: valuation-agent
+    skill_key: investment-feasibility-modeling
+    output_type: valuation_model
+    description: 確定済みのWACC/ハードルレート(Pre-FSの出力)とアンカー付き成長予測から構築したNPV/IRR/Payback/DSCRモデル。
+  - id: 4
+    gate: FS
+    agent_key: quant-methodologist
+    skill_key: monte-carlo-simulation
+    output_type: distributional_valuation
+    description: |
+      ステップ3のモデルに基づく分布評価(ADR-0052 §D.4):価値ドライバーに対するシード固定のMonte Carlo法により、P50/P95 NPVとバリュー・アット・リスクを算出する。点推定に説明的な脚注を添えることはしない。プロキシチェーンの信頼度の問題(二段階のプロキシ推定はGreenに到達できない、boundary #4)こそ、分布評価が有用となる局面である。チェーンの信頼性は需要ドライバーのばらつきとして反映され、ステップ1のアンカー付き成長予測が入力契約となる。
+  - id: 5
+    gate: FS
+    agent_key: quant-methodologist
+    skill_key: scenario-planning
+    output_type: scenario_risk_assessment
+    description: |
+      個別の下振れ・ベース・上振れシナリオによるFSリスク評価(ADR-0052 §D.4)— プロジェクトファイナンスの財務制限条項が制約となる場合の金利ショックに対する条項テストを含む。条項違反による中止基準とDDのリスク作業に反映する。
+  - id: 6
+    gate: FS
+    agent_key: market-intelligence-agent
+    skill_key: scenario-planning
+    output_type: industry_structure_simulation
+    description: |
+      業界構造シナリオシミュレーション(ADR-0066 Phase C)— ドライバーの変動(実行時のdrv.* assumptionsに基づく金利/為替/商品/規制)をバリューチェーンの弾力性係数と価格転嫁係数を通じて波及させ、ノードごとにP05/P50/P95の需要/利益率の変動を保存する。market-intelligence-agentがその六軸の任務に従って担当し、係数のないリンクは影響ゼロではなくUNASSESSEDノードとして表示する。
+  - id: 6.5
+    gate: FS
+    agent_key: financial-analyst
+    skill_key: historical-financial-analysis
+    output_type: historical_financial_base_rate
+    description: |
+      growth-projection-modelingがアンカーとする複数年のトレンド/ボラティリティ/循環性のベースレート分布(graph-pilot wiring、backfill-report §4.1)。
+  - id: 6.6
+    gate: FS
+    agent_key: financial-analyst
+    skill_key: peer-benchmarking
+    output_type: peer_benchmark_set
+    description: |
+      類似企業のKPIベンチマーク — 過去のベースレートに対応する横断的な比較指標(graph-pilot wiring)。
+  - id: 6.7
+    gate: FS
+    agent_key: quant-methodologist
+    skill_key: proxy-industry-chain
+    output_type: proxy_demand_chain
+    description: |
+      直接的な市場データが存在しない場合のプロキシチェーンによる需要推定(graph-pilot wiring)。
+  - id: 6.8
+    gate: FS
+    agent_key: quant-methodologist
+    skill_key: unit-conversion-calibration
+    output_type: unit_conversion_calibration
+    description: |
+      プロキシチェーンの各段階における統計的キャリブレーション(graph-pilot wiring)。
+  - id: 6.9
+    gate: FS
+    agent_key: financial-analyst
+    skill_key: value-chain-stage-financials
+    output_type: chain_stage_financial_rollup
+    description: |
+      バリューチェーンのノードごとの5年間のKPI集計(ADR-0066)— DARTの企業データからチェーンの各段階の売上成長率、利益率、ROICを集計し、対象企業一覧と集計方法とともに`fact_industry`にまとめる。ステップ6の構造シミュレーションの妥当性確認に用いる過去のベースライン。
+  - id: 6.95
+    gate: FS
+    agent_key: quant-methodologist
+    skill_key: value-chain-driver-identification
+    output_type: chain_node_sensitivity_set
+    description: |
+      各ノードの財務時系列と登録済みドライバー時系列との相関/リード・ラグ推定から導出した段階ごとのドライバー感応度を、適合度と信頼度グレードとともに`chain_node_sensitivity`に記録する。ステップ6のシミュレーションの感応度入力として、検証されていない手入力値に代わるもの。
+  - id: 6.96
+    gate: FS
+    agent_key: financial-analyst
+    skill_key: target-costing-analysis
+    output_type: target_cost_gap
+    description: |
+      目標原価計算(design 2026-09-18-s8-business-case-evaluation REQ-W2-1):同業他社ベンチマークまたはプロキシ需要チェーンに基づく市場価格から、目標利益率における許容原価を逆算し、原価構造から得た推定単位原価と比較する。出力にはmarket_price、target_margin、allowable_cost、estimated_unit_cost、および差額と削減策を記録する。+10%の閾値を超える差額は、下振れシナリオのopexドライバーとビジネスケースのスナップショットの警告に反映する。
+  - id: 7
+    gate: FS
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: FS成果物が完了していることを確認し、DDを開始する。
+kill_criteria:
+  - condition: growth_projection_outside_top_decile_without_risk_officer_signoff
+    action: halt
+  - condition: permit_critical_path_exceeds_incentive_deadline
+    action: escalate_to_risk_officer
+legal_basis:
+  - Group New Business Review Policy §2.3
+  - Design v1.0 §4-4
+  - docs/governance/process-map.md — FS row
+  - docs/governance/rag-framework.md §6 (base-rate calibration)
+  - ADR-0052 §D.4 (quant-methodologist FS dispatches — steps 4-5)
+owner_agent: process-governance-manager
+last_reviewed: 2026-08-23

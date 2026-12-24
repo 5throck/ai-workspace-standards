@@ -1,0 +1,108 @@
+# counterpart: ../../../../../procedures/_shared/greenfield-screening/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-greenfield-screening
+title: グリーンフィールド・スクリーニング
+scope: shared
+level: entity
+version: 1.6.0
+effective_from: 2026-08-20
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Screening
+steps:
+  - id: 1
+    gate: Screening
+    agent_key: process-governance-manager
+    skill_key: strategic-fit-screening
+    output_type: strategic_fit_screening_result
+    description: |
+      市場規模算定の前に戦略的適合性を審査する。戦略フィルターは魅力度評価に先行する(Cooper Gate 1、Green Book SOC)。`checklists/strategic-fit-screening-checklist.yaml`に従い、机上調査とスポンサーの知識のみを用いて、排除基準(sf-01..sf-05)と評点付きスコアカード(sf-06..sf-12)を適用する。判断区分はGo/Kill/Hold/Recycleとし、却下するたびに書面によるフィードバックを記録する。スコアカードの重みと次段階への移行閾値はDEC-20260909-03に基づく採用済み方針である(ADR-0051 (b)は2026-09-09に解決済み)。結果が確認されたスコアカード適用案件の最初の5件の後に、再調整のレビューを行う。
+  - id: 1.5
+    gate: Screening
+    agent_key: market-intelligence-agent
+    skill_key: value-chain-linkage-analysis
+    output_type: synergy_identification
+    description: |
+      S3シナジー特定(flow.specアクティビティ`synergy-analysis`、主担当。オーナー判断D6' 2026-10-28、ADR-0187 D6を改定):六軸のバリューチェーン連関分析を用い、選定された機会のシナジーがグループ・関連会社の登録簿上のどこに存在するか、すなわちどの関連会社に、バリューチェーンのどこ(前方・後方の顧客、サプライチェーン、チャネル、技術)に存在するかを特定する。各シナジー項目に関連会社、連関軸、根拠を明記し、金額はステップ1.55に委ねる。
+  - id: 1.55
+    gate: Screening
+    agent_key: financial-analyst
+    skill_key: investment-feasibility-modeling
+    output_type: synergy_score_recommendation
+    description: |
+      S3シナジー定量化(flow.specアクティビティ`synergy-analysis`、支援。D6'):ステップ1.5で特定された各シナジー項目を定量化し(収益額と費用額)、すべての金額を前提条件登録簿の項目に紐づける。opportunity.synergy_scoreの推奨値とその根拠を記録する(ADR-0090)。スコアはScreeningゲートへの提案であり、決定ではない。
+  - id: 1.6
+    gate: Screening
+    agent_key: risk-officer
+    skill_key: assumption-audit
+    output_type: synergy_assumption_audit
+    description: |
+      S3シナジー・レッドチーム(flow.specアクティビティ`synergy-red-team`、ADR-0187 D6):ステップ1.5/1.55の前提条件登録簿を、楽観バイアスと参照クラス(基準率)からの乖離について独立監査する。前提条件の起草もスコアの設定も行わず、所見を作成者に返し、ゲートへの提案に添付する。
+  - id: 2
+    gate: Screening
+    agent_key: market-intelligence-agent
+    skill_key: value-chain-linkage-analysis
+    output_type: market_sizing
+    description: 対象業界のTAM/SAM/SOM規模算定と、バリューチェーン連関の初期把握。
+  - id: 2.5
+    gate: Screening
+    agent_key: market-intelligence-agent
+    skill_key: forward-industry-research
+    output_type: forward_industry_research
+    description: |
+      前方・上流業界の調査記述(ADR-0066):どの上流・前方業界が対象に実質的な影響を与えるか、その構造、主要プレーヤー、技術・規制動向、および外部環境シナリオの定義とともに`industry_driver`に登録された主要ドライバー候補。六軸の係数推定とFS業界構造シミュレーションの前提条件。
+  - id: 3
+    gate: Screening
+    agent_key: site-facility-agent
+    skill_key: site-infrastructure-assessment
+    output_type: site_shortlist_prefiltered
+    description: |
+      会議M6 D-M6-1に従い、必須の事前フィルター(インフラの最低要件、パートナー依存関係の確認)を適用した後に候補地のショートリストを作成する。事前フィルターを通過しない地点はここで除外し、ステップ4で低く採点するのではない。地域住民への協議・通知の範囲は、法的に適用される影響範囲の半径(発電施設における海岸からの距離など)から必ず算定し、候補地自体の行政管轄区域と同じだと決めつけてはならない。実際のプロジェクト(pilot 007)では、自らの州の自治体にのみ通知し、法的に影響半径内にあった隣接州の島々を除外したため、公の紛争と再通知のリスクを招いた。`checklists/greenfield-feasibility-checklist.yaml`の項目gf-01、gf-02、gf-05を作成する。
+  - id: 4
+    gate: Screening
+    agent_key: greenfield-agent
+    skill_key: regional-incentive-sourcing
+    output_type: site_candidate_scored
+    description: |
+      事前フィルターを通過した候補間の加重スコア:インフラの準備状況30%、インセンティブNPV 25%、物流コスト15%、労働力の確保可能性15%、許認可のクリティカルパス(逆転評価)15%(会議M6 D-M6-1/D-M6-3)。`checklists/greenfield-feasibility-checklist.yaml`の項目gf-03、gf-04、gf-06、gf-07を作成する。
+  - id: 4.5
+    gate: Screening
+    agent_key: legal-counsel
+    skill_key: regulatory-screening
+    output_type: legal_regulatory_screen
+    description: |
+      S4法務・規制審査(flow.specアクティビティ`regulatory-screening`、ADR-0187所見H9):`checklists/legal-regulatory-checklist.yaml`のすべての必須項目(lr-01..lr-07)を根拠に基づいて判断する。内容は許認可の取得経路、許認可とは区別した認証要件(境界#5)、地域プロファイルの網羅性、外国投資審査、すべての取引先に対する制裁・腐敗防止の確認を含む。法令と条文の確認は必ず原文(k-law)に照らして行い、記憶には頼らない。Screeningゲートは結果を明示された必須成果物として参照する(flow.spec S4)。未充足の必須項目は、有効な適用免除がない限り進行を阻止する(ADR-0037)。
+  - id: 5
+    gate: Screening
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: Screeningの成果物が完了していることを確認し、Pre-FSを開始する。
+kill_criteria:
+  - condition: zero_site_clears_infrastructure_minimums
+    action: halt
+  - condition: partner_dependency_unconfirmed_and_no_alternative
+    action: mark_conditional
+  - condition: infrastructure_plan_not_finalized_at_site_announcement
+    action: escalate_to_risk_officer
+  - condition: market_structurally_unattractive
+    action: halt
+  - condition: data_confidence_not_judgeable
+    action: halt
+  - condition: strategic_fit_knock_out_failed
+    action: halt
+legal_basis:
+  - Group New Business Review Policy §4.1
+  - Design v1.0 §8.7/§8.8
+  - Meeting M1, M6 (process-2026-08-20-m1-process-skeleton.md, m6-site-selection-criteria.md)
+  - pilot 005 finding F-1
+  - pilot 007 finding F-1
+  - checklists/strategic-fit-screening-checklist.yaml (chk-strategic-fit)
+  - checklists/legal-regulatory-checklist.yaml (chk-legal-regulatory), checklists/greenfield-feasibility-checklist.yaml (chk-greenfield-feasibility)
+  - Owner decision D6' (2026-10-28, amends ADR-0187 D6; DEC-20261028-03) — synergy identification (market-intelligence-agent) split from quantification (financial-analyst)
+  - ADR-0187 (process SSOT and decision evidence) phase P2 — synergy author/red-team steps (D6), legal-regulatory producer step (H9), screening kill-criteria declarations (M4)
+  - ADR-0051 (workflow gap closure — strategic fit at first screen)
+  - Cooper Stage-Gate Gate 1 / HM Treasury Green Book Strategic Outline Case — strategic filter precedes attractiveness rating (docs/research/venture-governance-best-practice.md Area A)
+owner_agent: process-governance-manager
+last_reviewed: 2026-10-28

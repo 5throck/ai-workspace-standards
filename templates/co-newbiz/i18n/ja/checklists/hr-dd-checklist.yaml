@@ -1,0 +1,60 @@
+# counterpart: ../../../checklists/hr-dd-checklist.yaml
+governance_doc_id: chk-hr-dd
+layer: checklist
+title: 人事デューデリジェンス・チェックリスト(Brown Field DD)
+scope: shared
+enforceability: mixed
+owner_agent: hr-integration-agent
+version: 1.2.0
+effective_from: 2026-08-22
+gate: DD
+items:
+  - id: hdd-01
+    text: キーパーソンのマッピング — 離脱した場合に運営・統合に打撃を与えるすべての人員・職務を特定し、それぞれに指定された維持(retention)措置を紐付ける
+    mandatory: true
+    waiver_eligible: true
+  - id: hdd-02
+    text: 取引完了後の期間における重要人材を対象とした残留・維持ボーナス(stay/retention bonus)の予算(ベンチマーク例:12~24か月 — 冒頭の注記を参照)
+    mandatory: true
+    waiver_eligible: true
+  - id: hdd-03
+    text: Day-1の人材維持計画を準備 — キーパーソン向けに事前作成した維持提案、残留ボーナス、コミュニケーションスクリプト
+    mandatory: true
+    waiver_eligible: true
+  - id: hdd-04
+    text: 組織の文書化 — 組織図、経営構造、部門別人員数、職務記述書
+    mandatory: true
+    waiver_eligible: true
+  - id: hdd-05
+    text: 経営陣の後継者層(leadership bench)を評価 — 最初の100日間に必要な人員と退任する人員を区別
+    mandatory: true
+    waiver_eligible: true
+  - id: hdd-06
+    text: 労働協約(CBA)がある場合:承継条項、未解決の苦情処理案件、取引スケジュールに照らした労働協約の満了時期を検討(労働協約がない場合は根拠とともに該当なしと表示)
+    mandatory: true
+    waiver_eligible: true
+  - id: hdd-07
+    text: 年金・福利厚生債務を定量化 — 積立不足の状態、複数事業主年金からの脱退債務(multiemployer withdrawal liability)、該当する場合は退職者の医療費
+    mandatory: true
+    waiver_eligible: true
+  - id: hdd-08
+    text: EUの対象企業の従業員代表委員会(works council、韓国の労使協議会とは異なる制度)への情報提供・協議計画を準備 — 取引の時期と構造を左右する可能性がある
+    mandatory: false
+    waiver_eligible: true
+  - id: hdd-09
+    text: 検討中の取引構造について管轄区域ごとの雇用承継制度を判断(TUPE / EU ARD類似制度 / 韓国の営業譲渡法理)— chk-entity-formation ef-08と相互参照;買収経路に関する制度の判断はこの項目で行う
+    mandatory: true
+    waiver_eligible: true
+  - id: hdd-10
+    text: 標準化されたツール(例:OCAI、Denisonモデル)で文化の違いを評価 — 意思決定の速度、リスク選好、経営スタイルを含め、統合設計に反映
+    mandatory: true
+    waiver_eligible: true
+  - id: hdd-11
+    text: Day-1および最初の100日間の人事計画の草案を作成 — 給与・福利厚生の継続性、人事方針の整合、全従業員を対象とした経営陣からのコミュニケーション、人事システムの統合
+    mandatory: true
+    waiver_eligible: true
+legal_basis:
+  - ADR-0051 (workflow gap closure — HR DD step added at brownfield-dd step 13; chain step 14 management linkage)
+  - procedures/_shared/brownfield-dd/schema.yaml step 13 (hr-integration-agent / org-readiness-assessment)
+  - Soteria HR, MergerIntegration.com, MA Science (key person/retention); Acas TUPE guidance; Denison & Ko cultural due diligence
+  - checklists/ma-special-topics-checklist.yaml ma-04..06, ma-09 (compensation topics — not duplicated here)

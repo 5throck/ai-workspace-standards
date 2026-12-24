@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "locale": "en",
+  "home": "Home",
+  "navTokens": {
+    "prev": "Previous",
+    "next": "Next",
+    "first": "First"
+  },
+  "laneGroupTitles": [
+    "Greenfield journey",
+    "Brownfield journey"
+  ],
+  "forbidProseEmDashes": false,
+  "forbidCalendarDatesInBody": false,
+  "dateExemptPrefixes": [
+    "82-"
+  ],
+  "pageTypes": {
+    "how-to": {
+      "required": [
+        "Why this stage",
+        "Steps",
+        "Check the result",
+        "Common mistakes",
+        "Check yourself",
+        "Key takeaways"
+      ],
+      "slotted": "Known discrepancies",
+      "slotBetween": [
+        "Common mistakes",
+        "Check yourself"
+      ]
+    },
+    "narrative": {
+      "required": [
+        "Key takeaways"
+      ]
+    },
+    "practice": {
+      "required": [
+        "Wrap-up"
+      ]
+    },
+    "reference": {
+      "required": []
+    }
+  }
+}

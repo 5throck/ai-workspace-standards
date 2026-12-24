@@ -1,0 +1,19 @@
+{
+  "procedure": "greenfield-screening",
+  "criterion_id": "zero_site_clears_infrastructure_minimums",
+  "title": "Zero candidate sites clear the infrastructure minimums",
+  "action": "halt",
+  "predicate": {
+    "op": "count",
+    "var": "infra.sites_clearing_minimums",
+    "cmp": "lt",
+    "value": 1
+  },
+  "enabled": true,
+  "policy_id": "gd-0024-class-c-decisions",
+  "thresholds_source": "docs/decisions/2026-08-24-evidence-source-backlog-disposition.md (round 5) + ADR-0060 row wording; surfaces via migration 0032 — threshold by criterion wording (ADR-0060)",
+  "notes": "declared in YAML, not yet executable — predicate null by design until thresholds are set (design Decision 8). Classification (ADR-0060): class (iii) — no snapshot var; proposed: screening.sites_clearing_minimums (count) — the infrastructure minimums themselves are also pending. ADR-0068 arms this: infra.sites_clearing_minimums counts sites clearing all four infrastructure minimums; missing until at least one site carries a complete four-flag assessment — a partially assessed portfolio cannot manufacture clearance.",
+  "evaluable_from": "S5",
+  "reevaluate_at": "fs",
+  "evaluable_from_evidence": "infra.sites_clearing_minimums <- site_candidate (project scope); S5 greenfield site work; project-scoped source; re-evaluated at fs, the first project gate (ADR-0193 §14.1)"
+}

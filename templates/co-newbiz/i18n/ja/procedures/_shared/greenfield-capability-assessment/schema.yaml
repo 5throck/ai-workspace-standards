@@ -1,0 +1,43 @@
+# counterpart: ../../../../../procedures/_shared/greenfield-capability-assessment/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-greenfield-capability-assessment
+title: グリーンフィールドの能力評価と参入戦略
+scope: shared
+level: entity
+version: 1.0.0
+effective_from: 2026-09-01
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Pre-FS
+steps:
+  - id: 1
+    gate: Pre-FS
+    agent_key: greenfield-agent
+    skill_key: greenfield-feasibility
+    output_type: capability_gap_assessment
+    description: |
+      必要な能力(産業市場分析 S1・適合性評価 S3から導出)と保有する能力のギャップを能力ごとに評価する — required_level/current_level/gapと解消策(Build/Partner/Hire/Investの候補)を記録する。
+  - id: 2
+    gate: Pre-FS
+    agent_key: greenfield-agent
+    skill_key: scenario-planning
+    output_type: entry_strategy
+    description: |
+      能力ギャップの解消方法をBuild/Partner/Hire/Investから決定し、検討した代替案と根拠を記録する。参入戦略(Build/Partner/Hire/Invest)がS5の成果物。
+  - id: 3
+    gate: Pre-FS
+    agent_key: financial-analyst
+    skill_key: investment-feasibility-modeling
+    output_type: business_case_lines
+    description: |
+      参入戦略の実行に必要な費用・収益項目(ビジネスケース項目)を整理する — S8事業性分析(greenfield-fs)への入力。
+completion_criteria:
+  - 필요 역량 대비 보유 역량 격차와 해소 방안이 기록되었다
+  - 진출전략(Build/Partner/Hire/Invest)이 결정되고 검토한 대안이 기록되었다
+  - Business Case 라인(비용·수익 구조)이 정리되었다
+legal_basis:
+  - flow.spec.yaml v2.0.0 S5 (역량 평가·진출전략, greenfield 전용)
+  - ADR-0080 Phase 2 (S5 전용 절차 분리 — B-7)
+owner_agent: greenfield-agent
+last_reviewed: 2026-09-01

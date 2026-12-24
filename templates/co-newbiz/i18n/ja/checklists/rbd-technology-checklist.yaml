@@ -1,0 +1,79 @@
+# counterpart: ../../../checklists/rbd-technology-checklist.yaml
+governance_doc_id: chk-rbd-technology
+layer: checklist
+title: R&BD(Research & Business Development)技術チェックリスト
+scope: shared
+enforceability: mixed
+owner_agent: brownfield-agent
+version: 1.5.0
+effective_from: 2026-08-23
+gate: DD
+items:
+  - id: rbd-01
+    text: '中核IP・技術そのものの技術成熟度評価(TRL, Technology Readiness Level)— 生産工程のTRL(technical-dd-checklist tdd-03)とは区別。R&BD対象の中核的なリスクは、生産準備度以前に基盤技術が実際に機能するかどうかである。技術導入(license-in)取引(rbd_source: external_technology_acquisition)では、公開資料の照合よりも技術提供者(licensor)の直接の技術文書を優先的に入手する — ライセンス発表には、分社化(spin-off)発表と異なり、実績の根拠がほとんど含まれない(pilot 013 finding F-1)'
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-02
+    text: 国家研究開発事業の政府出資金・企業負担金の条件を確認(該当する場合):技術料の返還義務、IPの放棄・所有条件、出資に付随する雇用・現地化条件 — 支配権変更(change of control)後も維持される可能性があり、一般的なデューデリジェンスでは見落としやすい。まず、政府出資研究機関との関係を、正式な国家研究開発事業の課題(政府出資金・企業負担金の構造、拘束条件が適用)と非公式・現物による共同研究(条件が適用されない可能性あり)に区別すること — 両者のデューデリジェンス上の意味合いは大きく異なる(pilot 014 finding F-1)
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-03
+    text: 自由実施(FTO, Freedom-to-Operate)分析・IP所有権のデューデリジェンスを完了 — IPの実際の所有者(対象法人、親会社・分社元、共同開発パートナー、政府出資研究機関)と、検討中の取引構造においてライセンス条件が完全に移転されるかを確認。既存IPの移転が完了した場合ではなく、共同研究・共同開発が進行中の関係であれば、研究パートナーとの共同IP所有条件を明示的にデューデリジェンスすること — 単純な技術導入経路とは本質的に異なる問題である(pilot 014 finding F-2)
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-04
+    text: 事業化経路の決定と根拠の文書化:社内部門として育成、技術移転(license-out)、独立法人として分社化、少数持分投資 — 経路ごとに価値評価・支配力・リスク構造が大きく異なるため、明示的な比較なしに単一の経路をデフォルトに設定しない。この項目は対象の設立経緯(rbd_sourceに別途記録)ではなく、検討主体が技術にアクセスする経路に関するものである — どこからの分社でもない、大学・政府の研究に基づく独立した創業企業であっても、検討主体側でこの決定が必要である(pilot 014 finding F-3)
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-05
+    text: '技術源との継続的な関係を完全に独立したものと見なさず、取引構造の一部として文書化 — 分社化(rbd_source: internal_only / accelerator_partnered)の場合は残存持分、顧客・供給関係、ブランドのつながり、競業禁止の範囲(pilot 011参照);研究機関などの外部源からの技術導入(rbd_source: external_technology_acquisition)の場合は、持分・ブランドではなく、継続的なロイヤルティ義務と技術提供者の後続共同出資事業への参加資格(pilot 013 finding F-2)'
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-06
+    text: 実績の証拠(内部適用履歴、試験結果、公開性能指標)を原資料と照合して検証 — 対象会社の自社宣伝資料を照合なしに受け入れない
+    mandatory: false
+    waiver_eligible: true
+  - id: rbd-07
+    text: 技術の陳腐化・代替リスクを投資の想定保有期間と同じ期間を基準に評価 — 今日の最先端技術が3~5年後もそうである保証はない
+    mandatory: false
+    waiver_eligible: true
+  - id: rbd-08
+    text: TRL/MRL証拠マトリクス — スクリーニング(SCREENING)段階(ADR-0052 §D.1;基準値はdocs/decisions/2026-08-24-class-c-decisions.md (a)で承認):科学的根拠、ロードマップ需要、先行技術・FTOの予備検討;最低成熟度TRL 1-2。代表的な中止理由:原理から応用までの妥当な経路がない、ロードマップの不在
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-09
+    text: TRL/MRL証拠マトリクス — 事前実現可能性(PRE-FS)段階:コンセプトメモ、中核機能一覧、概念実証(POC)実験計画書;最低成熟度TRL 2。代表的な中止理由:最新技術水準に照らしたコンセプトの信頼性不足
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-10
+    text: TRL/MRL証拠マトリクス — 実現可能性調査着手(FS-ENTRY)段階:中核機能を実証する再現可能なPOC結果;最低成熟度TRL 3。代表的な中止理由:技術的実現可能性の壁
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-11
+    text: TRL/MRL証拠マトリクス — 実現可能性調査・デューデリジェンス(FS/DD)段階:統合試験データ、実使用環境での検証計画、FTO意見書、特許戦略、更新された原価モデル;最低成熟度TRL 4-5 / MRL 4-5。代表的な中止理由:FTOの失敗(第3者のIPとの抵触)、単位原価が価値の上限を超過
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-12
+    text: TRL/MRL証拠マトリクス — 法人投資審議(ENTITY-IC、事業計画ゲート)段階:完成した事業計画(business case);自社開発・買収・提携(make/buy/partner)の決定(取引形態チェーンに接続、ADR-0052 §A);リアルオプション価値評価;次段階に限定した段階的な資金要請;最低成熟度TRL 5-6 / MRL 5-6。代表的な中止理由:実現可能な事業モデルがない、オプション価値が段階プレミアムに満たない
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-13
+    text: TRL/MRL証拠マトリクス — 投資審議後の実行(POST-IC EXECUTION)段階:運用環境での実証、試験生産ラインの能力、許認可取得経路;最低成熟度TRL 7-8 / MRL 7-8。代表的な中止理由:量産性の失敗、許認可の拒否
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-14
+    text: 証拠品質規則(GAO TRA Guide, GAO-20-48G — ADR-0052 §D.2):すべてのTRL/MRLの主張は、単なる主張ではなく、名称が明記された試験・試験環境・データ成果物によって裏付ける;成熟度評価はプロジェクト責任者(champion)に報告しない検討者がレビューする;評価には主張された水準だけでなく、成熟度をどのように実証したかを記録する;成熟度尺度の既知の限界をゲート記録に残す
+    mandatory: true
+    waiver_eligible: true
+  - id: rbd-15
+    text: リアルオプションとしての段階的な資金執行(ADR-0052 §D.3):各段階の承認は逐次オプションの行使である — 段階予算はプレミアム、次のゲートは行使の決定;資金要請は次段階に限定し、オプション価値と段階プレミアムの比較を記録する。静的NPVが負であるという事実だけで初期技術投資を中止しない(段階オプションが正の価値を持つ場合)。ただし、有利なシナリオでもオプション価値が次のプレミアムに満たない場合は、中止の原則を維持する
+    mandatory: true
+    waiver_eligible: true
+legal_basis:
+  - 'design v1.0 §10 user decision (2026-08-20): R&BD treated as a Brown Field sub-type'
+  - ADR-0052 §D.1-D.3 (TRL/MRL evidence matrix, GAO evidence-quality rules, staged funding as real options — items rbd-08..rbd-15)
+  - pilot 006 findings F-1/F-2 (certification and QoE steps don't fit R&D-stage/asset-tied-regulatory-pathway targets — the same gap class R&BD targets exercise)
+  - pilot 011
+  - pilot 012
+  - pilot 013
+  - pilot 014

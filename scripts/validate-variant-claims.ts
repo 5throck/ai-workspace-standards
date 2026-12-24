@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.8.0
+// @version 1.9.0
+// v1.9.0 (2026-12-24, co-newbiz template): check a also accepts the manifest agent count plus
+//         teams[].inherited_members that exist in templates/common/agents.
 // v1.8.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): context-doc Agent tables may list common platform agents — add templates/common/agents/*.md names to the roster set used by check n phantom-row detection.
 // v1.7.1 (2026-12-05, CodeQL js/useless-regexp-character-escape + js/incomplete-sanitization):
 //          the arrow-cited-key regex built `variant\.json` inside a plain template
@@ -165,7 +167,7 @@ import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load as yamlLoad } from "js-yaml";
 
-const VERSION = "1.8.0";
+const VERSION = "1.9.0";
 const WORKSPACE_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
@@ -349,7 +351,19 @@ try {
   /* agents/ dir absent — manifest roster only */
 }
 // Every count a numeric agents-claim may truthfully match (v1.4.0).
-const AGENT_COUNT_TRUTHS = new Set<number>([agents.length, agentDefFileCount].filter((n) => n > 0));
+// A scaffolded project also holds the agents a variant declares as
+// teams[].inherited_members (delivered by templates/common), so a count of the
+// manifest plus those members is truthful too. Only members that exist in common count.
+const inheritedAgentCount = new Set<string>(
+  (Array.isArray(variant.teams) ? (variant.teams as Array<{ inherited_members?: unknown }>) : [])
+    .flatMap((t) => (Array.isArray(t.inherited_members) ? (t.inherited_members as string[]) : []))
+    .filter((name) => existsSync(join(tpl, "..", "common", "agents", `${name}.md`))),
+).size;
+const AGENT_COUNT_TRUTHS = new Set<number>(
+  [agents.length, agentDefFileCount, inheritedAgentCount > 0 ? agents.length + inheritedAgentCount : 0].filter(
+    (n) => n > 0,
+  ),
+);
 
 // ── Check a — roster-count claims vs manifests ───────────────────────────────
 

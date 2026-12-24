@@ -1,0 +1,147 @@
+# LLM call-site inventory (Wave B-2, design §11). Checked by scripts/eval/inventory.ts.
+# Each file maps to eval suite(s) OR carries an explicit exemption reason.
+call_sites:
+  - file: app/web-next/app/api/agents/query/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/brownfield/[oppId]/target-proposals/web-search/route.ts
+    sites: 2
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/brownfield/[oppId]/targets/[targetId]/screening-draft/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/brownfield/[oppId]/universe-criteria-draft/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/opportunities/[id]/deal-shapes/recommend/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/greenfield/[oppId]/recommendation/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/market-overview/related-candidates/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/opportunities/[id]/attractiveness-recommendation/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/opportunities/[id]/capability-gap/llm-draft/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/opportunities/[id]/capability-gap/holding-check/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/opportunities/[id]/capability-attainability/ai-draft/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/greenfield/[oppId]/entry-strategy-draft/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/opportunities/[id]/gate-brief/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/opportunities/[id]/route-recommendation/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/opportunities/[id]/sketch/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/opportunities/discover/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/projects/[id]/business-case/adoption-recommendation/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/projects/[id]/deal-structure-recommendation/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/projects/[id]/gate-brief/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/projects/[id]/monitoring-brief/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/projects/[id]/ic-review-steps/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft (S11 step 4.5 integrated insight — returned, never persisted); the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/app/api/projects/[id]/sites/regulatory-draft/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft (S10 site regulatory pre-review — returned, never persisted, k-law 원문 확인 전까지 참조 불가); the golden set has no expectation type for it yet."
+  - file: app/web-next/app/api/projects/[id]/reports/compose/route.ts
+    sites: 1
+    exempt: "Route-level LLM draft (report executive-summary narration — merged into the returned draft, persisted only when the person saves the snapshot); the golden set has no expectation type for it yet."
+  - file: app/web-next/app/api/projects/[id]/milestones/suggest/route.ts
+    sites: 1
+    exempt: "Route-level LLM recommendations (milestone suggestions — returned, added only by the person); the golden set has no expectation type for it yet."
+  - file: app/web-next/lib/dry-run.ts
+    sites: 2
+    exempt: "Dry-run lane (2026-09-15-runtime-pm-agent-orchestration §6.6): reusing the production completeOrFallback/completeStructured path IS the requirement — design forbids a parallel experiment path (one completeOrFallback leg helper serves base/override/locale-compare, plus the pm.flow_suggest completeStructured call). tests/unit/dry-run.test.ts proves path reuse, ledger flags (is_dry_run/dry_run_group_id), business-table isolation and the PM gateway under overrides; the golden set has no expectation type for experiment traffic."
+  - file: app/web-next/lib/agent-chains.ts
+    sites: 1
+    json_parse_migration: "Deferred: chain steps feed raw reply text to later steps; stage-reco scores schema validity of the current replies but has no LLM baseline yet."
+    suites: [stage-reco]
+  - file: app/web-next/lib/committee-llm.ts
+    sites: 3
+    json_parse_migration: "Deferred: output is markdown plus a position-meta tail, not a JSON value; the committee suite scores that tail. ADR-0196 phase B adds the chair agenda/minutes passes (committee-chair.ts) — same recorder-pattern seam, JSON output parsed in committee-chair, deterministic fallback when the LLM path fails. ADR-0204 adds the turn-engine caller (makeLlmTurnCaller): raw text returned and parsed + zod-validated in committee-turns.ts (retry once, then a stored pass with the error; no fallback to another engine), and the minutes-v2 caller (makeLlmChairMinutesV2): a selection document over stored turns, validated against them in committee-minutes-v2.ts (repair or reject non-verbatim quotes; deterministic fallback when the LLM path fails)."
+    suites: [committee]
+  - file: app/web-next/lib/company-profile-crosscheck.ts
+    sites: 1
+    exempt: "Evidence or web-research pipeline; the golden set has no expectation type for it, and design 3.3 forbids new research in this wave."
+  - file: app/web-next/lib/company-profile-pipeline.ts
+    sites: 2
+    exempt: "Evidence or web-research pipeline; the golden set has no expectation type for it, and design 3.3 forbids new research in this wave."
+  - file: app/web-next/lib/competitor-web-proposals.ts
+    sites: 2
+    json_parse_migration: "Deferred: no suite covers it (exempt); migrating without a suite would be unmeasured."
+    exempt: "Evidence or web-research pipeline; the golden set has no expectation type for it, and design 3.3 forbids new research in this wave."
+  - file: app/web-next/lib/llm-executors.ts
+    sites: 3
+    json_parse_migration: "Deferred: dd-tailor and business-case suites currently score the text path and there is no opt-in LLM baseline yet; moving to completeStructured now would change measured behavior before it is measured. Migrate after the first LLM scoreboard."
+    suites: [dd-tailor, business-case]
+  - file: app/web-next/lib/market-sizing-pipeline.ts
+    sites: 4
+    exempt: "Evidence or web-research pipeline (S1 search query expansion added in 2026-12-15-s1-search-source-acquisition); the golden set has no expectation type for it, and design 3.3 forbids new research in this wave."
+  - file: app/web-next/lib/industry-name-en-suggest.ts
+    sites: 1
+    exempt: "Display-term suggestion (English industry name, ADR-0229): output is re-validated by sanitizeSuggestedNameEn (Latin-only, <=120 chars), has a deterministic fallback, is never evidence, and a person can overwrite it; the golden set has no expectation type for translation."
+  - file: app/web-next/lib/s1-search-assist.ts
+    sites: 1
+    exempt: "Evidence or web-research pipeline (S1 search-assist excerpt extraction — quote-verified, never persists unverified values); the golden set has no expectation type for it."
+  - file: app/web-next/lib/localization/job.ts
+    sites: 1
+    exempt: "Localization translation job (ADR-0230 §9.3): prose translation is validated deterministically (key set, numbers, marker tokens, URLs, citation tags, contract tokens, added-text and script plausibility) with one retry and writes no row on failure; tests/unit/localization-job.test.ts covers validation/retry/idempotency and no-write behavior; the golden set has no expectation type for translation wording."
+  - file: app/web-next/lib/opportunity-factors.ts
+    sites: 1
+    json_parse_migration: "Deferred: no suite covers it (exempt); migrating without a suite would be unmeasured."
+    exempt: "Evidence or web-research pipeline; the golden set has no expectation type for it, and design 3.3 forbids new research in this wave."
+  - file: app/web-next/lib/pm-router.ts
+    sites: 1
+    json_parse_migration: "Deferred: no suite covers it (exempt); migrating without a suite would be unmeasured."
+    exempt: "PM routing prompt; the golden set has no expectation type for routing decisions."
+  - file: app/web-next/lib/price-evidence.ts
+    sites: 1
+    json_parse_migration: "Deferred: no suite covers it (exempt); migrating without a suite would be unmeasured."
+    exempt: "Evidence or web-research pipeline; the golden set has no expectation type for it, and design 3.3 forbids new research in this wave."
+  - file: app/web-next/lib/review/ai-second.ts
+    sites: 2
+    suites: [review-ai2]
+  - file: app/web-next/lib/synergy-pipeline.ts
+    sites: 2
+    json_parse_migration: "Deferred: no suite covers it (exempt); migrating without a suite would be unmeasured."
+    exempt: "Evidence or web-research pipeline; the golden set has no expectation type for it, and design 3.3 forbids new research in this wave."
+
+  - file: app/web-next/app/api/opportunities/[id]/entry-market-derivation/draft/route.ts
+    sites: 2
+    exempt: "Route-level LLM draft or recommendation; the golden set has no expectation type for it yet. Add a suite before its output is relied on. The second call site is the one strict-validation repair retry (redesign slice 3, 2026-10-17); covered by fixture tests in tests/unit/entry-market-draft-reliability.test.ts."
+  - file: app/web-next/app/api/projects/[id]/business-case/ev-band/recommend/route.ts
+    sites: 2
+    exempt: "Route-level LLM recommendation (EV band draft); the golden set has no expectation type for it yet. Add a suite before its output is relied on."
+  - file: app/web-next/lib/synergy-rescore.ts
+    sites: 1
+    exempt: "Legacy-scheme conversion: mirrors the pipeline's ±10-bounded s3.synergy_ic adjustment on rescore; shape/clamps/no-overwrite covered in tests/unit/synergy-rescore.test.ts."
+  - file: app/web-next/app/api/synergy/ai-areas/route.ts
+    sites: 1
+    exempt: "On-demand AI synergy-area suggestion; no eval suite for open-ended area proposals yet."
+  - file: app/web-next/app/api/synergy/ai-score-adjustment/route.ts
+    sites: 1
+    exempt: "On-demand AI score-adjustment draft (±10 bounded, editor prefill only); shape/clamps/no-write covered in tests/unit/synergy-score-eval-ai.test.ts. No eval suite for open-ended rationales yet."

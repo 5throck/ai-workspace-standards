@@ -1,0 +1,157 @@
+name: quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  typecheck-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: echo "bun=$(node -p "require('./toolchain.json').bun")" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.toolchain.outputs.bun }}
+
+      - name: Toolchain SSOT check
+        # ADR-0109: toolchain.json parses; workflows read versions from it (no hardcoded pins).
+        run: bun scripts/toolchain-check.ts
+      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile
+        working-directory: app/web-next
+      - run: bun run typecheck:core
+
+  typecheck-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: echo "bun=$(node -p "require('./toolchain.json').bun")" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.toolchain.outputs.bun }}
+      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile
+        working-directory: app/web-next
+      - run: bun run typecheck:baseline
+
+  typecheck-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: echo "bun=$(node -p "require('./toolchain.json').bun")" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.toolchain.outputs.bun }}
+      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile
+        working-directory: app/web-next
+      - run: bun run typecheck:web
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: echo "bun=$(node -p "require('./toolchain.json').bun")" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.toolchain.outputs.bun }}
+      - run: bun install --frozen-lockfile
+      - name: Biome on files changed vs base
+        env:
+          # Env indirection, not inline ${{ }} in run: — github.base_ref is a
+          # PR-author-influencable branch name and refnames may legally contain
+          # shell metacharacters ($(), backticks, ;). CWE-78 (RT-01).
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: bunx biome ci --changed --since=origin/"$BASE_REF" --no-errors-on-unmatched
+      - name: Full-repo lint report (non-blocking burn-down count)
+        run: bunx biome check --reporter=summary > biome-report.txt 2>&1 || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: biome-report
+          path: biome-report.txt
+
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: echo "bun=$(node -p "require('./toolchain.json').bun")" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.toolchain.outputs.bun }}
+      # The coverage suite spawns the python/ analysis scripts (report renderers,
+      # monte_carlo.py) via python3. The hosted runner has no PyPI packages, so
+      # every render/simulate test failed with ModuleNotFoundError (docx, reportlab,
+      # hwpx, numpy). Install the pinned dependency set before the suite.
+      - name: Read pinned python toolchain
+        id: py-toolchain
+        shell: bash
+        run: echo "python=$(node -p "require('./toolchain.json').python")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ steps.py-toolchain.outputs.python }}
+      - run: pip install -r python/requirements.txt
+      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile
+        working-directory: app/web-next
+      - run: bun run test:coverage
+      - run: bun run coverage:check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lcov
+          path: coverage/lcov.info
+
+  # Wave C-1: Playwright golden paths + axe gate (spec 2026-10-08-wave-c-e2e-proof-design).
+  # Offline by construction (LLM/DART env blanked by the harness). Runs hosted
+  # on the standard ubuntu runner (review F-35, 2026-11-22: the stale
+  # "blocked by billing" note deleted — e2e has been green on hosted runners).
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: echo "bun=$(node -p "require('./toolchain.json').bun")" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.toolchain.outputs.bun }}
+      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile
+        working-directory: app/web-next
+      - name: Install Chromium for Playwright
+        run: bunx --bun playwright-core install --with-deps chromium
+        working-directory: app/web-next
+      - run: bun run test:e2e

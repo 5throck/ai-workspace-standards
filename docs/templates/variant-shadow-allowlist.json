@@ -23,7 +23,16 @@
     { "path": ".github/dependabot.yml", "variants": ["co-consult", "co-design", "co-game"], "class": "variant-owned", "reason": "variant-shipped nested manifests, dependabot nested-manifest rule (spec 2026-12-02-dependabot-template-delivery §3.2)" },
     { "path": ".github/workflows/ci.yml", "variants": ["co-abap"], "class": "variant-owned", "reason": "per-variant CI workflow identity (variant-scoped build pipeline)" },
     { "path": ".gitignore", "variants": ["co-abap", "co-price"], "class": "variant-owned", "reason": "MERGE_MANAGED claim (upgrade-policy MERGE_MANAGED_FILES): variant-side ignore additions survive the union" },
-    { "path": ".env.sample", "variants": ["co-price"], "class": "variant-owned", "reason": "per-variant identity/environment seed" },
+    {
+      "path": ".gitleaks.toml",
+      "variants": ["co-newbiz"],
+      "class": "variant-owned",
+      "reason": "common config plus exact false positives of this variant (user-approved 2026-12-24)"
+    },
+    { "path": "bun.lock", "variants": ["co-newbiz"], "class": "variant-owned", "reason": "lockfile of the shipped application (design 2026-12-23-co-newbiz-variant-template-design 8.1)" },
+    { "path": "external-deps.json", "variants": ["co-newbiz"], "class": "variant-owned", "reason": "external tool declarations of the shipped application" },
+    { "path": "package.json", "variants": ["co-newbiz"], "class": "variant-owned", "reason": "application package file merged over the common one at scaffold time (design 8.1)" },
+    { "path": ".env.sample", "variants": ["co-newbiz", "co-price"], "class": "variant-owned", "reason": "per-variant identity/environment seed" },
     { "path": ".gitattributes", "variants": ["co-deck"], "class": "variant-owned", "reason": "per-variant repo attribute seed (deck asset handling)" },
     { "path": "package.json", "variants": ["co-architect", "co-consult", "co-deck", "co-work"], "class": "variant-owned", "reason": "variant build identity; shape governed by VA-08 scaffold-package-contract" },
     { "path": "bun.lock", "variants": ["co-work"], "class": "variant-owned", "reason": "variant build identity lockfile" },

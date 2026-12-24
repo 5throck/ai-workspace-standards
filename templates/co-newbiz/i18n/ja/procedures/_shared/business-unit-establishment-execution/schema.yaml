@@ -1,0 +1,85 @@
+# counterpart: ../../../../../procedures/_shared/business-unit-establishment-execution/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-business-unit-establishment-execution
+title: 事業部設立の実行
+scope: shared
+level: entity
+version: 1.1.1
+effective_from: 2026-10-14
+status: active
+applicability: conditional
+applies_when:
+  op: all_of
+  of:
+    - op: in
+      var: project.origin
+      values:
+        - internal
+    - op: none_of
+      of:
+        - op: is_null
+          var: project.origin
+    - op: in
+      var: project.establishment_mode
+      values:
+        - business_unit
+    - op: none_of
+      of:
+        - op: is_null
+          var: project.establishment_mode
+workflow_type: core
+gate: Entity IC
+steps:
+  - id: 1
+    gate: Entity IC
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: formation_readiness_check
+    description: |
+      事業部設立決議(事業部新設決議)— 予算および権限委譲(DoA)の割当てを含む、事業部を設立する取締役会または経営委員会の決議。定款の事業目的の変更が必要かどうか(株主総会の特別決議)は法務顧問に確認する事項であり、ここでは推定しない。`checklists/business-unit-formation-checklist.yaml`の項目bu-01、bu-02。
+  - id: 2
+    gate: Entity IC
+    agent_key: legal-counsel
+    skill_key: k-law
+    output_type: statutory_filing_record
+    description: |
+      事業者登録の更新 — 事業所の追加または業種・業態の変更を行うか、変更不要であることを記録する。要件は法務顧問または税務顧問に確認し、親会社の既存の登録から推定しない。`checklists/business-unit-formation-checklist.yaml`の項目bu-03。
+  - id: 3
+    gate: Entity IC
+    agent_key: legal-counsel
+    skill_key: permit-pathway-mapping
+    output_type: permit_holder_check
+    description: |
+      許可の名義人確認 — 必要な各許可をheld / newly obtainable under the existing entity's name / not possible under the existing nameに分類する(エスカレーション)。対象は許可のみ。認証はステップ3.5で確認する(許可は事業の運営を、認証は販売を可能にする。境界#5)。`checklists/business-unit-formation-checklist.yaml`の項目bu-04。
+  - id: 3.5
+    gate: Entity IC
+    agent_key: legal-counsel
+    skill_key: certification-transferability
+    output_type: certification_transferability_check
+    description: |
+      認証の名義人確認 — 既存の認証に新しい拠点または製品を追加する場合は、認証機関独自の規則に照らして確認する認証範囲の拡大に該当する。推定は禁止(境界#5)。認証が関係しない場合はnot-applicableと記す。`checklists/business-unit-formation-checklist.yaml`の項目bu-05。
+  - id: 4
+    gate: Entity IC
+    agent_key: hr-integration-agent
+    skill_key: org-readiness-assessment
+    output_type: people_transfer_record
+    description: |
+      人員配置と組織 — 社内異動、組織図、職務記述書の変更、およびPIIA / 職務著作の適用範囲。就業規則に基づく労働者との協議義務は、施行に用いる前に法務顧問に確認する。`checklists/business-unit-formation-checklist.yaml`の項目bu-06。
+  - id: 5
+    gate: Entity IC
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: |
+      完了確認(完了確認)— 組織、予算、権限委譲の基準を、人が証拠に基づいて確認する。ステップ1-4の完了が必要。この方式では負債の分離はなく、負債は親会社の貸借対照表に残る。`checklists/business-unit-formation-checklist.yaml`の項目bu-07..bu-09。
+kill_criteria:
+  - condition: permit_not_possible_under_existing_entity_name
+    action: escalate_to_risk_officer
+legal_basis:
+  - Group New Business Review Policy §2.3
+  - ADR-0167 (Green Field establishment mode — business_unit step set; amends ADR-0047 A.5 and ADR-0100)
+  - ADR-0165 (establishment step assignee, evidence and reopen rules apply unchanged)
+  - checklists/business-unit-formation-checklist.yaml (chk-business-unit-formation) — item citations per step added by ADR-0187 P2 (wording only, steps unchanged)
+  - docs/designs/2026-10-14-greenfield-business-unit-vs-new-entity-design.md (design of record; articles-of-incorporation purpose amendment, VAT registration change and labour consultation need counsel confirmation)
+owner_agent: process-governance-manager
+last_reviewed: 2026-10-28

@@ -1,0 +1,60 @@
+# counterpart: ../../../checklists/market-dd-checklist.yaml
+governance_doc_id: chk-market-dd
+layer: checklist
+title: 市場デューデリジェンス・チェックリスト (Brown Field DD)
+scope: shared
+enforceability: mixed
+owner_agent: market-intelligence-agent
+version: 1.2.0
+effective_from: 2026-08-22
+gate: DD
+items:
+  - id: mdd-01
+    text: TAM/SAMを複数の独立した方法(トップダウンの業界資料、ボトムアップの積み上げ、需要・供給両面からの検証)で三角検証し、明示された許容範囲内で一致することを確認する — スクリーニング・事前実現可能性調査(Pre-FS)段階で算出した代理産業チェーン(proxy-industry-chain)の需要推定値との照合を含む
+    mandatory: true
+    waiver_eligible: true
+  - id: mdd-02
+    text: 市場成長の要因と攪乱要因を明示し、経営陣の成長前提を独立した市場見通しと照合検証する
+    mandatory: true
+    waiver_eligible: true
+  - id: mdd-03
+    text: 競争構造を経営陣ではなく顧客の説明に基づいて構成する — 受注・失注(win/loss)の動態を把握する ('최선이라 선택' vs. '가장 저렴·최초·이미 연동됨')
+    mandatory: true
+    waiver_eligible: true
+  - id: mdd-04
+    text: 市場シェアと集中度を推定し、競合企業ごとの価格決定力を分類する
+    mandatory: true
+    waiver_eligible: true
+  - id: mdd-05
+    text: 対象会社の競争優位性(moat)を標準等級で評価する — 独占データ(강) > 連携の深さ(중) > ブランド・関係(약) > 価格(최약)
+    mandatory: true
+    waiver_eligible: true
+  - id: mdd-06
+    text: 市場の側面から顧客集中度を検証する — 上位10社の顧客の比率にはcdd-01の値を使用し(再計算しない。cdd-01が免除されたか完了していない場合はここで計算し、その事実を記録する)、ベンチマークがあれば業界・同業企業の基準(業界プロファイルのrevenue_quality_norms、なければpeer-benchmarking)と比較し、上位顧客との関係の深さと切り替えコストを顧客からの証拠に基づいて把握する。市場側の見方とcdd-01の間に重要な差異があれば、発見事項(finding)として提起する
+    mandatory: true
+    waiver_eligible: true
+  - id: mdd-07
+    text: 市場の側面から離脱率・維持率を検証する — 2~3年のセグメント別比率にはcdd-02の値を使用し(再計算しない。cdd-02が免除されたか完了していない場合はここで計算し、その事実を記録する)、顧客からの証拠に基づいて離脱の先行指標(経営陣の支援者の離脱、予算の再配分、進行中の競合評価、単一の担当者に依存する関係)を列挙する。市場側の見方とcdd-02の間に重要な差異があれば、発見事項(finding)として提起する
+    mandatory: true
+    waiver_eligible: true
+  - id: mdd-08
+    text: 80/20売上分析を実施し、投資論理(investment thesis)と照合検証する
+    mandatory: true
+    waiver_eligible: true
+  - id: mdd-09
+    text: 拡張売上(expansion revenue)の裾野を検証する — 広範に分布しているか、少数の顧客に集中しているか(集中は危険信号)
+    mandatory: true
+    waiver_eligible: true
+  - id: mdd-10
+    text: 流通構造を把握する — データルームに基づく流通業者、価格決定の論理、顧客構成
+    mandatory: true
+    waiver_eligible: true
+  - id: mdd-11
+    text: 投資論理ごとの検証判定(검증됨 / 부분 검증 / 반증됨)を導き出す — 維持率で調整した売上への影響を、バリュエーションへの接続(dd-to-valuation-bridge)と入札価格の調整勧告(基本シナリオの調整、下方シナリオ、アーンアウト(earnout)の構造)に反映する
+    mandatory: true
+    waiver_eligible: true
+legal_basis:
+  - ADR-0051 (workflow gap closure — market DD step added at brownfield-dd step 4)
+  - procedures/_shared/brownfield-dd/schema.yaml step 4 (market-intelligence-agent / competitive-intelligence)
+  - Ducker Carlisle CDD case study; userintuition CDD report guide; Strategex 80/20 analysis
+  - checklists/commercial-dd-checklist.yaml (target-side commercial position — complementary, not duplicated)

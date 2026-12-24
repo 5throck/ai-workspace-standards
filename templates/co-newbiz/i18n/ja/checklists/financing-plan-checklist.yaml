@@ -1,0 +1,51 @@
+# counterpart: ../../../checklists/financing-plan-checklist.yaml
+governance_doc_id: chk-financing
+layer: checklist
+title: 資金調達計画チェックリスト
+scope: shared
+enforceability: mixed
+owner_agent: valuation-agent
+version: 1.3.1
+effective_from: 2026-08-22
+gate: FS
+items:
+  - id: fin-01
+    text: 現金・負債・資本の構成を満期・返済スケジュールとともに決定し、資金源泉・使途表(sources and uses)を添付
+    mandatory: true
+    waiver_eligible: true
+  - id: fin-02
+    text: 署名済みの確約文書を確保 — 出資確約書(equity commitment letter)、融資確約書(debt commitment letter) + 手数料書簡(fee letter) + 主要条件書(term sheet) — または、貸借対照表上の資金で調達する取引の場合は、文書化された内部資金の承認経路
+    mandatory: true
+    waiver_eligible: true
+  - id: fin-03
+    text: 貸し手(lender)の条件に基づき、財務制限条項などの確約事項(covenants)の余裕幅・レバレッジ分析を完了
+    mandatory: true
+    waiver_eligible: true
+  - id: fin-04
+    text: 資金フローメモ(funds-flow memorandum)の草案を作成 — 取引終結日のすべての流入・流出、口座、時点、外国為替取引の区間を整理
+    mandatory: true
+    waiver_eligible: true
+  - id: fin-05
+    text: 買収対価が複数の通貨にわたる場合は、外国為替計画(為替予約、オプション、取引成立を条件とする外国為替取引)を明示
+    mandatory: true
+    waiver_eligible: true
+  - id: fin-06
+    text: 資金確実性(certain funds)の条件構造をlegal-counselがレビュー — 融資実行拒否(draw-stop)の条件を買収契約の指定された表明、契約に従った実質的な取引終結、終結確認書のみに限定し、市況悪化(market MAC)を融資実行拒否・前提条件の事由としない
+    mandatory: true
+    waiver_eligible: true
+  - id: fin-07
+    text: エスクロー・支払代理人を選任し、補償(indemnity)のエクスポージャー規模に対するエスクロー金額を算定
+    mandatory: true
+    waiver_eligible: true
+  - id: fin-08
+    text: 買収者が借入調達リスクを負担する場合、逆解約手数料(reverse-termination fee)の規模を算定(例示ベンチマーク:企業価値の4~7% — 序文の注記を参照)
+    mandatory: false
+    waiver_eligible: true
+  - id: fin-09
+    text: 最終投資審議委員会(IC)の前に、投資審議資料で資金確実性(certainty of funds)を立証 — fin-02に従った確約書または内部資金の承認、資金源泉・使途、財務制限条項などの確約事項(covenants)の余裕幅、資金フローの草案、外国為替計画がすべて必要。資金調達の証拠の欠落は判断事項ではなく、entity-ic-reviewの前提条件の不充足である
+    mandatory: true
+    waiver_eligible: false
+legal_basis:
+  - ADR-0051 (workflow gap closure — financing workstream added; chain step 13)
+  - procedures/_shared/brownfield-dd/schema.yaml step 12 (financing-plan-review), procedures/_shared/entity-ic-review/schema.yaml (precondition step)
+  - Goodwin (deal and financing certainty); Practical Law commitment-letter and funds-flow resources; SRS Acquiom (escrow sizing)

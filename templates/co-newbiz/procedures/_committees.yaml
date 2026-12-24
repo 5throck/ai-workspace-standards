@@ -1,0 +1,233 @@
+# procedures/_committees.yaml — the steering-committee registry (ADR-0097 §3).
+# Sibling of _human-roles.yaml: read statically by procedures/_validate.ts —
+# no database dependency. A committee registered here is governance data, not
+# a prompt: composition, chair, rounds, and the allowed decision modes are
+# validated on every run.
+#
+# ── The 5-role skeleton (ADR-0097 §1) — derived from repo principles ──────
+# Every seat is derived from an existing structural rule, not hand-picked:
+#
+# | Principle (source)                          | Derived seat                     |
+# |---------------------------------------------|----------------------------------|
+# | Four domain leads (project CLAUDE.md); 2nd-stage review must come from a   |
+# | DIFFERENT domain than the author (design v1.0 cross-validation matrix)     |
+# |   → domain expert: the track agent (brownfield-agent | greenfield-agent —  |
+# |      the only seat that swaps by track) + industry-lead + region-lead      |
+# | S4 / S6-S7 conclusions ride on proxy-chain market estimates and valuation  |
+# |   → quantitative rigor: market-intelligence-agent (S4) | valuation-agent   |
+# |      (S6/S7)                                                               |
+# | Design v1.0 grants risk-officer kill-criteria authority across all gates   |
+# |   → red team: risk-officer — FIXED on every committee and MANDATORY        |
+# |      (veto_dissent: true); optimism-bias auditing is the role, not an      |
+# |      option. Removing this seat requires a new ADR, never a config edit.   |
+# | ADR-0053 recorder pattern — a synthesizer that votes nothing, decides      |
+# | nothing                                                                    |
+# |   → chair: process-governance-manager (synthesis ONLY — never a voting     |
+# |      seat)                                                                 |
+#
+# Amendment (2026-09-04, ADR-0097): six STANDING functional-expert seats were
+# added to both committees — financing-agent (financing structure),
+# site-facility-agent (site & facility), legal-counsel (legal),
+# hr-integration-agent (HR & labor), ir-agent (investor relations),
+# ip-agent (patent/IP). Two map to existing agents; four are new agent files.
+# They carry NO veto_dissent — the red-team privilege stays risk-officer's.
+# The committee skeleton is therefore the fixed core 5 (domain expert,
+# industry, region, quantitative rigor, red team) plus these six standing
+# functional seats.
+#
+# Known follow-up: with 12 members, round-based deliberation is heavy. A
+# per-member `rounds: 1` override (functional seats consulted in round 1
+# only) was considered and deferred — expressing it cleanly requires touching
+# both the hybrid path in app/web-next/lib/committee-session.ts AND
+# runDeliberationRounds in agent-orchestrator.ts (agent_team passes a flat
+# agent list with a single committee-wide rounds value). Doing it in one
+# mode only would give the two modes divergent deliberation semantics, so
+# the committees keep rounds: 2 for every member until the engine supports
+# per-member rounds.
+#
+# The skeleton is RECOMMENDED for future committees (S3 screening, S8
+# case-adoption, S9 checklist-approval); the validator's hard rule is only
+# the mandatory risk-officer seat (ADR-0097 §4).
+#
+# Schema (ADR-0097 §3):
+#   committees.<key>.applies_to        — stage/gate scope
+#   members[]                          — type: agent | human_role;
+#                                        key: agents/<key>.md name or
+#                                        _human-roles.yaml registry key;
+#                                        optional applies_when (seat
+#                                        conditional); veto_dissent: true on
+#                                        the red-team seat
+#   chair                              — the recorder-pattern synthesizer
+#   rounds                             — minimum 1
+#   decision_modes_allowed             — closed enum:
+#                                        human_only | agent_team | hybrid
+#
+# Decision modes never change WHO CONFIRMS (design boundary #2): agents
+# propose, humans always confirm gate records (ADR-0053, ADR-0094).
+
+committees:
+  route-steering-committee:
+    applies_to: route_decision
+    description: >-
+      S4 steering committee (route decision). Deliberates the greenfield /
+      brownfield track and route type before the human records the decision.
+    chair: process-governance-manager
+    rounds: 2
+    decision_modes_allowed: [human_only, agent_team, hybrid]
+    members:
+      - type: agent
+        key: brownfield-agent
+        seat: domain_expert
+        applies_when: track == brownfield
+      - type: agent
+        key: greenfield-agent
+        seat: domain_expert
+        applies_when: track == greenfield
+      - type: agent
+        key: industry-lead
+        seat: industry_expert
+      - type: agent
+        key: region-lead
+        seat: region_expert
+      - type: agent
+        key: market-intelligence-agent
+        seat: quantitative_rigor
+      - type: agent
+        key: financing-agent
+        seat: functional_financing
+      - type: agent
+        key: site-facility-agent
+        seat: functional_site_facility
+      - type: agent
+        key: legal-counsel
+        seat: functional_legal
+      - type: agent
+        key: hr-integration-agent
+        seat: functional_hr_labor
+      - type: agent
+        key: ir-agent
+        seat: functional_ir
+      - type: agent
+        key: ip-agent
+        seat: functional_ip
+      - type: agent
+        key: risk-officer
+        seat: red_team
+        veto_dissent: true
+
+  target-longlist-shortlist-committee:
+    applies_to: brownfield_target
+    description: >-
+      S6/S7 committee (Long List -> 최종 후보 목록). Deliberates target screening
+      and 심사 종료 (finalization into the 최종 후보 목록) before the human records the outcome.
+    chair: process-governance-manager
+    rounds: 2
+    decision_modes_allowed: [human_only, agent_team, hybrid]
+    members:
+      - type: agent
+        key: brownfield-agent
+        seat: domain_expert
+      - type: agent
+        key: industry-lead
+        seat: industry_expert
+      - type: agent
+        key: region-lead
+        seat: region_expert
+      - type: agent
+        key: valuation-agent
+        seat: quantitative_rigor
+      - type: agent
+        key: financing-agent
+        seat: functional_financing
+      - type: agent
+        key: site-facility-agent
+        seat: functional_site_facility
+      - type: agent
+        key: legal-counsel
+        seat: functional_legal
+      - type: agent
+        key: hr-integration-agent
+        seat: functional_hr_labor
+      - type: agent
+        key: ir-agent
+        seat: functional_ir
+      - type: agent
+        key: ip-agent
+        seat: functional_ip
+      - type: agent
+        key: risk-officer
+        seat: red_team
+        veto_dissent: true
+
+  entity-ic-committee:
+    applies_to: entity_ic
+    description: >-
+      Entity IC committee (ADR-0196 Phase E, decision 9). Deliberates the
+      entity-ic-review IC package before the human verdict step
+      (entity-ic-reviewer, ADR-0053). Convened and closed by the chair in the
+      recorder pattern (entity-ic-review step 4.5.5); the session proposes
+      and never decides. The track-lead seat swaps by case_type.
+    chair: process-governance-manager
+    rounds: 2
+    decision_modes_allowed: [human_only, agent_team, hybrid]
+    members:
+      - type: agent
+        key: brownfield-agent
+        seat: domain_expert
+        applies_when: case_type == brownfield
+      - type: agent
+        key: greenfield-agent
+        seat: domain_expert
+        applies_when: case_type == greenfield
+      - type: agent
+        key: risk-officer
+        seat: red_team
+        veto_dissent: true
+      - type: agent
+        key: valuation-agent
+        seat: quantitative_rigor
+      - type: agent
+        key: financing-agent
+        seat: functional_financing
+      - type: agent
+        key: site-facility-agent
+        seat: functional_site_facility
+      - type: agent
+        key: legal-counsel
+        seat: functional_legal
+      - type: agent
+        key: hr-integration-agent
+        seat: functional_hr_labor
+      - type: agent
+        key: ir-agent
+        seat: functional_ir
+      - type: agent
+        key: ip-agent
+        seat: functional_ip
+
+  group-ic-committee:
+    applies_to: group_ic
+    description: >-
+      Group IC committee (ADR-0196 Phase E, decision 9). Deliberates the
+      ranked group agenda before the human verdict step (group-ic-reviewer,
+      ADR-0053 / ADR-0186 D6). Convened and closed by the chair in the
+      recorder pattern (group-investment-review step 4.4); the session
+      proposes and never decides.
+    chair: process-governance-manager
+    rounds: 2
+    decision_modes_allowed: [human_only, agent_team, hybrid]
+    members:
+      - type: agent
+        key: group-review-agent
+        seat: domain_expert
+      - type: agent
+        key: risk-officer
+        seat: red_team
+        veto_dissent: true
+      - type: agent
+        key: financing-agent
+        seat: functional_financing
+      - type: agent
+        key: ir-agent
+        seat: functional_ir
+        applies_when: disclosure applies

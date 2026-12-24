@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "include": ["scenarios"],
+  "suites": [
+    {
+      "name": "visual",
+      "type": "bun-test",
+      "dirs": ["tests/e2e-visual"],
+      "sequential": true,
+      "timeout": 900000
+    }
+  ],
+  "quarantine": [],
+  "fileBudgets": {
+    "axe-sweep.test.ts": { "suite": 900000, "test": 60000 }
+  }
+}

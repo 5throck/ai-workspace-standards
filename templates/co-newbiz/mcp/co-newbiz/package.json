@@ -1,0 +1,27 @@
+{
+  "name": "@co-newbiz/co-newbiz-mcp",
+  "version": "1.1.0",
+  "type": "module",
+  "description": "co-newbiz stdio MCP server — a thin REST relay (ADR-0011: no direct DB access). Published to npmjs.com (primary) and GitHub Packages (secondary); design: docs/designs/2026-11-18-mcp-package-distribution-design.md",
+  "bin": {
+    "co-newbiz-mcp": "./index.ts"
+  },
+  "files": [
+    "index.ts",
+    "define.ts",
+    "registry.ts",
+    "stage-guides.ts",
+    "stage-guides.generated.ts",
+    "shared/",
+    "tools/",
+    "body-schemas.ts",
+    "profiles.ts"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "bun": ">=1.4"
+  }
+}

@@ -29,6 +29,56 @@
         "render-pdf-deck"
       ],
       "reason": "Capability list references the pdf-export skill's render command name (render-pdf-deck) — a cross-skill command reference, not a skill name (deliverables-migration wholesale copy, 2026-11-15)."
+    },
+    {
+      "file_substring": "templates/co-newbiz/skills/peer-benchmarking",
+      "refs": [
+        "industry-profile-application"
+      ],
+      "reason": "Registry-only skill of the co-newbiz source project: it has a row in the source skills/SKILLS.md and no SKILL.md yet (template export, 2026-12-24)."
+    },
+    {
+      "file_substring": "templates/co-newbiz/skills/commercial-due-diligence",
+      "refs": [
+        "expert-interview"
+      ],
+      "reason": "Registry-only skill of the co-newbiz source project: it has a row in the source skills/SKILLS.md and no SKILL.md yet (template export, 2026-12-24)."
+    },
+    {
+      "file_substring": "templates/co-newbiz/skills/certification-roadmap",
+      "refs": [
+        "customer-qualification"
+      ],
+      "reason": "Registry-only skill of the co-newbiz source project: it has a row in the source skills/SKILLS.md and no SKILL.md yet (template export, 2026-12-24)."
+    },
+    {
+      "file_substring": "templates/co-newbiz/skills/compliance-monitoring",
+      "refs": [
+        "interpretation-registry",
+        "policy-change-impact-analysis"
+      ],
+      "reason": "Registry-only skill of the co-newbiz source project: it has a row in the source skills/SKILLS.md and no SKILL.md yet (template export, 2026-12-24)."
+    },
+    {
+      "file_substring": "templates/co-newbiz/skills/strategic-fit-screening",
+      "refs": [
+        "checklist-authoring"
+      ],
+      "reason": "Registry-only skill of the co-newbiz source project: it has a row in the source skills/SKILLS.md and no SKILL.md yet (template export, 2026-12-24)."
+    },
+    {
+      "file_substring": "templates/co-newbiz/skills/site-visit-protocol",
+      "refs": [
+        "expert-interview"
+      ],
+      "reason": "Registry-only skill of the co-newbiz source project: it has a row in the source skills/SKILLS.md and no SKILL.md yet (template export, 2026-12-24)."
+    },
+    {
+      "file_substring": "templates/co-newbiz/skills/regional-incentive-sourcing",
+      "refs": [
+        "region-profile-application"
+      ],
+      "reason": "Registry-only skill of the co-newbiz source project: it has a row in the source skills/SKILLS.md and no SKILL.md yet (template export, 2026-12-24)."
     }
   ]
 }

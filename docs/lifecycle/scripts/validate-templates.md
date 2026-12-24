@@ -4,7 +4,7 @@
 
 - **Script**: validate-templates
 - **Status**: active
-- **Version**: 1.99.0
+- **Version**: 1.100.0
 - **Owner**: automation-engineer
 - **Last Updated**: 2026-12-23 (v1.99.0)
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort — created 2026-10-26 with the current entry; full version detail lives in the SCRIPTS.md registry row.
@@ -30,6 +30,7 @@ Template lifecycle validation gate: scaffold-identity, package contract, command
 - **1.88.0** (2026-11-28, T-20261127-009): variant command allowlist + security-check.toml (rendered Gemini counterpart).
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-24 | production | production | v1.99.0 → v1.100.0 (co-newbiz template): WS-04 matches a script in a subfolder by registry path, not by bare file name. L1 mirror in lockstep. | automation-engineer |
 | 2026-12-23 | production | production | v1.97.0 → v1.98.0 (design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): RDG-01 warns on a stale readiness report (templateHash) | automation-engineer |
 | 2026-12-22 | production | production | v1.97.0: scaffold/context invariants — scaffold-variant-json-retention, context-common-agents, qa-iteration-consistency; design `docs/designs/2026-12-22-scaffold-variant-context-invariants-design.md` | automation-engineer |
 | 2026-12-14 | production | production | v1.95.0 → v1.96.0 (design docs/designs/2026-12-14-context-current-state-rule-design.md): new WARN-only check CN-01 `context-current-state` over `templates/common/docs/context.md` and every `templates/co-*/docs/*.context.md`, reusing the pure `helpers/context-current-state.ts` v1.0.0 detector and footer parser shared with the audit.ts v2.81.0 fleet arm; the check reports but never fails. L1 mirror in lockstep. | automation-engineer |

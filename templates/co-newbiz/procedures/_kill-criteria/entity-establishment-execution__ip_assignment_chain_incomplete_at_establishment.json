@@ -1,0 +1,20 @@
+{
+  "procedure": "entity-establishment-execution",
+  "criterion_id": "ip_assignment_chain_incomplete_at_establishment",
+  "title": "IP assignment chain incomplete at establishment",
+  "action": "halt",
+  "predicate": {
+    "op": "in",
+    "var": "legal.ip_assignment_chain_complete",
+    "values": [
+      "incomplete"
+    ]
+  },
+  "enabled": true,
+  "policy_id": "gd-0024-class-c-decisions",
+  "thresholds_source": "docs/decisions/2026-08-24-class-c-decisions.md (gd-0024-class-c-decisions); asserted var seeded by migration 0029 per ADR-0065 — threshold by criterion wording (ADR-0060 row 18)",
+  "notes": "declared in YAML, not yet executable — predicate null by design until thresholds are set (design Decision 8). No waiver path: title integrity is a completeness fact, not a judgment call (ADR-0051; chk-entity-formation ef-07 is waiver_eligible: false for the same reason). Classification (ADR-0060): class (iii) — no snapshot var; proposed: legal.ip_assignment_chain_complete (boolean — completeness fact; threshold decided by the criterion wording). ADR-0065 arms this: legal.ip_assignment_chain_complete is an ASSERTED completeness fact (dimension_input, live + reviewed only — the #17 pattern verbatim). 'incomplete' at the establishment gate HALTS; unasserted stays UNASSESSED, never a silent pass. Title integrity has no waiver path (ef-07 waiver_eligible: false) — arming the tripwire does not create one.",
+  "evaluable_from": "S11",
+  "reevaluate_at": "entity_ic",
+  "evaluable_from_evidence": "legal.ip_assignment_chain_complete; S11 entity establishment"
+}

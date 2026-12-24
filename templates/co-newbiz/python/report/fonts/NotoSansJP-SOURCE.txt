@@ -1,0 +1,16 @@
+Noto Sans JP (Japanese report font, registry locale "ja" typography.reportFont)
+Fetched 2026-12-19 from Google Fonts (official family distribution, OFL 1.1):
+
+  https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700
+  https://fonts.gstatic.com/s/notosansjp/v57/-F6jfjtqLzI2JPCgQBnw7HFyzSD-AsregP8VFBEj75s.ttf  -> NotoSansJP-Regular.ttf
+  https://fonts.gstatic.com/s/notosansjp/v57/-F6jfjtqLzI2JPCgQBnw7HFyzSD-AsregP8VFPYk75s.ttf  -> NotoSansJP-Bold.ttf
+  https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/OFL.txt                  -> NotoSansJP-OFL.txt
+
+sha256:
+  f037d714109f22d57ce75fd9a6b9d23439c903061fb11106c070b2dcc03f2021  NotoSansJP-Regular.ttf
+  59bb5d2915bba3a256950116e7a48a810bd8cde63793d5111b9e5726eec1e799  NotoSansJP-Bold.ttf
+
+Verified with reportlab TTFont: familyName "Noto Sans JP", styleName Regular/Bold,
+16,732 glyph mappings including Japanese kana/kanji (日 本 語 の 用 語 集 定 義).
+License: SIL Open Font License 1.1 — see NotoSansJP-OFL.txt. The existing
+OFL.txt belongs to NanumGothic and is unchanged.

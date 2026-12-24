@@ -1,0 +1,111 @@
+# Glossary Term Entry Schema — co-newbiz
+#
+# Not machine-enforced JSON Schema; documents the contract that glossary/_validate.ts
+# checks and that glossary/*.yaml authors must follow.
+#
+# Design of record: docs/designs/2026-08-19-co-newbiz-design_ko.md section 7;
+# multilingual locale maps: docs/designs/2026-12-19-multilingual-coverage-design.md
+# §4.5 and §10 (ADR-0236).
+# Why this exists: a term with a definition but no rationale still leaves a
+# newcomer asking "so what?" — why_it_matters is mandatory for every required
+# locale, not decoration.
+#
+# Locale maps (ADR-0236):
+#   `definition` and `why_it_matters` are locale maps keyed by a BCP-47 locale
+#   code from app/web-next/i18n/locales.json. Required locales are the registry
+#   `masterLocale` plus every `status: "active"` locale (currently ko, en):
+#   a missing or empty required locale is an ERROR. A `status: "preview"`
+#   locale (currently ja) may be missing: missing entries are WARNINGS, while
+#   any value that is present must be a non-empty string. Unknown or retired
+#   locale codes are ERRORS. Legacy `definition_ko` / `why_it_matters_ko`
+#   fields are no longer accepted (the generated projection derives
+#   compatibility fields `definition_ko` / `why_it_matters_ko` from the map's
+#   `ko` value for the current UI).
+#
+# Example:
+#
+#   terms:
+#     WACC:
+#       ko: 가중평균자본비용
+#       en: Weighted Average Cost of Capital
+#       definition:
+#         ko: 부채와 자본의 조달비용을 가중평균한 할인율.
+#         en: The discount rate formed by the weighted average of debt and equity funding costs.
+#         ja: 負債と資本の調達コストを加重平均した割引率です。
+#       why_it_matters:
+#         ko: 직접 입력(user)과 CAPM 구성요소 입력(ADR-0115) 두 모드를 지원한다. ...
+#         en: Two input modes are supported: direct input (user) and CAPM component input (ADR-0115). ...
+#         ja: 直接入力（user）とCAPM構成要素入力（ADR-0115）の2モードをサポートします。...
+#       category: financial
+#       owner: valuation-agent
+
+required_fields:
+  ko:
+    type: string
+    description: Korean term (the canonical form used in deliverables and UI)
+  en:
+    type: string
+    description: English term (used in code, agent/skill files, and docs)
+  definition:
+    type: map<locale, string>
+    description: >
+      Plain-language definition as a locale map keyed by a locale code from
+      app/web-next/i18n/locales.json. Required locales = masterLocale + every
+      active locale (missing/empty = error); preview locales may be missing
+      (warning) but any present value must be non-empty.
+  why_it_matters:
+    type: map<locale, string>
+    description: >
+      Why this term matters for this project specifically as a locale map —
+      not a generic textbook definition. Mandatory for every required locale
+      because a definition alone does not tell a newcomer why they should care.
+  category:
+    type: string
+    enum: [business, financial, legal, technical, unit, industry]
+  owner:
+    type: string
+    description: Agent key responsible for this term's accuracy (e.g. quant-methodologist)
+
+optional_fields:
+  aliases:
+    type: array
+    items: string
+  related:
+    type: array
+    items: string
+    description: Other term keys in this glossary that are conceptually linked
+  used_in:
+    type: array
+    items: string
+    description: Skill or procedure keys where this term is load-bearing
+  exclude_phrases:
+    type: array
+    items: string
+    description: >
+      Disambiguation for a term whose ko form collides with another word (e.g. 인도
+      = Delivery vs. the country India). Phrases listed here are removed from a
+      string before the term is matched against it.
+  exclude_paths:
+    type: array
+    items: string
+    description: >
+      Disambiguation by catalog location: dotted locale-key prefixes (ending in
+      ".") where the term must not be matched (e.g. country/currency name lists).
+  source:
+    type: string
+    description: External reference (standards body, statute, industry association)
+
+tooling_integrations:
+  # design doc section 7.3 -- four integration points that keep the glossary alive.
+  # A glossary nobody's tooling reads gets abandoned; these are why it will not.
+  - ui_tooltip: "Registered terms get a dotted underline in the web UI; hover/click shows the resolved locale-map definition (currently compatibility definition_ko in the existing UI)"
+  - report_appendix: "Terms appearing in a generated report are collected into an auto-generated glossary appendix (locale-aware via python/report/glossary_appendix.py)"
+  - glossary_lint: "Skill/doc/UI strings are scanned for undefined jargon and abbreviations; weekly report to glossary-curator"
+  - mcp_lookup_term: "MCP tool lookup_term lets AI clients resolve in-house terminology correctly, with an optional locale argument"
+
+files:
+  - business.yaml    # Stage gates, review process vocabulary (Pre-FS, Kill Criteria, RAG...)
+  - financial.yaml    # WACC, IRR, DSCR, QoE, EBITDA normalization...
+  - legal.yaml         # Merger control, gun-jumping, HSR, CFIUS...
+  - technical.yaml     # System vocabulary: run, assumption kind, proxy chain, RAG dimension...
+  - industry.yaml       # CGT, BHP, DWT, order backlog vs. intake...

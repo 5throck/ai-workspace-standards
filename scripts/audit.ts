@@ -1,4 +1,8 @@
-// @version 2.84.0
+// @version 2.85.0
+// v2.85.0 (2026-12-24, co-newbiz template): the §28 hook load check resolves relative imports against
+//           the variant template layered over templates/common, as a scaffold lays them out; §28
+//           reports a visible SKIP when a hook delivered scaffold-only fails in an uninstalled template. L2 pm.md may carry `role:` when every other agent of the
+//           variant declares it (an agent registry built from frontmatter needs the PM row).
 // v2.84.0 (2026-12-24): the audit-hook load check treats packages as external. A template has no
 //           installed dependencies; local imports must still resolve.
 // v2.83.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design):
@@ -486,6 +490,7 @@ import { AGENT_LAYER1_SECTIONS } from "./helpers/golden-reference-loader.ts";
 import { composeResolvedAgentContent } from "./helpers/resolve-pm-stub.ts";
 import { sourceShellInjectionPatterns, isSourceCommentLine } from "./helpers/security-validator.ts";
 import { collectTemplateAuditHooks } from "./helpers/audit-hook-sweep.ts";
+import { VARIANT_DELIVERY } from "./lib/variant-delivery.ts";
 import { splitIntoSections, getContentLines, stripMarkerZones } from "./helpers/context-sections.ts";
 import { findL0LeakLines } from "./helpers/l0-ref-policy.ts";
 import { findContextHistoryFindings } from "./helpers/context-current-state.ts";
@@ -2571,18 +2576,20 @@ if (!LIFECYCLE_ONLY) {
         continue;
       }
 
-      // (c) Load smoke — module graph resolves, zero side effects executed.
-      //     Output lands in the OS temp dir, never the repo (stray-artifact check).
+      // (c) Load smoke — module graph resolves, zero side effects executed. A
+      //     scaffolded project is templates/common with the variant on top, so a
+      //     relative import may resolve from either layer. Nothing is written.
       try {
-        const outfile = path.join(os.tmpdir(), `audit-hook-smoke-${variant}-${process.pid}.js`);
-        execFileSync("bun", ["build", mirrorPath, "--target=bun", "--packages=external", "--outfile", outfile], {
-          stdio: "pipe",
-        });
-        try {
-          fs.rmSync(outfile, { force: true });
-        } catch {
-          /* best effort */
-        }
+        execFileSync(
+          "bun",
+          [
+            path.join(import.meta.dir, "helpers", "audit-hook-sweep.ts"),
+            variantDir,
+            path.join("templates", "common"),
+            mirrorPath,
+          ],
+          { stdio: "pipe" },
+        );
         Pass(
           `Variant audit-hook regression [${variant}]: declared hook ${declared[0]} resolves, keeps §27 priority, and loads`,
         );
@@ -4074,9 +4081,20 @@ if (!LIFECYCLE_ONLY && IS_WORKSPACE_ROOT) {
         // enforcement of scalar tier + body completeness lives in
         // validate-templates.ts `agent-quality-recursive` (T-20261027-001).
         const variantsAllowingLifecycle = new Set(["co-safety"]);
-        const l2OnlyFields = variantsAllowingLifecycle.has(variant)
-          ? l0OnlyFields.filter((f) => f !== "lifecycle:")
-          : l0OnlyFields;
+        // `role:` is allowed where the variant's roster schema requires it: every
+        // other top-level agent of that variant declares it, so a registry built
+        // from agent frontmatter would otherwise miss the PM.
+        const l2AgentsDir = path.join(templatesDir, variant, "agents");
+        const siblings = fs
+          .readdirSync(l2AgentsDir)
+          .filter((f) => f.endsWith(".md") && f !== "pm.md" && !f.startsWith("README"));
+        const rosterDeclaresRole =
+          siblings.length > 0 &&
+          siblings.every((f) => /^---\r?\n(?:(?!---)[^\n]*\n)*?role:/.test(readUTF8File(path.join(l2AgentsDir, f))));
+        const l2OnlyFields = l0OnlyFields.filter(
+          (f) =>
+            !(f === "lifecycle:" && variantsAllowingLifecycle.has(variant)) && !(f === "role:" && rosterDeclaresRole),
+        );
         const l2YamlMatch = l2Content.match(/^---\n([\s\S]+?)\n---/);
         if (l2YamlMatch) {
           const l2Yaml = l2YamlMatch[1];
@@ -4198,7 +4216,18 @@ if (variantAuditPath) {
         continue;
       }
       const { status, stdout, stderr } = spawnSync("bun", [hook.resolvedPath], { encoding: "utf-8", timeout: 120_000 });
-      if (status !== 0) {
+      // A hook delivered scaffold-only is part of the variant's application (design D4). A
+      // template never installs that application, so such a hook cannot pass here. §28 still
+      // checks that it loads, and a scaffolded project runs it (§27).
+      const hookTemplate = path.join(templatesDir, hook.variant);
+      const appHook = Object.entries(VARIANT_DELIVERY[hook.variant] ?? {}).some(
+        ([claim, kind]) => kind === "scaffold-only" && claim.endsWith("/") && hook.declaredPath.startsWith(claim),
+      );
+      if (status !== 0 && appHook && !fs.existsSync(path.join(hookTemplate, "node_modules"))) {
+        Skip(
+          `Variant audit hook: ${hook.variant} (${hook.declaredPath}) belongs to the variant's application, which a template does not install — not verified here; run it in a scaffolded project`,
+        );
+      } else if (status !== 0) {
         if (stdout) console.log(stdout);
         if (stderr) console.error(stderr);
         Fail(

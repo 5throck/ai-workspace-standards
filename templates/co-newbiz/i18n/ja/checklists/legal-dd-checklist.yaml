@@ -1,0 +1,105 @@
+# counterpart: ../../../checklists/legal-dd-checklist.yaml
+governance_doc_id: chk-legal-dd
+layer: checklist
+title: 法務デューデリジェンス・チェックリスト(Brown Field DD)
+scope: shared
+enforceability: mixed
+owner_agent: legal-counsel
+version: 1.1.1
+effective_from: 2026-08-22
+gate: DD
+items:
+  - id: ldd-01
+    text: 法人の存続・正常状態(good standing)の確認 — 対象会社およびすべての子会社の定款・取締役会議事録を3年間分レビュー
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-02
+    text: 資本構成の再構成(Cap Table) — 株式の種類別の授権・発行株式数、オプション・ワラント・転換社債の権利確定・満期の一覧
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-03
+    text: 株主の議決権・同意要件の特定 — 譲渡制限・先買権・ROFR/タグアロング/ドラッグアロングのマッピング
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-04
+    text: 契約締結権限の検証(Signing Authority) — 対象会社・子会社を拘束できる者を明示
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-05
+    text: 借入・リファイナンス・保証の制限のマッピング — 買収防衛策(取締役会の任期分散など)が存在する場合は特定
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-06
+    text: 上位20の顧客・供給契約の支配権変更(CoC)・譲渡禁止条項をスキャン — 通知期間・同意要件・解除の結果を記録し、独占・MFN・最低数量コミットメントを把握
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-07
+    text: 資産取引と株式取引における譲渡の区別 — 同意が必要な契約と自動承継される契約を区別
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-08
+    text: Close時に同意・借り換えが必要な融資・担保文書にフラグを付ける
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-09
+    text: 係属中・予告された訴訟・仲裁・規制当局による調査を一覧化 — エクスポージャーの推定額・引当金の妥当性、判決・執行・破産の検索を含む
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-10
+    text: IPインベントリを完成(特許・商標・著作権・ドメイン・営業秘密)+発明者から会社への権利帰属の連鎖を検証
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-11
+    text: In/Outライセンスのレビュー — 独占性・サブライセンス・譲渡可能性・CoCトリガー
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-12
+    text: IPに関する担保権・負担の検索、維持・更新料の支払い確認、進行中・予告されたIP紛争の一覧化
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-13
+    text: 役職員・コントラクターによる職務発明の承継(職務発明規程・承継通知)・秘密保持契約(PIIA)への署名を確認 — 全員が履行しているか
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-14
+    text: 労働組合・退職年金(該当する場合) — CBAの承継条項・未解決の紛争・満期とディール日程を確認し、エクスポージャーを定量化(該当しない場合はnot-applicable+理由)
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-15
+    text: 事業許認可ごとの移転分類を明示 — 自動承継 / 同意が必要 / 再発行(certification-transferabilityの判断の法的根拠)
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-16
+    text: 環境に関する通知・事前土地調査・汚染履歴を入手
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-17
+    text: 不動産の所有権・賃借権を検証(保有・賃借持分) — 賃貸借契約のCoC条項を確認
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-18
+    text: 個人情報保護のレビュー — 取扱方針・侵害記録・国外移転の適法な根拠
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-19
+    text: 贈賄防止(anti-bribery)統制のテスト+相手方・実質的所有者(UBO)の制裁スクリーニング
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-20
+    text: 税務申告が最新であることを確認 — 進行中の税務調査・課税予告を特定
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-21
+    text: 発見事項台帳(等級:緑・黄・赤)を作成 — red=構造的対応/是正が必要、amber=表明保証・補償、green=受容 → SPAによる保護・バリュエーション調整(dd-to-valuation-bridge)に反映
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-22
+    text: 韓国に関する留意事項(韓国の労働者がいる場合+営業譲渡の経路を検討する場合) — 営業譲渡に伴う労働者の承継は判例で確立(大法院 2000다8448系統 — 引用判例は弁護士による確認が必要(citation to be verified by counsel))。個別の同意を得ることが安全な実務慣行。現行法令・韓国の弁護士への確認が必要 — 任意
+    mandatory: false
+    waiver_eligible: true
+legal_basis:
+  - ADR-0051 (workflow gap closure — legal DD step added at brownfield-dd step 5)
+  - procedures/_shared/brownfield-dd/schema.yaml step 5 (legal-counsel / legal-due-diligence)
+  - Thomson Reuters Practical Law M&A DD guide; datarooms.org legal DD checklist; Lumenci IP DD checklist
+  - checklists/legal-regulatory-checklist.yaml (screening-grade — this checklist extends, not replaces, lr-*)
+  - checklists/ma-special-topics-checklist.yaml ma-01..03 (merger control), ma-12 (certification transferability)

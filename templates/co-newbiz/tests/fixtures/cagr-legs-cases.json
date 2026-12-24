@@ -1,0 +1,1117 @@
+{
+  "$comment": "CAGR 구간 분할 공용 케이스 — TS(cagr-legs.ts)와 파이썬(cagr_legs.py)이 같은 값을 내야 한다(design 2026-12-13-cagr-leg-segmentation §7.3 T15). expect의 cagr/headline은 4자리 반올림이다.",
+  "cases": [
+    {
+      "id": "taewoong",
+      "note": "실데이터 — 2023 전환점 채택(+17.3% / -11.2%)",
+      "points": [
+        [
+          "2021",
+          3223.3
+        ],
+        [
+          "2022",
+          3938.7
+        ],
+        [
+          "2023",
+          4437.6
+        ],
+        [
+          "2024",
+          3863.2
+        ],
+        [
+          "2025",
+          3496.5
+        ]
+      ],
+      "expect": {
+        "status": "one_break",
+        "breakPeriod": "2023",
+        "headline": null,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2023",
+            "direction": "up",
+            "points": 3,
+            "periods": 2,
+            "cagr": 0.1733,
+            "reason": null,
+            "gapPeriods": []
+          },
+          {
+            "from": "2023",
+            "to": "2025",
+            "direction": "down",
+            "points": 3,
+            "periods": 2,
+            "cagr": -0.1123,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 1,
+        "candidates": [
+          {
+            "atPeriod": "2023",
+            "sseReduction": 0.982,
+            "rejectedBy": null,
+            "accepted": true
+          }
+        ],
+        "rejectedBy": null,
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "bhi",
+      "note": "실데이터 — 단조 가속, 부호 조건에서 거부",
+      "points": [
+        [
+          "2021",
+          2349
+        ],
+        [
+          "2022",
+          3302
+        ],
+        [
+          "2023",
+          3674
+        ],
+        [
+          "2024",
+          4047
+        ],
+        [
+          "2025",
+          7741
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": 0.3473,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2025",
+            "direction": "up",
+            "points": 5,
+            "periods": 4,
+            "cagr": 0.3473,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 1,
+        "candidates": [
+          {
+            "atPeriod": "2023",
+            "sseReduction": 0.4984,
+            "rejectedBy": "sign",
+            "accepted": false
+          }
+        ],
+        "rejectedBy": "sign",
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "kepco-kps",
+      "note": "실데이터 — 단조 상승인데 SSE 78.1%. 부호 조건이 막는다",
+      "points": [
+        [
+          "2021",
+          13806
+        ],
+        [
+          "2022",
+          14291
+        ],
+        [
+          "2023",
+          15339
+        ],
+        [
+          "2024",
+          15571
+        ],
+        [
+          "2025",
+          15765
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": 0.0337,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2025",
+            "direction": "up",
+            "points": 5,
+            "periods": 4,
+            "cagr": 0.0337,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 1,
+        "candidates": [
+          {
+            "atPeriod": "2023",
+            "sseReduction": 0.7809,
+            "rejectedBy": "sign",
+            "accepted": false
+          }
+        ],
+        "rejectedBy": "sign",
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "woori-tech",
+      "note": "실데이터 — 선두 1년 딥. 기본 최소 점 3이 후보를 만들지 않는다",
+      "points": [
+        [
+          "2021",
+          521.4
+        ],
+        [
+          "2022",
+          494.9
+        ],
+        [
+          "2023",
+          631.7
+        ],
+        [
+          "2024",
+          712.5
+        ],
+        [
+          "2025",
+          871.4
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": 0.137,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2025",
+            "direction": "up",
+            "points": 5,
+            "periods": 4,
+            "cagr": 0.137,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 1,
+        "candidates": [
+          {
+            "atPeriod": "2023",
+            "sseReduction": 0.4305,
+            "rejectedBy": "sign",
+            "accepted": false
+          }
+        ],
+        "rejectedBy": "sign",
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "sammi-metal",
+      "note": "실데이터 — 3점 계열, 후보 없음",
+      "points": [
+        [
+          "2021",
+          768
+        ],
+        [
+          "2022",
+          764
+        ],
+        [
+          "2023",
+          738
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": -0.0197,
+        "trendDirection": "down",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2023",
+            "direction": "down",
+            "points": 3,
+            "periods": 2,
+            "cagr": -0.0197,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 0,
+        "candidates": [],
+        "rejectedBy": null,
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "woori-tech-min-leg-2",
+      "note": "T14 — 최소 점 2로 낮추면 같은 계열이 쪼개진다",
+      "points": [
+        [
+          "2021",
+          521.4
+        ],
+        [
+          "2022",
+          494.9
+        ],
+        [
+          "2023",
+          631.7
+        ],
+        [
+          "2024",
+          712.5
+        ],
+        [
+          "2025",
+          871.4
+        ]
+      ],
+      "options": {
+        "minLegPoints": 2
+      },
+      "expect": {
+        "status": "one_break",
+        "breakPeriod": "2022",
+        "headline": null,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2022",
+            "direction": "down",
+            "points": 2,
+            "periods": 1,
+            "cagr": -0.0508,
+            "reason": null,
+            "gapPeriods": []
+          },
+          {
+            "from": "2022",
+            "to": "2025",
+            "direction": "up",
+            "points": 4,
+            "periods": 3,
+            "cagr": 0.2075,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 3,
+        "candidates": [
+          {
+            "atPeriod": "2022",
+            "sseReduction": 0.8935,
+            "rejectedBy": null,
+            "accepted": true
+          },
+          {
+            "atPeriod": "2023",
+            "sseReduction": 0.4305,
+            "rejectedBy": "not_tested",
+            "accepted": false
+          },
+          {
+            "atPeriod": "2024",
+            "sseReduction": 0.449,
+            "rejectedBy": "not_tested",
+            "accepted": false
+          }
+        ],
+        "rejectedBy": null,
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "eight-point",
+      "note": "T8 — 8점 계열, SSE 60.9%로 기본값 경계",
+      "points": [
+        [
+          "2017",
+          100
+        ],
+        [
+          "2018",
+          110
+        ],
+        [
+          "2019",
+          120
+        ],
+        [
+          "2020",
+          115
+        ],
+        [
+          "2021",
+          125
+        ],
+        [
+          "2022",
+          135
+        ],
+        [
+          "2023",
+          140
+        ],
+        [
+          "2024",
+          120
+        ]
+      ],
+      "expect": {
+        "status": "one_break",
+        "breakPeriod": "2022",
+        "headline": null,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2017",
+            "to": "2022",
+            "direction": "up",
+            "points": 6,
+            "periods": 5,
+            "cagr": 0.0619,
+            "reason": null,
+            "gapPeriods": []
+          },
+          {
+            "from": "2022",
+            "to": "2024",
+            "direction": "down",
+            "points": 3,
+            "periods": 2,
+            "cagr": -0.0572,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 4,
+        "candidates": [
+          {
+            "atPeriod": "2019",
+            "sseReduction": 0.2067,
+            "rejectedBy": "not_tested",
+            "accepted": false
+          },
+          {
+            "atPeriod": "2020",
+            "sseReduction": 0.0613,
+            "rejectedBy": "not_tested",
+            "accepted": false
+          },
+          {
+            "atPeriod": "2021",
+            "sseReduction": 0.3256,
+            "rejectedBy": "not_tested",
+            "accepted": false
+          },
+          {
+            "atPeriod": "2022",
+            "sseReduction": 0.6087,
+            "rejectedBy": null,
+            "accepted": true
+          }
+        ],
+        "rejectedBy": null,
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "peak-2022",
+      "note": "T7 — 후보 c=2(83.3%)와 c=3(98.2%) 중 최대 감소만 검정",
+      "points": [
+        [
+          "2019",
+          100
+        ],
+        [
+          "2020",
+          118
+        ],
+        [
+          "2021",
+          140
+        ],
+        [
+          "2022",
+          152
+        ],
+        [
+          "2023",
+          140
+        ],
+        [
+          "2024",
+          128
+        ]
+      ],
+      "expect": {
+        "status": "one_break",
+        "breakPeriod": "2022",
+        "headline": null,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2019",
+            "to": "2022",
+            "direction": "up",
+            "points": 4,
+            "periods": 3,
+            "cagr": 0.1498,
+            "reason": null,
+            "gapPeriods": []
+          },
+          {
+            "from": "2022",
+            "to": "2024",
+            "direction": "down",
+            "points": 3,
+            "periods": 2,
+            "cagr": -0.0823,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 2,
+        "candidates": [
+          {
+            "atPeriod": "2021",
+            "sseReduction": 0.8333,
+            "rejectedBy": "not_tested",
+            "accepted": false
+          },
+          {
+            "atPeriod": "2022",
+            "sseReduction": 0.9821,
+            "rejectedBy": null,
+            "accepted": true
+          }
+        ],
+        "rejectedBy": null,
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "down-then-up",
+      "note": "T9 — 하락 후 상승(방향 대칭)",
+      "points": [
+        [
+          "2021",
+          100
+        ],
+        [
+          "2022",
+          90
+        ],
+        [
+          "2023",
+          80
+        ],
+        [
+          "2024",
+          95
+        ],
+        [
+          "2025",
+          110
+        ]
+      ],
+      "expect": {
+        "status": "one_break",
+        "breakPeriod": "2023",
+        "headline": null,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2023",
+            "direction": "down",
+            "points": 3,
+            "periods": 2,
+            "cagr": -0.1056,
+            "reason": null,
+            "gapPeriods": []
+          },
+          {
+            "from": "2023",
+            "to": "2025",
+            "direction": "up",
+            "points": 3,
+            "periods": 2,
+            "cagr": 0.1726,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 1,
+        "candidates": [
+          {
+            "atPeriod": "2023",
+            "sseReduction": 1,
+            "rejectedBy": null,
+            "accepted": true
+          }
+        ],
+        "rejectedBy": null,
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "flat",
+      "note": "T10 — 전체 보합",
+      "points": [
+        [
+          "2021",
+          100
+        ],
+        [
+          "2022",
+          100
+        ],
+        [
+          "2023",
+          100
+        ],
+        [
+          "2024",
+          100
+        ],
+        [
+          "2025",
+          100
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": 0,
+        "trendDirection": "flat",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2025",
+            "direction": "flat",
+            "points": 5,
+            "periods": 4,
+            "cagr": 0,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 1,
+        "candidates": [
+          {
+            "atPeriod": "2023",
+            "sseReduction": 0,
+            "rejectedBy": "sign",
+            "accepted": false
+          }
+        ],
+        "rejectedBy": "sign",
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "sse-gate-only",
+      "note": "② 부호·④ 이동폭은 통과하고 ③ SSE만 미달(28.1%)",
+      "points": [
+        [
+          "2021",
+          100
+        ],
+        [
+          "2022",
+          160
+        ],
+        [
+          "2023",
+          130
+        ],
+        [
+          "2024",
+          125
+        ],
+        [
+          "2025",
+          120
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": 0.0466,
+        "trendDirection": "down",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2025",
+            "direction": "down",
+            "points": 5,
+            "periods": 4,
+            "cagr": 0.0466,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 1,
+        "candidates": [
+          {
+            "atPeriod": "2023",
+            "sseReduction": 0.281,
+            "rejectedBy": "sse",
+            "accepted": false
+          }
+        ],
+        "rejectedBy": "sse",
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "amplitude-gate-only",
+      "note": "②③은 통과하고 ④ 이동폭만 미달(10%)",
+      "points": [
+        [
+          "2021",
+          100
+        ],
+        [
+          "2022",
+          150
+        ],
+        [
+          "2023",
+          200
+        ],
+        [
+          "2024",
+          195
+        ],
+        [
+          "2025",
+          190
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": 0.1741,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2025",
+            "direction": "up",
+            "points": 5,
+            "periods": 4,
+            "cagr": 0.1741,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 1,
+        "candidates": [
+          {
+            "atPeriod": "2023",
+            "sseReduction": 1,
+            "rejectedBy": "amplitude",
+            "accepted": false
+          }
+        ],
+        "rejectedBy": "amplitude",
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "slope-down-number-up",
+      "note": "T18 — 기울기는 하락, 종점 CAGR은 +1.2%",
+      "points": [
+        [
+          "2021",
+          100
+        ],
+        [
+          "2022",
+          130
+        ],
+        [
+          "2023",
+          120
+        ],
+        [
+          "2024",
+          110
+        ],
+        [
+          "2025",
+          105
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": 0.0123,
+        "trendDirection": "down",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2025",
+            "direction": "down",
+            "points": 5,
+            "periods": 4,
+            "cagr": 0.0123,
+            "reason": null,
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 1,
+        "candidates": [
+          {
+            "atPeriod": "2023",
+            "sseReduction": 0.5249,
+            "rejectedBy": "sse",
+            "accepted": false
+          }
+        ],
+        "rejectedBy": "sse",
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "gap-and-duplicate",
+      "note": "T13 — 2022 결측, 2024 중복(마지막 값 채택)",
+      "points": [
+        [
+          "2021",
+          100
+        ],
+        [
+          "2023",
+          120
+        ],
+        [
+          "2024",
+          125
+        ],
+        [
+          "2024",
+          130
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": 0.0914,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2024",
+            "direction": "up",
+            "points": 3,
+            "periods": 3,
+            "cagr": 0.0914,
+            "reason": null,
+            "gapPeriods": [
+              "2022"
+            ]
+          }
+        ],
+        "candidateCount": 0,
+        "candidates": [],
+        "rejectedBy": null,
+        "duplicatePeriods": [
+          "2024"
+        ]
+      }
+    },
+    {
+      "id": "day-grain",
+      "note": "T13/D12 — 일 단위는 미지원",
+      "points": [
+        [
+          "2024-01-02",
+          100
+        ],
+        [
+          "2024-01-03",
+          110
+        ]
+      ],
+      "expect": {
+        "status": "unsupported_grain",
+        "breakPeriod": null,
+        "headline": null,
+        "trendDirection": null,
+        "legs": [],
+        "candidateCount": 0,
+        "candidates": [],
+        "rejectedBy": null,
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "quarterly",
+      "note": "분기 라벨 — 기간 거리 0.75년, 2024-Q3 결측",
+      "points": [
+        [
+          "2024-Q1",
+          100
+        ],
+        [
+          "2024-Q2",
+          110
+        ],
+        [
+          "2024-Q4",
+          140
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": 0.5662,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2024-Q1",
+            "to": "2024-Q4",
+            "direction": "up",
+            "points": 3,
+            "periods": 0.75,
+            "cagr": 0.5662,
+            "reason": null,
+            "gapPeriods": [
+              "2024-Q3"
+            ]
+          }
+        ],
+        "candidateCount": 0,
+        "candidates": [],
+        "rejectedBy": null,
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "one-point",
+      "note": "T11 — 점 1개",
+      "points": [
+        [
+          "2024",
+          100
+        ]
+      ],
+      "expect": {
+        "status": "insufficient_points",
+        "breakPeriod": null,
+        "headline": null,
+        "trendDirection": null,
+        "legs": [],
+        "candidateCount": 0,
+        "candidates": [],
+        "rejectedBy": null,
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "all-null",
+      "note": "T11 — 전부 결측",
+      "points": [
+        [
+          "2021",
+          null
+        ],
+        [
+          "2022",
+          null
+        ]
+      ],
+      "expect": {
+        "status": "insufficient_points",
+        "breakPeriod": null,
+        "headline": null,
+        "trendDirection": null,
+        "legs": [],
+        "candidateCount": 0,
+        "candidates": [],
+        "rejectedBy": null,
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "non-positive-start",
+      "note": "T12 — 기점 ≤ 0",
+      "points": [
+        [
+          "2021",
+          -5
+        ],
+        [
+          "2022",
+          10
+        ],
+        [
+          "2023",
+          20
+        ],
+        [
+          "2024",
+          30
+        ],
+        [
+          "2025",
+          40
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": null,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2025",
+            "direction": "up",
+            "points": 5,
+            "periods": 4,
+            "cagr": null,
+            "reason": "non_positive_endpoint",
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 1,
+        "candidates": [
+          {
+            "atPeriod": "2023",
+            "sseReduction": 0.5833,
+            "rejectedBy": "sign",
+            "accepted": false
+          }
+        ],
+        "rejectedBy": "sign",
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "non-positive-end",
+      "note": "T12 — 종점 ≤ 0",
+      "points": [
+        [
+          "2021",
+          100
+        ],
+        [
+          "2022",
+          80
+        ],
+        [
+          "2023",
+          60
+        ],
+        [
+          "2024",
+          40
+        ],
+        [
+          "2025",
+          -10
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": null,
+        "trendDirection": "down",
+        "legs": [
+          {
+            "from": "2021",
+            "to": "2025",
+            "direction": "down",
+            "points": 5,
+            "periods": 4,
+            "cagr": null,
+            "reason": "non_positive_endpoint",
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 1,
+        "candidates": [
+          {
+            "atPeriod": "2023",
+            "sseReduction": 0.5833,
+            "rejectedBy": "sign",
+            "accepted": false
+          }
+        ],
+        "rejectedBy": "sign",
+        "duplicatePeriods": []
+      }
+    },
+    {
+      "id": "zero-periods",
+      "note": "같은 기간값(2024 · 2024-Q1) — 기간 거리 0",
+      "points": [
+        [
+          "2024",
+          100
+        ],
+        [
+          "2024-Q1",
+          110
+        ]
+      ],
+      "expect": {
+        "status": "single_trend",
+        "breakPeriod": null,
+        "headline": null,
+        "trendDirection": "up",
+        "legs": [
+          {
+            "from": "2024",
+            "to": "2024-Q1",
+            "direction": "up",
+            "points": 2,
+            "periods": 0,
+            "cagr": null,
+            "reason": "non_positive_periods",
+            "gapPeriods": []
+          }
+        ],
+        "candidateCount": 0,
+        "candidates": [],
+        "rejectedBy": null,
+        "duplicatePeriods": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+# counterpart: ../../../checklists/ma-special-topics-checklist.yaml
+governance_doc_id: chk-ma-special-topics
+layer: checklist
+title: M&A特別トピックチェックリスト(Brown Field)
+scope: shared
+enforceability: mixed
+owner_agent: brownfield-agent
+version: 1.5.1
+effective_from: 2026-08-20
+gate: DD
+items:
+  - id: ma-01
+    text: 関連市場(製品・地域)を画定し、HHIおよびHHI増分(HHI-delta)を算定する — 対象会社間の直接結合だけでなく、共同所有・共同支配による結合(例:既に競合他社一社を支配する財務的投資家が別の競合他社を買収する場合)も含む(パイロット 010 発見事項 F-2)(韓国:공정거래법第9条第3項の推定要件と기업결합 심사기준 고시を併用 — HHI基準値の告示出典は確認が必要;第9条の条文は2026-10-13に법제처 Open APIで確認)
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-02
+    text: 主たる市場だけでなく、該当するすべての法域で企業結合届出(merger-control filing)の要件を確認する(複数法域での届出確認)(韓国:공정거래법第11条および공정거래법 시행령第18・19条 — 当事会社の資産・売上高が3千億ウォン以上かつ相手会社が300億ウォン以上、株式の20%(上場法人は15%)以上の取得または最多出資者の地位、小規模被取得取引の取引金額6千億ウォンの基準;外国会社が当事会社である場合、その外国会社それぞれの国内売上高が300億ウォン以上の場合にのみ届出対象(공정거래법 시행령第18条第3項) — 2026-10-13に법제처 Open APIで確認済み(공정거래법 시행령 MST 284737、施行 2026-03-24))
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-03
+    text: 実行禁止(ガン・ジャンピング、gun-jumping)義務を認識する — 事前届出の対象であれば、공정위の審査結果の通知前まで、株式の保有・合併登記・営業譲受契約の履行行為・株式取得行為を行わない(韓国:공정거래법第11条第8項;事前届出の対象は、当事会社のうち資産・売上高が2兆ウォン以上の大規模会社を含む場合(공정거래법 시행령第15条第3項)または取引金額が6千億ウォンの小規模被取得取引であり、それ以外の場合は企業結合日から30日以内の事後届出となり、実行禁止期間はない。統合措置・情報交換の制限は慎重な実務および海外法域の基準として併用し、情報交換には공정거래법第40条第1項第9号のリスクも含まれる;2026-10-13に법제처 Open APIで確認)
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-04
+    text: 経営陣の報酬パッケージ(支配権変更の発動条件(CoC triggers)、ゴールデンパラシュート(golden parachute)の推定支払額、権利確定の前倒し(accelerated vesting))をmanagement_packageに記録する
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-05
+    text: 重要人材の維持に競業避止(non-compete)契約を活用する前に、各法域における執行可能性を確認する
+    mandatory: false
+    waiver_eligible: true
+  - id: ma-06
+    text: 職務群・職位レベルの役職員報酬ベンチマーク(comp_benchmark)を完了し、双方向それぞれについて上方バイアス(upward-bias)による水準平準化コストを算定する
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-07
+    text: 顧客およびサプライヤーとの契約、債務に係る財務制限条項などの確約事項(covenants)、経営陣の報酬全般にわたり、支配権変更(change-of-control)条項を検討する — 取引後もサプライヤーとして残る売り手は顧客契約と同じリスク区分であり、別の区分ではない(パイロット 002 発見事項 F-2)
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-08
+    text: 買収後の離脱に備え、顧客・サプライヤーの集中度と競合の重複リスクを評価する — 顧客側の契約だけでなく、取引完了後も対象会社と取引関係を維持する売り手を含む;取引自体が集中度を変える可能性があるため、完了前後の両方で測定する;cdd-08を実施する場合、売上の反復性も完了前後の両方で測定する
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-09
+    text: 移転・再編を検討する場合、インセンティブ一覧(申請予定分と受給分の両方)の返還請求(clawback)リスクを検討する
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-10
+    text: 偶発債務(訴訟、環境、積立不足の年金、保証・リコール)を、モンテカルロ(Monte Carlo)連携のために確率・金額の分布とともに入力する — 記述のみで残した項目は禁止
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-11
+    text: +200bpの金利ショック下で財務制限条項などの確約事項(covenants)への違反シナリオを検証し、債務証券の支配権変更に伴う期限の利益喪失(CoC acceleration)条項を特定する
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-12
+    text: 支配権変更時に認証を承継できるかどうかは最後に、実際の認証機関の規定に照らして確認する — 推論禁止(設計上の明示的ルール:ここでは推論を認めない)
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-13
+    text: 対象法域の現地労働法レビュー(region-lead)を、地域プロファイル(region-profiles/<ISO>.yaml)の労働軸に従って完了する — 労使協議会・従業員との協議、労働協約の承継、雇用移転制度、義務的な通知期間。結果はhr-integration(ma-04~06)とHR DDに反映する(ADR-0185;法令解釈はlegal-counsel)
+    mandatory: true
+    waiver_eligible: false
+legal_basis:
+  - docs/ma-special-topics.md (forward reference — Stage 4 documentation)
+  - memory/meeting-2026-08-20-m5-ma-model-linkage.md
+  - 'ADR-0185 (placement realignment: ma-13 region labor review joins the six-validator core; ma-10/11 leave it)'
+  - ADR-0026 (contingent liability modeling), ADR-0027 (compensation upward bias)

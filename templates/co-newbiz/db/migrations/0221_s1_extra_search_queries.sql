@@ -1,0 +1,22 @@
+-- 0221_s1_extra_search_queries.sql
+-- @version 1.0.0
+-- @reversible: true (additive nullable column only; no existing column or row
+-- is rewritten or backfilled. Rollback drops the column; an in-place rollback
+-- discards any user-supplied keyword list stored on a pending re-analysis —
+-- the official rollback path is pre-migration backup restore,
+-- scripts/co-newbiz/restore.ts, ADR-0014.)
+-- ROLLBACK-SQL-BEGIN
+--   ALTER TABLE market_sizing_analysis DROP COLUMN extra_search_queries;
+-- ROLLBACK-SQL-END
+-- Pre-hook: pre-deploy backup (automatic). Post-hook: GET /api/health 200;
+--   PRAGMA table_info(market_sizing_analysis) carries extra_search_queries;
+--   PRAGMA foreign_key_check returns no rows.
+--
+-- S1 user-assisted search keywords (design
+-- 2026-12-15-s1-search-source-acquisition-design D-9/D-10, Phase 3 optional
+-- migration). JSON array text or a delimited keyword list validated by the
+-- application (max 3, each <=120 chars, control characters stripped). Kept
+-- nullable and additive; the pipeline may merge it into round 1 queries and
+-- clear it after a successful save. Existing analyses stay NULL (no backfill).
+
+ALTER TABLE market_sizing_analysis ADD COLUMN extra_search_queries TEXT;

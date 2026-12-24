@@ -1,0 +1,131 @@
+# counterpart: ../../../../../procedures/_shared/brownfield-fs/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-brownfield-fs
+title: ブラウンフィールドの完全な実現可能性調査
+scope: shared
+level: entity
+version: 1.4.0
+effective_from: 2026-08-20
+status: active
+applicability: mandatory
+workflow_type: core
+gate: FS
+steps:
+  - id: 1
+    gate: FS
+    agent_key: financial-analyst
+    skill_key: quality-of-earnings
+    output_type: qoe_normalized_ebitda
+    description: |
+      QoEによる正規化EBITDAを算出し、バリュエーション・ブリッジに反映する。内部起源のカーブアウトではスコープをmandatory-lightとする(2026-08-22の確定設計、Decision 5e):第三者によるQoEのフルスコープは不要となるが、原価配賦の整合性と移転価格のレビューは全面的に維持する。カーブアウトの原価配賦と移転価格は操作可能であり、カーブアウト後も残るため、これはスコープの縮小であり、省略では決してない。このステップではスコープを定める。起源ごとの条件付きスコープ設定表はPR-5cの適用可能性エンジンとともに導入される(ここでは起源ごとのQoEステップのバリアントは設けない)。
+  - id: 2
+    gate: FS
+    agent_key: valuation-agent
+    skill_key: investment-feasibility-modeling
+    output_type: full_valuation
+    description: 確認済みのWACC/hurdle(Pre-FSの出力)と正規化EBITDAから構築したNPV/IRR/Payback/DSCRモデル。
+  - id: 3
+    gate: FS
+    agent_key: quant-methodologist
+    skill_key: monte-carlo-simulation
+    output_type: distributional_valuation
+    description: |
+      step-2モデルに基づく分布を用いたバリュエーション(ADR-0052 §D.4):値ドライバーに対するシード付きモンテカルロで、各反復において偶発債務を確率/三角分布からの抽出値として組み込む。NPVのP50/P95とバリュー・アット・リスクを示し、説明的な脚注を付けた点推定値には決してしない。
+  - id: 4
+    gate: FS
+    agent_key: legal-counsel
+    skill_key: investment-vehicle-structuring
+    output_type: deal_structure_review
+    description: |
+      Pre-FSのdeal_structure_hypothesisの四軸レビュー。構成を表す各軸(asset_or_stock、stake_type、instrument_mix、vehicle + commercialization_path)を、それぞれADR-0045の必須四軸(税務構造、負債の隔離、資金調達レバレッジ、エグジット構造)に照らしてレビューする。税務と負債の軸はlegal-counselが担当する。レビューを完了すると、deal_structure_hypothesisレコードのfour_axis_review_completedが設定される(カラムとテーブルはmigration 0013で導入される。完了は明示的な操作であり、デフォルトは0。ここでは参照するのみで、この手順にDDLは含まない)。deal_structure_reviewの出力には、ICパッケージ向けに各軸の所見と仮説の修正があればそれを記録する。
+  - id: 5
+    gate: FS
+    agent_key: antitrust-agent
+    skill_key: antitrust-screening
+    output_type: six_way_cross_check_started
+    description: |
+      会議M5で定められた固定の評価順序に従い、M&Aの六項目クロスチェックをここで*開始*する。順序は(1) 独占禁止法 + 人事統合、(2) 顧客維持 + インセンティブ、(3) 最後に認証の移転可能性。完了(六項目すべての反映)はDD終了の要件であり、FS終了の要件ではない。
+  - id: 6
+    gate: FS
+    agent_key: quant-methodologist
+    skill_key: scenario-planning
+    output_type: scenario_risk_assessment
+    description: |
+      個別の下振れ/基本/上振れシナリオとしてのFSリスク評価(ADR-0052 §D.4)。標準の+200bp金利ショックによるコベナンツテストと、案件固有の構造シナリオがあればそれを含む。コベナンツ違反による中止基準とDDのリスクワークストリームに反映する。
+  - id: 7
+    gate: FS
+    agent_key: market-intelligence-agent
+    skill_key: scenario-planning
+    output_type: industry_structure_simulation
+    description: |
+      産業構造シナリオシミュレーション(ADR-0066 Phase C)。ドライバーの変化量(実行時のdrv.*前提に基づく金利/為替/コモディティ/規制)をバリューチェーンの弾力性係数と転嫁係数に波及させ、ノードごとの需要/マージンの変化量のP05/P50/P95を永続化する。market-intelligence-agentがその六軸の任務に従って担当する。係数のないリンクは影響ゼロとせず、UNASSESSEDノードとして表示する。
+  - id: 7.5
+    gate: FS
+    agent_key: financial-analyst
+    skill_key: financial-statement-analysis
+    output_type: fs_canonical_kpi_baseline
+    description: |
+      QoEと実現可能性調査のインプットに反映する、Canonical-modelのKPIベースライン(収益性、成長性、レバレッジ、キャッシュフロー)(graph-pilotの接続、backfill-report §4.1)。
+  - id: 7.6
+    gate: FS
+    agent_key: financial-analyst
+    skill_key: peer-benchmarking
+    output_type: peer_benchmark_set
+    description: |
+      対象企業のKPIを類似企業と比較するベンチマーク。過去のトレンド分析に対応する横断的分析(graph-pilotの接続)。
+  - id: 7.7
+    gate: FS
+    agent_key: quant-methodologist
+    skill_key: proxy-industry-chain
+    output_type: proxy_demand_chain
+    description: |
+      直接的な市場データがない場合のプロキシチェーンによる需要推定。チェーンの信頼性は統計的なホップのみを対象にA/B/Cで格付けする(graph-pilotの接続)。
+  - id: 7.8
+    gate: FS
+    agent_key: quant-methodologist
+    skill_key: unit-conversion-calibration
+    output_type: unit_conversion_calibration
+    description: |
+      先行・遅行関係の探索と95%信頼区間を伴う、プロキシチェーンのホップのOLSキャリブレーション(graph-pilotの接続)。
+  - id: 7.9
+    gate: FS
+    agent_key: financial-analyst
+    skill_key: value-chain-stage-financials
+    output_type: chain_stage_financial_rollup
+    description: |
+      バリューチェーンのノードごとの5年間のKPI集計(ADR-0066)。チェーンの各段階について、売上成長率、マージン、ROICをDART企業データから集め、構成企業のリストと集計方法とともに`fact_industry`にまとめる。step-7の構造シミュレーションの妥当性を照合するための過去ベースライン。
+  - id: 7.95
+    gate: FS
+    agent_key: quant-methodologist
+    skill_key: value-chain-driver-identification
+    output_type: chain_node_sensitivity_set
+    description: |
+      各ノードの財務系列と登録済みドライバー系列との相関/先行・遅行関係の推定から導出した、段階ごとのドライバー感応度。適合度と信頼度の格付けとともに`chain_node_sensitivity`に書き込み、step-7シミュレーションの感応度インプットとして、検証されていない手動入力に代わるものとする。
+  - id: 7.96
+    gate: FS
+    agent_key: financial-analyst
+    skill_key: target-costing-analysis
+    output_type: target_cost_gap
+    description: |
+      目標原価計算(設計2026-09-18-s8-business-case-evaluation REQ-W2-1):同業他社のベンチマークまたはプロキシ需要チェーンを基準とする市場価格から、目標マージンにおける許容原価を逆算し、原価構造から得た推定単位原価と比較する。出力にはmarket_price、target_margin、allowable_cost、estimated_unit_cost、および削減策とともにギャップを記録する。+10%のしきい値を超えるギャップは、下振れシナリオのopexドライバーとビジネスケースのスナップショットの警告に反映される。
+  - id: 8
+    gate: FS
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: FSの成果物が完成していることを確認し、DDを開始する。
+kill_criteria:
+  - condition: qoe_reveals_material_earnings_quality_gap_unexplained
+    action: escalate_to_risk_officer
+legal_basis:
+  - Group New Business Review Policy §2.3
+  - Design v1.0 §4-4, §4-6
+  - docs/governance/process-map.md — FS row
+  - Meeting M5 (m5-ma-model-linkage.md) — fixed evaluation order
+  - ADR-0045 (investment-vehicle-structuring as a deal-structure axis — four mandatory review axes)
+  - ADR-0051 (workflow gap closure — four-axis review step added at FS)
+  - db/migrations/0013_classification_infra.sql — deal_structure_hypothesis table incl. four_axis_review_completed
+  - 2026-08-22 RAG formalization design Decision 5e (QoE mandatory-light for internal-origin carve-outs — cost-allocation integrity and transfer-pricing review remain)
+  - ADR-0052 §D.4 (quant-methodologist FS dispatches — steps 3 and 6)
+owner_agent: process-governance-manager
+last_reviewed: 2026-08-23

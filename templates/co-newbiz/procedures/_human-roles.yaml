@@ -1,0 +1,71 @@
+# procedures/_human-roles.yaml — the closed registry of agent_key values that
+# name HUMAN ROLES, not AI agents (ADR-0053, design boundary #2: gate approval
+# and the investment decision belong to humans).
+#
+# A step whose agent_key appears here is EXEMPT from the agents/<key>.md
+# existence checks in scripts/co-newbiz/graph-map.ts (--check) and
+# procedures/_validate.ts (walkAllSteps warn pass) — the missing file is the
+# POINT: the key names a person-role, and no AI agent definition may exist for
+# it. The registry is the anti-gaming surface: a step cannot dodge the
+# missing-agent-file check by marking itself decision_authority: human with an
+# arbitrary key — only keys listed here earn the skip.
+#
+# Consistency rule (graph-map --check, error): a registry key used on a step
+# WITHOUT `decision_authority: human` on that same step. A human role appearing
+# as an unmarked executor is a modeling defect.
+#
+# Adding a human role = a registry entry in the same change (mirrors the
+# kill-criteria baseline discipline: never extended by accident).
+#
+# Read statically by graph-map.ts and _validate.ts — no database dependency.
+
+human_roles:
+  entity-ic-reviewer:
+    description: >-
+      Entity Investment Committee reviewer — confirms or corrects the
+      AI-proposed RAG grade (with a reason if corrected) and records the gate
+      decision: approved | rejected | conditional |
+      withdrawn_pending_resubmission.
+    reference: docs/manuals/business-manual.md §1
+  group-ic-reviewer:
+    description: >-
+      Group Investment Committee reviewer — records the Group IC decision:
+      approved | rejected | conditional | withdrawn_pending_resubmission
+      (group-investment-review step 5), countersigns an Entity IC GO as a
+      checker where the group level applies, and issues kill-criteria
+      overrides (neb-policy 2.5; ADR-0186). Distinct from entity-ic-reviewer;
+      grants are admin-managed and never held by an agent or MCP session.
+    reference: policies/group/neb-policy.md §2.5, §2.9; docs/adr/0186-gate-integrity.md
+  bau-exit-certifier:
+    description: >-
+      Finance-function certifier of the post-close BAU exit (PMI procedure,
+      design §B.2 phase 4 / ADR-0052): certifies the synergy run-rate and
+      releases or holds IMO demobilization — demobilization_approved |
+      held_pending_certification | conditional_with_named_gaps. The exit is
+      a completeness fact, not a judgment call: an uncertified run-rate
+      halts the handover.
+    reference: docs/designs/2026-08-23-track-coverage-extension-design.md §B.2
+  venture-portfolio-ic:
+    description: >-
+      The small senior investment committee for venture-portfolio stage
+      transitions (design §E.2 integrity guardrails; ADR-0052 §E): releases
+      the next funding tranche and makes the kill/graduate call in one
+      sitting — next_tranche_released | held_evidence_incomplete |
+      graduate_to_core | reduce_or_divest | kill_with_learning_captured.
+      Tranche releases and kills are investment decisions: human authority
+      (boundary #2).
+    reference: docs/designs/2026-08-23-track-coverage-extension-design.md §E.2/E.3
+  execution-baseline-confirmer:
+    description: >-
+      Entity IC owner (or a delegate with project write access) who confirms
+      the greenfield S11 execution baseline (greenfield-execution-baseline
+      step 6, ADR-0161): one person, mandatory non-empty rationale; agents
+      draft the baseline and never confirm it (boundary #2).
+    reference: docs/designs/2026-10-11-greenfield-investment-execution-and-post-management-design.md §6.1
+  target-selector:
+    description: >-
+      Person who records the S8 target selection (brownfield-fs-comparative
+      step 2): the selected target id, the rationale, and the selector.
+      Agents attach the step-1 comparison and recommendation and never select
+      (boundary #2).
+    reference: docs/designs/2026-09-22-s8-multi-target-feasibility-design.md (lib/business-case.ts selectTarget)

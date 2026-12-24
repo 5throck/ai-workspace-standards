@@ -1,0 +1,456 @@
+version: 1.2.0
+last_updated: 2026-12-15
+terms:
+  CGT:
+    ko: 표준화물선환산톤수
+    en: Compensated Gross Tonnage
+    definition:
+      ko: 선박의 건조 난이도를 반영해 총톤수(GT)를 보정한 조선업 표준 생산량 단위.
+      en: The shipbuilding industry's standard output unit, adjusting gross tonnage (GT) to reflect the difficulty of building a vessel.
+      ja: 船舶の建造難易度を反映して総トン数（GT）を補正した、造船業の標準生産量単位です。
+    why_it_matters:
+      ko: 선박 시장 규모를 척수나 GT가 아닌 CGT로 봐야 건조 물량을 실질적으로 비교할 수 있다. 프록시 체인의 최상위 단위다.
+      en: Ship market size must be viewed in CGT, not vessel count or GT, to compare building volumes meaningfully. It is the top-level unit of the proxy chain.
+      ja: 船舶市場規模を隻数やGTではなくCGTで見なければ、建造量を実質的に比較できません。プロキシチェーンの最上位単位です。
+    category: unit
+    aliases: [보정총톤수]
+    related: [GT, DWT, BHP]
+    used_in: [proxy-industry-chain, unit-conversion-calibration]
+    source: OECD 조선작업부회(WP6)
+    owner: quant-methodologist
+
+  GT:
+    ko: 총톤수
+    en: Gross Tonnage
+    definition:
+      ko: 선박 내부 전체 용적을 기준으로 산출한 톤수. 건조 난이도는 반영하지 않는다.
+      en: Tonnage calculated from the total internal volume of a vessel. It does not reflect building difficulty.
+      ja: 船舶内部の全体積を基準に算出したトン数です。建造難易度は反映しません。
+    why_it_matters:
+      ko: CGT와 혼동하기 쉽다 — GT만으로는 선박 시장 규모를 비교할 때 건조 난이도 차이를 놓친다.
+      en: "It is easily confused with CGT: GT alone misses differences in building difficulty when comparing ship market size."
+      ja: CGTと混同しやすい指標です。GTだけでは船舶市場規模を比較する際に建造難易度の差を見落とします。
+    category: unit
+    related: [CGT, DWT]
+    used_in: [unit-conversion-calibration]
+    owner: quant-methodologist
+
+  DWT:
+    ko: 재화중량톤수
+    en: Deadweight Tonnage
+    definition:
+      ko: 선박이 실을 수 있는 화물·연료·승무원 등의 총 중량.
+      en: The total weight of cargo, fuel, crew, and other items a vessel can carry.
+      ja: 船舶が積載できる貨物・燃料・乗員などの総重量です。
+    why_it_matters:
+      ko: 화물선 시장 규모를 표현할 때 흔히 쓰이는 단위지만, CGT와 목적이 다르므로 프록시 체인에서 섞어 쓰면 안 된다.
+      en: It is commonly used to express cargo ship market size, but its purpose differs from CGT, so the two must not be mixed in a proxy chain.
+      ja: 貨物船の市場規模を表すときによく使われる単位ですが、CGTとは目的が異なるため、プロキシチェーンで混用してはいけません。
+    category: unit
+    related: [CGT, GT]
+    used_in: [unit-conversion-calibration]
+    owner: quant-methodologist
+
+  BHP:
+    ko: 제동마력
+    en: Brake Horsepower
+    definition:
+      ko: 선박엔진의 출력을 나타내는 단위.
+      en: The unit expressing the output of a marine engine.
+      ja: 舶用エンジンの出力を表す単位です。
+    why_it_matters:
+      ko: 크랭크축 → 선박엔진 → 선박 프록시 체인에서 두 번째 홉(선박엔진)의 표준 단위다.
+      en: It is the standard unit for the second hop (marine engine) in the crankshaft → marine engine → ship proxy chain.
+      ja: クランクシャフト → 舶用エンジン → 船舶のプロキシチェーンにおいて、第2ホップ（舶用エンジン）の標準単位です。
+    category: unit
+    related: [CGT]
+    used_in: [proxy-industry-chain]
+    owner: quant-methodologist
+
+  수주:
+    ko: 수주
+    en: Order Intake
+    definition:
+      ko: 신규로 계약이 체결된 물량.
+      en: The volume newly contracted.
+      ja: 新たに契約が締結された量です。
+    why_it_matters:
+      ko: 수주잔고·인도량과 혼동하면 예측 전체가 무너진다 — 시계열의 시작점(계약 시점)을 가리킨다.
+      en: "Confusing it with order backlog or delivery breaks the entire forecast: it marks the starting point of the time series (contract time)."
+      ja: 受注残・引渡量と混同すると予測全体が崩れます。時系列の開始点（契約時点）を指します。
+    category: industry
+    related: [수주잔고, 인도]
+    used_in: [proxy-industry-chain]
+    owner: market-intelligence-agent
+
+  수주잔고:
+    ko: 수주잔고
+    en: Order Backlog
+    definition:
+      ko: 수주됐으나 아직 인도되지 않은 누적 물량.
+      en: The cumulative volume ordered but not yet delivered.
+      ja: 受注されたがまだ引き渡されていない累積量です。
+    why_it_matters:
+      ko: 수주(계약 시점)와 인도(완료 시점)의 중간 재고 개념이다. 수주 시계열로 착각해 프록시 체인을 보정하면 시차(lag)가 이중으로 반영되는 오류가 생긴다.
+      en: It is the inventory concept between order intake (contract time) and delivery (completion time). Mistaking it for the order time series when calibrating a proxy chain double-counts the lag.
+      ja: 受注（契約時点）と引渡（完了時点）の中間にあたる在庫の概念です。受注の時系列と勘違いしてプロキシチェーンを補正すると、時差（ラグ）が二重に反映される誤りが生じます。
+    category: industry
+    related: [수주, 인도]
+    used_in: [proxy-industry-chain]
+    owner: market-intelligence-agent
+
+  인도:
+    ko: 인도
+    en: Delivery
+    # Disambiguation: 인도 is also the country (India, ISO IN) and part of 인도 루피 (INR).
+    # Those uses are not this term; the i18n glossary-adherence audit skips them.
+    exclude_phrases: [인도 루피]
+    exclude_paths: [admin.masterData.countryNames., admin.masterData.currencyNames.]
+    definition:
+      ko: 건조가 완료되어 발주처에 실제로 넘겨지는 시점.
+      en: The point at which construction is completed and the vessel is actually handed over to the orderer.
+      ja: 建造が完了し、発注者に実際に引き渡される時点です。
+    why_it_matters:
+      ko: 매출 인식 시점과 가장 가까운 지표이나, 수주 대비 수년의 시차가 있어 수요 예측에 그대로 쓰면 시차 오류가 생긴다.
+      en: It is closest to revenue recognition timing, but it lags orders by years, so using it directly in demand forecasting creates timing errors.
+      ja: 売上認識の時点に最も近い指標ですが、受注から数年遅れるため、需要予測にそのまま使うと時差の誤りが生じます。
+    category: industry
+    related: [수주, 수주잔고]
+    used_in: [proxy-industry-chain]
+    owner: market-intelligence-agent
+
+  선급:
+    ko: 선급 (형식승인)
+    en: Classification Society Type Approval
+    definition:
+      ko: DNV·LR·ABS·KR 등 선급 기관이 조선기자재의 안전·품질 기준 부합을 인증하는 제도.
+      en: A scheme in which classification societies such as DNV, LR, ABS, and KR certify that marine equipment meets safety and quality standards.
+      ja: DNV・LR・ABS・KRなどの船級機関が、造船資材の安全・品質基準への適合を認証する制度です。
+    why_it_matters:
+      ko: 조선기자재 사업 진출의 필수 인증이며, 인허가(permit)가 아니라 인증(certification)으로 별도 관리된다 — 없으면 팔 수 없다.
+      en: "It is a mandatory certification for entering the marine equipment business and is managed separately as a certification, not a permit: without it, you cannot sell."
+      ja: 造船資材事業に参入するための必須認証であり、許認可（permit）ではなく認証（certification）として別途管理されます。なければ販売できません。
+    category: industry
+    aliases: [형식승인]
+    related: [Certification Transferability]
+    used_in: [certification-roadmap]
+    owner: certification-agent
+
+  IMO Tier III:
+    ko: IMO Tier III 규제
+    en: IMO Tier III Regulation
+    definition:
+      ko: 국제해사기구(IMO)의 선박 질소산화물(NOx) 배출 규제 3단계.
+      en: The third stage of the International Maritime Organization's nitrogen oxide (NOx) emission regulation for ships.
+      ja: 国際海事機関（IMO）による船舶の窒素酸化物（NOx）排出規制の第3段階です。
+    why_it_matters:
+      ko: 탈탄소·대체연료(메탄올·암모니아) 전환의 계기가 되는 규제로, 크랭크축 등 부품 사양과 수요 구조 자체를 바꾼다 — 대체·전환 위협 축의 대표 사례다.
+      en: It is the trigger for decarbonization and switching to alternative fuels (methanol, ammonia), changing component specifications such as crankshafts and the demand structure itself; a representative example of the substitution and transition threat axis.
+      ja: 脱炭素化や代替燃料（メタノール・アンモニア）への転換の契機となる規制で、クランクシャフトなどの部品仕様と需要構造自体を変えます。代替・転換脅威軸の代表例です。
+    category: industry
+    related: [Value Chain Linkage]
+    used_in: [regulatory-change-response]
+    owner: certification-agent
+
+  KSIC:
+    ko: 한국표준산업분류
+    en: Korean Standard Industrial Classification
+    definition:
+      ko: 통계청이 정한 한국의 표준 산업 분류 체계.
+      en: Korea's standard industrial classification system established by Statistics Korea.
+      ja: 統計庁が定めた韓国の標準産業分類体系です。
+    why_it_matters:
+      ko: 전방·전전방 산업을 연결하는 축이자 기준정보(md_industry)의 기준 코드 체계다. 이게 없으면 프록시 체인 자체를 구성할 수 없다. 산업 검색에서는 코드나 공식 명칭 대신 조선, 2차전지, 반도체 같은 통용어로도 찾을 수 있다(별칭마다 근거를 붙인 목록 lib/ksic-aliases.json, 별칭으로 찾은 결과를 먼저 보여 준다).
+      en: It is the axis linking downstream industries and the standard code system for master data (md_industry). Without it, a proxy chain cannot be constructed. Industry search also finds codes by common terms such as shipbuilding, batteries, and semiconductors (lib/ksic-aliases.json lists aliases with their basis, and alias results are shown first).
+      ja: 川下・さらに川下の産業を結ぶ軸であり、基準情報（md_industry）の基準コード体系です。これがなければプロキシチェーン自体を構成できません。産業検索ではコードや公式名称ではなく、造船・二次電池・半導体のような一般語でも探せます（別名ごとに根拠を付けた一覧 lib/ksic-aliases.json、別名で見つかった結果を先に表示します）。
+    category: industry
+    aliases: [KSIC 코드, 산업분류, KSIC 별칭]
+    related: [Proxy Chain]
+    used_in: [master-data-governance]
+    owner: data-architect
+
+  corp_code:
+    ko: DART 고유번호
+    en: DART Corporation Code
+    definition:
+      ko: 금융감독원 DART(전자공시시스템)가 부여하는 기업 고유 식별번호.
+      en: The unique corporate identifier assigned by the Financial Supervisory Service's DART (electronic disclosure system).
+      ja: 金融監督院のDART（電子公示システム）が付与する企業固有の識別番号です。
+    why_it_matters:
+      ko: 기준정보(md_company)의 기준 코드이며 피어그룹(베타 산출)·타겟·경쟁사 식별의 앵커다.
+      en: It is the standard code for master data (md_company) and the anchor for identifying peer groups (beta calculation), targets, and competitors.
+      ja: 基準情報（md_company）の基準コードであり、ピアグループ（ベータ算出）・対象・競合を識別するアンカーです。
+    category: industry
+    related: [KSIC, Peer Group]
+    used_in: [master-data-governance]
+    owner: data-architect
+
+  MktSizingBaseline:
+    ko: 기준 시장규모 산정
+    en: Baseline Market Sizing (Multi-source Cross-estimation)
+    definition:
+      ko: URL 동일성이 서로 다른 검증 소스 3개 이상을 모아 기준연도 총시장 규모의 삼각검증값을 삼고, 모델 기억은 개수와 평균에서 빼며, 이상치는 명시적으로 제외하는 절차. systematic-market-sizing 2단계. 서로 다른 검증 소스가 0·1·2·3개 이상일 때 각각 모델 추정·단일 소스·교차 확인 부족·교차 확인 라벨이 붙는다.
+      en: The procedure (step 2 of systematic-market-sizing) of collecting three or more verified sources with distinct URL identities to triangulate base-year total market size, excluding model recollection from the count and average, and explicitly excluding outliers. With zero, one, two, or three or more distinct verified sources, the labels are model estimate, single source, insufficient cross-check, and cross-checked respectively.
+      ja: URL同一性が異なる検証ソースを3つ以上集め、基準年総市場規模の三角検証値とする手続きです。モデルの記憶は件数と平均から除き、外れ値は明示的に除外します。systematic-market-sizing の第2段階です。異なる検証ソースが0・1・2・3以上の場合に、それぞれモデル推計・単一ソース・相互確認不足・相互確認ラベルが付きます。
+    why_it_matters:
+      ko: 이후 모든 권역·세그먼트 배분이 이 기준값으로 수렴하므로, 같은 문서를 여러 번 인용하거나 모델 기억을 출처로 세면 교차검증이 실제보다 강해 보이고 매트릭스 전체가 왜곡된다. 네 라벨이 앵커의 근거 강도를 그대로 드러낸다.
+      en: All later region and segment allocations converge on this baseline, so citing the same document multiple times or counting model memory as a source makes cross-validation look stronger than it is and distorts the whole matrix. The four labels expose the evidence strength of the anchor as-is.
+      ja: 以降のすべての地域・セグメント配分がこの基準値に収束するため、同じ文書を何度も引用したりモデルの記憶を出典に数えたりすると、相互検証が実際より強く見え、マトリクス全体が歪みます。4つのラベルがアンカーの根拠の強さをそのまま示します。
+    category: industry
+    aliases: [앵커 삼각검증, anchor triangulation, 기준규모 앵커링]
+    related: [MktSizingAllocation, MktSizingConsistency, VerifiedSource, ModelRecollection]
+    used_in: [systematic-market-sizing]
+    owner: market-intelligence-agent
+
+  MktSizingAllocation:
+    ko: 권역·세그먼트 배분
+    en: Region and Segment Allocation
+    definition:
+      ko: 기준 시장규모를 권역 가중치와 세그먼트 믹스로 나누어 권역×세그먼트 셀을 만드는 절차. 권역 분할은 앵커 증거 풀의 가장 가까운 이름 있는 출처 하나를 그대로 채택하거나(평균 없음), 자격 출처가 없으면 명시적 미대조(ungrounded) 상태로 남긴다. 읽지 못한 값을 균등 배분으로 채우지 않으며, 분포를 이루지 못하는 배분 응답은 한 번 재시도한 뒤 실행을 멈춘다.
+      en: The procedure that splits the baseline market size by region weights and segment mix into region x segment cells. Regional splits either adopt the single closest named source in the anchor evidence pool as-is (no averaging) or remain explicitly ungrounded when no qualified source exists. Unread values are not filled with equal allocation, and an allocation response that fails to form a distribution is retried once and then stops execution.
+      ja: 基準市場規模を地域ウェイトとセグメントミックスで分け、地域×セグメントのセルを作る手続きです。地域分割は、アンカー証拠プールの最も近い名前付き出典を1つそのまま採用するか（平均しない）、適格な出典がなければ明示的な未照合（ungrounded）状態のままにします。読めなかった値を均等配分で埋めず、分布を成さない配分応答は1回再試行した後に実行を止めます。
+    why_it_matters:
+      ko: 출처가 말한 권역 구조를 버리고 모델 추정으로 다시 만들거나 균등 배분을 채워 넣으면 없는 구조를 있는 것처럼 저장하게 된다. 인용한 값과 모델 추정을 화면에서 구분해야 게이트와 밸류에이션 입력이 근거 등급을 속이지 않는다.
+      en: Discarding the regional structure a source reported and rebuilding it with model estimates or filling in equal allocation stores a structure that does not exist as if it did. Cited values and model estimates must be distinguished on screen so gate and valuation inputs do not inflate their evidence grade.
+      ja: 出典が示した地域構造を捨ててモデル推計で作り直したり均等配分で埋めたりすると、存在しない構造を存在するかのように保存してしまいます。引用した値とモデル推計を画面で区別すべきであり、ゲートやバリュエーション入力が根拠等級を偽装してはいけません。
+    category: industry
+    related: [MktSizingBaseline, MktSizingCellCagr, RegionSharePrior, UniformFallback]
+    used_in: [systematic-market-sizing]
+    owner: market-intelligence-agent
+
+  MktSizingCellCagr:
+    ko: 셀별 CAGR·시나리오 밴드
+    en: Per-cell CAGRs and Scenario Bands
+    definition:
+      ko: 권역×세그먼트 셀마다 개별 CAGR을 부여하고, 비관/기본/낙관 밴드(base×0.5~base×1.55, 소스 불일치 셀은 문서화된 wider override)를 붙이는 절차. 시나리오 적용은 글로벌 단일 CAGR이 아니라 각 권역의 자체 셀 CAGR 복리로 계산한다.
+      en: The procedure that assigns an individual CAGR to each region x segment cell and attaches a pessimistic/base/optimistic band (base × 0.5 to base × 1.55, with a documented wider override for source-mismatch cells). Scenario application compounds each region's own cell CAGR rather than using a single global CAGR.
+      ja: 地域×セグメントのセルごとに個別のCAGRを付与し、悲観・基本・楽観のバンド（base×0.5〜base×1.55、ソース不一致のセルは文書化された wider override）を付ける手続きです。シナリオ適用はグローバル単一CAGRではなく、各地域の自セルCAGRの複利で計算します。
+    why_it_matters:
+      ko: 글로벌 단일 CAGR로 시나리오를 돌리면 광산 집중 권역과 규제 성장 권역의 차이가 지워져, 매트릭스가 존재하는 이유 자체가 사라진다.
+      en: Running scenarios with a single global CAGR erases differences between mining-concentrated regions and regulatory-growth regions, eliminating the very reason the matrix exists.
+      ja: グローバル単一CAGRでシナリオを回すと、鉱山集中地域と規制成長地域の差が消え、マトリクスが存在する理由そのものがなくなります。
+    category: industry
+    aliases: [scenario bands]
+    related: [MktSizingAllocation, MktSizingYearlyShare, MktSizingConsistency]
+    used_in: [systematic-market-sizing]
+    owner: quant-methodologist
+
+  MktSizingYearlyShare:
+    ko: 연도별 시장점유율 추이
+    en: Year-by-year Market-share Trend
+    definition:
+      ko: 각 셀의 기본 CAGR을 연도별로 복리 적용해 권역별 규모와 점유율의 연간 이동을 보여주는 심화 영역(4-A). 성장률(4단계)과 검증(5단계) 사이의 시장 구조 변화를 추적한다.
+      en: An enhanced view (4-A) applying each cell's base CAGR compounded year by year to show how regional size and share move annually. It tracks market structure changes between growth (step 4) and validation (step 5).
+      ja: 各セルの基本CAGRを年ごとに複利適用し、地域別の規模とシェアの年間移動を示す深化領域（4-A）です。成長率（第4段階）と検証（第5段階）の間の市場構造変化を追跡します。
+    why_it_matters:
+      ko: 최종연도 증감만 보면 어느 권역이 언제 점유율을 바꾸는지 놓친다. 진입 시점 판단(S2 이후)의 핵심 입력이다.
+      en: Looking only at final-year change misses when and which region shifts share. It is a key input for entry-timing judgement (after S2).
+      ja: 最終年の増減だけを見ると、どの地域がいつシェアを変えるのかを見落とします。参入時期の判断（S2以降）の重要な入力です。
+    category: industry
+    related: [MktSizingCellCagr]
+    used_in: [systematic-market-sizing]
+    owner: market-intelligence-agent
+
+  MktSizingConsistency:
+    ko: 성장률 정합성 확인
+    en: Growth-rate Consistency Check (Bottom-up vs Top-down)
+    definition:
+      ko: 매트릭스 롤업의 암시 글로벌 CAGR을 탑다운 컨센서스와 비교하는 내부 정합성 확인. 양쪽 모두 같은 부류의 소스로 소급되므로 독립적 확인이 아니다. 바텀업 CAGR이 변이점을 가진 계열이면 최근 구간 값만 담고 구간 목록과 기준(`single`/`last_leg`)을 함께 지닌다. 별도로 저장 전에는 권역·세그먼트 점유율·셀·가중치 합의 정합을 점검해 어긋나면 저장을 거부한다.
+      en: An internal consistency check comparing the implied global CAGR of the matrix roll-up with the top-down consensus. Both sides trace back to the same class of sources, so it is not an independent verification. If the bottom-up CAGR comes from a series with a change point, it carries only the recent segment value together with the segment list and basis (single/last_leg). Separately, before saving, region, segment share, cell, and weight-sum consistency are checked and saving is refused on mismatch.
+      ja: マトリクスの積み上げが示す含意グローバルCAGRを、トップダウンのコンセンサスと比較する内部整合性確認です。両者は同じ種類のソースにさかのぼるため、独立した確認ではありません。ボトムアップCAGRが変化点を持つ系列であれば、直近区間の値のみを区間一覧と基準（single/last_leg）とともに持ちます。別に保存前には地域・セグメントシェア・セル・重み合計の整合を点検し、ずれがあれば保存を拒否します。
+    why_it_matters:
+      ko: 이 확인을 독립적 검증처럼 표현하면 근거가 이중으로 세는 착시가 생긴다. 허용 오차 밖이면 배분을 재검토해야 하고, 사전 정합 점검을 통과하지 못한 버전은 저장되지 않는다.
+      en: Presenting this check as independent verification double-counts the evidence. Outside the tolerance, allocation must be re-examined, and versions failing the pre-save consistency check are not stored.
+      ja: この確認を独立した検証のように表現すると、根拠を二重に数える錯覚が生じます。許容誤差の外なら配分を見直す必要があり、事前整合点検を通らないバージョンは保存されません。
+    category: industry
+    aliases: [정합성 체크, consistency check]
+    related: [MktSizingCellCagr, MktSizingFilingValidation]
+    used_in: [systematic-market-sizing]
+    owner: quant-methodologist
+
+  MktSizingFilingValidation:
+    ko: 기업 공시 교차검증
+    en: Cross-validation Against Company Filings
+    definition:
+      ko: 카테고리 내 상장사의 연차·중간보고서 원문으로 매트릭스 주장을 검증하고, 구조적으로 검증 불가능한 항목(상위 보고 단위에 묻힌 카테고리 매출 등)은 검증 불가로 명시하는 절차.
+      en: The procedure that validates matrix claims against the annual and interim report texts of listed companies in the category, and explicitly marks structurally unverifiable items (such as category revenue buried in a higher reporting unit) as unverifiable.
+      ja: カテゴリ内の上場企業の年次・中間報告書原文でマトリクスの主張を検証し、構造的に検証不可能な項目（上位報告単位に埋もれたカテゴリ売上など）を検証不可と明示する手続きです。
+    why_it_matters:
+      ko: 검증 불가가 '탐색 실패'인지 '공시 구조의 한계'인지 구분해야 유료 소스 투자 판단이 가능하고, 과대 확신을 막을 수 있다.
+      en: Distinguishing whether unverifiability is a search failure or a limit of the disclosure structure is necessary for paid-source investment decisions and prevents overconfidence.
+      ja: 検証不可が「探索の失敗」なのか「開示構造の限界」なのかを区別できて初めて、有料ソースへの投資判断が可能になり、過剰な確信を防げます。
+    category: industry
+    aliases: [1차 소스 교차검증, first-party source cross-validation]
+    related: [MktSizingConsistency, MktSizingLimitations]
+    used_in: [systematic-market-sizing, company-intelligence]
+    owner: market-intelligence-agent
+
+  MktSizingLimitations:
+    ko: 분석 한계 목록
+    en: Known-limitations List
+    definition:
+      ko: 판단적 보정, 소스 간 불일치, 외삽 불가 신호를 번호 붙여 고정하고 체인 등급 상한을 재확인하는 목록. 이 목록 없이는 매트릭스를 인용할 수 없다.
+      en: A numbered list fixing judgemental adjustments, source discrepancies, and non-extrapolatable signals, and reconfirming the chain-grade ceiling. The matrix cannot be cited without this list.
+      ja: 判断的な補正、ソース間の不一致、外挿不可の信号を番号付きで固定し、チェーン等級の上限を再確認する一覧です。この一覧がなければマトリクスを引用できません。
+    why_it_matters:
+      ko: 한계를 숫자로 고정해야 다음 사이클에서 무엇을 먼저 해소할지 우선순위가 정해지고, 소비자의 과대 신뢰를 차단한다.
+      en: Fixing limitations as numbers sets priorities for what to resolve first in the next cycle and blocks excessive reliance by consumers.
+      ja: 限界を数字で固定して初めて、次のサイクルで何を先に解消するかの優先順位が定まり、利用者の過剰な信頼を防ぎます。
+    category: industry
+    aliases: [한계 레지스터, limitations register]
+    related: [MktSizingFilingValidation, MktSizingRegistry]
+    used_in: [systematic-market-sizing]
+    owner: market-intelligence-agent
+
+  MktSizingRegistry:
+    ko: 가정 레지스트리 등록
+    en: Assumption-registry Registration
+    definition:
+      ko: 동결된 매트릭스를 assumption 레지스트리에 조합당 1 row(kind='assumed', rationale + anchor_ref + TTL)로 기록하는 최종 절차. 레지스트리는 append-only다.
+      en: The final procedure that records the frozen matrix in the assumption registry as one row per combination (kind='assumed', rationale + anchor_ref + TTL). The registry is append-only.
+      ja: 凍結したマトリクスを assumption レジストリに組み合わせごとに1行（kind='assumed'、rationale + anchor_ref + TTL）で記録する最終手続きです。レジストリは append-only です。
+    why_it_matters:
+      ko: 등록되지 않은 시장 분석은 게이트 심사에서 근거로 인정되지 않는다. recordAssumption 경로를 써야 rationale 필수 규칙(FR-DATA-07)이 강제된다.
+      en: An unregistered market analysis is not accepted as evidence at gate review. Using the recordAssumption path enforces the mandatory rationale rule (FR-DATA-07).
+      ja: 登録されていない市場分析はゲート審査で根拠として認められません。recordAssumption の経路を使うことで、rationale 必須の規則（FR-DATA-07）が強制されます。
+    category: industry
+    aliases: [레지스트리 등록, registry registration]
+    related: [MktSizingLimitations]
+    used_in: [systematic-market-sizing, evidence-ledger]
+    owner: market-intelligence-agent
+
+  VerifiedSource:
+    ko: 검증 소스
+    en: Verified Source
+    definition:
+      ko: S1 step 2 앵커 증거 중 파이프라인이 실제로 URL을 가져와 발췌와 대조한 출처. 스킴·www·쿼리·추적 파라미터·조각·끝 슬래시를 제거한 URL 동일성이 같으면 라벨이 달라도 한 소스로 센다.
+      en: A source among the S1 step 2 anchor evidence whose URL the pipeline actually fetched and compared with excerpts. Sources with the same normalized URL identity (scheme, www, query, tracking parameters, fragment, and trailing slash removed) count as one source even if labeled differently.
+      ja: S1ステップ2のアンカー証拠のうち、パイプラインが実際にURLを取得し抜粋と照合した出典です。スキーム・www・クエリ・追跡パラメータ・フラグメント・末尾スラッシュを除いたURL同一性が同じなら、ラベルが異なっても1つのソースと数えます。
+    why_it_matters:
+      ko: 앵커의 근거 강도는 행 수가 아니라 서로 다른 검증 소스 수로 정해진다. 같은 문서를 여러 번 인용하거나 모델 기억을 섞으면 교차검증이 있는 것처럼 보이므로, 개수와 네 라벨(0 모델 추정 / 1 단일 소스 / 2 교차 확인 부족 / 3개 이상 교차 확인)이 그 사실을 화면에 드러낸다.
+      en: The anchor's evidence strength is set by the number of distinct verified sources, not by row count. Citing the same document multiple times or mixing in model memory makes it look cross-validated, so the count and the four labels (0 model estimate / 1 single source / 2 insufficient cross-check / 3+ cross-checked) expose that fact on screen.
+      ja: アンカーの根拠の強さは行数ではなく、異なる検証ソースの数で決まります。同じ文書を何度も引用したりモデルの記憶を混ぜたりすると相互検証があるように見えるため、件数と4つのラベル（0 モデル推計／1 単一ソース／2 相互確認不足／3以上 相互確認）がその事実を画面に示します。
+    category: industry
+    aliases: [verified evidence, 웹 접지 출처]
+    related: [ModelRecollection, MktSizingBaseline]
+    used_in: [systematic-market-sizing]
+    owner: quant-methodologist
+
+  ModelRecollection:
+    ko: 모델 기억
+    en: Model Recollection
+    definition:
+      ko: S1 step 2 앵커 후보 중 모델이 기억으로 제시한 출처. 링크가 없거나 링크가 있어도 파이프라인이 그 URL을 가져온 적이 없으면 모델 기억으로 분류하며, 화면에는 `모델 기억 — 근거 미확인`으로 표시된다.
+      en: A source among the S1 step 2 anchor candidates presented from the model's memory. It is classified as model recollection if there is no link or if the pipeline never fetched that URL, and is shown on screen as model recollection — evidence unverified.
+      ja: S1ステップ2のアンカー候補のうち、モデルが記憶から提示した出典です。リンクがないか、リンクがあってもパイプラインがそのURLを取得したことがなければモデル記憶に分類し、画面には「モデル記憶 — 根拠未確認」と表示します。
+    why_it_matters:
+      ko: 모델은 그럴듯한 보고서 이름과 URL을 지어낼 수 있으므로, 이것을 출처로 세면 앵커 총액이 인용 근거 없이 결정된다. 모델 기억은 목록에 투명하게 남기되 중앙값·평균·이상치 판정·출처 개수·권역 prior 후보에서 제외해야 한다.
+      en: Models can invent plausible report titles and URLs, so counting them as sources lets the anchor total be determined without citation. Model recollections must remain transparently in the list but be excluded from the median, mean, outlier judgement, source count, and region prior candidates.
+      ja: モデルはもっともらしい報告書名とURLを捏造しうるため、これを出典に数えるとアンカー総額が引用根拠なしに決まります。モデル記憶は一覧に透明に残しつつ、中央値・平均・外れ値判定・出典件数・地域 prior 候補から除外する必要があります。
+    category: industry
+    aliases: [LLM recollection, recollection, 기억 출처]
+    related: [VerifiedSource, MktSizingBaseline, RegionSharePrior]
+    used_in: [systematic-market-sizing]
+    owner: quant-methodologist
+
+  RegionSharePrior:
+    ko: 권역 사전
+    en: Region Share Prior
+    definition:
+      ko: 앵커 증거 풀의 출처가 공표한 권역 분할을 S1 step 3의 권역 가중치 prior로 채택하는 장치. 매출 기준·6권역·기간 거리 2년 이내·같은 시장 정의 등 하드 제외 조건을 통과한 출처를 다섯 순위 키로 정렬해 첫 한 곳만 채택하고, 출처를 평균하거나 가중 평균하지 않는다. 자격 출처가 없으면 상태를 `none`으로 남기고 미대조 라벨을 단다.
+      en: A mechanism that adopts the regional split published by a source in the anchor evidence pool as the region-weight prior for S1 step 3. Sources passing hard exclusion conditions (revenue basis, six regions, period distance within two years, same market definition) are sorted by five ranking keys and only the first is adopted, never averaging or weighted-averaging sources. With no qualified source, status remains none with an ungrounded label.
+      ja: アンカー証拠プールの出典が公表した地域分割を、S1ステップ3の地域ウェイト prior として採用する仕組みです。売上基準・6地域・期間距離2年以内・同じ市場定義などのハード除外条件を通過した出典を5つの順位キーで並べ、最初の1つだけを採用し、出典を平均したり加重平均したりしません。適格な出典がなければ状態を none のままにし、未照合ラベルを付けます。
+    why_it_matters:
+      ko: 앵커가 이미 읽은 지리 증거를 버리고 모델이 권역 구조를 다시 지어내던 문제를 막는다. 한 출처를 이름과 함께 인용하고 건너뛴 후보·편차·불일치를 기록하므로 '이 권역 가중치가 왜 이 값인가'를 재계산으로 확인할 수 있다.
+      en: It prevents discarding the geographic evidence the anchor already read and having the model rebuild the regional structure. One source is cited by name while skipped candidates, deviations, and mismatches are recorded, so why a region weight has its value can be verified by recalculation.
+      ja: アンカーがすでに読んだ地理的証拠を捨て、モデルが地域構造を作り直す問題を防ぎます。1つの出典を名前とともに引用し、スキップした候補・偏差・不一致を記録するため、「この地域ウェイトがなぜこの値か」を再計算で確認できます。
+    category: industry
+    aliases: [region prior, 권역 분해 prior, region-share prior]
+    related: [MktSizingAllocation, VerifiedSource, UniformFallback]
+    used_in: [systematic-market-sizing]
+    owner: quant-methodologist
+
+  UniformFallback:
+    ko: 균등 폴백
+    en: Uniform-Fallback
+    definition:
+      ko: step 3 배분 응답에서 읽지 못한 권역 가중치·세그먼트 믹스를 코드가 100÷권역 수 같은 균등 값으로 채우던 옛 폴백. 이제 새로 만들지 않으며, 누락·비유한·음수 값은 배분 응답 전체를 사용 불가로 처리해 한 번 재시도한 뒤 실행을 멈춘다.
+      en: The old fallback in which step 3 allocation responses filled unread region weights or segment mixes with equal values such as 100 ÷ number of regions. It is no longer created; missing, non-finite, or negative values make the whole allocation response unusable, retried once, and then execution stops.
+      ja: ステップ3の配分応答で読めなかった地域ウェイトやセグメントミックスを、100÷地域数などの均等値で埋めていた旧フォールバックです。現在は新たに作らず、欠落・非有限・負の値は配分応答全体を使用不可として扱い、1回再試行した後に実行を止めます。
+    why_it_matters:
+      ko: 균등 폴백은 추정이 아니라 산술이라 권역·세그먼트 구조에 대한 정보가 없고, 화면에는 모델 추정 가중치처럼 보여 심사자를 속인다. 규칙 이전에 저장된 폴백 산출물은 다시 쓰지 않고 읽을 때 빨간 배너로 분석에 사용하지 말라고 표시한다.
+      en: Uniform fallback is arithmetic, not an estimate, so it carries no information about regional or segment structure, yet looks like model-estimated weights on screen and misleads reviewers. Fallback outputs saved before the rule are not rewritten but flagged with a red banner on read as not usable for analysis.
+      ja: 均等フォールバックは推計ではなく算術であり、地域・セグメント構造についての情報がありません。それなのに画面ではモデル推計の重みのように見え、審査者を欺きます。規則以前に保存されたフォールバック産出物は書き換えず、読み取り時に赤いバナーで分析に使わないよう表示します。
+    category: industry
+    aliases: [uniform prior, 균등 prior, 균등 배분 폴백]
+    related: [MktSizingAllocation, RegionSharePrior]
+    used_in: [systematic-market-sizing]
+    owner: quant-methodologist
+
+  CagrLeg:
+    ko: 변이점·구간별 CAGR
+    en: CAGR Leg (Direction-Change Segmentation)
+    definition:
+      ko: 계열의 추세를 먼저 Theil–Sen으로 추정한 뒤, 방향이 반대이고 적합 오차가 60% 이상 줄며 두 번째 구간 이동폭이 첫 구간의 30% 이상인 내부 변이점 하나만 채택해 구간별로 계산하는 CAGR. 구간마다 점 3개 이상이 필요하고, 채택되면 기간 전체 머리 성장률을 내지 않으며, 두 구간은 (1+g₁)^n₁ × (1+g₂)^n₂ = end/start로 전체 변화와 맞아야 한다.
+      en: A CAGR computed by first estimating the series trend with Theil–Sen, then adopting only one internal change point where the direction reverses, fit error drops by at least 60%, and the second segment's move is at least 30% of the first segment's, and computing per segment. Each segment needs at least three points; once adopted, no whole-period headline growth rate is produced, and the two segments must satisfy (1+g1)^n1 × (1+g2)^n2 = end/start.
+      ja: 系列の傾向をまず Theil–Sen で推定し、方向が逆で適合誤差が60%以上減り、第2区間の移動幅が第1区間の30%以上である内部変化点を1つだけ採用して区間ごとに計算するCAGRです。区間ごとに3点以上が必要で、採用されると期間全体の見出し成長率は出しません。2区間は (1+g1)^n1 × (1+g2)^n2 = end/start で全体の変化と一致しなければなりません。
+    why_it_matters:
+      ko: 상승 뒤 하락한 계열의 평균 CAGR은 계열의 어느 시점에서도 참이 아닌 잔여값인데, 그 숫자가 루브릭 임계값과 사업성 전제로 흘러간다. 변이점을 채택한 저장 경로는 최근 구간 값만 단독으로 인쇄하지 않고 구간 목록과 기준(`single`/`last_leg`)을 함께 남긴다.
+      en: For a series that rises then falls, the average CAGR is a residual value that is not true at any point in the series, yet that number flows into rubric thresholds and feasibility assumptions. A save path that adopts a change point prints more than the recent segment value alone and records the segment list and basis (single/last_leg).
+      ja: 上昇後に下落した系列の平均CAGRは、系列のどの時点でも真でない残差値ですが、その数字がルーブリックの閾値や事業性前提に流れます。変化点を採用した保存経路は、直近区間の値だけを単独で印字せず、区間一覧と基準（single/last_leg）を併記します。
+    category: industry
+    aliases: [CAGR leg, 변이점, 구간별 CAGR, cagr leg segmentation]
+    related: [MktSizingCellCagr]
+    used_in: [systematic-market-sizing]
+    owner: quant-methodologist
+
+  SegmentAxisBasis:
+    ko: 세그먼트 축 근거
+    en: Segment Axis Basis
+    definition:
+      ko: 매트릭스의 세그먼트 축이 어디서 왔는지 남기는 표시. 출처가 시장 구분을 말했으면 그 분류를 그대로 채택한 `source`, 출처가 없어 리서치나 큐레이션 목록으로 도출했으면 `research`, 그것도 없으면 `generic`, 규칙 이전 버전은 근거 미기록이다.
+      en: "A marker recording where the matrix's segment axis came from: source when a source stated a market split and it was adopted as-is, research when derived from research or curated lists without a source, generic when neither exists, and no basis recorded for versions before the rule."
+      ja: マトリクスのセグメント軸がどこから来たかを残す表示です。出典が市場区分を示したならその分類をそのまま採用した source、出典がなくリサーチやキュレーション一覧から導出したなら research、それもなければ generic、規則以前のバージョンは根拠未記録です。
+    why_it_matters:
+      ko: 축은 매트릭스의 모든 셀 키이고 S2 대상 범위·전파·보정이 참조하므로, 우리가 만든 축이 산업의 공표 구조처럼 보이면 모든 하위 판단이 잘못된 전제 위에 선다. 리서치 기반과 범용 기본값을 라벨로 구분해야 독자가 인용과 판단을 섞지 않는다.
+      en: The axis is the key of every matrix cell and is referenced by S2 target scope, propagation, and corrections. If an axis we made looks like the industry's published structure, every downstream judgement stands on a false premise. Research-based and generic defaults must be distinguished by label so readers do not mix citation and judgement.
+      ja: 軸はマトリクスのすべてのセルキーであり、S2の対象範囲・伝播・補正が参照するため、当社が作った軸が産業の公表構造のように見えると、すべての下位判断が誤った前提に立ちます。リサーチ基盤と汎用既定値をラベルで区別し、読者が引用と判断を混ぜないようにする必要があります。
+    category: industry
+    aliases: [segment axis basis, 세그먼트 축 출처, segment taxonomy basis]
+    related: [MktSizingAllocation]
+    used_in: [systematic-market-sizing]
+    owner: quant-methodologist
+
+  HumanCorrection:
+    ko: 사람 보정
+    en: Human Correction
+    definition:
+      ko: S1 저장 버전의 입력(앵커·권역 가중치·세그먼트 믹스·셀별 CAGR·시나리오 밴드)만 바꾸는 단일 쓰기 경로. 서버가 미리보기에서 모든 셀과 파생 수치를 다시 유도하고 저장 전 정합 점검을 통과할 때만 새 버전을 덧붙이며, 보정 이력과 보정 전 생성 표시를 함께 남긴다.
+      en: The single write path that changes only the inputs of a saved S1 version (anchor, region weights, segment mix, per-cell CAGR, scenario bands). The server re-derives every cell and derived number in a preview and appends a new version only when it passes the pre-save consistency check, keeping the correction history and a display marking the pre-correction generation.
+      ja: 保存済みS1バージョンの入力（アンカー・地域ウェイト・セグメントミックス・セル別CAGR・シナリオバンド）だけを変える単一書き込み経路です。サーバーがプレビューですべてのセルと派生数値を再導出し、保存前の整合点検に通ったときだけ新しいバージョンを追加し、補正履歴と補正前の生成表示を併記します。
+    why_it_matters:
+      ko: 셀 크기나 파생 합계를 사람이 직접 넣으면 매트릭스가 서로 어긋난 숫자를 싣게 된다. 입력만 바꾸고 전부 다시 계산해야 보정 뒤에도 권역·세그먼트·성장률이 한 사슬로 맞고, 어떤 판단이 언제 바뀌었는지가 버전에 남는다.
+      en: If a person directly enters cell sizes or derived totals, the matrix carries numbers that do not agree. Changing only inputs and recalculating everything keeps region, segment, and growth rates consistent in one chain after correction, and records in the version which judgement changed and when.
+      ja: セルサイズや派生合計を人が直接入れれば、マトリクスは互いに食い違う数値を載せます。入力だけを変えてすべて再計算すれば、補正後も地域・セグメント・成長率が一つの連鎖で整合し、どの判断がいつ変わったかがバージョンに残ります。
+    category: industry
+    aliases: [manual correction, 저장된 버전 보정, S1 correction]
+    related: [MktSizingAllocation, MktSizingConsistency, PropagationItem]
+    used_in: [systematic-market-sizing]
+    owner: quant-methodologist
+
+  PropagationItem:
+    ko: 전파 항목
+    en: Propagation Item
+    definition:
+      ko: S1 보정이 가치사슬로 연결된 산업(깊이 1·2)에 남기는 알림 행. 보정된 산업이 받는 산업의 고객이면 `반영 필요`, 공급자면 `참고`로 분류하고, 다른 산업의 숫자를 다시 쓰는 경로는 사람이 시작하는 재분석뿐이다. 무시에는 사유가 필요하고 산업별 배치는 5개로 제한된다.
+      en: A notice row that an S1 correction leaves for industries linked by the value chain (depth 1 or 2). If the corrected industry is a customer of the receiving industry it is classified as action needed; if it is a supplier, as reference. The only path that rewrites another industry's numbers is a human-initiated re-analysis. Ignoring requires a reason, and items per industry are capped at five.
+      ja: S1補正がバリューチェーンでつながる産業（深さ1・2）に残す通知行です。補正された産業が受け取る産業の顧客なら「反映必要」、供給者なら「参考」に分類し、他の産業の数値を書き直す経路は人が始める再分析だけです。無視には理由が必要で、産業別の配置は5件に制限されます。
+    why_it_matters:
+      ko: 연결 산업의 숫자를 조용히 다시 쓰면 어느 분석이 어떤 근거로 바뀌었는지 잃는다. 항목으로 남기고 사람이 재분석을 시작하게 해야 전파가 감사 가능한 판단으로 남고, 방향에 따라 재분석이 필요한 산업과 참고만 하면 되는 산업을 구분할 수 있다.
+      en: Silently rewriting a linked industry's numbers loses which analysis changed on what basis. Leaving an item and letting a person start re-analysis keeps propagation as an auditable judgement and distinguishes industries that need re-analysis from those that only need reference by direction.
+      ja: 連結産業の数値を黙って書き直すと、どの分析がどの根拠で変わったかを失います。項目として残し、人が再分析を始めるようにすれば、伝播が監査可能な判断として残り、方向に応じて再分析が必要な産業と参考だけの産業を区別できます。
+    category: industry
+    aliases: [전파 알림, propagation notice, value-chain propagation]
+    related: [HumanCorrection]
+    used_in: [systematic-market-sizing]
+    owner: quant-methodologist

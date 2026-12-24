@@ -1,0 +1,14 @@
+{
+  "procedure": "pmi-integration-execution",
+  "criterion_id": "key_talent_attrition_above_threshold_at_90d",
+  "title": "Key-talent attrition above threshold at 90 days",
+  "action": "escalate_to_risk_officer",
+  "predicate": { "op": "cmp", "var": "pmi.key_talent_attrition_90d", "cmp": "gte", "value": 0.1 },
+  "enabled": true,
+  "policy_id": "gd-0024-class-c-decisions",
+  "thresholds_source": "docs/decisions/2026-08-24-class-c-decisions.md (c) — 90d regretted >=10% escalation / >=15% steering intervention / >=20% failure classification; numerator regretted-only off the close-locked list (pmi_key_talent). Var seeded by migration 0026 per ADR-0063",
+  "notes": "Design §B.4: key-talent attrition tracked at 30/60/90 in phase 3; crossing the 90-day threshold escalates to the risk officer. THRESHOLD UPDATE (2026-08-24): the (c) threshold half is DECIDED by docs/decisions/2026-08-24-class-c-decisions.md (anchor gd-0024-class-c-decisions) — 90d regretted key-talent >=10% escalation, >=15% steering intervention, >=20% failure classification; numerator is regretted-only off the close-locked key-talent list. The VAR half (pmi.key_talent_attrition_90d) needs attrition-tracking schema that does not exist yet — entry stays inert until its extension round per ADR-0060 §3. Declared in YAML, not yet executable — predicate null by design (activation convention per ADR-0057). Classification (ADR-0060): class (iii) — no snapshot var; proposed: pmi.key_talent_attrition_90d (ratio); was dual-blocked (no var AND threshold ILLUSTRATIVE until open question (c)) — the threshold blocker is now lifted, the var blocker remains.",
+  "evaluable_from": "S12",
+  "reevaluate_at": "open_monitoring",
+  "evaluable_from_evidence": "pmi.key_talent_attrition_90d; S12 monitoring, closed only by a recorded human decision on the S12 monitoring surface (C-6)"
+}

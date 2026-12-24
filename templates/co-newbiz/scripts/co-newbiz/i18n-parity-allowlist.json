@@ -1,0 +1,44 @@
+{
+  "$comment": "Allowlist for tests/unit/i18n-parity.test.ts guard checks (batch E/F). Every entry carries a reason; batch F resolved the legacy identical English values and ko-simple-vs-en-plural shapes, leaving only endonyms and intentional language-neutral/proper-name tokens. Shrink-only: do not add new entries without a migration note.",
+  "hangulNonMaster": [
+    {
+      "key": "common.locale.ko",
+      "reason": "Endonym — Korean language name in its own script (한국어) in every locale"
+    },
+    {
+      "key": "pages.library.langKo",
+      "reason": "Endonym — Korean document-language filter label (한국어) in every locale"
+    }
+  ],
+  "identicalValues": [
+    {
+      "key": "admin.connectedApps.colClientId",
+      "reason": "Technical column identifier client_id shown verbatim in both locales"
+    },
+    {
+      "key": "common.locale.en",
+      "reason": "Endonym — the language name in its own script in every locale"
+    },
+    {
+      "key": "stages.s1.industryTable.p1",
+      "reason": "Technical status-chip token template; chip shape is identical in both locales"
+    },
+    {
+      "key": "stages.s1.searchAssist.urlPlaceholder",
+      "reason": "URL format example (https://...) is language-neutral"
+    },
+    {
+      "key": "pages.projects.milestones.colDday",
+      "reason": "Milestone D-day label shown verbatim"
+    },
+    {
+      "key": "pages.library.langEn",
+      "reason": "Endonym — the language name in its own script in every locale"
+    },
+    {
+      "key": "notifications.email.subject",
+      "reason": "Notification subject prefix format ([co-newbiz] {severity}: {title}) shared verbatim"
+    }
+  ],
+  "icuShape": []
+}

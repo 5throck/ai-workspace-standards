@@ -1,0 +1,45 @@
+# Whitelist .dockerignore — the Docker build context is the repository root
+# (docker/Dockerfile needs app/web-next/ AND db/), so deny everything first
+# and re-include only what the image build needs. This keeps .git, non-runtime
+# docs/, agents/, memory/, .env*, and every database file out of the context.
+**
+!package.json
+!bun.lock
+!db/**
+db/*.db*
+db/*.sqlite*
+db/**/*.db*
+db/**/*.sqlite*
+db/data/**
+!db/data/base-rates/
+db/data/base-rates/**
+!db/data/base-rates/2026-10-28-initial-public.json
+db/backups/**
+db/archive/**
+db/dev.db
+!scripts/**
+!procedures/**
+!process/**
+!docs/adr/**
+!docs/governance/governance-registry.generated.json
+!docs/wiki/ko/images/**
+!docs/wiki/en/images/**
+!docs/wiki/ja/images/**
+!mcp/**
+!packages/**
+!glossary/**
+!config/**
+!python/**
+python/**/__pycache__/**
+python/**/*.pyc
+packages/**/tests/**
+packages/**/node_modules/**
+mcp/**/node_modules/**
+!docker/entrypoint.sh
+!app/web-next/**
+app/web-next/node_modules/**
+app/web-next/.next/**
+app/web-next/render_out/**
+app/web-next/tsconfig.tsbuildinfo
+app/web-next/.env
+app/web-next/.env.*

@@ -1,0 +1,73 @@
+# counterpart: ../../../../../procedures/_shared/brownfield-target-screening/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-brownfield-target-screening
+title: ブラウンフィールドのターゲットスクリーニング(ロングリスト → 最終候補リスト)
+scope: shared
+level: entity
+version: 1.2.0
+effective_from: 2026-09-01
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Target Screening
+steps:
+  - id: 1
+    gate: Target Screening
+    agent_key: brownfield-agent
+    skill_key: strategic-fit-screening
+    output_type: target_screening_result
+    description: |
+      S6のターゲット特定(shared-brownfield-target-identification)からすでに引き継がれた候補をスクリーニングする。このステップはスクリーニングを行うものであり、候補の特定や生成は行わない。候補群はS6の境界時点で固定される。各候補について、`checklists/target-screening-checklist.yaml`(chk-target-screening、ADR-0081)に照らしてノックアウトスクリーニングを実施する:t-01 所有権・利用可能性、t-02 規制(集中度の事前スクリーニングを含む)、t-03 地理的適合性、t-04 構造的な市場縮小とコモディティ化、t-05 S1/S3の必要ケイパビリティリストに対するケイパビリティの関連性。ノックアウト条件に該当したすべてのケースについて、除外理由(Exclusion Reasons)を文書で記録する。評点付きスコアカード(t-06..t-09)はTarget Rankingに反映される。デスクリサーチのみを実施する。target_screeningゲートの前に外部委託分析は行わない。
+  - id: 2
+    gate: Target Screening
+    agent_key: antitrust-agent
+    skill_key: antitrust-screening
+    output_type: target_regulatory_screen
+    applies_when:
+      op: in
+      var: target.has_external_market_presence
+      values:
+        - true
+    description: |
+      外部市場で事業を展開する候補を対象に、候補ごとの集中度・規制の事前スクリーニングを実施する。これは初期フィルターに限られ、完全な六方向のクロスチェックはDDで実施する。shared-brownfield-screeningのステップ3の事実に基づく判定ルールを再利用する(未評価の事実についてはフェイルクローズとする)。
+  - id: 3
+    gate: Target Screening
+    agent_key: brownfield-agent
+    skill_key: peer-benchmarking
+    output_type: target_ranking
+    description: |
+      残った候補を、同業他社のベンチマークに照らして調整した評価スコアカード(戦略的価値、能力の相補性、財務上の魅力、統合・パートナーシップの複雑さ)で順位付けする。ADR-0200の直接判定フローに従い、候補ごとの財務・技術判定は直接適用される項目判定であり(各判定にはその出所を記録する)、候補ごとに別途確認を行う工程はない。人の判断は候補詳細画面の項目ごとに記録され、順位はそれらの判定から導かれる。各評価基準の根拠を含むTarget Ranking/Scoreを作成し、최종 후보 목록の選抜基準を提案する。選抜基準そのものはtarget_screeningゲートで確認される。
+  - id: 3.5
+    gate: Target Screening
+    agent_key: brownfield-agent
+    skill_key: deal-execution-playbook
+    output_type: deal_shape_evaluation
+    description: |
+      取引形態の評価(人手で記録。2026-11-08のオーナー判断によりS4からここに移動。ADR-0201に従い全体の実現可能性を優先):최종 후보 목록の候補ごとに(取引形態が候補に依存しない場合は案件ごとに)、まず実現可能な取引形態があるかどうかを記録する(全体の実現可能性)。実現可能な場合は、ステップ3で順位付けされた残存候補に照らして判断し、実現可能な取引形態 — full_acquisition / majority_stake / spv / holdco_route / joint_venture / minority_stake / license_in / co_development(opportunity-deal-shape.repository.tsのDEAL_SHAPES語彙)— を意図と根拠とともに記録する。実現不可能な場合は、形態ごとの行の代わりに、全体として実現不可能という単一の判定を記録する。POST /api/opportunities/{id}/deal-shapes(MCP record_deal_shape_evaluation)を通じて書き込む。書き込みによって、live_tokenの下にある現行セットが置き換えられる。人手で作成された現行の行のみが有効であり、行はルート決定、スコア、LLMの下書きから導出されることはない(AI推奨のs7.deal_shape_recommend@2は提案にすぎない)。全体として実現不可能という判定、または実現可能な形態がゼロのレガシー記録セットは、kill基準`deal-shape-chain:no_viable_deal_shape`を発動する(RECYCLEの意味論:ニーズは書面によるフィードバックとともにスカウティングに戻る — Killではなくmark_conditional)。拘束力のある構造はS10の取引ストラクチャリングのステップ1に引き続き属する。
+  - id: 4
+    gate: Target Screening
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: |
+      Target Screeningゲートの成果物を確認する:최종 후보 목록が存在すること、Long Listのすべての候補に順位または除外理由があること、최종 후보 목록のすべての候補が足切り審査を通過していること、選定結果の根拠となる順位判定が人間によるレビューを受けていること(未レビューのAI 초안 판정はレビュー済みとは見なされない。최종 후보 목록への심사 종료には人間によるレビューが必要)、およびステップ3.5の案件形態の評価が記録されていること(未評価の`no_viable_deal_shape`はその旨を認識し、発動したものは人間によるゲート審査でのRECYCLEシグナルとなる)。その後、최종 후보 목록の対象についてS8(사업성 분석)を開始する。
+completion_criteria:
+  - 최종 후보 목록 exists and every 최종 후보 목록 candidate passed the knock-out screens
+  - Every Long List candidate carries a ranking score or a written exclusion reason
+  - Screening evidence is recorded per candidate
+  - 심사 종료 into the 최종 후보 목록 rests on human-reviewed verdicts — an unreviewed AI 초안 판정은 사람 검토를 거쳐야 심사 종료할 수 있다 (no ranking or cut credit for unreviewed AI verdicts)
+  - The deal-shape evaluation is recorded overall viability first; when viable, the viable shapes with intent and rationale; an overall not-viable verdict (or a legacy set with zero viable shapes) triggers
+kill_criteria:
+  - condition: no_candidate_passes_knock_out
+    action: halt
+  - condition: shortlist_quality_below_threshold
+    action: back_to_target_identification
+legal_basis:
+  - flow.spec.yaml v2.0.0 S7 (대상 스크리닝) and target_screening gate decision criteria
+  - checklists/target-screening-checklist.yaml (chk-target-screening — ADR-0081)
+  - checklists/strategic-fit-screening-checklist.yaml (chk-strategic-fit, rated-scorecard convention)
+  - shared-brownfield-screening step 3 (fact-gated HHI pre-screen rule reused in step 2)
+  - Owner decision 2026-11-08 (deal-shape evaluation moves from S4 to S7) and docs/designs/2026-11-08-deal-shape-to-s7-design.md; ADR-0195 (amends ADR-0193/0194)
+  - ADR-0200 (S6 direct AI verdicts with recorded origin; step 3 wording aligns to the direct-verdict flow; 1.2.0 wording folds in the short-list terminology unification — 최종 후보 목록 / 심사 종료, owner decision 2026-11-17)
+owner_agent: brownfield-agent
+last_reviewed: 2026-11-17

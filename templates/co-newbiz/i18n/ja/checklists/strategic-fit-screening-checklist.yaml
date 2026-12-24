@@ -1,0 +1,64 @@
+# counterpart: ../../../checklists/strategic-fit-screening-checklist.yaml
+governance_doc_id: chk-strategic-fit
+layer: checklist
+title: 戦略適合性スクリーニングチェックリスト
+scope: shared
+enforceability: mixed
+owner_agent: process-governance-manager
+version: 1.1.1
+effective_from: 2026-08-22
+gate: Screening
+items:
+  - id: sf-01
+    text: 戦略適合性を名称で引用する — 現行の全社・事業部戦略における名称のある目標を一つ以上、識別子を用いて引用または参照し、この機会がその目標の推進に寄与することを示す(「전략에 부합한다」という抽象的な記述は不可)
+    mandatory: true
+    waiver_eligible: true
+  - id: sf-02
+    text: ポートフォリオ・重点投資分野(hunt zone)への適合性 — 事前に宣言された投資論拠の領域内にあるか、スクリーニング終了前にポートフォリオ責任者による例外承認が記録されている
+    mandatory: true
+    waiver_eligible: true
+  - id: sf-03
+    text: 失格事由なし — 安全・環境・規制・制裁・評判に関する致命的な障壁が知られていない
+    mandatory: true
+    waiver_eligible: false
+  - id: sf-04
+    text: 戦略的意図のカテゴリー(核心強化 / 隣接領域への拡大 / 変革的挑戦)を宣言し、後援する役員が当該カテゴリーのリスク許容水準を認識していることを確認する
+    mandatory: true
+    waiver_eligible: true
+  - id: sf-05
+    text: 指名された経営陣スポンサー — 役員1人が次のゲートまでこの機会に責任を持ち、初期予算を管理する
+    mandatory: true
+    waiver_eligible: true
+  - id: sf-06
+    text: 暫定的な市場魅力度を採点して記録し、合計点が宣言された意図カテゴリーに定められた通過基準を満たす(このゲートでは文献・資料調査のみ許可)
+    mandatory: true
+    waiver_eligible: true
+  - id: sf-07
+    text: 勝利の根拠(right-to-win)の仮説を採点して記録する — 一般的な新規参入者にはない、当社の具体的な優位性(資産、能力、チャネル、ブランド、データ、ライセンス)を一つ以上説明できる
+    mandatory: true
+    waiver_eligible: true
+  - id: sf-08
+    text: シナジーの論拠を採点して記録する — 既存事業(チャネル、工場、技術、顧客基盤)とのシナジーのうち、単独の価値を超えるものが特定されている
+    mandatory: true
+    waiver_eligible: true
+  - id: sf-09
+    text: 能力適合性のギャップに関する記述を採点して記録する — 必要な能力と現在の能力を評価し、重大なギャップごとに確保策の候補(自社構築 / 提携 / 買収)を明示する
+    mandatory: true
+    waiver_eligible: true
+  - id: sf-10
+    text: 暫定的な実現可能性を採点して記録する — 克服できない技術上・運用上の障害が知られておらず、おおよその市場投入所要期間が宣言された意図カテゴリーに照らして許容可能である
+    mandatory: true
+    waiver_eligible: true
+  - id: sf-11
+    text: リターンに対するリスクの大きさを採点して記録する — 暫定的な機会規模(size of the prize)が、当該カテゴリーの基準に照らし、投入する労力とリスクに見合う意味のある水準である
+    mandatory: true
+    waiver_eligible: true
+  - id: sf-12
+    text: 選択肢の規律 — 提案は目標達成のための二つ以上の経路のうちの一つであり、比較用に現状維持案(do-minimum)が記録されている
+    mandatory: true
+    waiver_eligible: true
+legal_basis:
+  - ADR-0051 (workflow gap closure — strategic fit at first screen)
+  - procedures/_shared/brownfield-screening/schema.yaml step 2, procedures/_shared/greenfield-screening/schema.yaml step 1
+  - Cooper Stage-Gate Gate 1 (Idea Screen) knock-out + scorecard design — Stage-Gate Institute
+  - HM Treasury Green Book Five Case Model — Strategic Outline Case (strategic filter precedes full appraisal)

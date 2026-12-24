@@ -1,0 +1,14 @@
+{
+  "procedure": "greenfield-screening",
+  "criterion_id": "market_structurally_unattractive",
+  "title": "Market is structurally unattractive (shrinking and commoditizing)",
+  "action": "halt",
+  "predicate": null,
+  "enabled": false,
+  "policy_id": null,
+  "thresholds_source": null,
+  "notes": "declared in YAML, not yet executable — predicate null by design until thresholds are set (design Decision 8). ADR-0187 phase P2 (finding M4): mirrors the flow.spec Screening-gate killCriteria summary line; until a predicate over existing evidence variables is decided by risk-officer + quant-methodologist, the gate reviewers judge it.",
+  "evaluable_from": "S3",
+  "reevaluate_at": "screening",
+  "evaluable_from_evidence": "S1-S3 market analysis; flow.spec screening gate killCriteria summary line (inert, no predicate)"
+}

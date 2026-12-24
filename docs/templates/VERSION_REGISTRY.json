@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "last_updated": "2026-11-30",
+  "last_updated": "2026-12-24",
   "description": "Central version registry for all template variants",
   "variants": {
     "co-develop": {
@@ -157,6 +157,13 @@
       "latest": "0.2.0",
       "status": "beta",
       "released": "2026-11-18",
+      "security_advisories": [],
+      "migration_guides": []
+    },
+    "co-newbiz": {
+      "latest": "0.1.0",
+      "status": "beta",
+      "released": "2026-12-24",
       "security_advisories": [],
       "migration_guides": []
     }
