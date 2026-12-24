@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.52.0
+// @version 1.53.0
+// v1.53.0 (2026-12-24, design 2026-12-23-co-newbiz-variant-template-design §8.4): runs the install and
+// generator steps a variant declares (VARIANT_SCAFFOLD_STEPS) before the first audit.
 // v1.52.0 (2026-12-23, design 2026-12-23-co-newbiz-variant-template-design): §2.6b keeps files a variant declares with a delivery class.
 // v1.51.0 (2026-12-23, design 2026-12-23-variant-upgrade-tool-defects-design): secrets, database files, logs and local settings are never copied from a template.
 // v1.50.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): the scaffold retains variant.json (cleanup lists no longer include it) and fails closed if the delivered project is missing it after final cleanup.
@@ -350,6 +352,7 @@ import { addTrailJson, addTrailToml, addTrailZcodeJson } from "./helpers/trail-m
 import { appendRegistryRows } from "./helpers/registry-append.ts";
 import { runGovernancePrecheck } from "./helpers/validate-output.ts";
 import { fetchProjectExternalDeps, formatInstalledRef } from "./lib/external-deps.ts";
+import { runVariantScaffoldSteps } from "./helpers/variant-scaffold-steps.ts";
 
 // ── Argument parsing ───────────────────────────────────────────────────────────
 let projectName = "";
@@ -2466,6 +2469,10 @@ if (!securityOk) {
   }
 }
 console.log("  ✅ All security bootstrap checks passed");
+
+// ── 7.9. Variant-declared steps (app dependencies, generated files) ──────────
+// After every delivery step, so generators read the project's final files.
+if (variant) runVariantScaffoldSteps(projectDir, variant);
 
 // ── 8. Post-scaffold audit ────────────────────────────────────────────────────
 console.log("\nRunning post-scaffold audit…");

@@ -179,6 +179,7 @@ When writing Korean documentation or Korean translation output, prefer native Ko
 
 ### Enforcement
 - Pre-commit audit runs the machine language gate (`scripts/validate-md-language.ts`, audit step 3.7): Korean prose in the scanned official-document paths (`agents/`, root instruction files, `docs/constitution/`, `docs/governance/`, `docs/designs/`, `docs/adr/`, `docs/decisions/`, `docs/reports/`, `docs/guides/`, `docs/standards/`, `skills/`, platform skill/command mirrors, `templates/`) fails unless the file declares `lang: ko` with a valid `lang_reason` (protected governance/routing files allow no exception); locale directories (`<lang-code>/`, which covers any `locales/<lang-code>/` subtree) are excluded from the scan, and flat `locales/<lang-code>.json` translation files are JSON, so they never enter the markdown scan at all; since v1.16.0 (U-20261027-007) the bilingual twins' EN originals (`README.md`, `docs/README.md`) join the scan so stray Korean in an English original fails, and `_ko` suffix twins inside the perimeter must declare `lang:` (enforced instance: root `README_ko.md`; the `docs/user-guide.md`, `docs/README_ko.md`, and `docs/user-guide_ko.md` perimeter patterns stay dormant until those files are created) — the suffix-locale declaration gate is enforced, not convention
+- **Variant source material:** a variant template may ship Korean source material that its application reads. Each accepted path is listed in `scripts/lib/variant-delivery.ts` (`VARIANT_SOURCE_MATERIAL`), applies only under `templates/<variant>/`, needs a user decision recorded in the variant's design document, and never covers agents, skills or governance documents
 - PR reviews reject non-English documentation outside the translation zones enumerated above (`<lang-code>/`, `locales/<lang-code>.json`, locale-suffix files, declared `lang: ko` exception files)
 - Auditor validates compliance during Phase 6 QA gate
 
@@ -791,4 +792,4 @@ Agent, skill, and command frontmatter structures are validated against JSON Sche
 
 ---
 
-*Last Updated: 2026-12-19*
+*Last Updated: 2026-12-24*

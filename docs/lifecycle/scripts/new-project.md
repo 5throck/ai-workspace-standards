@@ -3,9 +3,9 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.52.0
+- **Version**: 1.53.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-23 (v1.52.0)
+- **Last Updated**: 2026-12-24 (v1.53.0)
 - **Last Reviewer**: automation-engineer
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort. The duplicate Metadata section (a v1.10.0-era leftover) was merged into this single section on 2026-09-16.
 
@@ -15,6 +15,7 @@
 
 ## Phase History
 
+- **2026-12-24**: v1.53.0 — runs the install and generator steps a variant declares before the first audit (design 2026-12-23-co-newbiz-variant-template-design §8.4).
 - **2026-12-23**: v1.52.0 — §2.6b removes only TEMPLATE_ONLY files, so a file a variant declares with a delivery class survives (design 2026-12-23-co-newbiz-variant-template-design).
 - **2026-12-22**: v1.50.0 — retains delivered `variant.json` (removed from the workspace-only/cleanup lists via helpers/scaffold-markers v1.12.0) and fails closed if the manifest is absent after final cleanup; design `docs/designs/2026-12-22-scaffold-variant-context-invariants-design.md`.
 - **2026-12-19**: v1.49.0 — §5.2b seeds `docs/ai-governance/assessment.json` from `templates/common/docs/ai-governance/assessment.template.json` (subject=project name, scope=project) and removes the raw template copy; design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`.
@@ -61,6 +62,7 @@
 | 2026-11-21 | production | production | v1.47.0 (spec docs/designs/2026-11-21-new-project-remote-collision-guard-design.md, T-20261121-004): remote-collision guard — same-name remote exists + no conforming origin → HARD REFUSE pre-flight, no override flag (B1 refusal precedent); remote exists + origin already points at it → WARN + proceed; probe/derivation failure → WARN/INFO + proceed (offline scaffolds never blocked). Primitives in lib/remote-collision.ts v1.0.0 | automation-engineer |
 | 2026-11-21 | production | production | v1.46.0 (spec docs/designs/2026-11-21-co-utility-dedup-and-adoption-role-design.md §2.2): adoption-only consumption filter — getValidVariants() excludes adoption-only variants (filesystem + pinned-tag scans); explicit --variant fails fast with the adopt-project/project-to-variant pointer; absent key = scaffoldable default | automation-engineer |
 | 2026-12-23 | production | production | v1.50.0 → v1.51.0 (design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): template secrets, databases, logs and local settings are never copied | automation-engineer |
+| 2026-12-24 | production | production | v1.52.0 → v1.53.0 (design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §8.4): variant-declared scaffold steps run before the first audit | automation-engineer |
 
 ## Acceptance Criteria
 

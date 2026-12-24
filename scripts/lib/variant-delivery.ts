@@ -1,4 +1,6 @@
-// @version 1.2.0
+// @version 1.3.0
+// v1.3.0 (2026-12-24, design 2026-12-23-co-newbiz-variant-template-design §8.3, §8.4): Korean source
+// material the language check accepts, and the steps a new project runs after creation.
 // v1.2.0 (2026-12-23): translations of common documents that the co-newbiz app embeds.
 // v1.1.1 (2026-12-23): formatter layout only.
 // v1.1.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §4.2, §4.5):
@@ -73,5 +75,52 @@ export const VARIANT_REFRESH: Readonly<Record<string, VariantRefresh>> = {
   "co-newbiz": {
     trigger: "agents/",
     commands: ["bun scripts/co-newbiz/generate-agent-registry.ts", "bun scripts/co-newbiz/generate-pm-catalog.ts"],
+  },
+};
+
+/** Korean source material a variant template ships. Paths are relative to templates/<variant>/. */
+export interface VariantSourceMaterial {
+  /** Data directories. Only their .yaml and .yml files are accepted. */
+  yamlDirs: readonly string[];
+  /** Single files, each listed by exact path. */
+  files: readonly string[];
+}
+
+/** Exceptions to the English-only check, for the template tree only (design §8.3). */
+export const VARIANT_SOURCE_MATERIAL: Readonly<Record<string, VariantSourceMaterial>> = {
+  "co-newbiz": {
+    // Business data of a Korean-market review system.
+    yamlDirs: ["checklists/", "glossary/", "industry-profiles/", "procedures/", "process/", "region-profiles/"],
+    // Documents that quote the Korean interface labels, and Korean test data.
+    files: [
+      "docs/design-system/design-components.md",
+      "docs/design-system/design-guide.md",
+      "docs/design-system/design-screens.md",
+      "docs/design/icon-vocabulary.yaml",
+      "docs/guidelines/evidence-file-policy.md",
+      "docs/guidelines/number-format.md",
+      "procedures/_shared/route-decision-currency.md",
+      "tests/eval/call-sites.yaml",
+      "tests/fixtures/report-sample.ko.md",
+    ],
+  },
+};
+
+export interface VariantScaffoldSteps {
+  /** Directories with their own package.json and lockfile. */
+  installDirs: readonly string[];
+  /** Generator scripts whose inputs the scaffold changes. Run with no arguments. */
+  generators: readonly string[];
+}
+
+/** Run once by new-project.ts, before the first audit of a new project (design §8.4). */
+export const VARIANT_SCAFFOLD_STEPS: Readonly<Record<string, VariantScaffoldSteps>> = {
+  "co-newbiz": {
+    installDirs: ["app/web-next"],
+    generators: [
+      "scripts/co-newbiz/generate-agent-registry.ts",
+      "scripts/co-newbiz/generate-pm-catalog.ts",
+      "scripts/co-newbiz/sync-library-projection.ts",
+    ],
   },
 };

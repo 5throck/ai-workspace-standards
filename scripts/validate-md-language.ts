@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.17.0
+// @version 1.18.0
+// v1.18.0 (2026-12-24): accepts the Korean source material that lib/variant-delivery.ts lists for one
+//           variant template (VARIANT_SOURCE_MATERIAL). Everything else is checked as before.
 // v1.17.0 (2026-11-27, U-20261127-004 — co-newbiz v1.17.0 provenance): six
 //           policy-shaded doc zones join officialPatterns — docs/architecture,
 //           docs/manuals, docs/runbooks, docs/security, docs/dd, docs/planning
@@ -99,6 +101,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { execFileSync } from "node:child_process";
 import { die } from "./lib/error-handling.ts";
+import { VARIANT_SOURCE_MATERIAL } from "./lib/variant-delivery.ts";
 
 const _TRACKED_CO_VARIANTS: Set<string> | null = (() => {
   try {
@@ -372,6 +375,18 @@ export function evaluateSuffixLocaleGate(filePath: string, content: string | nul
 }
 
 /**
+ * True for a variant template's listed Korean source material (VARIANT_SOURCE_MATERIAL). Matches only
+ * under templates/<variant>/, and never a protected governance file.
+ */
+export function isVariantSourceMaterial(filePath: string): boolean {
+  const match = filePath.replace(/\\/g, "/").match(/^templates\/([^/]+)\/(.+)$/);
+  if (!match || !Object.hasOwn(VARIANT_SOURCE_MATERIAL, match[1]) || isProtectedPath(filePath)) return false;
+  const { yamlDirs, files } = VARIANT_SOURCE_MATERIAL[match[1]];
+  const rel = match[2];
+  return files.includes(rel) || (/\.ya?ml$/.test(rel) && yamlDirs.some((dir) => rel.startsWith(dir)));
+}
+
+/**
  * Check if file path should be explicitly excluded (locale files, infrastructure)
  */
 function isExcludedPath(filePath: string): boolean {
@@ -558,10 +573,17 @@ async function validateMarkdownLanguage(): Promise<void> {
 
   const violations: Violation[] = [];
   let officialCount = 0;
+  let sourceMaterialCount = 0;
 
   for (const file of candidateFiles) {
     // Only validate official documents
     if (!isOfficialDocument(file)) {
+      continue;
+    }
+
+    // Listed Korean source material of a variant template: counted, not scanned.
+    if (isVariantSourceMaterial(file)) {
+      sourceMaterialCount++;
       continue;
     }
 
@@ -616,6 +638,12 @@ async function validateMarkdownLanguage(): Promise<void> {
     if (violation) {
       violations.push(violation);
     }
+  }
+
+  if (sourceMaterialCount > 0) {
+    console.log(
+      `   ℹ️  [INFO] ${sourceMaterialCount} variant source-material file(s) accepted (lib/variant-delivery.ts)`,
+    );
   }
 
   // Report results
