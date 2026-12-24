@@ -1,4 +1,5 @@
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1: compare printed paths with forward slashes (Windows prints backslashes).
 // The English-only check accepts a variant template's listed Korean source material, and nothing else.
 // Design: docs/designs/2026-12-23-co-newbiz-variant-template-design.md §8.3, §8.4.
 
@@ -67,8 +68,9 @@ describe("validate-md-language run", () => {
     write("templates/co-newbiz/skills/x/SKILL.md");
     const result = check();
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain("templates/co-newbiz/skills/x/SKILL.md");
-    expect(result.stdout).not.toContain("checklists/a.yaml");
+    const printed = result.stdout.replaceAll("\\", "/");
+    expect(printed).toContain("templates/co-newbiz/skills/x/SKILL.md");
+    expect(printed).not.toContain("checklists/a.yaml");
   });
 });
 
