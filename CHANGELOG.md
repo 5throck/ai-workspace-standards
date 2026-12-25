@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+- **[2026-12-25]**: fix(skill-graph): two processes could hold the weekly ledger lock at once and break the ledger hash chain; lock publication is now verified after the rename (design `2026-12-25-ledger-lock-mutual-exclusion-design`). | automation-engineer
 - **[2026-12-25]**: fix(upgrade): `upgrade-project.ts` 1.149.0 renders delivered template text the way `new-project.ts` does, so an upgrade no longer puts `<variant>` placeholders back into a scaffolded project (design `2026-12-25-upgrade-delivery-placeholder-render-design`). | automation-engineer
 - **[2026-12-25]**: fix(skill-graph): the weekly ledger lock no longer fails on Windows when a losing process's rename reports `EPERM` after the winner has released; retries stay inside the acquisition deadline (design `2026-12-25-ledger-lock-windows-race-design`). | automation-engineer
 - **[2026-12-25]**: fix(co-newbiz): export the variant template from source commit `37f6d0110`, whose sample data and documentation use invented, generic content. `docs/ai-governance/assessment.json`, `docs/skill-graph.json` and `docs/skill-graph.overrides.json` are template-owned in the export manifest, so a re-export keeps them.
