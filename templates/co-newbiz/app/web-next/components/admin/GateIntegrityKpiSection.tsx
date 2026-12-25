@@ -92,7 +92,9 @@ function KpiValue({ kpi }: { kpi: Kpi }) {
     const rows = mixRows(kpi.value);
     if (rows.length === 0) return <p className={`${small} ${muted} m-0`}>{t("value.empty")}</p>;
     return (
-      <div className="table-scroll">
+      // biome-ignore lint/a11y/useSemanticElements: keyboard-scroll affordance shared by every table-scroll region
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-focusable
+      <div className="table-scroll" role="region" aria-label={t("value.g1Caption")} tabIndex={0}>
         <table className="data-table">
           <caption className="sr-only">{t("value.g1Caption")}</caption>
           <thead>
@@ -135,7 +137,9 @@ function KpiValue({ kpi }: { kpi: Kpi }) {
         {rows.length === 0 ? (
           <p className={`${small} ${muted} m-0`}>{t("value.empty")}</p>
         ) : (
-          <div className="table-scroll">
+          // biome-ignore lint/a11y/useSemanticElements: keyboard-scroll affordance shared by every table-scroll region
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-focusable
+          <div className="table-scroll" role="region" aria-label={t("value.g6Caption")} tabIndex={0}>
             <table className="data-table">
               <caption className="sr-only">{t("value.g6Caption")}</caption>
               <thead>
@@ -167,7 +171,9 @@ function KpiValue({ kpi }: { kpi: Kpi }) {
   if (kpi.id === "G12") {
     const rows = streakRows(kpi.value);
     return (
-      <div className="table-scroll">
+      // biome-ignore lint/a11y/useSemanticElements: keyboard-scroll affordance shared by every table-scroll region
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-focusable
+      <div className="table-scroll" role="region" aria-label={t("value.g12Caption")} tabIndex={0}>
         <table className="data-table">
           <caption className="sr-only">{t("value.g12Caption")}</caption>
           <thead>
@@ -205,7 +211,9 @@ function KpiValue({ kpi }: { kpi: Kpi }) {
   const flat = flattenValue(kpi.value);
   if (flat.length === 0) return null;
   return (
-    <div className="table-scroll">
+    // biome-ignore lint/a11y/useSemanticElements: keyboard-scroll affordance shared by every table-scroll region
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-focusable
+    <div className="table-scroll" role="region" aria-label={t("value.generalCaption", { id: kpi.id })} tabIndex={0}>
       <table className="data-table">
         <caption className="sr-only">{t("value.generalCaption", { id: kpi.id })}</caption>
         <thead>
@@ -353,7 +361,9 @@ function ReadinessSection({ families }: { families: FamilyStatus[] | undefined }
       {rows.length === 0 ? (
         <p className={`${small} ${muted} m-0`}>{t("readiness.empty")}</p>
       ) : (
-        <div className="table-scroll">
+        // biome-ignore lint/a11y/useSemanticElements: keyboard-scroll affordance shared by every table-scroll region
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-focusable
+        <div className="table-scroll" role="region" aria-label={t("readiness.caption")} tabIndex={0}>
           <table className="data-table">
             <caption className="sr-only">{t("readiness.caption")}</caption>
             <thead>

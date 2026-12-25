@@ -28,6 +28,7 @@ db/dev.db
 !mcp/**
 !packages/**
 !glossary/**
+!skills/**
 !config/**
 !python/**
 python/**/__pycache__/**

@@ -1,4 +1,4 @@
-// @version 1.8.0
+// @version 1.8.1
 // 플로우 콘솔 화면(2026-10-24-flow-console-screen-design, Row 4) — 순수 뷰 헬퍼
 // 단위 테스트 + 화면 소스의 a11y 규약 정적 검사(§9 체크리스트 핵심 항목).
 // 1.1.0: 단계명 사본 제거(design 2026-10-25-agent-assignment-prompt-standard §6.1 —
@@ -407,8 +407,9 @@ describe("단계 흐름 그래프 — flow-graph.tsx (design 2026-10-25-agent-as
   const ledgerSrc = readFileSync(join(FLOWS_DIR, "ledger-view.tsx"), "utf8");
   const lib = readFileSync(join(FLOWS_DIR, "flows-view-lib.ts"), "utf8");
 
-  test("그래프는 role=img + title/desc의 요약 이미지다(위키 여정 지도 패턴, 카탈로그 문구)", () => {
-    expect(graph).toContain('role="img"');
+  test("그래프는 role=group + title/desc를 가진다(조작 가능한 노드를 품는다, 카탈로그 문구)", () => {
+    expect(graph).toContain('role="group"');
+    expect(graph).not.toContain('role="img"');
     expect(graph).toContain("<title>");
     expect(graph).toContain("<desc>");
     expect(graph).toContain('xmlns="http://www.w3.org/2000/svg"');
@@ -472,13 +473,14 @@ describe("단계 흐름 그래프 — flow-graph.tsx (design 2026-10-25-agent-as
   test("F4 — 노드는 키보드 오퍼러블이다(design 2026-10-26 §F4 append-only amend — v1.3.0 핀 역전)", () => {
     // 도움말이 "포인터 또는 키보드" 필터링을 약속하므로 노드 <g>가 직접 오퍼러블하다:
     // role="button" + tabIndex + Enter/Space(클릭과 동일 핸들러). AT 요약 경로는
-    // svg role="img" + 활동 표가 그대로 담당한다.
+    // svg role="group"의 title/desc + 활동 표가 그대로 담당한다.
     expect(graph).toMatch(/role="button"/);
     expect(graph).toMatch(/tabIndex=\{0\}/);
     expect(graph).toContain("onKeyDown");
     expect(graph).toContain('e.key === "Enter" || e.key === " "');
     expect(graph).toContain("e.preventDefault()");
-    expect(graph).toContain("aria-label={nodeAria}"); // nodeTitle 보간문 = 접근 가능한 이름
+    expect(graph).toContain("aria-label={nodeName}"); // 접근 가능한 이름 = 카드의 보이는 글(label-in-name)
+    expect(graph).toContain("<title>{nodeAria}</title>"); // nodeTitle 보간문 = 설명
     // 포커스 표시는 CSS outline 대신 상태 기반 <rect>(accent 2px, offset 2)다 —
     // SVG 내부 outline은 브라우저 편차. :focus-visible은 matches()로 판정한다.
     expect(graph).toContain('matches(":focus-visible")');

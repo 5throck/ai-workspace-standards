@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * Tests for scripts/co-newbiz/glossary-lint.ts (the `glossary:lint` case
  * of newbiz.ts) — the planted-token fixture pattern: lintGlossaryUsage()
@@ -6,7 +6,7 @@
  * while registered terms still load from the real glossary/*.yaml.
  */
 
-import { test, expect, afterAll } from "bun:test";
+import { test, expect, describe, afterAll } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -66,4 +66,10 @@ test("lint is report-only — findings never throw", () => {
   writeFileSync(join(TEMP_DIR, "loud.md"), "ZZQUIET ZZQUIET ZZQUIET\n", "utf8");
   const result = lintGlossaryUsage({ roots: [TEMP_DIR] });
   expect(result.undefined.some((u) => u.token === "ZZQUIET")).toBe(true);
+});
+
+describe("missing scan roots", () => {
+  test("a root that does not exist is skipped, not an error", () => {
+    expect(lintGlossaryUsage({ roots: [join(TEMP_DIR, "no-such-root")] }).scannedFiles).toBe(0);
+  });
 });

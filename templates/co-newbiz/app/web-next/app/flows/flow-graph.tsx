@@ -30,14 +30,15 @@
 // 기하도 함께 커서(§F1) 최장 문자열이 무축약으로 들어간다 — 머신체크는
 // tests/unit/flows-console-view.test.ts v1.7.0이 상수와 한 몸으로 재고정한다.
 //
-// 접근성(§6.4, WCAG 2.1 AA): 그래프는 role="img" + <title>/<desc>의 요약 이미지다
+// 접근성(§6.4, WCAG 2.1 AA): 그래프는 role="group" + <title>/<desc>를 가진 묶음이다(조작 가능한
+// 노드를 품으므로 단일 이미지 역할을 쓰지 않는다)
 // (문구는 카탈로그 pages.flows.graph.* — 활성 로케일을 따른다). 2026-10-26 UX
 // 리뷰 F4 amend(append-only — 이 단락이 이전 §6.4 규칙을 대체한다): 도움말이
 // "포인터 또는 키보드" 필터링을 약속하므로 노드 <g>가 직접 오퍼러블해진다 —
 // role="button" + tabIndex=0 + Enter/Space(클릭과 동일 핸들러). 포커스 표시는
 // CSS outline 대신 상태 기반 <rect>(accent 2px, offset 2, radius 10)다 — SVG design-token-exempt: prose
 // 내부 요소의 CSS outline은 브라우저별 편차가 커서 명시 링이 규약이다. AT 경로는
-// 그대로 활동 표가 완전 대체한다(role=img의 요약 이미지 규약 유지).
+// 그대로 활동 표가 완전 대체한다(그래프 요약 + 표 대체 규약 유지).
 // 색 단독 정보 없음: 도트 색은 범례 텍스트(도메인명)와 병행, 전문가 마커는 링 +
 // 텍스트 라벨, 트랙 배지·밴드 라벨은 텍스트다. 모션 없음(정적 SVG).
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -246,10 +247,11 @@ export function FlowGraph({ stages, agentsByKey, markers, selectedStage, onSelec
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a horizontally scrollable region must be keyboard-focusable */}
         {/* biome-ignore lint/a11y/useSemanticElements: the div is the styled keyboard-scroll container (same WAI region pattern as every table-scroll region) */}
         <div ref={scrollRef} role="region" tabIndex={0} aria-label={tg("sectionAria")} title={tg("scrollHint")} style={{ overflowX: "auto", width: "100%" }}>
+          {/* biome-ignore lint/a11y/useSemanticElements: <fieldset> does not exist inside SVG; a group keeps the focusable nodes exposed */}
           <svg
             viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
             width="100%"
-            role="img"
+            role="group"
             xmlns="http://www.w3.org/2000/svg"
             style={{ display: "block", height: "auto", minWidth: "74rem" }}
           >
@@ -289,16 +291,24 @@ export function FlowGraph({ stages, agentsByKey, markers, selectedStage, onSelec
               const badgeW = badge.label.length * 6.6 + 16;
               const stageMarkers = markers.filter((m) => m.stageId === s.id);
               const nodeAria = tg("nodeTitle", { id: s.id, name: stageDisplay(s, tp), count: s.activities.length });
+              // Accessible name = the text the card shows, in order (label-in-name); the hint stays in <title>.
+              const nodeName = [
+                s.id,
+                badge.label,
+                stageDisplay(s, tp),
+                tg("activityCount", { count: s.activities.length }),
+                ...stageMarkers.map((m) => tg("markers.nodeLabel", { kind: tg(markerKey(m.kind, "short")), id: m.activityId })),
+              ].join(" ");
               return (
                 // F4(2026-10-26 amend) — 노드가 포인터와 키보드 모두로 오퍼러블하다:
                 // 클릭/Enter/Space가 같은 onSelectStage로 귀결한다. AT 요약 경로는
-                // svg role="img"와 활동 표가 담당한다(파일 헤더 §6.4 단락).
+                // svg role="group"의 <title>/<desc>와 활동 표가 담당한다(파일 헤더 §6.4 단락).
                 // biome-ignore lint/a11y/useSemanticElements: SVG g 노드 — SVG 내부에는 네이티브 HTML button 요소가 존재하지 않는다. role="button"+키보드 핸들러가 SVG 인터랙션의 올바른 접근 패턴이다(F4 2026-10-26 amend).
                 <g
                   key={s.id}
                   role="button"
                   tabIndex={0}
-                  aria-label={nodeAria}
+                  aria-label={nodeName}
                   style={{ cursor: "pointer" }}
                   onClick={() => onSelectStage(s.id)}
                   onKeyDown={(e) => {

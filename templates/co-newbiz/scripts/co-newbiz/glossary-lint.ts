@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.1.1
+// @version 1.1.2
 /**
  * glossary:lint — undefined-jargon report over the documented target
  * surfaces (ADR-0022 / glossary/_schema.yaml tooling_integrations:
@@ -94,7 +94,9 @@ function loadRegisteredTerms(glossaryDir: string): Set<string> {
   return registered;
 }
 
+/** A root that is not there (a deployed image may carry only part of the tree) has no files. */
 function markdownFiles(root: string): string[] {
+  if (!existsSync(root)) return [];
   return (readdirSync(root, { recursive: true }) as string[])
     .filter((f) => f.endsWith(".md"))
     .map((f) => join(root, f));

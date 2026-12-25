@@ -48,6 +48,8 @@ COPY docs/wiki/ja/images ./docs/wiki/ja/images
 COPY mcp ./mcp
 COPY packages ./packages
 COPY glossary ./glossary
+# glossary-lint (admin glossary console) scans the skill documents.
+COPY skills ./skills
 COPY config ./config
 COPY app/web-next ./app/web-next
 # prisma.config.ts reads app/web-next/.env only when DATABASE_URL is unset —
@@ -94,6 +96,7 @@ COPY --from=build /repo/docs/wiki/ja/images ./docs/wiki/ja/images
 COPY --from=build /repo/mcp ./mcp
 COPY --from=build /repo/packages ./packages
 COPY --from=build /repo/glossary ./glossary
+COPY --from=build /repo/skills ./skills
 COPY --from=build /repo/config ./config
 COPY --from=build /repo/app/web-next/node_modules ./app/web-next/node_modules
 COPY --from=build /repo/app/web-next/.next ./app/web-next/.next

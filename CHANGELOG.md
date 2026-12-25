@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+- **[2026-12-25]**: fix(co-newbiz): re-export the template from source commit `539086af0` — the image carries `skills/`, the compose stack sets the scheduler environment, two accessibility fixes and the project list error state.
 - **[2026-12-25]**: refactor(co-newbiz): re-export the template from source commit `121496eac` — shared text-sanitizing and Windows argument quoting helpers, and host-name comparisons in tests.
 - **[2026-12-25]**: fix(tests): the queued-run cancel test waits for the first output of the running turn before stopping it; it failed on loaded macOS runners, on main too.
 - **[2026-12-25]**: fix(co-newbiz): refresh the variant template from the current source main, which includes input-handling hardening. `docs/ai-governance/assessment.json`, `docs/skill-graph.json` and `docs/skill-graph.overrides.json` are now template-owned in the export manifest, so a re-export keeps them.

@@ -53,7 +53,7 @@
 | `generate-prompt-registry.ts` | 3.5.0 | active | Changelog: 3.5.0 (2026-12-17, ADR-0230 / design 2026-12-16-llm-output-locale §5.4, §12 row 16) — removes the transitional Hangul allowlist mechanism: the registry is now... | `bun scripts/co-newbiz/generate-prompt-registry.ts` |
 | `generate-review-matrix.ts` | 1.0.0 | active | missing = stale | `bun scripts/co-newbiz/generate-review-matrix.ts` |
 | `generate-spec-activities.ts` | 1.3.0 | active | Process Flow Spec → app/web-next/lib/spec-activities.generated.ts generator | `bun scripts/co-newbiz/generate-spec-activities.ts` |
-| `glossary-lint.ts` | 1.1.1 | active | glossary:lint — undefined-jargon report over the documented target surfaces (ADR-0022 / glossary/_schema.yaml tooling_integrations: "Skill/doc/UI strings are scanned for... | `bun scripts/co-newbiz/glossary-lint.ts` |
+| `glossary-lint.ts` | 1.1.2 | active | glossary:lint — undefined-jargon report over the documented target surfaces (ADR-0022 / glossary/_schema.yaml tooling_integrations: "Skill/doc/UI strings are scanned for... | `bun scripts/co-newbiz/glossary-lint.ts` |
 | `governance-sync.ts` | 1.0.0 | active | governance-sync.ts — governance:sync (registry of the five-layer hierarchy). | `bun scripts/co-newbiz/governance-sync.ts` |
 | `graph-map.ts` | 1.3.0 | active | graph:map — procedure→agent/skill graph mapping over the MERGED procedure space | `bun scripts/co-newbiz/graph-map.ts` |
 | `graph.ts` | 0.6.0 | active | Multi-element skill graph extractor — pilot per docs/designs/2026-08-24-multi-element-skill-graph-pilot-design.md. | `bun scripts/co-newbiz/graph.ts` |

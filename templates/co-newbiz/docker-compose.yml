@@ -23,6 +23,9 @@ services:
     ports:
       # CO_NEWBIZ_HOST_PORT lets a second installation share one host; default 7749.
       - "127.0.0.1:${CO_NEWBIZ_HOST_PORT:-7749}:7749"
+    environment:
+      # This stack is production only; the scheduler and its health route refuse to run without it.
+      CO_NEWBIZ_SCHEDULER_ENV: prod
     env_file:
       # Create from the Production section of .env.sample — secrets never enter git or the image.
       - path: .env.prod

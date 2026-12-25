@@ -88,7 +88,7 @@ export function ProjectsView() {
         </p>
       )}
       {rows === null ? (
-        <p>{tc("loading")}</p>
+        !error && <p>{tc("loading")}</p>
       ) : rows.length === 0 ? (
         <p className="text-[color:var(--muted-fg)]">{t("empty")}</p>
       ) : (
