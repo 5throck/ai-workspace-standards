@@ -241,6 +241,6 @@ pointer to `--platform antigravity`. Gemini models run through the `antigravity`
 ## Related documents
 
 - `docs/workspace-schema.json` — `models.<platform>` (tier SSOT) and `orca_routes` (route table).
-- `AGENTS.md` §3.6 "Orca Tier Dispatch" — the dispatch rule a PM reads.
+- `AGENTS.md` "Orca Tier Dispatch" (shared policy section) — the dispatch rule a PM reads.
 - `docs/governance/agents/pm-gateway-workflow.md` §3.1.6 — the gateway rule and the evidence log.
 - `ADR-0114` — Orca as a supported harness with multi-route model pinning.

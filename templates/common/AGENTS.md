@@ -123,21 +123,7 @@ When leading execution and improvement tasks, PM MUST use the 3-Tier model strat
 
 > **Tier semantics**: see [PM Tier Semantics](#pm-tier-semantics) in the shared policy section below.
 
-#### Orca Tier Dispatch
-
-- Under Orca, tiered work whose tier differs from the session model MUST be dispatched through `bun scripts/orca-dispatch.ts <agent> --platform <platform>`, not run inline.
-- **Platform vocabulary**: `--platform` accepts `claude`, `gemini`, `antigravity`, `gemini-cli`, `codex`, `deepseek`, `hermes`, `zai`, `zcode`. `gemini` and `gemini-cli` are accepted values that resolve to "no Orca route" and exit 2 with a pointer to `--platform antigravity`. Any other value stays a usage error.
-- **Default route**: each platform resolves to its first pinnable route declared in `docs/workspace-schema.json` `orca_routes` (`claude`, `antigravity`, `codex`, `dsh` for `deepseek`, `opencode-zai` for `zai`).
-- **Non-default route**: add `--route <route-id>` (alias `--agent <route-id>`) ONLY when you need a route other than the default, for example `--platform deepseek --route opencode-deepseek` for a terminal-surface launch, or `--platform zai --route zcode` to name the ZCode harness explicitly.
-- **Dry run first when unsure**: `--dry-run` probes the catalog, resolves the route, and prints the exact argv. It appends no evidence line.
-- **Unpinnable harnesses**: `zcode` and `hermes` reject `--model` at launch, so no tier can be enforced on them. The wrapper recognizes both and refuses by default with a typed message that names the tier's intended model. `--allow-unpinned` launches on the harness's own model and records `source: "unpinned"` with `model: null`.
-- **Effort posture**: `zai` runs at effort `high` on every tier (`effort_policy: fixed:high`); the tier still selects the model, and `--effort <level>` remains the per-dispatch override. `deepseek` defaults to route `dsh`, which applies `--effort` in chat mode only, so the wrapper defaults `--surface chat` there and refuses `--surface terminal` and `--mode worker`.
-- **Antigravity**: the wrapper refuses a tier whose model this account's catalog does not list. No lower model and no effort level substitutes for a missing one. `--allow-lower` runs the nearest lower model and records `degraded`.
-- **Evidence log**: each dispatch appends one JSON line to `.pipeline-state/orca-dispatch.jsonl` carrying `route`, `agentId`, `provider`, `catalogSource`, `catalogFetchedAt`, `pinnable`, `requestedModel`, `model`, `effortRequested`, `effort`, `effortPolicy`, `effortSubstituted`, `surface`, and `source`. A line written before 2026-12-07 has no `pinnable`: read it as `true`.
-- Inline execution is allowed only when the session model meets or exceeds the task's tier floor AND the task is small (single file or single command). A below-floor session model is flagged as a warning in the execution plan table.
-- Raw `orca agent launch`, `orca orchestration worker-start`, and `orca worktree create --agent` Bash calls without `--model` are blocked in `ask` mode by `scripts/hooks/orca-model-gate.ts`. A raw call that supplies `--model` but no `--effort` also returns `ask`, with an advisory that the model's default effort applies and the tier→effort pair is not enforced.
-- **Hosts versus surfaces**: only the platform surfaces deliver instruction files (Claude Code, Gemini/Gemini CLI, Antigravity, Codex, Hermes — the eight-surface registry in `context.md` §11.0). Orca, OpenCode, dsh and zcode are hosts: they launch those tools and own no instruction file. `docs/workspace-schema.json` `platform_surfaces.platforms` is the capability registry (hosts have no row there) and its `orca_routes` block is the host launch table — read them, do not restate the matrix here.
-- Operator guide: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md). Full decisions: ADR-0114, [`docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md`](docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md), and the earlier [`docs/designs/2026-12-04-orca-tier-model-dispatch-design.md`](docs/designs/2026-12-04-orca-tier-model-dispatch-design.md).
+> **Orca tier dispatch**: see [Orca Tier Dispatch](#orca-tier-dispatch) in the shared policy section below.
 
 ### §3.7 Meeting Facilitation
 
@@ -205,6 +191,22 @@ PM owns team composition and skill-change rulings. Hiring and firing: PM decides
 ### PM Tier Semantics
 
 The tier of a dispatched subagent selects the model that the platform dispatch mechanism uses for that subagent. The tier of a session-hosted agent (the PM) is a minimum capability floor, because the user selects the session model. A higher model is allowed. A model below the floor is a warning. The rule applies on every platform. The PM states its model in one line, `PM running on: <model>`, in the header of its execution plan. Full decision: design 2026-09-29-pm-tier-capability-floor-design in the workspace root docs/designs/.
+
+### Orca Tier Dispatch
+
+- Under Orca, tiered work whose tier differs from the session model MUST be dispatched through `bun scripts/orca-dispatch.ts <agent> --platform <platform>`, not run inline.
+- **Platform vocabulary**: `--platform` accepts `claude`, `gemini`, `antigravity`, `gemini-cli`, `codex`, `deepseek`, `hermes`, `zai`, `zcode`. `gemini` and `gemini-cli` are accepted values that resolve to "no Orca route" and exit 2 with a pointer to `--platform antigravity`. Any other value stays a usage error.
+- **Default route**: each platform resolves to its first pinnable route declared in `docs/workspace-schema.json` `orca_routes` (`claude`, `antigravity`, `codex`, `dsh` for `deepseek`, `opencode-zai` for `zai`).
+- **Non-default route**: add `--route <route-id>` (alias `--agent <route-id>`) ONLY when you need a route other than the default, for example `--platform deepseek --route opencode-deepseek` for a terminal-surface launch, or `--platform zai --route zcode` to name the ZCode harness explicitly.
+- **Dry run first when unsure**: `--dry-run` probes the catalog, resolves the route, and prints the exact argv. It appends no evidence line.
+- **Unpinnable harnesses**: `zcode` and `hermes` reject `--model` at launch, so no tier can be enforced on them. The wrapper recognizes both and refuses by default with a typed message that names the tier's intended model. `--allow-unpinned` launches on the harness's own model and records `source: "unpinned"` with `model: null`.
+- **Effort posture**: `zai` runs at effort `high` on every tier (`effort_policy: fixed:high`); the tier still selects the model, and `--effort <level>` remains the per-dispatch override. `deepseek` defaults to route `dsh`, which applies `--effort` in chat mode only, so the wrapper defaults `--surface chat` there and refuses `--surface terminal` and `--mode worker`.
+- **Antigravity**: the wrapper refuses a tier whose model this account's catalog does not list. No lower model and no effort level substitutes for a missing one. `--allow-lower` runs the nearest lower model and records `degraded`.
+- **Evidence log**: each dispatch appends one JSON line to `.pipeline-state/orca-dispatch.jsonl` carrying `route`, `agentId`, `provider`, `catalogSource`, `catalogFetchedAt`, `pinnable`, `requestedModel`, `model`, `effortRequested`, `effort`, `effortPolicy`, `effortSubstituted`, `surface`, and `source`. A line written before 2026-12-07 has no `pinnable`: read it as `true`.
+- Inline execution is allowed only when the session model meets or exceeds the task's tier floor AND the task is small (single file or single command). A below-floor session model is flagged as a warning in the execution plan table.
+- Raw `orca agent launch`, `orca orchestration worker-start`, and `orca worktree create --agent` Bash calls without `--model` are blocked in `ask` mode by `scripts/hooks/orca-model-gate.ts`. A raw call that supplies `--model` but no `--effort` also returns `ask`, with an advisory that the model's default effort applies and the tier→effort pair is not enforced.
+- **Hosts versus surfaces**: only the platform surfaces deliver instruction files (Claude Code, Gemini/Gemini CLI, Antigravity, Codex, Hermes — the eight-surface registry in `context.md` §11.0). Orca, OpenCode, dsh and zcode are hosts: they launch those tools and own no instruction file. `docs/workspace-schema.json` `platform_surfaces.platforms` is the capability registry (hosts have no row there) and its `orca_routes` block is the host launch table — read them, do not restate the matrix here.
+- Operator guide: `docs/guides/orca-platform-integration.md`. Full decisions: ADR-0114, `docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md`, and the earlier `docs/designs/2026-12-04-orca-tier-model-dispatch-design.md`. These documents live in the workspace root and are not delivered to projects.
 
 ## Hub-and-Spoke Topology
 

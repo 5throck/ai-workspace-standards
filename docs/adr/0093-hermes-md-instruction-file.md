@@ -107,3 +107,17 @@ exception to the CLAUDE.md §9 template-boundary rule, as in Amendment 2: the pr
 map, the deleted copies and the surface validator depend on each other.
 
 **Design.** `docs/designs/2026-12-25-variant-hermes-single-source-design.md`.
+
+## Amendment 4 (2026-12-26): upgrades deliver the `COMMON-HERMES-BOOTSTRAP` zone
+
+**Finding.** `templates/common/HERMES.md` holds the session bootstrap text in a
+`COMMON-HERMES-BOOTSTRAP` zone, but the upgrade merge engine did not know that marker.
+Existing projects without the zone never received the text.
+
+**Decision.** `COMMON-HERMES-BOOTSTRAP` is a managed zone of the upgrade merge engine. A
+project that has the zone gets it replaced in place. A project that does not gets it
+directly under the title of its `HERMES.md`, not at the end of the file. This adds no
+hook: the bootstrap stays an instruction that the agent follows.
+
+**Design.** `docs/designs/2026-12-26-instruction-delivery-gaps-design.md`.
+
