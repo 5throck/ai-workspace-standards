@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
+// v1.0.1 (2026-12-25): Windows lock publication race — a losing rename can report EPERM
+//          after the winner already released, so the target is gone; retry within the
+//          acquisition deadline instead of failing.
 // v1.0.0 (2026-12-19, work/skill-graph-dashboard-implementation): opt-in weekly
 //          aggregate preview/report LEDGER for the dashboard (design
 //          docs/designs/2026-12-19-skill-graph-dashboard-design.md §"External
@@ -693,8 +696,10 @@ export function ledgerLockIsHeldBy(lock: LedgerLock): boolean {
  * another contender wins the same generation, rename fails (target is a
  * non-empty directory) and we retry after rescanning. On Windows the failed
  * rename onto an existing directory reports EPERM/EACCES (or EBUSY) rather
- * than EEXIST/ENOTEMPTY, so those codes also count as a lost race when the
- * target directory exists; any other failure still propagates (fail closed).
+ * than EEXIST/ENOTEMPTY, so those codes also count as a lost race: when the
+ * target directory exists, and on Windows also when it is already gone (the
+ * winner released it in between). The caller bounds retries by its deadline;
+ * any other failure still propagates (fail closed).
  * Returns false when this attempt lost a race. */
 function publishLockDir(stateDir: string, gen: number, token: string): boolean {
   const dir = join(stateDir, `ledger.lock.${gen}`);
@@ -713,9 +718,13 @@ function publishLockDir(stateDir: string, gen: number, token: string): boolean {
       const code = (err as { code?: string }).code;
       if (code === "EEXIST" || code === "ENOTEMPTY" || code === "ENOTDIR" || code === "ENOENT") return false;
       // Windows reports a rename onto an existing directory as EPERM/EACCES/EBUSY
-      // instead of EEXIST. Treat it as a lost race only if the target really exists;
-      // a permission error with no target stays a genuine (fail-closed) failure.
-      if ((code === "EPERM" || code === "EACCES" || code === "EBUSY") && existsSync(dir)) return false;
+      // instead of EEXIST, and the target may be released before it can be checked.
+      // Elsewhere a permission error with no target stays a genuine (fail-closed) failure.
+      if (
+        (code === "EPERM" || code === "EACCES" || code === "EBUSY") &&
+        (process.platform === "win32" || existsSync(dir))
+      )
+        return false;
       throw err;
     }
     return true;
@@ -738,7 +747,14 @@ export function acquireLedgerLock(stateDir: string, opts: { timeoutMs?: number; 
       // publish the next generation atomically; exactly one winner can rename
       // its staging directory onto ledger.lock.<gen>
       const gen = maxGen + 1;
-      if (!publishLockDir(stateDir, gen, token)) continue;
+      if (!publishLockDir(stateDir, gen, token)) {
+        // A rename that keeps failing for a real permission problem must not spin forever.
+        if (Date.now() > deadline) {
+          throw new Error(`ledger lock could not be published in ${stateDir} — failing closed without writing`);
+        }
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LOCK_SPIN_MS);
+        continue;
+      }
       recordGen(stateDir, gen);
       cleanupGraveyards(stateDir);
       return { stateDir, gen, dir: join(stateDir, `ledger.lock.${gen}`), token };
