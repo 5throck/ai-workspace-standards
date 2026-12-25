@@ -1,4 +1,4 @@
-// @version 1.2.0
+// @version 1.3.0
 // v1.2.0 (2026-12-23, security re-review of PR #2720): EG2 runs the default rules with
 // no allowlist of this workspace; the report stays off disk; unused pins are reported.
 // v1.1.0 (2026-12-23, design §8.2): a gitleaks finding can be excepted only by exact path,
@@ -618,6 +618,14 @@ const IDENTIFIER_PATTERNS: Array<{ id: string; pattern: RegExp }> = [
     id: "email",
     pattern:
       /(?<![A-Za-z0-9._%+-])(?!git@|noreply@)[A-Za-z0-9._%+-]{1,64}@(?![A-Za-z0-9.-]{0,200}(?:\bexample\.(?:com|org|net)\b|\.example\b|\.test\b|\.invalid\b|\.localhost\b|\busers\.noreply\.github\.com\b))(?:[A-Za-z0-9-]{1,63}\.){1,8}(?!(?:png|jpe?g|gif|svg|webp|md|ts|tsx|js|json|css)\b)[A-Za-z]{2,24}(?![A-Za-z0-9])/,
+  },
+  // Project numbers are the last six characters of a ULID (Crockford base32: no I, L, O, U).
+  // Synthetic ids use EXAMP<n>, ZZZZZZ, XXXXXX or a letter outside that alphabet. The
+  // lowercase form (file names) needs a digit, so ordinary words are not findings.
+  {
+    id: "project-record-id",
+    pattern:
+      /(?<![A-Za-z0-9])(?:PRJ-(?!(?:EXAMP\d|ZZZZZZ|XXXXXX|000000)(?![0-9A-Z]))[0-9A-HJKMNP-TV-Z]{6}|prj-(?!examp\d)(?=[a-z]{0,5}\d)[0-9a-hjkmnp-tv-z]{6})(?![0-9A-Za-z])/,
   },
   { id: "tailnet-host", pattern: /[A-Za-z0-9-]{1,63}\.ts\.net(?![A-Za-z0-9-])/i },
   { id: "tailnet-address", pattern: new RegExp(TAILNET_IP) },

@@ -1,0 +1,42 @@
+# counterpart: ../../../../../procedures/_shared/brownfield-target-identification/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-brownfield-target-identification
+title: ブラウンフィールドの対象特定(ユニバース → ロングリスト)
+scope: shared
+level: entity
+version: 1.1.0
+effective_from: 2026-09-01
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Pre-FS
+steps:
+  - id: 1
+    gate: Pre-FS
+    agent_key: brownfield-agent
+    skill_key: brownfield-feasibility
+    output_type: target_universe_definition
+    description: |
+      Target Universeを定義する — 選択したBrownfieldルート(M&A/JV/strategic investment/minority/partnership/R&BD/CVC)の下で、Opportunityに資する可能性のある既存の企業・資産の母集団。選定基準(業界セグメント、バリューチェーン上の位置、地域、規模帯、事業の成立性、ルート固有の制約)と、スクリーニングを開始する前にロングリストが満たすべき最低限のカバレッジを記録する。事業の成立性とは、候補が位置するバリューチェーン段階の収益性・持続可能性に関する条件(セグメントの利益プール、利益率構造、価格決定力)であり、エビデンスの等級とともに記録する。収益性のエビデンスがない場合は、その不足をありのままに記録する(검증 필요 + 必要なデータを明記。例:ADR-0066に基づくバリューチェーン段階別の財務データ)。技術能力に関する条件はユニバースの基準ではない。ターゲットのスクリーニング時に候補ごとに評価する(t-05 能力の適合性、t-07 能力の補完性)。
+  - id: 2
+    gate: Pre-FS
+    agent_key: market-intelligence-agent
+    skill_key: company-intelligence
+    output_type: target_longlist
+    description: |
+      Populate the Target Company Long List from the defined universe — one record per candidate with the required attributes (identity, segment, value-chain position, ownership, scale, route-relevant capabilities) and source/evidence links per candidate. Coverage is checked against the universe definition of step 1; candidates without required attributes or sources do not count toward coverage.
+completion_criteria:
+  - Universe definition with explicit selection criteria is recorded
+  - Long List meets the minimum coverage defined in the universe definition
+  - Every Long List candidate carries required attributes and sources
+kill_criteria:
+  - condition: universe_cannot_be_defined
+    action: back_to_route_decision
+  - condition: minimum_coverage_not_achievable
+    action: hold_pending_market_research
+legal_basis:
+  - flow.spec.yaml v2.0.0 S6 (대상 후보 발굴) — Brownfield Long List is a distinct process stage, not a screening byproduct
+  - Design v1.0 §6.3 (procedure/skill authority split)
+  - 'DEC-20261111-05 and docs/designs/2026-11-11-s6-universe-viability-criteria-design.md (owner complaint 2026-11-11: S6 draft framed technically instead of by business viability; S7 t-08 compares against the recorded financial criteria)'
+owner_agent: brownfield-agent
+last_reviewed: 2026-11-11

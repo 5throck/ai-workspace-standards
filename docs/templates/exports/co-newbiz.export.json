@@ -78,7 +78,7 @@
     {
       "paths": [
         "app/web-next/public/mockups/bms-v2.html",
-        "scripts/co-newbiz/{backfill-hyd-brk-report,seed-hydraulic-breaker-matrix,register-hydraulic-breaker-assumptions,fix-construction-machinery-link}.ts"
+        "scripts/co-newbiz/{backfill-*-report,seed-*-matrix,register-*-assumptions,fix-*-link}.ts"
       ],
       "reason": "Design mockup and one-off data scripts of one project's cases"
     },
@@ -532,6 +532,11 @@
     "docs/user-guide_ko.md",
     "docs/adr/README.md",
     "scripts/co-newbiz/SCRIPTS.md",
+    "docs/ai-governance/assessment.json",
+    "docs/skill-graph.json",
+    "docs/skill-graph.overrides.json",
+    ".gitleaks.toml",
+    "skills/SKILLS.md",
     ".claude/skills/**",
     ".gemini/skills/**",
     ".agents/skills/**",
@@ -539,7 +544,8 @@
     ".codex/prompts/**",
     ".hermes/skills/**",
     ".claude/agents/**",
-    ".gemini/settings.json"
+    ".gemini/settings.json",
+    ".claude/settings.json"
   ],
   "stripJsonKeys": {
     "package.json": [

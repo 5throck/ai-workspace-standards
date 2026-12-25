@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "variant": "co-newbiz",
+  "sourceCommit": "917798838ecf3a9cf2e380eaa4b79318835137f2",
+  "manifestHash": "3e205b263bcd73f71cc503be0e737b3fa0bccbebed797e01cf263219cf3c30f0",
+  "fileCount": 4129,
+  "byteCount": 88544188,
+  "treeHash": "6fde5e3150ce17d0825eb1f037eb618a0914a0e361b98e0261b82e04af4bdf59",
+  "gates": {
+    "EG1": "pass",
+    "EG2": "pass",
+    "EG3": "pass",
+    "EG4": "pass",
+    "EG5": "NOT CHECKED by this tool: security-expert sign-off in the pull request",
+    "EG6": "pass"
+  },
+  "exceptedFindings": 60
+}

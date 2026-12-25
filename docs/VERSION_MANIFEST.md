@@ -116,7 +116,7 @@
 | analyze-git-history.ts | 1.0.2 | scripts/analyze-git-history.ts | child_process |
 | archive-memory.ts | 1.3.0 | scripts/archive-memory.ts | fs, path |
 | audit-country-assets.ts | 1.0.0 | scripts/audit-country-assets.ts | fs, path |
-| audit.ts | 2.84.0 | scripts/audit.ts | bun, child_process, crypto, fs, os, path, url |
+| audit.ts | 2.85.0 | scripts/audit.ts | bun, child_process, crypto, fs, os, path, url |
 | auto-release-template.ts | 1.1.0 | scripts/auto-release-template.ts | child_process, fs, path |
 | automation-lock.ts | 1.2.0 | scripts/automation-lock.ts | child_process, fs, os, path, url |
 | backport-diff.ts | 1.5.0 | scripts/backport-diff.ts | child_process, fs, path |
@@ -248,10 +248,10 @@
 | validate-raci.ts | 1.2.1 | scripts/validate-raci.ts | fs, js-yaml, path |
 | validate-skills.ts | 1.5.2 | scripts/validate-skills.ts | fs, path, process |
 | validate-surface-registry.ts | 1.1.2 | scripts/validate-surface-registry.ts | fs, path |
-| validate-templates.ts | 1.99.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
+| validate-templates.ts | 1.100.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
 | validate-ticket-content.ts | 1.0.0 | scripts/validate-ticket-content.ts | child_process, fs, js-yaml, path |
 | validate-ticket-doc-commands.ts | 1.0.1 | scripts/validate-ticket-doc-commands.ts | fs, path, url |
-| validate-variant-claims.ts | 1.8.0 | scripts/validate-variant-claims.ts | fs, js-yaml, path, url |
+| validate-variant-claims.ts | 1.10.0 | scripts/validate-variant-claims.ts | fs, js-yaml, path, url |
 | validate-variant-readiness.ts | 3.1.0 | scripts/validate-variant-readiness.ts | child_process, fs, path |
 | variant-feature.ts | 1.1.0 | scripts/variant-feature.ts | child_process, fs, path |
 | verify-adr-governance.ts | 1.8.0 | scripts/verify-adr-governance.ts | crypto, fs, path, url |

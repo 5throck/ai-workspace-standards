@@ -1,0 +1,10 @@
+{
+  "modes": "진출방식",
+  "reason": "사유",
+  "basis": "근거출처",
+  "cautions": "주의",
+  "rationale": ["선택 근거", "근거"],
+  "alternatives": ["대안", "검토 대안"],
+  "assumption": "가정",
+  "hire": "영입"
+}

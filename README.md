@@ -1,6 +1,6 @@
 ---
 sync_version: 4
-content_hash: cf2da756c980d8cf43d4f790635e9aa6640426d77e69babb5d4acbcda02816db
+content_hash: 3d6f1d06c024700276745aabf1ed3526f2722b7f43d8e8b086c6050e1e981054
 ---
 
 **Languages**: [English](README.md) · [한국어](README_ko.md) · [Español](README_es.md) · [日本語](README_ja.md)
@@ -265,6 +265,7 @@ C:\git\ (workspace root - this repo)
     ├── co-hr/               # ✅ Stable — HR & labor-relations consulting agent team (KR country profile included)
     ├── co-safety/           # ✅ Stable — EHS/GxP compliance platform agent team (KR country profile included)
     ├── co-price/            # 🔶 Beta — pricing management & consulting simulator (multi-industry, KR country profile included)
+    ├── co-newbiz/           # 🔶 Beta — new-business review team with a runnable web application
     ├── co-architect/        # 🔶 Beta — architecture-firm collaboration agent team (KR country profile included)
     ├── co-learning/         # 🔶 Beta — learning & assessment workflow agent team (derived from co-develop)
     └── co-utility/          # 🔶 Beta — standalone utility/tool app agent team (adoption-only; doctrine from the QuickDL engagement)
@@ -328,6 +329,7 @@ Each template variant in this workspace provides a highly optimized, specialized
 - **co-hr**: A 4-phase HR & labor-relations consulting workflow covering engagement intake, labor-law compliance audit for the target jurisdiction (country profiles under docs/countries/ — KR profile included), HRM/HRD system design, and org restructuring/change management, with k-law/k-kosis regulatory research integration (KR-scoped skills, attached only to KR-country projects) across a 12-agent roster
 - **co-safety**: A 6-phase EHS/GxP compliance workflow covering Korean occupational safety (OSHA-KR, SAPA), process safety management (PSM), GxP pharmaceutical quality (GMP/GLP/GDP/GCP/GVP), medical device safety (KGMP-MD, ISO 13485), and 15 industry-specific domains (chemical, construction, semiconductor, battery, shipbuilding, steelmaking, etc.) across a 40+ agent roster; jurisdiction content attaches via country profiles under docs/countries/ (KR profile included)
 - **co-price**: A multi-industry pricing management & consulting simulator workflow covering pricing strategy, finance strategy, CPA auditing, market intelligence, and engagement direction across a 15-agent roster, with a KR country profile under docs/countries/
+- **co-newbiz**: A new-business review workflow (Green Field and Brown Field) with a 12-stage human-gated chain and a web application, MCP server and Docker files that a new project receives once at creation. See [`templates/co-newbiz/README.md`](templates/co-newbiz/README.md).
 - **co-architect**: An architecture-firm collaboration workflow integrating design (UI/UX, service design, prototyping), research (analysis, content), project coordination (scheduling, acquisition), and engineering (SketchUp 3D modeling, ZWCAD 2D drafting, structural/MEP review) across a 23-agent, 5-team roster with 6 named workflows (market-research, design-exploration, project-acquisition, design-delivery, permit-compliance, interior-execution); jurisdiction content attaches via country profiles under docs/countries/ (KR profile included)
 
 **💡 How to Check Workflow Details**
@@ -356,6 +358,7 @@ New projects are scaffolded from versioned template variants. Templates are tagg
 | `co-hr` | ✅ Stable | HR & labor-relations consulting workflow — PM, Labor Compliance Analyst, Labor Relations Specialist, Safety & Health Officer, Talent Acquisition Specialist, Compensation & Benefits Analyst, Performance Management Consultant, L&D Specialist, Career & Succession Consultant, Org Design Consultant, Change Management Partner, Data Analyst. Labor-law scope via country profiles (KR profile included) |
 | `co-safety` | ✅ Stable | EHS/GxP compliance platform workflow — PM/CSO, 40+ specialist agents (emergency, compliance, legal, training, PSM, risk, audit, 15 industry domains, 5 GxP domains), k-law regulatory research integration (KR-scoped); jurisdiction content via country profiles (KR profile included) |
 | `co-price` | 🔶 Beta | Multi-industry pricing management & consulting simulator — PM, Finance Strategy Lead, CPA Auditor, Pricing Strategist, Market Intelligence Analyst, Engagement Director; KR country profile included |
+| `co-newbiz` | 🔶 Beta | New-business review — PM, four domain leads and specialists, with a runnable web application |
 | `co-architect` | 🔶 Beta | Architecture-firm collaboration workflow — 5 teams (Design, Research, Project Coordination, Engineering, Platform Engineering) with 23 agents covering UI/UX design, SketchUp 3D modeling, ZWCAD 2D drafting, structural/MEP review, and 6 named workflows from market research to interior execution; KR country profile included |
 
 ### Selecting a version and variant
@@ -447,4 +450,4 @@ AGPL-3.0 - see [LICENSE](LICENSE)
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-22*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-25*

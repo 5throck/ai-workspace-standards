@@ -1,0 +1,180 @@
+version: 1.0.0
+last_updated: 2026-08-19
+terms:
+  기업결합신고:
+    ko: 기업결합신고
+    en: Merger Control Filing
+    definition:
+      ko: M&A 시 관할 경쟁당국에 기업결합을 사전 또는 사후 신고하는 절차(한국 공정거래법 기준).
+      en: The procedure of filing a merger or acquisition with the competent competition authority in advance or after the fact (under Korea's Fair Trade Act).
+      ja: M&Aの際に、所管の競争当局へ企業結合を事前または事後で届け出る手続きです（韓国の公正取引法基準）。
+    why_it_matters:
+      ko: 다중 관할(KR·US·EU·CN 등) 동시 신고가 필요할 수 있고, 신고 지연이 클로징 지연 → IRR 하락으로 직결된다.
+      en: Simultaneous filings in multiple jurisdictions (KR, US, EU, CN, etc.) may be required, and filing delays directly delay closing and lower IRR.
+      ja: 複数地域（韓国・米国・EU・中国など）での同時届出が必要になることがあり、届出の遅れがクロージングの遅延、ひいてはIRR低下に直結します。
+    category: legal
+    aliases: [Merger Control]
+    related: [HSR, Gun-Jumping, HHI]
+    used_in: [antitrust-screening]
+    owner: antitrust-agent
+
+  HSR:
+    ko: HSR 신고
+    en: Hart-Scott-Rodino Filing
+    definition:
+      ko: 미국의 기업결합 사전신고 제도(Hart-Scott-Rodino Antitrust Improvements Act).
+      en: The pre-merger notification regime in the United States (Hart-Scott-Rodino Antitrust Improvements Act).
+      ja: 米国の企業結合事前届出制度（Hart-Scott-Rodino Antitrust Improvements Act）です。
+    why_it_matters:
+      ko: 신고 기준액(threshold)을 초과하면 필수이며, 대기기간(waiting period)이 클로징 일정에 직접 영향을 준다.
+      en: Filing is mandatory above the threshold, and the waiting period directly affects the closing schedule.
+      ja: 届出基準額（threshold）を超えると必須となり、待機期間（waiting period）がクロージング日程に直接影響します。
+    category: legal
+    related: [기업결합신고, CFIUS]
+    used_in: [antitrust-screening]
+    owner: antitrust-agent
+
+  CFIUS:
+    ko: 미국 외국인투자심사위원회
+    en: Committee on Foreign Investment in the United States
+    definition:
+      ko: 외국인의 미국 기업 인수를 국가안보 관점에서 심사하는 미국 정부 위원회.
+      en: The US government committee that reviews foreign acquisitions of US companies from a national security perspective.
+      ja: 外国企業による米国企業の買収を国家安全保障の観点から審査する米国政府の委員会です。
+    why_it_matters:
+      ko: 해외(미국) M&A 시 외국인투자 심사 필수 검토 축 중 하나이며, region-profiles에서 지역별 요건으로 관리된다.
+      en: It is one of the mandatory foreign-investment review axes in overseas (US) M&A and is managed as a regional requirement in region-profiles.
+      ja: 海外（米国）M&Aにおける外国投資審査の必須検討軸の1つであり、region-profiles で地域別要件として管理されます。
+    category: legal
+    related: [기업결합신고]
+    used_in: [regulatory-screening]
+    owner: region-lead
+
+  Gun-Jumping:
+    ko: 사전 통합행위 금지
+    en: Gun-Jumping
+    definition:
+      ko: 기업결합신고 승인(클리어런스) 전에 실질적인 통합 행위를 하는 것. 대부분의 관할에서 제재 대상이다.
+      en: Taking substantive integration actions before merger clearance is granted. Sanctioned in most jurisdictions.
+      ja: 企業結合届出の承認（クリアランス）前に実質的な統合行為を行うことです。ほとんどの地域で制裁の対象です。
+    why_it_matters:
+      ko: 신고 필요 관할에서는 승인 전 어떠한 통합 행위도 진행할 수 없다 — 절차 체크리스트에 강제 항목으로 들어간다.
+      en: In jurisdictions requiring notification, no integration action may proceed before clearance — it is a mandatory item in the procedure checklist.
+      ja: 届出が必要な地域では、承認前にいかなる統合行為も進められません。手続きチェックリストの強制項目になります。
+    category: legal
+    related: [기업결합신고]
+    used_in: [antitrust-screening]
+    owner: antitrust-agent
+
+  HHI:
+    ko: 허핀달-허쉬만 지수
+    en: Herfindahl-Hirschman Index
+    definition:
+      ko: 시장 집중도를 측정하는 지수(시장점유율 제곱의 합).
+      en: An index measuring market concentration (the sum of squared market shares).
+      ja: 市場集中度を測る指数です（市場シェアの二乗の和）。
+    why_it_matters:
+      ko: 기업결합 전후 HHI와 그 델타(변화폭)가 경쟁당국의 시정조치 요구 여부를 좌우한다.
+      en: HHI before and after a merger and its delta (change) determine whether the competition authority demands remedies.
+      ja: 企業結合前後のHHIとそのデルタ（変化幅）が、競争当局が是正措置を求めるかどうかを左右します。
+    category: legal
+    related: [기업결합신고]
+    used_in: [antitrust-screening]
+    owner: antitrust-agent
+
+  Change of Control:
+    ko: 지배구조 변경 (CoC)
+    en: Change of Control
+    definition:
+      ko: 소유권·경영권이 변경되는 사건. M&A에서는 계약 해지권·기한이익상실·경영진 보상 등 다수 조항의 발동 트리거가 된다.
+      en: An event in which ownership or management control changes. In M&A it triggers many clauses, including contract termination rights, events of default, and executive compensation.
+      ja: 所有権・経営権が変更される事象です。M&Aでは契約解除権、期限の利益喪失、経営陣報酬など多数の条項の発動トリガーになります。
+    why_it_matters:
+      ko: 고객 계약·차입 약정·경영진 보상·인증 승계 네 곳 모두에서 발동하는 단일 최대 M&A 리스크 원인이다.
+      en: "It is the single largest cause of M&A risk, triggering in all four places: customer contracts, loan covenants, executive compensation, and certification transferability."
+      ja: 顧客契約、借入契約、経営陣報酬、認証承継の4か所すべてで発動する、単一最大のM&Aリスク要因です。
+    category: legal
+    aliases: [CoC]
+    related: [Golden Parachute, Covenant, Certification Transferability]
+    used_in: [customer-attrition-risk, debt-and-contingent-liability-simulation]
+    owner: brownfield-agent
+
+  NDA:
+    ko: 비밀유지계약
+    en: Non-Disclosure Agreement
+    definition:
+      ko: 딜 관련 정보의 공개를 제한하는 계약.
+      en: An agreement restricting disclosure of deal-related information.
+      ja: ディール関連情報の開示を制限する契約です。
+    why_it_matters:
+      ko: DD 자료를 시스템에 적재하는 행위 자체가 NDA 위반인지를 착수 시점에 legal-counsel이 판정해야 한다.
+      en: Legal counsel must determine at the outset whether loading DD materials into the system itself violates an NDA.
+      ja: DD資料をシステムに取り込む行為自体がNDA違反かどうかを、着手時点で legal-counsel が判定する必要があります。
+    category: legal
+    related: [MNPI]
+    used_in: [expert-interview]
+    owner: legal-counsel
+
+  MNPI:
+    ko: 미공개중요정보
+    en: Material Non-Public Information
+    definition:
+      ko: 공개되지 않은 투자 판단에 중대한 영향을 미치는 정보. 상장사 관련 딜은 대부분 MNPI에 해당한다.
+      en: Information not publicly disclosed that materially affects investment decisions. Most deals involving listed companies qualify as MNPI.
+      ja: 公開されておらず、投資判断に重大な影響を与える情報です。上場企業に関わるディールのほとんどがMNPIに該当します。
+    why_it_matters:
+      ko: 내부자거래 규제 대상이며, 세션 단위 insider 등록(명부+스코프+로그) 없이는 MCP로 접근할 수 없다.
+      en: It is subject to insider trading regulation and cannot be accessed via MCP without session-level insider registration (list, scope, and log).
+      ja: インサイダー取引規制の対象であり、セッション単位のインサイダー登録（名簿・スコープ・ログ）なしにはMCPからアクセスできません。
+    category: legal
+    related: [Insider List]
+    used_in: [access-control-review]
+    owner: security-engineer
+
+  일감 몰아주기:
+    ko: 일감 몰아주기
+    en: Improper Benefit Provision to Related Parties
+    definition:
+      ko: 공정거래법 제47조가 규제하는, 특수관계인에게 부당한 이익을 제공하는 계열사 간 거래.
+      en: Transactions between affiliates that provide improper benefits to related parties, regulated by Article 47 of the Fair Trade Act.
+      ja: 公正取引法第47条が規制する、特殊関係者に不当な利益を提供する関連会社間取引です。
+    why_it_matters:
+      ko: 계열사 간 거래가 포함된 M&A 안건에서는 그룹 심의 단계에서 자동으로 이 규제 체크가 발동해야 한다.
+      en: For M&A proposals involving intra-group transactions, this regulatory check must fire automatically at the group review stage.
+      ja: 関連会社間取引を含むM&A案件では、グループ審議の段階でこの規制チェックが自動的に発動する必要があります。
+    category: legal
+    related: [Group IC]
+    used_in: [intra-group-transaction-compliance]
+    owner: group-review-agent
+
+  Works Council Consultation:
+    ko: 근로자대표 협의
+    en: Works Council Consultation
+    definition:
+      ko: 사업 변경(M&A 등) 전 근로자 대표 기구와의 사전 협의를 요구하는 EU의 노동법 요건.
+      en: An EU labor-law requirement for prior consultation with employee representative bodies before a business change such as M&A.
+      ja: 事業変更（M&Aなど）の前に労働者代表機関との事前協議を求めるEUの労働法要件です。
+    why_it_matters:
+      ko: 이 절차를 빠뜨리면 클로징이 지연된다 — 지역 프로파일의 필수 검토 축이다.
+      en: Missing this procedure delays closing — it is a mandatory review axis in the region profile.
+      ja: この手続きを欠くとクロージングが遅れます。地域プロファイルの必須検討軸です。
+    category: legal
+    related: [Certification Transferability]
+    used_in: [regulatory-screening]
+    owner: region-lead
+
+  Certification Transferability:
+    ko: 인증 승계 가능성
+    en: Certification Transferability on Change of Control
+    definition:
+      ko: M&A 시 인수 대상이 보유한 인증이 법인 변경 후에도 유지되는지 여부.
+      en: Whether certifications held by the target remain valid after a change of legal entity in an M&A.
+      ja: M&Aの際に、買収対象が保有する認証が法人変更後も維持されるかどうかです。
+    why_it_matters:
+      ko: “이미 인증을 보유했다”는 밸류에이션 프리미엄의 주요 근거인데, 일부 인증 스킴은 법인 변경 시 재심사 대상이다. 추정 금지 — 스킴 규정 원문을 확인해야 한다.
+      en: Holding certifications is a major basis for a valuation premium, but some certification schemes require re-assessment on a change of entity. Never infer — check the scheme's own rules text.
+      ja: 「すでに認証を保有している」ことはバリュエーション・プレミアムの主要な根拠ですが、一部の認証スキームは法人変更時に再審査の対象になります。推測は禁止であり、スキーム規程の原文を確認する必要があります。
+    category: legal
+    related: [Change of Control]
+    used_in: [certification-transferability]
+    owner: certification-agent

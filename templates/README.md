@@ -22,6 +22,7 @@ templates/
 ├── co-security/         # Security engagement variant
 ├── co-consult/          # Strategy consulting variant
 ├── co-price/            # Pricing management & consulting variant (beta)
+├── co-newbiz/           # new-business review variant with a web application (beta)
 ├── co-deck/             # Lecture/presentation variant (stable)
 ├── co-game/             # Game development variant
 ├── co-export/           # Import/export trade compliance variant
@@ -48,6 +49,7 @@ templates/
 | [`co-security`](co-security/) | ✅ Stable | Security engagement workflow with 6 agents (pm, red-team-lead, pentester, threat-modeler, etc.) |
 | [`co-consult`](co-consult/) | ✅ Stable | Strategy consulting with 11 agents and 19 domain skills |
 | [`co-price`](co-price/) | 🔶 Beta | Multi-industry pricing management & consulting simulator with 15 agents (PM, finance-strategy-lead, cpa-auditor, pricing-strategist, market-intelligence-analyst, engagement-director) and 22 skills (harness-verification, trade-promotion-roi, pricing-governance, map-channel-enforcement) |
+| [`co-newbiz`](co-newbiz/) | 🔶 Beta | New-business review with a PM, domain leads and specialists, and a runnable web application |
 | [`co-deck`](co-deck/) | ✅ Stable | Lecture/presentation production with 13 agents and multi-theme HTML-to-PDF pipeline |
 | [`co-game`](co-game/) | ✅ Stable | Game development for HTML5 Canvas with Vanilla TypeScript and 13 agents |
 | [`co-export`](co-export/) | ✅ Stable | Import/export trade-compliance workflow with 10 agents (HS classification, export control, FTA origin, duty drawback, logistics, market entry, foreign regulation monitoring, trade documentation) |
@@ -121,4 +123,4 @@ See [CHANGELOG.md](CHANGELOG.md) for full history.
 - **Minor** bump: new agents, new variants going stable, structural section changes
 - **Patch** bump: documentation and description updates
 
-*Last Updated: 2026-12-23*
+*Last Updated: 2026-12-25*

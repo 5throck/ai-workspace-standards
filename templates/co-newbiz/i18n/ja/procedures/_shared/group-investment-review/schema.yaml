@@ -1,0 +1,69 @@
+# counterpart: ../../../../../procedures/_shared/group-investment-review/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-group-investment-review
+title: グループ投資委員会レビュー
+scope: shared
+level: group
+version: 1.4.0
+effective_from: 2026-08-20
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Group IC
+steps:
+  - id: 1
+    gate: Group IC
+    agent_key: process-governance-manager
+    skill_key: two-tier-approval-chain
+    output_type: entity_ic_precondition_check
+    description: |
+      システムによる強制チェック:Entity ICの承認がapproval_chainに記録されていない場合、エントリーを拒否する。警告にとどめず、必ず拒否する(設計 §6.4)。
+  - id: 2
+    gate: Group IC
+    agent_key: group-review-agent
+    skill_key: portfolio-fit-assessment
+    output_type: portfolio_overlap_finding
+    description: 他のグループ会社との重複・カニバリゼーションを評価する。
+  - id: 3
+    gate: Group IC
+    agent_key: group-review-agent
+    skill_key: intra-group-transaction-compliance
+    output_type: related_party_transaction_finding
+    description: 案件に関連会社間取引が含まれる場合に限り、Fair Trade Act第47条の審査を行う。
+  - id: 4
+    gate: Group IC
+    agent_key: group-review-agent
+    skill_key: portfolio-fit-assessment
+    output_type: group_agenda_ranking
+    description: |
+      meeting M2 D-M2-2の算式を用い、同じレビューサイクル内の他の同時進行中のgroup_agendaエントリーとこの提案を順位付けする。算式はIRRのハードル超過幅+RAG評価+要求資本額とし、サイクルの資本予算で正規化する。同順位の場合はrisk-officerのフラグで順位を決める。
+  - id: 4.4
+    gate: Group IC
+    agent_key: process-governance-manager
+    skill_key: meeting-facilitation
+    output_type: group_ic_committee_deliberation
+    description: |
+      順位付けされたグループ議題についてgroup-ic-committeeの会合を招集し、閉会する(procedures/_committees.yaml、ADR-0196 decision 9、ADR-0097 seat model、ADR-0053 recorder pattern — 議長は議題および議事録の回覧を進行し、一切投票しない)。この手順が契約として定める構成員は、group-review-agent(ポートフォリオ適合性、グループ内取引コンプライアンス、資本配分)、risk-officer、financing-agent、および開示が適用される場合のir-agentである。出力は委員会会合参照(committee_session_ref)と、Group ICパッケージから参照される確定済みまたはドラフトの会議形式の議事録であり、人間による最終判断の前段に置かれる意思決定支援である。会合は提案するのであって、決定は決して行わない(設計上の境界 2)。記録された反対意見は原文のまま引き継ぐ。議事録の確認(ADR-0104)は人間が行わなければならず、その人はステップ 5のGOに副署することはできない(maker-checkerを議事録の確認にも拡張)。
+  - id: 4.5
+    gate: Group IC
+    agent_key: docs-writer
+    skill_key: executive-presentation
+    output_type: group_ic_decision_deck
+    description: |
+      ポートフォリオ適合性の順位付けとグループ内取引コンプライアンスの出力から、Group ICの意思決定用資料を作成する(graph-pilot wiring、backfill-report §4.1)。
+  - id: 5
+    gate: Group IC
+    agent_key: group-ic-reviewer
+    decision_authority: human
+    skill_key: stage-gate-governance
+    output_type: group_ic_decision
+    description: |
+      Group ICの決定をapproved / rejected / conditional / withdrawn_pending_resubmissionとして記録する(meeting M2 D-M2-3 — conditionalは独立した正式な状態であり、approvedへの注記ではない。四つ目の状態はpilot 003 finding F-2に従って追加され、entity-ic-reviewの意思決定モデルと一致している。実際の案件では、元の三つの状態のいずれかに落ち着くのではなく、取り下げて条件を修正したうえで再提案できる)。決定はサーバーが計算したゲートのスナップショットおよび確認事項とともに記録され、資格のある別の人の副署を経て初めて効力を生じる(neb-policy 2.9、ADR-0186)。エージェントはパッケージを準備するが、記録や副署は決して行わない。
+kill_criteria: []
+legal_basis:
+  - Group New Business Review Policy §3, §4
+  - Design v1.0 §6.4
+  - Meeting M2 (m2-entity-group-boundary.md)
+  - ADR-0196 (v1.4.0 — Group IC committee deliberation step, Phase E decision 9)
+owner_agent: group-review-agent
+last_reviewed: 2026-08-23

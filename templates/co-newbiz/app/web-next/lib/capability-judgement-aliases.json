@@ -1,0 +1,14 @@
+{
+  "gradeMap": { "높음": "high", "중간": "medium", "낮음": "low" },
+  "categoryMap": { "인건비": "labor", "운영비": "opex", "설비투자": "capex" },
+  "basis": "근거",
+  "unfilled": "미작성",
+  "resolution": ["해소 방식", "해소방식"],
+  "expectedLevel": ["기대 수준", "기대수준"],
+  "cost": ["비용"],
+  "estimate": ["추정", "가정"],
+  "months": ["기간"],
+  "category": ["분류"],
+  "rationale": ["근거·증빙", "근거증빙", "증빙"],
+  "grade": ["달성 가능성", "달성가능성"]
+}

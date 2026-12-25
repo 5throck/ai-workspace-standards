@@ -1,0 +1,29 @@
+{
+  "KO_DATA": {
+    "relationDown2": "전전방",
+    "relationDown": "전방",
+    "relationUp": "후방",
+    "relationUp2": "후후방",
+    "staffingFlagSalaryMissing": "급여 미입력 — 인건비 미계상",
+    "staffingFlagUpliftPrefix": "가산율",
+    "analysisErrorPrereqFailed": "선행 분석 실패",
+    "analysisErrorRoot": "루트 재분석",
+    "analysisErrorPrereqLong": "선행 분석 장기",
+    "sourceUserPrefix": "사용자",
+    "waccChainObservedPrefix": "관측",
+    "ddDomainCommercial": "상업 실사",
+    "ddDomainTechnical": "기술 실사",
+    "ddDomainLegal": "법무 실사",
+    "ddDomainFinancial": "재무 실사",
+    "ddDomainHr": "인사 실사",
+    "ddDomainMarket": "시장 실사",
+    "ddDomainFinancing": "자금조달 계획"
+  },
+  "KO_GF_FUNDING_SOURCE_PRESETS": ["자기자본(출자)", "프로젝트 파이낸싱", "정부 자금·보조금", "차입금(금융기관)"],
+  "KO_GF_FUNDING_USE_PRESETS": ["부지·설비 자체 건설(build)", "부지·설비 임차(lease)", "연구개발·인력", "운전자금"],
+  "KO_NARRATIVE_FIELDS": {
+    "requiredLevel": "필요 수준",
+    "heldLevel": "보유 수준",
+    "expectedLevel": "기대 수준"
+  }
+}

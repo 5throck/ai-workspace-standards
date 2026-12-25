@@ -1,0 +1,64 @@
+# counterpart: ../../../checklists/greenfield-feasibility-checklist.yaml
+governance_doc_id: chk-greenfield-feasibility
+layer: checklist
+title: グリーンフィールド実現可能性チェックリスト
+scope: shared
+enforceability: mixed
+owner_agent: greenfield-agent
+version: 1.1.1
+effective_from: 2026-08-20
+gate: Screening/Pre-FS
+items:
+  - id: gf-01
+    text: すべての候補地を必須インフラの最低基準に照らして選別する(電力より先に排水処理能力を確認する)
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-02
+    text: インフラの最低基準を満たさない候補地は、減点にとどめず、スコアリングの対象から除外する
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-03
+    text: 残った各候補地について地域インセンティブのNPVを算出する(案件のWACCで割り引き、返還リスクの期待値を差し引く)
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-04
+    text: 残った各候補地について許認可のクリティカルパスを算出する(個別の許認可の所要期間ではなく、依存関係グラフ(DAG)から導出する)
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-05
+    text: パートナーへの依存関係がある場合は確認するか、該当する候補地を条件付きとして表示する
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-06
+    text: 人材確保の可能性の評価を完了する(地域の大学・職業教育機関との連携、地域労働市場における人材獲得競争)
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-07
+    text: 地域社会との連携の評価を完了する(地域の協力企業の育成、住民の受け入れ実績)
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-08
+    text: ランプアップ曲線に認証取得の所要期間を反映する — 必須認証を取得するまでは売上を計上しない
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-09
+    text: 競合他社の増設計画を検討し、価格前提のリスクを確認する
+    mandatory: false
+    waiver_eligible: true
+  - id: gf-10
+    text: 一括投資を確約する代替案として、リアルオプション・段階的な投資構造を検討する
+    mandatory: false
+    waiver_eligible: true
+  - id: gf-11
+    text: 設立する法人形態の構造化(持株会社・SPVを含む)をADR-0045の四つの軸(税務構造、責任の分離、資金調達レバレッジ、エグジット構造)すべてに照らして検討する — 親会社による直接設立と現地持株子会社の設立のいずれもデフォルトとして定めない
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-12
+    text: WACCの適用主体(promoter/target/project_newco)が確定し、その根拠が記録された — トラックのデフォルト(greenfield=promoter)から外れる場合は、リレバリングの根拠をセッションに記録する
+    mandatory: true
+    waiver_eligible: true
+legal_basis:
+  - Group New Business Review Policy §4.1
+  - procedures/_shared/greenfield-screening/schema.yaml
+  - Meeting M1, M6
+  - ADR-0045 (investment vehicle structuring as a mandatory deal-structure-hypothesis axis)

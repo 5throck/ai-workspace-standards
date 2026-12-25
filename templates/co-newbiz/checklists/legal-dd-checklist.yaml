@@ -1,0 +1,112 @@
+governance_doc_id: chk-legal-dd
+layer: checklist
+title: "Legal Due Diligence Checklist (Brown Field DD)"
+scope: shared
+enforceability: mixed
+owner_agent: legal-counsel
+version: "1.1.1"
+effective_from: "2026-08-22"
+gate: DD
+
+# DD-grade legal workstream — distinct from screening-level chk-legal-regulatory
+# (lr-* items are NOT duplicated here; where a topic appears at both grades, this
+# checklist extends it to DD depth). Merger-control specifics stay in
+# chk-ma-special-topics (ma-01..03); permit/certification transferability classification
+# below cross-references certification-transferability rather than restating it.
+
+items:
+  - id: ldd-01
+    text: "법인 존속·정상 상태(good standing) 확인 — 대상 및 모든 자회사의 정관·이사회 의사록 3개년 검토"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-02
+    text: "자본구조 재구성 (Cap Table) — 주식종류별 승인/발행 주수, 옵션·워런트·전환사채의 귀속·만기 목록"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-03
+    text: "주주 의결권·동의 요건 식별 — 양도제한·우선매수권·ROFR/태그얼롱/드래그얼롱 매핑"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-04
+    text: "계약 체결 권한 검증 (Signing Authority) — 대상·자회사를 구속할 수 있는 자를 명시"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-05
+    text: "차입·리파이낸싱·보증 제한 매핑 — 기업방어책(이사회 분산 등) 존재 시 식별"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-06
+    text: "상위 20개 고객·공급 계약의 지배권 변경(CoC)·양도금지 조항 스캔 — 통지기간·동의요건·해지 결과 기록, 독점·MFN·최소물량 커밋 캡처"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-07
+    text: "자산거래 vs 주식거래 양도 구분 — 동의가 필요한 계약과 자동 승계 계약 구분"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-08
+    text: "Close 시 동의·재융자가 필요한 대출·담보 문서 플래그"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-09
+    text: "계속·예고 소송·중재·규제조사 목록화 — 노출 추정액·충당금 적정성, 판결·집행·파산 검색 포함"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-10
+    text: "IP 인벤토리 완료 (특허·상표·저작권·도메인·영업비밀) + 발명자-회사 귀속 연계 검증"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-11
+    text: "In/Out 라이선스 검토 — 독점성·서브라이선스·양도 가능성·CoC 트리거"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-12
+    text: "IP 담보권·부담 검색, 유지·갱신료 납부 확인, 진행·예고 IP 분쟁 목록화"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-13
+    text: "임직원·컨트랙터의 임직원 직무발명 승계(직무발명 규정·승계 통지)·비밀유지 약정(PIIA) 서명 확인 — 전원 이행 여부"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-14
+    text: "노조·퇴직연금 (해당 시) — CBA 승계조항·분쟁 잔여·만기 vs 딜 일정 확인, 노출 정량화 (없으면 not-applicable + 사유)"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-15
+    text: "사업 인허가별 이전 분류 명시 — 자동 승계 / 동의 필요 / 재발급 (certification-transferability 판단의 법적 근거)"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-16
+    text: "환경 통지·사전 토지조사·오염 이력 확보"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-17
+    text: "부동산 소유권·임차권 검증 (보유·임차 지분) — 임대차 CoC 조항 확인"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-18
+    text: "개인정보 보호 검토 — 처리방침·침해 기록·국외 이전 적법 근거"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-19
+    text: "부정방지(anti-bribery) 통제 테스트 + 상대방·실소유자(UBO) 제재 스크리닝"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-20
+    text: "세무 신고 현재성 확인 — 진행 중 세무조사·과세 예고 식별"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-21
+    text: "발견사항 대장(등급: 녹·황·적) 작성 — red=구조적/시정 필요, amber=보증·면책, green=수용 → SPA 보호·밸류에이션 조정(dd-to-valuation-bridge) 투입"
+    mandatory: true
+    waiver_eligible: true
+  - id: ldd-22
+    text: "한국 유의사항 (한국 근로자 + 영업양도 경로 검토 시) — 영업양도 근로자 승계는 판례 확립(대법원 2000다8448 계열 — 인용 판례는 변호사 확인 필요(citation to be verified by counsel)), 개별 동의가 안전 관행. 현행 법령·한국 변호사 확인 필요 — 선택"
+    mandatory: false
+    waiver_eligible: true
+
+legal_basis:
+  - "ADR-0051 (workflow gap closure — legal DD step added at brownfield-dd step 5)"
+  - "procedures/_shared/brownfield-dd/schema.yaml step 5 (legal-counsel / legal-due-diligence)"
+  - "Thomson Reuters Practical Law M&A DD guide; datarooms.org legal DD checklist; Lumenci IP DD checklist"
+  - "checklists/legal-regulatory-checklist.yaml (screening-grade — this checklist extends, not replaces, lr-*)"
+  - "checklists/ma-special-topics-checklist.yaml ma-01..03 (merger control), ma-12 (certification transferability)"

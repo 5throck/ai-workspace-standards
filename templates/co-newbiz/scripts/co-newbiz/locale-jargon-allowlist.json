@@ -1,0 +1,52 @@
+[
+  {
+    "locale": "ko",
+    "path": "components.brownfieldUniverse.stageFinancials.gapLine",
+    "reason": "Legacy deterministic S6 manifest prose preserved verbatim by contract tests; references the upstream analysis procedure name and ADR."
+  },
+  {
+    "locale": "en",
+    "path": "components.brownfieldUniverse.stageFinancials.gapLine",
+    "reason": "English counterpart of the legacy S6 manifest gap line preserved verbatim."
+  },
+  {
+    "locale": "ja",
+    "path": "components.brownfieldUniverse.stageFinancials.gapLine",
+    "reason": "Japanese counterpart of the legacy S6 manifest gap line; keeps the procedure name and ADR reference in parity with ko/en."
+  },
+  {
+    "locale": "ko",
+    "path": "components.s5LinkageLabels.reason.pnl",
+    "reason": "Existing S5 linkage contract wording preserved verbatim by tests/unit/s5-connect.test.ts; jargon cleanup tracked separately."
+  },
+  {
+    "locale": "en",
+    "path": "components.s5LinkageLabels.reason.pnl",
+    "reason": "English counterpart of the existing S5 linkage contract wording preserved verbatim for parity."
+  },
+  {
+    "locale": "ko",
+    "path": "components.s5LinkageLabels.reason.sigma",
+    "reason": "Existing S5 linkage contract wording preserved verbatim by tests/unit/s5-connect.test.ts; jargon cleanup tracked separately."
+  },
+  {
+    "locale": "en",
+    "path": "components.s5LinkageLabels.reason.sigma",
+    "reason": "English counterpart of the existing S5 linkage contract wording preserved verbatim for parity."
+  },
+  {
+    "locale": "ko",
+    "path": "pages.projects.interviews.pushClaimDescription",
+    "reason": "Preserves the checklist item id cdd-07 in the finding description prefix produced by the triangulation push action."
+  },
+  {
+    "locale": "en",
+    "path": "pages.projects.interviews.pushClaimDescription",
+    "reason": "English counterpart of the triangulation push finding description; keeps the checklist item id prefix."
+  },
+  {
+    "locale": "ja",
+    "path": "pages.projects.interviews.pushClaimDescription",
+    "reason": "Japanese counterpart of the triangulation push finding description; keeps the checklist item id prefix in parity with ko/en."
+  }
+]

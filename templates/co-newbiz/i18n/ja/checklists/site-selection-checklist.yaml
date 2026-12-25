@@ -1,0 +1,50 @@
+# counterpart: ../../../checklists/site-selection-checklist.yaml
+governance_doc_id: chk-site-selection
+layer: checklist
+title: 立地選定チェックリスト(グリーンフィールド)
+scope: shared
+enforceability: mixed
+owner_agent: greenfield-agent
+version: 1.2.0
+effective_from: 2026-08-20
+gate: Pre-FS
+items:
+  - id: ss-01
+    text: 候補地ごとに排水・放流水の処理能力を確認する — 不足すると増設が直ちに行き詰まるため、電力より先に点検する
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-02
+    text: 候補地ごとの電力供給容量、接続(引き込み)にかかる期間、停電履歴を把握する
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-03
+    text: 工業用水の供給能力と水質を確認する
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-04
+    text: 大型車両の進入可否や港湾・鉄道への近接性など、道路・物流アクセスを評価する
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-05
+    text: 地域のインセンティブパッケージを把握して正味現在価値(NPV)に換算し、インフラ投資費・物流費と同じ比較表に入れる — 別に列挙しない
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-06
+    text: インセンティブの申請・着工期限を許認可のクリティカルパス(critical path)と照合する — 期限を逃すとインセンティブを失う
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-07
+    text: 人材の確保可能性を評価する(地域の教育機関、利用可能な労働力、競合する雇用主)
+    mandatory: false
+    waiver_eligible: true
+  - id: ss-08
+    text: 地域社会の受け入れに関する経緯(過去の紛争、環境をめぐる対立の履歴)と地域間の資源紛争(例:用地とは異なる管轄区域から提起される上流水利権への異議)を併せて検討する — 法令を遵守する用地でも、どちらによっても遅延する可能性がある(パイロット 005 の発見事項 F-2)
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-09
+    text: 候補地(site_candidate)のスコアリングを完了し、重み付けの根拠を文書に残す — 重み付けのない単純な列挙は不可
+    mandatory: true
+    waiver_eligible: true
+legal_basis:
+  - docs/greenfield-site-guide.md (forward reference — Stage 4 documentation)
+  - design v1.0 section 4-7 (infrastructure, talent, regional incentive sourcing, community partnership)

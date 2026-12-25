@@ -1,0 +1,75 @@
+# counterpart: ../../../../../procedures/_shared/greenfield-execution-baseline/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-greenfield-execution-baseline
+title: Greenfield実行ベースライン(承認後、S11)
+scope: shared
+level: entity
+version: 1.0.0
+effective_from: 2026-10-12
+status: active
+applicability: conditional
+applies_when:
+  op: cmp
+  var: project.case_type
+  cmp: eq
+  value: greenfield
+workflow_type: core
+gate: Entity IC
+owner_agent: greenfield-agent
+legal_basis:
+  - ADR-0161 (greenfield execution and post-management by track; Proposed — Q1-Q7 decided by the user in chat 2026-10-12)
+  - docs/designs/2026-10-11-greenfield-investment-execution-and-post-management-design.md §5.2, §6.1, §8
+  - ADR-0160 (greenfield sub-track S9/S10; deal-structuring step 6 phased capex tranches, migration 0136 capex_tranche)
+  - ADR-0159 (S8 project business goals — reference evidence only, never gate-blocking)
+  - checklists/entity-formation-checklist.yaml (gx-01..gx-03 execution-baseline group)
+steps:
+  - id: 1
+    gate: Entity IC
+    agent_key: financing-agent
+    skill_key: financing-plan-review
+    output_type: capex_tranche_schedule
+    description: |
+      プロジェクトの有効なcapex_tranche行(tranche_no、amount、currency、release_condition、status。廃止済みの行は除外)に紐づく設備投資トランシェのスケジュール。これらの行は、ディール組成のステップ6でS10のディール構造条件(source_stage S10)から作成された。廃止されていないトランシェの合計を、同一通貨のS8採用ケースの設備投資プロファイルと照合する。読み取りと照合のみ:このステップではトランシェの書き込み、トランシェのステータス変更、通貨換算を一切行わない。不一致(行がない、条件に対応するトランシェがない、または合計がケースと異なる)はステップ6の担当者への指摘事項であり、自動修正はしない。数値上の許容差による自動合格はない(設計上の未決事項O2)。
+  - id: 2
+    gate: Entity IC
+    applies_when:
+      op: none_of
+      of:
+        - op: in
+          var: project.sub_track
+          values:
+            - intra_venture
+    agent_key: certification-agent
+    skill_key: certification-roadmap
+    output_type: permit_certification_milestones
+    description: |
+      許認可と認証の実行マイルストーンは、別々のリストとして管理する(境界 #5:許認可は操業を可能にし、認証は販売を可能にする。発行機関、手続き、クリティカルパスが異なる)。許認可はS5の許認可記録(record_permit)に基づき、法務顧問が許認可取得経路(permit-pathway-mapping)を共同レビューする。認証は認証ロードマップに基づく。各マイルストーンには、発行機関、目標日、およびそのマイルストーンの達成を条件とする設備投資トランシェまたは立ち上げKPIがあればそれを記載する。
+  - id: 3
+    gate: Entity IC
+    agent_key: greenfield-agent
+    skill_key: talent-pipeline-planning
+    output_type: hiring_plan_baseline
+    description: |
+      採用計画のベースライン — 職種ファミリーおよび四半期別の人員増加計画。集計のみ(個人別の行は含めない)。intra_ventureでは、チーム移管はentity-establishment-executionのステップ4(人員移管)に該当する。このステップはそれにリンクし、内容を再記載しない。
+  - id: 4
+    gate: Entity IC
+    agent_key: greenfield-agent
+    skill_key: greenfield-feasibility
+    output_type: ramp_up_kpi_targets
+    description: |
+      S12スコアカードで測定する立ち上げ期のKPI目標:初回売上発生日、稼働率の上昇、BEP達成月、S8で採用されたケースに対する売上およびEBITDA。加えて、ADR-0159プロジェクトの事業目標を参考エビデンスとする(goal:<metric_key>)。目標がゲート通過を阻むことや、移行条件を選択することは決してない。判定されていない目標は"not judged"と表示される。測定キーはportfolio-venture-monitoring v1.2.0に記載されている。
+  - id: 5
+    gate: Entity IC
+    agent_key: incentive-agent
+    skill_key: incentive-clawback-assessment
+    output_type: incentive_obligation_register
+    description: |
+      インセンティブ義務台帳 — S10インセンティブ記録に記載された返還条項の対象となる義務(雇用の確約、投資額、期限)と、それぞれが依存するマイルストーンまたはトランシェ。
+  - id: 6
+    gate: Entity IC
+    agent_key: execution-baseline-confirmer
+    decision_authority: human
+    skill_key: stage-gate-governance
+    output_type: execution_baseline_confirmation
+    description: |
+      実行ベースライン(ステップ1-5)を、Entity ICのオーナーまたはプロジェクトへの書き込み権限を持つ委任者のいずれか一人が確認し、必ず空欄ではない理由を記載します。エージェントはステップ1-5を起草しますが、確認は行いません。確認時に保存されるのは、確認者、タイムスタンプ、理由、および参照されたcapex_trancheのidのスナップショットハッシュのみです。トランシェはcapex_trancheに残ります。証拠:entity-formation-checklist gx-01..gx-03。未解決のstep-1のギャップは確認者に指摘事項として表示されます。未解決のギャップがある状態で確認する場合、理由にそのギャップへの対応を記載する必要があります。

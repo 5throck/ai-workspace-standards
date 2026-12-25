@@ -1,0 +1,855 @@
+{
+  "version": "2026-12-15",
+  "categories": {
+    "government_official": {
+      "labelKo": "정부·공공 공식 통계",
+      "labelEn": "Government & official statistics",
+      "credibilityTier": 1
+    },
+    "financial_disclosure": {
+      "labelKo": "재무공시·공식 기업정보",
+      "labelEn": "Financial disclosure & official company records",
+      "credibilityTier": 1
+    },
+    "research_institute": {
+      "labelKo": "연구기관·Think tank",
+      "labelEn": "Research institute / think tank",
+      "credibilityTier": 2
+    },
+    "broker_research": {
+      "labelKo": "증권사 리서치·애널리스트 보고서",
+      "labelEn": "Broker / sell-side research",
+      "credibilityTier": 3
+    },
+    "industry_association": {
+      "labelKo": "산업협회·단체",
+      "labelEn": "Industry association",
+      "credibilityTier": 2
+    },
+    "market_research": {
+      "labelKo": "시장조사기관",
+      "labelEn": "Market research firm",
+      "credibilityTier": 3
+    },
+    "trade_press": {
+      "labelKo": "무역·산업 언론",
+      "labelEn": "Trade press",
+      "credibilityTier": 4
+    },
+    "generic_web": {
+      "labelKo": "일반 웹",
+      "labelEn": "Generic web",
+      "credibilityTier": 5
+    }
+  },
+  "entries": [
+    {
+      "id": "kdi",
+      "name": { "ko": "한국개발연구원", "en": "KDI" },
+      "domains": ["kdi.re.kr"],
+      "markets": ["domestic", "global"],
+      "category": "research_institute",
+      "priority": 1
+    },
+    {
+      "id": "kiet",
+      "name": { "ko": "산업연구원", "en": "KIET" },
+      "domains": ["kiet.re.kr"],
+      "markets": ["domestic", "global"],
+      "category": "research_institute",
+      "priority": 1
+    },
+    {
+      "id": "keei",
+      "name": { "ko": "에너지경제연구원", "en": "KEEI" },
+      "domains": ["keei.re.kr"],
+      "markets": ["domestic"],
+      "category": "research_institute",
+      "priority": 1
+    },
+    {
+      "id": "kistep",
+      "name": { "ko": "한국과학기술기획평가원", "en": "KISTEP" },
+      "domains": ["kistep.re.kr"],
+      "markets": ["domestic"],
+      "category": "research_institute",
+      "priority": 2
+    },
+    {
+      "id": "stepi",
+      "name": { "ko": "과학기술정책연구원", "en": "STEPI" },
+      "domains": ["stepi.re.kr"],
+      "markets": ["domestic"],
+      "category": "research_institute",
+      "priority": 2
+    },
+    {
+      "id": "kisdi",
+      "name": { "ko": "정보통신정책연구원", "en": "KISDI" },
+      "domains": ["kisdi.re.kr"],
+      "markets": ["domestic"],
+      "category": "research_institute",
+      "priority": 2
+    },
+    {
+      "id": "kiep",
+      "name": { "ko": "대외경제정책연구원", "en": "KIEP" },
+      "domains": ["kiep.go.kr"],
+      "markets": ["domestic", "global"],
+      "category": "research_institute",
+      "priority": 2
+    },
+    {
+      "id": "koti",
+      "name": { "ko": "한국교통연구원", "en": "KOTI" },
+      "domains": ["koti.re.kr"],
+      "markets": ["domestic"],
+      "category": "research_institute",
+      "priority": 2
+    },
+    {
+      "id": "kei",
+      "name": { "ko": "한국환경연구원", "en": "KEI" },
+      "domains": ["kei.re.kr"],
+      "markets": ["domestic"],
+      "category": "research_institute",
+      "priority": 2
+    },
+    {
+      "id": "krihs",
+      "name": { "ko": "국토연구원", "en": "KRIHS" },
+      "domains": ["krihs.re.kr"],
+      "markets": ["domestic"],
+      "category": "research_institute",
+      "priority": 2
+    },
+    {
+      "id": "kotra",
+      "name": { "ko": "대한무역투자진흥공사", "en": "KOTRA" },
+      "domains": ["kotra.or.kr"],
+      "markets": ["domestic", "global"],
+      "category": "government_official",
+      "priority": 2
+    },
+    {
+      "id": "bok",
+      "name": { "ko": "한국은행", "en": "Bank of Korea" },
+      "domains": ["bok.or.kr"],
+      "markets": ["domestic"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "kosis",
+      "name": { "ko": "통계청 KOSIS", "en": "KOSTAT KOSIS" },
+      "domains": ["kosis.kr", "kostat.go.kr"],
+      "markets": ["domestic"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "motie",
+      "name": { "ko": "산업통상자원부", "en": "Ministry of Trade, Industry and Energy" },
+      "domains": ["motie.go.kr"],
+      "markets": ["domestic"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "customs",
+      "name": { "ko": "관세청", "en": "Korea Customs Service" },
+      "domains": ["customs.go.kr"],
+      "markets": ["domestic", "global"],
+      "category": "government_official",
+      "priority": 2
+    },
+    {
+      "id": "kita",
+      "name": { "ko": "한국무역협회", "en": "Korea International Trade Association" },
+      "domains": ["kita.net"],
+      "markets": ["domestic", "global"],
+      "category": "industry_association",
+      "priority": 2
+    },
+    {
+      "id": "kama",
+      "name": { "ko": "한국자동차산업협회", "en": "Korea Automobile Manufacturers Association" },
+      "domains": ["kama.or.kr"],
+      "markets": ["domestic"],
+      "category": "industry_association",
+      "priority": 2
+    },
+    {
+      "id": "ksia",
+      "name": { "ko": "한국반도체산업협회", "en": "Korea Semiconductor Industry Association" },
+      "domains": ["ksia.or.kr"],
+      "markets": ["domestic", "global"],
+      "category": "industry_association",
+      "priority": 2
+    },
+    {
+      "id": "broker-miraeasset",
+      "name": { "ko": "미래에셋증권 리서치", "en": "Mirae Asset Securities Research" },
+      "domains": ["securities.miraeasset.com"],
+      "markets": ["domestic", "global"],
+      "category": "broker_research",
+      "priority": 2
+    },
+    {
+      "id": "broker-koreainvestment",
+      "name": { "ko": "한국투자증권 리서치", "en": "Korea Investment Securities Research" },
+      "domains": ["securities.koreainvestment.com"],
+      "markets": ["domestic", "global"],
+      "category": "broker_research",
+      "priority": 2
+    },
+    {
+      "id": "broker-samsung",
+      "name": { "ko": "삼성증권 리서치", "en": "Samsung Securities Research" },
+      "domains": ["samsungpop.com"],
+      "markets": ["domestic", "global"],
+      "category": "broker_research",
+      "priority": 2
+    },
+    {
+      "id": "broker-kb",
+      "name": { "ko": "KB증권 리서치", "en": "KB Securities Research" },
+      "domains": ["kbsec.com"],
+      "markets": ["domestic", "global"],
+      "category": "broker_research",
+      "priority": 2
+    },
+    {
+      "id": "broker-nh",
+      "name": { "ko": "NH투자증권 리서치", "en": "NH Investment & Securities Research" },
+      "domains": ["nhqv.com"],
+      "markets": ["domestic", "global"],
+      "category": "broker_research",
+      "priority": 2
+    },
+    {
+      "id": "broker-hana",
+      "name": { "ko": "하나증권 리서치", "en": "Hana Securities Research" },
+      "domains": ["hanaw.com"],
+      "markets": ["domestic", "global"],
+      "category": "broker_research",
+      "priority": 2
+    },
+    {
+      "id": "broker-shinhan",
+      "name": { "ko": "신한투자증권 리서치", "en": "Shinhan Securities Research" },
+      "domains": ["shinhansec.com"],
+      "markets": ["domestic", "global"],
+      "category": "broker_research",
+      "priority": 2
+    },
+    {
+      "id": "broker-meritz",
+      "name": { "ko": "메리츠증권 리서치", "en": "Meritz Securities Research" },
+      "domains": ["meritz.co.kr"],
+      "markets": ["domestic", "global"],
+      "category": "broker_research",
+      "priority": 3
+    },
+    {
+      "id": "broker-daishin",
+      "name": { "ko": "대신증권 리서치", "en": "Daishin Securities Research" },
+      "domains": ["daishin.com"],
+      "markets": ["domestic", "global"],
+      "category": "broker_research",
+      "priority": 3
+    },
+    {
+      "id": "broker-kiwoom",
+      "name": { "ko": "키움증권 리서치", "en": "Kiwoom Securities Research" },
+      "domains": ["kiwoom.com"],
+      "markets": ["domestic", "global"],
+      "category": "broker_research",
+      "priority": 3
+    },
+    {
+      "id": "iea",
+      "name": { "ko": "국제에너지기구", "en": "IEA" },
+      "domains": ["iea.org"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "irena",
+      "name": { "ko": "국제재생에너지기구", "en": "IRENA" },
+      "domains": ["irena.org"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "eia",
+      "name": { "ko": "미국 에너지정보청", "en": "U.S. EIA" },
+      "domains": ["eia.gov"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "oecd",
+      "name": { "ko": "경제협력개발기구", "en": "OECD" },
+      "domains": ["oecd.org"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "worldbank",
+      "name": { "ko": "세계은행", "en": "World Bank" },
+      "domains": ["worldbank.org"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "imf",
+      "name": { "ko": "국제통화기금", "en": "IMF" },
+      "domains": ["imf.org"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "eurostat",
+      "name": { "ko": "유로스타트", "en": "Eurostat" },
+      "domains": ["ec.europa.eu"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "us-census",
+      "name": { "ko": "미국 인구조사국", "en": "U.S. Census Bureau" },
+      "domains": ["census.gov"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "bea",
+      "name": { "ko": "미국 경제분석국", "en": "U.S. BEA" },
+      "domains": ["bea.gov"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "nrel",
+      "name": { "ko": "미국 국립재생에너지연구소", "en": "NREL" },
+      "domains": ["nrel.gov"],
+      "markets": ["global"],
+      "category": "research_institute",
+      "priority": 1
+    },
+    {
+      "id": "us-doe",
+      "name": { "ko": "미국 에너지부", "en": "U.S. Department of Energy" },
+      "domains": ["energy.gov"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 1
+    },
+    {
+      "id": "statista",
+      "name": { "ko": "스타티스타", "en": "Statista" },
+      "domains": ["statista.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 2
+    },
+    {
+      "id": "grandviewresearch",
+      "name": { "ko": "그랜드뷰리서치", "en": "Grand View Research" },
+      "domains": ["grandviewresearch.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 2
+    },
+    {
+      "id": "marketsandmarkets",
+      "name": { "ko": "마켓앤마켓츠", "en": "MarketsandMarkets" },
+      "domains": ["marketsandmarkets.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 2
+    },
+    {
+      "id": "bnef",
+      "name": { "ko": "블룸버그NEF", "en": "BloombergNEF" },
+      "domains": ["about.bnef.com", "bnef.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 2
+    },
+    {
+      "id": "woodmac",
+      "name": { "ko": "우드매켄지", "en": "Wood Mackenzie" },
+      "domains": ["woodmac.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 2
+    },
+    {
+      "id": "precedenceresearch",
+      "name": { "ko": "프리시던스리서치", "en": "Precedence Research" },
+      "domains": ["precedenceresearch.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 3
+    },
+    {
+      "id": "mordorintelligence",
+      "name": { "ko": "모르도르 인텔리전스", "en": "Mordor Intelligence" },
+      "domains": ["mordorintelligence.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 3
+    },
+    {
+      "id": "broker-morganstanley",
+      "name": { "ko": "모건스탠리 리서치", "en": "Morgan Stanley Research" },
+      "domains": ["morganstanley.com"],
+      "markets": ["global"],
+      "category": "broker_research",
+      "priority": 3
+    },
+    {
+      "id": "broker-goldmansachs",
+      "name": { "ko": "골드만삭스 리서치", "en": "Goldman Sachs Research" },
+      "domains": ["goldmansachs.com"],
+      "markets": ["global"],
+      "category": "broker_research",
+      "priority": 3
+    },
+    {
+      "id": "trade-reuters",
+      "name": { "ko": "로이터", "en": "Reuters" },
+      "domains": ["reuters.com"],
+      "markets": ["domestic", "global"],
+      "category": "trade_press",
+      "priority": 3
+    },
+    {
+      "id": "trade-bloomberg",
+      "name": { "ko": "블룸버그", "en": "Bloomberg" },
+      "domains": ["bloomberg.com"],
+      "markets": ["domestic", "global"],
+      "category": "trade_press",
+      "priority": 3
+    },
+    {
+      "id": "trade-ft",
+      "name": { "ko": "파이낸셜타임즈", "en": "Financial Times" },
+      "domains": ["ft.com"],
+      "markets": ["global"],
+      "category": "trade_press",
+      "priority": 3
+    },
+    {
+      "id": "trade-nikkei",
+      "name": { "ko": "닛케이", "en": "Nikkei" },
+      "domains": ["nikkei.com"],
+      "markets": ["global"],
+      "category": "trade_press",
+      "priority": 3
+    },
+    {
+      "id": "trade-yonhap",
+      "name": { "ko": "연합뉴스", "en": "Yonhap News" },
+      "domains": ["yna.co.kr"],
+      "markets": ["domestic"],
+      "category": "trade_press",
+      "priority": 3
+    },
+    {
+      "id": "trade-mk",
+      "name": { "ko": "매일경제", "en": "Maeil Business Newspaper" },
+      "domains": ["mk.co.kr"],
+      "markets": ["domestic"],
+      "category": "trade_press",
+      "priority": 3
+    },
+    {
+      "id": "trade-hankyung",
+      "name": { "ko": "한국경제", "en": "The Korea Economic Daily" },
+      "domains": ["hankyung.com"],
+      "markets": ["domestic"],
+      "category": "trade_press",
+      "priority": 3
+    },
+    {
+      "id": "trade-koreaherald",
+      "name": { "ko": "코리아헤럴드", "en": "The Korea Herald" },
+      "domains": ["koreaherald.com"],
+      "markets": ["domestic", "global"],
+      "category": "trade_press",
+      "priority": 3
+    },
+    {
+      "id": "gminsights",
+      "name": { "ko": "글로벌 마켓 인사이츠", "en": "Global Market Insights" },
+      "domains": ["gminsights.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 2
+    },
+    {
+      "id": "researchandmarkets",
+      "name": { "ko": "리서치앤마켓츠", "en": "Research and Markets" },
+      "domains": ["researchandmarkets.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 2
+    },
+    {
+      "id": "fortunebusinessinsights",
+      "name": { "ko": "포춘 비즈니스 인사이트", "en": "Fortune Business Insights" },
+      "domains": ["fortunebusinessinsights.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 2
+    },
+    {
+      "id": "futuremarketinsights",
+      "name": { "ko": "퓨처 마켓 인사이트", "en": "Future Market Insights" },
+      "domains": ["futuremarketinsights.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 2
+    },
+    {
+      "id": "imarcgroup",
+      "name": { "ko": "아이마크 그룹", "en": "IMARC Group" },
+      "domains": ["imarcgroup.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 2
+    },
+    {
+      "id": "technavio",
+      "name": { "ko": "테크나비오", "en": "Technavio" },
+      "domains": ["technavio.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 2
+    },
+    {
+      "id": "thebusinessresearchcompany",
+      "name": { "ko": "더 비즈니스 리서치 컴퍼니", "en": "The Business Research Company" },
+      "domains": ["thebusinessresearchcompany.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 3
+    },
+    {
+      "id": "coherentmarketinsights",
+      "name": { "ko": "코히런트 마켓 인사이트", "en": "Coherent Market Insights" },
+      "domains": ["coherentmarketinsights.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 3
+    },
+    {
+      "id": "dataintelo",
+      "name": { "ko": "데이터인텔로", "en": "DataIntelo" },
+      "domains": ["dataintelo.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 3
+    },
+    {
+      "id": "straitsresearch",
+      "name": { "ko": "스트레이츠 리서치", "en": "Straits Research" },
+      "domains": ["straitsresearch.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 3
+    },
+    {
+      "id": "verifiedmarketreports",
+      "name": { "ko": "베리파이드 마켓 리포트", "en": "Verified Market Reports" },
+      "domains": ["verifiedmarketreports.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 3
+    },
+    {
+      "id": "marketresearchintellect",
+      "name": { "ko": "마켓 리서치 인텔렉트", "en": "Market Research Intellect" },
+      "domains": ["marketresearchintellect.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 3
+    },
+    {
+      "id": "marketresearchfuture",
+      "name": { "ko": "마켓 리서치 퓨처", "en": "Market Research Future" },
+      "domains": ["marketresearchfuture.com"],
+      "markets": ["global"],
+      "category": "market_research",
+      "priority": 3
+    },
+    {
+      "id": "korea-dart",
+      "name": { "ko": "한국 전자공시시스템 DART", "en": "Korea DART" },
+      "domains": ["dart.fss.or.kr", "opendart.fss.or.kr"],
+      "markets": ["domestic", "global"],
+      "category": "financial_disclosure",
+      "priority": 1
+    },
+    {
+      "id": "krx-kind",
+      "name": { "ko": "한국거래소 기업공시채널 KIND", "en": "KRX KIND" },
+      "domains": ["kind.krx.co.kr", "krx.co.kr"],
+      "markets": ["domestic", "global"],
+      "category": "financial_disclosure",
+      "priority": 1
+    },
+    {
+      "id": "fss",
+      "name": { "ko": "금융감독원", "en": "Financial Supervisory Service (FSS)" },
+      "domains": ["fss.or.kr"],
+      "markets": ["domestic", "global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "us-sec-edgar",
+      "name": { "ko": "미국 증권거래위원회 EDGAR", "en": "U.S. SEC EDGAR" },
+      "domains": ["sec.gov"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 1
+    },
+    {
+      "id": "japan-edinet",
+      "name": { "ko": "일본 금융청 전자공시 EDINET", "en": "Japan FSA EDINET" },
+      "domains": ["disclosure2.edinet-fsa.go.jp", "edinet-fsa.go.jp"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 1
+    },
+    {
+      "id": "japan-tdnet",
+      "name": { "ko": "도쿄증권거래소 TDnet", "en": "Tokyo Stock Exchange TDnet" },
+      "domains": ["release.tdnet.info", "tdnet.info"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "japan-jpx",
+      "name": { "ko": "일본거래소그룹 JPX", "en": "Japan Exchange Group (JPX)" },
+      "domains": ["jpx.co.jp"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "uk-companieshouse",
+      "name": { "ko": "영국 기업청 Companies House", "en": "UK Companies House" },
+      "domains": ["company-information.service.gov.uk", "companieshouse.gov.uk"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 1
+    },
+    {
+      "id": "uk-fca-nsm",
+      "name": { "ko": "영국 금융행위청 국가저장소 NSM", "en": "UK FCA National Storage Mechanism" },
+      "domains": ["data.fca.org.uk", "fca.org.uk"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "eu-esma",
+      "name": { "ko": "유럽증권시장감독청 ESMA(ESEF)", "en": "ESMA (ESEF)" },
+      "domains": ["esma.europa.eu"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "germany-unternehmensregister",
+      "name": { "ko": "독일 기업등록부 Unternehmensregister", "en": "Germany Unternehmensregister" },
+      "domains": ["unternehmensregister.de"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "france-inpi",
+      "name": { "ko": "프랑스 산업재산권연구소 INPI", "en": "France INPI" },
+      "domains": ["data.inpi.fr", "inpi.fr"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "france-amf",
+      "name": { "ko": "프랑스 금융시장청 AMF", "en": "France AMF" },
+      "domains": ["amf-france.org"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "canada-sedarplus",
+      "name": { "ko": "캐나다 전자공시시스템 SEDAR+", "en": "Canada SEDAR+" },
+      "domains": ["sedarplus.ca"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 1
+    },
+    {
+      "id": "china-cninfo",
+      "name": { "ko": "중국 거대보 정보망 CNINFO", "en": "China CNINFO" },
+      "domains": ["cninfo.com.cn"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 1
+    },
+    {
+      "id": "china-csrc",
+      "name": { "ko": "중국 증권감독관리위원회 CSRC", "en": "China Securities Regulatory Commission" },
+      "domains": ["csrc.gov.cn"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "india-mca",
+      "name": { "ko": "인도 법인등록청 MCA", "en": "India Ministry of Corporate Affairs" },
+      "domains": ["mca.gov.in"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 1
+    },
+    {
+      "id": "india-sebi",
+      "name": { "ko": "인도 증권거래위원회 SEBI", "en": "Securities and Exchange Board of India" },
+      "domains": ["sebi.gov.in"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "india-bse",
+      "name": { "ko": "봄베이증권거래소 BSE", "en": "BSE India" },
+      "domains": ["bseindia.com"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "india-nse",
+      "name": { "ko": "인도국립증권거래소 NSE", "en": "National Stock Exchange of India" },
+      "domains": ["nseindia.com"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "australia-asic",
+      "name": { "ko": "호주 증권투자위원회 ASIC", "en": "Australian Securities and Investments Commission" },
+      "domains": ["asic.gov.au"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 1
+    },
+    {
+      "id": "australia-asx",
+      "name": { "ko": "호주증권거래소 ASX", "en": "Australian Securities Exchange" },
+      "domains": ["asx.com.au"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "singapore-acra",
+      "name": { "ko": "싱가포르 회계기업청 ACRA", "en": "Accounting and Corporate Regulatory Authority" },
+      "domains": ["acra.gov.sg"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 1
+    },
+    {
+      "id": "singapore-sgx",
+      "name": { "ko": "싱가포르거래소 SGX", "en": "Singapore Exchange" },
+      "domains": ["sgx.com"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "hongkong-hkexnews",
+      "name": { "ko": "홍콩거래소 공시 HKEXnews", "en": "HKEXnews" },
+      "domains": ["hkexnews.hk"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 1
+    },
+    {
+      "id": "switzerland-six",
+      "name": { "ko": "스위스거래소 SIX", "en": "SIX Swiss Exchange" },
+      "domains": ["six-group.com"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "netherlands-kvk",
+      "name": { "ko": "네덜란드 상공회의소 KVK", "en": "Netherlands Chamber of Commerce (KVK)" },
+      "domains": ["kvk.nl"],
+      "markets": ["global"],
+      "category": "financial_disclosure",
+      "priority": 2
+    },
+    {
+      "id": "uk-ons",
+      "name": { "ko": "영국 국가통계청 ONS", "en": "UK Office for National Statistics" },
+      "domains": ["ons.gov.uk"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 2
+    },
+    {
+      "id": "france-insee",
+      "name": { "ko": "프랑스 국립통계경제연구소 INSEE", "en": "France INSEE" },
+      "domains": ["insee.fr"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 2
+    },
+    {
+      "id": "canada-statcan",
+      "name": { "ko": "캐나다 통계청", "en": "Statistics Canada" },
+      "domains": ["statcan.gc.ca"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 2
+    },
+    {
+      "id": "china-nbs",
+      "name": { "ko": "중국 국가통계국 NBS", "en": "National Bureau of Statistics of China" },
+      "domains": ["stats.gov.cn"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 2
+    },
+    {
+      "id": "australia-abs",
+      "name": { "ko": "호주 통계청 ABS", "en": "Australian Bureau of Statistics" },
+      "domains": ["abs.gov.au"],
+      "markets": ["global"],
+      "category": "government_official",
+      "priority": 2
+    }
+  ]
+}

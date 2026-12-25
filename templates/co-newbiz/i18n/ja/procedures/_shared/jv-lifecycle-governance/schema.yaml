@@ -1,0 +1,88 @@
+# counterpart: ../../../../../procedures/_shared/jv-lifecycle-governance/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-jv-lifecycle-governance
+title: JVライフサイクル・ガバナンス(設立後、origin=joint)
+scope: shared
+level: entity
+version: 1.2.0
+effective_from: 2026-08-23
+status: active
+applicability: conditional
+applies_when:
+  op: any_of
+  of:
+    - op: cmp
+      var: project.origin
+      cmp: eq
+      value: joint
+    - op: in
+      var: project.sub_track
+      values:
+        - partnership
+        - jv
+workflow_type: core
+gate: post_close
+owner_agent: partnership-agent
+legal_basis:
+  - ADR-0052 §C (JV lifecycle governance)
+  - docs/designs/2026-08-23-track-coverage-extension-design.md §C
+  - ADR-0047 (origin=joint routing value)
+  - docs/research/pmi-jv-lifecycle-best-practice.md [pmi-jv B.1-B.6]
+  - ADR-0161 (v1.1.0 — partnership predicate branch, step 2 partnership variant for S12 partnership-monitoring; Proposed, Q3 decided by the user 2026-10-12)
+  - ADR-0187 (v1.2.0 — sub_track = jv branch covering the reachable (brownfield, external, jv) cell, finding M17)
+steps:
+  - id: 1
+    gate: post_close
+    applies_when:
+      op: cmp
+      var: project.origin
+      cmp: eq
+      value: joint
+    agent_key: legal-counsel
+    skill_key: jv-structuring
+    output_type: jv_governance_review
+    description: |
+      運営 [pmi-jv B.1]:取締役会が承認したJVガバナンス・フレームワークのレビュー。これを備えているJVはわずか45%である(例示値。このステップが解消する実務上のギャップとして引用)。取締役会への出席は取締役のみとし、取締役会を四半期ごとに開催し、加えて年に一度、社外で戦略会議を行う。専決事項の区分表(取締役会と株主)を設け、対立が生じやすい決定は株主に移す。JVにおける三つの利益相反類型(事業機会、自己取引、情報開示)を対象とし、受託者責任への対応方針を意図的に選択した利益相反プロトコルを設ける。親会社とJVの商取引には独立企業間価格を適用する。設立時にこれらの条件を定めており(deal-shape-chain P3/P4 + entity-formation JV addendum ef-14)、このステップではガバナンスの実際の運用状況をレビューする。
+  - id: 2
+    gate: post_close
+    agent_key: partnership-agent
+    skill_key: partnership-health-scorecard
+    output_type: jv_health_scorecard
+    description: |
+      モニタリング [pmi-jv B.2]:JVごとに、業績、人材、パートナー間の足並み、意思決定の健全性、マイルストーンと資金調達、ガバナンスの健全性、価値分配の対称性という七つの側面にわたる健全性スコアカードを作成する。スコアカードの重み付けと実施頻度は、thresholds-meetingの検討事項である(ADR-0052 未解決の質問 b)。独立した外部機関によるガバナンスレビューを3年ごとに実施する(頻度は例示)。成果物は、source_procedure 'jv-lifecycle-governance'を指定したdb/repositories/venture-scorecard.repository.tsのrecordVentureScorecardCycleを通じて永続化する(ADR-0059、migration 0024)。七つの側面は財務・戦略のセクションに対応付けられ、measure_keyによって各側面の識別が維持される。パートナーシップ版(S12 activity partnership-monitoring、ADR-0161):ブラウンフィールド・パートナーシップ(JV法人なし)の場合、同じスコアカードで、共同の取締役会がなくても存在する側面、すなわち業績、パートナー間の足並み、マイルストーンと資金調達、価値分配の対称性を対象とし、その他の側面は理由を付して該当なしと記録する。venture_class jv。
+  - id: 3
+    gate: post_close
+    applies_when:
+      op: cmp
+      var: project.origin
+      cmp: eq
+      value: joint
+    agent_key: group-review-agent
+    skill_key: portfolio-fit-assessment
+    output_type: jv_strategic_asset_review
+    description: |
+      JVごとに年次の戦略的資産レビューを実施する [pmi-jv B.2]。B.6の親会社側の規律として、JVに対する指定された経営幹部の説明責任(これを設けている企業はわずか38%、例示値)、"corporate adhocracy"を排すること、ベンチャーの種類×ライフサイクル段階によるJVポートフォリオのゲームボード、クローズ後の振り返りを基準に反映することを含む。Section Eのポートフォリオ集計(portfolio-venture-monitoring ステップ 1)に反映する。
+  - id: 4
+    gate: post_close
+    applies_when:
+      op: cmp
+      var: project.origin
+      cmp: eq
+      value: joint
+    agent_key: legal-counsel
+    skill_key: jv-structuring
+    output_type: jv_restructuring_decision
+    description: |
+      再編 [pmi-jv B.3, B.4]:危機を待つのではなく、指標に結び付けた正式なトリガーを設定する。JVの少なくとも半数は>=1のオーナー目標を達成できず、同等の完全子会社と比べた再編の遅れの中央値が39か月であるという基本的な想定(いずれも例示値)が、トリガーを指標に結び付けなければならない理由である。再編の選択肢:事業範囲、所有構成、ガバナンス、経済条件、運営モデル、リーダーシップ。拘束力のある期限を設けたデッドロック解消の段階:機能別マネジャー 15-30d -> 上級経営幹部 30-60d -> CEO -> 機関による調停(日数の範囲は例示)。JV契約で変化に向けた道筋を事前に合意する("inability to evolve"は明示された失敗原因である)。
+  - id: 5
+    gate: post_close
+    applies_when:
+      op: cmp
+      var: project.origin
+      cmp: eq
+      value: joint
+    agent_key: legal-counsel
+    skill_key: jv-structuring
+    output_type: jv_exit_execution
+    description: |
+      エグジット — 設立時に設計し、ここで実行する [pmi-jv B.5]:五段階のエグジット設計の実務(戦略的な最終形、16のカテゴリーからのトリガー選択、通常は4-8を採用(例示値)、ROFR/tag-dragによる保護を伴うput/call/buy-sellの仕組み、二人の評価人の後に三人目を起用するプロセスを含む評価、六つの領域にわたるエグジット後の移行 — IPライセンス、人材・出向者、サービス、供給・購買、競業避止、債務・保証)。エグジット経路:パートナーへの売却(終了案件の65%、例示値)、第三者への売却、IPO、清算。entity-formation JV addendum(ef-16)が設立時に定めたエグジット条項を利用する。重複はなく、このステップでは設立時に作られた仕組みを行使する。行使の決定はGroup ICを通す(投資判断は人間が行う、boundary #2)。

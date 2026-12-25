@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.99.0
+ * @version 1.100.0
+ * v1.100.0 (2026-12-24, co-newbiz template): WS-04 matches a script in a subfolder by registry path, not by bare file name (eval/types.ts is not validators/types.ts).
  * v1.99.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §9.2): a template variant.json carrying template_role fails.
  * v1.98.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md):
  *          RDG-01 warns (never fails) when a recorded readiness report's
@@ -7226,9 +7227,14 @@ function checkL0ScriptsNotInVariants(
       if (stat.isDirectory()) {
         scanRecursive(fullPath);
       } else if (entry.endsWith(".ts") || entry.endsWith(".sh") || entry.endsWith(".ps1")) {
-        const layer = getScriptLayer(entry, scriptLayerMap);
+        const relFile = fullPath.slice(join(TEMPLATES_DIR, variant, "scripts").length + 1).replace(/\\/g, "/");
+        // In a subfolder, a shared bare name is not the same script: eval/types.ts is not
+        // validators/types.ts. Match the registry path, or a flat root script copied anywhere.
+        const layer =
+          relFile === entry
+            ? getScriptLayer(entry, scriptLayerMap)
+            : (scriptLayerMap.get(relFile) ?? scriptLayerMap.get(entry));
         if (layer === "L0") {
-          const relFile = fullPath.slice(join(TEMPLATES_DIR, variant, "scripts").length + 1).replace(/\\/g, "/");
           fail(
             variant,
             "WS-04",

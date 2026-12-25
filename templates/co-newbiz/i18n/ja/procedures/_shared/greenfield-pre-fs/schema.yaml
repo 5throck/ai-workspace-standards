@@ -1,0 +1,83 @@
+# counterpart: ../../../../../procedures/_shared/greenfield-pre-fs/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-greenfield-pre-fs
+title: Green Field 事前フィージビリティ
+scope: shared
+level: entity
+version: 1.3.0
+effective_from: 2026-08-20
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Pre-FS
+steps:
+  - id: 1
+    gate: Pre-FS
+    agent_key: greenfield-agent
+    skill_key: greenfield-feasibility
+    output_type: pre_feasibility_self_check
+    applies_when:
+      op: cmp
+      var: project.origin
+      cmp: eq
+      value: internal
+    description: |
+      FS開始前のGF内部の事前フィージビリティゲート:純粋な内部ベンチャー(外部の相手方なし — ADR-0047起源軸)は、(a) プロキシチェーンによる需要推定を通じた市場の証拠(相互参照 `proxy-industry-chain`。チェーンの信頼性が後続の信頼度の上限となる)、(b) 技術的実現可能性、および (c) 仮説ではなくright-to-winの証明を示さなければならない。これはCooper Gate 2-to-3への引き上げであり、right-to-winはScreening時には仮説でもよいが、最初の大規模なリソース投入前に証拠を示さなければならない。外部起源のGreen Fieldには適用しない(スキップ)。その場合、相手方自身の証拠がフィージビリティの根拠となる。UNCLASSIFIEDプロジェクトはこのゲートをスキップしない。起源が未評価の場合はデフォルトでこのステップを適用する(フェイルクローズ)。
+  - id: 2
+    gate: Pre-FS
+    agent_key: valuation-agent
+    skill_key: wacc-input-session
+    output_type: wacc_hurdle_confirmed
+    description: |
+      WACC/hurdle IRRをassumption.kind='assumed'から'user'に変更 — FS開始前の必須前提条件(会議M1)。暫定的な割引率ではFSを進められない。`checklists/greenfield-feasibility-checklist.yaml`の項目gf-12を作成する。
+  - id: 3
+    gate: Pre-FS
+    agent_key: site-facility-agent
+    skill_key: site-infrastructure-assessment
+    output_type: infra_lead_time_cost_estimate
+    description: Screeningで事前選別された候補地のショートリストについて、インフラのリードタイムとコストを見積もる。
+  - id: 4
+    gate: Pre-FS
+    agent_key: greenfield-agent
+    skill_key: regional-incentive-sourcing
+    output_type: incentive_npv_site_comparison
+    description: |
+      インセンティブパッケージをNPVに換算し、サイトごとに同じ表でインフラcapexおよび物流コストと比較する(設計 §4-7、会議M6 D-M6-3) — コスト側とは別の数値として記載しない。Pre-FSのショートリストについて、`checklists/greenfield-feasibility-checklist.yaml`の項目gf-03を確認する。
+  - id: 5
+    gate: Pre-FS
+    agent_key: certification-agent
+    skill_key: certification-transferability
+    output_type: certification_transferability_check
+    description: |
+      事業仮説を支える重要な要素となる場合は、認証の移転可能性を確認する — サイト計画が近隣の既存の認証済み事業または認証済みパートナーに依存する場合にのみ関係する。それ以外の場合はnot-applicableとする。
+  - id: 5.5
+    gate: Pre-FS
+    agent_key: certification-agent
+    skill_key: certification-roadmap
+    output_type: certification_roadmap_map
+    description: |
+      依存関係DAGを伴う必要な認証のギャップマップ — 販売側のアクセス要件は許認可とは別に追跡する(graph-pilot wiring、backfill-report §4.1)。
+  - id: 6
+    gate: Pre-FS
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: Pre-FSの成果物が完了していることを確認し、FSを開始する。
+kill_criteria:
+  - condition: wacc_hurdle_still_assumed
+    action: halt
+  - condition: certification_transferability_unconfirmed_and_load_bearing
+    action: escalate_to_risk_officer
+  - condition: entry_route_undecided_at_pre_fs_exit
+    action: halt
+legal_basis:
+  - Group New Business Review Policy §2.3
+  - Design v1.0 §4-1, §4-7
+  - docs/governance/process-map.md — Pre-FS row
+  - Meeting M1 (process-2026-08-20-m1-process-skeleton.md)
+  - ADR-0047 (origin classification axis — internal ventures must not ride acquisition-shaped steps)
+  - ADR-0051 (workflow gap closure — GF-internal pre-feasibility gate)
+  - Cooper Stage-Gate Gate 2-to-3 escalation — right-to-win proven before the business-case build (docs/research/venture-governance-best-practice.md cross-cutting answer 1)
+  - ADR-0187 (process SSOT and decision evidence) phase P2 — Pre-FS kill-criteria declaration (M4)
+owner_agent: process-governance-manager
+last_reviewed: 2026-10-28

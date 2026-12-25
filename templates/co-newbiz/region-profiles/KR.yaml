@@ -1,0 +1,238 @@
+code: KR
+name_ko: 대한민국
+
+merger_control:
+  source: "공정거래법 §9(기업결합의 제한), §11(신고의무)"
+  verified_on: "2026-08-19"
+  maintainer: legal-counsel
+  data:
+    regime: "기업결합신고 (공정거래법)"
+    authority: "공정거래위원회"
+    waiting_period_days: 30
+    gun_jumping_prohibited: true
+
+foreign_investment_screening:
+  source: "외국인투자촉진법, 산업기술보호법(국가핵심기술 대상 M&A 사전신고)"
+  verified_on: "2026-08-19"
+  maintainer: legal-counsel
+  data:
+    regime: "외국인투자 신고 + 국가핵심기술 보유기업 대상 사전 승인 (산업기술보호법 §11)"
+    authority: "산업통상자원부 / 국가정보원(국가핵심기술 심의)"
+    mandatory_filing_triggers:
+      - "국가핵심기술 보유기업의 지분 인수, 합병, 영업양수"
+      - "외국인투자 신고 대상 지분율(통상 10%) 이상 취득"
+
+labor:
+  source: "근로기준법 §94(취업규칙 불이익 변경), 근로자참여법"
+  verified_on: "2026-08-19"
+  maintainer: hr-integration-agent
+  data:
+    works_council_consultation: false
+    collective_notice_days: 0
+    cba_succession_default: "합병 시 단체협약 승계가 원칙 (판례상 포괄승계); 영업양도는 개별 판단 필요"
+
+tax:
+  source: "법인세법, 지방세특례제한법, 조세특례제한법"
+  verified_on: "2026-08-19"
+  maintainer: financial-analyst
+  data:
+    withholding: "배당·이자·사용료 소득에 대한 원천징수, 조세조약 시 경감세율 적용"
+    transfer_pricing_regime: "국제조세조정에 관한 법률 — 정상가격 산출방법 신고 의무"
+    exit_tax: "해당 없음 (법인 본점 이전에 대한 별도 출국세 제도 없음, 사업 이전 시 자산 처분 손익 과세)"
+    treaty_network_note: "OECD 회원국 다수와 조세조약 체결 — 대상국별 확인 필요"
+
+fx_and_repatriation:
+  source: "외국환거래법"
+  verified_on: "2026-08-19"
+  maintainer: financial-analyst
+  data:
+    capital_controls: "자본거래 신고제 — 해외직접투자·차입 등은 지정거래외국환은행 신고"
+    repatriation_approval_required: false
+
+anti_corruption:
+  source: "부정청탁금지법(김영란법), 형법상 배임·수뢰죄"
+  verified_on: "2026-08-19"
+  maintainer: legal-counsel
+  data:
+    regimes: ["부정청탁 및 금품등 수수의 금지에 관한 법률", "FCPA(미국 상장/거래 연계 시 역외적용 가능)"]
+
+sanctions_screening:
+  source: "대외무역법(전략물자수출입고시), UN/미국/EU 제재 목록 준용"
+  verified_on: "2026-08-19"
+  maintainer: legal-counsel
+  data:
+    regimes: ["대외무역법 전략물자 수출통제", "OFAC(미국 관련 거래 시)"]
+
+data_transfer:
+  source: "개인정보보호법 §28-8(국외이전)"
+  verified_on: "2026-08-19"
+  maintainer: security-engineer
+  data:
+    regime: "개인정보보호법 국외이전 요건 — 동의, 법령 근거, 인증, 또는 보호수준 동등 인정국"
+    cross_border_transfer_mechanism: "정보주체 동의 또는 개인정보보호위원회 인증 절차"
+
+environmental_liability_succession:
+  source: "토양환경보전법 §10-4(정화책임), 환경정책기본법"
+  verified_on: "2026-08-19"
+  maintainer: technical-dd-agent
+  data:
+    successor_liability_default: "토양오염관리대상시설 양수인은 원인자 불명 시 정화책임 승계 가능 (선의·무과실 항변 있음)"
+    remediation_fund_available: false
+
+incentives:
+  source: "조세특례제한법, 지방투자촉진보조금 지침, 지방세특례제한법, 기회발전특구 관련법"
+  verified_on: "2026-08-19"
+  maintainer: incentive-agent
+  data:
+    categories: ["지방투자촉진보조금(입지·설비·이전)", "외국인투자 조세감면", "지방세 감면(취득세·재산세)", "고용창출장려금", "기회발전특구 특례"]
+    clawback_norm: "최소 운영기간·고용유지 인원 미충족 시 가산금 포함 환수가 일반적"
+
+erp_references:
+  source: "Registry of published ERP figures - free, publicly accessible publications only (each entry cites its own source)"
+  verified_on: "2026-11-26"
+  maintainer: quant-methodologist
+  data:
+    default_source_id: damodaran-kr-2026-01
+    entries:
+      - id: damodaran-kr-2026-01
+        source: "Damodaran, Country Default Spreads and Risk Premiums (NYU Stern), January 2026 update - Korea, total equity risk premium"
+        url: "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ctryprem.html"
+        value_pct: 4.87
+        basis: implied
+        as_of: "2026-01-05"
+        published_on: "2026-01-05"
+        verified_on: "2026-11-26"
+        maintainer: quant-methodologist
+        note: "Free access confirmed (public page, no login or payment). Korea (Moody's Aa2): total ERP 4.87% = mature-market ERP 4.23% + country risk premium 0.64%, so the figure already includes a country risk premium - avoid adding it again. Data file: https://www.stern.nyu.edu/~adamodar/pc/datasets/ctryprem.xlsx"
+
+corporate_tax_rates:
+  source: "법인세법 제55조 (effective 2026-01-01; amended 2025-12-23 and 2025-12-31) and 지방세법 제103조의20 - read from the statute text through the Ministry of Government Legislation National Law Information Center Open API (open.law.go.kr)"
+  verified_on: "2026-11-26"
+  maintainer: financial-analyst
+  data:
+    effective_from: "2026-01-01"
+    default_schedule_id: general-domestic
+    local_rate_ratio: 0.1
+    local_adjustment_note: "지방세법 제103조의20 제2항: municipalities may adjust the local corporate income tax rate by up to +/-50% by ordinance, so the combined rate can differ by locality. The registry carries the standard 1/10 rate."
+    schedules:
+      - id: general-domestic
+        description: "General domestic corporation (법인세법 제55조 제1항 제1호)"
+        statute_ref: "법인세법 제55조 제1항 제1호"
+        local_statute_ref: "지방세법 제103조의20 제1항"
+        url: "https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EB%B2%95%EC%9D%B8%EC%84%B8%EB%B2%95/%EC%A0%9C55%EC%A1%B0"
+        brackets:
+          - { lower_krw: 0, upper_krw: 200000000, national_rate_pct: 10.0, local_rate_pct: 1.0, combined_rate_pct: 11.0 }
+          - { lower_krw: 200000000, upper_krw: 20000000000, national_rate_pct: 20.0, local_rate_pct: 2.0, combined_rate_pct: 22.0 }
+          - { lower_krw: 20000000000, upper_krw: 300000000000, national_rate_pct: 22.0, local_rate_pct: 2.2, combined_rate_pct: 24.2 }
+          - { lower_krw: 300000000000, upper_krw: null, national_rate_pct: 25.0, local_rate_pct: 2.5, combined_rate_pct: 27.5 }
+      - id: sincere-filing-corp
+        description: "Corporation subject to the 성실신고확인서 submission rule (법인세법 제60조의2 제1항 제1호) - no 10% bracket (법인세법 제55조 제1항 제2호)"
+        statute_ref: "법인세법 제55조 제1항 제2호"
+        local_statute_ref: "지방세법 제103조의20 제1항"
+        url: "https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EB%B2%95%EC%9D%B8%EC%84%B8%EB%B2%95/%EC%A0%9C55%EC%A1%B0"
+        brackets:
+          - { lower_krw: 0, upper_krw: 20000000000, national_rate_pct: 20.0, local_rate_pct: 2.0, combined_rate_pct: 22.0 }
+          - { lower_krw: 20000000000, upper_krw: 300000000000, national_rate_pct: 22.0, local_rate_pct: 2.2, combined_rate_pct: 24.2 }
+          - { lower_krw: 300000000000, upper_krw: null, national_rate_pct: 25.0, local_rate_pct: 2.5, combined_rate_pct: 27.5 }
+
+credit_rating_references:
+  source: "Credit rating scale, rating-to-spread mapping parameters, the published coverage-to-rating table and rule defaults for the WACC credit-spread suggestion (ADR-0208). The spread itself is never stored here: it is derived from Bank of Korea ECOS 721Y001 (AA- item 7020000, BBB- item 7030000, KTB 3y item 5020000)."
+  verified_on: "2026-11-26"
+  maintainer: quant-methodologist
+  data:
+    rating_scale: [AAA, AA+, AA, AA-, A+, A, A-, BBB+, BBB, BBB-, BB+, BB, BB-, B+, B, B-, CCC, CC, C, D]
+    default:
+      rating: BBB-
+      reason: "No evidence of the subject's credit rating is available. BBB- is the lowest investment-grade point on the ECOS and KOFIA grade tables; it is a placeholder for a human to review, not an estimate, and it is excluded from apply-all."
+    # Domestic agencies whose corporate-bond ratings count as 'disclosed' (D2). aliases = names as written in DART
+    # filings (matched after NFKC normalisation, spaces and the company-form suffix removed, case-insensitive);
+    # home_url = home page only, a human verification aid (no automated fetch; the agencies' own terms bar it).
+    agencies:
+      - id: korea-ratings
+        aliases: ["한국기업평가", "한기평"]
+        home_url: "https://www.korearatings.com"
+      - id: kis
+        aliases: ["한국신용평가", "한신평"]
+        home_url: "https://www.kisrating.com"
+      - id: nice
+        aliases: ["NICE신용평가", "나이스신용평가", "NICE신평", "나이스신평"]
+        home_url: "https://www.nicerating.com"
+      # kind: bureau = credit-information bureaus (신용조사기관) whose issuer ratings (기업신용평가) fill the LOWER-CONFIDENCE
+      # 'bureau' rung of the ladder (ADR-0208 amendment 2026-11-26). Not bond-rating agencies: their rows never count as
+      # 'disclosed'. attested: false = the aliases are transcribed from filings and NOT yet confirmed by the maintainer
+      # (no home_url until attested). Agencies without `kind` are bond agencies.
+      - id: nice-dnb
+        kind: bureau
+        attested: false
+        aliases: ["NICE디앤비", "나이스디앤비"]
+      - id: ecredible
+        kind: bureau
+        attested: false
+        aliases: ["이크레더블"]
+      - id: ked
+        kind: bureau
+        attested: false
+        aliases: ["한국기업데이터"]
+      - id: nice-info
+        kind: bureau
+        attested: false
+        aliases: ["NICE평가정보", "나이스평가정보"]
+      - id: sci
+        kind: bureau
+        attested: false
+        aliases: ["SCI평가정보", "서울신용평가정보"]
+    disclosed:
+      instrument: corporate_bond
+      stale_months: 18
+      aggregate: lowest
+    spread_map:
+      upper_anchor: AA-
+      lower_anchor: BBB-
+      between: geometric
+      above_upper: clamp
+      below_lower: clamp_flagged
+    kd_crosscheck:
+      warn_gap_pp: 2.0
+    # Synthetic rating (ADR-0208 D3, slice 3): coverage = operating income / interest expense, mapped through a published
+    # coverage-to-rating table. Rating column only; the publisher's USD default spreads are never read. Rows are
+    # lower-bound inclusive, upper-bound exclusive (the page prints inclusive uppers such as 0.199999 that are rounding
+    # artefacts of the next lower bound, so upper_x is the next row's lower_x). Below the first lower_x falls in the first row.
+    synthetic:
+      default_table_id: damodaran-large-non-financial-2026-01
+      # Financial-sector companies (banks, insurers, securities, card and capital companies) skip the synthetic rung:
+      # interest is an operating cost there and coverage is meaningless. md_company carries no industry code, so the
+      # sector is detected from the company name (a heuristic the human can see in the row and override); a company
+      # whose name (company-form words and spaces removed) contains a name_keyword or ends with a name_suffix is treated as
+      # financial. Suffixes are separate because a bare "생명" would also hit biotech names such as "...생명과학".
+      # Extending either list is a maintainer attestation.
+      financial_sector:
+        detection: company_name
+        name_keywords: ["은행", "금융", "증권", "보험", "캐피탈", "저축", "자산운용", "신탁", "여신"]
+        name_suffixes: ["생명", "화재", "카드", "해상"]
+      tables:
+        - id: damodaran-large-non-financial-2026-01
+          source: "Damodaran Online (NYU Stern), Ratings, Interest Coverage Ratios and Default Spread - table 'For large non-financial service firms' (interest coverage ratio -> synthetic rating)"
+          url: "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ratings.html"
+          basis: ebit_over_interest
+          as_of: "2026-01-01"
+          verified_on: "2026-11-26"
+          maintainer: quant-methodologist
+          note: "Transcribed from the page on 2026-11-26 (free access, no login, no usage terms stated). The page says 'Data used is as of January 2026'; the contract needs a full date, so as_of is the first of that month. Rating column only - the USD default spreads are never used. The page labels are Moody's/S&P pairs; the S&P-style label is stored (page label kept in published_label). The table is coarser than the notch scale: it publishes AAA, AA, A+, A, A-, BBB, BB+, BB, B+, B, B-, CCC, CC, C, D, so AA+, AA-, BBB+, BBB- and BB- are never produced. Global-scale and US-calibrated: a synthetic rating is typically lower than the same company's Korean national-scale rating. Reported operating income over one fiscal year, no lease or R&D adjustment."
+          rows:
+            - { lower_x: -100000, upper_x: 0.2, rating: "D", published_label: "D2/D" }
+            - { lower_x: 0.2, upper_x: 0.65, rating: "C", published_label: "C2/C" }
+            - { lower_x: 0.65, upper_x: 0.8, rating: "CC", published_label: "Ca2/CC" }
+            - { lower_x: 0.8, upper_x: 1.25, rating: "CCC", published_label: "Caa/CCC" }
+            - { lower_x: 1.25, upper_x: 1.5, rating: "B-", published_label: "B3/B-" }
+            - { lower_x: 1.5, upper_x: 1.75, rating: "B", published_label: "B2/B" }
+            - { lower_x: 1.75, upper_x: 2.0, rating: "B+", published_label: "B1/B+" }
+            - { lower_x: 2.0, upper_x: 2.25, rating: "BB", published_label: "Ba2/BB" }
+            - { lower_x: 2.25, upper_x: 2.5, rating: "BB+", published_label: "Ba1/BB+" }
+            - { lower_x: 2.5, upper_x: 3.0, rating: "BBB", published_label: "Baa2/BBB" }
+            - { lower_x: 3.0, upper_x: 4.25, rating: "A-", published_label: "A3/A-" }
+            - { lower_x: 4.25, upper_x: 5.5, rating: "A", published_label: "A2/A" }
+            - { lower_x: 5.5, upper_x: 6.5, rating: "A+", published_label: "A1/A+" }
+            - { lower_x: 6.5, upper_x: 8.5, rating: "AA", published_label: "Aa2/AA" }
+            - { lower_x: 8.5, upper_x: null, rating: "AAA", published_label: "Aaa/AAA" }
+
+typical_closing_weeks: 12

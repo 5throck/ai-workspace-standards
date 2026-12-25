@@ -1,0 +1,25 @@
+{
+  "patterns": {
+    "chain": "평가|분석|종합|리뷰|assess|evaluate|review",
+    "attractiveness": "마력도|매력도|attractiveness",
+    "synergy": "시너지|적합성|synergy|fit",
+    "market": "시장|규모|산업|cagr|market",
+    "legal": "인허가|규제|법|permit|legal|regulat",
+    "certification": "인증|certif",
+    "finance": "재무|밸류에이션|valuation|irr|wacc|dcf",
+    "deal": "인수|m&a|deal|구조|jv",
+    "greenfield": "신규|자체 진출|greenfield"
+  },
+  "tasks": {
+    "chain": "기회 종합 평가 체인 (요인→매력도→적합성→종합)",
+    "attractiveness": "매력도 평가 초안",
+    "synergy": "시너지·적합성 관점 분석",
+    "market": "시장·산업 관점 분석",
+    "legal": "법무·규제 관점 분석",
+    "certification": "인증 관점 분석",
+    "finance": "재무·밸류에이션 관점 분석",
+    "deal": "인수·딜 구조 관점 분석",
+    "greenfield": "자체 진출 관점 분석",
+    "default": "종합 검토 의견"
+  }
+}

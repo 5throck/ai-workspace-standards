@@ -1,0 +1,69 @@
+governance_doc_id: chk-greenfield-feasibility
+layer: checklist
+title: "Green Field Feasibility Checklist"
+scope: shared
+enforceability: mixed
+owner_agent: greenfield-agent
+version: "1.1.1"
+effective_from: "2026-08-20"
+gate: Screening/Pre-FS
+
+# Item-level enforceability, per design's rule that a checklist's overall
+# enforceability is "mixed" precisely because individual items differ
+# (design section 6.1). Do not mark the whole checklist mandatory or
+# recommended in one shot.
+items:
+  - id: gf-01
+    text: "모든 후보지를 필수 인프라 최소 기준에 비추어 선별함(전력보다 폐수 처리 용량을 먼저 점검)"
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-02
+    text: "인프라 최소 기준에 미달한 후보지는 감점에 그치지 않고 점수화 대상에서 제외함"
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-03
+    text: "남은 후보지마다 지역 인센티브 NPV를 산출함(딜 WACC로 할인하고 환수 위험 기대치를 차감)"
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-04
+    text: "남은 후보지마다 인허가 임계 경로를 산출함(단일 인허가 소요 기간이 아닌, 의존 관계 그래프(DAG)에서 도출)"
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-05
+    text: "파트너 의존성(있는 경우)을 확인하거나 해당 후보지를 조건부로 표시함"
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-06
+    text: "인력 확보 가능성 평가를 마침(지역 대학·직업교육 기관 협력, 지역 노동시장 내 인력 경쟁)"
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-07
+    text: "지역사회 협력 평가를 마침(지역 협력업체 육성, 주민 수용 이력)"
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-08
+    text: "램프업 곡선에 인증 소요 기간을 반영함 — 필수 인증을 받기 전에는 매출을 잡지 않음"
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-09
+    text: "경쟁사 증설 계획을 검토해 가격 가정의 위험을 점검함"
+    mandatory: false
+    waiver_eligible: true
+  - id: gf-10
+    text: "단일 일시 투자 확약의 대안으로 실물옵션·단계별 투자 구조를 검토함"
+    mandatory: false
+    waiver_eligible: true
+  - id: gf-11
+    text: "설립 법인 형태 구조화(지주회사·SPV 포함)를 ADR-0045의 네 축(세무 구조, 책임 격리, 자금조달 레버리지, 엑시트 구조) 모두에 비추어 검토함 — 모회사 직접 설립과 현지 지주 자회사 설립을 기본값으로 정해 두지 않음"
+    mandatory: true
+    waiver_eligible: true
+  - id: gf-12
+    text: "WACC 적용 주체(promoter/target/project_newco)가 확정되고 근거가 기록되었다 — 트랙 기본값(greenfield=promoter)을 벗어나면 재레버링 근거가 세션에 기록된다"
+    mandatory: true
+    waiver_eligible: true
+
+legal_basis:
+  - "Group New Business Review Policy §4.1"
+  - "procedures/_shared/greenfield-screening/schema.yaml"
+  - "Meeting M1, M6"
+  - "ADR-0045 (investment vehicle structuring as a mandatory deal-structure-hypothesis axis)"

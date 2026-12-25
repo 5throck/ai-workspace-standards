@@ -1,0 +1,12 @@
+{
+  "market-overview/related-candidates/route.ts": "LLM/web-research draft generator: POST carries the request body, nothing is persisted.",
+  "opportunities/[id]/capability-gap/holding-check/route.ts": "LLM draft generator for the capability-gap grid: returns a proposal, no database write.",
+  "opportunities/[id]/capability-gap/llm-draft/route.ts": "LLM draft generator for the capability-gap grid: returns a proposal, no database write.",
+  "synergy/ai-areas/route.ts": "LLM draft generator: returns proposed synergy areas, no database write.",
+  "synergy/ai-score-adjustment/route.ts": "LLM draft generator: returns a proposed score adjustment, no database write.",
+  "notifications/[id]/read/route.ts": "Per-user read-state watermark on the caller's own notification (migration 0077); no business data.",
+  "notifications/read-all/route.ts": "Per-user read-state watermark on the caller's own notifications (migration 0077); no business data.",
+  "reviews/[id]/audit-sample/route.ts": "The route itself records the audit-sample artifact; it is the audit trail, not a business mutation.",
+  "admin/watch-rules/preview/route.ts": "Watch-rule dry-run preview (design 2026-10-29 §13.6): evaluates a NOT-persisted draft with zero writes (no notification row, no watermark advance); the audited writes are the watch/rule CRUD routes.",
+  "market-overview/analyses/[id]/segment-remap/preview/route.ts": "Segment-axis remap PREVIEW (design 2026-12-12-s1-consistency §6.4, §6.8 item ⑥): computes what the apply route would move and returns it — no reference, no segment_axis_remap row, no audit row, no version. The audited write is the sibling segment-remap route; previewing is the step that LETS a person decide, so auditing it would claim a decision that has not happened."
+}

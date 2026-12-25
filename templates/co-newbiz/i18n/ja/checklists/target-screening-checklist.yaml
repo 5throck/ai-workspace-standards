@@ -1,0 +1,47 @@
+# counterpart: ../../../checklists/target-screening-checklist.yaml
+governance_doc_id: chk-target-screening
+layer: checklist
+title: ターゲットスクリーニングチェックリスト(Long List → Short List)
+scope: shared
+enforceability: mixed
+owner_agent: brownfield-agent
+version: 1.0.0
+effective_from: 2026-08-31
+gate: Target Screening
+items:
+  - id: t-01
+    text: 持分取得の可能性 — 売り手・パートナーが存在し、取得経路を妨げる未公表のロックアップや先買権などの制約がなく、接触チャネルが特定されている(候補ごとに記録)
+    mandatory: true
+    waiver_eligible: false
+  - id: t-02
+    text: 規制スクリーニング — 選択したBrownfield経路を阻止する致命的な外国人投資制限、許認可の移転障壁、企業結合(合併規制)に関する懸念は知られていない。阻止される可能性がある場合はantitrust-agentにエスカレーションする
+    mandatory: true
+    waiver_eligible: false
+  - id: t-03
+    text: 地域適合性 — 候補の事業拠点がユニバース定義の地域基準に合致するか、理由が記録された例外が存在する
+    mandatory: true
+    waiver_eligible: true
+  - id: t-04
+    text: 構造的な市場縮小・コモディティ化の除外 — 候補が属する市場は、価格競争しか残っていない構造的な衰退期にない(Screening段階の常時適用する除外基準)
+    mandatory: true
+    waiver_eligible: true
+  - id: t-05
+    text: 能力適合性 — 候補がS1/S3から導出された必要能力リストに実質的に貢献する(対応計画のないまま放置された能力ギャップがない)
+    mandatory: true
+    waiver_eligible: true
+  - id: t-06
+    text: 戦略的価値 — この機会のバリューチェーンにおける候補の位置と、明示された戦略的意図(コア/隣接/転換)に対する戦略的貢献度
+    mandatory: true
+    waiver_eligible: true
+  - id: t-07
+    text: 能力補完性 — 候補が能力ギャップをどの程度埋めるか、既存の社内能力との重複の程度
+    mandatory: true
+    waiver_eligible: true
+  - id: t-08
+    text: 財務的魅力度 — 売上・EBITDAの規模、成長プロファイル、利益率の質、財務健全性をユニバース定義の財務基準と比較(デスクリサーチに限定)
+    mandatory: true
+    waiver_eligible: true
+  - id: t-09
+    text: 買収・パートナーシップの複雑度 — 選択した経路(M&Aの統合、JVのガバナンス、パートナーシップの運営統合)の予想される複雑度とスポンサーの対応能力
+    mandatory: true
+    waiver_eligible: true

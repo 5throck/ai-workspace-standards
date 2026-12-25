@@ -5,6 +5,9 @@ All notable changes to the template variants are documented here.
 > Release-cut rule (T-20261129-010): when `templates/VERSION` bumps, the corresponding section must be cut from [Unreleased] in the same train.
 
 ## [Unreleased]
+### Added
+- **[2026-12-24]**: feat(co-newbiz): new variant template for new business review, with a web service and Docker files (beta).
+
 ### Fixed
 - **[2026-12-25]**: fix(co-consult): the driver-tree weight of a ratio node divided a percentage-point change by the parent's relative % change. `python/driver_tree.py` now divides the relative % change of the child by that of the parent for every node type, so the weight says how many times as fast the child moved (not a share). Displayed changes are unchanged; ratio-node weights in the JSON output change on the next run. `financial-statement-analysis` 1.3.2 describes the meaning.
 - **[2026-12-25]**: fix(co-consult): `python/normalize.py` subtracted the signed DART investing cash flow from operating cash flow, so an investing outflow raised `free_cash_flow`; it now adds it, as `kpi.py` does. The ROIC root of the driver tree reports its change in percentage points like every other ratio node, and `financial-report.ts` 1.0.1 labels changes `pp` for ratio nodes and `%` for the rest. Weights are unchanged; reported values change on the next run.

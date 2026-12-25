@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "locale": "ja",
+  "home": "Home",
+  "navTokens": {
+    "prev": "前へ",
+    "next": "次へ",
+    "first": "最初"
+  },
+  "laneGroupTitles": [
+    "グリーンフィールドの流れ",
+    "ブラウンフィールドの流れ"
+  ],
+  "forbidProseEmDashes": false,
+  "forbidCalendarDatesInBody": false,
+  "dateExemptPrefixes": [
+    "82-"
+  ],
+  "pageTypes": {
+    "how-to": {
+      "required": [
+        "なぜこのステップか",
+        "ステップ",
+        "結果の確認",
+        "よくある間違い",
+        "自分で確認する",
+        "要点"
+      ],
+      "slotted": "既知の不一致",
+      "slotBetween": [
+        "よくある間違い",
+        "自分で確認する"
+      ]
+    },
+    "narrative": {
+      "required": [
+        "要点"
+      ]
+    },
+    "practice": {
+      "required": [
+        "まとめ"
+      ]
+    },
+    "reference": {
+      "required": []
+    }
+  }
+}

@@ -1,0 +1,86 @@
+governance_doc_id: chk-ma-special-topics
+layer: checklist
+title: "M&A Special Topics Checklist (Brown Field)"
+scope: shared
+enforceability: mixed
+owner_agent: brownfield-agent
+version: "1.5.1"
+effective_from: "2026-08-20"
+gate: DD
+
+# Evaluation order per meeting M5 (amended by ADR-0185): (1) antitrust, (2) region
+# labor review (ma-13) + HR integration, (3) customer retention + incentive,
+# (4) certification transferability LAST — a non-transferable certification can
+# strip the acquisition premium and must not be computed against a valuation
+# that already assumed it. Item order below keeps ma-12 last in EVALUATION order;
+# ma-13 is appended by id but is evaluated right after antitrust.
+# ma-10 / ma-11 (contingent liability, covenant breach) are DD items OUTSIDE the
+# six-validator no-waiver core (D-1, ADR-0185); the standard waiver path applies.
+#
+# 1.5.1 (ADR-0187 W2-f, wording only): ma-13 applies to M&A and JV. The
+# applicability is carried by the sub-track overlay
+# checklists/_overlays/brownfield-workspace-scope.yaml 1.3.0 (A for m_and_a and
+# jv; N with an owner exception for strategic_investment, minority_investment
+# and corporate_venture) - this note states it at the checklist layer; no item
+# text, mandatory or waiver flag changes.
+
+items:
+  - id: ma-01
+    text: "관련시장(제품·지역)을 획정하고 HHI 및 HHI 증분(HHI-delta)을 산정함 — 대상 회사 간 직접 결합뿐 아니라 공동 소유·공동 지배 결합(예: 이미 경쟁사 한 곳을 지배하는 재무적 투자자가 다른 경쟁사를 인수하는 경우)도 포함 (파일럿 010 발견사항 F-2) (한국: 공정거래법 제9조제3항 추정 요건과 기업결합 심사기준 고시를 병행 — HHI 기준 수치의 고시 출처는 확인 필요; 제9조 조문은 2026-10-13 법제처 Open API 확인)"
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-02
+    text: "주된 시장뿐 아니라 해당되는 모든 관할에서 기업결합 신고(merger-control filing) 요건을 확인함 (복수 관할 신고 점검) (한국: 공정거래법 제11조 및 시행령 제18·19조 — 당사회사 자산·매출 3천억원 이상과 상대회사 300억원 이상, 주식 20%(상장법인 15%) 이상 취득 또는 최다출자자 지위, 소규모피취득 거래금액 6천억원 기준; 외국회사가 당사회사인 경우 그 외국회사 각각의 국내 매출액이 300억원 이상일 때만 신고대상(시행령 제18조제3항) — verified 2026-10-13 via 법제처 Open API (공정거래법 시행령 MST 284737, 시행 2026-03-24))"
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-03
+    text: "이행 금지(건 점핑, gun-jumping) 의무를 인지함 — 사전신고 대상이면 공정위 심사결과 통지 전까지 주식소유·합병등기·영업양수계약 이행행위·주식인수행위를 하지 않음 (한국: 공정거래법 제11조제8항; 사전신고 대상은 당사회사 중 자산·매출 2조원 이상 대규모회사 포함(시행령 제15조제3항) 또는 거래금액 6천억원 소규모피취득 거래이며, 그 밖의 경우는 기업결합일부터 30일 이내 사후신고로 이행 금지 기간이 없음. 통합 조치·정보 교환 제한은 신중한 실무 및 해외 관할 기준으로 병행하며, 정보 교환은 공정거래법 제40조제1항제9호 위험 포함; 2026-10-13 법제처 Open API 확인)"
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-04
+    text: "경영진 보상 패키지(지배권 변경 촉발 조건(CoC triggers), 황금낙하산(golden parachute) 지급 추정액, 가속 베스팅(accelerated vesting))를 management_package에 기록함"
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-05
+    text: "핵심 인력 유지에 경업금지(non-compete) 약정을 활용하기 전에 해당 관할별 집행 가능성을 확인함"
+    mandatory: false
+    waiver_eligible: true
+  - id: ma-06
+    text: "직무군·직급 수준의 임직원 보상 벤치마크(comp_benchmark)를 완료하고, 양방향 모두에 상향 편향(upward-bias) 평준화 비용을 산정함"
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-07
+    text: "고객 및 공급사 계약, 부채 재무약정 등 확약사항(covenants), 경영진 보상 전반에서 지배권 변경(change-of-control) 조항을 검토함 — 거래 후 계속 공급사로 남는 매도인은 고객 계약과 같은 위험 범주이며 별도 범주가 아님 (파일럿 002 발견사항 F-2)"
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-08
+    text: "인수 후 이탈에 대비해 고객·공급사 집중도와 경쟁 중첩 위험을 평가함 — 고객 측 계약만이 아니라 거래 종결 후에도 대상 회사와 거래 관계를 유지하는 매도인을 포함; 딜 자체가 집중도를 바꿀 수 있으므로 종결 전후 모두 측정; cdd-08을 수행하는 경우 매출 반복성도 종결 전후 모두 측정"
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-09
+    text: "이전·구조조정을 검토할 경우 인센티브 목록(신청 예정분과 수혜분 모두)의 환수(clawback) 노출을 검토함"
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-10   # DD item outside the six-validator core (D-1, ADR-0185)
+    text: "우발채무(소송, 환경, 미적립 연금, 보증·리콜)를 몬테카를로(Monte Carlo) 연계를 위해 확률·금액 분포와 함께 입력함 — 서술로만 남긴 항목 금지"
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-11   # DD item outside the six-validator core (D-1, ADR-0185)
+    text: "+200bp 금리 충격에서 재무약정 등 확약사항(covenants) 위반 시나리오를 검증하고, 채무증권의 지배권 변경 기한이익상실(CoC acceleration) 조항을 식별함"
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-12
+    text: "지배권 변경 시 인증 승계 가능성은 맨 마지막에, 실제 인증기관의 규정에 비추어 확인함 — 추론 금지 (설계의 명시 규칙: 여기서는 추론 불허)"
+    mandatory: true
+    waiver_eligible: true
+  - id: ma-13
+    text: "대상 관할의 지역 노동법 검토(region-lead)를 지역 프로파일(region-profiles/<ISO>.yaml)의 노동 축에 따라 완료함 — 노사협의회·종업원 협의, 단체협약 승계, 고용 이전 제도, 의무 통지 기간. 결과는 hr-integration(ma-04~06)과 HR DD에 반영 (ADR-0185; 법령 해석은 legal-counsel)"
+    mandatory: true
+    waiver_eligible: false   # counted validator under brownfield-feasibility-checklist bf-01 — no waiver
+    # applicability: M&A + JV (ADR-0187 W2-f; overlay brownfield-workspace-scope 1.3.0)
+
+legal_basis:
+  - "docs/ma-special-topics.md (forward reference — Stage 4 documentation)"
+  - "memory/meeting-2026-08-20-m5-ma-model-linkage.md"
+  - "ADR-0185 (placement realignment: ma-13 region labor review joins the six-validator core; ma-10/11 leave it)"
+  - "ADR-0026 (contingent liability modeling), ADR-0027 (compensation upward bias)"
