@@ -16,18 +16,41 @@ interface:
     create: true
     share: true
     public: false
+  # Accent colors of the current service; surfaces and text stay those of LibreChat.
+  theme:
+    version: 1
+    name: co-workspace
+    modes:
+      light:
+        colors:
+          rgb-accent-primary: '9 105 218'
+          rgb-accent-primary-hover: '5 80 174'
+          rgb-link: '9 105 218'
+          rgb-link-hover: '5 80 174'
+          rgb-surface-submit: '9 105 218'
+          rgb-surface-submit-hover: '5 80 174'
+      dark:
+        colors:
+          rgb-accent-primary: '88 166 255'
+          rgb-accent-primary-hover: '121 192 255'
+          rgb-link: '88 166 255'
+          rgb-link-hover: '121 192 255'
+          rgb-surface-submit: '31 111 235'
+          rgb-surface-submit-hover: '9 105 218'
 
 mcpSettings:
   allowedDomains: ['http://workspace:9040']
   allowedAddresses: ['workspace:9040']
 
 # One server per team, named workspace-<variant>: the team is the URL path, never an argument.
+# People reach the tools through the agents of a team, so the chat menu does not list them.
 mcpServers:
   workspace-co-consult:
     type: streamable-http
     url: http://workspace:9040/mcp/co-consult
     timeout: 180000
     requiresOAuth: false
+    chatMenu: false
     headers:
       X-WS-Token: '${WORKSPACE_SERVICE_TOKEN}'
       X-User-ID: '{{LIBRECHAT_USER_ID}}'
@@ -37,6 +60,7 @@ mcpServers:
     url: http://workspace:9040/mcp/co-work
     timeout: 180000
     requiresOAuth: false
+    chatMenu: false
     headers:
       X-WS-Token: '${WORKSPACE_SERVICE_TOKEN}'
       X-User-ID: '{{LIBRECHAT_USER_ID}}'
@@ -46,6 +70,7 @@ mcpServers:
     url: http://workspace:9040/mcp/co-design
     timeout: 180000
     requiresOAuth: false
+    chatMenu: false
     headers:
       X-WS-Token: '${WORKSPACE_SERVICE_TOKEN}'
       X-User-ID: '{{LIBRECHAT_USER_ID}}'

@@ -63,6 +63,13 @@ describe("compose", () => {
     for (const name of ["mongodb", "cache", "workspace", "api"]) expect(service(name).healthcheck, name).toBeDefined();
   });
 
+  test("the workspace limits can be set, with the defaults of the server", () => {
+    expect(service("workspace").environment).toMatchObject({
+      WORKSPACE_QUOTA_BYTES: "${WORKSPACE_QUOTA_BYTES:-1073741824}",
+      WORKSPACE_MAX_FILES: "${WORKSPACE_MAX_FILES:-20000}",
+    });
+  });
+
   test("registration is off and Redis streams are on, whatever the environment says", () => {
     const env = service("api").environment;
     expect(env).toMatchObject({ ALLOW_REGISTRATION: "false", ALLOW_SOCIAL_REGISTRATION: "false", ALLOW_SOCIAL_LOGIN: "false", USE_REDIS: "true", USE_REDIS_STREAMS: "true" });
@@ -125,6 +132,10 @@ describe("librechat.yaml", () => {
     expect(config.interface.sharedLinks.public).toBe(false);
   });
 
+  test("the chat menu does not list the team servers: people use them through agents", () => {
+    for (const [name, s] of servers) expect(s.chatMenu, name).toBe(false);
+  });
+
   test("approval: code always asks, scripts may be allowed for a conversation, the rest runs", () => {
     const a = config.endpoints.agents.toolApproval;
     expect(a).toMatchObject({ enabled: true, mode: "default", allowAlways: true });
@@ -151,6 +162,50 @@ describe("librechat.yaml", () => {
     expect(memberScript("A@Example.test", true)).toContain('"role":"ADMIN"');
     expect(memberScript("a@example.test", false)).not.toContain("role");
     expect(memberScript("a@example.test", false)).toContain(SERVICE_ACCOUNT.tenantId);
+  });
+});
+
+/** WCAG 2 contrast ratio of two "R G B" colors. */
+function contrast(a: string, b: string): number {
+  const luminance = (rgb: string) => {
+    const [r, g, bl] = rgb.split(" ").map((v) => {
+      const c = Number(v) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+}
+
+describe("theme", () => {
+  const theme = config.interface.theme;
+  const ACCENT = ["rgb-accent-primary", "rgb-accent-primary-hover", "rgb-link", "rgb-link-hover"];
+  const SUBMIT = ["rgb-surface-submit", "rgb-surface-submit-hover"];
+  // The page colors of the pinned release, which the theme leaves as they are.
+  const PAGE = { light: ["255 255 255"], dark: ["33 33 33", "13 13 13"] };
+
+  test("is an inline version 1 theme that sets the accent colors of both modes and nothing else", () => {
+    expect(theme).toMatchObject({ version: 1, name: "co-workspace" });
+    expect(Object.keys(theme).sort()).toEqual(["modes", "name", "version"]);
+    expect(Object.keys(theme.modes).sort()).toEqual(["dark", "light"]);
+    for (const mode of ["light", "dark"] as const) {
+      expect(Object.keys(theme.modes[mode])).toEqual(["colors"]);
+      const colors = theme.modes[mode].colors;
+      expect(Object.keys(colors).sort()).toEqual([...ACCENT, ...SUBMIT].sort());
+      for (const value of Object.values<string>(colors)) {
+        expect(value).toMatch(/^\d{1,3} \d{1,3} \d{1,3}$/);
+        expect(Math.max(...value.split(" ").map(Number))).toBeLessThanOrEqual(255);
+      }
+    }
+  });
+
+  test.each(["light", "dark"] as const)("%s colors keep a contrast of 4.5 to 1", (mode) => {
+    const colors = theme.modes[mode].colors;
+    for (const token of SUBMIT) expect(contrast("255 255 255", colors[token]), token).toBeGreaterThanOrEqual(4.5);
+    for (const token of ACCENT) {
+      for (const page of PAGE[mode]) expect(contrast(colors[token], page), `${token} on ${page}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

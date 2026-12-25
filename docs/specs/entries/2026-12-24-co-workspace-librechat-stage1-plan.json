@@ -5,6 +5,6 @@
   "status": "proposed",
   "source": "manual",
   "created": "2026-12-24",
-  "last_updated": "2026-12-24",
-  "review_notes": "Stage 1 plan for DEC-20261224-01 and ADR-0118; tasks built and submitted as one PR, exit criteria not all met (see the stage report)."
+  "last_updated": "2026-12-25",
+  "review_notes": "Stage 1 plan for DEC-20261224-01 and ADR-0118; tasks 1 to 16 built. Exit criteria met on a test stack, criterion 1 with its stated limits (see the stage report). Not deployed, stage 2 not started."
 }

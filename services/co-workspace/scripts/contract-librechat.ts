@@ -337,14 +337,29 @@ async function main(argv: string[]): Promise<number> {
   const checks: Record<Name, () => Promise<string>> = {
     async config() {
       const log = await compose(["logs", "--no-color", "api"]);
-      const bad = log.split("\n").filter((l) => /invalid (custom )?config|invalid librechat|config(uration)? (file )?(is )?invalid|unrecognized key|ignored key/i.test(l));
+      const bad = log.split("\n").filter((l) =>
+        /invalid (custom )?config|invalid librechat|config(uration)? (file )?(is )?invalid|unrecognized key|ignored key|Ignoring interface\.theme|names tokens this version ignores/i.test(l));
       ensure(!bad.length, `configuration complaints: ${bad.join(" | ").slice(0, 300)}`);
       const startup = (await (await fetch(`${base}/api/config`, { headers: { "user-agent": UA } })).json()) as any;
       ensure(startup.appTitle === "co-workspace", `app title is ${startup.appTitle}`);
       ensure(startup.registrationEnabled === false, "registration is on");
+      const theme = (Bun.YAML.parse(config) as any).interface.theme;
+      ensure(Bun.deepEquals(startup.interface?.theme, theme), `the startup configuration returns the theme ${JSON.stringify(startup.interface?.theme)?.slice(0, 200)}`);
+      const login = await fetch(`${base}/api/auth/login`, {
+        method: "POST",
+        headers: { "user-agent": UA, "content-type": "application/json" },
+        body: JSON.stringify({ email: email("member"), password }),
+      });
+      ensure(login.ok, `sign-in answered ${login.status}`);
+      const { token } = (await login.json()) as any;
+      const listed = await fetch(`${base}/api/mcp/servers`, { headers: { "user-agent": UA, authorization: `Bearer ${token}` } });
+      ensure(listed.ok, `the server list answered ${listed.status}`);
+      const teams = Object.entries((await listed.json()) as Record<string, any>).filter(([name]) => name.startsWith("workspace-"));
+      ensure(teams.length === 3, `a person sees ${teams.length} team servers`);
+      ensure(teams.every(([, server]) => server.chatMenu === false), "a team server is offered in the chat menu");
       const mcpCreate = await mongo('print(db.roles.findOne({ name: "USER" }).permissions.MCP_SERVERS.CREATE)');
       ensure(mcpCreate === "false", `users may create MCP servers: ${mcpCreate}`);
-      return "no configuration complaint, title set, registration off, users cannot create MCP servers (theme and logo are not configured in stage 1)";
+      return "no configuration complaint, title and theme set, registration off, users cannot create MCP servers, the chat menu lists no team server; theme set; logo not configurable in this release";
     },
 
     async converter() {

@@ -8,7 +8,7 @@ FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a904
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 WORKDIR /app
 COPY src ./src
-COPY scripts/dev-oidc-issuer.ts ./scripts/
+COPY scripts/dev-oidc-issuer.ts scripts/measure-tool-start.ts ./scripts/
 ENV HOME=/tmp
 USER 10000:10000
 CMD ["bun", "src/workspace/server.ts"]

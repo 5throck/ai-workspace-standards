@@ -139,7 +139,53 @@ const REVIEWED: Record<string, Record<string, string>> = {
   },
 };
 
+/** Bun as a program in an argument list of TypeScript or Python source. */
+const BUN = String.raw`(?:["'\x60]bun(?:\.exe)?["'\x60]|\bbun_?[Bb]in\b|\bbun\b(?=\s*[,\]])|process\.execPath|which\(\s*["']bun["']\s*\))`;
+const Q = String.raw`["'\x60]`;
+/** Arguments that make Bun take its program from the command line or from stdin. */
+const INLINE_ARG = String.raw`${Q}(?:-e|--eval|-p|--print|-)(?:=[^"'\x60]*)?${Q}`;
+const BEFORE = String.raw`(?:${Q}(?:run|--[\w-]+(?:=[^"'\x60]*)?)${Q}\s*,\s*)*`;
+const STARTS_BUN_INLINE = [
+  // ["bun", "-e", code] and spawn(process.execPath, ["--eval", code])
+  String.raw`${BUN}\s*,\s*(?:\[\s*)?${BEFORE}${INLINE_ARG}`,
+  // Bun with no script reads the program from stdin.
+  String.raw`\[\s*${BUN}(?:\s*,\s*["']run["'])?\s*\]`,
+  // The same in a command line.
+  String.raw`\bbun(?:\s+(?:run|--[\w-]+(?:=\S+)?))*\s+(?:-e|--eval|-p|--print|-)(?=[\s="'\x60]|$)`,
+  String.raw`\|\s*bun\s*(?=["'\x60]|$)`,
+].map((source) => new RegExp(source, "m"));
+const startsBunInline = (source: string) => STARTS_BUN_INLINE.some((re) => re.test(source));
+
 describe("run_script policy: reviewed content", () => {
+  test.each([
+    'Bun.spawn(["bun", "-e", code])',
+    'spawn(process.execPath, ["--eval", code])',
+    'spawnSync("bun", ["--no-install", "-p", code])',
+    'subprocess.run([bun_bin, "--print", code])',
+    'subprocess.run([shutil.which("bun"), "-e", code])',
+    'Bun.spawn([process.execPath, "run", "-"], { stdin })',
+    'subprocess.run([bun_bin], input=code)',
+    'execSync(`bun -e "${code}"`)',
+    'execSync("echo 1 | bun")',
+  ])("the check finds %s", (source) => {
+    expect(startsBunInline(source)).toBe(true);
+  });
+
+  test.each([
+    'subprocess.run([bun_bin, script_path, svg_path, str(width)])',
+    'spawn(process.execPath, [scriptPath, "-p", port])',
+    ' *   bun scripts/co-consult/financial-kpi.ts <path> [--output <output-path>]',
+    'spawn(pythonBin, ["-c", code])',
+  ])("the check passes %s", (source) => {
+    expect(startsBunInline(source)).toBe(false);
+  });
+
+  test.each(Object.keys(SCRIPT_POLICY))("no %s script starts Bun with a program from the command line or stdin", async (variant) => {
+    const team = await readTeam(TEMPLATES, variant);
+    const files = new Map(team.bundleFiles.map((f) => [f.path, new TextDecoder().decode(f.content)]));
+    for (const path of Object.keys(REVIEWED[variant])) expect(startsBunInline(files.get(path)!), path).toBe(false);
+  });
+
   test.each(Object.keys(SCRIPT_POLICY))("%s scripts are the reviewed ones", async (variant) => {
     const team = await readTeam(TEMPLATES, variant);
     // A Windows checkout may hold CRLF line endings; the reviewed content is the LF form.
