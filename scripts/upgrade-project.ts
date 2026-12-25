@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.148.0
+// @version 1.149.0
+// v1.149.0 (2026-12-25, design docs/designs/2026-12-25-upgrade-delivery-placeholder-render-design.md):
+//          delivered text is rendered with the scaffold placeholder map, so an upgrade
+//          no longer puts `<variant>` tokens back into a scaffolded project.
 // v1.148.0 (2026-12-24): warns about MCP settings the merge keeps but the templates retired
 //           (lib/retired-mcp-settings.ts). Report-only.
 // v1.147.0 (2026-12-24): a seed pin move carries the seed's commit and checksum into the install
@@ -1719,6 +1722,7 @@
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   copyFileSync,
   cpSync,
   readFileSync,
@@ -1734,6 +1738,7 @@ import {
 } from "node:fs";
 import { findRetiredMcpSettings } from "./lib/retired-mcp-settings.ts";
 import { resolve, join, dirname, basename, isAbsolute, relative } from "node:path";
+import { tmpdir } from "node:os";
 import { DeliveryManifestConflictError, writeDeliveryManifestIfUnchanged } from "./helpers/clear-delivery-tombstone.ts";
 import { beginRollbackRecord, finalizeRollbackRecord, rollbackLastUpgrade } from "./helpers/upgrade-rollback.ts";
 import { spawnSync as nodeSpawnSync } from "node:child_process";
@@ -1776,7 +1781,7 @@ import {
   reconcileExternalDepsManifest,
   splitValidEntries,
 } from "./helpers/external-deps-reconcile.ts";
-import { applySubstitutions } from "./helpers/substitute-placeholders.ts";
+import { applySubstitutions, PLACEHOLDER_TEXT_EXTENSIONS } from "./helpers/substitute-placeholders.ts";
 import { deriveAssessmentSubjectFromRemote, renderAssessmentSeed } from "./lib/ai-governance.ts";
 import { selectIgnoredToolingArtifacts } from "./helpers/ignored-tooling.ts";
 import { mergeGitleaksToml } from "./helpers/gitleaks-merge.ts";
@@ -4178,11 +4183,77 @@ function dropScriptRegistryRows(name: string): void {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+// Delivered text must read as the scaffold wrote it: new-project substitutes the
+// placeholders, so a raw template copy put `<variant>` tokens back into projects.
+// The token values are those of new-project; description, characteristics and
+// country are not known here and stay as written.
+function renderDeliveryTokens(content: string): string {
+  return applySubstitutions(content, {
+    projectName: basename(projectDir),
+    description: "{{PROJECT_DESCRIPTION}}",
+    characteristics: "{{PROJECT_CHARACTERISTICS}}",
+    variantName: variant || "<variant-name>",
+    countryDisplayName: "{{COUNTRY}}",
+  });
+}
+
+// Rendering where a template file is resolved (not after the copy) keeps drift
+// compares, writes and recorded baselines on the same bytes.
+const renderedTemplates = new Map<string, string>();
+let renderedTemplateRoot = "";
+function renderRoot(): string {
+  if (!renderedTemplateRoot) {
+    renderedTemplateRoot = mkdtempSync(join(tmpdir(), "upgrade-render-"));
+    process.on("exit", () => rmSync(renderedTemplateRoot, { recursive: true, force: true }));
+  }
+  return renderedTemplateRoot;
+}
+
+function renderedTemplate(abs: string): string {
+  if (!variant || !PLACEHOLDER_TEXT_EXTENSIONS.some((ext) => abs.endsWith(ext))) return abs;
+  const known = renderedTemplates.get(abs);
+  if (known) return known;
+  const content = readFileSync(abs, "utf8");
+  const rendered = renderDeliveryTokens(content);
+  let result = abs;
+  if (rendered !== content) {
+    result = join(renderRoot(), String(renderedTemplates.size), basename(abs));
+    mkdirSync(dirname(result), { recursive: true });
+    writeFileSync(result, rendered);
+  }
+  renderedTemplates.set(abs, result);
+  return result;
+}
+
+function originalTemplatePath(path: string): string {
+  for (const [original, copy] of renderedTemplates) if (copy === path) return original;
+  return path;
+}
+
+/** `renderedTemplate` for a directory that is compared and copied as a whole (skills). */
+function renderedTree(dir: string): string {
+  if (!variant || !existsSync(dir)) return dir;
+  const changed: Array<[string, string]> = [];
+  for (const rel of readdirSync(dir, { recursive: true }) as string[]) {
+    const abs = join(dir, rel);
+    if (!PLACEHOLDER_TEXT_EXTENSIONS.some((ext) => rel.endsWith(ext)) || !statSync(abs).isFile()) continue;
+    const content = readFileSync(abs, "utf8");
+    const rendered = renderDeliveryTokens(content);
+    if (rendered !== content) changed.push([rel, rendered]);
+  }
+  if (changed.length === 0) return dir;
+  const copy = join(renderRoot(), `tree-${renderedTemplates.size}-${basename(dir)}`);
+  renderedTemplates.set(dir, copy);
+  cpSync(dir, copy, { recursive: true });
+  for (const [rel, rendered] of changed) writeFileSync(join(copy, rel), rendered);
+  return copy;
+}
+
 function resolveTemplate(rel: string): string {
   const vf = join(templatesDir, rel);
   const cf = join(commonDir, rel);
-  if (existsSync(vf)) return vf;
-  if (existsSync(cf)) return cf;
+  if (existsSync(vf)) return renderedTemplate(vf);
+  if (existsSync(cf)) return renderedTemplate(cf);
   return "";
 }
 
@@ -4263,10 +4334,10 @@ function mergeWorkspaceManaged(
 
   // For per-key union: load common blocks if variant is being used, so we can merge them.
   // (variant may be an extends-only file that shadows the marker-rich common version).
-  if (templateFile.startsWith(templatesDir)) {
+  if (templateFile.startsWith(templatesDir) || templateFile === renderedTemplates.get(join(templatesDir, rel))) {
     const commonFile = join(commonDir, rel);
     if (existsSync(commonFile)) {
-      commonContent = readFileSync(commonFile, "utf8");
+      commonContent = readFileSync(renderedTemplate(commonFile), "utf8");
     }
   }
 
@@ -4521,7 +4592,8 @@ function mergeWorkspaceManaged(
     const composedExtendsPath = tplContent.match(/^extends:[ \t]*(\S+)/m)?.[1] ?? "";
     const composedResolution = composedExtendsPath
       ? resolveExtendsTarget({
-          stubPath: templateFile,
+          // A rendered copy lives outside the template tree; `extends:` resolves from the original.
+          stubPath: originalTemplatePath(templateFile),
           extendsRaw: composedExtendsPath,
           projectRoot: projectDir,
         })
@@ -7921,16 +7993,14 @@ const withheldCountrySkillRecords: Map<string, { skill: string; scopedCountry: s
 // ── SYNC_IF_NEWER: agents/ ────────────────────────────────────────────────────
 // Writes the template agent content over the project file, preserving the
 // project's local `lifecycle:` frontmatter block (L3 governance records).
-// Agent templates carry scaffold placeholders (`[Project Name]`); render only the
-// project-name tokens so the drift compare and every write see what the scaffold
-// produced — raw template text reverted substituted names on each upgrade.
+// Agent templates carry scaffold placeholders (`[Project Name]`, `<variant>`); render
+// them so the drift compare and every write see what the scaffold produced — raw
+// template text reverted substituted names on each upgrade.
 // v1.81.0 (D9, T-20261028-013): the token render and the lifecycle-preserving
 // write are split out on content so the stub-composed delivery path can feed
 // composed bytes (not just a template file path) through the same arms.
 function renderAgentTokens(content: string): string {
-  return content
-    .replace(/\[Project Name\]/g, basename(projectDir))
-    .replace(/\{\{PROJECT_NAME\}\}/g, basename(projectDir));
+  return renderDeliveryTokens(content);
 }
 
 function writeAgentContentWithLifecycle(content: string, projFile: string): void {
@@ -8419,7 +8489,7 @@ console.log("");
 // only skills/<name>/SKILL.md was delivered, so skill sub-files (references/,
 // assets/, examples/) never reached existing projects after scaffolding.
 console.log("--- SYNC_IF_NEWER: skills/ ---");
-const tplSkillsDir = join(commonDir, "skills");
+const tplSkillsDir = renderedTree(join(commonDir, "skills"));
 const seenSkills = new Set<string>();
 // Recursively deliver template files missing from the project skill directory
 // without overwriting anything that already exists (dry-run counts only).
@@ -8900,7 +8970,7 @@ console.log("");
 // mirror them from templates/<variant>/skills/<name>/ so skill improvements
 // (e.g. handbook skill content) reach the project. Version/hash-based on the
 // SKILL.md frontmatter; the whole skill directory is mirrored on update.
-const variantSkillsSrc = join(templatesDir, "skills");
+const variantSkillsSrc = renderedTree(join(templatesDir, "skills"));
 if (existsSync(variantSkillsSrc)) {
   console.log(`--- VARIANT SKILLS: skills/${variant}/ ---`);
   // v1.115.0: --surfaces claim-class gate — variant skills/** carry the same
@@ -9584,9 +9654,10 @@ console.log("--- TEMPLATE TREE SYNC: uncovered template files (default policy) -
 // v1.115.0: --surfaces claim-class gate (pass id from upgrade-policy's export).
 if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
   const variantTplDir = existsSync(templatesDir) ? templatesDir : null;
-  for (const { rel, abs } of iterEffectiveTemplateFiles(commonDir, variantTplDir)) {
+  for (const { rel, abs: templateAbs } of iterEffectiveTemplateFiles(commonDir, variantTplDir)) {
     const claim = resolveClaim(rel, variant, delivery);
     if (!claim || claim.pass !== TEMPLATE_TREE_SYNC_PASS) continue;
+    const abs = renderedTemplate(templateAbs);
 
     // v1.91.0 (external-deps design D4): propagation exclusion — no template
     // file may deliver into an external-dependency install_dir (external code
