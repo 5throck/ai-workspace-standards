@@ -11,9 +11,12 @@ export const LINK_TTL_MS = 10 * 60_000;
 export const MAX_UPLOAD_FILES = 5;
 export const MAX_UPLOAD_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_UPLOAD_TOTAL_BYTES = 50 * 1024 * 1024;
-/** An upload body is held in memory until it is stored, so only one is taken at a time, and not
- * for longer than this. */
-const UPLOAD_READ_MS = 120_000;
+/** A file in transit is held in memory: an upload until it is stored, a download until the client
+ * has it. One transfer of up to 50 MiB fits well inside the server's memory limit (256 MiB in
+ * the Compose file), so uploads and downloads are taken one at a time, and none may stay longer
+ * than this in either direction. */
+export const TRANSFER_MS = 120_000;
+const SEND_CHUNK_BYTES = 64 * 1024;
 /** Multipart boundaries and part headers on top of the file bytes. */
 const UPLOAD_OVERHEAD_BYTES = 64 * 1024;
 
@@ -99,15 +102,19 @@ const uploadForm = (status = 200, problem = "") =>
 async function readCapped(req: Request, cap: number): Promise<Uint8Array | null> {
   if (!req.body) return new Uint8Array();
   const reader = req.body.getReader();
-  const timer = setTimeout(() => void reader.cancel().catch(() => {}), UPLOAD_READ_MS);
-  const deadline = Date.now() + UPLOAD_READ_MS;
+  const timer = setTimeout(() => void reader.cancel().catch(() => {}), TRANSFER_MS);
+  const deadline = Date.now() + TRANSFER_MS;
   const parts: Uint8Array[] = [];
   let total = 0;
   try {
     for (;;) {
       const { done, value } = await reader.read();
       if (Date.now() >= deadline) throw new Error("upload timed out");
-      if (done) return Buffer.concat(parts);
+      if (done) {
+        const body = Buffer.concat(parts);
+        parts.length = 0;
+        return body;
+      }
       total += value.length;
       if (total > cap) {
         await reader.cancel().catch(() => {});
@@ -118,6 +125,44 @@ async function readCapped(req: Request, cap: number): Promise<Uint8Array | null>
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The response body of a download. `release` is called once the file has left the server or the
+ * download is given up: the client cancels or disconnects, or does not take it within `ms`. */
+function inTransit(bytes: Uint8Array, signal: AbortSignal, ms: number, release: () => void): ReadableStream<Uint8Array> {
+  let rest: Uint8Array | null = bytes;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const drop = () => {
+    if (!rest) return;
+    rest = null;
+    clearTimeout(timer);
+    signal.removeEventListener("abort", drop);
+    release();
+  };
+  return new ReadableStream<Uint8Array>(
+    {
+      start(controller) {
+        if (signal.aborted) return drop();
+        signal.addEventListener("abort", drop);
+        timer = setTimeout(() => {
+          drop();
+          controller.error(new Error("download timed out"));
+        }, ms);
+      },
+      pull(controller) {
+        if (rest?.length) {
+          controller.enqueue(rest.subarray(0, SEND_CHUNK_BYTES));
+          rest = rest.subarray(SEND_CHUNK_BYTES);
+          return;
+        }
+        drop();
+        controller.close();
+      },
+      cancel: drop,
+    },
+    // Nothing is read ahead: the next chunk is taken when the client can receive it.
+    { highWaterMark: 0 },
+  );
 }
 
 /** The base name of an upload. Browsers send a quote in a file name as %22. */
@@ -137,29 +182,51 @@ function disposition(name: string): string {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
 
-export function createLinkHandler(cfg: WorkspaceConfig, backend: ContainerFileBackend, audit?: Audit): (req: Request) => Promise<Response> {
+export function createLinkHandler(
+  cfg: WorkspaceConfig,
+  backend: ContainerFileBackend,
+  audit?: Audit,
+  transferMs = TRANSFER_MS,
+): (req: Request) => Promise<Response> {
   const record = (tool: string, c: LinkClaims, started: number, bytes: number) =>
     audit?.record({ user: "", team: "", conversation: c.conversationId, tool, durationMs: Date.now() - started, outputBytes: bytes });
 
-  async function download(c: LinkClaims, dirs: WorkspaceDirs): Promise<Response> {
+  let transferring = false;
+  /** The release function of the single transfer slot, or null while another transfer holds it. */
+  function takeSlot(): (() => void) | null {
+    if (transferring) return null;
+    transferring = true;
+    // The buffers of the last transfer are freed before new ones are made.
+    Bun.gc(true);
+    return () => void (transferring = false);
+  }
+  const retryLater = (r: Response) => (r.headers.set("retry-after", "10"), r);
+
+  async function download(req: Request, c: LinkClaims, dirs: WorkspaceDirs): Promise<Response> {
     const started = Date.now();
     const { root } = parseToolPath(c.path, "read");
     if (root === "team") return invalid();
-    const bytes = await backend.download(dirs, c.path);
-    record("link_download", c, started, bytes.length);
-    return new Response(bytes as BodyInit, {
-      headers: { ...COMMON_HEADERS, "content-type": "application/octet-stream", "content-disposition": disposition(c.path.split("/").pop()!) },
-    });
+    const release = takeSlot();
+    if (!release) return retryLater(page(503, "Another file is being transferred", "<p>Try the link again in a moment.</p>"));
+    try {
+      const bytes = await backend.download(dirs, c.path, req.signal);
+      record("link_download", c, started, bytes.length);
+      return new Response(inTransit(bytes, req.signal, transferMs, release), {
+        headers: { ...COMMON_HEADERS, "content-type": "application/octet-stream", "content-disposition": disposition(c.path.split("/").pop()!) },
+      });
+    } catch (e) {
+      release();
+      throw e;
+    }
   }
 
-  let receiving = false;
   async function uploadAlone(req: Request, c: LinkClaims, dirs: WorkspaceDirs): Promise<Response> {
-    if (receiving) return uploadForm(503, "Another upload is in progress. Nothing was saved. Try again in a moment.");
-    receiving = true;
+    const release = takeSlot();
+    if (!release) return retryLater(uploadForm(503, "Another file is being transferred. Nothing was saved. Try again in a moment."));
     try {
       return await upload(req, c, dirs);
     } finally {
-      receiving = false;
+      release();
     }
   }
 
@@ -173,12 +240,15 @@ export function createLinkHandler(cfg: WorkspaceConfig, backend: ContainerFileBa
       return uploadForm(408, "The upload did not arrive in time. Nothing was saved.");
     }
     if (body === null) return tooLarge();
+    Bun.gc(true); // the chunks of the body
     let form: FormData;
     try {
       form = await new Response(body as BodyInit, { headers: { "content-type": req.headers.get("content-type") ?? "" } }).formData();
     } catch {
       return uploadForm(400, "The upload could not be read. Nothing was saved.");
     }
+    body = null;
+    Bun.gc(true); // the raw body; the parsed files are their own copy
     const files = form.getAll("files").filter((f): f is File => typeof f !== "string" && f.name !== "");
     if (files.length === 0) return uploadForm(400, "Choose at least one file.");
     if (files.length > MAX_UPLOAD_FILES) return uploadForm(400, `Choose at most ${MAX_UPLOAD_FILES} files. Nothing was saved.`);
@@ -213,7 +283,7 @@ export function createLinkHandler(cfg: WorkspaceConfig, backend: ContainerFileBa
     if (!claims || claims.op !== (match![1] === "files" ? "get" : "put")) return invalid();
     try {
       const dirs = workspaceDirs(cfg, claims.key, claims.conversationId);
-      if (claims.op === "get") return req.method === "GET" ? await download(claims, dirs) : invalid();
+      if (claims.op === "get") return req.method === "GET" ? await download(req, claims, dirs) : invalid();
       if (req.method === "GET") return uploadForm();
       return req.method === "POST" ? await uploadAlone(req, claims, dirs) : invalid();
     } catch (e) {

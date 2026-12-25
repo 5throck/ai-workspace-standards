@@ -783,6 +783,9 @@ source only, not `node_modules`.
 user's browser opens only the signed download and upload links of the second listener. The
 gateway above does not import it.
 
+A file in transit is held in memory, so the link listener takes one upload or download at a time
+and answers 503 to a second one. A transfer has 2 minutes to finish.
+
 `run_script` and `start_script_job` run only the reviewed scripts and arguments listed in
 `src/workspace/script-policy.ts` (co-consult and co-work); they refuse everything else, and the
 model then sends code to `run_code`, which always asks the user.

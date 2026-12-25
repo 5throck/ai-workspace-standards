@@ -10,7 +10,7 @@
 
 **Spec:** [2026-12-24-co-workspace-librechat-adoption-design.md](2026-12-24-co-workspace-librechat-adoption-design.md) · [ADR-0118](../adr/0118-co-workspace-librechat-native-agents.md) · [DEC-20261224-01](../decisions/DEC-20261224-01.md) · [DEC-20261224-02](../decisions/DEC-20261224-02.md) · [DEC-20261224-03](../decisions/DEC-20261224-03.md)
 
-**Status:** tasks 1 to 15 are built and delivered; a second pull request closed the open checks and the review points. On a test stack exit criteria 1 to 9 are met with the limits named in the [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md) (theme and logo of the configuration check are not done). Stage 1 is **not complete**: criterion 10 is with the owner, and the S3 condition of the architect's ruling is not met. Nothing is deployed.
+**Status:** tasks 1 to 15 are built and delivered; a second pull request closed the open checks and the review points. On a test stack exit criteria 1 to 9 are met with the limits named in the [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md) (theme and logo of the configuration check are not done). Stage 1 is **not complete**: criterion 10 is with the owner. The S3 condition of the architect's ruling is not met; it is accepted for stage 1 and moved to the stage 2 exit. Nothing is deployed.
 
 ## Global Constraints
 
@@ -165,6 +165,8 @@ Use a local LibreChat at the pinned digest, on loopback, with a mock model, Redi
 |---|---|
 | 95th percentile at or below 1 second in both runs | Every tool uses a container |
 | Above 1 second | File tools run in the server (`ServerFileBackend`, Task 7). Scripts and code always use a container |
+
+The [architect's S3 ruling of 2026-12-25](../reports/2026-12-co-workspace-librechat-stage1-spikes.md#architect-ruling-on-s3-after-the-broker-measurement) overrides the "Above 1 second" fallback for the measurement through the broker: every tool keeps using a container.
 
 - [ ] **S4. Does a fork get a new conversation id?** Compare the `X-Conversation-ID` header for an edited message branch and for a forked conversation.
 
@@ -323,7 +325,7 @@ Also test: a turn request with network `none` is still refused, and a symlink in
 - [ ] **Step 2:** Run `bun test tests/unit/co-workspace-docker-broker-tool-profile.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** Implement. `Tmpfs` is accepted only as `{"/tmp": "rw,nosuid,nodev,size=67108864"}`. Raise `BROKER_POLICY_VERSION` to 4.
 - [ ] **Step 4:** Run `bun test tests/unit/co-workspace-docker-broker`. Expected: PASS, with every existing broker test unchanged.
-- [ ] **Step 5:** Repeat the S3 measurement through the broker. If the result crosses the 1 second line, the S3 ruling changes with it.
+- [ ] **Step 5:** Repeat the S3 measurement through the broker. If the result crosses the 1 second line, the S3 ruling changes with it. The [architect's S3 ruling of 2026-12-25](../reports/2026-12-co-workspace-librechat-stage1-spikes.md#architect-ruling-on-s3-after-the-broker-measurement) overrides this fallback: the containers stay.
 
 ### Task 5: Workspace server identity and MCP endpoint
 

@@ -121,7 +121,7 @@ describe.skipIf(!posix)("uploads", () => {
     await Bun.sleep(20);
     const second = await send([["second.txt", "2"]]);
     expect(second.status).toBe(503);
-    expect(await second.text()).toContain("Another upload is in progress");
+    expect(await second.text()).toContain("Another file is being transferred");
     finish();
     await first;
     expect((await send([["third.txt", "3"]])).status).toBe(200);

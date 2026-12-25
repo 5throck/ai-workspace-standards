@@ -12,7 +12,7 @@
 |---|---|---|---|
 | S1 | Does Stop cancel a tool container? | Signal in 19 to 34 ms, direct and in a subagent | Kill the container on the signal |
 | S2 | Can a tool read a chat upload with the user's authority? | No. It gets no file reference and no credential | `import_upload` returns a signed upload page |
-| S3 | What does one container per call cost? | p95 172 to 529 ms for no-ops | Every tool uses a container |
+| S3 | What does one container per call cost? | Direct Docker: p95 172 to 529 ms for no-ops; through the broker 258 to 1178 ms in undisturbed runs; see the last section | Every tool uses a container |
 | S4 | Does a fork get a new conversation id? | Yes. A branch keeps the id | A fork starts with an empty folder |
 | Extra | Can Valkey replace Redis for restart-resume? | Yes, 4 of 4 runs | Owner decides on the license |
 
@@ -238,3 +238,26 @@ conversation was not checked there; the spike measured that it gets a new id.
 
 The contract run has a `stop-subagent` check: the tool container of a subagent's call ends on Stop.
 It passes at v0.8.9.
+
+## Architect ruling on S3 after the broker measurement
+
+Date: 2026-12-25. Signed: architect (agent role), on the table above, the plan and the stage 1 code. The measurement was not repeated.
+
+**Ruling:** accepted for stage 1 as built. Every tool keeps using a container. The condition "p95 at or below 1 second through the broker" was not met. It stays open and moves to the stage 2 exit.
+
+**Reasons**
+
+- The plan's answer to a result above 1 second is to move the file tools into the server. That would not change the row that failed: code always uses a container.
+- In the undisturbed runs, the highest p95 of `fs list` is 551 ms. This deviates from the plan's S3 table on purpose.
+- Two undisturbed runs on a shared Docker Desktop host gave 1178 ms and 895 ms for the same row. The cause was not isolated. This is not enough evidence for a design change, and it is not a pass.
+
+**Terms**
+
+1. The target does not change: p95 at or below 1 second. It applies to each row of the table, not to an average over the rows.
+2. Before stage 2 closes, repeat the measurement through the broker on the host that will serve users. Take at least three runs of 100 calls per row, with no unrelated load. Every row must pass in every run.
+3. Record the CPU count, Docker version and load average of each run. Report every run, including failed and disturbed ones.
+4. Keep the measurement script in the repository, so that the runs can be repeated. None was found there at this ruling.
+5. Before pilot users are invited, repeat it with the number of parallel calls expected from all users together. The workspace server limits containers per user (default 4). No limit across users was found in the workspace server or the broker.
+6. If a row fails under term 2 or 5, S3 returns to the architect with the time split by step. Reusing containers between calls changes the isolation design and needs a new ruling and a security review.
+
+**Exit criteria:** no stage 1 exit criterion names the start time, so none changes. Stage 1 stays incomplete because criterion 10 is with the owner. The start time is a proposed gate in design section 12 and is not yet shown to pass.

@@ -1029,7 +1029,9 @@ the owner creates, and new accounts must receive the tenant id.
   it can still run code that does not make it larger; a run that starts with an unreadable folder is
   first checked after 10 seconds. A hard bound must come from the filesystem that holds
   `CO_WORKSPACE_NEXT_DATA` (a volume of its own, or a filesystem quota).
-- The workspace server takes one upload at a time and answers 503 to a second one.
+- The workspace server holds a file in memory while it is transferred, so it takes one transfer at a
+  time, upload or download, and answers 503 to a second one; the user tries the link again. A transfer
+  that does not finish within 2 minutes is ended.
 
 ### Free the space of deleted conversations
 

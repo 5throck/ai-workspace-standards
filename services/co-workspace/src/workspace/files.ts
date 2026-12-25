@@ -108,9 +108,9 @@ export class ContainerFileBackend implements FileBackend {
   }
 
   /** The bytes of one file, read inside a container. */
-  async download(d: WorkspaceDirs, path: string): Promise<Uint8Array> {
+  async download(d: WorkspaceDirs, path: string, signal?: AbortSignal): Promise<Uint8Array> {
     parseToolPath(path, "read");
-    const r = await this.container(d, ["cat", path], undefined, { raw: true, maxOutputBytes: MAX_DOWNLOAD_BYTES });
+    const r = await this.container(d, ["cat", path], signal, { raw: true, maxOutputBytes: MAX_DOWNLOAD_BYTES });
     if (r.exitCode !== 0 || r.timedOut || r.cancelled || r.truncated || !r.bytes) throw new ToolError("the file cannot be downloaded");
     return r.bytes;
   }

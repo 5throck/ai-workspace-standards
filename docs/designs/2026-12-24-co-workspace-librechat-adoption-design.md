@@ -269,7 +269,7 @@ Rules:
 
 The trial used `docker exec` into long-lived containers from a host process. The broker does not allow that: its container routes are create, attach, start, wait, kill and delete **[C]**. Two changes are needed:
 
-- Use one short-lived container for each tool call, which fits the current broker model. Measure the added start time in stage 1. If it is too slow, keep file tools in the server with the existing path confinement, and use containers only for code and scripts.
+- Use one short-lived container for each tool call, which fits the current broker model. Measure the added start time in stage 1. If it is too slow, keep file tools in the server with the existing path confinement, and use containers only for code and scripts. The measurement through the broker was above 1 second in one case; the [architect's S3 ruling](../reports/2026-12-co-workspace-librechat-stage1-spikes.md#architect-ruling-on-s3-after-the-broker-measurement) keeps a container for every tool and moves the condition to the stage 2 exit.
 - Add a tool profile to [`src/docker-broker-policy.ts`](../../services/co-workspace/src/docker-broker-policy.ts). Today the policy accepts only the `default` and `bridge` network modes **[C]**. The tool profile must accept only `none`.
 
 Do not add an exec route and do not mount the raw Docker socket.
@@ -563,7 +563,7 @@ These numbers are proposals **[A]**. The owner confirms them before stage 2.
 | Time | Median at or below 8 minutes for the reference tasks |
 | Input tokens | At least 50% below the trial figures |
 | First visible activity | Within 5 seconds for 95% of messages |
-| Tool start overhead | At or below 1 second for 95% of calls |
+| Tool start overhead | At or below 1 second for 95% of calls, measured on the host that serves users, for each row of the measurement |
 | Isolation, approval and secret tests | 100% pass. One failure stops the rollout |
 
 Ways to reduce time and tokens, in order: stop agents from reading unrelated files (section 6), shorten the instructions, return file summaries and line ranges instead of whole files, tell subagents what the PM already read, and choose a smaller model for simple specialists. Measure one change at a time.
