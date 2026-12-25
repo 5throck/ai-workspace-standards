@@ -37,11 +37,11 @@ const PROJECT = "co-workspace-contract";
 
 export const CHECKS = [
   "config", "converter", "real-team", "vendor", "share-user", "share-group", "identity", "approval",
-  "always-allow", "isolation", "written-script", "stop", "files", "disconnect", "restart", "upgrade",
+  "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "upgrade",
 ] as const;
 type Name = (typeof CHECKS)[number];
 /** Checks that need the web application. */
-const BROWSER_CHECKS: Name[] = ["share-user", "share-group", "identity", "approval", "always-allow", "isolation", "written-script", "stop", "files", "disconnect", "restart"];
+const BROWSER_CHECKS: Name[] = ["share-user", "share-group", "identity", "approval", "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart"];
 
 class NotRun extends Error {}
 
@@ -512,6 +512,31 @@ async function main(argv: string[]): Promise<number> {
       return "a second conversation reads no conversation file; a second person reads nothing";
     },
 
+    async fork() {
+      const p = await openChat("member");
+      const original = await send(p, toolCall("write_file", { path: "output/before-fork.txt", content: "f" }));
+      await answer(original);
+      await send(p, `${toolCall("write_file", { path: "shared/kept-over-fork.txt", content: "k" })} ;; ${toolCall("list_files", { path: "output" })}`);
+      ensure((await answer(original, 2)).includes("output/before-fork.txt"), "the second turn does not see the file of the first");
+      // A regenerated answer is a branch of the same conversation: the same folder.
+      await Bun.sleep(1000);
+      await p.click("^Regenerate$");
+      ensure((await answer(original, 3)).includes("output/before-fork.txt"), "a branch does not see the files of its conversation");
+      await Bun.sleep(1000);
+      await p.press("^Open Fork Menu$");
+      await p.click("^Fork$");
+      const id = `location.pathname.match(/^\\/c\\/([0-9a-f-]{36})$/)?.[1]`;
+      const forked = (await p.waitFor(`${id} !== "${original}" && ${id}`, 30_000, "the forked conversation")) as string;
+      await p.waitFor(`!!document.querySelector("#prompt-textarea")`);
+      await Bun.sleep(1500);
+      const next = await send(p, `${toolCall("list_files", { path: "output" })} ;; ${toolCall("list_files", { path: "shared" })}`);
+      ensure(next === forked, "the message did not go to the fork");
+      const seen = await answer(forked);
+      ensure(!seen.includes("before-fork.txt"), "the fork sees a file of the conversation folder");
+      ensure(seen.includes("shared/kept-over-fork.txt"), "the fork does not see the shared folder");
+      return "a regenerated answer keeps the folder; a fork starts with an empty one and still sees shared/";
+    },
+
     async "written-script"() {
       const p = await openChat("member");
       const conversation = await send(p, `${toolCall("write_file", { path: "output/x.ts", content: 'console.log("own")' })} ;; ${toolCall("run_script", { script: "output/x.ts" })}`);
@@ -530,6 +555,17 @@ async function main(argv: string[]): Promise<number> {
       await p.click("^Stop generating$");
       await until("the container to stop", async () => !(await toolContainers()), 15_000);
       return `Stop ended the tool container within ${Date.now() - started} ms`;
+    },
+
+    async "stop-subagent"() {
+      const p = await openChat("member");
+      await send(p, `SUB ${agentId("analyst")} ${toolCall("run_code", { language: "bun", code: "await Bun.sleep(120000)" })}`);
+      await decide(p, "Approve");
+      await until("the tool container", toolContainers, 30_000);
+      const started = Date.now();
+      await p.click("^Stop generating$");
+      await until("the container to stop", async () => !(await toolContainers()), 15_000);
+      return `Stop ended the tool container of a subagent within ${Date.now() - started} ms`;
     },
 
     async files() {
