@@ -279,11 +279,12 @@ def compute_derived_fields(
     if ca is not None and cl is not None:
         derived["working_capital"] = round(ca - cl, 3)
 
-    # --- free_cash_flow = operating_cf - investing_cf (simplified) ---
+    # --- free_cash_flow = operating_cf + investing_cf (simplified) ---
+    # DART cash-flow amounts are signed: an outflow is already negative.
     ocf = year_data.get("operating_cf")
     icf = year_data.get("investing_cf")
     if ocf is not None and icf is not None:
-        derived["free_cash_flow"] = round(ocf - icf, 3)
+        derived["free_cash_flow"] = round(ocf + icf, 3)
 
     # --- prev_revenue = prior year's revenue ---
     if prev_year_data is not None:
