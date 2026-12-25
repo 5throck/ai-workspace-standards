@@ -440,7 +440,7 @@ Their absence from the table is policy-consistent, not an oversight.
 | `lib/skill-graph-dashboard-models.ts` | L0 | 1.0.1 | active | v1.0.1 (2026-12-22, T-20261222-003 — spec docs/designs/2026-12-22-review-findings-remediation-design.md): declared_consumer relations map missing/invalid/unconfigured project projections to missing-checkout instead of false evidenced. Initial v1.0.0 (2026-12-19, skill-graph dashboard implementation). | — | L0 | — |
 | `lib/skill-graph-dashboard-parity.ts` | L0 | 1.0.0 | active | 2026-12-19 | — | L0 | — |
 | `lib/skill-graph-dashboard-refresh-limit.ts` | L0 | 1.0.0 | active | 2026-12-19 | — | L0 | — |
-| `lib/skill-graph-weekly-ledger.ts` | L0 | 1.0.0 | active | 2026-12-19 | — | L0 | — |
+| `lib/skill-graph-weekly-ledger.ts` | L0 | 1.0.1 | active | 2026-12-19 | — | L0 | — |
 | `skill-graph-dashboard-mcp.ts` | L0 | 1.0.0 | active | 2026-12-19 | — | L0 | — |
 | `skill-graph-dashboard-server.ts` | L0 | 1.1.0 | active | v1.1.0 (2026-12-22, T-20261222-001 + T-20261222-002 — spec docs/designs/2026-12-22-review-findings-remediation-design.md): propagate serverMain() non-zero exit codes for refused non-loopback bind / initial snapshot failure / EADDRINUSE; /api/source derives the allowlist extension from the realpath target so symlinks cannot bypass it. Initial v1.0.0 (2026-12-19, skill-graph dashboard implementation). | — | L0 | — |
 | `skill-graph-weekly-ledger.ts` | L0 | 1.0.0 | active | 2026-12-19 | — | L0 | — |
