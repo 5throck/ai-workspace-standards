@@ -27,7 +27,7 @@ import { join, resolve } from "node:path";
 import { clientCredentials, CONVERTER_USER_AGENT, LibreChatClient, LibreChatError } from "../src/converter/librechat";
 import { Browser, findBrowser, type Page } from "./contract-browser";
 import { main as convert } from "./convert-team";
-import { mongoScript } from "./librechat-ops";
+import { mongoScript, roleDifferences, ROLE_PERMISSIONS, SERVICE_ACCOUNT } from "./librechat-ops";
 
 const SERVICE = resolve(import.meta.dir, "..");
 const REPO = resolve(SERVICE, "../..");
@@ -37,11 +37,11 @@ const PROJECT = "co-workspace-contract";
 
 export const CHECKS = [
   "config", "converter", "real-team", "vendor", "share-user", "share-group", "identity", "approval",
-  "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "upgrade",
+  "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "agent-roles", "upgrade",
 ] as const;
 type Name = (typeof CHECKS)[number];
 /** Checks that need the web application. */
-const BROWSER_CHECKS: Name[] = ["share-user", "share-group", "identity", "approval", "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart"];
+const BROWSER_CHECKS: Name[] = ["share-user", "share-group", "identity", "approval", "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "agent-roles"];
 
 class NotRun extends Error {}
 
@@ -204,6 +204,11 @@ async function main(argv: string[]): Promise<number> {
   const users = ["admin", "member", "second", "outsider", "grouped"];
   const email = (who: string) => `${who}@contract.invalid`;
   const userId = (who: string) => mongo(`print(db.users.findOne({ email: "${email(who)}" })._id.toString())`);
+  /** The role record of the tenant of the stack. LibreChat also keeps one without a tenant,
+   * which no account of this stack uses. */
+  const tenantRole = async (name: string) =>
+    JSON.parse(await mongo(`print(JSON.stringify(db.roles.findOne({ name: "${name}", tenantId: "${SERVICE_ACCOUNT.tenantId}" })?.permissions ?? null))`));
+  const setRoles = () => ops(["roles", email("admin")], `${password}\n`);
 
   let browser: Browser | undefined;
   const pages = new Map<string, Page>();
@@ -357,8 +362,8 @@ async function main(argv: string[]): Promise<number> {
       const teams = Object.entries((await listed.json()) as Record<string, any>).filter(([name]) => name.startsWith("workspace-"));
       ensure(teams.length === 3, `a person sees ${teams.length} team servers`);
       ensure(teams.every(([, server]) => server.chatMenu === false), "a team server is offered in the chat menu");
-      const mcpCreate = await mongo('print(db.roles.findOne({ name: "USER" }).permissions.MCP_SERVERS.CREATE)');
-      ensure(mcpCreate === "false", `users may create MCP servers: ${mcpCreate}`);
+      const mcpCreate = (await tenantRole("USER"))?.MCP_SERVERS?.CREATE;
+      ensure(mcpCreate === false, `users may create MCP servers: ${mcpCreate}`);
       return "no configuration complaint, title and theme set, registration off, users cannot create MCP servers, the chat menu lists no team server; theme set; logo not configurable in this release";
     },
 
@@ -651,6 +656,87 @@ async function main(argv: string[]): Promise<number> {
       return `the approval survived the restart (attempt ${tries}); the running job reads interrupted`;
     },
 
+    async "agent-roles"() {
+      const lead = agentId("pm");
+      /** The calls of the web application, made by the signed-in page itself. */
+      const asPerson = (p: Page, calls: Array<[method: string, path: string, body?: unknown]>): Promise<Array<{ status: number; body: any }>> =>
+        p.eval(`(async () => {
+          const { token } = await (await fetch("/api/auth/refresh", { method: "POST" })).json();
+          const out = [];
+          for (const [method, path, body] of ${JSON.stringify(calls)}) {
+            const r = await fetch(path, { method, headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+            out.push({ status: r.status, body: await r.json().catch(() => null) });
+          }
+          return out;
+        })()`);
+      const BUILDER = `[...document.querySelectorAll('button, [role="button"], a')].some((e) => /^Agent Builder$/i.test((e.getAttribute("aria-label") || e.innerText || "").trim()))`;
+      const agentDoc = (id: string) => mongo(`print(db.agents.findOne({ id: "${id}" })._id.toString())`);
+      const own = { name: "contract-own", provider: "co-workspace", model: "mock-model" };
+
+      const verify = async () => {
+        for (const [name, permissions] of Object.entries(ROLE_PERMISSIONS)) {
+          const wrong = roleDifferences(name, permissions, await tenantRole(name));
+          ensure(!wrong.length, wrong.join("; "));
+        }
+
+        // An ordinary user: no create, copy, change, delete or share, and no builder.
+        const member = await openChat("member");
+        const share = { updated: [{ type: "user", id: await userId("outsider"), accessRoleId: "agent_viewer" }], removed: [], public: false };
+        const tried = await asPerson(member, [
+          ["POST", "/api/agents", own],
+          ["POST", `/api/agents/${lead}/duplicate`],
+          ["PATCH", `/api/agents/${lead}`, { name: "renamed" }],
+          ["DELETE", `/api/agents/${lead}`],
+          ["PUT", `/api/permissions/agent/${await agentDoc(lead)}`, share],
+        ]);
+        ensure(tried.every((r) => r.status === 403), `an ordinary user got ${tried.map((r) => r.status).join(",")} for create, copy, change, delete, share`);
+        ensure(!(await member.eval(BUILDER)), "an ordinary user sees the agent builder");
+        const chat = await send(member, `SUB ${agentId("analyst")} ${toolCall("write_file", { path: "output/roles-check.txt", content: "r" })}`);
+        ensure((await answer(chat)).includes("wrote 1 bytes"), "an ordinary user cannot use the shared team");
+
+        // An administrator keeps the builder, and may create and share.
+        const admin = await openChat("admin");
+        await admin.waitFor(BUILDER, 30_000, "the agent builder of the administrator");
+        const [made] = await asPerson(admin, [["POST", "/api/agents", own]]);
+        ensure(made.status === 201, `an administrator got ${made.status} for create`);
+        const mine = await asPerson(admin, [
+          ["PUT", `/api/permissions/agent/${await agentDoc(made.body.id)}`, share],
+          ["DELETE", `/api/agents/${made.body.id}`],
+        ]);
+        ensure(mine.every((r) => r.status === 200), `an administrator got ${mine.map((r) => r.status).join(",")} for share, delete`);
+
+        // The converter, with its own role.
+        const api = client();
+        const agent = {
+          name: "contract-converter-agent", description: "Removed again.", instructions: "x", provider: "co-workspace", model: "mock-model",
+          model_parameters: { maxContextTokens: 8000 }, tools: [], skills: [], skills_enabled: false, subagents: { enabled: false }, recursion_limit: 10,
+        };
+        const { id } = await api.createAgent(agent);
+        await api.updateAgent(id, { ...agent, instructions: "y" });
+        ensure((await api.getAgent(id))?.instructions === "y", "the converter's change was not stored");
+        await api.deleteAgent(id);
+        const skill = await api.createSkill({ name: "contract-role-skill", description: "Removed again.", body: "x" });
+        await api.updateSkill(skill.id, skill.version, { name: "contract-role-skill", description: "Removed again.", body: "y" });
+        await api.deleteSkill(skill.id);
+      };
+
+      // A service account that an earlier version made has the role of ordinary users.
+      const account = `{ _id: ObjectId("${SERVICE_ACCOUNT.id}") }`;
+      await mongo(`db.users.updateOne(${account}, { $set: { role: "USER" } })`);
+      await ops(["service-account"]);
+      ensure((await mongo(`print(db.users.findOne(${account}).role)`)) === SERVICE_ACCOUNT.role, "an existing service account keeps its old role");
+      await setRoles();
+      await verify();
+
+      await compose(["restart", "api"]);
+      await compose(["up", "-d", "--wait"]);
+      // LibreChat may answer 503 SERVER_NOT_READY for a short time after /health is OK.
+      await until("the server", async () => (await fetch(`${base}/api/config`, { headers: { "user-agent": UA } })).ok, 60_000);
+      await Bun.sleep(3000);
+      await verify();
+      return "an ordinary user is refused create, copy, change, delete and share, sees no builder and uses the shared team; an administrator creates and shares; the converter creates, changes and deletes; the same after a restart";
+    },
+
     async upgrade() {
       if (!opts.upgradeFrom) throw new NotRun("pass --upgrade-from <image of the previous release>");
       if (!oldChat) throw new NotRun("no installed Chrome or Chromium");
@@ -674,7 +760,16 @@ async function main(argv: string[]): Promise<number> {
     if (!noBrowser) browser = await Browser.launch();
 
     await start(opts.upgradeFrom);
-    for (const who of users) await ops([who === "admin" ? "create-admin" : "create-user", email(who), `Contract ${who}`, `contract-${who}`], `${password}\n`);
+    for (const who of users) {
+      await ops([who === "admin" ? "create-admin" : "create-user", email(who), `Contract ${who}`, `contract-${who}`], `${password}\n`);
+      // The documented order: the roles right after the first administrator. The previous
+      // release of an upgrade run gets them after the upgrade, as an operator would.
+      if (who === "admin" && !opts.upgradeFrom) {
+        const early = await run(["co-consult", "--apply"]);
+        ensure(early.code !== 0, "the converter worked before the role step");
+        await setRoles();
+      }
+    }
     if (opts.upgradeFrom) {
       if (browser) {
         const p = await page("admin");
@@ -703,6 +798,7 @@ async function main(argv: string[]): Promise<number> {
       pages.clear();
       await start("");
     }
+    if (opts.upgradeFrom) await setRoles();
     const applied = await run(["co-consult", "--apply"]);
     ensure(applied.code === 0, applied.out.slice(-600));
 
