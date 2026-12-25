@@ -1,5 +1,11 @@
 #!/usr/bin/env bun
-// @version 1.0.1
+// @version 1.0.2
+// v1.0.2 (2026-12-25): mutual exclusion fix — a publisher delayed between the
+//          "generation already used" check and the rename could re-create a
+//          released generation while another process held a newer one, so two
+//          writers appended to the ledger at once. Publication is now verified
+//          after the rename (design
+//          docs/designs/2026-12-25-ledger-lock-mutual-exclusion-design.md).
 // v1.0.1 (2026-12-25): Windows lock publication race — a losing rename can report EPERM
 //          after the winner already released, so the target is gone; retry within the
 //          acquisition deadline instead of failing.
@@ -551,10 +557,14 @@ function readLedger(stateDir: string): LedgerReadResult {
 // the scan of live + graveyard names). A stale lock is taken over by renaming
 // the EXACT generation directory the waiter inspected to a unique graveyard
 // name and then creating a fresh generation — a waiter can never move or
-// restore a different (fresh) holder's lock, so there is no window in which
-// two writers both believe they hold the lock. Holders verify their own owner
-// token before the critical section and at release; release removes only its
-// own generation and ignores ENOENT.
+// restore a different (fresh) holder's lock. Nothing checked BEFORE the rename
+// can prove exclusivity (the lock state may change in between), so a publisher
+// also verifies AFTER it: it holds the lock only if its generation was never
+// recorded and no other live lock directory exists, and backs off otherwise.
+// Of two publishers, the one that renames later always sees the earlier one
+// unless that one has already released. Holders verify their own owner token
+// before the critical section and at release; release removes only its own
+// generation and ignores ENOENT.
 
 const LOCK_SPIN_MS = 20;
 const LOCK_DIR_RE = /^ledger\.lock\.(\d+)$/;
@@ -700,8 +710,9 @@ export function ledgerLockIsHeldBy(lock: LedgerLock): boolean {
  * target directory exists, and on Windows also when it is already gone (the
  * winner released it in between). The caller bounds retries by its deadline;
  * any other failure still propagates (fail closed).
+ * A successful rename is not yet ownership: see `publicationIsExclusive`.
  * Returns false when this attempt lost a race. */
-function publishLockDir(stateDir: string, gen: number, token: string): boolean {
+function publishLockDir(stateDir: string, gen: number, token: string, onBeforeRename?: (gen: number) => void): boolean {
   const dir = join(stateDir, `ledger.lock.${gen}`);
   const tmp = join(stateDir, `ledger.lock-tmp.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`);
   mkdirSync(tmp);
@@ -712,6 +723,7 @@ function publishLockDir(stateDir: string, gen: number, token: string): boolean {
     // acquired and released it), abandon the stale scan and let the caller
     // rescan — never republish an already-recorded generation.
     if (readGenFileMax(stateDir) >= gen) return false;
+    onBeforeRename?.(gen);
     try {
       renameSync(tmp, dir);
     } catch (err) {
@@ -727,7 +739,11 @@ function publishLockDir(stateDir: string, gen: number, token: string): boolean {
         return false;
       throw err;
     }
-    return true;
+    if (publicationIsExclusive(stateDir, gen)) return true;
+    // Record before removing, so the generation stays spent.
+    recordGen(stateDir, gen);
+    releaseLedgerLock({ stateDir, gen, dir, token });
+    return false;
   } finally {
     try {
       rmSync(tmp, { recursive: true, force: true });
@@ -735,7 +751,31 @@ function publishLockDir(stateDir: string, gen: number, token: string): boolean {
   }
 }
 
-export function acquireLedgerLock(stateDir: string, opts: { timeoutMs?: number; staleMs?: number } = {}): LedgerLock {
+/** Post-rename check (flag first, then look): true only when nobody used this
+ * generation before and no other live lock directory exists. The caller has not
+ * recorded `gen` yet, so a recorded value >= gen belongs to someone else. An
+ * unreadable state directory counts as not exclusive (fail closed). */
+function publicationIsExclusive(stateDir: string, gen: number): boolean {
+  if (readGenFileMax(stateDir) >= gen) return false;
+  try {
+    return readdirSync(stateDir).every((name) => {
+      const m = LOCK_DIR_RE.exec(name);
+      return !m || Number(m[1]) === gen;
+    });
+  } catch {
+    return false;
+  }
+}
+
+export function acquireLedgerLock(
+  stateDir: string,
+  opts: {
+    timeoutMs?: number;
+    staleMs?: number;
+    /** Test seam: runs between the used-generation check and the rename. */
+    onBeforeRename?: (gen: number) => void;
+  } = {},
+): LedgerLock {
   const timeoutMs = opts.timeoutMs ?? 5_000;
   const staleMs = opts.staleMs ?? 30_000;
   mkdirSync(stateDir, { recursive: true });
@@ -747,12 +787,13 @@ export function acquireLedgerLock(stateDir: string, opts: { timeoutMs?: number; 
       // publish the next generation atomically; exactly one winner can rename
       // its staging directory onto ledger.lock.<gen>
       const gen = maxGen + 1;
-      if (!publishLockDir(stateDir, gen, token)) {
+      if (!publishLockDir(stateDir, gen, token, opts.onBeforeRename)) {
         // A rename that keeps failing for a real permission problem must not spin forever.
         if (Date.now() > deadline) {
           throw new Error(`ledger lock could not be published in ${stateDir} — failing closed without writing`);
         }
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LOCK_SPIN_MS);
+        // Jitter: two publishers that backed off from each other must not stay in step.
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LOCK_SPIN_MS * (1 + Math.random()));
         continue;
       }
       recordGen(stateDir, gen);
