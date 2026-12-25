@@ -7563,8 +7563,8 @@
       "name": "financial-statement-analysis",
       "scope": "co-consult",
       "capability": "financial-statement-analysis",
-      "content_hash": "4c01a3acbab64b51",
-      "version": "1.3.2",
+      "content_hash": "1b8e5d39d3f8a5d2",
+      "version": "1.3.3",
       "mirrors": [
         "templates/co-consult/skills/financial-statement-analysis/SKILL.md"
       ]
@@ -31778,6 +31778,18 @@
       "provenance": {
         "file": "templates/co-consult/skills/financial-statement-analysis/SKILL.md",
         "field": "prerequisites"
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/financial-statement-analysis",
+      "to": "skill:root/research-analysis",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/financial-statement-analysis/SKILL.md",
+        "field": "relates_to",
+        "index": 3
       }
     },
     {
