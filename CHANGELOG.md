@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+- **[2026-12-25]**: test(upgrade): split the three project-name and registry-row cases of `upgrade-project.ts` into three test files, because together they exceeded the 120 s per-file budget on windows-latest. No assertion or budget changed. | automation-engineer
 - **[2026-12-25]**: fix(co-consult): the template `financial-statement-analysis` skill (1.3.3) declares its `composes_with` relation to the common `research-analysis` skill, which projects already keep, so an upgrade no longer skips the skill as locally changed. | automation-engineer
 - **[2026-12-25]**: fix(upgrade): `upgrade-project.ts` 1.150.0 keeps the project name when it runs in a git worktree (it takes the main checkout folder name), and updates the version of an existing `scripts/SCRIPTS.md` row for a `scripts/<variant>/` file instead of leaving it stale.
 - **[2026-12-25]**: fix(co-workspace): **review follow-ups on the LibreChat stage 1 base (not deployed).** The quota message also appears after a run that started with an unreadable folder, a transfer slot is released once only, duplicated runbook sections are removed, and the stage report states its limits and deviations more exactly. | automation-engineer
