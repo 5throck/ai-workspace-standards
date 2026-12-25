@@ -9,7 +9,7 @@
 
 | # | Criterion (from the plan) | Result | Evidence or gap |
 |---|---|---|---|
-| 1 | All contract checks pass at the pinned digest, at least one for each touch point in use | Pass, with limits | Full run on data created by v0.8.8, at commit `db0154976`: 18 checks, none failed, none skipped (later commits change documents only). Two LibreChat defects are handled in the runner (below). The plan's configuration check also names theme and logo: **not done**, only the title is configured and checked |
+| 1 | All contract checks pass at the pinned digest, at least one for each touch point in use | Pass, with limits | Full run on data created by v0.8.8, at commit `db0154976`: 18 checks, none failed, none skipped (later commits change documents and one unit test; no service or runner code). Two LibreChat defects are handled in the runner (below). The plan's configuration check also names theme and logo: **not done**, only the title is configured and checked |
 | 2 | `check-updates` on a manifest pinned one version back reports the newer version; the weekly job covers the service | Pass | Checked on a copy pinned to v0.8.8. The changed workflow was reviewed; its scheduled run has not happened yet |
 | 3 | The runbook has the upgrade procedure and the recorded rollback result | Pass | Runbook section 11 (design section 10 steps); results under "Upgrade, rollback and restore". The restore-copy step is by hand: the contract run cannot start from a restored copy |
 | 4 | No open critical or high security finding | Pass | None found; see below. A review of the pull request after the security review raised points that are fixed |
@@ -135,7 +135,7 @@ this public repository; the owner has them. Review them before any real data is 
 
 | Check | Result |
 |---|---|
-| `bun run test:unit` | 569 files, 8256 tests, none failed (macOS, commit `db0154976`) |
+| `bun run test:unit` | 569 files, 8256 tests, none failed (macOS, commit `145ac65db`) |
 | Service type check (`tsc --noEmit`) | Pass |
 | Windows | The workspace server tests are skipped there: they use a POSIX shell shim for Docker, and the server refuses data paths with `:`, which every Windows path has. Lifting it would mean changing the mount validation, so it was left. The server itself runs in a Linux container |
 
