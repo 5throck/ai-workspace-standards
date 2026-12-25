@@ -982,7 +982,8 @@ shares no network or volume with it. Use fictional or non-client data only.
    tenant and cannot be given the teams.
 3. `bun scripts/librechat-ops.ts roles <admin email>`. It asks for the administrator's password and
    sets who may create agents (below). It needs an administrator who signs in without a second
-   factor. `LIBRECHAT_URL` names another address than the loopback port of the stack.
+   factor. `LIBRECHAT_URL` names another address than the loopback port of the stack: HTTPS, or HTTP
+   to this machine. `chat-rules` follows the same rule.
 4. `create-user` for each other person.
 5. Run the converter (README). Then share each team by hand with the steps that `--group` prints:
    skills at `/skills/<id>`, agents in the Agent Builder (the general worker is one of them), the

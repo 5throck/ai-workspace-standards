@@ -33,13 +33,15 @@
  * an argument. Every person and the service account belong to the one tenant of the stack: the
  * management API needs a tenant, and an administrator may share only objects of their own tenant.
  * Env: CO_WORKSPACE_NEXT_STATE (the folder that up.sh made), CO_WORKSPACE_NEXT_PROJECT,
- * LIBRECHAT_URL for `roles` and `chat-rules` (default: the loopback port of the stack),
+ * LIBRECHAT_URL for `roles` and `chat-rules` (default: the loopback port of the stack; HTTPS, or
+ * HTTP to this machine, as for the converter),
  * LIBRECHAT_CONFIG_FILE, CO_WORKSPACE_NEXT_DATA (default: as in stack.env).
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { secureUrl } from "../src/converter/librechat";
 
 export const SERVICE_ACCOUNT = {
   id: "c0c0c0c0c0c0c0c0c0c0c0c0",
@@ -114,9 +116,12 @@ export function roleDifferences(name: string, expected: Permissions, actual: Per
   );
 }
 
+const INSECURE_ADDRESS = "LIBRECHAT_URL must be HTTPS, or HTTP to this machine, without credentials in the URL";
+
 /** Signs in as an administrator of the tenant of the stack and returns the call function of that
  * session. Nothing is written before the tenant is checked. Throws. */
 async function adminSession(base: string, email: string, password: string, fetcher: typeof fetch) {
+  if (!secureUrl(base)) throw new Error(INSECURE_ADDRESS);
   const headers: Record<string, string> = { "user-agent": OPS_USER_AGENT, "content-type": "application/json", accept: "application/json" };
   const call = async (method: string, path: string, body?: unknown, allowed: number[] = []): Promise<any> => {
     const r = await fetcher(base.replace(/\/+$/, "") + path, {
@@ -265,14 +270,16 @@ export async function main(argv: string[], env: Record<string, string | undefine
   if (command === "service-account") return run(mongoScript(serviceAccountScript()));
   if ((command === "roles" || command === "chat-rules") && argv.length === 2 && EMAIL_RE.test(email)) {
     try {
-      // Read before the password is asked, so that a missing file stops the run at once.
+      const address = webAddress(env, state);
+      // Checked and read before the password is asked, so that a bad value stops the run at once.
+      if (!secureUrl(address)) throw new Error(INSECURE_ADDRESS);
       if (command === "roles") {
         const roles = rolePermissions(readFileSync(env.LIBRECHAT_CONFIG_FILE || join(COMPOSE_FILE, "..", "librechat.yaml"), "utf8"));
-        await applyRoles(webAddress(env, state), email, await askPassword(), roles);
+        await applyRoles(address, email, await askPassword(), roles);
         console.log("[OK] ordinary users may use shared agents and may not create or share agents");
       } else {
         const list = teamEntries(env.CO_WORKSPACE_NEXT_DATA || stackValue(state, "CO_WORKSPACE_NEXT_DATA") || join(state, "data"));
-        await applyChatRules(webAddress(env, state), email, await askPassword(), list);
+        await applyChatRules(address, email, await askPassword(), list);
         console.log(`[OK] ordinary users chat with the PM agent of: ${list.map((t) => t.name).join(", ")}; administrators are exempt`);
       }
     } catch (e) {

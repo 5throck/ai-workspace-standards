@@ -451,6 +451,39 @@ describe("chat rules", () => {
   });
 });
 
+describe("the address that the administrator's password goes to", () => {
+  const REFUSED = ["http://chat.example.test", "http://10.0.0.5:9045", "https://user:pw@chat.example.test", "not a url"];
+
+  test("is checked as the converter checks it, before any request", async () => {
+    for (const base of REFUSED) {
+      let requests = 0;
+      const fetcher = (async () => (requests++, Response.json({}))) as unknown as typeof fetch;
+      await expect(applyRoles(base, "admin@example.test", "secret-password", {}, fetcher)).rejects.toThrow("HTTPS");
+      await expect(applyChatRules(base, "admin@example.test", "secret-password", [], fetcher)).rejects.toThrow("HTTPS");
+      expect(requests, base).toBe(0);
+    }
+  });
+
+  test("is checked by both commands before the password is asked", async () => {
+    for (const command of ["roles", "chat-rules"]) {
+      const proc = Bun.spawn(["bun", join(DIR, "../../scripts/librechat-ops.ts"), command, "admin@example.test"], {
+        env: { ...process.env, LIBRECHAT_URL: "http://chat.example.test" },
+        stdin: "pipe",
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      // stdin stays open: a command that asked for the password would not end.
+      const timer = setTimeout(() => proc.kill(), 10_000);
+      const [err, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
+      clearTimeout(timer);
+      proc.stdin.end();
+      expect(code, command).toBe(1);
+      expect(err, command).toContain("LIBRECHAT_URL");
+      expect(err, command).not.toContain("Password");
+    }
+  });
+});
+
 describe("local issuer", () => {
   const cfg = { clientId: "c", clientSecret: "s".repeat(32), issuer: "http://127.0.0.1:9455", audience: "a" };
   const ask = async (handler: (r: Request) => Promise<Response>, form: Record<string, string>) =>
