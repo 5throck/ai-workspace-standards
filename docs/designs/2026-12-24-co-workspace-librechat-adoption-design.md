@@ -499,7 +499,7 @@ License notes here describe our policy tool. They are not legal advice.
 | 1. Detect | The weekly drift job lists newer stable tags and opens an issue | Nothing newer |
 | 2. Read | Read the release notes and every section of `UPGRADING.md` since our version. Note changed settings, removed features and database steps | A required feature is gone |
 | 3. Bump | In a branch, move tag and digest in the manifest. The compose file reads them from there | The new tag's digest does not match the registry |
-| 4. Test | Start the new image on a restored copy of the production data. Run all contract tests, the converter dry run, and one real task | Any contract test fails |
+| 4. Test | Start the new image on a restored copy of the production data. Run all contract tests, the converter dry run, and one real task. In stage 1 the restored-copy part is by hand: the contract runner cannot start from a backup | Any contract test fails |
 | 5. Back up | MongoDB, Valkey, workspaces, configuration and mapping file. Confirm that the backup restores | The restore fails |
 | 6. Switch | Announce, drain runs, change the image, run the smoke subset | The smoke subset fails |
 | 7. Watch | Check errors, stuck approvals and token use for one day | Go to rollback |

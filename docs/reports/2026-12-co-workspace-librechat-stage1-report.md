@@ -9,15 +9,15 @@
 
 | # | Criterion (from the plan) | Result | Evidence or gap |
 |---|---|---|---|
-| 1 | All contract checks pass at the pinned digest, at least one for each touch point in use | Pass, with limits | Full run on data created by v0.8.8, repeated on 2026-12-25 with the file transfer limit in place (the change on top of `75f4e95ec`): 18 checks, none failed, none skipped. Two LibreChat defects are handled in the runner (below). The plan's configuration check also names theme and logo: **not done**, only the title is configured and checked |
+| 1 | All contract checks pass at the pinned digest, at least one for each touch point in use | Pass, with limits | Full run on data created by v0.8.8, repeated on 2026-12-25 with the file transfer limit in place (the change on top of `75f4e95ec`): 18 checks, none failed, none skipped. Two small code changes made after that run (the quota message condition and the release of the transfer slot) are covered by unit tests only. Two LibreChat defects are handled in the runner (below). The plan's configuration check also names theme and logo: **not done**, only the title is configured and checked |
 | 2 | `check-updates` on a manifest pinned one version back reports the newer version; the weekly job covers the service | Pass | Checked on a copy pinned to v0.8.8. The changed workflow was reviewed; its scheduled run has not happened yet |
 | 3 | The runbook has the upgrade procedure and the recorded rollback result | Pass | Runbook section 11 (design section 10 steps); results under "Upgrade, rollback and restore". The restore-copy step is by hand: the contract run cannot start from a restored copy |
 | 4 | No open critical or high security finding | Pass | None found; see below. A review of the pull request after the security review raised points that are fixed |
 | 5 | Stop behaves as ruled, and the user guide describes it | Pass | `stop` and `stop-subagent` checks; user guide section 10 (English and Korean) |
-| 6 | Uploads work with the user's authority only | Pass | "Authority" here means a signed upload link that is valid for 10 minutes for one workspace and conversation: whoever holds it in that time can upload. `files` check and unit tests |
+| 6 | Uploads work with the user's authority only | Pass, with limits | "Authority" here means a signed upload link that is valid for 10 minutes for one workspace and conversation: whoever holds it in that time can upload. `files` check and unit tests |
 | 7 | A restore from backup works | Pass | A backup restored into a second project kept accounts, agents, skills, conversations and workspace files; the converter reported no change and a new chat answered |
-| 8 | co-consult, co-work and co-design convert without an error; no agent has an empty body | Pass | All three read without error (12, 9 and 9 agents). co-work and co-consult were also applied to a running LibreChat; co-design was not. Description length warnings: 25, 14 and 10 |
-| 9 | The current service still passes its tests and still serves users | Pass | See the repository checks. The running service was not redeployed or touched |
+| 8 | co-consult, co-work and co-design convert without an error; no agent has an empty body | Pass | All three read without error (12, 9 and 9 agents). The contract run applies a small co-consult fixture and the real co-work to a running LibreChat; the real co-consult was applied only for the manual DOCX check below; co-design was not applied. Description length warnings: 25, 14 and 10 |
+| 9 | The current service still passes its tests and still serves users | Pass | See the repository checks. The running service was not redeployed or changed. Read-only check on 2026-12-25: `GET http://localhost:9030/login` returned 200 |
 | 10 | The owner has the report and the section 12 gates to confirm before stage 2 | Pass | The owner confirmed the gates unchanged on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). No gate is shown to pass by this |
 
 ## LibreChat v0.8.9 defects found
@@ -55,7 +55,7 @@ restore; a later comparison of six chats before and six after a restore all answ
 |---|---|
 | DOCX report through the workspace server | The real co-consult template was converted, `md-to-report.ts` ran through `run_script`, and the 12 KB document downloaded through a signed link with its Korean title, table and list. The tool image has no LibreOffice, so no PDF is made. The script leaves the first `#` heading out of the body |
 | Upload page | Keyboard only, at 375 px and 1280 px: focus visible, file chooser opens, upload succeeds. One defect fixed: a long file name without spaces made the error page scroll sideways. Screenshots: [`2026-12-25-upload-page-verification`](../../services/co-workspace/docs/reports/2026-12-25-upload-page-verification/) |
-| Workspace quota | Now covers scripts, code and jobs; unit tests with a fake Docker. It is a soft limit: a run can overshoot by what it writes within 500 ms, a workspace over it can still run code that does not make it larger, and many empty files are not counted. A hard bound must come from the filesystem |
+| Workspace quota | Covers scripts, code and jobs; unit tests with a fake Docker. It is a soft limit; enforce the hard limit at the filesystem |
 | Files in transit held in memory | One transfer at a time, upload or download; a second one gets 503. A probe container with the 256 MiB limit and the server's link handler, file backend and tool runner (Docker CLI stood in by a shell script) peaked at 168 MiB with 50 MiB downloads and uploads, alone and from 8 clients at once |
 | Reviewed team scripts | A unit test pins the sha256 of every allow-listed script and of what it imports or starts |
 | Converter | It changes a LibreChat object by recorded id only; an object with the same name needs `--adopt` |
@@ -133,13 +133,15 @@ this public repository; the owner has them. Review them before any real data is 
 | Teams are shared by hand | No machine route for permissions; the converter prints the steps |
 | The stack has no admin panel | Local groups are made through the server's administrator routes; sharing with such a group is checked |
 | No `User-Agent` is set for the model provider | v0.8.9 replaces a configured one |
+| The contract runner has no `--data <backup>` option (plan Task 14) | A start from a restored copy is not automated. The restore-copy test of design section 10 step 4 is done by hand (runbook section 11) |
+| The contract runner reads LibreChat's MongoDB, which design section 4 forbids | It checks role and account state on its own throwaway stack, and writes nothing. Recorded in ADR-0118 addendum 1 |
 | Valkey instead of Redis | Both passed the restart spike; Valkey has a BSD license |
 
 ## Repository checks
 
 | Check | Result |
 |---|---|
-| `bun run test:unit` | 569 files, 8262 tests, none failed (macOS, the change on top of `75f4e95ec`) |
+| `bun run test:unit` | 570 files, 8267 tests, none failed (macOS, the change on top of `4e7859b3e`) |
 | Service type check (`tsc --noEmit`) | Pass |
 | Windows | The workspace server tests are skipped there: they use a POSIX shell shim for Docker, and the server refuses data paths with `:`, which every Windows path has. Lifting it would mean changing the mount validation, so it was left. The server itself runs in a Linux container |
 

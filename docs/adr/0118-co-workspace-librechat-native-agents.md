@@ -109,4 +109,6 @@ Decision 1 says that we do not write to LibreChat's database. Stage 1 has one ex
   account without a tenant, so it cannot move or promote a placed one.
 - **Limits**: it signs in as the application database user. No other file writes to the database. An upgrade
   must pass the contract check `vendor`.
+- **Reads in tests**: `scripts/contract-librechat.ts` reads role and account records of its own throwaway
+  stack to check results. It writes nothing.
 - **End**: stage 2 re-examines it, with an identity provider or a registration path that sets the tenant.

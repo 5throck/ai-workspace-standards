@@ -198,7 +198,11 @@ export function createLinkHandler(
     transferring = true;
     // The buffers of the last transfer are freed before new ones are made.
     Bun.gc(true);
-    return () => void (transferring = false);
+    let held = true;
+    // A second call must not free a slot that another transfer has taken since.
+    return () => {
+      if (held) transferring = held = false;
+    };
   }
   const retryLater = (r: Response) => (r.headers.set("retry-after", "10"), r);
 
@@ -211,9 +215,9 @@ export function createLinkHandler(
     try {
       const bytes = await backend.download(dirs, c.path, req.signal);
       record("link_download", c, started, bytes.length);
-      return new Response(inTransit(bytes, req.signal, transferMs, release), {
-        headers: { ...COMMON_HEADERS, "content-type": "application/octet-stream", "content-disposition": disposition(c.path.split("/").pop()!) },
-      });
+      // Built before the body takes over the slot, so that a failure here releases it only here.
+      const headers = { ...COMMON_HEADERS, "content-type": "application/octet-stream", "content-disposition": disposition(c.path.split("/").pop()!) };
+      return new Response(inTransit(bytes, req.signal, transferMs, release), { headers });
     } catch (e) {
       release();
       throw e;

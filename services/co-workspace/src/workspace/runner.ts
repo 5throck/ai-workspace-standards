@@ -91,8 +91,8 @@ async function acquireSlot(cfg: WorkspaceConfig, owner: string, signal: AbortSig
 export const MAX_OUTPUT_BYTES = 64 * 1024;
 const KILL_RETRY_MS = 250;
 const KILL_ATTEMPTS = 40;
-/** Pause between two measurements of the workspace while a script or code runs. A run can
- * overshoot the quota by what it writes within one pause. */
+/** Pause between two measurements of the workspace while a script or code runs. The quota is
+ * soft; the hard limit belongs to the filesystem. */
 const QUOTA_CHECK_MS = 500;
 /** A workspace that cannot be measured when a run starts gets this long before the first check,
  * so that the run can restore the folder that is not readable. */
@@ -235,8 +235,9 @@ async function runContainer(cfg: WorkspaceConfig, r: RunRequest): Promise<RunRes
       truncated: out.truncated || err.truncated,
       timedOut: stopped === "timeout",
       cancelled: stopped === "cancel",
-      // A clean-up run that brought the size down is not a failure.
-      ...(over && !(Number.isFinite(after) && after < before) ? { quota: quotaMessage(cfg.quotaBytes, after) } : {}),
+      // A clean-up run that brought the size down is not a failure. That takes a size that could
+      // be measured before and after.
+      ...(over && !(Number.isFinite(before) && after < before) ? { quota: quotaMessage(cfg.quotaBytes, after) } : {}),
     };
   } finally {
     clearTimeout(timer);

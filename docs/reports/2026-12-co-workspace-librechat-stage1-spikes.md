@@ -14,7 +14,7 @@
 | S2 | Can a tool read a chat upload with the user's authority? | No. It gets no file reference and no credential | `import_upload` returns a signed upload page |
 | S3 | What does one container per call cost? | Direct Docker: p95 172 to 529 ms for no-ops; through the broker 258 to 1178 ms in undisturbed runs; see the last section | Every tool uses a container |
 | S4 | Does a fork get a new conversation id? | Yes. A branch keeps the id | A fork starts with an empty folder |
-| Extra | Can Valkey replace Redis for restart-resume? | Yes, 4 of 4 runs | Owner decides on the license |
+| Extra | Can Valkey replace Redis for restart-resume? | Yes, 4 of 4 runs | The PM chose Valkey; the owner may reverse it ([DEC-20261225-01](../decisions/DEC-20261225-01.md)) |
 
 ## Setup
 
@@ -28,6 +28,9 @@
 | Bun (mock, probe, drivers) | 1.5.0 |
 | Model | Scripted mock on loopback. No provider call was made |
 | Tool server | Throwaway probe MCP server, JSON responses, logging each request, header and socket abort |
+
+The spike tested the `-alpine` Valkey image. `external-deps.json` pins the non-alpine `8.1.13` image;
+the restart check of the contract run passed on that one.
 
 The stack ran as its own compose project on loopback, with `USE_REDIS=true` and `USE_REDIS_STREAMS=true`. Spike code stayed in the session scratch folder. The LibreChat source clone used for reading is at `main`, not at v0.8.9, so every finding below rests on the behavior of the pinned image.
 
@@ -261,3 +264,5 @@ Date: 2026-12-25. Signed: architect (agent role), on the table above, the plan a
 6. If a row fails under term 2 or 5, S3 returns to the architect with the time split by step. Reusing containers between calls changes the isolation design and needs a new ruling and a security review.
 
 **Exit criteria:** no stage 1 exit criterion names the start time, so none changes. Stage 1 stays incomplete because criterion 10 is with the owner. The start time is a proposed gate in design section 12 and is not yet shown to pass.
+
+*Note added 2026-12-25, not part of the ruling:* criterion 10 was since confirmed ([DEC-20261225-02](../decisions/DEC-20261225-02.md)).

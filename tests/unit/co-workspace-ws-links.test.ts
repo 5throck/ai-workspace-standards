@@ -176,6 +176,20 @@ describe.skipIf(!posix)("links: one transfer at a time", () => {
     expect(await probe(h)).toBe(200);
   });
 
+  test("a download whose answer cannot be built gives the slot back once only", async () => {
+    let hold = false;
+    let finish!: (b: Uint8Array) => void;
+    const h = createLinkHandler(cfg, backend(() => (hold ? new Promise((resolve) => (finish = resolve)) : Promise.resolve(content))), undefined, 50);
+    // A lone surrogate cannot be encoded into the file name header.
+    expect((await h(new Request(`http://127.0.0.1/files/${sign({ path: "output/\ud800" })}`))).status).toBe(500);
+    hold = true;
+    const second = h(request());
+    await Bun.sleep(120); // past the time limit of the failed download
+    expect((await h(upload())).status).toBe(503);
+    finish(content);
+    await (await second).arrayBuffer();
+  });
+
   test("a body that is not fetched in time is dropped and the slot is given back", async () => {
     const h = createLinkHandler(cfg, backend(), undefined, 50);
     const stalled = await h(request());

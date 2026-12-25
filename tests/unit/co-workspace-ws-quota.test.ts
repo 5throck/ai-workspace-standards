@@ -108,6 +108,15 @@ describe.skipIf(!posix)("workspace quota for scripts and code", () => {
     expect(r.text).toContain("repaired");
   }, 30_000);
 
+  test.skipIf(root)("a run that makes the folder readable and leaves it over the quota is reported", async () => {
+    const caller = user();
+    const conversation = await workspace(caller);
+    mkdirSync(join(conversation, "output/locked"), { mode: 0o000 });
+    fake.behave({ stdout: "ran", writeBytes: QUOTA + 1, unlockDir: "locked" });
+    const r = await run(caller);
+    expect(r.text).toContain(`quota of ${QUOTA} bytes`);
+  }, 30_000);
+
   test("a file that disappears while it is measured does not hide the others", async () => {
     const folder = mkdtempSync(join(dir, "churn-"));
     const stable = 200;

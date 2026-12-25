@@ -343,6 +343,10 @@ bundles, audit and job database) and `stack.env`. Sections 1 to 7 do not apply t
 A backup holds every secret of the stack. Without `CREDS_KEY` and `CREDS_IV` of `stack.env`, stored
 credentials cannot be read. Keep the backup directory private (mode `0700`).
 
+Last tested on 2026-12-25 on an isolated test stack: a backup restored into a second project kept
+accounts, agents, skills, conversations and workspace files, the converter reported no change and a
+new chat answered.
+
 The blocks below run from `services/co-workspace/docker/librechat` in one shell. They use these
 variables:
 

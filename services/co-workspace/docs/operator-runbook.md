@@ -1024,10 +1024,7 @@ the owner creates, and new accounts must receive the tenant id.
   Reloading the page ends it. The contract run reports each time it had to do so.
 - The people picker of the share dialog can show "No results found" without having searched. Typing
   one more character, or deleting and retyping the last one, starts the search.
-- The workspace quota is a soft limit. A script or code run is checked every 500 ms while it runs and
-  once when it ends, so it can overshoot by what it writes within one pause; a workspace that is over
-  it can still run code that does not make it larger; a run that starts with an unreadable folder is
-  first checked after 10 seconds. A hard bound must come from the filesystem that holds
+- The workspace quota is a soft limit. Enforce the hard limit at the filesystem that holds
   `CO_WORKSPACE_NEXT_DATA` (a volume of its own, or a filesystem quota).
 - The workspace server holds a file in memory while it is transferred, so it takes one transfer at a
   time, upload or download, and answers 503 to a second one; the user tries the link again. A transfer
@@ -1083,44 +1080,5 @@ the wait. Stable tags only, one LibreChat version per change.
    `migrate:search-tokens`; people search works without it (it scans the accounts, tested
    2026-12-25), so it is only worth running when there are many accounts.
 9. To go back, follow section 8.3 of `backup-restore.md`: restore the backup. Do not rely on starting
-   the old release on upgraded data. From v0.8.9 back to v0.8.8 it starts and shows old
-   conversations, but a new team chat got no answer (tested 2026-12-25).
-
-### Free the space of deleted conversations
-
-Deleting a conversation in LibreChat does not remove its workspace folder, and the folder still counts
-towards the quota. The stack does not read LibreChat's database to find such folders, so the person
-who owns the conversation says which ones are gone.
-
-1. Take a backup ([`backup-restore.md`](backup-restore.md) section 8.1) and start the stack again.
-2. List the conversation folders with their size:
-
-   ```sh
-   DATA=$(sed -n 's/^CO_WORKSPACE_NEXT_DATA=//p' "${CO_WORKSPACE_NEXT_STATE:-$HOME/.co-workspace-next}/stack.env" | tail -n 1)
-   du -sh "$DATA"/workspaces/*/conversations/*
-   ```
-
-3. Find whose each folder is (the folder name is the conversation id):
-
-   ```sh
-   docker exec co-workspace-next-workspace-1 bun -e 'const {Database}=require("bun:sqlite");const db=new Database(process.env.WORKSPACE_DATA_DIR+"/workspace-server.db",{readonly:true});console.table(db.query("SELECT DISTINCT user, team, conversation FROM audit WHERE user != \"\"").all())'
-   ```
-
-4. Ask that person which conversations they deleted. The id of a conversation they still have is the
-   end of its address, `/c/<id>`.
-5. Remove each confirmed folder by its full path, when nothing runs in that conversation:
-   `rm -r "$DATA/workspaces/<key>/conversations/<id>"` (on Linux with `sudo`). Leave `shared/`.
-
-### Upgrade and rollback
-
-1. Take a backup ([`backup-restore.md`](backup-restore.md) section 8.1).
-2. Change the `pin` and `digest` in `external-deps.json`, then run
-   `bun scripts/contract-librechat.ts --upgrade-from <image of the old pin>`. It creates accounts and
-   a conversation on the old release and runs the whole list on that data.
-3. `docker/librechat/up.sh`.
-4. The server log may suggest a data migration (`npm run migrate:...`). From v0.8.8 it suggests
-   `migrate:search-tokens`; people search works without it (it scans the accounts, tested
-   2026-12-25), so it is only worth running when there are many accounts.
-5. To go back, follow section 8.3 of `backup-restore.md`: restore the backup. Do not rely on starting
    the old release on upgraded data. From v0.8.9 back to v0.8.8 it starts and shows old
    conversations, but a new team chat got no answer (tested 2026-12-25).
