@@ -6,6 +6,7 @@
 
 | Date | Summary |
 |------|---------|
+| [2026-12-26](2026-12-26.md) | fix(templates): keep variant HERMES.md only for variant content |
 | [2026-12-25](2026-12-25.md) | feat(co-workspace): add the LibreChat stage 1 base and replay the newest turns |
 | [2026-12-24](2026-12-24.md) | fix(templates): enforce the protections the templates declare |
 | [2026-12-24](2026-12-24.md) | feat(tooling): pinned secret-scan exceptions for the variant export |

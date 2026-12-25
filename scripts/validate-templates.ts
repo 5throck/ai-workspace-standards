@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.100.0
+ * @version 1.101.0
+ * v1.101.0 (2026-12-25, design docs/designs/2026-12-25-variant-hermes-single-source-design.md): instruction-file-parity fails a variant CLAUDE.md, GEMINI.md or HERMES.md that differs from common outside its VARIANT-INJECT blocks, or that has no block and is a redundant copy.
  * v1.100.0 (2026-12-24, co-newbiz template): WS-04 matches a script in a subfolder by registry path, not by bare file name (eval/types.ts is not validators/types.ts).
  * v1.99.0 (2026-12-23, design docs/designs/2026-12-23-co-newbiz-variant-template-design.md §9.2): a template variant.json carrying template_role fails.
  * v1.98.0 (2026-12-23, design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md):
@@ -903,6 +904,7 @@ import {
   compareCommonAgentsBlock,
 } from "./lib/managed-block-parity.ts";
 import { extractTrailBlock, compareTrailBlock, countGraftBlocks } from "./lib/trail-block-parity.ts";
+import { MANAGED_PATTERNS } from "./lib/managed-block-merge.ts";
 import { MANAGED_SKELETON_SECTIONS, validateSkeletonRegistry } from "./lib/platform-skeleton-merge.ts";
 import { MERGE_MANAGED_FILES, SCAFFOLD_COMMON_OWNED_FILES, TRAIL_RETIRED_SEEDS } from "./lib/upgrade-policy.ts";
 import {
@@ -9872,6 +9874,75 @@ function checkQaIterationConsistency(): void {
   }
 }
 
+// Check instruction-file-parity: a variant CLAUDE.md / GEMINI.md / HERMES.md
+// exists only for variant content, held in VARIANT-INJECT blocks. Everything
+// else must equal templates/common — text outside the COMMON-* zones included,
+// which no propagation domain carries. CODEX.md is not included yet (design
+// 2026-12-25-variant-hermes-single-source "Related gaps").
+const PARITY_INSTRUCTION_FILES = ["CLAUDE.md", "GEMINI.md", "HERMES.md"];
+
+export type InstructionFileParityVerdict = "ok" | "drift" | "redundant";
+
+export function instructionFileParityVerdict(variantText: string, commonText: string): InstructionFileParityVerdict {
+  // The upgrade engine's own pattern, so "block" means what an upgrade merges.
+  const inject = MANAGED_PATTERNS.find((p) => p.label === "VARIANT-INJECT")!;
+  const blocks = new RegExp(`${inject.open.source}[\\s\\S]*?${inject.close}`, "g");
+  const normalize = (s: string) =>
+    s
+      .replace(/\r\n?/g, "\n")
+      .replace(/\n(?:[ \t]*\n)+/g, "\n\n")
+      .trimEnd();
+  const variant = variantText.replace(/\r\n?/g, "\n");
+  if (normalize(variant.replace(blocks, "")) !== normalize(commonText)) return "drift";
+  return variant.search(blocks) === -1 ? "redundant" : "ok";
+}
+
+export function collectInstructionFileParityIssues(
+  templatesDir: string,
+): Array<{ variant: string; file: string; verdict: "drift" | "redundant" }> {
+  const found: Array<{ variant: string; file: string; verdict: "drift" | "redundant" }> = [];
+  const variants = readdirSync(templatesDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && e.name.startsWith("co-") && !isTransientTestFixture(e.name))
+    .map((e) => e.name)
+    .sort();
+  for (const variant of variants) {
+    for (const file of PARITY_INSTRUCTION_FILES) {
+      const variantPath = join(templatesDir, variant, file);
+      const commonPath = join(templatesDir, "common", file);
+      if (!existsSync(variantPath) || !existsSync(commonPath)) continue;
+      const verdict = instructionFileParityVerdict(
+        readFileSync(variantPath, "utf-8"),
+        readFileSync(commonPath, "utf-8"),
+      );
+      if (verdict !== "ok") found.push({ variant, file, verdict });
+    }
+  }
+  return found;
+}
+
+function checkInstructionFileParity(): void {
+  if (!JSON_MODE) console.log("\n=== Check instruction-file-parity: variant instruction files vs common ===");
+  const found = collectInstructionFileParityIssues(TEMPLATES_DIR);
+  for (const { variant, file, verdict } of found) {
+    if (verdict === "drift") {
+      fail(
+        variant,
+        "instruction-file-parity",
+        `templates/${variant}/${file}: drift — differs from templates/common/${file} outside its VARIANT-INJECT blocks`,
+        `Run 'bun run propagate:docs'; for text outside a COMMON-* zone, copy the common text`,
+      );
+    } else {
+      fail(
+        variant,
+        "instruction-file-parity",
+        `templates/${variant}/${file}: redundant copy, delete it — it adds no VARIANT-INJECT block to templates/common/${file}`,
+        `Delete templates/${variant}/${file}; scaffold and upgrade deliver the common file`,
+      );
+    }
+  }
+  if (found.length === 0) pass("instruction-file-parity: every variant instruction file carries variant content only");
+}
+
 function main(): number {
   if (!JSON_MODE) {
     console.log(`${colors.cyan}Template Lifecycle Validator${colors.reset}`);
@@ -10185,6 +10256,7 @@ function main(): number {
   checkPropagationMapSchema();
   checkMarkerZoneParity(); // PM-02: marker-inject zones vs target_variants
   checkManagedBlockParity(); // PM-04: WORKSPACE-MANAGED blocks, common → every variant MERGE_MANAGED copy (T-20260916-009, T-20260917-001)
+  checkInstructionFileParity(); // variant CLAUDE/GEMINI/HERMES copies: variant content only, else equal to common
   checkSkeletonRegistry(); // SK-01: platform skeleton section registry vs templates/common CLAUDE/GEMINI (spec 2026-10-25-managed-platform-skeleton-design, ADR-0101)
   checkL1ImportClosure(); // IC-01: delivered-tree static import closure (T-20261026-011, spec 2026-10-26-project-review-remediation-design D4, ADR-0073 Amd. 4)
   checkCommonAgentsBlockParity(); // PM-04b: COMMON-AGENTS marker-inject zone, common → every variant AGENTS.md (ADR-0081, T-20260919-001)

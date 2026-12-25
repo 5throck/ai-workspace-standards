@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.1.2
+// @version 1.1.3
+// v1.1.3 (2026-12-25, design docs/designs/2026-12-25-variant-hermes-single-source-design.md):
+//          HERMES.md joins SCAFFOLD_COMPOSED — a variant carries it only for variant content.
 // v1.1.2 (2026-11-10, design docs/designs/2026-11-09-delivered-scripts-strict-profile-design.md
 //          sweep fallout, U-20261108-001 / DEC-20261109-01): loadInstallerConfigFiles'
 //          entry parser is quote-agnostic (["']). The strict-profile format sweep
@@ -109,14 +111,15 @@ export function parseConstitutionRows(constitutionMd: string): string[] {
 }
 
 /**
- * Instruction files COMPOSED at scaffold time rather than shipped statically in
- * the variant template: new-project.ts copies templates/common/<file> into the
- * project and merges the variant context (AGENTS.md and HERMES.md, by contrast,
- * ship as real files in every templates/co-*). "Exists at L1" is therefore the
- * scaffold-delivery guarantee for these three — an L2 static-existence check would
- * false-FAIL every variant (T-20261001-018 design, "delivered at scaffold").
+ * Instruction files a variant template need not ship statically: new-project.ts
+ * copies templates/common/<file> into the project, then overlays the variant
+ * file when one exists. CLAUDE.md, GEMINI.md and CODEX.md are merged with the
+ * variant context; HERMES.md has a variant copy only where the variant adds
+ * content (design 2026-12-25-variant-hermes-single-source). "Exists at L1" is
+ * therefore the delivery guarantee for these four — an L2 static-existence check
+ * would false-FAIL (T-20261001-018 design, "delivered at scaffold").
  */
-export const SCAFFOLD_COMPOSED = new Set(["CLAUDE.md", "GEMINI.md", "CODEX.md"]);
+export const SCAFFOLD_COMPOSED = new Set(["CLAUDE.md", "GEMINI.md", "CODEX.md", "HERMES.md"]);
 
 /** Extract the "Supported Surfaces" table rows from a context.md copy. */
 export function parseContextTable(contextMd: string): string[] {

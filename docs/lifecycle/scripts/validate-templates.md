@@ -4,9 +4,9 @@
 
 - **Script**: validate-templates
 - **Status**: active
-- **Version**: 1.100.0
+- **Version**: 1.101.0
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-23 (v1.99.0)
+- **Last Updated**: 2026-12-25 (v1.101.0)
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort — created 2026-10-26 with the current entry; full version detail lives in the SCRIPTS.md registry row.
 
 ## Created
@@ -19,6 +19,7 @@ Template lifecycle validation gate: scaffold-identity, package contract, command
 
 ## Phase History
 
+- **2026-12-25**: v1.101.0 — instruction-file-parity (ERROR) on variant CLAUDE.md, GEMINI.md and HERMES.md (design 2026-12-25-variant-hermes-single-source).
 - **2026-12-23**: v1.99.0 — a template variant.json carrying template_role fails (design 2026-12-23-co-newbiz-variant-template-design §9.2).
 - **1.96.0** (2026-12-14, design docs/designs/2026-12-14-context-current-state-rule-design.md): new WARN-only check **CN-01** `context-current-state` — `templates/common/docs/context.md` and every `templates/co-*/docs/*.context.md` are scanned with `helpers/context-current-state.ts` v1.0.0 for dated history masquerading as current-state prose (dated implementation logs, `Wave N`/`post-Wave`/dated-wave markers) and for multi-line version footers; the arm can never FAIL. Current clean tree: 17 context files, 0 findings. L1 mirror in lockstep.
 - **1.95.0** (2026-12-09, landing merge — PR #2515 ADR-0116 + PR #2516 ADR-0117): both arms land in one validator — VA-11 `gemini-denylist-baseline` (ADR-0116) and RDG-01's criterion pass-through into evaluateReadinessGate (ADR-0117). No semantics changed in either arm; both unit pins (tests/unit/gemini-denylist-baseline.test.ts, tests/unit/validate-variant-readiness.test.ts) run together. L1 mirror in lockstep.
@@ -30,6 +31,7 @@ Template lifecycle validation gate: scaffold-identity, package contract, command
 - **1.88.0** (2026-11-28, T-20261127-009): variant command allowlist + security-check.toml (rendered Gemini counterpart).
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-25 | production | production | v1.100.0 → v1.101.0 (design docs/designs/2026-12-25-variant-hermes-single-source-design.md): instruction-file-parity fails a drifted or redundant variant instruction file. L1 mirror in lockstep. | automation-engineer |
 | 2026-12-24 | production | production | v1.99.0 → v1.100.0 (co-newbiz template): WS-04 matches a script in a subfolder by registry path, not by bare file name. L1 mirror in lockstep. | automation-engineer |
 | 2026-12-23 | production | production | v1.97.0 → v1.98.0 (design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): RDG-01 warns on a stale readiness report (templateHash) | automation-engineer |
 | 2026-12-22 | production | production | v1.97.0: scaffold/context invariants — scaffold-variant-json-retention, context-common-agents, qa-iteration-consistency; design `docs/designs/2026-12-22-scaffold-variant-context-invariants-design.md` | automation-engineer |

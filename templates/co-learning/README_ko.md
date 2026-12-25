@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: 87c2a0648df261a8046300c12b4d3dbe70ebe8890b13568c99ae9aba42010b70
+translated_from_hash: 2aa5e565cf72f0f2cde056b45ab003e273a855c617af9b7f46d4c611270d6651
 lang: ko
 lang_reason: source-material
 ---
@@ -22,9 +22,8 @@ lang_reason: source-material
 ### 제공되는 지침 파일:
 
 - `AGENTS.md` — 에이전트 생태계, PM 게이트웨이 워크플로, 디스패치 규칙 (모든 플랫폼).
-- `HERMES.md` — Hermes Agents 지침 맵.
 
-(`CLAUDE.md` / `GEMINI.md`는 프로젝트 생성 시 `templates/common`에서 전달됩니다.)
+(`CLAUDE.md` / `GEMINI.md` / `HERMES.md`는 프로젝트 생성 시 `templates/common`에서 전달됩니다.)
 
 **지원 플랫폼**(지침 표면, `platform_surfaces` 레지스트리 기준): Claude Code(`CLAUDE.md`), Gemini와 Gemini CLI(레거시 Google 경로), Antigravity(`GEMINI.md`), Codex(`CODEX.md`, `.codex/`), Hermes(`HERMES.md`, `.hermes/`)입니다.
 

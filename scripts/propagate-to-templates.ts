@@ -5,8 +5,13 @@
  * Replaces publish-to-template.ts (deprecated v1.8.0). Single authoritative script
  * for all L0→L1 propagation. Config-driven via propagation-map.json (SSOT for exclusions).
  *
- * @version 2.24.0
+ * @version 2.24.1
  *
+ * v2.24.1 (2026-12-25, spec
+ *          docs/designs/2026-12-25-variant-hermes-single-source-design.md):
+ *          replaceCommonSection() passes the zone text to String.replace through
+ *          a replacer function, so a `$&` in common text is written literally
+ *          instead of inserting the old zone.
  * v2.24.0 (2026-12-07, T-20261206-006 — spec
  *          docs/designs/2026-12-07-propagate-encoding-fence-aware-design.md):
  *          the doc-only `??` CP949 heuristic is now FENCE-aware. v2.22.0
@@ -1149,7 +1154,7 @@ function extractCommonSections(content: string, marker: string): Array<{ heading
   return sections;
 }
 
-function replaceCommonSection(
+export function replaceCommonSection(
   variantContent: string,
   marker: string,
   section: { heading: string; fullBlock: string },
@@ -1160,7 +1165,7 @@ function replaceCommonSection(
   const pattern = new RegExp(`<!-- ${marker}:START -->\\s*${headingEscaped}[\\s\\S]*?<!-- ${marker}:END -->`, "m");
 
   if (pattern.test(variantContent)) {
-    const newContent = variantContent.replace(pattern, section.fullBlock);
+    const newContent = variantContent.replace(pattern, () => section.fullBlock);
     return { content: newContent, changed: newContent !== variantContent, handled: true };
   }
 
@@ -1179,7 +1184,7 @@ function replaceCommonSection(
   if (allowBareFallback) {
     const barePattern = new RegExp(`<!--\\s*${marker}:START\\s*-->[\\s\\S]*?<!--\\s*${marker}:END\\s*-->`);
     if (barePattern.test(variantContent)) {
-      const newContent = variantContent.replace(barePattern, section.fullBlock);
+      const newContent = variantContent.replace(barePattern, () => section.fullBlock);
       return { content: newContent, changed: newContent !== variantContent, handled: true };
     }
   }

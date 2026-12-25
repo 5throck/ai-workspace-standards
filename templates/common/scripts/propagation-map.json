@@ -1,6 +1,6 @@
 {
   "_comment": "Propagation map: L0 (workspace root) → L1 (templates/common/) for scripts/skills/commands; L1 (templates/common/) → L2 (templates/co-*/) for governance docs via marker-inject mode. Agents are intentionally excluded from L0→L1 propagation — only pm.md uses an explicit extends chain (ADR-0039, ADR-0040). Specialist agents are variant-defined (ADR-0043). l2_drift_eligible (default true): controls whether this domain participates in L1→L2 drift detection via --check-drift. Set false for domains whose L2 content is managed through the Fork Model scaffolding pipeline (create-variant / promote-variant per ADR-0031) — L2 variants receive this content during scaffolding/promotion, not through ongoing L1→L2 sync.",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "domains": {
     "scripts": {
       "description": "TypeScript automation scripts",
@@ -312,32 +312,26 @@
       "note": "Narrow, explicitly-enumerated exception to ADR-0069 (docs domain disabled 2026-07-08): the AGENTS.md pointer-table targets. Added by ADR-0090 W2. T-20261027-016 (design 2026-10-28-governance-workflows-variant-delivery, DEC-20261028-01): workflows.md excluded — the L1 copy is rewritten as roster-agnostic variant lifecycle guidance and hand-maintained at L1 (the verbatim L0 mirror described the nine-agent root roster, contradicting variant phase rules; the exclude entry is the sync-overwrite-policy D4-sanctioned template-side classification change). 2026-10-28-l0-only-governance-doc-cleanup (DEC-20261028-05): pm-gateway-workflow.md and execution-plan-templates.md are also excluded — pm-gateway-workflow.md is workspace-root operational procedure (ticket.ts, L0-only ADRs, L0-only roster rows), its L1 delivery is retired and the file is deleted from templates/common in the same root PR (per-project copies were removed in the phase-2 pass, root-PR-first ordering — completed manually via per-project dev-sync PRs; the one-shot scripts/remove-retired-governance-docs.ts was deleted 2026-10-29 per DEC-20261029-01 because its raw git commit cannot pass the delivered pre-commit hooks by construction; history in T-20261028-016 + memory/2026-10-28.md; operator lesson: any future mass-retirement routes per-repo commits through each project's dev-sync PR pathway from day one); execution-plan-templates.md is project-applicable and load-bearing, forked as an L1-authored hand-maintained doc at the same path with the same anchors. The domain is now FULLY excluded — its source dir holds exactly these three files — and is deliberately NOT deleted: it stays as the documented home for any future verbatim-mirrored governance doc, and removal would touch propagation-map schema validation while discarding the governance history recorded in this note."
     },
     "hermes-bootstrap": {
-      "description": "templates/common/HERMES.md Session-bootstrap head block -> variant HERMES.md marker zones (T-20261002-011). The bootstrap block is the ONLY managed zone; variant-authored body content below the markers is never touched.",
+      "description": "templates/common/HERMES.md Session-bootstrap head block -> variant HERMES.md marker zones (T-20261002-011). Variant-authored content outside the managed zones is never touched.",
       "mode": "marker-inject",
       "source_file": "templates/common/HERMES.md",
       "target_file": "HERMES.md",
       "marker": "COMMON-HERMES-BOOTSTRAP",
       "target_variants": [
-        "co-abap",
-        "co-architect",
-        "co-consult",
-        "co-deck",
-        "co-design",
-        "co-develop",
-        "co-export",
-        "co-game",
-        "co-hr",
-        "co-learning",
-        "co-newbiz",
-        "co-news",
-        "co-price",
-        "co-safety",
-        "co-security",
-        "co-work",
-        "co-utility"
+        "co-abap"
       ],
-      "exclude_variants": [],
-      "note": "Added 2026-10-02 (T-20261002-011): the PM-role-bootstrap head block was hand-delivered to all 13 variants in one combined PR; this domain makes future edits propagate. Markers added to all 14 files in the same change. co-architect added 2026-11-01 (hub-spoke Phase 1 Batch E5 promotion) with its bootstrap zone."
+      "note": "Added 2026-10-02 (T-20261002-011). Since 2026-12-25 (design 2026-12-25-variant-hermes-single-source) a variant carries HERMES.md only when it adds content in a VARIANT-INJECT block; co-abap is the only one. A new variant copy must be listed here and in hermes-common."
+    },
+    "hermes-common": {
+      "description": "templates/common/HERMES.md policy sections -> variant HERMES.md COMMON-HERMES marker zones (design 2026-12-25-variant-hermes-single-source).",
+      "mode": "marker-inject",
+      "source_file": "templates/common/HERMES.md",
+      "target_file": "HERMES.md",
+      "marker": "COMMON-HERMES",
+      "target_variants": [
+        "co-abap"
+      ],
+      "note": "Text outside the two HERMES zones is not propagated; the instruction-file-parity check in validate-templates.ts fails until the variant copy is edited by hand."
     }
   }
 }

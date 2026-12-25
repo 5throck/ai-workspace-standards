@@ -3,7 +3,7 @@
   "entries": [
     { "path": "README.md", "variants": "*", "class": "variant-owned", "reason": "per-variant identity" },
     { "path": "README_ko.md", "variants": "*", "class": "variant-owned", "reason": "per-variant identity" },
-    { "path": "HERMES.md", "variants": "*", "class": "variant-owned", "reason": "per-variant platform instruction file" },
+    { "path": "HERMES.md", "variants": ["co-abap"], "class": "variant-owned", "reason": "co-abap SAP safety and dispatch sections in a VARIANT-INJECT block (instruction-file-parity guards the rest)" },
     { "path": "AGENTS.md", "variants": "*", "class": "variant-owned", "reason": "per-variant roster and boilerplate (validate-variant-claims check j covers boilerplate drift)" },
     { "path": "agents/pm.md", "variants": "*", "class": "variant-owned", "reason": "per-variant PM definition" },
     { "path": "agents/i18n-specialist.md", "variants": "*", "class": "variant-owned", "reason": "per-variant localization scope" },
