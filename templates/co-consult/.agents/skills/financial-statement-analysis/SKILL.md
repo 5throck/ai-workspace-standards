@@ -14,7 +14,7 @@ description: >
   "financial metrics extraction", "corporate financial analysis".
 status: active
 owner: data-analyst
-version: 1.3.2
+version: 1.3.3
 last_reviewed: 2026-12-25
 prerequisites:
   - k-dart
@@ -24,6 +24,8 @@ relates_to:
   - skill: financial-modeling
     type: composes_with
   - skill: insight-synthesis
+    type: composes_with
+  - skill: research-analysis
     type: composes_with
 metadata:
   type: analysis
