@@ -1,11 +1,13 @@
 /** The workspace quota also covers what a script or code writes into the mounted folders. */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadWorkspaceConfig, type WorkspaceConfig } from "../../services/co-workspace/src/workspace/config";
 import { JobStore } from "../../services/co-workspace/src/workspace/jobs";
 import { ensureWorkspace } from "../../services/co-workspace/src/workspace/paths";
+import { usedBytes } from "../../services/co-workspace/src/workspace/quota";
 import { runTool } from "../../services/co-workspace/src/workspace/runner";
 import { createTools } from "../../services/co-workspace/src/workspace/tools";
 import { fakeDocker } from "./co-workspace-ws-fake-docker";
@@ -93,6 +95,43 @@ describe.skipIf(!posix)("workspace quota for scripts and code", () => {
     expect(next.isError).toBe(true);
     expect(next.text).toContain("cannot be measured");
     chmodSync(join(conversation, "output/locked"), 0o700);
+  });
+
+  test.skipIf(root)("a repair run is not ended before it can restore an unreadable folder", async () => {
+    const caller = user();
+    const conversation = await workspace(caller);
+    mkdirSync(join(conversation, "output/locked"), { mode: 0o000 });
+    // Longer than a few measurements, so a run that is ended at the first one never repairs.
+    fake.behave({ stdout: "repaired", unlockDir: "locked", sleepMs: 2000 });
+    const r = await run(caller);
+    expect(r.isError).toBeFalsy();
+    expect(r.text).toContain("repaired");
+  }, 30_000);
+
+  test("a file that disappears while it is measured does not hide the others", async () => {
+    const folder = mkdtempSync(join(dir, "churn-"));
+    const stable = 200;
+    for (let i = 0; i < stable; i++) writeFileSync(join(folder, `keep-${i}`), "x".repeat(100));
+    let running = true;
+    // Short-lived files all over the listing, while it is measured.
+    const churn = Array.from({ length: 8 }, async (_, n) => {
+      for (let i = 0; running; i++) {
+        const path = join(folder, `${i % 10}-churn-${n}-${i % 50}`);
+        await writeFile(path, "y");
+        await unlink(path);
+      }
+    });
+    const seen: number[] = [];
+    for (let i = 0; i < 100; i++) seen.push(await usedBytes(folder));
+    running = false;
+    await Promise.all(churn);
+    expect(Math.min(...seen)).toBeGreaterThanOrEqual(stable * 100);
+  }, 60_000);
+
+  test("small files count with the space they take", async () => {
+    const folder = mkdtempSync(join(dir, "blocks-"));
+    for (let i = 0; i < 10; i++) writeFileSync(join(folder, `f${i}`), "x");
+    expect(await usedBytes(folder)).toBeGreaterThanOrEqual(10 * 512);
   });
 
   test("a job that grows past the quota fails with that reason", async () => {

@@ -94,6 +94,9 @@ const KILL_ATTEMPTS = 40;
 /** Pause between two measurements of the workspace while a script or code runs. A run can
  * overshoot the quota by what it writes within one pause. */
 const QUOTA_CHECK_MS = 500;
+/** A workspace that cannot be measured when a run starts gets this long before the first check,
+ * so that the run can restore the folder that is not readable. */
+const QUOTA_REPAIR_MS = 10_000;
 
 /** Reads a stream to its end, holding at most `cap` bytes plus one chunk. */
 async function tail(stream: ReadableStream<Uint8Array>, cap: number): Promise<{ bytes: Buffer; truncated: boolean }> {
@@ -196,13 +199,13 @@ async function runContainer(cfg: WorkspaceConfig, r: RunRequest): Promise<RunRes
   const onAbort = () => stop("cancel");
   r.signal.addEventListener("abort", onAbort);
   let measure: ReturnType<typeof setTimeout> | undefined;
-  const watch = () => {
+  const watch = (pause: number) => {
     measure = setTimeout(async () => {
       if ((await usedBytes(workspace!)) > limit) stop("quota");
-      else if (!exited) watch();
-    }, QUOTA_CHECK_MS);
+      else if (!exited) watch(QUOTA_CHECK_MS);
+    }, pause);
   };
-  if (workspace) watch();
+  if (workspace) watch(Number.isFinite(before) ? QUOTA_CHECK_MS : QUOTA_REPAIR_MS);
   try {
     const cap = r.maxOutputBytes ?? MAX_OUTPUT_BYTES;
     const [out, err, exitCode] = await Promise.all([

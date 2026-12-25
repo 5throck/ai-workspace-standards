@@ -109,6 +109,24 @@ describe.skipIf(!posix)("uploads", () => {
     expect(inputs()).toEqual(["evil.txt"]);
   });
 
+  test("one upload body at a time: a second one is refused until the first has ended", async () => {
+    let finish!: () => void;
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(new TextEncoder().encode("--b\r\n"));
+        finish = () => c.close();
+      },
+    });
+    const first = handle(new Request(url, { method: "POST", body, headers: { "content-type": "multipart/form-data; boundary=b" } }));
+    await Bun.sleep(20);
+    const second = await send([["second.txt", "2"]]);
+    expect(second.status).toBe(503);
+    expect(await second.text()).toContain("Another upload is in progress");
+    finish();
+    await first;
+    expect((await send([["third.txt", "3"]])).status).toBe(200);
+  });
+
   test("the size limit counts while it streams, whatever length is declared", async () => {
     let sent = 0;
     const body = new ReadableStream<Uint8Array>({

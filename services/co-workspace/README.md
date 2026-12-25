@@ -795,7 +795,7 @@ model then sends code to `run_code`, which always asks the user.
 | `WORKSPACE_PORT`, `WORKSPACE_HOST` | `9040`, `127.0.0.1` | MCP listener. Never publish it |
 | `WORKSPACE_LINK_PORT`, `WORKSPACE_LINK_HOST` | `9041`, `127.0.0.1` | Link listener |
 | `WORKSPACE_PUBLIC_URL` | `http://127.0.0.1:<link port>` | Base of the links as the browser sees it |
-| `WORKSPACE_QUOTA_BYTES` | `1073741824` | Storage of one person for one team, over all conversations and `shared/`. Uploads, `write_file`, scripts and code count. A running script or code that passes it is ended; a workspace that is over it can only delete |
+| `WORKSPACE_QUOTA_BYTES` | `1073741824` | Soft storage limit of one person for one team, over all conversations and `shared/`. Above it, uploads and `write_file` are refused. A script or code that makes the workspace grow past it is ended, but the size is only checked every 500 ms, so a run can overshoot. A workspace that is already over it can still run scripts and code that do not make it larger. A hard bound must come from the filesystem: give the data directory a volume of its own or use the filesystem's quota |
 | `WORKSPACE_USER_CONTAINERS` | `4` | Tool containers that one user may run at once |
 | `WORKSPACE_JOB_TIMEOUT_MS` | `1800000` | Time limit of a background job |
 

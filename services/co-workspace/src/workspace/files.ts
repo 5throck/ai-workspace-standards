@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { isDeniedName } from "../tenant-files";
 import type { WorkspaceConfig } from "./config";
 import { parseToolPath, ToolError, type WorkspaceDirs } from "./paths";
-import { usedBytes } from "./quota";
+import { fileBytes, usedBytes } from "./quota";
 import { runTool, type RunRequest, type RunResult } from "./runner";
 
 export interface FileBackend {
@@ -29,7 +29,7 @@ function replacedBytes(base: string, rel: string): number {
       if (lstatSync(cur).isSymbolicLink()) return 0;
     }
     const st = lstatSync(cur);
-    return st.isFile() ? st.size : 0;
+    return st.isFile() ? fileBytes(st) : 0;
   } catch {
     return 0;
   }

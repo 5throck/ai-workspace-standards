@@ -1024,8 +1024,37 @@ the owner creates, and new accounts must receive the tenant id.
   Reloading the page ends it. The contract run reports each time it had to do so.
 - The people picker of the share dialog can show "No results found" without having searched. Typing
   one more character, or deleting and retyping the last one, starts the search.
-- A script or code run is checked against the workspace quota every 500 ms while it runs and once
-  when it ends, so a run can overshoot the quota by what it writes within one pause.
+- The workspace quota is a soft limit. A script or code run is checked every 500 ms while it runs and
+  once when it ends, so it can overshoot by what it writes within one pause; a workspace that is over
+  it can still run code that does not make it larger; a run that starts with an unreadable folder is
+  first checked after 10 seconds. A hard bound must come from the filesystem that holds
+  `CO_WORKSPACE_NEXT_DATA` (a volume of its own, or a filesystem quota).
+- The workspace server takes one upload at a time and answers 503 to a second one.
+
+### Free the space of deleted conversations
+
+Deleting a conversation in LibreChat does not remove its workspace folder, and the folder still counts
+towards the quota. The stack does not read LibreChat's database to find such folders, so the person
+who owns the conversation says which ones are gone.
+
+1. Take a backup ([`backup-restore.md`](backup-restore.md) section 8.1) and start the stack again.
+2. List the conversation folders with their size:
+
+   ```sh
+   DATA=$(sed -n 's/^CO_WORKSPACE_NEXT_DATA=//p' "${CO_WORKSPACE_NEXT_STATE:-$HOME/.co-workspace-next}/stack.env" | tail -n 1)
+   du -sh "$DATA"/workspaces/*/conversations/*
+   ```
+
+3. Find whose each folder is (the folder name is the conversation id):
+
+   ```sh
+   docker exec co-workspace-next-workspace-1 bun -e 'const {Database}=require("bun:sqlite");const db=new Database(process.env.WORKSPACE_DATA_DIR+"/workspace-server.db",{readonly:true});console.table(db.query("SELECT DISTINCT user, team, conversation FROM audit WHERE user != \"\"").all())'
+   ```
+
+4. Ask that person which conversations they deleted. The id of a conversation they still have is the
+   end of its address, `/c/<id>`.
+5. Remove each confirmed folder by its full path, when nothing runs in that conversation:
+   `rm -r "$DATA/workspaces/<key>/conversations/<id>"` (on Linux with `sudo`). Leave `shared/`.
 
 ### Upgrade and rollback
 

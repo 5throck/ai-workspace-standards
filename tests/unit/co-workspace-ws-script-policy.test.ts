@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, posix as posixPath, resolve } from "node:path";
 import { readTeam } from "../../services/co-workspace/src/converter/template";
 import { loadWorkspaceConfig, type WorkspaceConfig } from "../../services/co-workspace/src/workspace/config";
 import { buildManifest } from "../../services/co-workspace/src/workspace/manifest";
@@ -85,6 +85,72 @@ describe("run_script policy", () => {
 });
 
 const posix = process.platform !== "win32";
+/** The files a listed script is made of: itself, what it imports, and the scripts it starts.
+ * Imports are followed from the source; a Python file that a script starts is found by its name
+ * in the source. */
+function closure(files: Map<string, string>, entry: string): string[] {
+  const seen = new Set<string>();
+  const visit = (path: string) => {
+    if (seen.has(path)) return;
+    const text = files.get(path);
+    if (text === undefined) throw new Error(`not in the bundle: ${path}`);
+    seen.add(path);
+    const next: string[] = [];
+    if (path.endsWith(".py")) {
+      for (const m of text.matchAll(/^\s*(?:from|import)\s+([A-Za-z_]\w*)/gm)) next.push(posixPath.join(posixPath.dirname(path), `${m[1]}.py`));
+    } else {
+      for (const m of text.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*|^\s*import\s+)["'](\.{1,2}\/[^"']+)["']/gm)) next.push(posixPath.join(posixPath.dirname(path), m[1]));
+      for (const m of text.matchAll(/["'`](?:python\/)?([a-z0-9_]+\.py)\b/g)) next.push(`python/${m[1]}`);
+    }
+    for (const n of next) if (files.has(n)) visit(n);
+  };
+  visit(entry);
+  return [...seen];
+}
+
+/** sha256 of every file that run_script can execute without a further question. A difference
+ * means the template changed: read the file and what it starts again, against the rules in
+ * script-policy.ts, and only then update the value here. */
+const REVIEWED: Record<string, Record<string, string>> = {
+  "co-consult": {
+    "python/driver_tree.py": "62de0032168b6ec3045ccfd08d1de307120b12ca2edd54e7d4d23cabc967e556",
+    "python/kpi.py": "7069e35758580aeea96d993ef267add84efe414549f98e835ad91c30bfac090a",
+    "python/normalize.py": "6b43e6fb26ae90c94d771e78ef285c0e3dd873d557a11a75ad7147f608e6ba64",
+    "python/validate.py": "be17b7bec7594799fc8f9240826bfc243e9438807f7c5f5897437b4b90b4fa4c",
+    "scripts/co-consult/financial-driver-tree.ts": "b1ddf9458f9ba22727289d25729bc0de6d71e30035cb42af3861e712c7cf835c",
+    "scripts/co-consult/financial-kpi.ts": "8cacff6cc72ebb9f0270ed0f5855158a45346f058fb91a92d8376b313a4a78ff",
+    "scripts/co-consult/financial-normalize.ts": "82d66f316fd90563d0644e7953f731a0390342da659c00de9c5d6a437bc9e610",
+    "scripts/co-consult/financial-pipeline.ts": "dad074da5d451767ef888dd089cf0405826ef5f49cf310069a7770a336864519",
+    "scripts/co-consult/financial-report.ts": "71aa54afbfd50025b4b6c70b14e6dcaa1bcb4e2887cd46091d5d6b52976df675",
+    "scripts/co-consult/financial-validate.ts": "062b6f7b73e6a2b8ee29f5c5af9515064eed938d7560f26b14d809139d4768fe",
+    "scripts/co-consult/md-to-report.ts": "1bed140e741e47d3c047803e88504d533368d77403798fef36d218e66679e40b",
+  },
+  "co-work": {
+    "scripts/deck/check_openability.py": "b34288a7a1556a8ef71fbc3fe38fb65c8174bcc17eee71bdcd61fb55fffb2795",
+    "scripts/deck/render_previews.py": "378fcac6941d6620c7290e4b0649873bfb2ca841c205a0296510a0d984c22bb4",
+    "scripts/deck/svg_check.py": "e879ce6f558e67bd5665a64474fced3e0d45adff4d785ba290cc1778213a4dca",
+    "scripts/hwp/hwp-adapter.ts": "fbfad1d6a571443d6b2ec5bc4b96c8ee1db1d8e9344f1b1cfb346c6f9dc56461",
+    "scripts/hwp/lib/audit.ts": "f97361127edbaf626c3973ea9644a848731746b514eea70b3dd757f7f2acb007",
+    "scripts/hwp/lib/commands.ts": "5b5374a031be1e846978240c2a13b5f4c9de89e8907ca81f98d54fbd8d5794e5",
+    "scripts/hwp/lib/errors.ts": "66cbe8286e710e664197cb3982b50d9e9459845a4778ace2b5b544d380b8ae74",
+    "scripts/hwp/lib/exec.ts": "c71c733c092606ac486d75aa070d73bbd8a73e1286ef1c8e2dea5e7a304b13fb",
+    "scripts/hwp/lib/paths.ts": "e1a4f106c4e81f940acb6aa7dec34615ddeda0c4eff13e3992c0626d1d051954",
+    "scripts/hwp/lib/singu.ts": "d715ce1017193f32e9ea8e1d8286069732eabf55c31bfc36ade8f41980add2ec",
+  },
+};
+
+describe("run_script policy: reviewed content", () => {
+  test.each(Object.keys(SCRIPT_POLICY))("%s scripts are the reviewed ones", async (variant) => {
+    const team = await readTeam(TEMPLATES, variant);
+    const files = new Map(team.bundleFiles.map((f) => [f.path, new TextDecoder().decode(f.content)]));
+    const found = Object.keys(SCRIPT_POLICY[variant]).flatMap((script) => closure(files, script));
+    const hashes = Object.fromEntries(
+      [...new Set(found)].sort().map((path) => [path, new Bun.CryptoHasher("sha256").update(files.get(path)!).digest("hex")]),
+    );
+    expect(hashes).toEqual(REVIEWED[variant]);
+  });
+});
+
 describe.skipIf(!posix)("run_script and start_script_job apply the policy", () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "cows-policy-")));
   const ADAPTER = "scripts/deck/ppt-master-adapter.ts";

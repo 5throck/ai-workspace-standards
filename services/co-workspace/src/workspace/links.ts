@@ -11,6 +11,9 @@ export const LINK_TTL_MS = 10 * 60_000;
 export const MAX_UPLOAD_FILES = 5;
 export const MAX_UPLOAD_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_UPLOAD_TOTAL_BYTES = 50 * 1024 * 1024;
+/** An upload body is held in memory until it is stored, so only one is taken at a time, and not
+ * for longer than this. */
+const UPLOAD_READ_MS = 120_000;
 /** Multipart boundaries and part headers on top of the file bytes. */
 const UPLOAD_OVERHEAD_BYTES = 64 * 1024;
 
@@ -91,17 +94,30 @@ const uploadForm = (status = 200, problem = "") =>
       `<input id="files" name="files" type="file" multiple required aria-describedby="limits"><br><button type="submit">Upload</button></form>`,
   );
 
-/** null = above the cap. Counts while reading; the declared length is not trusted. */
+/** null = above the cap. Counts while reading; the declared length is not trusted. Throws when
+ * the body does not arrive in time. */
 async function readCapped(req: Request, cap: number): Promise<Uint8Array | null> {
   if (!req.body) return new Uint8Array();
+  const reader = req.body.getReader();
+  const timer = setTimeout(() => void reader.cancel().catch(() => {}), UPLOAD_READ_MS);
+  const deadline = Date.now() + UPLOAD_READ_MS;
   const parts: Uint8Array[] = [];
   let total = 0;
-  for await (const chunk of req.body) {
-    total += chunk.length;
-    if (total > cap) return null;
-    parts.push(chunk);
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (Date.now() >= deadline) throw new Error("upload timed out");
+      if (done) return Buffer.concat(parts);
+      total += value.length;
+      if (total > cap) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      parts.push(value);
+    }
+  } finally {
+    clearTimeout(timer);
   }
-  return Buffer.concat(parts);
 }
 
 /** The base name of an upload. Browsers send a quote in a file name as %22. */
@@ -136,10 +152,26 @@ export function createLinkHandler(cfg: WorkspaceConfig, backend: ContainerFileBa
     });
   }
 
+  let receiving = false;
+  async function uploadAlone(req: Request, c: LinkClaims, dirs: WorkspaceDirs): Promise<Response> {
+    if (receiving) return uploadForm(503, "Another upload is in progress. Nothing was saved. Try again in a moment.");
+    receiving = true;
+    try {
+      return await upload(req, c, dirs);
+    } finally {
+      receiving = false;
+    }
+  }
+
   async function upload(req: Request, c: LinkClaims, dirs: WorkspaceDirs): Promise<Response> {
     const started = Date.now();
     const tooLarge = () => uploadForm(413, "The files are too large. Nothing was saved.");
-    const body = await readCapped(req, MAX_UPLOAD_TOTAL_BYTES + UPLOAD_OVERHEAD_BYTES);
+    let body: Uint8Array | null;
+    try {
+      body = await readCapped(req, MAX_UPLOAD_TOTAL_BYTES + UPLOAD_OVERHEAD_BYTES);
+    } catch {
+      return uploadForm(408, "The upload did not arrive in time. Nothing was saved.");
+    }
     if (body === null) return tooLarge();
     let form: FormData;
     try {
@@ -183,7 +215,7 @@ export function createLinkHandler(cfg: WorkspaceConfig, backend: ContainerFileBa
       const dirs = workspaceDirs(cfg, claims.key, claims.conversationId);
       if (claims.op === "get") return req.method === "GET" ? await download(claims, dirs) : invalid();
       if (req.method === "GET") return uploadForm();
-      return req.method === "POST" ? await upload(req, claims, dirs) : invalid();
+      return req.method === "POST" ? await uploadAlone(req, claims, dirs) : invalid();
     } catch (e) {
       if (e instanceof ToolError) return invalid();
       console.error(`[workspace] link ${claims.op} failed: ${e instanceof Error ? e.message : String(e)}`);

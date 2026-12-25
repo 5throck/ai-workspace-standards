@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,6 +43,22 @@ describe("tool image", () => {
     expect(Bun.spawnSync(["bash", "-n", script]).exitCode).toBe(0);
     for (const args of [[], ["sh"], ["code", "ruby"], ["script", "../x.ts"], ["script", "/etc/passwd"], ["script", "output/x.ts"], ["fs", "rm", "output/a"]]) {
       expect(Bun.spawnSync(["bash", script, ...args], { env: { PATH: process.env.PATH ?? "", COW_WORK_ROOT: "/nonexistent" } }).exitCode).toBe(64);
+    }
+  });
+
+  test.skipIf(!posix || process.getuid?.() === 0)("cow-tool restores its own folders, so that code can start after a chmod", () => {
+    const work = realpathSync(mkdtempSync(join(tmpdir(), "cow-locked-")));
+    try {
+      for (const folder of ["conversation", "shared"]) mkdirSync(join(work, folder), { mode: 0o000 });
+      const r = Bun.spawnSync(["bash", join(DOCKER, "tools/cow-tool"), "code", "python"], {
+        env: { PATH: process.env.PATH ?? "", COW_WORK_ROOT: work },
+        stdin: new TextEncoder().encode("import os\nos.listdir('.')\nos.listdir('../shared')\nprint('ran')\n"),
+      });
+      expect(r.stdout.toString() + r.stderr.toString()).toContain("ran");
+      expect(r.exitCode).toBe(0);
+    } finally {
+      for (const folder of ["conversation", "shared"]) chmodSync(join(work, folder), 0o700);
+      rmSync(work, { recursive: true, force: true });
     }
   });
 

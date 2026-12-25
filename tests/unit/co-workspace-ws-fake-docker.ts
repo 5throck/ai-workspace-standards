@@ -20,6 +20,8 @@ export interface Behavior {
   remove?: string;
   /** Folder under output/ that the script or code creates and makes unreadable. */
   lockDir?: string;
+  /** Folder under output/ that the script or code makes readable again, after sleepMs. */
+  unlockDir?: string;
 }
 export interface Call {
   argv: string[];
@@ -87,6 +89,7 @@ async function main() {
     if (existsSync(join(state, `killed-${name}`))) return 137;
     await Bun.sleep(20);
   }
+  if (mount && b.unlockDir) chmodSync(join(mount, "output", b.unlockDir), 0o700);
   return b.exitCode ?? 0;
 }
 
