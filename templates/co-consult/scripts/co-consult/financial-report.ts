@@ -4,7 +4,7 @@
  * Generates a comprehensive Markdown report from canonical model, KPI report,
  * validation report, and ROIC driver tree data.
  *
- * @version 1.0.0
+ * @version 1.0.1
  * Usage:
  *   bun scripts/financial-report.ts <canonical.json> <validation.json> <kpi.json> <driver-tree.json> [--output <path>]
  *   Or import { generateReport } from this module for programmatic use.
@@ -190,7 +190,9 @@ function renderDriverTree(node: DriverNode, years: string[], indent = 0): string
 
   const changes = years.slice(1).map((y) => node.changes[y]).filter((c) => c !== null && c !== undefined) as number[];
   const latestChange = changes.length > 0 ? changes[changes.length - 1] : null;
-  const changeStr = latestChange !== null ? `(${latestChange > 0 ? "+" : ""}${fmt(latestChange, 1)}pp)` : "";
+  // driver_tree.py: "ratio" changes are pp differences, all others are relative %.
+  const changeUnit = node.type === "ratio" ? "pp" : "%";
+  const changeStr = latestChange !== null ? `(${latestChange > 0 ? "+" : ""}${fmt(latestChange, 1)}${changeUnit})` : "";
 
   let line = `${prefix}${connector} **${node.label}** ${node.label_ko} — ${latestStr} ${changeStr}`;
 
