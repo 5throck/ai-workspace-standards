@@ -58,7 +58,7 @@
  *          the fail-closed direction (a differently-styled leak still refuses), and the
  *          both-sides seam wiring of both probes.
  *
- * @version 1.13.0 (2026-12-25: registry gains upgrade-project-registry-rows.test.ts — split from the name-and-registry suite for the windows per-file CI budget)
+ * @version 1.13.0 (2026-12-25: registry gains upgrade-project-registry-rows.test.ts and upgrade-project-wrong-title.test.ts — split from the name-and-registry suite for the windows per-file CI budget)
  * @version 1.12.0 (2026-12-25: registry gains upgrade-project-name-and-registry.test.ts — project name in a linked worktree and main-registry rows)
  * @version 1.11.0 (2026-12-23: registry gains variant-export.test.ts — manifest export and source delivery baseline)
  * @version 1.10.0 (2026-12-23: registry gains upgrade-variant-delivery.test.ts — variant delivery classes and template-source role)
@@ -140,6 +140,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "upgrade-project-placeholder-render.test.ts",
   "upgrade-project-registry-rows.test.ts",
   "upgrade-project-tenant-guard.test.ts",
+  "upgrade-project-wrong-title.test.ts",
   "upgrade-stub-shape-conversion.test.ts",
   "upgrade-stub-shape-guards.test.ts",
   "upgrade-template-advance-guards.test.ts",

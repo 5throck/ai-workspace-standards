@@ -1,14 +1,14 @@
-// @version 1.1.0
+// @version 1.2.0
 /**
  * upgrade-project keeps one project name in a linked worktree
  * (design docs/designs/2026-12-25-upgrade-project-name-and-script-registry-design.md).
- * The registry-row cases of the same design live in
- * upgrade-project-registry-rows.test.ts: every case here runs the full engine,
+ * The other cases of the same design live in upgrade-project-wrong-title.test.ts
+ * and upgrade-project-registry-rows.test.ts: every case runs the full engine,
  * and one file exceeded the per-file CI budget on windows-latest.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { gitCleanEnv } from "../../scripts/lib/git-env.ts";
@@ -97,17 +97,5 @@ describe("upgrade project name", () => {
     upgrade(worktree);
     expect(title(worktree)).toBe(TITLE);
     expect(manifestProject(worktree)).toBe(NAME);
-  }, 900000);
-
-  test("a wrong title that equals its delivered baseline is restored", () => {
-    const wrong = makeProject("wrong-name");
-    upgrade(wrong);
-    expect(title(wrong)).toBe("# wrong-name — Project Context");
-    commit(wrong);
-
-    const dir = join(dirname(wrong), NAME);
-    renameSync(wrong, dir);
-    upgrade(dir);
-    expect(title(dir)).toBe(TITLE);
   }, 900000);
 });
