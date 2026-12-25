@@ -142,7 +142,8 @@ const REVIEWED: Record<string, Record<string, string>> = {
 describe("run_script policy: reviewed content", () => {
   test.each(Object.keys(SCRIPT_POLICY))("%s scripts are the reviewed ones", async (variant) => {
     const team = await readTeam(TEMPLATES, variant);
-    const files = new Map(team.bundleFiles.map((f) => [f.path, new TextDecoder().decode(f.content)]));
+    // A Windows checkout may hold CRLF line endings; the reviewed content is the LF form.
+    const files = new Map(team.bundleFiles.map((f) => [f.path, new TextDecoder().decode(f.content).replaceAll("\r\n", "\n")]));
     const found = Object.keys(SCRIPT_POLICY[variant]).flatMap((script) => closure(files, script));
     const hashes = Object.fromEntries(
       [...new Set(found)].sort().map((path) => [path, new Bun.CryptoHasher("sha256").update(files.get(path)!).digest("hex")]),
