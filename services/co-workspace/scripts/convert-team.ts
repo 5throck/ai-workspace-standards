@@ -1,9 +1,11 @@
 /**
  * Converts one team of `templates/` into LibreChat agents and skills plus the script bundle.
  *
- *   bun services/co-workspace/scripts/convert-team.ts <variant> [--apply] [--remove] [--force-edited] [--group <name>]
+ *   bun services/co-workspace/scripts/convert-team.ts <variant> [--apply] [--remove] [--force-edited] [--adopt] [--group <name>]
  *
- * Without --apply it only prints the plan. It uses the LibreChat management API with an OAuth
+ * Without --apply it only prints the plan. An object in LibreChat is the team's only when the
+ * state file records its id; --adopt takes over objects that match by name, for example after the
+ * state file was lost. It uses the LibreChat management API with an OAuth
  * client-credentials token. --group prints the manual sharing steps: that API has no permission
  * route, so the converter shares nothing. Settings come from the environment: LIBRECHAT_URL,
  * LIBRECHAT_TOKEN_URL, LIBRECHAT_CLIENT_ID, LIBRECHAT_CLIENT_SECRET, LIBRECHAT_AGENT_PROVIDER,
@@ -18,7 +20,7 @@ import { clientCredentials, LibreChatClient, secureUrl } from "../src/converter/
 import { applySync, loadRemote, planSync, unsendableFiles, verifyTeam, type AgentSettings, type SyncState } from "../src/converter/sync";
 import { readTeam } from "../src/converter/template";
 
-const USAGE = "usage: convert-team.ts <variant> [--apply] [--remove] [--force-edited] [--group <name>]";
+const USAGE = "usage: convert-team.ts <variant> [--apply] [--remove] [--force-edited] [--adopt] [--group <name>]";
 const REQUIRED = [
   "LIBRECHAT_URL",
   "LIBRECHAT_TOKEN_URL",
@@ -30,13 +32,14 @@ const REQUIRED = [
 ];
 
 function parseArgs(argv: string[]) {
-  const flags = { apply: false, remove: false, forceEdited: false, group: undefined as string | undefined };
+  const flags = { apply: false, remove: false, forceEdited: false, adopt: false, group: undefined as string | undefined };
   let variant = "";
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--apply") flags.apply = true;
     else if (a === "--remove") flags.remove = true;
     else if (a === "--force-edited") flags.forceEdited = true;
+    else if (a === "--adopt") flags.adopt = true;
     else if (a === "--group" && /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,79}$/u.test(argv[i + 1] ?? "")) flags.group = argv[++i];
     else if (!variant && /^co-[a-z0-9-]{1,40}$/.test(a)) variant = a;
     else return null;
@@ -93,12 +96,20 @@ export async function main(
         audience: env.LIBRECHAT_TOKEN_AUDIENCE,
       }),
     );
-    const plan = planSync(team, state, await loadRemote(client, team, state, dataDir), settings);
+    const plan = planSync(team, state, await loadRemote(client, team, state, dataDir), settings, args.adopt);
     const changes = plan.filter((c) => c.op !== "same");
     for (const c of changes) log(`${c.op.padEnd(7)} ${c.kind.padEnd(6)} ${c.name}`);
     log(`${changes.length} change(s), ${plan.length - changes.length} unchanged`);
     if (changes.some((c) => c.op === "edited") && !args.forceEdited) log("edited objects are kept; --force-edited overwrites them");
     if (changes.some((c) => c.op === "remove") && !args.remove) log("removed sources are kept; --remove deletes their objects");
+    const unadopted = plan.filter((c) => c.op === "unadopted");
+    if (unadopted.length) {
+      log("objects of these names exist that the state file does not record; --adopt takes them over, after you have checked them");
+    }
+    if (args.apply && unadopted.length) {
+      log(`[FAIL] nothing was written: ${unadopted.map((c) => c.name).join(", ")}`);
+      return 1;
+    }
     if (!args.apply) {
       log("plan only; --apply writes it");
       if (args.group) shareSteps(team, state, args.group, env.LIBRECHAT_URL!).forEach(log);

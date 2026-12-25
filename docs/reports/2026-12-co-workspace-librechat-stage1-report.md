@@ -3,42 +3,95 @@
 **Date:** 2026-12-25
 **Plan:** `docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md`, Task 15
 **Spikes:** [2026-12-co-workspace-librechat-stage1-spikes.md](2026-12-co-workspace-librechat-stage1-spikes.md)
-**Status:** built, reviewed and submitted as one pull request, not deployed. Stage 1 is **not complete**: see the exit criteria.
+**Status:** built, not deployed. Stage 1 is complete in these terms: the ten exit criteria are met on an isolated test stack with a mock model and fictional data, with the limits named in the table (the theme and logo check of criterion 1 is not done). The owner confirmed the design section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). One condition of the architect's spike ruling (S3, start cost through the broker) is not met; the architect accepted it for stage 1 and moved it to the stage 2 exit. Stage 2 has not started. Updated 2026-12-25.
 
 ## Exit criteria
 
 | # | Criterion (from the plan) | Result | Evidence or gap |
 |---|---|---|---|
-| 1 | All contract checks pass at the pinned digest, at least one for each touch point in use | **Fail** | Full run: 13 pass, 1 fail, 2 not run. `approval` failed once (no card within 60 s for a call inside a subagent) and passed when run alone. `share-group` and `upgrade` were not run |
+| 1 | All contract checks pass at the pinned digest, at least one for each touch point in use | Pass, with limits | Full run on data created by v0.8.8, repeated on 2026-12-25 with the file transfer limit in place (the change on top of `75f4e95ec`): 18 checks, none failed, none skipped. Two small code changes made after that run (the quota message condition and the release of the transfer slot) are covered by unit tests only. Two LibreChat defects are handled in the runner (below). The plan's configuration check also names theme and logo: **not done**, only the title is configured and checked |
 | 2 | `check-updates` on a manifest pinned one version back reports the newer version; the weekly job covers the service | Pass | Checked on a copy pinned to v0.8.8. The changed workflow was reviewed; its scheduled run has not happened yet |
-| 3 | The runbook has the upgrade procedure and the recorded rollback result | **Fail** | A short upgrade step exists. Rollback was not tested |
-| 4 | No open critical or high security finding | Pass | None found; see below |
-| 5 | Stop behaves as ruled, and the user guide describes it | Partly | The `stop` check passed (container ended within 551 ms). No user guide text yet |
-| 6 | Uploads work with the user's authority only | Pass | `files` check and unit tests; the upload page is reached only by a signed link |
-| 7 | A restore from backup works | Not run | Recorded in `services/co-workspace/docs/backup-restore.md` section 8 |
-| 8 | co-consult, co-work and co-design convert without an error; no agent has an empty body | Pass | All three read without error (12, 9 and 9 agents). co-work was also applied to the running LibreChat; co-consult and co-design were not. Description length warnings: 25, 14 and 10 |
-| 9 | The current service still passes its tests and still serves users | Pass | See the repository checks for the unit suite. The running service was not redeployed or touched |
-| 10 | The owner has the report and the section 12 gates to confirm before stage 2 | Open | Waiting for the owner |
+| 3 | The runbook has the upgrade procedure and the recorded rollback result | Pass | Runbook section 11 (design section 10 steps); results under "Upgrade, rollback and restore". The restore-copy step is by hand: the contract run cannot start from a restored copy |
+| 4 | No open critical or high security finding | Pass | None found; see below. A review of the pull request after the security review raised points that are fixed |
+| 5 | Stop behaves as ruled, and the user guide describes it | Pass | `stop` and `stop-subagent` checks; user guide section 10 (English and Korean) |
+| 6 | Uploads work with the user's authority only | Pass, with limits | "Authority" here means a signed upload link that is valid for 10 minutes for one workspace and conversation: whoever holds it in that time can upload. `files` check and unit tests |
+| 7 | A restore from backup works | Pass | A backup restored into a second project kept accounts, agents, skills, conversations and workspace files; the converter reported no change and a new chat answered |
+| 8 | co-consult, co-work and co-design convert without an error; no agent has an empty body | Pass | All three read without error (12, 9 and 9 agents). The contract run applies a small co-consult fixture and the real co-work to a running LibreChat; the real co-consult was applied only for the manual DOCX check below; co-design was not applied. Description length warnings: 25, 14 and 10 |
+| 9 | The current service still passes its tests and still serves users | Pass | See the repository checks. The running service was not redeployed or changed. Read-only check on 2026-12-25: `GET http://localhost:9030/login` returned 200 |
+| 10 | The owner has the report and the section 12 gates to confirm before stage 2 | Pass | The owner confirmed the gates unchanged on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). No gate is shown to pass by this |
+
+## LibreChat v0.8.9 defects found
+
+Neither can be fixed here: the design allows no change to LibreChat. The contract runner handles each
+only when its exact signature is present, and counts it in the check line.
+
+| Defect | Cause, from the v0.8.9 source and traces | What the runner does |
+|---|---|---|
+| The confirm button of an approval question does nothing | The click reaches the button, but no request leaves the page. The submit (`useResumeSubmit` in `packages/chat`) returns silently without a saved conversation id, and the chat state read `"new"` although the address already showed the id. Seen on the first turn of new chats | Reloads the page, only when no request was sent |
+| The share dialog shows "No results found" without searching | `SearchPicker` memoizes its 500 ms debounce on a callback that `UnifiedPeopleSearch` creates anew on each render, and cancels the pending one | Types the last character again, only when no search request was sent |
+
+Users can meet both. The user guide describes the first; the runbook describes both. Reporting them to
+the LibreChat project is the owner's decision.
+
+## Upgrade, rollback and restore
+
+Run with the blocks of `backup-restore.md` section 8, taken from the document. The old release was
+selected with the image variable, not by editing `external-deps.json`.
+
+| Step | Result |
+|---|---|
+| v0.8.8 with our configuration | Starts; accounts and chats without a team work. The converter cannot publish teams (the skill API answers 404) |
+| Upgrade to v0.8.9 on that data | Accounts and conversations kept. The server suggests `npm run migrate:search-tokens`; people search works without it |
+| v0.8.8 on upgraded data, no restore | Starts and shows old conversations and files. A new team chat got no answer; a chat without a team did |
+| Rollback: remove the volumes, restore the v0.8.8 backup | The state of the backup, exactly: the later conversation is gone, the earlier one opens |
+| Restore the v0.8.9 backup into a second project | Everything present; converter reports no change; a new chat answers |
+
+v0.8.8 sometimes stored an answer and did not show it until a reload. It happened before and after a
+restore; a later comparison of six chats before and six after a restore all answered.
+
+## Other checks of this round
+
+| What | Result |
+|---|---|
+| DOCX report through the workspace server | The real co-consult template was converted, `md-to-report.ts` ran through `run_script`, and the 12 KB document downloaded through a signed link with its Korean title, table and list. The tool image has no LibreOffice, so no PDF is made. The script leaves the first `#` heading out of the body |
+| Upload page | Keyboard only, at 375 px and 1280 px: focus visible, file chooser opens, upload succeeds. One defect fixed: a long file name without spaces made the error page scroll sideways. Screenshots: [`2026-12-25-upload-page-verification`](../../services/co-workspace/docs/reports/2026-12-25-upload-page-verification/) |
+| Workspace quota | Covers scripts, code and jobs; unit tests with a fake Docker. It is a soft limit; enforce the hard limit at the filesystem |
+| Files in transit held in memory | One transfer at a time, upload or download; a second one gets 503. A probe container with the 256 MiB limit and the server's link handler, file backend and tool runner (Docker CLI stood in by a shell script) peaked at 168 MiB with 50 MiB downloads and uploads, alone and from 8 clients at once |
+| Reviewed team scripts | A unit test pins the sha256 of every allow-listed script and of what it imports or starts |
+| Converter | It changes a LibreChat object by recorded id only; an object with the same name needs `--adopt` |
+| Approval configuration | With `run_code` moved to `allow` on purpose, the `approval` check fails (plan Task 14 step 4). The file was restored |
+| Intermittent cancel test on macOS CI (commit `624b5da0a`) | The test stopped a run before its process had printed, so no turn row existed. Reproduced with a delayed fake runtime; the current test, which waits for the first output, passes with the same delay |
 
 ## Rulings
 
-| Spike | Ruling |
-|---|---|
-| S1 Stop | Kill the tool container on the cancel signal |
-| S2 Uploads | LibreChat files are not used; `import_upload` returns a signed upload page |
-| S3 Start cost | One container for each call (p95 172 to 529 ms for no-ops) |
-| S4 Fork | A fork or duplicate starts with an empty folder; branches share one |
+The architect (agent role) ruled on 2026-12-25; the full text is at the end of the spike report. It
+covers the spikes only and does not confirm the stage 1 exit criteria.
 
-The spike report records these as waiting for the architect's signature.
+| Spike | Ruling | Condition |
+|---|---|---|
+| S1 Stop | Kill the tool container on the cancel signal | None. Also checked inside a subagent |
+| S2 Uploads | LibreChat files are not used; `import_upload` returns a signed upload page | None |
+| S3 Start cost | One container for each call, accepted for stage 1 | Repeat the measurement through the broker; above 1 s at p95 it returns to the architect. **Not met**; accepted for stage 1 as built and moved to the stage 2 exit (second ruling, at the end of the spike report) |
+| S4 Fork | A fork or duplicate starts with an empty folder; branches share one | A fork check in the contract run: done, it passes |
+
+Valkey in place of Redis is recorded in [DEC-20261225-01](../decisions/DEC-20261225-01.md): chosen by
+the PM, and the owner may reverse it.
 
 ## Measurements
 
 | What | Value |
 |---|---|
-| Full contract run | 331 s |
-| `approval` check alone | 121 s |
-| Memory, one sample during the run (MiB) | LibreChat 573, MongoDB 213, workspace server 42, Valkey 21, broker 11, local issuer 4 |
-| Container start through the broker (Task 4, step 5) | Not measured |
+| Full contract run with the upgrade from v0.8.8 | 404 s |
+| Memory, one sample during an earlier run (MiB) | LibreChat 573, MongoDB 213, workspace server 42, Valkey 21, broker 11, local issuer 4 |
+| Start of a no-op tool call through the broker, p95, 1 at once | 258 to 473 ms over two undisturbed runs |
+| The same, 4 at once | 550 to 1178 ms; only Python went above 1 s, in one of the two runs |
+
+A third run, taken while other work loaded the host, had p95 values up to 3.1 s. The table of all runs
+is in the spike report.
+
+The architect ruled on this result on 2026-12-25: S3 is accepted for stage 1 as built and every tool keeps
+using a container. The condition was not met. It stays open and moves to the stage 2 exit, with the
+same target of 1 second at p95 for each row, measured on the host that will serve users.
 
 ## Security review
 
@@ -78,33 +131,29 @@ this public repository; the owner has them. Review them before any real data is 
 |---|---|
 | `scripts/librechat-ops.ts` writes to MongoDB, which the integration boundary forbids | The management API binds a client to a user id and a tenant id. No vendor script or admin route of v0.8.9 that was inspected sets a tenant for a local account. The writes are confined to the two cases above and documented in the runbook. Registration with a tenant header behind a trusted proxy was not tried; re-examine it, or an identity provider, in stage 2 |
 | Teams are shared by hand | No machine route for permissions; the converter prints the steps |
-| The stack has no admin panel, so there are no local groups | `share-group` cannot be checked |
+| The stack has no admin panel | Local groups are made through the server's administrator routes; sharing with such a group is checked |
 | No `User-Agent` is set for the model provider | v0.8.9 replaces a configured one |
+| The contract runner has no `--data <backup>` option (plan Task 14) | A start from a restored copy is not automated. The restore-copy test of design section 10 step 4 is done by hand (runbook section 11) |
+| The contract runner reads LibreChat's MongoDB, which design section 4 forbids | It checks role and account state on its own throwaway stack, and writes nothing. Recorded in ADR-0118 addendum 1 |
 | Valkey instead of Redis | Both passed the restart spike; Valkey has a BSD license |
 
 ## Repository checks
 
-The table records the checks at review time, before the publish step of `/sync`. The mirror, audit and
-validation failures listed here come from files that step generates; the pull request checks are the
-current result.
-
 | Check | Result |
 |---|---|
-| `bun run test:unit` | 8217 tests, 3 failed. Two are the template mirror check (expected before `/sync`). One, a run-cancel test of the current gateway, passed 3 of 3 runs alone (intermittent). All `co-workspace-` tests run by name, after the script list was added: 1541 pass, 8 skip, 0 fail. The full unit run and the contract run were not repeated after it |
+| `bun run test:unit` | 570 files, 8267 tests, none failed (macOS, the change on top of `4e7859b3e`) |
 | Service type check (`tsc --noEmit`) | Pass |
-| `bun scripts/audit.ts` | Fails, as expected before `/sync`: template mirrors of the external dependency tool and of `SCRIPTS.md`, `docs/VERSION_MANIFEST.md`, and one link to `DEC-20261224-03`, which arrives with the design pull request |
-| `bun scripts/validate-templates.ts` | 4 errors, all from the same template mirrors |
-| Biome on `scripts/` | Pass (local 2.6.11; the repository pins 2.6.12) |
-| `trail check` | Exit 1: 7 text matches against team notes, none a code defect on reading |
+| Windows | The workspace server tests are skipped there: they use a POSIX shell shim for Docker, and the server refuses data paths with `:`, which every Windows path has. Lifting it would mean changing the mount validation, so it was left. The server itself runs in a Linux container |
+
+The pull request checks are the current result for the whole repository.
 
 ## Remaining work
 
-1. Find the cause of the intermittent approval card (also seen as confirm buttons that need a page
-   reload) and get one clean full contract run.
-2. Run the upgrade and rollback check with a v0.8.8 image, and a backup and restore.
-3. Write the user guide text for Stop, uploads and forks.
-4. Task 1 (the replay fix in the current UI) is in the same pull request. The pull request also holds
-   all other stage 1 tasks: the plan's split into small pull requests was waived.
-5. Not verified in this review: the upload page by keyboard and at 375 px and 1280 px (Task 10), and
-   a real `md-to-report.ts` run that produces a DOCX (Task 8).
-6. Newer major versions exist for Valkey (9.2.2) and MongoDB (9.0.9). The pins were not moved.
+1. Before stage 2 closes, measure the tool start time through the broker on the serving host, under the
+   terms of the S3 ruling (the measurement script is to be kept in the repository). The owner may
+   reverse the Valkey decision.
+2. Nothing is deployed. Stage 2 needs the real model, an identity provider or the tenant decision,
+   and a deployment decision.
+3. The six open lower-severity security items, before any real data.
+4. Theme and logo.
+5. Newer major versions exist for Valkey (9.2.2) and MongoDB (9.0.9). The pins were not moved.

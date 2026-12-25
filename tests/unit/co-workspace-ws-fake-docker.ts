@@ -1,6 +1,6 @@
 /** Fake docker CLI for the workspace server tests (not a test file). `run` records the exact
  * argv; an `fs` call runs the real in-container helper against the bind sources. */
-import { appendFileSync, chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,6 +14,14 @@ export interface Behavior {
   stdoutRepeat?: number;
   exitCode?: number;
   sleepMs?: number;
+  /** Bytes that the script or code writes to output/grown.bin. */
+  writeBytes?: number;
+  /** File under the conversation folder that the script or code deletes. */
+  remove?: string;
+  /** Folder under output/ that the script or code creates and makes unreadable. */
+  lockDir?: string;
+  /** Folder under output/ that the script or code makes readable again, after sleepMs. */
+  unlockDir?: string;
 }
 export interface Call {
   argv: string[];
@@ -69,6 +77,10 @@ async function main() {
   }
   const file = join(state, "behavior.json");
   const b: Behavior = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+  const mount = argv.find((a) => a.endsWith(":/work/conversation"))?.split(":")[0];
+  if (mount && b.remove) rmSync(join(mount, b.remove));
+  if (mount && b.writeBytes) writeFileSync(join(mount, "output/grown.bin"), new Uint8Array(b.writeBytes));
+  if (mount && b.lockDir) mkdirSync(join(mount, "output", b.lockDir), { mode: 0o000 });
   if (b.stdoutHex) process.stdout.write(Buffer.from(b.stdoutHex, "hex"));
   if (b.stdout) process.stdout.write(b.stdout.repeat(b.stdoutRepeat ?? 1));
   if (b.stderr) process.stderr.write(b.stderr);
@@ -77,6 +89,7 @@ async function main() {
     if (existsSync(join(state, `killed-${name}`))) return 137;
     await Bun.sleep(20);
   }
+  if (mount && b.unlockDir) chmodSync(join(mount, "output", b.unlockDir), 0o700);
   return b.exitCode ?? 0;
 }
 

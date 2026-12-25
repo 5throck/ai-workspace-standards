@@ -1,6 +1,6 @@
 # co-workspace on LibreChat: native agents plus a workspace server
 
-- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md).
+- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md). The owner confirmed the section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)).
 - **Date**: 2026-12-24
 - **Spec id**: `2026-12-24-co-workspace-librechat-adoption-design`
 - **Scope**: `services/co-workspace` (user interface, conversation layer, agent runtime). `templates/` content stays the source of truth.
@@ -90,7 +90,7 @@ Browser
 LibreChat (pinned, unmodified)      -- model provider (HTTPS)
   |  accounts, conversations, agents, skills, approvals
   |-- MongoDB   (authenticated, private network)
-  |-- Redis     (persistent, private network)
+  |-- Valkey    (persistent, private network)
   |
   |  MCP over HTTP: service token + user id + conversation id
 Workspace server (new, Bun)
@@ -155,7 +155,7 @@ Forbidden:
 
 - Changing, patching or rebuilding LibreChat source, server or client.
 - Mounting any file over its code. The documentation suggests mounting a logo into `client/dist/assets` **[D]**. Do not do that. Use a logo URL.
-- Reading or writing its MongoDB collections or Redis keys. Backup and restore tools are the only exception.
+- Reading or writing its MongoDB collections or cache keys. Backup and restore tools are the only exception, and the one operator write of [ADR-0118 addendum 1](../adr/0118-co-workspace-librechat-native-agents.md).
 - Injecting scripts or styles through a proxy.
 - Depending on internal class names, DOM structure or undocumented events.
 
@@ -226,7 +226,7 @@ Paths are under `services/co-workspace/src/`. "Retire" happens only at stage 5. 
 | `run_script` | Run one team script by name, with arguments | Ask. The user can allow it for the rest of the conversation |
 | `run_code` | Run code that the model wrote. The code is an argument of the call | **Always ask** |
 | `start_script_job`, `start_code_job`, `get_job`, `cancel_job` | Long work | Same rule as `run_script` or `run_code`. Two start tools exist because LibreChat applies approval rules by tool name |
-| `import_upload` | Copy a chat attachment into the workspace | None |
+| `import_upload` | Return a signed upload page for one workspace and conversation. Nothing is copied from LibreChat (spike S2) | None |
 | `share_file` | Return a signed, short-lived link | None |
 
 ### Why `run_script` and `run_code` are separate
@@ -252,7 +252,7 @@ Rules:
 
 - In the trial, three parallel conversations shared one folder, and agents read files of unrelated tasks **[T]**. A tool call therefore sees only its own conversation folder, `team/` and `shared/`.
 - The server mounts only those paths. It does not rely on instructions to the model.
-- A branched conversation gets the folder of the conversation id that LibreChat sends. The trial tested branch memory, not branch files **[A]**. Stage 1 must record whether a fork gets a new id. If it does, files are not copied automatically.
+- A branch (an edited or regenerated message) keeps the conversation id, so it shares the folder. A fork or a duplicate gets a new id and starts with an empty conversation folder; `shared/` stays available. Files are not copied (spike S4).
 - **Personal team**: the volume key is the user id plus the variant.
 - **Shared team**: the volume key is the group id plus the variant. Conversations stay private to each member. Only `shared/` is common.
 - LibreChat sends a user id, not a group id. The server must resolve the group itself and must never accept a group named in a request. This is the bypass that the earlier shared-team work closed. Decision O4 puts shared teams in stage 3.
@@ -269,7 +269,7 @@ Rules:
 
 The trial used `docker exec` into long-lived containers from a host process. The broker does not allow that: its container routes are create, attach, start, wait, kill and delete **[C]**. Two changes are needed:
 
-- Use one short-lived container for each tool call, which fits the current broker model. Measure the added start time in stage 1. If it is too slow, keep file tools in the server with the existing path confinement, and use containers only for code and scripts.
+- Use one short-lived container for each tool call, which fits the current broker model. Measure the added start time in stage 1. If it is too slow, keep file tools in the server with the existing path confinement, and use containers only for code and scripts. The measurement through the broker was above 1 second in one case; the [architect's S3 ruling](../reports/2026-12-co-workspace-librechat-stage1-spikes.md#architect-ruling-on-s3-after-the-broker-measurement) keeps a container for every tool and moves the condition to the stage 2 exit.
 - Add a tool profile to [`src/docker-broker-policy.ts`](../../services/co-workspace/src/docker-broker-policy.ts). Today the policy accepts only the `default` and `bridge` network modes **[C]**. The tool profile must accept only `none`.
 
 Do not add an exec route and do not mount the raw Docker socket.
@@ -281,11 +281,12 @@ The MCP timeout defaults to 60 seconds **[D]**. The trial set 180 seconds, and n
 - `run_script` and `run_code` stop at a limit below the MCP timeout and return a clear error that names the matching job tool.
 - A start tool returns a job id at once. `get_job` returns state, a bounded tail of output, and result files.
 - A job belongs to its user, team and conversation. Every call checks all three.
+- Stop cancels a running call: LibreChat sends a cancel notification and the server kills the container. A cancel is matched on user, team, MCP session and request id, because request ids collide between conversations (spike S1). The time limit and the reaper stay for the cases without a signal.
 - Jobs have a maximum duration and a per-user concurrency limit. The state survives a server restart. A job that was running during a restart is reported as `interrupted`, never as complete.
 
 ### Files
 
-- **Upload**: LibreChat holds chat attachments. How the workspace server fetches one with the user's authority is not verified. Stage 1 must prove a path. The current limits stay: 5 files, 10 MiB each, 50 MiB together **[C]**.
+- **Upload**: LibreChat holds chat attachments, and a tool gets no file reference and no credential for them (spike S2). `import_upload` returns a signed upload page on the workspace server instead. The link is valid for 10 minutes for one workspace and conversation, and whoever holds it can use it in that time. The limits stay: 5 files, 10 MiB each, 50 MiB together.
 - **Download**: a link carries the workspace, path and expiry, signed with HMAC. The trial rejected a changed link **[T]**. Use a signing key that is separate from the service token; the trial reused one key. Serve files as downloads, with `nosniff`, and never render HTML on the LibreChat origin.
 - In the trial, one final answer contained a download link that the model had invented **[T]**. Instructions alone do not prevent this. Return links from `share_file` as opaque text, and make the link endpoint give a clear "invalid link" page.
 
@@ -352,6 +353,10 @@ Sharing one team needed 33 separate permissions in the trial: 12 agents and 21 s
 - The current service stores only a hash of each email. Accounts cannot be moved to LibreChat, because it needs the address. Users register again or sign in with Google.
 - Old conversations cannot be rebuilt, because user messages were not stored (D1). Team files can be exported for each user.
 - Disable open registration. LibreChat gives the first registered account the admin role **[D]**, so the operator must create that account before anyone else can reach the server.
+
+### Chat attachments
+
+A file attached to a chat stays in LibreChat and never reaches the workspace (spike S2). A user who wants a file in the workspace uses the upload page of `import_upload`. Agent instructions and the user guide say so.
 
 ### Feature targets
 
@@ -429,10 +434,10 @@ Decided (O10): check real use first. If nobody uses it, end it under that rule. 
 |---|---|
 | Version | LibreChat is an entry in `services/co-workspace/external-deps.json` (below). Pin v0.8.9 by digest: `sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b`, as pulled in the trial. GitHub marks v0.8.9, and the four releases before it, as prerelease. The vendor compose file uses a moving development image; do not use it |
 | MongoDB | The vendor compose file starts it with `--noauth` **[D]**. Require authentication, a private network and no published port |
-| Redis | Required, with persistence and `noeviction`. Without it, a restart lost a run that waited for approval, and schedules were off. With it, the approval survived and was completed **[T]** |
+| Cache | Valkey ([DEC-20261225-01](../decisions/DEC-20261225-01.md)), with persistence and `noeviction`. In the trial, which used Redis, a restart without a cache lost a run that waited for approval, and schedules were off. With one, the approval survived **[T]**. The restart spike passed with Valkey |
 | Search | Meilisearch gives message search **[D]**. The trial ran without it. Its license fails our policy (decision O9) |
 | File search (RAG) | Not in scope. The trial ran without it |
-| Backups | MongoDB, Redis, workspace volumes, the converter mapping file and configuration. Extend [`docs/backup-restore.md`](../../services/co-workspace/docs/backup-restore.md) and record a restore test before stage 4 |
+| Backups | MongoDB, Valkey, workspace volumes, the converter mapping file and configuration. Extend [`docs/backup-restore.md`](../../services/co-workspace/docs/backup-restore.md) and record a restore test before stage 4 |
 | Memory | In the trial: LibreChat 509 to 782 MB, MongoDB 328 to 424 MB, Redis 10 to 58 MB. An idle workspace container used about 1 MB, and up to 14 MB after work **[T]**. The test host gives Docker 8.3 GB |
 | Disk | The LibreChat image is 4.41 GB **[T]** |
 | Monitoring | Health of each service, failed and interrupted jobs, approval wait time, tokens per conversation, broker refusals, disk use |
@@ -481,7 +486,7 @@ The stage 1 plan has one task for each group of gaps. The tool is shared with ev
 | Image | License and policy result | Ruling |
 |---|---|---|
 | Admin panel, `registry.librechat.ai/librechat-ai/librechat-admin-panel`, tag `1.1.0` | AGPL-3.0. Passes as a separate service with a decision record **[T]** | Declare. Its repository is separate and has its own version |
-| Redis 8 | Choice of RSALv2, SSPLv1 or AGPLv3 **[D]**. Passes when declared as AGPL-3.0 with a decision record **[T]** | Declare with an exact tag |
+| Redis 8 | Choice of RSALv2, SSPLv1 or AGPLv3 **[D]** | Not used: Valkey (BSD-3-Clause) replaces it, [DEC-20261225-01](../decisions/DEC-20261225-01.md) |
 | MongoDB | SSPL. The current policy denies it, and a decision record cannot override that **[T]** | LibreChat needs it. Allowed by decision O8. Declare after the policy change in stage 1, PR 4 |
 | Meilisearch | MIT, with parts under BUSL-1.1 **[D]**. Denied **[T]** | Leave out. Decision O9 |
 
@@ -494,8 +499,8 @@ License notes here describe our policy tool. They are not legal advice.
 | 1. Detect | The weekly drift job lists newer stable tags and opens an issue | Nothing newer |
 | 2. Read | Read the release notes and every section of `UPGRADING.md` since our version. Note changed settings, removed features and database steps | A required feature is gone |
 | 3. Bump | In a branch, move tag and digest in the manifest. The compose file reads them from there | The new tag's digest does not match the registry |
-| 4. Test | Start the new image on a restored copy of the production data. Run all contract tests, the converter dry run, and one real task | Any contract test fails |
-| 5. Back up | MongoDB, Redis, workspaces, configuration and mapping file. Confirm that the backup restores | The restore fails |
+| 4. Test | Start the new image on a restored copy of the production data. Run all contract tests, the converter dry run, and one real task. In stage 1 the restored-copy part is by hand: the contract runner cannot start from a backup | Any contract test fails |
+| 5. Back up | MongoDB, Valkey, workspaces, configuration and mapping file. Confirm that the backup restores | The restore fails |
 | 6. Switch | Announce, drain runs, change the image, run the smoke subset | The smoke subset fails |
 | 7. Watch | Check errors, stuck approvals and token use for one day | Go to rollback |
 
@@ -547,18 +552,18 @@ The trial ran on one machine on 2026-12-24, separate from the running service, w
 - The `i18n-specialist` conversion was incomplete (section 7).
 - **Not tested**: PDF output, web search, uploads, bundled skill files, jobs longer than the timeout, stop of a running script, many users, any variant except co-consult, OpenCode with a real task, screen readers, mobile layout.
 
-## 12. Proposed gates
+## 12. Gates
 
-These numbers are proposals **[A]**. The owner confirms them before stage 2.
+The owner confirmed these numbers unchanged on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). Confirming them does not show that they are met. "Tool start overhead" is still to be shown to pass before stage 2 closes (architect's S3 ruling).
 
-| Gate | Proposal |
+| Gate | Value |
 |---|---|
 | Task success | At least 9 of 10 runs for each of three reference tasks per variant, with every reference number correct |
 | Invented links, sources or dates | None in those runs |
 | Time | Median at or below 8 minutes for the reference tasks |
 | Input tokens | At least 50% below the trial figures |
 | First visible activity | Within 5 seconds for 95% of messages |
-| Tool start overhead | At or below 1 second for 95% of calls |
+| Tool start overhead | At or below 1 second for 95% of calls, measured on the host that serves users, for each row of the measurement |
 | Isolation, approval and secret tests | 100% pass. One failure stops the rollout |
 
 Ways to reduce time and tokens, in order: stop agents from reading unrelated files (section 6), shorten the instructions, return file summaries and line ranges instead of whole files, tell subagents what the PM already read, and choose a smaller model for simple specialists. Measure one change at a time.
@@ -651,7 +656,7 @@ The owner decided O1 to O7 on 2026-12-24: opencode-go as the provider, and the r
 | Item | Rule until decided | Needed before |
 |---|---|---|
 | May client data go to the model provider? | Fictional or non-client data only | Any use with client data |
-| Are the gates in section 12 right? | They are proposals | Stage 2 |
+| Are the gates in section 12 right? | Answered: the owner confirmed them unchanged on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)) | Closed |
 
 ## 16. ADR impact
 
@@ -677,5 +682,5 @@ Vendor documentation, read on 2026-12-24:
 
 - LibreChat: [upgrading notes](https://github.com/LibreChat-AI/LibreChat/blob/main/UPGRADING.md), [MCP Apps](https://github.com/LibreChat-AI/LibreChat/blob/main/docs/mcp-apps.md), [interface settings](https://www.librechat.ai/docs/configuration/librechat_yaml/object_structure/interface), [scheduled chats](https://www.librechat.ai/docs/features/scheduled_chats), [admin panel source](https://github.com/LibreChat-AI/admin-panel), [repository](https://github.com/LibreChat-AI/LibreChat), [agents](https://www.librechat.ai/docs/features/agents), [subagents](https://www.librechat.ai/docs/features/subagents), [skills](https://www.librechat.ai/docs/features/skills), [MCP servers](https://www.librechat.ai/docs/configuration/librechat_yaml/object_structure/mcp_servers), [agents configuration and tool approval](https://www.librechat.ai/docs/configuration/librechat_yaml/object_structure/agents), [resumable streams](https://www.librechat.ai/docs/features/resumable_streams), [admin panel](https://www.librechat.ai/docs/features/admin_panel), [balance](https://www.librechat.ai/docs/configuration/librechat_yaml/object_structure/balance), [Agents API](https://www.librechat.ai/docs/features/agents_api)
 - Hermes: [API server](https://hermes-agent.nousresearch.com/docs/user-guide/features/api-server)
-- Licenses: [Redis](https://github.com/redis/redis/blob/unstable/LICENSE.txt), [Meilisearch](https://github.com/meilisearch/meilisearch/blob/main/LICENSE)
+- Licenses: [Valkey](https://github.com/valkey-io/valkey/blob/8.1/COPYING), [Redis](https://github.com/redis/redis/blob/unstable/LICENSE.txt), [Meilisearch](https://github.com/meilisearch/meilisearch/blob/main/LICENSE)
 - OpenCode: [API](https://opencode.ai/docs/api/)

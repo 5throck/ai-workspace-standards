@@ -783,6 +783,9 @@ source only, not `node_modules`.
 user's browser opens only the signed download and upload links of the second listener. The
 gateway above does not import it.
 
+A file in transit is held in memory, so the link listener takes one upload or download at a time
+and answers 503 to a second one. A transfer has 2 minutes to finish.
+
 `run_script` and `start_script_job` run only the reviewed scripts and arguments listed in
 `src/workspace/script-policy.ts` (co-consult and co-work); they refuse everything else, and the
 model then sends code to `run_code`, which always asks the user.
@@ -795,6 +798,7 @@ model then sends code to `run_code`, which always asks the user.
 | `WORKSPACE_PORT`, `WORKSPACE_HOST` | `9040`, `127.0.0.1` | MCP listener. Never publish it |
 | `WORKSPACE_LINK_PORT`, `WORKSPACE_LINK_HOST` | `9041`, `127.0.0.1` | Link listener |
 | `WORKSPACE_PUBLIC_URL` | `http://127.0.0.1:<link port>` | Base of the links as the browser sees it |
+| `WORKSPACE_QUOTA_BYTES` | `1073741824` | Soft storage limit of one person for one team, over all conversations and `shared/`. Above it, uploads and `write_file` are refused. Enforce the hard limit at the filesystem: give the data directory a volume of its own or use the filesystem's quota |
 | `WORKSPACE_USER_CONTAINERS` | `4` | Tool containers that one user may run at once |
 | `WORKSPACE_JOB_TIMEOUT_MS` | `1800000` | Time limit of a background job |
 
@@ -815,8 +819,9 @@ git), takes the image digests from `external-deps.json`, and publishes loopback 
 
 ### Team converter
 
-`bun services/co-workspace/scripts/convert-team.ts <variant> [--apply] [--remove] [--force-edited] [--group <name>]`.
-Without `--apply` it prints the plan. It uses the LibreChat management API
+`bun services/co-workspace/scripts/convert-team.ts <variant> [--apply] [--remove] [--force-edited] [--adopt] [--group <name>]`.
+Without `--apply` it prints the plan. It changes an object only when the state file records its id;
+an object that merely has the same name stops the run until you pass `--adopt`. It uses the LibreChat management API
 (`/api/agents/v1/agents` and `/skills`) with an OAuth client-credentials token and identifies
 itself as `co-workspace-converter/<version>`. That API has no permission route: `--group` prints
 the manual sharing steps for an administrator and states that group access was not verified.
@@ -833,9 +838,11 @@ export WORKSPACE_DATA_DIR=$HOME/.co-workspace-next/data
 
 ### Contract checks
 
-`bun services/co-workspace/scripts/contract-librechat.ts [--only <name>] [--image <ref>] [--keep]`
+`bun services/co-workspace/scripts/contract-librechat.ts [--only <name>] [--image <ref>] [--upgrade-from <ref>] [--keep]`
 starts its own throwaway project with a mock model, needs Docker and an installed Chrome, and takes
-about ten minutes. It is not part of `test:unit`.
+about ten minutes. It is not part of `test:unit`. `--upgrade-from` takes the image of the previous
+release and runs the list on data created by it. Only one contract run at a time: every run uses
+the same project name.
 
 ## Security model
 

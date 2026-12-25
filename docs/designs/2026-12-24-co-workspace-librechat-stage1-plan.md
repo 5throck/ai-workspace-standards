@@ -6,11 +6,11 @@
 
 **Architecture:** LibreChat runs unmodified and calls a Bun workspace server over MCP. The server checks identity and starts one short-lived, no-network container for each script or code call through the existing Docker broker. A converter turns `templates/co-*` into LibreChat agents and skills plus a read-only script bundle with a hash manifest.
 
-**Tech Stack:** Bun 1.5, TypeScript, LibreChat v0.8.9, MongoDB 8.0, Redis 8, Docker.
+**Tech Stack:** Bun 1.5, TypeScript, LibreChat v0.8.9, MongoDB 8.0, Valkey 8.1 ([DEC-20261225-01](../decisions/DEC-20261225-01.md); the plan named Redis 8), Docker.
 
 **Spec:** [2026-12-24-co-workspace-librechat-adoption-design.md](2026-12-24-co-workspace-librechat-adoption-design.md) · [ADR-0118](../adr/0118-co-workspace-librechat-native-agents.md) · [DEC-20261224-01](../decisions/DEC-20261224-01.md) · [DEC-20261224-02](../decisions/DEC-20261224-02.md) · [DEC-20261224-03](../decisions/DEC-20261224-03.md)
 
-**Status:** tasks 1 to 15 are built and delivered in one pull request (the split into small pull requests below was waived). Stage 1 is **not complete**: several exit criteria are not met and nothing is deployed. See the [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md).
+**Status:** tasks 1 to 15 are built and delivered; a second pull request closed the open checks and the review points. Stage 1 is complete in these terms: the ten exit criteria are met on a test stack, criterion 1 with the limits named in the [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md) (the theme and logo of the configuration check are not done). The owner confirmed the design section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The S3 condition of the architect's ruling is not met; it is accepted for stage 1 and moved to the stage 2 exit. Nothing is deployed and stage 2 has not started.
 
 ## Global Constraints
 
@@ -165,6 +165,8 @@ Use a local LibreChat at the pinned digest, on loopback, with a mock model, Redi
 |---|---|
 | 95th percentile at or below 1 second in both runs | Every tool uses a container |
 | Above 1 second | File tools run in the server (`ServerFileBackend`, Task 7). Scripts and code always use a container |
+
+The [architect's S3 ruling of 2026-12-25](../reports/2026-12-co-workspace-librechat-stage1-spikes.md#architect-ruling-on-s3-after-the-broker-measurement) overrides the "Above 1 second" fallback for the measurement through the broker: every tool keeps using a container.
 
 - [ ] **S4. Does a fork get a new conversation id?** Compare the `X-Conversation-ID` header for an edited message branch and for a forked conversation.
 
@@ -323,7 +325,7 @@ Also test: a turn request with network `none` is still refused, and a symlink in
 - [ ] **Step 2:** Run `bun test tests/unit/co-workspace-docker-broker-tool-profile.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** Implement. `Tmpfs` is accepted only as `{"/tmp": "rw,nosuid,nodev,size=67108864"}`. Raise `BROKER_POLICY_VERSION` to 4.
 - [ ] **Step 4:** Run `bun test tests/unit/co-workspace-docker-broker`. Expected: PASS, with every existing broker test unchanged.
-- [ ] **Step 5:** Repeat the S3 measurement through the broker. If the result crosses the 1 second line, the S3 ruling changes with it.
+- [ ] **Step 5:** Repeat the S3 measurement through the broker. If the result crosses the 1 second line, the S3 ruling changes with it. The [architect's S3 ruling of 2026-12-25](../reports/2026-12-co-workspace-librechat-stage1-spikes.md#architect-ruling-on-s3-after-the-broker-measurement) overrides this fallback: the containers stay.
 
 ### Task 5: Workspace server identity and MCP endpoint
 

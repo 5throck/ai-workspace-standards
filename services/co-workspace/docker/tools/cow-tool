@@ -25,6 +25,8 @@ usage() {
 # code) and .env files from it, so a planted file would run inside a later, approved call.
 # Remove those files before an interpreter starts; neither name is a legitimate workspace file.
 enter_conversation() {
+  # An earlier call may have taken the access away; without it no later call could start here.
+  chmod u+rwx "$WORK/conversation" "$WORK/shared" 2>/dev/null || true
   cd "$WORK/conversation"
   local f
   for f in bunfig.toml .bunfig.toml .env .env.*; do

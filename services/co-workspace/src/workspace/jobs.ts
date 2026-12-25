@@ -151,7 +151,8 @@ export class JobStore {
     try {
       await verify?.();
       result = await this.run(this.cfg, { ...run, name: container, timeoutMs, slotWaitMs: timeoutMs, signal: controller.signal });
-      if (result.timedOut) reason = `stopped after ${timeoutMs / 1000} seconds`;
+      if (result.quota) reason = result.quota;
+      else if (result.timedOut) reason = `stopped after ${timeoutMs / 1000} seconds`;
       else if (result.exitCode !== 0) reason = `exit code ${result.exitCode}`;
       files = await this.resultFiles(run);
     } catch (e) {
