@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+- **[2026-12-25]**: fix(upgrade): `upgrade-project.ts` 1.150.0 keeps the project name when it runs in a git worktree (it takes the main checkout folder name), and updates the version of an existing `scripts/SCRIPTS.md` row for a `scripts/<variant>/` file instead of leaving it stale.
 - **[2026-12-25]**: fix(co-workspace): **review follow-ups on the LibreChat stage 1 base (not deployed).** The quota message also appears after a run that started with an unreadable folder, a transfer slot is released once only, duplicated runbook sections are removed, and the stage report states its limits and deviations more exactly. | automation-engineer
 - **[2026-12-25]**: docs(co-workspace): **the owner confirmed the LibreChat design section 12 gates unchanged (DEC-20261225-02).** Stage 1 exit criterion 10 is met; the ten criteria are met on a test stack, criterion 1 with its stated limits (theme and logo are not done). Not deployed, stage 2 not started. | automation-engineer
 - **[2026-12-25]**: fix(co-workspace): **bounded memory use for file transfers on the LibreChat stage 1 base (not deployed).** The workspace server takes one upload or download at a time, answers 503 to a second one, ends a transfer after 2 minutes and frees its buffers before the next. The architect's ruling on the tool start time is recorded: accepted for stage 1, the condition moves to the stage 2 exit. | automation-engineer

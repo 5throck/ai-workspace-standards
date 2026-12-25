@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
-// @version 1.149.0
+// @version 1.150.0
+// v1.150.0 (2026-12-25, design docs/designs/2026-12-25-upgrade-project-name-and-script-registry-design.md):
+//          a linked worktree takes the project name from the main checkout folder, and
+//          the existing main-registry row of a scripts/<variant>/ file follows its @version.
 // v1.149.0 (2026-12-25, design docs/designs/2026-12-25-upgrade-delivery-placeholder-render-design.md):
 //          delivered text is rendered with the scaffold placeholder map, so an upgrade
 //          no longer puts `<variant>` tokens back into a scaffolded project.
@@ -2561,6 +2564,20 @@ try {
   process.exit(1);
 }
 
+/** The project name written into delivered files and the delivery manifest. A linked
+ *  worktree has an arbitrary folder name, so it takes the main checkout's folder
+ *  name; anything else (bare repository, submodule, no git) keeps its folder name. */
+function resolveProjectName(dir: string): string {
+  const dotGit = join(dir, ".git");
+  if (existsSync(dotGit) && statSync(dotGit).isFile()) {
+    const r = spawnSync("git", ["-C", dir, "rev-parse", "--git-common-dir"], { encoding: "utf8" });
+    const common = r.status === 0 ? resolve(dir, (r.stdout ?? "").trim()) : "";
+    if (basename(common) === ".git") return basename(dirname(common));
+  }
+  return basename(dir);
+}
+const resolvedProjectName = resolveProjectName(projectDir);
+
 // Root-target guard (incident 2026-09-12): the workspace root is L0, not a project.
 // It passes the existsSync and git-repo checks below, so reject it before any
 // delivery step runs; a run against the root copies the whole template/L1 tree
@@ -3921,11 +3938,26 @@ function reconcileScriptRegistry(scriptRelPath: string): void {
   // Registry rows key scripts by path relative to scripts/ (no "scripts/" prefix).
   const name = scriptRelPath.replace(/^scripts\//, "");
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const rowLookupRe = new RegExp(`^\\| \`${escaped}\` \\| [^|]*\\| ([^|]+) \\|.*\\r?$`, "m");
+  // Sub-registry governed: the delivered sub-registry file owns the row, but a
+  // project's main registry may hold one too. Keep that version equal to the
+  // file's @version (lifecycle-sync-audit Check A); never add a row here.
+  if (isSubRegistryGoverned(scriptRelPath, variant)) {
+    const fileVersion = extractScriptVersion(join(projectDir, scriptRelPath));
+    if (!fileVersion) return;
+    const content = readFileSync(registryPath, "utf8");
+    const next = content.replace(
+      new RegExp(`^\\| \`${escaped}\` \\| [^|]*\\| ([^|]+) \\|.*\\r?$`, "gm"),
+      (matched, ver) => matched.replace(`| ${ver.trim()} |`, `| ${fileVersion} |`),
+    );
+    if (next !== content) {
+      writeFileSync(registryPath, next, "utf8");
+      console.log(`    📝 scripts/SCRIPTS.md: ${name} → v${fileVersion}`);
+    }
+    return;
+  }
 
   const resolution = resolveUpstreamScriptRow(scriptRelPath);
   if (resolution.kind === "absent") {
-    if (isSubRegistryGoverned(scriptRelPath, variant)) return; // sub-registry governed — its rows ride the delivered sub-registry file
     // Defense-in-depth (design R2): the pre-copy gate should have skipped this.
     console.log(
       `    ⛔ scripts/SCRIPTS.md: ${name} has no upstream registry row — row not reconciled (UNREGISTERED_SCRIPT)`,
@@ -4189,7 +4221,7 @@ function dropScriptRegistryRows(name: string): void {
 // country are not known here and stay as written.
 function renderDeliveryTokens(content: string): string {
   return applySubstitutions(content, {
-    projectName: basename(projectDir),
+    projectName: resolvedProjectName,
     description: "{{PROJECT_DESCRIPTION}}",
     characteristics: "{{PROJECT_CHARACTERISTICS}}",
     variantName: variant || "<variant-name>",
@@ -7827,8 +7859,8 @@ if (existsSync(variantScriptsSrc)) {
 //     in an UNCLASSIFIED (WARN) row — a file the engine silently never visited
 //     was the 2026-11-24 co-work deck gap.
 // (b) One loop compares the @version of each script whose project copy equals
-//     the template copy with its scripts/SCRIPTS.md row (main-registry-governed
-//     paths only; a sub-registry file rides its own delivered SCRIPTS.md). A
+//     the template copy with its scripts/SCRIPTS.md row (a sub-registry governed
+//     scripts/<variant>/ file only when that row exists). A
 //     mismatch is reconciled once; a mismatch that remains is REGISTRY_DRIFT
 //     (ERROR). Apply mode only — a dry run writes nothing to reconcile.
 {
@@ -7861,7 +7893,6 @@ if (existsSync(variantScriptsSrc)) {
   if (!dryRun) {
     const registryPath = join(projectDir, "scripts", "SCRIPTS.md");
     for (const [rel] of [...scriptSourceMap.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-      if (isSubRegistryGoverned(`scripts/${rel}`, variant)) continue;
       if (isScaffoldOnly(`scripts/${rel}`, variant, delivery)) continue;
       const projFile = join(projectDir, "scripts", rel);
       const tplFile = join(scriptSourceMap.get(rel)!, rel);
@@ -7870,6 +7901,9 @@ if (existsSync(variantScriptsSrc)) {
       // not a script-lane deliverable) — not a drift of a delivered script.
       if (!existsSync(registryPath)) continue;
       let rowVersion = registryRowVersion(readFileSync(registryPath, "utf8"), rel);
+      // A scripts/<variant>/ file needs no main row; only an existing one is checked.
+      if (isSubRegistryGoverned(`scripts/${rel}`, variant) && (rowVersion === null || !extractScriptVersion(projFile)))
+        continue;
       if (rowVersion === extractScriptVersion(projFile)) continue;
       reconcileScriptRegistry(`scripts/${rel}`);
       rowVersion = registryRowVersion(readFileSync(registryPath, "utf8"), rel);
@@ -10256,7 +10290,7 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
             // Same placeholder render as the wholesale write below — a template block
             // carrying tokens must not regress the substituted name under PRESERVE.
             const splicedRendered = applySubstitutions(spliced.content, {
-              projectName: basename(projectDir),
+              projectName: resolvedProjectName,
               description: "",
               characteristics: "",
               variantName: variant,
@@ -10289,7 +10323,7 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
       const deliverable =
         rel === "docs/context.md"
           ? applySubstitutions(readFileSync(abs, "utf8"), {
-              projectName: basename(projectDir),
+              projectName: resolvedProjectName,
               description: "",
               characteristics: "",
               variantName: variant,
@@ -10353,7 +10387,7 @@ if (surfacesAllowsPass(TEMPLATE_TREE_SYNC_PASS)) {
           writeFileSync(
             dest,
             applySubstitutions(readFileSync(abs, "utf8"), {
-              projectName: basename(projectDir),
+              projectName: resolvedProjectName,
               description: "",
               characteristics: "",
               variantName: variant,
@@ -10644,7 +10678,7 @@ console.log("");
     console.log("  NEW    docs/project.md  (identity seed — add-if-missing)");
     if (!dryRun) {
       const identityRendered = applySubstitutions(readFileSync(identityTplPath, "utf8"), {
-        projectName: basename(projectDir),
+        projectName: resolvedProjectName,
         description: "A new project",
         characteristics: "",
         variantName: variant,
@@ -10684,7 +10718,7 @@ function resolveAssessmentSubject(dir: string): string {
   } catch {
     /* fall through to directory basename */
   }
-  return deriveAssessmentSubjectFromRemote(remoteUrl, basename(dir));
+  return deriveAssessmentSubjectFromRemote(remoteUrl, resolvedProjectName);
 }
 {
   const assessmentTplPath = join(commonDir, "docs", "ai-governance", "assessment.template.json");
@@ -12421,7 +12455,7 @@ if (!dryRun) {
     const manifestV2 = {
       schemaVersion: priorManifest?.schemaVersion === 3 || Object.keys(projectKeeps).length > 0 ? 3 : 2,
       timestamp: new Date().toISOString(),
-      project: basename(projectDir),
+      project: resolvedProjectName,
       templateVersion: currentVersion,
       templateSha: (
         spawnSync("git", ["-C", workspaceRoot, "rev-parse", "HEAD"], { encoding: "utf8" }).stdout || ""
