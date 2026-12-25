@@ -333,11 +333,108 @@ operator's post-restore check in section 6 step 7.
 Monthly, and immediately after any change to `src/migrations.ts`, the store schemas, or the
 data-dir layout. Record the date, snapshot name, and outcome in this section.
 
-## 8. LibreChat stack (stage 1): not yet tested
+## 8. LibreChat stack (stage 1)
 
-The `co-workspace-next` project keeps its state in the MongoDB volume `mongo-data`, the Valkey
-volume `cache-data`, the volumes `uploads`, `images` and `logs`, the data directory
-(`CO_WORKSPACE_NEXT_DATA`) and `stack.env`. Without `CREDS_KEY` and `CREDS_IV` of `stack.env`,
-stored credentials cannot be read, so keep that file with the backup, in a protected place. A
-backup and a restore into a second project have not been run yet; record the result here before the
-stack holds data that matters.
+The `co-workspace-next` project keeps its state in the volumes `mongo-data`, `cache-data`,
+`uploads`, `images` and `logs`, the data directory (`CO_WORKSPACE_NEXT_DATA`: workspaces, team
+bundles, audit and job database) and `stack.env`. Sections 1 to 7 do not apply to it:
+`bun run backup` covers only the current gateway.
+
+A backup holds every secret of the stack. Without `CREDS_KEY` and `CREDS_IV` of `stack.env`, stored
+credentials cannot be read. Keep the backup directory private (mode `0700`).
+
+Last tested on 2026-12-25 on an isolated test stack: a backup restored into a second project kept
+accounts, agents, skills, conversations and workspace files, the converter reported no change and a
+new chat answered.
+
+The blocks below run from `services/co-workspace/docker/librechat` in one shell. They use these
+variables:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `CO_WORKSPACE_NEXT_STATE` | state folder that holds `stack.env` | `~/.co-workspace-next` |
+| `CO_WORKSPACE_NEXT_PROJECT` | compose project | `co-workspace-next` |
+| `BACKUP` | the backup directory | set it yourself |
+
+### 8.1 Backup
+
+The stack is stopped for the copy, so that the database, the cache and the files agree.
+
+```sh
+(
+set -eu
+export CO_WORKSPACE_NEXT_STATE="${CO_WORKSPACE_NEXT_STATE:-$HOME/.co-workspace-next}"
+P="${CO_WORKSPACE_NEXT_PROJECT:-co-workspace-next}"
+BACKUP="${BACKUP:-$HOME/co-workspace-next.bak-$(date +%Y%m%d-%H%M%S)}"
+(umask 077 && mkdir "$BACKUP")
+./up.sh down
+IMG=$(sed -n 's/^MONGODB_IMAGE=//p' "$CO_WORKSPACE_NEXT_STATE/stack.env" | tail -n 1)
+DATA=$(sed -n 's/^CO_WORKSPACE_NEXT_DATA=//p' "$CO_WORKSPACE_NEXT_STATE/stack.env" | tail -n 1)
+for v in mongo-data cache-data uploads images logs data; do
+  src="${P}_$v"
+  [ "$v" != data ] || src="$DATA"
+  docker run --rm --network none --user 0 --entrypoint tar -v "$src:/v:ro" -v "$BACKUP:/backup" \
+    "$IMG" -C /v --numeric-owner -cpf "/backup/$v.tar" .
+done
+cp -p "$CO_WORKSPACE_NEXT_STATE/stack.env" "$BACKUP/stack.env"
+ls -l "$BACKUP"
+)
+```
+
+Check that the folder holds six `.tar` files and `stack.env`, then start the stack again with
+`./up.sh`.
+
+### 8.2 Restore into a new project
+
+Restoring into a new project and state folder leaves the old one untouched, so it is also the way to
+test a backup. Set `CO_WORKSPACE_NEXT_PROJECT` to a project that does not exist yet and
+`CO_WORKSPACE_NEXT_STATE` to an empty folder. To run it beside the old project, set three free ports
+with `LIBRECHAT_PORT`, `LINK_PORT` and `ISSUER_PORT`; otherwise stop the old project first.
+
+```sh
+(
+set -eu
+P="${CO_WORKSPACE_NEXT_PROJECT:?}"
+: "${CO_WORKSPACE_NEXT_STATE:?}" "${BACKUP:?}"
+[ -z "$(ls -A "$CO_WORKSPACE_NEXT_STATE/data" 2>/dev/null)" ] || { echo "the data folder is not empty" >&2; exit 1; }
+[ -z "$(docker volume ls -q --filter "label=com.docker.compose.project=$P")" ] || { echo "project $P already has volumes" >&2; exit 1; }
+mkdir -p "$CO_WORKSPACE_NEXT_STATE/data" && chmod 700 "$CO_WORKSPACE_NEXT_STATE"
+{
+  grep -v '^CO_WORKSPACE_NEXT_DATA=' "$BACKUP/stack.env"
+  echo "CO_WORKSPACE_NEXT_DATA=$CO_WORKSPACE_NEXT_STATE/data"
+  [ -z "${LIBRECHAT_PORT:-}" ] || echo "LIBRECHAT_PORT=$LIBRECHAT_PORT"
+  [ -z "${LINK_PORT:-}" ] || echo "LINK_PORT=$LINK_PORT"
+  [ -z "${ISSUER_PORT:-}" ] || echo "ISSUER_PORT=$ISSUER_PORT"
+} > "$CO_WORKSPACE_NEXT_STATE/stack.env"
+chmod 600 "$CO_WORKSPACE_NEXT_STATE/stack.env"
+IMG=$(sed -n 's/^MONGODB_IMAGE=//p' "$BACKUP/stack.env" | tail -n 1)
+for v in mongo-data cache-data uploads images logs data; do
+  dst="${P}_$v"
+  if [ "$v" = data ]; then
+    dst="$CO_WORKSPACE_NEXT_STATE/data"
+  else
+    docker volume create --label "com.docker.compose.project=$P" --label "com.docker.compose.volume=$v" "$dst" >/dev/null
+  fi
+  docker run --rm --network none --user 0 --entrypoint tar -v "$dst:/v" -v "$BACKUP:/backup:ro" \
+    "$IMG" -C /v --numeric-owner -xpf "/backup/$v.tar"
+done
+./up.sh
+)
+```
+
+Then check the data, not only the health: sign in, open an old conversation, ask a team to list its
+files, and run the converter without `--apply`. It must report no change.
+
+### 8.3 Roll back a LibreChat upgrade
+
+Take a backup (8.1) with the old pin before every upgrade. To go back, set the old `pin` and
+`digest` in `external-deps.json` again, remove the upgraded project and restore that backup under
+the same project name. **Removing the volumes destroys everything written after the backup.** Keep a
+second backup of the upgraded state first if any of it matters.
+
+```sh
+./up.sh down -v
+```
+
+Then move the old data directory aside (`mv "$CO_WORKSPACE_NEXT_STATE/data" "$CO_WORKSPACE_NEXT_STATE/data.upgraded"`) and run the
+block of 8.2 with the same `CO_WORKSPACE_NEXT_PROJECT`, `CO_WORKSPACE_NEXT_STATE` and `BACKUP`.

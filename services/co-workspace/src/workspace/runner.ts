@@ -1,8 +1,10 @@
 /** One container for each call, through the Docker CLI and the broker. The argument list here
  * must match the broker's tool profile exactly. */
+import { dirname } from "node:path";
 import { redactText } from "../redaction";
 import type { WorkspaceConfig } from "./config";
 import { ToolError, type WorkspaceDirs } from "./paths";
+import { quotaMessage, usedBytes } from "./quota";
 
 export interface RunRequest {
   kind: "script" | "code" | "fs";
@@ -33,6 +35,8 @@ export interface RunResult {
   timedOut: boolean;
   cancelled: boolean;
   bytes?: Uint8Array;
+  /** Set when the run left the workspace over its quota; the text for the user. */
+  quota?: string;
 }
 
 const SLOT_WAIT_MS = 30_000;
@@ -87,6 +91,12 @@ async function acquireSlot(cfg: WorkspaceConfig, owner: string, signal: AbortSig
 export const MAX_OUTPUT_BYTES = 64 * 1024;
 const KILL_RETRY_MS = 250;
 const KILL_ATTEMPTS = 40;
+/** Pause between two measurements of the workspace while a script or code runs. The quota is
+ * soft; the hard limit belongs to the filesystem. */
+const QUOTA_CHECK_MS = 500;
+/** A workspace that cannot be measured when a run starts gets this long before the first check,
+ * so that the run can restore the folder that is not readable. */
+const QUOTA_REPAIR_MS = 10_000;
 
 /** Reads a stream to its end, holding at most `cap` bytes plus one chunk. */
 async function tail(stream: ReadableStream<Uint8Array>, cap: number): Promise<{ bytes: Buffer; truncated: boolean }> {
@@ -154,6 +164,12 @@ export async function runTool(cfg: WorkspaceConfig, r: RunRequest): Promise<RunR
 
 async function runContainer(cfg: WorkspaceConfig, r: RunRequest): Promise<RunResult> {
   const name = r.name ?? toolContainerName(r.dirs.key);
+  // Only a script or code can write without the server seeing it. A workspace that is already
+  // over its quota may still run, so that files can be deleted, but it must not grow.
+  const workspace = r.kind === "fs" || r.readOnly ? undefined : dirname(r.dirs.shared);
+  const before = workspace ? await usedBytes(workspace) : 0;
+  const limit = Math.max(cfg.quotaBytes, Number.isFinite(before) ? before : 0);
+  if (r.signal.aborted) return notStarted();
   const proc = Bun.spawn([cfg.dockerBin, ...toolContainerArgv(cfg, r, name)], {
     env: cfg.dockerEnv,
     stdin: typeof r.stdin === "object" ? r.stdin : new TextEncoder().encode(r.stdin ?? ""),
@@ -164,9 +180,9 @@ async function runContainer(cfg: WorkspaceConfig, r: RunRequest): Promise<RunRes
     Bun.spawn([cfg.dockerBin, ...args], { env: cfg.dockerEnv, stdin: "ignore", stdout: "ignore", stderr: "ignore", timeout: 10_000 }).exited;
 
   let exited = false;
-  let stopped: "timeout" | "cancel" | undefined;
+  let stopped: "timeout" | "cancel" | "quota" | undefined;
   let stopping: Promise<void> | undefined;
-  const stop = (why: "timeout" | "cancel") => {
+  const stop = (why: "timeout" | "cancel" | "quota") => {
     if (stopped || exited) return;
     stopped = why;
     // The stop can arrive before the daemon has created or started the container, so repeat
@@ -182,6 +198,14 @@ async function runContainer(cfg: WorkspaceConfig, r: RunRequest): Promise<RunRes
   const timer = setTimeout(() => stop("timeout"), r.timeoutMs);
   const onAbort = () => stop("cancel");
   r.signal.addEventListener("abort", onAbort);
+  let measure: ReturnType<typeof setTimeout> | undefined;
+  const watch = (pause: number) => {
+    measure = setTimeout(async () => {
+      if ((await usedBytes(workspace!)) > limit) stop("quota");
+      else if (!exited) watch(QUOTA_CHECK_MS);
+    }, pause);
+  };
+  if (workspace) watch(Number.isFinite(before) ? QUOTA_CHECK_MS : QUOTA_REPAIR_MS);
   try {
     const cap = r.maxOutputBytes ?? MAX_OUTPUT_BYTES;
     const [out, err, exitCode] = await Promise.all([
@@ -199,6 +223,9 @@ async function runContainer(cfg: WorkspaceConfig, r: RunRequest): Promise<RunRes
       console.error(`[workspace] tool container could not start: ${err.bytes.toString("utf8").slice(-500)}`);
       throw new ToolError("the tool container could not start. The error was logged.");
     }
+    // A run can end between two measurements.
+    const after = workspace ? await usedBytes(workspace) : 0;
+    const over = after > cfg.quotaBytes || stopped === "quota";
     const text = (b: Buffer) => redactText(b.toString("utf8"), cfg.redaction);
     return {
       exitCode,
@@ -208,9 +235,13 @@ async function runContainer(cfg: WorkspaceConfig, r: RunRequest): Promise<RunRes
       truncated: out.truncated || err.truncated,
       timedOut: stopped === "timeout",
       cancelled: stopped === "cancel",
+      // A clean-up run that brought the size down is not a failure. That takes a size that could
+      // be measured before and after.
+      ...(over && !(Number.isFinite(before) && after < before) ? { quota: quotaMessage(cfg.quotaBytes, after) } : {}),
     };
   } finally {
     clearTimeout(timer);
+    clearTimeout(measure);
     r.signal.removeEventListener("abort", onAbort);
     if (!exited) proc.kill("SIGKILL");
   }

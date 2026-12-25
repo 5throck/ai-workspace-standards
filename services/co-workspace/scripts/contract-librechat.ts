@@ -3,6 +3,11 @@
  * Docker and takes several minutes; it is not part of test:unit.
  *
  *   bun services/co-workspace/scripts/contract-librechat.ts [--only <name>] [--image <ref>] [--keep]
+ *     [--upgrade-from <ref of the previous release>]
+ *
+ * With --upgrade-from, people and a conversation are created on that release, the stack is then
+ * started with the pinned image on the same data, and the whole list runs on it. Without it the
+ * `upgrade` check reads NOT RUN.
  *
  * It starts its own compose project through docker/librechat/up.sh with a scripted mock model (no
  * provider call), prints one line for each check and removes the project and its volumes.
@@ -32,11 +37,11 @@ const PROJECT = "co-workspace-contract";
 
 export const CHECKS = [
   "config", "converter", "real-team", "vendor", "share-user", "share-group", "identity", "approval",
-  "always-allow", "isolation", "written-script", "stop", "files", "disconnect", "restart", "upgrade",
+  "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart", "upgrade",
 ] as const;
 type Name = (typeof CHECKS)[number];
 /** Checks that need the web application. */
-const BROWSER_CHECKS: Name[] = ["share-user", "identity", "approval", "always-allow", "isolation", "written-script", "stop", "files", "disconnect", "restart"];
+const BROWSER_CHECKS: Name[] = ["share-user", "share-group", "identity", "approval", "always-allow", "isolation", "fork", "written-script", "stop", "stop-subagent", "files", "disconnect", "restart"];
 
 class NotRun extends Error {}
 
@@ -89,13 +94,14 @@ interface Entry {
 }
 
 async function main(argv: string[]): Promise<number> {
-  const opts = { only: "" as Name | "", image: "", keep: false };
+  const opts = { only: "" as Name | "", image: "", upgradeFrom: "", keep: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--only" && CHECKS.includes(argv[i + 1] as Name)) opts.only = argv[++i] as Name;
     else if (argv[i] === "--image" && /^[a-z0-9._:/@-]+$/i.test(argv[i + 1] ?? "")) opts.image = argv[++i];
+    else if (argv[i] === "--upgrade-from" && /^[a-z0-9._:/@-]+$/i.test(argv[i + 1] ?? "")) opts.upgradeFrom = argv[++i];
     else if (argv[i] === "--keep") opts.keep = true;
     else {
-      console.log(`usage: contract-librechat.ts [--only ${CHECKS.join("|")}] [--image <ref>] [--keep]`);
+      console.log(`usage: contract-librechat.ts [--only ${CHECKS.join("|")}] [--image <ref>] [--upgrade-from <ref>] [--keep]`);
       return 2;
     }
   }
@@ -195,7 +201,7 @@ async function main(argv: string[]): Promise<number> {
   const agentId = (file: string): string => sync().objects[`co-consult/agents/${file}.md`].id;
 
   const password = Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString("base64url");
-  const users = ["admin", "member", "second", "outsider"];
+  const users = ["admin", "member", "second", "outsider", "grouped"];
   const email = (who: string) => `${who}@contract.invalid`;
   const userId = (who: string) => mongo(`print(db.users.findOne({ email: "${email(who)}" })._id.toString())`);
 
@@ -236,8 +242,14 @@ async function main(argv: string[]): Promise<number> {
   };
   const CARD = `[...document.querySelectorAll("button")].some((e) => e.offsetParent && e.innerText.trim() === "Approve")`;
   const approvalCard = (p: Page) => p.waitFor(CARD, 60_000, "an approval card");
-  /** Choose and confirm. When the confirmation has no effect, do what a person would do: reload
-   * the page and decide again. Each such reload is counted and reported with the check. */
+  /** Choose and confirm.
+   *
+   * LibreChat v0.8.9 can ignore the confirm button without any message: its submit does nothing
+   * while the chat state of the page has no saved conversation id (it still reads "new" after the
+   * first turn of a new chat pauses), although the address already shows the id and the button is
+   * enabled. No request leaves the page, and a reload, which loads the saved conversation, ends it.
+   * Only that case is reloaded here, counted and reported; a confirmation that sent a request and
+   * left the card on screen fails the check. */
   let reloads = 0;
   const decide = async (p: Page, decision: "Approve" | "Reject" | "Always allow") => {
     for (let attempt = 1; ; attempt++) {
@@ -246,21 +258,52 @@ async function main(argv: string[]): Promise<number> {
       await Bun.sleep(1000);
       await p.click(`^${decision}$`);
       await Bun.sleep(750); // the card stores the decision before its confirm button may be used
+      await p.send("Network.enable");
+      let sent = false;
+      const off = browser!.on("Network.requestWillBeSent", (m) => {
+        if (m.request.method === "POST" && new URL(m.request.url).pathname.startsWith("/api/agents/")) sent = true;
+      });
       // "Continue" on the panel above the message box, "Submit" on the card inside the answer.
       await p.press("^(Continue|Submit)$");
-      if (await p.waitFor(`!(${CARD})`, 10_000).catch(() => false)) return;
+      const gone = await p.waitFor(`!(${CARD})`, 10_000).catch(() => false);
+      off();
+      if (gone) return;
+      ensure(!sent, "the decision was sent and the approval card stayed");
       ensure(attempt < 3, "the approval card did not accept the decision, also after two reloads");
       reloads++;
       await p.reload();
     }
+  };
+  /** Search and pick in the share dialog.
+   *
+   * LibreChat v0.8.9 can drop the search: its picker makes a new 500 ms debounce on every render
+   * (SearchPicker memoizes it on an inline callback) and cancels the pending one, so a render just
+   * after typing leaves "No results found" without a request. Only when no search request left
+   * the page is the last character typed again, as a person would; this is counted and reported. */
+  let retypes = 0;
+  const search = async (p: Page, field: string, text: string) => {
+    await p.send("Network.enable");
+    let sent = false;
+    const off = browser!.on("Network.requestWillBeSent", (m) => {
+      const url = new URL(m.request.url);
+      if (url.pathname.endsWith("/search-principals") && url.searchParams.get("q") === text) sent = true;
+    });
+    for (let attempt = 1; !sent; attempt++) {
+      ensure(attempt <= 3, `the share dialog sent no search for ${text}`);
+      if (attempt > 1) retypes++;
+      await p.eval(`(() => { const e = ${field}; e.focus(); e.select(); return true; })()`);
+      await p.send("Input.insertText", { text: text.slice(0, -1) });
+      await p.send("Input.insertText", { text: text.slice(-1) });
+      await until("the search", async () => sent, 3000).catch(() => false);
+    }
+    off();
   };
   const shareDialog = async (p: Page, emails: string[]) => {
     const dialog = `[...document.querySelectorAll('[role=dialog]')].pop()`;
     const field = `[...(${dialog}?.querySelectorAll('input') ?? [])].find((e) => e.offsetParent)`;
     await p.waitFor(`!!(${field})`, 30_000, "the share dialog");
     for (const address of emails) {
-      await p.eval(`(${field}).focus()`);
-      await p.send("Input.insertText", { text: address });
+      await search(p, field, address);
       await p.click(address.replaceAll(".", "\\."), 30_000);
       await Bun.sleep(500);
     }
@@ -284,6 +327,10 @@ async function main(argv: string[]): Promise<number> {
     }
   };
 
+  /** A conversation on the previous release. It has no team: that release has no skill API for
+   * the converter. */
+  const MARKER = "made-before-the-upgrade";
+  let oldChat = "";
   const toolCall = (tool: string, args: unknown) => `CALL ${tool} ${JSON.stringify(args)}`;
 
   // ── checks ─────────────────────────────────────────────────────────────────────────────
@@ -364,7 +411,29 @@ async function main(argv: string[]): Promise<number> {
     },
 
     async "share-group"() {
-      throw new NotRun("a local group needs the admin panel, which this stack does not include; only sharing with a person was checked");
+      // The stack has no admin panel, but the server has its group routes. The administrator
+      // calls them with their own session and the honest User-Agent of this run.
+      const api = async (path: string, body: unknown, token?: string): Promise<any> => {
+        const r = await fetch(`${base}${path}`, {
+          method: "POST",
+          headers: { "user-agent": UA, "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify(body),
+        });
+        const text = await r.text();
+        ensure(r.ok, `${path} answered ${r.status}: ${text.slice(0, 200)}`);
+        return JSON.parse(text);
+      };
+      const { token } = await api("/api/auth/login", { email: email("admin"), password });
+      const name = "contract-group";
+      const made = await api("/api/admin/groups", { name }, token);
+      const groupId = made.group?._id ?? made._id ?? made.id;
+      ensure(groupId, `no group id in ${JSON.stringify(made).slice(0, 200)}`);
+      await api(`/api/admin/groups/${groupId}/members`, { userId: await userId("grouped") }, token);
+      await shareTeam([name]);
+      const p = await openChat("grouped");
+      const conversation = await send(p, `SUB ${agentId("analyst")} ${toolCall("write_file", { path: "output/group-check.txt", content: "g" })}`);
+      ensure((await answer(conversation)).includes("wrote 1 bytes"), "the specialist did not run for a member of the group");
+      return "a member of a local group that the team is shared with runs the lead and reaches the specialist";
     },
 
     async identity() {
@@ -443,6 +512,31 @@ async function main(argv: string[]): Promise<number> {
       return "a second conversation reads no conversation file; a second person reads nothing";
     },
 
+    async fork() {
+      const p = await openChat("member");
+      const original = await send(p, toolCall("write_file", { path: "output/before-fork.txt", content: "f" }));
+      await answer(original);
+      await send(p, `${toolCall("write_file", { path: "shared/kept-over-fork.txt", content: "k" })} ;; ${toolCall("list_files", { path: "output" })}`);
+      ensure((await answer(original, 2)).includes("output/before-fork.txt"), "the second turn does not see the file of the first");
+      // A regenerated answer is a branch of the same conversation: the same folder.
+      await Bun.sleep(1000);
+      await p.click("^Regenerate$");
+      ensure((await answer(original, 3)).includes("output/before-fork.txt"), "a branch does not see the files of its conversation");
+      await Bun.sleep(1000);
+      await p.press("^Open Fork Menu$");
+      await p.click("^Fork$");
+      const id = `location.pathname.match(/^\\/c\\/([0-9a-f-]{36})$/)?.[1]`;
+      const forked = (await p.waitFor(`${id} !== "${original}" && ${id}`, 30_000, "the forked conversation")) as string;
+      await p.waitFor(`!!document.querySelector("#prompt-textarea")`);
+      await Bun.sleep(1500);
+      const next = await send(p, `${toolCall("list_files", { path: "output" })} ;; ${toolCall("list_files", { path: "shared" })}`);
+      ensure(next === forked, "the message did not go to the fork");
+      const seen = await answer(forked);
+      ensure(!seen.includes("before-fork.txt"), "the fork sees a file of the conversation folder");
+      ensure(seen.includes("shared/kept-over-fork.txt"), "the fork does not see the shared folder");
+      return "a regenerated answer keeps the folder; a fork starts with an empty one and still sees shared/";
+    },
+
     async "written-script"() {
       const p = await openChat("member");
       const conversation = await send(p, `${toolCall("write_file", { path: "output/x.ts", content: 'console.log("own")' })} ;; ${toolCall("run_script", { script: "output/x.ts" })}`);
@@ -461,6 +555,17 @@ async function main(argv: string[]): Promise<number> {
       await p.click("^Stop generating$");
       await until("the container to stop", async () => !(await toolContainers()), 15_000);
       return `Stop ended the tool container within ${Date.now() - started} ms`;
+    },
+
+    async "stop-subagent"() {
+      const p = await openChat("member");
+      await send(p, `SUB ${agentId("analyst")} ${toolCall("run_code", { language: "bun", code: "await Bun.sleep(120000)" })}`);
+      await decide(p, "Approve");
+      await until("the tool container", toolContainers, 30_000);
+      const started = Date.now();
+      await p.click("^Stop generating$");
+      await until("the container to stop", async () => !(await toolContainers()), 15_000);
+      return `Stop ended the tool container of a subagent within ${Date.now() - started} ms`;
     },
 
     async files() {
@@ -532,7 +637,12 @@ async function main(argv: string[]): Promise<number> {
     },
 
     async upgrade() {
-      throw new NotRun("needs the v0.8.8 image, which is not on this machine");
+      if (!opts.upgradeFrom) throw new NotRun("pass --upgrade-from <image of the previous release>");
+      if (!oldChat) throw new NotRun("no installed Chrome or Chromium");
+      const p = await page("admin");
+      await p.goto(`${base}/c/${oldChat}`);
+      await p.waitFor(`document.body.innerText.includes("${MARKER}") && /\\bDONE\\b/.test(document.body.innerText)`, 30_000, "the conversation of the previous release");
+      return `the list ran on data created by ${opts.upgradeFrom.split("@")[0]}: its accounts sign in and its conversation opens`;
     },
   };
 
@@ -541,14 +651,45 @@ async function main(argv: string[]): Promise<number> {
   try {
     writeFixtureTeam(join(state, "templates"));
     console.log(`starting ${PROJECT} on ${base} (state ${state})`);
-    const started = await sh([up], env);
-    ensure(started.code === 0, `up.sh failed: ${started.out.slice(-1500)}`);
-    for (const who of users) await ops([who === "admin" ? "create-admin" : "create-user", email(who), `Contract ${who}`, `contract-${who}`], `${password}\n`);
-    const applied = await run(["co-consult", "--apply"]);
-    ensure(applied.code === 0, applied.out.slice(-600));
-
+    const start = async (image: string) => {
+      const started = await sh([up], image ? { ...env, LIBRECHAT_IMAGE: image } : env);
+      ensure(started.code === 0, `up.sh failed: ${started.out.slice(-1500)}`);
+    };
     const noBrowser = findBrowser() ? "" : "no installed Chrome or Chromium";
     if (!noBrowser) browser = await Browser.launch();
+
+    await start(opts.upgradeFrom);
+    for (const who of users) await ops([who === "admin" ? "create-admin" : "create-user", email(who), `Contract ${who}`, `contract-${who}`], `${password}\n`);
+    if (opts.upgradeFrom) {
+      if (browser) {
+        const p = await page("admin");
+        await p.waitFor(`!!document.querySelector("#prompt-textarea")`);
+        // The previous release has no team yet, so the model endpoint is named: without it, it
+        // may preselect the agents endpoint with no agent.
+        await p.goto(`${base}/c/new?endpoint=co-workspace&model=mock-model`);
+        await p.waitFor(`!!document.querySelector("#prompt-textarea")`);
+        await Bun.sleep(1500);
+        // Not `send`: the previous release puts the id in the address only with the answer.
+        await p.type("#prompt-textarea", MARKER);
+        await until("the message to be sent", async () => {
+          await p.enter();
+          await Bun.sleep(1000);
+          return p.eval(`document.querySelector("#prompt-textarea")?.value === ""`);
+        }, 30_000);
+        // The previous release sometimes stores an answer and does not draw it until a reload.
+        if (!(await p.waitFor(`/\\bDONE\\b/.test(document.body.innerText)`, 30_000).catch(() => false))) {
+          await p.reload();
+          await p.waitFor(`/\\bDONE\\b/.test(document.body.innerText)`, 60_000, "an answer on the previous release");
+        }
+        oldChat = (await p.waitFor(`location.pathname.match(/^\\/c\\/([0-9a-f-]{36})$/)?.[1]`, 30_000, "the id of the old conversation")) as string;
+      }
+      const down = await sh([up, "down"], env);
+      ensure(down.code === 0, `down failed: ${down.out.slice(-600)}`);
+      pages.clear();
+      await start("");
+    }
+    const applied = await run(["co-consult", "--apply"]);
+    ensure(applied.code === 0, applied.out.slice(-600));
 
     for (const name of CHECKS) {
       // Later browser checks need the sharing that share-user sets up.
@@ -557,9 +698,11 @@ async function main(argv: string[]): Promise<number> {
       try {
         if (noBrowser && BROWSER_CHECKS.includes(name)) throw new NotRun(noBrowser);
         const before = reloads;
+        const typed = retypes;
         const detail = await checks[name]();
-        const note = reloads > before ? ` [needed ${reloads - before} page reload(s): an approval card ignored its confirm button]` : "";
-        console.log(`PASS    ${name}: ${detail}${note}`);
+        const note = reloads > before ? ` [needed ${reloads - before} page reload(s): LibreChat sent no request for a confirm button]` : "";
+        const again = retypes > typed ? ` [needed ${retypes - typed} retype(s): LibreChat sent no people search]` : "";
+        console.log(`PASS    ${name}: ${detail}${note}${again}`);
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
         if (e instanceof NotRun) {

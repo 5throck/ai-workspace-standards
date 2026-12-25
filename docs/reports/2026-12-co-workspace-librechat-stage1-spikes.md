@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **Plan:** `docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md`, Task 2
-**Status:** measured; the rulings wait for the architect's signature. No design document was edited.
+**Status:** measured; the architect ruled on 2026-12-25 (see "Architect ruling"). The design edits that follow from the rulings were made the same day.
 
 "Verified" means observed in this run. "Not verified" means assumed, read in documentation only, or not exercised.
 
@@ -12,9 +12,9 @@
 |---|---|---|---|
 | S1 | Does Stop cancel a tool container? | Signal in 19 to 34 ms, direct and in a subagent | Kill the container on the signal |
 | S2 | Can a tool read a chat upload with the user's authority? | No. It gets no file reference and no credential | `import_upload` returns a signed upload page |
-| S3 | What does one container per call cost? | p95 172 to 529 ms for no-ops | Every tool uses a container |
+| S3 | What does one container per call cost? | Direct Docker: p95 172 to 529 ms for no-ops; through the broker 258 to 1178 ms in undisturbed runs; see the last section | Every tool uses a container |
 | S4 | Does a fork get a new conversation id? | Yes. A branch keeps the id | A fork starts with an empty folder |
-| Extra | Can Valkey replace Redis for restart-resume? | Yes, 4 of 4 runs | Owner decides on the license |
+| Extra | Can Valkey replace Redis for restart-resume? | Yes, 4 of 4 runs | The PM chose Valkey; the owner may reverse it ([DEC-20261225-01](../decisions/DEC-20261225-01.md)) |
 
 ## Setup
 
@@ -28,6 +28,9 @@
 | Bun (mock, probe, drivers) | 1.5.0 |
 | Model | Scripted mock on loopback. No provider call was made |
 | Tool server | Throwaway probe MCP server, JSON responses, logging each request, header and socket abort |
+
+The spike tested the `-alpine` Valkey image. `external-deps.json` pins the non-alpine `8.1.13` image;
+the restart check of the contract run passed on that one.
 
 The stack ran as its own compose project on loopback, with `USE_REDIS=true` and `USE_REDIS_STREAMS=true`. Spike code stayed in the session scratch folder. The LibreChat source clone used for reading is at `main`, not at v0.8.9, so every finding below rests on the behavior of the pinned image.
 
@@ -162,7 +165,7 @@ Each run paused a `run_script` call for approval, restarted the cache and LibreC
 | 14 | The Stop check expects a kill. The restart check retries on 503. The upload check uses the signed page |
 | E4 | If the owner picks Valkey, declare it in place of Redis |
 
-Design edits that follow (not made here):
+Design edits that follow (made in design sections 6 and 8 on 2026-12-25):
 
 - Section 6, tool table: `import_upload` no longer copies a chat attachment.
 - Section 6, long jobs or isolation: state the session-based cancel matching.
@@ -193,3 +196,73 @@ resolved before its variant is offered.
 ## Cleanup
 
 The spike containers, volumes, network and draft image were removed, and `docker ps -a --filter label=co-workspace.spike=1` prints no rows. The production containers were not touched. The `valkey/valkey:8-alpine` image remains in the local cache. Containers and volumes of an earlier trial (names starting `lcspike-` and `lcspike_`) were not removed.
+
+## Architect ruling
+Date: 2026-12-25. Signed: architect (agent role), on the evidence in this report and the stage 1 code. The spikes were not repeated.
+S1 Accepted: kill the tool container on the cancel signal; match user, team, session and request id; keep the time limit and the reaper.
+S2 Accepted: do not use LibreChat files; import_upload returns a signed, short-lived upload page for one workspace and conversation.
+S3 Accepted with condition: every tool uses a container; provisional until the measurement is repeated through the broker; if p95 is above 1 s it returns to the architect.
+S4 Accepted with condition: a fork or duplicate starts with an empty conversation folder, shared/ stays available, branches share one folder; a fork check joins the contract run before the next LibreChat version change.
+Cache: Valkey is technically acceptable; the choice needs a decision record.
+This ruling covers the spikes only. It does not confirm the stage 1 exit criteria.
+
+## Conditions of the ruling, checked on 2026-12-25
+
+### S3 through the broker
+
+The server's own `runTool` ran inside the workspace container of an isolated stack, so each call went
+through the Docker CLI and the broker. No-op calls, 100 per row, empty workspace, the tool image of
+the stack. Same host as above (4 CPUs, 8 GB for Docker), shared with running production containers.
+
+| No-op | At once | Run 1 median / p95 ms | Run 2 median / p95 ms (disturbed) | Run 3 median / p95 ms |
+|---|---|---|---|---|
+| `fs list` | 1 | 217 / 258 | 457 / 2184 | 206 / 277 |
+| `fs list` | 4 | 479 / 551 | 848 / 3128 | 481 / 550 |
+| `code bun` | 1 | 224 / 273 | 404 / 765 | 209 / 314 |
+| `code bun` | 4 | 546 / 712 | 1003 / 2522 | 485 / 678 |
+| `code python` | 1 | 244 / 473 | 406 / 839 | 212 / 410 |
+| `code python` | 4 | 615 / **1178** | 1250 / 1989 | 641 / 895 |
+
+Run 2 was taken while other work on the host pushed the load average from 27 to above 60, so it says
+little about the broker. It does show how the cost grows on a loaded host. Runs 1 and 3 started at a
+load average of about 4 to 5.
+
+**Result: the condition is not met.** One of the two undisturbed runs has a p95 above 1 second
+(Python, 4 at once: 1178 ms), the other stays below it (895 ms). Under the ruling, S3 returns to the
+architect. No code was changed for it.
+
+### S4 fork check
+
+The contract run has a `fork` check: a regenerated answer still lists the conversation's file, and a
+forked conversation lists none of it while it sees `shared/`. It passes at v0.8.9. A duplicated
+conversation was not checked there; the spike measured that it gets a new id.
+
+### S1 Stop inside a subagent
+
+The contract run has a `stop-subagent` check: the tool container of a subagent's call ends on Stop.
+It passes at v0.8.9.
+
+## Architect ruling on S3 after the broker measurement
+
+Date: 2026-12-25. Signed: architect (agent role), on the table above, the plan and the stage 1 code. The measurement was not repeated.
+
+**Ruling:** accepted for stage 1 as built. Every tool keeps using a container. The condition "p95 at or below 1 second through the broker" was not met. It stays open and moves to the stage 2 exit.
+
+**Reasons**
+
+- The plan's answer to a result above 1 second is to move the file tools into the server. That would not change the row that failed: code always uses a container.
+- In the undisturbed runs, the highest p95 of `fs list` is 551 ms. This deviates from the plan's S3 table on purpose.
+- Two undisturbed runs on a shared Docker Desktop host gave 1178 ms and 895 ms for the same row. The cause was not isolated. This is not enough evidence for a design change, and it is not a pass.
+
+**Terms**
+
+1. The target does not change: p95 at or below 1 second. It applies to each row of the table, not to an average over the rows.
+2. Before stage 2 closes, repeat the measurement through the broker on the host that will serve users. Take at least three runs of 100 calls per row, with no unrelated load. Every row must pass in every run.
+3. Record the CPU count, Docker version and load average of each run. Report every run, including failed and disturbed ones.
+4. Keep the measurement script in the repository, so that the runs can be repeated. None was found there at this ruling.
+5. Before pilot users are invited, repeat it with the number of parallel calls expected from all users together. The workspace server limits containers per user (default 4). No limit across users was found in the workspace server or the broker.
+6. If a row fails under term 2 or 5, S3 returns to the architect with the time split by step. Reusing containers between calls changes the isolation design and needs a new ruling and a security review.
+
+**Exit criteria:** no stage 1 exit criterion names the start time, so none changes. Stage 1 stays incomplete because criterion 10 is with the owner. The start time is a proposed gate in design section 12 and is not yet shown to pass.
+
+*Note added 2026-12-25, not part of the ruling:* criterion 10 was since confirmed ([DEC-20261225-02](../decisions/DEC-20261225-02.md)).

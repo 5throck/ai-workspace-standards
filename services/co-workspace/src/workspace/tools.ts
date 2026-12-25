@@ -80,11 +80,12 @@ export function createTools(
         ? `stopped after ${cfg.toolTimeoutMs / 1000} seconds; use ${jobTool} for longer work`
         : `exit code: ${r.exitCode}`;
     const parts = [status, ...(r.truncated ? ["(output truncated: only the end of each stream is shown)"] : [])];
+    if (r.quota) parts.push(r.quota);
     if (r.stdout) parts.push("--- stdout ---", r.stdout);
     if (r.stderr) parts.push("--- stderr ---", r.stderr);
     return {
       text: parts.join("\n"),
-      isError: r.cancelled || r.timedOut || r.exitCode !== 0,
+      isError: r.cancelled || r.timedOut || r.exitCode !== 0 || r.quota !== undefined,
       audit: { hash, exitCode: r.exitCode },
     };
   };
