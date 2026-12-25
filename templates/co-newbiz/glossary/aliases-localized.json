@@ -1,0 +1,948 @@
+{
+  "Green Field": {
+    "en": [
+      "New establishment",
+      "GF"
+    ],
+    "ja": [
+      "新規設立",
+      "GF"
+    ]
+  },
+  "Brown Field": {
+    "en": [
+      "M&A",
+      "BF"
+    ],
+    "ja": [
+      "M&A",
+      "BF"
+    ]
+  },
+  "Checklist Review Status": {
+    "en": [
+      "Item review status"
+    ],
+    "ja": [
+      "項目の検討状況"
+    ]
+  },
+  "Draft AI Status": {
+    "en": [
+      "draft-AI",
+      "AI-authored",
+      "Before review"
+    ],
+    "ja": [
+      "draft-AI",
+      "AI作成",
+      "検討前"
+    ]
+  },
+  "Counsel Reviewed Status": {
+    "en": [
+      "counsel-reviewed",
+      "Legal review"
+    ],
+    "ja": [
+      "counsel-reviewed",
+      "法務検討"
+    ]
+  },
+  "Confirmed Status": {
+    "en": [
+      "confirmed",
+      "Confirmed"
+    ],
+    "ja": [
+      "confirmed",
+      "確定済み"
+    ]
+  },
+  "Establishment Mode": {
+    "en": [
+      "new_entity/business_unit",
+      "establishment_mode"
+    ],
+    "ja": [
+      "new_entity/business_unit",
+      "establishment_mode"
+    ]
+  },
+  "New Legal Entity Formation": {
+    "en": [
+      "new_entity"
+    ],
+    "ja": [
+      "new_entity"
+    ]
+  },
+  "New Business Unit": {
+    "en": [
+      "business_unit",
+      "New business unit"
+    ],
+    "ja": [
+      "business_unit",
+      "新規事業部"
+    ]
+  },
+  "Stage Gate": {
+    "en": [
+      "Gate",
+      "Stage gate",
+      "Gate review"
+    ],
+    "ja": [
+      "ゲート",
+      "ステージゲート",
+      "ゲート審査"
+    ]
+  },
+  "Entity IC": {
+    "en": [
+      "Entity IC",
+      "Entity-IC",
+      "Entity review",
+      "IC review"
+    ],
+    "ja": [
+      "Entity IC",
+      "Entity-IC",
+      "法人審議",
+      "IC審議"
+    ]
+  },
+  "Group IC": {
+    "en": [
+      "Group IC",
+      "Group-IC",
+      "Group IC",
+      "Group review"
+    ],
+    "ja": [
+      "Group IC",
+      "Group-IC",
+      "グループIC",
+      "グループ審議"
+    ]
+  },
+  "Kill Criteria": {
+    "en": [
+      "Conditions for stopping",
+      "Kill Criteria proposal"
+    ],
+    "ja": [
+      "中止条件",
+      "Kill Criteria提案"
+    ]
+  },
+  "Waiver": {
+    "en": [
+      "Exception approval",
+      "Waiver",
+      "Waiver approval"
+    ],
+    "ja": [
+      "例外承認",
+      "免除",
+      "免除承認"
+    ]
+  },
+  "Project": {
+    "en": [
+      "Deal",
+      "Deal"
+    ],
+    "ja": [
+      "ディール",
+      "Deal"
+    ]
+  },
+  "Opportunity": {
+    "en": [
+      "Business opportunity"
+    ],
+    "ja": [
+      "事業機会"
+    ]
+  },
+  "Investment Committee Package": {
+    "en": [
+      "IC materials",
+      "IC package"
+    ],
+    "ja": [
+      "IC資料",
+      "IC資料"
+    ]
+  },
+  "New Business": {
+    "en": [
+      "A newly established business"
+    ],
+    "ja": [
+      "新たに立ち上げる事業"
+    ]
+  },
+  "Workforce and Organization Plan": {
+    "en": [
+      "Workforce and organization plan",
+      "Workforce and organization plan"
+    ],
+    "ja": [
+      "人員・組織計画",
+      "人員・組織計画"
+    ]
+  },
+  "Priority Investment Area": {
+    "en": [
+      "Priority area",
+      "Strategic investment area"
+    ],
+    "ja": [
+      "重点分野",
+      "戦略投資分野"
+    ]
+  },
+  "Status Quo Option": {
+    "en": [
+      "Maintain the status quo",
+      "Option to do nothing",
+      "Do Nothing"
+    ],
+    "ja": [
+      "現状維持",
+      "何もしない案",
+      "Do Nothing"
+    ]
+  },
+  "Partnership": {
+    "en": [
+      "Partnership",
+      "Alliance",
+      "Partnership monitoring"
+    ],
+    "ja": [
+      "パートナーシップ",
+      "提携",
+      "パートナーシップのモニタリング"
+    ]
+  },
+  "Overall Grade": {
+    "en": [
+      "Overall assessment",
+      "Proposed grade"
+    ],
+    "ja": [
+      "総合判定",
+      "提案等級"
+    ]
+  },
+  "Capability Judgement Stale": {
+    "en": [
+      "Reassessment needed",
+      "Redetermination needed"
+    ],
+    "ja": [
+      "再評価が必要",
+      "再判定が必要"
+    ]
+  },
+  "Final Candidate List": {
+    "en": [
+      "Shortlist",
+      "Short List",
+      "Shortlist",
+      "Final candidate"
+    ],
+    "ja": [
+      "ショートリスト",
+      "ショートリスト",
+      "ショートリスト",
+      "最終候補"
+    ]
+  },
+  "Review Completion": {
+    "en": [
+      "Candidate promotion",
+      "Promotion to final candidate",
+      "Promotion to shortlist"
+    ],
+    "ja": [
+      "候補への昇格",
+      "最終候補への昇格",
+      "ショートリストへの昇格"
+    ]
+  },
+  "Evaluation Target Direction": {
+    "en": [
+      "Target market definition",
+      "Target Universe",
+      "Target Market Definition"
+    ],
+    "ja": [
+      "対象市場の定義",
+      "対象ユニバース",
+      "対象市場の定義"
+    ]
+  },
+  "AI Draft Verdict": {
+    "en": [
+      "AI draft",
+      "ai_draft"
+    ],
+    "ja": [
+      "AI草案",
+      "ai_draft"
+    ]
+  },
+  "Auto Rule Verdict": {
+    "en": [
+      "Automatic determination",
+      "auto_rule"
+    ],
+    "ja": [
+      "自動判定",
+      "auto_rule"
+    ]
+  },
+  "Target Capability Judgement": {
+    "en": [
+      "S7 required capability check",
+      "Capability assessment by target"
+    ],
+    "ja": [
+      "S7必要能力の点検",
+      "対象別能力判定"
+    ]
+  },
+  "Market Share": {
+    "en": [
+      "1st-year market share"
+    ],
+    "ja": [
+      "1年目の市場シェア"
+    ]
+  },
+  "Countersign": {
+    "en": [
+      "Countersign",
+      "IC countersignature",
+      "Countersignature",
+      "Second reviewer confirmation",
+      "Second reviewer",
+      "countersign",
+      "Countersign"
+    ],
+    "ja": [
+      "連署",
+      "IC連署",
+      "連署",
+      "二番目のレビュー担当者による確認",
+      "二番目のレビュー担当者",
+      "countersign",
+      "カウンターサイン"
+    ]
+  },
+  "Maker Checker Separation": {
+    "en": [
+      "maker/checker",
+      "maker-checker",
+      "Separation of recorder and verifier",
+      "Separation of author and approver"
+    ],
+    "ja": [
+      "maker/checker",
+      "maker-checker",
+      "記録者と確認者の分離",
+      "作成者と承認者の分離"
+    ]
+  },
+  "Divergence Reason": {
+    "en": [
+      "Reason for a different decision",
+      "Reason for diverging from the recommendation",
+      "divergence_reason",
+      "divergence"
+    ],
+    "ja": [
+      "異なる決定をした理由",
+      "推奨と異なる理由",
+      "divergence_reason",
+      "divergence"
+    ]
+  },
+  "Gate Snapshot Acknowledgement": {
+    "en": [
+      "Gate snapshot acknowledgement",
+      "Snapshot acknowledgement",
+      "Reason for snapshot acknowledgement",
+      "Reason for acknowledgement",
+      "snapshot acknowledgement",
+      "acknowledgement",
+      "Items to acknowledge"
+    ],
+    "ja": [
+      "ゲートスナップショットの確認",
+      "スナップショットの確認",
+      "スナップショットの確認理由",
+      "確認理由",
+      "スナップショットの確認",
+      "確認",
+      "確認する項目"
+    ]
+  },
+  "Condition Precedent": {
+    "en": [
+      "Condition precedent",
+      "Condition precedent",
+      "Open condition",
+      "Condition precedent to investment review",
+      "condition precedent",
+      "CP",
+      "condition_precedent"
+    ],
+    "ja": [
+      "先行条件",
+      "先行条件",
+      "未解決の条件",
+      "投資審議の先行条件",
+      "先行条件",
+      "CP",
+      "condition_precedent"
+    ]
+  },
+  "Reconfirmation Requirement": {
+    "en": [
+      "Reconfirmation request",
+      "Reconfirmation required",
+      "Removal of reconfirmation requirement",
+      "reconfirmation requirement",
+      "reconfirmation_required"
+    ],
+    "ja": [
+      "再確認要求",
+      "再確認が必要",
+      "再確認要件の解除",
+      "再確認要件",
+      "reconfirmation_required"
+    ]
+  },
+  "External Reference": {
+    "en": [
+      "External reference record",
+      "externally recorded reference",
+      "market_external_reference"
+    ],
+    "ja": [
+      "外部参照レコード",
+      "外部に記録された参照",
+      "market_external_reference"
+    ]
+  },
+  "Region Adjustment Notes": {
+    "en": [
+      "Adjustment notes",
+      "Region notes",
+      "Notes row",
+      "shared region notes",
+      "Common provisions for major adjustments"
+    ],
+    "ja": [
+      "調整備考",
+      "地域備考",
+      "備考行",
+      "共通の地域備考",
+      "主要調整の共通条項"
+    ]
+  },
+  "DSCR": {
+    "en": [
+      "Debt service coverage ratio",
+      "DSCR",
+      "Ability to repay principal and interest",
+      "Capacity to repay principal and interest"
+    ],
+    "ja": [
+      "債務返済比率",
+      "DSCR",
+      "元利金返済能力",
+      "元利金返済余力"
+    ]
+  },
+  "Anchor Ref": {
+    "en": [
+      "Anchor reference"
+    ],
+    "ja": [
+      "アンカー参照"
+    ]
+  },
+  "Base Rate": {
+    "en": [
+      "Base rate",
+      "Benchmark rate",
+      "base_rate"
+    ],
+    "ja": [
+      "ベースレート",
+      "基準率",
+      "base_rate"
+    ]
+  },
+  "Peer Group": {
+    "en": [
+      "Peer group",
+      "Peer",
+      "Comparable company group"
+    ],
+    "ja": [
+      "ピアグループ",
+      "ピア",
+      "比較企業集団"
+    ]
+  },
+  "ROIC Driver Tree": {
+    "en": [
+      "ROIC value driver tree",
+      "Value driver tree",
+      "Value driver breakdown"
+    ],
+    "ja": [
+      "ROICバリュードライバーツリー",
+      "バリュードライバーツリー",
+      "価値ドライバー分解図"
+    ]
+  },
+  "Covenant": {
+    "en": [
+      "Financial covenant",
+      "Covenant",
+      "Covenant terms",
+      "Financial covenant"
+    ],
+    "ja": [
+      "財務コベナンツ",
+      "コベナンツ",
+      "契約条件",
+      "財務コベナンツ"
+    ]
+  },
+  "Golden Parachute": {
+    "en": [
+      "Executive CoC-triggered compensation",
+      "Golden parachute"
+    ],
+    "ja": [
+      "経営陣のCoCトリガー報酬",
+      "ゴールデンパラシュート"
+    ]
+  },
+  "Hurdle IRR": {
+    "en": [
+      "Hurdle IRR",
+      "Hurdle return",
+      "Hurdle rate",
+      "hurdle_irr",
+      "hurdle rate"
+    ],
+    "ja": [
+      "ハードルIRR",
+      "ハードル収益率",
+      "ハードルレート",
+      "hurdle_irr",
+      "ハードルレート"
+    ]
+  },
+  "WACC Confirmation": {
+    "en": [
+      "WACC confirmation",
+      "Discount rate finalization",
+      "Discount rate finalized",
+      "Provisional discount rate",
+      "provisional discount rate",
+      "wacc_confirmed"
+    ],
+    "ja": [
+      "WACC確認",
+      "割引率確定",
+      "割引率確定済み",
+      "暫定割引率",
+      "暫定割引率",
+      "wacc_confirmed"
+    ]
+  },
+  "Downside DSCR": {
+    "en": [
+      "Downside DSCR",
+      "Downside DSCR",
+      "downside DSCR",
+      "Downside repayment capacity"
+    ],
+    "ja": [
+      "下方DSCR",
+      "ダウンサイドDSCR",
+      "ダウンサイドDSCR",
+      "下方時の返済能力"
+    ]
+  },
+  "CGT": {
+    "en": [
+      "Compensated gross tonnage"
+    ],
+    "ja": [
+      "標準貨物船換算トン数"
+    ]
+  },
+  "선급": {
+    "en": [
+      "Type approval"
+    ],
+    "ja": [
+      "型式承認"
+    ]
+  },
+  "KSIC": {
+    "en": [
+      "KSIC code",
+      "Industry classification",
+      "KSIC alias"
+    ],
+    "ja": [
+      "KSICコード",
+      "産業分類",
+      "KSIC別名"
+    ]
+  },
+  "MktSizingBaseline": {
+    "en": [
+      "Anchor triangulation",
+      "anchor triangulation",
+      "Baseline size anchoring"
+    ],
+    "ja": [
+      "アンカーの三角検証",
+      "アンカーの三角検証",
+      "基準規模のアンカリング"
+    ]
+  },
+  "MktSizingCellCagr": {
+    "en": [
+      "scenario bands"
+    ],
+    "ja": [
+      "シナリオバンド"
+    ]
+  },
+  "MktSizingConsistency": {
+    "en": [
+      "Consistency check",
+      "consistency check"
+    ],
+    "ja": [
+      "整合性チェック",
+      "整合性チェック"
+    ]
+  },
+  "MktSizingFilingValidation": {
+    "en": [
+      "1st-party source cross-validation",
+      "first-party source cross-validation"
+    ],
+    "ja": [
+      "1次ソースの相互検証",
+      "一次ソースの相互検証"
+    ]
+  },
+  "MktSizingLimitations": {
+    "en": [
+      "Limitations register",
+      "limitations register"
+    ],
+    "ja": [
+      "制約レジスター",
+      "制約レジスター"
+    ]
+  },
+  "MktSizingRegistry": {
+    "en": [
+      "Registry registration",
+      "registry registration"
+    ],
+    "ja": [
+      "レジストリ登録",
+      "レジストリ登録"
+    ]
+  },
+  "VerifiedSource": {
+    "en": [
+      "verified evidence",
+      "Web-grounded source"
+    ],
+    "ja": [
+      "検証済みの証拠",
+      "ウェブに基づく出典"
+    ]
+  },
+  "ModelRecollection": {
+    "en": [
+      "LLM recollection",
+      "recollection",
+      "Recollection source"
+    ],
+    "ja": [
+      "LLMの記憶",
+      "記憶",
+      "記憶による出典"
+    ]
+  },
+  "RegionSharePrior": {
+    "en": [
+      "region prior",
+      "Region breakdown prior",
+      "region-share prior"
+    ],
+    "ja": [
+      "地域の事前分布",
+      "地域分解のprior",
+      "地域シェアの事前分布"
+    ]
+  },
+  "UniformFallback": {
+    "en": [
+      "uniform prior",
+      "Uniform prior",
+      "Uniform allocation fallback"
+    ],
+    "ja": [
+      "一様事前分布",
+      "均等prior",
+      "均等配分フォールバック"
+    ]
+  },
+  "CagrLeg": {
+    "en": [
+      "CAGR leg",
+      "Variation point",
+      "CAGR by segment",
+      "cagr leg segmentation"
+    ],
+    "ja": [
+      "CAGR区間",
+      "変異点",
+      "区間別CAGR",
+      "cagr区間の分割"
+    ]
+  },
+  "SegmentAxisBasis": {
+    "en": [
+      "segment axis basis",
+      "Segment axis source",
+      "segment taxonomy basis"
+    ],
+    "ja": [
+      "セグメント軸の根拠",
+      "セグメント軸の出典",
+      "セグメント分類の根拠"
+    ]
+  },
+  "HumanCorrection": {
+    "en": [
+      "manual correction",
+      "Saved version correction",
+      "S1 correction"
+    ],
+    "ja": [
+      "手動補正",
+      "保存済みバージョンの補正",
+      "S1補正"
+    ]
+  },
+  "PropagationItem": {
+    "en": [
+      "Propagation notice",
+      "propagation notice",
+      "value-chain propagation"
+    ],
+    "ja": [
+      "伝播通知",
+      "伝播通知",
+      "バリューチェーン伝播"
+    ]
+  },
+  "기업결합신고": {
+    "en": [
+      "Merger Control"
+    ],
+    "ja": [
+      "企業結合規制"
+    ]
+  },
+  "Change of Control": {
+    "en": [
+      "CoC"
+    ],
+    "ja": [
+      "CoC"
+    ]
+  },
+  "Attribution": {
+    "en": [
+      "Attribution analysis"
+    ],
+    "ja": [
+      "要因分析"
+    ]
+  },
+  "Proxy Chain": {
+    "en": [
+      "Proxy chain",
+      "Industries linked to the value chain"
+    ],
+    "ja": [
+      "プロキシチェーン",
+      "バリューチェーン関連産業"
+    ]
+  },
+  "Value Chain Link Direction": {
+    "en": [
+      "Direction",
+      "Link direction",
+      "link direction"
+    ],
+    "ja": [
+      "方向",
+      "連結方向",
+      "連結方向"
+    ]
+  },
+  "RAG Dimension": {
+    "en": [
+      "RAG",
+      "Red-Amber-Green",
+      "Overall RAG grade",
+      "RAG grade"
+    ],
+    "ja": [
+      "RAG",
+      "Red-Amber-Green",
+      "RAG総合等級",
+      "RAG等級"
+    ]
+  },
+  "Hysteresis": {
+    "en": [
+      "Hysteresis",
+      "Separate promotion and demotion thresholds"
+    ],
+    "ja": [
+      "ヒステリシス",
+      "昇格・降格の閾値分離"
+    ]
+  },
+  "References Override": {
+    "en": [
+      "Reference and override model",
+      "Reference override"
+    ],
+    "ja": [
+      "参照・オーバーライドモデル",
+      "参照オーバーライド"
+    ]
+  },
+  "Staleness Gate": {
+    "en": [
+      "Freshness gate",
+      "Deadline check"
+    ],
+    "ja": [
+      "鮮度ゲート",
+      "期限確認"
+    ]
+  },
+  "Data Confidence U Grade": {
+    "en": [
+      "U grade",
+      "Confidence U",
+      "Data confidence U",
+      "Unverified grade",
+      "grade U",
+      "unknown grade"
+    ],
+    "ja": [
+      "U等級",
+      "信頼度U",
+      "データ信頼度U",
+      "未確認等級",
+      "U等級",
+      "不明等級"
+    ]
+  },
+  "Cross-Validation Matrix": {
+    "en": [
+      "Cross-validation matrix",
+      "Cross-review matrix",
+      "Review matrix",
+      "review matrix"
+    ],
+    "ja": [
+      "相互検証マトリクス",
+      "相互レビューマトリクス",
+      "レビューマトリクス",
+      "レビューマトリクス"
+    ]
+  },
+  "S1 Source-Domain Registry": {
+    "en": [
+      "Source-domain registry",
+      "Trusted domain registry",
+      "trusted source-domain registry",
+      "s1_source_domain"
+    ],
+    "ja": [
+      "出典ドメインレジストリ",
+      "信頼ドメインレジストリ",
+      "信頼できる出典ドメインのレジストリ",
+      "s1_source_domain"
+    ]
+  },
+  "Assisted Search": {
+    "en": [
+      "User-assisted source acquisition",
+      "assisted acquisition",
+      "search-assist",
+      "Find sources directly"
+    ],
+    "ja": [
+      "ユーザー支援による出典確保",
+      "支援による取得",
+      "検索支援",
+      "出典を直接探す"
+    ]
+  },
+  "Search Diagnostics": {
+    "en": [
+      "Search diagnostics panel",
+      "search diagnostics panel",
+      "search_diagnostics"
+    ],
+    "ja": [
+      "検索診断パネル",
+      "検索診断パネル",
+      "search_diagnostics"
+    ]
+  },
+  "Data-Source Acquisition": {
+    "en": [
+      "Source acquisition activity",
+      "Data source search",
+      "data-source-acquisition activity"
+    ],
+    "ja": [
+      "出典確保活動",
+      "データソース検索",
+      "データソース取得活動"
+    ]
+  }
+}

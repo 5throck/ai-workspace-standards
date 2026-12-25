@@ -1,0 +1,48 @@
+# Production deployment of the co-newbiz web service on the local-PC Docker
+# host. Development still runs directly on the host (bun, port 7748) — this
+# stack is production only and serves on host port 7749 by default (the port
+# the Cloudflare tunnel targets). Deployment names live in
+# docker-compose.override.yml. Operational
+# procedure: docs/runbooks/deployment.md §8 (deploy via `bun scripts/deploy-web.ts`;
+# `--build` is the supported path while CI publish is unavailable).
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        # Stamped into org.opencontainers.image.revision so the deployed commit
+        # is readable from `docker image inspect`. scripts/deploy-web.ts --build
+        # exports this from `git rev-parse HEAD` before invoking compose; a
+        # manual `docker compose build web` can set it in the shell. The
+        # "unknown" default marks an image whose revision was never recorded.
+        CO_NEWBIZ_REVISION: ${CO_NEWBIZ_REVISION:-unknown}
+        CO_NEWBIZ_IMAGE_SOURCE: ${CO_NEWBIZ_IMAGE_SOURCE:-}
+    restart: unless-stopped
+    # Loopback binding required before TRUST_PROXY_HEADERS is enabled (spoofed CF-Connecting-IP otherwise) — docs/runbooks/deployment.md
+    ports:
+      # CO_NEWBIZ_HOST_PORT lets a second installation share one host; default 7749.
+      - "127.0.0.1:${CO_NEWBIZ_HOST_PORT:-7749}:7749"
+    environment:
+      # This stack is production only; the scheduler and its health route refuse to run without it.
+      CO_NEWBIZ_SCHEDULER_ENV: prod
+    env_file:
+      # Create from the Production section of .env.sample — secrets never enter git or the image.
+      - path: .env.prod
+        required: false
+    volumes:
+      # SQLite database at the app's own db/data directory (never point
+      # CO_NEWBIZ_DB_PATH elsewhere — db/client.ts derives the migrations
+      # location from the DB path's grandparent directory).
+      - co-newbiz-data:/repo/db/data
+      # ADR-0014 pre-deploy backups written by docker/entrypoint.sh.
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD", "bun", "-e", "const r = await fetch('http://127.0.0.1:7749/api/health'); if (!r.ok) process.exit(1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  co-newbiz-data:

@@ -1,0 +1,24 @@
+{
+  "cik": "0000320193",
+  "entityName": "EXAMPLE CORP",
+  "name": "Example Corp",
+  "tickers": ["EXPL"],
+  "exchanges": ["Nasdaq"],
+  "filings": {
+    "recent": {
+      "accessionNumber": ["0000320193-25-000001", "0000320193-25-000099", "0000320193-24-000050"],
+      "filingDate": ["2025-02-01", "2025-03-15", "2024-11-01"],
+      "reportDate": ["2024-12-31", "2024-12-31", "2024-09-30"],
+      "form": ["10-K", "10-K/A", "10-Q"],
+      "primaryDocument": ["ex-10k.htm", "ex-10ka.htm", "ex-10q.htm"]
+    },
+    "files": [
+      {
+        "name": "CIK0000320193-submissions-001.json",
+        "filingCount": 2,
+        "filingFrom": "2014-01-01",
+        "filingTo": "2016-12-31"
+      }
+    ]
+  }
+}

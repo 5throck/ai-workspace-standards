@@ -1,0 +1,326 @@
+version: 1.2.0
+last_updated: 2026-12-15
+terms:
+  Run:
+    ko: 실행 (run)
+    en: Run
+    definition:
+      ko: 타당성 모델을 한 번 실행한 결과. 입력 전체 스냅샷(run_input)과 input_hash를 함께 저장하는 불변 레코드.
+      en: "The result of one execution of the feasibility model: an immutable record storing the full input snapshot (run_input) together with input_hash."
+      ja: 実現可能性モデルを1回実行した結果です。入力全体のスナップショット（run_input）と input_hash をともに保存する不変レコードです。
+    why_it_matters:
+      ko: 두 run을 diff하면 어떤 변수가 얼마나 변해서 NPV가 얼마 움직였는지 금액으로 분해할 수 있다 — "보고서 재작성 없이 데이터 변경이 반영된다"는 핵심 주장의 실체다.
+      en: Diffing two runs decomposes how much each variable changed and how much NPV moved in monetary terms — the substance of the core claim that data changes are reflected without rewriting reports.
+      ja: 2つの run を diff すると、どの変数がどれだけ変わり NPV がどれだけ動いたかを金額で分解できます。「報告書を書き直さずにデータ変更が反映される」という中核的な主張の実体です。
+    category: technical
+    related: [Run Diff, Attribution]
+    used_in: [run-versioning-and-attribution]
+    owner: data-architect
+
+  Run Diff:
+    ko: 실행 비교 (run diff)
+    en: Run Diff
+    definition:
+      ko: 두 run 사이의 입력 변화를 변수별 NPV 기여도(금액)로 분해한 비교 결과.
+      en: A comparison result that decomposes input changes between two runs into each variable's NPV contribution (in money).
+      ja: 2つの run の間の入力変化を、変数別の NPV 寄与度（金額）に分解した比較結果です。
+    why_it_matters:
+      ko: 순서 의존 잔차는 interaction 항목으로 별도 표기하고 합계를 억지로 맞추지 않는다 — 정직한 귀인분석이 신뢰의 기반이다.
+      en: Order-dependent residuals are shown separately as interaction items, and totals are not forced to reconcile — honest attribution is the basis of trust.
+      ja: 順序依存の残差は interaction 項目として別に表示し、合計を無理に合わせません。正直な帰属分析が信頼の基盤です。
+    category: technical
+    related: [Run, Attribution]
+    used_in: [run-versioning-and-attribution]
+    owner: quant-methodologist
+
+  Attribution:
+    ko: 변화 요인 분해
+    en: Attribution Analysis
+    aliases: [귀인분석]
+    definition:
+      ko: NPV 변화를 각 입력 변수의 기여도로 분해하는 분석.
+      en: An analysis that decomposes NPV change into the contribution of each input variable.
+      ja: NPV の変化を各入力変数の寄与度に分解する分析です。
+    why_it_matters:
+      ko: 규정 개정 파이프라인·회귀 테스트·IC 재심의 대응까지 이 개념 하나로 연결된다.
+      en: One concept connects policy amendment pipelines, regression tests, and IC re-review responses.
+      ja: 規程改正パイプライン、回帰テスト、IC 再審議への対応まで、この概念1つでつながります。
+    category: technical
+    related: [Run Diff]
+    used_in: [run-versioning-and-attribution]
+    owner: quant-methodologist
+
+  Proxy Chain:
+    ko: 연관 산업 추정(프록시 체인)
+    en: Proxy Industry Chain
+    definition:
+      ko: 대상 산업 데이터가 없을 때 전방(Tier 1)·전전방(Tier 2) 산업 데이터를 단위 환산해 규모를 추정하는 체계.
+      en: A framework for estimating the size of a target industry by unit-converting data from downstream (Tier 1) or further downstream (Tier 2) industries when direct data is unavailable.
+      ja: 対象産業のデータがないとき、川下（Tier 1）・さらに川下（Tier 2）の産業データを単位換算して規模を推定する枠組みです。
+    why_it_matters:
+      ko: 크랭크축 → 선박엔진(BHP) → 선박(CGT)처럼 두 단계를 건너뛰는 게 예외가 아니라 표준인 산업이 있다. 체인 신뢰도 등급이 RAG 데이터 신뢰도 캡으로 직결된다.
+      en: Some industries routinely skip two stages, such as crankshaft → marine engine (BHP) → ship (CGT). The chain reliability grade feeds directly into the RAG data-confidence cap.
+      ja: クランクシャフト → 舶用エンジン（BHP） → 船舶（CGT）のように、2段階を飛ばすのが例外ではなく標準である産業があります。チェーン信頼度等級が RAG データ信頼度の上限に直結します。
+    category: technical
+    aliases: [프록시 체인, 가치사슬 연계 산업]
+    related: [Value Chain Linkage, Reliability Grade]
+    used_in: [proxy-industry-chain, unit-conversion-calibration]
+    owner: quant-methodologist
+
+  Value Chain Linkage:
+    ko: 가치사슬 연관성
+    en: Value Chain Linkage
+    definition:
+      ko: 전·후방 산업과의 수요 파생·원가 전가력·교섭력·사이클 동조성·수직통합 압력·대체 위협 6축 분석.
+      en: "A six-axis analysis of demand derivation with upstream and downstream industries: cost pass-through power, bargaining power, cycle co-movement, vertical integration pressure, and substitution threat."
+      ja: 前後の産業との需要派生・コスト転嫁力・交渉力・サイクル同調性・垂直統合圧力・代替脅威の6軸分析です。
+    why_it_matters:
+      ko: 프록시 체인과 목적이 다르다 — 프록시는 데이터 대체 추정, 연관성은 리스크 평가다. 두 계수를 섞으면 둘 다 틀린다.
+      en: "Its purpose differs from the proxy chain: the proxy estimates by substituting data, while linkage assesses risk. Mixing the two coefficients makes both wrong."
+      ja: プロキシチェーンとは目的が異なります。プロキシはデータの代替推計、連関性はリスク評価です。2つの係数を混ぜると両方とも誤ります。
+    category: technical
+    related: [Proxy Chain]
+    used_in: [value-chain-linkage-analysis]
+    owner: market-intelligence-agent
+
+  Value Chain Link Direction:
+    ko: 연결 방향
+    en: Value Chain Link Direction
+    definition:
+      ko: 연결된 산업이 기준 산업보다 공급하는 쪽(전방이 아니라 상류, upstream)인지 사 가는 쪽(하류, downstream)인지 나타내는 표시. from → to 연결선에 붙는 이름표일 뿐, 영향이 퍼지는 방향도 아니고 따로 있는 사실도 아니다. 연결선의 정체성은 (프로젝트, from, to) 순서쌍이다.
+      en: A label indicating whether the linked industry supplies the reference industry (upstream) or buys from it (downstream). It is only a name tag attached to the from → to link; it is neither the direction in which influence spreads nor a separate fact. The identity of a link is the ordered pair (project, from, to).
+      ja: 連結された産業が基準産業より供給する側（川上、upstream）か、買う側（川下、downstream）かを示す表示です。from → to の連結線に付く名札にすぎず、影響が広がる方向でも、別に存在する事実でもありません。連結線の同一性は（プロジェクト、from、to）の順序対です。
+    why_it_matters:
+      ko: 방향을 별도 사실로 읽으면 같은 두 산업 사이에 상류 연결과 하류 연결이 따로 있는 것처럼 보인다. 고객 지배권 변경 경로의 direction 필드(값 customer·supplier)는 이 용어와 무관한 다른 필드다.
+      en: Reading direction as a separate fact makes it look as if the same two industries have separate upstream and downstream links. The direction field (values customer and supplier) on the customer-control change path is a different field unrelated to this term.
+      ja: 方向を別の事実として読むと、同じ2産業の間に川上連結と川下連結が別々にあるかのように見えます。顧客支配権変更経路の direction フィールド（値 customer・supplier）は、この用語と無関係の別フィールドです。
+    category: technical
+    aliases: [방향, 연결 방향, link direction]
+    related: [Value Chain Linkage, Proxy Chain]
+    used_in: [value-chain-linkage-analysis]
+    owner: market-intelligence-agent
+    source: docs/designs/2026-12-09-value-chain-link-supersede-design.md; docs/adr/0210-value-chain-link-supersede.md (verified 2026-12-09, maintainer market-intelligence-agent)
+
+  RAG Dimension:
+    ko: RAG 판정 차원
+    en: RAG Dimension
+    definition:
+      ko: 재무성·시장·데이터 신뢰도·규제인허가·기술실행·리스크 6개 차원과 종합 등급.
+      en: Six dimensions — financial, market, data confidence, regulatory and permits, technical execution, and risk — plus the overall grade.
+      ja: 財務性・市場・データ信頼度・規制許認可・技術実行・リスクの6次元と総合等級です。
+    why_it_matters:
+      ko: 가중평균이 아니라 규칙 기반이며, 데이터 신뢰도가 종합 등급의 상한을 캡한다 — 이게 이 체계에서 가장 중요한 규칙이다.
+      en: It is rule-based, not a weighted average, and data confidence caps the overall grade — the most important rule in this system.
+      ja: 加重平均ではなくルールベースであり、データ信頼度が総合等級の上限を定めます。この体系で最も重要な規則です。
+    category: technical
+    aliases: [RAG, Red-Amber-Green, RAG 종합 등급, RAG 등급]
+    related: [Reliability Grade, Data Confidence U Grade, Hysteresis]
+    used_in: [rag-scoring-framework]
+    owner: process-governance-manager
+
+  Reliability Grade:
+    ko: 체인 신뢰도 등급
+    en: Chain Reliability Grade
+    definition:
+      ko: 프록시 체인의 각 홉 오차를 종합한 A/B/C 등급.
+      en: An A/B/C grade combining the error of each hop in the proxy chain.
+      ja: プロキシチェーンの各ホップの誤差を総合した A/B/C 等級です。
+    why_it_matters:
+      ko: B등급이면 종합 등급이 최대 Amber로 캡되고, C등급이면 "판단 보류"로 표기된다. 2홉 프록시로 추정한 시장에 재무만 보고 Green을 줄 수 없다.
+      en: Grade B caps the overall grade at Amber, and grade C is marked as judgement deferred. A market estimated through a two-hop proxy cannot receive Green on financials alone.
+      ja: B等級なら総合等級は最大 Amber に制限され、C等級は「判断留保」と表示されます。2ホップのプロキシで推定した市場に、財務だけを見て Green を付けることはできません。
+    category: technical
+    related: [Proxy Chain, RAG Dimension]
+    used_in: [proxy-industry-chain]
+    owner: quant-methodologist
+
+  Hysteresis:
+    ko: 등급 완충 규칙(히스테리시스)
+    en: Hysteresis
+    aliases: [히스테리시스, 승격·강등 임계 분리]
+    definition:
+      ko: 등급 승격과 강등의 임계값을 다르게 설정해(승격이 더 엄격) 경계에서 등급이 매일 바뀌는 것을 막는 규칙.
+      en: A rule that sets different thresholds for grade promotion and demotion (promotion is stricter) to prevent grades from flipping daily at a boundary.
+      ja: 等級の昇格と降格に異なる閾値を設け（昇格の方が厳しい）、境界で等級が毎日変わるのを防ぐ規則です。
+    why_it_matters:
+      ko: 경계에서 등급이 자주 바뀌면 아무도 신호를 신뢰하지 않는다. 최소 유지 기간과 함께 적용된다.
+      en: If grades flip frequently at a boundary, nobody trusts the signal. It applies together with a minimum hold period.
+      ja: 境界で等級が頻繁に変わると、誰もシグナルを信頼しなくなります。最低維持期間とともに適用されます。
+    category: technical
+    related: [RAG Dimension]
+    used_in: [rag-scoring-framework]
+    owner: process-governance-manager
+
+  Project Policy Pin:
+    ko: 프로젝트 규정 버전 고정
+    en: Project Policy Pin
+    definition:
+      ko: 프로젝트를 착수 시점의 규정 버전에 고정하는 메커니즘.
+      en: A mechanism that pins a project to the policy version in force at its start.
+      ja: プロジェクトを着手時点の規程バージョンに固定する仕組みです。
+    why_it_matters:
+      ko: 이게 없으면 규정이 바뀐 날 아침 어제 Green이던 프로젝트가 이유 없이 Red가 된다. 그룹 투자심의위원회도 원칙적으로 이 pin된 버전으로 심의한다.
+      en: Without it, a project that was Green yesterday turns Red overnight for no reason on the morning a policy changes. Group IC in principle also reviews against this pinned version.
+      ja: これがなければ、規程が変わった日の朝に、昨日 Green だったプロジェクトが理由なく Red になります。グループ投資委員会も原則としてこの pin されたバージョンで審議します。
+    category: technical
+    related: [Policy Change Pipeline]
+    used_in: [policy-change-impact-analysis]
+    owner: process-governance-manager
+
+  References Override:
+    ko: 참조·덮어쓰기 방식
+    en: References + Override Model
+    aliases: [참조·오버라이드 모델, 참조 오버라이드]
+    definition:
+      ko: 공통 절차를 복사하지 않고 참조(references) + 차분(overrides)만 선언하는 절차 관리 방식. safety_os의 워크플로우 참조 스펙에서 차용.
+      en: A procedure-management approach that declares only a reference (references) and a diff (overrides) instead of copying a shared procedure. Borrowed from the safety_os workflow reference spec.
+      ja: 共通手順を複製せず、参照（references）と差分（overrides）だけを宣言する手順管理の方式です。safety_os のワークフロー参照仕様から借用しました。
+    why_it_matters:
+      ko: 그룹 규정이 바뀌면 모든 각사·지역 절차가 자동으로 따라간다 — 복사본이 생기면 이 성질이 깨지므로 감사가 복사본을 차단한다.
+      en: When group rules change, every company and regional procedure follows automatically. Copies would break this property, so the audit blocks copies.
+      ja: グループ規程が変われば、すべての各社・地域手順が自動的に追随します。複製が生じるとこの性質が壊れるため、監査が複製を遮断します。
+    category: technical
+    related: [Project Policy Pin]
+    used_in: [procedure-reference-override]
+    owner: process-governance-manager
+
+  Assumed:
+    ko: 추정값 (assumed)
+    en: Assumed
+    definition:
+      ko: 가정 레지스트리의 값 종류 중 사람의 판단으로 추정한 값. rationale 필드가 NOT NULL 제약이다.
+      en: An assumption-registry value kind estimated from human judgement. Its rationale field has a NOT NULL constraint.
+      ja: 仮定レジストリの値の種類のうち、人の判断で推定した値です。rationale フィールドに NOT NULL 制約があります。
+    why_it_matters:
+      ko: 근거 없는 숫자가 보고서에 들어가는 것을 스키마 레벨에서 차단하는 장치다.
+      en: It is the mechanism that blocks unsupported numbers from entering reports at the schema level.
+      ja: 根拠のない数字が報告書に入るのをスキーマレベルで防ぐ仕組みです。
+    category: technical
+    related: [Assumption Kind]
+    used_in: [assumption-audit]
+    owner: risk-officer
+
+  Staleness Gate:
+    ko: 데이터 기한 점검
+    en: Staleness Gate
+    aliases: [신선도 게이트, 기한 점검]
+    definition:
+      ko: as_of + ttl_days를 초과한 live 데이터가 하나라도 있으면 보고서 최종화를 차단하는 규칙.
+      en: A rule that blocks report finalization if any live data exceeds as_of + ttl_days.
+      ja: as_of + ttl_days を超えた live データが1つでもあれば、報告書の最終化を遮断する規則です。
+    why_it_matters:
+      ko: “데이터가 바뀌면 보고서가 다시 쓰여야 한다”는 문제의 실제 해결 장치다.
+      en: It is the practical mechanism solving the problem that reports must be rewritten when data changes.
+      ja: 「データが変われば報告書を書き直さなければならない」という問題の実際の解決装置です。
+    category: technical
+    related: [Run]
+    used_in: [data-freshness-and-revision-control]
+    owner: data-architect
+
+  Data Confidence U Grade:
+    ko: 데이터 신뢰도 U 등급(미확인)
+    en: Data Confidence U Grade
+    aliases: [U 등급, 신뢰도 U, 데이터 신뢰도 U, 미확인 등급, grade U, unknown grade]
+    definition:
+      ko: 시장 규모 산정에서 그 산업에 기록된 프록시 체인이 없고 출처도 직접 데이터(frozen-research)가 아닐 때 붙는 '알 수 없음(unknown)' 등급. A·B·C처럼 측정한 약한 근거가 아니라 근거를 아직 모른다는 뜻이다.
+      en: An unknown grade attached in market sizing when no proxy chain is recorded for the industry and the source is not direct data (frozen-research). It does not mean weak measured evidence like A/B/C; it means the evidence is not yet known.
+      ja: 市場規模算定で、その産業に記録されたプロキシチェーンがなく、出典も直接データ（frozen-research）でないときに付く「不明（unknown）」等級です。A・B・Cのように測定した弱い根拠ではなく、根拠をまだ知らないという意味です。
+    why_it_matters:
+      ko: 예전에는 이런 경우 기본값 B가 붙어 근거 없는 숫자가 중간 등급으로 보였다. 이제 U는 종합 등급(RAG)을 최대 Amber로 묶고 Green이 될 수 없게 한다(경계
+      en: "Previously such cases received a default B, making unsupported numbers look mid-grade. U now caps the overall RAG grade at Amber and prevents Green (boundary #4). Already-stored grades are not recomputed; the rule applies from the next market sizing, and existing rows that were default B are marked legacy_default."
+      ja: "以前はこの場合に既定値 B が付き、根拠のない数字が中程度の等級に見えていました。現在 U は総合等級（RAG）を最大 Amber に制限し、Green になれないようにします（境界 #4）。既に保存された等級は再計算せず、次の市場規模算定から適用され、既定値 B だった既存行には legacy_default の表示が付きます。"
+    category: technical
+    source: ADR-0187 D1; db/migrations/0180_data_confidence_unknown_grade.sql
+    related: [Reliability Grade, Proxy Chain, RAG Dimension, Overall Grade]
+    used_in: [rag-scoring-framework, proxy-industry-chain]
+    owner: process-governance-manager
+
+  Cross-Validation Matrix:
+    ko: 교차 검토 배정표(교차검증 매트릭스)
+    en: Cross-Validation Matrix
+    aliases: [교차검증 매트릭스, 교차 검토 매트릭스, 리뷰 매트릭스, review matrix]
+    definition:
+      ko: 산출물 종류와 작성 영역(기능·기술·산업·지역)마다 AI 2차 검토를 누가 맡는지 정해 둔 표. 작성자와 다른 영역의 검토자만 2차 검토로 인정한다. 같은 영역이거나 표에 없으면 기본 검토자로 넘기고 '대체 검토자 사용(fallback_used)'으로 표시한다.
+      en: A table defining who performs AI second review for each artifact type and authoring domain (functional, technical, industry, region). Only a reviewer from a different domain than the author is accepted as second review. If the domain is the same or missing from the table, it goes to the default reviewer and is marked fallback_used. It is different from the six mandatory Brown Field cross-checks or company filing cross-validation.
+      ja: 成果物の種類と作成領域（機能・技術・産業・地域）ごとに、AI 第2レビューを誰が担当するかを定めた表です。作成者と異なる領域のレビュー者だけを第2レビューとして認めます。同じ領域か表にない場合は既定レビュー者に回し、代替レビュー者使用（fallback_used）と表示します。ブラウンフィールドの必須相互検証6種類や企業開示の相互検証とは別の概念です。
+    why_it_matters:
+      ko: AI가 AI 결과를 검토하면 같은 맹점을 공유해 오류가 함께 통과한다. 검토자 선정을 코드가 아닌 한 파일(process/cross-validation-matrix.yaml)에 두어 누락과 어긋남을 검사로 잡는다. 이 표는 검토 담당만 정하며, 사람 검토 화면(확인함·확인 못 함·판단 필요)과 게이트 승인은 그대로다. 브라운필드 필수 교차검증 6종이나 기업 공시 교차검증과는 다른 개념이다.
+      en: When AI reviews AI output, shared blind spots let errors pass together. Reviewer assignment lives in one file (process/cross-validation-matrix.yaml) rather than code so omissions and mismatches are caught by checks. This table only assigns reviewers; the human review screen (confirmed, could not confirm, needs judgement) and gate approval remain unchanged.
+      ja: AI が AI の結果をレビューすると同じ盲点を共有し、誤りが一緒に通ります。レビュー者選定をコードではなく1つのファイル（process/cross-validation-matrix.yaml）に置くことで、漏れや食い違いを検査で捉えます。この表はレビュー担当だけを定め、人のレビュー画面（確認済み・確認不可・判断必要）とゲート承認はそのままです。
+    category: technical
+    source: process/cross-validation-matrix.yaml v1.1.0; ADR-0187 D3, D3'
+    related: [Stage Gate, Entity IC]
+    used_in: [stage-gate-governance]
+    owner: process-governance-manager
+
+  S1 Source-Domain Registry:
+    ko: S1 출처 도메인 레지스트리
+    en: S1 Source-Domain Registry
+    aliases: [출처 도메인 레지스트리, 신뢰 도메인 레지스트리, trusted source-domain registry, s1_source_domain]
+    definition:
+      ko: S1 시장 분석의 웹 검색에서 '신뢰 출처'로 분류해 질의 타깃·랭킹 가점·Playwright 마지막 수단 도메인으로 쓰는 목록. 정부·공공, 재무공시(financial_disclosure), 연구소, 증권사 리서치, 산업협회, 시장조사, 무역언론, 일반 웹 8개 범주로 나뉘고, 관리자 콘솔에서 추가·수정·비활성화한다(마이그레이션 0223의 s1_source_domain 테이블, 배포 JSON 시드 101건).
+      en: The list S1 market analysis web search classifies as trusted sources for query targets, ranking boosts, and last-resort Playwright domains. It has eight categories — government/public, financial disclosure, research institutes, securities research, industry associations, market research, trade press, and general web — and is added to, edited, and deactivated from the admin console (s1_source_domain table from migration 0223, 101 shipped JSON seeds).
+      ja: S1市場分析のWeb検索で「信頼できる出典」と分類し、クエリ対象・ランキング加点・Playwrightの最終手段ドメインとして使う一覧です。政府・公共、財務開示（financial_disclosure）、研究所、証券会社リサーチ、業界団体、市場調査、貿易報道、一般Webの8カテゴリに分かれ、管理コンソールで追加・編集・無効化します（マイグレーション0223の s1_source_domain テーブル、配布JSONシード101件）。
+    why_it_matters:
+      ko: 이 레지스트리는 힌트이지 배제 필터가 아니다 — 등재되지 않은 출처의 결과도 그대로 유효하고 마지막 라운드는 광역 웹으로 폴백한다. 등재 여부를 출처 통제 수단으로 착각하면 좋은 출처를 스스로 버리게 된다. 폐기는 삭제가 아니라 비활성화라 이력이 남고, 테이블이 없거나 완전히 비어 있으면 배포 JSON이, 행은 있는데 전부 비활성이면 빈 목록이 런타임에 쓰인다. 관리자 라우트·화면은 MCP에 노출되지 않는다.
+      en: "This registry is a hint, not an exclusion filter: results from unlisted sources remain valid and the last round falls back to broad web. Treating registry membership as source control makes you discard good sources. Retirement is deactivation, not deletion, so history remains; if the table is missing or empty the shipped JSON is used, and if rows exist but are all inactive an empty list is used at runtime. Admin routes and screens are not exposed via MCP."
+      ja: このレジストリはヒントであり、排除フィルタではありません。登録のない出典の結果もそのまま有効で、最終ラウンドは広域Webにフォールバックします。登録の有無を出典統制の手段と勘違いすると、良い出典を自ら捨ててしまいます。廃棄は削除ではなく無効化なので履歴が残り、テーブルがないか完全に空なら配布JSONが、行はあるがすべて無効なら空の一覧が実行時に使われます。管理ルート・画面は MCP に公開されません。
+    category: technical
+    source: ADR-0225; db/migrations/0223_s1_source_domains.sql; app/web-next/lib/s1-source-domains.json
+    related: [Assisted Search, Search Diagnostics, Data-Source Acquisition, External Reference]
+    used_in: [market-data-pipeline, systematic-market-sizing]
+    owner: market-intelligence-agent
+
+  Assisted Search:
+    ko: 검색 보조
+    en: Assisted Search
+    aliases: [사용자 보조 출처 확보, assisted acquisition, search-assist, 출처 직접 찾기]
+    definition:
+      ko: S1 분석이 data_source_required로 멈췄을 때 분석가가 화면에서 URL을 제출해 공개 페이지·PDF를 추출하거나 키워드(최대 3개, 각 120자)로 다시 검색해 후보·인용 검증 결과를 받는 기능. 결과는 빈 외부 참조 폼 필드만 미리 채우고 자동 저장·자동 재분석은 하지 않는다.
+      en: "A feature for when an S1 analysis stops with data_source_required: an analyst submits a URL on screen to extract a public page or PDF, or searches again with up to three keywords (120 characters each), and receives candidates and citation verification results. Results only prefill empty external-reference form fields; they never auto-save or auto-reanalyze."
+      ja: S1分析が data_source_required で止まったとき、分析者が画面からURLを提出して公開ページやPDFを抽出し、またはキーワード（最大3個、各120文字）で再検索して候補・引用検証結果を受け取る機能です。結果は空の外部参照フォームの項目を先に埋めるだけで、自動保存・自動再分析はしません。
+    why_it_matters:
+      ko: 게이트를 우회하는 지름길이 아니라, 게이트가 요구하는 근거를 사람이 더 빨리 찾도록 돕는 통로다. 기록과 재분석은 기존 외부 참조 등록·재분석 경로로 사람이 직접 하고, 제출한 원문 URL·키워드는 감사에 건수와 짧은 해시로만 남는다. 요청은 사용자별 분당 10회로 제한된다.
+      en: It is not a shortcut around the gate but a channel that helps a person find the evidence the gate requires faster. Recording and reanalysis are done directly by the person through the existing external-reference registration and reanalysis paths, and submitted source URLs and keywords are logged in audit only as counts and short hashes. Requests are limited to 10 per minute per user.
+      ja: ゲートを迂回する近道ではなく、ゲートが求める根拠を人がより早く見つけるための通路です。記録と再分析は既存の外部参照登録・再分析経路で人が直接行い、提出した原文URL・キーワードは監査に件数と短いハッシュだけを残します。リクエストは利用者ごとに毎分10回に制限されます。
+    category: technical
+    source: ADR-0223 D-9; app/web-next/components/stages/market/SearchAssistSection.tsx
+    related: [Search Diagnostics, External Reference, S1 Source-Domain Registry]
+    used_in: [market-data-pipeline]
+    owner: market-intelligence-agent
+
+  Search Diagnostics:
+    ko: 검색 진단
+    en: Search Diagnostics
+    aliases: [검색 진단 패널, search diagnostics panel, search_diagnostics]
+    definition:
+      ko: S1 검색 실행 1회의 라운드·질의·제공자 상태·건너뛴 후보와 사유·후보 URL·발행처/범주/신뢰 계층·출처 계보·합계를 보여 주는 스크럽된 진단 뷰. 최신 data_source_required 실패 행의 detail_json.search에서 파생되고, 그런 실패가 없으면 null이다.
+      en: A scrubbed diagnostic view showing one S1 search run's rounds, queries, provider status, skipped candidates and reasons, candidate URLs, publisher/category/trust tier, source lineage, and totals. It is derived from detail_json.search of the latest data_source_required failure row, and is null if there is no such failure.
+      ja: S1検索実行1回分のラウンド・クエリ・提供者状態・スキップした候補と理由・候補URL・発行元/カテゴリ/信頼階層・出典系譜・合計を示す、スクラブされた診断ビューです。最新の data_source_required 失敗行の detail_json.search から派生し、そのような失敗がなければ null です。
+    why_it_matters:
+      ko: 자료를 못 찾은 이유를 사람이 확인할 수 없으면 게이트 실패는 그냥 막힌 벽이다. 진단은 검색이 실제로 무엇을 했는지 보여 주되 가져온 본문·키·비밀·원문 쿼리는 노출하지 않고 URL 추적 파라미터도 제거한다. 분석 화면과 /flows Ledger가 같은 패널을 공유한다.
+      en: If a person cannot see why material was not found, gate failure is just a blank wall. Diagnostics show what the search actually did but do not expose fetched bodies, keys, secrets, or raw queries, and strip URL tracking parameters. The analysis screen and /flows Ledger share the same panel.
+      ja: 資料を見つけられなかった理由を人が確認できなければ、ゲート失敗はただの壁です。診断は検索が実際に何をしたかを示しつつ、取得した本文・キー・秘密情報・原文クエリは公開せず、URLの追跡パラメータも除去します。分析画面と /flows Ledger が同じパネルを共有します。
+    category: technical
+    source: ADR-0223 D-9/D-10/D-17; app/web-next/lib/s1-search-diagnostics.ts
+    related: [Assisted Search, Data-Source Acquisition, S1 Source-Domain Registry]
+    used_in: [market-data-pipeline]
+    owner: market-intelligence-agent
+
+  Data-Source Acquisition:
+    ko: 데이터 출처 검색·확보
+    en: Data-Source Acquisition
+    aliases: [출처 확보 활동, 데이터 소스 검색, data-source-acquisition activity]
+    definition:
+      ko: S1 시장 분석에서 외부 근거를 찾아 확보하는 활동 전체 — 시장별 로케일 라우팅, 기준연도를 변수로 둔 결정론 질의 템플릿과 숫자를 만들지 않는 LLM 질의 확장, 최대 3라운드 재검색, 전체 문서·표·PDF 추출과 인용 검증, 인용 추적(원출처 확인), 사용자 보조 확보. flow.spec의 S1 data-source-acquisition 활동이며 프롬프트 3종(질의 확장·발췌 추출·인용 원출처 검증)이 이 활동에 묶인다.
+      en: "The entire activity of finding and securing external evidence in S1 market analysis: market-specific locale routing, deterministic query templates with base year as a variable, LLM query expansion that produces no numbers, up to three rounds of re-search, full document/table/PDF extraction with citation verification, citation tracing (confirming the original source), and user-assisted acquisition. It is the S1 data-source-acquisition activity in flow.spec, tied to three prompts (query expansion, excerpt extraction, citation source verification)."
+      ja: S1市場分析で外部根拠を見つけて確保する活動全体です。市場別ロケールルーティング、基準年を変数に置く決定論的クエリテンプレートと数字を作らないLLMクエリ拡張、最大3ラウンドの再検索、文書・表・PDF全体の抽出と引用検証、引用追跡（原出典の確認）、利用者補助による確保を含みます。flow.spec の S1 data-source-acquisition 活動であり、3種のプロンプト（クエリ拡張・抜粋抽出・引用原出典検証）が結びつきます。
+    why_it_matters:
+      ko: S1은 검증된 외부 근거 없이는 버전을 저장하지 않으므로(ADR-0219), 근거를 찾고 증명하는 계층이 파이프라인의 일부가 되었다. 이 활동은 필수 산출물이 아닌 비차단 출력이지만, 실제 LLM 토큰·비용과 실패 원인이 /flows에서 이 활동·목적 기준으로 집계된다 — 관측되지 않는 비용은 통제되지 않는다.
+      en: Because S1 does not save a version without verified external evidence (ADR-0219), a layer that finds and proves evidence became part of the pipeline. The activity is a non-blocking output rather than a required artifact, but actual LLM tokens, cost, and failure causes are aggregated in /flows by this activity and purpose — unobserved cost is uncontrolled.
+      ja: S1は検証された外部根拠なしにはバージョンを保存しないため（ADR-0219）、根拠を見つけて証明する階層がパイプラインの一部になりました。この活動は必須成果物ではなく非ブロック出力ですが、実際のLLMトークン・費用・失敗原因は /flows でこの活動・目的別に集計されます。観測されない費用は統制されません。
+    category: technical
+    source: ADR-0223; process/flow.spec.yaml S1.data-source-acquisition
+    related: [Search Diagnostics, Assisted Search, External Reference, S1 Source-Domain Registry]
+    used_in: [market-data-pipeline, systematic-market-sizing]
+    owner: market-intelligence-agent

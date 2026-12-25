@@ -1,0 +1,193 @@
+{
+  "cik": 1234567,
+  "entityName": "EXAMPLE IFRS PLC",
+  "facts": {
+    "dei": {
+      "CurrentFiscalYearEndDate": {
+        "label": "Current Fiscal Year End Date",
+        "units": {
+          "duration": [
+            { "val": "--12-29", "end": "2024-12-29", "accn": "0001234567-25-000001", "form": "20-F", "filed": "2025-03-01" }
+          ]
+        }
+      }
+    },
+    "ifrs-full": {
+      "Revenue": {
+        "label": "Revenue",
+        "units": {
+          "EUR": [
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-29",
+              "val": 5000000000,
+              "accn": "0001234567-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "20-F",
+              "filed": "2025-03-01",
+              "decimals": -6
+            },
+            {
+              "start": "2023-01-02",
+              "end": "2024-01-07",
+              "val": 4800000000,
+              "accn": "0001234567-24-000001",
+              "fy": 2023,
+              "fp": "FY",
+              "form": "20-F",
+              "filed": "2024-03-01",
+              "decimals": -6
+            }
+          ],
+          "GBP": [
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-29",
+              "val": 4300000000,
+              "accn": "0001234567-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "20-F",
+              "filed": "2025-03-01",
+              "decimals": -6
+            }
+          ]
+        }
+      },
+      "ProfitLoss": {
+        "label": "Profit (loss)",
+        "units": {
+          "EUR": [
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-29",
+              "val": 600000000,
+              "accn": "0001234567-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "20-F",
+              "filed": "2025-03-01",
+              "decimals": -6
+            },
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-29",
+              "val": 610000000,
+              "accn": "0001234567-25-000009",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "20-F/A",
+              "filed": "2025-04-01",
+              "accepted": "2025-04-01T09:00:00Z",
+              "decimals": -6
+            }
+          ]
+        }
+      },
+      "Assets": {
+        "label": "Assets",
+        "units": {
+          "EUR": [
+            {
+              "end": "2024-12-29",
+              "val": 9000000000,
+              "accn": "0001234567-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "20-F",
+              "filed": "2025-03-01",
+              "decimals": -6
+            }
+          ]
+        }
+      },
+      "Liabilities": {
+        "label": "Liabilities",
+        "units": {
+          "EUR": [
+            {
+              "end": "2024-12-29",
+              "val": 5000000000,
+              "accn": "0001234567-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "20-F",
+              "filed": "2025-03-01",
+              "decimals": -6
+            }
+          ]
+        }
+      },
+      "Equity": {
+        "label": "Equity",
+        "units": {
+          "EUR": [
+            {
+              "end": "2024-12-29",
+              "val": 4000000000,
+              "accn": "0001234567-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "20-F",
+              "filed": "2025-03-01",
+              "decimals": -6
+            }
+          ]
+        }
+      },
+      "CashAndCashEquivalents": {
+        "label": "Cash and cash equivalents",
+        "units": {
+          "EUR": [
+            {
+              "end": "2024-12-29",
+              "val": 1000000000,
+              "accn": "0001234567-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "20-F",
+              "filed": "2025-03-01",
+              "decimals": -6
+            }
+          ]
+        }
+      },
+      "InterestExpense": {
+        "label": "Interest expense",
+        "units": {
+          "EUR": [
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-29",
+              "val": 200000000,
+              "accn": "0001234567-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "20-F",
+              "filed": "2025-03-01",
+              "decimals": -6
+            }
+          ]
+        }
+      },
+      "NumberOfSharesOutstanding": {
+        "label": "Number of shares outstanding",
+        "units": {
+          "shares": [
+            {
+              "end": "2024-12-29",
+              "val": 1000000000,
+              "accn": "0001234567-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "20-F",
+              "filed": "2025-03-01",
+              "decimals": 0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

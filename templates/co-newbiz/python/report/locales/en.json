@@ -1,0 +1,12 @@
+{
+  "title": "Glossary",
+  "intro": "Definitions for the {count} glossary term(s) referenced in this document. For the full glossary, see the system glossary lookup.",
+  "columns": ["Term", "English name", "Definition", "Why it matters"],
+  "language_names": {
+    "ko": "Korean",
+    "en": "English",
+    "ja": "Japanese"
+  },
+  "list_separator": ", ",
+  "fallback_note": "Note: Glossary definitions are shown in {served} because the {requested} translation is not available yet."
+}

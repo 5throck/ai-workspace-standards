@@ -444,6 +444,29 @@ describe('manifest export (V16)', () => {
     expect([...new Set(found)]).toEqual(bad.map((_, i) => i + 1));
   });
 
+  test('a real-shaped project record id is a finding, a synthetic one is not', () => {
+    const dir = temp('export-record-id-');
+    const id = (prefix: string, tail: string) => `${prefix}-${tail}`;
+    const bad = [
+      `project ${id('PRJ', 'AB12CD')} is open`,
+      `docs/${id('prj', 'ab12cd')}-draft.md`,
+      `[${id('PRJ', 'QRSTVW')}]`,
+    ];
+    const fine = [
+      id('PRJ', 'EXAMP1'),
+      id('PRJ', 'ZZZZZZ'),
+      id('PRJ', 'GOLDEN'),
+      id('PRJ', 'DELTEST'),
+      id('PRJ', 'EXAMPLE-1'),
+      id('prj', 'header'),
+      id('prj', 'examp2'),
+      id('XPRJ', 'AB12CD'),
+    ];
+    write(join(dir, 'a.md'), [...bad, ...fine].join('\n'));
+    const found = scanIdentifiers(dir, ['a.md'], MANIFEST);
+    expect(found.map((x) => `${x.line} ${x.rule}`)).toEqual(bad.map((_, i) => `${i + 1} project-record-id`));
+  });
+
   test.skipIf(!Bun.which('gitleaks'))('gitleaks reports file and line, ignoring inline allow comments', () => {
     const dir = temp('export-leak-');
     const token = `ghp_${'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8'}`;

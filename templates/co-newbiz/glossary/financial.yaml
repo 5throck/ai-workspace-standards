@@ -1,0 +1,272 @@
+version: 1.3.0
+last_updated: 2026-10-29
+terms:
+  WACC:
+    ko: 가중평균자본비용
+    en: Weighted Average Cost of Capital
+    definition:
+      ko: 부채와 자본의 조달비용을 가중평균한 할인율.
+      en: The discount rate formed by the weighted average of debt and equity funding costs.
+      ja: 負債と資本の調達コストを加重平均した割引率です。
+    why_it_matters:
+      ko: 직접 입력(user)과 CAPM 구성요소 입력(ADR-0115) 두 모드를 지원한다. CAPM 모드는 시장 통용 수치(AlphaSpread, 한국은행 ECOS 등)를 출처·기준일과 함께 인용(live)하거나, 인용값이 없으면 산식(Rf + β×ERP, 신용등급 가산금리)으로 유도하며 베타는 시장 대비 변동성 추정(회귀 R²·연율화 변동성)을 동반한다. 구성요소는 wacc.* 가정 키로 저장되고 산식 분해(항목·산식·대입·결과)가 산출물에 함께 실린다.
+      en: "Two input modes are supported: direct input (user) and CAPM component input (ADR-0115). CAPM mode cites market values with source and as-of date (live, e.g. AlphaSpread, Bank of Korea ECOS), or derives them by formula when no value is available (Rf + β×ERP, credit-rating spread), with beta accompanied by a market-relative volatility estimate (regression R² and annualized volatility). Components are stored under wacc.* assumption keys, and the formula breakdown (item, formula, substitution, result) travels with the output."
+      ja: 直接入力（user）とCAPM構成要素入力（ADR-0115）の2モードをサポートします。CAPMモードは市場で通用する数値（AlphaSpread、韓国銀行ECOSなど）を出典・基準日とともに引用（live）するか、引用値がなければ算式（Rf + β×ERP、信用格付けスプレッド）で導出し、ベータは市場対比の変動性推定（回帰R²・年率換算変動性）を伴います。構成要素は wacc.* の仮定キーで保存され、算式分解（項目・算式・代入・結果）が成果物に併記されます。
+    category: financial
+    related: [WACC Input Session, WACC Confirmation, Hurdle IRR, Assumption Kind]
+    used_in: [wacc-input-session]
+    owner: valuation-agent
+
+  IRR:
+    ko: 내부수익률
+    en: Internal Rate of Return
+    definition:
+      ko: 투자안의 NPV를 0으로 만드는 할인율.
+      en: The discount rate that makes an investment's NPV equal to zero.
+      ja: 投資案のNPVを0にする割引率です。
+    why_it_matters:
+      ko: hurdle rate와 비교해 RAG 재무성 차원 판정의 핵심 지표이며, 히스테리시스 규칙(승격/강등 임계 분리)이 이 지표에 적용된다.
+      en: Compared with the hurdle rate, it is the core indicator for the RAG financial dimension judgement, and hysteresis rules (separate promotion and demotion thresholds) apply to it.
+      ja: ハードルレートと比較してRAG財務性次元の判定に使う中核指標であり、ヒステリシス規則（昇格・降格の閾値分離）がこの指標に適用されます。
+    category: financial
+    related: [DSCR, RAG, Hurdle IRR]
+    used_in: [investment-feasibility-modeling]
+    owner: valuation-agent
+
+  DSCR:
+    ko: 원리금 상환 능력(DSCR)
+    en: Debt Service Coverage Ratio
+    aliases: [부채상환비율, DSCR, 원리금 상환 능력, 원리금 상환 여력]
+    definition:
+      ko: 영업현금흐름을 원리금 상환액(원금과 이자)으로 나눈 비율로, 1보다 클수록 갚을 여력이 있다는 뜻이다. 대출 약정 조건(커버넌트)의 기준 지표로 흔히 쓰인다. 화면에는 '원리금 상환 능력(DSCR)'으로 표기한다.
+      en: Operating cash flow divided by debt service (principal plus interest); a ratio above 1 means there is capacity to repay. It is commonly used as the benchmark metric for loan covenants. The screen labels it Debt Service Coverage Ratio (DSCR).
+      ja: 営業キャッシュフローを元利金返済額（元本と利息）で割った比率で、1より大きければ返済余力があるという意味です。ローン契約条件（コベナンツ）の基準指標としてよく使われます。画面には「元利金返済能力（DSCR）」と表示します。
+    why_it_matters:
+      ko: 불황 시나리오에서 이 비율이 약정 기준을 밑돌면 기한이익상실로 이어져 유동성 위기가 된다 — 중단 기준(Kill Criteria) 후보다. 불황 시 값은 '불황 시 원리금 상환 능력' 항목에서 따로 본다.
+      en: If this ratio falls below the covenant threshold in a recession scenario, an event of default can follow and trigger a liquidity crisis — a Kill Criteria candidate. The downside value is viewed separately in the downside DSCR item.
+      ja: 不況シナリオでこの比率が契約基準を下回ると期限の利益喪失につながり、流動性危機になります。中止基準（Kill Criteria）の候補です。不況時の値は「不況時の元利金返済能力」項目で別途確認します。
+    category: financial
+    related: [Covenant, Downside DSCR, Kill Criteria]
+    used_in: [debt-and-contingent-liability-simulation]
+    owner: valuation-agent
+
+  QoE:
+    ko: 수익의 질
+    en: Quality of Earnings
+    definition:
+      ko: 일회성·비경상 항목을 제거하고 정상화한 EBITDA 분석. 브라운필드(M&A) 전용 절차.
+      en: An analysis of normalized EBITDA that removes one-off and non-recurring items. A Brown Field (M&A) dedicated procedure.
+      ja: 一時的・非経常的な項目を除いて正常化したEBITDAの分析です。ブラウンフィールド（M&A）専用の手続きです。
+    why_it_matters:
+      ko: 정상화 EBITDA가 밸류에이션 브리지의 출발점이 되며, 여기서 나온 조정 항목이 dd_finding.value_impact로 모델에 직결된다.
+      en: Normalized EBITDA is the starting point of the valuation bridge, and adjustments from QoE flow directly into the model as dd_finding.value_impact.
+      ja: 正常化EBITDAはバリュエーション・ブリッジの出発点となり、ここから出る調整項目が dd_finding.value_impact としてモデルに直結します。
+    category: financial
+    related: [DD Finding, Valuation Bridge]
+    used_in: [quality-of-earnings]
+    owner: financial-analyst
+
+  Assumption Kind:
+    ko: 가정 종류
+    en: Assumption Kind
+    definition:
+      ko: 가정 레지스트리의 값 유형 — live(자동 수집), user(사용자 입력), derived(계산 도출), assumed(추정).
+      en: "The value type in the assumption registry: live (automatically collected), user (user input), derived (computed), assumed (estimated)."
+      ja: 仮定レジストリの値の種類です。live（自動収集）、user（利用者入力）、derived（計算導出）、assumed（推定）。
+    why_it_matters:
+      ko: assumed는 rationale이 NOT NULL 제약이라 근거 없는 숫자가 보고서에 들어가는 것을 스키마 레벨에서 막는다.
+      en: Assumed values have a NOT NULL constraint on rationale, blocking unsupported numbers from entering reports at the schema level.
+      ja: assumed は rationale が NOT NULL 制約なので、根拠のない数字が報告書に入るのをスキーマレベルで防ぎます。
+    category: financial
+    related: [WACC]
+    used_in: [investment-feasibility-modeling, assumption-audit]
+    owner: valuation-agent
+
+  Anchor Ref:
+    ko: 기준값 참조(앵커)
+    en: Anchor Reference
+    aliases: [앵커 참조]
+    definition:
+      ko: 예측값(projection)이 근거하는 과거 데이터나 피어 데이터를 가리키는 참조 필드.
+      en: A reference field pointing to the historical or peer data on which a projection rests.
+      ja: 予測値（projection）が根拠とする過去データやピアデータを指す参照フィールドです。
+    why_it_matters:
+      ko: “매출총이익률 22%”가 어디서 왔는지(“피어 5개사 5년 중앙값”) 추적 가능하게 만드는 핵심 필드다.
+      en: It is the key field that makes a claim such as gross margin 22% traceable to where it came from (the five-year median of five peer companies).
+      ja: 「売上総利益率22%」がどこから来たか（「ピア5社の5年中央値」）を追跡可能にする中核フィールドです。
+    category: financial
+    related: [Peer Group, Base Rate]
+    used_in: [growth-projection-modeling]
+    owner: financial-analyst
+
+  Base Rate:
+    ko: 기준 비율
+    en: Base Rate
+    aliases: [기저율, 기준율, base_rate]
+    definition:
+      ko: 과거·피어 사례의 실제 분포(하위 10%·중앙값·상위 10%)에 근거한 참조값. 값마다 출처, 확인한 날짜, 관리자, 근거 종류(내부 사후 평가·공개 연구·규제 통계·산업 데이터)를 반드시 함께 적어 두는 base_rate 표에서 가져온다(ADR-0187 D2). 출처 없는 행은 시스템이 받지 않는다.
+      en: A reference value based on the actual distribution of historical and peer cases (bottom 10%, median, top 10%). It comes from the base_rate table, where every value must record its source, date checked, manager, and evidence type (internal post-evaluation, public research, regulatory statistics, industry data) (ADR-0187 D2). The system rejects rows without a source.
+      ja: 過去・ピア事例の実際の分布（下位10%・中央値・上位10%）に基づく参照値です。値ごとに出典、確認日、管理者、根拠の種類（社内事後評価・公開研究・規制統計・産業データ）を必ず併記する base_rate 表から取得します（ADR-0187 D2）。出典のない行はシステムが受け付けません。
+    why_it_matters:
+      ko: 예측 성장률이 과거·피어 분포 상위 10% 밖이면 자동 경고가 발동한다. 근거 없는 하키스틱 예측을 구조적으로 막는 장치다. 저장된 행이 없으면 기본값을 채우지 않고 '없음(not_available)'으로 답한다. 2026-10-28에 공개 연구 기반 첫 제안 파일(23행)이 만들어졌지만 담당자가 가져오기를 실행해야 데이터베이스에 들어간다. 값 이름이 _mean이면 평균, share_로 시작하면 비율이며 중앙값이 아니다.
+      en: When a projected growth rate falls outside the top decile of the historical/peer distribution, an automatic warning fires. It structurally blocks unsupported hockey-stick forecasts. If no stored row exists, the system does not fill a default but answers not_available. The first public-research-based proposal file (23 rows) was created on 2026-10-28, but an owner must run the import to put it in the database. If a value name ends with _mean it is an average, and if it starts with share_ it is a ratio, not a median.
+      ja: 予測成長率が過去・ピア分布の上位10%を外れると自動警告が発動します。根拠のないホッケースティック予測を構造的に防ぐ仕組みです。保存された行がなければ既定値で埋めず、not_available と答えます。2026-10-28に公開研究に基づく最初の提案ファイル（23行）が作られましたが、担当者が取り込みを実行しなければデータベースには入りません。値の名前が _mean なら平均、share_ で始まれば比率であり、中央値ではありません。
+    category: financial
+    source: ADR-0187 D2; docs/architecture/base-rate-import-format.md
+    related: [Anchor Ref, Reference Class Forecasting]
+    used_in: [assumption-audit, growth-projection-modeling]
+    owner: risk-officer
+
+  Peer Group:
+    ko: 비교 기업군
+    en: Peer Group
+    aliases: [피어 그룹, 피어, 비교 기업 집단]
+    definition:
+      ko: 재무 벤치마크 비교 대상이 되는 유사 기업 집단.
+      en: A group of similar companies used as the comparison set for financial benchmarking.
+      ja: 財務ベンチマーク比較の対象となる類似企業の集団です。
+    why_it_matters:
+      ko: 선정 근거를 필수 기록해야 한다 — 자의적 피어 선정은 벤치마크 자체를 무력화한다. 신규 사업은 과거 실적이 없으므로 피어의 과거가 유일한 앵커다.
+      en: The basis for selection must be recorded; arbitrary peer selection undermines the benchmark itself. A new business has no history, so the peers' history is the only anchor.
+      ja: 選定根拠を必ず記録する必要があります。恣意的なピア選定はベンチマーク自体を無力化します。新規事業は過去実績がないため、ピアの過去が唯一のアンカーです。
+    category: financial
+    related: [Anchor Ref]
+    used_in: [peer-benchmarking]
+    owner: financial-analyst
+
+  ROIC Driver Tree:
+    ko: ROIC 요인 분해도
+    en: ROIC Value Driver Tree
+    aliases: [ROIC 밸류 드라이버 트리, 밸류 드라이버 트리, 가치 동인 분해도]
+    definition:
+      ko: 투하자본이익률(ROIC)을 5단계로 분해한 재무 분석 구조. co-consult에서 이식된 기존 파이프라인.
+      en: A financial analysis structure decomposing return on invested capital (ROIC) into five levels. An existing pipeline ported from co-consult.
+      ja: 投下資本利益率（ROIC）を5段階に分解した財務分析構造です。co-consult から移植した既存パイプラインです。
+    why_it_matters:
+      ko: 과거 재무 분석의 기반이며, 이 위에 피어 벤치마크·성장성 예측 공백을 채워 넣는 구조다.
+      en: It is the basis of historical financial analysis, on top of which peer benchmarking and growth-forecast gaps are filled in.
+      ja: 過去財務分析の基盤であり、その上にピアベンチマークや成長性予測の空白を埋め込む構造です。
+    category: financial
+    related: [Peer Group]
+    used_in: [historical-financial-analysis]
+    owner: financial-analyst
+
+  Covenant:
+    ko: 대출 약정 조건(커버넌트)
+    en: Covenant
+    aliases: [재무약정, 커버넌트, 약정 조건, 재무 약정]
+    definition:
+      ko: 대출 계약에 담긴 재무 조건으로, 지키지 못하면 대출 기관이 조기 상환을 요구할 수 있다(예 — 원리금 상환 능력(DSCR)을 일정 수준 이상 유지). 화면에는 '대출 약정 조건(커버넌트)'으로 표기한다.
+      en: A financial condition in a loan agreement that, if breached, lets the lender demand early repayment (for example, maintaining DSCR above a certain level). The screen labels it Covenant.
+      ja: ローン契約に含まれる財務条件で、守れなければ貸し手が期限前返済を求められます（例：元利金返済能力（DSCR）を一定水準以上に維持）。画面には「ローン契約条件（コベナンツ）」と表示します。
+    why_it_matters:
+      ko: 경영권 변경(CoC) 조항에 의한 기한이익상실이 M&A에서 가장 위험한 조항 중 하나다 — 클로징 시 상환 소요로 계상해야 한다.
+      en: An event of default under a change-of-control clause is one of the most dangerous clauses in M&A and must be counted as a repayment need at closing.
+      ja: 経営権変更（CoC）条項による期限の利益喪失はM&Aで最も危険な条項の1つであり、クロージング時の返済所要額として計上する必要があります。
+    category: financial
+    related: [DSCR, Downside DSCR, Change of Control]
+    used_in: [debt-and-contingent-liability-simulation]
+    owner: valuation-agent
+
+  Golden Parachute:
+    ko: 경영권 변경 시 경영진 보상(골든 파라슈트)
+    en: Golden Parachute
+    aliases: [경영진 CoC 트리거 보상, 골든 파라슈트]
+    definition:
+      ko: 경영권 변경(CoC) 시 경영진에게 즉시 지급되는 보상.
+      en: Compensation paid immediately to executives upon a change of control (CoC).
+      ja: 経営権変更（CoC）時に経営陣に即時支払われる報酬です。
+    why_it_matters:
+      ko: 딜 클로징과 동시에 나가는 현금인데 밸류에이션에서 자주 누락되는 항목이다.
+      en: It is cash leaving at the same time as deal closing, yet is often omitted from valuation.
+      ja: ディールのクロージングと同時に出ていく現金でありながら、バリュエーションで見落とされがちな項目です。
+    category: financial
+    related: [Change of Control]
+    used_in: [management-incentive-review]
+    owner: hr-integration-agent
+
+  Revenue Quality:
+    ko: 매출의 질
+    en: Revenue Quality
+    definition:
+      ko: 같은 매출액이라도 얼마나 믿고 이어갈 수 있는지를 따지는 평가. 최소 네 개 축 — 집중도, 이익률, 회수 기간, 반복성 — 을 상위 고객·세그먼트별로 겹쳐 본다.
+      en: An assessment of how much a given revenue can be trusted and sustained, viewing at least four axes — concentration, margin, collection period, and recurrence — across top customers and segments.
+      ja: 同じ売上高でも、どれだけ信頼して継続できるかを問う評価です。集中度・利益率・回収期間・反復性の少なくとも4軸を、主要顧客・セグメント別に重ねて見ます。
+    why_it_matters:
+      ko: 매출 규모만으로는 밸류에이션의 바탕이 되는 매출을 믿을 수 없다. 한 축만 보면 놓치는 위험(최대 고객이 가장 늦게 지급하고 마진도 가장 낮은 경우 등)을 교차해 잡아내며, 축별 판정은 합산 점수 없이 따로 보인다. 상업 DD의 권고 항목 cdd-08이다.
+      en: Revenue size alone does not make the revenue underlying a valuation trustworthy. Cross-checking axes catches risks a single axis misses (for example, the largest customer paying latest and having the lowest margin), and each axis is shown separately with no combined score. It is recommended item cdd-08 of commercial DD.
+      ja: 売上規模だけではバリュエーションの土台となる売上を信頼できません。1軸だけを見ると見落とすリスク（最大顧客が最も支払いが遅く利益率も最も低い場合など）を相互に捉え、軸別の判定は合算点なしに個別に示します。商業DDの推奨項目 cdd-08 です。
+    category: financial
+    related: [QoE, DSO]
+    used_in: [commercial-due-diligence]
+    owner: commercial-dd-agent
+
+  DSO:
+    ko: 매출채권 회수 기간
+    en: Days Sales Outstanding
+    definition:
+      ko: 매출이 발생한 뒤 대금을 회수하기까지 걸리는 평균 일수(매출채권 ÷ 매출 × 기간 일수).
+      en: The average number of days from revenue recognition to collection (accounts receivable ÷ revenue × days in period).
+      ja: 売上が発生してから代金を回収するまでの平均日数です（売掛金 ÷ 売上 × 期間日数）。
+    why_it_matters:
+      ko: 전사 평균만 보면 특정 대형 고객의 지급 지연이 가려진다. 고객별 연령분석으로 봐야 운전자본 가정과 매출의 질(회수 기간 축)에 정확히 반영된다.
+      en: A company-wide average hides payment delays from a specific large customer. Customer-level aging analysis is needed so working-capital assumptions and the collection-period axis of revenue quality reflect them accurately.
+      ja: 全社平均だけでは特定の大口顧客の支払い遅延が隠れます。顧客別の年齢分析で見なければ、運転資本の仮定や売上の質（回収期間軸）に正確に反映されません。
+    category: financial
+    related: [Revenue Quality, QoE]
+    used_in: [commercial-due-diligence, quality-of-earnings]
+    owner: financial-analyst
+
+  Hurdle IRR:
+    ko: 최소 요구 수익률(허들 IRR)
+    en: Hurdle IRR
+    aliases: [허들 IRR, 허들 수익률, 허들레이트, hurdle_irr, hurdle rate]
+    definition:
+      ko: 투자안이 통과하려면 내부수익률(IRR)이 넘어야 하는 최소 기준 수익률. 사람이 WACC 입력 세션에서 WACC와 함께 확정한다. 비율로 입력하며 12%는 0.12이다(0과 1 사이만 받는다).
+      en: The minimum benchmark return an investment's IRR must exceed to pass. A person confirms it together with WACC in the WACC input session. Entered as a ratio where 12% is 0.12 (only values between 0 and 1 are accepted).
+      ja: 投資案が通るために内部収益率（IRR）が超えなければならない最低基準収益率です。人がWACC入力セッションでWACCとともに確定します。比率で入力し、12%は0.12です（0と1の間のみ受け付けます）。
+    why_it_matters:
+      ko: 확정 전 기본값(0.10)으로 계산한 값은 '잠정 할인율' 표시를 달고 나온다. 확정되지 않으면 사업성(FS) GO를 기록할 수 없고, 브라운필드 '기준 시나리오에서 허들을 넘는 대상이 없음' 중단 기준도 평가하지 못한 상태로 남는다. WACC가 허들 IRR 이상이면 두 비율을 다시 확인하라는 경고가 뜬다.
+      en: Values calculated with the pre-confirmation default (0.10) carry a provisional discount rate marker. Without confirmation, an FS GO cannot be recorded, and the Brown Field kill criterion of no target clearing the hurdle in the base scenario cannot be evaluated either. If WACC is at or above the hurdle IRR, a warning asks to recheck both rates.
+      ja: 確定前の既定値（0.10）で計算した値には「暫定割引率」の表示が付きます。確定しなければ事業性（FS）GOを記録できず、ブラウンフィールドの「基準シナリオでハードルを超える対象がない」中止基準も評価できない状態のまま残ります。WACCがハードルIRR以上なら、2つの比率を再確認するよう警告が出ます。
+    category: financial
+    source: ADR-0186 D8; db/lib/wacc-confirmation.ts
+    related: [IRR, WACC, WACC Confirmation]
+    used_in: [wacc-input-session, investment-feasibility-modeling]
+    owner: valuation-agent
+
+  WACC Confirmation:
+    ko: 할인율 확정(WACC 확인)
+    en: WACC Confirmation
+    aliases: [WACC 확인, 할인율 확정, 할인율 확정됨, 잠정 할인율, provisional discount rate, wacc_confirmed]
+    definition:
+      ko: 사람이 WACC 입력 세션에서 WACC 적용 주체, WACC, 허들 IRR 세 가지를 모두 직접 입력해 확정한 상태. 선정 대상의 자체 세션이 있으면 그 세션, 없으면 프로젝트 세션을 보며, 가장 최근 기록이 판정한다. 확정 전에는 할인율에 따라 달라지는 모든 값에 '잠정 할인율' 표시가 붙는다.
+      en: The state in which a person has directly entered and confirmed all three of the WACC approver, WACC, and hurdle IRR in the WACC input session. If the selected target has its own session it is used; otherwise the project session is used, and the most recent record decides. Before confirmation, every value depending on the discount rate carries a provisional discount rate marker.
+      ja: 人がWACC入力セッションで、WACC適用主体、WACC、ハードルIRRの3つすべてを直接入力して確定した状態です。選定対象に自らのセッションがあればそのセッション、なければプロジェクトのセッションを見て、最も新しい記録が判定します。確定前は割引率に依存するすべての値に「暫定割引率」の表示が付きます。
+    why_it_matters:
+      ko: 확정 전에는 사업성(FS) GO를 기록할 수 없고(면제 경로 없음, 409 wacc_unconfirmed) S8도 끝낼 수 없다. 이후 게이트는 확정이 해제된 경우에만 막는다. HOLD와 KILL은 언제든 기록할 수 있다.
+      en: Before confirmation, an FS GO cannot be recorded (no waiver path, 409 wacc_unconfirmed) and S8 cannot be completed. Later gates block only if confirmation has been lifted. HOLD and KILL can always be recorded.
+      ja: 確定前は事業性（FS）GOを記録できず（免除経路なし、409 wacc_unconfirmed）、S8も終えられません。以降のゲートは確定が解除された場合にのみ妨げます。HOLDとKILLはいつでも記録できます。
+    category: financial
+    source: ADR-0186 D8; neb-policy 2.2; checklist bf-02
+    related: [WACC, Hurdle IRR, Gate Snapshot Acknowledgement]
+    used_in: [wacc-input-session, stage-gate-governance]
+    owner: quant-methodologist
+
+  Downside DSCR:
+    ko: 불황 시 원리금 상환 능력(하방 DSCR)
+    en: Downside DSCR
+    aliases: [하방 DSCR, 다운사이드 DSCR, downside DSCR, 하방 상환 능력]
+    definition:
+      ko: 채택한 S8 케이스의 불황(다운사이드) 현금흐름에 등록된 차입 조건(만기·상환 방식·금리)을 적용해 계산한 기간별 원리금 상환 능력(DSCR) 중 가장 낮은 값. 불황 케이스가 없으면 기준 케이스로 계산하고 그 사실을 안내한다. 한 함수가 S10 확인, 약정 조건 여유 화면, 투자심의 자료, 위험 히트맵, RAG 변수를 모두 같은 값으로 채운다.
+      en: The lowest DSCR across periods, computed by applying the registered borrowing terms (maturity, repayment method, interest rate) to the downside cash flows of the adopted S8 case. If there is no downside case, it is computed from the base case and this fact is shown. One function fills the S10 confirmation, covenant headroom screen, IC package, risk heatmap, and RAG variables with the same value.
+      ja: 採用したS8ケースの不況（ダウンサイド）キャッシュフローに、登録された借入条件（満期・返済方式・金利）を適用して計算した期間別の元利金返済能力（DSCR）のうち最も低い値です。不況ケースがなければ基準ケースで計算し、その事実を案内します。1つの関数がS10確認、契約条件余裕画面、投資委員会資料、リスクヒートマップ、RAG変数をすべて同じ値で埋めます。
+    why_it_matters:
+      ko: S10은 이 값이 1.3배 미만이거나, 선언한 DSCR 약정 조건을 위반했거나, 필요한 차입 조건이 빠져 있으면(빠진 항목을 이름으로 알려 준다) 막힌다. 1.3배는 RAG 초록 조건과 맞춘 값으로 2026-10-29에 소유자가 1.2배에서 올렸다. 입력이 없으면 추정하지 않고 '근거 부족'으로 답한다. 순레버리지 같은 다른 약정은 재무상태표 입력이 없어 검증하지 않은 항목으로 나열한다.
+      en: S10 blocks if this value is below 1.3x, if a declared DSCR covenant is breached, or if required borrowing terms are missing (the missing items are named). The 1.3x threshold aligns with the RAG Green condition and was raised from 1.2x by the owner on 2026-10-29. Without input it answers insufficient basis rather than estimating. Other covenants such as net leverage are listed as unverified items because balance sheet inputs are absent.
+      ja: S10はこの値が1.3倍未満の場合、宣言したDSCR契約条件に違反した場合、必要な借入条件が欠けている場合（欠けた項目を名前で示します）に止まります。1.3倍はRAG緑条件に合わせた値で、2026-10-29にオーナーが1.2倍から引き上げました。入力がなければ推定せず「根拠不足」と答えます。純レバレッジなどの他の契約条件は、貸借対照表入力がないため未検証項目として列挙します。
+    category: financial
+    source: app/web-next/lib/covenant-dscr.ts (S10_MIN_DOWNSIDE_DSCR = 1.3); ADR-0187 D2
+    related: [DSCR, Covenant, Kill Criteria]
+    used_in: [debt-and-contingent-liability-simulation, financing-plan-review]
+    owner: valuation-agent

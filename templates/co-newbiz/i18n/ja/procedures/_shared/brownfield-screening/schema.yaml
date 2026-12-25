@@ -1,0 +1,111 @@
+# counterpart: ../../../../../procedures/_shared/brownfield-screening/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-brownfield-screening
+title: ブラウンフィールド・スクリーニング
+scope: shared
+level: entity
+version: 1.4.0
+effective_from: 2026-08-20
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Screening
+steps:
+  - id: 1
+    gate: Screening
+    agent_key: brownfield-agent
+    skill_key: brownfield-feasibility
+    output_type: target_longlist
+    applies_when:
+      op: in
+      var: project.origin
+      values:
+        - external
+        - hybrid
+        - joint
+    description: |
+      案件仮説に照らして買収対象を特定し、ロングリストを作成する。内部起源の場合に免除されるのはこのステップのみであり、内部起源のカーブアウトにも、HHI事前審査を含む他のすべてのScreeningステップを実施する。
+  - id: 2
+    gate: Screening
+    agent_key: process-governance-manager
+    skill_key: strategic-fit-screening
+    output_type: strategic_fit_screening_result
+    description: |
+      市場集中度に関する作業に先立ち、戦略適合性を審査する。`checklists/strategic-fit-screening-checklist.yaml`に従い、除外基準(sf-01..sf-05)と評点付きスコアカード(sf-06..sf-12)を用い、デスクリサーチとスポンサーの知見のみで判断し、外部に分析を委託しない。判定用語はGo/Kill/Hold/Recycleとし、却下のたびに書面でフィードバックを記録する。スコアカードの重みと次段階への移行閾値は、DEC-20260909-03に基づく採用済み方針である(ADR-0051 (b) は2026-09-09に解決)。結果が確認されたスコアカード適用案件の最初の5件を経て、再調整レビューを行う。
+  - id: 2.5
+    gate: Screening
+    agent_key: market-intelligence-agent
+    skill_key: value-chain-linkage-analysis
+    output_type: synergy_identification
+    description: |
+      S3シナジー特定(flow.specアクティビティ`synergy-analysis`、主担当;オーナー決定D6' 2026-10-28、ADR-0187 D6を修正):六軸のバリューチェーン連携分析を用い、グループ・関連会社の登録簿に照らして、選定案件のシナジーがどこに存在するかを特定する。具体的には、どの関連会社か、またバリューチェーンのどこか(川下および川上の顧客、サプライチェーン、チャネル、技術)を明らかにする。各シナジー項目に関連会社、連携軸、根拠を記載し、金額はステップ2.55に委ねる。
+  - id: 2.55
+    gate: Screening
+    agent_key: financial-analyst
+    skill_key: investment-feasibility-modeling
+    output_type: synergy_score_recommendation
+    description: |
+      S3シナジー定量化(flow.specアクティビティ`synergy-analysis`、支援;D6'):ステップ2.5で特定した各シナジー項目を定量化し(収益および費用の金額)、各金額を前提条件登録簿の項目に紐付ける。opportunity.synergy_scoreの推奨値とその根拠を記録する(ADR-0090)。スコアはScreeningゲートへの提案であり、決定ではない。
+  - id: 2.6
+    gate: Screening
+    agent_key: risk-officer
+    skill_key: assumption-audit
+    output_type: synergy_assumption_audit
+    description: |
+      S3シナジーのレッドチーム検証(flow.specアクティビティ`synergy-red-team`、ADR-0187 D6):ステップ2.5/2.55の前提条件登録簿について、楽観バイアスと参照クラス(ベースレート)からの乖離を独立監査する。前提条件の起案もスコアの設定も行わず、検証結果は作成者に返され、ゲートへの提案に添付される。
+  - id: 3
+    gate: Screening
+    agent_key: antitrust-agent
+    skill_key: antitrust-screening
+    output_type: preliminary_hhi_screen
+    applies_when:
+      op: in
+      var: target.has_external_market_presence
+      values:
+        - true
+    description: |
+      大まかな市場画定とHHI事前審査。完全な六通りのクロスチェックはDDで実施し、これは初期フィルターにすぎない。実施要否は起源ではなく外部市場への参入の有無で判断する。すでに外部市場で競争しているカーブアウト事業部門は、新たなパートナーとの統合後に独占禁止法上のリスクがさらに高まる可能性がある(2026-08-22時点の正式設計、Decision 5e / reversal #6。内部起源というラベルを理由にこの審査を省略してはならない)。
+  - id: 3.5
+    gate: Screening
+    agent_key: market-intelligence-agent
+    skill_key: forward-industry-research
+    output_type: forward_industry_research
+    description: |
+      川下・川上の業界調査の記述(ADR-0066):対象に実質的な影響を与える川上・川下業界、その構造、主要プレーヤー、技術・規制動向、および外部環境シナリオの定義とともに`industry_driver`に登録された主要ドライバー候補を記述する。六軸係数の推定およびFSの業界構造シミュレーションの前提条件。
+  - id: 3.7
+    gate: Screening
+    agent_key: legal-counsel
+    skill_key: regulatory-screening
+    output_type: legal_regulatory_screen
+    description: |
+      S4法務・規制審査(flow.specアクティビティ`regulatory-screening`、ADR-0187 finding H9):`checklists/legal-regulatory-checklist.yaml`のすべての必須項目(lr-01..lr-07)を根拠に基づいて判断する。対象は、許認可取得経路、許認可と区別された認証要件(boundary #5)、地域プロファイルの網羅性、外国投資審査、およびすべての取引相手に対する制裁・腐敗防止の確認。法令と条文の確認は記憶に頼らず、原文(k-law)に照らして行う。Screeningゲートは結果を明示された必須成果物(flow.spec S4)として参照する。未充足の必須項目は、有効な免除の対象でない限り進行を阻止する(ADR-0037)。
+  - id: 4
+    gate: Screening
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: Screeningの成果物が揃っていることを確認し、Pre-FSを開始する。
+kill_criteria:
+  - condition: no_viable_target_in_longlist
+    action: halt
+  - condition: preliminary_hhi_flags_certain_block
+    action: escalate_to_risk_officer
+  - condition: market_structurally_unattractive
+    action: halt
+  - condition: data_confidence_not_judgeable
+    action: halt
+  - condition: strategic_fit_knock_out_failed
+    action: halt
+legal_basis:
+  - Group New Business Review Policy §2.3 (six-validator requirement applies from DD, not Screening)
+  - Design v1.0 §6.3 (procedure/skill authority split)
+  - Meeting M1 (process-2026-08-20-m1-process-skeleton.md) gate deliverable definitions
+  - checklists/strategic-fit-screening-checklist.yaml (chk-strategic-fit)
+  - checklists/legal-regulatory-checklist.yaml (chk-legal-regulatory)
+  - Owner decision D6' (2026-10-28, amends ADR-0187 D6; DEC-20261028-03) — synergy identification (market-intelligence-agent) split from quantification (financial-analyst)
+  - ADR-0187 (process SSOT and decision evidence) phase P2 — synergy author/red-team steps (D6), legal-regulatory producer step (H9), screening kill-criteria declarations (M4)
+  - ADR-0051 (workflow gap closure — strategic fit at first screen)
+  - '2026-08-22 RAG formalization design Decision 5e / reversal #6 (fact-gated HHI pre-screen; origin exempts the longlist step only — applies_when evaluated by db/lib/applies-when.ts)'
+  - Cooper Stage-Gate Gate 1 (Idea Screen) / HM Treasury Green Book Strategic Outline Case — strategic filter precedes heavy analysis (docs/research/venture-governance-best-practice.md Area A)
+owner_agent: process-governance-manager
+last_reviewed: 2026-10-28

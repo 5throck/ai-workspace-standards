@@ -1,0 +1,8 @@
+{
+  "publisherKoPattern": "([\\p{L}\\s]{2,24}?(?:연구원|연구소|증권|협회|진흥원|평가원|은행|위원회|산업부|관세청|통계청))",
+  "sectionHeadingPattern": "^(?:#{1,6}\\s*)?(?:\\d+(?:\\.\\d+)*[.)]?\\s*)?(?:references?|bibliography|works\\s+cited|sources|citations?|notes|endnotes|footnotes|참고\\s*문헌|참고\\s*자료|참고자료|인용\\s*문헌|자료|주석|각주|미주)\\s*:?\\s*$",
+  "stopHeadingPattern": "^(?:#{1,6}\\s*)?(?:\\d+(?:\\.\\d+)*[.)]?\\s*)?(?:appendix|부록|abstract|초록|summary|요약|introduction|서론|methodology|방법론|conclusion|결론|results|결과|discussion|논의|author\\s+contributions|disclaimer|면책|about\\s+the\\s+authors)\\b",
+  "reportCuePattern": "report|outlook|research|출처|보고서|자료",
+  "noiseLinkTextKo": ["홈", "바로가기", "자세히 보기", "더보기"],
+  "relevanceUnitKeywordsKo": ["시장", "규모", "전망", "점유율", "억", "조"]
+}

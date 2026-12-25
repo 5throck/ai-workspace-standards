@@ -1,0 +1,31 @@
+# counterpart: ../../../../../../procedures/entities/ent-a/brownfield-screening/schema.yaml
+schema_version: '1.0'
+procedure_id: ent-a-brownfield-screening
+scope: entity
+entity: ent-a
+title: ent-a ブラウンフィールドスクリーニング
+status: active
+applicability: mandatory
+workflow_type: core
+version: 1.4.0
+effective_from: 2026-08-20
+references:
+  - shared: ../../../_shared/brownfield-screening
+overrides:
+  add_steps:
+    - after: 0
+      step:
+        id: 0
+        gate: Screening
+        agent_key: process-governance-manager
+        skill_key: policy-and-procedure-governance
+        output_type: internal_prescreen_record
+        description: |
+          policies/entities/ent-a/addendum.md §1に基づく、ent-a固有の社内戦略室による事前審査。現時点ではこのシステム外で記録(手動承認)— 統合はStage 2のフォローアップで対応。
+  thresholds:
+    min_deal_size_krw: 10_000_000_000
+legal_basis:
+  - policies/entities/ent-a/addendum.md §1
+  - Design v1.0 §6.3 (references + overrides model)
+owner_agent: process-governance-manager
+last_reviewed: 2026-08-20

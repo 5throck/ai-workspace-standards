@@ -1,0 +1,107 @@
+# counterpart: ../../../../../procedures/_shared/deal-structuring/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-deal-structuring
+title: 案件ストラクチャリング (S10)
+scope: shared
+level: entity
+version: 1.1.0
+effective_from: 2026-09-05
+status: active
+applicability: unconditional
+workflow_type: core
+gate: DD
+steps:
+  - id: 1
+    gate: DD
+    applies_when:
+      op: cmp
+      var: project.case_type
+      cmp: eq
+      value: brownfield
+    agent_key: brownfield-agent
+    skill_key: investment-vehicle-structuring
+    output_type: deal_structure_review
+    description: |
+      案件ストラクチャーの仮説を具体化する。ビークル(direct / SPC / holdco / internal_venture_spinoff / jv)、資産または株式の形式、持分の種類、プライマリー/セカンダリーの金融商品の組み合わせを決定する。ADR-0045の必須の四軸メモを記録する。各メモは、該当する場合にはDDの調査結果を根拠とする(偶発債務 -> 責任の隔離、源泉徴収および取引税務上の対応方針 -> 税務ストラクチャー、買収資金調達能力 -> 資金調達レバレッジ、段階的なエグジットまたは事業会社への売却の道筋 -> エグジットストラクチャー)。根拠は必須であり、db/repositories/deal-structure-hypothesis.repository.tsを通じて記録する。根拠のないストラクチャー仮説は書き込み層で拒否される。
+  - id: 4
+    gate: DD
+    applies_when:
+      op: cmp
+      var: project.case_type
+      cmp: eq
+      value: greenfield
+    agent_key: greenfield-agent
+    skill_key: investment-vehicle-structuring
+    output_type: deal_structure_review
+    description: |
+      グリーンフィールド設立のビークル:direct(社内部門)、SPC、子会社(holdcoまたは直接保有)、社内ベンチャーのスピンオフ、またはJV(同じビークルenumを使用し、jv-structuringスキルおよび持分の種類「our share in JV」はvehicle = jvの場合のみ)。ビークルによって法人を設立する場合、計画の証拠を`checklists/entity-formation-checklist.yaml` ef-01およびef-03にリンクする。設立の実行はS11にとどまる。ステップ1と同様に、根拠は必須。
+  - id: 5
+    gate: DD
+    applies_when:
+      op: cmp
+      var: project.case_type
+      cmp: eq
+      value: greenfield
+    agent_key: financing-agent
+    skill_key: financing-plan-review
+    output_type: financing_sources_uses_plan
+    description: |
+      グリーンフィールドの出資および資金源:株式資本、プロジェクトファイナンス、政府資金および補助金、ならびに用地・設備のリースか建設かの選択(site_required = trueの場合はsite-facility-agentの入力)。各資金源をfinancing-planの資金源行として記録する。資金の確実性は必ず証拠で示し、決して仮定しない。
+  - id: 6
+    gate: DD
+    applies_when:
+      op: cmp
+      var: project.case_type
+      cmp: eq
+      value: greenfield
+    agent_key: greenfield-agent
+    skill_key: investment-feasibility-modeling
+    output_type: deal_structure_review
+    description: |
+      valuation-agentとともに、段階的な設備投資の各トランシェとその実行条件(マイルストーンを条件とする)を準備する。R&BDのサブトラックについては、`checklists/rbd-technology-checklist.yaml` rbd-15の段階的資金調達の証拠をリンクする。トランシェとその実行条件はcapex_tranche行として記録する(人間専用のcapex-tranchesルート、migration 0136)。
+  - id: 7
+    gate: DD
+    applies_when:
+      op: cmp
+      var: project.case_type
+      cmp: eq
+      value: greenfield
+    agent_key: incentive-agent
+    skill_key: regional-incentive-sourcing
+    output_type: deal_structure_review
+    description: |
+      設立に関する税制上および地域の優遇措置を、それぞれ返還条件(incentive-clawback-assessment)とともに記録する。優遇措置による収入は、適格性が証拠で示されている場合にのみ資金源側に計上する。
+  - id: 2
+    gate: DD
+    agent_key: brownfield-agent
+    skill_key: investment-vehicle-structuring
+    output_type: four_axis_review_completion
+    description: |
+      人間のレビュー担当者による四軸レビューの完了。これは意図的かつ実行者を特定できる行為(completeFourAxisReview)であり、deal_structure_review成果物への参照を必須とする。成果物への参照がない場合、または仮説がすでに完了している場合の二通りで、完了は暗黙に上書きされるのではなく拒否される。audit_logエントリ(four_axis_review_completed)がレビューの証拠記録となる。両トラックで共通。グリーンフィールドでは、レビューを準備するトラックリードはgreenfield-agent。
+  - id: 3
+    gate: DD
+    agent_key: valuation-agent
+    skill_key: financing-plan-review
+    output_type: financing_sources_uses_plan
+    description: |
+      資金調達計画(資金源と使途、migration 0075)を作成する。すべての資金調達項目(出資コミットメント、買収債務、親会社からの融資、優遇措置による収入)を資金源側に、すべての資金使途項目(購入価格、手数料、運転資本の注入、予備資金)を使途側に、KRW 백만원(ADR-0061の単位規約)で記載する。資金の確実性は必ず証拠で示し、決して仮定しない。skills/financing-plan-reviewに従い、コミットメント文書または内部資金の承認を注記列で参照する。S10の完了条件はsources == uses > 0を要求する。均衡していない計画は、根拠が示されていないストラクチャーと同様にステージからの退出を阻む。両トラックで共通。グリーンフィールドではfinancing-agentが計画をレビューする(財務制限条項の余裕度 fin-03)。
+outputs:
+  - deal_structure_review (four-axis complete, artifact-referenced)
+  - financing_sources_uses_plan (balanced)
+references:
+  - process/flow.spec.yaml (S10, v2.2.0)
+  - db/repositories/deal-structure-hypothesis.repository.ts
+  - db/repositories/financing-plan.repository.ts
+  - skills/investment-vehicle-structuring/SKILL.md
+  - skills/financing-plan-review/SKILL.md
+legal_basis:
+  - Group New Business Review Policy §2.3
+  - Design v1.0 §4-6
+  - docs/governance/process-map.md — Deal structuring stage (S10)
+  - ADR-0045 (four mandatory structure axes + vehicle choice)
+  - ADR-0106 (S10 투자구조 설계 as its own stage between S9 and IC)
+  - db/migrations/0013_classification_infra.sql — deal_structure_hypothesis incl. four_axis_review_completed
+  - db/migrations/0075 — financing_sources_uses (balanced sources == uses > 0)
+  - ADR-0160 (Proposed) — greenfield establishment-structure steps
+owner_agent: process-governance-manager
+last_reviewed: 2026-10-11

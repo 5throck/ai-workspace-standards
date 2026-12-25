@@ -1,0 +1,164 @@
+# counterpart: ../../../checklists/entity-formation-checklist.yaml
+governance_doc_id: chk-entity-formation
+layer: checklist
+title: 法人設立チェックリスト(内部/共同創設の実行)
+scope: shared
+enforceability: mixed
+owner_agent: legal-counsel
+version: 1.3.0
+effective_from: 2026-08-22
+gate: Entity IC
+items:
+  - id: ef-01
+    text: 設立管轄と法人形態を選定し、税務・規制上の根拠を文書化して承認を得る
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: ef-02
+    text: 登記所で商号の使用可否を確認し、商標の事前調査を完了する
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: ef-03
+    text: 株式構成と親会社・創業者別の配分を確定し、最初の取締役・役員を定める
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: ef-04
+    text: 設立を主導する親会社の内部承認を得る — 設立、出資・資金支援、知的財産の出捐を承認する取締役会または株主総会の決議(韓国:知的財産・事業の出捐が営業の重要な一部の譲渡に該当する場合は、상법第374条第1項第1号に基づく株主総会の特別決議が必要 — 該当性は法律専門家に確認;2026-10-13 법제처 Open APIで確認)
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: ef-05
+    text: 定款を作成し(必要に応じて公証)、設立登記を完了するとともに、本店所在地と(当該管轄で求められる場合)登録代理人(registered agent)を定め、資本金の払込みを完了する
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: ef-06
+    text: 組織文書を締結する — 内部規則(bylaws)、発起人決議(または発起人の書面決定)、取締役会決議書(書面同意)、取締役の補償(indemnification)契約
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: ef-07
+    text: 法人への知的財産の移転を完了する — 設立前の知的財産一切(親会社の既存の知的財産と設立主導チームの成果物)を書面で譲渡または使用許諾(ライセンス)し、すべての役職員と外注人員が知的財産譲渡契約(PIIA)に署名する
+    mandatory: true
+    waiver_eligible: false
+    modes:
+      - new_entity
+  - id: ef-08
+    text: 人員の移転を完了する — 新しい雇用契約書とPIIAに署名する;親会社から人員が移る場合は、適用される同意規則に従って出向(兼職・社外勤務)または転籍契約を締結する(韓国:営業譲渡時の労働関係は判例上、原則として譲受人に承継され(大法院2020. 11. 5. 宣告2018두54705)、承継を除外する特約には解雇と同様に正当な理由が必要(근로기준법第23条第1項)。営業譲渡ではない人員移動は転籍(労働者個人の同意が必要とする判例は確認が必要)・出向で処理し、出向が親会社の業として派遣先事業主の指揮・命令の下で働く形態であれば、労働者派遣(파견법第2条第1号)とみなされるリスクがあるため、法律専門家に確認する;判例・条文は2026-10-13 법제처 Open APIで確認)
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: ef-09
+    text: グループ内契約を締結する — グループ内業務委託契約、知的財産・ブランド使用契約、供給・流通契約、費用分担・移転価格方針の文書化
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: ef-10
+    text: 法定登録を完了する — 税務登録番号、事業主(使用者)登録、営業許認可、業種別許可;国境を越える投資の場合は外国人投資の届出
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: ef-11
+    text: 銀行口座、保険、会計・監査体制を整え、法定帳簿と名簿を備える
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: ef-12
+    text: ガバナンスの基本的な枠組みを整える — 最初の取締役会議事録、権限委譲・決裁基準表、コンプライアンス日程表、上記のすべての文書を収めた資料室(data room)
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: ef-13
+    text: 合弁設立(joint)に限る:50:50の持分で同数の議席を持つ取締役5~9名による取締役会を構成し、膠着解消の仕組み(独立議長、決定投票権、議長の輪番制など)を設立時に合意する
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+    origins:
+      - joint
+  - id: ef-14
+    text: 合弁設立に限る:相互の同意が必要な主要決議事項の一覧 — カテゴリー別・基準額別に限定して定める(戦略・事業範囲、年間計画・予算、大規模投資・資金調達、代表取締役・財務責任者の選任、重要な関連当事者取引、定款変更、持分の経済的条件、解散)
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+    origins:
+      - joint
+  - id: ef-15
+    text: 合弁設立に限る:期限に拘束力を持たせた膠着解消の段階 — 経営陣による調整、取締役会の決定メモ、株主代表の協議、冷却期間・現状維持(standstill)、事実・価値評価に関する争点についての専門家による決定、調停(mediation)、最終的な救済手段
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+    origins:
+      - joint
+  - id: ef-16
+    text: 合弁設立に限る:出口条項に合意する — 事前に合意した価値評価算式に基づくプット/コールオプション、先買権(ROFR)・優先交渉権(ROFO)、共同売却参加権(tag)・共同売却請求権(drag)、終了事由、終結手続
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+    origins:
+      - joint
+  - id: ef-17
+    text: 合弁設立に限る:窓口を一本化した経営を確認する — 合弁法人への指示は取締役会の決定と代表取締役を通じてのみ行い、書面による権限委譲・決裁基準表(許容される逸脱範囲、緊急時の限度額)を設ける
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+    origins:
+      - joint
+  - id: ef-18
+    text: 合弁設立に限る:親会社が隣接市場で競合する場合は、情報遮断壁(firewall)・クリーンチームの手続を確立する
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+    origins:
+      - joint
+  - id: ef-19
+    text: 韓国に関する参考事項(会社分割を設立経路として用いる場合に限る):分割(物的分割/人的分割)には、分割計画書に関する株主総会の特別決議が必要(상법第530条の3)。分割合併の場合(상법第530条の11第2項)と連帯責任を排除する単純分割の場合(상법第530条の9第2項・第4項)には、債権者保護手続が必要 — 知れている債権者への個別の催告と、1か月以上の異議申述期間を設けた公告(いずれの場合も상법第527条の5を準用)。執行の根拠として用いる前に、국가법령정보센터の最新の条文原文で確認すること(2026-10-13 법제처 Open APIで確認、상법 MST 273629)。
+    mandatory: false
+    waiver_eligible: true
+    modes:
+      - new_entity
+  - id: gx-01
+    text: 新規事業(Green Field)に限る:設備投資(capex)の分割実行日程をプロジェクトのcapex_tranche行とS10のディール構造の実行条件に関連付け、S8採用案のcapexと照合する;差異はすべて検出事項として記録し、自動修正しない
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+      - business_unit
+  - id: gx-02
+    text: 新規事業に限る:立ち上げの主要業績目標(初売上、稼働率、損益分岐点到達月、S8採用案に対する売上・EBITDA)を定め、S8の事業目標は阻止効力のない根拠として参照する
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - new_entity
+      - business_unit
+  - id: gx-03
+    text: 新規事業に限る:実行ベースラインを一人(法人の投資審議委員会責任者または委任を受けた者)が、空欄でない根拠とともに確認する;エージェントによる確認は認めない
+    mandatory: true
+    waiver_eligible: false
+    modes:
+      - new_entity
+      - business_unit
+legal_basis:
+  - ADR-0051 (workflow gap closure — internal-origin entity-formation chain step)
+  - procedures/_shared/entity-establishment-execution/schema.yaml (execution procedure consuming this checklist)
+  - DLA Piper pre/post-incorporation checklists; Robinson+Cole employee IP assignment; Umbrex JV governance architecture; KLRI Commercial Act English text
+  - skills/jv-structuring (JV governance design — cross-referenced, not restated)
+  - procedures/_shared/greenfield-execution-baseline/schema.yaml (gx-01..gx-03 — ADR-0161)

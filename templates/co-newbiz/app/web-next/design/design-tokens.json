@@ -1,0 +1,196 @@
+{
+  "$schema": "https://design-tokens.org/draft-1",
+  "meta": {
+    "name": "co-newbiz web design tokens",
+    "version": "1.4.0",
+    "adr": ["ADR-0083", "ADR-0087", "ADR-0119", "ADR-0120", "ADR-0121"],
+    "note": "디자인 결정의 단일 원본. styles.css의 CSS 변수 체계를 정식화한 것 — 새 토큰은 여기에 먼저 선언한다. 3계층: primitive(절대값) → semantic(의미) → component(컴포넌트). v1.1.0: styles.css 실태와 재정합(re-baseline, 2026-09-08) — accent/primary-blue 단일화(#3d66f5; 2026-10-08 Wave C-1 axe 대비 4.5:1 확보를 위해 #3558e0으로 조정, green-600/amber-600도 동일 사유로 어둡게 조정), radius.md 0.625rem, 누락 토큰(surface-elevated·border-subtle/bright·muted-bg/fg) 추가. v1.3.0: primitive.size 그룹 신설 — topbarH(3.2rem)·topbarHPhone(3.9rem, 880px 이하; styles.css --topbar-h), sticky 오프셋은 이 토큰에서 파생한다(2026-12-10 mobile-phone-ui design 4.3, DEC-20261210-02). v1.4.0: primitive.size.touchTarget(44px, styles.css --touch-target 등록)과 primitive.font.sizeInput(1rem, --fs-input; 터치 포인터의 입력 컨트롤 글자 크기) 추가(mobile-phone-ui design 4.4·4.5, DEC-20261210-03)."
+  },
+  "primitive": {
+    "color": {
+      "blue-500": "#3558e0",
+      "blue-300": "#6f92f8",
+      "green-600": "#0a6d43",
+      "green-400": "#7fe0a0",
+      "amber-600": "#7a4c05",
+      "amber-400": "#ffcf7a",
+      "red-600": "#b32318",
+      "red-400": "#ff9d97",
+      "danger-500": "#e5484d",
+      "gray-950": "#0a0c10",
+      "gray-100": "#eef0f4",
+      "gray-400": "#a5adba"
+    },
+    "space": {
+      "1": "4px",
+      "2": "8px",
+      "3": "12px",
+      "4": "16px",
+      "6": "24px",
+      "8": "32px"
+    },
+    "radius": {
+      "sm": "0.5rem",
+      "md": "0.625rem",
+      "lg": "1rem",
+      "xl": "1.25rem",
+      "2xl": "1.5rem",
+      "full": "9999px"
+    },
+    "font": {
+      "sans": "Pretendard, 'Malgun Gothic', system-ui, sans-serif",
+      "mono": "JetBrains Mono, ui-monospace, monospace",
+      "sizeInput": "1rem"
+    },
+    "size": {
+      "topbarH": "3.2rem",
+      "topbarHPhone": "3.9rem",
+      "touchTarget": "44px"
+    },
+    "iconSize": {
+      "nav": 18,
+      "action": 16
+    }
+  },
+  "semantic": {
+    "color": {
+      "primary": {
+        "light": "blue-500",
+        "dark": "blue-300"
+      },
+      "accent": {
+        "light": "blue-500",
+        "dark": "blue-300"
+      },
+      "danger": "danger-500",
+      "success-fg": {
+        "light": "green-600",
+        "dark": "green-400"
+      },
+      "warning-fg": {
+        "light": "amber-600",
+        "dark": "amber-400"
+      },
+      "risk-fg": {
+        "light": "red-600",
+        "dark": "red-400"
+      },
+      "bg": {
+        "light": "gray-100@inverse",
+        "dark": "gray-950"
+      },
+      "fg": {
+        "light": "gray-950@inverse",
+        "dark": "gray-100"
+      },
+      "muted-fg": "#5d6572 (light) / #a5adba (dark)",
+      "border": "rgba(16,22,34,0.10) light / rgba(255,255,255,0.07) dark",
+      "surface-2": {
+        "light": "#f1f3f6",
+        "dark": "#1e232c"
+      },
+      "surface-elevated": {
+        "light": "#ffffff",
+        "dark": "#212733"
+      },
+      "border-subtle": "border @ 0.6 alpha",
+      "border-bright": "border @ 1.6x alpha",
+      "chart-palette": {
+        "note": "ECharts categorical series colors (--chart-1..8), light+dark tuned; consumed via getComputedStyle by lib/echarts-theme.ts — the ONLY definition lives in styles.css",
+        "values": {
+          "--chart-1": "var(--accent)",
+          "--chart-2..8": "categorical hues, dark overrides in [data-theme=dark]"
+        }
+      }
+    },
+    "statusChips": ["success(green)", "warning(amber)", "risk(red)", "neutral(not-started)"],
+    "contrast": "WCAG AA 4.5:1 (본문 텍스트)"
+  },
+  "component": {
+    "button": {
+      "sizes": {
+        "default(toolbar)": {
+          "padding": "0.6rem 1.5rem",
+          "fontSize": "1rem"
+        },
+        "sm(row/inline)": {
+          "padding": "0.3rem 0.75rem",
+          "fontSize": "0.75rem"
+        }
+      },
+      "variants": [
+        "btn-primary(주요 액션 — 화면·섹션당 정확히 1개: 결정 저장·승격·확정 등 그 화면의 목적 행위)",
+        "btn-ghost(기타 모든 일반 액션)",
+        "btn-danger(파괴 — 행 내에서는 저채도, 호버 시 강조)"
+      ],
+      "note": "이 3-size×3-variant 체계 외 버튼 조합 금지. btn-primary는 ADR-0119(ADR-0083 개정)로 신설 — 화면당 1개 원칙을 design-lint가 검증한다."
+    },
+    "actionCell": {
+      "align": "flex-end",
+      "gap": "0.5rem"
+    },
+    "sectionToolbar": {
+      "structure": "title-group(좌) + filters + actions(우)",
+      "rightInset": "0.5rem"
+    },
+    "createToggle": {
+      "label": "＋ ~ 등록",
+      "cancelInsideForm": true
+    },
+    "delete": {
+      "label": "삭제",
+      "confirm": "ConfirmDialog 필수 (ADR-0082)"
+    },
+    "reportDataPresentation": {
+      "adr": "ADR-0088",
+      "timeSeries": "차트(좌/상) + 피벗 테이블(계정=행, 연도=열 최신순) 병기 — 장기 행 나열 금지",
+      "longTextLists": "문단 뭉치 대신 report-bullet-list(블릿+항목 간격) 사용",
+      "wideTables": "4열 이상·장문 셀 표는 table-scroll 래퍼 + 열 최소폭(col-label 12rem/col-type 6rem/col-text 16rem) 필수. 라벨 열에 w-[7rem]류 고정 협폭 금지",
+      "cellBreaking": "모든 data-table 셀 word-break: keep-all + overflow-wrap: break-word (단어 중간 개행 금지)",
+      "units": "금액 단위 표기 필수(예: 억원) + 출처 칩/링크 병기",
+      "integrity": "합산 검증 불일치 시 경고 배너 + 신뢰도 하향 표기"
+    },
+    "chip": {
+      "statusChip": {
+        "element": "span.status-chip",
+        "role": "읽기전용 상태 표시 — icon+label+color (P5), 클릭 불가",
+        "variants": ["status-green/amber/red", "status-not-started/in-progress/info"],
+        "note": "aria-pressed·onClick 금지 — 컨트롤은 controlChip으로 (ADR-0119)"
+      },
+      "controlChip": {
+        "element": "button.control-chip",
+        "role": "필터·정렬·채점(1-3점) 등 토글/선택 컨트롤 — status-chip과 시각적으로 구분(테두리 + 선택 시 primary 배경)",
+        "states": {
+          "default/hover/active(aria-pressed=true)/focus-visible/disabled": "ui-ux-design-intelligence 상태 행렬 준수"
+        },
+        "note": "ADR-0119 — status-chip을 컨트롤로 쓰는 것을 design-lint가 금지한다"
+      }
+    },
+    "pageState": {
+      "role": "로딩(스켈레톤)/빈/오류의 단일 표면 — 페이지·섹션 공용 (ADR-0121)",
+      "elements": {
+        "loading": "skeleton 블록(텍스트/테이블 형상)",
+        "empty": "muted 한 문장 + 다음 행동 링크 1개",
+        "error": "role=alert + 재시도 버튼 1개"
+      },
+      "note": "페이지 상단 단문 role=alert 난립을 대체한다 — 기존 '불러오는 중...' 텍스트 스왑 금지"
+    },
+    "toast": {
+      "role": "변경 성공·실패 피드백 큐 — role=status(성공)/role=alert(실패), 4초 자동 소멸, 수동 닫기 제공 (ADR-0121)",
+      "note": "섹션 깊숙한 곳의 성공 문단을 대체한다 — 결정·승격·게이트 기록 등 사람 행위의 결과는 반드시 토스트로 확인된다"
+    },
+    "dataTable": {
+      "role": "공용 테이블 프리미티브 — ADR-0088 정렬(헤더 중앙·본문 좌·숫자 우 col-num)과 .table-scroll을 기본 내장 (ADR-0121)",
+      "note": "thead/tbody 수기 작성의 정렬 드리프트를 제거한다 — 신규 화면은 DataTable 사용이 기본"
+    },
+    "tabs": {
+      "role": "URL 상태 동기 탭(role=tablist, aria-current, ?tab= 쿼리) — 페이지 내 3단계 내비 한도 내 섹션 전환 (ADR-0121, ui-spec §1)",
+      "note": "페이지별 자작 탭바·긴 단일 스크롤을 대체한다"
+    },
+    "layout": {
+      "contentMax": "--content-max: 1440px를 .app-content에 실적용 (초밀도 전폭 스트레치 제거)",
+      "note": "와이드 테이블은 .table-scroll이 수평 스크롤을 담당"
+    }
+  },
+  "iconVocabularyDoc": "docs/designs/DESIGN-CHECKLIST.md"
+}

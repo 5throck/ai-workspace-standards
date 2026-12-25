@@ -1,0 +1,11 @@
+{
+  "queries": {
+    "analyst": "{company} 애널리스트 리포트 리서치",
+    "competitivePosition": "{company} analyst report competitive position",
+    "groupTrend": "{group} 그룹 산업 동향",
+    "segmentPerformance": "{company} 사업 부문 경쟁력 실적",
+    "competitorComparison": "{company} 경쟁사 비교 주요 경쟁자"
+  },
+  "claimPositioningPrefix": "경쟁 포지셔닝:",
+  "claimCompetitorPrefix": "경쟁사 "
+}

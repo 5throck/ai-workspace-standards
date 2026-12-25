@@ -1,0 +1,20 @@
+{
+  "attribution": {
+    "basic": {
+      "dataset": "금융위원회_채권기본정보",
+      "dataset_id": "15059592",
+      "provider": "금융위원회 (한국예탁결제원)",
+      "license": "공공누리 제2유형",
+      "terms": "attribution_required_no_commercial_use",
+      "url": "https://www.data.go.kr/data/15059592/openapi.do"
+    },
+    "price": {
+      "dataset": "금융위원회_채권시세정보",
+      "dataset_id": "15094784",
+      "provider": "금융위원회 (한국거래소)",
+      "license": "공공누리 제4유형",
+      "terms": "attribution_required_no_commercial_use_no_modification",
+      "url": "https://www.data.go.kr/data/15094784/openapi.do"
+    }
+  }
+}

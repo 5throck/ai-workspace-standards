@@ -76,3 +76,47 @@ id = "generic-api-key"
     '''^4bbffbbe025a8ae125b4883084ae3ff4fb0b4abf819a4ad7f28936ec7452ee25$''',
     '''^258e871d70d2a3e7ab912978d058f40d40afe44b007666e2de1fecf37fbf26c2$''',
   ]
+
+  [[rules.allowlists]]
+  description = "co-newbiz prompt and message key names, exact values in exact files (user-approved 2026-12-24)"
+  condition = "AND"
+  regexTarget = "secret"
+  paths = [
+    '''^templates/co-newbiz/app/web-next/components/stages/DdStage\.tsx$''',
+  ]
+  regexes = [
+    '''^stages\.s9\.stage\.theProposerCannotApproveIt$''',
+  ]
+
+  [[rules.allowlists]]
+  description = "co-newbiz prompt and message key names, exact values in exact files (user-approved 2026-12-24)"
+  condition = "AND"
+  regexTarget = "secret"
+  paths = [
+    '''^templates/co-newbiz/app/web-next/lib/pm-catalog\.generated\.ts$''',
+    '''^templates/co-newbiz/app/web-next/lib/prompts\.generated\.ts$''',
+    '''^templates/co-newbiz/app/web-next/prompts/prompts\.json$''',
+  ]
+  regexes = [
+    '''^s1\.sizing_summarize$''',
+    '''^s11\.integrated_insight$''',
+    '''^s12\.milestone_suggest$''',
+    '''^s3\.synergy_ic\.capability_derivation$''',
+    '''^s4\.route_recommendation$''',
+    '''^s7\.deal_shape_recommend$''',
+    '''^s8\.ev_band_recommend$''',
+    '''^s8\.ev_band_recommend\.repair$''',
+    '''^s9\.dd_tailor\.repair$''',
+  ]
+
+  [[rules.allowlists]]
+  description = "co-newbiz prompt and message key names, exact values in exact files (user-approved 2026-12-24)"
+  condition = "AND"
+  regexTarget = "secret"
+  paths = [
+    '''^templates/co-newbiz/scripts/co-newbiz/generate-pm-catalog\.ts$''',
+  ]
+  regexes = [
+    '''^s11\.integrated_insight$''',
+    '''^s12\.milestone_suggest$''',
+  ]

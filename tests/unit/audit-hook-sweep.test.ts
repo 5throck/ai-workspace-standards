@@ -16,7 +16,7 @@ import { describe, test, expect, afterEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { collectTemplateAuditHooks } from '../../scripts/helpers/audit-hook-sweep';
+import { checkHookLoads, collectTemplateAuditHooks } from '../../scripts/helpers/audit-hook-sweep';
 
 const tempDirs: string[] = [];
 
@@ -127,5 +127,41 @@ describe('collectTemplateAuditHooks', () => {
         const sweep = collectTemplateAuditHooks(join(root, 'templates'));
 
         expect(sweep.hooks).toHaveLength(0);
+    });
+});
+
+describe('checkHookLoads (variant layered over common)', () => {
+    function layers(): { root: string; variant: string; common: string } {
+        const root = mkdtempSync(join(tmpdir(), 'hook-overlay-'));
+        const variant = join(root, 'co-x');
+        const common = join(root, 'common');
+        mkdirSync(join(variant, 'db'), { recursive: true });
+        mkdirSync(join(variant, 'scripts'), { recursive: true });
+        mkdirSync(join(common, 'scripts', 'lib'), { recursive: true });
+        writeFileSync(join(common, 'scripts', 'lib', 'auth.ts'), 'export const auth = 1;\n');
+        writeFileSync(join(variant, 'db', 'accounts.ts'), "import { auth } from '../scripts/lib/auth.ts';\nexport const a = auth;\n");
+        return { root, variant, common };
+    }
+
+    test('a variant file may import a file only common ships', async () => {
+        const { root, variant, common } = layers();
+        const entry = join(variant, 'scripts', 'hook.ts');
+        writeFileSync(entry, "import { a } from '../db/accounts.ts';\nimport 'not-installed-pkg';\nconsole.log(a);\n");
+        try {
+            expect(await checkHookLoads(variant, common, entry)).toEqual([]);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    test('an import neither layer has is reported', async () => {
+        const { root, variant, common } = layers();
+        const entry = join(variant, 'scripts', 'hook.ts');
+        writeFileSync(entry, "import { b } from './missing.ts';\nconsole.log(b);\n");
+        try {
+            expect((await checkHookLoads(variant, common, entry)).join('\n')).toContain('missing.ts');
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
     });
 });

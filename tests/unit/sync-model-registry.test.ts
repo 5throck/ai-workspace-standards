@@ -39,8 +39,8 @@ describe('SURFACES completeness against the actual repo', () => {
     for (const rel of onDisk) {
       expect(resolved).toContain(rel);
     }
-    // Sanity: the workspace currently ships 16 variants.
-    expect(onDisk.length).toBe(16);
+    // Sanity: the workspace currently ships 17 variants.
+    expect(onDisk.length).toBe(17);
     expect(VARIANT_AGENTS_GLOB).toBe('templates/*/AGENTS.md');
   });
 
@@ -62,6 +62,10 @@ describe('SURFACES completeness against the actual repo', () => {
       'scripts/',
       'templates/common/scripts/',
       'templates/common/docs/workspace-schema.json',
+      // Exported application content of templates/co-newbiz: a sweep edit would be
+      // overwritten by the next export, so models change in the source project.
+      'templates/co-newbiz/app/', 'templates/co-newbiz/config/', 'templates/co-newbiz/tests/',
+      'templates/co-newbiz/docs/wiki/', 'templates/co-newbiz/docs/governance/agents/execution-plan-templates_ja.md',
       'docs/adr/', 'docs/designs/', 'docs/decisions/', 'docs/archive/', 'docs/lifecycle/', 'docs/specs/', 'docs/_examples/',
       'CHANGELOG.md',
       'docs/workspace-schema.json',

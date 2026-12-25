@@ -1,0 +1,68 @@
+# counterpart: ../../../../../procedures/_shared/deal-shape-chain/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-deal-shape-chain
+title: ディール形態の選択チェーン(パートナートラック)
+scope: shared
+level: entity
+version: 1.0.2
+effective_from: 2026-08-23
+status: active
+applicability: conditional
+workflow_type: core
+gate: Screening
+owner_agent: partnership-agent
+legal_basis:
+  - ADR-0031 (partner-sourcing failure modeled as deal termination, not delay)
+  - ADR-0047 §A.5 (the P3 outcome writes the classification axes — never a fifth origin value)
+  - 'ADR-0052 (track coverage extension: Section A)'
+  - docs/designs/2026-08-23-track-coverage-extension-design.md §A
+steps:
+  - id: 1
+    gate: P0
+    agent_key: partnership-agent
+    skill_key: partner-sourcing-strategy
+    output_type: partner_sourcing_funnel
+    description: |
+      ニーズとファネルへの入口 [rbd 4.1, 4.2]:特定された技術ロードマップ上のギャップを根拠として、候補先に関する作業を始める前に外部探索を行う。`checklists/partnership-checklist.yaml` の pt-01(ソーシング前に能力ギャップを明示すること)が入口条件となる。スカウティングファネルでは、各候補先に推奨ディール形態とルートを割り当てる。ファネルの運用規律は ADR-0031 に従う(必須のパートナー依存先をソーシングできない場合は Kill 候補とし、スケジュール遅延とはしない — pt-05)。
+  - id: 2
+    gate: P1
+    agent_key: partnership-agent
+    skill_key: partner-sourcing-strategy
+    output_type: partner_fit_screen_result
+    description: |
+      戦略的適合性とパートナースクリーニング — 市場ではなく PARTNERSHIP を対象とするノックアウト+スコアカード [rbd 2.2]。`strategic-fit-screening` のノックアウト+スコアカード方式(PR-10)を再利用し、パートナー向けの基準を用いる:戦略的補完性、当社の次のゲートに照らした技術力、運用・文化面の適合性、財務健全性、アライアンス実績、準備状況(`checklists/partnership-checklist.yaml` v1.1.0 の pt-02..pt-04、pt-08..pt-12)。スコアカードの重み付けは、閾値に関する会議までは例示である(ADR-0052 未決事項 d)。不採用のたびに書面でフィードバックを記録する(スクリーニング決定の語彙:Go/Kill/Hold/Recycle)。
+  - id: 3
+    gate: P2
+    agent_key: partnership-agent
+    skill_key: partner-due-diligence
+    output_type: partner_dd_report
+    description: |
+      パートナーのデューデリジェンス — 七つのワークストリーム [rbd 2.3, 2.6]:法務・権原、技術(当社の次のゲートに照らした TRL/MRL のエビデンス)、協業能力、財務、商業上の競合、文化、撤退・可逆性。これらを通じて、ディール形態の推奨を含む標準レポートを作成する。パートナーの他のアライアンスパートナーのうち少なくとも二者への照会は、必須のエビデンス項目である [rbd 2.4]。ここでの重大な問題は、以下の Kill 基準に反映される。
+  - id: 4
+    gate: P3
+    agent_key: legal-counsel
+    skill_key: jv-structuring
+    output_type: deal_shape_decision
+    description: |
+      五つの基準(設計 §A.3:管理の必要性、IP のポジション、リスクにさらされる資本、撤退の選択肢、市場投入までの時間)に基づき、P2 レポートの推奨を入力としてディール形態を選択する。JV 形態となる場合は `jv-structuring` の完全な手法を適用する [rbd 3.4]。完全な M&A となる場合は brownfield チェーンにそのままルーティングされる(設計 §A.2 最終行 — このチェーンはそこで終了する)。決定時には ADR-0047 §A.5 に従って分類軸を記録する:license-in/co-development は通常 greenfield+external、minority は greenfield+hybrid、JV は greenfield+joint、M&A は brownfield+external。このチェーンは五つ目の origin 値を作り出さない。
+  - id: 5
+    gate: P4
+    agent_key: legal-counsel
+    skill_key: investment-vehicle-structuring
+    output_type: presigning_shape_check
+    description: |
+      契約締結と実行:契約署名前ゲートは、`checklists/deal-shape-presigning-checklist.yaml` の選択された形態に対応するチェックリスト(license-in / co-development / minority / JV — 設計 §A.2)に基づき、ストラクチャーのレビューには `investment-vehicle-structuring`(PR-10)を再利用する。法人を伴う形態の場合、設立は `entity-establishment-execution` にルーティングされる(このチェーンが担うのは形態を選択する決定であり、設立そのものではない — 設計 §A.2 の JV 行)。JV 設立の実務は `entity-formation` の JV 付属文書 ef-13..17 に従う。
+  - id: 6
+    gate: P5
+    agent_key: partnership-agent
+    skill_key: partnership-health-scorecard
+    output_type: alliance_post_launch_review
+    description: |
+      立ち上げと立ち上げ後レビュー [rbd 2.1 phase 6-7]:キックオフ計画を策定し、その後、選定理由(一般的な健全性チェックではなく P3 の決定)に照らして、日付を明記したアライアンスレビューを行う。partnership-agent が担当する(設計上の未決事項 4、PM の決定 2026-08-23)。JV 形態の場合は JV ライフサイクル監視(設計 §C)に、minority 出資の場合はポートフォリオ監視(設計 §E)に結果を引き継ぐ。いずれも PR-12 の順序に従う。
+kill_criteria:
+  - condition: partner_dd_red_ip_chain
+    action: halt
+  - condition: partner_dd_red_financial_distress
+    action: halt
+  - condition: no_viable_deal_shape
+    action: mark_conditional

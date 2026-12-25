@@ -1,0 +1,12 @@
+{
+  "title": "用語集 (Glossary)",
+  "intro": "本文書で参照された用語 {count}件の定義です。全用語集はシステムの用語集参照をご覧ください。",
+  "columns": ["用語", "英語名", "定義", "重要な理由"],
+  "language_names": {
+    "ko": "韓国語",
+    "en": "英語",
+    "ja": "日本語"
+  },
+  "list_separator": "、",
+  "fallback_note": "注記: 用語集の定義は{requested}の翻訳がまだないため{served}で表示しています。"
+}

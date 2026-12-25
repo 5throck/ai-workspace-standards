@@ -1,0 +1,35 @@
+# counterpart: ../../../../../procedures/_shared/opportunity-discovery/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-opportunity-discovery
+title: 機会の発見(S2)
+scope: shared
+level: entity
+version: 1.0.0
+effective_from: 2026-09-08
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Screening
+steps:
+  - id: 1
+    gate: Screening
+    agent_key: market-intelligence-agent
+    skill_key: insight-synthesis
+    output_type: opportunity_insight_synthesis
+    description: |
+      S1の成果物である市場規模・成長の推計、バリューチェーン構造、および(存在する場合)新規・強化中のドライバー要因を伴う将来展望のギャップ分析を統合し、具体的な機会に関する洞察を導き出す。すなわち、どのバリューチェーン上のノードまたは隣接するポジションに、未充足の需要、構造的な利益率、またはタイミング上の優位性があるかを示す。各洞察には根拠(S1の成果物または観察結果)とデータ信頼度の等級を明記する。データ信頼度はRAG等級の上限となる(ADR-0016/0049)。フェイルクローズ:定量化された需要の根拠がないノードは制約として記録し、決して洞察として扱わない。
+  - id: 2
+    gate: Screening
+    agent_key: greenfield-agent
+    skill_key: scenario-planning
+    output_type: opportunity_registry_entry
+    description: |
+      残った機会をファネルに登録する(identified → assessed)。登録内容は、バリューチェーン上のノード、一行のビジネスモデルの概略(scenario-planningに従ったupside / base / downsideの枠組み)、および魅力度スコアとする。ファネルの用語はidentified → assessed → selected → droppedであり、機会をselectedに進めるのはS3のシナジー・適合性スクリーニングのみである。S2の完了条件には、魅力度評価を伴う機会が少なくとも一つ登録されていることが必要である。評価のない登録は未完了のS2である(process/flow.spec.yaml S2 completionCriteria)。
+legal_basis:
+  - Group New Business Review Policy §2.1
+  - Design v1.0 §6 (stage S2 기회 발굴)
+  - process/flow.spec.yaml v2.2.x — S2 activities (opportunity-discovery, business-model-sketch)
+  - docs/governance/process-map.md — Screening row
+  - 2026-08-31 process-check run governance summary §2.2 (gap closure of record)
+owner_agent: process-governance-manager
+last_reviewed: 2026-09-08

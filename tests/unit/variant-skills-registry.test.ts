@@ -226,7 +226,7 @@ describe('W5 registry surfaces (skill-registry-sync)', () => {
         ownersBySkill.get(dirName)!.add(variant);
       }
     }
-    const { divergentSkills } = collectCatalogEntries(join(templatesDir), rootSkillNames);
+    const { divergentSkills, skippedSkills } = collectCatalogEntries(join(templatesDir), rootSkillNames);
 
     for (const row of rows) {
       const owners = ownersBySkill.get(row.skill);
@@ -248,6 +248,8 @@ describe('W5 registry surfaces (skill-registry-sync)', () => {
     // Bijection the other way: every non-divergent variant-exclusive skill has a row.
     for (const skill of ownersBySkill.keys()) {
       if (divergentSkills.has(skill)) continue; // divergent forks are reported, not cataloged
+      // A skill with any skip fork is pruned from the catalog (helper contract).
+      if (skippedSkills.has(skill)) continue;
       expect(rows.some(r => r.skill === skill)).toBe(true);
     }
   });

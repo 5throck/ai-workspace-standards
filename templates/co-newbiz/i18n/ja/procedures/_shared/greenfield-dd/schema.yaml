@@ -1,0 +1,251 @@
+# counterpart: ../../../../../procedures/_shared/greenfield-dd/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-greenfield-dd
+title: グリーンフィールド・デューデリジェンス
+scope: shared
+level: entity
+version: 1.3.0
+effective_from: 2026-08-20
+status: active
+applicability: mandatory
+workflow_type: core
+gate: DD
+steps:
+  - id: 1
+    gate: DD
+    applies_when:
+      op: none_of
+      of:
+        - op: all_of
+          of:
+            - op: in
+              var: project.sub_track
+              values:
+                - existing_business_rbd
+                - intra_venture
+            - op: cmp
+              var: project.site_required
+              cmp: eq
+              value: false
+    agent_key: technical-dd-agent
+    skill_key: site-visit-protocol
+    output_type: dd_finding
+    description: |
+      `checklists/technical-dd-checklist.yaml` および `checklists/site-selection-checklist.yaml` に照らした現地訪問 — 所見は必ず value_impact を伴う dd_finding レコードとして記録し、文章による記述だけで済ませない。null サブトラックには常に適用し、existing_business_rbd と intra_venture には site_required = true の場合にのみ適用する。
+  - id: 2
+    gate: DD
+    applies_when:
+      op: none_of
+      of:
+        - op: in
+          var: project.sub_track
+          values:
+            - existing_business_rbd
+            - intra_venture
+    agent_key: greenfield-agent
+    skill_key: talent-pipeline-planning
+    output_type: dd_finding
+    description: |
+      `checklists/site-selection-checklist.yaml` ss-07 に照らした人材パイプラインと立ち上がり曲線の検証。null サブトラックのみに適用し、existing_business_rbd と intra_venture では代わりにステップ 6 を使用する。
+  - id: 3
+    gate: DD
+    applies_when:
+      op: none_of
+      of:
+        - op: all_of
+          of:
+            - op: in
+              var: project.sub_track
+              values:
+                - existing_business_rbd
+                - intra_venture
+            - op: cmp
+              var: project.site_required
+              cmp: eq
+              value: false
+    agent_key: greenfield-agent
+    skill_key: community-partnership-planning
+    output_type: dd_finding
+    description: |
+      地域社会の受容度と過去の紛争履歴の確認(`checklists/site-selection-checklist.yaml` ss-08)。null サブトラックには常に適用し、existing_business_rbd と intra_venture には site_required = true の場合にのみ適用する。
+  - id: 6
+    gate: DD
+    applies_when:
+      op: in
+      var: project.sub_track
+      values:
+        - existing_business_rbd
+        - intra_venture
+    agent_key: greenfield-agent
+    skill_key: org-readiness-assessment
+    output_type: dd_finding
+    description: |
+      コアチームと能力の準備状況(設計ステップ 2b)— R&BD チームの構成、キーパーソンへの依存、および能力の不足を、org-readiness-assessment 成果物から value_impact を伴う dd_finding として記録する(新たなチェックリスト項目は設けない。ADR-0160 Q4)。existing_business_rbd と intra_venture に適用する。
+  - id: 7
+    gate: DD
+    applies_when:
+      op: in
+      var: project.sub_track
+      values:
+        - existing_business_rbd
+        - intra_venture
+    agent_key: technical-dd-agent
+    skill_key: technical-due-diligence
+    output_type: dd_finding
+    description: |
+      `checklists/rbd-technology-checklist.yaml`(FS/DD 行の TRL/MRL エビデンス行 rbd-08..rbd-14、FTO rbd-03、発案者との関係 rbd-05、陳腐化 rbd-07)および `checklists/market-dd-checklist.yaml` に照らした技術・市場計画の検証(設計ステップ 3b)。existing_business_rbd と intra_venture に適用する。null サブトラックでは、計画が技術主導の場合に任意で実施する。
+  - id: 8
+    gate: DD
+    applies_when:
+      op: cmp
+      var: project.sub_track
+      cmp: eq
+      value: intra_venture
+    agent_key: greenfield-agent
+    skill_key: org-readiness-assessment
+    output_type: dd_finding
+    description: |
+      ベンチャー事業体の準備状況(設計ステップ 3c)— `checklists/entity-formation-checklist.yaml` の ef-01、ef-03 および ef-07(設立前の IP)は計画検証のエビデンスとしてのみ扱う。設立の実行は引き続き S11(entity-establishment-execution)で行う。intra_venture のみに適用する。
+  - id: 9
+    gate: DD
+    applies_when:
+      op: none_of
+      of:
+        - op: in
+          var: project.sub_track
+          values:
+            - existing_business_rbd
+            - intra_venture
+    agent_key: commercial-dd-agent
+    skill_key: commercial-due-diligence
+    output_type: dd_finding
+    description: |
+      `checklists/commercial-dd-checklist.yaml` に従った設立計画の商業 DD — 需要のエビデンス、チャネルおよび価格支配力を、複数の情報源を突き合わせて確認する。重要な所見は value_impact を伴う dd_finding として記録する。internal-expansion サブトラックでは範囲を縮小する(D9)。
+  - id: 10
+    gate: DD
+    agent_key: legal-counsel
+    skill_key: legal-due-diligence
+    output_type: dd_finding
+    description: |
+      `checklists/legal-dd-checklist.yaml` に従った法務・規制 DD — 設立主体の法人および許認可の状況、重要契約、規制上のエクスポージャー。法令の確認は原文に照らして行う。すべてのサブトラックに適用する(D9 では法務・規制を維持する)。
+  - id: 11
+    gate: DD
+    agent_key: financial-analyst
+    skill_key: historical-financial-analysis
+    output_type: dd_finding
+    description: |
+      設立計画に適用される範囲での `checklists/financial-dd-checklist.yaml` に従った財務 DD — コスト基準、運転資本および設備投資の前提、税務上の状況、出資元関連会社との関連当事者取引、ならびに過去の実績および同業他社のベンチマークに照らした予測の検証。すべてのサブトラックに適用する(D9 では財務を維持する)。
+  - id: 12
+    gate: DD
+    applies_when:
+      op: none_of
+      of:
+        - op: in
+          var: project.sub_track
+          values:
+            - existing_business_rbd
+            - intra_venture
+    agent_key: hr-integration-agent
+    skill_key: org-readiness-assessment
+    output_type: dd_finding
+    description: |
+      `checklists/hr-dd-checklist.yaml` に従った人事 DD — キーパーソンの配置図、引き留めおよび異動の条件、設立に関わる従業員の労使関係。internal-expansion サブトラックでは範囲を縮小する(D9。コアチームの準備状況は引き続きステップ 6/8 で扱う)。
+  - id: 13
+    gate: DD
+    applies_when:
+      op: none_of
+      of:
+        - op: in
+          var: project.sub_track
+          values:
+            - existing_business_rbd
+            - intra_venture
+    agent_key: market-intelligence-agent
+    skill_key: competitive-intelligence
+    output_type: dd_finding
+    description: |
+      `checklists/market-dd-checklist.yaml` に従った市場 DD — 計画の基盤となる S2 の参入市場と競争構造を再検証する。internal-expansion サブトラックでは範囲を縮小する(D9)。
+  - id: 14
+    gate: DD
+    applies_when:
+      op: none_of
+      of:
+        - op: in
+          var: project.sub_track
+          values:
+            - existing_business_rbd
+            - intra_venture
+    agent_key: financing-agent
+    skill_key: financing-plan-review
+    output_type: financing_readiness_check
+    description: |
+      `checklists/financing-plan-checklist.yaml` に従った資金調達 DD — 資金源とその確実性、下振れシナリオにおけるコベナンツの余裕(初期閾値:下振れ時の DSCR 余裕が少なくとも 1.3x、ADR-0187 D2)。下振れシナリオにおけるコベナンツ違反は、以下の中止基準 covenant_breach_under_downside_financing_plan に該当する。internal-expansion サブトラックでは範囲を縮小する(D9)。
+  - id: 15
+    gate: DD
+    applies_when:
+      op: none_of
+      of:
+        - op: in
+          var: project.sub_track
+          values:
+            - existing_business_rbd
+            - intra_venture
+    agent_key: ip-agent
+    skill_key: ip-fto-review
+    output_type: dd_finding
+    description: |
+      IP および実施の自由に関するレビュー(ADR-0187 W2-d)— 計画で商業化する技術の特許状況と FTO の状況、ライセンスへの依存、設立前の IP。greenfield internal-expansion サブトラック(D9)を除くすべてのトラックに適用する。R&BD 技術行(rbd-03)は引き続きステップ 7 で扱う。
+  - id: 16
+    gate: DD
+    applies_when:
+      op: none_of
+      of:
+        - op: in
+          var: project.sub_track
+          values:
+            - existing_business_rbd
+            - intra_venture
+    agent_key: region-lead
+    skill_key: regulatory-screening
+    output_type: dd_finding
+    description: |
+      設立法域について、`region-profiles/<ISO>.yaml` の労働軸に従った地域の労働法レビュー(ADR-0187 W2-b;ADR-0185 §1.2(e):greenfield internal-expansion サブトラックについてのみ省略する。D9 2026-10-28)— 従業員代表組織、労働協約、異動および協議の義務。
+  - id: 17
+    gate: DD
+    agent_key: compliance-officer
+    skill_key: waiver-management
+    output_type: dd_waiver_review
+    description: |
+      未充足の必須 DD 項目に対する免除の裁定(ADR-0036/0037):各免除には有効期限と条項アンカーを付す。有効な免除のない未充足の必須項目がある場合、DD ゲートは引き続き通過できない。すべてのサブトラックに適用する。
+  - id: 4
+    gate: DD
+    agent_key: risk-officer
+    skill_key: dd-to-valuation-bridge
+    output_type: dd_valuation_bridge
+    description: |
+      value_impact を伴うすべての dd_finding をバリュエーション・ブリッジに反映しなければならない。これは設計上の最も一般的な失敗モードに関するルールである(DD とモデルを別々に進めてはならない)。
+  - id: 5
+    gate: DD
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: DD 成果物が完了していることを確認し、Entity IC を開始する。
+kill_criteria:
+  - condition: wastewater_capacity_insufficient_and_no_mitigation
+    action: halt
+  - condition: dd_finding_with_value_impact_not_in_valuation_bridge
+    action: halt
+  - condition: covenant_breach_under_downside_financing_plan
+    action: halt
+legal_basis:
+  - Group New Business Review Policy §2.3
+  - Design v1.0 §5.3, §12 (DD-to-valuation-bridge verification gate)
+  - docs/governance/process-map.md — DD row
+  - checklists/technical-dd-checklist.yaml, checklists/site-selection-checklist.yaml
+  - checklists/rbd-technology-checklist.yaml, checklists/market-dd-checklist.yaml, checklists/entity-formation-checklist.yaml (ef-01, ef-03, ef-07)
+  - ADR-0160 (Proposed) — sub-track-aware greenfield S9 steps; addendum 2026-10-12 (migration 0136 routing vars)
+  - ADR-0187 (process SSOT and decision evidence) phase P3 — D9 trim re-keyed from origin to the internal-expansion sub-tracks (owner decision 2026-10-28; greenfield-dd 1.3.0)
+  - ADR-0187 (process SSOT and decision evidence) phase P2 — S9 activity steps 9-17 (M2), ip-fto and region-labor on greenfield (W2-b, W2-d), sub-track trim (D9, M15), covenant-breach kill criterion (M4)
+  - checklists/commercial-dd-checklist.yaml, checklists/legal-dd-checklist.yaml, checklists/financial-dd-checklist.yaml, checklists/hr-dd-checklist.yaml, checklists/financing-plan-checklist.yaml
+owner_agent: process-governance-manager
+last_reviewed: 2026-10-28

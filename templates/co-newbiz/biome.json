@@ -1,0 +1,98 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "defaultBranch": "main" },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "db/**",
+      "mcp/**",
+      "scripts/**",
+      "tests/**",
+      "app/web-next/**",
+      "!**/node_modules",
+      "!**/.next",
+      "!**/render_out",
+      "!**/next-env.d.ts",
+      "!**/*.generated.*",
+      "!**/*.md",
+      "!**/*.sqlite",
+      "!**/bun.lock",
+      "!**/package-lock.json",
+      "!graft",
+      "!backups",
+      "!.claude",
+      "!.gemini",
+      "!app/web-next/prompts",
+      "!app/web-next/public",
+      "!tests/fixtures",
+      "!tests/.temp"
+    ]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "scripts/audit.ts",
+        "scripts/dev-sync.ts",
+        "scripts/generate-skill-graph.ts",
+        "scripts/handbook/check-authoring.ts",
+        "scripts/handbook/check-external-links.ts",
+        "scripts/lib/audit-fail-hint.ts",
+        "scripts/lib/ssrf.ts",
+        "scripts/helpers/pm-md-parser.ts",
+        "scripts/helpers/security-validator.ts",
+        "scripts/lib/upgrade-policy.ts",
+        "scripts/merge-gate.ts",
+        "scripts/validate-templates.ts",
+        "scripts/validate-raci.ts",
+        "scripts/validate-variant-readiness.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noAssignInExpressions": "off",
+            "noImplicitAnyLet": "off",
+            "noControlCharactersInRegex": "off",
+            "noShadowRestrictedNames": "off",
+            "useIterableCallbackReturn": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["db/lib/snapshot-filler.ts"],
+      "formatter": { "enabled": false }
+    },
+    {
+      "includes": ["app/web-next/app/styles.css"],
+      "formatter": { "enabled": false }
+    },
+    {
+      "includes": ["app/web-next/lib/dart-client.ts"],
+      "formatter": { "enabled": false }
+    },
+    {
+      "includes": [
+        "app/web-next/components/AppShell.tsx",
+        "app/web-next/app/flows/flow-graph.tsx",
+        "app/web-next/app/flows/ledger-view.tsx",
+        "app/web-next/lib/business-goals-view.ts",
+        "app/web-next/components/stages/route-decision/EvalTab.tsx",
+        "app/web-next/components/stages/our-company/ProfileCompetitiveTab.tsx",
+        "app/web-next/components/stages/synergy/SynergyCapabilityTab.tsx",
+        "app/web-next/components/stages/synergy/SynergyTabs.tsx",
+        "app/web-next/components/stages/synergy/useSynergyResult.ts",
+        "tests/unit/s8-copy-path-golden.test.ts"
+      ],
+      "formatter": { "enabled": false }
+    }
+  ],
+  "assist": { "enabled": false }
+}

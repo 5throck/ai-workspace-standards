@@ -1,0 +1,252 @@
+# Runbook & documentation registry — the managed list of operational docs.
+#
+# SSOT for which playbooks / guidelines / manuals exist, who they are for,
+# and where their language pairs live. The library projection
+# (app/web-next/lib/library.generated.ts) must carry an entry for every file
+# listed here, and scripts/co-newbiz/runbook-validate.ts (bun run
+# runbooks:validate, also enforced by tests/unit/runbook-registry.test.ts)
+# checks this file against the filesystem and the projection.
+#
+# Fields:
+#   id        unique registry id (rb- = runbook, gdl- = guideline, man- = manual)
+#   layer     runbook | guideline | manual
+#   title     display title
+#   audience  who executes/reads it
+#   owner     accountable agent/role
+#   screens   app routes the doc governs (optional)
+#   files     locale -> path (en/ko required; ja where a Japanese counterpart exists)
+#   status    active | draft
+#   followups planned work that extends this doc (optional)
+
+entries:
+  # ── Runbooks ─────────────────────────────────────────────────────────────
+  - id: rb-deal-deletion
+    layer: runbook
+    title: "Deal Deletion Playbook — Marking, Archive, and Audit"
+    audience: deal leads, analysts
+    owner: compliance-officer
+    screens: ["/projects", "/projects/archives", "/our-company", "/synergy", "/route-decision", "/opportunities"]
+    files:
+      en: docs/runbooks/deal-deletion-playbook.md
+      ko: docs/runbooks/deal-deletion-playbook_ko.md
+      ja: docs/runbooks/deal-deletion-playbook_ja.md
+    status: active
+    followups: docs/designs/2026-09-10-deletion-followups-plan.md
+
+  - id: rb-deployment
+    layer: runbook
+    title: "Runbook — Deployment and Release"
+    audience: release-engineer, platform-lead, operators
+    owner: release-engineer
+    files:
+      en: docs/runbooks/deployment.md
+      ko: docs/runbooks/deployment_ko.md
+      ja: docs/runbooks/deployment_ja.md
+    status: active
+
+  - id: rb-scheduler
+    layer: runbook
+    title: "Runbook — Scheduler Tick (OS Registration, Heartbeat, and Jobs)"
+    audience: operators, release-engineer, infra-automation-engineer, sre
+    owner: infra-automation-engineer
+    files:
+      en: docs/runbooks/scheduler.md
+      ko: docs/runbooks/scheduler_ko.md
+      ja: docs/runbooks/scheduler_ja.md
+    status: active
+    followups: docs/designs/2026-10-29-scheduled-jobs-design.md (§8 P7 prod rollout)
+
+  - id: rb-backup-restore
+    layer: runbook
+    title: "Runbook — Backup & Restore"
+    audience: operators, dba
+    owner: dba
+    files:
+      en: docs/runbooks/backup-restore.md
+      ko: docs/runbooks/backup-restore_ko.md
+      ja: docs/runbooks/backup-restore_ja.md
+    status: active
+
+  - id: rb-training-environment
+    layer: runbook
+    title: "Runbook — Training Environment (Dedicated Training Profile)"
+    audience: operators, instructors, release-engineer, sre
+    owner: platform-lead
+    screens: ["/admin/training"]
+    files:
+      en: docs/runbooks/training-environment.md
+      ko: docs/runbooks/training-environment_ko.md
+      ja: docs/runbooks/training-environment_ja.md
+    status: active
+
+  - id: rb-rag-host-scheduler
+    layer: runbook
+    title: "Runbook — RAG Staleness Recompute (Host Scheduler Handoff)"
+    audience: operators, infra-automation-engineer
+    owner: infra-automation-engineer
+    files:
+      en: docs/runbooks/rag-host-scheduler.md
+      ko: docs/runbooks/rag-host-scheduler_ko.md
+      ja: docs/runbooks/rag-host-scheduler_ja.md
+    status: active
+
+  - id: rb-beta-series
+    layer: runbook
+    title: "Runbook — KRX Beta Series Collection (Manual, KRX Approval Pending)"
+    audience: operators, deal analysts
+    owner: backend-engineer
+    screens: ["/projects/[id]/wacc"]
+    files:
+      en: docs/runbooks/beta-series-collection.md
+      ko: docs/runbooks/beta-series-collection_ko.md
+      ja: docs/runbooks/beta-series-collection_ja.md
+    status: active
+
+  - id: rb-gate-integrity-enforce-flip
+    layer: runbook
+    title: "Runbook — Gate-Integrity Enforce Flip (ADR-0186 P5)"
+    audience: system owner, operators, compliance-officer
+    owner: process-governance-manager
+    files:
+      en: docs/runbooks/gate-integrity-enforce-flip.md
+      ko: docs/runbooks/gate-integrity-enforce-flip_ko.md
+      ja: docs/runbooks/gate-integrity-enforce-flip_ja.md
+    status: active
+
+  - id: rb-legacy-reconfirmation
+    layer: runbook
+    title: "Procedure — Legacy Record Re-confirmation Before New Use (ADR-0186 O-6)"
+    audience: system owner, dba, entity/group IC reviewers
+    owner: process-governance-manager
+    files:
+      en: docs/runbooks/legacy-record-reconfirmation.md
+      ko: docs/runbooks/legacy-record-reconfirmation_ko.md
+      ja: docs/runbooks/legacy-record-reconfirmation_ja.md
+    status: active
+
+  # ── Guidelines ───────────────────────────────────────────────────────────
+  - id: gdl-evidence-file-policy
+    layer: guideline
+    title: "Evidence File Upload & Retention"
+    audience: analysts, deal leads, operators
+    owner: compliance-officer
+    screens: ["/our-company"]
+    files:
+      en: docs/guidelines/evidence-file-policy.md
+      ko: docs/guidelines/evidence-file-policy_ko.md
+      ja: docs/guidelines/evidence-file-policy_ja.md
+    status: active
+    followups: docs/designs/2026-09-10-deletion-followups-plan.md (Workstream C/E)
+
+  - id: gdl-expert-interview-conduct
+    layer: guideline
+    title: "Expert Interview Conduct"
+    audience: analysts running expert interviews
+    owner: commercial-dd-agent
+    files:
+      en: docs/guidelines/expert-interview-conduct.md
+      ko: docs/guidelines/expert-interview-conduct_ko.md
+      ja: docs/guidelines/expert-interview-conduct_ja.md
+    status: active
+
+  - id: gdl-proxy-chain-hop-classification
+    layer: guideline
+    title: "Proxy Chain Hop Classification"
+    audience: analysts building proxy industry chains
+    owner: quant-methodologist
+    files:
+      en: docs/guidelines/proxy-chain-hop-classification.md
+      ko: docs/guidelines/proxy-chain-hop-classification_ko.md
+      ja: docs/guidelines/proxy-chain-hop-classification_ja.md
+    status: active
+
+  - id: gdl-number-format
+    layer: guideline
+    title: "Number Display Format"
+    audience: frontend engineers, designers, and anyone reviewing a screenshot
+    owner: design-system-lead
+    files:
+      en: docs/guidelines/number-format.md
+      ko: docs/guidelines/number-format_ko.md
+      ja: docs/guidelines/number-format_ja.md
+    status: active
+
+  # ── Manuals ──────────────────────────────────────────────────────────────
+  - id: man-archive-manual
+    layer: manual
+    title: "Archive Manual — Leads & Analysts"
+    audience: deal leads, analysts
+    owner: compliance-officer
+    screens: ["/projects/archives", "/projects"]
+    files:
+      en: docs/manuals/archive-manual.md
+      ko: docs/manuals/archive-manual_ko.md
+      ja: docs/manuals/archive-manual_ja.md
+    status: active
+
+  - id: man-admin-manual
+    layer: manual
+    title: "Admin Manual — System Administrators"
+    audience: system administrators
+    owner: platform-lead
+    files:
+      en: docs/manuals/admin-manual.md
+      ko: docs/manuals/admin-manual_ko.md
+      ja: docs/manuals/admin-manual_ja.md
+    status: active
+
+  - id: man-business-manual
+    layer: manual
+    title: "Business Manual — Analysts & Committee Reviewers"
+    audience: analysts, committee reviewers
+    owner: process-governance-manager
+    files:
+      en: docs/manuals/business-manual.md
+      ko: docs/manuals/business-manual_ko.md
+      ja: docs/manuals/business-manual_ja.md
+    status: active
+
+  - id: man-mcp-user-guide
+    layer: manual
+    title: "MCP User Guide — Connecting an AI Client"
+    audience: analysts, viewers using AI clients
+    owner: process-governance-manager
+    files:
+      en: docs/manuals/mcp-user-guide.md
+      ko: docs/manuals/mcp-user-guide_ko.md
+      ja: docs/manuals/mcp-user-guide_ja.md
+    status: active
+
+  - id: man-mcp-admin-guide
+    layer: manual
+    title: "MCP Admin Guide — Token Policy and Package Release"
+    audience: system administrators, release operators
+    owner: platform-lead
+    files:
+      en: docs/manuals/mcp-admin-guide.md
+      ko: docs/manuals/mcp-admin-guide_ko.md
+      ja: docs/manuals/mcp-admin-guide_ja.md
+    status: active
+
+  - id: man-operations-manual
+    layer: manual
+    title: "Operations Manual — System Operators"
+    audience: system operators
+    owner: infra-automation-engineer
+    files:
+      en: docs/manuals/operations-manual.md
+      ko: docs/manuals/operations-manual_ko.md
+      ja: docs/manuals/operations-manual_ja.md
+    status: active
+
+  - id: man-training-instance-manual
+    layer: manual
+    title: "Training Instance Manual — Operators and Instructors"
+    audience: training instance operators, instructors, system administrators
+    owner: platform-lead
+    screens: ["/admin/training", "/library"]
+    files:
+      en: docs/manuals/training-instance-manual.md
+      ko: docs/manuals/training-instance-manual_ko.md
+      ja: docs/manuals/training-instance-manual_ja.md
+    status: active

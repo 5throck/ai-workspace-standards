@@ -1,0 +1,62 @@
+# counterpart: ../../../../../procedures/_shared/company-profile-analysis/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-company-profile-analysis
+title: 会社プロファイル分析(グループ/系列会社の自社プロファイル)
+scope: shared
+level: entity
+version: 1.1.0
+effective_from: 2026-09-02
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Screening
+steps:
+  - id: 1
+    gate: Screening
+    agent_key: financial-analyst
+    skill_key: historical-financial-analysis
+    output_type: company_profile_financials
+    description: |
+      DART財務諸表の取り込み(直近の確定年度を先頭に3事業年度分)。corp_codeはk-dart v2.1.0のフォールバックチェーン(24h-TTL一括キャッシュ -> 一括再試行 -> company.jsonとのクロスバリデーションを伴うWebフォールバック)を通じて解決され、クロスバリデーション済みのコードのみが企業レコードに保存される。名称が一致しないコードは破棄され、処理は비상장(リサーチベース)として続行される。連結財務諸表(CFS)を使用し、個別財務諸表(BFS)にフォールバックする。勘定科目の別名の正規化を適用する。
+  - id: 2
+    gate: Screening
+    agent_key: market-intelligence-agent
+    skill_key: company-intelligence
+    output_type: company_profile_research_pack
+    description: |
+      外部リサーチパック — アナリストレポート、業界動向、事業実績の抜粋(Tavily Webリサーチ、重複を除去した最大12件の情報源)。各抜粋にはタイトル/URL/スニペットの出典情報が付く。このパックは評価ステップの根拠となり、LLMの成否にかかわらずプロファイルバージョンに保存される。
+  - id: 3
+    gate: Screening
+    agent_key: financial-analyst
+    skill_key: historical-financial-analysis
+    output_type: company_profile_assessment
+    description: |
+      リサーチパックとDART財務情報に基づくLLMによる強み・弱み・機会・脅威(SWOT)/事業評価。各項目に出典を引用する([n])。LLMが失敗した場合、このステップはDEGRADED結果を保存する。失敗理由を記録し(degradedフラグ)、フォールバック文は実際の状況を反映し(リサーチ件数を保持し、情報源が存在する場合に誤解を招く「research not configured」という表現は決して使用しない)、UIに부분 분석(폴백) — 재분석 권장チップを表示する。
+  - id: 4
+    gate: Screening
+    agent_key: financial-analyst
+    skill_key: competitive-intelligence
+    output_type: company_profile_competitive
+    description: |
+      LLMによる競争上のポジショニング — 主な競合企業と出典付きの一文の注記、およびポジショニング評価。失敗時はdegradedの注記を記録し、バージョンの保存を決して妨げない(ADR-0093)。
+  - id: 5
+    gate: Screening
+    agent_key: financial-analyst
+    skill_key: historical-financial-analysis
+    output_type: company_profile_synthesis
+    description: |
+      決定論的な統合(LLM不使用):DARTの勘定科目から算出した財務比率と前年比推移、各industryExposureエントリをmd_industryおよびその最新の完了済みS1市場マトリクス(アンカー合計、ボトムアップCAGR、外部予測との乖離、定性要因)に照合する業界連携、各セクションのエビデンスクラスに基づいて付与されるセクションごとの信頼度評価、検証台帳(confirmed / could_not_verify / needs_judgement — 沈黙を承認とみなすことは決してない)、およびRAG上限の推奨(greenにはアナリストによる確認済み状態が必要 — ADR-0092のdecision-6 S1標準を採用するADR-0093)。
+  - id: 6
+    gate: Screening
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: company_profile_version
+    description: |
+      追記のみのバージョン蓄積(company_profile_version、ADR-0005の実行バージョン管理パターン) — 再分析によりバージョンN+1が作成され、過去のバージョンは保持されるため、意思決定では正確なプロファイルバージョンを引用できる。最新バージョンの読み取り専用の副産物として、系列会社間のシナジーマトリクスの導出(業界エクスポージャーの重複)も含む。
+legal_basis:
+  - ADR-0080 (그룹/계열사 분석 — S3 지원 도구, 스테이지 미승격)
+  - ADR-0089 (S3 input-prep 활동의 스펙 편입)
+  - ADR-0093 (company-profile S1 수준 확장 — SWOT·경쟁·결정론 합성·신뢰도 표준)
+  - process/flow.spec.yaml S3 inputs — 자사 역량·포트폴리오 정보
+owner_agent: financial-analyst
+last_reviewed: 2026-09-03

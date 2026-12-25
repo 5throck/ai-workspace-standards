@@ -1,0 +1,14 @@
+{
+  "relationToHopDistance": {
+    "전방": 1,
+    "전전방": 2,
+    "후방": 1,
+    "후후방": 2
+  },
+  "relationToDirection": {
+    "전방": "downstream",
+    "전전방": "downstream",
+    "후방": "upstream",
+    "후후방": "upstream"
+  }
+}

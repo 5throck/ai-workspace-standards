@@ -13,7 +13,9 @@
  * pure parser behind check u (checklist Phase A claim vs variant.json
  * phaseAComplete).
  *
- * @version 1.1.0
+ * v1.2.0 (2026-12-24): stage owner_agent accepts registered human roles (check e).
+ *
+ * @version 1.2.0
  */
 import { describe, expect, test } from 'bun:test';
 import {
@@ -24,6 +26,8 @@ import {
   isBuiltin,
   lineOf,
   parsePhaseAChecklistClaim,
+  parseHumanRoles,
+  isStageOwner,
 } from '../../scripts/validate-variant-claims.ts';
 
 describe('splitMdRow (table-cell parser)', () => {
@@ -141,5 +145,24 @@ describe('parsePhaseAChecklistClaim (check u, U-20261028-022)', () => {
   test('prose mentions without a trailing boolean value do not match', () => {
     expect(parsePhaseAChecklistClaim('Phase A Complete is tracked in variant.json')).toBeNull();
     expect(parsePhaseAChecklistClaim('**Phase A Complete:** pending')).toBeNull();
+  });
+});
+
+describe('stage owner validity (check e: roster agent or registered human role)', () => {
+  const roles = parseHumanRoles('human_roles:\n  bau-exit-certifier:\n    description: certifier\n');
+  const isAgent = (n: string): boolean => n === 'pm';
+
+  test('a registered human role is a valid stage owner', () => {
+    expect(isStageOwner('bau-exit-certifier', roles, isAgent)).toBe(true);
+    expect(isStageOwner('pm', roles, isAgent)).toBe(true);
+  });
+  test('an unregistered name still fails', () => {
+    expect(isStageOwner('bau-exit-certifer', roles, isAgent)).toBe(false);
+    expect(isStageOwner('description', roles, isAgent)).toBe(false);
+  });
+  test('a missing or malformed registry grants nothing', () => {
+    expect(parseHumanRoles(null).size).toBe(0);
+    expect(parseHumanRoles('human_roles:\n  - a\n').size).toBe(0);
+    expect(parseHumanRoles('human_roles: [unclosed').size).toBe(0);
   });
 });

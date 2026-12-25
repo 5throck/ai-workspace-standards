@@ -13,7 +13,12 @@
  * State semantics: the hook process is spawned fresh on every tool call, so
  * first-edit tracking is per-invocation only (in-memory Map, no persistence).
  *
- * @version 1.3.4
+ * @version 1.3.5
+ *
+ * v1.3.5 (2026-12-24): the importer search requires the literal module name on a line
+ * before running the import regex (`-e name --and -e regex`). Same matches, a fraction
+ * of the CPU: on a large tree the old search reached GREP_TIMEOUT_MS on CI runners,
+ * and a timed-out search returns no importers, so the edit passed ungated.
  *
  * v1.3.4 (2026-12-05): Claude ask mode now prints the supported PreToolUse shape
  * (`hookSpecificOutput.permissionDecision: "ask"`) instead of top-level `decision: "ask"`,
@@ -104,7 +109,10 @@ function findImporters(moduleName: string): string[] {
     `|require\\(['"].*${moduleName}(\\.[tj]sx?)?['"]\\)` +
     `|import ['"].*${moduleName}(\\.[tj]sx?)?['"]`;
 
-  const args: string[] = ["grep", "-l", "-E", extRegex];
+  // A plain name occurs literally in every regex match, so it is a safe prefilter.
+  // A name with regex metacharacters (e.g. "[id]") searches with the regex alone.
+  const prefilter = /^[A-Za-z0-9_-]+$/.test(moduleName) ? ["-e", moduleName, "--and"] : [];
+  const args: string[] = ["grep", "-l", "-E", ...prefilter, "-e", extRegex];
   for (const glob of GIT_GREP_GLOBS) {
     args.push("--", glob);
   }

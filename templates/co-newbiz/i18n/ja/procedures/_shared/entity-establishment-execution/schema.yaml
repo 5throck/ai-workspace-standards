@@ -1,0 +1,85 @@
+# counterpart: ../../../../../procedures/_shared/entity-establishment-execution/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-entity-establishment-execution
+title: 法人設立の実行
+scope: shared
+level: entity
+version: 1.2.0
+effective_from: 2026-08-23
+status: active
+applicability: conditional
+applies_when:
+  op: all_of
+  of:
+    - op: in
+      var: project.origin
+      values:
+        - internal
+        - joint
+    - op: none_of
+      of:
+        - op: is_null
+          var: project.origin
+    - op: any_of
+      of:
+        - op: in
+          var: project.establishment_mode
+          values:
+            - new_entity
+        - op: is_null
+          var: project.establishment_mode
+workflow_type: core
+gate: Entity IC
+steps:
+  - id: 1
+    gate: Entity IC
+    agent_key: legal-counsel
+    skill_key: legal-due-diligence
+    output_type: formation_readiness_check
+    description: |
+      `checklists/entity-formation-checklist.yaml`の設立前項目(ef-01..ef-04)に基づく設立準備状況 — 税務・規制上の根拠を文書化した設立地・法人形態、商号および商標のクリアランス、株式構成および取締役・役員、設立・資金拠出・IP拠出を承認する親会社の取締役会・株主総会決議。準備状況の確認で設立前項目のすべてが確認されるまで、申請は行わない。
+  - id: 2
+    gate: Entity IC
+    agent_key: legal-counsel
+    skill_key: k-law
+    output_type: statutory_filing_record
+    description: |
+      定款の提出、登録資本金の払込み、組織文書の締結、法定登録(税務、雇用主、許認可、外国投資に関する届出)、銀行取引・保険・監査の開始、法定帳簿の整備 — chk-entity-formationの設立・法務体制整備項目に従う。会社分割(물적분할/인적분할)による場合:Commercial Act art. 530-3に基づく、分割計画書または分割合併契約書を承認する株主総会の特別決議、および債権者保護手続(個別通知+公告、>=1-monthの異議申述期間)。分割合併にはart. 530-11(2)、連帯責任を排除する単純分割にはart. 530-9(2)/(4)が適用され、いずれもart. 527-5を準用する。執行に用いる前に、最新のKLRI法令本文と照合すること(2026-10-13にMinistry of Government Legislation Open API、法令MST 273629を通じて確認)。
+  - id: 3
+    gate: Entity IC
+    agent_key: legal-counsel
+    skill_key: certification-transferability
+    output_type: certification_transferability_check
+    description: |
+      新法人の許認可・認証を移転/同意が必要/再発行に分類する — 許認可は事業運営を可能にし、認証は販売を可能にする(境界 #5)。この分類をコンプライアンスカレンダーに反映する。発行機関自身の規則と照合して確認し、推測は認めない。
+  - id: 4
+    gate: Entity IC
+    agent_key: hr-integration-agent
+    skill_key: org-readiness-assessment
+    output_type: people_transfer_record
+    description: |
+      人員の法人への移籍 — 従業員・請負業者ごとに新たな雇用契約+PIIAを締結し、適用される同意規則に従って出向または転籍を行う。韓国:事業譲渡(영업양도)における雇用承継は法令ではなく判例法理(Supreme Court 2000다8448の判例系列)であるため、個別同意を得る方法が安全な実務である。執行に用いる前に法律顧問に確認すること。
+  - id: 5
+    gate: Entity IC
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: |
+      完了確認 — chk-entity-formationの全項目について法人のデータルームに証拠があり、IP譲渡の権利連鎖が完結し(親会社の既存IP+チームの成果物、書面による譲渡・ライセンス)、ガバナンスの基盤が整備されていること(初回取締役会議事録、権限委譲マトリクス、コンプライアンスカレンダー)。共同で設立する場合は、JV追加条項の項目(ef-13.. : 取締役会5-9、デッドロック対策を含む、留保事項、デッドロック解消の段階的手順、退出条項、意思統一された経営、親会社同士が競合する場合のファイアウォール)も確認する。実施方法を所管する`jv-structuring`スキルを相互参照すること。
+kill_criteria:
+  - condition: ip_assignment_chain_incomplete_at_establishment
+    action: halt
+  - condition: employment_transfer_without_consent_determination
+    action: escalate_to_risk_officer
+  - condition: origin_classification_missing_at_entity_ic_exit
+    action: halt
+legal_basis:
+  - Group New Business Review Policy §2.3
+  - ADR-0047 (origin classification axis — internal/joint ventures need an establishment path acquisition steps cannot provide)
+  - ADR-0167 (Green Field establishment mode — this procedure applies when project.establishment_mode is new_entity or unset; business_unit uses procedures/_shared/business-unit-establishment-execution)
+  - ADR-0051 (workflow gap closure — internal-origin chain step)
+  - checklists/entity-formation-checklist.yaml (chk-entity-formation)
+  - Korean Commercial Act arts. 530-3, 530-9(2)/(4), 530-11(2) and 527-5 (company split — special resolution + creditor-protection procedure; verified 2026-10-13 via the Ministry of Government Legislation Open API, law MST 273629; confirm against the current KLRI text before enforcement use)
+  - docs/research/venture-governance-best-practice.md Area B.3/B.4 (formation + JV governance synthesis)
+owner_agent: process-governance-manager
+last_reviewed: 2026-10-14

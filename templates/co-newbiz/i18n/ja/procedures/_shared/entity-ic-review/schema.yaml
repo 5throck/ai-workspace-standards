@@ -1,0 +1,103 @@
+# counterpart: ../../../../../procedures/_shared/entity-ic-review/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-entity-ic-review
+title: Entity 投資委員会レビュー
+scope: shared
+level: entity
+version: 1.5.0
+effective_from: 2026-08-20
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Entity IC
+steps:
+  - id: 1
+    gate: Entity IC
+    agent_key: risk-officer
+    skill_key: rag-scoring-framework
+    output_type: rag_assessment_proposed
+    description: |
+      docs/governance/rag-framework.md に基づくAI提案のRAG評価 — 六つの次元を優先順位順に評価し(平均化しない)、データの信頼度によって上限を設定する。これは提案であり、決定ではない。
+  - id: 2
+    gate: Entity IC
+    agent_key: process-governance-manager
+    skill_key: rag-scoring-framework
+    output_type: kill_criteria_check
+    description: このゲートで適用されるすべてのKill Criteria条件について、明示的に合否判定する — policies/group/neb-policy.md §4 を参照。結果はゲートスナップショットのkillブロック(triggered、unassessed、inert)となり、step 5の記録担当者が確認する(neb-policy 2.9、ADR-0186)。
+  - id: 3
+    gate: Entity IC
+    applies_when:
+      op: cmp
+      var: project.case_type
+      cmp: eq
+      value: brownfield
+    agent_key: brownfield-agent
+    skill_key: dd-to-valuation-bridge
+    output_type: ic_memo
+    description: |
+      templates/deliverables/ic-memo-template.md に従って作成したICメモ — RAG表、DDの調査結果、M&A特別トピックセクション(BFのみ)、Kill Criteriaチェック、三段階のレビュー担当者承認表。
+  - id: 3.1
+    gate: Entity IC
+    applies_when:
+      op: cmp
+      var: project.case_type
+      cmp: eq
+      value: greenfield
+    agent_key: greenfield-agent
+    skill_key: dd-to-valuation-bridge
+    output_type: ic_memo
+    description: |
+      templates/deliverables/ic-memo-template.md に従ったGreenfield ICメモ。greenfield-agentが担当し、資金調達構造についてfinancing-agentが共同レビューする(ADR-0161 Q6):RAG表、DDの調査結果、S10の設立構造と段階的な設備投資枠(capex_tranche)、Kill Criteriaチェック、三段階のレビュー担当者承認表。M&A特別トピックセクションは含まない。
+  - id: 4
+    gate: Entity IC
+    agent_key: valuation-agent
+    skill_key: financing-plan-review
+    output_type: financing_readiness_check
+    description: |
+      意思決定ステップに先立つ資金調達の前提条件 — ICパッケージにはchk-financingの証拠を含める必要がある:締結済みのコミットメント書類(エクイティ・コミットメントレター;デット・コミットメントレター+フィーレター+タームシート)または文書化された内部資金の承認経路、資金調達・使途明細、財務制限条項の余裕度/レバレッジ分析、資金フロー覚書案、通貨が異なる場合のFX計画。確約済み資金調達の証拠がなければ前提条件はFAILであり、判断の余地はない — 資金調達を条件とすることは入札を弱めるため、いかなるレビュー担当者の裁量にも属さない。
+  - id: 4.5
+    gate: Entity IC
+    agent_key: process-governance-manager
+    skill_key: insight-synthesis
+    output_type: integrated_insight_review
+    description: |
+      市場、財務、法務/規制、M&A特別トピックの成果を、必須のクロスチェックを伴う単一の戦略的見解に統合し、人間のレビュー担当者に一貫したIC前パッケージを提供する(graph-pilot wiring、backfill-report §4.1)。
+  - id: 4.6
+    gate: Entity IC
+    agent_key: docs-writer
+    skill_key: executive-presentation
+    output_type: entity_ic_decision_deck
+    description: |
+      統合された知見とバリュエーションの入力情報から、Entity IC意思決定用資料(Pyramid-Principle構成、一ページの要約)を作成する(graph-pilot wiring)。
+  - id: 4.5.5
+    gate: Entity IC
+    agent_key: process-governance-manager
+    skill_key: meeting-facilitation
+    output_type: ic_committee_deliberation
+    description: |
+      作成済みのICパッケージについて、entity-ic-committeeの会合を招集し、終了する(procedures/_committees.yaml;ADR-0196 decision 9、ADR-0097 seat model、ADR-0053 recorder pattern — 議長は議題進行と議事録の回覧を取り仕切り、投票しない)。この手順が契約として定める席:risk-officer(RAG提案とKill Criteria)、valuation-agent、financing-agent(step 3.1の共同レビュー)、トラックリード(case_typeに応じてbrownfield-agentまたはgreenfield-agent)、legal-counsel、および該当するADR-0097の常設機能別席。出力は委員会会合参照(committee_session_ref)と、ICパッケージから参照される確定済みまたは草案の会議形式の議事録である — 人間による判定ステップに提示する意思決定支援であり、会合は提案するが、決定はしない(design boundary 2)。記録された反対意見は原文どおりに引き継ぐ。議事録の確認(ADR-0104)は人が行わなければならず、その人はstep 5のGOに副署することもできない(maker-checkerを議事録確認まで拡張)。
+  - id: 5
+    gate: Entity IC
+    agent_key: entity-ic-reviewer
+    decision_authority: human
+    skill_key: stage-gate-governance
+    output_type: entity_ic_decision
+    description: |
+      人間のレビュー担当者がAI提案のRAG評価を確認または修正し(修正する場合は理由を付記 — docs/manuals/business-manual.md §3)、決定を記録する:approved | rejected | conditional | withdrawn_pending_resubmission。第四の状態は当初の設計にはなく、pilot 003 の指摘F-2に従って追加された — 実際の事例では撤回後に条件を修正して再提案しており、当初の三状態モデルではこのパターンを表現できなかった。記録された決定はmakerの記録であり、entity-ic-reviewerを保持する別の人が副署して初めて効力を生じる(neb-policy 2.9);HOLDとKILLは即時に効力を生じる。記録担当者は判断を要する各スナップショット項目を理由とともに確認する。このステップを完了する前に、すべての必須成果物のanalysis_task.reviewed_byが非NULLでなければならない(design §8.9-1)。
+kill_criteria:
+  - condition: analysis_task_reviewed_by_null_on_required_deliverable
+    action: halt
+  - condition: kill_criteria_condition_triggered
+    action: halt
+legal_basis:
+  - Group New Business Review Policy §2.3, §4
+  - Design v1.0 §8.9-1, §10.1-2 (three-stage review model)
+  - docs/governance/process-map.md — Entity IC row
+  - ADR-0161 (v1.3.0 — track-scoped IC memo owner, Q6; Proposed)
+  - ADR-0196 (v1.5.0 — IC committee deliberation step, Phase E decision 9)
+  - docs/manuals/business-manual.md §1, §3
+  - pilot 003 finding F-2 (withdrawn_pending_resubmission state)
+  - checklists/financing-plan-checklist.yaml (chk-financing — precondition evidence list)
+  - ADR-0051 (workflow gap closure — certainty of funds evidenced before final IC)
+owner_agent: process-governance-manager
+last_reviewed: 2026-08-23

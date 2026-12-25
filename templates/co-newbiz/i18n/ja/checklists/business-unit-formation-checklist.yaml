@@ -1,0 +1,81 @@
+# counterpart: ../../../checklists/business-unit-formation-checklist.yaml
+governance_doc_id: chk-business-unit-formation
+layer: checklist
+title: 事業部新設チェックリスト(既存法人内の新規事業部)
+scope: shared
+enforceability: mixed
+owner_agent: legal-counsel
+version: 1.0.0
+effective_from: 2026-10-14
+gate: Entity IC
+items:
+  - id: bu-01
+    text: 事業部新設の決議 — 新規事業が現行定款の目的の範囲内かをまず確認する(定款の文言を読む作業であり、法令は答えを示さないため、法律専門家に確認する)。範囲外なら株主総会の特別決議で定款を変更し(상법第433条第1項・第434条)、本店所在地で2週間以内に目的の変更登記を行う(상법第317条第2項第1号・第4項、第183条 — 株式会社に第183条が準用される根拠のつながりは確認が必要)。範囲内なら業務執行として取締役会決議で定める(상법第393条第1項)。他社の営業を譲り受けて事業を立ち上げる場合は、상법第374条第1項第3号の株主総会特別決議に該当するか確認が必要。支店の設置を伴う場合は取締役会決議と支店登記を確認する
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - business_unit
+    review_status: draft-AI
+  - id: bu-02
+    text: 事業部の予算と権限委譲・専決基準表を定め、事業部責任者を指定する — 受け入れ法人(基本:自社)、新設形態(独立事業部 / 既存事業部内のチーム / 社内独立企業(CIC))、独立損益管理の有無を決議文書に記載する
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - business_unit
+    review_status: draft-AI
+  - id: bu-03
+    text: 事業者登録の整理 — 新たな事業所を開設する場合は事業所ごとに新規事業者登録を行う(부가가치세법第8条第1項、事業開始日から20日以内)。事業者単位課税の事業者なら従たる事業所の新設について訂正申告を行い(同法施行令第14条第1項第9号)、既存事業所で業種のみを追加する場合は遅滞なく訂正申告を行う(同法第8条第8項、施行令第14条第1項第3号)。許認可が必要な業種なら許可証の写しを添付する(施行令第11条第3項)。どの場合に該当するかは税務専門家への確認が必要。変更が不要ならその判断根拠を記録する
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - business_unit
+    review_status: draft-AI
+  - id: bu-04
+    text: 許認可名義の確認 — 必要な許認可ごとに根拠法令を調べ、許可名義(法人 / 事業所 / 施設)と、事業所や業種を追加する際に新規発給か変更かを個別に確認する。一般規則は確認されていないため、許可ごとの確認が必要。既存法人名義では取得できない許可が一つでもあれば、リスク管理責任者に報告する(事業部として推進する経路が成立しない可能性がある)
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - business_unit
+    review_status: draft-AI
+  - id: bu-05
+    text: 認証範囲の確認 — 新たな事業所や製品を既存認証に含めることが認証範囲の拡大(scope extension)か新規認証かを認証機関の規定で確認する。認証機関に確認し、推論しない(根拠法令が確認されていないため確認が必要)。許可(営業するためのもの)と認証(販売するためのもの)は別々に管理する
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - business_unit
+    review_status: draft-AI
+  - id: bu-06
+    text: 人員配置・組織再編 — 事業部への転職・転勤には正当な理由が必要であり(근로기준법第23条第1項)、協議記録を残す。正当な理由の判断基準は判例を確認できていないため確認が必要。勤務地・勤務時間・賃金体系など就業規則事項が変わる場合は労働者の過半数(または労働組合)の意見を聴き、不利益な変更なら同意を得て(第94条第1項)、常時10人以上の事業所は変更を届け出る(第93条)。どのような変更が不利益かは法律専門家への確認が必要。組織図と職務記述書を更新し、人員の知的財産譲渡契約(PIIA)・職務著作の帰属契約の範囲を確認する
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - business_unit
+    review_status: draft-AI
+  - id: bu-07
+    text: 事業部の会計区分と内部移転価格 — 事業部の損益を別途集計する会計単位(独立損益管理を選んだ場合)と、親会社の他部門との役務・資産の使用に関する内部費用配分基準を定める。この項目は法令上の根拠を確認していないため、税務・会計の専門家への確認が必要
+    mandatory: false
+    waiver_eligible: true
+    modes:
+      - business_unit
+    review_status: draft-AI
+  - id: bu-08
+    text: 責任が分離されないことの確認 — 事業部は別法人ではないため、事業部の負債と責任がすべて既存法人の財務状態計算書に残ることを投資審議資料のリスク項目に記載した。事業部としての推進を理由にリスク等級を下げない
+    mandatory: true
+    waiver_eligible: true
+    modes:
+      - business_unit
+    review_status: draft-AI
+  - id: bu-09
+    text: 新設の基準線の確認 — 組織・予算・権限委譲と専決の基準線、および上記項目の証憑(取締役会議事録または株主総会議事録と登記事項証明書、事業者登録証、許可ごとの確認文書、認証機関からの回答、転勤記録と就業規則の届出書類)を一人(法人の投資審議委員会責任者または委任を受けた者)が、空欄ではない根拠とともに確認する。エージェントによる確認は認めない
+    mandatory: true
+    waiver_eligible: false
+    modes:
+      - business_unit
+    review_status: draft-AI
+legal_basis:
+  - ADR-0167 (Green Field establishment mode — new entity vs business unit)
+  - procedures/_shared/business-unit-establishment-execution/schema.yaml (execution procedure consuming this checklist)
+  - docs/designs/2026-10-14-greenfield-business-unit-vs-new-entity-design.md (design of record; section 13 legal verification)
+  - 상법 MST 273629 (시행 2026-09-10) 제183조, 제289조, 제317조, 제374조, 제393조, 제433조, 제434조 — 법제처 Open API, verified_on 2026-10-14
+  - 부가가치세법 MST 276117 (시행 2026-01-02) 제6조, 제8조; 시행령 MST 283641 (시행 2026-04-01) 제11조, 제14조 — 법제처 Open API, verified_on 2026-10-14
+  - 근로기준법 MST 285279 (시행 2026-10-08) 제2조, 제23조, 제93조, 제94조 — 법제처 Open API, verified_on 2026-10-14

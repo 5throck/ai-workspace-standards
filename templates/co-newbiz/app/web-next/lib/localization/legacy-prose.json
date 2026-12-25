@@ -1,0 +1,402 @@
+[
+  {
+    "text": " 세그먼트 축: 리서치 기반 — 명명 출처 없음(모델 산업 지식)",
+    "code": "payload.s1.segment_axis.research_no_source",
+    "params": {}
+  },
+  {
+    "text": " 세그먼트 축: 범용 기본값 — 근거 없음",
+    "code": "payload.s1.segment_axis.generic",
+    "params": {}
+  },
+  {
+    "text": " 실질 단일 소스 — 교차 아님",
+    "code": "payload.s1.step2.single_source_suffix",
+    "params": {}
+  },
+  {
+    "text": "같은 출처 단일 입력 · 내부 정합성 확인용(독립 검증 아님)",
+    "code": "payload.s1.tolerance.same_source",
+    "params": {}
+  },
+  {
+    "text": "웹 발췌 값 · 원문 확인 전 · 내부 정합성 확인용(독립 검증 아님)",
+    "code": "payload.s1.tolerance.unverified_extract",
+    "params": {}
+  },
+  {
+    "text": "LLM 지식 기반 추정 · 원문 확인 전 · 내부 정합성 확인용(독립 검증 아님)",
+    "code": "payload.s1.tolerance.llm_prior",
+    "params": {}
+  },
+  {
+    "text": "탑다운 컨센서스 미입력 — 보정 루프에서 외부 참조를 기록하면 재분석 때 컨센서스로 사용됩니다. 내부 정합성 확인으로만 사용(독립 검증 아님).",
+    "code": "payload.s1.tolerance.not_entered_reference",
+    "params": {}
+  },
+  {
+    "text": "탑다운 컨센서스 미입력 — primary가 CAGR·두 점 정보를 제공하지 않았습니다(다른 출처로 채우지 않음).",
+    "code": "payload.s1.tolerance.not_entered_primary",
+    "params": {}
+  },
+  {
+    "text": "국내 단순화 — 전국 CAGR 기준",
+    "code": "payload.s1.tolerance.domestic_plain",
+    "params": {}
+  },
+  {
+    "text": "국내 단순화 — 전국 CAGR 기준 (non_independent: 같은 출처의 전국 CAGR에서 유도 — 수렴 배지 아님)",
+    "code": "payload.s1.tolerance.domestic_non_independent",
+    "params": {}
+  },
+  {
+    "text": "primary로 채택된 기록 참조의 전망 — 같은 출처",
+    "code": "payload.s1.external_forecast.note.recorded_reference",
+    "params": {}
+  },
+  {
+    "text": "primary 출처 웹 발췌 전망 — 같은 출처, 원문 확인 전",
+    "code": "payload.s1.external_forecast.note.web_extract",
+    "params": {}
+  },
+  {
+    "text": "외부 전망 — 출처 확인 필요",
+    "code": "payload.s1.external_forecast.note.fallback",
+    "params": {}
+  },
+  {
+    "text": "격차 요인 분석 미생성 — 수동 작성 필요",
+    "code": "payload.s1.external_forecast.gap_analysis_fallback",
+    "params": {}
+  },
+  {
+    "text": "KSIC 코드 확정 필요 (시장분석 산업 편집에서 설정)",
+    "code": "payload.s1.pending.ksic_unresolved",
+    "params": {}
+  },
+  {
+    "text": "가치사슬 연계의 통계 hop 수 확정 (체인 등급 산정)",
+    "code": "payload.s1.pending.hops",
+    "params": {}
+  },
+  {
+    "text": "primary 출처 원문 정의·범위 확인",
+    "code": "payload.s1.pending.step2.source_definition",
+    "params": {}
+  },
+  {
+    "text": "탈락 후보 검토(출처 보완 시 재분석)",
+    "code": "payload.s1.pending.step2.dropped_candidates",
+    "params": {}
+  },
+  {
+    "text": "인접 공시시장 프록시로 가중치 검증",
+    "code": "payload.s1.pending.step3.weight_validation",
+    "params": {}
+  },
+  {
+    "text": "세그먼트 믹스 보정 근거 기록",
+    "code": "payload.s1.pending.step3.mix_basis",
+    "params": {}
+  },
+  {
+    "text": "권역 prior 불일치 — 사람 판정",
+    "code": "payload.s1.pending.step3.region_prior_conflict",
+    "params": {}
+  },
+  {
+    "text": "셀별 CAGR 근거(소스) 입력",
+    "code": "payload.s1.pending.step4.cagr_basis",
+    "params": {}
+  },
+  {
+    "text": "외부 전망 원문·시장 정의 일치 여부 확인",
+    "code": "payload.s1.pending.consensus.external_forecast_definition",
+    "params": {}
+  },
+  {
+    "text": "컨센서스 원문 출처 주기적 재확인",
+    "code": "payload.s1.pending.consensus.reference_recheck",
+    "params": {}
+  },
+  {
+    "text": "컨센서스 원문 출처 확인 (웹 검색 발췌 기반)",
+    "code": "payload.s1.pending.consensus.web_extract_source",
+    "params": {}
+  },
+  {
+    "text": "컨센서스 CAGR의 원문 출처 확인",
+    "code": "payload.s1.pending.consensus.cagr_source",
+    "params": {}
+  },
+  {
+    "text": "보정 루프에서 외부 참조로 탑다운 컨센서스 CAGR 기록",
+    "code": "payload.s1.pending.consensus.record_reference",
+    "params": {}
+  },
+  {
+    "text": "primary 출처 성장률 원문 확인",
+    "code": "payload.s1.pending.step5.primary_cagr_source",
+    "params": {}
+  },
+  {
+    "text": "primary 출처 전망 보완",
+    "code": "payload.s1.pending.step5.primary_forecast",
+    "params": {}
+  },
+  {
+    "text": "primary 출처 전망 원문 확인",
+    "code": "payload.s1.pending.step5b.primary_forecast_source",
+    "params": {}
+  },
+  {
+    "text": "드라이버 제안 검토·수용 — 수용 시 다음 재분석에 제약으로 반영",
+    "code": "payload.s1.pending.step5c.driver_review",
+    "params": {}
+  },
+  {
+    "text": "각 주장을 실제 연차·중간보고서 원문으로 대조",
+    "code": "payload.s1.pending.step6.filing_check",
+    "params": {}
+  },
+  {
+    "text": "기준 시장규모 미확정(2단계 수동 입력 대기)",
+    "code": "payload.s1.limitations.anchor_unset",
+    "params": {}
+  },
+  {
+    "text": "배분과 CAGR은 LLM 추정 — 소스 대조 전",
+    "code": "payload.s1.limitations.llm_estimate",
+    "params": {}
+  },
+  {
+    "text": "권역 배분은 외부 벤치마크와 대조되지 않았다 — 앵커 출처 중 권역 분해를 제공하고 자격을 통과한 출처가 없다",
+    "code": "payload.s1.limitations.region_prior_none",
+    "params": {}
+  },
+  {
+    "text": "최초 분석 (8단계 LLM 파이프라인 — 추정치, 분석가 확정 전)",
+    "code": "payload.s1.changelog.first",
+    "params": {}
+  },
+  {
+    "text": " (deterministic synthesis, not a real estimate)",
+    "code": "payload.s1.confidence_basis.synthesized_suffix",
+    "params": {}
+  },
+  {
+    "text": "모델 기억 — 근거 미확인 (제시된 URL은 파이프라인이 가져온 적 없음 — 인용이 아니라 주장)",
+    "code": "payload.s1.source_note.recollection.with_url",
+    "params": {}
+  },
+  {
+    "text": "모델 기억 — 근거 미확인 — 검증된 인용 없음",
+    "code": "payload.s1.source_note.recollection.no_quote",
+    "params": {}
+  },
+  {
+    "text": "모델 기억 — 근거 미확인",
+    "code": "payload.s1.source_note.recollection.render",
+    "params": {}
+  },
+  {
+    "text": "LLM 추정, 검증 전",
+    "code": "payload.s1.source_note.llm_suffix",
+    "params": {}
+  },
+  {
+    "text": "웹 검색 발췌에서 추출한 시장규모 추정치 — 원문 확인 전",
+    "code": "payload.s1.source_note.web_extract_note",
+    "params": {}
+  },
+  {
+    "text": "동일 소스 중복 — 웹 접지 항목으로 통합",
+    "code": "payload.s1.source_note.dedup_to_web",
+    "params": {}
+  },
+  {
+    "text": "단일 출처 고정 primary",
+    "code": "payload.s1.source_note.pinned_primary_suffix",
+    "params": {}
+  },
+  {
+    "text": "기록된 외부 참조와 규모 일치 — external_reference 기원 (웹 발췌 아님, 원문 확인 전)",
+    "code": "payload.s1.source_note.external_reference_note",
+    "params": {}
+  },
+  {
+    "text": "외부 소스 없음 — 모델 추정",
+    "code": "payload.s1.anchor_evidence.zero",
+    "params": {}
+  },
+  {
+    "text": "실질 단일 소스 — 교차 아님",
+    "code": "payload.s1.anchor_evidence.one",
+    "params": {}
+  },
+  {
+    "text": "실질 2개 소스 — 교차 확인 부족",
+    "code": "payload.s1.anchor_evidence.two",
+    "params": {}
+  },
+  {
+    "text": "기준 시장규모 (앵커)",
+    "code": "payload.s1.section.anchor",
+    "params": {}
+  },
+  {
+    "text": "권역·세그먼트 배분",
+    "code": "payload.s1.section.allocation",
+    "params": {}
+  },
+  {
+    "text": "셀별 CAGR",
+    "code": "payload.s1.section.cagr",
+    "params": {}
+  },
+  {
+    "text": "경쟁 구조",
+    "code": "payload.s1.section.competitive",
+    "params": {}
+  },
+  {
+    "text": "정성 분석",
+    "code": "payload.s1.section.qualitative",
+    "params": {}
+  },
+  {
+    "text": "수요 파이프라인",
+    "code": "payload.s1.section.demand_pipeline",
+    "params": {}
+  },
+  {
+    "text": "규제 환경",
+    "code": "payload.s1.section.regulatory",
+    "params": {}
+  },
+  {
+    "text": "LLM 추정 배분 — 공시 프록시 검증 전",
+    "code": "payload.s1.section_note.allocation.unverified",
+    "params": {}
+  },
+  {
+    "text": "LLM 추정 — 소스 근거 입력 전",
+    "code": "payload.s1.section_note.cagr.unverified",
+    "params": {}
+  },
+  {
+    "text": "LLM 추정 — 공시 대조 전",
+    "code": "payload.s1.section_note.competitive.unverified",
+    "params": {}
+  },
+  {
+    "text": "간접 소스 기반 — 법령 원문 직접 확인 전",
+    "code": "payload.s1.section_note.regulatory.research",
+    "params": {}
+  },
+  {
+    "text": "리서치 미구성 — LLM 지식만 사용",
+    "code": "payload.s1.section_note.research_none",
+    "params": {}
+  },
+  {
+    "text": "LLM 추정 매트릭스 — 통계 hop 미확정으로 잠정 C. 분석가가 가치사슬 연계를 확정하면 재평가합니다.",
+    "code": "payload.s1.chain_grade.note",
+    "params": {}
+  },
+  {
+    "text": "LLM 추정 파이프라인 산출 — 앵커 삼각검증(2단계)과 공시 교차검증(6단계)을 거쳐 동결하기 전까지 상한 Amber. 데이터 신뢰도가 전체 등급을 캡핑합니다.",
+    "code": "payload.s1.rag_cap.rationale",
+    "params": {}
+  },
+  {
+    "text": "경쟁 구조 요약 미생성 — 수동 작성 필요",
+    "code": "payload.s1.competitive.structure_fallback",
+    "params": {}
+  },
+  {
+    "text": "LLM 추정, 공시 대조 전",
+    "code": "payload.s1.competitive.player_note_suffix",
+    "params": {}
+  },
+  {
+    "text": "가치사슬 위치 미확정 — 분석가 확정 필요",
+    "code": "payload.s1.chain_direction.note_fallback",
+    "params": {}
+  },
+  {
+    "text": "시장 성장 기반 기회 요인 — 정성 분석 보완 필요",
+    "code": "payload.s1.qualitative.opportunity_fallback",
+    "params": {}
+  },
+  {
+    "text": "정성 위험 분석 보완 필요",
+    "code": "payload.s1.qualitative.risk_fallback",
+    "params": {}
+  },
+  {
+    "text": "주요 상장사 공시 대조",
+    "code": "payload.s1.cross_validation.fallback_claim",
+    "params": {}
+  },
+  {
+    "text": "검증 후보 미생성 — 수동 작성 필요",
+    "code": "payload.s1.cross_validation.fallback_evidence",
+    "params": {}
+  },
+  {
+    "text": " · 가중치×믹스로 기준선 셀 구성(step 4 별도 기준선 제안 없음)",
+    "code": "payload.s1.step3.baseline_cells",
+    "params": {}
+  },
+  {
+    "text": " — 근거 누락으로 권역 배분 1회 재질의(재응답 반영)",
+    "code": "payload.s1.step3.reask_improved",
+    "params": {}
+  },
+  {
+    "text": " — 근거 누락 재질의 1회 결과 사용 불가 — 첫 배분 유지",
+    "code": "payload.s1.step3.reask_unusable",
+    "params": {}
+  },
+  {
+    "text": " 권역 배분 근거 발췌 없음 — 맥락 없이 추정됨",
+    "code": "payload.s1.step3.no_excerpts",
+    "params": {}
+  },
+  {
+    "text": " 권역 prior 미적용 — 국내(KR) 단일 권역",
+    "code": "payload.s1.step3.prior.not_applicable",
+    "params": {}
+  },
+  {
+    "text": "국내 성장 모드 none — 성장 미입력(외부 세그먼트 출처·전국 CAGR 없음, LLM 선험 금지).",
+    "code": "payload.s1.step4.domestic.none",
+    "params": {}
+  },
+  {
+    "text": "권역·세그먼트 분해 출처 없음 — 레거시 6권역·LLM 세그먼트 CAGR 명시적 열화",
+    "code": "payload.s1.degradation.no_split_anywhere",
+    "params": {}
+  },
+  {
+    "text": "세그먼트 CAGR 출처 없음 — 세그먼트 믹스·CAGR은 step 3/4 LLM 열화 기록",
+    "code": "payload.s1.degradation.no_segment_source",
+    "params": {}
+  },
+  {
+    "text": "권역 분해 출처 없음 — 레거시 6권역 가중치 LLM 제안(명시적 열화)",
+    "code": "payload.s1.degradation.no_region_split",
+    "params": {}
+  },
+  {
+    "text": "사람 waiver 기록으로 진행 — 합성 CAGR과 primary c_P 불일치(통과로 표기하지 않음)",
+    "code": "payload.s1.degradation.source_coherence_waived",
+    "params": {}
+  },
+  {
+    "text": "세그먼트 출처 성장률과 primary 전망/성장률이 어긋남",
+    "code": "payload.s1.degradation.segment_source_divergence",
+    "params": {}
+  }
+]

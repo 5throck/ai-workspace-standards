@@ -1,0 +1,19 @@
+{
+  "procedure": "brownfield-fs-comparative",
+  "criterion_id": "no_target_meets_base_scenario_hurdle",
+  "title": "No 최종 후보 목록 (final candidate list) target's base-case IRR reaches the user-confirmed hurdle",
+  "action": "escalate_to_risk_officer",
+  "predicate": {
+    "op": "count",
+    "var": "fin.targets_meeting_hurdle",
+    "cmp": "lt",
+    "value": 1
+  },
+  "enabled": true,
+  "policy_id": "DEC-20261027-01",
+  "thresholds_source": "docs/adr/0186-gate-integrity.md D3 (Accepted): fin.targets_meeting_hurdle = number of shortlisted targets whose gate-primary base-case point-estimate IRR (deterministic-cashflow IRR on the base p50 row, not a quantile) is at least the user-confirmed hurdle IRR; hurdle not user-confirmed or no comparative run gives UNASSESSED; var seeded by migration 0178; threshold < 1 is the criterion wording itself",
+  "notes": "Activated by ADR-0186 P4 after D8 (hurdle confirmation). Escalate-to-risk-officer is the kill-path: when every 최종 후보 목록 target fails the base-scenario hurdle, the initiative cannot proceed to target selection or DD.",
+  "evaluable_from": "S8",
+  "reevaluate_at": "fs",
+  "evaluable_from_evidence": "fin.targets_meeting_hurdle; S8 target comparison"
+}

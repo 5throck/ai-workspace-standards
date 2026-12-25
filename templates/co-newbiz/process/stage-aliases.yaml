@@ -1,0 +1,59 @@
+# process/stage-aliases.yaml — the thin field adapter that maps co-newbiz's
+# native `gate:` field onto the workspace-standard DEG Stage axis
+# (ADR-0083). co-newbiz is the donor of the Stage concept; this file is an
+# EXPORT surface, not a migration. The `gate:` field remains the SSOT and
+# every co-newbiz tool that reads it keeps working unchanged.
+#
+# Closed registry (mirrors procedures/_human-roles.yaml, ADR-0053): every
+# `gate:` value used by any procedures/**/schema.yaml MUST have an entry
+# here, and every entry MUST name a stage id declared in
+# process/stages.yaml. Both directions are enforced fail-closed by
+# procedures/_validate.ts. Adding a gate value = adding the alias entry in
+# the same change.
+#
+# Read statically — no database dependency.
+
+schema_version: "1.0"
+variant: co-newbiz
+
+aliases:
+  "Screening":
+    stage: G1
+    note: >-
+      Entry station for all chains. deal-shape-chain also sits here and runs
+      parallel to the market-shaped chains.
+    reference: procedures/_shared/brownfield-screening/schema.yaml
+  "Pre-FS":
+    stage: G3
+    note: >-
+      Pre-feasibility route decision; second in the v2 gate order (stages.yaml
+      order 2, ADR-0187 M3).
+    reference: procedures/_shared/brownfield-pre-fs/schema.yaml
+  "Target Screening":
+    stage: G2
+    note: >-
+      Brownfield-only; third in the v2 gate order (stages.yaml order 3, after
+      Pre-FS). Greenfield chains advance G3 (Pre-FS) -> G4 (FS).
+    reference: procedures/_shared/brownfield-target-screening/schema.yaml
+  "FS":
+    stage: G4
+    reference: procedures/_shared/brownfield-fs/schema.yaml
+  "DD":
+    stage: G5
+    reference: procedures/_shared/brownfield-dd/schema.yaml
+  "Entity IC":
+    stage: G6
+    note: Human decision authority (ADR-0053, boundary #2).
+    reference: procedures/_shared/entity-ic-review/schema.yaml
+  "Group IC":
+    stage: G7
+    note: >-
+      Ranking decision, not a yes/no approval (ADR-0029). Human decision
+      authority.
+    reference: procedures/_shared/group-investment-review/schema.yaml
+  "post_close":
+    stage: G8
+    note: >-
+      Gate slot added after entity_ic per ADR-0052. Covers PMI, JV lifecycle
+      governance, and venture-portfolio monitoring.
+    reference: procedures/_shared/pmi-integration-execution/schema.yaml

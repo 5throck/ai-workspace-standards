@@ -1,0 +1,44 @@
+# counterpart: ../../../../../procedures/_shared/brownfield-fs-comparative/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-brownfield-fs-comparative
+title: Brown Field FSの比較選定
+scope: shared
+level: entity
+version: 1.1.0
+effective_from: 2026-09-22
+status: active
+applicability: conditional
+applies_when:
+  op: cmp
+  var: project.case_type
+  cmp: eq
+  value: brownfield
+workflow_type: core
+gate: FS
+steps:
+  - id: 1
+    gate: FS
+    agent_key: financial-analyst
+    skill_key: investment-feasibility-modeling
+    output_type: target_comparison
+    description: |
+      対象ごとのFSインスタンスの対象間比較(flow.spec S8 subjectScope: shortlist)。候補に挙がった各対象について、ゲートの主要なmarket_forwardバリアントの行を一つ設け、p05/p50 NPV、IRR、割引回収期間、BEPを示し、基本シナリオのp05 NPVルールに従って順位付けする。historicalバリアントは比較用の根拠であり、順位付けには一切使用しない(各対象についてADR-0117の意味を維持)。このステップは対象にRECOMMENDEDのフラグを付けるが、これはPROPOSALにすぎない(境界 #2)。選択は次のステップで人間が行うものであり、このフラグが行うものではない。
+  - id: 2
+    gate: FS
+    agent_key: target-selector
+    skill_key: stage-gate-governance
+    decision_authority: human
+    output_type: target_selection_record
+    description: |
+      人間による対象選択の記録(ADR-0053 境界 #2):PMはstep-1の比較と推奨をfsゲート提案に添付し、人間が記録した選択によってS8の対象が確定する。この記録には、選択された対象のid、選択理由、選択者を記載する。選択の確定によりmd_project.company_idが紐付けられ(昇格時のrank-1への紐付けはこの時点まで暫定的なものだった)、ケースの採用は選択された対象のケースに限定される。実装:lib/business-case.ts selectTarget — s8_target_select process_runステージへの唯一の書き込み元。
+kill_criteria:
+  - condition: no_target_meets_base_scenario_hurdle
+    action: escalate_to_risk_officer
+legal_basis:
+  - ADR-0143 (S8 brownfield per-target feasibility — target axis)
+  - docs/designs/2026-09-22-s8-multi-target-feasibility-design.md
+  - process/flow.spec.yaml v2.5.0 — S8 subjectScope, fs gate decision criteria
+  - ADR-0053 (human decision authority — selection is recorded, not proposed)
+  - ADR-0098 (per-scenario generation contract the per-target instances reuse)
+owner_agent: process-governance-manager
+last_reviewed: 2026-09-22

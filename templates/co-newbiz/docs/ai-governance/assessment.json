@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "scope": "template",
+  "subject": "co-newbiz",
+  "jurisdictions": [
+    "KR"
+  ],
+  "risk_tier": "medium",
+  "risk_triggers": [
+    "personal_data_processing",
+    "external_model_transfer",
+    "user_facing_recommendation_or_ranking",
+    "agent_tool_side_effects"
+  ],
+  "updated_at": "2026-12-24",
+  "legal_domains": {
+    "labor_law": {
+      "status": "open",
+      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). Open question: the variant has HR and labor integration work (due diligence, compensation harmonization, people transfer). The owner decides whether this needs legal review.",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "AGENTS.md"
+        }
+      ]
+    },
+    "privacy": {
+      "status": "open",
+      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). The security model documents data minimization, retention, pseudonymized compensation views and MNPI handling. Controls were not executed or tested for this draft. Seeds and documents still need the EG5 security review.",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "docs/security/security-model.md"
+        }
+      ]
+    },
+    "ai_basic_act": {
+      "status": "open",
+      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). The tool supports investment decisions, and every gate verdict is made by a person (AGENTS.md states that AI output is a proposal). The credit_or_financial_decision trigger is still undecided. Open question: whether investment decision support is high-impact use.",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "AGENTS.md"
+        }
+      ]
+    },
+    "ip_unfair_competition": {
+      "status": "open",
+      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). The template ships a LICENSE file. Third-party content, data source terms and dependency licences were not checked for this draft.",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "LICENSE"
+        }
+      ]
+    },
+    "network_financial": {
+      "status": "open",
+      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). The application can call an external LLM provider and public data sources. The tool supports investment decisions, and every gate verdict is made by a person. The credit_or_financial_decision trigger is still undecided. Open question: whether the credit_or_financial_decision trigger applies, which would raise the tier to high and require legal review.",
+      "evidence": [
+        {
+          "type": "path",
+          "value": ".env.sample"
+        },
+        {
+          "type": "path",
+          "value": "AGENTS.md"
+        }
+      ]
+    },
+    "fair_trade_labeling": {
+      "status": "open",
+      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). The application generates recommendations, rankings and reports. Disclosure and labeling of AI-generated content were not checked for this draft.",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "docs/co-newbiz.context.md"
+        }
+      ]
+    },
+    "industry_specific": {
+      "status": "open",
+      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). New-business review spans industries through industry and region profiles. Sector and permit obligations were not assessed for this draft.",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "docs/co-newbiz.context.md"
+        }
+      ]
+    }
+  },
+  "it_audit_controls": {
+    "data_governance": {
+      "status": "open",
+      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). Unlike prompt-only templates, this one ships a database schema and seed data. Classification, retention and source rules are documented; they were not verified for this draft.",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "docs/security/security-model.md"
+        },
+        {
+          "type": "path",
+          "value": "docs/co-newbiz.context.md"
+        }
+      ]
+    },
+    "audit_logging_traceability": {
+      "status": "open",
+      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). An append-only audit log with a hash chain and a read-only verifier is documented. Its tests were not run for this draft.",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "docs/security/security-model.md"
+        }
+      ]
+    },
+    "access_control_hitl": {
+      "status": "open",
+      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). Membership-based access and human-only gate verdicts are documented. They were not verified for this draft.",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "docs/security/security-model.md"
+        },
+        {
+          "type": "path",
+          "value": "AGENTS.md"
+        }
+      ]
+    },
+    "model_reliability_validation": {
+      "status": "open",
+      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). Source grounding and pre-save checks are documented. Hallucination evaluation, drift monitoring and red-team testing were not verified for this draft.",
+      "evidence": [
+        {
+          "type": "path",
+          "value": "docs/co-newbiz.context.md"
+        }
+      ]
+    }
+  },
+  "legal_review": {
+    "required": false
+  },
+  "notes": "UNSIGNED DRAFT, NOT AN ATTESTATION. Prepared 2026-12-24 by an AI agent from template documents only. No control was executed or verified and no person has reviewed it. All 11 rows stay 'open' until the owner signs off (owner, reviewed_at, final status). risk_tier, risk_triggers, jurisdictions and legal_review.required are proposals that the owner must confirm."
+}

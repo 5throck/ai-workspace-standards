@@ -1,0 +1,167 @@
+schema_version: "1.0"
+procedure_id: shared-brownfield-screening
+title: "Brown Field Screening"
+scope: shared
+level: entity
+version: "1.4.0"
+effective_from: "2026-08-20"
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Screening
+
+# structured, not prose — dispatch code reads this list directly (meeting M7-3 D-M7-3-1)
+steps:
+  - id: 1
+    gate: Screening
+    agent_key: brownfield-agent
+    skill_key: brownfield-feasibility
+    output_type: target_longlist
+    # origin-gated (design Decision 5e): internal origin exempts ONLY this step —
+    # a carve-out has no external longlist to build. Evaluated by db/lib/applies-when.ts;
+    # an unassessed origin APPLIES the step by default (fail-closed), and a skip is
+    # recorded with the rendered predicate reason, never silent — for internal origin
+    # the skip record carries the Decision 7 needs-judgement note ("not yet judged",
+    # not "not applicable") until PR-9 lands the internal-pathway content.
+    # NOTE (flow.spec v2.0.0): this Screening-gate longlist is an EARLY deal-thesis
+    # candidate scan made BEFORE the route is chosen. The post-route-decision,
+    # full Target Universe → Long List stage is S6 via
+    # shared-brownfield-target-identification; do not conflate the two.
+    applies_when: { op: "in", var: "project.origin", values: ["external", "hybrid", "joint"] }
+    description: >
+      Identify and longlist acquisition targets against the deal thesis.
+      Internal origin exempts only this step; every other Screening step —
+      including the HHI pre-screen — runs for internal-origin carve-outs.
+  - id: 2
+    gate: Screening
+    agent_key: process-governance-manager
+    skill_key: strategic-fit-screening
+    output_type: strategic_fit_screening_result
+    description: >
+      Strategic-fit screen BEFORE any market-concentration work — knock-out
+      criteria (sf-01..sf-05) plus the rated scorecard (sf-06..sf-12) per
+      `checklists/strategic-fit-screening-checklist.yaml`, desk research and
+      sponsor knowledge only, no commissioned analysis. Decision vocabulary
+      is Go/Kill/Hold/Recycle with written feedback recorded on every
+      rejection. Scorecard weights and advance thresholds are ADOPTED POLICY
+      per DEC-20260909-03 (ADR-0051 (b) resolved 2026-09-09); a
+      recalibration review follows the first 5 scorecard-bearing runs with
+      confirmed outcomes.
+  - id: 2.5
+    gate: Screening
+    agent_key: market-intelligence-agent
+    skill_key: value-chain-linkage-analysis
+    output_type: synergy_identification
+    description: >
+      S3 synergy identification (flow.spec activity `synergy-analysis`, lead;
+      owner decision D6' 2026-10-28, amends ADR-0187 D6): locates WHERE the
+      selected opportunity's synergies exist against the group/affiliate
+      registry - which affiliates, and where in the value chain (forward and
+      backward customers, supply chain, channel, technology) - using the
+      six-axis value-chain linkage analysis. Every synergy line names its
+      affiliate, linkage axis and evidence; amounts are left to step 2.55.
+  - id: 2.55
+    gate: Screening
+    agent_key: financial-analyst
+    skill_key: investment-feasibility-modeling
+    output_type: synergy_score_recommendation
+    description: >
+      S3 synergy quantification (flow.spec activity `synergy-analysis`,
+      support; D6'): quantifies each synergy line identified in step 2.5
+      (revenue and cost amounts) and ties every amount to an entry of the
+      assumption register. Records the opportunity.synergy_score
+      recommendation and its rationale (ADR-0090); the score is a proposal to
+      the Screening gate, never a decision.
+  - id: 2.6
+    gate: Screening
+    agent_key: risk-officer
+    skill_key: assumption-audit
+    output_type: synergy_assumption_audit
+    description: >
+      S3 synergy red-team (flow.spec activity `synergy-red-team`, ADR-0187 D6):
+      independent audit of the steps 2.5/2.55 assumption register for optimism bias
+      and reference-class (base-rate) deviation. Drafts no assumption and sets
+      no score; findings return to the author and travel with the gate
+      proposal.
+  - id: 3
+    gate: Screening
+    agent_key: antitrust-agent
+    skill_key: antitrust-screening
+    output_type: preliminary_hhi_screen
+    # fact-gated (design Decision 5e / reversal #6): the gate is whether the target
+    # CURRENTLY competes externally (an asserted, cross-domain-reviewed fact var) —
+    # never the origin classification label. Unassessed fact var => step APPLIES by
+    # default with an applied-by-default note (fail-closed).
+    applies_when: { op: "in", var: "target.has_external_market_presence", values: [true] }
+    description: >
+      Rough market definition and HHI pre-screen — full six-way cross-check
+      runs at DD, this is an early filter only. Gated on the fact of external
+      market presence, not on origin: a carved-out business unit already
+      competing in the external market can carry MORE antitrust exposure after
+      combining with a new partner (2026-08-22 design of record, Decision 5e /
+      reversal #6 — an internal-origin label must never suppress this screen).
+  - id: 3.5
+    gate: Screening
+    agent_key: market-intelligence-agent
+    skill_key: forward-industry-research
+    output_type: forward_industry_research
+    description: >
+      Forward/upstream industry research narrative (ADR-0066) — which
+      upstream and forward industries materially move the target, their
+      structure, key players, technology/regulatory trends, and the
+      key-driver candidates registered in `industry_driver` with external
+      -environment scenario definitions. Prerequisite for the six-axis
+      coefficient estimation and the FS industry-structure simulation.
+  - id: 3.7
+    gate: Screening
+    agent_key: legal-counsel
+    skill_key: regulatory-screening
+    output_type: legal_regulatory_screen
+    description: >
+      S4 legal and regulatory screen (flow.spec activity `regulatory-screening`,
+      ADR-0187 finding H9): every mandatory item of
+      `checklists/legal-regulatory-checklist.yaml` (lr-01..lr-07) judged with
+      evidence — permit pathway, certification requirements kept separate from
+      permits (boundary #5), region profile coverage, foreign-investment
+      screening, sanctions/anti-corruption on every counterparty. Statute and
+      article checks run against source text (k-law), never memory. The
+      Screening gate reads the result as a declared required artifact (flow.spec
+      S4); an unmet mandatory item blocks unless an active waiver covers it
+      (ADR-0037).
+  - id: 4
+    gate: Screening
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: Confirm Screening deliverables complete; open Pre-FS.
+
+kill_criteria:
+  - condition: no_viable_target_in_longlist
+    action: halt
+  - condition: preliminary_hhi_flags_certain_block
+    action: escalate_to_risk_officer
+  # v1.3.0 (ADR-0187 phase P2, finding M4): the flow.spec Screening-gate
+  # summary lines get a procedure declaration and a registry entry each.
+  # Declared-but-inert (predicate null) until risk-officer + quant-methodologist
+  # set thresholds; until then the gate reviewers judge them.
+  - condition: market_structurally_unattractive
+    action: halt
+  - condition: data_confidence_not_judgeable
+    action: halt
+  - condition: strategic_fit_knock_out_failed
+    action: halt
+
+legal_basis:
+  - "Group New Business Review Policy §2.3 (six-validator requirement applies from DD, not Screening)"
+  - "Design v1.0 §6.3 (procedure/skill authority split)"
+  - "Meeting M1 (process-2026-08-20-m1-process-skeleton.md) gate deliverable definitions"
+  - "checklists/strategic-fit-screening-checklist.yaml (chk-strategic-fit)"
+  - "checklists/legal-regulatory-checklist.yaml (chk-legal-regulatory)"
+  - "Owner decision D6' (2026-10-28, amends ADR-0187 D6; DEC-20261028-03) — synergy identification (market-intelligence-agent) split from quantification (financial-analyst)"
+  - "ADR-0187 (process SSOT and decision evidence) phase P2 — synergy author/red-team steps (D6), legal-regulatory producer step (H9), screening kill-criteria declarations (M4)"
+  - "ADR-0051 (workflow gap closure — strategic fit at first screen)"
+  - "2026-08-22 RAG formalization design Decision 5e / reversal #6 (fact-gated HHI pre-screen; origin exempts the longlist step only — applies_when evaluated by db/lib/applies-when.ts)"
+  - "Cooper Stage-Gate Gate 1 (Idea Screen) / HM Treasury Green Book Strategic Outline Case — strategic filter precedes heavy analysis (docs/research/venture-governance-best-practice.md Area A)"
+
+owner_agent: process-governance-manager
+last_reviewed: "2026-10-28"

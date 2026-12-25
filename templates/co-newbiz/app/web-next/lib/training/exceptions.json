@@ -1,0 +1,87 @@
+{
+  "holdOpportunity": {
+    "ko": "훈련 예외: pre_fs HOLD 기회",
+    "en": "Training exception: HOLD at pre_fs opportunity",
+    "ja": "研修例外：pre_fs HOLD 機会"
+  },
+  "killOpportunity": {
+    "ko": "훈련 예외: 스크리닝 KILL 기회",
+    "en": "Training exception: KILL at screening opportunity",
+    "ja": "研修例外：スクリーニング KILL 機会"
+  },
+  "nogoProject": {
+    "ko": "훈련 예외: IC NO-GO 프로젝트",
+    "en": "Training exception: IC NO-GO project",
+    "ja": "研修例外：IC NO-GO プロジェクト"
+  },
+  "conditionalProject": {
+    "ko": "훈련 예외: 조건부 승인 프로젝트",
+    "en": "Training exception: conditional approval project",
+    "ja": "研修例外：条件付き承認プロジェクト"
+  },
+  "killCriteriaProject": {
+    "ko": "훈련 예외: 킬 크라이테리아 재정 프로젝트",
+    "en": "Training exception: kill-criteria override project",
+    "ja": "研修例外：キルクライテリア上書きプロジェクト"
+  },
+  "killCriteriaSite": {
+    "ko": "훈련 예외: 인프라 최소 기준 미충족 부지",
+    "en": "Training exception: site failing infrastructure minimums",
+    "ja": "研修例外：インフラ最低基準未達の候補地"
+  },
+  "ragCapIndustry": {
+    "ko": "훈련 예외: RAG 상한 산업",
+    "en": "Training exception: RAG-capped industry",
+    "ja": "研修例外：RAG 上限産業"
+  },
+  "ragCapUp1": {
+    "ko": "훈련 예외: 상위 산업 1",
+    "en": "Training exception: upstream industry 1",
+    "ja": "研修例外：上流産業 1"
+  },
+  "ragCapUp2": {
+    "ko": "훈련 예외: 상위 산업 2",
+    "en": "Training exception: upstream industry 2",
+    "ja": "研修例外：上流産業 2"
+  },
+  "ragCapProject": {
+    "ko": "훈련 예외: RAG 상한 프로젝트",
+    "en": "Training exception: RAG capped project",
+    "ja": "研修例外：RAG 上限プロジェクト"
+  },
+  "staleOpportunity": {
+    "ko": "훈련 예외: 낡은 게이트 결정",
+    "en": "Training exception: stale gate decision",
+    "ja": "研修例外：陳腐化したゲート決定"
+  },
+  "pendingCountersignProject": {
+    "ko": "훈련 예외: 연서 대기 프로젝트",
+    "en": "Training exception: pending countersign project",
+    "ja": "研修例外：カウンターサイン待ちプロジェクト"
+  },
+  "waiverProject": {
+    "ko": "훈련 예외: 면제 거부 프로젝트",
+    "en": "Training exception: rejected waiver project",
+    "ja": "研修例外：免除却下プロジェクト"
+  },
+  "evidenceStandardIndustry": {
+    "ko": "훈련 예외: 근거 검토(표준)",
+    "en": "Training exception: evidence review (standard)",
+    "ja": "研修例外：証拠レビュー（標準）"
+  },
+  "evidenceLightweightIndustry": {
+    "ko": "훈련 예외: 근거 검토(경량)",
+    "en": "Training exception: evidence review (lightweight)",
+    "ja": "研修例外：証拠レビュー（軽量）"
+  },
+  "dataConfidenceUnknownIndustry": {
+    "ko": "훈련 예외: 데이터 신뢰도 U 산업",
+    "en": "Training exception: unknown data-confidence industry",
+    "ja": "研修例外：データ信頼度 U 産業"
+  },
+  "dataConfidenceUnknownOpportunity": {
+    "ko": "훈련 예외: 데이터 신뢰도 U 기회",
+    "en": "Training exception: data confidence U opportunity",
+    "ja": "研修例外：データ信頼度 U 機会"
+  }
+}

@@ -254,15 +254,15 @@ describe("template-less variant (self-declared project variant, T-20261207-022)"
     });
     return { status: r.exitCode, out: `${r.stdout.toString()}${r.stderr.toString()}` };
   };
-  const expected = "not-a-template: no templates/co-newbiz (self-declared project variant; see T-20261207-022)";
+  const expected = "not-a-template: no templates/co-no-such-variant (self-declared project variant; see T-20261207-022)";
 
   test("the evidence string names the self-declared project variant", () => {
-    expect(notATemplateEvidence("co-newbiz")).toBe(expected);
-    expect(notATemplateReport("co-newbiz").verdict).toBe("SKIP");
+    expect(notATemplateEvidence("co-no-such-variant")).toBe(expected);
+    expect(notATemplateReport("co-no-such-variant").verdict).toBe("SKIP");
   });
 
   test("--variant on a name with no template is a SKIP verdict, exit 0 (not a path error)", () => {
-    const r = runCli(["--variant", "co-newbiz", "--json"]);
+    const r = runCli(["--variant", "co-no-such-variant", "--json"]);
     expect(r.status).toBe(0);
     const parsed = JSON.parse(r.out) as { verdict: string; status: string; criteria: Criterion[] };
     expect(parsed.verdict).toBe("SKIP");
@@ -272,7 +272,7 @@ describe("template-less variant (self-declared project variant, T-20261207-022)"
   });
 
   test("the human output carries the exact SKIP line and never a doubled templates/ path", () => {
-    const r = runCli(["--variant", "co-newbiz"]);
+    const r = runCli(["--variant", "co-no-such-variant"]);
     expect(r.status).toBe(0);
     expect(r.out).toContain(expected);
     expect(r.out).not.toContain("templates/templates/");

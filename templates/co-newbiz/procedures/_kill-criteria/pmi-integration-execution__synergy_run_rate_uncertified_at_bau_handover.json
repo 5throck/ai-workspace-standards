@@ -1,0 +1,14 @@
+{
+  "procedure": "pmi-integration-execution",
+  "criterion_id": "synergy_run_rate_uncertified_at_bau_handover",
+  "title": "Synergy run-rate uncertified at BAU handover",
+  "action": "halt",
+  "predicate": { "op": "in", "var": "pmi.synergy_run_rate_certified", "values": ["not_certified"] },
+  "enabled": true,
+  "policy_id": "gd-0024-class-c-decisions",
+  "thresholds_source": "docs/decisions/2026-08-24-class-c-decisions.md (c) — certified = >=90% committed COST-synergy run-rate (>=9000 bp) in annualized P&L actuals vs the close-locked baseline, sustained >=2 quarters, CFO-signed package. Var seeded by migration 0026 per ADR-0063",
+  "notes": "Design §B.4: blocks IMO demobilization — the BAU exit is a completeness fact, not a judgment call (same logic as PR-10's financing precondition). THRESHOLD UPDATE (2026-08-24): the certification criteria are DECIDED by docs/decisions/2026-08-24-class-c-decisions.md (anchor gd-0024-class-c-decisions) — certified = >=90% of committed COST-synergy run-rate in annualized P&L actuals vs the close-locked baseline, sustained 2 consecutive quarters (or 3 monthly closes), CFO-signed package with owner countersignatures; baseline changes post-close need CFO approval + disclosure. The VAR half (pmi.synergy_run_rate_certified) needs certification-recording schema — entry stays inert until its extension round per ADR-0060 §3. Declared in YAML, not yet executable — predicate null by design until that record exists (activation convention per ADR-0057). Classification (ADR-0060): class (iii) — no snapshot var; proposed: pmi.synergy_run_rate_certified (boolean); was 'criteria pending open question (c)' — now decided.",
+  "evaluable_from": "S12",
+  "reevaluate_at": "open_monitoring",
+  "evaluable_from_evidence": "pmi.synergy_run_rate_certified; S12 monitoring, closed only by a recorded human decision on the S12 monitoring surface (C-6)"
+}

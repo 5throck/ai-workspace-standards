@@ -1,0 +1,204 @@
+{
+  "batch": "components",
+  "description": "Batch G3 (positional {pN} placeholder rename) — components.* namespaces (brownfieldTarget, capabilityJudgement, ourCompany, targetScope, segmentRemapDialog, entryMarketContext, gateDecision, entryMarketDerivationPanel, financialAnalysis, driverLinks, s5Linkage, capabilityAttainability). Names frozen from call-site context; every key preserves placeholder count and ICU kinds.",
+  "namespaces": [
+    "components.capabilityAttainability.panel",
+    "components.capabilityJudgement.dialog",
+    "components.capabilityJudgement.editor",
+    "components.capabilityJudgement.heldDialog",
+    "components.capabilityJudgement.table",
+    "components.entryMarketContext.strip",
+    "components.financialAnalysis.panel",
+    "components.gateDecision.panel",
+    "components.ourCompany.constants",
+    "components.ourCompany.membersPanel",
+    "components.ourCompany.profileEvidence",
+    "components.ourCompany.profileFinancialsTab",
+    "components.ourCompany.useOurGroups",
+    "components.ourCompany.businessTargets",
+    "components.s5Linkage",
+    "components.targetScope.editor",
+    "components.brownfieldTarget.evalTab",
+    "components.brownfieldTarget.dataTabs",
+    "components.brownfieldTarget.competitorRegistry",
+    "components.brownfieldTarget.aiProfileTab",
+    "components.brownfieldTarget.overviewTabs",
+    "components.brownfieldTarget.precheckTab",
+    "components.driverLinks",
+    "components.entryMarketDerivationPanel",
+    "components.segmentRemapDialog"
+  ],
+  "keys": {
+    "components.capabilityAttainability.panel.selectedTargetP1": { "p1": "target" },
+
+    "components.capabilityJudgement.dialog.aiDraftedTheP1CellsP2ReviewEditThenApply": {
+      "p1": "count",
+      "p2": "emptyCells"
+    },
+    "components.capabilityJudgement.dialog.assumptionP1": { "p1": "estimate" },
+    "components.capabilityJudgement.dialog.confirmedP1P2": { "p1": "confirmedBy", "p2": "confirmedAt" },
+    "components.capabilityJudgement.dialog.costEvidenceP1": { "p1": "cost" },
+    "components.capabilityJudgement.dialog.couldNotProposeP1P2": { "p1": "unfilled", "p2": "note" },
+    "components.capabilityJudgement.dialog.durationEvidenceP1": { "p1": "months" },
+    "components.capabilityJudgement.dialog.emptyCellsP1": { "p1": "cells" },
+    "components.capabilityJudgement.dialog.noEmptyCellsToFill": { "p1": "detail" },
+    "components.capabilityJudgement.dialog.p1Judgement": { "p1": "capability" },
+    "components.capabilityJudgement.dialog.p1PerCycleWindowP2": { "p1": "cost", "p2": "window" },
+    "components.capabilityJudgement.dialog.p1WithThePreviousJudgement": { "p1": "capability" },
+
+    "components.capabilityJudgement.editor.emptyCellsP1": { "p1": "cells" },
+    "components.capabilityJudgement.editor.judgementProposalFailedP1Try": { "p1": "error" },
+    "components.capabilityJudgement.editor.p1CellsAcrossP2Row": { "p1": "rows", "p2": "cells" },
+    "components.capabilityJudgement.editor.p1ItemS": { "p1": "count" },
+    "components.capabilityJudgement.editor.p1MoreRowSExceed": { "p1": "rows", "p2": "limit" },
+
+    "components.capabilityJudgement.heldDialog.existingHoldingEntitiesP1": { "p1": "entities" },
+    "components.capabilityJudgement.heldDialog.p1HeldEvidence": { "p1": "capability" },
+    "components.capabilityJudgement.heldDialog.p1HeldEvidenceP2P3": {
+      "p1": "capability",
+      "p2": "action",
+      "p3": "entered"
+    },
+
+    "components.capabilityJudgement.table.aiDraftUnsavedP1A": { "p1": "fields" },
+    "components.capabilityJudgement.table.confirmedP1": { "p1": "confirmedBy" },
+    "components.capabilityJudgement.table.evidenceP1P2P3Judgement": { "p1": "note", "p2": "by", "p3": "date" },
+    "components.capabilityJudgement.table.p1Judgement": { "p1": "capability" },
+
+    "components.entryMarketContext.strip.estimateP1P2PerCurrency": {
+      "p1": "currency",
+      "p2": "rate",
+      "p3": "scale",
+      "p4": "sourceMarket",
+      "p5": "unit",
+      "p6": "factor",
+      "p7": "steps"
+    },
+    "components.entryMarketContext.strip.factorP1ChainP2Steps": { "p1": "factor", "p2": "steps" },
+    "components.entryMarketContext.strip.growthP1": { "p1": "growth" },
+    "components.entryMarketContext.strip.growthP12": { "p1": "growth" },
+    "components.entryMarketContext.strip.p1P2YrAnnualRevenue": { "p1": "scale", "p2": "currency" },
+    "components.entryMarketContext.strip.p1Yr": { "p1": "growth" },
+    "components.entryMarketContext.strip.s1AnchorP1FactorP2": { "p1": "anchor", "p2": "factor", "p3": "steps" },
+    "components.entryMarketContext.strip.s1AnchorVP1P2": { "p1": "version", "p2": "anchor", "p3": "unit" },
+
+    "components.financialAnalysis.panel.financialDataP1Yr": { "p1": "years" },
+    "components.financialAnalysis.panel.p1HundredMillions": { "p1": "value" },
+    "components.financialAnalysis.panel.syncedP1": { "p1": "syncedAt" },
+
+    "components.gateDecision.panel.evidenceP1TheDecisionIs": { "p1": "rationale" },
+    "components.gateDecision.panel.failedToSaveConfirmationP1": { "p1": "error" },
+    "components.gateDecision.panel.llmProposalP1": { "p1": "provider" },
+    "components.gateDecision.panel.p1DecisionHistory": { "p1": "gate" },
+    "components.gateDecision.panel.recordedTheP1P2Decision": { "p1": "gate", "p2": "decision" },
+    "components.gateDecision.panel.recordTheP1P2Decision": { "p1": "gate", "p2": "decision" },
+
+    "components.ourCompany.constants.overP1DaysSinceAnalysis": { "p1": "days" },
+    "components.ourCompany.membersPanel.changeP1Role": { "p1": "company" },
+    "components.ourCompany.membersPanel.editP1CompanyName": { "p1": "company" },
+    "components.ourCompany.membersPanel.editP1DartId": { "p1": "company" },
+    "components.ourCompany.membersPanel.p1Affiliates": { "p1": "group" },
+    "components.ourCompany.membersPanel.p2OfP1AffiliatesAnalyzed": {
+      "p1": "total",
+      "p2": "analyzed",
+      "p3": "lastDate"
+    },
+    "components.ourCompany.membersPanel.uploadP1EvidenceFiles": { "p1": "company" },
+    "components.ourCompany.profileEvidence.failedP1": { "p1": "reason" },
+    "components.ourCompany.profileEvidence.saveAsNewVersionP1": { "p1": "count" },
+    "components.ourCompany.profileFinancialsTab.dartP1": { "p1": "year" },
+    "components.ourCompany.profileFinancialsTab.p1HundredMillionKrw": { "p1": "value" },
+    "components.ourCompany.profileFinancialsTab.p1HundredMillions": { "p1": "value" },
+    "components.ourCompany.profileFinancialsTab.p1HundredMillions2": { "p1": "value" },
+    "components.ourCompany.useOurGroups.analysisFailedP1Run": { "p1": "error" },
+    "components.ourCompany.useOurGroups.deleteP1": { "p1": "company" },
+    "components.ourCompany.useOurGroups.deleteP12": { "p1": "group" },
+    "components.ourCompany.useOurGroups.p1IsMissingItsDart": { "p1": "company" },
+    "components.ourCompany.businessTargets.deleteConfirmTitle": { "p1": "metric" },
+
+    "components.s5Linkage.sourcePinned": { "p1": "pin", "p2": "date" },
+    "components.s5Linkage.sourceRatio": { "p1": "opex", "p2": "capex", "p3": "initial" },
+
+    "components.targetScope.editor.anchorValueP1KrwM": { "p1": "value" },
+    "components.targetScope.editor.confidenceP1": { "p1": "grade" },
+    "components.targetScope.editor.evidenceScopeP1": { "p1": "scope" },
+    "components.targetScope.editor.p1PreviouslySavedCode": { "p1": "code" },
+    "components.targetScope.editor.p1S1WeightP2": { "p1": "label", "p2": "weight" },
+    "components.targetScope.editor.segmentsP1": { "p1": "segments" },
+    "components.targetScope.editor.segmentsP12": { "p1": "segments" },
+    "components.targetScope.editor.unitP1": { "p1": "unit" },
+    "components.targetScope.editor.segmentNotInPinnedVersion": { "p1": "version", "p2": "segments" },
+    "components.targetScope.editor.segmentNotInPinnedVersionFromEarlier": {
+      "p1": "version",
+      "p2": "segments",
+      "p3": "lastValidVersion"
+    },
+
+    "components.brownfieldTarget.evalTab.scoreOf100": { "p1": "score" },
+    "components.brownfieldTarget.evalTab.judgedCountLabel": { "p1": "judged", "p2": "total" },
+    "components.brownfieldTarget.evalTab.unscoredWeights": { "p1": "remaining", "p2": "total" },
+    "components.brownfieldTarget.evalTab.weightLabel": { "p1": "weight" },
+    "components.brownfieldTarget.evalTab.weightAria": { "p1": "label" },
+    "components.brownfieldTarget.evalTab.verdictAria": { "p1": "label" },
+    "components.brownfieldTarget.evalTab.addItemAria": { "p1": "category" },
+    "components.brownfieldTarget.evalTab.pendingChanges": { "p1": "count" },
+    "components.brownfieldTarget.evalTab.saveCategoryButton": { "p1": "category" },
+    "components.brownfieldTarget.evalTab.saveCategoryCountSuffix": { "p1": "count" },
+
+    "components.brownfieldTarget.dataTabs.dartFinancialsHeading": { "p1": "year" },
+    "components.brownfieldTarget.dataTabs.dartSourceObtained": { "p1": "year" },
+    "components.brownfieldTarget.dataTabs.webResearchCount": { "p1": "count" },
+    "components.brownfieldTarget.dataTabs.dartReportLabel": { "p1": "year" },
+
+    "components.brownfieldTarget.competitorRegistry.countChip": { "p1": "count" },
+    "components.brownfieldTarget.competitorRegistry.excludedSummary": { "p1": "count" },
+    "components.brownfieldTarget.competitorRegistry.openProposals": { "p1": "count" },
+
+    "components.brownfieldTarget.aiProfileTab.swotHeading": { "p1": "company" },
+    "components.brownfieldTarget.aiProfileTab.externalResearchCount": { "p1": "count" },
+    "components.brownfieldTarget.aiProfileTab.analysisFailed": { "p1": "error" },
+    "components.brownfieldTarget.aiProfileTab.researchSourcesNote": { "p1": "count" },
+
+    "components.brownfieldTarget.overviewTabs.aiProfileHeading": { "p1": "company" },
+    "components.brownfieldTarget.overviewTabs.capLabel": { "p1": "grade" },
+    "components.brownfieldTarget.overviewTabs.researchEvidenceHeading": { "p1": "count" },
+    "components.brownfieldTarget.overviewTabs.allSourcesPre": { "p1": "count" },
+
+    "components.brownfieldTarget.precheckTab.confirmedChipTitle": { "p1": "assessed", "p2": "total" },
+    "components.brownfieldTarget.precheckTab.mandatoryOpenSuffix": { "p1": "items" },
+    "components.brownfieldTarget.precheckTab.confirmedChip": { "p1": "assessed", "p2": "total" },
+    "components.brownfieldTarget.precheckTab.sourceLine": { "p1": "url" },
+
+    "components.driverLinks.removeAria": { "p1": "driver" },
+    "components.driverLinks.attachSelectAria": { "p1": "opportunity" },
+
+    "components.entryMarketDerivationPanel.segmentRemapAppliedP1P2P3P4": {
+      "p1": "fromVersion",
+      "p2": "toVersion",
+      "p3": "appliedAt",
+      "p4": "appliedBy"
+    },
+    "components.entryMarketDerivationPanel.segmentReferenceStale": { "p1": "version", "p2": "segments" },
+    "components.entryMarketDerivationPanel.segmentReferenceFromEarlier": {
+      "p1": "version",
+      "p2": "segments",
+      "p3": "lastValidVersion"
+    },
+
+    "components.segmentRemapDialog.failedWithReasonP1": { "p1": "reason" },
+    "components.segmentRemapDialog.mapTo": { "p1": "code" },
+    "components.segmentRemapDialog.failedWithCode": { "p1": "code" },
+    "components.segmentRemapDialog.appliedP1P2": { "p1": "references", "p2": "opportunities" },
+    "components.segmentRemapDialog.summaryP1P2P3P4": {
+      "p1": "references",
+      "p2": "opportunities",
+      "p3": "unchanged",
+      "p4": "fromVersion"
+    },
+    "components.segmentRemapDialog.unmappedP1": { "p1": "codes" },
+    "components.segmentRemapDialog.legacyP1": { "p1": "codes" },
+    "components.segmentRemapDialog.unusedP1": { "p1": "codes" },
+    "components.segmentRemapDialog.violationsP1": { "p1": "codes" }
+  },
+  "ignoreEmbeddedLeaves": ["deleteP1"]
+}
