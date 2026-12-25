@@ -8,7 +8,7 @@ const { ThemeBootstrap } = requireWeb("./components/ThemeBootstrap.tsx");
 
 function runBootstrap(value: string | Error | null) {
   const markup = renderToStaticMarkup(createElement(ThemeBootstrap));
-  const script = markup.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  const script = markup.match(/<script>([\s\S]*?)<\/script[^>]*>/i)?.[1];
   if (!script) throw new Error("Server did not render the theme bootstrap");
   const document = { documentElement: { dataset: {} as Record<string, string> } };
   const localStorage = {

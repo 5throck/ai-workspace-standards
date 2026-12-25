@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * Analyst-supplied source fetcher for company profile generation (ADR-0172 amendment 2026-10-15 (4)).
  *
@@ -17,6 +17,7 @@ import * as net from "node:net";
 import { validateUrl, type SSRFValidationResult } from "../../../scripts/lib/ssrf.ts";
 import { catalogText } from "./localization/prose.ts";
 import { isTrainingProfile } from "./training/profile.ts";
+import { stripTags } from "./text-sanitize.ts";
 
 function sf(locale: string, suffix: string, params: Record<string, string | number> = {}): string {
   return catalogText(locale, `components.safeFetchText.${suffix}`, params);
@@ -133,10 +134,7 @@ export function stripControlChars(s: string): string {
 export function htmlToReadableText(html: string): { title?: string; text: string } {
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleMatch
-    ? decodeEntities(titleMatch[1].replace(/<[^>]*>/g, ""))
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 200)
+    ? decodeEntities(stripTags(titleMatch[1])).replace(/\s+/g, " ").trim().slice(0, 200)
     : undefined;
   const text = html
     .replace(/<!--[\s\S]*?-->/g, " ")

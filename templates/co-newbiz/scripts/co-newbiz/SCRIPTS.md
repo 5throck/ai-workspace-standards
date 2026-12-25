@@ -35,12 +35,12 @@
 | `db-export.ts` | 1.0.0 | active | db-export.ts — ADR-0002's portability verification mechanism. | `bun scripts/co-newbiz/db-export.ts` |
 | `db-integrity.ts` | 1.0.2 | active | 1.0.2 (ADR-0186 P3 H1): when the gate_decision delete guard (migration 0175) exists, --fix deletes nothing and only reports; orphans stay visible | `bun scripts/co-newbiz/db-integrity.ts` |
 | `demo.ts` | 1.0.0 | active | Both demo chains with their human decisions already recorded — the full S1→S12 lifecycle per track (brownfield M&A and greenfield new establishment). | `bun scripts/co-newbiz/demo.ts` |
-| `design-lint.ts` | 1.8.0 | active | design-lint (skills/design-lint) — mechanical enforcement of the Onyx 3.0 design guide (docs/design-system/design-guide.md) | `bun scripts/co-newbiz/design-lint.ts` |
-| `driver-tree.ts` | 1.0.0 | active | fin:driver-tree — runs python/driver_tree.py against a canonical financial model JSON and prints the 5-level ROIC Value Driver Tree | `bun scripts/co-newbiz/driver-tree.ts` |
+| `design-lint.ts` | 1.8.1 | active | design-lint (skills/design-lint) — mechanical enforcement of the Onyx 3.0 design guide (docs/design-system/design-guide.md) | `bun scripts/co-newbiz/design-lint.ts` |
+| `driver-tree.ts` | 1.0.1 | active | fin:driver-tree — runs python/driver_tree.py against a canonical financial model JSON and prints the 5-level ROIC Value Driver Tree | `bun scripts/co-newbiz/driver-tree.ts` |
 | `env-check.ts` | 1.3.0 | active | env-check.ts — ADR-0075 pre-flight gate for pipeline API stages. | `bun scripts/co-newbiz/env-check.ts` |
 | `execution-brief.ts` | 1.0.0 | active | See the file header | `bun scripts/co-newbiz/execution-brief.ts` |
-| `fin-analyze.ts` | 1.0.0 | active | fin:analyze — runs python/kpi.py against a canonical financial model JSON and prints the KPI report | `bun scripts/co-newbiz/fin-analyze.ts` |
-| `fin-pipeline.ts` | 1.0.0 | active | fin:pipeline — full DART-JSON -> validate -> normalize -> KPI pipeline, design v1.0 §4-4 ("DART collection → accounting consistency check → IFRS canonical normalization → KPI") | `bun scripts/co-newbiz/fin-pipeline.ts` |
+| `fin-analyze.ts` | 1.0.1 | active | fin:analyze — runs python/kpi.py against a canonical financial model JSON and prints the KPI report | `bun scripts/co-newbiz/fin-analyze.ts` |
+| `fin-pipeline.ts` | 1.0.1 | active | fin:pipeline — full DART-JSON -> validate -> normalize -> KPI pipeline, design v1.0 §4-4 ("DART collection → accounting consistency check → IFRS canonical normalization → KPI") | `bun scripts/co-newbiz/fin-pipeline.ts` |
 | `fin-project.ts` | 1.0.1 | active | fin-project.ts — fin:project (Wave A3): one project's financial rollup as JSON. Read-only aggregate over what already exists: - business_case_model × business_case_line:... | `bun scripts/co-newbiz/fin-project.ts` |
 | `gate-integrity-shadow-report.ts` | 1.1.0 | active | Which family owns each refusal code (the enforce-flip order is per family). | `bun scripts/co-newbiz/gate-integrity-shadow-report.ts` |
 | `gate-precheck.ts` | 1.0.0 | active | See the file header | `bun scripts/co-newbiz/gate-precheck.ts` |
@@ -58,7 +58,7 @@
 | `graph-map.ts` | 1.3.0 | active | graph:map — procedure→agent/skill graph mapping over the MERGED procedure space | `bun scripts/co-newbiz/graph-map.ts` |
 | `graph.ts` | 0.6.0 | active | Multi-element skill graph extractor — pilot per docs/designs/2026-08-24-multi-element-skill-graph-pilot-design.md. | `bun scripts/co-newbiz/graph.ts` |
 | `hwp-extract.ts` | 1.0.0 | active | hwp-extract — legacy HWP 5.0 text extraction wrapper | `bun scripts/co-newbiz/hwp-extract.ts` |
-| `i18n-lint.ts` | 1.3.1 | active | i18n-lint — the re-liquefaction guard (design 2026-10-23-i18n-ui-adoption §3.6; guard hardening batch E, design 2026-12-17-locale-e-guard-hardening) | `bun scripts/co-newbiz/i18n-lint.ts` |
+| `i18n-lint.ts` | 1.3.2 | active | i18n-lint — the re-liquefaction guard (design 2026-10-23-i18n-ui-adoption §3.6; guard hardening batch E, design 2026-12-17-locale-e-guard-hardening) | `bun scripts/co-newbiz/i18n-lint.ts` |
 | `import-base-rates.ts` | 1.1.0 | active | Import base_rate rows (ADR-0187 D2, migration 0181) from a JSON file. | `bun scripts/co-newbiz/import-base-rates.ts` |
 | `import-benchmark-cases.ts` | 1.0.0 | active | Import benchmark_case rows with mandatory provenance (ADR-0187 D2, migration 0181) | `bun scripts/co-newbiz/import-benchmark-cases.ts` |
 | `job-worker.ts` | 1.2.0 | active | Existing DB handle (in-process handler) | `bun scripts/co-newbiz/job-worker.ts` |
@@ -104,7 +104,7 @@
 | `prompt-literal-lint.ts` | 1.0.0 | active | prompt-literal-lint — enforcement of P1 "prompts live only in the registry, in English" (ADR-0230 / design 2026-12-16-llm-output-locale §5.5). | `bun scripts/co-newbiz/prompt-literal-lint.ts` |
 | `rag.ts` | 1.3.0 | active | rag — evaluate and persist a six-dimension RAG assessment from a scenario JSON. Design v1.0 §4-2, docs/governance/rag-framework.md, FR-RAG-01..08, Wave 5.3. | `bun scripts/co-newbiz/rag.ts` |
 | `reconfirm-requirement.ts` | 1.1.0 | active | Open a project re-confirmation requirement (ADR-0186 owner decision O-6, migration 0179) from the command line | `bun scripts/co-newbiz/reconfirm-requirement.ts` |
-| `report.ts` | 1.1.0 | active | report — renders a Markdown deliverable to docx / pdf / hwpx through the shared AST (python/report/), with the glossary appendix auto-appended from glossary/*.yaml | `bun scripts/co-newbiz/report.ts` |
+| `report.ts` | 1.1.1 | active | report — renders a Markdown deliverable to docx / pdf / hwpx through the shared AST (python/report/), with the glossary appendix auto-appended from glossary/*.yaml | `bun scripts/co-newbiz/report.ts` |
 | `reset-ungrounded-s1.ts` | 1.0.0 | active | One-time cleanup for S1 externally ungrounded versions (design 2026-12-15-s1-data-source-required-gate-design D-5/D-7/D-8, DEC-20261215-06). | `bun scripts/co-newbiz/reset-ungrounded-s1.ts` |
 | `restore-capability-levels.ts` | 1.0.1 | active | UPDATE statement for the level restore | `bun scripts/co-newbiz/restore-capability-levels.ts` |
 | `restore.ts` | 1.0.0 | active | SQLite restore — the rollback mechanism ADR-0014's migration discipline relies on (this codebase has no per-migration DOWN script; a migration is "reversible" precisely because... | `bun scripts/co-newbiz/restore.ts` |
@@ -126,7 +126,7 @@
 | `seed-training-exceptions.ts` | 1.0.0 | active | Seed the ten exception-path features for one showcase run prefix. | `bun scripts/co-newbiz/seed-training-exceptions.ts` |
 | `setup-python-env.ts` | 1.0.0 | active | setup-python-env.ts — preliminary step that prepares the repo-root `.venv` for the Monte Carlo engine (python/sim_engine) and, when a GPU is present or requested, installs the... | `bun scripts/co-newbiz/setup-python-env.ts` |
 | `shadow-compare.ts` | 1.0.0 | active | Shadow-traffic comparator — ADR-0069/0070 Phase 4 (design doc §6). | `bun scripts/co-newbiz/shadow-compare.ts` |
-| `simulate.ts` | 1.0.0 | active | simulate — runs python/monte_carlo.py against a scenario JSON. Design v1.0 section 4-6 (ADR-0026), section 4-8 (CLI command), section 12 verification item 13 (seeded determinism). | `bun scripts/co-newbiz/simulate.ts` |
+| `simulate.ts` | 1.0.1 | active | simulate — runs python/monte_carlo.py against a scenario JSON. Design v1.0 section 4-6 (ADR-0026), section 4-8 (CLI command), section 12 verification item 13 (seeded determinism). | `bun scripts/co-newbiz/simulate.ts` |
 | `source-adapters.ts` | 1.6.0 | active | source-adapters.ts — the pluggable data-source adapter framework (design: docs/designs/2026-09-09-source-adapter-framework-design.md). | `bun scripts/co-newbiz/source-adapters.ts` |
 | `staleness-report.ts` | 1.0.0 | active | See the file header | `bun scripts/co-newbiz/staleness-report.ts` |
 | `sync-agent-personas.ts` | 1.1.0 | active | sync-agent-personas — generate Claude Code subagent definitions (.claude/agents/<name>.md) from the canonical roster (agents/*.md). | `bun scripts/co-newbiz/sync-agent-personas.ts` |

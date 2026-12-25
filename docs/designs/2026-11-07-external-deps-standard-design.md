@@ -278,6 +278,12 @@ zero deps. The `cli-version-drift.yml` pattern is recorded as a follow-up for a
 SPDX `OR` expressions take the most permissive member. `AND` and `WITH` expressions
 are treated as the strictest member. A deny-class dependency can only be admitted
 by changing the policy constant — a reviewed L1 release with a decision record.
+
+**Amendment 2026-12-24 ([DEC-20261224-03](../decisions/DEC-20261224-03.md)):** an
+`SSPL-1.0` **image** entry (Addendum D) is admitted with a `license_decision`, as an AGPL
+image is. It covers an unmodified, private, internal-only image. It does not cover offering
+the service to outside customers, which needs a legal review first. An `SSPL-1.0` git entry
+stays denied.
 ⚠️ Whether GPL-class tools used as separate processes deserve a review class is a
 user ruling (§12 Q2).
 
@@ -485,6 +491,11 @@ is the single source of truth. Classes:
 | review-standalone | GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later | **FAIL without `license_decision`**; pass with it. The manifest cannot show how a tool is used, so the decision record is the attestation that the tool runs only as a separate process and is never linked or redistributed. Without it the entry is treated as linking GPL (deny). |
 | deny | AGPL-*, SSPL-1.0, BUSL-1.1, `NOASSERTION`, any id not listed above | FAIL; no manifest-level override |
 
+Image entries are the one exception (Addendum D): AGPL, GPL and, since 2026-12-24
+(DEC-20261224-03), `SSPL-1.0` images are `review-standalone`. SSPL admission covers an
+unmodified, private, internal-only image; offering the service to outside customers needs a
+legal review first. `BUSL-1.1` images stay denied.
+
 SPDX expression rules are unchanged from §5.4 (`OR` → most permissive member;
 `AND` / `WITH` → strictest member).
 
@@ -626,6 +637,7 @@ N4 excluded non-git sources. That non-goal is carved out for **published contain
 
 - An entry with `type: "image"` declares `image` (registry/namespace/name, no tag or scheme), `pin` (container tag, not `latest`), optional `digest` (`sha256:<64hex>`), plus the existing `license` / `usage: "as-is"` / `adapter` / `propagation` contract. Clone fields (`repo`, `install`, `install_dir`, `commit`, `checksum`, `excluded_components`) are rejected on it, and `image`/`digest` are rejected on a git entry.
 - AGPL/GPL image licenses are `review-standalone` — the image is a separate service across a network boundary — and require a `license_decision`; without one they fail. Git entries keep the existing policy unchanged.
-- `install` pulls the pinned tag and records the RepoDigest as the advisory tripwire; `verify` skips clone-only checks (V3/V3a/V5/V6/V8/V9) and adds V12 (digest recorded); `check-updates` verifies the pinned tag resolves. Image pin moves are manual — automatic tag discovery is out of scope for v1.
+- Since 2026-12-24 (DEC-20261224-03) `SSPL-1.0` images are in the same class, for an unmodified, private, internal-only image. Outside customers are not covered and need a legal review first.
+- `install` pulls the pinned tag and records the manifest-list digest. With a recorded digest it pulls `image@digest`, stops when the tag points elsewhere, and records a new digest only with `install --id <id> --accept-digest`. `verify` skips clone-only checks (V3/V3a/V5/V6/V8/V9), V12 compares the recorded digest with the tag, and V13 warns for a tag without a full version. `check-updates` reads the registry tag list and reports a newer stable `MAJOR.MINOR.PATCH` tag. Image pin moves stay manual.
 - The manifest stays schema v2 and additive: an entry without `type` is a git entry, so existing manifests keep their meaning.
 

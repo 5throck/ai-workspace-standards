@@ -290,7 +290,7 @@ export function validateTemplateEntry(args: {
 
 /** Neutralize closing data-fence tags inside interpolated data (prompt-injection guard). */
 export function escapeDataFenceContent(value: string): string {
-  return value.replace(/<\s*\/\s*data\b/gi, (match) => match.replace("<", "&lt;"));
+  return value.replace(/<(?=\s*\/\s*data\b)/gi, "&lt;");
 }
 
 /** Render an expanded template AST with already-validated values. */

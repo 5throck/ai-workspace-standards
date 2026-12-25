@@ -332,3 +332,12 @@ operator's post-restore check in section 6 step 7.
 
 Monthly, and immediately after any change to `src/migrations.ts`, the store schemas, or the
 data-dir layout. Record the date, snapshot name, and outcome in this section.
+
+## 8. LibreChat stack (stage 1): not yet tested
+
+The `co-workspace-next` project keeps its state in the MongoDB volume `mongo-data`, the Valkey
+volume `cache-data`, the volumes `uploads`, `images` and `logs`, the data directory
+(`CO_WORKSPACE_NEXT_DATA`) and `stack.env`. Without `CREDS_KEY` and `CREDS_IV` of `stack.env`,
+stored credentials cannot be read, so keep that file with the backup, in a protected place. A
+backup and a restore into a second project have not been run yet; record the result here before the
+stack holds data that matters.

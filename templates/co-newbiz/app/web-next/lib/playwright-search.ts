@@ -8,6 +8,7 @@
 import type { WebSource } from "./web-research.ts";
 import { DOMESTIC_LOCALE, type SearchLocaleProfile } from "./s1-search-locale.ts";
 import { assertIntegrationAllowed } from "./training/profile.ts";
+import { stripTags } from "./text-sanitize.ts";
 
 // 테스트 시임 — 실제 Chrome 기동·네트워크 호출 없이 회귀 테스트를 단일하게
 // 만든다(web-research.ts의 setWebResearchOverrideForTests와 같은 취지).
@@ -60,8 +61,7 @@ export function parseDuckDuckGoHtml(html: string, limit: number): WebSource[] {
   const linkRe = /<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
   const snippetRe = /<a[^>]*class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/g;
   const decode = (s: string) =>
-    s
-      .replace(/<[^>]+>/g, "")
+    stripTags(s, "", 1)
       .replace(/&lt;/g, "<")
       .replace(/&gt;/g, ">")
       .replace(/&quot;/g, '"')

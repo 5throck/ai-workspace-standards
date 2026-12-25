@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.3.1
+// @version 1.3.2
 // v1.3.1 (2026-12-18): SCAN_FILES tracks app/web-next/proxy.ts after the Next 16
 //           middleware-to-proxy rename (was app/web-next/middleware.ts).
 /**
@@ -76,6 +76,7 @@ import { join, resolve } from "node:path";
 // path import as locale-union-lint.ts / prompt-literal-lint.ts).
 import ts from "../../app/web-next/node_modules/typescript/lib/typescript.js";
 import localeRegistry from "../../app/web-next/i18n/locales.json";
+import { escapeRegExp } from "../../app/web-next/lib/text-sanitize.ts";
 
 /** Baseline allowlist keyed by repo-root-relative path → Korean-line count. */
 const BASELINE_FILE = join(import.meta.dirname, "i18n-lint.baseline.json");
@@ -380,7 +381,7 @@ export function findLabelKeyMaps(src: string): string[] {
 export function findRawMapUsages(src: string, mapName: string): number[] {
   const code = stripCommentsAndStringsKeepStructure(src);
   const lines = code.split("\n");
-  const usageRe = new RegExp(`(?<![\\w$.])${mapName.replace(/\$/g, "\\$")}\\s*\\(`, "g");
+  const usageRe = new RegExp(`(?<![\\w$.])${escapeRegExp(mapName)}\\s*\\(`, "g");
   const hits: number[] = [];
   let offset = 0;
   const lineStart: number[] = lines.map((l) => {

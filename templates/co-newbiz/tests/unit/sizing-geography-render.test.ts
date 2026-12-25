@@ -11,6 +11,7 @@
 //     같은 평면 표 1개. 없는 분해를 있는 척하지 않는다.
 //  4. 키보드 스크롤 래퍼(.table-scroll, role=region, tabIndex=0)가 그룹마다 유지된다.
 import { describe, expect, test } from "bun:test";
+import { stripTags } from "../../app/web-next/lib/text-sanitize.ts";
 
 const WEB = "../../app/web-next";
 const { renderToStaticMarkup } = (await import(`${WEB}/node_modules/react-dom/server.js`)) as {
@@ -60,7 +61,7 @@ const overseasProject = (project: string, region: string) => ({
 const legacyProject = (project: string) => ({ tier: 3, project, status: "검토 중" });
 
 const headingTexts = (html: string, tag: "h4" | "h5") =>
-  [...html.matchAll(new RegExp(`<${tag}[^>]*>(.*?)</${tag}>`, "g"))].map((m) => m[1].replace(/<[^>]+>/g, "").trim());
+  [...html.matchAll(new RegExp(`<${tag}[^>]*>(.*?)</${tag}>`, "g"))].map((m) => stripTags(m[1], "", 1).trim());
 
 describe("4-B 수요 파이프라인 — 국내 → 해외(권역별) → 미분류", () => {
   const entries = [

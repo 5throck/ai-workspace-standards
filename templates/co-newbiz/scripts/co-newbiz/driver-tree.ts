@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
 /**
  * fin:driver-tree — runs python/driver_tree.py against a canonical financial
  * model JSON and prints the 5-level ROIC Value Driver Tree. Design v1.0
@@ -16,9 +16,10 @@
 import { spawn } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { existsSync } from "node:fs";
+import { quoteWindowsArg } from "../../app/web-next/lib/windows-arg.ts";
 
 function winQuote(path: string): string {
-  return process.platform === "win32" ? `"${path.replace(/"/g, '\\"')}"` : path;
+  return process.platform === "win32" ? quoteWindowsArg(path) : path;
 }
 
 function runPythonScript(scriptName: string, args: string[]): Promise<string> {

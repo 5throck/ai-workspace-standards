@@ -285,7 +285,7 @@ function normalizeText(value: string) {
     .trim()
     .toLowerCase()
     .replace(/\s+/g, " ")
-    .replace(/\s+(?:\u{cd94}\u{c815}|\u{cd94}\uc815\uce58|estimate|estimated)$/u, "");
+    .replace(/ (?:\u{cd94}\u{c815}|\u{cd94}\uc815\uce58|estimate|estimated)$/u, "");
 }
 
 function matchTolerance(expected: number) {

@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * Deterministic reference extraction from reference sections, numbered lists,
  * author-year citations and links, plus the LLM verification helper (D-8).
@@ -13,6 +13,7 @@ import {
   type ExtractedReference,
 } from "../../app/web-next/lib/s1-citation-extract.ts";
 import { evidenceQuoteInText } from "../../app/web-next/lib/source-extract.ts";
+import { hostMatchesDomain } from "../../app/web-next/lib/s1-source-domains.ts";
 
 const REFERENCE_TEXT = `Intro paragraph about the market.
 
@@ -130,8 +131,9 @@ describe("extractReferences — deterministic parsing", () => {
     expect(iea?.publisher).toBe("국제에너지기구");
     const doiRef = refs.find((r) => r.doi === "10.1234/ev2025");
     expect(doiRef).toBeDefined();
-    expect(refs.some((r) => r.url?.includes("facebook.com"))).toBe(false);
-    expect(refs.some((r) => r.url?.includes("unknown.example"))).toBe(false);
+    const urls = refs.flatMap((r) => (r.url ? [new URL(r.url)] : []));
+    expect(urls.some((u) => hostMatchesDomain(u.hostname, "facebook.com"))).toBe(false);
+    expect(urls.some((u) => hostMatchesDomain(u.hostname, "unknown.example"))).toBe(false);
     for (const r of refs) expect(evidenceQuoteInText(r.evidenceQuote, text)).toBe(true);
   });
 

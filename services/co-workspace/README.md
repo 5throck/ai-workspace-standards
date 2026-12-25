@@ -366,6 +366,7 @@ design). In-container background self-updates are inert by design.
 | `CO_WORKSPACE_TENANT_MAX_TURNS` / `CO_WORKSPACE_TENANT_MAX_TOKENS` | `0` | Per-team turn/token caps (`429`, enforced before a turn starts) |
 | `CO_WORKSPACE_ISOLATION` | `process` | `docker` = per-turn ephemeral sibling container (tenant files only) |
 | `CO_WORKSPACE_RUNTIME_IMAGE` | `co-workspace-runtime:latest` | Runtime image for docker isolation (the gateway image also qualifies — it carries hermes) |
+| `CO_WORKSPACE_TOOL_IMAGE` | — (tool containers refused) | Read by the docker broker only. The one image it accepts for the LibreChat workspace server's tool containers (no network, read-only root, no environment). Build it with `docker/build-tools-image.sh`. Leave unset for the current gateway |
 | `HERMES_TAG` | — (required for builds) | Required pinned Hermes base image tag or digest — the suffix after `nousresearch/hermes-agent:` (a specific tag such as `v0.21.0`, or `tag@sha256:<digest>`). Set it in `docker/.env`; there is no default and an unset/empty or `latest` value fails the build. A change is deliberate and classified [Rebuild]: `./rebuild.sh --runtime` builds the gateway/runtime images, runs the in-image SQLite version gate (records the pinned tag, Bun `sqlite_version()`, Hermes Python `sqlite3.sqlite_version` and the Hermes scrub self-test), and recreates containers only after the gate passes |
 | `CO_WORKSPACE_DOCKER_BIN` | `docker` | Docker CLI used for isolation spawns |
 | `CO_WORKSPACE_INSTANCE_ID` | `default` | Label value on turn containers; at boot the gateway removes leftover turn containers carrying its own id (set distinct ids when several gateways share one Docker daemon) |
@@ -775,6 +776,66 @@ docker compose up -d
 tenant registry on `/data` survives; in-memory login sessions do not). Dependency
 changes (`package.json`/`bun.lock`) still need `./rebuild.sh` — the dev overlay mounts
 source only, not `node_modules`.
+
+## LibreChat workspace server and team converter (stage 1, not deployed yet)
+
+`src/workspace/server.ts` is a separate entry point. LibreChat calls its MCP listener; the
+user's browser opens only the signed download and upload links of the second listener. The
+gateway above does not import it.
+
+`run_script` and `start_script_job` run only the reviewed scripts and arguments listed in
+`src/workspace/script-policy.ts` (co-consult and co-work); they refuse everything else, and the
+model then sends code to `run_code`, which always asks the user.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `WORKSPACE_SERVICE_TOKEN`, `WORKSPACE_LINK_KEY` | required | At least 32 bytes each, different |
+| `WORKSPACE_DATA_DIR`, `WORKSPACE_DATA_DIR_HOST` | required / same | Data dir here and on the Docker host |
+| `WORKSPACE_VARIANTS` | required | Teams, comma separated |
+| `WORKSPACE_PORT`, `WORKSPACE_HOST` | `9040`, `127.0.0.1` | MCP listener. Never publish it |
+| `WORKSPACE_LINK_PORT`, `WORKSPACE_LINK_HOST` | `9041`, `127.0.0.1` | Link listener |
+| `WORKSPACE_PUBLIC_URL` | `http://127.0.0.1:<link port>` | Base of the links as the browser sees it |
+| `WORKSPACE_USER_CONTAINERS` | `4` | Tool containers that one user may run at once |
+| `WORKSPACE_JOB_TIMEOUT_MS` | `1800000` | Time limit of a background job |
+
+### LibreChat stack (`docker/librechat/`)
+
+```bash
+LLM_BASE_URL=<openai-compatible url> LLM_API_KEY=<key> docker/librechat/up.sh   # first start
+docker/librechat/up.sh down                                                     # stop (-v removes data)
+bun scripts/librechat-ops.ts create-admin <email> <name> <username>             # password is asked
+bun scripts/librechat-ops.ts create-user  <email> <name> <username>
+```
+
+`up.sh` writes the generated secrets to `~/.co-workspace-next/stack.env` (mode 0600, outside
+git), takes the image digests from `external-deps.json`, and publishes loopback ports only: 9045
+(web), 9046 (file links) and 9455 (local token issuer). The MCP servers are named
+`workspace-<variant>`. Start, stop and production notes are in the
+[operator runbook](docs/operator-runbook.md#11-librechat-stack-stage-1-not-deployed).
+
+### Team converter
+
+`bun services/co-workspace/scripts/convert-team.ts <variant> [--apply] [--remove] [--force-edited] [--group <name>]`.
+Without `--apply` it prints the plan. It uses the LibreChat management API
+(`/api/agents/v1/agents` and `/skills`) with an OAuth client-credentials token and identifies
+itself as `co-workspace-converter/<version>`. That API has no permission route: `--group` prints
+the manual sharing steps for an administrator and states that group access was not verified.
+Skill files must be UTF-8 text of at most 1 MiB. Settings are listed at the top of the script; with
+the local stack:
+
+```bash
+export LIBRECHAT_URL=http://127.0.0.1:9045 LIBRECHAT_TOKEN_URL=http://127.0.0.1:9455/token
+export LIBRECHAT_CLIENT_ID=co-workspace-converter
+export LIBRECHAT_CLIENT_SECRET=...            # OIDC_CLIENT_SECRET of stack.env
+export LIBRECHAT_AGENT_PROVIDER=co-workspace LIBRECHAT_AGENT_MODEL=<model>
+export WORKSPACE_DATA_DIR=$HOME/.co-workspace-next/data
+```
+
+### Contract checks
+
+`bun services/co-workspace/scripts/contract-librechat.ts [--only <name>] [--image <ref>] [--keep]`
+starts its own throwaway project with a mock model, needs Docker and an installed Chrome, and takes
+about ten minutes. It is not part of `test:unit`.
 
 ## Security model
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.1.1
 /**
  * report — renders a Markdown deliverable to docx / pdf / hwpx through the
  * shared AST (python/report/), with the glossary appendix auto-appended
@@ -27,6 +27,7 @@ import { spawn } from "node:child_process";
 import { resolve, dirname, join } from "node:path";
 import { existsSync } from "node:fs";
 import localeRegistry from "../../app/web-next/i18n/locales.json";
+import { quoteWindowsArg } from "../../app/web-next/lib/windows-arg.ts";
 
 export type ReportFormat = "docx" | "pdf" | "hwpx";
 
@@ -72,7 +73,7 @@ const RENDER_SCRIPTS: Record<ReportFormat, string> = {
 };
 
 function winQuote(path: string): string {
-  return process.platform === "win32" ? `"${path.replace(/"/g, '\\"')}"` : path;
+  return process.platform === "win32" ? quoteWindowsArg(path) : path;
 }
 
 // Prefer the project venv (python/requirements.txt) when present — PEP 668

@@ -13,6 +13,14 @@ export function recencyGroupLabel(dateLike, now = Date.now()) {
 export const RECENCY_GROUP_ORDER = ["Today", "Yesterday", "Previous 7 days", "Older"];
 
 /**
+ * Turns to replay into the chat log. GET /tenants/:id/history returns them newest
+ * first; the log shows the newest `limit`, oldest to newest.
+ */
+export function replayTurns(turns, limit = 10) {
+  return (turns ?? []).slice(0, limit).reverse();
+}
+
+/**
  * Donut slice preparation (R5): drop zero/negative values, sort descending,
  * keep the top 7, and bucket the remainder into "others".
  * Returns { top, total } — the pct/dasharray math in the page derives from these.

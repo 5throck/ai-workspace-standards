@@ -398,7 +398,7 @@ describe("OTel GenAI spans", () => {
     configure("openai", "structured");
     mockReplies([openaiText(JSON.stringify(GOOD))]);
     await completeStructured({ messages: [{ role: "user", content: "hi" }], schema: Schema, schemaName: "v", agent });
-    expect(calls.every((c) => c.url.startsWith("https://llm.test"))).toBe(true);
+    expect(calls.every((c) => new URL(c.url).origin === "https://llm.test")).toBe(true);
   });
   test("endpoint set: gen_ai.chat span with attributes and no prompt/completion content", async () => {
     configure("openai", "structured");

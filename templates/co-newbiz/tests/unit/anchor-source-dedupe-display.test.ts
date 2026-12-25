@@ -8,6 +8,7 @@ import {
   visibleAnchorSources,
   visibleExternalReferenceMatch,
 } from "../../app/web-next/lib/anchor-source-evidence.ts";
+import { hostMatchesDomain } from "../../app/web-next/lib/s1-source-domains.ts";
 
 const WEB = "../../app/web-next";
 const { renderToStaticMarkup } = (await import(`${WEB}/node_modules/react-dom/server.js`)) as {
@@ -81,7 +82,9 @@ describe("visibleAnchorSources — 읽기 시점 synthetic 중복 제거", () =>
     expect((frozen as Source[]).some((s) => isSyntheticExternalReferenceSource(s))).toBe(true);
     expect(frozen).toHaveLength(4);
     // 기본 웹 소스와 기존 dedup_loser 줄은 그대로 남는다.
-    expect(visible.filter((s) => s.sourceUrl?.includes("precedenceresearch.com"))).toHaveLength(2);
+    expect(
+      visible.filter((s) => s.sourceUrl && hostMatchesDomain(new URL(s.sourceUrl).hostname, "precedenceresearch.com")),
+    ).toHaveLength(2);
     expect(visible[0].label).toBe("LLM 선험 소스");
     expect(visible[1].estimate).toBe(304.73);
   });

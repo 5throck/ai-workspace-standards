@@ -12,6 +12,7 @@ import {
   setWebResearchOverrideForTests,
 } from "../../app/web-next/lib/web-research.ts";
 import { loadRootEnvPipelineKeys } from "../../app/web-next/lib/root-env.ts";
+import { hostMatchesDomain } from "../../app/web-next/lib/s1-source-domains.ts";
 
 const DDG_FIXTURE = `
 <div class="result results_links">
@@ -87,10 +88,10 @@ describe("provider chain (tavily → ddg)", () => {
   test("tavily 쿼터 초과(432)면 ddg 폴백으로 근거를 확보한다", async () => {
     globalThis.fetch = (async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (url.includes("api.tavily.com")) {
+      if (hostMatchesDomain(new URL(url).hostname, "api.tavily.com")) {
         return new Response("quota", { status: 432 });
       }
-      if (url.includes("duckduckgo.com")) {
+      if (hostMatchesDomain(new URL(url).hostname, "duckduckgo.com")) {
         return new Response(DDG_FIXTURE, { status: 200 });
       }
       return new Response("not found", { status: 404 });
@@ -126,10 +127,10 @@ describe("provider chain (tavily → ddg)", () => {
     let ddgCalled = false;
     globalThis.fetch = (async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (url.includes("api.tavily.com")) {
+      if (hostMatchesDomain(new URL(url).hostname, "api.tavily.com")) {
         return Response.json({ results: [{ title: "t", url: "https://tavily.example/x", content: "c" }] });
       }
-      if (url.includes("duckduckgo.com")) {
+      if (hostMatchesDomain(new URL(url).hostname, "duckduckgo.com")) {
         ddgCalled = true;
         return new Response("", { status: 200 });
       }

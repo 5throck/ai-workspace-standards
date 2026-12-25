@@ -7,6 +7,23 @@ approval: owner-approved design 2026-12-24 (DEC-20261224-01); full move and exte
 implements:
   - docs/designs/2026-12-24-co-workspace-librechat-adoption-design.md
   - docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md
+  - services/co-workspace/external-deps.json
+  - services/co-workspace/src/workspace/server.ts
+  - services/co-workspace/src/workspace/script-policy.ts
+  - services/co-workspace/src/converter/sync.ts
+  - services/co-workspace/scripts/convert-team.ts
+  - services/co-workspace/docker/librechat/docker-compose.yml
+  - services/co-workspace/docker/Dockerfile.tools
+  - services/co-workspace/src/docker-broker-policy.ts
+verified_by:
+  - services/co-workspace/scripts/contract-librechat.ts
+  - tests/unit/co-workspace-librechat-stack.test.ts
+  - tests/unit/co-workspace-ws-mcp.test.ts
+  - tests/unit/co-workspace-ws-run.test.ts
+  - tests/unit/co-workspace-ws-script-policy.test.ts
+  - tests/unit/co-workspace-converter-sync.test.ts
+  - tests/unit/co-workspace-docker-broker-tool-profile.test.ts
+  - tests/unit/co-workspace-external-deps.test.ts
 ---
 
 # ADR-0118: co-workspace Runs Teams as LibreChat Agents with a Workspace Server
@@ -65,7 +82,8 @@ fictional data completed, each run once. The
 
 ## Implementation
 
-No code exists yet. The stage 1 plan is
+Stage 1 code exists and is not deployed. Stage 1 is not complete: see the
+[stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md). The stage 1 plan is
 [`docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md`](../designs/2026-12-24-co-workspace-librechat-stage1-plan.md).
 Each stage adds its code and test paths to `implements:` and `verified_by:`.
 

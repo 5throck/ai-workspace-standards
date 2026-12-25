@@ -5954,17 +5954,17 @@
       "source": "architect",
       "created": "2026-12-24",
       "last_updated": "2026-12-24",
-      "review_notes": "Owner approved 2026-12-24 (DEC-20261224-01, ADR-0118); extended to a full move with LibreChat as an external dependency (DEC-20261224-02). Stage 1 plan: docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md. Not implemented."
+      "review_notes": "Owner approved 2026-12-24 (DEC-20261224-01, ADR-0118); extended to a full move with LibreChat as an external dependency (DEC-20261224-02). Stage 1 base built, not deployed, exit criteria not all met: docs/reports/2026-12-co-workspace-librechat-stage1-report.md. Later stages not started."
     },
     {
       "id": "2026-12-24-co-workspace-librechat-stage1-plan",
       "title": "co workspace librechat stage1 plan",
       "file": "docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md",
-      "status": "draft",
+      "status": "proposed",
       "source": "manual",
       "created": "2026-12-24",
       "last_updated": "2026-12-24",
-      "review_notes": "Stage 1 plan for DEC-20261224-01 and ADR-0118; awaiting owner review."
+      "review_notes": "Stage 1 plan for DEC-20261224-01 and ADR-0118; tasks built and submitted as one PR, exit criteria not all met (see the stage report)."
     },
     {
       "id": "2026-12-24-template-security-hardening-design",

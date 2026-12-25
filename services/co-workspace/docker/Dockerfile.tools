@@ -1,0 +1,28 @@
+# Tool image for the workspace server: one short-lived, no-network container per call.
+# Build context: docker/tools (see build-tools-image.sh). The broker accepts only this image
+# with the fixed entry point below.
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS bun
+WORKDIR /opt/tools
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production --ignore-scripts --linker hoisted
+
+# toolchain-exempt: the workspace has no python pin; this image pins 3.13 by digest (revisit 2027-03-31)
+FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+# pandas for the data scripts; python-pptx and resvg_py (with their dependencies) for the
+# co-work deck scripts.
+RUN pip install --no-cache-dir "pandas>=3.1.2,<4.0" "numpy==2.5.5" \
+  "python-pptx==1.0.2" "resvg_py==0.6.0" "lxml==6.2.1" "pillow==13.0.0" "xlsxwriter==3.3.7" "typing_extensions==4.16.0"
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=bun /opt/tools/node_modules /node_modules
+COPY cow-tool /usr/local/bin/cow-tool
+COPY cow-fs.ts /usr/local/lib/cow/cow-fs.ts
+COPY sitecustomize.py /usr/local/lib/python3.13/site-packages/sitecustomize.py
+RUN chmod 0755 /usr/local/bin/cow-tool \
+  && : > /usr/local/lib/cow/bunfig.toml \
+  && useradd --no-create-home --uid 10000 --user-group --home-dir /tmp cow \
+  && install -d -o 10000 -g 10000 /work/conversation /work/shared \
+  && install -d /work/team
+ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1 BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
+USER 10000:10000
+WORKDIR /work/conversation
+ENTRYPOINT ["/usr/local/bin/cow-tool"]

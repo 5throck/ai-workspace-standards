@@ -7,6 +7,7 @@
 // (ADR-0230 §8); every helper takes an optional locale (default ko = Korean master),
 // so existing callers and tests keep the Korean wording while the UI can render English.
 import { catalogText } from "./localization/prose.ts";
+import { escapeRegExp } from "./text-sanitize.ts";
 
 function emv(locale: string | null | undefined, suffix: string, params: Record<string, string | number> = {}): string {
   return catalogText(locale ?? "ko", `components.establishmentModeView.${suffix}`, params);
@@ -250,9 +251,7 @@ export function withBusinessUnitForm(note: string, form: BusinessUnitForm | ""):
 }
 
 export function stripBusinessUnitForm(note: string): string {
-  const labels = Object.values(BUSINESS_UNIT_FORM_LABEL)
-    .map((l) => l.replace(/[()]/g, "\\$&"))
-    .join("|");
+  const labels = Object.values(BUSINESS_UNIT_FORM_LABEL).map(escapeRegExp).join("|");
   return note.replace(new RegExp(`^${BUSINESS_UNIT_FORM_PREFIX}(?:${labels})(?: / )?`), "");
 }
 

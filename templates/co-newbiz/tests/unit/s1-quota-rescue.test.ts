@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 // biome-ignore-all lint/suspicious/noExplicitAny: test-only payload reads — the
 // assertions pin exact field values deep inside the stored matrix, so a typed
 // envelope would restate every literal twice; the anys never cross a trust
@@ -39,6 +39,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 // Type-only namespace for the dynamically imported web-research module (runtime usages go through `wr` below).
 import type * as wrT from "../../app/web-next/lib/web-research.ts";
+import { hostMatchesDomain } from "../../app/web-next/lib/s1-source-domains.ts";
 
 const ROOT = join(import.meta.dirname, "../..");
 const TEST_DB_PATH = testDataPath("test-s1-quota-rescue.sqlite");
@@ -274,7 +275,6 @@ describe("quantitativeExcerpts — playwright option plumbing", () => {
     ps.setPlaywrightSearchOverrideForTests(HEADLESS_SOURCES);
     const out = await pipeline.quantitativeExcerpts(["q1", "q2"]);
     expect(out).toEqual([]);
-    expect(out.some((s) => s.url.startsWith("https://headless.example.com"))).toBe(false);
   });
 });
 
@@ -504,7 +504,7 @@ describe("runSizingPipeline — quota-rescue end-to-end", () => {
     // leak into the anchor or the growth-context tiers
     expect(
       (matrix.anchor.sources as Array<{ sourceUrl?: string }>).every(
-        (s) => !s.sourceUrl?.startsWith("https://headless.example.com"),
+        (s) => !s.sourceUrl || !hostMatchesDomain(new URL(s.sourceUrl).hostname, "headless.example.com"),
       ),
     ).toBe(true);
     // R7 cost bound — headless reuses the same queries (incl. the step 3 batch);

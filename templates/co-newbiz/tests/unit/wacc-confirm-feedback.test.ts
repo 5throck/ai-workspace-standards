@@ -1,6 +1,7 @@
-// @version 1.0.0
+// @version 1.0.1
 import { describe, expect, test } from "bun:test";
 import { feedbackFor, nextFeedback } from "../../app/web-next/lib/wacc-confirm-feedback.ts";
+import { stripTags } from "../../app/web-next/lib/text-sanitize.ts";
 
 describe("wacc confirm feedback state", () => {
   test("seq increments even for an identical repeated error", () => {
@@ -55,7 +56,7 @@ describe("ConfirmFeedback render", () => {
       const h = render(l, { form: "capm", feedback: ok, pending: false });
       expect(h).toContain("✓");
       expect(h).toContain("⚠");
-      expect(/승인|approved|PASS|검증 완료|verified/i.test(h.replace(/<[^>]+>/g, ""))).toBe(false);
+      expect(/승인|approved|PASS|검증 완료|verified/i.test(stripTags(h, "", 1))).toBe(false);
     }
   });
   test("other form's feedback is hidden", () => {

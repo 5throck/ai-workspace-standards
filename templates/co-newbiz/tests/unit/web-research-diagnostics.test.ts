@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * Web-research diagnostics, circuit breaker, provider chain, DDG challenge detection and the S3 holding-check
  * fail-fast / evidence-context behaviour (ADR-0172 amendment 2026-10-14 (2)). Fakes only: injected providers,
@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 // Type-only namespace for the dynamically imported web-research module (runtime usages go through `wr` below).
 import type * as wrT from "../../app/web-next/lib/web-research.ts";
 import type { SearchDiagnosticsView } from "../../app/web-next/lib/s1-search-diagnostics.ts";
+import { hostMatchesDomain } from "../../app/web-next/lib/s1-source-domains.ts";
 
 process.env.CO_NEWBIZ_LLM_PROVIDER = "none";
 const wr = await import("../../app/web-next/lib/web-research.ts");
@@ -83,7 +84,7 @@ describe("DuckDuckGo challenge detection", () => {
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (url.includes("duckduckgo")) calls.push(`${init?.method ?? "GET"} ${url.split("?")[0]}`);
-      if (url.includes("html.duckduckgo.com")) return new Response(CHALLENGE, { status: 200 });
+      if (new URL(url).hostname === "html.duckduckgo.com") return new Response(CHALLENGE, { status: 200 });
       return new Response(LITE, { status: 200 });
     }) as typeof fetch;
     const ok = await wr.researchSourcesDetailed(["q"], 5);
@@ -172,7 +173,7 @@ describe("provider chain", () => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       seen.push(url.split("?")[0]);
       const headers = (init?.headers ?? {}) as Record<string, string>;
-      if (url.includes("brave.com")) {
+      if (hostMatchesDomain(new URL(url).hostname, "brave.com")) {
         expect(headers["X-Subscription-Token"]).toBe("test");
         return new Response("", { status: 429 });
       }
@@ -452,7 +453,7 @@ describe("S1 locale provider parameters (D-1)", () => {
     const headersSeen: string[] = [];
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (url.includes("duckduckgo.com")) {
+      if (hostMatchesDomain(new URL(url).hostname, "duckduckgo.com")) {
         headersSeen.push(String((init?.headers as Record<string, string>)?.["Accept-Language"] ?? ""));
       }
       return new Response(DDG_OK_HTML, { status: 200 });

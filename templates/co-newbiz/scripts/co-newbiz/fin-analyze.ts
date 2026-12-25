@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
 /**
  * fin:analyze — runs python/kpi.py against a canonical financial model JSON
  * and prints the KPI report. Design v1.0 section 4-4 (financial-statement-
@@ -20,13 +20,14 @@
 import { spawn } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { existsSync } from "node:fs";
+import { quoteWindowsArg } from "../../app/web-next/lib/windows-arg.ts";
 
 /**
  * Quote a path argument for safe interpolation into the Windows shell.
  * No-op on non-Windows platforms where shell:false is used.
  */
 function winQuote(path: string): string {
-  return process.platform === "win32" ? `"${path.replace(/"/g, '\\"')}"` : path;
+  return process.platform === "win32" ? quoteWindowsArg(path) : path;
 }
 
 function runPythonScript(scriptName: string, args: string[]): Promise<string> {

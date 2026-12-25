@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * Citation snowballing / original-source resolver tests with injected
  * search/fetch/verify dependencies — no network, no DB (D-8, D-14).
@@ -22,6 +22,7 @@ import {
 import type { ExtractedReference } from "../../app/web-next/lib/s1-citation-extract.ts";
 import type { SourceFetchResult } from "../../app/web-next/lib/source-fetch.ts";
 import { textFingerprint } from "../../app/web-next/lib/source-extract.ts";
+import { hostMatchesDomain } from "../../app/web-next/lib/s1-source-domains.ts";
 
 const QUOTE = "global EV sales reached 17 million units in 2025";
 const ORIGINAL_TEXT =
@@ -663,7 +664,7 @@ References
     const deps: ReferenceResolverDeps = {
       fetch: async (url) => {
         fetched.push(url);
-        if (url.includes("iea.org")) {
+        if (hostMatchesDomain(new URL(url).hostname, "iea.org")) {
           return originalResult({ url, finalUrl: url });
         }
         return originalResult({

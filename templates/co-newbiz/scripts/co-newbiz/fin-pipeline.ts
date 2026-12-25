@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
 /**
  * fin:pipeline — full DART-JSON -> validate -> normalize -> KPI pipeline,
  * design v1.0 §4-4 ("DART 수집 → 회계 정합성 검증 → IFRS 캐노니컬 정규화 →
@@ -17,9 +17,10 @@
 import { spawn } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { existsSync } from "node:fs";
+import { quoteWindowsArg } from "../../app/web-next/lib/windows-arg.ts";
 
 function winQuote(path: string): string {
-  return process.platform === "win32" ? `"${path.replace(/"/g, '\\"')}"` : path;
+  return process.platform === "win32" ? quoteWindowsArg(path) : path;
 }
 
 // Prefer the project venv (python/requirements.txt) when present — PEP 668

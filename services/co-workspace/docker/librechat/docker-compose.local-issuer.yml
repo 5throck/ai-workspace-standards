@@ -1,0 +1,24 @@
+# Local OIDC client-credentials issuer for the converter (stage 1 and tests only). It shares the
+# network namespace of LibreChat, so LibreChat reads the public keys over true loopback. The
+# signing key exists only in the memory of this process. Production uses its identity provider
+# instead: leave this file out.
+services:
+  api:
+    ports: ["127.0.0.1:${ISSUER_PORT:-9455}:9455"]
+  issuer:
+    image: ${WORKSPACE_IMAGE:?}
+    command: ["bun", "scripts/dev-oidc-issuer.ts"]
+    network_mode: service:api
+    depends_on:
+      api: { condition: service_started, restart: true }
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges"]
+    environment:
+      OIDC_CLIENT_ID: co-workspace-converter
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
+      OIDC_ISSUER: http://127.0.0.1:9455
+      OIDC_AUDIENCE: co-workspace-management
+      OIDC_PORT: "9455"
+    mem_limit: 96m
+    restart: unless-stopped

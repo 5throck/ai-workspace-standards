@@ -4,6 +4,8 @@
  *   - which routes/queries may reach dockerd (checkRoute),
  *   - whether a /containers/create body is exactly the gateway's turn container (validateCreate),
  *     and rebuilds a canonical body ONLY from validated values,
+ *   - whether a create body with a tool name is exactly a workspace tool container
+ *     (validateToolCreate: network none, read-only root, fixed entry point, no environment),
  *   - whether bind sources are real directories under the data dir (validateBindsOnDisk),
  *   - which containers a list response may reveal (filterContainerList).
  */
@@ -61,7 +63,23 @@ export const SUBPATH_RE =
 export const SUBPATH_BASE_RE =
   /^storage\/((?!\.{1,2}$)[A-Za-z0-9@._+-]{1,128})\/((?!\.{1,2}$)[A-Za-z0-9@._+-]{1,128})$/;
 
-export const BROKER_POLICY_VERSION = 3;
+/** Workspace tool containers: prefix + 16 hex workspace key + 8 hex nonce. */
+export const TOOL_NAME_RE = /^co-workspace-tool-[0-9a-f]{16}-[0-9a-f]{8}$/;
+const TOOL_ENTRYPOINT = "/usr/local/bin/cow-tool";
+const TOOL_TMPFS = "rw,nosuid,nodev,size=67108864";
+
+/** The tool profile. `toolImage` unset = every tool create is refused. */
+export interface ToolPolicyConfig {
+  toolImage?: string;
+  toolMemoryBytes: number;
+  toolCpus: number;
+  toolPids: number;
+}
+
+/** Turn or tool container name. */
+export const isManagedName = (name: string): boolean => NAME_RE.test(name) || TOOL_NAME_RE.test(name);
+
+export const BROKER_POLICY_VERSION = 4;
 export const MAX_CREATE_BODY_BYTES = 128 * 1024;
 /** Broker Env total cap (UTF-16 code units of the full `NAME=value` entries) — design
  * 2026-12-19 §3 item 11. Owned here and imported by the gateway budget code. */
@@ -151,6 +169,18 @@ export function loadPolicyConfig(env: Record<string, string | undefined>): Polic
     memoryCapBytes,
     cpuCap,
     pidsCap: numOr0(env.CO_WORKSPACE_CONTAINER_PIDS_LIMIT) || 256,
+  };
+}
+
+/** The broker's full policy: the turn profile plus the tool profile. The tool limits are fixed
+ * by the stage 1 design and deliberately not configurable. */
+export function loadToolPolicyConfig(env: Record<string, string | undefined>): PolicyConfig & ToolPolicyConfig {
+  return {
+    ...loadPolicyConfig(env),
+    toolImage: env.CO_WORKSPACE_TOOL_IMAGE || undefined,
+    toolMemoryBytes: 512 * 1024 ** 2,
+    toolCpus: 1,
+    toolPids: 256,
   };
 }
 
@@ -676,6 +706,191 @@ export function validateCreate(bodyText: string, cfg: PolicyConfig, name: string
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Tool profile (workspace server, design 2026-12-24 section 6)
+// ---------------------------------------------------------------------------------------------
+
+/** The only accepted binds: a read-only team bundle, and the shared and conversation folders of
+ * the ONE workspace named in the container name. */
+function validateToolBinds(v: unknown, dataDirHost: string, key: string): { binds: string[]; sources: string[] } {
+  if (!Array.isArray(v) || v.length < 2 || v.length > 3) rej("HostConfig.Binds must have 2 or 3 entries");
+  const data = escapeRe(stripTrailingSlash(dataDirHost));
+  const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+  const shapes: Array<[string, RegExp]> = [
+    ["team", new RegExp(`^(${data}/teams/co-[a-z0-9-]{1,40}/[0-9a-f]{64}):/work/team:ro$`)],
+    ["shared", new RegExp(`^(${data}/workspaces/${key}/shared):/work/shared(?::ro)?$`)],
+    ["conversation", new RegExp(`^(${data}/workspaces/${key}/conversations/${uuid}):/work/conversation(?::ro)?$`)],
+  ];
+  const seen = new Set<string>();
+  const binds: string[] = [];
+  const sources: string[] = [];
+  for (const raw of v as unknown[]) {
+    if (typeof raw !== "string") rej("bind must be a string");
+    const s = raw as string;
+    const hit = shapes.map(([target, re]) => ({ target, m: s.match(re) })).find((x) => x.m);
+    if (!hit) rej(`bind not allowed: ${s.slice(0, 256)}`);
+    if (seen.has(hit!.target)) rej("duplicate bind target");
+    seen.add(hit!.target);
+    binds.push(s);
+    sources.push(hit!.m![1]);
+  }
+  if (!seen.has("shared") || !seen.has("conversation")) rej("shared and conversation binds are required");
+  return { binds, sources };
+}
+
+/** Validates a /containers/create body for a workspace tool container and rebuilds it from
+ * validated values only. */
+export function validateToolCreate(bodyText: string, cfg: PolicyConfig & ToolPolicyConfig, name: string): CreateResult {
+  try {
+    if (!TOOL_NAME_RE.test(name)) rej("container name not allowed");
+    if (!cfg.toolImage) rej("tool image not configured");
+    if (cfg.dataVolume || !cfg.dataDirHost) rej("tool containers require a bind-mounted data dir");
+    const key = name.slice("co-workspace-tool-".length, -9);
+    const scanned = scanJson(bodyText);
+    if (!scanned.ok) return { ok: false, reason: scanned.reason };
+    if (!isObj(scanned.value)) rej("create body must be a JSON object");
+    const b = scanned.value as Obj;
+    checkKeys(b, TOP_KEYS, "");
+    const out: Obj = {};
+
+    for (const k of ["Hostname", "Domainname"]) {
+      if (has(b, k)) {
+        if (b[k] !== "") rej(`${k} must be empty`);
+        out[k] = "";
+      }
+    }
+    if (b.User !== "10000:10000") rej('User must be "10000:10000"');
+    out.User = "10000:10000";
+    for (const k of ["AttachStdin", "AttachStdout", "AttachStderr", "OpenStdin", "StdinOnce"]) {
+      if (typeof b[k] !== "boolean") rej(`${k} must be a boolean`);
+      out[k] = b[k];
+    }
+    if (has(b, "Tty")) {
+      if (b.Tty !== false) rej("Tty must be false");
+      out.Tty = false;
+    }
+    // No variables and no secrets reach a tool container.
+    if (has(b, "Env") && !isEmptyish(b.Env)) rej("Env must be empty");
+    out.Env = [];
+    const cmd = strArray(b.Cmd, "Cmd", 4096, 32 * 1024);
+    if (!["script", "code", "fs"].includes(cmd[0])) rej("Cmd not allowed");
+    out.Cmd = cmd;
+    if (b.Image !== cfg.toolImage) rej("Image not allowed");
+    out.Image = cfg.toolImage as string;
+    if (has(b, "Volumes")) {
+      if (!(b.Volumes === null || (isObj(b.Volumes) && Object.keys(b.Volumes).length === 0))) rej("Volumes must be empty");
+      out.Volumes = {};
+    }
+    if (b.WorkingDir !== "/work/conversation") rej("WorkingDir must be /work/conversation");
+    out.WorkingDir = "/work/conversation";
+    if (!semanticEqual(b.Entrypoint, [TOOL_ENTRYPOINT])) rej("Entrypoint not allowed");
+    out.Entrypoint = [TOOL_ENTRYPOINT];
+
+    if (!isObj(b.Labels)) rej("Labels required");
+    const labels = b.Labels as Obj;
+    checkKeys(labels, new Set(["co-workspace.tool", "co-workspace.instance", "co-workspace.workspace"]), "Labels");
+    if (labels["co-workspace.tool"] !== "1") rej("label co-workspace.tool must be 1");
+    if (labels["co-workspace.instance"] !== cfg.instanceId) rej("label co-workspace.instance mismatch");
+    if (labels["co-workspace.workspace"] !== key) rej("label co-workspace.workspace does not match container name");
+    out.Labels = { "co-workspace.instance": cfg.instanceId, "co-workspace.tool": "1", "co-workspace.workspace": key };
+
+    if (!isObj(b.HostConfig)) rej("HostConfig required");
+    const hc = b.HostConfig as Obj;
+    checkKeys(hc, new Set([...HC_KEYS, "Tmpfs"]), "HostConfig", new Set([...HC_FORBIDDEN].filter((k) => k !== "Tmpfs")));
+    const hcOut: Obj = {};
+    const bindRes = validateToolBinds(hc.Binds, cfg.dataDirHost as string, key);
+    hcOut.Binds = bindRes.binds;
+    for (const k of HC_DEFAULT_FALSE.filter((x) => x !== "ReadonlyRootfs")) {
+      if (has(hc, k)) {
+        if (hc[k] !== false) rej(`HostConfig.${k} must be false`);
+        hcOut[k] = false;
+      }
+    }
+    for (const k of HC_DEFAULT_EMPTY_STRING) {
+      if (has(hc, k)) {
+        if (hc[k] !== "") rej(`HostConfig.${k} must be empty`);
+        hcOut[k] = "";
+      }
+    }
+    for (const k of HC_DEFAULT_ZERO.filter((x) => x !== "MemorySwap")) {
+      if (has(hc, k)) {
+        if (hc[k] !== 0) rej(`HostConfig.${k} must be 0`);
+        hcOut[k] = 0;
+      }
+    }
+    for (const k of HC_DEFAULT_NULLISH) {
+      if (has(hc, k)) {
+        if (!isEmptyish(hc[k])) rej(`HostConfig.${k} must be empty`);
+        hcOut[k] = clone(hc[k]);
+      }
+    }
+    if (hc.ReadonlyRootfs !== true) rej("HostConfig.ReadonlyRootfs must be true");
+    hcOut.ReadonlyRootfs = true;
+    if (hc.NetworkMode !== "none") rej('HostConfig.NetworkMode must be "none"');
+    hcOut.NetworkMode = "none";
+    if (hc.AutoRemove !== true) rej("HostConfig.AutoRemove must be true");
+    hcOut.AutoRemove = true;
+    if (hc.Init !== true) rej("HostConfig.Init must be true");
+    hcOut.Init = true;
+    if (!semanticEqual(hc.CapDrop, ["ALL"]) || !Array.isArray(hc.CapDrop)) rej('HostConfig.CapDrop must be ["ALL"]');
+    hcOut.CapDrop = ["ALL"];
+    if (!Array.isArray(hc.SecurityOpt) || !semanticEqual(hc.SecurityOpt, ["no-new-privileges"])) {
+      rej('HostConfig.SecurityOpt must be ["no-new-privileges"]');
+    }
+    hcOut.SecurityOpt = ["no-new-privileges"];
+    if (!semanticEqual(hc.Tmpfs, { "/tmp": TOOL_TMPFS })) rej("HostConfig.Tmpfs not allowed");
+    hcOut.Tmpfs = { "/tmp": TOOL_TMPFS };
+    if (!isPosInt(hc.Memory, cfg.toolMemoryBytes)) rej("HostConfig.Memory missing or above cap");
+    hcOut.Memory = hc.Memory as number;
+    if (hc.MemorySwap !== hc.Memory) rej("HostConfig.MemorySwap must equal Memory");
+    hcOut.MemorySwap = hc.Memory as number;
+    if (!isPosInt(hc.NanoCpus, Math.round(cfg.toolCpus * 1e9))) rej("HostConfig.NanoCpus missing or above cap");
+    hcOut.NanoCpus = hc.NanoCpus as number;
+    if (!isPosInt(hc.PidsLimit, cfg.toolPids)) rej("HostConfig.PidsLimit missing or above cap");
+    hcOut.PidsLimit = hc.PidsLimit as number;
+    if (has(hc, "Ulimits")) {
+      if (hc.Ulimits !== null) rej("HostConfig.Ulimits not allowed");
+      hcOut.Ulimits = null;
+    }
+    if (has(hc, "RestartPolicy")) {
+      if (!semanticEqual(hc.RestartPolicy, { Name: "no", MaximumRetryCount: 0 })) rej("HostConfig.RestartPolicy not allowed");
+      hcOut.RestartPolicy = { Name: "no", MaximumRetryCount: 0 };
+    }
+    if (has(hc, "LogConfig")) {
+      if (!semanticEqual(hc.LogConfig, { Type: "", Config: {} })) rej("HostConfig.LogConfig not allowed");
+      hcOut.LogConfig = { Type: "", Config: {} };
+    }
+    if (has(hc, "ConsoleSize")) {
+      if (!Array.isArray(hc.ConsoleSize) || !semanticEqual(hc.ConsoleSize, [0, 0])) rej("HostConfig.ConsoleSize not allowed");
+      hcOut.ConsoleSize = [0, 0];
+    }
+    if (has(hc, "MemorySwappiness")) {
+      if (hc.MemorySwappiness !== -1 && hc.MemorySwappiness !== null) rej("HostConfig.MemorySwappiness not allowed");
+      hcOut.MemorySwappiness = hc.MemorySwappiness === null ? null : -1;
+    }
+    out.HostConfig = hcOut;
+
+    if (has(b, "NetworkingConfig") && b.NetworkingConfig !== null) {
+      const nc = b.NetworkingConfig;
+      if (!isObj(nc)) rej("NetworkingConfig must be an object");
+      checkKeys(nc as Obj, new Set(["EndpointsConfig"]), "NetworkingConfig");
+      const ec = (nc as Obj).EndpointsConfig;
+      if (ec !== undefined && !isEmptyish(ec)) rej("NetworkingConfig.EndpointsConfig must be empty");
+      out.NetworkingConfig = { EndpointsConfig: {} };
+    }
+
+    return {
+      ok: true,
+      canonical: out,
+      canonicalText: JSON.stringify(out),
+      facts: { name, tenant: key, principal: key, project: "", binds: bindRes.binds, bindSources: bindRes.sources, mounts: [] },
+    };
+  } catch (e) {
+    if (e instanceof Reject) return { ok: false, reason: e.message };
+    return { ok: false, reason: "create body rejected" };
+  }
+}
+
 function validateBindShape(
   v: unknown,
   dataDirHost: string,
@@ -943,7 +1158,7 @@ export type RouteDecision =
   | { allowed: false; status: number; reason: string };
 
 export function isValidRef(ref: string): boolean {
-  return NAME_RE.test(ref) || HEX_ID_RE.test(ref);
+  return isManagedName(ref) || HEX_ID_RE.test(ref);
 }
 
 const PATH_RE = /^(\/v1\.\d{1,2})?(\/[A-Za-z0-9_./-]*)$/;
@@ -1012,7 +1227,7 @@ export function checkRoute(
     const bad = unknownKey(["name"]);
     if (bad) return bad;
     const name = query.get("name");
-    if (name === undefined || !NAME_RE.test(name)) return deny("container name not allowed");
+    if (name === undefined || !isManagedName(name)) return deny("container name not allowed");
     return { ...base, op: "create", mode: "buffered", name };
   }
 
@@ -1091,7 +1306,7 @@ export function checkRoute(
 // List filter
 // ---------------------------------------------------------------------------------------------
 
-/** Keeps only this instance's turn containers. Never throws; malformed entries are dropped. */
+/** Keeps only this instance's turn and tool containers. Never throws; malformed entries are dropped. */
 export function filterContainerList(list: unknown, cfg: Pick<PolicyConfig, "instanceId">): unknown[] {
   if (!Array.isArray(list)) return [];
   return list.filter((c) => {
@@ -1101,7 +1316,7 @@ export function filterContainerList(list: unknown, cfg: Pick<PolicyConfig, "inst
       const labels = c.Labels;
       if (!Array.isArray(names) || !isObj(labels)) return false;
       if (labels["co-workspace.instance"] !== cfg.instanceId) return false;
-      return names.length > 0 && names.every((nm) => typeof nm === "string" && NAME_RE.test(nm.replace(/^\//, "")));
+      return names.length > 0 && names.every((nm) => typeof nm === "string" && isManagedName(nm.replace(/^\//, "")));
     } catch {
       return false;
     }

@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * SSRF-safe source fetcher tests with injected validate/transport/robots/PDF
  * extractor — no real network or DNS (D-6, D-11).
@@ -359,7 +359,7 @@ describe("fetchSource", () => {
     const transport: Transport = async (url) => {
       if (url.endsWith("/robots.txt")) {
         robotsCalls++;
-        if (url.startsWith("https://blocked.test")) {
+        if (new URL(url).origin === "https://blocked.test") {
           return response("User-agent: *\nDisallow: /private\n", "text/plain");
         }
         return response("not found", "text/plain", 404);

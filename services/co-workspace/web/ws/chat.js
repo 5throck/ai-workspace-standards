@@ -7,7 +7,7 @@
 import { gatewayHeaders } from "./request.js";
 import { el, esc } from "./dom.js";
 import { createFrameSplitter, parseSseFrame, turnTransition } from "./sse-frames.js";
-import { formatTurnActivity } from "../app-helpers.js";
+import { formatTurnActivity, replayTurns } from "../app-helpers.js";
 import { mountVoice } from "./voice.js";
 
 export function mountChat(app, container, pnameEl) {
@@ -264,7 +264,7 @@ export function mountChat(app, container, pnameEl) {
       const { turns } = await app.api(`/tenants/${encodeURIComponent(team.tenantId)}/history`);
       if (seq !== dispatchSeq || app.state.currentTenantId !== team.tenantId) return; // superseded
       logEl.textContent = "";
-      const recent = (turns ?? []).slice(-10).reverse();
+      const recent = replayTurns(turns);
       if (recent.length === 0) {
         const box = el("div", { class: "ws-empty" }, el("b", { text: tr("workspace.emptyHeading") }), el("div", { class: "ws-note", text: tr("workspace.emptySub") }));
         const chips = el("div", { class: "ws-chiprow" });

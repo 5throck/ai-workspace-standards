@@ -1,4 +1,4 @@
-// @version 1.8.0
+// @version 1.8.1
 // design-lint (skills/design-lint) — mechanical enforcement of the Onyx 3.0
 // design guide (docs/design-system/design-guide.md). Fails on:
 //   1. hardcoded hex/rgba/hsl colors in components/app tsx (outside styles.css)
@@ -41,6 +41,7 @@
 // Usage: bun scripts/co-newbiz/design-lint.ts
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { stripTags } from "../../app/web-next/lib/text-sanitize.ts";
 
 const WEB = join(import.meta.dirname, "..", "..", "app", "web-next");
 const violations: string[] = [];
@@ -154,7 +155,7 @@ for (const file of targets) {
   const button = /<button\b[^>]*>(?:(?!<\/button>)[\s\S])*?<\/button>/g;
   for (const m of src.matchAll(button)) {
     if (/aria-label/.test(m[0])) continue;
-    const text = m[0].replace(/<[^>]*>/g, "").trim();
+    const text = stripTags(m[0]).trim();
     const hasIcon = /<svg|Icon\b|size=\{/.test(m[0]);
     if (hasIcon && text === "") {
       violations.push(`${rel}: icon-only button without aria-label`);

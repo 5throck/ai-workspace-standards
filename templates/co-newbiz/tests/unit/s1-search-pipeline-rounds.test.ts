@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * S1 search pipeline integration — WP4a (design 2026-12-15-s1-search-source-acquisition
  * D-1/D-2/D-3/D-10/D-14/D-16/D-17, §4.1):
@@ -763,7 +763,7 @@ describe("S1 search pipeline — dynamic domain hints and registry Playwright fa
     const hintSets = searchCalls.map((c) => c.domainHints).filter((h): h is string[] => Array.isArray(h));
     expect(hintSets.length).toBeGreaterThan(0);
     expect(hintSets.some((h) => h[0] === "gminsights.com")).toBe(true);
-    expect(hintSets.some((h) => h.includes("iea.org"))).toBe(true);
+    expect(hintSets.flat()).toContain("iea.org");
     expect(searchCalls.some((c) => c.query.startsWith("site:gminsights.com"))).toBe(true);
   });
 
@@ -834,7 +834,7 @@ describe("S1 search pipeline — dynamic domain hints and registry Playwright fa
       await expect(pipeline.runSizingPipeline(db, aid)).rejects.toThrow(/data_source_required/);
       const hintSets = searchCalls.map((c) => c.domainHints).filter((h): h is string[] => Array.isArray(h));
       expect(hintSets.length).toBeGreaterThan(0);
-      expect(hintSets.every((h) => !h.includes("iea.org"))).toBe(true);
+      expect(hintSets.flat()).not.toContain("iea.org");
       expect(hintSets.some((h) => h.includes(adminDomain))).toBe(true);
       expect(searchCalls.every((c) => !c.query.includes("site:iea.org"))).toBe(true);
     } finally {

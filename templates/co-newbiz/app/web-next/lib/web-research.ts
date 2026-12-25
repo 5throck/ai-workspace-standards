@@ -29,6 +29,7 @@ import {
   searchCacheKey,
   searchResultCache,
 } from "./s1-search-cache.ts";
+import { stripTags } from "./text-sanitize.ts";
 
 // 테스트 시임 — 실제 검색 키가 설정된 환경에서도 회귀 테스트를 단일하게
 // (네트워크 호출 없이) 만든다. dd-checklist-tailor의 executor factory와 같은
@@ -395,7 +396,6 @@ export function parseDdgResults(html: string, limit = 10): WebSource[] {
       .replace(/&#x27;|&#39;/g, "'")
       .replace(/&nbsp;/g, " ")
       .replace(/&amp;/g, "&");
-  const stripTags = (s: string) => s.replace(/<[^>]*>/g, "");
   const links = [...html.matchAll(/<a[^>]+class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
   const snippets = [...html.matchAll(/<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/g)];
   const out: WebSource[] = [];
@@ -430,8 +430,7 @@ export function isDdgChallengePage(html: string, status = 200): boolean {
 /** Parser for the lite endpoint (table layout, `result-link` anchors, `result-snippet` cells). Attribute order is not assumed. */
 export function parseDdgLiteResults(html: string, limit = 10): WebSource[] {
   const strip = (x: string) =>
-    x
-      .replace(/<[^>]*>/g, "")
+    stripTags(x)
       .replace(/&quot;/g, '"')
       .replace(/&#x27;|&#39;/g, "'")
       .replace(/&amp;/g, "&")

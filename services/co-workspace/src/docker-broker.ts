@@ -11,7 +11,7 @@
  *     allowlist (no inspect, no resize), query allowlist, create-body allowlist with a canonical
  *     rebuild (the raw body is never forwarded), lstat walk of the bind sources;
  *   - resolves every container ref with an INTERNAL inspect (never relayed) and only forwards
- *     containers named co-workspace-turn-* that carry this instance's label, rewritten to the
+ *     containers named co-workspace-turn-* or co-workspace-tool-* that carry this instance's label, rewritten to the
  *     full 64-hex Id; re-checks the binds on disk right before /start;
  *   - rebuilds every upstream request head from scratch (client headers are never forwarded).
  * Residual risk: a compromised gateway can still race the symlink check between /start's
@@ -23,29 +23,33 @@
  * Env: CO_WORKSPACE_BROKER_PORT (2375), CO_WORKSPACE_BROKER_SOCKET (/var/run/docker.sock),
  * CO_WORKSPACE_BROKER_MAX_CONN (64), plus the policy inputs read by loadPolicyConfig
  * (CO_WORKSPACE_RUNTIME_IMAGE, CO_WORKSPACE_DATA_DIR_HOST, CO_WORKSPACE_INSTANCE_ID, HERMES_BIN,
- * CO_WORKSPACE_CONTAINER_MEMORY / _CPUS / _PIDS_LIMIT).
+ * CO_WORKSPACE_CONTAINER_MEMORY / _CPUS / _PIDS_LIMIT), CO_WORKSPACE_TOOL_IMAGE (workspace tool
+ * profile; unset = every tool create is refused).
  */
 
 import type { Socket, TCPSocketListener } from "bun";
 import {
   BROKER_POLICY_VERSION,
   checkRoute,
-  loadPolicyConfig,
+  loadToolPolicyConfig,
   MAX_CREATE_BODY_BYTES,
+  isManagedName,
   MAX_ENV_TOTAL_CHARS,
-  NAME_RE,
   semanticEqual,
   SUBPATH_BASE_RE,
+  TOOL_NAME_RE,
   validateBindsOnDisk,
   validateCreate,
+  validateToolCreate,
   filterContainerList,
   type PolicyConfig,
+  type ToolPolicyConfig,
   type RouteDecision,
 } from "./docker-broker-policy";
 import { constantTimeEquals } from "./auth";
 
 export interface BrokerConfig {
-  policy: PolicyConfig;
+  policy: PolicyConfig & ToolPolicyConfig;
   socketPath: string;
   port: number;
   hostname: string;
@@ -67,7 +71,7 @@ export interface BrokerConfig {
 export function loadBrokerConfig(env: Record<string, string | undefined> = process.env): BrokerConfig {
   const maxConn = Number(env.CO_WORKSPACE_BROKER_MAX_CONN ?? 64);
   return {
-    policy: loadPolicyConfig(env),
+    policy: loadToolPolicyConfig(env),
     socketPath: env.CO_WORKSPACE_BROKER_SOCKET || "/var/run/docker.sock",
     port: Number(env.CO_WORKSPACE_BROKER_PORT ?? 2375),
     hostname: "0.0.0.0",
@@ -394,7 +398,7 @@ export function startBroker(cfg: BrokerConfig): BrokerHandle {
     const id = info?.Id;
     const rawName = info?.Name;
     if (typeof id !== "string" || !HEX64_RE.test(id)) return { ok: false, status: 502, reason: "container lookup failed" };
-    if (typeof rawName !== "string" || !rawName.startsWith("/") || !NAME_RE.test(rawName.slice(1))) {
+    if (typeof rawName !== "string" || !rawName.startsWith("/") || !isManagedName(rawName.slice(1))) {
       return { ok: false, status: 403, reason: "container not managed by this gateway" };
     }
     const name = rawName.slice(1);
@@ -402,7 +406,7 @@ export function startBroker(cfg: BrokerConfig): BrokerHandle {
     if (!labels || typeof labels !== "object" || labels["co-workspace.instance"] !== cfg.policy.instanceId) {
       return { ok: false, status: 403, reason: "container not managed by this gateway" };
     }
-    if (NAME_RE.test(ref) ? ref !== name : !id.startsWith(ref)) {
+    if (isManagedName(ref) ? ref !== name : !id.startsWith(ref)) {
       return { ok: false, status: 403, reason: "container ref mismatch" };
     }
     const prev = cache.get(id);
@@ -412,7 +416,8 @@ export function startBroker(cfg: BrokerConfig): BrokerHandle {
 
   async function handleCreate(c: AnySocket, d: Extract<RouteDecision, { allowed: true }>, body: Buffer): Promise<void> {
     const s = st(c);
-    const verdict = validateCreate(body.toString("utf8"), cfg.policy, d.name!);
+    const validate = TOOL_NAME_RE.test(d.name!) ? validateToolCreate : validateCreate;
+    const verdict = validate(body.toString("utf8"), cfg.policy, d.name!);
     if (!verdict.ok) return respond(c, 403, verdict.reason);
     // Volume mode (T-20260930-038): no host paths exist to walk - the daemon enforces subpath
     // containment inside the named volume, so the on-disk lstat walk is skipped entirely.

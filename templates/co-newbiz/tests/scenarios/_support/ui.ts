@@ -3,6 +3,7 @@
 import type { Locator, Page } from "./playwright.ts";
 import type { TestApp } from "./harness.ts";
 import { visit, type Session } from "./browser.ts";
+import { escapeRegExp } from "../../../app/web-next/lib/text-sanitize.ts";
 
 export type GateDecision = "go" | "hold" | "kill";
 
@@ -148,12 +149,7 @@ export async function recordTransition(
 }
 
 export type ClosureTypeLabel =
-  | "게이트 KILL로 종료"
-  | "철회"
-  | "핵심사업 편입"
-  | "매각/청산"
-  | "중단(학습 포착)"
-  | "제외";
+  "게이트 KILL로 종료" | "철회" | "핵심사업 편입" | "매각/청산" | "중단(학습 포착)" | "제외";
 
 /** Open the closure modal from the S12 header action and submit. Returns the dialog for axe scans before submit when `beforeSubmit` is provided. */
 export async function closeProjectViaModal(
@@ -175,7 +171,7 @@ export async function closeProjectViaModal(
     .getByText("전제조건을 확인하는 중")
     .waitFor({ state: "detached", timeout: 20_000 })
     .catch(() => undefined);
-  await dialog.getByRole("radio", { name: new RegExp(type.replace(/[()]/g, "\\$&")) }).check();
+  await dialog.getByRole("radio", { name: new RegExp(escapeRegExp(type)) }).check();
   const [reasonBox, learningBox] = [dialog.locator("textarea").nth(0), dialog.locator("textarea").nth(1)];
   await reasonBox.fill(reason);
   if (opts.learning) await learningBox.fill(opts.learning);
