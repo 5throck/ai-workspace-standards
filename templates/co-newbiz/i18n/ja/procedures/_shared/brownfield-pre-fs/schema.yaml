@@ -1,0 +1,65 @@
+# counterpart: ../../../../../procedures/_shared/brownfield-pre-fs/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-brownfield-pre-fs
+title: Brown Fieldの事前フィージビリティ
+scope: shared
+level: entity
+version: 1.6.0
+effective_from: 2026-08-20
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Pre-FS
+steps:
+  - id: 1
+    gate: Pre-FS
+    agent_key: valuation-agent
+    skill_key: wacc-input-session
+    output_type: wacc_hurdle_confirmed
+    description: |
+      WACC/hurdle IRRはassumption.kind='assumed'から'user'に変更された。Green Fieldと同じ厳格な前提条件(M1を満たすこと)が適用される。このステップを完了できない場合、数値は捏造しない。docs/pilots/のパイロット調査結果を参照。
+  - id: 2
+    gate: Pre-FS
+    agent_key: brownfield-agent
+    skill_key: brownfield-feasibility
+    output_type: deal_structure_hypothesis
+    description: |
+      取引ストラクチャーの意図に関するメモ(1.6.0で範囲を縮小)。ストラクチャーの四つの軸、すなわち資産取引か株式取引か、持分の全部取得か一部取得か、primaryとsecondaryの金融商品の組み合わせ、および買収ビークル(direct / SPC / holdco、pilot 009の調査結果F-3に準拠)についてのみ、FSで価格評価できる仮説としてPre-FSの意図を記録する。取引のSHAPE(M&A / JV / strategic investment / minority stake / partnership / R&BD / CVC)はここでは判断しない。`shared-brownfield-target-screening`のステップ3.5で、順位付けされた최종 후보 목록と照らして評価し(オーナー決定2026-11-08、flow.spec 2.20.0)、拘束力のあるストラクチャーはS10 `deal-structuring`のステップ1で決定する。R&BD案件(3軸分類のtechnology_track: rbd、ADR-0047)については、SHAPEの評価に向けた未解決の問題として、`checklists/rbd-technology-checklist.yaml` rbd-04のbuild / license / spin-off / minority-investの選択を引き続きメモに記載する。ストラクチャーを実際に検討した例:pilot 002 §2(secondaryとprimaryのライツ・イシューの組み合わせ)、pilot 011(社内ベンチャーのスピンオフ)、およびpilot 014(ベンチャーへの少数持分投資)。
+  - id: 3
+    gate: Pre-FS
+    agent_key: certification-agent
+    skill_key: certification-transferability
+    output_type: certification_transferability_check
+    description: |
+      投資仮説の根拠として重要な場合は、支配権変更時に認証を移転できるか確認する。推論は明示的に禁止されており(設計上の譲れない境界 #5)、認証機関自体の規則に照らして確認しなければならない。
+  - id: 3.5
+    gate: Pre-FS
+    agent_key: certification-agent
+    skill_key: certification-roadmap
+    output_type: certification_roadmap_map
+    description: |
+      依存関係DAGを伴う必要認証のギャップマップ。greenfield-pre-fsでの配置を踏襲し、売り手側のアクセス要件を許認可とは別に追跡する(graph-pilotの接続、backfill-report §4.1)。
+  - id: 4
+    gate: Pre-FS
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: Pre-FSの成果物が完成していることを確認し、FSを開始する。
+kill_criteria:
+  - condition: wacc_hurdle_still_assumed
+    action: halt
+  - condition: certification_transferability_unconfirmed_and_load_bearing
+    action: escalate_to_risk_officer
+  - condition: entry_route_undecided_at_pre_fs_exit
+    action: halt
+legal_basis:
+  - Group New Business Review Policy §2.3
+  - 'Design v1.0 §4-1, non-negotiable boundary #5 (permit/certification separation, no inference)'
+  - docs/governance/process-map.md — Pre-FS row
+  - Meeting M1 (process-2026-08-20-m1-process-skeleton.md)
+  - pilot 011 (R&BD as a Brown Field sub-type)
+  - pilot 014 finding F-4 (minority venture investment as an R&BD deal shape)
+  - ADR-0187 (process SSOT and decision evidence) phase P2 — Pre-FS kill-criteria declaration (M4)
+  - 'Owner decision 2026-11-08 (deal-shape evaluation moves from S4 to S7): step 2 reduced to a deal-structure intent note — docs/designs/2026-11-08-deal-shape-to-s7-design.md; ADR-0195'
+owner_agent: process-governance-manager
+last_reviewed: 2026-11-08

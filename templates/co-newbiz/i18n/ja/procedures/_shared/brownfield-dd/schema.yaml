@@ -1,0 +1,188 @@
+# counterpart: ../../../../../procedures/_shared/brownfield-dd/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-brownfield-dd
+title: ブラウンフィールド・デューデリジェンス
+scope: shared
+level: entity
+version: 1.8.0
+effective_from: 2026-08-20
+status: active
+applicability: conditional
+applies_when:
+  op: cmp
+  var: project.case_type
+  cmp: eq
+  value: brownfield
+workflow_type: core
+gate: DD
+steps:
+  - id: 1
+    gate: DD
+    agent_key: commercial-dd-agent
+    skill_key: commercial-due-diligence
+    output_type: dd_finding
+    description: |
+      `checklists/commercial-dd-checklist.yaml`に従い、顧客/チャネル/価格支配力を確認し、収益の質を四軸で評価する(cdd-08、推奨:集中度、利益率、回収期間、反復性)。顧客集中度(cdd-01)と解約率(cdd-02)の数値はこのステップでのみ算出し、ステップ4で使用する(ADR-0147)。
+  - id: 2
+    gate: DD
+    agent_key: technical-dd-agent
+    skill_key: technical-due-diligence
+    output_type: dd_finding
+    description: '`checklists/technical-dd-checklist.yaml`に従い、現地視察、設備の残存耐用年数、TRL、EHSを確認する。'
+  - id: 3
+    gate: DD
+    agent_key: technical-dd-agent
+    skill_key: technical-due-diligence
+    output_type: dd_finding
+    description: |
+      R&BD案件のみ(3軸分類でtechnology_track: rbd — 技術・IPの取得、ライセンスイン、または社内ベンチャーのスピンオフ・カーブアウト。このステップが以前参照していた`case_subtype`のフィールドはADR-0047で廃止):ステップ2に加え、`checklists/rbd-technology-checklist.yaml`のTRL/生産プロセス/コア技術に関する部分を実施する。内容は、コア技術のTRL(生産プロセスのTRLとは別)、政府共同出資の条件、自社開発/ライセンス/スピンオフの事業化経路の決定、および対象が社内ベンチャーとして生まれた場合の親法人との継続的な関係に関する条件。IP/事業実施の自由に関するデューデリジェンスはステップ3.5に移された(ADR-0185)。pilot 011を参照。R&BD以外の案件には適用されない(スキップ)。
+  - id: 3.5
+    gate: DD
+    agent_key: ip-agent
+    skill_key: ip-fto-review
+    output_type: dd_finding
+    applies_when:
+      op: cmp
+      var: project.technology_track
+      cmp: eq
+      value: rbd
+    description: |
+      R&BD案件のみ(ADR-0185 D-5):`checklists/rbd-technology-checklist.yaml`のIP/FTO項目に従い、特許ランドスケープ、事業実施の自由の状況、および対象IPの評価を行う。IPに関する所見をtechnical-dd-agentではなくip-agentが担当するよう、ステップ3から分離した。所見には`value_impact`または`assumption_key`を付け、バリュエーションに反映させる(dd-to-valuation-bridge)。法律顧問のレビューを受けていないFTOの結論は提案であり、法令に関する質問はlegal-counselに回す。R&BD以外の案件には適用されない(スキップ)。
+  - id: 4
+    gate: DD
+    agent_key: market-intelligence-agent
+    skill_key: competitive-intelligence
+    output_type: dd_finding
+    description: |
+      `checklists/market-dd-checklist.yaml`(mdd-01..)に基づく市場DD — TAM/SAMのトライアンギュレーション、競合集団、競争優位性、顧客集中度とチャーンの市場側からの検証(数値はstep 1から取得し、再計算しない;ADR-0147)、売上の80/20と投資仮説の比較。投資仮説ごとの検証判定(validated/partially/invalidated)は、リテンション調整後の売上影響と入札額調整の推奨を通じてバリュエーション・ブリッジに反映される。商業DD(step 1)の一部ではなく、これと並行して実施する。step 1はTARGETの商業上の地位を検証し、このステップは対象企業が属するMARKETを検証する(ADR-0051)。証拠収集はstep 1と並行して実施できるが、集中度とチャーンの突合はstep 1の数値を待つ。
+  - id: 4.5
+    gate: DD
+    agent_key: brownfield-agent
+    skill_key: brownfield-feasibility
+    output_type: capability_dd_judgement
+    description: |
+      ケイパビリティDD(flow.spec activity `capability-dd`、設計2026-10-19-brownfield-capability-dd;ADR-0187 P2、finding M2により手順に追加):S3の必須ケイパビリティそれぞれについて、選定した対象企業を検証し、証拠とともに解決済み/一部解決済み/未解決とする。ケイパビリティごとの判断は人間による記録であり(boundary #2)、このステップでは証拠とドラフトを準備する。これはS8の技術的観点におけるT1の基礎となる。
+  - id: 5
+    gate: DD
+    agent_key: legal-counsel
+    skill_key: legal-due-diligence
+    output_type: dd_finding
+    description: |
+      `checklists/legal-dd-checklist.yaml`(ldd-01..)に基づく法務DD — 会社の存続状況/資本構成表、CoC/譲渡禁止に関する契約調査、訴訟、知的財産権の権利帰属の連鎖、雇用/法的リスク、環境/不動産/データ保護/贈収賄防止/税務。成果物はRAG方式の指摘事項台帳で、赤=取引構造に関わる事項/是正、黄=表明保証/補償、緑=許容可能。赤/黄の指摘事項は、dd-to-valuation-bridgeを通じてSPA上の保護措置(特定補償、エスクロー額の設定、CPs)とバリュエーション調整に対応付けられる。認証の移転可能性のステップ(step 11)およびスクリーニングレベルのchk-legal-regulatoryとは別である。移転可能性の法的根拠はそちらにあり、このステップは証拠を提供する。
+  - id: 5.5
+    gate: DD
+    agent_key: financial-analyst
+    skill_key: quality-of-earnings
+    output_type: dd_finding
+    description: |
+      `checklists/financial-dd-checklist.yaml`(fdd-01..)に基づく財務DD — 利益の質、正常運転資本、負債および負債類似項目、税務ポジション、キャッシュフローの質、関連当事者取引、管理会計の突合および過去実績に照らした予測の検証(flow.spec activity `financial-dd`;ADR-0187 P2、finding M2)。すべての重要な指摘事項はvalue_impactを伴うdd_findingとして記録される。
+  - id: 6
+    gate: DD
+    agent_key: antitrust-agent
+    skill_key: antitrust-screening
+    output_type: dd_finding
+    description: |
+      HHI/HHI-deltaの確定、複数法域での届出の確認、gun-jumpingのチェック — `checklists/ma-special-topics-checklist.yaml` ma-01/02/03。対象企業同士の直接合併だけでなく、共通所有/共通支配下での統合(すでに競合企業を支配しているスポンサーが別の競合企業を買収する場合)も対象とする。pilot 010は、まさにこの形態の実際に禁止された取引であり、パイロット群で最初に全面禁止となった事例である。実例パターンの参照:pilot 001(水平型、条件付き承認)対pilot 002(垂直型、無条件承認)— 同じステップで、単一のテンプレートを適用するのではなく、これらのリスク形態を正しく区別しなければならない。
+  - id: 6.5
+    gate: DD
+    agent_key: region-lead
+    skill_key: regulatory-screening
+    output_type: dd_finding
+    description: |
+      対象法域について、`region-profiles/<ISO>.yaml` の労働軸に沿った地域の労働法レビュー — 労使協議会/従業員との協議、労働協約の承継、雇用移転制度、法定予告期間(ADR-0185 D-4;`checklists/ma-special-topics-checklist.yaml` ma-13、`checklists/brownfield-feasibility-checklist.yaml` bf-01 に基づく算定対象バリデーター)。その結果はステップ 7(報酬)およびステップ 13(HR DD)に反映される。法令解釈は legal-counsel が担当する。
+  - id: 7
+    gate: DD
+    agent_key: hr-integration-agent
+    skill_key: management-incentive-review
+    output_type: dd_finding
+    description: 経営幹部の CoC を契機とする報酬および報酬統一分析 — `checklists/ma-special-topics-checklist.yaml` ma-04 から ma-06。
+  - id: 8
+    gate: DD
+    agent_key: customer-retention-agent
+    skill_key: customer-attrition-risk
+    output_type: dd_finding
+    description: |
+      顧客契約とサプライヤー契約の両方にわたる支配権変更条項の調査(チェックリスト ma-07/08、pilot 002 の調査結果 F-2 に従い対象を拡大 — 継続する売り手側との供給関係は、顧客契約と同じリスクカテゴリーに属する)。
+  - id: 9
+    gate: DD
+    agent_key: incentive-agent
+    skill_key: incentive-clawback-assessment
+    output_type: dd_finding
+    description: 検討中の移転/再編に伴うクローバックのリスク — チェックリスト ma-09。
+  - id: 10
+    gate: DD
+    agent_key: valuation-agent
+    skill_key: debt-and-contingent-liability-simulation
+    output_type: dd_finding
+    description: |
+      偶発債務および財務制限条項違反のシナリオ — チェックリスト ma-10/11。六つの M&A バリデーター(D-1、ADR-0185)のいずれでもないが、財務制限条項違反の中止基準は引き続き適用される。標準の免除手続きが適用される必須の DD ステップ。
+  - id: 11
+    gate: DD
+    agent_key: legal-counsel
+    skill_key: certification-transferability
+    output_type: dd_finding
+    description: |
+      認証の譲渡可能性は、meeting M5の固定評価順序(checklist ma-12)に従い、バリデーターの中で最後に確認する。譲渡できない認証は買収プレミアム全体を失わせる可能性があり、その認証を既に織り込んだ評価額を基に算定してはならない。譲渡可能性の判断は法律顧問が行う(design of record 2026-08-22 §5 PR-3、meeting legal-review findings #1/#6)。certification-agentは要件とロードマップに関する情報を提供する。
+  - id: 12
+    gate: DD
+    agent_key: valuation-agent
+    skill_key: financing-plan-review
+    output_type: financing_readiness_check
+    description: |
+      `checklists/financing-plan-checklist.yaml`(fin-01..)に基づく資金調達エビデンスパック。資金源と使途を示した現金・負債・株式の構成、締結済みのコミットメント文書または文書化された内部資金の承認経路、財務制限条項の余裕、資金移動に関する覚書案、FX計画、エスクロー額の算定、買い手が資金調達リスクを負う場合の買い手側解約手数料額の算定(4-7% EVのベンチマークはthresholds meetingまで例示であり、ADR-0051 open question (c))。ここで資金の確実性を立証するため、ICパッケージには資金調達を条件とする条項ではなく、financing_readiness_checkを含める。
+  - id: 12.5
+    gate: DD
+    agent_key: financing-agent
+    skill_key: financing-plan-review
+    output_type: financing_readiness_check
+    description: |
+      資金調達DDレビュー(flow.spec activity `financing-dd`、ADR-0187 P2、finding M2):ステップ12のエビデンスパックの独立レビュー。資金源ごとの調達確実性、下振れシナリオにおける財務制限条項の余裕(初期閾値:下振れ時のDSCR余裕が少なくとも1.3x、ADR-0187 D2)、支配権変更に伴う期限の利益喪失のエクスポージャーを確認する。ストラクチャーについて助言し、投資判断自体については決して助言しない。
+  - id: 13
+    gate: DD
+    agent_key: hr-integration-agent
+    skill_key: org-readiness-assessment
+    output_type: dd_finding
+    description: |
+      `checklists/hr-dd-checklist.yaml`(hdd-01..)に基づく人事DD。リテンション施策を含むキーパーソンマップ、残留ボーナス予算(12-24 monthのベンチマークは例示であり、ADR-0051 open question (c))、組織・リーダーシップの後継者層、CBAの承継と年金のエクスポージャー、法域ごとの雇用移転制度、文化的距離、1日目および最初の100日間の計画。報酬レビューは引き続きバリデーターのステップ(ステップ7)で行い、このステップでは組織と労使関係のより広い全体像を扱う。
+  - id: 14
+    gate: DD
+    agent_key: compliance-officer
+    skill_key: compliance-monitoring
+    output_type: six_validator_completeness_check
+    description: |
+      六つのバリデーターの完全性は、declared 6 / applicable N / completed Mという三つの数値として記録される(ADR-0048 §4。永続記録はdb/repositories/compliance.repository.tsが書き込む)。六つのM&Aバリデーター(ステップ6 antitrust、6.5 region-lead labor review、7 hr-integration、8 customer-retention、9 incentive、11 certification transferabilityは最後。ステップ10 contingent liabilityは六つのバリデーターの中核外にある必須DDステップで、標準の免除手順がある。ADR-0185 D-1)は、すべてのプロジェクトで宣言される。適用性レジストリが現在の分類に適用しないバリデーター(ADR-0048。スキップ対象となる唯一のファミリーはgreenfield+internalで、technology_track=rbdの場合はcontingent-liabilityが再び適用される)は、理由付きでカバーされたものとする。すなわち、表示用に生成されたapplies_whenの文に分類と承認者の追跡情報を添えた、result='not_applicable'のcompliance_check行で記録し、決して'pass'とはしない。適用対象のバリデーターが欠けている場合、免除なしの停止条件(下記の中止基準)が発動する。適用対象のバリデーターにカバー状況の行がない場合、他のいかなる事情にかかわらず、このステップは不合格となる。これは免除手順のない完全性チェックであり(design §8.9-1(f)、docs/governance/governance-operations.md §2)、裁量的な判断ではない。DDのクロスバリデーション(Decisions 5f/5g)も並行して実行する。分類とは独立したDDエビデンスが分類と矛盾する場合、分類の根拠が弱いときに限り、DDの終了を阻止する。四つのDD拡張ステップ(4 market、5 legal、12 financing、13 HR)は免除不可の中核外にあり、必須だが標準の免除手順がある(ADR-0051。legal DDを中核に加えるかどうかはthresholds meetingの未決事項であり、ここでは決定していない)。導出に関する注記(ADR-0186 D4、neb-policy 2.3):checklist項目bf-01は、このステップの完全性記録(バリデーターエンジン)から導出され、手動では設定されない。手動で設定したbf-01の状態は効果を持たず、適用対象のバリデーターが欠けている間はDD GOが拒否される。文言のみの変更であり、ステップの割り当てと中止基準は変更されていない。
+  - id: 15
+    gate: DD
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: DD成果物が完了していることを確認し、Entity ICを開始する。
+kill_criteria:
+  - condition: any_of_six_ma_validators_missing_at_dd_exit
+    action: halt
+  - condition: certification_transferability_computed_by_inference_not_confirmation
+    action: halt
+  - condition: covenant_breach_with_coc_acceleration_under_downside
+    action: halt
+  - condition: partner_dependency_unconfirmed_and_no_alternative
+    action: mark_conditional
+legal_basis:
+  - Group New Business Review Policy §2.3
+  - Design v1.0 §4-6, §8.9-1(f) (six-validator no-waiver completeness check)
+  - docs/governance/process-map.md — DD row
+  - docs/governance/governance-operations.md §2 (no waiver for completeness checks)
+  - Meeting M5 (m5-ma-model-linkage.md) — fixed evaluation order
+  - checklists/ma-special-topics-checklist.yaml
+  - pilot 010 finding F-2
+  - checklists/rbd-technology-checklist.yaml (R&BD sub-type, design v1.0 §10 user decision 2026-08-20)
+  - checklists/market-dd-checklist.yaml (chk-market-dd, step 4 — ADR-0051)
+  - checklists/legal-dd-checklist.yaml (chk-legal-dd, step 5 — ADR-0051)
+  - checklists/financing-plan-checklist.yaml (chk-financing, step 12 — ADR-0051)
+  - checklists/hr-dd-checklist.yaml (chk-hr-dd, step 13 — ADR-0051)
+  - ADR-0051 (workflow gap closure — six-validator no-waiver core unchanged at steps 6-11; new steps mandatory with standard waiver path)
+  - ADR-0147 (revenue-quality four-axis assessment cdd-08; single computation owner for concentration and churn — wording only, steps and keys unchanged)
+  - 'ADR-0185 (placement realignment: step 6.5 region-labor joins the six-validator core, contingent-liability step 10 leaves it; step 3.5 ip-fto-review for R&BD)'
+  - ADR-0048 (no-waiver scope = APPLICABLE validators; 3-number completeness record; not_applicable rows + invalidation on reclassification)
+  - ADR-0187 (process SSOT and decision evidence) phase P2 — steps 4.5 capability DD, 5.5 financial DD (checklists/financial-dd-checklist.yaml), 12.5 financing DD review (M2); six-validator core and step numbers unchanged
+owner_agent: process-governance-manager
+last_reviewed: 2026-10-28

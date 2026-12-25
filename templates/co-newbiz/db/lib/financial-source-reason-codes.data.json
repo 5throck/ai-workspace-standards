@@ -1,0 +1,18 @@
+{
+  "JURISDICTION_MISSING": "관할·상장 힌트가 없어 공식 공시 시스템을 정할 수 없습니다.",
+  "NO_OFFICIAL_SOURCE": "이 회사에 사용할 수 있는 공식 공시 소스가 없습니다.",
+  "IDENTIFIER_NOT_FOUND": "공식 공시 시스템에서 식별자를 찾지 못했습니다.",
+  "IDENTIFIER_AMBIGUOUS": "후보가 여러 개라 사람이 선택해야 합니다.",
+  "SOURCE_DISABLED": "소스 레지스트리에서 이 소스는 비활성 상태입니다.",
+  "HTML_ONLY_NO_XBRL": "구조화 XBRL 공시가 없고 HTML/PDF 공시만 있습니다.",
+  "UNSUPPORTED_TAXONOMY": "허용하지 않거나 매핑되지 않은 XBRL taxonomy/concept입니다.",
+  "UNPARSEABLE_FILING": "구조화 공시를 파싱하거나 값을 검증하지 못했습니다.",
+  "PARTIAL_COVERAGE": "일부 기간·계정·차원의 사실만 확보했습니다.",
+  "AMENDMENT_SUPERSEDED": "이 사실은 수정공시로 대체되었습니다.",
+  "STALE_FILING": "최신 유효 공시가 오래되어 지연되었습니다.",
+  "CURRENCY_MISMATCH": "사실의 통화·단위가 공시 선언 또는 기대와 다릅니다.",
+  "FETCH_RATE_LIMITED": "요청이 요율 제한에 걸렸습니다. 다시 시도할 수 있습니다.",
+  "FETCH_FAILED": "수집에 실패했습니다. 다시 시도할 수 있습니다.",
+  "REQUEST_BUDGET_EXHAUSTED": "이번 실행의 요청 예산을 모두 사용했습니다.",
+  "FX_RATE_MISSING": "기록된 환율과 기준일이 없어 환산하지 않았습니다."
+}

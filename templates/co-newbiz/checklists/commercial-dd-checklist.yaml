@@ -1,0 +1,47 @@
+governance_doc_id: chk-commercial-dd
+layer: checklist
+title: "Commercial Due Diligence Checklist"
+scope: shared
+enforceability: mixed
+owner_agent: commercial-dd-agent
+version: "1.1.0"
+effective_from: "2026-08-20"
+gate: DD
+
+items:
+  - id: cdd-01
+    text: "고객 집중도 분석 (상위 N개 고객 매출 비중, Customer Concentration) — 집중도 수치의 단일 계산 소유 항목, 시장 DD mdd-06이 이 수치를 가져다 시장 측 검증을 수행"
+    mandatory: true
+    waiver_eligible: true
+  - id: cdd-02
+    text: "고객 이탈 이력 검토 (Customer Churn) — 이탈률 수치의 단일 계산 소유 항목, 시장 DD mdd-07이 이 수치를 가져다 시장 측 검증을 수행"
+    mandatory: true
+    waiver_eligible: true
+  - id: cdd-03
+    text: "가격 전가 능력 평가 (Pricing Power, 원가 상승분 전가 여부)"
+    mandatory: true
+    waiver_eligible: true
+  - id: cdd-04
+    text: "주요 경쟁사 대상 수주·상실 분석 (Win/Loss Analysis)"
+    mandatory: false
+    waiver_eligible: true
+  - id: cdd-05
+    text: "유통·리셀러 채널 점검 (Channel Check, 해당 시)"
+    mandatory: false
+    waiver_eligible: true
+  - id: cdd-06
+    text: "모든 중대 발견사항을 가정 키(assumption_key) 또는 DD 발견 값(value_impact)에 연결 — 서술-only 금지"
+    mandatory: true
+    waiver_eligible: true
+  - id: cdd-07
+    text: "전문가 인터뷰 삼각검증 준수 (주요 주장당 독립 출처 2~3개, Triangulation)"
+    mandatory: true
+    waiver_eligible: true
+  - id: cdd-08
+    text: "[권고 — 가급적 수행] 매출의 질 평가 (Revenue Quality) — 상위 고객·세그먼트별로 최소 네 개 축(집중도, 이익률, 회수 기간, 반복성)을 같은 단위에 겹쳐 평가하고, 축별 판정과 근거를 기록 (축 간 합산 점수 금지, cdd-01~03 세부 내용 재서술 금지). 고객 단위 자료가 있으면 수행하고, 건너뛰면 사유와 검증하지 못한 축을 기록"
+    mandatory: false
+    waiver_eligible: true
+
+legal_basis:
+  - "skills/commercial-due-diligence (design v1.0 section 5.3)"
+  - "docs/guidelines/expert-interview-conduct.md"

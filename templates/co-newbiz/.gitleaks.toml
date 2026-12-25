@@ -1,0 +1,95 @@
+# gitleaks configuration — common template
+# Docs: https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml
+
+title = "ai-workspace-common-template gitleaks config"
+
+[extend]
+# Inherit all default rules from the upstream gitleaks config
+useDefault = true
+
+[allowlist]
+description = "Allowlist for known false positives"
+regexes = [
+  # Placeholder values in .env.sample and docs
+  '''your[_-]?(api[_-]?)?key[_-]?here''',
+  '''your[_-]?secret[_-]?here''',
+  '''replace[_-]?with[_-]?actual''',
+  '''example[_\-.]com''',
+  # All-caps placeholder tokens used in documentation examples
+  '''YOUR_API_KEY''',
+  '''YOUR_TOKEN''',
+  '''YOUR_SECRET''',
+  # gitleaks:allow inline marker (single-line suppression)
+  '''gitleaks:allow''',
+]
+paths = [
+  '''\.env\.sample''',
+  # .env is gitignored and never committed; --no-git mode scans the raw
+  # filesystem regardless of .gitignore, so exclude it here explicitly
+  # (mirrors the same fix already present in the L0 workspace-root config)
+  '''\.env$''',
+  '''CHANGELOG\.md''',
+  '''.*_test\.(js|ts|py|go|rs)$''',
+  '''.*\.test\.(js|ts)$''',
+  '''.*_spec\.rb$''',
+  # _examples/ contains illustrative content with realistic-looking values
+  # (memory/ is deliberately NOT excluded: it is git-tracked in scaffolded
+  #  projects, so secrets pasted into session logs must stay scannable —
+  #  mirror of the L0 workspace-root policy)
+  '''_examples/.*''',
+  # Local dependency/build directories — gitignored, never committed, but
+  # --no-git mode scans them anyway; third-party library internals (test
+  # fixtures, crypto constant names, etc.) commonly trip generic secret regexes
+  '''(^|/)\.venv/''',
+  '''(^|/)venv/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)__pycache__/''',
+]
+
+# co-newbiz only: the common config plus exact false positives of this variant.
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "co-newbiz prompt and message key names, exact values in exact files (user-approved 2026-12-24)"
+  condition = "AND"
+  regexTarget = "secret"
+  paths = [
+    '''^app/web-next/components/stages/DdStage\.tsx$''',
+  ]
+  regexes = [
+    '''^stages\.s9\.stage\.theProposerCannotApproveIt$''',
+  ]
+
+  [[rules.allowlists]]
+  description = "co-newbiz prompt and message key names, exact values in exact files (user-approved 2026-12-24)"
+  condition = "AND"
+  regexTarget = "secret"
+  paths = [
+    '''^app/web-next/lib/pm-catalog\.generated\.ts$''',
+    '''^app/web-next/lib/prompts\.generated\.ts$''',
+    '''^app/web-next/prompts/prompts\.json$''',
+  ]
+  regexes = [
+    '''^s1\.sizing_summarize$''',
+    '''^s11\.integrated_insight$''',
+    '''^s12\.milestone_suggest$''',
+    '''^s3\.synergy_ic\.capability_derivation$''',
+    '''^s4\.route_recommendation$''',
+    '''^s7\.deal_shape_recommend$''',
+    '''^s8\.ev_band_recommend$''',
+    '''^s8\.ev_band_recommend\.repair$''',
+    '''^s9\.dd_tailor\.repair$''',
+  ]
+
+  [[rules.allowlists]]
+  description = "co-newbiz prompt and message key names, exact values in exact files (user-approved 2026-12-24)"
+  condition = "AND"
+  regexTarget = "secret"
+  paths = [
+    '''^scripts/co-newbiz/generate-pm-catalog\.ts$''',
+  ]
+  regexes = [
+    '''^s11\.integrated_insight$''',
+    '''^s12\.milestone_suggest$''',
+  ]

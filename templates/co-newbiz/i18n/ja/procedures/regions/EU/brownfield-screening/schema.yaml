@@ -1,0 +1,30 @@
+# counterpart: ../../../../../../procedures/regions/EU/brownfield-screening/schema.yaml
+schema_version: '1.0'
+procedure_id: region-eu-brownfield-screening
+scope: region
+region_code: EU
+title: EUブラウンフィールド・スクリーニング
+status: active
+applicability: mandatory
+workflow_type: core
+version: 1.4.0
+effective_from: 2026-08-20
+references:
+  - shared: ../../../_shared/brownfield-screening
+overrides:
+  add_steps:
+    - after: 2
+      step:
+        id: 2.5
+        gate: Screening
+        agent_key: region-lead
+        skill_key: regulatory-screening
+        output_type: works_council_consultation_requirement
+        description: |
+          region-profiles/EU.yamlに従い、EUの従業員代表委員会への協議要件を確認する。hr-integration-agentの労務統合に関する入力(会議M5 D-M5-4)に反映される。これは独立したモデルパスではなく、hr-integration-agentの作業への入力である。
+legal_basis:
+  - region-profiles/EU.yaml — labor axis
+  - Meeting M5 D-M5-4, M7-1
+  - Design v1.0 §6.7
+owner_agent: region-lead
+last_reviewed: 2026-08-20

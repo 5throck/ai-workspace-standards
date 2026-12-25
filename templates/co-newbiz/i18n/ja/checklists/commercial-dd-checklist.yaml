@@ -1,0 +1,46 @@
+# counterpart: ../../../checklists/commercial-dd-checklist.yaml
+governance_doc_id: chk-commercial-dd
+layer: checklist
+title: コマーシャル・デューデリジェンス・チェックリスト
+scope: shared
+enforceability: mixed
+owner_agent: commercial-dd-agent
+version: 1.1.0
+effective_from: 2026-08-20
+gate: DD
+items:
+  - id: cdd-01
+    text: 顧客集中度分析(上位N社の顧客の売上高比率、Customer Concentration)— 集中度の数値の算定について単独で責任を持つ項目。市場 DDのmdd-06がこの数値を用いて市場側の検証を実施
+    mandatory: true
+    waiver_eligible: true
+  - id: cdd-02
+    text: 顧客離脱履歴の検討(Customer Churn)— 離脱率の数値の算定について単独で責任を持つ項目。市場 DDのmdd-07がこの数値を用いて市場側の検証を実施
+    mandatory: true
+    waiver_eligible: true
+  - id: cdd-03
+    text: 価格転嫁力の評価(Pricing Power、原価上昇分の転嫁の有無)
+    mandatory: true
+    waiver_eligible: true
+  - id: cdd-04
+    text: 主要競合に対する受注・失注分析(Win/Loss Analysis)
+    mandatory: false
+    waiver_eligible: true
+  - id: cdd-05
+    text: 流通・リセラーチャネルの点検(Channel Check、該当する場合)
+    mandatory: false
+    waiver_eligible: true
+  - id: cdd-06
+    text: すべての重大な発見事項を前提キー(assumption_key)または DD 発見値(value_impact)に関連付ける — 記述のみは禁止
+    mandatory: true
+    waiver_eligible: true
+  - id: cdd-07
+    text: 専門家インタビューの三角検証を遵守(主要な主張ごとに独立した情報源を2~3件、Triangulation)
+    mandatory: true
+    waiver_eligible: true
+  - id: cdd-08
+    text: '[推奨 — 可能な限り実施] 売上の質の評価(Revenue Quality)— 主要顧客・セグメントごとに最低四つの軸(集中度、利益率、回収期間、反復性)を同じ単位で重ね合わせて評価し、軸ごとの判定と根拠を記録する(軸間の合算スコアは禁止、cdd-01~03の詳細内容の再記述は禁止)。顧客単位の資料があれば実施し、実施しない場合は理由と検証できなかった軸を記録する'
+    mandatory: false
+    waiver_eligible: true
+legal_basis:
+  - skills/commercial-due-diligence (design v1.0 section 5.3)
+  - docs/guidelines/expert-interview-conduct.md

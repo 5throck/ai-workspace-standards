@@ -1,0 +1,1163 @@
+{
+  "name": "co-newbiz",
+  "displayName": "Co Newbiz",
+  "description": "New-business-review AI team and system. Owns the regulations, procedures, guidelines and checklists for new business development and their ongoing operation (axis A), implements and maintains them as a system (axis B), and performs the actual deal reviews on top of that (axis C). Covers Green Field (new establishment) and Brown Field (M&A), with proxy-chain demand estimation for industries that have no direct market data.",
+  "variant_type": "consulting",
+  "status": "beta",
+  "version": "0.1.0",
+  "inherits_common": "templates/common",
+  "designDoc": "https://github.com/5throck/ai-workspace-standards/blob/main/docs/designs/2026-08-19-co-newbiz-design_ko.md",
+  "specId": "2026-08-19-co-newbiz-design-ko",
+  "agent_overrides": {
+    "pm": {
+      "type": "additive",
+      "reason": "PM acts as New Business Review Lead: coordinates four domain leads (functional / technical / industry / region), enforces stage gates including the Entity IC to Group IC chain, approves ADRs, and owns release judgement. Workspace flat PM Gateway is preserved — domain leads are design and review owners, not dispatchers.",
+      "since": "2026-08-19",
+      "reviewed_by": "architect",
+      "overrides": [
+        "agent-roster",
+        "governance-workflow",
+        "dispatch-protocol"
+      ]
+    }
+  },
+  "script_manifest": {
+    "variant_scripts_dir": "scripts/co-newbiz",
+    "local": [
+      {
+        "name": "audit-variant",
+        "path": "scripts/co-newbiz/audit-variant.ts"
+      }
+    ],
+    "external": []
+  },
+  "designLint": {
+    "enabled": true,
+    "scanRoots": [
+      "app/web-next/app",
+      "app/web-next/components"
+    ]
+  },
+  "skill_manifest": {
+    "variant_specific": [
+      {
+        "name": "antitrust-screening",
+        "used_by_agents": [
+          "antitrust-agent"
+        ],
+        "phases": [
+          1,
+          3,
+          4
+        ]
+      },
+      {
+        "name": "assumption-audit",
+        "used_by_agents": [
+          "process-governance-manager",
+          "risk-officer"
+        ],
+        "phases": []
+      },
+      {
+        "name": "brownfield-feasibility",
+        "used_by_agents": [
+          "brownfield-agent",
+          "market-intelligence-agent"
+        ],
+        "phases": [
+          1,
+          2
+        ]
+      },
+      {
+        "name": "certification-roadmap",
+        "used_by_agents": [
+          "certification-agent"
+        ],
+        "phases": [
+          2
+        ]
+      },
+      {
+        "name": "certification-transferability",
+        "used_by_agents": [
+          "legal-counsel",
+          "process-governance-manager"
+        ],
+        "phases": [
+          4,
+          5
+        ]
+      },
+      {
+        "name": "commercial-due-diligence",
+        "used_by_agents": [
+          "commercial-dd-agent"
+        ],
+        "phases": [
+          4
+        ]
+      },
+      {
+        "name": "community-partnership-planning",
+        "used_by_agents": [
+          "greenfield-agent"
+        ],
+        "phases": [
+          4
+        ]
+      },
+      {
+        "name": "company-intelligence",
+        "used_by_agents": [
+          "process-governance-manager",
+          "market-intelligence-agent",
+          "financial-analyst"
+        ],
+        "phases": []
+      },
+      {
+        "name": "comparable-case-research",
+        "used_by_agents": [
+          "market-intelligence-agent"
+        ],
+        "phases": []
+      },
+      {
+        "name": "compensation-harmonization-analysis",
+        "used_by_agents": [
+          "hr-integration-agent"
+        ],
+        "phases": [
+          6
+        ]
+      },
+      {
+        "name": "competitive-intelligence",
+        "used_by_agents": [
+          "market-intelligence-agent",
+          "brownfield-agent"
+        ],
+        "phases": [
+          4
+        ]
+      },
+      {
+        "name": "compliance-monitoring",
+        "used_by_agents": [
+          "compliance-officer"
+        ],
+        "phases": [
+          4
+        ]
+      },
+      {
+        "name": "customer-attrition-risk",
+        "used_by_agents": [
+          "customer-retention-agent"
+        ],
+        "phases": [
+          4
+        ]
+      },
+      {
+        "name": "dd-to-valuation-bridge",
+        "used_by_agents": [
+          "brownfield-agent",
+          "risk-officer",
+          "valuation-agent"
+        ],
+        "phases": [
+          4,
+          5
+        ]
+      },
+      {
+        "name": "deal-execution-playbook",
+        "used_by_agents": [
+          "brownfield-agent",
+          "process-governance-manager"
+        ],
+        "phases": []
+      },
+      {
+        "name": "debt-and-contingent-liability-simulation",
+        "used_by_agents": [
+          "valuation-agent",
+          "risk-officer"
+        ],
+        "phases": [
+          4
+        ]
+      },
+      {
+        "name": "executive-presentation",
+        "used_by_agents": [
+          "docs-writer"
+        ],
+        "phases": [
+          5
+        ]
+      },
+      {
+        "name": "financial-statement-analysis",
+        "used_by_agents": [
+          "financial-analyst"
+        ],
+        "phases": [
+          3
+        ]
+      },
+      {
+        "name": "financing-plan-review",
+        "used_by_agents": [
+          "valuation-agent",
+          "financing-agent"
+        ],
+        "phases": [
+          4,
+          5
+        ]
+      },
+      {
+        "name": "forward-industry-research",
+        "used_by_agents": [
+          "process-governance-manager",
+          "market-intelligence-agent"
+        ],
+        "phases": []
+      },
+      {
+        "name": "greenfield-feasibility",
+        "used_by_agents": [
+          "greenfield-agent"
+        ],
+        "phases": [
+          2
+        ]
+      },
+      {
+        "name": "group-level-review",
+        "used_by_agents": [
+          "process-governance-manager",
+          "group-review-agent"
+        ],
+        "phases": []
+      },
+      {
+        "name": "growth-projection-modeling",
+        "used_by_agents": [
+          "financial-analyst"
+        ],
+        "phases": [
+          3
+        ]
+      },
+      {
+        "name": "historical-financial-analysis",
+        "used_by_agents": [
+          "financial-analyst"
+        ],
+        "phases": [
+          3
+        ]
+      },
+      {
+        "name": "humanize-polish",
+        "used_by_agents": [
+          "docs-writer"
+        ],
+        "phases": []
+      },
+      {
+        "name": "incentive-clawback-assessment",
+        "used_by_agents": [
+          "incentive-agent"
+        ],
+        "phases": [
+          4
+        ]
+      },
+      {
+        "name": "insight-synthesis",
+        "used_by_agents": [
+          "process-governance-manager",
+          "market-intelligence-agent"
+        ],
+        "phases": [
+          5
+        ]
+      },
+      {
+        "name": "intra-group-transaction-compliance",
+        "used_by_agents": [
+          "group-review-agent"
+        ],
+        "phases": [
+          5
+        ]
+      },
+      {
+        "name": "investment-feasibility-modeling",
+        "used_by_agents": [
+          "valuation-agent",
+          "financial-analyst"
+        ],
+        "phases": [
+          3
+        ]
+      },
+      {
+        "name": "investment-vehicle-structuring",
+        "used_by_agents": [
+          "legal-counsel",
+          "brownfield-agent"
+        ],
+        "phases": [
+          1,
+          3
+        ]
+      },
+      {
+        "name": "ip-fto-review",
+        "used_by_agents": [
+          "ip-agent"
+        ],
+        "phases": []
+      },
+      {
+        "name": "jv-structuring",
+        "used_by_agents": [
+          "legal-counsel",
+          "partnership-agent"
+        ],
+        "phases": [
+          1,
+          6
+        ]
+      },
+      {
+        "name": "legal-due-diligence",
+        "used_by_agents": [
+          "legal-counsel",
+          "process-governance-manager"
+        ],
+        "phases": [
+          4,
+          5
+        ]
+      },
+      {
+        "name": "legal-risk-register",
+        "used_by_agents": [
+          "process-governance-manager",
+          "risk-officer"
+        ],
+        "phases": []
+      },
+      {
+        "name": "management-incentive-review",
+        "used_by_agents": [
+          "hr-integration-agent"
+        ],
+        "phases": [
+          4
+        ]
+      },
+      {
+        "name": "market-data-pipeline",
+        "used_by_agents": [
+          "process-governance-manager",
+          "market-intelligence-agent"
+        ],
+        "phases": []
+      },
+      {
+        "name": "monte-carlo-simulation",
+        "used_by_agents": [
+          "quant-methodologist",
+          "risk-officer",
+          "valuation-agent"
+        ],
+        "phases": [
+          3
+        ]
+      },
+      {
+        "name": "org-readiness-assessment",
+        "used_by_agents": [
+          "hr-integration-agent",
+          "process-governance-manager",
+          "greenfield-agent"
+        ],
+        "phases": [
+          4,
+          5
+        ]
+      },
+      {
+        "name": "partner-due-diligence",
+        "used_by_agents": [
+          "partnership-agent"
+        ],
+        "phases": [
+          1
+        ]
+      },
+      {
+        "name": "partner-sourcing-strategy",
+        "used_by_agents": [
+          "partnership-agent"
+        ],
+        "phases": [
+          1
+        ]
+      },
+      {
+        "name": "partnership-health-scorecard",
+        "used_by_agents": [
+          "partnership-agent"
+        ],
+        "phases": []
+      },
+      {
+        "name": "peer-benchmarking",
+        "used_by_agents": [
+          "financial-analyst",
+          "brownfield-agent"
+        ],
+        "phases": [
+          3
+        ]
+      },
+      {
+        "name": "permit-pathway-mapping",
+        "used_by_agents": [
+          "certification-agent",
+          "legal-counsel"
+        ],
+        "phases": [
+          2
+        ]
+      },
+      {
+        "name": "pmi-planning",
+        "used_by_agents": [
+          "pmi-agent"
+        ],
+        "phases": [
+          6
+        ]
+      },
+      {
+        "name": "policy-and-procedure-governance",
+        "used_by_agents": [
+          "process-governance-manager"
+        ],
+        "phases": []
+      },
+      {
+        "name": "portfolio-fit-assessment",
+        "used_by_agents": [
+          "group-review-agent",
+          "process-governance-manager"
+        ],
+        "phases": [
+          5,
+          6
+        ]
+      },
+      {
+        "name": "proxy-industry-chain",
+        "used_by_agents": [
+          "quant-methodologist",
+          "market-intelligence-agent"
+        ],
+        "phases": [
+          3
+        ]
+      },
+      {
+        "name": "quality-of-earnings",
+        "used_by_agents": [
+          "financial-analyst"
+        ],
+        "phases": [
+          3
+        ]
+      },
+      {
+        "name": "rag-scoring-framework",
+        "used_by_agents": [
+          "process-governance-manager",
+          "risk-officer"
+        ],
+        "phases": [
+          5
+        ]
+      },
+      {
+        "name": "regional-incentive-sourcing",
+        "used_by_agents": [
+          "greenfield-agent"
+        ],
+        "phases": [
+          1,
+          2
+        ]
+      },
+      {
+        "name": "regulatory-screening",
+        "used_by_agents": [
+          "process-governance-manager",
+          "legal-counsel",
+          "antitrust-agent"
+        ],
+        "phases": []
+      },
+      {
+        "name": "sample-driven-report-writing",
+        "used_by_agents": [
+          "process-governance-manager"
+        ],
+        "phases": []
+      },
+      {
+        "name": "scenario-planning",
+        "used_by_agents": [
+          "market-intelligence-agent",
+          "quant-methodologist",
+          "greenfield-agent",
+          "risk-officer"
+        ],
+        "phases": [
+          3
+        ]
+      },
+      {
+        "name": "site-infrastructure-assessment",
+        "used_by_agents": [
+          "greenfield-agent",
+          "technical-dd-agent",
+          "site-facility-agent"
+        ],
+        "phases": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "name": "site-visit-protocol",
+        "used_by_agents": [
+          "technical-dd-agent"
+        ],
+        "phases": [
+          4
+        ]
+      },
+      {
+        "name": "stage-gate-governance",
+        "used_by_agents": [
+          "bau-exit-certifier",
+          "entity-ic-reviewer",
+          "process-governance-manager",
+          "venture-portfolio-ic"
+        ],
+        "phases": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "name": "strategic-fit-screening",
+        "used_by_agents": [
+          "process-governance-manager",
+          "brownfield-agent"
+        ],
+        "phases": [
+          1
+        ]
+      },
+      {
+        "name": "systematic-market-sizing",
+        "used_by_agents": [
+          "market-intelligence-agent",
+          "quant-methodologist"
+        ],
+        "phases": [
+          2,
+          3
+        ]
+      },
+      {
+        "name": "talent-pipeline-planning",
+        "used_by_agents": [
+          "greenfield-agent",
+          "hr-integration-agent"
+        ],
+        "phases": [
+          4
+        ]
+      },
+      {
+        "name": "target-costing-analysis",
+        "used_by_agents": [
+          "process-governance-manager",
+          "quant-methodologist"
+        ],
+        "phases": []
+      },
+      {
+        "name": "technical-due-diligence",
+        "used_by_agents": [
+          "technical-dd-agent"
+        ],
+        "phases": [
+          4
+        ]
+      },
+      {
+        "name": "two-tier-approval-chain",
+        "used_by_agents": [
+          "process-governance-manager"
+        ],
+        "phases": [
+          5
+        ]
+      },
+      {
+        "name": "unit-conversion-calibration",
+        "used_by_agents": [
+          "quant-methodologist"
+        ],
+        "phases": [
+          3
+        ]
+      },
+      {
+        "name": "value-chain-driver-identification",
+        "used_by_agents": [
+          "process-governance-manager",
+          "quant-methodologist"
+        ],
+        "phases": []
+      },
+      {
+        "name": "value-chain-linkage-analysis",
+        "used_by_agents": [
+          "market-intelligence-agent",
+          "quant-methodologist"
+        ],
+        "phases": [
+          1
+        ]
+      },
+      {
+        "name": "value-chain-stage-financials",
+        "used_by_agents": [
+          "process-governance-manager",
+          "market-intelligence-agent",
+          "financial-analyst"
+        ],
+        "phases": []
+      },
+      {
+        "name": "wacc-input-session",
+        "used_by_agents": [
+          "valuation-agent",
+          "quant-methodologist"
+        ],
+        "phases": [
+          2
+        ]
+      },
+      {
+        "name": "waiver-management",
+        "used_by_agents": [
+          "process-governance-manager",
+          "compliance-officer"
+        ],
+        "phases": []
+      }
+    ]
+  },
+  "agent_manifest": {
+    "variant_agents_dir": "agents",
+    "pipeline_order": [],
+    "optional": [],
+    "notes": "Agents are organised into four domains (functional, technical, industry, region) with PM at the top; see AGENTS.md. PM dispatches specialists per stage gate as defined in process/flow.spec.yaml and procedures/."
+  },
+  "lifecycle": {
+    "statusSince": "2026-12-24",
+    "lastTransition": "initial → beta on 2026-12-24",
+    "stablePromotedOn": null
+  },
+  "created_at": "2026-08-19",
+  "phaseAComplete": false,
+  "promotionChecklist": "PROMOTION_CHECKLIST.md",
+  "country_config": {
+    "profiles_dir": "docs/countries",
+    "supported": [
+      "KR"
+    ],
+    "default": null
+  },
+  "agents": [
+    {
+      "name": "pm",
+      "file": "agents/pm.md"
+    },
+    {
+      "name": "antitrust-agent",
+      "file": "agents/antitrust-agent.md"
+    },
+    {
+      "name": "backend-engineer",
+      "file": "agents/backend-engineer.md"
+    },
+    {
+      "name": "brownfield-agent",
+      "file": "agents/brownfield-agent.md"
+    },
+    {
+      "name": "certification-agent",
+      "file": "agents/certification-agent.md"
+    },
+    {
+      "name": "commercial-dd-agent",
+      "file": "agents/commercial-dd-agent.md"
+    },
+    {
+      "name": "compliance-officer",
+      "file": "agents/compliance-officer.md"
+    },
+    {
+      "name": "customer-retention-agent",
+      "file": "agents/customer-retention-agent.md"
+    },
+    {
+      "name": "data-architect",
+      "file": "agents/data-architect.md"
+    },
+    {
+      "name": "dba",
+      "file": "agents/dba.md"
+    },
+    {
+      "name": "design-system-agent",
+      "file": "agents/design-system-agent.md"
+    },
+    {
+      "name": "docs-writer",
+      "file": "agents/docs-writer.md"
+    },
+    {
+      "name": "financial-analyst",
+      "file": "agents/financial-analyst.md"
+    },
+    {
+      "name": "financing-agent",
+      "file": "agents/financing-agent.md"
+    },
+    {
+      "name": "frontend-engineer",
+      "file": "agents/frontend-engineer.md"
+    },
+    {
+      "name": "glossary-curator",
+      "file": "agents/glossary-curator.md"
+    },
+    {
+      "name": "greenfield-agent",
+      "file": "agents/greenfield-agent.md"
+    },
+    {
+      "name": "group-review-agent",
+      "file": "agents/group-review-agent.md"
+    },
+    {
+      "name": "hr-integration-agent",
+      "file": "agents/hr-integration-agent.md"
+    },
+    {
+      "name": "incentive-agent",
+      "file": "agents/incentive-agent.md"
+    },
+    {
+      "name": "industry-lead",
+      "file": "agents/industry-lead.md"
+    },
+    {
+      "name": "infra-automation-engineer",
+      "file": "agents/infra-automation-engineer.md"
+    },
+    {
+      "name": "ip-agent",
+      "file": "agents/ip-agent.md"
+    },
+    {
+      "name": "ir-agent",
+      "file": "agents/ir-agent.md"
+    },
+    {
+      "name": "legal-counsel",
+      "file": "agents/legal-counsel.md"
+    },
+    {
+      "name": "market-intelligence-agent",
+      "file": "agents/market-intelligence-agent.md"
+    },
+    {
+      "name": "partnership-agent",
+      "file": "agents/partnership-agent.md"
+    },
+    {
+      "name": "platform-lead",
+      "file": "agents/platform-lead.md"
+    },
+    {
+      "name": "pmi-agent",
+      "file": "agents/pmi-agent.md"
+    },
+    {
+      "name": "process-governance-manager",
+      "file": "agents/process-governance-manager.md"
+    },
+    {
+      "name": "quant-methodologist",
+      "file": "agents/quant-methodologist.md"
+    },
+    {
+      "name": "region-lead",
+      "file": "agents/region-lead.md"
+    },
+    {
+      "name": "release-engineer",
+      "file": "agents/release-engineer.md"
+    },
+    {
+      "name": "risk-officer",
+      "file": "agents/risk-officer.md"
+    },
+    {
+      "name": "security-engineer",
+      "file": "agents/security-engineer.md"
+    },
+    {
+      "name": "site-facility-agent",
+      "file": "agents/site-facility-agent.md"
+    },
+    {
+      "name": "sre",
+      "file": "agents/sre.md"
+    },
+    {
+      "name": "technical-dd-agent",
+      "file": "agents/technical-dd-agent.md"
+    },
+    {
+      "name": "ux-designer-agent",
+      "file": "agents/ux-designer-agent.md"
+    },
+    {
+      "name": "valuation-agent",
+      "file": "agents/valuation-agent.md"
+    }
+  ],
+  "skills": [
+    {
+      "name": "antitrust-screening",
+      "file": "skills/antitrust-screening/SKILL.md"
+    },
+    {
+      "name": "assumption-audit",
+      "file": "skills/assumption-audit/SKILL.md"
+    },
+    {
+      "name": "brownfield-feasibility",
+      "file": "skills/brownfield-feasibility/SKILL.md"
+    },
+    {
+      "name": "certification-roadmap",
+      "file": "skills/certification-roadmap/SKILL.md"
+    },
+    {
+      "name": "certification-transferability",
+      "file": "skills/certification-transferability/SKILL.md"
+    },
+    {
+      "name": "commercial-due-diligence",
+      "file": "skills/commercial-due-diligence/SKILL.md"
+    },
+    {
+      "name": "community-partnership-planning",
+      "file": "skills/community-partnership-planning/SKILL.md"
+    },
+    {
+      "name": "company-intelligence",
+      "file": "skills/company-intelligence/SKILL.md"
+    },
+    {
+      "name": "comparable-case-research",
+      "file": "skills/comparable-case-research/SKILL.md"
+    },
+    {
+      "name": "compensation-harmonization-analysis",
+      "file": "skills/compensation-harmonization-analysis/SKILL.md"
+    },
+    {
+      "name": "competitive-intelligence",
+      "file": "skills/competitive-intelligence/SKILL.md"
+    },
+    {
+      "name": "compliance-monitoring",
+      "file": "skills/compliance-monitoring/SKILL.md"
+    },
+    {
+      "name": "customer-attrition-risk",
+      "file": "skills/customer-attrition-risk/SKILL.md"
+    },
+    {
+      "name": "dd-to-valuation-bridge",
+      "file": "skills/dd-to-valuation-bridge/SKILL.md"
+    },
+    {
+      "name": "deal-execution-playbook",
+      "file": "skills/deal-execution-playbook/SKILL.md"
+    },
+    {
+      "name": "debt-and-contingent-liability-simulation",
+      "file": "skills/debt-and-contingent-liability-simulation/SKILL.md"
+    },
+    {
+      "name": "executive-presentation",
+      "file": "skills/executive-presentation/SKILL.md"
+    },
+    {
+      "name": "financial-statement-analysis",
+      "file": "skills/financial-statement-analysis/SKILL.md"
+    },
+    {
+      "name": "financing-plan-review",
+      "file": "skills/financing-plan-review/SKILL.md"
+    },
+    {
+      "name": "forward-industry-research",
+      "file": "skills/forward-industry-research/SKILL.md"
+    },
+    {
+      "name": "greenfield-feasibility",
+      "file": "skills/greenfield-feasibility/SKILL.md"
+    },
+    {
+      "name": "group-level-review",
+      "file": "skills/group-level-review/SKILL.md"
+    },
+    {
+      "name": "growth-projection-modeling",
+      "file": "skills/growth-projection-modeling/SKILL.md"
+    },
+    {
+      "name": "historical-financial-analysis",
+      "file": "skills/historical-financial-analysis/SKILL.md"
+    },
+    {
+      "name": "humanize-polish",
+      "file": "skills/humanize-polish/SKILL.md"
+    },
+    {
+      "name": "incentive-clawback-assessment",
+      "file": "skills/incentive-clawback-assessment/SKILL.md"
+    },
+    {
+      "name": "insight-synthesis",
+      "file": "skills/insight-synthesis/SKILL.md"
+    },
+    {
+      "name": "intra-group-transaction-compliance",
+      "file": "skills/intra-group-transaction-compliance/SKILL.md"
+    },
+    {
+      "name": "investment-feasibility-modeling",
+      "file": "skills/investment-feasibility-modeling/SKILL.md"
+    },
+    {
+      "name": "investment-vehicle-structuring",
+      "file": "skills/investment-vehicle-structuring/SKILL.md"
+    },
+    {
+      "name": "ip-fto-review",
+      "file": "skills/ip-fto-review/SKILL.md"
+    },
+    {
+      "name": "jv-structuring",
+      "file": "skills/jv-structuring/SKILL.md"
+    },
+    {
+      "name": "legal-due-diligence",
+      "file": "skills/legal-due-diligence/SKILL.md"
+    },
+    {
+      "name": "legal-risk-register",
+      "file": "skills/legal-risk-register/SKILL.md"
+    },
+    {
+      "name": "management-incentive-review",
+      "file": "skills/management-incentive-review/SKILL.md"
+    },
+    {
+      "name": "market-data-pipeline",
+      "file": "skills/market-data-pipeline/SKILL.md"
+    },
+    {
+      "name": "monte-carlo-simulation",
+      "file": "skills/monte-carlo-simulation/SKILL.md"
+    },
+    {
+      "name": "org-readiness-assessment",
+      "file": "skills/org-readiness-assessment/SKILL.md"
+    },
+    {
+      "name": "partner-due-diligence",
+      "file": "skills/partner-due-diligence/SKILL.md"
+    },
+    {
+      "name": "partner-sourcing-strategy",
+      "file": "skills/partner-sourcing-strategy/SKILL.md"
+    },
+    {
+      "name": "partnership-health-scorecard",
+      "file": "skills/partnership-health-scorecard/SKILL.md"
+    },
+    {
+      "name": "peer-benchmarking",
+      "file": "skills/peer-benchmarking/SKILL.md"
+    },
+    {
+      "name": "permit-pathway-mapping",
+      "file": "skills/permit-pathway-mapping/SKILL.md"
+    },
+    {
+      "name": "pmi-planning",
+      "file": "skills/pmi-planning/SKILL.md"
+    },
+    {
+      "name": "policy-and-procedure-governance",
+      "file": "skills/policy-and-procedure-governance/SKILL.md"
+    },
+    {
+      "name": "portfolio-fit-assessment",
+      "file": "skills/portfolio-fit-assessment/SKILL.md"
+    },
+    {
+      "name": "proxy-industry-chain",
+      "file": "skills/proxy-industry-chain/SKILL.md"
+    },
+    {
+      "name": "quality-of-earnings",
+      "file": "skills/quality-of-earnings/SKILL.md"
+    },
+    {
+      "name": "rag-scoring-framework",
+      "file": "skills/rag-scoring-framework/SKILL.md"
+    },
+    {
+      "name": "regional-incentive-sourcing",
+      "file": "skills/regional-incentive-sourcing/SKILL.md"
+    },
+    {
+      "name": "regulatory-screening",
+      "file": "skills/regulatory-screening/SKILL.md"
+    },
+    {
+      "name": "sample-driven-report-writing",
+      "file": "skills/sample-driven-report-writing/SKILL.md"
+    },
+    {
+      "name": "scenario-planning",
+      "file": "skills/scenario-planning/SKILL.md"
+    },
+    {
+      "name": "site-infrastructure-assessment",
+      "file": "skills/site-infrastructure-assessment/SKILL.md"
+    },
+    {
+      "name": "site-visit-protocol",
+      "file": "skills/site-visit-protocol/SKILL.md"
+    },
+    {
+      "name": "stage-gate-governance",
+      "file": "skills/stage-gate-governance/SKILL.md"
+    },
+    {
+      "name": "strategic-fit-screening",
+      "file": "skills/strategic-fit-screening/SKILL.md"
+    },
+    {
+      "name": "systematic-market-sizing",
+      "file": "skills/systematic-market-sizing/SKILL.md"
+    },
+    {
+      "name": "talent-pipeline-planning",
+      "file": "skills/talent-pipeline-planning/SKILL.md"
+    },
+    {
+      "name": "target-costing-analysis",
+      "file": "skills/target-costing-analysis/SKILL.md"
+    },
+    {
+      "name": "technical-due-diligence",
+      "file": "skills/technical-due-diligence/SKILL.md"
+    },
+    {
+      "name": "two-tier-approval-chain",
+      "file": "skills/two-tier-approval-chain/SKILL.md"
+    },
+    {
+      "name": "unit-conversion-calibration",
+      "file": "skills/unit-conversion-calibration/SKILL.md"
+    },
+    {
+      "name": "value-chain-driver-identification",
+      "file": "skills/value-chain-driver-identification/SKILL.md"
+    },
+    {
+      "name": "value-chain-linkage-analysis",
+      "file": "skills/value-chain-linkage-analysis/SKILL.md"
+    },
+    {
+      "name": "value-chain-stage-financials",
+      "file": "skills/value-chain-stage-financials/SKILL.md"
+    },
+    {
+      "name": "wacc-input-session",
+      "file": "skills/wacc-input-session/SKILL.md"
+    },
+    {
+      "name": "waiver-management",
+      "file": "skills/waiver-management/SKILL.md"
+    }
+  ],
+  "derivedFrom": "Projects/co-newbiz (L3 project), exported with docs/templates/exports/co-newbiz.export.json",
+  "teams": [
+    {
+      "name": "platform-engineering",
+      "lead": "platform-lead",
+      "members": [],
+      "inherited_members": [
+        "automation-engineer",
+        "contract-gate-engineer",
+        "design-system-lead",
+        "public-data-analyst",
+        "i18n-specialist"
+      ],
+      "notes": "These agents are delivered by the common layer (templates/common/agents/); they are not variant-local roster entries, so they are named here instead of in agents[]."
+    }
+  ]
+}

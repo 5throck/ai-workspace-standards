@@ -1,0 +1,64 @@
+# counterpart: ../../../checklists/partnership-checklist.yaml
+governance_doc_id: chk-partnership
+layer: checklist
+title: パートナー発掘およびJVチェックリスト
+scope: shared
+enforceability: mixed
+owner_agent: partnership-agent
+version: 1.2.0
+effective_from: 2026-08-23
+gate: DD
+items:
+  - id: pt-01
+    text: パートナーが必要となる理由を示す能力のギャップ(capability gap)を、発掘着手前に明確に記述する
+    mandatory: true
+    waiver_eligible: true
+  - id: pt-02
+    text: 最終候補パートナー全員に対するコンプライアンス審査(制裁・腐敗防止に関する履歴)を完了する — パートナーのリスク・エクスポージャーは当社に波及するため、任意事項ではない
+    mandatory: true
+    waiver_eligible: true
+  - id: pt-03
+    text: 候補ごとの財務安定性・能力スコアを、根拠の参照先とともに記録する
+    mandatory: true
+    waiver_eligible: true
+  - id: pt-04
+    text: 依存リスクを評価する — 技術移転後にパートナーが競合相手となるリスクを含む
+    mandatory: true
+    waiver_eligible: true
+  - id: pt-05
+    text: 事業モデルにおいてパートナーへの依存が不可欠な場合、パートナー発掘の失敗を、日程の遅延ではなく中止基準(Kill Criteria)の候補(ディール終了)としてモデル化する(ADR-0031)
+    mandatory: true
+    waiver_eligible: true
+  - id: pt-06
+    text: 合弁(JV)構造の場合:ガバナンス(取締役会の構成、拒否権事項)、出資の価値評価、エグジット条項(プット/コール、ドラッグ/タグ)、デッドロック解消の仕組み(deadlock-resolution)を、タームシート交渉前にすべて文書化する
+    mandatory: true
+    waiver_eligible: true
+  - id: pt-07
+    text: 技術出資は、出資当事者が提示した金額をそのまま受け入れず、独立して価値評価する
+    mandatory: false
+    waiver_eligible: true
+  - id: pt-08
+    text: 戦略的相互補完性を評価する — 当社とパートナーがそれぞれ持ち寄るものを組み合わせることで、明示された能力のギャップ(pt-01)を解消できるか、組み合わせの論理を文書に記録する
+    mandatory: true
+    waiver_eligible: true
+  - id: pt-09
+    text: パートナーの技術能力が当社の次のゲート要件を満たすことを実証する — マーケティング上の主張ではなく、試験データ、認証、納入実績による
+    mandatory: true
+    waiver_eligible: true
+  - id: pt-10
+    text: 運営面・文化面の適合性を評価する — 働き方、意思決定の速度、協業における地理・時間帯上の運営の実態
+    mandatory: true
+    waiver_eligible: true
+  - id: pt-11
+    text: 提携実績(alliance track record)を評価する — パートナーの他の提携先少なくとも2か所への評判照会を、必須の根拠として確保する [rbd 2.4]
+    mandatory: true
+    waiver_eligible: true
+  - id: pt-12
+    text: 双方の組織的な準備状況 — 専任人員、指定された経営幹部のスポンサー(executive sponsor)、交渉自体に関する意思決定権限の委譲
+    mandatory: true
+    waiver_eligible: true
+legal_basis:
+  - docs/partnership-playbook.md (forward reference — Stage 4 documentation)
+  - ADR-0031 (partner-sourcing failure modeled as termination)
+  - ADR-0052 §A (deal-shape chain, P1 partnership screen)
+  - docs/research/rbd-partnership-best-practice.md [rbd 2.2, 2.4]

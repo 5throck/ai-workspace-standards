@@ -1,0 +1,24 @@
+{
+  "batch": "small-namespaces",
+  "description": "Batch G6 (final positional {pN} placeholder rename) — small namespaces (s1Reference, market.sizing, common). Names frozen from call-site context; every key preserves placeholder count and ICU kinds.",
+  "namespaces": ["s1Reference", "market.sizing", "common"],
+  "keys": {
+    "s1Reference.baseLabel": { "p1": "version" },
+    "s1Reference.latestLabel": { "p1": "version" },
+    "s1Reference.legacyReferenceLabel": { "p1": "version" },
+    "s1Reference.derivedLatestLabel": { "p1": "version" },
+    "s1Reference.nameFallbackLabel": { "p1": "version" },
+    "s1Reference.affectedVersionLabel": { "p1": "version" },
+
+    "market.sizing.growth.growthGapText": { "p1": "gap" },
+    "market.sizing.growth.baseMismatchText": { "p1": "difference" },
+    "market.sizing.countryData.fallbackRegion": { "p1": "region" },
+    "market.sizing.countryData.optionLabel": { "p1": "name", "p2": "code" },
+    "market.sizing.countryData.coverage.registryRelativeValue": { "p1": "value" },
+
+    "common.gate.lockedReason": { "p1": "blockerGate", "p2": "gate" },
+    "common.closureType.hintGraduatedToCore": { "p1": "transition" },
+    "common.closureType.hintDivested": { "p1": "transition" },
+    "common.closureType.hintKilledWithLearning": { "p1": "transition" }
+  }
+}

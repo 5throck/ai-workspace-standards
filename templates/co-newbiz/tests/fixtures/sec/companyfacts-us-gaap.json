@@ -1,0 +1,322 @@
+{
+  "cik": 320193,
+  "entityName": "EXAMPLE CORP",
+  "facts": {
+    "dei": {
+      "CurrentFiscalYearEndDate": {
+        "label": "Current Fiscal Year End Date",
+        "units": {
+          "duration": [
+            { "val": "--12-31", "end": "2024-12-31", "accn": "0000320193-25-000001", "form": "10-K", "filed": "2025-02-01" }
+          ]
+        }
+      }
+    },
+    "us-gaap": {
+      "Revenues": {
+        "label": "Revenues",
+        "units": {
+          "USD": [
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-31",
+              "val": 391000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01",
+              "frame": "CY2024",
+              "decimals": -9
+            },
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-31",
+              "val": 400000000000,
+              "accn": "0000320193-25-000099",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K/A",
+              "filed": "2025-03-15",
+              "accepted": "2025-03-15T16:30:00Z",
+              "decimals": -9
+            },
+            {
+              "start": "2023-01-01",
+              "end": "2023-12-31",
+              "val": 383000000000,
+              "accn": "0000320193-24-000001",
+              "fy": 2023,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2024-02-01",
+              "frame": "CY2023",
+              "decimals": -9
+            },
+            {
+              "start": "2024-01-01",
+              "end": "2024-09-30",
+              "val": 290000000000,
+              "accn": "0000320193-24-000050",
+              "fy": 2024,
+              "fp": "Q3",
+              "form": "10-Q",
+              "filed": "2024-11-01",
+              "frame": "CY2024Q3",
+              "decimals": -9
+            },
+            {
+              "start": "2024-07-01",
+              "end": "2024-09-30",
+              "val": 98000000000,
+              "accn": "0000320193-24-000050",
+              "fy": 2024,
+              "fp": "Q3",
+              "form": "10-Q",
+              "filed": "2024-11-01",
+              "frame": "CY2024Q3",
+              "decimals": -9
+            }
+          ]
+        }
+      },
+      "RevenueFromContractWithCustomerExcludingAssessedTax": {
+        "label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+        "units": {
+          "USD": [
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-31",
+              "val": 395000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01",
+              "decimals": -9
+            }
+          ]
+        }
+      },
+      "OperatingIncomeLoss": {
+        "label": "Operating Income (Loss)",
+        "units": {
+          "USD": [
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-31",
+              "val": 100000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01",
+              "decimals": -9
+            },
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-31",
+              "val": 50000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01",
+              "decimals": -9,
+              "dimensions": [{ "axis": "srt:ProductOrServiceAxis", "member": "us-gaap:IPhoneMember" }]
+            }
+          ]
+        }
+      },
+      "NetIncomeLoss": {
+        "label": "Net Income (Loss)",
+        "units": {
+          "USD": [
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-31",
+              "val": 80000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01",
+              "decimals": -9
+            }
+          ]
+        }
+      },
+      "Assets": {
+        "label": "Assets",
+        "units": {
+          "USD": [
+            {
+              "end": "2024-12-31",
+              "val": 350000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01",
+              "decimals": -9
+            },
+            {
+              "end": "2023-12-31",
+              "val": 320000000000,
+              "accn": "0000320193-24-000001",
+              "fy": 2023,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2024-02-01",
+              "decimals": -9
+            }
+          ]
+        }
+      },
+      "Liabilities": {
+        "label": "Liabilities",
+        "units": {
+          "USD": [
+            {
+              "end": "2024-12-31",
+              "val": 200000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01",
+              "decimals": -9
+            }
+          ]
+        }
+      },
+      "StockholdersEquity": {
+        "label": "Stockholders' Equity",
+        "units": {
+          "USD": [
+            {
+              "end": "2024-12-31",
+              "val": 150000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01",
+              "decimals": -9
+            }
+          ]
+        }
+      },
+      "CashAndCashEquivalentsAtCarryingValue": {
+        "label": "Cash and Cash Equivalents at Carrying Value",
+        "units": {
+          "USD": [
+            {
+              "end": "2024-12-31",
+              "val": 30000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01",
+              "decimals": -9
+            },
+            {
+              "end": "2023-12-31",
+              "val": "125.5",
+              "accn": "0000320193-24-000001",
+              "fy": 2023,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2024-02-01",
+              "decimals": 1
+            }
+          ]
+        }
+      },
+      "InterestExpense": {
+        "label": "Interest Expense",
+        "units": {
+          "USD": [
+            {
+              "start": "2024-01-01",
+              "end": "2024-12-31",
+              "val": 5000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01",
+              "decimals": -9
+            }
+          ]
+        }
+      },
+      "CommonStockSharesOutstanding": {
+        "label": "Common Stock, Shares Outstanding",
+        "units": {
+          "shares": [
+            {
+              "end": "2024-12-31",
+              "val": 15000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01",
+              "decimals": 0
+            }
+          ]
+        }
+      },
+      "DeferredTaxAssetsNet": {
+        "label": "Deferred Tax Assets, Net (unmapped in O3 v1)",
+        "units": {
+          "USD": [
+            {
+              "end": "2024-12-31",
+              "val": 7000000000,
+              "accn": "0000320193-25-000001",
+              "fy": 2024,
+              "fp": "FY",
+              "form": "10-K",
+              "filed": "2025-02-01"
+            }
+          ]
+        }
+      }
+    },
+    "srt": {
+      "ProductOrServiceAxis": {
+        "label": "Product or Service Axis (metadata only)",
+        "units": {
+          "USD": [
+            {
+              "end": "2024-12-31",
+              "val": 1,
+              "accn": "0000320193-25-000001",
+              "form": "10-K",
+              "filed": "2025-02-01"
+            }
+          ]
+        }
+      }
+    },
+    "custom": {
+      "NonWhitelistedFact": {
+        "label": "Non-whitelisted namespace fact",
+        "units": {
+          "USD": [
+            {
+              "end": "2024-12-31",
+              "val": 42,
+              "accn": "0000320193-25-000001",
+              "form": "10-K",
+              "filed": "2025-02-01"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

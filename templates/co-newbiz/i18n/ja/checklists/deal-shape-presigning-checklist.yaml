@@ -1,0 +1,120 @@
+# counterpart: ../../../checklists/deal-shape-presigning-checklist.yaml
+governance_doc_id: chk-deal-shape-presigning
+layer: checklist
+title: 取引形態別の署名前チェックリスト(ライセンス導入 / 共同開発 / 少数出資 / JV)
+scope: shared
+enforceability: mixed
+owner_agent: legal-counsel
+version: 1.1.1
+effective_from: 2026-08-23
+gate: P4
+items:
+  - id: lic-01
+    text: 許諾範囲(grant scope)を明示し、独占権を当然視せず、公益性基準に準じたテストで正当化する
+    mandatory: true
+    waiver_eligible: true
+  - id: lic-02
+    text: 実施分野(field of use)と地域は、当社が実際に活用できる範囲を超えないこと
+    mandatory: true
+    waiver_eligible: true
+  - id: lic-03
+    text: 対価構造全体を文書化する — 前払金、マイルストーン、ロイヤルティ、最低実施料('추후 협의'として残す項目なし)
+    mandatory: true
+    waiver_eligible: true
+  - id: lic-04
+    text: 開発目標時点(development benchmarks)を日付で定め、それに関する年次報告義務を課す
+    mandatory: true
+    waiver_eligible: true
+  - id: lic-05
+    text: 不実施による死蔵を防ぐ解除条項(NIH方式)を含める — 当社が寝かせておけるライセンスは、ライセンサーが回収できるライセンスである
+    mandatory: true
+    waiver_eligible: true
+  - id: lic-06
+    text: 当社が行った改良発明に対するグラントバック(grantback)条件を明示する
+    mandatory: false
+    waiver_eligible: true
+  - id: lic-07
+    text: ライセンサーのロイヤルティ・コンプライアンスに関する会計への監査権
+    mandatory: true
+    waiver_eligible: true
+  - id: lic-08
+    text: 該当する場合は政府の付帯条件(Bayh-Dole方式の介入権(march-in)、国内生産優先)を特定し、独占権への影響を評価する
+    mandatory: true
+    waiver_eligible: true
+  - id: lic-09
+    text: タームシート作成前に発明者からの権利承継(職務発明承継(PIIA))の権原チェーンを検証する — 署名後に発見される権原の瑕疵は、ライセンス導入(license-in)の典型的な失敗原因である
+    mandatory: true
+    waiver_eligible: true
+  - id: cdv-01
+    text: 当事者ごとの既存IP(background IP)を漏れなく定義する — 共同開発紛争の原因の1位は'그건 우리 것인 줄 알았다'である
+    mandatory: true
+    waiver_eligible: true
+  - id: cdv-02
+    text: 新規IP(foreground IP)の帰属原則(共同所有 / 分野別 / 発明者別)を意図的に選択し、選択の根拠を記録する — デフォルトの適用は禁止
+    mandatory: true
+    waiver_eligible: true
+  - id: cdv-03
+    text: 意思決定権限を明示した共同運営委員会(joint steering committee)と、段階的な膠着解消手続き(deadlock ladder:どの段階で誰が決定するか)
+    mandatory: true
+    waiver_eligible: true
+  - id: cdv-04
+    text: 予算をマイルストーンごとに分割して執行し、各当事者が資金を未払いとした場合の結果を明示する
+    mandatory: true
+    waiver_eligible: true
+  - id: cdv-05
+    text: 公開前の審査期間に合意する(公開前に特許取得可能な成果を保護する)
+    mandatory: true
+    waiver_eligible: true
+  - id: cdv-06
+    text: エグジット・介入(step-in)の事由を明示し、エグジット時のデータ引き継ぎと再実施権(sublicense)の存続を規定する
+    mandatory: true
+    waiver_eligible: true
+  - id: min-01
+    text: NVCA標準の権利パッケージを列挙し、パッケージ単位で交渉する — 取締役指名権、情報請求権、登録請求権、先買権(ROFR)/共同売却権(co-sale)、経営権書簡(management rights letter)、持分比例参加権(pro-rata)
+    mandatory: true
+    waiver_eligible: true
+  - id: min-02
+    text: 技術へのアクセス権は持分とは別にライセンスする — 持分はライセンスそのものではなく、ライセンスも持分そのものではない
+    mandatory: true
+    waiver_eligible: true
+  - id: min-03
+    text: すべての独占期間に終了日(sunset)を設定する — 少数持分による永久独占は、非支配価格で購入した支配権である
+    mandatory: true
+    waiver_eligible: true
+  - id: min-04
+    text: 株式買い集め制限(standstill)および情報遮断壁(information barrier)の条件に合意する(双方の未公開重要情報(MNPI)の取り扱いを保護する)
+    mandatory: true
+    waiver_eligible: true
+  - id: min-05
+    text: 持分規模や国籍上、該当する場合は外国投資審査の評価を完了する(한국:外国投資申告は10%以上の取得または役員の派遣・選任時(외국인투자 촉진법 시행령第2条)、国家安全保障審査は経営上の支配権を実質的に取得する場合(同施行令第5条)、国家核心技術・戦略技術を保有する対象については산업기술의 유출방지 및 보호에 관한 법률第11条の2、국가첨단전략산업 경쟁력 강화 및 보호에 관한 특별조치법第13条に従い別途承認・申告;2026-10-13に법제처 Open APIで確認。取締役オブザーバー・大量の機微な個人情報の基準は한국の条文ではなく、他国(例:미국)の審査に関する参考事項)
+    mandatory: true
+    waiver_eligible: true
+  - id: jvd-01
+    text: 親会社の出資約束および価値評価(技術出資は独立した価値評価を実施 — chk-partnershipのpt-07、出資当事者の提示額をそのまま受け入れることは禁止)
+    mandatory: true
+    waiver_eligible: true
+  - id: jvd-02
+    text: 取締役会の構成、留保事項(reserved matters)の一覧、膠着(deadlock)条件をタームシート交渉前に文書化する(chk-partnership pt-06の拡張)
+    mandatory: true
+    waiver_eligible: true
+  - id: jvd-03
+    text: 合弁(JV)に入るIPライセンスと合弁(JV)から出るIPライセンスをそれぞれ文書化する — 範囲、期間、合弁(JV)エグジット時の取り扱い
+    mandatory: true
+    waiver_eligible: true
+  - id: jvd-04
+    text: 署名時にエグジット構造を設計する:プット/コール、先買権(ROFR)、ドラッグ/タグ、価値評価方式(鑑定人を使用する場合は2人の後に第3鑑定人による手続きを含む)
+    mandatory: true
+    waiver_eligible: true
+  - id: jvd-05
+    text: 合弁(JV)固有の競争法上の承認を評価する(合弁(JV)は親会社が集中させない市場も集中させる可能性がある)
+    mandatory: true
+    waiver_eligible: true
+  - id: jvd-06
+    text: 清算条件に合意する — 合弁(JV)解散時に人員・IP・負債を誰が引き受けるか
+    mandatory: true
+    waiver_eligible: true
+legal_basis:
+  - ADR-0052 (track coverage extension, Section A.2)
+  - docs/designs/2026-08-23-track-coverage-extension-design.md §A.2
+  - docs/research/rbd-partnership-best-practice.md [rbd 3.1-3.4]
+  - ADR-0031 (partner-sourcing failure modeled as termination)

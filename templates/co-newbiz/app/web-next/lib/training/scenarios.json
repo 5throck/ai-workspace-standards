@@ -1,0 +1,337 @@
+[
+  {
+    "id": "bf-s1-s12",
+    "version": "1.0.0",
+    "title": {
+      "ko": "브라운필드 S1–S12 쇼케이스",
+      "en": "Brown Field S1–S12 showcase",
+      "ja": "ブラウンフィールド S1–S12 ショーケース"
+    },
+    "description": {
+      "ko": "브라운필드 트랙의 S1–S4, S6–S12 전체 수명주기(7개 게이트 GO, 위원회 세션 포함)를 시드합니다.",
+      "en": "Seeds the complete Brown Field lifecycle S1–S4, S6–S12 (seven gates GO, including committee sessions).",
+      "ja": "ブラウンフィールドのライフサイクル S1–S4、S6–S12 全体（7 ゲート GO、委員会セッションを含む）をシードします。"
+    },
+    "track": "brownfield",
+    "mode": "showcase",
+    "checkpoint": null,
+    "modules": ["global-base", "bf-showcase", "bf-exceptions"],
+    "ledgerModuleId": "bf-showcase",
+    "seed": {
+      "industryId": "demo-s1-s12-industry",
+      "companyId": "demo-s1-s12-company",
+      "analysisId": "demo-s1-s12-analysis",
+      "versionId": "demo-s1-s12-analysis-v1",
+      "opportunityId": "demo-s1-s12-opportunity",
+      "projectId": "demo-s1-s12-project",
+      "killedOpportunityId": "demo-s1-s12-killed-opportunity"
+    },
+    "expectedGates": {
+      "opportunity": {
+        "screening": "go",
+        "pre_fs": "go",
+        "target_screening": "go"
+      },
+      "project": {
+        "fs": "go",
+        "dd": "go",
+        "entity_ic": "go",
+        "group_ic": "go"
+      }
+    },
+    "committeeDemo": true
+  },
+  {
+    "id": "gf-s1-s12",
+    "version": "1.0.0",
+    "title": {
+      "ko": "그린필드 S1–S12 쇼케이스",
+      "en": "Green Field S1–S12 showcase",
+      "ja": "グリーンフィールド S1–S12 ショーケース"
+    },
+    "description": {
+      "ko": "그린필드 트랙의 S1–S5, S8–S12 전체 수명주기(S6/S7 건너뜀, 6개 게이트 GO)를 시드합니다.",
+      "en": "Seeds the complete Green Field lifecycle S1–S5, S8–S12 (S6/S7 skipped, six gates GO).",
+      "ja": "グリーンフィールドのライフサイクル S1–S5、S8–S12 全体（S6/S7 スキップ、6 ゲート GO）をシードします。"
+    },
+    "track": "greenfield",
+    "mode": "showcase",
+    "checkpoint": null,
+    "modules": ["global-base", "gf-showcase", "gf-exceptions"],
+    "ledgerModuleId": "gf-showcase",
+    "seed": {
+      "industryId": "demo-gf-industry",
+      "companyId": "demo-gf-company",
+      "analysisId": "demo-gf-analysis",
+      "versionId": "demo-gf-analysis-v1",
+      "opportunityId": "demo-gf-opportunity",
+      "projectId": "demo-gf-project"
+    },
+    "expectedGates": {
+      "opportunity": {
+        "screening": "go",
+        "pre_fs": "go"
+      },
+      "project": {
+        "fs": "go",
+        "dd": "go",
+        "entity_ic": "go",
+        "group_ic": "go"
+      }
+    },
+    "committeeDemo": false
+  },
+  {
+    "id": "bf-practice-s4",
+    "version": "1.0.0",
+    "title": {
+      "ko": "브라운필드 실습 S4 (진출방식·게이트)",
+      "en": "Brown Field practice S4 (route and gates)",
+      "ja": "ブラウンフィールド実習 S4（進出方式・ゲート）"
+    },
+    "description": {
+      "ko": "S1–S3 산출물만 시드합니다. 진출방식 결정과 screening/pre_fs 게이트는 학습자가 기록합니다.",
+      "en": "Seeds S1–S3 artifacts only; learners record the route decision and screening/pre_fs gates.",
+      "ja": "S1–S3 の成果物のみシードします。進出方式の決定と screening/pre_fs ゲートは学習者が記録します。"
+    },
+    "track": "brownfield",
+    "mode": "practice",
+    "checkpoint": "S4",
+    "modules": ["global-base", "bf-practice-s4"],
+    "ledgerModuleId": "bf-practice-s4",
+    "idPrefix": "trn-bf-p4",
+    "seed": {
+      "industryId": "trn-bf-p4-industry",
+      "companyId": "trn-bf-p4-company",
+      "analysisId": "trn-bf-p4-analysis",
+      "versionId": "trn-bf-p4-analysis-v1",
+      "opportunityId": "trn-bf-p4-opportunity",
+      "projectId": "trn-bf-p4-project"
+    },
+    "expectedGates": {
+      "opportunity": {},
+      "project": {}
+    },
+    "committeeDemo": false
+  },
+  {
+    "id": "bf-practice-s8",
+    "version": "1.0.0",
+    "title": {
+      "ko": "브라운필드 실습 S8 (사업성·WACC·fs 게이트)",
+      "en": "Brown Field practice S8 (business case, WACC and fs gate)",
+      "ja": "ブラウンフィールド実習 S8（事業性・WACC・fs ゲート）"
+    },
+    "description": {
+      "ko": "S1–S4, S6–S7 산출물과 screening/pre_fs/target_screening 게이트를 시드합니다. S8 데이터는 준비되지만 WACC 확정, 사례 채택, 대상 선정, fs 게이트는 학습자가 기록합니다.",
+      "en": "Seeds S1–S4 and S6–S7 artifacts with screening/pre_fs/target_screening gates. S8 data is ready, while WACC confirmation, case adoption, target selection and the fs gate are left for learners.",
+      "ja": "S1–S4、S6–S7 の成果物と screening/pre_fs/target_screening ゲートをシードします。S8 データは準備済みですが、WACC 確定・ケース採用・対象選定・fs ゲートは学習者が記録します。"
+    },
+    "track": "brownfield",
+    "mode": "practice",
+    "checkpoint": "S8",
+    "modules": ["global-base", "bf-practice-s8"],
+    "ledgerModuleId": "bf-practice-s8",
+    "idPrefix": "trn-bf-p8",
+    "seed": {
+      "industryId": "trn-bf-p8-industry",
+      "companyId": "trn-bf-p8-company",
+      "analysisId": "trn-bf-p8-analysis",
+      "versionId": "trn-bf-p8-analysis-v1",
+      "opportunityId": "trn-bf-p8-opportunity",
+      "projectId": "trn-bf-p8-project"
+    },
+    "expectedGates": {
+      "opportunity": {
+        "screening": "go",
+        "pre_fs": "go",
+        "target_screening": "go"
+      },
+      "project": {}
+    },
+    "committeeDemo": false
+  },
+  {
+    "id": "bf-practice-s11",
+    "version": "1.0.0",
+    "title": {
+      "ko": "브라운필드 실습 S11 (투자심의)",
+      "en": "Brown Field practice S11 (IC)",
+      "ja": "ブラウンフィールド実習 S11（投資審議）"
+    },
+    "description": {
+      "ko": "S1–S10 산출물과 dd 게이트까지 시드합니다. entity_ic/group_ic 결정과 카운터사인은 학습자가 기록합니다.",
+      "en": "Seeds S1–S10 artifacts and gates through dd; learners record entity_ic/group_ic decisions and countersigns.",
+      "ja": "S1–S10 の成果物と dd までのゲートをシードします。entity_ic/group_ic の決定とカウンターサインは学習者が記録します。"
+    },
+    "track": "brownfield",
+    "mode": "practice",
+    "checkpoint": "S11",
+    "modules": ["global-base", "bf-practice-s11"],
+    "ledgerModuleId": "bf-practice-s11",
+    "idPrefix": "trn-bf-p11",
+    "seed": {
+      "industryId": "trn-bf-p11-industry",
+      "companyId": "trn-bf-p11-company",
+      "analysisId": "trn-bf-p11-analysis",
+      "versionId": "trn-bf-p11-analysis-v1",
+      "opportunityId": "trn-bf-p11-opportunity",
+      "projectId": "trn-bf-p11-project"
+    },
+    "expectedGates": {
+      "opportunity": {
+        "screening": "go",
+        "pre_fs": "go",
+        "target_screening": "go"
+      },
+      "project": {
+        "fs": "go",
+        "dd": "go"
+      }
+    },
+    "committeeDemo": false
+  },
+  {
+    "id": "gf-practice-s4",
+    "version": "1.0.0",
+    "title": {
+      "ko": "그린필드 실습 S4 (진출방식·게이트)",
+      "en": "Green Field practice S4 (route and gates)",
+      "ja": "グリーンフィールド実習 S4（進出方式・ゲート）"
+    },
+    "description": {
+      "ko": "S1–S3 산출물만 시드합니다. 진출방식 결정과 screening/pre_fs 게이트는 학습자가 기록합니다.",
+      "en": "Seeds S1–S3 artifacts only; learners record the route decision and screening/pre_fs gates.",
+      "ja": "S1–S3 の成果物のみシードします。進出方式の決定と screening/pre_fs ゲートは学習者が記録します。"
+    },
+    "track": "greenfield",
+    "mode": "practice",
+    "checkpoint": "S4",
+    "modules": ["global-base", "gf-practice-s4"],
+    "ledgerModuleId": "gf-practice-s4",
+    "idPrefix": "trn-gf-p4",
+    "seed": {
+      "industryId": "trn-gf-p4-industry",
+      "companyId": "trn-gf-p4-company",
+      "analysisId": "trn-gf-p4-analysis",
+      "versionId": "trn-gf-p4-analysis-v1",
+      "opportunityId": "trn-gf-p4-opportunity",
+      "projectId": "trn-gf-p4-project"
+    },
+    "expectedGates": {
+      "opportunity": {},
+      "project": {}
+    },
+    "committeeDemo": false
+  },
+  {
+    "id": "gf-practice-s5",
+    "version": "1.0.0",
+    "title": {
+      "ko": "그린필드 실습 S5 (진출 평가·pre_fs 게이트)",
+      "en": "Green Field practice S5 (assessment and pre_fs gate)",
+      "ja": "グリーンフィールド実習 S5（進出評価・pre_fs ゲート）"
+    },
+    "description": {
+      "ko": "S1–S4 산출물과 screening 게이트를 시드합니다. 그린필드 진출 평가와 pre_fs 게이트는 학습자가 작성·기록합니다.",
+      "en": "Seeds S1–S4 artifacts with the screening gate. The greenfield assessment and pre_fs gate are left for learners.",
+      "ja": "S1–S4 の成果物と screening ゲートをシードします。グリーンフィールド進出評価と pre_fs ゲートは学習者が作成・記録します。"
+    },
+    "track": "greenfield",
+    "mode": "practice",
+    "checkpoint": "S5",
+    "modules": ["global-base", "gf-practice-s5"],
+    "ledgerModuleId": "gf-practice-s5",
+    "idPrefix": "trn-gf-p5",
+    "seed": {
+      "industryId": "trn-gf-p5-industry",
+      "companyId": "trn-gf-p5-company",
+      "analysisId": "trn-gf-p5-analysis",
+      "versionId": "trn-gf-p5-analysis-v1",
+      "opportunityId": "trn-gf-p5-opportunity",
+      "projectId": "trn-gf-p5-project"
+    },
+    "expectedGates": {
+      "opportunity": {
+        "screening": "go"
+      },
+      "project": {}
+    },
+    "committeeDemo": false
+  },
+  {
+    "id": "gf-practice-s8",
+    "version": "1.0.0",
+    "title": {
+      "ko": "그린필드 실습 S8 (사업성·WACC·fs 게이트)",
+      "en": "Green Field practice S8 (business case, WACC and fs gate)",
+      "ja": "グリーンフィールド実習 S8（事業性・WACC・fs ゲート）"
+    },
+    "description": {
+      "ko": "S1–S5 산출물과 screening/pre_fs 게이트를 시드합니다. S8 데이터는 준비되지만 WACC 확정, 사례 채택, fs 게이트는 학습자가 기록합니다.",
+      "en": "Seeds S1–S5 artifacts with screening/pre_fs gates. S8 data is ready, while WACC confirmation, case adoption and the fs gate are left for learners.",
+      "ja": "S1–S5 の成果物と screening/pre_fs ゲートをシードします。S8 データは準備済みですが、WACC 確定・ケース採用・fs ゲートは学習者が記録します。"
+    },
+    "track": "greenfield",
+    "mode": "practice",
+    "checkpoint": "S8",
+    "modules": ["global-base", "gf-practice-s8"],
+    "ledgerModuleId": "gf-practice-s8",
+    "idPrefix": "trn-gf-p8",
+    "seed": {
+      "industryId": "trn-gf-p8-industry",
+      "companyId": "trn-gf-p8-company",
+      "analysisId": "trn-gf-p8-analysis",
+      "versionId": "trn-gf-p8-analysis-v1",
+      "opportunityId": "trn-gf-p8-opportunity",
+      "projectId": "trn-gf-p8-project"
+    },
+    "expectedGates": {
+      "opportunity": {
+        "screening": "go",
+        "pre_fs": "go"
+      },
+      "project": {}
+    },
+    "committeeDemo": false
+  },
+  {
+    "id": "gf-practice-s11",
+    "version": "1.0.0",
+    "title": {
+      "ko": "그린필드 실습 S11 (투자심의)",
+      "en": "Green Field practice S11 (IC)",
+      "ja": "グリーンフィールド実習 S11（投資審議）"
+    },
+    "description": {
+      "ko": "S1–S10 산출물과 dd 게이트까지 시드합니다. entity_ic/group_ic 결정과 카운터사인은 학습자가 기록합니다.",
+      "en": "Seeds S1–S10 artifacts and gates through dd; learners record entity_ic/group_ic decisions and countersigns.",
+      "ja": "S1–S10 の成果物と dd までのゲートをシードします。entity_ic/group_ic の決定とカウンターサインは学習者が記録します。"
+    },
+    "track": "greenfield",
+    "mode": "practice",
+    "checkpoint": "S11",
+    "modules": ["global-base", "gf-practice-s11"],
+    "ledgerModuleId": "gf-practice-s11",
+    "idPrefix": "trn-gf-p11",
+    "seed": {
+      "industryId": "trn-gf-p11-industry",
+      "companyId": "trn-gf-p11-company",
+      "analysisId": "trn-gf-p11-analysis",
+      "versionId": "trn-gf-p11-analysis-v1",
+      "opportunityId": "trn-gf-p11-opportunity",
+      "projectId": "trn-gf-p11-project"
+    },
+    "expectedGates": {
+      "opportunity": {
+        "screening": "go",
+        "pre_fs": "go"
+      },
+      "project": {
+        "fs": "go",
+        "dd": "go"
+      }
+    },
+    "committeeDemo": false
+  }
+]

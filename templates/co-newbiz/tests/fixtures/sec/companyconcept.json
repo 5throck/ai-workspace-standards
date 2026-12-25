@@ -1,0 +1,36 @@
+{
+  "cik": 320193,
+  "taxonomy": "us-gaap",
+  "tag": "Revenues",
+  "label": "Revenues",
+  "description": "Amount of revenue recognized from goods sold, services rendered, insurance premiums, and other sources.",
+  "entityName": "EXAMPLE CORP",
+  "units": {
+    "USD": [
+      {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 391000000000,
+        "accn": "0000320193-25-000001",
+        "fy": 2024,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2025-02-01",
+        "frame": "CY2024",
+        "decimals": -9
+      },
+      {
+        "start": "2023-01-01",
+        "end": "2023-12-31",
+        "val": 383000000000,
+        "accn": "0000320193-24-000001",
+        "fy": 2023,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2024-02-01",
+        "frame": "CY2023",
+        "decimals": -9
+      }
+    ]
+  }
+}

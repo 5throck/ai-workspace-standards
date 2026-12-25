@@ -1,0 +1,67 @@
+{
+  "industryFallback": "산업",
+  "koTemplates": {
+    "anchor": [
+      ["{n} 국내 시장 규모 {y}", "anchor_size"],
+      ["{n} 한국 시장 규모 전망 {y}", "anchor_forecast"],
+      ["{n} 산업 전망 보고서 PDF", "report_pdf"]
+    ],
+    "allocation": [
+      ["{n} 지역별 시장 규모 비중 {y}", "allocation_region_share"],
+      ["{n} 국내 지역별 매출 비중", "allocation_region_revenue"],
+      ["{n} 권역별 시장 점유율 보고서", "allocation_region_report"]
+    ],
+    "growth": [
+      ["{n} 시장 성장률 전망 {y}", "growth_rate"],
+      ["{n} 산업 성장률 CAGR 전망", "growth_cagr"],
+      ["{n} 시장 성장 전망 보고서", "growth_report"]
+    ],
+    "forecast": [
+      ["{n} 시장 규모 전망 {f}", "forecast_size"],
+      ["{n} 시장 규모 예측 {y} {f}", "forecast_range"],
+      ["{n} 산업 전망 보고서 {y}", "forecast_report"]
+    ],
+    "consensus": [
+      ["{n} 시장 전망 컨센서스 {y}", "consensus_outlook"],
+      ["{n} 산업 전망 애널리스트 의견", "consensus_analyst"],
+      ["{n} 시장 성장률 전망 종합", "consensus_summary"]
+    ],
+    "qualitative": [
+      ["{n} 산업 동향 전망 {y}", "qualitative_trend"],
+      ["{n} 시장 주요 기업 경쟁 구도", "qualitative_competition"],
+      ["{n} 산업 생태계 분석 보고서", "qualitative_report"]
+    ],
+    "pipeline": [
+      ["{n} 밸류체인 공급망 분석", "pipeline_value_chain"],
+      ["{n} 산업 공급망 구조 보고서", "pipeline_supply_chain"],
+      ["{n} 가치사슬 주요 기업", "pipeline_value_chain_players"]
+    ],
+    "regulatory": [
+      ["{n} 산업 규제 정책 현황", "regulatory_policy"],
+      ["{n} 시장 인허가 제도 보고서", "regulatory_permit"],
+      ["{n} 관련 법규 정책 동향", "regulatory_law"]
+    ]
+  },
+  "koReportAnchor": [
+    ["{n} 증권사 리포트 산업 전망", "broker_report"],
+    ["{n} 애널리스트 보고서 시장 규모", "analyst_report"],
+    ["{n} 연구기관 보고서 시장 규모", "institute_report"],
+    ["{n} 산업 전망 보고서 PDF", "report_pdf"]
+  ],
+  "koReport": [
+    ["{n} {label} 보고서 PDF", "report_pdf"],
+    ["{n} {label} 증권사 리포트", "broker_report"],
+    ["{n} {label} 연구기관 보고서", "institute_report"]
+  ],
+  "koPublisherAnchor": "{pub} {n} 산업분석 보고서",
+  "koPublisher": "{pub} {n} {label} 보고서",
+  "koBaseTarget": "{n} 시장 규모",
+  "koAlias": "{a} 국내 시장 규모 {y}",
+  "koFeedback": {
+    "missingSize": ["{n} 시장 규모 십억 달러 {y}", "{n} 시장 규모 USD billion"],
+    "missingYear": "{n} 시장 규모 연도별 전망",
+    "missingYearBase": "{n} 시장 규모 {y}",
+    "scopeFallback": ["{n} 국내 시장 규모 {y}", "{n} 한국 시장 전망"],
+    "broad": ["{n} 시장 규모", "{n} 산업 전망", "{n} 시장 보고서"]
+  }
+}

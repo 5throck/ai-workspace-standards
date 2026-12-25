@@ -1,0 +1,43 @@
+# counterpart: ../../../checklists/financial-dd-checklist.yaml
+governance_doc_id: chk-financial-dd-checklist
+layer: checklist
+title: 財務デューデリジェンス・チェックリスト
+scope: shared
+enforceability: mixed
+owner_agent: financial-analyst
+version: 1.2.0
+effective_from: 2026-09-05
+gate: DD
+items:
+  - id: fdd-01
+    text: 利益の質(QoE、Quality of Earnings)の評価 — 収益認識方針の検討、一時的・非経常項目の特定と正常化
+    mandatory: true
+    waiver_eligible: true
+  - id: fdd-02
+    text: 運転資本分析の完了 — 正常な純運転資本(NWC)、季節性パターン、最低現金保有要件の定量化
+    mandatory: true
+    waiver_eligible: true
+  - id: fdd-03
+    text: 借入金明細の確定 — すべての借入金、リース負債、偶発債務、簿外項目を金利・満期とともに一覧化
+    mandatory: true
+    waiver_eligible: true
+  - id: fdd-04
+    text: 税務状況の検討 — 法定税率に対する実効税率、進行中の税務調査、繰越欠損金(NOL)、移転価格(transfer pricing)に関するリスク
+    mandatory: true
+    waiver_eligible: true
+  - id: fdd-05
+    text: キャッシュフローの質の検証 — 営業キャッシュフローとEBITDAの照合、維持・成長のための設備投資(capex)の区分、売上債権回転日数(DSO)・買入債務回転日数(DPO)の推移(cdd-08を実施する場合は、顧客別のDSO・債権滞留期間分析およびマージンをcdd-08に提供)
+    mandatory: true
+    waiver_eligible: true
+  - id: fdd-06
+    text: 関連当事者取引の特定・評価 — 価格の公正性、必要性、取引終結(closing)後の処理方針の決定
+    mandatory: true
+    waiver_eligible: true
+  - id: fdd-07
+    text: 管理会計資料と監査済み財務諸表の差異の調整 — 重要な差異の説明および調整事項の検証
+    mandatory: true
+    waiver_eligible: true
+  - id: fdd-08
+    text: 財務見通し(予算・計画)の評価 — 前提を過去の実績・市場ベンチマークと比較し、感応度分析を実施
+    mandatory: true
+    waiver_eligible: true

@@ -1,0 +1,7 @@
+{
+  "glossary": ["용어", "glossary", "정의", "definition"],
+  "flows": ["플로우", "flow", "activity", "활동", "프롬프트", "prompt", "블루프린트", "blueprint"],
+  "strategy": ["전략", "strategy", "r&bd", "rbd", "수익화", "라이선스", "license"],
+  "docs": ["문서", "매뉴얼", "정책", "절차", "document", "manual", "policy", "procedure", "runbook"],
+  "wiki": ["위키", "안내서", "사용법", "wiki", "guide", "how to", "tutorial"]
+}

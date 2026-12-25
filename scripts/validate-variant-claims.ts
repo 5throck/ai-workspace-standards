@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.8.0
+// @version 1.10.0
+// v1.10.0 (2026-12-24, co-newbiz template): check e accepts a human role registered in the
+//          template's procedures/_human-roles.yaml as a stage owner_agent (stages only).
+// v1.9.0 (2026-12-24, co-newbiz template): check a also accepts the manifest agent count plus
+//         teams[].inherited_members that exist in templates/common/agents.
 // v1.8.0 (2026-12-22, design 2026-12-22-scaffold-variant-context-invariants-design): context-doc Agent tables may list common platform agents — add templates/common/agents/*.md names to the roster set used by check n phantom-row detection.
 // v1.7.1 (2026-12-05, CodeQL js/useless-regexp-character-escape + js/incomplete-sanitization):
 //          the arrow-cited-key regex built `variant\.json` inside a plain template
@@ -165,7 +169,7 @@ import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load as yamlLoad } from "js-yaml";
 
-const VERSION = "1.8.0";
+const VERSION = "1.10.0";
 const WORKSPACE_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
@@ -349,7 +353,19 @@ try {
   /* agents/ dir absent — manifest roster only */
 }
 // Every count a numeric agents-claim may truthfully match (v1.4.0).
-const AGENT_COUNT_TRUTHS = new Set<number>([agents.length, agentDefFileCount].filter((n) => n > 0));
+// A scaffolded project also holds the agents a variant declares as
+// teams[].inherited_members (delivered by templates/common), so a count of the
+// manifest plus those members is truthful too. Only members that exist in common count.
+const inheritedAgentCount = new Set<string>(
+  (Array.isArray(variant.teams) ? (variant.teams as Array<{ inherited_members?: unknown }>) : [])
+    .flatMap((t) => (Array.isArray(t.inherited_members) ? (t.inherited_members as string[]) : []))
+    .filter((name) => existsSync(join(tpl, "..", "common", "agents", `${name}.md`))),
+).size;
+const AGENT_COUNT_TRUTHS = new Set<number>(
+  [agents.length, agentDefFileCount, inheritedAgentCount > 0 ? agents.length + inheritedAgentCount : 0].filter(
+    (n) => n > 0,
+  ),
+);
 
 // ── Check a — roster-count claims vs manifests ───────────────────────────────
 
@@ -678,7 +694,28 @@ export function isRosterAgent(name: string): boolean {
   return roster.has(name) || [...roster].some((r) => r.toLowerCase() === name.toLowerCase());
 }
 
+/** Keys of `human_roles` in a procedures/_human-roles.yaml text (ADR-0053 registry). */
+export function parseHumanRoles(text: string | null): Set<string> {
+  if (!text) return new Set();
+  try {
+    const roles = (yamlLoad(text) as { human_roles?: unknown } | null)?.human_roles;
+    return new Set(roles && typeof roles === "object" && !Array.isArray(roles) ? Object.keys(roles) : []);
+  } catch {
+    return new Set(); // unreadable registry grants nothing
+  }
+}
+
+/** A stage owner is a roster agent or a registered human role (exact key). */
+export function isStageOwner(
+  name: string,
+  humanRoles: ReadonlySet<string>,
+  isAgent: (n: string) => boolean = isRosterAgent,
+): boolean {
+  return isAgent(name) || humanRoles.has(name);
+}
+
 function checkE(): void {
+  const humanRoles = parseHumanRoles(readText(join(tpl, "procedures", "_human-roles.yaml")));
   const CHECK = "e";
   const stagesPath = join(tpl, "process", "stages.yaml");
   const gatesPath = join(tpl, "decisions", "gates.yaml");
@@ -692,11 +729,11 @@ function checkE(): void {
       for (const s of list) {
         const stage = s as Record<string, unknown>;
         const owner = typeof stage.owner_agent === "string" ? stage.owner_agent : null;
-        if (owner && !isRosterAgent(owner)) {
+        if (owner && !isStageOwner(owner, humanRoles)) {
           add(
             CHECK,
             rel(stagesPath),
-            `stage ${String(stage.id ?? "?")} owner_agent "${owner}" is not in the agent roster`,
+            `stage ${String(stage.id ?? "?")} owner_agent "${owner}" is not in the agent roster or procedures/_human-roles.yaml`,
             lineOf(stagesRaw, `id: ${String(stage.id ?? "")}`),
           );
         }

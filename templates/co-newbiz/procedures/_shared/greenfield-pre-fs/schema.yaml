@@ -1,0 +1,115 @@
+schema_version: "1.0"
+procedure_id: shared-greenfield-pre-fs
+title: "Green Field Pre-Feasibility"
+scope: shared
+level: entity
+version: "1.3.0"
+effective_from: "2026-08-20"
+status: active
+applicability: mandatory
+workflow_type: core
+gate: Pre-FS
+
+steps:
+  - id: 1
+    gate: Pre-FS
+    agent_key: greenfield-agent
+    skill_key: greenfield-feasibility
+    output_type: pre_feasibility_self_check
+    # classification-cell gate (cell 9/10, ADR-0047 origin axis). Note the AST
+    # form: the predicate language's equality leaf is {op:"cmp", cmp:"eq"} —
+    # there is no bare {op:"eq"}. Evaluated by db/lib/applies-when.ts:
+    # internal -> applies; external/hybrid/joint -> skip with rendered reason;
+    # UNASSESSED origin -> APPLIES (fail-closed — an unclassified Green Field
+    # project must CLEAR pre-feasibility, not skip it).
+    applies_when: { op: "cmp", var: "project.origin", cmp: "eq", value: "internal" }
+    description: >
+      GF-internal pre-feasibility gate BEFORE FS opens: a pure internal
+      venture (no external counterparty — ADR-0047 origin axis) must show
+      (a) market evidence via a proxy-chain demand estimate (cross-ref
+      `proxy-industry-chain`; chain reliability caps downstream confidence),
+      (b) technical feasibility, and (c) right-to-win PROOF, not hypothesis —
+      the Cooper Gate 2-to-3 escalation: right-to-win may be hypothesized at
+      Screening but must be evidenced before the first major resource
+      commitment. Not applicable (skip) for external-origin Green Field,
+      where the counterparty's own evidence carries the feasibility case. An
+      UNCLASSIFIED project does not skip this gate — unassessed origin
+      applies the step by default (fail-closed).
+  - id: 2
+    gate: Pre-FS
+    agent_key: valuation-agent
+    skill_key: wacc-input-session
+    output_type: wacc_hurdle_confirmed
+    description: >
+      WACC/hurdle IRR moved from assumption.kind='assumed' to 'user' — hard
+      precondition before FS opens (meeting M1). FS cannot proceed on a
+      provisional discount rate. Produces item gf-12 of
+      `checklists/greenfield-feasibility-checklist.yaml`.
+  - id: 3
+    gate: Pre-FS
+    agent_key: site-facility-agent   # ADR-0185 A-02b; S4 activity stays led by greenfield-agent (recorded divergence, flow.spec)
+    skill_key: site-infrastructure-assessment
+    output_type: infra_lead_time_cost_estimate
+    description: Infrastructure lead-time and cost estimate for the pre-filtered site shortlist from Screening.
+  - id: 4
+    gate: Pre-FS
+    agent_key: greenfield-agent
+    skill_key: regional-incentive-sourcing
+    output_type: incentive_npv_site_comparison
+    description: >
+      Incentive package converted to NPV, compared against infra capex and
+      logistics cost on the same table per site (design §4-7, meeting M6
+      D-M6-3) — never listed as a separate figure from the cost side.
+      Confirms item gf-03 of `checklists/greenfield-feasibility-checklist.yaml`
+      on the Pre-FS shortlist.
+  - id: 5
+    gate: Pre-FS
+    agent_key: certification-agent
+    skill_key: certification-transferability
+    output_type: certification_transferability_check
+    description: >
+      Confirm certification transferability where load-bearing to the thesis
+      — only relevant if the site plan depends on an existing certified
+      operation nearby or a certified partner; otherwise mark not-applicable.
+  - id: 5.5
+    gate: Pre-FS
+    agent_key: certification-agent
+    skill_key: certification-roadmap
+    output_type: certification_roadmap_map
+    description: >
+      Required-certification gap map with dependency DAG — sell-side access
+      requirements tracked separately from permits (graph-pilot wiring,
+      backfill-report §4.1).
+  - id: 6
+    gate: Pre-FS
+    agent_key: process-governance-manager
+    skill_key: stage-gate-governance
+    output_type: gate_pass_record
+    description: Confirm Pre-FS deliverables complete; open FS.
+
+kill_criteria:
+  - condition: wacc_hurdle_still_assumed
+    action: halt
+  - condition: certification_transferability_unconfirmed_and_load_bearing
+    action: escalate_to_risk_officer
+  # ADR-0187 phase P2 (finding M4): the flow.spec Pre-FS summary line
+  # "entry route undecided" gets a procedure declaration and a registry entry.
+  # Declared-but-inert (predicate null): the route decision is a human record
+  # (route_decision, boundary #2); the gate reviewers judge it until a
+  # predicate over the current route row is decided.
+  - condition: entry_route_undecided_at_pre_fs_exit
+    action: halt
+
+legal_basis:
+  - "Group New Business Review Policy §2.3"
+  - "Design v1.0 §4-1, §4-7"
+  - "docs/governance/process-map.md — Pre-FS row"
+  - "Meeting M1 (process-2026-08-20-m1-process-skeleton.md)"
+  - "ADR-0047 (origin classification axis — internal ventures must not ride acquisition-shaped steps)"
+  - "ADR-0051 (workflow gap closure — GF-internal pre-feasibility gate)"
+  - "Cooper Stage-Gate Gate 2-to-3 escalation — right-to-win proven before the business-case build (docs/research/venture-governance-best-practice.md cross-cutting answer 1)"
+
+  - "ADR-0187 (process SSOT and decision evidence) phase P2 — Pre-FS kill-criteria declaration (M4)"
+
+owner_agent: process-governance-manager
+last_reviewed: "2026-10-28"

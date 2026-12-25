@@ -1,0 +1,51 @@
+governance_doc_id: chk-site-selection
+layer: checklist
+title: "Site Selection Checklist (Green Field)"
+scope: shared
+enforceability: mixed
+owner_agent: greenfield-agent
+version: "1.2.0"
+effective_from: "2026-08-20"
+gate: Pre-FS
+
+items:
+  - id: ss-01
+    text: "후보지마다 폐수·방류수 처리 용량을 확인함 — 부족하면 증설이 곧바로 막히므로 전력보다 먼저 점검"
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-02
+    text: "후보지별 전력 공급 용량, 연결(인입) 소요 기간, 정전 이력을 확보함"
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-03
+    text: "공업용수 공급 용량과 수질을 확인함"
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-04
+    text: "대형 차량 진입 가능 여부와 항만·철도 인접성 등 도로·물류 접근성을 평가함"
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-05
+    text: "지역 인센티브 패키지를 파악해 순현재가치(NPV)로 환산하고, 인프라 투자비·물류비와 같은 비교표에 넣음 — 따로 나열하지 않음"
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-06
+    text: "인센티브 신청·착공 기한을 인허가 임계 경로(critical path)와 대조함 — 기한을 놓치면 인센티브를 잃음"
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-07
+    text: "인력 확보 가능성을 평가함(지역 교육기관, 가용 노동력, 경쟁 고용주)"
+    mandatory: false
+    waiver_eligible: true
+  - id: ss-08
+    text: "지역사회 수용 이력(과거 분쟁, 환경 갈등 이력)과 지역 간 자원 분쟁(예: 부지와 다른 관할에서 제기하는 상류 수리권 이의)을 함께 검토함 — 법령을 지키는 부지라도 둘 중 어느 쪽으로든 지연될 수 있음 (파일럿 005 발견 사항 F-2)"
+    mandatory: true
+    waiver_eligible: true
+  - id: ss-09
+    text: "후보지(site_candidate) 점수화를 마치고 가중치 근거를 문서로 남김 — 가중치 없는 단순 나열은 불가"
+    mandatory: true
+    waiver_eligible: true
+
+legal_basis:
+  - "docs/greenfield-site-guide.md (forward reference — Stage 4 documentation)"
+  - "design v1.0 section 4-7 (infrastructure, talent, regional incentive sourcing, community partnership)"

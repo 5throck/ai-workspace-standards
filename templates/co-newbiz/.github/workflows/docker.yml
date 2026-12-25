@@ -1,0 +1,120 @@
+name: docker
+
+on:
+  pull_request:
+    paths:
+      - "app/web-next/**"
+      - "db/**"
+      - "docker/**"
+      - "docker-compose.yml"
+      - "docker-compose.override.yml"
+      - ".github/workflows/docker.yml"
+  push:
+    branches: [main]
+    paths:
+      - "app/web-next/**"
+      - "db/**"
+      - "docker/**"
+      - "docker-compose.yml"
+      - "docker-compose.override.yml"
+      - ".github/workflows/docker.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build image (PR gate)
+    # Single-platform (amd64) on purpose: the PR gate stays fast. The publish
+    # job's arm64 leg is validated by the first post-merge run (and was proven
+    # locally on Apple Silicon — see docs/designs/2026-10-11-port-swap-and-public-domain-access-design.md §8).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20 # review F-31: CI-timeout convention (was the 360m GitHub default)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build image (no push)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          push: false
+          tags: co-newbiz-web:pr-${{ github.event.pull_request.number }}
+          build-args: |
+            CO_NEWBIZ_REVISION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Publishing is opt-in: repository variable CO_NEWBIZ_PUBLISH_IMAGE=true, or a
+  # docker-compose.override.yml that deploys this repository's own ghcr image.
+  publish-gate:
+    name: Publish gate
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      enabled: ${{ steps.gate.outputs.enabled }}
+      image: ${{ steps.gate.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: gate
+        env:
+          OPT_IN: ${{ vars.CO_NEWBIZ_PUBLISH_IMAGE }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          image="ghcr.io/${REPOSITORY,,}-web"
+          enabled=false
+          if [ "$OPT_IN" = "true" ] || grep -qsF "image: ${image}:" docker-compose.override.yml; then enabled=true; fi
+          echo "enabled=${enabled}" >> "$GITHUB_OUTPUT"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish image to ghcr.io
+    needs: publish-gate
+    if: needs.publish-gate.outputs.enabled == 'true'
+    runs-on: ubuntu-24.04
+    # review F-31: multi-arch (amd64 + QEMU arm64) build is the slow leg; raised
+    # 30 -> 45m after run 46649680403 hit 30m during #98 exporting layers (cold
+    # QEMU arm64 Next.js build took 1597.4s / 26.6m + ~1m disk reclaim + export).
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Free runner disk space
+        # Multi-arch (linux/amd64 + QEMU linux/arm64) build with mode=max GHA
+        # cache can exhaust the ~14 GB free disk on ubuntu-24.04 (run 46634865838:
+        # IOException No space left on device). Reclaim unused preinstalled
+        # runner SDKs (~25-30 GB) before buildx runs.
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/.ghcup
+          df -h /
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # Multi-arch manifest: amd64 builds native on the CI runners, arm64 via
+      # QEMU emulation (slower, but one-time per push). The Apple Silicon
+      # deployment host pulls linux/arm64 natively.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - name: Log in to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ needs.publish-gate.outputs.image }}:latest
+            ${{ needs.publish-gate.outputs.image }}:sha-${{ github.sha }}
+          build-args: |
+            CO_NEWBIZ_REVISION=${{ github.sha }}
+            CO_NEWBIZ_IMAGE_SOURCE=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

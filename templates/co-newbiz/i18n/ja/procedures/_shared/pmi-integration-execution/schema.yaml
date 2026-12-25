@@ -1,0 +1,96 @@
+# counterpart: ../../../../../procedures/_shared/pmi-integration-execution/schema.yaml
+schema_version: '1.0'
+procedure_id: shared-pmi-integration-execution
+title: PMI統合の実行(承認後、Brown Field)
+scope: shared
+level: entity
+version: 1.1.0
+effective_from: 2026-08-23
+status: active
+applicability: conditional
+applies_when:
+  op: cmp
+  var: project.case_type
+  cmp: eq
+  value: brownfield
+workflow_type: core
+gate: post_close
+owner_agent: pmi-agent
+legal_basis:
+  - ADR-0052 §B (PMI procedure design)
+  - docs/designs/2026-08-23-track-coverage-extension-design.md §B
+  - ADR-0045 (stake axis — determines the reduced-phase scope for non-control acquisitions)
+  - ADR-0051 (brownfield-dd step 13 HR DD produces this procedure's retention inputs — B.5 boundary)
+  - docs/research/pmi-jv-lifecycle-best-practice.md [pmi-jv A.1-A.6]
+  - ADR-0161 (v1.1.0 — step 6 post-close integration monitoring for S12; Proposed, Q3 decided by the user 2026-10-12)
+steps:
+  - id: 1
+    gate: post_close
+    agent_key: pmi-agent
+    skill_key: pmi-planning
+    output_type: pmi_integration_plan
+    description: |
+      クロージング前、調印 → クロージング [pmi-jv A.1]:調印時に両社から人員を配置してIMOを立ち上げる。ディール仮説から導かれる統合仮説を策定する。クロージング前の機微データを扱う業務について、合意済みの法的プロトコルに基づきクリーンチームを設置する(ガンジャンピングのリスクは現実に存在する。ECの制裁金は売上高の最大10%が法定上限であり、計画上の前提としてはILLUSTRATIVE。実際に使用するチェックリストで引用する前に、現在の執行実務に照らして確認する)。ボトムアップで検証したトップダウンの挑戦的なシナジー目標を設定し、施策を五つのシナジー・ステージゲートに通す(アイデア → 定量化された範囲 → 精査済み計画 → 予算への組み込み → 効果の発現。ゲート数はILLUSTRATIVE)。重要人材とリテンション・パッケージはデューデリジェンス中に特定し、day-1の任命を決定する。その際、brownfield-ddのステップ13のHR DD成果物(キーパーソンマップ、リテンション計画へのインプット)を活用する(B.5の境界:活用するが、再記載しない)。売上シナジーを特定できるよう売上高の基準値を設定し、文化的な摩擦の生じやすい箇所を評価する。暫定的な運営モデルは最終形とは別に決定し、day-1準備状況チェックリストを維持する。設計§B.3に基づく常設体制:ステアリング委員会(目標、ステージゲート、重要な意思決定、エスカレーションを承認)、IMO(計画、リスク・相互依存関係の管理、意思決定権限、価値の追跡)、両社のワークストリームリード(財務、HR、IT、オペレーション、商務、法務、コミュニケーションの七つの標準ワークストリーム)、各施策につき説明責任を負うシナジーオーナーを一人配置する。エスカレーション経路はワークストリームリード → IMOの週次課題ログ → ステアリング委員会 → CEO/取締役会とし、意思決定に関するSLAを設ける。
+  - id: 2
+    gate: post_close
+    agent_key: pmi-agent
+    skill_key: pmi-planning
+    output_type: day1_handover_record
+    description: |
+      1日目 [pmi-jv A.2]:目的は継続性の確保。上位2-3階層のリーダーを発表し、暫定運営モデルを稼働。事前に計画した顧客・サプライヤー向けコミュニケーションを実施し、シナジー・トラッカーを稼働(各施策の責任者、ベースライン、時期、依存関係、財務影響)。財務権限、法定届出、権限委譲マトリクスの管理引き継ぎを実施。
+  - id: 3
+    gate: post_close
+    agent_key: pmi-agent
+    skill_key: pmi-planning
+    output_type: hundred_day_review
+    description: |
+      最初の100日間 [pmi-jv A.3] — 支配権を取得する買収では、ここから支配範囲に関するステップを開始(非支配持分の場合はステップ2までとし、その後はモニタリング)。定例サイクル:ワークストリームのスタンドアップを毎週、IMOへのエスカレーションを毎週、運営委員会を毎月、取締役会を四半期ごとに実施。部門横断の重要な意思決定を早期に解決し、文化に対する認識に関するワークショップを実施。約束したシナジーと実績を毎月比較し、遅延または責任者不在の項目をエスカレーション。主要人材の離職を30/60/90で追跡し、以下の離職に関する中止基準に反映。承認された施策を各部門の予算に組み込む。
+  - id: 4
+    gate: post_close
+    agent_key: pmi-agent
+    skill_key: pmi-planning
+    output_type: bau_exit_evidence_pack
+    description: |
+      Value-up → BAU exit、エビデンス [pmi-jv A.4]:認定者(step 5)が判定する前提条件一式 — 財務部門の認定に向けて提示されたシナジーのランレート、発表済みの最終的な運営モデル、達成済みのリテンション・マイルストーン、すべての項目に担当ライン幹部の氏名と期日が明記された未解決項目の引継ぎリスト、最終的なシナジーの会計処理、M&A playbookに反映される案件の事後検証。
+  - id: 4.5
+    gate: post_close
+    agent_key: hr-integration-agent
+    skill_key: compensation-harmonization-analysis
+    output_type: compensation_harmonization_result
+    description: |
+      取引完了後の報酬体系の調和に関する分析(graph-pilot連携、backfill-report §4.1):職種群・等級レベルで報酬をベンチマークし、BAU exitの認定に先立って高い水準への調和による偏りをモデル化する。これにより、認定者はシナジーのランレートと併せて報酬に関するエクスポージャーを確認できる。
+  - id: 5
+    gate: post_close
+    agent_key: bau-exit-certifier
+    decision_authority: human
+    skill_key: stage-gate-governance
+    output_type: bau_exit_decision
+    description: |
+      人による認定判断(design §B.2 phase 4):シナジーのランレートを認定し、IMOの体制解消を許可するか保留する。BAU exitは完了性に関する事実であり、裁量判断ではない — PR-10の資金調達の前提条件と同じ論理である。未認定のランレートは引継ぎを停止させ(下記の中止基準)、他のメリットと比較衡量されることはない。判断の選択肢:demobilization_approved | held_pending_certification | conditional_with_named_gaps。
+  - id: 6
+    gate: post_close
+    applies_when:
+      op: none_of
+      of:
+        - op: in
+          var: project.sub_track
+          values:
+            - jv
+            - minority_investment
+            - partnership
+            - rbd
+            - corporate_venture
+            - existing_business_rbd
+            - intra_venture
+    agent_key: pmi-agent
+    skill_key: pmi-planning
+    output_type: integration_monitoring_scorecard
+    description: |
+      取引完了後の統合モニタリング(S12 activity integration-monitoring、ADR-0161):レビューサイクルごとに、認定済みベースラインに対するシナジーのランレートと主要人材の定着状況を既存のpmi_*台帳(pmi_synergy_certification、pmi_key_talent)から読み取り、顧客離れと併せて確認する。サイクル行はそれらの台帳から読み取られ、venture_scorecardには書き込まれない。そのsource_procedure CHECK(migration 0024)が許容するのはjv-lifecycle-governanceとportfolio-venture-monitoringのみであり、このステップのためのmigrationは導入されない。steps 1-5で作成された記録を読み取り、書き換えることはない。step 5のBAU exit後も継続する。モニタリングのみであり、判断、中止基準、ゲートはいずれも追加しない。ポートフォリオの移行は引き続き人による判断とする。
+kill_criteria:
+  - condition: synergy_run_rate_uncertified_at_bau_handover
+    action: halt
+  - condition: key_talent_attrition_above_threshold_at_90d
+    action: escalate_to_risk_officer
+  - condition: clean_team_protocol_breach
+    action: halt

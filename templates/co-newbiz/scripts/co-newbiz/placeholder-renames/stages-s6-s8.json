@@ -1,0 +1,201 @@
+{
+  "batch": "stages-s6-s8",
+  "description": "Batch G5a (positional {pN} placeholder rename) — stages.s67–s8 namespaces (s67 aiEval, discoveryPanels, evalBrief, longlistSection, shortlistSection, useBrownfieldTargets; s8 bepAnalysis, goalAttainment, goalsPanel, lensStrip, paramsPanel, partHeader, s5ConnectBlock, stage, targetCostingPanel, technicalLens, valuationMethodology, wacc.betaPanel, wacc.waccPanel). Names frozen from call-site context; every key preserves placeholder count and ICU kinds.",
+  "namespaces": [
+    "stages.s67.aiEval",
+    "stages.s67.discoveryPanels",
+    "stages.s67.evalBrief",
+    "stages.s67.longlistSection",
+    "stages.s67.shortlistSection",
+    "stages.s67.useBrownfieldTargets",
+    "stages.s8.bepAnalysis",
+    "stages.s8.goalAttainment",
+    "stages.s8.goalsPanel",
+    "stages.s8.lensStrip",
+    "stages.s8.paramsPanel",
+    "stages.s8.partHeader",
+    "stages.s8.s5ConnectBlock",
+    "stages.s8.stage",
+    "stages.s8.targetCostingPanel",
+    "stages.s8.technicalLens",
+    "stages.s8.valuationMethodology",
+    "stages.s8.wacc.betaPanel",
+    "stages.s8.wacc.waccPanel"
+  ],
+  "keys": {
+    "stages.s67.aiEval.acceptOneLabel": { "p1": "item" },
+
+    "stages.s67.discoveryPanels.webSearchProposalP1Source": { "p1": "rationale", "p2": "source" },
+
+    "stages.s67.evalBrief.candidateP1JudgementCompositeScore": { "p1": "items" },
+    "stages.s67.evalBrief.targetCandidatesP1": { "p1": "candidates" },
+
+    "stages.s67.longlistSection.moveP1Down": { "p1": "company" },
+    "stages.s67.longlistSection.moveP1Up": { "p1": "company" },
+    "stages.s67.longlistSection.promoteP1ToTheShortlist": { "p1": "company" },
+
+    "stages.s67.shortlistSection.committeeRecommendationAgainstPart1": { "p1": "note" },
+    "stages.s67.shortlistSection.incompleteP1P2": { "p1": "incomplete", "p2": "total" },
+    "stages.s67.shortlistSection.nineItemJudgementP1P2P3P4P5": {
+      "p1": "assessed",
+      "p2": "total",
+      "p3": "unconfirmed",
+      "p4": "unjudged",
+      "p5": "unmet"
+    },
+    "stages.s67.shortlistSection.p1ItemS": { "p1": "count" },
+    "stages.s67.shortlistSection.p1P2": { "p1": "item", "p2": "required" },
+    "stages.s67.shortlistSection.p1P2Judgement": { "p1": "company", "p2": "item" },
+    "stages.s67.shortlistSection.p1ProceedAsAProject": { "p1": "opportunity" },
+    "stages.s67.shortlistSection.p1UnconfirmedProposalSIncluded": { "p1": "count" },
+    "stages.s67.shortlistSection.proposalReasonP1": { "p1": "reason" },
+    "stages.s67.shortlistSection.sourceP1": { "p1": "source" },
+    "stages.s67.shortlistSection.unjudgedRequiredP1": { "p1": "items" },
+
+    "stages.s67.useBrownfieldTargets.failedToGenerateProposalsP1": { "p1": "company", "p2": "error" },
+
+    "stages.s8.bepAnalysis.p1ScenarioYearlyFinancialStatement": { "p1": "scenario" },
+    "stages.s8.bepAnalysis.safetyMarginP1": { "p1": "margin" },
+    "stages.s8.bepAnalysis.yearP1": { "p1": "year" },
+
+    "stages.s8.goalAttainment.p1MetP2MissedP3": {
+      "p1": "header",
+      "p2": "met",
+      "p3": "missed",
+      "p4": "indeterminate",
+      "p5": "manual"
+    },
+
+    "stages.s8.goalsPanel.discardP1": { "p1": "goal" },
+    "stages.s8.goalsPanel.discardTargetP1": { "p1": "goal" },
+    "stages.s8.goalsPanel.editP1": { "p1": "goal" },
+    "stages.s8.goalsPanel.editTargetP1": { "p1": "goal" },
+    "stages.s8.goalsPanel.enterP1ToProceed": { "p1": "label" },
+    "stages.s8.goalsPanel.p1BasisP2": { "p1": "source", "p2": "value" },
+    "stages.s8.goalsPanel.setAsProjectGoalP1": { "p1": "goal" },
+    "stages.s8.goalsPanel.takesPrecedenceOverP1": { "p1": "shadowed" },
+
+    "stages.s8.lensStrip.cautionP1": { "p1": "count" },
+    "stages.s8.lensStrip.differsFromDdP1": { "p1": "count" },
+    "stages.s8.lensStrip.neededP1": { "p1": "count" },
+
+    "stages.s8.paramsPanel.copyP1": { "p1": "note" },
+    "stages.s8.paramsPanel.copyRevertedByAPersonP1": { "p1": "note" },
+    "stages.s8.paramsPanel.fixedReferenceP1ExistsBefore": { "p1": "reference" },
+    "stages.s8.paramsPanel.fixedReferenceP1ExistsBut": { "p1": "reference" },
+    "stages.s8.paramsPanel.linkedToS5DefaultFixedReferenceP1P2P3P4P5": {
+      "p1": "reference",
+      "p2": "pinnedAt",
+      "p3": "pinnedBy",
+      "p4": "simulation",
+      "p5": "stale"
+    },
+    "stages.s8.paramsPanel.p1NotAMarketShare": { "p1": "share" },
+    "stages.s8.paramsPanel.savedP1KeysRunP2": { "p1": "keys", "p2": "run" },
+    "stages.s8.paramsPanel.simulationP1": { "p1": "run" },
+    "stages.s8.paramsPanel.theUpperBoundMustBe2": { "p1": "limit" },
+    "stages.s8.paramsPanel.utilizationYearP1": { "p1": "year" },
+
+    "stages.s8.partHeader.p1Area": { "p1": "title" },
+
+    "stages.s8.s5ConnectBlock.changeTheInvestmentBasisFrom": { "p1": "basis" },
+    "stages.s8.s5ConnectBlock.itemsNotImportedP1P2": { "p1": "count", "p2": "items" },
+    "stages.s8.s5ConnectBlock.itemsToImportP1P2P3P4P5P6P7P8": {
+      "p1": "importable",
+      "p2": "manual",
+      "p3": "capability",
+      "p4": "skipped",
+      "p5": "run",
+      "p6": "totals",
+      "p7": "change",
+      "p8": "note"
+    },
+    "stages.s8.s5ConnectBlock.keepTheInvestmentBasisAs": { "p1": "basis" },
+    "stages.s8.s5ConnectBlock.p1RefreshingKeepsTheCurrent": { "p1": "diff", "p2": "note" },
+    "stages.s8.s5ConnectBlock.s5PlanTotalKrwMillions": { "p1": "capex", "p2": "laborOpex", "p3": "govRnd" },
+    "stages.s8.s5ConnectBlock.switchesThePlanToThe": { "p1": "note" },
+    "stages.s8.s5ConnectBlock.totalKrwMillionsCapexP1": { "p1": "capex", "p2": "laborOpex", "p3": "govRnd" },
+
+    "stages.s8.stage.adoptBusinessCaseP1": { "p1": "detail" },
+    "stages.s8.stage.adoptedByP1": { "p1": "user" },
+    "stages.s8.stage.bandNotConfirmedReferenceGlobal": { "p1": "min", "p2": "max" },
+    "stages.s8.stage.cleanUpLegacyModelsP1": { "p1": "model" },
+    "stages.s8.stage.cleanUpLegacyModelsP12": { "p1": "model" },
+    "stages.s8.stage.cleanUpP1LegacyModel": { "p1": "count" },
+    "stages.s8.stage.deleteBusinessCaseTargetP1": { "p1": "target" },
+    "stages.s8.stage.deleteBusinessCaseTargetP1P2": { "p1": "target", "p2": "detail" },
+    "stages.s8.stage.fadedDcfExplicitP1Window": { "p1": "window", "p2": "growth", "p3": "irr" },
+    "stages.s8.stage.growthP1P2VsMarket": { "p1": "sign", "p2": "gap" },
+    "stages.s8.stage.lineJsonP1": { "p1": "label" },
+    "stages.s8.stage.neededP1DaysSinceConfirmation": { "p1": "days" },
+    "stages.s8.stage.outsideTheConfirmedBandP1": { "p1": "min", "p2": "max" },
+    "stages.s8.stage.p1Adopt": { "p1": "row" },
+    "stages.s8.stage.p1Comparison": { "p1": "scenario" },
+    "stages.s8.stage.p1Valuation": { "p1": "scenario" },
+    "stages.s8.stage.p1WorkOn": { "p1": "row" },
+    "stages.s8.stage.referenceMarkerAgainstThePersonConfirmedProjectBandP1P8": {
+      "p1": "min",
+      "p2": "max",
+      "p3": "rationale",
+      "p4": "source",
+      "p5": "confirmedBy",
+      "p6": "confirmedAt",
+      "p7": "stale",
+      "p8": "mixed"
+    },
+    "stages.s8.stage.unreferencedP1CaseSAre": { "p1": "unreferenced", "p2": "referenced" },
+    "stages.s8.stage.viewP1": { "p1": "name" },
+    "stages.s8.stage.withinTheConfirmedBandP1": { "p1": "min", "p2": "max" },
+
+    "stages.s8.targetCostingPanel.filledInPriceP1P2": { "p1": "price", "p2": "currency", "p3": "unit", "p4": "source" },
+    "stages.s8.targetCostingPanel.p1Krw": { "p1": "value" },
+    "stages.s8.targetCostingPanel.savedGapP1ThresholdExceeded": { "p1": "gap" },
+    "stages.s8.targetCostingPanel.savedGapP1WithinThreshold": { "p1": "gap" },
+
+    "stages.s8.technicalLens.p1Items": { "p1": "domain" },
+
+    "stages.s8.valuationMethodology.exitP1X": { "p1": "multiple" },
+    "stages.s8.valuationMethodology.investmentP1": { "p1": "investment" },
+    "stages.s8.valuationMethodology.marketBasisGrowthSourceComparison": {
+      "p1": "marketGrowth",
+      "p2": "marketSource",
+      "p3": "pastGrowth",
+      "p4": "pastSource"
+    },
+    "stages.s8.valuationMethodology.marketP1": { "p1": "growth" },
+    "stages.s8.valuationMethodology.p1HundredMillionKrw": { "p1": "value" },
+    "stages.s8.valuationMethodology.p1NotAMarketShare": { "p1": "share" },
+    "stages.s8.valuationMethodology.p1OfRevenue": { "p1": "ratio" },
+    "stages.s8.valuationMethodology.p1P2": { "p1": "investment", "p2": "note" },
+    "stages.s8.valuationMethodology.p1XP2": { "p1": "multiple", "p2": "amount" },
+    "stages.s8.valuationMethodology.p1YrP2NpvP3": { "p1": "year", "p2": "terminal", "p3": "npv" },
+    "stages.s8.valuationMethodology.pastP1": { "p1": "growth" },
+    "stages.s8.valuationMethodology.ratioFallbackP1Yr": { "p1": "year" },
+    "stages.s8.valuationMethodology.s5InvestmentPlanScheduleApplied": { "p1": "note" },
+    "stages.s8.valuationMethodology.s5PlannedPnlAppliedUtilizationOnRevenueOnlyP1P2P3": {
+      "p1": "fallback",
+      "p2": "investment",
+      "p3": "note"
+    },
+    "stages.s8.valuationMethodology.utilizationP1": { "p1": "ramp" },
+
+    "stages.s8.wacc.betaPanel.collectDone": { "p1": "count" },
+    "stages.s8.wacc.betaPanel.collectFailed": { "p1": "error" },
+    "stages.s8.wacc.betaPanel.deleteP1Row": { "p1": "peer" },
+    "stages.s8.wacc.betaPanel.marketP1AssetP2": { "p1": "market", "p2": "asset" },
+    "stages.s8.wacc.betaPanel.p1Index": { "p1": "index" },
+    "stages.s8.wacc.betaPanel.peerP1": { "p1": "number" },
+    "stages.s8.wacc.betaPanel.stockP1": { "p1": "company" },
+
+    "stages.s8.wacc.waccPanel.savedWithWarningsP1": { "p1": "count" },
+    "stages.s8.wacc.waccPanel.collectEcosFailed": { "p1": "error" },
+    "stages.s8.wacc.waccPanel.capmComponentsMissingP1": { "p1": "components" },
+    "stages.s8.wacc.waccPanel.capmValueP1ConfirmedValue": { "p1": "computed", "p2": "confirmed" },
+    "stages.s8.wacc.waccPanel.peerMedianP1": { "p1": "peers" },
+    "stages.s8.wacc.waccPanel.regressionP1P2DaysP3": { "p1": "r2", "p2": "days", "p3": "start", "p4": "end" },
+    "stages.s8.wacc.waccPanel.savedRunP1P2": { "p1": "run", "p2": "note" },
+    "stages.s8.wacc.waccPanel.collectCreditFailed": { "p1": "error" },
+    "stages.s8.wacc.waccPanel.collectFinancialsFailed": { "p1": "error" },
+    "stages.s8.wacc.waccPanel.collectKofiaFailed": { "p1": "error" }
+  }
+}

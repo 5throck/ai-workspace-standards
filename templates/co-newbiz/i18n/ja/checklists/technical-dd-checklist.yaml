@@ -1,0 +1,45 @@
+# counterpart: ../../../checklists/technical-dd-checklist.yaml
+governance_doc_id: chk-technical-dd
+layer: checklist
+title: 技術デューデリジェンス・チェックリスト
+scope: shared
+enforceability: mixed
+owner_agent: technical-dd-agent
+version: 1.0.1
+effective_from: 2026-08-20
+gate: DD
+items:
+  - id: tdd-01
+    text: 現地実査の実施 (Site Visit — 事前資料要請リスト・現地点検表を含む)
+    mandatory: true
+    waiver_eligible: true
+  - id: tdd-02
+    text: 実査の証拠資料の確保 (写真・計測・ログ — 証拠のない観察は投資審議において効力なし)
+    mandatory: true
+    waiver_eligible: true
+  - id: tdd-03
+    text: 主要生産工程の技術成熟度評価 (TRL, Technology Readiness Level)
+    mandatory: true
+    waiver_eligible: true
+  - id: tdd-04
+    text: ボトルネック工程の特定 (Bottleneck Process)
+    mandatory: true
+    waiver_eligible: true
+  - id: tdd-05
+    text: 主要設備の残存寿命評価 (Remaining Useful Life)
+    mandatory: true
+    waiver_eligible: true
+  - id: tdd-06
+    text: 環境・安全(EHS)に関する負債へのエクスポージャー評価
+    mandatory: true
+    waiver_eligible: true
+  - id: tdd-07
+    text: CAPEX計画の独立検証 (経営陣の提示値をそのまま受け入れず、物的・技術的根拠に基づいて検証)
+    mandatory: true
+    waiver_eligible: true
+  - id: tdd-08
+    text: 主要生産ラインの認証状況の確認 (Certification, certification-agentとの連携)
+    mandatory: false
+    waiver_eligible: true
+legal_basis:
+  - skills/technical-due-diligence, skills/site-visit-protocol (design v1.0 section 5.3)

@@ -4,7 +4,11 @@
  * project-to-variant and new-project must never copy (§3) and the converter's
  * variant.json identity rewrite (§11).
  *
- * @version 1.0.0
+ * v1.0.1: the workspace copy skips the co-newbiz application payload, which the
+ * pipeline under test never reads and which pushed setup past its 600s limit on
+ * windows-latest (CI run 51575627825).
+ *
+ * @version 1.0.1
  */
 import { createHash } from 'node:crypto';
 import {
@@ -69,6 +73,7 @@ beforeAll(() => {
   const listed = run(root, 'git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard']).out;
   for (const rel of listed.split('\0')) {
     if (!rel.trim() || /^(memory|tickets|tests|services)\//.test(rel) || rel === 'node_modules') continue;
+    if (/^templates\/co-newbiz\/(app|db|python|tests)\//.test(rel)) continue;
     if (!existsSync(join(root, rel)) || !statSync(join(root, rel)).isFile()) continue;
     mkdirSync(dirname(join(ws, rel)), { recursive: true });
     copyFileSync(join(root, rel), join(ws, rel));

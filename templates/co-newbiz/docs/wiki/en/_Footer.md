@@ -1,0 +1,1 @@
+This guide is decision-support material and is not investment or legal advice. Gate approvals and investment decisions are made by people. Screen images are demo data; the screens were verified against the development server (7748) on 2026-12-21. Changed items are recorded in [Change history](82-change-history.md).

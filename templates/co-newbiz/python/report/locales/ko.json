@@ -1,0 +1,12 @@
+{
+  "title": "용어집 (Glossary)",
+  "intro": "본 문서에서 참조된 용어 {count}개의 정의입니다. 전체 용어집은 시스템 용어집 조회를 참고하십시오.",
+  "columns": ["용어", "영문명", "정의", "왜 중요한가"],
+  "language_names": {
+    "ko": "한국어",
+    "en": "영어",
+    "ja": "일본어"
+  },
+  "list_separator": ", ",
+  "fallback_note": "참고: 용어집 정의는 {requested} 번역이 아직 준비되지 않아 {served}로 표시됩니다."
+}

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "locale": "ko",
+  "home": "Home",
+  "navTokens": {
+    "prev": "이전",
+    "next": "다음",
+    "first": "처음"
+  },
+  "laneGroupTitles": [
+    "그린필드 여정",
+    "브라운필드 여정"
+  ],
+  "forbidProseEmDashes": true,
+  "forbidCalendarDatesInBody": true,
+  "dateExemptPrefixes": [
+    "82-"
+  ],
+  "pageTypes": {
+    "how-to": {
+      "required": [
+        "왜 이 단계인가",
+        "단계",
+        "결과 확인",
+        "자주 하는 실수",
+        "스스로 확인하기",
+        "핵심 요약"
+      ],
+      "slotted": "알려진 불일치",
+      "slotBetween": [
+        "자주 하는 실수",
+        "스스로 확인하기"
+      ]
+    },
+    "narrative": {
+      "required": [
+        "핵심 요약"
+      ]
+    },
+    "practice": {
+      "required": [
+        "마무리"
+      ]
+    },
+    "reference": {
+      "required": []
+    }
+  }
+}

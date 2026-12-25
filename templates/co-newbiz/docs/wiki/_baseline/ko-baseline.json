@@ -1,0 +1,6292 @@
+{
+  "version": 1,
+  "generated_by": "scripts/co-newbiz/wiki-baseline.ts",
+  "source": "docs/wiki/ko",
+  "pageCount": 37,
+  "imageCount": 89,
+  "captureEntryCount": 91,
+  "pages": {
+    "01-시작하기": {
+      "slug": "01-시작하기",
+      "title": "시작하기: 로그인부터 사례 안건 읽기까지",
+      "frontmatter": {
+        "id": "01-getting-started",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "tutorial",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2",
+          "P3",
+          "P4"
+        ],
+        "route": "/login",
+        "verified_on": "2026-11-19"
+      },
+      "lineCount": 123,
+      "headings": [
+        {
+          "level": 1,
+          "text": "시작하기: 로그인부터 사례 안건 읽기까지",
+          "anchor": "시작하기-로그인부터-사례-안건-읽기까지"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 3,
+          "text": "1. 로그인하기",
+          "anchor": "1-로그인하기"
+        },
+        {
+          "level": 3,
+          "text": "2. 첫 로그인이면 비밀번호 바꾸기",
+          "anchor": "2-첫-로그인이면-비밀번호-바꾸기"
+        },
+        {
+          "level": 3,
+          "text": "3. 시작하기 안내 훑어보기",
+          "anchor": "3-시작하기-안내-훑어보기"
+        },
+        {
+          "level": 3,
+          "text": "4. 검토/안건 보드 읽기",
+          "anchor": "4-검토안건-보드-읽기"
+        },
+        {
+          "level": 3,
+          "text": "5. 안건 열어서 번호 띠 읽기",
+          "anchor": "5-안건-열어서-번호-띠-읽기"
+        },
+        {
+          "level": 3,
+          "text": "6. 단계마다 `입력과 출력` 펼쳐 보기",
+          "anchor": "6-단계마다-입력과-출력-펼쳐-보기"
+        },
+        {
+          "level": 3,
+          "text": "7. S4 `결정` 탭 읽기",
+          "anchor": "7-s4-결정-탭-읽기"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "마무리",
+          "anchor": "마무리"
+        }
+      ],
+      "anchors": [
+        "시작하기-로그인부터-사례-안건-읽기까지",
+        "단계",
+        "1-로그인하기",
+        "2-첫-로그인이면-비밀번호-바꾸기",
+        "3-시작하기-안내-훑어보기",
+        "4-검토안건-보드-읽기",
+        "5-안건-열어서-번호-띠-읽기",
+        "6-단계마다-입력과-출력-펼쳐-보기",
+        "7-s4-결정-탭-읽기",
+        "결과-확인",
+        "자주-하는-실수",
+        "스스로-확인하기",
+        "마무리"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 3,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 5,
+      "faqItems": 0,
+      "troubleshootingItems": 7,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "02-역할과-권한",
+        "04-역할별-시작-페이지",
+        "12-공통-화면-둘러보기",
+        "20-공통-S1-시장분석",
+        "Home"
+      ],
+      "internalLinkCount": 7,
+      "manualLinks": [],
+      "images": [
+        "common-01-login.png",
+        "common-02-password-change.png",
+        "common-03-onboarding.png",
+        "common-04-home.png",
+        "common-06-deal-overview.png",
+        "common-13-projects.png"
+      ],
+      "captureIds": [
+        "common-01-login",
+        "common-02-password-change",
+        "common-03-onboarding",
+        "common-04-home",
+        "common-05-deals"
+      ]
+    },
+    "02-역할과-권한": {
+      "slug": "02-역할과-권한",
+      "title": "역할과 권한",
+      "frontmatter": {
+        "id": "02-roles-and-permissions",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "reference",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5"
+        ],
+        "verified_on": "2026-10-13"
+      },
+      "lineCount": 63,
+      "headings": [
+        {
+          "level": 1,
+          "text": "역할과 권한",
+          "anchor": "역할과-권한"
+        },
+        {
+          "level": 2,
+          "text": "역할",
+          "anchor": "역할"
+        },
+        {
+          "level": 2,
+          "text": "사람만 할 수 있는 일",
+          "anchor": "사람만-할-수-있는-일"
+        },
+        {
+          "level": 2,
+          "text": "검토 결과 읽는 법: 세 구역",
+          "anchor": "검토-결과-읽는-법-세-구역"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        }
+      ],
+      "anchors": [
+        "역할과-권한",
+        "역할",
+        "사람만-할-수-있는-일",
+        "검토-결과-읽는-법-세-구역",
+        "자주-하는-실수"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "역할",
+            "하는 일",
+            "못 하는 일"
+          ],
+          "rows": 5,
+          "columns": 3
+        },
+        {
+          "header": [
+            "일",
+            "어디서",
+            "화면 표시"
+          ],
+          "rows": 7,
+          "columns": 3
+        },
+        {
+          "header": [
+            "구역",
+            "뜻"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 2,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 1
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "01-시작하기",
+        "03-용어집-링크",
+        "30-공통-S8-사업성-분석",
+        "33-공통-S11-투자심의와-실행"
+      ],
+      "internalLinkCount": 4,
+      "manualLinks": [],
+      "images": [],
+      "captureIds": []
+    },
+    "03-용어집-링크": {
+      "slug": "03-용어집-링크",
+      "title": "용어집 링크",
+      "frontmatter": {
+        "id": "03-glossary-links",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "reference",
+        "verified_on": "2026-10-13"
+      },
+      "lineCount": 38,
+      "headings": [
+        {
+          "level": 1,
+          "text": "용어집 링크",
+          "anchor": "용어집-링크"
+        },
+        {
+          "level": 2,
+          "text": "이 안내서가 쓰는 말",
+          "anchor": "이-안내서가-쓰는-말"
+        },
+        {
+          "level": 2,
+          "text": "화면에 남은 영어 용어",
+          "anchor": "화면에-남은-영어-용어"
+        }
+      ],
+      "anchors": [
+        "용어집-링크",
+        "이-안내서가-쓰는-말",
+        "화면에-남은-영어-용어"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "용어",
+            "뜻 (한 줄)"
+          ],
+          "rows": 10,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "02-역할과-권한",
+        "04-역할별-시작-페이지"
+      ],
+      "internalLinkCount": 2,
+      "manualLinks": [],
+      "images": [],
+      "captureIds": []
+    },
+    "04-역할별-시작-페이지": {
+      "slug": "04-역할별-시작-페이지",
+      "title": "역할별 시작 쪽: 내 일에 맞는 순서로 읽기",
+      "frontmatter": {
+        "id": "04-role-quickstart",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "reference",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5"
+        ],
+        "verified_on": "2026-10-13"
+      },
+      "lineCount": 77,
+      "headings": [
+        {
+          "level": 1,
+          "text": "역할별 시작 쪽: 내 일에 맞는 순서로 읽기",
+          "anchor": "역할별-시작-쪽-내-일에-맞는-순서로-읽기"
+        },
+        {
+          "level": 2,
+          "text": "역할 한눈에 보기",
+          "anchor": "역할-한눈에-보기"
+        },
+        {
+          "level": 2,
+          "text": "분석가 (프로젝트 구성원)",
+          "anchor": "분석가-프로젝트-구성원"
+        },
+        {
+          "level": 2,
+          "text": "프로젝트 리드",
+          "anchor": "프로젝트-리드"
+        },
+        {
+          "level": 2,
+          "text": "투자심의 위원 (검토자)",
+          "anchor": "투자심의-위원-검토자"
+        },
+        {
+          "level": 2,
+          "text": "열람자",
+          "anchor": "열람자"
+        },
+        {
+          "level": 2,
+          "text": "운영자 (관리자)",
+          "anchor": "운영자-관리자"
+        }
+      ],
+      "anchors": [
+        "역할별-시작-쪽-내-일에-맞는-순서로-읽기",
+        "역할-한눈에-보기",
+        "분석가-프로젝트-구성원",
+        "프로젝트-리드",
+        "투자심의-위원-검토자",
+        "열람자",
+        "운영자-관리자"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "역할",
+            "하는 일",
+            "먼저 읽을 쪽"
+          ],
+          "rows": 5,
+          "columns": 3
+        }
+      ],
+      "callouts": {
+        "NOTE": 1
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "01-시작하기",
+        "02-역할과-권한",
+        "03-용어집-링크",
+        "10-그린필드-여정",
+        "11-브라운필드-여정",
+        "12-공통-화면-둘러보기",
+        "20-공통-S1-시장분석",
+        "21-공통-S2-기회-발굴",
+        "22-공통-S3-시너지-전략적-적합성",
+        "23-공통-S4-진출방식-결정",
+        "30-공통-S8-사업성-분석",
+        "31-공통-S9-실사",
+        "32-공통-S10-투자심의-전",
+        "33-공통-S11-투자심의와-실행",
+        "34-공통-S12-사후-관리",
+        "40-그린필드-S5-자체-진출",
+        "41-그린필드-S8-사업성-분석",
+        "42-그린필드-S9-실사",
+        "43-그린필드-S10-실행-기준선",
+        "44-그린필드-S11-설립-실행",
+        "45-그린필드-S12-사후-관리",
+        "50-브라운필드-S6-대상-후보-발굴",
+        "51-브라운필드-S7-대상-선정",
+        "52-브라운필드-S8-사업성-분석",
+        "53-브라운필드-S9-실사",
+        "54-브라운필드-S10-거래-구조",
+        "55-브라운필드-S11-클로징",
+        "56-브라운필드-S12-통합-PMI",
+        "60-프로젝트-화면-안내",
+        "70-관리자-화면-안내",
+        "80-자주-묻는-질문",
+        "81-문제-해결",
+        "90-따라하기-점검표-그린필드",
+        "91-따라하기-점검표-브라운필드"
+      ],
+      "internalLinkCount": 59,
+      "manualLinks": [
+        "../../manuals/admin-manual_ko.md",
+        "../../manuals/operations-manual_ko.md"
+      ],
+      "images": [],
+      "captureIds": []
+    },
+    "10-그린필드-여정": {
+      "slug": "10-그린필드-여정",
+      "title": "그린필드 여정 (자체 진출)",
+      "frontmatter": {
+        "id": "10-greenfield-journey",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "explanation",
+        "tracks": [
+          "greenfield"
+        ],
+        "personas": [
+          "P2",
+          "P1"
+        ],
+        "verified_on": "2026-10-13",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 174,
+      "headings": [
+        {
+          "level": 1,
+          "text": "그린필드 여정 (자체 진출)",
+          "anchor": "그린필드-여정-자체-진출"
+        },
+        {
+          "level": 2,
+          "text": "여정 개요",
+          "anchor": "여정-개요"
+        },
+        {
+          "level": 2,
+          "text": "단계별 한눈에 보기",
+          "anchor": "단계별-한눈에-보기"
+        },
+        {
+          "level": 2,
+          "text": "S4에서 길이 갈립니다",
+          "anchor": "s4에서-길이-갈립니다"
+        },
+        {
+          "level": 2,
+          "text": "건너뛰는 단계: S6과 S7",
+          "anchor": "건너뛰는-단계-s6과-s7"
+        },
+        {
+          "level": 2,
+          "text": "사람이 직접 정하는 지점",
+          "anchor": "사람이-직접-정하는-지점"
+        },
+        {
+          "level": 2,
+          "text": "단계 사이의 의존",
+          "anchor": "단계-사이의-의존"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "그린필드-여정-자체-진출",
+        "여정-개요",
+        "단계별-한눈에-보기",
+        "s4에서-길이-갈립니다",
+        "건너뛰는-단계-s6과-s7",
+        "사람이-직접-정하는-지점",
+        "단계-사이의-의존",
+        "알려진-불일치",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "단계",
+            "쓰는가",
+            "하는 일",
+            "끝에 열리는 게이트",
+            "안내"
+          ],
+          "rows": 12,
+          "columns": 5
+        },
+        {
+          "header": [
+            "`라우트 (선택)` 선택",
+            "뜻",
+            "이후 영향"
+          ],
+          "rows": 3,
+          "columns": 3
+        },
+        {
+          "header": [
+            "어디서",
+            "사람이 하는 일",
+            "누가"
+          ],
+          "rows": 8,
+          "columns": 3
+        },
+        {
+          "header": [
+            "경계",
+            "다음으로 넘어가는 조건"
+          ],
+          "rows": 6,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 5
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "02-역할과-권한",
+        "11-브라운필드-여정",
+        "20-공통-S1-시장분석",
+        "21-공통-S2-기회-발굴",
+        "22-공통-S3-시너지-전략적-적합성",
+        "23-공통-S4-진출방식-결정",
+        "30-공통-S8-사업성-분석",
+        "31-공통-S9-실사",
+        "32-공통-S10-투자심의-전",
+        "33-공통-S11-투자심의와-실행",
+        "34-공통-S12-사후-관리",
+        "40-그린필드-S5-자체-진출",
+        "41-그린필드-S8-사업성-분석",
+        "42-그린필드-S9-실사",
+        "43-그린필드-S10-실행-기준선",
+        "44-그린필드-S11-설립-실행",
+        "45-그린필드-S12-사후-관리",
+        "50-브라운필드-S6-대상-후보-발굴",
+        "56-브라운필드-S12-통합-PMI"
+      ],
+      "internalLinkCount": 23,
+      "manualLinks": [],
+      "images": [
+        "gf-05-process.png",
+        "gf-06-s6-not-applicable.png"
+      ],
+      "captureIds": [
+        "gf-01-sites",
+        "gf-02-permits",
+        "gf-03-incentives",
+        "gf-04-partnership",
+        "gf-05-process",
+        "gf-06-s6-not-applicable"
+      ]
+    },
+    "11-브라운필드-여정": {
+      "slug": "11-브라운필드-여정",
+      "title": "브라운필드 여정 (기존 기업·자산과 결합)",
+      "frontmatter": {
+        "id": "11-brownfield-journey",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "explanation",
+        "tracks": [
+          "brownfield"
+        ],
+        "personas": [
+          "P2",
+          "P1"
+        ],
+        "verified_on": "2026-11-22",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 173,
+      "headings": [
+        {
+          "level": 1,
+          "text": "브라운필드 여정 (기존 기업·자산과 결합)",
+          "anchor": "브라운필드-여정-기존-기업자산과-결합"
+        },
+        {
+          "level": 2,
+          "text": "여정 개요",
+          "anchor": "여정-개요"
+        },
+        {
+          "level": 2,
+          "text": "S4에서 갈라지는 점",
+          "anchor": "s4에서-갈라지는-점"
+        },
+        {
+          "level": 3,
+          "text": "일곱 가지 라우트와 고르는 때",
+          "anchor": "일곱-가지-라우트와-고르는-때"
+        },
+        {
+          "level": 2,
+          "text": "S5를 건너뛰는 까닭",
+          "anchor": "s5를-건너뛰는-까닭"
+        },
+        {
+          "level": 2,
+          "text": "사람이 결정하는 자리",
+          "anchor": "사람이-결정하는-자리"
+        },
+        {
+          "level": 2,
+          "text": "S4 이후 달라지는 점",
+          "anchor": "s4-이후-달라지는-점"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "브라운필드-여정-기존-기업자산과-결합",
+        "여정-개요",
+        "s4에서-갈라지는-점",
+        "일곱-가지-라우트와-고르는-때",
+        "s5를-건너뛰는-까닭",
+        "사람이-결정하는-자리",
+        "s4-이후-달라지는-점",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "단계",
+            "쓰는가",
+            "한 줄 설명",
+            "안내"
+          ],
+          "rows": 10,
+          "columns": 4
+        },
+        {
+          "header": [
+            "`라우트`",
+            "이럴 때 고른다",
+            "S9에서 달라지는 점"
+          ],
+          "rows": 7,
+          "columns": 3
+        },
+        {
+          "header": [
+            "자리",
+            "단계",
+            "기록하는 사람"
+          ],
+          "rows": 8,
+          "columns": 3
+        },
+        {
+          "header": [
+            "영역",
+            "달라지는 점"
+          ],
+          "rows": 5,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 3,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 4
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 1,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "10-그린필드-여정",
+        "20-공통-S1-시장분석",
+        "21-공통-S2-기회-발굴",
+        "22-공통-S3-시너지-전략적-적합성",
+        "23-공통-S4-진출방식-결정",
+        "30-공통-S8-사업성-분석",
+        "34-공통-S12-사후-관리",
+        "50-브라운필드-S6-대상-후보-발굴",
+        "51-브라운필드-S7-대상-선정",
+        "52-브라운필드-S8-사업성-분석",
+        "53-브라운필드-S9-실사",
+        "54-브라운필드-S10-거래-구조",
+        "55-브라운필드-S11-클로징",
+        "56-브라운필드-S12-통합-PMI"
+      ],
+      "internalLinkCount": 18,
+      "manualLinks": [],
+      "images": [
+        "s7-03-target-selection.png"
+      ],
+      "captureIds": [
+        "s7-03-target-selection"
+      ]
+    },
+    "12-공통-화면-둘러보기": {
+      "slug": "12-공통-화면-둘러보기",
+      "title": "공통 화면 둘러보기: 보드, 결정 대기함, 설정, 용어집",
+      "frontmatter": {
+        "id": "12-common-screen-tour",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "reference",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5"
+        ],
+        "route": "/, /deals, /inbox, /settings, /glossary",
+        "verified_on": "2026-11-27"
+      },
+      "lineCount": 147,
+      "headings": [
+        {
+          "level": 1,
+          "text": "공통 화면 둘러보기: 보드, 결정 대기함, 설정, 용어집",
+          "anchor": "공통-화면-둘러보기-보드-결정-대기함-설정-용어집"
+        },
+        {
+          "level": 2,
+          "text": "모든 화면에 있는 것",
+          "anchor": "모든-화면에-있는-것"
+        },
+        {
+          "level": 2,
+          "text": "1. 검토/안건 보드 읽기",
+          "anchor": "1-검토안건-보드-읽기"
+        },
+        {
+          "level": 2,
+          "text": "2. 안건 개요와 번호 띠 읽기",
+          "anchor": "2-안건-개요와-번호-띠-읽기"
+        },
+        {
+          "level": 2,
+          "text": "3. 프로젝트 단계 띠(프로세스) 읽기",
+          "anchor": "3-프로젝트-단계-띠프로세스-읽기"
+        },
+        {
+          "level": 2,
+          "text": "4. 프로젝트 목록 읽기",
+          "anchor": "4-프로젝트-목록-읽기"
+        },
+        {
+          "level": 2,
+          "text": "5. 결정 대기함 쓰기",
+          "anchor": "5-결정-대기함-쓰기"
+        },
+        {
+          "level": 3,
+          "text": "AI 제안을 사람이 확정하는 화면",
+          "anchor": "ai-제안을-사람이-확정하는-화면"
+        },
+        {
+          "level": 2,
+          "text": "6. 설정과 연결된 앱",
+          "anchor": "6-설정과-연결된-앱"
+        },
+        {
+          "level": 3,
+          "text": "ChatGPT·Claude.ai 연결 절차(실측)",
+          "anchor": "chatgptclaudeai-연결-절차실측"
+        },
+        {
+          "level": 2,
+          "text": "7. 용어집으로 낯선 말 찾기",
+          "anchor": "7-용어집으로-낯선-말-찾기"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        }
+      ],
+      "anchors": [
+        "공통-화면-둘러보기-보드-결정-대기함-설정-용어집",
+        "모든-화면에-있는-것",
+        "1-검토안건-보드-읽기",
+        "2-안건-개요와-번호-띠-읽기",
+        "3-프로젝트-단계-띠프로세스-읽기",
+        "4-프로젝트-목록-읽기",
+        "5-결정-대기함-쓰기",
+        "ai-제안을-사람이-확정하는-화면",
+        "6-설정과-연결된-앱",
+        "chatgptclaudeai-연결-절차실측",
+        "7-용어집으로-낯선-말-찾기",
+        "자주-하는-실수",
+        "스스로-확인하기"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "자리",
+            "이름",
+            "하는 일"
+          ],
+          "rows": 5,
+          "columns": 3
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 4,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 2,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "01-시작하기",
+        "03-용어집-링크",
+        "04-역할별-시작-페이지",
+        "20-공통-S1-시장분석",
+        "33-공통-S11-투자심의와-실행",
+        "60-프로젝트-화면-안내",
+        "70-관리자-화면-안내",
+        "81-문제-해결"
+      ],
+      "internalLinkCount": 9,
+      "manualLinks": [],
+      "images": [
+        "common-04-home.png",
+        "common-06-deal-overview.png",
+        "common-07-inbox.png",
+        "common-09-settings.png",
+        "common-10-connected-apps.png",
+        "common-11-glossary.png",
+        "common-12-stage-rail.png",
+        "common-13-projects.png"
+      ],
+      "captureIds": [
+        "common-06-deal-overview",
+        "common-07-inbox",
+        "common-09-settings",
+        "common-10-connected-apps",
+        "common-11-glossary",
+        "common-12-stage-rail",
+        "common-13-projects"
+      ]
+    },
+    "20-공통-S1-시장분석": {
+      "slug": "20-공통-S1-시장분석",
+      "title": "시장분석 읽고 입력하기",
+      "frontmatter": {
+        "id": "20-common-s1-market-analysis",
+        "doc_type": "how-to",
+        "stage": "S1",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1"
+        ],
+        "route": "/deals/{id}/s1",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748",
+        "lang": "ko",
+        "lang_reason": "source-material"
+      },
+      "lineCount": 126,
+      "headings": [
+        {
+          "level": 1,
+          "text": "시장분석 읽고 입력하기",
+          "anchor": "시장분석-읽고-입력하기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "시장분석-읽고-입력하기",
+        "왜-이-단계인가",
+        "단계",
+        "결과-확인",
+        "자주-하는-실수",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "S1 산출물",
+            "이후 쓰임"
+          ],
+          "rows": 4,
+          "columns": 2
+        },
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 9,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 12,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 3
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "12-공통-화면-둘러보기",
+        "21-공통-S2-기회-발굴",
+        "23-공통-S4-진출방식-결정",
+        "70-관리자-화면-안내"
+      ],
+      "internalLinkCount": 4,
+      "manualLinks": [
+        "../../manuals/admin-manual_ko.md"
+      ],
+      "images": [
+        "s1-01-industry-list.png",
+        "s1-02-report-overview.png",
+        "s1-03-competition.png",
+        "s1-04-market-workspace.png"
+      ],
+      "captureIds": [
+        "s1-01-industry-list",
+        "s1-02-report-overview",
+        "s1-03-competition",
+        "s1-04-market-workspace"
+      ]
+    },
+    "21-공통-S2-기회-발굴": {
+      "slug": "21-공통-S2-기회-발굴",
+      "title": "기회 발굴하고 매력도 평가하기",
+      "frontmatter": {
+        "id": "21-common-s2-opportunity-discovery",
+        "doc_type": "how-to",
+        "stage": "S2",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1"
+        ],
+        "route": "/deals/{id}/s2",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748",
+        "lang": "ko",
+        "lang_reason": "source-material"
+      },
+      "lineCount": 102,
+      "headings": [
+        {
+          "level": 1,
+          "text": "기회 발굴하고 매력도 평가하기",
+          "anchor": "기회-발굴하고-매력도-평가하기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 3,
+          "text": "기회 상세 읽기",
+          "anchor": "기회-상세-읽기"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "기회-발굴하고-매력도-평가하기",
+        "왜-이-단계인가",
+        "단계",
+        "기회-상세-읽기",
+        "결과-확인",
+        "자주-하는-실수",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "표지",
+            "읽는 법"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 2,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 5,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 4
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 1,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "20-공통-S1-시장분석",
+        "22-공통-S3-시너지-전략적-적합성"
+      ],
+      "internalLinkCount": 3,
+      "manualLinks": [],
+      "images": [
+        "s2-01-funnel.png",
+        "s2-02-opportunity-list.png",
+        "s2-03-opportunity-detail.png"
+      ],
+      "captureIds": [
+        "s2-01-funnel",
+        "s2-02-opportunity-list",
+        "s2-03-opportunity-detail"
+      ]
+    },
+    "22-공통-S3-시너지-전략적-적합성": {
+      "slug": "22-공통-S3-시너지-전략적-적합성",
+      "title": "시너지·전략적 적합성 평가하기",
+      "frontmatter": {
+        "id": "22-common-s3-synergy-strategic-fit",
+        "doc_type": "how-to",
+        "stage": "S3",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2"
+        ],
+        "route": "/deals/{id}/s3",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748",
+        "lang": "ko",
+        "lang_reason": "source-material"
+      },
+      "lineCount": 109,
+      "headings": [
+        {
+          "level": 1,
+          "text": "시너지·전략적 적합성 평가하기",
+          "anchor": "시너지전략적-적합성-평가하기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "시너지 분석은 세 역할이 나눠 맡는다",
+          "anchor": "시너지-분석은-세-역할이-나눠-맡는다"
+        },
+        {
+          "level": 3,
+          "text": "필요 역량 목록은 트랙 책임자가 맡는다",
+          "anchor": "필요-역량-목록은-트랙-책임자가-맡는다"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "시너지전략적-적합성-평가하기",
+        "왜-이-단계인가",
+        "단계",
+        "시너지-분석은-세-역할이-나눠-맡는다",
+        "필요-역량-목록은-트랙-책임자가-맡는다",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "입력",
+            "출처"
+          ],
+          "rows": 2,
+          "columns": 2
+        },
+        {
+          "header": [
+            "역할",
+            "맡은 에이전트",
+            "하는 일"
+          ],
+          "rows": 3,
+          "columns": 3
+        },
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 2,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 5,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 3
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 1,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "21-공통-S2-기회-발굴",
+        "23-공통-S4-진출방식-결정",
+        "60-프로젝트-화면-안내"
+      ],
+      "internalLinkCount": 4,
+      "manualLinks": [],
+      "images": [
+        "s3-01-synergy-list.png",
+        "s3-02-our-company.png"
+      ],
+      "captureIds": [
+        "s3-01-synergy-list",
+        "s3-02-our-company"
+      ]
+    },
+    "23-공통-S4-진출방식-결정": {
+      "slug": "23-공통-S4-진출방식-결정",
+      "title": "진출방식(트랙·라우트) 결정하기",
+      "frontmatter": {
+        "id": "23-common-s4-entry-route-decision",
+        "doc_type": "how-to",
+        "stage": "S4",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P2",
+          "P1"
+        ],
+        "route": "/deals/{id}/s4",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748",
+        "lang": "ko",
+        "lang_reason": "source-material"
+      },
+      "lineCount": 231,
+      "headings": [
+        {
+          "level": 1,
+          "text": "진출방식(트랙·라우트) 결정하기",
+          "anchor": "진출방식트랙라우트-결정하기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "법무·규제 스크리닝과 체크리스트 기록",
+          "anchor": "법무규제-스크리닝과-체크리스트-기록"
+        },
+        {
+          "level": 2,
+          "text": "위원회 회의 진행 보기",
+          "anchor": "위원회-회의-진행-보기"
+        },
+        {
+          "level": 2,
+          "text": "위원회 회의록 읽기",
+          "anchor": "위원회-회의록-읽기"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "진출방식트랙라우트-결정하기",
+        "왜-이-단계인가",
+        "단계",
+        "법무규제-스크리닝과-체크리스트-기록",
+        "위원회-회의-진행-보기",
+        "위원회-회의록-읽기",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "고른 것",
+            "이후 길"
+          ],
+          "rows": 2,
+          "columns": 2
+        },
+        {
+          "header": [
+            "행에 보이는 것",
+            "뜻"
+          ],
+          "rows": 4,
+          "columns": 2
+        },
+        {
+          "header": [
+            "구성",
+            "보이는 것"
+          ],
+          "rows": 9,
+          "columns": 2
+        },
+        {
+          "header": [
+            "구성",
+            "보이는 것"
+          ],
+          "rows": 6,
+          "columns": 2
+        },
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 11,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 3
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "10-그린필드-여정",
+        "11-브라운필드-여정",
+        "22-공통-S3-시너지-전략적-적합성",
+        "40-그린필드-S5-자체-진출",
+        "50-브라운필드-S6-대상-후보-발굴"
+      ],
+      "internalLinkCount": 6,
+      "manualLinks": [],
+      "images": [
+        "s4-01-route-advisory.png",
+        "s4-02-evaluation-basis.png",
+        "s4-03-decision-recorded.png",
+        "s4-04-gf-decision.png",
+        "s4-07-committee-history.png",
+        "s4-08-meeting-window-minutes.png",
+        "s4-09-meeting-window-transcript.png",
+        "s4-10-decision-committee-history.png"
+      ],
+      "captureIds": [
+        "s4-01-route-advisory",
+        "s4-02-evaluation-basis",
+        "s4-03-decision-recorded",
+        "s4-04-gf-decision",
+        "s4-07-committee-history",
+        "s4-08-meeting-window-minutes",
+        "s4-09-meeting-window-transcript",
+        "s4-10-decision-committee-history"
+      ]
+    },
+    "30-공통-S8-사업성-분석": {
+      "slug": "30-공통-S8-사업성-분석",
+      "title": "사업성 분석(S8) 읽고 기록하기: 두 트랙의 공통 부분",
+      "frontmatter": {
+        "id": "30-common-s8-feasibility-analysis",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S8",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2"
+        ],
+        "route": "/projects/{id}/business-case",
+        "verified_on": "2026-11-19"
+      },
+      "lineCount": 185,
+      "headings": [
+        {
+          "level": 1,
+          "text": "사업성 분석(S8) 읽고 기록하기: 두 트랙의 공통 부분",
+          "anchor": "사업성-분석s8-읽고-기록하기-두-트랙의-공통-부분"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "S8 화면의 탭 구조",
+          "anchor": "s8-화면의-탭-구조"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "생성 진행 보기와 이어 보기",
+          "anchor": "생성-진행-보기와-이어-보기"
+        },
+        {
+          "level": 2,
+          "text": "손익분기(BEP) 읽기",
+          "anchor": "손익분기bep-읽기"
+        },
+        {
+          "level": 2,
+          "text": "S8 파라미터: 가동률·법인세·운전자본",
+          "anchor": "s8-파라미터-가동률법인세운전자본"
+        },
+        {
+          "level": 2,
+          "text": "WACC 참조값 읽고 적용하기",
+          "anchor": "wacc-참조값-읽고-적용하기"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "사업성-분석s8-읽고-기록하기-두-트랙의-공통-부분",
+        "왜-이-단계인가",
+        "s8-화면의-탭-구조",
+        "단계",
+        "생성-진행-보기와-이어-보기",
+        "손익분기bep-읽기",
+        "s8-파라미터-가동률법인세운전자본",
+        "wacc-참조값-읽고-적용하기",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "",
+            "그린필드",
+            "브라운필드"
+          ],
+          "rows": 5,
+          "columns": 3
+        },
+        {
+          "header": [
+            "위쪽 탭",
+            "묻는 것",
+            "화면에 있는 것",
+            "트랙"
+          ],
+          "rows": 6,
+          "columns": 4
+        },
+        {
+          "header": [
+            "하위 탭",
+            "화면에 있는 것",
+            "열리는 주소"
+          ],
+          "rows": 7,
+          "columns": 3
+        },
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 13,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "31-공통-S9-실사",
+        "33-공통-S11-투자심의와-실행",
+        "41-그린필드-S8-사업성-분석",
+        "45-그린필드-S12-사후-관리",
+        "52-브라운필드-S8-사업성-분석",
+        "56-브라운필드-S12-통합-PMI",
+        "60-프로젝트-화면-안내",
+        "81-문제-해결"
+      ],
+      "internalLinkCount": 14,
+      "manualLinks": [],
+      "images": [
+        "s8-01-business-case.png",
+        "s8-gf-01-business-case.png"
+      ],
+      "captureIds": [
+        "s8-01-business-case"
+      ]
+    },
+    "31-공통-S9-실사": {
+      "slug": "31-공통-S9-실사",
+      "title": "실사(S9) 체크리스트 판정하기: 두 트랙의 공통 부분",
+      "frontmatter": {
+        "id": "31-common-s9-dd",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S9",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2"
+        ],
+        "route": "/projects/{id}/dd",
+        "verified_on": "2026-11-19"
+      },
+      "lineCount": 125,
+      "headings": [
+        {
+          "level": 1,
+          "text": "실사(S9) 체크리스트 판정하기: 두 트랙의 공통 부분",
+          "anchor": "실사s9-체크리스트-판정하기-두-트랙의-공통-부분"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "실사 조사 도구",
+          "anchor": "실사-조사-도구"
+        },
+        {
+          "level": 2,
+          "text": "리스크 히트맵: 판정 대기와 항목 등록",
+          "anchor": "리스크-히트맵-판정-대기와-항목-등록"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "실사s9-체크리스트-판정하기-두-트랙의-공통-부분",
+        "왜-이-단계인가",
+        "단계",
+        "실사-조사-도구",
+        "리스크-히트맵-판정-대기와-항목-등록",
+        "결과-확인",
+        "자주-하는-실수",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "",
+            "그린필드",
+            "브라운필드"
+          ],
+          "rows": 4,
+          "columns": 3
+        },
+        {
+          "header": [
+            "카드",
+            "무엇을 기록하는 곳인가"
+          ],
+          "rows": 4,
+          "columns": 2
+        },
+        {
+          "header": [
+            "화면 구역",
+            "무엇이 보이는가"
+          ],
+          "rows": 2,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "30-공통-S8-사업성-분석",
+        "32-공통-S10-투자심의-전",
+        "33-공통-S11-투자심의와-실행",
+        "42-그린필드-S9-실사",
+        "53-브라운필드-S9-실사",
+        "81-문제-해결"
+      ],
+      "internalLinkCount": 8,
+      "manualLinks": [],
+      "images": [
+        "s9-01-dd.png",
+        "s9-gf-01-dd.png"
+      ],
+      "captureIds": [
+        "s9-01-dd"
+      ]
+    },
+    "32-공통-S10-투자심의-전": {
+      "slug": "32-공통-S10-투자심의-전",
+      "title": "투자구조 설계(S10): 투자심의 전에 해 둘 일",
+      "frontmatter": {
+        "id": "32-common-s10-pre-ic",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S10",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P2",
+          "P1"
+        ],
+        "route": "/projects/{id}/deal-structure",
+        "verified_on": "2026-11-19"
+      },
+      "lineCount": 108,
+      "headings": [
+        {
+          "level": 1,
+          "text": "투자구조 설계(S10): 투자심의 전에 해 둘 일",
+          "anchor": "투자구조-설계s10-투자심의-전에-해-둘-일"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 3,
+          "text": "등록의 수명주기",
+          "anchor": "등록의-수명주기"
+        },
+        {
+          "level": 2,
+          "text": "부지·시설과 인허가·인증",
+          "anchor": "부지시설과-인허가인증"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "투자구조-설계s10-투자심의-전에-해-둘-일",
+        "왜-이-단계인가",
+        "단계",
+        "등록의-수명주기",
+        "부지시설과-인허가인증",
+        "결과-확인",
+        "자주-하는-실수",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "",
+            "그린필드",
+            "브라운필드"
+          ],
+          "rows": 5,
+          "columns": 3
+        },
+        {
+          "header": [
+            "항목",
+            "내용"
+          ],
+          "rows": 4,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 1,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "31-공통-S9-실사",
+        "33-공통-S11-투자심의와-실행",
+        "43-그린필드-S10-실행-기준선",
+        "54-브라운필드-S10-거래-구조"
+      ],
+      "internalLinkCount": 8,
+      "manualLinks": [],
+      "images": [
+        "s10-bf-01-deal-structure.png",
+        "s10-gf-01-execution-baseline.png",
+        "s10-gf-03-baseline-confirm-dialog.png"
+      ],
+      "captureIds": []
+    },
+    "33-공통-S11-투자심의와-실행": {
+      "slug": "33-공통-S11-투자심의와-실행",
+      "title": "투자심의와 실행(S11): 심의 자료 읽고 결정 기록하기",
+      "frontmatter": {
+        "id": "33-common-s11-ic-and-execution",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S11",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P3",
+          "P2"
+        ],
+        "route": "/projects/{id}/ic-review",
+        "verified_on": "2026-11-19"
+      },
+      "lineCount": 166,
+      "headings": [
+        {
+          "level": 1,
+          "text": "투자심의와 실행(S11): 심의 자료 읽고 결정 기록하기",
+          "anchor": "투자심의와-실행s11-심의-자료-읽고-결정-기록하기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "결정을 기록하기 전에 확인하는 것",
+          "anchor": "결정을-기록하기-전에-확인하는-것"
+        },
+        {
+          "level": 3,
+          "text": "1. 진행 상태 요약을 읽고 확인한다",
+          "anchor": "1-진행-상태-요약을-읽고-확인한다"
+        },
+        {
+          "level": 3,
+          "text": "2. 근거와 AI 권고와의 차이",
+          "anchor": "2-근거와-ai-권고와의-차이"
+        },
+        {
+          "level": 3,
+          "text": "3. GO를 막는 경우 (면제 경로 없음)",
+          "anchor": "3-go를-막는-경우-면제-경로-없음"
+        },
+        {
+          "level": 3,
+          "text": "4. 두 번째 검토(IC 연서)",
+          "anchor": "4-두-번째-검토ic-연서"
+        },
+        {
+          "level": 3,
+          "text": "5. 조건과 중단 조건 예외",
+          "anchor": "5-조건과-중단-조건-예외"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "투자심의와-실행s11-심의-자료-읽고-결정-기록하기",
+        "왜-이-단계인가",
+        "단계",
+        "결정을-기록하기-전에-확인하는-것",
+        "1-진행-상태-요약을-읽고-확인한다",
+        "2-근거와-ai-권고와의-차이",
+        "3-go를-막는-경우-면제-경로-없음",
+        "4-두-번째-검토ic-연서",
+        "5-조건과-중단-조건-예외",
+        "결과-확인",
+        "자주-하는-실수",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "",
+            "그린필드",
+            "브라운필드"
+          ],
+          "rows": 4,
+          "columns": 3
+        },
+        {
+          "header": [
+            "줄",
+            "보이는 것"
+          ],
+          "rows": 8,
+          "columns": 2
+        },
+        {
+          "header": [
+            "상황",
+            "막는 게이트",
+            "풀려면"
+          ],
+          "rows": 7,
+          "columns": 3
+        }
+      ],
+      "callouts": {
+        "NOTE": 4
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 5,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "02-역할과-권한",
+        "12-공통-화면-둘러보기",
+        "23-공통-S4-진출방식-결정",
+        "30-공통-S8-사업성-분석",
+        "32-공통-S10-투자심의-전",
+        "34-공통-S12-사후-관리",
+        "44-그린필드-S11-설립-실행",
+        "53-브라운필드-S9-실사",
+        "55-브라운필드-S11-클로징",
+        "70-관리자-화면-안내"
+      ],
+      "internalLinkCount": 14,
+      "manualLinks": [],
+      "images": [
+        "s11-01-ic-review.png",
+        "s11-gf-01-establishment.png"
+      ],
+      "captureIds": [
+        "common-08-proposal-confirm",
+        "s11-01-ic-review"
+      ]
+    },
+    "34-공통-S12-사후-관리": {
+      "slug": "34-공통-S12-사후-관리",
+      "title": "사후 관리(S12): 투자 뒤 성과 따라가기",
+      "frontmatter": {
+        "id": "34-common-s12-post-management",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S12",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P2",
+          "P4"
+        ],
+        "route": "/projects/{id}/portfolio",
+        "verified_on": "2026-11-19"
+      },
+      "lineCount": 116,
+      "headings": [
+        {
+          "level": 1,
+          "text": "사후 관리(S12): 투자 뒤 성과 따라가기",
+          "anchor": "사후-관리s12-투자-뒤-성과-따라가기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "백테스트: S8 예측과 S12 실측의 비교",
+          "anchor": "백테스트-s8-예측과-s12-실측의-비교"
+        },
+        {
+          "level": 2,
+          "text": "마일스톤: 사람이 관리하는 일정",
+          "anchor": "마일스톤-사람이-관리하는-일정"
+        },
+        {
+          "level": 2,
+          "text": "실행 기준선 대비 차이와 학습 코퍼스",
+          "anchor": "실행-기준선-대비-차이와-학습-코퍼스"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "사후-관리s12-투자-뒤-성과-따라가기",
+        "왜-이-단계인가",
+        "단계",
+        "백테스트-s8-예측과-s12-실측의-비교",
+        "마일스톤-사람이-관리하는-일정",
+        "실행-기준선-대비-차이와-학습-코퍼스",
+        "결과-확인",
+        "자주-하는-실수",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "",
+            "그린필드",
+            "브라운필드"
+          ],
+          "rows": 5,
+          "columns": 3
+        },
+        {
+          "header": [
+            "구역",
+            "읽는 것"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "항목",
+            "내용"
+          ],
+          "rows": 4,
+          "columns": 2
+        },
+        {
+          "header": [
+            "흐름",
+            "내용"
+          ],
+          "rows": 3,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "33-공통-S11-투자심의와-실행",
+        "45-그린필드-S12-사후-관리",
+        "56-브라운필드-S12-통합-PMI",
+        "60-프로젝트-화면-안내",
+        "81-문제-해결"
+      ],
+      "internalLinkCount": 7,
+      "manualLinks": [],
+      "images": [
+        "s12-01-portfolio.png",
+        "s12-bf-01-pmi.png",
+        "s12-gf-01-baseline-variance.png"
+      ],
+      "captureIds": [
+        "s12-01-portfolio"
+      ]
+    },
+    "40-그린필드-S5-자체-진출": {
+      "slug": "40-그린필드-S5-자체-진출",
+      "title": "자체 진출 계획 세우기 (S5)",
+      "frontmatter": {
+        "id": "40-greenfield-s5-own-entry",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S5",
+        "tracks": [
+          "greenfield"
+        ],
+        "personas": [
+          "P2",
+          "P1"
+        ],
+        "route": "/deals/{id}/s5",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 91,
+      "headings": [
+        {
+          "level": 1,
+          "text": "자체 진출 계획 세우기 (S5)",
+          "anchor": "자체-진출-계획-세우기-s5"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "자체-진출-계획-세우기-s5",
+        "왜-이-단계인가",
+        "단계",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 4,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 8,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "10-그린필드-여정",
+        "33-공통-S11-투자심의와-실행",
+        "41-그린필드-S8-사업성-분석",
+        "44-그린필드-S11-설립-실행",
+        "50-브라운필드-S6-대상-후보-발굴"
+      ],
+      "internalLinkCount": 7,
+      "manualLinks": [],
+      "images": [],
+      "captureIds": [
+        "s5-01-capability-gap",
+        "s5-02-scope-panel",
+        "s5-03-recommendation"
+      ]
+    },
+    "41-그린필드-S8-사업성-분석": {
+      "slug": "41-그린필드-S8-사업성-분석",
+      "title": "그린필드 사업성 분석하기 (S8)",
+      "frontmatter": {
+        "id": "41-greenfield-s8-feasibility-analysis",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S8",
+        "tracks": [
+          "greenfield"
+        ],
+        "personas": [
+          "P1",
+          "P2"
+        ],
+        "route": "/projects/{id}/business-case",
+        "verified_on": "2026-10-13",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 89,
+      "headings": [
+        {
+          "level": 1,
+          "text": "그린필드 사업성 분석하기 (S8)",
+          "anchor": "그린필드-사업성-분석하기-s8"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "그린필드-사업성-분석하기-s8",
+        "왜-이-단계인가",
+        "단계",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "관점",
+            "쓰임"
+          ],
+          "rows": 2,
+          "columns": 2
+        },
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 4,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 5,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "30-공통-S8-사업성-분석",
+        "40-그린필드-S5-자체-진출",
+        "42-그린필드-S9-실사",
+        "52-브라운필드-S8-사업성-분석"
+      ],
+      "internalLinkCount": 9,
+      "manualLinks": [],
+      "images": [
+        "s8-gf-01-business-case.png"
+      ],
+      "captureIds": [
+        "s8-gf-01-business-case"
+      ]
+    },
+    "42-그린필드-S9-실사": {
+      "slug": "42-그린필드-S9-실사",
+      "title": "그린필드 실사 점검표 판정하기 (S9)",
+      "frontmatter": {
+        "id": "42-greenfield-s9-dd",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S9",
+        "tracks": [
+          "greenfield"
+        ],
+        "personas": [
+          "P1",
+          "P2"
+        ],
+        "route": "/projects/{id}/dd",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 123,
+      "headings": [
+        {
+          "level": 1,
+          "text": "그린필드 실사 점검표 판정하기 (S9)",
+          "anchor": "그린필드-실사-점검표-판정하기-s9"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 3,
+          "text": "세부 갈래가 있는 안건 (`기존 사업 R&BD 확장`, `사내벤처(CVC)`)",
+          "anchor": "세부-갈래가-있는-안건-기존-사업-r-bd-확장-사내벤처cvc"
+        },
+        {
+          "level": 4,
+          "text": "인력/조직 계획 탭",
+          "anchor": "인력조직-계획-탭"
+        },
+        {
+          "level": 4,
+          "text": "부지 필요 여부 확인하기 (사람만, 한 사람, 근거만)",
+          "anchor": "부지-필요-여부-확인하기-사람만-한-사람-근거만"
+        },
+        {
+          "level": 4,
+          "text": "범위, 제외, 세는 규칙",
+          "anchor": "범위-제외-세는-규칙"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "그린필드-실사-점검표-판정하기-s9",
+        "왜-이-단계인가",
+        "단계",
+        "세부-갈래가-있는-안건-기존-사업-r-bd-확장-사내벤처cvc",
+        "인력조직-계획-탭",
+        "부지-필요-여부-확인하기-사람만-한-사람-근거만",
+        "범위-제외-세는-규칙",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "원래 탭",
+            "이 안건의 탭 이름"
+          ],
+          "rows": 9,
+          "columns": 2
+        },
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 2,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 5,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 1,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "31-공통-S9-실사",
+        "33-공통-S11-투자심의와-실행",
+        "41-그린필드-S8-사업성-분석",
+        "43-그린필드-S10-실행-기준선",
+        "53-브라운필드-S9-실사"
+      ],
+      "internalLinkCount": 6,
+      "manualLinks": [],
+      "images": [
+        "s9-gf-01-dd.png"
+      ],
+      "captureIds": [
+        "s9-gf-01-dd"
+      ]
+    },
+    "43-그린필드-S10-실행-기준선": {
+      "slug": "43-그린필드-S10-실행-기준선",
+      "title": "설립 구조와 집행 조건 정하기 (S10)",
+      "frontmatter": {
+        "id": "43-greenfield-s10-execution-baseline",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S10",
+        "tracks": [
+          "greenfield"
+        ],
+        "personas": [
+          "P2",
+          "P1"
+        ],
+        "route": "/projects/{id}/deal-structure",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 94,
+      "headings": [
+        {
+          "level": 1,
+          "text": "설립 구조와 집행 조건 정하기 (S10)",
+          "anchor": "설립-구조와-집행-조건-정하기-s10"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "설립-구조와-집행-조건-정하기-s10",
+        "왜-이-단계인가",
+        "단계",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "확인하는 곳",
+            "보이는 것"
+          ],
+          "rows": 4,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 4,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 3
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "32-공통-S10-투자심의-전",
+        "42-그린필드-S9-실사",
+        "44-그린필드-S11-설립-실행",
+        "54-브라운필드-S10-거래-구조"
+      ],
+      "internalLinkCount": 6,
+      "manualLinks": [],
+      "images": [
+        "s10-gf-01-execution-baseline.png",
+        "s10-gf-02-capex-tranches.png",
+        "s10-gf-03-baseline-confirm-dialog.png"
+      ],
+      "captureIds": [
+        "s10-gf-01-execution-baseline",
+        "s10-gf-02-capex-tranches",
+        "s10-gf-03-baseline-confirm-dialog"
+      ]
+    },
+    "44-그린필드-S11-설립-실행": {
+      "slug": "44-그린필드-S11-설립-실행",
+      "title": "투자심의를 마치고 설립 실행하기 (S11)",
+      "frontmatter": {
+        "id": "44-greenfield-s11-establishment-execution",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S11",
+        "tracks": [
+          "greenfield"
+        ],
+        "personas": [
+          "P2",
+          "P3",
+          "P1"
+        ],
+        "route": "/projects/{id}/ic-review",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 155,
+      "headings": [
+        {
+          "level": 1,
+          "text": "투자심의를 마치고 설립 실행하기 (S11)",
+          "anchor": "투자심의를-마치고-설립-실행하기-s11"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 3,
+          "text": "이 화면의 순서",
+          "anchor": "이-화면의-순서"
+        },
+        {
+          "level": 3,
+          "text": "투자심의 자료와 위원회 결정",
+          "anchor": "투자심의-자료와-위원회-결정"
+        },
+        {
+          "level": 3,
+          "text": "설립 실행 5단계",
+          "anchor": "설립-실행-5단계"
+        },
+        {
+          "level": 4,
+          "text": "상태 바꾸기",
+          "anchor": "상태-바꾸기"
+        },
+        {
+          "level": 4,
+          "text": "담당자 지정하기",
+          "anchor": "담당자-지정하기"
+        },
+        {
+          "level": 4,
+          "text": "완료 취소(재개)하기",
+          "anchor": "완료-취소재개하기"
+        },
+        {
+          "level": 4,
+          "text": "알림",
+          "anchor": "알림"
+        },
+        {
+          "level": 4,
+          "text": "승인 뒤에 재개했을 때의 경고",
+          "anchor": "승인-뒤에-재개했을-때의-경고"
+        },
+        {
+          "level": 4,
+          "text": "사람만 할 수 있는 일",
+          "anchor": "사람만-할-수-있는-일"
+        },
+        {
+          "level": 3,
+          "text": "신규 사업 실행 기준선",
+          "anchor": "신규-사업-실행-기준선"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "투자심의를-마치고-설립-실행하기-s11",
+        "왜-이-단계인가",
+        "단계",
+        "이-화면의-순서",
+        "투자심의-자료와-위원회-결정",
+        "설립-실행-5단계",
+        "상태-바꾸기",
+        "담당자-지정하기",
+        "완료-취소재개하기",
+        "알림",
+        "승인-뒤에-재개했을-때의-경고",
+        "사람만-할-수-있는-일",
+        "신규-사업-실행-기준선",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "단계",
+            "하는 일"
+          ],
+          "rows": 5,
+          "columns": 2
+        },
+        {
+          "header": [
+            "화면에 남는 변화",
+            "뜻"
+          ],
+          "rows": 2,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 5,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 3
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 4,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "33-공통-S11-투자심의와-실행",
+        "43-그린필드-S10-실행-기준선",
+        "45-그린필드-S12-사후-관리",
+        "55-브라운필드-S11-클로징"
+      ],
+      "internalLinkCount": 5,
+      "manualLinks": [],
+      "images": [
+        "s11-gf-01-establishment.png"
+      ],
+      "captureIds": [
+        "s11-gf-01-establishment"
+      ]
+    },
+    "45-그린필드-S12-사후-관리": {
+      "slug": "45-그린필드-S12-사후-관리",
+      "title": "투자 뒤 분기 점검하고 전환 결정하기 (S12)",
+      "frontmatter": {
+        "id": "45-greenfield-s12-post-management",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S12",
+        "tracks": [
+          "greenfield"
+        ],
+        "personas": [
+          "P2",
+          "P4"
+        ],
+        "route": "/projects/{id}/portfolio",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 92,
+      "headings": [
+        {
+          "level": 1,
+          "text": "투자 뒤 분기 점검하고 전환 결정하기 (S12)",
+          "anchor": "투자-뒤-분기-점검하고-전환-결정하기-s12"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "투자-뒤-분기-점검하고-전환-결정하기-s12",
+        "왜-이-단계인가",
+        "단계",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "결정",
+            "신규 사업에서의 뜻"
+          ],
+          "rows": 5,
+          "columns": 2
+        },
+        {
+          "header": [
+            "화면에 남는 변화",
+            "뜻"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 5,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "02-역할과-권한",
+        "30-공통-S8-사업성-분석",
+        "34-공통-S12-사후-관리",
+        "44-그린필드-S11-설립-실행",
+        "56-브라운필드-S12-통합-PMI"
+      ],
+      "internalLinkCount": 5,
+      "manualLinks": [],
+      "images": [
+        "s12-gf-01-baseline-variance.png"
+      ],
+      "captureIds": [
+        "s12-gf-01-baseline-variance"
+      ]
+    },
+    "50-브라운필드-S6-대상-후보-발굴": {
+      "slug": "50-브라운필드-S6-대상-후보-발굴",
+      "title": "대상 후보 발굴하기",
+      "frontmatter": {
+        "id": "50-brownfield-s6-target-sourcing",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S6",
+        "tracks": [
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2"
+        ],
+        "route": "/deals/{id}/s6",
+        "verified_on": "2026-11-22",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 117,
+      "headings": [
+        {
+          "level": 1,
+          "text": "대상 후보 발굴하기",
+          "anchor": "대상-후보-발굴하기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "대상-후보-발굴하기",
+        "왜-이-단계인가",
+        "단계",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "방법",
+            "하는 일"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "버튼",
+            "하는 일"
+          ],
+          "rows": 4,
+          "columns": 2
+        },
+        {
+          "header": [
+            "읽는 곳",
+            "보이는 것"
+          ],
+          "rows": 5,
+          "columns": 2
+        },
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 5,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 10,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "11-브라운필드-여정",
+        "40-그린필드-S5-자체-진출",
+        "51-브라운필드-S7-대상-선정"
+      ],
+      "internalLinkCount": 4,
+      "manualLinks": [],
+      "images": [
+        "s6-01-universe-criteria.png"
+      ],
+      "captureIds": [
+        "s6-01-universe-criteria",
+        "s6-02-long-list",
+        "s6-03-candidate-dialog"
+      ]
+    },
+    "51-브라운필드-S7-대상-선정": {
+      "slug": "51-브라운필드-S7-대상-선정",
+      "title": "후보 좁히고 대상 선정 준비하기",
+      "frontmatter": {
+        "id": "51-brownfield-s7-target-selection",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S7",
+        "tracks": [
+          "brownfield"
+        ],
+        "personas": [
+          "P2",
+          "P1"
+        ],
+        "route": "/deals/{id}/s7",
+        "verified_on": "2026-11-22",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 117,
+      "headings": [
+        {
+          "level": 1,
+          "text": "후보 좁히고 대상 선정 준비하기",
+          "anchor": "후보-좁히고-대상-선정-준비하기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 3,
+          "text": "진출 형태 평가 기록하기",
+          "anchor": "진출-형태-평가-기록하기"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "후보-좁히고-대상-선정-준비하기",
+        "왜-이-단계인가",
+        "단계",
+        "진출-형태-평가-기록하기",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 4,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 10,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 3
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 1,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "23-공통-S4-진출방식-결정",
+        "40-그린필드-S5-자체-진출",
+        "50-브라운필드-S6-대상-후보-발굴",
+        "52-브라운필드-S8-사업성-분석"
+      ],
+      "internalLinkCount": 6,
+      "manualLinks": [],
+      "images": [
+        "bf-01-target-detail.png",
+        "s7-02-short-list.png",
+        "s7-04-committee-history.png"
+      ],
+      "captureIds": [
+        "bf-01-target-detail",
+        "bf-02-companies",
+        "bf-03-company-detail",
+        "s7-01-screening",
+        "s7-02-short-list",
+        "s7-04-committee-history"
+      ]
+    },
+    "52-브라운필드-S8-사업성-분석": {
+      "slug": "52-브라운필드-S8-사업성-분석",
+      "title": "대상별 사업성 비교하고 대상 고르기",
+      "frontmatter": {
+        "id": "52-brownfield-s8-feasibility-analysis",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S8",
+        "tracks": [
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2"
+        ],
+        "route": "/projects/{id}/business-case",
+        "verified_on": "2026-10-13",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 93,
+      "headings": [
+        {
+          "level": 1,
+          "text": "대상별 사업성 비교하고 대상 고르기",
+          "anchor": "대상별-사업성-비교하고-대상-고르기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "대상별-사업성-비교하고-대상-고르기",
+        "왜-이-단계인가",
+        "단계",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "`평가 기준` 값",
+            "뜻"
+          ],
+          "rows": 2,
+          "columns": 2
+        },
+        {
+          "header": [
+            "화면에 남는 변화",
+            "어디서 보이는지"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "오해",
+            "바른 읽기"
+          ],
+          "rows": 6,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "30-공통-S8-사업성-분석",
+        "41-그린필드-S8-사업성-분석",
+        "51-브라운필드-S7-대상-선정",
+        "53-브라운필드-S9-실사"
+      ],
+      "internalLinkCount": 8,
+      "manualLinks": [],
+      "images": [
+        "s8-bf-01-target-compare.png"
+      ],
+      "captureIds": [
+        "s8-bf-01-target-compare"
+      ]
+    },
+    "53-브라운필드-S9-실사": {
+      "slug": "53-브라운필드-S9-실사",
+      "title": "실사 점검표 판정하고 M&A 필수 검증 마치기",
+      "frontmatter": {
+        "id": "53-brownfield-s9-dd",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S9",
+        "tracks": [
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2"
+        ],
+        "route": "/projects/{id}/dd",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 138,
+      "headings": [
+        {
+          "level": 1,
+          "text": "실사 점검표 판정하고 M&A 필수 검증 마치기",
+          "anchor": "실사-점검표-판정하고-m-a-필수-검증-마치기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "실사 범위 한눈에",
+          "anchor": "실사-범위-한눈에"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "항목 옆 검토 상태 배지",
+          "anchor": "항목-옆-검토-상태-배지"
+        },
+        {
+          "level": 2,
+          "text": "M&A 필수 검증 여섯 가지",
+          "anchor": "m-a-필수-검증-여섯-가지"
+        },
+        {
+          "level": 3,
+          "text": "기업결합 신고와 외국인 투자 심사",
+          "anchor": "기업결합-신고와-외국인-투자-심사"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "실사-점검표-판정하고-m-a-필수-검증-마치기",
+        "왜-이-단계인가",
+        "실사-범위-한눈에",
+        "단계",
+        "항목-옆-검토-상태-배지",
+        "m-a-필수-검증-여섯-가지",
+        "기업결합-신고와-외국인-투자-심사",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [
+        "m-a-필수-검증-여섯-가지"
+      ],
+      "tables": [
+        {
+          "header": [
+            "탭 이름",
+            "붙는 `라우트`"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "배지",
+            "뜻"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "순서",
+            "검증",
+            "화면에서 기록하는 곳"
+          ],
+          "rows": 6,
+          "columns": 3
+        }
+      ],
+      "callouts": {
+        "NOTE": 3
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 1,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "31-공통-S9-실사",
+        "33-공통-S11-투자심의와-실행",
+        "52-브라운필드-S8-사업성-분석",
+        "54-브라운필드-S10-거래-구조",
+        "56-브라운필드-S12-통합-PMI"
+      ],
+      "internalLinkCount": 5,
+      "manualLinks": [],
+      "images": [
+        "bf-04-customer-coc.png",
+        "bf-05-comp-parity.png",
+        "bf-06-interviews.png",
+        "s9-bf-01-validators.png"
+      ],
+      "captureIds": [
+        "bf-04-customer-coc",
+        "bf-05-comp-parity",
+        "bf-06-interviews",
+        "s9-bf-01-validators"
+      ]
+    },
+    "54-브라운필드-S10-거래-구조": {
+      "slug": "54-브라운필드-S10-거래-구조",
+      "title": "거래 구조 정하기",
+      "frontmatter": {
+        "id": "54-brownfield-s10-deal-structure",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S10",
+        "tracks": [
+          "brownfield"
+        ],
+        "personas": [
+          "P2",
+          "P1"
+        ],
+        "route": "/projects/{id}/deal-structure",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 172,
+      "headings": [
+        {
+          "level": 1,
+          "text": "거래 구조 정하기",
+          "anchor": "거래-구조-정하기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "차입·대출 화면 읽기",
+          "anchor": "차입대출-화면-읽기"
+        },
+        {
+          "level": 2,
+          "text": "합작 조건 기록하기",
+          "anchor": "합작-조건-기록하기"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "거래-구조-정하기",
+        "왜-이-단계인가",
+        "단계",
+        "차입대출-화면-읽기",
+        "합작-조건-기록하기",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [
+        "차입대출-화면-읽기",
+        "합작-조건-기록하기"
+      ],
+      "tables": [
+        {
+          "header": [
+            "화면 말",
+            "뜻"
+          ],
+          "rows": 4,
+          "columns": 2
+        },
+        {
+          "header": [
+            "선택지",
+            "뜻"
+          ],
+          "rows": 3,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "32-공통-S10-투자심의-전",
+        "40-그린필드-S5-자체-진출",
+        "53-브라운필드-S9-실사",
+        "55-브라운필드-S11-클로징"
+      ],
+      "internalLinkCount": 4,
+      "manualLinks": [],
+      "images": [
+        "s10-bf-01-deal-structure.png",
+        "s10-bf-02-debt.png"
+      ],
+      "captureIds": [
+        "s10-bf-01-deal-structure",
+        "s10-bf-02-debt"
+      ]
+    },
+    "55-브라운필드-S11-클로징": {
+      "slug": "55-브라운필드-S11-클로징",
+      "title": "투자심의 자료 읽고 투자심의위원회 결정 기록하기",
+      "frontmatter": {
+        "id": "55-brownfield-s11-closing",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S11",
+        "tracks": [
+          "brownfield"
+        ],
+        "personas": [
+          "P3",
+          "P2"
+        ],
+        "route": "/projects/{id}/ic-review",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 80,
+      "headings": [
+        {
+          "level": 1,
+          "text": "투자심의 자료 읽고 투자심의위원회 결정 기록하기",
+          "anchor": "투자심의-자료-읽고-투자심의위원회-결정-기록하기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "투자심의-자료-읽고-투자심의위원회-결정-기록하기",
+        "왜-이-단계인가",
+        "단계",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "33-공통-S11-투자심의와-실행",
+        "54-브라운필드-S10-거래-구조",
+        "56-브라운필드-S12-통합-PMI"
+      ],
+      "internalLinkCount": 3,
+      "manualLinks": [],
+      "images": [
+        "s11-bf-01-closing.png"
+      ],
+      "captureIds": [
+        "s11-bf-01-closing"
+      ]
+    },
+    "56-브라운필드-S12-통합-PMI": {
+      "slug": "56-브라운필드-S12-통합-PMI",
+      "title": "인수 후 통합(PMI) 기록하고 점검하기",
+      "frontmatter": {
+        "id": "56-brownfield-s12-integration-pmi",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "stage": "S12",
+        "tracks": [
+          "brownfield"
+        ],
+        "personas": [
+          "P2",
+          "P4"
+        ],
+        "route": "/projects/{id}/pmi",
+        "verified_on": "2026-11-19",
+        "verified_build": "dev-7748"
+      },
+      "lineCount": 82,
+      "headings": [
+        {
+          "level": 1,
+          "text": "인수 후 통합(PMI) 기록하고 점검하기",
+          "anchor": "인수-후-통합pmi-기록하고-점검하기"
+        },
+        {
+          "level": 2,
+          "text": "왜 이 단계인가",
+          "anchor": "왜-이-단계인가"
+        },
+        {
+          "level": 2,
+          "text": "단계",
+          "anchor": "단계"
+        },
+        {
+          "level": 2,
+          "text": "결과 확인",
+          "anchor": "결과-확인"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "알려진 불일치",
+          "anchor": "알려진-불일치"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "인수-후-통합pmi-기록하고-점검하기",
+        "왜-이-단계인가",
+        "단계",
+        "결과-확인",
+        "자주-하는-실수",
+        "알려진-불일치",
+        "스스로-확인하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "11-브라운필드-여정",
+        "30-공통-S8-사업성-분석",
+        "34-공통-S12-사후-관리",
+        "45-그린필드-S12-사후-관리",
+        "55-브라운필드-S11-클로징"
+      ],
+      "internalLinkCount": 5,
+      "manualLinks": [],
+      "images": [
+        "s12-01-portfolio.png",
+        "s12-bf-01-pmi.png"
+      ],
+      "captureIds": [
+        "s12-bf-01-pmi"
+      ]
+    },
+    "60-프로젝트-화면-안내": {
+      "slug": "60-프로젝트-화면-안내",
+      "title": "프로젝트 화면 안내: 단계 밖에서 보조로 쓰는 화면",
+      "frontmatter": {
+        "id": "60-project-screen-guide",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "reference",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2",
+          "P3",
+          "P4"
+        ],
+        "route": "/projects/{id}/*",
+        "verified_on": "2026-11-19"
+      },
+      "lineCount": 218,
+      "headings": [
+        {
+          "level": 1,
+          "text": "프로젝트 화면 안내: 단계 밖에서 보조로 쓰는 화면",
+          "anchor": "프로젝트-화면-안내-단계-밖에서-보조로-쓰는-화면"
+        },
+        {
+          "level": 2,
+          "text": "프로젝트 목록 읽기",
+          "anchor": "프로젝트-목록-읽기"
+        },
+        {
+          "level": 2,
+          "text": "한눈에 보기",
+          "anchor": "한눈에-보기"
+        },
+        {
+          "level": 2,
+          "text": "화면 머리 읽기",
+          "anchor": "화면-머리-읽기"
+        },
+        {
+          "level": 2,
+          "text": "다시 확인 알림 읽기",
+          "anchor": "다시-확인-알림-읽기"
+        },
+        {
+          "level": 2,
+          "text": "추진계획(차터) 읽기",
+          "anchor": "추진계획차터-읽기"
+        },
+        {
+          "level": 2,
+          "text": "마일스톤 읽기",
+          "anchor": "마일스톤-읽기"
+        },
+        {
+          "level": 2,
+          "text": "WACC 읽기",
+          "anchor": "wacc-읽기"
+        },
+        {
+          "level": 2,
+          "text": "대상회사(회사 재무) 읽기",
+          "anchor": "대상회사회사-재무-읽기"
+        },
+        {
+          "level": 2,
+          "text": "타임라인 읽기",
+          "anchor": "타임라인-읽기"
+        },
+        {
+          "level": 2,
+          "text": "리스크 히트맵 읽기",
+          "anchor": "리스크-히트맵-읽기"
+        },
+        {
+          "level": 2,
+          "text": "S8 기술적 타당성 탭 읽기",
+          "anchor": "s8-기술적-타당성-탭-읽기"
+        },
+        {
+          "level": 2,
+          "text": "S9 필요 역량 검증 탭 읽기",
+          "anchor": "s9-필요-역량-검증-탭-읽기"
+        },
+        {
+          "level": 2,
+          "text": "가치사슬 연계(proxy 체인) 읽기",
+          "anchor": "가치사슬-연계proxy-체인-읽기"
+        },
+        {
+          "level": 2,
+          "text": "백테스트 읽기",
+          "anchor": "백테스트-읽기"
+        },
+        {
+          "level": 2,
+          "text": "보고서 만들기",
+          "anchor": "보고서-만들기"
+        },
+        {
+          "level": 2,
+          "text": "에이전트 실행 이력 읽기",
+          "anchor": "에이전트-실행-이력-읽기"
+        },
+        {
+          "level": 2,
+          "text": "외부 안전 공유 쓰기",
+          "anchor": "외부-안전-공유-쓰기"
+        },
+        {
+          "level": 2,
+          "text": "포트폴리오와 투자심사 읽기",
+          "anchor": "포트폴리오와-투자심사-읽기"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        }
+      ],
+      "anchors": [
+        "프로젝트-화면-안내-단계-밖에서-보조로-쓰는-화면",
+        "프로젝트-목록-읽기",
+        "한눈에-보기",
+        "화면-머리-읽기",
+        "다시-확인-알림-읽기",
+        "추진계획차터-읽기",
+        "마일스톤-읽기",
+        "wacc-읽기",
+        "대상회사회사-재무-읽기",
+        "타임라인-읽기",
+        "리스크-히트맵-읽기",
+        "s8-기술적-타당성-탭-읽기",
+        "s9-필요-역량-검증-탭-읽기",
+        "가치사슬-연계proxy-체인-읽기",
+        "백테스트-읽기",
+        "보고서-만들기",
+        "에이전트-실행-이력-읽기",
+        "외부-안전-공유-쓰기",
+        "포트폴리오와-투자심사-읽기",
+        "자주-하는-실수",
+        "스스로-확인하기"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "화면",
+            "화면 이름(부제)",
+            "여는 길",
+            "쓰는 사람"
+          ],
+          "rows": 13,
+          "columns": 4
+        },
+        {
+          "header": [
+            "순서",
+            "보이는 것",
+            "읽는 법"
+          ],
+          "rows": 7,
+          "columns": 3
+        }
+      ],
+      "callouts": {
+        "NOTE": 1
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "30-공통-S8-사업성-분석",
+        "33-공통-S11-투자심의와-실행",
+        "34-공통-S12-사후-관리",
+        "70-관리자-화면-안내",
+        "81-문제-해결"
+      ],
+      "internalLinkCount": 10,
+      "manualLinks": [],
+      "images": [
+        "proj-agent-runs.png",
+        "proj-backtest.png",
+        "proj-charter.png",
+        "proj-financial-analysis.png",
+        "proj-ic-review.png",
+        "proj-portfolio.png",
+        "proj-proxy-chain.png",
+        "proj-reports.png",
+        "proj-risk-heatmap.png",
+        "proj-share.png",
+        "proj-timeline.png",
+        "proj-wacc.png"
+      ],
+      "captureIds": [
+        "proj-agent-runs",
+        "proj-backtest",
+        "proj-charter",
+        "proj-financial-analysis",
+        "proj-ic-review",
+        "proj-portfolio",
+        "proj-proxy-chain",
+        "proj-reports",
+        "proj-risk-heatmap",
+        "proj-share",
+        "proj-timeline",
+        "proj-wacc"
+      ]
+    },
+    "70-관리자-화면-안내": {
+      "slug": "70-관리자-화면-안내",
+      "title": "관리자 화면 안내",
+      "frontmatter": {
+        "id": "70-admin-screen-guide",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "reference",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P5"
+        ],
+        "route": "/admin/*",
+        "verified_on": "2026-12-15"
+      },
+      "lineCount": 221,
+      "headings": [
+        {
+          "level": 1,
+          "text": "관리자 화면 안내",
+          "anchor": "관리자-화면-안내"
+        },
+        {
+          "level": 2,
+          "text": "관리 콘솔 왼쪽 메뉴",
+          "anchor": "관리-콘솔-왼쪽-메뉴"
+        },
+        {
+          "level": 2,
+          "text": "시스템 대시보드 읽기",
+          "anchor": "시스템-대시보드-읽기"
+        },
+        {
+          "level": 2,
+          "text": "사용자 등록하고 관리하기",
+          "anchor": "사용자-등록하고-관리하기"
+        },
+        {
+          "level": 2,
+          "text": "감사 로그 조회하기",
+          "anchor": "감사-로그-조회하기"
+        },
+        {
+          "level": 2,
+          "text": "검토자 권한 부여하기",
+          "anchor": "검토자-권한-부여하기"
+        },
+        {
+          "level": 2,
+          "text": "게이트 무결성 지표 읽기",
+          "anchor": "게이트-무결성-지표-읽기"
+        },
+        {
+          "level": 2,
+          "text": "마스터 데이터 관리하기",
+          "anchor": "마스터-데이터-관리하기"
+        },
+        {
+          "level": 2,
+          "text": "데이터 소스와 스케줄 읽기",
+          "anchor": "데이터-소스와-스케줄-읽기"
+        },
+        {
+          "level": 2,
+          "text": "S1 출처 도메인 관리하기",
+          "anchor": "s1-출처-도메인-관리하기"
+        },
+        {
+          "level": 2,
+          "text": "수집 스케줄 화면 쓰기",
+          "anchor": "수집-스케줄-화면-쓰기"
+        },
+        {
+          "level": 2,
+          "text": "몬테카를로 엔진의 GPU 준비 (화면 밖)",
+          "anchor": "몬테카를로-엔진의-gpu-준비-화면-밖"
+        },
+        {
+          "level": 2,
+          "text": "연결된 앱 관리 화면 쓰기",
+          "anchor": "연결된-앱-관리-화면-쓰기"
+        },
+        {
+          "level": 2,
+          "text": "시스템 모드 바꾸기",
+          "anchor": "시스템-모드-바꾸기"
+        },
+        {
+          "level": 2,
+          "text": "알림, ADR, 거버넌스 읽기",
+          "anchor": "알림-adr-거버넌스-읽기"
+        },
+        {
+          "level": 2,
+          "text": "자주 하는 실수",
+          "anchor": "자주-하는-실수"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        }
+      ],
+      "anchors": [
+        "관리자-화면-안내",
+        "관리-콘솔-왼쪽-메뉴",
+        "시스템-대시보드-읽기",
+        "사용자-등록하고-관리하기",
+        "감사-로그-조회하기",
+        "검토자-권한-부여하기",
+        "게이트-무결성-지표-읽기",
+        "마스터-데이터-관리하기",
+        "데이터-소스와-스케줄-읽기",
+        "s1-출처-도메인-관리하기",
+        "수집-스케줄-화면-쓰기",
+        "몬테카를로-엔진의-gpu-준비-화면-밖",
+        "연결된-앱-관리-화면-쓰기",
+        "시스템-모드-바꾸기",
+        "알림-adr-거버넌스-읽기",
+        "자주-하는-실수",
+        "스스로-확인하기"
+      ],
+      "anchorLinks": [
+        "수집-스케줄-화면-쓰기"
+      ],
+      "tables": [
+        {
+          "header": [
+            "메뉴",
+            "주소",
+            "한 줄 설명"
+          ],
+          "rows": 17,
+          "columns": 3
+        },
+        {
+          "header": [
+            "지표",
+            "뜻"
+          ],
+          "rows": 12,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "01-시작하기",
+        "12-공통-화면-둘러보기",
+        "60-프로젝트-화면-안내",
+        "80-자주-묻는-질문",
+        "81-문제-해결"
+      ],
+      "internalLinkCount": 9,
+      "manualLinks": [
+        "../../manuals/admin-manual_ko.md",
+        "../../manuals/operations-manual_ko.md"
+      ],
+      "images": [
+        "admin-admin.png",
+        "admin-adr.png",
+        "admin-audit.png",
+        "admin-data-sources.png",
+        "admin-governance.png",
+        "admin-master-data.png",
+        "admin-notifications.png",
+        "admin-schedule.png",
+        "admin-system-mode.png",
+        "admin-users.png"
+      ],
+      "captureIds": [
+        "admin-admin",
+        "admin-adr",
+        "admin-audit",
+        "admin-data-sources",
+        "admin-governance",
+        "admin-master-data",
+        "admin-notifications",
+        "admin-schedule",
+        "admin-system-mode",
+        "admin-users"
+      ]
+    },
+    "80-자주-묻는-질문": {
+      "slug": "80-자주-묻는-질문",
+      "title": "자주 묻는 질문",
+      "frontmatter": {
+        "id": "80-faq",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "reference",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5"
+        ],
+        "verified_on": "2026-11-19"
+      },
+      "lineCount": 146,
+      "headings": [
+        {
+          "level": 1,
+          "text": "자주 묻는 질문",
+          "anchor": "자주-묻는-질문"
+        },
+        {
+          "level": 2,
+          "text": "주제별 질문 찾기",
+          "anchor": "주제별-질문-찾기"
+        },
+        {
+          "level": 2,
+          "text": "시작과 길 찾기",
+          "anchor": "시작과-길-찾기"
+        },
+        {
+          "level": 2,
+          "text": "사람과 AI의 역할",
+          "anchor": "사람과-ai의-역할"
+        },
+        {
+          "level": 2,
+          "text": "화면과 자료",
+          "anchor": "화면과-자료"
+        },
+        {
+          "level": 2,
+          "text": "실사와 투자심의",
+          "anchor": "실사와-투자심의"
+        },
+        {
+          "level": 2,
+          "text": "계정",
+          "anchor": "계정"
+        }
+      ],
+      "anchors": [
+        "자주-묻는-질문",
+        "주제별-질문-찾기",
+        "시작과-길-찾기",
+        "사람과-ai의-역할",
+        "화면과-자료",
+        "실사와-투자심의",
+        "계정"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "주제",
+            "다루는 질문"
+          ],
+          "rows": 5,
+          "columns": 2
+        }
+      ],
+      "callouts": {},
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 37,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "01-시작하기",
+        "03-용어집-링크",
+        "04-역할별-시작-페이지",
+        "12-공통-화면-둘러보기",
+        "23-공통-S4-진출방식-결정",
+        "33-공통-S11-투자심의와-실행",
+        "50-브라운필드-S6-대상-후보-발굴",
+        "70-관리자-화면-안내",
+        "81-문제-해결",
+        "Home"
+      ],
+      "internalLinkCount": 17,
+      "manualLinks": [],
+      "images": [],
+      "captureIds": []
+    },
+    "81-문제-해결": {
+      "slug": "81-문제-해결",
+      "title": "문제 해결: 증상에서 원인과 할 일 찾기",
+      "frontmatter": {
+        "id": "81-troubleshooting",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "how-to",
+        "tracks": [
+          "greenfield",
+          "brownfield"
+        ],
+        "personas": [
+          "P1",
+          "P2",
+          "P3",
+          "P4",
+          "P5"
+        ],
+        "verified_on": "2026-11-19"
+      },
+      "lineCount": 287,
+      "headings": [
+        {
+          "level": 1,
+          "text": "문제 해결: 증상에서 원인과 할 일 찾기",
+          "anchor": "문제-해결-증상에서-원인과-할-일-찾기"
+        },
+        {
+          "level": 2,
+          "text": "증상별 목록",
+          "anchor": "증상별-목록"
+        },
+        {
+          "level": 3,
+          "text": "다음 단계가 열리지 않아요",
+          "anchor": "다음-단계가-열리지-않아요"
+        },
+        {
+          "level": 3,
+          "text": "범위를 바꾼 뒤 S9 실사가 완료되지 않아요",
+          "anchor": "범위를-바꾼-뒤-s9-실사가-완료되지-않아요"
+        },
+        {
+          "level": 3,
+          "text": "단계(작업)를 완료할 수 없어요",
+          "anchor": "단계작업를-완료할-수-없어요"
+        },
+        {
+          "level": 3,
+          "text": "GO가 기록되지 않아요 (게이트 무결성)",
+          "anchor": "go가-기록되지-않아요-게이트-무결성"
+        },
+        {
+          "level": 3,
+          "text": "위원회 회의록이 안 보여요",
+          "anchor": "위원회-회의록이-안-보여요"
+        },
+        {
+          "level": 3,
+          "text": "회의가 멈췄어요",
+          "anchor": "회의가-멈췄어요"
+        },
+        {
+          "level": 3,
+          "text": "차입·대출 화면에서 약정 조건 여유가 계산되지 않아요",
+          "anchor": "차입대출-화면에서-약정-조건-여유가-계산되지-않아요"
+        },
+        {
+          "level": 3,
+          "text": "왜 게이트 승인·완료·재개는 사람만 기록하나요",
+          "anchor": "왜-게이트-승인완료재개는-사람만-기록하나요"
+        },
+        {
+          "level": 3,
+          "text": "\"AI 2차 검토는 수행되지 않았습니다\"가 나와요",
+          "anchor": "ai-2차-검토는-수행되지-않았습니다가-나와요"
+        },
+        {
+          "level": 3,
+          "text": "사업성 생성이 멈췄거나 실패했어요",
+          "anchor": "사업성-생성이-멈췄거나-실패했어요"
+        },
+        {
+          "level": 3,
+          "text": "베타 회귀 자료가 불러와지지 않아요",
+          "anchor": "베타-회귀-자료가-불러와지지-않아요"
+        },
+        {
+          "level": 3,
+          "text": "WACC 참조값이 비어 있거나 수집이 시작되지 않아요",
+          "anchor": "wacc-참조값이-비어-있거나-수집이-시작되지-않아요"
+        },
+        {
+          "level": 3,
+          "text": "신용등급이 읽히지 않았다는 안내가 나와요",
+          "anchor": "신용등급이-읽히지-않았다는-안내가-나와요"
+        },
+        {
+          "level": 3,
+          "text": "등급별 수익률(금융투자협회)이 수집되지 않아요",
+          "anchor": "등급별-수익률금융투자협회이-수집되지-않아요"
+        },
+        {
+          "level": 3,
+          "text": "예약 작업이 돌지 않거나 건너뛰어요 (운영자용)",
+          "anchor": "예약-작업이-돌지-않거나-건너뛰어요-운영자용"
+        },
+        {
+          "level": 3,
+          "text": "\"서버 응답이 비어 있거나 손상되었습니다\"가 나와요",
+          "anchor": "서버-응답이-비어-있거나-손상되었습니다가-나와요"
+        },
+        {
+          "level": 3,
+          "text": "S1 검색 보조·외부 전망 경고·산업 삭제",
+          "anchor": "s1-검색-보조외부-전망-경고산업-삭제"
+        },
+        {
+          "level": 3,
+          "text": "S1 표시와 출처 도메인",
+          "anchor": "s1-표시와-출처-도메인"
+        },
+        {
+          "level": 3,
+          "text": "로그인과 계정",
+          "anchor": "로그인과-계정"
+        },
+        {
+          "level": 3,
+          "text": "AI 앱(ChatGPT·Claude) 연결이 안 돼요",
+          "anchor": "ai-앱chatgptclaude-연결이-안-돼요"
+        },
+        {
+          "level": 3,
+          "text": "GPU를 쓰지 않는 것 같아요 (운영자용)",
+          "anchor": "gpu를-쓰지-않는-것-같아요-운영자용"
+        },
+        {
+          "level": 3,
+          "text": "화면이 비어 있거나 영어가 보여요",
+          "anchor": "화면이-비어-있거나-영어가-보여요"
+        },
+        {
+          "level": 2,
+          "text": "스스로 확인하기",
+          "anchor": "스스로-확인하기"
+        }
+      ],
+      "anchors": [
+        "문제-해결-증상에서-원인과-할-일-찾기",
+        "증상별-목록",
+        "다음-단계가-열리지-않아요",
+        "범위를-바꾼-뒤-s9-실사가-완료되지-않아요",
+        "단계작업를-완료할-수-없어요",
+        "go가-기록되지-않아요-게이트-무결성",
+        "위원회-회의록이-안-보여요",
+        "회의가-멈췄어요",
+        "차입대출-화면에서-약정-조건-여유가-계산되지-않아요",
+        "왜-게이트-승인완료재개는-사람만-기록하나요",
+        "ai-2차-검토는-수행되지-않았습니다가-나와요",
+        "사업성-생성이-멈췄거나-실패했어요",
+        "베타-회귀-자료가-불러와지지-않아요",
+        "wacc-참조값이-비어-있거나-수집이-시작되지-않아요",
+        "신용등급이-읽히지-않았다는-안내가-나와요",
+        "등급별-수익률금융투자협회이-수집되지-않아요",
+        "예약-작업이-돌지-않거나-건너뛰어요-운영자용",
+        "서버-응답이-비어-있거나-손상되었습니다가-나와요",
+        "s1-검색-보조외부-전망-경고산업-삭제",
+        "s1-표시와-출처-도메인",
+        "로그인과-계정",
+        "ai-앱chatgptclaude-연결이-안-돼요",
+        "gpu를-쓰지-않는-것-같아요-운영자용",
+        "화면이-비어-있거나-영어가-보여요",
+        "스스로-확인하기"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "확인",
+            "원인",
+            "할 일"
+          ],
+          "rows": 11,
+          "columns": 3
+        },
+        {
+          "header": [
+            "증상",
+            "원인",
+            "할 일"
+          ],
+          "rows": 5,
+          "columns": 3
+        },
+        {
+          "header": [
+            "증상(화면 문구)",
+            "원인",
+            "할 일"
+          ],
+          "rows": 15,
+          "columns": 3
+        },
+        {
+          "header": [
+            "확인",
+            "원인",
+            "할 일"
+          ],
+          "rows": 5,
+          "columns": 3
+        },
+        {
+          "header": [
+            "확인",
+            "원인",
+            "할 일"
+          ],
+          "rows": 4,
+          "columns": 3
+        },
+        {
+          "header": [
+            "화면",
+            "원인",
+            "할 일"
+          ],
+          "rows": 7,
+          "columns": 3
+        },
+        {
+          "header": [
+            "화면",
+            "원인",
+            "할 일"
+          ],
+          "rows": 5,
+          "columns": 3
+        },
+        {
+          "header": [
+            "화면",
+            "원인",
+            "할 일"
+          ],
+          "rows": 12,
+          "columns": 3
+        },
+        {
+          "header": [
+            "상태 글(요약)",
+            "뜻",
+            "할 일"
+          ],
+          "rows": 7,
+          "columns": 3
+        },
+        {
+          "header": [
+            "화면",
+            "원인",
+            "할 일"
+          ],
+          "rows": 7,
+          "columns": 3
+        },
+        {
+          "header": [
+            "증상",
+            "원인",
+            "할 일"
+          ],
+          "rows": 7,
+          "columns": 3
+        },
+        {
+          "header": [
+            "증상",
+            "원인",
+            "할 일"
+          ],
+          "rows": 7,
+          "columns": 3
+        },
+        {
+          "header": [
+            "증상",
+            "원인",
+            "할 일"
+          ],
+          "rows": 5,
+          "columns": 3
+        },
+        {
+          "header": [
+            "증상",
+            "원인",
+            "할 일"
+          ],
+          "rows": 4,
+          "columns": 3
+        },
+        {
+          "header": [
+            "증상(화면 문구)",
+            "원인",
+            "할 일"
+          ],
+          "rows": 4,
+          "columns": 3
+        },
+        {
+          "header": [
+            "증상",
+            "원인",
+            "할 일"
+          ],
+          "rows": 7,
+          "columns": 3
+        }
+      ],
+      "callouts": {
+        "NOTE": 2
+      },
+      "codeBlocks": 1,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 22,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "02-역할과-권한",
+        "12-공통-화면-둘러보기",
+        "20-공통-S1-시장분석",
+        "30-공통-S8-사업성-분석",
+        "33-공통-S11-투자심의와-실행",
+        "42-그린필드-S9-실사",
+        "53-브라운필드-S9-실사",
+        "54-브라운필드-S10-거래-구조",
+        "60-프로젝트-화면-안내",
+        "70-관리자-화면-안내",
+        "80-자주-묻는-질문",
+        "82-변경-이력"
+      ],
+      "internalLinkCount": 21,
+      "manualLinks": [
+        "../../manuals/admin-manual_ko.md",
+        "../../manuals/operations-manual_ko.md"
+      ],
+      "images": [],
+      "captureIds": []
+    },
+    "82-변경-이력": {
+      "slug": "82-변경-이력",
+      "title": "변경 이력",
+      "frontmatter": {
+        "id": "82-change-history",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "reference",
+        "verified_on": "2026-11-27"
+      },
+      "lineCount": 51,
+      "headings": [
+        {
+          "level": 1,
+          "text": "변경 이력",
+          "anchor": "변경-이력"
+        },
+        {
+          "level": 2,
+          "text": "쓰는 법",
+          "anchor": "쓰는-법"
+        }
+      ],
+      "anchors": [
+        "변경-이력",
+        "쓰는-법"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "날짜",
+            "바뀐 내용",
+            "관련 쪽"
+          ],
+          "rows": 29,
+          "columns": 3
+        }
+      ],
+      "callouts": {},
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 29,
+      "internalLinks": [
+        "01-시작하기",
+        "10-그린필드-여정",
+        "11-브라운필드-여정",
+        "12-공통-화면-둘러보기",
+        "20-공통-S1-시장분석",
+        "21-공통-S2-기회-발굴",
+        "22-공통-S3-시너지-전략적-적합성",
+        "23-공통-S4-진출방식-결정",
+        "30-공통-S8-사업성-분석",
+        "31-공통-S9-실사",
+        "32-공통-S10-투자심의-전",
+        "33-공통-S11-투자심의와-실행",
+        "34-공통-S12-사후-관리",
+        "41-그린필드-S8-사업성-분석",
+        "44-그린필드-S11-설립-실행",
+        "45-그린필드-S12-사후-관리",
+        "50-브라운필드-S6-대상-후보-발굴",
+        "51-브라운필드-S7-대상-선정",
+        "52-브라운필드-S8-사업성-분석",
+        "53-브라운필드-S9-실사",
+        "54-브라운필드-S10-거래-구조",
+        "60-프로젝트-화면-안내",
+        "70-관리자-화면-안내",
+        "80-자주-묻는-질문",
+        "81-문제-해결",
+        "90-따라하기-점검표-그린필드",
+        "91-따라하기-점검표-브라운필드",
+        "Home"
+      ],
+      "internalLinkCount": 124,
+      "manualLinks": [],
+      "images": [],
+      "captureIds": []
+    },
+    "90-따라하기-점검표-그린필드": {
+      "slug": "90-따라하기-점검표-그린필드",
+      "title": "따라하기 점검표: 그린필드 처음부터 끝까지",
+      "frontmatter": {
+        "id": "90-walkthrough-checklist-greenfield",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "tutorial",
+        "tracks": [
+          "greenfield"
+        ],
+        "personas": [
+          "P2",
+          "P1",
+          "P3"
+        ],
+        "verified_on": "2026-11-19"
+      },
+      "lineCount": 93,
+      "headings": [
+        {
+          "level": 1,
+          "text": "따라하기 점검표: 그린필드 처음부터 끝까지",
+          "anchor": "따라하기-점검표-그린필드-처음부터-끝까지"
+        },
+        {
+          "level": 2,
+          "text": "0. 시작 ([01-시작하기](01-시작하기.md))",
+          "anchor": "0-시작-01-시작하기"
+        },
+        {
+          "level": 2,
+          "text": "1. 공통 단계 S1~S3",
+          "anchor": "1-공통-단계-s1s3"
+        },
+        {
+          "level": 2,
+          "text": "2. 갈림길 S4 ([23-공통-S4-진출방식-결정](23-공통-S4-진출방식-결정.md))",
+          "anchor": "2-갈림길-s4-23-공통-s4-진출방식-결정"
+        },
+        {
+          "level": 2,
+          "text": "3. 그린필드 단계 S5 ([40-그린필드-S5-자체-진출](40-그린필드-S5-자체-진출.md))",
+          "anchor": "3-그린필드-단계-s5-40-그린필드-s5-자체-진출"
+        },
+        {
+          "level": 2,
+          "text": "4. 사업성 분석 S8 ([30-공통-S8-사업성-분석](30-공통-S8-사업성-분석.md), [41-그린필드-S8-사업성-분석](41-그린필드-S8-사업성-분석.md))",
+          "anchor": "4-사업성-분석-s8-30-공통-s8-사업성-분석-41-그린필드-s8-사업성-분석"
+        },
+        {
+          "level": 2,
+          "text": "5. 실사 S9 ([31-공통-S9-실사](31-공통-S9-실사.md), [42-그린필드-S9-실사](42-그린필드-S9-실사.md))",
+          "anchor": "5-실사-s9-31-공통-s9-실사-42-그린필드-s9-실사"
+        },
+        {
+          "level": 2,
+          "text": "6. 투자구조 S10 ([32-공통-S10-투자심의-전](32-공통-S10-투자심의-전.md), [43-그린필드-S10-실행-기준선](43-그린필드-S10-실행-기준선.md))",
+          "anchor": "6-투자구조-s10-32-공통-s10-투자심의-전-43-그린필드-s10-실행-기준선"
+        },
+        {
+          "level": 2,
+          "text": "7. 투자심의와 설립 실행 S11 ([33-공통-S11-투자심의와-실행](33-공통-S11-투자심의와-실행.md), [44-그린필드-S11-설립-실행](44-그린필드-S11-설립-실행.md))",
+          "anchor": "7-투자심의와-설립-실행-s11-33-공통-s11-투자심의와-실행-44-그린필드-s11-설립-실행"
+        },
+        {
+          "level": 2,
+          "text": "8. 사후 관리 S12 ([34-공통-S12-사후-관리](34-공통-S12-사후-관리.md), [45-그린필드-S12-사후-관리](45-그린필드-S12-사후-관리.md))",
+          "anchor": "8-사후-관리-s12-34-공통-s12-사후-관리-45-그린필드-s12-사후-관리"
+        },
+        {
+          "level": 2,
+          "text": "마무리",
+          "anchor": "마무리"
+        }
+      ],
+      "anchors": [
+        "따라하기-점검표-그린필드-처음부터-끝까지",
+        "0-시작-01-시작하기",
+        "1-공통-단계-s1s3",
+        "2-갈림길-s4-23-공통-s4-진출방식-결정",
+        "3-그린필드-단계-s5-40-그린필드-s5-자체-진출",
+        "4-사업성-분석-s8-30-공통-s8-사업성-분석-41-그린필드-s8-사업성-분석",
+        "5-실사-s9-31-공통-s9-실사-42-그린필드-s9-실사",
+        "6-투자구조-s10-32-공통-s10-투자심의-전-43-그린필드-s10-실행-기준선",
+        "7-투자심의와-설립-실행-s11-33-공통-s11-투자심의와-실행-44-그린필드-s11-설립-실행",
+        "8-사후-관리-s12-34-공통-s12-사후-관리-45-그린필드-s12-사후-관리",
+        "마무리"
+      ],
+      "anchorLinks": [],
+      "tables": [],
+      "callouts": {
+        "NOTE": 1
+      },
+      "codeBlocks": 0,
+      "checklistItems": 41,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "01-시작하기",
+        "10-그린필드-여정",
+        "20-공통-S1-시장분석",
+        "21-공통-S2-기회-발굴",
+        "22-공통-S3-시너지-전략적-적합성",
+        "23-공통-S4-진출방식-결정",
+        "30-공통-S8-사업성-분석",
+        "31-공통-S9-실사",
+        "32-공통-S10-투자심의-전",
+        "33-공통-S11-투자심의와-실행",
+        "34-공통-S12-사후-관리",
+        "40-그린필드-S5-자체-진출",
+        "41-그린필드-S8-사업성-분석",
+        "42-그린필드-S9-실사",
+        "43-그린필드-S10-실행-기준선",
+        "44-그린필드-S11-설립-실행",
+        "45-그린필드-S12-사후-관리",
+        "81-문제-해결",
+        "82-변경-이력",
+        "91-따라하기-점검표-브라운필드"
+      ],
+      "internalLinkCount": 21,
+      "manualLinks": [],
+      "images": [],
+      "captureIds": []
+    },
+    "91-따라하기-점검표-브라운필드": {
+      "slug": "91-따라하기-점검표-브라운필드",
+      "title": "따라하기 점검표: 브라운필드 여정 처음부터 끝까지",
+      "frontmatter": {
+        "id": "91-walkthrough-checklist-brownfield",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "tutorial",
+        "tracks": [
+          "brownfield"
+        ],
+        "personas": [
+          "P2",
+          "P1",
+          "P3"
+        ],
+        "verified_on": "2026-10-23"
+      },
+      "lineCount": 92,
+      "headings": [
+        {
+          "level": 1,
+          "text": "따라하기 점검표: 브라운필드 여정 처음부터 끝까지",
+          "anchor": "따라하기-점검표-브라운필드-여정-처음부터-끝까지"
+        },
+        {
+          "level": 2,
+          "text": "0. 시작 ([01-시작하기](01-시작하기.md))",
+          "anchor": "0-시작-01-시작하기"
+        },
+        {
+          "level": 2,
+          "text": "1. 공통 단계 S1~S3",
+          "anchor": "1-공통-단계-s1s3"
+        },
+        {
+          "level": 2,
+          "text": "2. 갈림길 S4 ([23-공통-S4-진출방식-결정](23-공통-S4-진출방식-결정.md))",
+          "anchor": "2-갈림길-s4-23-공통-s4-진출방식-결정"
+        },
+        {
+          "level": 2,
+          "text": "3. 대상 찾기와 고르기 S6~S7 ([50-브라운필드-S6-대상-후보-발굴](50-브라운필드-S6-대상-후보-발굴.md), [51-브라운필드-S7-대상-선정](51-브라운필드-S7-대상-선정.md))",
+          "anchor": "3-대상-찾기와-고르기-s6s7-50-브라운필드-s6-대상-후보-발굴-51-브라운필드-s7-대상-선정"
+        },
+        {
+          "level": 2,
+          "text": "4. 사업성 분석 S8 ([30-공통-S8-사업성-분석](30-공통-S8-사업성-분석.md), [52-브라운필드-S8-사업성-분석](52-브라운필드-S8-사업성-분석.md))",
+          "anchor": "4-사업성-분석-s8-30-공통-s8-사업성-분석-52-브라운필드-s8-사업성-분석"
+        },
+        {
+          "level": 2,
+          "text": "5. 실사 S9 ([31-공통-S9-실사](31-공통-S9-실사.md), [53-브라운필드-S9-실사](53-브라운필드-S9-실사.md))",
+          "anchor": "5-실사-s9-31-공통-s9-실사-53-브라운필드-s9-실사"
+        },
+        {
+          "level": 2,
+          "text": "6. 거래 구조 S10 ([32-공통-S10-투자심의-전](32-공통-S10-투자심의-전.md), [54-브라운필드-S10-거래-구조](54-브라운필드-S10-거래-구조.md))",
+          "anchor": "6-거래-구조-s10-32-공통-s10-투자심의-전-54-브라운필드-s10-거래-구조"
+        },
+        {
+          "level": 2,
+          "text": "7. 투자심의와 클로징 S11 ([33-공통-S11-투자심의와-실행](33-공통-S11-투자심의와-실행.md), [55-브라운필드-S11-클로징](55-브라운필드-S11-클로징.md))",
+          "anchor": "7-투자심의와-클로징-s11-33-공통-s11-투자심의와-실행-55-브라운필드-s11-클로징"
+        },
+        {
+          "level": 2,
+          "text": "8. 통합과 사후 관리 S12 ([34-공통-S12-사후-관리](34-공통-S12-사후-관리.md), [56-브라운필드-S12-통합-PMI](56-브라운필드-S12-통합-PMI.md))",
+          "anchor": "8-통합과-사후-관리-s12-34-공통-s12-사후-관리-56-브라운필드-s12-통합-pmi"
+        },
+        {
+          "level": 2,
+          "text": "마무리",
+          "anchor": "마무리"
+        }
+      ],
+      "anchors": [
+        "따라하기-점검표-브라운필드-여정-처음부터-끝까지",
+        "0-시작-01-시작하기",
+        "1-공통-단계-s1s3",
+        "2-갈림길-s4-23-공통-s4-진출방식-결정",
+        "3-대상-찾기와-고르기-s6s7-50-브라운필드-s6-대상-후보-발굴-51-브라운필드-s7-대상-선정",
+        "4-사업성-분석-s8-30-공통-s8-사업성-분석-52-브라운필드-s8-사업성-분석",
+        "5-실사-s9-31-공통-s9-실사-53-브라운필드-s9-실사",
+        "6-거래-구조-s10-32-공통-s10-투자심의-전-54-브라운필드-s10-거래-구조",
+        "7-투자심의와-클로징-s11-33-공통-s11-투자심의와-실행-55-브라운필드-s11-클로징",
+        "8-통합과-사후-관리-s12-34-공통-s12-사후-관리-56-브라운필드-s12-통합-pmi",
+        "마무리"
+      ],
+      "anchorLinks": [],
+      "tables": [],
+      "callouts": {
+        "NOTE": 1
+      },
+      "codeBlocks": 0,
+      "checklistItems": 40,
+      "faqItems": 0,
+      "troubleshootingItems": 0,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "01-시작하기",
+        "20-공통-S1-시장분석",
+        "21-공통-S2-기회-발굴",
+        "22-공통-S3-시너지-전략적-적합성",
+        "23-공통-S4-진출방식-결정",
+        "30-공통-S8-사업성-분석",
+        "31-공통-S9-실사",
+        "32-공통-S10-투자심의-전",
+        "33-공통-S11-투자심의와-실행",
+        "34-공통-S12-사후-관리",
+        "50-브라운필드-S6-대상-후보-발굴",
+        "51-브라운필드-S7-대상-선정",
+        "52-브라운필드-S8-사업성-분석",
+        "53-브라운필드-S9-실사",
+        "54-브라운필드-S10-거래-구조",
+        "55-브라운필드-S11-클로징",
+        "56-브라운필드-S12-통합-PMI",
+        "80-자주-묻는-질문",
+        "81-문제-해결",
+        "90-따라하기-점검표-그린필드",
+        "Home"
+      ],
+      "internalLinkCount": 23,
+      "manualLinks": [],
+      "images": [],
+      "captureIds": []
+    },
+    "Home": {
+      "slug": "Home",
+      "title": "신규사업 검토 사용자 안내서",
+      "frontmatter": {
+        "id": "Home",
+        "lang": "ko",
+        "lang_reason": "source-material",
+        "doc_type": "explanation",
+        "verified_on": "2026-11-19"
+      },
+      "lineCount": 175,
+      "headings": [
+        {
+          "level": 1,
+          "text": "신규사업 검토 사용자 안내서",
+          "anchor": "신규사업-검토-사용자-안내서"
+        },
+        {
+          "level": 2,
+          "text": "여정 개요",
+          "anchor": "여정-개요"
+        },
+        {
+          "level": 2,
+          "text": "처음이라면",
+          "anchor": "처음이라면"
+        },
+        {
+          "level": 2,
+          "text": "그린필드와 브라운필드 한눈에 비교",
+          "anchor": "그린필드와-브라운필드-한눈에-비교"
+        },
+        {
+          "level": 2,
+          "text": "여정 순서대로 찾기",
+          "anchor": "여정-순서대로-찾기"
+        },
+        {
+          "level": 3,
+          "text": "0. 시작과 화면 익히기",
+          "anchor": "0-시작과-화면-익히기"
+        },
+        {
+          "level": 3,
+          "text": "1. 공통 단계 (S1~S4)",
+          "anchor": "1-공통-단계-s1s4"
+        },
+        {
+          "level": 3,
+          "text": "2. 그린필드",
+          "anchor": "2-그린필드"
+        },
+        {
+          "level": 3,
+          "text": "3. 브라운필드",
+          "anchor": "3-브라운필드"
+        },
+        {
+          "level": 3,
+          "text": "4. 두 길이 다시 만나는 단계 (S8~S12 공통)",
+          "anchor": "4-두-길이-다시-만나는-단계-s8s12-공통"
+        },
+        {
+          "level": 3,
+          "text": "5. 프로젝트 보조 화면과 운영",
+          "anchor": "5-프로젝트-보조-화면과-운영"
+        },
+        {
+          "level": 3,
+          "text": "6. 도움과 기록",
+          "anchor": "6-도움과-기록"
+        },
+        {
+          "level": 2,
+          "text": "내 역할로 시작하기",
+          "anchor": "내-역할로-시작하기"
+        },
+        {
+          "level": 2,
+          "text": "핵심 요약",
+          "anchor": "핵심-요약"
+        }
+      ],
+      "anchors": [
+        "신규사업-검토-사용자-안내서",
+        "여정-개요",
+        "처음이라면",
+        "그린필드와-브라운필드-한눈에-비교",
+        "여정-순서대로-찾기",
+        "0-시작과-화면-익히기",
+        "1-공통-단계-s1s4",
+        "2-그린필드",
+        "3-브라운필드",
+        "4-두-길이-다시-만나는-단계-s8s12-공통",
+        "5-프로젝트-보조-화면과-운영",
+        "6-도움과-기록",
+        "내-역할로-시작하기",
+        "핵심-요약"
+      ],
+      "anchorLinks": [],
+      "tables": [
+        {
+          "header": [
+            "상황",
+            "볼 쪽"
+          ],
+          "rows": 3,
+          "columns": 2
+        },
+        {
+          "header": [
+            "",
+            "그린필드 (자체 진출)",
+            "브라운필드 (결합 진출)"
+          ],
+          "rows": 12,
+          "columns": 3
+        },
+        {
+          "header": [
+            "단계",
+            "하는 일",
+            "안내 쪽"
+          ],
+          "rows": 4,
+          "columns": 3
+        },
+        {
+          "header": [
+            "단계",
+            "공통 개요 쪽"
+          ],
+          "rows": 5,
+          "columns": 2
+        },
+        {
+          "header": [
+            "나는",
+            "먼저 볼 곳"
+          ],
+          "rows": 5,
+          "columns": 2
+        }
+      ],
+      "callouts": {
+        "NOTE": 1
+      },
+      "codeBlocks": 0,
+      "checklistItems": 0,
+      "faqItems": 0,
+      "troubleshootingItems": 7,
+      "changeHistoryEntries": 0,
+      "internalLinks": [
+        "01-시작하기",
+        "02-역할과-권한",
+        "03-용어집-링크",
+        "04-역할별-시작-페이지",
+        "10-그린필드-여정",
+        "11-브라운필드-여정",
+        "12-공통-화면-둘러보기",
+        "20-공통-S1-시장분석",
+        "21-공통-S2-기회-발굴",
+        "22-공통-S3-시너지-전략적-적합성",
+        "23-공통-S4-진출방식-결정",
+        "30-공통-S8-사업성-분석",
+        "31-공통-S9-실사",
+        "32-공통-S10-투자심의-전",
+        "33-공통-S11-투자심의와-실행",
+        "34-공통-S12-사후-관리",
+        "40-그린필드-S5-자체-진출",
+        "41-그린필드-S8-사업성-분석",
+        "42-그린필드-S9-실사",
+        "43-그린필드-S10-실행-기준선",
+        "44-그린필드-S11-설립-실행",
+        "45-그린필드-S12-사후-관리",
+        "50-브라운필드-S6-대상-후보-발굴",
+        "51-브라운필드-S7-대상-선정",
+        "52-브라운필드-S8-사업성-분석",
+        "53-브라운필드-S9-실사",
+        "54-브라운필드-S10-거래-구조",
+        "55-브라운필드-S11-클로징",
+        "56-브라운필드-S12-통합-PMI",
+        "60-프로젝트-화면-안내",
+        "70-관리자-화면-안내",
+        "80-자주-묻는-질문",
+        "81-문제-해결",
+        "82-변경-이력",
+        "90-따라하기-점검표-그린필드",
+        "91-따라하기-점검표-브라운필드"
+      ],
+      "internalLinkCount": 56,
+      "manualLinks": [
+        "../../manuals/admin-manual_ko.md",
+        "../../manuals/business-manual_ko.md",
+        "../../manuals/operations-manual_ko.md"
+      ],
+      "images": [],
+      "captureIds": []
+    }
+  },
+  "captures": {
+    "images": [
+      "admin-admin.png",
+      "admin-adr.png",
+      "admin-audit.png",
+      "admin-data-sources.png",
+      "admin-governance.png",
+      "admin-master-data.png",
+      "admin-notifications.png",
+      "admin-schedule.png",
+      "admin-system-mode.png",
+      "admin-users.png",
+      "bf-01-target-detail.png",
+      "bf-02-companies.png",
+      "bf-03-company-detail.png",
+      "bf-04-customer-coc.png",
+      "bf-05-comp-parity.png",
+      "bf-06-interviews.png",
+      "common-01-login.png",
+      "common-02-password-change.png",
+      "common-03-onboarding.png",
+      "common-04-home.png",
+      "common-05-deals.png",
+      "common-06-deal-overview.png",
+      "common-07-inbox.png",
+      "common-09-settings.png",
+      "common-10-connected-apps.png",
+      "common-11-glossary.png",
+      "common-12-stage-rail.png",
+      "common-13-projects.png",
+      "gf-01-sites.png",
+      "gf-02-permits.png",
+      "gf-03-incentives.png",
+      "gf-04-partnership.png",
+      "gf-05-process.png",
+      "gf-06-s6-not-applicable.png",
+      "proj-agent-runs.png",
+      "proj-backtest.png",
+      "proj-charter.png",
+      "proj-financial-analysis.png",
+      "proj-ic-review.png",
+      "proj-portfolio.png",
+      "proj-proxy-chain.png",
+      "proj-reports.png",
+      "proj-risk-heatmap.png",
+      "proj-share.png",
+      "proj-timeline.png",
+      "proj-wacc.png",
+      "s1-01-industry-list.png",
+      "s1-02-report-overview.png",
+      "s1-03-competition.png",
+      "s1-04-market-workspace.png",
+      "s10-bf-01-deal-structure.png",
+      "s10-bf-02-debt.png",
+      "s10-gf-01-execution-baseline.png",
+      "s10-gf-02-capex-tranches.png",
+      "s10-gf-03-baseline-confirm-dialog.png",
+      "s11-01-ic-review.png",
+      "s11-bf-01-closing.png",
+      "s11-gf-01-establishment.png",
+      "s12-01-portfolio.png",
+      "s12-bf-01-pmi.png",
+      "s12-gf-01-baseline-variance.png",
+      "s2-01-funnel.png",
+      "s2-02-opportunity-list.png",
+      "s2-03-opportunity-detail.png",
+      "s3-01-synergy-list.png",
+      "s3-02-our-company.png",
+      "s4-01-route-advisory.png",
+      "s4-02-evaluation-basis.png",
+      "s4-03-decision-recorded.png",
+      "s4-04-gf-decision.png",
+      "s4-07-committee-history.png",
+      "s4-08-meeting-window-minutes.png",
+      "s4-09-meeting-window-transcript.png",
+      "s4-10-decision-committee-history.png",
+      "s5-01-capability-gap.png",
+      "s5-02-scope-panel.png",
+      "s5-03-recommendation.png",
+      "s6-01-universe-criteria.png",
+      "s6-02-long-list.png",
+      "s7-01-screening.png",
+      "s7-02-short-list.png",
+      "s7-03-target-selection.png",
+      "s7-04-committee-history.png",
+      "s8-01-business-case.png",
+      "s8-bf-01-target-compare.png",
+      "s8-gf-01-business-case.png",
+      "s9-01-dd.png",
+      "s9-bf-01-validators.png",
+      "s9-gf-01-dd.png"
+    ],
+    "entries": [
+      {
+        "id": "admin-admin",
+        "file": "admin-admin.png",
+        "page": "70-관리자-화면-안내.md",
+        "caption": "관리자 첫 화면",
+        "url": "/admin",
+        "as": "admin",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "admin-adr",
+        "file": "admin-adr.png",
+        "page": "70-관리자-화면-안내.md",
+        "caption": "설계 결정 기록",
+        "url": "/admin/adr",
+        "as": "admin",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "admin-audit",
+        "file": "admin-audit.png",
+        "page": "70-관리자-화면-안내.md",
+        "caption": "감사 기록",
+        "url": "/admin/audit",
+        "as": "admin",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "admin-data-sources",
+        "file": "admin-data-sources.png",
+        "page": "70-관리자-화면-안내.md",
+        "caption": "데이터 출처",
+        "url": "/admin/data-sources",
+        "as": "admin",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "admin-governance",
+        "file": "admin-governance.png",
+        "page": "70-관리자-화면-안내.md",
+        "caption": "거버넌스",
+        "url": "/admin/governance",
+        "as": "admin",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "admin-master-data",
+        "file": "admin-master-data.png",
+        "page": "70-관리자-화면-안내.md",
+        "caption": "기준 정보",
+        "url": "/admin/master-data",
+        "as": "admin",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "admin-notifications",
+        "file": "admin-notifications.png",
+        "page": "70-관리자-화면-안내.md",
+        "caption": "알림",
+        "url": "/admin/notifications",
+        "as": "admin",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "admin-schedule",
+        "file": "admin-schedule.png",
+        "page": "70-관리자-화면-안내.md",
+        "caption": "예약 작업",
+        "url": "/admin/schedule",
+        "as": "admin",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "admin-system-mode",
+        "file": "admin-system-mode.png",
+        "page": "70-관리자-화면-안내.md",
+        "caption": "시스템 모드",
+        "url": "/admin/system-mode",
+        "as": "admin",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "admin-users",
+        "file": "admin-users.png",
+        "page": "70-관리자-화면-안내.md",
+        "caption": "사용자 관리",
+        "url": "/admin/users",
+        "as": "admin",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "bf-01-target-detail",
+        "file": "bf-01-target-detail.png",
+        "page": "51-브라운필드-S7-대상-선정.md",
+        "caption": "대상 상세",
+        "url": "/brownfield/targets/{bfTarget}",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "bf-02-companies",
+        "file": "bf-02-companies.png",
+        "page": "51-브라운필드-S7-대상-선정.md",
+        "caption": "회사 목록",
+        "url": "/companies",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "bf-03-company-detail",
+        "file": "bf-03-company-detail.png",
+        "page": "51-브라운필드-S7-대상-선정.md",
+        "caption": "회사 상세",
+        "url": "/companies/{bfCompany}",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "bf-04-customer-coc",
+        "file": "bf-04-customer-coc.png",
+        "page": "53-브라운필드-S9-실사.md",
+        "caption": "고객 지배권 변경 조항",
+        "url": "/projects/{bfProj}/customer-coc",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "bf-05-comp-parity",
+        "file": "bf-05-comp-parity.png",
+        "page": "53-브라운필드-S9-실사.md",
+        "caption": "보상 균등화",
+        "url": "/projects/{bfProj}/comp-parity",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "bf-06-interviews",
+        "file": "bf-06-interviews.png",
+        "page": "53-브라운필드-S9-실사.md",
+        "caption": "인터뷰",
+        "url": "/projects/{bfProj}/interviews",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-01-login",
+        "file": "common-01-login.png",
+        "page": "01-시작하기.md",
+        "caption": "로그인 화면",
+        "url": "/login",
+        "as": "anon",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-02-password-change",
+        "file": "common-02-password-change.png",
+        "page": "01-시작하기.md",
+        "caption": "첫 로그인 후 비밀번호 변경 화면",
+        "url": "/password-change",
+        "as": "password-change",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-03-onboarding",
+        "file": "common-03-onboarding.png",
+        "page": "01-시작하기.md",
+        "caption": "온보딩 안내 화면",
+        "url": "/onboarding",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-04-home",
+        "file": "common-04-home.png",
+        "page": "01-시작하기.md",
+        "caption": "홈(대시보드)",
+        "url": "/",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-05-deals",
+        "file": "common-05-deals.png",
+        "page": "01-시작하기.md",
+        "caption": "안건 목록과 검색",
+        "url": "/deals",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-06-deal-overview",
+        "file": "common-06-deal-overview.png",
+        "page": "12-공통-화면-둘러보기.md",
+        "caption": "안건 개요와 탭 막대(브라운필드 데모)",
+        "url": "/deals/{bfOpp}",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-07-inbox",
+        "file": "common-07-inbox.png",
+        "page": "12-공통-화면-둘러보기.md",
+        "caption": "받은 편지함",
+        "url": "/inbox",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-08-proposal-confirm",
+        "file": "common-08-proposal-confirm.png",
+        "page": "33-공통-S11-투자심의와-실행.md",
+        "caption": "사람 확인 화면",
+        "url": "/proposals/none/confirm",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)",
+        "skip": "열려 있는 제안이 시드에 없음(읽기 전용 원칙상 만들 수 없음)"
+      },
+      {
+        "id": "common-09-settings",
+        "file": "common-09-settings.png",
+        "page": "12-공통-화면-둘러보기.md",
+        "caption": "설정",
+        "url": "/settings",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-10-connected-apps",
+        "file": "common-10-connected-apps.png",
+        "page": "12-공통-화면-둘러보기.md",
+        "caption": "연결된 앱",
+        "url": "/settings/connected-apps",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-11-glossary",
+        "file": "common-11-glossary.png",
+        "page": "12-공통-화면-둘러보기.md",
+        "caption": "용어집 조회",
+        "url": "/glossary",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-12-stage-rail",
+        "file": "common-12-stage-rail.png",
+        "page": "12-공통-화면-둘러보기.md",
+        "caption": "프로젝트 단계 띠",
+        "url": "/projects/{bfProj}/process",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "common-13-projects",
+        "file": "common-13-projects.png",
+        "page": "12-공통-화면-둘러보기.md",
+        "caption": "프로젝트 목록",
+        "url": "/projects",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "gf-01-sites",
+        "file": "gf-01-sites.png",
+        "page": "10-그린필드-여정.md",
+        "caption": "부지 검토",
+        "url": "/projects/{gfProj}/sites",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "gf-02-permits",
+        "file": "gf-02-permits.png",
+        "page": "10-그린필드-여정.md",
+        "caption": "인허가 경로",
+        "url": "/projects/{gfProj}/permits",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "gf-03-incentives",
+        "file": "gf-03-incentives.png",
+        "page": "10-그린필드-여정.md",
+        "caption": "인센티브",
+        "url": "/projects/{gfProj}/incentives",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "gf-04-partnership",
+        "file": "gf-04-partnership.png",
+        "page": "10-그린필드-여정.md",
+        "caption": "지역 협력",
+        "url": "/projects/{gfProj}/partnership",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "gf-05-process",
+        "file": "gf-05-process.png",
+        "page": "10-그린필드-여정.md",
+        "caption": "그린필드 단계 띠(S6·S7 미적용)",
+        "url": "/projects/{gfProj}/process",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "gf-06-s6-not-applicable",
+        "file": "gf-06-s6-not-applicable.png",
+        "page": "10-그린필드-여정.md",
+        "caption": "그린필드 안건의 S6 화면",
+        "url": "/deals/{gfOpp}/s6",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-agent-runs",
+        "file": "proj-agent-runs.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 agent-runs 화면",
+        "url": "/projects/{bfProj}/agent-runs",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-backtest",
+        "file": "proj-backtest.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 backtest 화면",
+        "url": "/projects/{bfProj}/backtest",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-charter",
+        "file": "proj-charter.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 charter 화면",
+        "url": "/projects/{bfProj}/charter",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-financial-analysis",
+        "file": "proj-financial-analysis.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 financial-analysis 화면",
+        "url": "/projects/{bfProj}/financial-analysis",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-ic-review",
+        "file": "proj-ic-review.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 투자심사 화면",
+        "url": "/projects/{bfProj}/ic-review",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-portfolio",
+        "file": "proj-portfolio.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 portfolio 화면",
+        "url": "/projects/{bfProj}/portfolio",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-proxy-chain",
+        "file": "proj-proxy-chain.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 proxy-chain 화면",
+        "url": "/projects/{bfProj}/proxy-chain",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-reports",
+        "file": "proj-reports.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 reports 화면",
+        "url": "/projects/{bfProj}/reports",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-risk-heatmap",
+        "file": "proj-risk-heatmap.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 risk-heatmap 화면",
+        "url": "/projects/{bfProj}/risk-heatmap",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-share",
+        "file": "proj-share.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 share 화면",
+        "url": "/projects/{bfProj}/share",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-timeline",
+        "file": "proj-timeline.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 timeline 화면",
+        "url": "/projects/{bfProj}/timeline",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "proj-wacc",
+        "file": "proj-wacc.png",
+        "page": "60-프로젝트-화면-안내.md",
+        "caption": "프로젝트 wacc 화면",
+        "url": "/projects/{bfProj}/wacc",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s1-01-industry-list",
+        "file": "s1-01-industry-list.png",
+        "page": "20-공통-S1-시장분석.md",
+        "caption": "S1 분석 대상 산업 표",
+        "url": "/deals/{bfOpp}/s1",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s1-02-report-overview",
+        "file": "s1-02-report-overview.png",
+        "page": "20-공통-S1-시장분석.md",
+        "caption": "S1 시장분석 리포트 개요 탭",
+        "url": "/deals/{bfOpp}/s1",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s1-03-competition",
+        "file": "s1-03-competition.png",
+        "page": "20-공통-S1-시장분석.md",
+        "caption": "경쟁 구조 탭",
+        "url": "/deals/{bfOpp}/s1",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s1-04-market-workspace",
+        "file": "s1-04-market-workspace.png",
+        "page": "20-공통-S1-시장분석.md",
+        "caption": "시장분석 작업 공간",
+        "url": "/market",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s10-bf-01-deal-structure",
+        "file": "s10-bf-01-deal-structure.png",
+        "page": "54-브라운필드-S10-거래-구조.md",
+        "caption": "거래 구조",
+        "url": "/projects/{bfProj}/deal-structure",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s10-bf-02-debt",
+        "file": "s10-bf-02-debt.png",
+        "page": "54-브라운필드-S10-거래-구조.md",
+        "caption": "부채·우발채무",
+        "url": "/projects/{bfProj}/debt",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s10-gf-01-execution-baseline",
+        "file": "s10-gf-01-execution-baseline.png",
+        "page": "43-그린필드-S10-실행-기준선.md",
+        "caption": "실행 기준선",
+        "url": "/projects/{gfProj}/deal-structure",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s10-gf-02-capex-tranches",
+        "file": "s10-gf-02-capex-tranches.png",
+        "page": "43-그린필드-S10-실행-기준선.md",
+        "caption": "투자 분할 집행",
+        "url": "/projects/{gfProj}/deal-structure",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s10-gf-03-baseline-confirm-dialog",
+        "file": "s10-gf-03-baseline-confirm-dialog.png",
+        "page": "43-그린필드-S10-실행-기준선.md",
+        "caption": "실행 기준선 확인 대화상자(열기만 함)",
+        "url": "/projects/{gfProj}/ic-review",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s11-01-ic-review",
+        "file": "s11-01-ic-review.png",
+        "page": "33-공통-S11-투자심의와-실행.md",
+        "caption": "투자심사 검토 묶음",
+        "url": "/projects/{bfProj}/ic-review",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s11-bf-01-closing",
+        "file": "s11-bf-01-closing.png",
+        "page": "55-브라운필드-S11-클로징.md",
+        "caption": "브라운필드 투자심사",
+        "url": "/projects/{bfProj}/ic-review",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s11-gf-01-establishment",
+        "file": "s11-gf-01-establishment.png",
+        "page": "44-그린필드-S11-설립-실행.md",
+        "caption": "설립 실행 5단계",
+        "url": "/projects/{gfProj}/ic-review",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s12-01-portfolio",
+        "file": "s12-01-portfolio.png",
+        "page": "34-공통-S12-사후-관리.md",
+        "caption": "사후 관리",
+        "url": "/projects/{bfProj}/portfolio",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s12-bf-01-pmi",
+        "file": "s12-bf-01-pmi.png",
+        "page": "56-브라운필드-S12-통합-PMI.md",
+        "caption": "인수 후 통합",
+        "url": "/projects/{bfProj}/pmi",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s12-gf-01-baseline-variance",
+        "file": "s12-gf-01-baseline-variance.png",
+        "page": "45-그린필드-S12-사후-관리.md",
+        "caption": "기준선 대비 차이",
+        "url": "/projects/{gfProj}/portfolio",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s2-01-funnel",
+        "file": "s2-01-funnel.png",
+        "page": "21-공통-S2-기회-발굴.md",
+        "caption": "S2 기회 퍼널",
+        "url": "/deals/{bfOpp}/s2",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s2-02-opportunity-list",
+        "file": "s2-02-opportunity-list.png",
+        "page": "21-공통-S2-기회-발굴.md",
+        "caption": "기회 목록",
+        "url": "/opportunities",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s2-03-opportunity-detail",
+        "file": "s2-03-opportunity-detail.png",
+        "page": "21-공통-S2-기회-발굴.md",
+        "caption": "기회 상세와 요인",
+        "url": "/opportunities/{bfOpp}",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s3-01-synergy-list",
+        "file": "s3-01-synergy-list.png",
+        "page": "22-공통-S3-시너지-전략적-적합성.md",
+        "caption": "S3 시너지 분석",
+        "url": "/deals/{bfOpp}/s3",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s3-02-our-company",
+        "file": "s3-02-our-company.png",
+        "page": "22-공통-S3-시너지-전략적-적합성.md",
+        "caption": "우리 회사(자회사) 프로필",
+        "url": "/our-company",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s4-01-route-advisory",
+        "file": "s4-01-route-advisory.png",
+        "page": "23-공통-S4-진출방식-결정.md",
+        "caption": "S4 진출방식 자문",
+        "url": "/deals/{bfOpp}/s4",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s4-02-evaluation-basis",
+        "file": "s4-02-evaluation-basis.png",
+        "page": "23-공통-S4-진출방식-결정.md",
+        "caption": "S4 평가 근거",
+        "url": "/deals/{bfOpp}/s4",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s4-03-decision-recorded",
+        "file": "s4-03-decision-recorded.png",
+        "page": "23-공통-S4-진출방식-결정.md",
+        "caption": "S4 결정 기록됨(결정 탭)",
+        "url": "/deals/{bfOpp}/s4",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s4-04-gf-decision",
+        "file": "s4-04-gf-decision.png",
+        "page": "23-공통-S4-진출방식-결정.md",
+        "caption": "그린필드 안건의 S4 결정",
+        "url": "/deals/{gfOpp}/s4",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s4-07-committee-history",
+        "file": "s4-07-committee-history.png",
+        "page": "23-공통-S4-진출방식-결정.md",
+        "caption": "S4 위원회 심의 탭 — 소집 이력 한 줄을 펼친 모습",
+        "url": "/deals/{bfOpp}/s4?tab=committee",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모 + 완료된 위원회 회의)"
+      },
+      {
+        "id": "s4-08-meeting-window-minutes",
+        "file": "s4-08-meeting-window-minutes.png",
+        "page": "23-공통-S4-진출방식-결정.md",
+        "caption": "회의 창 — 회의록 탭(합의·표결·결론)",
+        "url": "/deals/{bfOpp}/s4?tab=committee",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모 + 완료된 위원회 회의)"
+      },
+      {
+        "id": "s4-09-meeting-window-transcript",
+        "file": "s4-09-meeting-window-transcript.png",
+        "page": "23-공통-S4-진출방식-결정.md",
+        "caption": "회의 창 — 전체 발언 탭(오간 발언 전부)",
+        "url": "/deals/{bfOpp}/s4?tab=committee",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모 + 완료된 위원회 회의)"
+      },
+      {
+        "id": "s4-10-decision-committee-history",
+        "file": "s4-10-decision-committee-history.png",
+        "page": "23-공통-S4-진출방식-결정.md",
+        "caption": "결정 탭 — 결정 이력 아래 위원회 심의 이력과 회의록 보기",
+        "url": "/deals/{bfOpp}/s4?tab=decision",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모 + 완료된 위원회 회의)"
+      },
+      {
+        "id": "s5-01-capability-gap",
+        "file": "s5-01-capability-gap.png",
+        "page": "40-그린필드-S5-자체-진출.md",
+        "caption": "S5 역량 격차",
+        "url": "/deals/{gfOpp}/s5",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s5-02-scope-panel",
+        "file": "s5-02-scope-panel.png",
+        "page": "40-그린필드-S5-자체-진출.md",
+        "caption": "S5 범위 패널",
+        "url": "/deals/{gfOpp}/s5?tab=capability",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s5-03-recommendation",
+        "file": "s5-03-recommendation.png",
+        "page": "40-그린필드-S5-자체-진출.md",
+        "caption": "S5 진출전략 권고",
+        "url": "/deals/{gfOpp}/s5",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s6-01-universe-criteria",
+        "file": "s6-01-universe-criteria.png",
+        "page": "50-브라운필드-S6-대상-후보-발굴.md",
+        "caption": "S6 후보군 기준",
+        "url": "/deals/{bfOpp}/s6",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s6-02-long-list",
+        "file": "s6-02-long-list.png",
+        "page": "50-브라운필드-S6-대상-후보-발굴.md",
+        "caption": "S6 긴 목록",
+        "url": "/deals/{bfOpp}/s6",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s6-03-candidate-dialog",
+        "file": "s6-03-candidate-dialog.png",
+        "page": "50-브라운필드-S6-대상-후보-발굴.md",
+        "caption": "후보 추가 대화상자(열기만 함)",
+        "url": "/deals/{bfOpp}/s6",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)",
+        "skip": "대화상자 열기 버튼 라벨이 쓰기 가드와 겹쳐 안전하게 열 수 없음; 매니페스트 작성 후 개별 확인 필요"
+      },
+      {
+        "id": "s7-01-screening",
+        "file": "s7-01-screening.png",
+        "page": "51-브라운필드-S7-대상-선정.md",
+        "caption": "S7 스크리닝",
+        "url": "/deals/{bfOpp}/s7",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s7-02-short-list",
+        "file": "s7-02-short-list.png",
+        "page": "51-브라운필드-S7-대상-선정.md",
+        "caption": "S7 짧은 목록",
+        "url": "/deals/{bfOpp}/s7",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s7-03-target-selection",
+        "file": "s7-03-target-selection.png",
+        "page": "11-브라운필드-여정.md",
+        "caption": "S7 대상 선정",
+        "url": "/deals/{bfOpp}/s7",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s7-04-committee-history",
+        "file": "s7-04-committee-history.png",
+        "page": "51-브라운필드-S7-대상-선정.md",
+        "caption": "S7 최종 후보 목록 검토 위원회 — 소집 이력을 펼친 모습",
+        "url": "/deals/{bfOpp}/s7",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모 + 완료된 위원회 회의)"
+      },
+      {
+        "id": "s8-01-business-case",
+        "file": "s8-01-business-case.png",
+        "page": "30-공통-S8-사업성-분석.md",
+        "caption": "사업성 분석(브라운필드)",
+        "url": "/projects/{bfProj}/business-case",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s8-bf-01-target-compare",
+        "file": "s8-bf-01-target-compare.png",
+        "page": "52-브라운필드-S8-사업성-분석.md",
+        "caption": "대상별 비교",
+        "url": "/projects/{bfProj}/business-case",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s8-gf-01-business-case",
+        "file": "s8-gf-01-business-case.png",
+        "page": "41-그린필드-S8-사업성-분석.md",
+        "caption": "사업성 분석(그린필드, 단일 범위)",
+        "url": "/projects/{gfProj}/business-case",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s9-01-dd",
+        "file": "s9-01-dd.png",
+        "page": "31-공통-S9-실사.md",
+        "caption": "실사 점검표",
+        "url": "/projects/{bfProj}/dd",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s9-bf-01-validators",
+        "file": "s9-bf-01-validators.png",
+        "page": "53-브라운필드-S9-실사.md",
+        "caption": "M&A 검증 순서",
+        "url": "/projects/{bfProj}/dd",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      },
+      {
+        "id": "s9-gf-01-dd",
+        "file": "s9-gf-01-dd.png",
+        "page": "42-그린필드-S9-실사.md",
+        "caption": "그린필드 실사",
+        "url": "/projects/{gfProj}/dd",
+        "as": "analyst",
+        "state": "격리 시드(브라운필드 S1-S12 + 그린필드 S1-S12 데모)"
+      }
+    ]
+  }
+}

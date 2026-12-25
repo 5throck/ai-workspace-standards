@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 
 import { claimAllowsScriptDelivery } from '../../scripts/lib/upgrade-policy.ts';
+import { VARIANT_DELIVERY } from '../../scripts/lib/variant-delivery.ts';
 
 const root = resolve(import.meta.dir, '..', '..');
 const templates = join(root, 'templates');
@@ -36,6 +37,12 @@ describe('script lanes consult resolveClaim', () => {
       }
       // What the lanes walk: .ts/.py everywhere, plus .mjs/.json under scripts/<variant>/.
       for (const rel of files.filter((f) => /\.(ts|py)$/.test(f) || (f.startsWith(`${variant}/`) && /\.(mjs|json)$/.test(f)))) {
+        // A variant's declared scaffold-only scripts are withheld on purpose.
+        const path = `scripts/${rel}`;
+        const declared = Object.entries(VARIANT_DELIVERY[variant] ?? {}).some(
+          ([key, cls]) => cls === 'scaffold-only' && (path === key || path.startsWith(key.endsWith('/') ? key : `${key}/`)),
+        );
+        if (declared) continue;
         expect(claimAllowsScriptDelivery(`scripts/${rel}`, variant), `${variant}: ${rel}`).toBe(true);
         count++;
       }
