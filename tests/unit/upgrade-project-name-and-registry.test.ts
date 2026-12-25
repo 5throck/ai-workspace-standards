@@ -1,8 +1,10 @@
-// @version 1.0.0
+// @version 1.1.0
 /**
- * upgrade-project keeps one project name in a linked worktree and updates the
- * existing main-registry row of a scripts/<variant>/ file
+ * upgrade-project keeps one project name in a linked worktree
  * (design docs/designs/2026-12-25-upgrade-project-name-and-script-registry-design.md).
+ * The registry-row cases of the same design live in
+ * upgrade-project-registry-rows.test.ts: every case here runs the full engine,
+ * and one file exceeded the per-file CI budget on windows-latest.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
@@ -82,29 +84,6 @@ function upgrade(dir: string): string {
 const title = (dir: string) => read(dir, "docs/context.md").split("\n").find((l) => l.startsWith("# "));
 const manifestProject = (dir: string) => JSON.parse(read(dir, ".claude/last-upgrade-delivery.json")).project;
 
-const scriptPath = (name: string) => `scripts/${VARIANT}/${name}`;
-const fileVersion = (dir: string, name: string) =>
-  read(dir, scriptPath(name)).match(/@version\s+(\d+\.\d+\.\d+)/)?.[1];
-/** Version cells of every main-registry row of a variant script. */
-const rowVersions = (dir: string, name: string) =>
-  read(dir, REGISTRY)
-    .split("\n")
-    .filter((l) => l.startsWith(`| \`${VARIANT}/${name}\` |`))
-    .map((l) => l.split("|")[3].trim());
-
-function setRowVersion(dir: string, name: string, version: string): void {
-  const next = read(dir, REGISTRY)
-    .split("\n")
-    .map((l) => {
-      if (!l.startsWith(`| \`${VARIANT}/${name}\` |`)) return l;
-      const cells = l.split("|");
-      cells[3] = ` ${version} `;
-      return cells.join("|");
-    })
-    .join("\n");
-  writeFileSync(join(dir, REGISTRY), next);
-}
-
 describe("upgrade project name", () => {
   test("a linked worktree with another folder name keeps the main checkout's name", () => {
     const dir = makeProject(NAME);
@@ -129,49 +108,6 @@ describe("upgrade project name", () => {
     const dir = join(dirname(wrong), NAME);
     renameSync(wrong, dir);
     upgrade(dir);
-    expect(title(dir)).toBe(TITLE);
-  }, 900000);
-});
-
-describe("upgrade main-registry rows of scripts/<variant>/ files", () => {
-  test("existing rows follow the file version, no row is duplicated, and a second run changes nothing", () => {
-    const dir = makeProject(NAME);
-    upgrade(dir);
-    const report = "financial-report.ts";
-    const kpi = "financial-kpi.ts";
-    const validate = "financial-validate.ts";
-    const current = fileVersion(dir, report);
-    expect(current).not.toBe("1.0.0");
-    expect(rowVersions(dir, report)).toEqual([current!]);
-    expect(fileVersion(dir, kpi)).not.toBe("0.9.0");
-
-    // An older delivered script and its row; only the row of another; a third row gone.
-    writeFileSync(
-      join(dir, scriptPath(report)),
-      read(dir, scriptPath(report)).replace(`@version ${current}`, "@version 1.0.0"),
-    );
-    setRowVersion(dir, report, "1.0.0");
-    setRowVersion(dir, kpi, "0.9.0");
-    writeFileSync(
-      join(dir, REGISTRY),
-      read(dir, REGISTRY)
-        .split("\n")
-        .filter((l) => !l.startsWith(`| \`${VARIANT}/${validate}\` |`))
-        .join("\n"),
-    );
-    commit(dir);
-
-    const out = upgrade(dir);
-    expect(fileVersion(dir, report)).toBe(current!);
-    expect(rowVersions(dir, report)).toEqual([current!]);
-    expect(rowVersions(dir, kpi)).toEqual([fileVersion(dir, kpi)!]);
-    expect(rowVersions(dir, validate)).toEqual([fileVersion(dir, validate)!]);
-    expect(out).not.toContain("REGISTRY DRIFT");
-    const registry = read(dir, REGISTRY);
-    commit(dir);
-
-    upgrade(dir);
-    expect(read(dir, REGISTRY)).toBe(registry);
     expect(title(dir)).toBe(TITLE);
   }, 900000);
 });
