@@ -809,8 +809,15 @@ model then sends code to `run_code`, which always asks the user.
 LLM_BASE_URL=<openai-compatible url> LLM_API_KEY=<key> docker/librechat/up.sh   # first start
 docker/librechat/up.sh down                                                     # stop (-v removes data)
 bun scripts/librechat-ops.ts create-admin <email> <name> <username>             # password is asked
+bun scripts/librechat-ops.ts roles        <admin email>                         # who may create agents
 bun scripts/librechat-ops.ts create-user  <email> <name> <username>
 ```
+
+Keep this order: the first administrator, then `roles`, then the other people, then the converter.
+Ordinary users use the shared team agents; they cannot create, copy or share agents. Administrators
+can, and the converter's service account has a role of its own, `co-workspace-converter`. `roles`
+signs in as the administrator, sets the role permissions of the tenant and reads them back; it fails
+if a value differs. Until it has run, the converter is refused. It is safe to run again.
 
 `up.sh` writes the generated secrets to `~/.co-workspace-next/stack.env` (mode 0600, outside
 git), takes the image digests from `external-deps.json`, and publishes loopback ports only: 9045

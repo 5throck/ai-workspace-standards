@@ -976,24 +976,44 @@ shares no network or volume with it. Use fictional or non-client data only.
 
 1. `LLM_BASE_URL=... LLM_API_KEY=... docker/librechat/up.sh`. It builds the workspace and tool
    images and creates the password-less service account of the converter.
-2. `bun scripts/librechat-ops.ts create-admin ...`, then `create-user` for each person. Every
-   person belongs to the one tenant `co-workspace`: the management API needs a tenant, and an
+2. `bun scripts/librechat-ops.ts create-admin ...` for the first administrator. Every person
+   belongs to the one tenant `co-workspace`: the management API needs a tenant, and an
    administrator can share only objects of their own tenant. A person created another way has no
    tenant and cannot be given the teams.
-3. Run the converter (README). Then share each team by hand with the steps that `--group` prints:
+3. `bun scripts/librechat-ops.ts roles <admin email>`. It asks for the administrator's password and
+   sets who may create agents (below). It needs an administrator who signs in without a second
+   factor. `LIBRECHAT_URL` names another address than the loopback port of the stack.
+4. `create-user` for each other person.
+5. Run the converter (README). Then share each team by hand with the steps that `--group` prints:
    skills at `/skills/<id>`, agents in the Agent Builder, the lead last.
-4. A group comes from the identity provider or is made through the administrator routes of the
+6. A group comes from the identity provider or is made through the administrator routes of the
    server (`/api/admin/groups`); this stack includes no admin panel. The contract run checks
    sharing with a group made that way.
 
-Steps 1 and 2 write to the database directly, which the integration boundary of the design
+Steps 1, 2 and 4 write to the database directly, which the integration boundary of the design
 otherwise forbids: the management API needs a tenant id on the service account and on each person,
 and the pinned release has no vendor script or admin route that sets it for a local account.
 `scripts/librechat-ops.ts` is the only writer. It uses the application database user, creates the
-service account once, and places only a local account that has no tenant yet. After an upgrade, run
+service account once (a later run only sets its role again), and places only a local account that
+has no tenant yet. After an upgrade, run
 the contract check `vendor` before you use either command.
 
 On a Linux host the data directory must be writable for uid 10000.
+
+### Who may create agents
+
+| Role | Use shared team agents | Create, change, copy or share agents |
+|---|---|---|
+| `USER` (ordinary users) | Yes, with the viewer role on each shared object | No |
+| `ADMIN` | Yes | Yes |
+| `co-workspace-converter` (the service account only) | Not needed | Creates, changes and deletes its own agents and skills. No sharing |
+
+The `roles` command sets these values through the role routes of LibreChat and fails when the values
+it reads back differ. Do not add `interface.agents` to `librechat.yaml`: at start LibreChat applies
+it to administrators too, and it does not reach the role records of the tenant.
+
+A stack that was set up before this step: run `docker/librechat/up.sh`, which moves the service
+account to its own role, then run `roles`. In between, the converter is refused.
 
 ### Token issuer: local and production
 
