@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: T-20261226-003
+kind: manual
+title: 'co-newbiz: context doc contains 8 broken delivered relative links'
+priority: low
+description: >-
+  Root project-review 2026-12-26 slot A:
+  templates/co-newbiz/docs/co-newbiz.context.md lines 112,114-115,136 link to
+  missing files (docs/adr/0217,0219,0220,0221,0236,0237,0238 and
+  docs/planning/co-newbiz-implementation-history.md); template ships only
+  docs/adr/README.md and no docs/planning/. Fix links or ship the referenced
+  docs.
+status: backlog
+attempts: 0
+created_at: '2026-12-26T03:17:25.099+09:00'
+history:
+  - at: '2026-12-26T03:17:25.099+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:23a6f0157cd5d566990164a4babae381e64f3175fd3447ffc3d222a23d1fa433

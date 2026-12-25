@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: T-20261226-006
+kind: manual
+title: >-
+  docs: 2026-12-23 co-newbiz design contradicts gitleaks-full.toml allowlist
+  note
+priority: low
+description: >-
+  Root project-review 2026-12-26 slot D:
+  docs/designs/2026-12-23-co-newbiz-variant-template-design.md:12 states
+  .github/gitleaks-full.toml does not except specific values, while the same
+  window adds nine exact path+value co-newbiz allowlists and line 366 says it
+  excepts value shapes. Correct the design note wording.
+status: backlog
+attempts: 0
+created_at: '2026-12-26T03:17:30.335+09:00'
+history:
+  - at: '2026-12-26T03:17:30.335+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:164586c19a2bd4db4a3a84758606ef74ac68d898521f54552be890634ab1d351

@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: T-20261226-005
+kind: manual
+title: >-
+  gitleaks full config flags 2 test-fixture tokens in
+  co-workspace-docker-broker-tool-profile.test.ts
+priority: normal
+description: >-
+  Root project-review 2026-12-26 slot D:
+  tests/unit/co-workspace-docker-broker-tool-profile.test.ts:19-20 synthetic
+  16-hex KEY/OTHER_KEY constants trip generic-api-key under
+  .github/gitleaks-full.toml. gitleaks git --config .github/gitleaks-full.toml
+  --log-opts f92bc8b5..2b6b213ea reports 2 findings; weekly full-history deep
+  audit will fail on main. Values are dummy test identifiers, not credentials;
+  add an exact path+value full-config allowlist or use non-secret-shaped names.
+status: backlog
+attempts: 0
+created_at: '2026-12-26T03:17:28.615+09:00'
+history:
+  - at: '2026-12-26T03:17:28.615+09:00'
+    from: null
+    to: backlog
+result: null
+error: null
+fingerprint: sha256:d998db91c6b4d8a369b79820dc3ef6c386d0d8e980a7b3f3273a6c018fb558a3
