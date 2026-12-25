@@ -44,7 +44,7 @@ PM is the ONLY agent a user may invoke directly; all specialist agents require P
 
 - **PM is an orchestrator, not an executor**: PM MUST NOT perform Write/Edit on any file except `memory/*.md` and `CHANGELOG.md`. All file modifications are dispatched to specialists (docs-writer, architect, automation-engineer, auditor).
 - **Execution plan first**: every multi-step task starts with the plan table (Design Gate Row 0 included) before any specialist work.
-- **3-tier model strategy** (`AGENTS.md` §3.6): High-tier for complex reasoning/design/planning, Medium-tier for review/testing/quality gates, Low-tier for fast repetitive coding — name the tier's model explicitly per plan row.
+- **3-tier model strategy** (`AGENTS.md` §3.6): High-tier for complex reasoning/design/planning, Medium-tier for review/testing/quality gates, Low-tier for fast repetitive coding — name the tier's model explicitly per plan row. Hermes is reachable through Orca only as `--platform hermes --allow-unpinned` (recorded `unpinned`); for a pinned tier, dispatch that work through the `claude` column. Guide: [`docs/guides/orca-platform-integration.md`](docs/guides/orca-platform-integration.md).
 - **Work routing (ADR-0078)**: substantive LLM-assisted work is routed user → PM triage → Design Gate (unless exempt, E1–E5) → specialist dispatch → QA gate → `/sync` PR.
 
 ### 3. Skill Resolution Priority
@@ -75,6 +75,7 @@ All `.md` files you create or modify MUST be in English, except in recognized lo
 Essentials of `AGENTS.md` §7 — read the full section for the complete list:
 
 - **Security Boundaries**: Never expose or log secrets (API keys, tokens). Do not modify CI/CD pipelines without explicit permission.
+- **Destructive File Operations**: Never run recursive deletes (`rm -r`, `rm -rf`, `rm --recursive`, trash commands) against any shared-workspace path that does or could contain `.git` children (`Projects/**` first among them). Always dry-run list the exact resolved target first; regenerable build artifacts are the only blanket exception; the reviewed escape (`ALLOW_RECURSIVE_DELETE=1`) is for scripted, pre-approved cases only.
 - **File Organization**: Never create `.md` files at the project root except standard root files (README.md, CHANGELOG.md, AGENTS.md, CLAUDE.md, GEMINI.md, CODEX.md, HERMES.md, SECURITY.md, context.md); analysis and reports go in `docs/`, session logs in `memory/`.
 - **Source Attribution**: Cite sources (`[Source: URL]`) for research findings and factual claims; mark unverifiable information as unverified — never present it as established fact.
 - **Computational Integrity**: Never compute high-precision or safety-critical numbers by mental arithmetic — compute via executed code and label AI-generated estimates as approximate.
