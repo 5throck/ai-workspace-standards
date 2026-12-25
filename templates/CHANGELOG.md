@@ -5,6 +5,10 @@ All notable changes to the template variants are documented here.
 > Release-cut rule (T-20261129-010): when `templates/VERSION` bumps, the corresponding section must be cut from [Unreleased] in the same train.
 
 ## [Unreleased]
+
+## [0.37.0] - 2026-12-25
+### Changed
+- **[2026-12-26]**: auto-release 2026-12-26: 4920 delivered paths (A 4456 / M 217 / D 247 / R 0)
 ### Added
 - **[2026-12-24]**: feat(co-newbiz): new variant template for new business review, with a web service and Docker files (beta).
 
