@@ -134,6 +134,7 @@ const FIXTURE_GIT_ADOPTED_SUITES: string[] = [
   "upgrade-project-adoption-gate.test.ts",
   "upgrade-project-disposition-grants.test.ts",
   "upgrade-project-keep-disposition.test.ts",
+  "upgrade-project-placeholder-render.test.ts",
   "upgrade-project-tenant-guard.test.ts",
   "upgrade-stub-shape-conversion.test.ts",
   "upgrade-stub-shape-guards.test.ts",
