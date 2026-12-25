@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.4.1
+// @version 1.4.2
+// v1.4.2 (2026-12-26): templates/co-architect/CODEX.md was deleted; co-architect uses the common file.
 // v1.4.1 (2026-12-23): the co-game design spec moves to OPTIONAL_SURFACES (absence is not repo drift).
 // v1.4.0 (2026-12-07, design docs/designs/2026-12-07-orca-multi-tool-tier-routing-design.md
 //           §13.4 — ADR-0114): new OPTIONAL_SURFACES list carries
@@ -92,7 +93,6 @@ export const SURFACES: readonly string[] = [
   "templates/common/docs/variants/pm-yaml-schema.md",
   "templates/common/docs/governance/agents/execution-plan-templates.md",
   // Variant docs that name concrete models in dispatch tables
-  "templates/co-architect/CODEX.md",
   "templates/co-architect/docs/workspace-schema.json",
   "templates/co-game/docs/phase-definitions.md",
   "templates/co-safety/docs/co-safety.context.md",

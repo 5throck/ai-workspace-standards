@@ -1,4 +1,10 @@
-// @version 1.9.0
+// @version 1.10.0
+// v1.10.0 (2026-12-26, design
+//           docs/designs/2026-12-26-instruction-delivery-gaps-design.md §3):
+//           COMMON-HERMES-BOOTSTRAP joins MANAGED_PATTERNS with the new optional
+//           `insertWhenAbsent: "after-title"`: a project without the block gets
+//           it directly under its title, not at the end of the file. Every other
+//           label keeps the append behavior.
 // v1.9.0 (2026-12-09, T-20261209-001 — design
 //           docs/designs/2026-12-09-fleet-delivery-integrity-design.md D3/F2+F3):
 //           FENCE-AWARE section parsing. HEADING_LINE_RE / SECTION_END_HEADING_RE
@@ -182,6 +188,9 @@ export interface ManagedPattern {
   open: RegExp;
   close: string;
   label: string;
+  /** Where an unlabeled block goes when the project has no copy of it.
+   *  Default: the end of the file. */
+  insertWhenAbsent?: "after-title";
 }
 
 export const MANAGED_PATTERNS: ManagedPattern[] = [
@@ -189,6 +198,12 @@ export const MANAGED_PATTERNS: ManagedPattern[] = [
   { open: /<!-- COMMON-CLAUDE:START -->/, close: "<!-- COMMON-CLAUDE:END -->", label: "COMMON-CLAUDE" },
   { open: /<!-- COMMON-GEMINI:START -->/, close: "<!-- COMMON-GEMINI:END -->", label: "COMMON-GEMINI" },
   { open: /<!-- COMMON-CODEX:START -->/, close: "<!-- COMMON-CODEX:END -->", label: "COMMON-CODEX" },
+  {
+    open: /<!-- COMMON-HERMES-BOOTSTRAP:START -->/,
+    close: "<!-- COMMON-HERMES-BOOTSTRAP:END -->",
+    label: "COMMON-HERMES-BOOTSTRAP",
+    insertWhenAbsent: "after-title",
+  },
   { open: /<!-- COMMON-HERMES:START -->/, close: "<!-- COMMON-HERMES:END -->", label: "COMMON-HERMES" },
   { open: /<!-- VARIANT-INJECT(?::[^\-]*?)? -->/, close: "<!-- END VARIANT-INJECT -->", label: "VARIANT-INJECT" },
   { open: /<!-- COMMON-AGENTS:START -->/, close: "<!-- COMMON-AGENTS:END -->", label: "COMMON-AGENTS" },
@@ -445,6 +460,22 @@ export interface ManagedBlockCensusGate {
   dispositionGranted: boolean;
 }
 
+/** Insert `blocks` directly under the first `# ` heading outside a code fence,
+ *  or at the top of the file when there is none. */
+function insertAfterTitle(content: string, blocks: string): string {
+  const lines = content.split("\n");
+  const fenced = fencedLineFlags(lines);
+  const title = lines.findIndex((line, i) => !fenced[i] && line.startsWith("# "));
+  if (title === -1) return `${blocks}\n\n${content}`;
+  const head = lines
+    .slice(0, title + 1)
+    .join("\n")
+    .replace(/\r$/, "");
+  const rest = lines.slice(title + 1).join("\n");
+  const separated = rest === "" || /^\r?\n/.test(`${rest}\n`);
+  return `${head}\n\n${blocks}\n${separated ? "" : "\n"}${rest}`;
+}
+
 /**
  * Merge the template's managed blocks into the project content.
  * Pure: no filesystem access. `dryRun` only affects the `[DRY RUN] ` log tag,
@@ -547,7 +578,11 @@ export function mergeManagedBlocks(
     }
 
     // Process unlabeled blocks: use positional matching for backward compatibility
-    if (projUnlabeledCount === 0) {
+    if (projUnlabeledCount === 0 && pattern.insertWhenAbsent === "after-title" && unlabeledTplBlocks.length > 0) {
+      updated = insertAfterTitle(updated, unlabeledTplBlocks.map((b) => b.matched).join("\n\n"));
+      merged = true;
+      log.push(`    ${dryTag}INSERTED ${pattern.label} block under the title of: ${rel}`);
+    } else if (projUnlabeledCount === 0) {
       // No matching block in project — append all unlabeled template blocks
       for (const tplBlock of unlabeledTplBlocks) {
         updated = updated + "\n\n" + tplBlock.matched + "\n";

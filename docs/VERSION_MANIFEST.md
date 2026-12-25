@@ -212,7 +212,7 @@
 | stop-gate.ts | 1.0.0 | scripts/stop-gate.ts | fs, path |
 | sync-agent-mirrors.ts | 1.4.1 | scripts/sync-agent-mirrors.ts | fs, path, url |
 | sync-md.ts | 1.4.1 | scripts/sync-md.ts | N/A |
-| sync-model-registry.ts | 1.4.1 | scripts/sync-model-registry.ts | fs, path |
+| sync-model-registry.ts | 1.4.2 | scripts/sync-model-registry.ts | fs, path |
 | sync-skill-registries.ts | 1.1.0 | scripts/sync-skill-registries.ts | fs, path |
 | sync-skill-status.ts | 1.1.0 | scripts/sync-skill-status.ts | child_process, fs, path, process |
 | sync-skills-to-l2.ts | 2.1.0 | scripts/sync-skills-to-l2.ts | crypto, fs, path |
@@ -248,7 +248,7 @@
 | validate-raci.ts | 1.2.1 | scripts/validate-raci.ts | fs, js-yaml, path |
 | validate-skills.ts | 1.5.2 | scripts/validate-skills.ts | fs, path, process |
 | validate-surface-registry.ts | 1.1.3 | scripts/validate-surface-registry.ts | fs, path |
-| validate-templates.ts | 1.101.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
+| validate-templates.ts | 1.102.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
 | validate-ticket-content.ts | 1.0.0 | scripts/validate-ticket-content.ts | child_process, fs, js-yaml, path |
 | validate-ticket-doc-commands.ts | 1.0.1 | scripts/validate-ticket-doc-commands.ts | fs, path, url |
 | validate-variant-claims.ts | 1.10.0 | scripts/validate-variant-claims.ts | fs, js-yaml, path, url |
