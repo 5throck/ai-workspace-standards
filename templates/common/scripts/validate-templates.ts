@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.102.0
+ * @version 1.102.1
+ * v1.102.1 (2026-12-26): Biome formatting of the codex-hooks-parity filter; no behavior change.
  * v1.102.0 (2026-12-26, design docs/designs/2026-12-26-instruction-delivery-gaps-design.md): instruction-file-parity also covers CODEX.md; new codex-hooks-parity fails a variant .codex/hooks.json that lacks a common hook.
  * v1.101.0 (2026-12-25, design docs/designs/2026-12-25-variant-hermes-single-source-design.md): instruction-file-parity fails a variant CLAUDE.md, GEMINI.md or HERMES.md that differs from common outside its VARIANT-INJECT blocks, or that has no block and is a redundant copy.
  * v1.100.0 (2026-12-24, co-newbiz template): WS-04 matches a script in a subfolder by registry path, not by bare file name (eval/types.ts is not validators/types.ts).
@@ -9980,9 +9981,7 @@ export function collectCodexHooksParityIssues(templatesDir: string): CodexHookIs
       present = []; // invalid JSON runs no hook; hook-command-targets names the parse error
     }
     return required
-      .filter(
-        (r) => !present.some((p) => p.event === r.event && p.matcher === r.matcher && p.command === r.command),
-      )
+      .filter((r) => !present.some((p) => p.event === r.event && p.matcher === r.matcher && p.command === r.command))
       .map(({ event, command }) => ({ variant, event, command }));
   });
 }

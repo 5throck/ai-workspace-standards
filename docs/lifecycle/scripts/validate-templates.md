@@ -4,7 +4,7 @@
 
 - **Script**: validate-templates
 - **Status**: active
-- **Version**: 1.102.0
+- **Version**: 1.102.1
 - **Owner**: automation-engineer
 - **Last Updated**: 2026-12-25 (v1.101.0)
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort — created 2026-10-26 with the current entry; full version detail lives in the SCRIPTS.md registry row.
@@ -31,6 +31,7 @@ Template lifecycle validation gate: scaffold-identity, package contract, command
 - **1.88.0** (2026-11-28, T-20261127-009): variant command allowlist + security-check.toml (rendered Gemini counterpart).
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-26 | production | production | v1.102.0 → v1.102.1: Biome formatting of the codex-hooks-parity filter; no behavior change. L1 mirror in lockstep | automation-engineer |
 | 2026-12-26 | production | production | v1.101.0 → v1.102.0 (design docs/designs/2026-12-26-instruction-delivery-gaps-design.md): instruction-file-parity covers CODEX.md; new codex-hooks-parity error for a variant .codex/hooks.json without a common hook. L1 mirror in lockstep | automation-engineer |
 | 2026-12-25 | production | production | v1.100.0 → v1.101.0 (design docs/designs/2026-12-25-variant-hermes-single-source-design.md): instruction-file-parity fails a drifted or redundant variant instruction file. L1 mirror in lockstep. | automation-engineer |
 | 2026-12-24 | production | production | v1.99.0 → v1.100.0 (co-newbiz template): WS-04 matches a script in a subfolder by registry path, not by bare file name. L1 mirror in lockstep. | automation-engineer |
