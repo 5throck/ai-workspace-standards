@@ -106,18 +106,24 @@ export async function main(argv: string[], env: Record<string, string | undefine
     print(`refused: there is no conversation folder ${conversation} in workspace ${key}`);
     return 1;
   }
+  // Measured first, so that the check stands right before the removal.
+  const bytes = await size(target);
   const why = busy(cfg, key);
   if (why) {
     print(`refused: ${why}`);
     return 1;
   }
-  const bytes = await size(target);
   if (flag !== "--apply") {
     print(`would remove ${target} (${bytes} bytes); nothing was removed. Add --apply to remove it.`);
     return 0;
   }
   // Links inside the folder are removed themselves; what they point to stays.
-  rmSync(target, { recursive: true });
+  try {
+    rmSync(target, { recursive: true });
+  } catch (e) {
+    print(`refused: ${target} could not be removed completely (${(e as { code?: string }).code ?? "unknown error"})`);
+    return 1;
+  }
   print(`removed ${target} (${bytes} bytes)`);
   return 0;
 }

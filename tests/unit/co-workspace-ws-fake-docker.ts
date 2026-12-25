@@ -27,6 +27,8 @@ export interface Behavior {
   /** Container ids that `ps` lists, and its exit code. */
   psIds?: string;
   psExit?: number;
+  /** A 100,000 byte file that appears while `ps` runs. */
+  psWrite?: string;
 }
 export interface Call {
   argv: string[];
@@ -68,6 +70,7 @@ async function main() {
   const file = join(state, "behavior.json");
   const b: Behavior = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   if (argv[0] === "ps") {
+    if (b.psWrite) writeFileSync(b.psWrite, new Uint8Array(100_000));
     process.stdout.write(b.psIds ?? "");
     return b.psExit ?? 0;
   }

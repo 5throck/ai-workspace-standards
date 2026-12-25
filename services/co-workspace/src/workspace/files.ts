@@ -20,20 +20,22 @@ const FS_OUTPUT_BYTES = 2 * 1024 * 1024;
 /** Same as the limit in docker/tools/cow-fs.ts. */
 export const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024;
 
-/** Size of the file that a write would replace; undefined when there is none, or a component is
- * a link. */
-function replacedBytes(base: string, rel: string): number | undefined {
+/** What a write of `rel` finds: the size of the file that it replaces, and how many entries (the
+ * file and its missing folders) it creates. A link counts as something new. */
+function target(base: string, rel: string): { replaced: number; added: number } {
+  const parts = rel.split("/");
   let cur = base;
-  try {
-    for (const s of rel.split("/")) {
-      cur = join(cur, s);
-      if (lstatSync(cur).isSymbolicLink()) return undefined;
+  for (let i = 0; i < parts.length; i++) {
+    cur = join(cur, parts[i]);
+    try {
+      const st = lstatSync(cur);
+      if (st.isSymbolicLink()) return { replaced: 0, added: 1 };
+      if (i === parts.length - 1) return { replaced: st.isFile() ? fileBytes(st) : 0, added: 0 };
+    } catch {
+      return { replaced: 0, added: parts.length - i };
     }
-    const st = lstatSync(cur);
-    return st.isFile() ? fileBytes(st) : undefined;
-  } catch {
-    return undefined;
   }
+  return { replaced: 0, added: 0 };
 }
 
 export class ContainerFileBackend implements FileBackend {
@@ -121,10 +123,10 @@ export class ContainerFileBackend implements FileBackend {
       .catch(() => {})
       .then(async () => {
         const used = await usage(dirname(d.shared));
-        const replaced = replacedBytes(base, rel);
-        const after = used.bytes - (replaced ?? 0) + Buffer.byteLength(content);
+        const { replaced, added } = target(base, rel);
+        const after = used.bytes - replaced + Buffer.byteLength(content);
         if (after > this.cfg.quotaBytes) throw new ToolError(`the workspace quota of ${this.cfg.quotaBytes} bytes would be exceeded`);
-        if (replaced === undefined && used.files + 1 > this.cfg.maxFiles) {
+        if (added > 0 && used.files + added > this.cfg.maxFiles) {
           throw new ToolError(`the workspace limit of ${this.cfg.maxFiles} files and folders would be exceeded`);
         }
         const out = await this.fs(d, ["write", path], signal, content);

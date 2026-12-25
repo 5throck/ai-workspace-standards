@@ -1,6 +1,6 @@
 /** The operator command that lists the conversation folders and removes one. */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openAudit } from "../../services/co-workspace/src/workspace/audit";
@@ -124,6 +124,26 @@ describe.skipIf(!posix)("conversation folder cleanup", () => {
     expect(r.code).toBe(1);
     expect(r.out).toContain(message);
     expect(existsSync(join(folder, "output/a.txt"))).toBe(true);
+  });
+
+  test("the running containers are checked after the folder was measured, right before it is removed", async () => {
+    // What appears during the check is not part of the size that was measured before it.
+    fake.behave({ psWrite: join(folder, "output/late.bin") });
+    const r = await cleanup("remove", key, user.conversationId, "--apply");
+    expect(r.code).toBe(0);
+    expect(Number(r.out.match(/\((\d+) bytes\)/)![1])).toBeLessThan(100_000);
+  });
+
+  test.skipIf(process.getuid?.() === 0)("a folder that cannot be removed ends with a refusal", async () => {
+    const locked = join(folder, "output");
+    chmodSync(locked, 0o500);
+    try {
+      const r = await cleanup("remove", key, user.conversationId, "--apply");
+      expect(r.code).toBe(1);
+      expect(r.out).toContain("refused");
+    } finally {
+      chmodSync(locked, 0o700);
+    }
   });
 
   test.each([[[]], [["remove"]], [["list", "x"]], [["remove", key, user.conversationId, "--force"]]])("bad arguments %p end with 2", async (args) => {

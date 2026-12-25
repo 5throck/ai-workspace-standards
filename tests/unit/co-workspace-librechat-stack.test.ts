@@ -63,6 +63,13 @@ describe("compose", () => {
     for (const name of ["mongodb", "cache", "workspace", "api"]) expect(service(name).healthcheck, name).toBeDefined();
   });
 
+  test("the workspace limits can be set, with the defaults of the server", () => {
+    expect(service("workspace").environment).toMatchObject({
+      WORKSPACE_QUOTA_BYTES: "${WORKSPACE_QUOTA_BYTES:-1073741824}",
+      WORKSPACE_MAX_FILES: "${WORKSPACE_MAX_FILES:-20000}",
+    });
+  });
+
   test("registration is off and Redis streams are on, whatever the environment says", () => {
     const env = service("api").environment;
     expect(env).toMatchObject({ ALLOW_REGISTRATION: "false", ALLOW_SOCIAL_REGISTRATION: "false", ALLOW_SOCIAL_LOGIN: "false", USE_REDIS: "true", USE_REDIS_STREAMS: "true" });

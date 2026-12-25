@@ -2,7 +2,6 @@
  * into the mounted folders, so the server measures instead of counting its own writes. */
 import { constants } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
-import { join } from "node:path";
 
 export interface Usage {
   /** Bytes of the regular files. */
@@ -23,7 +22,7 @@ const gone = (e: unknown) => ["ENOENT", "ENOTDIR", "ELOOP"].includes((e as { cod
 export const above = (u: Usage, max: Usage): boolean => u.bytes > max.bytes || u.files > max.files;
 
 /** Adds the folder `path` to `total`. False when a part of it cannot be measured. */
-async function walk(path: string, depth: number, total: Usage, stop: Usage | undefined): Promise<boolean> {
+async function walk(path: string | Buffer, depth: number, total: Usage, stop: Usage | undefined): Promise<boolean> {
   if (depth > MAX_DEPTH) return false;
   let folder;
   try {
@@ -33,18 +32,21 @@ async function walk(path: string, depth: number, total: Usage, stop: Usage | und
     // swapped for a link during the measurement is not followed either. Other platforms are for
     // development only and use the path.
     const base = process.platform === "linux" ? `/proc/self/fd/${folder!.fd}` : path;
-    for (const d of await readdir(base, { withFileTypes: true })) {
+    // Names are read as bytes: a name that is not valid UTF-8 does not survive as a string.
+    const prefix = Buffer.concat([Buffer.from(base), Buffer.from("/")]);
+    for (const name of await readdir(base, { encoding: "buffer" })) {
       total.files++;
-      const p = join(base, d.name);
-      if (d.isFile()) {
-        try {
-          total.bytes += fileBytes(await lstat(p));
-        } catch (e) {
-          if (!gone(e)) return false;
-        }
+      const p = Buffer.concat([prefix, name]);
+      let entry;
+      try {
+        entry = await lstat(p);
+      } catch (e) {
+        if (!gone(e)) return false;
+        continue;
       }
+      if (entry.isFile()) total.bytes += fileBytes(entry);
       if (stop && above(total, stop)) return true;
-      if (d.isDirectory() && !(await walk(p, depth + 1, total, stop))) return false;
+      if (entry.isDirectory() && !(await walk(p, depth + 1, total, stop))) return false;
       if (stop && above(total, stop)) return true;
     }
     return true;

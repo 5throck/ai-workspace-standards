@@ -121,6 +121,26 @@ describe.skipIf(!posix)("file tools through a container", () => {
     expect((await call("write_file", { path: "output/a", content: "3" }, dave, small)).isError).toBeFalsy();
   });
 
+  test("folders that a write creates count as new entries", async () => {
+    const erin = { ...alice, userId: "cccccccccccccccccccccccc" };
+    const d = await ensureWorkspace(cfg, erin);
+    const before = (await usage(join(d.shared, ".."))).files;
+    const r = await call("write_file", { path: "output/x/y/z.txt", content: "1" }, erin, { ...cfg, maxFiles: before + 2 });
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("files and folders");
+    expect((await call("write_file", { path: "output/x/y/z.txt", content: "1" }, erin, { ...cfg, maxFiles: before + 3 })).isError).toBeFalsy();
+  });
+
+  test("a write path has at most 32 parts, and a refused one blocks nothing", async () => {
+    const frank = { ...alice, userId: "dddddddddddddddddddddddd" };
+    const r = await call("write_file", { path: `output/${"d/".repeat(120)}x`, content: "1" }, frank);
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("32");
+    expect((await call("write_file", { path: `output/${"d/".repeat(31)}x`, content: "1" }, frank)).isError).toBe(true);
+    expect((await call("write_file", { path: `output/${"d/".repeat(30)}x`, content: "1" }, frank)).isError).toBeFalsy();
+    expect((await call("write_file", { path: "output/after", content: "1" }, frank)).isError).toBeFalsy();
+  });
+
   test("the file limit is 20,000 unless it is set", () => {
     expect(cfg.maxFiles).toBe(20_000);
   });

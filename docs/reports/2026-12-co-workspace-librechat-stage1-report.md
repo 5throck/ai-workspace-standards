@@ -147,7 +147,7 @@ this public repository; the owner has them. Review them before any real data is 
 
 | Check | Result |
 |---|---|
-| `bun run test:unit` | 573 files, 8343 tests, none failed (macOS, the plan Task 16 change on top of `52abd561f`) |
+| `bun run test:unit` | 573 files, 8348 tests, none failed (macOS, the plan Task 16 change on top of `52abd561f`) |
 | Service type check (`tsc --noEmit`) | Pass |
 | Windows | The workspace server tests are skipped there: they use a POSIX shell shim for Docker, and the server refuses data paths with `:`, which every Windows path has. Lifting it would mean changing the mount validation, so it was left. The server itself runs in a Linux container |
 

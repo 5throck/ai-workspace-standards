@@ -6,6 +6,9 @@ import type { WorkspaceConfig } from "./config";
 import type { Caller } from "./identity";
 import { CONVERSATION_ID_RE, USER_ID_RE } from "./identity";
 
+/** Parts of a path that is written; a deeper tree could not be measured against the limits. */
+const MAX_WRITE_PARTS = 32;
+
 /** An error whose message is safe to show to the model and the user. */
 export class ToolError extends Error {}
 
@@ -85,6 +88,7 @@ export function parseToolPath(p: unknown, mode: "read" | "write"): ToolPath {
   if (mode === "write") {
     if (head === "inputs" || head === "team") refuse(`${head}/ is read only`);
     if (rest.length === 0) refuse("a file name is required");
+    if (segments.length > MAX_WRITE_PARTS) refuse(`it has more than ${MAX_WRITE_PARTS} parts`);
   }
   return head === "shared" || head === "team" ? { root: head, rel: rest.join("/") } : { root: "conversation", rel: p };
 }

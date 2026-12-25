@@ -1026,7 +1026,8 @@ the owner creates, and new accounts must receive the tenant id.
   one more character, or deleting and retyping the last one, starts the search.
 - The workspace limits, on size (`WORKSPACE_QUOTA_BYTES`) and on the number of files, folders and
   links (`WORKSPACE_MAX_FILES`, default 20,000), are soft limits. Enforce the hard limit at the
-  filesystem that holds `CO_WORKSPACE_NEXT_DATA` (a volume of its own, or a filesystem quota).
+  filesystem that holds `CO_WORKSPACE_NEXT_DATA` (a volume of its own, or a filesystem quota). Both
+  values can be set in `stack.env`. A path that `write_file` writes has at most 32 parts.
 - The workspace server holds a file in memory while it is transferred, so it takes one transfer at a
   time, upload or download, and answers 503 to a second one; the user tries the link again. A transfer
   that does not finish within 2 minutes is ended.

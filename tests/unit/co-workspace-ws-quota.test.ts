@@ -203,6 +203,18 @@ describe.skipIf(!posix)("workspace quota for scripts and code", () => {
     expect((await usage(folder)).files).toBe(101);
   });
 
+  // Only Linux file systems take such names.
+  test.skipIf(process.platform !== "linux")("entries whose names are not valid UTF-8 are measured", async () => {
+    const folder = mkdtempSync(join(dir, "bytes-"));
+    const bad = (parent: Buffer) => Buffer.concat([parent, Buffer.from("/n-"), Buffer.from([0xff])]);
+    const sub = bad(Buffer.from(folder));
+    mkdirSync(sub);
+    writeFileSync(bad(sub), "x".repeat(20_000));
+    const u = await usage(folder);
+    expect(u.files).toBe(2);
+    expect(u.bytes).toBeGreaterThanOrEqual(20_000);
+  });
+
   test("a folder tree deeper than 100 levels cannot be measured", async () => {
     const folder = mkdtempSync(join(dir, "deep-"));
     const deepest = join(folder, ...Array(100).fill("d"));
