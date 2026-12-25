@@ -213,16 +213,18 @@ def compute_weight(
     child_changes: dict[str, float | None],
     parent_change: dict[str, float | None],
 ) -> dict[str, float]:
-    """Compute each child's contribution weight to the parent's change.
+    """Compute how many times as fast a child moved as its parent.
 
-    For a given year, weight = child_change / parent_change.
-    If parent_change is zero or None, weight is 0.
+    For a given year, weight = child_change / parent_change, where both are
+    relative % changes. It is not a share of the parent's change, so sibling
+    weights need not sum to 1. If either change is None, or parent_change is
+    zero, weight is 0.
 
     Returns
     -------
     dict
-        Year -> weight (0.0 to 1.0 in absolute value, can exceed 1.0
-        if child changes are larger than parent change in aggregate).
+        Year -> weight (negative if child and parent moved in opposite
+        directions).
     """
     weights: dict[str, float] = {}
     all_years = sorted(set(list(child_changes.keys()) + list(parent_change.keys())))
@@ -358,10 +360,10 @@ def attach_changes_and_weights(
 
     # Compute weight relative to parent
     if parent_values is not None:
-        parent_changes = compute_yoy_change(parent_values)
+        # Relative % on both sides: a ratio node's "changes" is in pp.
         node["weight"] = compute_weight(
-            node["changes"],
-            parent_changes,
+            compute_yoy_change(values),
+            compute_yoy_change(parent_values),
         )
         # Store the latest non-zero weight as the primary weight indicator
         latest_weight = 0.0

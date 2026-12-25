@@ -14,8 +14,8 @@ description: >
   "financial metrics extraction", "corporate financial analysis".
 status: active
 owner: data-analyst
-version: 1.3.1
-last_reviewed: 2026-07-19
+version: 1.3.2
+last_reviewed: 2026-12-25
 prerequisites:
   - k-dart
 relates_to:
@@ -195,7 +195,9 @@ ROIC (L0)
     └── Cash & Debt (L2) → Net Cash, D/E (L3)
 ```
 
-Each node contains: value, YoY change, weight (contribution), comment (AI-filled).
+Each node contains: value, YoY change, weight, comment (AI-filled).
+
+Weight is the node's relative % change divided by its parent's relative % change (how many times as fast it moved). It is not a contribution share, so sibling weights need not sum to 1.
 
 **Runner**: `bun scripts/co-consult/financial-driver-tree.ts <canonical.json> --output <path>`
 

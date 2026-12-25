@@ -113,7 +113,7 @@ function closure(files: Map<string, string>, entry: string): string[] {
  * script-policy.ts, and only then update the value here. */
 const REVIEWED: Record<string, Record<string, string>> = {
   "co-consult": {
-    "python/driver_tree.py": "4986404918764e5d80411c6085e42302938882247def51e440eaf1e14add29e4",
+    "python/driver_tree.py": "2c3e3d1920885481ae9ef1204cd6126772c72e4ab9f5f58a6f10522c7d3ec8d2",
     "python/kpi.py": "7069e35758580aeea96d993ef267add84efe414549f98e835ad91c30bfac090a",
     "python/normalize.py": "f7d75a89a93c231deb4f612c8ec622aaa352c651431bff8eb54e298695c56122",
     "python/validate.py": "be17b7bec7594799fc8f9240826bfc243e9438807f7c5f5897437b4b90b4fa4c",
