@@ -82,7 +82,8 @@ fictional data completed, each run once. The
 
 ## Implementation
 
-Stage 1 code exists and is not deployed. Stage 1 is not complete: see the
+Stage 1 code exists and is not deployed. Its ten exit criteria are met on a test stack, one with stated
+limits, and stage 2 has not started: see the
 [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md). The stage 1 plan is
 [`docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md`](../designs/2026-12-24-co-workspace-librechat-stage1-plan.md).
 Each stage adds its code and test paths to `implements:` and `verified_by:`.

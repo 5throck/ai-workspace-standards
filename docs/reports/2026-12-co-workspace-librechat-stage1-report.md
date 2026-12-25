@@ -3,7 +3,7 @@
 **Date:** 2026-12-25
 **Plan:** `docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md`, Task 15
 **Spikes:** [2026-12-co-workspace-librechat-stage1-spikes.md](2026-12-co-workspace-librechat-stage1-spikes.md)
-**Status:** built, not deployed. Stage 1 is **not complete**: exit criterion 10 is with the owner. One condition of the architect's spike ruling (S3, start cost through the broker) is not met; the architect accepted it for stage 1 and moved it to the stage 2 exit. The other criteria are met on an isolated test stack with a mock model and fictional data, with the limits named in the table. Updated 2026-12-25.
+**Status:** built, not deployed. Stage 1 is complete in these terms: the ten exit criteria are met on an isolated test stack with a mock model and fictional data, with the limits named in the table (the theme and logo check of criterion 1 is not done). The owner confirmed the design section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). One condition of the architect's spike ruling (S3, start cost through the broker) is not met; the architect accepted it for stage 1 and moved it to the stage 2 exit. Stage 2 has not started. Updated 2026-12-25.
 
 ## Exit criteria
 
@@ -18,7 +18,7 @@
 | 7 | A restore from backup works | Pass | A backup restored into a second project kept accounts, agents, skills, conversations and workspace files; the converter reported no change and a new chat answered |
 | 8 | co-consult, co-work and co-design convert without an error; no agent has an empty body | Pass | All three read without error (12, 9 and 9 agents). co-work and co-consult were also applied to a running LibreChat; co-design was not. Description length warnings: 25, 14 and 10 |
 | 9 | The current service still passes its tests and still serves users | Pass | See the repository checks. The running service was not redeployed or touched |
-| 10 | The owner has the report and the section 12 gates to confirm before stage 2 | Open | Waiting for the owner |
+| 10 | The owner has the report and the section 12 gates to confirm before stage 2 | Pass | The owner confirmed the gates unchanged on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). No gate is shown to pass by this |
 
 ## LibreChat v0.8.9 defects found
 
@@ -147,12 +147,11 @@ The pull request checks are the current result for the whole repository.
 
 ## Remaining work
 
-1. The owner confirms the design section 12 gates (criterion 10).
-2. Before stage 2 closes, measure the tool start time through the broker on the serving host, under the
+1. Before stage 2 closes, measure the tool start time through the broker on the serving host, under the
    terms of the S3 ruling (the measurement script is to be kept in the repository). The owner may
    reverse the Valkey decision.
-3. Nothing is deployed. Stage 2 needs the real model, an identity provider or the tenant decision,
+2. Nothing is deployed. Stage 2 needs the real model, an identity provider or the tenant decision,
    and a deployment decision.
-4. The six open lower-severity security items, before any real data.
-5. Theme and logo.
-6. Newer major versions exist for Valkey (9.2.2) and MongoDB (9.0.9). The pins were not moved.
+3. The six open lower-severity security items, before any real data.
+4. Theme and logo.
+5. Newer major versions exist for Valkey (9.2.2) and MongoDB (9.0.9). The pins were not moved.

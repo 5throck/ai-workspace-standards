@@ -1,6 +1,6 @@
 # co-workspace on LibreChat: native agents plus a workspace server
 
-- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md).
+- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md). The owner confirmed the section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)).
 - **Date**: 2026-12-24
 - **Spec id**: `2026-12-24-co-workspace-librechat-adoption-design`
 - **Scope**: `services/co-workspace` (user interface, conversation layer, agent runtime). `templates/` content stays the source of truth.
@@ -552,11 +552,11 @@ The trial ran on one machine on 2026-12-24, separate from the running service, w
 - The `i18n-specialist` conversion was incomplete (section 7).
 - **Not tested**: PDF output, web search, uploads, bundled skill files, jobs longer than the timeout, stop of a running script, many users, any variant except co-consult, OpenCode with a real task, screen readers, mobile layout.
 
-## 12. Proposed gates
+## 12. Gates
 
-These numbers are proposals **[A]**. The owner confirms them before stage 2.
+The owner confirmed these numbers unchanged on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). Confirming them does not show that they are met. "Tool start overhead" is still to be shown to pass before stage 2 closes (architect's S3 ruling).
 
-| Gate | Proposal |
+| Gate | Value |
 |---|---|
 | Task success | At least 9 of 10 runs for each of three reference tasks per variant, with every reference number correct |
 | Invented links, sources or dates | None in those runs |
@@ -656,7 +656,7 @@ The owner decided O1 to O7 on 2026-12-24: opencode-go as the provider, and the r
 | Item | Rule until decided | Needed before |
 |---|---|---|
 | May client data go to the model provider? | Fictional or non-client data only | Any use with client data |
-| Are the gates in section 12 right? | They are proposals | Stage 2 |
+| Are the gates in section 12 right? | Answered: the owner confirmed them unchanged on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)) | Closed |
 
 ## 16. ADR impact
 
