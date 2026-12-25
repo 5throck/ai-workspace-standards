@@ -202,3 +202,39 @@ S3 Accepted with condition: every tool uses a container; provisional until the m
 S4 Accepted with condition: a fork or duplicate starts with an empty conversation folder, shared/ stays available, branches share one folder; a fork check joins the contract run before the next LibreChat version change.
 Cache: Valkey is technically acceptable; the choice needs a decision record.
 This ruling covers the spikes only. It does not confirm the stage 1 exit criteria.
+
+## Conditions of the ruling, checked on 2026-12-25
+
+### S3 through the broker
+
+The server's own `runTool` ran inside the workspace container of an isolated stack, so each call went
+through the Docker CLI and the broker. No-op calls, 100 per row, empty workspace, the tool image of
+the stack. Same host as above (4 CPUs, 8 GB for Docker), shared with running production containers.
+
+| No-op | At once | Run 1 median / p95 ms | Run 2 median / p95 ms (disturbed) | Run 3 median / p95 ms |
+|---|---|---|---|---|
+| `fs list` | 1 | 217 / 258 | 457 / 2184 | 206 / 277 |
+| `fs list` | 4 | 479 / 551 | 848 / 3128 | 481 / 550 |
+| `code bun` | 1 | 224 / 273 | 404 / 765 | 209 / 314 |
+| `code bun` | 4 | 546 / 712 | 1003 / 2522 | 485 / 678 |
+| `code python` | 1 | 244 / 473 | 406 / 839 | 212 / 410 |
+| `code python` | 4 | 615 / **1178** | 1250 / 1989 | 641 / 895 |
+
+Run 2 was taken while other work on the host pushed the load average from 27 to above 60, so it says
+little about the broker. It does show how the cost grows on a loaded host. Runs 1 and 3 started at a
+load average of about 4 to 5.
+
+**Result: the condition is not met.** One of the two undisturbed runs has a p95 above 1 second
+(Python, 4 at once: 1178 ms), the other stays below it (895 ms). Under the ruling, S3 returns to the
+architect. No code was changed for it.
+
+### S4 fork check
+
+The contract run has a `fork` check: a regenerated answer still lists the conversation's file, and a
+forked conversation lists none of it while it sees `shared/`. It passes at v0.8.9. A duplicated
+conversation was not checked there; the spike measured that it gets a new id.
+
+### S1 Stop inside a subagent
+
+The contract run has a `stop-subagent` check: the tool container of a subagent's call ends on Stop.
+It passes at v0.8.9.

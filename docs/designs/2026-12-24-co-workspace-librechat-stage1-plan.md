@@ -10,7 +10,7 @@
 
 **Spec:** [2026-12-24-co-workspace-librechat-adoption-design.md](2026-12-24-co-workspace-librechat-adoption-design.md) · [ADR-0118](../adr/0118-co-workspace-librechat-native-agents.md) · [DEC-20261224-01](../decisions/DEC-20261224-01.md) · [DEC-20261224-02](../decisions/DEC-20261224-02.md) · [DEC-20261224-03](../decisions/DEC-20261224-03.md)
 
-**Status:** tasks 1 to 15 are built and delivered in one pull request (the split into small pull requests below was waived); a second one closed the open checks. Exit criteria 1 to 9 are met on a test stack. Stage 1 is **not complete** until the owner confirms criterion 10, and nothing is deployed. See the [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md).
+**Status:** tasks 1 to 15 are built and delivered; a second pull request closed the open checks and the review points. On a test stack exit criteria 1 to 9 are met with the limits named in the [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md) (theme and logo of the configuration check are not done). Stage 1 is **not complete**: criterion 10 is with the owner, and the S3 condition of the architect's ruling is not met. Nothing is deployed.
 
 ## Global Constraints
 
