@@ -3316,6 +3316,11 @@
       "layer": "L0"
     },
     {
+      "id": "dec:DEC-20261225-01",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
       "id": "doc:AGENTS.md",
       "type": "doc",
       "layer": "L0"
@@ -13455,6 +13460,12 @@
     {
       "type": "cites_skill",
       "from": "dec:DEC-20261221-01",
+      "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "cites_skill",
+      "from": "dec:DEC-20261225-01",
       "to": "skill:common/decision-record",
       "source": "skills_used"
     },

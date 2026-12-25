@@ -158,12 +158,32 @@ describe("convert-team", () => {
     });
   }
 
-  test("a lost state file does not create duplicates", async () => {
+  test("a lost state file does not create duplicates: names are adopted only with --adopt", async () => {
     await convert("--apply");
     rmSync(join(data, "teams/co-x/sync-state.json"));
-    expect((await convert("--apply")).code).toBe(0);
-    expect(lc.skills.size).toBe(1);
+    lc.writes.length = 0;
+    const refused = await convert("--apply");
+    expect(refused.code).toBe(1);
+    expect(refused.out).toContain("--adopt");
+    expect(refused.out).toContain("co-x-writer");
+    expect(lc.writes).toEqual([]);
+    expect((await convert("--apply", "--adopt")).code).toBe(0);
     expect(lc.agents.size).toBe(3);
+    expect(lc.skills.size).toBe(1);
+  });
+
+  test("an object with a team's name that the converter did not make is never overwritten without --adopt", async () => {
+    await convert("--apply");
+    const writer = agentNamed("co-x-writer");
+    const state = JSON.parse(readFileSync(join(data, "teams/co-x/sync-state.json"), "utf8"));
+    delete state.objects["co-x/agents/writer.md"];
+    writeFileSync(join(data, "teams/co-x/sync-state.json"), JSON.stringify(state));
+    writer.instructions = "somebody else's";
+    lc.writes.length = 0;
+    const r = await convert("--apply", "--force-edited", "--remove");
+    expect(r.code).toBe(1);
+    expect(lc.writes).toEqual([]);
+    expect(agentNamed("co-x-writer").instructions).toBe("somebody else's");
   });
 
   test("a 409 causes one fresh read, then an error", async () => {

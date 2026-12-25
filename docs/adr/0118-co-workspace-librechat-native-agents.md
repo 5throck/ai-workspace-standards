@@ -73,7 +73,7 @@ fictional data completed, each run once. The
   recorded digest on install. MongoDB fails its license policy until the change that the owner approved (design, O8)
   lands in stage 1. The approval does not cover offering the service to outside customers, which needs a legal review.
 - An upgrade that changes the database can be undone only from a backup.
-- MongoDB and Redis become services that we operate, back up and secure.
+- MongoDB and Valkey become services that we operate, back up and secure ([DEC-20261225-01](../decisions/DEC-20261225-01.md): Valkey in place of Redis).
 - Accounts and old conversations do not move. The current service keeps only email hashes, and it never stored
   user messages.
 - Two services run side by side until stage 5.
@@ -95,3 +95,17 @@ Each stage adds its code and test paths to `implements:` and `verified_by:`.
 | Antigravity (GEMINI.md) | None | N/A |
 | Hermes | None as a platform surface. Only the new co-workspace runtime stops using it | N/A |
 | templates/common | None. The converter reads templates and does not change them | N/A |
+
+## Addendum 1 (2026-12-25): one direct database write
+
+Decision 1 says that we do not write to LibreChat's database. Stage 1 has one exception:
+`services/co-workspace/scripts/librechat-ops.ts`.
+
+- **Why**: the management API binds a client to a user id and a tenant id. No vendor script or admin route of
+  v0.8.9 that was inspected sets a tenant for a local account.
+- **What it writes**: the password-less service account of the converter, once; and the tenant (and for the
+  first administrator the role) of an account that the vendor script has just created. It matches only a local
+  account without a tenant, so it cannot move or promote a placed one.
+- **Limits**: it signs in as the application database user. No other file writes to the database. An upgrade
+  must pass the contract check `vendor`.
+- **End**: stage 2 re-examines it, with an identity provider or a registration path that sets the tenant.

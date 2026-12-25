@@ -546,6 +546,7 @@ Catalog table above — not skill references and not yet resolved as graph edges
 | `dec:DEC-20261224-01` | decision | — | — | — |
 | `dec:DEC-20261224-02` | decision | — | — | — |
 | `dec:DEC-20261224-03` | decision | — | — | — |
+| `dec:DEC-20261225-01` | decision | `common/decision-record` | — | — |
 | `doc:AGENTS.md` | doc | `common/decision-record`, `common/evidence-ledger`, `common/handbook`, `common/handbook-sync-audit`, `common/i18n-audit`, `common/i18n-formatting`, `common/i18n-layout`, `common/i18n-locale-config`, `root/agent-lifecycle-manager`, `root/create-variant`, `root/delegate-to-hub`, `root/explain-me`, `root/meeting-facilitation`, `root/project-review`, `root/promote-variant`, `root/security-scan`, `root/simulate-pipeline`, `root/skill-graph-analytics`, `root/skill-lifecycle-manager`, `root/sync` | — | — |
 | `doc:CLAUDE.md` | doc | `root/meeting-facilitation` | — | — |
 | `doc:CODEX.md` | doc | `root/meeting-facilitation` | — | — |

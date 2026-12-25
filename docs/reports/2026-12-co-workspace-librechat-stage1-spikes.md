@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **Plan:** `docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md`, Task 2
-**Status:** measured; the rulings wait for the architect's signature. No design document was edited.
+**Status:** measured; the architect ruled on 2026-12-25 (see "Architect ruling"). The design edits that follow from the rulings were made the same day.
 
 "Verified" means observed in this run. "Not verified" means assumed, read in documentation only, or not exercised.
 
@@ -162,7 +162,7 @@ Each run paused a `run_script` call for approval, restarted the cache and LibreC
 | 14 | The Stop check expects a kill. The restart check retries on 503. The upload check uses the signed page |
 | E4 | If the owner picks Valkey, declare it in place of Redis |
 
-Design edits that follow (not made here):
+Design edits that follow (made in design sections 6 and 8 on 2026-12-25):
 
 - Section 6, tool table: `import_upload` no longer copies a chat attachment.
 - Section 6, long jobs or isolation: state the session-based cancel matching.
@@ -193,3 +193,12 @@ resolved before its variant is offered.
 ## Cleanup
 
 The spike containers, volumes, network and draft image were removed, and `docker ps -a --filter label=co-workspace.spike=1` prints no rows. The production containers were not touched. The `valkey/valkey:8-alpine` image remains in the local cache. Containers and volumes of an earlier trial (names starting `lcspike-` and `lcspike_`) were not removed.
+
+## Architect ruling
+Date: 2026-12-25. Signed: architect (agent role), on the evidence in this report and the stage 1 code. The spikes were not repeated.
+S1 Accepted: kill the tool container on the cancel signal; match user, team, session and request id; keep the time limit and the reaper.
+S2 Accepted: do not use LibreChat files; import_upload returns a signed, short-lived upload page for one workspace and conversation.
+S3 Accepted with condition: every tool uses a container; provisional until the measurement is repeated through the broker; if p95 is above 1 s it returns to the architect.
+S4 Accepted with condition: a fork or duplicate starts with an empty conversation folder, shared/ stays available, branches share one folder; a fork check joins the contract run before the next LibreChat version change.
+Cache: Valkey is technically acceptable; the choice needs a decision record.
+This ruling covers the spikes only. It does not confirm the stage 1 exit criteria.

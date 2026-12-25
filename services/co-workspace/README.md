@@ -816,8 +816,9 @@ git), takes the image digests from `external-deps.json`, and publishes loopback 
 
 ### Team converter
 
-`bun services/co-workspace/scripts/convert-team.ts <variant> [--apply] [--remove] [--force-edited] [--group <name>]`.
-Without `--apply` it prints the plan. It uses the LibreChat management API
+`bun services/co-workspace/scripts/convert-team.ts <variant> [--apply] [--remove] [--force-edited] [--adopt] [--group <name>]`.
+Without `--apply` it prints the plan. It changes an object only when the state file records its id;
+an object that merely has the same name stops the run until you pass `--adopt`. It uses the LibreChat management API
 (`/api/agents/v1/agents` and `/skills`) with an OAuth client-credentials token and identifies
 itself as `co-workspace-converter/<version>`. That API has no permission route: `--group` prints
 the manual sharing steps for an administrator and states that group access was not verified.

@@ -1058,6 +1058,59 @@ who owns the conversation says which ones are gone.
 
 ### Upgrade and rollback
 
+The procedure follows design section 10. The operator owns the decision. Look weekly, wait 14 days
+after a stable release, and finish within 30 days after that; a security fix that affects us skips
+the wait. Stable tags only, one LibreChat version per change.
+
+1. Read the release notes and every section of LibreChat's `UPGRADING.md` since the pinned version.
+   Note changed settings, removed features and database steps. Stop if a required feature is gone.
+2. Change the `pin` and `digest` in `external-deps.json` in a branch, then run
+   `bun scripts/contract-librechat.ts --upgrade-from <image of the old pin>`. It creates accounts and
+   a conversation on the old release and runs the whole list on that data, on a throwaway stack with
+   a mock model. Stop if a check fails.
+3. Take a backup ([`backup-restore.md`](backup-restore.md) section 8.1).
+4. Restore-copy test: restore that backup into a second project (section 8.2) with the new pin. Run
+   the converter without `--apply`, open an old conversation and do one real task. The contract run
+   cannot start from a restored copy, so this step is by hand. Stop the second project afterwards.
+5. Announce the change, let running jobs and approvals finish, then `docker/librechat/up.sh`.
+6. Smoke subset: sign in, open an old conversation, one team chat, one approval, one download. Go to
+   rollback if one fails.
+7. Watch errors, approvals that stay open and token use for one day. Decide about a rollback within
+   that day: work done after the switch is lost with it.
+8. The server log may suggest a data migration (`npm run migrate:...`). From v0.8.8 it suggests
+   `migrate:search-tokens`; people search works without it (it scans the accounts, tested
+   2026-12-25), so it is only worth running when there are many accounts.
+9. To go back, follow section 8.3 of `backup-restore.md`: restore the backup. Do not rely on starting
+   the old release on upgraded data. From v0.8.9 back to v0.8.8 it starts and shows old
+   conversations, but a new team chat got no answer (tested 2026-12-25).
+
+### Free the space of deleted conversations
+
+Deleting a conversation in LibreChat does not remove its workspace folder, and the folder still counts
+towards the quota. The stack does not read LibreChat's database to find such folders, so the person
+who owns the conversation says which ones are gone.
+
+1. Take a backup ([`backup-restore.md`](backup-restore.md) section 8.1) and start the stack again.
+2. List the conversation folders with their size:
+
+   ```sh
+   DATA=$(sed -n 's/^CO_WORKSPACE_NEXT_DATA=//p' "${CO_WORKSPACE_NEXT_STATE:-$HOME/.co-workspace-next}/stack.env" | tail -n 1)
+   du -sh "$DATA"/workspaces/*/conversations/*
+   ```
+
+3. Find whose each folder is (the folder name is the conversation id):
+
+   ```sh
+   docker exec co-workspace-next-workspace-1 bun -e 'const {Database}=require("bun:sqlite");const db=new Database(process.env.WORKSPACE_DATA_DIR+"/workspace-server.db",{readonly:true});console.table(db.query("SELECT DISTINCT user, team, conversation FROM audit WHERE user != \"\"").all())'
+   ```
+
+4. Ask that person which conversations they deleted. The id of a conversation they still have is the
+   end of its address, `/c/<id>`.
+5. Remove each confirmed folder by its full path, when nothing runs in that conversation:
+   `rm -r "$DATA/workspaces/<key>/conversations/<id>"` (on Linux with `sudo`). Leave `shared/`.
+
+### Upgrade and rollback
+
 1. Take a backup ([`backup-restore.md`](backup-restore.md) section 8.1).
 2. Change the `pin` and `digest` in `external-deps.json`, then run
    `bun scripts/contract-librechat.ts --upgrade-from <image of the old pin>`. It creates accounts and

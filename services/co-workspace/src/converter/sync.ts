@@ -29,7 +29,8 @@ export interface SyncState {
   objects: Record<string, StateEntry>; // key: source path
 }
 export interface Change {
-  op: "create" | "update" | "remove" | "edited" | "same";
+  /** "unadopted": an object of that name exists that this state file does not record. */
+  op: "create" | "update" | "remove" | "edited" | "same" | "unadopted";
   kind: ObjectKind;
   source: string;
   name: string;
@@ -152,9 +153,12 @@ export async function loadRemote(client: LibreChatClient, team: Team, state: Syn
   return remote;
 }
 
-export function planSync(team: Team, state: SyncState, remote: RemoteObject[], settings: AgentSettings): Change[] {
+/** An object is the team's when its id is recorded. A matching name alone proves nothing, so
+ * such an object is taken over only with `adopt`. */
+export function planSync(team: Team, state: SyncState, remote: RemoteObject[], settings: AgentSettings, adopt = false): Change[] {
+  const named = (kind: ObjectKind, name: string) => remote.find((r) => r.kind === kind && r.name === name);
   const find = (kind: ObjectKind, source: string, name: string) =>
-    remote.find((r) => r.kind === kind && r.id === state.objects[source]?.id) ?? remote.find((r) => r.kind === kind && r.name === name);
+    remote.find((r) => r.kind === kind && r.id === state.objects[source]?.id) ?? (adopt ? named(kind, name) : undefined);
   const ids = new Map<string, string>();
   for (const s of team.skills) {
     const r = find("skill", s.source, remoteName(team, s.name));
@@ -171,7 +175,7 @@ export function planSync(team: Team, state: SyncState, remote: RemoteObject[], s
     const entry = state.objects[source];
     const r = find(kind, source, name);
     const change = (op: Change["op"]): Change => ({ op, kind, source, name, remote: r });
-    if (!r) return change("create");
+    if (!r) return named(kind, name) ? { op: "unadopted", kind, source, name, remote: named(kind, name) } : change("create");
     if (wasEdited(entry, r)) return change("edited");
     return change(entry?.id === r.id && entry.sourceHash === sourceHash ? "same" : "update");
   };
@@ -330,6 +334,7 @@ export async function verifyTeam(team: Team, state: SyncState, client: LibreChat
 }
 
 export async function applySync(plan: Change[], team: Team, state: SyncState, client: LibreChatClient, opts: ApplyOptions): Promise<SyncState> {
+  if (plan.some((c) => c.op === "unadopted")) throw new Error("the plan holds objects that are not adopted; nothing was written");
   const next: SyncState = { variant: state.variant, objects: structuredClone(state.objects) };
   const save = () => opts.save?.(next);
   const writes = (c: Change) => c.op === "create" || c.op === "update" || (c.op === "edited" && opts.forceEdited);

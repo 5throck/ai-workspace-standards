@@ -6,7 +6,7 @@
 
 **Architecture:** LibreChat runs unmodified and calls a Bun workspace server over MCP. The server checks identity and starts one short-lived, no-network container for each script or code call through the existing Docker broker. A converter turns `templates/co-*` into LibreChat agents and skills plus a read-only script bundle with a hash manifest.
 
-**Tech Stack:** Bun 1.5, TypeScript, LibreChat v0.8.9, MongoDB 8.0, Redis 8, Docker.
+**Tech Stack:** Bun 1.5, TypeScript, LibreChat v0.8.9, MongoDB 8.0, Valkey 8.1 ([DEC-20261225-01](../decisions/DEC-20261225-01.md); the plan named Redis 8), Docker.
 
 **Spec:** [2026-12-24-co-workspace-librechat-adoption-design.md](2026-12-24-co-workspace-librechat-adoption-design.md) · [ADR-0118](../adr/0118-co-workspace-librechat-native-agents.md) · [DEC-20261224-01](../decisions/DEC-20261224-01.md) · [DEC-20261224-02](../decisions/DEC-20261224-02.md) · [DEC-20261224-03](../decisions/DEC-20261224-03.md)
 

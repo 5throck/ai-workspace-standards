@@ -67,7 +67,8 @@ restore; a later comparison of six chats before and six after a restore all answ
 | S3 Start cost | One container for each call (p95 172 to 529 ms for no-ops) |
 | S4 Fork | A fork or duplicate starts with an empty folder; branches share one |
 
-The spike report records these as waiting for the architect's signature.
+The architect (agent role) signed these on 2026-12-25; the ruling is at the end of the spike report. It
+accepts S3 and S4 with conditions, and it does not confirm the stage 1 exit criteria.
 
 ## Measurements
 
@@ -136,5 +137,5 @@ The pull request checks are the current result for the whole repository.
 2. Nothing is deployed. Stage 2 needs the real model, an identity provider or the tenant decision,
    and a deployment decision.
 3. The six open lower-severity security items, before any real data.
-4. The architect's signature on the spike rulings.
+4. The conditions of the architect's ruling on S3 and S4.
 5. Newer major versions exist for Valkey (9.2.2) and MongoDB (9.0.9). The pins were not moved.
