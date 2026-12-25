@@ -14,22 +14,32 @@
  *   bun services/co-workspace/scripts/librechat-ops.ts create-user  <email> <name> <username>
  *   bun services/co-workspace/scripts/librechat-ops.ts delete-user  <email>
  *   bun services/co-workspace/scripts/librechat-ops.ts roles        <admin email>
+ *   bun services/co-workspace/scripts/librechat-ops.ts chat-rules   <admin email>
  *
  * `roles` needs a running stack and an administrator of the tenant. It signs in as that person and
  * sets who may create agents through the role routes of LibreChat (touch point B4), then reads the
  * roles back: ordinary users use shared agents only, and the service account has a role of its
  * own. It is not done through librechat.yaml, which at start reaches administrators too and not
- * the role records of a tenant. Run it before the converter; a later run is safe.
+ * the role records of a tenant. It also writes the link sharing values that librechat.yaml
+ * declares, so that the tenant's role record matches the configuration. Run it before the
+ * converter; a later run is safe.
+ *
+ * `chat-rules` sets who may chat with which agent, through the configuration routes (B4):
+ * ordinary users choose among the PM agents of the converted teams, administrators are exempt. It
+ * reads the PM ids from the converter's mapping files and reads the values back. Run it after the
+ * converter, and again when a team is added or removed.
  *
  * The vendor scripts ask for passwords and confirmations on the terminal, so no password is ever
  * an argument. Every person and the service account belong to the one tenant of the stack: the
  * management API needs a tenant, and an administrator may share only objects of their own tenant.
  * Env: CO_WORKSPACE_NEXT_STATE (the folder that up.sh made), CO_WORKSPACE_NEXT_PROJECT,
- * LIBRECHAT_URL for `roles` (default: the loopback port of the stack).
+ * LIBRECHAT_URL for `roles` and `chat-rules` (default: the loopback port of the stack),
+ * LIBRECHAT_CONFIG_FILE, CO_WORKSPACE_NEXT_DATA (default: as in stack.env).
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 export const SERVICE_ACCOUNT = {
   id: "c0c0c0c0c0c0c0c0c0c0c0c0",
@@ -47,16 +57,28 @@ type Permissions = Record<string, Record<string, boolean>>;
 
 const may = (USE: boolean, CREATE: boolean) => ({ USE, CREATE, SHARE: false, SHARE_PUBLIC: false });
 
-/** What the `roles` command writes. ADMIN is left as it is. */
-export const ROLE_PERMISSIONS: Record<string, Permissions> = {
-  USER: { AGENTS: may(true, false) },
-  [SERVICE_ACCOUNT.role]: { AGENTS: may(true, true), SKILLS: may(true, true), MCP_SERVERS: may(true, false) },
-};
+/** What the `roles` command writes, given the text of librechat.yaml. ADMIN is left as it is. */
+export function rolePermissions(config: string): Record<string, Permissions> {
+  const links = (Bun.YAML.parse(config) as any)?.interface?.sharedLinks;
+  if (![links?.create, links?.share, links?.public].every((v) => typeof v === "boolean")) {
+    throw new Error("librechat.yaml needs interface.sharedLinks with create, share and public");
+  }
+  return {
+    USER: {
+      AGENTS: may(true, false),
+      // One agent in a chat, and no remote agent API.
+      MULTI_CONVO: { USE: false },
+      REMOTE_AGENTS: may(false, false),
+      SHARED_LINKS: { CREATE: links.create, SHARE: links.share, SHARE_PUBLIC: links.public },
+    },
+    [SERVICE_ACCOUNT.role]: { AGENTS: may(true, true), SKILLS: may(true, true), MCP_SERVERS: may(true, false) },
+  };
+}
 
 const EMAIL_RE = /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/;
 const WORD_RE = /^[\p{L}\p{N} ._-]{1,64}$/u;
 const COMPOSE_FILE = join(import.meta.dir, "..", "docker", "librechat", "docker-compose.yml");
-const USAGE = "usage: librechat-ops.ts service-account | create-admin|create-user <email> <name> <username> | delete-user|roles <email>";
+const USAGE = "usage: librechat-ops.ts service-account | create-admin|create-user <email> <name> <username> | delete-user|roles|chat-rules <email>";
 
 /** mongosh source. It reads the database credentials from the container environment. */
 export function mongoScript(body: string): string[] {
@@ -92,9 +114,9 @@ export function roleDifferences(name: string, expected: Permissions, actual: Per
   );
 }
 
-/** Sets the role permissions of the tenant of the stack and reads them back. LibreChat can answer
- * 200 although a write failed, so only the values read back count. Throws. */
-export async function applyRoles(base: string, email: string, password: string, fetcher: typeof fetch = fetch): Promise<void> {
+/** Signs in as an administrator of the tenant of the stack and returns the call function of that
+ * session. Nothing is written before the tenant is checked. Throws. */
+async function adminSession(base: string, email: string, password: string, fetcher: typeof fetch) {
   const headers: Record<string, string> = { "user-agent": OPS_USER_AGENT, "content-type": "application/json", accept: "application/json" };
   const call = async (method: string, path: string, body?: unknown, allowed: number[] = []): Promise<any> => {
     const r = await fetcher(base.replace(/\/+$/, "") + path, {
@@ -113,25 +135,78 @@ export async function applyRoles(base: string, email: string, password: string, 
   if (!login.token) throw new Error("the sign-in of the administrator returned no token (two-factor accounts are not supported)");
   headers.authorization = `Bearer ${login.token}`;
 
-  const read = async (name: string) => (await call("GET", `/api/admin/roles/${name}`)).role;
-  const tenant = (await read("USER"))?.tenantId;
+  const tenant = (await call("GET", "/api/admin/roles/USER")).role?.tenantId;
   if (tenant !== SERVICE_ACCOUNT.tenantId) {
     throw new Error(`this administrator is not in the tenant ${SERVICE_ACCOUNT.tenantId}; make one with create-admin`);
   }
+  return call;
+}
+
+/** Sets the role permissions of the tenant and reads them back. LibreChat can answer 200 although
+ * a write failed, so only the values read back count. Throws. */
+export async function applyRoles(base: string, email: string, password: string, roles: Record<string, Permissions>, fetcher: typeof fetch = fetch): Promise<void> {
+  const call = await adminSession(base, email, password, fetcher);
+  const read = async (name: string) => (await call("GET", `/api/admin/roles/${name}`)).role;
   // 409: the role is there already, and the permission call below brings it up to date.
   await call("POST", "/api/admin/roles", {
     name: SERVICE_ACCOUNT.role,
     description: "Team converter service account",
-    permissions: ROLE_PERMISSIONS[SERVICE_ACCOUNT.role],
+    permissions: roles[SERVICE_ACCOUNT.role],
   }, [409]);
-  for (const [name, permissions] of Object.entries(ROLE_PERMISSIONS)) {
+  for (const [name, permissions] of Object.entries(roles)) {
     await call("PATCH", `/api/admin/roles/${name}/permissions`, { permissions });
   }
   const wrong: string[] = [];
-  for (const [name, permissions] of Object.entries(ROLE_PERMISSIONS)) {
+  for (const [name, permissions] of Object.entries(roles)) {
     wrong.push(...roleDifferences(name, permissions, (await read(name))?.permissions));
   }
   if (wrong.length) throw new Error(`the roles were not written: ${wrong.join("; ")}`);
+}
+
+export interface TeamEntry {
+  name: string;
+  label: string;
+  preset: { endpoint: "agents"; agent_id: string };
+}
+
+/** One entry for each team that the converter wrote: its PM agent. */
+export function teamEntries(dataDir: string): TeamEntry[] {
+  const root = join(dataDir, "teams");
+  const variants = existsSync(root) ? readdirSync(root).filter((v) => existsSync(join(root, v, "sync-state.json"))).sort() : [];
+  if (!variants.length) throw new Error(`no converted team below ${root}; run the converter first`);
+  return variants.map((variant) => {
+    const state = JSON.parse(readFileSync(join(root, variant, "sync-state.json"), "utf8"));
+    const agentId = state.objects?.[`${variant}/agents/pm.md`]?.id;
+    if (typeof agentId !== "string") throw new Error(`${variant}: the mapping file names no PM agent; run the converter for it`);
+    return { name: variant, label: variant, preset: { endpoint: "agents", agent_id: agentId } };
+  });
+}
+
+/** Writes the list of PM agents for everyone and the exception for ADMIN, field by field so that
+ * other stored settings stay, then reads both back. The rule is in the base: when LibreChat cannot
+ * load the overrides, it uses librechat.yaml, and ordinary users stay limited. Throws. */
+export async function applyChatRules(base: string, email: string, password: string, list: TeamEntry[], fetcher: typeof fetch = fetch): Promise<void> {
+  const call = await adminSession(base, email, password, fetcher);
+  // Creates the tenant's ADMIN record when it is not there yet: an override needs its role.
+  await call("GET", "/api/admin/roles/ADMIN");
+  const writes: Record<string, Array<{ fieldPath: string; value: unknown }>> = {
+    __base__: [{ fieldPath: "modelSpecs", value: { enforce: true, prioritize: true, list } }],
+    ADMIN: [
+      { fieldPath: "modelSpecs.enforce", value: false },
+      ...["modelSelect", "parameters", "presets"].map((key) => ({ fieldPath: `interface.${key}`, value: true })),
+    ],
+  };
+  const path = (name: string) => `/api/admin/config/role/${name}`;
+  for (const [name, entries] of Object.entries(writes)) await call("PATCH", `${path(name)}/fields`, { entries });
+  const wrong: string[] = [];
+  for (const [name, entries] of Object.entries(writes)) {
+    const stored = (await call("GET", path(name))).config?.overrides;
+    for (const { fieldPath, value } of entries) {
+      const actual = fieldPath.split(".").reduce((at: any, key) => at?.[key], stored);
+      if (!isDeepStrictEqual(actual, value)) wrong.push(`${name}.${fieldPath}`);
+    }
+  }
+  if (wrong.length) throw new Error(`the chat rules were not written as sent: ${wrong.join(", ")}`);
 }
 
 /** Asks on the terminal without showing what is typed; without a terminal it reads one line. */
@@ -157,17 +232,18 @@ async function askPassword(): Promise<string> {
   return typed;
 }
 
-/** The web application on its loopback port, unless LIBRECHAT_URL names another address. */
-function webAddress(env: Record<string, string | undefined>, state: string): string {
-  if (env.LIBRECHAT_URL) return env.LIBRECHAT_URL;
-  let port: string | undefined;
+/** A value of the stack's stack.env, or undefined. */
+function stackValue(state: string, name: string): string | undefined {
   try {
-    port = readFileSync(join(state, "stack.env"), "utf8").match(/^LIBRECHAT_PORT=(\d+)$/m)?.[1];
+    return readFileSync(join(state, "stack.env"), "utf8").match(new RegExp(`^${name}=(.+)$`, "m"))?.[1];
   } catch {
-    // No stack.env: the default port.
+    return undefined; // No stack.env: the defaults.
   }
-  return `http://127.0.0.1:${port ?? 9045}`;
 }
+
+/** The web application on its loopback port, unless LIBRECHAT_URL names another address. */
+const webAddress = (env: Record<string, string | undefined>, state: string) =>
+  env.LIBRECHAT_URL || `http://127.0.0.1:${stackValue(state, "LIBRECHAT_PORT") ?? 9045}`;
 
 /** Puts a new person into the tenant of the stack, and makes an administrator one. It matches
  * only a local account without a tenant, so it cannot move or promote one that was placed. */
@@ -187,14 +263,22 @@ export async function main(argv: string[], env: Record<string, string | undefine
   const vendor = (script: string[]) => run(["exec", ...(process.stdin.isTTY ? [] : ["-T"]), "api", "node", ...script]);
 
   if (command === "service-account") return run(mongoScript(serviceAccountScript()));
-  if (command === "roles" && argv.length === 2 && EMAIL_RE.test(email)) {
+  if ((command === "roles" || command === "chat-rules") && argv.length === 2 && EMAIL_RE.test(email)) {
     try {
-      await applyRoles(webAddress(env, state), email, await askPassword());
+      // Read before the password is asked, so that a missing file stops the run at once.
+      if (command === "roles") {
+        const roles = rolePermissions(readFileSync(env.LIBRECHAT_CONFIG_FILE || join(COMPOSE_FILE, "..", "librechat.yaml"), "utf8"));
+        await applyRoles(webAddress(env, state), email, await askPassword(), roles);
+        console.log("[OK] ordinary users may use shared agents and may not create or share agents");
+      } else {
+        const list = teamEntries(env.CO_WORKSPACE_NEXT_DATA || stackValue(state, "CO_WORKSPACE_NEXT_DATA") || join(state, "data"));
+        await applyChatRules(webAddress(env, state), email, await askPassword(), list);
+        console.log(`[OK] ordinary users chat with the PM agent of: ${list.map((t) => t.name).join(", ")}; administrators are exempt`);
+      }
     } catch (e) {
       console.error(`[FAIL] ${(e as Error).message}`);
       return 1;
     }
-    console.log("[OK] ordinary users may use shared agents and may not create or share agents");
     return 0;
   }
   if (command === "delete-user" && EMAIL_RE.test(email)) {

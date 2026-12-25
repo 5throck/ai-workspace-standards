@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { readTeam, stripGovernance } from "../../services/co-workspace/src/converter/template";
+import { MAX_SUBAGENTS, readTeam, stripGovernance } from "../../services/co-workspace/src/converter/template";
 
 const TEMPLATES = join(import.meta.dir, "../../templates");
 const team = await readTeam(TEMPLATES, "co-consult");
@@ -11,7 +11,8 @@ afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })))
 
 describe("co-consult", () => {
   test("counts", () => {
-    expect(team.agents.length).toBe(12);
+    // 12 template agents and the general worker.
+    expect(team.agents.length).toBe(13);
     expect(team.agents.filter((a) => a.lead).length).toBe(1);
   });
 
@@ -72,7 +73,7 @@ const skill = (description: string) => ({ "templates/co-x/skills/draft/SKILL.md"
 
 describe("fixtures", () => {
   test("the valid fixture reads", async () => {
-    expect((await readTeam(fixture({}), "co-x")).agents.map((a) => a.name)).toEqual(["pm", "writer"]);
+    expect((await readTeam(fixture({}), "co-x")).agents.map((a) => a.name)).toEqual(["pm", "writer", "worker"]);
   });
 
   test("an empty instruction body fails, also after governance sections are removed", async () => {
@@ -100,6 +101,31 @@ describe("fixtures", () => {
     await expect(readTeam(fixture(agent("## Role\n\nx\n", "required_skills: [gone]\n")), "co-x")).rejects.toThrow("gone");
     const common = fixture({ ...agent("## Role\n\nx\n", "required_skills: [shared]\n"), "templates/common/skills/shared/SKILL.md": "---\nname: shared\ndescription: S.\n---\ny\n" });
     expect((await readTeam(common, "co-x")).skills.map((s) => s.name).sort()).toEqual(["draft", "shared"]);
+  });
+});
+
+describe("general worker", () => {
+  test("is made by the converter, with the specialist preamble, no skills, and a place in the PM's team list", async () => {
+    const read = await readTeam(fixture({}), "co-x");
+    const worker = read.agents.find((a) => a.name === "worker")!;
+    expect(worker).toMatchObject({ source: "co-x/worker", lead: false, skills: [] });
+    expect(worker.instructions).toContain("You are a specialist on a team");
+    expect(worker.instructions).toContain("general worker");
+    const lead = read.agents.find((a) => a.lead)!;
+    expect(lead.instructions).toContain("- `worker`:");
+    expect(lead.instructions).toMatch(/no specialist fits/);
+    for (const part of ["role", "goal", "limits", "output"]) expect(lead.instructions).toContain(part);
+  });
+
+  test("a template agent named worker stops the conversion", async () => {
+    await expect(readTeam(fixture({ "templates/co-x/agents/w.md": "---\nname: worker\ndescription: W.\n---\n## Role\n\nx\n" }), "co-x")).rejects.toThrow(/named "worker"/);
+  });
+
+  test("a team that is above maxSubagents with its worker stops the conversion", async () => {
+    const many = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`templates/co-x/agents/a${i}.md`, `---\nname: a${i}\ndescription: A.\n---\n## Role\n\nx\n`]));
+    // "writer" of the fixture is one specialist, the worker another.
+    expect((await readTeam(fixture(many(MAX_SUBAGENTS - 2)), "co-x")).agents).toHaveLength(MAX_SUBAGENTS + 1);
+    await expect(readTeam(fixture(many(MAX_SUBAGENTS - 1)), "co-x")).rejects.toThrow("maxSubagents");
   });
 });
 

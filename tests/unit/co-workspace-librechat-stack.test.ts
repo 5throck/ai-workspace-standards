@@ -1,10 +1,11 @@
 /** The files of the co-workspace-next stack (no Docker): pins, ports, mounts, secrets, approval. */
 import { describe, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createIssuer, orphaned } from "../../services/co-workspace/scripts/dev-oidc-issuer";
-import { applyRoles, main as ops, memberScript, mongoScript, OPS_USER_AGENT, roleDifferences, ROLE_PERMISSIONS, serviceAccountScript, SERVICE_ACCOUNT } from "../../services/co-workspace/scripts/librechat-ops";
+import { applyChatRules, applyRoles, main as ops, memberScript, mongoScript, OPS_USER_AGENT, roleDifferences, rolePermissions, serviceAccountScript, SERVICE_ACCOUNT, teamEntries } from "../../services/co-workspace/scripts/librechat-ops";
+import { MAX_SUBAGENTS } from "../../services/co-workspace/src/converter/template";
 
 const DIR = join(import.meta.dir, "../../services/co-workspace/docker/librechat");
 const read = (name: string) => readFileSync(join(DIR, name), "utf8");
@@ -286,7 +287,8 @@ function fakeRoles(options: { tenantId?: string; ignoreWrites?: boolean; loginSt
 }
 
 describe("role step", () => {
-  const apply = (fake: ReturnType<typeof fakeRoles>) => applyRoles("http://127.0.0.1:9045", "admin@example.test", "secret-password", fake.fetcher);
+  const ROLE_PERMISSIONS = rolePermissions(read("librechat.yaml"));
+  const apply = (fake: ReturnType<typeof fakeRoles>) => applyRoles("http://127.0.0.1:9045", "admin@example.test", "secret-password", ROLE_PERMISSIONS, fake.fetcher);
 
   test("ordinary users may use agents but not create or share them; the converter may create but not share", () => {
     expect(ROLE_PERMISSIONS.USER.AGENTS).toEqual({ USE: true, CREATE: false, SHARE: false, SHARE_PUBLIC: false });
@@ -296,6 +298,19 @@ describe("role step", () => {
       SKILLS: { USE: true, CREATE: true, SHARE: false, SHARE_PUBLIC: false },
       MCP_SERVERS: { USE: true, CREATE: false, SHARE: false, SHARE_PUBLIC: false },
     });
+  });
+
+  test("ordinary users have one agent in a chat and no remote agent API", () => {
+    expect(ROLE_PERMISSIONS.USER.MULTI_CONVO).toEqual({ USE: false });
+    expect(ROLE_PERMISSIONS.USER.REMOTE_AGENTS).toEqual({ USE: false, CREATE: false, SHARE: false, SHARE_PUBLIC: false });
+  });
+
+  test("the link sharing values of ordinary users are those of librechat.yaml", () => {
+    const links = config.interface.sharedLinks;
+    expect(ROLE_PERMISSIONS.USER.SHARED_LINKS).toEqual({ CREATE: links.create, SHARE: links.share, SHARE_PUBLIC: links.public });
+    const other = rolePermissions("interface:\n  sharedLinks: { create: false, share: true, public: true }\n");
+    expect(other.USER.SHARED_LINKS).toEqual({ CREATE: false, SHARE: true, SHARE_PUBLIC: true });
+    expect(() => rolePermissions("interface: {}\n")).toThrow("interface.sharedLinks");
   });
 
   test("creates the converter role, sets both roles and reads them back; a second run works too", async () => {
@@ -345,6 +360,94 @@ describe("role step", () => {
 
   test("librechat.yaml sets no agent permission: at start it would also reach administrators", () => {
     expect(config.interface.agents).toBeUndefined();
+  });
+});
+
+describe("chat rules", () => {
+  const spec = (team: string, agent: string) => ({ name: team, label: team, preset: { endpoint: "agents", agent_id: agent } });
+
+  function dataDir(teams: Record<string, object>): string {
+    const dir = mkdtempSync(join(tmpdir(), "cow-rules-"));
+    for (const [variant, state] of Object.entries(teams)) {
+      mkdirSync(join(dir, "teams", variant), { recursive: true });
+      writeFileSync(join(dir, "teams", variant, "sync-state.json"), JSON.stringify(state));
+    }
+    return dir;
+  }
+
+  test("librechat.yaml starts closed: enforced, with one hidden entry that names no real agent", () => {
+    expect(config.modelSpecs).toEqual({
+      enforce: true,
+      prioritize: true,
+      list: [{ name: "not-ready", label: "Not ready", showInMenu: false, preset: { endpoint: "agents", agent_id: "agent_not_ready" } }],
+    });
+    expect(config.endpoints.agents.maxSubagents).toBe(MAX_SUBAGENTS);
+    expect(config.endpoints.agents.capabilities).not.toContain("run_in_background");
+  });
+
+  test("the list holds the PM of each converted team, from the converter's mapping files", () => {
+    const dir = dataDir({
+      "co-work": { objects: { "co-work/agents/pm.md": { id: "agent_w" }, "co-work/agents/a.md": { id: "agent_x" } } },
+      "co-consult": { objects: { "co-consult/agents/pm.md": { id: "agent_c" }, "co-consult/worker": { id: "agent_y" } } },
+    });
+    try {
+      expect(teamEntries(dir)).toEqual([spec("co-consult", "agent_c"), spec("co-work", "agent_w")]);
+      writeFileSync(join(dir, "teams/co-work/sync-state.json"), JSON.stringify({ objects: {} }));
+      expect(() => teamEntries(dir)).toThrow("co-work");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    expect(() => teamEntries(join(dir, "none"))).toThrow("converter");
+  });
+
+  /** The login, role and configuration routes, as far as the chat rules use them. */
+  function fakeConfig(options: { ignoreWrites?: boolean; tenantId?: string } = {}) {
+    const stored: Record<string, any> = { __base__: {}, ADMIN: { interface: { keep: true } } };
+    const calls: string[] = [];
+    const fetcher = async (url: string | URL | Request, init: RequestInit = {}) => {
+      const path = new URL(String(url)).pathname;
+      const method = init.method ?? "GET";
+      calls.push(`${method} ${path}`);
+      const body = init.body ? JSON.parse(String(init.body)) : undefined;
+      if (path === "/api/auth/login") return Response.json({ token: "t" });
+      if (path.startsWith("/api/admin/roles/")) return Response.json({ role: { tenantId: options.tenantId ?? "co-workspace" } });
+      const name = path.match(/^\/api\/admin\/config\/role\/([^/]+)/)![1];
+      if (method === "PATCH" && !options.ignoreWrites) {
+        for (const { fieldPath, value } of body.entries) {
+          const keys: string[] = fieldPath.split(".");
+          const last = keys.pop()!;
+          keys.reduce((at, key) => (at[key] ??= {}), stored[name])[last] = value;
+        }
+      }
+      return Response.json({ config: { overrides: stored[name] } });
+    };
+    return { fetcher: fetcher as typeof fetch, stored, calls };
+  }
+  const LIST = [spec("co-consult", "agent_c")];
+  const apply = (fake: ReturnType<typeof fakeConfig>) => applyChatRules("http://127.0.0.1:9045", "admin@example.test", "secret-password", LIST, fake.fetcher);
+
+  test("writes the list to the base and the exception to ADMIN, field by field, and reads both back", async () => {
+    const fake = fakeConfig();
+    await apply(fake);
+    expect(fake.stored.__base__).toEqual({ modelSpecs: { enforce: true, prioritize: true, list: LIST } });
+    expect(fake.stored.ADMIN).toEqual({ modelSpecs: { enforce: false }, interface: { keep: true, modelSelect: true, parameters: true, presets: true } });
+    expect(fake.calls.filter((c) => c.startsWith("PATCH"))).toEqual(["PATCH /api/admin/config/role/__base__/fields", "PATCH /api/admin/config/role/ADMIN/fields"]);
+    expect(fake.calls.slice(-2)).toEqual(["GET /api/admin/config/role/__base__", "GET /api/admin/config/role/ADMIN"]);
+    const before = structuredClone(fake.stored);
+    await apply(fake);
+    expect(fake.stored).toEqual(before);
+  });
+
+  test("fails when a value read back differs, and writes nothing outside the tenant", async () => {
+    await expect(apply(fakeConfig({ ignoreWrites: true }))).rejects.toThrow("modelSpecs");
+    const other = fakeConfig({ tenantId: "other" });
+    await expect(apply(other)).rejects.toThrow("tenant");
+    expect(other.calls.some((c) => c.startsWith("PATCH"))).toBe(false);
+  });
+
+  test("the command wants an e-mail address", async () => {
+    expect(await ops(["chat-rules"], {})).toBe(2);
+    expect(await ops(["chat-rules", "a@example.test", "x"], {})).toBe(2);
   });
 });
 

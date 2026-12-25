@@ -4,6 +4,8 @@
  * The last user message is the script. Steps are separated by " ;; ":
  *   CALL <tool> <json>        call the tool whose name is <tool> or starts with "<tool>_mcp_"
  *   SUB <agent-id> <script>   call `subagent`; <script> becomes the task of the child (last step)
+ *   PAR <agent-id> <task> ||| <task> ...   one `subagent` call for each task, all in one answer
+ *   ROLE <text>               answer "DONE ROLE <text>", so a role task is visible in the result
  *   SLOW <seconds>            stream one dot per second, then continue with the answer
  * After the last step the answer is "DONE" plus the tool results. Each request is printed as one
  * JSON line, which the tests read from the container log.
@@ -13,7 +15,8 @@ export interface MockMessage {
   content?: unknown;
   tool_calls?: unknown;
 }
-export type MockStep = { text: string; slowSeconds?: number } | { tool: string; args: unknown };
+export type MockCall = { tool: string; args: unknown };
+export type MockStep = { text: string; slowSeconds?: number } | MockCall | { calls: MockCall[] };
 
 const textOf = (content: unknown): string =>
   typeof content === "string" ? content : Array.isArray(content) ? content.map((p: any) => p?.text ?? "").join("") : "";
@@ -27,6 +30,14 @@ export function planStep(messages: MockMessage[], toolNames: string[]): MockStep
   const steps = sub ? [script] : script.split(" ;; ");
   const slow = script.match(/^SLOW (\d+)$/);
   if (slow) return { ...answer(), slowSeconds: Number(slow[1]) };
+  if (script.startsWith("ROLE ")) return { text: `DONE ${script}` };
+  const par = script.match(/^PAR (\S+) ([\s\S]+)$/);
+  if (par) {
+    const tool = toolNames.find((t) => t === "subagent");
+    if (results.length) return answer();
+    if (!tool) return { text: `MISSING TOOL subagent; have ${toolNames.join(",")}` };
+    return { calls: par[2].split(" ||| ").map((task) => ({ tool, args: { subagent_type: par[1], intent: "contract check", description: task } })) };
+  }
   const step = steps[results.length];
   if (step === undefined) return answer();
   const call = (name: string, args: unknown): MockStep => {
@@ -53,12 +64,17 @@ export function mockHandler(log: (line: string) => void = console.log): (req: Re
       conversation: req.headers.get("x-conversation-id"),
       user: textOf(body.messages?.[last]?.content).slice(0, 300),
       tools,
-      step: "tool" in step ? step.tool : step.text.slice(0, 2000),
+      step: "tool" in step ? step.tool : "calls" in step ? step.calls.map((c) => c.tool).join(",") : step.text.slice(0, 2000),
     }));
     const id = `mock-${crypto.randomUUID()}`;
-    const calls = "tool" in step
-      ? [{ index: 0, id: `call_${crypto.randomUUID().replaceAll("-", "")}`, type: "function", function: { name: step.tool, arguments: JSON.stringify(step.args) } }]
-      : undefined;
+    const calls = "text" in step
+      ? undefined
+      : ("calls" in step ? step.calls : [step]).map((c, index) => ({
+          index,
+          id: `call_${crypto.randomUUID().replaceAll("-", "")}`,
+          type: "function",
+          function: { name: c.tool, arguments: JSON.stringify(c.args) },
+        }));
     const content = "text" in step ? step.text : "";
     const finish = calls ? "tool_calls" : "stop";
     const usage = { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 };
