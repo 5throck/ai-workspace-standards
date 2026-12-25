@@ -4,7 +4,7 @@ import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createIssuer, orphaned } from "../../services/co-workspace/scripts/dev-oidc-issuer";
-import { memberScript, mongoScript, serviceAccountScript, SERVICE_ACCOUNT } from "../../services/co-workspace/scripts/librechat-ops";
+import { applyRoles, main as ops, memberScript, mongoScript, OPS_USER_AGENT, roleDifferences, ROLE_PERMISSIONS, serviceAccountScript, SERVICE_ACCOUNT } from "../../services/co-workspace/scripts/librechat-ops";
 
 const DIR = join(import.meta.dir, "../../services/co-workspace/docker/librechat");
 const read = (name: string) => readFileSync(join(DIR, name), "utf8");
@@ -218,10 +218,18 @@ describe("database bootstrap", () => {
     expect(service("mongodb").environment.MONGO_APP_PASSWORD).toBe("${MONGO_APP_PASSWORD:?}");
   });
 
-  test("creates the service account once and never changes it again", () => {
-    const script = serviceAccountScript();
-    expect(script).toContain("$setOnInsert");
-    expect(script).not.toContain("$set:");
+  test("creates the service account once; a later run changes its role and nothing else", () => {
+    let query: any[] = [];
+    new Function("db", "ObjectId", "print", serviceAccountScript())(
+      { users: { updateOne: (...args: any[]) => ((query = args), { acknowledged: true }) } },
+      (id: string) => id,
+      () => {},
+    );
+    const [filter, update, options] = query;
+    expect(filter).toEqual({ _id: SERVICE_ACCOUNT.id });
+    expect(options).toEqual({ upsert: true });
+    expect(update.$set).toEqual({ role: "co-workspace-converter" });
+    expect(Object.keys(update.$setOnInsert).sort()).toEqual(["createdAt", "email", "emailVerified", "name", "provider", "tenantId", "username"]);
   });
 
   test("places only a local account that has no tenant yet", () => {
@@ -238,6 +246,105 @@ describe("database bootstrap", () => {
         .map((f) => `${folder}/${f}`),
     );
     expect(direct).toEqual([]);
+  });
+});
+
+/** The login and role routes of LibreChat, as far as the role step uses them. */
+function fakeRoles(options: { tenantId?: string; ignoreWrites?: boolean; loginStatus?: number; login?: object } = {}) {
+  const tenantId = "tenantId" in options ? options.tenantId : "co-workspace";
+  const roles: Record<string, any> = {
+    USER: { name: "USER", tenantId, permissions: { AGENTS: { USE: true, CREATE: true, SHARE: false, SHARE_PUBLIC: false }, BOOKMARKS: { USE: true } } },
+  };
+  const calls: string[] = [];
+  const agents = new Set<string>();
+  const fetcher = async (url: string | URL | Request, init: RequestInit = {}) => {
+    const path = new URL(String(url)).pathname;
+    const method = init.method ?? "GET";
+    const headers = new Headers(init.headers);
+    agents.add(headers.get("user-agent") ?? "");
+    calls.push(`${method} ${path}`);
+    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    if (path === "/api/auth/login") {
+      return Response.json(options.login ?? { token: "t" }, { status: options.loginStatus ?? 200 });
+    }
+    if (headers.get("authorization") !== "Bearer t") return new Response("", { status: 401 });
+    if (path === "/api/admin/roles") {
+      if (roles[body.name]) return Response.json({ error: "exists" }, { status: 409 });
+      roles[body.name] = { name: body.name, tenantId, permissions: body.permissions };
+      return Response.json({ role: roles[body.name] }, { status: 201 });
+    }
+    const [, name, permissions] = path.match(/^\/api\/admin\/roles\/([^/]+)(\/permissions)?$/)!;
+    const role = roles[name];
+    if (!role) return Response.json({ error: "Role not found" }, { status: 404 });
+    // The pinned release answers 200 also when the write failed.
+    if (permissions && !options.ignoreWrites) {
+      for (const [type, values] of Object.entries<any>(body.permissions)) role.permissions[type] = { ...role.permissions[type], ...values };
+    }
+    return Response.json({ role });
+  };
+  return { fetcher: fetcher as typeof fetch, roles, calls, agents };
+}
+
+describe("role step", () => {
+  const apply = (fake: ReturnType<typeof fakeRoles>) => applyRoles("http://127.0.0.1:9045", "admin@example.test", "secret-password", fake.fetcher);
+
+  test("ordinary users may use agents but not create or share them; the converter may create but not share", () => {
+    expect(ROLE_PERMISSIONS.USER.AGENTS).toEqual({ USE: true, CREATE: false, SHARE: false, SHARE_PUBLIC: false });
+    expect(Object.keys(ROLE_PERMISSIONS).sort()).toEqual(["USER", "co-workspace-converter"]);
+    expect(ROLE_PERMISSIONS["co-workspace-converter"]).toEqual({
+      AGENTS: { USE: true, CREATE: true, SHARE: false, SHARE_PUBLIC: false },
+      SKILLS: { USE: true, CREATE: true, SHARE: false, SHARE_PUBLIC: false },
+      MCP_SERVERS: { USE: true, CREATE: false, SHARE: false, SHARE_PUBLIC: false },
+    });
+  });
+
+  test("creates the converter role, sets both roles and reads them back; a second run works too", async () => {
+    const fake = fakeRoles();
+    await apply(fake);
+    expect(fake.calls[0]).toBe("POST /api/auth/login");
+    // The record of the tenant is checked before anything is written.
+    expect(fake.calls[1]).toBe("GET /api/admin/roles/USER");
+    expect(fake.calls.slice(-2)).toEqual(["GET /api/admin/roles/USER", "GET /api/admin/roles/co-workspace-converter"]);
+    expect(fake.roles.USER.permissions.AGENTS.CREATE).toBe(false);
+    expect(fake.roles.USER.permissions.BOOKMARKS).toEqual({ USE: true });
+    expect([...fake.agents]).toEqual([OPS_USER_AGENT]);
+    await apply(fake);
+    expect(fake.roles["co-workspace-converter"].permissions.AGENTS.CREATE).toBe(true);
+  });
+
+  test("fails when the values read back differ, although LibreChat answered 200", async () => {
+    await expect(apply(fakeRoles({ ignoreWrites: true }))).rejects.toThrow("USER.AGENTS.CREATE is true, not false");
+  });
+
+  test("writes nothing when the administrator is not in the tenant of the stack", async () => {
+    const fake = fakeRoles({ tenantId: undefined });
+    await expect(apply(fake)).rejects.toThrow("tenant");
+    expect(fake.calls).toEqual(["POST /api/auth/login", "GET /api/admin/roles/USER"]);
+  });
+
+  test("a failed sign-in stops the step and does not repeat the password", async () => {
+    for (const options of [{ loginStatus: 422 }, { login: { twoFAPending: true } }]) {
+      const fake = fakeRoles(options);
+      const error = await apply(fake).then(() => undefined, (e: Error) => e);
+      expect(error?.message).toContain("sign-in");
+      expect(error?.message).not.toContain("secret-password");
+      expect(fake.calls).toEqual(["POST /api/auth/login"]);
+    }
+  });
+
+  test("a value that is missing counts as not set", () => {
+    expect(roleDifferences("r", { AGENTS: { CREATE: false, USE: true } }, { AGENTS: { USE: true } })).toEqual([]);
+    expect(roleDifferences("r", { AGENTS: { CREATE: false, USE: true } }, undefined)).toEqual(["r.AGENTS.USE is false, not true"]);
+  });
+
+  test("the command wants an e-mail address and takes no password argument", async () => {
+    expect(await ops(["roles"], {})).toBe(2);
+    expect(await ops(["roles", "not-an-address"], {})).toBe(2);
+    expect(await ops(["roles", "admin@example.test", "a-password"], {})).toBe(2);
+  });
+
+  test("librechat.yaml sets no agent permission: at start it would also reach administrators", () => {
+    expect(config.interface.agents).toBeUndefined();
   });
 });
 

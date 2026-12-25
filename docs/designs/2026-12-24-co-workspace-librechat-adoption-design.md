@@ -1,6 +1,6 @@
 # co-workspace on LibreChat: native agents plus a workspace server
 
-- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md). The owner confirmed the section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)).
+- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md). The owner confirmed the section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The owner limited agent creation on 2026-12-26 ([DEC-20261226-01](../decisions/DEC-20261226-01.md)); see [Who may create agents](#who-may-create-agents).
 - **Date**: 2026-12-24
 - **Spec id**: `2026-12-24-co-workspace-librechat-adoption-design`
 - **Scope**: `services/co-workspace` (user interface, conversation layer, agent runtime). `templates/` content stays the source of truth.
@@ -144,7 +144,7 @@ An upgrade stays cheap only when we touch LibreChat at documented points. Everyt
 | B1 | `librechat.yaml` and environment | Endpoints, approval policy, theme, limits | `docker/librechat/librechat.yaml`, `.env.sample` |
 | B2 | MCP over HTTP | All workspace tools | `src/workspace/mcp.ts` |
 | B3 | Agent and skill HTTP APIs | Converter | `src/converter/librechat.ts` |
-| B4 | Admin and permission HTTP APIs | Group shares, group lookup | `src/converter/access.ts` |
+| B4 | Admin and permission HTTP APIs | Group shares, group lookup. Role permissions (section 8) | `src/converter/access.ts`. For role permissions, `scripts/librechat-ops.ts` |
 | B5 | Chat, status and resume HTTP APIs | Contract tests only | `scripts/contract-librechat.ts` |
 | B6 | Vendor command-line scripts in the image | First admin, user removal | `scripts/librechat-ops.ts` |
 | B7 | Tool approval hook, a documented trusted module | Only if the `allow` and `ask` lists cannot express a rule | None today |
@@ -340,7 +340,7 @@ The converter reads `templates/co-*` and writes agents and skills through LibreC
 - A dry run prints creates, updates and removals. Removal is a separate, explicit step.
 - A drift check compares LibreChat with the source and reports manual edits. The converter does not overwrite an edited object without a flag.
 - Users get the viewer role only, so they cannot change a generated agent.
-- Run the converter as a dedicated service account, not as a person.
+- Run the converter as a dedicated service account, not as a person. The account needs its own role (section 8, [Who may create agents](#who-may-create-agents)).
 
 ### Sharing
 
@@ -353,6 +353,59 @@ Sharing one team needed 33 separate permissions in the trial: 12 agents and 21 s
 - The current service stores only a hash of each email. Accounts cannot be moved to LibreChat, because it needs the address. Users register again or sign in with Google.
 - Old conversations cannot be rebuilt, because user messages were not stored (D1). Team files can be exported for each user.
 - Disable open registration. LibreChat gives the first registered account the admin role **[D]**, so the operator must create that account before anyone else can reach the server.
+
+### Who may create agents
+
+The owner ruled on 2026-12-26 that ordinary users may not create agents ([DEC-20261226-01](../decisions/DEC-20261226-01.md)). Implemented the same day: `scripts/librechat-ops.ts roles`, contract check `agent-roles`.
+
+| Role in LibreChat | Use shared team agents | Create, change, copy, share or publish agents |
+|---|---|---|
+| `USER` (ordinary users) | Yes, with the viewer role on each shared object | No |
+| `ADMIN` | Yes | Yes, unchanged |
+| `co-workspace-converter`, a new role for the service account only | Not needed | Create, change and delete its own agents and skills. No sharing |
+
+**Set role permissions, not `librechat.yaml`.** The keys `interface.agents.use`, `create`, `share` and `public` exist in v0.8.9, but they do not fit this rule **[D]**:
+
+- At start, LibreChat writes them to both built-in roles, `USER` and `ADMIN`. `create: false` would also stop administrators. The vendor page now says "`USER` role only", but it describes a later version. The source of the pinned tag decides.
+- At start, it writes only the role records that have no tenant. Every account of this stack belongs to the tenant `co-workspace`, which has its own role records.
+
+So `librechat.yaml` gets no `interface.agents` block. An administrator of the tenant sets these values through the vendor's role API (touch point B4):
+
+| Call | Body |
+|---|---|
+| `PATCH /api/admin/roles/USER/permissions` | `{"permissions":{"AGENTS":{"USE":true,"CREATE":false,"SHARE":false,"SHARE_PUBLIC":false}}}` |
+| `POST /api/admin/roles` | `{"name":"co-workspace-converter","description":"Team converter service account","permissions":{"AGENTS":{"USE":true,"CREATE":true},"SKILLS":{"USE":true,"CREATE":true},"MCP_SERVERS":{"USE":true}}}` |
+
+**The service account changes role.** It has the role `USER` today. The management API checks `AGENTS.USE` and `AGENTS.CREATE` of the bound account's role for create, update and delete **[D]**. With the first call alone, the converter would stop working. `scripts/librechat-ops.ts` creates the account with the new role name instead, and a later run of `service-account` (part of `up.sh`) moves an existing account to it. Do not give the account the role `ADMIN`, because that grants far more than it needs.
+
+The `roles` command creates the converter role when it is missing, then writes both roles with the permissions call, so that a second run repairs changed values. It also writes the converter's remaining flags as `false` (no sharing, no new MCP servers). It writes nothing unless the record it reads belongs to the tenant.
+
+**Order at setup**: service account, first administrator, the two role calls, first ordinary user, converter. LibreChat refuses an account whose role has no record, so the converter fails visibly if the role step is missing **[D]**.
+
+**What v0.8.9 does in each path** (source of tag `v0.8.9`, commit `d4e85d2`; read):
+
+| Path | Finding **[D]** |
+|---|---|
+| Agent builder and its API: create, change, copy, restore a version, delete, actions | Each needs `AGENTS.CREATE`. The builder entry in the side menu follows the same permission |
+| Share an agent | Needs `AGENTS.SHARE`, or the administrator capability for agents. Public sharing needs `AGENTS.SHARE_PUBLIC` |
+| Marketplace | It lists agents and creates none. `USER` does not have it by default |
+| Management API | Accepts only a bound machine client, then checks the role of the bound account |
+| Remote agent API | It runs existing agents. `USER` does not have it by default |
+| Use a shared agent | Needs `AGENTS.USE` and view access to the object. Both stay |
+| Restart | Role values set by an administrator stay, as long as `librechat.yaml` has no `interface.agents` |
+| Skills, prompts, presets | Separate objects that `AGENTS` permissions do not cover. This rule does not change them. See [Still open](#still-open) |
+
+**Verified on 2026-12-26** by the contract run against the pinned images with a mock model: the calls, the change of an existing service account's role, the missing builder entry for an ordinary user, the converter with exactly these permissions, and a restart of `api`. The other rows of the table above (versions, actions, marketplace, management and remote agent API) come from the source and were not run one by one. An upgrade from the previous release was not run.
+
+**Acceptance criteria** for the implementation, as contract checks against the pinned image:
+
+- [x] An ordinary user gets `403` for creating and for copying an agent, and does not see the agent builder.
+- [x] The same user can still chat with a shared lead agent, and its specialists still run.
+- [x] An administrator can still create and share an agent.
+- [x] The converter can still create, change and delete agents and skills.
+- [x] All four still hold after a restart of the `api` container.
+- [x] The role step reads the roles back and fails when a value differs. LibreChat can answer `200` although the write failed **[D]**.
+- [x] Role checks in the contract run read the record of the tenant, not the one without a tenant.
 
 ### Chat attachments
 
@@ -608,7 +661,7 @@ The new service runs beside the current one on its own port, network and volumes
 |---|---|
 | Unit | Path rules, hash allowlist, link signing and expiry, job ownership, converter mapping, `extends:` resolution, limits |
 | Broker | The tool profile accepts only `none` networking and the listed mounts. Every other create request is refused |
-| Contract | Against the pinned LibreChat: headers arrive, also from subagents; approval inside a subagent; reject; resume after restart; share a whole team; stop |
+| Contract | Against the pinned LibreChat: headers arrive, also from subagents; approval inside a subagent; reject; resume after restart; share a whole team; stop; only administrators and the converter create agents |
 | Security | Two users and two groups cannot read each other's files. A model-written script cannot run through `run_script`. A forged header without the token fails. A secret write is refused |
 | Quality | Reference tasks with an independent answer key, repeated runs |
 
@@ -650,12 +703,17 @@ The owner decided O1 to O7 on 2026-12-24: opencode-go as the provider, and the r
 | O12 | Drop the Anthropic and Gemini API forms | Yes, after a check of real clients |
 | O13 | Upgrade cadence and owner | Weekly check, 14 days wait, 30 days to finish. The operator decides |
 | O14 | Secrets must work on the new service before the old one goes | Yes |
+| O15 | May ordinary users create agents? | No. They use the shared team agents. Ruled on 2026-12-26 ([DEC-20261226-01](../decisions/DEC-20261226-01.md)) |
 
 ### Still open
 
 | Item | Rule until decided | Needed before |
 |---|---|---|
 | May client data go to the model provider? | Fictional or non-client data only | Any use with client data |
+| May ordinary users create skills? In v0.8.9 they may by default, for themselves. Sharing is off by default | Vendor default | Stage 3 |
+| May ordinary users create prompts and presets? A preset holds personal instructions for a chat. Both are allowed by default | Vendor default | Stage 3 |
+| May ordinary users chat with a model directly, with tools chosen for that chat? LibreChat treats this as a temporary agent and stores no agent | Vendor default | Stage 3 |
+| Do the other role values in `interface` (`mcpServers`, `sharedLinks`) belong in the role step too? The two limits above apply to them as well | Check the tenant's role records in the contract run | Stage 3 |
 | Are the gates in section 12 right? | Answered: the owner confirmed them unchanged on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)) | Closed |
 
 ## 16. ADR impact
@@ -677,6 +735,11 @@ Repository:
 - [Shared teams design](2026-11-09-gw-shared-teams-design.md)
 - [Tenant loop design](2026-11-08-gw-tenant-loop-and-hardening-design.md)
 - [External dependency standard](2026-11-07-external-deps-standard-design.md) and [image type](2026-12-06-external-deps-image-type-design.md)
+
+LibreChat v0.8.9 source, read on 2026-12-26 for section 8:
+
+- [Role values at start](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/app/permissions.ts), [start sequence](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/index.js), [role records](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/data-schemas/src/methods/role.ts), [role defaults](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/data-provider/src/roles.ts), [role API](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/admin/roles.ts)
+- [Agent routes](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/routes/agents/v1.js), [management create](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/agents/creates.ts), [sharing rules](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/middleware/share.ts)
 
 Vendor documentation, read on 2026-12-24:
 
