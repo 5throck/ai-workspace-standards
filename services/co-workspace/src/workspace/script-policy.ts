@@ -5,7 +5,9 @@
  * working folder, would run model-written code without the `run_code` approval.
  *
  * The list is closed: a team or script that is not on it is refused. Add an entry only after
- * reading the script and everything it imports or starts. */
+ * reading the script and everything it imports or starts.
+ *
+ * A listed script also must not start Bun with -e, --eval, -p, --print or a program on stdin. */
 import { ToolError } from "./paths";
 
 /** True when these arguments are safe. */

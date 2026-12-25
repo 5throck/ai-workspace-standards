@@ -236,9 +236,9 @@ and choose again. Nothing runs until the question is gone.
 - To get a file back, ask the team for a download link.
 - Upload and download links work for 10 minutes. Anyone who has a link can use it during that
   time, so do not pass it on.
-- Each person has a storage limit for each team. When it is reached, the team says so: you cannot
-  add files, and a script that would make the workspace larger is ended. Ask the team to delete files
-  you no longer need. Files of a conversation that you delete stay until an operator removes them.
+- Each person has a storage limit for each team. It covers both the size of the files and their
+  number. When it is reached, the team says so: you cannot add files, and a script that would make
+  the workspace larger is ended. Ask the team to delete files you no longer need. Files of a conversation that you delete stay until an operator removes them.
 
 ### 10.4 Branches, forks and copies
 

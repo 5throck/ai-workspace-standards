@@ -16,12 +16,17 @@ export interface Behavior {
   sleepMs?: number;
   /** Bytes that the script or code writes to output/grown.bin. */
   writeBytes?: number;
+  /** Empty files that the script or code creates in output/. */
+  emptyFiles?: number;
   /** File under the conversation folder that the script or code deletes. */
   remove?: string;
   /** Folder under output/ that the script or code creates and makes unreadable. */
   lockDir?: string;
   /** Folder under output/ that the script or code makes readable again, after sleepMs. */
   unlockDir?: string;
+  /** Container ids that `ps` lists, and its exit code. */
+  psIds?: string;
+  psExit?: number;
 }
 export interface Call {
   argv: string[];
@@ -56,6 +61,16 @@ async function main() {
     writeFileSync(join(state, `killed-${argv[1]}`), "");
     return 0;
   }
+  if (argv[0] === "version") {
+    process.stdout.write("0.0.0-fake\n");
+    return 0;
+  }
+  const file = join(state, "behavior.json");
+  const b: Behavior = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+  if (argv[0] === "ps") {
+    process.stdout.write(b.psIds ?? "");
+    return b.psExit ?? 0;
+  }
   if (argv[0] !== "run") return 0;
   const name = argv[argv.indexOf("--name") + 1];
   const cmd = argv.slice(argv.indexOf("--entrypoint") + 3);
@@ -75,11 +90,10 @@ async function main() {
     });
     return await p.exited;
   }
-  const file = join(state, "behavior.json");
-  const b: Behavior = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   const mount = argv.find((a) => a.endsWith(":/work/conversation"))?.split(":")[0];
   if (mount && b.remove) rmSync(join(mount, b.remove));
   if (mount && b.writeBytes) writeFileSync(join(mount, "output/grown.bin"), new Uint8Array(b.writeBytes));
+  if (mount && b.emptyFiles) for (let i = 0; i < b.emptyFiles; i++) writeFileSync(join(mount, `output/empty-${i}`), "");
   if (mount && b.lockDir) mkdirSync(join(mount, "output", b.lockDir), { mode: 0o000 });
   if (b.stdoutHex) process.stdout.write(Buffer.from(b.stdoutHex, "hex"));
   if (b.stdout) process.stdout.write(b.stdout.repeat(b.stdoutRepeat ?? 1));

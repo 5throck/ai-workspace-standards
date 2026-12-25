@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { loadWorkspaceConfig, type WorkspaceConfig } from "../../services/co-workspace/src/workspace/config";
 import type { Caller } from "../../services/co-workspace/src/workspace/identity";
 import { ensureWorkspace } from "../../services/co-workspace/src/workspace/paths";
+import { usage } from "../../services/co-workspace/src/workspace/quota";
 import { createTools } from "../../services/co-workspace/src/workspace/tools";
 import { fakeDocker } from "./co-workspace-ws-fake-docker";
 
@@ -106,6 +107,22 @@ describe.skipIf(!posix)("file tools through a container", () => {
     expect(r.text).toContain("quota");
     // Replacing a file counts only the difference.
     expect((await call("write_file", { path: "output/a", content: "y".repeat(90) }, carol, small)).isError).toBeFalsy();
+  });
+
+  test("a new file above the file limit is refused, a replacement is not", async () => {
+    const dave = { ...alice, userId: "bbbbbbbbbbbbbbbbbbbbbbbb" };
+    // The folders of a new workspace count too.
+    const d = await ensureWorkspace(cfg, dave);
+    const small = { ...cfg, maxFiles: (await usage(join(d.shared, ".."))).files + 1 };
+    expect((await call("write_file", { path: "output/a", content: "1" }, dave, small)).isError).toBeFalsy();
+    const r = await call("write_file", { path: "output/b", content: "2" }, dave, small);
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain(`limit of ${small.maxFiles} files`);
+    expect((await call("write_file", { path: "output/a", content: "3" }, dave, small)).isError).toBeFalsy();
+  });
+
+  test("the file limit is 20,000 unless it is set", () => {
+    expect(cfg.maxFiles).toBe(20_000);
   });
 
   test("team files are readable and never writable", async () => {
