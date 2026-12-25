@@ -6,6 +6,7 @@ All notable changes to the template variants are documented here.
 
 ## [Unreleased]
 ### Fixed
+- **[2026-12-25]**: fix(co-consult): `python/normalize.py` subtracted the signed DART investing cash flow from operating cash flow, so an investing outflow raised `free_cash_flow`; it now adds it, as `kpi.py` does. The ROIC root of the driver tree reports its change in percentage points like every other ratio node, and `financial-report.ts` 1.0.1 labels changes `pp` for ratio nodes and `%` for the rest. Weights are unchanged; reported values change on the next run.
 - **[2026-12-24]**: fix(co-consult): `python/kpi.py` computed `revenue_3yr_cagr` over values two years apart with an exponent of 1/3, which understated the rate. It now uses the real span between the two years, as `driver_tree.py` does. The output key is unchanged, so reported values change on the next run.
 - **[2026-12-23]**: fix(ci): the `unit-tests` job in the delivered CI workflow (common and co-abap) allows 25 minutes instead of 15, so large suites are not cancelled after passing (U-20261223-001).
 - **[2026-12-23]**: fix(co-safety): `scripts/co-safety/lib/auto-executor.ts` 1.0.0 → 1.0.1 imports the retry helper from its real location (`../../retry-handler`).

@@ -113,15 +113,15 @@ function closure(files: Map<string, string>, entry: string): string[] {
  * script-policy.ts, and only then update the value here. */
 const REVIEWED: Record<string, Record<string, string>> = {
   "co-consult": {
-    "python/driver_tree.py": "62de0032168b6ec3045ccfd08d1de307120b12ca2edd54e7d4d23cabc967e556",
+    "python/driver_tree.py": "4986404918764e5d80411c6085e42302938882247def51e440eaf1e14add29e4",
     "python/kpi.py": "7069e35758580aeea96d993ef267add84efe414549f98e835ad91c30bfac090a",
-    "python/normalize.py": "6b43e6fb26ae90c94d771e78ef285c0e3dd873d557a11a75ad7147f608e6ba64",
+    "python/normalize.py": "f7d75a89a93c231deb4f612c8ec622aaa352c651431bff8eb54e298695c56122",
     "python/validate.py": "be17b7bec7594799fc8f9240826bfc243e9438807f7c5f5897437b4b90b4fa4c",
     "scripts/co-consult/financial-driver-tree.ts": "b1ddf9458f9ba22727289d25729bc0de6d71e30035cb42af3861e712c7cf835c",
     "scripts/co-consult/financial-kpi.ts": "8cacff6cc72ebb9f0270ed0f5855158a45346f058fb91a92d8376b313a4a78ff",
     "scripts/co-consult/financial-normalize.ts": "82d66f316fd90563d0644e7953f731a0390342da659c00de9c5d6a437bc9e610",
     "scripts/co-consult/financial-pipeline.ts": "dad074da5d451767ef888dd089cf0405826ef5f49cf310069a7770a336864519",
-    "scripts/co-consult/financial-report.ts": "71aa54afbfd50025b4b6c70b14e6dcaa1bcb4e2887cd46091d5d6b52976df675",
+    "scripts/co-consult/financial-report.ts": "20106bcde9695ea859a4f5c30d84a645288b114677fa533f96b91359ed408dfd",
     "scripts/co-consult/financial-validate.ts": "062b6f7b73e6a2b8ee29f5c5af9515064eed938d7560f26b14d809139d4768fe",
     "scripts/co-consult/md-to-report.ts": "1bed140e741e47d3c047803e88504d533368d77403798fef36d218e66679e40b",
   },
