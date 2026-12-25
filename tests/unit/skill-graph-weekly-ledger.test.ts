@@ -766,6 +766,54 @@ describe("deterministic multi-process stress (QA round 5 items 1+2)", () => {
   }, 180000);
 });
 
+// The stress tests above can only hit this interleaving by chance; here the
+// seam forces it: a publisher stalls between its used-generation check and the
+// rename, while another process acquires and releases that same generation.
+describe("ledger lock mutual exclusion with a delayed publisher", () => {
+  function acquireWithStall(dir: string, whileStalled: () => void) {
+    let stalled = false;
+    return acquireLedgerLock(dir, {
+      timeoutMs: 200,
+      onBeforeRename: () => {
+        if (stalled) return;
+        stalled = true;
+        whileStalled();
+      },
+    });
+  }
+
+  test("never grants the lock while a newer holder has it", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sgd-stall-a-"));
+    try {
+      let holder: ReturnType<typeof acquireLedgerLock> | undefined;
+      expect(() =>
+        acquireWithStall(dir, () => {
+          releaseLedgerLock(acquireLedgerLock(dir));
+          holder = acquireLedgerLock(dir);
+        }),
+      ).toThrow(/held by another process/);
+      expect(holder!.gen).toBe(2);
+      expect(ledgerLockIsHeldBy(holder!)).toBe(true);
+      expect(readdirSync(dir).filter((f) => f.startsWith("ledger.lock"))).toEqual(["ledger.lock.2"]);
+      releaseLedgerLock(holder!);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("never reuses a generation released during the stall", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sgd-stall-b-"));
+    try {
+      const lock = acquireWithStall(dir, () => releaseLedgerLock(acquireLedgerLock(dir)));
+      expect(lock.gen).toBe(2);
+      releaseLedgerLock(lock);
+      expect(readdirSync(dir).filter((f) => f.startsWith("ledger.lock"))).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("ledger integrity on read (QA round 4 item 5 → QA round 5 item 3)", () => {
   function writeLedger(dir: string, lines: string[]): void {
     mkdirSync(dir, { recursive: true });
