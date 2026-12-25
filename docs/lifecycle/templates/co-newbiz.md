@@ -19,7 +19,7 @@ New-business-review variant exported from the co-newbiz project. Covers the new-
 ### Review Phase
 
 - [x] variant.json exists with valid schema (status beta, version 0.1.0)
-- [x] Variant Readiness Gate: readiness evaluated (report-only; remaining FAIL rows tracked — upgrade readiness conflicts, delivery parity gaps, docs completeness, AI governance assessment, and service readiness S2–S8)
+- [x] Variant Readiness Gate: readiness evaluated (report-only; remaining FAIL rows tracked — upgrade readiness conflicts, delivery parity gaps, docs completeness, AI governance assessment, and service readiness S2, S3, S5, S6 and S8; S1, S4 and S7 pass)
 - [x] All 40 agents present with `docs/lifecycle/agents/<name>.md` records — PM record added 2026-12-26 per T-20261226-001
 - [x] All 68 variant skills present with `docs/lifecycle/skills/<name>.md` records
 - [x] Every agent and skill `file` path resolves on disk

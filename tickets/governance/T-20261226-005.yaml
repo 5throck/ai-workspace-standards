@@ -26,9 +26,13 @@ history:
   - at: '2026-12-26T07:48:52.162+09:00'
     from: waiting
     to: running
-  - at: '2026-12-26T07:58:01.782+09:00'
+  - at: '2026-12-26T08:37:00.547+09:00'
     from: running
     to: review
-result: null
+result: >-
+  Fixtures use computed ids; the two historical values are excepted by exact
+  path and value in the full-scan config (owner approved 2026-12-26). gitleaks
+  git over f92bc8b5..HEAD: 0. Full history: 0 in this file, 3 findings elsewhere
+  remain. Same values in another path are still flagged. Config parity test 3/3.
 error: null
 fingerprint: sha256:d998db91c6b4d8a369b79820dc3ef6c386d0d8e980a7b3f3273a6c018fb558a3

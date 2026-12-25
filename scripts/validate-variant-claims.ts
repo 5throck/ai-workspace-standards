@@ -3,9 +3,9 @@
 // v1.10.1 (2026-12-26, T-20261226-002): declared co-newbiz scripts exposed false positives —
 //          extractBareImports ignores comments and placeholder specifiers (${...}); check q
 //          accepts node_modules install paths and common scripts subdirectory targets;
-//          check p ignores literal collection/object/comparison contexts (Sets, Maps,
-//          object maps, endsWith/includes, equality checks). No verdict weakening for
-//          real spawn/import targets.
+//          check p accepts a .ts/.py literal on a module-name data line (Set/Map, string
+//          test, object map, equality) only when the template ships a file of that name.
+//          A missing file is still reported, and lines that spawn stay path-strict.
 // v1.10.0 (2026-12-24, co-newbiz template): check e accepts a human role registered in the
 //          template's procedures/_human-roles.yaml as a stage owner_agent (stages only).
 // v1.9.0 (2026-12-24, co-newbiz template): check a also accepts the manifest agent count plus
@@ -1641,16 +1641,20 @@ function looksLikePathLiteral(lit: string): boolean {
   return BARE_BASENAME_RE.test(lit);
 }
 
-/** v1.10.1: quoted .ts/.py literals in collection/object/comparison contexts are
- * module-name data, never spawn-target arguments (e.g. a Set of filenames or an
- * object map of renderer names). Skip those lines so declared scripts are not
- * false-flagged. */
-function isNonSpawnLiteralContext(line: string): boolean {
-  if (/new\s+(?:Set|Map)\s*\(/.test(line)) return true;
-  if (/\.(?:endsWith|startsWith|includes)\(/.test(line)) return true;
-  if (/^\s*[A-Za-z0-9_$]+\s*:\s*['"][^'"]+['"]\s*,?\s*$/.test(line)) return true;
-  if (/[!=]==?\s*['"][^'"]+['"]/.test(line)) return true;
-  return false;
+const DATA_LINE_PATTERNS: RegExp[] = [
+  /new\s+(?:Set|Map)\s*\(/,
+  /\.(?:endsWith|startsWith|includes)\(/,
+  /^\s*[A-Za-z0-9_$]+\s*:\s*['"][^'"]+['"]\s*,?\s*$/,
+  /[!=]==?\s*['"][^'"]+['"]/,
+];
+const SPAWN_CALL_RE = /\b(?:spawn|spawnSync|exec|execSync|execFile|execFileSync|fork)\s*\(|\$`/;
+
+/** v1.10.1: a literal on a module-name data line (a Set of filenames, an object
+ * map of renderer names) is satisfied by a file of that name anywhere in the
+ * template. Lines that also spawn are excluded, so their paths stay strict. */
+export function isShippedDataLiteral(line: string, lit: string, templateFiles: readonly string[]): boolean {
+  if (SPAWN_CALL_RE.test(line) || !DATA_LINE_PATTERNS.some((re) => re.test(line))) return false;
+  return templateFiles.some((f) => f === lit || f.endsWith(`/${lit}`));
 }
 
 /**
@@ -1759,6 +1763,9 @@ function checkP(): { skipped?: string } {
   }
   // Per-prefix skip counters, surfaced as informational warnings after the scan.
   const skippedByPrefix = new Map<string, number>();
+  const templateFiles = [...new Bun.Glob("**/*.{ts,py,mjs,cjs,js,sh}").scanSync({ cwd: tpl })]
+    .map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => !f.split("/").includes("node_modules"));
 
   for (const entry of local) {
     if (!entry || typeof entry !== "object") continue;
@@ -1775,7 +1782,6 @@ function checkP(): { skipped?: string } {
 
     stripCommentLines(text, extname(abs)).forEach((line, i) => {
       if (IMPORT_STATEMENT_RE.test(line)) return;
-      if (isNonSpawnLiteralContext(line)) return;
       for (const m of line.matchAll(/['"]([^'"\n]+)['"]/g)) {
         const lit = m[1];
         if (!SPAWN_TARGET_EXT_RE.test(lit)) continue;
@@ -1824,6 +1830,7 @@ function checkP(): { skipped?: string } {
           resolve(scriptDir, "..", "..", "python", lit),
         ];
         if (candidates.some((c) => existsSync(c))) continue;
+        if (isShippedDataLiteral(line, lit, templateFiles)) continue;
         if (matchedExternal) {
           skippedByPrefix.set(matchedExternal.prefix, (skippedByPrefix.get(matchedExternal.prefix) ?? 0) + 1);
           continue;
