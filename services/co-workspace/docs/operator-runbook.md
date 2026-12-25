@@ -1024,8 +1024,10 @@ the owner creates, and new accounts must receive the tenant id.
   Reloading the page ends it. The contract run reports each time it had to do so.
 - The people picker of the share dialog can show "No results found" without having searched. Typing
   one more character, or deleting and retyping the last one, starts the search.
-- The workspace quota is a soft limit. Enforce the hard limit at the filesystem that holds
-  `CO_WORKSPACE_NEXT_DATA` (a volume of its own, or a filesystem quota).
+- The workspace limits, on size (`WORKSPACE_QUOTA_BYTES`) and on the number of files, folders and
+  links (`WORKSPACE_MAX_FILES`, default 20,000), are soft limits. Enforce the hard limit at the
+  filesystem that holds `CO_WORKSPACE_NEXT_DATA` (a volume of its own, or a filesystem quota). Both
+  values can be set in `stack.env`. A path that `write_file` writes has at most 32 parts.
 - The workspace server holds a file in memory while it is transferred, so it takes one transfer at a
   time, upload or download, and answers 503 to a second one; the user tries the link again. A transfer
   that does not finish within 2 minutes is ended.
@@ -1033,27 +1035,46 @@ the owner creates, and new accounts must receive the tenant id.
 ### Free the space of deleted conversations
 
 Deleting a conversation in LibreChat does not remove its workspace folder, and the folder still counts
-towards the quota. The stack does not read LibreChat's database to find such folders, so the person
+towards the limits. The stack does not read LibreChat's database to find such folders, so the person
 who owns the conversation says which ones are gone.
 
 1. Take a backup ([`backup-restore.md`](backup-restore.md) section 8.1) and start the stack again.
-2. List the conversation folders with their size:
+2. List the conversation folders. Each line shows the workspace key, the conversation id, the user,
+   the team, the last recorded tool call and the size in bytes:
 
    ```sh
-   DATA=$(sed -n 's/^CO_WORKSPACE_NEXT_DATA=//p' "${CO_WORKSPACE_NEXT_STATE:-$HOME/.co-workspace-next}/stack.env" | tail -n 1)
-   du -sh "$DATA"/workspaces/*/conversations/*
+   docker exec co-workspace-next-workspace-1 bun src/workspace/cleanup.ts list
    ```
 
-3. Find whose each folder is (the folder name is the conversation id):
+   A `-` means that no tool call was recorded for the folder.
 
-   ```sh
-   docker exec co-workspace-next-workspace-1 bun -e 'const {Database}=require("bun:sqlite");const db=new Database(process.env.WORKSPACE_DATA_DIR+"/workspace-server.db",{readonly:true});console.table(db.query("SELECT DISTINCT user, team, conversation FROM audit WHERE user != \"\"").all())'
-   ```
-
-4. Ask that person which conversations they deleted. The id of a conversation they still have is the
+3. Ask that person which conversations they deleted. The id of a conversation they still have is the
    end of its address, `/c/<id>`.
-5. Remove each confirmed folder by its full path, when nothing runs in that conversation:
-   `rm -r "$DATA/workspaces/<key>/conversations/<id>"` (on Linux with `sudo`). Leave `shared/`.
+4. Remove each confirmed folder. Without `--apply` the command only prints what it would remove:
+
+   ```sh
+   docker exec co-workspace-next-workspace-1 bun src/workspace/cleanup.ts remove <key> <conversation>
+   docker exec co-workspace-next-workspace-1 bun src/workspace/cleanup.ts remove <key> <conversation> --apply
+   ```
+
+   It removes that one folder and never `shared/`. It refuses while a tool container of the workspace
+   runs, or when it cannot check that. Nothing is removed automatically.
+
+### Measure the tool start time
+
+The architect's ruling on spike S3 asks for this measurement on the host that will serve users, with
+no unrelated load, before stage 2 closes (stage report, "Remaining work"):
+
+```sh
+docker exec co-workspace-next-workspace-1 bun scripts/measure-tool-start.ts [--runs 3] [--calls 100] [--parallel 1,4] [--json]
+```
+
+It calls `fs list`, `code bun` and `code python` through the broker with an empty workspace, and
+prints the CPU count, the Docker version, the load average, and the median, p95 and maximum of every
+run. A row passes when its p95 is at or below 1000 ms and no call failed; rows are not averaged.
+`PASS` or `FAIL` is printed only for at least 3 runs of at least 100 calls, anything smaller is a
+smoke run. Exit 0 means pass (or a clean smoke run), 1 a failed row, 2 that it cannot run. It uses
+synthetic users and removes their folders at the end.
 
 ### Upgrade and rollback
 

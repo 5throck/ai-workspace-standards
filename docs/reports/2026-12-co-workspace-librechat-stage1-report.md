@@ -3,13 +3,13 @@
 **Date:** 2026-12-25
 **Plan:** `docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md`, Task 15
 **Spikes:** [2026-12-co-workspace-librechat-stage1-spikes.md](2026-12-co-workspace-librechat-stage1-spikes.md)
-**Status:** built, not deployed. Stage 1 is complete in these terms: the ten exit criteria are met on an isolated test stack with a mock model and fictional data, with the limits named in the table (the theme and logo check of criterion 1 is not done). The owner confirmed the design section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). One condition of the architect's spike ruling (S3, start cost through the broker) is not met; the architect accepted it for stage 1 and moved it to the stage 2 exit. Stage 2 has not started. Updated 2026-12-25.
+**Status:** built, not deployed. Stage 1 is complete in these terms: the ten exit criteria are met on an isolated test stack with a mock model and fictional data, with the limits named in the table (a logo, named in the check of criterion 1, is not configurable in the pinned release). The owner confirmed the design section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). One condition of the architect's spike ruling (S3, start cost through the broker) is not met; the architect accepted it for stage 1 and moved it to the stage 2 exit. Stage 2 has not started. Updated 2026-12-25.
 
 ## Exit criteria
 
 | # | Criterion (from the plan) | Result | Evidence or gap |
 |---|---|---|---|
-| 1 | All contract checks pass at the pinned digest, at least one for each touch point in use | Pass, with limits | Full run on data created by v0.8.8, repeated on 2026-12-25 with the file transfer limit in place (the change on top of `75f4e95ec`): 18 checks, none failed, none skipped. Two small code changes made after that run (the quota message condition and the release of the transfer slot) are covered by unit tests only. Two LibreChat defects are handled in the runner (below). The plan's configuration check also names theme and logo: **not done**, only the title is configured and checked |
+| 1 | All contract checks pass at the pinned digest, at least one for each touch point in use | Pass, with limits | Full run on data created by v0.8.8, repeated on 2026-12-25 with the file transfer limit in place (the change on top of `75f4e95ec`): 18 checks, none failed, none skipped. Repeated on 2026-12-25 after plan Task 16, again with the upgrade from v0.8.8: 18 checks, none failed, none skipped. Two LibreChat defects are handled in the runner (below). The plan's configuration check also names theme and logo: the title and the theme are configured and checked (plan Task 16); a logo is **not configurable** in v0.8.9 |
 | 2 | `check-updates` on a manifest pinned one version back reports the newer version; the weekly job covers the service | Pass | Checked on a copy pinned to v0.8.8. The changed workflow was reviewed; its scheduled run has not happened yet |
 | 3 | The runbook has the upgrade procedure and the recorded rollback result | Pass | Runbook section 11 (design section 10 steps); results under "Upgrade, rollback and restore". The restore-copy step is by hand: the contract run cannot start from a restored copy |
 | 4 | No open critical or high security finding | Pass | None found; see below. A review of the pull request after the security review raised points that are fixed |
@@ -55,8 +55,9 @@ restore; a later comparison of six chats before and six after a restore all answ
 |---|---|
 | DOCX report through the workspace server | The real co-consult template was converted, `md-to-report.ts` ran through `run_script`, and the 12 KB document downloaded through a signed link with its Korean title, table and list. The tool image has no LibreOffice, so no PDF is made. The script leaves the first `#` heading out of the body |
 | Upload page | Keyboard only, at 375 px and 1280 px: focus visible, file chooser opens, upload succeeds. One defect fixed: a long file name without spaces made the error page scroll sideways. Screenshots: [`2026-12-25-upload-page-verification`](../../services/co-workspace/docs/reports/2026-12-25-upload-page-verification/) |
-| Workspace quota | Covers scripts, code and jobs; unit tests with a fake Docker. It is a soft limit; enforce the hard limit at the filesystem |
+| Workspace quota | Covers scripts, code and jobs, and the number of files as well as their size; unit tests with a fake Docker, also run on Linux. It is a soft limit; enforce the hard limit at the filesystem |
 | Files in transit held in memory | One transfer at a time, upload or download; a second one gets 503. A probe container with the 256 MiB limit and the server's link handler, file backend and tool runner (Docker CLI stood in by a shell script) peaked at 168 MiB with 50 MiB downloads and uploads, alone and from 8 clients at once |
+| Theme | The configured colors arrive in light and dark mode on the sign-in and chat pages. The sign-in button takes the accent color; the send button of the chat stays neutral. Screenshots: [`2026-12-25-theme-verification`](../../services/co-workspace/docs/reports/2026-12-25-theme-verification/) |
 | Reviewed team scripts | A unit test pins the sha256 of every allow-listed script and of what it imports or starts |
 | Converter | It changes a LibreChat object by recorded id only; an object with the same name needs `--adopt` |
 | Approval configuration | With `run_code` moved to `allow` on purpose, the `approval` check fails (plan Task 14 step 4). The file was restored |
@@ -85,6 +86,11 @@ the PM, and the owner may reverse it.
 | Memory, one sample during an earlier run (MiB) | LibreChat 573, MongoDB 213, workspace server 42, Valkey 21, broker 11, local issuer 4 |
 | Start of a no-op tool call through the broker, p95, 1 at once | 258 to 473 ms over two undisturbed runs |
 | The same, 4 at once | 550 to 1178 ms; only Python went above 1 s, in one of the two runs |
+
+A smoke run of `measure-tool-start.ts` on 2026-12-25 (one run of 20 calls per row, on the isolated
+contract stack, **not the serving host**; 4 CPUs, Docker 29.10.2) had p95 values of 393 to 471 ms at
+1 at once and 740 to 875 ms at 4, with no failed call. It is not a ruling measurement; term 2 of the
+ruling stays open.
 
 A third run, taken while other work loaded the host, had p95 values up to 3.1 s. The table of all runs
 is in the spike report.
@@ -141,7 +147,7 @@ this public repository; the owner has them. Review them before any real data is 
 
 | Check | Result |
 |---|---|
-| `bun run test:unit` | 570 files, 8267 tests, none failed (macOS, the change on top of `4e7859b3e`) |
+| `bun run test:unit` | 573 files, 8348 tests, none failed (macOS, the plan Task 16 change on top of `52abd561f`) |
 | Service type check (`tsc --noEmit`) | Pass |
 | Windows | The workspace server tests are skipped there: they use a POSIX shell shim for Docker, and the server refuses data paths with `:`, which every Windows path has. Lifting it would mean changing the mount validation, so it was left. The server itself runs in a Linux container |
 
@@ -150,10 +156,12 @@ The pull request checks are the current result for the whole repository.
 ## Remaining work
 
 1. Before stage 2 closes, measure the tool start time through the broker on the serving host, under the
-   terms of the S3 ruling (the measurement script is to be kept in the repository). The owner may
-   reverse the Valkey decision.
+   terms of the S3 ruling, with `services/co-workspace/scripts/measure-tool-start.ts` (runbook section
+   11). The owner may reverse the Valkey decision.
 2. Nothing is deployed. Stage 2 needs the real model, an identity provider or the tenant decision,
    and a deployment decision.
-3. The six open lower-severity security items, before any real data.
-4. Theme and logo.
+3. The open lower-severity security items, before any real data. The code part of the follow-up work
+   (plan Task 16) is done; the rest is with the operator or a later stage. The owner has the details.
+4. A logo: it waits for a LibreChat release with a logo setting, and for images that the owner
+   supplies.
 5. Newer major versions exist for Valkey (9.2.2) and MongoDB (9.0.9). The pins were not moved.

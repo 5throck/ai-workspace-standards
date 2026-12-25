@@ -799,6 +799,7 @@ model then sends code to `run_code`, which always asks the user.
 | `WORKSPACE_LINK_PORT`, `WORKSPACE_LINK_HOST` | `9041`, `127.0.0.1` | Link listener |
 | `WORKSPACE_PUBLIC_URL` | `http://127.0.0.1:<link port>` | Base of the links as the browser sees it |
 | `WORKSPACE_QUOTA_BYTES` | `1073741824` | Soft storage limit of one person for one team, over all conversations and `shared/`. Above it, uploads and `write_file` are refused. Enforce the hard limit at the filesystem: give the data directory a volume of its own or use the filesystem's quota |
+| `WORKSPACE_MAX_FILES` | `20000` | Soft limit on the number of files, folders and links of the same workspace. Above it, a new file is refused (replacing one is not), and a script or code that adds more is ended |
 | `WORKSPACE_USER_CONTAINERS` | `4` | Tool containers that one user may run at once |
 | `WORKSPACE_JOB_TIMEOUT_MS` | `1800000` | Time limit of a background job |
 

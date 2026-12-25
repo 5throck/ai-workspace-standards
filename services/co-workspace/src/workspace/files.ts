@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { isDeniedName } from "../tenant-files";
 import type { WorkspaceConfig } from "./config";
 import { parseToolPath, ToolError, type WorkspaceDirs } from "./paths";
-import { fileBytes, usedBytes } from "./quota";
+import { fileBytes, usage } from "./quota";
 import { runTool, type RunRequest, type RunResult } from "./runner";
 
 export interface FileBackend {
@@ -20,19 +20,22 @@ const FS_OUTPUT_BYTES = 2 * 1024 * 1024;
 /** Same as the limit in docker/tools/cow-fs.ts. */
 export const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024;
 
-/** Size of the file that a write would replace; 0 when a component is a link or missing. */
-function replacedBytes(base: string, rel: string): number {
+/** What a write of `rel` finds: the size of the file that it replaces, and how many entries (the
+ * file and its missing folders) it creates. A link counts as something new. */
+function target(base: string, rel: string): { replaced: number; added: number } {
+  const parts = rel.split("/");
   let cur = base;
-  try {
-    for (const s of rel.split("/")) {
-      cur = join(cur, s);
-      if (lstatSync(cur).isSymbolicLink()) return 0;
+  for (let i = 0; i < parts.length; i++) {
+    cur = join(cur, parts[i]);
+    try {
+      const st = lstatSync(cur);
+      if (st.isSymbolicLink()) return { replaced: 0, added: 1 };
+      if (i === parts.length - 1) return { replaced: st.isFile() ? fileBytes(st) : 0, added: 0 };
+    } catch {
+      return { replaced: 0, added: parts.length - i };
     }
-    const st = lstatSync(cur);
-    return st.isFile() ? fileBytes(st) : 0;
-  } catch {
-    return 0;
   }
+  return { replaced: 0, added: 0 };
 }
 
 export class ContainerFileBackend implements FileBackend {
@@ -119,8 +122,13 @@ export class ContainerFileBackend implements FileBackend {
     const next = (this.queues.get(d.key) ?? Promise.resolve())
       .catch(() => {})
       .then(async () => {
-        const after = (await usedBytes(dirname(d.shared))) - replacedBytes(base, rel) + Buffer.byteLength(content);
+        const used = await usage(dirname(d.shared));
+        const { replaced, added } = target(base, rel);
+        const after = used.bytes - replaced + Buffer.byteLength(content);
         if (after > this.cfg.quotaBytes) throw new ToolError(`the workspace quota of ${this.cfg.quotaBytes} bytes would be exceeded`);
+        if (added > 0 && used.files + added > this.cfg.maxFiles) {
+          throw new ToolError(`the workspace limit of ${this.cfg.maxFiles} files and folders would be exceeded`);
+        }
         const out = await this.fs(d, ["write", path], signal, content);
         return { bytes: out.bytes as number };
       });

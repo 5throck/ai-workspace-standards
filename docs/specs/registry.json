@@ -5953,8 +5953,8 @@
       "status": "approved",
       "source": "architect",
       "created": "2026-12-24",
-      "last_updated": "2026-12-24",
-      "review_notes": "Owner approved 2026-12-24 (DEC-20261224-01, ADR-0118); extended to a full move with LibreChat as an external dependency (DEC-20261224-02). Stage 1 base built, not deployed, exit criteria not all met: docs/reports/2026-12-co-workspace-librechat-stage1-report.md. Later stages not started."
+      "last_updated": "2026-12-25",
+      "review_notes": "Owner approved 2026-12-24 (DEC-20261224-01, ADR-0118); extended to a full move with LibreChat as an external dependency (DEC-20261224-02). Design section 4 corrected 2026-12-25 on logo settings. Stage 1 base built, not deployed: docs/reports/2026-12-co-workspace-librechat-stage1-report.md. Later stages not started."
     },
     {
       "id": "2026-12-24-co-workspace-librechat-stage1-plan",
@@ -5963,8 +5963,8 @@
       "status": "proposed",
       "source": "manual",
       "created": "2026-12-24",
-      "last_updated": "2026-12-24",
-      "review_notes": "Stage 1 plan for DEC-20261224-01 and ADR-0118; tasks built and submitted as one PR, exit criteria not all met (see the stage report)."
+      "last_updated": "2026-12-25",
+      "review_notes": "Stage 1 plan for DEC-20261224-01 and ADR-0118; tasks 1 to 16 built. Exit criteria met on a test stack, criterion 1 with its stated limits (see the stage report). Not deployed, stage 2 not started."
     },
     {
       "id": "2026-12-24-template-security-hardening-design",

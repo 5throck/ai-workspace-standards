@@ -154,7 +154,7 @@ Paths are under `services/co-workspace/`. The trial used the browser API (`/api/
 Forbidden:
 
 - Changing, patching or rebuilding LibreChat source, server or client.
-- Mounting any file over its code. The documentation suggests mounting a logo into `client/dist/assets` **[D]**. Do not do that. Use a logo URL.
+- Mounting any file over its code. The documentation suggests mounting a logo into `client/dist/assets` **[D]**. Do not do that. Use the logo settings once the pinned release has them.
 - Reading or writing its MongoDB collections or cache keys. Backup and restore tools are the only exception, and the one operator write of [ADR-0118 addendum 1](../adr/0118-co-workspace-librechat-native-agents.md).
 - Injecting scripts or styles through a proxy.
 - Depending on internal class names, DOM structure or undocumented events.
@@ -169,7 +169,7 @@ LibreChat's client is the UI. The following is what we can set without a source 
 |---|---|---|
 | Product name, footer | `APP_TITLE`, `CUSTOM_FOOTER` | **[D]** |
 | Colors, corner radius and fonts for light and dark mode | `interface.theme`, inline definition with documented tokens. It yields to high-contrast mode | **[D]** |
-| Logo, dark logo, browser tab icon | `APP_LOGO_URL`, `APP_LOGO_DARK_URL`, `APP_ICON_URL`, each with an `http(s)` URL that we serve | **[D]** |
+| Logo, dark logo, browser tab icon | Not configurable in v0.8.9. LibreChat added `APP_LOGO_URL`, `APP_LOGO_DARK_URL` and `APP_ICON_URL` on 2026-12-08, after that release. Set them after an upgrade to a stable release that has them, with images that the owner supplies | **[D]**, corrected 2026-12-25 |
 | Welcome text, terms and privacy links | `customWelcome`, `termsOfService`, `privacyPolicy` | **[D]**. Replace the vendor's sample terms |
 | Team list | One lead agent for each team, shared to a group. `modelSpecs` can group and order entries with icons | Agents **[T]**. That a `modelSpecs` entry can point at a saved agent is **[A]** |
 | Hide model, parameter and preset menus | `interface.modelSelect`, `parameters`, `presets` | **[D]** |

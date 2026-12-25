@@ -21,6 +21,8 @@ export interface WorkspaceConfig {
   /** Below the MCP timeout of 180 s. */
   toolTimeoutMs: number;
   quotaBytes: number;
+  /** Files, folders and links of one workspace. */
+  maxFiles: number;
   /** Tool containers that one user may have running at the same time. */
   userContainers: number;
   jobTimeoutMs: number;
@@ -82,6 +84,7 @@ export function loadWorkspaceConfig(env: Record<string, string | undefined> = pr
     port: positive("WORKSPACE_PORT", 9040),
     toolTimeoutMs: positive("WORKSPACE_TOOL_TIMEOUT_MS", 150_000),
     quotaBytes: positive("WORKSPACE_QUOTA_BYTES", 1024 ** 3),
+    maxFiles: positive("WORKSPACE_MAX_FILES", 20_000),
     userContainers: positive("WORKSPACE_USER_CONTAINERS", 4),
     jobTimeoutMs: positive("WORKSPACE_JOB_TIMEOUT_MS", 30 * 60_000),
     linkHost: env.WORKSPACE_LINK_HOST || "127.0.0.1",

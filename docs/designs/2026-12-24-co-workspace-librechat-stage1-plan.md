@@ -10,7 +10,7 @@
 
 **Spec:** [2026-12-24-co-workspace-librechat-adoption-design.md](2026-12-24-co-workspace-librechat-adoption-design.md) · [ADR-0118](../adr/0118-co-workspace-librechat-native-agents.md) · [DEC-20261224-01](../decisions/DEC-20261224-01.md) · [DEC-20261224-02](../decisions/DEC-20261224-02.md) · [DEC-20261224-03](../decisions/DEC-20261224-03.md)
 
-**Status:** tasks 1 to 15 are built and delivered; a second pull request closed the open checks and the review points. Stage 1 is complete in these terms: the ten exit criteria are met on a test stack, criterion 1 with the limits named in the [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md) (the theme and logo of the configuration check are not done). The owner confirmed the design section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The S3 condition of the architect's ruling is not met; it is accepted for stage 1 and moved to the stage 2 exit. Nothing is deployed and stage 2 has not started.
+**Status:** tasks 1 to 15 are built and delivered; a second pull request closed the open checks and the review points. Stage 1 is complete in these terms: the ten exit criteria are met on a test stack, criterion 1 with the limits named in the [stage report](../reports/2026-12-co-workspace-librechat-stage1-report.md) (the logo of the configuration check is not configurable in the pinned release). The owner confirmed the design section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The S3 condition of the architect's ruling is not met; it is accepted for stage 1 and moved to the stage 2 exit. Nothing is deployed and stage 2 has not started.
 
 ## Global Constraints
 
@@ -649,7 +649,7 @@ Google sign-in needs an OAuth client that the owner creates. Stage 1 uses local 
 | Upload and download | The round trip keeps bytes and file name |
 | Disconnect | The answer is complete after the client reconnects |
 | Restart | An approval survives a restart, and a running job reads `interrupted` |
-| Configuration (B1) | LibreChat accepts the file with no ignored key in its log. Theme, title and logo URL appear in the startup configuration that the client reads |
+| Configuration (B1) | LibreChat accepts the file with no ignored key in its log. Theme and title appear in the startup configuration that the client reads |
 | Converter calls (B3, B4) | Create, update, stale version, share to a group, and list. One check for each HTTP call that the adapters make |
 | Vendor scripts (B6) | A first administrator is created and a test user is removed |
 | Upgrade | The whole list also passes when the data was created by the previous stable version, v0.8.8 |
@@ -671,6 +671,21 @@ Google sign-in needs an OAuth client that the owner creates. Stage 1 uses local 
 - [ ] **Step 2:** Fix every critical and high finding, each with a failing test first.
 - [ ] **Step 3:** Run the unit tests, the type check and the contract tests again.
 - [ ] **Step 4:** Write the report: results, measured times and memory, the four rulings, remaining gaps.
+
+### Task 16: Follow-up work after the stage report
+
+**Agent:** automation-engineer. PM verifies.
+
+- **Measurement:** `scripts/measure-tool-start.ts` repeats the S3 measurement through the broker, under the terms of the architect's ruling. The measurement on the serving host stays a stage 2 exit condition.
+- **Workspace limits:** the limit covers the number of files as well as their size (`WORKSPACE_MAX_FILES`, default 20,000). The hard limit stays with the filesystem.
+- **Team scripts:** a test keeps the rules for reviewed scripts.
+- **Team servers:** people reach the tools of a team through its agents. The chat menu does not list the servers.
+- **Theme:** a first theme sets the accent colors of the current service for light and dark mode.
+- **Conversation folders:** an operator command lists the folders and removes one that the operator names. Nothing is removed automatically.
+
+**Acceptance:** the unit tests, the type check and the full contract run pass at the pinned digest. The startup configuration returns the configured theme.
+
+**Not included:** a logo (LibreChat v0.8.9 has no setting for it), deployment, new major versions of Valkey or MongoDB, and shared teams.
 
 ## Stage 1 exit criteria
 
