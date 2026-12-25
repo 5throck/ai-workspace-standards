@@ -2,7 +2,9 @@
  * Tests for propagate-to-templates.ts — isL2DriftEligible() policy and
  * collectDiffsL1L2() filter behavior.
  *
- * @version 1.2.0
+ * @version 1.3.0
+ * v1.3.0 (2026-12-25): replaceCommonSection() inserts zone text literally
+ *         (spec docs/designs/2026-12-25-variant-hermes-single-source-design.md).
  * v1.2.0 (2026-12-07, T-20261206-006): new describe block pins the v2.24.0
  *         fence-aware encoding pre-check — a fenced ```ts / ~~~ snippet using the
  *         nullish-coalescing operator no longer trips the doc-only CP949 `??`
@@ -20,7 +22,7 @@
 import { mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, test, expect, beforeAll } from 'bun:test';
-import { isL2DriftEligible, collectDiffsL1L2, checkFileEncoding, applyGovernanceTransforms } from '../../scripts/propagate-to-templates.ts';
+import { isL2DriftEligible, collectDiffsL1L2, checkFileEncoding, applyGovernanceTransforms, replaceCommonSection } from '../../scripts/propagate-to-templates.ts';
 
 // Minimal domain shape matching the interface
 function makeDomain(overrides: Record<string, unknown> = {}): any {
@@ -245,5 +247,22 @@ describe('applyGovernanceTransforms B-A16 — L0-only §6 rows stripped from AGE
   test('non-AGENTS.md governance files are not stripped (L0-only rows are AGENTS.md-specific)', () => {
     const l1 = applyGovernanceTransforms(agentsFixture, 'CLAUDE.md');
     expect(l1).toContain('skills/create-variant/');
+  });
+});
+
+// ── Literal zone replacement ───────────────────────────────────────────────────
+describe('replaceCommonSection() inserts the source zone literally', () => {
+  const zone = (body: string): string => `<!-- COMMON-X:START -->\n${body}\n<!-- COMMON-X:END -->`;
+
+  test('a `$&` in a headed section is not expanded to the old zone', () => {
+    const fullBlock = zone("### 1. Rule\n\nKeep $& and $' as written.");
+    const result = replaceCommonSection(zone('### 1. Rule\n\nOld.'), 'COMMON-X', { heading: '### 1. Rule', fullBlock });
+    expect(result.content).toBe(fullBlock);
+  });
+
+  test('a `$&` in a headingless section is not expanded to the old zone', () => {
+    const fullBlock = zone('> Keep $& and $` as written.');
+    const result = replaceCommonSection(zone('> Old.'), 'COMMON-X', { heading: 'section-0', fullBlock });
+    expect(result.content).toBe(fullBlock);
   });
 });

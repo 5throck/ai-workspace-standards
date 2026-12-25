@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: 9bffd5b256fa6f425baa02fd1a76892e7500950d60329f490c2835a71223d9e2
+translated_from_hash: 934d72f161f79d7f8f39a426e67ae2c1112fbd05d644121e0a8d2e2315f72bdd
 lang: ko
 lang_reason: source-material
 ---
@@ -22,9 +22,8 @@ Software development workflow — full agent team with PM, Architect, Designer, 
 ### 제공되는 지침 파일:
 
 - `AGENTS.md` — 에이전트 생태계, PM 게이트웨이 워크플로, 디스패치 규칙 (모든 플랫폼).
-- `HERMES.md` — Hermes Agents 지침 맵.
 
-(`CLAUDE.md` / `GEMINI.md`는 프로젝트 생성 시 `templates/common`에서 전달됩니다.)
+(`CLAUDE.md` / `GEMINI.md` / `HERMES.md`는 프로젝트 생성 시 `templates/common`에서 전달됩니다.)
 
 **지원 플랫폼**(지침 표면, `platform_surfaces` 레지스트리 기준): Claude Code(`CLAUDE.md`), Gemini와 Gemini CLI(레거시 Google 경로), Antigravity(`GEMINI.md`), Codex(`CODEX.md`, `.codex/`), Hermes(`HERMES.md`, `.hermes/`)입니다.
 

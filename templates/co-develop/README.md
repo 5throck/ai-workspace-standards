@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 9bffd5b256fa6f425baa02fd1a76892e7500950d60329f490c2835a71223d9e2
+content_hash: 934d72f161f79d7f8f39a426e67ae2c1112fbd05d644121e0a8d2e2315f72bdd
 ---
 
 # co-develop
@@ -20,9 +20,8 @@ This is a stable variant of the workspace template. It inherits from `templates/
 ### Shipped instruction files:
 
 - `AGENTS.md` — agent ecosystem, PM Gateway workflow, and dispatch rules (all platforms).
-- `HERMES.md` — Hermes Agents instruction map.
 
-(`CLAUDE.md` / `GEMINI.md` are delivered from `templates/common` at project creation.)
+(`CLAUDE.md` / `GEMINI.md` / `HERMES.md` are delivered from `templates/common` at project creation.)
 
 **Supported platforms** (instruction surfaces, per the `platform_surfaces` registry): Claude Code (`CLAUDE.md`); Gemini and Gemini CLI (the legacy Google path); Antigravity (`GEMINI.md`); Codex (`CODEX.md`, `.codex/`); Hermes (`HERMES.md`, `.hermes/`).
 
@@ -131,4 +130,4 @@ This variant focuses on software development workflows, feature implementation, 
 
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*

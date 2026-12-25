@@ -181,7 +181,7 @@
 | procedure-coverage.ts | 1.0.0 | scripts/procedure-coverage.ts | fs, js-yaml, path, url |
 | project-to-variant.ts | 1.8.0 | scripts/project-to-variant.ts | child_process, fs, path |
 | promote-context-section.ts | 1.2.0 | scripts/promote-context-section.ts | fs, path, url |
-| propagate-to-templates.ts | 2.24.0 | scripts/propagate-to-templates.ts | child_process, crypto, fs, path |
+| propagate-to-templates.ts | 2.24.1 | scripts/propagate-to-templates.ts | child_process, crypto, fs, path |
 | prune-merged-branches.ts | 1.0.0 | scripts/prune-merged-branches.ts | child_process, fs, path |
 | qa-gate.ts | 1.3.0 | scripts/qa-gate.ts | bun, crypto |
 | readme-lifecycle-audit.ts | 1.1.1 | scripts/readme-lifecycle-audit.ts | fs, path, process |
@@ -247,8 +247,8 @@
 | validate-process.ts | 1.0.0 | scripts/validate-process.ts | fs, js-yaml, path |
 | validate-raci.ts | 1.2.1 | scripts/validate-raci.ts | fs, js-yaml, path |
 | validate-skills.ts | 1.5.2 | scripts/validate-skills.ts | fs, path, process |
-| validate-surface-registry.ts | 1.1.2 | scripts/validate-surface-registry.ts | fs, path |
-| validate-templates.ts | 1.100.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
+| validate-surface-registry.ts | 1.1.3 | scripts/validate-surface-registry.ts | fs, path |
+| validate-templates.ts | 1.101.0 | scripts/validate-templates.ts | child_process, crypto, fs, js-yaml, path, url |
 | validate-ticket-content.ts | 1.0.0 | scripts/validate-ticket-content.ts | child_process, fs, js-yaml, path |
 | validate-ticket-doc-commands.ts | 1.0.1 | scripts/validate-ticket-doc-commands.ts | fs, path, url |
 | validate-variant-claims.ts | 1.10.0 | scripts/validate-variant-claims.ts | fs, js-yaml, path, url |

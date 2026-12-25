@@ -9,7 +9,9 @@
  * synthetic-workspace tests build minimal fixture trees to exercise the FAIL
  * and gap-WARN paths deterministically.
  *
- * @version 1.0.0
+ * @version 1.1.0
+ * v1.1.0 (2026-12-25): HERMES.md is delivered from L1 for variants without
+ *         their own copy; the missing-static-file cases use AGENTS.md.
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync } from 'node:fs';
@@ -47,8 +49,8 @@ describe('§11.0 registry parsing', () => {
     expect(ctxRows).toEqual(constRows); // one-source rule holds today
   });
 
-  test('scaffold-composed set carries the three merged instruction files', () => {
-    expect([...SCAFFOLD_COMPOSED].sort()).toEqual(['CLAUDE.md', 'CODEX.md', 'GEMINI.md']);
+  test('scaffold-composed set carries the four L1-delivered instruction files', () => {
+    expect([...SCAFFOLD_COMPOSED].sort()).toEqual(['CLAUDE.md', 'CODEX.md', 'GEMINI.md', 'HERMES.md']);
   });
 });
 
@@ -91,17 +93,17 @@ describe('synthetic workspace (FAIL and gap-WARN paths)', () => {
   }
 
   test('a missing L2 static instruction file is an undocumented FAIL', () => {
-    rmSync(join(ws, 'templates', 'co-test', 'HERMES.md'));
+    rmSync(join(ws, 'templates', 'co-test', 'AGENTS.md'));
     const findings = validateSurfaceRegistry(ws);
-    const f = findings.find((x) => x.severity === 'FAIL' && x.message.includes('co-test') && x.message.includes('HERMES.md'));
+    const f = findings.find((x) => x.severity === 'FAIL' && x.message.includes('co-test') && x.message.includes('AGENTS.md'));
     expect(f).toBeDefined();
   });
 
   test('the same gap WITH a documented row is a WARN naming the ticket', () => {
-    rmSync(join(ws, 'templates', 'co-test', 'HERMES.md'));
-    writeGaps([{ surface: 'Hermes Agent', check: 'instruction-file', reason: 'hermes profile ships late', fallback: 'graft init --agents hermes', ticket: 'T-20261001-999' }]);
+    rmSync(join(ws, 'templates', 'co-test', 'AGENTS.md'));
+    writeGaps([{ surface: 'Antigravity CLI', check: 'instruction-file', reason: 'antigravity profile ships late', fallback: 'graft init --agents antigravity', ticket: 'T-20261001-999' }]);
     const findings = validateSurfaceRegistry(ws);
-    const w = findings.find((x) => x.severity === 'WARN' && x.message.includes('HERMES.md'));
+    const w = findings.find((x) => x.severity === 'WARN' && x.message.includes('AGENTS.md'));
     expect(w).toBeDefined();
     expect(w!.ticket).toBe('T-20261001-999');
   });
@@ -110,6 +112,12 @@ describe('synthetic workspace (FAIL and gap-WARN paths)', () => {
     // co-test never carried CLAUDE.md — composed at scaffold from L1.
     const findings = validateSurfaceRegistry(ws);
     expect(findings.find((x) => x.message.includes('co-test') && x.message.includes('CLAUDE.md'))).toBeUndefined();
+  });
+
+  test('a variant without its own HERMES.md is NOT a finding', () => {
+    rmSync(join(ws, 'templates', 'co-test', 'HERMES.md'));
+    const findings = validateSurfaceRegistry(ws);
+    expect(findings.find((x) => x.message.includes('co-test') && x.message.includes('HERMES.md'))).toBeUndefined();
   });
 
   test('a skill missing from a platform mirror FAILs; mirror:false is honored', () => {

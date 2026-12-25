@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 87c2a0648df261a8046300c12b4d3dbe70ebe8890b13568c99ae9aba42010b70
+content_hash: 2aa5e565cf72f0f2cde056b45ab003e273a855c617af9b7f46d4c611270d6651
 ---
 
 # co-learning
@@ -20,9 +20,8 @@ This is a beta variant of the workspace template. It inherits from `templates/co
 ### Shipped instruction files:
 
 - `AGENTS.md` — agent ecosystem, PM Gateway workflow, and dispatch rules (all platforms).
-- `HERMES.md` — Hermes Agents instruction map.
 
-(`CLAUDE.md` / `GEMINI.md` are delivered from `templates/common` at project creation.)
+(`CLAUDE.md` / `GEMINI.md` / `HERMES.md` are delivered from `templates/common` at project creation.)
 
 **Supported platforms** (instruction surfaces, per the `platform_surfaces` registry): Claude Code (`CLAUDE.md`); Gemini and Gemini CLI (the legacy Google path); Antigravity (`GEMINI.md`); Codex (`CODEX.md`, `.codex/`); Hermes (`HERMES.md`, `.hermes/`).
 
@@ -133,4 +132,4 @@ This variant focuses on learning and assessment workflows: question-bank quality
 
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*
