@@ -46,7 +46,7 @@ const STAGE_HREF: Record<StageMetaId, (dealId?: string, projectId?: string) => s
 };
 
 /** 미승격 사유 — 트랙 최종 단계(greenfield S5 / brownfield S7)를 이름으로 지적한다.
-    트랙 미확정이면 트랙 중립 문구로 폴백한다 (T-20261022-041: "S7 선정"은
+    트랙 미확정이면 트랙 중립 문구로 폴백한다 ("S7 선정"은
     brownfield 전용 사건이라 greenfield 딜의 레일에서는 오안내였다). */
 export function notPromotedReason(track?: TrackId | null, tr?: (key: string) => string): string {
   const key =
@@ -87,7 +87,7 @@ function useStageLinks(track?: TrackId | null): (id: StageMetaId) => StageLink {
   const deal = useDealContext(routeId, !underProjects);
   // Under /projects, S1~S7 belong to the source opportunity's deal tabs — without
   // the source id these links would hit the carrier-less flat stubs, whose
-  // CarrierGate auto-picks whichever deal is newest (T-20261022-019).
+  // CarrierGate auto-picks whichever deal is newest.
   const sourceOppId = useSourceOpportunity(underProjects ? routeId : undefined);
   return (id) => {
     const projectStage = PROJECT_STAGE_IDS.has(id);
@@ -106,7 +106,7 @@ function useStageLinks(track?: TrackId | null): (id: StageMetaId) => StageLink {
 
 // Source opportunity of a project (S1~S7 live on the source opportunity's deal
 // tabs, not on /projects/{id}). Cached per project and shared with StageTabs
-// (hoisted from there, T-20261022-019) so both consumers resolve once; null also
+// (hoisted from there) so both consumers resolve once; null also
 // covers "cannot be resolved", which leaves the caller without the link.
 const sourceOppCache = new Map<string, string | null>();
 const carrierTrackCache = new Map<string, TrackId | null>();
@@ -427,10 +427,7 @@ function StepIcon({ state }: { state: StageRailStatus }) {
 /** Single engine-state read for a project stage (process API). The header CTA, the handoff output and
     the "what is left" list all derive from this one result — no second computation. */
 export type GuidanceState =
-  | { phase: "idle" }
-  | { phase: "loading" }
-  | { phase: "failed" }
-  | { phase: "ready"; info: GuidanceInfo };
+  { phase: "idle" } | { phase: "loading" } | { phase: "failed" } | { phase: "ready"; info: GuidanceInfo };
 
 function useStageGuidance(projectId: string | undefined, stageId: string): GuidanceState {
   const [state, setState] = useState<GuidanceState>({ phase: projectId ? "loading" : "idle" });

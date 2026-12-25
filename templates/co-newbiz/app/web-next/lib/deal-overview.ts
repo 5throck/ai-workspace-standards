@@ -219,7 +219,7 @@ export function buildDealOverview(
   const prevId = meta && meta.sequence > 1 ? (STAGE_META[meta.sequence - 2]?.id ?? null) : null;
   const nextId: string | null = proc.nextStage ?? (meta && meta.onComplete !== "terminal" ? meta.onComplete : null);
   const gateStatus = proc.gateStatus ?? {};
-  // Track-aware gate links (T-20261022-002): a brownfield pre_fs decision lives
+  // Track-aware gate links: a brownfield pre_fs decision lives
   // on the S4 committee tab, greenfield on S5; unknown track keeps the S5 default.
   const carrier = proc.carrier ?? { type: "opportunity" as const, id: dealId };
   const gateHref = (gate: string) =>

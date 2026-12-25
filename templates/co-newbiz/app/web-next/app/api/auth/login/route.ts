@@ -1,7 +1,7 @@
 // Port of app/server/auth.ts POST /api/auth/login — issues the session
 // cookie on success.
 //
-// T-20261208-006 hardening:
+// hardening:
 //   class 1 — the throttle key comes from lib/client-identity.ts (trusted
 //     CF-Connecting-IP behind the declared Cloudflare edge, never XFF);
 //   class 2 — every failure is a uniform 401 `invalid_credentials`: no 423, no

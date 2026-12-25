@@ -21,7 +21,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // T-20261022-020: until React attaches onSubmit, a submit (button click or
+  // until React attaches onSubmit, a submit (button click or
   // Enter) would fire the NATIVE form submission. The form therefore declares
   // method="post" + action="/api/auth/login" so a pre-hydration submit POSTs
   // (credentials never land in the URL query) — the login route only parses a

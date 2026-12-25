@@ -39,8 +39,8 @@ const NOW = new Date().toISOString();
 
 // Deterministic stub: a small Korean→English dictionary, null for everything else.
 const DICTIONARY: Record<string, string> = {
-  "OT 보안": "Operational technology (OT) security",
-  "OT 보안 솔루션": "Operational technology (OT) security solutions",
+  "산업용 센서": "Operational technology (OT) security",
+  "산업용 센서 솔루션": "Operational technology (OT) security solutions",
   "철도 신호 시스템": "Railway signaling system",
 };
 let translatorCalls: string[] = [];
@@ -118,12 +118,12 @@ const auditRows = (action: string, id: string) =>
 
 describe("stripDisplayTags", () => {
   test("drops bracketed and parenthesized display tags", () => {
-    expect(stripDisplayTags("OT 보안 [시연]")).toBe("OT 보안");
-    expect(stripDisplayTags("[demo] OT security")).toBe("OT security");
-    expect(stripDisplayTags("OT 보안 (시연)")).toBe("OT 보안");
-    expect(stripDisplayTags("OT security (demo)")).toBe("OT security");
-    expect(stripDisplayTags("OT 보안 【시연】")).toBe("OT 보안");
-    expect(stripDisplayTags("OT [시연] 보안 [demo]")).toBe("OT 보안");
+    expect(stripDisplayTags("산업용 센서 [시연]")).toBe("산업용 센서");
+    expect(stripDisplayTags("[demo] industrial sensor")).toBe("industrial sensor");
+    expect(stripDisplayTags("산업용 센서 (시연)")).toBe("산업용 센서");
+    expect(stripDisplayTags("industrial sensor (demo)")).toBe("industrial sensor");
+    expect(stripDisplayTags("산업용 센서 【시연】")).toBe("산업용 센서");
+    expect(stripDisplayTags("산업용 [시연] 센서 [demo]")).toBe("산업용 센서");
   });
   test("keeps a real qualifier and tolerates empty input", () => {
     expect(stripDisplayTags("에너지저장장치(ESS)")).toBe("에너지저장장치(ESS)");
@@ -150,7 +150,7 @@ describe("validateExplicitNameEn", () => {
       "",
       "   ",
       "x".repeat(121),
-      "OT 보안",
+      "산업용 센서",
       "OT 安全",
       "line1\nline2",
       "tab\there",
@@ -173,7 +173,7 @@ describe("sanitizeSuggestedNameEn", () => {
   });
   test("rejects Hangul, newlines, inner quotes, over-length, no letters and non-strings", () => {
     for (const bad of [
-      "OT 보안",
+      "산업용 센서",
       "Railway\nsignaling",
       'Rail "signaling" system',
       "x".repeat(121),
@@ -193,22 +193,26 @@ describe("sanitizeSuggestedNameEn", () => {
 
 describe("isAutoManagedNameEn", () => {
   test("empty, equal-to-old-Korean, Hangul-bearing and last-auto values are auto-managed", () => {
-    expect(isAutoManagedNameEn(null, "OT 보안")).toBe(true);
-    expect(isAutoManagedNameEn("  ", "OT 보안")).toBe(true);
-    expect(isAutoManagedNameEn("OT 보안", "OT 보안")).toBe(true);
-    expect(isAutoManagedNameEn("OT 보안 [시연]", "OT 보안 [시연]")).toBe(true);
-    expect(isAutoManagedNameEn("OT 보안", "다른 이름")).toBe(true);
+    expect(isAutoManagedNameEn(null, "산업용 센서")).toBe(true);
+    expect(isAutoManagedNameEn("  ", "산업용 센서")).toBe(true);
+    expect(isAutoManagedNameEn("산업용 센서", "산업용 센서")).toBe(true);
+    expect(isAutoManagedNameEn("산업용 센서 [시연]", "산업용 센서 [시연]")).toBe(true);
+    expect(isAutoManagedNameEn("산업용 센서", "다른 이름")).toBe(true);
     expect(
-      isAutoManagedNameEn("Operational technology (OT) security", "OT 보안", "Operational technology (OT) security"),
+      isAutoManagedNameEn(
+        "Operational technology (OT) security",
+        "산업용 센서",
+        "Operational technology (OT) security",
+      ),
     ).toBe(true);
   });
   test("a human-set English value is not auto-managed", () => {
-    expect(isAutoManagedNameEn("OT security", "OT 보안")).toBe(false);
-    expect(isAutoManagedNameEn("OT security", "OT 보안", "Operational technology (OT) security")).toBe(false);
+    expect(isAutoManagedNameEn("industrial sensor", "산업용 센서")).toBe(false);
+    expect(isAutoManagedNameEn("industrial sensor", "산업용 센서", "Operational technology (OT) security")).toBe(false);
   });
   test("hasHangul", () => {
-    expect(hasHangul("OT 보안")).toBe(true);
-    expect(hasHangul("OT security")).toBe(false);
+    expect(hasHangul("산업용 센서")).toBe(true);
+    expect(hasHangul("industrial sensor")).toBe(false);
     expect(hasHangul(null)).toBe(false);
   });
 });
@@ -216,26 +220,29 @@ describe("isAutoManagedNameEn", () => {
 describe("suggestIndustryNameEn", () => {
   test("uses the injected translator on a tag-stripped Korean name and validates its output", async () => {
     useDictionaryTranslator();
-    const result = await suggestIndustryNameEn("OT 보안 [시연]");
+    const result = await suggestIndustryNameEn("산업용 센서 [시연]");
     expect(result).toEqual({ nameEn: "Operational technology (OT) security", source: "llm" });
-    expect(translatorCalls).toEqual(["OT 보안"]);
+    expect(translatorCalls).toEqual(["산업용 센서"]);
   });
   test("a Latin-only name passes through without calling the translator", async () => {
     useDictionaryTranslator();
-    expect(await suggestIndustryNameEn("OT security")).toEqual({ nameEn: "OT security", source: "latin_passthrough" });
+    expect(await suggestIndustryNameEn("industrial sensor")).toEqual({
+      nameEn: "industrial sensor",
+      source: "latin_passthrough",
+    });
     expect(translatorCalls).toEqual([]);
   });
   test("an unusable translator output, a throw, a null result, or a tag-only name falls back to unavailable", async () => {
-    setIndustryNameEnTranslator(async () => "OT 보안");
-    expect(await suggestIndustryNameEn("OT 보안")).toEqual({ nameEn: null, source: "unavailable" });
+    setIndustryNameEnTranslator(async () => "산업용 센서");
+    expect(await suggestIndustryNameEn("산업용 센서")).toEqual({ nameEn: null, source: "unavailable" });
     setIndustryNameEnTranslator(async () => 'bad "quote"');
-    expect(await suggestIndustryNameEn("OT 보안")).toEqual({ nameEn: null, source: "unavailable" });
+    expect(await suggestIndustryNameEn("산업용 센서")).toEqual({ nameEn: null, source: "unavailable" });
     setIndustryNameEnTranslator(async () => {
       throw new Error("provider down");
     });
-    expect(await suggestIndustryNameEn("OT 보안")).toEqual({ nameEn: null, source: "unavailable" });
+    expect(await suggestIndustryNameEn("산업용 센서")).toEqual({ nameEn: null, source: "unavailable" });
     setIndustryNameEnTranslator(async () => null);
-    expect(await suggestIndustryNameEn("OT 보안")).toEqual({ nameEn: null, source: "unavailable" });
+    expect(await suggestIndustryNameEn("산업용 센서")).toEqual({ nameEn: null, source: "unavailable" });
     expect(await suggestIndustryNameEn("[시연]")).toEqual({ nameEn: null, source: "unavailable" });
   });
 });
@@ -294,11 +301,14 @@ describe("POST /api/market-overview/analyses — English name on creation", () =
 describe("PATCH /api/market-overview/industry/:id — name_en", () => {
   test("explicit name_en is stored as given, wins over an accompanying rename, and is audited", async () => {
     useDictionaryTranslator();
-    insertIndustry("ne-explicit", "OT 보안", "OT 보안");
-    const res = await patch("ne-explicit", { name_ko: "OT 보안 솔루션", name_en: "  OT security solutions " });
+    insertIndustry("ne-explicit", "산업용 센서", "산업용 센서");
+    const res = await patch("ne-explicit", {
+      name_ko: "산업용 센서 솔루션",
+      name_en: "  industrial sensor solutions ",
+    });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { data: { name_en: string }; meta: { name_en_source: string } };
-    expect(body.data.name_en).toBe("OT security solutions");
+    expect(body.data.name_en).toBe("industrial sensor solutions");
     expect(body.meta.name_en_source).toBe("explicit");
     expect(translatorCalls).toEqual([]);
     expect(auditRows(NAME_EN_SET_ACTION, "ne-explicit")).toHaveLength(1);
@@ -339,12 +349,12 @@ describe("PATCH /api/market-overview/industry/:id — name_en", () => {
 
   test("renaming name_ko re-suggests name_en when it equals the old Korean name (the legacy creation copy)", async () => {
     useDictionaryTranslator();
-    insertIndustry("ne-copy", "OT 보안 [시연]", "OT 보안 [시연]");
-    const res = await patch("ne-copy", { name_ko: "OT 보안" });
+    insertIndustry("ne-copy", "산업용 센서 [시연]", "산업용 센서 [시연]");
+    const res = await patch("ne-copy", { name_ko: "산업용 센서" });
     expect(res.status).toBe(200);
-    expect(nameKoOf("ne-copy")).toBe("OT 보안");
+    expect(nameKoOf("ne-copy")).toBe("산업용 센서");
     expect(nameEnOf("ne-copy")).toBe("Operational technology (OT) security");
-    expect(translatorCalls).toEqual(["OT 보안"]);
+    expect(translatorCalls).toEqual(["산업용 센서"]);
   });
 
   test("renaming re-suggests when the stored name_en is empty or contains Hangul", async () => {
@@ -356,31 +366,31 @@ describe("PATCH /api/market-overview/industry/:id — name_en", () => {
 
   test("a human-set name_en is preserved across a Korean rename", async () => {
     useDictionaryTranslator();
-    insertIndustry("ne-human", "OT 보안", "OT security (house term)");
-    const res = await patch("ne-human", { name_ko: "OT 보안 솔루션" });
+    insertIndustry("ne-human", "산업용 센서", "industrial sensor (house term)");
+    const res = await patch("ne-human", { name_ko: "산업용 센서 솔루션" });
     expect(res.status).toBe(200);
-    expect(nameKoOf("ne-human")).toBe("OT 보안 솔루션");
-    expect(nameEnOf("ne-human")).toBe("OT security (house term)");
+    expect(nameKoOf("ne-human")).toBe("산업용 센서 솔루션");
+    expect(nameEnOf("ne-human")).toBe("industrial sensor (house term)");
     expect(((await res.json()) as { meta: { name_en_source: string } }).meta.name_en_source).toBe("unchanged");
     expect(translatorCalls).toEqual([]);
   });
 
   test("a previous automatic suggestion keeps following later renames; a human edit stops it", async () => {
     useDictionaryTranslator();
-    insertIndustry("ne-chain", "OT 보안 [시연]", "OT 보안 [시연]");
-    expect((await patch("ne-chain", { name_ko: "OT 보안" })).status).toBe(200);
+    insertIndustry("ne-chain", "산업용 센서 [시연]", "산업용 센서 [시연]");
+    expect((await patch("ne-chain", { name_ko: "산업용 센서" })).status).toBe(200);
     expect(nameEnOf("ne-chain")).toBe("Operational technology (OT) security");
     expect(lastAutoNameEn(db, "ne-chain")).toBe("Operational technology (OT) security");
 
     // The stored value is the previous auto suggestion → it follows the next rename.
-    expect((await patch("ne-chain", { name_ko: "OT 보안 솔루션" })).status).toBe(200);
+    expect((await patch("ne-chain", { name_ko: "산업용 센서 솔루션" })).status).toBe(200);
     expect(nameEnOf("ne-chain")).toBe("Operational technology (OT) security solutions");
 
     // A person overrides it → later renames leave it alone.
-    expect((await patch("ne-chain", { name_en: "OT security suite" })).status).toBe(200);
+    expect((await patch("ne-chain", { name_en: "industrial sensor suite" })).status).toBe(200);
     expect(lastAutoNameEn(db, "ne-chain")).toBeNull();
-    expect((await patch("ne-chain", { name_ko: "OT 보안" })).status).toBe(200);
-    expect(nameEnOf("ne-chain")).toBe("OT security suite");
+    expect((await patch("ne-chain", { name_ko: "산업용 센서" })).status).toBe(200);
+    expect(nameEnOf("ne-chain")).toBe("industrial sensor suite");
   });
 
   test("a rename whose suggestion is unavailable keeps the stored name_en and still renames", async () => {

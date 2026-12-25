@@ -134,7 +134,7 @@ export const GATE_STAGE_TAB: Record<string, string> = {
  * Track-aware tab resolution. Only pre_fs splits by track: a brownfield deal
  * records its pre_fs decision on the S4 committee panel (RouteDecisionStage) —
  * S5 is a TrackGate dead end for it and S6 hosts no decision panel, while the
- * greenfield pre_fs panel lives on S5 (T-20261022-002). Unknown/absent track
+ * greenfield pre_fs panel lives on S5. Unknown/absent track
  * keeps the historical S5 destination.
  */
 export function gateStageTab(gate: string, track?: string | null): string | undefined {
@@ -161,7 +161,7 @@ export function gateHoldHref(h: Pick<HoldSrc, "entityType" | "entityId" | "gate"
   const tab = gateStageTab(h.gate, h.track);
   if (tab) {
     // 리뷰어를 단계 페이지의 기본 탭이 아니라 결정면에 바로 착륙시킨다
-    // (T-20261022-002, T-20261022-041, F9 — gateHoldAnchor의 쿼리 계약).
+    // (F9 — gateHoldAnchor의 쿼리 계약).
     return `/deals/${id}/${tab}${gateHoldAnchor(h.gate, h.track)}`;
   }
   return h.entityType === "project" ? `/projects/${id}/process` : `/opportunities/${id}`;

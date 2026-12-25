@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 // Request-size, concurrency and read-timeout ceilings for public
-// (unauthenticated) Route Handlers — T-20261208-006 class 3.
+// (unauthenticated) Route Handlers — class 3.
 //
 // Next.js does not bound Route Handler request bodies the way it bounds
 // Server Action bodies, so each public handler opts in explicitly here:
@@ -23,8 +23,7 @@ export const MAX_CONCURRENT_GLOBAL = 200;
 export const MAX_TRACKED_IDENTITIES = 10_000;
 
 export type BodyReadResult =
-  | { ok: true; value: unknown }
-  | { ok: false; status: 400 | 408 | 413; code: string; message: string };
+  { ok: true; value: unknown } | { ok: false; status: 400 | 408 | 413; code: string; message: string };
 
 /** Race a promise against a timeout; clears the timer on either settle. */
 export async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {

@@ -78,7 +78,7 @@ test("MCP adds audited evidence without changing active sizing data", async () =
     source_url: "https://example.com/a",
     reference_year: 2025,
     geography: "Asia Pacific excluding China",
-    market_scope: "OT security",
+    market_scope: "industrial sensor",
     analysis_version_id: "v11",
     metrics: [{ label: "Market size", value: 2, unit: "USD billion", basis: "calculated", calculation: "3 minus 1" }],
   };

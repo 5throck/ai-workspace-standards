@@ -1,4 +1,4 @@
-// T-20261208-009: the deployed image must record the commit it was built from.
+// the deployed image must record the commit it was built from.
 // The pull path is preferred when CI publishing works, but while it is
 // blocked `bun scripts/deploy-web.ts --build` is the supported deploy path and
 // `org.opencontainers.image.revision` is how "which commit is deployed?" is
@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 const ROOT = resolve(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
-describe("deployed image records its source commit (T-20261208-009)", () => {
+describe("deployed image records its source commit", () => {
   test("Dockerfile runtime stage declares the revision ARG and label", () => {
     const df = read("docker/Dockerfile");
     const runtime = df.split(/^FROM .* AS runtime$/m)[1] ?? "";

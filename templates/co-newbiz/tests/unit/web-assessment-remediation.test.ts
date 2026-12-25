@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * T-20261208-006 — regression suite for the six web-assessment remediation
+ * regression suite for the six web-assessment remediation
  * classes on the public (unauthenticated) surfaces.
  *
  *   1. trusted client identity (no XFF trust) — resolveClientIdentity

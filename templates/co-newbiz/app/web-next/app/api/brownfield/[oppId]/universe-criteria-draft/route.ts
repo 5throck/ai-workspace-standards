@@ -82,10 +82,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ opp
     | { id: string; name: string; market_scope: string | null; capability_gap_json: string | null }
     | undefined;
   if (!opp) return notFound();
-  // T-20261022-038: the S6 draft suggestion is a brownfield-only surface. The client
+  // the S6 draft suggestion is a brownfield-only surface. The client
   // gates it with TrackGate, but the server must not trust that — a greenfield route
   // decision makes the draft call 409 not_applicable_track before any LLM invocation
-  // or audit write (mirror of T-20261022-007's S5 guard). No route decision yet stays
+  // or audit write (mirror of the S5 route guard). No route decision yet stays
   // usable, same back-compat choice as the S5 route.
   const conflict = trackConflictResponse(
     db,

@@ -114,9 +114,9 @@ export function PostManagementPanel({ projectId }: { projectId: string }) {
     );
   if (!view) return null;
 
-  // The venture-scorecard form is greenfield-only (T-20261022-001); off-greenfield
+  // The venture-scorecard form is greenfield-only; off-greenfield
   // the portfolio_venture_monitoring recommendation is procedural — say so on the
-  // chip instead of implying a recorder this screen does not offer (T-20261022-044).
+  // chip instead of implying a recorder this screen does not offer.
   const items = applicableItems(view.applicability, {
     ventureRecorder: isGreenfieldRampUp(view) ? "in_app" : "procedure_only",
   });

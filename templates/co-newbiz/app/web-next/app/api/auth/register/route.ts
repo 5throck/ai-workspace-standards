@@ -12,7 +12,7 @@
 // setting CO_NEWBIZ_ALLOW_REGISTER=1 (documented in .env.sample); the
 // original rate-limited create path below is kept intact behind the flag.
 //
-// T-20261208-006 hardening: trusted identity (class 1), JSON body size/read
+// hardening: trusted identity (class 1), JSON body size/read
 // timeout/concurrency ceilings (class 3), and type validation at the boundary
 // so a non-string userId/password is a 400 not a 500 (class 4). Internal error
 // text is never echoed (class 6).

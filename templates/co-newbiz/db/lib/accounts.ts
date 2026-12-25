@@ -1,4 +1,4 @@
-// @version 1.2.0
+// @version 1.2.1
 /**
  * Account/session engine ??Wave 5.5, docs/security/security-model.md 짠4,
  * ADR-0009 (PBKDF2 reuse), design v1.0 짠4-9.
@@ -14,7 +14,7 @@
  * Lockout: 5 consecutive failures record a 30-minute cooldown window
  * (security-model §4); the window is audited and read by observability, but a
  * CORRECT password still authenticates during it and every failure response is
- * uniform `invalid_credentials` (T-20261208-006 class 2) — an unauthenticated
+ * uniform `invalid_credentials` (class 2) — an unauthenticated
  * party cannot lock a known account out of service and cannot learn the lock
  * state or unlock time. `locked_until` remains for the audit trail.
  *
@@ -259,7 +259,7 @@ export async function authenticate(db: Database, rawOpts: AuthenticateOptions): 
   const valid = await verifyPasswordSafe(opts.password, row);
   if (!valid) {
     if (row.status === "active") {
-      // T-20261208-006 class 2 — non-abusive lockout. The failure counter and
+      // class 2 — non-abusive lockout. The failure counter and
       // locked_until are still maintained for audit/observability, but a locked
       // account is NOT refused a correct password: an unauthenticated attacker
       // who knows only a user id cannot deny the legitimate owner service by

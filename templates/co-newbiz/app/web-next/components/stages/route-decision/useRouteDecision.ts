@@ -180,7 +180,7 @@ export function useRouteDecision({
   }, [rationaleParam]);
 
   // 딥링크 ?tab= — 인박스의 brownfield pre_fs HOLD 링크가 위원회 심의 탭에
-  // 바로 착륙하게 한다 (T-20261022-041). 알 수 없는 값은 기본 탭을 유지한다.
+  // 바로 착륙하게 한다. 알 수 없는 값은 기본 탭을 유지한다.
   useEffect(() => {
     if (tabParam === "competitive" || tabParam === "eval" || tabParam === "committee" || tabParam === "decision") {
       setTab(tabParam);

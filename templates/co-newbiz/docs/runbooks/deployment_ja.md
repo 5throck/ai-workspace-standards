@@ -74,7 +74,7 @@ curl -s http://127.0.0.1:7749/api/health
 
 ステップ 4 の `-w /repo` は必須です。サービス自身の作業ディレクトリは `/repo/app/web-next` で、マイグレーション CLI と `db/migrations` はリポジトリルートにあるためです。ステップ 4 には新しいイメージが存在する必要があり、それがビルドがマイグレーションより先に来る理由です。ステップ 6 の `--build` はキャッシュから同じタグを再ビルドします。ステップ 4 のコンテナはサービスのエントリポイントを実行するため、マイグレーション前に独自の `backups/pre-deploy-<stamp>.db` も作成します — そのコピーもマイグレーション前ですが、リリース記録に記載する成果物はステップ 2 のファイルです。
 
-警告が 2 つあります。どちらも実際のデプロイから得たものです:
+警告が 2 つあります:
 
 - **新コンテナのエントリポイントによるバックアップはロールバック成果物ではありません。** `docker/entrypoint.sh` はコンテナ起動時にデータベースをコピーしますが、このシーケンスではステップ 4 の後に起動するため、そのコピーはすでにマイグレーション済みです。それをリストアすると旧コードに新しいスキーマを渡すことになります。ロールバック成果物はステップ 2 のコピーです。マイグレーション後に取得した `backups/pre-deploy-<stamp>.db` ファイルをマイグレーション前のものと説明してはなりません。
 - **コードのロールバックには再ビルドが必要になる場合があります。** 成功時 `deploy-web.ts` は置き換えられたイメージ世代を整理します (実行中のものと 1 つ前を保持)。同じタグをローカルで `--build` すると世代が 1 つ増えるため、以前デプロイしたイメージが失われていることがあります。まずラベルを確認します (`docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ghcr.io/5throck/co-newbiz-web:latest`、§8)。前の世代がなければ、前のコミットを再ビルドします (`git switch --detach <previous-sha>`、`CO_NEWBIZ_REVISION=<previous-sha> docker compose build web`)。
@@ -189,7 +189,7 @@ docker build -f docker/Dockerfile --build-arg SIM_GPU=cuda -t co-newbiz-web:cuda
 
 ### `next.config.ts` のランタイムステージ規則
 
-`next.config.ts` は実行時に `next start` が読み込み、`.next` にはバンドルされません。そのため、直接または推移的に持つローカル (相対) import はすべて `docker/Dockerfile` のランタイムステージで明示的にコピーする必要があります。コピーが漏れるとコンテナは `Cannot find module` でクラッシュループします (2026-10-13 の障害: `./lib/dev-origins.ts`)。`tests/unit/dockerfile-next-config-imports.test.ts` は、相対 import に対応する `COPY` がないときに失敗します。
+`next.config.ts` は実行時に `next start` が読み込み、`.next` にはバンドルされません。そのため、直接または推移的に持つローカル (相対) import はすべて `docker/Dockerfile` のランタイムステージで明示的にコピーする必要があります。コピーが漏れるとコンテナは `Cannot find module` でクラッシュループします。`tests/unit/dockerfile-next-config-imports.test.ts` は、相対 import に対応する `COPY` がないときに失敗します。
 
 デプロイ後の規則: ヘルスチェックが失敗したら、他の診断やロールバックより先にまず `docker logs co-newbiz-web` を実行し、実際の起動エラーを読みます。
 
@@ -281,13 +281,13 @@ done
 
 ### AI アプリの動的登録 (DCR) が Cloudflare から 403 を返す場合
 
-症状: ChatGPT でカスタムコネクタを追加すると動的クライアント登録の段階で失敗し、`registration endpoint returned 403` (表面には `Some app settings were rejected` と表示) になります。一方、Claude.ai の DCR は同じエンドポイントに正常登録されます。
+症状: AI クライアントでカスタムコネクタを追加すると、動的クライアント登録(DCR)の段階が 403 で失敗します。
 
-診断 (確認結果): サーバーアプリは `/api/oauth/register` から 201·400·429 しか返しません (許可リスト違反も 400 です)。Next の開発時クロスオリジンチェック (`blockCrossSiteDEV`) は `/_next` と `/__nextjs` パスにのみ適用されるため `/api` には無関係です。同じ ChatGPT の UA·Origin ヘッダーと同じボディを別の IP から送ると 201 が返ります。したがって 403 は **Cloudflare エッジの IP/TLS フィンガープリントによるボットスコアリング**が OpenAI 発のリクエストをフラグ付けしていることから来ています。Anthropic 発のリクエストは通過します。アプリ側の変更は不要です。
+診断: アプリケーションは `/api/oauth/register` に 201·400·429 だけを返し、403 は返しません。したがって 403 は前段、通常はクライアントベンダーの自動リクエストを遮断する CDN・WAF のボットルールによるものです。アプリ側の変更は不要です。
 
 修正 (Cloudflare ダッシュボード、`example.org` ゾーン — このリポジトリの外で設定):
 
-1. Security → Bots を確認します: **Bot Fight Mode** または **Block AI Scrapers and Crawlers** がオンではありませんか。どちらかがオンだと、AI ベンダーの ASN (OpenAI、Anthropic) からの自動 POST を 403 にします。
+1. Security → Bots を確認します: **Bot Fight Mode** または **Block AI Scrapers and Crawlers** がオンではありませんか。どちらかがオンだと、AI ベンダーのネットワークからの自動 POST を 403 にします。
 2. 有料プラン (Super Bot Fight Mode) の場合: Allow に切り替えるか、OAuth·MCP パスにスコープした WAF のカスタム Skip ルールを追加します:
 
    ```text
@@ -298,7 +298,7 @@ done
    スキップ対象: ボット防御とマネージドルール。無料プランの Bot Fight Mode はルールでスキップできない点に注意してください — ゾーン全体でオフにするか、下記の代替手段を使います。
 3. ダッシュボードを触れない場合のフォールバック: Cloudflare プロキシをバイパスするパブリックアドレスでコネクタを配信します。`CO_NEWBIZ_PUBLIC_ORIGIN` を Tailscale Funnel の URL に固定し、その URL をコネクタのアドレスとして配布します (トンネルのホスト名では DNS-only のグレークラウドレコードは作れません)。これは発行者を変えるため、既に接続済みのアプリは再接続が必要です。
 
-確認: 変更後、既定設定で ChatGPT のカスタムコネクタを再追加します (DCR)。`Some app settings were rejected` なしで作成され、そのルートの 403 は Cloudflare Security → Events から消えるはずです。アプリは登録をすでに IP あたり 1 時間 20 件に制限しているため、濫用対策は維持されます。
+確認: 変更後、既定設定でカスタムコネクタを再追加します (DCR)。エラーなしで作成され、そのルートの 403 は Cloudflare Security → Events から消えるはずです。アプリは登録をすでに IP あたり 1 時間 20 件に制限しているため、濫用対策は維持されます。
 
 ### ホスト側ポート公開不変条件プローブ (`prod-port-probe`)
 

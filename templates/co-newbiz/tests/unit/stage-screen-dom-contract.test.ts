@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * Stage-screen DOM-order contract (T-20261022-049).
+ * Stage-screen DOM-order contract.
  *
  * Locks the 2026-10-22 head/strip consistency fixes mechanically: on every
  * stage screen (S1-S12, both tracks) the StageFrame shell must render

@@ -132,7 +132,7 @@ afterAll(() => {
   }
 });
 
-describe("comp-parity — ADR-0027 upward-bias harmonization cost (T-20261209-002)", () => {
+describe("comp-parity — ADR-0027 upward-bias harmonization cost", () => {
   // Two-direction sign test on the LIVE route (design
   // 2026-12-12-comp-parity-cost-direction-design): the cost is a FULL-POPULATION
   // figure over per-side headcounts, so BOTH comparison directions must store a

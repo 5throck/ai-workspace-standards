@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 // Security response-header baseline applied to every route by next.config.ts
-// (T-20261208-006 class 5). Kept as a pure module so a unit test can assert the
+// (class 5). Kept as a pure module so a unit test can assert the
 // exact header set without importing the Next config wrapper.
 //
 // CSP notes: the app is a Next.js App Router build that emits inline bootstrap
@@ -61,7 +61,7 @@ export function securityHeaderRules(): Array<{ source: string; headers: HeaderRu
 
 /**
  * Set the baseline on an already-built Response. Used by middleware (all
- * responses, including error responses `headers()` does not reach — T-20261208-007
+ * responses, including error responses `headers()` does not reach —
  * item 3) and by the route-handler error envelope (`fail()`), so a 4xx and a
  * 5xx both carry the header set.
  */

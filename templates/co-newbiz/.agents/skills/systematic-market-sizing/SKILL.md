@@ -22,7 +22,7 @@ description: >
   demand estimate", "market cross-validation against filings", "scenario
   bands for market size", "S1 evidence acquisition", "publisher series
   evidence", "evidence review".
-version: 1.9.2
+version: 1.9.3
 last_reviewed: 2026-12-24
 status: active
 owner: market-intelligence-agent
@@ -79,7 +79,7 @@ S1's default new-analysis and standard-rerun path targets the evidence depth of 
 1. Confirm industry scope, market geography (`global` vs `domestic`), base year and horizon. Never mix global publisher pages into a domestic anchor or vice versa.
 2. Start the analysis with the default `evidence_mode = "standard"` (MCP `generate_market_sizing_draft`; browser new-analysis action). Wait for completion or `evidence_review_required`; read `get_market_analysis` / `list_market_analyses` for `evidenceAcquisition`, `evidence_review`, `awaiting_evidence_review` and `missing_actions`.
 3. Use the `Publisher Evidence` panel / MCP `get_market_publisher_evidence`, `inspect_market_publisher_series` and `draft_market_publisher_model` to inspect a run, its coverage matrix and conflicts, and to produce a digest-bound preview. In the S1 report, Market Size shows the adopted anchor summary, Allocation shows `Geographic Evidence` (published, calculated, conflict-grouped and modeled values distinguished), and the `External data` / `외부 데이터` tab holds the full source ledger and observation rows with role/basis/conflict filters.
-4. Audit the publisher evidence with the `market-data-pipeline` checklist: world + regional/country landing pages + vertical tables, report code/edition, page/table locators, original label/value/unit, market definition, geography parent/child, observation/forecast years, stated vs endpoint-implied CAGR, conflict groups, missing leaves, overlap/double-count checks, and the count/share of nonoverlapping qualifying locations. For OT v20 acceptance: keep the Canadian CAGR conflict visible, use comparable APAC and China terms from the same series for APAC-ex-China without double-counting China, and record 23 observations and eight nonoverlapping locations with the 66.86% coverage proxy.
+4. Audit the publisher evidence with the `market-data-pipeline` checklist: world + regional/country landing pages + vertical tables, report code/edition, page/table locators, original label/value/unit, market definition, geography parent/child, observation/forecast years, stated vs endpoint-implied CAGR, conflict groups, missing leaves, overlap/double-count checks, and the count/share of nonoverlapping qualifying locations. Acceptance checklist: every regional CAGR conflict stays visible; a region that excludes a member country is calculated from comparable terms of the same series without double-counting; the number of observations, the nonoverlapping locations and the coverage proxy are recorded.
 5. Review supporting-source candidates and external-forecast comparability explicitly (`list_market_supporting_sources` / `record_market_supporting_source` only after analyst confirmation; never auto-write candidates). Record any size/CAGR gaps or conflicts as review evidence; do not silently replace the active external reference.
 6. A person approves or rejects the exact draft digest in the review surface with rationale and limits acknowledgement; publish only through the human-authorised action. If the standard evidence set is unavailable, read the `limited` missing actions and surface them — do not present it as standard and do not choose `lightweight` unless the reason is recorded.
 7. On rerun choose the default standard mode. Verify prior evidence/supporting sources/sourced model were reused or refreshed; approve the new digest if it changed; keep the prior version current if refresh is incomplete or fails. Use `lightweight` only with an explicit reason, and label the result `limited`.
@@ -98,7 +98,7 @@ Use the sourced regional model shape (the default standard path builds it automa
 
 Before applying a proxy, audit the publisher's world, region and country landing pages and vertical tables using the `market-data-pipeline` checklist. Use qualifying published observations from the same report family before modeled allocations. Track report and source locators, missing leaves, hierarchy, overlaps, CAGR conflicts, and the count and share of nonoverlapping qualifying locations. Treat estimates from other publishers as comparisons. Label modeled amounts and distinguish evidence coverage from modeled allocation.
 
-For a reference-depth analysis (one adopted publisher series with a baseline, a projection and a stated CAGR, plus supporting sources and evidence runs), keep any CAGR conflict visible rather than silently selecting a rate. Check that the APAC-ex-China calculation uses comparable APAC and China terms from the same series and does not double-count China. Record the eight nonoverlapping locations and their 66.86% coverage proxy alongside the 23 observations. The existing OT v20 version remains `manual_curated` lineage and is never rewritten or relabelled.
+For a reference-depth analysis (one adopted publisher series with a baseline, a projection and a stated CAGR, plus supporting sources and evidence runs), check before approval: CAGR conflicts stay visible rather than one rate being chosen silently; derived regions use comparable terms of the same series and count no country twice; observations, nonoverlapping locations and the coverage proxy are recorded; earlier `manual_curated` versions are never rewritten or relabelled.
 
 The service validates input structure and arithmetic. The analyst checks report scope, observation comparability and provenance before registration. Regional models and considered-source ledgers are stored with the version. Preserve earlier versions and the active calibration reference.
 
@@ -249,7 +249,7 @@ offers web-search excerpts on regional share as background only and instructs
 the model not to copy weights or mixes from them; no mechanical check enforces
 that instruction, and when the search returns nothing the step runs without
 that context. The nearest adjacent market with real disclosure (e.g.
-construction-equipment regional splits for an attachments category) is the
+regional splits for the adjacent category) is the
 comparison an analyst uses to verify the weights afterwards — it is not where
 the weights come from.
 Segment mix per region is a **qualitative allocation calibrated to the global
@@ -463,7 +463,7 @@ in the category. Validate each matrix claim that CAN be validated
 (direction of segment growth, regional market rankings, M&A signaling segment
 importance) with quoted language. Then **explicitly list what could NOT be
 validated** — when a category is bundled inside larger reporting units
-(attachments within a tools division, a brand within a parent's equipment
+(a product line within a division, a brand within a parent's
 revenue), region×segment revenue is structurally unavailable from public
 filings; record this as a structural disclosure limit, not a search gap, and
 name the paid sources (e.g. Off-Highway Research, KHL Yellow Table) that

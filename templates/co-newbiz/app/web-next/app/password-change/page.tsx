@@ -20,8 +20,8 @@ export default function PasswordChangePage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // T-20261022-034: same pre-hydration native-submit defect as the login page
-  // (T-20261022-020). Until React attaches onSubmit, a submit POSTs natively —
+  // same pre-hydration native-submit defect as the login page
+  // Until React attaches onSubmit, a submit POSTs natively —
   // the form declares method="post" + action="/api/auth/password-change" so the
   // credentials never land in a URL query, and the route (session-gated, JSON
   // body only) refuses the form-encoded POST with 4xx. The button stays

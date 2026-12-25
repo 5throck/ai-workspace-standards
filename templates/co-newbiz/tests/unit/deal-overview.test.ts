@@ -128,7 +128,7 @@ describe("buildDealOverview", () => {
     expect(o.holds[0]!.href).toBe("/deals/D1/s3?tab=decision");
     expect(o.gates[0]).toMatchObject({ gate: "screening", decision: "hold" });
   });
-  test("pre_fs links split by track: brownfield resolves on the S4 committee tab, greenfield on S5 (T-20261022-002)", () => {
+  test("pre_fs links split by track: brownfield resolves on the S4 committee tab, greenfield on S5", () => {
     const bfHold = [{ entityType: "opportunity" as const, entityId: "D1", gate: "pre_fs" }];
     const bf = buildDealOverview(
       "D1",

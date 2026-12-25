@@ -53,11 +53,7 @@ Assessment: no skill restates gate steps (validator SA pass green). No skill edi
 
 ## 2. `project_policy_pin` check (in-flight projects)
 
-Query: `SELECT project_id, policy_doc_id, pinned_version FROM project_policy_pin` on `db/data/co-newbiz.sqlite`.
-
-**Result: 0 rows.** The `project_policy_pin` table exists but no in-flight project pins `entity-ic-review` v1.4.0 or `group-investment-review` v1.3.0 (or anything else).
-
-Rule applied (design §7.2): pinned projects keep pinned versions; the new deliberation step applies to new pins only; re-pin is an explicit human action. **No migration performed — nothing to migrate.**
+Before upgrading, check `project_policy_pin` in the target database. Pinned projects keep their pinned versions (design §7.2); the new deliberation step applies to new pins only; re-pinning is an explicit human action. No data migration is needed.
 
 ## 3. Required follow-ups
 

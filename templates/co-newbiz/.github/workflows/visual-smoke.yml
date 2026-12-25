@@ -1,6 +1,6 @@
 name: Visual Smoke
 
-# T-20261022-050 — visual/layout smoke over the 12 stage paths (both tracks):
+# visual/layout smoke over the 12 stage paths (both tracks):
 # real login, live-shaped demo data, head/strip/primary geometry invariants and
 # opt-in screenshot aHash diffs (tests/e2e-visual).
 #

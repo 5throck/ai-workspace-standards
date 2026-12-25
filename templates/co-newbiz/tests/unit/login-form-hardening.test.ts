@@ -1,6 +1,6 @@
-// @version 1.1.0
+// @version 1.1.1
 /**
- * T-20261022-020 — the login form used to submit natively before hydration and
+ * the login form used to submit natively before hydration and
  * leak userId/password into the URL query (login?userId=..&password=..,
  * reproduced 2026-10-21). Hardening: the form declares method="post" with
  * action="/api/auth/login" so a pre-hydration submit POSTs (credentials never
@@ -8,7 +8,7 @@
  * hydrated fetch flow is unchanged. The route side never grows a GET handler
  * and never parses the form-encoded native POST.
  *
- * T-20261022-034 — the same defect class existed on the two sibling pages:
+ * the same defect class existed on the two sibling pages:
  * /register (userId + chosen password) and /password-change (currentPassword +
  * newPassword). Both now follow the login pattern (method/action + !hydrated
  * gate); this file covers their markup contract and route behavior too — the
@@ -47,7 +47,7 @@ const { createUser, approveUser } = await import("../../db/lib/accounts.ts");
 const NOW = "2026-10-22T09:00:00Z";
 const USER = "login-harden-user";
 const PW = testPassword("login-harden-123");
-// T-20261022-034: dedicated user for the password-change route tests, so the
+// dedicated user for the password-change route tests, so the
 // new-password rotation below cannot disturb the login tests' USER/PW pair.
 const PW_USER = "login-harden-pw-user";
 const PW_USER_PW = testPassword("harden-current-123");
@@ -134,7 +134,7 @@ describe("T-20261102 register page — closed-registration notice (SSR source co
   });
 });
 
-describe("T-20261022-034 password-change form markup (SSR source contract)", () => {
+describe("password-change form markup (SSR source contract)", () => {
   const src = readFileSync(join(PROJECT_ROOT, "app/web-next/app/password-change/page.tsx"), "utf8");
   test("the form declares a native POST to the password-change route — a pre-hydration submit never GETs", () => {
     expect(src).toContain('method="post"');

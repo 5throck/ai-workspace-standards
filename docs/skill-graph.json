@@ -9161,8 +9161,8 @@
       "name": "systematic-market-sizing",
       "scope": "co-newbiz",
       "capability": "systematic-market-sizing",
-      "content_hash": "56cc2a7f415bedee",
-      "version": "1.9.2",
+      "content_hash": "a8a2d52e2c64265d",
+      "version": "1.9.3",
       "mirrors": [
         "templates/co-newbiz/skills/systematic-market-sizing/SKILL.md"
       ]

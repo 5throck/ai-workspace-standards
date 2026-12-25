@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @version 1.15.0
+// @version 1.15.1
 /**
  * co-newbiz variant audit hook — executed by scripts/audit.ts §27 (the
  * pluggable variant-specific audit checks; declared in variant.json
@@ -11,7 +11,7 @@
  *   - MCP coverage (Wave M, ADR-0154): every flow.spec S1-S12 activity and
  *     requiredArtifact has an MCP tool, and no human-only exclusion gained one
  *     (scripts/co-newbiz/mcp-coverage.ts).
- *   - SKILLS.md registry parity (T-20261022-037): skills/SKILLS.md structural
+ *   - SKILLS.md registry parity: skills/SKILLS.md structural
  *     section headers appear at most once and carry no duplicate rows, the
  *     Workspace Skills table's skill-name set equals the set of skills/<name>/
  *     directories (both directions reported), and no "Retired / Tracked
@@ -169,7 +169,7 @@ function sectionRows(lines: string[], header: string): string[] {
 }
 
 /**
- * SKILLS.md registry parity (T-20261022-037). The registry rotted invisibly
+ * SKILLS.md registry parity. The registry rotted invisibly
  * because audit.ts only checks VERSION_MANIFEST.md ↔ skills/ parity — this gate
  * makes the registry's own structure machine-checked: (a) each structural
  * header at most once and no duplicated rows inside a section, (b) the

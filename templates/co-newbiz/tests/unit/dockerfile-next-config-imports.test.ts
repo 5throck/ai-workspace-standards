@@ -102,7 +102,7 @@ describe("Dockerfile runtime stage covers the docker-exec scheduler import surfa
   });
 });
 
-// ── .dockerignore family pattern coverage (T-20261201-028) ───────────────────
+// ── .dockerignore family pattern coverage ───────────────────
 // Docker/BuildKit evaluates .dockerignore top-to-bottom; the last matching rule
 // wins (`!` negates). Pinning pattern evaluation ensures SQLite/WAL/SHM/backup
 // variants and non-runtime docs never leak into the build context while keeping
@@ -231,7 +231,7 @@ describe(".dockerignore database and docs family patterns", () => {
   });
 });
 
-// ── Selective docs/ COPY pinning (T-20261201-028) ────────────────────────────
+// ── Selective docs/ COPY pinning ────────────────────────────
 // The app reads only three docs/ paths at build/runtime:
 //   - docs/adr (GET /api/admin/adr)
 //   - docs/governance/governance-registry.generated.json (POST /api/admin/governance/sync)

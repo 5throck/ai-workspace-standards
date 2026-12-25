@@ -1,4 +1,4 @@
-// T-20261022-010 / -018 / -019 wiring contracts — the deal stage page and the
+// wiring contracts — the deal stage page and the
 // stage rail resolve the carrier (source opportunity + track) once instead of
 // passing raw route ids or hardcoded tracks. Source-reading style, same as the
 // deal-carrier wiring test and the ui-label sweep.
@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 
 const read = (p: string) => readFileSync(`./app/web-next/${p}`, "utf8");
 
-describe("deal stage carrier wiring (T-20261022-010/-018)", () => {
+describe("deal stage carrier wiring", () => {
   const stage = read("app/deals/[id]/[stage]/page.tsx");
 
   test("S2/S4/S5/S6/S7 bodies receive the resolved source opportunity, not the raw route id", () => {
@@ -34,7 +34,7 @@ describe("deal stage carrier wiring (T-20261022-010/-018)", () => {
   });
 });
 
-describe("project rail source-opportunity wiring (T-20261022-019)", () => {
+describe("project rail source-opportunity wiring", () => {
   const frame = read("components/StageFrame.tsx");
   const tabs = read("components/StageTabs.tsx");
 
@@ -49,7 +49,7 @@ describe("project rail source-opportunity wiring (T-20261022-019)", () => {
     expect(tabs).not.toContain("sourceOppCache");
   });
 
-  test("the not-promoted rail reason derives from the carrier track, not a hardcoded stage (T-20261022-041)", () => {
+  test("the not-promoted rail reason derives from the carrier track, not a hardcoded stage", () => {
     expect(frame).toMatch(/notPromotedReason\(track(?:Now)?, tr\)/);
     expect(frame).not.toContain("NOT_PROMOTED_REASON");
     // StageRail/StageFrame both feed the resolved carrier track into the links.
@@ -58,7 +58,7 @@ describe("project rail source-opportunity wiring (T-20261022-019)", () => {
   });
 });
 
-describe("S4 ?tab=committee deep-link wiring (T-20261022-041)", () => {
+describe("S4 ?tab=committee deep-link wiring", () => {
   const stage = read("app/deals/[id]/[stage]/page.tsx");
   const routeDecision = read("components/stages/route-decision/useRouteDecision.ts");
 

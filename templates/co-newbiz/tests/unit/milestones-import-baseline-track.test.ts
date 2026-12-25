@@ -1,10 +1,10 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * T-20261022-016 — POST /api/projects/[id]/milestones/import-baseline imports
+ * POST /api/projects/[id]/milestones/import-baseline imports
  * the GREENFIELD execution baseline, so the carrier must still resolve
  * greenfield (resolveTrack). A project re-classified to brownfield keeps its
  * historical baseline rows but must not import from them — 409
- * not_applicable_track, same guard shape as the S5 route (T-20261022-007).
+ * not_applicable_track, same guard shape as the S5 route.
  */
 import { testDataPath } from "../helpers/test-data-path.ts";
 import { test, expect, beforeAll, afterAll, describe } from "bun:test";

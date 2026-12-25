@@ -1,5 +1,5 @@
 /**
- * T-20261022-002 — listGateAging carries the carrier track on every HOLD/KILL
+ * listGateAging carries the carrier track on every HOLD/KILL
  * row, so the inbox can deep link a pre_fs HOLD to the track-appropriate
  * decision surface (brownfield -> S4 committee tab, greenfield -> S5).
  * Real scratch SQLite, no HTTP.

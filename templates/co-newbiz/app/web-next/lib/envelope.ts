@@ -8,22 +8,7 @@ import { NextResponse } from "next/server";
 import { applySecurityHeaders } from "./security-headers.ts";
 
 export type EnvelopeStatus =
-  | 200
-  | 201
-  | 202
-  | 400
-  | 401
-  | 403
-  | 404
-  | 408
-  | 409
-  | 410
-  | 413
-  | 422
-  | 423
-  | 429
-  | 500
-  | 503;
+  200 | 201 | 202 | 400 | 401 | 403 | 404 | 408 | 409 | 410 | 413 | 422 | 423 | 429 | 500 | 503;
 
 export interface ErrorBody {
   code: string;
@@ -55,7 +40,7 @@ export function provenance(fields: { [K in keyof Provenance]: string | null | un
 }
 
 export function fail(status: EnvelopeStatus, code: string, message: string, details?: Record<string, unknown>) {
-  // Error responses bypass next.config.ts `headers()` (T-20261208-007 item 3);
+  // Error responses bypass next.config.ts `headers()` (item 3);
   // set the baseline here too, so an API 4xx/5xx invoked directly (tests, MCP
   // in-process relay) carries it even without the middleware in the path.
   return applySecurityHeaders(

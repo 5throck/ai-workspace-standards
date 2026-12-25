@@ -52,7 +52,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ opp
   // N2 (owner decision 2026-11-17): S6 writes presuppose a selected opportunity.
   const selectionDenied = notSelectedResponse(db, oppId);
   if (selectionDenied) return selectionDenied;
-  // T-20261022-039: Short List membership is the S8 subjectScope set (ADR-0143) —
+  // Short List membership is the S8 subjectScope set (ADR-0143) —
   // frozen at promotion; the ADR-0157 per-target DD path covers post-promotion
   // analysis on existing members.
   const promoted = promotedCarrierResponse(

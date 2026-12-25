@@ -237,7 +237,7 @@ meta:
   #   호스팅하는 절차 단계의 skill_key와 정합시킨다 (P-5). route-strategy ·
   #   target-selection · entity-establishment-execution · strategic-fit-screening의
   #   리드 의도는 주석으로만 기록한다 (구조 변경 없음).
-  # v2.10.1 — T-20261022-035(review H2, 2026-10-22)의 SSOT 반영: T-001 결정
+  # v2.10.1 — (review H2, 2026-10-22)의 SSOT 반영: T-001 결정
   #   (design 2026-10-22-review-ticket-remediation §1 row 1, 커밋 ebbac854)에서
   #   엔진이 이미 그린필드에만 스코어카드를 요구하도록 고쳐졌으므로, S12 벤처
   #   스코어카드 산출물과 "리뷰 주기별로 스코어카드 검토" 완료 기준에도 동일
@@ -1375,7 +1375,7 @@ stages:
         # 절차 business-unit-establishment-execution(ADR-0167)이 담당한다 —
         # 아래 requiredArtifacts의 "신규 사업부 추진" 증적(chk-business-unit-formation)의
         # 절차 원이며, 본 활동 목록에는 단일 절차 키 제약상 나열되지 않는다
-        # (T-20261022-043, review M8; listed above since v2.15.0).
+        # (review M8; listed above since v2.15.0).
         # 법인 투자심의위원회 승인 후 실행: 설립준비(관할·주식구조·이사회 결의) → 법인등기·정관·
         # 사업자등록 → 신설법인 인허가 이전/재발급 분류 → 인력이전(신 근로계약+PIIA) →
         # 완료확인(IP양도체인·거버넌스 베이스라인, JV는 이사회·데드락 조항 추가검증).

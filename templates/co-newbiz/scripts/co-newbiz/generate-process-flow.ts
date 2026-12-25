@@ -1,4 +1,4 @@
-// @version 1.5.1
+// @version 1.5.2
 // Process Flow Spec → docs/process-flow.md generator (ADR-0074).
 // process/flow.spec.yaml is the SSOT; this script regenerates the markdown
 // reference. The drift test (tests/unit/process-flow.test.ts) validates the
@@ -188,7 +188,7 @@ artifact, blocks completion), and S4 now checks \`alternatives_considered\`.
 | S9 | \`ddCompletionSummary\`: total > 0, pending = 0, mandatoryUnmet = 0 — ADR-0099 |
 | S10 | latest \`deal_structure_hypothesis\` has \`four_axis_review_completed\` = 1 AND \`financing_sources_uses\` sources == uses > 0 (balanced) — flow.spec v2.2.0, ADR-0045 |
 | S11 | \`entity_ic\` AND \`group_ic\` gate decisions both \`go\` (human record only); for origin ∈ {internal, joint}, \`establishmentProgress\` = 5/5 — ADR-0100 |
-| S12 | ADR-0150 six criteria: \`venture_scorecard\` exists with a fresh review cycle (current or previous quarter, \`isFreshReviewCycle\` — criterion 1, ADR-0101 §4 mechanics; **greenfield-only since v2.10.1 — T-20261022-001: brownfield monitors via integration/partnership, recommended·non-blocking**) AND a human transition decision recorded with rationale for the latest cycle (criterion 2, track-agnostic), AND the transition's criterion-specific record — tranche conditions (criterion 3), core handover (criterion 4), divest/liquidation plan (criterion 5), captured learning fed back to S1/S2 base rates (criterion 6) |
+| S12 | ADR-0150 six criteria: \`venture_scorecard\` exists with a fresh review cycle (current or previous quarter, \`isFreshReviewCycle\` — criterion 1, ADR-0101 §4 mechanics; **greenfield-only since v2.10.1 — brownfield monitors via integration/partnership, recommended·non-blocking**) AND a human transition decision recorded with rationale for the latest cycle (criterion 2, track-agnostic), AND the transition's criterion-specific record — tranche conditions (criterion 3), core handover (criterion 4), divest/liquidation plan (criterion 5), captured learning fed back to S1/S2 base rates (criterion 6) |
 
 Gate semantics: every gate verdict is a human-recorded \`gate_decision\` row
 (ADR-0053 \`decision_authority: human\`; ADR-0094 — the sole human-confirmation

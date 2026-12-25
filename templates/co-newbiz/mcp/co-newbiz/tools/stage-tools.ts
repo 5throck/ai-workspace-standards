@@ -1,4 +1,4 @@
-// @version 1.0.4 (ADR-0201: deal-shape record/get are overall-viability-first with live_token). 1.0.3: (deal-shape tools re-homed to the S7 deal-shape-evaluation activity; record write refused with 409 deal_shape_not_open before S7 / off brownfield). 1.0.2: ADR-0187 P0: S3 synergy-red-team and capability-register-* activity ids mapped onto existing tools
+// @version 1.0.5 (ADR-0201: deal-shape record/get are overall-viability-first with live_token). 1.0.3: (deal-shape tools re-homed to the S7 deal-shape-evaluation activity; record write refused with 409 deal_shape_not_open before S7 / off brownfield). 1.0.2: ADR-0187 P0: S3 synergy-red-team and capability-register-* activity ids mapped onto existing tools
 /**
  * Stage tools S1-S12 — ADR-0154 §4, design §5 (Wave M M-2).
  *
@@ -102,7 +102,7 @@ const SPECS: readonly RouteToolSpec[] = [
       '{"url":"Public same-edition publisher report URL (supported adapter family for the analysis geography)"}',
     activities: ["data-source-acquisition"],
     description:
-      "Inspect a supported bounded publisher adapter family (TC8139 pilot, a second global publisher adapter and a Korean domestic public-source adapter) and same-edition linked pages. The adapter must match the analysis market geography. Returns public source excerpts, table rows and per-page coverage diagnostics for review; evidence runs and supporting-source candidates never publish or write active references/supporting sources automatically.",
+      "Inspect a supported bounded publisher adapter family (pilot, a second global publisher adapter and a Korean domestic public-source adapter) and same-edition linked pages. The adapter must match the analysis market geography. Returns public source excerpts, table rows and per-page coverage diagnostics for review; evidence runs and supporting-source candidates never publish or write active references/supporting sources automatically.",
   },
   {
     name: "get_market_publisher_evidence",

@@ -1,4 +1,4 @@
-// @version 1.20.0
+// @version 1.20.1
 // Idempotent S1→S12 demo chain seeds — BROWNFIELD (seedS1ToS12Demo) and
 // GREENFIELD (seedGreenfieldS1ToS12Demo), one full lifecycle per track.
 //
@@ -7,7 +7,7 @@
 // the full S1-S12 lifecycle. Each seed creates one compact, clearly-labelled
 // demo chain that satisfies the process-flow predicates without fabricating it
 // as production data. v1.11.0 also seeds the predicate-optional demo surfaces
-// the S9/S11/S12 tool cards read (T-20261022-042): DD tool rows, PMI
+// the S9/S11/S12 tool cards read: DD tool rows, PMI
 // monitoring (brownfield), and the milestone register (both tracks). v1.12.0 (ADR-0186 O-5) records the gate ladder THROUGH the
 // contract (seed-demo-gate-contract.ts): snapshots + acknowledgements, six validators, user-confirmed WACC, countersigned IC
 // GOs, a cleared condition precedent, HOLD, KILL with learning capture and a waiver; option gateDecisions:false skips it. v1.13.0 (ADR-0187 P3,
@@ -711,7 +711,7 @@ export function seedS1ToS12Demo(dbPath?: string, opts: SeedOptions = {}): { oppo
       }
     }
 
-    // ── T-20261022-042 — predicate-optional demo surfaces ────────────────────
+    // ── predicate-optional demo surfaces ────────────────────
     // The S9 DD tool cards (contracts·compensation·interviews — the
     // tool_counts block of GET /api/projects/[id]/dd), the S11 PMI monitoring
     // tables and the S12 milestone register are predicate-optional: the
@@ -922,7 +922,7 @@ export function seedS1ToS12Demo(dbPath?: string, opts: SeedOptions = {}): { oppo
         [id, DEMO.projectId, title, category, dueDate, doneAt, notes, actor, now],
       );
     }
-    // ── end T-20261022-042 demo surfaces ────────────────────────────────────
+    // ── end demo surfaces ────────────────────────────────────
 
     db.run(
       `INSERT OR IGNORE INTO run (id, project_id, label, input_hash, created_by, created_at)
@@ -1609,7 +1609,7 @@ export async function seedGreenfieldS1ToS12Demo(
       );
     }
 
-    // T-20261022-042 — S12 milestone register (predicate-optional demo
+    // S12 milestone register (predicate-optional demo
     // surface): the charter's promised milestones, 법인 설립 marked done to
     // match the 5/5 establishment record above. Manual source only — the
     // execution-baseline import path (source='execution_baseline') stays the

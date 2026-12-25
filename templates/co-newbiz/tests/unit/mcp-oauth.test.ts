@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * Wave M PR M-1 (ADR-0154) — remote MCP transport + OAuth 2.1 authorization
  * server. Exercises the real route handlers (OAuth endpoints, /api/mcp) and
@@ -23,7 +23,7 @@ const ORIGIN = "http://localhost:7748";
 process.env.CO_NEWBIZ_PUBLIC_ORIGIN = ORIGIN;
 const RESOURCE = `${ORIGIN}/api/mcp`;
 
-// T-20261208-006 class 1 / T-20261208-007 item 1: the OAuth surface keys
+// class 1 / item 1: the OAuth surface keys
 // callers on the trusted CF-Connecting-IP only when Cloudflare is declared as
 // the edge AND the request carries the edge-injected secret. The suite
 // declares both for the whole file and restores the environment afterwards.

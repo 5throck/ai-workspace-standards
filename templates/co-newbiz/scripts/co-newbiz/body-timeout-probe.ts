@@ -1,19 +1,13 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.0.1
 //
-// body-timeout-probe - what actually bounds a stalled request body, measured on the wire
-// (T-20261208-011, follow-up O-1 to the 2026-12-08 bounded retest of T-20261208-006/007).
+// body-timeout-probe - what actually bounds a stalled request body, measured on the wire.
 //
 // The public-route guard in app/web-next/lib/public-route-guards.ts races the body read
 // against DEFAULT_READ_TIMEOUT_MS (5 s) and is documented to answer 408 request_timeout.
-// The 2026-12-08 retest observed no such response through the deployed ingress: a request
-// declaring `Content-Length: 500` that sent a handful of bytes got nothing for 7 s, and a
-// half-close produced a bare 400 from the Node HTTP layer. The reason is structural - Next's
-// middleware materialises the request body BEFORE the Route Handler runs, so the guard's
-// timer never starts against a stalled client and cannot bound an upload. What bounds it
-// instead is the HTTP layer beneath the handler: the origin server rejects an incomplete
-// body itself (bare 400 on half-close), and the Cloudflare edge resets a fully stalled body
-// at ~15 s (no `524` — see the measured table below).
+// Next's middleware materialises the request body BEFORE the Route Handler runs, so that
+// timer does not start against a stalled client. What bounds the upload is the layer
+// beneath the handler (the origin server, or a proxy in front of it).
 //
 // This probe measures that reality directly. It opens ONE raw socket (no fetch, no body
 // completion), sends a request head that declares far more body than it writes, holds the
@@ -31,12 +25,6 @@
 //   bun scripts/co-newbiz/body-timeout-probe.ts --stall-ms 120000 --grace-ms 10000   # edge bound
 //   bun scripts/co-newbiz/body-timeout-probe.ts --url https://... --drip-ms 1000      # slow-drip
 //   CO_NEWBIZ_BODY_PROBE_URL=... bun scripts/co-newbiz/body-timeout-probe.ts
-//
-// Observed bounds (2026-12-09, both recorded in docs/runbooks/deployment.md):
-//   origin http://127.0.0.1:7749  -> sends nothing, then a bare 400 after the half-close
-//   edge   https://newbiz...      -> a fully stalled body is reset at ~15 s (ECONNRESET);
-//                                    a 1-byte/s drip was still held at 150 s with no answer
-// The documented 408 guard was not reachable at either target.
 import net from "node:net";
 import tls from "node:tls";
 

@@ -74,7 +74,7 @@ curl -s http://127.0.0.1:7749/api/health
 
 `-w /repo` in step 4 is required: the service's own working directory is `/repo/app/web-next`, while the migration CLI and `db/migrations` live at the repo root. Step 4 needs the new image to exist, which is why the build comes before the migration; step 6's `--build` then rebuilds the same tag from cache. The step 4 container runs the service entrypoint, so it also drops its own `backups/pre-deploy-<stamp>.db` before the migration — that copy is pre-migration too, but the artifact you name in the release record is the step 2 file.
 
-Two warnings, both learned from a real deployment:
+Two warnings:
 
 - **The new container's entrypoint backup is NOT the rollback artifact.** `docker/entrypoint.sh` copies the database when the container starts, which in this sequence happens after step 4 — that copy is already migrated. Restoring it hands the old code a new schema. The rollback artifact is the step 2 copy; `backups/pre-deploy-<stamp>.db` files taken after a migration must never be described as pre-migration.
 - **Code rollback may require a rebuild.** On success `deploy-web.ts` prunes superseded image generations (it keeps the running one plus one older), and a local `--build` of the same tag adds a generation, so the previously deployed image can be gone. Check the label first (`docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ghcr.io/5throck/co-newbiz-web:latest`, §8); if the prior generation is missing, rebuild the prior commit (`git switch --detach <previous-sha>`, `CO_NEWBIZ_REVISION=<previous-sha> docker compose build web`).
@@ -189,7 +189,7 @@ docker build -f docker/Dockerfile --build-arg SIM_GPU=cuda -t co-newbiz-web:cuda
 
 ### Runtime-stage rules for `next.config.ts`
 
-`next.config.ts` is loaded by `next start` at runtime and is not bundled into `.next`, so every local (relative) import it has, directly or transitively, must be copied explicitly in the `docker/Dockerfile` runtime stage. A missing copy crash-loops the container with `Cannot find module` (2026-10-13 incident: `./lib/dev-origins.ts`). `tests/unit/dockerfile-next-config-imports.test.ts` fails when a relative import has no matching `COPY`.
+`next.config.ts` is loaded by `next start` at runtime and is not bundled into `.next`, so every local (relative) import it has, directly or transitively, must be copied explicitly in the `docker/Dockerfile` runtime stage. A missing copy crash-loops the container with `Cannot find module`. `tests/unit/dockerfile-next-config-imports.test.ts` fails when a relative import has no matching `COPY`.
 
 Post-deploy rule: if the health check fails, run `docker logs co-newbiz-web` first, before any other diagnosis or rollback, to read the actual startup error.
 
@@ -281,13 +281,13 @@ Checklist on both targets:
 
 ### When AI-app dynamic registration (DCR) gets a 403 from Cloudflare
 
-Symptom: adding a custom connector in ChatGPT fails at the dynamic-client-registration step with `registration endpoint returned 403` (surfaced as `Some app settings were rejected`), while Claude.ai's DCR registers fine against the same endpoint.
+Symptom: adding a custom connector in an AI client fails at the dynamic-client-registration step with a 403.
 
-Diagnosis (observed): the server app returns only 201·400·429 from `/api/oauth/register` (an allowlist violation is also a 400). Next's dev cross-origin check (`blockCrossSiteDEV`) applies to `/_next` and `/__nextjs` paths only, so it is irrelevant for `/api`. Sending the same ChatGPT UA·Origin headers and the same body from a different IP returns 201. The 403 therefore comes from **Cloudflare edge IP/TLS-fingerprint bot scoring** flagging OpenAI-originated requests; Anthropic-originated ones pass. No app change is needed.
+Diagnosis: the application answers `/api/oauth/register` with 201, 400 or 429, not 403. A 403 therefore comes from a layer in front of it, typically a CDN or WAF bot rule that blocks automated requests from the client vendor. No application change is needed.
 
 Fix (Cloudflare dashboard, the `example.org` zone — configured outside this repository):
 
-1. Check Security → Bots: is **Bot Fight Mode** or **Block AI Scrapers and Crawlers** on? Either one 403s automated POSTs from AI-vendor ASNs (OpenAI, Anthropic).
+1. Check Security → Bots: is **Bot Fight Mode** or **Block AI Scrapers and Crawlers** on? Either one 403s automated POSTs from AI-vendor networks.
 2. On a paid plan (Super Bot Fight Mode): switch it to Allow, or add a WAF custom Skip rule scoped to the OAuth·MCP paths:
 
    ```text
@@ -298,7 +298,7 @@ Fix (Cloudflare dashboard, the `example.org` zone — configured outside this re
    Skip: bot defenses plus managed rules. Note the free plan's Bot Fight Mode cannot be skipped by rules — turn it off zone-wide or use the alternative below.
 3. Fallback when the dashboard cannot be touched: serve the connector on a public address that bypasses the Cloudflare proxy. Pin `CO_NEWBIZ_PUBLIC_ORIGIN` to a Tailscale Funnel URL and hand out that URL as the connector address (a DNS-only grey-cloud record is not possible for tunnel hostnames). This changes the issuer, so already-connected apps must reconnect.
 
-Verification: after the change, re-add the ChatGPT custom connector with defaults (DCR). It should be created without `Some app settings were rejected`, and the route's 403s should disappear from Cloudflare Security → Events. The app already rate-limits registrations to 20 per IP per hour, so abuse protection stays in place.
+Verification: after the change, re-add the custom connector with defaults (DCR). It should be created without an error, and the route's 403s should disappear from Cloudflare Security → Events. The app already rate-limits registrations to 20 per IP per hour, so abuse protection stays in place.
 
 ### Host-side port-publish invariant probe (`prod-port-probe`)
 

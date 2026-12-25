@@ -27,9 +27,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ opp
   const { oppId } = await params;
   const db = getDb();
   if (!db.query("SELECT id FROM opportunity WHERE id = ?").get(oppId)) return notFound();
-  // T-20261022-038: S7 is a brownfield-only write surface. The client gates it with
+  // S7 is a brownfield-only write surface. The client gates it with
   // TrackGate, but the server must not trust that — a greenfield route decision makes
-  // the save 409 not_applicable_track (mirror of T-20261022-007's S5 guard). No route
+  // the save 409 not_applicable_track (mirror of the S5 route guard). No route
   // decision yet stays writable, same back-compat choice as the S5 route.
   const conflict = trackConflictResponse(
     db,

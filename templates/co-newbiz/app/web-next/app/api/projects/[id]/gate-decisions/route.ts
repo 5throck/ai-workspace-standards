@@ -258,7 +258,7 @@ export const POST = route(async (request: Request, { params }: { params: Promise
   // Wave C-3 (pilot-009 D-4): GO needs the gate's stage prerequisites complete.
   // HOLD/KILL stay allowed anytime. New writes only — existing rows are untouched.
   if (body.decision === "go") {
-    // T-20261022-011 (flow.spec.yaml group_ic): the entity committee GO precedes the
+    // (flow.spec.yaml group_ic): the entity committee GO precedes the
     // group committee GO. Same rule the panel locks on (gate-sequence-view), now
     // enforced on the write path — a GO recorded out of order is 409 with the
     // file's GO-prerequisite code. Same latest-decision source as the process

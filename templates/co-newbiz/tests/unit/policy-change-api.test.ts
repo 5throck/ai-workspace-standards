@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * ADR-0021 policy-change pipeline (T-20261209-003): POST
+ * ADR-0021 policy-change pipeline: POST
  * /api/admin/policy-changes records ONE policy_change plus N policy_impact
  * rows in a transaction, fires the notification path and audits the write.
  * The tables existed since migration 0011 with no writer; this exercises the

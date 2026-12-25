@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 import { test, expect, describe } from "bun:test";
 import { readFileSync } from "node:fs";
 import { auditStaffingPlan, type StaffingPlanEntry } from "../../app/web-next/lib/staffing-plan.ts";
@@ -16,7 +16,7 @@ function plan(): StaffingPlanEntry {
     rows: [
       {
         id: "r1",
-        roleFamily: "OT 보안",
+        roleFamily: "산업용 센서",
         grade: "리드",
         headcountByYear: [1, 1],
         avgAnnualBaseSalaryKrwM: 100,
@@ -57,7 +57,7 @@ function plan(): StaffingPlanEntry {
 describe("automation toolkit pure checks", () => {
   test("staffing audit flags missing salary, on-cost, sources, dips and manual overlap", () => {
     const report = auditStaffingPlan(plan(), 2, [
-      { category: "labor", subCategory: "direct_labor", line: "OT 보안 인건비", source: "manual" },
+      { category: "labor", subCategory: "direct_labor", line: "산업용 센서 인건비", source: "manual" },
     ]);
     const codes = new Set(report.findings.map((f) => f.code));
     expect(codes.has("missing_salary")).toBe(true);

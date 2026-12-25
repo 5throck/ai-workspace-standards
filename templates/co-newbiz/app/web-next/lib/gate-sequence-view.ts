@@ -45,7 +45,7 @@ export function currentTurn(
 }
 
 /**
- * The sequence rule itself, server-enforceable (T-20261022-011): the earlier gate
+ * The sequence rule itself, server-enforceable: the earlier gate
  * whose GO is missing before `gate` may be recorded, or null when the gate is open.
  * A gate outside the sequence (or first in it) is always open. Used by the panel
  * view (via gateLockedReason) AND the project gate-decisions route — the flow.spec

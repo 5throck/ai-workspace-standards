@@ -1,4 +1,4 @@
-// @version 1.1.0 (2026-10-28: goalJudgedCase D4, uncertainty_scope D7)
+// @version 1.1.1 (2026-10-28: goalJudgedCase D4, uncertainty_scope D7)
 // business-case — read/model helpers for the S8 surface (ADR-0098 §3/§4).
 // Both write paths (automatic generation via lib/business-case-generator.ts
 // and manual CRUD via the API) land in the same tables, so every read here is
@@ -170,7 +170,7 @@ export function selectTarget(
     | { id: string; track: "greenfield" | "brownfield" | null; source_opportunity_id: string | null }
     | undefined;
   if (!project) throw new NotFoundError(`project '${projectId}' not found`);
-  // T-20261022-036: same single live resolver as the engine predicates — the
+  // same single live resolver as the engine predicates — the
   // promotion-time md_project.track snapshot must not decide selection.
   if (resolveTrack(projectId, db).track !== "brownfield")
     throw new Error("target selection applies to brownfield projects only");
@@ -226,10 +226,7 @@ export interface ListBusinessCasesOptions {
  *  "target-less adoption is never stale" rule for the round dimension only — it now also covers
  *  greenfield; the target dimension rules are unchanged. */
 export type StaleReason =
-  | "selected_target_excluded"
-  | "adopted_target_excluded"
-  | "adopted_target_mismatch"
-  | "adopted_superseded";
+  "selected_target_excluded" | "adopted_target_excluded" | "adopted_target_mismatch" | "adopted_superseded";
 
 /** Pure stale-state rule (no DB access). Records are never altered; only reported.
  *  - selection is stale when its target is no longer on the Short List;

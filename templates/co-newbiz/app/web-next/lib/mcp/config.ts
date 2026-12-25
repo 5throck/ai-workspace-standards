@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 // MCP / OAuth deployment configuration — ADR-0154, design §3.2 and §4.
 //
 // CO_NEWBIZ_PUBLIC_ORIGIN pins the issuer and the RFC 8707 resource
@@ -9,7 +9,7 @@
 // allowed to call /api/mcp (DNS-rebinding defense); the public origin itself
 // is always allowed.
 //
-// Body read bound (T-20261208-011): readForm() races request.text() against
+// Body read bound: readForm() races request.text() against
 // DEFAULT_READ_TIMEOUT_MS, but that timer can only start once the runtime has
 // a body to read. Next's middleware materialises the request body BEFORE the
 // Route Handler runs, so the 5 s race does not bound a stalled upload — the

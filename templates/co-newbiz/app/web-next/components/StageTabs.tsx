@@ -84,7 +84,7 @@ function useProjectPmiApplies(projectId: string, enabled: boolean): boolean | nu
 }
 
 // Source opportunity of a project: resolved by StageFrame's shared hook
-// (hoisted there for the stage rail's S1~S7 links, T-20261022-019).
+// (hoisted there for the stage rail's S1~S7 links).
 
 function StageTabsInner({ projectId }: { projectId: string }) {
   const tr = useTranslations();

@@ -1,4 +1,4 @@
-// Screenshot perceptual hashing for the visual smoke (T-20261022-050).
+// Screenshot perceptual hashing for the visual smoke.
 //
 // Playwright gives us PNG bytes; there is no image dependency in this repo, so
 // this helper ships a minimal PNG decoder (8-bit, RGB/RGBA, non-interlaced —

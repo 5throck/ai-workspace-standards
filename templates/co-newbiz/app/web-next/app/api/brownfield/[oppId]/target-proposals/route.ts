@@ -95,10 +95,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ opp
   const db = getDb();
   const locale = await resolveRequestLocale(request, auth.auth, { db });
   if (!db.query("SELECT id FROM opportunity WHERE id = ?").get(oppId)) return notFound();
-  // T-20261022-038: S6 proposal acceptance is a brownfield-only write surface. The
+  // S6 proposal acceptance is a brownfield-only write surface. The
   // client gates it with TrackGate, but the server must not trust that — a greenfield
   // route decision makes the acceptance 409 not_applicable_track (mirror of
-  // T-20261022-007's S5 guard). No route decision yet stays writable, same back-compat
+  // the S5 route guard). No route decision yet stays writable, same back-compat
   // choice as the S5 route.
   const conflict = trackConflictResponse(
     db,

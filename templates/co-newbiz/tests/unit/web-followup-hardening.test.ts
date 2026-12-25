@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * T-20261208-007 — regression suite for the three remaining co-newbiz web
+ * regression suite for the three remaining co-newbiz web
  * findings from the co-security retest (authorization AUTH-2026-CO-NEWBIZ-2).
  *
  *   1. trusted-edge identity is authenticated by an edge-injected secret, not

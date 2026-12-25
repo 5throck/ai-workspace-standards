@@ -12,7 +12,7 @@
 |--------|---------|--------|-------------|-----------|
 | `adr-new.ts` | 1.0.0 | active | adr:new — scaffold docs/adr/NNNN-<slug>.md with the workspace ADR format (design §4-8 CLI catalog; ADR authoring support). | `bun scripts/co-newbiz/adr-new.ts` |
 | `assume.ts` | 1.0.0 | active | assume — register an assumption row (design v1.0 §4-8, FR-DATA-07). | `bun scripts/co-newbiz/assume.ts` |
-| `audit-variant.ts` | 1.15.0 | active | See the file header | `bun scripts/co-newbiz/audit-variant.ts` |
+| `audit-variant.ts` | 1.15.1 | active | See the file header | `bun scripts/co-newbiz/audit-variant.ts` |
 | `backfill-brownfield-financial-criteria.ts` | 1.0.0 | active | One-off backfill — reduces the built-in S7 financial evaluation criteria from five items (`매출 성장률/영업이익률/순이익률/부채비율/영업 부문`) to three (`매출액/영업이익/부채 규모·5개년 추이`). Already-seeded opportunities do not pick up the new labels automatically (listOrSeedCriteria seeds lazily, once), so this script aligns them. | `bun scripts/co-newbiz/backfill-brownfield-financial-criteria.ts` |
 | `backfill-capability-gap.ts` | 1.1.1 | active | ADR-0136 one-off backfill — merges the required-capability rows of greenfield_assessment.capability_gaps_json into opportunity.capability_gap_json (the S3 register). If a row with the same capability text (case-insensitive, trimmed) already exists in S3... | `bun scripts/co-newbiz/backfill-capability-gap.ts` |
 | `backfill-external-cagr-null.ts` | 1.0.0 | active | One-time cleanup of the legacy "0 means not stated" CAGR sentinel on market_external_reference (design 2026-12-15-s1-external-cagr-null-precision-design D-4, ADR-0228). | `bun scripts/co-newbiz/backfill-external-cagr-null.ts` |
@@ -21,7 +21,7 @@
 | `backup.ts` | 1.0.1 | active | SQLite backup — docs/security/security-baseline.md, ADR-0014, ADR-0015. | `bun scripts/co-newbiz/backup.ts` |
 | `beta-series-core.ts` | 1.0.0 | active | beta-series-core.ts — register and collect KRX beta inputs (index + subject/target daily closes) for one brownfield project (WACC beta regression, issue #2 of the beta-series... | `bun scripts/co-newbiz/beta-series-core.ts` |
 | `beta-series.ts` | 1.4.0 | active | beta-series.ts — register and collect KRX beta inputs (index + subject/target daily closes) for one brownfield project (WACC beta regression, issue #2 of the beta-series work). | `bun scripts/co-newbiz/beta-series.ts` |
-| `body-timeout-probe.ts` | 1.0.0 | active | Origin default: the deployed container's loopback publish (deployment.md §8). | `bun scripts/co-newbiz/body-timeout-probe.ts` |
+| `body-timeout-probe.ts` | 1.0.1 | active | Origin default: the deployed container's loopback publish (deployment.md §8). | `bun scripts/co-newbiz/body-timeout-probe.ts` |
 | `calibrate.ts` | 1.1.0 | active | calibrate.ts — statistical proxy-hop calibration (Wave A2). | `bun scripts/co-newbiz/calibrate.ts` |
 | `capture-training.ts` | 1.2.0 | active | Scenario persona accounts a training capture can log in as. | `bun scripts/co-newbiz/capture-training.ts` |
 | `check-wiki-nav.ts` | 2.1.0 | active | See the file header | `bun scripts/co-newbiz/check-wiki-nav.ts` |
@@ -48,7 +48,7 @@
 | `generate-committee-registry.ts` | 1.0.0 | active | generate-committee-registry.ts — procedures/_committees.yaml → app/web-next/lib/committee-registry.generated.ts generator (review F-3). | `bun scripts/co-newbiz/generate-committee-registry.ts` |
 | `generate-glossary-data.ts` | 1.1.0 | active | .yaml -> app/web-next/lib/glossary-data.generated.ts (ADR-0022, FR-SYS-04) | `bun scripts/co-newbiz/generate-glossary-data.ts` |
 | `generate-pm-catalog.ts` | 1.6.1 | active | See the file header | `bun scripts/co-newbiz/generate-pm-catalog.ts` |
-| `generate-process-flow.ts` | 1.5.1 | active | ADR-0187 P3: stable engine blocker keys with the artifacts / criteria (0-based) each covers. | `bun scripts/co-newbiz/generate-process-flow.ts` |
+| `generate-process-flow.ts` | 1.5.2 | active | ADR-0187 P3: stable engine blocker keys with the artifacts / criteria (0-based) each covers. | `bun scripts/co-newbiz/generate-process-flow.ts` |
 | `generate-prompt-registry.ts` | 3.5.0 | active | Changelog: 3.5.0 (2026-12-17, ADR-0230 / design 2026-12-16-llm-output-locale §5.4, §12 row 16) — removes the transitional Hangul allowlist mechanism: the registry is now... | `bun scripts/co-newbiz/generate-prompt-registry.ts` |
 | `generate-review-matrix.ts` | 1.0.0 | active | missing = stale | `bun scripts/co-newbiz/generate-review-matrix.ts` |
 | `generate-spec-activities.ts` | 1.3.0 | active | Process Flow Spec → app/web-next/lib/spec-activities.generated.ts generator | `bun scripts/co-newbiz/generate-spec-activities.ts` |
@@ -118,10 +118,10 @@
 | `scheduler-install.ts` | 1.3.0 | active | v1.3.0 (2026-12-24): no organization-specific label prefix in the code | `bun scripts/co-newbiz/scheduler-install.ts` |
 | `scope-impact.ts` | 1.0.0 | active | scope-impact.ts — read-only report for DEC-20261013-05. | `bun scripts/co-newbiz/scope-impact.ts` |
 | `scorecard-rollup.ts` | 1.0.0 | active | scorecard-rollup — the E.4 portfolio rollup surface over the venture_scorecard table (ADR-0059): one review cycle's scorecard rows across the venture portfolio as JSON —... | `bun scripts/co-newbiz/scorecard-rollup.ts` |
-| `seed-benchmark-cases.ts` | 1.0.0 | active | Seed idempotent external benchmarking cases (benchmark_case, migration 0041) | `bun scripts/co-newbiz/seed-benchmark-cases.ts` |
+| `seed-benchmark-cases.ts` | 1.0.1 | active | Seed idempotent external benchmarking cases (benchmark_case, migration 0041) | `bun scripts/co-newbiz/seed-benchmark-cases.ts` |
 | `seed-committee-turn-demo.ts` | 1.2.0 | active | Sitting windows as [startOffsetMs, endOffsetMs] from the session start; one entry per sitting. | `bun scripts/co-newbiz/seed-committee-turn-demo.ts` |
 | `seed-demo-gate-contract.ts` | 1.0.0 | active | Run `fn` with every gate-integrity family on `enforce`, restoring the previous environment afterwards. | `bun scripts/co-newbiz/seed-demo-gate-contract.ts` |
-| `seed-s1-s12-demo.ts` | 1.20.0 | active | Realistic job-spec snapshot so the S8 params panel shows the real execution contract instead of a legacy placeholder. | `bun scripts/co-newbiz/seed-s1-s12-demo.ts` |
+| `seed-s1-s12-demo.ts` | 1.20.1 | active | Realistic job-spec snapshot so the S8 params panel shows the real execution contract instead of a legacy placeholder. | `bun scripts/co-newbiz/seed-s1-s12-demo.ts` |
 | `seed-training-exceptions.ts` | 1.0.0 | active | Seed the ten exception-path features for one showcase run prefix. | `bun scripts/co-newbiz/seed-training-exceptions.ts` |
 | `setup-python-env.ts` | 1.0.0 | active | setup-python-env.ts — preliminary step that prepares the repo-root `.venv` for the Monte Carlo engine (python/sim_engine) and, when a GPU is present or requested, installs the... | `bun scripts/co-newbiz/setup-python-env.ts` |
 | `shadow-compare.ts` | 1.0.0 | active | Shadow-traffic comparator — ADR-0069/0070 Phase 4 (design doc §6). | `bun scripts/co-newbiz/shadow-compare.ts` |

@@ -74,11 +74,11 @@ export const POST = route(async (request: Request, { params }: { params: Promise
     return badRequest("invalid_draws", "The draw count must be a number (clamped to 100-5,000).");
   const db = getDb();
   if (!db.query("SELECT 1 FROM opportunity WHERE id = ?").get(oppId)) return notFound();
-  // T-20261022-038: the run stays decision-support only (no gate block, no grade
+  // the run stays decision-support only (no gate block, no grade
   // effect — see the header above), but S5 simulation is a greenfield-only write.
   // The client gates it with TrackGate, yet the server must not trust that — a
   // brownfield route decision makes the run 409 not_applicable_track (mirror of
-  // T-20261022-007's S5 guard). No route decision yet stays runnable, same
+  // the S5 route guard). No route decision yet stays runnable, same
   // back-compat choice as the S5 assessment route.
   const conflict = trackConflictResponse(
     db,

@@ -125,10 +125,10 @@ export const PM_ITEM_KEY: Record<string, string> = {
 };
 
 /** The three ADR-0161 S12 items. Every applicable one is "recommended"; S12 has no gate, so none blocks.
- *  `ventureRecorder` — the venture-scorecard FORM is greenfield-only (T-20261022-001); for a
+ *  `ventureRecorder` — the venture-scorecard FORM is greenfield-only; for a
  *  brownfield internal/hybrid/joint project the recommendation is procedural
  *  (portfolio-venture-monitoring run outside the in-app form, ADR-0161 addendum 2026-10-22 b),
- *  and the chip says so instead of implying a recorder this screen does not offer (T-20261022-044). */
+ *  and the chip says so instead of implying a recorder this screen does not offer. */
 export function applicableItems(
   a: PostManagementApplicability,
   opts: { ventureRecorder?: "in_app" | "procedure_only" } = {},

@@ -220,10 +220,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ opp
   if (!name) return badRequest("invalid_request", "company_name is required.");
   const db = getDb();
   if (!db.query("SELECT id FROM opportunity WHERE id = ?").get(oppId)) return notFound();
-  // T-20261022-038: S6 candidate registration is a brownfield-only write surface. The
+  // S6 candidate registration is a brownfield-only write surface. The
   // client gates it with TrackGate, but the server must not trust that — a greenfield
   // route decision makes the registration 409 not_applicable_track (mirror of
-  // T-20261022-007's S5 guard). No route decision yet stays writable, same back-compat
+  // the S5 route guard). No route decision yet stays writable, same back-compat
   // choice as the S5 route.
   const conflict = trackConflictResponse(
     db,
@@ -232,7 +232,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ opp
     "S6 candidate registration is available only for a Brownfield route — this opportunity route is currently Greenfield.",
   );
   if (conflict) return conflict;
-  // T-20261022-039: the Short List is the S8 subjectScope set (ADR-0143) —
+  // the Short List is the S8 subjectScope set (ADR-0143) —
   // frozen once the carrier is promoted; widening happens before S7→S8 or via
   // the ADR-0157 per-target DD path on existing members.
   const promoted = promotedCarrierResponse(

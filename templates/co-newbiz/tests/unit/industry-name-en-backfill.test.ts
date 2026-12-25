@@ -19,7 +19,7 @@ const ROOT = join(import.meta.dirname, "../..");
 const NOW = "2026-12-15T00:00:00.000Z";
 
 const DICTIONARY: Record<string, string> = {
-  "OT 보안": "Operational technology (OT) security",
+  "산업용 센서": "Operational technology (OT) security",
   "철도 신호 시스템": "Railway signaling system",
 };
 const translator = async (nameKo: string) => DICTIONARY[nameKo] ?? null;
@@ -32,7 +32,7 @@ function seed(d: Database) {
   const ins = d.query(
     "INSERT INTO md_industry (id, ksic_code, naics_code, isic_code, name_ko, name_en, created_at) VALUES (?,?,?,?,?,?,?)",
   );
-  ins.run("i-copy", null, null, null, "OT 보안 [시연]", "OT 보안 [시연]", NOW);
+  ins.run("i-copy", null, null, null, "산업용 센서 [시연]", "산업용 센서 [시연]", NOW);
   ins.run("i-rail", null, null, null, "철도 신호 시스템", "철도 신호 시스템", NOW);
   ins.run("i-human", null, null, null, "초음파 센서", "Ultrasonic sensors", NOW);
   ins.run("i-unknown", null, null, null, "알 수 없는 산업", "알 수 없는 산업", NOW);
@@ -74,7 +74,7 @@ describe("backfill-industry-name-en", () => {
     expect(report.counts.human_set_untouched).toBe(1);
     expect(report.rows.map((r) => r.id).sort()).toEqual(["i-copy", "i-rail", "i-unknown"]);
     expect(report.rows.every((r) => r.source === "not_requested")).toBe(true);
-    expect(nameEn("i-copy")).toBe("OT 보안 [시연]");
+    expect(nameEn("i-copy")).toBe("산업용 센서 [시연]");
   });
 
   test("dry-run --suggest previews the suggestions (tags stripped) and still writes nothing", async () => {
@@ -129,7 +129,7 @@ describe("backfill-industry-name-en", () => {
     expect(nameEn("i-rail")).toBe("Railway signaling system");
     const applied = runRollbackIndustryNameEn(db, first.manifest_file as string, { apply: true, dbPath, now: NOW });
     expect(applied.changed).toBe(2);
-    expect(nameEn("i-copy")).toBe("OT 보안 [시연]");
+    expect(nameEn("i-copy")).toBe("산업용 센서 [시연]");
     expect(nameEn("i-rail")).toBe("철도 신호 시스템");
     expect(db.query("SELECT COUNT(*) AS n FROM audit_log WHERE action = ?").get(AUDIT_ACTION_ROLLBACK)).toEqual({
       n: 1,
@@ -140,8 +140,8 @@ describe("backfill-industry-name-en", () => {
     db.run("DELETE FROM md_industry WHERE id IN ('i-copy','i-rail','i-unknown','i-human')");
     db.run("INSERT INTO md_industry (id, name_ko, name_en, created_at) VALUES (?,?,?,?)", [
       "i-a",
-      "OT 보안",
-      "OT 보안",
+      "산업용 센서",
+      "산업용 센서",
       NOW,
     ]);
     db.run("INSERT INTO md_industry (id, name_ko, name_en, created_at) VALUES (?,?,?,?)", [
@@ -161,7 +161,7 @@ describe("backfill-industry-name-en", () => {
     db.run("UPDATE md_industry SET name_en = ? WHERE id = ?", ["Rail signalling (house term)", "i-b"]);
     const rolled = runRollbackIndustryNameEn(db, applied.manifest_file as string, { apply: true, dbPath, now: NOW });
     expect(rolled.changed).toBe(1);
-    expect(nameEn("i-a")).toBe("OT 보안");
+    expect(nameEn("i-a")).toBe("산업용 센서");
     expect(nameEn("i-b")).toBe("Rail signalling (house term)");
   });
 

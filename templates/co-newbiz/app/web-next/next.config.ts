@@ -95,7 +95,7 @@ const nextConfig: NextConfig = {
   // CO_NEWBIZ_ALLOWED_DEV_ORIGINS (process env, else the repo-root .env); none is
   // built in. Evaluated at dev-server startup.
   allowedDevOrigins: resolveAllowedDevOrigins(repoRoot),
-  // T-20261208-006 classes 5-6: one baseline on every route (CSP with
+  // classes 5-6: one baseline on every route (CSP with
   // frame-ancestors 'none', X-Content-Type-Options, X-Frame-Options,
   // Referrer-Policy, HSTS, Permissions-Policy) and no framework banner.
   // poweredByHeader=false removes `X-Powered-By: Next.js` (version disclosure);

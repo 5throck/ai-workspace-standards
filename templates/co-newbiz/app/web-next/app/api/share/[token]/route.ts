@@ -3,7 +3,7 @@
 // (indistinguishable "not_found" — a dead link never confirms it existed);
 // every successful access appends a share_access row. ADR-0123 #4.
 //
-// T-20261208-006 hardening:
+// hardening:
 //   class 1 — per-identity sliding-window limit on the trusted identity source
 //     (lib/client-identity.ts) so link tokens cannot be enumerated at speed;
 //   class 3 — concurrency ceiling per identity;

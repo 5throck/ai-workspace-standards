@@ -5,7 +5,7 @@
 
 // Gate labels are catalog keys (lib/label-keys.ts GATE_LABEL_KEY) so the rail,
 // the decision panels, the process chips and the committee select share one
-// vocabulary (T-20261022-009); render sites resolve them with the ROOT translator.
+// vocabulary; render sites resolve them with the ROOT translator.
 // `transition` stays out of the flow.spec gate record — it is an S12 review
 // pseudo-gate, not a flow.spec gate.
 import { catalogText } from "./localization/prose.ts";

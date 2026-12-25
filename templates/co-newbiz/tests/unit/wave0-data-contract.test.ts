@@ -26,7 +26,7 @@ let analystCookie = "";
 let viewerCookie = "";
 let projectId = "";
 let opportunityId = "";
-// T-20261022-038: the brownfield S6 routes reject greenfield carriers now, so
+// the brownfield S6 routes reject greenfield carriers now, so
 // the target-proposal tests write through a dedicated brownfield carrier — the
 // main fixture stays greenfield (its promotion preconditions are S5 facts).
 let brownfieldOppId = "";

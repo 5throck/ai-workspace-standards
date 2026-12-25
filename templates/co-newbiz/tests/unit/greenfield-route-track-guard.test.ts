@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * T-20261022-007 — POST /api/greenfield/[oppId] (S5 assessment save) is a
+ * POST /api/greenfield/[oppId] (S5 assessment save) is a
  * greenfield-only write surface. The client gates it with TrackGate, but the
  * server must not trust that: an opportunity whose CURRENT route decision is
  * brownfield gets 409 not_applicable_track. Greenfield (and legacy rows with no

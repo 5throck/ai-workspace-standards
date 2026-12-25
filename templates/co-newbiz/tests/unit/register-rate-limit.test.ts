@@ -1,5 +1,5 @@
 // L1: self-registration throttle uses the shared trusted identity source
-// (T-20261208-006 class 1) and stays bounded.
+// (class 1) and stays bounded.
 import { describe, expect, test } from "bun:test";
 import {
   SHARED_BUCKET,
@@ -59,8 +59,7 @@ describe("register rate limit (L1)", () => {
 
   test("a forged CF-Connecting-IP without the edge secret collapses to the shared bucket", () => {
     withCloudflare(() => {
-      const forged = (cf: string) =>
-        new Request("http://x/api/auth/register", { headers: { "cf-connecting-ip": cf } });
+      const forged = (cf: string) => new Request("http://x/api/auth/register", { headers: { "cf-connecting-ip": cf } });
       expect(trustedClientAddress(forged("203.0.113.50"))).toBe(SHARED_BUCKET);
       expect(trustedClientAddress(forged("203.0.113.51"))).toBe(SHARED_BUCKET);
     });

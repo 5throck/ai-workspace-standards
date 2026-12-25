@@ -1,4 +1,4 @@
-// @version 1.1.0
+// @version 1.1.1
 /**
  * v1.1.0 (2026-11-23, F-33 dispatch family / DEC-20261123-01 ruling 4): TRACK_SKIPPED_STAGES
  * is now DERIVED from STAGE_META.applicableTracks (app/web-next/lib/stage-meta.ts)
@@ -9,7 +9,7 @@
  * the walked paths (7 deal + 5 project segments) to exactly the 12 STAGE_META ids —
  * an id change fails loudly instead of walking ghost paths. Same assertions as v1.0.0.
  *
- * Visual/layout smoke over the 12 stage paths, both tracks (T-20261022-050).
+ * Visual/layout smoke over the 12 stage paths, both tracks.
  *
  * Boots the production Next server against a scratch SQLite seeded with the
  * S1-S12 demo seeds (brownfield seedS1ToS12Demo + greenfield

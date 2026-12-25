@@ -1,7 +1,6 @@
-// route-track-guard — T-20261022-038. Opportunity-carrier write surfaces must
+// route-track-guard — opportunity-carrier write surfaces must
 // not trust the client's TrackGate: the route itself reads the opportunity's
-// CURRENT route decision (same lookup the S5 route inlined for
-// T-20261022-007) and refuses a carrier whose confirmed track conflicts with
+// CURRENT route decision (same lookup the S5 route used) and refuses a carrier whose confirmed track conflicts with
 // the surface's own track with 409 not_applicable_track. An opportunity with
 // no route decision yet stays writable — S5/S6 drafting on legacy data
 // precedes the S4 record, and only an explicit opposite-track call is refused.
@@ -28,7 +27,7 @@ export function trackConflictResponse(
   return null;
 }
 
-/** T-20261022-039: 409 already_promoted once the opportunity has been promoted
+/** 409 already_promoted once the opportunity has been promoted
  *  to a project. The S6/S7 Short List IS the S8 subjectScope set (ADR-0143) —
  *  growing it after the fs GO rewinds S8 to current and locks S9–S12 while the
  *  recorded gate decisions stay live. Post-promotion widening goes through the

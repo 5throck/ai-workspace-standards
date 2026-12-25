@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * ADR-0018 growth base-rate p90 warning (T-20261209-005). A growth assumption
+ * ADR-0018 growth base-rate p90 warning. A growth assumption
  * whose value exceeds the sourced p90 for its reference class returns an
  * advisory base_rate_warning carrying the p50/p90/source; a value inside the
  * band, a class with no sourced row, or no class at all never fabricates one.

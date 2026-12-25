@@ -1,4 +1,4 @@
-// T-20261022-048 — 품평회 2026-10-22 2라운드 잔여 9건 수선 계약 테스트.
+// 품평회 2026-10-22 2라운드 잔여 9건 수선 계약 테스트.
 // 패턴: our-company-ui-refinement.test.ts (순수 헬퍼 단언 + 소스 계약 스캔).
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";

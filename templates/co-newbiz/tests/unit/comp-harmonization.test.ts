@@ -1,4 +1,4 @@
-// comp-harmonization (ADR-0027 upward-bias floor, T-20261209-002; design
+// comp-harmonization (ADR-0027 upward-bias floor; design
 // 2026-12-12-comp-parity-cost-direction-design) — the two-direction sign test
 // the ADR makes mandatory, now expressible: the cost is a FULL-POPULATION
 // figure over per-side headcounts, so a target-higher case and an acquirer-higher

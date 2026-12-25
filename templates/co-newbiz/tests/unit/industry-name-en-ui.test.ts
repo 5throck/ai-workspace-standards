@@ -34,7 +34,7 @@ const render = (el: unknown, locale: "ko" | "en" = "ko") =>
 
 const industry = (nameEn: string | null) => ({
   id: "ind-1",
-  name_ko: "OT 보안",
+  name_ko: "산업용 센서",
   name_en: nameEn,
   ksic_code: null,
   driver_count: 0,
@@ -71,7 +71,7 @@ function ctxFor(editing: unknown, rows: unknown[]) {
 describe("IndustryTable — inline editor English name field", () => {
   const editing = {
     id: "ind-1",
-    name: "OT 보안",
+    name: "산업용 센서",
     code: "",
     nameEn: "Operational technology (OT) security",
     nameEnOriginal: "Operational technology (OT) security",
@@ -123,20 +123,20 @@ describe("IndustryTable — inline editor English name field", () => {
 });
 
 describe("buildIndustryEditPatch — what the editor sends", () => {
-  const base = { name: " OT 보안 솔루션 ", code: " 26299 ", nameEn: "X", nameEnOriginal: "X" };
+  const base = { name: " 산업용 센서 솔루션 ", code: " 26299 ", nameEn: "X", nameEnOriginal: "X" };
   test("an untouched English name is omitted so the server can follow a Korean rename", () => {
-    expect(buildIndustryEditPatch(base)).toEqual({ name_ko: "OT 보안 솔루션", ksic_code: "26299" });
+    expect(buildIndustryEditPatch(base)).toEqual({ name_ko: "산업용 센서 솔루션", ksic_code: "26299" });
   });
   test("a typed English name is sent, trimmed", () => {
-    expect(buildIndustryEditPatch({ ...base, nameEn: "  OT security suite " })).toEqual({
-      name_ko: "OT 보안 솔루션",
+    expect(buildIndustryEditPatch({ ...base, nameEn: "  industrial sensor suite " })).toEqual({
+      name_ko: "산업용 센서 솔루션",
       ksic_code: "26299",
-      name_en: "OT security suite",
+      name_en: "industrial sensor suite",
     });
   });
   test("a cleared English name sends null (request a fresh suggestion); an empty KSIC sends null", () => {
     expect(buildIndustryEditPatch({ ...base, code: "", nameEn: "  " })).toEqual({
-      name_ko: "OT 보안 솔루션",
+      name_ko: "산업용 센서 솔루션",
       ksic_code: null,
       name_en: null,
     });

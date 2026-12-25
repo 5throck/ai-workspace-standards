@@ -1,6 +1,6 @@
-// @version 2.0.0
+// @version 2.0.1
 /**
- * D4 (SR3-min) — login throttle identity. T-20261208-006 class 1 replaced the
+ * D4 (SR3-min) — login throttle identity. class 1 replaced the
  * old rightmost-X-Forwarded-For key with the shared trusted resolver
  * (lib/client-identity.ts): Cloudflare-authored CF-Connecting-IP when the
  * deployment declares Cloudflare as the trusted edge, otherwise one shared

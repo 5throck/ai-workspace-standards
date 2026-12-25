@@ -222,7 +222,7 @@ describe("S12 staleness and run-status consistency", () => {
     return db.query("SELECT * FROM pipeline_run WHERE id = ?").get(runId) as Parameters<typeof maybeReopenStaleS12>[0];
   }
   test("a stale scorecard cycle reopens a completed run for an open project", async () => {
-    // T-20261022-001: the scorecard cycle is S12-blocking where it is required
+    // the scorecard cycle is S12-blocking where it is required
     // — greenfield. Brownfield treats it as recommended-only, so the brownfield
     // sibling below must NOT reopen.
     const gfDir = mkdtempSync(join(tmpdir(), "co-newbiz-f6-gf-"));
@@ -240,7 +240,7 @@ describe("S12 staleness and run-status consistency", () => {
     resetDb(); // close the gf.sqlite handle (and gc-finalize statements) before the Windows unlink
     rmSync(gfDir, { recursive: true, force: true });
   });
-  test("a stale brownfield scorecard cycle does not reopen a completed run (T-20261022-001: recommended-only)", () => {
+  test("a stale brownfield scorecard cycle does not reopen a completed run (recommended-only)", () => {
     const { db, projectId } = demo();
     db.run("UPDATE venture_scorecard SET review_cycle = '2020-Q1'");
     db.run("UPDATE venture_transition_decision SET review_cycle = '2020-Q1'");

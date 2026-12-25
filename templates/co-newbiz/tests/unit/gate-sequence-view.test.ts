@@ -39,7 +39,7 @@ describe("gate-sequence-view", () => {
     expect(panel).toContain('tr("common.gate.lockedReason"');
     expect(panel).not.toContain("gateLockedReason");
   });
-  test("gateSequenceBlocker — the shared rule behind the lock and the route guard (T-20261022-011)", () => {
+  test("gateSequenceBlocker — the shared rule behind the lock and the route guard", () => {
     // group_ic is blocked by the first earlier gate without a GO (hold, kill, or missing).
     expect(gateSequenceBlocker(G, "group_ic", null)).toBe("entity_ic");
     expect(gateSequenceBlocker(G, "group_ic", L("hold", null))).toBe("entity_ic");

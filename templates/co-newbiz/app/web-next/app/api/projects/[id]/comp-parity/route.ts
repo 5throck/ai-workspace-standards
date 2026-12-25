@@ -106,7 +106,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const db = getDb();
   const now = new Date().toISOString();
   const rowId = ulid();
-  // Two different questions on one row (ADR-0027, T-20261209-002):
+  // Two different questions on one row (ADR-0027):
   //   gap_pct          — signed median comparison (percentage points, positive = acquirer pays more)
   //   annual_cost_delta — COST at the upward-bias floor max(target, acquirer), over BOTH populations;
   //                       never a saving, never one side's population standing in for both

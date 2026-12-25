@@ -7,9 +7,18 @@ import { buildInbox, gateHoldHref, gateStageTab, loadInbox, type ProposalSrc } f
 
 const NOW = Date.parse("2026-10-08T12:00:00Z");
 const proposal = (over: Partial<ProposalSrc>): ProposalSrc => ({
-  id: "p1", kind: "gate_decision", entity_type: "project", entity_id: "d1", stage_id: "S9",
-  payload: { gate: "dd", decision: "go" }, rationale: "because", via_client_id: "mcp-x", status: "pending",
-  expires_at: "2026-10-15T12:00:00Z", created_at: "2026-10-05T12:00:00Z", ...over,
+  id: "p1",
+  kind: "gate_decision",
+  entity_type: "project",
+  entity_id: "d1",
+  stage_id: "S9",
+  payload: { gate: "dd", decision: "go" },
+  rationale: "because",
+  via_client_id: "mcp-x",
+  status: "pending",
+  expires_at: "2026-10-15T12:00:00Z",
+  created_at: "2026-10-05T12:00:00Z",
+  ...over,
 });
 
 describe("buildInbox", () => {
@@ -24,35 +33,88 @@ describe("buildInbox", () => {
   });
 
   test("ignores non-pending proposals, read notifications and non-hold decisions", () => {
-    const items = buildInbox({
-      proposals: [proposal({ status: "confirmed" })],
-      notifications: [{ id: "n", project_id: null, trigger_type: "x", severity: "info", payload: "{}", sent_at: "2026-10-08T00:00:00Z", read_at: "2026-10-08T01:00:00Z" }],
-      pipeline: { projects: [], currentHolds: [{ entityType: "project", entityId: "d1", label: "D", gate: "fs", decision: "kill", decidedAt: "2026-10-01T00:00:00Z", ageDays: 7 }] },
-    }, NOW);
+    const items = buildInbox(
+      {
+        proposals: [proposal({ status: "confirmed" })],
+        notifications: [
+          {
+            id: "n",
+            project_id: null,
+            trigger_type: "x",
+            severity: "info",
+            payload: "{}",
+            sent_at: "2026-10-08T00:00:00Z",
+            read_at: "2026-10-08T01:00:00Z",
+          },
+        ],
+        pipeline: {
+          projects: [],
+          currentHolds: [
+            {
+              entityType: "project",
+              entityId: "d1",
+              label: "D",
+              gate: "fs",
+              decision: "kill",
+              decidedAt: "2026-10-01T00:00:00Z",
+              ageDays: 7,
+            },
+          ],
+        },
+      },
+      NOW,
+    );
     expect(items).toEqual([]);
   });
 
   test("orders by severity then oldest first; expiring proposals are high", () => {
-    const items = buildInbox({
-      proposals: [
-        proposal({ id: "old", created_at: "2026-10-01T00:00:00Z" }),
-        proposal({ id: "soon", created_at: "2026-10-07T00:00:00Z", expires_at: "2026-10-09T00:00:00Z" }),
-        proposal({ id: "older", created_at: "2026-09-30T00:00:00Z" }),
-      ],
-    }, NOW);
+    const items = buildInbox(
+      {
+        proposals: [
+          proposal({ id: "old", created_at: "2026-10-01T00:00:00Z" }),
+          proposal({ id: "soon", created_at: "2026-10-07T00:00:00Z", expires_at: "2026-10-09T00:00:00Z" }),
+          proposal({ id: "older", created_at: "2026-09-30T00:00:00Z" }),
+        ],
+      },
+      NOW,
+    );
     expect(items.map((i) => i.id)).toEqual(["proposal:soon", "proposal:older", "proposal:old"]);
   });
 
   test("S12 blockers become closure-precondition items linking to the portfolio screen", () => {
-    const [c] = buildInbox({ pipeline: { projects: [{ projectId: "d9", projectNo: "N9", projectName: null, currentStage: "S12", blockers: ["transition decision missing"] }], currentHolds: [] } }, NOW);
+    const [c] = buildInbox(
+      {
+        pipeline: {
+          projects: [
+            {
+              projectId: "d9",
+              projectNo: "N9",
+              projectName: null,
+              currentStage: "S12",
+              blockers: ["transition decision missing"],
+            },
+          ],
+          currentHolds: [],
+        },
+      },
+      NOW,
+    );
     expect(c.kind).toBe("closure_precondition");
     expect(c.href).toBe("/projects/d9/portfolio");
   });
 });
 
 describe("gate HOLD links", () => {
-  const hold = (entityType: "opportunity" | "project", entityId: string, gate: string, track?: string | null) =>
-    ({ entityType, entityId, gate, label: "L", decision: "hold", decidedAt: "2026-10-01T00:00:00Z", ageDays: 3, track });
+  const hold = (entityType: "opportunity" | "project", entityId: string, gate: string, track?: string | null) => ({
+    entityType,
+    entityId,
+    gate,
+    label: "L",
+    decision: "hold",
+    decidedAt: "2026-10-01T00:00:00Z",
+    ageDays: 3,
+    track,
+  });
   test("screening HOLD opens the S3 tab where the screening gate form lives", () => {
     const [i] = buildInbox({ pipeline: { projects: [], currentHolds: [hold("opportunity", "o1", "screening")] } }, NOW);
     expect(i.kind).toBe("gate_hold");
@@ -68,7 +130,7 @@ describe("gate HOLD links", () => {
     expect(gateHoldHref(hold("project", "p1", "group_ic"))).toBe("/deals/p1/s11");
   });
   test("pre_fs splits by track: brownfield records on the S4 committee tab, greenfield stays on S5", () => {
-    // T-20261022-002: S5 is a TrackGate dead end for a brownfield deal and S6 hosts
+    // S5 is a TrackGate dead end for a brownfield deal and S6 hosts
     // no pre_fs decision panel — the S4 committee panel is that track's surface.
     expect(gateStageTab("pre_fs", "brownfield")).toBe("s4");
     // F9 query contract: the decision surface is not the stage's default tab —

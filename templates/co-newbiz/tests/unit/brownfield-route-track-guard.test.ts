@@ -1,8 +1,8 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * T-20261022-038 — the brownfield S6/S7 opportunity-carrier write surfaces and
+ * the brownfield S6/S7 opportunity-carrier write surfaces and
  * the greenfield S5 investment-simulation run must not trust the client's
- * TrackGate (server-side mirror of T-20261022-007): an opportunity whose
+ * TrackGate (the server-side mirror): an opportunity whose
  * CURRENT route decision names the OTHER track gets 409 not_applicable_track
  * with NOTHING stored; no route decision yet stays writable (legacy drafting
  * precedes the S4 record). S9 capability-dd (project-carrier) refuses a
@@ -297,7 +297,7 @@ describe("PUT /api/projects/[id]/capability-dd — brownfield-only via resolveTr
   });
 });
 
-describe("post-promotion Short List freeze (T-20261022-039)", () => {
+describe("post-promotion Short List freeze", () => {
   /** Simulate promotion: a real md_project row (opportunity.project_id is an FK). */
   function promote(oppId: string): string {
     const pid = ulid();

@@ -1,4 +1,4 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
  * Wave 5.5 information-protection tests — docs/security/security-model.md §7's full
  * 8-point verification list, one describe per point, plus the account/
@@ -431,7 +431,7 @@ describe("membership grant guards (design §4-9-1(a) / FR-SEC-08)", () => {
   });
 });
 
-describe("account lifecycle and lockout (security-model §4, T-20261208-006 class 2)", () => {
+describe("account lifecycle and lockout (security-model §4, class 2)", () => {
   test("a fresh account cannot authenticate before approval", async () => {
     await createUser(db, {
       userId: "dave",

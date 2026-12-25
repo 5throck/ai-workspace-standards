@@ -20,7 +20,7 @@ export const POST = route(async (request: Request, { params }: { params: Promise
   if (denied) return denied;
   const { id } = await params;
   if (!visibleProject(auth.auth, id)) return notFound();
-  // T-20261022-016: the import source is the greenfield execution baseline, so the
+  // the import source is the greenfield execution baseline, so the
   // carrier must still resolve greenfield. latestConfirmedBaseline alone cannot see
   // a re-classification — a project moved to brownfield (or unresolvable) keeps its
   // historical baseline but must not import from it (same guard shape as the S5 route).

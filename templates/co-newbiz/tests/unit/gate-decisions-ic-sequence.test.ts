@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * T-20261022-011 — the IC sequence rule (flow.spec.yaml group_ic: "법인
+ * the IC sequence rule (flow.spec.yaml group_ic: "법인
  * 투자심의위원회 승인이 선행되었다") is enforced SERVER-SIDE on the project
  * gate-decisions route, not only in the panel's UI lock: a group_ic GO without
  * a prior entity_ic GO is 409 gate_prerequisites_incomplete; once the entity
@@ -171,7 +171,7 @@ function seedReadyProject(): string {
   return pid;
 }
 
-describe("POST /api/projects/[id]/gate-decisions — IC sequence (T-20261022-011)", () => {
+describe("POST /api/projects/[id]/gate-decisions — IC sequence", () => {
   test("group_ic GO without a prior entity_ic GO -> 409, nothing recorded", async () => {
     const p = seedReadyProject();
     const res = await post(p, {

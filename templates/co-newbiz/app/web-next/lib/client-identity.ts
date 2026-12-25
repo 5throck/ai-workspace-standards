@@ -1,10 +1,10 @@
-// @version 2.0.0
+// @version 2.0.1
 // Trusted client-identity source for every unauthenticated surface that needs
 // a per-caller bucket: authentication, self-registration, OAuth dynamic client
 // registration, and public share-link lookup.
 //
-// T-20261208-006 class 1 made `CF-Connecting-IP` the only forwarding header
-// considered (never `X-Forwarded-For` / `X-Real-IP`). T-20261208-007 item 1
+// class 1 made `CF-Connecting-IP` the only forwarding header
+// considered (never `X-Forwarded-For` / `X-Real-IP`). item 1
 // closes the remaining gap: header *presence* is not proof the header came
 // from the edge. A caller that reaches the origin directly can send its own
 // `CF-Connecting-IP` and mint a fresh limiter/lockout bucket each request.

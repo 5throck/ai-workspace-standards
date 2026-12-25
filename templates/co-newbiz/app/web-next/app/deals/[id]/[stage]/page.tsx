@@ -47,7 +47,7 @@ interface ProcessView {
 
 // D-03/D-18: S5 is Green Field only, S6/S7 are Brown Field only. Opening the other track's stage
 // shows a plain notice with a link to the stage that applies instead of the working screen.
-// The track is the carrier's own track (resolved once by CarrierStageBody, T-20261022-018) —
+// The track is the carrier's own track (resolved once by CarrierStageBody) —
 // null keeps every stage applicable, same as an unresolvable track did before.
 function TrackGate({
   routeId,
@@ -91,8 +91,8 @@ function TrackGate({
 // S2/S4/S5/S6/S7 body — the route id may be a promoted project id, so the carrier is
 // resolved once the way the S3 body and the S8~S12 tab already do (lib/deal-carrier.ts):
 // the stage screens receive the source opportunity id instead of the raw route id
-// (T-20261022-010), and the track-fixed StageFrame/TrackGate get the carrier's track
-// instead of a hardcoded one (T-20261022-018). A project without a source opportunity
+// and the track-fixed StageFrame/TrackGate get the carrier's track
+// instead of a hardcoded one. A project without a source opportunity
 // gets an empty state — the S1~S7 screens are opportunity-scoped by construction.
 function CarrierStageBody({
   routeId,

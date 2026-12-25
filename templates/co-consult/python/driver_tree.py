@@ -333,9 +333,11 @@ def attach_changes_and_weights(
     node: dict[str, Any],
     years: list[str],
     parent_values: dict[str, float | None] | None = None,
-    is_ratio_pp: bool = False,
 ) -> None:
     """Compute and attach 'changes' and 'weight' to a node.
+
+    The node type decides what 'changes' means: a pp difference for "ratio"
+    nodes, a relative % change for every other type.
 
     Parameters
     ----------
@@ -345,13 +347,11 @@ def attach_changes_and_weights(
         Sorted year keys.
     parent_values : dict or None
         Parent node's values dict, used for weight computation.
-    is_ratio_pp : bool
-        If True, compute changes as pp difference rather than % change.
     """
     values = node["values"]
 
     # Compute changes
-    if is_ratio_pp:
+    if node["type"] == "ratio":
         node["changes"] = compute_yoy_pp_change(values)
     else:
         node["changes"] = compute_yoy_change(values)
@@ -374,12 +374,7 @@ def attach_changes_and_weights(
 
     # Recurse into children
     for child in node.get("children", []):
-        attach_changes_and_weights(
-            child,
-            years,
-            values,
-            is_ratio_pp=(child.get("type") == "ratio"),
-        )
+        attach_changes_and_weights(child, years, values)
 
 
 # ---------------------------------------------------------------------------

@@ -130,7 +130,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ opp
     rationale?: string;
   } | null;
   if (!db.query("SELECT id FROM opportunity WHERE id = ?").get(oppId)) return notFound();
-  // T-20261022-007: the S5 write surface is greenfield-only. The client gates it
+  // the S5 write surface is greenfield-only. The client gates it
   // with TrackGate, but the server must not trust that — a brownfield route
   // decision makes the save 409 not_applicable_track (same code as the S11/S12
   // guards). No route decision yet stays writable: S5 drafting on legacy data

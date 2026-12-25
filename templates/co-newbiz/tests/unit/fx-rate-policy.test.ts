@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * ADR-0041 FX rate-type policy + per-run rate snapshot (T-20261209-004,
+ * ADR-0041 FX rate-type policy + per-run rate snapshot (
  * migration 0205). Proves:
  *   - fx_policy declares a rate type per item category (seeded, overridable);
  *   - a run's applied rate is persisted with source + rate_type;

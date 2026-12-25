@@ -1,5 +1,5 @@
-// @version 1.1.0 (2026-12-17, ADR-0235): generalized publisher-series adapter
-// registry — TC8139 pilot behavior preserved, a second global publisher
+// @version 1.1.1 (2026-12-17, ADR-0235): generalized publisher-series adapter
+// registry — pilot behavior preserved, a second global publisher
 // adapter family (Grand View Research public report pages) and a Korean
 // domestic public-source adapter family added. Discovery remains bounded,
 // public-only and offline-fixture testable.
@@ -34,12 +34,7 @@ const PILOT_COUNTRIES = [
 ];
 
 type Coverage =
-  | "evidence_found"
-  | "listed_only"
-  | "no_public_evidence"
-  | "unavailable"
-  | "edition_unconfirmed"
-  | "not_fetched";
+  "evidence_found" | "listed_only" | "no_public_evidence" | "unavailable" | "edition_unconfirmed" | "not_fetched";
 
 export type PublisherSeriesLevel = "world" | "region" | "country" | "domestic";
 
@@ -237,7 +232,7 @@ function conflictCandidates(
     const number = Number(raw.replace(/,/g, ""));
     if (!Number.isFinite(number) || number <= 0) continue;
     const headerInMillions = /USD.{0,12}million|USD\s*M\b/i.test(table.header);
-    // TC8139 vertical tables typically omit the unit from the header. Treat a
+    // The pilot publisher's vertical tables typically omit the unit from the header. Treat a
     // plausible difference as a review candidate and keep the raw values.
     if (number / observed > 0.05 && number / observed < 20 && Math.abs(number - observed) > 1) {
       result.push({

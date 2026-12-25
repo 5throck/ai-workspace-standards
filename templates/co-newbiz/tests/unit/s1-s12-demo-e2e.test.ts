@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * S1-S12 demo seed E2E (T-20261022-003): both track demos — the brownfield
+ * S1-S12 demo seed E2E: both track demos — the brownfield
  * seedS1ToS12Demo and the greenfield twin seedGreenfieldS1ToS12Demo — must
  * satisfy every S1-S12 process predicate of lib/process-flow.ts end to end on a
  * scratch SQLite database. The walk evaluates the REAL entrypoint the app uses
@@ -75,7 +75,7 @@ describe("S1-S12 demo seeds satisfy the process predicates (both tracks)", () =>
     expect(ev.blockers).toEqual([]);
     for (const id of ["S1", "S2", "S3", "S4", "S6", "S7"] as const) expect(stageStatus(ev, id)).toBe("complete");
     expect(stageStatus(ev, "S5")).toBe("skipped");
-    // T-20261022-040: the opportunity-carrier gate ledger is pinned exactly —
+    // the opportunity-carrier gate ledger is pinned exactly —
     // deleting a gate fixture row must fail here, not slip through silently
     // (only entity_ic/group_ic are predicate-consumed downstream).
     expect(ev.gateStatus).toEqual({ screening: "go", pre_fs: "go", target_screening: "go" });
@@ -97,7 +97,7 @@ describe("S1-S12 demo seeds satisfy the process predicates (both tracks)", () =>
   });
 
   test("brownfield S12: the track demo satisfies whatever process-flow demands at run time", () => {
-    // T-20261022-001 may re-key the S12 scorecard demand; this assertion follows
+    // may re-key the S12 scorecard demand; this assertion follows
     // the runtime predicate instead of hard-coding the exemption.
     const ev = flow.evaluateProcess({ type: "project", id: bf.projectId });
     expect(stageStatus(ev, "S12")).toBe("complete");
@@ -113,7 +113,7 @@ describe("S1-S12 demo seeds satisfy the process predicates (both tracks)", () =>
     expect(stageStatus(opp, "S6")).toBe("skipped");
     expect(stageStatus(opp, "S7")).toBe("skipped");
     // Gate ledger, greenfield twin: target_screening is brownfield-only — its
-    // ABSENCE is part of the pin (T-20261022-040).
+    // ABSENCE is part of the pin.
     expect(opp.gateStatus).toEqual({ screening: "go", pre_fs: "go" });
 
     // Project carrier: the full walk, stage by stage.

@@ -1,10 +1,10 @@
-// @version 1.2.0
+// @version 1.2.1
 /**
  * KSIC (한국표준산업분류) helpers — shared input validation and curated
  * master-data search for the /market code picker (ADR-0111).
  *
  * Validation contract: a user-supplied KSIC code is 2–6 digits (중분류
- * through 세세분류 levels) or NULL ("미지정"). The historical 'HYD-BRK'
+ * through 세세분류 levels) or NULL ("미지정"). The historical freeze
  * freeze sentinel was retired in ADR-0112 (migration 0080 remapped the row,
  * the report matrix is persisted as a regular version) — it is no longer a
  * valid value, and the 'NEW-*' placeholders the create route used to

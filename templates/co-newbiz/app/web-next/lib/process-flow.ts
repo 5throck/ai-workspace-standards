@@ -822,7 +822,7 @@ const PROJECT_STAGE_COMPLETION: Partial<Record<StageId, (args: ProjectStageArgs)
     // List의 각 대상이다 — 전 대상이 각각 분석(모델 + p50 BEP + 입력 스냅샷)
     // 되어야 하고, 대상 비교와 사람의 대상 선정 기록(s8_target_select)까지
     // 완료 산물이다. greenfield는 프로젝트 자체가 주체 — 기존 술어 그대로.
-    // T-20261022-036: the subjectScope branch follows the ONE live resolver
+    // the subjectScope branch follows the ONE live resolver
     // (project-track.ts), not the promotion-time md_project.track snapshot —
     // a post-promotion reclassification must move S8 with S11/S12, not split
     // the engine across two resolvers. Conflict/unresolved ⇒ not brownfield
@@ -1442,7 +1442,7 @@ export function evaluateProcess(entity: ProcessEntity, locale?: string | null): 
     gateStatus = Object.fromEntries([...gates.entries()].map(([g, v]) => [g, v.decision]));
     awaitingCountersign = [...gates.entries()].filter(([, v]) => v.awaitingCountersign).map(([g]) => g);
     terminated = [...gates.values()].some((g) => g.decision === "kill");
-    // T-20261022-036 (ADR-0076 addendum): the live resolver owns post-promotion
+    // (ADR-0076 addendum): the live resolver owns post-promotion
     // track semantics — case_type → route → md_project.track fallback, conflict
     // ⇒ null (fail-closed; S11's classification_conflict blocker surfaces it).
     // md_project.track stays a promotion-time display snapshot only.

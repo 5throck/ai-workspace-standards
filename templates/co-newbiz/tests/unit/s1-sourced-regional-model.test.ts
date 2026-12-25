@@ -11,7 +11,7 @@ import {
 } from "../../app/web-next/lib/market-sizing.ts";
 
 const context = {
-  industryLabel: "OT Security",
+  industryLabel: "industrial sensor",
   chainGrade: { grade: "C", statisticalHops: 0 },
   chainDirection: { position: "mid", relatedIndustries: [] },
   qualitative: { opportunityFactors: [], riskFactors: [] },
@@ -35,7 +35,7 @@ const source = (key: string, disposition: "adopted" | "comparison" | "excluded",
   label: key,
   url: `https://example.com/${key}`,
   disposition,
-  scope: "Worldwide OT security market revenue",
+  scope: "Worldwide industrial sensor market revenue",
   reason: "Selection rationale",
   ...(amount === undefined ? {} : { estimate_usd_b: amount, estimate_year: 2026 }),
 });
@@ -102,8 +102,8 @@ const observation = (overrides: Record<string, unknown> = {}) => ({
   id: "north_obs",
   source_key: "north",
   geography: "North America",
-  market_scope: "North America OT security market revenue",
-  market_definition: "Worldwide OT security market revenue",
+  market_scope: "North America industrial sensor market revenue",
+  market_definition: "Worldwide industrial sensor market revenue",
   currency: "USD",
   basis: "reported",
   base_year: 2026,

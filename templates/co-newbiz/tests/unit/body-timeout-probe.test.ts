@@ -1,6 +1,6 @@
-// @version 1.0.0
+// @version 1.0.1
 /**
- * Stalled-request-body probe tests (T-20261208-011). Two layers:
+ * Stalled-request-body probe tests. Two layers:
  *   1. pure logic — target parsing, the classification matrix (what counts as the guard
  *      firing vs the HTTP layer answering), and the one-line JSON report shape;
  *   2. a real socket against a throwaway loopback server, so "answers only after the

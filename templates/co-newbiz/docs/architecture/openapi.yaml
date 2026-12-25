@@ -4440,7 +4440,7 @@ paths:
       operationId: inspectMarketPublisherSeries
       summary: Discover and persist version-scoped evidence from a supported public publisher report URL.
       description: >-
-        Supported adapter families (TC8139 pilot, a second global publisher adapter and a Korean
+        Supported adapter families (pilot, a second global publisher adapter and a Korean
         domestic public-source adapter) must match the analysis market geography; otherwise 422
         `geography_mismatch`. Discovery remains bounded/read-only apart from the version-scoped
         evidence snapshot (unsupported URL → 422 `unsupported_publisher_series`).

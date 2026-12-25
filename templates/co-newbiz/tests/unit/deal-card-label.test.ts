@@ -4,10 +4,11 @@ const { buildCardChips, gateName } = await import("../../app/web-next/lib/deal-c
 const ko = require("../../app/web-next/locales/ko.json") as Record<string, unknown>;
 // i18n re-pin (T3-6): the lib emits `common.gate.*` keys — resolve them through the
 // ko catalog with a stub root translator, exactly as the ROOT `t()` does at render.
-const tr = (key: string): string => key.split(".").reduce<unknown>((acc, k) => (acc as Record<string, unknown>)[k], ko) as string;
+const tr = (key: string): string =>
+  key.split(".").reduce<unknown>((acc, k) => (acc as Record<string, unknown>)[k], ko) as string;
 
 describe("buildCardChips", () => {
-  // Gate wording follows the glossary Korean set shared with lib/label-keys.ts (T-20261022-009).
+  // Gate wording follows the glossary Korean set shared with lib/label-keys.ts.
   test("keeps current stage separate from the gate that holds", () => {
     const chips = buildCardChips("S11", ["fs"]);
     expect(chips.stageLabel).toBe("S11");

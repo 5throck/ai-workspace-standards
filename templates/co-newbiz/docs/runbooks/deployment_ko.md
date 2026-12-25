@@ -75,7 +75,7 @@ curl -s http://127.0.0.1:7749/api/health
 
 4단계의 `-w /repo`는 필수입니다. 서비스 자체의 작업 디렉터리는 `/repo/app/web-next`인데 마이그레이션 CLI와 `db/migrations`는 저장소 루트에 있습니다. 4단계는 새 이미지가 이미 있어야 하므로 빌드가 마이그레이션보다 앞섭니다. 6단계의 `--build`는 같은 태그를 캐시에서 다시 빌드합니다. 4단계 컨테이너는 서비스 진입점을 실행하므로 마이그레이션 전에 자체 `backups/pre-deploy-<stamp>.db`도 하나 남깁니다. 그 복사본도 마이그레이션 전이지만, 릴리스 기록에 남기는 산출물은 2단계 파일입니다.
 
-실제 배포에서 확인한 경고 두 가지입니다.
+경고 두 가지입니다.
 
 - **새 컨테이너의 진입점(entrypoint) 백업은 롤백 산출물이 아닙니다.** `docker/entrypoint.sh`는 컨테이너가 시작할 때 데이터베이스를 복사하는데, 이 순서에서는 그 시점이 4단계 이후입니다. 즉 그 복사본은 이미 마이그레이션된 상태이고, 복원하면 이전 코드가 새 스키마를 받게 됩니다. 롤백 산출물은 2단계 복사본입니다. 마이그레이션 이후에 만들어진 `backups/pre-deploy-<stamp>.db`를 마이그레이션 전 백업이라고 부르면 안 됩니다.
 - **코드 롤백에 재빌드가 필요할 수 있습니다.** 배포가 성공하면 `deploy-web.ts`는 밀려난 이미지 세대를 정리합니다(실행 중인 이미지와 그 이전 한 세대만 남깁니다). 같은 태그를 로컬 `--build`로 빌드하면 세대가 하나 늘어나므로, 이전에 배포했던 이미지가 없어질 수 있습니다. 먼저 레이블을 확인하고(`docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ghcr.io/5throck/co-newbiz-web:latest`, §8), 이전 세대가 없으면 이전 커밋을 다시 빌드합니다(`git switch --detach <이전-sha>`, `CO_NEWBIZ_REVISION=<이전-sha> docker compose build web`).
@@ -269,13 +269,13 @@ done
 
 ### AI 앱 동적 등록(DCR)이 Cloudflare에서 403으로 거절될 때
 
-증상: ChatGPT에서 `Add custom MCP server`로 커스텀 커넥터를 만들면 동적 클라이언트 등록(DCR) 단계에서 `registration endpoint returned 403`으로 거절되고(`Some app settings were rejected` 안내), Claude.ai의 DCR은 같은 엔드포인트에서 정상 등록된다.
+증상: AI 클라이언트에서 커스텀 커넥터를 추가할 때 동적 클라이언트 등록(DCR) 단계가 403으로 실패한다.
 
-원인 판별(실측): 서버 앱 코드는 `/api/oauth/register`에서 201·400·429만 반환한다(allowlist 위반도 400). Next 개발 서버의 cross-origin 검사(`blockCrossSiteDEV`)는 `/_next`·`/__nextjs` 경로에만 적용되어 `/api`와 무관하다. 동일한 헤더(ChatGPT UA·Origin)와 동일한 본문을 다른 IP에서 보내면 201이 돌아온다. 즉 403은 **Cloudflare 엣지의 IP·TLS 지문 기반 봇 차단**이 OpenAI 발신 요청을 걸은 것이고, Anthropic 발신은 스코어링을 통과한 것이다. 앱 코드 변경은 불필요하다.
+원인 판별: 애플리케이션은 `/api/oauth/register`에 201·400·429만 반환하며 403은 내지 않는다. 따라서 403은 앞단, 보통 클라이언트 벤더의 자동 요청을 막는 CDN·WAF 봇 규칙에서 온다. 앱 코드 변경은 필요 없다.
 
 조치(Cloudflare 대시보드, `example.org` 존 — 저장소 밖 설정):
 
-1. Security → Bots에서 **Bot Fight Mode**와 **Block AI Scrapers and Crawlers** 상태를 확인한다. 둘 중 하나가 켜져 있으면 AI 벤더 ASN(OpenAI·Anthropic)의 자동화 POST가 여기서 403을 맞는다.
+1. Security → Bots에서 **Bot Fight Mode**와 **Block AI Scrapers and Crawlers** 상태를 확인한다. 둘 중 하나가 켜져 있으면 AI 벤더 네트워크의 자동화 POST가 여기서 403을 맞는다.
 2. 유료 플랜(Super Bot Fight Mode)이면 해당 항목을 Allow로 바꾸거나, WAF 사용자 지정 규칙(Skip)으로 OAuth·MCP 경로만 예외를 둔다:
 
    ```text
@@ -286,7 +286,7 @@ done
    Skip 항목은 봇 방어와 관리 규칙을 고른다. 참고로 무료 플랜의 Bot Fight Mode는 Skip 규칙으로 우회할 수 없으므로 존 전체에서 끄거나 아래 3번 대안을 쓴다.
 3. 대시보드를 건드릴 수 없을 때의 대안: Cloudflare 프록시를 거치지 않는 공개 주소로 커넥터를 제공한다. Tailscale Funnel 주소로 `CO_NEWBIZ_PUBLIC_ORIGIN`을 고정하고 그 주소를 커넥터 URL로 안내하면 엣지 봇 차단을 우회한다(DNS-only 그레이 클라우드는 터널 호스트명에는 쓸 수 없다). 이 경우 issuer가 바뀌므로 기존에 연결된 앱은 다시 연결해야 한다.
 
-검증: 변경 후 ChatGPT에서 커스텀 커넥터를 기본값(DCR)으로 다시 추가한다. `Some app settings were rejected` 없이 생성되고 Cloudflare Security → Events에서 해당 경로의 403이 사라지면 해소다. 앱 쪽에서는 IP당 시간 20건의 등록 레이트리밋이 이미 있어 남용 차단은 유지된다.
+검증: 변경 후 커스텀 커넥터를 기본값(DCR)으로 다시 추가한다. 오류 없이 생성되고 Cloudflare Security → Events에서 해당 경로의 403이 사라지면 해소다. 앱 쪽에서는 IP당 시간 20건의 등록 레이트리밋이 이미 있어 남용 차단은 유지된다.
 
 ### 호스트 측 포트 공개 불변성 감시(`prod-port-probe`)
 

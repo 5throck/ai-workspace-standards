@@ -1,4 +1,4 @@
-// @version 1.4.0
+// @version 1.4.1
 /**
  * deploy-web.ts — deploy (or roll forward) the co-newbiz web production
  * container on this host. Implements the ADR-0014 deployment order end to
@@ -15,8 +15,8 @@
  *             one-line reminder is printed and the deploy is never blocked.
  *             This script never opens a database or runs the check itself.
  *   --build   build the image locally instead of pulling from ghcr.io.
- *             The local build is the supported path while the GitHub Actions
- *             CI publish outage keeps the published ghcr image stale/unpullable;
+ *             The local build is the supported path when the published ghcr
+ *             image is stale or cannot be pulled;
  *             it stamps `git rev-parse HEAD` as the image's
  *             org.opencontainers.image.revision label.
  */

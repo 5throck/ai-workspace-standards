@@ -80,10 +80,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   }
   const { id } = await params;
   if (!visibleProject(auth.auth, id)) return notFound();
-  // T-20261022-038: capability-dd is a brownfield-only S9 activity (flow.spec S9
+  // capability-dd is a brownfield-only S9 activity (flow.spec S9
   // capability-dd → procedure [brownfield-dd]). The client hides the surface on a
   // greenfield carrier, but the server must not trust that — resolveTrack (same
-  // guard shape as the import-baseline route, T-20261022-016) refuses a
+  // guard shape as the import-baseline route) refuses a
   // greenfield or unresolvable carrier with 409 not_applicable_track. GET stays
   // open: read-only evidence.
   if (resolveTrack(id, getDb()).track !== "brownfield") {

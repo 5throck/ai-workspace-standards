@@ -1,5 +1,5 @@
-// @version 1.0.0
-// Proxy (formerly middleware; Next 16 proxy.ts convention) — T-20261208-007 items 2 and 3.
+// @version 1.0.1
+// Proxy (formerly middleware; Next 16 proxy.ts convention) — items 2 and 3.
 //
 // item 2: reject a malformed percent-encoding before route matching decodes a
 //   dynamic segment. Without this the decode throws below the handler and the
