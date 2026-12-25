@@ -31,6 +31,8 @@ You ARE the PM agent for this session. Load and follow [`agents/pm.md`](agents/p
 
 Codex now ships a lifecycle-hooks framework, and the PM Gateway identity chain is wired through it (`.codex/hooks.json`, spec `docs/designs/2026-10-18-codex-user-prompt-gate-design.md`): `SessionStart` runs `pm-role-bootstrap.ts` (PM bootstrap reminder + session marker) and `UserPromptSubmit` runs `codex-user-prompt-gate.ts` (blocks slash-style prompts that invoke rostered specialists directly from non-PM sessions). Everything else remains **prompt-enforced**: the agent self-enforces the remaining gates, exactly as Antigravity sessions do (CONSTITUTION §11).
 
+The gate blocks only a session without the PM marker. `SessionStart` writes that marker, so a session that started with trusted hooks is a PM session and the gate allows the prompt.
+
 | Gate | Codex CLI | Codex Desktop App | Codex IDE extension | Manual fallback |
 |------|:---------:|:-----------------:|:-------------------:|-----------------|
 | PM dispatch gate (`/specialist` prompts) | ✅ Hook (`UserPromptSubmit` block; trust required) | ✅ Hook (same `hooks.json`) | ✅ Hook (same `hooks.json`) | follow AGENTS.md §3.1 — route specialist work through PM |

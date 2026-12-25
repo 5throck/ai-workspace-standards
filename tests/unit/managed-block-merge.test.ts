@@ -982,3 +982,52 @@ describe('monotonic Last Updated guard (v1.7.0, T-20261116-001)', () => {
     expect(dry.log.join('\n')).toContain('[DRY RUN] RESTAMPED Last Updated (project newer)');
   });
 });
+
+// ─── COMMON-HERMES-BOOTSTRAP placement (design
+//     docs/designs/2026-12-26-instruction-delivery-gaps-design.md §3) ─────────
+describe("COMMON-HERMES-BOOTSTRAP", () => {
+  const BOOT = "<!-- COMMON-HERMES-BOOTSTRAP:START -->\n> Read AGENTS.md first.\n<!-- COMMON-HERMES-BOOTSTRAP:END -->";
+  const ZONE = "<!-- COMMON-HERMES:START -->\n### 1. Role\n<!-- COMMON-HERMES:END -->";
+  const template = `# HERMES.md\n\n${BOOT}\n\n> Intro.\n\n${ZONE}\n`;
+  const merge = (project: string, tpl = template) => mergeManagedBlocks(project, tpl, null, "HERMES.md", false);
+  const count = (s: string): number => s.split("COMMON-HERMES-BOOTSTRAP:START").length - 1;
+
+  test("an absent block goes directly under the title, once", () => {
+    const res = merge(`# Hermes.md\n\n> Intro.\n\n${ZONE}\n\nProject tail.\n`);
+    expect(res.content).toBe(`# Hermes.md\n\n${BOOT}\n\n> Intro.\n\n${ZONE}\n\nProject tail.\n`);
+    expect(res.merged).toBe(true);
+    expect(count(res.content)).toBe(1);
+  });
+
+  test("text that follows the title without a blank line is separated from the block", () => {
+    const res = merge(`# Hermes.md\n> Intro.\n\n${ZONE}\n`);
+    expect(res.content).toBe(`# Hermes.md\n\n${BOOT}\n\n> Intro.\n\n${ZONE}\n`);
+  });
+
+  test("a file without a title gets the block at the top", () => {
+    const res = merge(`> Intro.\n\n${ZONE}\n`);
+    expect(res.content).toBe(`${BOOT}\n\n> Intro.\n\n${ZONE}\n`);
+  });
+
+  test("a '# ' line inside a code fence is not the title", () => {
+    const res = merge(`\`\`\`bash\n# comment\n\`\`\`\n\n${ZONE}\n`);
+    expect(res.content.startsWith(BOOT)).toBe(true);
+    expect(res.content).toContain("```bash\n# comment\n```");
+  });
+
+  test("a present block is replaced in place and text outside the zones is unchanged", () => {
+    const old = BOOT.replace("first", "later");
+    const res = merge(`# T\n\nProject intro.\n\n${old}\n\n${ZONE}\n\nProject tail.\n`);
+    expect(res.content).toBe(`# T\n\nProject intro.\n\n${BOOT}\n\n${ZONE}\n\nProject tail.\n`);
+  });
+
+  test("a second merge changes nothing", () => {
+    const first = merge(`# Hermes.md\n\n> Intro.\n\n${ZONE}\n`);
+    expect(merge(first.content).content).toBe(first.content);
+  });
+
+  test("an absent COMMON-HERMES block still appends", () => {
+    const res = merge(`# T\n\n${BOOT}\n\nProject tail.\n`);
+    expect(res.content).toBe(`# T\n\n${BOOT}\n\nProject tail.\n\n\n${ZONE}\n`);
+  });
+});

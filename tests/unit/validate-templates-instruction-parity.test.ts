@@ -3,14 +3,17 @@
  * (design docs/designs/2026-12-25-variant-hermes-single-source-design.md), and
  * for the upgrade merge of the co-abap SAP block that the check protects.
  *
- * @version 1.0.0
+ * @version 1.1.0
+ * v1.1.0 (design docs/designs/2026-12-26-instruction-delivery-gaps-design.md):
+ *         CODEX.md parity, `codex-hooks-parity`, and Orca section delivery.
  */
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { mergeManagedBlocks } from "../../scripts/lib/managed-block-merge.ts";
 import {
+  collectCodexHooksParityIssues,
   collectInstructionFileParityIssues,
   instructionFileParityVerdict,
 } from "../../scripts/validate-templates.ts";
@@ -122,5 +125,80 @@ describe("co-abap HERMES.md", () => {
     expect(next).not.toBe(common);
     expect(instructionFileParityVerdict(abap, next)).toBe("drift");
     expect(instructionFileParityVerdict(abap, common)).toBe("ok");
+  });
+});
+
+describe("CODEX.md parity", () => {
+  const dir = join(tmp, "codex-md");
+  for (const d of ["common", "co-same", "co-old"]) mkdirSync(join(dir, d), { recursive: true });
+  writeFileSync(join(dir, "common", "CODEX.md"), COMMON);
+  writeFileSync(join(dir, "co-same", "CODEX.md"), COMMON);
+  writeFileSync(join(dir, "co-old", "CODEX.md"), COMMON.replace("Common policy.", "Old policy."));
+
+  test("a redundant and a drifted CODEX.md are reported", () => {
+    const found = collectInstructionFileParityIssues(dir).map((i) => `${i.variant}/${i.file}:${i.verdict}`);
+    expect(found.sort()).toEqual(["co-old/CODEX.md:drift", "co-same/CODEX.md:redundant"]);
+  });
+});
+
+describe("codex-hooks-parity", () => {
+  const hook = (command: string) => ({ hooks: [{ type: "command", command }] });
+  const common = { hooks: { SessionStart: [hook("bootstrap")], UserPromptSubmit: [hook("gate")] } };
+  const write = (dir: string, name: string, value: unknown): void => {
+    mkdirSync(join(dir, name, ".codex"), { recursive: true });
+    writeFileSync(join(dir, name, ".codex", "hooks.json"), JSON.stringify(value));
+  };
+  const dir = join(tmp, "codex-hooks");
+  write(dir, "common", common);
+  write(dir, "co-extra", {
+    hooks: {
+      SessionStart: [{ matcher: "", ...hook("git config") }, hook("bootstrap")],
+      UserPromptSubmit: [hook("gate")],
+    },
+  });
+  write(dir, "co-missing", { hooks: { SessionStart: [hook("bootstrap")] } });
+  write(dir, "co-moved", { hooks: { SessionStart: [hook("bootstrap"), hook("gate")] } });
+  write(dir, "co-matcher", {
+    hooks: { SessionStart: [{ matcher: "resume", ...hook("bootstrap") }], UserPromptSubmit: [hook("gate")] },
+  });
+  mkdirSync(join(dir, "co-none"), { recursive: true });
+
+  test("reports each common hook a variant file lacks, compared by event, matcher and command", () => {
+    const found = collectCodexHooksParityIssues(dir).map((i) => `${i.variant}:${i.event}:${i.command}`);
+    expect(found.sort()).toEqual([
+      "co-matcher:SessionStart:bootstrap",
+      "co-missing:UserPromptSubmit:gate",
+      "co-moved:UserPromptSubmit:gate",
+    ]);
+  });
+
+  test("the live template tree has no issue", () => {
+    expect(collectCodexHooksParityIssues(join(ROOT, "templates"))).toEqual([]);
+  });
+
+  test("co-architect runs the git hooks setup, the PM bootstrap and the dispatch gate", () => {
+    const hooks = read("templates", "co-architect", ".codex", "hooks.json");
+    expect(hooks).toContain("git config core.hooksPath .githooks");
+    expect(hooks).toContain("scripts/hooks/pm-role-bootstrap.ts");
+    expect(hooks).toContain("scripts/hooks/codex-user-prompt-gate.ts");
+  });
+});
+
+describe("Orca Tier Dispatch delivery", () => {
+  const templates = join(ROOT, "templates");
+  const files = [
+    ["AGENTS.md"],
+    ["templates", "common", "AGENTS.md"],
+    ...readdirSync(templates)
+      .filter((name) => name.startsWith("co-") && existsSync(join(templates, name, "AGENTS.md")))
+      .map((name) => ["templates", name, "AGENTS.md"]),
+  ];
+
+  test.each(files.map((f) => [f.join("/"), f] as const))("%s has the section once, inside the zone", (_, parts) => {
+    const text = read(...parts);
+    const zone = text.match(/<!-- COMMON-AGENTS:START -->[\s\S]*?<!-- COMMON-AGENTS:END -->/)?.[0] ?? "";
+    expect(text.split(/^#+ Orca Tier Dispatch$/m).length - 1).toBe(1);
+    expect(zone).toMatch(/^### Orca Tier Dispatch$/m);
+    expect(zone).not.toMatch(/\]\([^)]*docs\/(guides|designs)\//);
   });
 });
