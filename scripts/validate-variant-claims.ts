@@ -1,5 +1,11 @@
 #!/usr/bin/env bun
-// @version 1.10.0
+// @version 1.10.1
+// v1.10.1 (2026-12-26, T-20261226-002): declared co-newbiz scripts exposed false positives —
+//          extractBareImports ignores comments and placeholder specifiers (${...}); check q
+//          accepts node_modules install paths and common scripts subdirectory targets;
+//          check p ignores literal collection/object/comparison contexts (Sets, Maps,
+//          object maps, endsWith/includes, equality checks). No verdict weakening for
+//          real spawn/import targets.
 // v1.10.0 (2026-12-24, co-newbiz template): check e accepts a human role registered in the
 //          template's procedures/_human-roles.yaml as a stage owner_agent (stages only).
 // v1.9.0 (2026-12-24, co-newbiz template): check a also accepts the manifest agent count plus
@@ -169,7 +175,7 @@ import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { load as yamlLoad } from "js-yaml";
 
-const VERSION = "1.10.0";
+const VERSION = "1.10.1";
 const WORKSPACE_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
@@ -1038,9 +1044,12 @@ const IMPORT_PATTERNS: RegExp[] = [
 
 export function extractBareImports(text: string): Array<{ spec: string; line: number }> {
   const out: Array<{ spec: string; line: number }> = [];
-  text.split("\n").forEach((line, i) => {
+  // Comments are prose, not import statements (v1.10.1: co-newbiz comments mention
+  // "from 'ops'" and would otherwise be reported as undeclared package imports).
+  stripCommentLines(text, ".ts").forEach((line, i) => {
     for (const re of IMPORT_PATTERNS) {
       for (const m of line.matchAll(re)) {
+        if (m[1].includes("${")) continue; // template literal placeholder, not a specifier
         out.push({ spec: m[1], line: i + 1 });
       }
     }
@@ -1632,6 +1641,18 @@ function looksLikePathLiteral(lit: string): boolean {
   return BARE_BASENAME_RE.test(lit);
 }
 
+/** v1.10.1: quoted .ts/.py literals in collection/object/comparison contexts are
+ * module-name data, never spawn-target arguments (e.g. a Set of filenames or an
+ * object map of renderer names). Skip those lines so declared scripts are not
+ * false-flagged. */
+function isNonSpawnLiteralContext(line: string): boolean {
+  if (/new\s+(?:Set|Map)\s*\(/.test(line)) return true;
+  if (/\.(?:endsWith|startsWith|includes)\(/.test(line)) return true;
+  if (/^\s*[A-Za-z0-9_$]+\s*:\s*['"][^'"]+['"]\s*,?\s*$/.test(line)) return true;
+  if (/[!=]==?\s*['"][^'"]+['"]/.test(line)) return true;
+  return false;
+}
+
 /**
  * v1.3.0 calibration: strip comments before literal scanning so quoted prose
  * inside comments never becomes a spawn-target candidate ("where cheap" — a
@@ -1754,6 +1775,7 @@ function checkP(): { skipped?: string } {
 
     stripCommentLines(text, extname(abs)).forEach((line, i) => {
       if (IMPORT_STATEMENT_RE.test(line)) return;
+      if (isNonSpawnLiteralContext(line)) return;
       for (const m of line.matchAll(/['"]([^'"\n]+)['"]/g)) {
         const lit = m[1];
         if (!SPAWN_TARGET_EXT_RE.test(lit)) continue;
@@ -1857,12 +1879,16 @@ function checkQ(): { skipped?: string } {
 
     for (const { spec, line } of extractBareImports(text)) {
       if (!spec.startsWith(".")) continue; // bare specifiers are check i's lane
+      if (spec.includes("node_modules/")) continue; // installed dependency path at run time (v1.10.1)
       const resolved = resolve(scriptDir, spec);
       if (resolved === scriptDir || resolved.startsWith(scriptDir + "/")) continue; // in-variant sibling import
       // Import escapes scripts/<variant>/. Post-scaffold flat-sync delivers the
       // target either from the template itself (already on disk) or as a common
       // flat script — flag only when neither holds (D9 item 8).
       if (existsSync(resolved)) continue;
+      const scriptsParent = dirname(scriptDir);
+      const relFromScripts = relative(scriptsParent, resolved);
+      if (!relFromScripts.startsWith("..") && existsSync(join(commonScriptsDir, relFromScripts))) continue;
       const base = basename(resolved);
       if (existsSync(join(commonScriptsDir, base))) continue;
       add(

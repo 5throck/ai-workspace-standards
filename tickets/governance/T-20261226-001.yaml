@@ -10,13 +10,19 @@ description: >-
   present, pm missing while inherited common record is 1.1.0 vs variant PM
   1.4.8). Add the two lifecycle records; verify validate-variant-readiness.ts
   --variant co-newbiz --readiness.
-status: backlog
+status: running
 attempts: 0
 created_at: '2026-12-26T03:17:21.564+09:00'
 history:
   - at: '2026-12-26T03:17:21.564+09:00'
     from: null
     to: backlog
+  - at: '2026-12-26T07:48:51.876+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-26T07:48:51.909+09:00'
+    from: waiting
+    to: running
 result: null
 error: null
 fingerprint: sha256:cbc367691774e2f15506b6095a349a335624ebf747baf07bee4d44e534c58f78

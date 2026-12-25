@@ -10,13 +10,19 @@ description: >-
   docs/planning/co-newbiz-implementation-history.md); template ships only
   docs/adr/README.md and no docs/planning/. Fix links or ship the referenced
   docs.
-status: backlog
+status: running
 attempts: 0
 created_at: '2026-12-26T03:17:25.099+09:00'
 history:
   - at: '2026-12-26T03:17:25.099+09:00'
     from: null
     to: backlog
+  - at: '2026-12-26T07:48:52.003+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-26T07:48:52.035+09:00'
+    from: waiting
+    to: running
 result: null
 error: null
 fingerprint: sha256:23a6f0157cd5d566990164a4babae381e64f3175fd3447ffc3d222a23d1fa433

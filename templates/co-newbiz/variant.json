@@ -27,6 +27,462 @@
       {
         "name": "audit-variant",
         "path": "scripts/co-newbiz/audit-variant.ts"
+      },
+      {
+        "name": "adr-new",
+        "path": "scripts/co-newbiz/adr-new.ts"
+      },
+      {
+        "name": "assume",
+        "path": "scripts/co-newbiz/assume.ts"
+      },
+      {
+        "name": "backfill-brownfield-financial-criteria",
+        "path": "scripts/co-newbiz/backfill-brownfield-financial-criteria.ts"
+      },
+      {
+        "name": "backfill-capability-gap",
+        "path": "scripts/co-newbiz/backfill-capability-gap.ts"
+      },
+      {
+        "name": "backfill-external-cagr-null",
+        "path": "scripts/co-newbiz/backfill-external-cagr-null.ts"
+      },
+      {
+        "name": "backfill-industry-name-en",
+        "path": "scripts/co-newbiz/backfill-industry-name-en.ts"
+      },
+      {
+        "name": "backfill-localized-source",
+        "path": "scripts/co-newbiz/backfill-localized-source.ts"
+      },
+      {
+        "name": "backup",
+        "path": "scripts/co-newbiz/backup.ts"
+      },
+      {
+        "name": "beta-series-core",
+        "path": "scripts/co-newbiz/beta-series-core.ts"
+      },
+      {
+        "name": "beta-series",
+        "path": "scripts/co-newbiz/beta-series.ts"
+      },
+      {
+        "name": "body-timeout-probe",
+        "path": "scripts/co-newbiz/body-timeout-probe.ts"
+      },
+      {
+        "name": "calibrate",
+        "path": "scripts/co-newbiz/calibrate.ts"
+      },
+      {
+        "name": "capture-training",
+        "path": "scripts/co-newbiz/capture-training.ts"
+      },
+      {
+        "name": "check-wiki-nav",
+        "path": "scripts/co-newbiz/check-wiki-nav.ts"
+      },
+      {
+        "name": "cleanup-demo-data",
+        "path": "scripts/co-newbiz/cleanup-demo-data.ts"
+      },
+      {
+        "name": "committee-deliberation",
+        "path": "scripts/co-newbiz/committee-deliberation.ts"
+      },
+      {
+        "name": "contrast-check",
+        "path": "scripts/co-newbiz/contrast-check.ts"
+      },
+      {
+        "name": "convert",
+        "path": "scripts/co-newbiz/convert.ts"
+      },
+      {
+        "name": "copy-legacy-bf-capability-judgements",
+        "path": "scripts/co-newbiz/copy-legacy-bf-capability-judgements.ts"
+      },
+      {
+        "name": "dart-collect",
+        "path": "scripts/co-newbiz/dart-collect.ts"
+      },
+      {
+        "name": "db-export",
+        "path": "scripts/co-newbiz/db-export.ts"
+      },
+      {
+        "name": "db-integrity",
+        "path": "scripts/co-newbiz/db-integrity.ts"
+      },
+      {
+        "name": "demo",
+        "path": "scripts/co-newbiz/demo.ts"
+      },
+      {
+        "name": "design-lint",
+        "path": "scripts/co-newbiz/design-lint.ts"
+      },
+      {
+        "name": "driver-tree",
+        "path": "scripts/co-newbiz/driver-tree.ts"
+      },
+      {
+        "name": "env-check",
+        "path": "scripts/co-newbiz/env-check.ts"
+      },
+      {
+        "name": "execution-brief",
+        "path": "scripts/co-newbiz/execution-brief.ts"
+      },
+      {
+        "name": "fin-analyze",
+        "path": "scripts/co-newbiz/fin-analyze.ts"
+      },
+      {
+        "name": "fin-pipeline",
+        "path": "scripts/co-newbiz/fin-pipeline.ts"
+      },
+      {
+        "name": "fin-project",
+        "path": "scripts/co-newbiz/fin-project.ts"
+      },
+      {
+        "name": "gate-integrity-shadow-report",
+        "path": "scripts/co-newbiz/gate-integrity-shadow-report.ts"
+      },
+      {
+        "name": "gate-precheck",
+        "path": "scripts/co-newbiz/gate-precheck.ts"
+      },
+      {
+        "name": "gen-pk-notnull-rebuild",
+        "path": "scripts/co-newbiz/gen-pk-notnull-rebuild.ts"
+      },
+      {
+        "name": "generate-agent-registry",
+        "path": "scripts/co-newbiz/generate-agent-registry.ts"
+      },
+      {
+        "name": "generate-committee-registry",
+        "path": "scripts/co-newbiz/generate-committee-registry.ts"
+      },
+      {
+        "name": "generate-glossary-data",
+        "path": "scripts/co-newbiz/generate-glossary-data.ts"
+      },
+      {
+        "name": "generate-pm-catalog",
+        "path": "scripts/co-newbiz/generate-pm-catalog.ts"
+      },
+      {
+        "name": "generate-process-flow",
+        "path": "scripts/co-newbiz/generate-process-flow.ts"
+      },
+      {
+        "name": "generate-prompt-registry",
+        "path": "scripts/co-newbiz/generate-prompt-registry.ts"
+      },
+      {
+        "name": "generate-review-matrix",
+        "path": "scripts/co-newbiz/generate-review-matrix.ts"
+      },
+      {
+        "name": "generate-spec-activities",
+        "path": "scripts/co-newbiz/generate-spec-activities.ts"
+      },
+      {
+        "name": "glossary-lint",
+        "path": "scripts/co-newbiz/glossary-lint.ts"
+      },
+      {
+        "name": "governance-sync",
+        "path": "scripts/co-newbiz/governance-sync.ts"
+      },
+      {
+        "name": "graph-map",
+        "path": "scripts/co-newbiz/graph-map.ts"
+      },
+      {
+        "name": "graph",
+        "path": "scripts/co-newbiz/graph.ts"
+      },
+      {
+        "name": "hwp-extract",
+        "path": "scripts/co-newbiz/hwp-extract.ts"
+      },
+      {
+        "name": "i18n-lint",
+        "path": "scripts/co-newbiz/i18n-lint.ts"
+      },
+      {
+        "name": "import-base-rates",
+        "path": "scripts/co-newbiz/import-base-rates.ts"
+      },
+      {
+        "name": "import-benchmark-cases",
+        "path": "scripts/co-newbiz/import-benchmark-cases.ts"
+      },
+      {
+        "name": "job-worker",
+        "path": "scripts/co-newbiz/job-worker.ts"
+      },
+      {
+        "name": "kosis-units",
+        "path": "scripts/co-newbiz/kosis-units.ts"
+      },
+      {
+        "name": "lint-server-boundary",
+        "path": "scripts/co-newbiz/lint-server-boundary.ts"
+      },
+      {
+        "name": "locale-coverage",
+        "path": "scripts/co-newbiz/locale-coverage.ts"
+      },
+      {
+        "name": "locale-debt-census",
+        "path": "scripts/co-newbiz/locale-debt-census.ts"
+      },
+      {
+        "name": "locale-format-lint",
+        "path": "scripts/co-newbiz/locale-format-lint.ts"
+      },
+      {
+        "name": "locale-jargon-lint",
+        "path": "scripts/co-newbiz/locale-jargon-lint.ts"
+      },
+      {
+        "name": "locale-pack-check",
+        "path": "scripts/co-newbiz/locale-pack-check.ts"
+      },
+      {
+        "name": "locale-union-lint",
+        "path": "scripts/co-newbiz/locale-union-lint.ts"
+      },
+      {
+        "name": "localize-backfill",
+        "path": "scripts/co-newbiz/localize-backfill.ts"
+      },
+      {
+        "name": "manual-capture",
+        "path": "scripts/co-newbiz/manual-capture.ts"
+      },
+      {
+        "name": "mcp-coverage",
+        "path": "scripts/co-newbiz/mcp-coverage.ts"
+      },
+      {
+        "name": "migrate-positional-placeholders",
+        "path": "scripts/co-newbiz/migrate-positional-placeholders.ts"
+      },
+      {
+        "name": "model",
+        "path": "scripts/co-newbiz/model.ts"
+      },
+      {
+        "name": "newbiz",
+        "path": "scripts/co-newbiz/newbiz.ts"
+      },
+      {
+        "name": "orphan-memberships",
+        "path": "scripts/co-newbiz/orphan-memberships.ts"
+      },
+      {
+        "name": "policy-sync",
+        "path": "scripts/co-newbiz/policy-sync.ts"
+      },
+      {
+        "name": "prerelease-db-check",
+        "path": "scripts/co-newbiz/prerelease-db-check.ts"
+      },
+      {
+        "name": "prisma-schema-sync",
+        "path": "scripts/co-newbiz/prisma-schema-sync.ts"
+      },
+      {
+        "name": "proc-resolve",
+        "path": "scripts/co-newbiz/proc-resolve.ts"
+      },
+      {
+        "name": "process-ssot-check",
+        "path": "scripts/co-newbiz/process-ssot-check.ts"
+      },
+      {
+        "name": "prod-port-probe",
+        "path": "scripts/co-newbiz/prod-port-probe.ts"
+      },
+      {
+        "name": "prompt-literal-lint",
+        "path": "scripts/co-newbiz/prompt-literal-lint.ts"
+      },
+      {
+        "name": "rag",
+        "path": "scripts/co-newbiz/rag.ts"
+      },
+      {
+        "name": "reconfirm-requirement",
+        "path": "scripts/co-newbiz/reconfirm-requirement.ts"
+      },
+      {
+        "name": "report",
+        "path": "scripts/co-newbiz/report.ts"
+      },
+      {
+        "name": "reset-ungrounded-s1",
+        "path": "scripts/co-newbiz/reset-ungrounded-s1.ts"
+      },
+      {
+        "name": "restore-capability-levels",
+        "path": "scripts/co-newbiz/restore-capability-levels.ts"
+      },
+      {
+        "name": "restore",
+        "path": "scripts/co-newbiz/restore.ts"
+      },
+      {
+        "name": "route-audit-scan",
+        "path": "scripts/co-newbiz/route-audit-scan.ts"
+      },
+      {
+        "name": "run-job",
+        "path": "scripts/co-newbiz/run-job.ts"
+      },
+      {
+        "name": "runbook-validate",
+        "path": "scripts/co-newbiz/runbook-validate.ts"
+      },
+      {
+        "name": "s5-staffing-check",
+        "path": "scripts/co-newbiz/s5-staffing-check.ts"
+      },
+      {
+        "name": "s8-compare",
+        "path": "scripts/co-newbiz/s8-compare.ts"
+      },
+      {
+        "name": "schedule-seed",
+        "path": "scripts/co-newbiz/schedule-seed.ts"
+      },
+      {
+        "name": "schedule-tick",
+        "path": "scripts/co-newbiz/schedule-tick.ts"
+      },
+      {
+        "name": "scheduler-core",
+        "path": "scripts/co-newbiz/scheduler-core.ts"
+      },
+      {
+        "name": "scheduler-install",
+        "path": "scripts/co-newbiz/scheduler-install.ts"
+      },
+      {
+        "name": "scope-impact",
+        "path": "scripts/co-newbiz/scope-impact.ts"
+      },
+      {
+        "name": "scorecard-rollup",
+        "path": "scripts/co-newbiz/scorecard-rollup.ts"
+      },
+      {
+        "name": "seed-benchmark-cases",
+        "path": "scripts/co-newbiz/seed-benchmark-cases.ts"
+      },
+      {
+        "name": "seed-committee-turn-demo",
+        "path": "scripts/co-newbiz/seed-committee-turn-demo.ts"
+      },
+      {
+        "name": "seed-demo-gate-contract",
+        "path": "scripts/co-newbiz/seed-demo-gate-contract.ts"
+      },
+      {
+        "name": "seed-s1-s12-demo",
+        "path": "scripts/co-newbiz/seed-s1-s12-demo.ts"
+      },
+      {
+        "name": "seed-training-exceptions",
+        "path": "scripts/co-newbiz/seed-training-exceptions.ts"
+      },
+      {
+        "name": "setup-python-env",
+        "path": "scripts/co-newbiz/setup-python-env.ts"
+      },
+      {
+        "name": "shadow-compare",
+        "path": "scripts/co-newbiz/shadow-compare.ts"
+      },
+      {
+        "name": "simulate",
+        "path": "scripts/co-newbiz/simulate.ts"
+      },
+      {
+        "name": "source-adapters",
+        "path": "scripts/co-newbiz/source-adapters.ts"
+      },
+      {
+        "name": "staleness-report",
+        "path": "scripts/co-newbiz/staleness-report.ts"
+      },
+      {
+        "name": "sync-agent-personas",
+        "path": "scripts/co-newbiz/sync-agent-personas.ts"
+      },
+      {
+        "name": "sync-library-projection",
+        "path": "scripts/co-newbiz/sync-library-projection.ts"
+      },
+      {
+        "name": "sync-locales",
+        "path": "scripts/co-newbiz/sync-locales.ts"
+      },
+      {
+        "name": "sync-training-docs-projection",
+        "path": "scripts/co-newbiz/sync-training-docs-projection.ts"
+      },
+      {
+        "name": "sync-wiki-projection",
+        "path": "scripts/co-newbiz/sync-wiki-projection.ts"
+      },
+      {
+        "name": "translate-glossary-aliases",
+        "path": "scripts/co-newbiz/translate-glossary-aliases.ts"
+      },
+      {
+        "name": "translate-library-ja",
+        "path": "scripts/co-newbiz/translate-library-ja.ts"
+      },
+      {
+        "name": "translate-wiki",
+        "path": "scripts/co-newbiz/translate-wiki.ts"
+      },
+      {
+        "name": "ui-spec-drift",
+        "path": "scripts/co-newbiz/ui-spec-drift.ts"
+      },
+      {
+        "name": "ux-layout-check",
+        "path": "scripts/co-newbiz/ux-layout-check.ts"
+      },
+      {
+        "name": "verify-audit-chain",
+        "path": "scripts/co-newbiz/verify-audit-chain.ts"
+      },
+      {
+        "name": "wacc-tax-check",
+        "path": "scripts/co-newbiz/wacc-tax-check.ts"
+      },
+      {
+        "name": "watch-run",
+        "path": "scripts/co-newbiz/watch-run.ts"
+      },
+      {
+        "name": "wiki-baseline",
+        "path": "scripts/co-newbiz/wiki-baseline.ts"
+      },
+      {
+        "name": "wiki-drift-report",
+        "path": "scripts/co-newbiz/wiki-drift-report.ts"
       }
     ],
     "external": []

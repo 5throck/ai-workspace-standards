@@ -30,3 +30,10 @@
 | Export gates EG1 to EG4 and EG6 | Run by the export tool. See `docs/templates/exports/co-newbiz.provenance.json` in the workspace root |
 | EG5 security review of locales, seeds and documents | Pending human sign-off |
 | Accessibility evidence (WCAG 2.1 AA) | Pending |
+
+## Review History
+
+| Date | Reviewer | Outcome | Notes |
+|------|----------|---------|-------|
+| 2026-12-24 | automation-engineer | Promoted to beta (template export) | Initial template export PR-T1 from co-newbiz source; readiness recorded report-only, remaining FAIL rows tracked in tickets |
+| 2026-12-26 | pm | Governance records added | Added template lifecycle record + PM agent governance record (T-20261226-001); readiness remains report-only |
