@@ -18,13 +18,22 @@ description: >-
   row-version refresh, recorded as sanctioned repairs). Fix upgrade-project to
   refresh existing variant-script registry row versions from the delivered
   @version headers.
-status: backlog
+status: review
 attempts: 0
 created_at: '2026-12-25T03:27:59.603+09:00'
 history:
   - at: '2026-12-25T03:27:59.603+09:00'
     from: null
     to: backlog
+  - at: '2026-12-26T03:05:18.884+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-26T07:48:52.547+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-26T07:58:01.848+09:00'
+    from: running
+    to: review
 result: null
 error: null
 fingerprint: sha256:1ff680f0d8da3784805d004942e6cfda2acd99f6a11219441ac9adb5e7e07110

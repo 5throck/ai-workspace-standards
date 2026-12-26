@@ -528,6 +528,7 @@
     "PROMOTION_CHECKLIST.md",
     "LICENSE",
     "agents/pm.md",
+    "docs/lifecycle/agents/pm.md",
     "docs/user-guide.md",
     "docs/user-guide_ko.md",
     "docs/adr/README.md",

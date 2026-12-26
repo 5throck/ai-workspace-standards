@@ -15,7 +15,9 @@
  *
  * v1.2.0 (2026-12-24): stage owner_agent accepts registered human roles (check e).
  *
- * @version 1.2.0
+ * v1.3.0 (2026-12-26, T-20261226-002): check p data-line rule pin.
+ *
+ * @version 1.3.0
  */
 import { describe, expect, test } from 'bun:test';
 import {
@@ -28,6 +30,7 @@ import {
   parsePhaseAChecklistClaim,
   parseHumanRoles,
   isStageOwner,
+  isShippedDataLiteral,
 } from '../../scripts/validate-variant-claims.ts';
 
 describe('splitMdRow (table-cell parser)', () => {
@@ -164,5 +167,33 @@ describe('stage owner validity (check e: roster agent or registered human role)'
     expect(parseHumanRoles(null).size).toBe(0);
     expect(parseHumanRoles('human_roles:\n  - a\n').size).toBe(0);
     expect(parseHumanRoles('human_roles: [unclosed').size).toBe(0);
+  });
+});
+
+describe('isShippedDataLiteral (check p: module-name data lines)', () => {
+  const files = ['app/lib/auth.ts', 'python/report/render_docx.py', 'scripts/x/run.ts'];
+
+  test('a data literal naming a shipped file is accepted', () => {
+    expect(isShippedDataLiteral("const S = new Set(['auth.ts']);", 'auth.ts', files)).toBe(true);
+    expect(isShippedDataLiteral('  docx: "render_docx.py",', 'render_docx.py', files)).toBe(true);
+    expect(isShippedDataLiteral('if (p.endsWith("lib/auth.ts")) {', 'lib/auth.ts', files)).toBe(true);
+    expect(isShippedDataLiteral('else if (e.name === "auth.ts") out.push(p);', 'auth.ts', files)).toBe(true);
+  });
+
+  test.each([
+    ['  script: "scripts/x/missing.ts",', 'scripts/x/missing.ts'],
+    ["spawnSync('bun', ['missing.ts', ...(args.includes('--x') ? ['--x'] : [])]);", 'missing.ts'],
+    ["if (mode === 'full') spawnSync('bun', ['missing.ts']);", 'missing.ts'],
+    ["const jobs = new Map([['a', () => spawnSync('bun', ['missing.ts'])]]);", 'missing.ts'],
+  ])('a missing script stays reportable: %s', (line, lit) => {
+    expect(isShippedDataLiteral(line, lit, files)).toBe(false);
+  });
+
+  test('a spawn line stays path-strict even when the name exists elsewhere', () => {
+    expect(isShippedDataLiteral("if (mode === 'full') spawnSync('bun', ['auth.ts']);", 'auth.ts', files)).toBe(false);
+  });
+
+  test('a suffix match needs a path boundary', () => {
+    expect(isShippedDataLiteral("new Set(['uth.ts'])", 'uth.ts', files)).toBe(false);
   });
 });
