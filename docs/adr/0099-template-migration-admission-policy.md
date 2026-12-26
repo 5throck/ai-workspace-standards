@@ -136,3 +136,31 @@ that refuses, or (since ADR-0092) a shipped web app with no runbook, backup poli
   until backfilled by owner/PM decision.
 - The workspace, templates, and fleet share one standard (`docs/standards/ai-governance-and-audit-standard.md`)
   and one schema SSOT (`assessment.schema.json`), avoiding 16 divergent copies.
+
+## Amendment 3 (2026-12-26) — delegation of legal rows, and what the promotion check verifies
+
+**Deciders**: user rulings 2026-12-26 (DEC-20261226-02); design
+`docs/designs/2026-12-26-ai-governance-legal-delegation-design.md`.
+
+### Decision
+
+1. **What R13 verifies.** The promotion check verifies that the relevant laws and regulations are reflected in the template so that the adopting individual or organization can review them. It does not certify compliance and is not legal advice.
+2. **A template delegates use. It does not delegate its own behaviour.** All seven `legal_domains` rows and
+   `data_governance`, `audit_logging_traceability` and `model_reliability_validation` may be
+   `delegated_to_project` at template scope. `access_control_hitl` may not (schema `nonDelegableRows`). This
+   replaces the "runtime/data obligations" limit in Amendment 2, item 1.
+3. **A delegated row is a dated decision.** It requires `owner`, `reviewed_at` (freshness limits apply) and a
+   rationale. A delegated legal row also requires structured `obligations`: for every declared jurisdiction
+   the law or regulation, what the adopter must check, and whether the name was verified. Missing or
+   placeholder content fails. Workspace and project scope may not delegate. High-risk triggers still require
+   `legal_review`; `open` still blocks R13.
+4. **Carry-over.** The project seed lists each delegated obligation as an `open` row with the template's text
+   and named laws, with the template's triggers and derived tier. Existing project assessments are not changed.
+5. **Reporting.** R13 and the periodic audit name delegated rows and count them apart from reviewed rows.
+
+### Risk
+
+Delegation assesses nothing. R13 can pass although no legal review was done; it checks that laws are named,
+not that the list is right or complete; the adopter may not act, and no project-side gate checks that it did.
+The record does not decide legal liability. Delegation closes no known defect of a shipped template.
+

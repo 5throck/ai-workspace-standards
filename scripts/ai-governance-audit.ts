@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
-// @version 1.0.0
+// @version 1.1.0
+// v1.1.0 (2026-12-26, design docs/designs/2026-12-26-ai-governance-legal-delegation-design.md):
+// report the rows each template delegates to the adopting project (no finding).
 // v1.0.0 (2026-12-19, design docs/designs/2026-12-19-ai-governance-and-audit-design.md):
 // Periodic AI governance & IT-audit inspector for the workspace root, templates,
 // and fleet. Reads the schema SSOT (docs/standards/ai-governance/assessment.schema.json
@@ -18,7 +20,7 @@ import {
   type AssessmentFinding,
 } from "./lib/ai-governance.ts";
 
-export const SCRIPT_VERSION = "1.0.0";
+export const SCRIPT_VERSION = "1.1.0";
 const STANDARD_REL = "docs/standards/ai-governance-and-audit-standard.md";
 const COMMON_STANDARD_REL = "templates/common/docs/standards/ai-governance-and-audit-standard.md";
 const SCHEMA_REL = "docs/standards/ai-governance/assessment.schema.json";
@@ -37,6 +39,12 @@ export interface AuditFinding {
   evidence?: string;
 }
 
+export interface DelegatedSubject {
+  scope: AuditScope;
+  subject: string;
+  rows: string[];
+}
+
 export interface AuditReport {
   tool: string;
   version: string;
@@ -44,6 +52,7 @@ export interface AuditReport {
   mode: AuditMode;
   scopes: AuditScope[];
   findings: AuditFinding[];
+  delegated: DelegatedSubject[];
   counts: { subjects: number; pass: number; warn: number; fail: number; skip: number };
   exitCode: number;
 }
@@ -137,6 +146,7 @@ export function auditTemplates(
   schema: AiGovernanceSchema,
   asOf: string,
   seen?: Set<string>,
+  delegated?: DelegatedSubject[],
 ): AuditFinding[] {
   const out: AuditFinding[] = [];
   const templatesDir = join(root, "templates");
@@ -169,6 +179,8 @@ export function auditTemplates(
       asOf,
     });
     out.push(...mapAssessmentFindings("templates", name, result.findings));
+    if (result.summary.delegatedRows.length > 0)
+      delegated?.push({ scope: "templates", subject: name, rows: result.summary.delegatedRows });
     // Checklist-row check applies to beta templates only: stable templates are
     // grandfathered (not retroactively edited) per the design's beta-only update rule.
     let tplStatus = "";
@@ -307,6 +319,18 @@ function renderMarkdown(report: AuditReport): string {
   }
   if (bySubject.size === 0) lines.push("| (none) | pass | — | — | no findings |");
   lines.push("");
+  lines.push(
+    "## Delegated to the adopting project",
+    "",
+    "Delegated rows are not assessed by the template. They are listed here and are not findings.",
+    "",
+    "| Scope / subject | Count | Rows |",
+    "|---|---|---|",
+  );
+  for (const d of report.delegated)
+    lines.push(`| ${escapeMarkdownCell(`${d.scope}/${d.subject}`)} | ${d.rows.length} | ${d.rows.join(", ")} |`);
+  if (report.delegated.length === 0) lines.push("| (none) | 0 | — |");
+  lines.push("");
   return `${lines.join("\n")}`;
 }
 
@@ -315,9 +339,10 @@ export function runAudit(opts: { root: string; scopes: AuditScope[]; mode: Audit
   const schema = loadAiGovernanceSchema(undefined, root);
   const findings: AuditFinding[] = [];
   const seen = new Set<string>();
+  const delegated: DelegatedSubject[] = [];
   const scopes = opts.scopes;
   if (scopes.includes("workspace")) findings.push(...auditWorkspace(root, opts.mode, schema, opts.asOf, seen));
-  if (scopes.includes("templates")) findings.push(...auditTemplates(root, opts.mode, schema, opts.asOf, seen));
+  if (scopes.includes("templates")) findings.push(...auditTemplates(root, opts.mode, schema, opts.asOf, seen, delegated));
   if (scopes.includes("fleet")) findings.push(...auditFleet(root, opts.mode, schema, opts.asOf, seen));
 
   const subjects = new Map<string, AuditFinding[]>();
@@ -346,6 +371,7 @@ export function runAudit(opts: { root: string; scopes: AuditScope[]; mode: Audit
     mode: opts.mode,
     scopes,
     findings,
+    delegated,
     counts,
     exitCode,
   };

@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-26-ai-governance-legal-delegation-design",
+  "title": "ai governance legal delegation design",
+  "file": "docs/designs/2026-12-26-ai-governance-legal-delegation-design.md",
+  "status": "draft",
+  "source": "manual",
+  "created": "2026-12-26",
+  "last_updated": "2026-12-26",
+  "review_notes": "commit 92fff7661 (base); DEC-20261226-02"
+}

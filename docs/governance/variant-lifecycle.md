@@ -75,7 +75,7 @@ A variant migrated from a proven standalone project may enter directly at `stabl
 | **Documentation** | All docs reviewed and approved |
 | **User Feedback** | Positive feedback from beta users (no critical UX/functional complaints) |
 | **Script Health** | 0 deprecated scripts in use (all scripts at `active` status in SCRIPTS.md) |
-| **AI Governance & IT Audit Readiness (R13)** | `docs/ai-governance/assessment.json` resolves all 7 legal/regulatory domains and 4 IT-audit controls (`reviewed` with evidence or `not_applicable` with rationale; high-risk legal review recorded); `validate-variant-readiness.ts --deep --require-ready --record` reports R13 PASS (design `2026-12-19-ai-governance-and-audit-design`; ADR-0099 Amendment 2) |
+| **AI Governance & IT Audit Readiness (R13)** | `docs/ai-governance/assessment.json` resolves all 7 legal/regulatory domains and 4 IT-audit controls (`reviewed` with evidence, `not_applicable` with rationale, or delegated: a template-scope row about use may be `delegated_to_project` (with `owner`, `reviewed_at` and a rationale naming the project obligation; a legal row also names the laws per jurisdiction and what the adopter must check); `access_control_hitl` describes the template's own behaviour and may not be delegated; high-risk legal review recorded); `validate-variant-readiness.ts --deep --require-ready --record` reports R13 PASS (design `2026-12-19-ai-governance-and-audit-design`; ADR-0099 Amendment 2) |
 
 **Characteristics:**
 - Full support commitment
