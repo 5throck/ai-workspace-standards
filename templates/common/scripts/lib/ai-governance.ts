@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.1.0
+// @version 1.2.0
+// v1.2.0 (2026-12-26, same design): openDelegatedRows() for the upgrade notice.
 // v1.1.0 (2026-12-26, design docs/designs/2026-12-26-ai-governance-legal-delegation-design.md):
 // legal_domains rows are delegable; schema nonDelegableRows locks access_control_hitl;
 // delegated rows require owner + reviewed_at (freshness applies); the summary counts
@@ -710,6 +711,19 @@ export function parseVariantAssessment(text: string | null | undefined): Variant
   };
 }
 
+/** Ids of delegated obligations that are `open` or missing in a project assessment.
+ *  An unreadable project assessment yields none; the auditor reports that case. */
+export function openDelegatedRows(projectText: string, obligations: readonly DelegatedObligation[]): string[] {
+  let parsed: Record<string, Record<string, AssessmentRow> | undefined>;
+  try {
+    parsed = JSON.parse(projectText);
+  } catch {
+    return [];
+  }
+  if (!parsed || typeof parsed !== "object") return [];
+  return obligations.filter((o) => (parsed[o.group]?.[o.id]?.status ?? "open") === "open").map((o) => o.id);
+}
+
 /** Build a project seed assessment from the common template. With `variant`, each
  *  row the variant template delegated arrives `open` with the obligation text, and
  *  the template's triggers and derived tier carry over. Evidence, owner and dates
@@ -731,12 +745,18 @@ export function renderAssessmentSeed(
   parsed.updated_at = opts.date ?? new Date().toISOString().slice(0, 10);
   if (opts.variant) {
     const variant = parseVariantAssessment(opts.variant.assessmentText);
-    if (!variant) {
-      opts.onWarning?.(
-        `template assessment of ${opts.variant.name} is missing or cannot be parsed; writing the blank seed`,
-      );
+    let schema = opts.schema;
+    let problem = variant ? "" : "is missing or cannot be parsed";
+    if (variant && !schema) {
+      try {
+        schema = loadAiGovernanceSchema();
+      } catch {
+        problem = "cannot be applied without the assessment schema";
+      }
+    }
+    if (!variant || !schema) {
+      opts.onWarning?.(`template assessment of ${opts.variant.name} ${problem}; writing the blank seed`);
     } else {
-      const schema = opts.schema ?? loadAiGovernanceSchema();
       const tier = deriveRiskTier(variant.risk_triggers, schema);
       parsed.risk_triggers = variant.risk_triggers;
       parsed.risk_tier = tier;

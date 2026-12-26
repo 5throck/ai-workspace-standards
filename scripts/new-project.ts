@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.54.0
+// @version 1.55.0
+// v1.55.0 (2026-12-26, design docs/designs/2026-12-26-ai-governance-legal-delegation-design.md): the §5.2b seed lists the obligations the variant template delegated (open rows with their text and named laws), with the template's triggers and tier.
 // v1.54.0 (2026-12-26, design 2026-12-26-project-disclaimer-delivery-design): the common disclaimer block is ensured in the README pair before §5a hashes.
 // v1.53.0 (2026-12-24, design 2026-12-23-co-newbiz-variant-template-design §8.4): runs the install and
 // generator steps a variant declares (VARIANT_SCAFFOLD_STEPS) before the first audit.
@@ -324,7 +325,7 @@ import { exclusionForName } from "./lib/fleet.ts";
 import { checkRemoteCollision } from "./lib/remote-collision.ts";
 import { mergePackageJson } from "./lib/package-merge.ts";
 import { resolveProvenanceVersion } from "./helpers/template-version.ts";
-import { renderAssessmentSeed } from "./lib/ai-governance.ts";
+import { parseVariantAssessment, renderAssessmentSeed } from "./lib/ai-governance.ts";
 import {
   NEW_PROJECT_COPY_SKIP_ENTRIES,
   NEW_PROJECT_WORKSPACE_ONLY_FILES,
@@ -1756,12 +1757,21 @@ if (existsSync(substitutePlaceholders)) {
   if (existsSync(assessmentTemplatePath) && !existsSync(assessmentOutPath)) {
     try {
       mkdirSync(dirname(assessmentOutPath), { recursive: true });
+      const variantAssessmentPath = join(templatesDir, "docs", "ai-governance", "assessment.json");
+      const assessmentText = existsSync(variantAssessmentPath) ? readFileSync(variantAssessmentPath, "utf8") : null;
       const seeded = renderAssessmentSeed(readFileSync(assessmentTemplatePath, "utf8"), {
         subject: basename(projectName),
         scope: "project",
+        variant: { name: variant, assessmentText },
+        onWarning: (message) => console.warn(`  ⚠️  ${message}`),
       });
       writeFileSync(assessmentOutPath, seeded, "utf-8");
       console.log("  ✅ docs/ai-governance/assessment.json seeded from the AI governance template");
+      const delegated = parseVariantAssessment(assessmentText)?.obligations.length ?? 0;
+      if (delegated > 0)
+        console.log(
+          `  ℹ️  ${delegated} obligation(s) delegated by template ${variant} are open in docs/ai-governance/assessment.json (review them; not legal advice)`,
+        );
     } catch (err) {
       console.error(`❌ Failed to seed docs/ai-governance/assessment.json: ${(err as Error).message}`);
       if (import.meta.main) process.exit(1);

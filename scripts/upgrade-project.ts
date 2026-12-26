@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.152.0
+// @version 1.153.0
+// v1.153.0 (2026-12-26, design docs/designs/2026-12-26-ai-governance-legal-delegation-design.md): the AI GOVERNANCE SEED carries the obligations the variant template delegated; an existing assessment is left unchanged and gets a notice per delegated row that is still open or missing.
 // v1.152.0 (2026-12-26, design docs/designs/2026-12-26-project-disclaimer-delivery-design.md):
 //          DISCLAIMER pass writes the marked common block into README.md / README_ko.md.
 // v1.151.0 (2026-12-26, design docs/designs/2026-12-26-instruction-bootstrap-followups-design.md):
@@ -1794,7 +1795,12 @@ import {
 } from "./helpers/external-deps-reconcile.ts";
 import { blankL0Refs } from "./helpers/l0-ref-policy.ts";
 import { applySubstitutions, PLACEHOLDER_TEXT_EXTENSIONS } from "./helpers/substitute-placeholders.ts";
-import { deriveAssessmentSubjectFromRemote, renderAssessmentSeed } from "./lib/ai-governance.ts";
+import {
+  deriveAssessmentSubjectFromRemote,
+  openDelegatedRows,
+  parseVariantAssessment,
+  renderAssessmentSeed,
+} from "./lib/ai-governance.ts";
 import { selectIgnoredToolingArtifacts } from "./helpers/ignored-tooling.ts";
 import { mergeGitleaksToml } from "./helpers/gitleaks-merge.ts";
 import {
@@ -10779,6 +10785,17 @@ function resolveAssessmentSubject(dir: string): string {
 {
   const assessmentTplPath = join(commonDir, "docs", "ai-governance", "assessment.template.json");
   const assessmentDestPath = join(projectDir, "docs", "ai-governance", "assessment.json");
+  // A common-only sync (template source) has no variant template to read.
+  const variantAssessmentPath = join(templatesDir, "docs", "ai-governance", "assessment.json");
+  const variantAssessmentText = existsSync(variantAssessmentPath) ? readFileSync(variantAssessmentPath, "utf8") : null;
+  if (existsSync(assessmentDestPath)) {
+    const obligations = parseVariantAssessment(variantAssessmentText)?.obligations ?? [];
+    for (const id of openDelegatedRows(readFileSync(assessmentDestPath, "utf8"), obligations)) {
+      console.log(
+        `  NOTICE ${dryTag}docs/ai-governance/assessment.json: '${id}' is delegated by template ${variant} and still open (file not changed)`,
+      );
+    }
+  }
   if (
     !scaffoldSkip("docs/ai-governance/assessment.json") &&
     existsSync(assessmentTplPath) &&
@@ -10790,6 +10807,8 @@ function resolveAssessmentSubject(dir: string): string {
       const rendered = renderAssessmentSeed(readFileSync(assessmentTplPath, "utf8"), {
         subject: resolveAssessmentSubject(projectDir),
         scope: "project",
+        ...(commonOnlySync ? {} : { variant: { name: variant, assessmentText: variantAssessmentText } }),
+        onWarning: (message) => console.warn(`  ⚠️  ${message}`),
       });
       mkdirSync(dirname(assessmentDestPath), { recursive: true });
       writeFileSync(assessmentDestPath, rendered, "utf8");
