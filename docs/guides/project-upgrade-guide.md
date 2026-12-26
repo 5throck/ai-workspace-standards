@@ -219,7 +219,7 @@ These files are always preserved — local modifications are safe:
 
 | File/Directory | Reason |
 |---------------|--------|
-| `README.md`, `README_ko.md` | Project-specific root documentation |
+| `README.md`, `README_ko.md` | Project-specific root documentation (one exception: the disclaimer block below) |
 | `CHANGELOG.md` | The project's own history |
 | `docs/README.md`, `docs/README_ko.md` | Project-owned docs index (delivered at scaffold only) |
 | `memory/` | Project session logs |
@@ -242,6 +242,25 @@ A variant can limit what an upgrade delivers. `scripts/lib/variant-delivery.ts` 
 | `upgrade-managed` | The categories above apply | `docs/governance/agents/`, `process/_template/`, and every path with no entry |
 
 Port an application fix by hand. An upgrade that changes `agents/` prints the refresh commands for the generated files. Run those commands after the upgrade.
+
+#### Disclaimer block in the README pair
+
+The upgrade writes one marked block, `COMMON-DISCLAIMER`, into `README.md`
+(English) and `README_ko.md` (Korean). The text comes from the same block in
+`templates/common`. A new block goes to the end of the file; an existing one is
+updated where it is, so you may move it. Nothing else in the README changes,
+except the `Last Updated:` date of `README.md` and hash fields that were valid
+before the write. The upgrade creates no README file.
+
+Both files are left alone when either one has an edited block, its own
+disclaimer or limitation-of-liability heading, or a broken marker pair (the last
+is logged as a warning).
+
+- **Opt out**: edit or empty the text between the markers and keep the markers.
+  If you delete the markers too, the next upgrade adds the block again.
+- **Commit on a later day**: the commit hook changes `Last Updated:` again, so
+  the README hash check fails. Run `bun scripts/verify-readme-sync.ts --update-hashes`
+  and copy the new hash into `translated_from_hash` in `README_ko.md`.
 
 #### 📋 OVERWRITE Files (Governance)
 

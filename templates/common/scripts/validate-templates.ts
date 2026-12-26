@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.102.2
+ * @version 1.103.0
+ * v1.103.0 (2026-12-26, design docs/designs/2026-12-26-project-disclaimer-delivery-design.md): WS-13 fails a template README whose disclaimer block is missing or differs from templates/common.
  * v1.102.2 (2026-12-26, T-20261226-004): C-SK-02 allowedWithExtends admits role/domain declared by the co-newbiz roster (audit.ts 2.85.0 alignment).
  * v1.102.1 (2026-12-26): Biome formatting of the codex-hooks-parity filter; no behavior change.
  * v1.102.0 (2026-12-26, design docs/designs/2026-12-26-instruction-delivery-gaps-design.md): instruction-file-parity also covers CODEX.md; new codex-hooks-parity fails a variant .codex/hooks.json that lacks a common hook.
@@ -920,6 +921,7 @@ import {
 } from "./helpers/scaffold-markers.ts";
 import { evaluateReadinessGate, READINESS_AMENDMENT_DATE } from "./validate-variant-readiness.ts";
 import { templateContentHash } from "./lib/template-hash.ts";
+import { findTemplateDrift } from "./sync-disclaimer.ts";
 
 interface VariantManifest {
   name: string;
@@ -8205,6 +8207,18 @@ function checkUserGuidePair(variant: string): void {
   }
 }
 
+// Check WS-13: common disclaimer block (design 2026-12-26-project-disclaimer-delivery).
+// Every template README carries the templates/common block of its language, byte
+// for byte, and no disclaimer heading of its own outside it.
+function checkDisclaimerBlock(): void {
+  if (!JSON_MODE) console.log("\n=== Check WS-13: common disclaimer block in template READMEs ===");
+  const drift = findTemplateDrift(TEMPLATES_DIR);
+  for (const { rel, problem } of drift) {
+    fail(rel.split("/")[0], "WS-13", `templates/${rel} ${problem}`, "Run: bun scripts/sync-disclaimer.ts --templates");
+  }
+  if (drift.length === 0) pass("WS-13: the common disclaimer block matches in all template READMEs");
+}
+
 // Check WS-12: variant index coverage — every non-draft co-* variant must appear in
 // the root and templates/ README index files. Root cause guard: 2026-08-23 audit
 // found co-export/co-news/co-abap/co-hr missing from README_es.md, README_ja.md and
@@ -10305,6 +10319,7 @@ function main(): number {
   checkGraftMcpSurfaces(); // R2: template mcp surfaces are trail-only (graft-mcp-corrective-pass-design)
   checkHookCommandTargets(); // U-20261112-013: hook command targets exist in the effective template tree (fail-on-missing)
   checkVariantIndexCoverage(manifests); // WS-12
+  checkDisclaimerBlock(); // WS-13
   checkMirrorHygiene(); // R6: mirrors carry only skill dirs (spec 2026-09-25-verifier-platform-expansion-design)
   checkContextCurrentState(); // CN-01: context documents carry current-state prose, not dated history (2026-12-14)
 
