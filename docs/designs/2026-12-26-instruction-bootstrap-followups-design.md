@@ -45,6 +45,11 @@ Measured read-only on the 17 project directories in `Projects/co-*`.
   inserted, both sections replaced, no conflict, and `docs/context.md` no longer loses a line.
 - Unit tests for the placement cases and the update-only cases.
 
+The root `CLAUDE.md`, `GEMINI.md` and `CODEX.md` are the source of the common copies, so the
+markers and the hook-support line live in both. The first version of this change edited only the
+common copies; `--governance-l1` rewrote them before the commit, and the checks above had run on the
+uncommitted tree. A unit test now fails when a root or common copy loses the markers.
+
 ## Not covered
 
 - co-abap-plugin and co-architect need the gate added by hand before their text may change.

@@ -1054,3 +1054,21 @@ describe("COMMON-BOOTSTRAP", () => {
     expect(merge(own).content).toBe(own);
   });
 });
+
+// The common copies are regenerated from the root files (--governance-l1), so
+// both must carry the markers or an upgrade delivers no bootstrap text.
+describe("COMMON-BOOTSTRAP real tree", () => {
+  const root = new URL("../../", import.meta.url);
+  for (const file of ["CLAUDE.md", "GEMINI.md", "CODEX.md"]) {
+    test(`${file}: root and templates/common wrap the bootstrap text`, async () => {
+      for (const rel of [file, `templates/common/${file}`]) {
+        const text = await Bun.file(new URL(rel, root)).text();
+        expect(text).toMatch(
+          /<!-- COMMON-BOOTSTRAP:START -->\r?\n> \*\*Session bootstrap [\s\S]*?<!-- COMMON-BOOTSTRAP:END -->/,
+        );
+        const merged = mergeManagedBlocks(`# ${file}\n\nBody.\n`, text, null, file, false);
+        expect(merged.content).toContain("Session bootstrap (mandatory)");
+      }
+    });
+  }
+});

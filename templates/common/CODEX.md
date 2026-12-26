@@ -1,9 +1,11 @@
 # CODEX.md
 
+<!-- COMMON-BOOTSTRAP:START -->
 > **Session bootstrap (mandatory)**: Before your first response in every session, read the full contents of [`AGENTS.md`](AGENTS.md) and [`agents/pm.md`](agents/pm.md).
 > This applies to every request. Short questions, Q&A, and non-code questions are not exempt.
 > Read them once per session, and again after the context is cleared or compacted.
 > Q&A-only turns need no execution plan table. Multi-step work still follows the PM Gateway.
+<!-- COMMON-BOOTSTRAP:END -->
 
 > **Project context, architecture, coding guidelines, and design standards live in [`docs/context.md`](docs/context.md) - read it first.**
 <!-- L0-ONLY: This instruction targets the workspace root (L0). L1/L2 projects must NOT reference CONSTITUTION.md — see CONSTITUTION.md §7.5 CONSTITUTION.md Non-Propagation. merge-frontmatter.ts strips CONSTITUTION.md lines from L2 output. -->
@@ -187,7 +189,7 @@ If a custom prompt or background script returns a non-zero exit code:
 
 All shared Git/PR rules are in [docs/context.md](docs/context.md). Codex-specific additions:
 
-- **Platform Hook Support**: Codex does not fire the workspace hook suite in Phase 1 — run `bun scripts/hooks/post-write-lifecycle-check.ts` manually before committing; `bun scripts/audit.ts` after each task. Phase 2 may wire CLI-only `.codex/hooks.json`.
+- **Platform Hook Support**: Codex does not fire the post-write lifecycle or audit hooks — run `bun scripts/hooks/post-write-lifecycle-check.ts` manually before committing; `bun scripts/audit.ts` after each task.
 - **Commit Protection (SYNC_ACTIVE)**: Direct `git commit` or `git push` calls are **FORBIDDEN**. If you see `[FAIL] Direct git commits are restricted`, run `/sync "type: description"` instead. **`--no-verify` is forbidden.**
 - **PR Language**: Governed by [docs/context.md](docs/context.md). All PR titles, bodies, and review comments must be written in English - no exceptions.
 <!-- COMMON-CODEX:END -->
