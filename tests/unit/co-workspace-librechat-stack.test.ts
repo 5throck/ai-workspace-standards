@@ -1,10 +1,10 @@
 /** The files of the co-workspace-next stack (no Docker): pins, ports, mounts, secrets, approval. */
 import { describe, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createIssuer, orphaned } from "../../services/co-workspace/scripts/dev-oidc-issuer";
-import { applyChatRules, applyRoles, main as ops, memberScript, mongoScript, OPS_USER_AGENT, roleDifferences, rolePermissions, serviceAccountScript, SERVICE_ACCOUNT, teamEntries } from "../../services/co-workspace/scripts/librechat-ops";
+import { applyChatRules, applyRoles, checkModel, GENERATED_CONFIG, main as ops, memberScript, MODEL_LIST_SCRIPT, modelVerdict, mongoScript, OPS_USER_AGENT, renderConfig, roleDifferences, rolePermissions, serviceAccountScript, SERVICE_ACCOUNT, teamEntries } from "../../services/co-workspace/scripts/librechat-ops";
 import { MAX_SUBAGENTS } from "../../services/co-workspace/src/converter/template";
 
 const DIR = join(import.meta.dir, "../../services/co-workspace/docker/librechat");
@@ -511,5 +511,247 @@ describe("local issuer", () => {
     const lo = { address: "127.0.0.1", internal: true } as any;
     expect(orphaned({ lo: [lo] })).toBe(true);
     expect(orphaned({ lo: [lo], eth0: [{ address: "10.0.0.2", internal: false } as any] })).toBe(false);
+  });
+});
+
+describe("model list: the generated configuration", () => {
+  const source = read("librechat.yaml");
+
+  test("differs from the shipped file in one line and keeps fetch", () => {
+    const lines = renderConfig(source, "vendor/model:free").split("\n");
+    const changed = source.split("\n").flatMap((line, i) => (line === lines[i] ? [] : [[line.trim(), lines[i].trim()]]));
+    expect(lines).toHaveLength(source.split("\n").length);
+    expect(changed).toEqual([["default: [mock-model]", 'default: ["vendor/model:free"]']]);
+    expect((Bun.YAML.parse(renderConfig(source, "x")) as any).endpoints.custom[0].models).toEqual({ default: ["x"], fetch: true });
+  });
+
+  test("an id stays text", () => {
+    for (const id of ["vendor/model:free", "@cf/x/y", "1.0", "true", "null", "~", "a+b~c", "x".repeat(256)]) {
+      expect((Bun.YAML.parse(renderConfig(source, id)) as any).endpoints.custom[0].models.default, id).toEqual([id]);
+    }
+  });
+
+  test("refuses another character, and a source without exactly one fallback line", () => {
+    for (const id of ["", "a b", 'a"b', "a]b", "a\nb", "$HOME", "a,b", "\uBAA8\uB378", "x".repeat(257)]) {
+      expect(() => renderConfig(source, id), JSON.stringify(id)).toThrow("a model id holds");
+    }
+    for (const other of [source.replace("default: [mock-model]", "default: [other]"), source + "\n        default: [mock-model]\n"]) {
+      expect(() => renderConfig(other, "m")).toThrow("exactly one line");
+    }
+  });
+});
+
+describe("model list: the report", () => {
+  const verdict = (id: string, list: Parameters<typeof modelVerdict>[2], defaults = ["m"]) => modelVerdict(id, defaults, list);
+
+  test("each row of the table", () => {
+    expect(verdict("m", { ids: ["a", "m"] })).toMatchObject({ code: 0, text: expect.stringContaining("[OK]") });
+    // A list with entries replaces the fallback, so the fallback does not help here.
+    expect(verdict("m", { ids: ["a", "b"] })).toEqual({ code: 1, text: "[FAIL] LibreChat refuses the model m: the provider's list does not name it. The list: a, b" });
+    const warn = verdict("m", { nothing: "HTTP 404" });
+    expect(warn.code).toBe(0);
+    expect(warn.text).toStartWith("[WARN] no list of the provider (HTTP 404)");
+    expect(warn.text).toContain("nobody has checked");
+    expect(verdict("z", { nothing: "no connection" })).toMatchObject({ code: 1, text: expect.stringContaining("[FAIL] LibreChat refuses the model z") });
+    expect(verdict("z", { skipped: "why" })).toEqual({ code: 0, text: "[WARN] the model z is not checked: why" });
+  });
+
+  test("names at most 20 ids of the provider, without control characters", () => {
+    const ids = ["\u001b[31mred\u0007\n[OK] forged\u202e\u2028x", ...Array.from({ length: 24 }, (_, i) => `id-${i}`)];
+    const { text } = verdict("m\u001b", { ids });
+    expect(text).not.toMatch(/[\p{C}\p{Zl}\p{Zp}]/u);
+    expect(text).toContain("[31mred[OK] forgedx, id-0");
+    expect(text).toEndWith("id-18 and 5 more");
+  });
+
+  const mounted = (edit: (e: any) => void = () => {}) => {
+    const doc = Bun.YAML.parse(renderConfig(read("librechat.yaml"), "m")) as any;
+    edit(doc.endpoints.custom[0]);
+    return JSON.stringify(doc);
+  };
+  const container = (file: string, answer = '{"ids":["m"]}') => {
+    const commands: string[] = [];
+    return { commands, inApi: async (c: string[]) => (commands.push(c[0]), { code: 0, out: c[0] === "cat" ? file : `${answer}\n` }) };
+  };
+
+  test("reads the mounted file and asks only with the address and key of the stack", async () => {
+    const asked = container(mounted());
+    expect((await checkModel("m", asked.inApi)).text).toStartWith("[OK]");
+    expect(asked.commands).toEqual(["cat", "node"]);
+    for (const file of [mounted((e) => (e.name = "other")), mounted((e) => (e.baseURL = "https://other.example/v1")), mounted((e) => (e.apiKey = ["literal", "key", "value"].join("-")))]) {
+      const quiet = container(file);
+      const got = await checkModel("m", quiet.inApi);
+      expect(got.code).toBe(0);
+      expect(got.text).toStartWith("[WARN] the model m is not checked");
+      expect(got.text).not.toContain("literal-key-value");
+      expect(quiet.commands).toEqual(["cat"]);
+    }
+  });
+
+  test("with fetch off only models.default counts, and no request is made", async () => {
+    const off = container(mounted((e) => (e.models = { default: ["m"], fetch: false })));
+    expect((await checkModel("m", off.inApi)).text).toStartWith("[WARN] no list of the provider (the configuration does not fetch it)");
+    expect((await checkModel("z", off.inApi)).code).toBe(1);
+    expect(off.commands).toEqual(["cat", "cat"]);
+  });
+
+  test("a check that cannot run fails", async () => {
+    expect((await checkModel("m", async () => ({ code: 1, out: "" }))).code).toBe(1);
+    expect((await checkModel("m", container("a: [").inApi)).text).toContain("not valid YAML");
+    expect((await checkModel("m", container(mounted(), "Error: x").inApi)).code).toBe(1);
+  });
+
+  test("the request in the container: address, key and each kind of answer; the key is not printed", async () => {
+    const key = "test-key-of-this-unit-test";
+    const seen: Array<[string, string | null]> = [];
+    let reply = () => Response.json({ data: [{ id: "a" }, { id: "b" }] });
+    const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (r) => (seen.push([new URL(r.url).pathname, r.headers.get("authorization")]), reply()) });
+    const ask = async (url = `http://127.0.0.1:${server.port}/v1/`) => {
+      const proc = Bun.spawn([process.execPath, "-e", MODEL_LIST_SCRIPT], { env: { LLM_BASE_URL: url, LLM_API_KEY: key }, stdout: "pipe", stderr: "pipe" });
+      const out = (await new Response(proc.stdout).text()) + (await new Response(proc.stderr).text());
+      expect(out).not.toContain(key);
+      return JSON.parse(out);
+    };
+    try {
+      expect(await ask()).toEqual({ ids: ["a", "b"] });
+      expect(seen).toEqual([["/v1/models", `Bearer ${key}`]]);
+      reply = () => new Response("no", { status: 404 });
+      expect(await ask()).toEqual({ nothing: "HTTP 404" });
+      reply = () => Response.json({ models: [] });
+      expect(await ask()).toEqual({ nothing: "an answer of another form" });
+      reply = () => new Response("<html>");
+      expect(await ask()).toEqual({ nothing: "an answer of another form" });
+      reply = () => Response.json({ data: [] });
+      expect(await ask()).toEqual({ nothing: "an empty list" });
+    } finally {
+      server.stop(true);
+    }
+    expect(await ask()).toEqual({ nothing: "no connection" });
+    expect(MODEL_LIST_SCRIPT).toContain("AbortSignal.timeout(5000)");
+  });
+});
+
+describe.skipIf(process.platform === "win32")("model list: up.sh with a stub docker", () => {
+  const KEY = "stub-model-key-of-this-test";
+  const freePort = () => {
+    const s = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
+    const port = s.port;
+    s.stop(true);
+    return String(port);
+  };
+  /** A state folder and a `docker` that records each call and what compose would see. */
+  function stack(list = '{"ids":["model-a","model-b"]}') {
+    const dir = mkdtempSync(join(tmpdir(), "cow-model-"));
+    writeFileSync(
+      join(dir, "docker"),
+      `#!/bin/sh
+d="$CO_WORKSPACE_NEXT_STATE"; [ -n "$d" ] || d="${dir}"
+echo "$*" >> "${dir}/calls"
+case "$*" in
+  *" up -d --wait"*) echo "config=\${LIBRECHAT_CONFIG_FILE-unset} model=\${LIBRECHAT_AGENT_MODEL-unset}" >> "${dir}/up" ;;
+  *"exec -T api cat /app/librechat.yaml"*) f=$(sed -n 's/^LIBRECHAT_CONFIG_FILE=//p' "${dir}/stack.env"); f="\${LIBRECHAT_CONFIG_FILE:-$f}"
+    [ -n "$f" ] || f="${dir}/librechat.generated.yaml"; cat "$f" ;;
+  *"exec -T api node -e"*) echo '${list}' ;;
+esac
+`,
+    );
+    chmodSync(join(dir, "docker"), 0o755);
+    const ports = { LIBRECHAT_PORT: freePort(), LINK_PORT: freePort(), ISSUER_PORT: freePort() };
+    const up = (env: Record<string, string> = {}) => {
+      const r = Bun.spawnSync(["sh", join(DIR, "up.sh")], {
+        env: { PATH: `${dir}:${process.env.PATH}`, HOME: dir, CO_WORKSPACE_NEXT_STATE: dir, ...ports, ...env },
+      });
+      return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
+    };
+    const text = (name: string) => (existsSync(join(dir, name)) ? readFileSync(join(dir, name), "utf8") : "");
+    return { dir, up, text, generated: join(dir, GENERATED_CONFIG), stored: () => text("stack.env").match(/^LIBRECHAT_AGENT_MODEL=.*$/gm), lastUp: () => text("up").trim().split("\n").at(-1) };
+  }
+  const first = { LLM_BASE_URL: "http://provider.invalid/v1", LLM_API_KEY: KEY };
+  const using = (run: (s: ReturnType<typeof stack>) => void, list?: string) => () => {
+    const s = stack(list);
+    try {
+      run(s);
+      expect(s.text("calls")).not.toContain(KEY);
+    } finally {
+      rmSync(s.dir, { recursive: true, force: true });
+    }
+  };
+
+  test("the first start needs a model id of allowed characters, before it writes a file", using((s) => {
+    for (const env of [first, { ...first, LIBRECHAT_AGENT_MODEL: "bad id" }, { ...first, LIBRECHAT_AGENT_MODEL: "x".repeat(257) }]) {
+      const r = s.up(env);
+      expect(r.code).toBe(1);
+      expect(r.out).toContain("LIBRECHAT_AGENT_MODEL");
+      expect(existsSync(join(s.dir, "stack.env"))).toBe(false);
+      expect(existsSync(s.generated)).toBe(false);
+    }
+  }), 30_000);
+
+  test("stores the value, writes the file, passes its path to compose and checks; a new value replaces the old one", using((s) => {
+    const r = s.up({ ...first, LIBRECHAT_AGENT_MODEL: "model-a" });
+    expect(r.code, r.out).toBe(0);
+    expect(r.out).toContain("[OK] LibreChat accepts the model model-a");
+    expect(r.out).not.toContain(KEY);
+    expect(s.stored()).toEqual(["LIBRECHAT_AGENT_MODEL=model-a"]);
+    expect(readFileSync(s.generated, "utf8")).toBe(renderConfig(read("librechat.yaml"), "model-a"));
+    expect(statSync(s.generated).mode & 0o777).toBe(0o644);
+    expect(s.lastUp()).toBe(`config=${s.generated} model=unset`);
+    expect(s.text("stack.env")).not.toContain("LIBRECHAT_CONFIG_FILE");
+
+    const changed = s.up({ LIBRECHAT_AGENT_MODEL: "model-b" });
+    expect(changed.code, changed.out).toBe(0);
+    expect(changed.out).toContain("LIBRECHAT_AGENT_MODEL: model-a -> model-b");
+    expect(s.stored()).toEqual(["LIBRECHAT_AGENT_MODEL=model-b"]);
+    expect(readFileSync(s.generated, "utf8")).toContain('default: ["model-b"]');
+
+    // An empty value of the shell neither replaces the stored one nor hides it from compose.
+    const empty = s.up({ LIBRECHAT_AGENT_MODEL: "", LIBRECHAT_CONFIG_FILE: "" });
+    expect(empty.code, empty.out).toBe(0);
+    expect(s.lastUp()).toBe(`config=${s.generated} model=unset`);
+    expect(s.up({ LIBRECHAT_AGENT_MODEL: "a b" }).code).toBe(1);
+    expect(s.stored()).toEqual(["LIBRECHAT_AGENT_MODEL=model-b"]);
+  }), 60_000);
+
+  test("a failed check ends with an error and leaves the stack running", using((s) => {
+    const r = s.up({ ...first, LIBRECHAT_AGENT_MODEL: "model-z" });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("[FAIL] LibreChat refuses the model model-z");
+    expect(r.out).toContain("The stack keeps running");
+    expect(s.text("calls")).not.toMatch(/ (down|stop|rm)( |$)/m);
+  }), 30_000);
+
+  test("a stack.env without the value still starts, with a warning and no check", using((s) => {
+    expect(s.up({ ...first, LIBRECHAT_AGENT_MODEL: "model-a" }).code).toBe(0);
+    writeFileSync(join(s.dir, "stack.env"), s.text("stack.env").replace(/^LIBRECHAT_AGENT_MODEL=.*\n/m, ""));
+    rmSync(s.generated);
+    rmSync(join(s.dir, "calls"));
+    const r = s.up();
+    expect(r.code, r.out).toBe(0);
+    expect(r.out).toContain("[WARN] LIBRECHAT_AGENT_MODEL is not set");
+    expect(s.lastUp()).toBe("config=unset model=unset");
+    expect(existsSync(s.generated)).toBe(false);
+    expect(s.text("calls")).not.toContain("exec -T api");
+  }), 60_000);
+
+  test("a configuration file of the installer is used as it is, from the shell or from stack.env", using((s) => {
+    const own = join(s.dir, "own.yaml");
+    const content = renderConfig(read("librechat.yaml"), "model-a") + "# mine\n";
+    writeFileSync(own, content, { mode: 0o600 });
+    const shell = s.up({ ...first, LIBRECHAT_AGENT_MODEL: "model-a", LIBRECHAT_CONFIG_FILE: own });
+    expect(shell.code, shell.out).toBe(0);
+    expect(s.lastUp()).toBe(`config=${own} model=unset`);
+    writeFileSync(join(s.dir, "stack.env"), `${s.text("stack.env")}LIBRECHAT_CONFIG_FILE=${own}\n`);
+    const stored = s.up();
+    expect(stored.code, stored.out).toBe(0);
+    // Not exported: compose reads the path from stack.env.
+    expect(s.lastUp()).toBe("config=unset model=unset");
+    expect(existsSync(s.generated)).toBe(false);
+    expect(readFileSync(own, "utf8")).toBe(content);
+    expect(statSync(own).mode & 0o777).toBe(0o600);
+  }), 60_000);
+
+  test("compose hands the model to api, and the sample lists it", () => {
+    expect(service("api").environment.LIBRECHAT_AGENT_MODEL).toBe("${LIBRECHAT_AGENT_MODEL:-}");
+    expect(read(".env.sample")).toMatch(/^LIBRECHAT_AGENT_MODEL=$/m);
   });
 });

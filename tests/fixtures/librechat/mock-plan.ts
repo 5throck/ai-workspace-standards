@@ -9,6 +9,7 @@
  *   SLOW <seconds>            stream one dot per second, then continue with the answer
  * After the last step the answer is "DONE" plus the tool results. Each request is printed as one
  * JSON line, which the tests read from the container log.
+ * With MOCK_MODELS=off the model list answers 404, like a provider that has none.
  */
 export interface MockMessage {
   role: string;
@@ -49,9 +50,10 @@ export function planStep(messages: MockMessage[], toolNames: string[]): MockStep
   return m ? call(m[1], JSON.parse(m[2])) : answer();
 }
 
-export function mockHandler(log: (line: string) => void = console.log): (req: Request) => Promise<Response> {
+export function mockHandler(log: (line: string) => void = console.log, models = process.env.MOCK_MODELS): (req: Request) => Promise<Response> {
   return async (req) => {
     if (!new URL(req.url).pathname.endsWith("/chat/completions")) {
+      if (models === "off") return new Response("no model list", { status: 404 });
       return Response.json({ object: "list", data: [{ id: "mock-model", object: "model" }] });
     }
     const body = (await req.json()) as any;

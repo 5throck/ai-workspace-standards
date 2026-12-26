@@ -3871,6 +3871,11 @@
       "layer": "L0"
     },
     {
+      "id": "dec:DEC-20261226-06",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
       "id": "doc:AGENTS.md",
       "type": "doc",
       "layer": "L0"
@@ -10409,8 +10414,8 @@
         "templates/co-safety/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 8,
-        "last_used": "2026-12-19"
+        "sessions": 9,
+        "last_used": "2026-12-26"
       }
     },
     {
@@ -10933,8 +10938,8 @@
         "templates/common/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 8,
-        "last_used": "2026-12-19"
+        "sessions": 9,
+        "last_used": "2026-12-26"
       }
     },
     {
@@ -11643,8 +11648,8 @@
         ".hermes/skills/sync/SKILL.md"
       ],
       "usage": {
-        "sessions": 8,
-        "last_used": "2026-12-19"
+        "sessions": 9,
+        "last_used": "2026-12-26"
       }
     },
     {
@@ -15902,6 +15907,12 @@
     {
       "type": "cites_skill",
       "from": "dec:DEC-20261226-05",
+      "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "cites_skill",
+      "from": "dec:DEC-20261226-06",
       "to": "skill:common/decision-record",
       "source": "skills_used"
     },

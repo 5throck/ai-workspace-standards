@@ -152,6 +152,9 @@ endpoints:
     - name: co-workspace
       apiKey: '${LLM_API_KEY}'
       baseURL: '${LLM_BASE_URL}'
+      # LibreChat runs an agent only when its model id is in this list. A fetched list with entries
+      # replaces `default`; they are not merged. up.sh puts the model id of the installer into the
+      # `default` line of its generated copy, so keep that line as it is.
       models:
         default: [mock-model]
         fetch: true
