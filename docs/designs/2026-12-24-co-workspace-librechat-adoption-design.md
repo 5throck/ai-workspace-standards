@@ -524,11 +524,49 @@ Unit tests: the worker's payload and mapping key, the name clash, the `maxSubage
 |---|---|
 | C1 to C8, C11, C13, C14 to C16, C18, C19, C20 | Pass. C1 and C3 are refused with a model-spec error (C1's placeholder entry with `404`) |
 | C9 | Pass. LibreChat has scheduled chats off unless `interface.schedules` turns them on, so as shipped a schedule is refused. Turned on for the test only, the PM's schedule ran and a specialist's made no model call. An imported conversation that names a specialist is refused without an entry |
-| C10 | Approval, reject, Stop and resume work in a PM chat. `stop-subagent` can time out waiting for the approval card. It does so without this change as well: in six repeats it failed once here and three times on `main` |
+| C10 | Approval, reject, Stop and resume work in a PM chat. `stop-subagent` can time out waiting for the approval card. It does so without this change as well: in six repeats it failed once here and three times on `main`. The cause is a LibreChat fault, described [below](#a-subagent-approval-card-can-stay-hidden-librechat-v089) |
 | C12 | In the group, delegation works. Outside it, the PM has no delegation tool and works alone |
 | C17 | 10 of 10 workers ran, the answer came after about 10 s, `api` memory went from 553 MiB to a sampled peak of 586 MiB |
 
-Not run: an upgrade from the previous LibreChat release, and any real model.
+Not run on that day: an upgrade from the previous LibreChat release, and any real model. The upgrade was run afterwards, see below.
+
+**Results on merged `main`** (2026-12-26, commit `6680658f1`, which includes `90956812c`, pinned images, mock model, `--upgrade-from` v0.8.8):
+
+| Check | Run 1 | Run 2 |
+|---|---|---|
+| `config`, `converter`, `real-team`, `vendor`, `share-user`, `share-group`, `identity` | Pass | Pass |
+| `approval` | Pass | Fail: no card for the subagent approval ([below](#a-subagent-approval-card-can-stay-hidden-librechat-v089)) |
+| `always-allow`, `isolation`, `fork`, `written-script`, `stop`, `stop-subagent` | Pass | Pass |
+| `files`, `disconnect`, `restart`, `agent-roles` | Pass | Pass |
+| `chat-rules` | Fail at C15: no card for the worker's approval, the same fault. C17, C19 and C20 were not reached | Pass, all cases. C17: 10 of 10 workers, answer after 10 s, `api` memory 569 MiB to a sampled peak of 610 MiB |
+| `upgrade` | Pass | Pass |
+
+Each run: 19 checks pass, 1 fails, none skipped. Each of the 20 checks passed in at least one run.
+
+### A subagent approval card can stay hidden (LibreChat v0.8.9)
+
+**What an operator sees.** A specialist or the worker needs an approval. The chat stays at "Running agent" and "Working…", no card appears and no error is shown. The tool has not run. A reload of the page shows the card. If nobody reloads, the approval stays open until it expires, after 24 hours.
+
+**Cause**, traced with a temporary copy of the contract runner and the source in the pinned image:
+
+1. The run pauses for the approval. LibreChat then releases its ownership of the job (`onPaused` in `GenerationJobManager`).
+2. If the browser's first stream request arrives after that, the server, with Redis streams, finds no replay for a job that it does not own and destroys the response on purpose (`TERMINAL_PUBLICATION_RECONNECT_ERROR`). The browser reports `net::ERR_INCOMPLETE_CHUNKED_ENCODING`.
+3. The browser reattaches with `resume=true` one to two seconds later. The `sync` frame holds the pending approval, but the page does not draw the card for a tool inside a subagent. A top-level approval on the same path is drawn.
+
+The fault is in LibreChat (steps 2 and 3). Our test code only meets it, and LibreChat is not patched. Which line in the page code loses the card was not traced.
+
+| Evidence, 2026-12-26 | Result |
+|---|---|
+| `stop-subagent`, unchanged order, instrumented | 21 of 164 attempts failed (13%). No preceding `stop` check is needed |
+| Stream trace in `api`, one run of 24 | 2 failures and 2 destroyed responses, both first streams |
+| First stream request delayed by 1 s, subagent approval | 3 of 3 attempts show no card |
+| The same delay, top-level approval (`stop`) | 4 of 4 attempts show the card |
+| The same delay, `USE_REDIS_STREAMS=false` | 6 of 6 attempts pass |
+| `USE_REDIS_STREAMS=false`, check `restart` | 1 of 1 attempt fails on the approval card after the restart |
+
+**Configuration is not a fix.** Redis streams are a condition of the fault, but turning them off appears to lose what the `restart` check requires, that an approval survives a restart of `api`. The setting stays.
+
+**Effect on the contract run.** `approval`, `stop-subagent` and case C15 of `chat-rules` wait for such a card, so each can fail without a fault of ours. The runner does not reload or retry for this; run the check again. The mock model answers at once, which lets the pause come before the first stream request. A real model takes longer, so users are expected to meet this less often than the test does. That was not measured.
 
 ### Chat attachments
 
@@ -839,6 +877,7 @@ The owner decided O1 to O7 on 2026-12-24: opencode-go as the provider, and the r
 | May client data go to the model provider? | Fictional or non-client data only | Any use with client data |
 | May ordinary users create skills? In v0.8.9 they may by default, for themselves. Sharing is off by default | Vendor default | Stage 3 |
 | May ordinary users create prompts and presets? A preset holds personal instructions for a chat. Both are allowed by default. In a PM chat, the settings of the PM apply **[D]** | Vendor default | Stage 3 |
+| A subagent approval card can stay hidden until a reload ([LibreChat fault](#a-subagent-approval-card-can-stay-hidden-librechat-v089)). Report it to the LibreChat project, and may the contract run reload for it and count the reload? | Users reload the page. The contract run does not work around it | Stage 2 |
 | Do the link sharing values of `librechat.yaml` also apply to administrators? | `USER` only; `ADMIN` keeps the values of LibreChat | Stage 3 |
 | Are the gates in section 12 right? | Answered: the owner confirmed them unchanged on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)) | Closed |
 
