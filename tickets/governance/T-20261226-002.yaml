@@ -1,0 +1,32 @@
+schemaVersion: 1
+id: T-20261226-002
+kind: manual
+title: >-
+  co-newbiz: 114 top-level scripts/co-newbiz/* undeclared in variant.json
+  script_manifest.local
+priority: normal
+description: >-
+  Root project-review 2026-12-26 slot A: templates/co-newbiz/variant.json
+  script_manifest.local declares only audit-variant.ts; validate-templates
+  reports 114 script-manifest-reverse WARNs for undeclared top-level
+  scripts/co-newbiz/* (affects Check V tracking and scaffold registration).
+  Declare all top-level namespace scripts in the manifest.
+status: review
+attempts: 0
+created_at: '2026-12-26T03:17:23.278+09:00'
+history:
+  - at: '2026-12-26T03:17:23.278+09:00'
+    from: null
+    to: backlog
+  - at: '2026-12-26T07:48:51.940+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-26T07:48:51.972+09:00'
+    from: waiting
+    to: running
+  - at: '2026-12-26T07:58:01.684+09:00'
+    from: running
+    to: review
+result: null
+error: null
+fingerprint: sha256:07526de9bb777e2df782895eea669a434eccec34d2fb870e72c1ea867823d9b7

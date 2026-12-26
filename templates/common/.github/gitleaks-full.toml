@@ -301,3 +301,23 @@ paths = [
 regexes = [
   '''^domestic/global/ambiguous$''',
 ]
+
+[[allowlists]]
+description = "co-workspace-docker-broker-tool-profile.test.ts: synthetic 16-hex workspace id fixture, not a credential (owner approved 2026-12-26, T-20261226-005)"
+condition = "and"
+paths = [
+  '''^tests/unit/co-workspace-docker-broker-tool-profile\.test\.ts$''',
+]
+regexes = [
+  '''^0123456789abcdef$''',
+]
+
+[[allowlists]]
+description = "co-workspace-docker-broker-tool-profile.test.ts: synthetic 16-hex workspace id fixture, not a credential (owner approved 2026-12-26, T-20261226-005)"
+condition = "and"
+paths = [
+  '''^tests/unit/co-workspace-docker-broker-tool-profile\.test\.ts$''',
+]
+regexes = [
+  '''^fedcba9876543210$''',
+]

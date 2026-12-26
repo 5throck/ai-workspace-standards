@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Template Lifecycle Validation Script
- * @version 1.102.1
+ * @version 1.102.2
+ * v1.102.2 (2026-12-26, T-20261226-004): C-SK-02 allowedWithExtends admits role/domain declared by the co-newbiz roster (audit.ts 2.85.0 alignment).
  * v1.102.1 (2026-12-26): Biome formatting of the codex-hooks-parity filter; no behavior change.
  * v1.102.0 (2026-12-26, design docs/designs/2026-12-26-instruction-delivery-gaps-design.md): instruction-file-parity also covers CODEX.md; new codex-hooks-parity fails a variant .codex/hooks.json that lacks a common hook.
  * v1.101.0 (2026-12-25, design docs/designs/2026-12-25-variant-hermes-single-source-design.md): instruction-file-parity fails a variant CLAUDE.md, GEMINI.md or HERMES.md that differs from common outside its VARIANT-INJECT blocks, or that has no block and is a redundant copy.
@@ -5859,6 +5860,11 @@ function checkCommonContract(): void {
           // in docs/architecture/extends-pattern.md, present on the L1 pm.md they extend.
           "tier",
           "model",
+          // co-newbiz variant agent metadata (T-20261226-004): role/domain are
+          // declared by the variant roster and permitted by audit.ts 2.85.0 for
+          // the co-newbiz PM stub; keep the C-SK-02 schema aligned.
+          "role",
+          "domain",
         ]);
         const fieldKeys = Object.keys(variantFields);
         const unexpectedKeys = fieldKeys.filter((k) => !allowedWithExtends.has(k));

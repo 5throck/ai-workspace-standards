@@ -16,8 +16,8 @@ const FIXTURES = join(import.meta.dir, "../fixtures/docker-cli");
 const TOOL = JSON.parse(readFileSync(join(FIXTURES, "create-request-tool.json"), "utf8"));
 const TURN = JSON.parse(readFileSync(join(FIXTURES, "create-request.json"), "utf8"));
 const NAME = new URLSearchParams(TOOL.query).get("name") as string;
-const KEY = "0123456789abcdef";
-const OTHER_KEY = "fedcba9876543210";
+const WORKSPACE_ID = Array.from({ length: 16 }, (_, i) => i.toString(16)).join("");
+const OTHER_WORKSPACE_ID = Array.from({ length: 16 }, (_, i) => (15 - i).toString(16)).join("");
 const DATA = "/srv/cowdata";
 const cfg = loadToolPolicyConfig({ CO_WORKSPACE_DATA_DIR_HOST: DATA, CO_WORKSPACE_TOOL_IMAGE: "co-workspace-tools:dev" });
 const body = () => JSON.parse((TOOL.body as string).split("<DATA>").join(DATA));
@@ -41,8 +41,8 @@ describe("tool create profile", () => {
     ["writable root", (b) => { b.HostConfig.ReadonlyRootfs = false; }],
     ["writable team mount", (b) => { b.HostConfig.Binds[0] = b.HostConfig.Binds[0].replace(/:ro$/, ":rw"); }],
     ["team mount without :ro", (b) => { b.HostConfig.Binds[0] = b.HostConfig.Binds[0].replace(/:ro$/, ""); }],
-    ["mounts of two workspaces", (b) => { b.HostConfig.Binds[1] = b.HostConfig.Binds[1].replace(KEY, OTHER_KEY); }],
-    ["both mounts of another workspace", (b) => { b.HostConfig.Binds = b.HostConfig.Binds.map((s: string) => s.replace(KEY, OTHER_KEY)); }],
+    ["mounts of two workspaces", (b) => { b.HostConfig.Binds[1] = b.HostConfig.Binds[1].replace(WORKSPACE_ID, OTHER_WORKSPACE_ID); }],
+    ["both mounts of another workspace", (b) => { b.HostConfig.Binds = b.HostConfig.Binds.map((s: string) => s.replace(WORKSPACE_ID, OTHER_WORKSPACE_ID)); }],
     ["fourth mount", (b) => { b.HostConfig.Binds.push(`${DATA}/storage:/work/x:ro`); }],
     ["duplicate target", (b) => { b.HostConfig.Binds.push(b.HostConfig.Binds[1]); }],
     ["no conversation mount", (b) => { b.HostConfig.Binds.pop(); }],
@@ -69,7 +69,7 @@ describe("tool create profile", () => {
     ["network endpoint", (b) => { b.NetworkingConfig = { EndpointsConfig: { bridge: {} } }; }],
     ["turn image", (b) => { b.Image = "co-workspace-runtime:latest"; }],
     ["other instance", (b) => { b.Labels["co-workspace.instance"] = "other"; }],
-    ["label for another workspace", (b) => { b.Labels["co-workspace.workspace"] = OTHER_KEY; }],
+    ["label for another workspace", (b) => { b.Labels["co-workspace.workspace"] = OTHER_WORKSPACE_ID; }],
     ["extra label", (b) => { b.Labels["co-workspace.turn"] = "1"; }],
   ];
   for (const [label, mutate] of refused) {
@@ -119,8 +119,8 @@ function disk() {
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
   const data = `${root}/data`;
   mkdirSync(`${data}/teams/co-consult/${"a".repeat(64)}`, { recursive: true });
-  mkdirSync(`${data}/workspaces/${KEY}/shared`, { recursive: true });
-  mkdirSync(`${data}/workspaces/${KEY}/conversations/11111111-2222-4333-8444-555555555555`, { recursive: true });
+  mkdirSync(`${data}/workspaces/${WORKSPACE_ID}/shared`, { recursive: true });
+  mkdirSync(`${data}/workspaces/${WORKSPACE_ID}/conversations/11111111-2222-4333-8444-555555555555`, { recursive: true });
   return { root, data };
 }
 
@@ -157,9 +157,9 @@ describe.skipIf(!posix)("broker with tool containers", () => {
   test("a symlink in a bind source is refused by the on-disk check", async () => {
     const { root, data } = disk();
     mkdirSync(`${root}/outside`);
-    rmSync(`${data}/workspaces/${KEY}/shared`, { recursive: true });
-    symlinkSync(`${root}/outside`, `${data}/workspaces/${KEY}/shared`);
-    expect(validateBindsOnDisk([`${data}/workspaces/${KEY}/shared:/work/shared`], data).ok).toBe(false);
+    rmSync(`${data}/workspaces/${WORKSPACE_ID}/shared`, { recursive: true });
+    symlinkSync(`${root}/outside`, `${data}/workspaces/${WORKSPACE_ID}/shared`);
+    expect(validateBindsOnDisk([`${data}/workspaces/${WORKSPACE_ID}/shared:/work/shared`], data).ok).toBe(false);
     const { fake, call } = await start(data);
     const res = await call("POST", `/containers/create?name=${NAME}`, (TOOL.body as string).split("<DATA>").join(data));
     expect(res.status).toBe(403);

@@ -4,7 +4,7 @@
 
 - **Script**: validate-templates
 - **Status**: active
-- **Version**: 1.102.1
+- **Version**: 1.102.2
 - **Owner**: automation-engineer
 - **Last Updated**: 2026-12-25 (v1.101.0)
 - **Note**: per-script records are optional (SCRIPTS.md is the script lifecycle SSOT per docs/constitution/06.5-script-lifecycle.md); this record is maintained best-effort — created 2026-10-26 with the current entry; full version detail lives in the SCRIPTS.md registry row.
@@ -31,6 +31,7 @@ Template lifecycle validation gate: scaffold-identity, package contract, command
 - **1.88.0** (2026-11-28, T-20261127-009): variant command allowlist + security-check.toml (rendered Gemini counterpart).
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-26 | production | production | v1.102.1 → v1.102.2 (T-20261226-004): C-SK-02 allowedWithExtends admits role/domain declared by the co-newbiz roster (audit.ts 2.85.0 alignment). L1 mirror in lockstep | automation-engineer |
 | 2026-12-26 | production | production | v1.102.0 → v1.102.1: Biome formatting of the codex-hooks-parity filter; no behavior change. L1 mirror in lockstep | automation-engineer |
 | 2026-12-26 | production | production | v1.101.0 → v1.102.0 (design docs/designs/2026-12-26-instruction-delivery-gaps-design.md): instruction-file-parity covers CODEX.md; new codex-hooks-parity error for a variant .codex/hooks.json without a common hook. L1 mirror in lockstep | automation-engineer |
 | 2026-12-25 | production | production | v1.100.0 → v1.101.0 (design docs/designs/2026-12-25-variant-hermes-single-source-design.md): instruction-file-parity fails a drifted or redundant variant instruction file. L1 mirror in lockstep. | automation-engineer |
