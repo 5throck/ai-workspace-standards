@@ -7668,24 +7668,6 @@
       ]
     },
     {
-      "id": "skill:co-consult/org-readiness-assessment",
-      "type": "skill",
-      "layer": "variant:co-consult",
-      "name": "org-readiness-assessment",
-      "scope": "co-consult",
-      "capability": "consulting-org-readiness-assessment",
-      "content_hash": "20b16328689faab5",
-      "version": "1.0.1",
-      "mirrors": [
-        "templates/co-consult/skills/org-readiness-assessment/SKILL.md"
-      ],
-      "outputs": [
-        "readiness-scores",
-        "capability-gap-analysis",
-        "change-mgmt-cost-estimates"
-      ]
-    },
-    {
       "id": "skill:co-consult/project-delivery",
       "type": "skill",
       "layer": "variant:co-consult",
@@ -8340,19 +8322,6 @@
       ]
     },
     {
-      "id": "skill:co-hr/org-readiness-assessment",
-      "type": "skill",
-      "layer": "variant:co-hr",
-      "name": "org-readiness-assessment",
-      "scope": "co-hr",
-      "capability": "hr-org-readiness-assessment",
-      "content_hash": "707116dea3d1858a",
-      "version": "1.0.1",
-      "mirrors": [
-        "templates/co-hr/skills/org-readiness-assessment/SKILL.md"
-      ]
-    },
-    {
       "id": "skill:co-hr/performance-system-design",
       "type": "skill",
       "layer": "variant:co-hr",
@@ -8922,19 +8891,6 @@
       "version": "1.2.1",
       "mirrors": [
         "templates/co-newbiz/skills/monte-carlo-simulation/SKILL.md"
-      ]
-    },
-    {
-      "id": "skill:co-newbiz/org-readiness-assessment",
-      "type": "skill",
-      "layer": "variant:co-newbiz",
-      "name": "org-readiness-assessment",
-      "scope": "co-newbiz",
-      "capability": "newbiz-org-readiness-assessment",
-      "content_hash": "b90811ca482658b3",
-      "version": "1.1.1",
-      "mirrors": [
-        "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md"
       ]
     },
     {
@@ -10939,6 +10895,24 @@
       "version": "1.2.3",
       "mirrors": [
         "templates/common/skills/k-opendata/SKILL.md"
+      ]
+    },
+    {
+      "id": "skill:common/org-readiness-assessment",
+      "type": "skill",
+      "layer": "common",
+      "name": "org-readiness-assessment",
+      "scope": "common",
+      "capability": "org-readiness-assessment",
+      "content_hash": "70427d91e2220798",
+      "version": "2.0.0",
+      "mirrors": [
+        "templates/common/skills/org-readiness-assessment/SKILL.md"
+      ],
+      "outputs": [
+        "readiness-scores",
+        "capability-gap-analysis",
+        "change-mgmt-cost-estimates"
       ]
     },
     {
@@ -13055,12 +13029,6 @@
     {
       "type": "references",
       "from": "adr:0060",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "prose"
-    },
-    {
-      "type": "references",
-      "from": "adr:0060",
       "to": "skill:co-consult/technical-feasibility",
       "source": "prose"
     },
@@ -13074,6 +13042,12 @@
       "type": "references",
       "from": "adr:0060",
       "to": "skill:co-deck/version",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "adr:0060",
+      "to": "skill:common/org-readiness-assessment",
       "source": "prose"
     },
     {
@@ -14465,13 +14439,13 @@
     {
       "type": "references",
       "from": "agent:co-newbiz/hr-integration-agent",
-      "to": "skill:co-newbiz/org-readiness-assessment",
+      "to": "skill:co-newbiz/talent-pipeline-planning",
       "source": "prose"
     },
     {
       "type": "references",
       "from": "agent:co-newbiz/hr-integration-agent",
-      "to": "skill:co-newbiz/talent-pipeline-planning",
+      "to": "skill:common/org-readiness-assessment",
       "source": "prose"
     },
     {
@@ -14663,12 +14637,6 @@
     {
       "type": "references",
       "from": "agent:co-newbiz/process-governance-manager",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "prose"
-    },
-    {
-      "type": "references",
-      "from": "agent:co-newbiz/process-governance-manager",
       "to": "skill:co-newbiz/portfolio-fit-assessment",
       "source": "prose"
     },
@@ -14694,6 +14662,12 @@
       "type": "references",
       "from": "agent:co-newbiz/process-governance-manager",
       "to": "skill:common/k-law",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "agent:co-newbiz/process-governance-manager",
+      "to": "skill:common/org-readiness-assessment",
       "source": "prose"
     },
     {
@@ -17171,12 +17145,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-consult/README.md",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/README.md",
       "to": "skill:co-consult/project-delivery",
       "source": "workflow-doc"
     },
@@ -17208,6 +17176,12 @@
       "type": "cites_skill",
       "from": "doc:co-consult/README.md",
       "to": "skill:co-consult/technical-feasibility",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/README.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -17345,12 +17319,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-consult/docs/co-consult.context.md",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/co-consult.context.md",
       "to": "skill:co-consult/project-delivery",
       "source": "workflow-doc"
     },
@@ -17418,6 +17386,12 @@
       "type": "cites_skill",
       "from": "doc:co-consult/docs/co-consult.context.md",
       "to": "skill:common/k-opendata",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/co-consult.context.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -17525,12 +17499,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-consult/docs/engagement-orchestration.md",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/engagement-orchestration.md",
       "to": "skill:co-consult/project-delivery",
       "source": "workflow-doc"
     },
@@ -17556,6 +17524,12 @@
       "type": "cites_skill",
       "from": "doc:co-consult/docs/engagement-orchestration.md",
       "to": "skill:co-consult/technical-feasibility",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/engagement-orchestration.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -17693,12 +17667,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-consult/docs/user-guide.md",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide.md",
       "to": "skill:co-consult/project-delivery",
       "source": "workflow-doc"
     },
@@ -17730,6 +17698,12 @@
       "type": "cites_skill",
       "from": "doc:co-consult/docs/user-guide.md",
       "to": "skill:common/k-dart",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/user-guide.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -17789,12 +17763,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-consult/docs/user-guide_ko.md",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:co-consult/project-delivery",
       "source": "workflow-doc"
     },
@@ -17826,6 +17794,12 @@
       "type": "cites_skill",
       "from": "doc:co-consult/docs/user-guide_ko.md",
       "to": "skill:common/k-dart",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-consult/docs/user-guide_ko.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -19661,12 +19635,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-hr/README.md",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/README.md",
       "to": "skill:co-hr/performance-system-design",
       "source": "workflow-doc"
     },
@@ -19680,6 +19648,12 @@
       "type": "cites_skill",
       "from": "doc:co-hr/README.md",
       "to": "skill:co-hr/talent-acquisition-strategy",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/README.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -19793,12 +19767,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-hr/docs/co-hr.context.md",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/co-hr.context.md",
       "to": "skill:co-hr/performance-system-design",
       "source": "workflow-doc"
     },
@@ -19824,6 +19792,12 @@
       "type": "cites_skill",
       "from": "doc:co-hr/docs/co-hr.context.md",
       "to": "skill:common/k-law",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/docs/co-hr.context.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -19871,7 +19845,7 @@
     {
       "type": "cites_skill",
       "from": "doc:co-hr/docs/engagement-orchestration.md",
-      "to": "skill:co-hr/org-readiness-assessment",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -19925,12 +19899,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-hr/docs/user-guide.md",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide.md",
       "to": "skill:co-hr/performance-system-design",
       "source": "workflow-doc"
     },
@@ -19956,6 +19924,12 @@
       "type": "cites_skill",
       "from": "doc:co-hr/docs/user-guide.md",
       "to": "skill:common/k-law",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/docs/user-guide.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -20003,12 +19977,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-hr/docs/user-guide_ko.md",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:co-hr/performance-system-design",
       "source": "workflow-doc"
     },
@@ -20034,6 +20002,12 @@
       "type": "cites_skill",
       "from": "doc:co-hr/docs/user-guide_ko.md",
       "to": "skill:common/k-law",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-hr/docs/user-guide_ko.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -20507,12 +20481,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-newbiz/README.md",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-newbiz/README.md",
       "to": "skill:co-newbiz/partner-due-diligence",
       "source": "workflow-doc"
     },
@@ -20951,13 +20919,13 @@
     {
       "type": "cites_skill",
       "from": "doc:co-newbiz/agents/hr-integration-agent.md",
-      "to": "skill:co-newbiz/org-readiness-assessment",
+      "to": "skill:co-newbiz/talent-pipeline-planning",
       "source": "workflow-doc"
     },
     {
       "type": "cites_skill",
       "from": "doc:co-newbiz/agents/hr-integration-agent.md",
-      "to": "skill:co-newbiz/talent-pipeline-planning",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -21149,12 +21117,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-newbiz/agents/process-governance-manager.md",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-newbiz/agents/process-governance-manager.md",
       "to": "skill:co-newbiz/portfolio-fit-assessment",
       "source": "workflow-doc"
     },
@@ -21180,6 +21142,12 @@
       "type": "cites_skill",
       "from": "doc:co-newbiz/agents/process-governance-manager.md",
       "to": "skill:common/k-law",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-newbiz/agents/process-governance-manager.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -21587,12 +21555,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-newbiz/docs/co-newbiz.context.md",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-newbiz/docs/co-newbiz.context.md",
       "to": "skill:co-newbiz/partner-due-diligence",
       "source": "workflow-doc"
     },
@@ -21858,6 +21820,12 @@
       "type": "cites_skill",
       "from": "doc:co-newbiz/docs/co-newbiz.context.md",
       "to": "skill:common/k-opendata",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-newbiz/docs/co-newbiz.context.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -22247,12 +22215,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-newbiz/docs/process-flow.md",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-newbiz/docs/process-flow.md",
       "to": "skill:co-newbiz/partner-due-diligence",
       "source": "workflow-doc"
     },
@@ -22428,6 +22390,12 @@
       "type": "cites_skill",
       "from": "doc:co-newbiz/docs/process-flow.md",
       "to": "skill:common/k-law",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-newbiz/docs/process-flow.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -22655,12 +22623,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-newbiz/docs/process-flow_ja.md",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-newbiz/docs/process-flow_ja.md",
       "to": "skill:co-newbiz/partner-due-diligence",
       "source": "workflow-doc"
     },
@@ -22836,6 +22798,12 @@
       "type": "cites_skill",
       "from": "doc:co-newbiz/docs/process-flow_ja.md",
       "to": "skill:common/k-law",
+      "source": "workflow-doc"
+    },
+    {
+      "type": "cites_skill",
+      "from": "doc:co-newbiz/docs/process-flow_ja.md",
+      "to": "skill:common/org-readiness-assessment",
       "source": "workflow-doc"
     },
     {
@@ -25725,7 +25693,7 @@
     {
       "type": "step_uses_skill",
       "from": "procedure.co-consult.current-state-diagnosis",
-      "to": "skill:co-consult/org-readiness-assessment",
+      "to": "skill:common/org-readiness-assessment",
       "source": "procedure_schema"
     },
     {
@@ -27703,13 +27671,13 @@
     {
       "type": "step_uses_skill",
       "from": "procedure.co-hr.hr-diagnosis",
-      "to": "skill:co-hr/org-readiness-assessment",
+      "to": "skill:co-hr/stakeholder-alignment",
       "source": "procedure_schema"
     },
     {
       "type": "step_uses_skill",
       "from": "procedure.co-hr.hr-diagnosis",
-      "to": "skill:co-hr/stakeholder-alignment",
+      "to": "skill:common/org-readiness-assessment",
       "source": "procedure_schema"
     },
     {
@@ -27819,12 +27787,6 @@
     {
       "type": "step_uses_skill",
       "from": "procedure.co-hr.hr-solution-design",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "procedure_schema"
-    },
-    {
-      "type": "step_uses_skill",
-      "from": "procedure.co-hr.hr-solution-design",
       "to": "skill:co-hr/performance-system-design",
       "source": "procedure_schema"
     },
@@ -27838,6 +27800,12 @@
       "type": "step_uses_skill",
       "from": "procedure.co-hr.hr-solution-design",
       "to": "skill:co-hr/talent-acquisition-strategy",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "step_uses_skill",
+      "from": "procedure.co-hr.hr-solution-design",
+      "to": "skill:common/org-readiness-assessment",
       "source": "procedure_schema"
     },
     {
@@ -30823,28 +30791,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-consult/change-impact-assessment",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-consult/skills/change-impact-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 2
-      }
-    },
-    {
-      "type": "requires",
-      "from": "skill:co-consult/change-impact-assessment",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "prerequisites",
-      "provenance": {
-        "file": "templates/co-consult/skills/change-impact-assessment/SKILL.md",
-        "field": "prerequisites"
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-consult/change-impact-assessment",
       "to": "skill:co-consult/solution-design",
       "source": "relates_to",
       "symmetric": true,
@@ -30864,6 +30810,28 @@
         "file": "templates/co-consult/skills/change-impact-assessment/SKILL.md",
         "field": "relates_to",
         "index": 1
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/change-impact-assessment",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/change-impact-assessment/SKILL.md",
+        "field": "relates_to",
+        "index": 2
+      }
+    },
+    {
+      "type": "requires",
+      "from": "skill:co-consult/change-impact-assessment",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "prerequisites",
+      "provenance": {
+        "file": "templates/co-consult/skills/change-impact-assessment/SKILL.md",
+        "field": "prerequisites"
       }
     },
     {
@@ -30971,18 +30939,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-consult/company-intelligence",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-consult/skills/company-intelligence/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-consult/company-intelligence",
       "to": "skill:co-consult/technical-feasibility",
       "source": "relates_to",
       "symmetric": true,
@@ -31021,6 +30977,18 @@
       "from": "skill:co-consult/company-intelligence",
       "to": "skill:common/k-opendata",
       "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/company-intelligence",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/company-intelligence/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
     },
     {
       "type": "references",
@@ -31555,28 +31523,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-consult/executive-presentation",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-consult/skills/executive-presentation/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
-    },
-    {
-      "type": "requires",
-      "from": "skill:co-consult/executive-presentation",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "prerequisites",
-      "provenance": {
-        "file": "templates/co-consult/skills/executive-presentation/SKILL.md",
-        "field": "prerequisites"
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-consult/executive-presentation",
       "to": "skill:co-consult/technical-feasibility",
       "source": "relates_to",
       "symmetric": true,
@@ -31590,6 +31536,28 @@
       "type": "requires",
       "from": "skill:co-consult/executive-presentation",
       "to": "skill:co-consult/technical-feasibility",
+      "source": "prerequisites",
+      "provenance": {
+        "file": "templates/co-consult/skills/executive-presentation/SKILL.md",
+        "field": "prerequisites"
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/executive-presentation",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/executive-presentation/SKILL.md",
+        "field": "relates_to",
+        "index": 1
+      }
+    },
+    {
+      "type": "requires",
+      "from": "skill:co-consult/executive-presentation",
+      "to": "skill:common/org-readiness-assessment",
       "source": "prerequisites",
       "provenance": {
         "file": "templates/co-consult/skills/executive-presentation/SKILL.md",
@@ -31695,22 +31663,6 @@
       }
     },
     {
-      "type": "references",
-      "from": "skill:co-consult/financial-modeling",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "prose"
-    },
-    {
-      "type": "requires",
-      "from": "skill:co-consult/financial-modeling",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "prerequisites",
-      "provenance": {
-        "file": "templates/co-consult/skills/financial-modeling/SKILL.md",
-        "field": "prerequisites"
-      }
-    },
-    {
       "type": "follows",
       "from": "skill:co-consult/financial-modeling",
       "to": "skill:co-consult/stakeholder-alignment",
@@ -31743,6 +31695,22 @@
       "type": "requires",
       "from": "skill:co-consult/financial-modeling",
       "to": "skill:co-consult/technical-feasibility",
+      "source": "prerequisites",
+      "provenance": {
+        "file": "templates/co-consult/skills/financial-modeling/SKILL.md",
+        "field": "prerequisites"
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-consult/financial-modeling",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "prose"
+    },
+    {
+      "type": "requires",
+      "from": "skill:co-consult/financial-modeling",
+      "to": "skill:common/org-readiness-assessment",
       "source": "prerequisites",
       "provenance": {
         "file": "templates/co-consult/skills/financial-modeling/SKILL.md",
@@ -32281,17 +32249,6 @@
       }
     },
     {
-      "type": "follows",
-      "from": "skill:co-consult/insight-synthesis",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-consult/skills/insight-synthesis/SKILL.md",
-        "field": "relates_to",
-        "index": 0
-      }
-    },
-    {
       "type": "composes_with",
       "from": "skill:co-consult/insight-synthesis",
       "to": "skill:co-consult/solution-design",
@@ -32301,6 +32258,17 @@
         "file": "templates/co-consult/skills/insight-synthesis/SKILL.md",
         "field": "relates_to",
         "index": 1
+      }
+    },
+    {
+      "type": "follows",
+      "from": "skill:co-consult/insight-synthesis",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-consult/skills/insight-synthesis/SKILL.md",
+        "field": "relates_to",
+        "index": 0
       }
     },
     {
@@ -32524,70 +32492,6 @@
       "symmetric": true,
       "provenance": {
         "file": "templates/co-consult/skills/narrative-framework/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
-    },
-    {
-      "type": "used_by",
-      "from": "skill:co-consult/org-readiness-assessment",
-      "to": "agent:co-consult/change-management-partner",
-      "source": "required_skills",
-      "provenance": {
-        "file": "templates/co-consult/agents/change-management-partner.md",
-        "field": "required_skills",
-        "index": 1
-      }
-    },
-    {
-      "type": "produces",
-      "from": "skill:co-consult/org-readiness-assessment",
-      "to": "output_type.readiness_baseline",
-      "source": "procedure_schema"
-    },
-    {
-      "type": "phase",
-      "from": "skill:co-consult/org-readiness-assessment",
-      "to": "phase:co-consult/1",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "phase",
-      "from": "skill:co-consult/org-readiness-assessment",
-      "to": "phase:co-consult/2",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-consult/org-readiness-assessment",
-      "to": "skill:co-consult/change-impact-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-consult/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 2
-      }
-    },
-    {
-      "type": "enables",
-      "from": "skill:co-consult/org-readiness-assessment",
-      "to": "skill:co-consult/financial-modeling",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-consult/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 0
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-consult/org-readiness-assessment",
-      "to": "skill:co-consult/stakeholder-alignment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-consult/skills/org-readiness-assessment/SKILL.md",
         "field": "relates_to",
         "index": 1
       }
@@ -33134,18 +33038,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-consult/stakeholder-alignment",
-      "to": "skill:co-consult/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-consult/skills/stakeholder-alignment/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-consult/stakeholder-alignment",
       "to": "skill:co-consult/project-delivery",
       "source": "relates_to",
       "symmetric": true,
@@ -33153,6 +33045,18 @@
         "file": "templates/co-consult/skills/stakeholder-alignment/SKILL.md",
         "field": "relates_to",
         "index": 3
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-consult/stakeholder-alignment",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-consult/skills/stakeholder-alignment/SKILL.md",
+        "field": "relates_to",
+        "index": 1
       }
     },
     {
@@ -35700,18 +35604,6 @@
       "source": "prose"
     },
     {
-      "type": "composes_with",
-      "from": "skill:co-hr/career-path-succession-planning",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-hr/skills/career-path-succession-planning/SKILL.md",
-        "field": "relates_to",
-        "index": 5
-      }
-    },
-    {
       "type": "follows",
       "from": "skill:co-hr/career-path-succession-planning",
       "to": "skill:co-hr/stakeholder-alignment",
@@ -35732,6 +35624,18 @@
         "file": "templates/co-hr/skills/career-path-succession-planning/SKILL.md",
         "field": "relates_to",
         "index": 1
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-hr/career-path-succession-planning",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-hr/skills/career-path-succession-planning/SKILL.md",
+        "field": "relates_to",
+        "index": 5
       }
     },
     {
@@ -35818,18 +35722,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-hr/compensation-benchmarking",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-hr/skills/compensation-benchmarking/SKILL.md",
-        "field": "relates_to",
-        "index": 6
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-hr/compensation-benchmarking",
       "to": "skill:co-hr/performance-system-design",
       "source": "relates_to",
       "symmetric": true,
@@ -35862,6 +35754,18 @@
       "from": "skill:co-hr/compensation-benchmarking",
       "to": "skill:co-hr/talent-acquisition-strategy",
       "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-hr/compensation-benchmarking",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-hr/skills/compensation-benchmarking/SKILL.md",
+        "field": "relates_to",
+        "index": 6
+      }
     },
     {
       "type": "used_by",
@@ -36054,23 +35958,6 @@
       "source": "prose"
     },
     {
-      "type": "follows",
-      "from": "skill:co-hr/labor-compliance-audit",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-hr/skills/labor-compliance-audit/SKILL.md",
-        "field": "relates_to",
-        "index": 0
-      }
-    },
-    {
-      "type": "references",
-      "from": "skill:co-hr/labor-compliance-audit",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "prose"
-    },
-    {
       "type": "composes_with",
       "from": "skill:co-hr/labor-compliance-audit",
       "to": "skill:co-hr/stakeholder-alignment",
@@ -36092,6 +35979,23 @@
       "type": "references",
       "from": "skill:co-hr/labor-compliance-audit",
       "to": "skill:common/k-law",
+      "source": "prose"
+    },
+    {
+      "type": "follows",
+      "from": "skill:co-hr/labor-compliance-audit",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-hr/skills/labor-compliance-audit/SKILL.md",
+        "field": "relates_to",
+        "index": 0
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-hr/labor-compliance-audit",
+      "to": "skill:common/org-readiness-assessment",
       "source": "prose"
     },
     {
@@ -36142,18 +36046,6 @@
       "source": "prose"
     },
     {
-      "type": "composes_with",
-      "from": "skill:co-hr/learning-curriculum-design",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-hr/skills/learning-curriculum-design/SKILL.md",
-        "field": "relates_to",
-        "index": 4
-      }
-    },
-    {
       "type": "follows",
       "from": "skill:co-hr/learning-curriculum-design",
       "to": "skill:co-hr/performance-system-design",
@@ -36195,6 +36087,18 @@
       }
     },
     {
+      "type": "composes_with",
+      "from": "skill:co-hr/learning-curriculum-design",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-hr/skills/learning-curriculum-design/SKILL.md",
+        "field": "relates_to",
+        "index": 4
+      }
+    },
+    {
       "type": "used_by",
       "from": "skill:co-hr/org-design-framework",
       "to": "agent:co-hr/org-design-consultant",
@@ -36231,18 +36135,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-hr/org-design-framework",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-hr/skills/org-design-framework/SKILL.md",
-        "field": "relates_to",
-        "index": 3
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-hr/org-design-framework",
       "to": "skill:co-hr/performance-system-design",
       "source": "relates_to",
       "symmetric": true,
@@ -36276,85 +36168,15 @@
       }
     },
     {
-      "type": "used_by",
-      "from": "skill:co-hr/org-readiness-assessment",
-      "to": "agent:co-hr/change-management-partner",
-      "source": "required_skills",
-      "provenance": {
-        "file": "templates/co-hr/agents/change-management-partner.md",
-        "field": "required_skills",
-        "index": 1
-      }
-    },
-    {
-      "type": "produces",
-      "from": "skill:co-hr/org-readiness-assessment",
-      "to": "output_type.relations_impact_notes",
-      "source": "procedure_schema"
-    },
-    {
-      "type": "produces",
-      "from": "skill:co-hr/org-readiness-assessment",
-      "to": "output_type.relations_landscape",
-      "source": "procedure_schema"
-    },
-    {
-      "type": "phase",
-      "from": "skill:co-hr/org-readiness-assessment",
-      "to": "phase:co-hr/1",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "phase",
-      "from": "skill:co-hr/org-readiness-assessment",
-      "to": "phase:co-hr/2",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "follows",
-      "from": "skill:co-hr/org-readiness-assessment",
-      "to": "skill:co-hr/labor-compliance-audit",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-hr/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 0
-      }
-    },
-    {
       "type": "composes_with",
-      "from": "skill:co-hr/org-readiness-assessment",
-      "to": "skill:co-hr/performance-system-design",
+      "from": "skill:co-hr/org-design-framework",
+      "to": "skill:common/org-readiness-assessment",
       "source": "relates_to",
       "symmetric": true,
       "provenance": {
-        "file": "templates/co-hr/skills/org-readiness-assessment/SKILL.md",
+        "file": "templates/co-hr/skills/org-design-framework/SKILL.md",
         "field": "relates_to",
         "index": 3
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-hr/org-readiness-assessment",
-      "to": "skill:co-hr/stakeholder-alignment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-hr/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-hr/org-readiness-assessment",
-      "to": "skill:co-hr/talent-acquisition-strategy",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-hr/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 2
       }
     },
     {
@@ -36457,17 +36279,6 @@
       "source": "skill_manifest"
     },
     {
-      "type": "follows",
-      "from": "skill:co-hr/stakeholder-alignment",
-      "to": "skill:co-hr/org-readiness-assessment",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-hr/skills/stakeholder-alignment/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
-    },
-    {
       "type": "composes_with",
       "from": "skill:co-hr/stakeholder-alignment",
       "to": "skill:co-hr/talent-acquisition-strategy",
@@ -36477,6 +36288,17 @@
         "file": "templates/co-hr/skills/stakeholder-alignment/SKILL.md",
         "field": "relates_to",
         "index": 0
+      }
+    },
+    {
+      "type": "follows",
+      "from": "skill:co-hr/stakeholder-alignment",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-hr/skills/stakeholder-alignment/SKILL.md",
+        "field": "relates_to",
+        "index": 1
       }
     },
     {
@@ -36918,18 +36740,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-newbiz/antitrust-screening",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/antitrust-screening/SKILL.md",
-        "field": "relates_to",
-        "index": 11
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/antitrust-screening",
       "to": "skill:co-newbiz/peer-benchmarking",
       "source": "relates_to",
       "symmetric": true,
@@ -37019,6 +36829,18 @@
         "file": "templates/co-newbiz/skills/antitrust-screening/SKILL.md",
         "field": "relates_to",
         "index": 20
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-newbiz/antitrust-screening",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-newbiz/skills/antitrust-screening/SKILL.md",
+        "field": "relates_to",
+        "index": 11
       }
     },
     {
@@ -37138,12 +36960,6 @@
       "source": "prose"
     },
     {
-      "type": "references",
-      "from": "skill:co-newbiz/brownfield-feasibility",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "prose"
-    },
-    {
       "type": "follows",
       "from": "skill:co-newbiz/brownfield-feasibility",
       "to": "skill:co-newbiz/permit-pathway-mapping",
@@ -37187,6 +37003,12 @@
       "type": "references",
       "from": "skill:co-newbiz/brownfield-feasibility",
       "to": "skill:co-newbiz/technical-due-diligence",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-newbiz/brownfield-feasibility",
+      "to": "skill:common/org-readiness-assessment",
       "source": "prose"
     },
     {
@@ -37455,29 +37277,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-newbiz/certification-transferability",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/certification-transferability/SKILL.md",
-        "field": "relates_to",
-        "index": 9
-      }
-    },
-    {
-      "type": "follows",
-      "from": "skill:co-newbiz/certification-transferability",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-newbiz/skills/certification-transferability/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/certification-transferability",
       "to": "skill:co-newbiz/stage-gate-governance",
       "source": "relates_to",
       "symmetric": true,
@@ -37503,6 +37302,29 @@
         "file": "templates/co-newbiz/skills/certification-transferability/SKILL.md",
         "field": "relates_to",
         "index": 3
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-newbiz/certification-transferability",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-newbiz/skills/certification-transferability/SKILL.md",
+        "field": "relates_to",
+        "index": 9
+      }
+    },
+    {
+      "type": "follows",
+      "from": "skill:co-newbiz/certification-transferability",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-newbiz/skills/certification-transferability/SKILL.md",
+        "field": "relates_to",
+        "index": 1
       }
     },
     {
@@ -37631,18 +37453,6 @@
       }
     },
     {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/commercial-due-diligence",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/commercial-due-diligence/SKILL.md",
-        "field": "relates_to",
-        "index": 8
-      }
-    },
-    {
       "type": "references",
       "from": "skill:co-newbiz/commercial-due-diligence",
       "to": "skill:co-newbiz/peer-benchmarking",
@@ -37675,6 +37485,18 @@
         "file": "templates/co-newbiz/skills/commercial-due-diligence/SKILL.md",
         "field": "relates_to",
         "index": 0
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-newbiz/commercial-due-diligence",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-newbiz/skills/commercial-due-diligence/SKILL.md",
+        "field": "relates_to",
+        "index": 8
       }
     },
     {
@@ -37973,24 +37795,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-newbiz/compensation-harmonization-analysis",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/compensation-harmonization-analysis/SKILL.md",
-        "field": "relates_to",
-        "index": 3
-      }
-    },
-    {
-      "type": "references",
-      "from": "skill:co-newbiz/compensation-harmonization-analysis",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "prose"
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/compensation-harmonization-analysis",
       "to": "skill:co-newbiz/pmi-planning",
       "source": "relates_to",
       "symmetric": true,
@@ -38010,6 +37814,24 @@
         "field": "relates_to",
         "index": 0
       }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-newbiz/compensation-harmonization-analysis",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-newbiz/skills/compensation-harmonization-analysis/SKILL.md",
+        "field": "relates_to",
+        "index": 3
+      }
+    },
+    {
+      "type": "references",
+      "from": "skill:co-newbiz/compensation-harmonization-analysis",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "prose"
     },
     {
       "type": "used_by",
@@ -38137,18 +37959,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-newbiz/competitive-intelligence",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/competitive-intelligence/SKILL.md",
-        "field": "relates_to",
-        "index": 7
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/competitive-intelligence",
       "to": "skill:co-newbiz/scenario-planning",
       "source": "relates_to",
       "symmetric": true,
@@ -38205,6 +38015,18 @@
       "from": "skill:co-newbiz/competitive-intelligence",
       "to": "skill:co-newbiz/value-chain-linkage-analysis",
       "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-newbiz/competitive-intelligence",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-newbiz/skills/competitive-intelligence/SKILL.md",
+        "field": "relates_to",
+        "index": 7
+      }
     },
     {
       "type": "used_by",
@@ -38415,18 +38237,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-newbiz/customer-attrition-risk",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/customer-attrition-risk/SKILL.md",
-        "field": "relates_to",
-        "index": 5
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/customer-attrition-risk",
       "to": "skill:co-newbiz/stage-gate-governance",
       "source": "relates_to",
       "symmetric": true,
@@ -38446,6 +38256,18 @@
         "file": "templates/co-newbiz/skills/customer-attrition-risk/SKILL.md",
         "field": "relates_to",
         "index": 1
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-newbiz/customer-attrition-risk",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-newbiz/skills/customer-attrition-risk/SKILL.md",
+        "field": "relates_to",
+        "index": 5
       }
     },
     {
@@ -38794,18 +38616,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-newbiz/debt-and-contingent-liability-simulation",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/debt-and-contingent-liability-simulation/SKILL.md",
-        "field": "relates_to",
-        "index": 5
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/debt-and-contingent-liability-simulation",
       "to": "skill:co-newbiz/stage-gate-governance",
       "source": "relates_to",
       "symmetric": true,
@@ -38843,6 +38653,18 @@
         "file": "templates/co-newbiz/skills/debt-and-contingent-liability-simulation/SKILL.md",
         "field": "relates_to",
         "index": 8
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-newbiz/debt-and-contingent-liability-simulation",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-newbiz/skills/debt-and-contingent-liability-simulation/SKILL.md",
+        "field": "relates_to",
+        "index": 5
       }
     },
     {
@@ -39277,17 +39099,6 @@
       }
     },
     {
-      "type": "follows",
-      "from": "skill:co-newbiz/financing-plan-review",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-newbiz/skills/financing-plan-review/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
-    },
-    {
       "type": "composes_with",
       "from": "skill:co-newbiz/financing-plan-review",
       "to": "skill:co-newbiz/rag-scoring-framework",
@@ -39333,6 +39144,17 @@
         "file": "templates/co-newbiz/skills/financing-plan-review/SKILL.md",
         "field": "relates_to",
         "index": 9
+      }
+    },
+    {
+      "type": "follows",
+      "from": "skill:co-newbiz/financing-plan-review",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "provenance": {
+        "file": "templates/co-newbiz/skills/financing-plan-review/SKILL.md",
+        "field": "relates_to",
+        "index": 1
       }
     },
     {
@@ -39960,18 +39782,6 @@
       }
     },
     {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/incentive-clawback-assessment",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/incentive-clawback-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 4
-      }
-    },
-    {
       "type": "references",
       "from": "skill:co-newbiz/incentive-clawback-assessment",
       "to": "skill:co-newbiz/pmi-planning",
@@ -40005,6 +39815,18 @@
         "file": "templates/co-newbiz/skills/incentive-clawback-assessment/SKILL.md",
         "field": "relates_to",
         "index": 1
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-newbiz/incentive-clawback-assessment",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-newbiz/skills/incentive-clawback-assessment/SKILL.md",
+        "field": "relates_to",
+        "index": 4
       }
     },
     {
@@ -40934,18 +40756,6 @@
     {
       "type": "composes_with",
       "from": "skill:co-newbiz/legal-due-diligence",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/legal-due-diligence/SKILL.md",
-        "field": "relates_to",
-        "index": 4
-      }
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/legal-due-diligence",
       "to": "skill:co-newbiz/stage-gate-governance",
       "source": "relates_to",
       "symmetric": true,
@@ -40972,6 +40782,18 @@
       "from": "skill:co-newbiz/legal-due-diligence",
       "to": "skill:common/k-law",
       "source": "prose"
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-newbiz/legal-due-diligence",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-newbiz/skills/legal-due-diligence/SKILL.md",
+        "field": "relates_to",
+        "index": 4
+      }
     },
     {
       "type": "used_by",
@@ -41060,18 +40882,6 @@
       "source": "prose"
     },
     {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/management-incentive-review",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/management-incentive-review/SKILL.md",
-        "field": "relates_to",
-        "index": 2
-      }
-    },
-    {
       "type": "references",
       "from": "skill:co-newbiz/management-incentive-review",
       "to": "skill:co-newbiz/pmi-planning",
@@ -41099,6 +40909,18 @@
         "file": "templates/co-newbiz/skills/management-incentive-review/SKILL.md",
         "field": "relates_to",
         "index": 1
+      }
+    },
+    {
+      "type": "composes_with",
+      "from": "skill:co-newbiz/management-incentive-review",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "relates_to",
+      "symmetric": true,
+      "provenance": {
+        "file": "templates/co-newbiz/skills/management-incentive-review/SKILL.md",
+        "field": "relates_to",
+        "index": 2
       }
     },
     {
@@ -41300,139 +41122,6 @@
         "file": "templates/co-newbiz/skills/monte-carlo-simulation/SKILL.md",
         "field": "relates_to",
         "index": 6
-      }
-    },
-    {
-      "type": "used_by",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "agent:co-newbiz/greenfield-agent",
-      "source": "required_skills",
-      "provenance": {
-        "file": "templates/co-newbiz/agents/greenfield-agent.md",
-        "field": "required_skills",
-        "index": 2
-      }
-    },
-    {
-      "type": "used_by",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "agent:co-newbiz/hr-integration-agent",
-      "source": "required_skills",
-      "provenance": {
-        "file": "templates/co-newbiz/agents/hr-integration-agent.md",
-        "field": "required_skills",
-        "index": 2
-      }
-    },
-    {
-      "type": "used_by",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "agent:co-newbiz/process-governance-manager",
-      "source": "required_skills",
-      "provenance": {
-        "file": "templates/co-newbiz/agents/process-governance-manager.md",
-        "field": "required_skills",
-        "index": 13
-      }
-    },
-    {
-      "type": "phase",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "phase:co-newbiz/4",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "phase",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "phase:co-newbiz/5",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "skill:co-newbiz/compensation-harmonization-analysis",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 4
-      }
-    },
-    {
-      "type": "references",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "skill:co-newbiz/compensation-harmonization-analysis",
-      "source": "prose"
-    },
-    {
-      "type": "follows",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "skill:co-newbiz/compliance-monitoring",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 0
-      }
-    },
-    {
-      "type": "references",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "skill:co-newbiz/debt-and-contingent-liability-simulation",
-      "source": "prose"
-    },
-    {
-      "type": "references",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "skill:co-newbiz/management-incentive-review",
-      "source": "prose"
-    },
-    {
-      "type": "references",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "skill:co-newbiz/pmi-planning",
-      "source": "prose"
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "skill:co-newbiz/stage-gate-governance",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 3
-      }
-    },
-    {
-      "type": "follows",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "skill:co-newbiz/stage-gate-governance",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
-    },
-    {
-      "type": "references",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "skill:co-newbiz/talent-pipeline-planning",
-      "source": "prose"
-    },
-    {
-      "type": "composes_with",
-      "from": "skill:co-newbiz/org-readiness-assessment",
-      "to": "skill:co-newbiz/technical-due-diligence",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 2
       }
     },
     {
@@ -41866,22 +41555,6 @@
       "source": "prose"
     },
     {
-      "type": "references",
-      "from": "skill:co-newbiz/pmi-planning",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "prose"
-    },
-    {
-      "type": "requires",
-      "from": "skill:co-newbiz/pmi-planning",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "prerequisites",
-      "provenance": {
-        "file": "templates/co-newbiz/skills/pmi-planning/SKILL.md",
-        "field": "prerequisites"
-      }
-    },
-    {
       "type": "composes_with",
       "from": "skill:co-newbiz/pmi-planning",
       "to": "skill:co-newbiz/stage-gate-governance",
@@ -41898,6 +41571,22 @@
       "from": "skill:co-newbiz/pmi-planning",
       "to": "skill:co-newbiz/stage-gate-governance",
       "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-newbiz/pmi-planning",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "prose"
+    },
+    {
+      "type": "requires",
+      "from": "skill:co-newbiz/pmi-planning",
+      "to": "skill:common/org-readiness-assessment",
+      "source": "prerequisites",
+      "provenance": {
+        "file": "templates/co-newbiz/skills/pmi-planning/SKILL.md",
+        "field": "prerequisites"
+      }
     },
     {
       "type": "used_by",
@@ -43479,12 +43168,6 @@
       }
     },
     {
-      "type": "references",
-      "from": "skill:co-newbiz/talent-pipeline-planning",
-      "to": "skill:co-newbiz/org-readiness-assessment",
-      "source": "prose"
-    },
-    {
       "type": "composes_with",
       "from": "skill:co-newbiz/talent-pipeline-planning",
       "to": "skill:co-newbiz/regional-incentive-sourcing",
@@ -43512,6 +43195,12 @@
       "type": "references",
       "from": "skill:co-newbiz/talent-pipeline-planning",
       "to": "skill:co-newbiz/site-infrastructure-assessment",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:co-newbiz/talent-pipeline-planning",
+      "to": "skill:common/org-readiness-assessment",
       "source": "prose"
     },
     {
@@ -45546,13 +45235,13 @@
     {
       "type": "references",
       "from": "skill:co-safety/team-builder",
-      "to": "skill:co-consult/org-readiness-assessment",
+      "to": "skill:co-safety/skill-lifecycle-manager",
       "source": "prose"
     },
     {
       "type": "references",
       "from": "skill:co-safety/team-builder",
-      "to": "skill:co-safety/skill-lifecycle-manager",
+      "to": "skill:common/org-readiness-assessment",
       "source": "prose"
     },
     {
@@ -48575,6 +48264,163 @@
     },
     {
       "type": "used_by",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "agent:co-consult/change-management-partner",
+      "source": "required_skills",
+      "provenance": {
+        "file": "templates/co-consult/agents/change-management-partner.md",
+        "field": "required_skills",
+        "index": 1
+      }
+    },
+    {
+      "type": "used_by",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "agent:co-hr/change-management-partner",
+      "source": "required_skills",
+      "provenance": {
+        "file": "templates/co-hr/agents/change-management-partner.md",
+        "field": "required_skills",
+        "index": 1
+      }
+    },
+    {
+      "type": "used_by",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "agent:co-newbiz/greenfield-agent",
+      "source": "required_skills",
+      "provenance": {
+        "file": "templates/co-newbiz/agents/greenfield-agent.md",
+        "field": "required_skills",
+        "index": 2
+      }
+    },
+    {
+      "type": "used_by",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "agent:co-newbiz/hr-integration-agent",
+      "source": "required_skills",
+      "provenance": {
+        "file": "templates/co-newbiz/agents/hr-integration-agent.md",
+        "field": "required_skills",
+        "index": 2
+      }
+    },
+    {
+      "type": "used_by",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "agent:co-newbiz/process-governance-manager",
+      "source": "required_skills",
+      "provenance": {
+        "file": "templates/co-newbiz/agents/process-governance-manager.md",
+        "field": "required_skills",
+        "index": 13
+      }
+    },
+    {
+      "type": "produces",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "output_type.readiness_baseline",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "produces",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "output_type.relations_impact_notes",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "produces",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "output_type.relations_landscape",
+      "source": "procedure_schema"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-consult/change-impact-assessment",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-consult/financial-modeling",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-consult/stakeholder-alignment",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-hr/labor-compliance-audit",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-hr/performance-system-design",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-hr/talent-acquisition-strategy",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-newbiz/compensation-harmonization-analysis",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-newbiz/compliance-monitoring",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-newbiz/debt-and-contingent-liability-simulation",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-newbiz/management-incentive-review",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-newbiz/pmi-planning",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-newbiz/stage-gate-governance",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-newbiz/talent-pipeline-planning",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "skill:common/org-readiness-assessment",
+      "to": "skill:co-newbiz/technical-due-diligence",
+      "source": "prose"
+    },
+    {
+      "type": "used_by",
       "from": "skill:common/sync",
       "to": "agent:common/automation-engineer",
       "source": "required_skills",
@@ -49701,7 +49547,7 @@
     {
       "type": "references",
       "from": "skill:root/team-builder",
-      "to": "skill:co-consult/org-readiness-assessment",
+      "to": "skill:common/org-readiness-assessment",
       "source": "prose"
     },
     {

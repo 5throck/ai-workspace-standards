@@ -841,18 +841,6 @@
         ]
       },
       {
-        "name": "org-readiness-assessment",
-        "used_by_agents": [
-          "hr-integration-agent",
-          "process-governance-manager",
-          "greenfield-agent"
-        ],
-        "phases": [
-          4,
-          5
-        ]
-      },
-      {
         "name": "partner-due-diligence",
         "used_by_agents": [
           "partnership-agent"
@@ -1474,10 +1462,6 @@
     {
       "name": "monte-carlo-simulation",
       "file": "skills/monte-carlo-simulation/SKILL.md"
-    },
-    {
-      "name": "org-readiness-assessment",
-      "file": "skills/org-readiness-assessment/SKILL.md"
     },
     {
       "name": "partner-due-diligence",

@@ -119,10 +119,6 @@
       "file": "skills/narrative-framework/SKILL.md"
     },
     {
-      "name": "org-readiness-assessment",
-      "file": "skills/org-readiness-assessment/SKILL.md"
-    },
-    {
       "name": "project-delivery",
       "file": "skills/project-delivery/SKILL.md"
     },
@@ -273,18 +269,6 @@
         ],
         "phases": [
           3
-        ],
-        "platform_parity": "required"
-      },
-      {
-        "name": "org-readiness-assessment",
-        "layer": "workspace",
-        "used_by_agents": [
-          "change-management-partner"
-        ],
-        "phases": [
-          1,
-          2
         ],
         "platform_parity": "required"
       },

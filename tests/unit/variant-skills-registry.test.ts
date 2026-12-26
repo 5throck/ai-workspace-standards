@@ -5,9 +5,9 @@
  * docs/designs/2026-09-25-registry-policy-completeness-design.md R1.7).
  *
  * Pins the eleven curated variant registries: parseSkillRegistryRows must
- * return one row per skill directory (co-consult 21, co-deck 10, co-security
+ * return one row per skill directory (co-consult 20, co-deck 10, co-security
  * 6, co-develop 4 — the 38-row inventory batch; co-abap 14, co-export 11,
- * co-hr 12, co-news 6, co-price 22, co-safety 60, co-work 3 — the registry-
+ * co-hr 11, co-news 6, co-price 22, co-safety 60, co-work 3 — the registry-
  * completeness batch, less the skill directories removed after the CI warning
  * cleanup: co-safety agent-lifecycle-manager, co-work standup-synthesizer),
  * every row's version/status/owner/last_reviewed
@@ -30,13 +30,13 @@ import { parseSkillRegistryRows, splitRootRegistry, collectCatalogEntries, forma
 const templatesDir = resolve(import.meta.dir, '..', '..', 'templates');
 
 const EXPECTED_COUNTS: Record<string, number> = {
-  'co-consult': 21,
+  'co-consult': 20,
   'co-deck': 10,
   'co-security': 7,
   'co-develop': 4,
   'co-abap': 14,
   'co-export': 11,
-  'co-hr': 12,
+  'co-hr': 11,
   'co-news': 6,
   'co-price': 22,
   'co-safety': 60,

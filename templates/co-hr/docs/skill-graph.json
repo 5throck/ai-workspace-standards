@@ -120,7 +120,7 @@
     {
       "id": "org-readiness-assessment",
       "type": "skill",
-      "layer": "variant:co-hr"
+      "layer": "common"
     },
     {
       "id": "output_type.benchmark_report",
@@ -1052,23 +1052,6 @@
       "source": "required_skills"
     },
     {
-      "type": "used_by",
-      "from": "org-readiness-assessment",
-      "to": "change-management-partner",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "follows",
-      "from": "org-readiness-assessment",
-      "to": "labor-compliance-audit",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-hr/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 0
-      }
-    },
-    {
       "type": "produces",
       "from": "org-readiness-assessment",
       "to": "output_type.relations_impact_notes",
@@ -1084,49 +1067,15 @@
       "type": "composes_with",
       "from": "org-readiness-assessment",
       "to": "performance-system-design",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-hr/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 3
-      }
-    },
-    {
-      "type": "phase",
-      "from": "org-readiness-assessment",
-      "to": "phase1",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "phase",
-      "from": "org-readiness-assessment",
-      "to": "phase2",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "composes_with",
-      "from": "org-readiness-assessment",
-      "to": "stakeholder-alignment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-hr/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
+      "source": "override",
+      "reason": "Relation of this variant for the common org-readiness-assessment skill; a common skill cannot name it in relates_to (design 2026-12-26-org-readiness-common-skill)."
     },
     {
       "type": "composes_with",
       "from": "org-readiness-assessment",
       "to": "talent-acquisition-strategy",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-hr/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 2
-      }
+      "source": "override",
+      "reason": "Relation of this variant for the common org-readiness-assessment skill; a common skill cannot name it in relates_to (design 2026-12-26-org-readiness-common-skill)."
     },
     {
       "type": "references",
