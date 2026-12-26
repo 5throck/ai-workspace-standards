@@ -112,3 +112,9 @@ Decision 1 says that we do not write to LibreChat's database. Stage 1 has one ex
 - **Reads in tests**: `scripts/contract-librechat.ts` reads role and account records of its own throwaway
   stack to check results. It writes nothing.
 - **End**: stage 2 re-examines it, with an identity provider or a registration path that sets the tenant.
+
+## Addendum 2 (2026-12-26): the installer chooses the model provider
+
+[DEC-20261226-05](../decisions/DEC-20261226-05.md) replaces the consequence that names a model provider and excludes
+client data. The project names no default provider, and each installer decides which data may go to its own. The
+honest user agent and the conversation id stay. Details are in section 9 of the design.
