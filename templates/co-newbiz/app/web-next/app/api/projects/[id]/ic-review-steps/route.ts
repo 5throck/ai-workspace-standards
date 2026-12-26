@@ -12,7 +12,7 @@
 // warning the person must answer with a rationale (boundary #2).
 import { getDb } from "../../../../../../../db/client.ts";
 import { appendAudit } from "../../../../../../../db/lib/access-control.ts";
-import { authenticate, requireBusinessActor } from "../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied, requireBusinessActor } from "../../../../../lib/auth.ts";
 import { badRequest, notFound, ok } from "../../../../../lib/envelope.ts";
 import { route } from "../../../../../lib/route.ts";
 import {
@@ -81,6 +81,10 @@ export const POST = route(async (request: Request, { params }: { params: Promise
   const { id } = await params;
   if (!visibleProject(auth.auth, id)) return notFound();
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (body?.action !== "draft_insight_review") {
+    const denied = humanOnlyDenied(auth.auth, "Recording an investment-review step is a human act in a web session.");
+    if (denied) return denied;
+  }
   const db = getDb();
   const outputLocale = resolveOutputLocale(
     await resolveRequestLocale(request, auth.auth, {

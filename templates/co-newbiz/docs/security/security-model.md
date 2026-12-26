@@ -65,6 +65,7 @@ counterpart: security-model_ko.md
 - Request-receive and client-version controls (design `2026-12-19-web-assessment-final-residuals-design`):
   - A process-wide `node:http` preload bounds the request-receive phase with `CO_NEWBIZ_REQUEST_TIMEOUT_MS` (default 15000 ms) and `CO_NEWBIZ_HEADERS_TIMEOUT_MS` (default 10000 ms); its `request`-event timer is cleared only when the request body receive phase completes (not on response finish), so a stalled upload gets 408 JSON + `Connection: close` + socket teardown while long streaming responses are not cut (FIND-0015 stalled-upload limb).
   - Client chunks scrub exact Next/React framework versions to `0.0.0` via a Turbopack loader (symbol keys consistent; larger numeric literals preserved). Dev source maps may still contain original versions in `sourcesContent` (dev-only residual); the `/.well-known` issuer hostname remains a spec-required accepted residual (FIND-0018).
+- Human-session rule (ADR-0241): a route that records a human decision or approval (list: `app/web-next/lib/human-only-routes.ts`) and every `DELETE` answer `403 human_only` to any bearer credential, personal API token or delegated MCP principal alike. Routes where only some bodies or row states are a human act check this in the handler. Tokens can still record proposals and drafts and start analysis runs.
 
 ## 5. Personal Data Minimization (ADR-0039)
 

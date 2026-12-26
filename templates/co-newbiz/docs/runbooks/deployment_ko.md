@@ -8,7 +8,7 @@ counterpart: deployment.md
 
 **Owner**: release-engineer, platform-lead
 **Design of record**: ADR-0014, `docs/security/security-baseline.md` §2 (배포 전 게이트)
-**Status**: 전환(cutover) 이후(ADR-0069/0070, Phase 5/6, 2026-08-26). 오늘날 실제 존재하는 것을 다룹니다 — `app/web-next/`(Next.js, `/api/**`의 REST API와 웹 UI를 모두 서빙) 및 `mcp/co-newbiz/`(stdio MCP 서버). `app/server/`(Hono)와 기존 `app/web/`(Vite SPA)는 Phase 6에서 폐기되었습니다 — 마이그레이션 기록은 `docs/designs/2026-08-25-web-stack-migration-nextjs-prisma_ko.md` 참조. 2026-09-21부터 운영은 운영 PC의 Docker 컨테이너로 실행됩니다(§8). 개발은 호스트에서 직접 프로세스로 실행합니다(§2–§4).
+**Status**: 전환(cutover) 이후(ADR-0069/0070, Phase 5/6, 2026-08-26). 오늘날 실제 존재하는 것을 다룹니다 — `app/web-next/`(Next.js, `/api/**`의 REST API와 웹 UI를 모두 서빙) 및 `mcp/co-newbiz/`(stdio MCP 서버). 운영은 운영 호스트의 Docker 컨테이너로 실행합니다(§8). 개발은 호스트에서 직접 프로세스로 실행합니다(§2–§4).
 
 ## 1. 배포 전 게이트 (`docs/security/security-baseline.md` §2)
 
@@ -28,7 +28,7 @@ counterpart: deployment.md
 cd app/web-next && bun install && bun run build
 ```
 
-Next.js 자체 빌드가 하나의 프로세스에서 `/api/**`(Route Handlers)와 App Router 페이지를 모두 서빙 — 별도의 정적 서빙 단계나 dist 디렉터리 존재 확인이 필요 없습니다(이는 `app/server/index.ts`의 Hono 시절 메커니즘으로, Phase 6에서 폐기됨).
+Next.js 자체 빌드가 하나의 프로세스에서 `/api/**`(Route Handlers)와 App Router 페이지를 모두 서빙 — 별도의 정적 서빙 단계나 dist 디렉터리 존재 확인이 필요 없습니다.
 
 ## 3. 데이터베이스
 
@@ -36,8 +36,6 @@ Next.js 자체 빌드가 하나의 프로세스에서 `/api/**`(Route Handlers)�
 1. **마이그레이션 직전에 백업** (`docs/runbooks/backup-restore.md` §2-3) — 이것이 릴리스의 롤백 계획이며 시간 압박 속에서 생략될 수 있는 별도 단계가 아닙니다.
 2. `bun scripts/co-newbiz/newbiz.ts db:migrate` — 대기 중인 `db/migrations/*.sql`을 파일명 순서로 적용.
 3. 이 릴리스의 모든 신규 마이그레이션에 `@reversible: true|false` 태그가 있는지 확인(`db-migration-governance`) — 되돌릴 수 없는 마이그레이션은 release-engineer + dba 공동 서명이 필요하며 이 단계 이전에, 이후가 아니라 이전에 획득해야 합니다.
-
-**릴리스 참고 — 마이그레이션 0221~0223.** 마이그레이션 `0221`(`market_sizing_analysis.extra_search_queries` 추가), `0222`(`llm_call_log.detail_json`과 purpose 인덱스 추가), `0223`(`s1_source_domain` 표 생성과 출처 도메인 시드 101건)은 모두 가산적이며 되돌릴 수 있다. 마이그레이션 실행 외에 별도의 배포 단계는 필요 없다. 마이그레이션 후 `s1_source_domain` 표가 있는지 확인하고, `0223`이 적용되었다면 시드 101건이 들어 있는지 확인한다(`SELECT COUNT(*) FROM s1_source_domain;`). 관리 콘솔(`/admin/source-domains`)에서 바꾼 출처 도메인은 재배포 없이 다음 검색부터 런타임에 반영된다.
 
 ### 마이그레이션 먼저, 코드 나중 (컨테이너 릴리스)
 
@@ -78,7 +76,7 @@ curl -s http://127.0.0.1:7749/api/health
 경고 두 가지입니다.
 
 - **새 컨테이너의 진입점(entrypoint) 백업은 롤백 산출물이 아닙니다.** `docker/entrypoint.sh`는 컨테이너가 시작할 때 데이터베이스를 복사하는데, 이 순서에서는 그 시점이 4단계 이후입니다. 즉 그 복사본은 이미 마이그레이션된 상태이고, 복원하면 이전 코드가 새 스키마를 받게 됩니다. 롤백 산출물은 2단계 복사본입니다. 마이그레이션 이후에 만들어진 `backups/pre-deploy-<stamp>.db`를 마이그레이션 전 백업이라고 부르면 안 됩니다.
-- **코드 롤백에 재빌드가 필요할 수 있습니다.** 배포가 성공하면 `deploy-web.ts`는 밀려난 이미지 세대를 정리합니다(실행 중인 이미지와 그 이전 한 세대만 남깁니다). 같은 태그를 로컬 `--build`로 빌드하면 세대가 하나 늘어나므로, 이전에 배포했던 이미지가 없어질 수 있습니다. 먼저 레이블을 확인하고(`docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ghcr.io/5throck/co-newbiz-web:latest`, §8), 이전 세대가 없으면 이전 커밋을 다시 빌드합니다(`git switch --detach <이전-sha>`, `CO_NEWBIZ_REVISION=<이전-sha> docker compose build web`).
+- **코드 롤백에 재빌드가 필요할 수 있습니다.** 배포가 성공하면 `deploy-web.ts`는 밀려난 이미지 세대를 정리합니다(실행 중인 이미지와 그 이전 한 세대만 남깁니다). 같은 태그를 로컬 `--build`로 빌드하면 세대가 하나 늘어나므로, 이전에 배포했던 이미지가 없어질 수 있습니다. 먼저 레이블을 확인하고(`docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$(docker compose config --images web)"`, §8), 이전 세대가 없으면 이전 커밋을 다시 빌드합니다(`git switch --detach <이전-sha>`, `CO_NEWBIZ_REVISION=<이전-sha> docker compose build web`).
 
 ## 4. 서버 시작
 
@@ -86,7 +84,7 @@ curl -s http://127.0.0.1:7749/api/health
 cd app/web-next && bun --bun run start
 ```
 
-기본 포트 7748에서 실행(`package.json`의 `dev`/`start` 스크립트; 2026-09-20까지 8787, 이후 7749, 2026-10-11에 7748로 교체 — 7749를 Cloudflare 터널이 가리키는 Docker 운영 컨테이너에 배정하기 위함). `bun run`이 아닌 `bun --bun`이 필요 — 그렇지 않으면 Next의 dev/start 스크립트가 Node 하에서 실행되며 Node는 `bun:sqlite`(`db/client.ts`의 import)를 해석할 수 없습니다. Phase 2에서 경험적으로 발견된 사항입니다.
+기본 포트 7748에서 실행(`package.json`의 `dev`/`start` 스크립트). `bun run`이 아닌 `bun --bun`이 필요 — 그렇지 않으면 Next의 dev/start 스크립트가 Node 하에서 실행되며 Node는 `bun:sqlite`(`db/client.ts`의 import)를 해석할 수 없습니다. Phase 2에서 경험적으로 발견된 사항입니다.
 
 헬스 체크: `GET /api/health`가 `{"status":"ok"}`를 반환해야 합니다. 이것이 ADR-0014가 요구하는 "직후 헬스 체크" 단계 — 프로세스가 크래시 없이 시작된 것만이 아니라, 릴리스를 완료로 간주하기 전에 확인해야 합니다.
 
@@ -109,18 +107,18 @@ MCP 서버는 각 AI 클라이언트 자체의 설정(Claude Code는 `.mcp.json`
 
 ## 8. 컨테이너 운영 배포 (Docker)
 
-운영 서버는 `docker/Dockerfile`로 빌드된 컨테이너로서 운영 PC에서 실행되며 개발은 호스트의 직접 프로세스로 유지됩니다(§2–§4). CI/CD 분담: **CI** — GitHub Actions가 이미지를 발행하는 동안 `main`에 push할 때마다 이미지를 빌드해 `ghcr.io/5throck/co-newbiz-web`에 push합니다(`latest` + `sha-<커밋>` 태그; `.github/workflows/docker.yml`). 앱 관련 변경이 있는 PR은 push 없이 빌드만 수행해 머지 전에 Dockerfile 파손을 조기 검출합니다. **CD** — 이미지를 운영 컨테이너에 반영하는 것은 `bun scripts/deploy-web.ts`를 통한 의도된 수동 행위입니다: 발행된 이미지가 있으면 pull이 선호 경로이고, CI 발행을 쓸 수 없으면 `--build`(작업 트리에서 로컬 빌드)가 지원 경로입니다 — 어느 쪽이 적용되는지는 아래 "pull 경로와 로컬 빌드 경로"를 참조하십시오.
+운영 서버는 `docker/Dockerfile`로 빌드된 컨테이너로서 운영 호스트에서 실행되며 개발은 호스트의 직접 프로세스로 유지됩니다(§2–§4). CI/CD 분담: **CI** — GitHub Actions가 이미지를 발행하는 동안 `main`에 push할 때마다 이미지를 빌드해 `docker-compose.override.yml`에 지정한 이미지 이름으로 push합니다(`latest` + `sha-<커밋>` 태그; `.github/workflows/docker.yml`). 앱 관련 변경이 있는 PR은 push 없이 빌드만 수행해 머지 전에 Dockerfile 파손을 조기 검출합니다. **CD** — 이미지를 운영 컨테이너에 반영하는 것은 `bun scripts/deploy-web.ts`를 통한 의도된 수동 행위입니다: 발행된 이미지가 있으면 pull이 선호 경로이고, CI 발행을 쓸 수 없으면 `--build`(작업 트리에서 로컬 빌드)가 지원 경로입니다 — 어느 쪽이 적용되는지는 아래 "pull 경로와 로컬 빌드 경로"를 참조하십시오.
 
 배포는 ADR-0014 규율과 일대일로 대응합니다:
 
 1. **마이그레이션 전 백업** — §1의 5단계에 해당하면 먼저 배포 전 DB 점검을 실행합니다(복사본을 읽으므로 진입점 백업에 영향이 없습니다). 그다음 `docker/entrypoint.sh`는 기존 데이터베이스가 있는 상태의 모든 컨테이너 시작에서 SQLite 파일(WAL/SHM 사이드카 포함; 서버가 아직 실행 중이 아니므로 단순 복사가 일관된 스냅샷)을 `backups/pre-deploy-<timestamp>.db`로 복사합니다. 릴리스가 새 코드가 서비스하기 전에 마이그레이션해야 한다면 §3의 "마이그레이션 먼저, 코드 나중" 순서를 사용하십시오. 그 경우 진입점 복사본은 마이그레이션 **이후**에 만들어지므로 롤백 산출물이 아닙니다.
-2. **마이그레이션** — 서버 부팅이 대기 중인 마이그레이션을 자동 적용합니다(`CO_NEWBIZ_BOOTSTRAP_MIGRATIONS=auto`, `app/web-next/instrumentation.ts`). 새 볼륨의 첫 부팅은 첫 관리자 계정도 부트스트랩합니다(무작위 비밀번호는 `<data-dir>/bootstrap-admin-password.txt` 파일에 권한 0600으로 한 번 기록됩니다 — 컨테이너 안에서 확인: `docker exec co-newbiz-web cat /repo/db/data/bootstrap-admin-password.txt`, 첫 로그인 후 파일을 삭제하십시오. 컨테이너 로그에는 절대 기록되지 않습니다).
+2. **마이그레이션** — 서버 부팅이 대기 중인 마이그레이션을 자동 적용합니다(`CO_NEWBIZ_BOOTSTRAP_MIGRATIONS=auto`, `app/web-next/instrumentation.ts`). 새 볼륨의 첫 부팅은 첫 관리자 계정도 부트스트랩합니다(무작위 비밀번호는 `<data-dir>/bootstrap-admin-password.txt` 파일에 권한 0600으로 한 번 기록됩니다 — 컨테이너 안에서 확인: `docker compose exec web cat /repo/db/data/bootstrap-admin-password.txt`, 첫 로그인 후 파일을 삭제하십시오. 컨테이너 로그에는 절대 기록되지 않습니다).
 3. **직후 헬스 체크** — `bun scripts/deploy-web.ts`는 `http://127.0.0.1:7749/api/health`를 폴링하며 통과하지 못하면 롤백 힌트와 함께 실패합니다. 실패 시: 이전 이미지를 되돌리고(스크립트가 정확한 `docker tag` 명령을 출력) DB 쪽은 §6을 따릅니다 — 코드 롤백과 DB 롤백은 여전히 분리되고 순서화된 작업입니다.
 
    **헬스 체크가 정상이라고 해서 마이그레이션이 적용되었다는 증거는 아닙니다.** 보호 장치가 있는 마이그레이션이 부팅 때 중단되어도 컨테이너는 계속 떠 있고 `/api/health`는 200을 돌려줍니다. §1의 5단계에 해당했다면 `/api/health` 통과 뒤에 다음을 확인합니다.
 
    - `--post-deploy`와 같은 `--expect-target`으로 점검을 다시 돌리고(운영 실행과 마찬가지로 승인 필요) 대기 중 마이그레이션이 없음을 확인합니다.
-   - 최소한 `docker logs co-newbiz-web | grep "database bootstrap failed"`가 아무것도 돌려주지 않아야 합니다.
+   - 최소한 `docker compose logs web | grep "database bootstrap failed"`가 아무것도 돌려주지 않아야 합니다.
 
    배포 뒤에도 보호 장치가 있는 마이그레이션이 대기 중이면 실패한 릴리스 단계로 보고합니다.
 
@@ -128,15 +126,15 @@ MCP 서버는 각 AI 클라이언트 자체의 설정(Claude Code는 `.mcp.json`
 
 `bun scripts/deploy-web.ts --require-prerelease-evidence <파일>`은 `<파일>`이 `ship_0204: go`인 읽기 전용 실행의 JSON이고 `checked_at`이 24시간 안일 때만 배포합니다. 이 옵션은 기본으로 꺼져 있으며, 켜지 않으면 스크립트는 알림 한 줄만 출력합니다. 배포 스크립트는 운영 데이터베이스를 열지 않고 점검을 직접 실행하지도 않습니다. 사람이 앞서 만든 파일만 검증합니다. CI는 이 점검을 실행하지 않으며 운영 데이터를 보지 않습니다. 승인된 실행 뒤에 `bun run db:prerelease-check ... > <파일>`로 파일을 만듭니다.
 
-구성: 호스트 포트 **7749** → 컨테이너 7749(compose `127.0.0.1:7749:7749` — 루프백 바인딩: TRUST_PROXY_HEADERS 활성화의 전제 조건으로, 인터페이스 전체 바인딩은 LAN의 다른 기기가 7749에 직접 접속해 CF-Connecting-IP를 위조할 수 있습니다; 개발 서버는 7748, 8787은 무관한 로컬 Docker 서비스가 점유). 데이터베이스는 앱 자체의 `<repo>/db/data` 디렉터리에 마운트된 `co-newbiz-data` named volume에 존재합니다 — `CO_NEWBIZ_DB_PATH`를 다른 곳으로 지정하지 마십시오(`db/client.ts`가 DB 경로의 조부모 디렉터리에서 마이그레이션 위치를 도출합니다) — 컨테이너 교체는 데이터에 손대지 않습니다. 시크릿은 호스트 로컬의 `.env.prod`에만 존재합니다(`.env.sample`의 Production 섹션에서 생성; gitignore 처리, 이미지에 베이크되지 않음). 이미지는 공개되어 있습니다 — `docker login`이 필요 없으며, 이미지 공개 설정이 다시 비공개로 전환되는 경우에만 PAT 로그인이 필요합니다. CI 발행을 쓸 수 없는 동안에는 pull이 실패할 수 있습니다 — 아래의 “pull 경로와 로컬 빌드 경로” 참조.
+구성: 호스트 포트 **7749** → 컨테이너 7749(compose `127.0.0.1:7749:7749` — 루프백 바인딩: TRUST_PROXY_HEADERS 활성화의 전제 조건으로, 인터페이스 전체 바인딩은 LAN의 다른 기기가 7749에 직접 접속해 CF-Connecting-IP를 위조할 수 있습니다; 개발 서버는 7748). 데이터베이스는 앱 자체의 `<repo>/db/data` 디렉터리에 마운트된 `co-newbiz-data` named volume에 존재합니다 — `CO_NEWBIZ_DB_PATH`를 다른 곳으로 지정하지 마십시오(`db/client.ts`가 DB 경로의 조부모 디렉터리에서 마이그레이션 위치를 도출합니다) — 컨테이너 교체는 데이터에 손대지 않습니다. 시크릿은 호스트 로컬의 `.env.prod`에만 존재합니다(`.env.sample`의 Production 섹션에서 생성; gitignore 처리, 이미지에 베이크되지 않음). 이미지는 공개되어 있습니다 — `docker login`이 필요 없으며, 이미지 공개 설정이 다시 비공개로 전환되는 경우에만 PAT 로그인이 필요합니다. CI 발행을 쓸 수 없는 동안에는 pull이 실패할 수 있습니다 — 아래의 “pull 경로와 로컬 빌드 경로” 참조.
 
 §7의 배포 후 확인은 동일하게 적용됩니다: 예약 작업은 ADR-0019에 따라 **호스트 OS 스케줄러**(launchd)에 등록된 채로 유지됩니다 — 컨테이너는 in-process 타이머를 실행하지 않으며 컨테이너 교체가 호스트 스케줄러 등록을 흔들어서는 안 됩니다.
 
-**배포 이름 (2026-12-23).** 이 배포의 이미지와 컨테이너 이름은 `docker-compose.override.yml`에 있고 Compose가 자동으로 합친다. 이 파일이 없으면 Compose가 프로젝트 폴더 이름으로 둘 다 만든다. 한 호스트의 두 번째 설치는 `CO_NEWBIZ_HOST_PORT`, `CO_NEWBIZ_DEV_PORT`, `CO_NEWBIZ_INSTANCE_SLUG`(스케줄러 항목과 로그 폴더 이름)를 지정한다. CI는 override 파일이 이 저장소의 ghcr 이미지를 배포하거나 저장소 변수 `CO_NEWBIZ_PUBLISH_IMAGE`가 `true`일 때만 이미지를 게시한다.
+**배포 이름.** 배포의 이미지와 컨테이너 이름은 선택 파일 `docker-compose.override.yml`에 두며 Compose가 자동으로 합친다. 이 파일이 없으면 Compose가 프로젝트 폴더 이름으로 둘 다 만든다. 한 호스트의 두 번째 설치는 `CO_NEWBIZ_HOST_PORT`, `CO_NEWBIZ_DEV_PORT`, `CO_NEWBIZ_INSTANCE_SLUG`(스케줄러 항목과 로그 폴더 이름)를 지정한다. CI는 override 파일이 이 저장소의 ghcr 이미지를 배포하거나 저장소 변수 `CO_NEWBIZ_PUBLISH_IMAGE`가 `true`일 때만 이미지를 게시한다.
 
 ### pull 경로와 로컬 빌드 경로 (CI 발행이 막혔을 때)
 
-pull이 선호 경로입니다: `bun scripts/deploy-web.ts`가 CI가 빌드한 `ghcr.io/5throck/co-newbiz-web:latest`를 배포합니다. 이 경로는 GitHub Actions이 발행 중이라는 전제 위에 있습니다. CI 발행을 쓸 수 없는 동안(예: Actions 계정이나 할당량 문제)에는 그 전제가 성립하지 않습니다:
+pull이 선호 경로입니다: `bun scripts/deploy-web.ts`가 CI가 빌드한 `latest` 이미지를 배포합니다. 이 경로는 GitHub Actions이 발행 중이라는 전제 위에 있습니다. CI 발행을 쓸 수 없는 동안(예: Actions 계정이나 할당량 문제)에는 그 전제가 성립하지 않습니다:
 
 - `.github/workflows/docker.yml`이 실패하거나 실행되지 않아 `latest`가 전진하지 않고 로컬 `:latest`는 낡아집니다.
 - `docker compose pull web`은 레지스트리 오류로 실패할 수 있습니다.
@@ -148,14 +146,14 @@ pull이 선호 경로입니다: `bun scripts/deploy-web.ts`가 CI가 빌드한 `
 로컬 빌드는 `org.opencontainers.image.revision` 레이블에 `git rev-parse HEAD`를 기록합니다(`deploy-web.ts --build`가 내보내고 `docker-compose.yml`이 빌드 인자로 전달하며, CI는 PR 빌드와 발행 잡 모두에 `GITHUB_SHA`를 넘깁니다). 다음과 같이 다시 읽습니다:
 
 ```bash
-docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ghcr.io/5throck/co-newbiz-web:latest
+docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$(docker compose config --images web)"
 ```
 
 스크립트 밖에서 수동 빌드하면 인자를 직접 넘겨야 합니다:
 
 ```bash
 CO_NEWBIZ_REVISION=$(git rev-parse HEAD) docker compose build web
-# 또는: docker build -f docker/Dockerfile --build-arg CO_NEWBIZ_REVISION=$(git rev-parse HEAD) -t ghcr.io/5throck/co-newbiz-web:latest .
+# 또는: docker build -f docker/Dockerfile --build-arg CO_NEWBIZ_REVISION=$(git rev-parse HEAD) -t "$(docker compose config --images web)" .
 ```
 
 레이블이 `unknown`이거나 비어 있으면 리비전 레이블 없이 빌드한 이미지입니다. 배포 커밋을 구분하는 데 사용해 온 세 파일의 sha256을 트리와 이미지 사이에서 비교해 식별합니다:
@@ -163,7 +161,7 @@ CO_NEWBIZ_REVISION=$(git rev-parse HEAD) docker compose build web
 ```bash
 for f in client-identity.ts request-path.ts security-headers.ts; do
   printf '%-22s tree  %s\n' "$f" "$(shasum -a 256 "app/web-next/lib/$f" | cut -d' ' -f1)"
-  printf '%-22s image %s\n' "$f" "$(docker run --rm --entrypoint sha256sum ghcr.io/5throck/co-newbiz-web:latest "/repo/app/web-next/lib/$f" | cut -d' ' -f1)"
+  printf '%-22s image %s\n' "$f" "$(docker run --rm --entrypoint sha256sum "$(docker compose config --images web)" "/repo/app/web-next/lib/$f" | cut -d' ' -f1)"
 done
 ```
 
@@ -175,7 +173,7 @@ done
 
 | `SIM_GPU` | 이미지에 들어가는 것 |
 |---|---|
-| `none`(기본) | 파이썬 없음. CI가 `ghcr.io/5throck/co-newbiz-web`에 올리는 이미지이며 `bun scripts/deploy-web.ts`와 `docker compose`도 이것을 씁니다. 둘 다 이 인자를 넘기지 않습니다 |
+| `none`(기본) | 파이썬 없음. CI가 올리는 이미지이며 `bun scripts/deploy-web.ts`와 `docker compose`도 이것을 씁니다. 둘 다 이 인자를 넘기지 않습니다 |
 | `cpu` | 파이썬과 numpy 엔진, torch 없음 |
 | `cuda`, `rocm`, `xpu` | `cpu`에 알맞은 가속기 패키지(`python/requirements-gpu-<x>.txt`)를 더함 |
 
@@ -188,27 +186,15 @@ docker build -f docker/Dockerfile --build-arg SIM_GPU=cuda -t co-newbiz-web:cuda
 - 엔진은 `반복 횟수 x 케이스 수`가 200,000 이상일 때만 GPU를 쓰므로 GPU 이미지는 큰 실행에서만 이득입니다. 되돌리기는 그대로입니다: 이전 이미지를 다시 태그합니다(§8의 3단계).
 - 호스트 쪽 준비와 `CO_NEWBIZ_SIM_GPU` 변수: `docs/manuals/operations-manual_ko.md` §3.3.
 
-### 운영자 전환 절차 (2026-10-11 포트 교체)
+### 공개 호스트 이름으로 서비스하기
 
-Cloudflare 터널(`cloudflared`, 운영 PC의 docker 컨테이너이며 설정은 이 저장소 밖에 있음)은 `https://newbiz.example.org`를 호스트 포트 7749로 연결합니다. 교체 전 7749는 개발 서버였고, 교체 후에는 운영 컨테이너입니다. 순서대로 실행:
+앱을 외부에 공개하는 리버스 프록시나 터널은 TLS를 종료하고 루프백의 운영 포트(`127.0.0.1:7749`)로 전달합니다. 설정은 이 저장소 밖에 둡니다.
 
-```bash
-# 1. 현재 7749를 점유한 개발 서버 중지 (해당 터미널에서 Ctrl-C 또는)
-lsof -ti tcp:7749 | xargs kill
-# 2. 새 개발 포트로 개발 서버 시작
-cd app/web-next && bun run dev            # http://localhost:7748
-# 3. 운영 시작 (발행된 이미지가 있으면 pull, CI 발행이 막혀 있으면 --build로 로컬 빌드)
-docker compose pull web && docker compose up -d
-bun scripts/deploy-web.ts                 # 대안: pull + up + 헬스 체크를 한 번에
-curl -s http://127.0.0.1:7749/api/health  # {"status":"ok"} 기대
-curl -sI https://newbiz.example.org/ | head -1
-```
+1. `.env.prod`에 `CO_NEWBIZ_PUBLIC_ORIGIN=https://newbiz.example.org`(사용하는 공개 origin)를 설정하고(`.env.sample`의 Production 섹션 참조) 컨테이너를 다시 만듭니다.
+2. 로컬 MCP 클라이언트 설정은 `CO_NEWBIZ_API_BASE_URL=http://localhost:7748`(개발) 또는 공개 URL을 가리키게 합니다.
+3. 데이터 볼륨이 이미 없으면 운영 컨테이너는 빈 볼륨으로 시작하며, 첫 부팅 시 관리자 비밀번호는 `docker compose exec web cat /repo/db/data/bootstrap-admin-password.txt`로 한 번만 읽습니다(권한 0600으로 기록되며 로그에는 기록되지 않음 — 첫 로그인 후 파일 삭제).
 
-기본으로 등록된 개발 서버 호스트는 없습니다. localhost 외에 개발 서버를 가리키는 모든 호스트(LAN IP, Tailscale 주소, `dev-newbiz.example.org` 같은 Cloudflare 호스트명)는 루트 `.env`의 `CO_NEWBIZ_ALLOWED_DEV_ORIGINS`에 쉼표 또는 공백으로 구분해 넣습니다(스킴·포트 없는 호스트명 또는 IP, 코드 변경 불필요). 이후 개발 서버를 재시작해야 합니다. `next.config`는 시작 시점에 평가되고 루트 `.env`는 감시되지 않기 때문입니다. 그렇지 않으면 개발 서버가 `/_next/webpack-hmr`와 개발 청크에 403을 반환하여 페이지가 hydrate되지 않습니다. 운영 빌드는 이 변수를 무시합니다.
-
-또한 `.env.prod`에 `CO_NEWBIZ_PUBLIC_ORIGIN=https://newbiz.example.org`를 설정하고(`.env.sample`의 Production 섹션 참조), 로컬 MCP 클라이언트 설정은 `CO_NEWBIZ_API_BASE_URL=http://localhost:7748`(또는 공개 URL)로 갱신합니다. `co-newbiz-data` 볼륨이 이미 없으면 운영 컨테이너는 빈 볼륨으로 시작하며, 첫 부팅 시 관리자 비밀번호는 `docker exec co-newbiz-web cat /repo/db/data/bootstrap-admin-password.txt`로 한 번만 읽습니다(권한 0600으로 기록되며 로그에는 기록되지 않음 — 첫 로그인 후 파일 삭제).
-
-롤백: `docker compose down` 후 개발 서버를 다시 7749에서 시작(`cd app/web-next && bun --bun next dev -p 7749`)하여 터널이 이전처럼 서빙하게 하고 스크립트 복원은 포트 교체 커밋을 되돌립니다.
+기본으로 등록된 개발 서버 호스트는 없습니다. localhost 외에 개발 서버를 가리키는 모든 호스트(LAN IP, VPN 주소, `dev-newbiz.example.org` 같은 호스트 이름)는 루트 `.env`의 `CO_NEWBIZ_ALLOWED_DEV_ORIGINS`에 적어야 합니다(쉼표나 공백으로 구분한 호스트 이름 또는 IP, 스킴과 포트 없이; 코드 변경 불필요). 이후 개발 서버를 다시 시작하십시오. `next.config`는 시작 시점에 평가되고 루트 `.env`는 감시하지 않습니다. 그러지 않으면 개발 서버가 `/_next/webpack-hmr`과 개발 청크에 403을 돌려주어 화면이 동작하지 않습니다. 운영 빌드는 이 변수를 무시합니다.
 
 ### 운영 환경 설정
 
@@ -237,7 +223,7 @@ curl -sI https://newbiz.example.org/ | head -1
 
 ### 공개 CORS 허용 목록, 페이지 속도 제한 및 이미지 엔드포인트 (2026-12-18)
 
-- **CORS 허용 목록.** 공개 OAuth 엔드포인트(`/api/oauth/register`, `/api/oauth/token`, `/api/oauth/revoke`)와 `/.well-known` 메타데이터 경로는 요청별 명시적 허용 목록(`CO_NEWBIZ_PUBLIC_ORIGIN` + `CO_NEWBIZ_MCP_ALLOWED_ORIGINS`)을 사용합니다. 허용된 브라우저 `Origin`은 정규화된 값(후행 슬래시 제거)으로 `Access-Control-Allow-Origin`에 반환되고 `Vary: Origin`이 함께 전송됩니다. 사전 요청 `OPTIONS`는 허용된 origin에만 204와 허용 메서드/헤더/max-age를 반환하며 `Access-Control-Allow-Origin: *`나 `Access-Control-Allow-Credentials`는 절대 내보내지 않습니다. `CO_NEWBIZ_MCP_ALLOWED_ORIGINS`에는 고정된 공개 origin 외의 브라우저 기반 MCP 클라이언트 origin을 모두 포함해야 합니다. `Origin` 헤더가 없는 비브라우저 클라이언트는 영향받지 않습니다. `.env.prod`와 루트 `.env` 모두 이미 `CO_NEWBIZ_PUBLIC_ORIGIN`을 고정하고 있습니다(값은 여기에 싣지 않습니다).
+- **CORS 허용 목록.** 공개 OAuth 엔드포인트(`/api/oauth/register`, `/api/oauth/token`, `/api/oauth/revoke`)와 `/.well-known` 메타데이터 경로는 요청별 명시적 허용 목록(`CO_NEWBIZ_PUBLIC_ORIGIN` + `CO_NEWBIZ_MCP_ALLOWED_ORIGINS`)을 사용합니다. 허용된 브라우저 `Origin`은 정규화된 값(후행 슬래시 제거)으로 `Access-Control-Allow-Origin`에 반환되고 `Vary: Origin`이 함께 전송됩니다. 사전 요청 `OPTIONS`는 허용된 origin에만 204와 허용 메서드/헤더/max-age를 반환하며 `Access-Control-Allow-Origin: *`나 `Access-Control-Allow-Credentials`는 절대 내보내지 않습니다. `CO_NEWBIZ_MCP_ALLOWED_ORIGINS`에는 고정된 공개 origin 외의 브라우저 기반 MCP 클라이언트 origin을 모두 포함해야 합니다. `Origin` 헤더가 없는 비브라우저 클라이언트는 영향받지 않습니다.
 - **공개 페이지 속도 제한.** 프록시는 모든 비 API 페이지/RSC `GET`/`HEAD` 요청을 신뢰된 클라이언트 식별자(`resolveClientIdentity`; 엣지 신뢰가 없으면 fail-closed 공유 `untrusted-direct` 버킷)당 두 개의 슬라이딩 윈도우로 제한합니다: 버스트 10초에 120건, 지속 60초에 1200건. 요청 헤더는 검사하지 않습니다(`RSC`/`Next-Router-Prefetch`는 프록시 전에 제거되므로 위조 헤더로 우회할 수 없음). 둘 중 하나를 초과하면 `Retry-After`와 `Cache-Control: no-store`가 포함된 429를 반환하며 `/_next/static/*`, `/favicon.ico`, `/_next/image*`, `/api/health`는 집계하지 않습니다.
 - **이미지 최적화 엔드포인트.** `/_next/image*`(접두사 일치, 인코딩 변형 포함)는 프록시에서 404를 반환하고 `next.config.ts`의 `images.unoptimized: true`로 Next 최적화 핸들러가 최적화 전에 404를 반환합니다. 애플리케이션에는 `next/image` 사용처가 없습니다.
 
@@ -290,7 +276,7 @@ done
 
 ### 호스트 측 포트 공개 불변성 감시(`prod-port-probe`)
 
-compose 헬스체크는 컨테이너 **안에서** `fetch`를 실행하므로, 한 가지 장애 부류를 볼 수 없다: Docker Desktop(macOS)이 호스트 포트 포워딩을 잃어도 컨테이너는 계속 떠서 컨테이너 안에서는 `/api/health`가 정상이었다 — `NetworkSettings.Ports["7749/tcp"]`는 비어 있고, 호스트 127.0.0.1:7749에는 아무도 붙지 않았으며, Cloudflare 터널은 암흑 상태였다. `docker restart`로는 **고쳐지지 않았고**(같은 컨테이너 객체가 죽은 상태를 그대로 재현), `docker compose up -d --force-recreate web`만이 복구했다. 감시기(설계 부칙 REQ-P8–P11, `docs/designs/2026-09-21-docker-prod-cicd-design.md`)는 읽기 전용 **호스트** 프로세스다 — `docker inspect co-newbiz-web` 한 번, `GET http://127.0.0.1:7749/api/health` 한 번(`CO_NEWBIZ_HEALTH_URL`으로 재정의 가능), DB 기록 없음, 비밀값 없음 — 5분마다 실행되며 불변성을 먼저 판정한다:
+compose 헬스체크는 컨테이너 **안에서** `fetch`를 실행하므로, 한 가지 장애 부류를 볼 수 없다: Docker Desktop(macOS)이 호스트 포트 포워딩을 잃어도 컨테이너는 계속 떠서 컨테이너 안에서는 `/api/health`가 정상일 수 있다. 이때 `NetworkSettings.Ports["7749/tcp"]`는 비어 있고 호스트 127.0.0.1:7749에는 아무도 붙지 못하며 터널은 끊긴다. `docker restart`로는 고쳐지지 않고(같은 컨테이너 객체가 죽은 상태를 그대로 재현), `docker compose up -d --force-recreate web`으로 복구한다. 감시기(설계 부칙 REQ-P8–P11, `docs/designs/2026-09-21-docker-prod-cicd-design.md`)는 읽기 전용 **호스트** 프로세스다 — 웹 컨테이너에 대한 `docker inspect` 한 번, `GET http://127.0.0.1:7749/api/health` 한 번(`CO_NEWBIZ_HEALTH_URL`으로 재정의 가능), DB 기록 없음, 비밀값 없음 — 5분마다 실행되며 불변성을 먼저 판정한다:
 
 | 결과 | 의미 | 종료 코드 |
 |---|---|---|
@@ -372,7 +358,7 @@ grep -rE '16\.5\.1|19\.3\.1|19\.3\.0-canary' app/web-next/.next/static app/web-n
 
 ## 9. 스케줄러 (분 틱)
 
-주기 잡은 호스트 OS 스케줄러에서 실행됩니다. 환경마다 하나의 launchd 항목(`local.co-newbiz.<env>.tick`, ADR-0189)입니다. dev 틱은 호스트 프로세스로 `schedule-tick.ts`를 dev DB에 대해 실행하고, prod 틱은 `docker exec -e CO_NEWBIZ_SCHEDULER_ENV=prod ...`로 **`co-newbiz-web` 컨테이너 안에서** 실행합니다 — 따라서 prod 틱에는 컨테이너가 떠 있어야 하고, 환경 플래그는 설치기가 자체 주입합니다(컨테이너 환경 설정 불필요). 설치·검증(심박)·시드·제거·문제 해결은 `docs/runbooks/scheduler_ko.md`를 참고하세요. §7은 그대로 적용됩니다: 컨테이너 교체가 호스트 스케줄러 등록을 건드리지 않아야 합니다.
+주기 잡은 호스트 OS 스케줄러에서 실행됩니다. 환경마다 하나의 launchd 항목(`local.co-newbiz.<env>.tick`, ADR-0189)입니다. dev 틱은 호스트 프로세스로 `schedule-tick.ts`를 dev DB에 대해 실행하고, prod 틱은 `docker exec -e CO_NEWBIZ_SCHEDULER_ENV=prod ...`로 **웹 컨테이너 안에서** 실행합니다 — 따라서 prod 틱에는 컨테이너가 떠 있어야 하고, 환경 플래그는 설치기가 자체 주입합니다(컨테이너 환경 설정 불필요). 설치·검증(심박)·시드·제거·문제 해결은 `docs/runbooks/scheduler_ko.md`를 참고하세요. §7은 그대로 적용됩니다: 컨테이너 교체가 호스트 스케줄러 등록을 건드리지 않아야 합니다.
 
 ## 10. 관련 문서
 

@@ -22,8 +22,8 @@ description: >
   demand estimate", "market cross-validation against filings", "scenario
   bands for market size", "S1 evidence acquisition", "publisher series
   evidence", "evidence review".
-version: 1.9.3
-last_reviewed: 2026-12-24
+version: 1.9.4
+last_reviewed: 2026-12-26
 status: active
 owner: market-intelligence-agent
 prerequisites:
@@ -67,7 +67,7 @@ S1's default new-analysis and standard-rerun path targets the evidence depth of 
 - **Server-derived tier** (`matrix.evidenceAcquisition.tier`):
   - `standard` — verified primary + linked publisher-series run with observations or explicit non-availability records for requested scopes + validated sourced regional model when the publisher provides world/regional evidence + supporting-source coverage (accepted row or recorded exhausted candidate review) + recorded comparability review.
   - `limited` — grounded primary exists but one or more standard artifacts are missing, partial, exhausted or rejected; carries `reasons[]` and `missing_actions[]` (for example `acquire_publisher_series`, `refresh_publisher_evidence`, `resolve_evidence_conflicts`, `build_sourced_model`, `accept_or_review_supporting_source`, `record_comparability_review`, `complete_human_evidence_review`, `restore_provider_quota`).
-  - `manual_curated` — manual/agent seed path (OT v10–v20 lineage).
+  - `manual_curated` — manual/agent seed path.
   - `legacy_unknown` — pre-ADR-0235 version read without metadata.
   - No qualifying primary is `data_source_required` (blocked; no version increment), not a saved tier.
 - **Metadata**: every new version payload carries `evidenceAcquisition` with `mode`, `tier`, `status`, `publisher_evidence_run_id`, `evidence_digest`, `model_digest`, `supporting_source_ids`, `coverage_summary`, `comparability`, `limits`, `budget_state`, `review` and `reasons`. Read responses expose top-level `evidence_review` and `awaiting_evidence_review` (missing actions / review state) and a pending `evidence_review_required` status while a person has not decided the draft. Changing the model or base version invalidates approval.

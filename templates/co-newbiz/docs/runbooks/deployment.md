@@ -7,7 +7,7 @@ counterpart: deployment_ko.md
 
 **Owner**: release-engineer, platform-lead
 **Design of record**: ADR-0014, `docs/security/security-baseline.md` §2 (pre-deployment gate)
-**Status**: Post-cutover (ADR-0069/0070, Phase 5/6, 2026-08-26). Covers what actually exists today — `app/web-next/` (Next.js, serves both the REST API under `/api/**` and the web UI) and `mcp/co-newbiz/` (stdio MCP server). `app/server/` (Hono) and the old `app/web/` (Vite SPA) were decommissioned in Phase 6 — see `docs/designs/2026-08-25-web-stack-migration-nextjs-prisma_ko.md` for the migration record. As of 2026-09-21 production runs as a Docker container on the operator workstation (§9); development runs as a direct process on the host (§2–§4).
+**Status**: Post-cutover (ADR-0069/0070, Phase 5/6, 2026-08-26). Covers what actually exists today — `app/web-next/` (Next.js, serves both the REST API under `/api/**` and the web UI) and `mcp/co-newbiz/` (stdio MCP server). Production runs as a Docker container on the production host (§8); development runs as a direct process on the host (§2–§4).
 
 ## 1. Pre-Deployment Gate (`docs/security/security-baseline.md` §2)
 
@@ -27,7 +27,7 @@ Run before every release, no exceptions:
 cd app/web-next && bun install && bun run build
 ```
 
-Next.js's own build serves both `/api/**` (Route Handlers) and the App Router pages from one process — no separate static-serve step or dist-directory existence check is needed (that was `app/server/index.ts`'s Hono-era mechanism, retired in Phase 6).
+Next.js's own build serves both `/api/**` (Route Handlers) and the App Router pages from one process — no separate static-serve step or dist-directory existence check is needed.
 
 ## 3. Database
 
@@ -35,8 +35,6 @@ Next.js's own build serves both `/api/**` (Route Handlers) and the App Router pa
 1. **Backup immediately before migrating** (`docs/runbooks/backup-restore.md` §2-3) — this is the release's rollback plan, not a separate step someone might skip under time pressure.
 2. `bun scripts/co-newbiz/newbiz.ts db:migrate` — applies any pending `db/migrations/*.sql` in filename order.
 3. Confirm every new migration in this release is tagged `@reversible: true|false` (`db-migration-governance`) — an irreversible one requires joint release-engineer + dba sign-off, obtained before this step, not after this step.
-
-**Release note — migrations 0221–0223.** Migrations `0221` (adds `market_sizing_analysis.extra_search_queries`), `0222` (adds `llm_call_log.detail_json` and its purpose index) and `0223` (creates `s1_source_domain` and seeds 101 source-domain rows) are additive and reversible. No extra deploy step is needed beyond running the migrations: after migrating, verify that the `s1_source_domain` table exists and, once migration `0223` has been applied, that it holds the expected 101 seed rows (`SELECT COUNT(*) FROM s1_source_domain;`). Source-domain edits made in the admin console (`/admin/source-domains`) take effect at runtime on the next search without a redeploy.
 
 ### Migration first, code second (container release)
 
@@ -77,7 +75,7 @@ curl -s http://127.0.0.1:7749/api/health
 Two warnings:
 
 - **The new container's entrypoint backup is NOT the rollback artifact.** `docker/entrypoint.sh` copies the database when the container starts, which in this sequence happens after step 4 — that copy is already migrated. Restoring it hands the old code a new schema. The rollback artifact is the step 2 copy; `backups/pre-deploy-<stamp>.db` files taken after a migration must never be described as pre-migration.
-- **Code rollback may require a rebuild.** On success `deploy-web.ts` prunes superseded image generations (it keeps the running one plus one older), and a local `--build` of the same tag adds a generation, so the previously deployed image can be gone. Check the label first (`docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ghcr.io/5throck/co-newbiz-web:latest`, §8); if the prior generation is missing, rebuild the prior commit (`git switch --detach <previous-sha>`, `CO_NEWBIZ_REVISION=<previous-sha> docker compose build web`).
+- **Code rollback may require a rebuild.** On success `deploy-web.ts` prunes superseded image generations (it keeps the running one plus one older), and a local `--build` of the same tag adds a generation, so the previously deployed image can be gone. Check the label first (`docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$(docker compose config --images web)"`, §8); if the prior generation is missing, rebuild the prior commit (`git switch --detach <previous-sha>`, `CO_NEWBIZ_REVISION=<previous-sha> docker compose build web`).
 
 ## 4. Start the Server
 
@@ -85,7 +83,7 @@ Two warnings:
 cd app/web-next && bun --bun run start
 ```
 
-Runs on port 7748 by default (`package.json`'s `dev`/`start` scripts; 8787 until 2026-09-20, then 7749, then swapped to 7748 on 2026-10-11 so that 7749 can belong to the Docker production container the Cloudflare tunnel targets). `bun --bun` is required, not plain `bun run` — Next's dev/start scripts otherwise execute under Node, which cannot resolve `bun:sqlite` (`db/client.ts`'s import), found empirically during Phase 2.
+Runs on port 7748 by default (`package.json`'s `dev`/`start` scripts). `bun --bun` is required, not plain `bun run` — Next's dev/start scripts otherwise execute under Node, which cannot resolve `bun:sqlite` (`db/client.ts`'s import), found empirically during Phase 2.
 
 Health check: `GET /api/health` should return `{"status":"ok"}`. This is the "health check immediately after" step ADR-0014 requires — confirm it before considering the release complete, not just that the process started without crashing.
 
@@ -108,18 +106,18 @@ A release held or failed on a guarded migration (for example `0204` aborting at 
 
 ## 8. Container Production Deployment (Docker)
 
-The production server is the Docker container built from `docker/Dockerfile` and deployed on the operator workstation; development stays a direct host process (§2–§4). The CI/CD split: **CI** — while GitHub Actions is publishing, every push to `main` builds the image and pushes it to `ghcr.io/5throck/co-newbiz-web` (`latest` + `sha-<commit>` tags; `.github/workflows/docker.yml`); PRs touching the app build the image without pushing, so Dockerfile breakage is caught before merge. **CD** — deploying an image to the production container is a deliberate manual act through `bun scripts/deploy-web.ts`: pulling is preferred while a published image is available, and `--build` (local build from the working tree) is the supported path while CI publish is unavailable — see "Pull path vs local build path" below for which one applies.
+The production server is the Docker container built from `docker/Dockerfile` and deployed on the production host; development stays a direct host process (§2–§4). The CI/CD split: **CI** — while GitHub Actions is publishing, every push to `main` builds the image and pushes it under the image name set in `docker-compose.override.yml` (`latest` + `sha-<commit>` tags; `.github/workflows/docker.yml`; publication conditions under "Deployment names" below); PRs touching the app build the image without pushing, so Dockerfile breakage is caught before merge. **CD** — deploying an image to the production container is a deliberate manual act through `bun scripts/deploy-web.ts`: pulling is preferred while a published image is available, and `--build` (local build from the working tree) is the supported path while CI publish is unavailable — see "Pull path vs local build path" below for which one applies.
 
 Deployment maps one-to-one onto the ADR-0014 discipline:
 
 1. **Backup before migration** - run the pre-release DB check first when section 1 step 5 applies (it reads a copy, so it does not disturb the entrypoint backup). Then `docker/entrypoint.sh` copies the SQLite file (plus WAL/SHM sidecars; the server is not yet running, so a plain copy is consistent) to `backups/pre-deploy-<timestamp>.db` on every container start that finds an existing database. When the release must migrate before the new code serves traffic, use the migration-first sequence in §3 instead: there the entrypoint copy is taken **after** the migration and is therefore not a rollback artifact.
-2. **Migrate** — server boot applies pending migrations automatically (`CO_NEWBIZ_BOOTSTRAP_MIGRATIONS=auto`, `app/web-next/instrumentation.ts`); a fresh volume also bootstraps the first admin account (a random password is written once to `<data-dir>/bootstrap-admin-password.txt`, permissions 0600 — read it from inside the container: `docker exec co-newbiz-web cat /repo/db/data/bootstrap-admin-password.txt`, then delete the file after the first login; the container log never contains it).
+2. **Migrate** — server boot applies pending migrations automatically (`CO_NEWBIZ_BOOTSTRAP_MIGRATIONS=auto`, `app/web-next/instrumentation.ts`); a fresh volume also bootstraps the first admin account (a random password is written once to `<data-dir>/bootstrap-admin-password.txt`, permissions 0600 — read it from inside the container: `docker compose exec web cat /repo/db/data/bootstrap-admin-password.txt`, then delete the file after the first login; the container log never contains it).
 3. **Health check after** — `bun scripts/deploy-web.ts` polls `http://127.0.0.1:7749/api/health` and fails loudly (with rollback hints) if it does not pass. On failure: tag the previous image back (the script prints the exact `docker tag` command) and follow §6 for the database half — code rollback and DB rollback remain separate, sequenced actions.
 
    **A green health check is not evidence that migrations applied.** A guarded migration that aborts at boot leaves the container up and `/api/health` returning 200. When section 1 step 5 applied, verify after `/api/health` passes:
 
    - Re-run the check with `--post-deploy` (and the same `--expect-target`; needs approval, like the live run) and require no pending migrations.
-   - At minimum, `docker logs co-newbiz-web | grep "database bootstrap failed"` returns nothing.
+   - At minimum, `docker compose logs web | grep "database bootstrap failed"` returns nothing.
 
    A pending guarded migration after deploy is a failed release step and is reported as one.
 
@@ -127,15 +125,15 @@ Deployment maps one-to-one onto the ADR-0014 discipline:
 
 `bun scripts/deploy-web.ts --require-prerelease-evidence <file>` refuses to deploy unless `<file>` holds the JSON of a read-only run with `ship_0204: go` whose `checked_at` is within 24 hours. The flag is off by default; without it the script only prints a reminder. The deploy script never opens a production database and never runs the check itself - it validates a file a human produced earlier. CI never runs the check and never sees production data. Produce the file with `bun run db:prerelease-check ... > <file>` after the approved run.
 
-Layout: host port **7749** → container 7749 (compose `127.0.0.1:7749:7749` — loopback-bound: a TRUST_PROXY_HEADERS precondition, since an interface-wide binding would let a LAN peer hit 7749 directly and spoof CF-Connecting-IP; the dev server runs on 7748; 8787 is taken by an unrelated local Docker service). The database lives in the `co-newbiz-data` named volume mounted at the app's own `<repo>/db/data` directory — never point `CO_NEWBIZ_DB_PATH` elsewhere, because `db/client.ts` derives the migrations location from the DB path's grandparent directory — so container replacement never touches data. Secrets live only in the host-local `.env.prod` (create from the Production section of `.env.sample`; gitignored, never baked into the image). The image is public, so no `docker login` is needed — a PAT login would only be required if the image visibility were ever flipped back to private. While CI publish is unavailable, the pull can still fail; see “Pull path vs local build path” below.
+Layout: host port **7749** → container 7749 (compose `127.0.0.1:7749:7749` — loopback-bound: a TRUST_PROXY_HEADERS precondition, since an interface-wide binding would let a LAN peer hit 7749 directly and spoof CF-Connecting-IP; the dev server runs on 7748). The database lives in the `co-newbiz-data` named volume mounted at the app's own `<repo>/db/data` directory — never point `CO_NEWBIZ_DB_PATH` elsewhere, because `db/client.ts` derives the migrations location from the DB path's grandparent directory — so container replacement never touches data. Secrets live only in the host-local `.env.prod` (create from the Production section of `.env.sample`; gitignored, never baked into the image). The image is public, so no `docker login` is needed — a PAT login would only be required if the image visibility were ever flipped back to private. While CI publish is unavailable, the pull can still fail; see “Pull path vs local build path” below.
 
 §7 post-deployment checks apply unchanged: scheduled jobs stay registered at the **host OS scheduler** (launchd) per ADR-0019 — the container runs no in-process timers, and container replacement must not disturb the host scheduler registrations.
 
-**Deployment names (2026-12-23).** The image and container names of this deployment live in `docker-compose.override.yml`, which Compose merges automatically. Without that file Compose derives both from the project directory. A second installation on one host sets `CO_NEWBIZ_HOST_PORT`, `CO_NEWBIZ_DEV_PORT` and `CO_NEWBIZ_INSTANCE_SLUG` (scheduler entry and log directory names). CI publishes the image only when the override file deploys this repository's own ghcr image or the repository variable `CO_NEWBIZ_PUBLISH_IMAGE` is `true`.
+**Deployment names.** An optional `docker-compose.override.yml` sets the image and container names of a deployment; Compose merges it automatically. Without that file Compose derives both from the project directory. A second installation on one host sets `CO_NEWBIZ_HOST_PORT`, `CO_NEWBIZ_DEV_PORT` and `CO_NEWBIZ_INSTANCE_SLUG` (scheduler entry and log directory names). CI publishes the image only when the override file deploys this repository's own ghcr image or the repository variable `CO_NEWBIZ_PUBLISH_IMAGE` is `true`.
 
 ### Pull path vs local build path (when CI publish is blocked)
 
-Pulling is the preferred path: `bun scripts/deploy-web.ts` deploys the CI-built `ghcr.io/5throck/co-newbiz-web:latest`. That path assumes GitHub Actions is publishing. While CI publish is unavailable (for example an Actions account or quota problem), it does not hold:
+Pulling is the preferred path: `bun scripts/deploy-web.ts` deploys the CI-built `latest` image. That path assumes GitHub Actions is publishing. While CI publish is unavailable (for example an Actions account or quota problem), it does not hold:
 
 - `.github/workflows/docker.yml` fails or does not run, so `latest` stops advancing and a local `:latest` goes stale.
 - `docker compose pull web` can fail with a registry error.
@@ -147,14 +145,14 @@ In that state **`bun scripts/deploy-web.ts --build` is the supported deployment 
 Local builds stamp `org.opencontainers.image.revision` with `git rev-parse HEAD` (`deploy-web.ts --build` exports it and `docker-compose.yml` forwards it as a build arg; CI passes `GITHUB_SHA` on both the PR build and the publish job). Read it back:
 
 ```bash
-docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ghcr.io/5throck/co-newbiz-web:latest
+docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$(docker compose config --images web)"
 ```
 
 A manual build outside the script must pass the arg itself:
 
 ```bash
 CO_NEWBIZ_REVISION=$(git rev-parse HEAD) docker compose build web
-# or: docker build -f docker/Dockerfile --build-arg CO_NEWBIZ_REVISION=$(git rev-parse HEAD) -t ghcr.io/5throck/co-newbiz-web:latest .
+# or: docker build -f docker/Dockerfile --build-arg CO_NEWBIZ_REVISION=$(git rev-parse HEAD) -t "$(docker compose config --images web)" .
 ```
 
 If the label prints `unknown` or nothing, the image was built without a revision label. Identify it by content — sha256 of the three files that have been used to distinguish deployed commits, compared between the tree and the image:
@@ -162,7 +160,7 @@ If the label prints `unknown` or nothing, the image was built without a revision
 ```bash
 for f in client-identity.ts request-path.ts security-headers.ts; do
   printf '%-22s tree  %s\n' "$f" "$(shasum -a 256 "app/web-next/lib/$f" | cut -d' ' -f1)"
-  printf '%-22s image %s\n' "$f" "$(docker run --rm --entrypoint sha256sum ghcr.io/5throck/co-newbiz-web:latest "/repo/app/web-next/lib/$f" | cut -d' ' -f1)"
+  printf '%-22s image %s\n' "$f" "$(docker run --rm --entrypoint sha256sum "$(docker compose config --images web)" "/repo/app/web-next/lib/$f" | cut -d' ' -f1)"
 done
 ```
 
@@ -174,7 +172,7 @@ The production image carries no Python by default: the S8 simulation then runs i
 
 | `SIM_GPU` | Image content |
 |---|---|
-| `none` (default) | No Python. This is what CI pushes to `ghcr.io/5throck/co-newbiz-web` and what `bun scripts/deploy-web.ts` / `docker compose` use; neither passes the argument |
+| `none` (default) | No Python. This is what CI pushes and what `bun scripts/deploy-web.ts` / `docker compose` use; neither passes the argument |
 | `cpu` | Python and the numpy engine, no torch |
 | `cuda`, `rocm`, `xpu` | `cpu` plus the matching accelerator packages (`python/requirements-gpu-<x>.txt`) |
 
@@ -191,29 +189,17 @@ docker build -f docker/Dockerfile --build-arg SIM_GPU=cuda -t co-newbiz-web:cuda
 
 `next.config.ts` is loaded by `next start` at runtime and is not bundled into `.next`, so every local (relative) import it has, directly or transitively, must be copied explicitly in the `docker/Dockerfile` runtime stage. A missing copy crash-loops the container with `Cannot find module`. `tests/unit/dockerfile-next-config-imports.test.ts` fails when a relative import has no matching `COPY`.
 
-Post-deploy rule: if the health check fails, run `docker logs co-newbiz-web` first, before any other diagnosis or rollback, to read the actual startup error.
+Post-deploy rule: if the health check fails, run `docker compose logs web` first, before any other diagnosis or rollback, to read the actual startup error.
 
-### Operator cutover steps (2026-10-11 port swap)
+### Serving under a public hostname
 
-The Cloudflare tunnel (`cloudflared`, a docker container on the operator machine, configured outside this repository) targets host port 7749 for `https://newbiz.example.org`. Until the swap, 7749 was the dev server; afterwards it is the production container. Run in order:
+A reverse proxy or tunnel that publishes the app terminates TLS and forwards to the production port on the loopback interface (`127.0.0.1:7749`); it is configured outside this repository.
 
-```bash
-# 1. stop the dev server that currently holds 7749 (Ctrl-C in its terminal, or)
-lsof -ti tcp:7749 | xargs kill
-# 2. start dev on the new dev port
-cd app/web-next && bun run dev            # http://localhost:7748
-# 3. start production (pull when a published image is available; use --build while CI publish is blocked)
-docker compose pull web && docker compose up -d
-bun scripts/deploy-web.ts                 # alternative: pull + up + health check in one step
-curl -s http://127.0.0.1:7749/api/health  # expect {"status":"ok"}
-curl -sI https://newbiz.example.org/ | head -1
-```
+1. Set `CO_NEWBIZ_PUBLIC_ORIGIN=https://newbiz.example.org` (your public origin) in `.env.prod` (see the Production section of `.env.sample`), then recreate the container.
+2. Point local MCP client configs at `CO_NEWBIZ_API_BASE_URL=http://localhost:7748` (development) or the public URL.
+3. The production container starts with a fresh volume unless its data volume already exists; on first boot read the admin password once from `docker compose exec web cat /repo/db/data/bootstrap-admin-password.txt` (written with permissions 0600, never logged — delete the file after the first login).
 
-No dev-server host is built in. Every host other than localhost that fronts the dev server (LAN IP, Tailscale address, or a Cloudflare hostname such as `dev-newbiz.example.org`) must be listed in `CO_NEWBIZ_ALLOWED_DEV_ORIGINS` in the root `.env` (comma- or space-separated bare hostnames or IPs, no scheme or port; no code change needed). Restart the dev server afterwards: `next.config` is evaluated at startup and the root `.env` is not watched. Otherwise the dev server returns 403 for `/_next/webpack-hmr` and dev chunks and the page cannot hydrate. Production builds ignore this variable.
-
-Also set `CO_NEWBIZ_PUBLIC_ORIGIN=https://newbiz.example.org` in `.env.prod` (see the Production section of `.env.sample`) and update any local MCP client config to `CO_NEWBIZ_API_BASE_URL=http://localhost:7748` (or the public URL). The production container starts with a fresh volume unless `co-newbiz-data` already exists; on first boot read the admin password once from `docker exec co-newbiz-web cat /repo/db/data/bootstrap-admin-password.txt` (written with permissions 0600, never logged — delete the file after the first login).
-
-Rollback: `docker compose down`, then start the dev server on 7749 again (`cd app/web-next && bun --bun next dev -p 7749`) so the tunnel serves it as before; revert the port swap commit to restore the scripts.
+No dev-server host is built in. Every host other than localhost that fronts the dev server (a LAN IP, a VPN address, or a hostname such as `dev-newbiz.example.org`) must be listed in `CO_NEWBIZ_ALLOWED_DEV_ORIGINS` in the root `.env` (comma- or space-separated bare hostnames or IPs, no scheme or port; no code change needed). Restart the dev server afterwards: `next.config` is evaluated at startup and the root `.env` is not watched. Otherwise the dev server returns 403 for `/_next/webpack-hmr` and dev chunks and the page cannot hydrate. Production builds ignore this variable.
 
 ### Production environment settings
 
@@ -249,7 +235,7 @@ Rotate the secret by updating the Cloudflare rule and `.env.prod` together and r
 
 ### Public CORS allowlist, page rate limit and image endpoint (2026-12-18)
 
-- **CORS allowlist.** Public OAuth endpoints (`/api/oauth/register`, `/api/oauth/token`, `/api/oauth/revoke`) and the `/.well-known` metadata routes use a request-aware allowlist: `CO_NEWBIZ_PUBLIC_ORIGIN` plus `CO_NEWBIZ_MCP_ALLOWED_ORIGINS`. An allowed browser `Origin` is echoed (normalized, trailing slash stripped) in `Access-Control-Allow-Origin` with `Vary: Origin`; preflight `OPTIONS` returns 204 with allow methods/headers/max-age only for an allowed origin and never emits `Access-Control-Allow-Origin: *` or `Access-Control-Allow-Credentials`. `CO_NEWBIZ_MCP_ALLOWED_ORIGINS` must include any browser-based MCP client origin other than the pinned public origin. Non-browser clients (requests without an `Origin` header) are unaffected. Both `.env.prod` and the root `.env` already pin `CO_NEWBIZ_PUBLIC_ORIGIN` (value not reproduced here).
+- **CORS allowlist.** Public OAuth endpoints (`/api/oauth/register`, `/api/oauth/token`, `/api/oauth/revoke`) and the `/.well-known` metadata routes use a request-aware allowlist: `CO_NEWBIZ_PUBLIC_ORIGIN` plus `CO_NEWBIZ_MCP_ALLOWED_ORIGINS`. An allowed browser `Origin` is echoed (normalized, trailing slash stripped) in `Access-Control-Allow-Origin` with `Vary: Origin`; preflight `OPTIONS` returns 204 with allow methods/headers/max-age only for an allowed origin and never emits `Access-Control-Allow-Origin: *` or `Access-Control-Allow-Credentials`. `CO_NEWBIZ_MCP_ALLOWED_ORIGINS` must include any browser-based MCP client origin other than the pinned public origin. Non-browser clients (requests without an `Origin` header) are unaffected.
 - **Public page rate limit.** The proxy limits all non-API page/RSC `GET`/`HEAD` requests with two sliding windows per trusted client identity (`resolveClientIdentity`; fail-closed shared `untrusted-direct` bucket when edge trust is missing): burst 120 requests per 10 s and sustained 1200 requests per 60 s. Request headers are not inspected (`RSC`/`Next-Router-Prefetch` are stripped before the proxy, so spoofed headers cannot bypass). Over either limit returns 429 with `Retry-After` and `Cache-Control: no-store`; `/_next/static/*`, `/favicon.ico`, `/_next/image*` and `/api/health` are not counted.
 - **Image optimizer.** `/_next/image*` (prefix match, including encoded variants) returns 404 at the proxy, and `next.config.ts` sets `images.unoptimized: true` so Next's optimizer handler returns 404 before optimization. The application has no `next/image` usage.
 
@@ -302,7 +288,7 @@ Verification: after the change, re-add the custom connector with defaults (DCR).
 
 ### Host-side port-publish invariant probe (`prod-port-probe`)
 
-The compose healthcheck runs its `fetch` **inside** the container, so it cannot see one outage class: Docker Desktop (macOS) loses the host port-forward while the container keeps running and serving `/api/health` internally — `NetworkSettings.Ports["7749/tcp"]` is empty, nothing listens on host 127.0.0.1:7749, and the tunnel goes dark. `docker restart` does **not** fix it (the same container object replays the dead state); `docker compose up -d --force-recreate web` does. The probe (design addendum REQ-P8–P11 in `docs/designs/2026-09-21-docker-prod-cicd-design.md`) is a read-only **host** process — one `docker inspect co-newbiz-web`, one `GET http://127.0.0.1:7749/api/health` (override with `CO_NEWBIZ_HEALTH_URL`), zero DB writes, no secrets — that runs every 5 minutes and classifies invariant-first:
+The compose healthcheck runs its `fetch` **inside** the container, so it cannot see one outage class: Docker Desktop (macOS) loses the host port-forward while the container keeps running and serving `/api/health` internally — `NetworkSettings.Ports["7749/tcp"]` is empty, nothing listens on host 127.0.0.1:7749, and the tunnel goes dark. `docker restart` does **not** fix it (the same container object replays the dead state); `docker compose up -d --force-recreate web` does. The probe (design addendum REQ-P8–P11 in `docs/designs/2026-09-21-docker-prod-cicd-design.md`) is a read-only **host** process — one `docker inspect` of the web container, one `GET http://127.0.0.1:7749/api/health` (override with `CO_NEWBIZ_HEALTH_URL`), zero DB writes, no secrets — that runs every 5 minutes and classifies invariant-first:
 
 | Outcome | Meaning | Exit code |
 |---|---|---|
@@ -384,7 +370,7 @@ Because `--stall-ms 20000` exceeds the default 15000 ms bound, the probe on dev/
 
 ## 9. Scheduler (Minute-Tick)
 
-Periodic jobs fire from the host OS scheduler, one launchd entry per environment (`local.co-newbiz.<env>.tick`, ADR-0189). The dev tick runs `schedule-tick.ts` as a host process against the dev DB; the prod tick runs it **inside the `co-newbiz-web` container** via `docker exec -e CO_NEWBIZ_SCHEDULER_ENV=prod ...` — the prod tick therefore requires the container to be up, and the installer injects the environment flag itself (no container env setup needed). Install, verify (heartbeat), seed, uninstall, and troubleshooting: `docs/runbooks/scheduler.md`. §7 applies unchanged: container replacement must not disturb the host scheduler registrations.
+Periodic jobs fire from the host OS scheduler, one launchd entry per environment (`local.co-newbiz.<env>.tick`, ADR-0189). The dev tick runs `schedule-tick.ts` as a host process against the dev DB; the prod tick runs it **inside the web container** via `docker exec -e CO_NEWBIZ_SCHEDULER_ENV=prod ...` — the prod tick therefore requires the container to be up, and the installer injects the environment flag itself (no container env setup needed). Install, verify (heartbeat), seed, uninstall, and troubleshooting: `docs/runbooks/scheduler.md`. §7 applies unchanged: container replacement must not disturb the host scheduler registrations.
 
 ## 10. Related
 

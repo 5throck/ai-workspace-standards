@@ -42,22 +42,12 @@ Every backup produces two files: `<name>.sqlite.<timestamp>.bak` and `<name>.sql
 5. **Backfill dry run**: `bun scripts/co-newbiz/backfill-external-cagr-null.ts --dry-run` and review the counts.
 6. **Backfill apply**: `bun scripts/co-newbiz/backfill-external-cagr-null.ts --apply --db-path <live.sqlite> --backup-dir <dir>`. `--apply` (and `--rollback <manifest> --apply`) refuses to run without BOTH explicit paths; in Docker the backup dir must be `--backup-dir /backups`. The script takes its own backup and writes a rollback manifest next to it; `--rollback <manifest> --apply` reverts the data, `restore.ts` with the step-1 backup reverts everything.
 
-## 4. Rehearsal Log
+## 4. Rehearse the Restore
 
-**2026-08-20 — Wave 5.9, first real rehearsal** (`deployment-and-release`/`database-operations` skills' own discipline, executed for real rather than only described):
+A rollback plan that has never been executed is unverified. Before relying on it, rehearse on a scratch database: back up, change or delete data, restore, and check both row counts and row content. Also run a migration rollback: restore the pre-migration backup and confirm the migration's effect is gone. `restore.ts` checkpoint-truncates the live connection's WAL before copying the backup over it, so leftover `-wal` frames cannot re-apply the writes the restore is meant to undo (`tests/unit/backup-restore.test.ts`). Record each rehearsal with the release record.
 
-- **Recovery drill**: fresh migrated scratch DB seeded with 2 rows → backed up → live file deleted (simulated total data loss) → restored → verified row counts AND actual row content matched. **Pass.**
-- **Rollback rehearsal**: scratch DB migrated through 0009 → backed up (pre-migration-0010 state) → migration 0010 (`idx_audit_log_created_at`, a real, useful index — see its own file) applied and confirmed present → restore run against the pre-0010 backup → confirmed the index was gone and `schema_migrations` back to 9 rows. **First attempt failed** (see §5); **second attempt, after the fix, passed.**
+## 5. Related
 
-## 5. Defect Found During Rehearsal (and why the rehearsal discipline matters)
-
-The first rollback rehearsal attempt reported "restore verified" but the migration's effect (the new index) was still present afterward — `restore.ts` had copied the backup's main `.sqlite` file over the live path, but left the live DB's own `-wal`/`-shm` sidecar files in place. SQLite replayed those leftover WAL frames (containing the post-backup migration-0010 write) on next open, silently re-applying exactly the write the restore was supposed to undo — the row-count verification even passed, because the check ran against the DB *after* the WAL replay had already re-added the data, not against the file that was actually copied.
-
-Fixed by checkpoint-truncating the live connection's own WAL in place (`PRAGMA wal_checkpoint(TRUNCATE)`) before closing and copying the backup over it, rather than attempting to delete the sidecar files afterward (which also turned out to have its own Windows file-lock timing issue during testing). Re-rehearsed after the fix — passed. This is the concrete example `deployment-and-release`'s own skill file points to when it says a rollback plan that has never been executed is unverified, not proven: this defect would not have been caught by code review alone; it took an actual restore-and-check to surface.
-
-## 6. Related
-
-- `db/migrations/0010_audit_log_created_at_index.sql` — the migration used for the rehearsal (a genuine, useful index, not a throwaway)
 - `tests/unit/backup-restore.test.ts` — the encoded regression tests for this behavior
 - the `deployment-and-release` row in `skills/SKILLS.md`, the `database-operations` row in `skills/SKILLS.md` — the operational disciplines this runbook implements
 - **Initial training showcase slice implemented** — training scenario apply/remove/reset on the dedicated training profile now takes a pre-operation backup through `scripts/co-newbiz/backup.ts`, requires plan confirmation and password re-authentication, and removes rows through the ownership ledger; see [`docs/runbooks/training-environment.md`](training-environment.md) (ADR-0238, `docs/designs/2026-12-19-training-demo-scenarios-design.md`). Practice checkpoints, localized scenario content/Japanese runtime, wiki training projection and full training-profile job/integration suppression are pending. Multilingual schema migration/backfill follows the migration backup discipline (ADR-0014/ADR-0236, `docs/designs/2026-12-19-multilingual-coverage-design.md`).

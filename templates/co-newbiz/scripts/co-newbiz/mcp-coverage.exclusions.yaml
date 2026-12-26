@@ -318,3 +318,159 @@ exclusions:
     kind: route
     route: "POST /api/admin/human-roles/{}/revoke"
     reason: Revoking a human-role grant is an administrator's cookie-session act (ADR-0186 D6).
+  - id: put-opportunities
+    kind: route
+    route: "PUT /api/opportunities/{}"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: put-opportunities-driver-links
+    kind: route
+    route: "PUT /api/opportunities/{}/driver-links"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-opportunities-checklist-screening
+    kind: route
+    route: "POST /api/opportunities/{}/checklist-screening"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-opportunities-committee-sessions-positions
+    kind: route
+    route: "POST /api/opportunities/{}/committee-sessions/{}/positions"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-projects-committee-sessions-positions
+    kind: route
+    route: "POST /api/projects/{}/committee-sessions/{}/positions"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-opportunities-review-acks
+    kind: route
+    route: "POST /api/opportunities/{}/review-acks"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-projects-review-acks
+    kind: route
+    route: "POST /api/projects/{}/review-acks"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-reviews-audit-sample
+    kind: route
+    route: "POST /api/reviews/{}/audit-sample"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-brownfield-targets
+    kind: route
+    route: "POST /api/brownfield/{}/targets/{}"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-brownfield-target-proposals-ignore
+    kind: route
+    route: "POST /api/brownfield/{}/target-proposals/ignore"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-companies-competitors-exclude
+    kind: route
+    route: "POST /api/companies/{}/competitors/{}/exclude"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-companies-competitors-restore
+    kind: route
+    route: "POST /api/companies/{}/competitors/{}/restore"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-our-company-members-competitors-exclude
+    kind: route
+    route: "POST /api/our-company/members/{}/competitors/{}/exclude"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-our-company-members-competitors-restore
+    kind: route
+    route: "POST /api/our-company/members/{}/competitors/{}/restore"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-companies-financial-sources-choose
+    kind: route
+    route: "POST /api/companies/{}/financial-sources/choose"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-our-company-members-profile-overrides
+    kind: route
+    route: "POST /api/our-company/members/{}/profile/overrides"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-our-company-groups-business-targets
+    kind: route
+    route: "POST /api/our-company/groups/{}/business-targets"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: put-our-company-groups-business-targets
+    kind: route
+    route: "PUT /api/our-company/groups/{}/business-targets"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: put-synergy-analyses-shortlist-items
+    kind: route
+    route: "PUT /api/synergy/analyses/{}/shortlist-items"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-synergy-analyses-linkage-items
+    kind: route
+    route: "POST /api/synergy/analyses/{}/linkage-items"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: patch-market-overview-industry-chain-links
+    kind: route
+    route: "PATCH /api/market-overview/industry/{}/chain-links/{}"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-market-overview-industry-calibration
+    kind: route
+    route: "POST /api/market-overview/industry/{}/calibration/{}"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: patch-market-overview-propagation
+    kind: route
+    route: "PATCH /api/market-overview/propagation/{}"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-market-overview-analyses-corrections
+    kind: route
+    route: "POST /api/market-overview/analyses/{}/corrections"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-market-overview-analyses-segment-remap
+    kind: route
+    route: "POST /api/market-overview/analyses/{}/segment-remap"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-market-overview-analyses-waivers
+    kind: route
+    route: "POST /api/market-overview/analyses/{}/waivers"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-projects-value-chain-links
+    kind: route
+    route: "POST /api/projects/{}/value-chain-links"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-projects-value-chain-links-retire
+    kind: route
+    route: "POST /api/projects/{}/value-chain-links/{}/retire"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-projects-value-chain-links-revisions
+    kind: route
+    route: "POST /api/projects/{}/value-chain-links/{}/revisions"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: put-projects-business-case
+    kind: route
+    route: "PUT /api/projects/{}/business-case"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: put-projects-capability-dd
+    kind: route
+    route: "PUT /api/projects/{}/capability-dd"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-projects-dd-domain-adopt
+    kind: route
+    route: "POST /api/projects/{}/dd-domain-adopt"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: put-projects-risk-assessment
+    kind: route
+    route: "PUT /api/projects/{}/risk-assessment"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: put-projects-dd-findings
+    kind: route
+    route: "PUT /api/projects/{}/dd/findings"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: put-projects-partners
+    kind: route
+    route: "PUT /api/projects/{}/partners/{}"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: put-projects-partners-findings
+    kind: route
+    route: "PUT /api/projects/{}/partners/{}/findings/{}"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-projects-comp-parity-packages
+    kind: route
+    route: "POST /api/projects/{}/comp-parity/packages"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-projects-share-links
+    kind: route
+    route: "POST /api/projects/{}/share-links"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.
+  - id: post-interpretations
+    kind: route
+    route: "POST /api/interpretations"
+    reason: Records a human judgement, approval, or account or policy act; a person performs it from a web session.

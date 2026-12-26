@@ -6,7 +6,7 @@
 // once confirmed — ADR-0196 decision 4).
 import { committeeSessionForProject } from "../../../../../../../lib/committee-session.ts";
 import { visibleProject } from "../../../../../../../lib/project-visibility.ts";
-import { authenticate, requireBusinessActor } from "../../../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied, requireBusinessActor } from "../../../../../../../lib/auth.ts";
 import {
   buildCommitteeMinutes,
   buildCommitteeMinutesJson,
@@ -58,6 +58,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!committeeSessionForProject(id, sessionId)) return notFound();
   if (!visibleProject(ctx, id, { includeClosed: true })) return notFound();
   const body = (await request.json().catch(() => null)) as { confirm?: boolean; regenerate?: boolean } | null;
+  if (body?.confirm === true) {
+    const denied = humanOnlyDenied(ctx, "Confirming committee minutes is a human act in a web session.");
+    if (denied) return denied;
+  }
   if (body?.confirm === true && body.regenerate === true) {
     return badRequest("invalid_request", "Confirm and regenerate are mutually exclusive.");
   }

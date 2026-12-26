@@ -14,7 +14,7 @@ import chainLinkData from "./chain-links.data.json";
 import { getDb } from "../../../../../../../../db/client.ts";
 import { appendAudit } from "../../../../../../../../db/lib/access-control.ts";
 import { ulid } from "../../../../../../../../db/lib/ulid.ts";
-import { authenticate, requireBusinessActor } from "../../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied, requireBusinessActor } from "../../../../../../lib/auth.ts";
 import { badRequest, notFound, ok } from "../../../../../../lib/envelope.ts";
 import { route } from "../../../../../../lib/route.ts";
 import { classifyStoredVersionGrounding } from "../../../../../../lib/s1-grounding.ts";
@@ -36,9 +36,6 @@ export const POST = route(async (request: Request, { params }: { params: Promise
   const { industryId } = await params;
   const db = getDb();
 
-  const industry = db.query("SELECT id FROM md_industry WHERE id = ?").get(industryId) as { id: string } | null;
-  if (!industry) return notFound();
-
   const body = (await request.json().catch(() => null)) as {
     relation?: string;
     industry_id?: string;
@@ -48,6 +45,12 @@ export const POST = route(async (request: Request, { params }: { params: Promise
     versionNo?: number;
     candidateKey?: number;
   } | null;
+  if (body?.approved_proposal === true) {
+    const denied = humanOnlyDenied(ctx, "Approving a proposed value-chain link is a human act in a web session.");
+    if (denied) return denied;
+  }
+  const industry = db.query("SELECT id FROM md_industry WHERE id = ?").get(industryId) as { id: string } | null;
+  if (!industry) return notFound();
   return db
     .transaction(() => {
       const relation = body?.relation as Relation | undefined;

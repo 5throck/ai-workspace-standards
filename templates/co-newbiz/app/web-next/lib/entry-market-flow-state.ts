@@ -101,10 +101,8 @@ export const NO_COMPLETED_VERSIONS = emf("ko", "noCompletedVersions");
 export const VERSION_PLACEHOLDER = emf("ko", "versionPlaceholder");
 
 /**
- * Placeholder for `진입 시장 정보` (market_brief). 2026-10-19 decider report:
- * the old hardcoded example named a construction-equipment breaker market, which
- * is meaningless on an unrelated opportunity (e.g. an M&A robotics deal). The
- * example is now composed from the LINKED S1 version's industry and the matrix
+ * Placeholder for `진입 시장 정보` (market_brief). A hardcoded example from one
+ * industry is meaningless on an unrelated opportunity, so the example is composed from the LINKED S1 version's industry and the matrix
  * scope, so it shows the domain the person is actually working in; with no
  * linked version it degrades to a domain-neutral prompt instead of another
  * industry's example.

@@ -13,6 +13,7 @@ import { gateGoPrerequisiteGaps, latestGateDecisions, type GateId } from "../../
 import { resolveRequestLocale } from "../../../../../lib/request-locale.ts";
 import { badRequest, fail, notFound, ok, unprocessable } from "../../../../../lib/envelope.ts";
 import { route } from "../../../../../lib/route.ts";
+import { humanSessionDenied } from "../../../../../lib/gate-integrity.ts";
 import { resolveClientIdentity } from "../../../../../lib/client-identity.ts";
 import { goLadderCheck, goRationaleCheck } from "../../../../../lib/gate-write-checks.ts";
 import {
@@ -117,9 +118,14 @@ export const GET = route(async (request: Request, { params }: { params: Promise<
 });
 
 export const POST = route(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
+  // A gate verdict is a human act: web session only (no bearer token, agent identity or delegated MCP principal).
+  const early = humanSessionDenied(request, null);
+  if (early) return early;
   const auth = authenticate(request);
   if (!auth.ok) return auth.response;
   const ctx = auth.auth;
+  const human = humanSessionDenied(request, ctx);
+  if (human) return human;
   {
     const denied = requireBusinessActor(ctx, "write", {
       viewerMessage: "Recording gate decisions requires the analyst role or higher.",

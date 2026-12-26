@@ -9,7 +9,7 @@ import { getDb } from "../../../../../../../../../db/client.ts";
 import { appendAudit } from "../../../../../../../../../db/lib/access-control.ts";
 import { committeeSessionForOpportunity } from "../../../../../../../lib/committee-session.ts";
 import { visibleProject } from "../../../../../../../lib/project-visibility.ts";
-import { authenticate, requireBusinessActor } from "../../../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied, requireBusinessActor } from "../../../../../../../lib/auth.ts";
 import {
   buildCommitteeMinutes,
   buildCommitteeMinutesJson,
@@ -61,6 +61,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!committeeSessionForOpportunity(id, sessionId, (pid) => !!visibleProject(ctx, pid, { includeClosed: true })))
     return notFound();
   const body = (await request.json().catch(() => null)) as { confirm?: boolean; regenerate?: boolean } | null;
+  if (body?.confirm === true) {
+    const denied = humanOnlyDenied(ctx, "Confirming committee minutes is a human act in a web session.");
+    if (denied) return denied;
+  }
   if (body?.confirm === true && body.regenerate === true) {
     return badRequest("invalid_request", "Confirm and regenerate are mutually exclusive.");
   }

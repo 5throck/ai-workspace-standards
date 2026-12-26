@@ -19,6 +19,7 @@ import { validateSession, type UserRole } from "../../../db/lib/accounts.ts";
 import { classifyApiTokenRejection, validateApiToken, type TokenScope } from "../../../db/lib/api-tokens.ts";
 import { forbidden, unauthorized } from "./envelope.ts";
 import { AGENT_KEYS } from "./agent-registry.generated.ts";
+import { isHumanOnly } from "./human-only-routes.ts";
 import { currentPrincipal } from "./mcp/principal-context.ts";
 import { resolveClientIdentity } from "./client-identity.ts";
 import {
@@ -270,6 +271,19 @@ export function authenticate(request: Request): AuthResult {
   ) {
     return refuse("insufficient_scope", auth.userId, "bearer_read_scope_mutation", () =>
       forbidden("insufficient_scope", "This token is read-scoped; the requested mutation needs the 'write' scope."),
+    );
+  }
+
+  // Human decisions, approvals and deletions need a web session: no bearer credential reaches them.
+  if (
+    auth.via === "bearer" &&
+    (request.method === "DELETE" || isHumanOnly(request.method, requestContext.path, null))
+  ) {
+    return refuse("human_only", auth.userId, "bearer_or_agent_identity", () =>
+      forbidden(
+        "human_only",
+        "This action is exercised from a human web session; bearer tokens and agent sessions cannot perform it.",
+      ),
     );
   }
 
