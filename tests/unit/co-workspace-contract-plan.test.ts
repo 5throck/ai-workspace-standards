@@ -19,6 +19,16 @@ describe("planStep", () => {
     expect(step).toEqual({ tool: "subagent", args: { subagent_type: "agent_1", intent: "contract check", description: 'CALL run_code {"code":"a ;; b"}' } });
   });
 
+  test("PAR delegates each task in one answer; a role task is echoed back", () => {
+    const step = planStep([user("PAR agent_w ROLE critic: a ||| ROLE planner: b")], TOOLS) as any;
+    expect(step.calls.map((c: any) => [c.tool, c.args.subagent_type, c.args.description])).toEqual([
+      ["subagent", "agent_w", "ROLE critic: a"],
+      ["subagent", "agent_w", "ROLE planner: b"],
+    ]);
+    expect(planStep([user("PAR agent_w x ||| y"), tool("one"), tool("two")], TOOLS)).toEqual({ text: "DONE\none\ntwo" });
+    expect(planStep([user("ROLE critic: look at it")], TOOLS)).toEqual({ text: "DONE ROLE critic: look at it" });
+  });
+
   test("an unknown tool and plain text are answered, SLOW streams", () => {
     expect((planStep([user("CALL nope {}")], TOOLS) as any).text).toContain("MISSING TOOL nope");
     expect(planStep([user("hello")], TOOLS)).toEqual({ text: "DONE" });
