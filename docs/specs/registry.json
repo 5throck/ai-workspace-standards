@@ -6046,10 +6046,11 @@
       "id": "2026-12-26-co-workspace-librechat-removal-design",
       "title": "co workspace librechat removal design",
       "file": "docs/designs/2026-12-26-co-workspace-librechat-removal-design.md",
-      "status": "proposed",
+      "status": "implemented",
       "source": "architect",
       "created": "2026-12-26",
-      "last_updated": "2026-12-26"
+      "last_updated": "2026-12-26",
+      "review_notes": "PR #2767: 70 files deleted, 14 restored; unit suite, service typecheck, compose checks and gateway image build passed on the branch"
     },
     {
       "id": "2026-12-26-instruction-bootstrap-followups-design",

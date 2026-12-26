@@ -1,6 +1,6 @@
 # Remove the LibreChat-based co-workspace
 
-- **Status**: proposed. The removal itself is ordered by the owner ([DEC-20261226-07](../decisions/DEC-20261226-07.md)); this document defines its scope.
+- **Status**: implemented in PR #2767. The removal itself is ordered by the owner ([DEC-20261226-07](../decisions/DEC-20261226-07.md)); this document defines its scope.
 - **Date**: 2026-12-26
 - **Spec id**: `2026-12-26-co-workspace-librechat-removal-design`
 - **Withdraws**: [ADR-0118](../adr/0118-co-workspace-librechat-native-agents.md), the [adoption design](2026-12-24-co-workspace-librechat-adoption-design.md) and the [stage 1 plan](2026-12-24-co-workspace-librechat-stage1-plan.md)
