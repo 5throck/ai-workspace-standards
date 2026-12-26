@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: abedb37365765256b105c7269f4a3dd82f6134cdf8d2a53e71df55598f4f1150
+content_hash: 7b15dcbea5cbc5c2c0c2b93bad3e43bb1e0c18d0aefc02144f1fc276a52ef0b8
 ---
 
 # co-abap
@@ -159,6 +159,22 @@ Three further workflow steps are named conventions the **PM orchestrates** (not 
 
 This variant focuses on AI-assisted SAP ABAP development using the vsp MCP server, with PM-led multi-agent orchestration, six SAP module analysts (SD, MM, FI, CO, PP, LE), technical execution agents, and automated QA chains.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*

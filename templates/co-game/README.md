@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 6680958ffbfa399308feba2f976fe201a5b3d49057214f505bcaa2c6c1205df8
+content_hash: 404fb5328c4fa0ffc573e8f295bd3d3dbaab4ebbbe76a137095659655e1b763c
 ---
 
 # co-game
@@ -139,6 +139,22 @@ This variant focuses on HTML5 Canvas game development using Vanilla TypeScript w
 
 Promoted from beta on 2026-08-12. See `variant.json` for lifecycle history.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*
