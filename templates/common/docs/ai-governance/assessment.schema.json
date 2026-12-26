@@ -221,6 +221,48 @@
           "enum": [
             "project"
           ]
+        },
+        "obligations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/legalObligation"
+          }
+        }
+      }
+    },
+    "legalObligation": {
+      "type": "object",
+      "required": [
+        "jurisdiction",
+        "instrument",
+        "adopter_check",
+        "verification"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "jurisdiction": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}(-[A-Z0-9]+)?$"
+        },
+        "instrument": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 200
+        },
+        "adopter_check": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 400
+        },
+        "verification": {
+          "enum": [
+            "verified",
+            "unverified"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }
@@ -258,7 +300,11 @@
     },
     "industrySpecificDomain": "industry_specific",
     "delegableGroups": [
+      "legal_domains",
       "it_audit_controls"
+    ],
+    "nonDelegableRows": [
+      "access_control_hitl"
     ]
   }
 }

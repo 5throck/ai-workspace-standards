@@ -3861,6 +3861,11 @@
       "layer": "L0"
     },
     {
+      "id": "dec:DEC-20261226-04",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
       "id": "doc:AGENTS.md",
       "type": "doc",
       "layer": "L0"
@@ -11442,8 +11447,8 @@
       "name": "promote-variant",
       "scope": "root",
       "capability": "promote-variant",
-      "content_hash": "6207d30b84b2194f",
-      "version": "1.8.0",
+      "content_hash": "025ed40fedb0a5ce",
+      "version": "1.8.1",
       "mirrors": [
         "skills/promote-variant/SKILL.md",
         ".claude/skills/promote-variant/SKILL.md",
@@ -15906,6 +15911,12 @@
     {
       "type": "cites_skill",
       "from": "dec:DEC-20261226-03",
+      "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "cites_skill",
+      "from": "dec:DEC-20261226-04",
       "to": "skill:common/decision-record",
       "source": "skills_used"
     },

@@ -92,6 +92,28 @@ function cli(args: string[], cwd = ROOT): { exit: number; stdout: string; stderr
 }
 
 describe("ai-governance-audit.ts", () => {
+  test("delegated template rows are reported apart and add no finding", () => {
+    const root = fixture();
+    const path = join(root, "templates", "co-test", "docs", "ai-governance", "assessment.json");
+    const a = JSON.parse(readFileSync(path, "utf8"));
+    a.legal_domains.privacy = {
+      status: "delegated_to_project",
+      delegated_to: "project",
+      owner: "pm",
+      reviewed_at: "2026-12-19",
+      rationale: "the adopting project must set the processing basis",
+      obligations: [{ jurisdiction: "KR", instrument: "Fixture Protection Act", adopter_check: "Check the legal basis before any personal data is processed.", verification: "unverified" }],
+    };
+    writeFileSync(path, JSON.stringify(a));
+    const reportPath = join(root, "report.md");
+    const res = cli(["--root", root, "--scope", "templates", "--mode", "enforce", "--json", "--report", reportPath]);
+    expect(res.exit).toBe(0);
+    const report = JSON.parse(res.stdout);
+    expect(report.findings).toEqual([]);
+    expect(report.delegated).toEqual([{ scope: "templates", subject: "co-test", rows: ["privacy"] }]);
+    expect(readFileSync(reportPath, "utf8")).toContain("| templates/co-test | 1 | privacy |");
+  });
+
   test("resolved workspace + template pass in baseline", () => {
     const root = fixture();
     const res = cli(["--root", root, "--scope", "workspace,templates", "--mode", "baseline", "--json"]);
