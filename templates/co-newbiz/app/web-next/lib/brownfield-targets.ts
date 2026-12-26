@@ -395,6 +395,21 @@ export function findPatchCollision(
   return null;
 }
 
+/** True when the patch would replace who a Short List candidate is (name or
+ *  DART code) — the same effect as excluding it and shortlisting another. */
+export function replacesShortlistedIdentity(
+  db: Database,
+  targetId: string,
+  patch: { company_name?: string; dart_corp_code?: string | null },
+): boolean {
+  const row = db.query("SELECT * FROM brownfield_target WHERE id = ?").get(targetId) as TargetRow | undefined;
+  if (row?.status !== "shortlisted") return false;
+  const nextName =
+    patch.company_name !== undefined ? canonicalCompanyName(patch.company_name) || row.company_name : row.company_name;
+  const nextCode = patch.dart_corp_code !== undefined ? patch.dart_corp_code?.trim() || null : row.dart_corp_code;
+  return nextName !== row.company_name || (nextCode || null) !== (row.dart_corp_code || null);
+}
+
 export interface UpdateTargetFieldsPatch {
   company_name?: string;
   /** Absent key = unchanged; explicit null = clear (fixes the opp-keyed

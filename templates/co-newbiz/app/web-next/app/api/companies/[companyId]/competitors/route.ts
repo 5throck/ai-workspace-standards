@@ -1,9 +1,13 @@
 // 경쟁사 등록 (md_company 주체) — member 라우트와 동일 계약(ADR-0142).
-import { authenticate, requireBusinessActor } from "../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied, requireBusinessActor } from "../../../../../lib/auth.ts";
 import { badRequest, notFound, ok } from "../../../../../lib/envelope.ts";
 import { getDb } from "../../../../../../../db/client.ts";
 import { resolveCompanySubject } from "../../../../../lib/company-profile-pipeline.ts";
-import { listConfirmedCompetitors, registerCompetitor } from "../../../../../lib/company-competitors.ts";
+import {
+  listConfirmedCompetitors,
+  registerCompetitor,
+  restoresExcludedCompetitor,
+} from "../../../../../lib/company-competitors.ts";
 
 export async function GET(request: Request, { params }: { params: Promise<{ companyId: string }> }) {
   const auth = authenticate(request);
@@ -47,6 +51,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ com
   }
   const db = getDb();
   if (!db.query("SELECT id FROM md_company WHERE id = ?").get(companyId)) return notFound();
+  if (restoresExcludedCompetitor(db, resolveCompanySubject(db, companyId), body.name)) {
+    const denied = humanOnlyDenied(auth.auth, "Bringing back an excluded competitor is a human act in a web session.");
+    if (denied) return denied;
+  }
   try {
     const result = registerCompetitor(
       db,

@@ -1,10 +1,11 @@
 // S7 대상 선정 — 후보 수정(PATCH) / 체크리스트 판정 저장(POST).
 import { getDb } from "../../../../../../../../db/client.ts";
 import { appendAudit } from "../../../../../../../../db/lib/access-control.ts";
-import { authenticate, requireBusinessActor } from "../../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied, requireBusinessActor } from "../../../../../../lib/auth.ts";
 import { badRequest, fail, notFound, ok } from "../../../../../../lib/envelope.ts";
 import {
   findPatchCollision,
+  replacesShortlistedIdentity,
   screeningSummary,
   insertTargetEvidence,
   updateTargetFields,
@@ -39,6 +40,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ op
     .query("SELECT id FROM brownfield_target WHERE id = ? AND opportunity_id = ?")
     .get(targetId, oppId) as { id: string } | undefined;
   if (!existing) return notFound();
+  if (replacesShortlistedIdentity(db, targetId, body ?? {})) {
+    const denied = humanOnlyDenied(
+      auth.auth,
+      "Changing who a Short List candidate is is a human act in a web session.",
+    );
+    if (denied) return denied;
+  }
   // design 2026-11-11 §5.1 — a PATCH that would collide the target onto a
   // different non-excluded sibling (same code or same canonical name) is a
   // 409 with existing_target_id; merging targets stays a human action.

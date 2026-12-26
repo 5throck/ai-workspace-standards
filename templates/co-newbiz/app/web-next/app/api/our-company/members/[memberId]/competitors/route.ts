@@ -1,10 +1,14 @@
 // 경쟁사 등록 — 제안 수용(discovery_source=ai_proposal) 또는 수작업 등록
 // (manual). 확정 행은 이 사람의 행위로만 생긴다(ADR-0142 경계 #2).
-import { authenticate, requireBusinessActor } from "../../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied, requireBusinessActor } from "../../../../../../lib/auth.ts";
 import { badRequest, notFound, ok } from "../../../../../../lib/envelope.ts";
 import { getDb } from "../../../../../../../../db/client.ts";
 import { resolveMemberSubject } from "../../../../../../lib/company-profile-pipeline.ts";
-import { listConfirmedCompetitors, registerCompetitor } from "../../../../../../lib/company-competitors.ts";
+import {
+  listConfirmedCompetitors,
+  registerCompetitor,
+  restoresExcludedCompetitor,
+} from "../../../../../../lib/company-competitors.ts";
 
 export async function GET(request: Request, { params }: { params: Promise<{ memberId: string }> }) {
   const auth = authenticate(request);
@@ -39,6 +43,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ mem
   }
   const db = getDb();
   if (!db.query("SELECT id FROM company_group_member WHERE id = ?").get(memberId)) return notFound();
+  if (restoresExcludedCompetitor(db, resolveMemberSubject(db, memberId), body.name)) {
+    const denied = humanOnlyDenied(auth.auth, "Bringing back an excluded competitor is a human act in a web session.");
+    if (denied) return denied;
+  }
   try {
     const result = registerCompetitor(
       db,

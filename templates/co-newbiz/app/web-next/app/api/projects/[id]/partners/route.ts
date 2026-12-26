@@ -6,7 +6,7 @@ import { withRouteRefusalAudit } from "../../../../../lib/auth-refusal-audit.ts"
 import { getDb } from "../../../../../../../db/client.ts";
 import { appendAudit } from "../../../../../../../db/lib/access-control.ts";
 import { ulid } from "../../../../../../../db/lib/ulid.ts";
-import { authenticate } from "../../../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied } from "../../../../../lib/auth.ts";
 import { badRequest, forbidden, notFound, ok } from "../../../../../lib/envelope.ts";
 import { route } from "../../../../../lib/route.ts";
 import { resolveRequestLocale } from "../../../../../lib/request-locale.ts";
@@ -108,6 +108,11 @@ export const POST = route(async (request: Request, { params }: { params: Promise
   if (!name || !partnerType)
     return badRequest("invalid_request", "name (candidate name) and partner_type (partnership type) are required.");
   const status = body?.status?.trim() || "sourcing";
+  // Advancing a candidate is a person's act (PUT .../partners/:partnerId), at creation too.
+  if (status !== "sourcing" || body?.nda_signed) {
+    const denied = humanOnlyDenied(ctx, "Registering a candidate past sourcing is a human act in a web session.");
+    if (denied) return denied;
+  }
   const db = getDb();
   const now = new Date().toISOString();
   const row = {

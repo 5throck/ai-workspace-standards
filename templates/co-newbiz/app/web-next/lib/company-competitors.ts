@@ -116,6 +116,16 @@ export interface RegisterCompetitorInput {
   evidence?: Array<{ title: string | null; url: string }> | null;
 }
 
+/** True when registering this name would bring back an excluded competitor —
+ *  the same effect as the restore route. */
+export function restoresExcludedCompetitor(db: Db, subject: ProfileSubject, name: string): boolean {
+  const { column, id } = subjectEq(subject);
+  const rows = db
+    .query(`SELECT status FROM company_competitor WHERE ${column} = ? AND name = ?`)
+    .all(id, name.trim()) as Array<{ status: string }>;
+  return rows.length > 0 && rows.every((r) => r.status === "excluded");
+}
+
 /** 수용(ai_proposal)·수작업(manual) 등록 — 확정 행을 만드는 유일한 경로.
  *  중복(제외 행 제외)은 브라운필드 제안 계약과 동일하게 거절한다.
  *  ai_proposal 수용 시 최신 payload에서 대조 판정·근거를 스냅샷한다(R3). */
