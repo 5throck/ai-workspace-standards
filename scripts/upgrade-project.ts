@@ -1,5 +1,9 @@
 #!/usr/bin/env bun
-// @version 1.150.0
+// @version 1.151.0
+// v1.151.0 (2026-12-26, design docs/designs/2026-12-26-instruction-bootstrap-followups-design.md):
+//          the skeleton step can require a project file to name a hook before
+//          delivering a section that claims the hook is wired. Delivered Markdown also
+//          has workspace-only references blanked, as the scaffold does.
 // v1.150.0 (2026-12-25, design docs/designs/2026-12-25-upgrade-project-name-and-script-registry-design.md):
 //          a linked worktree takes the project name from the main checkout folder, and
 //          the existing main-registry row of a scripts/<variant>/ file follows its @version.
@@ -1784,6 +1788,7 @@ import {
   reconcileExternalDepsManifest,
   splitValidEntries,
 } from "./helpers/external-deps-reconcile.ts";
+import { blankL0Refs } from "./helpers/l0-ref-policy.ts";
 import { applySubstitutions, PLACEHOLDER_TEXT_EXTENSIONS } from "./helpers/substitute-placeholders.ts";
 import { deriveAssessmentSubjectFromRemote, renderAssessmentSeed } from "./lib/ai-governance.ts";
 import { selectIgnoredToolingArtifacts } from "./helpers/ignored-tooling.ts";
@@ -4229,6 +4234,13 @@ function renderDeliveryTokens(content: string): string {
   });
 }
 
+/** A delivered file as new-project writes it: tokens rendered and, in Markdown,
+ *  workspace-only references blanked — else an upgrade undoes the scaffold text. */
+function renderDeliveryText(content: string, name: string): string {
+  const rendered = renderDeliveryTokens(content);
+  return name.endsWith(".md") ? blankL0Refs(rendered) : rendered;
+}
+
 // Rendering where a template file is resolved (not after the copy) keeps drift
 // compares, writes and recorded baselines on the same bytes.
 const renderedTemplates = new Map<string, string>();
@@ -4246,7 +4258,7 @@ function renderedTemplate(abs: string): string {
   const known = renderedTemplates.get(abs);
   if (known) return known;
   const content = readFileSync(abs, "utf8");
-  const rendered = renderDeliveryTokens(content);
+  const rendered = renderDeliveryText(content, abs);
   let result = abs;
   if (rendered !== content) {
     result = join(renderRoot(), String(renderedTemplates.size), basename(abs));
@@ -4270,7 +4282,7 @@ function renderedTree(dir: string): string {
     const abs = join(dir, rel);
     if (!PLACEHOLDER_TEXT_EXTENSIONS.some((ext) => rel.endsWith(ext)) || !statSync(abs).isFile()) continue;
     const content = readFileSync(abs, "utf8");
-    const rendered = renderDeliveryTokens(content);
+    const rendered = renderDeliveryText(content, rel);
     if (rendered !== content) changed.push([rel, rendered]);
   }
   if (changed.length === 0) return dir;
@@ -4482,6 +4494,10 @@ function mergeWorkspaceManaged(
       dryRun,
       undefined,
       censusGate,
+      (path, text) => {
+        const file = join(dirname(projectFile), path);
+        return existsSync(file) && readFileSync(file, "utf8").includes(text);
+      },
     );
     for (const line of skeleton.log) console.log(line);
     skeletonLog.push(...skeleton.log);

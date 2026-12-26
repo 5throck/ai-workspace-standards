@@ -1164,6 +1164,16 @@ describe('install integrity', () => {
     expect(fs.readFileSync(path.join(dir, 'external/tool/tool-v1.0.0'), 'utf8')).toBe('payload');
   });
 
+  test.skipIf(process.platform === 'win32')('a downloaded program is executable, a data file is not', () => {
+    const mode = (payload: string): number => {
+      const dir = project();
+      expect(installDependency(downloadEntry(payload, sha256(payload)), dir).status).toBe('installed');
+      return fs.statSync(path.join(dir, 'external/tool/tool-v1.0.0')).mode & 0o111;
+    };
+    expect(mode('#!/bin/sh\nexit 0\n')).toBe(0o111);
+    expect(mode('payload')).toBe(0);
+  });
+
   test('a download that differs is discarded and reported', () => {
     const dir = project();
     const outcome = installDependency(downloadEntry('tampered', sha256('payload')), dir);
