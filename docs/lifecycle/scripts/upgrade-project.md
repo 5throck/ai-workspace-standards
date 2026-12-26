@@ -4,7 +4,7 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.152.0
+- **Version**: 1.153.0
 - **Owner**: automation-engineer
 - **Last Updated**: 2026-12-26 (v1.152.0)
 
@@ -65,6 +65,7 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 | Date | From | To | Change | Actor |
 |------|------|----|--------|-------|
+| 2026-12-26 | production | production | v1.152.0 → v1.153.0: seed carries delegated obligations; open-row notice | automation-engineer |
 | 2026-12-26 | production | production | v1.151.0 → v1.152.0: DISCLAIMER pass writes the marked common block into the README pair (design docs/designs/2026-12-26-project-disclaimer-delivery-design.md). | automation-engineer |
 | 2026-12-26 | production | production | v1.150.0 → v1.151.0 (design docs/designs/2026-12-26-instruction-bootstrap-followups-design.md): delivered Markdown is blanked of workspace-only references; skeleton entries can require a wired hook. | automation-engineer |
 | 2026-12-23 | production | production | v1.142.0 → v1.143.0 (design docs/designs/2026-12-23-variant-upgrade-tool-defects-design.md): clean tree required; rollback restores delivered paths; prune needs a baseline | automation-engineer |

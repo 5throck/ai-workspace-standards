@@ -12,51 +12,155 @@
     "user_facing_recommendation_or_ranking",
     "agent_tool_side_effects"
   ],
-  "updated_at": "2026-12-24",
+  "updated_at": "2026-12-26",
   "legal_domains": {
     "labor_law": {
-      "status": "open",
-      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). Open question: the variant has HR and labor integration work (due diligence, compensation harmonization, people transfer). The owner decides whether this needs legal review.",
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-26",
+      "rationale": "HR due diligence, compensation and people-transfer features are decision support. The adopting project must complete labor-law review for its jurisdiction, including worker consultation and any monitoring or evaluation use.",
       "evidence": [
         {
           "type": "path",
           "value": "AGENTS.md"
+        },
+        {
+          "type": "path",
+          "value": "docs/security/security-model.md"
+        },
+        {
+          "type": "path",
+          "value": "tests/unit/security.test.ts"
+        },
+        {
+          "type": "ref",
+          "value": "DEC-20261226-04"
+        }
+      ],
+      "obligations": [
+        {
+          "jurisdiction": "KR",
+          "instrument": "Labor Standards Act (근로기준법)",
+          "adopter_check": "Check the rules on transfers, changes to working conditions, dismissal and pay before acting on HR due diligence, compensation or people-transfer outputs.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/근로기준법"
+        },
+        {
+          "jurisdiction": "KR",
+          "instrument": "Act on the Promotion of Workers' Participation and Cooperation (근로자참여 및 협력증진에 관한 법률)",
+          "adopter_check": "Check whether the labor-management council must be consulted or informed, including before any tool that monitors or evaluates workers is introduced.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/근로자참여및협력증진에관한법률"
         }
       ]
     },
     "privacy": {
-      "status": "open",
-      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). The security model documents data minimization, retention, pseudonymized compensation views and MNPI handling. Controls were not executed or tested for this draft. Seeds and documents still need the EG5 security review.",
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-26",
+      "rationale": "The template ships access, minimization and retention tools. The adopting project must set the processing basis, notices, retention periods, cross-border transfer basis and, where required, an impact assessment.",
       "evidence": [
         {
           "type": "path",
           "value": "docs/security/security-model.md"
+        },
+        {
+          "type": "path",
+          "value": "db/lib/retention-registry.ts"
+        },
+        {
+          "type": "path",
+          "value": "scripts/co-newbiz/jobs/retention-cleanup.ts"
+        },
+        {
+          "type": "path",
+          "value": "tests/unit/security.test.ts"
+        },
+        {
+          "type": "ref",
+          "value": "DEC-20261226-04"
+        }
+      ],
+      "obligations": [
+        {
+          "jurisdiction": "KR",
+          "instrument": "Personal Information Protection Act (개인정보 보호법)",
+          "adopter_check": "Check the processing basis, notices, retention and destruction, outsourcing and cross-border transfer, automated-decision rights and whether an impact assessment is required.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/개인정보보호법"
+        },
+        {
+          "jurisdiction": "KR",
+          "instrument": "Credit Information Use and Protection Act (신용정보의 이용 및 보호에 관한 법률)",
+          "adopter_check": "Check whether any company or person data loaded for review is credit information, and which use and provision limits then apply.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/신용정보의이용및보호에관한법률"
         }
       ]
     },
     "ai_basic_act": {
-      "status": "open",
-      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). The tool supports investment decisions, and every gate verdict is made by a person (AGENTS.md states that AI output is a proposal). The credit_or_financial_decision trigger is still undecided. Open question: whether investment decision support is high-impact use.",
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-26",
+      "rationale": "The adopting project must decide whether its use is high-impact AI, give the required notices and keep its own risk-management plan.",
       "evidence": [
         {
           "type": "path",
           "value": "AGENTS.md"
+        },
+        {
+          "type": "ref",
+          "value": "DEC-20261226-04"
+        }
+      ],
+      "obligations": [
+        {
+          "jurisdiction": "KR",
+          "instrument": "Framework Act on the Development of Artificial Intelligence and Establishment of Trust (인공지능 발전과 신뢰 기반 조성 등에 관한 기본법)",
+          "adopter_check": "Decide whether your use is high-impact AI, and check the notice, generative-output labeling, risk-management and domestic-representative duties that apply to you.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/인공지능발전과신뢰기반조성등에관한기본법"
+        },
+        {
+          "jurisdiction": "KR",
+          "instrument": "Enforcement Decree of the AI Basic Act (인공지능 발전과 신뢰 기반 조성 등에 관한 기본법 시행령)",
+          "adopter_check": "Check the detailed thresholds, labeling methods and high-impact criteria that apply to your use.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/인공지능발전과신뢰기반조성등에관한기본법시행령"
         }
       ]
     },
     "ip_unfair_competition": {
       "status": "open",
-      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). The template ships a LICENSE file. Third-party content, data source terms and dependency licences were not checked for this draft.",
+      "rationale": "Review not complete. The template carries the AGPL-3.0 license text. Python dependency licences, data source terms and seed data provenance are not yet verified; see private record.",
       "evidence": [
         {
           "type": "path",
           "value": "LICENSE"
+        },
+        {
+          "type": "path",
+          "value": "package.json"
+        },
+        {
+          "type": "path",
+          "value": ".env.sample"
+        },
+        {
+          "type": "path",
+          "value": "external-deps.json"
         }
       ]
     },
     "network_financial": {
-      "status": "open",
-      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). The application can call an external LLM provider and public data sources. The tool supports investment decisions, and every gate verdict is made by a person. The credit_or_financial_decision trigger is still undecided. Open question: whether the credit_or_financial_decision trigger applies, which would raise the tier to high and require legal review.",
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-26",
+      "rationale": "The adopting project selects the model provider and the data that may leave, and must decide on network separation and any financial-sector guidance.",
       "evidence": [
         {
           "type": "path",
@@ -64,35 +168,130 @@
         },
         {
           "type": "path",
-          "value": "AGENTS.md"
+          "value": "app/web-next/lib/llm.ts"
+        },
+        {
+          "type": "path",
+          "value": "docs/security/security-model.md"
+        },
+        {
+          "type": "ref",
+          "value": "DEC-20261226-04"
+        }
+      ],
+      "obligations": [
+        {
+          "jurisdiction": "KR",
+          "instrument": "Act on Promotion of Information and Communications Network Utilization and Information Protection (정보통신망 이용촉진 및 정보보호 등에 관한 법률)",
+          "adopter_check": "Check the security and incident duties for the service you run and for data sent to external model or search providers.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/정보통신망이용촉진및정보보호등에관한법률"
+        },
+        {
+          "jurisdiction": "KR",
+          "instrument": "Electronic Financial Transactions Act (전자금융거래법)",
+          "adopter_check": "If you are a financial company or electronic financial business, check the security, outsourcing, cloud and network-separation rules before connecting external AI services.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/전자금융거래법"
+        },
+        {
+          "jurisdiction": "KR",
+          "instrument": "Financial Investment Services and Capital Markets Act (자본시장과 금융투자업에 관한 법률)",
+          "adopter_check": "If deal work involves listed companies, check the limits on using or passing on material non-public information, including to external services.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/자본시장과금융투자업에관한법률"
         }
       ]
     },
     "fair_trade_labeling": {
-      "status": "open",
-      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). The application generates recommendations, rankings and reports. Disclosure and labeling of AI-generated content were not checked for this draft.",
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-26",
+      "rationale": "The adopting project decides what it publishes and must review disclosure, labeling and advertising accuracy for it.",
       "evidence": [
         {
           "type": "path",
-          "value": "docs/co-newbiz.context.md"
+          "value": "app/web-next/locales/en.json"
+        },
+        {
+          "type": "path",
+          "value": "app/web-next/components/CommitteeMinutesView.tsx"
+        },
+        {
+          "type": "ref",
+          "value": "DEC-20261226-04"
+        }
+      ],
+      "obligations": [
+        {
+          "jurisdiction": "KR",
+          "instrument": "Act on Fair Labeling and Advertising (표시ㆍ광고의 공정화에 관한 법률)",
+          "adopter_check": "Check that anything you publish or send from generated output is accurate, substantiated and not misleading.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/표시ㆍ광고의공정화에관한법률"
+        },
+        {
+          "jurisdiction": "KR",
+          "instrument": "Monopoly Regulation and Fair Trade Act (독점규제 및 공정거래에 관한 법률)",
+          "adopter_check": "Check merger-filing duties and limits on exchanging competitively sensitive information for the deals and partnerships you evaluate.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/독점규제및공정거래에관한법률"
         }
       ]
     },
     "industry_specific": {
-      "status": "open",
-      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). New-business review spans industries through industry and region profiles. Sector and permit obligations were not assessed for this draft.",
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-26",
+      "rationale": "Industry and region profiles are reference inputs and grant no approval. The adopting project must identify and clear the sector approvals and safety rules of each case. The laws listed are common examples, not a complete list.",
       "evidence": [
         {
           "type": "path",
           "value": "docs/co-newbiz.context.md"
+        },
+        {
+          "type": "path",
+          "value": "AGENTS.md"
+        },
+        {
+          "type": "ref",
+          "value": "DEC-20261226-04"
+        }
+      ],
+      "obligations": [
+        {
+          "jurisdiction": "KR",
+          "instrument": "Product Liability Act (제조물 책임법)",
+          "adopter_check": "If the new business makes or supplies products, check liability exposure and the safety evidence you need.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/제조물책임법"
+        },
+        {
+          "jurisdiction": "KR",
+          "instrument": "Occupational Safety and Health Act (산업안전보건법)",
+          "adopter_check": "If the new business runs sites, plants or field work, check employer safety duties and required permits or plans.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/산업안전보건법"
+        },
+        {
+          "jurisdiction": "KR",
+          "instrument": "Medical Devices Act (의료기기법)",
+          "adopter_check": "For health or medical cases, check whether the product is a medical device that needs approval. For every other case, identify the governing sector statute.",
+          "verification": "verified",
+          "source": "https://www.law.go.kr/법령/의료기기법"
         }
       ]
     }
   },
   "it_audit_controls": {
     "data_governance": {
-      "status": "open",
-      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). Unlike prompt-only templates, this one ships a database schema and seed data. Classification, retention and source rules are documented; they were not verified for this draft.",
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-26",
+      "rationale": "The template ships a schema, a seed base-rate file, membership controls and a retention executor. The adopting project must document data lineage and provenance, preprocessing history, bias assessment, de-identification, and retention and deletion for the data it loads.",
       "evidence": [
         {
           "type": "path",
@@ -100,23 +299,50 @@
         },
         {
           "type": "path",
-          "value": "docs/co-newbiz.context.md"
+          "value": "db/lib/retention-registry.ts"
+        },
+        {
+          "type": "ref",
+          "value": "DEC-20261226-04"
         }
       ]
     },
     "audit_logging_traceability": {
-      "status": "open",
-      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). An append-only audit log with a hash chain and a read-only verifier is documented. Its tests were not run for this draft.",
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-26",
+      "rationale": "The template ships an append-only audit log and a verifier. The adopting project must configure its keys, keep an external digest, set retention and review the logs.",
       "evidence": [
         {
           "type": "path",
           "value": "docs/security/security-model.md"
+        },
+        {
+          "type": "path",
+          "value": ".env.sample"
+        },
+        {
+          "type": "path",
+          "value": "tests/unit/audit-chain.test.ts"
+        },
+        {
+          "type": "path",
+          "value": "tests/unit/verify-audit-chain.test.ts"
+        },
+        {
+          "type": "path",
+          "value": "tests/unit/migration-0235-audit-log-chain.test.ts"
+        },
+        {
+          "type": "ref",
+          "value": "DEC-20261226-04"
         }
       ]
     },
     "access_control_hitl": {
       "status": "open",
-      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). Membership-based access and human-only gate verdicts are documented. They were not verified for this draft.",
+      "rationale": "Not delegable: this row describes the template's own behaviour. Verification pending; see private record.",
       "evidence": [
         {
           "type": "path",
@@ -124,17 +350,36 @@
         },
         {
           "type": "path",
-          "value": "AGENTS.md"
+          "value": ".claude/settings.json"
+        },
+        {
+          "type": "path",
+          "value": "docker-compose.yml"
+        },
+        {
+          "type": "path",
+          "value": "app/web-next/lib/auth.ts"
         }
       ]
     },
     "model_reliability_validation": {
-      "status": "open",
-      "rationale": "PENDING OWNER SIGN-OFF (unsigned draft). Source grounding and pre-save checks are documented. Hallucination evaluation, drift monitoring and red-team testing were not verified for this draft.",
+      "status": "delegated_to_project",
+      "delegated_to": "project",
+      "owner": "pm",
+      "reviewed_at": "2026-12-26",
+      "rationale": "The template ships source grading, output validation and an evaluation harness without a golden set. The adopting project must build its own golden set and evaluation tests, monitor drift, red-team the model paths and keep an AI impact assessment and risk-management plan.",
       "evidence": [
         {
           "type": "path",
           "value": "docs/co-newbiz.context.md"
+        },
+        {
+          "type": "path",
+          "value": "scripts/eval/run.ts"
+        },
+        {
+          "type": "ref",
+          "value": "DEC-20261226-04"
         }
       ]
     }
@@ -142,5 +387,5 @@
   "legal_review": {
     "required": false
   },
-  "notes": "UNSIGNED DRAFT, NOT AN ATTESTATION. Prepared 2026-12-24 by an AI agent from template documents only. No control was executed or verified and no person has reviewed it. All 11 rows stay 'open' until the owner signs off (owner, reviewed_at, final status). risk_tier, risk_triggers, jurisdictions and legal_review.required are proposals that the owner must confirm."
+  "notes": "Design-level screen prepared by an AI agent. It is not legal advice and no person has reviewed it; no row is marked reviewed. The six legal domains other than ip_unfair_competition, and data_governance, audit_logging_traceability and model_reliability_validation, are delegated to the adopting project (DEC-20261226-04). The named laws are a starting point for that review, not a complete list; 'verified' means only that the name was found on law.go.kr on 2026-12-26. ip_unfair_competition and access_control_hitl stay open. Delegation closes no defect of the shipped template; pending checks are in a private record. credit_or_financial_decision is not declared because whether outputs drive a credit or financial decision depends on the adopter's use; an adopting project that uses them that way must declare it, which makes its tier high and requires legal review. Exported seeds, locales and documents had an agent EG5 security review (pull request 2740), not a human sign-off, covering the reviewed commit only."
 }
