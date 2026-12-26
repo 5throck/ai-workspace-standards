@@ -25,6 +25,18 @@ history:
   - at: '2026-12-26T03:05:18.823+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-26T22:14:45.154+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-26T22:14:52.316+09:00'
+    from: review
+    to: done
+  - at: '2026-12-27T00:36:34.389+09:00'
+    from: done
+    to: waiting
+result: >-
+  Reopened 2026-12-27: closed early in PR #2765. Not met: co-architect upgrade
+  dry run without grants exits 1 with CONFLICT rows; the exit 0 cited at closure
+  needed explicit dispositions that were never applied. co-work passes.
 error: null
 fingerprint: sha256:2d829e26fb22ee1b1042c3cbf793ac2151b07243522ab4141364a5dc3c617133

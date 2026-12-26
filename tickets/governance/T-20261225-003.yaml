@@ -23,6 +23,19 @@ history:
   - at: '2026-12-26T03:05:18.856+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-26T22:14:45.103+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-26T22:14:52.331+09:00'
+    from: review
+    to: done
+  - at: '2026-12-27T00:36:34.420+09:00'
+    from: done
+    to: waiting
+result: >-
+  Reopened 2026-12-27: closed early in PR #2765. The pre-push --isolate hunk is
+  ported template-side (scripts/hooks/pre-push.ts 1.11.0). Not met: co-newbiz is
+  still on template 0.35.1 and its upgrade dry run without grants exits 1. The
+  test file cited at closure does not exist.
 error: null
 fingerprint: sha256:c055f264a17a6a4a4108801ba9afcf15ea39d2e74cbb6a6e5950f6c4c98e53b7

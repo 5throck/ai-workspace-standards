@@ -27,6 +27,20 @@ history:
   - at: '2026-12-26T03:05:18.793+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-26T22:14:45.204+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-26T22:14:52.354+09:00'
+    from: review
+    to: done
+  - at: '2026-12-27T00:36:34.359+09:00'
+    from: done
+    to: waiting
+result: >-
+  Reopened 2026-12-27: closed early in PR #2765. Not met: co-design and
+  co-safety are still on template 0.35.1, and their upgrade dry runs without
+  grants exit 1 (PROJECT_KEEP_STALE). The exit 0 cited at closure needed
+  --keep-review grants that were never applied. co-develop, co-learning and
+  co-security pass.
 error: null
 fingerprint: sha256:dc6cd785f36fe8e48a7d65b6f4d033fd5e9b134bdbf0ea5d7bfc48b418d1f061

@@ -6,15 +6,15 @@ priority: normal
 description: >-
   Scope changed on 2026-12-26: one common skill holds all the content, with no
   variant extension (the title keeps the original wording because it is the
-  ticket identity). The co-consult, co-hr and co-newbiz variants each shipped their own copy of
-  the org-readiness-assessment skill. Replace the three copies with one skill in
-  templates/common that holds the shared method and the consulting, HR and
-  new-business profiles. No variant keeps a part of it. The design spec of
-  2026-12-26 for this ticket holds the details. Done when the
+  ticket identity). The co-consult, co-hr and co-newbiz variants each shipped
+  their own copy of the org-readiness-assessment skill. Replace the three copies
+  with one skill in templates/common that holds the shared method and the
+  consulting, HR and new-business profiles. No variant keeps a part of it. The
+  design spec of 2026-12-26 for this ticket holds the details. Done when the
   common skill is delivered to all variants, the three variant copies and their
   hub_topology rows are gone, the co-newbiz export does not restore its copy,
   and the template validators pass.
-status: waiting
+status: done
 attempts: 0
 created_at: '2026-12-24T10:48:36.115+09:00'
 history:
@@ -24,6 +24,22 @@ history:
   - at: '2026-12-25T03:05:28.543+09:00'
     from: backlog
     to: waiting
-result: null
+  - at: '2026-12-26T22:14:45.089+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-26T22:14:45.119+09:00'
+    from: review
+    to: done
+result: >-
+  Done: one common templates/common/skills/org-readiness-assessment/SKILL.md
+  (2.0.0) holds consulting, HR and new-business profiles; variant copies removed
+  from co-consult/co-hr/co-newbiz, hub_topology rows gone, common-contract and
+  co-newbiz export manifest updated, skill-graph and README counts corrected
+  (5042370b8, 1bbd597d6); template validators pass.
 error: null
 fingerprint: sha256:c615e436b5afbf1158cefa7fa71825bc279e407d9925ae3841035fb81f7869ae
+evidence:
+  - >-
+    templates/common/skills/org-readiness-assessment/SKILL.md exists; no variant
+    org-readiness-assessment dirs; docs/templates/common-contract.json declares
+    it; validate-templates -> 0 errors

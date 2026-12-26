@@ -21,6 +21,22 @@ history:
   - at: '2026-12-26T03:23:26.985+09:00'
     from: null
     to: backlog
-result: null
+  - at: '2026-12-26T22:14:45.231+09:00'
+    from: backlog
+    to: waiting
+  - at: '2026-12-26T22:14:45.260+09:00'
+    from: waiting
+    to: review
+  - at: '2026-12-26T22:14:52.371+09:00'
+    from: review
+    to: done
+  - at: '2026-12-27T00:36:34.449+09:00'
+    from: done
+    to: backlog
+result: >-
+  Reopened 2026-12-27: closed early in PR #2765. Not met: co-newbiz is still on
+  template 0.35.1; its dry run still reports the CONFLICT row for
+  scripts/helpers/audit-hook-sweep.ts. The adopt-template grant was only
+  dry-run.
 error: null
 fingerprint: sha256:6ca2f508d329dc26b464d449d6fb687c6c74ae41a159c8dfae6ebfc266028d21
