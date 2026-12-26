@@ -1,0 +1,10 @@
+{
+  "id": "2026-12-26-org-readiness-common-skill-design",
+  "title": "org readiness common skill design",
+  "file": "docs/designs/2026-12-26-org-readiness-common-skill-design.md",
+  "status": "approved",
+  "source": "architect",
+  "created": "2026-12-26",
+  "last_updated": "2026-12-26",
+  "review_notes": "Approved by the user for implementation as one pull request"
+}

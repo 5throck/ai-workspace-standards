@@ -1,3 +1,25 @@
 {
-  "edges": []
+  "edges": [
+    {
+      "type": "follows",
+      "from": "org-readiness-assessment",
+      "to": "compliance-monitoring",
+      "reason": "Relation of this variant for the common org-readiness-assessment skill; a common skill cannot name it in relates_to (design 2026-12-26-org-readiness-common-skill).",
+      "since": "2026-12-26"
+    },
+    {
+      "type": "follows",
+      "from": "org-readiness-assessment",
+      "to": "stage-gate-governance",
+      "reason": "Relation of this variant for the common org-readiness-assessment skill; a common skill cannot name it in relates_to (design 2026-12-26-org-readiness-common-skill).",
+      "since": "2026-12-26"
+    },
+    {
+      "type": "composes_with",
+      "from": "org-readiness-assessment",
+      "to": "technical-due-diligence",
+      "reason": "Relation of this variant for the common org-readiness-assessment skill; a common skill cannot name it in relates_to (design 2026-12-26-org-readiness-common-skill).",
+      "since": "2026-12-26"
+    }
+  ]
 }

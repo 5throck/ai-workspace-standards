@@ -43,7 +43,6 @@ Curated registry for the co-newbiz skills. One row per skill directory; values c
 | `management-incentive-review` | 1.1.0 | active | hr-integration-agent | 2026-08-23 | — | co-newbiz only |
 | `market-data-pipeline` | 1.2.1 | active | market-intelligence-agent | 2026-12-24 | — | co-newbiz only |
 | `monte-carlo-simulation` | 1.2.1 | active | risk-officer | 2026-12-17 | — | co-newbiz only |
-| `org-readiness-assessment` | 1.1.1 | active | hr-integration-agent | 2026-12-24 | — | co-newbiz only |
 | `partner-due-diligence` | 1.1.0 | active | partnership-agent | 2026-08-20 | — | co-newbiz only |
 | `partner-sourcing-strategy` | 1.1.0 | active | partnership-agent | 2026-08-20 | — | co-newbiz only |
 | `partnership-health-scorecard` | 1.0.1 | experimental | partnership-agent | 2026-12-24 | — | co-newbiz only |

@@ -153,6 +153,16 @@
       "layer": "L0"
     },
     {
+      "id": "org-readiness-assessment",
+      "type": "skill",
+      "layer": "common",
+      "outputs": [
+        "readiness-scores",
+        "capability-gap-analysis",
+        "change-mgmt-cost-estimates"
+      ]
+    },
+    {
       "id": "platform-command-lifecycle-manager",
       "type": "skill",
       "layer": "common"
@@ -1140,6 +1150,12 @@
       "type": "references",
       "from": "team-builder",
       "to": "agent-lifecycle-manager",
+      "source": "prose"
+    },
+    {
+      "type": "references",
+      "from": "team-builder",
+      "to": "org-readiness-assessment",
       "source": "prose"
     },
     {

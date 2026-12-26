@@ -4,13 +4,16 @@ kind: manual
 title: Split org-readiness-assessment into a common core and variant extensions
 priority: normal
 description: >-
-  The org-readiness-assessment skill has separate copies in the co-consult,
-  co-hr and co-newbiz variants. Review them and move the shared method into one
-  common core. Keep the variant-specific parts as an extension in each of
-  co-consult, co-hr and co-newbiz. Do this after the co-newbiz template exists.
-  Done when the common core is delivered once, each variant keeps only its
-  extension, the hub_topology rows match the new layout, and the template
-  validators pass.
+  Scope changed on 2026-12-26: one common skill holds all the content, with no
+  variant extension (the title keeps the original wording because it is the
+  ticket identity). The co-consult, co-hr and co-newbiz variants each shipped their own copy of
+  the org-readiness-assessment skill. Replace the three copies with one skill in
+  templates/common that holds the shared method and the consulting, HR and
+  new-business profiles. No variant keeps a part of it. The design spec of
+  2026-12-26 for this ticket holds the details. Done when the
+  common skill is delivered to all variants, the three variant copies and their
+  hub_topology rows are gone, the co-newbiz export does not restore its copy,
+  and the template validators pass.
 status: waiting
 attempts: 0
 created_at: '2026-12-24T10:48:36.115+09:00'
