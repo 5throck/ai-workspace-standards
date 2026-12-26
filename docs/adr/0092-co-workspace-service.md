@@ -6,7 +6,7 @@ author: PM
 
 # ADR-0092: Team Gateway — a Docker Web Service Serving Variant Agent Teams over OpenAI- and Anthropic-Compatible APIs
 
-> **Partially superseded for the new service (2026-12-24)**: [ADR-0118](0118-co-workspace-librechat-native-agents.md) replaces Decisions 3, 5 and 6 for the LibreChat-based service only. This ADR stays in force for the current service until stage 5 of that design. Addenda 17 and 18 stay in force for both.
+> **Fully in force (2026-12-26)**: from 2026-12-24 to 2026-12-26, [ADR-0118](0118-co-workspace-librechat-native-agents.md) replaced Decisions 3, 5 and 6 for a planned LibreChat-based service. That service was never deployed and is withdrawn ([DEC-20261226-07](../decisions/DEC-20261226-07.md)). All decisions and addenda of this ADR apply.
 
 ## Context
 
