@@ -90,6 +90,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { describe, test, expect, afterAll } from 'bun:test';
+import { blankL0Refs } from '../../scripts/helpers/l0-ref-policy.ts';
 
 const workspaceRoot = resolve(import.meta.dir, '..', '..');
 const upgradeScript = join(workspaceRoot, 'scripts', 'upgrade-project.ts');
@@ -422,10 +423,10 @@ describe('upgrade-project.ts docs/context.md CONTEXT PRESERVE gate', () => {
       // T-20260930-025: the copy renders the scaffold placeholder map — compare
       // against the RENDERED template ([Project Name] -> project dir basename,
       // <variant-name> -> variant), not the raw template bytes.
-      const renderedTemplate = readFileSync(contextTemplatePath, 'utf8')
+      const renderedTemplate = blankL0Refs(readFileSync(contextTemplatePath, 'utf8')
         .replace(/\[Project Name\]/g, require('node:path').basename(tmp))
         .replace(/<variant-name>/g, VARIANT)
-        .replace(/`([^`]*)<variant>([^`]*)`/g, `\`$1${VARIANT}$2\``);
+        .replace(/`([^`]*)<variant>([^`]*)`/g, `\`$1${VARIANT}$2\``));
       expect(applied).toBe(renderedTemplate);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
@@ -451,10 +452,10 @@ describe('upgrade-project.ts docs/context.md CONTEXT PRESERVE gate', () => {
 
       // The template version was applied (current pre-preservation behavior preserved),
       // with the scaffold placeholder map rendered (T-20260930-025).
-      const renderedTpl = readFileSync(contextTemplatePath, 'utf8')
+      const renderedTpl = blankL0Refs(readFileSync(contextTemplatePath, 'utf8')
         .replace(/\[Project Name\]/g, require('node:path').basename(tmp))
         .replace(/<variant-name>/g, VARIANT)
-        .replace(/`([^`]*)<variant>([^`]*)`/g, `\`$1${VARIANT}$2\``);
+        .replace(/`([^`]*)<variant>([^`]*)`/g, `\`$1${VARIANT}$2\``));
       expect(readFileSync(join(tmp, 'docs', 'context.md'), 'utf8')).toBe(renderedTpl);
     } finally {
       rmSync(tmp, { recursive: true, force: true });

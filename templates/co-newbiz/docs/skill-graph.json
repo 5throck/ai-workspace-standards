@@ -365,7 +365,7 @@
     {
       "id": "org-readiness-assessment",
       "type": "skill",
-      "layer": "variant:co-newbiz"
+      "layer": "common"
     },
     {
       "id": "partner-due-diligence",
@@ -5876,39 +5876,11 @@
       "source": "skill_manifest"
     },
     {
-      "type": "composes_with",
-      "from": "org-readiness-assessment",
-      "to": "compensation-harmonization-analysis",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 4
-      }
-    },
-    {
-      "type": "references",
-      "from": "org-readiness-assessment",
-      "to": "compensation-harmonization-analysis",
-      "source": "prose"
-    },
-    {
       "type": "follows",
       "from": "org-readiness-assessment",
       "to": "compliance-monitoring",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 0
-      }
-    },
-    {
-      "type": "references",
-      "from": "org-readiness-assessment",
-      "to": "debt-and-contingent-liability-simulation",
-      "source": "prose"
+      "source": "override",
+      "reason": "Relation of this variant for the common org-readiness-assessment skill; a common skill cannot name it in relates_to (design 2026-12-26-org-readiness-common-skill)."
     },
     {
       "type": "used_by",
@@ -5919,97 +5891,28 @@
     {
       "type": "used_by",
       "from": "org-readiness-assessment",
-      "to": "greenfield-agent",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "used_by",
-      "from": "org-readiness-assessment",
       "to": "hr-integration-agent",
       "source": "required_skills"
     },
     {
       "type": "used_by",
       "from": "org-readiness-assessment",
-      "to": "hr-integration-agent",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "references",
-      "from": "org-readiness-assessment",
-      "to": "management-incentive-review",
-      "source": "prose"
-    },
-    {
-      "type": "phase",
-      "from": "org-readiness-assessment",
-      "to": "phase4",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "phase",
-      "from": "org-readiness-assessment",
-      "to": "phase5",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "references",
-      "from": "org-readiness-assessment",
-      "to": "pmi-planning",
-      "source": "prose"
-    },
-    {
-      "type": "used_by",
-      "from": "org-readiness-assessment",
       "to": "process-governance-manager",
       "source": "required_skills"
-    },
-    {
-      "type": "used_by",
-      "from": "org-readiness-assessment",
-      "to": "process-governance-manager",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "composes_with",
-      "from": "org-readiness-assessment",
-      "to": "stage-gate-governance",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 3
-      }
     },
     {
       "type": "follows",
       "from": "org-readiness-assessment",
       "to": "stage-gate-governance",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
-    },
-    {
-      "type": "references",
-      "from": "org-readiness-assessment",
-      "to": "talent-pipeline-planning",
-      "source": "prose"
+      "source": "override",
+      "reason": "Relation of this variant for the common org-readiness-assessment skill; a common skill cannot name it in relates_to (design 2026-12-26-org-readiness-common-skill)."
     },
     {
       "type": "composes_with",
       "from": "org-readiness-assessment",
       "to": "technical-due-diligence",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 2
-      }
+      "source": "override",
+      "reason": "Relation of this variant for the common org-readiness-assessment skill; a common skill cannot name it in relates_to (design 2026-12-26-org-readiness-common-skill)."
     },
     {
       "type": "follows",

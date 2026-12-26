@@ -1,6 +1,6 @@
 # co-workspace on LibreChat: native agents plus a workspace server
 
-- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md). The owner confirmed the section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The owner limited agent creation on 2026-12-26 ([DEC-20261226-01](../decisions/DEC-20261226-01.md)); see [Who may create agents](#who-may-create-agents).
+- **Status**: approved by the owner on 2026-12-24 ([DEC-20261224-01](../decisions/DEC-20261224-01.md)). Extended the same day by the owner's direction to move everything to LibreChat and to connect it as an external dependency ([DEC-20261224-02](../decisions/DEC-20261224-02.md)). The new parts are sections 4 (boundary, UI), 8 (targets), 10 (external dependency, upgrades) and 13. The owner confirmed O8 to O14 with the recommended defaults the same day ([DEC-20261224-03](../decisions/DEC-20261224-03.md)). Stage 1 plan: [2026-12-24-co-workspace-librechat-stage1-plan.md](2026-12-24-co-workspace-librechat-stage1-plan.md). The owner confirmed the section 12 gates on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)). The owner limited agent creation on 2026-12-26 ([DEC-20261226-01](../decisions/DEC-20261226-01.md)); see [Who may create agents](#who-may-create-agents). The owner limited ordinary users to the PM agents the same day ([DEC-20261226-02](../decisions/DEC-20261226-02.md)) and chose a general worker for run-time roles ([DEC-20261226-03](../decisions/DEC-20261226-03.md)); see [Who may chat with which agent](#who-may-chat-with-which-agent), implemented the same day.
 - **Date**: 2026-12-24
 - **Spec id**: `2026-12-24-co-workspace-librechat-adoption-design`
 - **Scope**: `services/co-workspace` (user interface, conversation layer, agent runtime). `templates/` content stays the source of truth.
@@ -144,7 +144,7 @@ An upgrade stays cheap only when we touch LibreChat at documented points. Everyt
 | B1 | `librechat.yaml` and environment | Endpoints, approval policy, theme, limits | `docker/librechat/librechat.yaml`, `.env.sample` |
 | B2 | MCP over HTTP | All workspace tools | `src/workspace/mcp.ts` |
 | B3 | Agent and skill HTTP APIs | Converter | `src/converter/librechat.ts` |
-| B4 | Admin and permission HTTP APIs | Group shares, group lookup. Role permissions (section 8) | `src/converter/access.ts`. For role permissions, `scripts/librechat-ops.ts` |
+| B4 | Admin and permission HTTP APIs | Group shares, group lookup. Role permissions and configuration overrides (section 8) | `src/converter/access.ts`. For role permissions, `scripts/librechat-ops.ts` |
 | B5 | Chat, status and resume HTTP APIs | Contract tests only | `scripts/contract-librechat.ts` |
 | B6 | Vendor command-line scripts in the image | First admin, user removal | `scripts/librechat-ops.ts` |
 | B7 | Tool approval hook, a documented trusted module | Only if the `allow` and `ask` lists cannot express a rule | None today |
@@ -308,6 +308,7 @@ The converter reads `templates/co-*` and writes agents and skills through LibreC
 |---|---|
 | `agents/pm.md` | Lead agent. Its `subagents` list holds the specialists |
 | Other `agents/*.md` | One agent each. `README` files are skipped |
+| None. A reviewed file of the converter | One general worker for each team ([below](#general-worker)) |
 | `required_skills` | The agent's selected skills |
 | `skills/*/SKILL.md` and bundled files | One skill each. The trial moved only `SKILL.md`, so bundled files are untested |
 | `scripts/`, `python/` | Workspace image or read-only mount, with the hash manifest |
@@ -324,13 +325,30 @@ The converter reads `templates/co-*` and writes agents and skills through LibreC
 
 | Limit | Value | Effect here |
 |---|---|---|
-| Subagents per agent | Default 10, hard cap 50 **[D]** | co-consult needs 11 and co-architect needs 22 **[C]**. Set `maxSubagents: 30` |
+| Subagents per agent | Default 10, hard cap 50 **[D]** | co-consult needs 11, co-architect 22 and co-newbiz 39 **[C]**. The general worker adds one to each. Set `maxSubagents: 30`, which covers the pilot teams. co-newbiz needs a higher value before its conversion |
 | Skill description, model view | 250 characters by default **[D]** | The log showed `gtm-strategy` cut from 679 to 250 **[T]**. Warn, and put trigger words first |
 | Skill description, hard limit | 1,024 characters **[D]** | Fail the conversion |
 | Skill body | 100,000 characters **[D]** | The largest co-consult skill is 43,219 bytes **[T]** |
 | Skills in the catalog | 100 **[D]** | co-safety has 60 **[C]**. Give each agent only its own skills |
 | Skill names | Unique per owner **[D]** | Prefix generated names with the variant |
 | Step limit | Default 25 **[D]** | The trial used 100 and 200. One run made 30 tool calls in a row **[T]** |
+
+### General worker
+
+The owner chose one general worker for each team on 2026-12-26 ([DEC-20261226-03](../decisions/DEC-20261226-03.md)). It lets the PM give a role at run time, while no user creates an agent. Implemented the same day.
+
+- The converter creates one extra agent for each team, `<team>-worker`. Its instructions are the specialist preamble plus a short reviewed file, `src/converter/preambles/worker.md`. No template changes.
+- The PM states the role, the goal, the limits and the expected output in the task text. The worker sees only that text, not the conversation **[D]**.
+- The worker has the model and the workspace tools of the specialists, and no skills. The approval list applies to it without change: `run_code` always asks.
+- The worker cannot delegate: `subagents: { enabled: false }`. The PM keeps `allowSelf: false`. A copy of the PM would carry instructions to delegate and could not follow them.
+- The worker is in the PM's `agent_ids` and in the PM's team list. The PM preamble says when to use it: only when no specialist fits.
+- `--group` prints the worker with the specialists. Without the viewer role on it, LibreChat skips it silently **[D]**.
+- The converter stops with a clear message when a template agent is named `worker`, or when a team with its worker is above `maxSubagents`.
+- Keep `run_in_background` out of the agent capabilities, so that the worker's steps stay in the PM's message **[D]**.
+
+LibreChat saves no agent for such a role. The steps and the result are part of the PM's message **[D]**.
+
+**Limits, accepted by the owner for now**: a role given in the task text cannot choose its own model or tools, and there is no fixed limit on how many workers one run starts. The PM's step limit bounds this only in part. The contract run records what happens with many workers at once, so that a limit can be decided later with a number.
 
 ### Updates and drift
 
@@ -406,6 +424,111 @@ The `roles` command creates the converter role when it is missing, then writes b
 - [x] All four still hold after a restart of the `api` container.
 - [x] The role step reads the roles back and fails when a value differs. LibreChat can answer `200` although the write failed **[D]**.
 - [x] Role checks in the contract run read the record of the tenant, not the one without a tenant.
+
+### Who may chat with which agent
+
+The owner ruled on 2026-12-26 that ordinary users chat only with the PM agent of a team, and that administrators may also chat directly ([DEC-20261226-02](../decisions/DEC-20261226-02.md)). Implemented the same day, on top of the role step of [PR 2750](https://github.com/5throck/ai-workspace-standards/pull/2750) (merged).
+
+| Role | PM agent of a team | Specialists and the general worker | A model without an agent |
+|---|---|---|---|
+| `USER` | Yes, with the team's group | Only through the PM | No |
+| `ADMIN` | Yes, and in the team's group for delegation | Yes | Yes |
+
+LibreChat can do this by configuration, without a change to its code and without a service in front of it **[D]**. The server applies the rule, so it does not depend on what the web page shows. Four parts belong together:
+
+| # | Part | Where | Effect |
+|---|---|---|---|
+| 1 | `modelSpecs.enforce: true` with one hidden entry that names no real agent | `librechat.yaml` | The safe start: nobody chats before the teams are entered. Enforcement needs at least one entry, so the entry stays in the file |
+| 2 | The list of PM agents, one entry for each team | Tenant configuration override | A chat request must name an entry. The server uses the agent of that entry |
+| 3 | Role permissions of `USER`: `MULTI_CONVO.USE` and all `REMOTE_AGENTS` values off | Role step of PR 2750 | A chat has one agent, and the remote agent API stays with administrators |
+| 4 | `modelSpecs.enforce: false` for `ADMIN` | Role configuration override | Administrators keep direct chat |
+
+Part 1, in `librechat.yaml`:
+
+```yaml
+modelSpecs:
+  enforce: true
+  prioritize: true
+  list:
+    - name: not-ready
+      label: Not ready
+      showInMenu: false
+      preset: { endpoint: agents, agent_id: agent_not_ready }
+```
+
+Set no `addedEndpoints`. Parts 2 and 4 are calls of an administrator of the tenant (touch point B4). They write single fields, so other stored settings stay:
+
+| Call | Entries |
+|---|---|
+| `PATCH /api/admin/config/role/__base__/fields` | `modelSpecs` = `enforce: true`, `prioritize: true` and a `list` with one item for each team: `name` and `label` (the team), `preset` (`endpoint: agents`, `agent_id` of the PM) |
+| `PATCH /api/admin/config/role/ADMIN/fields` | `modelSpecs.enforce` = `false`; `interface.modelSelect`, `interface.parameters` and `interface.presets` = `true` |
+
+**Why the rule is in the base and the exception in `ADMIN`**: when LibreChat cannot load the overrides, it uses `librechat.yaml` **[D]**. Then administrators lose direct chat for a while, and the rule for ordinary users stays.
+
+**New command** `scripts/librechat-ops.ts chat-rules <admin email>`. It reads the PM id of each converted team from the converter's mapping files, makes both calls, reads the result back and fails when a value differs. Run it after the converter, and again when a team is added or removed. An update of a team keeps its ids.
+
+**Role step.** The `USER` values of PR 2750 get the entries of part 3. The step also writes the link sharing values that `librechat.yaml` declares, so that the tenant's role record matches the configuration. It reads them from `interface.sharedLinks` in that file: `create`, `share` and `public` become `CREATE`, `SHARE` and `SHARE_PUBLIC`. There is then one source for these values.
+
+**Specialists need the viewer role.** LibreChat checks at delegation that the person may view the specialist, and skips one that the person may not view **[D]**. The shares of section 7 therefore stay. Ordinary users can still see the names of specialists in lists. They cannot start a chat with them.
+
+**Administrators join the group of each team that they use.** The check at delegation looks at shares only, also for an administrator **[D]**. Without the group, the PM works without its specialists. The runbook says so.
+
+**Order at setup**: service account, first administrator, role step, ordinary users, converter, group shares, `chat-rules`.
+
+**Side effects to handle**
+
+- Links to a team use `?spec=<team>`. A link with only `?agent_id=` is for administrators **[A]**. The contract run opens chats with such links and has to change.
+- Every signed-in person sees the names of all teams in the list. A person outside a team's group is refused.
+- Some refusals arrive as HTTP `200` with an `event: error` body **[D]**. A test must read the body, and check in the log of the mock model that no call was made.
+
+**Tests.** Each rule is run against the pinned images with the mock model, as a signed-in person who calls the API, not only through the page. A new contract check `chat-rules` holds them:
+
+| # | Case | Expected |
+|---|---|---|
+| C1 | User, before `chat-rules` ran | Every chat is refused |
+| C2 | User, a model without an agent | Refused, no model call |
+| C3 | User, a specialist or the worker by its id, without an entry and with an unknown entry | Refused, no model call |
+| C4 | User, the PM entry together with the id of a specialist | The PM answers |
+| C5 | User, a second model or a second agent in the same chat | `403` |
+| C6 | User, the remote agent API and the creation of a key for it | `403` |
+| C7 | User in the group: the PM delegates to a specialist and to the worker | Both run |
+| C8 | User outside the group, the PM entry | `403` |
+| C9 | User, a scheduled turn and a fork or import that names a specialist | No run of the specialist |
+| C10 | User, approval, reject, Stop and resume in a PM chat | As before this change |
+| C11 | Administrator, a model without an agent, and a specialist | Both answer |
+| C12 | Administrator in the group, and one outside | Delegation works; outside, record what happens |
+| C13 | Role records of the tenant | Equal to part 3 and to `interface.sharedLinks` |
+| C14 | Worker with two different roles in one chat | Both results return. The number of agent records does not change |
+| C15 | Worker calls `run_code` | An approval card appears. Reject and Stop work |
+| C16 | Worker tries to delegate | It has no delegation tool |
+| C17 | The PM is told to start 10 workers at once | No fixed expectation. Record the number, the time and the memory of `api` |
+| C18 | Agent creation by a user (`agent-roles` of PR 2750) | Still refused |
+| C19 | C2 to C8, C11 and C13 after a restart of `api` | Same results |
+| C20 | A second run of the converter and of `chat-rules` | No change |
+
+Unit tests: the worker's payload and mapping key, the name clash, the `maxSubagents` check, the share list with the worker, the list built from mapping files, the two calls and their read-back, the YAML block, and the role values taken from `interface.sharedLinks`.
+
+**When a test fails**
+
+| Failed | Do |
+|---|---|
+| C1 to C6, C8, C9, C13 or C19 | No pilot. First look for a setting. If there is none, build a small gate in front of the chat API of LibreChat and design it separately: it passes only entries of the list for ordinary users and forwards streams unchanged. It must follow each LibreChat upgrade |
+| C7, C10 or C18 | Do not merge |
+| C11 | The rule for users stays. Administrators use the PM until it is fixed |
+| C14 to C16 | Leave the worker out. The PM keeps its fixed specialists |
+| C12 or C17 | Report the result to the owner |
+
+**Results of 2026-12-26** (pinned images, mock model, contract checks `chat-rules` and `agent-roles`):
+
+| Case | Result |
+|---|---|
+| C1 to C8, C11, C13, C14 to C16, C18, C19, C20 | Pass. C1 and C3 are refused with a model-spec error (C1's placeholder entry with `404`) |
+| C9 | Pass. LibreChat has scheduled chats off unless `interface.schedules` turns them on, so as shipped a schedule is refused. Turned on for the test only, the PM's schedule ran and a specialist's made no model call. An imported conversation that names a specialist is refused without an entry |
+| C10 | Approval, reject, Stop and resume work in a PM chat. `stop-subagent` can time out waiting for the approval card. It does so without this change as well: in six repeats it failed once here and three times on `main` |
+| C12 | In the group, delegation works. Outside it, the PM has no delegation tool and works alone |
+| C17 | 10 of 10 workers ran, the answer came after about 10 s, `api` memory went from 553 MiB to a sampled peak of 586 MiB |
+
+Not run: an upgrade from the previous LibreChat release, and any real model.
 
 ### Chat attachments
 
@@ -661,7 +784,7 @@ The new service runs beside the current one on its own port, network and volumes
 |---|---|
 | Unit | Path rules, hash allowlist, link signing and expiry, job ownership, converter mapping, `extends:` resolution, limits |
 | Broker | The tool profile accepts only `none` networking and the listed mounts. Every other create request is refused |
-| Contract | Against the pinned LibreChat: headers arrive, also from subagents; approval inside a subagent; reject; resume after restart; share a whole team; stop; only administrators and the converter create agents |
+| Contract | Against the pinned LibreChat: headers arrive, also from subagents; approval inside a subagent; reject; resume after restart; share a whole team; stop; only administrators and the converter create agents; ordinary users chat with PM agents only (C1 to C20 in section 8) |
 | Security | Two users and two groups cannot read each other's files. A model-written script cannot run through `run_script`. A forged header without the token fails. A secret write is refused |
 | Quality | Reference tasks with an independent answer key, repeated runs |
 
@@ -680,6 +803,8 @@ Contract tests must use a mock model, so that they run without cost. Follow the 
 | Prompt injection from uploads or search | No network in tools, visible approvals, no secrets in tools, conversation folders |
 | Users approve without reading | Ask only for scripts and code. Limits still apply after approval |
 | Token cost grows | Per-user balance, step limits, the token gate |
+| One run starts many general workers | Step limit, Stop, per-user balance. Case C17 gives a number for a later limit |
+| A later change of the configuration removes the chat rule | `chat-rules` reads its values back. The contract check runs before each upgrade and each change of this file |
 | Two services run for a long time | Secrets and attach mode have a decision each (O10, O14). A date for the stage 4 decision |
 | A leaked service token allows impersonation | Private network, separate keys, rotation, audit |
 
@@ -704,6 +829,8 @@ The owner decided O1 to O7 on 2026-12-24: opencode-go as the provider, and the r
 | O13 | Upgrade cadence and owner | Weekly check, 14 days wait, 30 days to finish. The operator decides |
 | O14 | Secrets must work on the new service before the old one goes | Yes |
 | O15 | May ordinary users create agents? | No. They use the shared team agents. Ruled on 2026-12-26 ([DEC-20261226-01](../decisions/DEC-20261226-01.md)) |
+| O16 | With whom may people chat? | Ordinary users with the PM agents only; the PM delegates. Administrators also directly. Ruled on 2026-12-26 ([DEC-20261226-02](../decisions/DEC-20261226-02.md)) |
+| O17 | Agents made at run time | Yes, through one general worker for each team, with the role in the task text and no fixed limit at first. Ruled on 2026-12-26 ([DEC-20261226-03](../decisions/DEC-20261226-03.md)) |
 
 ### Still open
 
@@ -711,9 +838,8 @@ The owner decided O1 to O7 on 2026-12-24: opencode-go as the provider, and the r
 |---|---|---|
 | May client data go to the model provider? | Fictional or non-client data only | Any use with client data |
 | May ordinary users create skills? In v0.8.9 they may by default, for themselves. Sharing is off by default | Vendor default | Stage 3 |
-| May ordinary users create prompts and presets? A preset holds personal instructions for a chat. Both are allowed by default | Vendor default | Stage 3 |
-| May ordinary users chat with a model directly, with tools chosen for that chat? LibreChat treats this as a temporary agent and stores no agent | Vendor default | Stage 3 |
-| Do the other role values in `interface` (`mcpServers`, `sharedLinks`) belong in the role step too? The two limits above apply to them as well | Check the tenant's role records in the contract run | Stage 3 |
+| May ordinary users create prompts and presets? A preset holds personal instructions for a chat. Both are allowed by default. In a PM chat, the settings of the PM apply **[D]** | Vendor default | Stage 3 |
+| Do the link sharing values of `librechat.yaml` also apply to administrators? | `USER` only; `ADMIN` keeps the values of LibreChat | Stage 3 |
 | Are the gates in section 12 right? | Answered: the owner confirmed them unchanged on 2026-12-25 ([DEC-20261225-02](../decisions/DEC-20261225-02.md)) | Closed |
 
 ## 16. ADR impact
@@ -736,8 +862,9 @@ Repository:
 - [Tenant loop design](2026-11-08-gw-tenant-loop-and-hardening-design.md)
 - [External dependency standard](2026-11-07-external-deps-standard-design.md) and [image type](2026-12-06-external-deps-image-type-design.md)
 
-LibreChat v0.8.9 source, read on 2026-12-26 for section 8:
+LibreChat v0.8.9 source, read on 2026-12-26 for sections 7 and 8:
 
+- [Entry check of a chat](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/middleware/buildEndpointOption.js), [agent access of a chat](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/middleware/accessResources/canAccessAgentFromBody.js), [configuration layers](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/app/service.ts), [configuration API](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/admin/config.ts), [delegation](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/services/Endpoints/agents/initialize.js)
 - [Role values at start](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/app/permissions.ts), [start sequence](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/index.js), [role records](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/data-schemas/src/methods/role.ts), [role defaults](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/data-provider/src/roles.ts), [role API](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/admin/roles.ts)
 - [Agent routes](https://github.com/danny-avila/LibreChat/blob/v0.8.9/api/server/routes/agents/v1.js), [management create](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/agents/creates.ts), [sharing rules](https://github.com/danny-avila/LibreChat/blob/v0.8.9/packages/api/src/middleware/share.ts)
 

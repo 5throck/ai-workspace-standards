@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-// @version 1.3.0
+// @version 1.3.1
+// v1.3.1 (2026-12-26): install names the pin for a downloaded file or package instead of "<unknown>".
 // v1.3.0 (2026-12-24): check-updates reports newer stable image tags; install --id <id> --accept-digest;
 //          new subcommand test --id <id>.
 // v1.2.0 (2026-12-06, image type — spec docs/designs/2026-12-06-external-deps-image-type-design.md, DEC-20261206-02): list/install/verify/check-updates handle type:"image" entries (image + pin + optional digest; no clone fields).
@@ -73,6 +74,7 @@ import {
   isImageDep,
   runCompatibilityTest,
   type ExternalDepsManifest,
+  formatInstalledRef,
 } from "./lib/external-deps.ts";
 
 const SUBCOMMANDS = ["list", "install", "verify", "check-updates", "test"] as const;
@@ -218,9 +220,7 @@ function cmdInstall(o: CliOptions): number {
   let failed = 0;
   for (const dep of r.results) {
     if (dep.ok)
-      console.log(
-        `✅ ${dep.id}: ${dep.status} at ${dep.digest ? dep.digest.slice(0, 19) : (dep.commit?.slice(0, 12) ?? "<unknown>")}`,
-      );
+      console.log(`✅ ${dep.id}: ${dep.status} at ${dep.digest ? dep.digest.slice(0, 19) : formatInstalledRef(dep)}`);
     else {
       failed++;
       console.error(`❌ ${dep.id}: ${dep.status} — ${dep.error}`);

@@ -329,9 +329,9 @@ describe('mergeSkeletonSections D3 widening + census gate (skeleton replace chan
     expect(r.content).toBe(project);
   });
 
-  test('the production registry still carries zero AGENTS.md entries — widening is protective-by-default (D3, never big-bang)', () => {
+  test('widened rels gain entries only by decision: none for AGENTS.md or HERMES.md, two update-only for CODEX.md', () => {
     expect(MANAGED_SKELETON_SECTIONS.filter((e) => e.rel === 'AGENTS.md')).toEqual([]);
-    expect(MANAGED_SKELETON_SECTIONS.filter((e) => e.rel === 'CODEX.md')).toEqual([]);
+    expect(MANAGED_SKELETON_SECTIONS.filter((e) => e.rel === 'CODEX.md').map((e) => e.id)).toEqual(['codex-s1', 'codex-s2']);
     expect(MANAGED_SKELETON_SECTIONS.filter((e) => e.rel === 'HERMES.md')).toEqual([]);
     // ...and a no-entries merge on a widened rel is a silent no-op.
     const r = mergeSkeletonSections('# AGENTS.md\n', '# AGENTS.md\n', 'AGENTS.md', false);

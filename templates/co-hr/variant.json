@@ -100,10 +100,6 @@
       "file": "skills/org-design-framework/SKILL.md"
     },
     {
-      "name": "org-readiness-assessment",
-      "file": "skills/org-readiness-assessment/SKILL.md"
-    },
-    {
       "name": "performance-system-design",
       "file": "skills/performance-system-design/SKILL.md"
     },
@@ -208,16 +204,6 @@
         "phases": [
           2,
           3
-        ]
-      },
-      {
-        "name": "org-readiness-assessment",
-        "used_by_agents": [
-          "change-management-partner"
-        ],
-        "phases": [
-          1,
-          2
         ]
       },
       {

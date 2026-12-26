@@ -1031,3 +1031,44 @@ describe("COMMON-HERMES-BOOTSTRAP", () => {
     expect(res.content).toBe(`# T\n\n${BOOT}\n\nProject tail.\n\n\n${ZONE}\n`);
   });
 });
+
+// ─── COMMON-BOOTSTRAP (design
+//     docs/designs/2026-12-26-instruction-bootstrap-followups-design.md) ──────
+describe("COMMON-BOOTSTRAP", () => {
+  const TEXT = "> **Session bootstrap (mandatory)**: read AGENTS.md first.\n> Read it once per session.";
+  const BOOT = `<!-- COMMON-BOOTSTRAP:START -->\n${TEXT}\n<!-- COMMON-BOOTSTRAP:END -->`;
+  const merge = (project: string) => mergeManagedBlocks(project, `# CLAUDE.md\n\n${BOOT}\n`, null, "CLAUDE.md", false);
+
+  test("an absent block goes under the title", () => {
+    expect(merge("# CLAUDE.md\n\nBody.\n").content).toBe(`# CLAUDE.md\n\n${BOOT}\n\nBody.\n`);
+  });
+
+  test("an exact unmarked copy gets markers and is not duplicated", () => {
+    const res = merge(`# CLAUDE.md\n\n${TEXT}\n\nBody.\n`);
+    expect(res.content).toBe(`# CLAUDE.md\n\n${BOOT}\n\nBody.\n`);
+    expect(merge(res.content).content).toBe(res.content);
+  });
+
+  test("a differing unmarked copy is left alone", () => {
+    const own = "# CLAUDE.md\n\n> **Session bootstrap (mandatory)**: read AGENTS.md first, then NOTES.md.\n";
+    expect(merge(own).content).toBe(own);
+  });
+});
+
+// The common copies are regenerated from the root files (--governance-l1), so
+// both must carry the markers or an upgrade delivers no bootstrap text.
+describe("COMMON-BOOTSTRAP real tree", () => {
+  const root = new URL("../../", import.meta.url);
+  for (const file of ["CLAUDE.md", "GEMINI.md", "CODEX.md"]) {
+    test(`${file}: root and templates/common wrap the bootstrap text`, async () => {
+      for (const rel of [file, `templates/common/${file}`]) {
+        const text = await Bun.file(new URL(rel, root)).text();
+        expect(text).toMatch(
+          /<!-- COMMON-BOOTSTRAP:START -->\r?\n> \*\*Session bootstrap [\s\S]*?<!-- COMMON-BOOTSTRAP:END -->/,
+        );
+        const merged = mergeManagedBlocks(`# ${file}\n\nBody.\n`, text, null, file, false);
+        expect(merged.content).toContain("Session bootstrap (mandatory)");
+      }
+    });
+  }
+});

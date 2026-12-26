@@ -1,4 +1,7 @@
-// @version 1.2.2
+// @version 1.3.0
+// v1.3.0 (2026-12-26, design docs/designs/2026-12-26-instruction-bootstrap-followups-design.md):
+//         update-only entries (priorBodies/requires) refresh CODEX.md §1 and §2
+//         where the project still carries an earlier template body unchanged.
 // v1.2.0 (2026-10-28, design
 //         docs/designs/2026-10-28-instruction-ownership-backport-hardening-design.md
 //         D3/D2): the ADR-0101 skeleton registry widens to ALL FIVE instruction
@@ -73,6 +76,7 @@
 // All log lines are returned verbatim in `log` (4-space indented,
 // `[DRY RUN] ` tagged when dryRun) — callers print them and tests grep them.
 
+import { createHash } from "node:crypto";
 import { MANAGED_PATTERNS } from "./managed-block-merge.ts";
 
 /** G2 blast-radius cap: a drifted project span longer than this is never
@@ -94,7 +98,17 @@ export interface SkeletonSectionEntry {
   /** The exact heading line identifying the section (trimmed compare). */
   heading: string;
   anchor: SkeletonAnchor;
+  /** Update-only entry: the section ends at the next heading, is never
+   *  inserted, and is replaced only when the project copy hashes (sha256,
+   *  trailing whitespace trimmed) to one of these earlier template bodies. */
+  priorBodies?: string[];
+  /** Skip unless this project file contains the text (the new body's claim
+   *  must be true in the project). */
+  requires?: { path: string; contains: string };
 }
+
+/** The Codex PM gate is hook-wired only when the project's hooks.json names it. */
+const CODEX_GATE_WIRED = { path: ".codex/hooks.json", contains: "codex-user-prompt-gate" };
 
 /**
  * Registered canonical skeleton sections (v1, ordered — spec §Registry).
@@ -155,7 +169,38 @@ export const MANAGED_SKELETON_SECTIONS: SkeletonSectionEntry[] = [
     heading: "### 5. Agent Dispatch Rules",
     anchor: { kind: "beforeZoneContaining", heading: "## Execution Plan Boilerplate" },
   },
+  {
+    id: "codex-s1",
+    rel: "CODEX.md",
+    heading: "### 1. Enforcement & Hook Status",
+    anchor: { kind: "beforeZoneContaining", heading: "## Git & PR Additions (Codex)" },
+    priorBodies: [
+      "248ad4c064c246eab36a32cb674f62bc625e73b7a577e1311a1e5da869265e3d",
+      "8dcba58b159878659cd682e61894fe1253a59783549ae2cb1e4ccda57c35427f",
+      "63d09d9d8a9535fef0b92a39d72c0f9677e98138717173e33f26c4484586cf58",
+      "2ae55c9825c6dc9fa2d684e9611c632543492171bcfbd03551eba95e9d4d7831",
+    ],
+    requires: CODEX_GATE_WIRED,
+  },
+  {
+    id: "codex-s2",
+    rel: "CODEX.md",
+    heading: "### 2. Pre-Edit Quality Gate (All Platforms)",
+    anchor: { kind: "beforeZoneContaining", heading: "## Git & PR Additions (Codex)" },
+    priorBodies: [
+      "096b6d17d867576d0566e04c811aa538774ccda995a7c984aa4c46b38ed3a627",
+      "427e8ec5aa278a0e7e56d039745ac97168f0bb07e31e13db4d084bf1c1e6b711",
+    ],
+    requires: CODEX_GATE_WIRED,
+  },
 ];
+
+const UPDATE_ONLY_HEADINGS = new Set(MANAGED_SKELETON_SECTIONS.filter((e) => e.priorBodies).map((e) => e.heading));
+
+const bodyHash = (lines: string[]): string =>
+  createHash("sha256")
+    .update(lines.map((l) => l.trimEnd()).join("\n"))
+    .digest("hex");
 
 export interface SkeletonMergeResult {
   /** The merged content (=== projectContent when nothing changed). */
@@ -298,9 +343,7 @@ export function extractTemplateSkeletonSection(
     return { ok: false, reason: "in-zone" };
   }
 
-  const end = templateLines.findIndex(
-    (l, i) => i > start && (registeredHeadings.has(l.trim()) || isManagedOpenLine(l.trim())),
-  );
+  const end = templateLines.findIndex((l, i) => i > start && endsSpan(l, heading, registeredHeadings));
   const spanEnd = end < 0 ? templateLines.length : end;
   return { ok: true, section: { lines: trimTrailingBlankLines(templateLines.slice(start, spanEnd)) } };
 }
@@ -312,10 +355,18 @@ interface ProjectSpan {
   lines: string[];
 }
 
+/** True when `line` closes the section opened by `heading`. */
+function endsSpan(line: string, heading: string, registeredHeadings: Set<string>): boolean {
+  const trimmed = line.trim();
+  if (registeredHeadings.has(trimmed) || isManagedOpenLine(trimmed)) return true;
+  return UPDATE_ONLY_HEADINGS.has(heading) && ATX_HEADING_RE.test(line) && headingLevel(line) <= headingLevel(heading);
+}
+
 /** Project span for a present heading: heading line up to (exclusive) the next
  *  registered heading or zone-start marker, trailing blank lines trimmed. */
 function extractProjectSpan(lines: string[], start: number, registeredHeadings: Set<string>): ProjectSpan {
-  const end = lines.findIndex((l, i) => i > start && (registeredHeadings.has(l.trim()) || isManagedOpenLine(l.trim())));
+  const heading = lines[start]!.trim();
+  const end = lines.findIndex((l, i) => i > start && endsSpan(l, heading, registeredHeadings));
   const spanEnd = end < 0 ? lines.length : end;
   return { start, lines: trimTrailingBlankLines(lines.slice(start, spanEnd)) };
 }
@@ -392,6 +443,7 @@ export function mergeSkeletonSections(
   dryRun: boolean,
   entries: SkeletonSectionEntry[] = MANAGED_SKELETON_SECTIONS,
   censusGate?: SkeletonCensusGate,
+  projectHas: (path: string, text: string) => boolean = () => false,
 ): SkeletonMergeResult {
   const dryTag = dryRun ? "[DRY RUN] " : "";
   const log: string[] = [];
@@ -409,6 +461,13 @@ export function mergeSkeletonSections(
   const lines = projectContent.split("\n");
 
   for (const entry of relEntries) {
+    if (entry.requires && !projectHas(entry.requires.path, entry.requires.contains)) {
+      log.push(
+        `    ${dryTag}SKELETON SKIPPED: ${entry.id} in: ${rel} — ${entry.requires.path} does not name ${entry.requires.contains}`,
+      );
+      continue;
+    }
+
     // 1. Template section must exist, out-of-zone (template rot → skip, no write).
     const tpl = extractTemplateSkeletonSection(templateLines, entry.heading, registeredHeadings, templateContent);
     if (!tpl.ok) {
@@ -424,6 +483,12 @@ export function mergeSkeletonSections(
     if (at >= 0) {
       const span = extractProjectSpan(lines, at, registeredHeadings);
       if (span.lines.join("\n") === tplText) continue; // byte-equal → no-op, no log (idempotency)
+      if (entry.priorBodies && !entry.priorBodies.includes(bodyHash(span.lines))) {
+        log.push(
+          `    ${dryTag}SKELETON REPLACE SKIPPED (project-edited section): ${entry.id} in: ${rel} — not an earlier template body; compare it with the template by hand`,
+        );
+        continue;
+      }
       const foreign = foreignStructuralLines(span.lines, tpl.section.lines);
       if (foreign.length > 0) {
         log.push(
@@ -442,7 +507,9 @@ export function mergeSkeletonSections(
       // --disposition adopt-template grant; without it the replace is blocked
       // and the engine records the CONFLICT (ERROR) row.
       const spanText = span.lines.join("\n");
-      const adapted = Boolean(censusGate && censusGate.divergent && censusGate.isSpanAdapted(spanText));
+      // A known earlier template body is template text, not project content.
+      const adapted =
+        !entry.priorBodies && Boolean(censusGate && censusGate.divergent && censusGate.isSpanAdapted(spanText));
       if (adapted && censusGate && !censusGate.dispositionGranted) {
         log.push(
           `    ${dryTag}SKELETON REPLACE BLOCKED (adapted span): ${entry.id} in: ${rel} — the instruction-region census found project-authored content in the section span; delivery SKIPPED (CONFLICT — ERROR, project copy preserved)`,
@@ -461,6 +528,8 @@ export function mergeSkeletonSections(
       );
       continue;
     }
+
+    if (entry.priorBodies) continue; // update-only
 
     // 3. Number-collision guard (insert path only).
     const num = headingNumber(entry.heading);

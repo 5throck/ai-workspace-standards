@@ -163,12 +163,7 @@
     {
       "id": "org-readiness-assessment",
       "type": "skill",
-      "layer": "variant:co-consult",
-      "outputs": [
-        "readiness-scores",
-        "capability-gap-analysis",
-        "change-mgmt-cost-estimates"
-      ]
+      "layer": "common"
     },
     {
       "id": "output_type.change_impact_map",
@@ -1891,69 +1886,23 @@
       "source": "skill_manifest"
     },
     {
-      "type": "composes_with",
-      "from": "org-readiness-assessment",
-      "to": "change-impact-assessment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-consult/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 2
-      }
-    },
-    {
       "type": "used_by",
       "from": "org-readiness-assessment",
       "to": "change-management-partner",
       "source": "required_skills"
     },
     {
-      "type": "used_by",
-      "from": "org-readiness-assessment",
-      "to": "change-management-partner",
-      "source": "skill_manifest"
-    },
-    {
       "type": "enables",
       "from": "org-readiness-assessment",
       "to": "financial-modeling",
-      "source": "relates_to",
-      "provenance": {
-        "file": "templates/co-consult/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 0
-      }
+      "source": "override",
+      "reason": "Relation of this variant for the common org-readiness-assessment skill; a common skill cannot name it in relates_to (design 2026-12-26-org-readiness-common-skill)."
     },
     {
       "type": "produces",
       "from": "org-readiness-assessment",
       "to": "output_type.readiness_baseline",
       "source": "procedure_schema"
-    },
-    {
-      "type": "phase",
-      "from": "org-readiness-assessment",
-      "to": "phase1",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "phase",
-      "from": "org-readiness-assessment",
-      "to": "phase2",
-      "source": "skill_manifest"
-    },
-    {
-      "type": "composes_with",
-      "from": "org-readiness-assessment",
-      "to": "stakeholder-alignment",
-      "source": "relates_to",
-      "symmetric": true,
-      "provenance": {
-        "file": "templates/co-consult/skills/org-readiness-assessment/SKILL.md",
-        "field": "relates_to",
-        "index": 1
-      }
     },
     {
       "type": "step_by_agent",

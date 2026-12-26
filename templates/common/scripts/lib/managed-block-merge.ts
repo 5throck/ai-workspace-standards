@@ -1,4 +1,7 @@
-// @version 1.10.0
+// @version 1.11.0
+// v1.11.0 (2026-12-26, design docs/designs/2026-12-26-instruction-bootstrap-followups-design.md):
+//         COMMON-BOOTSTRAP delivers the CLAUDE/GEMINI/CODEX session bootstrap;
+//         an after-title block adopts an exact unmarked copy and never duplicates one.
 // v1.10.0 (2026-12-26, design
 //           docs/designs/2026-12-26-instruction-delivery-gaps-design.md §3):
 //           COMMON-HERMES-BOOTSTRAP joins MANAGED_PATTERNS with the new optional
@@ -198,6 +201,12 @@ export const MANAGED_PATTERNS: ManagedPattern[] = [
   { open: /<!-- COMMON-CLAUDE:START -->/, close: "<!-- COMMON-CLAUDE:END -->", label: "COMMON-CLAUDE" },
   { open: /<!-- COMMON-GEMINI:START -->/, close: "<!-- COMMON-GEMINI:END -->", label: "COMMON-GEMINI" },
   { open: /<!-- COMMON-CODEX:START -->/, close: "<!-- COMMON-CODEX:END -->", label: "COMMON-CODEX" },
+  {
+    open: /<!-- COMMON-BOOTSTRAP:START -->/,
+    close: "<!-- COMMON-BOOTSTRAP:END -->",
+    label: "COMMON-BOOTSTRAP",
+    insertWhenAbsent: "after-title",
+  },
   {
     open: /<!-- COMMON-HERMES-BOOTSTRAP:START -->/,
     close: "<!-- COMMON-HERMES-BOOTSTRAP:END -->",
@@ -477,6 +486,25 @@ function insertAfterTitle(content: string, blocks: string): string {
 }
 
 /**
+ * Place an after-title block the project has no markers for. A project may
+ * already carry the text unmarked (scaffolded before the markers existed): an
+ * exact copy gets the markers in place, a differing one is left alone, so the
+ * text is never duplicated. Returns null when nothing is written.
+ */
+function placeAfterTitle(content: string, blocks: ManagedBlock[]): string | null {
+  const block = blocks.map((b) => b.matched).join("\n\n");
+  const inner = block.split("\n").slice(1, -1);
+  const lines = content.split("\n");
+  const at = lines.findIndex((_, i) => inner.every((l, k) => lines[i + k]?.trimEnd() === l.trimEnd()));
+  if (at !== -1) {
+    lines.splice(at, inner.length, ...block.split("\n"));
+    return lines.join("\n");
+  }
+  if (inner[0] && lines.some((l) => l.trim().startsWith(inner[0]!.trim().slice(0, 40)))) return null;
+  return insertAfterTitle(content, block);
+}
+
+/**
  * Merge the template's managed blocks into the project content.
  * Pure: no filesystem access. `dryRun` only affects the `[DRY RUN] ` log tag,
  * never the returned content.
@@ -579,9 +607,14 @@ export function mergeManagedBlocks(
 
     // Process unlabeled blocks: use positional matching for backward compatibility
     if (projUnlabeledCount === 0 && pattern.insertWhenAbsent === "after-title" && unlabeledTplBlocks.length > 0) {
-      updated = insertAfterTitle(updated, unlabeledTplBlocks.map((b) => b.matched).join("\n\n"));
-      merged = true;
-      log.push(`    ${dryTag}INSERTED ${pattern.label} block under the title of: ${rel}`);
+      const placed = placeAfterTitle(updated, unlabeledTplBlocks);
+      if (placed === null) {
+        log.push(`    ${dryTag}SKIPPED ${pattern.label} block — ${rel} already carries a different unmarked copy`);
+      } else {
+        updated = placed;
+        merged = true;
+        log.push(`    ${dryTag}INSERTED ${pattern.label} block under the title of: ${rel}`);
+      }
     } else if (projUnlabeledCount === 0) {
       // No matching block in project — append all unlabeled template blocks
       for (const tplBlock of unlabeledTplBlocks) {

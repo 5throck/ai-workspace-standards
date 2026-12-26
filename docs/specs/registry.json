@@ -5954,7 +5954,7 @@
       "source": "architect",
       "created": "2026-12-24",
       "last_updated": "2026-12-25",
-      "review_notes": "Owner approved 2026-12-24 (DEC-20261224-01, ADR-0118); extended to a full move with LibreChat as an external dependency (DEC-20261224-02). Design section 4 corrected 2026-12-25 on logo settings. Section 8 extended 2026-12-26: ordinary users may not create agents (DEC-20261226-01), implemented the same day. Stage 1 base built, not deployed: docs/reports/2026-12-co-workspace-librechat-stage1-report.md. Later stages not started."
+      "review_notes": "PM-only chat and the general worker (DEC-20261226-02/03) implemented and contract-tested 2026-12-26, not deployed. Owner approved 2026-12-24 (DEC-20261224-01, ADR-0118); extended to a full move with LibreChat as an external dependency (DEC-20261224-02). Design section 4 corrected 2026-12-25 on logo settings. Section 8 extended 2026-12-26: ordinary users may not create agents (DEC-20261226-01), implemented the same day. Sections 7 and 8 extended 2026-12-26: PM-only chat for ordinary users (DEC-20261226-02) and a general worker for each team (DEC-20261226-03), stacked on PR #2750, not implemented yet. Stage 1 base built, not deployed: docs/reports/2026-12-co-workspace-librechat-stage1-report.md. Later stages not started."
     },
     {
       "id": "2026-12-24-co-workspace-librechat-stage1-plan",
@@ -6022,6 +6022,16 @@
       "last_updated": "2026-12-25"
     },
     {
+      "id": "2026-12-26-ai-governance-legal-delegation-design",
+      "title": "ai governance legal delegation design",
+      "file": "docs/designs/2026-12-26-ai-governance-legal-delegation-design.md",
+      "status": "draft",
+      "source": "manual",
+      "created": "2026-12-26",
+      "last_updated": "2026-12-26",
+      "review_notes": "commit 92fff7661 (base); DEC-20261226-04"
+    },
+    {
       "id": "2026-12-26-co-newbiz-docs-refresh-design",
       "title": "co newbiz docs refresh design",
       "file": "docs/designs/2026-12-26-co-newbiz-docs-refresh-design.md",
@@ -6031,6 +6041,15 @@
       "last_updated": "2026-12-25"
     },
     {
+      "id": "2026-12-26-instruction-bootstrap-followups-design",
+      "title": "instruction bootstrap followups design",
+      "file": "docs/designs/2026-12-26-instruction-bootstrap-followups-design.md",
+      "status": "implemented",
+      "source": "manual",
+      "created": "2026-12-26",
+      "last_updated": "2026-12-26"
+    },
+    {
       "id": "2026-12-26-instruction-delivery-gaps-design",
       "title": "instruction delivery gaps design",
       "file": "docs/designs/2026-12-26-instruction-delivery-gaps-design.md",
@@ -6038,6 +6057,16 @@
       "source": "manual",
       "created": "2026-12-25",
       "last_updated": "2026-12-25"
+    },
+    {
+      "id": "2026-12-26-org-readiness-common-skill-design",
+      "title": "org readiness common skill design",
+      "file": "docs/designs/2026-12-26-org-readiness-common-skill-design.md",
+      "status": "approved",
+      "source": "architect",
+      "created": "2026-12-26",
+      "last_updated": "2026-12-26",
+      "review_notes": "Approved by the user for implementation as one pull request"
     },
     {
       "id": "2026-12-26-project-disclaimer-delivery-design",
