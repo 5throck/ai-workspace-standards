@@ -1,7 +1,7 @@
 ---
 lang: ko
 lang_reason: source-material
-translated_from_hash: fd7e60195e71a7ac1d1a60073dd609f7f453cdbb004030f442dc14c7d1bdb8d9
+translated_from_hash: cc8e5af685a8c6cf6e5e88d25bbe316dbf8afee96c00df6f278d3df82589f3ad
 ---
 
 
@@ -103,9 +103,9 @@ PM이 유일한 진입점입니다. 네 도메인 리드(`process-governance-man
 
 ## 스킬
 
-스킬 68개. 버전과 담당은 [skills/SKILLS.md](skills/SKILLS.md)에 있습니다.
+스킬 67개. 버전과 담당은 [skills/SKILLS.md](skills/SKILLS.md)에 있습니다.
 
-`antitrust-screening`, `assumption-audit`, `brownfield-feasibility`, `certification-roadmap`, `certification-transferability`, `commercial-due-diligence`, `community-partnership-planning`, `company-intelligence`, `comparable-case-research`, `compensation-harmonization-analysis`, `competitive-intelligence`, `compliance-monitoring`, `customer-attrition-risk`, `dd-to-valuation-bridge`, `deal-execution-playbook`, `debt-and-contingent-liability-simulation`, `executive-presentation`, `financial-statement-analysis`, `financing-plan-review`, `forward-industry-research`, `greenfield-feasibility`, `group-level-review`, `growth-projection-modeling`, `historical-financial-analysis`, `humanize-polish`, `incentive-clawback-assessment`, `insight-synthesis`, `intra-group-transaction-compliance`, `investment-feasibility-modeling`, `investment-vehicle-structuring`, `ip-fto-review`, `jv-structuring`, `legal-due-diligence`, `legal-risk-register`, `management-incentive-review`, `market-data-pipeline`, `monte-carlo-simulation`, `org-readiness-assessment`, `partner-due-diligence`, `partner-sourcing-strategy`, `partnership-health-scorecard`, `peer-benchmarking`, `permit-pathway-mapping`, `pmi-planning`, `policy-and-procedure-governance`, `portfolio-fit-assessment`, `proxy-industry-chain`, `quality-of-earnings`, `rag-scoring-framework`, `regional-incentive-sourcing`, `regulatory-screening`, `sample-driven-report-writing`, `scenario-planning`, `site-infrastructure-assessment`, `site-visit-protocol`, `stage-gate-governance`, `strategic-fit-screening`, `systematic-market-sizing`, `talent-pipeline-planning`, `target-costing-analysis`, `technical-due-diligence`, `two-tier-approval-chain`, `unit-conversion-calibration`, `value-chain-driver-identification`, `value-chain-linkage-analysis`, `value-chain-stage-financials`, `wacc-input-session`, `waiver-management`
+`antitrust-screening`, `assumption-audit`, `brownfield-feasibility`, `certification-roadmap`, `certification-transferability`, `commercial-due-diligence`, `community-partnership-planning`, `company-intelligence`, `comparable-case-research`, `compensation-harmonization-analysis`, `competitive-intelligence`, `compliance-monitoring`, `customer-attrition-risk`, `dd-to-valuation-bridge`, `deal-execution-playbook`, `debt-and-contingent-liability-simulation`, `executive-presentation`, `financial-statement-analysis`, `financing-plan-review`, `forward-industry-research`, `greenfield-feasibility`, `group-level-review`, `growth-projection-modeling`, `historical-financial-analysis`, `humanize-polish`, `incentive-clawback-assessment`, `insight-synthesis`, `intra-group-transaction-compliance`, `investment-feasibility-modeling`, `investment-vehicle-structuring`, `ip-fto-review`, `jv-structuring`, `legal-due-diligence`, `legal-risk-register`, `management-incentive-review`, `market-data-pipeline`, `monte-carlo-simulation`, `partner-due-diligence`, `partner-sourcing-strategy`, `partnership-health-scorecard`, `peer-benchmarking`, `permit-pathway-mapping`, `pmi-planning`, `policy-and-procedure-governance`, `portfolio-fit-assessment`, `proxy-industry-chain`, `quality-of-earnings`, `rag-scoring-framework`, `regional-incentive-sourcing`, `regulatory-screening`, `sample-driven-report-writing`, `scenario-planning`, `site-infrastructure-assessment`, `site-visit-protocol`, `stage-gate-governance`, `strategic-fit-screening`, `systematic-market-sizing`, `talent-pipeline-planning`, `target-costing-analysis`, `technical-due-diligence`, `two-tier-approval-chain`, `unit-conversion-calibration`, `value-chain-driver-identification`, `value-chain-linkage-analysis`, `value-chain-stage-financials`, `wacc-input-session`, `waiver-management`
 
 ## 자동화와 스크립트
 

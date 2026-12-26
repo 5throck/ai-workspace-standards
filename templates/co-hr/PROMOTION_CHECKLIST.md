@@ -23,7 +23,7 @@
 | # | Criterion | Status | Evidence / Notes |
 |---|-----------|--------|-----------------|
 | A1 | **Agent manifest complete** | ✅ Verified | 13 agents defined in variant.json; all 13 agent `.md` files contain substantive content — eleven HR-domain specialists with full domain-specific sections, plus PM and i18n-specialist overrides extending the common agents (1,218 total lines). Zero TODO stubs or placeholders. |
-| A2 | **Skill manifest complete** | ✅ Verified | 12 variant-specific skills defined; all 12 SKILL.md files have complete frontmatter (name, version, scope, status, owner, prerequisites, last_reviewed) and substantive body content. variant.json and disk directories match exactly. |
+| A2 | **Skill manifest complete** | ✅ Verified | 11 variant-specific skills defined; all 11 SKILL.md files have complete frontmatter (name, version, scope, status, owner, prerequisites, last_reviewed) and substantive body content. variant.json and disk directories match exactly. |
 | A3 | **Agent files substantive** | ✅ Verified | pm.md carries variant_overrides for governance-workflow, agent-roster, and dispatch-protocol. Every HR-domain specialist agent (all agents other than PM and i18n-specialist) has full sections: Role, Responsibilities, Protocols (Dispatch Protocol, PM-ONLY INVOCATION), Output Format, Output Destination, Meeting Participation, Constraints. |
 | A4 | **Documentation complete** | ✅ Verified | README.md present with accurate 13-agent/12-skill roster; context.md complete with domain-specific guidelines; AGENTS.md reflects actual roster; variant.json fields accurate; bilingual user guide (docs/user-guide.md + docs/user-guide_ko.md) present. |
 | A5 | **Engagement methodology documented** | ✅ Verified | 4-phase engagement lifecycle documented in variant.json engagement_methodology and pm.md dispatch-protocol: Phase 0 (intake) -> Phase 1 (research & diagnosis) -> Phase 2 (design) -> Phase 3 (validation & delivery). |
@@ -44,7 +44,7 @@
 |---|-----------|--------|-----------------|
 | 1 | **Phase A complete** | ✅ Met | `phaseAComplete: true` in variant.json; Phase A checklist above verified. |
 | 2 | **Agent roster completeness** | ✅ Met | 13 agents with substantive files — eleven HR-domain specialists plus PM and i18n-specialist; roster documented in AGENTS.md and README.md. |
-| 3 | **Skills coverage** | ✅ Met | 12 variant-specific skills with complete frontmatter and `used_by_agents`/`phases` mappings in variant.json. |
+| 3 | **Skills coverage** | ✅ Met | 11 variant-specific skills with complete frontmatter and `used_by_agents`/`phases` mappings in variant.json. |
 | 4 | **Documentation completeness** | ✅ Met | README.md, context.md, AGENTS.md, bilingual user guide, and variant.json all accurate. |
 | 5 | **Audit pass rate** | Done | 2026-11-30 graduation battery green: audit.ts PASS, validate-templates 0 errors across 12 stable variants, unit suite 5690 passed. |
 | 6 | **Real engagements** | N/A per ADR-0099 — ratified admission | `lifecycle.betaEngagements` is empty; the beta-engagement attestation is waived by the owner ruling 2026-11-30 — waived, not claimed; the PM-approved promotion (root lifecycle record) is the governing record. |

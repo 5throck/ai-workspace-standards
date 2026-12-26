@@ -22,7 +22,7 @@ HR & Labor Relations multi-agent team covering labor-law compliance via per-juri
 
 - [x] variant.json exists with valid schema
 - [x] All 13 agents present (career-succession-consultant, change-management-partner, compensation-benefits-analyst, data-analyst, i18n-specialist, labor-compliance-analyst, labor-relations-specialist, learning-development-specialist, org-design-consultant, performance-management-consultant, pm, safety-health-officer, talent-acquisition-specialist)
-- [x] All 12 HR skills present (competency-modeling, hr-metrics-analysis with ISO 30414 taxonomy mapping, labor-compliance-audit, org-design-framework, etc.)
+- [x] All 11 HR skills present (competency-modeling, hr-metrics-analysis with ISO 30414 taxonomy mapping, labor-compliance-audit, org-design-framework, etc.)
 - [x] inherits_common correctly points to templates/common
 - [x] Stable promotion completed 2026-11-30 per ADR-0099 (owner ruling; engagement criterion and beta-duration criterion explicitly WAIVED, not claimed — see Phase History)
 

@@ -20628,12 +20628,6 @@
     {
       "type": "cites_skill",
       "from": "doc:co-newbiz/README.md",
-      "to": "skill:common/org-readiness-assessment",
-      "source": "workflow-doc"
-    },
-    {
-      "type": "cites_skill",
-      "from": "doc:co-newbiz/README.md",
       "to": "skill:root/new-project",
       "source": "workflow-doc"
     },
