@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 303c48d23b2426cae38d25b2417f32c5f6ebf404f1183517608058de95c0fc97
+content_hash: 188a2dd5e18ee11d64d0da7453730a9159b2af4f682ee74989c90095b02ab38d
 ---
 
 # co-deck
@@ -138,6 +138,22 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 
 This variant focuses on lecture and presentation material production — from research to print-ready PDF, plus themed handbooks as static sites.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*

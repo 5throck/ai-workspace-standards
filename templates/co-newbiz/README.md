@@ -1,5 +1,5 @@
 ---
-content_hash: cc8e5af685a8c6cf6e5e88d25bbe316dbf8afee96c00df6f278d3df82589f3ad
+content_hash: d091b963681657c3e50071ff22d13a46ea7d6c5b69f5d5d26f65aaa96883a066
 ---
 
 # co-newbiz
@@ -146,3 +146,19 @@ New-business review with a runnable application.
 ### License
 
 GNU Affero General Public License v3. See [LICENSE](LICENSE). Bundled fonts carry the SIL Open Font License in their folders.
+
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->

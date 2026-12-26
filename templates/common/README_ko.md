@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-translated_from_hash: afde83eaa211af6a34882a970becd8504d54a39a906ba1a1e7fa255e54baf761
+translated_from_hash: e2187fa95c4b774d92488af52e1285aa7f23be03c07790cec996b517fa40ff75
 lang: ko
 lang_reason: source-material
 ---
@@ -134,3 +134,19 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main` 푸시, 수동 `workflow_dispatch
 ## 라이선스
 
 GNU Affero General Public License v3.0 (AGPL-3.0) - [LICENSE](LICENSE) 파일 참조
+
+<!-- COMMON-DISCLAIMER:START sha256=f8cbf02cb27e -->
+### 책임과 면책 안내
+
+여기에서 사용하는 워크스페이스 템플릿은 도구입니다. 결과물은 의사 결정을 돕는 자료이며, 전문 자문이 아닙니다.
+
+다음 사항의 책임은 템플릿을 도입한 개인이나 회사에 있습니다.
+
+- 템플릿과 결과물을 사용하는 방식
+- 데이터의 수집, 보관, 처리, 공유
+- 적용되는 법령과 규정의 준수
+- 활동에 필요한 인허가
+- 결과물을 참고했는지와 관계없이 내리는 모든 결정
+
+보증과 책임 조건은 LICENSE 파일에 있습니다.
+<!-- COMMON-DISCLAIMER:END -->

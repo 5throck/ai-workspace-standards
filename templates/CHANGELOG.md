@@ -8,6 +8,8 @@ All notable changes to the template variants are documented here.
 ### Added
 - **[2026-12-26]**: feat(templates): `org-readiness-assessment` 2.0.0 is a common skill with consulting, HR and new-business profiles. It replaces the copies of co-consult, co-hr and co-newbiz and reaches every variant; an upgrade replaces an existing project copy.
 - **[2026-12-24]**: feat(co-newbiz): new variant template for new business review, with a web service and Docker files (beta).
+- **[2026-12-26]**: docs(templates): every variant README, the common README and the README skeleton carry a responsibility and disclaimer notice; new projects receive it, existing projects do not change.
+- **[2026-12-26]**: docs(co-newbiz): the user guide states that the template ships no database and that a new project creates its own on first start.
 
 ### Fixed
 - **[2026-12-25]**: fix(co-consult): `financial-statement-analysis` 1.3.3 declares the `composes_with` relation to the common `research-analysis` skill, matching the copy projects keep, so an upgrade can update the skill again.

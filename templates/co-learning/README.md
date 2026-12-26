@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 2aa5e565cf72f0f2cde056b45ab003e273a855c617af9b7f46d4c611270d6651
+content_hash: 7277d95fb04d35580cf28f42a6ebb3b8cbf4e3d4147d326c54850785e8426b2b
 ---
 
 # co-learning
@@ -129,6 +129,22 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 This variant focuses on learning and assessment workflows: question-bank quality, exam operations, and statistics monitoring.
 
 > **⚠️ Beta variant** — not for production use.
+
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
 
 ---
 
