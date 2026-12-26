@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 2c551178dc7d88837de3b8d2ef5665cb917b1fe2acb53db75d9cd869d493fbde
+content_hash: f57905a5346c3de476edab437454eedfa6caa6360dbbb55d13ac52efabb45aeb
 ---
 
 # co-design
@@ -139,6 +139,22 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 
 This variant focuses on UI/UX design, design systems, prototyping, and design handoff with specialized agents for visual design, service design, UX research, and prototyping.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*

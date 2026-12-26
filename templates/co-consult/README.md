@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 7e737bd0d7e7a02dfe4feb15990373de64445fc8eba8061716f09a849066a9bb
+content_hash: bbc536c87fc9324b6621038e9eda8c333570fa160feb18e36ec70925c931e49d
 ---
 
 # co-consult
@@ -143,6 +143,22 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 
 This variant focuses on strategy consulting for AI-assisted business consulting engagements.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*

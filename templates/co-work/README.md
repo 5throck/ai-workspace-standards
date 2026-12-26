@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: a1b74cb79adc470a1a744146864ea8c3bc9f8a9ed5aa9eec48de5d36e9f48bd8
+content_hash: 86d9b33bbd4ecdd0c79ad2f6ce8a839d2793b1e6f834f9c088f205bafa247281
 ---
 
 # co-work
@@ -126,6 +126,22 @@ Our daily operations are driven by slash commands (registered as Skills by Claud
 
 This variant focuses on general work, research, documentation, and project coordination with specialized agents for analysis, content writing, technical writing, and MS365 integration.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*

@@ -1,5 +1,5 @@
 ---
-translated_from_hash: 3d6f1d06c024700276745aabf1ed3526f2722b7f43d8e8b086c6050e1e981054
+translated_from_hash: b7ebbf6f59db7f3199acd6d3ade7dd29c4e6c77a14d04e537e002cec18ca9a3f
 sync_version: 4
 lang: ko
 lang_reason: source-material
@@ -47,7 +47,7 @@ lang_reason: source-material
 
 ### 내장 국가 프로필
 
-한국 관할권 지원이 워크스페이스에 기본 포함되어 있습니다: **KR 국가 프로필**([`templates/co-news/docs/countries/KR.md`](templates/co-news/docs/countries/KR.md) 예시 참고), **KR 스코프 `k-*` 데이터 스킬 6종**(법령 조회 `k-law`, 공시 `k-dart`, 통계 `k-kosis`, 시장 데이터 `k-krx`, 거시경제 `k-ecos`, 공공데이터 `k-opendata`), 프로젝트별 국가 구성(`variant.json` `country_config`). 프로젝트가 대상 국가를 선언하면, KR 프로젝트는 k-* 스킬과 한국 규제 앵커, `.env.sample`의 국가 API 키 블록을 자동으로 받습니다 — 자세한 것은 [`templates/common/docs/country-profiles.md`](templates/common/docs/country-profiles.md)를 참고하세요. 현재 KR 프로필을 포함하는 변형: co-consult, co-export, co-hr, co-news, co-price, co-safety.
+한국 관할권 지원이 워크스페이스에 기본 포함되어 있습니다: **KR 국가 프로필**([`templates/co-news/docs/countries/KR.md`](templates/co-news/docs/countries/KR.md) 예시 참고), **KR 스코프 `k-*` 데이터 스킬 6종**(법령 조회 `k-law`, 공시 `k-dart`, 통계 `k-kosis`, 시장 데이터 `k-krx`, 거시경제 `k-ecos`, 공공데이터 `k-opendata`), 프로젝트별 국가 구성(`variant.json` `country_config`). 프로젝트가 대상 국가를 선언하면, KR 프로젝트는 k-* 스킬과 한국 규제 앵커, `.env.sample`의 국가 API 키 블록을 자동으로 받습니다 — 자세한 것은 [`templates/common/docs/country-profiles.md`](templates/common/docs/country-profiles.md)를 참고하세요. 현재 KR 프로필을 포함하는 변형: co-abap, co-architect, co-consult, co-deck, co-export, co-hr, co-newbiz, co-news, co-price, co-safety, co-work.
 
 
 ## 사전 요구 사항 (Prerequisites)
@@ -263,7 +263,7 @@ C:\git\ (워크스페이스 루트 - 현재 저장소)
     ├── co-hr/               # ✅ Stable — 노무/HR 컨설팅 에이전트 팀 (KR 국가 프로필 포함)
     ├── co-safety/           # ✅ Stable — EHS/GxP 컴플라이언스 플랫폼 에이전트 팀 (KR 국가 프로필 포함)
     ├── co-price/            # 🔶 Beta — 가격 관리 및 컨설팅 시뮬레이터 (다산업, KR 국가 프로필 포함)
-    ├── co-newbiz/           # 🔶 Beta — 실행되는 웹 애플리케이션을 함께 담은 신사업 검토 팀
+    ├── co-newbiz/           # 🔶 Beta — 실행되는 웹 애플리케이션을 함께 담은 신사업 검토 팀 (KR 국가 프로필 포함)
     ├── co-architect/        # 🔶 Beta — 건축사사무소 협업 에이전트 팀 (KR 국가 프로필 포함)
     ├── co-learning/         # 🔶 Beta — 학습·평가 워크플로 에이전트 팀 (co-develop 파생)
     └── co-utility/          # 🔶 Beta — 독립 유틸리티/도구 앱 에이전트 팀 (adoption-only; QuickDL 도입에서 도출)
@@ -447,4 +447,4 @@ AGPL-3.0 - [LICENSE](LICENSE) 파일 참조
 
 ---
 
-*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-25*
+*Maintained by [@5throck](https://github.com/5throck) · Last Updated: 2026-12-26*

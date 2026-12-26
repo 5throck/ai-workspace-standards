@@ -367,7 +367,7 @@ Every new project starts with `bun scripts/new-project.ts "<name>" --variant <co
 
 ### 7.5 Common Layer Governance (`templates/common/`)
 
-The `templates/common/` directory is the shared foundation for all variant templates (`co-abap`, `co-architect`, `co-consult`, `co-deck`, `co-design`, `co-develop`, `co-export`, `co-game`, `co-hr`, `co-learning`, `co-news`, `co-price`, `co-safety`, `co-security`, `co-utility`, `co-work`). When `bun scripts/new-project.ts` runs, common content is copied first; variant-specific overlays are applied on top.
+The `templates/common/` directory is the shared foundation for all variant templates (`co-abap`, `co-architect`, `co-consult`, `co-deck`, `co-design`, `co-develop`, `co-export`, `co-game`, `co-hr`, `co-learning`, `co-newbiz`, `co-news`, `co-price`, `co-safety`, `co-security`, `co-utility`, `co-work`). When `bun scripts/new-project.ts` runs, common content is copied first; variant-specific overlays are applied on top.
 
 #### Purpose
 - Agents and skills that are identical across all variants live in `templates/common/agents/` and `templates/common/skills/`.
@@ -510,7 +510,7 @@ Operational procedures for maintaining workspace health and lifecycle hygiene. *
 The following terms have precise meanings across all workspace tools, agents, and documentation. Use these exact terms — do not substitute synonyms.
 
 #### Template Variant
-One of sixteen project archetypes. Stable: `co-abap`, `co-consult`, `co-deck`, `co-design`, `co-develop`, `co-export`, `co-game`, `co-hr`, `co-news`, `co-safety`, `co-security`, `co-work`. Beta: `co-architect`, `co-learning`, `co-price`, `co-utility` (`co-utility` is adoption-only — its naming rules live in [Adoption-Only Projects and Repository Naming](#adoption-only-projects-and-repository-naming) below and [ADR-0107](docs/adr/0107-adoption-only-repo-naming.md)). Specifies which `templates/<variant>/` folder is used during project scaffolding. Recorded in project-root `template-version.txt` (legacy `.claude/template-version.txt` accepted) as `variant=<value>`.
+One of seventeen project archetypes. Stable: `co-abap`, `co-consult`, `co-deck`, `co-design`, `co-develop`, `co-export`, `co-game`, `co-hr`, `co-news`, `co-safety`, `co-security`, `co-work`. Beta: `co-architect`, `co-learning`, `co-newbiz`, `co-price`, `co-utility` (`co-utility` is adoption-only — its naming rules live in [Adoption-Only Projects and Repository Naming](#adoption-only-projects-and-repository-naming) below and [ADR-0107](docs/adr/0107-adoption-only-repo-naming.md)). Specifies which `templates/<variant>/` folder is used during project scaffolding. Recorded in project-root `template-version.txt` (legacy `.claude/template-version.txt` accepted) as `variant=<value>`.
 
 `status: "stable"` is an operational claim, not only an admission one: the template must pass the readiness report `scripts/validate-variant-readiness.ts --readiness --record` (R1–R11, a conditional service section S1–S8, and R12 `adr-implementation` — every Accepted ADR must carry a resolvable implementation reference; [ADR-0117](docs/adr/0117-adr-implementation-readiness-invariant.md)). A beta → stable flip is gated by `validate-templates.ts` RDG-01 on that record, and R12 fail-gating applies to transitions on/after 2026-12-09 with a WARN soak for templates already stable before it (ADR-0099 Amendment 1; [ADR-0117](docs/adr/0117-adr-implementation-readiness-invariant.md)).
 
@@ -792,4 +792,4 @@ Agent, skill, and command frontmatter structures are validated against JSON Sche
 
 ---
 
-*Last Updated: 2026-12-24*
+*Last Updated: 2026-12-26*

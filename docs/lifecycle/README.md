@@ -128,6 +128,7 @@ docs/lifecycle/
     ├── co-game.md
     ├── co-hr.md
     ├── co-learning.md
+    ├── co-newbiz.md
     ├── co-news.md
     ├── co-price.md
     ├── co-safety.md

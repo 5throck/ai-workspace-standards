@@ -45,7 +45,7 @@ El desarrollo moderno asistido por IA requiere más que simples prompts; requier
 
 ### Perfiles de País Integrados
 
-El soporte de jurisdicción coreana viene incluido con el workspace: un **perfil de país KR** (vea el ejemplo en [`templates/co-news/docs/countries/KR.md`](templates/co-news/docs/countries/KR.md)), seis **habilidades `k-*` de datos con alcance KR** (búsqueda de estatutos `k-law`, disclosures `k-dart`, estadísticas `k-kosis`, datos de mercado `k-krx`, macro-financiero `k-ecos`, datos públicos `k-opendata`), y configuración de país por proyecto (`variant.json` `country_config`). Un proyecto declara su país objetivo; los proyectos KR reciben automáticamente las habilidades k-*, los anclajes regulatorios coreanos y el bloque de API keys del país en `.env.sample`. Los perfiles de país se entregan por variante/proyecto en lugar de en la raíz del workspace — vea [`templates/common/docs/country-profiles.md`](templates/common/docs/country-profiles.md) para la referencia compartida. Variantes que actualmente incluyen un perfil KR: co-consult, co-export, co-hr, co-news, co-price y co-safety.
+El soporte de jurisdicción coreana viene incluido con el workspace: un **perfil de país KR** (vea el ejemplo en [`templates/co-news/docs/countries/KR.md`](templates/co-news/docs/countries/KR.md)), seis **habilidades `k-*` de datos con alcance KR** (búsqueda de estatutos `k-law`, disclosures `k-dart`, estadísticas `k-kosis`, datos de mercado `k-krx`, macro-financiero `k-ecos`, datos públicos `k-opendata`), y configuración de país por proyecto (`variant.json` `country_config`). Un proyecto declara su país objetivo; los proyectos KR reciben automáticamente las habilidades k-*, los anclajes regulatorios coreanos y el bloque de API keys del país en `.env.sample`. Los perfiles de país se entregan por variante/proyecto en lugar de en la raíz del workspace — vea [`templates/common/docs/country-profiles.md`](templates/common/docs/country-profiles.md) para la referencia compartida. Variantes que actualmente incluyen un perfil KR: co-abap, co-architect, co-consult, co-deck, co-export, co-hr, co-newbiz, co-news, co-price, co-safety y co-work.
 
 ---
 
@@ -245,7 +245,7 @@ C:\git\ (raíz del workspace - este repo)
     ├── co-hr/               # ✅ Stable — equipo de agentes para consultoría de RR. HH. y relaciones laborales (perfil de país KR incluido)
     ├── co-safety/           # ✅ Stable — equipo de agentes para plataforma de cumplimiento EHS/GxP (incluye perfil de país KR)
     ├── co-price/            # 🔶 Beta — simulador de gestión y consultoría de precios multi-industria (perfil de país KR incluido)
-    ├── co-newbiz/           # 🔶 Beta — equipo de revisión de nuevos negocios con una aplicación web ejecutable
+    ├── co-newbiz/           # 🔶 Beta — equipo de revisión de nuevos negocios con una aplicación web ejecutable (perfil de país KR incluido)
     ├── co-architect/        # 🔶 Beta — equipo de agentes para colaboración en estudios de arquitectura (perfil de país KR incluido)
     ├── co-learning/         # 🔶 Beta — equipo de agentes para flujo de trabajo de aprendizaje y evaluación (derivado de co-develop)
     └── co-utility/          # 🔶 Beta — equipo de agentes para aplicaciones de utilidad/herramienta independientes (adoption-only; doctrina del encargo QuickDL)

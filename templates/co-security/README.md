@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: ba9cff5604355a1a240adb3fc9cf43644cb66ede42a7609cf21cd031b29bf839
+content_hash: 056bf66b97b0815faf462c01009036910280c261a5097a228e0b98e252e9bb52
 ---
 
 # co-security
@@ -137,6 +137,22 @@ For a task-oriented walkthrough (scenario → agent lookup, phase structure, del
 
 This variant focuses on security review, pentesting, threat modeling, and patch engineering.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*

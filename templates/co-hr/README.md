@@ -1,6 +1,6 @@
 ---
 sync_version: 1
-content_hash: 0c54db64b2aa8222b41e5984b91167bdf9f10056752e487a97c5016cc558ee36
+content_hash: c4652a80f43d914cbaf3d39628056da7e374f030385f55ba8346289d6ab01b46
 ---
 
 # co-hr
@@ -140,6 +140,22 @@ This variant focuses on Strategy consulting for AI-assisted business consulting 
 
 Promoted from beta on 2026-11-30. See `variant.json` for lifecycle history.
 
+<!-- COMMON-DISCLAIMER:START sha256=e6f3ca246d9f -->
+### Responsibility and Disclaimer
+
+The workspace template used here is a tool. Its outputs support decisions. They are not professional advice.
+
+The individual or company that adopts the template is responsible for:
+
+- how the template and its outputs are used
+- how data is collected, stored, processed and shared
+- compliance with applicable laws and regulations
+- the permits and licenses that its activities need
+- every decision made with or without its outputs
+
+Warranty and liability terms are in the LICENSE file.
+<!-- COMMON-DISCLAIMER:END -->
+
 ---
 
-*Last Updated: 2026-12-09*
+*Last Updated: 2026-12-26*
