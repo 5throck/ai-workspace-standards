@@ -8,6 +8,7 @@ import {
   deriveAssessmentSubjectFromRemote,
   deriveRiskTier,
   loadAiGovernanceSchema,
+  openDelegatedRows,
   renderAssessmentSeed,
   validateAssessment,
   validateAssessmentFile,
@@ -316,6 +317,17 @@ describe("AI governance schema + helper", () => {
         obligations: [obligation()],
       });
       expect(out.it_audit_controls.access_control_hitl).toEqual({ status: "open", owner: "" });
+    });
+
+    test("open or missing delegated rows are listed; resolved ones are not", () => {
+      const obligations = (["privacy", "labor_law", "ai_basic_act"] as const).map((id) => ({
+        group: "legal_domains" as const,
+        id,
+        rationale: "x",
+      }));
+      const project = JSON.stringify({ legal_domains: { privacy: { status: "open" }, labor_law: { status: "reviewed" } } });
+      expect(openDelegatedRows(project, obligations)).toEqual(["privacy", "ai_basic_act"]);
+      expect(openDelegatedRows("{not json", obligations)).toEqual([]);
     });
 
     test("a high trigger requires legal review in the seed", async () => {

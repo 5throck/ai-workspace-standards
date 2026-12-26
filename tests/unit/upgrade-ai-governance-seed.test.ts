@@ -32,6 +32,16 @@ function makeProject(): string {
   return dir;
 }
 
+function apply(dir: string, ...extra: string[]): string {
+  const r = spawnSync("bun", [upgradeScript, dir, "--variant", "co-develop", "--yes", ...extra], {
+    encoding: "utf8",
+    timeout: 600000,
+    env: gitCleanEnv(),
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  return `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
+}
+
 function dryRun(dir: string): string {
   const r = spawnSync("bun", [upgradeScript, dir, "--variant", "co-develop", "--yes", "--dry-run"], {
     encoding: "utf8",
@@ -59,6 +69,22 @@ describe("AI governance assessment seed — upgrade-project dry-run", () => {
     spawnSync("git", ["-C", dir, "commit", "-q", "-m", "chore: existing assessment"], { env: gitCleanEnv(), stdio: "ignore" });
     const out = dryRun(dir);
     expect(out).not.toContain("NEW    docs/ai-governance/assessment.json");
+    expect(readFileSync(join(dir, "docs", "ai-governance", "assessment.json"), "utf8")).toBe(existing);
+  }, 600000);
+
+  test("existing assessment with an open delegated row: notice only, file byte-identical", () => {
+    const dir = makeProject();
+    mkdirSync(join(dir, "docs", "ai-governance"), { recursive: true });
+    const existing = JSON.stringify({
+      it_audit_controls: { data_governance: { status: "open" }, audit_logging_traceability: { status: "reviewed" } },
+    });
+    writeFileSync(join(dir, "docs", "ai-governance", "assessment.json"), existing);
+    spawnSync("git", ["-C", dir, "add", "-A"], { env: gitCleanEnv(), stdio: "ignore" });
+    spawnSync("git", ["-C", dir, "commit", "-q", "-m", "chore: existing assessment"], { env: gitCleanEnv(), stdio: "ignore" });
+    const out = dryRun(dir);
+    expect(out).toContain("'data_governance' is delegated by template co-develop and still open");
+    expect(out).toContain("'model_reliability_validation' is delegated by template co-develop and still open");
+    expect(out).not.toContain("'audit_logging_traceability' is delegated");
     expect(readFileSync(join(dir, "docs", "ai-governance", "assessment.json"), "utf8")).toBe(existing);
   }, 600000);
 });

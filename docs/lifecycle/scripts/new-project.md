@@ -3,7 +3,7 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.54.0
+- **Version**: 1.55.0
 - **Owner**: automation-engineer
 - **Last Updated**: 2026-12-26 (v1.54.0)
 - **Last Reviewer**: automation-engineer
@@ -32,6 +32,7 @@
 
 | Date | From | To | Reason | Approver |
 |------|------|-----|---------|----------|
+| 2026-12-26 | production | production | v1.55.0: seed lists delegated obligations | automation-engineer |
 | 2026-12-26 | production | production | v1.54.0: ensures the common disclaimer block in the README pair (design docs/designs/2026-12-26-project-disclaimer-delivery-design.md). | automation-engineer |
 | 2026-06-01 | - | production | Initial project scaffolding script | automation-engineer |
 | 2026-06-23 | production | production | v1.1.8: Fixed scaffolding leak — added `docs/variant.context.template.md` to cleanupFiles array. Template file was copied but never cleaned up after `applyContextTemplate()` consumed it. | lifecycle-manager |
