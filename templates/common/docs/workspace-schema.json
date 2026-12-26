@@ -1787,36 +1787,6 @@
           "version": "1.0.0"
         },
         {
-          "asset": "org-readiness-assessment",
-          "domain": "co-consult",
-          "hub_variant": "co-consult",
-          "category": "variant-identity",
-          "verticals": [],
-          "origin": "Projects/co-consult (origin; organizational-readiness diagnosis skill; batch E④ variant-identity declaration (registry-only; no content change))",
-          "canonical_path": "templates/co-consult/skills/org-readiness-assessment/SKILL.md",
-          "version": "1.0.1"
-        },
-        {
-          "asset": "org-readiness-assessment",
-          "domain": "co-hr",
-          "hub_variant": "co-hr",
-          "category": "variant-identity",
-          "verticals": [],
-          "origin": "Projects/co-hr (identity copy; near-identical HR-engagement derivative of the co-consult origin (candidate for a future semantic merge); semantic merge not attempted; batch E④ variant-identity declaration (registry-only; no content change))",
-          "canonical_path": "templates/co-hr/skills/org-readiness-assessment/SKILL.md",
-          "version": "1.0.1"
-        },
-        {
-          "asset": "org-readiness-assessment",
-          "domain": "co-newbiz",
-          "hub_variant": "co-newbiz",
-          "category": "variant-identity",
-          "verticals": [],
-          "origin": "Projects/co-newbiz (identity copy; integration and ramp-up readiness adaptation of the co-consult origin; semantic merge not attempted; declared ahead of templates/co-newbiz (registry-only; no content change))",
-          "canonical_path": "templates/co-newbiz/skills/org-readiness-assessment/SKILL.md",
-          "version": "1.1.0"
-        },
-        {
           "asset": "pdf-export",
           "domain": "co-deck",
           "hub_variant": "co-deck",

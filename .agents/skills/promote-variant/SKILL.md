@@ -6,9 +6,9 @@ description: >
 status: active
 scope: common
 l2_propagate: false
-version: 1.8.0
+version: 1.8.1
 owner: pm
-last_reviewed: 2026-12-23
+last_reviewed: 2026-12-26
 relates_to:
   - skill: create-variant
     type: follows
@@ -209,8 +209,8 @@ bun scripts/validate-variant-readiness.ts --variant co-<name> --deep --require-r
 - **R13 `ai-governance-audit`** (design `docs/designs/2026-12-19-ai-governance-and-audit-design.md`; ADR-0099 Amendment 2):
   `templates/co-<name>/docs/ai-governance/assessment.json` must exist and validate against the schema SSOT
   (`docs/ai-governance/assessment.schema.json`): all seven legal/regulatory domains and four IT-audit
-  controls resolved (`reviewed` with evidence or `not_applicable` with rationale; template runtime/data
-  obligations `delegated_to_project`), high-risk triggers carry human/counsel `legal_review` by opaque
+  controls resolved (`reviewed` with evidence, `not_applicable` with rationale, or delegated; a template
+  delegates use, not its own behaviour: a template-scope row about use may be `delegated_to_project` (with `owner`, `reviewed_at` and a rationale naming the project obligation; a legal row also names the laws per jurisdiction and what the adopter must check); `access_control_hitl` describes the template's own behaviour and may not be delegated), high-risk triggers carry human/counsel `legal_review` by opaque
   reference, no `open` rows, and `PROMOTION_CHECKLIST.md` carries the AI Governance & IT Audit row.
   R13 FAILs a stable transition on/after the implementation amendment date; pre-date stable templates
   soak as WARN. `--require-ready` applies R13 to the beta promotion intent.

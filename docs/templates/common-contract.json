@@ -146,6 +146,12 @@
       "overridable": false,
       "description": "Fixed-column evidence ledger with variant overlays (ADR-0061)"
     },
+    "org-readiness-assessment": {
+      "source": "skills/org-readiness-assessment/SKILL.md",
+      "version": "2.0.0",
+      "overridable": false,
+      "description": "Organizational change-readiness diagnosis with consulting, HR and new-business profiles"
+    },
     "decision-record": {
       "source": "skills/decision-record/SKILL.md",
       "version": "1.2.0",
@@ -391,6 +397,15 @@
       "codex_source": ".codex/skills/meeting-facilitation/SKILL.md",
       "version": "1.6.0",
       "description": "Structured multi-agent meeting facilitation (self-contained skill; legacy /meeting command retired 2026-09-26)",
+      "propagated_to_common": true
+    },
+    "org-readiness-assessment": {
+      "claude_source": ".claude/skills/org-readiness-assessment/SKILL.md",
+      "gemini_source": ".gemini/skills/org-readiness-assessment/SKILL.md",
+      "agents_source": ".agents/skills/org-readiness-assessment/SKILL.md",
+      "codex_source": ".codex/skills/org-readiness-assessment/SKILL.md",
+      "version": "2.0.0",
+      "description": "Organizational change-readiness diagnosis with consulting, HR and new-business profiles",
       "propagated_to_common": true
     },
     "decision-record": {

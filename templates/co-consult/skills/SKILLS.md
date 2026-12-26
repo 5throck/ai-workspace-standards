@@ -18,7 +18,6 @@ Curated registry for the co-consult variant-exclusive skills (T-20260924-009). O
 | `insight-synthesis` | 1.0.1 | active | strategy-analyst | 2026-10-08 | — | co-consult only — multi-specialist insight integration |
 | `mece-logic-auditor` | 1.0.0 | active | strategy-analyst | 2026-08-06 | — | co-consult only — MECE issue-tree auditing and strategic reasoning |
 | `narrative-framework` | 1.0.0 | active | communications-lead | 2026-06-13 | — | co-consult only — narrative construction frameworks |
-| `org-readiness-assessment` | 1.0.1 | active | change-management-partner | 2026-10-08 | — | co-consult only — organizational change-capacity diagnosis |
 | `project-delivery` | 1.0.0 | active | delivery-manager | 2026-06-13 | — | co-consult only — engagement delivery planning and management |
 | `sample-driven-report-writing` | 1.1.0 | active | communications-lead | 2026-11-06 | — | co-consult only — structure extraction from deliverable samples |
 | `solution-design` | 1.0.0 | active | solutions-architect | 2026-06-13 | — | co-consult only — requirements-to-architecture solution design |

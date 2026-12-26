@@ -1,3 +1,11 @@
 {
-  "edges": []
+  "edges": [
+    {
+      "type": "enables",
+      "from": "org-readiness-assessment",
+      "to": "financial-modeling",
+      "reason": "Relation of this variant for the common org-readiness-assessment skill; a common skill cannot name it in relates_to (design 2026-12-26-org-readiness-common-skill).",
+      "since": "2026-12-26"
+    }
+  ]
 }

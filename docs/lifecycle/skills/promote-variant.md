@@ -14,6 +14,7 @@
 | 2026-12-07 | production | production | v1.5.0 — new Step 7.5: the stable operational-readiness gate (`validate-variant-readiness.ts --deep --require-ready --record`) is mandatory before a beta → stable flip; post-promotion checklist row added (ADR-0099 Amendment 1, design docs/designs/2026-12-07-stable-operational-readiness-design.md) | pm |
 | 2026-12-09 | production | production | v1.6.0 — Step 7.5 names the new R12 `adr-implementation` row (every Accepted ADR needs resolvable implementation evidence) and the post-promotion checklist row names it; pre-2026-12-09 stable templates soak at WARN (ADR-0117, design docs/designs/2026-12-09-adr-implementation-readiness-gate-design.md) | architect |
 | 2026-12-19 | production | production | v1.7.0 — Step 7.5 and post-promotion checklist require R13 `ai-governance-audit` (template assessment schema validation + checklist row; amendment-date soak; --require-ready gates beta), design docs/designs/2026-12-19-ai-governance-and-audit-design.md / ADR-0099 Amendment 2 | architect |
+| 2026-12-26 | production | production | v1.8.1 — R13 text restates the delegation rule (legal rows delegable with named laws, `access_control_hitl` not), ADR-0099 Amendment 3 | automation-engineer |
 
 ## Acceptance Criteria
 
@@ -41,7 +42,7 @@
 ## Metadata
 
 - **Current Phase**: production
-- **Version**: 1.8.0
+- **Version**: 1.8.1
 - **Owner**: pm
-- **Last Updated**: 2026-12-23 (v1.8.0: committed-files-only copy commands and --allow-uncovered; design 2026-12-23-variant-upgrade-tool-defects)
+- **Last Updated**: 2026-12-26 (v1.8.1: delegation rule restated); 2026-12-23 (v1.8.0: committed-files-only copy commands and --allow-uncovered; design 2026-12-23-variant-upgrade-tool-defects)
 - **Last Reviewer**: architect

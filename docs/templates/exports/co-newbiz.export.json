@@ -222,6 +222,7 @@
         "docs/lifecycle/skills/k-law.md",
         "docs/lifecycle/skills/k-opendata.md",
         "docs/lifecycle/skills/meeting-facilitation.md",
+        "docs/lifecycle/skills/org-readiness-assessment.md",
         "docs/lifecycle/skills/platform-command-lifecycle-manager.md",
         "docs/lifecycle/skills/platform-skill-lifecycle-manager.md",
         "docs/lifecycle/skills/project-review.md",
@@ -246,6 +247,7 @@
         "skills/gateguard/**",
         "skills/k-law/**",
         "skills/meeting-facilitation/**",
+        "skills/org-readiness-assessment/**",
         "skills/research-analysis/**",
         "skills/team-builder/**",
         "skills/translate/**"

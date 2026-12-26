@@ -169,6 +169,8 @@ describe("AI governance schema + helper", () => {
     a.it_audit_controls.data_governance = {
       status: "delegated_to_project",
       delegated_to: "project",
+      owner: "pm",
+      reviewed_at: "2026-12-19",
       rationale: "runtime data lineage belongs to the adopting project",
     };
     expect(validateAssessment(a, { root: dir, schema, allowDelegatedToProject: true }).valid).toBe(true);
@@ -176,8 +178,176 @@ describe("AI governance schema + helper", () => {
     project.it_audit_controls.data_governance = a.it_audit_controls.data_governance;
     expect(validateAssessment(project, { root: dir, schema }).valid).toBe(false);
     const legalDelegated = baseAssessment({ scope: "template" });
-    legalDelegated.legal_domains.privacy = a.it_audit_controls.data_governance;
-    expect(validateAssessment(legalDelegated, { root: dir, schema, allowDelegatedToProject: true }).valid).toBe(false);
+    legalDelegated.legal_domains.privacy = { ...a.it_audit_controls.data_governance, obligations: [{ jurisdiction: "KR", instrument: "Fixture Protection Act", adopter_check: "Check the legal basis before any personal data is processed.", verification: "unverified" }] as const } as AiGovernanceAssessment["legal_domains"][string];
+    expect(validateAssessment(legalDelegated, { root: dir, schema, allowDelegatedToProject: true }).valid).toBe(true);
+  });
+
+  const delegatedRow = (reviewedAt = "2026-12-19") => ({
+    status: "delegated_to_project",
+    delegated_to: "project",
+    owner: "pm",
+    reviewed_at: reviewedAt,
+    rationale: "the adopting project must complete this review",
+    obligations: [obligation()],
+  });
+  const obligation = () => ({
+    jurisdiction: "KR",
+    instrument: "Fixture Protection Act",
+    adopter_check: "Check the legal basis before any personal data is processed.",
+    verification: "unverified" as const,
+  });
+  const allLegalDelegated = (overrides: Partial<AiGovernanceAssessment> = {}) =>
+    baseAssessment({
+      scope: "template",
+      legal_domains: Object.fromEntries(LEGAL.map((id) => [id, delegatedRow()])),
+      ...overrides,
+    });
+  const templateOpts = (dir: string) => ({ root: dir, schema, allowDelegatedToProject: true, asOf: "2026-12-26" });
+
+  test("all seven legal rows delegable at template scope, and counted apart", () => {
+    const dir = tempDir("aigov-legal-delegated-");
+    const res = validateAssessment(allLegalDelegated(), templateOpts(dir));
+    expect(res.valid).toBe(true);
+    expect(res.summary.delegatedRows).toEqual(LEGAL);
+    expect(res.summary.resolvedRows).toBe(11);
+    expect(res.summary.notApplicableRows).toBe(4);
+    expect(res.summary.reviewedRows).toBe(0);
+  });
+
+  test("a delegated legal row must name a law and an adopter check for every declared jurisdiction", () => {
+    const dir = tempDir("aigov-obligations-");
+    const codesFor = (a: AiGovernanceAssessment) =>
+      validateAssessment(a, templateOpts(dir)).findings.map((f) => `${f.code}:${f.field}`);
+    const at = "legal_domains.privacy.obligations";
+
+    const none = allLegalDelegated();
+    none.legal_domains.privacy = { ...delegatedRow(), obligations: undefined };
+    expect(codesFor(none)).toEqual([`missing-obligations:${at}`]);
+
+    const placeholder = allLegalDelegated();
+    placeholder.legal_domains.privacy = {
+      ...delegatedRow(),
+      obligations: [{ ...obligation(), instrument: "TBD", adopter_check: "too short" }],
+    };
+    expect(codesFor(placeholder)).toEqual([
+      `placeholder-obligation:${at}[0].instrument`,
+      `placeholder-obligation:${at}[0].adopter_check`,
+      `missing-obligations:${at}`,
+    ]);
+
+    const second = allLegalDelegated({ jurisdictions: ["KR", "US"] });
+    expect(codesFor(second)).toContain(`missing-obligations:${at}`);
+
+    const unsourced = allLegalDelegated();
+    unsourced.legal_domains.privacy = {
+      ...delegatedRow(),
+      obligations: [{ ...obligation(), verification: "verified" }],
+    };
+    expect(codesFor(unsourced)).toEqual([`placeholder-obligation:${at}[0].source`]);
+
+    const ok = validateAssessment(allLegalDelegated(), templateOpts(dir));
+    expect(ok.summary.legalReferences).toBe(7);
+    expect(ok.summary.unverifiedReferences).toBe(7);
+  });
+
+  test("a delegated row needs an owner and a fresh, valid date", () => {
+    const dir = tempDir("aigov-delegated-owner-");
+    const a = allLegalDelegated();
+    a.legal_domains.privacy = { ...delegatedRow(), owner: "" };
+    a.legal_domains.labor_law = { ...delegatedRow(), reviewed_at: undefined };
+    a.legal_domains.industry_specific = delegatedRow("2025-01-01");
+    const codes = validateAssessment(a, templateOpts(dir)).findings.map((f) => `${f.code}:${f.field}`);
+    expect(codes).toContain("missing-owner:legal_domains.privacy.owner");
+    expect(codes).toContain("invalid-date:legal_domains.labor_law.reviewed_at");
+    expect(codes).toContain("row-stale:legal_domains.industry_specific.reviewed_at");
+  });
+
+  test("access_control_hitl cannot be delegated", () => {
+    const dir = tempDir("aigov-locked-");
+    const a = allLegalDelegated();
+    a.it_audit_controls.access_control_hitl = delegatedRow();
+    const res = validateAssessment(a, templateOpts(dir));
+    expect(res.valid).toBe(false);
+    expect(res.findings.map((f) => `${f.code}:${f.field}`)).toEqual([
+      "delegated-not-allowed:it_audit_controls.access_control_hitl",
+    ]);
+  });
+
+  test("a delegated legal row is refused at workspace and project scope", () => {
+    const dir = tempDir("aigov-scope-");
+    for (const scope of ["workspace", "project"]) {
+      const res = validateAssessment(allLegalDelegated({ scope }), { root: dir, schema });
+      expect(res.findings.filter((f) => f.code === "delegated-not-allowed").length).toBe(7);
+    }
+  });
+
+  test("delegating every legal row does not remove the high-risk legal review", () => {
+    const dir = tempDir("aigov-delegated-high-");
+    const res = validateAssessment(
+      allLegalDelegated({ risk_tier: "high", risk_triggers: ["medical_or_safety_function"] }),
+      templateOpts(dir),
+    );
+    expect(res.findings.map((f) => f.code)).toContain("legal-review-required");
+  });
+
+  describe("project seed carry-over", () => {
+    const seed = () =>
+      Bun.file(join(ROOT, "templates/common/docs/ai-governance/assessment.template.json")).text();
+    const variantText = JSON.stringify(
+      allLegalDelegated({ risk_tier: "medium", risk_triggers: ["agent_tool_side_effects"] }),
+    );
+
+    test("delegated rows arrive open with the template text, triggers and tier", async () => {
+      const out = JSON.parse(
+        renderAssessmentSeed(await seed(), {
+          subject: "my-project",
+          date: "2026-12-26",
+          variant: { name: "co-test", assessmentText: variantText },
+          schema,
+        }),
+      ) as AiGovernanceAssessment;
+      expect(out.risk_triggers).toEqual(["agent_tool_side_effects"]);
+      expect(out.risk_tier).toBe("medium");
+      expect(out.legal_review).toEqual({ required: false });
+      expect(out.legal_domains.privacy).toEqual({
+        status: "open",
+        owner: "",
+        rationale: "Delegated by template co-test: the adopting project must complete this review",
+        obligations: [obligation()],
+      });
+      expect(out.it_audit_controls.access_control_hitl).toEqual({ status: "open", owner: "" });
+    });
+
+    test("a high trigger requires legal review in the seed", async () => {
+      const out = JSON.parse(
+        renderAssessmentSeed(await seed(), {
+          subject: "my-project",
+          variant: {
+            name: "co-test",
+            assessmentText: JSON.stringify(allLegalDelegated({ risk_triggers: ["medical_or_safety_function"] })),
+          },
+          schema,
+        }),
+      ) as AiGovernanceAssessment;
+      expect(out.risk_tier).toBe("high");
+      expect(out.legal_review).toEqual({ required: true });
+    });
+
+    test("a missing or invalid template assessment warns and writes the blank seed", async () => {
+      const text = await seed();
+      const blank = renderAssessmentSeed(text, { subject: "p", date: "2026-12-26" });
+      for (const assessmentText of [null, "{not json", "{}"]) {
+        const warnings: string[] = [];
+        const out = renderAssessmentSeed(text, {
+          subject: "p",
+          date: "2026-12-26",
+          variant: { name: "co-test", assessmentText },
+          onWarning: (m) => warnings.push(m),
+        });
+        expect(out).toBe(blank);
+        expect(warnings.length).toBe(1);
+      }
+    });
   });
 
   test("high-risk trigger requires a human legal review reference", () => {
