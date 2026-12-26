@@ -4,9 +4,9 @@
 
 - **Script**: upgrade-project
 - **Status**: active
-- **Version**: 1.153.1
+- **Version**: 1.153.2
 - **Owner**: automation-engineer
-- **Last Updated**: 2026-12-27 (v1.153.1)
+- **Last Updated**: 2026-12-27 (v1.153.2)
 
 ## Description
 
@@ -17,6 +17,7 @@ with v1/v2 compatibility), preflight, and post-upgrade regenerations. SSOT:
 
 ## Phase History
 
+- **2026-12-27**: v1.153.2 — a skill the variant ships is delivered only by the variant skills pass (design `docs/designs/2026-12-27-variant-owned-skill-precedence-design.md`).
 - **2026-12-27**: v1.153.1 — the former-source baseline gate skips seed-only `WORKSPACE` files; skill lifecycle records stay gated (design `docs/designs/2026-12-27-former-source-gate-workspace-claim-design.md`).
 - **2026-12-25**: v1.150.0 — a linked worktree takes the project name from the main checkout folder, and an existing main-registry row of a `scripts/<variant>/` file follows its `@version` (design `docs/designs/2026-12-25-upgrade-project-name-and-script-registry-design.md`).
 - **2026-12-25**: v1.149.0 — delivered template text is rendered with the scaffold placeholder map (design `docs/designs/2026-12-25-upgrade-delivery-placeholder-render-design.md`).
