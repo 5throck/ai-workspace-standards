@@ -1,4 +1,6 @@
-// @version 1.12.0
+// @version 1.12.1
+// v1.12.1 (2026-12-26): a verified download that is a program gets the executable bit; the install
+//          success line names the pin when there is no commit or digest.
 // v1.12.0 (2026-12-24): image update detection from the registry tag list (listImageTags, newestStable,
 //          checkImageUpdates); a recorded image digest is what install pulls and is replaced only with
 //          acceptDigest; verify compares it with the tag (V12) and warns for a floating tag (V13); SSPL-1.0
@@ -142,6 +144,7 @@
 
 import {
   mkdirSync,
+  chmodSync,
   mkdtempSync,
   existsSync,
   readFileSync,
@@ -1517,6 +1520,15 @@ function runTool(argv: string[], cwd: string): string | null {
   return run.stderr || (run.error ? String(run.error) : `exit ${run.status}`);
 }
 
+/** First bytes of a script, ELF, Mach-O (thin or universal) or Windows program. */
+const PROGRAM_MAGIC = ["2321", "7f454c46", "cffaedfe", "cefaedfe", "cafebabe", "4d5a"];
+
+/** curl and wget write mode 0644, so a downloaded program could not be run. */
+function markProgramExecutable(path: string): void {
+  const head = readFileSync(path).subarray(0, 4).toString("hex");
+  if (PROGRAM_MAGIC.some((magic) => head.startsWith(magic))) chmodSync(path, 0o755);
+}
+
 /**
  * curl/wget arm: download beside the target, verify sha256, then rename into
  * place. A file that fails verification is removed and never reaches the name
@@ -1566,6 +1578,7 @@ function installDownload(entry: GitExternalDepEntry, argv: string[], projectDir:
       );
     }
     renameSync(temp, out);
+    markProgramExecutable(out);
     return { status: "installed" };
   } finally {
     rmSync(temp, { force: true });
@@ -2087,6 +2100,8 @@ export interface FetchDepResult {
   commit?: string;
   /** Image entries: resolved digest (advisory tripwire). */
   digest?: string;
+  /** Recorded release; what a downloaded file or package is reported by. */
+  pin?: string;
   error?: string;
 }
 
@@ -2098,10 +2113,10 @@ export interface FetchDepResult {
  * docs/designs/2026-12-13-co-security-artex-template-seed-design.md §5.4, AC-18). Digest
  * wins when present, else the truncated commit, else the honest fallback.
  */
-export function formatInstalledRef(dep: { commit?: string; digest?: string }): string {
+export function formatInstalledRef(dep: { commit?: string; digest?: string; pin?: string }): string {
   if (dep.digest) return dep.digest;
   if (dep.commit) return dep.commit.slice(0, 12);
-  return "<unknown commit>";
+  return dep.pin ?? "<unknown commit>";
 }
 
 export interface FetchProjectResult {
@@ -2180,6 +2195,7 @@ export function fetchProjectExternalDeps(
       status: outcome.status,
       commit: outcome.commit,
       digest: outcome.digest,
+      pin: dep.pin,
       error: outcome.error,
     });
     if (outcome.status === "failed") {

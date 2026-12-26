@@ -36,12 +36,14 @@
  *
  * @version 1.0.0
  */
+import { createHash } from 'node:crypto';
 import { describe, test, expect } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
   MANAGED_SKELETON_SECTIONS,
+  type SkeletonSectionEntry,
   mergeSkeletonSections,
   validateSkeletonRegistry,
   headingNumber,
@@ -478,9 +480,9 @@ describe('unresolved anchor and dryRun purity', () => {
 // ── 11: real-tree invariants (templates/common) ──────────────────────────────
 
 describe('real-tree invariants: registry vs templates/common', () => {
-  test('registry is non-empty and scoped to CLAUDE.md/GEMINI.md', () => {
-    expect(MANAGED_SKELETON_SECTIONS.length).toBe(6);
-    expect(new Set(MANAGED_SKELETON_SECTIONS.map((s) => s.rel))).toEqual(new Set(['CLAUDE.md', 'GEMINI.md']));
+  test('registry is non-empty and scoped to CLAUDE.md/GEMINI.md/CODEX.md', () => {
+    expect(MANAGED_SKELETON_SECTIONS.length).toBe(8);
+    expect(new Set(MANAGED_SKELETON_SECTIONS.map((s) => s.rel))).toEqual(new Set(['CLAUDE.md', 'GEMINI.md', 'CODEX.md']));
   });
 
   test('validateSkeletonRegistry is clean for both platform templates', () => {
@@ -500,5 +502,50 @@ describe('real-tree invariants: registry vs templates/common', () => {
 
     const dup = claudeTemplate.replace(S6, S5);
     expect(validateSkeletonRegistry(dup, 'CLAUDE.md').some((i) => i.includes('duplicate section number 5'))).toBe(true);
+  });
+});
+
+// ── Update-only entries (design 2026-12-26-instruction-bootstrap-followups) ──
+
+describe('update-only entries', () => {
+  const OLD = '### 1. Hooks\n\nNot wired.';
+  const entry: SkeletonSectionEntry = {
+    id: 'x-s1',
+    rel: 'CODEX.md',
+    heading: '### 1. Hooks',
+    anchor: { kind: 'beforeZoneContaining', heading: '## Tail' },
+    priorBodies: [createHash('sha256').update(OLD).digest('hex')],
+    requires: { path: 'hooks.json', contains: 'gate' },
+  };
+  const tpl = '### 1. Hooks\n\nWired.\n\n### 2. Other\n\ntext\n';
+  const gate = { divergent: true, isSpanAdapted: () => true, dispositionGranted: false };
+  const run = (project: string, wired = true) =>
+    mergeSkeletonSections(project, tpl, 'CODEX.md', false, [entry], gate, () => wired);
+
+  test('the registry entry ends at the next heading for CODEX.md §1 and §2', () => {
+    const ids = MANAGED_SKELETON_SECTIONS.filter((e) => e.priorBodies).map((e) => e.id);
+    expect(ids).toEqual(['codex-s1', 'codex-s2']);
+  });
+
+  test('an unchanged earlier body is replaced without a census block', () => {
+    const res = run(`${OLD}\n`);
+    expect(res.content).toContain('Wired.');
+    expect(res.escalated).toEqual([]);
+  });
+
+  test('an edited section is kept and reports no conflict', () => {
+    const edited = `${OLD}\nProject note.\n`;
+    const res = run(edited);
+    expect(res.content).toBe(edited);
+    expect(res.escalated).toEqual([]);
+    expect(res.log.join('\n')).toContain('project-edited section');
+  });
+
+  test('a project without the hook is left alone', () => {
+    expect(run(`${OLD}\n`, false).content).toBe(`${OLD}\n`);
+  });
+
+  test('an absent section is never inserted', () => {
+    expect(run('## Tail\n').content).toBe('## Tail\n');
   });
 });

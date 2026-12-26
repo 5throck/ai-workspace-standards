@@ -34,6 +34,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 
 import { baselineKeyFor } from '../../scripts/lib/upgrade-policy.ts';
 import { applySubstitutions } from '../../scripts/helpers/substitute-placeholders.ts';
+import { blankL0Refs } from '../../scripts/helpers/l0-ref-policy.ts';
 import { gitCleanEnv } from '../../scripts/lib/git-env.ts';
 import { assertCallerEnvSafeForGitFixtures, assertFixtureGitIdentity } from '../helpers/fixture-git.ts';
 
@@ -286,7 +287,7 @@ describe('§4.1 lane coverage — docs lane (TEMPLATE TREE SYNC)', () => {
     expect(advance!.severity).toBe('INFO');
     // The ADVANCE write renders the scaffold placeholder map first (the documented
     // one-time token normalization — T-20260930-025 class; wave-1 NEW delivers raw).
-    const renderedTemplate = applySubstitutions(
+    const renderedTemplate = blankL0Refs(applySubstitutions(
       readFileSync(join(workspaceRoot, 'templates', 'common', CONTEXT_REL), 'utf8'),
       {
         // basename() (node:path) — NOT split('/'): a win32 temp path carries
@@ -299,7 +300,7 @@ describe('§4.1 lane coverage — docs lane (TEMPLATE TREE SYNC)', () => {
         variantName: 'co-work',
         countryDisplayName: '',
       },
-    );
+    ));
     expect(sA3.appliedBytes).toBe(renderedTemplate);
     expect(sA3.rows.find((r) => r.verdict === 'CONTEXT_PRESERVE')).toBeUndefined();
   });

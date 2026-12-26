@@ -1,4 +1,6 @@
 # Agent-shell hardening (config/platforms/protected-paths.json). Execpolicy rules: .codex/rules/default.rules
+# AGENTS.md is larger than Codex's default project-doc limit; same value as templates/common.
+project_doc_max_bytes = 131072
 sandbox_mode = "workspace-write"
 approval_policy = "on-request"
 
