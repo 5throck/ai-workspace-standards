@@ -1,6 +1,6 @@
 # AI Workspace Templates
 
-![Template Version](https://img.shields.io/badge/version-0.36.0-blue)
+![Template Version](https://img.shields.io/badge/version-0.37.0-blue)
 
 This directory contains template variants for scaffolding new AI-assisted projects.
 Select a variant when running `bun scripts/new-project.ts <name> --variant <variant>`.
@@ -123,4 +123,4 @@ See [CHANGELOG.md](CHANGELOG.md) for full history.
 - **Minor** bump: new agents, new variants going stable, structural section changes
 - **Patch** bump: documentation and description updates
 
-*Last Updated: 2026-12-25*
+*Last Updated: 2026-12-27*
