@@ -1,4 +1,4 @@
-// @version 1.5.0
+// @version 1.6.0
 /**
  * MCP server tests — docs/architecture/mcp-integration.md. Runs a real HTTP server
  * (Bun.serve on an ephemeral port dispatching to app/web-next's Route
@@ -222,11 +222,16 @@ describe("opportunity-keyed process tools (ADR-0094)", () => {
     const empty = (await dispatch("list_opportunities", {})) as { data: unknown[] };
     expect(empty.data).toHaveLength(0);
 
-    const created = (await dispatch("create_opportunity", { name: "Marine crankshaft JV", status: "selected" })) as {
+    const refused = (await dispatch("create_opportunity", { name: "Marine crankshaft JV", status: "selected" })) as {
+      error: { code: string } | null;
+    };
+    expect(refused.error?.code).toBe("human_only");
+
+    const created = (await dispatch("create_opportunity", { name: "Marine crankshaft JV" })) as {
       data: { id: string; name: string; status: string };
     };
     expect(created.data.name).toBe("Marine crankshaft JV");
-    expect(created.data.status).toBe("selected");
+    expect(created.data.status).toBe("identified");
     opportunityId = created.data.id;
 
     const listed = (await dispatch("list_opportunities", {})) as { data: { id: string }[] };

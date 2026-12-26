@@ -13,7 +13,7 @@ import { enqueueEagerLocalizationJobs } from "../../../lib/localization/enqueue.
 import { overlayLocalized } from "../../../lib/localization/read.ts";
 
 import { ulid } from "../../../../../db/lib/ulid.ts";
-import { authenticate, requireBusinessActor } from "../../../lib/auth.ts";
+import { authenticate, humanOnlyDenied, requireBusinessActor } from "../../../lib/auth.ts";
 import { badRequest, fail, ok } from "../../../lib/envelope.ts";
 import { createTarget, KNOWN_TARGET_NOTE_PREFIX } from "../../../lib/brownfield-targets.ts";
 import { getIntakeById, linkDealIntakeToOpportunity } from "../../../../../db/repositories/deal-intake.repository.ts";
@@ -111,6 +111,11 @@ export async function POST(request: Request) {
   }
   if (body.status && !STATUSES.has(body.status)) {
     return badRequest("invalid_request", `status must be one of ${[...STATUSES].join("|")}.`);
+  }
+  // Selection is a person's decision (PUT /api/opportunities/:id), at creation too.
+  if (body.status === "selected") {
+    const denied = humanOnlyDenied(ctx, "Creating an opportunity as selected is a human act in a web session.");
+    if (denied) return denied;
   }
   const score = (v?: number) => {
     if (v === undefined || v === null) return null;

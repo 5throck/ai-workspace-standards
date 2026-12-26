@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+- **[2026-12-27]**: feat(co-newbiz): re-export the template with the human-session rule applied consistently to record creation and edits.
 - **[2026-12-27]**: fix(upgrade): **untouched agent mirrors are no longer reported as conflicts.** `helpers/l0-ref-policy.ts` 1.3.2 removed a blank line from template text even when it blanked no reference, so `upgrade-project.ts` saw a project mirror generated from the same source as project-evolved and skipped it.
 - **[2026-12-27]**: feat(co-newbiz): **template re-exported from source commit `4ee469b3`.** Recording a human decision or approval now requires a web session. The template ships without `favicon.ico` until the owner reviews the binary. EG1-EG4 and EG6 pass; EG5 (security sign-off) is reviewed separately. | automation-engineer
 - **[2026-12-26]**: fix(templates): **the pre-push hook's changed-path tests run isolated.** `scripts/hooks/pre-push.ts` 1.11.0 (L0 and L1) passes `--isolate` to the changed-path `bun test` spawn, so leaked env/module state between test files no longer fails pushes that touch many files. Ported template-side from the co-newbiz `LOCAL-PATCH(upstream-request: pending)` hunk (T-20261225-003); design `2026-12-26-pre-push-isolate-template-design`. | automation-engineer
