@@ -78,9 +78,16 @@ describe("convert-team", () => {
     expect(writer.model_parameters).toEqual({ maxContextTokens: 128000 });
     expect(agentNamed("co-x-reader").skills_enabled).toBe(false);
     const lead = agentNamed("co-x-pm");
-    expect(lead.subagents).toEqual({ enabled: true, allowSelf: false, agent_ids: [agentNamed("co-x-reader").id, writer.id] });
+    const worker = agentNamed("co-x-worker");
+    expect(worker.subagents).toEqual({ enabled: false });
+    expect(worker.skills).toEqual([]);
+    expect(worker.tools).toEqual(writer.tools);
+    expect(worker.model).toBe(writer.model);
+    expect(lead.subagents).toEqual({ enabled: true, allowSelf: false, agent_ids: [agentNamed("co-x-reader").id, writer.id, worker.id] });
+    const state = JSON.parse(readFileSync(join(data, "teams/co-x/sync-state.json"), "utf8"));
+    expect(state.objects["co-x/worker"].id).toBe(worker.id);
     const creates = lc.writes.filter((w) => w === "POST /skills" || w === "POST /agents");
-    expect(creates).toEqual(["POST /skills", "POST /agents", "POST /agents", "POST /agents"]);
+    expect(creates).toEqual(["POST /skills", "POST /agents", "POST /agents", "POST /agents", "POST /agents"]);
     // The server refuses a data path with ':', so this check cannot run on a Windows drive path.
     if (process.platform !== "win32") {
       const team = loadTeam({ ...loadWorkspaceConfig({ WORKSPACE_SERVICE_TOKEN: "t".repeat(32), WORKSPACE_LINK_KEY: "k".repeat(32), WORKSPACE_DATA_DIR: data, WORKSPACE_VARIANTS: "co-x" }) }, "co-x")!;
@@ -136,7 +143,7 @@ describe("convert-team", () => {
     const r = await convert("--apply");
     expect(r.out).toMatch(/remove\s+agent\s+co-x-reader/);
     expect(agentNamed("co-x-reader")).toBeDefined();
-    expect(agentNamed("co-x-pm").subagents.agent_ids).toEqual([agentNamed("co-x-writer").id]);
+    expect(agentNamed("co-x-pm").subagents.agent_ids).toEqual([agentNamed("co-x-writer").id, agentNamed("co-x-worker").id]);
     expect((await convert("--apply", "--remove")).code).toBe(0);
     expect(agentNamed("co-x-reader")).toBeUndefined();
     expect((await convert()).out).not.toContain("reader");
@@ -153,7 +160,7 @@ describe("convert-team", () => {
       expect(r.code).toBe(0);
       expect(r.out).not.toContain("edited");
       expect(lc.skills.size).toBe(1);
-      expect([...lc.agents.values()].map((a) => a.name).sort()).toEqual(["co-x-pm", "co-x-reader", "co-x-writer"]);
+      expect([...lc.agents.values()].map((a) => a.name).sort()).toEqual(["co-x-pm", "co-x-reader", "co-x-worker", "co-x-writer"]);
       expect([...skillNamed("co-x-draft").files.keys()]).toEqual(["references/a.md"]);
     });
   }
@@ -168,7 +175,7 @@ describe("convert-team", () => {
     expect(refused.out).toContain("co-x-writer");
     expect(lc.writes).toEqual([]);
     expect((await convert("--apply", "--adopt")).code).toBe(0);
-    expect(lc.agents.size).toBe(3);
+    expect(lc.agents.size).toBe(4);
     expect(lc.skills.size).toBe(1);
   });
 
@@ -207,8 +214,9 @@ describe("convert-team", () => {
     expect(r.code).toBe(0);
     expect(r.out).toContain("[MANUAL]");
     expect(r.out).toContain("[NOT VERIFIED]");
-    expect(r.out).toContain("checked: 3 agents and 1 skills exist");
-    for (const name of ["co-x-draft", "co-x-pm", "co-x-reader", "co-x-writer"]) expect(r.out).toContain(name);
+    expect(r.out).toContain("checked: 4 agents and 1 skills exist");
+    expect(r.out).toContain("Specialist agents (3)");
+    for (const name of ["co-x-draft", "co-x-pm", "co-x-reader", "co-x-worker", "co-x-writer"]) expect(r.out).toContain(name);
     expect(lc.calls.some((c) => c.path.includes("permissions") || c.path.startsWith("/api/auth"))).toBe(false);
   });
 

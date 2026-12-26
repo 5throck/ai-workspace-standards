@@ -982,11 +982,14 @@ shares no network or volume with it. Use fictional or non-client data only.
    tenant and cannot be given the teams.
 3. `bun scripts/librechat-ops.ts roles <admin email>`. It asks for the administrator's password and
    sets who may create agents (below). It needs an administrator who signs in without a second
-   factor. `LIBRECHAT_URL` names another address than the loopback port of the stack.
+   factor. `LIBRECHAT_URL` names another address than the loopback port of the stack: HTTPS, or HTTP
+   to this machine. `chat-rules` follows the same rule.
 4. `create-user` for each other person.
 5. Run the converter (README). Then share each team by hand with the steps that `--group` prints:
-   skills at `/skills/<id>`, agents in the Agent Builder, the lead last.
-6. A group comes from the identity provider or is made through the administrator routes of the
+   skills at `/skills/<id>`, agents in the Agent Builder (the general worker is one of them), the
+   lead last. Put each administrator who uses the team in the group too.
+6. `bun scripts/librechat-ops.ts chat-rules <admin email>` (below).
+7. A group comes from the identity provider or is made through the administrator routes of the
    server (`/api/admin/groups`); this stack includes no admin panel. The contract run checks
    sharing with a group made that way.
 
@@ -1014,6 +1017,33 @@ it to administrators too, and it does not reach the role records of the tenant.
 
 A stack that was set up before this step: run `docker/librechat/up.sh`, which moves the service
 account to its own role, then run `roles`. In between, the converter is refused.
+
+`roles` also sets, for `USER` only: one agent in a chat, no remote agent API, and the link sharing
+values that `interface.sharedLinks` of `librechat.yaml` declares. Run it again after a change of
+those values.
+
+### Who may chat with which agent
+
+| Role | PM agent of a team | Specialists and the general worker | A model without an agent |
+|---|---|---|---|
+| `USER` | Yes, with the team's group | Only through the PM | No |
+| `ADMIN` | Yes; in the team's group for delegation | Yes | Yes |
+
+`chat-rules <admin email>` reads the PM id of each converted team from the converter's mapping files
+below `CO_WORKSPACE_NEXT_DATA`, writes the list of these agents for the tenant, exempts `ADMIN`,
+reads both back and fails when a value differs. Run it after the converter, and again when a team is
+added or removed. An update of a team keeps its ids.
+
+- `librechat.yaml` holds the closed start: `modelSpecs.enforce` with one hidden entry that names no
+  agent. Keep it. Without the stored list, nobody can chat; when LibreChat cannot load the stored
+  configuration, administrators lose direct chat and ordinary users stay limited.
+- A link to a team is `/c/new?spec=<variant>`. A link with `?agent_id=` is for administrators.
+- Every signed-in person sees the names of all teams in the list and the names of specialists in
+  lists. A person outside a team's group is refused.
+- An administrator outside a team's group reaches its PM, but the PM works without the specialists:
+  the check at delegation looks at shares only.
+- The general worker is one agent of each team, made by the converter. The PM gives it a role in the
+  task text. It cannot delegate, and the number of workers in one run has no fixed limit.
 
 ### Token issuer: local and production
 
