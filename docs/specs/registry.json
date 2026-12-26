@@ -5950,21 +5950,23 @@
       "id": "2026-12-24-co-workspace-librechat-adoption-design",
       "title": "co workspace librechat adoption design",
       "file": "docs/designs/2026-12-24-co-workspace-librechat-adoption-design.md",
-      "status": "approved",
+      "status": "superseded",
       "source": "architect",
       "created": "2026-12-24",
       "last_updated": "2026-12-26",
-      "review_notes": "Section 9 phase A (the model list, DEC-20261226-06) implemented and contract-tested against v0.8.9 with a mock model 2026-12-26, not deployed; phases B to D not decided. PM-only chat and the general worker (DEC-20261226-02/03) implemented and contract-tested 2026-12-26, not deployed. Owner approved 2026-12-24 (DEC-20261224-01, ADR-0118); extended to a full move with LibreChat as an external dependency (DEC-20261224-02). Design section 4 corrected 2026-12-25 on logo settings. Section 8 extended 2026-12-26: ordinary users may not create agents (DEC-20261226-01), implemented the same day. Sections 7 and 8 extended 2026-12-26: PM-only chat for ordinary users (DEC-20261226-02) and a general worker for each team (DEC-20261226-03), stacked on PR #2750, not implemented yet. Stage 1 base built, not deployed: docs/reports/2026-12-co-workspace-librechat-stage1-report.md. Later stages not started."
+      "review_notes": "Withdrawn by the owner 2026-12-26 (DEC-20261226-07). Stage 1 was built and never deployed; its code is removed under 2026-12-26-co-workspace-librechat-removal-design.",
+      "superseded_by": "2026-12-26-co-workspace-librechat-removal-design"
     },
     {
       "id": "2026-12-24-co-workspace-librechat-stage1-plan",
       "title": "co workspace librechat stage1 plan",
       "file": "docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md",
-      "status": "proposed",
+      "status": "superseded",
       "source": "manual",
       "created": "2026-12-24",
-      "last_updated": "2026-12-25",
-      "review_notes": "Stage 1 plan for DEC-20261224-01 and ADR-0118; tasks 1 to 16 built. Exit criteria met on a test stack, criterion 1 with its stated limits (see the stage report). Not deployed, stage 2 not started."
+      "last_updated": "2026-12-26",
+      "review_notes": "Withdrawn by the owner 2026-12-26 (DEC-20261226-07). Stage 1 was built and never deployed; its code is removed under 2026-12-26-co-workspace-librechat-removal-design.",
+      "superseded_by": "2026-12-26-co-workspace-librechat-removal-design"
     },
     {
       "id": "2026-12-24-template-security-hardening-design",
@@ -6039,6 +6041,15 @@
       "source": "manual",
       "created": "2026-12-25",
       "last_updated": "2026-12-25"
+    },
+    {
+      "id": "2026-12-26-co-workspace-librechat-removal-design",
+      "title": "co workspace librechat removal design",
+      "file": "docs/designs/2026-12-26-co-workspace-librechat-removal-design.md",
+      "status": "proposed",
+      "source": "architect",
+      "created": "2026-12-26",
+      "last_updated": "2026-12-26"
     },
     {
       "id": "2026-12-26-instruction-bootstrap-followups-design",

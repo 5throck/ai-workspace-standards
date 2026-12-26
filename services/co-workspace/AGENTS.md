@@ -18,29 +18,6 @@ multi-user: sign-in is required by default in compose (`CO_WORKSPACE_LOGIN_REQUI
 per-user accounts, CSRF guard, quotas, and opt-in docker isolation per turn. Bare-metal runs
 still default to a loopback bind. Current behavior: `README.md` (Security model).
 
-## Second entry point: LibreChat workspace server
-
-`src/workspace/server.ts` is a separate server that LibreChat calls over MCP (stage 1, not deployed;
-ADR-0118, design `docs/designs/2026-12-24-co-workspace-librechat-adoption-design.md`). It does not
-use Hermes. `scripts/convert-team.ts` turns `templates/co-*` into LibreChat agents, skills and a
-read-only script bundle. Stack and operation: `README.md` and `docs/operator-runbook.md`.
-
-| Path | Purpose |
-|---|---|
-| `src/workspace/` | Identity, MCP tools, path rules, signed links, jobs, audit |
-| `src/workspace/manifest.ts` | Script bundle hashes: build, load, verify |
-| `src/workspace/script-policy.ts` | Closed list of the scripts and arguments that `run_script` may run |
-| `src/workspace/runner.ts` | One tool container for each call, through the broker |
-| `src/converter/` | Team templates to LibreChat objects |
-| `docker/librechat/`, `docker/tools/` | Stack files and the tool image |
-
-- A user can allow `run_script` for a conversation; `run_code` always asks. `run_script` must
-  therefore never run code that an argument or the working folder supplies. Add to
-  `script-policy.ts` only after reading the script and all that it imports or starts, and review
-  an entry again when its template script changes. Instructions to the model are not a control.
-- The runner's container arguments and the broker's tool profile must match exactly.
-- LibreChat runs unmodified; `external-deps.json` is the only place that names its version.
-
 ## Layout
 
 | Path | Purpose |

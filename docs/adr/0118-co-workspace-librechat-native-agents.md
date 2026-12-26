@@ -1,30 +1,17 @@
 ---
-status: Accepted
+status: Deprecated
 date: 2026-12-24
 author: architect
 owner: PM
 approval: owner-approved design 2026-12-24 (DEC-20261224-01); full move and external dependency directed by the owner 2026-12-24 (DEC-20261224-02)
-implements:
-  - docs/designs/2026-12-24-co-workspace-librechat-adoption-design.md
-  - docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md
-  - services/co-workspace/external-deps.json
-  - services/co-workspace/src/workspace/server.ts
-  - services/co-workspace/src/workspace/script-policy.ts
-  - services/co-workspace/src/converter/sync.ts
-  - services/co-workspace/scripts/convert-team.ts
-  - services/co-workspace/docker/librechat/docker-compose.yml
-  - services/co-workspace/docker/Dockerfile.tools
-  - services/co-workspace/src/docker-broker-policy.ts
-verified_by:
-  - services/co-workspace/scripts/contract-librechat.ts
-  - tests/unit/co-workspace-librechat-stack.test.ts
-  - tests/unit/co-workspace-ws-mcp.test.ts
-  - tests/unit/co-workspace-ws-run.test.ts
-  - tests/unit/co-workspace-ws-script-policy.test.ts
-  - tests/unit/co-workspace-converter-sync.test.ts
-  - tests/unit/co-workspace-docker-broker-tool-profile.test.ts
-  - tests/unit/co-workspace-external-deps.test.ts
 ---
+
+> **DEPRECATED, WITHDRAWN** (2026-12-26): the owner stopped the LibreChat-based co-workspace after testing it
+> ([DEC-20261226-07](../decisions/DEC-20261226-07.md)). It was never deployed. No later ADR replaces this one:
+> [ADR-0092](0092-co-workspace-service.md) is fully in force again. The code and test paths of the former
+> `implements:` and `verified_by:` lists are in the git history up to `14fab5bb4`, and the
+> [removal design](../designs/2026-12-26-co-workspace-librechat-removal-design.md) lists what was removed. The text
+> below is kept as history.
 
 # ADR-0118: co-workspace Runs Teams as LibreChat Agents with a Workspace Server
 

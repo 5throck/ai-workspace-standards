@@ -3876,6 +3876,11 @@
       "layer": "L0"
     },
     {
+      "id": "dec:DEC-20261226-07",
+      "type": "decision",
+      "layer": "L0"
+    },
+    {
       "id": "doc:AGENTS.md",
       "type": "doc",
       "layer": "L0"
@@ -15913,6 +15918,18 @@
     {
       "type": "cites_skill",
       "from": "dec:DEC-20261226-06",
+      "to": "skill:common/decision-record",
+      "source": "skills_used"
+    },
+    {
+      "type": "supersedes",
+      "from": "dec:DEC-20261226-07",
+      "to": "dec:DEC-20261224-01",
+      "source": "prose"
+    },
+    {
+      "type": "cites_skill",
+      "from": "dec:DEC-20261226-07",
       "to": "skill:common/decision-record",
       "source": "skills_used"
     },

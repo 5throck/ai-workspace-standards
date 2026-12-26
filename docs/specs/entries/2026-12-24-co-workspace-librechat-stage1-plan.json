@@ -2,9 +2,10 @@
   "id": "2026-12-24-co-workspace-librechat-stage1-plan",
   "title": "co workspace librechat stage1 plan",
   "file": "docs/designs/2026-12-24-co-workspace-librechat-stage1-plan.md",
-  "status": "proposed",
+  "status": "superseded",
   "source": "manual",
   "created": "2026-12-24",
-  "last_updated": "2026-12-25",
-  "review_notes": "Stage 1 plan for DEC-20261224-01 and ADR-0118; tasks 1 to 16 built. Exit criteria met on a test stack, criterion 1 with its stated limits (see the stage report). Not deployed, stage 2 not started."
+  "last_updated": "2026-12-26",
+  "review_notes": "Withdrawn by the owner 2026-12-26 (DEC-20261226-07). Stage 1 was built and never deployed; its code is removed under 2026-12-26-co-workspace-librechat-removal-design.",
+  "superseded_by": "2026-12-26-co-workspace-librechat-removal-design"
 }

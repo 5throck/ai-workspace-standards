@@ -131,7 +131,7 @@ describe("broker policy caps and store-variable Env rules", () => {
   test("policy constants are the shared caps", () => {
     expect(MAX_CREATE_BODY_BYTES).toBe(128 * 1024);
     expect(MAX_ENV_TOTAL_CHARS).toBe(64 * 1024);
-    expect(BROKER_POLICY_VERSION).toBe(4);
+    expect(BROKER_POLICY_VERSION).toBe(3);
   });
 
   test("store env names accepted when shared name rules pass; canonical copy preserved", () => {
