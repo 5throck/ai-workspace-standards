@@ -19,8 +19,10 @@
  * Side-effect-free module (no top-level execution) so unit tests can import it
  * directly — same convention as helpers/rollback-partial-project.ts.
  *
- * @version 1.3.1
+ * @version 1.3.2
  *
+ * v1.3.2 (2026-12-27): blankL0Refs returns unchanged text when it blanked nothing — the
+ *         blank-line collapse alone made generated agent mirrors read as project-evolved.
  * v1.2.0 (2026-11-12, U-20261112-005 PR-1): L0_INTERNAL_REF_PATTERN — one shared definition of
  *         L0-internal citations (ADR/DEC/ticket ids, docs/designs|decisions|adr|reports, tickets/,
  *         memory/<date>, plus the CONSTITUTION forms) for the lifecycle-record generator, the
@@ -120,9 +122,10 @@ export function findL0LeakLines(content: string): L0LeakLine[] {
  * kept from the previous implementation so normalization behavior is unchanged.
  */
 export function blankL0Refs(content: string): string {
-  return content
+  const blanked = content
     .split("\n")
     .map((line) => line.replace(L0_REF_PATTERN_GLOBAL, ""))
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n");
+    .join("\n");
+  // Untouched text stays byte-identical: the upgrader compares rendered bytes.
+  return blanked === content ? content : blanked.replace(/\n{3,}/g, "\n\n");
 }

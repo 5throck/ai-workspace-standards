@@ -15,7 +15,7 @@
  *    (guards the footer reword and the scrubbed COMMON-CONSTITUTION zone against
  *    propagation regressions).
  *
- * @version 1.0.1
+ * @version 1.0.2
  */
 import { describe, test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -63,9 +63,14 @@ describe('blankL0Refs', () => {
     expect(blankL0Refs(content)).toBe(content);
   });
 
-  test('keeps the previous blank-run compaction (3+ newlines → 2)', () => {
+  test('compacts blank runs (3+ newlines → 2) when a reference was blanked', () => {
+    const content = 'a CONSTITUTION.md\n\n\n\nb\n';
+    expect(blankL0Refs(content)).toBe('a \n\nb\n');
+  });
+
+  test('keeps blank runs byte-identical when there is nothing to blank (generated mirrors)', () => {
     const content = 'a\n\n\n\nb\n';
-    expect(blankL0Refs(content)).toBe('a\n\nb\n');
+    expect(blankL0Refs(content)).toBe(content);
   });
 });
 

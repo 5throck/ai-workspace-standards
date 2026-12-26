@@ -12,6 +12,7 @@ All notable changes to the template variants are documented here.
 - **[2026-12-26]**: docs(co-newbiz): the user guide states that the template ships no database and that a new project creates its own on first start.
 
 ### Fixed
+- **[2026-12-27]**: fix(upgrade): an upgrade no longer reports an untouched generated agent file as a conflict; template text with no workspace-only reference is now delivered byte for byte.
 - **[2026-12-26]**: fix(co-safety): the domain onboarding guide (English and Korean) describes the flat skill layout, matching the skills the template ships, and passes `--skill-layout flat` to `new-domain.ts`.
 - **[2026-12-26]**: fix(co-design): `tokens.json` drops the unused `component.input.padding` token; `padding-x` and `padding-y` remain.
 - **[2026-12-25]**: fix(co-consult): `financial-statement-analysis` 1.3.3 declares the `composes_with` relation to the common `research-analysis` skill, matching the copy projects keep, so an upgrade can update the skill again.
